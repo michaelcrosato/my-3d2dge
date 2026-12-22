@@ -5290,7 +5290,7 @@ class Humanoid {
     for (const p of T) p.age += dt;
     const maxAge = s.attack && s.attack.phase === 'active' ? .14 : .07;   // after the strike the ribbon clears quickly: no ghost slivers
     while (T.length && T[0].age > maxAge) T.shift();
-    const atk = s.attack, swinging = atk && (atk.phase === 'active' || (atk.phase === 'recover' && atk.u < .12));
+    const atk = s.attack, swinging = atk && (atk.phase === 'active' || (atk.phase === 'recover' && atk.u < .12 && !(atk.spec.body && atk.spec.kick)));   // (a kick drawn with the whole body takes its foot back at once)
     if (swinging && (atk.spec.blade !== 0 || atk.spec.kick || !o.weapon || atk.spec.hand === 'L')) {
       const J = this.J, kick = atk.spec.kick, left = atk.spec.hand === 'L', sword = !!(HUMANOID_WEAPONS[o.weapon] || {}).blade && !kick && !left;
       const b = kick ? J.kneeR : sword ? V3.add(J.handR, V3.mul(J.bladeDir, 2)) : left ? J.elbowL : J.elbowR, t = kick ? J.footR : sword ? V3.add(J.handR, V3.mul(J.bladeDir, o.bladeLen)) : left ? J.handL : J.handR;
@@ -17048,9 +17048,10 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *    charge behind the shoulder, a wind-up, a burst, a blade lit, a taunt; a backflip off a wall over whoever follows. The calls are on every
  *    ground body and do nothing until a game makes them; charge: true is an option. Every picture is there without the rule: a word of the
  *    rig's state, or an E.Action played on anything with x, y, z and facing.
- *      const hero = new E.Mover({ x, y, charge: true });                                    // each step of a game:
- *      if (input.buffered('dodge') && hero.quickstep(way)) input.consume('dodge');         // way: [dx, dy] or an angle; left out: a sway
- *      if (input.buffered('attack') && hero.strike({ armed })) input.consume('attack');    // armed: false: its fists
+ *      const hero = new E.Mover({ x, y, charge: true });
+ *      // each step: way: [dx, dy] or an angle, left out: a sway; armed: false: its fists
+ *      if (input.buffered('dodge') && hero.quickstep(way)) input.consume('dodge');
+ *      if (input.buffered('attack') && hero.strike({ armed })) input.consume('attack');
  *      hero.update(dt, map, input, view);
  *      for (const foe of foes) {
  *        if (hero.strikes(foe)) foe.knock(hero, { weight: hero.blow.spec.falls ? 1 : .6 });
@@ -17058,6 +17059,12 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *        if (hero.charged(foe)) foe.knock(hero, { down: true });
  *      }
  *      rig.update(dt, hero.rigState());
+ *    A body that is no Mover (b: { x, y, z, vx, vy, vz, facing }) asks which blow, strikes it itself, and has the rest as actions:
+ *      const S = E.strikeFor({ air, crouch, vx: b.vx, vy: b.vy }, { armed, held, n }), A = new E.Attack(S.move); A.start();
+ *      if (A.update(dt) === 'active') { b.vx = Math.cos(b.facing) * S.lunge; b.vy = Math.sin(b.facing) * S.lunge; b.vz += S.hop - S.drop; }
+ *      rig.update(dt, { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, facing: b.facing, air, attack: A.state });
+ *      const G = new E.Action('stepBack', { body: b, lock: foe, map });
+ *      if (G.update(dt)) rig.update(dt, { x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, facing: b.facing, ...G.rigState() });
  *
  *    THE STEP  hero.quickstep(dir, o): 26 units (times its size; o.dist) in .22 s, .32 s in all, its face where it was or to hero.lock: away from
  *      it (more than 2.3 radians off) a hop back off both feet, low, landing wide; toward it (less than .8) a short lunge in; else aside, thrown
@@ -17100,8 +17107,9 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *      They are drawn with the whole body, by rows of numbers (11p's: E.BLOWS; the older moves are as they were). A game's own: E.BLOWS.mine =
  *      [[when, row, ease, by], ...] and E.MOVES.mine = { ...E.MOVES.slash, body: 'mine' }; when: 0 to 1 the wind-up, to 2 the strike, to 3 the
  *      recovery. In the water, on a hold, on a seat, lying or flinching the move it is made from is seen instead.
- *      slash.hold('wind') keeps a swing drawn back for as long as a button is held, slash.hold('active') a cut in the air until it lands;
- *      slash.hold() lets it go on; slash.follow() goes on to the recovery now.
+ *      slash.hold('wind') keeps a swing drawn back for as long as a button is held, slash.hold('active') one in its strike (a cut in the air);
+ *      slash.hold() lets it go on; slash.follow() goes on to the recovery now (it has landed). One that falls (E.MOVES.skycut.falls) is
+ *      shown held for as long as the state says air, and landed from the step it does not.
  *
  *    THE DASH  hero.dashCut(dir, o): four cells (64, o.dist) low along the ground, its head at its waist, both arms wide, through whatever it passes,
  *      and up out of it at a skid: .59 s, safe from .03 to .32, free from .47. hero.dashHit(foe) is true once for each it goes through or its blade
@@ -17114,8 +17122,8 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *      that is not locked bursts (section 24: door.update(dt, [hero])), a jump jumps, an edge drops it. The word charging: true; its legs go by the
  *      walk's own clock.
  *
- *    IN PLACE  words of the state; coil, gather, burst, kindle and taunt give way to a blow, an aim and any move. true in place of the number, or
- *      hero.play(name), runs one on its own clock.
+ *    IN PLACE  words of the state, shown for as long as it says them; coil, gather, burst, kindle and taunt give way to a blow, an aim and any move.
+ *      true in place of the number, or hero.play(name), runs one on its own clock (coil: true is wound up whole).
  *        coil       0 to 1    how far a blow is wound up: knees bent, chest turned away, the blade trailing low behind; it trembles from .55. His
  *                             legs are the walk's while he goes
  *        gather     0 to 1    drawn in low, fists shut, shaking harder and harder; then burst, 0 to 1: flung open, chest out (open .1, held .32,
@@ -17124,12 +17132,13 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *                             lower .2). The fire is the game's: in 'run' it is at rig.hand('L'), and in 'lit' the whole blade has it. Played, he
  *                             may walk, at half his speed
  *        taunt      true      the blade on his shoulder, the other hand calling: come on, come on (out .24, in .18, again .16, back .18, wait .34, and
- *                             round); it ends as he moves
+ *                             round); played, it ends as he moves
  *        pullFree   0 to 1    the blade heaved up out of the floor and swung clear (stuck .1, heave .12, free .06, up .1): skewer's own end, alone
  *    OFF A WALL  hero.wallFlip(o): from a run at a wall 24 high and more, no further than 18 past its own edge: a foot planted on it, over
  *      backward above whoever follows, and down 62 out from the wall (o.dist, or o.to a spot; less where there is no floor), its face still to
  *      the wall and to them. For a body that is no Mover: new E.Action('wallFlip', { body, wall: map.wall(body, dir, { reach }) }), or { map }. Beats run
- *      .05 to .16, plant .09, over .44, land .17; safe from the plant until just before it lands; the word wallFlip, 0 to 1.
+ *      .05 to .16, plant .09, over .44, land .17; safe from the plant until it is down; the word wallFlip, 0 to 1 (say air till it lands).
+ *    The side views' figure shows all of these words and blows too (hero.rigState({ taunt: true })); the calls are the ground views' body's.
  *    The hits, the sounds, the dust, the light on the blade and the shake are the game's: hero.blow.phase, stepping, charging, bonked and rig.events say when.
  *    In a section of its own: a copy whose game never asks for these can drop it.
  * ============================================================================= */
@@ -17326,8 +17335,8 @@ const BLOWS = {
     [3, { h: [.06, 0, .84], t: [.3, 0, 0], g: [0], n: [.3, 0], L: [.4, 0, .1], R: [.3, .1, 0], l: [.36, .18, 0], r: [-.26, .22, 0], st: [1, 0] }]],
   boot: [
     [1, { h: [-.02, 0, .92], t: [.1, 0, .2], g: [.1], n: [.2, 0], L: [.4, .3, 0], R: [-.2, .6, -.2], r: [.26, .12, .62], l: [-.1, .12, 0], b: [-.3, .85, -.3], st: [1, 0], kr: [1, .1, .9] }, ease.outQuad],
-    [1.45, { h: [.16, 0, .98], t: [-.55, 0, -.3], g: [-.3], n: [-.1, 0], L: [.35, .75, .1], R: [-.5, .75, 0], r: [1.02, .06, .9], l: [-.12, .12, 0], b: [-.6, .75, .1], st: [1, 0] }, ease.outCubic],
-    [2.25, { h: [.18, 0, .97], t: [-.58, 0, -.3], g: [-.3], n: [-.1, 0], L: [.35, .75, .1], R: [-.5, .75, 0], r: [1.04, .06, .86], l: [-.14, .12, 0], b: [-.6, .75, .1], st: [1, 0] }],
+    [1.45, { h: [.16, 0, .98], t: [-.64, 0, -.3], g: [-.3], n: [-.05, 0], L: [.35, .75, .1], R: [-.5, .75, 0], r: [1, .06, 1.16], l: [-.12, .12, 0], b: [-.6, .75, .1], st: [1, 0] }, ease.outCubic],
+    [2.25, { h: [.18, 0, .97], t: [-.66, 0, -.3], g: [-.3], n: [-.05, 0], L: [.35, .75, .1], R: [-.5, .75, 0], r: [1.02, .06, 1.12], l: [-.14, .12, 0], b: [-.6, .75, .1], st: [1, 0] }],
     [2.65, { h: [.12, 0, .88], t: [.05, 0, 0], g: [0], n: [.1, 0], L: [.3, .5, 0], R: [.1, .5, -.2], r: [.5, .14, .3], l: [-.2, .14, 0], b: [.5, .7, .2], st: [1, 0], kr: [1, .1, .8] }],
     [3, { h: [.04, 0, .84], t: [.22, 0, 0], g: [0], n: [.25, 0], L: [.35, .2, -.1], R: [.3, .2, -.2], r: [.36, .16, 0], l: [-.26, .18, 0], b: [.75, .4, .3], st: [1, 1] }]],
   legsweep: [
@@ -17337,8 +17346,11 @@ const BLOWS = {
     [3, { h: [0, 0, .84], t: [.22, 0, 0], g: [0], n: [.25, 0], L: [.35, .2, -.1], R: [.3, .3, -.2], r: [-.16, .26, 0], l: [.2, .22, 0], b: [.75, .4, .3], sp: [-TAU] }]],
   skykick: [
     [1, { h: [0, 0, 1], t: [.25, 0, .3], g: [.2], n: [.3, 0], L: [.5, .3, .1], R: [-.3, .7, .1], r: [.2, .12, .6], l: [.1, .2, .5], b: [-.4, .8, .3] }, ease.outQuad],
-    [1.4, { h: [.04, 0, 1], t: [-.6, .1, -.4], g: [-.4], n: [-.05, 0], L: [.1, .85, .3], R: [-.6, .75, .15], r: [1.05, .04, .72], l: [.12, .3, .6], b: [-.7, .6, .35], kl: [1, .6, .6] }, ease.outCubic],
-    [2, { h: [.04, 0, 1], t: [-.62, .1, -.45], g: [-.4], n: [-.05, 0], L: [.1, .85, .35], R: [-.65, .75, .2], r: [1.05, .04, .7], l: [.12, .3, .6], b: [-.7, .6, .35], kl: [1, .6, .6] }]],
+    [1.4, { h: [.04, 0, 1], t: [-.6, .1, -.4], g: [-.4], n: [-.05, 0], L: [.1, .85, .3], R: [-.6, .75, .15], r: [1.02, .04, .9], l: [.12, .3, .6], b: [-.7, .6, .35], kl: [1, .6, .6] }, ease.outCubic],
+    [2, { h: [.04, 0, 1], t: [-.62, .1, -.45], g: [-.4], n: [-.05, 0], L: [.1, .85, .35], R: [-.65, .75, .2], r: [1.03, .04, .88], l: [.12, .3, .6], b: [-.7, .6, .35], kl: [1, .6, .6] }],
+    [2.12, { h: [.04, 0, .46], t: [.7, 0, .25], g: [.1], n: [.55, 0], L: [.4, .7, -.75], R: [-.5, .88, .2], r: [.58, .24, 0], l: [-.4, .3, 0], b: [-.5, .8, .3], y: [0, .1], st: [1, 1] }, ease.outQuad],
+    [2.45, { h: [.04, 0, .48], t: [.68, 0, .25], g: [.1], n: [.5, 0], L: [.4, .7, -.7], R: [-.45, .88, .15], r: [.58, .24, 0], l: [-.4, .3, 0], b: [-.5, .8, .3], y: [0, .1], st: [1, 1] }],
+    [3, { h: [.02, 0, .84], t: [.24, 0, .05], g: [0], n: [.25, 0], L: [.35, .3, -.2], R: [.25, .35, -.25], r: [.36, .18, 0], l: [-.26, .22, 0], b: [.6, .5, .3], st: [1, 1] }]],
   wheelkick: [
     [1, { h: [-.04, 0, .74], t: [.3, 0, .7], g: [.4], n: [.3, 0], L: [.5, .2, .1], R: [-.1, .7, 0], r: [-.35, .22, .02], l: [.26, .16, 0], b: [-.3, .85, .2] }, ease.outQuad],
     [1.55, { h: [.02, -.04, 1.02], t: [.1, -.62, 0], g: [0], n: [.15, -.35], L: [.3, .7, -.1], R: [-.2, .9, .1], r: [.12, 1.05, 1.02], l: [.02, .06, 0], b: [-.2, .9, .3], sp: [-TAU * .62], up: [.1] }, ease.inOut],
