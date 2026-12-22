@@ -62,15 +62,18 @@ function WLD_slab(x, y, rh = 16, bw = 48) {
 
 /* ---------- masks, computed once per level: what surrounds each cell ----------
  * bits 0-3: a wall at -x +x -y +y; bits 4-7: void (pit) at -x +x -y +y. They and the caches below hold until the whole floor is painted anew (map.floors = {});
- * a change of a few cells drops them itself (WLD_stale) and has the void painted that shows the cliffs of what changed (WLD_under): 17-hands.js changeFloor.
+ * a change of a few cells drops them itself (WLD_stale) and has what looks another way since painted again (WLD_under): 17-hands.js changeFloor.
  * The void is the pit, and a span (HND_void: floor to a walker, its planks a thing's) */
 function WLD_stale(L0) { L0._wmk = L0._wm = L0._wrc = L0._wray = L0._wvd = L0._wwm = L0._wbd = null; }
-/** the cells to paint again when the cells `list` (indexes) turn to void or to floor: those beside them (lips and edges), and the void toward the camera from where their rock hangs,
- *  as far as a ray meets it (WLD_reach's own march); none where no floor is painted yet */
-function WLD_under(L0, list) {
-  const m = L0.map, w = L0.w, h = L0.h, out = new Set(), at = new Set(list), tg = m.floorTags; if (!list.length || !Object.keys(m.floors).length) return [];
-  for (const i of list) { const x = i % w, y = (i / w) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && y + b >= 0 && x + a < w && y + b < h) { out.add((y + b) * w + x + a); if (!a || !b) at.add((y + b) * w + x + a); } }
-  const q = WLD_ray(L0); if (q.ok) for (const i of at) { const x0 = (i % w + .5) * T16, y0 = (Math.floor(i / w) + .5) * T16; for (let t = 0; t <= Math.min(176, 98 * q.gl + 26); t += 8) { const cx = Math.floor((x0 - q.dx * t) / T16), cy = Math.floor((y0 - q.dy * t) / T16), j = cy * w + cx; if (cx >= 0 && cy >= 0 && cx < w && cy < h && HND_void(tg[j])) out.add(j); } }
+/** the cells to paint again after the cells `list` (indexes) have changed (their caches dropped): those round them (lips, edges), and the void that shows rock which hangs deeper or
+ *  less deep than it did (was: WLD_mass before), as far toward the camera as a ray meets it; none where no floor is painted yet */
+function WLD_under(L0, list, was) {
+  const m = L0.map, w = L0.w, h = L0.h, out = new Set(), tg = m.floorTags; if (!list.length || !Object.keys(m.floors).length) return [];
+  for (const i of list) { const x = i % w, y = (i / w) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && y + b >= 0 && x + a < w && y + b < h) out.add((y + b) * w + x + a); }
+  const D = WLD_mass(L0), q = WLD_ray(L0); if (q.ok) for (let i = 0; i < D.length; i++) if (D[i] !== was[i]) {
+    const x0 = (i % w + .5) * T16, y0 = (Math.floor(i / w) + .5) * T16, far = 98 * q.gl + 12;
+    for (let t = 0; t <= far; t += 6) { const cx = Math.floor((x0 - q.dx * t) / T16), cy = Math.floor((y0 - q.dy * t) / T16); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + a, Y = cy + b, j = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && HND_void(tg[j])) out.add(j); } }
+  }
   for (const i of list) out.delete(i); return [...out];
 }
 function WLD_mask(L0) {

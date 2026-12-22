@@ -303,12 +303,13 @@ function changeFloor(L0, cells, o = {}) {
   if (!o.force && !HND.told && (HND.why = tryFloor(L0, cells, o))) return false;
   const m = L0.map, W = m.w, paint = o.paint !== false, put = []; if (!m.floorTags) m.floorTags = new Array(W * m.h).fill(null);
   for (const c of cells) if (c.cx >= 0 && c.cy >= 0 && c.cx < W && c.cy < m.h) { const i = c.cy * W + c.cx, tag = c.tag === undefined ? m.floorTags[i] : c.tag; put.push([c, i, tag, c.tag === undefined && c.block === undefined ? !!m.blocked[i] : HND_stops(tag, c.block)]); if (tag === 'span') HND_span(L0); }
-  const under = paint ? WLD_under(L0, put.filter(([, i, tag]) => HND_void(tag) !== HND_void(m.floorTags[i])).map(p => p[1])) : [];   // (where the cliffs of what goes, or comes, are painted: 51-themes.js)
+  const deep = paint ? WLD_mass(L0) : null, fell = new Set(put.filter(([, , tag, block]) => tag === 'pit' && block).map(p => p[1]));   // (how deep the rock hung: 51-themes.js)
   for (const [c, i, tag, block] of put) {
     if (c.wall !== undefined && m.cells[i] !== c.wall) m.set(c.cx, c.cy, c.wall);
     if (!paint) { m.floorTags[i] = tag; m.block(c.cx, c.cy, block); } else if (tag !== m.floorTags[i] || block !== !!m.blocked[i]) m.setFloor(c.cx, c.cy, tag, block);
   }
-  if (paint) { WLD_stale(L0); for (const i of under) m.setFloor(i % W, (i / W) | 0, m.floorTags[i], !!m.blocked[i]); }
+  if (paint) { WLD_stale(L0); for (const i of WLD_under(L0, put.map(p => p[1]), deep)) m.setFloor(i % W, (i / W) | 0, m.floorTags[i], !!m.blocked[i]); }
+  if (fell.size) for (const u of ED.foes) if (u.alive && !u.canFly && !u.boss && !((u.z || 0) > 2) && fell.has(Math.floor(u.y / T16) * W + Math.floor(u.x / T16))) u.kbT = Math.max(u.kbT || 0, .1);   // (the walls' push would set it back on the edge)
   HND_bare(L0, put); L0.seenV = (L0.seenV || 0) + 1;   // (the minimap's picture)
   BUS.emit('floor', { L: L0, cells }); return true;
 }
