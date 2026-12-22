@@ -313,16 +313,16 @@ function cryptFloor(L0, x, y, tag, pal) {
   const P0 = L0._pal || (L0._pal = { stones: pal.stones.map(E.hex), mortar: E.hex(pal.mortar), hi: E.hex(pal.hi), lo: E.hex(pal.lo), speck: E.hex(pal.speck), moss: pal.moss.map(E.hex), rune: [...E.hex(pal.rune), .45], runeHi: [...E.hex(pal.runeHi), 1] });
   if (tag) { const sf = standardFloor(L0, x, y, tag, (a, b) => cryptFloor(L0, a, b, null, pal)); if (sf !== undefined) return sf; }
   for (const rc of L0.runes || []) {
-    const dx = x - rc.x, dy = y - rc.y, d = Math.hypot(dx, dy), R0 = rc.r;
-    if (d > R0 + 2) continue;
+    const dx = x - rc.x, dy = y - rc.y, R0 = rc.r; if (dx > R0 + 2 || dx < -R0 - 2 || dy > R0 + 2 || dy < -R0 - 2) continue;
+    const d = Math.hypot(dx, dy); if (d > R0 + 2) continue;
     if (Math.abs(d - R0) < .8 || Math.abs(d - R0 * .8) < .6) return P0.rune;
     if (d > R0 * .8 && d < R0) { const a = (Math.atan2(dy, dx) / TAU + 1) * 16; if (a % 1 < .05) return P0.rune; if (Math.abs(d - R0 * .9) < 2 && E.hash2(Math.floor(a), Math.floor(d * .5)) > .35 && ((Math.floor(x) + Math.floor(y)) & 1)) return P0.runeHi; }
     if (d < R0 * .13) return d < R0 * .055 ? P0.runeHi : E.tex.flagstone(x, y, P0);
   }
   let c = E.tex.flagstone(x, y, P0);
   const cx = Math.floor(x / T16), cy = Math.floor(y / T16), m = L0.map;
-  let wall = 0; if (m) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (m.cell(cx + ox, cy + oy) === 1) wall = 1;
-  if (wall && E.noise2(x * .13, y * .13) > .55) c = P0.moss[E.hash2(x | 0, y | 0) < .5 ? 0 : 1];
+  if (P0.cx !== cx || P0.cy !== cy || P0.v !== (m && m.version)) { P0.cx = cx; P0.cy = cy; P0.v = m && m.version; P0.wall = !!m && (m.cell(cx + 1, cy) === 1 || m.cell(cx - 1, cy) === 1 || m.cell(cx, cy + 1) === 1 || m.cell(cx, cy - 1) === 1); }   // (the last cell looked at: the next point is most often in it too)
+  if (P0.wall && E.noise2(x * .13, y * .13) > .55) c = P0.moss[E.hash2(x | 0, y | 0) < .5 ? 0 : 1];
   return c;
 }
 

@@ -7,7 +7,7 @@
 //      third to fifth seconds are (no drop-in from the dark above the depth); two clips each from #depth-2 and #town;
 //      from inside another clip (5 s into clip i, play(i + 1)) clip i resolves 'replaced' at once and clip i + 1 starts
 //      as it does from the title (its fingerprint)
-//   3. a name that is no clip rejects; a play() asked for before the boot ends starts its clip once it has
+//   3. a name that is no clip rejects; a play() asked for as soon as the page is there, before its first frame, starts its clip
 //   4. idle: 9.5 s on the title starts nothing, 10.5 s starts the first clip and the next follows it; with CHARACTER
 //      open nothing after 15 s
 //   5. input ends it, each in a run of its own from the loop: an unbound key (KeyX), a bound one (KeyW), the mouse
@@ -19,7 +19,7 @@
 //   7. ?noui in molten-throne, proving-grounds and lantern-quarter: no element visible but the canvas and the ones
 //      holding it (the touch buttons on), the cursor none, no text drawn in an overlay from its second 1 to 7 (with
 //      some drawn there without ?noui, and on the title with it); frame 240 of molten-throne with and without ?noui:
-//      the life orb, the skill bar and the minimap differ (screenshots with --shots <dir>, to be read)
+//      the life orb and the skill bar differ and the minimap's frame is gone (screenshots with --shots <dir>, to be read)
 //   8. in a local 52in1 round (?hubtest=round&seed=1) play() rejects (once Emberdeep plays sessions: 98-hub.js)
 // Run after node tools/build.mjs. node tools/ed-attract-test.mjs [--page <emberdeep.html>] [--only <clip>] [--shots <dir>]
 // [--skip 2,6]. --page plays another copy of the page (the package's, tools/package.mjs --check); examples/emberdeep.html
@@ -89,17 +89,17 @@ const CLIPS = (() => { const out = []; for (const x of html.matchAll(/def\(['"]s
   const page = await openPage();
   const r = await page.evaluate(() => ({ clips: window.attract.clips.slice(), frozen: Object.isFrozen(window.attract.clips), reg: Object.keys(window.__ed.REG.scene).filter(id => window.__ed.REG.scene[id].clip) }));
   check(/window\.attract\b/.test(html) && r.clips.join() === r.reg.join() && r.clips.join() === CLIPS.join() && r.frozen && r.clips.length >= 12, 'the page names window.attract; its ' + r.clips.length + ' clips are the registry\'s, in order: ' + r.clips.join(', '));
-  // ---------- 3. an unknown name; a play() before the boot ends ----------
+  // ---------- 3. an unknown name; a play() before the first frame ----------
   await play(page, 'nowhere'); await tick(page, .1);
   const rj = await page.evaluate(() => window.__res);
   check(rj && /no clip "nowhere"/.test(rj.thrown || ''), 'play() of a name that is no clip rejects', JSON.stringify(rj));
   await close(page);
   const p2 = await openPage({ noboot: true });
-  const booting = await p2.evaluate(() => !window.__ed.game.sceneName);
+  const first = await p2.evaluate(() => window.__ed.game.time === 0);
   await play(p2, CLIPS[2]);
   await boot(p2); await tick(p2, .2);
   const s2 = await state(p2);
-  check(booting && s2.staged === CLIPS[2], 'a play() asked for during the boot starts its clip once the boot ends', JSON.stringify({ booting, s2 }));
+  check(first && s2.staged === CLIPS[2], 'a play() asked for before the first frame starts its clip', JSON.stringify({ first, s2 }));
   check(!p2.errors.length, 'no errors so far', p2.errors.slice(0, 3).join(' | '));
   await close(p2);
 }
@@ -210,8 +210,8 @@ if (!SKIP.has('6')) for (const id of ['molten-throne', 'shuddering-descent']) {
 const COUNT = () => { const X = window.__ed, r = X.game.r, E = window.My3D2dge, C = window.__count = { on: 0, n: 0 };
   const ov = r.overlay.bind(r); r.overlay = fn => ov((...a) => { C.on++; try { return fn(...a); } finally { C.on--; } });
   const t0 = E.font.text, t1 = E.font.title; E.font.text = (...a) => { if (C.on) C.n++; return t0.apply(E.font, a); }; E.font.title = (...a) => { if (C.on) C.n++; return t1.apply(E.font, a); }; };
-/** the screen's buffer (game pixels) as RGBA, and its size */
-const buffer = page => page.evaluate(() => { const g = window.__ed.game, b = g.screen.buf, c = b.getContext('2d'); return { w: b.width, h: b.height, d: Array.from(c.getImageData(0, 0, b.width, b.height).data) }; });
+/** the screen's buffer (game pixels) as RGBA, its size, and where the minimap is in it */
+const buffer = page => page.evaluate(() => { const g = window.__ed.game, b = g.screen.buf, c = b.getContext('2d'); return { w: b.width, h: b.height, map: window.__ed.hub.map(), d: Array.from(c.getImageData(0, 0, b.width, b.height).data) }; });
 if (!SKIP.has('7')) for (const id of ['molten-throne', 'proving-grounds', 'lantern-quarter']) {
   if (ONLY && !ONLY.split(',').includes(id)) continue;
   const runs = {};
@@ -237,11 +237,14 @@ if (!SKIP.has('7')) for (const id of ['molten-throne', 'proving-grounds', 'lante
   check(N.n === 0 && Y.n > 0 && N.title > 0, `${id}: no text in an overlay from second 1 to 7 with ?noui (${Y.n} without it; the title with it: ${N.title})`, JSON.stringify({ noui: N.n, ui: Y.n, title: N.title }));
   if (id === 'molten-throne') {   // (the HUD where it stands with no touch buttons: two more runs, the same seed and clock, 7 s in)
     for (const noui of [true, false]) { const page = await openPage({ seed: 9, search: noui ? '?noui=1' : '' }); await tick(page, 1); await play(page, id); await tick(page, 7); runs[noui].buf = await buffer(page); if (SHOTS) await page.screenshot({ path: join(SHOTS, `${id}-7s${noui ? '-noui' : ''}.png`) }); await close(page); }
-    const W = N.buf.w, H = N.buf.h, cx = Math.round(W / 2), rects = { orb: [12, H - 32, 20, 20], bar: [cx - 58, H - 22, 116, 14], map: [W - 74, 8, 66, 46] }, out = {};
+    const W = N.buf.w, H = N.buf.h, cx = Math.round(W / 2), rects = { orb: [12, H - 32, 20, 20], bar: [cx - 58, H - 22, 116, 14] }, out = {};
     for (const [k, [x0, y0, w, h]] of Object.entries(rects)) { let d = 0; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = (y * W + x) * 4; if (Math.abs(N.buf.d[i] - Y.buf.d[i]) + Math.abs(N.buf.d[i + 1] - Y.buf.d[i + 1]) + Math.abs(N.buf.d[i + 2] - Y.buf.d[i + 2]) > 24) d++; } out[k] = +(d / (w * h)).toFixed(2); }
     // (the two runs part ways once the words go, ?noui drawing no floating word: the world under the HUD is not the same
-    // picture, and the minimap's dark panel matches dark walls in places: three quarters of it at least)
-    check(N.buf.w === Y.buf.w && out.orb >= .9 && out.bar >= .9 && out.map >= .75, 'molten-throne at 7 s with and without ?noui: the life orb, the skill bar and the minimap differ (share of pixels)', JSON.stringify(out));
+    // picture. The minimap by its frame, of one colour all round: its panel is as dark as the walls behind it may be)
+    const at = (B, x, y) => { const i = (y * W + x) * 4; return B.d[i] + ',' + B.d[i + 1] + ',' + B.d[i + 2]; }, [mx, my, mw, mh] = Y.buf.map, edge = []; for (let x = mx; x < mx + mw; x++) edge.push([x, my], [x, my + mh - 1]); for (let y = my + 1; y < my + mh - 1; y++) edge.push([mx, y], [mx + mw - 1, y]);
+    const off = [0, 1, 2], ring = (B, c) => Math.max(...off.flatMap(dx => off.map(dy => edge.filter(([x, y]) => at(B, x + dx, y + dy) === c).length / edge.length)));   // (the picture is two pixels wider and taller than the screen, and stands in it by the camera's fraction)
+    const [has, c0] = off.map(dy => at(Y.buf, mx + 20, my + dy)).map(c => [ring(Y.buf, c), c]).sort((a, b) => b[0] - a[0])[0]; out.map = +(has - ring(N.buf, c0)).toFixed(2);
+    check(N.buf.w === Y.buf.w && out.orb >= .9 && out.bar >= .9 && out.map >= .9, 'molten-throne at 7 s with and without ?noui: the life orb and the skill bar differ (share of pixels), and the minimap\'s frame goes (share of it)', JSON.stringify(out));
     console.log('     (shares: ' + JSON.stringify(out) + ')');
   }
 }

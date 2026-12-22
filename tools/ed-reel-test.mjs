@@ -215,7 +215,7 @@ if (opt('one')) {
     out.words = words.n; if (words.n) bad(words.n + ' words drawn over the picture under ?noui');
     out.end = r; out.t = +t.toFixed(2); out.moved = Math.round(moved); out.kills = kills; out.boss = B0 ? { hit: +(bossHit / B0.maxHp).toFixed(2), down } : null; out.hops = a.c.hops || 0; out.casts = casts; out.kegs = kegs; out.thrown = thrown; out.swum = +swum.toFixed(2); out.acts = Object.fromEntries(Object.entries(acts).map(([k, n]) => [k, +n.toFixed(2)])); out.arcs = arcs; out.folk = folk.size;
     if (!r || !['time', 'stairs', 'boss'].includes(r.how)) bad('it ended ' + JSON.stringify(r) + ', not by time, the stairs or a boss');
-    if (!(t >= 15 - 1e-6 && t <= clip.secs + .05)) bad('its clock ran ' + t.toFixed(2) + ' s, not 15 to ' + clip.secs);
+    if (!(t >= 15 - 1e-6 && t <= clip.secs + .1)) bad('its clock ran ' + t.toFixed(2) + ' s, not 15 to ' + clip.secs);   // (.1: a hit-stop, .08 s at most, holds the scene while the clock runs on)
     if (moved < (id === 'lantern-quarter' ? 400 : 200)) bad('the hero moved ' + Math.round(moved) + ' units');
     if (clip.plan === 'path' && !((a.c.pi || 0) >= (a.c.path || []).length - 1)) bad('the walk did not reach its last point (' + (a.c.pi || 0) + ' of ' + (a.c.path || []).length + ')');
     if (id === 'lantern-quarter' && folk.size < 3) bad('only ' + folk.size + ' of the townsfolk came within 140');

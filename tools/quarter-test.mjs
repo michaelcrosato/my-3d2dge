@@ -658,6 +658,21 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   check(early && b.scene === 'title' && b.t > a.t + 1 && !a.data && !b.data && b.kids === a.kids && !b.failed && !errors.length, 'the rest, arriving, adds nothing to the page and stops nothing', 'once the rest came: ' + JSON.stringify({ a, b, errors: errors.slice(0, 2) }));
   await ctx.close(); server.close(); server.closeAllConnections();
 }
+{
+  // the engine runs before that, as soon as it is in, and what it listens for outlives the page it ran in: sent up to the word after the
+  // engine and held there, it is there with nothing of the game's; the rest sent, the title comes up, and an error after it is told on the screen
+  const html = readFileSync('index.html', 'utf8'), m = /<script>window\.__play && __play\.first && __play\.first\("\w+"\);<\/script>/.exec(html), cut = m ? m.index + m[0].length : 0; let more = null; const go = new Promise(r => { more = r; });
+  check(m && cut < html.indexOf('data-page="emberdeep"'), 'a word to the bootstrap follows the engine, the first of the home\'s parts', 'no word after the engine');
+  const server = createServer(async (q, r) => { if (!/^\/(\?|$)/.test(q.url)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.write(html.slice(0, cut)); await go; r.end(html.slice(cut)); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await ctx.newPage(); page.on('pageerror', () => {});
+  page.goto(`http://127.0.0.1:${server.address().port}/`).catch(() => {});
+  const early = await page.waitForFunction(() => !!window.My3D2dge, null, { timeout: 30000 }).then(() => page.evaluate(() => ({ game: !!window.__ed, splash: !!document.querySelector('#e3-boot') })), () => null); more();
+  const up = await emberdeepUp(page).then(() => true, () => false); await page.evaluate(() => { setTimeout(() => { throw new Error('a late error (the test)'); }, 0); }); await page.waitForTimeout(300);
+  const told = await page.evaluate(() => [...document.body.children].some(e => e.tagName !== 'SCRIPT' && /a late error \(the test\)/.test(e.innerText || '')));
+  check(early && !early.game && early.splash && up && told, 'the engine runs while the rest is still to come, and tells of an error after it all the same', JSON.stringify({ early, up, told }));
+  await ctx.close(); server.close(); server.closeAllConnections();
+}
 // the list forms: ?list, #list, a section's #id
 for (const address of ['?list', '#list', '#kits', '#check']) {
   const { page, ctx } = await rootPage(address);

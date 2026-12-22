@@ -26,15 +26,13 @@ const spot = !room && !dm && !gm && !pm && !smLink && link !== 'town' && link !=
 if (link === 'town' || room || spot || dm || link === 'proving' || gm || pm) { ED.hero = loadHeroOrNew(); }
 if (!qs.has('view') && VIEW_IDS.includes(OPT.view)) game.setView(OPT.view);
 if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the game's own sizing, needs nothing)
-/* the boot (the engine's, section 10c): the page's splash becomes Emberdeep's boot screen, the system's checks and two real
-   steps (each monster's reach measured once, instead of on its first spawn; the composed depths' order worked out ahead),
-   with lines of its own while it runs (99-start.lines.json: start.boot.*; DESIGN.md, Words) */
+/* the boot (the engine's, section 10c): the page's splash becomes Emberdeep's boot screen, the system's checks, with lines of
+   its own while it runs (99-start.lines.json: start.boot.*; DESIGN.md, Words). No step of its own holds the title up: what
+   play needs is worked out as it comes to it (measureNext, comboAt) */
 const EMBER_LINES = [TX('start.boot.line_1'), TX('start.boot.line_2'), TX('start.boot.line_3'), TX('start.boot.line_4'), TX('start.boot.line_5'),
   TX('start.boot.line_6'), TX('start.boot.line_7'), TX('start.boot.line_8'), TX('start.boot.line_9', { depth: E.lang.num(2000) }), TX('start.boot.line_10')];
 game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : pm ? (pm[1] === 'side' ? 'playside' : 'playground') : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : pm ? { place: pm[1] || 'yard', hero: pm[2], version: pm[3], station: pm[4] } : undefined),
-  boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
-    [TX('start.boot.reach'), () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
-    [TX('start.boot.compose', { depth: NUM(PLANNED) }), () => comboAt(PLANNED + 200)]].slice(0, HUB.active ? 1 : 2) } });   // (a round's Descent ends at depth 5: nothing past 15 to compose)
+  boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES } });
 // a boot that failed in a 52in1 round tells the hub, which skips this copy (AIHub.fail)
 game.booted.then(g => { if (g.bootError) HUB.fail(String(g.bootError.message || g.bootError)); }).catch(e => HUB.fail(String((e && e.message) || e)));
 /* the game's own handle for the engine's tools: tools/check.mjs prints snapshot(), tools/replay.mjs logs it at the end */

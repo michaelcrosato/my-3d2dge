@@ -275,6 +275,16 @@ function matrixHeadless(E) {
   const bg = new EW.Game({ headless: true });
   bg.start({ scenes: { title: { update() {} }, battle: { update() {} } }, scene: 'title', boot: { steps: [['Reading the link', g => g.go('battle', { from: 'link' })]] } }); bg.advance(.05);
   check('game.go in a boot step enters that scene when the boot ends', bg.sceneName === 'battle' && !warned.some(w => /needs game.start/.test(w)), bg.sceneName + ' ' + warned.join(' | '));
+  {
+  // a scene gone to through a fade has run a step before it is drawn (it would show through the old one's camera), and shows as soon as it is there
+  const order = [], fg = new E.Game({ headless: true, draw: true }), step1 = k => ({ enter() { order.push(k + ' enter'); }, update() { if (order[order.length - 1] !== k + ' step') order.push(k + ' step'); }, draw() { if (order[order.length - 1] !== k + ' draw') order.push(k + ' draw'); } });
+  fg.start({ scenes: { a: step1('a'), b: step1('b') }, scene: 'a' }); fg.advance(1 / 60); for (const odd of [0, 1]) { order.length = 0; fg.go(odd ? 'a' : 'b', null, { fade: .1 + odd / 120 }); for (let i = 0; i < 20; i++) fg.advance(1 / 60);
+    const k = odd ? 'a' : 'b', at = order.indexOf(k + ' enter'); check(`a scene gone to through a fade steps before it draws (the ${odd ? 'other' : 'one'} step of a frame)`, at >= 0 && order[at + 1] === k + ' step' && order[at + 2] === k + ' draw', JSON.stringify(order)); }
+  // numbers in English, which the engine writes itself where they are plain, are the browser's own
+  const odds = [0, -0, 7, -12, 999, 1000, -1234, 1234567, .5, -.25, .005, .125, 1.005, 2.5, 12.75, 1 / 3, 1e15, 1e21, NaN, Infinity], how = [undefined, { useGrouping: false }, { style: 'percent' }, { style: 'percent', maximumFractionDigits: 1 }, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }, { minimumFractionDigits: 2 }, { maximumFractionDigits: 0 }, { minimumIntegerDigits: 2, useGrouping: false }, { signDisplay: 'always' }, { style: 'unit', unit: 'second', unitDisplay: 'narrow' }];
+  E.lang.load({ lines: {} }); const other = how.flatMap(o => odds.filter(n => E.lang.num(n, o) !== new Intl.NumberFormat('en', o).format(n)).map(n => n + ' ' + JSON.stringify(o) + ': ' + E.lang.num(n, o)));
+  check('E.lang.num writes English as Intl.NumberFormat does', !other.length, other.slice(0, 4).join(' | '));
+  }
   // E.store with no storage (Node, a sandboxed frame): a memory store for the visit; E.store.clear() forgets it
   E.store.set('ct-visit', { n: 3 }); const kept = E.store.get('ct-visit', null); E.store.clear();
   check('E.store with no storage keeps a value for the visit; clear() forgets it', kept && kept.n === 3 && E.store.get('ct-visit', 'gone') === 'gone', JSON.stringify(kept));
@@ -656,6 +666,12 @@ function heights(E) {
   const gaps = h => new E.TileMap({ rows: ['#########', '#AA.P.BB#', '#########'], legend: { '#': 1, A: 2, P: 3, B: 4 }, types: { 1: { h: 120 }, 2: { h: 40 }, 3: { h: 70 }, 4: { h } } });
   const runner = { x: 2.5 * T, y: 1.5 * T, z: 40, r: 5 };
   check('no landing when a pole in the gap rises above the arc', gaps(40).landing(runner, 0, { min: 20 }) === null);
+  { // a look along a line asks the solids near it alone (TileMap._heights): the same answers as asking them all, which a map with a heightAt of its own does
+    const R = E.rng(11), w = 20, h = 16, open = new E.TileMap({ w, h, tile: 16, cells: Array.from({ length: w * h }, () => R() < .12 ? 1 : 0), types: { 1: { h: 20 } } }); for (let i = 0; i < 60; i++) open.solid(['crate', 'barrel', 'table', 'bench'][i & 3], R() * w * 16, R() * h * 16, R() < .3 ? 8 + R() * 20 : 0, { facing: R() * 6.28, scale: .6 + R() });
+    const all = Object.create(open); let asked = 0, hits = 0, off = 0; all.heightAt = function (x, y) { asked++; return E.TileMap.prototype.heightAt.call(open, x, y); };
+    for (let i = 0; i < 1500; i++) { const from = { x: R() * w * 16, y: R() * h * 16, z: R() < .5 ? 0 : R() * 30, r: 3 + R() * 4, h: 28 }, dir = R() * 6.28, o = { reach: 4 + R() * 30 }; for (const [k, q] of [['wall', o], ['ledge', o], ['drop', o], ['landing', {}]]) { const a = JSON.stringify(open[k](from, dir, q)), b = JSON.stringify(all[k](from, dir, q)); if (a !== 'null') hits++; if (a !== b) off++; } }
+    check('wall, ledge, drop and landing among solids: as if every solid were asked', off === 0 && hits > 1000 && asked > 1000, JSON.stringify({ off, hits, asked }));
+  }
   const P = gaps(40).landing(runner, 0, { min: 20, apex: 40 });
   check('a higher arc clears the pole', P && P.z === 40 && P.x > 6 * T, JSON.stringify(P));
   check('no landing on a roof higher than rise', gaps(60).landing(runner, 0, { min: 20, apex: 45 }) === null && !!gaps(60).landing(runner, 0, { min: 20, apex: 45, rise: 25 }));

@@ -861,7 +861,7 @@ const WLD_DECO = {
 
 /* ---------- THE FLOORS: crafted patterns (slabs, straps, plates, setts, columns), cheap per pixel ----------
  * A theme's floor(): the standard tags first (DESIGN.md), the rock hanging into the void, then its own pattern. */
-const WLD_floor = fn => (L0, x, y, tag) => { const s = standardFloor(L0, x, y, tag, (a, b) => fn(L0, a, b, null)); if (s !== undefined) return s === null ? WLD_cliff(L0, x, y) : s; return fn(L0, x, y, tag); };
+const WLD_floor = fn => (L0, x, y, tag) => { if (!tag) return fn(L0, x, y, tag); const s = standardFloor(L0, x, y, tag, (a, b) => fn(L0, a, b, null)); if (s !== undefined) return s === null ? WLD_cliff(L0, x, y) : s; return fn(L0, x, y, tag); };
 /** ruins: flagstones of three widths in staggered rows, bevelled, some cracked or sunk; moss in the joints, lichen,
  *  grass creeping over the rims of the islands */
 function WLD_fRuins(L0, x, y, tag) {

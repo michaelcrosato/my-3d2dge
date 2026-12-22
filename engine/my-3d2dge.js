@@ -158,8 +158,8 @@ const V3 = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],   // a - b
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],   // a scaled by s
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],   // dot product
-  len: a => Math.hypot(a[0], a[1], a[2]),   // length
-  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },   // unit vector the same way
+  len: a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]),   // length (Math.hypot takes five times as long and leaves its numbers to be cleared away: where a frame asks by the thousand, a square root)
+  norm: a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },   // unit vector the same way
   lerp: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)],   // the point t of the way from a to b
   rz: (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }   // v turned by angle a (radians) about the z axis
 };
@@ -398,50 +398,74 @@ px.dot = (g, x, y, c) => { px.col(g, c); g.fillRect(Math.round(x), Math.round(y)
 px.line = (g, x0, y0, x1, y1, c, w = 1) => {
   px.col(g, c);
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, o = w >> 1;
-  let e = dx + dy;
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, o = w >> 1, own = g._no === 0 && w === o + o + (w & 1) && w > 0 && w < 99 && g._plain();
+  let e = dx + dy, n = 0;
   for (let i = 0; i < 2000; i++) {
-    g.fillRect(x0 - o, y0 - o, w, w);
+    if (own) { if (n + 3 * w > _sp.length) n = _spans(g, n); for (let j = 0; j < w; j++, n += 3) { _sp[n] = x0 - o; _sp[n + 1] = x0 - o + w - 1; _sp[n + 2] = y0 - o + j; } }
+    else g.fillRect(x0 - o, y0 - o, w, w);
     if (x0 === x1 && y0 === y1) break;
     const e2 = 2 * e;
     if (e2 >= dy) { e += dy; x0 += sx; }
     if (e2 <= dx) { e += dx; y0 += sy; }
   }
+  if (own) _spans(g, n);
 };
 /** a filled circle */
 px.disc = (g, cx, cy, r, c) => {
   px.col(g, c); cx = Math.round(cx); cy = Math.round(cy);
-  const R = r + .35, R2 = R * R, n = Math.floor(R);
-  for (let dy = -n; dy <= n; dy++) { const hw = Math.floor(Math.sqrt(R2 - dy * dy)); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+  const R = r + .35, R2 = R * R, n = Math.floor(R), own = g._no === 0 && g._plain(); let m = 0;
+  for (let dy = -n; dy <= n; dy++) { const hw = Math.floor(Math.sqrt(R2 - dy * dy)); if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = cx - hw; _sp[m + 1] = cx + hw; _sp[m + 2] = cy + dy; m += 3; } else g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+  if (own) _spans(g, m);
 };
 /** a filled ellipse */
 px.ell = (g, cx, cy, rx, ry, c) => {
   px.col(g, c); cx = Math.round(cx); cy = Math.round(cy);
-  const Ry = ry + .35, n = Math.floor(Ry);
+  const Ry = ry + .35, n = Math.floor(Ry), own = g._no === 0 && g._plain(); let m = 0;
   for (let dy = -n; dy <= n; dy++) {
     const t = 1 - (dy * dy) / (Ry * Ry); if (t < 0) continue;
-    const hw = Math.floor((rx + .35) * Math.sqrt(t)); g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+    const hw = Math.floor((rx + .35) * Math.sqrt(t)); if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = cx - hw; _sp[m + 1] = cx + hw; _sp[m + 2] = cy + dy; m += 3; } else g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
   }
+  if (own) _spans(g, m);
 };
-// the rows of a polygon: span(from, to, y) for each stretch of each. _ed: its edges, six numbers each (a point, the way to the next, the
-// rows it crosses: from lo to before hi); _xs: a row's crossings, where there are more than two
-const _xs = []; let _ed = new Float64Array(6 * 32);
-function scan(pts, span) {
-  let y0 = 1e9, y1 = -1e9, m = 0; const n = pts.length; if (_ed.length < n * 6) _ed = new Float64Array(n * 6); const E = _ed;
+// rows on their way into a picture in memory (_spans, section 4b) or to who asked for them (scan): three numbers each, from x, to x (it too), y
+let _sp = new Float64Array(3 * 256), _sp2 = null;
+const _put = (s, a, b, y) => { if (s === _sp.length) { const was = _sp; _sp = new Float64Array(s * 2); _sp.set(was); } _sp[s] = a; _sp[s + 1] = b; _sp[s + 2] = y; return s + 3; };
+// the rows of the polygon whose n corners are in _polyAt (x, y of each in turn: _corners puts a list of points there), from row lo to hi, into _sp: each stretch of each;
+// returns how many numbers. Each edge is walked once, down the rows it crosses (_rowX: where, as many places to a row as there are corners; _rowN: how many a row has). Counted
+// in whole numbers throughout (| 0): what a compiler can't be sure is one, it checks at every step
+let _polyAt = new Float64Array(2 * 32), _rowX = new Float64Array(4 * 128), _rowN = new Int32Array(128);
+const _corners = pts => { const n = pts.length; if (_polyAt.length < 2 * n) _polyAt = new Float64Array(4 * n); const P = _polyAt; for (let i = 0; i < n; i++) { const p = pts[i]; P[2 * i] = p[0]; P[2 * i + 1] = p[1]; } return n; };
+function rows(n, lo, hi) {
+  const P = _polyAt; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { const y = P[2 * i + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const T = Math.max(lo, Math.round(y0)) | 0, B = Math.min(hi, Math.round(y1)) | 0, R = B - T + 1; if (!(y0 <= y1) || R < 1) return 0;
+  if (_rowN.length < R) _rowN = new Int32Array(R * 2); if (_rowX.length < R * n) _rowX = new Float64Array(R * n * 2); const N = _rowN, X = _rowX; for (let r = 0; r < R; r++) N[r] = 0;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const a = pts[i], b = pts[j], ax = a[0], ay = a[1], by = b[1]; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay; if (ay === by) continue;   // (a level edge crosses no row)
-    E[m] = ax; E[m + 1] = ay; E[m + 2] = b[0] - ax; E[m + 3] = by - ay; E[m + 4] = ay < by ? ay : by; E[m + 5] = ay < by ? by : ay; m += 6;
+    const ay = P[2 * i + 1], by = P[2 * j + 1], h = by - ay, l = h > 0 ? ay : by, t = h > 0 ? by : ay; if (!(h > 0 || h < 0) || l > B || t <= T) continue;   // (a level edge crosses no row)
+    const ax = P[2 * i], w = P[2 * j] - ax, e = t > B ? B + 1 : Math.ceil(t) | 0; for (let y = l > T ? Math.ceil(l) | 0 : T; y < e; y++) { const r = y - T; X[r * n + N[r]++] = ax + (y - ay) / h * w; }
   }
-  y0 = Math.round(y0); y1 = Math.round(y1);
-  for (let y = y0; y <= y1; y++) {
-    let c = 0, p = 0, q = 0;
-    for (let k = 0; k < m; k += 6) if (E[k + 4] <= y && y < E[k + 5]) { const x = E[k] + (y - E[k + 1]) / E[k + 3] * E[k + 2]; if (c === 0) p = x; else if (c === 1) q = x; else { if (c === 2) { _xs.length = 0; _xs.push(p, q); } _xs.push(x); } c++; }
-    if (c === 2) { const xa = Math.round(p < q ? p : q), xb = Math.round(p < q ? q : p); span(xa, xb, y); }
-    else if (c > 2) { _xs.sort((p, q) => p - q); for (let k = 0; k + 1 < _xs.length; k += 2) { const xa = Math.round(_xs[k]), xb = Math.round(_xs[k + 1]); span(xa, Math.max(xa, xb), y); } }
+  let s = 0;
+  for (let r = 0; r < R; r++) {
+    const c = N[r], o = r * n; if (c < 2) continue;
+    if (c === 2) { const p = X[o], q = X[o + 1]; s = _put(s, Math.round(p < q ? p : q), Math.round(p < q ? q : p), T + r); continue; }
+    for (let i = 1; i < c; i++) { const v = X[o + i]; let k = i - 1; while (k >= 0 && X[o + k] > v) { X[o + k + 1] = X[o + k]; k--; } X[o + k + 1] = v; }
+    for (let k = 0; k + 1 < c; k += 2) { const xa = Math.round(X[o + k]); s = _put(s, xa, Math.max(xa, Math.round(X[o + k + 1])), T + r); }
   }
+  return s;
+}
+// span(from, to, y) for each row of a polygon, whatever rows they are on, two thousand at a time (it may draw shapes of its own as it goes: they get lists of theirs)
+function scan(pts, span) {
+  let y0 = 1e6, y1 = -1e6; for (const p of pts) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  for (let lo = Math.max(-1e6, Math.round(y0)), hi = Math.min(1e6, Math.round(y1)); lo <= hi; lo += 2048) { const n = rows(_corners(pts), lo, Math.min(hi, lo + 2047)), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
 }
 /** a filled polygon through [[x, y], ...] */
-px.poly = (g, pts, c) => { px.col(g, c); scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1)); };
+px.poly = (g, pts, c) => {
+  px.col(g, c); if (g._no === 0 && g._plain()) _spans(g, rows(_corners(pts), g._y0 - g._ty, g._y1 - g._ty - 1)); else scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1));
+};
+// one of four corners, given as they are: a figure has twenty of them, and a list of lists for each is a megabyte a second to clear away
+const _quad = (g, ax, ay, bx, by, cx, cy, dx, dy, c) => {
+  if (!(g._no === 0 && g._plain())) { px.poly(g, [[ax, ay], [bx, by], [cx, cy], [dx, dy]], c); return; }
+  px.col(g, c); const P = _polyAt; P[0] = ax; P[1] = ay; P[2] = bx; P[3] = by; P[4] = cx; P[5] = cy; P[6] = dx; P[7] = dy; _spans(g, rows(4, g._y0 - g._ty, g._y1 - g._ty - 1));
+};
 /**
  * Translucency style. 'alpha' (default, PS1 / N64 / SNES color math): real transparency in 1/8 steps, plus blend modes.
  * 'dither' (NES, Game Boy, Genesis look): ordered-dither patterns. Set E.style.trans = 'dither' for the older look.
@@ -517,13 +541,18 @@ px.sprite = (g, spr, x, y, flip = false) => {
 E.px = px;
 // a sprite turned by o.rot (section 2b; a copy without it warns, and draws the sprite as it is)
 const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this copy of the engine (section 2b): the full engine has them'), spr);
+// a cache of pictures kept to about most: when it comes to hold that many, those nobody has wanted for thirty passes go (_at: the pass each was last asked for in; a pass: every game on the page has drawn once at most,
+// Renderer._begin). So however much is on the screen at once, none of it is made twice, and what is wanted no more, a gliding zoom's sizes, does not stay. What r.ahead made waits ten minutes for its place to be come to
+let _passes = 1;
+const _wanted = q => { q._at = AHEAD.on ? _passes + 36000 : _passes; return q; };
+const _sweep = (m, most) => { if (m.size < (m._most || most)) return; for (const [k, q] of m) if (_passes - q._at > 30) m.delete(k); m._most = Math.max(most, 2 * m.size); };
 /** a nearest-neighbour scaled copy of a sprite (cached per factor), used by the camera zoom */
 function scaleSprite(spr, z) {
-  const c = spr._zc || (spr._zc = {}); if (c[z]) return c[z];
+  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) return _wanted(was); _sweep(c, 32);   // (one that pulses by a sine is never twice the same size)
   const w = Math.max(1, Math.round(spr.w * z)), h = Math.max(1, Math.round(spr.h * z)), cv = mkCanvas(w, h), fl = mkCanvas(w, h);
   ctx2d(cv).drawImage(spr.cv, 0, 0, w, h); ctx2d(fl).drawImage(spr.fl || spr.cv, 0, 0, w, h);
   const runs = spr.runs.map(([rx, ry, rw, rh]) => [Math.round(rx * z), Math.round(ry * z), Math.max(1, Math.round(rw * z)), Math.max(1, Math.round(rh * z))]);
-  return (c[z] = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null));
+  const out = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null); c.set(z, out); return _wanted(out);
 }
 /** GPU surface class for a vertical face normal: 5 +x, 6 -x, 7 +y, 8 -y */
 const faceClass = (nx, ny) => nx > 0 ? 5 : nx < 0 ? 6 : ny > 0 ? 7 : 8;
@@ -671,7 +700,7 @@ function charView(view) {
   let v = _cviews.get(key);
   // height on screen: kept as the view has it up to 70 degrees; steeper (top-down) views draw upright sprites as tall as three-quarter ones
   const h = view.pitchDeg <= 70 ? view.zBoost * Math.cos(view.pitchDeg * DEG) : .78;
-  if (!v) { v = new View(view.id, view.label, view.yawDeg, cp, view.scale, h / Math.cos(cp * DEG)); _cviews.set(key, v); }
+  if (!v) { v = new View(view.id, view.label, view.yawDeg, cp, view.scale, h / Math.cos(cp * DEG)); if (_cviews.size >= 256) _cviews.clear(); _cviews.set(key, v); }
   return v;
 }
 const _cviews = new Map();
@@ -763,9 +792,9 @@ class Screen {
    *  calls it) */
   _present() {
     const s = this._sctx, S = this.S; if (!s) return; if (this.ctx instanceof Mem2D) this.ctx.flush();   // (the finished picture handed over)
-    s.imageSmoothingEnabled = false;
-    if (this.clear) s.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    else { s.fillStyle = '#000'; s.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    s.imageSmoothingEnabled = false; const cw = this.canvas.width, ch = this.canvas.height, whole = this.memory && this.ctx._solid && !this.ctx._out && this.OX <= 0 && this.OY <= 0 && this.W * S >= cw && this.H * S >= ch;
+    if (this.clear) s.clearRect(0, 0, cw, ch);
+    else if (!whole) { s.fillStyle = '#000'; s.fillRect(0, 0, cw, ch); }   // (whole: a solid picture over all of the canvas, so nothing of what is under it shows)
     s.save(); s.beginPath(); s.rect(this.OX, this.OY, this.W * S, this.H * S); s.clip();
     s.drawImage(this.buf, 0, 0, this.W + 1, this.H + 1, this.OX - Math.round(this.fx * S), this.OY - Math.round(this.fy * S), (this.W + 1) * S, (this.H + 1) * S);
     if (this.filter !== 'clean' && S >= 2 && !(typeof navigator !== 'undefined' && navigator.webdriver)) this._filter(s, S);
@@ -904,20 +933,39 @@ const _layRuns = (d, W, s, sW, at, X, sx, sy, w, h, dx, dy) => {
     const so = (sy + y) * sW, o = (dy + y) * W + dx - sx;
     for (let k = at[sy + y], n = at[sy + y + 1]; k < n; k += 3) {
       let a = X[k], e = X[k + 1]; if (a >= to) break; if (a < sx) a = sx; if (e > to) e = to; if (a >= e) continue;
-      if (X[k + 2] === 0) { for (let i = so + a, j = o + a, z = so + e; i < z; i++, j++) d[j] = _over(s[i], d[j]); }
-      else if (e - a > 64) d.set(s.subarray(so + a, so + e), o + a);
-      else for (let i = so + a, j = o + a, z = so + e; i < z; i++, j++) d[j] = s[i];
+      let i = so + a | 0, j = o + a | 0; const z = so + e | 0;
+      if (X[k + 2] === 0) for (; i < z; i = i + 1 | 0, j = j + 1 | 0) d[j] = _over(s[i], d[j]);
+      else if (e - a > 64) d.set(s.subarray(i, z), j);
+      else for (; i < z; i = i + 1 | 0, j = j + 1 | 0) d[j] = s[i];
     }
   }
 };
 /* the same with no runs worked out: every pixel looked at */
-const _layAll = (d, W, s, sW, sx, sy, w, h, dx, dy) => { for (let y = 0; y < h; y++) for (let i = (sy + y) * sW + sx, j = (dy + y) * W + dx, z = i + w; i < z; i++, j++) { const p = s[i]; if (p !== 0) d[j] = p >>> 24 === 255 ? p : _over(p, d[j]); } };
+const _layAll = (d, W, s, sW, sx, sy, w, h, dx, dy) => { for (let y = 0; y < h; y++) { let i = (sy + y) * sW + sx | 0, j = (dy + y) * W + dx | 0; for (const z = i + w | 0; i < z; i = i + 1 | 0, j = j + 1 | 0) { const p = s[i]; if (p !== 0) d[j] = p >>> 24 === 255 ? p : _over(p, d[j]); } } };
 /* a rectangle of one solid pixel c */
-const _laySolid = (d, W, c, x0, y0, x1, y1) => { const n = x1 - x0; if (n > 24) for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) d.fill(c, o, o + n); else for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) for (let i = o, j = o + n; i < j; i++) d[i] = c; };
+const _laySolid = (d, W, c, x0, y0, x1, y1) => { const n = x1 - x0; if (n > 24) for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) d.fill(c, o, o + n); else for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) for (let i = o | 0, j = o + n | 0; i < j; i = i + 1 | 0) d[i] = c; };
 /* ... of a colour that lets some of what is under it through: k 256ths of that stay, rb and ga are the colour's own share (with a half, to round) */
-const _layThin = (d, W, k, rb, ga, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } };
+const _layThin = (d, W, k, rb, ga, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0 | 0, e = y * W + x1 | 0; i < e; i = i + 1 | 0) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } };
+/* the first n numbers of _sp, rows of a shape (section 2), put into g's pixels in the colour, alpha and blend in force: what fillRect does with each of
+   them, all in one go (a crowded frame has thirty thousand). Only where g._plain() says so. Returns 0, for the next to be filled from there */
+const _spans = (g, n) => {
+  const S = _sp, d = g._pix, W = g._w, X0 = g._x0, X1 = g._x1, Y0 = g._y0, Y1 = g._y1, tx = g._tx, ty = g._ty, C = g._fs, op = g._op, c = C.i, A = g._ga * C.a / 255, a = Math.round(A * 256);
+  // how a pixel takes it: 0 it is that colour, 1 some of what it was stays (_layThin's), 2 it is added (_plus), 3 it is taken away (_part)
+  const how = op === 0 ? (A === 1 ? 0 : 1) : op === 1 ? 2 : 3, k = how === 3 ? 255 - Math.round(A * 255) : 256 - a, rb = Math.imul(c & 0xff00ff, a) + 0x800080 | 0, ga = Math.imul(c >>> 8 & 0xff00ff, a) + 0x800080 | 0, p = how === 2 ? _ink1(C, a) : 0;
+  let ax = X1, ay = Y1, bx = X0, by = Y0;
+  for (let s = 0; s < n; s += 3) {
+    const y = S[s + 2] + ty; if (!(y >= Y0 && y < Y1)) continue; let l = S[s] + tx, r = S[s + 1] + tx + 1; if (l < X0) l = X0; if (r > X1) r = X1; if (!(l < r)) continue;
+    if (l < ax) ax = l; if (r > bx) bx = r; if (y < ay) ay = y; if (y >= by) by = y + 1; let i = y * W + l | 0; const e = y * W + r | 0;
+    if (how === 0) { if (e - i > 64) d.fill(c, i, e); else for (; i < e; i = i + 1 | 0) d[i] = c; }
+    else if (how === 1) { if (a !== 0) for (; i < e; i = i + 1 | 0) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } }
+    else if (how === 2) { if (p !== 0) for (; i < e; i = i + 1 | 0) d[i] = _plus(p, d[i]); }
+    else for (; i < e; i = i + 1 | 0) d[i] = k ? _part(d[i], k) : 0;
+  }
+  if (ax >= bx) return 0;
+  g._v++; if (g._bb !== null) g._grow(ax, ay, bx, by); if (how === 3 && g._solid) g._full(false); return 0;
+};
 /* what a mask m covers of d put back from another picture of it (lit), inside x0, y0, x1, y1 */
-const _putBack = (d, lit, m, W, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const a = m[i] >>> 24; if (a !== 0) d[i] = a === 255 ? lit[i] : _over(_part(lit[i], a), d[i]); } };
+const _putBack = (d, lit, m, W, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0 | 0, e = y * W + x1 | 0; i < e; i = i + 1 | 0) { const a = m[i] >>> 24; if (a !== 0) d[i] = a === 255 ? lit[i] : _over(_part(lit[i], a), d[i]); } };
 class Mem2D {
   // (its canvas cv: a real element, sized as it is, that gets the pixels when something reads it: flush)
   constructor(cv) {
@@ -1041,6 +1089,8 @@ class Mem2D {
     if (this._pn === 1 && r && r.every(Number.isInteger)) { this._x0 = Math.max(this._x0, Math.min(r[0], r[2])); this._y0 = Math.max(this._y0, Math.min(r[1], r[3])); this._x1 = Math.max(this._x0, Math.min(this._x1, Math.max(r[0], r[2]))); this._y1 = Math.max(this._y0, Math.min(this._y1, Math.max(r[1], r[3]))); }
     else if (this._pn === 0) this._x1 = this._x0; else this._no |= 4;
   }
+  // true where a shape's rows may go straight into its pixels (_spans): a plain colour laid over, added or taken out, on whole pixels
+  _plain() { return this._no === 0 && !this._out && (this._op < 2 || this._op === 5) && (!this._tf || (this._sx === 1 && this._sy === 1 && (this._tx | 0) === this._tx && (this._ty | 0) === this._ty)); }
   _grow(x0, y0, x1, y1) { const B = this._bb; if (x0 < B[0]) B[0] = x0; if (y0 < B[1]) B[1] = y0; if (x1 > B[2]) B[2] = x1; if (y1 > B[3]) B[3] = y1; }
   fillRect(x, y, w, h) {
     x = +x; y = +y; w = +w; h = +h;   // (what a canvas takes as numbers: '20' too)
@@ -2132,17 +2182,19 @@ E.font = {
     x = Math.round(x); y = Math.round(y);
     let w = 0;
     const glyphs = (line, lx, ly, ox, oy, c, useGrad, main) => {   // the pixel font's letters of a line (or a run) from lx
-      let cx = 0;
+      let cx = 0, m = 0, now = null, own = false;   // (now: the colour they are in; own: their rows go straight into the pixels)
       for (const ch of line) {
         if (ch === ' ') { cx += f.space + 1; continue; }
         const g0 = this._g(f, ch); if (!g0 && LANG_DEV.ZW.test(ch)) continue;
         const gl = g0 || f.glyphs['?'], off = f.mono ? Math.floor((f.mono - gl.w) / 2) : 0, ink = main && o.glyphs !== false && PS_INK[ch];   // (a PlayStation button in its colour)
         for (const [rx, ry, rn] of gl.runs) {
-          px.col(g, ink || (useGrad ? grad[clamp(Math.floor(ry / Math.max(1, f.h) * grad.length), 0, grad.length - 1)] : c));
-          g.fillRect(lx + (cx + off + rx) * sc + ox, ly + ry * sc + oy, rn * sc, sc);
+          const X = lx + (cx + off + rx) * sc + ox, Y = ly + ry * sc + oy, k = ink || (useGrad ? grad[clamp(Math.floor(ry / Math.max(1, f.h) * grad.length), 0, grad.length - 1)] : c);
+          if (k !== now) { if (m) m = _spans(g, m); px.col(g, k); now = k; own = g._no === 0 && g._plain(); }
+          if (own) for (let j = 0; j < sc; j++) m = _put(m, X, X + rn * sc - 1, Y + j); else g.fillRect(X, Y, rn * sc, sc);
         }
         cx += (f.mono || gl.w) + 1;
       }
+      if (m) _spans(g, m);
     };
     const RS = lines.map(line => LANG_DEV.runs(has, line, f.key)), LW = lines.map((line, li) => RS[li] ? this._lw(f, line, sc, g) : this._lineW(f, line) * sc);   // (each line measured once, not once a pass)
     const draw = (ox, oy, c, useGrad, main) => {
@@ -2230,6 +2282,19 @@ const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOw
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
 const LANG_INTL = (k, lang, o) => { const c = LANG_INTL.c || (LANG_INTL.c = new Map()), key = k + '|' + lang + '|' + JSON.stringify(o || ''); if (!c.has(key)) { let v = null; try { v = typeof Intl !== 'undefined' && Intl[k] ? new Intl[k](lang, o) : null; } catch (e) { try { v = new Intl[k]('en', o); } catch (e2) { v = null; } } c.set(key, v); } return c.get(key); };
+// a number in lang's own way (o: Intl.NumberFormat's options). In English a plain one is written here: a browser's first formatter takes as long to
+// make as a frame. (null: one to be rounded, or an option that is the browser's to follow)
+const LANG_PLAIN = (n, o) => {
+  const pc = o.style === 'percent', x = pc ? Math.round(n * 100) : n, group = o.useGrouping !== false; let lo = 0, hi = -1, ints = 1;
+  for (const k in o) { const v = o[k]; if (k === 'minimumFractionDigits') lo = v; else if (k === 'maximumFractionDigits') hi = v; else if (k === 'minimumIntegerDigits' && !group) ints = v; else if (!(k === 'useGrouping' && typeof v === 'boolean') && !(k === 'style' && pc)) return null; }
+  const m = Math.abs(x) < 1e15 && !Object.is(x, -0) && !(pc && Math.abs(n * 100 - x) > 1e-9) && /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(x)); if (!m) return null;
+  const f = m[3] || ''; if (f.length > (hi < 0 ? Math.max(lo, pc ? 0 : 3) : hi)) return null;
+  const a = m[2].padStart(ints, '0'), b = f.padEnd(lo, '0'); return m[1] + (group ? a.replace(/\B(?=(\d{3})+$)/g, ',') : a) + (b && '.' + b) + (pc ? '%' : '');
+};
+const LANG_NUM = (n, lang, o) => {
+  const own = lang === 'en' && typeof n === 'number' ? LANG_PLAIN(n, o || {}) : null; if (own !== null) return own;
+  const f = LANG_INTL('NumberFormat', lang, o); return f ? f.format(n) : String(n);
+};
 /** the engine's own words by id, in English: each part that shows words adds its own where it is written (the menus, the
  *  notes, the key names); E.lang.engineLines() lists them */
 const ENGINE_LINES = {};
@@ -2253,7 +2318,7 @@ E.lang = {
   /** read the page's two blocks and choose the language (the first E.t does it; call it again after changing them).
    *  o, in place of the page and the address (Node, tests): { lines: a game-lines object, translations, lang } */
   load(o) {
-    const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
+    const dom = typeof document !== 'undefined' && !!document.getElementById, block = id => { const b = document.getElementById(id); if (b) try { return JSON.parse(b.textContent); } catch (e) { /* not one we can read */ } return null; };   // (none there is no error: a browser reads the whole engine again to say where one came from)
     const src = o && o.lines ? (o.lines.lines ? o.lines : { language: 'en', lines: o.lines }) : dom ? block('game-lines') : null, tr = o && o.translations ? o.translations : o && o.lines ? null : dom ? block('game-translations') : null;
     this._src = src && typeof src === 'object' && src.lines && typeof src.lines === 'object' ? src : { language: 'en', lines: {} };
     this._tr = tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : {};
@@ -2275,7 +2340,7 @@ E.lang = {
    *  game's own. A code matches in full, then the same language in the same writing, then the same language (a browser
    *  set to zh-TW gets zh-Hant before zh-Hans; es-MX gets es-419). quiet: neither storage nor the browser (Node, tests) */
   pick(available, asked = this.asked, quiet = false) {
-    if (LANG_FAKE.includes(asked)) return asked;
+    if (LANG_FAKE.includes(asked)) return asked; if (available.length < 2) return available[0] || 'en';
     let saved = null, nav = [];
     if (!quiet && typeof document !== 'undefined') {
       try { saved = localStorage.getItem('lang:' + pageKey()); } catch (e) { /* storage blocked */ }
@@ -2317,10 +2382,10 @@ E.lang = {
   _fill(line, v, lang, max) {
     if (typeof line === 'object') { const n = typeof v.count === 'number' ? v.count : 0, pr = LANG_INTL('PluralRules', lang); line = (n === 0 && line.zero) || (pr && line[pr.select(n)]) || line.other || Object.values(line)[0]; }
     if (max !== false && this.test) line = this.fake(line, max);
-    const rtl = this.dir === 'rtl', nf = LANG_INTL('NumberFormat', lang);
+    const rtl = this.dir === 'rtl';
     line = String(line).replace(/\{key:(\w+)\}/g, (tag, a) => { const c = this.control(a); return c ? (rtl ? '⁨' + c + '⁩' : c) : tag; }).replace(/\{(\w+)\}/g, (tag, k) => {
       if (!Object.prototype.hasOwnProperty.call(v, k)) return tag;
-      const x = v[k], s = typeof x === 'number' && nf ? nf.format(x) : String(x);
+      const x = v[k], s = typeof x === 'number' ? LANG_NUM(x, lang) : String(x);
       return rtl ? '⁨' + s + '⁩' : s;   // (isolated: a Latin name or a number can't scramble the line round it)
     });
     if (rtl) line = LANG_RUNS(line);
@@ -2371,7 +2436,7 @@ E.lang = {
     try { location.reload(); } catch (e) { this.load(); }
   },
   /** a number in the player's language: num(12500) is 12,500 in English, 12.500 in German (o: Intl.NumberFormat's) */
-  num(n, o) { this._ensure(); const f = LANG_INTL('NumberFormat', this.code, o); return f ? f.format(n) : String(n); },
+  num(n, o) { this._ensure(); return LANG_NUM(n, this.code, o); },
   /** a date in the player's language (o: Intl.DateTimeFormat's) */
   date(d, o) { this._ensure(); const f = LANG_INTL('DateTimeFormat', this.code, o); return f ? f.format(d) : String(d); },
   /** a list joined in the player's language: list(['Pip', 'Vex', 'Lynx']) is 'Pip, Vex, and Lynx' in English */
@@ -2500,31 +2565,34 @@ Object.assign(ENGINE_LINES, {
 /* =============================================================================
  * 7. LIGHTING  per-pixel darkness with dithered bands, lights measured on the ground
  * ============================================================================= */
-const LIGHT_K = 256, LIGHT_MOST = 64;   // (the light's tables: so many slots to a light of strength 1; a light's strength is held within LIGHT_MOST either way, past all a frame can show)
-/* a row's light from x to to, between two edges of lights (Lighting.render), into Q: a depth of darkness in the top eight bits, a colour to add
-   in the rest. C: the parabolas there (how lit, then red, green, blue: three numbers each); S: the tables; faint: see there */
-const _lightSpan = (Q, x, to, C, S, faint, top) => {
-  const K = LIGHT_K, t0 = S.t0, t1 = S.t1, t2 = S.t2, t3 = S.t3, l0 = S.l0, l1 = S.l1, l2 = S.l2, l3 = S.l3, e0 = S.e0, e1 = S.e1, low = .03 * K, n = 2 * x + 1;
-  let v = K * (C[0] + x * (C[1] + x * C[2])), dv = K * (C[1] + C[2] * n), p = K * (C[3] + x * (C[4] + x * C[5])), dp = K * (C[4] + C[5] * n), q = K * (C[6] + x * (C[7] + x * C[8])), dq = K * (C[7] + C[8] * n), w = K * (C[9] + x * (C[10] + x * C[11])), dw = K * (C[10] + C[11] * n);
-  const ei = 2 * K * C[2], er = 2 * K * C[5], eg = 2 * K * C[8], eb = 2 * K * C[11];
-  if (top) for (; x < to; x++) {   // (more light than the tables hold: past their end, their last slot, which is all the light there is)
-    let a = t0[v > 0 ? (v < top ? v | 0 : top) : 0], b = t1[p > 0 ? (p < top ? p | 0 : top) : 0], c = t2[q > 0 ? (q < top ? q | 0 : top) : 0], h = t3[w > 0 ? (w < top ? w | 0 : top) : 0];
-    if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
-    Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
-  }
-  else for (; x < to; x++) {   // (a light below 0 takes light away: nothing is darker than 0)
-    let a = t0[v > 0 ? v | 0 : 0], b = t1[p > 0 ? p | 0 : 0], c = t2[q > 0 ? q | 0 : 0], h = t3[w > 0 ? w | 0 : 0];
-    if (a < 0) a = v < e0[~a] ? l0[~a] : l0[-a]; if (b < 0) b = p < e1[~b] ? l1[~b] : l1[-b]; if (c < 0) c = q < e1[~c] ? l2[~c] : l2[-c]; if (h < 0) h = w < e1[~h] ? l3[~h] : l3[-h];
-    Q[x] = faint && p + q + w < low ? a : a | b | c | h; v += dv; dv += ei; p += dp; dp += er; q += dq; dq += eg; w += dw; dw += eb;
+const LIGHT_MOST = 64;   // (a light's strength is held within this either way, past all a frame can show)
+/* The light over a stretch of a row, between two edges of lights (Lighting.render), is four parabolas: how lit it is, then red, green and blue. C has them,
+   three numbers each. They are added up a pixel at a time, their value, its step and its step's step, in whole numbers: T.unit to a light of strength 1,
+   T.zero under nothing at all, so that >> T.sh gives a slot of the tables. T.lay: what so much light leaves of a pixel (255ths, in the top eight bits) and the
+   darkness's own colour over it; T.warm: how much of its colour is added */
+/* ... from x to to laid on the pixels D from i on */
+const _lightLay = (D, i, x, to, C, T) => {
+  const lay = T.lay, warm = T.warm, sh = T.sh, U = T.unit, z = T.zero, n = 2 * x + 1, e = i + to - x;
+  let v = (C[0] + x * (C[1] + x * C[2])) * U + z | 0, dv = (C[1] + C[2] * n) * U | 0, r = (C[3] + x * (C[4] + x * C[5])) * U + z | 0, dr = (C[4] + C[5] * n) * U | 0, g = (C[6] + x * (C[7] + x * C[8])) * U + z | 0, dg = (C[7] + C[8] * n) * U | 0, b = (C[9] + x * (C[10] + x * C[11])) * U + z | 0, db = (C[10] + C[11] * n) * U | 0;
+  const ev = 2 * U * C[2] | 0, er = 2 * U * C[5] | 0, eg = 2 * U * C[8] | 0, eb = 2 * U * C[11] | 0;
+  for (; i < e; i = i + 1 | 0) {
+    const t = lay[v >> sh], k = t >>> 24, c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128;
+    p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + (t & 0xff00ff) + (warm[r >> sh] | warm[b >> sh] << 16); q = (q + (q >> 8) >> 8) + (t >>> 8 & 255) + warm[g >> sh];
+    const over = p & 0x1000100, oq = q & 256; D[i] = 0xff000000 | (p | over - (over >>> 8)) & 0xff00ff | ((q | oq - (oq >>> 8)) & 255) << 8;   // (past 255: 255)
+    v = v + dv | 0; dv = dv + ev | 0; r = r + dr | 0; dr = dr + er | 0; g = g + dg | 0; dg = dg + eg | 0; b = b + db | 0; db = db + eb | 0;
   }
 };
-/* a row of it laid on the pixels D from o on: what the darkness leaves of each, the darkness's own colour, the lights' */
-const _lightRow = (D, o, Q, x0, x1, left, rb0, g0) => {
-  for (let x = x0; x < x1; x++, o++) {
-    const z = Q[x]; if (z === 0) continue; const p = D[o], t = z >>> 24, k = left[t]; let rb = Math.imul(p & 0xff00ff, k) + 0x800080 | 0, g = (p >>> 8 & 255) * k + 128;
-    rb = (rb + (rb >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb0[t] + (z & 0xff00ff); g = (g + (g >> 8) >> 8) + g0[t] + (z >>> 8 & 255);
-    const over = rb & 0x1000100, og = g & 256; D[o] = 0xff000000 | (rb | over - (over >>> 8)) & 0xff00ff | ((g | og - (og >>> 8)) & 255) << 8;   // (past 255: 255)
-  }
+/* ... where no light reaches: the same t (T.lay's) from i to e */
+const _lightNone = (D, i, e, t) => {
+  const k = t >>> 24, rb = t & 0xff00ff, gg = t >>> 8 & 255; if (k === 255) return;
+  for (; i < e; i = i + 1 | 0) { const c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128; p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb; q = (q + (q >> 8) >> 8) + gg; D[i] = 0xff000000 | p | q << 8; }
+};
+/* ... kept as numbers in Q, for a frame that is the browser's, by the same sums: what is left of a pixel in the top eight bits, the colour to add in the rest */
+const _lightSpan = (Q, x, to, C, T) => {
+  const lay = T.lay, warm = T.warm, sh = T.sh, U = T.unit, z = T.zero, n = 2 * x + 1;
+  let v = (C[0] + x * (C[1] + x * C[2])) * U + z | 0, dv = (C[1] + C[2] * n) * U | 0, r = (C[3] + x * (C[4] + x * C[5])) * U + z | 0, dr = (C[4] + C[5] * n) * U | 0, g = (C[6] + x * (C[7] + x * C[8])) * U + z | 0, dg = (C[7] + C[8] * n) * U | 0, b = (C[9] + x * (C[10] + x * C[11])) * U + z | 0, db = (C[10] + C[11] * n) * U | 0;
+  const ev = 2 * U * C[2] | 0, er = 2 * U * C[5] | 0, eg = 2 * U * C[8] | 0, eb = 2 * U * C[11] | 0;
+  for (; x < to; x++) { Q[x] = lay[v >> sh] & 0xff000000 | warm[b >> sh] << 16 | warm[g >> sh] << 8 | warm[r >> sh]; v = v + dv | 0; dv = dv + ev | 0; r = r + dr | 0; dr = dr + er | 0; g = g + dg | 0; dg = dg + eg | 0; b = b + db | 0; db = db + eb | 0; }
 };
 class Lighting {
   /** game.lights (made by the game): canvas lighting, darkness over the frame with lights cut out of it; turn it on with
@@ -2567,16 +2635,18 @@ class Lighting {
   caster(x, y, r, top) { this._casters.push({ x, y, r, top }); }
   /** heat shimmer above a point (GPU only). width in world units, strength ~0.5..1.5 */
   heat(x, y, z, width, strength = 1) { this._heats.push({ x, y, z, w: width, s: strength }); }
-  // a curve that goes by steps, from f(0) to f(end), made to be looked up at LIGHT_K times what is asked for. t: the level (its bits moved up
-  // by each of shifts, a table each); below 0 in a slot a step falls in, which says which one (~n): lv[n] holds before it, lv[n + 1] after; at: where each step is
-  _table(f, shifts, end, size) {
-    const K = LIGHT_K, at = [], lv = [f(0)], t = new Int32Array(size); let was = lv[0], i = 0;
-    for (; i < size && i <= end * K; i++) {
-      const next = f((i + 1) / K); if (next === was) { t[i] = was; continue; }
-      let a = i / K, b = (i + 1) / K; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (m <= a || m >= b) break; if (f(m) === was) a = m; else b = m; }
-      t[i] = ~at.length; at.push(b * K); lv.push(next); was = next;
-    }
-    t.fill(was, i); return { at: Float64Array.from(at), t: shifts.map(n => n ? t.map(v => v < 0 ? v : v << n) : t), lv: shifts.map(n => Int32Array.from(lv, v => v << n)) };
+  // the tables a frame's light is looked up in (_lightLay): PS1-style, a smooth cool darkness where light is weak, in sixteenths, then the lights' own
+  // colours added on top, in steps of 8 (they saturate: overlapping lights warm a surface, they never bleach it white). most: the most light the frame's
+  // can come to, less: the least (a light below 0 takes light away: nothing is darker than 0). Made again when they no longer reach, or what they are made of changes
+  _table(most, less) {
+    const maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, d = this.dark, of = maxA + '|' + tint + '|' + d, was = this._T;
+    if (was && was.of === of && was.most >= most && was.less >= less) return was;
+    most = 2 ** Math.ceil(Math.log2(most)); less = less > 0 ? 2 ** Math.ceil(Math.log2(less)) : 0;
+    const K = Math.min(2048, 131072 / (most + less)), z = Math.ceil(less * K) + 64, size = Math.ceil(most * K) + z + 64, sh = Math.floor(30 - Math.log2(size)), lay = new Int32Array(size).fill(255 << 24), warm = new Uint8Array(size);   // (K slots to a light of strength 1, so a band's edge falls within a fraction of a pixel of its place; and 64 past each end, for what the sums round off)
+    const D = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return 255 - a << 24 | Math.round(d[2] * k) << 16 | Math.round(d[1] * k) << 8 | Math.round(d[0] * k); }), dark = v => D[v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16)];
+    const colour = v => v < .0125 ? 0 : Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = colour(1e9);   // (all but out, a light adds no colour: a strong tint's first step would show as its edge)
+    let k = 0; for (; k < size; k++) { const v = (k - z + .5) / K; lay[k] = dark(v); warm[k] = colour(v); if (v >= 1 && warm[k] === last) break; } warm.fill(last, k);
+    return (this._T = { of, most, less, lay, warm, sh, unit: K * 2 ** sh, zero: z * 2 ** sh, dark });
   }
   /** darken the frame by the lights (the renderer calls it after the queue, when enabled) */
   render(r) {
@@ -2587,49 +2657,40 @@ class Lighting {
     }
     if (!this._Q || this._Q.length < W) { this._Q = new Int32Array(W); this._V = new Float32Array(W); }
     // screen-space lights when there is no ground plane to measure on (side view, or side-scroller levels)
-    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient, K = LIGHT_K;
+    const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient;
     // a light's falloff along a row, 1 - d^2 / r^2, is a parabola, and so is the sum of any number of them. So each row is worked out from edge
     // to edge of its lights: a value, its step and its step's step, added up a pixel at a time, however many lights there are
-    const Ls = []; let most = Math.max(1, amb); for (const L of this.list) {
+    // (Ls: a light's numbers, twelve in a row: its first and last rows; where the screen's corner is from it; its radius squared, its strength over that; its
+    // colour; and this row's parabola)
+    let N = 0, most = Math.max(1, amb), less = Math.max(0, -amb); if (!this._Ls || this._Ls.length < this.list.length * 12) this._Ls = new Float64Array(this.list.length * 24 + 24); const Ls = this._Ls; for (const L of this.list) {
       const lc = L.color ? hex(L.color) : [255, 236, 200], R = inv ? L.r : L.r * view.scale, s = view.p(L.x, L.y, inv ? 0 : L.z), up = inv ? R * tall : R, y0 = Math.max(0, Math.floor(s[1] - iy - up)), y1 = Math.min(H - 1, Math.ceil(s[1] - iy + up)); if (y0 > y1) continue;
-      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); most += Math.abs(li); Ls.push({ y0, y1, gx, gy, R2: R * R, k: li / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
+      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); if (li < 0) less -= li; else most += li; Ls[N] = y0; Ls[N + 1] = y1; Ls[N + 2] = gx; Ls[N + 3] = gy; Ls[N + 4] = R * R; Ls[N + 5] = li / (R * R); Ls[N + 6] = lc[0] / 255; Ls[N + 7] = lc[1] / 255; Ls[N + 8] = lc[2] / 255; N += 12;
     }
-    // PS1-style lighting: a smooth cool darkness where light is weak, in sixteenths, then the lights' own colors added on top, in steps of 8 (they
-    // saturate: overlapping lights warm a surface, they never bleach it white). Both as tables, as far as this frame's lights reach together
-    const d = this.dark, maxA = this.darkness === undefined ? .9 : this.darkness, tint = (this.tint === undefined ? .32 : this.tint) * 255, size = Math.max(4096, 2 ** Math.ceil(Math.log2(Math.min(most, 512) * K + 2))), top = most > 512 ? size - 1 : 0, deep = v => v >= 1 ? 0 : clamp(Math.round((1 - Math.max(0, v)) * maxA * 16), 0, 16);
-    if (!this._deep || this._deep.maxA !== maxA || this._deep.t[0].length < size) this._deep = Object.assign(this._table(deep, [24], 1, size), { maxA });
-    if (!this._warm || this._warm.tint !== tint || this._warm.t[0].length < size) { const warm = v => Math.min(248, Math.round((1 - Math.exp(-v)) * tint / 8) * 8), last = warm(1e9); let end = 0; while (warm(end) !== last && end < 40) end += .25; this._warm = Object.assign(this._table(warm, [0, 8, 16], end, size), { tint }); }
-    if (!this._dk || this._dk.of !== '' + d) {   // (_dk: each depth of darkness: what it leaves of a pixel, then its own colour in that much, two channels and one; and as a pixel)
-      const S = Array.from({ length: 17 }, (_, i) => { const a = Math.min(255, i * 16), k = a / 255; return [255 - a, Math.round(d[2] * k) << 16 | Math.round(d[0] * k), Math.round(d[1] * k), a ? a << 24 | d[2] << 16 | d[1] << 8 | d[0] : 0]; }); this._dk = [0, 1, 2, 3].map(k => Int32Array.from(S, x => x[k])); this._dk.of = '' + d;
-    }
-    const P = this._deep, M = this._warm; if (!this._tables || this._tables.P !== P || this._tables.M !== M) this._tables = { P, M, t0: P.t[0], t1: M.t[0], t2: M.t[1], t3: M.t[2], l0: P.lv[0], l1: M.lv[0], l2: M.lv[1], l3: M.lv[2], e0: P.at, e1: M.at };
-    const S = this._tables, faint = M.at.length > 0 && M.at[0] < .03 * K, [left, rb0, g0a, dark] = this._dk, Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12));   // (faint: a colour strong enough to show where the lights are all but out: there it is left off)
-    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = 2 * Ls.length + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
-    const ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = F ? Math.max(0, F._x0 - ox) : 0, X1 = F ? Math.min(W, F._x1 - ox) : W, Y0 = F ? Math.max(0, F._y0 - oy) : 0, Y1 = F ? Math.min(H, F._y1 - oy) : H; if (F) F._v++;
-    const none = deep(amb) << 24;   // (where no light reaches)
+    const T = this._table(most, less), Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12)), none = T.dark(amb);   // (none: what is left where no light reaches)
+    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = N / 6 + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
+    const vp = r.viewport, ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = Math.max(0, F ? F._x0 - ox : vp ? vp.x : 0), X1 = Math.min(W, F ? F._x1 - ox : vp ? vp.x + vp.w : W), Y0 = Math.max(0, F ? F._y0 - oy : vp ? vp.y : 0), Y1 = Math.min(H, F ? F._y1 - oy : vp ? vp.y + vp.h : H); if (F) F._v++;   // (a split screen's viewport: no more than it)
     for (let y = Y0; y < Y1; y++) {
       let m = 0;   // this row's edges, in order: where, and whose (~: it ends there)
-      for (let l = 0; l < Ls.length; l++) {
-        const L = Ls[l]; if (y < L.y0 || y > L.y1) continue; const gx = L.gx + vx * y, gy = L.gy + vy * y, B = gx * ux + gy * uy, C = gx * gx + gy * gy - L.R2, q = B * B - A * C; if (q <= 0) continue;
+      for (let l = 0; l < N; l += 12) {
+        if (y < Ls[l] || y > Ls[l + 1]) continue; const gx = Ls[l + 2] + vx * y, gy = Ls[l + 3] + vy * y, B = gx * ux + gy * uy, C = gx * gx + gy * gy - Ls[l + 4], q = B * B - A * C; if (q <= 0) continue;
         const s = Math.sqrt(q); let a = Math.floor((-B - s) / A) + 1, b = Math.ceil((-B + s) / A); if (a < X0) a = X0; if (b > X1) b = X1; if (a >= b) continue;   // (a .. b - 1: nearer than its radius)
-        L.c0 = -C * L.k; L.c1 = -2 * B * L.k; L.c2 = -A * L.k;
+        const w = Ls[l + 5]; Ls[l + 9] = -C * w; Ls[l + 10] = -2 * B * w; Ls[l + 11] = -A * w;
         for (let e = 0; e < 2; e++) { const x = e ? b : a; let k = m++; while (k > 0 && at[k - 1] > x) { at[k] = at[k - 1]; who[k] = who[k - 1]; k--; } at[k] = x; who[k] = e ? ~l : l; }
       }
       let x = X0, e = 0, on = 0; C.fill(0); C[0] = amb;
       while (x < X1) {
         while (e < m && at[e] <= x) {
-          const l = who[e++], up = l >= 0, L = Ls[up ? l : ~l], k = up ? 1 : -1, c0 = k * L.c0, c1 = k * L.c1, c2 = k * L.c2; on += k;
-          C[0] += c0; C[1] += c1; C[2] += c2; C[3] += c0 * L.r; C[4] += c1 * L.r; C[5] += c2 * L.r; C[6] += c0 * L.g; C[7] += c1 * L.g; C[8] += c2 * L.g; C[9] += c0 * L.b; C[10] += c1 * L.b; C[11] += c2 * L.b;
+          const u = who[e++], up = u >= 0, l = up ? u : ~u, k = up ? 1 : -1, c0 = k * Ls[l + 9], c1 = k * Ls[l + 10], c2 = k * Ls[l + 11], r = Ls[l + 6], g = Ls[l + 7], b = Ls[l + 8]; on += k;
+          C[0] += c0; C[1] += c1; C[2] += c2; C[3] += c0 * r; C[4] += c1 * r; C[5] += c2 * r; C[6] += c0 * g; C[7] += c1 * g; C[8] += c2 * g; C[9] += c0 * b; C[10] += c1 * b; C[11] += c2 * b;
         }
         if (on === 0) { C.fill(0); C[0] = amb; }   // (none here: no rounding left over)
-        const to = e < m ? at[e] : X1;
+        const to = Math.min(e < m ? at[e] : X1, x + 256);   // (begun again every so often, for what the sums round off)
         if (!al) { for (; x < to; x++) V[x] = C[0] + x * (C[1] + x * C[2]); continue; }
-        if (on === 0) Q.fill(none, x, to); else _lightSpan(Q, x, to, C, S, faint, top);
+        if (F) { const i = (y + oy) * F._w + ox + x; if (on === 0) _lightNone(F._pix, i, i + to - x, none); else _lightLay(F._pix, i, x, to, C, T); }   // (into the frame's own pixels)
+        else if (on === 0) Q.fill(none & 0xff000000, x, to); else _lightSpan(Q, x, to, C, T);
         x = to;
       }
-      if (F && al) {   // into the frame's own pixels
-        _lightRow(F._pix, (y + oy) * F._w + ox + X0, Q, X0, X1, left, rb0, g0a);
-      } else if (al) { const u = this._u32, u2 = this._u32b; for (let x = 0, k = y * W; x < W; x++, k++) { const z = Q[x]; u[k] = dark[z >>> 24]; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
+      if (al) { if (F) continue; const u = this._u32, u2 = this._u32b, d = this.dark, ink = d[2] << 16 | d[1] << 8 | d[0]; for (let x = X0, k = y * W + X0; x < X1; x++, k++) { const z = Q[x], a = 255 - (z >>> 24); u[k] = a ? a << 24 | ink : 0; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
       else {
         const cols = this._cols, NL = this.levels.length - 1, D = F && F._pix, u = this._u32;
         for (let x = X0; x < X1; x++) {
@@ -2640,7 +2701,7 @@ class Lighting {
     }
     if (F) return;
     this._g.putImageData(this._img, 0, 0); r.ctx.drawImage(this._cv, 0, 0);
-    if (al && Ls.length) { this._g2.putImageData(this._img2, 0, 0); const c = r.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(this._cv2, 0, 0); c.restore(); }
+    if (al && N) { this._g2.putImageData(this._img2, 0, 0); const c = r.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(this._cv2, 0, 0); c.restore(); }
   }
 }
 
@@ -2659,7 +2720,8 @@ class Particles {
    *  kind: 'dust' | 'spark' | 'bit' | 'ember' | 'ring' | 'text', color, size }; returns it, or null when full */
   add(p) {
     if (this.list.length >= this.max) return null;
-    const q = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: .5, g: 0, drag: 0, bounce: 0, kind: 'dust', color: '#d8c6a8', size: 1 }, p);
+    // (all of one make, what only some kinds have too: a browser moves a thousand alike far quicker, and leaves nothing to clear away)
+    const q = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: .5, g: 0, drag: 0, bounce: 0, kind: 'dust', color: '#d8c6a8', size: 1, floor: undefined, r0: undefined, r1: undefined, rot: undefined, hot: undefined, dark: undefined, light: undefined, text: undefined, scale: undefined, _fc: undefined, _fl: undefined }, p);
     this.list.push(q); return q;
   }
   /** move and age them by dt (the engine calls it every step) */
@@ -2775,15 +2837,25 @@ E.Particles = Particles;
  *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
  *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
  *      for (const t of townsfolk) r.actor(t.x, t.y, t.z, (g, ox, oy) => t.rig.draw(g, ox, oy, r.view), { every: 3, key: t });
+ *    THE NEXT PLACE  A place's first frame makes every picture it shows, the floor under it, its walls, its trees, and stands still for it: a fifth of a second and more on a phone. A scene with time to spare
+ *    before it (a title, a menu, a shop) can have them made ahead, a few milliseconds a frame, by its own drawing: ready = ready || r.ahead(r => { town.drawFloor(r); town.queueWalls(r); }, { x, y })
  * ============================================================================= */
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
 const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
+/* in order of depth: a queue by k, a figure's parts by d (by comparing, not by the difference: a fraction handed to a sort is a thing to clear away, ten thousand a frame) */
+const _byK = (a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0, _byD = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+/* a circle of radius 1 in n equal steps, x and y of each in turn, kept: a crowd has thirty rings of a hundred steps on the ground every frame */
+const _rounds = new Map(), _round = n => { let O = _rounds.get(n); if (!O) { O = new Float64Array(2 * Math.max(0, Math.ceil(n))); for (let i = 0; i < n; i++) { const a = i / n * TAU; O[2 * i] = Math.cos(a); O[2 * i + 1] = Math.sin(a); } if (_rounds.size > 400) _rounds.clear(); _rounds.set(n, O); } return O; };
+// r.ahead's: on while it runs a drawing, until: when its time is up, made: the pictures it has made, short: one was left for want of time, g: where it draws. tooLate(): asked before a picture is made for such a
+// drawing: is it better left for the next frame? Never the first of a call, nor its second after thirty calls that ended short, and so on (least): so it comes to its end on the slowest machine, and with something in it that is another picture every time. touch(): a canvas of the browser's read, as its first drawing does
+const AHEAD = { on: false, until: 0, now: null, short: false, made: 0, least: 1, g: null }, tooLate = () => AHEAD.on && (AHEAD.made >= AHEAD.least && AHEAD.now() > AHEAD.until ? (AHEAD.short = true) : (AHEAD.made++, false)), touch = cv => { if (cv) AHEAD.g.drawImage(cv, 0, 0); };
+const AHEAD_KEPT = ['ix', 'iy', '_items', '_pool', '_used', '_decals', '_overlays', '_slabs', '_emis', '_map', '_xrayUsed', '_xrayOl'];   // (what a frame being drawn has gathered so far, set aside meanwhile)
 class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
     /** game: its game; items: this frame's queue (sorted by depth when the frame ends) */
-    this.game = game; this._items = []; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
+    this.game = game; this._items = []; this._pool = []; this._used = 0; this._decals = []; this._overlays = []; this._slabs = new Map();   // (_slabs: the long solids drawn in slabs this frame, each with its slabs: r.shape)
     this._surfaces(game.screen.memory);
     const ck = mkCanvas(2, 2), cg = ck.getContext('2d'); cg.fillStyle = '#000'; cg.fillRect(0, 0, 1, 1); cg.fillRect(1, 1, 1, 1);
     /** checker: a 2 x 2 checkerboard canvas (a pattern for x-ray and dithered fills) */
@@ -2844,13 +2916,13 @@ class Renderer {
   get bh() { return this.game.screen.buf.height; }
   /** start a frame with the camera at (cx, cy) projected pixels (the game calls it before your draw) */
   _begin(cx, cy, vp) {
-    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn, a split screen's once)
+    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) { if (this._drawnIn === _passes) _passes++; this._drawnIn = _passes; this._frameNo = (this._frameNo || 0) + 1; if (this.game._gl !== null) this.game._glideTurn(); }   // (kept actor images count frames drawn, a split screen's once)
     this.gpu = !!(gpu && gpu.active(this.view)) && !this.game._split;   // (no GPU lighting on a split screen)
     if (this.game.o.memory !== false) sc._memory(!this.gpu && memoryOK()); if (this._mem !== sc.memory) this._surfaces(sc.memory);   // (section 4b: GPU lighting takes its pictures from the browser's canvases)
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
-    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
+    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; if (this._pool.length > this._used) this._pool.length = this._used; this._used = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
     const st = this.game.stats; st.actors = 0; st.culled = 0;
     if (this._xCv.width !== this.bw || this._xCv.height !== this.bh) { this._xCv.width = this._xoCv.width = this._oCv.width = this._eCv.width = this._sCv.width = this.bw; this._xCv.height = this._xoCv.height = this._oCv.height = this._eCv.height = this._sCv.height = this.bh; }
     this._xrayUsed = false; this._xrayOl = false; this._emOn = false;
@@ -2871,7 +2943,9 @@ class Renderer {
    *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
     const bias = o && o.bias || 0, map = o && o.occluder ? null : this._map;   // (map: what stands on a wall block of it, or on a solid shape, sorts after that, by how the whole frame is drawn: _flush)
-    const it = { k: this.game.view.order(x, y, z) + bias, fn, map, bias, footprint: o && o.footprint, slab: o && o.slab, occ: o && o.occluder, hides: o && o.hides, top: o && o.top, box: o && o.box, actor: o && o.actor, xray: o && o.xray, x, y, z, info: o && o.info, noInfo: o && o.noInfo, em: !!(o && o.emissive), solid: !!(o && (o.solid || o.occluder)) };
+    let it = this._pool[this._used++]; if (it === undefined) this._pool.push(it = { k: .5, fn, map, bias: .5, footprint: undefined, slab: undefined, occ: undefined, hides: undefined, top: undefined, box: undefined, actor: undefined, xray: undefined, x: .5, y: .5, z: .5, info: undefined, noInfo: undefined, em: false, solid: false });   // (last frame's, filled in anew: a thousand made every frame are much to clear away)
+    it.k = this.game.view.order(x, y, z) + bias; it.fn = fn; it.map = map; it.bias = bias; it.x = x; it.y = y; it.z = z; it.em = !!(o && o.emissive); it.solid = !!(o && (o.solid || o.occluder));
+    it.footprint = o && o.footprint; it.slab = o && o.slab; it.occ = o && o.occluder; it.hides = o && o.hides; it.top = o && o.top; it.box = o && o.box; it.actor = o && o.actor; it.xray = o && o.xray; it.info = o && o.info; it.noInfo = o && o.noInfo;
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -2881,14 +2955,18 @@ class Renderer {
   overlay(fn) { this._overlays.push(fn); }
   // ground helpers (all dithered, correct in every view)
   /** n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan */
-  groundPts(x, y, rad, n = 18, z = 0) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push(this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z)); } return pts; }
+  groundPts(x, y, rad, n = 18, z = 0) { const pts = [], O = _round(n); for (let i = 0; i < n; i++) pts.push(this.w(x + O[2 * i] * rad, y + O[2 * i + 1] * rad, z)); return pts; }
   /** a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks */
   groundDisc(x, y, rad, color, alpha = 1, z = 0) { px.polyDither(this.tgt, this.groundPts(x, y, rad, 18, z), color, alpha, this.ix, this.iy); }
   /** a ring lying on the ground (radius in world units) */
   groundRing(x, y, rad, color, alpha = 1, z = 0) {
     const g = this.tgt, n = Math.max(16, Math.round(rad * this.view.scale * 5)), al = useAlpha(g), ga = g.globalAlpha; px.col(g, color);
-    if (al) g.globalAlpha = ga * qa(alpha);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, [sx, sy] = this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z), X = Math.round(sx), Y = Math.round(sy); if (al || alpha > bayer(X + this.ix, Y + this.iy)) g.fillRect(X, Y, 1, 1); }
+    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(), O = _round(n), v = this.w === Renderer.prototype.w ? this.game.view : null; let m = 0;
+    for (let i = 0; i < n; i++) {
+      const wx = x + O[2 * i] * rad, wy = y + O[2 * i + 1] * rad, q = v === null ? this.w(wx, wy, z) : null, X = Math.round(q ? q[0] : v.ax * wx + v.ay * wy - this.ix), Y = Math.round(q ? q[1] : v.bx * wx + v.by * wy + v.bz * z - this.iy); if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;   // (v: w worked out here, unless it is the particles' own, seen from straight above)
+      if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = _sp[m + 1] = X; _sp[m + 2] = Y; m += 3; } else g.fillRect(X, Y, 1, 1);
+    }
+    if (own) _spans(g, m);
     g.globalAlpha = ga;
   }
   /** a band of a ring on the ground from radius r0 to r1 and angle a0 to a1 (radians): melee telegraphs, sight cones */
@@ -2987,25 +3065,28 @@ class Renderer {
    */
   prop(name, x, y, z, o = {}) {
     if (BUILDING) advise('r.prop', o, PROP);
-    const zm = this.view.zoom || 1, p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
-    const spr = p.frames[0], ax = Math.floor(spr.w / 2), ay = o.anchor === 'top' ? 0 : spr.h, flip = !!o.flip, t = this.game.real;
-    if (!this.visible(x, y, z, spr.w + 20, spr.h + 20, spr.h + 20)) return;
+    const D = PROP_DEFAULTS[name]; if (!D) { E.prop(name, o); return; }   // (it says there is none)
+    const v = this.view, n = this._madeFor(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, big = Math.max(D.w, D.h) * (o.size || 1) * (E.style.propSize || 1) * zm * k + 24; if (!this.visible(x, y, z, big, big, big)) return;   // (before it is made)
+    const was = AHEAD.made, p = prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o, true); if (AHEAD.on) { if (p && AHEAD.made !== was) for (const q of p.glow ? p.frames.concat(p.glow) : p.frames) touch(q.cv); return; }
+    const spr = p.frames[0], W = n === v ? spr.w : Math.round(spr.w * k), H = n === v ? spr.h : Math.round(spr.h * k), ax = Math.floor(W / 2), ay = o.anchor === 'top' ? 0 : H, flip = !!o.flip, t = this.game.real;
+    if (!this.visible(x, y, z, W + 20, H + 20, H + 20)) return;
+    const put = (g, s, X, Y) => { if (n === v) px.sprite(g, s, X, Y, flip); else g.drawImage(flip ? s.fl : s.cv, X, Y, W, H); };   // (n: one made for a zoom close by, scaled: _madeFor)
     const gf = p.glow ? p.glow[Math.floor((t * 9 + x * .37) % p.glow.length)] : null;
     const at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - ax, Math.round(sy) - ay]; };
     const [bX, bY] = at();
-    const hw = spr.h / Math.max(.1, (this.view.scale || 1) * zm);   // its height in world units
-    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); px.sprite(g, spr, X, Y, flip); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + spr.w, bY + spr.h], footprint: o.footprint });
+    const hw = H / Math.max(.1, (v.scale || 1) * (v.zoom || 1));   // its height in world units
+    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); put(g, spr, X, Y); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + W, bY + H], footprint: o.footprint });
     if (p.glowAt && o.halo !== false) this.queue(x, y, z, g => {   // lamps, lanterns and crystals glow even with lighting off; cone: true adds a light cone below
       if (g._info) return;
-      const [X, Y] = at(), gx = X + spr.w * p.glowAt[0], gy = Y + spr.h * p.glowAt[1], R = o.haloR || Math.max(6, spr.w * .9), c = o.haloColor || p.glowAt[2];
-      if (o.cone) px.blend(g, .14, 'add', () => px.poly(g, [[gx - spr.w * .25, gy], [gx + spr.w * .25, gy], [gx + R * 1.3, Y + spr.h], [gx - R * 1.3, Y + spr.h]], c));
+      const [X, Y] = at(), gx = X + W * p.glowAt[0], gy = Y + H * p.glowAt[1], R = o.haloR || Math.max(6, W * .9), c = o.haloColor || p.glowAt[2];
+      if (o.cone) px.blend(g, .14, 'add', () => px.poly(g, [[gx - W * .25, gy], [gx + W * .25, gy], [gx + R * 1.3, Y + H], [gx - R * 1.3, Y + H]], c));
       this.glowDisc(g, gx, gy, R, c, .2); this.glowDisc(g, gx, gy, R * .5, c, .3);
     }, { bias: (o.bias || 0) + .001, emissive: true });
     if (gf) this.queue(x, y, z, g => {   // flames: their own item, emissive so lighting never dims them
-      const [X, Y] = at(); px.glow(g, 1); px.sprite(g, gf, X, Y, flip);
-      if (o.halo !== false && !g._info) this.glowDisc(g, X + (flip ? spr.w - gf.mx : gf.mx), Y + gf.my, o.haloR || Math.max(3, Math.min(10, spr.w * .45)), o.haloColor || '#ffb040', .16);
+      const [X, Y] = at(); px.glow(g, 1); put(g, gf, X, Y);
+      if (o.halo !== false && !g._info) this.glowDisc(g, X + (flip ? spr.w - gf.mx : gf.mx) * k, Y + gf.my * k, o.haloR || Math.max(3, Math.min(10, W * .45)), o.haloColor || '#ffb040', .16);
     }, { bias: (o.bias || 0) + .001, emissive: true });
-    if (o.light && p.light) this.game.lights.add(x, y, z + spr.h * .7 / Math.max(.1, this.view.scale), o.lightRadius || 70, o.lightIntensity || 1, { color: o.lightColor || p.light, shadow: !!o.shadow });
+    if (o.light && p.light) this.game.lights.add(x, y, z + H * .7 / Math.max(.1, this.view.scale), o.lightRadius || 70, o.lightIntensity || 1, { color: o.lightColor || p.light, shadow: !!o.shadow });
   }
   /** background of dithered color bands, top to bottom: r.sky(['#0b1030', '#3b2d6b', '#e0806a']). Call first in draw. */
   sky(colors, o = {}) {
@@ -3099,6 +3180,32 @@ class Renderer {
     this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
     gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
   }
+  /**
+   * pictures made ahead: r.ahead(fn, { x, y, z, zoom, ms }) runs fn(r), the drawing of a place the player is about to come to, or of a part of it, for the pictures that needs and for nothing else: the floor's
+   * squares, wall blocks, shapes and props are made and kept, as they are in play, and none of it is seen, lit or sorted. x, y, z: the point the camera will look at there; zoom: its zoom (the one now);
+   * ms: how long it may take (3). What there was no time for is left, and ahead returns false: ask again in the next frame's draw, until it says true (each call makes one picture at least). For a scene with
+   * time to spare, a title or a menu: the way in is then a frame like any other. fn may draw whatever it draws in play, and must move nothing, as ever; its actors are left out, being drawn anew every frame. Give a large
+   * place in parts, a fn for each, so that no frame walks the whole of it. A game's own picture, painted when it is first drawn, asks r.late first. What fn throws, ahead throws
+   */
+  ahead(fn, o = {}) {
+    if (AHEAD.on) return false; if (this.gpu || this.viewport) return true;   // (asked for from inside one: the place after the next can wait. GPU lighting's pictures are others; a split screen has no time to spare)
+    const G = this.game, sc = G.screen, Li = G.lights, was = AHEAD_KEPT.map(k => this[k]), wasG = [G.view, G.zoom, G._gl, sc.ctx, Li.list, Li._casters, Li._heats];
+    const C = this._ahCv && this._ahCv.width === this.bw && this._ahCv.height === this.bh ? this._ahCv : (this._ahCv = memCanvas(this.bw, this.bh)), g = ctx2d(C), now = () => typeof performance !== 'undefined' ? performance.now() : 0; let all = true;
+    this._items = []; this._pool = []; this._used = 0; this._decals = []; this._overlays = []; this._slabs = new Map(); this._emis = []; Li.list = []; Li._casters = []; Li._heats = []; G._gl = null; sc.ctx = g;
+    try {
+      G.zoom = o.zoom || G.zoom; G.view = G._viewOf(G.baseView); const [X, Y] = G.view.p(o.x || 0, o.y || 0, o.z || 0); this.ix = Math.round(X - this.bw / 2); this.iy = Math.round(Y - this.bh / 2);
+      AHEAD.until = now() + (o.ms === undefined ? 3 : o.ms); AHEAD.now = now; AHEAD.short = false; AHEAD.made = 0; AHEAD.least = 1 + Math.floor((this._ahShort || 0) / 30); AHEAD.g = g; AHEAD.on = true;
+      fn(this); for (const d of this._decals) d.fn(g); for (const it of this._items) { if (AHEAD.made >= AHEAD.least && now() > AHEAD.until) { AHEAD.short = true; break; } it.fn(g); }
+    } finally { all = !AHEAD.short; AHEAD.on = AHEAD.short = false; AHEAD.g = null; AHEAD_KEPT.forEach((k, i) => { this[k] = was[i]; }); [G.view, G.zoom, G._gl, sc.ctx, Li.list, Li._casters, Li._heats] = wasG; }
+    this._ahShort = all ? 0 : (this._ahShort || 0) + 1; G._aheadZoom = o.zoom || G.zoom; return all;
+  }
+  /** ask it just before painting a picture that is then kept: true in a drawing run by r.ahead once its time is up (leave it for the next frame); false in any other */
+  get late() { return tooLate(); }
+  // the view to make a thing's picture for: v, the one it is drawn in, or, while the zoom glides (Game._gliding), its eighth's (p, 0 to 7): it is then drawn v.scale / n.scale times its size
+  _madeFor(v, p) {
+    const G = this.game._gl; if (G === null || this.gpu || G.z[p] === this.game.zoom) return v;
+    if (G.v !== v) { G.v = v; G.of.fill(null); } return G.of[p] || (G.of[p] = this.game._viewOf(v._base || v, G.z[p]));
+  }
   /** is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet) */
   visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z), v = this.viewport; return v ? sx > v.x - mx && sx < v.x + v.w + mx && sy > v.y - up && sy < v.y + v.h + down : sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
   /**
@@ -3122,7 +3229,7 @@ class Renderer {
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    */
   actor(x, y, z, drawFn, o = {}) {
-    if (BUILDING) advise('r.actor', o, Renderer);
+    if (BUILDING) advise('r.actor', o, Renderer); if (AHEAD.on) return;   // (nothing of an actor is kept)
     if (o.wrap) { const [ww, wh] = Array.isArray(o.wrap) ? o.wrap : [o.wrap, 0], q = Object.assign({}, o, { wrap: null }); for (const i of [-1, 0, 1]) for (const j of wh ? [-1, 0, 1] : [0]) this.actor(x + i * ww, y + j * wh, z, drawFn, q); return; }
     const st = this.game.stats;
     if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
@@ -3137,7 +3244,7 @@ class Renderer {
   }
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
-  actorNow(x, y, z, drawFn, o = {}) { this._composite(this.ctx, x, y, z, drawFn, o); }
+  actorNow(x, y, z, drawFn, o = {}) { if (!AHEAD.on) this._composite(this.ctx, x, y, z, drawFn, o); }
   _tint(dst, src, color, R = [0, 0, AS, AS]) {
     const [x0, y0, w, h] = R, M = src._mem;
     if (M && dst instanceof Mem2D && !dst._out && !M._out) {   // (in memory: the colour by the shape's own alpha)
@@ -3159,7 +3266,7 @@ class Renderer {
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
     const aG = this._aG, bb = this._bb, P = this._R;
-    if (this._mem) aG._fresh(); aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;
+    if (this._mem) { aG._fresh(); aG._pix.fill(0, P[1] * AS, (P[1] + P[3]) * AS); } else aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;   // (nothing else is on those rows)
     bb[0] = AS; bb[1] = AS; bb[2] = 0; bb[3] = 0;
     drawFn(aG, AOX, AOY); const went = !!(aG._went || aG._wide), mem = this._mem && !aG._back()._out;   // (went: the browser drew some of it, which counted as all of its scratch for the masks below, as it did)
     if (aG._wide) { aG._wide = false; if (mem) { const s = aG._pix; let a = AS, b = AS, c = 0, e = 0; for (let y = 0, i = 0; y < AS; y++) for (let x = 0; x < AS; x++, i++) if (s[i] !== 0) { if (x < a) a = x; if (x >= c) c = x + 1; if (y < b) b = y; e = y + 1; } bb[0] = a; bb[1] = b; bb[2] = c; bb[3] = e; } }   // (the browser drew it over all its scratch: where it really drew)
@@ -3237,11 +3344,11 @@ class Renderer {
     for (let y = ya; y < yb; y++) {
       let j = (ty + y) * W + tx + xa, x = xa; if (!plain || y < 1 || y > AS - 2) { for (; x < xb; x++, j++) any(x, y, j); continue; }
       const fa = Math.min(xb, 1), fb = Math.min(xb, AS - 1); for (; x < fa; x++, j++) any(x, y, j);   // (by the scratch's own edge: what is past it is clear)
-      let i = y * AS + x, l = s[i - 1], p = s[i];
-      for (; x < fb; x++, i++, j++) {
-        const r = s[i + 1];
+      let i = y * AS + x | 0, l = s[i - 1], p = s[i]; j = j | 0;
+      for (; x < fb; x = x + 1 | 0, i = i + 1 | 0, j = j + 1 | 0) {
+        const r = s[i + 1 | 0];
         if (p === 0) {
-          if (L !== null) { const u = s[i - AS], b = s[i + AS]; if ((r | l | u | b) !== 0) { if (r >>> 24 === 255 || l >>> 24 === 255 || u >>> 24 === 255 || b >>> 24 === 255) { d[j] = line; if (m !== null) m[j] = SOLID; } else any(x, y, j); } }
+          if (L !== null) { const u = s[i - AS | 0], b = s[i + AS | 0]; if ((r | l | u | b) !== 0) { if (r >>> 24 === 255 || l >>> 24 === 255 || u >>> 24 === 255 || b >>> 24 === 255) { d[j] = line; if (m !== null) m[j] = SOLID; } else any(x, y, j); } }
         } else if (p >>> 24 === 255) {
           if (F !== null) d[j] = _blend2(p, glow, much); else if (E1 !== null && r >>> 24 !== 255) { if (r === 0) d[j] = _blend2(p, glow, much); else any(x, y, j); } else d[j] = p;
           if (m !== null) m[j] = SOLID;
@@ -3285,7 +3392,7 @@ class Renderer {
     const g = this.ctx, items = this._items; if (this._mem) { g._back(); for (const G of [this._xG, this._xoG, this._oG, this._eG, this._sG]) G._back(); }   // (section 4b)
     this.game.stats.items = items.length;
     const F = { slabs: this._slabs, at: new Map(), low: new Map() }; for (const it of items) if (it.map) it.k = it.map._lift(this.game.view, it.x, it.y, it.z, it.k, it, F);   // (now that everything is queued: what stands on a solid goes by how that is drawn this frame, whichever of them came first)
-    items.sort((a, b) => a.k - b.k);
+    items.sort(_byK);
     const pb = this._xrPrev; if (pb) { this._xG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xoG.clearRect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1]); this._xrPrev = null; }   // (the x-ray layers only ever hold the silhouettes' box)
     this._oG.clearRect(0, 0, this.bw, this.bh); this._oG._c = null;
     let xr = false, xa = false, xRe = 0, xz = Infinity;   // an x-ray actor has been drawn (walls and hiding things after it cover it); one asked for bodies too
@@ -3387,15 +3494,17 @@ class Renderer {
         if (this._mem) g._back(); if (!g.canvas.standIn) game.lights.render(this);   // (a stand-in screen, headless: no pixels to light)
         if (this._emis.length && this._mem && !g._out && !this._eG._back()._out) {   // in memory: the lit picture kept aside, and put back where the mask is
           const d = g._pix, m = this._eG._pix; let lit = this._litPx; if (this._emOn) { if (!lit || lit.length !== d.length) lit = this._litPx = new Int32Array(d.length); lit.set(d); }
-          this._emis.sort((a, b) => a.k - b.k); for (const it of this._emis) it.fn(g);
-          if (this._emOn) {   // walls and bodies in front of a glow keep their lit pixels
-            g._back(); g._v++; const [x0, y0, x1, y1] = this._eG._bb, W = g._w;
-            _putBack(d, lit, m, W, x0, y0, x1, y1);
+          this._emis.sort(_byK); if (!this._emOn) for (const it of this._emis) it.fn(g);
+          else {   // walls and bodies in front of a glow keep their lit pixels: where a glow has been drawn again (noted by squares of 32), and the mask is
+            const W = g._w, B = [0, 0, 0, 0], n = (W >> 5) + 1, C = this._lit32 && this._lit32.length === n * ((g._h >> 5) + 1) ? this._lit32.fill(0) : (this._lit32 = new Uint8Array(n * ((g._h >> 5) + 1)));
+            for (const it of this._emis) { B[0] = W; B[1] = g._h; B[2] = B[3] = 0; g._bb = B; it.fn(g); for (let y = B[1] >> 5; y << 5 < B[3]; y++) for (let x = B[0] >> 5; x << 5 < B[2]; x++) C[y * n + x] = 1; } g._bb = null;
+            g._back(); g._v++; const [x0, y0, x1, y1] = this._eG._bb;
+            for (let y = y0 >> 5; y << 5 < y1; y++) for (let x = x0 >> 5; x << 5 < x1; x++) { if (C[y * n + x] === 0) continue; let e = x + 1; while (e << 5 < x1 && C[y * n + e] === 1) e++; _putBack(d, lit, m, W, Math.max(x0, x << 5), Math.max(y0, y << 5), Math.min(x1, e << 5), Math.min(y1, y + 1 << 5)); x = e; }
           }
         } else if (this._emis.length) {
           const sG = this._sG, cv = g.canvas; if (g instanceof Mem2D) { g.flush(); this._eCv._mem && this._eCv._mem.flush(); }
           if (this._emOn) { sG.globalCompositeOperation = 'source-over'; sG.globalAlpha = 1; sG.clearRect(0, 0, this.bw, this.bh); sG.drawImage(cv, 0, 0); sG.globalCompositeOperation = 'destination-in'; sG.drawImage(this._eCv, 0, 0); sG.globalCompositeOperation = 'source-over'; }
-          this._emis.sort((a, b) => a.k - b.k); for (const it of this._emis) it.fn(g);
+          this._emis.sort(_byK); for (const it of this._emis) it.fn(g);
           if (this._emOn) g.drawImage(this._sCv, 0, 0);   // walls and bodies in front of a glow keep their lit pixels
         }
       }
@@ -3516,6 +3625,7 @@ const sceneField = (name, s) => k => {
 /** a game's options, and a scene's */
 const GAME = ['canvas', 'res', 'expand', 'memory', 'view', 'views', 'input', 'bg', 'menu', 'touch', 'fullscreen', 'corner', 'backGesture', 'autoPause', 'live', 'id', 'camera', 'pace', 'step', 'loop', 'headless', 'draw', 'minW', 'minH', 'maxW', 'maxH', 'portrait'];
 const SCENE = ['enter', 'exit', 'update', 'draw', 'hud', 'pausable', 'view', 'views', 'input', 'res', 'expand', 'touch', 'camera', 'propSize', 'back'];
+const ZOOM_TURN = .035, ZOOM_FAR = .075;   // (Game._gliding: how far off its zoom, in logarithms, a picture has its turn to be made anew, and how far off it waits for none)
 class Game {
   /**
    * new E.Game({ canvas, view, views, res, expand, input, bg, step: 1 / 120, loop: true, headless: false, menu,
@@ -3571,7 +3681,7 @@ class Game {
     /** zoom: the camera's zoom now (1 = as the view is): the game's (setZoom, a scene's camera.start) times the player's
      *  (settings.zoom: the wheel, a pinch), within the scene's camera.zoom range; yaw: its turn in degrees on top of the
      *  view (rotateView) */
-    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
+    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0; this._gl = null; this._aheadZoom = 0;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
     /** views this game is designed for (view cycling and the checker use it). null = every view */
     this.views = this.o.views || null;
     /** time: game seconds since start (it stops during pause and hit-stop, and slows with timeScale); real: seconds
@@ -3672,7 +3782,10 @@ class Game {
   /**
    * camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom
    * (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are
-   * drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same.
+   * drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same. A zoom that glides
+   * (a little further every step: a camera leaning in) costs next to nothing: walls, props and shapes are drawn from their
+   * pictures for a zoom a few percent off, scaled, each made anew in its turn, and all are crisp an eighth of a second after
+   * it holds still.
    */
   setZoom(z) { this._zoomBase = clamp(+z || 1, .5, 3); this._zoomApply(true); }
   /** turn the camera around the vertical axis in ground views: game.rotateView(45) (degrees). Side views never turn */
@@ -3726,7 +3839,21 @@ class Game {
   _zoomApply(force, wait) {
     const z = this._zoomGoal();
     if (wait && z !== this.zoom) { this._zoomTo = z; this._zoomAt = this._wall; return; }
-    this._zoomTo = null; if (z === this.zoom && !force) return; this.zoom = z; this._applyView();
+    this._zoomTo = null; if (z === this.zoom && !force) return; this._gliding(z); this.zoom = z; this._applyView();
+  }
+  // THE ZOOM GLIDING  a camera that leans in or out by itself, a little every step, or a party's, a twentieth at a time, would have every prop, shape and wall block (these: TileMap._wallTurn) made anew for every frame. So a picture made for a
+  // zoom close by stands in, scaled to size (Renderer._madeFor). Things are in eighths (p, 0 to 7), z the zoom each eighth's pictures are for: a frame makes one eighth anew, the one farthest off, once that is ZOOM_TURN off
+  // or the zoom has held still for .04 s (at: when it last moved); one ZOOM_FAR off waits for no turn. A jump farther than that makes everything anew at once
+  _gliding(z) {
+    const by = Math.abs(Math.log(z / this.zoom)), G = this._gl; if (by === 0) return;
+    if (!(by <= ZOOM_FAR) || z === this._aheadZoom) { this._gl = null; this._aheadZoom = 0; }   // (or it is the zoom r.ahead has made a place's pictures for: there they are)
+    else if (G) G.at = this._wall; else this._gl = { z: Array(8).fill(this.zoom), z0: this.zoom, at: this._wall, still: false, busy: false, v: null, of: Array(8).fill(null) };
+  }
+  _glideTurn() {
+    const G = this._gl, z = this.zoom; let far = 0, p = -1; G.v = null; G.still = this._wall - G.at > .04;   // (_wall runs on while time stands still)
+    for (let i = 0; i < 8; i++) { const d = Math.abs(Math.log(z / G.z[i])); if (d > ZOOM_FAR) G.z[i] = z; else if (d > far) { far = d; p = i; } }
+    if (p >= 0 && (G.still || far > ZOOM_TURN)) G.z[p] = z; else if (p < 0 && G.still && !G.busy) this._gl = null;   // (busy: a map is still making its walls ready)
+    G.busy = false;
   }
   // a scene's camera.start and camera.tall: as it starts, and when the screen turns upright or back
   _zoomFit(enter) {
@@ -3852,12 +3979,12 @@ class Game {
   }
   /** view b with the camera's zoom and turn on it, as game.view has the chosen one (and a split screen's viewport its
    *  own: splitScreen's views) */
-  _viewOf(b) {
-    const z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
+  _viewOf(b, z = this.zoom || 1) {
+    const y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
     if (z === 1 && !y) return b;
     const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
     let v = vc.get(key);
-    if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
+    if (!v) { if (vc.size >= 256) vc.clear(); v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; v._base = b; vc.set(key, v); }
     return v;
   }
   /** cycle through game.views (or every view): bind it to a key for players who like to switch */
@@ -4056,7 +4183,7 @@ class Game {
       if (bg && h.scenes && h.scenes[bg.name]) Object.assign(h, { scene: bg.name, data: bg.data }); else if (bg) warn('go:' + bg.name, 'game.go("' + bg.name + '") in a boot step: no such scene. Scenes: ' + Object.keys(h.scenes || {}).join(', '));
       this.start(h); res(this);
     };
-    next();
+    if (live) queueMicrotask(next); else next();   // (live: the script that starts the game ends first, and what its parts left for then: a boot with no step to wait for would start it in the middle)
     return this;
   }
   /** stop the loop; the game keeps its state, and start() resumes it */
@@ -4164,6 +4291,7 @@ class Game {
     for (const f of HOOKS.enter) f(this, old);
     this._ownRun('enter', name, data);
     if (s.enter) s.enter(data);
+    this._gl = null;   // (however near the zoom before: a new place's first frame is made for its own)
   }
   /** report an error in game code without stopping the game: logged once per place and message, kept in game.errors
    *  and shown on the error panel (the engine reports its own callbacks' errors this way): game.fail('power ' + id, err) */
@@ -4191,7 +4319,7 @@ class Game {
       const sw = this.input.swipe(); if (sw && sw.dir !== 'down' && sw.y < this.H * .25) { this.input.swipe(true); this.shownNote = null; }
     }
     if (this._flash) this._flash.t += dt / Math.max(.05, this.timeScale);   // real time: slow motion does not stretch a flash
-    if (this._fade) { const out = this._fade.out; this._fadeStep(dt); if (out) return; }   // the old scene freezes while it fades out
+    if (this._fade && this._fade.out) { this._fadeStep(dt); if (this._fade && this._fade.out) return; } else if (this._fade) this._fadeStep(dt);   // the old scene freezes while it fades out; the new one's first step is this one, so no frame shows it before it has run (through the old one's camera: a screenful of it painted for nothing)
     const s = this.scene;
     if (s && s.pausable && this.input.pressed('pause') && !(s.escape === 'back' && !this.paused && this.input._nowCodes.has('Escape') && s.back && s.back())) { this.paused = !this.paused; this.pauseReason = this.paused ? 'player' : null; this.audio.sfx('pause'); }   // (escape: 'back': Escape steps back through the scene's back() first, the pause when it has nothing to close)
     if (!this.paused) { this.pauseReason = null; this._goOn = false; }
@@ -4245,6 +4373,7 @@ class Game {
     if (fl > 0) this.r.overlay(g => { const r = this.r, c = F.kind === 'white' ? '#ffffff' : '#000000'; g.save(); if (E.style.trans === 'dither') g.fillStyle = g.createPattern(r._fadePattern(fl, c), 'repeat'); else { g.fillStyle = c; g.globalAlpha = Math.round(fl * 16) / 16; } g.fillRect(0, 0, r.bw, r.bh); g.restore(); g._c = null; });
     this.r._finish(); drawing = false;
     if (!this.headless && !BOOT.played && !this._booting && (this._drawn = (this._drawn || 0) + 1) >= 2) BOOT._finish();   // play has begun (two frames drawn under the boot screen: the caches are warm; a headless game's has none)
+    else if (this.audio._late && BOOT.played) this.audio._heard();   // (and its music is heard, once those two are up)
   }
 }
 E.Game = Game;
@@ -4479,7 +4608,8 @@ function pageSetup(canvas) {
  *        messages: ['Counting the bells', 'Oiling the hinges'], min: 0 } })
  *    A page shows the screen from its first paint when E.bootSplash(title) is the first thing in its <body> (the build
  *    puts it in every game page; a hand-written page pastes it): the engine takes it over when it runs, and it goes
- *    away once the game has drawn (hidden, not removed). A game with no steps and no splash shows nothing (it starts at once).
+ *    away once the game has drawn (hidden, not removed). A game with no steps and no splash shows nothing: it starts as
+ *    soon as the script that calls start() has ended (game.booted resolves then, with steps or without).
  * ============================================================================= */
 /** the engine's own lines for the boot screen, when a game gives none (boot.messages) */
 const BOOT_MESSAGES = ['Reticulating splines', 'Snapping every pixel to the grid', 'Teaching skeletons to walk', 'Counting to 120, every second',
@@ -5376,9 +5506,9 @@ class Humanoid {
     for (let i = 1; i < P.length; i++) { const n = P[i], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp; n.px = n.x; n.py = n.y; n.pz = n.z; n.x += vx - fx * 20 * dt2; n.y += vy - fy * 20 * dt2; n.z += vz - 200 * dt2; }
     const shZ = this.z + J.shC[2] * o.size, bodyR = (o.torsoW * .75 + .6) * o.size, headTop = this.z + (J.head[2] + o.headR * .6) * o.size;
     for (let it = 0; it < 3; it++) for (let i = 1; i < P.length; i++) {
-      const A = P[i - 1], B = P[i], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.hypot(dx, dy, dz) || 1e-6, kk = (d - seg) / d;
+      const A = P[i - 1], B = P[i], dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, kk = (d - seg) / d;
       if (i === 1) { B.x -= dx * kk; B.y -= dy * kk; B.z -= dz * kk; } else { A.x += dx * kk * .5; A.y += dy * kk * .5; A.z += dz * kk * .5; B.x -= dx * kk * .5; B.y -= dy * kk * .5; B.z -= dz * kk * .5; }
-      const rx = B.x - this.x, ry = B.y - this.y, rd = Math.hypot(rx, ry);
+      const rx = B.x - this.x, ry = B.y - this.y, rd = Math.sqrt(rx * rx + ry * ry);
       if (B.z < shZ + 2 * o.size && rd < bodyR) { const ux = rd > .01 ? rx / rd : -fx, uy = rd > .01 ? ry / rd : -fy; B.x = this.x + ux * bodyR; B.y = this.y + uy * bodyR; }
       if (B.z < this.z + .5) B.z = this.z + .5;
       if (B.z > headTop) B.z = headTop;   // no plume over the head on attacks and knockbacks
@@ -5696,16 +5826,16 @@ class Humanoid {
     const L = this.capeL, R = this.capeR, bodyR = (c.body || 3.4) * sz, shZ = this.z + J.shC[2] * sz;
     for (let it = 0; it < 4; it++) {
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
-        const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - seg) / d;
+        const a = ch[i - 1], b = ch[i], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - seg) / d;
         if (i === 1) { b.x -= dx * k; b.y -= dy * k; b.z -= dz * k; } else { a.x += dx * k * .5; a.y += dy * k * .5; a.z += dz * k * .5; b.x -= dx * k * .5; b.y -= dy * k * .5; b.z -= dz * k * .5; }
       }
       for (let i = 1; i < N; i++) {
-        const a = L[i], b = R[i], w = W0 * (1 + .25 * i / N), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - w) / d * .5;
+        const a = L[i], b = R[i], w = W0 * (1 + .25 * i / N), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - w) / d * .5;
         a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k;
       }
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
         const n = ch[i]; if (n.z < this.z + .4) n.z = this.z + .4; if (n.z > shZ + seg * .6) n.z = shZ + seg * .6;   // never whips up over the head
-        const rx = n.x - this.x, ry = n.y - this.y, d = Math.hypot(rx, ry), fwd = rx * fx + ry * fy;
+        const rx = n.x - this.x, ry = n.y - this.y, d = Math.sqrt(rx * rx + ry * ry), fwd = rx * fx + ry * fy;
         if (n.z < shZ + 1 && fwd > -bodyR * .35) { n.x -= fx * (fwd + bodyR * .35); n.y -= fy * (fwd + bodyR * .35); }   // cloth stays behind the back plane, never across the chest
         else if (n.z < shZ + 1 && d < bodyR) { const ux = d > .01 ? rx / d : -fx, uy = d > .01 ? ry / d : -fy; n.x = this.x + ux * bodyR; n.y = this.y + uy * bodyR; }
       }
@@ -5759,9 +5889,9 @@ class Humanoid {
     const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc, lw = o.limbW / 2;   // u: screen pixels per world unit, lw: limb thickness from the build
     // a capsule between projected points A and B with screen radii ra, rb (dx, dy shift it)
     const cap = (A, B, ra, rb, col, dx = 0, dy = 0, G = g) => {   // (G: another surface to draw on)
-      const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.hypot(vx, vy);
+      const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.sqrt(vx * vx + vy * vy);
       if (ra < .75 && rb < .75) { px.line(G, ax, ay, bx, by, col, 1); return; }
-      if (L > .01) { const nx = -vy / L, ny = vx / L; px.poly(G, [[ax + nx * ra, ay + ny * ra], [bx + nx * rb, by + ny * rb], [bx - nx * rb, by - ny * rb], [ax - nx * ra, ay - ny * ra]], col); }
+      if (L > .01) { const nx = -vy / L, ny = vx / L; _quad(G, ax + nx * ra, ay + ny * ra, bx + nx * rb, by + ny * rb, bx - nx * rb, by - ny * rb, ax - nx * ra, ay - ny * ra, col); }
       px.disc(G, ax, ay, Math.max(0, ra - .35), col); px.disc(G, bx, by, Math.max(0, rb - .35), col);
     };
     // shaded capsule: dark silhouette, base shifted toward the light, highlight along the lit edge
@@ -5771,7 +5901,7 @@ class Humanoid {
       ops.push({ d: (A[2] + B[2]) * .5 + bias, u: uw !== undefined ? uw : A[3] < 0 && B[3] < 0, o: A[3] >= 0 && B[3] >= 0, f: (G = g) => {   // (u: wholly under the rig's feet, o: wholly over them; G: another surface to draw on. For a swimmer, section 17i)
         cap(A, B, ra, rb, dk, 0, 0, G);
         cap(A, B, Math.max(.45, ra - .7), Math.max(.45, rb - .7), base, -.6, -.6, G);
-        if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.hypot(vx, vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
+        if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.sqrt(vx * vx + vy * vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
       } });
     };
     // shaded polygon: dark shape, then a slightly inset copy shifted toward the light
@@ -5933,7 +6063,7 @@ class Humanoid {
     // ---- the weapon (E.Humanoid.weapons), and the game's own drawing under and over the body ----
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('hd', g, Q, Sp, u, ops, cap)); }
     if (o.draw) this._drawHooks(g, Q, ops);
-    ops.sort((a, b) => a.d - b.d);
+    ops.sort(_byD);
     if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else for (const op of ops) op.f();
@@ -6019,7 +6149,7 @@ class Humanoid {
     }
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('classic', g, Q, Sp, sc, ops, null)); }   // (E.Humanoid.weapons)
     if (o.draw) this._drawHooks(g, Q, ops);
-    ops.sort((a, b) => a.d - b.d);
+    ops.sort(_byD);
     for (const op of ops) op.f();
   }
   _hat(g, Sp, J, r, H) {
@@ -8428,6 +8558,7 @@ function outsideRects(r, f, rect) {
   if (y0 > 0) rect(0, 0, W, Math.min(H, y0)); if (y1 < H) rect(0, Math.max(0, y1), W, H - Math.max(0, y1));
   const a = Math.max(0, y0), b = Math.min(H, y1); if (b > a) { if (x0 > 0) rect(0, a, Math.min(W, x0), b - a); if (x1 < W) rect(Math.max(0, x1), a, W - Math.max(0, x1), b - a); }
 }
+const TIE = 1 / 1024;   // (pictures side by side drawn scaled, a floor's squares, wall blocks, are put this hair to the left and up: a pixel whose middle falls just between two of their rows then goes the same way in all, not as each one's sums were rounded, which left a line open)
 const FLOOR_CHUNK = 64, FLOOR_CHUNKED = 128 * 128, FLOOR_KEPT = 12 << 20;   // a floor chunk's side in screen pixels; maps of more cells bake in chunks; the bytes of chunks kept, wherever the camera went
 /** a wall type's options */
 const WALL = ['h', 'h0', 'top', 'side', 'line', 'course', 'face', 'roof', 'beam', 'cut', 'cutH', 'slope', 'slide', 'friction', 'windows', 'door', 'shutters', 'balcony', 'arch', 'decorate'];
@@ -8571,6 +8702,8 @@ class TileMap {
   height(cx, cy) { const c = this.cell(cx, cy); return c > 0 ? this.types[c].h : c < 0 ? 1e9 : 0; }
   /** wall height at a world point (0 on the floor; on a slope, section 13c, its top under that point) */
   heightAt(x, y) { const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T), c = this.cell(cx, cy); return c > 0 && this.types[c].slope ? this.topAt(cx, cy, x, y) : this.height(cx, cy); }
+  // heightAt, for a line from (x0, y0) to (x1, y1) that is asked at many points: (x, y) => the height there (section 21g: of the solids near the line alone)
+  _heights() { return (x, y) => this.heightAt(x, y); }
   /** floor tag from the legend ({ floor: 'water' }) at a world point, or null */
   floorAt(x, y) { if (!this.floorTags) return null; const cx = Math.floor(x / this.T), cy = Math.floor(y / this.T); return cx < 0 || cy < 0 || cx >= this.w || cy >= this.h ? null : this.floorTags[cy * this.w + cx]; }
   /** highest surface under a circle footprint that a body at height z can stand on (floor = 0) */
@@ -8596,7 +8729,7 @@ class TileMap {
         if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step) || held()) continue; }   // blocked floor: stops walkers, not jumpers (nor a body a solid shape holds up over it: a raft)
         else if (zA && c > 0 && (sl ? !this._rises(cx, cy, c, b.x, b.y, b.z, step) : this.types[c].h <= b.z + step)) continue;   // (sl: on a map with slopes a top stops it where it rises over its step faster than the slope does: a slope's flanks and its back, section 13c)
         const nx = clamp(b.x, cx * T, cx * T + T), ny = clamp(b.y, cy * T, cy * T + T);
-        let dx = b.x - nx, dy = b.y - ny, d = Math.hypot(dx, dy);
+        let dx = b.x - nx, dy = b.y - ny, d = Math.sqrt(dx * dx + dy * dy);
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {   // center inside the cell: leave toward the nearest open neighbour, or search for open ground
@@ -8726,7 +8859,7 @@ class TileMap {
     const tall = o.h === undefined ? from.h : o.h, reach = o.reach === undefined ? 18 : o.reach, min = o.min === undefined ? 4 : o.min, rise = o.rise === undefined ? 82 : o.rise, spread = o.spread === undefined ? .28 : o.spread;
     const r = from.r || 5, z = from.z || 0, [ux, uy] = groundDir(dir), a0 = Math.atan2(uy, ux); let best = null;
     for (const off of spread ? [0, -spread, spread] : [0]) {
-      const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), at = d => this.heightAt(from.x + dx * d, from.y + dy * d);
+      const a = a0 + off, dx = Math.cos(a), dy = Math.sin(a), H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach), at = d => H(from.x + dx * d, from.y + dy * d);
       for (let d = 1, prev = 0, zs = z; d <= reach; d++) {
         const h = at(d);
         if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) { prev = d; continue; }   // (up or down a slope it walks: no ledge; zs: its feet as they would be there, section 13c)
@@ -8755,9 +8888,9 @@ class TileMap {
    */
   wall(from, dir, o = {}) {
     const r = from.r || 5, z = from.z || 0, reach = o.reach === undefined ? r + 4 : o.reach, [dx, dy] = groundDir(dir), T = this.T; let zs = z;   // (zs: its feet as they would be there, up or down a slope it walks: section 13c)
-    const hit = d => this.heightAt(from.x + dx * d, from.y + dy * d) > zs + HEIGHTS.step;
+    const H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach), hit = d => H(from.x + dx * d, from.y + dy * d) > zs + HEIGHTS.step;
     for (let d = .5; d <= reach; d += .5) {
-      if (this.slopes) { const x = from.x + dx * d, y = from.y + dy * d; zs = this._along(x, y, this.heightAt(x, y), zs); }
+      if (this.slopes) { const x = from.x + dx * d, y = from.y + dy * d; zs = this._along(x, y, H(x, y), zs); }
       if (!hit(d)) continue;
       let lo = d - .5, hi = d; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (hit(m)) hi = m; else lo = m; }   // the edge
       const ax = from.x + dx * lo, ay = from.y + dy * lo, ex = from.x + dx * hi, ey = from.y + dy * hi, c0x = Math.floor(ax / T), c0y = Math.floor(ay / T), c1x = Math.floor(ex / T), c1y = Math.floor(ey / T);
@@ -8778,9 +8911,9 @@ class TileMap {
   landing(from, dir, o = {}) {
     const min = o.min === undefined ? 35 : o.min, max = o.max === undefined ? 83 : o.max, rise = o.rise === undefined ? 11 : o.rise, drop = o.drop === undefined ? 18 : o.drop;
     const apex = o.apex === undefined ? 20 : o.apex, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
-    let gap = false, low = 1e9, zs = z;
+    let gap = false, low = 1e9, zs = z; const H = this._heights(from.x, from.y, from.x + dx * max, from.y + dy * max);
     for (let d = 1; d <= max; d++) {
-      const h = this.heightAt(from.x + dx * d, from.y + dy * d);
+      const h = H(from.x + dx * d, from.y + dy * d);
       if (!gap && this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (a slope it walks is no gap and no wall; zs: its feet as they would be there, section 13c)
       if (!gap) { if (h > zs + st) return null; if (h < zs - st) { gap = true; low = h; } continue; }
       low = Math.min(low, h);
@@ -8794,9 +8927,9 @@ class TileMap {
    *  and the ground a body of its radius lands on just past it: { x, y, z, fall } or null (no edge, or a wall first).
    *  AI that won't walk off roofs, hop-downs, fall warnings */
   drop(from, dir, o = {}) {
-    const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir);
+    const reach = o.reach === undefined ? 12 : o.reach, r = from.r || 5, z = from.z || 0, st = HEIGHTS.step, [dx, dy] = groundDir(dir), H = this._heights(from.x, from.y, from.x + dx * reach, from.y + dy * reach);
     for (let d = 1, zs = z; d <= reach; d++) {
-      const h = this.heightAt(from.x + dx * d, from.y + dy * d);
+      const h = H(from.x + dx * d, from.y + dy * d);
       if (this.slopes && zs !== (zs = this._along(from.x + dx * d, from.y + dy * d, h, zs))) continue;   // (down a slope it walks is no drop; zs: its feet as they would be there, section 13c)
       if (h > zs + st) return null;
       if (h < zs - st) { const x = from.x + dx * (d + r), y = from.y + dy * (d + r), g = this.groundAt(x, y, r, z, st); return { x, y, z: g, fall: z - g }; }
@@ -8853,7 +8986,7 @@ class TileMap {
     x0 = Math.floor(x0) - M; y0 = Math.floor(y0) - M;
     let cw = Math.ceil(x1) + M - x0 + 1, ch = Math.ceil(y1) + M - y0 + 1;
     if (!view.inv) ch = 24;
-    const f = { x0, y0, w: cw, h: ch, view };   // (x0, y0: its top left on the screen; w, h: its size)
+    const f = { x0, y0, w: cw, h: ch, view, lx: 0, ly: 0, right: false, down: false };   // (x0, y0: its top left on the screen; w, h: its size; the rest: _drawChunks)
     if (this.chunks && view.inv) f.chunks = new Map(); else Object.assign(f, this._bake(view, f, 0, 0, cw, ch, !!view.inv));
     this.floors[key] = f;
     for (const k of Object.keys(this.floors)) { if (k === key || this.floorBytes() <= this.floorBudget) break; delete this.floors[k]; }   // (within floorBudget: the least recently used go first, never this one)
@@ -8865,16 +8998,20 @@ class TileMap {
     const cv = memCanvas(bw, bh), g = cv.getContext('2d'), M = cv._mem, img = M ? null : g.createImageData(bw, bh), d = M ? new Uint8ClampedArray(M._pix.buffer) : img.data;   // (in memory: written where it stays)
     const icv = info ? plainCanvas(bw, bh) : null, ig = icv && icv.getContext('2d'), iimg = ig && ig.createImageData(bw, bh), id = iimg && iimg.data;
     const R = this.ao, sl = this.slopes, wall = (cx, cy, dx, dy) => this.cell(cx + dx, cy + dy) > 0 && !(sl && this._foot(cx + dx, cy + dy, -dx, -dy));   // (not at the foot of a slope, where its top comes down to the floor: section 13c)
-    let atX = -1, atY = -1, walls = 0;   // (the walls round the last cell looked at, a bit each: the next pixel is most often in it too)
-    for (let py = 0; py < bh; py++) for (let pxx = 0; pxx < bw; pxx++) {
+    // what a cell is (nothing of its floor shows, its tag and material, the walls round it, a bit each) is worked out once: the next pixel is most often in it
+    // too. And most often of the same colour, which is then put down as it stands (P: the same pixels, a number each)
+    const P = new Int32Array(d.buffer); let atX = NaN, atY = NaN, hid = false, tag = null, fmat = null, walls = 0, r0 = -1, g0 = -1, b0 = -1, ink = 0;
+    for (let py = 0; py < bh; py++) {
+      const sy = py + y0 + .5, rx = inv ? inv[1] * sy : 0, ry = inv ? inv[3] * sy : 0;
+      for (let pxx = 0, at = py * bw; pxx < bw; pxx++, at++) {
       let gx, gy;
-      if (inv) { const sx = pxx + x0 + .5, sy = py + y0 + .5; gx = inv[0] * sx + inv[1] * sy; gy = inv[2] * sx + inv[3] * sy; }
+      if (inv) { const sx = pxx + x0 + .5; gx = inv[0] * sx + rx; gy = inv[2] * sx + ry; }
       else { gx = (pxx + x0 + .5) / view.ax; gy = H * .5 + (py + by) * 2; }
       if (gx < 0 || gy < 0 || gx >= W || gy >= H) {
         if (!out) continue;
         // past the edge: the floor mirrored back over it, darkening over 48 units into the outside color
         const mx = clamp(gx < 0 ? -gx : gx >= W ? 2 * W - gx : gx, 0, W - .01), my = clamp(gy < 0 ? -gy : gy >= H ? 2 * H - gy : gy, 0, H - .01);
-        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), k = (py * bw + pxx) * 4;
+        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), k = at * 4;
         if (fk >= 1) { d[k] = oc[0]; d[k + 1] = oc[1]; d[k + 2] = oc[2]; }   // (all the way out: that color, whatever the floor is)
         else { const s = this._ground(mx, my, view) || oc; for (let i = 0; i < 3; i++) d[k + i] = lerp(s[i] * .7, oc[i], fk); }
         d[k + 3] = 255;
@@ -8882,24 +9019,25 @@ class TileMap {
         continue;
       }
       const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T);
-      if (inv && this.cell(fcx, fcy) !== 0) continue;
-      const tag = this.floorTags ? this.floorTags[fcy * this.w + fcx] : null, fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat;
+      if (fcx !== atX || fcy !== atY) {
+        atX = fcx; atY = fcy; hid = !!inv && this.cell(fcx, fcy) !== 0;
+        if (!hid) { tag = this.floorTags ? this.floorTags[fcy * this.w + fcx] : null; fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat; walls = 0; if (R) for (let k = 0; k < 8; k++) if (wall(fcx, fcy, AO_AT[k][0], AO_AT[k][1])) walls |= 1 << k; }
+      }
+      if (hid) continue;
       const c = fmat ? this._floorColor(fmat, gx, gy, tag, view) : this.floorTex(gx, gy, tag, view); if (!c) continue;
       let c0 = c[0], c1 = c[1], c2 = c[2];
-      if (R) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
-        if (fcx !== atX || fcy !== atY) { atX = fcx; atY = fcy; walls = 0; for (let k = 0; k < 8; k++) if (wall(fcx, fcy, AO_AT[k][0], AO_AT[k][1])) walls |= 1 << k; }
-        if (walls !== 0) {
-          const lx = gx - fcx * T, ly = gy - fcy * T, rx = T - lx, ry = T - ly; let ao = 0;
-          if (walls & 1) ao = Math.max(ao, 1 - lx / R); if (walls & 2) ao = Math.max(ao, 1 - rx / R);
-          if (walls & 4) ao = Math.max(ao, 1 - ly / R); if (walls & 8) ao = Math.max(ao, 1 - ry / R);
-          if (walls & 16 && lx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (walls & 32 && rx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(rx, ly) / R);
-          if (walls & 64 && lx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(lx, ry) / R); if (walls & 128 && rx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(rx, ry) / R);
-          if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c0 *= k; c1 = c1 * k * .98; c2 = c2 * k * 1.02; }
-        }
+      if (walls !== 0) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
+        const lx = gx - fcx * T, ly = gy - fcy * T, rx = T - lx, ry = T - ly; let ao = 0;
+        if (walls & 1) ao = Math.max(ao, 1 - lx / R); if (walls & 2) ao = Math.max(ao, 1 - rx / R);
+        if (walls & 4) ao = Math.max(ao, 1 - ly / R); if (walls & 8) ao = Math.max(ao, 1 - ry / R);
+        if (walls & 16 && lx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (walls & 32 && rx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(rx, ly) / R);
+        if (walls & 64 && lx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(lx, ry) / R); if (walls & 128 && rx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(rx, ry) / R);
+        if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c0 *= k; c1 = c1 * k * .98; c2 = c2 * k * 1.02; }
       }
       if (!inv) { const row = py + by, k = row < 2 ? 1.1 : .55 - row * .01; c0 *= k; c1 *= k; c2 *= k; }
-      const k = (py * bw + pxx) * 4; d[k] = c0; d[k + 1] = c1; d[k + 2] = c2; d[k + 3] = 255;
-      if (id) { id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
+      if (c0 === r0 && c1 === g0 && c2 === b0) P[at] = ink; else { const k = at * 4; d[k] = c0; d[k + 1] = c1; d[k + 2] = c2; d[k + 3] = 255; r0 = c0; g0 = c1; b0 = c2; ink = P[at]; }
+      if (id) { const k = at * 4; id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
+      }
     }
     if (M) M._v++; else g.putImageData(img, 0, 0);
     if (ig) ig.putImageData(iimg, 0, 0);
@@ -8914,37 +9052,55 @@ class TileMap {
     const j0 = Math.max(0, Math.floor((r.iy - f.y0) / C)), j1 = Math.min(ny - 1, Math.floor((r.iy + r.bh - 1 - f.y0) / C));
     const get = (i, j) => this._chunk(f, i, j, gpu, t);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const ch = get(i, j), X = f.x0 + ch.x - r.ix, Y = f.y0 + ch.y - r.iy;
+      const ch = get(i, j); if (ch === null || AHEAD.on) continue; const X = f.x0 + ch.x - r.ix, Y = f.y0 + ch.y - r.iy;   // (null: r.ahead's time is up)
       r.ctx.drawImage(_shown(r.ctx, ch.cv), X, Y); if (gpu && ch.info) r._iG.drawImage(ch.info, X, Y);
     }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now();
-    ring: for (let e = 1; e <= 2; e++) for (let j = Math.max(0, j0 - e); j <= Math.min(ny - 1, j1 + e); j++) for (let i = Math.max(0, i0 - e); i <= Math.min(nx - 1, i1 + e); i++) if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; }
+    if (r.ix !== f.lx) { f.right = r.ix > f.lx; f.lx = r.ix; } if (r.iy !== f.ly) { f.down = r.iy > f.ly; f.ly = r.iy; }   // (which way the camera goes: the side it comes to first)
+    ring: for (let e = 1; e <= 2; e++) {
+      const a = Math.max(0, j0 - e), b = Math.min(ny - 1, j1 + e), c = Math.max(0, i0 - e), d = Math.min(nx - 1, i1 + e);
+      for (let n = 0; n <= b - a; n++) for (let m = 0; m <= d - c; m++) { const j = f.down ? b - n : a + n, i = f.right ? d - m : c + m; if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; } }
+    }
     const keep = Math.max(2 * Math.max(1, i1 - i0 + 5) * Math.max(1, j1 - j0 + 5), FLOOR_KEPT / (C * C * (gpu ? 8 : 4)));   // (never below 2: a low pitch can see no rows, j1 < j0)
     if (f.chunks.size > keep) { const old = [...f.chunks].sort((a, b) => a[1].t - b[1].t); for (let n = f.chunks.size - keep, k = 0; k < n; k++) f.chunks.delete(old[k][0]); }
   }
   // the square i, j of floor f, baked if it isn't yet (or wants the GPU lighting's canvas too: lighting turned on since), marked drawn at t
   _chunk(f, i, j, gpu, t) {
     const C = FLOOR_CHUNK, k = j * Math.ceil(f.w / C) + i; let ch = f.chunks.get(k);
-    if (!ch || (gpu && !ch.info)) { const bw = Math.min(C, f.w - i * C), bh = Math.min(C, f.h - j * C); f.chunks.set(k, ch = Object.assign(this._bake(f.view, f, i * C, j * C, bw, bh, gpu), { x: i * C, y: j * C, w: bw, h: bh })); }
+    if (!ch || (gpu && !ch.info)) { if (tooLate()) return null; const bw = Math.min(C, f.w - i * C), bh = Math.min(C, f.h - j * C); f.chunks.set(k, ch = Object.assign(this._bake(f.view, f, i * C, j * C, bw, bh, gpu), { x: i * C, y: j * C, w: bw, h: bh })); }
     ch.t = t; return ch;
   }
+  // the squares of floor f under the screen at the zoom now, k times the floor's own: [i0, i1, j0, j1]
+  _squares(r, f, k) {
+    const C = FLOOR_CHUNK; return [Math.max(0, Math.floor((r.ix / k - f.x0) / C)), Math.min(Math.ceil(f.w / C) - 1, Math.floor(((r.ix + r.bw) / k - f.x0) / C)), Math.max(0, Math.floor((r.iy / k - f.y0) / C)), Math.min(Math.ceil(f.h / C) - 1, Math.floor(((r.iy + r.bh) / k - f.y0) / C))];
+  }
+  // the next floor, made behind the last one, which is drawn k times its size: begun once that is an eighth off or the zoom has held still for .04 s, an eighth of the screen's squares a frame. True once the zoom now has
+  // its own (one the zoom has gone past meanwhile is the next to be drawn scaled)
+  _nextFloor(r, F, k, held) {
+    let f = F.next; if (f && !Object.values(this.floors).includes(f)) f = null;   // (a game threw its floors away: what is on them changed)
+    if (!f) { if (held < .04 && k < 1.12 && k > .89) return false; f = F.next = this._floor(r.view); }
+    const [i0, i1, j0, j1] = this._squares(r, f, r.view.scale / f.view.scale), nx = Math.ceil(f.w / FLOOR_CHUNK), gpu = !!r.gpu, G = r.game, at = G.view; let n = Math.ceil((i1 - i0 + 1) * (j1 - j0 + 1) / 8);
+    G.view = f.view;
+    try { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = f.chunks.get(j * nx + i); if (ch && (!gpu || ch.info)) continue; if (n-- <= 0) return false; this._chunk(f, i, j, gpu, f.t || 0); } } finally { G.view = at; }
+    F.next = null; return f.view.scale === at.scale;
+  }
   // the zoom moving (a camera that zooms smoothly): the latest bake of the view's angle drawn scaled to the zoom now, if
-  // within 1.25 times either way (no bake a frame); false when there is none
-  _floorScaled(r) {
+  // within 1.25 times either way (no bake a frame). Returns how many times its size, 0 when there is none
+  _floorScaled(r, F) {
     const v = r.view, ks = Object.keys(this.floors);
     for (let i = ks.length - 1; i >= 0; i--) {
       const f = this.floors[ks[i]], w = f.view, k = v.scale / w.scale;
-      if (w.id !== v.id || w.yawDeg !== v.yawDeg || w.pitchDeg !== v.pitchDeg || k > 1.25 || k < .8) continue;
+      if (f === F.next || w.id !== v.id || w.yawDeg !== v.yawDeg || w.pitchDeg !== v.pitchDeg || k > 1.25 || k < .8) continue;
       const sc = { x0: f.x0 * k, y0: f.y0 * k, w: f.w * k, h: f.h * k };
       if (v.inv && this.outside !== false) { const c = this._outsideCol(v); r.ctx.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; r.ctx._c = null; outsideRects(r, sc, (x, y, ww, hh) => r.ctx.fillRect(x, y, ww, hh)); }
-      const put = (cv, info, x, y, ww, hh) => { const X = (f.x0 + x) * k - r.ix, Y = (f.y0 + y) * k - r.iy; r.ctx.drawImage(_shown(r.ctx, cv), X, Y, ww * k, hh * k); if (r.gpu && info) r._iG.drawImage(info, X, Y, ww * k, hh * k); };
+      const put = (cv, info, x, y, ww, hh) => { const X = (f.x0 + x) * k - r.ix - TIE, Y = (f.y0 + y) * k - r.iy - TIE; r.ctx.drawImage(_shown(r.ctx, cv), X, Y, ww * k, hh * k); if (r.gpu && info) r._iG.drawImage(info, X, Y, ww * k, hh * k); };
       if (f.chunks) {   // (its squares over the screen at this zoom, baked as they come into it: none missing at its edge as it zooms out)
-        const C = FLOOR_CHUNK, t = f.t = (f.t || 0) + 1, gpu = !!r.gpu, i0 = Math.max(0, Math.floor((r.ix / k - f.x0) / C)), i1 = Math.min(Math.ceil(f.w / C) - 1, Math.floor(((r.ix + r.bw) / k - f.x0) / C)), j0 = Math.max(0, Math.floor((r.iy / k - f.y0) / C)), j1 = Math.min(Math.ceil(f.h / C) - 1, Math.floor(((r.iy + r.bh) / k - f.y0) / C));
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = this._chunk(f, i, j, gpu, t); put(ch.cv, ch.info, ch.x, ch.y, ch.w, ch.h); }
+        const t = f.t = (f.t || 0) + 1, gpu = !!r.gpu, [i0, i1, j0, j1] = this._squares(r, f, k);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = this._chunk(f, i, j, gpu, t); if (ch !== null) put(ch.cv, ch.info, ch.x, ch.y, ch.w, ch.h); }
       } else put(f.cv, f.info, 0, 0, f.cv.width, f.cv.height);
-      return true;
+      return k;
     }
-    return false;
+    return 0;
   }
   /** the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's
    *  floor costs in memory */
@@ -8963,9 +9119,11 @@ class TileMap {
   }
   /** draw the baked floor (first thing in draw, after r.sky); walls come from queueWalls(r) */
   drawFloor(r) {
-    r._map = this; const v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale, now = r.game.real;
-    if (!this._fk || this._fk.key !== key) this._fk = { key, at: now };   // (when the view last changed: a zoom moving changes it each frame)
-    if (!this.floors[key] && now - this._fk.at < .25 && this._floorScaled(r)) return;   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
+    r._map = this; const v = r.view, angle = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, key = angle + ':' + v.scale, now = r.game._wall, K = this._fk || (this._fk = new Map());
+    let F = K.get(angle); if (AHEAD.on) F = null; else if (!F) { if (K.size >= 16) K.clear(); K.set(angle, F = { scale: v.scale, at: now, next: null }); } else if (F.scale !== v.scale) { F.scale = v.scale; F.at = now; }   // (for each view, a split screen's too: when its zoom last changed, each frame while it moves; next: _nextFloor)
+    if (!AHEAD.on && (!this.floors[key] || this.floors[key] === F.next)) {   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
+      const held = now - F.at, k = held < .25 || F.next !== null ? this._floorScaled(r, F) : 0; if (k !== 0 && !(this.chunks && v.inv ? this._nextFloor(r, F, k, held) : held >= .25)) return;
+    }
     const f = this._floor(v);
     if (r.view.inv && this.outside !== false) {   // the ground the bake doesn't reach: the outside color out to the screen's edges, around the bake
       const c = this._outsideCol(r.view), fill = (g, col) => { g.fillStyle = col; g._c = null; outsideRects(r, f, (x, y, w, h) => g.fillRect(x, y, w, h)); };
@@ -8997,36 +9155,56 @@ class TileMap {
   }
   /** queue every visible wall box. Call once per frame after drawFloor. */
   queueWalls(r) {
-    const view = r.view, T = this.T, [a, b, c, d] = this._seen(r, 40, 90); r._map = this;
+    const view = r.view, T = this.T; let tall = 0; for (const k in this.types) tall = Math.max(tall, this.types[k].h || 0);
+    const under = Math.max(90, 40 - tall * view.bz), [a, b, c, d] = this._seen(r, 40, under), W = r.game._gl === null || r.gpu ? null : this._wallTurn(r), next = W !== null ? W.next : null, S = { view: W !== null ? W.view : view, m: null }; r._map = this;
+    S.m = this._wallSet(S.view); const N = next !== null ? this._wallSet(next) : null;
+    let room = W !== null ? Math.ceil(W.n / 8) : 0, n = 0, ready = true;
     for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) {
       const id = this.cell(cx, cy); if (id <= 0) continue;
       const t = this.types[id], h = !t.slope && this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;   // (a slope is ground: never cut down, section 13c)
       const [sx, sy] = r.w(cx * T + T / 2, cy * T + T / 2, 0);
-      if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + 90) continue;
-      r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, h), { occluder: true, top: h });
+      if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + under) continue;   // (under: how far below the screen's edge the foot of the tallest may be, and its top in sight)
+      n++; if (N !== null) { const e = this._boxOf(N, next, cx, cy, h); if (e.cv === null) { if (room-- > 0) e.cv = this._boxImage(r, next, e, cx, cy, t, h, false); else ready = false; } }
+      r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, h, S), { occluder: true, top: h });
     }
+    if (W !== null) { W.n = n; if (N !== null && ready) { W.view = S.view = next; W.next = null; S.m = N; } }
   }
-  /** each wall block is baked once per view into a small image (pixel-identical: camera offsets are whole pixels), for the
-   *  last four views (a zoom or turn and back is drawn from them) */
-  _boxCached(g, r, cx, cy, t, h) {
-    const view = r.view, key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map());
-    let c = wc.get(key); if (!c) { if (wc.size >= 4) wc.delete(wc.keys().next().value); wc.set(key, c = { m: new Map() }); }
-    const idx = cy * this.w + cx; let e = c.m.get(idx);
-    if (!e || e.h !== h) {
-      const T = this.T; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const z of [0, h]) for (const [x, y] of [[cx * T, cy * T], [cx * T + T, cy * T], [cx * T, cy * T + T], [cx * T + T, cy * T + T]]) { const q = view.p(x, y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-      e = { h, x0: Math.floor(x0) - 2, y0: Math.floor(y0) - 2, w: Math.ceil(x1) - Math.floor(x0) + 5, hh: Math.ceil(y1) - Math.floor(y0) + 5, cv: null, info: null };
-      c.m.set(idx, e);
-    }
-    const bake = info => {
-      const c = (info ? plainCanvas : memCanvas)(e.w, e.hh), cg = info ? c.getContext('2d') : ctx2d(c);
-      if (info) { cg._info = true; cg._r = r; cg._mat = '#000'; }
-      const sx = r.ix, sy = r.iy; r.ix = e.x0; r.iy = e.y0;
-      try { if (t.slope && this._wedge) this._wedge(cg, r, cx, cy, t); else this._box(cg, r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }   // (a slope: section 13c)
-      return c;
-    };
-    if (g._info) { if (!e.info) e.info = bake(true); g.drawImage(e.info, e.x0 - r.ix, e.y0 - r.iy); }
-    else { if (!e.cv) e.cv = bake(false); g.drawImage(_shown(g, e.cv), e.x0 - r.ix, e.y0 - r.iy); }
+  // while the zoom glides (Game._gliding): the view the wall blocks' images are for, drawn scaled, the same for every block (images for two zooms side by side leave cracks between them); and the next, whose images are made
+  // an eighth of the screen's a frame behind it, begun once the one in use is ZOOM_TURN off or the zoom has held still
+  _wallTurn(r) {
+    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this.version + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
+    let W = this._wt.of.get(key);
+    if (!W) { if (this._wt.of.size >= 16) this._wt.of.clear(); const v0 = r.game._viewOf(v._base || v, G.z0); this._wt.of.set(key, W = { view: this._wcs && this._wcs.has(this._wallKey(v0)) ? v0 : v, next: null, n: 64, is }); }
+    const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR || W.is !== is) { W.view = v; W.next = null; W.is = is; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;   // (is: a map that has changed bakes them all again anyway: for the zoom there is now)
+    if (W.next !== null) G.busy = true; return W;
+  }
+  // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them), and for as many as are drawn in a frame (at: when it was last asked for)
+  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''); }
+  _wallSet(view) {
+    const key = this._wallKey(view), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key);
+    if (!c) { if (wc.size >= 4) for (const [k, q] of wc) { if (wc.size < 4) break; if (_passes - q.at > 1) wc.delete(k); } wc.set(key, c = new Map()); }
+    c.at = _passes; return c;
+  }
+  _boxOf(m, view, cx, cy, h) {
+    const idx = cy * this.w + cx; let e = m.get(idx); if (e && e.h === h) return e;
+    const T = this.T; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const z of [0, h]) for (const [x, y] of [[cx * T, cy * T], [cx * T + T, cy * T], [cx * T, cy * T + T], [cx * T + T, cy * T + T]]) { const q = view.p(x, y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    e = { h, x0: Math.floor(x0) - 2, y0: Math.floor(y0) - 2, w: Math.ceil(x1) - Math.floor(x0) + 5, hh: Math.ceil(y1) - Math.floor(y0) + 5, cv: null, info: null }; m.set(idx, e); return e;
+  }
+  _boxImage(r, view, e, cx, cy, t, h, info) {
+    const c = (info ? plainCanvas : memCanvas)(e.w, e.hh), cg = info ? c.getContext('2d') : ctx2d(c), at = r.game.view, sx = r.ix, sy = r.iy; if (info) { cg._info = true; cg._r = r; cg._mat = '#000'; }
+    r.ix = e.x0; r.iy = e.y0; r.game.view = view;
+    try { if (t.slope && this._wedge) this._wedge(cg, r, cx, cy, t); else this._box(cg, r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; r.game.view = at; }   // (a slope: section 13c)
+    return c;
+  }
+  /** each wall block is baked once per view into a small image (pixel-identical: camera offsets are whole pixels); while the
+   *  zoom glides, one for a zoom close by is drawn scaled (_wallTurn) */
+  _boxCached(g, r, cx, cy, t, h, S) {
+    const at = r.view, view = S.view, e = this._boxOf(S.m, view, cx, cy, h);
+    if (g._info) { if (!e.info) e.info = this._boxImage(r, view, e, cx, cy, t, h, true); g.drawImage(e.info, e.x0 - r.ix, e.y0 - r.iy); return; }
+    if (e.cv === null) { if (tooLate()) return; e.cv = this._boxImage(r, view, e, cx, cy, t, h, false); } if (AHEAD.on) return;
+    const cv = _shown(g, e.cv); if (view.scale === at.scale) { g.drawImage(cv, e.x0 - r.ix, e.y0 - r.iy); return; }
+    const k = at.scale / view.scale; g.drawImage(cv, e.x0 * k - r.ix - TIE, e.y0 * k - r.iy - TIE, e.w * k, e.hh * k);
   }
   /**
    * a wall face's painter, for types[id].decorate(face) and the facade options (windows, door, shutters, balcony, arch).
@@ -9722,7 +9900,7 @@ class FlowField {
       const nx = cx + dx, ny = cy + dy; if (!can(nx, ny)) continue;
       const v = this.d[ny * W + nx] + (dx && dy ? .4 : 0); if (v < best) { best = v; bx = dx; by = dy; }
     }
-    const tx = (cx + bx + .5) * T - x, ty = (cy + by + .5) * T - y, l = Math.hypot(tx, ty) || 1;
+    const tx = (cx + bx + .5) * T - x, ty = (cy + by + .5) * T - y, l = Math.sqrt(tx * tx + ty * ty) || 1;
     return [tx / l, ty / l];
   }
 }
@@ -9737,14 +9915,16 @@ const FLAG_PAL = { stones: ['#6b6f5a', '#767a63', '#626653'].map(hex), mortar: h
 E.tex = {
   /** stone flagstones in running-bond rows. o: { stones: [a few], mortar, hi, lo, speck } colors; size: a stone's (16) */
   flagstone(x, y, o = FLAG_PAL, size = 16) {
-    const col = k => { const c = o[k] || FLAG_PAL[k]; return typeof c === 'string' ? hex(c) : c; };
-    const row = Math.floor(y / size), off = (row & 1) * size / 2, cx = Math.floor((x + off) / size), lx = x + off - cx * size, ly = y - row * size;
-    if (lx < 1 || ly < 1) return col('mortar');
-    const h = hash2(cx, row), S = o.stones || FLAG_PAL.stones;
-    if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) return col('mortar');   // (a crack)
-    if (hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .05) return col('speck');
-    if (lx < 2 || ly < 2) return col('hi'); if (lx > size - 1.5 || ly > size - 1.5) return col('lo');
-    const c = S[(h * S.length) | 0]; return typeof c === 'string' ? hex(c) : c;
+    const row = Math.floor(y / size), off = (row & 1) * size / 2, cx = Math.floor((x + off) / size), lx = x + off - cx * size, ly = y - row * size; let c = null;
+    if (lx < 1 || ly < 1) c = o.mortar || FLAG_PAL.mortar;
+    else {
+      const h = hash2(cx, row);
+      if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) c = o.mortar || FLAG_PAL.mortar;   // (a crack)
+      else if (hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .05) c = o.speck || FLAG_PAL.speck;
+      else if (lx < 2 || ly < 2) c = o.hi || FLAG_PAL.hi; else if (lx > size - 1.5 || ly > size - 1.5) c = o.lo || FLAG_PAL.lo;
+      else { const S = o.stones || FLAG_PAL.stones; c = S[(h * S.length) | 0]; }
+    }
+    return typeof c === 'string' ? hex(c) : c;
   },
   /** grass with darker tufts and a few flowers. o: { base, dark, light, flower } hex colors */
   grass(x, y, o = {}) {
@@ -11002,8 +11182,12 @@ function _moveWeigh(dt, s) {
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._kneesW = approach(this._kneesW || 0, knees ? 1 : 0, dt * (knees ? 5 : 6.5)); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
   const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
   if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? (s.push || s.wallslide || s.pull) / (this._sz || 1) : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
-  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
-    ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  const go = (k, on, rate) => { aw += A[k] = approach(A[k], +on || 0, dt * rate); };   // (called for each: a list of them for every figure at every step is much to clear away)
+  go('dive', dive, 12); go('slide', s.slide, 10); go('slam', s.slam, 16); go('leap', s.leap, 9); go('reach', s.reach, 9); go('skid', s.skid, 14);
+  go('tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24); go('push', !!s.push, 10); go('pull', !!s.pull, 10);
+  go('wall', !!s.wallslide, 14); go('teeter', !!s.teeter, 8); go('look', s.look, 8); go('stretch', s.stretch, 12); go('tap', s.tap, 8); go('sit', s.sit, 4); go('doze', s.doze, 1.5);
+  go('flail', s.flail, 8); go('hold', !!(s.hold && s.hold.length), 16); go('toss', !!s.toss, 18); go('balance', !!s.balance, 7); go('pant', !!s.pant, 5); go('shimmy', !!s.shimmy, 10);
+  go('spring', s.spring, 22);
   if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   return aw;
 }
@@ -17569,7 +17753,8 @@ E.pattern = {
  * 20. AUDIO  a tiny chip synthesizer (no sound files): square, pulse, triangle,
  *    saw, sine and noise voices, ready-made sound effects and a step sequencer.
  *    Browsers allow sound only after the first key press or click; the engine
- *    waits for that by itself, so call sfx() and music() whenever you like.
+ *    waits for that by itself, so call sfx() and music() whenever you like. A song asked for as the game starts is heard once
+ *    its first two frames are up: a browser may take a tenth of a second to open its sound, and they don't wait for that.
  *    THE MUSIC CLOCK. A song's place is game time (audio.pos), not the sound's, so a beat lands on the same step headless and
  *    on any device, and the sound is held to it: time gameplay to audio.pos, audio.at(step, fn) and audio.onBeat(fn).
  *    { sync: true } pauses the song with the game. One song in layers beats cuts between songs: name the tracks, start the
@@ -17646,7 +17831,7 @@ class ChipAudio {
     /** offset: seconds the music sounds early, for speakers and headphones that lag (settings.audioOffset); drift: what
      *  is heard against the game's clock at the last frame (seconds: the sound follows the clock, so it stays near 0);
      *  anchors: how many times the sound was moved to meet the clock */
-    this.offset = 0; this.drift = 0; this.anchors = 0; this._ats = []; this._beats = []; this._fading = []; this._stings = []; this._fr = null; this._timer = null;
+    this.offset = 0; this.drift = 0; this.anchors = 0; this._ats = []; this._beats = []; this._fading = []; this._stings = []; this._fr = null; this._timer = null; this._late = null;
     // sound draws its own random numbers (noise, pitch variation): whether sound is on, muted or not yet unlocked by a tap
     // never shifts the game's Math.random, so the same seed and inputs play the same game with or without it
     this._rnd = rng(0x51A7E);
@@ -17872,8 +18057,10 @@ class ChipAudio {
     }
     if (this._ats.length) this._ats = this._ats.filter(a => !a.dead);
   }
-  // the sound of a song: a bus with a gain for each track (its layer); its notes scheduled ahead on the music clock
+  // the sound of a song: a bus with a gain for each track (its layer); its notes scheduled ahead on the music clock. A song asked for before the
+  // game has shown anything is heard once it has (_heard): its clock runs without the sound, and a browser may take a while to open that
   _sound(C, fade) {
+    const G = this._game; if (C && !this.ctx && !BOOT.played && !G.headless && G.o.loop !== false) { this._late = [C, fade]; return; }
     if (!C || !this._init()) return;
     const c = this.ctx, bus = c.createGain(); bus.connect(this._musBus); C.bus = bus;
     if (fade > 0) { bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(1, c.currentTime + fade); }
@@ -17881,6 +18068,7 @@ class ChipAudio {
     if (!this._timer) this._timer = setInterval(() => { try { this._schedule(); } catch (e) { warn('music-fail', 'music stopped: ' + e.message); this.stopMusic(); } }, 25);
     this._schedule();
   }
+  _heard() { const [C, fade] = this._late; this._late = null; if (C === this.song) this._sound(C, fade); }
   _stopSound(S, fade) {
     if (!S || !S.bus || !this.ctx) return;
     const c = this.ctx, n = c.currentTime, f = Math.max(.02, fade || .06), bus = S.bus, g = bus.gain;
@@ -18152,7 +18340,7 @@ const PROP_DEFAULTS = {
   trashcan: { color: '#7a8a8a', w: 11, h: 14 }, firedrum: { color: '#6a5a50', w: 12, h: 24 }, sandbags: { color: '#b0a070', w: 24, h: 12 },
   cactus: { color: '#4a9a4a', w: 14, h: 28 }, palm: { color: '#3a9a4a', w: 34, h: 44 }, mushroom: { color: '#d83a3a', w: 14, h: 14 }
 };
-const _props = new Map();
+const _props = new Map(), PROP_CAP = 400;   // (every size of every one is another: a zoom gliding asks for hundreds, two canvases each and more: _sweep)
 function drawFlame(g, cx, by, w, h, f, hot = '#fff4c0', mid = '#ffc040', out = '#ff6a20') {
   const sway = Math.sin(f * 1.7) * w * .18, tipX = cx + sway, tipY = by - h * (.85 + .15 * Math.sin(f * 2.3));
   px.poly(g, [[cx - w / 2, by], [tipX, tipY], [cx + w / 2, by]], out);
@@ -18161,11 +18349,11 @@ function drawFlame(g, cx, by, w, h, f, hot = '#fff4c0', mid = '#ffc040', out = '
   px.disc(g, cx, by - h * .18, Math.max(.5, w * .22), hot);
 }
 /** build (and cache) a prop: { frames: [sprite], glow: [sprite] | null, w, h } */
-function prop(name, o = {}) {
+function prop(name, o = {}, ask = false) {   // (ask: r.prop's: none, in a drawing run by r.ahead whose time is up)
   const d = PROP_DEFAULTS[name];
   if (!d) { warn('prop:' + name, 'unknown prop "' + name + '". Props: ' + Object.keys(PROP_DEFAULTS).join(', ')); return null; }
   const size = (o.size || 1) * (E.style.propSize || 1), color = o.color || d.color, key = name + ':' + size + ':' + color + ':' + (o.colors || '') + ':' + (o.variant || 0) + ':' + (o.open ? 1 : 0) + (o.broken ? 1 : 0) + ':' + (o.color2 || '') + ':' + (o.blossom || '') + ':' + (o.emblem || '') + ':' + (o.berries || '') + ':' + (o.flame || '') + (o.flameOut || '');
-  let p = _props.get(key); if (p) return p;
+  let p = _props.get(key); if (p) return _wanted(p); if (ask && tooLate()) return null;
   const W = Math.max(3, Math.round(d.w * size)), H = Math.max(3, Math.round(d.h * size)), t = tones(color), rnd = rng((o.variant || 0) * 97 + name.length * 13);
   const make = (fn) => { const c = mkCanvas(W, H), g = ctx2d(c); fn(g); return c; };
   const toSprite = c => { const g = c.getContext('2d'), data = g.getImageData(0, 0, W, H).data, runs = [], fl = mkCanvas(W, H), fg = ctx2d(fl); fg.save(); fg.scale(-1, 1); fg.drawImage(c, -W, 0); fg.restore(); for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (!data[(y * W + x) * 4 + 3]) { x++; continue; } let n = 1; while (x + n < W && data[(y * W + x + n) * 4 + 3]) n++; runs.push([x, y, n, 1]); x += n; } let mx = 0, my = 0; for (const r0 of runs) { mx += r0[0] + r0[2] / 2; my += r0[1]; } return { w: W, h: H, cv: c, fl, runs, isSprite: true, mx: runs.length ? mx / runs.length : W / 2, my: runs.length ? my / runs.length : H / 2 }; };
@@ -18252,8 +18440,7 @@ function prop(name, o = {}) {
   }
   const GLOW_AT = { lamp: [.5, .2, '#ffe8a0'], streetlamp: [.5, .13, '#ffe8a0'], lantern: [.5, .55, t.lt], crystal: [.5, .6, color] };
   p = { glowAt: GLOW_AT[name] || null, frames, glow, w: W, h: H, emissive: name === 'lamp' || name === 'crystal' || name === 'window' || name === 'lantern' || name === 'streetlamp', light: flames.length ? (name === 'crystal' ? color : name === 'lantern' ? t.lt : name === 'streetlamp' ? '#ffe0a0' : name === 'window' ? null : '#ffb060') : null };
-  _props.set(key, p);
-  return p;
+  _sweep(_props, PROP_CAP); _props.set(key, p); return _wanted(p);
 }
 E.prop = prop;
 /** the names of the built-in props for r.prop(name, x, y, z, opts) and E.prop(name, opts) */
@@ -18601,7 +18788,7 @@ function rasterGlow(r) {
   for (let j = 0; j < r.w * r.h; j++) if (r.glow[j]) for (let k = 0; k < 4; k++) img.data[j * 4 + k] = r.rgba[j * 4 + k];
   g.putImageData(img, 0, 0); return { cv, runs: rasterRuns(r, j => r.glow[j]) };
 }
-const _geomOf = new WeakMap();
+const _geomOf = new WeakMap(); let _eighths = 0;   // (eighth: which of a gliding zoom's its pictures go with, Game._gliding)
 /** a shape's resolved size in its own frame: the bounds [x0, y0, z0, x1, y1, z1], and its footprint and contact
  *  polygons for the shadow (ground points of every part, and of the parts that touch the floor) */
 function shapeGeom(S, o = {}) {
@@ -18617,7 +18804,7 @@ function shapeGeom(S, o = {}) {
   if (b[0] > b[3]) b.fill(0);
   b[2] = Math.max(0, b[2]);
   if (c.size >= 64) c.delete(c.keys().next().value);
-  c.set(key, G = { bounds: b, foot: S.foot || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
+  c.set(key, G = { eighth: _eighths++ & 7, bounds: b, foot: S.foot || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
 }
 /** the convex hull of 2D points (monotone chain) */
 function hull2(P) {
@@ -18632,7 +18819,7 @@ const placeXY = (o, px0, py0, k = o.scale || 1) => { const a = (o.facing === und
 const _rasters = new Map(), RASTER_CAP = 800, _specKey = new WeakMap(); let _specN = 0;
 const viewKey = v => v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale + ':' + v.zBoost;
 /** a shape's raster for a view and placement, cached (facing in 32 steps); null for an unknown shape */
-function shapeRaster(id, view, o = {}) {
+function shapeRaster(id, view, o = {}, ask = false) {   // (ask: r.shape's: none, in a drawing run by r.ahead whose time is up)
   const S = shapeOf(id); if (!S) return null;
   const step = ((Math.round((o.facing === undefined ? Math.PI / 2 : o.facing) / TAU * 32) % 32) + 32) % 32;
   let sk = _specKey.get(S); if (!sk) _specKey.set(S, sk = 'spec' + ++_specN);   // (each entry object its own key: one redefined under the same id draws afresh)
@@ -18640,7 +18827,7 @@ function shapeRaster(id, view, o = {}) {
   const key = sk + '|' + viewKey(view) + '|' + step + '|' + scaleOf(S, o) + '|' + (o.flip ? 1 : 0) + '|' + (o.mats ? JSON.stringify(o.mats) : '') + '|' + (o.params ? JSON.stringify(o.params) : '') + '|' + ol;
   let r = _rasters.get(key);
   if (r && r.mq.every(q => material(q[0], q[1]) === q[2])) { _rasters.delete(key); _rasters.set(key, r); return r; }   // (most recently used last; one whose materials were edited since is drawn again)
-  if (r) _rasters.delete(key);
+  if (r) _rasters.delete(key); if (ask && tooLate()) return null;
   r = rasterShape(S, view, Object.assign({}, o, { facing: step / 32 * TAU, name: typeof id === 'string' ? id : undefined }));
   r.cv = rasterCanvas(r, ol); r.runs = rasterRuns(r); if (r.glow && r.glow.some(Boolean)) r.lit = rasterGlow(r); r.rgba = null; r.part = null; r.glow = null;
   if (_rasters.size >= RASTER_CAP) _rasters.delete(_rasters.keys().next().value);
@@ -18708,24 +18895,28 @@ const SLABS = new WeakMap(), solidSlabs = (view, so, c, x, y) => {
 Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const S = shapeOf(id); if (!S) return;
   // its picture with the outline baked in, drawn as it is; a flash, an x-ray or see-through goes through r.actor's composite
-  const view = this.view, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(view) : view, k = scaleOf(S, o), comp = o.flash || o.xray || (o.alpha !== undefined && o.alpha < 1);
-  const G = shapeGeom(S, o), B = G.bounds, ext = (Math.max(B[3] - B[0], B[4] - B[1]) + B[5]) * k * (view.scale || 1) * (view.zoom || 1) + 20;
-  if (!this.visible(x, y, z, ext, ext, ext)) return;   // (before its picture is made: a room's far side costs nothing)
-  const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
-  if (!this.visible(x, y, z, r.w + 20, r.oy + 20, r.h - r.oy + 20)) return;
+  const view = this.view, k = scaleOf(S, o), comp = o.flash || o.xray || (o.alpha !== undefined && o.alpha < 1);
+  // in sight? Asked before its picture is made: the circle its corners turn in, on the screen, in the view it is drawn in and in the ground's own (its shadow's), and its height. A flame and a light reach farther
+  const G = shapeGeom(S, o), B = G.bounds, cv = o.charView !== false && view.pitchDeg >= 70 ? charView(view) : view, len = (p, q) => Math.sqrt(p * p + q * q), R = len(Math.max(-B[0], B[3]), Math.max(-B[1], B[4])) * k;
+  const a = R * Math.max(len(cv.ax, cv.ay), len(view.ax, view.ay)) + 5, b = R * Math.max(len(cv.bx, cv.by), len(view.bx, view.by)) + 5, up = Math.max(0, -cv.bz) * k, lo = b - Math.min(0, B[2]) * up, hi = b + Math.max(0, B[5]) * up;
+  if (!(S.flames || (o.light && S.lights) ? this.visible(x, y, z, 2 * a + 20, lo + hi + 20, lo + hi + 20) : this.visible(x, y, z, a, lo, hi))) return;
   const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
+  const nv = comp || long ? view : this._madeFor(view, G.eighth), zk = view.scale / nv.scale, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(nv) : nv;   // (nv: while the zoom glides, one close by: its picture for that, zk times its size)
+  const was = AHEAD.made, r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline }), true); if (!r) return;
   if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
   // a picture of it (its own, its glow, its shadow: cv, with the placed point at ox, oy) in the frame, whole, or a slab's columns of it
-  const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
+  const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z); if (nv !== view) { g.drawImage(p.cv, Math.round(sx) - Math.round(p.ox * zk), Math.round(sy) - Math.round(p.oy * zk), Math.round(p.cv.width * zk), Math.round(p.cv.height * zk)); return; } const X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
   if (o.shadow !== false) {   // the footprint, soft, and darker where parts meet the floor: a picture made once per view, then copied
-    const sw = shapeShadow(S, view, o, k, G);
+    const sw = shapeShadow(S, nv, o, k, G);
     if (sw.cv) { if (z > .5) for (const c of slabs) this.queue(c.x, c.y, z - .01, g => { if (!g._info) put(g, sw, c); }, { bias: -.001, noInfo: true, slab: !!c.box, footprint: c.box }); else this.decal(g => { if (!g._info) put(g, sw, {}); }); }
   }
   const fp = o.footprint || (z > .5 ? [Math.min(...foot.map(q => q[0])), Math.min(...foot.map(q => q[1])), Math.max(...foot.map(q => q[0])), Math.max(...foot.map(q => q[1]))] : undefined);
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
-  if (comp && r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
-  else {   // (one bigger than an actor's scratch image is drawn this way too, flash or not)
-    const b = comp ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline })) : r, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
+  const big = comp && !(r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4), b2 = big ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline }), true) : r;   // (b2: one bigger than an actor's scratch image is drawn as it is, flash or not)
+  if (!b2 || AHEAD.on) { if (AHEAD.made !== was) { touch(r.cv); if (b2 && b2 !== r) touch(b2.cv); if (r.lit) touch(r.lit.cv); } return; }
+  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
+  else {
+    const b = b2, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
     const fill = (gI, p, c) => {   // GPU lighting's pass: its pixels in one color (the height gradient, as r.actor's composite gives them)
       gI._c = null; px.col(gI, '#000'); const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy, R = p.runs;
       if (!c.box) { for (let i = 0; i < R.length; i += 3) gI.fillRect(X + R[i], Y + R[i + 1], R[i + 2], 1); return; }
@@ -19016,11 +19207,15 @@ TileMap.prototype.groundAt = function (x, y, r = 0, z = 1e9, step = 2) {
   if (this.solids) for (const s of this.solids) if (s.top <= z + step && s.top > g && solidPush(s, x, y, Math.max(.01, r * .6))) g = s.top;
   return g;
 };
-TileMap.prototype.heightAt = function (x, y) {
-  let h = _heightAt.call(this, x, y);
-  // a raised solid counts only from what reaches it (a crate on a shelf is not a wall to a bullet under the shelf): passes until none adds
-  if (this.solids) for (let n = 0, up = true; up && n < 8; n++) { up = false; for (const s of this.solids) if (s.top > h && s.z <= h + HEIGHTS.step && solidPush(s, x, y, .01)) { h = s.top; up = true; } }
-  return h;
+// the height h of the tiles at a point, or of the highest of these solids that reaches it. A raised solid counts only from what reaches it (a crate on a shelf is not a wall to a bullet under the shelf): passes until none adds
+const topOf = (solids, h, x, y) => { for (let n = 0, up = true; up && n < 8; n++) { up = false; for (const s of solids) if (s.top > h && s.z <= h + HEIGHTS.step && solidPush(s, x, y, .01)) { h = s.top; up = true; } } return h; };
+const heightAt = TileMap.prototype.heightAt = function (x, y) { const h = _heightAt.call(this, x, y); return this.solids ? topOf(this.solids, h, x, y) : h; };
+// (a look for a wall or a ledge asks for the height at forty points of a line a few units long, and a figure at the run looks a dozen times a step: the solids that can't be on the line, by solidPush's own first question,
+// are left out once for all of them, the rest asked in their order. A map with a heightAt of its own is asked that)
+TileMap.prototype._heights = function (x0, y0, x1, y1) {
+  if (this.heightAt !== heightAt) return (x, y) => this.heightAt(x, y); const L = this.solids, ax = Math.min(x0, x1), bx = Math.max(x0, x1), ay = Math.min(y0, y1), by = Math.max(y0, y1), near = [];
+  if (L) for (const s of L) { const far = s.hx + s.hy + .02; if (s.x + far >= ax && s.x - far <= bx && s.y + far >= ay && s.y - far <= by) near.push(s); }
+  return near.length ? (x, y) => topOf(near, _heightAt.call(this, x, y), x, y) : (x, y) => _heightAt.call(this, x, y);
 };
 
 /* =============================================================================

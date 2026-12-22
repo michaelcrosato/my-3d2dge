@@ -483,7 +483,11 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   It never rang: it leaves its tithe.
 - **Rumble** (97-rumble.js): a controller rumbles with every screen shake and the hero's own moments (a blow, a perfect dodge, an elite or a boss falling, a level, his death);
   the Vibration slider in Controls is the engine's `game.settings.rumble`.
-- **Boot and debug** (99-start.js): `game.start`'s `boot` gives the page's boot screen Emberdeep's title, accent and lines and two real steps (every monster's reach measured, the composed depths ordered ahead);
+- **Boot and debug** (99-start.js): `game.start`'s `boot` gives the page's boot screen Emberdeep's title, accent and lines, and no step of its own to wait for.
+  A monster's reach is measured in the first seconds of the title and of play (`measureNext`) or as the first of its kind spawns, whichever comes first,
+  on a rig with a seed of its own, so none of it touches the game's random numbers. The composed depths are ordered as they are come to (`comboAt`).
+  The town's first sight (its ground, walls, houses, trees and stalls where the camera will first look) is made ready while the title waits (`townAhead`, 90-scenes.js: the engine's `r.ahead`, a part a frame),
+  so the way in from the title stands still for a tenth of a second, not for half a one.
   `game.debug.snapshot()` (mode, depth, level, foes, the Wardens' states, the hero) is what `tools/check.mjs` and `tools/replay.mjs` print, and `game.debug.teleport(x, y)` moves him.
 - **Scenes** (53-scenes.js): small stories laid out in the rooms on top of each theme's own dressing (a robbed tomb, a smith's corner, a wake, a lost expedition's camp, a miners' table) and a scatter of single objects,
   from the asset store's shapes (the page's set `emberdeep`, cut by `tools/asset-set.mjs`, its colours toned to the game's once at load).
@@ -534,7 +538,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);
   there the title adds Every page and To check, and Settings' Every page opens `?list`.
   A boot that fails (no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the page's visible time, or no step of the game in 3 s after it) falls back to the list.
-  Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251).
+  Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251); the engine, its first part, has run by then (`__play.first`).
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows.
   Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words,
@@ -549,7 +553,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   The play file's head takes its `hub:*` tags from Emberdeep's (`PLAY_HUB`, `tools/build.mjs`: every one, D258), so what Emberdeep plays is what it plays, rounds and moments too;
   `examples/emberdeep.html` is the same game in a page of its own.
   Emberdeep's head opens with the catalogue's tags (AI Hub Catalogue v1: `src/emberdeep.template.html`, its emblem `src/emberdeep/icon.svg`), then its `game-lines` block:
-  every `src/emberdeep/<part>.lines.json`, with the names and the translator's brief in `00-core.lines.json`, and the engine's lines (in the play file the root's, the quarter's and the list's, are merged into it:
+  every `src/emberdeep/<part>.lines.json`, with the names and the translator's brief in `00-core.lines.json`, and the engine's lines (in the play file the root's, the quarter's and the list's, are written into it, and what only a translator reads, its notes, names and brief, is left out:
   `tools/play.mjs`; the play file's head carries only the quarter's, `@play-lines src/emberdeep 57-quarter`).
   Its `theme-color` is the light bar's ember orange, the glow of its cabinet; outside 52in1 the page sets its bar back to the game's black (99-start.js).
   The hub's house rules hold: no browser dialogs (the tuning's copy, paste and reset are boxes of Settings' own:

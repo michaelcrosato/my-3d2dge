@@ -29,18 +29,30 @@ function foeSpec(a, arch) {
   return Object.assign(sp, { wind: TUNE.windUp * Math.max(arch && (arch.mass || 1) >= 2 ? .42 : .36, sp.wind * (a.wind || 2.2)), recover: sp.recover + (a.recover === undefined ? .14 : a.recover) });
 }
 const strikePt = (rig, spec) => rig.o.weapon && spec.blade !== 0 && spec.hand !== 'L' ? rig.tip() : rig.hand(spec.hand === 'L' ? 'L' : 'R');
-/** measure each attack once on a spare rig: how far its strike reaches and where the monster should stand for it */
+/** measure each attack once on a spare rig: how far its strike reaches and where the monster should stand for it. Its first
+ *  spawn does it, or measureNext before that. The rig has a seed of its own, so it takes none of the game's random numbers
+ *  and it is all the same when a kind is measured */
 function measureAttacks(arch) {
   if (arch._measured || !arch.attacks) return; arch._measured = true;
   const size = (arch.rig && arch.rig.size) || 1;
   for (const a of arch.attacks) {
     a.spec = foeSpec(a, arch);
     if (arch.body !== 'humanoid' && arch.body !== undefined) { a.reach = a.reach || 14; a.stand = a.stand || 12; continue; }
-    const rig = new E.Humanoid(arch.rig || {}); let far = 0, head = 0;
+    const rig = new E.Humanoid(Object.assign({ seed: 1 }, arch.rig)); let far = 0, head = 0;
     for (let u = 0; u <= 1; u += .1) { rig.update(1, { x: 0, y: 0, stance: arch.stance, attack: { spec: a.spec, phase: 'active', u } }); far = Math.max(far, strikePt(rig, a.spec)[0]); head = Math.max(head, rig.head()[0]); }
     a.reach = far; a.stand = Math.max(far + 4.5 - 1.5, head + 8.5 * size);
   }
 }
+
+/** one more kind measured, thirty a second once the game (its title or play) has run for one, until all have been: so none is left
+ *  for its first spawn in the middle of a fight, and the game's start waits for none */
+let TO_MEASURE = null, MEASURE_AT = 1;
+function measureNext() {
+  if (game.time < MEASURE_AT) return; if (!TO_MEASURE) TO_MEASURE = Object.values(REG.archetypes);
+  MEASURE_AT = TO_MEASURE.length ? game.time + 1 / 30 : Infinity;
+  for (let a; (a = TO_MEASURE.pop());) if (a.attacks && !a._measured) { measureAttacks(a); return; }
+}
+BUS.on('step', measureNext, 'global');
 
 /* ---------- making monsters ---------- */
 /** a rare's name (monsters.elite.name, '{name} {epithet}': Gorak the Hollow): a made-up name of two syllables (a, b),
@@ -66,7 +78,7 @@ function spawnMonster(id, x, y, o = {}) {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
     level: depth, el, elite, affixes: [], dmg: arch.dmg * dmgK, speed: (arch.speed || 30) * (1 + Math.min(TUNE.foeSpeedCap, depth * TUNE.foeSpeedGrowth)) * (.9 + R() * .2),   // (DIFF.foeSpeed runs its whole clock: updateFoes)
-    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0,
+    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: !(ED.foes.length & 1),
     canFly: !!arch.flies, scale: o.scale || (elite === 2 ? 1.12 : 1)
   };
   m.maxHp = m.hp = Math.round(arch.hp * hpK);
@@ -322,7 +334,7 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y, dd = Math.hypot(dx, dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
   separate(list, dt0);
@@ -330,12 +342,15 @@ function updateFoes(dt) {
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
 const foeClock = u => u && u.team === 'foe' ? (u.timeK === undefined ? 1 : u.timeK) * DIFF.foeSpeed : 1;
-/** pose the body from the monster's state (skipped while frozen solid) */
+/** pose the body from the monster's state (skipped while frozen solid). A figure that only stands or walks is posed every other
+ *  step, for both (half of a crowd each step): sixty poses a second is what a screen shows, and nothing in play reads one. In a
+ *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves */
 function animFoe(m, dt) {
   if (m.st.freeze) return;
   const vis = !OPT.lod || isVisible(m);
   if (m.rig) {
     if (!vis) return;
+    dt += m.owed || 0; m.owed = 0; if (!m.atk && !m.sp && !m.air && !m.boss && !(m.stunT > 0) && (m.rest = !m.rest)) { m.owed = dt; return; }
     const pommel = !!(m.atk && m.atk.spec.blade === 0 && m.rig.o.weapon);
     m.rig.update(dt * (m.st.chill ? .75 : 1), Object.assign({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: m.stunT > 0 || m.air, air: m.air, attack: m.atk && m.atk.state, stance: m.arch.stance, point: pommel, aim: 1.2,
       expr: m.stunT > 0 ? 'wince' : m.atk ? 'angry' : null }, m.rigState || {}));
@@ -350,7 +365,7 @@ function separate(list) {
     const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const a = G.m.get(G.key(cx + ox, cy + oy)); if (!a) continue;
-      for (const b of a) { if (b === e || b.air) continue; const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy), mm = e.r + b.r + 2; if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
+      for (const b of a) { if (b === e || b.air) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
     }
   }
 }

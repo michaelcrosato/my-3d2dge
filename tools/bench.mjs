@@ -4,10 +4,14 @@
 // told from the game's, so measure on a quiet one, and trust a difference that holds when it is run again.
 //   frames   --frames (240) frames of each place: what the page worked on each (the update, the draw, the middle one, the 95th and
 //            99th of a hundred, the longest, how many went past a sixtieth of a second), and the processor time a frame took in the page and
-//            in the browser's graphics process, which draws what the page asks for: a phone pays for both
+//            in the browser's graphics process, which draws what the page asks for: a phone pays for both. Then where the hero ends: two builds
+//            whose heroes end apart have played different fights. He has fifty times his life; one who falls all the same is said to
 //   places   down five depths and home: the longest frame on the way into each (the level made, its first picture drawn)
+//   turns    the camera on the first depth, nobody at the controls: the longest frame as the view changes, turns and zooms, and back again
+//   falls    the hero falls three times: a frame while the camera leans in on him (the middle one, the longest), and the page's nodes, canvases nearly
+//            all, after each: what a fall leaves behind (each once left 18,000, some 350 MB)
 //   start    from the page's address to the title on the screen, its scripts read and run (three times, the middle one)
-// Usage: node tools/bench.mjs [page.html] [--against other.html] [--only frames,places,start] [--at town,depth-1,depth-5,depth-9,depth-14,proving]
+// Usage: node tools/bench.mjs [page.html] [--against other.html] [--only frames,places,turns,falls,start] [--at town,depth-1,depth-5,depth-9,depth-14,proving,playground,playground/side]
 //          [--frames 240] [--rate 4] [--phone] [--profile depth-5]   (node tools/build.mjs first: the page is examples/emberdeep.html by default)
 //   --against   a second build (a copy of the page from before a change): each place played by one, then the other, and how they compare
 //   --rate      the page's processor slowed so many times, as a phone's or an old laptop's (the graphics process is not)
@@ -21,7 +25,7 @@ import { chromium } from './browser.mjs';
 
 const args = process.argv.slice(2), has = k => args.includes('--' + k), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 const VALUED = ['against', 'only', 'at', 'frames', 'rate', 'profile'], first = args.find((a, i) => !a.startsWith('--') && !VALUED.includes((args[i - 1] || '').replace(/^--/, '')));
-const pages = [first || 'examples/emberdeep.html', opt('against')].filter(Boolean).map(p => resolve(p)), N = +opt('frames', 240), rate = +opt('rate', 1), only = opt('only', 'frames,places,start').split(','), at = opt('at', 'town,depth-1,depth-5,depth-9,depth-14,proving').split(',');
+const pages = [first || 'examples/emberdeep.html', opt('against')].filter(Boolean).map(p => resolve(p)), N = +opt('frames', 240), rate = +opt('rate', 1), only = opt('only', 'frames,places,turns,falls,start').split(','), at = opt('at', 'town,depth-1,depth-5,depth-9,depth-14,proving,playground,playground/side').split(',');
 for (const p of pages) if (!existsSync(p)) { console.error(p + ' is not there: node tools/build.mjs builds the page'); process.exit(2); }
 const SCREEN = has('phone') ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } : { viewport: { width: 1920, height: 1080 } };
 const quant = (a, u) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * u))]; }, ms = v => v.toFixed(1).padStart(6);
@@ -41,17 +45,17 @@ async function open(file, place) {
     const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window); let vt = 1000; Object.defineProperty(performance, 'now', { value: () => vt, configurable: true }); Date.now = () => 1.7e12 + vt;
     window.requestAnimationFrame = f => { const g = window.My3D2dge && My3D2dge.current; if (g && g._booting) setTimeout(() => f(vt), 0); return 0; };   // (the boot's own frames run; the game's are the bench's)
     window.__go = (n, walk) => new Promise(done => {
-      const X = __ed, g = X.game, U = [], D = [], steps = g._steps, frame = g._frame; let u = 0, d = 0, i = 0;
+      const X = __ed, g = X.game, U = [], D = [], steps = g._steps, frame = g._frame, him = () => X.ED.mode !== 'playground' ? X.ED.hero : X.PG.state().place === 'side' ? X.PG.onSide.hero : X.PG.inYard.mover; let u = 0, d = 0, i = 0, fell = -1;
       g._steps = function () { const a = now(), q = steps.call(this); u += now() - a; return q; }; g._frame = function () { const a = now(); frame.call(this); d += now() - a; };
-      const f = () => { vt += 1000 / 60; u = d = 0; for (const h of X.ED.heroes) h.hp = h.maxHp; if (walk) g.input.hold('move', [Math.cos(i / 90), Math.sin(i / 90)]); g.advance(1 / 60, { draw: true }); U.push(u); D.push(d); if (++i < n) raf(f); else { delete g._steps; delete g._frame; done({ U, D, foes: X.ED.foes.length, W: g.W, H: g.H, errors: g.errors.map(e => e.where + ': ' + e.message) }); } }; raf(f);
+      const f = () => { vt += 1000 / 60; u = d = 0; for (const h of X.ED.heroes) h.hp = h.maxHp; if (walk) g.input.hold('move', [Math.cos(i / 90), Math.sin(i / 90)]); if (walk === 'jump' && i % 37 === 5) g.input.tap('jump'); g.advance(1 / 60, { draw: true }); U.push(u); D.push(d); if (fell < 0 && X.ED.mode !== 'playground' && X.ED.heroes.some(h => !h.alive)) fell = i; if (++i < n) raf(f); else { delete g._steps; delete g._frame; done({ U, D, fell, at: [Math.round(him().x), Math.round(him().y)], foes: X.ED.foes.length, W: g.W, H: g.H, errors: g.errors.map(e => e.where + ': ' + e.message) }); } }; raf(f);
     });
   });
-  await page.goto(pathToFileURL(file).href + '?test=bench#' + place); await page.waitForFunction(() => window.__ed && __ed.ED.L, null, { timeout: 30000 }); await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 1));
-  await page.evaluate(place => { const X = __ed; X.OPT.autoQuality = false; for (const h of X.ED.heroes) { h.maxHp *= 50; h.hp = h.maxHp; } if (place === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } if (place !== 'town') X.bot(true); }, place);
+  await page.goto(pathToFileURL(file).href + '?test=bench#' + place); await page.waitForFunction(() => window.__ed && (__ed.ED.L || __ed.PG.onSide.hero), null, { timeout: 30000 }); await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 1));
+  await page.evaluate(place => { const X = __ed; X.OPT.autoQuality = false; X.DIFF.heroHp *= 50; for (const h of X.ED.heroes) { X.computeStats(h); h.hp = h.maxHp; } if (place === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } if (place !== 'town' && !place.startsWith('playground')) X.bot(true); }, place);
   const cdp = await ctx.newCDPSession(page); if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   return { ctx, page, cdp, errors };
 }
-const show = (name, r) => console.log(`  ${name}`.padEnd(30) + `${ms(r.mid)} ms a frame (update ${r.update.toFixed(1)}, draw ${r.draw.toFixed(1)})   95%${ms(r.p95)}   99%${ms(r.p99)}   longest${ms(r.max)}   past 16.7: ${String(r.late).padStart(3)} of ${r.n}   processor: page${ms(r.page)}, graphics${ms(r.gpu)}   ${r.foes} foes${r.errors.length ? '   ERRORS ' + r.errors.slice(0, 2).join(' | ') : ''}`);
+const show = (name, r) => console.log(`  ${name}`.padEnd(30) + `${ms(r.mid)} ms a frame (update ${r.update.toFixed(1)}, draw ${r.draw.toFixed(1)})   95%${ms(r.p95)}   99%${ms(r.p99)}   longest${ms(r.max)}   past 16.7: ${String(r.late).padStart(3)} of ${r.n}   processor: page${ms(r.page)}, graphics${ms(r.gpu)}   ${r.foes} foes, he ends at ${r.at}${r.fell >= 0 ? `   HE FELL at frame ${r.fell}: the rest is his fall` : ''}${r.errors.length ? '   ERRORS ' + r.errors.slice(0, 2).join(' | ') : ''}`);
 const label = i => pages.length > 1 ? (i ? ' (against)' : ' (this)') : '', times = (a, b) => `${(b / a).toFixed(2)} times`;
 console.log(`${pages[0]}${pages[1] ? '\nagainst ' + pages[1] : ''}\n${browser.version()}, ${SCREEN.viewport.width} x ${SCREEN.viewport.height}${has('phone') ? ' at 3' : ''}${rate > 1 ? ', the page slowed ' + rate + ' times' : ''}`);
 
@@ -60,10 +64,10 @@ if (only.includes('frames')) {
   for (const place of at) {
     const R = [];
     for (const [i, file] of pages.entries()) {
-      const { ctx, page, cdp, errors } = await open(file, place); await page.evaluate(([n, w]) => __go(n, w).then(() => 1), [place === 'proving' ? 280 : 60, place === 'town']);   // (the wave on its feet; the caches warm)
+      const { ctx, page, cdp, errors } = await open(file, place); const walk = place === 'town' ? 'walk' : place.startsWith('playground') ? 'jump' : ''; await page.evaluate(([n, w]) => __go(n, w).then(() => 1), [place === 'proving' ? 280 : 60, walk]);   // (the wave on its feet; the caches warm)
       const prof = opt('profile') === place && i === 0; if (prof) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
-      const a = await cpu(), q = await page.evaluate(([n, w]) => __go(n, w), [N, place === 'town']), b = await cpu(), T = q.U.map((u, k) => u + q.D[k]);
-      R.push({ mid: quant(T, .5), update: quant(q.U, .5), draw: quant(q.D, .5), p95: quant(T, .95), p99: quant(T, .99), max: Math.max(...T), late: T.filter(t => t > 16.7).length, n: N, page: (b.renderer - a.renderer) / N, gpu: ((b.GPU || 0) - (a.GPU || 0)) / N, foes: q.foes, errors: [...errors, ...q.errors] });
+      const a = await cpu(), q = await page.evaluate(([n, w]) => __go(n, w), [N, walk]), b = await cpu(), T = q.U.map((u, k) => u + q.D[k]);
+      R.push({ mid: quant(T, .5), update: quant(q.U, .5), draw: quant(q.D, .5), p95: quant(T, .95), p99: quant(T, .99), max: Math.max(...T), late: T.filter(t => t > 16.7).length, n: N, page: (b.renderer - a.renderer) / N, gpu: ((b.GPU || 0) - (a.GPU || 0)) / N, foes: q.foes, at: q.at, fell: q.fell, errors: [...errors, ...q.errors] });
       show(place + label(i), R[i]);
       if (prof) {
         const P = (await cdp.send('Profiler.stop')).profile, name = new Map(P.nodes.map(n => [n.id, (n.callFrame.functionName || '(no name)') + (n.callFrame.url ? ':' + (n.callFrame.lineNumber + 1) : '')])), own = new Map(); let all = 0;
@@ -72,7 +76,7 @@ if (only.includes('frames')) {
       }
       await ctx.close();
     }
-    if (R[1]) console.log(`    against this: the middle frame ${times(R[0].mid, R[1].mid)} as long, the 99th ${times(R[0].p99, R[1].p99)}, the processor ${times(R[0].page + R[0].gpu, R[1].page + R[1].gpu)}`);
+    if (R[1]) console.log(`    against this: the middle frame ${times(R[0].mid, R[1].mid)} as long, the 99th ${times(R[0].p99, R[1].p99)}, the processor ${times(R[0].page + R[0].gpu, R[1].page + R[1].gpu)}${'' + R[0].at === '' + R[1].at ? '' : ' (their heroes end apart: not the same fight)'}`);
   }
 }
 if (only.includes('places')) {
@@ -81,6 +85,24 @@ if (only.includes('places')) {
     const { ctx, page } = await open(file, 'depth-1'), out = []; await page.evaluate(() => __go(20).then(() => 1));
     for (const to of [2, 3, 5, 8, 12, 'town']) out.push((to === 'town' ? 'town' : 'depth ' + to) + ' ' + (await page.evaluate(async to => { if (to === 'town') __ed.goTown(); else __ed.descend(to); const q = await __go(40); return Math.max(...q.U.map((u, k) => u + q.D[k])); }, to)).toFixed(0) + ' ms');
     console.log(`  ${pages.length > 1 ? label(i).trim().padEnd(10) : ''}${out.join('   ')}`); await ctx.close();
+  }
+}
+if (only.includes('turns')) {
+  console.log('\nturns: the longest frame as the camera changes');
+  for (const [i, file] of pages.entries()) {
+    const { ctx, page } = await open(file, 'depth-1'), out = []; await page.evaluate(() => { __ed.bot(false); return __go(60).then(() => 1); });
+    for (const how of ['top-down', 'isometric again', 'turned 45', 'turned back', 'zoomed in', 'zoomed back']) out.push(how + ' ' + (await page.evaluate(async how => {
+      const g = __ed.game; if (how === 'top-down') __ed.chooseView('topdown'); else if (how === 'isometric again') __ed.chooseView('iso'); else if (how.startsWith('turned')) g.rotateView(how === 'turned 45' ? 45 : -45); else g.setZoom(how === 'zoomed in' ? 1.5 : 1.25);
+      const q = await __go(40); return Math.max(...q.U.map((u, k) => u + q.D[k])); }, how)).toFixed(0) + ' ms');
+    console.log(`  ${pages.length > 1 ? label(i).trim().padEnd(10) : ''}${out.join('   ')}`); await ctx.close();
+  }
+}
+if (only.includes('falls')) {
+  console.log('\nfalls: a frame while the camera leans in, and the nodes the page holds after each fall');
+  for (const [i, file] of pages.entries()) {
+    const { ctx, page, cdp } = await open(file, 'depth-1'), T = [], nodes = async () => { await cdp.send('HeapProfiler.collectGarbage'); await page.waitForTimeout(200); return (await cdp.send('Memory.getDOMCounters')).nodes; }; await page.evaluate(() => __go(60).then(() => 1)); const held = [await nodes()];
+    for (let k = 0; k < 3; k++) { T.push(...await page.evaluate(async () => { __ed.party.kill(0); const q = await __go(190); return q.U.map((u, k) => u + q.D[k]).slice(1, 128); })); await page.evaluate(async () => { __ed.reviveHero(__ed.ED.hero); __ed.game.go('level', { depth: 1 }, { fade: 0 }); await __go(20); }); held.push(await nodes()); }
+    console.log(`  ${pages.length > 1 ? label(i).trim().padEnd(10) : ''}middle${ms(quant(T, .5))} ms, 95%${ms(quant(T, .95))}, longest${ms(Math.max(...T))}   nodes ${held.join(', ')}`); await ctx.close();
   }
 }
 if (only.includes('start')) {

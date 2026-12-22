@@ -182,7 +182,8 @@ const UI_tall = () => game.H > game.W * 1.3;
 /** a screen read from a sofa (a window 1,600 CSS px wide or more: a TV, a big monitor), as Settings' own large type
  *  takes it: text a player must read (tooltips, totals, the HUD's numbers and labels) is drawn in the normal font there,
  *  not the 3 x 5 tiny one; tf(o) adds { font: 'tiny' } to a text's options only off a TV */
-const UI_tv = () => typeof innerWidth === 'number' && innerWidth >= 1600, UI_tf = (o = {}) => UI_tv() ? o : Object.assign({}, o, { font: 'tiny' });
+let UI_wide = null; game.screen.listeners.push(() => { UI_wide = null; });   // (asked thirty times a frame, and a browser looks its page over each time: read once a size)
+const UI_tv = () => UI_wide === null ? (UI_wide = typeof innerWidth === 'number' && innerWidth >= 1600) : UI_wide, UI_tf = (o = {}) => UI_tv() ? o : Object.assign({}, o, { font: 'tiny' });
 /** UI_tf for a text s with only w pixels: the normal font on a TV where s fits in w, else the tiny one */
 const UI_tfit = (s, w, o = {}) => UI_tv() && E.font.width(s) <= w ? o : Object.assign({}, o, { font: 'tiny' });
 /** the skill slots' keys in a line under the slots (on a TV, where a slot's corner is too small for LMB in the normal
