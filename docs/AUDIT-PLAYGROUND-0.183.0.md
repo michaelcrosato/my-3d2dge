@@ -151,6 +151,9 @@ Test from shore, halfway across the rim and seated, including the reciprocal dis
 
 ### 9. The Wanderer lifts the bow to his mouth to eat or drink
 
+> **Fixed in [#520](https://github.com/michaelcrosato/my-3d2dge/pull/520).** The bow is out of that hand while work has it or puts it on something, and back within a third of a second, done or broken off. A gesture leaves
+> it there. He drinks from a flask and eats an apple, which the yard draws.
+
 **See `drink.png`, frames 2–7.** At `gestures`, press 2, then play `drink` or `eat` from the bench. The bow follows the left hand across the face. With `pgLamp`, the same hand displays both a lantern and a bow.
 
 [The bow visibility check][bow] handles reading, examining and riding, but leaves `bow.out = 1` through the swig, bite and lamp hold.
@@ -163,6 +166,8 @@ Their different head tilts already work.
 ## Start As and body size
 
 ### 10. Shots launch from the wrong height at every non-default size
+
+> **Fixed in [#520](https://github.com/michaelcrosato/my-3d2dge/pull/520).** A shot starts at `rig.hand()`: 0.0 units off at the four sizes, from either hand, standing and walking, and all sixteen hit their mark.
 
 **See `ball.png`, frames 1–2.** At `aim`, choose double size, take a ball from the basket, face the middle target and release a full throw. The ball moves from the raised hand to the lower back before flying forward. Half size puts it above the hand. The bow has the same error.
 
@@ -183,6 +188,9 @@ Extend [the range test][rangetest] to check the origin as well as the hit.
 A successful bullseye can conceal a bad launch.
 
 ### 11. A successful lantern handoff moves larger heroes out of return range
+
+> **Fixed in [#520](https://github.com/michaelcrosato/my-3d2dge/pull/520).** The two stand apart by both their arms, each at its owner's size, and the range that offers it back goes with that. It crosses as the hands
+> touch, both ways, at the four sizes.
 
 **See `give.png`.** At `carry`, give the lantern to the villager from 19 units west, then press E again without walking. The second prompt is **Talk** at 1.5× and 2×. [The station][words] promises that E takes the lantern back.
 

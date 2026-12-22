@@ -168,6 +168,7 @@ E.Humanoid.weapon('swordbow', { length: rig => rig.o.bladeLen, rest: E.Humanoid.
     w.push(mid[2] + .04, () => { drawRod(w.g, w.Sp, pts, w.u); if (!R.out) { drawLine(w.g, T1, e); drawFloat(w.g, e[0], e[1], R.fish); } });   // (a cast goes further than a figure's picture is wide: the line in it was cut off short of the float)
   }
   if (w.rig.ball && H) { const at = w.Sp([H[0] + .6, H[1], H[2] + .4]); w.push(at[2] + .06, () => ballDraw(w.g, at[0], at[1], w.u / 1.5)); }   // (the range's ball, in his right hand)
+  if (w.rig.meal && G) mealDraw(w, G, w.rig.meal);
   const B = w.rig.bow, up = B ? Math.max(B.up, B.out || 0) : 0; if (!B || up <= .03 || !G || !H) return;   // (out, or carried in his left hand while it is what he has ready: B.out)
   const V = E.V3, g = w.g, ce = Math.cos(B.e || 0), se = Math.sin(B.e || 0), cb = Math.cos(B.a), sb = Math.sin(B.a), a = [cb * ce, sb * ce, se], s = up * up * (3 - 2 * up), th = (7.2 - .8 * B.k) * s, tb = (1.5 + 1.7 * B.k) * s;
   const at = (f, z) => [G[0] + a[0] * f - cb * se * z, G[1] + a[1] * f - sb * se * z, G[2] + a[2] * f + ce * z], T1 = at(-tb, th), T2 = at(-tb, -th), M1 = at(.55 * s, th * .55), M2 = at(.55 * s, -th * .55), S0 = at(-tb, 0);
@@ -221,6 +222,18 @@ const drawRod = (g, S, pts, u = 1) => {                                 // (S: a
   const q = pts.map(p => S(p)), wd = Math.max(1, Math.round(u * .6));
   for (let i = 1; i < q.length; i++) E.px.line(g, q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], i <= 3 ? '#6b4a2a' : '#c9a66b', i <= 2 ? wd : 1);
   E.px.rect(g, Math.round(q[1][0]) - 1, Math.round(q[1][1]) + 1, 2, 2, '#9aa0b0');   // (its reel, under the grip)
+};
+/** what he drinks from or eats, in his left hand (rig.meal: mealStep). M.flask: a flask, its neck up as he lifts it and round to his mouth as he tips it (M.tip 0..1); else an apple, with a bite out of
+ *  it once he has bitten (M.bit): blue and red, which show against his face and his coat. M.k 0..1: how far it is in his hand at all */
+const mealDraw = (w, G, M) => {
+  const V = E.V3, g = w.g, u = w.u * M.k;
+  if (M.flask) {
+    const d = V.norm(V.lerp([.2, 0, 1], [-1, 0, -.35], M.tip)), P = q => w.Sp(V.add(G, V.mul(d, q * M.k))), b = P(-1.1), n = P(1.5), t = P(2.5);
+    w.push(Math.max(b[2], t[2]) + .3, () => { E.px.line(g, b[0], b[1], t[0], t[1], '#e8dcb0', Math.max(1, Math.round(u))); E.px.line(g, b[0], b[1], n[0], n[1], '#2c5c9c', Math.max(1, Math.round(1.3 * u))); E.px.disc(g, b[0], b[1], 1.25 * u, '#2c5c9c'); E.px.dot(g, b[0] - Math.round(.5 * u), b[1] - Math.round(.5 * u), '#b8e4ff'); });
+    return;
+  }
+  const at = w.Sp([G[0] + .5, G[1], G[2] + 1]), x = Math.round(at[0]), y = Math.round(at[1]), q = Math.max(1, Math.round(.7 * u));
+  w.push(at[2] + .3, () => { E.px.disc(g, x, y, 1.45 * u, '#d2322a'); E.px.rect(g, x, y - Math.round(2 * u), 1, q, '#4a3a1c'); if (M.bit) E.px.disc(g, x - q, y - q, .75 * u, '#fff0c4'); else E.px.dot(g, x - q, y - q, '#ffb8a4'); });
 };
 const drawFloat = (g, x, y, fish) => {                                  // the float on the end of the line, and under it the fish, if one is on
   x = Math.round(x); y = Math.round(y); E.px.rect(g, x - 1, y - 2, 2, 2, '#e04040'); E.px.rect(g, x - 1, y, 2, 1, '#ffffff');
@@ -1706,21 +1719,23 @@ function galeStep(dt) {
   G.blowing = blow; map.wind = blow ? G.v : null; if (blow) { G.gusts++; sfx('whoosh'); }
 }
 // a thing given and taken (the plan's H2; the engine's section 11h: E.handOver). With the lantern in his hand, before the villager and within
-// HAND_REACH of him, the use button gives it to him; with empty hands there it takes it back. From the press until the taker's hand is back
-// the lantern is the yard's own (handing: { to, L, A, B, passed, t }): it is in the giver's hand until the hands have met (the engine's pass),
-// crosses to the taker's over a tenth of a second, and is in the taker's from then. A pair cut short before they met leaves it the giver's.
+// reach of him (handReach), the use button gives it to him; with empty hands there it takes it back. From the press until the taker's hand is back
+// the lantern is the yard's own (handing: { to, L, A, B, passed, t }): it is in the giver's hand until the hands have met (the engine's pass, and
+// the one hand at the other), crosses to the taker's over a tenth of a second, and is in the taker's from then. A pair cut short before they met leaves it the giver's.
 // vill.has: he holds it, at his side, as the hero does (his figure is told carryHand). The engine moves no thing: all of this is the game's,
-// and so is where the two stand: until their hands meet the hero is eased to an arm and a half from him (handGap), where the hands do meet.
+// and so is where the two stand: until their hands meet the hero is eased to where both reach the point between them (handGap: near three quarters
+// of his arm and of the villager's, each by its owner's size), and there he is still in reach to have it back, whatever his size.
 // handSettle: for a third of a second after the hero has it again, the lantern goes from his hand's own place to where his body carries it
-const HAND_REACH = 20;
 let handing = null, handSettle = 0;
-const handGap = () => 1.45 * (yrig.o.armUpper + yrig.o.armLower) * (yrig.o.size || 1);
-const handy = () => !!vill && Math.hypot(mover.x - vill.x, mover.y - vill.y) < HAND_REACH && Math.abs(mover.z - vill.z) < 4;
+const armOf = rig => (rig.o.armUpper + rig.o.armLower) * (rig.o.size || 1), handGap = () => .725 * (armOf(yrig) + armOf(vill.rig));
+const handReach = () => (person(yrig) ? Math.max(20, 1.5 * handGap()) : 20);   // (half as far again as they stand: 20 at his own size and under it, 25 and 30 over it)
+const handy = () => !!vill && Math.hypot(mover.x - vill.x, mover.y - vill.y) < handReach() && Math.abs(mover.z - vill.z) < 4;
 const handAt = (rig, at) => { const o = rig.worldOffset(rig.J.handR); return [at.x + o[0], at.y + o[1], (at.z || 0) + o[2] + .8]; };   // (its foot just over the fist, as the body's own carry draws it)
 function handStart(to) {
   const L = to === vill ? mover.holding : vill.has; if (!L || handing || !handy()) return false;
   const P = to === vill ? E.handOver(mover, vill.rig, { pass: () => handPass() }) : E.handOver(vill.rig, mover, { pass: () => handPass() }); if (!P) return false;
   L.heldBy = vill; L.thrown = null; vill.has = null; handing = { to, L, A: P[0], B: P[1], passed: false, t: 0 };   // (heldBy: his body lets go of what the game has taken, and nothing else picks it up)
+  vill.waveT = 0; if (CLIPS && vill.rig.clips.is('Wave_Hello')) vill.rig.clips.stop(.1);   // (still waving, he leaves off: a captured wave leans him back, and his hand would come late) (not words: a captured clip's name)
   mover.facing = Math.atan2(vill.y - mover.y, vill.x - mover.x); return true;
 }
 /** a thing changing hands, or in the villager's, is let go of (a reset point, another version of the hero): it falls where it is */
@@ -1735,7 +1750,7 @@ function handStep(dt) {
     return;
   }
   const H = handing, L = H.L, mine = [yrig, mover], his = [vill.rig, vill], giver = H.to === vill ? mine : his, taker = H.to === vill ? his : mine;
-  const a = handAt(giver[0], giver[1]), b = handAt(taker[0], taker[1]); if (H.passed) H.t = Math.min(1, H.t + dt / .1);
+  const a = handAt(giver[0], giver[1]), b = handAt(taker[0], taker[1]); if (H.passed && (H.t > 0 || Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1.5 || H.B.beat !== 'take')) H.t = Math.min(1, H.t + dt / .1);   // (or his hand is drawn back already: no later than that)
   const k = H.t * H.t * (3 - 2 * H.t); Object.assign(L, { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k });
   const back = !H.passed && (H.A.done || H.B.done), over = H.passed && (H.B.done || H.B.beat === 'rest'); if (!back && !over) return;   // (over as the taker's hand starts back to its side: it comes to rest holding it)
   handing = null; const mineNow = (H.to === vill) === back;   // (cut short before the hands met it is the giver's still; else the taker's)
@@ -3177,22 +3192,34 @@ const touchWords = () => {
   touchWord('lock', lockOn ? 'unlock' : 'lock');
   touchWord('pull', mover.swinging ? 'pay_out' : mover.shoving || mover.pulling || atBlock() ? 'pull' : 'block');
 };
+/** what he does that has a hand of his (side -1: the left): work that takes that arm (its mask), or any action that puts that hand to something (its contacts: the wall he vaults, a lever). What he
+ *  had in it is away until that is done or broken off. A gesture asks nothing of his hands: he shrugs, and waves, with what is in them */
+const handWork = side => actsOn().filter(A => { const e = A.spec, h = side < 0 ? 'handL' : 'handR', m = e.mask === 'arm' ? A.side < 0 ? 'armL' : 'armR' : e.mask;
+  return A.rank !== 'gesture' && ((e.contacts || []).some(c => c.limb === h || (c.limb === 'hand' && A.side < 0 === side < 0)) || (A.rank === 'work' && (E.MASKS[m] || []).includes(h))); });
+const handBusy = side => handWork(side).length > 0;
+/** what is in his left hand as he drinks or eats: a flask, an apple (rig.meal, for the weapon 'swordbow'). At the cottage's table it is the cup and the bread of the table (mealHand) */
+function mealStep() {
+  const A = person(yrig) && !atTable() ? mover.does('drink') || mover.does('eat') : null, u = A ? A.u : 0, up = (a, b) => ease(E.clamp((u - a) / (b - a), 0, 1));
+  yrig.meal = !A ? null : A.name === 'drink' ? { flask: true, k: up(0, .12) - up(.88, 1), tip: up(.14, .3) - up(.72, .86) } : { k: up(0, .1) - up(.84, .94), bit: u > .33 };
+}
 /** the bow after his body's step: what the aim says (mover.aiming, nocked, drawn, aimPitch), for the bow drawn in his hand (the weapon 'swordbow',
  *  rig.bow) and for the rest of the yard (bow.st: 'draw' from the press until it is loosed, 'loose' as his arms come down; bow.k the draw), and the
  *  arrow let fly on the step the body says it is loosed */
 function bowStep(dt) {
   const B = bow, m = mover, has = person(yrig) && PS.ready === 'bow' && !PS.away, J = yrig.J;
   const own = !(m.holding || m.lifting || m.gliding || m.hanging || m.onPole || m.onRail || m.swinging || m.swimming || m.crawling || m.wall || m.downed || m.seated || m.operating || m.kneeling || m.does('read') || m.does('examine') || (cs && cs.broomOut) || find);   // (own: his hands are his own)
-  B.out = E.approach(B.out, has && own ? 1 : 0, dt * 6);              // (in his left hand while it is ready)
+  if (m.aiming) for (const A of [...handWork(-1), ...handWork(1)]) if (A !== m.action) A.cancel();   // (an aim wants both his hands: a drink is broken off, a lamp put away)
+  B.busy = handBusy(-1) ? .16 : Math.max(0, B.busy - dt);      // (that hand is wanted: the bow is out of it, and comes back as the arm is down again)
+  B.out = E.approach(B.out, has && own && !(B.busy > 0) ? 1 : 0, dt * 6);   // (in his left hand while it is ready)
   if (m.loosed) arrowLoose(m.loosed, PS.ready === 'ball');
   B.st = !m.aiming ? null : m.loosed ? 'loose' : B.st !== 'loose' || m.nocked ? 'draw' : B.st;
-  B.k = m.drawn || 0; B.nock = has && B.st === 'draw'; yrig.ball = person(yrig) && PS.ready === 'ball' && !PS.away && own && B.st !== 'loose'; B.up = E.approach(B.up, B.st && has ? 1 : 0, dt * (B.st ? 9 : 5)); B.e = E.approach(B.e, B.st ? m.aimPitch || 0 : 0, dt * 6);
+  B.k = m.drawn || 0; B.nock = has && B.st === 'draw'; yrig.ball = person(yrig) && PS.ready === 'ball' && !PS.away && own && !handBusy(1) && B.st !== 'loose'; B.up = E.approach(B.up, B.st && has ? 1 : 0, dt * (B.st ? 9 : 5)); B.e = E.approach(B.e, B.st ? m.aimPitch || 0 : 0, dt * 6);
   const far = J && J.handL && J.handR ? Math.hypot(J.handL[0] - J.handR[0], J.handL[1] - J.handR[1]) : 0;   // which way the bow points, in his own frame: from the string hand to the bow hand once they are apart
   if (B.st === 'draw' && far > 4) B.a = E.approachAng(B.a, Math.atan2(J.handL[1] - J.handR[1], J.handL[0] - J.handR[0]), dt * 2.5);
 }
 /** an arrow off his bow, at the speed of its draw: at what he aims at, where that is a thing (its arc reckoned to come down on it), else the way he aims */
 function arrowLoose(pw, ball) {   // (ball: the range's, thrown from his other hand, slower and higher)
-  const G = (ball ? yrig.J.handR : yrig.J.handL) || [8, 0, 18], c = Math.cos(mover.facing), n = Math.sin(mover.facing), x = mover.x + G[0] * c - G[1] * n, y = mover.y + G[0] * n + G[1] * c, z = mover.z + G[2];
+  const H = yrig.hand(ball ? 'R' : 'L'), x = mover.x + H[0] - yrig.x, y = mover.y + H[1] - yrig.y, z = mover.z + H[2] - yrig.z;   // (from that hand, whatever his size: where his figure has it, and his figure's step comes after this one, so he has gone a little since)
   const T = mover.aimAt && typeof mover.aimAt === 'object' ? mover.aimAt : null, sp = ball ? 120 + 120 * pw : 170 + 230 * pw, th = T ? Math.atan2(T.y - y, T.x - x) : mover.aimYaw, far = T ? Math.max(1, Math.hypot(T.x - x, T.y - y)) : 0, tt = far / sp;
   arrows.push({ x, y, z, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp, vz: T ? ((T.z || 0) + (T.h === undefined ? 5 : T.h * .5) - z) / tt + 80 * tt : ball ? 45 : 14 - 20 * (1 - pw), pw, ball: ball ? 1 : 0, life: 1.5, stuck: 0, d: [Math.cos(th), Math.sin(th), 0] });
   sfx('whoosh'); say(ball ? W('say.ball') : pw > .9 ? W('say.full_draw') : W('say.arrow'));
@@ -3352,7 +3379,7 @@ const yard = {
     slimes = [[4, 21], [8, 23], [11, 21]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 6, gravity: 700, friction: 5 }),
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
     prop = null; ACTS.show = null; yt = 0; guard = false; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0; landing = null;
-    bow = { st: null, up: 0, out: 0, k: 0, a: -.45, e: 0, nock: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw' or 'loose' while he aims: bowStep; out: in his hand at all, up: raised, k: the draw, a and e: the way it points)
+    bow = { st: null, up: 0, out: 0, busy: 0, k: 0, a: -.45, e: 0, nock: false }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw' or 'loose' while he aims: bowStep; out: in his hand at all, busy: seconds until that hand is free for it, up: raised, k: the draw, a and e: the way it points)
     PS.ready = 'sword'; PS.away = false; PS.stow = 'hip'; gest = null; wheels = makeWheels(); useBtn = makeUse();   // (each visit begins with the sword in his hand)
     south('enter');                                                     // the south side's three grounds: their things placed
     enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
@@ -3631,7 +3658,7 @@ const yard = {
     { const ring = aimRun(dt, I) || (!find && !(hardT > 0) && !mover.aiming ? ringRun(I) || startRun(I) : (RING.auto = false, START.go = null, null));   // (the camera ring's run of the eight, the stick let go; or his arrival at a station he was put back at, the bigger playground's third tool)
       mover.update(dt, map, ring ? ring : find || hardT > 0 ? { move: find && find.walk || [0, 0], jump: I.down('jump'), jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
     sailK = mover.gliding ? E.approach(sailK, 1, dt * 5) : 0;
-    bowStep(dt); south('after', dt, I);
+    bowStep(dt); mealStep(); south('after', dt, I);
     wireStep(dt); coalsStep(dt); startStep(dt); { const on = mover.stumbling > 0; if (on && !PS.stumbling) { PS.stumble = mover.stumbled || 'trip'; sfx(PS.stumble === 'landing' ? 'land' : 'bump'); game.particles.dust(mover.x, mover.y, mover.z + 1, 5, { speed: 30 }); } PS.stumbling = on; }   // (the wire; and a stumble's first step, the engine's section 19d: what began it, a scuff and a little dust, until its pose is drawn)
     if (RC) {                                                           // the captured moves (RC: his body's clip player plays them over its own animation)
       const K = RC;
@@ -3999,7 +4026,7 @@ return {
   /** the lantern and the boulder (the plan's F10): the two things, each a body with its carry and its home */
   get carry() { return { things: carries, lantern: carries && carries[0], boulder: carries && carries[1] }; },
   /** the lantern hand to hand (the plan's H2): { reach, has: the villager holds it, on: a pair is playing, to: 'vill' or 'hero', passed, give, take: the two actions' names and beats } */
-  get hand() { const H = handing; return { reach: HAND_REACH, has: !!(vill && vill.has), on: !!H, to: H ? (H.to === vill ? 'vill' : 'hero') : null, passed: !!(H && H.passed), give: H ? H.A.name + ' ' + H.A.beat : null, take: H ? H.B.name + ' ' + H.B.beat : null }; },
+  get hand() { const H = handing; return { reach: vill ? handReach() : 0, has: !!(vill && vill.has), on: !!H, to: H ? (H.to === vill ? 'vill' : 'hero') : null, passed: !!(H && H.passed), give: H ? H.A.name + ' ' + H.A.beat : null, take: H ? H.B.name + ' ' + H.B.beat : null }; },
   get coals() { const box = (c0, r0, c1, r1) => ({ x0: c0 * T, x1: (c1 + 1) * T, y0: r0 * T, y1: (r1 + 1) * T }); return { bed: box(COALS.c0, COALS.r0, COALS.c1, COALS.r1), pool: box(POOL.c0, POOL.r0, POOL.c1, POOL.r1), brazier: { x: BRAZIER.x, y: BRAZIER.y, r: BRAZIER.r, secs: BRAZIER.secs }, stings: COALS.stings, hotFoot: (PS.place === 'yard' && mover && mover.hotFoot) || 0, burning: !!(PS.place === 'yard' && mover && mover.burning) }; },
   get kerb() { return { x0: KERB.c0 * T, x1: (KERB.c1 + 1) * T, y0: KERB.r0 * T, y1: (KERB.r1 + 1) * T, h: KERB.h, wire: { x: WIRE.x, y0: WIRE.y0, y1: WIRE.y1, pace: WIRE.pace, t: WIRE.t }, by: PS.stumble || null }; },
   /** the circuit's arrows: each the points of its line on the ground, its head at the last (a check runs him from one to the next) */
