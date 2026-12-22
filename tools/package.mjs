@@ -98,7 +98,7 @@ const MiB = 1024 * 1024, KB = n => (n / 1024).toFixed(1) + ' KB';
 const GAMES = [
   { slug: 'my-3d2dge', from: 'index.html', shots: [{ title: true },
     { route: 'museum', hide: 'KeyH' },      // (the Hall of the Road: its exhibits and Wren, the curator; the place that is the engine's own)
-    { scene: 'codex', at: 5 }] }            // (the Codex in flight over a fight: at 12 the frame's lower half is an empty floor)
+    { scene: 'codex', at: 7 }] }            // (the Codex clear before the clock, his spell on the crowd that has come up to him: at 5 the middle is empty, at 12 the lower half)
 ].map(G => ({ ...G, file: `${G.slug}-v${VERSION}.html` }));
 const TITLE_FRAMES = 216, ROUTE_FRAMES = 120;   // (3.6 s on the title: its fade-in done, before the attract mode's 10 s; 2 s in a room)
 
@@ -338,7 +338,7 @@ const AT = moved ? HANDIN : OUT;
 console.log(`\nthe package ${rel(AT)} (v${VERSION}, stamped ${stamp}):`);
 for (const G of GAMES) {
   const f = join(AT, 'games', G.file);
-  console.log(`  games/${G.file}  ${(statSync(f).size / MiB).toFixed(2)} MiB (25 MiB a file), ${G.slug} build ${VERSION}`);
+  console.log(`  games/${G.file}  ${(statSync(f).size / MiB).toFixed(2)} MiB (100 a game at most there), ${G.slug} build ${VERSION}`);
   for (const n of ['0.jpg', '1.jpg', '2.jpg']) { const c = join(AT, 'covers', G.slug, n); if (existsSync(c)) console.log(`  covers/${G.slug}/${n}  ${KB(statSync(c).size)}`); }
 }
 if (TEST || CHECK) console.log(`  (the checks' output: ${rel(CHECKS)}/*.log)`);

@@ -49,7 +49,9 @@ export const MOST = Object.freeze({ online: 4, local: 8 });
 export const LIMITS = Object.freeze({
   name: 40, tagline: 60, description: 200, controls: 160, source: 60, series: 60, model: 40, harness: 40,
   sessionGoal: 60, sessionHowto: 80, icon: 32 * 1024, charset: 1024,
-  page: 25 * MiB, folder: 95 * MiB, folderFiles: 100,
+  // A whole game, in one file or a folder: a bigger one waits for the owner's approval (the hub's import,
+  // scripts/lib/intake.mjs tooBig). GitHub, where the wall's games are kept, refuses any one file over it.
+  game: 100 * MiB, folderFiles: 100,
 });
 // The wall's strip. A package's may come big instead, the same 960×720 window at a device scale of 2: the hub keeps that
 // copy for big screens and makes the wall's 640×480 one from it. `small` is the size under which a frame is near blank.
@@ -1048,18 +1050,19 @@ export function checkGame({ file, folder = null, coversDir = null, rel, library 
   else if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(base)) problems.push({ level: 'warning', text: `${rel}: name the file with letters, digits and hyphens (the wall calls it ${slug})` });
 
   let folderInfo = null;
+  const waits = (size) => ({ level: 'warning', text: `${rel}: ${(size / MiB).toFixed(1)} MiB: a game over ${LIMITS.game / MiB} MiB waits for the owner's approval` });
   if (folder) {
     const files = filesIn(folder);
     folderInfo = { files: new Set(files.map((f) => f.rel)) };
     const total = files.reduce((n, f) => n + f.size, 0);
     checks += 3;
     if (files.length > LIMITS.folderFiles) problems.push({ level: 'error', text: `${rel}: ${files.length} files: at most ${LIMITS.folderFiles}` });
-    if (total > LIMITS.folder) problems.push({ level: 'error', text: `${rel}: ${(total / MiB).toFixed(1)} MiB: at most 95 MiB` });
+    if (total > LIMITS.game) problems.push(waits(total));
     for (const f of files) {
       if (f.link) problems.push({ level: 'error', text: `${rel}/${f.rel} is a link: put the file itself there` });
       else if (SECRET.test(f.rel)) problems.push({ level: 'error', text: `${rel}/${f.rel} looks like a key or login: never ship one` });
       else if (CLUTTER.test(f.rel)) problems.push({ level: 'error', text: `${rel}/${f.rel}: leave out ${f.rel.match(CLUTTER)[2]}` });
-      else if (f.size > LIMITS.page) problems.push({ level: 'error', text: `${rel}/${f.rel} is ${(f.size / MiB).toFixed(1)} MiB: no file over 25 MiB` });
+      else if (f.size > LIMITS.game) problems.push({ level: 'error', text: `${rel}/${f.rel} is ${(f.size / MiB).toFixed(1)} MiB: no file over ${LIMITS.game / MiB} MiB, as GitHub refuses it` });
       else if (/\.(m?js|css|html?)$/i.test(f.rel) && f.rel !== 'index.html') {
         const text = readFileSync(f.abs, 'utf8');
         problems.push(...codeProblems(text, `${rel}/${f.rel}`));
@@ -1070,7 +1073,7 @@ export function checkGame({ file, folder = null, coversDir = null, rel, library 
   } else {
     const size = lstatSync(file).size;
     checks++;
-    if (size > LIMITS.page) problems.push({ level: 'error', text: `${rel}: ${(size / MiB).toFixed(1)} MiB: a game in one file is at most 25 MiB` });
+    if (size > LIMITS.game) problems.push(waits(size), { level: 'error', text: `${rel}: no file over ${LIMITS.game / MiB} MiB, as GitHub refuses it: a bigger game comes as a folder` });
   }
 
   const html = readFileSync(file, 'utf8');
