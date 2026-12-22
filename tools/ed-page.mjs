@@ -19,16 +19,18 @@
 //      beat (the part of it he is in), place ('depth', 'town', 'yard', 'side' or the game's mode); X (window.__ed), E (the engine), ED,
 //      PG, MOV, game, I (the input), map (the ground he is on)
 //   time      tick(n)  n frames;  t  seconds since zero(), which the film calls as it begins;  until(f, secs = 5)  frames until f() is
-//             true: the seconds it took, or -1 for never
+//             true: the seconds it took, or -1 for never;  watch(fn)  fn(F) after every frame, until what it gives back is called
 //   hands     go(dx, dy) the stick held that way over the ground, whatever the view (on the course: east and up); go() let go;
-//             way(ahead, right = 0)  a direction told from the way the moment faces: go(...way(1))
+//             way(ahead, right = 0)  a direction told from the way the moment faces: go(...way(1));  walk(to, f, secs = 4)  he walks at a point or a
+//             thing until f() is true, and the stick is let go: the seconds it took, or -1
 //             press(action)  a tap;  hold(action, on = true)  held;  at(secs, fn)  at that second;  when(f, fn)  on the step f(h) is first
 //             true: when(h => h.y < 304, () => F.press('jump'))
 //   the scene a (0: the way the moment faces, radians, 0 east, a quarter turn south; the film's --sides turns it), clear() no foe, no
 //             corpse, no drop;  open(r = 5) him in the middle of the nearest open floor, r cells free round him (of the widest, where none is so wide);  put(x, y, facing, z);
 //             foe(id, ahead, right = 0, o)  a monster so far ahead of him and to his right, facing him, on its feet, that does nothing and
 //             lives (o.mind: its own mind; o.hp; the rest spawnMonster's);  crowd(n = 8, id = 'husk')  that many round him;
-//             stage(name, way)  MOV.stage(name, way), an error where the level has no place for it;  spot(id)  a station's reset point;
+//             stage(name, way)  MOV.stage(name, way), an error where the level has no place for it;  spot(id)  a station's reset point;  size(2)  his size in the yard;
+//             free(x, y)  could he stand there;
 //             god(on = true)  nothing hurts him;  quiet()  no HUD, no card
 //   points    hand('L'), foot('R'), head(), joint('kneeL')  in the world, [x, y, z], of him or of a foe (its second word: hand('L', m));
 //             null where a body has none;  off(p, q)  how far apart (a thing with x, y counts as a point);  near(p)  the nearer of his
@@ -44,7 +46,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { repeatable } from './filmstrip.mjs';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..'), GROUND_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'], HEROES = ['wanderer', 'codex', 'dan'];
 
@@ -64,7 +65,7 @@ export function stageNames(X = window.__ed) {
 /** in the page, once it is up: window.__F, the hand (the header has its calls) */
 function hand() {
   const X = window.__ed, E = window.My3D2dge, ED = X.ED, PG = X.PG, g = X.game, I = g.input, T = 16, yard = () => ED.mode === 'playground', side = () => yard() && PG.state().place === 'side', own = () => yard() && (side() || PG.state().version === 'new');
-  let k = 0, k0 = 0, was = ''; const due = [], pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
+  let k = 0, k0 = 0, was = ''; const due = [], eyes = new Set(), pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
   const F = window.__F = {
     X, E, ED, PG, MOV: X.MOV, game: g, I, a: 0, spec: null, words: [], shots: {},
     get h() { return !own() ? ED.hero : side() ? PG.onSide.hero : PG.inYard.mover; }, get rig() { return !own() ? ED.hero && ED.hero.rig : side() ? PG.onSide.rig : PG.inYard.rig; },
@@ -72,11 +73,13 @@ function hand() {
     get place() { return ED.mode === 'level' ? 'depth' : yard() ? PG.state().place : ED.mode; }, get map() { return side() ? null : yard() ? PG.inYard.map : ED.L && ED.L.map; },
     // ---- time
     get t() { return (k - k0) / 60; }, zero() { k0 = k; return F.fresh(); },
-    tick(n = 1) { for (let i = 0; i < n; i++) { for (const q of due.splice(0)) if (q.t <= F.t + 1e-9) q.fn(F); else due.push(q); window.__film.tick(1); k++; const w = F.said; if (w && w !== was) F.words.push(w); was = w; } return F; },
+    tick(n = 1) { for (let i = 0; i < n; i++) { for (const q of due.splice(0)) if (q.t <= F.t + 1e-9) q.fn(F); else due.push(q); window.__film.tick(1); k++; const w = F.said; if (w && w !== was) F.words.push(w); was = w; for (const f of eyes) f(F); } return F; },
+    watch(f) { eyes.add(f); return () => eyes.delete(f); },
     until(f, secs = 5) { for (let i = 0; i <= secs * 60; i++) { if (f(F)) return i / 60; if (i < secs * 60) F.tick(1); } return -1; },
     // ---- the hands on the controls
     way(ahead = 1, right = 0) { const c = Math.cos(F.a), s = Math.sin(F.a); return [c * ahead - s * right, s * ahead + c * right]; },
     go(dx = 0, dy = 0) { if (side()) { for (const [a, on] of [['right', dx > 0], ['left', dx < 0], ['up', dy > 0], ['down', dy < 0]]) I.hold(a, on); } else I.hold('move', dx || dy ? g.view.groundDirToScreen(dx, dy) : false); return F; },
+    walk(to, f, secs = 4, on = false) { const t = F.until(() => { if (f(F)) return true; const p = pt(typeof to === 'function' ? to(F) : to); F.go(p[0] - F.h.x, p[1] - F.h.y); return false; }, secs); if (!on) F.go(); return t; },
     press(a) { I.tap(a); return F; }, hold(a, on = true) { I.hold(a, on); return F; }, at(t, fn) { due.push({ t, fn }); return F; },
     when(f, fn) { const off = g.hook('step', () => { if (f(F.h)) { off(); fn(F); } }); return F; },
     // ---- the scene
@@ -98,6 +101,10 @@ function hand() {
     crowd(n = 8, id = 'husk', o) { return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + .3, d = i % 2 ? 44 : 30; return F.foe(id, Math.cos(a) * d, Math.sin(a) * d, o); }); },
     stage(name, way) { if (!X.MOV.stage(name, way)) throw new Error(`${F.place} ${ED.depth || ''} has no place for "${name}"${way === undefined ? '' : ' that way (' + way + ')'}`); return F; },
     spot(id) { if (!PG.spot(id)) throw new Error(`no station "${id}" here (there are ${Object.keys(PG.spots).join(', ')})`); return F; },
+    /** his size, in the yard (START AS: his own, half, one and a half, double) */
+    size(v) { const i = [1, .5, 1.5, 2].indexOf(v); if (i < 0) throw new Error(`no size ${v} (1, .5, 1.5, 2)`); PG.startAs('size', i); return F; },
+    /** could he stand at (x, y) on the yard's ground level: open floor, nothing solid within his width */
+    free(x, y, r = F.h.r || 5) { const m = F.map; for (let i = 0; i < 8; i++) if (!m.walkable(Math.floor((x + Math.cos(i * Math.PI / 4) * r) / T), Math.floor((y + Math.sin(i * Math.PI / 4) * r) / T))) return false; return m.groundAt(x, y, 0, 2) < 3 && !(m.solids || []).some(s => Math.abs(s.x - x) < (s.hx || 6) + r && Math.abs(s.y - y) < (s.hy || 6) + r && (s.z || 0) < 20); },
     // ---- points, in the world
     joint(name, b) { const R = rigOf(b), j = R && R.J && R.J[name]; if (!j || !R.worldOffset) return null; const w = R.worldOffset(j); return [R.x + w[0], R.y + w[1], (R.z || 0) + w[2]]; },
     hand(s = 'R', b) { const R = rigOf(b); return R && R.hand ? R.hand(s) : null; }, foot: (s = 'R', b) => F.joint('foot' + s, b), head(b) { const R = rigOf(b); return R && R.head ? R.head() : null; },
@@ -134,7 +141,7 @@ export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view =
     },
     load: code => p.evaluate(async src => { window.__F.spec = (await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(src))).default; }, code) };
   try {
-    await p.addInitScript(repeatable, [seed, 60]); await p.addInitScript(noLine);
+    const { repeatable } = await import('./filmstrip.mjs'); await p.addInitScript(repeatable, [seed, 60]); await p.addInitScript(noLine);
     await p.goto(`${pathToFileURL(file).href}?${[side ? '' : 'view=' + view, 'character=' + hero, query].filter(Boolean).join('&')}#${addr}`); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed, null, { timeout: 60000, polling: 20 });
     const all = await p.evaluate(hand); if (!all.includes(hero)) throw new Error(`no hero "${hero}" (there are ${all.join(', ')})`);
     await V.run((F, into) => { if (into === null && /^(level|town|proving)$/.test(F.ED.mode)) { F.until(() => F.h && !F.h.act && !F.h.z, 8); F.tick(48); } else F.tick(Math.round((into === null ? 1.5 : into) * 60)); if (F.place === 'yard' || F.place === 'side') F.until(() => F.h, 4); F.zero(); }, into);
