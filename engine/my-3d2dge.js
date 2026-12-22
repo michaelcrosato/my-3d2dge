@@ -3059,11 +3059,11 @@ class Renderer {
    */
   prop(name, x, y, z, o = {}) {
     if (BUILDING) advise('r.prop', o, PROP);
-    const v = this.view, n = this._near(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, D = PROP_DEFAULTS[name], big = D ? Math.max(D.w, D.h) * (o.size || 1) * (E.style.propSize || 1) * zm * k + 24 : 0; if (D && !this.visible(x, y, z, big, big, big)) return;   // (before it is made)
+    const v = this.view, n = this._madeFor(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, D = PROP_DEFAULTS[name], big = D ? Math.max(D.w, D.h) * (o.size || 1) * (E.style.propSize || 1) * zm * k + 24 : 0; if (D && !this.visible(x, y, z, big, big, big)) return;   // (before it is made)
     const p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
     const spr = p.frames[0], W = n === v ? spr.w : Math.round(spr.w * k), H = n === v ? spr.h : Math.round(spr.h * k), ax = Math.floor(W / 2), ay = o.anchor === 'top' ? 0 : H, flip = !!o.flip, t = this.game.real;
     if (!this.visible(x, y, z, W + 20, H + 20, H + 20)) return;
-    const put = (g, s, X, Y) => { if (n === v) px.sprite(g, s, X, Y, flip); else g.drawImage(flip ? s.fl : s.cv, X, Y, W, H); };   // (n: one made for a zoom close by, scaled: _near)
+    const put = (g, s, X, Y) => { if (n === v) px.sprite(g, s, X, Y, flip); else g.drawImage(flip ? s.fl : s.cv, X, Y, W, H); };   // (n: one made for a zoom close by, scaled: _madeFor)
     const gf = p.glow ? p.glow[Math.floor((t * 9 + x * .37) % p.glow.length)] : null;
     const at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - ax, Math.round(sy) - ay]; };
     const [bX, bY] = at();
@@ -3194,7 +3194,7 @@ class Renderer {
   /** true in a drawing run by r.ahead once its time is up: a picture not made yet is better left for the next frame; false in any other */
   get late() { return tooLate(); }
   // the view to make a thing's picture for: v, the one it is drawn in, or, while the zoom glides (Game._gliding), its eighth's (p, 0 to 7): it is then drawn v.scale / n.scale times its size
-  _near(v, p) {
+  _madeFor(v, p) {
     const G = this.game._gl; if (G === null || this.gpu || G.z[p] === this.game.zoom) return v;
     if (G.v !== v) { G.v = v; G.of.fill(null); } return G.of[p] || (G.of[p] = this.game._viewOf(v._base || v, G.z[p]));
   }
@@ -3834,7 +3834,7 @@ class Game {
     this._zoomTo = null; if (z === this.zoom && !force) return; this._gliding(z); this.zoom = z; this._applyView();
   }
   // THE ZOOM GLIDING  a camera that leans in or out by itself, a little every step, or a party's, a twentieth at a time, would have every wall block, prop and shape made anew for every frame. So a picture made for a
-  // zoom close by stands in, scaled to size (Renderer._near). Things are in eighths (p, 0 to 7), z the zoom each eighth's pictures are for: a frame makes one eighth anew, the one farthest off, once that is ZOOM_TURN off
+  // zoom close by stands in, scaled to size (Renderer._madeFor). Things are in eighths (p, 0 to 7), z the zoom each eighth's pictures are for: a frame makes one eighth anew, the one farthest off, once that is ZOOM_TURN off
   // or the zoom has held still for .04 s (at: when it last moved); one ZOOM_FAR off waits for no turn. A jump farther than that makes everything anew at once
   _gliding(z) {
     const by = Math.abs(Math.log(z / this.zoom)), G = this._gl; if (by === 0) return;
@@ -9150,9 +9150,9 @@ class TileMap {
   }
   /** each wall block is baked once per view into a small image (pixel-identical: camera offsets are whole pixels), for the
    *  last four views (a zoom or turn and back is drawn from them). While the zoom glides, its image for a zoom close by is
-   *  drawn scaled (Renderer._near: blocks four by four take their turn together, so few stand beside one of another zoom) */
+   *  drawn scaled (Renderer._madeFor: blocks four by four take their turn together, so few stand beside one of another zoom) */
   _boxCached(g, r, cx, cy, t, h) {
-    const at = r.view, view = r._near(at, ((cx >> 2) * 3 + (cy >> 2) * 5) & 7), key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map());
+    const at = r.view, view = r._madeFor(at, ((cx >> 2) * 3 + (cy >> 2) * 5) & 7), key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map());
     let c = wc.get(key); if (!c) { for (const most = r.game._gl === null ? 4 : 12; wc.size >= most;) wc.delete(wc.keys().next().value); wc.set(key, c = { m: new Map() }); }   // (gliding: an eighth of the blocks for each)
     const idx = cy * this.w + cx; let e = c.m.get(idx);
     if (!e || e.h !== h) {
@@ -18873,7 +18873,7 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
     if (!this.visible(x, y, z, a, b - Math.min(0, B[2]) * up, b + Math.max(0, B[5]) * up)) return;
   }
   const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
-  const nv = comp || long ? view : this._near(view, G.eighth), zk = view.scale / nv.scale, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(nv) : nv;   // (nv: while the zoom glides, one close by: its picture for that, zk times its size)
+  const nv = comp || long ? view : this._madeFor(view, G.eighth), zk = view.scale / nv.scale, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(nv) : nv;   // (nv: while the zoom glides, one close by: its picture for that, zk times its size)
   const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
   if (!this.visible(x, y, z, r.w * zk + 20, (r.h - r.oy) * zk + 20, r.oy * zk + 20)) return;   // (its foot above the screen's top: what is below it; under its bottom: how high it stands)
   if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
