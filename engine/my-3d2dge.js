@@ -450,8 +450,11 @@ function rows(pts, lo, hi) {
   }
   return s;
 }
-// span(from, to, y) for each of them (which may draw shapes of its own as it goes: they get a list of theirs)
-function scan(pts, span) { const n = rows(pts, -1e9, 1e9), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
+// span(from, to, y) for each of them, whatever rows they are on, two thousand at a time (it may draw shapes of its own as it goes: they get a list of theirs)
+function scan(pts, span) {
+  let y0 = 1e6, y1 = -1e6; for (const p of pts) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  for (let lo = Math.max(-1e6, Math.round(y0)), hi = Math.min(1e6, Math.round(y1)); lo <= hi; lo += 2048) { const n = rows(pts, lo, Math.min(hi, lo + 2047)), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
+}
 /** a filled polygon through [[x, y], ...] */
 px.poly = (g, pts, c) => {
   px.col(g, c); if (g._no === 0 && g._plain()) _spans(g, rows(pts, g._y0 - g._ty, g._y1 - g._ty - 1)); else scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1));
@@ -777,9 +780,9 @@ class Screen {
    *  calls it) */
   _present() {
     const s = this._sctx, S = this.S; if (!s) return; if (this.ctx instanceof Mem2D) this.ctx.flush();   // (the finished picture handed over)
-    s.imageSmoothingEnabled = false; const cw = this.canvas.width, ch = this.canvas.height;
+    s.imageSmoothingEnabled = false; const cw = this.canvas.width, ch = this.canvas.height, whole = this.memory && this.ctx._solid && !this.ctx._out && this.OX <= 0 && this.OY <= 0 && this.W * S >= cw && this.H * S >= ch;
     if (this.clear) s.clearRect(0, 0, cw, ch);
-    else if (this.OX > 0 || this.OY > 0 || this.W * S < cw || this.H * S < ch) { s.fillStyle = '#000'; s.fillRect(0, 0, cw, ch); }   // (the bars round the picture, where it leaves any)
+    else if (!whole) { s.fillStyle = '#000'; s.fillRect(0, 0, cw, ch); }   // (whole: a solid picture over all of the canvas, so nothing of what is under it shows)
     s.save(); s.beginPath(); s.rect(this.OX, this.OY, this.W * S, this.H * S); s.clip();
     s.drawImage(this.buf, 0, 0, this.W + 1, this.H + 1, this.OX - Math.round(this.fx * S), this.OY - Math.round(this.fy * S), (this.W + 1) * S, (this.H + 1) * S);
     if (this.filter !== 'clean' && S >= 2 && !(typeof navigator !== 'undefined' && navigator.webdriver)) this._filter(s, S);
@@ -2574,8 +2577,10 @@ const _lightNone = (D, i, e, t) => {
 };
 /* ... kept as numbers in Q, for a frame that is the browser's, by the same sums: what is left of a pixel in the top eight bits, the colour to add in the rest */
 const _lightSpan = (Q, x, to, C, T) => {
-  const U = T.unit, sh = T.sh, W = T.warm, n = 2 * x + 1, V = [0, 3, 6, 9].map(k => [(C[k] + x * (C[k + 1] + x * C[k + 2])) * U + T.zero | 0, (C[k + 1] + C[k + 2] * n) * U | 0, 2 * U * C[k + 2] | 0]), [v, r, g, b] = V;
-  for (; x < to; x++) { Q[x] = T.lay[v[0] >> sh] & 0xff000000 | W[b[0] >> sh] << 16 | W[g[0] >> sh] << 8 | W[r[0] >> sh]; for (const a of V) { a[0] = a[0] + a[1] | 0; a[1] = a[1] + a[2] | 0; } }
+  const lay = T.lay, warm = T.warm, sh = T.sh, U = T.unit, z = T.zero, n = 2 * x + 1;
+  let v = (C[0] + x * (C[1] + x * C[2])) * U + z | 0, dv = (C[1] + C[2] * n) * U | 0, r = (C[3] + x * (C[4] + x * C[5])) * U + z | 0, dr = (C[4] + C[5] * n) * U | 0, g = (C[6] + x * (C[7] + x * C[8])) * U + z | 0, dg = (C[7] + C[8] * n) * U | 0, b = (C[9] + x * (C[10] + x * C[11])) * U + z | 0, db = (C[10] + C[11] * n) * U | 0;
+  const ev = 2 * U * C[2] | 0, er = 2 * U * C[5] | 0, eg = 2 * U * C[8] | 0, eb = 2 * U * C[11] | 0;
+  for (; x < to; x++) { Q[x] = lay[v >> sh] & 0xff000000 | warm[b >> sh] << 16 | warm[g >> sh] << 8 | warm[r >> sh]; v = v + dv | 0; dv = dv + ev | 0; r = r + dr | 0; dr = dr + er | 0; g = g + dg | 0; dg = dg + eg | 0; b = b + db | 0; db = db + eb | 0; }
 };
 class Lighting {
   /** game.lights (made by the game): canvas lighting, darkness over the frame with lights cut out of it; turn it on with
@@ -2667,7 +2672,7 @@ class Lighting {
           C[0] += c0; C[1] += c1; C[2] += c2; C[3] += c0 * r; C[4] += c1 * r; C[5] += c2 * r; C[6] += c0 * g; C[7] += c1 * g; C[8] += c2 * g; C[9] += c0 * b; C[10] += c1 * b; C[11] += c2 * b;
         }
         if (on === 0) { C.fill(0); C[0] = amb; }   // (none here: no rounding left over)
-        const to = e < m ? at[e] : X1;
+        const to = Math.min(e < m ? at[e] : X1, x + 256);   // (begun again every so often, for what the sums round off)
         if (!al) { for (; x < to; x++) V[x] = C[0] + x * (C[1] + x * C[2]); continue; }
         if (F) { const i = (y + oy) * F._w + ox + x; if (on === 0) _lightNone(F._pix, i, i + to - x, none); else _lightLay(F._pix, i, x, to, C, T); }   // (into the frame's own pixels)
         else if (on === 0) Q.fill(none & 0xff000000, x, to); else _lightSpan(Q, x, to, C, T);
