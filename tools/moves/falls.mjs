@@ -37,6 +37,7 @@ console.log('\nDown, and up again (engine/my-3d2dge.js, section 25)\n\n1. words'
   check('told none of them, a figure is the twin, to the bit', c === 20 && !off.length, off.join(', '));
   said.length = 0; const dull = [], left = []; for (const n in WORDS) { const [st, sec, before] = WORDS[n], r = told(st, sec, { before }), t = told(st, sec, { before, X: N }); if (!(far(r.J, t.J) > 3 || n === 'crumple' || n === 'lowHit' || n.startsWith('getUp'))) dull.push(n); run(r, 150, {}); run(t, 150, {}); if (far(r.J, run(fig(), 60 + Math.round(sec * 120) + 150, {}).J) > .6 || r.downW > 0) left.push(n + ' ' + f2(far(r.J, t.J))); }
   check('each is seen, and nothing of it is left a second after it', !dull.length && !left.length, [...dull, ...left].join(', ')); check('and the engine has nothing to say to them', !said.length, said[0] || '');
+  { const dull2 = ['lie', 'dieBy', 'splat', 'tumble', 'scramble', 'crumple', 'lowHit'].filter(n => { const r = run(fig(), 60, {}), J = cp(r); r.play(n); let m = 0; run(r, 90, {}, () => { m = Math.max(m, far(r.J, J)); }); return m < 2; }); check('and each can be played, to be looked at', !dull2.length, dull2.join()); }
   check('E.lieBy: from in front, from behind, from his right and from his left', ['back', 'back', 'face', 'face', 'left', 'right'].join() === [0, .9, PI, -2.3, PI / 2, -PI / 2].map(E.lieBy).join() && E.lieBy() === 'back' && E.lieBy(PI * 2 + 3) === 'face');
 }
 

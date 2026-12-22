@@ -6679,7 +6679,7 @@ Humanoid.prototype._offsets = function (S) {
  *                 (A.finished: it ran to its end). The play's own on is called beside it
  *      word       it answers the state's word of its own name: true (the word's value names a beat, or, anything else that is
  *                 true, runs it from its start), or v => how far through the whole it is, 0..1, or { all, beat, u, side, out }, for
- *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v })).
+ *                 a word that counts or names a side (stumble: v => v; headHit, dying away from 1: v => 1 - v; slipHand: v => ({ side: v }); out: the seconds it lets go over, if not the entry's).
  *                 It is given the whole state too, the figure and the step's seconds, (v, s, rig, dt) =>, for a word that goes by a clock of its own (section 25's lie); null says not now; {} runs it from its start. A blow, an aim or a load does not put
  *                 a word aside: an entry that gives way to them says null itself
  *      instead    [word, ...]: words of the state passed over while a word's entry shows (today's stand-ins for it)
@@ -12063,7 +12063,7 @@ Object.assign(ACTIONS, {
       return Object.assign({ x: e.x, y: e.y, z: q && q.sl ? q.z : A.end.z }, { state: { facing: A.facing, crouch: u < .6 } });
     }
   },
-  /** from lying down to standing: lie, sit up, one knee, stand. Hits miss until it stands */
+  /** from lying down to standing: lie, sit up, one knee, stand. Hits miss until it stands. o.lie: how it lies; o.low: what is over it lets it up no further (section 25) */
   getUp: {
     beats: [['lie', .22], ['sit', .3], ['kneel', .28], ['stand', .22]], rise: 'stand', legs: true, safe: [0, .92],
     setup(A) { A.facing = A.body.facing || 0; },
@@ -17771,7 +17771,9 @@ const bendAt = (rig, i, P, Q, u, m, to) => {
   const a = V3.norm(carried(to(P.m[i][0]), to(P.m[i][1]), m)); if (u <= 0 || P === Q) return a; const b = V3.norm(carried(to(Q.m[i][0]), to(Q.m[i][1]), m)), M = rig._slBw || (rig._slBw = []), was = M[i], p = P.id || P, q = Q.id || Q; let t = Math.atan2(V3.dot(crossOf(a, b), m), V3.dot(a, b)); if (was && was[0] === p && was[1] === q) t += TAU * Math.round((was[2] - t) / TAU);
   M[i] = [p, q, t]; const s = crossOf(m, a), c = Math.cos(t * u), n = Math.sin(t * u); return [0, 1, 2].map(x => a[x] * c + s[x] * n);
 };
-const rowOf = (rig, K) => { const M = rig._slRw || (rig._slRw = new Map()); let P = M.get(K); if (!P) M.set(K, P = made(rig.o, K)); return P; };
+// a row in a figure's own measures, reckoned once for all that are built alike (a pack that dies at once)
+const BUILT = new Map(), SIZES = ['armUpper', 'armLower', 'legUpper', 'legLower', 'hipZ', 'torso', 'neck', 'headR', 'hipHalf', 'shoulderHalf', 'bladeLen'];
+const rowOf = (rig, K) => { const o = rig.o, n = o.hipZ + 3 * o.torso + 7 * o.armUpper + 11 * o.shoulderHalf; let M = rig._slRw; if (!M || M.n !== n) { const k = SIZES.map(q => o[q]).join(); let L = BUILT.get(k); if (!L) { if (BUILT.size > 60) BUILT.clear(); BUILT.set(k, L = new Map()); } M = rig._slRw = { n, L }; } let P = M.L.get(K); if (!P) M.L.set(K, P = made(o, K)); return P; };
 // the same the other way round
 const other = K => { const s = v => v && [v[0], -v[1], v[2]]; return { ...K, h: s(K.h), t: [K.t[0], -(K.t[1] || 0), -(K.t[2] || 0)], g: -(K.g || 0), n: K.n && [K.n[0], -K.n[1], -(K.n[2] || 0)], R: K.L, L: K.R, r: K.l, l: K.r, eR: K.eL, eL: K.eR, kr: K.kl, kl: K.kr, b: K.b && s(K.b) }; };
 // the row a body is in: its joints as numbers (T: its clothes' and its head's frames, where a pose has turned them)
@@ -17889,7 +17891,9 @@ const fallClock = (rig, s, dt, key) => {
 /** lie: how one who is down lies, and the way down there ('back', 'face', 'left', 'right': section 25) */
 ACTIONS.lie = { rank: 'hit', fade: 0, out: .25, beats: [['struck', .1], ['goes', .32], ['lands', .24], ['lies', .4]],
   word(v, s, rig, dt) { if (!LIES[v] || !(s.down > 0 || s.down === true)) return null; const T = fallClock(rig, s, dt, v).T; return T < .1 ? { beat: 'struck', u: T / .1 } : T < FLOOR ? { beat: 'goes', u: (T - .1) / (FLOOR - .1) } : T < .66 ? { beat: 'lands', u: (T - FLOOR) / .24 } : { beat: 'lies', u: Math.min(1, (T - .66) / .4) }; },
-  pose(J, w, rig, A) { if (rig._slFl) falling(J, rig, rig._slFl); } };
+  pose(J, w, rig, A) { falling(J, rig, LIES[A.s.lie] && rig._slFl || playing(rig, A, { key: 'back' }, [.1, .32, .24, .4])); } };
+// the same played, with no word of the state to go by (to be looked at): its clock is the beats'
+const playing = (rig, A, of, secs) => { let M = rig._slPl; if (!M || M.of !== A.name || rig.t - M.t > .3) M = rig._slPl = { of: A.name, ...of, from: 0, B: null, keys: null }; const i = ACTIONS[A.name].beats.findIndex(b => b[0] === A.beat); M.T = secs.slice(0, i).reduce((a, b) => a + b, 0) + A.u * secs[i]; M.t = rig.t; return M; };
 // a fall's picture, by its clock: the lie's, and the get-up's while that is not over (after something else was seen in between, a scramble, it goes on from there)
 const falling = (J, rig, M) => { const L = LIES[M.key]; if (M.B && rig.t - M.at > .11) M.B = M.keys = M.still = null; if (!M.B) { const was = !!rig._slP; M.B = lastSeen(rig, J); if (was && !M.set && M.T > M.from + .06) M.from = M.T; } M.at = rig.t; still(M, M.T > L.T + .06, J, rig, L.cape, () => play(J, rig, later(M, L.keys, M.from), M.B, M.T, M.from > .3 ? {} : L.lag, L.cape && clamp((M.T - FLOOR) / .07, 0, 1))); face(rig, 'wince', M.T > .5); };
 /* ---- and up again ---- */
@@ -17976,7 +17980,7 @@ ACTIONS.dieBy = { rank: 'hit', fade: 0, out: .28, beats: [['struck', .1], ['fall
     const T = M.T, a = D.floor, now = (beat, u) => ({ beat, u }); return M.lies ? T < .24 ? now('struck', T / .24) : now('lies', Math.min(1, (T - .24) / .4)) : T < .1 ? now('struck', Math.max(0, T) / .1) : T < a ? now('falls', (T - .1) / (a - .1)) : T < D.T ? now('lands', (T - a) / (D.T - a)) : now('lies', Math.min(1, (T - D.T) / .4));
   },
   pose(J, w, rig, A) {
-    const M = rig._slDi; if (!M) return; if (!M.B) M.B = lastSeen(rig, J); if (M.lies) { const up = axes(M.B.q)[0][2] < -.5; still(M, M.T > .3, J, rig, up, () => play(J, rig, shudder(M), M.B, M.T, { n: .02, R: .04, L: .05, r: .03 }, up)); face(rig, 'wince', M.T > .1); return; }
+    const M = A.s.dieBy && rig._slDi || playing(rig, A, { by: 'knees', side: -1 }, [.1, .98, .24, .4]); if (!M.B) M.B = lastSeen(rig, J); if (M.lies) { const up = axes(M.B.q)[0][2] < -.5; still(M, M.T > .3, J, rig, up, () => play(J, rig, shudder(M), M.B, M.T, { n: .02, R: .04, L: .05, r: .03 }, up)); face(rig, 'wince', M.T > .1); return; }
     if (M.by === 'stiff') { still(M, M.T > STIFF.T + .5, J, rig, true, () => statue(J, rig, M, A.s)); rig.blink = 1; return; } const D = DEATHS[M.by], keys = M.side > 0 && M.by === 'knees' ? D.mirror || (D.mirror = turnedKeys(D.keys)) : D.keys;
     still(M, M.T > D.T + .06, J, rig, D.cape, () => play(J, rig, later(M, keys, M.from), M.B, M.T, M.side > 0 && M.by === 'knees' ? { L: .03, n: .04 } : D.lag, D.cape && clamp((M.T - D.floor) / .07, 0, 1))); face(rig, D.face && M.T < D.floor ? D.face : 'wince', M.T > D.floor + .04);
   } };
