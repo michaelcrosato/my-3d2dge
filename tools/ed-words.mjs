@@ -4,8 +4,14 @@
 //                                                 line, where it goes (the call or the field it feeds) and its text
 //   node tools/ed-words.mjs --files 94-tips,41-loot.js   only those parts (their names in src/emberdeep, .js or not)
 //   node tools/ed-words.mjs --total               a count a file and the total, without the literals
-//   node tools/ed-words.mjs --strict              exit 1 while any remain (in the files chosen)
+//   node tools/ed-words.mjs --strict              exit 1 while any remain (in the files chosen) but the few that are no words and that no rule tells from
+//                                                 one, in LEFT below by their text; one of those the code no longer holds fails it too
 //   --dir <path>                                  another copy of src/emberdeep (an old commit's, a test's)
+//   node tools/ed-words.mjs --check               what the suite runs: --ids, --strict and --shown, exit 1 when one of them does
+//   node tools/ed-words.mjs --shown [--page examples/emberdeep.html]   the built page looked through (node tools/build.mjs first; no browser: tools/page.mjs, some eight
+//                                                 seconds): as its parts load, on the title, in each planned depth, in town, at every station of the playground and at every
+//                                                 entry of the Gallery's reels. A line it asks for that is none is named, with where: its id is what a player would read. An id
+//                                                 built from a pattern ('playground.howto.yard.' + id) is missed by --ids, whose pattern the other lines match
 //   node tools/ed-words.mjs --ids [--verbose]     the lines files and the code agree, exit 1 on any problem:
 //       the files: each beside its part (not 01-tune.js or 62-developer.js: they stay English, out of the block), valid
 //         JSON of { lines, notes, max, names, brief, wordPlay }; every id ^[a-z0-9_]+(\.[a-z0-9_]+)*$, in one file only,
@@ -24,7 +30,8 @@
 // What counts as English: a string literal, or a template literal's text, with two letters in a row (once {tags}, HTML
 // tags and ${...} are taken out) and a space, a capital or a leading or trailing space: 'Talk', 'click to talk', ' damage',
 // 'DODGE', `${n} kills`. Passed over: a word of lower case letters alone (an id, a key, an event: 'phys', 'lot:bag');
-// camelCase, key codes (KeyW, Pad3, Escape), CONSTANT_NAMES, colours, CSS, selectors, URLs and paths, 'use strict'; a
+// camelCase, key codes (KeyW, Pad3, PadRAxisLeft, Escape), CONSTANT_NAMES, colours, CSS, selectors, URLs and paths, 'use strict'; a
+// row of a map ('..hW.....'), an id with a set's name before it (LAB:mocap-lab), what a shape is (E.SHAPES.x = { about }: its author's); a
 // property's key; a literal compared (===, case, in) or matched (includes, startsWith, split, replace); what is thrown,
 // logged (console.*, E.warn, game.fail) or handed to the DOM's plumbing (querySelector, createElement, addEventListener, classList, a
 // setAttribute's name, className, style, but a style: of words and no colon, a character's, counts); the id and the
@@ -34,7 +41,7 @@
 // A false hit is marked in the code: a comment holding "not words" (// (not words: a key's name)) passes over every
 // literal on its line; a block comment, /* not words */, right after a literal, that literal alone (for --ids too: a
 // literal that reads as a line's id and is none).
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ID, engineAll, labsLines, rtlFlips } from './lines.mjs';
@@ -42,6 +49,7 @@ import { ID, engineAll, labsLines, rtlFlips } from './lines.mjs';
 const args = process.argv.slice(2), flag = k => args.includes('--' + k), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] || '' : ''; };
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = opt('dir') ? resolve(opt('dir')) : join(root, 'src/emberdeep');
 const STAY = ['01-tune.js', '62-developer.js'];   // the developer's tuning and tools pages: English, out of the block
+const LEFT = { '92-gallery.js': ['HERO', 'YARD', 'QUATERNIUS', 'MESH2MOTION', 'CMU'] };   // no words, and nothing but a reader tells: the captured sets' names in window.MOCAP (--strict passes over them; an entry the code has lost is a problem)
 let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-words: acorn is not installed: run npm ci'); process.exit(2); }
 
 // the parts, joined as the page joins them (one classic script), and each one's first line in it
@@ -115,9 +123,9 @@ const SKIP_METHOD = new Set(['querySelector', 'querySelectorAll', 'getElementByI
   'warn', 'fail', 'log', 'error', 'info', 'debug', 'assert', 'trace', 'press', 'release']);   // (warn, fail: a report for the developer, E.warn and game.fail; press, release: an input's code)
 const SKIP_FIRST = new Set(['setAttribute', 'setAttributeNS', 'formElement']);   // their first argument is a name, the rest may be words
 const SKIP_SET = /(^|\.)(style|dataset)(\.|$)|\.(className|id|type|src|href|rel|role|cssText|htmlFor|font|fillStyle|strokeStyle|textAlign|textBaseline|direction|globalCompositeOperation|lineCap|lineJoin|cursor|lang|dir|inputMode|autocomplete|filter|imageSmoothingQuality)$/;
-const SKIP_KEY = new Set(['font', 'style', 'class', 'className', 'cssText', 'css', 'cursor', 'role', 'inputmode', 'autocomplete', 'rel', 'href', 'src', 'clip']);   // (clip: a motion-capture clip's name in the store)
+const SKIP_KEY = new Set(['font', 'style', 'class', 'className', 'cssText', 'css', 'cursor', 'role', 'inputmode', 'autocomplete', 'rel', 'href', 'src', 'clip', 'until']);   // (clip: a motion-capture clip's name in the store; until: the actions that end a gesture)
 const COMPARE = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof']);
-const KEYCODE = /^(Key[A-Z]?|Digit\d?|Mouse|Pad|Numpad\w*|Arrow(Up|Down|Left|Right)|(Shift|Control|Alt|Meta)(Left|Right)?|Mouse\d|Pad\d+|PadAxis\w+|F\d{1,2}|Escape|Enter|Space|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Equal|Minus|Bracket(Left|Right)|Backquote|Backslash|Comma|Period|Slash|Semicolon|Quote|CapsLock|ContextMenu)$/;
+const KEYCODE = /^(Key[A-Z]?|Digit\d?|Mouse|Pad|Numpad\w*|Arrow(Up|Down|Left|Right)|(Shift|Control|Alt|Meta)(Left|Right)?|Mouse\d|Pad\d+|Pad[LR]?Axis\w+|F\d{1,2}|Escape|Enter|Space|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Equal|Minus|Bracket(Left|Right)|Backquote|Backslash|Comma|Period|Slash|Semicolon|Quote|CapsLock|ContextMenu)$/;
 const CSSY = s => /^[.#\[*:>]/.test(s) || /[;{}]/.test(s) || /\b\d+(\.\d+)?(px|em|rem|vh|vw|vmin|vmax|ms|deg|fr)\b/.test(s) || /^(rgba?|hsla?|url|calc|var|translate\w*|rotate\w*|scale\w*|matrix\w*|linear-gradient|radial-gradient|drop-shadow|blur)\(/.test(s) || /\b(monospace|sans-serif|system-ui)\b/.test(s);
 /** true when s reads as words a player would read */
 function wordy(raw) {
@@ -129,6 +137,7 @@ function wordy(raw) {
   if (!/\s/.test(s)) {   // one token, nothing round it
     if (!/[A-Z]/.test(t)) return false;   // an id, a key, an event, a sound: 'phys', 'lot:bag', 'swing2'
     if (/^[a-z][a-z0-9]*[A-Z]\w*$/.test(t) || KEYCODE.test(t) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(t)) return false;   // camelCase, key codes, CONSTANTS
+    if (/^\.[.\w]+$/.test(t) || /^[A-Z]+:[a-z][\w-]*$/.test(t)) return false;   // a map's row ('..hW.....'), an id with a set's name before it ('LAB:mocap-lab')
     if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$/.test(t) || /^[\w.-]+\/[\w./-]+$/.test(t) || /^\w+(\.\w+)+$/.test(t) && /[a-z]\.[a-z]/.test(t) && !/^[A-Z][a-z]+\.$/.test(t)) return false;   // a language's code, a path, a.b.c
   }
   return true;
@@ -138,7 +147,8 @@ function context(lit, up, text) {
   for (let i = up.length - 1; i >= 0; i--) {
     const [p, field, idx] = up[i];
     switch (p.type) {
-      case 'Property': if (field === 'key' && !p.computed) return { skip: 'key' }; if (field === 'value') return SKIP_KEY.has(keyName(p)) && !(keyName(p) === 'style' && / /.test(text) && !/:/.test(text)) ? { skip: 'css' } : { where: keyName(p) + ':' }; break;   // (style: words with no colon is a character's style, shown)
+      case 'Property': if (field === 'key' && !p.computed) return { skip: 'key' }; if (field === 'value' && keyName(p) === 'about' && up.some(([q]) => q.type === 'AssignmentExpression' && /^E\.SHAPES\./.test(name(q.left) || ''))) return { skip: 'shape' };   // (E.SHAPES.x = { about }: what a shape is, for whoever draws with it; the engine's warnings and the developer's reel say it)
+        if (field === 'value') return SKIP_KEY.has(keyName(p)) && !(keyName(p) === 'style' && / /.test(text) && !/:/.test(text)) ? { skip: 'css' } : { where: keyName(p) + ':' }; break;   // (style: words with no colon is a character's style, shown)
       case 'MemberExpression': if (field === 'property') return { skip: 'member' }; break;
       case 'BinaryExpression': if (COMPARE.has(p.operator)) return { skip: 'compare' }; break;
       case 'SwitchCase': if (field === 'test') return { skip: 'case' }; break;
@@ -282,16 +292,41 @@ function ids() {
   console.log('  ok: every id is a line, every line is used');
   return true;
 }
-if (flag('ids')) process.exit(ids() ? 0 : 1);
+// ---- --shown: the lines the built page asks for as it is looked through ----
+/** walks the page with no browser and names every line it asks for that is none; false when there is one, or when the walk itself met an error */
+async function lookThrough() {
+  const file = resolve(opt('page') || join(root, 'examples/emberdeep.html')); if (!existsSync(file)) { console.log('ed-words --shown: ' + file + ' is not there: node tools/build.mjs builds the page'); return false; }
+  const { open } = await import('./page.mjs'), { noLine, planned } = await import('./ed-page.mjs'), { default: vm } = await import('node:vm'), settle = () => new Promise(r => setImmediate(r)), found = new Map(), errors = []; let places = 0;
+  /** the page at an address, watched from before its first script; look(place) after each thing looked at: what was asked for since is that place's */
+  const visit = async (hash, walk) => {
+    const p = open(file, { hash, before: w => vm.runInContext(`(${noLine})(); { let s = 1; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) }), X = p.window.__ed; if (!X) { errors.push(p.errors[0] || 'no window.__ed'); return; }
+    const tick = async n => { for (let i = 0; i < n; i++) { p.tick(); if (i % 10 === 9) await settle(); } await settle(); }, look = place => { places++; for (const id of p.window.__noLine) if (!found.has(id)) found.set(id, place); };
+    look('as the page loads'); for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; } await tick(3); look(hash || 'the title');
+    await walk(X, tick, look, p.window.My3D2dge.t); errors.push(...p.errors.map(e => String(e).split('\n')[0]), ...X.game.errors.map(e => e.where + ': ' + e.message));
+  };
+  await visit('', async () => {});
+  await visit('#depth-1', async (X, tick, look) => { for (let d = 2, last = planned(X); d <= last; d++) { X.game.go('level', { depth: d }, { fade: 0 }); await tick(4); look('depth ' + d); } X.goTown(); for (let i = 0; i < 90 && X.ED.mode !== 'town'; i++) await tick(1); await tick(3); look('town'); });
+  await visit('#playground/yard/wanderer/new', async (X, tick, look, t) => {
+    for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); await tick(1); look('the yard, at ' + id); } X.PG.pauseRows(); X.PG.helpGroups(); look('the playground\'s menu and help');
+    X.game.go('playside', { place: 'side', hero: 'wanderer' }, { fade: 0 }); await tick(2); for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); look('the side course, at ' + id); }
+  });
+  await visit('#gallery', async (X, tick, look) => { for (const reel of X.GAL.reels) { X.galOpen(reel); X.galReset(); const n = X.galItems().length; for (let i = 0; i < n; i++) { X.GAL.i = i; X.galReset(); await tick(1); look(`the Gallery, ${reel}, entry ${i + 1}`); } } });
+  console.log(`ed-words --shown: the page looked at in ${places} places${found.size ? '' : ', every line it asks for is one'}`); if (found.size) console.log([...found].map(([id, at]) => `  ${id}  ${at}: no such line, a player reads its id (the part's .lines.json)`).join('\n')); if (errors.length) console.log('  the walk met an error:\n    ' + [...new Set(errors)].slice(0, 5).join('\n    '));
+  return !found.size && !errors.length;
+}
+if (flag('ids') && !flag('check')) process.exit(ids() ? 0 : 1);
+if (flag('shown') && !flag('check')) process.exit(await lookThrough() ? 0 : 1);
 
 // ---- the report ----
 const want = opt('files') ? opt('files').split(',').map(s => s.trim()).filter(Boolean).map(s => s.endsWith('.js') ? s : s + '.js') : null;
 for (const f of want || []) if (!files.includes(f)) { console.error('ed-words: no part ' + f + ' in src/emberdeep'); process.exit(2); }
 const chosen = files.filter(f => !want || want.includes(f));
+const kept = f => LEFT[f] || [], gone = Object.entries(LEFT).flatMap(([f, l]) => l.filter(t => !(found[files.indexOf(f)] || []).some(x => x.text === t)).map(t => `${f}: "${t}"`));   // (LEFT's, and those of it the code has lost)
+const agree = flag('check') ? ids() : true;
 const cut = s => { s = JSON.stringify(s); return s.length > 120 ? s.slice(0, 117) + '..."' : s; };
 let total = 0, withAny = 0;
 for (const f of chosen) {
-  const list = found[files.indexOf(f)];
+  const list = found[files.indexOf(f)].filter(x => !(flag('strict') || flag('check')) || !kept(f).includes(x.text));
   if (STAY.includes(f)) { if (want || flag('total')) console.log(f.padEnd(24) + '   - (stays English: the developer\'s pages)'); continue; }
   total += list.length; if (list.length) withAny++;
   if (flag('total')) { console.log(f.padEnd(24) + String(list.length).padStart(4)); continue; }
@@ -300,4 +335,7 @@ for (const f of chosen) {
   for (const x of list) console.log('  ' + String(x.line).padStart(5) + '  ' + x.where.padEnd(18) + ' ' + cut(x.text));
 }
 console.log(`ed-words: ${total} English literal${total === 1 ? '' : 's'} left in ${withAny} of ${chosen.filter(f => !STAY.includes(f)).length} files${want ? ' chosen' : ''}`);
-if (flag('strict') && total) process.exit(1);
+if ((flag('strict') || flag('check')) && !opt('dir') && gone.length) console.log('  LEFT names what the code no longer holds: ' + gone.join(', '));
+const fails = !!total || (!opt('dir') && gone.length > 0);
+if (flag('check')) process.exit(await lookThrough() && agree && !fails ? 0 : 1);
+if (flag('strict') && fails) process.exit(1);

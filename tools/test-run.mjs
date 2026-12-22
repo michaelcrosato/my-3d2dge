@@ -38,29 +38,33 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // ({ args added to the command, parts, mins }), what runs unless one of full's paths changed (its own files, where what the
 // quick form leaves out could break) or --whole asks }]
 const MOVES = readdirSync('tools/moves').filter(f => f.endsWith('.mjs')).length, MOVES_IN = Math.ceil(MOVES / 10);   // (a suite a move, more of them every day: counted, so their minutes and their parts keep up)
+const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
   ['quick', 'node tools/quick-check.mjs', ['*']],
   ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
-  ['ed-words', 'node tools/ed-words.mjs --ids', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs']],   // (no browser: seconds; Emberdeep's lines files and its code agree, DESIGN.md Words)
+  ['asked', 'node tools/asked.mjs --selftest', ['tools/asked.mjs', 'tools/ed-moves-test.mjs', 'tools/ed-party-sim.mjs', 'tools/ed-party-test.mjs', 'tools/ed-net-test.mjs', 'tools/ed-character-test.mjs', 'tools/determinism-test.mjs', 'tools/memory-test.mjs', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/stations-test.mjs', 'tools/moves-test.mjs']],   // (no browser: a second; a suite asked for a part it has not says so, and does not pass)
+  ['ed-words', 'node tools/ed-words.mjs --check', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 0.3, cores: 1 }],   // (no browser: Emberdeep's lines files and its code agree, no English is left in the code, and the built page asks for no line that is none: DESIGN.md Words)
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true }],
   ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs'], { mins: 0.9 }],
   ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs'], { mins: 3.3 }],
   // the hero's moves (src/emberdeep/24-moves.js, Part G): inert in play (the autopilot with them off and on, step by
   // step) and each reaction when it should, in Chromium (about a minute)
-  ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs'], { mins: 4.3 }],
+  ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs', 'tools/ed-page.mjs'], { mins: 4.3 }],
   // the playground (src/emberdeep/93-playground.js, under the Gallery): every hero in both versions, the side course, the
   // Clips reel and its addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
     { mins: 22, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28', 3.5]] }],
+  // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part
+  ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], { mins: STATIONS * .3, parts: Array.from({ length: STATIONS_IN }, (_, i) => [`--part ${i + 1}/${STATIONS_IN}`]) }],
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'tools/ed-character-test.mjs'], { mins: 1.5 }],
   ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
-  ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs'], { mins: 0.3 }],
+  ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs', 'tools/ed-page.mjs'], { mins: 0.3 }],
   // the attract mode's clips and the moments (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start
   // whatever came before, in Node
-  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 4.3, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
+  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'tools/ed-page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 4.3, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
   // window.attract in Chromium: its API, every clip from the title (its time, its first frames lit), idle, every input that
   // ends it, real time on a slow processor, ?noui. Quick: two clips (a boss's depth, the town) and no real time; ed-reel
   // plays every clip to its end, with no browser, on every change to Emberdeep
@@ -87,6 +91,8 @@ const SUITES = [
   ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: MOVES * .24, cores: 1, parts: Array.from({ length: MOVES_IN }, (_, i) => [`--part ${i + 1}/${MOVES_IN}`]) }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
   ['crowd', 'node tools/crowd-test.mjs', ['tools/crowd-test.mjs'], { mins: 0.2 }],   // (r.actor's picture put together, what is off the screen, kept images, in Chromium, no build)
+  // the film of a moment, every hero in every view on one sheet (a tool to look with, its header its manual): held to what it films and measures, in Chromium
+  ['move-film', 'node tools/move-film.mjs --selftest', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/move-film.mjs', 'tools/ed-page.mjs', 'tools/films/', 'tools/filmstrip.mjs'], { mins: 0.8 }],
   // a frame drawn in memory (engine section 4b) against the browser's own canvas: random calls, whole frames, the ways out, and the built Emberdeep both ways
   ['memory', 'node tools/memory-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/memory-test.mjs'], { mins: 0.6 }],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
@@ -117,7 +123,7 @@ const SUITES = [
   // autopilot, against the host's (and everything its world makes filed for the other copies); then in Chromium, in the scripted hub
   ['ed-net-sim', 'node tools/hub-sim.mjs --page examples/emberdeep.html', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'],
     { cores: 1, mins: 12, parts: [['--play co-op'], ['--play versus']], quick: { args: '--quick', mins: 2.1 }, full: ['src/emberdeep/98-net.js', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs'] }],   // (no browser; whole: 3 and 4 players, a server, 30 and 144 Hz, who leaves)
-  ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'], { mins: 4.3, cores: 1, parts: [['--play co-op', 3.6], ['--play versus', 0.7]] }],   // (no browser: three minutes)
+  ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 4.3, cores: 1, parts: [['--play co-op', 3.6], ['--play versus', 0.7]] }],   // (no browser: three minutes)
   ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html'], { mins: 6.6, parts: [['--only 1,2,3,4,5,6', 2.5], ['--only 7,8', 2.8], ['--only 9,10,11', 1.3]] }],
   // the package for 52in1 (tools/package.mjs, Part L of git show c90d6af:docs/HANDOFF-52IN1.md): written under check-output/ (stamped
   // -dirty before a commit), its game held to the play file by 52in1's checker on the package (offline), and its three covers
