@@ -429,22 +429,24 @@ px.ell = (g, cx, cy, rx, ry, c) => {
 };
 // rows on their way into a picture in memory (_spans, section 4b) or to who asked for them (scan): three numbers each, from x, to x (it too), y
 let _sp = new Float64Array(3 * 256), _sp2 = null;
-// the rows of a polygon from row lo to hi, into _sp: each stretch of each; returns how many numbers. _ed: its edges, six numbers each (a point, the
-// way to the next, the rows it crosses: from lo to before hi); _xs: a row's crossings, where there are more than two
-const _xs = []; let _ed = new Float64Array(6 * 32);
 const _put = (s, a, b, y) => { if (s === _sp.length) { const was = _sp; _sp = new Float64Array(s * 2); _sp.set(was); } _sp[s] = a; _sp[s + 1] = b; _sp[s + 2] = y; return s + 3; };
+// the rows of a polygon from row lo to hi, into _sp: each stretch of each; returns how many numbers. Each edge is walked once, down the rows it crosses (_cx: where, as many
+// places to a row as there are corners; _cn: how many a row has). Counted in whole numbers throughout (| 0): what a compiler can't be sure is one, it checks at every step
+let _cx = new Float64Array(4 * 128), _cn = new Int32Array(128);
 function rows(pts, lo, hi) {
-  let y0 = 1e9, y1 = -1e9, m = 0, s = 0; const n = pts.length; if (_ed.length < n * 6) _ed = new Float64Array(n * 6); const E = _ed;
+  const n = pts.length; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { const y = pts[i][1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const T = Math.max(lo, Math.round(y0)) | 0, B = Math.min(hi, Math.round(y1)) | 0, R = B - T + 1; if (!(y0 <= y1) || R < 1) return 0;
+  if (_cn.length < R) _cn = new Int32Array(R * 2); if (_cx.length < R * n) _cx = new Float64Array(R * n * 2); const N = _cn, X = _cx; for (let r = 0; r < R; r++) N[r] = 0;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const a = pts[i], b = pts[j], ax = a[0], ay = a[1], by = b[1]; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay; if (ay === by) continue;   // (a level edge crosses no row)
-    E[m] = ax; E[m + 1] = ay; E[m + 2] = b[0] - ax; E[m + 3] = by - ay; E[m + 4] = ay < by ? ay : by; E[m + 5] = ay < by ? by : ay; m += 6;
+    const a = pts[i], b = pts[j], ay = a[1], by = b[1], h = by - ay, l = h > 0 ? ay : by, t = h > 0 ? by : ay; if (!(h > 0 || h < 0) || l > B || t <= T) continue;   // (a level edge crosses no row)
+    const ax = a[0], w = b[0] - ax, e = t > B ? B + 1 : Math.ceil(t) | 0; for (let y = l > T ? Math.ceil(l) | 0 : T; y < e; y++) { const r = y - T; X[r * n + N[r]++] = ax + (y - ay) / h * w; }
   }
-  y0 = Math.max(lo, Math.round(y0)); y1 = Math.min(hi, Math.round(y1));
-  for (let y = y0; y <= y1; y++) {
-    let c = 0, p = 0, q = 0;
-    for (let k = 0; k < m; k += 6) if (E[k + 4] <= y && y < E[k + 5]) { const x = E[k] + (y - E[k + 1]) / E[k + 3] * E[k + 2]; if (c === 0) p = x; else if (c === 1) q = x; else { if (c === 2) { _xs.length = 0; _xs.push(p, q); } _xs.push(x); } c++; }
-    if (c === 2) { const xa = Math.round(p < q ? p : q), xb = Math.round(p < q ? q : p); s = _put(s, xa, xb, y); }
-    else if (c > 2) { _xs.sort((p, q) => p - q); for (let k = 0; k + 1 < _xs.length; k += 2) { const xa = Math.round(_xs[k]), xb = Math.round(_xs[k + 1]); s = _put(s, xa, Math.max(xa, xb), y); } }
+  let s = 0;
+  for (let r = 0; r < R; r++) {
+    const c = N[r], o = r * n; if (c < 2) continue;
+    if (c === 2) { const p = X[o], q = X[o + 1]; s = _put(s, Math.round(p < q ? p : q), Math.round(p < q ? q : p), T + r); continue; }
+    for (let i = 1; i < c; i++) { const v = X[o + i]; let k = i - 1; while (k >= 0 && X[o + k] > v) { X[o + k + 1] = X[o + k]; k--; } X[o + k + 1] = v; }
+    for (let k = 0; k + 1 < c; k += 2) { const xa = Math.round(X[o + k]); s = _put(s, xa, Math.max(xa, Math.round(X[o + k + 1])), T + r); }
   }
   return s;
 }
@@ -916,18 +918,19 @@ const _layRuns = (d, W, s, sW, at, X, sx, sy, w, h, dx, dy) => {
     const so = (sy + y) * sW, o = (dy + y) * W + dx - sx;
     for (let k = at[sy + y], n = at[sy + y + 1]; k < n; k += 3) {
       let a = X[k], e = X[k + 1]; if (a >= to) break; if (a < sx) a = sx; if (e > to) e = to; if (a >= e) continue;
-      if (X[k + 2] === 0) { for (let i = so + a, j = o + a, z = so + e; i < z; i++, j++) d[j] = _over(s[i], d[j]); }
-      else if (e - a > 64) d.set(s.subarray(so + a, so + e), o + a);
-      else for (let i = so + a, j = o + a, z = so + e; i < z; i++, j++) d[j] = s[i];
+      let i = so + a | 0, j = o + a | 0; const z = so + e | 0;
+      if (X[k + 2] === 0) for (; i < z; i = i + 1 | 0, j = j + 1 | 0) d[j] = _over(s[i], d[j]);
+      else if (e - a > 64) d.set(s.subarray(i, z), j);
+      else for (; i < z; i = i + 1 | 0, j = j + 1 | 0) d[j] = s[i];
     }
   }
 };
 /* the same with no runs worked out: every pixel looked at */
-const _layAll = (d, W, s, sW, sx, sy, w, h, dx, dy) => { for (let y = 0; y < h; y++) for (let i = (sy + y) * sW + sx, j = (dy + y) * W + dx, z = i + w; i < z; i++, j++) { const p = s[i]; if (p !== 0) d[j] = p >>> 24 === 255 ? p : _over(p, d[j]); } };
+const _layAll = (d, W, s, sW, sx, sy, w, h, dx, dy) => { for (let y = 0; y < h; y++) { let i = (sy + y) * sW + sx | 0, j = (dy + y) * W + dx | 0; for (const z = i + w | 0; i < z; i = i + 1 | 0, j = j + 1 | 0) { const p = s[i]; if (p !== 0) d[j] = p >>> 24 === 255 ? p : _over(p, d[j]); } } };
 /* a rectangle of one solid pixel c */
-const _laySolid = (d, W, c, x0, y0, x1, y1) => { const n = x1 - x0; if (n > 24) for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) d.fill(c, o, o + n); else for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) for (let i = o, j = o + n; i < j; i++) d[i] = c; };
+const _laySolid = (d, W, c, x0, y0, x1, y1) => { const n = x1 - x0; if (n > 24) for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) d.fill(c, o, o + n); else for (let o = y0 * W + x0, e = y1 * W; o < e; o += W) for (let i = o | 0, j = o + n | 0; i < j; i = i + 1 | 0) d[i] = c; };
 /* ... of a colour that lets some of what is under it through: k 256ths of that stay, rb and ga are the colour's own share (with a half, to round) */
-const _layThin = (d, W, k, rb, ga, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } };
+const _layThin = (d, W, k, rb, ga, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0 | 0, e = y * W + x1 | 0; i < e; i = i + 1 | 0) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } };
 /* the first n numbers of _sp, rows of a shape (section 2), put into g's pixels in the colour, alpha and blend in force: what fillRect does with each of
    them, all in one go (a crowded frame has thirty thousand). Only where g._plain() says so. Returns 0, for the next to be filled from there */
 const _spans = (g, n) => {
@@ -938,16 +941,16 @@ const _spans = (g, n) => {
   for (let s = 0; s < n; s += 3) {
     const y = S[s + 2] + ty; if (!(y >= Y0 && y < Y1)) continue; let l = S[s] + tx, r = S[s + 1] + tx + 1; if (l < X0) l = X0; if (r > X1) r = X1; if (!(l < r)) continue;
     if (l < ax) ax = l; if (r > bx) bx = r; if (y < ay) ay = y; if (y >= by) by = y + 1; let i = y * W + l | 0; const e = y * W + r | 0;
-    if (how === 0) { if (e - i > 64) d.fill(c, i, e); else for (; i < e; i++) d[i] = c; }
-    else if (how === 1) { if (a !== 0) for (; i < e; i++) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } }
-    else if (how === 2) { if (p !== 0) for (; i < e; i++) d[i] = _plus(p, d[i]); }
-    else for (; i < e; i++) d[i] = k ? _part(d[i], k) : 0;
+    if (how === 0) { if (e - i > 64) d.fill(c, i, e); else for (; i < e; i = i + 1 | 0) d[i] = c; }
+    else if (how === 1) { if (a !== 0) for (; i < e; i = i + 1 | 0) { const q = d[i]; d[i] = (Math.imul(q & 0xff00ff, k) + rb >>> 8 & 0xff00ff) | (Math.imul(q >>> 8 & 0xff00ff, k) + ga & 0xff00ff00); } }
+    else if (how === 2) { if (p !== 0) for (; i < e; i = i + 1 | 0) d[i] = _plus(p, d[i]); }
+    else for (; i < e; i = i + 1 | 0) d[i] = k ? _part(d[i], k) : 0;
   }
   if (ax >= bx) return 0;
   g._v++; if (g._bb !== null) g._grow(ax, ay, bx, by); if (how === 3 && g._solid) g._full(false); return 0;
 };
 /* what a mask m covers of d put back from another picture of it (lit), inside x0, y0, x1, y1 */
-const _putBack = (d, lit, m, W, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0, e = y * W + x1; i < e; i++) { const a = m[i] >>> 24; if (a !== 0) d[i] = a === 255 ? lit[i] : _over(_part(lit[i], a), d[i]); } };
+const _putBack = (d, lit, m, W, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let i = y * W + x0 | 0, e = y * W + x1 | 0; i < e; i = i + 1 | 0) { const a = m[i] >>> 24; if (a !== 0) d[i] = a === 255 ? lit[i] : _over(_part(lit[i], a), d[i]); } };
 class Mem2D {
   // (its canvas cv: a real element, sized as it is, that gets the pixels when something reads it: flush)
   constructor(cv) {
@@ -2557,7 +2560,7 @@ const _lightLay = (D, i, x, to, C, T) => {
   const lay = T.lay, warm = T.warm, sh = T.sh, U = T.unit, z = T.zero, n = 2 * x + 1, e = i + to - x;
   let v = (C[0] + x * (C[1] + x * C[2])) * U + z | 0, dv = (C[1] + C[2] * n) * U | 0, r = (C[3] + x * (C[4] + x * C[5])) * U + z | 0, dr = (C[4] + C[5] * n) * U | 0, g = (C[6] + x * (C[7] + x * C[8])) * U + z | 0, dg = (C[7] + C[8] * n) * U | 0, b = (C[9] + x * (C[10] + x * C[11])) * U + z | 0, db = (C[10] + C[11] * n) * U | 0;
   const ev = 2 * U * C[2] | 0, er = 2 * U * C[5] | 0, eg = 2 * U * C[8] | 0, eb = 2 * U * C[11] | 0;
-  for (; i < e; i++) {
+  for (; i < e; i = i + 1 | 0) {
     const t = lay[v >> sh], k = t >>> 24, c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128;
     p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + (t & 0xff00ff) + (warm[r >> sh] | warm[b >> sh] << 16); q = (q + (q >> 8) >> 8) + (t >>> 8 & 255) + warm[g >> sh];
     const over = p & 0x1000100, oq = q & 256; D[i] = 0xff000000 | (p | over - (over >>> 8)) & 0xff00ff | ((q | oq - (oq >>> 8)) & 255) << 8;   // (past 255: 255)
@@ -2567,7 +2570,7 @@ const _lightLay = (D, i, x, to, C, T) => {
 /* ... where no light reaches: the same t (T.lay's) from i to e */
 const _lightNone = (D, i, e, t) => {
   const k = t >>> 24, rb = t & 0xff00ff, gg = t >>> 8 & 255; if (k === 255) return;
-  for (; i < e; i++) { const c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128; p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb; q = (q + (q >> 8) >> 8) + gg; D[i] = 0xff000000 | p | q << 8; }
+  for (; i < e; i = i + 1 | 0) { const c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128; p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb; q = (q + (q >> 8) >> 8) + gg; D[i] = 0xff000000 | p | q << 8; }
 };
 /* ... kept as numbers in Q, for a frame that is the browser's, by the same sums: what is left of a pixel in the top eight bits, the colour to add in the rest */
 const _lightSpan = (Q, x, to, C, T) => {
@@ -2818,6 +2821,8 @@ E.Particles = Particles;
 const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
 /** a prop's options: r.prop's, then those some props take (section 21c) */
 const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
+/* a circle of radius 1 in n equal steps, x and y of each in turn, kept: a crowd has thirty rings of a hundred steps on the ground every frame */
+const _rounds = new Map(), _round = n => { let O = _rounds.get(n); if (!O) { O = new Float64Array(2 * Math.max(0, Math.ceil(n))); for (let i = 0; i < n; i++) { const a = i / n * TAU; O[2 * i] = Math.cos(a); O[2 * i + 1] = Math.sin(a); } if (_rounds.size > 400) _rounds.clear(); _rounds.set(n, O); } return O; };
 class Renderer {
   /** the r handed to draw(r), made by the game */
   constructor(game) {
@@ -2920,15 +2925,15 @@ class Renderer {
   overlay(fn) { this._overlays.push(fn); }
   // ground helpers (all dithered, correct in every view)
   /** n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan */
-  groundPts(x, y, rad, n = 18, z = 0) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push(this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z)); } return pts; }
+  groundPts(x, y, rad, n = 18, z = 0) { const pts = [], O = _round(n); for (let i = 0; i < n; i++) pts.push(this.w(x + O[2 * i] * rad, y + O[2 * i + 1] * rad, z)); return pts; }
   /** a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks */
   groundDisc(x, y, rad, color, alpha = 1, z = 0) { px.polyDither(this.tgt, this.groundPts(x, y, rad, 18, z), color, alpha, this.ix, this.iy); }
   /** a ring lying on the ground (radius in world units) */
   groundRing(x, y, rad, color, alpha = 1, z = 0) {
     const g = this.tgt, n = Math.max(16, Math.round(rad * this.view.scale * 5)), al = useAlpha(g), ga = g.globalAlpha; px.col(g, color);
-    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(); let m = 0;
+    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(), O = _round(n); let m = 0;
     for (let i = 0; i < n; i++) {
-      const a = i / n * TAU, [sx, sy] = this.w(x + Math.cos(a) * rad, y + Math.sin(a) * rad, z), X = Math.round(sx), Y = Math.round(sy); if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;
+      const [sx, sy] = this.w(x + O[2 * i] * rad, y + O[2 * i + 1] * rad, z), X = Math.round(sx), Y = Math.round(sy); if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;
       if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = _sp[m + 1] = X; _sp[m + 2] = Y; m += 3; } else g.fillRect(X, Y, 1, 1);
     }
     if (own) _spans(g, m);
@@ -3202,7 +3207,7 @@ class Renderer {
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
     }
     const aG = this._aG, bb = this._bb, P = this._R;
-    if (this._mem) aG._fresh(); aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;
+    if (this._mem) { aG._fresh(); aG._pix.fill(0, P[1] * AS, (P[1] + P[3]) * AS); } else aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;   // (nothing else is on those rows)
     bb[0] = AS; bb[1] = AS; bb[2] = 0; bb[3] = 0;
     drawFn(aG, AOX, AOY); const went = !!(aG._went || aG._wide), mem = this._mem && !aG._back()._out;   // (went: the browser drew some of it, which counted as all of its scratch for the masks below, as it did)
     if (aG._wide) { aG._wide = false; if (mem) { const s = aG._pix; let a = AS, b = AS, c = 0, e = 0; for (let y = 0, i = 0; y < AS; y++) for (let x = 0; x < AS; x++, i++) if (s[i] !== 0) { if (x < a) a = x; if (x >= c) c = x + 1; if (y < b) b = y; e = y + 1; } bb[0] = a; bb[1] = b; bb[2] = c; bb[3] = e; } }   // (the browser drew it over all its scratch: where it really drew)
