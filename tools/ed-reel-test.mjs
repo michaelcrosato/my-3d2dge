@@ -290,7 +290,7 @@ if (opt('one')) {
     const started = ED.staged && ED.staged.id, first = A.clips[0];
     await Q.step(5 * 120);
     const os = Y.ovrSlot('skills.blade.dmgMul'), mid = { tune: Y.TUNE.baseLife, ovr: os ? os[0][os[1]] : 'gone', god: Y.DEV.god, diff: Y.DIFF.foeDmg, view: Y.game.baseView.id, numbers: Y.OPT.numbers, scars: Y.BOSS_SCARS[10] };
-    Q.key('keydown', 'KeyX'); await Q.step(Math.round(.6 * 120));
+    Q.key('keydown', 'KeyX'); for (let i = 0; i < 20 && ED.mode !== 'title'; i++) await Q.step(12); await Q.step(36);   // (its fade runs on the game's clock: a key pressed in a slow motion of the clip's is .9 s on its way, not .3)
     const after = digest();
     check(mode0 === 'title' && started === first, '10.5 s idle on the title starts the loop at its first clip', started);
     check(mid.tune === 70 && mid.ovr === undefined && mid.god === true && mid.diff === 1 && mid.view === 'iso' && mid.numbers === true && mid.scars === undefined, 'a staged run is pristine (the shipped tuning, no override, the default difficulty and look, invulnerable)', JSON.stringify(mid));
