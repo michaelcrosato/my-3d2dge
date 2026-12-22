@@ -106,13 +106,15 @@ const REG = {
   elements: {}, statuses: {}, skills: {}, archetypes: {}, ai: {}, affixes: {}, bosses: {}, patterns: {},
   itemBases: {}, itemAffixes: {}, powers: {}, uniques: {}, mechanics: {}, themes: {}, layouts: {}, npcs: {}, passives: {}, songs: {},
   characters: {},  // playable heroes (18-characters.js)
+  moves: {},       // what a body does that is no walk, blow or cast: one row a move (18-characters.js)
   scene: {}        // scenes: what the attract mode's clips and the moments open into (91-attract.js, 91-reel.js)
 };
+const REG_ON = {};   // a registry that keeps lists of its own hears of each part as it is registered: REG_ON.moves = spec => { ... } (18-characters.js)
 /** register a part: def('archetypes', 'husk', { ... }). Returns the spec (with .id set) */
 function def(kind, id, spec) {
   if (!REG[kind]) throw new Error('EMBERDEEP: unknown registry "' + kind + '"');
   if (REG[kind][id]) E.warn('ed:dup:' + kind + id, 'EMBERDEEP: ' + kind + ' "' + id + '" registered twice (the last one wins)');
-  spec.id = id; REG[kind][id] = spec; return spec;
+  spec.id = id; REG[kind][id] = spec; if (REG_ON[kind]) REG_ON[kind](spec); return spec;
 }
 
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */

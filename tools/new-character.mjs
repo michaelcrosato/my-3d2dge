@@ -97,8 +97,9 @@ class ${Rig} {
     this.o = { size: 1, weapon: null, bladeLen: 9, hunch: 0, lean: 0 };
     this.C = { robe: '#3a4a7a', trim: '#e0c070', face: '#1a1426', eye: '#bff6ff', glow: '#8fe0ff', metal: '#dce8f1', hilt: '#e0c070' };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
-    this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.swing = this.recoil = 0;
-    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 }; this.gripZ = 32; this.lip = 26; this.ropeA = 0; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
+    this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.air = this.swing = this.recoil = 0;
+    this.lv = { sit: 0, doze: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 }; this.gripZ = 32; this.lip = 26; this.ropeA = 0; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves that are its own code (24-moves.js)
+    this.names = new Set(['hands', 'L', 'R', 'z', 'tilt', 'nod', 'look', 'shake']);   // what a move's row may say of it (18-characters.js, one row a move): add a name as you read one more below
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -109,7 +110,11 @@ class ${Rig} {
   head() { return this._at(this.J.head); }
   tip() { return this._at(E.V3.add(this.J.handR, E.V3.mul(this.J.bladeDir, this.o.bladeLen))); }
   update(dt, s = {}) {
+    if (rowStill(this, s, dt)) return;   // (frozen: held as it was caught)
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
+    // the moves it shows this step, one row each (18-characters.js: def('moves', ...)): those with a pose of its own (its entry's poses) come
+    // back to be laid over the rest (below); for the others the state has the nearest it does have (a row's like)
+    const told = s, rows = rowStep(this, '${id}', s, dt, !!s.attack); s = rows.s;
     const sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / 90), st = s.attack;
     this.phase += dt * (2 + sp * 8);   // the gait clock (footsteps read it)
     // every weight eases toward its state, so nothing snaps from one pose to the next; a heavier body's later (mass, where the state says it)
@@ -121,14 +126,14 @@ class ${Rig} {
     this.wave = approach(this.wave, s.pose === 'wave' ? 1 : 0, own * 7);
     this.guard = approach(this.guard, s.stance === 'guard' || s.pose === 'block' ? 1 : 0, own * 8);
     this.hurt = approach(this.hurt, s.hurt ? 1 : 0, own * 12);
+    this.air = approach(this.air, s.air ? 1 : 0, own * 9);
     this.recoil *= Math.exp(-dt * 10);
-    // the hero's moves (24-moves.js; the BODY CONTRACT in 18-characters.js): a weight each, eased (an action, a roll or a
-    // blow empties them at once: a skill leaves from the hands), the drop it teeters at turned over smoothly, and the
-    // head turned to a lookAt (MOV_lookYaw: radians, + to its right), eased too
+    // the hero's moves that are its own code (24-moves.js; the BODY CONTRACT in 18-characters.js): a weight each, eased (an action, a
+    // roll or a blow empties them at once: a skill leaves from the hands), and the head turned to a lookAt (MOV_lookYaw:
+    // radians, + to its right), eased too
     const lv = this.lv, busy = !!(st || s.dash || s.hurt || s.down || s.pose === 'cast');
-    if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
     if (s.hold && s.hold.length) this.kh = s.hold; if (s.toss > 0) this.tossP = +s.toss;   // (a keg: the last hold given, and how far through the throw)
-    for (const k in lv) { const to = k === 'stretch' ? clamp(+s.stretch || 0, 0, 1) : k === 'doze' ? (s.sit && s.doze ? 1 : 0) : k === 'swing' ? (s.swing !== undefined && s.swing !== null ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : k === 'hang' || k === 'swing' || k === 'reach' ? 13 : 5)); }
+    for (const k in lv) { const to = k === 'doze' ? (s.sit && s.doze ? 1 : 0) : k === 'swing' ? (s.swing !== undefined && s.swing !== null ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : k === 'hang' || k === 'swing' || k === 'reach' ? 13 : 5)); }
     if (s.hang) this.lip = +s.hangZ || 0; if (lv.swing > 0 && s.swing !== undefined && s.swing !== null) this.ropeA = +s.swing;   // (the lip it hangs from, how high over its feet; the angle it hangs at from a rope)
     this.headYaw = approach(this.headYaw, MOV_lookYaw(this, s), dt * 8);
     // the strike: the right hand draws back in the wind-up, sweeps across in the strike, returns in the recovery
@@ -142,14 +147,21 @@ class ${Rig} {
       handR: [3 + Math.abs(w) * 5 + this.guard * 4, 7 - w * 6, 13 + hov + up * .6 + w * 3],
       bladeDir: E.V3.norm([.8, -w * .5, .4 + w * .2])
     };
+    J.handL[1] -= 4 * this.air; J.handR[1] += 4 * this.air; J.handL[2] += 3 * this.air; J.handR[2] += 3 * this.air;   // (off the ground its hands go out)
     for (const k of ['handL', 'handR']) { J[k][1] *= 1 - fold * .7; J[k][2] = lerp(J[k][2], 8, fold); }
-    // the moves, a minimal answer to each (make them its own): a stretch raises both hands, a tap bobs the right one at
-    // the hip, at a drop it leans out and wheels its hands, along a beam its hands go out wide, out of breath it bends
-    // over, sitting it sinks to the floor, dozing its head drops, swimming it goes down to its waist
-    const mv = this.lv, dr = this.drop, wh = Math.sin(this.t * 9);
-    J.handL[2] += 10 * mv.stretch + 4 * wh * mv.teeter - 3 * mv.pant; J.handR[2] += 10 * mv.stretch - 4 * wh * mv.teeter - 3 * mv.pant + Math.max(0, wh) * 1.5 * mv.tap;
-    J.handR[0] -= 2 * mv.tap; J.handL[1] -= 6 * mv.balance; J.handR[1] += 6 * mv.balance;
-    for (const [k, x, z] of [['shC', 2, -2], ['head', 3, -3]]) { J[k][0] += x * mv.pant + (x - 1) * dr * mv.teeter; J[k][2] += z * mv.pant; }
+    // the moves' rows: what a pose says is where it goes, what stands in its add is added to what the body does; w: how much of it shows,
+    // l, r: how much of its hands (a blow has them at once)
+    let quiver = 0;
+    for (const m of rows.under.concat(rows.over)) {
+      const o = m.P, A = o.add || {}, w = m.w, tilt = o.tilt || A.tilt || [0, 0], nod = (o.nod || 0) + (A.nod || 0), rise = (o.z === undefined ? 0 : o.z - J.hipC[2]) + (A.z || 0);
+      for (const k of ['hipC', 'shC', 'head']) { const up = J[k][2] - J.hipC[2]; J[k][0] += Math.sin(tilt[0]) * up * w; J[k][1] += Math.sin(tilt[1]) * up * w; J[k][2] += (rise - up * (1 - Math.cos(tilt[0]))) * w; }
+      J.head[0] += 2 * nod * w; J.head[2] -= 3 * Math.max(0, nod) * w; this.headYaw += ((o.look || 0) + (A.look || 0)) * w; quiver += (o.shake || 0) * w;
+      for (const [k, side, share] of [['L', -1, m.l], ['R', 1, m.r]]) { const h = o[k] || o.hands, a = A[k] || A.hands, j = 'hand' + k; if (h) J[j] = E.V3.lerp(J[j], [h[0], side * h[1], h[2]], share); if (a) J[j] = E.V3.add(J[j], [a[0] * share, side * a[1] * share, a[2] * share]); }
+    }
+    if (quiver > 0) for (const k in J) if (k !== 'bladeDir') J[k][1] += quiver * Math.sin(this.t * 74 + J[k][2]);
+    // those that are its own code, a minimal answer to each (make them its own): sitting it sinks to the floor, dozing its head drops, swimming
+    // it goes down to its waist
+    const mv = this.lv;
     J.head[0] += 1 * mv.doze; J.head[2] -= 2.5 * mv.doze;
     // a keg (hold: [ahead, up, half its width, its height] from the feet): the hands on its sides while it is low, under
     // it over the head; a throw swings them forward and down (24-moves.js draws the keg between the hands)
@@ -166,7 +178,7 @@ class ${Rig} {
     if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;
-    this.events = E.eventsOf(this, dt, s);   // (its landings, splashes, holds and beats; its footsteps too once J has footL and footR: engine section 11l)
+    this.events = E.eventsOf(this, dt, told);   // (its landings, splashes, holds and beats; its footsteps too once J has footL and footR: engine section 11l)
   }
   draw(g, ox, oy, sourceView) {
     const view = E.charView ? E.charView(sourceView) : sourceView, J = this.J, z = view.zoom || 1, k = this.o.size * (view.scale || 1);
@@ -205,6 +217,15 @@ class ${Rig} {
 }
 ` + skills + entry(`  rig: h => new ${Rig}(h),   // its own body (it keeps the body contract: checkRig('${id}') says what is missing)
   ownLayers: true,           // it animates its own dodge (fold), potion and wounds; the Wanderer's layers would bend a Humanoid's joints
+  // its own pose for a move's row, by the row's id (18-characters.js, one row a move: the names, functions and keys a pose may be): first the five every
+  // hero idles with. A move with none here shows the nearest its body has (the row's like), so give it more as you go: struck, lie_face, cold, vault, ...
+  poses: {
+    stretch: { add: { hands: [0, 0, 10] } },
+    foot_tap: (x, t, s, rig) => ({ add: { R: [-2, 0, Math.max(0, Math.sin(rig.t * 9)) * 1.5] } }),
+    teeter: (x, t, s, rig) => ({ add: { tilt: [.12 * rig.drop, 0], L: [0, 0, 4 * Math.sin(rig.t * 9)], R: [0, 0, -4 * Math.sin(rig.t * 9)] } }),   // (drop: 1 ahead of it, -1 behind)
+    balance: { add: { hands: [0, 6, 0] } },
+    out_of_breath: { add: { tilt: [.16, 0], nod: .5, hands: [0, 0, -3] } }
+  },
   head: 30                   // how tall it is: bars, numbers and effects sit there
 `);
 }

@@ -26,16 +26,17 @@ const DAN_SCISSOR = [[[-1.5, 5, 9], 78, 70], [[6, 4.5, 5], 24, 12], [[8, -1.8, -
  *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state,
  *  and the whole body answers each one: the shoulders turn into a cut, the spine throws its weight behind it, the head
  *  leads a turn and the tail trails it */
+const DAN_NAMES = new Set(['hands', 'L', 'R', 'arms', 'armL', 'armR', 'feet', 'footL', 'footR', 'knees', 'heel', 'z', 'at', 'tilt', 'turn', 'roll', 'over', 'nod', 'look', 'jaw', 'tail', 'heave', 'shake', 'dark', 'idle']);   // (what a row's pose may say of it: 18-characters.js, one row a move)
 class DanRig {
   constructor(hero) {
-    this.hero = hero;
+    this.hero = hero; this.names = DAN_NAMES;
     this.o = { size: 1, weapon: 'scythe', bladeLen: 15, hunch: 0, lean: 0 };
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
     this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0,
-      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 };   // (the last rows: the hero's moves, 24-moves.js)
+      sit: 0, doze: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 };   // (the last row: the hero's moves whose rows' names cannot tell them, 24-moves.js)
     this.gripZ = 36; this.lipZ = 34; this.ropeA = 0;   // (how high over its feet it holds a rope: the BODY CONTRACT; the last lip's height it hung from, and the angle it swung at)
-    this.drop = 1; this.wheel = 0; this.lookY = this.lookVY = this.lookP = this.lookVP = 0; this.headYaw = 0;   // (the drop it teeters at and its scythes' wheeling; its head's turn to a lookAt, eased)
+    this.lookY = this.lookVY = this.lookP = this.lookVP = 0; this.headYaw = 0; this.jaw = this.heave = this.dark = 0;   // (its head's turn to a lookAt, eased; how far its rows have its maw open, its flanks heaving, its eyes shut)
     this.swimPh = 0; this.swimBk = 0;   // (its swimming: the legs' and the tail's clock, and how far it lies back from a bank ahead)
     this.hold = [8, 0, 5, 12]; this.tossP = 0;   // (a keg in its arms: the last hold it was given, [ahead, up, half width, height], and how far through the heave)
     this.swR = this.swL = this.vR = this.vL = 0; this.recoil = 0; this.ripe = 0;
@@ -50,9 +51,11 @@ class DanRig {
   head() { return this._at(this.J.head); }
   tip(side = 'R') { return this._at(side === 'L' ? this.J.tipL : this.J.tipR); }
   update(dt, s = {}) {
+    if (rowStill(this, s, dt)) return;   // (frozen: held as it was caught)
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
-    const h = this.hero, W = this.W, st = s.attack, spec = st && st.spec, hw = s.dan || null;
-    const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), slow = dt / Math.sqrt(s.mass || 1), go = (w, to, rate) => { W[w] = approach(W[w], to, slow * rate); };   // (slow: the step as a body of its mass lives it, the engine's section 11m)
+    const h = this.hero, W = this.W, told = s, st = s.attack, spec = st && st.spec, hw = s.dan || null, slow = dt / Math.sqrt(s.mass || 1);
+    s = rowStep(this, 'dan', s, dt, !!(st || hw || (h && h.potionT > 0)), false, slow).s;   // (its moves, one row each: 18-characters.js; the state it is posed by has lost what they take out of it)
+    const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), go = (w, to, rate) => { W[w] = approach(W[w], to, slow * rate); };   // (slow: the step as a body of its mass lives it, the engine's section 11m)
     // how long a state of its own has held (the burst curls in over its brood before it lets go: the blast is at .28 s)
     if (hw !== this.own) { this.own = hw; this.ownT = 0; } else this.ownT += dt;
     const curl = hw === 'burst' && this.ownT < .2, blast = hw === 'burst' && !curl;
@@ -74,15 +77,13 @@ class DanRig {
     ease('whirl', spec && spec.spin && st.phase !== 'recover' ? 1 : 0, 14, 6);   // (held out through the turns, folded back in as it recovers)
     ease('drink', h && h.potionT > 0 ? 1 : 0, 8, 5);
     ease('wound', h && h.maxHp && !h.dead ? clamp(1 - h.hp / h.maxHp / .35, 0, 1) : 0, 2, 4);
-    // the hero's moves (24-moves.js; the BODY CONTRACT): a weight each, eased in and out; an action, a roll or a blow
-    // empties them at once (a skill leaves from the scythes: D174). The drop it teeters at turns over smoothly
+    // the hero's moves its rows' names cannot tell (24-moves.js; the BODY CONTRACT): a weight each, eased in and out; an action, a
+    // roll or a blow empties them at once (a skill leaves from the scythes: D174)
     const busy = !!(st || hw || s.dash || s.hurt || s.down || s.pose === 'cast'), mv = (k, to, up, down) => ease(k, to, up, busy ? 30 : down);
-    mv('stretch', clamp(+s.stretch || 0, 0, 1), 6, 6); mv('tap', s.tap ? 1 : 0, 6, 6); mv('sit', s.sit ? 1 : 0, 2.2, 3); mv('doze', s.sit && s.doze ? 1 : 0, 1.2, 3);
-    mv('teeter', s.teeter ? 1 : 0, 7, 6); mv('balance', s.balance ? 1 : 0, 6, 6); mv('pant', s.pant ? 1 : 0, 4, 4); mv('swim', s.swim ? 1 : 0, 6, 6);
+    mv('sit', s.sit ? 1 : 0, 2.2, 3); mv('doze', s.sit && s.doze ? 1 : 0, 1.2, 3); mv('swim', s.swim ? 1 : 0, 6, 6);
     // over the void: hanging by its scythes from a lip, on a rope or a line, reaching for one
     mv('hang', s.hang ? 1 : 0, 12, 8); mv('swing', s.swing !== undefined && s.swing !== null ? 1 : 0, 14, 8); mv('reach', s.reach ? 1 : 0, 12, 10);
     if (s.hang) this.lipZ = +s.hangZ || 0; if (s.swing !== undefined && s.swing !== null) this.ropeA = +s.swing;
-    if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
     // a keg in its arms (24-moves.js: hold, then toss): carried on the crossed flats of its scythes over its crown, and
     // heaved with both arms; kept to the last hold given as it eases out, emptied at once by an action once it is gone
     // (as the other moves: a skill pressed during the heave leaves from where it would without it, D174). The heave
@@ -90,7 +91,6 @@ class DanRig {
     // moves them; from anything else (a sheet's row straight from standing) it eases in
     mv('hold', s.hold && s.hold.length ? 1 : 0, 14, 9); mv('toss', s.toss > 0 ? 1 : 0, W.hold > .95 ? 60 : 20, 7);
     if (s.hold && s.hold.length) this.hold = s.hold; if (s.toss > 0) this.tossP = +s.toss;
-    this.wheel += dt * 8 * this.drop;
     // afloat (swim): the clock of its strokes, and clear of a bank near it (room: its snout first, then its feet), as the
     // Humanoid lies (engine section 17g)
     this.swimPh += dt * (3 + 7 * clamp(+s.stroke || 0, 0, 1));
@@ -130,7 +130,7 @@ class DanRig {
     this.ripe = approach(this.ripe, h ? (h.brood || 0) : 0, dt * 4);
     this.phase += dt * (1.2 + sp / 6.5) * (W.run > .05 ? 1 : .35);   // the gait clock (the hero's footsteps read it)
     this._pose();
-    this.events = E.eventsOf(this, dt, s);   // (what it did in this step: engine section 11l)
+    this.events = E.eventsOf(this, dt, told);   // (what it did in this step: engine section 11l)
   }
   /** build every joint from the weights */
   _pose() {
@@ -140,27 +140,39 @@ class DanRig {
     const drive = (sR + sL) * (1 - whirl) * live;                 // the cut's weight through the body: drawn back (-), thrown forward (+)
     const shake = Math.sin(t * 41) * roar + Math.sin(t * 53) * hatch * .7, flex = Math.sin(t * 10) * roar;   // a roar trembles and its scythes beat; the hatching shivers
     const down = clamp(.5 - this.rise / 90, 0, 1);                // in the air: 0 as it rises (stretched out), 1 as it comes down (gathered to strike)
-    const st = W.stretch * live, sit = W.sit * live, dz = W.doze * sit, te = W.teeter * live, ba = W.balance * live, pa = W.pant * live, tap = W.tap * live, drop = this.drop, heave = Math.sin(t * 6) * pa;   // (the hero's moves)
+    const sit = W.sit * live, dz = W.doze * sit;   // (the hero's moves)
+    // its rows (18-characters.js): the idle's (U) under all it does, the rest (O) over it. more(k, i): what the idle's add to a part of it, its i-th number
+    const { under: U, over: O } = this.rows, more = (k, i) => { let n = 0; for (const m of U) { const a = m.P.add && m.P.add[k]; if (a) n += (i === undefined ? a : a[i]) * m.w; } return n * live; };
+    let posed = 0; for (const m of U) if (!m.P.idle) posed += m.w * live; for (const m of O) if (!m.P.idle) posed += m.w; const hv = more('heave'), heave = Math.sin(t * 6) * hv;
     // a keg (hold, toss): over its crown once it is up (ov), bent down to it while it is low (bend), the heave's swing (tw2)
     const kh = this.hold, kup = kh[1] / (((this.hero && this.hero.head) || 34) + 4), ov = clamp((kup - .55) / .2, 0, 1), hold = W.hold * live, bend = hold * (1 - ov) * clamp(1 - (kh[1] + kh[3] * .5) / 20, 0, 1);
     const tp = this.tossP, te2 = 1 - (1 - tp) * (1 - tp), toss = W.toss * live, swim = W.swim * live, kick = this.swimPh, tw2 = Math.sin(Math.min(1, te2 * 1.15) * Math.PI * .5) * toss;
     // over the void (hang, swing): the wrists stay where they hold and the body hangs from them: from a lip near upright, its
     // shoulders 10 under it (under a lip near its chin just below it, the head over it), from a rope swung under it by its angle
     const hang = W.hang * live, swing = W.swing * live, lipSh = Math.max(13, Math.min(this.lipZ - 1.5, 24.5)), ra = this.ropeA, rs = Math.sin(ra), rc = Math.cos(ra), dangle = Math.max(hang, swing);
-    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold + swim + dangle, 0, 1));
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + posed + sit + hold + swim + dangle, 0, 1));
     // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
-    const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
-    const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + st + 1.2 * te - 1.4 * pa + .5 * heave - 5.5 * bend + .6 * hold * ov - 1.2 * tw2) * live + 4.2 * fall;
-    const hipZ = lerp(lerp(lerp(lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit), 1.4 + .5 * Math.sin(t * 2.6), swim), lipSh - 9.2, hang), this.gripZ - 19 * rc, swing);   // sitting: down on its hocks; afloat: flat on the water, half in it; hanging: under its hands
-    const J = {};
-    J.hipC = [lerp(lerp(-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te + (this.swimBk - 1) * swim, -1.6 + .4 * Math.sin(t * 2.1), hang), 19 * rs, swing), (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
+    let tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
+    const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + more('z') + .5 * heave - 5.5 * bend + .6 * hold * ov - 1.2 * tw2) * live + 4.2 * fall;
+    let hipZ = lerp(lerp(lerp(lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit), 1.4 + .5 * Math.sin(t * 2.6), swim), lipSh - 9.2, hang), this.gripZ - 19 * rc, swing);   // sitting: down on its hocks; afloat: flat on the water, half in it; hanging: under its hands
+    let hipF = lerp(lerp(-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit + more('at', 0) + (this.swimBk - 1) * swim, -1.6 + .4 * Math.sin(t * 2.1), hang), 19 * rs, swing);
+    const sway0 = (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + more('at', 1)) * live;
     // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
     // back in the roar and over its blades when it impales
-    const tilt = ((lerp(lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit), 72, swim) * (1 - dangle) + 9 * hang * (1 - swing) - ra / E.DEG * swing) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
-    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5 + .35 * heave];
-    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + .25 * swim + .35 * dangle + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
+    let tilt = ((lerp(lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 + more('tilt', 0) / E.DEG + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit), 72, swim) * (1 - dangle) + 9 * hang * (1 - swing) - ra / E.DEG * swing) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
+    let pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) - more('nod') - .7 * dz + .25 * swim + .35 * dangle + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
     // the head turns into a turn before the body has finished it, and looks about when it stands idle
-    const yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm + this.lookY) * live + .5 * W.die * fall;
+    let yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm + this.lookY) * live + .5 * W.die * fall;
+    // its moves' rows, over all of that: where each has a part of it go, and what it adds (18-characters.js, one row a move)
+    let aside = 0, lean = 0, roll = 0, heels = 0, quiver = 0, blow = 0, knees = [1 - .7 * fall - swim, .25 + fall + .5 * swim, .3 - .25 * fall - 1.3 * swim + .4 * dangle], heel = null; this.jaw = more('jaw'); this.dark = 0;
+    for (const m of O) {
+      const o = m.P, w = m.w, A = o.add || {}, n = (q, i) => (q === undefined ? undefined : i === undefined ? q : q[i]), put = (v, k, i, sg = 1) => { const to = n(o[k], i), by = n(A[k], i); return (to === undefined ? v : lerp(v, sg * to, w)) + (by === undefined ? 0 : sg * by * w); };
+      hipZ = put(hipZ, 'z'); hipF = put(hipF, 'at', 0); aside = put(aside, 'at', 1); tilt = put(tilt, 'tilt', 0); lean = put(lean, 'tilt', 1); tw = put(tw, 'turn'); roll = put(roll, 'roll'); heels += E.angDiff(0, o.over || 0) * w;
+      pitch = put(pitch, 'nod', undefined, -1); yaw = put(yaw, 'look'); this.jaw = put(this.jaw, 'jaw'); blow = put(blow, 'heave'); quiver = put(quiver, 'shake'); this.dark = put(this.dark, 'dark');
+      if (o.knees) knees = V.lerp(knees, o.knees, w); if (o.heel !== undefined) heel = [o.heel, w];
+    }
+    const pant = Math.sin(t * 6) * blow, J = { hipC: [hipF, sway0 + aside, hipZ + .5 * pant] }; this.heave = Math.max(hv, blow);
+    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt) * Math.cos(lean), aside - sway0 * .4 + 9.4 * Math.sin(lean), J.hipC[2] + 9.4 * Math.cos(tilt) * Math.cos(lean) + breath * .5 + .35 * (heave + pant)];
     this.headYaw = yaw;   // (where its head is turned now: the BODY CONTRACT's headYaw)
     J.neck = V.add(J.shC, [2.2, 0, 2 + 2 * swim]);   // (afloat its head and crown held up out of the water)
     const hd = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], up = [-Math.sin(pitch) * Math.cos(yaw), -Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch)];
@@ -172,15 +184,16 @@ class DanRig {
     // reaches forward flat-footed and pushes off the toes; in the air they trail behind, then swing under it to land
     for (const sd of [-1, 1]) {
       const k = sd < 0 ? 'L' : 'R', p = ph + (sd > 0 ? Math.PI : 0), stride = 6 * run, spread = 4.4 + 1.2 * low + .9 * rear + 1.2 * W.impale + .6 * whirl + .5 * hatch;
-      let foot = [.5 + Math.sin(p) * stride - low * .8 + 3 * sit + (sd > 0 ? .8 * tap : 0), sd * (spread + .6 * sit), Math.max(0, Math.cos(p)) * 3.2 * run + (sd > 0 ? Math.max(0, Math.sin(t * 8.5)) * 1.6 * tap : 0)];   // (a talon tapping; seated, the feet forward)
+      let foot = [.5 + Math.sin(p) * stride - low * .8 + 3 * sit + more('foot' + k, 0), sd * (spread + .6 * sit + more('foot' + k, 1)), Math.max(0, Math.cos(p)) * 3.2 * run + more('foot' + k, 2)];   // (seated, the feet forward)
       const hip = [J.hipC[0] - sd * 3.2 * Math.sin(tw * .3), J.hipC[1] + sd * 3.2, J.hipC[2]];
       foot = V.lerp(foot, [lerp(-5.5, 3.5, down), sd * lerp(3, 4.2, down), hipZ - lerp(10.5, 7.5, down)], air);
       foot = V.lerp(foot, [J.hipC[0] - 1.5 - sd * 1.6 * W.die, sd * (8 - (sd < 0 ? 2.5 * W.die : 0)), 0], fall);   // splayed when it falls (dead, one leg drawn in)
       const beat = Math.sin(kick + (sd > 0 ? Math.PI : 0));
       foot = V.lerp(foot, [J.hipC[0] - 14.5 + 1.8 * beat, sd * 3.8, -2.6 + 1.5 * beat], swim);   // afloat: trailing under the water, kicking in turn
       if (dangle > 0) { const g = t * 4.2 + (sd > 0 ? Math.PI : 0), dn = [-1.8 + 1.5 * Math.sin(g), sd * 3.4, -14.2 + 1.1 * Math.cos(g)], sn = rs * swing, cs = 1 - (1 - rc) * swing; foot = V.lerp(foot, [J.hipC[0] + dn[0] * cs - dn[2] * sn, dn[1], J.hipC[2] + dn[2] * cs + dn[0] * sn], dangle); if (this.z >= 0) foot[2] = Math.max(foot[2], 0); }   // hanging: the legs loose under it, treading the air
-      const ma = lerp(lerp(33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit, -76 + 12 * beat, swim), 12 - 30 * ra * swing, dangle) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
-      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall - swim, sd * (.25 + fall + .5 * swim), .3 - .25 * fall - 1.3 * swim + .4 * dangle]);   // (fallen, the knees splay out to the sides instead of standing over its back)
+      for (const m of O) { const o = m.P, f = o['foot' + k] || o.feet, a = o.add && (o.add['foot' + k] || o.add.feet); if (f) foot = V.lerp(foot, [f[0], sd * f[1], f[2]], m.w); if (a) foot = V.add(foot, [a[0] * m.w, sd * a[1] * m.w, a[2] * m.w]); }   // (a row's: where it stands, or its feet off the floor)
+      const ma0 = lerp(lerp(33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit, -76 + 12 * beat, swim), 12 - 30 * ra * swing, dangle), ma = (heel ? lerp(ma0, heel[0], heel[1]) : ma0) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
+      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [knees[0], sd * knees[1], knees[2]]);   // (fallen, the knees splay out to the sides instead of standing over its back)
       J['hip' + k] = hip; J['knee' + k] = knee; J['hock' + k] = hock; J['foot' + k] = V.add(hock, V.sub(foot, hockT));
     }
     // arms: the wrist (where the scythe grows) goes where the poses blend it, the elbow is solved by IK so the arm keeps
@@ -205,13 +218,8 @@ class DanRig {
       pose([4.5, 1.5, -3.5], -51, 10, W.drink * .8);                     // hunched over the draught
       pose([2.2, 4.6, -3.2], -28, 44, W.hurt * .7);                      // a flinch: jerked up to cover
       if (sd > 0) pose([2.5, 5.5, 9.5], 60, 70 + 15 * Math.sin(t * 7), W.wave);   // a slow wave of one scythe
-      // the hero's moves (24-moves.js)
-      pose([.5, 7, 9.5], 72, 55, st);                                    // a stretch: raised high and wide
-      pose([5, -1.2, -1.5], 38, -62, tap * .9);                          // impatient: folded across the chest, a talon tapping
-      const bk = Math.sin(t * 1.3) * .2 + Math.sin(t * 2.9) * .06;
-      pose([.5, 10.5, sd * bk * 8], -8 + sd * bk * 30, 92, ba);           // along a narrow way: out wide, tipping one way and the other
-      { const a = this.wheel + (sd > 0 ? 0 : 2.5); pose([1 + 3 * Math.cos(a), 8, 3 + 3 * Math.sin(a)], 30 + 25 * Math.sin(a), 70, te); }   // at a drop: spread, wheeling
-      pose([3, 3.2, -8.5], -80, 12, pa);                                 // out of breath: hanging, the tips near the floor
+      // the hero's moves (24-moves.js): the idle's rows, then those no row's names can tell
+      for (const m of U) { const a = m.P['arm' + k] || m.P.arms; if (a) pose(a, a[3], a[4], (sd < 0 ? m.l : m.r) * live * (a[5] === undefined ? 1 : a[5])); }   // (a sixth number: how far they go there)
       pose([5.5, 3.6, -7.5], -70, 12, sit);                              // sitting: rested on the floor before it
       pose([5 + .8 * Math.sin(kick + (sd > 0 ? Math.PI : 0)), 4.2, 1.6], -14, 163, swim);   // afloat: folded, mantis-wise, the wrists up by the jaw, the blades back along its flanks
       // a keg: low, the wrists at its sides, the blades down along them; up, the forearms raised and the blades crossed
@@ -239,6 +247,11 @@ class DanRig {
       }
       pose([3.5, 8.6, -3], -3, 78, fall);                                // fallen: the scythes splayed on the floor
       if (sd < 0) pose([6.5, 1.5, -2.5], -4, -34, fall * W.die);         // dead: one folded under it
+      for (const m of O) {   // its moves' rows, last: from the shoulder (arms), or where a hand holds something, from the feet (hands); a blow of its own takes them back (l, r)
+        const o = m.P, w = sd < 0 ? m.l : m.r, a = o['arm' + k] || o.arms, h = o[k] || o.hands, A = o.add && (o.add['arm' + k] || o.add.arms);
+        if (a) pose(a, a[3], a[4], w * (a[5] === undefined ? 1 : a[5])); if (h) pose(fromSh([h[0], sd * h[1], h[2]]), h[3] === undefined ? pi : h[3], h[4] === undefined ? ya : h[4], w);
+        if (A) { wr = V.add(wr, [A[0] * w, sd * A[1] * w, A[2] * w]); pi += (A[3] || 0) * w; ya += (A[4] || 0) * w; }
+      }
       const near = Math.hypot(wr[0], wr[1], wr[2]); if (dangle > 0 && near < 2) wr = near > .01 ? V.mul(wr, 2 / near) : [2, 0, 0];   // (swinging up to what it holds, a wrist may pass by the shoulder itself, where no elbow fits)
       const [el, hand] = E.ik3(sh, V.add(sh, wr), 6.4, 5.6, [-.6, sd * .8, -.25]);
       let P = pi * E.DEG; const Y = ya * E.DEG, L = this.o.bladeLen, lo = -1 - this.z;
@@ -251,13 +264,20 @@ class DanRig {
     // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props, it
     // lifts as a counterweight over an impaling blow, and it trails wide behind a turn or the whirl
     const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
-    J.tail0 = root;   // (read as 'tail' + (i - 1), in the drawing)
+    J.tail0 = root; const lash = more('tail', 2);   // (read as 'tail' + (i - 1), in the drawing)
     for (let i = 1; i <= 5; i++) {
-      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * te + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
+      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * lash + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
       const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
       if (dangle > 0) { const dn = [-.8 * i + .5 * Math.sin(t * 2.4 - i * .6) * i * .5, 0, -3 * i], sn = rs * swing, cs = 1 - (1 - rc) * swing, q = [root[0] + dn[0] * cs - dn[2] * sn * .8, root[1] + lat * .5, root[2] + dn[2] * cs + dn[0] * sn]; if (this.z >= 0) q[2] = Math.max(q[2], .6); for (let k = 0; k < 3; k++) p[k] = lerp(p[k], q[k], dangle); }   // (hanging: the tail straight down under it)
+      for (const m of O) for (const T of [m.P.tail, m.P.add && m.P.add.tail]) if (T) { p[2] = Math.max(1 - this.z, p[2] + T[0] * Math.pow(i / 5, 1.3) * m.w); p[1] += (T[1] * i * i / 25 + Math.sin(t * 9 - i * .8) * i * .6 * T[2]) * m.w; }
       J['tail' + i] = p;
     }
+    if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces; nothing of it goes into the floor
+      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = .4 - this.z;
+      for (const k in J) if (/^(dir|bladeDir)/.test(k)) J[k] = turn(J[k]); else { const q = V.add(c, turn(V.sub(J[k], c))); J[k] = q[2] < low ? [q[0], q[1], low] : q; }
+      this.hd = turn(this.hd); this.up = turn(this.up); this.hs = turn(this.hs);
+    }
+    if (quiver > 0) { let i = 0; for (const k in J) if (!/^(dir|bladeDir|foot)/.test(k)) J[k] = [J[k][0], J[k][1] + quiver * Math.sin(t * 74 + i++ * .4), J[k][2]]; }
     if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
     this.bones = DAN_BONES;
     this.J = J;
@@ -316,7 +336,7 @@ class DanRig {
     const ripe = this.ripe;
     for (let i = 0; i < DAN_SACS; i++) {
       const sd = i % 2 ? 1 : -1, j = i >> 1, c = V.add(hipC, [-1.2 + j * 1.5, sd * (4.4 + (j === 1 ? .9 : 0)), -1.6 + (j === 1 ? 1.4 : 0) - j * .3]);
-      const P = S(c), full = clamp(ripe - i, 0, 1), r = (1.25 + .55 * full) * k * (1 + .14 * Math.sin(this.t * 6 + i) * this.W.pant), pulse = full > 0 ? .5 + .5 * Math.sin(this.t * 3 + i) : 0;
+      const P = S(c), full = clamp(ripe - i, 0, 1), r = (1.25 + .55 * full) * k * (1 + .14 * Math.sin(this.t * 6 + i) * this.heave), pulse = full > 0 ? .5 + .5 * Math.sin(this.t * 3 + i) : 0;
       add(P[2] + .03, () => {
         if (full > .5) px.disc(g, P[0], P[1], r + O, LN);
         px.disc(g, P[0], P[1], r, full > .5 ? E.mix(C.sac, C.ripe, full) : C.sac);
@@ -360,7 +380,7 @@ class DanRig {
     }
     // the head: a long skull under a pale brow plate, a jaw that drops when it roars, a crown of bone horns, violet eyes
     // on whichever sides the camera sees, tendrils under the jaw
-    const Hh = S(J.head), hd = this.hd, up = this.up, hs = this.hs, roar = this.W.cheer, open = .15 + .85 * Math.max(roar, this.W.rear * .5, this.W.hurt * .6, this.W.pant * (.45 + .25 * Math.sin(this.t * 6)));   // (panting, its maw hangs open)
+    const Hh = S(J.head), hd = this.hd, up = this.up, hs = this.hs, roar = this.W.cheer, open = .15 + .85 * Math.max(roar, this.W.rear * .5, this.W.hurt * .6, this.jaw);   // (panting, its maw hangs open)
     const at = (f, v, s = 0) => V.add(J.head, [hd[0] * f + up[0] * v + hs[0] * s, hd[1] * f + up[1] * v + hs[1] * s, hd[2] * f + up[2] * v]);
     const dH = Hh[2];
     { const a = S(at(.6, -.6)), b = S(at(4.4, -1)), c = S(at(3.6, -1.6 - open * 1.9)); add(dH - .06, () => px.poly(g, [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]], C.maw)); }   // the maw, behind the jaw
@@ -376,7 +396,7 @@ class DanRig {
         const e = S(at(2, .45, sd * 1.45)); if (e[2] < dH - .25) continue;
         const r = Math.max(1, Math.round(k * .6));
         px.rect(g, e[0] - (r >> 1) - 1, e[1] - (r >> 1), r + 2 + (k > 1.5 ? 1 : 0), r, C.vein);
-        if (!(this.W.doze > .6)) px.rect(g, e[0] - (r >> 1), e[1] - (r >> 1), r + (k > 1.5 ? 1 : 0), r, C.eye);   // (dozing, its eyes dim)
+        if (!(this.W.doze > .6 || this.dark > .6)) px.rect(g, e[0] - (r >> 1), e[1] - (r >> 1), r + (k > 1.5 ? 1 : 0), r, C.eye);   // (dozing, its eyes dim)
       }
       const wig = this.t * 6, fan = .5 + .6 * roar + .5 * this.W.rear;   // the tendrils of the maw (they fan out when it roars)
       for (let i = -1; i <= 1; i++) { const a = S(at(3, -1.7 - open, i * .6)), b = S(at(3.4 + Math.sin(wig + i) * .4, -3.7 - open - fan * 1.4, i * (.9 + fan))); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }

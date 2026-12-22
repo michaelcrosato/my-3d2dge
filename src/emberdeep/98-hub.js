@@ -288,7 +288,7 @@ function hubFrame(b, h = ED.hero) {
   T.last = { depth, x: h.x, y: h.y, z };
   const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
   for (const k in s) {
-    if (HUB_OWN.has(k) || MOV_GHOSTED.has(k)) continue;   // (a move's keys travel as g)
+    if (HUB_OWN.has(k) || MOV_ghosted(k)) continue;   // (a move's keys travel as g)
     const v = s[k], n = HUB_RS[k] || (!HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null);
     if (!n || v == null || v === false) continue;
     if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100); } else if (typeof v === 'string') f[n] = v.slice(0, 24);

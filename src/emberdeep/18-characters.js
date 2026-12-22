@@ -30,6 +30,7 @@
  *   ghostFields: [names]               the hero's own fields its body reads (Dan's brood, Codex's manuscript), sent with
  *                                      each frame of a 52in1 ghost race so the other copies' ghost of him wears them too
  *                                      (98-hub.js; a body is otherwise posed from its rig state alone)
+ *   poses: { row id: a pose }          its own poses for the moves' rows (one row a move, below), over what a row itself has under its id
  *   ownLayers: true                    the body animates its own dodge, potion and wounds: the Wanderer's layers (the
  *                                      somersault, the IK flask, the hand to the side, footsteps, settling the cape) are skipped
  *   clips: false                       no captured clips (96-hero-clips.js); a Humanoid hero plays them by default
@@ -45,9 +46,13 @@
  * (all of them, whatever its moves say: the game's own hero swims, hangs and carries with any body).
  *   update(dt, s)          pose it for this step. s: { x, y, z, vx, vy, facing, run, dash, air, hurt, down, pose, stance,
  *                          expr, attack: { spec, phase: 'wind' | 'active' | 'recover', u } } plus whatever its own skills
- *                          pass (unknown keys are ignored). It sets x, y, z and facing from s and advances t and phase.
+ *                          pass. It sets x, y, z and facing from s and advances t and phase.
  *                          mass, where s says it: its springs and weights run on dt / Math.sqrt(mass), t and phase on dt.
- *                          The hero's moves (24-moves.js) add keys a body must show, each eased in and out (the
+ *                          Everything else a body can be told is a move with a row of its own (one row a move, below),
+ *                          a custom body asks for the ones to show at the top of update: if (rowStill(this, s, dt))
+ *                          return; then rowStep(this, key, s, dt, ...), whose state it goes by, and lays their poses over
+ *                          its own (names: the ones it reads; a move it has no pose for reaches it as the nearest it has).
+ *                          Those of 24-moves.js: each eased in and out (the
  *                          Humanoid's are engine section 17g's; checkRig holds a body to every one): lookAt (where the
  *                          head turns: a world point [x, y, z], a thing, { yaw, pitch }: MOV_lookYaw and MOV_lookPitch
  *                          read it for a custom body; only the head turns, never a hand or tip(): skills fire from
@@ -83,6 +88,7 @@
  *                          Humanoid's comes from its build: MOV_gripOf, 24-moves.js); the game keeps that point on the rope
  *   bones (optional)       pairs of joint names that keep their length ([['hipL', 'kneeL'], ...]): the character sheet
  *                          measures them for stretching (a Humanoid's limbs are measured without it)
+ *   names                  (a custom body) a Set of the names a row's pose may say of it: checkRig holds every row to them
  * ============================================================================= */
 const CHARACTERS = REG.characters;   // (the registry, under the name tools and tests use: __ed.CHARACTERS)
 const characterId = id => (Object.hasOwn(CHARACTERS, id) ? id : 'wanderer');
@@ -115,32 +121,152 @@ def('characters', 'wanderer', {
   saveKey: 'ed:save'   // the original slot: saves from before there were characters are his
 });
 
+/* ---------- one row a move: def('moves', id, { ... }) ----------
+ * What a body does that is no walk, no blow and no cast is said once, in the file of whoever makes it, and read there by all who have to know of it: the
+ * bodies of their own (Codex's, Dan's, a new hero's), CHAR_STATES with checkRig and the character sheet, the ghosts and a shared world's records
+ * (MOV_ghost, 24-moves.js), the gallery's POSES reel (92-gallery.js), MOV.stage and the character test. The Wanderer needs no pose in it: his body is the
+ * engine's Humanoid and wears the engine's words by itself (section 11p; a word of the game's own is an entry of E.ACTIONS for him). A row to copy:
+ *     def('moves', 'shake_off', { state: { shake_off: .5 }, instead: ['hurt'], rate: [14, 6], like: { pose: 'crouch' },
+ *       codex: [[0, { shut: 1, hands: [3, 3, 18] }], [.6, { shut: -.2, hands: [2, 14, 25] }], [1, { shut: 0, hands: [4, 9, 21] }]],
+ *       dan: x => ({ arms: [1, 8, 4 * x, 40, 60], add: { tilt: [-.4 * x, 0] } }), gallery: t => ({ shake_off: t % 1.2 / 1.2 }) });
+ * WHAT SAYS IT
+ *   word      the key of the rig's state that says it (left out: the id): true, a number or a word. Nothing, false and 0 are off (say .0001 for a start)
+ *   when      s => what it is now, or nothing: where one key does not tell (s => s.down && s.lie === 'face')
+ *   side      true: the number's sign is a side. The poses are written for + (to its right) and turned over for -
+ *   state     the state it is tried and drawn in: its line of CHAR_STATES. secs (.6): held so long first; vs: the same state without it ({}: idle)
+ *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below)
+ *   entry     a word on its way: the entry of E.ACTIONS that draws it on the Wanderer, who is asked for it once the engine has it (and it answers a word)
+ * HOW IT SHOWS on a body of its own (codex, dan, or another character's id: a pose; a new hero may bring his own for any row: poses, his entry)
+ *   a pose    names and numbers, { hands: [7, 4, 21], nod: .3, add: { z: -2 } }: where each part goes, whatever it was doing; what stands in add is
+ *             added to what it is doing (so it goes over a run, a hit). Or keys along the number, [[0, pose], [.4, pose, ease], [1, pose]], the same names in
+ *             each. Or (x, t, s, rig, m) => either: x the number (its size, where it has a side; 1 for true and a word), t the seconds since it came,
+ *             m an object of its own to keep something in. As it goes out the state says it no more: read x, not s
+ *   like      what a body with no pose for it is told instead, the nearest that every body has: { pose: 'crouch' }, or (v, s) => such words. Say it always:
+ *             a new hero's body has nothing else (hurt, down, air, flail, dash, sit, doze, teeter, balance, pant, stretch, hold, toss, hang, swing, reach,
+ *             swim, pose 'kneel' 'crouch' 'cast' 'cheer' 'block', any attack)
+ *   much      x => how much of it shows, 0 to 1 (left out: one pose goes by its number, keys and a function show whole). rowMuch: all of it down to a third
+ *   rate      how fast it comes and goes, by the second (8: in an eighth of one): a number, [in, out], or { codex: ..., dan: ... }
+ *   rank      1. A higher one is laid over a lower, a later in file order over an earlier: what it says wins, what it leaves unsaid stays (a stab from a
+ *             seat says one arm). 0: the idle's, under all else the body does
+ *   gives     'hands': a blow, an aim or a cast has the hands at once (a skill leaves from them: D174), and the body by two thirds. 'all': so does a
+ *             roll, a hit or a fall, and it is gone (the idle's). 'none': the hands hold something and stay on it
+ *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place
+ *   still     true: it is held as it was caught, and only trembles (rowStill)
+ *   step      (rig, s, dt) => what a body must remember of it whether it shows or not
+ * THE NAMES. Both bodies (world units from its feet, radians; heights as it stands at rest, its hover and its breath go on under them):
+ *   hands, L, R   both hands, or one: [ahead, out to its own side, up]. A scythe: [ahead, out, up, the blade's pitch, how far it turns out], degrees
+ *   z, at         how high its middle is (Codex's folio 20, Dan's hips 13; said, it neither hovers nor breathes), and where: [ahead, right]
+ *   tilt          [ahead, to its right] from upright (Codex's folio 0, Dan's back .5; 1.5 is flat on its face); turn: round to its right
+ *   over          head over heels, ahead: a whole turn is 6.28
+ *   nod, look     its head down, and to its right; shake: a tremble, units (.3 shows); dark: 1, its eyes shut (Codex: its light out too)
+ *   Codex: shut (0 open, 1 closed, below 0 bent back), wide (its covers and its leaves), quill [ahead, right, up] and palm (the left hand's fingers), directions;
+ *          gripL, gripR (0 open, 1 a fist); mask [ahead, right, up] off its place, cock: tipped to its right; halo [wider, how fast it turns, tipped back];
+ *          leaves [wider, how fast, higher], shed (1: they lie on the floor); quick: how many times quicker its folio follows (1; a blow 3)
+ *   Dan:   arms, armL, armR: the wrist from its shoulder [ahead, out, up] and the blade's two angles, as hands (a sixth number: how far it goes there, 1);
+ *          feet, footL, footR [ahead, out, up], knees: the way they bend, heel: how far its long foot leans back, degrees (33 standing, 90 flat);
+ *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
+ *          panting), idle: 1 (it sways as at rest under it)
+ *   All of it is laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have.
+ * WHO ELSE SEES IT
+ *   ghost     numbers, true and words of the state reach the other screens by themselves; a list does not. { keys: the keys this carries, pack(s, head) =>
+ *             [numbers] or null, open(numbers, head, at) => those keys again, code: a number (left out: the id) }
+ *   held      what is in its hands on the other screens (hold: a keg). (g, x, y, o) => paints it there with its foot's middle at x, y of that canvas,
+ *             and gives the rectangle [x, y, w, h]; o: { rig, s, view, zoom, head, v: what the row's word says, race: true in a ghost race (each plays
+ *             a world of his own), false in a shared one, where the thing itself may be drawn already }. null: nothing. The highest rank's that is on
+ *   gallery   its entry in the POSES reel: a state, or t => one. Its words are lines: gallery.pose.<id>.name and .desc, in the part's own lines file
+ *   stage     how MOV.stage(name) begins it in play, and what the character test holds each hero to: { name (the id), depth: where a level has it, act: the
+ *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun }, or a list of them. He ends on open
+ *             floor, on his feet, his blade in his hand, every joint a number; holds(h, act) => how high over the ground what his hands hold is, or null
+ * ------------------------------------------------------------------------------------------------ */
+const ROWS = [];   // every row, the lowest rank first: as they are laid
+const ROW_FIELDS = new Set('id word when side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
+REG_ON.moves = M => {
+  if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
+  if (M.state) CHAR_STATES.push([M.id.replace(/_/g, ' '), M.state, M.secs || .6, M]);
+};
+/** all of a pose while its number is over a third, then it lets go (much: an ailment's number dies away) */
+const rowMuch = x => { const u = clamp(x / .35, 0, 1); return u * u * (3 - 2 * u); };
+/** what state s says of row M: a number, true or a word; null: nothing */
+const rowIs = (M, s) => { const v = M.when ? M.when(s) : s[M.word || M.id]; return v === undefined || v === null || v === false || v === 0 || v === '' ? null : v; };
+/** a body's own pose for row M (its hero's entry's, else the row's under the body's key), or undefined; key: the body's (CodexRig: 'codex') */
+const rowPose = (M, rig, key = rig.rowKey) => { const C = rig.hero && CHARACTERS[rig.hero.character]; return (C && C.poses && C.poses[M.id]) || (key ? M[key] : undefined); };
+const ROW_PAIR = { L: 'R', R: 'L', armL: 'armR', armR: 'armL', footL: 'footR', footR: 'footL', gripL: 'gripR', gripR: 'gripL' }, ROW_ASIDE = new Set(['at', 'tilt', 'quill', 'palm', 'mask', 'tail']), ROW_ROUND = new Set(['turn', 'look', 'cock']);   // (turned over: what changes places, whose second number is a side, and what turns)
+/** a pose turned over: what was on its right on its left */
+function rowOver(P) {
+  const Q = {}; for (const k in P) { const v = P[k]; Q[ROW_PAIR[k] || k] = k === 'add' ? rowOver(v) : ROW_ASIDE.has(k) ? v.map((x, i) => (i === 1 ? -x : x)) : ROW_ROUND.has(k) ? -v : v; } return Q;
+}
+/** from pose A to pose B by w; a name only one of them has is that one's */
+function rowMix(A, B, w) {
+  if (w >= 1) return B; const Q = Object.assign({}, A);
+  for (const k in B) Q[k] = !(k in A) ? B[k] : k === 'add' ? rowMix(A.add, B.add, w) : Array.isArray(B[k]) ? B[k].map((v, i) => lerp(A[k][i], v, w)) : lerp(A[k], B[k], w); return Q;
+}
+/** row M's vs for a body that has no pose for it: less the words it is told in its place */
+const rowLess = (M, s) => { const L = typeof M.like === 'function' ? M.like(1, s) : M.like, o = {}; for (const k in M.vs || {}) if (!(k in L)) o[k] = M.vs[k]; return o; };
+/** a row's pose at one moment: its function asked, its keys read at x */
+function rowAt(P, x, t, s, rig, m) {
+  if (typeof P === 'function') P = P(x, t, s, rig, m); if (!Array.isArray(P)) return P;
+  let i = 0; while (i < P.length - 1 && x > P[i + 1][0]) i++; const [a, A] = P[i], K = P[i + 1];
+  return !K || x <= a ? A : rowMix(A, K[1], (K[2] || E.ease.inOut)((x - a) / (K[0] - a)));
+}
+/**
+ * The rows a body of its own shows this step (CodexRig's, DanRig's and a new one's update call it once). key: the name its poses stand under in a row;
+ * s: the state it was told; dt: the step; blow: a blow or a skill of its own has its hands now (an aim and pose 'cast' do by themselves); left: the flask
+ * has the left one; slow: the step as a body of its mass lives it (dt / sqrt(mass): its weights'). -> { s: the state to pose it by (without what the rows
+ * put aside, with the nearest words where it has no pose of its own), under: [the idle's], over: [the rest] }, each { M: the row, P: its pose now, w: how
+ * much of it shows, l, r: how much of its left and its right hand }, in the order they are laid
+ */
+function rowStep(rig, key, s, dt, blow = false, left = false, slow = dt) {
+  const T = rig.rowT || (rig.rowT = new Map()), out = rig.rows || (rig.rows = { s, under: [], over: [] }), aims = blow || !!(s.attack || s.point || s.pose === 'cast'), busy = aims || !!(s.dash || s.hurt || s.down); let st = s;
+  rig.rowKey = key; out.under.length = out.over.length = 0;
+  for (const M of ROWS) if (M.like && !rowPose(M, rig, key)) { const v = rowIs(M, s); if (v !== null) st = Object.assign(st === s ? Object.assign({}, s) : st, typeof M.like === 'function' ? M.like(v, s) : M.like); }   // (no pose of its own: the nearest it has)
+  const told = st;
+  for (const M of ROWS) {
+    if (M.step) M.step(rig, s, dt);
+    const v = rowIs(M, told); let q = T.get(M); if (v === null && !q) continue;
+    const P = rowPose(M, rig, key); if (!P) continue;
+    if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: 1, hr: 1, t: 0, x: 0, side: 1, on: false, m: {} });
+    if (v !== null) {
+      if (!q.on) q.t = 0; const n = typeof v === 'number' ? v : 1; q.x = M.side ? Math.abs(n) : n; q.side = M.side && n < 0 ? -1 : 1;
+      if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of M.instead) st[k] = undefined; }
+    }
+    q.on = v !== null; q.t += dt;
+    const all = M.gives === 'all' && busy, free = M.gives !== 'none', one = typeof P === 'object' && !Array.isArray(P), to = !q.on || all ? 0 : (M.much ? M.much(q.x) : one ? clamp(q.x, 0, 1) : 1) * (free && aims ? .35 : 1);
+    let R = M.rate; if (R && typeof R === 'object' && !Array.isArray(R)) R = R[key]; if (R === undefined) R = 8;
+    q.W = approach(q.W, to, slow * (all ? 30 : Array.isArray(R) ? R[to > q.W ? 0 : 1] : R));
+    q.hl = approach(q.hl, free && (aims || left) ? 0 : 1, dt * (free && (aims || left) ? 30 : 12)); q.hr = approach(q.hr, free && aims ? 0 : 1, dt * (free && aims ? 30 : 12));
+    if (q.W <= 0 && !q.on) { T.delete(M); continue; }
+    q.P = rowAt(P, q.x, q.t, told, rig, q.m); if (q.side < 0) q.P = rowOver(q.P); q.w = q.W; q.l = q.W * q.hl; q.r = q.W * q.hr;
+    (M.rank > 0 ? out.over : out.under).push(q);
+  }
+  out.s = st; return out;
+}
+/** a body held as it was caught (a row with still: frozen): it goes where it is told, all of a piece, and only trembles, the more the less there is of
+ *  what holds it. True while it is: its update has nothing more to do. chains: lists of world points that go with it (Codex's bookmarks) */
+function rowStill(rig, s, dt, chains = []) {
+  let v = null; for (const M of ROWS) if (M.still) { const q = rowIs(M, s); if (q !== null) v = q === true ? 1 : +q || 1; }
+  const F = rig.rowF; if (v === null || s.down || s.pose === 'die') { if (F) { rig.J = F.J; rig.rowF = null; } return false; }
+  const f = F || (rig.rowF = { J: rig.J, v, t: 0, k: 0 }), x = s.x || 0, y = s.y || 0, z = s.z || 0, a = E.angDiff(rig.facing, s.facing || 0), c = Math.cos(a), n = Math.sin(a);
+  for (const l of chains) for (const p of l || []) { const dx = p[0] - rig.x, dy = p[1] - rig.y; p[0] = x + dx * c - dy * n; p[1] = y + dx * n + dy * c; p[2] += z - rig.z; }
+  rig.x = x; rig.y = y; rig.z = z; rig.facing = s.facing || 0; rig.state = s; rig.events = [];
+  f.t += dt; if (f.v - v > 1.5 * dt + .003 || s.hurt) f.k = .16; f.k = Math.max(0, f.k - dt); f.v = v;   // (a wrench at it, a blow: it shudders)
+  const q = Math.max(f.k > 0 ? .6 : 0, .5 * clamp(1 - v / .3, 0, 1)) * (game.reduceMotion ? .4 : 1); if (!(q > 0)) { rig.J = f.J; return true; }
+  const J = rig.J = {}, dy = q * Math.sin(f.t * 74), dx = q * .5 * Math.sin(f.t * 61 + 1); for (const k in f.J) { const p = f.J[k]; J[k] = !Array.isArray(p) || /^(dir|bladeDir|foot)/.test(k) ? p : [p[0] + dx, p[1] + dy, p[2]]; }
+  return true;
+}
+
 /* ---------- checking a body against the contract ---------- */
 /** the states a body is checked and drawn in (checkRig, tools/ed-sheet.mjs): [label, rig state, seconds to hold it, o].
- *  o, the hero's moves' rows (24-moves.js): move (the body must answer it: one of hipC, shC, head, handL, handR, and the
- *  feet where it has them, more than a unit from where it stands at idle, or in o.vs, the same state without the move),
- *  look (the head must turn, headYaw, and no hand and no tip() move with it), below (its joints may go under the floor:
- *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too; one with hang for both
- *  hands at the lip (hangZ, within 3) and the hips 8 under them; one with swing for both hands on the rope (within 3 of
- *  gripZ over its place) */
+ *  o, a move's row of its own (above), which adds itself here: the body must answer it (one of hipC, shC, head, handL, handR, and the
+ *  feet where it has them, more than a unit from where it stands at idle, or in vs, the same state without the move);
+ *  look: true (the head must turn, headYaw, and no hand and no tip() move with it), below: true (its joints may go under the floor:
+ *  it lies in water), sunk: 3 (its hips at least that far under idle's), grip(s, rig, head) => { up: how high over its feet both hands are, within 3; on: true,
+ *  straight over its place, within 4; under: 8, its hips that far under them at the least; what: its name in the report } */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
   ['follow-through', { attack: E.move('slash', .5, 'recover') }, .2], ['cast', { pose: 'cast' }, .5], ['guard', { stance: 'guard' }, .5],
   ['hurt', { hurt: true, expr: 'wince' }, .2], ['knocked down', { down: 1 }, 1], ['death', { pose: 'die', expr: 'wince' }, 2.2],   // (not words: the states' labels, for checkRig's report and the character sheet)
-  ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6],
-  // the hero's moves (24-moves.js), G-1 lively: every body shows each (not words: the states' labels)
-  ['look about', { lookAt: { yaw: .9, pitch: 0 } }, .6, { look: true }], ['stretch', { stretch: 1 }, .6, { move: true }], ['tap', { pose: 'hips', tap: true }, .6, { move: true, vs: { pose: 'hips' } }],   // (not words: the states' labels)
-  ['sit', { sit: true }, 1, { move: true }], ['doze', { sit: true, doze: true }, 1.5, { move: true, vs: { sit: true } }], ['teeter', { teeter: 1, expr: 'shout' }, .6, { move: true }],   // (not words: the states' labels)
-  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }],   // (not words: the states' labels)
-  // G-2: knocked off its feet, a keg in its hands and thrown (not words: the states' labels)
-  ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
-  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
-  // G-3: swimming, going ahead at its stroke
-  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }],   // (not words: the states' labels)
-  // G-4: the void: hanging at a lip, on a rope, down a line (not words: the states' labels)
-  ['hang', { hang: true, hangZ: 26 }, .5, { move: true }], ['rope swing', { swing: .8 }, .5, { move: true }],   // (not words: the states' labels)
-  ['zip line', { swing: -.3, swingMove: false, vx: 120 }, .5, { move: true, vs: { vx: 120 } }]   // (not words: the states' labels)
+  ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6]
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -161,30 +287,42 @@ function checkRig(make, o = {}) {
   const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 };
   tryIt('update', () => rig.update(0, Object.assign({ facing: 0 }, base)));
   for (const k of CHAR_JOINTS) if (!fin(rig.J && rig.J[k])) say('j:' + k, 'J.' + k + ' is missing or not three numbers after update()');   // (not words: checkRig's report, for a character's maker)
+  for (const M of ROWS) for (const k in M) if (!ROW_FIELDS.has(k) && !CHARACTERS[k]) say('row:' + M.id + k, 'def(\'moves\', \'' + M.id + '\') says "' + k + '", which nobody reads (18-characters.js, one row a move)');   // (not words: checkRig's report, for a character's maker)
   if (!(rig.o && rig.o.size > 0)) say('size', 'o.size is missing (the body\'s scale, 1 for a hero)');   // (not words: checkRig's report, for a character's maker)
   // every state, held long enough for eased weights to settle, at two facings
-  const states = o.states || CHAR_STATES;
+  const states = o.states || CHAR_STATES, custom = !(rig instanceof E.Humanoid);
   for (const [label, st, hold, mv] of states) for (const facing of [0, 2.2]) {
     rig = tryIt('building the body', make); if (!rig) break;   // (not words: checkRig's report, for a character's maker)
-    const s = Object.assign({ facing }, base, st), steps = Math.max(1, Math.round((hold || .5) * 60));
+    if (mv && !custom && (mv.still || (mv.entry && !(E.ACTIONS[mv.entry] && E.ACTIONS[mv.entry].word)))) continue;   // (a word on its way: the engine has no pose for it yet; what holds him as he was caught is the engine's)
+    const s = Object.assign({ facing }, base, st), steps = Math.max(1, Math.round((hold || .5) * 60)), own = mv && custom ? rowPose(mv, rig) : null;
+    if (own) for (const x of [0, .25, .5, .75, 1]) {   // (its pose says only names this body knows, each a number or a list of them)
+      const P = tryIt(label + ': its pose', () => rowAt(own, x, .3, s, rig, {})); if (!P) continue;   // (not words: checkRig's report, for a character's maker)
+      for (const Q of [P, P.add || {}]) for (const k in Q) if (k !== 'add' && !(rig.names && rig.names.has(k))) say('name:' + label + k, label + ': its pose says "' + k + '", which this body does not know (it knows ' + [...(rig.names || [])].join(', ') + ')');   // (not words: checkRig's report, for a character's maker)
+        else if (k !== 'add' && ![].concat(Q[k]).every(Number.isFinite)) say('num:' + label + k, label + ': its pose\'s ' + k + ' is not a number or a list of numbers');   // (not words: checkRig's report, for a character's maker)
+    }
     // a move's row: the same body without the move beside it, on the same clock (a body may start breathing anywhere); a
-    // look's: the same body looking ahead
-    const ref = mv && (mv.move || mv.look) ? tryIt('building the body', make) : null, rs = ref && Object.assign({ facing }, base, mv.move ? mv.vs || {} : Object.assign({}, st, { lookAt: null }));   // (not words: checkRig's report, for a character's maker)
+    // look's: the same body looking ahead; for a body that shows the nearest it has (like) less what that says
+    const ref = mv && (mv.move || mv.look) ? tryIt('building the body', make) : null, rs = ref && Object.assign({ facing }, base, mv.move ? (custom && mv.like && !own ? rowLess(mv, st) : mv.vs || {}) : Object.assign({}, st, { lookAt: null }));   // (not words: checkRig's report, for a character's maker)
     if (ref && typeof rig.t === 'number' && typeof ref.t === 'number') ref.t = rig.t;
+    if (mv && mv.still && custom) {   // (held as it was caught: out of a run, every joint as it was then)
+      const go = Object.assign({}, s, { vx: 60, run: 1 }); for (const k in st) go[k] = undefined; for (let i = 0; i < 25; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, go));
+      const J0 = JSON.stringify(rig.J); for (let i = 0; i < 20; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (JSON.stringify(rig.J) !== J0) say('still:' + label, label + ': its joints move: it is held as it was caught (still: rowStill in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+      continue;
+    }
     for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => ref.update(1 / 60, rs)); }
     if (!Array.isArray(rig.events)) say('events', 'rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
-    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
-    if (mv && mv.move && st.swim && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
+    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.sunk && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
       const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
-      if (z1 > z0 - 3) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink 3 at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+      if (z1 > z0 - mv.sunk) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink ' + mv.sunk + ' at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     }
-    if (mv && (st.hang || st.swing !== undefined)) {   // (its hands hold the lip, or the rope, wherever its body is)
-      const lip = st.hang ? st.hangZ : MOV_gripOf(rig, head), L = tryIt('hand(\'L\')', () => rig.hand('L')), R = tryIt('hand(\'R\')', () => rig.hand('R')), hz = fin(rig.J && rig.J.hipC) ? rig.worldOffset(rig.J.hipC)[2] : 0;   // (not words: the rig's methods, named in checkRig's report)
-      if (fin(L) && fin(R)) {
-        const off = Math.max(Math.abs(L[2] - lip), Math.abs(R[2] - lip)), out = st.hang ? 0 : Math.max(Math.hypot(L[0], L[1]), Math.hypot(R[0], R[1]));
-        if (off > 3 || out > 4) say('grip:' + label, label + ': its hands are ' + Math.max(off, out).toFixed(1) + ' off the ' + (st.hang ? 'lip it hangs from (hangZ ' + lip + ')' : 'rope (over its place, ' + lip + ' up: gripZ)') + ': see the BODY CONTRACT in 18-characters.js');   // (not words: checkRig's report, for a character's maker)
-        if (Math.min(L[2], R[2]) - hz < 8) say('under:' + label, label + ': its hips are at ' + hz.toFixed(1) + ', its hands at ' + Math.min(L[2], R[2]).toFixed(1) + ': it hangs under them, 8 at least (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.grip) {   // (its hands hold the lip, or the rope, wherever its body is)
+      const G = mv.grip(st, rig, head), L = tryIt('hand(\'L\')', () => rig.hand('L')), R = tryIt('hand(\'R\')', () => rig.hand('R')), hz = fin(rig.J && rig.J.hipC) ? rig.worldOffset(rig.J.hipC)[2] : 0;   // (not words: the rig's methods, named in checkRig's report)
+      if (G && fin(L) && fin(R)) {
+        const off = Math.max(Math.abs(L[2] - G.up), Math.abs(R[2] - G.up)), out = G.on ? Math.max(Math.hypot(L[0], L[1]), Math.hypot(R[0], R[1])) : 0;
+        if (off > 3 || out > 4) say('grip:' + label, label + ': its hands are ' + Math.max(off, out).toFixed(1) + ' off the ' + G.what + ': see the BODY CONTRACT in 18-characters.js');   // (not words: checkRig's report, for a character's maker)
+        if (G.under && Math.min(L[2], R[2]) - hz < G.under) say('under:' + label, label + ': its hips are at ' + hz.toFixed(1) + ', its hands at ' + Math.min(L[2], R[2]).toFixed(1) + ': it hangs under them, ' + G.under + ' at least (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
       }
     }
     if (mv && mv.look && !(Math.abs(rig.headYaw || 0) >= .3)) say('look:' + label, label + ': the head does not turn (headYaw ' + (+(rig.headYaw || 0)).toFixed(2) + ' for a lookAt of ' + JSON.stringify(st.lookAt) + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)

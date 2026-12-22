@@ -55,8 +55,8 @@ def('archetypes', 'dummy', { name: TX('monster.dummy.name'), tags: ['object'], m
 const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['skills', 'bestiary', 'bosses', 'poses', 'moves', 'objects', 'playground', 'clips'], cam: null };   // (each reel's id: its address and its line, gallery.reel.<id>)
 
 /** a pose of the POSES reel: [its name, the rig's state (or t => the state at the reel's time t: a pose that moves), its
- *  caption, its address (the id with dashes: #gallery/poses/hands-on-hips), and true for a move's (24-moves.js: left
- *  out with ?moves=off)] */
+ *  caption, its address (the id with dashes: #gallery/poses/hands-on-hips), and true for a move's (a row of def('moves'):
+ *  left out with ?moves=off)] */
 /** a list in the player's language, its items side by side ("undead, melee"; the reels' traits, places and attacks) */
 const GAL_list = a => a.length ? E.lang.list(a, { type: 'unit', style: 'short' }) : '';
 const GAL_pose = (id, st) => [TX('gallery.pose.' + id + '.name'), st, TX('gallery.pose.' + id + '.desc'), id.replace(/_/g, '-')];
@@ -67,18 +67,8 @@ const GAL_POSES = [
   GAL_pose('hands_on_hips', { pose: 'hips', expr: 'smile' }), GAL_pose('kneel', { pose: 'kneel' }), GAL_pose('crouch', { pose: 'crouch' }),
   GAL_pose('airborne', { air: true }), GAL_pose('dash', { dash: true }), GAL_pose('hurt', { hurt: true, expr: 'wince' }),
   GAL_pose('knocked_down', { down: 1 }), GAL_pose('fall', { pose: 'die' }), GAL_pose('climb', { climb: true, vz: 30 }),
-  // the hero's moves (24-moves.js): what he does left alone, at an edge, on a narrow bridge, out of breath
-  ...[['look_about', t => ({ lookAt: { yaw: 1.1 * Math.sin(t * 1.2), pitch: .15 * Math.sin(t * .7) } })], ['stretch', t => ({ stretch: E.ease.inOut(clamp(1.5 - 1.5 * Math.cos(t * 1.4), 0, 1)) })],
-    ['foot_tap', { pose: 'hips', tap: true }], ['sit', { sit: true }], ['doze', { sit: true, doze: true }],
-    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }],
-    // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
-    ['thrown', t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; }],
-    ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
-    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }],
-    // G-3: swimming on the spot, his strokes quickening and easing (galPool draws the water)
-    ['swim', t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) })],
-    // G-4: the void: hanging at a lip, on a rope, down a line (galGrip draws what he holds)
-    ['hang', t => ({ hang: true, hangZ: GAL_up() - 4, z: 6, expr: 'wince', facing: Math.atan2(-game.view.fy, -game.view.fx) + .5 * Math.sin(t * .6) })], ['rope_swing', t => ({ swing: .55 * Math.sin(t * 2.4), z: 8 })], ['zip_line', t => ({ swing: -.3 + .04 * Math.sin(t * 5), swingMove: false, z: 8, expr: 'shout' })]].map(([id, st]) => GAL_pose(id, st).concat(true))
+  // the moves: a row's own entry (gallery: 18-characters.js, one row a move), in the order they are written
+  ...Object.values(REG.moves).filter(M => M.gallery).map(M => GAL_pose(M.id, M.gallery).concat(true))
 ];
 /** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
 function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
