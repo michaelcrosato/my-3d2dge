@@ -7,7 +7,7 @@ import { load } from '../engine-lib.mjs';
 import { SoftCanvas } from '../soft-canvas.mjs';
 
 const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
-const only = (process.argv[2] || '').split(',').filter(Boolean).map(Number), part = (n, title) => { const on = !only.length || only.includes(n); if (on) console.log(`${n}. ${title}`); return on; };
+const only = /ailments\.mjs$/.test(process.argv[1] || '') ? (process.argv[2] || '').split(',').map(Number).filter(Boolean) : [], part = (n, title) => { const on = !only.length || only.includes(n); if (on) console.log(`${n}. ${title}`); return on; };
 let bad = 0; const check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined && detail !== '' ? ': ' + detail : ''}`); if (!ok) bad++; };
 const DT = 1 / 120, PI = Math.PI, dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), map = new E.TileMap({ rows: Array(30).fill('.'.repeat(60)) }), T = E.AILMENTS, NAMES = Object.keys(T);
 /** a body on open ground, its figure beside it; go(seconds, what it is told, told at each step) */
@@ -17,7 +17,7 @@ const until = (S, c, most = 20) => { const t = S.t; S.go(most, c, q => !q.h.free
 if (part(1, 'asked for nothing')) {
   const S = body(), P = new E.Platformer({ x: 40, z: 16 }); check('nothing ails him, and his figure is told no word of it', S.h.ailing === null && !NAMES.some(n => n in S.last) && !('skin' in S.last) && P.ailing === null && !NAMES.some(n => n in P.rigState()));
   check('a name that is none is told, and refused', S.h.ail('nonsense') === false && warns.some(w => /no ailment "nonsense"/.test(w))); warns.length = 0;
-  check('what he has not cannot be taken off; not carried in another\'s hands', S.h.ail('cold', null) === false && S.h.ails('cold') === 0);
+  check('what he has not cannot be taken off', S.h.ail('cold', null) === false && S.h.ails('cold') === 0); S.h.heldBy = { x: 0, y: 0 }; check('carried in another\'s hands he takes nothing', S.h.ail('cold') === false && !S.h.ailing);
 }
 if (part(2, 'each of the table')) {
   const run = body(); run.go(1, { move: [1, 0] }); const top = run.h.vx;
@@ -37,7 +37,7 @@ if (part(2, 'each of the table')) {
 if (part(3, 'what ends it')) {
   const press = (n, hz) => { const S = body(); S.h.ail(n); let k = 0, told = 0; const t = until(S, () => { const p = Math.floor(S.t * hz) !== Math.floor((S.t - DT) * hz); if (p) k++; if (S.h.struggled) told++; return { jumpPressed: p }; }); return [t, k, S.h.freedBy, told]; }, P = press('stuck', 7), Q = press('frozen', 8);
   check('presses: out of a web in eight or fewer, out of the ice in a third of its time, each told as it takes a piece', P[2] === 'struggle' && P[1] <= 8 && P[0] < 1.2 && P[3] >= P[1] - 1 && Q[0] < T.frozen.time / 2 && Q[2] === 'struggle', `${P[1]} presses, ${P[0].toFixed(2)} s of ${T.stuck.time}, ${Q[0].toFixed(2)} s of ${T.frozen.time}`);
-  const S = body(); S.h.ail('stuck'); const t = until(S, () => ({ move: [Math.sin(S.t * 20) > 0 ? 1 : -1, 0] })); check('and so does the stick, thrown from side to side; held to one side it does nothing', S.h.freedBy === 'struggle' && t < 1.6, t.toFixed(2)); const H = body(); H.h.ail('stuck'); check('', Math.abs(until(H, { move: [1, 0] }) - T.stuck.time) < .02);
+  const S = body(); S.h.ail('stuck'); const t = until(S, () => ({ move: [Math.sin(S.t * 20) > 0 ? 1 : -1, 0] })); check('and so does the stick, thrown from side to side', S.h.freedBy === 'struggle' && t < 1.6, t.toFixed(2)); const H = body(); H.h.ail('stuck'); check('held to one side it does nothing', Math.abs(until(H, { move: [1, 0] }) - T.stuck.time) < .02);
   const Z = body(); Z.h.ail('asleep'); Z.go(1); const inv = Z.h.invulnerable, hit = Z.h.knock({ x: 230, y: 240 }); Z.go(DT); check('a knock lands on one who is ill, and wakes a sleeper', !inv && hit && Z.h.ails('asleep') === 0 && Z.last.hurt === true, Z.h.freedBy);
   const F = body(); F.h.ail('frozen'); const n = []; for (let i = 0; i < 3; i++) { F.go(.1); n.push(+F.h.ails('frozen').toFixed(2)); F.h.knock(0, { mercy: 0, stun: .05 }); } check('three knocks break the ice', n[2] > 0 && F.h.ails('frozen') === 0, n.join(' '));
   const D = body(); D.h.ail('stuck'); D.go(.2); D.h.knock(0, { down: true }); check('one that throws him down ends it', D.h.ails('stuck') === 0 && D.h.downed); D.h.ail('shocked', { time: 3 }); D.go(2.5); const lay = D.h.downed && !D.h.action; D.go(2.2); check('down and shocked he lies on until it is over, and gets up then', lay && !D.h.downed);
