@@ -543,11 +543,11 @@ E.px = px;
 const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this copy of the engine (section 2b): the full engine has them'), spr);
 /** a nearest-neighbour scaled copy of a sprite (cached per factor), used by the camera zoom */
 function scaleSprite(spr, z) {
-  const c = spr._zc || (spr._zc = {}); if (c[z]) return c[z];
+  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) return was; if (c.size >= 12) c.delete(c.keys().next().value);
   const w = Math.max(1, Math.round(spr.w * z)), h = Math.max(1, Math.round(spr.h * z)), cv = mkCanvas(w, h), fl = mkCanvas(w, h);
   ctx2d(cv).drawImage(spr.cv, 0, 0, w, h); ctx2d(fl).drawImage(spr.fl || spr.cv, 0, 0, w, h);
   const runs = spr.runs.map(([rx, ry, rw, rh]) => [Math.round(rx * z), Math.round(ry * z), Math.max(1, Math.round(rw * z)), Math.max(1, Math.round(rh * z))]);
-  return (c[z] = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null));
+  const out = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null); c.set(z, out); return out;
 }
 /** GPU surface class for a vertical face normal: 5 +x, 6 -x, 7 +y, 8 -y */
 const faceClass = (nx, ny) => nx > 0 ? 5 : nx < 0 ? 6 : ny > 0 ? 7 : 8;
@@ -695,7 +695,7 @@ function charView(view) {
   let v = _cviews.get(key);
   // height on screen: kept as the view has it up to 70 degrees; steeper (top-down) views draw upright sprites as tall as three-quarter ones
   const h = view.pitchDeg <= 70 ? view.zBoost * Math.cos(view.pitchDeg * DEG) : .78;
-  if (!v) { v = new View(view.id, view.label, view.yawDeg, cp, view.scale, h / Math.cos(cp * DEG)); _cviews.set(key, v); }
+  if (!v) { v = new View(view.id, view.label, view.yawDeg, cp, view.scale, h / Math.cos(cp * DEG)); if (_cviews.size >= 256) _cviews.clear(); _cviews.set(key, v); }
   return v;
 }
 const _cviews = new Map();
@@ -2905,7 +2905,7 @@ class Renderer {
   get bh() { return this.game.screen.buf.height; }
   /** start a frame with the camera at (cx, cy) projected pixels (the game calls it before your draw) */
   _begin(cx, cy, vp) {
-    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) this._frameNo = (this._frameNo || 0) + 1;   // (kept actor images count frames drawn, a split screen's once)
+    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) { this._frameNo = (this._frameNo || 0) + 1; if (this.game._gl !== null) this.game._glideTurn(); }   // (kept actor images count frames drawn, a split screen's once)
     this.gpu = !!(gpu && gpu.active(this.view)) && !this.game._split;   // (no GPU lighting on a split screen)
     if (this.game.o.memory !== false) sc._memory(!this.gpu && memoryOK()); if (this._mem !== sc.memory) this._surfaces(sc.memory);   // (section 4b: GPU lighting takes its pictures from the browser's canvases)
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
@@ -3054,25 +3054,26 @@ class Renderer {
    */
   prop(name, x, y, z, o = {}) {
     if (BUILDING) advise('r.prop', o, PROP);
-    const zm = this.view.zoom || 1, p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
-    const spr = p.frames[0], ax = Math.floor(spr.w / 2), ay = o.anchor === 'top' ? 0 : spr.h, flip = !!o.flip, t = this.game.real;
-    if (!this.visible(x, y, z, spr.w + 20, spr.h + 20, spr.h + 20)) return;
+    const v = this.view, n = this._near(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
+    const spr = p.frames[0], W = n === v ? spr.w : Math.round(spr.w * k), H = n === v ? spr.h : Math.round(spr.h * k), ax = Math.floor(W / 2), ay = o.anchor === 'top' ? 0 : H, flip = !!o.flip, t = this.game.real;
+    if (!this.visible(x, y, z, W + 20, H + 20, H + 20)) return;
+    const put = (g, s, X, Y) => { if (n === v) px.sprite(g, s, X, Y, flip); else g.drawImage(flip ? s.fl : s.cv, X, Y, W, H); };   // (n: one made for a zoom close by, scaled: _near)
     const gf = p.glow ? p.glow[Math.floor((t * 9 + x * .37) % p.glow.length)] : null;
     const at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - ax, Math.round(sy) - ay]; };
     const [bX, bY] = at();
-    const hw = spr.h / Math.max(.1, (this.view.scale || 1) * zm);   // its height in world units
-    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); px.sprite(g, spr, X, Y, flip); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + spr.w, bY + spr.h], footprint: o.footprint });
+    const hw = H / Math.max(.1, (v.scale || 1) * (v.zoom || 1));   // its height in world units
+    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); put(g, spr, X, Y); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + W, bY + H], footprint: o.footprint });
     if (p.glowAt && o.halo !== false) this.queue(x, y, z, g => {   // lamps, lanterns and crystals glow even with lighting off; cone: true adds a light cone below
       if (g._info) return;
-      const [X, Y] = at(), gx = X + spr.w * p.glowAt[0], gy = Y + spr.h * p.glowAt[1], R = o.haloR || Math.max(6, spr.w * .9), c = o.haloColor || p.glowAt[2];
-      if (o.cone) px.blend(g, .14, 'add', () => px.poly(g, [[gx - spr.w * .25, gy], [gx + spr.w * .25, gy], [gx + R * 1.3, Y + spr.h], [gx - R * 1.3, Y + spr.h]], c));
+      const [X, Y] = at(), gx = X + W * p.glowAt[0], gy = Y + H * p.glowAt[1], R = o.haloR || Math.max(6, W * .9), c = o.haloColor || p.glowAt[2];
+      if (o.cone) px.blend(g, .14, 'add', () => px.poly(g, [[gx - W * .25, gy], [gx + W * .25, gy], [gx + R * 1.3, Y + H], [gx - R * 1.3, Y + H]], c));
       this.glowDisc(g, gx, gy, R, c, .2); this.glowDisc(g, gx, gy, R * .5, c, .3);
     }, { bias: (o.bias || 0) + .001, emissive: true });
     if (gf) this.queue(x, y, z, g => {   // flames: their own item, emissive so lighting never dims them
-      const [X, Y] = at(); px.glow(g, 1); px.sprite(g, gf, X, Y, flip);
-      if (o.halo !== false && !g._info) this.glowDisc(g, X + (flip ? spr.w - gf.mx : gf.mx), Y + gf.my, o.haloR || Math.max(3, Math.min(10, spr.w * .45)), o.haloColor || '#ffb040', .16);
+      const [X, Y] = at(); px.glow(g, 1); put(g, gf, X, Y);
+      if (o.halo !== false && !g._info) this.glowDisc(g, X + (flip ? spr.w - gf.mx : gf.mx) * k, Y + gf.my * k, o.haloR || Math.max(3, Math.min(10, W * .45)), o.haloColor || '#ffb040', .16);
     }, { bias: (o.bias || 0) + .001, emissive: true });
-    if (o.light && p.light) this.game.lights.add(x, y, z + spr.h * .7 / Math.max(.1, this.view.scale), o.lightRadius || 70, o.lightIntensity || 1, { color: o.lightColor || p.light, shadow: !!o.shadow });
+    if (o.light && p.light) this.game.lights.add(x, y, z + H * .7 / Math.max(.1, this.view.scale), o.lightRadius || 70, o.lightIntensity || 1, { color: o.lightColor || p.light, shadow: !!o.shadow });
   }
   /** background of dithered color bands, top to bottom: r.sky(['#0b1030', '#3b2d6b', '#e0806a']). Call first in draw. */
   sky(colors, o = {}) {
@@ -3165,6 +3166,11 @@ class Renderer {
     const R = this._R; if (!R[2]) return;
     this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
     gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
+  }
+  // the view to make a thing's picture for: v, the one it is drawn in, or, while the zoom glides (Game._gliding), its eighth's (p, 0 to 7): it is then drawn v.scale / n.scale times its size
+  _near(v, p) {
+    const G = this.game._gl; if (G === null || this.gpu || G.z[p] === this.game.zoom) return v;
+    if (G.v !== v) { G.v = v; G.of.fill(null); } return G.of[p] || (G.of[p] = this.game._viewOf(v._base || v, G.z[p]));
   }
   /** is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet) */
   visible(x, y, z = 0, mx = 60, up = 30, down = 90) { const [sx, sy] = this.w(x, y, z), v = this.viewport; return v ? sx > v.x - mx && sx < v.x + v.w + mx && sy > v.y - up && sy < v.y + v.h + down : sx > -mx && sx < this.bw + mx && sy > -up && sy < this.bh + down; }
@@ -3585,6 +3591,7 @@ const sceneField = (name, s) => k => {
 /** a game's options, and a scene's */
 const GAME = ['canvas', 'res', 'expand', 'memory', 'view', 'views', 'input', 'bg', 'menu', 'touch', 'fullscreen', 'corner', 'backGesture', 'autoPause', 'live', 'id', 'camera', 'pace', 'step', 'loop', 'headless', 'draw', 'minW', 'minH', 'maxW', 'maxH', 'portrait'];
 const SCENE = ['enter', 'exit', 'update', 'draw', 'hud', 'pausable', 'view', 'views', 'input', 'res', 'expand', 'touch', 'camera', 'propSize', 'back'];
+const ZOOM_TURN = .035, ZOOM_FAR = .075;   // (Game._gliding: how far off its zoom, in logarithms, a picture has its turn to be made anew, and how far off it waits for none)
 class Game {
   /**
    * new E.Game({ canvas, view, views, res, expand, input, bg, step: 1 / 120, loop: true, headless: false, menu,
@@ -3640,7 +3647,7 @@ class Game {
     /** zoom: the camera's zoom now (1 = as the view is): the game's (setZoom, a scene's camera.start) times the player's
      *  (settings.zoom: the wheel, a pinch), within the scene's camera.zoom range; yaw: its turn in degrees on top of the
      *  view (rotateView) */
-    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
+    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0; this._gl = null;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
     /** views this game is designed for (view cycling and the checker use it). null = every view */
     this.views = this.o.views || null;
     /** time: game seconds since start (it stops during pause and hit-stop, and slows with timeScale); real: seconds
@@ -3741,7 +3748,10 @@ class Game {
   /**
    * camera zoom on top of the view: game.setZoom(1.5) (.5 .. 3), the game's own; where the scene lets the player zoom
    * (camera.zoom), theirs multiplies it (game.zoom is the two together). Characters, maps, props, particles and lights are
-   * drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same.
+   * drawn by code, so they re-rasterize crisply at the new size; HUD text and overlays stay the same. A zoom that glides
+   * (a little further every step: a camera leaning in) costs next to nothing: walls, props and shapes are drawn from their
+   * pictures for a zoom a few percent off, scaled, each made anew in its turn, and all are crisp an eighth of a second after
+   * it holds still.
    */
   setZoom(z) { this._zoomBase = clamp(+z || 1, .5, 3); this._zoomApply(true); }
   /** turn the camera around the vertical axis in ground views: game.rotateView(45) (degrees). Side views never turn */
@@ -3795,7 +3805,19 @@ class Game {
   _zoomApply(force, wait) {
     const z = this._zoomGoal();
     if (wait && z !== this.zoom) { this._zoomTo = z; this._zoomAt = this._wall; return; }
-    this._zoomTo = null; if (z === this.zoom && !force) return; this.zoom = z; this._applyView();
+    this._zoomTo = null; if (z === this.zoom && !force) return; this._gliding(z); this.zoom = z; this._applyView();
+  }
+  // THE ZOOM GLIDING  a camera that leans in or out by itself, a little every step, or a party's, a twentieth at a time, would have every wall block, prop and shape made anew for every frame. So a picture made for a
+  // zoom close by stands in, scaled to size (Renderer._near). Things are in eighths (p, 0 to 7), z the zoom each eighth's pictures are for: a frame makes one eighth anew, the one farthest off, once that is ZOOM_TURN off
+  // or the zoom has held still for .04 s (at: when it last moved); one ZOOM_FAR off waits for no turn. A jump farther than that makes everything anew at once
+  _gliding(z) {
+    const by = Math.abs(Math.log(z / this.zoom)), G = this._gl; if (by === 0) return;
+    if (!(by <= ZOOM_FAR)) this._gl = null; else if (G) G.at = this.real; else this._gl = { z: Array(8).fill(this.zoom), at: this.real, v: null, of: Array(8).fill(null) };
+  }
+  _glideTurn() {
+    const G = this._gl, z = this.zoom, still = this.real - G.at > .04; let far = 0, p = -1; G.v = null;
+    for (let i = 0; i < 8; i++) { const d = Math.abs(Math.log(z / G.z[i])); if (d > ZOOM_FAR) G.z[i] = z; else if (d > far) { far = d; p = i; } }
+    if (p >= 0 && (still || far > ZOOM_TURN)) G.z[p] = z; else if (p < 0 && still) this._gl = null;
   }
   // a scene's camera.start and camera.tall: as it starts, and when the screen turns upright or back
   _zoomFit(enter) {
@@ -3921,12 +3943,12 @@ class Game {
   }
   /** view b with the camera's zoom and turn on it, as game.view has the chosen one (and a split screen's viewport its
    *  own: splitScreen's views) */
-  _viewOf(b) {
-    const z = this.zoom || 1, y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
+  _viewOf(b, z = this.zoom || 1) {
+    const y = b.pitchDeg < 5 ? 0 : (this.yaw || 0);
     if (z === 1 && !y) return b;
     const key = b.id + ':' + b.yawDeg + ':' + b.pitchDeg + ':' + b.scale + ':' + b.zBoost + ':' + z + ':' + y, vc = this._vc || (this._vc = new Map());
     let v = vc.get(key);
-    if (!v) { v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; vc.set(key, v); }
+    if (!v) { if (vc.size >= 256) vc.clear(); v = new View(b.id, b.label, b.yawDeg + y, b.pitchDeg, b.scale * z, b.zBoost); v.zoom = z; v._base = b; vc.set(key, v); }
     return v;
   }
   /** cycle through game.views (or every view): bind it to a key for players who like to switch */
@@ -8554,7 +8576,7 @@ class TileMap {
     /** floorTex: floorTex(x, y, tag, view) -> [r, g, b], the floor's color per pixel; cutaway: walls between the
      *  camera and the floor drop low (types with cut: true; false turns it off); floors: the baked floor images by
      *  view (floors = {} re-bakes them after floorTex changes) */
-    this.floorTex = o.floorTex || (() => [60, 56, 72]); this.cutaway = o.cutaway !== false; this.floors = {};
+    this.floorTex = o.floorTex || (() => [60, 56, 72]); this.cutaway = o.cutaway !== false; this.floors = {}; this._next = null;
     /** floorBudget: the bytes the floor's bakes may hold (64 MB): past it the least recently used go (floorBytes()) */
     this.floorBudget = 64 << 20;
     /** floorMat: a material (E.MATERIALS id or '#hex pattern') for every floor cell; floorMats: { tag: material } for
@@ -9004,23 +9026,37 @@ class TileMap {
     if (!ch || (gpu && !ch.info)) { const bw = Math.min(C, f.w - i * C), bh = Math.min(C, f.h - j * C); f.chunks.set(k, ch = Object.assign(this._bake(f.view, f, i * C, j * C, bw, bh, gpu), { x: i * C, y: j * C, w: bw, h: bh })); }
     ch.t = t; return ch;
   }
+  // the squares of floor f under the screen at the zoom now, k times the floor's own: [i0, i1, j0, j1]
+  _squares(r, f, k) {
+    const C = FLOOR_CHUNK; return [Math.max(0, Math.floor((r.ix / k - f.x0) / C)), Math.min(Math.ceil(f.w / C) - 1, Math.floor(((r.ix + r.bw) / k - f.x0) / C)), Math.max(0, Math.floor((r.iy / k - f.y0) / C)), Math.min(Math.ceil(f.h / C) - 1, Math.floor(((r.iy + r.bh) / k - f.y0) / C))];
+  }
+  // the next floor, made behind the last one, which is drawn k times its size: begun once that is an eighth off or the zoom has held still for .04 s, an eighth of the screen's squares a frame. True once the zoom now has
+  // its own (one the zoom has gone past meanwhile is the next to be drawn scaled)
+  _nextFloor(r, k, held) {
+    let f = this._next; if (f && !Object.values(this.floors).includes(f)) f = null;   // (a game threw its floors away: what is on them changed)
+    if (!f) { if (held < .04 && k < 1.12 && k > .89) return false; f = this._next = this._floor(r.view); }
+    const [i0, i1, j0, j1] = this._squares(r, f, r.view.scale / f.view.scale), nx = Math.ceil(f.w / FLOOR_CHUNK), gpu = !!r.gpu, G = r.game, at = G.view; let n = Math.ceil((i1 - i0 + 1) * (j1 - j0 + 1) / 8);
+    G.view = f.view;
+    try { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = f.chunks.get(j * nx + i); if (ch && (!gpu || ch.info)) continue; if (n-- <= 0) return false; this._chunk(f, i, j, gpu, f.t || 0); } } finally { G.view = at; }
+    this._next = null; return f.view.scale === at.scale;
+  }
   // the zoom moving (a camera that zooms smoothly): the latest bake of the view's angle drawn scaled to the zoom now, if
-  // within 1.25 times either way (no bake a frame); false when there is none
+  // within 1.25 times either way (no bake a frame). Returns how many times its size, 0 when there is none
   _floorScaled(r) {
     const v = r.view, ks = Object.keys(this.floors);
     for (let i = ks.length - 1; i >= 0; i--) {
       const f = this.floors[ks[i]], w = f.view, k = v.scale / w.scale;
-      if (w.id !== v.id || w.yawDeg !== v.yawDeg || w.pitchDeg !== v.pitchDeg || k > 1.25 || k < .8) continue;
+      if (f === this._next || w.id !== v.id || w.yawDeg !== v.yawDeg || w.pitchDeg !== v.pitchDeg || k > 1.25 || k < .8) continue;
       const sc = { x0: f.x0 * k, y0: f.y0 * k, w: f.w * k, h: f.h * k };
       if (v.inv && this.outside !== false) { const c = this._outsideCol(v); r.ctx.fillStyle = 'rgb(' + c.map(Math.round).join(',') + ')'; r.ctx._c = null; outsideRects(r, sc, (x, y, ww, hh) => r.ctx.fillRect(x, y, ww, hh)); }
       const put = (cv, info, x, y, ww, hh) => { const X = (f.x0 + x) * k - r.ix, Y = (f.y0 + y) * k - r.iy; r.ctx.drawImage(_shown(r.ctx, cv), X, Y, ww * k, hh * k); if (r.gpu && info) r._iG.drawImage(info, X, Y, ww * k, hh * k); };
       if (f.chunks) {   // (its squares over the screen at this zoom, baked as they come into it: none missing at its edge as it zooms out)
-        const C = FLOOR_CHUNK, t = f.t = (f.t || 0) + 1, gpu = !!r.gpu, i0 = Math.max(0, Math.floor((r.ix / k - f.x0) / C)), i1 = Math.min(Math.ceil(f.w / C) - 1, Math.floor(((r.ix + r.bw) / k - f.x0) / C)), j0 = Math.max(0, Math.floor((r.iy / k - f.y0) / C)), j1 = Math.min(Math.ceil(f.h / C) - 1, Math.floor(((r.iy + r.bh) / k - f.y0) / C));
+        const t = f.t = (f.t || 0) + 1, gpu = !!r.gpu, [i0, i1, j0, j1] = this._squares(r, f, k);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = this._chunk(f, i, j, gpu, t); put(ch.cv, ch.info, ch.x, ch.y, ch.w, ch.h); }
       } else put(f.cv, f.info, 0, 0, f.cv.width, f.cv.height);
-      return true;
+      return k;
     }
-    return false;
+    return 0;
   }
   /** the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's
    *  floor costs in memory */
@@ -9041,7 +9077,9 @@ class TileMap {
   drawFloor(r) {
     r._map = this; const v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale, now = r.game.real;
     if (!this._fk || this._fk.key !== key) this._fk = { key, at: now };   // (when the view last changed: a zoom moving changes it each frame)
-    if (!this.floors[key] && now - this._fk.at < .25 && this._floorScaled(r)) return;   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
+    if (!this.floors[key] || this.floors[key] === this._next) {   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
+      const k = now - this._fk.at < .25 || this._next ? this._floorScaled(r) : 0; if (k !== 0 && !(this.chunks && v.inv ? this._nextFloor(r, k, now - this._fk.at) : now - this._fk.at >= .25)) return;
+    }
     const f = this._floor(v);
     if (r.view.inv && this.outside !== false) {   // the ground the bake doesn't reach: the outside color out to the screen's edges, around the bake
       const c = this._outsideCol(r.view), fill = (g, col) => { g.fillStyle = col; g._c = null; outsideRects(r, f, (x, y, w, h) => g.fillRect(x, y, w, h)); };
@@ -9083,10 +9121,11 @@ class TileMap {
     }
   }
   /** each wall block is baked once per view into a small image (pixel-identical: camera offsets are whole pixels), for the
-   *  last four views (a zoom or turn and back is drawn from them) */
+   *  last four views (a zoom or turn and back is drawn from them). While the zoom glides, its image for a zoom close by is
+   *  drawn scaled (Renderer._near: blocks four by four take their turn together, so few stand beside one of another zoom) */
   _boxCached(g, r, cx, cy, t, h) {
-    const view = r.view, key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map());
-    let c = wc.get(key); if (!c) { if (wc.size >= 4) wc.delete(wc.keys().next().value); wc.set(key, c = { m: new Map() }); }
+    const at = r.view, view = r._near(at, ((cx >> 2) * 3 + (cy >> 2) * 5) & 7), key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map());
+    let c = wc.get(key); if (!c) { for (const most = r.game._gl === null ? 4 : 12; wc.size >= most;) wc.delete(wc.keys().next().value); wc.set(key, c = { m: new Map() }); }   // (gliding: an eighth of the blocks for each)
     const idx = cy * this.w + cx; let e = c.m.get(idx);
     if (!e || e.h !== h) {
       const T = this.T; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -9097,12 +9136,15 @@ class TileMap {
     const bake = info => {
       const c = (info ? plainCanvas : memCanvas)(e.w, e.hh), cg = info ? c.getContext('2d') : ctx2d(c);
       if (info) { cg._info = true; cg._r = r; cg._mat = '#000'; }
-      const sx = r.ix, sy = r.iy; r.ix = e.x0; r.iy = e.y0;
-      try { if (t.slope && this._wedge) this._wedge(cg, r, cx, cy, t); else this._box(cg, r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; }   // (a slope: section 13c)
+      const sx = r.ix, sy = r.iy; r.ix = e.x0; r.iy = e.y0; r.game.view = view;
+      try { if (t.slope && this._wedge) this._wedge(cg, r, cx, cy, t); else this._box(cg, r, cx, cy, t, h); } finally { r.ix = sx; r.iy = sy; r.game.view = at; }   // (a slope: section 13c)
       return c;
     };
     if (g._info) { if (!e.info) e.info = bake(true); g.drawImage(e.info, e.x0 - r.ix, e.y0 - r.iy); }
-    else { if (!e.cv) e.cv = bake(false); g.drawImage(_shown(g, e.cv), e.x0 - r.ix, e.y0 - r.iy); }
+    else {
+      if (!e.cv) e.cv = bake(false); const cv = _shown(g, e.cv); if (view === at) { g.drawImage(cv, e.x0 - r.ix, e.y0 - r.iy); return; }
+      const k = at.scale / view.scale; g.drawImage(cv, e.x0 * k - r.ix, e.y0 * k - r.iy, e.w * k, e.hh * k);
+    }
   }
   /**
    * a wall face's painter, for types[id].decorate(face) and the facade options (windows, door, shutters, balcony, arch).
@@ -18238,7 +18280,7 @@ const PROP_DEFAULTS = {
   trashcan: { color: '#7a8a8a', w: 11, h: 14 }, firedrum: { color: '#6a5a50', w: 12, h: 24 }, sandbags: { color: '#b0a070', w: 24, h: 12 },
   cactus: { color: '#4a9a4a', w: 14, h: 28 }, palm: { color: '#3a9a4a', w: 34, h: 44 }, mushroom: { color: '#d83a3a', w: 14, h: 14 }
 };
-const _props = new Map();
+const _props = new Map(), PROP_CAP = 400;   // (every size of every one is another: a zoom gliding asked for thousands, two canvases each and more, and none went)
 function drawFlame(g, cx, by, w, h, f, hot = '#fff4c0', mid = '#ffc040', out = '#ff6a20') {
   const sway = Math.sin(f * 1.7) * w * .18, tipX = cx + sway, tipY = by - h * (.85 + .15 * Math.sin(f * 2.3));
   px.poly(g, [[cx - w / 2, by], [tipX, tipY], [cx + w / 2, by]], out);
@@ -18251,7 +18293,7 @@ function prop(name, o = {}) {
   const d = PROP_DEFAULTS[name];
   if (!d) { warn('prop:' + name, 'unknown prop "' + name + '". Props: ' + Object.keys(PROP_DEFAULTS).join(', ')); return null; }
   const size = (o.size || 1) * (E.style.propSize || 1), color = o.color || d.color, key = name + ':' + size + ':' + color + ':' + (o.colors || '') + ':' + (o.variant || 0) + ':' + (o.open ? 1 : 0) + (o.broken ? 1 : 0) + ':' + (o.color2 || '') + ':' + (o.blossom || '') + ':' + (o.emblem || '') + ':' + (o.berries || '') + ':' + (o.flame || '') + (o.flameOut || '');
-  let p = _props.get(key); if (p) return p;
+  let p = _props.get(key); if (p) { p._hot = true; return p; }
   const W = Math.max(3, Math.round(d.w * size)), H = Math.max(3, Math.round(d.h * size)), t = tones(color), rnd = rng((o.variant || 0) * 97 + name.length * 13);
   const make = (fn) => { const c = mkCanvas(W, H), g = ctx2d(c); fn(g); return c; };
   const toSprite = c => { const g = c.getContext('2d'), data = g.getImageData(0, 0, W, H).data, runs = [], fl = mkCanvas(W, H), fg = ctx2d(fl); fg.save(); fg.scale(-1, 1); fg.drawImage(c, -W, 0); fg.restore(); for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (!data[(y * W + x) * 4 + 3]) { x++; continue; } let n = 1; while (x + n < W && data[(y * W + x + n) * 4 + 3]) n++; runs.push([x, y, n, 1]); x += n; } let mx = 0, my = 0; for (const r0 of runs) { mx += r0[0] + r0[2] / 2; my += r0[1]; } return { w: W, h: H, cv: c, fl, runs, isSprite: true, mx: runs.length ? mx / runs.length : W / 2, my: runs.length ? my / runs.length : H / 2 }; };
@@ -18338,6 +18380,7 @@ function prop(name, o = {}) {
   }
   const GLOW_AT = { lamp: [.5, .2, '#ffe8a0'], streetlamp: [.5, .13, '#ffe8a0'], lantern: [.5, .55, t.lt], crystal: [.5, .6, color] };
   p = { glowAt: GLOW_AT[name] || null, frames, glow, w: W, h: H, emissive: name === 'lamp' || name === 'crystal' || name === 'window' || name === 'lantern' || name === 'streetlamp', light: flames.length ? (name === 'crystal' ? color : name === 'lantern' ? t.lt : name === 'streetlamp' ? '#ffe0a0' : name === 'window' ? null : '#ffb060') : null };
+  if (_props.size >= PROP_CAP) for (const [k, q] of _props) { _props.delete(k); if (!q._hot) break; q._hot = false; _props.set(k, q); }   // (the oldest that nobody has asked for since it was last looked at here)
   _props.set(key, p);
   return p;
 }
@@ -18687,7 +18730,7 @@ function rasterGlow(r) {
   for (let j = 0; j < r.w * r.h; j++) if (r.glow[j]) for (let k = 0; k < 4; k++) img.data[j * 4 + k] = r.rgba[j * 4 + k];
   g.putImageData(img, 0, 0); return { cv, runs: rasterRuns(r, j => r.glow[j]) };
 }
-const _geomOf = new WeakMap();
+const _geomOf = new WeakMap(); let _eighths = 0;   // (eighth: which of a gliding zoom's its pictures go with, Game._gliding)
 /** a shape's resolved size in its own frame: the bounds [x0, y0, z0, x1, y1, z1], and its footprint and contact
  *  polygons for the shadow (ground points of every part, and of the parts that touch the floor) */
 function shapeGeom(S, o = {}) {
@@ -18703,7 +18746,7 @@ function shapeGeom(S, o = {}) {
   if (b[0] > b[3]) b.fill(0);
   b[2] = Math.max(0, b[2]);
   if (c.size >= 64) c.delete(c.keys().next().value);
-  c.set(key, G = { bounds: b, foot: S.foot || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
+  c.set(key, G = { eighth: _eighths++ & 7, bounds: b, foot: S.foot || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
 }
 /** the convex hull of 2D points (monotone chain) */
 function hull2(P) {
@@ -18794,17 +18837,18 @@ const SLABS = new WeakMap(), solidSlabs = (view, so, c, x, y) => {
 Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const S = shapeOf(id); if (!S) return;
   // its picture with the outline baked in, drawn as it is; a flash, an x-ray or see-through goes through r.actor's composite
-  const view = this.view, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(view) : view, k = scaleOf(S, o), comp = o.flash || o.xray || (o.alpha !== undefined && o.alpha < 1);
+  const view = this.view, k = scaleOf(S, o), comp = o.flash || o.xray || (o.alpha !== undefined && o.alpha < 1);
   const G = shapeGeom(S, o), B = G.bounds, ext = (Math.max(B[3] - B[0], B[4] - B[1]) + B[5]) * k * (view.scale || 1) * (view.zoom || 1) + 20;
   if (!this.visible(x, y, z, ext, ext, ext)) return;   // (before its picture is made: a room's far side costs nothing)
-  const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
-  if (!this.visible(x, y, z, r.w + 20, r.oy + 20, r.h - r.oy + 20)) return;
   const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
+  const nv = comp || long ? view : this._near(view, G.eighth), zk = view.scale / nv.scale, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(nv) : nv;   // (nv: while the zoom glides, one close by: its picture for that, zk times its size)
+  const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
+  if (!this.visible(x, y, z, r.w * zk + 20, r.oy * zk + 20, (r.h - r.oy) * zk + 20)) return;
   if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
   // a picture of it (its own, its glow, its shadow: cv, with the placed point at ox, oy) in the frame, whole, or a slab's columns of it
-  const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z), X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
+  const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z); if (nv !== view) { g.drawImage(p.cv, Math.round(sx) - Math.round(p.ox * zk), Math.round(sy) - Math.round(p.oy * zk), Math.round(p.cv.width * zk), Math.round(p.cv.height * zk)); return; } const X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
   if (o.shadow !== false) {   // the footprint, soft, and darker where parts meet the floor: a picture made once per view, then copied
-    const sw = shapeShadow(S, view, o, k, G);
+    const sw = shapeShadow(S, nv, o, k, G);
     if (sw.cv) { if (z > .5) for (const c of slabs) this.queue(c.x, c.y, z - .01, g => { if (!g._info) put(g, sw, c); }, { bias: -.001, noInfo: true, slab: !!c.box, footprint: c.box }); else this.decal(g => { if (!g._info) put(g, sw, {}); }); }
   }
   const fp = o.footprint || (z > .5 ? [Math.min(...foot.map(q => q[0])), Math.min(...foot.map(q => q[1])), Math.max(...foot.map(q => q[0])), Math.max(...foot.map(q => q[1]))] : undefined);
