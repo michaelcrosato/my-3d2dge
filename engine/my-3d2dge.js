@@ -4125,7 +4125,7 @@ class Game {
       if (bg && h.scenes && h.scenes[bg.name]) Object.assign(h, { scene: bg.name, data: bg.data }); else if (bg) warn('go:' + bg.name, 'game.go("' + bg.name + '") in a boot step: no such scene. Scenes: ' + Object.keys(h.scenes || {}).join(', '));
       this.start(h); res(this);
     };
-    if (live) Promise.resolve().then(next); else next();   // (live: the script that starts the game ends first, and what its parts left for then: a boot with no step to wait for would start it in the middle)
+    if (live) queueMicrotask(next); else next();   // (live: the script that starts the game ends first, and what its parts left for then: a boot with no step to wait for would start it in the middle)
     return this;
   }
   /** stop the loop; the game keeps its state, and start() resumes it */
@@ -4549,7 +4549,8 @@ function pageSetup(canvas) {
  *        messages: ['Counting the bells', 'Oiling the hinges'], min: 0 } })
  *    A page shows the screen from its first paint when E.bootSplash(title) is the first thing in its <body> (the build
  *    puts it in every game page; a hand-written page pastes it): the engine takes it over when it runs, and it goes
- *    away once the game has drawn (hidden, not removed). A game with no steps and no splash shows nothing (it starts at once).
+ *    away once the game has drawn (hidden, not removed). A game with no steps and no splash shows nothing: it starts as
+ *    soon as the script that calls start() has ended (game.booted resolves then, with steps or without).
  * ============================================================================= */
 /** the engine's own lines for the boot screen, when a game gives none (boot.messages) */
 const BOOT_MESSAGES = ['Reticulating splines', 'Snapping every pixel to the grid', 'Teaching skeletons to walk', 'Counting to 120, every second',
