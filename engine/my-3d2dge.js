@@ -8974,7 +8974,7 @@ class TileMap {
     x0 = Math.floor(x0) - M; y0 = Math.floor(y0) - M;
     let cw = Math.ceil(x1) + M - x0 + 1, ch = Math.ceil(y1) + M - y0 + 1;
     if (!view.inv) ch = 24;
-    const f = { x0, y0, w: cw, h: ch, view };   // (x0, y0: its top left on the screen; w, h: its size)
+    const f = { x0, y0, w: cw, h: ch, view, lx: 0, ly: 0, right: false, down: false };   // (x0, y0: its top left on the screen; w, h: its size; the rest: _drawChunks)
     if (this.chunks && view.inv) f.chunks = new Map(); else Object.assign(f, this._bake(view, f, 0, 0, cw, ch, !!view.inv));
     this.floors[key] = f;
     for (const k of Object.keys(this.floors)) { if (k === key || this.floorBytes() <= this.floorBudget) break; delete this.floors[k]; }   // (within floorBudget: the least recently used go first, never this one)
@@ -9044,7 +9044,11 @@ class TileMap {
       r.ctx.drawImage(_shown(r.ctx, ch.cv), X, Y); if (gpu && ch.info) r._iG.drawImage(ch.info, X, Y);
     }
     const now = () => typeof performance !== 'undefined' ? performance.now() : 0, t0 = now();
-    ring: for (let e = 1; e <= 2; e++) for (let j = Math.max(0, j0 - e); j <= Math.min(ny - 1, j1 + e); j++) for (let i = Math.max(0, i0 - e); i <= Math.min(nx - 1, i1 + e); i++) if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; }
+    if (r.ix !== f.lx) { f.right = r.ix > f.lx; f.lx = r.ix; } if (r.iy !== f.ly) { f.down = r.iy > f.ly; f.ly = r.iy; }   // (which way the camera goes: the side it comes to first)
+    ring: for (let e = 1; e <= 2; e++) {
+      const a = Math.max(0, j0 - e), b = Math.min(ny - 1, j1 + e), c = Math.max(0, i0 - e), d = Math.min(nx - 1, i1 + e);
+      for (let n = 0; n <= b - a; n++) for (let m = 0; m <= d - c; m++) { const j = f.down ? b - n : a + n, i = f.right ? d - m : c + m; if (!f.chunks.has(j * nx + i)) { get(i, j); if (now() - t0 > 1) break ring; } }
+    }
     const keep = Math.max(2 * Math.max(1, i1 - i0 + 5) * Math.max(1, j1 - j0 + 5), FLOOR_KEPT / (C * C * (gpu ? 8 : 4)));   // (never below 2: a low pitch can see no rows, j1 < j0)
     if (f.chunks.size > keep) { const old = [...f.chunks].sort((a, b) => a[1].t - b[1].t); for (let n = f.chunks.size - keep, k = 0; k < n; k++) f.chunks.delete(old[k][0]); }
   }
