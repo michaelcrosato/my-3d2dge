@@ -2643,26 +2643,28 @@ class Lighting {
     const view = r.view, ix = r.ix, iy = r.iy, inv = (this.screen || this._screenFrame) ? null : view.inv, ux = inv ? inv[0] : 1, uy = inv ? inv[2] : 0, A = ux * ux + uy * uy, tall = Math.hypot(view.bx, view.by), amb = this.ambient;
     // a light's falloff along a row, 1 - d^2 / r^2, is a parabola, and so is the sum of any number of them. So each row is worked out from edge
     // to edge of its lights: a value, its step and its step's step, added up a pixel at a time, however many lights there are
-    const Ls = []; let most = Math.max(1, amb), less = Math.max(0, -amb); for (const L of this.list) {
+    // (Ls: a light's numbers, twelve in a row: its first and last rows; where the screen's corner is from it; its radius squared, its strength over that; its
+    // colour; and this row's parabola)
+    let N = 0, most = Math.max(1, amb), less = Math.max(0, -amb); if (!this._Ls || this._Ls.length < this.list.length * 12) this._Ls = new Float64Array(this.list.length * 24 + 24); const Ls = this._Ls; for (const L of this.list) {
       const lc = L.color ? hex(L.color) : [255, 236, 200], R = inv ? L.r : L.r * view.scale, s = view.p(L.x, L.y, inv ? 0 : L.z), up = inv ? R * tall : R, y0 = Math.max(0, Math.floor(s[1] - iy - up)), y1 = Math.min(H - 1, Math.ceil(s[1] - iy + up)); if (y0 > y1) continue;
-      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); if (li < 0) less -= li; else most += li; Ls.push({ y0, y1, gx, gy, R2: R * R, k: li / (R * R), r: lc[0] / 255, g: lc[1] / 255, b: lc[2] / 255, c0: 0, c1: 0, c2: 0 });
+      const gx = inv ? inv[0] * ix + inv[1] * iy - L.x : ix - s[0], gy = inv ? inv[2] * ix + inv[3] * iy - L.y : iy - s[1]; const li = clamp(+L.i || 0, -LIGHT_MOST, LIGHT_MOST); if (li < 0) less -= li; else most += li; Ls[N] = y0; Ls[N + 1] = y1; Ls[N + 2] = gx; Ls[N + 3] = gy; Ls[N + 4] = R * R; Ls[N + 5] = li / (R * R); Ls[N + 6] = lc[0] / 255; Ls[N + 7] = lc[1] / 255; Ls[N + 8] = lc[2] / 255; N += 12;
     }
     const T = this._table(most, less), Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12)), none = T.dark(amb);   // (none: what is left where no light reaches)
-    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = 2 * Ls.length + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
+    const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = N / 6 + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
     const vp = r.viewport, ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = Math.max(0, F ? F._x0 - ox : vp ? vp.x : 0), X1 = Math.min(W, F ? F._x1 - ox : vp ? vp.x + vp.w : W), Y0 = Math.max(0, F ? F._y0 - oy : vp ? vp.y : 0), Y1 = Math.min(H, F ? F._y1 - oy : vp ? vp.y + vp.h : H); if (F) F._v++;   // (a split screen's viewport: no more than it)
     for (let y = Y0; y < Y1; y++) {
       let m = 0;   // this row's edges, in order: where, and whose (~: it ends there)
-      for (let l = 0; l < Ls.length; l++) {
-        const L = Ls[l]; if (y < L.y0 || y > L.y1) continue; const gx = L.gx + vx * y, gy = L.gy + vy * y, B = gx * ux + gy * uy, C = gx * gx + gy * gy - L.R2, q = B * B - A * C; if (q <= 0) continue;
+      for (let l = 0; l < N; l += 12) {
+        if (y < Ls[l] || y > Ls[l + 1]) continue; const gx = Ls[l + 2] + vx * y, gy = Ls[l + 3] + vy * y, B = gx * ux + gy * uy, C = gx * gx + gy * gy - Ls[l + 4], q = B * B - A * C; if (q <= 0) continue;
         const s = Math.sqrt(q); let a = Math.floor((-B - s) / A) + 1, b = Math.ceil((-B + s) / A); if (a < X0) a = X0; if (b > X1) b = X1; if (a >= b) continue;   // (a .. b - 1: nearer than its radius)
-        L.c0 = -C * L.k; L.c1 = -2 * B * L.k; L.c2 = -A * L.k;
+        const w = Ls[l + 5]; Ls[l + 9] = -C * w; Ls[l + 10] = -2 * B * w; Ls[l + 11] = -A * w;
         for (let e = 0; e < 2; e++) { const x = e ? b : a; let k = m++; while (k > 0 && at[k - 1] > x) { at[k] = at[k - 1]; who[k] = who[k - 1]; k--; } at[k] = x; who[k] = e ? ~l : l; }
       }
       let x = X0, e = 0, on = 0; C.fill(0); C[0] = amb;
       while (x < X1) {
         while (e < m && at[e] <= x) {
-          const l = who[e++], up = l >= 0, L = Ls[up ? l : ~l], k = up ? 1 : -1, c0 = k * L.c0, c1 = k * L.c1, c2 = k * L.c2; on += k;
-          C[0] += c0; C[1] += c1; C[2] += c2; C[3] += c0 * L.r; C[4] += c1 * L.r; C[5] += c2 * L.r; C[6] += c0 * L.g; C[7] += c1 * L.g; C[8] += c2 * L.g; C[9] += c0 * L.b; C[10] += c1 * L.b; C[11] += c2 * L.b;
+          const u = who[e++], up = u >= 0, l = up ? u : ~u, k = up ? 1 : -1, c0 = k * Ls[l + 9], c1 = k * Ls[l + 10], c2 = k * Ls[l + 11], r = Ls[l + 6], g = Ls[l + 7], b = Ls[l + 8]; on += k;
+          C[0] += c0; C[1] += c1; C[2] += c2; C[3] += c0 * r; C[4] += c1 * r; C[5] += c2 * r; C[6] += c0 * g; C[7] += c1 * g; C[8] += c2 * g; C[9] += c0 * b; C[10] += c1 * b; C[11] += c2 * b;
         }
         if (on === 0) { C.fill(0); C[0] = amb; }   // (none here: no rounding left over)
         const to = e < m ? at[e] : X1;
@@ -2682,7 +2684,7 @@ class Lighting {
     }
     if (F) return;
     this._g.putImageData(this._img, 0, 0); r.ctx.drawImage(this._cv, 0, 0);
-    if (al && Ls.length) { this._g2.putImageData(this._img2, 0, 0); const c = r.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(this._cv2, 0, 0); c.restore(); }
+    if (al && N) { this._g2.putImageData(this._img2, 0, 0); const c = r.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(this._cv2, 0, 0); c.restore(); }
   }
 }
 
@@ -3435,10 +3437,12 @@ class Renderer {
         if (this._mem) g._back(); if (!g.canvas.standIn) game.lights.render(this);   // (a stand-in screen, headless: no pixels to light)
         if (this._emis.length && this._mem && !g._out && !this._eG._back()._out) {   // in memory: the lit picture kept aside, and put back where the mask is
           const d = g._pix, m = this._eG._pix; let lit = this._litPx; if (this._emOn) { if (!lit || lit.length !== d.length) lit = this._litPx = new Int32Array(d.length); lit.set(d); }
-          this._emis.sort((a, b) => a.k - b.k); for (const it of this._emis) it.fn(g);
-          if (this._emOn) {   // walls and bodies in front of a glow keep their lit pixels
-            g._back(); g._v++; const [x0, y0, x1, y1] = this._eG._bb, W = g._w;
-            _putBack(d, lit, m, W, x0, y0, x1, y1);
+          this._emis.sort((a, b) => a.k - b.k); if (!this._emOn) for (const it of this._emis) it.fn(g);
+          else {   // walls and bodies in front of a glow keep their lit pixels: where a glow has been drawn again (noted by squares of 32), and the mask is
+            const W = g._w, B = [0, 0, 0, 0], n = (W >> 5) + 1, C = this._lit32 && this._lit32.length === n * ((g._h >> 5) + 1) ? this._lit32.fill(0) : (this._lit32 = new Uint8Array(n * ((g._h >> 5) + 1)));
+            for (const it of this._emis) { B[0] = W; B[1] = g._h; B[2] = B[3] = 0; g._bb = B; it.fn(g); for (let y = B[1] >> 5; y << 5 < B[3]; y++) for (let x = B[0] >> 5; x << 5 < B[2]; x++) C[y * n + x] = 1; } g._bb = null;
+            g._back(); g._v++; const [x0, y0, x1, y1] = this._eG._bb;
+            for (let y = y0 >> 5; y << 5 < y1; y++) for (let x = x0 >> 5; x << 5 < x1; x++) { if (C[y * n + x] === 0) continue; let e = x + 1; while (e << 5 < x1 && C[y * n + e] === 1) e++; _putBack(d, lit, m, W, Math.max(x0, x << 5), Math.max(y0, y << 5), Math.min(x1, e << 5), Math.min(y1, y + 1 << 5)); x = e; }
           }
         } else if (this._emis.length) {
           const sG = this._sG, cv = g.canvas; if (g instanceof Mem2D) { g.flush(); this._eCv._mem && this._eCv._mem.flush(); }
