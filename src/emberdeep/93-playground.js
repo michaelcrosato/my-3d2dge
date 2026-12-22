@@ -756,7 +756,7 @@ const readied = () => !person(yrig) ? null : PS.away ? 'away' : PS.ready;
 /** ready a thing ('sword', 'bow') or put it away ('away'): the slots', the things' wheel's and the touch bar's. Its word
  *  rises; nothing is used */
 function setReady(what) {
-  if (!person(yrig)) return;
+  if (!person(yrig)) return; ACTS.show = null;                          // (chosen while the bench shows an aim: that is over, and this is what he has, not what he had before it)
   if (what === 'away' && readied() === 'away') { PS.stow = PS.stow === 'back' ? 'hip' : 'back'; say(W('say.stow.' + PS.stow)); sfx('select'); return; }   // (put away again: where it is kept, his hip or his back)
   if (what === readied()) return;
   if (what === 'away') PS.away = true; else { PS.ready = what; PS.away = false; }

@@ -155,7 +155,7 @@
 //      from both his hands, sinking and lifted, at half, his own and double size; over the yard's knee-high block, at a run and a sprint and at three sizes, and over the
 //      street's low cover, a hand is on its top, no foot, knee or shin of his goes into it, and he is out of it at the speed he came
 //      every action of the bench, played where the gestures' station stands him, shows on his figure or says what it needs; the work of his hands is on a thing
-//      conjured before him, whose part he moves, at three sizes, and which is gone after; an aim gives him back what he had ready
+//      conjured before him, whose part he moves, at three sizes, and which is gone after; an aim gives him back what he had ready, or leaves him what he chose meanwhile
 //      Y and G, pressed as he winds up a cut, strikes and recovers, and as he winds up the spin, leave him standing: no blow, no step, until the next press
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
@@ -3369,6 +3369,8 @@ const HANDS = ['opPress', 'opFlip', 'opPull', 'opTurn', 'opCrank', 'opKey', 'opS
 check(worked.every(q => q && HANDS.every(n => q[n] >= .3)), `the work of his hands moves the thing under them, at his own, half and double size (${worked.map((q, i) => HANDS.filter(n => !(q && q[n] >= .3)).join(' ') || 'all ' + HANDS.length).join('; ')})`);
 const aims = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, out = {}; for (const name of ['aimBow', 'aimThrow']) { P.spot('gestures'); P.ready('sword'); S.tick(20); P.act(name); P.act('play'); let bow = 0, flew = false; for (let i = 0; i < 140; i++) { S.tick(1); const Y = P.inYard; bow = Math.max(bow, name === 'aimBow' ? Y.bow.up : Y.rig.ball ? 1 : 0); if (Y.arrows.length) flew = true; } out[name] = { bow, flew, ready: P.inYard.ready, on: P.acts.on }; } return out; });
 check(aims && ['aimBow', 'aimThrow'].every(n => aims[n].bow > .9 && aims[n].flew && aims[n].ready === 'sword' && !aims[n].on), 'an aim is the real one, the bow or the ball in his hand, drawn and let fly, and then he has his sword again');
+const chosen = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, I = __ed.game.input, out = []; for (const [name, slot] of [['aimBow', 'slot3'], ['aimBow', 'slot2'], ['aimThrow', 'slot3'], ['aimThrow', 'slot2']]) { P.spot('gestures'); P.ready('sword'); S.tick(20); P.act(name); P.act('play'); S.tick(30); I.tap(slot); S.tick(130); out.push([P.inYard.ready, !!P.acts.on]); } return out; });
+check(JSON.stringify(chosen) === '[["away",false],["bow",false],["away",false],["bow",false]]', `a slot chosen in the middle of one ends it, and is what he has after (${chosen && chosen.map(q => q[0]).join(', ')})`);
 
 // 5. put back, or turned to the other version and back, in the middle of a cut (3 frames into it he winds up, 9 strikes, 18 recovers) or of the spin's winding up
 const still = await films(['Y', 'G'].flatMap(how => [3, 9, 18, 60].map(at => () => film('playground/yard/wanderer/new/gestures', ([how, at]) => {
