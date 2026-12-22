@@ -114,6 +114,9 @@ After a standing reset, there should be no attack layer, lunge or hit until the 
 
 ### 6. Turning Top-down sideways puts the zip line at the rider's belt
 
+> **Fixed in [#519](https://github.com/michaelcrosato/my-3d2dge/pull/519).** The cable is drawn as tall as the figures over the way from its one foot to its other, and so is its rider: 0.1 px from the middle of his fists
+> at 0 degrees, 4.3 at 45 and 5.6 at 90 either way, with a strap from it to each. The posts and the tower stand where they stood.
+
 **See `zip.png`.** Jump south from the tower onto the cable and turn the Top-down camera 90°. The hands stay overhead while the line crosses the waist. The [earlier handoff][deferred] acknowledged this compromise because the default angle hides it. Rotation makes it conspicuous.
 
 In 70 frames mid-ride, the nearer hand averaged **3.6 px** from the cable at 0°, **16.7 px** at 45° and **27.6 px** at 90°.
@@ -125,6 +128,9 @@ The cable should stay between the hands without moving the tower.
 
 ### 7. The fishing float leaves the line during a cast
 
+> **Fixed in [#519](https://github.com/michaelcrosato/my-3d2dge/pull/519).** One place a view for the float and for the end of its line: 0.7 px apart at worst, thrown short, far, and wound back with a fish. It leaves the
+> rod at his scale and lands at the world's. The yard draws the line, which a long cast ran out of his figure's picture.
+
 **See `float.png`, frames 1–6.** Cast at full power from the west bank in Top-down. The red float travels below the end of the line. They meet as the float reaches the water, then separate again when pulled back.
 
 [The rod and line][rod] draw in the character's projection. [The airborne float][float] uses the world's projection. Comparing the two projected endpoints gave a maximum separation of **53.2 px outbound**, **38.8 px returning** and **0.33 px on the water** in the sampled cast. Isometric and Brawler agreed to rounding precision.
@@ -132,6 +138,8 @@ The cable should stay between the hands without moving the tower.
 Compute one screen endpoint per view and use it for both the line and the float. Keep water rings at the point of impact. Compare the endpoints during a short cast, a full cast and a retrieval with a fish. A check at rest alone misses this.
 
 ### 8. The near side of the boat covers a player still on shore
+
+> **Fixed in [#519](https://github.com/michaelcrosato/my-3d2dge/pull/519).** He counts as aboard once his middle is in over the boat's side, getting in and getting out, in the four views. Seated, the order is as it was.
 
 **See `boat.png`, frames 1–5.** Approach the south shore in Three-quarter and press E. The near hull suddenly passes in front of the Wanderer's head while his boots are still on sand. Brawler cuts across his chest. The pose looks correct once seated.
 
@@ -191,6 +199,7 @@ Choose a shared meeting point from both reaches and keep the final stance within
   Let the move word yield to the projected hero and held prop, or put it above the controls when the character is high.
   Check a fresh load, a later run and the four-view sheet.
 - **Align the horse's saddle and rider.**
+  **Fixed in [#519](https://github.com/michaelcrosato/my-3d2dge/pull/519)**: his hips and legs go by the pose of the horse that is drawn, 0.00 units off at every gait, and his chest and head go smoothly, as they did.
   At `horse`, trot east in Brawler and advance one frame at a time.
   [The horse mesh][horse] samples eight poses per cycle, while [the seat][ride] follows continuous phase.
   Over 24 display frames per gait the seat target and rendered saddle height differed by up to 0.33 units walking, 1.20 trotting and 1.32 galloping.
