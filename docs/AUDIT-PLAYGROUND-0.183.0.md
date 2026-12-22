@@ -75,6 +75,10 @@ A separate check for solid intersections would catch it.
 
 ### 4. Fifteen action previews advance without showing the selected move
 
+> **Fixed in [#518](https://github.com/michaelcrosato/my-3d2dge/pull/518).** Nineteen of the bench's entries showed nothing by then. The work of his hands now has a thing of the engine's under it, conjured before him
+> at his size and gone after; an aim is the real one, drawn and let fly; `steer` is the stick pushed one way and the other; `sheathe` goes through the slots. Six
+> entries that need a place say which. The check wants a joint moved or the notice, not progress.
+
 **See `crank.png`.** At `gestures`, choose `opCrank` and play it. The label goes from REACH to TURN while the arms stay idle. At `handwork`, holding Use at the actual crank produces a visible reach and circular motion.
 
 I tried all 81 bench entries and compared playback with a matched idle run. For the following 15, a second 281-step comparison found **no change above 10⁻¹² in any `rig.J` component**. Head orientation can still vary. The action is accepted and its clock runs.
@@ -93,6 +97,9 @@ Test for a visible pose, a changed prop or an explicit prerequisite.
 Checking progress alone misses all fifteen cases.
 
 ### 5. A sword swing survives a reset or a round trip through Game
+
+> **Fixed in [#518](https://github.com/michaelcrosato/my-3d2dge/pull/518).** Y, G and N still his hands: the cut and what was chained onto it, the spin's winding up, its ring and its light. What he has ready stays
+> his. Checked in the wind-up, the strike, the recovery and the coil, by both keys: no blow, no step and no speed for a second after.
 
 **See `reset.png`.** At `gestures`, tap J for about 33 ms and immediately press G. After 1.25 seconds in Game, press G again with no attack input. The old wind-up resumes, strikes and steps forward. Pressing Y during the same wind-up also leaves the attack running. The fresh body moved from `y = 464` to `466.23` without another key.
 
