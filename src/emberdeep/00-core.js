@@ -121,7 +121,8 @@ function def(kind, id, spec) {
 // perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
 // heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
 // partyLeave {h} (a seat taken or left: 19-heroes.js), heroFall {h, hit} (a hero down while a friend still stands; heroDie {h, hit} fires at
-// every fall), heroRaise {h, by} (raised by a friend: 86-party.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
+// every fall), heroRaise {h, by} (raised by a friend: 86-party.js), use {h, u, what} (his hands at a use of the depth's) and
+// floor {L, cells} (floor changed in play: both 17-hands.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },

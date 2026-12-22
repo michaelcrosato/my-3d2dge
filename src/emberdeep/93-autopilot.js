@@ -7,15 +7,20 @@
  * walks out of burning ground, spends AoE on crowds, mobility on gaps and ultimates on elites, holds channels,
  * drinks when low, loots, spends points, equips upgrades, and takes the waystone once the depth is mostly clear.
  *   window.__ed.bot(true)   take over the current hero        __ed.botRun({ to: 10, speed: 3 }) play depths down to 10
+ * A SHOW (h.bot.show: a clip of the attract mode, 91-attract.js; every autopilot under ?show, and where a test sets BOT_SHOW.on) plays all he has: a skill
+ * of each kind in turn, a keg, a rope, and whatever hands find in a depth (17-hands.js: def('shows', id, { step }) and botHands below). A new thing is
+ * played in a show alone, so the balance runs and the soak tests stay as they were; the suites that play a party, versus, a split and a shared world over
+ * a poor network have a --show each. BOT_SHOW.did counts what was done, by name.
  * ============================================================================= */
 function makeBotInput() {
   return { aimSource: 'bot', aimAt: null, worldMove: [0, 0], padAim: null, _p: {}, _d: {},
     move() { return [0, 0]; }, buffered(a) { return !!this._p[a]; }, consume(a) { this._p[a] = false; }, pressed(a) { return !!this._p[a]; }, released() { return false; },
     down(a) { return !!this._d[a]; }, repeat() { return false; }, press(a) { this._p[a] = true; }, clear() { this._p = {}; } };
 }
+const BOT_SHOW = { on: qs.has('show'), did: {} };
 function botOn(h, on = true) {
   if (!h) return;
-  h.bot = on ? { input: makeBotInput(), flow: null, ft: [-1, -1], t: 0, stuck: 0, stuckSum: 0, side: 1, lx: h.x, ly: h.y, goal: null, think: 0, log: [], ignore: new Map(), tgt: null, tgtT: 0, lastHit: 0, L: null, total: 1, holdT: 0, retreat: 0 } : null;
+  h.bot = on ? { input: makeBotInput(), flow: null, ft: [-1, -1], t: 0, stuck: 0, stuckSum: 0, side: 1, lx: h.x, ly: h.y, goal: null, think: 0, log: [], ignore: new Map(), tgt: null, tgtT: 0, lastHit: 0, L: null, total: 1, holdT: 0, retreat: 0, show: BOT_SHOW.on } : null;
 }
 /* ---------- the ground: what the bot may walk or roll onto ---------- */
 const BOT_BAD_FLOOR = { pit: 1, deep: 1, lava: 1 };
@@ -108,10 +113,11 @@ function botThink(h, dt) {
   if (h.hp < h.maxHp * (bossNear ? .5 : .38) && h.potions > 0 && h.potionT <= 0) I.press('potion');
   // knocked into deep water (it never heads there: BOT_BAD_FLOOR): straight out, at the nearest bank, the way it was
   // going where that is as near; no skill and no roll goes off afloat (24-moves.js MOV_swim)
-  if (h.act && h.act.name === 'MOV_swim') {
+  if (h.act && h.act.swims) {
     const g = B.goal, out = botLavaOut(h, g ? Math.atan2(g[1] - h.y, g[0] - h.x) : h.facing), a = out ? out.a : h.facing;
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.aimAt = [h.x + I.worldMove[0] * 30, h.y + I.worldMove[1] * 30]; B.stuck = 0; B.lx = h.x; B.ly = h.y; return;
   }
+  if (B.show && botHands(h, I, B, dt)) return;
   // danger: roll out of telegraphs, swings and shots (sometimes through a swing, for the perfect dodge); walk out of burning ground
   let dodge = false, avoid = null;
   const dz = botDanger(h);
@@ -152,7 +158,7 @@ function botThink(h, dt) {
   let goal = null, obj = null;
   if (friend) {
     goal = [friend.x, friend.y]; obj = friend;
-    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
+    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { if (!(h.act && h.act.on)) I.press('interact'); I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
   } else if (near) { goal = [foe.x, foe.y]; obj = foe; }
   else if (B.come) { goal = [B.come.x, B.come.y]; obj = B.come; }
   else if (!leave) {   // loot on safe ground nearby (an item on lava or in a wall is not worth a life, or an afternoon)
@@ -245,7 +251,7 @@ function botThink(h, dt) {
 function botKeg(h) {
   const B = h.bot; if (!B || !B.show || B.manual) return;
   const a = h.act;
-  if (a && a.name === 'MOV_carry') { if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { const c = MOV_crowd(h) || MOV_crowd(h, 0); a.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; } return; }
+  if (a && a.keg) { if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { const c = MOV_crowd(h) || MOV_crowd(h, 0); a.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; } return; }
   if (!heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30) || !MOV_crowd(h, 3)) return;
   const k = MOV_kegNear(h, 18 - h.r); if (k) MOV_lift(h, k);
 }
@@ -256,6 +262,29 @@ function botRope(h) {
   const n = MOV_near(h), R0 = n && n.rope; if (!R0) return;
   const at = p => B.flow.d[Math.floor(p[1] / T16) * ED.L.map.w + Math.floor(p[0] / T16)], back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]);
   if (at(back ? R0.a : R0.b) + 4 < at(back ? R0.b : R0.a)) MOV_swing(h, R0);
+}
+/** a show's hands (17-hands.js): what the parts' own rows do (def('shows', id, { step(h, I, B, dt) }): true, it has pressed for this step), then any use there is. He holds on at the one he is
+ *  at; one he is offered he presses, or holds where it is held (of one that is both, now this and now that), when nothing is on him (its bot(h, u) says otherwise); and with no foe at hand
+ *  he walks to the nearest he could use within BOT_HANDS, each tried once. In a shared world a keg and a rope are his by the same press, as a player's are (botKeg and botRope are the clips') */
+const BOT_HANDS = 130;
+function botHands(h, I, B, dt) {
+  for (const id in REG.shows) if (REG.shows[id].step && REG.shows[id].step(h, I, B, dt)) { BOT_SHOW.did[id] = (BOT_SHOW.did[id] || 0) + 1; return true; }
+  const a = h.act, u = useOf(h), L0 = ED.L, tried = B.tried && B.triedL === L0 ? B.tried : (B.triedL = L0, B.tried = new Map()), near = ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 60);
+  B.heldT = a && a.on ? (B.heldT || 0) + dt : 0; if (a && a.on && !a.on.raise && B.heldT < 8) { I._d.interact = true; I.aimAt = useSpot(a.on); B.useT = 0; B.stuck = 0; return true; }
+  if ((B.useT = (B.useT || 0) - dt) > 0) { I._d.interact = true; return !!a; }
+  if (a && a.aims && a.use && a.use(h) && ED.net) { const c = MOV_crowd(h) || MOV_crowd(h, 0); if (c) I.aimAt = [c.x, c.y]; if (a.t > .6) I.press('interact'); return true; }   // (what he carries, thrown at the thickest of them)
+  if (a || h.dodgeT > 0) return false;
+  if (u && !u.raise && (tried.get(u) || 0) < 2 && (u.bot ? u.bot(h, u) : u.foe || !near)) {
+    if (u.thing && u.thing.kind === 'keg' && !MOV_crowd(h, 2)) return false;
+    tried.set(u, (tried.get(u) || 0) + 1); const held = u.hold && (!u.press || Math.random() < .5); I.press('interact'); I._d.interact = !!held; if (held) B.useT = .4; BOT_SHOW.did.use = (BOT_SHOW.did.use || 0) + 1; return true;
+  }
+  if (near || !L0.HND) return false;
+  if (B.useTo && (B.useTo.dead || tried.has(B.useTo) || (B.useToT -= dt) <= 0)) { tried.set(B.useTo, 2); B.useTo = null; }
+  if (!B.useTo) { let bd = BOT_HANDS; for (const q of L0.HND.uses) { if (q.by || q.foe || tried.has(q) || !useCan(q, h) || (q.bot && !q.bot(h, q))) continue; const [x, y] = useSpot(q), d = Math.hypot(x - h.x, y - h.y); if (d < bd && L0.map.los(h.x, h.y, x, y)) { bd = d; B.useTo = q; B.useToT = 4; } } }
+  if (!B.useTo) return false; const [x, y] = useSpot(B.useTo), key = Math.floor(x / T16) + ',' + Math.floor(y / T16), d = Math.hypot(x - h.x, y - h.y);
+  if (!B.useF || B.useF.map !== L0.map) { B.useF = new E.FlowField(L0.map); B.useK = null; } if (B.useK !== key) { B.useK = key; B.useF.update(x, y); }
+  const mv = d < 26 ? [(x - h.x) / (d || 1), (y - h.y) / (d || 1)] : B.useF.dir(h.x, h.y, x, y); if (!mv[0] && !mv[1]) { B.useToT = 0; return false; }
+  I.worldMove = mv; I.aimAt = [x, y]; B.stuck = 0; B.lx = h.x; B.ly = h.y; return true;
 }
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });

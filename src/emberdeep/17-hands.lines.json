@@ -1,0 +1,8 @@
+{
+  "lines": {
+    "use.hold": "Hold ({key:interact}): {what}"
+  },
+  "notes": {
+    "use.hold": "A prompt over the screen's bottom, shown for a moment after the player has tapped the use key at something that must be held down (a wheel to turn, a gate to raise): it tells him to keep the key pressed. {key:interact} is the key or button (left out with its brackets on a touch screen); {what} is the prompt that stood there before, a short order with a capital, as 'Raise the gate'."
+  }
+}

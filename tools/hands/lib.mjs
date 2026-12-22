@@ -89,3 +89,6 @@ export async function game(o = {}) {
   X.DEV.god = false; await G.step(2);
   return G;
 }
+/** h presses action a and lets it go within one step of the world, as a finger does (press(h, a) alone stays until something takes it): a tap of the use button; n: kept down for so many steps, and
+ *  for as long as each(i) does not say false */
+export async function tap(G, h, a = 'interact', n = 0, each) { const I = h.bot.input; I._p[a] = true; I._d[a] = n > 0; await G.step(1); I._p[a] = false; if (n > 0) { await G.step(n, each); I._d[a] = false; } }

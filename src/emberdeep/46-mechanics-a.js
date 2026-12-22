@@ -29,7 +29,7 @@ const MKA_hit = (amount, el, o) => Object.assign({ src: ED.hero, amount, el, kb:
 /** can a mechanic take this cell: open floor (untagged unless tagOk; never a rail, a bridge or lava), clear of the start, exit, torches, props, things, runes */
 function MKA_free(L0, cx, cy, o = {}) {
   const tg = MKA_tag(L0, cx, cy);
-  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'lava'))) return false;
+  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'span' || tg === 'lava'))) return false;
   const x = MKA_cc(cx), y = MKA_cc(cy), near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
   if (Math.hypot(x - L0.start.x, y - L0.start.y) < (o.start === undefined ? 64 : o.start)) return false;
   if (Math.hypot(x - L0.exit.x, y - L0.exit.y) < (o.exit === undefined ? 48 : o.exit)) return false;
@@ -107,7 +107,7 @@ function MKA_bake(L0, view) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!MKA_pit(L0, x, y)) continue;
     for (const [nx, ny] of MKA_D4) {
-      if (MKA_pit(L0, x + nx, y + ny) || -(nx * view.fx + ny * view.fy) <= .02) continue;   // the face looks into the pit: only those turned to us show
+      if (MKA_pit(L0, x + nx, y + ny) || MKA_tag(L0, x + nx, y + ny) === 'span' || -(nx * view.fx + ny * view.fy) <= .02) continue;   // the face looks into the pit: only those turned to us show
       const x0 = x * 16, y0 = y * 16, A = nx ? [nx < 0 ? x0 : x0 + 16, y0] : [x0, ny < 0 ? y0 : y0 + 16], B = nx ? [A[0], y0 + 16] : [x0 + 16, A[1]];
       faces.push({ A, B, x, y, nx, ny, lit: -nx * .6 - ny * .8, k: view.order((A[0] + B[0]) / 2, (A[1] + B[1]) / 2) });
     }
@@ -252,6 +252,7 @@ BUS.on('levelStart', e => {
   MKA_prepPits(L0);
 }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) MKA_wardLook(h, false); }, 'global');
+BUS.on('floor', ({ L: L0 }) => { MKA_prepPits(L0); if (L0.mkaLeaps) L0.mkaLeaps = MKA_leaps(L0); }, 'global');   // (floor changed in play, 17-hands.js: the dark under it, and where a roll carries him over, read again)
 
 /* =============================================================================
  * WARDS (depth 2): rune circles in the rooms. Standing inside empowers the hero (damage, attack and cast speed, ember),

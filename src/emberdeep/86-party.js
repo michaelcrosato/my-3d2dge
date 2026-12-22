@@ -20,18 +20,17 @@ const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
 BUS.on('heroFall', ({ h }) => { if (!PTY.vs) notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
 /** the nearest fallen hero of the party within d of h, else null (in versus none: a rival is nobody's to raise) */
 function PTY_fallen(h, d = PTY_REACH) {
-  let best = null; if (PTY.vs) return best; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  let best = null; if (PTY.vs) return best; for (const f of PTY.all || ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
   return best;
 }
-/** h kneels by fallen f and holds interact: f is up when the time is out. Letting go, a hit (below), a roll, a skill, f
- *  raised by another or gone, ends it, and it starts over */
-function PTY_raiseStart(h, f) {
-  return startAction(h, { name: 'PTY_raise' /* not words */, f, moveK: 0, cancel: true, face: angTo(h, f), rig: { pose: 'kneel', expr: null }, update(dt) {
-    if (!f.dead || !ED.heroes.includes(f) || Math.hypot(f.x - h.x, f.y - h.y) > PTY_REACH + 6 || !heroInput(h).down('interact')) return false;
-    this.t += dt; if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10);
-    if (this.t < TUNE.coopRaise) return true;
-    PTY_raise(f, h); return false;
-  } });
+/** fallen f as a use (17-hands.js; offered before anything else but a foe to be had: useOffer): a friend beside him kneels and holds interact, and f is up when the time
+ *  is out. Letting go, any blow, a roll, f raised by another or gone, ends it, and it starts over; two may kneel by him at once */
+function PTY_use(f) {
+  const down = () => f.dead && (PTY.all || ED.heroes).includes(f);
+  return f.PTY_u || (f.PTY_u = HND_use({ of: f, raise: true, many: true, text: () => TX('party.raise', { name: seatName(f) }), verb: () => TX('party.verb.raise'), can: down,
+    near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y); return d < PTY_REACH + more ? d : null; },
+    hold: () => ({ secs: TUNE.coopRaise, ring: 0, can: down, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
+      tick(h, u, k, dt) { if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10); } }) }));
 }
 /** f gets up, by's doing: TUNE.coopRaiseLife of his life, the potions he had, untouchable for two seconds; on open floor
  *  (where he fell in a pit or deep water: beside whoever raised him) */
@@ -45,17 +44,6 @@ function PTY_raise(f, by) {
   P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
   notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
   BUS.emit('heroRaise', { h: f, by }); return true;
-}
-BUS.on('hurt', e => { const a = e.tgt && e.tgt.act; if (a && a.name === 'PTY_raise') endAction(e.tgt); }, 'global');   // (any hit on who raises breaks it)
-BUS.on('step', () => {
-  if (ED.heroes.length < 2 || (UI.modal && !ED.net)) return;
-  for (const h of standing()) if (!uiBusy(h)) PTY_offer(h);
-}, 'global');
-/** what a friend's fall offers h beside him: the prompt, and the raise while he holds interact */
-function PTY_offer(h) {
-  const on = h.act && h.act.name === 'PTY_raise', f = on ? h.act.f : heroFree(h) && !h.exeCur ? PTY_fallen(h) : null; if (!f) return;   // (an execution in reach comes first, as it comes before every other use)
-  heroPrompt(h, '{key:interact} ' + TX('party.raise', { name: seatName(f) }), TX('party.verb.raise'), null);   // (no fn: it is held, not pressed)
-  if (!on && heroInput(h).down('interact')) PTY_raiseStart(h, f);
 }
 /** on the waystone, waiting: each who stands there reads whom it waits for (S: the standing heroes) */
 function PTY_waiting(on, S) {
@@ -101,10 +89,8 @@ function PTY_lookAt(x, y, z) { if (SPL.on) { game.viewports[SPL_viewOf(ED.heroes
 /** each hero's place before the step moves him (worldStep) */
 function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
 const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
-const PTY_RIDES = new Set(['MKB_launch' /* not words */, 'dropin']);
-/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his
- *  place (collide: false) */
-const PTY_rides = h => !!h.act && (h.act.collide === false || PTY_RIDES.has(h.act.name));
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced) */
+const PTY_rides = h => actPlaced(h.act);
 /** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
@@ -155,7 +141,7 @@ BUS.on('draw', ({ r }) => {
   for (const h of H) {
     const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud && !r.viewport) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge; a split view's: SPL_friends)
     r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
-    if (h.act && h.act.name === 'PTY_raise') { const f = h.act.f, u = clamp(h.act.t / TUNE.coopRaise, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
+    const on = h.act && h.act.on; if (on && on.raise) { const f = on.of, u = clamp(h.act.k, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
   }
   for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d, viewKeys(r))) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
   if (UI.hideHud) return;
@@ -165,7 +151,7 @@ BUS.on('draw', ({ r }) => {
       if (!r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
       const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
       if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
-        const by = H.find(q => q.act && q.act.name === 'PTY_raise' && q.act.f === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.t / TUNE.coopRaise, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
+        const by = H.find(q => q.act && q.act.on && q.act.on.raise && q.act.on.of === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.k, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }
       else if (twin(h) || (ED.net && h !== H[0])) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
       const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)

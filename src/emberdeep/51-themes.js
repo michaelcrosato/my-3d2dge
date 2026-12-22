@@ -61,13 +61,24 @@ function WLD_slab(x, y, rh = 16, bw = 48) {
 }
 
 /* ---------- masks, computed once per level: what surrounds each cell ----------
- * bits 0-3: a wall at -x +x -y +y; bits 4-7: void (pit) at -x +x -y +y */
+ * bits 0-3: a wall at -x +x -y +y; bits 4-7: void (pit) at -x +x -y +y. They and the caches below hold until the whole floor is painted anew (map.floors = {});
+ * a change of a few cells drops them itself (WLD_stale) and has the void painted that shows the cliffs of what changed (WLD_under): 17-hands.js changeFloor.
+ * The void is the pit, and a span (HND_void: floor to a walker, its planks a thing's) */
+function WLD_stale(L0) { L0._wmk = L0._wm = L0._wrc = L0._wray = L0._wvd = L0._wwm = L0._wbd = null; }
+/** the cells to paint again when the cells `list` (indexes) turn to void or to floor: those beside them (lips and edges), and the void toward the camera from where their rock hangs,
+ *  as far as a ray meets it (WLD_reach's own march); none where no floor is painted yet */
+function WLD_under(L0, list) {
+  const m = L0.map, w = L0.w, h = L0.h, out = new Set(), at = new Set(list), tg = m.floorTags; if (!list.length || !Object.keys(m.floors).length) return [];
+  for (const i of list) { const x = i % w, y = (i / w) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && y + b >= 0 && x + a < w && y + b < h) { out.add((y + b) * w + x + a); if (!a || !b) at.add((y + b) * w + x + a); } }
+  const q = WLD_ray(L0); if (q.ok) for (const i of at) { const x0 = (i % w + .5) * T16, y0 = (Math.floor(i / w) + .5) * T16; for (let t = 0; t <= Math.min(176, 98 * q.gl + 26); t += 8) { const cx = Math.floor((x0 - q.dx * t) / T16), cy = Math.floor((y0 - q.dy * t) / T16), j = cy * w + cx; if (cx >= 0 && cy >= 0 && cx < w && cy < h && HND_void(tg[j])) out.add(j); } }
+  for (const i of list) out.delete(i); return [...out];
+}
 function WLD_mask(L0) {
   const m = L0.map; if (L0._wmk && L0._wmk.fl === m.floors) return L0._wmk.a;
   const w = L0.w, h = L0.h, a = new Uint8Array(w * h), tg = m.floorTags;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let b = 0; const i = y * w + x;
-    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy], k) => { const c = m.cell(x + dx, y + dy); if (c > 0) b |= 1 << k; else if (c === 0 && tg && tg[i + dy * w + dx] === 'pit') b |= 16 << k; });
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy], k) => { const c = m.cell(x + dx, y + dy); if (c > 0) b |= 1 << k; else if (c === 0 && tg && HND_void(tg[i + dy * w + dx])) b |= 16 << k; });
     a[i] = b;
   }
   L0._wmk = { fl: m.floors, a }; return a;
@@ -87,9 +98,9 @@ function WLD_near(L0, x, y, pit) {
 function WLD_mass(L0) {
   const m = L0.map; if (L0._wm && L0._wm.fl === m.floors) return L0._wm.D;
   const w = L0.w, h = L0.h, tg = m.floorTags, D = new Float32Array(w * h), dist = new Int32Array(w * h).fill(-1), q = [];
-  for (let i = 0; i < w * h; i++) if (tg && tg[i] === 'pit') { dist[i] = 0; q.push(i); }
+  for (let i = 0; i < w * h; i++) if (tg && HND_void(tg[i])) { dist[i] = 0; q.push(i); }
   for (let k = 0; k < q.length; k++) { const c = q[k], x = c % w, y = (c / w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, n = ny * w + nx; if (nx < 0 || ny < 0 || nx >= w || ny >= h || dist[n] >= 0) continue; dist[n] = dist[c] + 1; q.push(n); } }
-  for (let i = 0; i < w * h; i++) D[i] = tg && tg[i] === 'pit' ? 0 : tg && tg[i] === 'bridge' ? 4.5 : dist[i] < 0 ? 96 : Math.min(96, 8 + dist[i] * 13 + E.hash2(i, 7) * 9);
+  for (let i = 0; i < w * h; i++) D[i] = tg && HND_void(tg[i]) ? 0 : tg && tg[i] === 'bridge' ? 4.5 : dist[i] < 0 ? 96 : Math.min(96, 8 + dist[i] * 13 + E.hash2(i, 7) * 9);
   L0._wm = { fl: m.floors, D }; return D;
 }
 /** per view: the void cells from which a ray can reach rock at all (every other void pixel stays empty, at once) */
@@ -174,7 +185,7 @@ function WLD_bridgeDir(L0) {
 }
 function WLD_bridge(L0, x, y, C, stone) {
   const A = WLD_bridgeDir(L0), i = WLD_i(L0, x, y), c = A.c[i], s = A.s[i], al = x * c + y * s, ac = -x * s + y * c, tg = L0.map.floorTags, w = L0.w;
-  const pit = (px0, py0) => tg[Math.floor(py0 / T16) * w + Math.floor(px0 / T16)] === 'pit';
+  const pit = (px0, py0) => HND_void(tg[Math.floor(py0 / T16) * w + Math.floor(px0 / T16)]);
   if (pit(x - s * 3.2, y + c * 3.2) || pit(x + s * 3.2, y - c * 3.2)) return ((al + 400) % 9 < 1.4) ? C.plank_h : C.plank_d;   // the side beam, a post now and then
   if (pit(x - s * 5, y + c * 5) || pit(x + s * 5, y - c * 5)) return C.plank_s;
   const bw = stone ? 8 : 4, q = al / bw, bi = Math.floor(q), fq = q - bi, v = E.hash2(bi, Math.floor(ac / 24));
@@ -356,7 +367,7 @@ function WLD_spot(L0, R, rm, o = {}) {
     if (o.edge || o.rim) {
       // an island's rim is an edge too; o.back: only a wall to the north (behind the floor in every default view: a tall
       // thing hung on it, like a waterfall, runs down the wall's face instead of standing in the room)
-      const opts = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) => { if (o.back && dy >= 0) return false; const c = m.cell(cx + dx, cy + dy), pit = c === 0 && m.floorTags[i + dy * L0.w + dx] === 'pit'; return o.rim ? pit : o.back ? c === 1 : c > 0 || pit; });
+      const opts = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) => { if (o.back && dy >= 0) return false; const c = m.cell(cx + dx, cy + dy), pit = c === 0 && HND_void(m.floorTags[i + dy * L0.w + dx]); return o.rim ? pit : o.back ? c === 1 : c > 0 || pit; });
       if (!opts.length) continue;
       [nx, ny] = R.pick(opts); x += nx * (o.rim ? 25 : 8 - (o.inset || 5)) + (ny ? R.range(-4, 4) : 0); y += ny * (o.rim ? 25 : 8 - (o.inset || 5)) + (nx ? R.range(-4, 4) : 0);
     } else {
@@ -457,7 +468,7 @@ function WLD_setup(L0, th) {
 /** does the level have any void (pit cells) right now? Counted again whenever the floor re-bakes (tags changed) */
 function WLD_voids(L0) {
   const m = L0.map; if (L0._wvd && L0._wvd.fl === m.floors) return L0._wvd.n;
-  let n = 0; const tg = m.floorTags; if (tg) for (let i = 0; i < tg.length; i++) if (tg[i] === 'pit') n++;
+  let n = 0; const tg = m.floorTags; if (tg) for (let i = 0; i < tg.length; i++) if (HND_void(tg[i])) n++;
   L0._wvd = { fl: m.floors, n }; return n;
 }
 /** the colour of the dark (the lights' shadow tint) per theme; restored when the level ends */
@@ -1482,3 +1493,6 @@ def('themes', 'cavern', { name: TX('theme.cavern.name'), nouns: [TX('theme.caver
     WLD_motes(dt, 2, (x, y) => ({ kind: 'bit', x, y, z: 80, vz: -50, g: 250, bounce: .2, max: 1.2, size: 1, color: '#9ab8c8' }));
   }
 });
+// what hands find in a depth (17-hands.js), the first lot: placed after every mechanic's things and the tests' mixes (46, 47: their 'levelStart') and before the scenes dress the
+// rooms (53-scenes.js), which keep clear of it (the second lot is placed after them: 90-scenes.js)
+BUS.on('levelStart', ({ L: L0 }) => HND_place(L0, false), 'global');

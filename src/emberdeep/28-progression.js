@@ -307,7 +307,7 @@ BUS.on('hurt', e => {
   const h = e.tgt; if (!PRG_on(h, 'juggernaut')) return;
   const hit = e.hit || {}, ang = hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, h) : 0, v = Math.min(260, (hit.kb || 60) + 60) / (h.mass || 1);
   h.vx -= Math.cos(ang) * v * .8; h.vy -= Math.sin(ang) * v * .8; h.hurtT = Math.min(h.hurtT, .07);
-  if (h.act && h.act.name === 'down') { endAction(h); h.inv = Math.max(h.inv, .3); P.ring(h.x, h.y, 3, 22, '#e8dcc8', .3); P.dust(h.x, h.y, 0, 10, { speed: 60 }); P.text(h.x, h.y, 36, CAPS(TX('passive.juggernaut.popup')), '#ffb07a'); sfx('clang', { vol: .5 }); h.rig.kick(-3); }
+  if (h.act && h.act.felled) { endAction(h); h.inv = Math.max(h.inv, .3); P.ring(h.x, h.y, 3, 22, '#e8dcc8', .3); P.dust(h.x, h.y, 0, 10, { speed: 60 }); P.text(h.x, h.y, 36, CAPS(TX('passive.juggernaut.popup')), '#ffb07a'); sfx('clang', { vol: .5 }); h.rig.kick(-3); }
 });
 // Wind Walker: a gust where the dodge begins
 BUS.on('dodge', e => {

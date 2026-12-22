@@ -3,7 +3,19 @@
  * One action at a time (a skill's swing, a leap, a cast, a stagger). An ACTION is
  *   { name, t, update(dt) -> keep going?, rig: { fields merged into rig.update }, moveK (movement while busy, 0..1),
  *     cancel: true (a dodge may cut it short), face: angle | null (hold this facing), z (lift for leaps), ghost,
- *     free: true in the follow-through (a skill may start; moving ends it unless moveCancel: false), hold (a channel) }
+ *     free: true in the follow-through (a skill may start; moving ends it unless moveCancel: false), hold (a channel),
+ *     end(swapped): puts back what the action took (a keg, a blade, a rope); called however it ends, and for every hero as a place is left }
+ * What others need to know of an action it says itself, by a flag, so that nobody goes by its name (a new action works with the leash, the
+ * water, a shared world, the clips and the autopilot as it stands):
+ *   collide: false  he is held over the void or on a way of his own: no wall and no lip moves him, no portal is opened from it
+ *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
+ *                   water and a shared world's correction let him be
+ *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
+ *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact)
+ *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
+ *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
+ *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   on, k           the use he is at (17-hands.js), and how far he has come with it (0..1)
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
  * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).
@@ -57,6 +69,8 @@ function startAction(h, act) {
   act.t = 0; h.act = act; return act;
 }
 function endAction(h) { if (h.act && h.act.end) h.act.end(false); h.act = null; }
+/** is his place the work of his action a (flags collide, placed) */
+const actPlaced = a => !!a && (a.collide === false || !!a.placed);
 
 /* ---------- xp, levels, gold ---------- */
 function gainXp(h, n) {
@@ -135,7 +149,7 @@ function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
   let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
-  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
+  startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
     if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
     if (this.t < t) return true;

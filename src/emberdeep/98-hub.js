@@ -24,7 +24,7 @@
  * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
  * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
  * Test flags (D158, D160, D169): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the
- * autopilot on at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
+ * autopilot on at GO (bot,show: one that plays all there is, 93-autopilot.js), echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
  * Descent at depth N (a depth with no boss finishes at its waystone); ?moment=ID[&seed=S][&limit=L] plays one moment
  * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named); ?hubplayers=N gives either
  * N seats, and card (?hubtest=round,card; ?moment=ID&hubtest=card) the game's own card before it (98-hub-card.js).
@@ -384,7 +384,7 @@ function hubPose(G, s, step) {
   if (s.h && typeof s.h === 'object' && G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = typeof s.h[k] === 'number' && isFinite(s.h[k]) ? s.h[k] : 0;
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
-  hubGhostClip(G, s);
+  hubGhostClip(G, s); MOV_sheathe(gh, G, !!rs.bare);   // (both his hands on something, his blade put away: 17-hands.js holdUse, bare)
   rig.update(s.fz ? 0 : step, rs); G.rs = rs;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
@@ -704,7 +704,7 @@ BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in 
 });
 HUB.on('start', () => { if ((ED.mode === 'level' || ED.mode === 'proving') && ED.L) playSong(PTY.vs ? 'deep2' : ED.L.theme.music || 'deep'); });
 HUB.on('play', () => {
-  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
+  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime'); if (HUB_TEST.has('show')) BOT_SHOW.on = true;   // (its autopilots play all there is: 93-autopilot.js)
   if (HUB_TEST.has('bot') && ED.net && HUB.local) for (const q of ED.heroes) botOn(q, true);   // (a shared world offline: every seat's)
   else if (HUB_TEST.has('bot') && h && !h.net) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
 });

@@ -625,7 +625,7 @@ function MKB_padOf(p, h) { if (!heroSeat(h)) return p; const M = p.MKB_by || (p.
 function MKB_launchHero(h, p) {
   const q = p.to, { T, H } = MKB_arc(p, q), ang = Math.atan2(q.y - p.y, q.x - p.x), C = .16, REC = .32;
   MKB_padOf(p, h).hold = MKB_padOf(q, h).hold = true; p.flash = .6; sfx('charge', { vol: .3, pitch: 2.2 });
-  startAction(h, { name: 'MKB_launch' /* not words */, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
+  startAction(h, { name: 'MKB_launch' /* not words */, placed: true, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
     update(dt) {
       this.t += dt; h.traction = 0; h.inv = Math.max(h.inv, .15);
       const t = this.t;

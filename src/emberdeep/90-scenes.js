@@ -88,15 +88,15 @@ function pickName(s) {
 /** an item at his feet that walking over won't take (hidden by the loot filter, or one he dropped) is picked up with
  *  interact: a controller and a touch screen have no label to click. The nearest within reach */
 function pickupPrompt(h) {
-  if (!h || !h.alive || h.dead || h.bot) return;
+  if (!h || !h.alive || h.dead || !HND_hand(h) || HND_slip(h)) return;   // (a press meant for a foe who has just slipped out of reach picks nothing up: 17-hands.js)
   let best = null, bd = Math.max(22, pickupR(h) * 2);
   for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
-  heroPrompt(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
+  HND_say(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
 /** interact does what h's prompt offers, on his player's interact (a source that handles its own press, an execution,
- *  sets no promptFn) */
-function promptUse(h) { const fn = promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
+ *  sets no promptFn; NET_usedT: this very press has begun something on his own copy, which told it: 98-net.js) */
+function promptUse(h) { const fn = h.NET_usedT === game.time ? null : promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
 function worldDraw(r) {
   L.enabled = !OPT.fullLight; if (gpu) gpu.enabled = OPT.gpu && L.enabled;
   const L0 = ED.L; if (r.viewport) SPL_begin(r);
@@ -139,10 +139,12 @@ function enterWorld(L0) {
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);
 }
-/** the hero drops in from above: a fall in the jump pose, a crouched landing, dust and a thud */
-function dropIn(h, from = 150) {
+/** the hero drops in from above: a fall in the jump pose, a crouched landing, dust and a thud, or a character's own arrival (Codex unfolds). Whichever it is
+ *  says so (arrives, placed: 20-hero.js) */
+function dropIn(h, from = 150) { const a = dropIn0(h, from); if (h.act) h.act.arrives = h.act.placed = true; return a; }
+function dropIn0(h, from) {
   h.z = from; h.vz = 0; h.inv = 1.4;
-  const C = characterOf(h); if (C.dropIn) return C.dropIn(h, from);   // a character's own arrival (Codex unfolds)
+  const C = characterOf(h); if (C.dropIn) return C.dropIn(h, from);
   startAction(h, { name: 'dropin', cancel: false, moveK: 0, rig: { air: true }, zz: from, vz: 0, update(dt) {
     if (this.zz > 0) { this.vz -= 520 * dt; this.zz = Math.max(0, this.zz + this.vz * dt); this.z = this.zz; this.rig = { air: true, expr: 'shout' }; if (this.zz <= 0) { this.land = .35; P.dust(h.x, h.y, 0, 14, { speed: 70 }); P.ring(h.x, h.y, 4, 30, '#bff6ff', .35); shake(4); sfx('thud'); h.rig.kick(-6); } return true; }
     this.z = 0; this.rig = { pose: 'crouch' }; return (this.land -= dt) > 0;
@@ -365,7 +367,7 @@ const titleScene = {
 /* ---------- TOWN ---------- */
 const talk = new E.Dialog(game, { bg: ['#2a2040', '#141024'], border: '#c8b8e8' });
 const townScene = {
-  exit() { talk.close(); TOWN_HOLD.use = null; },
+  exit() { talk.close(); TOWN_HOLD.use = null; MOV_leave(); },
   enter(o = {}) {
     ED.mode = 'town'; ED.depth = 0; UI.closeAll(); BUS.clear('level');
     const L0 = (TOWN.build || TOWN.fallback)(o);   // (o.inside: a house of the Lantern Quarter, its room in place of Emberhold, ED.L.inside naming it: 57-quarter.js, D135)
@@ -398,7 +400,7 @@ const townScene = {
     worldStep(dt, { town: true, canAct: true });
     for (const n of L0.npcs) updateNPC(n, dt);
     townServed(L0);
-    const use = townUse(L0, h);
+    const use = useOf(h) || (h.act && h.act.on) ? null : townUse(L0, h);   // (a use of 17-hands.js that stands here: its prompt is up already)
     if (use) heroPrompt(h, use.label, use.verb, use.fn);
     const T = TOWN_HOLD;   // a controller at a shopkeeper: a tap of interact opens the shop, a hold talks (the mouse clicks them to talk)
     if (T.use && (T.use.label !== (use && use.label) || !inp.down('interact'))) { if (T.use.label === (use && use.label)) T.use.fn(); T.use = null; }
@@ -406,7 +408,7 @@ const townScene = {
     else if (use && use.hold && inp.lastDevice === 'gamepad' && inp.pressed('interact')) { inp.consume('interact'); T.use = use; T.t = 0; }
     else if (!T.use) promptUse(h);
     for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
-      const q = ED.heroes[k], u = heroKeys(q) && townUse(L0, q); if (u) { heroPrompt(q, u.label, u.verb, u.fn); promptUse(q); }
+      const q = ED.heroes[k], own = useOf(q) || (q.act && q.act.on), u = !own && heroKeys(q) && townUse(L0, q); if (u) heroPrompt(q, u.label, u.verb, u.fn); if (u || own) promptUse(q);
     }
     if (L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10)) returnThroughPortal();   // (any hero walking in takes the party)
   },
@@ -504,7 +506,7 @@ const levelScene = {
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
       h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
-      for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); }
+      for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
     const depth = o.depth || 1; ED.depth = depth; ED.stats.kills = 0;
@@ -522,7 +524,10 @@ const levelScene = {
     playSong(L0.theme.music || 'deep'); game.cam.snap = true; saveGame();
     BUS.emit('levelStart', { L: L0 });
   },
-  exit() { BUS.emit('levelEnd', { L: ED.L }); slowMoReset(SLOW.raw === undefined ? SLOW.base : SLOW.raw); },
+  exit() {
+    const S = ED.savedLevel; BUS.emit('levelEnd', { L: ED.L }); if (S && S.L === ED.L) Object.assign(S, { foes: ED.foes.slice(), drops: ED.drops.slice() });   // (what the leaving ended is in the level that is kept: a foe finished off, what it dropped)
+    slowMoReset(SLOW.raw === undefined ? SLOW.base : SLOW.raw);
+  },
   update(dt) {
     if (talkStep(dt)) return;
     if (updateUI(dt)) return;
@@ -556,6 +561,9 @@ const levelScene = {
   draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
 };
 
+// what hands find in a depth (17-hands.js): the second lot, once the scenes have laid out their props (53-scenes.js; the first is placed before them: 51-themes.js),
+// and before the hub prints the place (98-hub.js); then the depth begins for each
+BUS.on('levelStart', ({ L: L0 }) => { HND_place(L0, true); HND_start(L0, false); });
 /** a time as minutes and seconds (1:05), in the player's digits */
 const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
 /** a depth is done: record the time (best times per depth for speedrunners) and say how it went */
@@ -601,7 +609,9 @@ const provingScene = {
     const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h, 100); dropIn(h, 100);
     PROVE.wave = 0; PROVE.next = 2; playSong('deep2');
     showCard(rec.name, CAPS(TX('scene.proving.sub')), { name: TX('scene.proving.card'), tip: TX('scene.proving.tip'), color: '#ff9a3a' }, 5);
+    HND_place(L0, false); HND_place(L0, true); HND_start(L0, false);   // (what hands find here: 17-hands.js. No 'levelStart' is told of it)
   },
+  exit() { MOV_leave(); },
   update(dt) {
     if (updateUI(dt)) return;
     worldStep(dt); for (const q of ED.heroes) promptUse(q);

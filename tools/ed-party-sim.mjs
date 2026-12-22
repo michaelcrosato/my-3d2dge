@@ -407,30 +407,30 @@ async function rules() {
 
   // a fall: no drama while a friend stands; the raise, and what breaks it
   const ev = []; for (const k of ['heroFall', 'heroDie', 'heroRaise']) X.BUS.on(k, e => ev.push([k, e.h, e.by]), 'global');
-  const E0 = h => h.input._d, reach = () => { put(A, ox, oy); B.x = ox + 10; B.y = oy; };
+  const E0 = (h, on) => { h.input._d.interact = on; if (on) h.input._p.interact = true; }, reach = () => { put(A, ox, oy); B.x = ox + 10; B.y = oy; };
   reach(); Y.kill(0); await P.step(3);
   ok(A.dead && !A.deathZ && X.game.timeScale === scale && ev.filter(e => e[0] === 'heroFall').length === 1 && !X.UI.isOpen('death') && Y.down() === null, 'player 1 falls: no slow motion, no push-in, no panel while a friend stands');
   ok(/Raise P1/.test(Y.promptOf(B) || ''), `his friend beside him reads "${Y.promptOf(B)}"`);
-  A.potions = 2; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const mid = B.act && B.act.name === 'PTY_raise' && A.dead; E0(B).interact = false; await P.step(4); const off = !B.act; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const over = A.dead;
+  A.potions = 2; B.input._d.interact = true; await P.step(20); ok(!B.act && A.dead, 'a key that was down before his prompt came raises nobody'); E0(B, false); await P.step(2); E0(B, true); await P.step(Math.round(120 * T.coopRaise * .6)); const mid = B.act && B.act.name === 'PTY_raise' && A.dead; E0(B, false); await P.step(4); const off = !B.act; E0(B, true); await P.step(Math.round(120 * T.coopRaise * .6)); const over = A.dead;
   ok(mid && off && over, 'let go, the raise starts over');
   B.inv = 0; B.hp = B.maxHp; for (let i = 0; i < 8 && B.hp === B.maxHp; i++) { B.inv = 0; X.dealDamage(B, { src: { x: B.x + 10, y: B.y, team: 'foe' }, amount: 1, var: 0, crit: false, el: 'phys', kb: 1 }); } const broke = !B.act || B.act.name !== 'PTY_raise'; B.x = ox + 10; B.y = oy; B.vx = B.vy = 0; await P.step(Math.round(120 * T.coopRaise * .7)); const late = A.dead;
   ok(broke && late, 'a hit on him who raises breaks it, and it starts over');
   B.x = ox + 10; await P.step(Math.round(120 * T.coopRaise) + 60, () => A.alive ? false : undefined);
   ok(A.alive && !A.dead && Math.abs(A.hp / A.maxHp - T.coopRaiseLife) < .05 && A.potions === 2 && A.inv > 1 && ev.some(e => e[0] === 'heroRaise' && e[1] === A && e[2] === B), `held whole, player 1 is up with ${Math.round(A.hp / A.maxHp * 100)}% of his life and the potions he had`);
   // the one who raises falls, or leaves: the raise ends, and the last one's fall is the wipe (once, with the world's slow motion)
-  calm(); E0(B).interact = false; reach(); await P.step(90); A.act = null; Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const was = B.act && B.act.name; Y.kill(1);
+  calm(); E0(B, false); reach(); await P.step(90); A.act = null; Y.kill(0); await P.step(3); E0(B, true); await P.step(30); const was = B.act && B.act.name; Y.kill(1);
   ok(was === 'PTY_raise' && !B.act && X.game.timeScale < scale && !B.deathZ && Y.down() === B, 'the last to stand falls as he raises his friend: the raise ends, the world slows, the camera holds still');
   const gold = [A.gold = 100, B.gold = 50]; let opened = 0; await P.step(120 * 6, () => X.UI.isOpen('death') ? (opened++, false) : undefined);
   ok(opened === 1 && X.UI.isOpen('death'), 'the death panel opens once for the party'); X.UI.panels.death.update(1 / 60); X.game.input.clear(); X.party.leave(false); await P.step(120, () => ED.mode === 'town' ? false : undefined); await P.step(60);
   ok(ED.mode === 'town' && A.alive && B.alive && A.gold === Math.floor(gold[0] * .9) && B.gold === Math.floor(gold[1] * .9), `back to town, both up, each a tenth of his gold poorer (${A.gold} and ${B.gold})`);
-  X.descend(2); await P.step(240); calm(); [ox, oy] = open(); reach(); Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const r0 = B.act && B.act.name; Y.remove(1); await P.step(10);
+  X.descend(2); await P.step(240); calm(); [ox, oy] = open(); reach(); Y.kill(0); await P.step(3); E0(B, true); await P.step(30); const r0 = B.act && B.act.name; Y.remove(1); await P.step(10);
   ok(r0 === 'PTY_raise' && ED.heroes.length === 1 && A.dead && Y.down() === A && Y.PTY.frame.length === 0, 'a seat who leaves as he raises: the fallen one is alone, the camera his again');
   X.SLOW.list.length = 0; X.reviveHero(A);
   // a fall in the middle of something ends it
   const D = hands(Y.add({ character: 'wanderer' })), E2 = hands(Y.add({ character: 'wanderer' })); calm(); put(A, ox, oy); put(D, ox + 20, oy); put(E2, ox - 20, oy); X.useSlot(D, 0); const doing = !!D.act; Y.kill(1); Y.kill(2); await P.step(2);
   ok(doing && D.dead && !D.act && E2.dead && Y.down() === null && !X.UI.isOpen('death'), 'two fall in one step, one in the middle of a swing: player 1 plays on');
   // the fallen one leaves as player 1 raises him: nothing left to raise (and the raise itself is the autopilot's keys too)
-  calm(); put(A, ox, oy); put(D, ox + 60, oy); put(E2, ox + 10, oy); A.bot = { input: Y.makeInput(), manual: true }; Y.kill(2); await P.step(2); A.bot.input._d.interact = true; await P.step(40); const on3 = A.act && A.act.name; Y.remove(2); await P.step(4); A.bot = null;
+  calm(); put(A, ox, oy); put(D, ox + 60, oy); put(E2, ox + 10, oy); A.bot = { input: Y.makeInput(), manual: true }; Y.kill(2); await P.step(2); A.bot.input._d.interact = true; A.bot.input.press('interact'); await P.step(40); const on3 = A.act && A.act.name; Y.remove(2); await P.step(4); A.bot = null;
   ok(on3 === 'PTY_raise' && !A.act && ED.heroes.length === 2, 'the fallen one leaves as he is raised: the raise ends'); const E3 = hands(Y.add({ character: 'wanderer' }));
   // the waystone takes them down together: the fallen come along
   X.reviveHero(D); calm(); Y.kill(2); clear(); const ex = ED.L.exit; ex.open = true; put(A, ex.x, ex.y); put(D, ex.x + 60, ex.y); await P.step(120);
@@ -529,7 +529,7 @@ async function twins() {
   ok(!!p1 && !!p2 && p1.h === D1 && p2.h === D2 && S > 0 && Math.abs(p1.t - (.5 - S)) < 1e-6 && Math.abs(p2.t - (.5 - S)) < 1e-6, `two heroes wearing Ninepins each tick their own bowled foe once a step (${p1 ? (.5 - p1.t).toFixed(4) : '-'} and ${p2 ? (.5 - p2.t).toFixed(4) : '-'} gone of ${S.toFixed(4)} s)`);
   // a keg each (24-moves.js)
   clear(); Y.remove(2); Y.remove(1);
-  const K1 = ED.hero, K2 = Y.add({ character: 'wanderer' }); K1.bot = K2.bot = null;
+  const K1 = ED.hero, K2 = Y.add({ character: 'wanderer' }); K1.bot = K2.bot = null; await P.step(60);   // (a foe who reeled beside him a moment ago is no longer what his press is for: HND_K.slip)
   const kegs = ED.L.things.filter(t => t.kind === 'keg' && !t.dead && !(t.fuse >= 0)), line = h => Y.promptOf(h) || '';
   const by = (h, k) => { k.x = h.x + h.r + k.r + 3; k.y = h.y; }, lift = h => { const f = h === K1 ? X.UI.promptFn : h.prompt && h.prompt.fn; if (f) f(); };
   // (open floor: player 1 at S, the seat 70 to his right, 90 above them both open for a throw)
@@ -544,7 +544,7 @@ async function twins() {
     lift(K1); await P.step(60);
     ok(k1.heldBy === K1 && k2.heldBy === K2 && /Throw the keg/.test(line(K1)) && /Throw the keg/.test(line(K2)), `each holds his own, offered his own throw ("${line(K1)}", "${line(K2)}")`);
     // a blow on the seat lights the keg he drops, in his name; player 1's, set down that very moment, only a blow on him
-    const blow = (h, k) => { for (let t = 0; t < 8 && (k ? !(k.fuse >= 0) : !t); t++) { h.inv = 0; h.hp = h.maxHp; h.act && h.act.name === 'down' && (h.act = null); X.dealDamage(h, { amount: h.maxHp * .5, var: 0, crit: false, el: 'phys', kb: 120, src: { x: h.x - 10, y: h.y, team: 'foe' } }); } };   // (his evasion may sidestep one)
+    const blow = (h, k) => { for (let t = 0; t < 8 && (k ? !(k.fuse >= 0) : !t); t++) { h.inv = 0; h.hp = h.maxHp; h.act && h.act.felled && (h.act = null); X.dealDamage(h, { amount: h.maxHp * .5, var: 0, crit: false, el: 'phys', kb: 120, src: { x: h.x - 10, y: h.y, team: 'foe' } }); } };   // (his evasion may sidestep one)
     blow(K2, k2); ok(!k2.heldBy && k2.fuse >= 0 && k2.src === K2, `a blow on the seat lights the keg he drops, in his name (fuse ${k2.fuse.toFixed(2)})`);
     K1.act.end(false); K1.act = null; let hurt2 = 0; const onH = e => { if (e.tgt === K2) hurt2++; }; X.BUS.on('hurt', onH, 'global');
     for (let t = 0; t < 8 && !hurt2; t++) blow(K2); X.BUS.off('hurt', onH);
