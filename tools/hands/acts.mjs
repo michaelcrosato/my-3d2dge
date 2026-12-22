@@ -15,7 +15,7 @@ check(a && m.act === a && a.noMind && a.noPush && !a.noFall, 'an act has the bod
 await G.step(30); check(near(a.u, .5, .03) && F.foeWears(m).down < .55, 'half way through it is half up', [a.u, F.foeWears(m).down]);
 await G.step(33); check(!m.act && told.length === 1 && told[0][0] === 'done' && told[0][1], 'its length over it lets go, and says so once', told);
 told = []; F.foeAct(m, { name: 't_lie', end: w => told.push(w) }); await G.step(120); check(m.act && !told.length, 'with no length it stays until it is ended', told); F.endFoeAct(m); check(!m.act && told.join() === 'done', 'and ends by a word', told);
-let n = 0; F.foeAct(m, { name: 't_lie', update: () => ++n < 5 }); await G.step(20); check(n === 5 && !m.act, 'its own update says when it is over', n);
+let n = 0; F.foeAct(m, { name: 't_lie', dur: 9, update: () => ++n < 5 }); await G.step(20); check(n === 5 && !m.act, 'its own update says when it is over', n); n = 0; F.foeAct(m, { name: 't_lie', dur: .1, update: () => { n++; } }); await G.step(20); check(n > 9 && n < 14 && !m.act, 'one that says nothing leaves that to its length', n);
 
 // rank
 kind('t_low', { rank: 1 }); kind('t_high', { rank: 6, noMind: true }); told = [];
@@ -42,7 +42,7 @@ check(!F.aimable(q) && F.aimable(p), 'no target: aimable says so'); const hp = q
 q.st.burn = { t: 3, p: 40, src: h }; await G.step(60); check(q.hp === hp && q.st.burn, 'and what burns it waits', hp - q.hp); q.act.noHit = false; await G.step(30); check(q.hp < hp, 'until it may be struck', q.hp - hp);
 q.vx = q.vy = 0; X.dealDamage(q, { src: h, amount: 5, kb: 300, up: 100, ang: 0 }); check(q.vx === 0 && !q.air && !(q.stunT > 0), 'no flinch: struck, it neither goes nor staggers', [q.vx, q.air, q.stunT]);
 let got = 0; q.act.struck = hit => { got = hit.amount; }; X.dealDamage(q, { src: h, amount: 7, ang: 0 }); check(got === 7, 'its act hears of a blow', got); F.endFoeAct(q); q.z = 0;
-q = G.foe('husk', x + 60, y); F.foeAct(q, { name: 't_lie', update: () => { q.vx = 30; q.vy = 0; return true; } }); const x0 = q.x; await G.step(60); check(near(q.x - x0, 15, .6), 'an act that drives it writes its speed, exactly', q.x - x0); F.endFoeAct(q);
+q = G.foe('husk', x + 60, y); F.foeAct(q, { name: 't_lie', update: () => { q.vx = 30; q.vy = 0; } }); const x0 = q.x; await G.step(60); check(near(q.x - x0, 15, .6), 'an act that drives it writes its speed, exactly', q.x - x0); F.endFoeAct(q);
 
 // chilled it is slower, stunned it stands, unless it is somebody else's doing
 q = G.foe('husk', x + 60, y); a = F.foeAct(q, { name: 't_lie', dur: 10 }); q.st.stun = { t: 9, p: 0 }; await G.step(30); check(a.t === 0, 'stunned, its own act stands still', a.t); F.endFoeAct(q); a = F.foeAct(q, { name: 't_high', dur: 10 }); await G.step(30); check(near(a.t, .25, .02), 'what is done to it goes on', a.t); F.endFoeAct(q);

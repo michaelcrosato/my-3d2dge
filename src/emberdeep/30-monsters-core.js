@@ -371,7 +371,7 @@ function animFoe(m, dt) {
   const vis = !OPT.lod || isVisible(m);
   if (m.rig) {
     if (!vis) return;
-    const calm = m.act ? m.act.rank < 4 && !m.boss : !m.atk && !m.sp && !m.air && !m.boss && !(m.stunT > 0);
+    const a = m.act, calm = !m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other)
     dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = !m.rest)) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));

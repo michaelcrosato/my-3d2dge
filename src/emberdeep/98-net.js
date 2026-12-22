@@ -84,7 +84,7 @@ const NET_MAKERS = {
   LOT_spikes: [() => LOT_spikes, f => { LOT_spikes = f; }], LOT_fissure: [() => LOT_fissure, f => { LOT_fissure = f; }], LOT_crater: [() => LOT_crater, f => { LOT_crater = f; }],
   LOT_timeStop: [() => LOT_timeStop, f => { LOT_timeStop = f; }], LOT_rift: [() => LOT_rift, f => { LOT_rift = f; }], LOT_iceBurst: [() => LOT_iceBurst, f => { LOT_iceBurst = f; }], LOT_vortex: [() => LOT_vortex, f => { LOT_vortex = f; }],
   BST_webPatch: [() => BST_webPatch, f => { BST_webPatch = f; }], BST_rock: [() => BST_rock, f => { BST_rock = f; }], BST_fissure: [() => BST_fissure, f => { BST_fissure = f; }],
-  cxBurst: [() => cxBurst, f => { cxBurst = f; }], LOT_shell: [() => LOT_shell, f => { LOT_shell = f; }], LOT_cross: [() => LOT_cross, f => { LOT_cross = f; }], LOT_arc: [() => LOT_arc, f => { LOT_arc = f; }]
+  foeCrashFx: [() => foeCrashFx, f => { foeCrashFx = f; }], cxBurst: [() => cxBurst, f => { cxBurst = f; }], LOT_shell: [() => LOT_shell, f => { LOT_shell = f; }], LOT_cross: [() => LOT_cross, f => { LOT_cross = f; }], LOT_arc: [() => LOT_arc, f => { LOT_arc = f; }]
 };
 /** pictures a bolt may be given (its look.draw), by the name they travel under */
 const NET_DRAWS = { javelin: MON_drawJavelin, shard: LOT_SHARD.draw, crescent: LOT_CRESCENT.draw };
@@ -170,7 +170,7 @@ function netWrap() {
     knock = (u, ang, kb, up) => { if (!isHero(u)) knock0(u, ang, kb, up); };   // (a hero's shove is the host's to say: netShoved)
     PTY_raise = (f, by) => NET_making ? raise0(f, by) : false;
     const step0 = swingStep; swingStep = (h, fx, fy, v) => { step0(h, fx, fy, v); if (h === netOwn()) netDid(8, h, Math.atan2(fy, fx), [Math.round(v), 0]); };
-    const exe0 = exeStart; exeStart = (h, m, kind) => { const a = exe0(h, m, kind); if (h === netOwn()) netDid(7, h, 0, [NET.idOf(m), kind === 'silent' ? 1 : 0, netR1(m.x), netR1(m.y)]); return a; };
+    const exe0 = exeStart; exeStart = (h, m, kind, how = [0, 0]) => { const a = exe0(h, m, kind, how); if (h === netOwn()) netDid(7, h, how[1], [NET.idOf(m), (kind === 'silent' ? 1 : 0) + 2 * how[0], netR1(m.x), netR1(m.y)]); return a; };
     heroNearMissOf = () => {};   // (a perfect dodge is the host's word: netWords.perfect)
   } else {
     const use0 = useSlot, aim0 = heroAim, drink0 = drinkPotion, up0 = updateHero, deal0 = dealDamage, thing0 = hitThing, kill0 = killUnit;
@@ -194,7 +194,7 @@ function netWrap() {
 
 /** hero h's slot i used (use0: useSlot as it was): 2 a skill begun (NET_cast: its BUS event), 1 the one he is in gone on with, 3 the press taken with nothing begun, 0 not */
 function netUse(use0, h, i, held) { const a = h.act; NET_cast = null; const ok = use0(h, i, held); return NET_cast && NET_cast.h === h ? 2 : !ok ? 0 : a && h.act === a && a.skill === h.slots[i] && REG.skills[a.skill].again ? 1 : 3; }
-/** what this copy's hero has just begun (k: a slot's skill, 6 a roll, 7 an execution: g the monster, the kind and where it stood here, 8 a swing's step-in: how fast), which way
+/** what this copy's hero has just begun (k: a slot's skill, 6 a roll, 7 an execution: g the monster, the kind (1: silent) with which finisher in twos over it, and where it stood here; a which way, 8 a swing's step-in: how fast), which way
  *  and at what: his frames say it for .4 s, how long ago each was */
 function netDid(k, h, a, g) { const X = NET_X; X.did.push({ n: X.didN = (X.didN + 1) % 10000, k, a: Math.round(a * 1000) / 1000, g: g || [netR1(h.tx), netR1(h.ty)], t: game.time }); }
 /** the host's hero of a player on another device does what that player's copy had him do, in its order and at its aim, and from where he was when it began there (begin: netCatch): so
@@ -237,10 +237,10 @@ function netCatch(h, late, up, go) {
 }
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places) */
 function netExecute(h, d) {
-  const m = NET.get('foe', d.x), kind = d.y === 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!m || !m.alive || m.exeBy || m.boss || m.arch.bossBody || !(m.rig instanceof E.Humanoid) || Math.hypot(m.x - h.x, m.y - h.y) > EXE.range[kind] + m.r + 48 || !(kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6)) return false;
+  const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
+  if (!m || !m.alive || m.exeBy || (m.act && m.act.rank >= 6) || m.boss || m.arch.bossBody || !(m.rig instanceof E.Humanoid) || Math.hypot(m.x - h.x, m.y - h.y) > EXE.range[kind] + m.r + 48 || !(kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6)) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
-  netAs(h, () => exeStart(h, m, kind)); return true;
+  netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
 
 /* ---------- a player's input, as the host reads it ---------- */
@@ -309,17 +309,42 @@ function netVitPack(h) {
   if (h.vs) r.push([h.vs.lives, h.vs.ko, h.vs.falls, Math.ceil(Math.max(0, h.vs.rise))]); return r;
 }
 /** a monster's record: [x, y, z, facing, life, flags, swing, what it swings (its attack's index, or null where its state says), statuses, its
- *  body's state (netPose), its fade, how often it blinked away, what its archetype names (netFoeNet)], cut after the last that says anything. Flags: 1 aware,
- *  2 dormant, 4 staggered, 8 in the air, 16 untargetable, 32 turns with each critical hit, 64 reeling, 128 being executed, 256 burning (the King's
- *  dead), 512 alarmed, 1024 enraged; a boss's phase x 2048 */
+ *  body's state (netPose), its fade, how often it blinked away, a boss's phase, what has hold of its body (netActPack: 3 places), what its archetype names
+ *  (netFoeNet)], cut after the last that says anything. Flags: 1 aware, 2 dormant, 4 staggered, 8 in the air, 16 untargetable, 32 turns with each critical hit,
+ *  64 reeling, 128 being executed, 256 burning (the King's dead), 512 alarmed, 1024 enraged */
+const NET_FOE_OWN = 16;   // (where its archetype's own fields begin)
 function netFoePack(m) {
-  const rs = m.rigState, T = m.NET_T || (m.NET_T = {}), at = rs && rs.attack ? rs.attack : m.atk && m.atk.state, sw = netSwing(T, at);
-  const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (m.reelT > game.time ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0) | (m.phase > 0 ? m.phase * 2048 : 0);
+  const rs = netRigWords(m), T = m.NET_T || (m.NET_T = {}), at = rs && rs.attack ? rs.attack : m.atk && m.atk.state, sw = netSwing(T, at);
+  const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (m.reelT > game.time ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0);
   if (T.x !== undefined && Math.hypot(m.x - T.x, m.y - T.y) > 40 + 600 * Math.max(0, game.time - T.t)) m.NET_bl = ((m.NET_bl || 0) + 1) % 10; T.x = m.x; T.y = m.y; T.t = game.time;
-  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade), m.NET_bl || 0];   // (MKB_fo: the dark's own, each copy's by its own lights)
+  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights)
   const N = netFoeNet(m); if (N) r.push(...N.read(m));
   let n = r.length; while (n > 6 && (r[n - 1] === null || r[n - 1] === 0)) n--; r.length = n; return r;
 }
+/** what a monster's rig is told by whatever has it: its act's own words (30-foe-acts.js), and its mind's where the act leaves it one */
+const netRigWords = m => { const a = m.act; return !a ? m.rigState : a.noMind ? a.rig || null : a.rig ? Object.assign({}, m.rigState, a.rig) : m.rigState; };
+/** the act that has a monster's body, for its record: [its kind (its place in the registry, the same on every copy), twice how many it has had and how far this one is (0 to 1), whose hands it is in
+ *  (a hero -1 less his player's number, a monster its number and 1, nobody 0)]. The middle one only ever grows, so that a copy sliding between two records never sees an act run back: it stays full for
+ *  half a second after its end */
+function netActPack(m) {
+  const a = m.act; if (!a) return [0, m.actN && m.NET_actT > game.time ? 2 * m.actN + 1 : 0, 0]; m.NET_actT = game.time + .5; const by = a.by;
+  return [NET_KINDS().indexOf(a.name) + 1, netR2(2 * a.n + clamp(a.u || 0, 0, 1)), !by ? 0 : by.team === 'hero' ? -1 - netPid(by) : netNum(NET.idOf(by), -1) + 1];
+}
+const NET_KINDS = () => NET_X.acts || (NET_X.acts = Object.keys(REG.foeActs));
+/** the same on a client: a stand-in for the host's act, with its kind's flags, picture and place, so that whoever asks m.act reads what he would on the host's copy; it runs nothing (net: true). What this
+ *  copy's own hero began (no stand-in: he takes hold of it, he throws it) stays as it is here until the host has had the time to begin it too, and is his no more where the host does not say so then
+ *  ('lost') */
+function netActPut(m, code, v, by) {
+  const S = code > 0 ? REG.foeActs[NET_KINDS()[code - 1]] : null, was = m.act;
+  if (was && !was.net) { if (was.NET_till === undefined) was.NET_till = game.time + netBehind() + .3; if ((S && was.spec === S) || game.time < was.NET_till) return; endFoeAct(m, 'lost'); } else if (netMine(m)) return;
+  if (!S) { m.act = null; return; } const n = Math.floor(v / 2); let a = m.act;
+  if (!a || a.spec !== S || a.n !== n) { a = m.act = { net: true, name: S.id, spec: S, rank: S.rank || 1, n, t: 0 }; for (const k of FOE_FLAGS) a[k] = !!S[k]; }
+  a.u = clamp(v - 2 * n, 0, 1); a.by = by < 0 ? netHero(-1 - by) : by > 0 ? NET.get('foe', by - 1) || null : null;
+}
+/** how long it is until what this copy's own hero begins now shows here in the host's word (s): his word's way there, and how far behind the hub's clock this copy shows the world */
+const netBehind = () => NET_X.lag / 2 + clamp(netNum(HUB.now - NET.now), 0, 1) + .1;
+/** is monster m this copy's to move now: its own hero has it in hand, or let it go or threw it so short a time ago that the host's word of it has not come */
+const netMine = m => (!!m.act && !m.act.net) || m.NET_own > game.time;
 const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v) : null) : typeof v === 'boolean' ? (v ? 1 : 0) : typeof v === 'string' ? v.slice(0, 16) : Array.isArray(v) && deep ? v.slice(0, 12).map(x => netField(x, deep - 1)) : v ? 1 : null;
 /** what a monster's drawing reads beyond the record's own fields: its archetype's `net`, a list of paths into it ('ai.charge': a state that comes and goes with
  *  what holds it is gone with it, 'ai.cast.t') or { read: m => [values], put: (m, values, dt) => {} }, and `netStep(m, dt)`, what a client's copy does of its
@@ -338,10 +363,10 @@ function netFoeNet(m) {
     put(o, r) { P0.forEach((ks, i) => { const v = r[i] === undefined ? null : r[i], last = ks[ks.length - 1]; let q = o; for (let k = 0; k < ks.length - 1; k++) { const s = ks[k]; if (v === null && !keep.has(s)) { q[s] = null; return; } q = q[s] || (q[s] = {}); } q[last] = v; }); } });
   return N;
 }
-/** what a monster's body is told beyond its walk: a Humanoid's pose, look and lift (m.rigState, its attack's spec as hubSpec
- *  gives it), a Blob's squash ([squash, squint, flap, walk, hang]); 0 for none */
+/** what a monster's body is told beyond its walk: a Humanoid's pose, look and lift (netRigWords, its attack's spec as hubSpec
+ *  gives it), a Blob's squash ([squash, squint, flap, walk, hang]); 0 for none (and for a Blob an act has: its kind says it) */
 function netPose(m) {
-  const b = m.blobState, s = m.rigState;
+  const b = m.act && m.act.noMind ? null : m.blobState, s = netRigWords(m);
   if (m.blob) return b ? [netR2(b.squash || 0), b.squint ? 1 : 0, netR1(b.flap || 0), netField(b.walk) || 0, netField(b.hang) || 0] : 0;
   if (!s) return 0;
   let o = 0; for (const k in s) { const v = s[k], n = HUB_RS[k] || k; if (HUB_OWN.has(k) || v === null || v === undefined || v === false) continue; const w = v === true ? 1 : typeof v === 'number' && isFinite(v) ? netR2(v) : typeof v === 'string' ? v.slice(0, 16) : undefined; if (w !== undefined) (o || (o = {}))[n] = w; }
@@ -370,22 +395,23 @@ function netFoeMake(id, d) {
 /** a monster's record on a client: where it is and how fast (its walk), its swing, its state; a fall in its life shows (netFoeHurt) */
 function netFoePut(m, r, dt, rate) {
   const f = r[5] | 0, was = m.NET_f === undefined ? f : m.NET_f, boss = m.boss; m.NET_f = f; if (!m.NET_id) m.NET_id = NET.idOf(m);
-  m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2);
-  if (m.ai) m.ai.aware = !!(f & 1); m.stunT = f & 4 ? Math.max(m.stunT, .05) : 0; m.air = !!(f & 8); m.untargetable = !!(f & 16); m.reelT = f & 64 ? game.time + .1 : 0; m.alarmed = !!(f & 512);
+  netActPut(m, netNum(r[13]), netNum(r[14]), netNum(r[15])); const mine = netMine(m);
+  if (!mine) { m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8); }
+  if (m.ai) m.ai.aware = !!(f & 1); m.stunT = f & 4 ? Math.max(m.stunT, .05) : 0; m.untargetable = !!(f & 16); m.reelT = f & 64 ? game.time + .1 : 0; m.alarmed = !!(f & 512);
   if (!(m.exeBy === netOwn() && m.exeBy)) m.exeBy = f & 128 ? NET_HERO : null;
   if (f & 256 && !m.bosBurning) m.bosBurning = true;
   netStPut(m, r[8]);
   const hp = netNum(r[4], m.hp); if (hp < m.hp) netFoeHurt(m, m.hp - hp, ((f ^ was) & 32) !== 0); m.hp = hp;
   const p = r[9], sw = typeof r[6] === 'number' ? netPhase(r[6]) : null;
   if (m.blob) { if (Array.isArray(p)) m.blobState = { squash: netNum(p[0]), look: [Math.cos(m.facing) * 30, Math.sin(m.facing) * 30], squint: !!p[1], flap: netNum(p[2]), walk: p[3] || undefined, hang: p[4] || undefined }; }
-  else if (p && typeof p === 'object') { const s = hubRigState(Object.assign({ x: 0, y: 0, z: 0 }, p)); for (const k of ['x', 'y', 'z', 'vx', 'vy', 'facing']) delete s[k]; if (p.m !== undefined && sw) s.attack = { spec: hubUnspec(p.m), phase: sw.phase, u: sw.u }; m.rigState = s; }
-  else if (!(boss && m.dormant)) m.rigState = null;
+  else if (p && typeof p === 'object') { const s = hubRigState(Object.assign({ x: 0, y: 0, z: 0 }, p)); for (const k of ['x', 'y', 'z', 'vx', 'vy', 'facing']) delete s[k]; if (p.m !== undefined && sw) s.attack = { spec: hubUnspec(p.m), phase: sw.phase, u: sw.u }; if (!m.act || !m.act.noMind) m.rigState = s; else if (!mine) { m.act.rig = s; m.rigState = null; } }
+  else if (!(boss && m.dormant)) { m.rigState = null; if (m.act && !mine) m.act.rig = null; }
   const at = sw && r[7] !== null && r[7] !== undefined && m.arch.attacks ? m.arch.attacks[r[7]] || m.arch.attacks[0] : null;
   if (at && at.spec) { const A0 = m.atk && m.atk.NET_a ? m.atk : (m.atk = { NET_a: true, busy: true, t: 0 }); if (A0.phase !== sw.phase) { A0.t = 0; if (sw.phase === 'active') sfx('swing', { vol: .15 }); } else A0.t += dt; A0.spec = at.spec; A0.phase = sw.phase; A0.u = sw.u; A0.state = { spec: at.spec, phase: sw.phase, u: sw.u }; m.next = r[7]; } else m.atk = null;
   if (typeof r[10] === 'number') m.fade = r[10]; else if (!m.MKB_fo) m.fade = undefined;
-  const N = netFoeNet(m); if (N) N.put(m, r.slice(12), dt);
+  const N = netFoeNet(m); if (N) N.put(m, r.slice(NET_FOE_OWN), dt);
   if (f & 1024) { if (!m.bosRage) m.bosRage = { t: 0, dur: 99, k: 1 }; } else m.bosRage = null;
-  if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = f >> 11; if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
+  if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = netNum(r[12]); if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
 }
 /** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number; what this copy's own blow showed as it struck
  *  (netEcho) is not shown again */
@@ -400,12 +426,12 @@ function netFoeWhy(m) {
   return ['d', netR1(m.vx), netR1(m.vy), netR1(m.vz || 0), netR1(m.z || 0), m.gone ? 1 : 0];
 }
 /** this copy's hero has nothing to execute after all (another had monster m first, or it stood again on the host's side): he lets it be, where he is */
-function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || a.name !== 'execute' || !m || m.exeBy !== h) return; a.end = null; endAction(h); m.exeBy = null; m.rigState = null; delete m.st.stun; h.inv = Math.min(h.inv, .2); }
+function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || a.name !== 'execute' || !m || m.exeBy !== h) return; a.end = null; endAction(h); m.exeBy = null; if (m.act && m.act.by === h) endFoeAct(m, 'lost'); h.inv = Math.min(h.inv, .2); }
 /** a monster gone on a client: foeDie's picture (30-monsters-core.js) with none of its rules: the throw along the blow, the gore, the topple
  *  (updateCorpses); a boss's fall as its 'kill' shows it (35-bosses-core.js) */
 function netFoeGone(m, why) {
   if (m.exeBy && m.exeBy === netOwn() && m.hp > 0 && !m.NET_felled) netMissed(m);
-  m.alive = false; m.atk = null; m.deadT = 0; m.st = {}; if (why === 'swept' || why === 'replaced' || !Array.isArray(why)) return;
+  if (m.act && m.act.net) m.act = null; else endFoeAct(m, 'dead'); m.alive = false; m.atk = null; m.deadT = 0; m.st = {}; if (why === 'swept' || why === 'replaced' || !Array.isArray(why)) return;
   const id = m.NET_id; if (id) { NET_X.dead.set(id, { m, t: game.time }); if (NET_X.dead.size > 64) NET_X.dead.delete(NET_X.dead.keys().next().value); }
   m.hp = 0; m.vx = netNum(why[1]); m.vy = netNum(why[2]);
   if (why[0] === 'p') { m.alive = true; BUS.emit('netFall', { m }); return; }
@@ -423,15 +449,21 @@ function netPhaseUp(m, ph) {
   if (B.onPhase) B.onPhase(m, ph); notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2);
 }
 /** what a client does with each monster a step, once its record is in: its timers, its statuses' sparks, a boss's slumber and roar (36-bosses.js
- *  BOS_bossStep: they are poses of the step), what its archetype shows of its own (netStep), and its body */
+ *  BOS_bossStep: they are poses of the step), what its archetype shows of its own (netStep), and its body. One in somebody's hands goes where they are on this copy. What this copy's own hero
+ *  began (an act of his doing, a throw and its flight) runs here as on the host's copy, for as long as its word is behind (NET_own) */
 function netFoes(dt) {
+  const own = netOwn(); let held = false;
   for (const m of ED.foes) {
     m.flash -= dt; m.rimT = (m.rimT || 0) - dt; if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt);
     if (m.boss) { if (m.introT > 0) m.introT -= dt; if (m.dormant || m.introT > 0) BOS_bossStep(m, dt); }
     const S = m.arch.netStep || NET_STEP[m.kind]; if (S) S(m, dt);
+    if (m.act && !m.act.net) { if (m.act.rank < 7) m.NET_own = game.time + netBehind(); netAs(own, () => foeActStep(m, dt)); }   // (an execution's victim is the host's again as it falls)
+    if (m.act && m.act.placed) { held = true; continue; }
+    if (netMine(m) && !m.canFly && (m.air || m.z > 0)) { m.NET_own = game.time + netBehind(); netAs(own, () => foeFlies(m, dt)); continue; }
     animFoe(m, dt);
   }
+  if (held) foesInHands(ED.foes, dt);
 }
 
 /** a kind of thing a level holds, beside what it was built with: `read(t)` its state for the record (kept small: what a player sees of
@@ -500,7 +532,7 @@ const NET = E.HubWorld.join(HUB, { game, places: true,
   kinds: {
     hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'qt', 'qw', 'lw', 'pt', 'fd', 'fl', 'dn'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
     vit: { list: () => ED.heroes, id: h => h.pid, pack: netVitPack, prio: () => 8, apply: (h, r, dt) => netVitPut(h, r, dt) },
-    foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6], angles: [3], area: 11, prio: netPrio,
+    foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
       held: m => !!m.exeBy && m.exeBy === netOwn() },
     thing: { list: netThings, skip: t => { const K = netThing(t); return !!(K && K.still); }, pack: t => { const K = netThing(t), v = K && K.read ? K.read(t) : 0; return K && K.lerp ? v : { s: v }; }, prio: () => 3, area: 2, lerp: [0, 1],   // (one that moves is its array, its place first; any other's state is under s, never slid between)
       born: t => { const K = netThing(t); return K && K.born ? { k: t.kind, d: K.born(t) } : null; }, make: (id, d) => { const K = d && Object.hasOwn(NET_THING, d.k) ? NET_THING[d.k] : null; return K && K.make ? netMake(() => K.make(d.d)) : null; },
@@ -1034,7 +1066,7 @@ const netReplays = {
 function netHash() { const f = v => Math.round(netNum(v) * 1000), u = o => [f(o.x), f(o.y), f(o.z), f(o.hp)]; return hashStr(JSON.stringify([ED.depth, ED.heroes.slice().sort((a, b) => a.pid - b.pid).map(h => [h.pid, ...u(h), f(h.ember), h.level, h.gold, h.kills]), ED.foes.map(u), ED.drops.map(d => [f(d.x), f(d.y)]), ED.fx.length])).toString(16); }
 /** tools/hub-sim.mjs --purity: on a client, what its own step changes of a monster, a thing, another's hero or an ally that the host's word never writes (kind.field -> how often): the two
  *  worlds drift there unless it is this copy's to move (NET_LOCAL: timers, the body's own) */
-const NET_LOCAL = { foe: ['skmJugN', 'skmJug', 'ai.t', 'bosWoke', 'bosPh', 'bosInit', 'spawnT', 'introT', 'tgtT', 'lavaT', 'bstBurnt'], hero: ['deadT', 'cheerT', 'skmJugN', 'skmJug', 'skmHidden'], thing: ['skmJugN', 'skmJug', 'glow', 'tick', 't', 'flare'], ally: ['t', 'tt', 'cool', 'mph', 'attacking', 'combo', 'z', 'alpha'] };   // (whom a whirl here has cut; a wisp's bob, a boss's waking, phase and roar once told, how long he lies there or cheers, how far it has come out of the ground; a hand whose blade is thrown; a vent's glow, the throne's fire; an echo's own swings and fading: its mind runs here, its place is the host's)
+const NET_LOCAL = { foe: ['owed', 'rest', 'actN', 'skmJugN', 'skmJug', 'ai.t', 'bosWoke', 'bosPh', 'bosInit', 'spawnT', 'introT', 'tgtT', 'lavaT', 'bstBurnt'], hero: ['deadT', 'cheerT', 'skmJugN', 'skmJug', 'skmHidden'], thing: ['skmJugN', 'skmJug', 'glow', 'tick', 't', 'flare'], ally: ['t', 'tt', 'cool', 'mph', 'attacking', 'combo', 'z', 'alpha'] };   // (the step its pose is owed: animFoe; how many acts it has had; whom a whirl here has cut; a wisp's bob, a boss's waking, phase and roar once told, how long he lies there or cheers, how far it has come out of the ground; a hand whose blade is thrown; a vent's glow, the throne's fire; an echo's own swings and fading: its mind runs here, its place is the host's)
 function netPurity() {
   const was = new Map(), put = new Set(), bad = new Map(), apply = NET.apply, own = () => netOwn(), lists = () => [['foe', ED.foes], ['hero', ED.heroes.filter(h => h !== own())], ['thing', netThings().filter(t => !(netThing(t) || {}).still)], ['ally', ED.allies]];
   const read = o => { const r = {}; for (const k of Object.keys(o)) if (typeof o[k] !== 'object' && typeof o[k] !== 'function' && !k.startsWith('NET_')) r[k] = o[k]; if (o.ai && typeof o.ai === 'object') for (const k of Object.keys(o.ai)) if (typeof o.ai[k] !== 'object' && typeof o.ai[k] !== 'function') r['ai.' + k] = o.ai[k]; return r; };
