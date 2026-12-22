@@ -168,10 +168,15 @@ def('moves', 'stab', { entry: 'stab', state: { cling: .001, hangZ: 28, stab: .2 
     return rowAt([[0, { R: [5, 7, h + 9], quill: [.4, .3, .3], add: { tilt: [0, 0], nod: 0 } }], [.32, up, E.ease.outQuad], [.45, in1, E.ease.inQuad], [.66, in1], [1, { R: [5, 7, h + 9], quill: [.4, .3, .3], add: { tilt: [0, 0], nod: 0 } }]], x); },
   dan(x, t, s) { const h = s.cling || s.hang ? (+s.hangZ || 28) - 6 : (+s.seat || 5) + 8, rest = { R: [6, 6, h + 6, 20, 30], jaw: .4, add: { tilt: [0, 0], nod: 0 } }, up = { R: [1.5, 7.5, h + 15, -10, 20], jaw: .9, add: { tilt: [-.3, 0], nod: -.3 } }, in1 = { R: [9.5, 2.5, h + 6, -74, -8], jaw: .9, add: { tilt: [.3, 0], nod: .4 } };
     return rowAt([[0, rest], [.32, up, E.ease.outQuad], [.45, in1, E.ease.inQuad], [.66, in1], [1, rest]], x); } });
-// a thing held high, for all to see (aloft): both hands under it, the head up to it. The game draws it over the hands: tip() is no help, take the middle of hand('L') and hand('R')
-def('moves', 'aloft', { entry: 'aloft', state: { aloft: 1 }, rate: [7, 7], rank: 2, like: { reach: true },
+// a thing held high: in both hands, for all to see (carryTrophy, 0 to 1: how far up; aloft: section 19k's, for a body that plays no action), or in one (carryHigh: 0 to 1 the right, 0 to -1
+// the left), the rest of him free to walk and fight. The game draws the thing: between hand('L') and hand('R'), or at the one
+def('moves', 'aloft', { entry: 'carryTrophy', when: s => s.carryTrophy || s.aloft, state: { carryTrophy: 1 }, much: x => clamp(x, 0, 1), rate: [7, 7], rank: 2, instead: ['hold'], like: { pose: 'cheer' },
   codex: (x, t, s, rig) => ({ L: [2.5, 2.6, 41 + .5 * STD_sin(rig, 2.4)], R: [2.5, 2.6, 41 + .5 * STD_sin(rig, 2.4)], quill: [-.4, .85, .1], palm: [.1, .7, .7], gripL: .3, gripR: .6, nod: -.55, shut: -.2, wide: .55, halo: [1.5, 1.4, -.2], leaves: [3, 2.4, 2], add: { z: 1.4, tilt: [-.16, 0] } }),
   dan: (x, t, s, rig) => ({ L: [4.5, 2.4, 38 + .5 * STD_sin(rig, 2.4), 24, 62], R: [4.5, 2.4, 38 + .5 * STD_sin(rig, 2.4), 24, 62], nod: -.6, jaw: .35, add: { z: 2.4, tilt: [-.42, 0], tail: [2, 0, .3] } }) });
+def('moves', 'carry_high', { word: 'carryHigh', entry: 'carryHigh', state: { carryHigh: 1 }, much: x => clamp(Math.abs(x), 0, 1), rate: [8, 6], rank: 2, instead: ['hold'], like: { pose: 'wave' },
+  codex(x, t, s, rig) { const n = x < 0 ? -1 : 1, H = [2, 9.5, 41 + .5 * STD_sin(rig, 2.4)];   // (one gauntlet over its head; in the right the quill hangs back out of the way)
+    return Object.assign({ [n < 0 ? 'L' : 'R']: H, nod: -.14, look: .22 * n, halo: [.6, .6, -.1], add: { z: .5, tilt: [-.04, .09 * n] } }, n < 0 ? { palm: [.15, .25, .95], gripL: .8 } : { quill: [-.4, .25, -.88], gripR: .9 }); },
+  dan(x, t, s, rig) { const n = x < 0 ? 'L' : 'R', g = n === 'L' ? -1 : 1; return { [n]: [4.5, 4.8, 36.5 + .5 * STD_sin(rig, 2.4), 34, 40], nod: -.2, look: .2 * g, add: { z: 1.2, tilt: [-.2, .1 * g] } }; } });
 
 /* ---------- weight: pushed, pulled, hauled hand over hand ---------- */
 /** how far ahead of its middle what it pushes or pulls stands: the word's number, or 9 */
