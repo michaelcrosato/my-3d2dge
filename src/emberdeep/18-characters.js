@@ -130,7 +130,8 @@ def('characters', 'wanderer', {
  *       codex: [[0, { shut: 1, hands: [3, 3, 18] }], [.6, { shut: -.2, hands: [2, 14, 25] }], [1, { shut: 0, hands: [4, 9, 21] }]],
  *       dan: x => ({ arms: [1, 8, 4 * x, 40, 60], add: { tilt: [-.4 * x, 0] } }), gallery: t => ({ shake_off: t % 1.2 / 1.2 }) });
  * WHAT SAYS IT
- *   word      the key of the rig's state that says it (left out: the id): true, a number or a word. Nothing, false and 0 are off (say .0001 for a start)
+ *   word      the key of the rig's state that says it (left out: the id), three letters at the least (the shorter are a frame's own, 98-hub.js): true, a number or
+ *             a word. Nothing, false and 0 are off (say .0001 for a start)
  *   when      s => what it is now, or nothing: where one key does not tell (s => s.down && s.lie === 'face')
  *   side      true: the number's sign is a side. The poses are written for + (to its right) and turned over for -
  *   state     the state it is tried and drawn in: its line of CHAR_STATES. secs (.6): held so long first; vs: the same state without it ({}: idle)

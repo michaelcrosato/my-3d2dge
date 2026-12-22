@@ -22,11 +22,12 @@ const DAN_BONES = [['hipL', 'kneeL'], ['kneeL', 'hockL'], ['hockL', 'footL'], ['
 const DAN_CUT = [[[-2.5, 6, 6.5], 62, 122], [[6.8, 5.2, .5], 2, 28], [[7, -3.2, -4.6], -28, -62]];
 const DAN_SCISSOR = [[[-1.5, 5, 9], 78, 70], [[6, 4.5, 5], 24, 12], [[8, -1.8, -4.5], -42, -38]];
 
+/** what a row's pose may say of it (18-characters.js, one row a move) */
+const DAN_NAMES = new Set(['hands', 'L', 'R', 'arms', 'armL', 'armR', 'feet', 'footL', 'footR', 'knees', 'heel', 'z', 'at', 'tilt', 'turn', 'roll', 'over', 'nod', 'look', 'jaw', 'tail', 'heave', 'shake', 'dark', 'idle']);
 /** Dan's body. Local frame: f forward, r right, z up, the feet on the floor at z 0. About 1.25x the Wanderer: its
  *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state,
  *  and the whole body answers each one: the shoulders turn into a cut, the spine throws its weight behind it, the head
  *  leads a turn and the tail trails it */
-const DAN_NAMES = new Set(['hands', 'L', 'R', 'arms', 'armL', 'armR', 'feet', 'footL', 'footR', 'knees', 'heel', 'z', 'at', 'tilt', 'turn', 'roll', 'over', 'nod', 'look', 'jaw', 'tail', 'heave', 'shake', 'dark', 'idle']);   // (what a row's pose may say of it: 18-characters.js, one row a move)
 class DanRig {
   constructor(hero) {
     this.hero = hero; this.names = DAN_NAMES;

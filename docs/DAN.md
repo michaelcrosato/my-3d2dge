@@ -81,6 +81,9 @@ The whole body answers each one: the shoulders turn about the spine, the spine l
   Slain there it goes limp where it lies.
 - **Over the void** (G-4, `24-moves.js`) it hangs by its scythes: hooked flat over a lip, the body straight under them, its crown over the edge where the floor stands before it,
   the legs treading the air and the tail straight down; on a rope or a zip line the blades cross over it at the wrists and the whole body swings under them by the rope's angle, the legs and the tail trailing.
+- **Everything else a body can be told** (`24a-stand-ins.js`, one row a move) it shows as a beast would: afraid, it cowers under its own scythes, the tail between its legs; wet, it shakes itself dry from the head to the tail;
+  held fast by the feet it tears at them, one blade up and then the other; thrown, it turns over in the air and lands on its belly; over a low wall it goes on one arm, the hind legs gathered up behind;
+  clinging to a great back it digs in with all four. Its bones keep their length in all of it (turned over, the whole of it rests on what meets the floor first).
 - **Arrival**: it drops in with its blades overhead, lands in a crouch and roars (moving cuts the roar short).
 
 The character sheet (`npm run character:check -- dan`) finds no pops, no sliding feet, nothing under the floor, and every bone keeps its length (the body lists its 13 rigid bones in `rig.bones`).
