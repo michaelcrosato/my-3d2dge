@@ -439,10 +439,13 @@ his figure's scale in a steep view, as fits each: the bars and the rope's frame 
 tall over the ground under him from the moment he takes them until he lands (so a drop from them falls down the screen);
 from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.holdZ`, easing in and out); what he
 carries or sends flying is on his scale until it lands, what is in his hands goes through his figure's view, and the
-yard's own props are drawn as a shape is. The zip line is left as it was (drawn tall it would start far above the tower,
-and it shows little). The engine's two (0.14, 0.15) are mended in sections 17e and 17g, each with its case in the rail,
-swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. **0.20, the cape,
-mended in v0.171.9**, in the engine's cloth (on every figure that wears one, both editions): its swing about the
+yard's own props are drawn as a shape is. The zip line was left as it was (drawn tall it would start far above the tower,
+and it shows little), and with the camera turned across it the cable ran past his belt: since the audit of 0.183.0 it is
+drawn as tall as the figures too, over the way from the roof its one post stands on down to the grass at its other, he
+hangs on the same scale, and a strap runs from the cable to his fists. The engine's two (0.14, 0.15) are mended in
+sections 17e and 17g, each with its case in the rail, swing, pole and reactions suites; the yard's, with section 9 of
+`tools/ed-playground-test.mjs`. **0.20, the cape, mended in v0.171.9**, in the engine's cloth (on every figure that wears
+one, both editions): its swing about the
 shoulders that hold it now dies away (its own damping, beside the air's drag), and it lies on the back, turning with
 it but for a little it lags. A walk's start lifts it 30 degrees where it was 59 and a run's 60 where it was 95, a run
 still trailing it at about 50; after a twirl, a turn about or the chest's turn to the camera it is behind him, not out at
@@ -1651,9 +1654,10 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   .34), while the giver's hand is held out. Cut short before that, `pass` is never called. No switch: nothing shows
   until a game plays one. The engine moves no thing and no body: whose the thing is, where it is drawn and where the
   two stand (an arm and a half apart, face to face) are the game's. Its suite: `tools/moves/handover.mjs`. In the
-  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager, the use
-  button gives it to him, and with empty hands takes it back (`handStart`, `handStep`, `PG.hand`). The yard eases
-  the hero to 13.3 units from him until the hands meet, has the lantern in the giver's hand until then and in the
+  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager (25 and 30 at
+  one and a half and double size), the use button gives it to him, and with empty hands takes it back (`handStart`,
+  `handStep`, `PG.hand`). The yard eases the hero to 13.3 units from him (10, 16.7 and 20 at half, one and a half and
+  double size: by both their arms) until the hands meet, has the lantern in the giver's hand until then and in the
   taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
   bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
@@ -1667,8 +1671,8 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   a gesture's table may now say `fromHead: true`: its hands are placed from the head's middle in head radii and turn
   with the head, so the hand meets the mouth on every build (placed from the shoulder, as the tables were, it missed
   a bulky figure's mouth by two thirds of a head radius). Tests: `tools/moves/eat-drink.mjs`, and two checks in
-  `tools/moves/gestures.mjs`. In the playground the bench plays both, and there a swig or a bite mends a heart; the
-  page's own `pgDrink` is gone. Emberdeep's own flask is as it was: putting the engine's drink into the game is the
+  `tools/moves/gestures.mjs`. In the playground the bench plays both, with a flask and an apple the yard puts in his
+  hand (`mealStep`), and there a swig or a bite mends a heart; the page's own `pgDrink` is gone. Emberdeep's own flask is as it was: putting the engine's drink into the game is the
   owner's call (rule 7).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
   *Built (Progress):* section 19w of the full engine: two more of 11f's tables, of the rank `work`, so there is no

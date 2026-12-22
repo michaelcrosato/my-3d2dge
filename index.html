@@ -54420,12 +54420,13 @@ if(fl)for(const[dx,dy]of[[2,0],[-2,0],[0,2],[0,-2]])E.px.dot(w.g,at[0]+dx,at[1]+
 if(A&&A.k>0&&H&&J.elbowR){const V=E.V3,k=A.k*A.k*(3-2*A.k),I=axeInHand(J),Gx=V.lerp(A.G,H,k),d=V.norm(V.lerp(A.d,I.d,k)),e=V.norm(V.lerp(A.e,I.e,k)),mid=w.Sp(V.add(Gx,V.mul(d,AXE_L*.6)))
 w.push(mid[2]+.04,()=>drawAxe(w.g,w.Sp,Gx,d,e,w.u))}const R=w.rig.rod
 if(R&&R.k>0&&G){const V=E.V3,k=R.k*R.k*(3-2*R.k),a=rodAngle(G)+(w.rig.rodSway||0),lag=R.lag===null||R.lag===undefined?a:R.lag,pts=ROD_S.map(s=>V.lerp(V.add(R.G,V.mul(R.d,ROD_L*s)),rodPoint(G,a,lag,s),k)),tip=pts[pts.length-1],mid=w.Sp(pts[4])
-const end=R.end||[tip[0],tip[1],tip[2]-6]
+const O=w.Sp([0,0,0]),T1=w.Sp(tip),e=w.Sp(R.end||[tip[0],tip[1],tip[2]-6])
+R.at=[T1[0]-O[0],T1[1]-O[1]]
 w.push(mid[2]+.04,()=>{drawRod(w.g,w.Sp,pts,w.u)
-drawLine(w.g,w.Sp,tip,end,R.end&&!R.own?R.sag||0:0)
-if(!R.end||R.own){const e=w.Sp(end)
+if(!R.out){drawLine(w.g,T1,e)
 drawFloat(w.g,e[0],e[1],R.fish)}})}if(w.rig.ball&&H){const at=w.Sp([H[0]+.6,H[1],H[2]+.4])
-w.push(at[2]+.06,()=>ballDraw(w.g,at[0],at[1],w.u/1.5))}const B=w.rig.bow,up=B?Math.max(B.up,B.out||0):0
+w.push(at[2]+.06,()=>ballDraw(w.g,at[0],at[1],w.u/1.5))}if(w.rig.meal&&G)mealDraw(w,G,w.rig.meal)
+const B=w.rig.bow,up=B?Math.max(B.up,B.out||0):0
 if(!B||up<=.03||!G||!H)return
 const V=E.V3,g=w.g,ce=Math.cos(B.e||0),se=Math.sin(B.e||0),cb=Math.cos(B.a),sb=Math.sin(B.a),a=[cb*ce,sb*ce,se],s=up*up*(3-2*up),th=(7.2-.8*B.k)*s,tb=(1.5+1.7*B.k)*s
 const at=(f,z)=>[G[0]+a[0]*f-cb*se*z,G[1]+a[1]*f-sb*se*z,G[2]+a[2]*f+ce*z],T1=at(-tb,th),T2=at(-tb,-th),M1=at(.55*s,th*.55),M2=at(.55*s,-th*.55),S0=at(-tb,0)
@@ -54465,6 +54466,17 @@ const ROD_S=[-.1,0,.17,.34,.5,.67,.84,1]
 const drawRod=(g,S,pts,u=1)=>{const q=pts.map(p=>S(p)),wd=Math.max(1,Math.round(u*.6))
 for(let i=1;i<q.length;i++)E.px.line(g,q[i-1][0],q[i-1][1],q[i][0],q[i][1],i<=3?"#6b4a2a":"#c9a66b",i<=2?wd:1)
 E.px.rect(g,Math.round(q[1][0])-1,Math.round(q[1][1])+1,2,2,"#9aa0b0")}
+const mealDraw=(w,G,M)=>{const V=E.V3,g=w.g,u=w.u*M.k
+if(M.flask){const d=V.norm(V.lerp([.2,0,1],[-1,0,-.35],M.tip)),P=q=>w.Sp(V.add(G,V.mul(d,q*M.k))),b=P(-1.1),n=P(1.5),t=P(2.5)
+w.push(Math.max(b[2],t[2])+.3,()=>{E.px.line(g,b[0],b[1],t[0],t[1],"#e8dcb0",Math.max(1,Math.round(u)))
+E.px.line(g,b[0],b[1],n[0],n[1],"#2c5c9c",Math.max(1,Math.round(1.3*u)))
+E.px.disc(g,b[0],b[1],1.25*u,"#2c5c9c")
+E.px.dot(g,b[0]-Math.round(.5*u),b[1]-Math.round(.5*u),"#b8e4ff")})
+return}const at=w.Sp([G[0]+.5,G[1],G[2]+1]),x=Math.round(at[0]),y=Math.round(at[1]),q=Math.max(1,Math.round(.7*u))
+w.push(at[2]+.3,()=>{E.px.disc(g,x,y,1.45*u,"#d2322a")
+E.px.rect(g,x,y-Math.round(2*u),1,q,"#4a3a1c")
+if(M.bit)E.px.disc(g,x-q,y-q,.75*u,"#fff0c4")
+else E.px.dot(g,x-q,y-q,"#ffb8a4")})}
 const drawFloat=(g,x,y,fish)=>{x=Math.round(x)
 y=Math.round(y)
 E.px.rect(g,x-1,y-2,2,2,"#e04040")
@@ -54473,10 +54485,10 @@ if(fish){E.px.rect(g,x-1,y+2,2,5,"#b9c7dc")
 E.px.rect(g,x,y+2,1,5,"#e6eef8")
 E.px.dot(g,x-1,y+3,"#30384a")
 E.px.rect(g,x-(fish===2?1:3),y+7,4,1,"#8fa0bc")}}
-const drawLine=(g,S,A,B,sag)=>{let a=S(A)
-for(let i=1;i<=8;i++){const t=i/8,b=S([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t-sag*4*t*(1-t)])
-E.px.line(g,a[0],a[1],b[0],b[1],"#f4f8ff")
-a=b}}
+const drawLine=(g,p,e,sag=0,edge)=>{const at=i=>{const t=i/8
+return[p[0]+(e[0]-p[0])*t,p[1]+(e[1]-p[1])*t+sag*4*t*(1-t)]}
+for(const[c,D]of[...edge?[[edge,[[-1,0],[1,0],[0,-1],[0,1]]]]:[],["#f4f8ff",[[0,0]]]])for(const[dx,dy]of D)for(let i=1;i<=8;i++){const a=at(i-1),b=at(i)
+E.px.line(g,a[0]+dx,a[1]+dy,b[0]+dx,b[1]+dy,c)}}
 const AXE_L=9,AXE_STRIKE=[9.5,1.8,14.9],AXE_TILT=.26
 const axeInHand=J=>{const f=E.V3.sub(J.handR,J.elbowR),th=Math.atan2(f[2],f[0]),ph=th+AXE_TILT+.19+.79*E.clamp((th+.19)/1.76,0,1)
 return{d:[Math.cos(ph),0,Math.sin(ph)],e:[Math.sin(ph),0,-Math.cos(ph)]}}
@@ -54507,8 +54519,9 @@ E.ACTIONS.pgWave={beats:[["up",.22],["wave",.9],["down",.22]],mask:"armR",rank:"
 if(!sh)return
 const P={handR:[sh[0]+.8,sh[1]+2.2+sw*2.4,sh[2]+rig.o.armUpper*1.5],elbowR:[sh[0]+.4,sh[1]+3.4,sh[2]+rig.o.armUpper*.35]}
 for(const q in P)if(J[q])J[q]=E.V3.lerp(J[q],P[q],k)}}
-const feed={word:"",t:0,now:[],last:{},quiet:false}
-const say=(w,quiet=false)=>{feed.word=w
+const feed={word:"",t:0,now:[],last:{},quiet:false,at:null,moved:false,box:null}
+const say=(w,quiet=false)=>{if(w!==feed.word||!(feed.t>0)){feed.at=null
+feed.moved=false}feed.word=w
 feed.t=1.3
 feed.quiet=quiet}
 const splash=(x,y,n)=>{rod.rings.push({x:x,y:y,t:0})
@@ -55140,10 +55153,42 @@ px.rect(g,x,y0+1,5,2,c)
 px.rect(g,x+1,y0+3,3,1,c)
 px.rect(g,x+2,y0+4,1,1,c)}if(mover&&mover.stamina<mover.staminaMax)E.ui.bar(g,x0,y0+7,26,3,mover.stamina/mover.staminaMax,mover.panting?"#e05a4a":"#7ad870")
 const sb=pgSlots(g,W0,y0+14)
-if(sb)PS.hud.push(sb)}if(feed.t>0){const big=!feed.quiet&&E.font.width(feed.word)*2<=W0-16
-E.font.text(g,feed.word,W0/2,30+UI_up()+(TOUCH.el?HUD_under():0)-Math.round((1.3-feed.t)*8),feed.quiet?"#b8b0d0":"#ffffff",{align:"center",scale:big?2:1,outline:"#0c0818"})}if(!own)return
-UI.overBar=pgPrompt(g,W0,H,pgLegend(g,W0,H))-2
-if(UI.card&&UI.cardT>0&&!UI.modal)drawLevelCard(g,W0,H,Math.round(W0/2),UI.card)}finally{HUD_out(g)}})}function signs(r,list,at){const F=UI.frame,under=(cx,top,hw)=>PS.hud.some(b=>cx+hw>b[0]+F.l&&cx-hw<b[2]+F.l&&top+9>b[1]+F.t&&top-1<b[3]+F.t)
+if(sb)PS.hud.push(sb)}if(!own){wordDraw(g,W0,H,0,[])
+return}UI.overBar=pgPrompt(g,W0,H,pgLegend(g,W0,H))-2
+const him=HIM.map(b=>[b[0]-UI.frame.l,b[1]-UI.frame.t,b[2]-UI.frame.l,b[3]-UI.frame.t]),C=UI.card&&UI.cardT>0&&!UI.modal?UI.card:null
+let title=null
+if(C){const w=E.font.width(CAPS(C.title||""),{scale:2})/2+8,box=y=>[W0/2-w,y-14-UI_up(),W0/2+w,y+20],y0=Math.round(Math.max(H*.16,HUD_under()?HUD_under()+72:0)),y1=UI.overBar-26
+if(C.top===undefined)C.top=covered(box(y0),him)>covered(box(y1),him)?y1:y0
+else if(covered(box(C.top),him)||feed.t>0&&!feed.quiet)UI.cardT=Math.min(UI.cardT,1/3)
+drawLevelCard(g,W0,H,Math.round(W0/2),C)
+title=box(C.top)}wordDraw(g,W0,H,UI.overBar,title?[...him,title]:him)}finally{HUD_out(g)}})}let HIM=[]
+const grown=(b,p,m=0)=>{b[0]=Math.min(b[0],p[0]-m)
+b[1]=Math.min(b[1],p[1]-m)
+b[2]=Math.max(b[2],p[0]+m)
+b[3]=Math.max(b[3],p[1]+m)
+return b}
+function himBox(b,rig,at,o,k){const J=person(rig)&&rig.J&&rig.J.head?rig.J:null
+if(!J)return[o[0]-7*k,o[1]-34*k,o[0]+7*k,o[1]]
+const B=[Infinity,Infinity,-Infinity,-Infinity]
+for(const q in J)if(q!=="bladeDir")grown(B,at(J[q]),q==="head"?rig.o.headR*k+2:2)
+if(b.holding&&J.handL[2]>J.head[2])B[1]-=14*k
+return B}const covered=(b,list)=>list.reduce((n,q)=>n+Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1])),0)
+function wordDraw(g,W0,H,low,off){if(!(feed.t>0)){feed.box=null
+return}const F=UI.frame,side=TOUCH.el&&F.actL>0,lw=side?F.actL-4:W0,ww=E.font.width(feed.word),up=Math.round((1.3-feed.t)*8)
+const at=(cx,y,room)=>{const big=!feed.quiet&&ww*2<=room,w=ww*(big?2:1)/2+3,h=(big?14:7)+UI_up()
+return{cx:cx,y:y,big:big,box:[cx-w,y-12,cx+w,y+h+2]}}
+const P={top:at(W0/2,30+UI_up()+(TOUCH.el?HUD_under():0),W0-16)}
+const mid=()=>{P.mid=at(W0/2,Math.round(H/2)-8,W0-16)}
+if(low&&TOOLS.sheet)mid()
+if(low&&ww<=lw-12)P.low=at(lw/2,low-18-UI_up(),lw-12)
+if(low&&!P.mid)mid()
+const n=k=>covered(P[k].box,off),best=Object.keys(P).reduce((a,b)=>n(b)<n(a)?b:a)
+if(!P[feed.at])feed.at=best
+else if(!feed.moved&&n(feed.at)>0&&!n(best)){feed.at=best
+feed.moved=true}const q=P[feed.at]
+feed.box=q.box
+PS.hud.push(q.box)
+E.font.text(g,feed.word,q.cx,q.y-up,feed.quiet?"#b8b0d0":"#ffffff",{align:"center",scale:q.big?2:1,outline:"#0c0818"})}function signs(r,list,at){const F=UI.frame,under=(cx,top,hw)=>PS.hud.some(b=>cx+hw>b[0]+F.l&&cx-hw<b[2]+F.l&&top+9>b[1]+F.t&&top-1<b[3]+F.t)
 const o=at.feet!==undefined?r.w(at.x,at.y,at.feet):PGH&&r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)),low=at.feet===undefined&&PGH&&PGH.rig.lowered||0,k=r.view.scale/1.5,hx=9*k,hy=50*k
 PS.over=[]
 const onHim=(cx,top,hw)=>!!o&&cx+hw>o[0]-hx&&cx-hw<o[0]+hx&&top+9>o[1]+low-hy&&top-1<o[1]+low+2
@@ -55307,7 +55352,9 @@ SHADE.screen=r.ctx
 r.actor(hero.x,0,hero.z,(g,ox,oy)=>{rig.draw(g,ox,oy,r.view)
 shadeOver(g)},{alpha:hero.invulnerable&&!hero.downed?.6:1})
 level.drawWater(r)
-pgHud(r,null)
+{const o=r.w(hero.x,0,hero.z)
+HIM=[himBox(hero,rig,p=>{const w=rig.worldOffset(p),q=r.view.p(w[0],w[1],w[2])
+return[o[0]+q[0],o[1]+q[1]]},o,r.view.scale)]}pgHud(r,null)
 drawPanels(r)}}
 const squash=g=>{g.dead=2
 sfx("stomp")}
@@ -55472,10 +55519,10 @@ if(blow===G.blowing)return
 G.blowing=blow
 map.wind=blow?G.v:null
 if(blow){G.gusts++
-sfx("whoosh")}}const HAND_REACH=20
-let handing=null,handSettle=0
-const handGap=()=>1.45*(yrig.o.armUpper+yrig.o.armLower)*(yrig.o.size||1)
-const handy=()=>!!vill&&Math.hypot(mover.x-vill.x,mover.y-vill.y)<HAND_REACH&&Math.abs(mover.z-vill.z)<4
+sfx("whoosh")}}let handing=null,handSettle=0
+const armOf=rig=>(rig.o.armUpper+rig.o.armLower)*(rig.o.size||1),handGap=()=>.725*(armOf(yrig)+armOf(vill.rig))
+const handReach=()=>person(yrig)?Math.max(20,1.5*handGap()):20
+const handy=()=>!!vill&&Math.hypot(mover.x-vill.x,mover.y-vill.y)<handReach()&&Math.abs(mover.z-vill.z)<4
 const handAt=(rig,at)=>{const o=rig.worldOffset(rig.J.handR)
 return[at.x+o[0],at.y+o[1],(at.z||0)+o[2]+.8]}
 function handStart(to){const L=to===vill?mover.holding:vill.has
@@ -55486,6 +55533,8 @@ L.heldBy=vill
 L.thrown=null
 vill.has=null
 handing={to:to,L:L,A:P[0],B:P[1],passed:false,t:0}
+vill.waveT=0
+if(CLIPS&&vill.rig.clips.is("Wave_Hello"))vill.rig.clips.stop(.1)
 mover.facing=Math.atan2(vill.y-mover.y,vill.x-mover.x)
 return true}function handQuit(){handSettle=0
 if(handing){const H=handing
@@ -55502,7 +55551,7 @@ const p=handAt(yrig,mover),u=E.clamp(1-handSettle/.33,0,1),k=u*u*(3-2*u)
 Object.assign(T,{x:p[0]+(T.x-p[0])*k,y:p[1]+(T.y-p[1])*k,z:p[2]+(T.z-p[2])*k})}else handSettle=0
 return}const H=handing,L=H.L,mine=[yrig,mover],his=[vill.rig,vill],giver=H.to===vill?mine:his,taker=H.to===vill?his:mine
 const a=handAt(giver[0],giver[1]),b=handAt(taker[0],taker[1])
-if(H.passed)H.t=Math.min(1,H.t+dt/.1)
+if(H.passed&&(H.t>0||Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1.5||H.B.beat!=="take"))H.t=Math.min(1,H.t+dt/.1)
 const k=H.t*H.t*(3-2*H.t)
 Object.assign(L,{x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,z:a[2]+(b[2]-a[2])*k})
 const back=!H.passed&&(H.A.done||H.B.done),over=H.passed&&(H.B.done||H.B.beat==="rest")
@@ -55637,7 +55686,7 @@ else hs.want={F:F,t:.9,stick:pushed()}}const workNear=w=>(w.id==="hurt"?23:18)+M
 if(mover.kneelAt(w,{time:w.secs-w.done}))hs.at=w}
 function workDone(w){w.done=w.secs
 w.t=0
-say(W("say.work."+w.id))
+if(w.id!=="hurt")say(W("say.work."+w.id))
 if(w.id==="hurt"){w.up=new E.Action("getUp",{body:{x:w.x,y:w.y+w.fy,z:0,facing:w.facing}})
 sfx("powerup")}else if(w.id==="fire"){w.sol.shape="ed:campfire"
 map.moveSolid(w.sol)
@@ -55762,7 +55811,8 @@ put(w.sol,{t:Math.round(w.k*5)/5})}}const h=hs.works[0],a=Math.atan2(m.y-h.y,m.x
 if(h.done<h.secs)h.rig.update(dt,{x:h.x,y:h.y+h.fy,z:0,vx:0,vy:0,facing:h.facing,down:1,lookAt:near<40?m:null})
 else if(h.up&&h.up!==1){if(h.up.update(dt))h.rig.update(dt,h.up.rigState())
 else{h.up=1
-h.wave=1.6}}if(h.up===1){h.wave=Math.max(0,h.wave-dt)
+h.wave=1.6
+if(near<120)say(W("say.work.hurt"))}}if(h.up===1){h.wave=Math.max(0,h.wave-dt)
 if(near<60)h.facing=E.approachAng(h.facing,a,dt*5)
 h.rig.update(dt,{x:h.x,y:h.y+h.fy,z:0,vx:0,vy:0,facing:h.facing,gait:true,lookAt:near<80?m:null,...h.wave>0?{pose:"wave"}:null})}},after(dt,I){const m=mover,F=hs.F,mv=I.move(),still=Math.hypot(mv[0],mv[1])<.3,K=m.kneeling&&hs.works.includes(m.kneeling)?m.kneeling:null
 if(K){K.done=Math.min(K.secs,hs.from+(m.worked||0))
@@ -56210,7 +56260,7 @@ E.SHAPES.pgBowRack={parts:[["box","walnut",[0,0,0],[10,5,1.6]],["mirror","x",["b
 E.SHAPES.pgBalls={parts:[["lathe","straw",[0,0,0],[[0,0],[4,0],[5,6],[4.2,6],[3.6,3],[0,3]]],["ring",4,2.1,["ball","wool",[0,0,5.4],1.9]],["ball","wool",[0,0,7.4],1.9]]}
 const BAR=t=>["group",[0,4.2,9],t*14,[["cyl","iron",[0,0,0],.9,10],["box","walnut",[0,0,10],[12,1.5,1.5]]]]
 const HOOF={walk:{A:17,K:30,s:.62,lag:[0,.5,.25,.75],up:.35,n:2},trot:{A:25,K:50,s:.5,lag:[0,.5,.5,0],up:1.2,n:2},gallop:{A:37,K:78,s:.36,lag:[0,.12,.5,.62],up:1.9,n:1}},HOOF_N=8
-const hoofUp=(g,u)=>g?HOOF[g].up*Math.sin(u*Math.PI*2*HOOF[g].n):0
+const hoofUp=(g,u)=>g?HOOF[g].up*Math.sin(u*Math.PI*2*HOOF[g].n):0,hoofSeen=R=>hoofUp(R.g,(R.p.f||0)/HOOF_N)
 const hoofLeg=(g,u,i)=>{if(!g)return[i<2?-3:2,0]
 const G=HOOF[g],v=(u+G.lag[i])%1
 if(v<G.s)return[G.A*(1-2*v/G.s),0]
@@ -56282,23 +56332,26 @@ for(let d=12;d<=19+mover.r;d+=3)for(let i=0;i<16;i++){const x=p[0]+Math.cos(i*Ma
 if((Math.abs(X)>s.hx+mover.r||Math.abs(Y)>s.hy+mover.r)&&map.standable(x,y,0,mover.r))return[X,Y]}}const ridePut=R=>map.moveSolid(R.sol,R.x,R.y,0,{facing:R.a,params:R.p})
 const rideHome=R=>{Object.assign(R,{x:R.home[0],y:R.home[1],a:R.home[2],v:0,w:0,u:0,k:0,g:"",p:{},gone:0,turned:0,bar:0,puff:0,hit:0,backs:false})
 ridePut(R)}
+const aboard=R=>{if(!R||onRide()!==R||onWay())return false
+if(!mover.seating)return true
+const s=R.sol,dx=mover.x-s.x,dy=mover.y-s.y
+return Math.abs(dx*s.c+dy*s.s)<s.hx-1&&Math.abs(dy*s.c-dx*s.s)<s.hy-1}
 const rideOrder=(r,R)=>Math.max(r.view.order(R.sol.px,R.sol.py,0)+.006,r.view.order(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)))
-const rideBias=r=>{const R=PS.version==="new"&&mover.seating!=="walk"&&onRide()
-return R?rideOrder(r,R)-r.view.order(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)):0}
+const rideBias=r=>{const R=PS.version==="new"&&onRide()
+return aboard(R)?rideOrder(r,R)-r.view.order(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)):0}
 const shapeAt=(r,bx,by,bz=0)=>{const o=r.w(bx,by,bz),v=r.view.pitchDeg>=70?E.charView(r.view):r.view
 return p=>{const q=v.p(p[0]-bx,p[1]-by,p[2]-bz)
 return[Math.round(o[0]+q[0]),Math.round(o[1]+q[1])]}}
 let legs=null
-const rideLegsBack=()=>{if(legs&&legs.J["foot"+legs.far]===legs.hip){legs.J["knee"+legs.far]=legs.knee
-legs.J["foot"+legs.far]=legs.foot}legs=null}
+const ASTRIDE=["hipC","hipL","hipR","kneeL","kneeR","footL","footR"],rideLegsBack=()=>{if(legs)for(const k of ASTRIDE)if(legs.J[k]===legs.now[k])legs.J[k]=legs.was[k]
+legs=null}
 function rideLegs(r){const J=yrig&&yrig.J,R=onRide()
 rideLegsBack()
-if(!J||!J.kneeL||!R||!R.astride||mover.seating||TOOLS.bones)return
-const V=r.view,k=(-Math.sin(yrig.facing)*V.fx+Math.cos(yrig.facing)*V.fy)/(Math.hypot(V.fx,V.fy)||1),far=k>.3?"L":k<-.3?"R":null
-if(!far)return
-const hip=J.hipC.slice()
-legs={J:J,far:far,hip:hip,knee:J["knee"+far],foot:J["foot"+far]}
-J["knee"+far]=J["foot"+far]=hip
+if(!J||!J.kneeL||!R||!R.astride||mover.seating)return
+const V=r.view,k=(-Math.sin(yrig.facing)*V.fx+Math.cos(yrig.facing)*V.fy)/(Math.hypot(V.fx,V.fy)||1),far=TOOLS.bones?null:k>.3?"L":k<-.3?"R":null,up=(hoofSeen(R)-(R.seat.at[2]-R.at[2]))/(yrig.o.size||1)
+legs={J:J,was:{},now:{}}
+for(const q of ASTRIDE){legs.was[q]=J[q]
+J[q]=legs.now[q]=[J[q][0],J[q][1],J[q][2]+up]}if(far)J["knee"+far]=legs.now["knee"+far]=J["foot"+far]=legs.now["foot"+far]=J.hipC.slice()
 r.overlay(rideLegsBack)}Object.assign(GROUNDS.range,{rows(fill){fill(58,50,83,55,"y")
 fill(60,43,70,43,"9")
 fill(BANK.c0,BANK.r0,BANK.c1,BANK.r1,"t")
@@ -56371,9 +56424,9 @@ sfx("powerup")}return!a.ball},notice:()=>rides.filter(R=>R.id==="horse"&&R.seat.
 for(const K of rides)flag(R===K&&!mover.seating,"ride_"+K.id,W("now."+K.now))
 flag(mover.aiming&&PS.ready==="ball"&&!!mover.nocked,"cocked",W("now.cocked"))},draw(r){rideLegs(r)
 for(const R of rides){if(!r.visible(R.x,R.y,0,60,60,70))continue
-const own=r.view.order(R.sol.px,R.sol.py,0),on=PS.version==="new"&&mover.seating!=="walk"&&onRide()===R,at=on?rideOrder(r,R):own+.004,c=Math.cos(R.a-Math.PI/2),n=Math.sin(R.a-Math.PI/2),l=Math.hypot(r.view.fx,r.view.fy)||1,S=shapeAt(r,R.x,R.y)
+const own=r.view.order(R.sol.px,R.sol.py,0),on=PS.version==="new"&&aboard(R),at=on?rideOrder(r,R):own+.004,c=Math.cos(R.a-Math.PI/2),n=Math.sin(R.a-Math.PI/2),l=Math.hypot(r.view.fx,r.view.fy)||1,S=shapeAt(r,R.x,R.y)
 for(const[id,[x,y]]of R.parts){const k=((x*c-y*n)*r.view.fx+(x*n+y*c)*r.view.fy)/l
-r.shape(id,R.x,R.y,0,{facing:R.a,hides:false,shadow:false,bias:at-own+(k>.15?.002+k*.001:-.002+k*.001),params:id==="pgHorseHead"?R.p:id==="pgCartBar"?{t:R.bar}:undefined})}if(R.id==="horse"&&on&&!mover.seating)for(const h of["L","R"])r.queue(R.x,R.y,0,g=>{const a=(R.g==="gallop"?48:33)*Math.PI/180,b=a+88*Math.PI/180,p=S(E.pointOn(R.sol,[h==="L"?2:-2,6.6+13.4*Math.sin(a)+5.5*Math.sin(b),15.6+hoofUp(R.g,R.u)+13.4*Math.cos(a)+5.5*Math.cos(b)])),q=S(yrig.hand(h))
+r.shape(id,R.x,R.y,0,{facing:R.a,hides:false,shadow:false,bias:at-own+(k>.15?.002+k*.001:-.002+k*.001),params:id==="pgHorseHead"?R.p:id==="pgCartBar"?{t:R.bar}:undefined})}if(R.id==="horse"&&on&&!mover.seating)for(const h of["L","R"])r.queue(R.x,R.y,0,g=>{const a=(R.g==="gallop"?48:33)*Math.PI/180,b=a+88*Math.PI/180,p=S(E.pointOn(R.sol,[h==="L"?2:-2,6.6+13.4*Math.sin(a)+5.5*Math.sin(b),15.6+hoofSeen(R)+13.4*Math.cos(a)+5.5*Math.cos(b)])),q=S(yrig.hand(h))
 E.px.line(g,p[0],p[1],q[0],q[1],"#2a1a14")},{bias:at-own+.004})
 if(R.id==="boat")for(const i of[0,1]){const x=i?7:-7,H=R.seat.hands[i],k=2.35,B=[x+(x-H[0])*k,-2.5+(-2.5-H[1])*k,Math.max(.4,8.2+(8.2-H[2])*k)],side=(x*c*r.view.fx+x*n*r.view.fy)/l/7
 r.queue(R.x,R.y,0,g=>{const P=q=>S(E.pointOn(R.sol,q)),h=P(H),b=P(B),m=P([x+(B[0]-x)*.68,-2.5+(B[1]+2.5)*.68,8.2+(B[2]-8.2)*.68])
@@ -56852,18 +56905,24 @@ touchWord("sprint",fishing?find.s==="out"?"reel":"cast":mover.swinging?"reel":"s
 touchShown("sprint",fishing||!!mover.swinging||!rimSprints())
 touchWord("lock",lockOn?"unlock":"lock")
 touchWord("pull",mover.swinging?"pay_out":mover.shoving||mover.pulling||atBlock()?"pull":"block")}
-function bowStep(dt){const B=bow,m=mover,has=person(yrig)&&PS.ready==="bow"&&!PS.away,J=yrig.J
+const handWork=side=>actsOn().filter(A=>{const e=A.spec,h=side<0?"handL":"handR",m=e.mask==="arm"?A.side<0?"armL":"armR":e.mask
+return A.rank!=="gesture"&&((e.contacts||[]).some(c=>c.limb===h||c.limb==="hand"&&A.side<0===side<0)||A.rank==="work"&&(E.MASKS[m]||[]).includes(h))})
+const handBusy=side=>handWork(side).length>0
+function mealStep(){const A=person(yrig)&&!atTable()?mover.does("drink")||mover.does("eat"):null,u=A?A.u:0,up=(a,b)=>ease(E.clamp((u-a)/(b-a),0,1))
+yrig.meal=!A?null:A.name==="drink"?{flask:true,k:up(0,.12)-up(.88,1),tip:up(.14,.3)-up(.72,.86)}:{k:up(0,.1)-up(.84,.94),bit:u>.33}}function bowStep(dt){const B=bow,m=mover,has=person(yrig)&&PS.ready==="bow"&&!PS.away,J=yrig.J
 const own=!(m.holding||m.lifting||m.gliding||m.hanging||m.onPole||m.onRail||m.swinging||m.swimming||m.crawling||m.wall||m.downed||m.seated||m.operating||m.kneeling||m.does("read")||m.does("examine")||cs&&cs.broomOut||find)
-B.out=E.approach(B.out,has&&own?1:0,dt*6)
+if(m.aiming)for(const A of[...handWork(-1),...handWork(1)])if(A!==m.action)A.cancel()
+B.busy=handBusy(-1)?.16:Math.max(0,B.busy-dt)
+B.out=E.approach(B.out,has&&own&&!(B.busy>0)?1:0,dt*6)
 if(m.loosed)arrowLoose(m.loosed,PS.ready==="ball")
 B.st=!m.aiming?null:m.loosed?"loose":B.st!=="loose"||m.nocked?"draw":B.st
 B.k=m.drawn||0
 B.nock=has&&B.st==="draw"
-yrig.ball=person(yrig)&&PS.ready==="ball"&&!PS.away&&own&&B.st!=="loose"
+yrig.ball=person(yrig)&&PS.ready==="ball"&&!PS.away&&own&&!handBusy(1)&&B.st!=="loose"
 B.up=E.approach(B.up,B.st&&has?1:0,dt*(B.st?9:5))
 B.e=E.approach(B.e,B.st?m.aimPitch||0:0,dt*6)
 const far=J&&J.handL&&J.handR?Math.hypot(J.handL[0]-J.handR[0],J.handL[1]-J.handR[1]):0
-if(B.st==="draw"&&far>4)B.a=E.approachAng(B.a,Math.atan2(J.handL[1]-J.handR[1],J.handL[0]-J.handR[0]),dt*2.5)}function arrowLoose(pw,ball){const G=(ball?yrig.J.handR:yrig.J.handL)||[8,0,18],c=Math.cos(mover.facing),n=Math.sin(mover.facing),x=mover.x+G[0]*c-G[1]*n,y=mover.y+G[0]*n+G[1]*c,z=mover.z+G[2]
+if(B.st==="draw"&&far>4)B.a=E.approachAng(B.a,Math.atan2(J.handL[1]-J.handR[1],J.handL[0]-J.handR[0]),dt*2.5)}function arrowLoose(pw,ball){const H=yrig.hand(ball?"R":"L"),x=mover.x+H[0]-yrig.x,y=mover.y+H[1]-yrig.y,z=mover.z+H[2]-yrig.z
 const T=mover.aimAt&&typeof mover.aimAt==="object"?mover.aimAt:null,sp=ball?120+120*pw:170+230*pw,th=T?Math.atan2(T.y-y,T.x-x):mover.aimYaw,far=T?Math.max(1,Math.hypot(T.x-x,T.y-y)):0,tt=far/sp
 arrows.push({x:x,y:y,z:z,vx:Math.cos(th)*sp,vy:Math.sin(th)*sp,vz:T?((T.z||0)+(T.h===undefined?5:T.h*.5)-z)/tt+80*tt:ball?45:14-20*(1-pw),pw:pw,ball:ball?1:0,life:1.5,stuck:0,d:[Math.cos(th),Math.sin(th),0]})
 sfx("whoosh")
@@ -57045,7 +57104,7 @@ wasDown=false
 beaten=0
 cheerT=cheerP=0
 landing=null
-bow={st:null,up:0,out:0,k:0,a:-.45,e:0,nock:false}
+bow={st:null,up:0,out:0,busy:0,k:0,a:-.45,e:0,nock:false}
 arrows=[]
 coil={on:false,armed:false,t:0,k:0,pw:0,ring:0,rx:0,ry:0,rr:0}
 PS.ready="sword"
@@ -57403,6 +57462,7 @@ rimStep(I)
 {const ring=aimRun(dt,I)||(!find&&!(hardT>0)&&!mover.aiming?ringRun(I)||startRun(I):(RING.auto=false,START.go=null,null))
 mover.update(dt,map,ring?ring:find||hardT>0?{move:find&&find.walk||[0,0],jump:I.down("jump"),jumpPressed:!!find&&find.what===FALLEN&&mover.downed&&find.t>2&&I.pressed("jump")}:I)}sailK=mover.gliding?E.approach(sailK,1,dt*5):0
 bowStep(dt)
+mealStep()
 south("after",dt,I)
 wireStep(dt)
 coalsStep(dt)
@@ -57550,7 +57610,7 @@ else if(!(mover.action&&mover.action.name==="climbUp"))PS.lip=null
 if(mover.onRail&&!mover.onRail.slide||mover.swinging&&!mover.onGround)PS.flown=true
 else if(mover.onGround||mover.swimming||mover.hanging||mover.onPole||mover.onRail)PS.flown=false
 if(mover.wall&&mover.wall.top-mover.z<=WALL_REACH)PS.lip=mover.wall.top
-const hz=PS.lip!==null?yrig.contacts&&yrig.contacts.length?null:PS.lip:mover.wall?mover.z+WALL_REACH:PS.flown?map.groundAt(mover.x,mover.y,mover.r,mover.z):mover.seated?0:null
+const hz=PS.lip!==null?yrig.contacts&&yrig.contacts.length?null:PS.lip:mover.wall?mover.z+WALL_REACH:mover.onRail&&mover.onRail.slide?railFoot(mover.onRail,railT(mover.onRail)):PS.flown?map.groundAt(mover.x,mover.y,mover.r,mover.z):mover.seated?0:null
 if(hz!==null)h.holdZ=hz
 h.holdK=E.approach(h.holdK||0,hz!==null?1:0,dt/(hz!==null?.12:.2))
 if(!(h.holdK>0))h.holdZ=undefined
@@ -57629,7 +57689,11 @@ if(PS.version==="new"&&wheels&&!UI.hideHud){wheels.things.draw(r)
 wheels.gestures.draw(r)}}function yardDraw(r){const tall=MOV_tall(r.view),cv=E.charView(r.view),sv=r.view.pitchDeg>=70?cv:r.view
 const bodyPt=(p,dz=0)=>{const o=r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)),q=(yrig.o.charView!==false?cv:r.view).p(p[0]-yrig.x,p[1]-yrig.y,p[2]+dz-yrig.z)
 return[Math.round(o[0])+q[0],Math.round(o[1]+(yrig.lowered||0))+q[1]]}
-const atShape=(bx,by,bz=0)=>{const o=r.w(bx,by,bz)
+let mine=null
+if(PS.version==="new"){const o=r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view))
+mine=himBox(mover,yrig,p=>onHero(r,p),[o[0],o[1]+(yrig.lowered||0)],r.view.scale*mover.size)
+if(!r.viewport||!r.viewport.i)HIM=[]
+HIM.push(mine)}const atShape=(bx,by,bz=0)=>{const o=r.w(bx,by,bz)
 return p=>{const q=sv.p(p[0]-bx,p[1]-by,p[2]-bz)
 return[o[0]+q[0],o[1]+q[1]]}}
 const heldZ=b=>{if(!b.heldBy&&!b.thrown)return b.z
@@ -57651,19 +57715,22 @@ return[(x*c+y*n)/ol,(-x*n+y*c)/ol,p[2]-(at?yrig.z:0)]}
 yrig.axe={k:axe.k,G:L(G,true),d:V.norm(L(d)),e:V.norm(L(e))}}else{yrig.axe=null
 r.queue(G[0],G[1],G[2],g=>{const Ts=atShape(TREE.x-(tree.up&&tree.grow>=1?ux*sk:0),TREE.y-(tree.up&&tree.grow>=1?uy*sk:0)),a=Ts(G),b=Ts([G[0],G[1],G[2]+1])
 drawAxe(g,Ts,G,d,e,Math.hypot(b[0]-a[0],b[1]-a[1]))},{bias:.04})}}else yrig.axe={k:1,G:[0,0,0],d:[1,0,0],e:[0,0,-1]}}{const V=E.V3,RG=[ROD.x,ROD.y,.5],RD=V.norm([.42,0,.9]),fl=rod.fl,W=p=>r.w(p[0],p[1],p[2]),Ws=atShape(ROD.x,ROD.y)
+const FQ=fl&&fl.st!=="hang"?(()=>{const p=[fl.x,fl.y,fl.z+.8],a=bodyPt(p),b=W(p),u=fl.st==="water"?1:ease(E.clamp(fl.st==="fly"?fl.t/fl.T:1-fl.t/fl.T,0,1))
+return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]})():null
 r.queue(ROD.x+3.4,ROD.y,0,g=>{const a=Ws([ROD.x+3.4,ROD.y,0]),b=Ws([ROD.x+3.4,ROD.y,6]),c1=Ws([ROD.x+2.6,ROD.y-.8,8.2]),c2=Ws([ROD.x+4.4,ROD.y+.8,8.2])
 E.px.line(g,a[0],a[1],b[0],b[1],"#5a4024",2)
 E.px.line(g,b[0],b[1],c1[0],c1[1],"#5a4024")
 E.px.line(g,b[0],b[1],c2[0],c2[1],"#5a4024")},{bias:.02})
 if(rod.k>0){const o=yrig.worldOffset([1,0,0]),ol=Math.hypot(o[0],o[1])||1,c=o[0]/ol,n=o[1]/ol,L=(p,at)=>{const x=p[0]-(at?yrig.x:0),y=p[1]-(at?yrig.y:0)
 return[(x*c+y*n)/ol,(-x*n+y*c)/ol,(p[2]-(at?yrig.z:0))/ol]}
-yrig.rod={k:rod.k,G:L(RG,true),d:V.norm(L(RD)),lag:rod.lag,own:!(fl&&fl.st!=="hang"),end:fl&&fl.st!=="hang"?L([fl.x,fl.y,fl.z+.8],true):rod.bob&&rod.k>=1?L(rod.bob,true):null,sag:fl&&fl.st==="water"?5-3.5*(find&&find.reel||0):1,fish:fl&&fl.fish?1+(Math.floor(yrig.t*9)&1):0}}else{yrig.rod=null
+yrig.rod={k:rod.k,G:L(RG,true),d:V.norm(L(RD)),lag:rod.lag,out:!!FQ,end:rod.bob&&rod.k>=1?L(rod.bob,true):null,fish:fl&&fl.fish?1+(Math.floor(yrig.t*9)&1):0}}else{yrig.rod=null
 r.queue(ROD.x+4,ROD.y,6,g=>{const a=Ws(RG),b=Ws([RG[0],RG[1],RG[2]+1]),pts=ROD_S.map(s=>V.add(RG,V.mul(RD,ROD_L*s))),tip=pts[pts.length-1],e=[tip[0],tip[1],tip[2]-6]
 drawRod(g,Ws,pts,Math.hypot(b[0]-a[0],b[1]-a[1]))
-drawLine(g,Ws,tip,e,0)
 const q=Ws(e)
-drawFloat(g,q[0],q[1],false)},{bias:.04})}if(fl&&fl.st!=="hang")r.queue(fl.x,fl.y,Math.max(0,fl.z),g=>{const q=W([fl.x,fl.y,fl.z+.8])
-drawFloat(g,q[0],q[1],fl.st==="back"&&fl.fish?1+(Math.floor(yrig.t*9)&1):0)},{bias:.06})
+drawLine(g,Ws(tip),q)
+drawFloat(g,q[0],q[1],false)},{bias:.04})}if(FQ&&rod.k>0)r.queue(PGH.x,PGH.y,PGH.z,g=>{const t=yrig.rod&&yrig.rod.at,q=bodyPt([yrig.x,yrig.y,yrig.z])
+if(t)drawLine(g,[q[0]+t[0],q[1]+t[1]],FQ,-cv.bz*(fl.st==="water"?5-3.5*(find&&find.reel||0):1),r.outline||"#140c1c")},{bias:(PGH.drawBias||0)+.05})
+if(FQ)r.queue(fl.x,fl.y,Math.max(0,fl.z),g=>drawFloat(g,FQ[0],FQ[1],fl.st==="back"&&fl.fish?1+(Math.floor(yrig.t*9)&1):0),{bias:.06})
 for(const k of rod.rings)r.queue(k.x,k.y,0,g=>{const R=1.5+10*k.t,col=k.t<.3?"#ffffff":k.t<.6?"#d8f6ff":"#8ec8f0"
 let a=W([k.x+R,k.y,.1])
 for(let i=1;i<=10;i++){const t=i/10*Math.PI*2,b=W([k.x+Math.cos(t)*R,k.y+Math.sin(t)*R,.1])
@@ -57681,11 +57748,17 @@ E.px.line(g,a[0]+i,a[1],b[0],b[1],i?"#3f8a45":"#7ccf62")}})
 if(PS.version==="new"&&mover.gliding)r.queue(mover.x,mover.y,mover.z+40,g=>{const L=yrig.hand("L"),R=yrig.hand("R"),M=L.map((v,i)=>(v+R[i])/2),k=sailK*sailK*(3-2*sailK),u=(mover.size||1)*(.25+.75*k),o=yrig.worldOffset([1,0,0]),ol=Math.hypot(o[0],o[1])||1,c=o[0]/ol,n=o[1]/ol
 const P=(f,w,z)=>bodyPt([M[0]+(c*f-n*w)*u,M[1]+(n*f+c*w)*u,M[2]+z*u])
 const q=[P(9,-17,15),P(9,17,15),P(-7,15,9),P(-7,-15,9)],l=bodyPt(L),h=bodyPt(R)
+for(const p of q)grown(mine,p,2)
 for(const[t,p]of[[q[0],l],[q[3],l],[q[1],h],[q[2],h]])E.px.line(g,t[0],t[1],p[0],p[1],"#3a2a20")
 E.px.poly(g,q,"#d8603a")
 E.px.line(g,q[0][0],q[0][1],q[1][0],q[1][1],"#f4a070")})
 for(const R of RAILS)drawRail(r,R)
-drawFrame(r)
+if(PS.version==="new"&&mover.onRail&&mover.onRail.slide)r.queue(mover.x,mover.y,mover.z+40,g=>{const a=r.w(...railPt(mover.onRail,tall,railT(mover.onRail))),x=Math.round(a[0]),y=Math.round(a[1]),L=7*r.view.scale*mover.size
+for(const h of["L","R"]){const b=bodyPt(yrig.hand(h)),k=Math.min(1,L/(Math.hypot(b[0]-x,b[1]-y)||1))
+E.px.line(g,x,y,Math.round(x+(b[0]-x)*k),Math.round(y+(b[1]-y)*k),"#3a2a20")}E.px.rect(g,x-1,y-1,3,3,"#3a2a20")
+E.px.dot(g,x,y,"#dcdcec")})
+if(PS.version==="new"&&mover.onRail&&mover.onRail.slide&&PGH.holdK>.5&&tall>1.01){const gz=map.groundAt(mover.x,mover.y,mover.r,mover.z)
+if(PGH.holdZ>gz+1)r.shadow(mover.x,mover.y,5.5,.55,undefined,gz)}drawFrame(r)
 for(const p of carries)r.shape(p.shape,p.x,p.y,heldZ(p))
 for(const p of pots)if(p.gone<=0)r.shape("pot",p.x,p.y,heldZ(p))
 if(coil.ring>0){const u=1-coil.ring/.3,R=coil.rr*(.45+.55*Math.sqrt(u)),z=map.heightAt(coil.rx,coil.ry)+.6,n=30
@@ -57765,10 +57838,15 @@ if(find.t>.62&&Math.sin(find.t*16)>0){E.px.rect(g,x-5,y-2,2,1,"#fff6c0")
 E.px.rect(g,x+4,y-2,2,1,"#fff6c0")
 E.px.rect(g,x,y-5,1,2,"#fff6c0")}},{bias:.02})}south("draw",r)
 if(mover.lock&&!mover.lock.aim)r.marker(mover.lock.x,mover.lock.y,(mover.lock.z||0)+18)
-if(PS.version!=="game")signs(r,find&&find.what===vill&&find.t>.25&&find.t<2.9?YARD_SIGNS.filter(s=>s[3]!=="talk"):YARD_SIGNS,mover)}const post=(r,x,y,z0,z1)=>r.queue(x,y,z0,g=>r.box(g,x-2,y-2,z0,x+2,y+2,z1,"#8a7a68","#5a4a3a"))
-function drawRail(r,R){const up=R.slide?1:MOV_tall(r.view),g0=map.heightAt(R.x,R.y),g1=map.heightAt(R.x2,R.y2)
-const N=12,P=t=>{const g=g0+(g1-g0)*t
+if(PS.version!=="game")signs(r,find&&find.what===vill&&find.t>.25&&find.t<2.9?YARD_SIGNS.filter(s=>s[3]!=="talk"):YARD_SIGNS,mover)}const railT=R=>{const dx=R.x2-R.x,dy=R.y2-R.y
+return E.clamp(((mover.x-R.x)*dx+(mover.y-R.y)*dy)/(dx*dx+dy*dy||1),0,1)}
+const railFoot=(R,t)=>{const g=map.heightAt(R.x,R.y)
+return g+(map.heightAt(R.x2,R.y2)-g)*t}
+const railPt=(R,up,t)=>{const g=railFoot(R,t)
 return[R.x+(R.x2-R.x)*t,R.y+(R.y2-R.y)*t,g+(R.z+(R.z2-R.z)*t-g)*up]}
+const post=(r,x,y,z0,z1)=>r.queue(x,y,z0,g=>r.box(g,x-2,y-2,z0,x+2,y+2,z1,"#8a7a68","#5a4a3a"))
+function drawRail(r,R){const up=MOV_tall(r.view),g0=map.heightAt(R.x,R.y),g1=map.heightAt(R.x2,R.y2)
+const N=12,P=t=>railPt(R,up,t)
 const len=Math.hypot(R.x2-R.x,R.y2-R.y)||1,nx=-(R.y2-R.y)/len*3,ny=(R.x2-R.x)/len*3
 for(let i=0;i<N;i++){const A=P(i/N),B=P((i+1)/N),M=P((i+.5)/N)
 r.queue(M[0],M[1],M[2],g=>{if(R.slide){const a=r.w(...A),b=r.w(...B)
@@ -57783,14 +57861,15 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},onHero:onHero,get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},get words(){const F=UI.frame,b=feed.t>0?feed.box:null,C=UI.card&&UI.cardT>0?UI.cardBox:null
+return{him:HIM.map(q=>q.slice()),word:b&&[b[0]+F.l,b[1]+F.t,b[2]+F.l,b[3]+F.t],at:b?feed.at:null,title:C&&[C.x0+F.l,C.y0+F.t,C.x1+F.l,C.y1+F.t],titleT:C?UI.cardT:0}},onHero:onHero,get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
 if(id==="slow")toolSlow()
 else if(id==="step")toolStep()
 else if(id==="views")toolSheet()
 else if(id==="bones")toolBones()
 else if(id==="ring")toolRing()
 else if(id==="shade")toolShade()},get start(){return{breath:START.breath,hearts:START.hearts,hands:START.hands,pace:START.pace,weight:START.weight,size:START.size,last:START.last,going:!!START.go,line:startLine(),sub:PS.sub||null}},again:startAgain,startAs:startAs,get log(){return{at:LOG,now:log,hits:log?log.hits:0,rolls:log?log.rolls:0}},get drill(){return{at:DRILL,now:drill,post:drillPost(),weights:DRILL_WEIGHTS}},get beams(){return{at:BEAMS,list:BEAMS.list,bumps:BEAMS.bumps}},get narrow(){return{shelf:Object.assign({},NARROW.shelf),gap:Object.assign({},NARROW.gap)}},get forces(){return{gale:Object.assign({},GALE),belt:Object.assign({},YBELT),stream:Object.assign({},STREAM),wind:map&&map.wind?map.wind.slice():null}},get pond(){return{deep:POND.deep,shelves:POND.shelves,dives:POND.dives}},get carry(){return{things:carries,lantern:carries&&carries[0],boulder:carries&&carries[1]}},get hand(){const H=handing
-return{reach:HAND_REACH,has:!!(vill&&vill.has),on:!!H,to:H?H.to===vill?"vill":"hero":null,passed:!!(H&&H.passed),give:H?H.A.name+" "+H.A.beat:null,take:H?H.B.name+" "+H.B.beat:null}},get coals(){const box=(c0,r0,c1,r1)=>({x0:c0*T,x1:(c1+1)*T,y0:r0*T,y1:(r1+1)*T})
+return{reach:vill?handReach():0,has:!!(vill&&vill.has),on:!!H,to:H?H.to===vill?"vill":"hero":null,passed:!!(H&&H.passed),give:H?H.A.name+" "+H.A.beat:null,take:H?H.B.name+" "+H.B.beat:null}},get coals(){const box=(c0,r0,c1,r1)=>({x0:c0*T,x1:(c1+1)*T,y0:r0*T,y1:(r1+1)*T})
 return{bed:box(COALS.c0,COALS.r0,COALS.c1,COALS.r1),pool:box(POOL.c0,POOL.r0,POOL.c1,POOL.r1),brazier:{x:BRAZIER.x,y:BRAZIER.y,r:BRAZIER.r,secs:BRAZIER.secs},stings:COALS.stings,hotFoot:PS.place==="yard"&&mover&&mover.hotFoot||0,burning:!!(PS.place==="yard"&&mover&&mover.burning)}},get kerb(){return{x0:KERB.c0*T,x1:(KERB.c1+1)*T,y0:KERB.r0*T,y1:(KERB.r1+1)*T,h:KERB.h,wire:{x:WIRE.x,y0:WIRE.y0,y1:WIRE.y1,pace:WIRE.pace,t:WIRE.t},by:PS.stumble||null}},get circuit(){return CIRCUIT},get ring(){return{on:TOOLS.ring,n:RING.n,view:game.baseView.id,yaw:game.yaw||0,auto:RING.auto,u:RING.u,every:RING.every,line:ringLine(),shaded:!!PGH&&PGH.drawExtra===shadeDraw,eight:{x:EIGHT.x,y:EIGHT.y,r:EIGHT.r,at:eightAt}}},get bones(){return{lines:bonesLines(),drawn:PS.bonesN||0,limbs:MEAS.limbs,under:MEAS.under,press:MEAS.press&&{a:MEAS.press.a,ms:MEAS.press.ms}}},get acts(){const A=mover&&(mover.action&&!mover.action.done?mover.action:mover.doing&&!mover.doing.done?mover.doing:null)
 return{name:actName(),names:actNames(),on:A?{name:A.name,beat:A.beat,u:A.u}:showNow(),prop:prop?{shape:prop.F.solid.shape,at:prop.F.at,x:prop.F.x,y:prop.F.y}:null,all:actsOn().map(A=>A.name),hold:ACTS.hold?{name:ACTS.hold.name,beat:ACTS.hold.beat,u:ACTS.hold.u}:null,no:ACTS.no,react:reactOf(actName()),from:REACT.from,hard:REACT.hard}},act:id=>{if(ED.mode!=="playground")return null
 if(id==="next")actNext()

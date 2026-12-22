@@ -157,10 +157,21 @@
 //      every action of the bench, played where the gestures' station stands him, shows on his figure or says what it needs; the work of his hands is on a thing
 //      conjured before him, whose part he moves, at three sizes, and which is gone after; an aim gives him back what he had ready, or leaves him what he chose meanwhile
 //      Y and G, pressed as he winds up a cut, strikes and recovers, and as he winds up the spin, leave him standing: no blow, no step, until the next press
+//      down the zip line the cable runs over his fists in the steep view at five turns of the camera and in the other views, a strap from it in both, and he never jumps on the
+//      screen, from the leap that takes it to the grass; the fishing float is at the end of its line in every view and turn, thrown short, far and wound back with a fish on it
+//      the near side of the boat is drawn over him only once he is in over it, getting in and getting out; on the horse his hips keep to the saddle that is drawn, walking,
+//      trotting and galloping, and his head goes smoothly
+//      the bow he has ready is out of his left hand while that hand drinks, eats, holds a lamp, takes something or is on the wall he vaults, and in it again after, done or
+//      broken off by a crouch; a wave and a shrug leave it there, and the bow drawn ends the drink. He drinks from a flask and bites an apple
+//      an arrow starts at his left hand and the range's ball at his right, at half, his own, one and a half and double size, standing and walking, and hits what he aims at
+//      the lantern goes to the villager and comes back as the two hands touch, at the same four sizes, given as soon as he comes up and with no step between giving it and being
+//      offered it again; cut short it stays with the one who had it, and if he walks off it stays the villager's
+//      no word and no title is over him or his sail: a glide begun at once from a fresh load, each view, and later, and on the sheet; a vault at double size; the side
+//      course's rope. The traveller he helps is on his feet as it is said that he is
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
-//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in six shares, the last of them what the others don't name)
+//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in seven shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
 import { repeatable } from './filmstrip.mjs';
 import { resolve } from 'node:path';
@@ -3290,21 +3301,21 @@ await tapAct('pause'); check(await until(() => __ed.UI.isOpen('pause'), null, 't
 if (await part('28')) {
 console.log('\n28. what he holds, and what is drawn over him, frame by frame');
 /** in the page: __see.tick(n) runs n frames of a sixtieth, and what each drew is kept: lines, by the view they are in (the sheet has four), every line of E.px.line as
- *  [colour, x0, y0, x1, y1]; and __see.each(r, lines, i), when set, is called once a view as that view is done, r its renderer */
+ *  [colour, x0, y0, x1, y1, the picture it is on]; and __see.each(r, lines, i), when set, is called once a view as that view is done, r its renderer */
 const see = () => {
   const E = My3D2dge, S = window.__see = { by: [[]], i: 0, each: null }, line = E.px.line;
-  E.px.line = (g, x0, y0, x1, y1, c, w) => { S.by[S.i].push([c, x0, y0, x1, y1]); return line(g, x0, y0, x1, y1, c, w); };
+  E.px.line = (g, x0, y0, x1, y1, c, w) => { S.by[S.i].push([c, x0, y0, x1, y1, g]); return line(g, x0, y0, x1, y1, c, w); };
   for (const k of ['yard', 'side']) { const P = __ed.PG[k], draw = P.draw; P.draw = function (r) { const i = S.i = r.viewport ? r.viewport.i : 0; S.by[i] = []; draw.call(this, r); r.overlay(() => { if (S.each) S.each(r, S.by[i], i); }); }; }
   S.tick = n => __film.tick(n);
   /** how far a point of the screen is from the nearest line of a colour (Infinity: none drawn) */
   S.off = (p, lines, c) => Math.min(Infinity, ...lines.filter(l => l[0] === c).map(([, x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x0) * dx + (p[1] - y0) * dy) / l)) : 0; return Math.hypot(p[0] - x0 - dx * t, p[1] - y0 - dy * t); }));
 };
-/** a case: a page of its own at an address of the playground, its clock virtual, go(arg) run in it; -> what go answers */
-async function film(hash, go, arg, query = '') {
+/** a case: a page of its own at an address of the playground, its clock virtual, go(arg) run in it, in frames into it; -> what go answers */
+async function film(hash, go, arg, query = '', into = 90) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
   p.on('pageerror', e => problems.push('page error (' + hash + '): ' + e.message)); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(m.text()) && !/sound is off/.test(m.text()))) problems.push(m.type() + ' (' + hash + '): ' + m.text().slice(0, 300)); });
   await p.addInitScript(repeatable, [1, 60]); await p.goto(url + query + '#' + hash); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed && __ed.PG, null, { timeout: 60000, polling: 50 });
-  await p.evaluate(see); await p.evaluate(() => __see.tick(90));   // (the way in: a second and a half)
+  await p.evaluate(see); await p.evaluate(n => __see.tick(n), into);   // (the way in: a second and a half)
   try { return await p.evaluate(go, arg); } catch (e) { problems.push('the case ' + hash + ' ' + JSON.stringify(arg) + ' threw: ' + e.message.slice(0, 300)); return null; } finally { await ctx.close(); }
 }
 /** cases side by side, four at a time */
@@ -3383,6 +3394,125 @@ const still = await films(['Y', 'G'].flatMap(how => [3, 9, 18, 60].map(at => () 
 check(still.map(q => q && q.was).join() === 'wind,active,recover,coil,wind,active,recover,coil', `a cut wound up, striking and coming back, and the spin wound up, each met by Y and by G (${still.map(q => q && q.was).join(', ')})`);
 check(still.every(q => q && q.version === 'new' && !q.blow && q.far < .01 && q.speed < .01), `after either he stands: no blow, no step, no speed for a second (${still.map(q => q && q.blow).join(', ')} frames of a blow)`);
 check(still.every(q => q && q.ready === 'sword' && q.next === 0), 'what he had ready is his still, and the next press is a first cut');
+
+// 6. the zip line, from the leap off the tower that takes it: the steep view at five turns of the camera, and the four views at once. How far the cable is from the middle of his fists where he
+// hangs, and the strap's two ends from them, once his hands are up (a dozen frames); and the furthest his hips go on the screen in one frame, until he has stood on the grass a while
+const ZIPS = [[0, 'topdown'], [45, 'topdown'], [90, 'topdown'], [-45, 'topdown'], [-90, 'topdown'], [0, '']], zips = await films(ZIPS.map(([yaw, view]) => () => film('playground/yard/wanderer/new/roof', ([yaw, view]) => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, G = __ed.game, I = G.input, R = { on: 0, off: 0, strap: 0, step: 0, down: 0 }, was = [];
+  if (yaw) G.rotateView(yaw); if (!view) P.tool('views'); m.place(488, 92, 100); S.tick(60);
+  S.each = (r, L, i) => { const hip = P.onHero(r, Y.rig.J.hipC), k = r.view.scale / 1.5; if (was[i]) R.step = Math.max(R.step, Math.hypot(hip[0] - was[i][0], hip[1] - was[i][1]) / k); was[i] = hip; if (!m.onRail || R.on < 12) return;
+    const f = ['L', 'R'].map(h => P.onHero(r, Y.rig.J['hand' + h])), M = [(f[0][0] + f[1][0]) / 2, (f[0][1] + f[1][1]) / 2]; R.off = Math.max(R.off, S.off(M, L, '#dcdcec') / k); R.strap = Math.max(R.strap, ...f.map(p => Math.min(Infinity, ...L.filter(l => l[0] === '#3a2a20').map(l => Math.hypot(l[3] - p[0], l[4] - p[1])) ))); };
+  I.hold('move', G.view.groundDirToScreen(0, 1)); I.hold('jump', true);
+  for (let i = 0; i < 260 && R.down < 20; i++) { S.tick(1); if (i === 24) I.hold('jump', false); if (m.onRail) { if (!R.on++) I.hold('move', null); } else if (R.on && m.onGround) R.down++; }
+  return R; }, [yaw, view], view ? '?view=' + view : '')));
+const zipAt = i => ZIPS[i][1] ? `turned ${ZIPS[i][0]}` : 'the four views';
+check(zips.every(q => q && q.on > 100 && q.down === 20 && q.off <= 9 && q.strap <= 1.5), `down the zip line the cable is over his fists wherever the camera stands, his strap from it in both (${zips.map((q, i) => q && `${zipAt(i)}: ${fx(q.off)} px`).join(', ')})`);
+check(zips.every(q => q && q.step <= 10), `and nowhere from the leap to the grass does he jump on the screen (${zips.map(q => q && fx(q.step)).join(', ')} px at most in a frame)`);
+
+// 7. the float: thrown short, far, and far with a fish on it as it is wound back; the four views at once, and the steep one turned a quarter
+const FLOATS = [[14, 0, false], [60, 0, false], [60, 90, true]], floats = await films(FLOATS.map(q => () => film('playground/yard/wanderer/new/dive', ([hold, yaw, fish]) => {
+  const S = __see, E = My3D2dge, P = __ed.PG, Y = P.inYard, I = __ed.game.input, rect = E.px.rect, R = { fly: 0, water: 0, back: 0, off: 0, fish: 0 }; let at = null;
+  E.px.rect = (g, x, y, w, h, c) => { if (c === '#e04040' && w === 2 && h === 2) at = [x + 1, y + 2, g]; return rect(g, x, y, w, h, c); };
+  if (yaw) __ed.game.rotateView(yaw); else P.tool('views'); Object.assign(Y.mover, { x: 26, y: 174, facing: -Math.PI / 2 }); S.tick(20); I.tap('interact'); S.tick(60); I.hold('sprint', true); S.tick(hold); I.hold('sprint', false);
+  S.each = (r, L) => { const fl = P.inYard.rod.fl; if (!fl || fl.st === 'hang') { at = null; return; } if (fish && fl.st === 'back') fl.fish = true; R[fl.st]++; if (fl.fish) R.fish++;
+    const own = L.filter(l => l[0] === '#f4f8ff' && l[5] === (at && at[2])), e = own[own.length - 1]; R.off = Math.max(R.off, at && e ? Math.hypot(e[3] - at[0], e[4] - at[1]) : Infinity); at = null; };
+  S.tick(90); I.tap('interact'); S.tick(100); return R; }, q, q[1] ? '?view=topdown' : '')));
+check(floats.every((q, i) => q && q.fly > 20 && q.water > 20 && q.back > 20 && q.off <= 1.5 && (!FLOATS[i][2] || q.fish > 20)), `the float is at the end of its line on its way out, on the water and on its way back (${floats.map(q => q && `${fx(q.off)} px`).join(', ')} at worst: thrown short, far, and wound back with a fish)`);
+
+// 8. the boat, from the shore into it and out again, the four views at once: the nearest of its sides against him, by the order they are drawn in, and where his middle is
+const boat = await film('playground/yard/wanderer/new/boat', () => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, B = P.ground('range').rides.boat, R = { on: 0, off: 0, seated: 0, wrong: [], bare: 0 }; let near = -Infinity, him = null, set = false;
+  P.tool('views'); m.place(1240, 780, 0); S.tick(20); let way = 'on';
+  S.each = r => { if (!set) { set = true; const p = Object.getPrototypeOf(r), shape = p.shape, actor = p.actor; p.shape = function (id, x, y, z, o) { if (/^pgBoat[LRBS]/.test(id)) near = Math.max(near, this.view.order(x, y, z) + (o && o.bias || 0)); return shape.apply(this, arguments); }; p.actor = function (x, y, z, f, o) { if (x === m.x && y === m.y && o && o.xray) him = this.view.order(x, y, z) + (o.bias || 0); return actor.apply(this, arguments); }; }
+    else if (him !== null) { const s = B.sol, dx = m.x - s.px, dy = m.y - s.py, inside = Math.abs(dx * s.c + dy * s.s) < s.hx && Math.abs(dy * s.c - dx * s.s) < s.hy, over = near > him, sat = !!m.seated && !m.seating; if (m.seating && !inside) R[way]++; if (sat) { R.seated++; if (!over) R.bare++; } if (over && !inside && R.wrong.length < 4) R.wrong.push([way, +m.x.toFixed(1), +m.y.toFixed(1)]); }
+    near = -Infinity; him = null; };
+  S.tick(2); I.tap('interact'); S.tick(70); way = 'off'; I.tap('interact'); S.tick(50); return R; });
+check(boat && boat.on > 8 && boat.off > 8 && !boat.wrong.length, `the boat's near side is behind him until his middle is in over it, getting in and getting out (${boat && `${boat.on} and ${boat.off} looks at him half way${boat.wrong.length ? '; wrong at ' + JSON.stringify(boat.wrong) : ''}`})`);
+check(boat && boat.seated > 40 && !boat.bare, `and before him while he sits in it (${boat && boat.seated} looks)`);
+
+// 8b. the horse: his hips as they are drawn against its back in the pose of the round it is drawn in (one of eight; up: how far its back rises in a gait, n: how often in a round, both 93-playground's HOOF)
+const rode = await films([['walk', .35, 2], ['trot', 1.2, 2], ['gallop', 1.9, 1]].map(q => () => film('playground/yard/wanderer/new/horse', ([gait, up, n]) => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, H = () => P.ground('range').rides.horse, rig = Y.rig, draw = rig.draw, hips = [], head = []; let at = 0, top = 0, was = null;
+  m.place(H().x, H().y + 22, 0); S.tick(12); I.tap('interact'); S.tick(90); if (m.seated !== H().seat) return null;
+  rig.draw = function () { at = this.z + this.J.hipC[2]; top = this.z + this.J.head[2]; return draw.apply(this, arguments); }; I.hold('move', [1, 0]); if (gait === 'walk') I.hold('walk', true); if (gait === 'gallop') I.hold('sprint', true);
+  for (let i = 0; i < 220 && hips.length < 60; i++) { S.tick(1); const h = H(); if (h.g !== gait || i < 50) { was = null; continue; } hips.push(at - up * Math.sin(Math.floor(h.u * 8) % 8 / 8 * Math.PI * 2 * n)); if (was !== null) head.push(Math.abs(top - was)); was = top; }
+  return { n: hips.length, off: Math.max(...hips) - Math.min(...hips), head: Math.max(...head) }; }, q, '?view=brawler')));
+check(rode.every(q => q && q.n === 60 && q.off < .1), `on the horse his hips keep to the saddle as it is drawn, at a walk, a trot and a gallop (${rode.map(q => q && q.off.toFixed(2)).join(', ')} units)`);
+check(rode.every(q => q && q.head < .3), `and his head goes up and down smoothly (${rode.map(q => q && q.head.toFixed(2)).join(', ')} units in a frame at most)`);
+
+// 9. the bow ready, and his left hand wanted or not (cut: the frame a crouch breaks it off at, which puts him on his hands: he gets up from it again): how much of the bow is in it from a quarter
+// of a second into each action to its end, and half a second after; and in how many frames a flask, an apple and a bitten one are drawn
+const BOWED = [['drink'], ['eat'], ['drink', 40], ['eat', 40], ['pgLamp', 60], ['accept'], ['wave'], ['pgWave'], ['shrug']], bowed = (await films([0, 1, 2].map(k => () => film('playground/yard/wanderer/new/gestures', list => {
+  const S = __see, E = My3D2dge, P = __ed.PG, I = __ed.game.input, disc = E.px.disc, seen = {}, out = []; E.px.disc = (g, x, y, r, c) => { seen[c] = (seen[c] || 0) + 1; return disc(g, x, y, r, c); };
+  for (const [name, cut] of list) {
+    P.ready('bow'); P.spot('gestures'); S.tick(40); const Y = () => P.inYard, R = { name, cut, before: Y().bow.out, n: 0, lo: 1, hi: 0 }; for (const c in seen) delete seen[c]; P.act(name); P.act('play');
+    for (let i = 0; i < 150 && (i < 5 || Y().mover.does(name)); i++) { if (i === cut) I.hold('crouch', true); S.tick(1); if (i >= 15 && Y().mover.does(name)) { R.n++; R.lo = Math.min(R.lo, Y().bow.out); R.hi = Math.max(R.hi, Y().bow.out); } }
+    I.hold('crouch', false); if (cut) { S.tick(4); I.tap('crouch'); S.tick(24); } S.tick(30); R.after = Y().bow.out; R.flask = seen['#2c5c9c'] || 0; R.apple = seen['#d2322a'] || 0; R.bitten = seen['#fff0c4'] || 0; out.push(R);
+  } return out; }, BOWED.filter((q, i) => i % 3 === k))))).flat().filter(Boolean);
+const armed = await film('playground/yard/wanderer/new/vault', () => { const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, R = { n: 0, hi: 0 }; P.ready('bow'); m.y = 380; S.tick(30); I.hold('move', __ed.game.view.groundDirToScreen(0, -1)); for (let i = 0; i < 240 && m.y > 303; i++) S.tick(1); I.tap('jump');
+  for (let i = 0, k = 0; i < 60; i++) { S.tick(1); if (m.action && m.action.name === 'vault') { if (k++ >= 11) { R.n++; R.hi = Math.max(R.hi, P.inYard.bow.out); } } } S.tick(20); R.after = P.inYard.bow.out; return R; });
+const between = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, I = __ed.game.input; return ['drink', 'eat', 'pgLamp'].map(name => { P.spot('gestures'); P.ready('bow'); S.tick(30); P.act(name); P.act('play'); S.tick(30); const on = !!P.inYard.mover.does(name); I.hold('attack', true); let both = 0, up = 0; for (let i = 0; i < 40; i++) { S.tick(1); const Y = P.inYard; up = Math.max(up, Y.bow.up); if (Y.bow.up > .3 && Y.mover.does(name)) both++; } I.hold('attack', false); S.tick(40); return { name, on, both, up }; }); });
+check(between && between.every(q => q.on && !q.both && q.up > .9), `the bow drawn in the middle of one ends it: they are never in that hand together (${between && between.map(q => `${q.name} ${q.both} frames`).join(', ')})`);
+const kept = q => /wave|shrug/i.test(q.name), bowOf = q => q.name + (q.cut ? ' broken off' : '');
+check(bowed.length === BOWED.length && bowed.every(q => q.before === 1 && q.n > 10) && bowed.filter(q => !kept(q)).every(q => q.hi < .01) && armed && armed.n > 12 && armed.hi < .01, `the bow is out of his left hand while that hand is busy (${bowed.filter(q => !kept(q) && !(q.hi < .01)).map(q => `${bowOf(q)} ${q.hi.toFixed(2)}`).join(', ') || bowed.filter(q => !kept(q)).map(bowOf).join(', ')}, and the vault${armed && armed.hi < .01 ? '' : ' ' + (armed && armed.hi.toFixed(2))})`);
+check(bowed.every(q => q.after === 1) && bowed.filter(kept).every(q => q.lo === 1) && armed && armed.after === 1, `and in it again within half a second, done or broken off; a wave and a shrug leave it there (${bowed.filter(q => q.after !== 1 || (kept(q) && q.lo !== 1)).map(bowOf).join(', ') || 'all ' + (bowed.length + 1)})`);
+const meal = n => bowed.find(q => q.name === n && !q.cut) || {};
+check(meal('drink').flask > 40 && !meal('drink').apple && meal('eat').apple > 50 && meal('eat').bitten > 25 && meal('eat').bitten < meal('eat').apple && !meal('eat').flask && bowed.filter(q => !/drink|eat/.test(q.name)).every(q => !q.flask && !q.apple), `he drinks from a flask, ${meal('drink').flask} frames, and eats an apple, ${meal('eat').apple}, a bite out of it for the last ${meal('eat').bitten}`);
+
+// 10. what he lets fly on the range, at four sizes, standing and walking along the bank: how far from the hand it leaves it starts (the hand as his figure had it the step before, carried on to where
+// his body is), and whether it hits the mark he aims at
+const SIZE4 = ['his own size', 'half', 'one and a half', 'double'], flown = await films([0, 1, 2, 3].map(size => () => film('playground/yard/wanderer/new/aim', size => {
+  const S = __see, P = __ed.PG, G = __ed.game, I = G.input, m = P.inYard.mover, range = () => P.ground('range'), out = []; let hand = 'L', was = null, shot = null, n = 0;
+  if (size) P.startAs('size', size); S.tick(20);
+  G.hook('step', () => { const Y = P.inYard, r = Y.rig, A = Y.arrows, h = r.hand(hand); if (A.length > n && was) { const a = A[A.length - 1]; shot = Math.hypot(a.x - m.x - was[0], a.y - m.y - was[1], a.z - m.z - was[2]); } n = A.length; was = [h[0] - r.x, h[1] - r.y, h[2] - r.z]; });
+  for (const ball of [false, true]) {
+    if (ball) { const q = range().basket; Object.assign(P.inYard.mover, { x: q.x - 12, y: q.y - 5, z: 12, facing: .4 }); S.tick(20); I.tap('interact'); S.tick(40); } else P.ready('bow'); hand = ball ? 'R' : 'L';
+    for (const walk of [false, true]) {
+      const M = range().marks[1], hits = range().marks.map(q => q.hits); Object.assign(P.inYard.mover, { x: M.x - (walk ? 30 : 0), y: 48 * 16 + 2, z: 12, vx: 0, vy: 0, facing: -Math.PI / 2 }); S.tick(20); shot = null; I.hold('attack', true); if (walk) I.hold('move', G.view.groundDirToScreen(1, 0)); S.tick(80); const v = Math.hypot(P.inYard.mover.vx, P.inYard.mover.vy), at = range().marks.findIndex(q => q.mid === range().aimed); I.hold('attack', false); S.tick(4); I.hold('move', null);
+      S.tick(70); out.push({ ball, walk, off: shot, v, hit: at >= 0 && range().marks[at].hits > hits[at], at, ready: P.inYard.ready }); }
+  } return out; }, size)));
+const flownAll = flown.flatMap((q, i) => (q || []).map(o => Object.assign(o, { size: SIZE4[i] })));
+check(flownAll.length === 16 && flownAll.every(o => o.ready === (o.ball ? 'ball' : 'bow') && o.off !== null && o.off < .05 && (!o.walk || o.v > 20)), `an arrow leaves his left hand and a ball his right, whatever his size, standing and walking (${SIZE4.map(n => `${n} ${flownAll.filter(o => o.size === n).map(o => o.off === null ? 'none' : fx(o.off)).join(' ')}`).join('; ')} units off)`);
+check(flownAll.length === 16 && flownAll.every(o => o.hit), `and it hits the mark he aims at (${flownAll.filter(o => o.hit).length} of 16${flownAll.filter(o => !o.hit).map(o => `; not at ${o.size}, ${o.ball ? 'a ball' : 'an arrow'}${o.walk ? ', walking' : ''}, mark ${o.at}`).join('')})`);
+
+// 11. the lantern given to the villager (still waving: he has just come up) and taken back, at the four sizes, from just inside the yard's reach of him and with no step of his own between: how far
+// apart their hands are as it goes across, how far it ever is from the nearer of them, and what the use button says after; then each way cut short before the hands meet, and he walks off without it
+const handed = await films([0, 1, 2, 3].map(size => () => film('playground/yard/wanderer/new/carry', size => {
+  const S = __see, P = __ed.PG, I = __ed.game.input; if (size) P.startAs('size', size); S.tick(20); const Y = P.inYard, m = Y.mover, V = Y.vill, L = P.carry.lantern, far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const go = cut => { const q = { said: P.prompt, met: null, lone: 0, on: false }; I.tap('interact'); for (let i = 0; i < 90; i++) { S.tick(1); if (cut && i === 8) { q.on = P.hand.on && !P.hand.passed; (m.does('give') || m.does('receive')).cancel(); }
+    const H = P.hand, a = Y.rig.hand('R'), b = V.rig.hand('R'), l = [L.x, L.y, L.z - .8]; if (H.passed && q.met === null) q.met = far(a, b); if (H.on) q.lone = Math.max(q.lone, Math.min(far(a, l), far(b, l))); }
+    return Object.assign(q, { then: P.prompt, his: P.hand.has, mine: m.holding === L, gap: Math.hypot(m.x - V.x, m.y - V.y) }); };
+  Object.assign(m, { x: L.x, y: L.y + 14, z: 0, facing: -Math.PI / 2 }); S.tick(10); I.tap('interact'); S.tick(50); if (m.holding !== L) return null;
+  Object.assign(m, { x: V.x - P.hand.reach + 1, y: V.y, z: 0, vx: 0, vy: 0, facing: 0 }); S.tick(12); const R = { reach: P.hand.reach, give: go(), take: go(), cutGive: go(true) }; go(); R.cutTake = go(true);
+  I.hold('move', __ed.game.view.groundDirToScreen(-1, 0)); S.tick(50); I.hold('move', null); S.tick(10); R.off = { his: P.hand.has, mine: !!m.holding, then: P.prompt };
+  Object.assign(m, { x: V.x - 100, y: V.y, z: 0, vx: 0, vy: 0 }); S.tick(12); Object.assign(m, { x: V.x - P.hand.reach + 1, facing: 0 }); S.tick(12); R.back = go(); return R; }, size)));
+const each4 = f => handed.map((q, i) => q && `${SIZE4[i]} ${f(q)}`).join(', ');
+check(handed.every(q => q && q.give.said === 'give' && q.give.his && !q.give.mine && q.give.met < 1 && q.give.lone < 2.5), `he gives the villager the lantern as their hands touch, at every size (${each4(q => q.give.met === null ? 'never' : fx(q.give.met))} units apart; it is never more than ${fx(Math.max(...handed.map(q => q ? q.give.lone : NaN)))} from a hand)`);
+check(handed.every(q => q && q.give.then === 'take_back' && q.give.gap < q.reach && q.take.mine && !q.take.his && q.take.met < 1 && q.take.lone < 4 && q.take.then === 'give'), `and with no step between he is offered it back, and has it as they touch again (${each4(q => `${fx(q.give.gap)} apart, ${q.give.then}, ${q.take.met === null ? 'never' : fx(q.take.met)}`)})`);
+check(handed.every(q => q && q.cutGive.on && q.cutGive.mine && !q.cutGive.his && q.cutTake.on && q.cutTake.his && !q.cutTake.mine), 'cut short before they touch, giving or taking, it stays with the one who had it');
+check(handed.every(q => q && q.off.his && !q.off.mine && q.off.then !== 'take_back'), `and he walks off and leaves it with the villager (${each4(q => q.off.then)})`);
+check(handed.every(q => q && q.back.mine && q.back.met < 1 && q.back.lone < 4), `come back for it and waved at again, he has it as their hands touch (${each4(q => q.back.met === null ? 'never' : fx(q.back.met))} units apart)`);
+
+// 12. the big words: the letters of the move's word and of the place's name as they are drawn, against his joints and the lines and the edge of his sail, in every frame of a glide begun at once from
+// a fresh load, in each view; of one two seconds later; of one on the sheet; of a vault at double size; and of the side course's rope. Which: the frames with something of him under a letter
+const WORDY = [['iso'], ['brawler'], ['topdown'], ['threequarter'], ['iso', 'later'], ['iso', 'sheet'], ['brawler', 'double'], ['', 'side']], wordy = await films(WORDY.map(([view, how]) => () => film(how === 'side' ? 'playground/side/wanderer' : 'playground/yard/wanderer/new/' + (how === 'double' ? 'vault' : 'glide'), how => {
+  const S = __see, E = My3D2dge, P = __ed.PG, G = __ed.game, I = G.input, U = __ed.UI, side = how === 'side', text = E.font.text, name = E.font.title, R = { frames: 0, named: 0, over: 0, overName: 0, seen: 0, words: [] }; let word = null, title = null, him = [];
+  E.font.text = function (g, t, x, y, c, o) { if (t && t === P.said && o && o.outline) { const k = o.scale || 1, w = E.font.width(t) * k; word = [x - w / 2, y, x + w / 2, y + 7 * k]; } return text.apply(this, arguments); };
+  E.font.title = function (g, t, x, y, o) { const w = E.font.width(t, { scale: 2 }); title = [x - w / 2, y, x + w / 2, y + 14]; return name.apply(this, arguments); };
+  S.each = (r, L, i) => { if (!i) him = []; const rig = side ? P.onSide.rig : P.inYard.rig, at = side ? p => { const w = rig.worldOffset(p), h = P.onSide.hero, a = r.w(h.x, 0, h.z), q = r.view.p(w[0], w[1], w[2]); return [a[0] + q[0], a[1] + q[1]]; } : p => P.onHero(r, p);
+    for (const k in rig.J) if (k !== 'bladeDir') him.push(at(rig.J[k])); if (!side && P.inYard.mover.gliding) { const f = ['handL', 'handR'].map(k => P.onHero(r, rig.J[k])); for (const l of L) if (l[0] === '#f4a070' || (l[0] === '#3a2a20' && f.some(q => Math.hypot(l[3] - q[0], l[4] - q[1]) < 2))) for (let k = 0; k <= 8; k++) him.push([l[1] + (l[3] - l[1]) * k / 8, l[2] + (l[4] - l[2]) * k / 8]); } };
+  const run = n => { for (let i = 0; i < n; i++) { word = title = null; S.tick(1); const l = U.frame.l, t = U.frame.t, under = b => !!b && him.some(p => p[0] > b[0] + l && p[0] < b[2] + l && p[1] > b[1] + t && p[1] < b[3] + t); if (him.length) R.seen++; if (word) { R.frames++; if (!R.words.includes(P.said)) R.words.push(P.said); } if (title) R.named++; if (under(word)) R.over++; if (under(title) && U.cardT > .34) R.overName++; } };
+  if (side) { Object.assign(P.onSide.hero, { x: 1750, z: 64, vx: 0, vz: 0 }); run(20); I.hold('right', true); run(6); I.hold('jump', true); I.hold('up', true); run(180); return R; }
+  if (how === 'sheet') P.tool('views'); if (how === 'double') { P.startAs('size', 3); run(20); P.inYard.mover.y = 380; I.hold('move', G.view.groundDirToScreen(0, -1)); for (let i = 0; i < 240 && P.inYard.mover.y > 303; i++) run(1); I.tap('jump'); run(100); return R; }
+  I.hold('move', G.view.groundDirToScreen(0, 1)); run(43); I.tap('jump'); run(8); I.tap('jump'); run(200); return R; }, how, view ? '?view=' + view : '', how === 'later' ? 120 : 8)));
+const wordyAt = i => WORDY[i].filter(Boolean).join(' ');
+check(wordy.every(q => q && q.frames > 60 && q.seen > 100 && !q.over), `the word of a move is never over him or his sail (${wordy.map((q, i) => q && `${wordyAt(i)}: ${q.over ? q.over + ' of ' : 'none of '}${q.frames} frames`).join('; ')})`);
+check(wordy.every(q => q && !q.overName) && wordy.slice(0, 4).every(q => q && q.named > 10), `nor is the place's name, unless it is on its way out (${wordy.map(q => q && q.overName).join(', ')} frames of ${wordy.map(q => q && q.named).join(', ')})`);
+
+// 13. the traveller he helps: is he on his feet when it is said
+const helped = await film('playground/yard/wanderer/new/kneel', () => { const S = __see, P = __ed.PG, I = __ed.game.input, m = P.inYard.mover, w = () => P.ground('house').works[0], R = { done: null, said: null, up: null }, before = new Set(); Object.assign(m, { x: 200, y: 854, z: 0, vx: 0, vy: 0, facing: 0 }); S.tick(20); I.tap('interact');
+  for (let i = 0; i < 420; i++) { S.tick(1); if (R.done === null && w().done >= w().secs) R.done = i; if (R.done === null) before.add(P.said); else if (R.said === null && P.said && !before.has(P.said)) { R.said = i; R.word = P.said; R.stands = P.ground('house').up; } if (R.up === null && P.ground('house').up) R.up = i; } return R; });
+check(helped && helped.done !== null && helped.said !== null && helped.stands && Math.abs(helped.said - helped.up) <= 1 && helped.word === await word('say.work.hurt'), `the traveller is on his feet as it is said that he is (${helped && `the work done, ${helped.up - helped.done} frames on he stands, and at ${helped.said - helped.done} it is said: ${helped.word}`})`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);
