@@ -15439,7 +15439,7 @@ Object.assign(Mover.prototype, {
  *                  lie there at once. When it goes he starts up onto his feet (wakeUp: start .16, props .16, up .28)
  *      tottering   on one foot over a brink, his arms going round, further over the less is left of it: wheel. totterDir: where the drop is, radians from the way he faces (0)
  *      thrownOpen  arms flung wide, his weight on his back foot, then his chest bare, reeling: flung .24, open; in the last seventh of it he comes back in
- *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain. He wrenches at each
+ *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain .4, gathers .05, wrench .55. He wrenches at each
  *                  piece something takes of it (as for frozen), else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch .26)
  *     He goes where he goes, his legs the walk's, but it has his trunk, and his arms unless he strikes:
  *      dizzy       reeling: his trunk goes round over his feet, his arms hang out, his head comes a beat behind: round 1.28
@@ -15462,7 +15462,7 @@ Object.assign(Mover.prototype, {
  *    Say all he has: the one with the highest rank in E.AILMENTS shows. None shows, but the ice, on one who is down or dead, in the water, on a wall, a ladder, a rope or a seat, or
  *    on his hands and knees; and a dodge, or any action that moves him, goes before those that leave him his legs. In a crowd they do not go round in step.
  *    CUES  a figure tells each beat as it begins (rig.events, section 11l): { type: 'beat', name: 'sick', beat: 'heave' }: his breath at cold's breath, drops at wet's shake, a
- *    sound at each cough, splinters at breakOut's burst.
+ *    sound at each cough, a creak at stuck's wrench, splinters at breakOut's burst.
  *    LESS MOTION  the shock is a slow tremble and the ice shakes less where the player asked for it (game.reduceMotion, the Reduce motion of the settings); E.style.calm (true or
  *    false) says so over that.
  *    THE RULE  hero.ail(name, o) puts it on him; o.time: its seconds (the table's; Infinity: until it is taken off); o.from: what it is from; o.k: how strong, to 1. Had already, the
@@ -15619,10 +15619,12 @@ const STAYS = { r: [.08, .28, 0], l: [-.1, .28, 0] };   // (his feet, where what
 const STRAIN = { h: [.12, 0, .86], t: [.66, 0, .3], g: [.1], n: [.1, 0], R: [.88, .2, .1], L: [-.55, .52, .5], b: [.5, .4, -.7], y: [0, .1], ...STAYS };
 const WRENCH = { h: [.24, .04, .77], t: [.92, .3, .45], g: [.2], n: [.6, .2], R: [.55, .3, .6], L: [-.4, .72, .3], b: [.6, .3, .6], y: [0, 0], ...STAYS };
 const YANKED = { h: [-.14, 0, .82], t: [-.2, 0, 0], g: [0], n: [.5, 0], R: [.62, .5, .05], L: [.56, .55, -.1], b: [.6, .4, .3], y: [0, -.2], ...STAYS };
-ACTIONS.stuck = { word: whole('stuck'), instead: ['hurt'], rank: 'move', fade: .14, out: .16, loop: true, beats: [['strain', 1]],
+// (where he is in his pulls is said by the word, so that each wrench is told, whether something took a piece of it or he pulls by himself)
+ACTIONS.stuck = { word: (v, s) => { if (!tops('stuck', s)) return null; const M = WHO._slFs, q = M && WHO.t - M.t < .25 ? M.q : .6; return q < .05 ? { beat: 'gathers', u: q / .05 } : q < .6 ? { beat: 'wrench', u: (q - .05) / .55 } : { beat: 'strain', u: (q - .6) / .4 }; },
+  instead: ['hurt'], rank: 'move', fade: .14, out: .16, loop: true, beats: [['strain', .4], ['gathers', .05], ['wrench', .55]],
   pose: struck((J, rig, A, s, o) => {
     const v = much(A, 'stuck'); let M = rig._slFs; const dt = M ? rig.t - M.t : -1; if (!(dt >= 0 && dt < .25)) M = rig._slFs = { t: 0, q: .6, c: 0, d: 1, k: -1 }; else {
-      M.q += dt; if (((piece(M, v, rig.t) || s.struggled) && M.q > .1) || M.q > .95) { M.q = 0; M.k = -M.k; }
+      M.q += dt; if ((piece(M, v, rig.t) || s.struggled) && M.q > .1) { M.q = 0; M.k = -M.k; } else if (M.q >= 1 - 1e-6) { M.q -= 1; M.k = -M.k; }
       M.c = approach(M.c, M.q < .05 ? .3 : M.q < .28 ? 1 : 0, dt * (M.q < .28 ? 13 : 5)); M.d = approach(M.d, M.q < .45 ? M.k : -M.k, dt * (M.q < .28 ? 14 : 5));   // (q: since the last pull, c: how far into it, k: to which side; then he is drawn back, and leans in to the other)
     } M.t = rig.t;
     const c = easeW(M.c), d = easeW((M.d + 1) / 2), e = M.q < .32 ? 0 : Math.sin(Math.PI * clamp((M.q - .32) / .3, 0, 1)), g = clamp((M.q - .5) / .45, 0, 1) * (1 - c), q = (.03 * c + .012 * g) * Math.sin(rig.t * 44), S = { ...STRAIN, t: [STRAIN.t[0] - .1 + .16 * g, 0, .3], h: [.09 + .05 * g, 0, .87 - .02 * g] };
