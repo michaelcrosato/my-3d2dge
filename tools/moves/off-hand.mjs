@@ -5,7 +5,7 @@
 //      where it belongs there
 //   3. on his back while both hands are wanted, and in the hand again after; the state's word wins over the option; the book in his hand is what he reads; knocked out, his arm lies slack
 //   4. behind the shield: before his chest, lower when he crouches, his left side ahead; a blow on it drives the arm in and it comes back, and so does each new one;
-//      his cape hangs from the shoulders he has there, and is seen through every blow
+//      his cape hangs from the shoulders he has there, and is seen through every blow, and over a back that is bent low
 //   5. the blows: as long as they say, wound up from where he was seen, the shield and the torch out at arm's length, the two blades across each other; a run's feet stay the run's;
 //      with the frame's switch on the foot ahead takes the step
 //   6. three parries, three pictures, his trunk its own length in each from any stance; a figure that says none of it has the old one
@@ -86,8 +86,11 @@ console.log('4. behind the shield');
   check('a blow on it drives the arm in by its weight, and it comes back', soft[0] > .4 && hard[0] > 2 * soft[0] && hard[0] > 2 && hard[1] < .1, `${f1(soft[0])} for .3, ${f1(hard[0])} for 1`);
   const CAPE = { off: 'shield', cape: { len: 6, width: 5, seg: 2.5 }, colors: { cape: '#ff00ff', capeIn: '#ff00ff' } }, hung = q => Math.max(...['L', 'R'].map(k => { const c = q['cape' + k][0], s = q.worldOffset(q.J['sh' + k]); return gap([c.x - q.x, c.y - q.y, c.z - q.z], s); })), off = [G, { ...G, crouch: true }, { ...G, sprint: true, v: 120 }].map(st => hung(made(CAPE, st)));
   check('his cape hangs from the shoulders he has there, standing, low and rushing', Math.max(...off) < 2, off.map(f1).join(', '));
-  const BACK = [.75, 1, 1.25, 1.5], least = (k, st) => { const R = BACK.map(a => made(CAPE, st, 60, a * Math.PI)), was = R.reduce((n, q) => n + loud(q), 0); let low = 9; for (let i = 0; i < 14; i++) { R.forEach((q, j) => step(q, { ...st, guardHit: k, guardN: 1 }, 0, BACK[j] * Math.PI)); low = Math.min(low, R.reduce((n, q) => n + loud(q), 0) / was); } return low; }, kept = [least(.6, G), least(1, G), least(1, { ...G, crouch: true })];
-  check('and is seen on his back all through a blow on the shield', kept[0] > .55 && kept[1] > .42 && kept[2] > .55, kept.map(v => Math.round(v * 100) + '%').join(', '));
+  const BACK = [.75, 1, 1.25, 1.5], least = (k, st, style = 'hd') => { const R = BACK.map(a => made({ ...CAPE, style }, st, 60, a * Math.PI)), was = R.reduce((n, q) => n + loud(q), 0); let low = 9; for (let i = 0; i < 14; i++) { R.forEach((q, j) => step(q, { ...st, guardHit: k, guardN: 1 }, 0, BACK[j] * Math.PI)); low = Math.min(low, R.reduce((n, q) => n + loud(q), 0) / was); } return low; }, kept = [least(.6, G), least(1, G), least(1, { ...G, crouch: true }), least(1, G, 'classic')];
+  check('and is seen on his back all through a blow on the shield', kept[0] > .7 && kept[1] > .6 && kept[2] > .6 && kept[3] > .6, kept.map(v => Math.round(v * 100) + '%').join(', '));
+  { const over = []; for (const style of ['hd', 'classic']) { const C = { ...CAPE, style, off: null }, sum = f => BACK.reduce((n, a) => n + loud(f(a * Math.PI)), 0), rest = sum(a => made(C, {}, 60, a));
+      over.push(sum(a => { const q = made({ ...C, off: 'torch' }, {}, 60, a), at = new E.Attack('torchsweep'); at.start(); for (let i = 0; i < 18; i++) { step(q, { attack: at.state }, 0, a); at.update(DT); } return q; }) / rest, sum(a => made({ ...C, weapon: 'crossbow' }, { act: 'span', actBeat: 'hook', actU: .9 }, 60, a)) / rest); }
+    check('and lies over that where it is bent low, by a blow or by a crossbow, in both styles of drawing', over[0] > .87 && over[1] > .95 && over[2] > .87 && over[3] > .95, over.map(v => Math.round(v * 100) + '%').join(', ')); }
   const r = made({ off: 'shield' }, G), peaks = []; let was = 0, up = false; for (let i = 0; i < 60; i++) { step(r, { ...G, guardHit: .8, guardN: i < 24 ? 1 : 2 }); const j = r._of.j || 0; if (j > was) up = true; else if (up && j < was && was > .3) { peaks.push(i); up = false; } was = j; }
   check('two blows of the same weight, one after the other, are two', peaks.length === 2 && peaks[1] > 24, peaks.join());
 }

@@ -6135,11 +6135,11 @@ class Humanoid {
       }
     });
     if (this.capeL) {
-      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z;
+      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z, onB = this._bkAt && Math.cos(an - Math.atan2(view.fy, view.fx)) < -.3 ? dC + .02 : -1e9;   // (onB: over his back, where that is bent: _cape)
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       for (let i = 0; i < L.length - 1; i++) {
         const q = [PW(L[i]), PW(R[i]), PW(R[i + 1]), PW(L[i + 1])];
-        ops.push({ d: (q[0][2] + q[2][2]) / 2 - .6, f: () => { let ar = 0; for (let m = 0; m < 4; m++) { const A = q[m], B = q[(m + 1) % 4]; ar += A[0] * B[1] - B[0] * A[1]; } px.poly(g, q, (view.mirror ? ar < 0 : ar > 0) ? C.cape : C.capeIn); } });
+        ops.push({ d: Math.max((q[0][2] + q[2][2]) / 2 - .6, i < 3 ? onB : -1e9), f: () => { let ar = 0; for (let m = 0; m < 4; m++) { const A = q[m], B = q[(m + 1) % 4]; ar += A[0] * B[1] - B[0] * A[1]; } px.poly(g, q, (view.mirror ? ar < 0 : ar > 0) ? C.cape : C.capeIn); } });
       }
     }
     ops.push({
