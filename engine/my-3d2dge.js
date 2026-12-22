@@ -17495,7 +17495,7 @@ Mover.prototype.quickstep = function (dir, o = {}) {
   if ((!on && !cuts(A)) || !onFeet(this) || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
   const L = this.lock, f = L ? Math.atan2((L.y === undefined ? L[1] : L.y) - this.y, (L.x === undefined ? L[0] : L.x) - this.x) : this.facing, q = d === null ? 0 : angDiff(f, d), n = (this._qsN || 0) + 1, aside = Math.abs(q) >= .8 && Math.abs(q) <= 2.3;
   const N = this.play(d === null ? 'sway' : !aside ? Math.abs(q) < .8 ? 'stepIn' : 'stepBack' : n === 2 && o.cartwheel !== false && this.can('cartwheel') ? 'cartwheel' : 'stepAside', { dir: d, dist: o.dist, lock: L, side: q < 0 ? -1 : 1, map: this._m }); if (!N) return null;
-  this._qsN = n < 2 ? n : 0; this._qsT = N.duration + .3; if (n >= 2) this._qsW = N.duration + val(this.stepWait, .25); this.crouch = false; return N;
+  this._qsN = n < 2 ? n : 0; this._qsT = N.duration + .3; if (n >= 2) this._qsW = N.duration + this._qsRest(); this.crouch = false; return N;
 };
 /** which quick step it is in: 'back' | 'in' | 'left' | 'right' | 'sway' | 'cartwheel', or null (section 27) */
 Object.defineProperty(Mover.prototype, 'stepping', { get() { const A = this.action; return A && !A.done && STEPS[A.name] ? STEPS[A.name](A) : null; } });
@@ -17509,7 +17509,7 @@ Mover.prototype.dashHit = function (thing, reach = 9 * (this._su || 1)) {
 /** true once a charge (charge: true, section 27) for each thing its shoulder meets: if (hero.charged(foe)) foe.knock(hero, { down: true }). thing: { x, y, r, h, mass }; one twice as heavy as it is (chargeStop) stops it, with a jolt; reach: past its own edge (4 times its size). A game asks it each step, after update */
 Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
   if (!this.charging || !thing || thing === this || this._cgS.has(thing) || !level(this, thing)) return false; const dx = thing.x - this.x, dy = thing.y - this.y, d = Math.hypot(dx, dy); if (d > (this.r || 5) + wide(thing) + reach || (d > 2 && Math.abs(angDiff(this.facing, Math.atan2(dy, dx))) > 1.2)) return false;
-  this._cgS.add(thing); if ((thing.mass || 1) >= val(this.chargeStop, 2) * this.mass) { this.charging = false; this._cgJ = .22; this.vx = -Math.cos(this.facing) * 40; this.vy = -Math.sin(this.facing) * 40; } return true;
+  this._cgS.add(thing); if (this._cgStops(thing)) { this.charging = false; this._cgJ = .22; this.vx = -Math.cos(this.facing) * 40; this.vy = -Math.sin(this.facing) * 40; } return true;
 };
 /** strike, by how it stands (section 27): E.strikeFor's blow begun, its body given what goes with it. o: E.strikeFor's ({ armed, held, close, crouch, move: a move's name in its place }). blow is then the E.Attack that runs, rigState says it, and strikes() what it hits. Returns it, or null: a blow is still going, or something
  *  else has the body (a step, a roll and a dash may be cut short by one once they have landed); keep the press and ask again */
@@ -17529,6 +17529,9 @@ Mover.prototype.strikes = function (thing, far) {
 /** from a run at a tall wall, off it in a backflip over whoever follows (section 27; E.ACTIONS.wallFlip): the wall ahead, 24 high and more, within reach (18 past its own edge). o: { dist, to }. Returns the action, or null: no such wall, or it is not on its feet and free */
 Mover.prototype.wallFlip = function (o = {}) { const M = this._m, k = this._su || 1, W = M && M.wall && cuts(this.action) && onFeet(this) ? M.wall(this, this.facing, { reach: this.r + 18 * k }) : null; return W && W.top - this.z >= 24 * k ? this.play('wallFlip', Object.assign({ map: M, wall: W }, o)) : null; };
 Object.assign(Mover.prototype, {
+  // the wait after two steps in a row (quickstep's), and is a thing too heavy to run through (charged's)
+  _qsRest() { return val(this.stepWait, .25); },
+  _cgStops(q) { return (q.mass || 1) >= val(this.chargeStop, 2) * this.mass; },
   // before its step (update's; ctl: its intent or its Input): a step that waits its turn, the charge's button, what was asked at a sprint
   _skPre(dt, map, ctl) {
     if (this._cgBk) { this._cgBk = false; this.bonked = false; } if (this._qsT > 0 && (this._qsT -= dt) <= 0) this._qsN = 0; if (this._qsW > 0) this._qsW -= dt; if (this._skT > 0 && !this.blow) this._skT -= dt; if (this._cgJ > 0) this._cgJ -= dt;
