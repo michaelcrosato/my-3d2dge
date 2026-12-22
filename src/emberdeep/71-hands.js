@@ -22,7 +22,7 @@
  *   handsEvent(name, e)   tells BUS one of HND_EVENTS, its hero (h) and its place (x, y) filled in where they can be known.
  *              What does not fit the table is told all the same and named once in the console, which fails the suites:
  *              handsFault(name, e) is that check by itself, '' where all is well
- * No draw calls any of this. Private names start with HND_. No words.
+ * What a pad feels of them is 97-rumble.js. No draw calls any of this. Private names start with HND_. No words.
  * ============================================================================= */
 // a body: comes down (sfxBody chooses by the floor), into a wall, into another; and what goes with it
 A.define('hnd_body_stone', [{ wave: 'sine', freq: 116, to: 46, dur: .15, vol: .14 }, { wave: 'noise', freq: 1700, to: 330, dur: .08, vol: .17, filter: 'lowpass' }, { wave: 'noise', freq: 1700, to: 800, dur: .045, vol: .12, delay: .085 }, { wave: 'triangle', freq: 262, to: 160, dur: .05, vol: .069, delay: .085 }]);   // on stone, ice, setts: the weight, then what is loose of him
@@ -172,4 +172,4 @@ function handsEvent(name, e = {}) {
   return BUS.emit(name, e);
 }
 /* for tests and tools: window.__edHands */
-window.__edHands = { EVENTS: HND_EVENTS, SMALL: HND_SMALL, event: handsEvent, fault: handsFault, at: sfxAt, body: sfxBody, run: sfxRun, ground: hndGround, near: hndNear };
+window.__edHands = { EVENTS: HND_EVENTS, SMALL: HND_SMALL, event: handsEvent, fault: handsFault, at: sfxAt, body: sfxBody, run: sfxRun, ground: hndGround, near: hndNear, grip: rumbleGrip };

@@ -383,6 +383,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
+- **In the hands** (97-rumble.js, `RMB_HANDS`): the hero's own pad feels these events, everyone near feels what comes down heavily, and `rumbleGrip(h, left)`, called each step, is a grip that wears out.
 
 ## Core features added after the first build wave
 - `92-gallery.js`: the Gallery scene (`#gallery`, and on the title menu).
@@ -531,7 +532,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Its mind is an `E.Suspicion` fed by `E.sees` down its lantern cone (`TUNE.wardenSight`, cut by walls); `r.sightCone` draws exactly that cone, colored by its state.
   Alert, it rings for `TUNE.wardenRing` (a stagger restarts it; `r.marker` points to it, on or off screen), and the alarm wakes every monster that hears it (`TUNE.wardenAlarm`).
   It never rang: it leaves its tithe.
-- **Rumble** (97-rumble.js): a controller rumbles with every screen shake and the hero's own moments (a blow, a perfect dodge, an elite or a boss falling, a level, his death);
+- **Rumble** (97-rumble.js): a controller rumbles with every screen shake, the hero's own moments (a blow, a perfect dodge, an elite or a boss falling, a level, his death) and what his hands do (Hands: sounds and events);
   the Vibration slider in Controls is the engine's `game.settings.rumble`.
 - **Boot and debug** (99-start.js): `game.start`'s `boot` gives the page's boot screen Emberdeep's title, accent and lines, and no step of its own to wait for.
   A monster's reach is measured in the first seconds of the title and of play (`measureNext`) or as the first of its kind spawns, whichever comes first,

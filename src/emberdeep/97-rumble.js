@@ -3,18 +3,50 @@
  * Vibration slider in Controls, saved by the engine). Every screen shake rumbles in proportion (explosions, slams,
  * meteors, an execution), and the hero's own moments have their own: a blow taken (harder the more life it took), a
  * perfect dodge, an elite's or a boss's fall, a level up, his death. Nothing happens without a controller that can.
- * Turning Shake off in Settings leaves the hero's own moments. Private names start with RMB_. A DualSense's extras (the
- * light bar, the adaptive triggers, gyro aim, the speaker) follow at the end: DS, DSX, DS_aim, padSfx.
+ * Turning Shake off in Settings leaves the hero's own moments. What hands do is felt in the hands that did it (RMB_HANDS,
+ * by the events of 71-hands.js: a crank's teeth, a landing, a parry, a boss that bucks), and a grip that wears out by
+ * rumbleGrip(h, left), called each step by whatever he holds on to. Only that player's pad: online this copy's own hero's,
+ * never another's. A pad plays one rumble at a time, the newest: a weaker one lets a stronger run out (RMB_feel). Nobody
+ * holds the pad of a hero who plays by himself behind the title (ED.demo): there none shakes. Private names start with
+ * RMB_. A DualSense's extras (the light bar, the adaptive triggers, gyro aim, the speaker) follow at the end: DS, DSX,
+ * DS_aim, padSfx.
  * ============================================================================= */
-const RMB_ = { hitT: new WeakMap() };   // (hitT: each input's last crit tick)
-{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) for (const K of SPL_shaken()) K.rumble(Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
-BUS.on('hurt', e => { const h = e.tgt, K = isHero(h) && heroKeys(h); if (K && e.dmg > 0) K.rumble(.25 + .75 * Math.min(1, e.dmg / (h.maxHp * .25)), .12); });
-BUS.on('hit', e => { const K = isHero(e.src) && heroKeys(e.src); if (e.hit && e.hit.crit && K && game.time - (RMB_.hitT.get(K) || 0) > .1) { RMB_.hitT.set(K, game.time); K.rumble(.18, .05); } });   // a crit ticks (ten a second at most, each player's own)
-BUS.on('perfectDodge', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.35, .1); });
-BUS.on('kill', e => { const m = e.tgt; if (m && m.team === 'foe' && m.elite && !m.boss) for (const h of eventHeroes('kill', e)) { const K = heroKeys(h); if (K) K.rumble(.5, .16); } });
-BUS.on('bossDown', () => { for (const K of playerKeys()) K.rumble(1, .6); });
-BUS.on('heroLevel', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.3, .2); });
-BUS.on('heroDie', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.9, .45); });
+const RMB_ = { hitT: new WeakMap(), on: new WeakMap(), grip: new WeakMap() };   // (hitT: each input's last crit tick; on: its rumble now [how strong, until when]; grip: a hero's next pulse)
+/** shake the pad of input K, k strong (0 to 1) for s seconds, unless a stronger one still runs there. True when it did */
+function RMB_feel(K, k, s) {
+  const on = K && RMB_.on.get(K); if (!K || ED.demo || (on && game.real < on[1] && k < on[0]) || !K.rumble(k, s)) return false;
+  RMB_.on.set(K, [k, game.real + s]); return true;
+}
+{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) for (const K of SPL_shaken()) RMB_feel(K, Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
+BUS.on('hurt', e => { const h = e.tgt, K = isHero(h) && heroKeys(h); if (K && e.dmg > 0) RMB_feel(K, .25 + .75 * Math.min(1, e.dmg / (h.maxHp * .25)), .12); });
+BUS.on('hit', e => { const K = isHero(e.src) && heroKeys(e.src); if (e.hit && e.hit.crit && K && game.time - (RMB_.hitT.get(K) || 0) > .1) { RMB_.hitT.set(K, game.time); RMB_feel(K, .18, .05); } });   // a crit ticks (ten a second at most, each player's own)
+BUS.on('perfectDodge', e => RMB_feel(heroKeys(e && e.h), .35, .1));
+BUS.on('kill', e => { const m = e.tgt; if (m && m.team === 'foe' && m.elite && !m.boss) for (const h of eventHeroes('kill', e)) RMB_feel(heroKeys(h), .5, .16); });
+BUS.on('bossDown', () => { for (const K of playerKeys()) RMB_feel(K, 1, .6); });
+BUS.on('heroLevel', e => RMB_feel(heroKeys(e && e.h), .3, .2));
+BUS.on('heroDie', e => RMB_feel(heroKeys(e && e.h), .9, .45));
+/* ---------- what hands do (71-hands.js: HND_EVENTS) ---------- */
+/** the pad of hero h's own player here: null for no hero, a seat of a bot's and, online, anybody but this copy's own */
+const RMB_hand = h => h && isHero(h) && (!ED.net || h === netOwn()) ? heroKeys(h) : null;
+/** what an event of hands is to the hero it is about: e => [how strong, how long], or null */
+const RMB_HANDS = {
+  seized: e => e.who === e.h ? [.55, .16] : [.25, .07], freed: e => e.who === e.h ? [.3, .1] : null, hurled: e => e.by === e.h ? [.35, .09] : null,
+  landed: e => [.14 + .5 * e.k, .05 + .1 * e.k], crashed: e => e.who === e.h ? [.35 + .6 * e.k, .08 + .16 * e.k] : null, felled: e => e.who === e.h ? [.6, .18] : null,
+  parried: e => e.who === e.h ? [.6, .06] : null, guardBroken: e => e.who === e.h ? [.8, .2] : [.4, .1],
+  opened: e => e.how === 'split' ? [.4, .1] : [.16, .05], pulled: e => e.done ? [.45, .12] : [.25, .08], turned: e => [.1 + .16 * e.k, .03], rang: () => [.35, .35],
+  mounted: () => [.3, .1], bucked: e => [.3 + .55 * e.k, .12], thrownOff: () => [.8, .25]
+};
+for (const ev of Object.keys(RMB_HANDS)) BUS.on(ev, e => { const K = RMB_hand(e.h), r = K && RMB_HANDS[ev](e); if (r) RMB_feel(K, r[0], r[1]); });
+/** what comes down heavily is felt by everyone near it, the nearer the more: a gate, a pillar, a thrown body, a boss off his feet */
+function RMB_near(e, k, s) { for (const h of ED.heroes) { const n = h === e.who ? 0 : hndNear(h, e); if (n > .15) RMB_feel(RMB_hand(h), k * n, s); } }
+BUS.on('crashed', e => { if (e.k >= .5) RMB_near(e, (e.who.team && !e.who.boss ? .35 : .75) * e.k, .1 + .2 * e.k); });   // (a body is less than a gate)
+BUS.on('toppled', e => RMB_near(e, .9, .45));
+/** hero h holds on and his grip wears out: called each step with what is left of it, 1 to 0. From .6 down a pulse in his player's hands, the
+ *  next one sooner and stronger, until they let go */
+function rumbleGrip(h, left) {
+  const w = clamp(1 - left / .6, 0, 1), K = w > 0 && RMB_hand(h); if (!K || game.real < (RMB_.grip.get(h) || 0)) return;
+  RMB_.grip.set(h, game.real + .5 - .36 * w); RMB_feel(K, .12 + .5 * w * w, .05 + .05 * w);
+}
 /* ---------- the DualSense's extras (engine/modules/dualsense.js: nothing at all without a DualSense the player allowed) ----------
  * light bar: the hero's life (teal, amber below 60%, red below 35%, blinking near death; violet in a boss fight while
  * healthy; venom green while poisoned), a white flash on a heavy blow, gold on a level; the ember orange in town, on the
