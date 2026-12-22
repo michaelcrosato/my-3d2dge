@@ -775,9 +775,9 @@ class Screen {
    *  calls it) */
   _present() {
     const s = this._sctx, S = this.S; if (!s) return; if (this.ctx instanceof Mem2D) this.ctx.flush();   // (the finished picture handed over)
-    s.imageSmoothingEnabled = false;
-    if (this.clear) s.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    else { s.fillStyle = '#000'; s.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    s.imageSmoothingEnabled = false; const cw = this.canvas.width, ch = this.canvas.height;
+    if (this.clear) s.clearRect(0, 0, cw, ch);
+    else if (this.OX > 0 || this.OY > 0 || this.W * S < cw || this.H * S < ch) { s.fillStyle = '#000'; s.fillRect(0, 0, cw, ch); }   // (the bars round the picture, where it leaves any)
     s.save(); s.beginPath(); s.rect(this.OX, this.OY, this.W * S, this.H * S); s.clip();
     s.drawImage(this.buf, 0, 0, this.W + 1, this.H + 1, this.OX - Math.round(this.fx * S), this.OY - Math.round(this.fy * S), (this.W + 1) * S, (this.H + 1) * S);
     if (this.filter !== 'clean' && S >= 2 && !(typeof navigator !== 'undefined' && navigator.webdriver)) this._filter(s, S);
@@ -2569,10 +2569,10 @@ const _lightNone = (D, i, e, t) => {
   const k = t >>> 24, rb = t & 0xff00ff, gg = t >>> 8 & 255; if (k === 255) return;
   for (; i < e; i++) { const c = D[i]; let p = Math.imul(c & 0xff00ff, k) + 0x800080 | 0, q = (c >>> 8 & 255) * k + 128; p = (p + (p >>> 8 & 0xff00ff) >>> 8 & 0xff00ff) + rb; q = (q + (q >> 8) >> 8) + gg; D[i] = 0xff000000 | p | q << 8; }
 };
-/* ... kept as numbers in Q, for a frame that is the browser's: what is left of a pixel in the top eight bits, the colour to add in the rest */
+/* ... kept as numbers in Q, for a frame that is the browser's, by the same sums: what is left of a pixel in the top eight bits, the colour to add in the rest */
 const _lightSpan = (Q, x, to, C, T) => {
-  const at = (k, x) => (C[k] + x * (C[k + 1] + x * C[k + 2])) * T.unit + T.zero >> T.sh, W = T.warm;
-  for (; x < to; x++) Q[x] = T.lay[at(0, x)] & 0xff000000 | W[at(9, x)] << 16 | W[at(6, x)] << 8 | W[at(3, x)];
+  const U = T.unit, sh = T.sh, W = T.warm, n = 2 * x + 1, V = [0, 3, 6, 9].map(k => [(C[k] + x * (C[k + 1] + x * C[k + 2])) * U + T.zero | 0, (C[k + 1] + C[k + 2] * n) * U | 0, 2 * U * C[k + 2] | 0]), [v, r, g, b] = V;
+  for (; x < to; x++) { Q[x] = T.lay[v[0] >> sh] & 0xff000000 | W[b[0] >> sh] << 16 | W[g[0] >> sh] << 8 | W[r[0] >> sh]; for (const a of V) { a[0] = a[0] + a[1] | 0; a[1] = a[1] + a[2] | 0; } }
 };
 class Lighting {
   /** game.lights (made by the game): canvas lighting, darkness over the frame with lights cut out of it; turn it on with
@@ -2646,7 +2646,7 @@ class Lighting {
     }
     const T = this._table(most, less), Q = this._Q, V = this._V, C = this._C || (this._C = new Float64Array(12)), none = T.dark(amb);   // (none: what is left where no light reaches)
     const vx = inv ? inv[1] : 0, vy = inv ? inv[3] : 1, edges = 2 * Ls.length + 2; if (!this._at || this._at.length < edges) { this._at = new Int32Array(edges * 2); this._who = new Int32Array(edges * 2); } const at = this._at, who = this._who;
-    const ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = F ? Math.max(0, F._x0 - ox) : 0, X1 = F ? Math.min(W, F._x1 - ox) : W, Y0 = F ? Math.max(0, F._y0 - oy) : 0, Y1 = F ? Math.min(H, F._y1 - oy) : H; if (F) F._v++;
+    const vp = r.viewport, ox = F ? F._tx | 0 : 0, oy = F ? F._ty | 0 : 0, X0 = Math.max(0, F ? F._x0 - ox : vp ? vp.x : 0), X1 = Math.min(W, F ? F._x1 - ox : vp ? vp.x + vp.w : W), Y0 = Math.max(0, F ? F._y0 - oy : vp ? vp.y : 0), Y1 = Math.min(H, F ? F._y1 - oy : vp ? vp.y + vp.h : H); if (F) F._v++;   // (a split screen's viewport: no more than it)
     for (let y = Y0; y < Y1; y++) {
       let m = 0;   // this row's edges, in order: where, and whose (~: it ends there)
       for (let l = 0; l < Ls.length; l++) {
@@ -2668,7 +2668,7 @@ class Lighting {
         else if (on === 0) Q.fill(none & 0xff000000, x, to); else _lightSpan(Q, x, to, C, T);
         x = to;
       }
-      if (al) { if (F) continue; const u = this._u32, u2 = this._u32b, d = this.dark, ink = d[2] << 16 | d[1] << 8 | d[0]; for (let x = 0, k = y * W; x < W; x++, k++) { const z = Q[x], a = 255 - (z >>> 24); u[k] = a ? a << 24 | ink : 0; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
+      if (al) { if (F) continue; const u = this._u32, u2 = this._u32b, d = this.dark, ink = d[2] << 16 | d[1] << 8 | d[0]; for (let x = X0, k = y * W + X0; x < X1; x++, k++) { const z = Q[x], a = 255 - (z >>> 24); u[k] = a ? a << 24 | ink : 0; u2[k] = z & 0xffffff ? z | 0xff000000 : 0; } }
       else {
         const cols = this._cols, NL = this.levels.length - 1, D = F && F._pix, u = this._u32;
         for (let x = X0; x < X1; x++) {

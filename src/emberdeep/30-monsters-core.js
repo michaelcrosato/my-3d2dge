@@ -78,7 +78,7 @@ function spawnMonster(id, x, y, o = {}) {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
     level: depth, el, elite, affixes: [], dmg: arch.dmg * dmgK, speed: (arch.speed || 30) * (1 + Math.min(TUNE.foeSpeedCap, depth * TUNE.foeSpeedGrowth)) * (.9 + R() * .2),   // (DIFF.foeSpeed runs its whole clock: updateFoes)
-    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0,
+    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: !(ED.foes.length & 1),
     canFly: !!arch.flies, scale: o.scale || (elite === 2 ? 1.12 : 1)
   };
   m.maxHp = m.hp = Math.round(arch.hp * hpK);
@@ -342,12 +342,15 @@ function updateFoes(dt) {
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
 const foeClock = u => u && u.team === 'foe' ? (u.timeK === undefined ? 1 : u.timeK) * DIFF.foeSpeed : 1;
-/** pose the body from the monster's state (skipped while frozen solid) */
+/** pose the body from the monster's state (skipped while frozen solid). A figure that only stands or walks is posed every other
+ *  step, for both (half of a crowd each step): sixty poses a second is what a screen shows, and nothing in play reads one. In a
+ *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves */
 function animFoe(m, dt) {
   if (m.st.freeze) return;
   const vis = !OPT.lod || isVisible(m);
   if (m.rig) {
     if (!vis) return;
+    dt += m.owed || 0; m.owed = 0; if (!m.atk && !m.sp && !m.air && !m.boss && !(m.stunT > 0) && (m.rest = !m.rest)) { m.owed = dt; return; }
     const pommel = !!(m.atk && m.atk.spec.blade === 0 && m.rig.o.weapon);
     m.rig.update(dt * (m.st.chill ? .75 : 1), Object.assign({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: m.stunT > 0 || m.air, air: m.air, attack: m.atk && m.atk.state, stance: m.arch.stance, point: pommel, aim: 1.2,
       expr: m.stunT > 0 ? 'wince' : m.atk ? 'angry' : null }, m.rigState || {}));
