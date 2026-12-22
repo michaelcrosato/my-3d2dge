@@ -152,7 +152,8 @@
 //   28. what he holds and what is drawn over him, frame by frame (what the audit of 0.183.0 found), each case on a page of its own with a virtual clock
 //      (tools/filmstrip.mjs), so the numbers are the same on any machine; the yard's four views are read at once, on the sheet:
 //      the side course's rope ends in his fists at every step of the swing, each hero's, and his body never sinks under it; the sail he glides under hangs
-//      from both his hands, sinking and lifted, at half, his own and double size
+//      from both his hands, sinking and lifted, at half, his own and double size; over the yard's knee-high block, at a run and a sprint and at three sizes, and over the
+//      street's low cover, a hand is on its top, no foot, knee or shin of his goes into it, and he is out of it at the speed he came
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
@@ -3327,6 +3328,24 @@ const sails = await films([0, 1, 3].map(size => () => film('playground/yard/wand
   S.tick(170); return R; }, size)));
 check(sails.every(q => q && q.n[0] > 40 && q.n[1] > 20 && Math.max(...q.down, ...q.up) <= 2), `the sail hangs from both his hands in the yard's four views, sinking and lifted over the fan, at his own, half and double size (${sails.map(q => q && `${fx(Math.max(...q.down))} and ${fx(Math.max(...q.up))} px at worst`).join('; ')})`);
 check(sails.every(q => q && q.first <= 2), `from its first frames, while his arms are still on their way up (${sails.map(q => q && fx(q.first)).join(', ')} px)`);
+
+// 3. the vault: over the yard's block (from the station, jumped as he comes up to it), and over the street's low wall, from behind it; his joints against the map's own heights
+const vaults = await films([...[0, 1, 3].flatMap(size => [false, true].map(sprint => ({ size, sprint }))), { size: 0, cover: true }].map(q => () => film('playground/yard/wanderer/new/' + (q.cover ? 'cover' : 'vault'), q => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, r = Y.rig, I = __ed.game.input, R = { over: 0, into: 0, what: '', hand: 0, top: 0, out: 0, act: false, n: 0 }, dir = __ed.game.view.groundDirToScreen(0, -1);
+  if (q.size) P.startAs('size', q.size); let i = 0;
+  if (q.cover) { m.x = 760; I.hold('move', dir); for (; i < 240 && m.inCover !== 'low'; i++) S.tick(1); I.hold('move', null); S.tick(12); I.tap('jump'); }
+  else { m.y = 380; I.hold('move', dir); if (q.sprint) I.hold('sprint', true); for (; i < 240 && m.y > 303; i++) S.tick(1); I.tap('jump'); }
+  for (i = 0; i < 60; i++) {
+    S.tick(1); const on = !!m.action && m.action.name === 'vault'; if (on) { R.act = true; R.n++; if (m.action.o.top) R.top = m.action.o.top; } else if (R.act && !R.out) R.out = Math.hypot(m.vx, m.vy); if (!R.act) continue;
+    if (on && (r.contacts || []).some(c => /^hand/.test(c.limb) && c.w > .9 && c.off < 1.5 && Math.abs(c.z - R.top) < 1.5)) R.hand++;
+    for (const k of ['footL', 'footR', 'kneeL', 'kneeR', 'shinL', 'shinR']) { const J = r.J, p = k.startsWith('shin') ? J['foot' + k[4]].map((v, a) => (v + J['knee' + k[4]][a]) / 2) : J[k], w = r.worldOffset(p), x = r.x + w[0], y = r.y + w[1], g = Y.map.heightAt(x, y), d = g > 10 && Y.map.heightAt(x, y - .7) > 10 && Y.map.heightAt(x, y + .7) > 10 ? g - r.z - w[2] : 0; if (d > R.into) { R.into = d; R.what = k; } }
+  }
+  return R; }, q)));
+const vaultOf = q => q.cover ? 'low cover' : `${['his own size', 'half size', '', 'double size'][q.size]}, ${q.sprint ? 'a sprint' : 'a run'}`, VQ = [...[0, 1, 3].flatMap(size => [false, true].map(sprint => ({ size, sprint }))), { size: 0, cover: true }];
+check(vaults.every(q => q && q.act && q.n > 25), `he vaults the yard's block and the street's low wall (${vaults.map(q => q && q.n).join(', ')} frames)`);
+check(vaults.every(q => q && q.into <= 1.2), `and no foot, knee or shin of his goes into it: ${vaults.map((q, i) => q && `${vaultOf(VQ[i])} ${fx(q.into)}`).join('; ')} units under its top at the most`);
+check(vaults.every(q => q && q.hand >= 4), `a hand is on its top as he goes over (${vaults.map(q => q && q.hand).join(', ')} frames)`);
+check(vaults.slice(0, 6).every((q, i) => q && Math.abs(q.out - (VQ[i].sprint ? 125 : 85)) < 3), `and he is out of it at the speed he came (${vaults.slice(0, 6).map(q => q && Math.round(q.out)).join(', ')} a second)`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);

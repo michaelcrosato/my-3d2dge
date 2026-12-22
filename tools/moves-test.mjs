@@ -7,7 +7,8 @@
 //     mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-hot, mover-jump, mover-kneel, mover-knock,
 //     mover-land, mover-ledge, mover-light, mover-lively, mover-operate, mover-pump, mover-rap, mover-reach,
 //     mover-roll, mover-seat, mover-seat-arms, mover-seat-front, mover-setdown, mover-sheathe, mover-sidle,
-//     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-window,
+//     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-vault,
+//     mover-window,
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head

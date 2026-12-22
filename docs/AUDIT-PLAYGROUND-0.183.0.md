@@ -50,6 +50,10 @@ Draw a short bar between the two visible grips, with a line to each end, or atta
 
 ### 3. The trailing foot cuts through the vault block
 
+> **Fixed in [#517](https://github.com/michaelcrosato/my-3d2dge/pull/517).** With the frame's switch on a vault plants the free hand on the wall's top and swings the
+> legs round the side of it and through ahead: no foot, knee or shin goes into the yard's block at half, his own or double size, and 0.8 units at worst into the
+> street's low wall. The body's way, its time and its exit speed (85 and 125) are the same step by step.
+
 **See `vault.png`, frames 2–5.** Run north from `vault` and jump when the body first passes `y = 304`. The run resumes cleanly, but the rear boot disappears into the far edge as the body comes down. A side view of the same move also reads more like a tuck jump than a supported vault.
 
 At simulation step 56 after the jump press, counting from zero, the left foot was at **(405.96, 272.12, 9.25)** during `land` in Top-down.
