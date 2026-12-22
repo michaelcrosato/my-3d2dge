@@ -541,17 +541,18 @@ px.sprite = (g, spr, x, y, flip = false) => {
 E.px = px;
 // a sprite turned by o.rot (section 2b; a copy without it warns, and draws the sprite as it is)
 const _turn = (spr, o) => HOOKS.rot ? HOOKS.rot(spr, o.rot, o.steps) : (warn('rot', 'sprite turns (rot) are left out of this copy of the engine (section 2b): the full engine has them'), spr);
-// a cache of pictures kept to about most: when it comes to hold that many, those that no frame of the last eight has wanted go (_at: when each was last asked for, counted in frames drawn). So however much is on the
-// screen at once, none of it is made twice, and what is wanted no more, a gliding zoom's sizes, does not stay
-let _frames = 0;
-const _sweep = (m, most) => { if (m.size < (m._most || most)) return; for (const [k, q] of m) if (_frames - q._at > 8) m.delete(k); m._most = Math.max(most, 2 * m.size); };
+// a cache of pictures kept to about most: when it comes to hold that many, those nobody has wanted for thirty passes go (_at: the pass each was last asked for in; a pass: every game on the page has drawn once at most,
+// Renderer._begin). So however much is on the screen at once, none of it is made twice, and what is wanted no more, a gliding zoom's sizes, does not stay. What r.ahead made waits ten minutes for its place to be come to
+let _passes = 1;
+const _wanted = q => { q._at = AHEAD.on ? _passes + 36000 : _passes; return q; };
+const _sweep = (m, most) => { if (m.size < (m._most || most)) return; for (const [k, q] of m) if (_passes - q._at > 30) m.delete(k); m._most = Math.max(most, 2 * m.size); };
 /** a nearest-neighbour scaled copy of a sprite (cached per factor), used by the camera zoom */
 function scaleSprite(spr, z) {
-  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) { was._at = _frames; return was; } _sweep(c, 32);   // (one that pulses by a sine is never twice the same size)
+  const c = spr._zc || (spr._zc = new Map()), was = c.get(z); if (was) return _wanted(was); _sweep(c, 32);   // (one that pulses by a sine is never twice the same size)
   const w = Math.max(1, Math.round(spr.w * z)), h = Math.max(1, Math.round(spr.h * z)), cv = mkCanvas(w, h), fl = mkCanvas(w, h);
   ctx2d(cv).drawImage(spr.cv, 0, 0, w, h); ctx2d(fl).drawImage(spr.fl || spr.cv, 0, 0, w, h);
   const runs = spr.runs.map(([rx, ry, rw, rh]) => [Math.round(rx * z), Math.round(ry * z), Math.max(1, Math.round(rw * z)), Math.max(1, Math.round(rh * z))]);
-  const out = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null); out._at = _frames; c.set(z, out); return out;
+  const out = Object.assign({}, spr, { w, h, cv, fl, runs, _zc: null, _rc: null, _src: spr._src && Number.isInteger(z) ? [spr._src[0], spr._src[1], spr._src[2] * z] : null, mx: (spr.mx || 0) * z, my: (spr.my || 0) * z }, spr.foot ? { foot: [Math.round(spr.foot[0] * z), Math.round(spr.foot[1] * z)] } : null); c.set(z, out); return _wanted(out);
 }
 /** GPU surface class for a vertical face normal: 5 +x, 6 -x, 7 +y, 8 -y */
 const faceClass = (nx, ny) => nx > 0 ? 5 : nx < 0 ? 6 : ny > 0 ? 7 : 8;
@@ -2847,8 +2848,8 @@ const _byK = (a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0, _byD = (a, b) => a.d 
 /* a circle of radius 1 in n equal steps, x and y of each in turn, kept: a crowd has thirty rings of a hundred steps on the ground every frame */
 const _rounds = new Map(), _round = n => { let O = _rounds.get(n); if (!O) { O = new Float64Array(2 * Math.max(0, Math.ceil(n))); for (let i = 0; i < n; i++) { const a = i / n * TAU; O[2 * i] = Math.cos(a); O[2 * i + 1] = Math.sin(a); } if (_rounds.size > 400) _rounds.clear(); _rounds.set(n, O); } return O; };
 // r.ahead's: on while it runs a drawing, until: when its time is up, made: the pictures it has made, short: one was left for want of time, g: where it draws. tooLate(): asked before a picture is made for such a
-// drawing: is it better left for the next frame? Never the first of a call, so each call makes one at least and it comes to its end on the slowest machine. touch(): a canvas of the browser's read, as its first drawing does
-const AHEAD = { on: false, until: 0, now: null, short: false, made: 0, g: null }, tooLate = () => AHEAD.on && (AHEAD.made > 0 && AHEAD.now() > AHEAD.until ? (AHEAD.short = true) : (AHEAD.made++, false)), touch = cv => { if (cv) AHEAD.g.drawImage(cv, 0, 0); };
+// drawing: is it better left for the next frame? Never the first of a call, nor its second after thirty calls that ended short, and so on (least): so it comes to its end on the slowest machine, and with something in it that is another picture every time. touch(): a canvas of the browser's read, as its first drawing does
+const AHEAD = { on: false, until: 0, now: null, short: false, made: 0, least: 1, g: null }, tooLate = () => AHEAD.on && (AHEAD.made >= AHEAD.least && AHEAD.now() > AHEAD.until ? (AHEAD.short = true) : (AHEAD.made++, false)), touch = cv => { if (cv) AHEAD.g.drawImage(cv, 0, 0); };
 const AHEAD_KEPT = ['ix', 'iy', '_items', '_pool', '_used', '_decals', '_overlays', '_slabs', '_emis', '_map', '_xrayUsed', '_xrayOl'];   // (what a frame being drawn has gathered so far, set aside meanwhile)
 class Renderer {
   /** the r handed to draw(r), made by the game */
@@ -2915,7 +2916,7 @@ class Renderer {
   get bh() { return this.game.screen.buf.height; }
   /** start a frame with the camera at (cx, cy) projected pixels (the game calls it before your draw) */
   _begin(cx, cy, vp) {
-    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) { _frames++; this._frameNo = (this._frameNo || 0) + 1; if (this.game._gl !== null) this.game._glideTurn(); }   // (kept actor images count frames drawn, a split screen's once)
+    const sc = this.game.screen, gpu = this.game.gpu; if (!vp || !vp.i) { if (this._drawnIn === _passes) _passes++; this._drawnIn = _passes; this._frameNo = (this._frameNo || 0) + 1; if (this.game._gl !== null) this.game._glideTurn(); }   // (kept actor images count frames drawn, a split screen's once)
     this.gpu = !!(gpu && gpu.active(this.view)) && !this.game._split;   // (no GPU lighting on a split screen)
     if (this.game.o.memory !== false) sc._memory(!this.gpu && memoryOK()); if (this._mem !== sc.memory) this._surfaces(sc.memory);   // (section 4b: GPU lighting takes its pictures from the browser's canvases)
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
@@ -3193,10 +3194,10 @@ class Renderer {
     this._items = []; this._pool = []; this._used = 0; this._decals = []; this._overlays = []; this._slabs = new Map(); this._emis = []; Li.list = []; Li._casters = []; Li._heats = []; G._gl = null; sc.ctx = g;
     try {
       G.zoom = o.zoom || G.zoom; G.view = G._viewOf(G.baseView); const [X, Y] = G.view.p(o.x || 0, o.y || 0, o.z || 0); this.ix = Math.round(X - this.bw / 2); this.iy = Math.round(Y - this.bh / 2);
-      AHEAD.until = now() + (o.ms === undefined ? 3 : o.ms); AHEAD.now = now; AHEAD.short = false; AHEAD.made = 0; AHEAD.g = g; AHEAD.on = true;
-      fn(this); for (const d of this._decals) d.fn(g); for (const it of this._items) { if (AHEAD.made > 0 && now() > AHEAD.until) { AHEAD.short = true; break; } it.fn(g); }
+      AHEAD.until = now() + (o.ms === undefined ? 3 : o.ms); AHEAD.now = now; AHEAD.short = false; AHEAD.made = 0; AHEAD.least = 1 + Math.floor((this._ahShort || 0) / 30); AHEAD.g = g; AHEAD.on = true;
+      fn(this); for (const d of this._decals) d.fn(g); for (const it of this._items) { if (AHEAD.made >= AHEAD.least && now() > AHEAD.until) { AHEAD.short = true; break; } it.fn(g); }
     } finally { all = !AHEAD.short; AHEAD.on = AHEAD.short = false; AHEAD.g = null; AHEAD_KEPT.forEach((k, i) => { this[k] = was[i]; }); [G.view, G.zoom, G._gl, sc.ctx, Li.list, Li._casters, Li._heats] = wasG; }
-    return all;
+    this._ahShort = all ? 0 : (this._ahShort || 0) + 1; G._aheadZoom = o.zoom || G.zoom; return all;
   }
   /** ask it just before painting a picture that is then kept: true in a drawing run by r.ahead once its time is up (leave it for the next frame); false in any other */
   get late() { return tooLate(); }
@@ -3680,7 +3681,7 @@ class Game {
     /** zoom: the camera's zoom now (1 = as the view is): the game's (setZoom, a scene's camera.start) times the player's
      *  (settings.zoom: the wheel, a pinch), within the scene's camera.zoom range; yaw: its turn in degrees on top of the
      *  view (rotateView) */
-    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0; this._gl = null;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
+    this.zoom = 1; this.yaw = 0; this._zoomBase = 1; this._zoomTo = null; this._zoomAt = 0; this._wall = 0; this._gl = null; this._aheadZoom = 0;   // camera zoom and turn on top of the chosen view (setZoom, rotateView)
     /** views this game is designed for (view cycling and the checker use it). null = every view */
     this.views = this.o.views || null;
     /** time: game seconds since start (it stops during pause and hit-stop, and slows with timeScale); real: seconds
@@ -3845,7 +3846,8 @@ class Game {
   // or the zoom has held still for .04 s (at: when it last moved); one ZOOM_FAR off waits for no turn. A jump farther than that makes everything anew at once
   _gliding(z) {
     const by = Math.abs(Math.log(z / this.zoom)), G = this._gl; if (by === 0) return;
-    if (!(by <= ZOOM_FAR)) this._gl = null; else if (G) G.at = this._wall; else this._gl = { z: Array(8).fill(this.zoom), z0: this.zoom, at: this._wall, still: false, busy: false, v: null, of: Array(8).fill(null) };
+    if (!(by <= ZOOM_FAR) || z === this._aheadZoom) { this._gl = null; this._aheadZoom = 0; }   // (or it is the zoom r.ahead has made a place's pictures for: there they are)
+    else if (G) G.at = this._wall; else this._gl = { z: Array(8).fill(this.zoom), z0: this.zoom, at: this._wall, still: false, busy: false, v: null, of: Array(8).fill(null) };
   }
   _glideTurn() {
     const G = this._gl, z = this.zoom; let far = 0, p = -1; G.v = null; G.still = this._wall - G.at > .04;   // (_wall runs on while time stands still)
@@ -9118,7 +9120,7 @@ class TileMap {
   /** draw the baked floor (first thing in draw, after r.sky); walls come from queueWalls(r) */
   drawFloor(r) {
     r._map = this; const v = r.view, angle = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, key = angle + ':' + v.scale, now = r.game._wall, K = this._fk || (this._fk = new Map());
-    let F = K.get(angle); if (!F) { if (K.size >= 16) K.clear(); K.set(angle, F = { scale: v.scale, at: now, next: null }); } else if (F.scale !== v.scale) { F.scale = v.scale; F.at = now; }   // (for each view, a split screen's too: when its zoom last changed, each frame while it moves; next: _nextFloor)
+    let F = K.get(angle); if (AHEAD.on) F = null; else if (!F) { if (K.size >= 16) K.clear(); K.set(angle, F = { scale: v.scale, at: now, next: null }); } else if (F.scale !== v.scale) { F.scale = v.scale; F.at = now; }   // (for each view, a split screen's too: when its zoom last changed, each frame while it moves; next: _nextFloor)
     if (!AHEAD.on && (!this.floors[key] || this.floors[key] === F.next)) {   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
       const held = now - F.at, k = held < .25 || F.next !== null ? this._floorScaled(r, F) : 0; if (k !== 0 && !(this.chunks && v.inv ? this._nextFloor(r, F, k, held) : held >= .25)) return;
     }
@@ -9153,14 +9155,15 @@ class TileMap {
   }
   /** queue every visible wall box. Call once per frame after drawFloor. */
   queueWalls(r) {
-    const view = r.view, T = this.T, [a, b, c, d] = this._seen(r, 40, 90), W = r.game._gl === null || r.gpu ? null : this._wallTurn(r), next = W !== null ? W.next : null, S = { view: W !== null ? W.view : view, m: null }; r._map = this;
-    S.m = this._wallSet(S.view, null); const N = next !== null ? this._wallSet(next, S.m) : null;
+    const view = r.view, T = this.T; let tall = 0; for (const k in this.types) tall = Math.max(tall, this.types[k].h || 0);
+    const under = Math.max(90, 40 - tall * view.bz), [a, b, c, d] = this._seen(r, 40, under), W = r.game._gl === null || r.gpu ? null : this._wallTurn(r), next = W !== null ? W.next : null, S = { view: W !== null ? W.view : view, m: null }; r._map = this;
+    S.m = this._wallSet(S.view); const N = next !== null ? this._wallSet(next) : null;
     let room = W !== null ? Math.ceil(W.n / 8) : 0, n = 0, ready = true;
     for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) {
       const id = this.cell(cx, cy); if (id <= 0) continue;
       const t = this.types[id], h = !t.slope && this.isFront(cx, cy, view) ? (t.cutH || 6) : t.h;   // (a slope is ground: never cut down, section 13c)
       const [sx, sy] = r.w(cx * T + T / 2, cy * T + T / 2, 0);
-      if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + 90) continue;
+      if (sx < -40 || sx > r.W + 40 || sy < -20 || sy > r.H + under) continue;   // (under: how far below the screen's edge the foot of the tallest may be, and its top in sight)
       n++; if (N !== null) { const e = this._boxOf(N, next, cx, cy, h); if (e.cv === null) { if (room-- > 0) e.cv = this._boxImage(r, next, e, cx, cy, t, h, false); else ready = false; } }
       r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, h, S), { occluder: true, top: h });
     }
@@ -9169,16 +9172,18 @@ class TileMap {
   // while the zoom glides (Game._gliding): the view the wall blocks' images are for, drawn scaled, the same for every block (images for two zooms side by side leave cracks between them); and the next, whose images are made
   // an eighth of the screen's a frame behind it, begun once the one in use is ZOOM_TURN off or the zoom has held still
   _wallTurn(r) {
-    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg; if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
-    let W = this._wt.of.get(key); if (!W) this._wt.of.set(key, W = { view: r.game._viewOf(v._base || v, G.z0), next: null, n: 64 });
-    const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR) { W.view = v; W.next = null; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;
+    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this.version + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
+    let W = this._wt.of.get(key);
+    if (!W) { if (this._wt.of.size >= 16) this._wt.of.clear(); const v0 = r.game._viewOf(v._base || v, G.z0); this._wt.of.set(key, W = { view: this._wcs && this._wcs.has(this._wallKey(v0)) ? v0 : v, next: null, n: 64, is }); }
+    const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR || W.is !== is) { W.view = v; W.next = null; W.is = is; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;   // (is: a map that has changed bakes them all again anyway: for the zoom there is now)
     if (W.next !== null) G.busy = true; return W;
   }
-  // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them); making room, the set in use (used) stays
-  _wallSet(view, used) {
-    const key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key); if (c) return c;
-    if (wc.size >= 4) for (const [k, q] of wc) if (q !== used) { wc.delete(k); break; }
-    wc.set(key, c = new Map()); return c;
+  // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them), and for as many as are drawn in a frame (at: when it was last asked for)
+  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''); }
+  _wallSet(view) {
+    const key = this._wallKey(view), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key);
+    if (!c) { if (wc.size >= 4) for (const [k, q] of wc) { if (wc.size < 4) break; if (_passes - q.at > 1) wc.delete(k); } wc.set(key, c = new Map()); }
+    c.at = _passes; return c;
   }
   _boxOf(m, view, cx, cy, h) {
     const idx = cy * this.w + cx; let e = m.get(idx); if (e && e.h === h) return e;
@@ -18348,7 +18353,7 @@ function prop(name, o = {}, ask = false) {   // (ask: r.prop's: none, in a drawi
   const d = PROP_DEFAULTS[name];
   if (!d) { warn('prop:' + name, 'unknown prop "' + name + '". Props: ' + Object.keys(PROP_DEFAULTS).join(', ')); return null; }
   const size = (o.size || 1) * (E.style.propSize || 1), color = o.color || d.color, key = name + ':' + size + ':' + color + ':' + (o.colors || '') + ':' + (o.variant || 0) + ':' + (o.open ? 1 : 0) + (o.broken ? 1 : 0) + ':' + (o.color2 || '') + ':' + (o.blossom || '') + ':' + (o.emblem || '') + ':' + (o.berries || '') + ':' + (o.flame || '') + (o.flameOut || '');
-  let p = _props.get(key); if (p) { p._at = _frames; return p; } if (ask && tooLate()) return null;
+  let p = _props.get(key); if (p) return _wanted(p); if (ask && tooLate()) return null;
   const W = Math.max(3, Math.round(d.w * size)), H = Math.max(3, Math.round(d.h * size)), t = tones(color), rnd = rng((o.variant || 0) * 97 + name.length * 13);
   const make = (fn) => { const c = mkCanvas(W, H), g = ctx2d(c); fn(g); return c; };
   const toSprite = c => { const g = c.getContext('2d'), data = g.getImageData(0, 0, W, H).data, runs = [], fl = mkCanvas(W, H), fg = ctx2d(fl); fg.save(); fg.scale(-1, 1); fg.drawImage(c, -W, 0); fg.restore(); for (let y = 0; y < H; y++) for (let x = 0; x < W;) { if (!data[(y * W + x) * 4 + 3]) { x++; continue; } let n = 1; while (x + n < W && data[(y * W + x + n) * 4 + 3]) n++; runs.push([x, y, n, 1]); x += n; } let mx = 0, my = 0; for (const r0 of runs) { mx += r0[0] + r0[2] / 2; my += r0[1]; } return { w: W, h: H, cv: c, fl, runs, isSprite: true, mx: runs.length ? mx / runs.length : W / 2, my: runs.length ? my / runs.length : H / 2 }; };
@@ -18435,8 +18440,7 @@ function prop(name, o = {}, ask = false) {   // (ask: r.prop's: none, in a drawi
   }
   const GLOW_AT = { lamp: [.5, .2, '#ffe8a0'], streetlamp: [.5, .13, '#ffe8a0'], lantern: [.5, .55, t.lt], crystal: [.5, .6, color] };
   p = { glowAt: GLOW_AT[name] || null, frames, glow, w: W, h: H, emissive: name === 'lamp' || name === 'crystal' || name === 'window' || name === 'lantern' || name === 'streetlamp', light: flames.length ? (name === 'crystal' ? color : name === 'lantern' ? t.lt : name === 'streetlamp' ? '#ffe0a0' : name === 'window' ? null : '#ffb060') : null };
-  _sweep(_props, PROP_CAP); p._at = _frames; _props.set(key, p);
-  return p;
+  _sweep(_props, PROP_CAP); _props.set(key, p); return _wanted(p);
 }
 E.prop = prop;
 /** the names of the built-in props for r.prop(name, x, y, z, opts) and E.prop(name, opts) */
