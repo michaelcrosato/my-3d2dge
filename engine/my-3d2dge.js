@@ -13413,7 +13413,7 @@ Object.assign(Mover.prototype, {
     if (this.stun > 0) this.stun = Math.max(0, this.stun - dt);
     if (this.onGround) { const sp = Math.hypot(this.vx, this.vy), k = Math.max(0, sp - (this.downed ? 500 : this.accel * .45) * dt) / (sp || 1); this.vx *= k; this.vy *= k; }
     const bf = !!this.breakfall && !!this._bfAir && this.downed && !this.onGround && this._bfAir(dt, jump);   // (thrown down, in the air: a press as it comes down, section 19f)
-    if (this.totter && !this.downed && this.stun > 1e-4 && this._toAt && this._toAt(dt, map)) return true;   // (shoved to a brink it hangs over it: section 28)
+    if (this._toAt && this._toAt(dt, map)) return true;   // (shoved to a brink it hangs over it: section 28)
     this._fall(dt, map);
     if (bf && this._bfLand(map)) return true;   // (its landing is a roll back onto its feet)
     if (this.downed && this.onGround && !this.inHazard) {
@@ -15415,7 +15415,87 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
- * 28. AILMENTS  (header to come)
+ * 28. AILMENTS  what ails him, and a body that shows it: shocked, frozen, held fast, reeling, afraid, blinded, sick, cold, asleep and more: one table of rules for the
+ *    bodies; for each a picture that is told from the others at thirty pixels with no tint and no spark; a skin (ice, stone, gold, soot, a ghost's) for a whole figure;
+ *    a blade thrown back off stone, a guard thrown open, a brink hung over.
+ *      if (bolt.hits(hero)) hero.ail('shocked');                          // .7 s; hero.ail('stuck', { time: 6 }), hero.ail('afraid', { from: ghost })
+ *      hero.update(dt, map, game.input);                                  // an E.Mover or an E.Platformer: he has of the stick and the buttons what it leaves him
+ *      if (hero.freed === 'frozen') sfx('shatter'); if (hero.struggled) sfx('rip');
+ *      if (input.pressed('attack') && !(hero.ailing && !hero.ailing.hands)) sword.start();
+ *      rig.update(dt, hero.rigState({ attack: sword.state, recoil: sword.recoiling }));
+ *    A figure that is no body of the engine's (a foe of a game's own, another player's) is only told the words:
+ *      rig.update(dt, { x, y, z, vx, vy, facing, dizzy: foe.stunned, cold: foe.chill / 5, frozen: foe.ice, skin: foe.ice > 0 ? 'ice' : null });
+ *    THE WORDS  each a number from 0 to 1, how much of it there is or is left, so it travels; true is 1; at 0, or left out, it is over, and he comes out of it by himself.
+ *    Down to about a third the picture is whole, below that it lets go of him with the number. After each word, its beats and their seconds.
+ *     He is taken whole, his feet too:
+ *      frozen      he stands, runs, swings or falls as he was in the step it came: no breath, no blink, no cloth, to the bit, wherever he is put and however he is turned.
+ *                  Under .3 he trembles by a pixel, and he jolts where something takes a piece of it at once (the number falls faster than 1.5 a second). When it goes he
+ *                  bursts out, arms flung, and shudders (breakOut: burst .13, shudder .32, settle .14), his legs already his own. It costs less than standing does
+ *      shocked     flung out in an X, jerking twice in a tenth of a second: jerk .05, jolt .05; under a quarter he sags
+ *      lifted      hung in the air by nothing, his head back, his limbs dangling: held. How high is the state's z
+ *      asleep      he nods, catches himself, goes to his knees and over on his side: nods .8, sinks .5, tips .4, sleeps. asleep: 'sleeps' has him lie there at once. When it
+ *                  goes he starts up onto his feet (wakeUp: start .16, props .16, up .28)
+ *      tottering   on one foot over a brink, his arms going round, further over the less is left of it: wheel. totterDir: where the drop is, radians from the way he faces (0)
+ *      thrownOpen  arms flung wide, his weight on his back foot, then his chest bare, reeling: flung .24, open; in the last tenth of it he comes back in
+ *      stuck       he leans against what has him by the feet, and wrenches at it, to one side and the other: strain. Where something takes a piece of it at once he pulls;
+ *                  else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch .26)
+ *     He goes where he goes, his legs the walk's, but it has his trunk, and his arms unless he strikes:
+ *      dizzy       reeling: his trunk goes round over his feet, his arms hang out, his head comes a beat behind: round 1.28
+ *      afraid      he cowers, arms over his head; and as he runs (from 5 a second up) his arms are up and he looks back over one shoulder and the other: cower
+ *      deafened    both hands on his ears, his head down between them: held
+ *     Worn over all he does; they step back for a blow, an aim, a cast, a thing in his hands and a hit, and are there again after it:
+ *      blinded     a forearm over his eyes, the other hand feels ahead of him: feel 1.7
+ *      entranced   the sleepwalker's arms, his head to one side: walks 2.4
+ *      sick        bent over a hand on his belly: bent 1.5; and where he stands with .3 of it or more he heaves: swell .22, heave .3, again .34, up .3
+ *      coughing    bent by each cough, a fist at his mouth: cough .2, cough2 .2, cough3 .26, breath .9
+ *      cold        he hugs himself and shivers, the harder the more there is of it, and stamps where he stands: shiver 1.1, breath .5
+ *      hot         he wipes his brow with a forearm, flings it off, and pants: wipe 1, fling .26, pant 1.1
+ *      wet         arms held off from him, dripping; where he stands he shakes himself like a dog: drips 1.4, gather .16, shake .62, settle .24
+ *     And, of the same make, no ailments: praying (kneels 2) and begging for his life (pleads .9, bows .35, rises .4), as long as they are said or by rig.act('begging');
+ *      recoil, 1 dying away to 0 in .28 s (-1: the other way round), his weapon arm thrown back over his shoulder off something hard: thrown .14, back .14.
+ *    Say all he has: the one with the highest rank in E.AILMENTS shows. A fall (down), a death and a dodge go before all of them. In a crowd they do not go round in step.
+ *    CUES  a figure tells each beat as it begins (rig.events, section 11l): { type: 'beat', name: 'sick', beat: 'heave' }: his breath at cold's breath, drops at wet's shake, a
+ *    sound at each cough, splinters at breakOut's burst.
+ *    LESS MOTION  the shock is a slow tremble and the ice shakes less where the player asked for it (game.reduceMotion, the Reduce motion of the settings); E.style.calm (true or
+ *    false) says so over that.
+ *    THE RULE  hero.ail(name, o) puts it on him; o.time: its seconds (the table's; Infinity: until it is taken off); o.from: what it is from; o.k: how strong, to 1. Had already, it lasts as
+ *    the longer of the two. hero.ail(name, null) takes it off, hero.ail(null) all of them, as respawn() and place() do. hero.ails(name): what is left, 1 to 0. hero.ailing: null, or what all
+ *    of them together leave him: { name, whole, pace, turn, jump, hands, sway }. freed: the name of the one that ended in this step, or null. freedBy: 'time', 'struggle' (most of it was),
+ *    'hit' or 'let go'. struggled: true on the step a press, or the stick thrown over, takes a piece of one.
+ *    A knock lands on him as on anyone, and his mercy time runs on. One that takes him whole ends what he was doing (an action, a climb, a glide, a seat) and refuses every move until it is
+ *    over; it has him lie on where he is down; a knock that throws him down ends it.
+ *    THE TABLE  E.AILMENTS[name] = { rank, ... }, what is left out is as if he had nothing:
+ *      rank            of several, the higher shows and leads
+ *      time            its seconds, where ail says none (2)
+ *      whole           true: he has no control at all. keeps: the share of his speed he then slides on with (0)
+ *      pace, turn      the share of his speeds, and of how fast he turns (1)
+ *      jump, hands     false: he cannot: no jump, no dodge; no swing, guard, aim or use, and nothing taken up
+ *      drops           true: what he carries falls
+ *      sway            radians the stick wanders by, to and fro (from the side: he stops and staggers on)
+ *      goes            -1: he runs from what it is from, whatever the stick says, along walls and brinks and not over them, and where there is no way he stands and cowers. 1: he walks to it
+ *      struggle        the share of it that a press takes off (jump, attack, dodge, use, interact, block; an intent's jumpPressed or struggle), and the stick thrown to its other side
+ *      hit             the share a knock takes off (1: a knock ends it)
+ *      floats          how far over where he stood it holds him
+ *      after           seconds after its end in which he is still coming to
+ *      state           the word his figure is told, if not its own name: another's ('stuck'), an object of words, or (left, hero) => words
+ *      skin, creeps    what he is drawn through, and the seconds that takes to come up him
+ *    As it comes: frozen 2.5 s, whole, keeps .7, struggle .09, hit .34, in ice; petrified 4, whole, in stone; shocked .7, whole, drops; lifted 2, whole, drops, floats 13; asleep 5, whole, drops,
+ *    hit 1, after .5; tottering .55, whole; thrownOpen 1, whole; stuck 4, whole, struggle .13; dizzy 2.2, pace .4, turn .4, sway 1.1, no jump, no hands, struggle .06; afraid 2.5, goes -1, drops,
+ *    no jump, no hands, hit .5; deafened 1.6, pace .55, sway .35, no hands; blinded 2.5, pace .5, turn .6, sway .5; entranced 4, goes 1, pace .45, turn .5, no jump, no hands, hit 1; sick 5,
+ *    pace .6; coughing 2.5, pace .7; cold 4, pace .7; hot 6, pace .9; wet 6. Other numbers: change the entry.
+ *    from is a thing ({ x, y }, followed as it moves), or a way it drives him (an angle, [dx, dy]; from the side -1 or 1). With none, one afraid cowers where he is.
+ *    A SKIN  skin: 'ice' draws him through that material: each of his colours by how light it is, so his folds, his face and his outline stay. skinK, 0 to 1: how far up him it has come,
+ *    from the feet, a part at a time (1). As an option of E.Humanoid it is for good: a statue. E.SKINS: ice, stone, gold, soot, ghost, and your own ({ ramp, k, eyes }). A petrified guard:
+ *    { frozen: true, skin: 'stone' }; that a ghost is seen through is its actor's alpha. E.skinned(name, k, fn): anything else, drawn so.
+ *    THROWN BACK  sword.recoil() (E.Attack, E.Combo) as a swing meets stone or a shield: the swing is over and he is busy for .28 s; sword.recoiling, 1 to 0, is the state's recoil.
+ *    THROWN OPEN  a guard that has only so much in it: guardMax (section 19x). Or hero.ail('thrownOpen') by a rule of yours.
+ *    TOTTERING  totter (true, an option of E.Mover): a light knock that would take him over a brink deeper than dropMin (8) leaves him hanging over it for totterTime (.55 s). The stick held
+ *    away from the drop for a seventh of a second saves him; another blow, or the end of it, sends him over. Without the option he goes over as ever.
+ *    WHAT IS THE GAME'S  what a status costs, who can have it and how often; its sounds and sparks; the web, the block of ice, the breath in the cold. A web of your own, and a cold river:
+ *      E.AILMENTS.webbed = { rank: 11.5, time: 8, whole: true, struggle: .1, state: 'stuck' };
+ *      if (web.touches(hero)) hero.ail('webbed'); if (hero.freed === 'webbed') web.tear();
+ *      if (hero.swimming) hero.ail('wet'); else if (hero.ails('wet') && night) hero.ail('cold', { time: 1, k: .6 });
+ *    In a section of its own: a copy whose game says none of these words can drop it.
  * ============================================================================= */
 /** E.AILMENTS: what can ail a body, by name: hero.ail(name). An entry of your own is one more: E.AILMENTS.webbed = { rank: 11.5, whole: true, time: 6,
  *  struggle: .1, state: 'stuck' } (its fields: section 28's THE TABLE) */
@@ -15486,7 +15566,7 @@ const SPARK = [{ h: [0, 0, .96], t: [-.24, .08, .14], g: [.12], n: [-.6, .1], R:
 const SAG = { h: [-.06, 0, .64], t: [.5, .05, 0], g: [0], n: [1, .1], R: [.22, .2, -.92], L: [.3, .18, -.88], r: [.24, .22, 0], l: [-.34, .2, .05], b: [.5, .4, -.75], y: [0, -.3] };
 ACTIONS.shocked = { word: whole('shocked'), instead: ['hurt'], rank: 'hit', fade: .04, out: .18, loop: true, beats: [['jerk', .05], ['jolt', .05]],
   pose(J, w, rig, A) {
-    const v = much(A, 'shocked'), B = numbersOf(J, rig.o), P = mixed(SPARK[0], SPARK[1], calm() ? .5 + .3 * Math.sin(rig.t * 9) : clamp(.5 - .6 * Math.sin((A.all * 2 + .06) * Math.PI), 0, 1));
+    const v = much(A, 'shocked'), B = numbersOf(J, rig.o), P = mixed(SPARK[0], SPARK[1], calm() ? .5 + .3 * Math.sin(rig.t * 9) : clamp(.5 - .6 * Math.sin(rig.t * 20 * Math.PI), 0, 1));
     lay(J, rig, mixed({ ...B, ...P }, SAG, easeW(clamp(1 - v / .25, 0, 1)))); face(rig, 'shout');
   } };
 
@@ -15550,7 +15630,7 @@ ACTIONS.coughing = { word: worn('coughing'), rank: 'work', fade: .1, out: .2, lo
 ACTIONS.cold = { word: worn('cold'), rank: 'gesture', fade: .22, out: .22, loop: true, beats: [['shiver', 1.1], ['breath', .5]],
   pose(J, w, rig, A) {
     const m = much(A, 'cold'), v = clamp(m * 2.5, 0, 1), o = rig.o, B = numbersOf(J, o), go = goes(A.s, o), t = rig.t, q = Math.sin(t * 56) * (.35 + .65 * m), rub = .1 * Math.sin(t * 10), st = Math.max(0, Math.sin(t * 5.3)) * (1 - go) * m, lf = Math.sin(t * 2.65) > 0;
-    const P = { ...B, h: [B.h[0], B.h[1] + .035 * q, B.h[2] - .06 - .05 * m], t: [B.t[0] + .16, .05 * q, .07 * q], n: [.6, .06 * q], R: [.24, -.8, -.02 + rub], L: [.3, -.78, -.16 - rub], er: [1, .2, -.9], el: [1, .2, -1], b: [.2, .9, .2], y: [0, -.3] }; if (go < 1) { P.r = V3.lerp([.05, .12, lf ? .17 * st : 0], B.r, go); P.l = V3.lerp([-.03, .12, lf ? 0 : .17 * st], B.l, go); }
+    const P = { ...B, h: [B.h[0], B.h[1] + .035 * q, B.h[2] - .06 - .05 * m], t: [B.t[0] + .16, .05 * q, .07 * q], n: [.6, .06 * q], R: [.24, -.8, -.02 + rub], L: [.3, -.78, -.16 - rub], er: [1, .2, -.9], el: [1, .2, -1], b: [.3, -.25, -.9], y: [0, -.3] }; if (go < 1) { P.r = V3.lerp([.05, .12, lf ? .17 * st : 0], B.r, go); P.l = V3.lerp([-.03, .12, lf ? 0 : .17 * st], B.l, go); }
     lay(J, rig, mixed({ er: ELB, el: ELB, ...B }, P, v)); const up = v * (.5 + .7 * m); for (const k of ['shL', 'shR', 'elbowL', 'elbowR', 'handL', 'handR']) J[k] = V3.add(J[k], [0, 0, up]); J.head = V3.add(J.head, [0, 0, -.8 * v]);
   } };
 
@@ -15576,7 +15656,7 @@ ACTIONS.wet = { word: worn('wet'), rank: 'gesture', fade: .18, out: .16, loop: t
 /* blinded */
 ACTIONS.blinded = { word: worn('blinded'), rank: 'work', fade: .09, out: .2, loop: true, beats: [['feel', 1.7]],
   pose(J, w, rig, A) {
-    const v = full(much(A, 'blinded')), o = rig.o, B = numbersOf(J, o), a = Math.sin(A.u * TAU), c = Math.cos(A.u * TAU);
+    const v = full(much(A, 'blinded')), o = rig.o, B = numbersOf(J, o), a = Math.sin(rig.t * 3.7), c = Math.cos(rig.t * 3.7);
     const P = { ...B, h: [B.h[0] - .04, B.h[1], B.h[2] - .07], t: [B.t[0] - .1, .05 * a, -.24 + .26 * a], n: [-.02, .08 * a], R: [.9, .06 + .42 * a, .02 + .12 * c], b: [.7, .5 * a, -.3] };
     lay(J, rig, mixed(B, P, v)); toHead(J, o, 0, [1.15, -.55, .2], [.7, 1.2, .25], v); face(rig, 'wince');
   } };
@@ -15599,7 +15679,7 @@ const NOD = { ...HUNG, h: [0, 0, .96], t: [.16, 0, 0], n: [1.05, 0], r: [.07, .2
 const KNELT = { ...HUNG, ...DOWNKNEE, h: [.12, 0, .56], t: [.3, -.2, 0], n: [1, -.3], r: [-.36, .2, .04], l: [-.36, .2, .04], y: [0, -.4] }, SITS = { ...KNELT, h: [.06, .03, .53], t: [.3, -.42, 0], n: [.95, -.7], l: [.16, .02, .05], r: [-.22, .28, .04], kl: [1, 0, .3], kr: [1, .2, 0] }, TIPS = { ...KNELT, kr: [.6, .3, .9], kl: [1, -.1, .5], l: [.16, -.06, .05], r: [.06, .42, .04], h: [.02, .1, .34], t: [.3, -.95, 0], n: [.6, -1.1], L: [.3, .62, -.45], R: [.4, 0, -.6] };
 const CURL = { ...HUNG, h: [-.02, .26, .18], t: [.18, -1.34, 0], n: [.7, -1.2], R: [.62, -.1, -.24], L: [.7, .1, .3], r: [.2, .84, .12], l: [.12, -.94, .04], kr: [1, -.2, .5], kl: [1, .4, .3], y: [0, -.2], b: [.6, .7, .05] };
 const sleeps = (J, rig, P, lies) => { lay(J, rig, P); if (lies > 0) { const o = rig.o, H = J.hipC; J.hipL = V3.lerp(J.hipL, V3.add(H, [0, 0, -o.hipHalf]), lies); J.hipR = V3.lerp(J.hipR, V3.add(H, [0, 0, o.hipHalf]), lies); limb(J, o, 2, J.footL, [P.kl[0], -P.kl[1], P.kl[2]]); limb(J, o, 3, J.footR, P.kr); offFloor(J, 2, .5); offFloor(J, 3, .5); } };   // (on its side one hip lies over the other)
-ACTIONS.asleep = { word: (v, s) => !tops('asleep', s) ? null : typeof v === 'string' ? { beat: v } : {}, instead: ['hurt'], rank: 'hit', fade: .2, out: .16, beats: [['nods', .8], ['sinks', .5], ['tips', .4], ['sleeps', .5]],
+ACTIONS.asleep = { word: (v, s) => !tops('asleep', s) ? null : typeof v === 'string' ? { beat: v } : WHO._alL ? { beat: 'sleeps' } : {}, instead: ['hurt'], rank: 'hit', fade: .2, out: .16, beats: [['nods', .8], ['sinks', .5], ['tips', .4], ['sleeps', .5]],
   pose(J, w, rig, A) {
     const u = A.u, b = A.beat, br = Math.sin(rig.t * 1.7), B = { ...numbersOf(J, rig.o), ...KN }, C = { ...CURL, h: [CURL.h[0], CURL.h[1], CURL.h[2] + .012 * br], t: [CURL.t[0], CURL.t[1] + .03 * br, 0] };
     const P = b === 'nods' ? along(B, [[0, B], [.42, { ...KN, ...NOD }], [.5, { ...KN, ...CATCH }, ease.outQuad], [.62, { ...KN, ...CATCH }], [1, { ...KN, ...SINK }, ease.inQuad]], u) : b === 'sinks' ? along({ ...B, ...SINK }, [[0, { ...KN, ...SINK }], [.75, KNELT, ease.inQuad], [1, KNELT]], u) : b === 'tips' ? along({ ...B, ...KNELT }, [[0, KNELT], [.36, SITS], [.68, TIPS, u => u], [1, C, ease.outQuad]], u) : C;
@@ -15651,7 +15731,7 @@ const TORN = { er: ELB, el: ELB, h: [.24, 0, .76], t: [.8, .1, .3], g: [0], n: [
 ACTIONS.tearFree = { beats: [['torn', .1], ['catch', .26]], rank: 'hit', until: NEVER, fade: .05, out: .1,
   pose(J, w, rig, A) { const B = numbersOf(J, rig.o), X = own(TORN, B, goes(A.s, rig.o)); lay(J, rig, A.beat === 'torn' ? X : mixed(X, { er: ELB, el: ELB, ...B }, ease.inOut(A.u))); } };
 const PROP = { ...CURL, h: [-.02, .2, .25], t: [.42, -.72, .1], n: [-.1, -.2], L: [.2, .72, -.62], R: [.6, .1, -.5], r: [.3, .62, 0], l: [.1, -.6, .05], kr: [.6, .3, .9], kl: [.5, 0, 1], y: [0, .3] }, RISES = { ...HUNG, ...KN, h: [.04, 0, .62], t: [.62, 0, 0], n: [.1, 0], R: [.5, .3, -.6], L: [.2, .5, -.7], r: [.34, .22, 0], l: [-.34, .22, .06], y: [0, .2] };
-ACTIONS.wakeUp = { beats: [['start', .16], ['props', .16], ['up', .28]], rank: 'hit', until: NEVER, fade: .06, out: .1,
+ACTIONS.wakeUp = { beats: [['start', .16], ['props', .16], ['up', .28]], rank: 'hit', until: NEVER, fade: .08, out: .1,
   pose(J, w, rig, A) { const B = { ...numbersOf(J, rig.o), ...KN }, go = goes(A.s, rig.o); lay(J, rig, along(B, [[0, own(PROP, B, go)], [.4, own(PROP, B, go)], [.66, own(RISES, B, go)], [1, B]], A.all)); if (A.all < .4) face(rig, 'shout'); } };
 const AFTER = { stuck: 'tearFree', asleep: 'wakeUp' };
 
@@ -15666,7 +15746,8 @@ const moved = (rig, s) => {
 };
 HOOKS.ails = function (dt, s) {
   WHO = this; const sk = s.skin !== undefined ? s.skin : this.o.skin; this._skN = sk || null; this._skK = sk ? s.skinK === undefined ? 1 : clamp(+s.skinK || 0, 0, 1) : 0; let F = this._fz; const M = this._alW;
-  if (!F && !M && !s.frozen && !s.stuck && !s.asleep) return false;
+  if (!this._alU) { this._alU = true; if (!F) return false; }   // (its first step: it has no pose yet to be caught in)
+  if (!F && !M && !s.frozen && !s.stuck && !s.asleep) return false; if (!s.asleep) this._alL = false; else if (dt > .1) this._alL = true;   // (snapped to sleep, it lies)
   const gone = s.down > 0 || s.pose === 'die' || s.pose === 'down', v = s.frozen === true ? 1 : +s.frozen || 0;
   if (v > 0 && !gone && dt <= .1) {
     if (!F) { F = this._fz = { J: this.J, spin: this.spin, tilt: this.mocapTilt || null, down: this.downW || 0, v, t: 0, k: 0 }; this._unroll = null; this.events = []; }
@@ -15725,7 +15806,7 @@ HOOKS.creeps = (rig, ops) => { const top = rig.o.hipZ + rig.o.torso + rig.o.head
 const HOLD = 1e-5, HANDS = new Set(['attack', 'block', 'interact', 'use', 'pull', 'twirl', 'dive', 'dodge', 'dash', 'fire', 'bomb', 'aim', 'throw']), PRESSES = ['jump', 'attack', 'dodge', 'dash', 'interact', 'use', 'block', 'fire'], NOTHING = Object.freeze({ move: Object.freeze([0, 0]) }), LEGS = ['run', 'walk', 'sprintSpeed', 'sneak', 'crawlSpeed'];
 const known = name => { const e = AILMENTS[name]; if (!e) warn('ail:' + name, 'no ailment "' + name + '". E.AILMENTS has: ' + Object.keys(AILMENTS).join(', ')); return e; };
 const seen = (name, e) => typeof e.state === 'string' ? e.state : name;
-const ails = {
+Object.assign(Mover.prototype, {
   // hero.ail
   _alOn(name, o) {
     if (name === null) { if (!this._al) return false; for (const n of [...this._al.keys()]) this._alOff(n, 'let go'); return true; }
@@ -15733,7 +15814,7 @@ const ails = {
     const e = known(name); if (!e || this.heldBy) return false; if (typeof o === 'number') o = { time: o }; o = o || {};
     const time = o.time !== undefined ? +o.time : e.time === undefined ? 2 : e.time, k = o.k === undefined ? 1 : clamp(+o.k || 0, 0, 1); if (!(time > 0 && k > 0)) return false;
     const L = this._al || (this._al = new Map()); let A = L.get(name); const again = !!A;
-    if (!A) L.set(name, A = { name, e, time, left: 1, k: 0, from: null, age: 0 }); else if (!(A.time === Infinity) && time >= A.time * A.left) { A.time = time; A.left = 1; }   // (told again: the longer of the two)
+    if (!A) L.set(name, A = { name, e, time, left: 1, torn: 0, k: 0, from: null, age: 0 }); else if (!(A.time === Infinity) && time >= A.time * A.left) { A.time = time; A.left = 1; }   // (told again: the longer of the two)
     A.k = Math.max(A.k, k); if (o.from !== undefined && o.from !== null) A.from = o.from; if (e.over) A.dir = this._alWay(A, 1);
     if (e.whole && !again) this._alTake(e); if (e.floats && !again) A.z = this.z + e.floats * (this.size || 1);
     if (e.drops && this.holding && this._gbLet) this._gbLet(this.holding, 0, 0, 20);
@@ -15770,7 +15851,7 @@ const ails = {
   _alStep(step, dt, map, ctl, more) {
     /** struggled: true on the step a press, or the stick thrown to its other side, took something off what holds it (section 28): a thread tears */
     this.freed = this.freedBy = null; this.struggled = false; const side = !this._letGo, S0 = this._alS;
-    const told = this._alRead(ctl, more, side, dt); if (this._al) for (const A of [...this._al.values()]) if (told.n && A.e.struggle) { A.left -= A.e.struggle * told.n / Math.max(.2, A.k); this.struggled = true; if (A.left <= 1e-6) this._alOff(A.name, 'struggle'); }
+    const told = this._alRead(ctl, more, side, dt); if (this._al) for (const A of [...this._al.values()]) if (told.n && A.e.struggle) { const q = A.e.struggle * told.n / Math.max(.2, A.k); A.left -= q; A.torn += q; this.struggled = true; if (A.left <= 1e-6) this._alOff(A.name, 'struggle'); }
     const S = this._alS, f0 = this.facing, keep = {}; if (!S) { if (this._al && !this._al.size && !this.freed) this._al = null; this._alIn = true; try { step.call(this, dt, map, ctl, more); } finally { this._alIn = false; } return this; }
     const pc = S.whole || told.stands ? 0 : S.pace, mine = !(this.stun > (side ? dt : 0) + 1e-4), up = S.whole ? this._alUp() : null; let c = ctl;
     if (S.whole) { c = NOTHING; if (this.downed && this.onGround) this._knL = Math.max(this._knL || 0, dt * 2); if (mine) { this.stun = side ? dt + HOLD : HOLD; if (side) this._knS = false; else if (this.mercy > 0 && !this.downed) this.mercy = Math.max(0, this.mercy - dt); } } else c = this._alCtl(ctl, told, S, side);
@@ -15780,7 +15861,7 @@ const ails = {
     if (up !== null && this._peak !== undefined) this._peak = this.z;
     if (!side && S.turn < 1 && !S.whole && !this.action) this.facing = f0 + angDiff(f0, this.facing) * S.turn;
     if (this._alAft > 0) this._alAft -= dt;
-    for (const A of this._al ? [...this._al.values()] : []) { A.age += dt; if (A.time < Infinity) A.left -= dt / A.time; if (A.left <= 1e-6) this._alOff(A.name, 'time'); }
+    for (const A of this._al ? [...this._al.values()] : []) { A.age += dt; if (A.time < Infinity) A.left -= dt / A.time; if (A.left <= 1e-6) this._alOff(A.name, A.torn > .4 ? 'struggle' : 'time'); }   // (he had most of it off himself: the last of it went by the way)
     if (this._al) this._alSum(); return this;
   },
   // where one that is held up in the air hangs, or null
@@ -15820,7 +15901,7 @@ const ails = {
     const kp = e.keeps || 0; if (this._letGo) {
       const pk = this.onGround || this.action || this.wall || this.gliding ? this.z : Math.max(this._peak, this.z), act = this.action && this.action !== this._knUp; if (act) { this._letGo(); if (this.z > (this.groundZ || 0) + .5) this.onGround = false; } if (this._acEnd && !this.downed) { this._acEnd(); this._acC = this._acSk = this._acBk = 0; this.jumpN = 0; this.slammed = this.bonked = false; } if (this.seated && this._seOff) this._seOff(true); if (this.wall) this.onGround = false;
       this.wall = this.hanging = this.onPole = this.onRail = this.onLadder = this.bonking = null; this.gliding = this.crouch = this.sprinting = this._leap = false; this._jb = this._coy = 0; if (this.swinging) this.release(); this._peak = pk; this.vy *= kp;
-    } else { this._travLoose(); this.climbing = false; this.dashing = 0; this._cut = true; } this.vx *= kp;
+    } else { this._travLoose(); Object.assign(this, { climbing: false, dashing: 0, _cut: true }); } this.vx *= kp;
   },
   // over the brink, the way it leaned
   _alOver(a) { this.vx = Math.cos(a) * 95; if (this._letGo) this.vy = Math.sin(a) * 95; this._alAft = .3; },
@@ -15829,17 +15910,15 @@ const ails = {
     const w = {}; let sk = null; for (const A of this._al.values()) { const e = A.e, st = e.state, v = Math.max(.001, A.left * A.k); if (typeof st === 'function') Object.assign(w, st(v, this, A)); else if (st && typeof st === 'object') Object.assign(w, st); else w[st || A.name] = Math.max(w[st || A.name] || 0, v);
       if (e.over) { const d = angDiff(this._letGo ? this.facing : this.facing > 0 ? 0 : Math.PI, A.dir); if (d) w.totterDir = d; } if (e.skin && (!sk || e.rank > sk.e.rank)) sk = A; }
     if (sk) { w.skin = sk.e.skin; const c = sk.e.creeps || 0; if (c > 0 && sk.age < c) w.skinK = sk.age / c; } if (this._alS && this._alS.whole) w.lookAt = null; return w;
-  }
-};
-Object.assign(Mover.prototype, ails, {
+  },
   // a shove along the ground, about to take it past a brink: it stops there and hangs over it (true: it took the step)
   _toAt(dt, map) {
-    if (!map || !map.groundAt || this.z - (this.groundZ || 0) > 7 || this.holding || this.swimming) return false; const sp = Math.hypot(this.vx, this.vy); if (sp < 12) return false; const c = this.vx / sp, n = this.vy / sp, r = this.r || 5, deep = this.dropMin === undefined ? 8 : this.dropMin;
+    if (!this.totter || this.downed || !(this.stun > 1e-4) || !map || !map.groundAt || this.z - (this.groundZ || 0) > 7 || this.holding || this.swimming) return false; const sp = Math.hypot(this.vx, this.vy); if (sp < 12) return false; const c = this.vx / sp, n = this.vy / sp, r = this.r || 5, deep = this.dropMin === undefined ? 8 : this.dropMin;
     const at = d => map.groundAt(this.x + c * d, this.y + n * d, .5, this.z, this.step), g = at(0), far = Math.max(1, sp * dt) + r * .4; if (this.z - g > 7 || g - at(far) < deep) return false; let q = 0; while (q < far && g - at(q + .5) < deep) q += .5;   // (as far as there is floor under its middle)
     this.x += c * q; this.y += n * q; this.z = g; this.onGround = true; this.groundZ = g; this.vx = this.vy = this.vz = 0; this._peak = g; this.stun = 0; this.hitWall = false; return this.ail('tottering', { time: this.totterTime === undefined ? .55 : +this.totterTime, from: Math.atan2(n, c) });
   }
 });
-Object.assign(Platformer.prototype, ails);
+for (const k of Object.keys(Mover.prototype)) if (k.startsWith('_al')) Platformer.prototype[k] = Mover.prototype[k];   // (and the side views' body by the same)
 }
 /* ---- 28 ends ---- */
 
