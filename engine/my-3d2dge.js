@@ -12118,7 +12118,7 @@ Object.assign(ACTIONS, {
  *    HOW BIG, HOW HEAVY  Both are measured by their figures (body.rig, or o.rig and o.otherRig: an E.Humanoid each), else by their h: his hands and his foot go to where its collar, belt and chest are, no higher than
  *    he reaches. One half his size goes up as well as one of 1.6; what is heavy is slower off the floor, flies less far, is lifted less high on the blade (by their masses where it says one, else by their sizes: .7 to
  *    1.6 times as long). None of them refuses anybody: a brute he can not lift is the game's no, before it plays. lump: true, or an other whose rig is no Humanoid: it is no person (a slime, a keg), and is
- *    struck, trodden on, lifted and thrown by its r and h (boot, pin, heave, E.aloft, hurl).
+ *    struck, trodden on, lifted and thrown by its r and h (boot, pin, heave, E.aloft, hurl). lump: false, it is a person all the same (one drawn by a rig of the game's own), measured by its h.
  *    THE WORDS  pair and paired of the rig's state name the one he does and the one it is done to, pairU and pairedU how far through it is, 0 to 1 by the seconds above. rigState() and otherState() say them, with the
  *    contacts of his hands, and older words beside them for a figure that has no such pose. They are all a picture needs, on another screen too. They are the whole body's: hold, hurt, lie and the poses of the moves
  *    wait under them.
@@ -12198,7 +12198,7 @@ Object.assign(ACTIONS, {
 });
 // what a body measures: its figure's proportions and size, where there is one to look at (o.rig, o.otherRig, or its own rig), else the default figure at its height. lump: it is no person (a rig without hips, or the game says so: a slime, a keg), taken by its r and h
 const PLAIN = { legUpper: 6, legLower: 6, hipZ: 11.6, hipHalf: 1.9, torso: 8, shoulderHalf: 3.3, neck: 1.2, headR: 3.4, armUpper: 4.6, armLower: 4.6, torsoW: 3, weapon: 'sword', bladeLen: 11 };
-const measure = (b, rig, lump) => { const r = rig || b.rig, fig = r && r.o && r.o.hipZ, k = b._su || (fig ? r.o.size || 1 : (b.h || 32) / 32); return { o: fig ? r.o : PLAIN, k, lump: lump || (r && !fig) ? { r: (b.r || 5) * .85, h: b.h || 10 } : null }; };
+const measure = (b, rig, lump) => { const r = rig || b.rig, fig = r && r.o && r.o.hipZ, k = b._su || (fig ? r.o.size || 1 : (b.h || 32) / 32); return { o: fig ? r.o : PLAIN, k, lump: lump !== false && (lump || (r && !fig)) ? { r: (b.r || 5) * .85, h: b.h || 10 } : null }; };
 // how much longer the other is in his hands than one like himself: by their masses where it says one, else by their sizes
 const weighs = b => (b._ms !== undefined ? b._ms : Object.prototype.hasOwnProperty.call(b, 'mass') ? +b.mass || 0 : 0), heavyOf = (b, v, me, it) => clamp(Math.sqrt(weighs(v) ? weighs(v) / (weighs(b) || 1) : ((it.lump ? it.lump.h / 32 : it.k) / me.k) ** 2), .7, 1.6);
 // along a track, [[when, [ahead, aside, up, turned], its ease], ...]. round: its first step goes about the other, not through him ('past': beside one that lies)
