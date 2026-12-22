@@ -20,8 +20,8 @@ const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => w
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-9) => Math.abs(a - b) <= e, EAST = [1, 0], SOUTH = [0, 1], NORTH = [0, -1], off = (a, b) => Math.abs(((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI);
 /** open ground 40 cells by 24 (16 units a cell): a wall 90 high along row 4 (y 64 to 80), and along row 14 (y 224 to 240) one
- *  from column 10 to 19 (x 160 to 320) and a low one, o.low high (20), from column 24 to 33 (x 384 to 544) */
-const yard = ({ low = 20 } = {}) => new E.TileMap({ rows: Array.from({ length: 24 }, (_, r) => r === 4 ? '#'.repeat(40) : r === 14 ? '.'.repeat(10) + '#'.repeat(10) + '....' + 'l'.repeat(10) + '.'.repeat(6) : '.'.repeat(40)), legend: { '#': 1, l: 2 }, types: { 1: { h: 90 }, 2: { h: low } } });
+ *  from column 10 to 19 (x 160 to 320), a pillar two wide (x 64 to 96) and a low one, o.low high (20), from column 24 to 33 (x 384 to 544) */
+const yard = ({ low = 20 } = {}) => new E.TileMap({ rows: Array.from({ length: 24 }, (_, r) => r === 4 ? '#'.repeat(40) : r === 14 ? '....##....' + '#'.repeat(10) + '....' + 'l'.repeat(10) + '.'.repeat(6) : '.'.repeat(40)), legend: { '#': 1, l: 2 }, types: { 1: { h: 90 }, 2: { h: low } } });
 const body = (o, at = [200, 160]) => new E.Mover(Object.assign({ x: at[0], y: at[1], r: 5 }, o));
 /** n steps of c, an intent or i => one; each(i) after every one */
 const go = (m, map, n, c = {}, each = () => {}) => { for (let i = 0; i < n; i++) { m.update(DT, map, typeof c === 'function' ? c(i) : c); each(i); } return m; };
@@ -78,6 +78,7 @@ console.log('5. out of cover');
   check('from past the wall\'s end, facing what he aims at', L[k].at && L[k].at[0] < 160 && off(L[k].f, Math.atan2(100 - L[k].y, 120 - L[k].x)) < .15, L[k].at && L[k].at.map(f1).join(', ')); check('the wall\'s peek gives way to it', L.every(l => l.peek === undefined || l.out === 0));
   const tap = shoot(hide({}, [172, 252]), [120, 100, 10], 3), t = tap.findIndex(l => l.loosed); check('a tap waits till he is out as well', t > 0 && Math.abs(tap[t].out) >= .8, `step ${t}`);
   const right = shoot(hide({}, [308, 252]), [380, 100, 10]), r = right.findIndex(l => l.loosed); check('past the other end the same, to its other side', r > 0 && right[r].out * L[k].out < 0 && right[r].at[0] > 320);
+  const two = x => { const P = shoot(hide({}, [80, 252]), [x, 100, 10]), q = P.find(l => l.loosed); return q ? q.at[0] - q.x : 0; }; check('behind a pillar, out at the end his aim is nearer to', two(20) < -7 && two(140) > 7, `${f1(two(20))}, ${f1(two(140))}`);
   const mid = shoot(hide({}, [240, 252]), [240, 100, 10]); check('in the middle of a tall one there is no aim', !mid.some(l => l.loosed || l.bow)); const no = shoot(hide({ coverAim: false }, [172, 252]), [120, 100, 10]); check('nor without the switch', !no.some(l => l.loosed || l.bow));
   const O = shoot(hide({}, [464, 252]), [464, 100, 10]), o = O.findIndex(l => l.loosed); check('over a low one: up, loosed, and down', o > 0 && O[o].up > .85 && O[o].cv === 'low' && O[O.length - 1].up === 0 && O[o].at[1] < 246, o > 0 ? f2(O[o].up) : 'no shot'); const hi = shoot(hide({}, [464, 252], 24), [464, 100, 10]); check('not over one higher than his chest', hi[50].cv === 'low' && !hi.some(l => l.up > 0));
 }

@@ -17534,13 +17534,14 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      if (hero.loosed) arrows.fire(hero.x, hero.y, hero.z + 20, hero.aimYaw, hero.aimPitch, hero.loosed);   // (its draw, .3 to 1)
  *    THE BUTTON  the layout's attack (E.Input has it), or an intent's aim: true; aimButton names another. The switch
  *    may be turned on and off as the game goes (hero.aim = bowInHand): off, the button is the game's again.
- *    THE DRAW  pressed on its feet and free (not in the air, an action, knocked, behind a guard, on a seat or in cover
- *    but as section 30 has it, its hands full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked,
+ *    THE DRAW  pressed on its feet and free (not in the air, an action, knocked, behind a guard, on a seat, its hands
+ *    full or on a thing), aiming is true: the bow comes up and an arrow goes on the string in aimNock (.19 s), nocked,
  *    and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press.
  *    Let go, it looses as soon as the arrow is on and aimTap (.3) of the way back: loosed is the draw it had, aimTap
  *    to 1, after that one update and null after the next, the game's cue; so a tap is a light shot a fifth of a second
  *    after the press and a hold a hard one. aiming stays for aimFollow (.4 s) more, and a press from aimCool (.22 s)
  *    after the shot nocks the next, sooner for the bow being up. Not free any more, the bow comes down and nothing flies.
+ *    From a seat that says fights, and out of cover with coverAim, it aims as well: section 30.
  *    WHERE  aimAt, written by the game each step or left: an angle (radians, on the ground), a thing or a point ({ x,
  *    y, z } or [x, y, z]; a thing with h is aimed at six tenths up it), or null. Aiming at one it turns to it and
  *    keeps to it, and goes the way the stick points whichever way it faces: aside, back, in. With null it turns as it
@@ -17680,7 +17681,7 @@ ACTIONS.aimThrow = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, 
  *      rig.hand('L')    the hand. rig.tip('L'): the far end of the thing, a shield's middle; null with none
  *      rig.flame()      where its flame is, for the game's light; null with none, or with it out: rig.o.lit = false puts it out
  *      lefty: true      an option of the figure: left-handed, the blade in his left and this in his right. All of him is mirrored, his blows, his clips and his stances, so what the
- *                       world says of a side (a point a hand is on, a blow from his right, a lean) stays the world's. In his own frame (rig.J, a pose of a game's own) R is still
+ *                       world says of a side (a point a hand is on, a blow from his right, a lean, a gesture's side: his free hand is side: 1) stays the world's. In his own frame (rig.J, a pose of a game's own) R is still
  *                       the hand with the weapon: rig.worldOffset(rig.J.handR) and hand() say where that is
  *    ONE OF YOUR OWN  E.Humanoid.off(id, { kind, length, rest, back, flame, hangs, draw(w) }), kept in E.Humanoid.offs
  *      kind       'shield' (the guard, the bash and the parry are a shield's with it), 'blade', 'light', 'book', 'thing'. length: from the hand to its far end
@@ -17752,7 +17753,7 @@ Humanoid.offs = HUMANOID_OFFS;
  *  it is kept while both hands are wanted, flame, hangs, draw(w): in both styles } (section 30). new E.Humanoid({ off: id }) holds it */
 Humanoid.off = (id, spec) => { HUMANOID_OFFS[id] = Object.assign({ kind: 'thing', length: 3 }, spec); return HUMANOID_OFFS[id]; };
 if (HOOKS.rows) {
-const { aims, sidesOf, armOf, legOf, both, numbersOf, mixed, other, limb, draw, face } = HOOKS.rows, sm = easeW;
+const { aims, sidesOf, armOf, legOf, numbersOf, mixed, other, limb, draw, face } = HOOKS.rows, sm = easeW;
 const cross = crossOf, SHOWN = new Set(['cover', 'peek', 'peekUp', 'parry', 'aimThrow', 'seat']);   // (what an arm with a thing on it is seen in)
 // a way in the trunk's own frame ([ahead, out, up], out: to the left), to the body's; and back
 const outOf = (T, q) => [0, 1, 2].map(i => T[1][i] * q[0] - T[2][i] * q[1] + T[0][i] * q[2]), inOf = (T, v) => [V3.dot(v, T[1]), -V3.dot(v, T[2]), V3.dot(v, T[0])];
@@ -17929,8 +17930,6 @@ const turnedAt = (J, h, a) => { const c = Math.cos(a), n = Math.sin(a); for (con
 ACTIONS.aimGun = { beats: [['aim', 1]], stay: true, mask: 'upper', fade: .08, out: .18, word: v => (+v > 0 ? {} : null), pose(J, w, rig, A) { const s = A.s; if (J.hipC && J.handL) shouldered(J, rig, { p: clamp(+s.aimGun, 0, 1), pitch: clamp(+s.aim || 0, -1.2, 1.2), kick: clamp(+s.aimLoose || 0, 0, 1), turn: aimTurned(s), high: clamp(+s.leanUp || 0, 0, 1) }); } };
 if (ACTIONS.aimBow) { const bent = ACTIONS.aimBow.pose; ACTIONS.aimBow.pose = (J, w, rig, A) => { bent(J, w, rig, A); const s = A.s, M = rig._of, a = clamp(+s.aim || 0, -1.2, 1.2), q = aimTurned(s), up = sm(clamp(+s.aimBow / .3, 0, 1)), high = CHEEK * up * clamp(+s.leanUp || 0, 0, 1); if (high > 0 && J.handL && J.handR) for (const i of [0, 1]) limb(J, rig.o, i, V3.add(J[LIMBS[i][2]], [0, 0, high]), i ? [-.75, .7, -.1] : [-.1, -.5, -.85]); if (q && J.hipC) turnedAt(J, J.hipC, q * up); if (M && J.handL) M.put = { t: V3.norm(V3.rz([-Math.sin(a), -.16, Math.cos(a)], q)), f: V3.rz([Math.cos(a), 0, Math.sin(a)], q), w: up, at: rig.t }; }; }
 if (ACTIONS.aimThrow) { const cocked = ACTIONS.aimThrow.pose; ACTIONS.aimThrow.pose = (J, w, rig, A) => { cocked(J, w, rig, A); const q = aimTurned(A.s); if (q && J.hipC) turnedAt(J, J.hipC, q * sm(clamp(+A.s.aimThrow / .3, 0, 1))); }; }
-// the hands put on points of the body's frame, the trunk where a row of numbers has it
-const bentTo = (J, rig, P, L, R, wayL = [-.1, -.9, -.6], wayR = [-.1, .9, -.6]) => { draw(J, rig, P); if (L) limb(J, rig.o, 0, L, wayL); if (R) limb(J, rig.o, 1, R, wayR); };
 const MUZZLE = [.62, -.4, -.68], hand0 = o => [o.hipZ * .34, o.shoulderHalf * .62, o.hipZ + .1 * o.torso];
 /** reload: a long gun, or a small one, loaded on the move: its muzzle goes down and the empty one falls (out), his left hand goes to his belt (belt), comes up and slaps the full one home (in), draws the bolt (rack), and the gun comes up (up) */
 ACTIONS.reload = { beats: [['out', .22], ['belt', .3], ['in', .14], ['rack', .18], ['up', .24]], mask: 'upper', walk: .75, fade: .08, out: .14, until: 'jump', loads: true, pose(J, w, rig, A) {
@@ -18040,10 +18039,10 @@ Object.assign(E.MOVES, {
 /* ---- behind the shield ---- */
 const GUARD = { h: [-.05, 0, .86], t: [.12, 0, .5], g: [.34], n: [.3, 0], L: [.62, -.42, -.14], R: [-.3, .5, -.08], r: [-.36, .2, 0], l: [.34, .14, 0], b: [-.28, .2, .94] };
 const LOW = { h: [-.12, 0, .47], t: [.3, 0, .55], g: [.42], n: [.6, 0], L: [.66, -.34, .02], R: [-.42, .56, -.1], r: [-.5, .24, 0], l: [.34, .2, 0], b: [-.4, .3, .86] };
-const CHARGE = { h: [.04, 0, .78], t: [.62, 0, 1.05], g: [.34], n: [.62, .1], L: [.62, -.2, .22], R: [-.7, .5, -.36], b: [-.9, .4, .04] };
+const RUSH = { h: [.04, 0, .78], t: [.62, 0, 1.05], g: [.34], n: [.62, .1], L: [.62, -.2, .22], R: [-.7, .5, -.36], b: [-.9, .4, .04] };
 Humanoid.pose('shield', (J, w, rig) => {
   const o = rig.o, M = rig._of, B = numbersOf(J, o), low = rig._sneakW || 0, go = (rig._sprintW || 0) * Math.min(1, rig._spW), sp = clamp(rig._spW * 2.2, 0, 1), aw = rig._armW || 0, x = (M && M.j) || 0; w *= 1 - ((M && M.bw) || 0); if (!(w > 0)) return;
-  let P = mixed(mixed({ ...B }, GUARD, 1), LOW, low); P = mixed(P, { ...P, ...CHARGE }, go); for (const k of ['r', 'l']) P[k] = V3.lerp(P[k], [B[k][0], B[k][1] + .05, B[k][2]], Math.max(sp, go)); P.h[2] += (B.h[2] - 1) * sp;
+  let P = mixed(mixed({ ...B }, GUARD, 1), LOW, low); P = mixed(P, { ...P, ...RUSH }, go); for (const k of ['r', 'l']) P[k] = V3.lerp(P[k], [B[k][0], B[k][1] + .05, B[k][2]], Math.max(sp, go)); P.h[2] += (B.h[2] - 1) * sp;
   if (x) { P.L = [P.L[0] - .17 * x, P.L[1], P.L[2] + .02 * x]; P.t = [P.t[0] - .2 * x, P.t[1], P.t[2] - .3 * x]; P.h = [P.h[0] - .17 * x, P.h[1], P.h[2] - .1 * Math.abs(x)]; P.n = [P.n[0] - .06 * x, P.n[1]]; }
   if (aw > 0) for (const k of ['h', 't', 'g', 'n', 'R', 'b', 'r', 'l']) P[k] = V3.lerp(P[k].concat(0, 0), B[k].concat(0, 0), aw).slice(0, P[k].length);   // (a blow over its rim: the shield stays up)
   laid(J, rig, P, w); if (M) M.want = [V3.norm([1, -.06 - .1 * go, .1 + .42 * low + .1 * go + .55 * x]), w];
@@ -18127,21 +18126,24 @@ const stateOver = s => {
   if (typeof s.ground === 'function') q.ground = (x, y) => s.ground(x, -y); if (s.lookAt) q.lookAt = lookOver(s.lookAt); if (s.seatHold) q.seatHold = (s.seatHold & 1 ? 2 : 0) | (s.seatHold & 2 ? 1 : 0); for (const i of ['', 2, 3]) if (s['act' + i]) q['actSide' + i] = s['actSide' + i] < 0 ? 1 : -1;
   for (const l of ['hand', 'foot']) for (const [a, b] of [['L', 'R'], ['R', 'L']]) { const from = l + a, to = l + b; for (const c of ['', 'X', 'Y', 'Z']) { delete q[to + c]; if (s[from + c] !== undefined) q[to + c] = c === 'Y' ? -s[from + c] : s[from + c]; } } return q;
 };
-const LEFT = Object.create(Humanoid.prototype), FIGURE = Humanoid.prototype, lr = k => (k ? k.replace(/[LR]$/, c => (c === 'L' ? 'R' : 'L')) : k);
-Object.defineProperties(LEFT, {
-  contacts: { configurable: true, get() { return within(this, () => Object.getOwnPropertyDescriptor(FIGURE, 'contacts').get.call(this)).map(c => Object.assign({}, c, { limb: lr(c.limb), y: -c.y })); } },
-  planted: { configurable: true, get() { const p = within(this, () => Object.getOwnPropertyDescriptor(FIGURE, 'planted').get.call(this)); return { L: over3(p.R), R: over3(p.L) }; } }
-});
-Object.assign(LEFT, {
-  update(dt, s = {}) { if (IN.has(this)) return FIGURE.update.call(this, dt, s); within(this, () => FIGURE.update.call(this, dt, stateOver(s))); this.events = (this.events || []).map(e => Object.assign({}, e, { y: -e.y }, e.foot && { foot: e.foot === 'L' ? 'R' : 'L' }, e.limb && { limb: lr(e.limb) })); },
-  snap(s = {}) { if (IN.has(this)) return FIGURE.snap.call(this, s); within(this, () => FIGURE.snap.call(this, stateOver(Object.assign({}, s)))); return this; },
-  draw(g, ox, oy, view) { if (IN.has(this)) return FIGURE.draw.call(this, g, ox, oy, view); within(this, () => FIGURE.draw.call(this, g, ox, oy, viewOver(view))); },
-  _w(p, spin = this.spin, cheat = this._cheat) { return IN.has(this) ? FIGURE._w.call(this, p, spin, cheat) : FIGURE._w.call(this, over3(p), spin, cheat); },
-  _point(p, on) { return IN.has(this) ? FIGURE._point.call(this, p, on) : over3(within(this, () => FIGURE._point.call(this, p, on))); },
-  _play(name, o = {}) { const e = typeof name === 'string' ? ACTIONS[name] : name; return FIGURE._play.call(this, name, Object.assign({}, o, { side: -((o.side === undefined ? e && e.side : o.side) || 1) })); },
-  react(name, o = {}) { return FIGURE.react.call(this, name, o.from === undefined ? o : Object.assign({}, o, { from: -o.from })); }
-});
-HOOKS.lefty = rig => { Object.setPrototypeOf(rig, LEFT); };
+const lr = k => (k ? k.replace(/[LR]$/, c => (c === 'L' ? 'R' : 'L')) : k), LEFTS = new Map();
+// the figure's class with all of that going through the glass (own: its prototype, the engine's or a game's that extends it)
+const leftOf = own => {
+  if (LEFTS.has(own)) return LEFTS.get(own); const L = Object.create(own, {
+    contacts: { configurable: true, get() { return within(this, () => Reflect.get(own, 'contacts', this)).map(c => Object.assign({}, c, { limb: lr(c.limb), y: -c.y })); } },
+    planted: { configurable: true, get() { const p = within(this, () => Reflect.get(own, 'planted', this)); return { L: over3(p.R), R: over3(p.L) }; } }
+  }); LEFTS.set(own, L);
+  return Object.assign(L, {
+    update(dt, s = {}) { if (IN.has(this)) return own.update.call(this, dt, s); within(this, () => own.update.call(this, dt, stateOver(s))); this.events = (this.events || []).map(e => Object.assign({}, e, { y: -e.y }, e.foot && { foot: e.foot === 'L' ? 'R' : 'L' }, e.limb && { limb: lr(e.limb) })); },
+    snap(s = {}) { if (IN.has(this)) return own.snap.call(this, s); within(this, () => own.snap.call(this, stateOver(Object.assign({}, s)))); return this; },
+    draw(g, ox, oy, view) { if (IN.has(this)) return own.draw.call(this, g, ox, oy, view); within(this, () => own.draw.call(this, g, ox, oy, viewOver(view))); },
+    _w(p, spin = this.spin, cheat = this._cheat) { return IN.has(this) ? own._w.call(this, p, spin, cheat) : own._w.call(this, over3(p), spin, cheat); },
+    _point(p, on) { return IN.has(this) ? own._point.call(this, p, on) : over3(within(this, () => own._point.call(this, p, on))); },
+    _play(name, o = {}) { const e = typeof name === 'string' ? ACTIONS[name] : name; return own._play.call(this, name, Object.assign({}, o, { side: -((o.side === undefined ? e && e.side : o.side) || 1) })); },
+    react(name, o = {}) { return own.react.call(this, name, o.from === undefined ? o : Object.assign({}, o, { from: -o.from })); }
+  });
+};
+HOOKS.lefty = rig => { Object.setPrototypeOf(rig, leftOf(Object.getPrototypeOf(rig))); };
 
 /* ---- the body's rules ---- */
 // the rush behind a shield (_gdPre's, once it knows whether it holds a guard): sprint held behind it and the stick pushed; a new press for each
