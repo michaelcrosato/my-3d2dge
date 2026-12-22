@@ -295,8 +295,8 @@ E.ACTIONS.pgWave = { beats: [['up', .22], ['wave', .9], ['down', .22]], mask: 'a
   } };
 
 /* ---- the words on screen: what the hero just did (a word that rises) and what it is doing now ---- */
-const feed = { word: '', t: 0, now: [], last: {}, quiet: false };
-const say = (w, quiet = false) => { feed.word = w; feed.t = 1.3; feed.quiet = quiet; };   // (quiet: an idle fidget's word, small and grey; a move's is big)
+const feed = { word: '', t: 0, now: [], last: {}, quiet: false, at: null, moved: false, box: null };   // (at, moved, box: where on the screen the word stands: wordDraw)
+const say = (w, quiet = false) => { if (w !== feed.word || !(feed.t > 0)) { feed.at = null; feed.moved = false; } feed.word = w; feed.t = 1.3; feed.quiet = quiet; };   // (quiet: an idle fidget's word, small and grey; a move's is big)
 const splash = (x, y, n) => { rod.rings.push({ x, y, t: 0 });           // the float into the water, or out of it: a ring and a few drops
   for (let i = 0; i < n; i++) game.particles.add({ kind: 'bit', x, y, z: 1, vx: (Math.random() - .5) * 26, vy: (Math.random() - .5) * 26, vz: 30 + Math.random() * 40, g: 300, drag: 1, max: .3 + Math.random() * .25, size: 1, color: i % 2 ? '#d8f6ff' : '#ffffff' }); };
 /* ---- the senses (the plan's B10; the engine's section 11l): what a figure did in a step, rig.events, heard and seen. One loop for both places, read once a
@@ -1189,11 +1189,39 @@ function pgHud(r, hp0) {
       if (mover && mover.stamina < mover.staminaMax) E.ui.bar(g, x0, y0 + 7, 26, 3, mover.stamina / mover.staminaMax, mover.panting ? '#e05a4a' : '#7ad870');
       const sb = pgSlots(g, W0, y0 + 14); if (sb) PS.hud.push(sb);   // (what his hands have ready, under them)
     }
-    if (feed.t > 0) { const big = !feed.quiet && E.font.width(feed.word) * 2 <= W0 - 16; E.font.text(g, feed.word, W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0) - Math.round((1.3 - feed.t) * 8), feed.quiet ? '#b8b0d0' : '#ffffff', { align: 'center', scale: big ? 2 : 1, outline: '#0c0818' }); }   // (a move's word big, an idle fidget's small and grey)
-    if (!own) return;
+    if (!own) { wordDraw(g, W0, H, 0, []); return; }
     UI.overBar = pgPrompt(g, W0, H, pgLegend(g, W0, H)) - 2;   // (the level card keeps over the prompt, as the game's does)
-    if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, W0, H, Math.round(W0 / 2), UI.card);
+    const him = HIM.map(b => [b[0] - UI.frame.l, b[1] - UI.frame.t, b[2] - UI.frame.l, b[3] - UI.frame.t]), C = UI.card && UI.cardT > 0 && !UI.modal ? UI.card : null; let title = null;
+    if (C) {   // the place's name as it is come into: in its band at the top, or over the prompt where he starts in that. Once he (or his sail) comes into it, or a move is named, it goes (the label at the top left has it too)
+      const w = E.font.width(CAPS(C.title || ''), { scale: 2 }) / 2 + 8, box = y => [W0 / 2 - w, y - 14 - UI_up(), W0 / 2 + w, y + 20], y0 = Math.round(Math.max(H * .16, HUD_under() ? HUD_under() + 72 : 0)), y1 = UI.overBar - 26;   // (y0: drawLevelCard's own, under the touch bar)
+      if (C.top === undefined) C.top = covered(box(y0), him) > covered(box(y1), him) ? y1 : y0; else if (covered(box(C.top), him) || (feed.t > 0 && !feed.quiet)) UI.cardT = Math.min(UI.cardT, 1 / 3);
+      drawLevelCard(g, W0, H, Math.round(W0 / 2), C); title = box(C.top); }
+    wordDraw(g, W0, H, UI.overBar, title ? [...him, title] : him);
   } finally { HUD_out(g); } });
+}
+/* ---- what a move is called, big, where it covers nothing of the move: HIM, where he is in each view of this frame, [x0, y0, x1, y1] on the screen: his figure joint by joint as it is drawn (a
+ * body that is no person's: about), and his sail ---- */
+let HIM = [];
+const grown = (b, p, m = 0) => { b[0] = Math.min(b[0], p[0] - m); b[1] = Math.min(b[1], p[1] - m); b[2] = Math.max(b[2], p[0] + m); b[3] = Math.max(b[3], p[1] + m); return b; };
+/** his box in this view: b: his body, rig: its figure; at: a joint of his to the screen; o: the point of the screen under his feet; k: pixels to a unit of his own */
+function himBox(b, rig, at, o, k) {
+  const J = person(rig) && rig.J && rig.J.head ? rig.J : null; if (!J) return [o[0] - 7 * k, o[1] - 34 * k, o[0] + 7 * k, o[1]];
+  const B = [Infinity, Infinity, -Infinity, -Infinity]; for (const q in J) if (q !== 'bladeDir') grown(B, at(J[q]), q === 'head' ? rig.o.headR * k + 2 : 2); if (b.holding && J.handL[2] > J.head[2]) B[1] -= 14 * k; return B;   // (a pot over his head)
+}
+/** how much of a box the others cover, in pixels */
+const covered = (b, list) => list.reduce((n, q) => n + Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])), 0);
+/** the move's word: a second and a bit, rising. In its band at the top, else over the prompt (low, its top), else in the middle (first there on the sheet, between the rows of its views): the first
+ *  of them where nothing is under it (off: him, the place's name), or the one with least. There it stays, but for the once he comes into it and there is a better */
+function wordDraw(g, W0, H, low, off) {
+  if (!(feed.t > 0)) { feed.box = null; return; }
+  const F = UI.frame, side = TOUCH.el && F.actL > 0, lw = side ? F.actL - 4 : W0, ww = E.font.width(feed.word), up = Math.round((1.3 - feed.t) * 8);   // (lw: by touch, the room left of the buttons at the foot)
+  const at = (cx, y, room) => { const big = !feed.quiet && ww * 2 <= room, w = ww * (big ? 2 : 1) / 2 + 3, h = (big ? 14 : 7) + UI_up(); return { cx, y, big, box: [cx - w, y - 12, cx + w, y + h + 2] }; };   // (box: over all of its rise)
+  const P = { top: at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16) }; const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
+  if (low && TOOLS.sheet) mid(); if (low && ww <= lw - 12) P.low = at(lw / 2, low - 18 - UI_up(), lw - 12); if (low && !P.mid) mid();
+  const n = k => covered(P[k].box, off), best = Object.keys(P).reduce((a, b) => (n(b) < n(a) ? b : a));
+  if (!P[feed.at]) feed.at = best; else if (!feed.moved && n(feed.at) > 0 && !n(best)) { feed.at = best; feed.moved = true; }
+  const q = P[feed.at]; feed.box = q.box; PS.hud.push(q.box);
+  E.font.text(g, feed.word, q.cx, q.y - up, feed.quiet ? '#b8b0d0' : '#ffffff', { align: 'center', scale: q.big ? 2 : 1, outline: '#0c0818' });   // (a move's word big, an idle fidget's small and grey)
 }
 /* ---- the signs: the Lantern Quarter's wooden plates (QTR_plate), in the world, full near the hero and fading with
  * distance (a sign's words: sign.<id>) ---- */
@@ -1442,6 +1470,7 @@ const side = {
     SHADE.screen = r.ctx;
     r.actor(hero.x, 0, hero.z, (g, ox, oy) => { rig.draw(g, ox, oy, r.view); shadeOver(g); }, { alpha: hero.invulnerable && !hero.downed ? .6 : 1 });
     level.drawWater(r);
+    { const o = r.w(hero.x, 0, hero.z); HIM = [himBox(hero, rig, p => { const w = rig.worldOffset(p), q = r.view.p(w[0], w[1], w[2]); return [o[0] + q[0], o[1] + q[1]]; }, o, r.view.scale)]; }
     pgHud(r, null);
     drawPanels(r);
   }
@@ -1993,9 +2022,9 @@ function workIt(F) {
 }
 /** down on a knee at a piece of work, from where he can reach it (workNear: how near; the traveller lies long, and nobody walks onto him), and on with what he had done of it */
 const workNear = w => (w.id === 'hurt' ? 23 : 18) + Math.max(0, mover.r - 5), workAtIt = w => { hs.from = w.done; if (mover.kneelAt(w, { time: w.secs - w.done })) hs.at = w; };
-/** a piece of work done: the traveller is up and waves, the fire burns, the coffer is open */
+/** a piece of work done: the traveller gets up (he is on his feet, and it is said so, once he is: step), the fire burns, the coffer is open */
 function workDone(w) {
-  w.done = w.secs; w.t = 0; say(W('say.work.' + w.id));
+  w.done = w.secs; w.t = 0; if (w.id !== 'hurt') say(W('say.work.' + w.id));
   if (w.id === 'hurt') { w.up = new E.Action('getUp', { body: { x: w.x, y: w.y + w.fy, z: 0, facing: w.facing } }); sfx('powerup'); }
   else if (w.id === 'fire') { w.sol.shape = 'ed:campfire'; map.moveSolid(w.sol); sfx('whoosh'); game.particles.fire(w.x, w.y, 4, 4, { speed: 14 }); }
   else { sfx('chime'); game.particles.sparks ? game.particles.sparks(w.x, w.y, 10, 8) : null; }
@@ -2078,7 +2107,7 @@ Object.assign(GROUNDS.house, {
     }
     const h = hs.works[0], a = Math.atan2(m.y - h.y, m.x - h.x), near = Math.hypot(m.x - h.x, m.y - h.y);   // the traveller: he lies there; helped, he gets up, waves and thanks him
     if (h.done < h.secs) h.rig.update(dt, { x: h.x, y: h.y + h.fy, z: 0, vx: 0, vy: 0, facing: h.facing, down: 1, lookAt: near < 40 ? m : null });
-    else if (h.up && h.up !== 1) { if (h.up.update(dt)) h.rig.update(dt, h.up.rigState()); else { h.up = 1; h.wave = 1.6; } }
+    else if (h.up && h.up !== 1) { if (h.up.update(dt)) h.rig.update(dt, h.up.rigState()); else { h.up = 1; h.wave = 1.6; if (near < 120) say(W('say.work.hurt')); } }
     if (h.up === 1) { h.wave = Math.max(0, h.wave - dt); if (near < 60) h.facing = E.approachAng(h.facing, a, dt * 5); h.rig.update(dt, { x: h.x, y: h.y + h.fy, z: 0, vx: 0, vy: 0, facing: h.facing, gait: true, lookAt: near < 80 ? m : null, ...(h.wave > 0 ? { pose: 'wave' } : null) }); }
   },
   after(dt, I) {
@@ -3813,6 +3842,7 @@ function yardDraw(r) {
     // is drawn, from its foot; heldZ, what he carries or sends flying, on his scale, from his feet or the ground under it
     const tall = MOV_tall(r.view), cv = E.charView(r.view), sv = r.view.pitchDeg >= 70 ? cv : r.view;
     const bodyPt = (p, dz = 0) => { const o = r.w(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)), q = (yrig.o.charView !== false ? cv : r.view).p(p[0] - yrig.x, p[1] - yrig.y, p[2] + dz - yrig.z); return [Math.round(o[0]) + q[0], Math.round(o[1] + (yrig.lowered || 0)) + q[1]]; };
+    let mine = null; if (PS.version === 'new') { const o = r.w(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); mine = himBox(mover, yrig, p => onHero(r, p), [o[0], o[1] + (yrig.lowered || 0)], r.view.scale * mover.size); if (!r.viewport || !r.viewport.i) HIM = []; HIM.push(mine); }   // (for the words over him: wordDraw)
     const atShape = (bx, by, bz = 0) => { const o = r.w(bx, by, bz); return p => { const q = sv.p(p[0] - bx, p[1] - by, p[2] - bz); return [o[0] + q[0], o[1] + q[1]]; }; };
     const heldZ = b => { if (!b.heldBy && !b.thrown) return b.z; const g = b.heldBy ? b.heldBy.z : map.groundAt(b.x, b.y, 0, b.z); return g + (b.z - g) * tall; };
     for (const s of map.solids) if (s !== tree || !tree.up) r.shape(s.shape, s.px, s.py, s.z, s.o);
@@ -3863,7 +3893,7 @@ function yardDraw(r) {
     if (PS.version === 'new' && mover.gliding) r.queue(mover.x, mover.y, mover.z + 40, g => {   // the sail he glides under: the engine draws none (its rig hangs by its hands), so the page does, in those hands: a line from each fist to the canopy's corner on its side. It opens out of them as they go up, and it is as big as he is
       const L = yrig.hand('L'), R = yrig.hand('R'), M = L.map((v, i) => (v + R[i]) / 2), k = sailK * sailK * (3 - 2 * sailK), u = (mover.size || 1) * (.25 + .75 * k), o = yrig.worldOffset([1, 0, 0]), ol = Math.hypot(o[0], o[1]) || 1, c = o[0] / ol, n = o[1] / ol;
       const P = (f, w, z) => bodyPt([M[0] + (c * f - n * w) * u, M[1] + (n * f + c * w) * u, M[2] + z * u]);   // (through his figure's view, as what his hands hold is: bodyPt)
-      const q = [P(9, -17, 15), P(9, 17, 15), P(-7, 15, 9), P(-7, -15, 9)], l = bodyPt(L), h = bodyPt(R);
+      const q = [P(9, -17, 15), P(9, 17, 15), P(-7, 15, 9), P(-7, -15, 9)], l = bodyPt(L), h = bodyPt(R); for (const p of q) grown(mine, p, 2);
       for (const [t, p] of [[q[0], l], [q[3], l], [q[1], h], [q[2], h]]) E.px.line(g, t[0], t[1], p[0], p[1], '#3a2a20');
       E.px.poly(g, q, '#d8603a'); E.px.line(g, q[0][0], q[0][1], q[1][0], q[1][1], '#f4a070');
     });
@@ -3990,6 +4020,8 @@ return {
   get spots() { return spotsOf(PS.place); }, spot: toSpot,
   /** the stations whose sign was left out of the last frame for being over him (a plate is never drawn across his figure) */
   get platesOverHim() { return (PS.over || []).slice(); },
+  /** what the last frame had on the screen: him in each view (his sail with him), the move's word over all of its rise and the place's name, each [x0, y0, x1, y1], or null */
+  get words() { const F = UI.frame, b = feed.t > 0 ? feed.box : null, C = UI.card && UI.cardT > 0 ? UI.cardBox : null; return { him: HIM.map(q => q.slice()), word: b && [b[0] + F.l, b[1] + F.t, b[2] + F.l, b[3] + F.t], at: b ? feed.at : null, title: C && [C.x0 + F.l, C.y0 + F.t, C.x1 + F.l, C.y1 + F.t], titleT: C ? UI.cardT : 0 }; },
   /** a point of the yard's hero's own frame (a joint of his: PG.inYard.rig.J.handL) on the screen as his figure is drawn, in the frame r (the yard's draw(r)) is drawing: for a test */
   onHero,
   /** what his figure has told of itself since the yard opened (the engine's rig.events): n, all of it, and how many of each kind (step, jump, land, splash, hold, release, beat): for a test */

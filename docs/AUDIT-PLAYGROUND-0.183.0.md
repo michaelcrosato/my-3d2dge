@@ -201,6 +201,7 @@ Choose a shared meeting point from both reaches and keep the final stance within
 ## Further improvements worth making
 
 - **Protect the animation from its own labels.**
+  **Fixed in [#521](https://github.com/michaelcrosato/my-3d2dge/pull/521)**: the move's word and the place's name each take the first place on the screen that is clear of him and his sail, and the name goes as a move is named.
   Start immediately at `glide` in Isometric or Brawler.
   The opening title and GLIDING overlap the canopy, then RISING ON THE UPDRAFT crosses the hands and head even after the title fades.
   [The feed and title][hud] occupy fixed screen bands.
@@ -213,7 +214,9 @@ Choose a shared meeting point from both reaches and keep the final stance within
   Over 24 display frames per gait the seat target and rendered saddle height differed by up to 0.33 units walking, 1.20 trotting and 1.32 galloping.
   Sample the displayed saddle and the rider's support from the same phase.
   Preserve the softer head motion and check hoof contacts before increasing the pose count.
-- **Let the traveller finish standing before announcing it.** At `kneel`, ON HIS FEET AGAIN appears while the traveller is flat on his back. [Work completion][work] starts the get-up and announces its result together. Trigger that message when [the get-up finishes][stand], beside the wave. Keep the progress bar and completion time unchanged.
+- **Let the traveller finish standing before announcing it.**
+  **Fixed in [#521](https://github.com/michaelcrosato/my-3d2dge/pull/521)**: it is said as he is on his feet, beside the wave. The bar and the time are as they were.
+  At `kneel`, ON HIS FEET AGAIN appears while the traveller is flat on his back. [Work completion][work] starts the get-up and announces its result together. Trigger that message when [the get-up finishes][stand], beside the wave. Keep the progress bar and completion time unchanged.
 
 ## What to preserve
 
