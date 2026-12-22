@@ -15439,8 +15439,9 @@ Object.assign(Mover.prototype, {
  *                  lie there at once. When it goes he starts up onto his feet (wakeUp: start .16, props .16, up .28)
  *      tottering   on one foot over a brink, his arms going round, further over the less is left of it: wheel. totterDir: where the drop is, radians from the way he faces (0)
  *      thrownOpen  arms flung wide, his weight on his back foot, then his chest bare, reeling: flung .24, open; in the last seventh of it he comes back in
- *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain .4, gathers .05, wrench .55. He wrenches at each
- *                  piece something takes of it (as for frozen), else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch .26)
+ *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain .4, gathers .05, wrench
+ *                  .55. He wrenches at each piece something takes of it (as for frozen), else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch
+ *                  .26)
  *     He goes where he goes, his legs the walk's, but it has his trunk, and his arms unless he strikes:
  *      dizzy       reeling: his trunk goes round over his feet, his arms hang out, his head comes a beat behind: round 1.28
  *      afraid      he cowers, arms over his head; and as he runs (from 5 a second up) his arms are up and he looks back over one shoulder and the other: cower
@@ -15483,7 +15484,8 @@ Object.assign(Mover.prototype, {
  *      drops           true: what he carries falls, ahead of him
  *      sway            radians the stick wanders by, to and fro (from the side: he stops and staggers on)
  *      goes            -1: he runs from what it is from, whatever the stick says, along walls and brinks and not over them, and where there is no way he stands and cowers. 1: he walks to it
- *      struggle        the share of it that a press takes off (jump, attack, dodge, use, interact, block; an intent's jumpPressed or struggle), and the stick thrown to its other side
+ *      struggle        the share of it that a press takes off (jump, attack, dodge, use, interact, block; an intent's jumpPressed, or its struggle: held, six a second), and the stick
+ *                      thrown to its other side
  *      hit             the share a knock takes off (1: a knock ends it)
  *      floats          how far over where he stood it holds him
  *      after           seconds after its end in which he is still coming to
@@ -15887,7 +15889,7 @@ Object.assign(Mover.prototype, {
   },
   _alLeft(name) { const A = this._al.get(name); return A ? A.left * A.k : 0; },
   // which way it drives him (sgn 1: to what it is from, -1: from it), radians: a thing by where it is, a way as it is given
-  _alWay(A, sgn) { const F = A.from, side = this._smHit && this.w !== undefined && this.r === undefined; if (F === null) return this.facing === -1 && side ? Math.PI : side ? 0 : this.facing; if (typeof F === 'number') return side ? (F < 0 ? Math.PI : 0) : F; if (Array.isArray(F)) return Math.atan2(F[1] || 0, F[0]); const s = A.e.over ? -1 : sgn; return Math.atan2(((F.y || 0) - (this.y || 0)) * s, (F.x - this.x) * s); },
+  _alWay(A, sgn) { const F = A.from, side = this._smHit && this.w !== undefined && this.r === undefined; if (F === null) return this.facing === -1 && side ? Math.PI : side ? 0 : this.facing; if (typeof F === 'number') return side ? (F < 0 ? Math.PI : 0) : F || 0; if (Array.isArray(F)) return Math.atan2(F[1] || 0, F[0] || 0); const s = A.e.over ? -1 : sgn, a = Math.atan2(((F.y || 0) - (this.y || 0)) * s, (F.x - this.x) * s); return a === a ? a : 0; },
   // one of them is over: by 'time', 'struggle', 'hit' or 'let go'
   _alOff(name, by) {
     const L = this._al, A = L && L.get(name); if (!A) return; L.delete(name); if (!this.freed || A.e.rank > AILMENTS[this.freed].rank) {
@@ -15943,7 +15945,8 @@ Object.assign(Mover.prototype, {
   // what the player, or its intent, asks: the way (on the ground, and as it came), and how hard it struggles (n: presses, the stick from side to side)
   _alRead(ctl, more, side, dt) {
     const inp = !!ctl && typeof ctl.move === 'function', v = side ? null : more || (E.current && E.current.view), raw = inp ? ctl.move() : side ? [ctl && ctl.x || 0, 0] : ctl && ctl.move || [0, 0], m = side ? [Math.abs(raw[0]) < .25 ? 0 : raw[0], 0] : inp && v ? v.screenDirToGround(raw[0], raw[1]) : raw, l = Math.hypot(m[0], m[1]);
-    const P = inp ? PRESSES.filter(a => ctl.map[a] && ctl.pressed(a)) : ctl && (ctl.jumpPressed || ctl.struggle) ? ['jump'] : []; let n = P.length;
+    const T0 = !inp && ctl && ctl.struggle ? (this._alSg || 0) - dt : 0, tugs = !inp && !!ctl && !!ctl.struggle && !(T0 > 0); this._alSg = tugs ? 1 / 6 : T0;   // (an AI's struggle: a press as it begins, and six a second for as long as it is held)
+    const P = inp ? PRESSES.filter(a => ctl.map[a] && ctl.pressed(a)) : ctl && (ctl.jumpPressed || tugs) ? ['jump'] : []; let n = P.length;
     if (l > .5) { const a = Math.atan2(m[1], m[0]); if (this._alSt === undefined || Math.abs(angDiff(this._alSt, a)) > 2) { if (this._alSt !== undefined) n++; this._alSt = a; } }
     const T = this._al && this._al.get('tottering'); if (T && l > .3) { if ((m[0] * Math.cos(T.dir) + m[1] * Math.sin(T.dir)) / l < -.35) T.back = (T.back || 0) + dt; if (T.back > .14) { this._alOff('tottering', 'struggle'); this.vx = -Math.cos(T.dir) * 45; if (!side) this.vy = -Math.sin(T.dir) * 45; } }   // (the stick away from the drop: it has its balance again)
     return { m, raw, l, n, P, inp, v, stands: false, spent: false };
