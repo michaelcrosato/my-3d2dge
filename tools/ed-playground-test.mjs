@@ -173,11 +173,12 @@
 //      and lamps by the fair's tune; the row's plates, lit under his foot; the straw men, struck, swaying and still again (as in the game two training dummies in their places). A
 //      person takes a thing off each rack, and it is off its peg: the club cuts and guards, the bell rings, the rake rakes as he walks, and each goes back by the same button, by a slot, by
 //      another thing taken and by the next hero; the others are offered none. The gestures' wheel turns to its second page by a key and by a pad; the block button with the sword put
-//      away is his bare fists; Keys & help has the jumps it left out; the fair's tune gives the yard its own music back
+//      away is his bare fists; Keys & help has the jumps it left out; at each address of the four grounds what is
+//      written is words; the fair's tune gives the yard its own music back. (With no browser, in seconds: tools/hands/yard.mjs, which goes through every thing and station by their blocks)
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
-//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in seven shares, the last of them what the others don't name)
+//        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in eight shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
 import { repeatable } from './filmstrip.mjs';
 import { resolve } from 'node:path';
@@ -3604,14 +3605,17 @@ const [wh] = await films([() => film('playground/yard/wanderer/new/gestures', sa
 for (const k of ['keys', 'pad']) check(wh && wh[k].open && wh[k].says && wh[k].page === 1 && wh[k].feels && wh[k].title && wh[k].again === 0 && wh[k].made === 'cheer' && wh[k].shut.join() === 'false,0' && !wh[k].guard, `the gestures' wheel held open, ${k === 'keys' ? 'Tab turns' : 'a pad\'s left shoulder turns'} it to what he feels and back, its first entry is made from there, and it opens at its first page the next time${k === 'pad' ? '; he raises no guard meanwhile' : ''} (${wh && JSON.stringify(wh[k])})`);
 check(wh && wh.sword === 'sword,true,false,false,sword' && wh.fists === 'away,true,true,true,away' && wh.bow === 'bow,false,true,true,bow' && !wh.errors, `the block button with the sword put away is a guard of his bare fists, and leaves it away (${wh && [wh.sword, wh.fists, wh.bow].join(' | ')})`);
 
-// 4. Keys & help names what it left out, in both places; and every new place has its words: no line's id is on the screen at any of their addresses
+// 4. Keys & help names what it left out, in both places; and at each address of the four grounds, whoever brought it, no line's id is on the screen (what each block has to give: tools/hands/yard.mjs)
 const helps = await films(['playground/yard/wanderer/new', 'playground/side/wanderer'].map(h => () => film(h, () => { const rows = __ed.PG.helpGroups().flatMap(g => g[1]); return rows.map(r => r[0] + ': ' + [].concat(r[1]).join('+')); })));
 const names29 = Object.fromEntries(await Promise.all(['spinjump', 'triple', 'sideflip', 'side.long', 'side.backflip', 'wheel_page'].map(async k => [k, await ev(k => My3D2dge.t('playground.help.' + k), k)])));
 const row29 = (i, k) => helps[i] && helps[i].some(r => r.startsWith(names29[k] + ': ') && r.length > names29[k].length + 2);
 check(['spinjump', 'triple', 'sideflip', 'wheel_page'].every(k => row29(0, k)) && ['spinjump', 'triple', 'sideflip', 'side.long', 'side.backflip'].every(k => row29(1, k)), 'Keys & help has the spin jump, and on the side course the triple, the long jump, the backflip and the side flip, each with its keys');
-const NEW29 = ['farm', 'trough', 'tools', 'fair', 'stage', 'fair_bench', 'music', 'row', 'plates', 'sand_ring', 'straw', 'arms'];
-const [lines] = await films([() => film('playground/yard/wanderer/new/farm', ids => { const S = __see, K = __kit, P = __ed.PG, bad = [], at = []; for (const id of ids) { P.spot(id); S.tick(6); const m = P.inYard.mover, s = P.spots[id]; if (!s || Math.hypot(m.x - s[0], m.y - s[1]) > 3) at.push(id); K.fresh(); S.tick(400); for (const w of K.words) if (/^\\W*playground\\./i.test(w)) bad.push(id + ': ' + w); } return { bad: [...new Set(bad)], at }; }, NEW29, '', 60, kit)]);
-check(lines && !lines.bad.length && !lines.at.length, `each of the ${NEW29.length} new addresses stands him at its place, and all that is written there is words (${lines && [...lines.bad, ...lines.at].join('; ')})`);
+const [lines] = await films([() => film('playground/yard/wanderer/new/farm', () => {
+  const S = __see, K = __kit, P = __ed.PG, bad = [], ST = P.stations.filter(q => q.spot);
+  for (const Q of ST) { P.spot(Q.id); S.tick(8); K.fresh(); S.tick(120); for (const w of new Set(K.words)) if (/^\W*playground\./i.test(w)) bad.push(Q.id + ' shows ' + w); }
+  return { bad, n: ST.length };
+}, null, '', 60, kit)]);
+check(lines && lines.n >= 12 && !lines.bad.length, `at each address of the four grounds all that is written on the screen is words (${lines && lines.n} of them${lines && lines.bad.length ? ': ' + lines.bad.join('; ') : ''})`);
 
 // 5. the fair's tune gives the yard back what it had: silence where the page was opened at an address, the Gallery's song where he came from there
 const [tn] = await films([() => film('playground/yard/wanderer/new/stage', () => { const S = __see, K = __kit, A = __ed.game.audio, src = () => (A.song ? A.song.src : null), R = {}; S.tick(60); R.here = !!src(); __ed.PG.spot('gestures'); S.tick(100); R.gone = src() === null; const own = { title: 'test', bpm: 100, tracks: [{ wave: 'sine', notes: 'C4 . E4 .' }] }; A.music(own); S.tick(20); R.own = src() === own; __ed.PG.spot('stage'); S.tick(100); R.fair = !!src() && src() !== own; __ed.PG.spot('gestures'); S.tick(100); R.back = src() === own; return R; }, null, '', 90, kit)]);

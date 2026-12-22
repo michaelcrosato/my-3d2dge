@@ -3,7 +3,7 @@
  * to try in the hands. It answers two questions. For Emberdeep: does a new animation beat the one the game plays now?
  * The same hero is here as the game plays him and as the new moves would. For a builder of another game on the engine:
  * what can a character do, and what captured movement is there to play? (The Gallery's CLIPS reel plays every clip.)
- *   TWO PLACES   the top-down yard (scene 'playground': 86 x 58 cells, an Emberdeep world, enterWorld) and the side
+ *   TWO PLACES   the top-down yard (scene 'playground': 86 x 103 cells, an Emberdeep world, enterWorld) and the side
  *                course (scene 'playside': E.Platformer on a PlatformMap). #playground, #playground/side; a hero and a
  *                version after the place: #playground/yard/codex/game; and after those a station of the yard, to stand
  *                at its reset point, facing it: #playground/yard/wanderer/new/vault (YARD_SPOTS); a station of the
@@ -29,7 +29,9 @@
  *                use (a chest, a herb, a lever, a villager, a bench, a tree, a rod, a bow, a spin cut), some of them captured
  *                (src/mocap/sets/yard.js); and south of a lane three grounds: a house with things worked by hand and doors,
  *                a street with people in it, a range with marks to shoot at and things to ride (THE SOUTH SIDE, below);
- *                and south of a back lane a cottage, where the everyday moves have their stations (docs/HANDOFF-EVERYDAY.md)
+ *                and south of a back lane a cottage, where the everyday moves have their stations (docs/HANDOFF-EVERYDAY.md),
+ *                and beside it a farm and a fair, and off a far lane a row of numbered plates and a ring, for the moves of
+ *                hands (docs/HANDOFF-HANDS.md): grounds made of stations, a block each (GROUNDS OF STATIONS, below)
  *                The side course is the new version only: Emberdeep is not played from the side.
  *                Its body has every move E.Platformer has; those that would take a move from its older stations the
  *                page switches on by place too, east of the wall jump's shaft: momentum over the hill, an air jump,
@@ -48,7 +50,7 @@
  *                the version's buttons, and a bar: MENU, HERO, GAME / NEW, and in the yard VIEW. The new version's
  *                are eight and, for a person's body, a ninth in their corner (the plan's F6): THINGS opens the wheel
  *                of his things beside the buttons (a tap on an entry readies it; a second tap of the button is the
- *                wheel of his gestures, a third or a tap beside a wheel closes it). With the touch assists on
+ *                wheel of his gestures, a third its second page, a fourth or a tap beside a wheel closes it). With the touch assists on
  *                (Settings; on at first) sprint is the stick pushed to its rim, and the SPRINT button shows only as
  *                the rod's CAST and REEL; with them off it is there as a button.
  *   ONE READIED THING   in the new version a person's hands have one thing ready at a time (docs/HANDOFF-MOVES.md, F1 and
@@ -59,10 +61,14 @@
  *                combo; an arrow, nocked on the press), held its charged one (the spin cut wound up; the bow drawn for
  *                as long as it is held, in game time, his steps slowed). Put away, the press draws it again and uses
  *                it. Two wheels show the engine's E.Wheel: the first slot's button held is the things', the third's
- *                the gestures' (a wave, a cheer, standing easy, a knee), picked by the right stick, the mouse or the
- *                number keys while he moves on. The hero's and the version's switches are N and G, on a pad R3 and
- *                the touchpad's click (the d-pad is the slots'), and rows of the menu on any pad. At the range a basket
- *                gives him a third thing, a ball to throw, his until he readies another.
+ *                the gestures' (a wave, a nod, standing easy, a shrug), picked by the right stick, the mouse or the
+ *                number keys while he moves on; it has a second page, what he feels (a cheer, a knee), which Tab or a pad's
+ *                L1 turns to while it is open. The hero's and the version's switches are N and G, on a pad R3 and
+ *                the touchpad's click (the d-pad is the slots'), and rows of the menu on any pad. What is in no slot
+ *                lies on a rack at its station (a ball at the range, a club at the ring, a bell at the fair, a rake on
+ *                the farm): the use button takes it, and it is his until he readies another or hangs it back (THINGS
+ *                and RACKS). The block button guards with the sword, with what guards like it, and with his hands free
+ *                with his fists.
  *   THE SENSES   what a figure did in a step (the engine's rig.events) is heard and seen, in both places, by one loop (feel): steps,
  *                jumps, landings, the water, a hand that takes hold, and the beats of a bonk, a bumped head and a hop off hot coals.
  *   THE SCREEN   Emberdeep's own HUD parts (D262): the place label top left, the level card on the way in, the notice
@@ -756,15 +762,15 @@ function sheetNames(r) {
  *     slot        the quick slot that readies it, 1 to 4 (it is on the wheel of his things too). The fourth is empty
  *     rack, peg   the rack it lies on and which of its pegs (RACKS): his until he readies another, or puts it away, and then it hangs there again
  *   What the attack button does with it, one of three:
- *     cuts        true: the yard's three cuts, and the spin wound up, as with the sword
+ *     cuts        true: the yard's three cuts, and the spin wound up, as with the sword: with his own sword, unless weapon says what his hand has instead (a shield is his sword and a word of state)
  *     aim, fly    aim: the engine's aim (section 19a) with that pose ('bow', 'throw'): the button draws, held, and lets go; fly(pw, m) as it is let go: what flies (pw 0 to 1: how far it was drawn)
  *     press(m)    on the press, at once: a tap is a press and no more, and nothing waits to see which it will be; hold(m, s, dt) each step the button is held on, s seconds of it so far;
  *                 let(m, s) as it is let go, and as anything takes it from his hands. m is his body (E.Mover): m.play('sweep'), m.does('sweep').cancel()
  *   How it is seen, any of three:
  *     weapon      an E.Humanoid.weapons id (the engine's, or the page's own): his figure holds that in place of the sword. stow: 'back': put away by itself, it is across his back
- *     state       words of his figure's state while it is his: an object, or m => one ({ off: 'shield' })
+ *     state       words of his figure's state while it is his, over his body's own: an object, or m => one or null (handsOwn(): whether his hands are his own at the moment)
  *     hand(w, k)  the page draws it in his hands: w is what a weapon's own draw is given (w.rig.J his joints: w.J has the sword's hand at his hip while the sword is there; w.Sp([x, y, z]) a point of theirs
- *                 on the picture, its third number the depth, w.push(depth, fn), w.g, w.u the pixels to a unit); k 0 to 1, how far it is in his hands at all. side: the hand that has it (1 the right, where it is left out; -1 the left; 0 both): while that hand is at
+ *                 on the picture, its third number the depth, w.push(depth, fn), w.g, w.u the pixels to a unit); k 0 to 1, how far it is in his hands at all. It only draws: what the game goes by is read in the steps, off yrig.J. side: the hand that has it (1 the right, where it is left out; -1 the left; 0 both): while that hand is at
  *                 other work the thing is out of it. does: the actions that are its own work, by name (['sweep']), under which it stays. gone(m): true while it is not there to be seen (the ball he has just thrown)
  *   On its rack: shape (an E.SHAPES id, its foot at the peg; turn: radians round from the way the rack faces) or hung(r, x, y, z, tall), which draws it there; grip: how high over the rack's foot his hand
  *     goes to it (6 over the peg); heap: true, there are more where it came from (the balls)
@@ -780,7 +786,7 @@ const THINGS = {
 /** what each quick slot readies, by its number less one (null: an empty slot) */
 const slotThings = () => [1, 2, 3, 4].map(n => Object.keys(THINGS).find(id => THINGS[id].slot === n) || null);
 // the gestures' wheel, a page of what he says and a page of what he feels (FEELINGS: the plan's A5 fills it; the page's button turns it: readyStep): a held pose of the engine's each, and how
-// long he holds it; 0: until he moves. -1: one of the engine's gestures (E.GESTURES, its section 11f: the plan's H1), played as its action, so he walks on under it. A third item: its picture,
+// long he holds it; 0: until he moves. -1: one of the engine's actions by that name (E.GESTURES, its section 11f: the plan's H1; or any of E.ACTIONS), played on his body, so he walks on under it where the action lets him. A third item: its picture,
 // where THING_ART has none (without one the wheel shows the first letters of its name). Its word is the line playground.gesture.<id>
 const GESTURES = [['wave', 1.7], ['hips', 0], ['nod', -1], ['beckon', -1], ['bow', -1], ['point', -1], ['shrug', -1], ['no', -1], ['handsUp', -1]];
 const FEELINGS = [['cheer', 1.3], ['kneel', 0]];
@@ -853,7 +859,7 @@ const hideWheels = () => { if (wheels) { wheels.things.hide(); wheels.gestures.h
 function startGesture(id) {
   if (!mover.onGround || find || hardT > 0 || blade.busy || guard || bow.st || !bladeFree()) return;
   bladeStep(true);   // (a hand still putting the blade away, or drawing it, is wanted now: the blade is where it was going)
-  if (E.GESTURES[id]) {   // (one of the engine's: an action of his body's. One that stays, picked again, is let go)
+  if (E.GESTURES[id] || playedOnes().includes(id)) {   // (one of the engine's: an action of his body's. One that stays, picked again, is let go)
     const on = mover.does(id); if (on && E.ACTIONS[id].stay) { on.cancel(); sfx('select'); return; }
     if (!mover.play(id)) return;
     gest = null; upF = mover.facing; say(gestWord(id)); sfx('select'); return;
@@ -863,7 +869,8 @@ function startGesture(id) {
 /** the engine's gesture he is making (its name), or null; gestQuit lets go of it */
 const gestOn = () => (mover && gestNames().find(n => mover.does(n))) || null;
 function gestQuit() { for (const n of gestNames()) { const A = mover && mover.does(n); if (A) A.cancel(); } }
-const gestNames = () => Object.keys(E.GESTURES).filter(n => E.ACTIONS[n] && E.ACTIONS[n].rank === 'gesture');   // (a table of another rank is no gesture of the wheel's: the hand to hand's four are work, and his hands being full does not end them)
+const gestNames = () => [...new Set([...Object.keys(E.GESTURES).filter(n => E.ACTIONS[n] && E.ACTIONS[n].rank === 'gesture'), ...playedOnes()])];   // (a table of another rank is no gesture of the wheel's: the hand to hand's four are work, and his hands being full does not end them)
+const playedOnes = () => [...GESTURES, ...FEELINGS].filter(q => q[1] === -1).map(q => q[0]);   // (the wheel's own that are actions)
 let upF = 0;   // (the way he faced as his hands went up: he keeps his face that way and backs off under them)
 /** what his point is at: the place of the sign of the station he is at, at his own shoulder's height (a level arm reads in every
  *  view; up at a sign over his head it reads as a hand put up), or null: straight ahead */
@@ -874,7 +881,7 @@ function pointAt() { const s = PS.place === 'yard' && PS.station && YARD_SIGNS.f
 function readyStep(I) {
   if (!wheels || !person(yrig)) return;
   const A = wheels.things, B = wheels.gestures; let got = null, made = null;
-  if (B.open) { if (I.pressed('pgPage')) { wheelPage(1 - B.page); sfx('select'); } I.suppress('pull'); }   // (the gestures' wheel open, this button turns its page; on a pad it is the guard's, which waits meanwhile)
+  if (B.open) { if (I.pressed('pgPage')) { wheelPage(1 - B.page); sfx('select'); } I.suppressCode('Pad4'); }   // (the gestures' wheel open, this button turns its page; on a pad it is the guard's too, which waits meanwhile)
   if (B.open) made = B.update(); else { got = A.update(); if (!A.open) made = B.update(); }
   if (!B.open) wheelPage(0);                                           // (it opens at its first page)
   if (got) setReady(got.id);
@@ -1628,7 +1635,7 @@ const YARD_TYPES = {
   // the range (70 to 79; its letters t y z 9)
   70: { h: 12, top: '#a8875c', side: '#73552f', face: 'plank' },   // the bank he shoots from
   71: { h: 12, slope: 'e', top: '#a8875c', side: '#73552f', face: 'plank', slide: false }, 72: { h: 16, top: '#d0b45c', side: '#a88a3c', face: 'straw' },   // (its ramp, one cell, rising to it from the west; and the low wall of straw behind the marks)
-  // the farm (80 to 89; free letters: ; is its earth)
+  // the farm (80 to 89; its letter ;)
   // the fair (90 to 99; its letters + / ")
   90: { h: 12, top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards' }, 91: { h: 12, slope: 'e', top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards', slide: false }   // the stage, its front painted red, and its ramp, one cell, rising to it from the west
   // the row (100 to 109; its letter %)
@@ -2015,8 +2022,9 @@ function wayDraw(r) {
  *     howto: 2,                       how many how-to lines it has
  *     enter() { }, reset(id) { }, step(dt, I) { }, usable(out, free, full) { }, use(t) { }, draw(r) { }, info() { } ...   any hook of the list above, for this station alone
  *   });
- * Its words are lines (93-playground.lines.json, in the block of its ground): playground.sign.thrower (24 letters at the most), playground.howto.yard.thrower.1 and .2 (one alone:
- * playground.howto.yard.thrower), and what it says and asks (say.*, now.*, prompt.*).
+ * Its words are lines (93-playground.lines.json): playground.sign.thrower (24 letters at the most), playground.howto.yard.thrower.1 and .2 (one alone: playground.howto.yard.thrower), and what
+ * it says and asks (say.*, now.*, prompt.*). Two builders at once: each package has a line of its own at the end of its ground's section, to write under, and it names the line of the words after
+ * which its own go, in each of that file's three lists (where that one is not in max, after the last before it that is)
  * WHAT A HOOK ANSWERS  Those that do (enter, reset, step, after, still, usable, words, draw) are called on the ground and on every station, whatever they give back. Those that are asked
  *   (held, use, mark, struck, how, bias) go on to the first that answers. state()'s answers are laid together, the lists (targets, people, parked, goods, notice) joined, and
  *   info() stands under the station's name: PG.ground('ring').thrower
@@ -2041,7 +2049,7 @@ function newGround(id, K, own) {
   for (const h of JOINS) G[h] = () => (G.awake ? of(h).flatMap(q => q[h]() || NONE) : NONE);
 }
 /** a station of a ground: its block, as above. Its reset point, its plate and its how-to lines are put with the others' (after YARD_SPOTS). -> S */
-function station(ground, id, S) { GROUNDS[ground].add(id, S); if (S.howto) HOWTO.yard[id] = S.howto; STATIONS.push(S); return S; }
+function station(ground, id, S) { S.ground = ground; GROUNDS[ground].add(id, S); if (S.howto) HOWTO.yard[id] = S.howto; STATIONS.push(S); return S; }
 /** is any of a ground's cells on the screen (or in the viewport being drawn), with what stands on them */
 function onScreen(r, K) {
   const x0 = K.c0 * T, x1 = (K.c1 + 1) * T, y0 = K.r0 * T, y1 = (K.r1 + 1) * T, P = [r.w(x0, y0), r.w(x1, y0), r.w(x1, y1), r.w(x0, y1)], v = r.viewport || { x: 0, y: 0, w: r.bw, h: r.bh }, X = P.map(p => p[0]), Y = P.map(p => p[1]);
@@ -2083,7 +2091,7 @@ const seatsAt = list => {
  *             foot or on its top (as the engine sorts it: one within the foot, lower than the top, goes behind the rack)
  *   At a peg the use button takes its thing: his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
  *   his hands the same button at its peg hangs it back, and his hands are free; so does any slot, wherever he is. As in the game, and for a hero who is no person, all of it hangs there and nothing is offered.
- *   Taken pegs: arms 0 the club; music 0 the bell; tools 0 the rake; bow 0 and balls 0 the range's
+ *   Taken pegs: arms 0 the club; music 2 the bell; tools 0 the rake; bow 0 and balls 0 the range's
  * ---- */
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
@@ -2095,8 +2103,12 @@ function racksEnter() {
   for (const id in THINGS) { const D = THINGS[id], K = RACKS[D.rack]; if (!K) continue;
     const p = E.pointOn(K.sol, K.pegs[D.peg || 0]); D.at = { x: p[0], y: p[1], z: K.sol.z, up: p[2] - K.sol.z, thing: id }; useHow.set(D.at, { kind: 'pickup', range: 17, id: () => (isHis(id) ? 'hang_back' : id), word: () => (isHis(id) ? 'put_down' : null) }); }
 }
-/** the pegs near him, for the use button (free: a person's hands, nothing in them): a heap is offered while it is not his, and nothing asks him to put one of it back */
-function racksUsable(out, free) { if (free && !(taking && !taking.done)) for (const id in THINGS) { const D = THINGS[id]; if (D.at && Math.abs(D.at.x - mover.x) < 60 && Math.abs(D.at.y - mover.y) < 60 && !(D.heap && isHis(id))) out.push(D.at); } }
+/** the peg nearest him of each rack near him, for the use button (free: a person's hands, nothing in them): a heap is offered while it is not his, and nothing asks him to put one of it back */
+function racksUsable(out, free) {
+  if (!free || (taking && !taking.done)) return; const near = {};
+  for (const id in THINGS) { const D = THINGS[id]; if (!D.at || (D.heap && isHis(id))) continue; const d = Math.hypot(D.at.x - mover.x, D.at.y - mover.y); if (d < 60 && !(near[D.rack] && near[D.rack].d <= d)) near[D.rack] = { d, at: D.at }; }
+  for (const k in near) out.push(near[k].at);
+}
 /** the use button at a peg: true when it was one, and done */
 function racksUse(t) {
   const id = t && t.thing, D = id && THINGS[id]; if (!D || D.at !== t) return false;
@@ -3242,7 +3254,7 @@ Object.assign(GROUNDS.cottage, {
  *   the tree      in the north-east (APPLE): only its trunk is solid; its crown begins 24 up, its apples are in it
  * OPEN for stations: the trodden yard between shed and plot (cells 46 to 56 by 63 to 66), the grass south of the plot (46 to 54 by 75 to 78), the paddock, and the ground round the tree
  * ---- */
-const SHED = { x: 792, y: 1008, w: 128, d: 34 }, PLOT = { c0: 46, r0: 68, c1: 53, r1: 73 }, PADDOCK = { c0: 56, r0: 68, c1: 64, r1: 77, way: [72, 73] }, TROUGH = { x: 968, y: 1062, hx: 16, hy: 4.6, top: 7.4 }, APPLE = { x: 1010, y: 1000 };
+const SHED = { x: 783, y: 1008, w: 128, d: 34 }, PLOT = { c0: 46, r0: 68, c1: 53, r1: 73 }, PADDOCK = { c0: 56, r0: 68, c1: 64, r1: 77, way: [72, 73] }, TROUGH = { x: 968, y: 1062, hx: 16, hy: 4.6, top: 7.4 }, APPLE = { x: 1010, y: 1000 };
 const EARTH = { ridge: ['#8a6040', '#94694a', '#7f5638'], lit: '#b08058', furrow: '#573a26', crumb: '#6b4830' };
 /** the plot's floor: a furrow a cell, its earth thrown up into a ridge beside it, crumbled; and where it ends, grass */
 function tilledFloor(x, y) {
@@ -3252,7 +3264,7 @@ function tilledFloor(x, y) {
   return E.hex(v < 4.2 ? (k > .86 ? EARTH.crumb : EARTH.furrow) : v < 5.6 ? EARTH.crumb : v > 7.4 && v < 9.4 && k > .3 ? EARTH.lit : v > 13.6 ? EARTH.crumb : EARTH.ridge[(E.noise2(x * .3, y * .3) * 2.99) | 0]);
 }
 E.SHAPES.pgShed = { foot: [-64, -34, 64, 0], mats: { w: 'birch', p: 'walnut', r: 'shingle', d: 'oak' }, parts: [['box', 'w', [0, -17, 0], [126, 33, 28]], ['mirror', 'x', ['box', 'p', [62.6, -.8, 0], [3, 3, 29]]], ['box', 'p', [0, -.2, 26.4], [127, 1.6, 2.4]],
-  ['box', 'p', [-46, .2, 0], [21, 1, 24.5]], ['box', 'd', [-46, .9, 0], [17.4, 1.2, 22.6]], ['box', 'p', [-46, 1.5, 6], [16, .8, 1.8]], ['box', 'p', [-46, 1.5, 15.4], [16, .8, 1.8]], ['ball', 'iron', [-39.6, 2, 11.5], .9],
+  ['box', 'p', [-52, .2, 0], [20, 1, 24.5]], ['box', 'd', [-52, .9, 0], [16.4, 1.2, 22.6]], ['box', 'p', [-52, 1.5, 6], [15, .8, 1.8]], ['box', 'p', [-52, 1.5, 15.4], [15, .8, 1.8]], ['ball', 'iron', [-46, 2, 11.5], .9],
   ['prism', 'r', [0, 0, 0], [[-39, 26.5], [6, 26.5], [6, 28], [-16.5, 45], [-39, 28]], 134, { axis: 'x' }], ['box', 'p', [0, -16.5, 44], [135, 2.4, 1.8]]] };   // a long shed: a plank wall between posts, a door in its west end, a shingled roof that hangs over its front
 E.SHAPES.pgToolRack = { foot: [-52, -1.4, 52, 1.4], mats: { w: 'walnut', p: 'iron' }, parts: [['box', 'w', [0, -.4, 19.5], [104, 1.4, 2.4]], ['box', 'w', [0, -.4, 6], [104, 1.4, 2]], ['box', 'w', [0, .8, 0], [104, 3.4, 1.4]], ['row', 10, [12, 0, 0], ['box', 'p', [0, 1.1, 20.2], [.8, 2.2, .8]]]] };   // its rack: two rails and a sill, and a peg either side of each tool
 E.SHAPES.pgRake = { mats: { w: 'birch', h: 'walnut', i: 'iron' }, parts: [['cyl', 'w', [0, 0, 0], .75, 28], ['box', 'h', [0, 0, 27.4], [11, 1.4, 1.6]], ['row', 6, [1.9, 0, 0], ['box', 'i', [0, .9, 25.2], [.7, .8, 2.8]]]] };   // a rake, its head up
@@ -3277,7 +3289,7 @@ newGround('farm', FARM, {
     farm = { rings: [], drip: 1, dips: 0, knocks: 0 }; map.solid('pgShed', SHED.x, SHED.y, 0); map.solid('pgAppleTree', APPLE.x, APPLE.y, 0);
     const P = PADDOCK, x0 = P.c0 * T, x1 = (P.c1 + 1) * T, y0 = P.r0 * T, y1 = (P.r1 + 1) * T, w0 = P.way[0] * T, w1 = (P.way[1] + 1) * T, side = (x, a, b) => map.solid('pgFence', x, (a + b) / 2, 0, { params: { n: (b - a) / T }, facing: 0 });
     for (const y of [y0, y1]) map.solid('pgFence', (x0 + x1) / 2, y, 0, { params: { n: (x1 - x0) / T } }); side(x1, y0, y1); side(x0, y0, w0); side(x0, w1, y1);
-    map.solid('pgBale', 1022, 1108, 0, { facing: 1.2 }); map.solid('cart', 748, 1052, 0, { facing: .4 }); map.solid('barrel', 868, 1000, 0); map.solid('sack', 884, 1004, 0);
+    map.solid('pgBale', 1022, 1108, 0, { facing: 1.2 }); map.solid('cart', 896, 1062, 0, { facing: 2.7 }); map.solid('barrel', 894, 1000, 0); map.solid('sack', 907, 1007, 0);
   },
   draw(r) {
     for (let q = PLOT.r0; q <= PLOT.r1; q++) for (const c of [0, 1]) if (q & 1 || !c) r.shape(q < PLOT.r0 + 3 ? 'emberdeep:cabbage' : 'emberdeep:crop-pumpkin', C(PLOT.c0 + c) + 3 - 5 * (q & 1), q * T + 10, 0, { scale: Math.round((.62 + .2 * E.hash2(c, q)) * 8) / 8, facing: Math.floor(E.hash2(q, c) * 6) });   // what is planted
@@ -3288,7 +3300,7 @@ gate('farm', 'farm', C(53.5), 955);
 // the trough: the use button dips a hand in it, wherever along it he stands, and rings run over the water and lap back off its sides; whoever comes up against it, any hero in both versions, sets it slopping.
 // A drip off its spout keeps it from lying still
 station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y + 18, 0, -Math.PI / 2], howto: 2,
-  enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.t = 0; useHow.set(this.sol, { kind: 'pickup', range: 14, id: 'dip' }); },
+  enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.by = false; useHow.set(this.sol, { kind: 'pickup', range: 14, id: 'dip' }); },
   usable(out, free) { if (free) out.push(this.sol); },
   use(t) {
     if (t !== this.sol) return false; const K = TROUGH, m = mover, u = m.size || 1, x = () => E.clamp(m.x, K.x - K.hx + 3, K.x + K.hx - 3), y = () => K.y + E.clamp(m.y - K.y, -3, 3), off = () => Math.max(Math.abs(m.y - K.y) - 6.6, Math.abs(m.x - K.x) - 19);   // (off: how far his middle is from its rim)
@@ -3312,27 +3324,33 @@ station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [
 // the rack for tools on the shed's front: a sign of its own, before the rake's peg
 station('farm', 'tools', { sign: [SHED.x - 34, SHED.y + 4, 46, 3.5 * T], spot: [SHED.x - 38, SHED.y + 17, 0, -Math.PI / 2], howto: 2 });
 // the rake, off the shed: held, the attack button rakes as he walks, side to side (the engine's sweep), and the earth of the plot comes up behind it
+/** where the rake is, in his figure's own frame: [its end, its head]. on: raking, down the line of both hands to the ground before him; else upright beside him, its head up, his right hand round it */
+const rakeAt = (J, on) => {
+  const V = E.V3, a = J.handL, b = J.handR, dz = a[2] - b[2]; if (!on || dz <= .8) return [[b[0] + 1.5, b[1] + .8, Math.max(.4, b[2] - 11)], [b[0] - .6, b[1] + .4, b[2] + 16]];
+  const n = b[2] / dz, foot = n < 6 ? [b[0] + (b[0] - a[0]) * n, b[1] + (b[1] - a[1]) * n, .6] : [b[0] + 9, b[1], .6]; return [V.add(a, V.mul(V.norm(V.sub(a, foot)), 5)), foot];
+};
 THINGS.rake = { rack: 'tools', peg: 0, shape: 'pgRake', grip: 15, side: 0, does: ['sweep'],
-  press(m) { m.play('sweep'); }, hold(m, s, dt) { if (!m.does('sweep')) m.play('sweep'); const F = this.head; if (F && (this.dust = (this.dust || 0) - dt) < 0) { this.dust = .15; const on = map.floorAt(F[0], F[1]); if (on === 'tilled' || on === 'lane') game.particles.dust(F[0], F[1], 1, 1, { speed: 14 }); if (Math.floor(s / .45) !== this.n) { this.n = Math.floor(s / .45); sfx('step', { vol: 1.4, pitch: .7 }); } } },
+  press(m) { m.play('sweep'); this.dust = 0; this.n = 0; },
+  hold(m, s, dt) {
+    if (!m.does('sweep')) m.play('sweep'); if (Math.floor(s / .45) !== this.n) { this.n = Math.floor(s / .45); sfx('step', { vol: 1.4, pitch: .7 }); }
+    if ((this.dust -= dt) < 0) { this.dust = .15; const o = yrig.worldOffset(rakeAt(yrig.J, true)[1]), x = m.x + o[0], y = m.y + o[1], on = map.floorAt(x, y); if (on === 'tilled' || on === 'lane') game.particles.dust(x, y, 1, 1, { speed: 14 }); }
+  },
   let(m) { const A = m.does('sweep'); if (A) A.cancel(); },
-  hand(w, k) {                                                          // (raking: down the line of both hands to the ground before him; else upright beside him, its head up, his right hand round it)
-    const V = E.V3, J = w.rig.J, a = J.handL, b = J.handR, on = mover.does('sweep'), g = w.g, dz = a[2] - b[2]; let top, foot;
-    if (on && dz > .8) { const n = b[2] / dz; foot = n < 6 ? [b[0] + (b[0] - a[0]) * n, b[1] + (b[1] - a[1]) * n, .6] : [b[0] + 9, b[1], .6]; top = V.add(a, V.mul(V.norm(V.sub(a, foot)), 5)); }
-    else { foot = [b[0] + 1.5, b[1] + .8, Math.max(.4, b[2] - 11)]; top = [b[0] - .6, b[1] + .4, b[2] + 16]; [top, foot] = [foot, top]; }
-    if (k < 1) { const m = V.lerp(a, b, .5); top = V.lerp(m, top, k); foot = V.lerp(m, foot, k); }
-    { const c = Math.cos(mover.facing), n = Math.sin(mover.facing); this.head = on ? [mover.x + c * foot[0] - n * foot[1], mover.y + n * foot[0] + c * foot[1]] : null; }
+  hand(w, k) {
+    const V = E.V3, J = w.rig.J, on = !!mover.does('sweep'), g = w.g, m = V.lerp(J.handL, J.handR, .5), [top, foot] = rakeAt(J, on).map(p => V.lerp(m, p, k));
     const d = V.norm(V.sub(foot, top)), s = V.norm([-d[1], d[0], .001]), f = V.norm([d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]]), P = q => w.Sp(q), t = P(top), h = P(foot), l = P(V.add(foot, V.mul(s, 5.2))), q = P(V.sub(foot, V.mul(s, 5.2)));
     w.push((t[2] + h[2]) / 2 + (on ? .4 : .1), () => { px.line(g, t[0], t[1], h[0], h[1], '#6b4a2c', 2); px.line(g, t[0], t[1], h[0], h[1], '#c89c64'); px.line(g, l[0], l[1], q[0], q[1], '#5e3c26', 2);
       for (let i = -2; i <= 2; i++) { const u = V.add(foot, V.mul(s, i * 2.3)), v = P(V.add(u, V.mul(f, f[2] > 0 ? -2.6 : 2.6))), p = P(u); px.line(g, p[0], p[1], v[0], v[1], '#8a92a0'); } });
   },
   art: E.sprite(['i.i.i.i..', 'i.i.i.i..', 'wwwwwww..', '...bb....', '....b....', '....bb...', '.....b...', '.....bb..', '......b..'], { i: '#b8c0cc', w: '#7a5230', b: '#c89c64' }) };
+// ---- A7, tools and beasts: its stations, things and beasts under this line (its words after playground.say.dip) ----
 
 /* ---- the fair (docs/HANDOFF-HANDS.md, G2): feelings, dances and music ----
  * At the back lane's east end (FAIR: 18 cells by 20). Its gate and a cobbled way lead down the west side to a green with a stage at its head:
  *   the stage     ten cells by four, 12 high (STAGE), a ramp at its west end; its back, to the north, is a curtain. Its boards are ten, a cell wide each and as deep as the stage, and
  *                 light with the tune (below); six footlights along its front beat with it
  *   the green     mown in stripes, twelve cells by seven (GREEN), flags on lines over it, and at its south side two benches that look at the stage
- *   the rack      a table under a red cloth at the stage's east end: RACKS.music, five pegs, the bell on the first
+ *   the rack      a table under a red cloth at the stage's east end: RACKS.music, five pegs, the bell on the middle one
  * THE TUNE  While he is at the fair a tune plays there, whatever the yard had (nothing, where the page was opened at an address), and as he leaves the yard has its own again. tune() says where it is, for who
  *   dances or plays to it: { on, beat (counted from its start), u (0 to 1 through this beat), bpm }. What the boards show is the tune's own notes, each by its height
  * OPEN for stations: the stage's top (the front two rows of it are the best seen), the green, and the ground east of the benches
@@ -3350,10 +3368,10 @@ E.SHAPES.pgCurtain = { foot: [-82, -2, 82, 2], mats: { p: 'walnut', r: '#a82f3c 
   ['row', 8, [20, 0, 0], ['box', 'r', [-5, .6, 2], [10, 1.6, 45]]], ['row', 8, [20, 0, 0], ['box', 'c', [5, .6, 2], [10, 1.6, 45]]], ['row', 16, [10, 0, 0], ['prism', 'g', [0, 1.8, 0], [[-5, 47], [5, 47], [0, 41]], .8, { axis: 'y' }]]] };   // the stage's back: a striped curtain between two posts, a gilt fringe along its top
 E.SHAPES.pgFoot = { params: { on: 0 }, make: ({ on }) => [['cyl', 'gold', [0, 0, 0], 2.6, 1.3], ['cyl', 'iron', [0, 0, 1.3], 1.3, .8], ['ball', on ? '#fff0a0 none glow=1' : '#cfb070 glaze', [0, 0, 4], 2.3]] };   // a footlight: a glass globe on a gilt foot, lit or not
 E.SHAPES.pgPole = { mats: { w: 'birch', g: 'gold' }, parts: [['cyl', 'granite', [0, 0, 0], 3, 2], ['cyl', 'w', [0, 0, 2], 1.3, 44], ['ball', 'g', [0, 0, 47], 2]] };
-E.SHAPES.pgCloth = { foot: [-24, -6, 24, 6], mats: { r: '#a82f3c cloth fold=3', g: 'gold', w: 'oak' }, parts: [['box', 'r', [0, 0, .6], [47, 11, 10]], ['box', 'r', [0, 0, 10.6], [48, 12, .8]], ['row', 12, [4, 0, 0], ['prism', 'g', [0, 6, 0], [[-2, 10.6], [2, 10.6], [0, 7.8]], .6, { axis: 'y' }]]] };   // the rack: a table under a red cloth
+E.SHAPES.pgCloth = { foot: [-29, -6, 29, 6], mats: { r: '#a82f3c cloth fold=3', g: 'gold', w: 'oak' }, parts: [['box', 'r', [0, 0, .6], [57, 11, 10]], ['box', 'r', [0, 0, 10.6], [58, 12, .8]], ['row', 14, [4, 0, 0], ['prism', 'g', [0, 6, 0], [[-2, 10.6], [2, 10.6], [0, 7.8]], .6, { axis: 'y' }]]] };   // the rack: a table under a red cloth
 E.SHAPES.pgHandBell = { mats: { g: 'gold', w: 'walnut' }, parts: [['lathe', 'g', [0, 0, 0], [[3.1, 0], [2.7, .8], [2, 2.2], [1.6, 3.8], [.6, 4.6], [0, 4.6]]], ['cyl', 'w', [0, 0, 4.4], .8, 3.6]] };
-RACKS.music = { at: [1328, 1046, 0], shape: 'pgCloth', pegs: [-18, -9, 0, 9, 18].map(x => [x, .5, 11.4]) };
-const POLES4 = [[1112, 1192], [1320, 1192]], FLAGS = ['#d8403c', '#f0c040', '#3f8ad0', '#f4ecd8', '#4aa858'];
+RACKS.music = { at: [1330, 1046, 0], shape: 'pgCloth', pegs: [-24, -12, 0, 12, 24].map(x => [x, .5, 11.4]) };
+const POLES4 = [[1132, 1194], [1300, 1194]], FLAGS = ['#d8403c', '#f0c040', '#3f8ad0', '#f4ecd8', '#4aa858'];
 let fair = null;   // the fair as it stands: { step: the tune's step the boards have, glow: how bright each of the ten is and tone: which of the tune's voices lit it, foot: the footlights' beat, was: the song the yard had, own: the tune is the fair's now }
 /** where the fair's tune is, for whoever dances or plays to it: { on: it plays, beat (counted from its start), u: 0 to 1 through this one, bpm } */
 const tune = () => { const P = game.audio.pos; return { on: !!(fair && fair.own && P.playing), beat: Math.floor(P.beat), u: P.beat % 1, bpm: P.bpm }; };
@@ -3397,11 +3415,11 @@ gate('fair', 'fair', C(67.5), 955);
 station('fair', 'stage', { sign: [(STAGE.c0 + 5) * T, STAGE.r0 * T + 24, 52, 6.5 * T], spot: [(STAGE.c0 + 5) * T, C(68), 0, -Math.PI / 2], howto: 2, info: () => ({ tune: tune() }) });
 // the benches: he sits and looks at the stage
 station('fair', 'fair_bench', Object.assign(seatsAt(() => fair.seats), { sign: [1216, 1216, 24, 4 * T], spot: [1168, 1190, 0, Math.PI / 2], howto: 1,
-  enter() { fair.seats = [1168, 1264].map(x => newSeat(map.solid('bench', x, 1212, 0, { facing: -Math.PI / 2 }), { at: [0, 0, 8.5] }, 'sit_bench')); } }));
+  enter() { fair.seats = [1168, 1264].map(x => newSeat(map.solid('bench', x, 1212, 0, { facing: -Math.PI / 2 }), { at: [0, 0, 8.5] })); } }));
 // the rack for instruments: the red table's sign
-station('fair', 'music', { sign: [RACKS.music.at[0], RACKS.music.at[1] + 2, 26, 3.5 * T], spot: [RACKS.music.at[0] - 18, RACKS.music.at[1] + 16, 0, -Math.PI / 2], howto: 2 });
+station('fair', 'music', { sign: [RACKS.music.at[0], RACKS.music.at[1] + 2, 26, 3.5 * T], spot: [RACKS.music.at[0], RACKS.music.at[1] + 16, 0, -Math.PI / 2], howto: 2 });
 // the bell, off the red table: a press rings it over his head (his arm's wave), held it rings on
-THINGS.bell = { rack: 'music', peg: 0, shape: 'pgHandBell', grip: 15,
+THINGS.bell = { rack: 'music', peg: 2, shape: 'pgHandBell', grip: 15,
   press(m) { m.play('pgWave'); this.n = -1; }, hold(m, s) { if (!m.does('pgWave')) { m.play('pgWave'); this.n = -1; } },
   step(m) { const A = m.does('pgWave'), n = A && A.beat === 'wave' ? Math.floor((A.u * A.duration - .22) / .9 * 6) : -1; if (n >= 0 && n !== this.n) { sfx('pg_bell', { vol: n % 2 ? .7 : 1 }); if (!n) say(W('say.ring')); } this.n = n; },
   hand(w, k) {
@@ -3410,14 +3428,18 @@ THINGS.bell = { rack: 'music', peg: 0, shape: 'pgHandBell', grip: 15,
   },
   art: E.sprite(['....w....', '....w....', '...ggg...', '...yyg...', '..gyygg..', '..gyygg..', '.ggyyggg.', '.ddddddd.', '....d....'], { w: '#7a5230', g: '#d0a038', y: '#ffe690', d: '#8a6018' }) };
 A.define('pg_bell', [{ wave: 'triangle', freq: 1860, dur: .5, vol: .16 }, { wave: 'sine', freq: 2790, dur: .34, vol: .1 }, { wave: 'sine', freq: 5010, dur: .1, vol: .05 }]);
+// ---- A5, feelings, dances and music: its stations and instruments under this line (its words after playground.say.ring) ----
+// ---- A12, the fair's games: its stations under this line (its words after playground.howto.yard.stage.2) ----
 
 /* ---- the row (docs/HANDOFF-HANDS.md, G2): what ails him ----
  * Off the far lane, south of the cottage (ROW: 40 cells by 20). A paved strip, three cells wide, that goes east, round and back: in it fourteen numbered plates, seven along each way, five
  * cells from one to the next, 1 to 7 from the west along the north way and 8 to 14 from the east back along the south way (PLATE(n): { n, x, y, thing: [x, y] }). Each is 28 wide: he stands on it
- * with room to turn, and it lights under any foot. What does something to him stands behind its plate, at thing: 36 north of its middle, off the paving, with 64 to either side and 40 behind
- * it for the first seven and 100 for the others, so that nothing tall hides a plate in any view
+ * with room to turn, and it lights under any foot. What does something to him stands behind its plate, at thing: 36 north of its middle, off the paving, 36 to either side of it are its own, and 40 behind
+ * it for the first seven, 56 for the others, up to the bushes: the first seven's things hide no plate, and one behind the others that is over 50 high hides a little of the north way in the isometric view
  * ---- */
 const PLATES = Array.from({ length: 14 }, (_, i) => { const x = C(i < 7 ? 6 + 5 * i : 36 - 5 * (i - 7)), y = C(i < 7 ? 87 : 96); return { n: i + 1, x, y, thing: [x, y - 36] }; }), PLATE = n => PLATES[n - 1];
+/** the plate a point is nearest to: the one of its five cells along, of the way it is on or beside */
+const plateBy = (x, y) => { const i = E.clamp(Math.round((x - PLATES[0].x) / (5 * T)), 0, 6); return PLATES[y < (PLATES[0].y + PLATES[13].y) / 2 ? i : 13 - i]; };
 const SLABS = { stones: ['#a9a294', '#b3ac9d', '#a09a8c'], mortar: '#7d776a', hi: '#c4bdac', lo: '#8d8779', speck: '#958f80' }, STRIPS = [[3, 86, 40, 88], [3, 95, 40, 97], [3, 86, 5, 97], [38, 86, 40, 97], [23, 82, 24, 86]];
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];   // (3 by 5, a row after another)
 /** is a point of a plate's face, from its middle, on its number? */
@@ -3427,17 +3449,17 @@ const inPlate = (P, x, y) => { const dx = Math.abs(x - P.x), dy = Math.abs(y - P
 /** the row's floor: paving with a kerb along its edge, and in it the plates, their numbers let into them */
 function rowFloor(x, y) {
   const inside = (u, v) => STRIPS.some(([a, b, c, d]) => u >= a * T && u < (c + 1) * T && v >= b * T && v < (d + 1) * T);
-  for (const P of PLATES) { const e = inPlate(P, x, y); if (e <= 0) continue; return E.hex(e < 1.5 ? '#54504a' : e < 3 ? '#c8a050' : onDigit(P.n, x - P.x, y - P.y) ? '#4a463f' : E.hash2(Math.floor(x / 2), Math.floor(y / 2)) > .88 ? '#c9c2b2' : '#d6cfbe'); }
+  const P = plateBy(x, y), e = inPlate(P, x, y); if (e > 0) return E.hex(e < 1.5 ? '#54504a' : e < 3 ? '#c8a050' : onDigit(P.n, x - P.x, y - P.y) ? '#4a463f' : E.hash2(Math.floor(x / 2), Math.floor(y / 2)) > .88 ? '#c9c2b2' : '#d6cfbe');
   if (![[3, 0], [-3, 0], [0, 3], [0, -3]].every(([i, j]) => inside(x + i, y + j)) && y > (FAR.r1 + 1) * T + 3) return E.hex((Math.floor((x + y) / 8) & 1) ? '#857e70' : '#918a7b');
   return E.tex.flagstone(x, y, SLABS, 16);
 }
 let row = null;   // the row as it stands: { k: how bright each plate is, on: the plate he is on, or null }
 /** what plate n does: a station of the row's (station), its reset point and its sign where the row has them, and two hooks more: on(P) as a foot comes onto the plate, whoever's and in both versions, and
  *  off(P) as it leaves. While he is on it row.on is P. The other hooks are any station's: enter() to put its thing at P.thing, step(dt), state() for what it does to his figure, usable and use to get out of it */
-const plate = (n, id, S) => { const P = PLATE(n); P.S = S; return station('row', id, Object.assign({ sign: [P.thing[0], P.thing[1] + 6, 40, 2.4 * T], spot: [P.x, P.y + 28, 0, -Math.PI / 2] }, S)); };
+const plate = (n, id, S) => { const P = PLATE(n); return P.S = station('row', id, Object.assign({ sign: [P.thing[0], P.thing[1] + 6, 40, 4 * T], spot: [P.x, P.y + 20, 0, -Math.PI / 2] }, S)); };
 /** the plate under him lights, with a note of its own, higher from each to the next, and the last one goes dark after him */
 function platesStep(dt) {
-  const P = mover.z < 3 && !mover.swimming && PLATES.find(q => inPlate(q, mover.x, mover.y) > -1.5) || null, was = row.on;
+  const q = plateBy(mover.x, mover.y), P = mover.z < 3 && !mover.swimming && inPlate(q, mover.x, mover.y) > -1.5 ? q : null, was = row.on;
   if (P !== was) { row.on = P; if (was && was.S && was.S.off) was.S.off(was); if (P) { sfx('pg_plate', { pitch: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31][P.n - 1] / 12) }); if (P.S && P.S.on) P.S.on(P); } }
   row.k = row.k.map((k, i) => E.approach(k, P && P.n === i + 1 ? 1 : 0, dt * (P && P.n === i + 1 ? 8 : 1.8)));
 }
@@ -3445,8 +3467,8 @@ A.define('pg_plate', [{ wave: 'triangle', freq: 330, dur: .34, vol: .2 }, { wave
 newGround('row', ROW, {
   rows(fill) { for (const [a, b, c, d] of STRIPS) fill(a, b, c, d, '%'); },
   enter() {
-    row = { k: PLATES.map(() => 0), on: null }; for (let i = 0; i < 6; i++) map.solid('bush', C(8.5 + 5 * i), C(91.6), 0, { params: { r: 6.5 } });
-    for (const x of [354, 414]) map.solid('lamppost', x, 1364, 0);
+    row = { k: PLATES.map(() => 0), on: null }; for (let i = 0; i < 6; i++) map.solid('bush', C(8.5 + 5 * i), 1437, 0, { params: { r: 6.5 } });
+    for (const x of [36, 668]) for (const y of [1382, 1562]) map.solid('lamppost', x, y, 0);
   },
   step(dt) { platesStep(dt); }, still(dt) { platesStep(dt); }, sleep() { row.on = null; row.k = row.k.map(() => 0); },
   draw(r) {
@@ -3458,7 +3480,8 @@ newGround('row', ROW, {
 });
 gate('row', 'row', C(23.5), 1319);
 // the plates themselves: over the bush across from the way in
-station('row', 'plates', { sign: [C(23.5), C(91.6) - 24, 24, 5 * T], spot: [C(23.5), 1362, 0, Math.PI / 2], howto: 2 });
+station('row', 'plates', { sign: [C(23.5), 1441, 24, 3 * T], spot: [C(23.5), 1402, 0, Math.PI / 2], howto: 2 });
+// ---- A4, what ails him: its plates under this line, plate(n, id, { ... }) each (its words after playground.howto.yard.plates.2) ----
 
 /* ---- the ring (docs/HANDOFF-HANDS.md, G2): fighting ----
  * Off the far lane, in the yard's south-east corner (SANDS: 41 cells by 20; RING is the camera's). Its gate and a short way lead to:
@@ -3533,6 +3556,11 @@ E.Humanoid.weapon('pgClub', { length: 12, rest: [.5, .3, -.8], blade: true, draw
 } });
 THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, cuts: true, guard: true, weapon: 'pgClub',
   art: E.sprite(['......bb.', '.....blbb', '....blbdb', '....bbdb.', '...bbdb..', '..bbb....', '..bb.....', '.gg......', 'gg.......'], { b: '#8a5a34', l: '#c08a54', d: '#5e3a20', g: '#4a2e1c' }) };
+// ---- A1, grabs and throws: its stations under this line (its words after playground.sign.sand_ring) ----
+// ---- A2, finishing blows: its stations under this line (its words after playground.howto.yard.straw.2) ----
+// ---- A3, strikes and fists: its stations and THINGS.fists under this line (its words after playground.howto.yard.arms.2) ----
+// ---- A6, arms: what hangs on the long rack, and its stations, under this line (its words after playground.say.ready.club) ----
+// ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
@@ -3737,6 +3765,8 @@ function thingStep(dt, I) {
   if (D && D.hand && R.id !== id) Object.assign(R, { id, D, k: taking && !taking.done ? 1 : 0 });   // (off its peg it is in his hand at once: his hand is there)
   R.k = R.D && R.id === id ? E.approach(R.k, on ? 1 : 0, dt * 9) : 0;
 }
+/** the words of his figure's state that what he has ready brings (THINGS: state), or null */
+function thingState() { const D = THINGS[readied()]; return !D || !D.state ? null : typeof D.state === 'function' ? D.state(mover) : D.state; }
 /** no more his at once: another hero, another version, the yard left */
 function thingOff() { if (pressing && pressing.D.let) pressing.D.let(mover, pressing.s); pressing = null; if (hadReady && hadReady.quit) hadReady.quit(mover); hadReady = null; if (yrig) yrig.ready = null; }
 /** what he does that has a hand of his (side -1: the left): work that takes that arm (its mask), or any action that puts that hand to something (its contacts: the wall he vaults, a lever). What he
@@ -4288,7 +4318,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, (find && find.what === vill) || handing ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() || handing || (taking && !taking.done && PS.ready === 'sword') ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState(), south('state'))); yrig.update(dt, st); handStep(dt); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, (find && find.what === vill) || handing ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() || handing || (taking && !taking.done && PS.ready === 'sword') ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState(), thingState(), south('state'))); yrig.update(dt, st); handStep(dt); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (mover.landed) landing = { land: st.land || 0, roll: mover.rolling > 0 || !!(mover.action && mover.action.name === 'roll'), hurt: !!mover.hurt };   // (how he landed last, for a tool: how hard, 0 to 1.5, and whether he rolled out of it or it hurt)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
@@ -4599,8 +4629,11 @@ return {
   act: id => { if (ED.mode !== 'playground') return null; if (id === 'next') actNext(); else if (id === 'play') return actPlay(); else if (id === 'moment') actMoment(); else if (actNames().includes(id)) { ACTS.i = actNames().indexOf(id); ACTS.hold = null; } return null; },
   /** what a person's hands have ready put by hand, any of THINGS by its id ('sword', 'bow', 'away', 'club'), as a slot's press would, or his hand at a rack: for a test */
   ready: what => { if (ED.mode === 'playground' && PS.place === 'yard' && PS.version === 'new' && Object.hasOwn(THINGS, what)) setReady(what, !THINGS[what].slot); },
-  /** the racks: each with its place and its way ({ x, y, z, facing }) and what hangs there ({ id, x, y, z: the peg, his: it is in his hands, peg }): for a test */
-  get racks() { return Object.fromEntries(Object.entries(RACKS).map(([k, K]) => [k, { x: K.sol.px, y: K.sol.py, z: K.sol.z, facing: K.facing === undefined ? Math.PI / 2 : K.facing, pegs: K.pegs.length, things: Object.keys(THINGS).filter(id => THINGS[id].rack === k && THINGS[id].at).map(id => ({ id, x: THINGS[id].at.x, y: THINGS[id].at.y, z: THINGS[id].at.z + THINGS[id].at.up, his: isHis(id), peg: THINGS[id].peg || 0 })) }])); },
+  /** the racks: each with its place and its way ({ x, y, z, facing }) and what hangs there ({ id, x, y, z: the peg, his: it is in his hands, heap, peg }): for a test */
+  get racks() { return Object.fromEntries(Object.entries(RACKS).map(([k, K]) => [k, { x: K.sol.px, y: K.sol.py, z: K.sol.z, facing: K.facing === undefined ? Math.PI / 2 : K.facing, pegs: K.pegs.length, things: Object.keys(THINGS).filter(id => THINGS[id].rack === k && THINGS[id].at).map(id => ({ id, x: THINGS[id].at.x, y: THINGS[id].at.y, z: THINGS[id].at.z + THINGS[id].at.up, his: isHis(id), heap: !!THINGS[id].heap, peg: THINGS[id].peg || 0 })) }])); },
+  /** what can be ready (THINGS) and the stations of the grounds made of them (station), as their blocks say: for a test. does: what the attack button does with it */
+  get things() { return Object.fromEntries(Object.entries(THINGS).map(([id, D]) => [id, { slot: D.slot || 0, rack: D.rack || null, peg: D.peg || 0, pegs: D.rack && RACKS[D.rack] ? RACKS[D.rack].pegs.length : 0, shape: D.shape || null, drawn: !D.rack || !!(D.hung || D.heap || E.SHAPES[D.shape]), art: !!artOf(id), does: D.cuts ? 'cuts' : D.aim ? 'aim' : D.press ? 'press' : '' }])); },
+  get stations() { return STATIONS.map(S => ({ id: S.id, ground: S.ground, spot: S.spot || null, sign: S.sign || null, howto: S.howto || 0 })); },
   /** what the wheels hold: the things of the quick slots, and the gestures' two pages, by their names; and what of a rack's thing is in his hands ({ id, k }): for a test */
   get hands() { return { slots: slotThings(), says: GESTURES.map(q => q[0]), feels: FEELINGS.map(q => q[0]), page: wheels ? wheels.gestures.page : 0, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
   /** make a gesture of the wheel's, as a pick on it does (a test's and a tool's): 'wave', 'cheer', 'hips', 'kneel', 'point', 'shrug', 'no', 'handsUp'. Hands up picked again lets go. Returns what he is then making, or null */
