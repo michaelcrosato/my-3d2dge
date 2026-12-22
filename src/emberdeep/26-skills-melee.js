@@ -487,7 +487,8 @@ function SKM_thunder(h, ctx, m) {
  * hits a wall is slammed against it.
  * ============================================================================= */
 const SKM_KICK = SKM_spec('roundhouse', { wind: .2, active: .13, recover: .3, hold: .4, hop: 2.6, lean: -.34, twist: 1.4, reach: 7.6, hitAt: .3 });
-/** a kicked body: tumbles through the air, bowls over whoever it hits (who may fly on, with Domino), slams into walls */
+/** a kicked body: tumbles through the air, bowls over whoever it hits (who may fly on, with Domino), slams into walls and into what stands about (foeCrash, 30-foe-acts.js: the kick's own
+ *  numbers, its rune's element) */
 function SKM_bowl(h, ctx, m, o) {
   if (!m || m.boss || m.canFly || (m.mass || 1) >= 4 || m.skmBowl) return;
   const set = new Set([m]); let left = 3 + ctx.pierce, t = 0;
@@ -497,24 +498,20 @@ function SKM_bowl(h, ctx, m, o) {
     if (air) m.facing += dt * 13;   // tumbling
     else { const k = Math.exp(-6 * dt); m.vx *= k; m.vy *= k; if (sp > 60 && Math.random() < dt * 40) P.dust(m.x, m.y, 0, 1, { speed: 20 }); }
     if (o.blaze && Math.random() < dt * 30) P.fire(m.x, m.y, (m.z || 0) + 8, 1, { size: 2.6, speed: 10 });
-    // a wall in the way: the body is slammed against it
-    const map = ED.L && ED.L.map, ah = (m.r || 5) + 2.5;
-    if (map && sp > 110 && map.heightAt(m.x + Math.cos(fa) * ah, m.y + Math.sin(fa) * ah) > (m.z || 0) + 4) {
-      if (m.alive) { dealDamage(m, SKM_hit(ctx, m, .6 * o.pow, { kb: 0, ang: fa + Math.PI, el: o.el, stun: .9, nojug: true, lift: false })); P.glints(m.x, m.y, (m.head || 20) + 4, 4, '#fff2c4', 8); }
-      const wx = m.x + Math.cos(fa) * ah, wy = m.y + Math.sin(fa) * ah;
-      P.dust(wx, wy, 8, 10, { speed: 50 }); P.bits(wx, wy, 10, 8, SKM_ROCK); P.impact(wx, wy, 10, 9, '#fff2c4'); shake(3.5); game.freeze(.05); sfx('thud'); sfx('crack', { vol: .6 });
-      if (o.blaze) FX.nova({ team: 'hero', src: h, x: m.x, y: m.y, r0: 4, r1: 22 * ctx.area, dur: .2, el: 'fire', hit: ctx.hit(.45, { el: 'fire', kb: 80 }) });
-      m.vx *= -.25; m.vy *= -.25; m.skmBowl = null; return false;
+    // a wall in the way (or a thing as high as it flies): the body is slammed against it
+    const map = ED.L && ED.L.map, ah = (m.r || 5) + 2.5, wall = !!map && sp > 110 && map.heightAt(m.x + Math.cos(fa) * ah, m.y + Math.sin(fa) * ah) > (m.z || 0) + 4, thing = !wall && sp > 110 ? foeThing(m, Math.cos(fa), Math.sin(fa)) : null;
+    if (wall || thing) {
+      const was = m.alive;
+      foeCrash(m, { into: thing ? 'thing' : 'wall', who: thing, by: h, ang: fa, keep: -.25, own: () => SKM_hit(ctx, m, .6 * o.pow, { kb: 0, ang: fa + Math.PI, el: o.el, stun: .9, nojug: true, lift: false }), hit: () => SKM_hit(ctx, thing, .9 * o.pow, { kb: 60, ang: fa, el: o.el, nojug: true, lift: false }),
+        look(x, y, z) { if (was) P.glints(m.x, m.y, (m.head || 20) + 4, 4, '#fff2c4', 8); foeCrashFx('wall', x, y, z); if (o.blaze) FX.nova({ team: 'hero', src: h, x: m.x, y: m.y, r0: 4, r1: 22 * ctx.area, dur: .2, el: 'fire', hit: ctx.hit(.45, { el: 'fire', kb: 80 }) }); } });
+      m.skmBowl = null; return false;
     }
     // bowling: every foe the body crashes into
     if (left > 0 && sp > 85) eachEnemy('hero', m.x, m.y, (m.r || 5) + 2, u => {
       if (set.has(u) || left <= 0 || Math.abs((u.z || 0) - (m.z || 0)) > 22) return; set.add(u); left--;
       const ang = E.lerpAng(fa, Math.atan2(u.y - m.y, u.x - m.x), .55), pw = o.pow;
-      dealDamage(u, SKM_hit(ctx, u, .9 * pw, { kb: 215 * pw, up: 85 * pw, ang, stun: .5, el: o.el, statusChance: o.blaze ? .8 : undefined }));
-      if (m.alive) dealDamage(m, SKM_hit(ctx, m, .3 * pw, { kb: 0, ang: fa + Math.PI, el: o.el, nojug: true, lift: false }));
-      m.vx *= .72; m.vy *= .72;
-      SKM_impact(u, ang, 1.3 * pw, o.el, null); sfx('skmBowl', { vol: .8 }); sfx('punch', { vol: .5 }); P.dust((m.x + u.x) / 2, (m.y + u.y) / 2, 4, 6, { speed: 40 });
-      if (o.blaze) FX.nova({ team: 'hero', src: h, x: u.x, y: u.y, r0: 4, r1: 20 * ctx.area, dur: .2, el: 'fire', hit: ctx.hit(.4, { el: 'fire', kb: 60 }) });
+      foeCrash(m, { into: 'foe', who: u, by: h, ang, keep: .72, hit: () => SKM_hit(ctx, u, .9 * pw, { kb: 215 * pw, up: 85 * pw, ang, stun: .5, el: o.el, statusChance: o.blaze ? .8 : undefined }), own: () => SKM_hit(ctx, m, .3 * pw, { kb: 0, ang: fa + Math.PI, el: o.el, nojug: true, lift: false }),
+        look() { SKM_impact(u, ang, 1.3 * pw, o.el, null); sfx('skmBowl', { vol: .8 }); sfx('punch', { vol: .5 }); P.dust((m.x + u.x) / 2, (m.y + u.y) / 2, 4, 6, { speed: 40 }); if (o.blaze) FX.nova({ team: 'hero', src: h, x: u.x, y: u.y, r0: 4, r1: 20 * ctx.area, dur: .2, el: 'fire', hit: ctx.hit(.4, { el: 'fire', kb: 60 }) }); } });
       if (o.domino && o.gen < 2) SKM_bowl(h, ctx, u, Object.assign({}, o, { gen: o.gen + 1, pow: pw * .8 }));
     });
     return true;

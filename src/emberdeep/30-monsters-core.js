@@ -9,7 +9,9 @@
  *   shot: { every, speed, dmg, look, spread, n } (ranged AIs), onSpawn(m), update(m, dt), onDie(m, hit), draw(m, r)
  * })
  * A MONSTER is a unit (see 10-combat.js) plus { arch, kind, level, elite: 0 | 1 champion | 2 rare | 3 boss, affixes,
- * pal, rig | blob | body, ai: {}, atk, cool, spawnT, name }.
+ * pal, rig | blob | body, build: the kind of its body ('rig', 'blob', 'crawler', 'worm', 'eye', 'wisp'), ai: {}, atk, cool, spawnT, name,
+ * act: what has hold of its body (30-foe-acts.js) }.
+ * A MIND is def('ai', id, { update(m, dt), stops(m): whatever it keeps of what it was about, cleared (foeStops) }), or the update itself with a stops of its own.
  * An ELITE AFFIX is def('affixes', id, { name, color, minDepth, apply(m), update(m, dt), onHit(m, tgt, hit), onDie(m), draw(m, r) }).
  * Names are lines (30-monsters-core.lines.json; DESIGN.md, Words): a kind's monster.<id>.name, an affix's affix.<id>.name,
  * and the patterns that join them (a champion's, a rare's, a deep pack's).
@@ -78,7 +80,7 @@ function spawnMonster(id, x, y, o = {}) {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
     level: depth, el, elite, affixes: [], dmg: arch.dmg * dmgK, speed: (arch.speed || 30) * (1 + Math.min(TUNE.foeSpeedCap, depth * TUNE.foeSpeedGrowth)) * (.9 + R() * .2),   // (DIFF.foeSpeed runs its whole clock: updateFoes)
-    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: !(ED.foes.length & 1),
+    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: !(ED.foes.length & 1), act: null,
     canFly: !!arch.flies, scale: o.scale || (elite === 2 ? 1.12 : 1)
   };
   m.maxHp = m.hp = Math.round(arch.hp * hpK);
@@ -101,7 +103,8 @@ function spawnMonster(id, x, y, o = {}) {
 function addAffix(m, id) { const a = REG.affixes[id]; if (!a || m.affixes.includes(id)) return; m.affixes.push(id); if (a.apply) a.apply(m); }
 function makeBody(m, o) {
   const arch = m.arch, b = arch.body || 'humanoid';
-  if (typeof b === 'function') { m.body = b(m, o); return; }
+  if (typeof b === 'function') { m.body = b(m, o); m.build = m.body.kind || 'body'; return; }
+  m.build = b === 'humanoid' ? 'rig' : b;
   if (b === 'humanoid') {
     const ro = Object.assign({}, arch.rig || {}, { colors: Object.assign({}, (arch.rig && arch.rig.colors) || {}, m.pal), size: ((arch.rig && arch.rig.size) || 1) * m.scale });
     if (m.pal.eyeGlow) ro.eyeGlow = m.pal.eyeGlow;
@@ -119,7 +122,7 @@ function foeReact(hit) {
   // worth 3% of its life, at most every .22 s
   if (m.boss || m.elite) { m.rimT = .08; if ((hit.crit || (hit.dmg || 0) > m.maxHp * .03) && game.time - (m.flashAt || -9) > .22) { m.flashAt = game.time; m.flash = hit.crit ? .07 : .05; } }
   else m.flash = hit.crit ? .09 : .06;
-  const stag = m.boss ? 0 : m.arch.stagger === false ? 0 : 1;
+  const a = m.act, stag = m.boss || m.arch.stagger === false || (a && a.noFlinch) ? 0 : 1;   // (what has hold of it may keep it from flinching: 30-foe-acts.js)
   if (stag && (hit.kb || 0) > 20) { knock(m, hit.ang !== undefined ? hit.ang : angTo(hit.src || m, m), hit.kb, hit.up || 0); m.kbT = .25; }
   if (stag && !m.st.freeze) {
     // poise: a hit with weight (or a stun) staggers, but at most 3 times a second (2 for an elite), so a flurry of
@@ -133,12 +136,13 @@ function foeReact(hit) {
     }
     if (m.rig) m.rig.kick(2.5); else if (m.blob) m.blob.kick(5); else if (m.body && m.body.kick) m.body.kick(3);
   }
-  if (m.arch.react) m.arch.react(m, hit);
-  for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onHurt) a.onHurt(m, hit); }
+  if (m.arch.react && !(a && a.noMind)) m.arch.react(m, hit);
+  if (a && m.act === a) { const f = a.struck || a.spec.struck; if (f) f.call(a, hit, m, a); }
+  for (const id of m.affixes) { const A0 = REG.affixes[id]; if (A0 && A0.onHurt) A0.onHurt(m, hit); }
 }
 function foeDie(hit) {
   const m = this;
-  m.deadT = 0; m.atk = null;
+  endFoeAct(m, 'dead'); m.deadT = 0; m.atk = null;
   // an overkill (a hit far bigger than the life left) throws the body: it flies back, spinning into its fall. The throw
   // sets the speed along the blow (the hit's own knockback is already in vx, vy: it is topped up, never stacked), and a
   // corpse never flies faster than 150 (a few tiles, so the fall happens on screen, not off it)
@@ -244,7 +248,7 @@ def('ai', 'melee', { update(m, dt) {
 
 /* ---- pouncer (slimes): hop to a ring around the hero; with a turn, squash and shiver, then pounce ---- */
 const SLIME_G = 480, HOP = { vz: 150, air: 2 * 150 / 480 }, POUNCE = { vz: 85, air: 2 * 85 / 480 }, SLIME_RING = 34;
-def('ai', 'pouncer', { update(m, dt) {
+def('ai', 'pouncer', { stops(m) { const a = m.ai; if (a.state) { a.state = 'idle'; a.t = .6; } }, update(m, dt) {
   const h = AI.target(m), a = m.ai; let dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   if (!a.state) { a.state = 'idle'; a.t = Math.random(); }
   const awake = AI.aware(m, 130);
@@ -276,7 +280,7 @@ def('ai', 'pouncer', { update(m, dt) {
 } });
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
-def('ai', 'orb', { update(m, dt) {
+def('ai', 'orb', { stops(m) { m.ai.charge = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
   let ax = 0, ay = 0;
@@ -303,7 +307,7 @@ function updateFoes(dt) {
   for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive) ED.corpses.push(list.splice(i, 1)[0]);
   GRID.build(list);
   AI.tokens = 0; for (const m of list) if (m.atk || m.tok || (m.ai && m.ai.state === 'wind')) AI.tokens++;
-  const dt0 = dt;
+  const dt0 = dt; let held = false;
   for (const m of list) {
     // the monster's clock (foeClock): a mechanic may slow it (time wells), the Monster speed slider runs every monster
     // faster or slower: its walk, wind-ups, swings, cooldowns and boss patterns. Its statuses and flashes keep world time
@@ -311,20 +315,23 @@ function updateFoes(dt) {
     m.flash -= dt0; m.rimT = (m.rimT || 0) - dt0; m.stunT -= dt; m.kbT -= dt;
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt0 * tk); if (!m.alive) continue;
+    // what has hold of its body (30-foe-acts.js) has its step first, and says what of the rest of this one is left it
+    if (m.act) { if (m.boss && m.act.noMind && !m.dormant) bossPhase(m); if (m.act) foeActStep(m, dt); if (!m.alive) continue; }
+    const a = m.act; if (a && a.placed) { held = true; continue; }   // (its place is another's: below, once everybody has moved)
     // launched into the air (uppercuts, explosions): a ballistic arc, no thinking until it lands
-    if (m.air || (m.z > 0 && !m.canFly && m.arch.ai !== 'pouncer' && !(m.boss && m.pat) && !m.leaping)) {
-      m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt;
-      if (m.z <= 0) { m.z = 0; m.air = false; if (m.vz < -140) { m.vz = -m.vz * .25; m.air = true; } else m.vz = 0; P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); }
-      collideUnit(m); animFoe(m, dt); continue;
+    if (!(a && a.noFall) && (m.air || (m.z > 0 && !m.canFly && m.arch.ai !== 'pouncer' && !(m.boss && m.pat) && !m.leaping))) {
+      foeFlies(m, dt); continue;
     }
     // over a pit with nothing under the feet: it falls (the chasm mechanic stages its own fall when it runs the level)
-    if (!m.canFly && m.z <= 0 && !m.air && !m.boss && ED.L && ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit' && !(ED.L.mechs || []).includes('chasm')) {
+    if (foeOverPit(m) && m.z <= 0 && !m.air && !(a && a.noFall) && !(ED.L.mechs || []).includes('chasm')) {
+      if (m.act) endFoeAct(m, 'fell');
       m.fallT = (m.fallT || 0) + dt; m.z = -m.fallT * m.fallT * 260; m.fade = clamp(1 - m.fallT * 2, 0, 1); m.vx *= .9; m.vy *= .9;
-      if (m.fallT > .5) { m.noLoot = false; killUnit(m, { src: m.hitBy && m.hitBy.team === 'hero' ? m.hitBy : ED.hero, amount: m.hp, el: 'phys', tags: ['fall'] }); m.gone = true; }
+      if (m.fallT > .5) { m.noLoot = false; killUnit(m, { src: foeCredit(m), amount: m.hp, el: 'phys', tags: ['fall'] }); m.gone = true; }
       continue;
     }
-    const frozen = m.st.freeze || m.st.stun;
-    if (!frozen) {
+    const frozen = m.st.freeze || m.st.stun, still = !!a && a.noMind;   // (still: something has hold of it, and its speed was seen to there)
+    if (still) { if (m.boss && m.arch.update) m.arch.update(m, dt); }   // (a boss's own body and its arena go on)
+    else if (!frozen) {
       if (m.st.fear) { const h = AI.target(m), a = Math.atan2(m.y - h.y, m.x - h.x); AI.move(m, [Math.cos(a), Math.sin(a)], dt, .8); AI.face(m, a, dt, 8); }
       else { const ai = typeof m.arch.ai === 'function' ? { update: m.arch.ai } : REG.ai[m.arch.ai || 'melee']; if (ai) ai.update(m, dt); }
       if (m.arch.update) m.arch.update(m, dt);
@@ -334,15 +341,29 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head) and where its act says no hand shoves it
+    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && (h.z || 0) < foeTop(m) - 5) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
+  if (held) foesInHands(list, dt0);
   separate(list, dt0);
+}
+/** is there nothing but the void under foe m (one that walks: a flyer and a boss mind no pit) */
+const foeOverPit = m => !m.canFly && !m.boss && !!ED.L && !!ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit';
+/** a step of a foe in the air: an arc, walls, its body */
+function foeFlies(m, dt) { m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.z <= 0) foeLands(m); collideUnit(m); animFoe(m, dt); }
+/** a foe in the air comes down: on its feet, staggered, a hard fall with a hop, and what has hold of it hears of it (land). Over the void there is nothing to come down on: it falls on, whoever
+ *  sent it there credited (the shove that would set it back on the edge had run out by then, so a foe launched over the void came back from it) */
+function foeLands(m) {
+  const a = m.act, v = m.vz, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0;
+  if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
+  if (v < -140) { m.vz = -v * .25; m.air = true; }
+  P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
 const foeClock = u => u && u.team === 'foe' ? (u.timeK === undefined ? 1 : u.timeK) * DIFF.foeSpeed : 1;
-/** pose the body from the monster's state (skipped while frozen solid). A figure that only stands or walks is posed every other
+/** pose the body in what it wears (foeWears, 30-foe-acts.js; skipped while frozen solid). A figure that only stands or walks is posed every other
  *  step, for both (half of a crowd each step): sixty poses a second is what a screen shows, and nothing in play reads one. In a
  *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves */
 function animFoe(m, dt) {
@@ -350,22 +371,21 @@ function animFoe(m, dt) {
   const vis = !OPT.lod || isVisible(m);
   if (m.rig) {
     if (!vis) return;
-    dt += m.owed || 0; m.owed = 0; if (!m.atk && !m.sp && !m.air && !m.boss && !(m.stunT > 0) && (m.rest = !m.rest)) { m.owed = dt; return; }
-    const pommel = !!(m.atk && m.atk.spec.blade === 0 && m.rig.o.weapon);
-    m.rig.update(dt * (m.st.chill ? .75 : 1), Object.assign({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: m.stunT > 0 || m.air, air: m.air, attack: m.atk && m.atk.state, stance: m.arch.stance, point: pommel, aim: 1.2,
-      expr: m.stunT > 0 ? 'wince' : m.atk ? 'angry' : null }, m.rigState || {}));
-  } else if (m.blob) m.blob.update(dt, m.blobState || { squash: m.air ? .2 : 0, look: (h => [h.x - m.x, h.y - m.y])(AI.target(m)), flap: 1 });
-  else if (m.body && m.body.update) m.body.update(dt, m);
+    const calm = m.act ? m.act.rank < 4 && !m.boss : !m.atk && !m.sp && !m.air && !m.boss && !(m.stunT > 0);
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = !m.rest)) { m.owed = dt; return; }
+    m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
+  } else if (m.blob) m.blob.update(dt, foeWears(m));
+  else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)
 }
 const isVisible = m => { if (SPL.on) return SPL_sees(m); const s = game.view.p(m.x, m.y, 0), vx = s[0] - game.cam.x, vy = s[1] - game.cam.y; return vx > -80 && vx < game.screen.W + 80 && vy > -60 && vy < game.screen.H + 140; };
 function separate(list) {
   const G = GRID;
   for (const e of list) {
-    if (!e.alive || e.air) continue;
+    if (!e.alive || e.air || (e.act && e.act.noPush)) continue;
     const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const a = G.m.get(G.key(cx + ox, cy + oy)); if (!a) continue;
-      for (const b of a) { if (b === e || b.air) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
+      for (const b of a) { if (b === e || b.air || (b.act && b.act.noPush)) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
     }
   }
 }

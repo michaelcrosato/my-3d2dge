@@ -48,9 +48,9 @@ def('statuses', 'slow', { name: TX('status.slow.name'), color: '#9ab8d8', dur: 2
 def('statuses', 'haste', { name: TX('status.haste.name'), color: '#8affc8', dur: 5, tick() {} });
 def('statuses', 'vuln', { name: TX('status.vuln.name'), color: '#ff6a8a', dur: 4, tick() {} });
 
-/** damage over time: no hit reaction, a small number every so often, can kill */
+/** damage over time: no hit reaction, a small number every so often, can kill (it waits where an act lets no blow reach the body: noHit, 30-foe-acts.js) */
 function dot(u, amount, el, s) {
-  if (!u.alive || amount <= 0) return;
+  if (!u.alive || amount <= 0 || (u.act && u.act.noHit)) return;
   const res = u.team === 'foe' ? 0 : (u.res && u.res[el] || 0);
   const k = u.team === 'foe' ? DIFF.heroDmg : PTY.vs && heroOf(s.src) ? 1 : DIFF.foeDmg;   // (a rival's, in versus: no monster's)
   u.hp -= amount * (1 - res) * k;

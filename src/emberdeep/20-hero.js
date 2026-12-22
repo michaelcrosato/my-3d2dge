@@ -219,7 +219,7 @@ function heroAim(h, dt = 1 / 60) {
   if (!h.bot && !heroSeat(h) && !h.net && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
     let dx = md[0], dy = md[1];
-    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)).concat(rivalsOf(h)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
+    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(aimable).concat(rivalsOf(h)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
     aimA = Math.atan2(dy, dx);
   }
   if (aimA !== null) h.aim = aimA;

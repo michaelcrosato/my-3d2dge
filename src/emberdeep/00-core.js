@@ -105,6 +105,7 @@ applyAudioOpts(); P.max = [500, 1000, 1600][OPT.fx === undefined ? 2 : OPT.fx];
 const REG = {
   elements: {}, statuses: {}, skills: {}, archetypes: {}, ai: {}, affixes: {}, bosses: {}, patterns: {},
   itemBases: {}, itemAffixes: {}, powers: {}, uniques: {}, mechanics: {}, themes: {}, layouts: {}, npcs: {}, passives: {}, songs: {},
+  foeActs: {}, foeWears: {},   // what has hold of a foe's body, and what it wears (30-foe-acts.js)
   characters: {},  // playable heroes (18-characters.js)
   scene: {}        // scenes: what the attract mode's clips and the moments open into (91-attract.js, 91-reel.js)
 };
