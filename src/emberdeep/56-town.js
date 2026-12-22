@@ -304,7 +304,7 @@ const faces = (r, nx, ny) => nx * r.view.fx + ny * r.view.fy > .02;
 /** bake a static painting into a canvas per view (like the TileMap's wall blocks): o = { pts: [[x, y, z]...], paint(g) } */
 function baked(o, r) {
   const v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg + ':' + v.scale;
-  if (o._bk && o._bk.key === key) return o._bk;
+  if (o._bk && o._bk.key === key) return o._bk; if (r.late) return null;   // (made ahead on the title, and no time left in this frame: 90-scenes.js townAhead)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const p of o.pts) { const q = v.p(p[0], p[1], p[2]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   x0 = Math.floor(x0) - 4; y0 = Math.floor(y0) - 4;
@@ -312,7 +312,7 @@ function baked(o, r) {
   r.ix = x0; r.iy = y0; try { o.paint(cg, r); } finally { r.ix = sx; r.iy = sy; }
   return (o._bk = { key, cv, x0, y0 });
 }
-const drawBaked = (o, r, g) => { if (g._info) { o.paint(g, r); return; } const b = baked(o, r); g.drawImage(b.cv, b.x0 - r.ix, b.y0 - r.iy); };
+const drawBaked = (o, r, g) => { if (g._info) { o.paint(g, r); return; } const b = baked(o, r); if (b) g.drawImage(b.cv, b.x0 - r.ix, b.y0 - r.iy); };
 
 /* ---------- a house: pitched roof (two planes of shingle rows, a ridge cap, eaves), gables, a chimney ---------- */
 function houseParts(Hs) {
