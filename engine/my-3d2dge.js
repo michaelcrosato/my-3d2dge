@@ -4234,7 +4234,7 @@ class Game {
       const sw = this.input.swipe(); if (sw && sw.dir !== 'down' && sw.y < this.H * .25) { this.input.swipe(true); this.shownNote = null; }
     }
     if (this._flash) this._flash.t += dt / Math.max(.05, this.timeScale);   // real time: slow motion does not stretch a flash
-    if (this._fade) { const out = this._fade.out; this._fadeStep(dt); if (out) return; }   // the old scene freezes while it fades out
+    if (this._fade && this._fade.out) { this._fadeStep(dt); if (this._fade && this._fade.out) return; } else if (this._fade) this._fadeStep(dt);   // the old scene freezes while it fades out; the new one's first step is this one, so no frame shows it before it has run (through the old one's camera: a screenful of it painted for nothing)
     const s = this.scene;
     if (s && s.pausable && this.input.pressed('pause') && !(s.escape === 'back' && !this.paused && this.input._nowCodes.has('Escape') && s.back && s.back())) { this.paused = !this.paused; this.pauseReason = this.paused ? 'player' : null; this.audio.sfx('pause'); }   // (escape: 'back': Escape steps back through the scene's back() first, the pause when it has nothing to close)
     if (!this.paused) { this.pauseReason = null; this._goOn = false; }
@@ -8886,16 +8886,20 @@ class TileMap {
     const cv = memCanvas(bw, bh), g = cv.getContext('2d'), M = cv._mem, img = M ? null : g.createImageData(bw, bh), d = M ? new Uint8ClampedArray(M._pix.buffer) : img.data;   // (in memory: written where it stays)
     const icv = info ? plainCanvas(bw, bh) : null, ig = icv && icv.getContext('2d'), iimg = ig && ig.createImageData(bw, bh), id = iimg && iimg.data;
     const R = this.ao, sl = this.slopes, wall = (cx, cy, dx, dy) => this.cell(cx + dx, cy + dy) > 0 && !(sl && this._foot(cx + dx, cy + dy, -dx, -dy));   // (not at the foot of a slope, where its top comes down to the floor: section 13c)
-    let atX = -1, atY = -1, walls = 0;   // (the walls round the last cell looked at, a bit each: the next pixel is most often in it too)
-    for (let py = 0; py < bh; py++) for (let pxx = 0; pxx < bw; pxx++) {
+    // what a cell is (nothing of its floor shows, its tag and material, the walls round it, a bit each) is worked out once: the next pixel is most often in it
+    // too. And most often of the same colour, which is then put down as it stands (P: the same pixels, a number each)
+    const P = new Int32Array(d.buffer); let atX = NaN, atY = NaN, hid = false, tag = null, fmat = null, walls = 0, r0 = -1, g0 = -1, b0 = -1, ink = 0;
+    for (let py = 0; py < bh; py++) {
+      const sy = py + y0 + .5, rx = inv ? inv[1] * sy : 0, ry = inv ? inv[3] * sy : 0;
+      for (let pxx = 0, at = py * bw; pxx < bw; pxx++, at++) {
       let gx, gy;
-      if (inv) { const sx = pxx + x0 + .5, sy = py + y0 + .5; gx = inv[0] * sx + inv[1] * sy; gy = inv[2] * sx + inv[3] * sy; }
+      if (inv) { const sx = pxx + x0 + .5; gx = inv[0] * sx + rx; gy = inv[2] * sx + ry; }
       else { gx = (pxx + x0 + .5) / view.ax; gy = H * .5 + (py + by) * 2; }
       if (gx < 0 || gy < 0 || gx >= W || gy >= H) {
         if (!out) continue;
         // past the edge: the floor mirrored back over it, darkening over 48 units into the outside color
         const mx = clamp(gx < 0 ? -gx : gx >= W ? 2 * W - gx : gx, 0, W - .01), my = clamp(gy < 0 ? -gy : gy >= H ? 2 * H - gy : gy, 0, H - .01);
-        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), k = (py * bw + pxx) * 4;
+        const fk = Math.min(1, Math.hypot(Math.max(0, -gx, gx - W), Math.max(0, -gy, gy - H)) / 48), k = at * 4;
         if (fk >= 1) { d[k] = oc[0]; d[k + 1] = oc[1]; d[k + 2] = oc[2]; }   // (all the way out: that color, whatever the floor is)
         else { const s = this._ground(mx, my, view) || oc; for (let i = 0; i < 3; i++) d[k + i] = lerp(s[i] * .7, oc[i], fk); }
         d[k + 3] = 255;
@@ -8903,24 +8907,25 @@ class TileMap {
         continue;
       }
       const fcx = Math.floor(gx / T), fcy = Math.floor(gy / T);
-      if (inv && this.cell(fcx, fcy) !== 0) continue;
-      const tag = this.floorTags ? this.floorTags[fcy * this.w + fcx] : null, fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat;
+      if (fcx !== atX || fcy !== atY) {
+        atX = fcx; atY = fcy; hid = !!inv && this.cell(fcx, fcy) !== 0;
+        if (!hid) { tag = this.floorTags ? this.floorTags[fcy * this.w + fcx] : null; fmat = (this.floorMats && tag !== null && this.floorMats[tag]) || this.floorMat; walls = 0; if (R) for (let k = 0; k < 8; k++) if (wall(fcx, fcy, AO_AT[k][0], AO_AT[k][1])) walls |= 1 << k; }
+      }
+      if (hid) continue;
       const c = fmat ? this._floorColor(fmat, gx, gy, tag, view) : this.floorTex(gx, gy, tag, view); if (!c) continue;
       let c0 = c[0], c1 = c[1], c2 = c[2];
-      if (R) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
-        if (fcx !== atX || fcy !== atY) { atX = fcx; atY = fcy; walls = 0; for (let k = 0; k < 8; k++) if (wall(fcx, fcy, AO_AT[k][0], AO_AT[k][1])) walls |= 1 << k; }
-        if (walls !== 0) {
-          const lx = gx - fcx * T, ly = gy - fcy * T, rx = T - lx, ry = T - ly; let ao = 0;
-          if (walls & 1) ao = Math.max(ao, 1 - lx / R); if (walls & 2) ao = Math.max(ao, 1 - rx / R);
-          if (walls & 4) ao = Math.max(ao, 1 - ly / R); if (walls & 8) ao = Math.max(ao, 1 - ry / R);
-          if (walls & 16 && lx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (walls & 32 && rx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(rx, ly) / R);
-          if (walls & 64 && lx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(lx, ry) / R); if (walls & 128 && rx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(rx, ry) / R);
-          if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c0 *= k; c1 = c1 * k * .98; c2 = c2 * k * 1.02; }
-        }
+      if (walls !== 0) {   // soft contact shadow where the floor meets a wall (not at the map's edge: a floor can run on past it)
+        const lx = gx - fcx * T, ly = gy - fcy * T, rx = T - lx, ry = T - ly; let ao = 0;
+        if (walls & 1) ao = Math.max(ao, 1 - lx / R); if (walls & 2) ao = Math.max(ao, 1 - rx / R);
+        if (walls & 4) ao = Math.max(ao, 1 - ly / R); if (walls & 8) ao = Math.max(ao, 1 - ry / R);
+        if (walls & 16 && lx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(lx, ly) / R); if (walls & 32 && rx < R && ly < R) ao = Math.max(ao, 1 - Math.hypot(rx, ly) / R);
+        if (walls & 64 && lx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(lx, ry) / R); if (walls & 128 && rx < R && ry < R) ao = Math.max(ao, 1 - Math.hypot(rx, ry) / R);
+        if (ao > 0) { const k = 1 - .4 * Math.round(ao * 5) / 5; c0 *= k; c1 = c1 * k * .98; c2 = c2 * k * 1.02; }
       }
       if (!inv) { const row = py + by, k = row < 2 ? 1.1 : .55 - row * .01; c0 *= k; c1 *= k; c2 *= k; }
-      const k = (py * bw + pxx) * 4; d[k] = c0; d[k + 1] = c1; d[k + 2] = c2; d[k + 3] = 255;
-      if (id) { id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
+      if (c0 === r0 && c1 === g0 && c2 === b0) P[at] = ink; else { const k = at * 4; d[k] = c0; d[k + 1] = c1; d[k + 2] = c2; d[k + 3] = 255; r0 = c0; g0 = c1; b0 = c2; ink = P[at]; }
+      if (id) { const k = at * 4; id[k] = 0; id[k + 1] = 40; id[k + 2] = Math.round(clamp(c[3] || 0, 0, 1) * 255); id[k + 3] = 255; }
+      }
     }
     if (M) M._v++; else g.putImageData(img, 0, 0);
     if (ig) ig.putImageData(iimg, 0, 0);
@@ -9758,14 +9763,16 @@ const FLAG_PAL = { stones: ['#6b6f5a', '#767a63', '#626653'].map(hex), mortar: h
 E.tex = {
   /** stone flagstones in running-bond rows. o: { stones: [a few], mortar, hi, lo, speck } colors; size: a stone's (16) */
   flagstone(x, y, o = FLAG_PAL, size = 16) {
-    const col = k => { const c = o[k] || FLAG_PAL[k]; return typeof c === 'string' ? hex(c) : c; };
-    const row = Math.floor(y / size), off = (row & 1) * size / 2, cx = Math.floor((x + off) / size), lx = x + off - cx * size, ly = y - row * size;
-    if (lx < 1 || ly < 1) return col('mortar');
-    const h = hash2(cx, row), S = o.stones || FLAG_PAL.stones;
-    if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) return col('mortar');   // (a crack)
-    if (hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .05) return col('speck');
-    if (lx < 2 || ly < 2) return col('hi'); if (lx > size - 1.5 || ly > size - 1.5) return col('lo');
-    const c = S[(h * S.length) | 0]; return typeof c === 'string' ? hex(c) : c;
+    const row = Math.floor(y / size), off = (row & 1) * size / 2, cx = Math.floor((x + off) / size), lx = x + off - cx * size, ly = y - row * size; let c = null;
+    if (lx < 1 || ly < 1) c = o.mortar || FLAG_PAL.mortar;
+    else {
+      const h = hash2(cx, row);
+      if (h > .93 && lx > 3 && lx < size - 3 && Math.abs(lx - ly * .7 - 3) < .6) c = o.mortar || FLAG_PAL.mortar;   // (a crack)
+      else if (hash2(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .05) c = o.speck || FLAG_PAL.speck;
+      else if (lx < 2 || ly < 2) c = o.hi || FLAG_PAL.hi; else if (lx > size - 1.5 || ly > size - 1.5) c = o.lo || FLAG_PAL.lo;
+      else { const S = o.stones || FLAG_PAL.stones; c = S[(h * S.length) | 0]; }
+    }
+    return typeof c === 'string' ? hex(c) : c;
   },
   /** grass with darker tufts and a few flowers. o: { base, dark, light, flower } hex colors */
   grass(x, y, o = {}) {
