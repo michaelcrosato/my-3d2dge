@@ -4,7 +4,8 @@
 //   1. the body goes as it ever did: the same way, the same time, the same speed out of it, with the switch and without it
 //   2. from seven hundredths of a second into it no foot, knee, shin or hand is in the wall by more than a unit of his own (measured down from its top, of what is
 //      more than half a unit inside its faces); as it was, a foot was 5 to 13 under the top coming down
-//   3. a hand is on the wall's top for a tenth of a second and more: rig.contacts says which and where; the left, the one with no weapon in it, or the right (side: 1)
+//   3. a hand is on the wall's top for a tenth of a second and more: rig.contacts says which and where; the left, the one with no weapon in it, or the right (side: 1);
+//      let go of half way over, it is not taken hold of again as he lands
 //   4. no limb is longer or shorter than it is, and at no step does a joint leap
 //   5. told no map, the walls' faces are where a spot a step past the far one says they are
 //   6. with the switch off its state has none of these words
@@ -63,6 +64,7 @@ console.log('3. the hand on it');
   check('at his own size and over it, a hand is on the top for .1 s and more', his.every(q => held(q.V).length * DT >= .1), `least ${(Math.min(...his.map(q => held(q.V).length)) * DT).toFixed(2)} s`);
   check('and smaller, or over a wall to his chest, it is there too', short[0].s > .02, `least ${short[0].s.toFixed(2)} s (${name(short[0].o)})`);
   const none = { holds: [{ limb: 'none', x: 0, y: 0, z: 0 }] }, V = vault({}), h = (held(V)[0] || none).holds[0], R = vault({ side: 1 }), r = (held(R)[0] || none).holds[0]; check('it is the left one, on the wall\'s top a little in from its near edge; side: 1, the right', h.limb === 'handL' && Math.abs(h.z - 16) < 1 && h.x > W && h.x < W + 8 && h.y < 200 && r.limb === 'handR' && r.y > 200, `${h.limb} at ${[h.x, h.y, h.z].map(f1).join(', ')}; ${r.limb} at ${[r.x, r.y, r.z].map(f1).join(', ')}`);
+  const spells = all.map(({ o, V }) => ({ o, n: V.L.filter((l, i) => /handL|handR/.test(Object.keys(l.s).join()) && !(i && /handL|handR/.test(Object.keys(V.L[i - 1].s).join()))).length })), again = spells.filter(q => q.n !== 1); check('and once he has let go of it his hand does not go back to it as he lands', !again.length, again.length ? `${again.length} of ${all.length} vaults: ${name(again[0].o)}, held ${again[0].n} times` : `${all.length} vaults, one hold each`);
   const mid = V.L[Math.round(V.steps * .4)].J, mir = R.L[Math.round(R.steps * .4)].J; check('the legs go round the other side of it', (mid.footL[1] + mid.footR[1]) / 2 > 3 && (mir.footL[1] + mir.footR[1]) / 2 < -3, `the feet ${f1((mid.footL[1] + mid.footR[1]) / 2)} to his right; on the right hand ${f1(-(mir.footL[1] + mir.footR[1]) / 2)} to his left`);
 }
 

@@ -11807,7 +11807,7 @@ Object.assign(ACTIONS, {
    *  figure knows where the wall's two faces are; o.side: the hand it plants (-1, the left: the one with no weapon in it) */
   vault: {
     beats: [['plant', .1], ['over', .26], ['land', .14]], legs: true, side: -1, framed: true,
-    contacts: [{ limb: 'hand', on: ['plant', 'over'], at(A) { if (A.beat === 'over' && A._bu > .5) return null; const k = A.body._su || 1, d = clamp(A.len * .4 + 2.5 * k, A.face[0] + 1.5, (A.face[0] + A.face[1]) / 2), c = Math.cos(A.facing), n = Math.sin(A.facing), w = 4 * k * A.side; return [A.from.x + c * d - n * w, A.from.y + n * d + c * w, A.top + .4 * k]; } }],   // (that hand on the wall's top, in from its near edge to where the shoulder goes over it, and no further than its middle, until the body has gone half way over: section 11j)
+    contacts: [{ limb: 'hand', on: ['plant', 'over'], at(A) { if (A.beat === 'land' || (A.beat === 'over' && A._bu > .5)) return null; const k = A.body._su || 1, d = clamp(A.len * .4 + 2.5 * k, A.face[0] + 1.5, (A.face[0] + A.face[1]) / 2), c = Math.cos(A.facing), n = Math.sin(A.facing), w = 4 * k * A.side; return [A.from.x + c * d - n * w, A.from.y + n * d + c * w, A.top + .4 * k]; } }],   // (that hand on the wall's top, in from its near edge to where the shoulder goes over it, and no further than its middle, until the body has gone half way over: section 11j)
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("vault") needs { to }: the spot beyond the wall');
       const f = A.start, t = A.o.to, top = A.o.top === undefined ? Math.max(f.z || 0, t.z || 0) + 8 : A.o.top;
