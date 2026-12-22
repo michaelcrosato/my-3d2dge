@@ -15756,7 +15756,8 @@ HOOKS.ails = function (dt, s) {
     if (!F) { F = this._fz = { J: this.J, spin: this.spin, tilt: this.mocapTilt || null, down: this.downW || 0, v, t: 0, k: 0 }; this._unroll = null; this.events = []; }
     moved(this, s); F.t += dt; if (F.v - v > 1.5 * dt + .003 || s.hurt) F.k = .14; F.k = Math.max(0, F.k - dt); F.v = v; for (const p of this.trail) p.age += dt; while (this.trail.length && this.trail[0].age > .07) this.trail.shift();
     const q = Math.max(F.k > 0 ? .55 : 0, .5 * clamp(1 - v / SHAKES, 0, 1)) * (calm() ? .4 : 1), a = q * Math.sin(F.t * 74), b = q * .5 * Math.sin(F.t * 61 + 1);
-    if (q > 0) { const D = this.J = {}; for (const k in F.J) { const p = F.J[k]; D[k] = k === 'bladeDir' || !p.slice ? p : k.startsWith('foot') ? p : [p[0] + b, p[1] + a, p[2]]; } } else this.J = F.J;
+    if (q > 0) { const D = this.J = {}; for (const k in F.J) { const p = F.J[k]; D[k] = k === 'bladeDir' || !p.slice ? p : k.startsWith('foot') ? p : [p[0] + b, p[1] + a, p[2]]; }
+      for (const i of [2, 3]) { const [p, m, e] = LIMBS[i]; limb(D, this.o, i, F.J[e], V3.add(V3.sub(F.J[m], V3.lerp(F.J[p], F.J[e], .5)), [.2, 0, 0])); } } else this.J = F.J;   // (his legs as long as they are, his feet where they stand)
     if (this.events.length) this.events = []; return true;
   }
   if (F) { this._fz = null; this.J = F.J; if (!gone && dt <= .1) { (this._slF || (this._slF = [])).push(this._slP = { J: copyJ(F.J), spin: F.spin, tilt: F.tilt, down: F.down, keys: null, w: 1, out: .1 }); this._play('breakOut', {}); } }
