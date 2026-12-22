@@ -50,7 +50,7 @@
 //              right; from the way he faces) or let go
 //   each(F, t)  every sixtieth of a second, before its picture;  until(F)  true where it is over (then --hold more)
 //   look(F)    the point the picture is centred on, instead of him: the middle between two;  touch: { R: F => [x, y, z] or null, L }  for --measure
-//   numbers(F)  { gap: 3.2, held: 'yes' }: under each frame with --measure
+//   numbers(F)  { gap: 3.2, held: 'yes' }: under each frame with --measure   (what --do does can set both: const m = foe('husk', 20); F.numbers = () => ({ hand: near(m) }))
 //   hero, view, sides, secs, frames, every, size, still, query, zoom   as the options, which win over them
 // --selftest: this tool's own check, about ten seconds. Exit code 1 when something went wrong in the page (an error, a warning, a line that is none, a
 // place that is not there), 2 for a slip in the options.
@@ -113,7 +113,7 @@ function film(F, O) {
   /** how far a hand is from what the state of his body says it has: the lip (hang, hangZ), the rope or the line over him (swing), the sides and the bottom of the thing in his hands (hold); null for none of them */
   const held = p => { const b = F.h, rs = typeof b.rigState === 'function' ? null : b.rigState, dx = p[0] - b.x, dy = p[1] - b.y, z = p[2] - (b.z || 0), c = Math.cos(b.facing), s = Math.sin(b.facing); if (!rs) return null; if (rs.hang) return Math.abs(z - (rs.hangZ || 0)); if (rs.swing !== undefined && rs.swing !== null) return Math.hypot(dx, dy);
     if (rs.hold && rs.hold.length > 3) { const [d, up, hw, th] = rs.hold; return Math.hypot(Math.max(0, Math.abs(dx * c + dy * s - d) - hw), Math.max(0, Math.abs(dy * c - dx * s) - hw), Math.max(0, up - z, z - up - th)); } return null; };
-  let J0 = null, over = -1, acted = false, A0 = null, b0 = '';
+  const touch = S.touch || F.touch, numbers = S.numbers || F.numbers; let J0 = null, over = -1, acted = false, A0 = null, b0 = '';
   const most = O.ticks || Math.round((O.secs || (S.until ? 6 : 2.6)) * 60), hold = Math.round(O.hold * 60);
   for (let i = 0; i < most; i++) {
     F.tick(1); if (S.each) S.each(F, F.t); const D = F.doing, k = { t: F.t, says: '', m: null }, box = { w, h, at: S.look ? S.look(F) : still }; k.c = F.grab(box);
@@ -124,8 +124,8 @@ function film(F, O) {
       const m = k.m = {}, R = F.rig, J = {}, up = []; for (const s of ['L', 'R']) { const f = F.map && F.foot(s); if (!f) { foot[s] = null; continue; } const z = f[2] - F.floor(f[0], f[1]), q = foot[s]; up.push(z); foot[s] = z < .8 * size() ? { x: f[0], y: f[1], slid: q ? q.slid + Math.hypot(f[0] - q.x, f[1] - q.y) : 0 } : null; }
       if (up.length) { m.feet = Math.min(...up); m.slid = Math.max(...['L', 'R'].map(s => foot[s] ? foot[s].slid : 0)); }
       for (const j in R.J) if (j !== 'bladeDir' && Array.isArray(R.J[j])) { J[j] = R.J[j].slice(); const d = J0 && J0[j] ? Math.hypot(...J[j].map((v, a) => v - J0[j][a])) : 0; if (d > (m.leap || 0)) { m.leap = d; m.which = j; } } J0 = J;
-      for (const s of ['L', 'R']) { const T = S.touch && S.touch[s] && S.touch[s](F), C = !T && (R.contacts || []).find(c => c.limb === 'hand' + s && c.w > .5); const p = F.hand(s), at = T ? F.off(p, T) : C ? C.off : p ? held(p) : null; if (at !== null) m['hand' + s] = at; }
-      if (S.numbers) m.own = S.numbers(F) || {};
+      for (const s of ['L', 'R']) { const T = touch && touch[s] && touch[s](F), C = !T && (R.contacts || []).find(c => c.limb === 'hand' + s && c.w > .5); const p = F.hand(s), at = T ? F.off(p, T) : C ? C.off : p ? held(p) : null; if (at !== null) m['hand' + s] = at; }
+      if (numbers) m.own = numbers(F) || {};
     }
     kept.push(k); if (F.act) acted = true;
     if (!O.ticks && !O.secs) { const end = S.until ? S.until(F) : acted && !F.act; if (!end) over = -1; else if (over < 0) over = i; if (over >= 0 && i - over >= hold) break; }
@@ -188,7 +188,7 @@ async function shoot(browser, S, o, write = true) {
   // what he did, from the first of it to the last
   const did = q => q.acts.length ? q.acts.map(([n, , s]) => `${n} ${s.toFixed(2)} s`).slice(0, 5).join(', ') + (q.acts.length > 5 ? ' ...' : '') : `${((q.ticks || 0) / 60).toFixed(2)} s`;
   for (const r of rows) { if (r.now.url) r.now.did = did(r.now); r.label = `${r.view}${r.a === null ? '' : `, facing ${Math.round(r.a * 180 / Math.PI)}`}   ${r.now.did || 'no picture'}`; r.strips = o.compare ? [{ ...r.now, tag: 'now' }, { ...r.before, tag: 'before' }] : [r.now]; }
-  const base = resolve(o.out || join('check-output/move-film', S.name + '.png')).replace(/\.png$/, '') + (o.out && o.many ? '-' + S.short : ''), sheets = [], title = `${S.about || S.name}${S.about && !S.about.includes(S.name) ? ' (' + S.name + ')' : ''}   ${S.at}${o.query || S.query ? ' ?' + [S.query, o.query].filter(Boolean).join('&') : ''}   seed ${o.seed}`, p = await (await browser.newContext()).newPage(); let differ = [];
+  const base = resolve(o.out || join('check-output/move-film', S.name + '.png')).replace(/\.png$/, '') + (o.out && o.many ? '-' + S.short : ''), sheets = [], title = `${S.about && S.about !== S.at ? S.about + (S.about.includes(S.name) ? '' : ' (' + S.name + ')') + '   ' : ''}${S.at}${o.query || S.query ? ' ?' + [S.query, o.query].filter(Boolean).join('&') : ''}   seed ${o.seed}`, p = await (await browser.newContext()).newPage(); let differ = [];
   const put = async (list, scale, tail) => { const R = await p.evaluate(lay, [list.map(({ hero, label, strips }) => ({ hero, label, strips })), { w: size[0], h: size[1], scale, wide: o.wide, title }]); R.sheets.forEach((s, i) => { const file = `${base}${tail}${i ? '-' + (i + 1) : ''}.png`; if (write) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(s.url.split(',')[1], 'base64')); } sheets.push({ file, w: s.w, h: s.h, scale }); }); return R.differ; };
   differ = await put(rows, 1, ''); if (o.scale > 1) for (const hero of heroes) await put(rows.filter(r => r.hero === hero), o.scale, `-x${o.scale}-${hero}`); await p.context().close();
   return { name: S.name, rows, sheets, differ, errors: [...new Set(errors)] };
