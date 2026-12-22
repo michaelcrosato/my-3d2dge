@@ -17147,9 +17147,10 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *                             round); played, it ends as he moves
  *        pullFree   0 to 1    the blade heaved up out of the floor and swung clear (stuck .1, heave .12, free .06, up .1): skewer's own end, alone
  *    OFF A WALL  hero.wallFlip(o): from a run at a wall 24 high and more, no further than 18 past its own edge: a foot planted on it, over
- *      backward above whoever follows, and down 62 out from the wall (o.dist, or o.to a spot; less where there is no floor), its face still to
- *      the wall and to them. For a body that is no Mover: new E.Action('wallFlip', { body, wall: map.wall(body, dir, { reach }) }), or { map }. Beats run
- *      .05 to .16, plant .09, over .44, land .17; safe from the plant until it is down; the word wallFlip, 0 to 1 (say air till it lands).
+ *      backward above whoever follows, and down 62 out from the wall (o.dist, or o.to a spot; less where there is no floor or a wall is in the
+ *      way), its face still to the wall and to them. For a body that is no Mover: new E.Action('wallFlip', { body, map }), which finds the wall
+ *      ahead and what is in the way, or { body, wall: map.wall(body, dir, { reach }) }, which looks at nothing else. Beats run .05 to .16,
+ *      plant .09, over .44, land .17; safe from the plant until it is down; the word wallFlip, 0 to 1 (say air till it lands).
  *    The side views' figure shows all of these words and blows too (hero.rigState({ taunt: true })); the calls are the ground views' body's.
  *    The hits, the sounds, the dust, the light on the blade and the shake are the game's: hero.blow.phase, stepping, charging, bonked and rig.events say when.
  *    In a section of its own: a copy whose game never asks for these can drop it.
@@ -17216,7 +17217,7 @@ const turned = (J, rig, a, over, S, floor) => {
 const noFloor = (M, x, y, r, z, st) => { const d = z - M.groundAt(x, y, r, z, st), cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return d > Math.max(8, st + .5) || (d > st && !!M.blocked && M.cell(cx, cy) === 0 && !!M.blocked[cy * M.w + cx]); };
 // k of its way (0 to 1): stopped by a wall (it slides along it) and by a brink with no floor past it, up and down the ground, and with the solid it rides
 const onWay = (A, k) => {
-  const M = A.o.map, b = A.body, x = A.start.x + A.wx * A.far * k, y = A.start.y + A.wy * A.far * k; if (!M || !M.collide) return { x, y, z: A.start.z };
+  const b = A.body, M = A.o.map === undefined ? b._m : A.o.map, x = A.start.x + A.wx * A.far * k, y = A.start.y + A.wy * A.far * k; if (!M || !M.collide) return { x, y, z: A.start.z };   // (asked for before a Mover's first step, it is stopped by that step's walls; { map: null }: by none)
   const st = b.step === undefined ? HEIGHTS.step : +b.step, q = A._q || (A._q = { x: A.start.x, y: A.start.y, z: A.start.z, r: b.r || 5, h: b.h, step: st, onGround: true, ox: 0, oy: 0 }), rd = A._rd || [0, 0, 0];
   const tx = x + q.ox, ty = y + q.oy, n = Math.max(1, Math.ceil(Math.hypot(tx - q.x, ty - q.y) / (q.r * .5))), dx = (tx - q.x) / n, dy = (ty - q.y) / n;
   for (let i = 0; i < n; i++) {
@@ -17505,17 +17506,21 @@ const LANDED = [
   [.35, { h: [-.02, 0, .4], t: [.72, 0, .3], g: [.2], n: [.55, 0], R: [-.45, .9, .3], L: [.5, .15, -1], r: [.42, .3, 0], l: [-.4, .34, 0], b: [-.55, .75, .35], y: [0, .2], st: [1, 1] }, ease.outQuad],
   [.6, { h: [-.02, 0, .42], t: [.7, 0, .3], g: [.2], n: [.5, 0], R: [-.45, .9, .3], L: [.5, .15, -1], r: [.42, .3, 0], l: [-.4, .34, 0], b: [-.55, .75, .35], y: [0, .2], st: [1, 1] }],
   [1, { h: [0, 0, .82], t: [.26, 0, .1], g: [.1], n: [.25, 0], R: [.25, .6, -.3], L: [.25, .5, -.4], r: [.3, .24, 0], l: [-.26, .26, 0], b: [.6, .6, .4], st: [1, 1] }]];
+// how high he is through the flip, world units at size 1
+const flipHigh = u => 11 * (1 - u) + 116 * u * (1 - u);
 /** wallFlip (0 to 1): a run at a tall wall, one foot planted on it, off it in a backflip over whoever follows, and down behind them, its face to them. Played on a body it carries it: o.wall (map.wall's; left out: the wall ahead on o.map), o.dist: how far
- *  from the wall it comes down (62; less where there is no floor for it), or o.to: where */
+ *  from the wall it comes down (62; less where there is no floor for it, or a wall in its way on o.map), or o.to: where */
 ACTIONS.wallFlip = { beats: [['run', .1], ['plant', .09], ['over', .44], ['land', .17]], cancel: ['land'], rise: 'land', legs: true, safe: [.1, .86], rank: 'move', fade: .05, out: .12, word: share,
   setup(A) {
     const b = A.body, k = b._su || 1, r = b.r || 5, M = A.o.map, W = A.o.wall || (M && M.wall ? M.wall(b, b.facing || 0, { reach: r + 18 * k }) : null); if (!W) throw new Error('E.Action("wallFlip") needs { wall } (map.wall gives it), or { map } and a wall ahead of the body');
-    A.faces = Math.atan2(-W.ny, -W.nx); A.foot = { x: W.x + W.nx * (r + .5), y: W.y + W.ny * (r + .5), z: A.start.z }; let d = A.o.dist === undefined ? 62 * k : +A.o.dist; const at = d => ({ x: A.foot.x + W.nx * d, y: A.foot.y + W.ny * d, z: A.start.z });
-    if (!A.o.to && M && M.standable) while (d > r * 2 && !M.standable(at(d).x, at(d).y, A.start.z, r)) d -= 2; A.end = A.o.to || at(d); A.beats = A.beats.map(q => q[0] === 'run' ? ['run', clamp(Math.hypot(A.foot.x - A.start.x, A.foot.y - A.start.y) / (150 * k), .05, .16)] : q);
+    A.faces = Math.atan2(-W.ny, -W.nx); A.foot = { x: W.x + W.nx * (r + .5), y: W.y + W.ny * (r + .5), z: A.start.z, r }; if (M && M.collide) M.collide(A.foot);   // (in a corner: clear of the wall beside it too)
+    let d = A.o.dist === undefined ? 62 * k : +A.o.dist; const at = (d, u = 1) => ({ x: A.foot.x + W.nx * d * u, y: A.foot.y + W.ny * d * u, z: A.start.z + (u < 1 ? k * flipHigh(u) : 0), r }), free = d => { const p = at(d), n = Math.ceil(d / 2); if (!M.standable(p.x, p.y, p.z, r)) return false; for (let i = 1; i < n; i++) if (M.collide(at(d, i / n))) return false; return true; };
+    if (!A.o.to && M && M.standable && M.collide) while (d > 0 && !free(d)) d -= 2; A.end = A.o.to || (d > 0 ? at(d) : { ...A.start });   // (a floor to come down on, and nothing between that it does not clear: a pillar, the other wall of a corridor; with no such place, where it set out from)
+    A.beats = A.beats.map(q => q[0] === 'run' ? ['run', clamp(Math.hypot(A.foot.x - A.start.x, A.foot.y - A.start.y) / (150 * k), .05, .16)] : q);
   },
   at(A, beat, u) {
-    const k = A.body._su || 1, st = { facing: beat === 'run' ? lerpAng(A.body.facing || 0, A.faces, u) : A.faces }, p = beat === 'run' ? _p(A.start, A.foot, u) : beat === 'plant' ? { ...A.foot } : beat === 'over' ? _p(A.foot, A.end, u) : { ...A.end };
-    if (beat === 'run') p.z += 3 * k * u * u; else if (beat === 'plant') p.z += k * (3 + 8 * ease.outQuad(u)); else if (beat === 'over') p.z += 11 * k * (1 - u) + 116 * k * u * (1 - u);
+    const k = A.body._su || 1, M = A.o.map, st = { facing: beat === 'run' ? lerpAng(A.body.facing || 0, A.faces, u) : A.faces }, p = beat === 'run' ? _p(A.start, A.foot, u) : beat === 'plant' ? { ...A.foot } : beat === 'over' ? _p(A.foot, A.end, u) : { ...A.end };
+    if (beat === 'run') { if (M && M.collide) { p.r = A.foot.r; M.collide(p); delete p.r; } p.z += 3 * k * u * u; } else if (beat === 'plant') p.z += k * (3 + 8 * ease.outQuad(u)); else if (beat === 'over') p.z += k * flipHigh(u);
     return Object.assign(p, { state: Object.assign(st, beat === 'run' ? { sprint: true, air: u > .5 } : beat === 'land' ? { land: u < .3 ? .8 : 0 } : { air: true }) });
   },
   pose(J, w, rig, A) {
@@ -17532,10 +17537,11 @@ const onFeet = b => b.onGround && !held(b) && !(b.sliding || b.slipped > 0 || b.
 const cuts = A => !A || A.done || (A.canCancel && A.name !== 'climbUp');   // (what it plays may be cut short here: hung from a lip, it has no footing)
 const level = (b, q, down = 0) => { const z = q.z || 0; return z < b.z + b.h && z + (q.h === undefined ? 16 : q.h) > b.z - down; }, wide = q => q.r === undefined ? 5 : q.r;
 /** a quick step (section 27), its face kept where it is, or to its lock. dir: the way (an angle or [dx, dy]): back, aside or in by how that lies to the way it faces; left out, or a stick at rest, a sway on the spot. o: { dist: 26 times its size, cartwheel: false: a second one aside is a
- *  plain step }. Returns the action; true: the press is taken, and the step comes as soon as it may, within .3 s (another step lasts, or its blow strikes); null: it is not on its feet and free */
+ *  plain step }. Returns the action; true: the press is taken, and the step comes as soon as it may, within .3 s (another step or the rest after two lasts, or its blow strikes); null: it is not on its feet and free */
 Mover.prototype.quickstep = function (dir, o = {}) {
-  this._skOn = true; const d = wayIn(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name]; if (this._qsW > 0 || (on && (!A.canCancel || A.beat === 'land')) || (this.blow && this.blow.phase === 'active')) { this._qsQ = [d, o, .3]; return true; }
-  if ((!on && !cuts(A)) || !onFeet(this) || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
+  this._skOn = true; const d = wayIn(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name], free = (on || cuts(A)) && onFeet(this);
+  if (on ? !A.canCancel || A.beat === 'land' || this._qsW > 0 : free && (this._qsW > 0 || (this.blow && this.blow.phase === 'active'))) { this._qsQ = [d, o, .3]; return true; }   // (taken, for as soon as it may)
+  if (!free || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
   const L = this.lock, f = L ? Math.atan2((L.y === undefined ? L[1] : L.y) - this.y, (L.x === undefined ? L[0] : L.x) - this.x) : this.facing, q = d === null ? 0 : angDiff(f, d), n = (this._qsN || 0) + 1, aside = Math.abs(q) >= .8 && Math.abs(q) <= 2.3;
   const N = this.play(d === null ? 'sway' : !aside ? Math.abs(q) < .8 ? 'stepIn' : 'stepBack' : n === 2 && o.cartwheel !== false && this.can('cartwheel') ? 'cartwheel' : 'stepAside', { dir: d, dist: o.dist, lock: L, side: q < 0 ? -1 : 1, map: this._m }); if (!N) return null;
   this._qsN = n < 2 ? n : 0; this._qsT = N.duration + .3; if (n >= 2) this._qsW = N.duration + this._qsRest(); this.crouch = false; return N;
