@@ -5369,7 +5369,7 @@ class Humanoid {
     this.dieT = s.pose === 'die' ? (this.dieT || 0) + dt : 0;   // pose 'die': a stagger, the knees give, then the body topples
     const dT = s.down !== undefined ? clamp(+s.down, 0, 1) : s.pose === 'down' || this.dieT > .45 ? 1 : 0;
     /** downW: how far down it is, 0..1 (state down, pose 'down' or 'die'): it falls faster and faster and gets up steadily */
-    this.downW = approach(this.downW || 0, dT, dt * (dT > (this.downW || 0) ? 2.5 + 10 * (this.downW || 0) : 3.2)); if (HOOKS.tips) this._tips = HOOKS.tips.call(this, s);   // (_tips false: it goes down another way than onto its back, section 25)
+    this.downW = approach(this.downW || 0, dT, dt * (dT > (this.downW || 0) ? 2.5 + 10 * (this.downW || 0) : 3.2)); if (HOOKS.tips) this._tips = HOOKS.tips.call(this, s, dt);   // (_tips false: it goes down another way than onto its back, section 25)
     if (this.dieT > 0 && this._tips !== false) { this.hurtW = approach(this.hurtW, this.dieT < .25 ? 1 : 0, dt * 14); pk.kneel = approach(pk.kneel, this.dieT > .2 && this.dieT < .6 ? 1 : 0, dt * 10); }
     this._pointW = approach(this._pointW, s.point ? 1 : 0, dt * (s.point ? 30 : 8));
     this._aimA = approach(this._aimA || 0, s.aim || 0, dt * 14);   // aim: radians above (+) or below (-) level while pointing
@@ -8096,7 +8096,7 @@ const slopeHips = (H, dt, b, gk, F, step, off, air, low) => {
 };
 // a body that lies on the ground, laid along the slope about where it is (update's, after the poses; a crawl on hands and knees finds the ground by itself)
 HOOKS.along = function (s) {
-  const H = this._hl, A = this._acW, hip = (this._slL || []).find(a => a.N.name === 'hipSlide'), w = aiming(s) ? 0 : Math.max(A ? A.slide : 0, this._crawlW || 0, this.downW || 0, hip ? easeW(Math.min(hip.w, hip.N.beat === 'drop' ? hip.N.u : 1)) : 0); if (!(w > 0)) return;   // (hip: as far as he is down on it, section 19l)
+  const H = this._hl, A = this._acW, hip = (this._slL || []).find(a => a.N.name === 'hipSlide'), w = aiming(s) ? 0 : Math.max(A ? A.slide : 0, this._crawlW || 0, this.downW || 0, this._slLo || 0, this._slLw || 0, hip ? easeW(Math.min(hip.w, hip.N.beat === 'drop' ? hip.N.u : 1)) : 0); if (!(w > 0)) return;   // (hip: as far as he is down on it, section 19l; _slLo: on his hands and knees or his seat by a move of section 25)
   const a = this.facing + this.spin, c = Math.cos(a), n = Math.sin(a), J = this.J, U = turnTo([0, 0, 1], V3.norm([-H.x * c - H.y * n, H.x * n - H.y * c, 1])), T = q => turnBy(q, U.a, U.t[0] * w); this.J = {};
   for (const j in J) this.J[j] = J[j] && J[j].slice ? T(J[j]) : J[j]; (this._turns || (this._turns = [])).push(T);
 };
@@ -12871,7 +12871,7 @@ class Mover extends Body {
     if (this.inCover && this._cvRig) extra = Object.assign(this._cvRig(), extra);   // (in cover against a wall, peeking past it: section 19s)
     if (this.swingDive && this._sdIs && this._sdIs()) extra = Object.assign(this._sdRig(), extra);   // (flung off a rope, flying as a dive: section 19p)
     if (this.hitSides && (this.stun > 0 || this.downed) && this._hwRig) extra = Object.assign(this._hwRig(), extra);   // (hurt or down: the side the blow came from, and its weight: section 19g)
-    if (this._flR > 0 && this._flRise) extra = Object.assign(this._flRise(), extra);   // (up off its hands and knees: section 25)
+    if ((this._flR > 0 || this._flD > 0) && this._flRise) extra = Object.assign(this._flRise(), extra);   // (up off its hands and knees: section 25)
     if (this.clearance && (this.ducking > 0 || this.headHit > 0) && this._clRig) extra = Object.assign(this._clRig(), extra);   // (ducked under a low ceiling; its head against one: section 19h)
     if (this.hotGround && (this.hotFoot || this.burning) && this._htRig) extra = Object.assign(this._htRig(), extra);   // (a foot snatched up off hot ground; on fire: section 19e)
     if (this.traction && this.slip > .02 && !(this.slipped > 0)) extra = Object.assign({ slip: this.slip }, extra);   // (its feet going from under it: section 17y)
@@ -15537,6 +15537,7 @@ Object.assign(Mover.prototype, {
     if (this._clF && !(room < hc)) { this.crouch = false; this._clF = false; }   // (out from under what had it on hands and knees: up again)
     const asked = this.crouch && !this._clF;   // (crouched because it was told to)
     if (room < hc && !this.crouch) { this.crouch = true; this._clF = true; this._clL = this._clD; }   // (too low to duck under: hands and knees, for as long as it lasts)
+    if (room < hc && this.crawl) this._crT = Math.max(this._crT || 0, .1);   // (and under it, still too, it is seen on them: section 25)
     const want = this.crouch ? low : H0;
     if (this._clC && !asked && room < H0) this.headHit = 1;   // (the crouch let go under a ceiling: its head meets it)
     this._clC = asked;
@@ -17707,8 +17708,8 @@ const bends = (P, J) => {
 };
 const carried = (n, v, m) => { const c = 1 + V3.dot(n, m); return c > 1e-3 ? V3.sub(v, V3.mul(V3.add(n, m), V3.dot(v, m) / c)) : V3.sub(v, V3.mul(m, V3.dot(v, m))); };   // (v, square to n, as n is turned to m)
 const bendAt = (rig, i, P, Q, u, m, to) => {
-  const a = V3.norm(carried(to(P.m[i][0]), to(P.m[i][1]), m)); if (u <= 0 || P === Q) return a; const b = V3.norm(carried(to(Q.m[i][0]), to(Q.m[i][1]), m)), M = rig._slBw || (rig._slBw = []), was = M[i]; let t = Math.atan2(V3.dot(crossOf(a, b), m), V3.dot(a, b)); if (was && was[0] === P && was[1] === Q) t += TAU * Math.round((was[2] - t) / TAU);
-  M[i] = [P, Q, t]; const s = crossOf(m, a), c = Math.cos(t * u), n = Math.sin(t * u); return [0, 1, 2].map(x => a[x] * c + s[x] * n);
+  const a = V3.norm(carried(to(P.m[i][0]), to(P.m[i][1]), m)); if (u <= 0 || P === Q) return a; const b = V3.norm(carried(to(Q.m[i][0]), to(Q.m[i][1]), m)), M = rig._slBw || (rig._slBw = []), was = M[i], p = P.id || P, q = Q.id || Q; let t = Math.atan2(V3.dot(crossOf(a, b), m), V3.dot(a, b)); if (was && was[0] === p && was[1] === q) t += TAU * Math.round((was[2] - t) / TAU);
+  M[i] = [p, q, t]; const s = crossOf(m, a), c = Math.cos(t * u), n = Math.sin(t * u); return [0, 1, 2].map(x => a[x] * c + s[x] * n);
 };
 const rowOf = (rig, K) => { const M = rig._slRw || (rig._slRw = new Map()); let P = M.get(K); if (!P) M.set(K, P = made(rig.o, K)); return P; };
 // the same the other way round
@@ -17722,7 +17723,7 @@ const seen = (J, o, T) => {
 };
 // an elbow or a knee that would go into the floor turns out of it about the line from end to end, on the side it is
 const offFloor = (J, i, low) => { const [p, q, e] = LIMBS[i]; if (J[q][2] >= low) return; const w = V3.norm(V3.sub(J[e], J[p])), C = V3.add(J[p], V3.mul(w, V3.dot(V3.sub(J[q], J[p]), w))), v = V3.sub(J[q], C), y = V3.len(v), Z = Math.sqrt(Math.max(0, 1 - w[2] * w[2])); if (y * Z < .05) return; const t = V3.mul([-w[0] * w[2], -w[1] * w[2], 1 - w[2] * w[2]], 1 / Z), c = clamp((low - C[2]) / (y * Z), -1, 1), s = crossOf(t, w); J[q] = V3.add(C, V3.add(V3.mul(t, y * c), V3.mul(s, (V3.dot(v, s) < 0 ? -1 : 1) * y * Math.sqrt(1 - c * c)))); };
-const lifted = (a, b, w) => { const d = a[2] < 1.2 && b[2] < 1.2 ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; return d > 1 ? Math.min(2.4, .3 * d) * Math.sin(PI * w) : 0; };   // (a hand or a foot that goes from one place on the floor to another goes over it, not along it)
+const lifted = (a, b, w) => { const d = a[2] < 1.2 && b[2] < 1.2 ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; return d > .5 ? Math.min(2.6, .5 * d) * Math.sqrt(Math.max(0, Math.sin(PI * w))) : 0; };   // (a hand or a foot that goes from one place on the floor to another goes over it, not along it)
 // the joints from the rows: at(part) says for the body (b), the head (n), each hand and each foot which two rows it is between and how far, so a limb may come after the trunk
 const put = (J, rig, at, steps) => {
   const o = rig.o, mid = (a, b, w) => V3.lerp(a, b, w), [A, B, w] = at('b'), q = qMix(A.q, B.q, w), [F, R, U] = axes(q), H = mid(A.h, B.h, w), S = V3.add(H, V3.mul(U, o.torso)), g = lerp(A.g, B.g, w), X = V3.sub(V3.mul(R, Math.cos(g)), V3.mul(F, Math.sin(g))), [C, D, v] = at('n');
@@ -17736,19 +17737,29 @@ const put = (J, rig, at, steps) => {
     [J[LIMBS[i + 2][1]], J[LIMBS[i + 2][2]]] = ik3(hip, sole, o[b1], o[b2], M.m && N.m ? way(i + 2, hip, sole, M, N, t, v => v) : M[ft][3] === 3 ? by(M['k' + ft]) : [M['k' + ft][0], M['k' + ft][1] * k, M['k' + ft][2]]); offFloor(J, i + 2, .15);
   }
   const l = o.bladeLen || 11, bl = J.bladeDir = V3.norm(mid(A.b, B.b, w)), low = (.4 - J.handR[2]) / l; if (bl[2] < low) { const h = Math.hypot(bl[0], bl[1]) || 1, z = clamp(low, -1, 1), c = Math.sqrt(1 - z * z) / h; J.bladeDir = [bl[0] * c, bl[1] * c, z]; }   // (what it holds lies on the floor, not in it)
-  rig.mocapTilt = { body: matOf(qMix(A.d, B.d, w)), head: matOf(qMix(C.e, D.e, v)) }; rig.downW = 0; rig._slHk = 1; return q;
+  rig.mocapTilt = { body: matOf(qMix(A.d, B.d, w)), head: matOf(qMix(C.e, D.e, v)) }; rig.downW = 0; rig._slHk = 1; rig._slLo = clamp((.85 - H[2] / o.hipZ) / .3, 0, 1); return q;
 };
+// the solve's own joints as a row: standing, or on his back as down tips him
+const lying = (rig, J) => { const m = rig.downW > 0 && rig._tips !== false ? matOf(qOf(rig.downW * HALF * .96, PI)) : null; return seen(J, rig.o, m && { body: m, head: m }); };
 // what was seen a step ago (an action's own picture, else the solve's: J), in the frame of the way it faces now: a move that turns a lying body about its feet begins with it lying as it lay
 const lastSeen = (rig, J) => {
-  const P0 = rig._slP, P = P0 ? seen(P0.J, rig.o, P0.tilt) : seen(J, rig.o, rig.downW > 0 && rig._tips !== false ? { body: matOf(qOf(rig.downW * HALF * .96, PI)), head: matOf(qOf(rig.downW * HALF * .96, PI)) } : null), y = P0 ? angDiff(rig._slF1 || 0, rig._slF0 || 0) : 0; if (Math.abs(y) < .3) return P; rig._slTn = true;
+  const P0 = rig._slP, P = P0 ? seen(P0.J, rig.o, P0.tilt) : lying(rig, J), y = P0 ? angDiff(rig._slF1 || 0, rig._slF0 || 0) : 0; if (Math.abs(y) < .3) return P; rig._slTn = true;
   const q = qOf(0, 0, y), z = v => V3.rz(v, y); for (const k of ['q', 'd', 'e']) P[k] = qMul(q, P[k]); for (const k of ['h', 'n', 'b']) P[k] = z(P[k]); for (const k of ['R', 'L', 'r', 'l']) P[k] = [...z(P[k]), 2]; return P;
 };
+// that row with its hands and feet going with the trunk, not staying where they lie: for a body that is turned over
+const aboard = (P, o) => {
+  const [F, R, U] = axes(P.q), Q = { ...P }, S = V3.add(P.h, V3.mul(U, o.torso)), X = V3.sub(V3.mul(R, Math.cos(P.g)), V3.mul(F, Math.sin(P.g))), own = (v, k) => [V3.dot(v, F), V3.dot(v, R) * k, V3.dot(v, U)];
+  for (const [i, k] of [[0, -1], [1, 1]]) { Q['LR'[i]] = [...own(V3.sub(P['LR'[i]], V3.add(S, V3.mul(R, k * o.shoulderHalf))), k), 0]; Q['lr'[i]] = [...own(V3.sub(P['lr'[i]], V3.add(P.h, V3.mul(X, k * o.hipHalf))), k), 3]; } return Q;
+};
 // where x is on a row of keys, [[when, the row, its ease], ...]: the two it is between and how far. B: the row it starts from
-const between = (rig, keys, B, x) => { let P = B, t0 = 0; for (const [t, K, e = ease.inOut] of keys) { const N = typeof K === 'function' ? made(rig.o, K(rig)) : K.q ? K : rowOf(rig, K); if (x < t) return [P, N, t > t0 ? e(clamp((x - t0) / (t - t0), 0, 1)) : 1]; P = N; t0 = t; } return [P, P, 1]; };
+const between = (rig, keys, B, x, now = new Map()) => {   // (a row may be a function of the figure, what trembles: reckoned once a step, now)
+  const row = K => { if (K.q) return K; if (typeof K !== 'function') return rowOf(rig, K); let P = now.get(K); if (!P) { now.set(K, P = made(rig.o, K(rig))); P.id = K; } return P; }; let i = 0; while (i < keys.length && x >= keys[i][0]) i++;
+  const P = i ? row(keys[i - 1][1]) : B; if (i === keys.length) return [P, P, 1]; const [t, K, e = ease.inOut] = keys[i], t0 = i ? keys[i - 1][0] : 0; return [P, row(K), t > t0 ? e(clamp((x - t0) / (t - t0), 0, 1)) : 1];
+};
 // the cape and the hair go round with a trunk that lies with its back up: from the trunk they hang on (J0, the solve's) to the one that is seen (q). press (0 to 1): on the floor the cape comes down on his back, however it flew
 const drape = (rig, J0, q, press) => {
   const S = J0.shC.slice(), [F, R, U] = axes(q), a = axes(seenTrunk(J0)), w = press * clamp(-F[2], 0, 1); rig._slDr = [0, 1, 2].map(i => [0, 1, 2].map(k => F[i] * a[0][k] + R[i] * a[1][k] + U[i] * a[2][k])); (rig._turns || (rig._turns = [])).push((p, hair) => {
-    const d = V3.sub(p, S), r = V3.dot(d, a[1]); let f = V3.dot(d, a[0]), u = V3.dot(d, a[2]); if (w > 0 && !hair) { const l = Math.hypot(f, u), t = Math.atan2(-f, -u); if (t > .3) { const n = lerp(t, .3, w * clamp((l - 1.5) / 2, 0, 1)); f = -l * Math.sin(n); u = -l * Math.cos(n); } }
+    const d = V3.sub(p, S), r = V3.dot(d, a[1]); let f = V3.dot(d, a[0]), u = V3.dot(d, a[2]); if (w > 0 && !hair) { const l = Math.hypot(f, u), t = Math.atan2(-f, -u); if (t > .22) { const n = lerp(t, .22, w * clamp((l - 1.5) / 2, 0, 1)); f = -l * Math.sin(n); u = -l * Math.cos(n); } }
     return [0, 1, 2].map(i => S[i] + F[i] * f + R[i] * r + U[i] * u); });
 };
 // and where they begin or end to go round with it (_cloth's, before it simulates; J: what they hang from) they stay where they were seen: hanging by themselves from what is seen, or turned with the trunk (_slDr: the turn), they are simulated in two frames
@@ -17763,7 +17774,12 @@ HOOKS.drapes = function (J, dt) {
   W.at = at; W.an = an; W.on = now; W.M = M; this._slDr = null;
 };
 const seenTrunk = J => { const U = V3.norm(V3.sub(J.shC, J.hipC)), r0 = V3.sub(J.shR, J.shL), R = V3.norm(V3.sub(r0, V3.mul(U, V3.dot(r0, U)))); return qFrom(crossOf(R, U), R, U); };
-const play = (J, rig, keys, B, x, lag = {}, cape, steps) => { const memo = {}, J0 = cape || cape === 0 ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null, q = put(J, rig, p => { const l = lag[p] || 0; return memo[l] || (memo[l] = between(rig, keys, B, x - l)); }, steps); if (J0) drape(rig, J0, q, +cape); };
+const play = (J, rig, keys, B, x, lag = {}, cape, steps) => { const memo = {}, now = new Map(), J0 = cape || cape === 0 ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null, q = put(J, rig, p => { const l = lag[p] || 0; return memo[l] || (memo[l] = between(rig, keys, B, x - l, now)); }, steps); if (J0) drape(rig, J0, q, +cape); return q; };
+// lying still (done) it is reckoned once and shown again: a floor full of bodies costs what as many standing do. M: the move's own memory; pose() poses it and gives the trunk's turn
+const still = (M, done, J, rig, cape, pose) => {
+  const S = done && M.still; if (!S) { const q = pose(); M.still = done ? { J: copyJ(J), T: rig.mocapTilt, q } : null; return; }
+  const J0 = cape ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null; for (const k in S.J) J[k] = S.J[k].slice(); rig.mocapTilt = { body: S.T.body.slice(), head: S.T.head.slice() }; rig.downW = 0; rig._slHk = 1; rig._slLo = 1; if (J0) drape(rig, J0, S.q, 1);
+};
 const face = (rig, f, shut) => { rig.expr = f; if (shut) rig.blink = -.05; };
 
 /* ---- the way down, by the side it was struck ---- */
@@ -17779,7 +17795,7 @@ const S_HIT = { h: [0, -.16, .93], t: [.4, HALF, -.3], n: [.1, .4, -.3], R: [.2,
 const S_GOES = { h: [.02, -.36, .55], t: [.62, -HALF, -.12], n: [.1, .45, .2], R: [.3, .6, .5], L: [.1, .9, -.2], r: [.06, .66, .34], l: [.02, .28, 0], b: [.3, .7, .5], d: .7 };
 const S_HIP = { h: [0, -.02, .22], t: [1.05, -HALF, -.16], n: [.1, .4, .2], R: [.3, .5, .6], L: [.16, .92, .04, 1], r: [.1, .74, .5], l: [.16, -.66, .06], kl: [1, 0, .2], b: [.3, .6, .6] };
 const S_SHOULDER = { h: [0, .1, .24], t: [1.5, -HALF, -.2], n: [.05, .1, .1], R: [.5, .3, .35], L: [.16, 1.12, .04, 1], r: [.14, .8, .4], l: [.2, -.82, .06], kl: [1, 0, .2], b: [.4, .5, .6] };
-const SIDE = { h: [-.04, .15, .22], t: [1.53, -HALF, -.34], g: .3, n: [.2, -.06, -.1], R: [.5, -.16, .04, 1], L: [.12, 1.22, .04, 1], eR: [.2, 1, -.4], eL: [-.5, .2, .3], r: [.42, .6, .1], l: [.14, -.86, .05], kr: [1, .3, .4], kl: [1, 0, .1], b: [.9, .4, .05] };
+const SIDE = { h: [-.04, .15, .22], t: [1.53, -HALF, -.3], g: .12, n: [.12, -.1, -.1], R: [.3, .06, -.86], L: [.12, 1.22, .04, 1], eR: [.1, 1, .2], eL: [-.5, .2, .3], r: [.26, .74, .1], l: [.02, -.92, .05], kr: [1, .3, .4], kl: [1, 0, .1], b: [.86, .3, -.4] };
 const DOWN_LEFT = [[.05, S_HIT, ease.outQuad], [.1, S_HIT], [.26, S_GOES, ease.inQuad], [.36, S_HIP, ease.inQuad], [.44, S_SHOULDER, ease.inQuad], [.52, { ...SIDE, h: [-.02, .12, .28], t: [1.44, -HALF, -.25], r: [.26, .76, .26] }, ease.outQuad], [.66, SIDE, ease.inQuad]];
 // struck from in front: doubled over the blow, his feet gone from under him; onto the seat, the shoulders, the head; the heels fall last, the arms where they were flung
 const F_HIT = { h: [-.17, 0, .92], t: [.42, 0, .16], n: [.1, 0, 0], R: [.8, .26, .12], L: [.74, .4, .22], r: [.1, .2, .02], l: [-.02, .24, 0], b: [.7, .5, .4], d: .5 };
@@ -17792,16 +17808,22 @@ const DOWN_BACK = [[.05, F_HIT, ease.outQuad], [.09, F_HIT], [.25, F_GOES], [.36
 const turnedKeys = L => L.map(([t, K, e]) => [t, other(K), e]);
 const LIES = { back: { keys: DOWN_BACK, rest: BACK, lag: { n: .02, R: .04, L: .055, r: .05, l: .03 } }, face: { keys: DOWN_FACE, rest: FACE, cape: true, lag: { n: .02, R: .03, L: .045, r: .02, l: .05 } }, left: { keys: DOWN_LEFT, rest: SIDE, lag: { n: .03, R: .05, r: .04 } }, right: { keys: turnedKeys(DOWN_LEFT), rest: other(SIDE), lag: { n: .03, L: .05, l: .04 } } };
 const AIR = .35, FLOOR = .42;
+// how low he was seen a step ago: 0 up, 1 crouched or on a knee, 2 on his hands and knees or his seat, 3 lying (or, for a wall's foot, sat there). One who is low already does not come up to be struck: he goes down from there (LOW: the seconds of it that are behind him)
+const lowOf = (rig, wall) => { const J = rig.J, o = rig.o; if (!J || !J.shC) return 0; const h = J.hipC[2] / o.hipZ, z = J.shC[2] / (o.hipZ + o.torso); return h < .36 && (z < .42 || wall) ? 3 : z < .62 ? 2 : z < .86 ? 1 : 0; }, LOW = [0, .1, .26, .5];
+// the keys of a way down from that many seconds on: from what is seen straight to the next place it comes to
+const later = (M, keys, from) => M.keys || (M.keys = from ? [[from, M.B], ...keys.filter(k => k[0] > from + (from > .3 ? .04 : .08))] : keys);
 // the clock of a fall: seconds of it, held in the air just short of the floor (air: the state's, a tumble, or a hit's flight whose height changes), and by the state's down where that says how far
 const fallClock = (rig, s, dt, key) => {
-  let M = rig._slFl; if (!M || M.key !== key || !(M.t <= rig.t + 1e-9 && rig.t - M.t < .3)) M = rig._slFl = { key, T: 0, fly: 0, t: rig.t, B: null }; M.t = rig.t + dt;
-  const d = s.down === true || s.down === undefined ? 1 : clamp(+s.down, 0, 1), dz = Math.abs((+s.z || 0) - rig.z); M.fly = s.air || s.tumble || (s.hurt && dz > 1e-6) ? 2 : Math.max(0, M.fly - 1);
-  if (d < 1) M.T = FLOOR * d; else if (M.fly) M.T = Math.min(M.T + dt, Math.max(AIR, M.T)); else M.T = M.T >= AIR && M.T < FLOOR ? Math.max(M.T + dt, FLOOR - .02) : M.T + dt;
+  let M = rig._slFl; const dz = Math.abs((+s.z || 0) - rig.z), up = s.air || s.tumble || (s.hurt && dz > 1e-6); if (!M || M.key !== key || rig.t - M.t > .3 || (up && !M.fly && M.T > FLOOR)) { const from = LOW[Math.min(2, lowOf(rig))]; M = rig._slFl = { key, T: from, from, fly: 0, t: rig.t, B: null, keys: null }; } M.t = rig.t + dt;   // (thrown up again off the floor, it lands again)
+  const d = s.down === true || s.down === undefined ? 1 : clamp(+s.down, 0, 1); M.fly = up ? 2 : Math.max(0, M.fly - 1);
+  if (d < 1) M.T = FLOOR * d; else if (M.fly) { if (M.T + dt >= AIR && M.T < FLOOR) { M.T = Math.max(AIR, M.T); M.held = true; } else M.T += dt; } else { M.T += M.held && M.T < FLOOR ? dt * 2.5 : dt; if (M.T >= FLOOR) M.held = false; }
   return M;
 };
-ACTIONS.lie = { rank: 'hit', fade: .04, out: .25, beats: [['struck', .1], ['goes', .32], ['lands', .24], ['lies', .4]],
+ACTIONS.lie = { rank: 'hit', fade: 0, out: .25, beats: [['struck', .1], ['goes', .32], ['lands', .24], ['lies', .4]],
   word(v, s, rig, dt) { if (!LIES[v] || !(s.down > 0 || s.down === true)) return null; const T = fallClock(rig, s, dt, v).T; return T < .1 ? { beat: 'struck', u: T / .1 } : T < FLOOR ? { beat: 'goes', u: (T - .1) / (FLOOR - .1) } : T < .66 ? { beat: 'lands', u: (T - FLOOR) / .24 } : { beat: 'lies', u: Math.min(1, (T - .66) / .4) }; },
-  pose(J, w, rig, A) { const L = LIES[A.s.lie] || LIES.face, M = rig._slFl; if (!M) return; if (!M.B) M.B = seen(J, rig.o); play(J, rig, L.keys, M.B, M.T, L.lag, L.cape && clamp((M.T - FLOOR) / .07, 0, 1)); face(rig, 'wince', M.T > .5); } };
+  pose(J, w, rig, A) { if (rig._slFl) falling(J, rig, rig._slFl); } };
+// a fall's picture, by its clock: the lie's, and the get-up's while that is not over (after something else was seen in between, a scramble, it goes on from there)
+const falling = (J, rig, M) => { const L = LIES[M.key]; if (M.B && rig.t - M.at > .11) M.B = M.keys = M.still = null; if (!M.B) { M.B = lastSeen(rig, J); if (M.T > M.from + .06) M.from = M.T; } M.at = rig.t; still(M, M.T > L.T + .06, J, rig, L.cape, () => play(J, rig, later(M, L.keys, M.from), M.B, M.T, M.from > .3 ? {} : L.lag, L.cape && clamp((M.T - FLOOR) / .07, 0, 1))); face(rig, 'wince', M.T > .5); };
 /* ---- and up again ---- */
 // from his back: the shoulders come up with the knees, a hand behind him; he sits on it; over onto a knee, that hand ahead of him on the floor; up over the other foot, a hand on its knee
 const U_CURL = { h: [-.13, 0, .17], t: [1, PI, .12], n: [.55, 0, 0], R: [.62, .1, -.3], L: [-.46, .5, .04, 1], r: [.42, .2, 0], l: [.66, .24, .03], kr: [.3, .3, 1], kl: [.3, .4, 1], b: [.7, .5, .4] };
@@ -17819,19 +17841,22 @@ const L_PROP = { h: [-.02, .1, .2], t: [.95, -1.25, -.5], n: [.1, .35, .1], R: [
 const L_SIT = { h: [-.05, .04, .2], t: [.42, -1.4, -.3], n: [.2, .2, 0], R: [.6, .05, -.45], L: [.02, .66, .04, 1], r: [.36, .26, 0], l: [.3, -.16, .05], kr: [.5, .3, 1], kl: [.8, 1, .1], b: [.7, .5, .4], d: .8 };
 // from a wall's foot: the head shaken clear, then his weight thrown forward over his feet, a hand on the floor
 const W_WAKE = rig => ({ ...W_SEAT, n: [.25, .16 * Math.sin(rig.t * 21), .8 * Math.sin(rig.t * 21 + .5)], t: [.1, .3, .12 * Math.sin(rig.t * 21)] }), W_LEAN = { h: [-.12, 0, .24], t: [.62, .1, 0], n: [-.1, 0, 0], R: [.6, -.05, -.4], L: [.28, .5, .04, 1], r: [.42, .22, 0], l: [.18, .24, 0], kr: [.6, .3, 1], kl: [.9, .6, .6], b: [.6, .7, .2], d: .6 };
+// and where there is no room to sit up: round on the floor from his back over his side onto his front, and up on his hands and knees
+const G_TURN = { h: [-.1, .04, .19], t: [1.4, -2.3, .7], n: [.3, .1, .2], R: [.5, .1, .2], L: [.1, .7, .04, 1], r: [.4, .4, .05], l: [.36, .1, .04], kr: [.8, .4, .8], kl: [.9, .4, .5], b: [.6, .7, .2] };
+const G_SIDE = { h: [-.04, .06, .22], t: [1.34, -1.1, -.4], n: [.1, .1, 0], R: [.5, .1, .04, 1], L: [.44, .7, .04, 1], r: [.1, .44, .05], l: [-.3, -.1, .05], kr: [1, .3, .3], kl: [1, .2, 0], b: [.7, .6, .05] };
 const B_UP = ['lie', 'sit', 'kneel', 'stand'], RISE = [[2.2, U_TURN], [2.65, U_OVER], [3.08, U_PUSH], [4, 'own']];
 const UPS = {
-  back: { keys: [[.9, 0], [1.35, U_CURL, ease.outQuad], [1.7, U_SAT], [1.85, U_SAT], ...RISE] },
-  face: { keys: [[.9, 0], [1.4, P_PRESS, ease.outQuad], [1.5, P_PRESS], [2.15, P_FOURS], [2.8, P_FOOT], [3.15, U_PUSH], [4, 'own']], cape: true },
-  left: { keys: [[.9, 0], [1.35, L_PROP, ease.outQuad], [1.8, L_SIT], ...RISE] },
+  back: { keys: [[1, 0], [1.4, U_CURL], [1.72, U_SAT], [1.86, U_SAT], ...RISE], low: [[1, 0], [1.5, G_TURN], [1.95, G_SIDE], [2.5, P_PRESS]] },
+  face: { keys: [[1, 0], [1.45, P_PRESS], [1.55, P_PRESS], [2.15, P_FOURS], [2.8, P_FOOT], [3.15, U_PUSH], [4, 'own']], cape: true },
+  left: { keys: [[1, 0], [1.4, L_PROP], [1.82, L_SIT], ...RISE], low: [[1, 0], [1.6, G_SIDE], [2.4, P_PRESS]] },
   knees: { beats: [.02, .06, .18, .2], keys: [[1, 0], [2.3, P_FOOT], [3.1, U_PUSH], [4, 'own']], cape: true },
   seat: { beats: [.28, .18, .24, .22], keys: [[.12, 0], [.3, W_WAKE], [.9, W_WAKE], [1.5, W_LEAN], [2.1, U_TURN], [2.6, U_OVER], [3.05, U_PUSH], [4, 'own']] }
 };
-UPS.right = { keys: UPS.left.keys.map(([t, K, e]) => [t, typeof K === 'object' ? other(K) : K, e]) };
-const upBy = A => UPS[A.o.lie] ? A.o.lie : 'back', at0 = ACTIONS.getUp.at, setup0 = ACTIONS.getUp.setup;
+for (const k of ['keys', 'low']) (UPS.right || (UPS.right = {}))[k] = UPS.left[k].map(([t, K, e]) => [t, typeof K === 'object' ? other(K) : K, e]);
+const B_LONG = ACTIONS.getUp.beats.map(b => b[1]), upBy = A => UPS[A.o.lie] ? A.o.lie : 'back', at0 = ACTIONS.getUp.at, setup0 = ACTIONS.getUp.setup;
 Object.assign(ACTIONS.getUp, {
   rank: 'hit', fade: 0, out: .12, instead: ['sit'],
-  word: v => ({ all: clamp(+v || 0, 0, 1) }),
+  word(v, s) { const B = (UPS[s.lie] || UPS.back).beats || B_LONG; let t = clamp(+v || 0, 0, 1) * B.reduce((a, b) => a + b), i = 0; while (i < 3 && t >= B[i]) t -= B[i++]; return { beat: B_UP[i], u: Math.min(1, t / B[i]) }; },
   setup(A) { setup0(A); const w = A.way = upBy(A), B = UPS[w].beats; if (B) A.beats = B_UP.map((b, i) => [b, B[i]]); },
   at(A, b, u) {
     const p = at0(A, b, u), s = p.state, w = A.way, low = A.o.low, i = B_UP.indexOf(b); if (w !== 'back' || A.o.lie) s.lie = w;
@@ -17839,9 +17864,9 @@ Object.assign(ACTIONS.getUp, {
     if (low && i > 1) { delete s.pose; delete s.down; if (low === 'knees') s.crawl = 'knees'; else s.crouch = true; s.lowUp = low; } return p;   // (what is over it lets it up no further than its hands and knees, or its crouch)
   },
   pose(J, w, rig, A) {
-    const U = UPS[A.s.lie] || UPS.back, x = B_UP.indexOf(A.beat) + A.u; let M = rig._slUp; if (!M || !(M.x <= x + 1e-6 && rig.t - M.t < .3)) M = rig._slUp = { B: null, seen: !!rig._slP };
-    M.x = x; M.t = rig.t; if (!M.B || (!M.seen && x < U.keys[0][0])) M.B = lastSeen(rig, J);
-    const low = A.s.lowUp, own = x > 3 || (low && x > 2) ? seen(J, rig.o) : null, keys = U.keys.map(k => k[1] === 0 ? [k[0], M.B] : k[1] === 'own' ? [4, own || M.B] : k); play(J, rig, low ? keys.filter(k => k[0] < (low === 'knees' ? 2.1 : 2.8)).concat([[low === 'knees' ? 2.7 : 3.5, own || M.B]]) : keys, M.B, x, {}, U.cape, true);
+    const U = UPS[A.s.lie] || UPS.back, x = B_UP.indexOf(A.beat) + A.u, F = rig._slFl; let M = rig._slUp; if (!M || !(M.x <= x + 1e-6 && rig.t - M.t < .3)) M = rig._slUp = { B: null, own: !rig._slP, F: F && F.key === (A.s.lie || 'back') && rig.t - F.at < .11 ? F : null };
+    M.x = x; M.t = rig.t; if (M.F && A.beat === 'lie') { falling(J, rig, M.F); return; } if (M.own && x < 1 && A.s.lie !== 'knees') M.B = lying(rig, J); else if (!M.B) M.B = lastSeen(rig, J);   // (what lies there comes to rest first: a fall that is not over goes on)
+    const low = A.s.lowUp, own = x > 3 || (low && x > 1.5) ? seen(J, rig.o) : null, keys = U.keys.map(k => k[1] === 0 ? [k[0], M.B] : k[1] === 'own' ? [4, own || M.B] : k); play(J, rig, !low ? keys : (low === 'knees' && U.low ? U.low.map(k => k[1] === 0 ? [k[0], M.B] : k) : keys.filter(k => k[0] < (low === 'knees' ? 1.7 : 2.8))).concat([[low === 'knees' ? 3.2 : 3.5, own || M.B]]), M.B, x, {}, U.cape, true);
   }
 });
 /* ---- how he dies ---- */
@@ -17866,34 +17891,37 @@ const W_BUMP = { ...W_SEAT, h: [-.2, .02, .2], t: [.12, PI, .05], n: [.1, .1, 0]
 const DOWN_WALL = [[.05, W_FLAT, ease.outQuad], [.2, W_FLAT], [.38, W_SLIDE, ease.inQuad], [.54, W_BUMP, ease.linear], [.74, W_SEAT], [.8, W_SEAT]];
 const DEATHS = {
   back: LIES.back, face: LIES.face, left: LIES.left, right: LIES.right,
-  knees: { T: 1.32, floor: 1.08, keys: [[.09, K_CLUTCH, ease.outQuad], [.2, K_CLUTCH], [.42, K_KNEES, ease.inQuad], [.5, { ...K_KNEES, h: [-.08, 0, .49], n: [1, .1, 0] }, ease.outQuad], [.72, K_SWAY], [.9, K_FOLD], [1.02, K_ROLL, ease.inQuad], [1.12, K_OVER, ease.linear], [1.32, CURLED, ease.outQuad]], lag: { R: .03, n: .04 } },
-  burnt: { T: 1.34, floor: 1.1, cape: true, face: 'shout', keys: [[.07, beating], [.5, beating], [.68, clawing, ease.inQuad], [.88, clawing], [.98, Z_PITCH, ease.inQuad], [1.1, { ...B_FLAT, r: [-.7, .24, .1], l: [-.68, .26, .1] }, ease.inQuad], [1.17, { ...B_BOUNCE, r: [-.72, .24, .1], l: [-.68, .26, .1] }, ease.outQuad], [1.34, BURNT, ease.inQuad]] },
+  knees: { T: 1.32, floor: 1.08, low: [0, .2, .72], keys: [[.09, K_CLUTCH, ease.outQuad], [.2, K_CLUTCH], [.42, K_KNEES, ease.inQuad], [.5, { ...K_KNEES, h: [-.08, 0, .49], n: [1, .1, 0] }, ease.outQuad], [.72, K_SWAY], [.9, K_FOLD], [1.02, K_ROLL, ease.inQuad], [1.12, K_OVER, ease.linear], [1.32, CURLED, ease.outQuad]], lag: { R: .03, n: .04 } },
+  burnt: { T: 1.34, floor: 1.1, low: [0, 0, .5], cape: true, face: 'shout', keys: [[.07, beating], [.5, beating], [.68, clawing, ease.inQuad], [.88, clawing], [.98, Z_PITCH, ease.inQuad], [1.1, { ...B_FLAT, r: [-.7, .24, .1], l: [-.68, .26, .1] }, ease.inQuad], [1.17, { ...B_BOUNCE, r: [-.72, .24, .1], l: [-.68, .26, .1] }, ease.outQuad], [1.34, BURNT, ease.inQuad]] },
   wall: { T: .95, floor: .54, keys: DOWN_WALL, lag: { n: .05, R: .02, L: .05 } }
 };
-for (const k of ['back', 'face', 'left', 'right']) Object.assign(LIES[k], { T: .72, floor: FLOOR });
-ACTIONS.dieBy = { rank: 'hit', fade: .04, out: .25, beats: [['struck', .1], ['falls', .7], ['lands', .3], ['lies', .4]],
+for (const k of ['back', 'face', 'left', 'right']) Object.assign(LIES[k], { T: .72, floor: FLOOR, low: LOW });
+ACTIONS.dieBy = { rank: 'hit', fade: 0, out: .25, beats: [['struck', .1], ['falls', .7], ['lands', .3], ['lies', .4]],
   word(v, s, rig, dt) {
-    if (s.pose !== 'die' || !(DEATHS[v] || v === 'stiff')) return null; const D = DEATHS[v] || STIFF; let M = rig._slDi; if (!M || M.by !== v || rig.dieT === 0) M = rig._slDi = { by: v, late: 0, fly: 0, B: null, T: 0, side: Math.floor(rig.t * 977) & 1 ? 1 : -1 };
-    const dz = Math.abs((+s.z || 0) - rig.z); M.fly = s.air || s.tumble || (dz > 1e-6 && dz < 20) ? 2 : Math.max(0, M.fly - 1); const at = rig.dieT + dt - M.late, held = D.floor === FLOOR ? AIR : D.floor - .02; if (M.fly && at > held && M.T <= held + 1e-6) { M.late += at - held; M.T = held; } else M.T = at;   // (in the air it waits, just short of the floor)
-    const T = M.T, a = D.floor; return T < .1 ? { beat: 'struck', u: Math.max(0, T) / .1 } : T < a ? { beat: 'falls', u: (T - .1) / (a - .1) } : T < D.T ? { beat: 'lands', u: (T - a) / (D.T - a) } : { beat: 'lies', u: Math.min(1, (T - D.T) / .4) };
+    if (s.pose !== 'die' || !(DEATHS[v] || v === 'stiff')) return null; const D = DEATHS[v] || STIFF; let M = rig._slDi; if (!M || M.by !== v || !(rig.dieT > 0)) { const low = lowOf(rig, v === 'wall'), from = low > 2 || !D.low ? 0 : D.low[low] || 0; M = rig._slDi = { by: v, late: -from, from, lies: low > 2, fly: 0, B: null, keys: null, T: 0, side: Math.floor(rig.t * 977) & 1 ? 1 : -1 }; }
+    const dz = Math.abs((+s.z || 0) - rig.z); M.fly = s.air || s.tumble || (dz > 1e-6 && dz < 20) ? 2 : Math.max(0, M.fly - 1); const at = (rig.dieT || 0) + dt - M.late, held = D.floor === FLOOR ? AIR : D.floor - .02; if (M.fly && at > held && M.T <= held + 1e-6) { M.late += at - held; M.T = held; } else M.T = at;   // (in the air it waits, just short of the floor)
+    const T = M.T, a = D.floor; return M.lies ? { beat: T < .24 ? 'struck' : 'lies', u: T < .24 ? T / .24 : Math.min(1, (T - .24) / .4) } : T < .1 ? { beat: 'struck', u: Math.max(0, T) / .1 } : T < a ? { beat: 'falls', u: (T - .1) / (a - .1) } : T < D.T ? { beat: 'lands', u: (T - a) / (D.T - a) } : { beat: 'lies', u: Math.min(1, (T - D.T) / .4) };
   },
   pose(J, w, rig, A) {
-    const M = rig._slDi; if (!M) return; if (M.by === 'stiff') return statue(J, rig, M, A.s); const D = DEATHS[M.by]; if (!M.B) M.B = seen(J, rig.o); const keys = M.side > 0 && M.by === 'knees' ? D.mirror || (D.mirror = turnedKeys(D.keys)) : D.keys;
-    play(J, rig, keys, M.B, M.T, M.side > 0 && M.by === 'knees' ? { L: .03, n: .04 } : D.lag, D.cape && clamp((M.T - D.floor) / .07, 0, 1)); face(rig, D.face && M.T < D.floor ? D.face : 'wince', M.T > D.floor + .04);
+    const M = rig._slDi; if (!M) return; if (!M.B) M.B = lastSeen(rig, J); if (M.lies) { const up = axes(M.B.q)[0][2] < -.5; still(M, M.T > .3, J, rig, up, () => play(J, rig, shudder(M), M.B, M.T, { n: .02, R: .04, L: .05, r: .03 }, up)); face(rig, 'wince', M.T > .1); return; }
+    if (M.by === 'stiff') { still(M, M.T > STIFF.T + .5, J, rig, true, () => statue(J, rig, M, A.s)); rig.blink = 1; return; } const D = DEATHS[M.by], keys = M.side > 0 && M.by === 'knees' ? D.mirror || (D.mirror = turnedKeys(D.keys)) : D.keys;
+    still(M, M.T > D.T + .06, J, rig, D.cape, () => play(J, rig, later(M, keys, M.from), M.B, M.T, M.side > 0 && M.by === 'knees' ? { L: .03, n: .04 } : D.lag, D.cape && clamp((M.T - D.floor) / .07, 0, 1))); face(rig, D.face && M.T < D.floor ? D.face : 'wince', M.T > D.floor + .04);
   } };
+// lying already he dies as he lies, whatever the word: a shudder, and still
+const shudder = M => M.keys || (M.keys = M.by === 'stiff' ? [[.01, M.B]] : [[.07, { ...M.B, h: V3.add(M.B.h, [0, 0, 1.1]) }, ease.outQuad], [.2, M.B, ease.inQuad]]);
 // frozen or turned to stone: as he was, not a joint moving, over the edge of his feet like a post, and a rebound
 const STIFF = { T: 1.12, floor: .84 };
 const statue = (J, rig, M, s) => {
   if (!M.J) { M.J = copyJ(rig._slP ? rig._slP.J : J); M.tl = rig._slP && rig._slP.tilt; M.q = seenTrunk(M.J); M.way = s.hitFrom === undefined ? M.side * HALF : s.hitFrom + PI; }
   const T = M.T, u = clamp((T - .38) / (STIFF.floor - .38), 0, 1), e = T - STIFF.floor, a = HALF * .97 * Math.pow(u, 2.3) - (e > 0 ? .16 * Math.max(0, Math.sin(e * 21)) * Math.exp(-e * 9) : 0), c = Math.cos(M.way), n = Math.sin(M.way), d = 2.4 - 6 * easeW(clamp(a / HALF, 0, 1)) + (T > .3 && u < .2 ? .18 * Math.sin(T * 150) : 0), J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR };   // (over the edge of his feet, which draw back a little under him; before it a tremble)
-  for (const k in M.J) J[k] = M.J[k].slice(); turnAll(J, rig, qOf(a, M.way), [c * 2.4, n * 2.4, 0], [c * d, n * d, 1.6 * a / HALF], M.tl, J0, M.q); rig.blink = 1;
+  for (const k in M.J) J[k] = M.J[k].slice(); turnAll(J, rig, qOf(a, M.way), [c * 2.4, n * 2.4, 0], [c * d, n * d, 1.6 * a / HALF], M.tl, J0, M.q); return qMul(qOf(a, M.way), M.q);
 };
 
 /* ---- thrown, and flung against a wall ---- */
 /** splat (0 to 1) */
-ACTIONS.splat = { rank: 'hit', fade: .02, out: .14, instead: ['hurt', 'sit', 'lie'], beats: [['flat', .2], ['slides', .34], ['sits', .26]],
+ACTIONS.splat = { rank: 'hit', fade: 0, out: .14, instead: ['hurt', 'sit', 'lie'], beats: [['flat', .2], ['slides', .34], ['sits', .26]],
   word: v => ({ all: Math.min(.9999, Math.max(1e-4, +v || 0)) }),
-  pose(J, w, rig, A) { play(J, rig, DOWN_WALL, seen(J, rig.o), .05 + A.all * .75, { n: .05, R: .02, L: .05 }); face(rig, 'wince', A.all > .7); } };
+  pose(J, w, rig, A) { let M = rig._slSp; if (!M || !(M.u <= A.all + 1e-6) || rig.t - M.t > .3) M = rig._slSp = { B: lastSeen(rig, J) }; M.u = A.all; M.t = rig.t; still(M, A.all > .999, J, rig, false, () => play(J, rig, DOWN_WALL, M.B, A.all * .86, { n: .05, R: .02, L: .05 })); face(rig, 'wince', A.all > .7); } };
 const T_FRONT = { h: [0, 0, .96], t: [.5, 0, .1], n: [.3, 0, 0], R: [.85, .2, .1], L: [.78, .3, .25], r: [.5, .2, .4], l: [.36, .24, .2], b: [.8, .4, .2], d: .6 }, T_BEHIND = { ...B_HIT, h: [0, 0, .96], r: [-.3, .2, .16], l: [-.42, .22, .3], d: .6 }, T_LEFT = { ...S_HIT, h: [0, 0, .96], r: [.1, .4, .2], l: [.06, .2, .06] };
 const T_LOOSE = { h: [0, 0, 1], t: [.3, PI, .1], n: [-.4, .1, 0], R: [.15, .72, .62], L: [-.05, .85, .4], r: [.36, .28, .16], l: [-.3, .3, .1], b: [.2, .8, .5] };
 const T_TRAIL = { h: [0, 0, 1], t: [.2, 0, -.1], n: [-.2, -.1, 0], R: [.35, .6, .6], L: [.2, .8, .42], r: [.1, .3, .02], l: [-.46, .26, .3], kl: [.5, .2, -1], b: [.3, .8, .4] };
@@ -17904,10 +17932,10 @@ const turnAll = (J, rig, q, C, D, T, J0, own) => {
   const over = m => matOf(qMul(q, m ? ofMat(m) : UP)); rig.mocapTilt = { body: over(T && T.body), head: over(T && T.head) }; rig.downW = 0; drape(rig, J0, qMul(q, own), 0);
 };
 /** tumble */
-ACTIONS.tumble = { rank: 'hit', fade: .03, out: .07, instead: ['hurt', 'lie'], beats: [['thrown', .3], ['over', .5], ['falls', .2]],
+ACTIONS.tumble = { rank: 'hit', fade: 0, out: .07, instead: ['hurt', 'lie'], beats: [['thrown', .3], ['over', .5], ['falls', .2]],
   word: v => ({ all: Math.min(1, Math.max(1e-4, Math.abs(+v || 0))), side: v < 0 ? -1 : 1 }),
   pose(J, w, rig, A) {
-    const u = A.all, o = rig.o, J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR }, lie = LONG[A.s.lie] === undefined ? 'back' : A.s.lie, way = LONG[lie] + (A.side > 0 ? PI : 0), first = Math.abs(angDiff(way, PI)) < .8 ? T_FRONT : Math.abs(angDiff(way, 0)) < .8 ? T_BEHIND : angDiff(0, way) < 0 ? T_LEFT : T_RIGHT; let M = rig._slTu; if (!M || !(M.u <= u + 1e-6) || rig.t - M.t > .3) M = rig._slTu = { B: seen(J, o) }; M.u = u; M.t = rig.t;
+    const u = A.all, o = rig.o, J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR }, lie = LONG[A.s.lie] === undefined ? 'back' : A.s.lie, way = LONG[lie] + (A.side > 0 ? PI : 0), first = Math.abs(angDiff(way, PI)) < .8 ? T_FRONT : Math.abs(angDiff(way, 0)) < .8 ? T_BEHIND : angDiff(0, way) < 0 ? T_LEFT : T_RIGHT; let M = rig._slTu; if (!M || !(M.u <= u + 1e-6) || rig.t - M.t > .3) M = rig._slTu = { B: lastSeen(rig, J) }; M.u = u; M.t = rig.t;
     const own = put(J, rig, () => between(rig, [[.1, first, ease.outQuad], [.42, T_LOOSE], [.78, T_TRAIL], [1, T_LOOSE]], M.B, u)), T = rig.mocapTilt; rig.mocapTilt = null; turnAll(J, rig, qOf((A.side > 0 ? 1.5 : 2.5) * PI * (u < .12 ? u * u / .24 : (u - .06) / .94), way), [0, 0, o.hipZ + o.torso * .3], [0, 0, lerp(o.hipZ + o.torso * .3, o.hipZ * .2, ease.inQuad(u))], T, J0, own);
     let low = 0; for (const k in J) if (k !== 'bladeDir') low = Math.min(low, J[k][2] - (k === 'head' ? o.headR * .8 : 0)); if (low < 0) for (const k in J) if (k !== 'bladeDir') J[k][2] -= low; face(rig, 'shout');   // (nothing of him goes through the floor)
   } };
@@ -17935,10 +17963,10 @@ ACTIONS.turnOver = { beats: [['over', .36], ['sit', .12], ['kneel', .15], ['stan
   },
   at(A, b, u) { const p = ACTIONS.roll.at(A, 'roll', b === 'over' ? .62 * u + .38 * u * u : 1), st = p.state = { facing: A.facing, lie: A.turnBy > 0 ? 'left' : 'right' }; if (b === 'over') { st.down = 1; st.turnBy = A.turnBy; } else if (b === 'sit') st.down = 1 - .55 * ease.inOut(u); else if (b === 'kneel') { st.down = .45 * (1 - u); st.pose = 'kneel'; } else st.pose = u < .45 ? 'kneel' : null; return p; },
   pose(J, w, rig, A) {
-    const o = rig.o, s = A.s.turnBy > 0 ? 1 : -1; let M = rig._slOv; if (!M || rig.t - M.t > .3 || A.all < M.all) M = rig._slOv = { B: lastSeen(rig, J), s }; M.t = rig.t; M.all = A.all;
+    const o = rig.o, s = A.s.turnBy > 0 ? 1 : -1; let M = rig._slOv; if (!M || rig.t - M.t > .3 || A.all < M.all) M = rig._slOv = { B: aboard(lastSeen(rig, J), o), s }; M.t = rig.t; M.all = A.all;
     if (A.beat === 'over') {
-      const turns = Math.abs(+A.s.turnBy) || 1.25, u = .62 * A.u + .38 * A.u * A.u, left = (1 - u) * turns * TAU, P = made(o, { ...ROLLED, b: [.12, .98 * s, .04], h: [-.02, .14 * s, .22 + .03 * Math.abs(Math.sin(left))], t: [HALF, -s * HALF, 0] }), roll = qOf(0, 0, s * left); P.q = P.d = qMul(P.q, roll); P.e = qMul(P.q, qOf(.35)); P.n = axes(P.e)[2]; M.P = null;
-      put(J, rig, () => [M.B, P, clamp(A.u / .14, 0, 1)]); face(rig, 'wince'); return;
+      const turns = Math.abs(+A.s.turnBy) || 1.25, u = .62 * A.u + .38 * A.u * A.u, left = (1 - u) * turns * TAU, P = made(o, { ...ROLLED, b: [.12, .98 * s, .04], h: [-.02, .14 * s, .22 + .03 * Math.abs(Math.sin(left))], t: [HALF, -s * HALF, 0] }), roll = qOf(0, 0, s * left); P.q = P.d = qMul(P.q, roll); P.e = qMul(P.q, qOf(.35)); P.n = axes(P.e)[2]; P.id = ROLLED; M.P = null;
+      put(J, rig, () => [M.B, P, easeW(clamp(A.u / .26, 0, 1))]); face(rig, 'wince'); return;
     }
     if (!M.P) M.P = lastSeen(rig, J); const x = B_UP.indexOf(A.beat) + A.u, U = M.s > 0 ? UPS.left : UPS.right; play(J, rig, [[1, M.P], [1.6, U.keys[1][1], ease.outQuad], [1.9, U.keys[2][1]], [2.2, U.keys[3][1]], [2.65, U.keys[4][1]], [3.08, U.keys[5][1]], [4, x > 3 ? seen(J, o) : M.P]], M.P, x, {}, false, true);
   } };
@@ -17947,9 +17975,9 @@ ACTIONS.turnOver = { beats: [['over', .36], ['sit', .12], ['kneel', .15], ['stan
 const C_DROP = { h: [-.1, 0, .32], t: [1.26, 0, .06], n: [.3, 0, 0], R: [.64, .4, .04, 1], L: [.64, .4, .04, 1], eR: [-.5, 1, .1], eL: [-.5, 1, .1], r: [-.46, .24, .05], l: [-.44, .26, .05], kr: [1, .3, -.5], kl: [1, .3, -.5], b: [.5, .86, .03], d: .8 };
 const reeling = rig => ({ ...P_FOURS, h: [-.07, 0, .53 + .012 * Math.sin(rig.t * 6)], n: [.55, .1 * Math.sin(rig.t * 13), .65 * Math.sin(rig.t * 13 + .6)] }), hung = { ...P_FOURS, n: [.7, 0, 0] };
 /** crumple (0 to 1) */
-ACTIONS.crumple = { rank: 'hit', fade: .02, out: .16, instead: ['hurt'], until: 'move jump', cancel: ['shakes', 'knee', 'stand'], beats: [['drops', .18], ['reels', .26], ['shakes', .3], ['knee', .22], ['stand', .24]],
+ACTIONS.crumple = { rank: 'hit', fade: 0, out: .16, instead: ['hurt'], until: 'move jump', cancel: ['shakes', 'knee', 'stand'], beats: [['drops', .18], ['reels', .26], ['shakes', .3], ['knee', .22], ['stand', .24]],
   word: v => ({ all: clamp(+v || 0, 0, 1) }),
-  pose(J, w, rig, A) { let M = rig._slCr; if (!M || !(M.x <= A.all + 1e-6) || rig.t - M.t > .3) M = rig._slCr = { B: seen(J, rig.o) }; M.x = A.all; M.t = rig.t; const T = A.all * 1.2, own = T > .9 ? seen(J, rig.o) : M.B; play(J, rig, [[.07, C_DROP, ease.outQuad], [.18, C_DROP], [.4, hung], [.46, reeling], [.7, reeling], [.92, P_FOOT], [1, U_PUSH], [1.2, own]], M.B, T, {}, true, true); face(rig, 'wince'); } };
+  pose(J, w, rig, A) { let M = rig._slCr; if (!M || !(M.x <= A.all + 1e-6) || rig.t - M.t > .3) M = rig._slCr = { B: lastSeen(rig, J) }; M.x = A.all; M.t = rig.t; const T = A.all * 1.2, own = T > .9 ? seen(J, rig.o) : M.B; play(J, rig, [[.07, C_DROP, ease.outQuad], [.18, C_DROP], [.4, hung], [.46, reeling], [.7, reeling], [.92, P_FOOT], [1, U_PUSH], [1.2, own]], M.B, T, {}, true, true); face(rig, 'wince'); } };
 /** lowHit (1, dying away; its sign the side it came from) */
 ACTIONS.lowHit = { rank: 'hit', fade: .02, out: .12, instead: ['hurt'], beats: [['gives', .3]], word: v => ({ all: clamp(1 - Math.abs(+v || 0), 0, 1), side: v < 0 ? -1 : 1 }),
   pose(J, w, rig, A) {
@@ -17958,7 +17986,8 @@ ACTIONS.lowHit = { rank: 'hit', fade: .02, out: .12, instead: ['hurt'], beats: [
     for (const i of [0, 1, 2, 3]) { const [p, q, e, a, b] = LIMBS[i], own = V3.sub(B[q], V3.lerp(B[p], B[e], .5)), sd = i & 1 ? 1 : -1; [J[q], J[e]] = ik3(J[p], B[e], o[a], o[b], i < 2 ? V3.add(own, [-.6 * k, sd * 1.4 * k, .4 * k]) : own); offFloor(J, i, .4); } face(rig, 'wince');
   } };
 
-HOOKS.tips = function (s) { this._slF0 = this._slF1 === undefined ? this.facing : this._slF1; this._slF1 = this.facing; if (LIES[s.lie] || s.tumble || s.splat || s.scramble || (s.dieBy && s.pose === 'die')) return false; return this._tips === false && this.downW > 0 && !(s.down > 0) ? false : undefined; };
+// is he tipped onto his back by down, as ever (_weigh's)? Not where he goes down another way, nor while the old lying lets go under it. (And how low he was a step ago, for a slope to have him lie along it: section 11k's; and the way he faced)
+HOOKS.tips = function (s, dt) { if (this._slLo || this._slLw) { this._slLw = Math.max(this._slLo || 0, (this._slLw || 0) - dt / .15); this._slLo = 0; } this._slF0 = this._slF1 === undefined ? this.facing : this._slF1; this._slF1 = this.facing; if (LIES[s.lie] || s.tumble || s.splat || s.scramble || (s.dieBy && s.pose === 'die')) return false; return this._tips === false && this.downW > 0 && !(s.down > 0) ? false : undefined; };
 
 /* ---- the rules, on the ground views' body ---- */
 const OPPOSITE = { back: 'face', face: 'back', left: 'right', right: 'left' }, def = (v, d) => v === undefined ? d : v;
@@ -17966,11 +17995,11 @@ Object.assign(Mover.prototype, {
   // is that part of falls on? (falls: true is all of it; { scramble: false } leaves one out)
   _flOn(k) { const a = this.falls; return a === true || (!!a && (!k || a[k] !== false)); },
   // the stance a hit finds it in (_knHit's, before that lets go of it): on its hands and knees, on a knee, crouched, or none
-  _flLow() { return !this.onGround || this.action || this.wall ? null : this.crawling || (this.crouch && this.crawl) ? 'knees' : this.crouch || this.ducking > .5 ? 'crouch' : this.kneeling ? 'kneel' : null; },
+  _flLow() { return !this.onGround || this.action || this.wall ? null : this.crawling && this._crT > 0 ? 'knees' : this.crouch || this.ducking > .5 ? 'crouch' : this.kneeling ? 'kneel' : null; },
   // a hit has landed (_knHit's; way: the world's way it came from): the stance it stays in, or how it goes down, and whether it turns over on its way
   _flSet(from, way, hard, o, low) {
-    this._flS = hard ? null : low; this.scrambling = this._flOpen = false; this._flT = this._flW = undefined; this._flG = 0; this._flB = from && from.x !== undefined ? from : null; if (!hard) { this.lying = null; return; }
-    const a = angDiff(this.facing, way), by = LONG[o.onto] !== undefined ? o.onto : Math.abs(a) < 1 ? 'back' : Math.abs(a) > 2.1 ? 'face' : a > 0 ? 'left' : 'right', all = this._flOn(), g = this.gravity || 700, T = this.vz > 0 ? 2 * this.vz / g : 0, from0 = def(this.tumbleFrom, .5);
+    this._flS = hard ? null : low; this.scrambling = this._flOpen = false; this._flT = this._flW = undefined; this._flG = this._flR = this._flD = 0; this._flC = low === 'knees' && !hard; this._flB = from && from.x !== undefined ? from : null; if (!hard) { this.lying = null; return; }
+    const a = angDiff(this.facing, way), by = LONG[o.onto] !== undefined ? o.onto : Math.abs(a) < 1 && low !== 'knees' ? 'back' : Math.abs(a) > 2.1 || Math.abs(a) < 1 ? 'face' : a > 0 ? 'left' : 'right', all = this._flOn(), g = this.gravity || 700, T = this.vz > 0 ? 2 * this.vz / g : 0, from0 = def(this.tumbleFrom, .5);
     /** lying: how a body that is down lies, null while it is not: 'back', 'face', 'left' or 'right' (the side that is under it), 'seat' at the foot of a wall it was flung against (section 25) */
     this.lying = by; this._flN = all || !!o.onto || (!!this.hitSides && by !== 'back'); if (all && this._flOn('tumble') && T >= from0) { this._flT = 0; this._flK = T >= 2 * from0 ? -1 : 1; this._flU = 0; if (this._flK > 0 && !o.onto) this.lying = OPPOSITE[by]; }
   },
@@ -18011,16 +18040,16 @@ Object.assign(Mover.prototype, {
   },
   // how it gets up (_knStep's, for getUp): from the way it lies, and no higher than what is over it lets it
   _flUp(map) {
-    const o = {}; if (this.lying && this._flN) o.lie = this.lying; if (!this.clearance || !this._clRoom) return o; const H0 = this._clH0 || this.h, hc = Math.min(H0, def(this.crouchH, 20 * (this._su || 1))), room = this._clRoom(map, 0, H0, this.r); if (room < H0) o.low = room < hc && this.crawl ? 'knees' : 'crouch'; return o;
+    const o = {}; if (this.lying && this._flN) o.lie = this.lying; if (!this.clearance || !this._clRoom) return o; const H0 = this._clH0 || this.h, hc = Math.min(H0, def(this.crouchH, 20 * (this._su || 1))), room = this._clRoom(map, 0, H0, this.r); if (room < H0) o.low = this._flLw = room < hc && this.crawl ? 'knees' : 'crouch'; return o;
   },
   // a fall that hurts, on the step it lands (_fall's)
   _flHurt() { if (this._flOn('crumple') && this.onGround && !this.downed && !(this.stun > 0) && !this.action && !this.inHazard && !this.holding && !this.bonking && !this.trick) this.play('crumple'); },
   // the step is over (update's): on its feet again nothing is left of it; a body that comes up off its hands and knees says so for a moment
   _flEnd(dt) {
-    if (this.lying && !this.downed) { this.lying = null; this.scrambling = this._flOpen = false; this._flW = this._flT = undefined; }
-    const c = !!this.crawling, free = this.onGround && !this.action && !this.downed && !(this.stun > 0) && !this.crouch && !this.swimming; if (this._flC && !c && free && this._flOn('rise')) this._flR = 1e-3; this._flC = c; if (this._flR > 0 && (!free || Math.hypot(this.vx, this.vy) > 30 || (this._flR += dt / .4) >= 1)) this._flR = 0;
+    if (this.lying && !this.downed) { this.lying = null; this.scrambling = this._flOpen = false; this._flW = this._flT = undefined; if (this._flLw === 'crouch') this._flD = .25; this._flLw = null; }
+    if (this._flD > 0) this._flD -= dt; const c = !this.downed && (this.stun > 0 ? this._flS === 'knees' : !!this.crawling && this._crT > 0), free = this.onGround && !this.action && !this.downed && !(this.stun > 0) && !this.crouch && !this.swimming; if (this._flC && !c && free && this._flOn('rise')) this._flR = 1e-3; this._flC = c; if (this._flR > 0 && (!free || Math.hypot(this.vx, this.vy) > 30 || (this._flR += dt / .4) >= 1)) this._flR = 0;
   },
-  _flRise() { return { getUp: Math.min(1, this._flR), lie: 'knees' }; },
+  _flRise() { return this._flR > 0 ? { getUp: Math.min(1, this._flR), lie: 'knees' } : { crouch: true }; },   // (or, up under a beam, crouched until its duck has come in)
   // the rig's words while it is knocked (_knRig's, over its own)
   _flRig() {
     if (!this.downed) { const w = this._flS; return !w ? null : w === 'knees' ? Object.assign({ crawl: 'knees' }, this._flOn() && { lowHit: (Math.sin(angDiff(this.facing, this._hwF || 0)) < 0 ? -1 : 1) * Math.max(.02, Math.min(1, this.stun / .2)) }) : w === 'kneel' ? { pose: 'kneel' } : { crouch: true }; }
