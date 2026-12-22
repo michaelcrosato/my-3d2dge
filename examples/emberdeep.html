@@ -60503,8 +60503,9 @@ E.ACTIONS.pgWave={beats:[["up",.22],["wave",.9],["down",.22]],mask:"armR",rank:"
 if(!sh)return
 const P={handR:[sh[0]+.8,sh[1]+2.2+sw*2.4,sh[2]+rig.o.armUpper*1.5],elbowR:[sh[0]+.4,sh[1]+3.4,sh[2]+rig.o.armUpper*.35]}
 for(const q in P)if(J[q])J[q]=E.V3.lerp(J[q],P[q],k)}}
-const feed={word:"",t:0,now:[],last:{},quiet:false}
-const say=(w,quiet=false)=>{feed.word=w
+const feed={word:"",t:0,now:[],last:{},quiet:false,at:null,moved:false,box:null}
+const say=(w,quiet=false)=>{if(w!==feed.word||!(feed.t>0)){feed.at=null
+feed.moved=false}feed.word=w
 feed.t=1.3
 feed.quiet=quiet}
 const splash=(x,y,n)=>{rod.rings.push({x:x,y:y,t:0})
@@ -61136,10 +61137,42 @@ px.rect(g,x,y0+1,5,2,c)
 px.rect(g,x+1,y0+3,3,1,c)
 px.rect(g,x+2,y0+4,1,1,c)}if(mover&&mover.stamina<mover.staminaMax)E.ui.bar(g,x0,y0+7,26,3,mover.stamina/mover.staminaMax,mover.panting?"#e05a4a":"#7ad870")
 const sb=pgSlots(g,W0,y0+14)
-if(sb)PS.hud.push(sb)}if(feed.t>0){const big=!feed.quiet&&E.font.width(feed.word)*2<=W0-16
-E.font.text(g,feed.word,W0/2,30+UI_up()+(TOUCH.el?HUD_under():0)-Math.round((1.3-feed.t)*8),feed.quiet?"#b8b0d0":"#ffffff",{align:"center",scale:big?2:1,outline:"#0c0818"})}if(!own)return
-UI.overBar=pgPrompt(g,W0,H,pgLegend(g,W0,H))-2
-if(UI.card&&UI.cardT>0&&!UI.modal)drawLevelCard(g,W0,H,Math.round(W0/2),UI.card)}finally{HUD_out(g)}})}function signs(r,list,at){const F=UI.frame,under=(cx,top,hw)=>PS.hud.some(b=>cx+hw>b[0]+F.l&&cx-hw<b[2]+F.l&&top+9>b[1]+F.t&&top-1<b[3]+F.t)
+if(sb)PS.hud.push(sb)}if(!own){wordDraw(g,W0,H,0,[])
+return}UI.overBar=pgPrompt(g,W0,H,pgLegend(g,W0,H))-2
+const him=HIM.map(b=>[b[0]-UI.frame.l,b[1]-UI.frame.t,b[2]-UI.frame.l,b[3]-UI.frame.t]),C=UI.card&&UI.cardT>0&&!UI.modal?UI.card:null
+let title=null
+if(C){const w=E.font.width(CAPS(C.title||""),{scale:2})/2+8,box=y=>[W0/2-w,y-14-UI_up(),W0/2+w,y+20],y0=Math.round(Math.max(H*.16,HUD_under()?HUD_under()+72:0)),y1=UI.overBar-26
+if(C.top===undefined)C.top=covered(box(y0),him)>covered(box(y1),him)?y1:y0
+else if(covered(box(C.top),him)||feed.t>0&&!feed.quiet)UI.cardT=Math.min(UI.cardT,1/3)
+drawLevelCard(g,W0,H,Math.round(W0/2),C)
+title=box(C.top)}wordDraw(g,W0,H,UI.overBar,title?[...him,title]:him)}finally{HUD_out(g)}})}let HIM=[]
+const grown=(b,p,m=0)=>{b[0]=Math.min(b[0],p[0]-m)
+b[1]=Math.min(b[1],p[1]-m)
+b[2]=Math.max(b[2],p[0]+m)
+b[3]=Math.max(b[3],p[1]+m)
+return b}
+function himBox(b,rig,at,o,k){const J=person(rig)&&rig.J&&rig.J.head?rig.J:null
+if(!J)return[o[0]-7*k,o[1]-34*k,o[0]+7*k,o[1]]
+const B=[Infinity,Infinity,-Infinity,-Infinity]
+for(const q in J)if(q!=="bladeDir")grown(B,at(J[q]),q==="head"?rig.o.headR*k+2:2)
+if(b.holding&&J.handL[2]>J.head[2])B[1]-=14*k
+return B}const covered=(b,list)=>list.reduce((n,q)=>n+Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1])),0)
+function wordDraw(g,W0,H,low,off){if(!(feed.t>0)){feed.box=null
+return}const F=UI.frame,side=TOUCH.el&&F.actL>0,lw=side?F.actL-4:W0,ww=E.font.width(feed.word),up=Math.round((1.3-feed.t)*8)
+const at=(cx,y,room)=>{const big=!feed.quiet&&ww*2<=room,w=ww*(big?2:1)/2+3,h=(big?14:7)+UI_up()
+return{cx:cx,y:y,big:big,box:[cx-w,y-12,cx+w,y+h+2]}}
+const P={top:at(W0/2,30+UI_up()+(TOUCH.el?HUD_under():0),W0-16)}
+const mid=()=>{P.mid=at(W0/2,Math.round(H/2)-8,W0-16)}
+if(low&&TOOLS.sheet)mid()
+if(low&&ww<=lw-12)P.low=at(lw/2,low-18-UI_up(),lw-12)
+if(low&&!P.mid)mid()
+const n=k=>covered(P[k].box,off),best=Object.keys(P).reduce((a,b)=>n(b)<n(a)?b:a)
+if(!P[feed.at])feed.at=best
+else if(!feed.moved&&n(feed.at)>0&&!n(best)){feed.at=best
+feed.moved=true}const q=P[feed.at]
+feed.box=q.box
+PS.hud.push(q.box)
+E.font.text(g,feed.word,q.cx,q.y-up,feed.quiet?"#b8b0d0":"#ffffff",{align:"center",scale:q.big?2:1,outline:"#0c0818"})}function signs(r,list,at){const F=UI.frame,under=(cx,top,hw)=>PS.hud.some(b=>cx+hw>b[0]+F.l&&cx-hw<b[2]+F.l&&top+9>b[1]+F.t&&top-1<b[3]+F.t)
 const o=at.feet!==undefined?r.w(at.x,at.y,at.feet):PGH&&r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)),low=at.feet===undefined&&PGH&&PGH.rig.lowered||0,k=r.view.scale/1.5,hx=9*k,hy=50*k
 PS.over=[]
 const onHim=(cx,top,hw)=>!!o&&cx+hw>o[0]-hx&&cx-hw<o[0]+hx&&top+9>o[1]+low-hy&&top-1<o[1]+low+2
@@ -61303,7 +61336,9 @@ SHADE.screen=r.ctx
 r.actor(hero.x,0,hero.z,(g,ox,oy)=>{rig.draw(g,ox,oy,r.view)
 shadeOver(g)},{alpha:hero.invulnerable&&!hero.downed?.6:1})
 level.drawWater(r)
-pgHud(r,null)
+{const o=r.w(hero.x,0,hero.z)
+HIM=[himBox(hero,rig,p=>{const w=rig.worldOffset(p),q=r.view.p(w[0],w[1],w[2])
+return[o[0]+q[0],o[1]+q[1]]},o,r.view.scale)]}pgHud(r,null)
 drawPanels(r)}}
 const squash=g=>{g.dead=2
 sfx("stomp")}
@@ -61635,7 +61670,7 @@ else hs.want={F:F,t:.9,stick:pushed()}}const workNear=w=>(w.id==="hurt"?23:18)+M
 if(mover.kneelAt(w,{time:w.secs-w.done}))hs.at=w}
 function workDone(w){w.done=w.secs
 w.t=0
-say(W("say.work."+w.id))
+if(w.id!=="hurt")say(W("say.work."+w.id))
 if(w.id==="hurt"){w.up=new E.Action("getUp",{body:{x:w.x,y:w.y+w.fy,z:0,facing:w.facing}})
 sfx("powerup")}else if(w.id==="fire"){w.sol.shape="ed:campfire"
 map.moveSolid(w.sol)
@@ -61760,7 +61795,8 @@ put(w.sol,{t:Math.round(w.k*5)/5})}}const h=hs.works[0],a=Math.atan2(m.y-h.y,m.x
 if(h.done<h.secs)h.rig.update(dt,{x:h.x,y:h.y+h.fy,z:0,vx:0,vy:0,facing:h.facing,down:1,lookAt:near<40?m:null})
 else if(h.up&&h.up!==1){if(h.up.update(dt))h.rig.update(dt,h.up.rigState())
 else{h.up=1
-h.wave=1.6}}if(h.up===1){h.wave=Math.max(0,h.wave-dt)
+h.wave=1.6
+if(near<120)say(W("say.work.hurt"))}}if(h.up===1){h.wave=Math.max(0,h.wave-dt)
 if(near<60)h.facing=E.approachAng(h.facing,a,dt*5)
 h.rig.update(dt,{x:h.x,y:h.y+h.fy,z:0,vx:0,vy:0,facing:h.facing,gait:true,lookAt:near<80?m:null,...h.wave>0?{pose:"wave"}:null})}},after(dt,I){const m=mover,F=hs.F,mv=I.move(),still=Math.hypot(mv[0],mv[1])<.3,K=m.kneeling&&hs.works.includes(m.kneeling)?m.kneeling:null
 if(K){K.done=Math.min(K.secs,hs.from+(m.worked||0))
@@ -63637,7 +63673,11 @@ if(PS.version==="new"&&wheels&&!UI.hideHud){wheels.things.draw(r)
 wheels.gestures.draw(r)}}function yardDraw(r){const tall=MOV_tall(r.view),cv=E.charView(r.view),sv=r.view.pitchDeg>=70?cv:r.view
 const bodyPt=(p,dz=0)=>{const o=r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view)),q=(yrig.o.charView!==false?cv:r.view).p(p[0]-yrig.x,p[1]-yrig.y,p[2]+dz-yrig.z)
 return[Math.round(o[0])+q[0],Math.round(o[1]+(yrig.lowered||0))+q[1]]}
-const atShape=(bx,by,bz=0)=>{const o=r.w(bx,by,bz)
+let mine=null
+if(PS.version==="new"){const o=r.w(PGH.x,PGH.y,MOV_drawZ(PGH,r.view))
+mine=himBox(mover,yrig,p=>onHero(r,p),[o[0],o[1]+(yrig.lowered||0)],r.view.scale*mover.size)
+if(!r.viewport||!r.viewport.i)HIM=[]
+HIM.push(mine)}const atShape=(bx,by,bz=0)=>{const o=r.w(bx,by,bz)
 return p=>{const q=sv.p(p[0]-bx,p[1]-by,p[2]-bz)
 return[o[0]+q[0],o[1]+q[1]]}}
 const heldZ=b=>{if(!b.heldBy&&!b.thrown)return b.z
@@ -63692,6 +63732,7 @@ E.px.line(g,a[0]+i,a[1],b[0],b[1],i?"#3f8a45":"#7ccf62")}})
 if(PS.version==="new"&&mover.gliding)r.queue(mover.x,mover.y,mover.z+40,g=>{const L=yrig.hand("L"),R=yrig.hand("R"),M=L.map((v,i)=>(v+R[i])/2),k=sailK*sailK*(3-2*sailK),u=(mover.size||1)*(.25+.75*k),o=yrig.worldOffset([1,0,0]),ol=Math.hypot(o[0],o[1])||1,c=o[0]/ol,n=o[1]/ol
 const P=(f,w,z)=>bodyPt([M[0]+(c*f-n*w)*u,M[1]+(n*f+c*w)*u,M[2]+z*u])
 const q=[P(9,-17,15),P(9,17,15),P(-7,15,9),P(-7,-15,9)],l=bodyPt(L),h=bodyPt(R)
+for(const p of q)grown(mine,p,2)
 for(const[t,p]of[[q[0],l],[q[3],l],[q[1],h],[q[2],h]])E.px.line(g,t[0],t[1],p[0],p[1],"#3a2a20")
 E.px.poly(g,q,"#d8603a")
 E.px.line(g,q[0][0],q[0][1],q[1][0],q[1][1],"#f4a070")})
@@ -63804,7 +63845,8 @@ r.queue(PIV.x,y,z,g=>{const a=r.w(xa,y,(z+2)*up),b=r.w(xb,y,(z+2)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#8a7a68")})
 if(!mover.swinging)r.queue(PIV.x,y,z-60,g=>{const a=r.w(PIV.x,y,z*up),b=r.w(PIV.x,y,(z-70)*up)
 E.px.line(g,a[0],a[1],b[0],b[1],"#e8d8a0")
-E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},onHero:onHero,get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
+E.px.disc(g,b[0],b[1]+2,2,"#e8c860")})}return{yard:yard,side:side,state:()=>({place:PS.place,hero:PS.id,version:PS.version}),hero:id=>{if(ED.mode==="playground")setHero(id)},version:v=>{if(ED.mode==="playground")setVersion(v)},touch:touchSet,pauseRows:pauseRows,helpGroups:helpGroups,get station(){return PS.station},get prompt(){return ED.mode==="playground"?usePrompt():null},get said(){return feed.t>0?feed.word:""},get spots(){return spotsOf(PS.place)},spot:toSpot,get platesOverHim(){return(PS.over||[]).slice()},get words(){const F=UI.frame,b=feed.t>0?feed.box:null,C=UI.card&&UI.cardT>0?UI.cardBox:null
+return{him:HIM.map(q=>q.slice()),word:b&&[b[0]+F.l,b[1]+F.t,b[2]+F.l,b[3]+F.t],at:b?feed.at:null,title:C&&[C.x0+F.l,C.y0+F.t,C.x1+F.l,C.y1+F.t],titleT:C?UI.cardT:0}},onHero:onHero,get felt(){return Object.assign({},FELT)},ground:id=>GROUNDS[id]&&GROUNDS[id].info?GROUNDS[id].info():null,howto:id=>ED.mode==="playground"?howtoOf(id).map(keysIn):[],get inYard(){return{mover:mover,rig:yrig,map:map,raft:raft,lift:lift,pots:pots,slimes:slimes,sentry:sentry,blocks:blocks,weight:weight,blade:blade,guard:guard,use:useBtn,chest:chest,herb:herb,lever:lever,vill:vill,bench:bench,tree:tree,axe:axe,CHOP:CHOP,rod:rod,FISH:FISH,ROD:ROD,find:find,bow:bow,arrows:arrows,coil:coil,hp:hp,FALLEN:FALLEN,ready:readied(),gesture:gest?gest.id:gestOn(),wheels:wheels,landing:landing}},get tools(){return{slow:TOOLS.slow,held:TOOLS.held,steps:TOOLS.steps,sheet:TOOLS.sheet,bones:TOOLS.bones,ring:TOOLS.ring,shade:TOOLS.shade}},tool:id=>{if(ED.mode!=="playground")return
 if(id==="slow")toolSlow()
 else if(id==="step")toolStep()
 else if(id==="views")toolSheet()
