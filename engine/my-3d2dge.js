@@ -12694,7 +12694,7 @@ class Mover extends Body {
     }
     if (this.swingDive && this._sdStep) this._sdStep(dt, map);   // (flung off a rope it flies as a dive: section 19p)
     if (tr) this._trPost(dt, tr);
-    if (this.blow && this._skBrink && this.onGround && map && map.groundAt) this._skBrink(dt, map, mx, my);   // (its blow's lunge stops at a brink: section 27)
+    if (this.blow && this._skBrink && this.onGround && map && map.groundAt) this._skBrink(dt, map);   // (its blow's lunge stops at a brink: section 27)
     return this._fall(dt, map);
   }
   // its speed goes toward what the stick asks for (len: its push, 0 to 1)
@@ -17560,8 +17560,8 @@ Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
   if (!this.charging || !thing || thing === this || this._cgS.has(thing) || !level(this, thing)) return false; const dx = thing.x - this.x, dy = thing.y - this.y, d = Math.hypot(dx, dy); if (d > (this.r || 5) + wide(thing) + reach || (d > 2 && Math.abs(angDiff(this.facing, Math.atan2(dy, dx))) > 1.2)) return false;
   this._cgS.add(thing); if (this._cgStops(thing)) { this.charging = false; this._cgJ = .22; this.vx = -Math.cos(this.facing) * 40; this.vy = -Math.sin(this.facing) * 40; } return true;
 };
-/** strike, by how it stands (section 27): E.strikeFor's blow begun, its body given what goes with it. o: E.strikeFor's ({ armed, held, close, crouch, move: a move's name in its place }). blow is then the E.Attack that runs, rigState says it, and strikes() what it hits. Returns it, or null: a blow is still going, or something
- *  else has the body (a step, a roll and a dash may be cut short by one once they have landed); keep the press and ask again */
+/** strike, by how it stands (section 27): E.strikeFor's blow begun, its body given what goes with it. o: E.strikeFor's ({ armed, held, close, crouch, move: a move's name in its place }). blow is then the E.Attack that runs, rigState says it, and strikes() what it hits. Returns it; true: the press is taken, and waits for the
+ *  charge (charge: true, at a sprint); or null: a blow is still going, or something else has the body (a step, a roll and a dash may be cut short by one once they have landed): keep the press and ask again */
 Mover.prototype.strike = function (o = {}) {
   const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (B && B.phase && B.phase !== 'recover') return null; if (!down && (A ? !cuts(A) : !(onFeet(this) || inAir(this)))) return null;
   if (this.charge && !this._cgN && !down && this.onGround && this.sprinting && !A && !B) { if (!this.charging) this._cgO = [o, .3]; return true; }   // (at a sprint, with the charge: held, the button is that; let go, it is the thrust)
@@ -17601,9 +17601,9 @@ Object.assign(Mover.prototype, {
     if (this.hitWall && Math.hypot(vx - this.vx, vy - this.vy) > v * .6) { this.charging = false; const W = map && map.wall ? map.wall(this, [c, s], { reach: this.r + 4 }) : null; if (W && W.top - this.z >= 18 * (this._su || 1) && this._bkGo) { this._cgBk = !this.bonk; this._bkGo(c, s); } else this.vx = this.vy = 0; }   // (a wall, head on: it is thrown back off it, section 17s; something low stops it)
     else if (!this.onGround || this.inHazard) this.charging = false; return true;
   },
-  // before a step of its blow moves it (_step's; mx, my: the stick on the ground): no blow throws it off the brink of a drop it does not push toward itself, no more than a quick step takes it over
-  _skBrink(dt, map, mx, my) {
-    const { x, y, z, vx, vy, step } = this, r = this.r * .4, v = Math.hypot(vx, vy); if (!this._skS.lunge || !(v > 1) || mx * vx + my * vy > .3 * v) return;
+  // before a step of its blow moves it (_step's): no blow throws it off the brink of a drop it does not push toward itself (_lvX, _lvY: the stick as it was pressed, though its blow leaves it none of it), no more than a quick step takes it over
+  _skBrink(dt, map) {
+    const { x, y, z, vx, vy, step } = this, r = this.r * .4, v = Math.hypot(vx, vy); if (!this._skS.lunge || !(v > 1) || this._lvX * vx + this._lvY * vy > .3 * v) return;
     if (noFloor(map, x + vx * dt, y + vy * dt, noFloor(map, x, y, r, z, step) ? this.r : r, z, step)) this.vx = this.vy = 0;   // (it stands further out already: then as far as the ground holds it)
   },
   // after its step: the blow it strikes
