@@ -1120,7 +1120,7 @@ function MOV_kegUse(k) {
     near: (h, more) => { const d = Math.hypot(k.x - h.x, k.y - h.y); return d < h.r + k.r + 8 + more ? d : null; } }));
 }
 function MOV_ropeUse(R0) {
-  return R0.use || (R0.use = HND_use({ ref: 'r' + ED.L.MOV.ropes.indexOf(R0), x: R0.mx, y: R0.my, fight: true, text: TX('move.prompt.swing'), verb: TX('move.verb.swing'), tip: ['rope', TX('tip.rope.swing')], can: () => MOV_ropeFree(R0), press: h => MOV_swing(h, R0),
+  return R0.use || (R0.use = HND_use({ ref: 'r' + ED.L.MOV.ropes.indexOf(R0), x: R0.a[0], y: R0.a[1], fight: true, text: TX('move.prompt.swing'), verb: TX('move.verb.swing'), tip: ['rope', TX('tip.rope.swing')], can: () => MOV_ropeFree(R0), press: h => MOV_swing(h, R0),
     near: (h, more) => { const d = Math.min(Math.hypot(R0.a[0] - h.x, R0.a[1] - h.y), Math.hypot(R0.b[0] - h.x, R0.b[1] - h.y)); return d < MOV_ROPE.near + more ? d : null; } }));
 }
 function MOV_lineUse(C) {

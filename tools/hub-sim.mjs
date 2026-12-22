@@ -36,8 +36,9 @@
 //                     At 2 (--quick: that alone, a minute for both), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
 //                     the same. Versus at 4 too, the hub's time running out, another leaving at 3 and at 2;
 //                     and at its end the hub's record, the host's table and every client's one and the same
-//   --page ... --census [--secs 10]   every effect, kind of thing and mechanic the world makes at depths 1 to 15 and from each monster
-//                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH), or said to show on the host's alone
+//   --page ... --show   with any of these: the autopilots play all there is (what hands find in a depth, kegs, ropes: src/emberdeep/93-autopilot.js), and what they did is said
+//   --page ... --census [--secs 10]   every effect, kind of thing, mechanic and ally the world makes at depths 1 to 15 and from each monster
+//                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH, NET_ALLY; a part files its own: 17-hands.js netFile), or said to show on the host's alone
 //   --page ... --purity    what a client's own step changes of the host's world that the host's word never writes
 //   --page ... --replay [--play versus] [--players 2] [--goal 2]   a round as its host kept it (?hubtest=netlog) plays again to the same world
 //   --page ... --measure [--play versus] [--players 4] [--goal 5] [--rounds 1]   whole rounds at 2, 3 and 4: how long, what is sent, how near (rounds: of versus)

@@ -704,7 +704,7 @@ BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in 
 });
 HUB.on('start', () => { if ((ED.mode === 'level' || ED.mode === 'proving') && ED.L) playSong(PTY.vs ? 'deep2' : ED.L.theme.music || 'deep'); });
 HUB.on('play', () => {
-  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime'); if (HUB_TEST.has('show')) BOT_SHOW.on = true;   // (its autopilots play all there is: 93-autopilot.js)
+  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
   if (HUB_TEST.has('bot') && ED.net && HUB.local) for (const q of ED.heroes) botOn(q, true);   // (a shared world offline: every seat's)
   else if (HUB_TEST.has('bot') && h && !h.net) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
 });

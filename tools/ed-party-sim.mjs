@@ -51,6 +51,7 @@
 // Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone) [--mechs dark,launch] [--pins]
 //        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
+//        --show: with any of these, the autopilots play all there is (what hands find in a depth, kegs, ropes: src/emberdeep/93-autopilot.js), and what they did is said
 //   (exit code 1 on a failure)
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -60,7 +61,7 @@ import { open } from './page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only') ? opt('only').split(',') : null, VERBOSE = args.includes('-v');
+const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only') ? opt('only').split(',') : null, VERBOSE = args.includes('-v'), SHOW = args.includes('--show'), PAGES = [];
 const STEP = 1 / 120;
 let fails = 0;
 const ok = (c, msg) => { if (c) { if (VERBOSE) console.log('  ok   ' + msg); } else { fails++; console.log('  FAIL ' + msg); } return c; };
@@ -215,7 +216,7 @@ async function page(o = {}) {
   if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
   await settle();
-  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0, every: 8 });
+  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0, every: 8 }); if (SHOW) { X.hands.show.on = true; PAGES.push(X); }
   X.BUS.on('step', () => { P.steps++; }, 'global');
   /** k game steps; each(i) after every one (false stops); a frame is drawn every 8th, or P.every-th (the draw runs for every hero) */
   P.step = async (k = 1, each) => {
@@ -463,7 +464,7 @@ async function rules() {
   X.game.setView('iso'); calm(); [ox, oy] = open(7); const keep = Y.PTY.zoom[0]; Y.PTY.zoom[0] = 2.4;   // (a closer limit: the widest room is smaller than the screen holds)
   const R2 = Y.room(), side = X.game.view.toGround(R2[0] / 2 * X.game.zoom / 2.4 - 1, 0); put(A, ox - side[0], oy - side[1]); put(D, ox + side[0], oy + side[1]); await P.step(1); const d1 = X.game.view.p(D.x, D.y, 0), dir = X.game.view.screenDirToGround(1, 1); D.input.worldMove = dir; await P.step(40); const d2 = X.game.view.p(D.x, D.y, 0); D.input.worldMove = [0, 0];
   ok(Y.box()[0] <= R2[0] + .01 && d2[1] - d1[1] > 4 && d2[0] - d1[0] < (d2[1] - d1[1]) / 3, `pressed against the screen's edge he slides along it (${(d2[0] - d1[0]).toFixed(1)} across, ${(d2[1] - d1[1]).toFixed(1)} down)`);
-  put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
+  put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', placed: true, arrives: true, update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
   ok(still > away - 8 && Math.hypot(D.x - A.x, D.y - A.y) < 60, `one thrown off the screen is gathered to player 1 after a moment (${away.toFixed(0)} away, then ${Math.hypot(D.x - A.x, D.y - A.y).toFixed(0)})`); Y.PTY.zoom[0] = keep;
   // the title ends the party, player 1's hero stays
   X.game.go('title'); await P.step(120, () => ED.mode === 'title' ? false : undefined); await P.step(5);
@@ -692,7 +693,7 @@ async function versus() {
   P.every = 8;
   // the cry slows a rival and never drives him; a pull leaves one who is dropping in
   await duel(['wanderer', 'dan', 'codex'], { P }); let C; [A, B, C] = ED.heroes; calm(); face(30); stand(C, c.x, c.y + 150); A.skills.warcry = { rank: 1 }; A.slots[1] = 'warcry'; A.bot.input._p.s1 = true; await P.step(60); ok(!!B.st.slow && !B.st.fear && Number.isFinite(B.x) && Math.abs(B.x - (c.x + 15)) < 1, 'a war cry slows a rival, who runs from nobody');
-  calm(); face(30); B.act = { name: 'dropin', cancel: false, moveK: 0, t: 0, update: () => true }; const bx0 = B.x; V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); const still = B.x === bx0; B.act = null; stand(B, c.x + 15, c.y); V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); ok(still && B.x < bx0 - 5, 'a pull drags a rival, but none who is dropping in');
+  calm(); face(30); B.act = { name: 'dropin', placed: true, arrives: true, cancel: false, moveK: 0, t: 0, update: () => true }; const bx0 = B.x; V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); const still = B.x === bx0; B.act = null; stand(B, c.x + 15, c.y); V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); ok(still && B.x < bx0 - 5, 'a pull drags a rival, but none who is dropping in');
   // hazards: each hero once, its lighter's knock-out
   calm(); face(20); const keg = V.makeKeg(c.x, c.y + 12); ED.L.things.push(keg); keg.onHit({ src: A, amount: 1 }); const k1 = await hurts(60); ok(keg.dead && k1.get(A) === 1 && k1.get(B) === 1 && B.vs.by && B.vs.by.h === A && !A.vs.by, 'a keg A lit hurts each hero in reach once, and the next fall of B is A\'s doing');
   calm(); face(80); X.MOV.lift(A, (() => { const k = V.makeKeg(A.x + A.r + 8, A.y); ED.L.things.push(k); return k; })()); await P.step(60); const hk = A.act && A.act.keg; if (A.act) A.act.throwAt = [B.x + 30, B.y]; const k2 = await hurts(120); ok(hk && hk.dead && k2.get(B) === 1 && B.vs.by && B.vs.by.h === A, 'a keg A throws bursts on the rival it meets');
@@ -827,5 +828,6 @@ if (!ONLY || ONLY.includes('mechs')) await mechs();
 if (!ONLY || ONLY.includes('halves')) await halves();
 if (!ONLY || ONLY.includes('versus')) await versus();
 if (!ONLY || ONLY.includes('split')) await split();
+if (SHOW) { const n = {}; for (const X of PAGES) for (const [k, v] of Object.entries(X.hands.show.did)) n[k] = (n[k] || 0) + v; console.log('the shows did: ' + (Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') || 'nothing')); }
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);
