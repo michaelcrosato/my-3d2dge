@@ -166,6 +166,8 @@
 //      an arrow starts at his left hand and the range's ball at his right, at half, his own, one and a half and double size, standing and walking, and hits what he aims at
 //      the lantern goes to the villager and comes back as the two hands touch, at the same four sizes, given as soon as he comes up and with no step between giving it and being
 //      offered it again; cut short it stays with the one who had it, and if he walks off it stays the villager's
+//      no word and no title is over him or his sail: a glide begun at once from a fresh load, each view, and later, and on the sheet; a vault at double size; the side
+//      course's rope. The traveller he helps is on his feet as it is said that he is
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
@@ -3308,12 +3310,12 @@ const see = () => {
   /** how far a point of the screen is from the nearest line of a colour (Infinity: none drawn) */
   S.off = (p, lines, c) => Math.min(Infinity, ...lines.filter(l => l[0] === c).map(([, x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x0) * dx + (p[1] - y0) * dy) / l)) : 0; return Math.hypot(p[0] - x0 - dx * t, p[1] - y0 - dy * t); }));
 };
-/** a case: a page of its own at an address of the playground, its clock virtual, go(arg) run in it; -> what go answers */
-async function film(hash, go, arg, query = '') {
+/** a case: a page of its own at an address of the playground, its clock virtual, go(arg) run in it, in frames into it; -> what go answers */
+async function film(hash, go, arg, query = '', into = 90) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
   p.on('pageerror', e => problems.push('page error (' + hash + '): ' + e.message)); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(m.text()) && !/sound is off/.test(m.text()))) problems.push(m.type() + ' (' + hash + '): ' + m.text().slice(0, 300)); });
   await p.addInitScript(repeatable, [1, 60]); await p.goto(url + query + '#' + hash); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed && __ed.PG, null, { timeout: 60000, polling: 50 });
-  await p.evaluate(see); await p.evaluate(() => __see.tick(90));   // (the way in: a second and a half)
+  await p.evaluate(see); await p.evaluate(n => __see.tick(n), into);   // (the way in: a second and a half)
   try { return await p.evaluate(go, arg); } catch (e) { problems.push('the case ' + hash + ' ' + JSON.stringify(arg) + ' threw: ' + e.message.slice(0, 300)); return null; } finally { await ctx.close(); }
 }
 /** cases side by side, four at a time */
@@ -3490,6 +3492,27 @@ check(handed.every(q => q && q.give.then === 'take_back' && q.give.gap < q.reach
 check(handed.every(q => q && q.cutGive.on && q.cutGive.mine && !q.cutGive.his && q.cutTake.on && q.cutTake.his && !q.cutTake.mine), 'cut short before they touch, giving or taking, it stays with the one who had it');
 check(handed.every(q => q && q.off.his && !q.off.mine && q.off.then !== 'take_back'), `and he walks off and leaves it with the villager (${each4(q => q.off.then)})`);
 check(handed.every(q => q && q.back.mine && q.back.met < 1 && q.back.lone < 4), `come back for it and waved at again, he has it as their hands touch (${each4(q => q.back.met === null ? 'never' : fx(q.back.met))} units apart)`);
+
+// 12. the big words: the letters of the move's word and of the place's name as they are drawn, against his joints and the lines and the edge of his sail, in every frame of a glide begun at once from
+// a fresh load, in each view; of one two seconds later; of one on the sheet; of a vault at double size; and of the side course's rope. Which: the frames with something of him under a letter
+const WORDY = [['iso'], ['brawler'], ['topdown'], ['threequarter'], ['iso', 'later'], ['iso', 'sheet'], ['brawler', 'double'], ['', 'side']], wordy = await films(WORDY.map(([view, how]) => () => film(how === 'side' ? 'playground/side/wanderer' : 'playground/yard/wanderer/new/' + (how === 'double' ? 'vault' : 'glide'), how => {
+  const S = __see, E = My3D2dge, P = __ed.PG, G = __ed.game, I = G.input, U = __ed.UI, side = how === 'side', text = E.font.text, name = E.font.title, R = { frames: 0, named: 0, over: 0, overName: 0, seen: 0, words: [] }; let word = null, title = null, him = [];
+  E.font.text = function (g, t, x, y, c, o) { if (t && t === P.said && o && o.outline) { const k = o.scale || 1, w = E.font.width(t) * k; word = [x - w / 2, y, x + w / 2, y + 7 * k]; } return text.apply(this, arguments); };
+  E.font.title = function (g, t, x, y, o) { const w = E.font.width(t, { scale: 2 }); title = [x - w / 2, y, x + w / 2, y + 14]; return name.apply(this, arguments); };
+  S.each = (r, L, i) => { if (!i) him = []; const rig = side ? P.onSide.rig : P.inYard.rig, at = side ? p => { const w = rig.worldOffset(p), h = P.onSide.hero, a = r.w(h.x, 0, h.z), q = r.view.p(w[0], w[1], w[2]); return [a[0] + q[0], a[1] + q[1]]; } : p => P.onHero(r, p);
+    for (const k in rig.J) if (k !== 'bladeDir') him.push(at(rig.J[k])); if (!side && P.inYard.mover.gliding) { const f = ['handL', 'handR'].map(k => P.onHero(r, rig.J[k])); for (const l of L) if (l[0] === '#f4a070' || (l[0] === '#3a2a20' && f.some(q => Math.hypot(l[3] - q[0], l[4] - q[1]) < 2))) for (let k = 0; k <= 8; k++) him.push([l[1] + (l[3] - l[1]) * k / 8, l[2] + (l[4] - l[2]) * k / 8]); } };
+  const run = n => { for (let i = 0; i < n; i++) { word = title = null; S.tick(1); const l = U.frame.l, t = U.frame.t, under = b => !!b && him.some(p => p[0] > b[0] + l && p[0] < b[2] + l && p[1] > b[1] + t && p[1] < b[3] + t); if (him.length) R.seen++; if (word) { R.frames++; if (!R.words.includes(P.said)) R.words.push(P.said); } if (title) R.named++; if (under(word)) R.over++; if (under(title) && U.cardT > .34) R.overName++; } };
+  if (side) { Object.assign(P.onSide.hero, { x: 1750, z: 64, vx: 0, vz: 0 }); run(20); I.hold('right', true); run(6); I.hold('jump', true); I.hold('up', true); run(180); return R; }
+  if (how === 'sheet') P.tool('views'); if (how === 'double') { P.startAs('size', 3); run(20); P.inYard.mover.y = 380; I.hold('move', G.view.groundDirToScreen(0, -1)); for (let i = 0; i < 240 && P.inYard.mover.y > 303; i++) run(1); I.tap('jump'); run(100); return R; }
+  I.hold('move', G.view.groundDirToScreen(0, 1)); run(43); I.tap('jump'); run(8); I.tap('jump'); run(200); return R; }, how, view ? '?view=' + view : '', how === 'later' ? 120 : 8)));
+const wordyAt = i => WORDY[i].filter(Boolean).join(' ');
+check(wordy.every(q => q && q.frames > 60 && q.seen > 100 && !q.over), `the word of a move is never over him or his sail (${wordy.map((q, i) => q && `${wordyAt(i)}: ${q.over ? q.over + ' of ' : 'none of '}${q.frames} frames`).join('; ')})`);
+check(wordy.every(q => q && !q.overName) && wordy.slice(0, 4).every(q => q && q.named > 10), `nor is the place's name, unless it is on its way out (${wordy.map(q => q && q.overName).join(', ')} frames of ${wordy.map(q => q && q.named).join(', ')})`);
+
+// 13. the traveller he helps: is he on his feet when it is said
+const helped = await film('playground/yard/wanderer/new/kneel', () => { const S = __see, P = __ed.PG, I = __ed.game.input, m = P.inYard.mover, w = () => P.ground('house').works[0], R = { done: null, said: null, up: null }, before = new Set(); Object.assign(m, { x: 200, y: 854, z: 0, vx: 0, vy: 0, facing: 0 }); S.tick(20); I.tap('interact');
+  for (let i = 0; i < 420; i++) { S.tick(1); if (R.done === null && w().done >= w().secs) R.done = i; if (R.done === null) before.add(P.said); else if (R.said === null && P.said && !before.has(P.said)) { R.said = i; R.word = P.said; R.stands = P.ground('house').up; } if (R.up === null && P.ground('house').up) R.up = i; } return R; });
+check(helped && helped.done !== null && helped.said !== null && helped.stands && Math.abs(helped.said - helped.up) <= 1 && helped.word === await word('say.work.hurt'), `the traveller is on his feet as it is said that he is (${helped && `the work done, ${helped.up - helped.done} frames on he stands, and at ${helped.said - helped.done} it is said: ${helped.word}`})`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);
