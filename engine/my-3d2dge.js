@@ -6219,7 +6219,7 @@ class Humanoid {
     }, { bias: .6 });
   }
   /** play an action on the figure alone (section 11c): rig.play('wave'), over whatever its body does; only to be seen, on the figure's
-   *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, fade, out, rank, until, on. One of the
+   *  own clock. name: an entry of E.ACTIONS or one written in place; o: side, speed, reverse, loop, stay, begin, thing, bpm, fade, out, rank, until, on. One of the
    *  whole body (no mask, no until, not stay) lets go as the body walks; a blow, an aim or a cast ends one that has the hand it
    *  uses; a hit, a fall or death ends any under rank 'hit' (a flinch or a death of its own needs that rank); and an action of the
    *  state's of its rank or more ends it, while it shows over a lower one (and over a word that is itself a gesture). Returns the E.Action (rig.action while it plays), or null
@@ -6675,7 +6675,9 @@ Humanoid.prototype._offsets = function (S) {
  *      cues       { name: [beat, ...] }: one name for several of its beats, heard as a beat is: on: { note: A => pluck(A) } is called as each begins
  *      time       'beat': its beats last beats of music and not seconds: game.audio's (or the option audio's), in step with it: one that goes
  *                 round whole comes in at the place in its round the music is at, so all who play it are at the same one, and any other
- *                 comes to its keep on a beat; out of step it goes up to .6 faster or slower till it is in. With no music playing it goes at bpm (120; the option wins)
+ *                 comes to its keep on a beat; out of step it goes up to .6 faster or slower till it is in. bpm (120; the option wins) is its own pace,
+ *                 which it has with no music playing. To a song far from that it goes two beats to one of the song's, or one to two, whichever is
+ *                 nearer it (a jig of 126 to a song of 88 goes at 176); { speed: 1 } has it go one for one
  *      begin      how far into its way it begins, in seconds (or beats of music, ahead of the others who play it), or A => that (A.body: whose it
  *                 is). The play's option wins. What is behind it is not told
  *      rank       'gesture', 'work' (or left out), 'move', 'hit': a higher one takes its place at any moment, one of its own rank
@@ -6780,7 +6782,7 @@ const CHECKED = new WeakMap(), entryOk = (name, e) => {
 };
 class Action {
   /**
-   * new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name]
+   * new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on, loop, begin, thing, bpm, audio }): play E.ACTIONS[name]
    * on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead
    * of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
    */
@@ -7637,12 +7639,12 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *    itself: a leap for joy, a knee to the ground, a seat on the bare floor, a dance. Each is an action in place (section
  *    11c), and each is a table of poses, with no code of its own:
  *      hero.play('shrug')       on a body: it walks on under it, and every screen that has its state sees it
- *      rig.play('no')           on a figure alone, only to be seen
+ *      rig.play('no')           on a figure alone, only to be seen (a side view's hero too: E.Platformer has no play of its own)
  *      hero.play('handsUp')     stays up until it is let go: hero.does('handsUp').cancel()
  *      hero.play('sitDown')     goes on until it is let go: hero.does('sitDown').finish() gets it up again, its own way
  *      hero.play('point')       it points where it looks: rig.update(dt, hero.rigState({ lookAt: door })) (section 11b)
  *      act = new E.Action('joy', { body: npc })     on any { x, y, z } that is no Mover: each step
- *                               if (act.update(dt)) rig.update(dt, act.rigState({ facing: npc.facing }))
+ *                               if (act.update(dt)) rig.update(dt, act.rigState({ facing: npc.facing })), with vx and vy where it walks
  *    THE ENGINE'S (rank 'gesture': any work, move or hit takes their place)
  *      point     the side's arm straight out along the head's turn, as far as a neck turns; ahead while the head is. The left
  *                arm: { side: -1 }. A lively body's head looks about by itself and its point goes with it: lookAt: null
@@ -7674,19 +7676,20 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *      aloft     1.54   up .34, held .9, down .3: a find held up to be looked at, the head tipped to it; in the left hand (the right: { side: 1 }).
  *                       The thing: { thing: 'gem' } or another of E.Humanoid.things (section 29), or the game's own, drawn at rig.hand('L')
  *    Longer: { loop: true } goes round in its middle (laugh all but the rising, grief sob, despair rock, help and applaud their pairs, aloft held) till
- *    finish(). These go on so by themselves:
+ *    finish(). These go on so by themselves (in brackets, what they go round in):
  *      sitDown   cross .24, sink .32, [sat 1.2], lean .24, rise .42: down on the bare ground, the legs crossed, and up again. What has a mask and a lower
  *                rank is played over it, by that body as over a chair (section 19z): it drinks there, eats, talks, points and laughs (rank 'move')
  *      pray      knee .3, both .28, [still 1.5], up .3, stand .35: down on one knee, on both, the hands together and the head bowed
+ *      cower     drop .24, [shake 1.2], peer .7, up .45: down in a ball, both arms over the head, trembling; let go, a look out from under them, and up
  *      wait      fold .32, [stand 2.2, look 1.5], drop .28: the arms folded, a foot that taps, a look to one side; the other side the next time round
  *      attend    settle .35, [hear 1.5, nod .8], ease .3: listening to somebody: the hands behind the back, the weight on one leg, a nod
  *      warm      near .32, [hold 1.5, rub .9], back .3: the hands held out low to a fire, and rubbed
  *      talk      [tell .28, round .5, weigh .3, both 1.1, big .28, wide .55, insist .3, chop .9, rest .3], ease .15: talking with the hands, larger than
  *                life: told, with a sweep of one arm; one thing weighed against another; how big it was; and driven home with the edge of a hand. Then the
- *                same by the other hand. Where it stands says with which of the four it begins, so two who talk do not go through them together
- *    What stands still for them: a Mover under sitDown, pray, despair and kneeSlide; grief keeps half its speed; the others it walks on under. What lets them go by
- *    itself: the stick or a jump (sitDown, pray, despair, warm; kneeSlide a jump), a hit, a blow that wants the hand, whatever outranks them.
- *    A weapon is waved by joy, pump, anger, help and kneeSlide, and is at the hip while the others have the hands.
+ *                same by the other hand. The way it faces, and where it stands, say with which of the four it begins: two who face one another never go through them together
+ *    What stands still for them: a Mover under sitDown, pray, cower, despair and kneeSlide; grief keeps half its speed; the others it walks on under. What lets them go by
+ *    itself: the stick or a jump (sitDown, pray, cower, despair, warm; kneeSlide a jump), a hit, a blow that wants the hand, whatever outranks them.
+ *    A weapon is waved by joy, pump, anger, help and kneeSlide, stays in the right hand for aloft, and is at the hip while the others have the hands.
  *    ONE OF YOUR OWN
  *      E.gesture('shade', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
  *      E.gesture('stamp', { beats: [['lift', .15], ['down', .08], ['held', .3]], poses: { lift: { footR: [.1, .05, .3], hands: 'hip' }, down: { hips: [0, 0, -.08], hands: 'hip', face: 'angry', ease: 'inQuad' }, held: 'down' } });
@@ -7797,7 +7800,7 @@ const HAND_AT = {
   belly: (K, o, d, B) => [V3.add(K.hipC, B([o.torsoW * .5 + 1.5, d * .7, o.torso * .36])), [-.4, 1, -.3]],
   heart: (K, o, d, B) => [V3.add(K.shC, B([o.torsoW * .5 + 1.3, d * .3, -o.torso * .28])), [-.3, 1, -.7]],
   palms: (K, o, d, B) => [V3.add(K.shC, B([o.torsoW * .5 + 3, d * .45, -o.torso * .12])), [-.2, .6, -1]],
-  over: (K, o, d, B) => [V3.add(K.shC, B([.4, d * .35, Math.sqrt(Math.max(1, Math.pow((o.armUpper + o.armLower) * .965, 2) - o.shoulderHalf * o.shoulderHalf))])), [0, 1, 0]],
+  over: (K, o, d, B) => [V3.add(V3.lerp(K.shL, K.shR, .5), B([.4, d * .35, Math.sqrt(Math.max(1, Math.pow((o.armUpper + o.armLower) * .965, 2) - o.shoulderHalf * o.shoulderHalf))])), [0, 1, 0]],
   back: (K, o, d, B) => [V3.add(K.hipC, B([-o.torsoW * .5 - 1.5, d * .3, o.torso * .22])), [-.8, 1, .1]],
   elbow: (K, o, d, B) => [V3.add(K.shC, B([2.7, -d * 2.5, -o.armUpper * .82])), [.1, 1, -.5]],
   floor: (K, o, d) => [[K.hipC[0] - .6, K.hipC[1] + d * (o.shoulderHalf + 2.2), .4], [-.7, 1, .4]],
@@ -7894,10 +7897,10 @@ const heldStep = (rig, dt, s) => {
   rig._held = L.length ? L : null; rig._gsS = approach(rig._gsS || 0, stow, quick * (stow ? 9 : 7)); if (rig._gsS > 0) rig._sheW = Math.max(rig._sheW || 0, easeW(rig._gsS));
 };
 // beats that are the music's (time: 'beat'): how many of them go by in this step, for a table p beats into its way. A song's own (its place is game time: section 20), and where it is out of step with it no more than six
-// tenths faster or slower till it is in; with none playing, its own tempo (bpm). One that goes round from its start comes in (first) at the place of its round the music is at, so all who play it are at the same one, from beats on;
+// tenths faster or slower till it is in; to a song far from its own tempo (bpm) two of its beats to one of the song's, or one to two (sp), whichever is nearer that; with none playing, its own tempo. One that goes round from its start comes in (first) at the place of its round the music is at, so all who play it are at the same one, from beats on;
 // one that begins with something of its own, or is over at its end, is in step with the beat alone
 HOOKS.inStep = (p, e, o, dt, first, B) => {
-  const A = o.audio || (E.current && E.current.audio), M = A ? A.pos : null, sp = o.speed || 1, K = e.loop ? keepOf(e, B) : null, whole = !!e.loop && !K, more = +o.begin || 0; if (!M || !M.playing) return (first && whole ? more : 0) + dt * (+o.bpm || e.bpm || 120) / 60 * sp;
+  const A = o.audio || (E.current && E.current.audio), M = A ? A.pos : null, own = +o.bpm || e.bpm || 120, sp = o.speed || (M && M.playing && M.bpm > 0 ? Math.pow(2, Math.round(Math.log2(own / M.bpm))) : 1), K = e.loop ? keepOf(e, B) : null, whole = !!e.loop && !K, more = +o.begin || 0; if (!M || !M.playing) return (first && whole ? more : 0) + dt * own / 60 * sp;
   const go = dt * M.bpm / 60 * sp, L = whole ? wayOf(e) * (e.turnabout ? 2 : 1) : 1; let off = (M.beat + (whole ? more : 0)) * sp - (p - (K ? K[0] : 0)) - go; if (first && whole) return (((go + off) % L) + L) % L;
   off -= L * Math.round(off / L); return go + clamp(off, -.6 * go, .6 * go);
 };
@@ -7974,11 +7977,15 @@ E.gesture('salute', { beats: [['up', .18], ['held', .75], ['cut', .12], ['down',
 E.gesture('pray', { beats: [['knee', .3], ['both', .28], ['still', 1.5], ['up', .3], ['stand', .35]], loop: true, keep: 'still', walk: 0, until: 'move jump', out: .22, stow: true, poses: {
   knee: { kneel: 'R', bend: [.25, 0, 0], hands: [.4, .1, -.5], head: [0, -.2] }, both: { kneel: 'both', hips: [-.06, 0, 0], bend: [.16, 0, 0], hands: 'palms', head: [0, -.55] }, still: 'both',
   up: { kneel: 'R', bend: [.3, 0, 0], handL: 'knee', handR: [.3, .1, -.7] } }, sway: { still: { times: .5, bend: [.035, 0, 0] } } });
+E.gesture('cower', { beats: [['drop', .24], ['shake', 1.2], ['peer', .7], ['up', .45]], loop: true, keep: 'shake', walk: 0, until: 'move jump', out: .22, stow: true, poses: {
+  drop: { hips: [-.2, 0, -.56], bend: [.95, 0, 0], hands: ['head', -.12, -.02, .06], elbows: [.8, .7, -.5], feet: [.04, -.04, 0], knees: [1, .28, .5], head: [0, -.6], face: 'wince', ease: 'outQuad' }, shake: 'drop',
+  peer: { hips: [-.18, 0, -.5], bend: [.55, 0, 0], hands: ['head', 0, .06, .02], elbows: [.5, 1, -.2], feet: [.04, -.04, 0], knees: [1, .28, .5], head: [.45, .35], face: 'wince' } },
+  sway: { shake: { times: 9, hips: [0, .018, .012], bend: [.02, .03, 0], shrug: .35 }, peer: { head: [-.6, 0] } } });
 E.gesture('toast', { thing: 'mug', beats: [['raise', .3], ['held', .45], ['drink', .3], ['swig', .5], ['lower', .3]], out: .18, poses: {
   raise: { hips: [.1, 0, .03], bend: [-.07, .08, .1], hand: [.29, .4, .87], elbow: [0, 1, -.4], footR: [.22, .02, 0], head: [.12, .25], face: 'smile' }, held: { hips: [.1, 0, -.02], bend: [-.02, .06, .1], hand: [.32, .4, .84], elbow: [0, 1, -.4], footR: [.22, .02, 0], head: [.12, .2], face: 'smile' },
   drink: { hips: [-.02, 0, 0], bend: [-.12, 0, 0], hand: 'mouth', elbow: [.1, 1, -.2], footR: [.22, .02, 0], head: [0, .15] }, swig: { hips: [.05, 0, -.02], bend: [-.34, 0, 0], hand: 'mouth', elbow: [.1, 1, .15], footR: [.22, .02, 0], head: [0, .6] } } });
 // four ways of talking with the hands, one after another, and then the other way round
-E.gesture('talk', { beats: [['tell', .28], ['round', .5], ['weigh', .3], ['both', 1.1], ['big', .28], ['wide', .55], ['insist', .3], ['chop', .9], ['rest', .3], ['ease', .15]], loop: true, keep: ['tell', 'rest'], turnabout: true, stow: true, fade: .22, begin: A => [0, .79, 2.19, 3.02][Math.floor(hash2(Math.round(A.body.x), Math.round(A.body.y)) * 4)], poses: {   // (begin: each where he stands begins with another of the four)
+E.gesture('talk', { beats: [['tell', .28], ['round', .5], ['weigh', .3], ['both', 1.1], ['big', .28], ['wide', .55], ['insist', .3], ['chop', .9], ['rest', .3], ['ease', .15]], loop: true, keep: ['tell', 'rest'], turnabout: true, stow: true, fade: .22, begin: A => [0, .79, 2.19, 3.02][(Math.round((A.body.facing || 0) / (TAU / 4)) + (Math.floor((A.body.x + A.body.y) / 24) & 1)) & 3], poses: {   // (begin: with another of the four than one who faces him, whichever way that is, and mostly than one beside him)
   tell: { hips: [0, .06, -.02], bend: [.08, .04, -.25], hand: [.62, .1, .1], elbow: [-.2, 1, -.6], handL: [.1, .2, -.8], head: [.1, .05] }, round: { hips: [0, .12, -.03], bend: [-.02, .1, .35], hand: [.25, .88, .12], elbow: [-.3, 1, -.5], handL: [.1, .2, -.8], head: [.4, .05] },
   weigh: { hips: [0, 0, -.03], bend: [.06, 0, 0], hands: [.52, .42, -.18], elbows: [-.4, .8, -1] }, both: 'weigh', big: { hips: [.05, 0, -.02], bend: [-.2, 0, 0], hands: [.25, .92, .3], elbows: [-.2, 1, -.5], feet: [0, .05, 0], head: [0, .25], face: 'shout' }, wide: 'big',
   insist: { hips: [.08, 0, -.04], bend: [.22, 0, -.2], hand: [.55, .12, .2], elbow: [0, 1, -.6], handL: 'hip', footR: [.2, 0, 0], head: [0, 0] }, chop: 'insist' },
@@ -8100,7 +8107,8 @@ E.handOver = (giver, taker, o = {}) => {
  *      whirl     116   right 1, left 1, wind .5, spin 1.25, land .25: a step to each side, and all the way round on one foot, both arms up
  *      hopak     124   r1 .5, in1 .5, l1 .5, in2 .5, r2 .5, in3 .5, l2 .5, deep .5, rise 1, gather 1, leap .6, fall .4, squat 1: kicks from a squat, the arms folded; up; and a leap
  *                      with both legs flung out. Its cue: kick, as each leg goes out
- *    ON THE BEAT  time: 'beat' (section 11c): while game.audio plays a song they are in step with it, and all who dance one dance are on the same foot of it.
+ *    ON THE BEAT  time: 'beat' (section 11c): while game.audio plays a song they are in step with it, and all who dance one dance are on the same foot of it; to a slow song two
+ *    of a dance's beats go to one of the song's, where that is nearer the pace the dance is made for ({ speed: 1 }: never).
  *    { begin: 1 } is a beat ahead of them (a round, a line of dancers one after another), { bpm } the pace with no music, { audio } another E.Audio.
  *    FOR TWO  E.together(a, b) has them take both hands and go round one another. a is a Mover, whose action it is then (the stick does not end it), or any { x, y, z }; b is any
  *    { x, y, z }. Both are moved (and b.facing turned), so nothing else moves b meanwhile: no step of its own mind. The action is ACTIONS.round, 'move':
