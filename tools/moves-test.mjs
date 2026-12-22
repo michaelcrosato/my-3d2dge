@@ -5,7 +5,7 @@
 //     mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb, mover-cover,
 //     mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab, mover-grip,
 //     mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-hot, mover-jump, mover-kneel, mover-knock,
-//     mover-land, mover-ledge, mover-light, mover-lively, mover-operate, mover-pump, mover-rap, mover-reach,
+//     mover-land, mover-ledge, mover-light, mover-lively, mover-off-hand, mover-operate, mover-pump, mover-rap, mover-reach,
 //     mover-roll, mover-seat, mover-seat-arms, mover-seat-front, mover-setdown, mover-sheathe, mover-sidle,
 //     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-vault,
 //     mover-window,
@@ -19,6 +19,7 @@
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
 //     a stop (11k): walk; under the water, up over a lip, a lip reached for and a duck (11p, 11e, 17b, 17j): over-under
 //   what a figure did in a step, both bodies (11l): events
+//   what its other hand holds, a weapon in both, a board (30): off-hand (the figure), mover-off-hand (the body's rules)
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)

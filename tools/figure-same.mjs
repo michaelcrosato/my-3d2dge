@@ -85,7 +85,9 @@ if (isMainThread) {
   process.exit(bad ? 1 : 0);
 } else {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
-  const told = E => STATES(E).filter(([, st]) => 'mass' in O.E.Mover.prototype || !['mass', 'size'].some(k => k in st(0))), SN = told(N.E), SO = told(O.E);   // (an engine from before section 11m has not those two words)
+  // (what an older engine has not is not asked of it: section 11m's two words, section 30's, and an action or a blow that is new)
+  const NEW = [['mass', 'size'], ['off', 'parryBy', 'guardN', 'aimGun', 'fights', 'leanOut', 'leanUp', 'board']], has = ['mass' in O.E.Mover.prototype, !!O.E.Humanoid.offs], since = (kind, id) => !!id && !!N.E[kind][id] && !O.E[kind][id];
+  const told = E => STATES(E).filter(([, st]) => { const s = st(0); return NEW.every((w, i) => has[i] || !w.some(k => k in s)) && !since('ACTIONS', s.act) && !since('MOVES', s.attack && s.attack.spec && s.attack.spec.name); }), SN = told(N.E), SO = told(O.E);
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
