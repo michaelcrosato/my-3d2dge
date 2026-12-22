@@ -5976,7 +5976,7 @@ class Humanoid {
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       for (let i = 0; i < L.length - 1; i++) {
         const q = [PW(L[i]), PW(R[i]), PW(R[i + 1]), PW(L[i + 1])], last = i === L.length - 2;
-        ops.push({ d: capeAway ? Math.max((q[0][2] + q[2][2]) / 2 - .6, this._bkAt && i < 3 ? dC + .02 : -1e9) : Math.min((q[0][2] + q[2][2]) / 2 - .6, dC - .05), f: () => {   // (_bkAt: on a back that is bent over it is over that: _cape)
+        ops.push({ d: capeAway ? Math.max((q[0][2] + q[2][2]) / 2 - .6, this._bkAt ? Math.max(Q.hipC[2] + .06, i < 3 ? dC + .02 : -1e9) : -1e9) : Math.min((q[0][2] + q[2][2]) / 2 - .6, dC - .05), f: () => {   // (_bkAt: on a back that is bent over it is over that, and over his coat's tail: _cape)
           let ar = 0; for (let m = 0; m < 4; m++) { const A = q[m], B = q[(m + 1) % 4]; ar += A[0] * B[1] - B[0] * A[1]; }
           const front = view.mirror ? ar < 0 : ar > 0, t = front ? ct : it;
           px.poly(g, q, front ? (i % 2 ? t.base : t.lt) : (i % 2 ? t.sh : t.deep));
@@ -17970,7 +17970,7 @@ ACTIONS.span = { beats: [['down', .22], ['hook', .12], ['pull', .3], ['bolt', .2
   const on = V3.add(stood, V3.add(V3.mul(nose, lerp(6.6, 1.6, k)), [.7 * Math.cos(a), 0, -.7 * Math.sin(a)])), hz = on[2] + Math.sqrt(Math.max(9, (arm * (.9 + .06 * Math.max(dip, k))) ** 2 - (on[0] - hx - Math.sin(t) * T) ** 2 - (o.shoulderHalf - 1.5) ** 2)) - Math.cos(t) * T;
   const DOWN = { h: [hx / z, 0, hz / z], t: [t, 0, 0], g: [0], n: [lerp(.42, 0, k), 0], r: [-.26, .24, 0], l: [(foot - .4) / legOf(o), .05, .07], y: [0, -.3] }, LAID = { h: [-.04, 0, .95], t: [.22, 0, .16], g: [.1], n: [.5, 0], r: [-.24, .2, 0], l: [.2, .14, 0], y: [0, -.45] };
   draw(J, rig, b === 'down' ? mixed(B, { ...B, ...DOWN }, e) : b === 'bolt' ? mixed({ ...B, ...DOWN }, { ...B, ...LAID }, sm(Math.min(1, u * 2))) : b === 'up' ? mixed({ ...B, ...LAID }, B, e) : { ...B, ...DOWN });
-  const held = [2.9 * S, .8, z + .42 * T], level = V3.norm([.86, -.5, .06]), up = b === 'down' ? e : b === 'bolt' ? 1 - sm(Math.min(1, u * 1.8)) : b === 'up' ? 0 : 1, away = b === 'down' ? 1 - e : b === 'up' ? e : 0, flat = d => V3.norm([-d[1], d[0], 0]);
+  const held = [2.9 * S + Math.max(0, o.torsoW * .5 - 1.6), .8, z + .42 * T], level = V3.norm([.86, -.5, .06]), up = b === 'down' ? e : b === 'bolt' ? 1 - sm(Math.min(1, u * 1.8)) : b === 'up' ? 0 : 1, away = b === 'down' ? 1 - e : b === 'up' ? e : 0, flat = d => V3.norm([-d[1], d[0], 0]);
   const G = V3.lerp(V3.lerp(held, stood, up), G0, away), d = V3.norm(V3.lerp(V3.lerp(level, nose, up), d0, away)), r = V3.norm(V3.lerp(V3.lerp(flat(level), [0, 1, 0], up), flat(d0), away)), top = cross(d, r), cock = first ? 0 : k, string = y => V3.add(G, V3.add(V3.mul(d, lerp(6.6, 1.6, cock)), V3.add(V3.mul(top, .7), V3.mul(r, y))));
   M.wp = { G, d, r, w: 1, at: rig.t }; M.pull = cock; M.pullT = rig.t; M.bolt = (b === 'bolt' && u > .72) || b === 'up'; M.loose = rig.t; J.bladeDir = d;
   const hip = [J.hipR[0] - .6, J.hipR[1] + 1.6, J.hipR[2] + .6], laid = V3.add(G, V3.add(V3.mul(d, 3.4), [0, .3, 1.1])), fore = V3.add(G, V3.mul(d, 4.4));
