@@ -92,7 +92,7 @@ const SUITES = [
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
   ['crowd', 'node tools/crowd-test.mjs', ['tools/crowd-test.mjs'], { mins: 0.2 }],   // (r.actor's picture put together, what is off the screen, kept images, in Chromium, no build)
   // the film of a moment, every hero in every view on one sheet (a tool to look with, its header its manual): held to what it films and measures, in Chromium
-  ['move-film', 'node tools/move-film.mjs --selftest', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/move-film.mjs', 'tools/ed-page.mjs', 'tools/films/', 'tools/filmstrip.mjs'], { mins: 0.6 }],
+  ['move-film', 'node tools/move-film.mjs --selftest', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/move-film.mjs', 'tools/ed-page.mjs', 'tools/films/', 'tools/filmstrip.mjs'], { mins: 0.8 }],
   // a frame drawn in memory (engine section 4b) against the browser's own canvas: random calls, whole frames, the ways out, and the built Emberdeep both ways
   ['memory', 'node tools/memory-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/memory-test.mjs'], { mins: 0.6 }],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)

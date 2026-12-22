@@ -28,7 +28,9 @@
 //   the scene a (0: the way the moment faces, radians, 0 east, a quarter turn south; the film's --sides turns it), clear() no foe, no
 //             corpse, no drop;  open(r = 5) him in the middle of the nearest open floor, r cells free round him (of the widest, where none is so wide);  put(x, y, facing, z);
 //             foe(id, ahead, right = 0, o)  a monster so far ahead of him and to his right, facing him, on its feet, that does nothing and
-//             lives (o.mind: its own mind; o.hp; the rest spawnMonster's);  crowd(n = 8, id = 'husk')  that many round him;
+//             lives (o.mind: its own mind; o.hp; the rest spawnMonster's);  crowd(n = 8, id = 'husk')  that many round him;  keg(ahead, right)  a powder keg;
+//             before('wall', d = 20)  him so far before the nearest wall, facing it, open floor behind him ('low': a low wall, 'pit': a drop, 'deep': deep
+//             water): the point of its edge;
 //             stage(name, way)  MOV.stage(name, way), an error where the level has no place for it;  spot(id)  a station's reset point;  size(2)  his size in the yard;
 //             free(x, y)  could he stand there;
 //             god(on = true)  nothing hurts him;  quiet()  no HUD, no card
@@ -67,7 +69,7 @@ function hand() {
   const X = window.__ed, E = window.My3D2dge, ED = X.ED, PG = X.PG, g = X.game, I = g.input, T = 16, yard = () => ED.mode === 'playground', side = () => yard() && PG.state().place === 'side', own = () => yard() && (side() || PG.state().version === 'new');
   let k = 0, k0 = 0, was = ''; const due = [], eyes = new Set(), pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
   const F = window.__F = {
-    X, E, ED, PG, MOV: X.MOV, game: g, I, a: 0, spec: null, words: [], shots: {},
+    X, E, ED, PG, MOV: X.MOV, game: g, I, a: 0, turned: false, spec: null, words: [], shots: {},
     get h() { return !own() ? ED.hero : side() ? PG.onSide.hero : PG.inYard.mover; }, get rig() { return !own() ? ED.hero && ED.hero.rig : side() ? PG.onSide.rig : PG.inYard.rig; },
     get doing() { const h = F.h, on = A => A && !A.done ? A : null; return h && (h.act || on(h.action) || on(h.doing)) || null; }, get act() { const A = F.doing; return A ? A.name || 'act' : ''; }, get beat() { const A = F.doing; return A ? String(A.beat || A.part || '') : ''; },
     get place() { return ED.mode === 'level' ? 'depth' : yard() ? PG.state().place : ED.mode; }, get map() { return side() ? null : yard() ? PG.inYard.map : ED.L && ED.L.map; },
@@ -93,12 +95,21 @@ function hand() {
       for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) { const x = (cx + .5) * T, y = (cy + .5) * T, q = room(x, y), d = Math.hypot(x - h.x, y - h.y); if (q >= 1 && (!best || q > best.q || (q === best.q && d < best.d))) best = { x, y, q, d }; }
       if (!best) throw new Error(`no open floor at ${F.place} ${ED.depth || ''}`); return F.put(best.x, best.y);
     },
+    /** him d before the nearest wall ('wall'), low wall ('low'), drop ('pit') or deep water ('deep') with three cells of open floor before it, facing it, and the moment with him (a). Turned (--sides), one on that side.
+     *  -> the point of its edge before him */
+    before(what, d = 20) {
+      const L = ED.L, m = L.map, tag = (cx, cy) => m.cell(cx, cy) === 0 && m.floorTags ? m.floorTags[cy * m.w + cx] : null, IS = { wall: (x, y) => m.cell(x, y) === 1 || m.cell(x, y) === 2, low: (x, y) => m.cell(x, y) === 3, pit: (x, y) => tag(x, y) === 'pit', deep: (x, y) => tag(x, y) === 'deep' }, is = IS[what]; if (!is) throw new Error(`before("${what}"): there are ${Object.keys(IS).join(', ')}`);
+      const solid = (L.things || []).filter(o => !o.dead && o.solid), ok = (cx, cy) => { const x = (cx + .5) * T, y = (cy + .5) * T; return X.botWalkable(L, x, y) && !solid.some(o => Math.hypot(o.x - x, o.y - y) < 14); }; let best = null;
+      for (let cy = 2; cy < m.h - 2; cy++) for (let cx = 2; cx < m.w - 2; cx++) for (const [dx, dy] of F.turned ? [F.way().map(Math.round)] : [[1, 0], [0, 1], [-1, 0], [0, -1]]) if ((dx === 0) !== (dy === 0) && [-1, 0, 1].every(k => is(cx + dx - k * dy, cy + dy + k * dx) && [0, 1, 2].every(q => ok(cx - q * dx - k * dy, cy - q * dy + k * dx)))) { const x = (cx + .5) * T, y = (cy + .5) * T, far = Math.hypot(x - F.h.x, y - F.h.y); if (!best || far < best.far) best = { x: x + dx * T / 2, y: y + dy * T / 2, dx, dy, far }; }
+      if (!best) throw new Error(`${F.place} ${ED.depth || ''} has no "${what}" with open floor before it${F.turned ? ' on that side' : ''}`); F.a = Math.atan2(best.dy, best.dx); F.put(best.x - best.dx * d, best.y - best.dy * d); return [best.x, best.y];
+    },
     foe(id, ahead, right = 0, { mind, hp, facing, ...o } = {}) {
-      const h = F.h, c = Math.cos(F.a), s = Math.sin(F.a), m = X.spawnMonster(id, h.x + c * ahead - s * right, h.y + s * ahead + c * right, { instant: true, ...o }); if (!m) throw new Error(`no monster "${id}" (there are ${Object.keys(X.REG.archetypes).join(', ')})`);
+      const h = F.h, [dx, dy] = F.way(ahead, right); if (ED.L && !X.botWalkable(ED.L, h.x + dx, h.y + dy)) throw new Error(`no floor for a ${id} ${ahead} ahead of him and ${right} to his right: nearer, or another place`); const m = X.spawnMonster(id, h.x + dx, h.y + dy, { instant: true, ...o }); if (!m) throw new Error(`no monster "${id}" (there are ${Object.keys(X.REG.archetypes).join(', ')})`);
       m.vx = m.vy = 0; m.facing = facing === undefined ? Math.atan2(h.y - m.y, h.x - m.x) : F.a + facing; if (m.ai) m.ai.aware = !!mind; m.hp = m.maxHp = hp || Math.max(m.maxHp, 1e5);
       if (!mind) m.arch = Object.assign(Object.create(m.arch), { ai: b => { b.vx *= .8; b.vy *= .8; } }); return m;   // (a mind that wants nothing: what shoves it dies out)
     },
-    crowd(n = 8, id = 'husk', o) { return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + .3, d = i % 2 ? 44 : 30; return F.foe(id, Math.cos(a) * d, Math.sin(a) * d, o); }); },
+    crowd(n = 8, id = 'husk', o) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .3; for (let d = i % 2 ? 44 : 30; d > 14; d -= 4) { const [x, y] = F.way(Math.cos(a) * d, Math.sin(a) * d); if (X.botWalkable(ED.L, F.h.x + x, F.h.y + y)) { out.push(F.foe(id, Math.cos(a) * d, Math.sin(a) * d, o)); break; } } } return out; },   // (nearer where there is no floor)
+    keg(ahead, right = 0) { const [x, y] = F.way(ahead, right), k = X.party.versus.makeKeg(F.h.x + x, F.h.y + y); ED.L.things.push(k); return k; },
     stage(name, way) { if (!X.MOV.stage(name, way)) throw new Error(`${F.place} ${ED.depth || ''} has no place for "${name}"${way === undefined ? '' : ' that way (' + way + ')'}`); return F; },
     spot(id) { if (!PG.spot(id)) throw new Error(`no station "${id}" here (there are ${Object.keys(PG.spots).join(', ')})`); return F; },
     /** his size, in the yard (START AS: his own, half, one and a half, double) */
