@@ -161,6 +161,11 @@
 //      screen, from the leap that takes it to the grass; the fishing float is at the end of its line in every view and turn, thrown short, far and wound back with a fish on it
 //      the near side of the boat is drawn over him only once he is in over it, getting in and getting out; on the horse his hips keep to the saddle that is drawn, walking,
 //      trotting and galloping, and his head goes smoothly
+//      the bow he has ready is out of his left hand while that hand drinks, eats, holds a lamp, takes something or is on the wall he vaults, and in it again after, done or
+//      broken off by a crouch; a wave and a shrug leave it there, and the bow drawn ends the drink. He drinks from a flask and bites an apple
+//      an arrow starts at his left hand and the range's ball at his right, at half, his own, one and a half and double size, standing and walking, and hits what he aims at
+//      the lantern goes to the villager and comes back as the two hands touch, at the same four sizes, given as soon as he comes up and with no step between giving it and being
+//      offered it again; cut short it stays with the one who had it, and if he walks off it stays the villager's
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
@@ -3432,6 +3437,59 @@ const rode = await films([['walk', .35, 2], ['trot', 1.2, 2], ['gallop', 1.9, 1]
   return { n: hips.length, off: Math.max(...hips) - Math.min(...hips), head: Math.max(...head) }; }, q, '?view=brawler')));
 check(rode.every(q => q && q.n === 60 && q.off < .1), `on the horse his hips keep to the saddle as it is drawn, at a walk, a trot and a gallop (${rode.map(q => q && q.off.toFixed(2)).join(', ')} units)`);
 check(rode.every(q => q && q.head < .3), `and his head goes up and down smoothly (${rode.map(q => q && q.head.toFixed(2)).join(', ')} units in a frame at most)`);
+
+// 9. the bow ready, and his left hand wanted or not (cut: the frame a crouch breaks it off at, which puts him on his hands: he gets up from it again): how much of the bow is in it from a quarter
+// of a second into each action to its end, and half a second after; and in how many frames a flask, an apple and a bitten one are drawn
+const BOWED = [['drink'], ['eat'], ['drink', 40], ['eat', 40], ['pgLamp', 60], ['accept'], ['wave'], ['pgWave'], ['shrug']], bowed = (await films([0, 1, 2].map(k => () => film('playground/yard/wanderer/new/gestures', list => {
+  const S = __see, E = My3D2dge, P = __ed.PG, I = __ed.game.input, disc = E.px.disc, seen = {}, out = []; E.px.disc = (g, x, y, r, c) => { seen[c] = (seen[c] || 0) + 1; return disc(g, x, y, r, c); };
+  for (const [name, cut] of list) {
+    P.ready('bow'); P.spot('gestures'); S.tick(40); const Y = () => P.inYard, R = { name, cut, before: Y().bow.out, n: 0, lo: 1, hi: 0 }; for (const c in seen) delete seen[c]; P.act(name); P.act('play');
+    for (let i = 0; i < 150 && (i < 5 || Y().mover.does(name)); i++) { if (i === cut) I.hold('crouch', true); S.tick(1); if (i >= 15 && Y().mover.does(name)) { R.n++; R.lo = Math.min(R.lo, Y().bow.out); R.hi = Math.max(R.hi, Y().bow.out); } }
+    I.hold('crouch', false); if (cut) { S.tick(4); I.tap('crouch'); S.tick(24); } S.tick(30); R.after = Y().bow.out; R.flask = seen['#2c5c9c'] || 0; R.apple = seen['#d2322a'] || 0; R.bitten = seen['#fff0c4'] || 0; out.push(R);
+  } return out; }, BOWED.filter((q, i) => i % 3 === k))))).flat().filter(Boolean);
+const armed = await film('playground/yard/wanderer/new/vault', () => { const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, R = { n: 0, hi: 0 }; P.ready('bow'); m.y = 380; S.tick(30); I.hold('move', __ed.game.view.groundDirToScreen(0, -1)); for (let i = 0; i < 240 && m.y > 303; i++) S.tick(1); I.tap('jump');
+  for (let i = 0, k = 0; i < 60; i++) { S.tick(1); if (m.action && m.action.name === 'vault') { if (k++ >= 11) { R.n++; R.hi = Math.max(R.hi, P.inYard.bow.out); } } } S.tick(20); R.after = P.inYard.bow.out; return R; });
+const between = await film('playground/yard/wanderer/new/gestures', () => { const S = __see, P = __ed.PG, I = __ed.game.input; return ['drink', 'eat', 'pgLamp'].map(name => { P.spot('gestures'); P.ready('bow'); S.tick(30); P.act(name); P.act('play'); S.tick(30); const on = !!P.inYard.mover.does(name); I.hold('attack', true); let both = 0, up = 0; for (let i = 0; i < 40; i++) { S.tick(1); const Y = P.inYard; up = Math.max(up, Y.bow.up); if (Y.bow.up > .3 && Y.mover.does(name)) both++; } I.hold('attack', false); S.tick(40); return { name, on, both, up }; }); });
+check(between && between.every(q => q.on && !q.both && q.up > .9), `the bow drawn in the middle of one ends it: they are never in that hand together (${between && between.map(q => `${q.name} ${q.both} frames`).join(', ')})`);
+const kept = q => /wave|shrug/i.test(q.name), bowOf = q => q.name + (q.cut ? ' broken off' : '');
+check(bowed.length === BOWED.length && bowed.every(q => q.before === 1 && q.n > 10) && bowed.filter(q => !kept(q)).every(q => q.hi < .01) && armed && armed.n > 12 && armed.hi < .01, `the bow is out of his left hand while that hand is busy (${bowed.filter(q => !kept(q) && !(q.hi < .01)).map(q => `${bowOf(q)} ${q.hi.toFixed(2)}`).join(', ') || bowed.filter(q => !kept(q)).map(bowOf).join(', ')}, and the vault${armed && armed.hi < .01 ? '' : ' ' + (armed && armed.hi.toFixed(2))})`);
+check(bowed.every(q => q.after === 1) && bowed.filter(kept).every(q => q.lo === 1) && armed && armed.after === 1, `and in it again within half a second, done or broken off; a wave and a shrug leave it there (${bowed.filter(q => q.after !== 1 || (kept(q) && q.lo !== 1)).map(bowOf).join(', ') || 'all ' + (bowed.length + 1)})`);
+const meal = n => bowed.find(q => q.name === n && !q.cut) || {};
+check(meal('drink').flask > 40 && !meal('drink').apple && meal('eat').apple > 50 && meal('eat').bitten > 25 && meal('eat').bitten < meal('eat').apple && !meal('eat').flask && bowed.filter(q => !/drink|eat/.test(q.name)).every(q => !q.flask && !q.apple), `he drinks from a flask, ${meal('drink').flask} frames, and eats an apple, ${meal('eat').apple}, a bite out of it for the last ${meal('eat').bitten}`);
+
+// 10. what he lets fly on the range, at four sizes, standing and walking along the bank: how far from the hand it leaves it starts (the hand as his figure had it the step before, carried on to where
+// his body is), and whether it hits the mark he aims at
+const SIZE4 = ['his own size', 'half', 'one and a half', 'double'], flown = await films([0, 1, 2, 3].map(size => () => film('playground/yard/wanderer/new/aim', size => {
+  const S = __see, P = __ed.PG, G = __ed.game, I = G.input, m = P.inYard.mover, range = () => P.ground('range'), out = []; let hand = 'L', was = null, shot = null, n = 0;
+  if (size) P.startAs('size', size); S.tick(20);
+  G.hook('step', () => { const Y = P.inYard, r = Y.rig, A = Y.arrows, h = r.hand(hand); if (A.length > n && was) { const a = A[A.length - 1]; shot = Math.hypot(a.x - m.x - was[0], a.y - m.y - was[1], a.z - m.z - was[2]); } n = A.length; was = [h[0] - r.x, h[1] - r.y, h[2] - r.z]; });
+  for (const ball of [false, true]) {
+    if (ball) { const q = range().basket; Object.assign(P.inYard.mover, { x: q.x - 12, y: q.y - 5, z: 12, facing: .4 }); S.tick(20); I.tap('interact'); S.tick(40); } else P.ready('bow'); hand = ball ? 'R' : 'L';
+    for (const walk of [false, true]) {
+      const M = range().marks[1], hits = range().marks.map(q => q.hits); Object.assign(P.inYard.mover, { x: M.x - (walk ? 30 : 0), y: 48 * 16 + 2, z: 12, vx: 0, vy: 0, facing: -Math.PI / 2 }); S.tick(20); shot = null; I.hold('attack', true); if (walk) I.hold('move', G.view.groundDirToScreen(1, 0)); S.tick(80); const v = Math.hypot(P.inYard.mover.vx, P.inYard.mover.vy), at = range().marks.findIndex(q => q.mid === range().aimed); I.hold('attack', false); S.tick(4); I.hold('move', null);
+      S.tick(70); out.push({ ball, walk, off: shot, v, hit: at >= 0 && range().marks[at].hits > hits[at], at, ready: P.inYard.ready }); }
+  } return out; }, size)));
+const flownAll = flown.flatMap((q, i) => (q || []).map(o => Object.assign(o, { size: SIZE4[i] })));
+check(flownAll.length === 16 && flownAll.every(o => o.ready === (o.ball ? 'ball' : 'bow') && o.off !== null && o.off < .05 && (!o.walk || o.v > 20)), `an arrow leaves his left hand and a ball his right, whatever his size, standing and walking (${SIZE4.map(n => `${n} ${flownAll.filter(o => o.size === n).map(o => o.off === null ? 'none' : fx(o.off)).join(' ')}`).join('; ')} units off)`);
+check(flownAll.length === 16 && flownAll.every(o => o.hit), `and it hits the mark he aims at (${flownAll.filter(o => o.hit).length} of 16${flownAll.filter(o => !o.hit).map(o => `; not at ${o.size}, ${o.ball ? 'a ball' : 'an arrow'}${o.walk ? ', walking' : ''}, mark ${o.at}`).join('')})`);
+
+// 11. the lantern given to the villager (still waving: he has just come up) and taken back, at the four sizes, from just inside the yard's reach of him and with no step of his own between: how far
+// apart their hands are as it goes across, how far it ever is from the nearer of them, and what the use button says after; then each way cut short before the hands meet, and he walks off without it
+const handed = await films([0, 1, 2, 3].map(size => () => film('playground/yard/wanderer/new/carry', size => {
+  const S = __see, P = __ed.PG, I = __ed.game.input; if (size) P.startAs('size', size); S.tick(20); const Y = P.inYard, m = Y.mover, V = Y.vill, L = P.carry.lantern, far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  const go = cut => { const q = { said: P.prompt, met: null, lone: 0, on: false }; I.tap('interact'); for (let i = 0; i < 90; i++) { S.tick(1); if (cut && i === 8) { q.on = P.hand.on && !P.hand.passed; (m.does('give') || m.does('receive')).cancel(); }
+    const H = P.hand, a = Y.rig.hand('R'), b = V.rig.hand('R'), l = [L.x, L.y, L.z - .8]; if (H.passed && q.met === null) q.met = far(a, b); if (H.on) q.lone = Math.max(q.lone, Math.min(far(a, l), far(b, l))); }
+    return Object.assign(q, { then: P.prompt, his: P.hand.has, mine: m.holding === L, gap: Math.hypot(m.x - V.x, m.y - V.y) }); };
+  Object.assign(m, { x: L.x, y: L.y + 14, z: 0, facing: -Math.PI / 2 }); S.tick(10); I.tap('interact'); S.tick(50); if (m.holding !== L) return null;
+  Object.assign(m, { x: V.x - P.hand.reach + 1, y: V.y, z: 0, vx: 0, vy: 0, facing: 0 }); S.tick(12); const R = { reach: P.hand.reach, give: go(), take: go(), cutGive: go(true) }; go(); R.cutTake = go(true);
+  I.hold('move', __ed.game.view.groundDirToScreen(-1, 0)); S.tick(50); I.hold('move', null); S.tick(10); R.off = { his: P.hand.has, mine: !!m.holding, then: P.prompt };
+  Object.assign(m, { x: V.x - 100, y: V.y, z: 0, vx: 0, vy: 0 }); S.tick(12); Object.assign(m, { x: V.x - P.hand.reach + 1, facing: 0 }); S.tick(12); R.back = go(); return R; }, size)));
+const each4 = f => handed.map((q, i) => q && `${SIZE4[i]} ${f(q)}`).join(', ');
+check(handed.every(q => q && q.give.said === 'give' && q.give.his && !q.give.mine && q.give.met < 1 && q.give.lone < 2.5), `he gives the villager the lantern as their hands touch, at every size (${each4(q => q.give.met === null ? 'never' : fx(q.give.met))} units apart; it is never more than ${fx(Math.max(...handed.map(q => q ? q.give.lone : NaN)))} from a hand)`);
+check(handed.every(q => q && q.give.then === 'take_back' && q.give.gap < q.reach && q.take.mine && !q.take.his && q.take.met < 1 && q.take.lone < 4 && q.take.then === 'give'), `and with no step between he is offered it back, and has it as they touch again (${each4(q => `${fx(q.give.gap)} apart, ${q.give.then}, ${q.take.met === null ? 'never' : fx(q.take.met)}`)})`);
+check(handed.every(q => q && q.cutGive.on && q.cutGive.mine && !q.cutGive.his && q.cutTake.on && q.cutTake.his && !q.cutTake.mine), 'cut short before they touch, giving or taking, it stays with the one who had it');
+check(handed.every(q => q && q.off.his && !q.off.mine && q.off.then !== 'take_back'), `and he walks off and leaves it with the villager (${each4(q => q.off.then)})`);
+check(handed.every(q => q && q.back.mine && q.back.met < 1 && q.back.lone < 4), `come back for it and waved at again, he has it as their hands touch (${each4(q => q.back.met === null ? 'never' : fx(q.back.met))} units apart)`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);

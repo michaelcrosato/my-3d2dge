@@ -1654,9 +1654,10 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   .34), while the giver's hand is held out. Cut short before that, `pass` is never called. No switch: nothing shows
   until a game plays one. The engine moves no thing and no body: whose the thing is, where it is drawn and where the
   two stand (an arm and a half apart, face to face) are the game's. Its suite: `tools/moves/handover.mjs`. In the
-  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager, the use
-  button gives it to him, and with empty hands takes it back (`handStart`, `handStep`, `PG.hand`). The yard eases
-  the hero to 13.3 units from him until the hands meet, has the lantern in the giver's hand until then and in the
+  playground: at the station `carry`, with the lantern in his hand and within 20 units of the villager (25 and 30 at
+  one and a half and double size), the use button gives it to him, and with empty hands takes it back (`handStart`,
+  `handStep`, `PG.hand`). The yard eases the hero to 13.3 units from him (10, 16.7 and 20 at half, one and a half and
+  double size: by both their arms) until the hands meet, has the lantern in the giver's hand until then and in the
   taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
   bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
@@ -1670,8 +1671,8 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   a gesture's table may now say `fromHead: true`: its hands are placed from the head's middle in head radii and turn
   with the head, so the hand meets the mouth on every build (placed from the shoulder, as the tables were, it missed
   a bulky figure's mouth by two thirds of a head radius). Tests: `tools/moves/eat-drink.mjs`, and two checks in
-  `tools/moves/gestures.mjs`. In the playground the bench plays both, and there a swig or a bite mends a heart; the
-  page's own `pgDrink` is gone. Emberdeep's own flask is as it was: putting the engine's drink into the game is the
+  `tools/moves/gestures.mjs`. In the playground the bench plays both, with a flask and an apple the yard puts in his
+  hand (`mealStep`), and there a swig or a bite mends a heart; the page's own `pgDrink` is gone. Emberdeep's own flask is as it was: putting the engine's drink into the game is the
   owner's call (rule 7).
 - **H4. Reading and examining** (all four): a book or a map held wide, the head down; a thing held up and turned.
   *Built (Progress):* section 19w of the full engine: two more of 11f's tables, of the rank `work`, so there is no
