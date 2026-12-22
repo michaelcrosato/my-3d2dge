@@ -6828,7 +6828,7 @@ class Action {
   _tell(lap, over) {
     if (!this.spec.on && !this.o.on) return;
     const B = this.beats, n = B.length, to = over ? n - 1 : (this.o.reverse ? n - 1 - this._i : this._i) + lap * n;
-    while (this._said < to && !this.done && this.beats === B) { const k = ++this._said % n; this._emit(B[this.o.reverse ? n - 1 - k : k][0]); }   // (told one of them, a game may part the two: another end, with beats of its own)
+    while (this._said < to && !this.done) { const k = ++this._said % n; this._emit(B[this.o.reverse ? n - 1 - k : k][0]); }
     if (lap && !this.done) this._said -= lap * n;
   }
   _emit(what) { for (const on of [this.spec.on, this.o.on]) if (on && on[what]) on[what](this); }
@@ -12141,7 +12141,7 @@ Object.assign(ACTIONS, {
  *    better was left, and it will lie against a wall or in one (there an end of the game's own may look better).
  *    THE GAME'S  Nobody looks at walls while it runs: ask pairFor, or see that there is floor where it says they go. Whether he can be hit meanwhile, the choice of whom, damage, sound, the blood and the hold on the
  *    camera are the game's. Take a wall that stands behind them as they are seen, not before them (pairFor's view).
- *    A finisher of your own is an entry of E.ACTIONS whose at() answers both bodies (section 17b).
+ *    A finisher of your own is an entry of E.ACTIONS whose at() answers both bodies (section 17b). parts: A => ... in it says what becomes of the other when act.part() leaves it alone, where that is another end.
  *    In a section of its own: a copy whose game plays none of them can drop it, with E.ACTIONS.takedown.
  * ============================================================================= */
 {
@@ -12242,6 +12242,7 @@ const meet = (A, name) => {
   const pace = P.oneLeg ? 3 : 9; if (d > pace * m) { const e = 2 - .8 * clamp((d / m - 9) / 12, 0, 1); A.leap = Math.min(5, (d / m - pace) * .25) * m; A.lands = q[0]; A.ways.him[1] = [q[0], q[1], u => 1 - Math.pow(1 - u, e)]; }   // (from farther than a step he leaps in, evenly, so that no foot of his slides under him; with one knee up already it is a short one: oneLeg)
 };
 const step = (A, b, u) => {
+  if (A.told !== undefined) { A._said = A.told; A.told = undefined; }
   const P = A.P, i = A.beats.findIndex(q => q[0] === b), c = A.c = i + u, W = A.ways, o = A.other, h = track(W.him, c, P.past ? 'past' : true), v = track(W.it, c), all = allOf(P, i, u), S = P.say(A, c), H = world(A, h), leaps = A.leap > 0 && c < A.lands, free = A.freed !== undefined && c >= A.freed, V = free ? [o.x, o.y, o.z || 0] : world(A, v), told = { facing: A.a + v[3], ...S[1], paired: A.pair, pairedU: all };
   if (free && !A.left) P.free(A, A.left = true); else if (!free) { if (o.facing !== undefined) faceTo(o, A.a + v[3]); if (o.vz !== undefined) o.vz = 0; }
   if (W.and) { const w = track(W.and, c), Q = world(A, w), q = A.o.and; q.x = Q[0]; q.y = Q[1]; q.z = Q[2]; if (q.facing !== undefined) faceTo(q, A.a + w[3]); if (q.vx !== undefined) q.vx = q.vy = q.vz = 0; if (q.onGround !== undefined) q.onGround = true; A._and = { facing: A.a + w[3], ...S[1], paired: A.pair, pairedU: all }; }
@@ -12510,7 +12511,7 @@ PAIRS['takedown.above'] = above(false); PAIRS['takedown.back'] = above(true);
 PAIRS['runThrough.left'] = { beats: [['step', .19], ['strike', .13], ['fall', .4], ['recover', .2]], drops: PAIRS.runThrough.drops, him: PAIRS.runThrough.him,
   it: [...PAIRS.runThrough.it.slice(0, 5), [2.2, HIT, oq], [2.35, HIT], [2.65, TOPPLES], [3, LIES, iq], [4, LIES]], say: (A, c) => [PAIRS.runThrough.say(A, c)[0], { hurt: c > 1 && c < 2.8, down: iq(clamp((c - 2.35) / .6, 0, 1)), lie: 'back', expr: 'wince' }] };
 ACTIONS.runThrough.parts = A => {
-  if (A.c >= 3.3) return; const L = PAIRS['runThrough.left'], B = A.beats, c = Math.min(A.c, 2.1), at = track(A.ways.it, A.c), v = A.it.k, x = Math.max(at[0], 5 * v); A.P = L; A.pair = 'runThrough.left'; A.beats = [B[0], B[1], ...L.beats.slice(2)]; A._said = Math.min(A._said, 1); A._jc = null;
+  if (A.c >= 3.3) return; const L = PAIRS['runThrough.left'], B = A.beats, c = Math.min(A.c, 2.1), at = track(A.ways.it, A.c), v = A.it.k, x = Math.max(at[0], 5 * v); A.P = L; A.pair = 'runThrough.left'; A.beats = [B[0], B[1], ...L.beats.slice(2)]; A.told = Math.min(A._said, 1); A._said = 99; A._jc = null;   // (told: no more of the old beats, and the new ones from the next step on)
   A.duration = wayOf(A) / (A.o.speed || 1); A.t = (B[0][1] * Math.min(1, c) + B[1][1] * clamp(c - 1, 0, 1) + L.beats[2][1] * Math.max(0, c - 2)) / (A.o.speed || 1);   // (its clock goes on from the blow, or from as it leaves the blade)
   A.ways.it = q => [lerp(at[0], x, easeW(clamp((q - 2) / .9, 0, 1))), lerp(at[1], 0, clamp((q - c) / .3, 0, 1)), at[2] * (1 - clamp((q - c) / .35, 0, 1) ** 2), PI];
 };
