@@ -5295,9 +5295,9 @@ class Humanoid {
       const J = this.J, kick = atk.spec.kick, left = atk.spec.hand === 'L', sword = !!(HUMANOID_WEAPONS[o.weapon] || {}).blade && !kick && !left;
       const b = kick ? J.kneeR : sword ? V3.add(J.handR, V3.mul(J.bladeDir, 2)) : left ? J.elbowL : J.elbowR, t = kick ? J.footR : sword ? V3.add(J.handR, V3.mul(J.bladeDir, o.bladeLen)) : left ? J.handL : J.handR;
       const wb = this._w(b), wt = this._w(t), last = T[T.length - 1];
-      if (last && Math.hypot(this.x + wt[0] - last.t[0], this.y + wt[1] - last.t[1], this.z + wt[2] - last.t[2]) > 14 * o.size) T.length = 0;   // a jump (teleport, respawn): start a new ribbon
+      if (last && Math.hypot(this.x + wt[0] - last.t[0], this.y + wt[1] - last.t[1], this.z + wt[2] - last.t[2]) > 14 * o.size) { const mid = atk.spec.body && HOOKS.swept ? HOOKS.swept(this, last, wb, wt) : null; if (mid) T.push(...mid); else T.length = 0; }   // a jump (teleport, respawn): start a new ribbon (a blow drawn with the whole body is as fast as that: section 27 fills in the arc)
       T.push({ b: [this.x + wb[0], this.y + wb[1], this.z + wb[2]], t: [this.x + wt[0], this.y + wt[1], this.z + wt[2]], o: [this.x, this.y, this.z], age: 0, w: sword ? 1 : .6 });
-      if (T.length > 12) T.shift();
+      while (T.length > 12) T.shift();
     }
     if (E.eventsOf) this.events = E.eventsOf(this, dt, this._slSt);   // (what it did in this step: section 11l)
   }
@@ -5454,7 +5454,7 @@ class Humanoid {
       }
       tTwist = sp.spin ? 0 : clamp(this._theta * (side ? .08 : .32) * (sp.twist === undefined ? 1 : sp.twist) * (this._atkHand === 'L' ? -1 : 1), -.7, .7);
       // smear arc in absolute ground angles
-      if (this._sidePlane) this._smear = null;
+      if (this._sidePlane || sp.body) this._smear = null;   // (a blow drawn with the whole body, section 27, has its blade's own ribbon and no other)
       else if (sp.blade !== 0) {
         const base = this.facing, len = ((sp.reach || 7.5) + (sp.blade || o.bladeLen)) * o.size;
         if (A.phase === 'active') this._smear = { a0: base + sp.a0, a1: base + this.spin + this._theta, r0: len * .45, r1: len, z: (this.atkZ + 1) * o.size, fade: 1 };
@@ -7852,7 +7852,7 @@ HOOKS.plant = function (dt, s, hung) {
   const sz = o.size || 1, yaw = this.facing + this.spin, ca = Math.cos(yaw), sa = Math.sin(yaw), kx = 1 - this.sq * .4, kz = 1 + this.sq, legs = o.legUpper + o.legLower, H = this._hl, g = this._gf || (H ? { L: this.z, R: this.z, B: this.z, tL: this.z, tR: this.z } : undefined), gk = g ? 1 - this._airW : 0, vx = (+s.vx || 0) / sz, vy = (+s.vy || 0) / sz, speed = Math.hypot(vx, vy), ahead = vx * Math.cos(this.facing) + vy * Math.sin(this.facing);
   const fresh = !L || dt > .1; if (fresh) L = this._pl = { w: 1, x: this.x, y: this.y, z: this.z, off: false, dz: 0, a: Infinity, runs: false, F: [0, 1].map(() => ({ on: false, was: null, x: 0, y: 0, z: 0, px: 0, py: 0, ph: 0, ex: 0, ey: 0, ez: 0, g: 0, gz: 0, t: 1 })) };
   L.runs = ahead > 20 && (ahead > L.a || (L.runs && ahead === L.a)); L.a = s.skid ? ahead : Infinity;   // (in a skid it gathers speed the way it faces: that is over, whatever its word says)
-  const at = s.attack, off = (feetTaken(s) && !(s.skid && L.runs)) || (!!s.spin && s.look === undefined) || (!!at && !!at.spec.spin && at.phase === 'active') || this.downW > .05 || s.slip > .02 || (!!this.mocap && !this.mocapMask);
+  const at = s.attack, off = (feetTaken(s) && !(s.skid && L.runs)) || (!!s.spin && s.look === undefined) || (!!at && (!!at.spec.body || (!!at.spec.spin && at.phase === 'active'))) || this.downW > .05 || s.slip > .02 || (!!this.mocap && !this.mocapMask);
   const [sx, sy] = H && !off ? slopeFeet(this, H, vx, vy, speed) : [0, 0], under = footing(this, s, H, legs * .45 * sz);   // (section 11k: how far up a slope his feet are put; the ground under a point)
   const F = L.F, dx = (this.x - L.x) / sz, dy = (this.y - L.y) / sz, dz = this.z - L.z; let put = fresh || (!(dt > 0) && Math.abs(dx) + Math.abs(dy) > .01); L.x = this.x; L.y = this.y; L.z = this.z;
   for (let i = 0; i < 2; i++) {   // where the pose has each foot, over the ground from the root (px, py), how high over its own ground (ph)
@@ -17053,7 +17053,7 @@ const stands = (rig, P) => {
   const o = rig.o, sz = o.size || 1, G = legOf(o), a = rig.facing + rig.spin, c = Math.cos(a), n = Math.sin(a), now = rig.t; let M = rig._stF; if (!M || !(now - M.t < .1)) M = rig._stF = { t: now, f: [null, null], o: [[0, 0], [0, 0]] };
   const fade = Math.exp(-22 * (now - M.t)); M.t = now;
   for (const i of [0, 1]) {
-    const k = i ? 1 : -1, q = P['lr'[i]], e = M.o[i]; e[0] *= fade; e[1] *= fade; if (!(P.st[i] > .5)) M.f[i] = null;
+    const k = i ? 1 : -1, q = P['lr'[i]], e = M.o[i]; e[0] *= fade; e[1] *= fade; if (!(P.st[i] > .99)) M.f[i] = null;   // (from one row that has it stand to the next that does: it is let go at once, and set down when it is there)
     else {
       if (!M.f[i]) { const x = (q[0] + e[0]) * G, y = (q[1] + e[1]) * k * G; M.f[i] = [rig.x + (x * c - y * n) * sz, rig.y + (x * n + y * c) * sz]; }
       const dx = (M.f[i][0] - rig.x) / sz, dy = (M.f[i][1] - rig.y) / sz; e[0] = (dx * c + dy * n) / G - q[0]; e[1] = (dy * c - dx * n) * k / G - q[1];
@@ -17073,7 +17073,11 @@ const lay = (J, rig, P) => {
   if (P.up[0]) for (const k in J) if (k !== 'bladeDir') J[k] = [J[k][0], J[k][1], J[k][2] + P.up[0] * o.hipZ];
   if (a || p) { const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(p), sp = Math.sin(p); rig.mocapTilt = { body: [1, 0, 0, 0, 1, 0, 0, 0, 1], head: [ca * cp, -sa, -ca * sp, sa * cp, ca, -sa * sp, sp, 0, cp] }; }
 };
-const show = (J, rig, K, x) => { const P = along(own(J, rig), K, x); lay(J, rig, P); return P; };
+// the row at x. After its ease a row may say what the blade and the hands go by on the way to it, met half way ({ b, R, L }): a blade from behind his head comes up and over, not down through him
+const by = (a, m, b, u) => a.map((v, i) => v * (1 - u) * (1 - 2 * u) + m[i] * 4 * u * (1 - u) + b[i] * u * (2 * u - 1));
+const rowAt = (J, rig, K, x) => { const B = own(J, rig), P = along(B, K, x); let A = B, t0 = 0; for (const [t, Q, e = ease.inOut, way] of K) { const N = { ...B, ...Q }; if (x <= t) { if (way && t > t0) { const u = e(clamp((x - t0) / (t - t0), 0, 1)); for (const k in way) P[k] = by(A[k], way[k], N[k], u); } break; } A = N; t0 = t; } return P; };
+const show = (J, rig, K, x) => { const P = rowAt(J, rig, K, x); lay(J, rig, P); return P; };
+const whip = u => u * (.45 + .55 * u);   // (a strike that gathers speed as it comes down)
 // a row the other way round
 const PAIRS = [['L', 'R'], ['l', 'r'], ['kl', 'kr'], ['el', 'er']], flipped = P => { const Q = { ...P }, turn = (k, f) => { if (P[k]) Q[k] = f(P[k]); }; for (const [a, b] of PAIRS) { delete Q[a]; delete Q[b]; if (P[a]) Q[b] = P[a]; if (P[b]) Q[a] = P[b]; } turn('h', h => [h[0], -h[1], h[2]]); turn('t', t => [t[0], -t[1], -t[2]]); turn('g', g => [-g[0]]); turn('n', n => [n[0], -n[1]]); turn('y', y => [-y[0], y[1]]); turn('st', s => [s[1], s[0]]); return Q; };
 // the whole figure, its face, its belt and its cape with it, turned over about its middle: round the way it faces (over: 0; a: toward its right) or head over heels (over: 1; a: backward). S: its shoulders as the cape hangs from them. floor: it stands on whatever of it is lowest
@@ -17150,19 +17154,19 @@ ACTIONS.cartwheel = step(WHEEL, Math.PI / 2, 38, 0, { beats: [['over', .36], ['l
 /* ---- the blows ---- */
 const BLOWS = {
   cut: [
-    [1, { h: [-.08, 0, .76], t: [.12, .1, .95], g: [.5], n: [.2, .05], R: [-.35, .9, .1], L: [.6, 0, -.1], l: [.34, .16, .06], r: [-.42, .22, 0], b: [-.75, .55, .3], st: [0, 1] }, ease.outQuad],
+    [1, { h: [-.08, 0, .76], t: [.12, .1, .95], g: [.5], n: [.2, .05], R: [-.35, .9, .1], L: [.6, 0, -.1], l: [.34, .16, .06], r: [-.42, .22, 0], b: [-.75, .55, .3], st: [0, 1] }, ease.outQuad, { b: [.1, .95, .2] }],
     [1.35, { h: [.06, 0, .68], t: [.32, 0, 0], g: [0], n: [.3, 0], R: [.7, .8, -.1], L: [.1, .6, -.1], l: [.54, .2, 0], r: [-.46, .22, 0], b: [.72, .7, -.05], st: [1, 1] }, ease.inQuad],
-    [1.9, { h: [.18, -.02, .6], t: [.5, -.12, -1.2], g: [-.7], n: [.4, 0], R: [.62, -.5, -.2], L: [-.6, .75, 0], l: [.58, .22, 0], r: [-.56, .22, .04], b: [-.05, -.98, -.12], st: [1, 1] }, ease.outQuad],
+    [1.9, { h: [.18, -.02, .6], t: [.5, -.12, -1.2], g: [-.7], n: [.4, 0], R: [.62, -.5, -.2], L: [-.6, .75, 0], l: [.58, .22, 0], r: [-.56, .22, .04], b: [-.05, -.98, -.12], st: [1, 1] }, ease.outQuad, { b: [.98, -.15, -.1], R: [.85, .15, -.15] }],
     [2.35, { h: [.18, -.03, .6], t: [.52, -.14, -1.3], g: [-.7], n: [.4, 0], R: [.5, -.62, -.2], L: [-.62, .75, 0], l: [.58, .22, 0], r: [-.56, .22, .04], b: [-.4, -.9, -.05], st: [1, 1] }],
     [3, { h: [.02, 0, .84], t: [.22, 0, -.3], g: [-.1], n: [.25, 0], R: [.5, -.2, -.35], L: [.1, .5, -.4], l: [.34, .18, 0], r: [-.26, .22, 0], b: [.5, -.75, .3], st: [1, 0] }]],
   backcut: [
-    [1, { h: [-.02, -.04, .74], t: [.2, -.1, -1.15], g: [-.6], n: [.25, 0], R: [.3, -.62, .05], L: [.35, .1, -.5], r: [.25, .16, .1], l: [-.4, .22, 0], b: [-.55, -.8, .25], st: [1, 0] }, ease.outQuad],
-    [1.35, { h: [.08, 0, .68], t: [.3, 0, -.1], g: [0], n: [.3, 0], R: [.85, .15, -.05], L: [-.1, .7, -.1], r: [.56, .18, 0], l: [-.46, .22, 0], b: [.97, .2, .02], st: [1, 1] }, ease.inQuad],
+    [1, { h: [-.02, -.04, .74], t: [.2, -.1, -1.15], g: [-.6], n: [.25, 0], R: [.3, -.62, .05], L: [.35, .1, -.5], r: [.25, .16, .1], l: [-.4, .22, 0], b: [-.55, -.8, .25], st: [1, 0] }, ease.outQuad, { b: [.4, -.85, .3] }],
+    [1.35, { h: [.08, 0, .68], t: [.3, 0, -.1], g: [0], n: [.3, 0], R: [.85, .15, -.05], L: [-.1, .7, -.1], r: [.56, .18, 0], l: [-.46, .22, 0], b: [.97, .2, .02], st: [1, 1] }, ease.inQuad, { b: [.55, -.82, .12], R: [.75, -.35, 0] }],
     [1.9, { h: [.12, .03, .62], t: [.26, .2, 1.1], g: [.6], n: [.25, .1], R: [.2, 1, .12], L: [-.35, .8, -.15], r: [.6, .22, 0], l: [-.6, .22, .04], b: [-.25, .95, .2], st: [1, 1] }, ease.outQuad],
     [2.35, { h: [.12, .04, .62], t: [.24, .22, 1.2], g: [.6], n: [.25, .1], R: [0, 1, .18], L: [-.4, .8, -.15], r: [.6, .22, 0], l: [-.6, .22, .04], b: [-.55, .8, .28], st: [1, 1] }],
     [3, { h: [.02, 0, .84], t: [.22, 0, .3], g: [.1], n: [.25, 0], R: [.2, .6, -.35], L: [.2, .5, -.4], r: [.34, .18, 0], l: [-.26, .22, 0], b: [.5, .75, .3], st: [0, 1] }]],
   roundcut: [
-    [1, { h: [-.04, .02, .62], t: [.4, 0, 1.2], g: [.6], n: [.35, 0], R: [-.5, .8, -.1], L: [.6, -.2, -.2], l: [.32, .22, 0], r: [-.4, .28, 0], b: [-.8, .55, .1], st: [1, 1] }, ease.outQuad],
+    [1, { h: [-.04, .02, .62], t: [.4, 0, 1.2], g: [.6], n: [.35, 0], R: [-.5, .8, -.1], L: [.6, -.2, -.2], l: [.32, .22, 0], r: [-.4, .28, 0], b: [-.8, .55, .1], st: [1, 1] }, ease.outQuad, { b: [.05, .97, .1] }],
     [1.9, { h: [0, 0, .6], t: [.3, .12, .2], g: [0], n: [.25, .1], R: [.2, 1, .02], L: [-.1, .98, .1], l: [.12, .2, 0], r: [-.1, .72, .06], b: [.12, .99, -.05], sp: [-TAU] }, ease.outQuad],
     [2.4, { h: [.06, 0, .54], t: [.4, .1, .1], g: [0], n: [.35, 0], R: [.15, 1, .05], L: [-.35, .9, .1], l: [.5, .24, 0], r: [-.5, .36, 0], b: [-.15, .98, .08], sp: [-TAU] }],
     [3, { h: [.02, 0, .84], t: [.22, 0, .2], g: [.1], n: [.25, 0], R: [.25, .6, -.35], L: [.2, .5, -.4], l: [.3, .2, 0], r: [-.26, .24, 0], b: [.55, .7, .3], sp: [-TAU] }]],
@@ -17175,20 +17179,20 @@ const BLOWS = {
   lance: [
     [.7, { h: [-.08, 0, .66], t: [.3, 0, .75], g: [.35], n: [.35, 0], R: [-.5, .4, -.4], L: [.75, -.1, .05], r: [-.02, .16, .22], l: [-.42, .18, 0], b: [1, .05, .04], st: [1, 0] }, ease.outQuad],
     [1, { h: [-.04, 0, .64], t: [.36, 0, .85], g: [.4], n: [.4, 0], R: [-.55, .4, -.35], L: [.8, -.1, .05], r: [.25, .16, .26], l: [-.5, .18, 0], b: [1, .05, .02], st: [1, 0] }],
-    [1.45, { h: [.24, 0, .5], t: [.84, 0, -.8], g: [-.6], n: [.6, 0], R: [1, -.02, .3], L: [-.8, .55, .15], r: [.86, .12, 0], l: [-.84, .2, .03], b: [1, -.03, -.02], st: [1, 1] }, ease.outCubic],
-    [2.35, { h: [.26, 0, .48], t: [.88, 0, -.85], g: [-.6], n: [.6, 0], R: [1, -.02, .28], L: [-.8, .6, .2], r: [.86, .12, 0], l: [-.84, .2, .03], b: [1, -.03, -.02], st: [1, 1] }],
+    [1.45, { h: [.24, 0, .5], t: [.84, 0, -.8], g: [-.6], n: [.6, 0], R: [.72, .7, .42], L: [-.8, .55, .15], r: [.86, .12, 0], l: [-.84, .2, .03], b: [1, 0, .02], st: [1, 1] }, ease.outQuad],
+    [2.35, { h: [.26, 0, .48], t: [.88, 0, -.85], g: [-.6], n: [.6, 0], R: [.72, .72, .42], L: [-.8, .6, .2], r: [.86, .12, 0], l: [-.84, .2, .03], b: [1, 0, .02], st: [1, 1] }],
     [3, { h: [.02, 0, .84], t: [.3, 0, 0], g: [0], n: [.3, 0], R: [.5, .35, -.35], L: [.2, .4, -.4], r: [.4, .16, 0], l: [-.3, .2, 0], b: [.85, .25, .2], st: [0, 1] }]],
   skycut: [
-    [.8, { h: [0, 0, 1.04], t: [-.4, 0, .1], g: [0], n: [-.1, 0], R: [-.25, -.05, .95], L: [-.3, .1, .9], r: [-.42, .16, .5], l: [-.3, .16, .3], b: [-.85, .1, .4], two: [1], y: [0, .3], kr: [1, .2, -.3], kl: [1, .2, -.3] }, ease.outQuad],
+    [.8, { h: [0, 0, 1.04], t: [-.4, 0, .1], g: [0], n: [-.1, 0], R: [-.25, -.05, .95], L: [-.3, .1, .9], r: [-.42, .16, .5], l: [-.3, .16, .3], b: [-.85, .1, .4], two: [1], y: [0, .3], kr: [1, .2, -.3], kl: [1, .2, -.3] }, ease.outQuad, { b: [.5, .35, .8] }],
     [1, { h: [0, 0, 1.06], t: [-.5, 0, .1], g: [0], n: [-.15, 0], R: [-.3, -.05, .95], L: [-.3, .1, .9], r: [-.5, .16, .56], l: [-.36, .16, .34], b: [-.95, .1, .2], two: [1], y: [0, .35], kr: [1, .2, -.3], kl: [1, .2, -.3] }],
-    [1.5, { h: [-.06, 0, .96], t: [.85, 0, -.1], g: [0], n: [.7, 0], R: [.9, -.15, .1], L: [.8, .1, .1], r: [.42, .18, .4], l: [.26, .2, .26], b: [.8, 0, -.6], two: [1], y: [0, -.3] }, ease.outCubic],
+    [1.5, { h: [-.06, 0, .96], t: [.85, 0, -.1], g: [0], n: [.7, 0], R: [.9, -.15, .1], L: [.8, .1, .1], r: [.42, .18, .4], l: [.26, .2, .26], b: [.8, 0, -.6], two: [1], y: [0, -.3] }, whip, { b: [.15, .05, 1], R: [.6, -.12, .85], L: [.55, .05, .8] }],
     [2, { h: [-.1, 0, .9], t: [1, 0, -.1], g: [0], n: [.75, 0], R: [.75, -.15, -.25], L: [.7, .1, -.2], r: [.45, .2, .36], l: [.3, .22, .22], b: [.6, 0, -.8], two: [1], y: [0, -.3] }],
     [2.15, { h: [.02, 0, .42], t: [.98, 0, -.1], g: [0], n: [.75, 0], R: [.8, -.15, -.2], L: [.7, .1, -.2], r: [.5, .24, 0], l: [-.42, .26, 0], b: [.8, 0, -.6], two: [1], y: [0, -.2], st: [1, 1] }, ease.outQuad],
     [2.5, { h: [.02, 0, .42], t: [1, 0, -.1], g: [0], n: [.75, 0], R: [.75, -.15, -.25], L: [.7, .1, -.2], r: [.5, .24, 0], l: [-.42, .26, 0], b: [.8, 0, -.6], two: [1], y: [0, -.2], st: [1, 1] }],
     [3, { h: [0, 0, .84], t: [.25, 0, 0], g: [0], n: [.25, 0], R: [.45, .35, -.4], L: [.25, .4, -.4], r: [.3, .2, 0], l: [-.26, .22, 0], b: [.85, .3, .15], two: [0], st: [1, 0] }]],
   skewer: [
     [.6, { h: [0, 0, 1.05], t: [-.15, 0, 0], g: [0], n: [.1, 0], R: [.2, -.1, .9], L: [.2, .05, .9], r: [.1, .25, .4], l: [.05, .25, .34], b: [.1, 0, 1], two: [0] }, ease.outQuad],
-    [1, { h: [0, 0, 1.05], t: [.1, 0, 0], g: [0], n: [.3, 0], R: [.42, -.3, .5], L: [.4, -.05, .6], r: [.12, .34, .56], l: [.04, .34, .5], b: [.02, 0, -1], two: [1], kr: [.6, 1, .5], kl: [.6, 1, .5], y: [0, -.4] }],
+    [1, { h: [0, 0, 1.05], t: [.1, 0, 0], g: [0], n: [.3, 0], R: [.42, -.3, .5], L: [.4, -.05, .6], r: [.12, .34, .56], l: [.04, .34, .5], b: [.02, 0, -1], two: [1], kr: [.6, 1, .5], kl: [.6, 1, .5], y: [0, -.4] }, ease.inOut, { b: [.95, .15, .1] }],
     [2, { h: [0, 0, 1.02], t: [.28, 0, 0], g: [0], n: [.5, 0], R: [.5, -.32, .12], L: [.4, -.05, .3], r: [-.05, .36, .6], l: [-.12, .36, .54], b: [.02, 0, -1], two: [1], kr: [.6, 1, .5], kl: [.6, 1, .5], y: [0, -.5] }],
     [2.12, { h: [-.12, 0, .4], t: [.95, 0, 0], g: [0], n: [.8, 0], R: [.55, -.3, -.35], L: [.5, -.05, -.2], r: [.2, .4, 0], l: [-.3, .4, 0], b: [.06, 0, -1], two: [1], kr: [.8, 1, .5], kl: [.8, 1, .5], y: [0, -.4], cut: [.5], st: [1, 1] }, ease.outQuad],
     [2.3, { h: [-.12, 0, .4], t: [.95, 0, 0], g: [0], n: [.8, 0], R: [.55, -.3, -.35], L: [.5, -.05, -.2], r: [.2, .4, 0], l: [-.3, .4, 0], b: [.06, 0, -1], two: [1], kr: [.8, 1, .5], kl: [.8, 1, .5], y: [0, -.4], cut: [.5], st: [1, 1] }],
@@ -17196,39 +17200,39 @@ const BLOWS = {
     [2.76, { h: [-.2, 0, .86], t: [-.32, 0, .3], g: [0], n: [-.05, 0], R: [.35, .35, .55], L: [.2, .7, -.1], r: [.26, .3, 0], l: [-.34, .32, 0], b: [.35, .5, .8], two: [0], y: [0, .2], cut: [1], st: [1, 1] }, ease.outQuad],
     [3, { h: [0, 0, .86], t: [.18, 0, .1], g: [0], n: [.2, 0], R: [.35, .5, -.35], L: [.2, .5, -.4], r: [.26, .22, 0], l: [-.24, .22, 0], b: [.7, .5, .4], two: [0], y: [0, 0], cut: [1], st: [1, 0] }]],
   launcher: [
-    [.8, { h: [-.05, 0, .46], t: [.62, .1, .6], g: [.3], n: [.5, 0], R: [-.45, .6, -.45], L: [.5, .2, -.3], r: [-.3, .28, 0], l: [.4, .26, 0], b: [-.6, .5, -.45] }, ease.outQuad],
+    [.8, { h: [-.05, 0, .46], t: [.62, .1, .6], g: [.3], n: [.5, 0], R: [-.45, .6, -.45], L: [.5, .2, -.3], r: [-.3, .28, 0], l: [.4, .26, 0], b: [-.6, .5, -.45] }, ease.outQuad, { b: [.1, .75, -.6] }],
     [1, { h: [-.02, 0, .44], t: [.6, .1, .6], g: [.3], n: [.5, 0], R: [-.4, .6, -.5], L: [.5, .2, -.3], r: [-.3, .28, 0], l: [.4, .26, 0], b: [-.4, .5, -.65] }],
-    [1.4, { h: [.1, 0, .95], t: [.05, 0, -.3], g: [-.1], n: [.1, 0], R: [.8, .2, .45], L: [-.3, .6, -.4], r: [.2, .16, .35], l: [-.2, .12, .02], b: [.85, .1, .5], up: [.12] }, ease.outQuad],
+    [1.4, { h: [.1, 0, .95], t: [.05, 0, -.3], g: [-.1], n: [.1, 0], R: [.8, .2, .45], L: [-.3, .6, -.4], r: [.2, .16, .35], l: [-.2, .12, .02], b: [.85, .1, .5], up: [.12] }, whip, { b: [.62, .35, -.7], R: [.45, .45, -.55] }],
     [1.8, { h: [.04, 0, 1.12], t: [-.3, -.1, -.5], g: [-.2], n: [-.15, 0], R: [.15, .15, .98], L: [-.45, .7, -.5], r: [.3, .16, .62], l: [-.14, .12, -.08], b: [-.05, .1, 1], up: [.32], y: [0, .4] }, ease.outQuad],
     [2.3, { h: [.02, 0, 1.1], t: [-.4, -.1, -.5], g: [-.2], n: [-.2, 0], R: [-.05, .3, .95], L: [-.4, .75, -.4], r: [.32, .16, .55], l: [-.18, .12, 0], b: [-.45, .25, .85], up: [.28], y: [0, .3] }],
     [3, { h: [0, 0, .8], t: [.25, 0, 0], g: [0], n: [.25, 0], R: [.4, .5, -.2], L: [.1, .6, -.4], r: [.25, .22, 0], l: [-.2, .24, 0], b: [.75, .4, .4], up: [0] }]],
   cleave: [
-    [.6, { h: [-.1, 0, .94], t: [-.3, 0, .15], g: [0], n: [-.05, 0], R: [-.05, -.1, .98], L: [-.05, .1, .9], l: [.22, .16, .2], r: [-.16, .2, 0], b: [-.7, .1, .7], two: [1], y: [0, .2], st: [0, 1] }, ease.outQuad],
+    [.6, { h: [-.1, 0, .94], t: [-.3, 0, .15], g: [0], n: [-.05, 0], R: [-.05, -.1, .98], L: [-.05, .1, .9], l: [.22, .16, .2], r: [-.16, .2, 0], b: [-.7, .1, .7], two: [1], y: [0, .2], st: [0, 1] }, ease.outQuad, { b: [.6, .35, .75] }],
     [1, { h: [-.14, 0, .92], t: [-.46, 0, .15], g: [0], n: [-.1, 0], R: [-.2, -.1, .98], L: [-.2, .1, .9], l: [.34, .16, .3], r: [-.16, .2, 0], b: [-.97, .1, .1], two: [1], y: [0, .3], st: [0, 1] }],
-    [1.55, { h: [.2, 0, .52], t: [1.02, 0, -.1], g: [0], n: [.8, 0], R: [.95, -.15, .1], L: [.8, 0, .1], l: [.68, .22, 0], r: [-.56, .24, 0], b: [.8, 0, -.6], two: [1], y: [0, -.2], st: [1, 1] }, ease.outCubic],
+    [1.55, { h: [.2, 0, .52], t: [1.02, 0, -.1], g: [0], n: [.8, 0], R: [.95, -.15, .1], L: [.8, 0, .1], l: [.68, .22, 0], r: [-.56, .24, 0], b: [.8, 0, -.6], two: [1], y: [0, -.2], st: [1, 1] }, whip, { b: [.15, .05, 1], R: [.62, -.12, .85], L: [.58, .05, .8] }],
     [2.4, { h: [.18, 0, .46], t: [1.12, 0, -.1], g: [0], n: [.85, 0], R: [.85, -.15, -.1], L: [.8, 0, 0], l: [.68, .22, 0], r: [-.56, .24, 0], b: [.75, 0, -.66], two: [1], y: [0, -.2], st: [1, 1] }],
     [3, { h: [0, 0, .82], t: [.32, 0, 0], g: [0], n: [.3, 0], R: [.5, .3, -.4], L: [.3, .35, -.4], l: [.36, .2, 0], r: [-.3, .22, 0], b: [.85, .25, .1], two: [0], st: [1, 0] }]],
   lead: [
     [1, { h: [-.04, 0, .82], t: [.2, 0, -.1], g: [0], n: [.25, 0], L: [.2, .1, .1], R: [.3, -.2, .2], l: [.2, .16, .12], r: [-.3, .2, 0], st: [0, 1] }],
-    [1.6, { h: [.2, 0, .76], t: [.34, 0, 1.05], g: [.6], n: [.3, 0], L: [1, .1, .15], R: [.3, -.25, .25], l: [.62, .12, 0], r: [-.5, .2, .03], st: [1, 1] }, ease.outCubic],
-    [2.2, { h: [.2, 0, .76], t: [.34, 0, 1.05], g: [.6], n: [.3, 0], L: [1, .1, .13], R: [.3, -.25, .25], l: [.62, .12, 0], r: [-.5, .2, .03], st: [1, 1] }],
+    [1.6, { h: [.24, 0, .74], t: [.36, 0, 1.15], g: [.7], n: [.3, 0], L: [.45, .95, .42], R: [.35, -.25, .2], l: [.68, .12, 0], r: [-.54, .2, .03], st: [1, 1] }, ease.outQuad],
+    [2.2, { h: [.24, 0, .74], t: [.36, 0, 1.15], g: [.7], n: [.3, 0], L: [.45, .95, .4], R: [.35, -.25, .2], l: [.68, .12, 0], r: [-.54, .2, .03], st: [1, 1] }],
     [3, { h: [.04, 0, .86], t: [.2, 0, .3], g: [.15], n: [.25, 0], L: [.45, -.05, .15], R: [.3, -.2, .15], l: [.36, .16, 0], r: [-.26, .2, 0], st: [1, 1] }]],
   straight: [
     [1, { h: [-.06, 0, .8], t: [.15, 0, .55], g: [.4], n: [.25, 0], L: [.55, -.1, .15], R: [-.1, .4, .1], l: [.36, .16, 0], r: [-.4, .2, 0], st: [1, 1] }],
-    [1.6, { h: [.24, 0, .7], t: [.5, 0, -1.05], g: [-.7], n: [.4, 0], L: [.1, -.1, .25], R: [1, .05, .2], l: [.5, .18, 0], r: [-.62, .16, .08], st: [1, 1] }, ease.outCubic],
-    [2.25, { h: [.25, 0, .69], t: [.52, 0, -1.1], g: [-.7], n: [.4, 0], L: [.1, -.1, .25], R: [1, .05, .18], l: [.5, .18, 0], r: [-.62, .16, .08], st: [1, 1] }],
+    [1.6, { h: [.26, 0, .7], t: [.5, 0, -1.15], g: [-.8], n: [.4, 0], L: [.2, -.1, .2], R: [.45, .95, .5], l: [.5, .18, 0], r: [-.62, .16, .08], st: [1, 1] }, ease.outQuad],
+    [2.25, { h: [.27, 0, .69], t: [.52, 0, -1.2], g: [-.8], n: [.4, 0], L: [.2, -.1, .2], R: [.45, .95, .48], l: [.5, .18, 0], r: [-.62, .16, .08], st: [1, 1] }],
     [3, { h: [.04, 0, .86], t: [.2, 0, .2], g: [.1], n: [.25, 0], L: [.45, -.05, .15], R: [.3, -.15, .1], l: [.36, .16, 0], r: [-.26, .2, 0], st: [1, 0] }]],
   swing: [
     [1, { h: [-.05, .02, .74], t: [.2, .25, .9], g: [.5], n: [.25, .1], L: [.45, -.1, .2], R: [-.35, .95, .05], l: [.36, .18, 0], r: [-.36, .24, 0], st: [1, 1] }, ease.outQuad],
     [1.4, { h: [.12, 0, .72], t: [.25, 0, -.2], g: [-.1], n: [.25, 0], L: [.3, .1, .2], R: [.6, .8, .2], er: [-.3, 1, .3], l: [.44, .18, 0], r: [-.4, .22, .04], st: [1, 1] }, ease.inQuad],
-    [2, { h: [.2, -.04, .7], t: [.3, -.25, -1.3], g: [-.8], n: [.3, -.15], L: [-.3, .4, .1], R: [.8, .1, .2], er: [-.3, 1, .3], l: [.46, .18, 0], r: [-.5, .2, .1], st: [1, 0] }, ease.outQuad],
-    [2.3, { h: [.2, -.05, .7], t: [.3, -.28, -1.45], g: [-.8], n: [.3, -.15], L: [-.35, .4, .1], R: [.75, -.1, .15], er: [-.3, 1, .3], l: [.46, .18, 0], r: [-.5, .2, .1], st: [1, 0] }],
+    [2, { h: [.2, -.04, .7], t: [.3, -.25, -1.3], g: [-.8], n: [.3, -.15], L: [-.3, .4, .1], R: [.62, .62, .2], er: [-.3, 1, .3], l: [.46, .18, 0], r: [-.5, .2, .1], st: [1, 0] }, ease.outQuad],
+    [2.3, { h: [.2, -.05, .7], t: [.3, -.28, -1.45], g: [-.8], n: [.3, -.15], L: [-.35, .4, .1], R: [.62, .35, .15], er: [-.3, 1, .3], l: [.46, .18, 0], r: [-.5, .2, .1], st: [1, 0] }],
     [3, { h: [.04, 0, .86], t: [.2, 0, .2], g: [.1], n: [.25, 0], L: [.45, -.05, .15], R: [.3, -.15, .1], l: [.36, .16, 0], r: [-.26, .2, 0], st: [1, 0] }]],
   wallop: [
     [.6, { h: [-.14, .04, .64], t: [.1, .3, 1.25], g: [.8], n: [.2, .15], L: [.8, -.1, .1], R: [-.75, .7, .25], l: [.5, .2, 0], r: [-.45, .26, 0], st: [1, 1] }, ease.outQuad],
     [1, { h: [-.18, .05, .6], t: [.05, .35, 1.4], g: [.85], n: [.2, .15], L: [.85, -.1, .1], R: [-.85, .65, .3], l: [.5, .2, 0], r: [-.45, .26, 0], st: [1, 1] }],
-    [1.6, { h: [.34, 0, .62], t: [.72, -.1, -1.15], g: [-.9], n: [.55, 0], L: [-.6, .6, -.1], R: [1, .2, .25], l: [.62, .2, 0], r: [-.6, .2, .2], st: [1, 0] }, ease.outCubic],
-    [2.3, { h: [.36, -.04, .56], t: [.9, -.2, -1.6], g: [-1], n: [.7, -.1], L: [-.7, .6, .1], R: [.85, -.25, .1], l: [.62, .2, 0], r: [-.5, .3, .22], st: [1, 0] }],
+    [1.6, { h: [.34, 0, .62], t: [.72, -.1, -1.15], g: [-.9], n: [.55, 0], L: [-.6, .6, -.1], R: [.5, .95, .55], l: [.62, .2, 0], r: [-.6, .2, .2], st: [1, 0] }, u => u * (.8 + .2 * u), { R: [.1, 1.15, .5] }],
+    [2.3, { h: [.36, -.04, .56], t: [.9, -.2, -1.6], g: [-1], n: [.7, -.1], L: [-.7, .6, .1], R: [.7, .5, 0], l: [.62, .2, 0], r: [-.5, .3, .22], st: [1, 0] }],
     [3, { h: [.06, 0, .84], t: [.3, 0, 0], g: [0], n: [.3, 0], L: [.4, 0, .1], R: [.3, .1, 0], l: [.36, .18, 0], r: [-.26, .22, 0], st: [1, 0] }]],
   boot: [
     [1, { h: [-.02, 0, .92], t: [.1, 0, .2], g: [.1], n: [.2, 0], L: [.4, .3, 0], R: [-.2, .6, -.2], r: [.26, .12, .62], l: [-.1, .12, 0], b: [-.3, .85, -.3], st: [1, 0], kr: [1, .1, .9] }, ease.outQuad],
@@ -17253,12 +17257,12 @@ const BLOWS = {
     [3, { h: [.02, 0, .84], t: [.22, 0, 0], g: [0], n: [.25, 0], L: [.4, .1, .1], R: [.3, .1, 0], r: [.3, .18, 0], l: [-.2, .2, 0], b: [.75, .4, .3], sp: [-TAU] }]],
   dashcut: [
     [.8, { h: [-.04, 0, .5], t: [.8, 0, -.7], g: [-.3], n: [.7, 0], R: [.55, -.55, -.2], L: [.1, .6, -.3], r: [.3, .18, 0], l: [-.5, .2, 0], b: [-.35, -.85, .2] }, ease.outQuad],
-    [1.12, { h: [.08, 0, .5], t: [1.2, 0, .1], g: [0], n: [1.05, 0], R: [.35, .85, .1], L: [.2, .9, .15], r: [.7, .16, .04], l: [-.85, .16, .1], b: [.45, .88, .05] }, ease.outCubic],
+    [1.18, { h: [.08, 0, .5], t: [1.2, 0, .1], g: [0], n: [1.05, 0], R: [.35, .85, .1], L: [.2, .9, .15], r: [.7, .16, .04], l: [-.85, .16, .1], b: [.45, .88, .05] }, ease.outQuad, { b: [.9, -.4, .12] }],
     [2, { h: [.1, 0, .46], t: [1.3, 0, .35], g: [.1], n: [1.1, 0], R: [-.1, 1, .15], L: [-.1, .98, .2], r: [.78, .18, .02], l: [-.86, .18, .08], b: [-.3, .95, .12] }],
     [2.35, { h: [-.12, 0, .44], t: [.7, .1, .7], g: [.4], n: [.55, 0], R: [-.5, .85, .3], L: [.55, .7, -.1], r: [.72, .3, 0], l: [-.36, .34, 0], b: [-.75, .6, .35] }, ease.outQuad],
     [3, { h: [0, 0, .84], t: [.22, 0, .1], g: [0], n: [.25, 0], R: [.3, .5, -.35], L: [.2, .5, -.4], r: [.3, .2, 0], l: [-.24, .22, 0], b: [.6, .6, .3] }]]
 };
-/** E.BLOWS: the blows drawn with the whole body, by name: { name: [[when, row, ease], ...] }, when 0 to 1 through the wind-up, 1 to 2 the strike, 2 to 3 the recovery (section 27). A move of E.MOVES that says body: 'name' is
+/** E.BLOWS: the blows drawn with the whole body, by name: { name: [[when, row, ease, by], ...] }, when 0 to 1 through the wind-up, 1 to 2 the strike, 2 to 3 the recovery (section 27). A move of E.MOVES that says body: 'name' is
  *  drawn by it: a game may add its own */
 E.BLOWS = BLOWS;
 // the moves they are of: another's shape for whoever reads that (a figure that hangs, swims or climbs, another rig's), with times of their own; far, arc: how far from its middle it strikes, world units, and how far to either side of ahead, radians
@@ -17269,14 +17273,20 @@ blow('skycut', 'twohand', { wind: .13, active: .12, recover: .26, lunge: 1, fall
 blow('lead', 'jab', { wind: .04, active: .07, recover: .15, far: 19, arc: .7 }); blow('straight', 'cross', { wind: .06, active: .08, recover: .18, far: 20, arc: .7 }); blow('swing', 'hook', { wind: .09, active: .11, recover: .22, far: 18, arc: 1.1 }); blow('wallop', 'haymaker', { wind: .26, active: .11, recover: .34, far: 21, arc: .9 });
 blow('boot', 'kick', { wind: .08, active: .1, recover: .26, far: 20, arc: .6 }); blow('legsweep', 'sweep', { wind: .1, active: .26, recover: .24, far: 19, arc: Math.PI }); blow('skykick', 'flyingkick', { wind: .08, active: .26, recover: .2, hop: 0, falls: true, far: 19, arc: .8 }); blow('wheelkick', 'roundhouse', { wind: .1, active: .24, recover: .26, far: 20, arc: Math.PI });
 blow('risesweep', 'sweep', { wind: .16, active: .26, recover: .24, far: 19, arc: Math.PI }); blow('dashcut', 'slash', { wind: .07, active: .24, recover: .28, far: 20, arc: Math.PI });
+// between two steps of a tip as fast as these, the ribbon's points in between, on the arc it went (null: further than any swing: the figure was put somewhere else)
+HOOKS.swept = (rig, p, b, t) => {
+  const at = q => [rig.x + q[0], rig.y + q[1], rig.z + q[2]], B = at(b), T = at(t), far = V3.len(V3.sub(T, p.t)) / rig.o.size; if (far > 75) return null;
+  const v0 = V3.sub(p.t, p.b), v1 = V3.sub(T, B), l0 = V3.len(v0), l1 = V3.len(v1), n = Math.min(6, Math.ceil(far / 9)), out = [];
+  for (let i = 1; i < n; i++) { const u = i / n, c = V3.lerp(p.b, B, u); out.push({ b: c, t: V3.add(c, V3.mul(V3.norm(V3.lerp(v0, v1, u)), lerp(l0, l1, u))), o: V3.lerp(p.o, [rig.x, rig.y, rig.z], u), age: p.age * (1 - u), w: p.w }); } return out;
+};
 const PHASES = ['wind', 'active', 'recover'], shuts = s => !!(s.hang || s.climb || s.pole || s.swim || s.crawl === true || s.sit || s.seat || s.slide || s.down > 0 || s.hurt || s.wallslide || (s.swing !== undefined && s.swing !== null && s.swing !== false));
 // a blow's entry: shown by HOOKS.blow while the state's attack is one of them (in the water, on a hold, on a seat, in a flinch the older shape is seen)
 const BLOW = { beats: PHASES.map(p => [p, 1]), rank: 'move', fade: .035, out: .13, drawn: true,
   pose(J, w, rig, A) {
-    const at = A.s.attack, K = at && E.BLOWS[at.spec.body]; if (!K) return; let x = PHASES.indexOf(at.phase) + clamp(+at.u || 0, 0, 1); if (at.spec.falls && x > 1 && x < 2.12 && !A.s.air) x = 2.12;   // (come down: it stands in it)
-    const P = along(own(J, rig), K, x); if (P.up[0]) P.up = [P.up[0] * (1 - (rig._airW || 0))]; lay(J, rig, P); rig._smear = null; if (at.spec.body === 'risesweep') rig.downW = (rig.downW || 0) * clamp(1 - x * 1.4, 0, 1);
+    const at = A.s.attack, K = at && E.BLOWS[at.spec.body]; if (!K) return; let x = PHASES.indexOf(A.beat) + A.u; if (at.spec.falls && x > 1) x = A.s.air ? Math.min(x, 2) : Math.max(x, 2.12);   // (one that lasts until it lands: held in the air, and come down it stands in it)
+    const P = rowAt(J, rig, K, x); if (P.up[0]) P.up = [P.up[0] * (1 - (rig._airW || 0))]; lay(J, rig, P); if (at.spec.body === 'risesweep') rig.downW = (rig.downW || 0) * clamp(1 - x * 1.4, 0, 1);
   } };
-HOOKS.blow = (rig, s, name) => { const at = s.attack, n = at.spec && at.spec.body; if (n && E.BLOWS[n] && PHASES.includes(at.phase) && !shuts(s)) name('blow ' + n, BLOW, n, at.phase, clamp(+at.u || 0, 0, 1), 1, false); };
+HOOKS.blow = (rig, s, name) => { const at = s.attack, n = at.spec && at.spec.body; if (n && E.BLOWS[n] && PHASES.includes(at.phase) && !shuts(s)) name('blow ' + n + (at.spec.falls && at.phase !== 'wind' && !s.air ? ' down' : ''), BLOW, n, at.phase, clamp(+at.u || 0, 0, 1), 1, false); };   // (landed: a slot of its own, so it rises out of the last picture in the air)
 /** hold the swing at the end of a phase ('wind': drawn back, for as long as a button is held; 'active': a cut in the air, until it lands), or let it go on (nothing). Returns the attack */
 Attack.prototype.hold = function (phase = null) { this._held = phase; return this; };
 /** on to the follow-through now, whatever was left of the strike: a cut in the air has landed. Returns the attack */
@@ -17284,7 +17294,7 @@ Attack.prototype.follow = function () { if (this.phase && this.phase !== 'recove
 
 // what a blow is by how he stands, with a blade and with bare hands; and what goes with each: lunge, hop: a speed ahead and up for his body, world units a second; pace: the share of his own he keeps meanwhile
 const STANDS = { blade: { down: 'risesweep', air: 'skycut', drop: 'skewer', run: 'lance', crouch: 'launcher', held: 'cleave', stand: ['cut', 'backcut', 'roundcut'] }, fists: { down: 'risesweep', air: 'skykick', drop: 'skykick', run: 'boot', crouch: 'legsweep', held: 'wallop', stand: ['lead', 'straight', 'swing', 'wheelkick'] } };
-const GIVES = { cut: { lunge: 70, pace: .3 }, backcut: { lunge: 70, pace: .3 }, roundcut: { lunge: 40, spin: true, pace: .3 }, lance: { lunge: 200 }, launcher: { lunge: 30, hop: 190 }, cleave: { lunge: 110 }, skycut: { pace: 1 }, skewer: { drop: 380, spin: true }, lead: { lunge: 60, pace: .3 }, straight: { lunge: 80, pace: .3 }, swing: { lunge: 60, pace: .3 }, wallop: { lunge: 140 }, boot: { lunge: 150 }, legsweep: { spin: true }, skykick: { lunge: 120, pace: 1 }, wheelkick: { lunge: 50, spin: true }, risesweep: { spin: true } };
+const GIVES = { cut: { lunge: 100, pace: .3 }, backcut: { lunge: 100, pace: .3 }, roundcut: { lunge: 60, spin: true, pace: .3 }, lance: { lunge: 200 }, launcher: { lunge: 30, hop: 190 }, cleave: { lunge: 110 }, skycut: { pace: 1 }, skewer: { drop: 380, spin: true }, lead: { lunge: 60, pace: .3 }, straight: { lunge: 80, pace: .3 }, swing: { lunge: 60, pace: .3 }, wallop: { lunge: 140 }, boot: { lunge: 150 }, legsweep: { spin: true }, skykick: { lunge: 120, pace: 1 }, wheelkick: { lunge: 50, spin: true }, risesweep: { spin: true } };
 /** E.strikeFor(who, o): the blow for how somebody stands, asked as the attack is pressed (section 27): { move: its name in E.MOVES, by: 'stand' | 'run' | 'crouch' | 'held' | 'air' | 'drop' | 'down', lunge, hop, drop: a speed ahead, up and down to give its body,
  *  spin: it strikes all about it, falls: it lasts until it lands, pace: the share of its own speed it keeps, far, arc: how far it reaches and how wide }. who: an E.Mover, or a rig's state ({ air, crouch, vx, vy, sprint, flip, down }). o: { armed: false for bare hands (left out: a
  *  blade that is put away), held: it was held and wound up, crouch: the crouch button in the air, n: which blow of a chain this is (0, 1, ...), close: the chain's last, run: the speed that is a run } */
@@ -17305,7 +17315,7 @@ ACTIONS.coil = { beats: [['wound', .5]], stay: true, rank: 'work', fade: .07, ou
     for (const f of ['l', 'r']) P[f] = V3.lerp(P[f], [B[f][0], B[f][1] * 1.2, B[f][2]], go); P.h = [P.h[0] + q, P.h[1] + z, P.h[2] + .12 * go]; P.R = [P.R[0], P.R[1], P.R[2] + z * 2]; lay(J, rig, P);
   } };
 const LOW = k => both([.28, .42, -.62], { h: [-.06, 0, .56 - .06 * k], t: [.5 + .18 * k, 0, 0], g: [0], n: [.62 + .2 * k, 0], b: [.35, .92, -.1], er: [-.2, 1, .1], el: [-.2, 1, .1], kr: [.9, .8, .4], kl: [.9, .8, .4], y: [0, -.25] }, [.06, .4, 0]);
-const OPEN = both([-.35, .95, .28], { h: [.06, 0, .98], t: [-.42, 0, 0], g: [0], n: [-.5, 0], b: [-.3, .85, .45], er: [-.4, .8, -.6], el: [-.4, .8, -.6], y: [0, .6] }, [.02, .5, 0]);
+const OPEN = both([-.35, .95, .28], { h: [.06, 0, .98], t: [-.42, 0, 0], g: [0], n: [-.5, 0], b: [.1, .75, .65], er: [-.4, .8, -.6], el: [-.4, .8, -.6], y: [0, .6] }, [.02, .5, 0]);
 const shaking = (rig, P, k) => { const a = rig.t; P.h = [P.h[0] + .014 * k * Math.sin(a * 83), P.h[1] + .02 * k * Math.sin(a * 67), P.h[2]]; P.t = [P.t[0] + .03 * k * Math.sin(a * 59), P.t[1] + .035 * k * Math.sin(a * 73), P.t[2]]; for (const s of ['R', 'L']) P[s] = [P[s][0], P[s][1] + .05 * k * Math.sin(a * 91 + (s === 'R' ? 2 : 0)), P[s][2] + .05 * k * Math.sin(a * 77)]; };
 ACTIONS.gather = { beats: [['gather', .6]], stay: true, rank: 'work', fade: .1, out: .06, word: v => typeof v === 'number' ? v : {},
   pose(J, w, rig, A) { const P = along(own(J, rig), [[0, LOW(A.all)]], 1); shaking(rig, P, .35 + .9 * A.all); lay(J, rig, P); rig.expr = rig.expr || 'angry'; } };
@@ -17321,9 +17331,10 @@ ACTIONS.kindle = { beats: [['lay', .16], ['run', .34], ['lit', .26], ['lower', .
     const P = along(B, [[.16, hold], [.52, hold], [.66, up, ease.outQuad], [.8, up], [1, { ...B }]], A.all); lay(J, rig, P);
     const s = k === 'lay' ? 0 : k === 'run' ? ease.inOut(A.u) : 1, on = k === 'lay' ? ease.inOut(A.u) : k === 'run' ? 1 : k === 'lit' ? 1 - clamp(A.u * 3, 0, 1) : 0; if (on > 0) { const p = V3.add(J.handR, V3.mul(V3.norm(J.bladeDir), lerp(1.8, (o.bladeLen || 11) * .96, s))); limb(J, o, 0, V3.lerp(J.handL, p, on), [-.1, -1, -.5]); }
   } };
-ACTIONS.taunt = { beats: [['out', .3], ['in', .28], ['wait', .22]], loop: true, rank: 'work', fade: .12, out: .14, until: 'move jump crouch', word: true,
+const CALLS = { out: u => lerp(.25, 1, ease.inOut(u)), in: u => 1 - ease.outQuad(u), again: u => .85 * ease.inOut(u), back: u => lerp(.85, .25, ease.outQuad(u)), wait: () => .25 };   // (how far the calling arm is out, by the beat)
+ACTIONS.taunt = { beats: [['out', .24], ['in', .18], ['again', .16], ['back', .18], ['wait', .34]], loop: true, rank: 'work', fade: .12, out: .14, until: 'move jump crouch', word: true,
   pose(J, w, rig, A) {
-    const s = A.beat === 'out' ? ease.inOut(A.u) : A.beat === 'in' ? 1 - ease.outQuad(A.u) : 0, P = along(own(J, rig), [[0, { h: [-.03, .1, .95], t: [-.2, .1, .45], g: [.35], n: [-.12, -.12], R: [.15, .42, .28], L: [lerp(.4, .95, s), lerp(.12, .02, s), lerp(.36, -.06, s)], er: [.3, 1, -1], el: [-.1, .9, -.9], l: [.36, .24, 0], r: [-.12, .16, 0], b: [-.88, -.1, .42], y: [-.25, .12 + .1 * s] }]], 1); lay(J, rig, P); rig.expr = rig.expr || 'smile';
+    const s = CALLS[A.beat](A.u), P = along(own(J, rig), [[0, { h: [-.05 + .03 * s, .1, .94], t: [-.24 + .1 * s, .1, .45], g: [.35], n: [-.14 + .12 * s, -.12], R: [.15, .42, .28], L: [lerp(.3, .92, s), lerp(.32, .46, s), lerp(.5, .05, s)], er: [.3, 1, -1], el: [.1, .5, -1], l: [.4, .24, 0], r: [-.14, .18, 0], b: [-.88, -.1, .42], y: [-.2, .16 - .1 * s] }]], 1); lay(J, rig, P); rig.expr = rig.expr || 'smile';
   } };
 ACTIONS.pullFree = { beats: [['stuck', .1], ['heave', .12], ['free', .06], ['up', .1]], rank: 'move', fade: .05, out: .14, cancel: ['up'], word: v => typeof v === 'number' ? v : {}, pose(J, w, rig, A) { show(J, rig, BLOWS.skewer, 2.12 + .88 * A.all); } };
 /** charging: low and long behind its left shoulder at a run, the blade arm thrown back; the legs go by the walk's own clock */
@@ -17366,7 +17377,7 @@ ACTIONS.wallFlip = { beats: [['run', .1], ['plant', .09], ['over', .44], ['land'
     return Object.assign(p, { state: Object.assign(st, beat === 'run' ? { sprint: true, air: u > .5 } : beat === 'land' ? { land: u < .3 ? .8 : 0 } : { air: true }) });
   },
   pose(J, w, rig, A) {
-    const u = A.u, b = A.beat, S = J.shC; if (b === 'land') { show(J, rig, LANDED, u); return; } if (b !== 'over') { show(J, rig, PLANT, b === 'run' ? u * .4 : .4 + .6 * u); return; }
+    const u = A.u, b = A.beat, S = J.shC; if (b === 'land') { show(J, rig, [[0, OVER[OVER.length - 1][1]], ...LANDED], u); return; } if (b !== 'over') { show(J, rig, PLANT, b === 'run' ? u * .4 : .4 + .6 * u); return; }
     show(J, rig, [PLANT[1].slice(0, 2).map((v, i) => i ? v : 0), ...OVER], u); const x = clamp((u - .04) / .84, 0, 1); if (x > 0 && x < 1) turned(J, rig, TAU * (x + ease.inOut(x)) / 2, 1, S);
   } };
 
@@ -17405,10 +17416,9 @@ Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
 Mover.prototype.strike = function (o = {}) {
   const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (B && B.phase && B.phase !== 'recover') return null; if (!down && (A ? !A.canCancel || A.name === 'climbUp' : !(onFeet(this) || inAir(this)))) return null;
   if (this.charge && !this._cgN && !down && this.onGround && this.sprinting && !A) { this._cgO = o; return null; }   // (at a sprint, with the charge: held, the button is that; let go, it is the thrust)
-  const S = o.move ? Object.assign(E.strikeFor(this, o), { move: o.move, far: 20, arc: 1, falls: false }, GIVES[o.move], E.MOVES[o.move] && { far: E.MOVES[o.move].far || 20, arc: E.MOVES[o.move].arc || 1, falls: !!E.MOVES[o.move].falls }) : E.strikeFor(this, Object.assign({ n: this._skT > 0 ? this._skN : 0 }, o)), c = Math.cos(this.facing), s = Math.sin(this.facing), v = S.lunge;
+  const S = o.move ? Object.assign(E.strikeFor(this, o), { move: o.move, far: 20, arc: 1, falls: false }, GIVES[o.move], E.MOVES[o.move] && { far: E.MOVES[o.move].far || 20, arc: E.MOVES[o.move].arc || 1, falls: !!E.MOVES[o.move].falls }) : E.strikeFor(this, Object.assign({ n: this._skT > 0 ? this._skN : 0 }, o));
   if (down) { if (A) A.cancel(); this.action = this._knUp = null; this.downed = false; this.stun = 0; this.mercy = Math.max(this.mercy, .45); this.vx = this.vy = 0; } else if (A) this._letGo(); if (this.trick && this._acEnd) this._acEnd(); this._skN = S.by === 'stand' ? S.n + 1 : 0; this._skT = 9; this.crouch = this.sprinting = false; this.rolling = 0;
-  if (v) { const k = Math.max(v, this.onGround ? 0 : this.vx * c + this.vy * s); this.vx = c * k; this.vy = s * k; } if (S.hop) { this.vz = S.hop; this.onGround = false; this._peak = this.z; this._jb = this._coy = 0; }
-  const N = new Attack(S.move); N.start(); this._skS = S;
+  const N = new Attack(S.move); N.start(); if (S.by === 'held') N.t = N.spec.wind * .5; this._skS = S;   // (held: it is half wound up already)
   /** blow: the E.Attack of its strike (hero.strike, section 27) while it lasts, or null: its phase, its spec (far, arc) and what it has hit */
   this.blow = N; return N;
 };
@@ -17442,10 +17452,14 @@ Object.assign(Mover.prototype, {
   _skPost(dt) {
     const B = this.blow, S = this._skS; if (held(this) || (this.action && !this.action.done)) { B.cancel(); this.blow = null; return; }
     if (S.falls) { if (!this.onGround) B.hold('active'); else { B.hold(); if (B.phase === 'wind') B.t = Math.max(B.t, B.spec.wind); else if (B.phase === 'active' && B.u >= (B.spec.hitAt || 0)) B.follow(); } }
-    if (B.update(dt) === 'active' && S.drop && !this.onGround) { this.vz = Math.min(this.vz, -S.drop); this.vx *= .2; this.vy *= .2; } if (!B.phase) { this.blow = null; this._skT = val(this.chainWait, .3); }
+    if (B.update(dt) === 'active') {   // (its strike begins: what goes with it)
+      const c = Math.cos(this.facing), s = Math.sin(this.facing), k = Math.max(S.lunge, this.vx * c + this.vy * s); if (S.lunge) { this.vx = c * k; this.vy = s * k; }
+      if (S.hop && this.onGround) { this.vz = S.hop; this.onGround = false; this._peak = this.z; this._jb = this._coy = 0; } if (S.drop && !this.onGround) { this.vz = Math.min(this.vz, -S.drop); this.vx *= .2; this.vy *= .2; }
+    }
+    if (!B.phase) { this.blow = null; this._skT = val(this.chainWait, .3); }
   },
   // the share of its speeds a blow leaves it (update's), and what its rig is told
-  _skShare() { return this.blow.phase === 'recover' ? .5 : this.onGround ? this._skS.pace : 1; },
+  _skShare() { const p = this.blow.phase, S = this._skS; return p === 'recover' ? .5 : !this.onGround || (p === 'wind' && S.by === 'run') ? 1 : S.pace; },
   _skRig(extra) { return Object.assign(this.charging ? { charging: true, sprint: true, crouch: false } : {}, this._cgJ > 0 && { jolt: 1, joltFrom: 0 }, this.blow && this.blow.phase && !(extra && extra.attack) && { attack: this.blow.state }); },
   // nothing left of it (respawn's)
   _skEnd() { this.blow = null; this.charging = false; this._cgO = this._qsQ = null; this._qsN = 0; this._qsW = this._qsT = this._skT = this._cgJ = 0; }
