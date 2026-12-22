@@ -31,6 +31,8 @@ X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; const keg =
 const order = [], go = [() => { m.alive = false; }, () => { up.dead = true; }, () => { X.reviveHero(q); far(); }, () => { mine.dead = true; }, () => { ED.drops.length = 0; }, () => { keg.dead = true; }, () => { lid.dead = true; }];
 for (const f of go) { G.put(h, x, y, 0); await G.step(1); order.push(says(h).replace('{key:interact} ', '').replace(/ .*/, '')); f(); await G.step(60); } order.push(says(h));
 check(JSON.stringify(order) === JSON.stringify(['Execute', 'climb', 'Raise', 'mine', 'Pick', 'Lift', 'lid', '']), 'first a foe to be had, then a fallen friend, what he holds, an item, a keg, and then the rest', order);
+none(); far(); const mid = G.thing('keg', x + 9, y); await stand(); await tap(G, h); await G.step(70); const up2 = [says(h), !!h.act && h.act.holds === mid]; X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; await G.step(1); const fell = says(h); await tap(G, h, 'interact', 20); const kneels = [!!h.act && !!h.act.on && h.act.on.raise, !mid.heldBy && !mid.dead && mid.solid]; X.reviveHero(q); far(); await G.step(10);
+check(/Throw/.test(up2[0]) && up2[1] && /Raise/.test(fell) && kneels[0] && kneels[1], 'with a keg in his hands as well: he sets it down for him', [up2, fell, kneels]);
 
 // ---------- a fight, and a foe who slips away ----------
 none(); chest(0, 10, { text: 'lid' }); const f = G.foe('husk', x + 60, y); await stand(); const hot = says(h); f.ai.aware = false; await G.step(2); const calm = says(h); f.ai.aware = true; f.x = x + 95; await G.step(2); const off = says(h);

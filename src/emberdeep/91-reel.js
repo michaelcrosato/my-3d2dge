@@ -10,6 +10,7 @@
  *     prep: (L, h, c) => {} after he stands (packs made aware, a wave number),
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
+ *     hands: ['chests'] or true: what hands find in a depth stands here too, by its name or all of it (17-hands.js mayPlace; left out: none),
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip), visit (the clip's own, its moment at the scene's) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })

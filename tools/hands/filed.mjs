@@ -40,7 +40,17 @@ S(AC).say('SMP_hop', own, 0, ['yes', 3]); await run(.6); S(AC).say('SMP_hop', ow
 // ---------- a floor that falls, an ally ----------
 const planks = X => use(X, 'SMP_planks').thing, row = planks(H).row, floors = () => all.map(X => row.map(([a, b]) => X.ED.L.map.floorTags[b * X.ED.L.map.w + a]).join()); const span = floors(); await put(me, planks(A).x - 10, planks(A).y); key(AC, true); await run(.1); key(AC, false); await wait(() => floors().every(f => f === 'pit,pit'), 3);
 check(span.every(f => f === 'span,span') && floors().every(f => f === 'pit,pit') && all.every(X => planks(X).gone === 2), 'the planks he kicks go one by one, and the floor with them on every copy', [span, floors()]);
-S(HC).dog(H.ED.heroes[0], lid(H).x + 30, lid(H).y); await run(1); const dogs = all.map(X => X.ED.allies.filter(a => a.kind === 'SMP_dog')); check(dogs.every(d => d.length === 1) && dogs[2][0].tail > .2, 'an ally of the part\'s is on every copy, with its own record', dogs.map(d => d.map(a => a.tail))); dogs[0][0].alive = false; H.ED.allies.length = 0; await run(.6); check(B.ED.allies.length === 0 && S(BC).SMP.wags === -1, 'and gone on every copy');
+S(HC).dog(H.ED.heroes[0], lid(H).x + 30, lid(H).y); await run(1); const dogs = all.map(X => X.ED.allies.filter(a => a.kind === 'SMP_dog')); check(dogs.every(d => d.length === 1) && dogs[2][0].tail > .2, 'an ally of the part\'s is on every copy, with its own record', dogs.map(d => d.map(a => a.tail))); 
+/** a use put on the same body on each copy (body(X)), pressed by the player (there: he stands by it already): how often each copy's press ran; a second one there, its own id and the higher rank, takes the press */
+const bodies = async (body, two, there) => {
+  const n = [0, 0, 0], other = [0, 0, 0], q = body(H); if (!all.every(body)) return 'not on every copy'; if (!there) await put(me, q.x + (q.r || 5) + 9, q.y);
+  const U = all.flatMap((X, i) => [X.hands.addUse(X.ED.L, { of: body(X), text: 'Pat it', verb: 'Pat', press() { n[i]++; } })].concat(two ? [X.hands.addUse(X.ED.L, { of: body(X), id: 'five', rank: 1, text: 'Clap', verb: 'Clap', press() { other[i]++; } })] : []));
+  await run(.1); key(AC, true); await run(.1); key(AC, false); await run(.9); for (const u of U) u.dead = true; await run(.1); return (two ? other.concat(n) : n).join('');
+};
+await put(me, lid(H).x - 40, lid(H).y); his(H).inv = own.inv = 9; const husk = H.spawnMonster('husk', lid(H).x - 26, lid(H).y, { instant: true }); await wait(() => all.every(X => X.ED.foes.length === 1), 2); H.dealDamage(husk, { src: H.ED.heroes[0], team: 'hero', amount: 1e5, var: 0, crit: false, el: 'phys', kb: 0 }); await wait(() => all.every(X => X.ED.corpses.length === 1), 2);
+const pat = [await bodies(X => X.ED.corpses.find(m => m.kind === 'husk'), false, true), await bodies(X => X.ED.allies.find(a => a.kind === 'SMP_dog')), await bodies(X => X.ED.heroes.find(h => h.pid === B.HUB.me) || X.party.all.find(h => h.pid === B.HUB.me), true)];
+check(pat[0] === '110' && pat[1] === '110' && pat[2] === '110000', 'a use on one who lies dead, on an ally and on a friend (the one meant of his two): his own copy and the host do it, once', pat);
+dogs[0][0].alive = false; H.ED.allies.length = 0; await run(.6); check(B.ED.allies.length === 0 && S(BC).SMP.wags === -1, 'and gone on every copy');
 
 // ---------- a friend raised, and a blow in the middle (he rises by himself three seconds after his fall: 98-hub.js) ----------
 const down = B.HUB.me, fallen = X => X.ED.heroes.find(h => h.pid === down); for (const X of all) X.TUNE.coopRaise = 1; await put(down, lid(A).x + 30, lid(A).y + 30); await put(me, fallen(H).x + 10, fallen(H).y);

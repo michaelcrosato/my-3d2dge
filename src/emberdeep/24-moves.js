@@ -1116,7 +1116,7 @@ const MOV_ropeFree = R0 => !R0.busy && !(R0.rest > 0) && !R0.dead, MOV_lineFree 
 /** the keg, the rope or the line in his reach, a keg first, as a use (17-hands.js: each keeps its own; ref: what another copy of a shared world calls a rope or a line, 98-net.js netUseOf) */
 function MOV_useNear(h) { const k = heroFree(h) ? MOV_kegNear(h) : null, n = k || !heroFree(h) ? null : MOV_near(h); return k ? MOV_kegUse(k) : n ? (n.rope ? MOV_ropeUse(n.rope) : MOV_lineUse(n.line)) : null; }
 function MOV_kegUse(k) {
-  return k.use || (k.use = HND_use({ thing: k, fight: true, text: TX('move.prompt.lift'), verb: TX('move.verb.lift'), tip: ['keg', TX('tip.keg.carry'), '#ffd36a'], can: () => MOV_kegFree(k), press: h => MOV_lift(h, k),
+  return k.MOV_use || (k.MOV_use = HND_use({ id: 'lift', thing: k, fight: true, text: TX('move.prompt.lift'), verb: TX('move.verb.lift'), tip: ['keg', TX('tip.keg.carry'), '#ffd36a'], can: () => MOV_kegFree(k), press: h => MOV_lift(h, k),
     near: (h, more) => { const d = Math.hypot(k.x - h.x, k.y - h.y); return d < h.r + k.r + 8 + more ? d : null; } }));
 }
 function MOV_ropeUse(R0) {

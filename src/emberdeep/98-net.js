@@ -245,18 +245,19 @@ function netCatch(h, late, up, go) {
   return true;
 }
 const netWord = v => typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' ? v.slice(0, 24) : typeof v === 'boolean' ? v : null;
-/** what a use is called on every copy: by the thing it belongs to (t and its number), the body (f a monster's, h a hero's), a fallen friend (p), a rope or a line (their own ref), or the number it
- *  was placed with (n); null: the world does not know it. netUseOf(s) -> that use here, or null */
+/** what a use is called on every copy: by the thing (t and its number) or the body it belongs to (f a monster's, lying dead too, h a hero's, a an ally's), .id after it where one has several; a fallen
+ *  friend's raise (p), a rope or a line (their own ref); else by its own number, if it was placed as the level was built (n); null: the world does not know it. netUseOf(s) -> that use here, or null */
+const NET_LETTER = { thing: 't', foe: 'f', hero: 'h', ally: 'a' };
 function netUseRef(u) {
-  if (u.raise) return 'p' + u.of.pid; if (u.ref) return u.ref; const b = u.thing || u.of; if (!b) return 'n' + u.n; if (isHero(b)) return 'h' + b.pid;
-  const id = NET.idOf(b); return id !== null ? (u.thing ? 't' : 'f') + id : u.n >= 0 ? 'n' + u.n : null;
+  if (u.raise) return 'p' + u.of.pid; if (u.ref) return u.ref; const b = u.thing || u.of, q = b ? netRef(b) : null;
+  return q ? NET_LETTER[q['@'][0]] + q['@'][1] + (u.id ? '.' + u.id : '') : u.n >= 0 && (!b || u.built) ? 'n' + u.n : null;
 }
 function netUseOf(s) {
-  if (typeof s !== 'string') return null; const k = s[0], n = +s.slice(1), L0 = ED.L, V = L0 && L0.MOV; if (!Number.isInteger(n) || n < 0) return null;
-  if (k === 'n') return (L0 && L0.HND && L0.HND.uses.find(u => u.n === n)) || null;
-  if (k === 'r' || k === 'l') { const q = V && (k === 'r' ? V.ropes : V.cables)[n]; return q ? (k === 'r' ? MOV_ropeUse(q) : MOV_lineUse(q)) : null; }
-  if (k === 'p' || k === 'h') { const q = netHero(n); return !q ? null : k === 'p' ? PTY_use(q) : q.use || null; }
-  const o = k === 't' ? NET.get('thing', n) : k === 'f' ? NET.get('foe', n) : null; return o ? o.use || (o.kind === 'keg' ? MOV_kegUse(o) : null) : null;
+  const q = typeof s === 'string' && /^([a-z])(\d+)(?:\.(\w+))?$/.exec(s), L0 = ED.L, V = L0 && L0.MOV, U = L0 && L0.HND ? L0.HND.uses : []; if (!q) return null; const k = q[1], n = +q[2];
+  if (k === 'n') return U.find(u => u.n === n) || null;
+  if (k === 'r' || k === 'l') { const o = V && (k === 'r' ? V.ropes : V.cables)[n]; return o ? (k === 'r' ? MOV_ropeUse(o) : MOV_lineUse(o)) : null; }
+  const o = k === 'p' || k === 'h' ? netHero(n) : k === 't' ? NET.get('thing', n) : k === 'a' ? NET.get('ally', n) : k === 'f' ? NET.get('foe', n) || ED.corpses.find(m => m.NET_id === n) : null; if (!o) return null;
+  return k === 'p' ? PTY_use(o) : !q[3] ? o.use || null : o.kind === 'keg' && q[3] === 'lift' ? MOV_kegUse(o) : U.find(u => (u.thing || u.of) === o && u.id === q[3]) || null;
 }
 /** what a player's own copy says he began, by name, beside his casts, rolls and executions (a part files its own: netFile({ did })): go(h, g) has the host's hero of him do it, false where he cannot
  *  (yet): it runs from where he stood when he began it there (netCatch); missed(h, g): his copy is told that he could not, and lets it be. g: its values, checked to be plain (netWord) */
@@ -523,10 +524,10 @@ const NET_MECH = { wards: { sees: true }, timewell: { sees: true }, dark: { sees
 Object.assign(NET_MECH, HND_FILED.mechs);
 /** the uses' (17-hands.js) for the level's record: how far each that keeps its way has come ([its name, 0 to 1, ...]), and those without a thing or a body that are gone; and here: one a
  *  hero is at goes by him, this copy's own for half a second after too */
-function netUsesPack(L0) { const N = L0.HND; if (!N) return 0; const at = []; for (const u of N.uses) if (u.at > 0) at.push(netUseRef(u), netR2(u.at)); return at.length || N.gone.length ? [at, N.gone] : 0; }
+function netUsesPack(L0) { const N = L0.HND; if (!N) return 0; const at = []; for (const u of N.uses) { const r = u.at > 0 ? netUseRef(u) : null; if (r) at.push(r, netR2(u.at)); } return at.length || N.gone.length ? [at, N.gone] : 0; }
 function netUsesPut(L0, r) {
   const N = L0.HND, busy = new Set(ED.heroes.map(h => h.act && h.act.on)); if (!N) return; const at = Array.isArray(r) && Array.isArray(r[0]) ? r[0] : [], gone = Array.isArray(r) && Array.isArray(r[1]) ? r[1] : [];
-  for (const u of N.uses) { if (gone.includes(u.n)) { u.dead = true; continue; } if (busy.has(u) || u.NET_own > game.time) continue; const i = at.length || u.at ? at.indexOf(netUseRef(u)) : -1; u.at = i >= 0 ? clamp(netNum(at[i + 1]), 0, 1) : 0; }
+  for (const u of N.uses) { if (gone.includes(u.n)) { u.dead = true; continue; } if (busy.has(u) || u.NET_own > game.time) continue; const i = at.length ? at.indexOf(netUseRef(u)) : -1; u.at = i >= 0 ? clamp(netNum(at[i + 1]), 0, 1) : 0; }
 }
 /** the level's record: the level's clock against the hub's, the waystone open, taken, the Proving Grounds' wave, whom the waystone waits for, each mechanic's (and versus' clock, vs), and the uses' (u) */
 function netLevelPack(L0) {

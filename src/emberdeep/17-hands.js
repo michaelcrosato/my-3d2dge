@@ -24,15 +24,16 @@
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away. Its fields:
- *     thing | of | x, y, size   where it is: a thing's (addThing: its place, its width, its end; thing.use is u), a body's (of: a foe, a hero; body.use is u; it
- *                  is gone with him), or a place's. In play add only the first two, as the thing or the body changes, on every copy (their records name
- *                  them); one that is a place alone is added by place()
+ *     thing | of | x, y, size   where it is: a thing's (addThing: its place, its width, its end; thing.use is u), a body's (of: a foe, a slain one while it lies there, a
+ *                  hero, an ally; body.use is u; it is gone with him), or a place's. In play add only the first two, as the thing or the body changes, on every
+ *                  copy (their records name them); one that is a place alone is added by place()
+ *     id           a short word, where one thing or body has more than one use: each but one its own (body.use is the one without; a keg's lift is 'lift')
  *     r (10)       from how near: past his own edge and its own. near(h, more) -> how far off he is, or null out of reach, for what is no point (a rope's
  *                  two ends, a canal's bank). Nothing is offered through a wall (sight: false: it is, the wall is part of it)
  *     can(h, u)    may this hero, now? Asked every step he is near: cheap, and it changes nothing
  *     text, verb   lines (TX), or functions of (h, u): what the prompt says after the key, and the one word on the touch button (10 letters)
- *     press(h, u)  what a tap does; false: nothing after all. hold: { ... } what holding does (holdUse's options, or a function (h, u) -> them).
- *                  Both: a tap does the one and a hold the other (tapOrHold; beat: its options). RULE: a tap does it, a hold takes it in hand, letting
+ *     press(h, u)  what a tap does; false: nothing after all. hold: { ... } what holding does (holdUse's options, or a function (h, u) -> them that changes
+ *                  nothing: each copy of a shared world asks it). Both: a tap does the one and a hold the other (tapOrHold; beat: its options). RULE: a tap does it, a hold takes it in hand, letting
  *                  go throws it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
@@ -41,7 +42,7 @@
  *   What u says back: u.k, how far whoever holds it has come (0..1; 0: nobody), the same on every copy: a lid's angle; u.at, the way that is kept on it
  *   (hold.keep): a gate's height; u.who, who holds it. One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is
  *   clearly nearer. The order of all that asks for the button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds
- *   (his action's own use, then by: h), an item, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within
+ *   (his action's own use: 20-hero.js; then by: h), an item, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within
  *   HND_K.fight) only bodies, kegs, ways out and fight: true are offered, never a lid, an altar or a wheel; and for HND_K.slip seconds after a foe that could be
  *   had has slipped out of reach nothing is, so that a press meant for it does nothing else. The autopilot is offered a fallen friend alone, but in a show
  *   (h.bot.show). A press counts from the first step the prompt shows.
@@ -134,9 +135,13 @@ function HND_noted(id, L0, was) {
 }
 
 /* ---------- 2. uses ---------- */
-/** what every use says back, the list's and those that keep to themselves (a keg's, a rope's: 24-moves.js; a fallen friend's: 86-party.js; they have no number) */
+/** what every use says back, the list's and those that keep to themselves (a keg's, a rope's: 24-moves.js; a fallen friend's: 86-party.js; they have no number).
+ *  built: it was placed as the level was built, so that its number is the same on every copy */
 const HND_use = u => Object.assign(u, { n: -1, k: 0, at: u.at || 0, who: null, dead: false });
-function addUse(L0, u) { const own = HND_of(L0), b = u.thing || u.of; HND_use(u).n = own.n++; if (b) b.use = u; own.uses.push(u); return u; }
+function addUse(L0, u) {
+  const own = HND_of(L0), b = u.thing || u.of; HND_use(u).n = own.n++; u.built = HND.placing > 0; own.uses.push(u); if (!b || u.id) return u;
+  if (b.use && !b.use.dead && own.uses.includes(b.use)) E.warn('ed:use:' + (b.kind || b.name), 'EMBERDEEP: a second use on one ' + (b.kind || 'body') + ' with no id of its own: another device cannot tell which is meant (17-hands.js, 2)'); b.use = u; return u;
+}
 /** the use h is offered now, or null */
 const useOf = h => (h && h.HND_u) || null;
 /** where a use is: its body's or its thing's place, or its own */
@@ -191,10 +196,16 @@ function useOffer(h) {
   const cur = h.HND_u, L0 = ED.L; h.HND_u = null; if (h.HND_key && !useDown(h)) h.HND_key = null;
   if (h.exeCur) { if (!MOV.off) h.HND_had = game.time; return; }   // (a foe to be had: its prompt, and its press, are 23-executions.js's)
   if (!h.alive || h.dead || uiBusy(h) || !['level', 'proving', 'town'].includes(ED.mode)) return;
-  const a = h.act; if (a && !a.free) { const o = a.use && a.use(h); if (o && !promptOf(h)) HND_say(h, o[0], o[1], o[2]); if (h.bot && !h.bot.manual && !MOV.off) botKeg(h); return; }
+  const a = h.act; if (a && !a.free) {
+    const o = a.use && a.use(h), f = o && o[2] && a.cancel === true ? PTY_fallen(h) : null;   // (a friend at his feet comes before what he holds: he sets it down)
+    if (o && !promptOf(h)) { if (f) HND_offer(h, PTY_use(f)); else HND_say(h, o[0], o[1], o[2]); } if (h.bot && !h.bot.manual && !MOV.off) botKeg(h); return;
+  }
   if (h.dodgeT > 0 || promptOf(h)) return;
-  const u = HND_pick(h, L0, cur); if (!u) return; h.HND_u = u;
-  if (u.tip && HND_hand(h)) MOV_tip(h, ...u.tip);
+  const u = HND_pick(h, L0, cur); if (u) HND_offer(h, u);
+}
+/** use u is h's this step: its prompt, and what a press begins */
+function HND_offer(h, u) {
+  h.HND_u = u; if (u.tip && HND_hand(h)) MOV_tip(h, ...u.tip);
   if (h.net && !h.bot) { HND_say(h, ...HND_line(h, u), null); return; }   // (a player of another device: his own copy says what he began, 98-net.js NET_DID)
   if (u.hold && !u.press && h.HND_key === u) { HND_begin(h, u); return; }   // (the press he made for it is still down: a blow had broken it off)
   const [text, verb] = HND_line(h, u); HND_say(h, text, verb, () => HND_begin(h, u));
