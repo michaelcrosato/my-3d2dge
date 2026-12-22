@@ -21,14 +21,14 @@
  *             and is silent (netHush): the host's comes
  *   records   each hero's place and pose (98-hub.js hubFrame), his numbers (the kind vit), each monster's place, life and
  *             swing (netFoePack), a thing's state (NET_THING), a drop at rest, the level's own (netLevel, NET_MECH)
- *   what a depth holds   a part files its own things, mechanics, effect makers, bolts' pictures and allies from its own file (17-hands.js netFile), and they are folded in
- *             here; a use begun by a player is said by his copy as his casts are (netDid 'use'), and done by the host's hero of him from where he stood (NET_DID)
  * On a client life shows when the blow is drawn, what steers him (a freeze, a knockdown, his fall) as soon as it is heard
  * (netEarly), what he spends is his own to say until the host has heard him spend it (netSpent), and his kit is his
  * (netKitSend, netKitTake). Online nothing waits for one player: no slow motion, hit stop, pause or window stops it.
  *   versus    the rules are 87-versus.js', run by the host's copy; the others are told (netVersusFell, netVersusBack, netVersusEnd, the level's
  *             and each hero's records). What a player's copy says is a rival's word there: a blow on him waits for what he did before it fell
  *             (netGraced), what he is ahead by is lent him (netDone; in co-op too), his kit is checked (netKitFair)
+ *   what a depth holds   a part files its own things, mechanics, effect makers, bolts' pictures and allies from its own file (17-hands.js netFile), and they are folded in
+ *             here; a use begun by a player is said by his copy as his casts are (netDid 'use'), and done by the host's hero of him from where he stood (NET_DID)
  * Randomness: the host's step and its timers draw on HUB.rng('world:' + place), the combat rolls on a stream begun at each
  * place, so its world follows from the seed and what it was sent (tools/hub-sim.mjs --replay); a client's is its own.
  * Test flags: ?hubtest=round,world[,bot]&hubplayers=N&hubplay=co-op (or versus): a host's world offline with stand-in seats, the autopilot
@@ -175,8 +175,9 @@ function netWrap() {
     knock = (u, ang, kb, up) => { if (!isHero(u)) knock0(u, ang, kb, up); };   // (a hero's shove is the host's to say: netShoved)
     PTY_raise = (f, by) => NET_making ? raise0(f, by) : false;
     const step0 = swingStep; swingStep = (h, fx, fy, v) => { step0(h, fx, fy, v); if (h === netOwn()) netDid(8, h, Math.atan2(fy, fx), [Math.round(v), 0]); };
-    const exe0 = exeStart; exeStart = (h, m, kind) => { const a = exe0(h, m, kind); if (a) { a.placed = true; a.holds = m; } if (h === netOwn()) netDid(7, h, 0, [NET.idOf(m), kind === 'silent' ? 1 : 0, netR1(m.x), netR1(m.y)]); return a; };
+    const exe0 = exeStart; exeStart = (h, m, kind) => { const a = exe0(h, m, kind); if (h === netOwn()) netDid(7, h, 0, [NET.idOf(m), kind === 'silent' ? 1 : 0, netR1(m.x), netR1(m.y)]); return a; };
     heroNearMissOf = () => {};   // (a perfect dodge is the host's word: netWords.perfect)
+    const exe1 = exeStart; exeStart = (h, m, ...a) => { const q = exe1(h, m, ...a); if (q) { q.placed = true; q.holds = m; } return q; };   // (where he stands to it is the execution's own work: no correction moves him in it)
   } else {
     const use0 = useSlot, aim0 = heroAim, drink0 = drinkPotion, up0 = updateHero, deal0 = dealDamage, thing0 = hitThing, kill0 = killUnit;
     dealDamage = (u, hit) => netAs(null, () => netSoon(u, hit, deal0)); hitThing = (...a) => netAs(null, () => thing0(...a)); killUnit = (u, hit) => netAs(null, () => kill0(u, hit));   // (what a blow brings about is the host's, whoever struck it)
@@ -199,8 +200,8 @@ function netWrap() {
 
 /** hero h's slot i used (use0: useSlot as it was): 2 a skill begun (NET_cast: its BUS event), 1 the one he is in gone on with, 3 the press taken with nothing begun, 0 not */
 function netUse(use0, h, i, held) { const a = h.act; NET_cast = null; const ok = use0(h, i, held); return NET_cast && NET_cast.h === h ? 2 : !ok ? 0 : a && h.act === a && a.skill === h.slots[i] && REG.skills[a.skill].again ? 1 : 3; }
-/** what this copy's hero has just begun (k: a slot's skill, 6 a roll, 7 an execution: g the monster, the kind and where it stood here, 8 a swing's step-in: how fast; or by its name
- *  one of NET_DID's, g its values, plain ones, eight at most), which way and at what: his frames say it for .4 s, how long ago each was */
+/** what this copy's hero has just begun (k: a slot's skill, 6 a roll, 7 an execution: g the monster, the kind and where it stood here, 8 a swing's step-in: how fast), which way
+ *  and at what: his frames say it for .4 s, how long ago each was */
 function netDid(k, h, a, g) { const X = NET_X; X.did.push({ n: X.didN = (X.didN + 1) % 10000, k, a: Math.round(a * 1000) / 1000, g: g || [netR1(h.tx), netR1(h.ty)], t: game.time }); }
 /** the host's hero of a player on another device does what that player's copy had him do, in its order and at its aim, and from where he was when it began there (begin: netCatch): so
  *  both are through with it at once, in one place, and the next finds both ready. A cooldown, a roll or an ember his own copy had run out or gathered a moment sooner is no refusal:
@@ -259,8 +260,8 @@ function netUseOf(s) {
   const o = k === 'p' || k === 'h' ? netHero(n) : k === 't' ? NET.get('thing', n) : k === 'a' ? NET.get('ally', n) : k === 'f' ? NET.get('foe', n) || ED.corpses.find(m => m.NET_id === n) : null; if (!o) return null;
   return k === 'p' ? PTY_use(o) : !q[3] ? o.use || null : o.kind === 'keg' && q[3] === 'lift' ? MOV_kegUse(o) : U.find(u => (u.thing || u.of) === o && u.id === q[3]) || null;
 }
-/** what a player's own copy says he began, by name, beside his casts, rolls and executions (a part files its own: netFile({ did })): go(h, g) has the host's hero of him do it, false where he cannot
- *  (yet): it runs from where he stood when he began it there (netCatch); missed(h, g): his copy is told that he could not, and lets it be. g: its values, checked to be plain (netWord) */
+/** what a player's own copy says he began, by name, beside his casts, rolls and executions (a part files its own: netFile({ did })): netDid(name, h, angle, g) says it, go(h, g) has the host's hero of him do it, false where he cannot
+ *  (yet): it runs from where he stood when he began it there (netCatch); missed(h, g): his copy is told that he could not, and lets it be. g: its values, plain ones (netWord), eight at most */
 const NET_DID = Object.assign({
   use: {
     go(h, g) {
@@ -439,7 +440,7 @@ function netFoeWhy(m) {
   return ['d', netR1(m.vx), netR1(m.vy), netR1(m.vz || 0), netR1(m.z || 0), m.gone ? 1 : 0];
 }
 /** this copy's hero has nothing to execute after all (another had monster m first, or it stood again on the host's side): he lets it be, where he is */
-function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || !m || a.holds !== m || m.exeBy !== h) return; a.end = null; endAction(h); m.exeBy = null; m.rigState = null; delete m.st.stun; h.inv = Math.min(h.inv, .2); }
+function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || a.name !== 'execute' || !m || m.exeBy !== h) return; a.end = null; endAction(h); m.exeBy = null; m.rigState = null; delete m.st.stun; h.inv = Math.min(h.inv, .2); }
 /** a monster gone on a client: foeDie's picture (30-monsters-core.js) with none of its rules: the throw along the blow, the gore, the topple
  *  (updateCorpses); a boss's fall as its 'kill' shows it (35-bosses-core.js) */
 function netFoeGone(m, why) {
