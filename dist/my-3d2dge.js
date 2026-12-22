@@ -987,107 +987,107 @@ The line each starts on; the comment there is its manual.
   5788 10j. PLAYERS AND SPLIT SCREEN
   5956 10l. MORE INPUT
   6018 11. HUMANOID RIG
-  7501 11b. HEAD TURN
-  7591 11c. ACTIONS
-  7967 11d. CARRY
-  8056 11e. REACTIONS
-  8183 11p. THE MOVES' POSES
-  8517 11f. GESTURES
-  8644 11g. THE FIRST STEP
-  8689 11h. HAND TO HAND
-  8736 11i. FEET THAT STAY PUT
-  8843 11j. CONTACTS
-  8972 11k. THE WALK'S WEIGHT
-  9046 11l. EVENTS
-  9158 11m. WHAT A BODY IS
-  9268 11n. EATING AND DRINKING
-  9295 12. BLOB RIG
-  9395 13. TILE MAP
- 10167 13c. SLOPES
- 10294 13d. GRIP
- 10311 13e. WATER WITH DEPTH
- 10342 13f. CARRY AND WIND
- 10377 13b. MATERIALS
- 10643 14. FLOW FIELD
- 10788 15. TEXTURE HELPERS for floorTex functions
- 10851 16. PLATFORM MAP
- 11291 16b. PLATFORMER
- 11516 16c. TRAVERSAL
- 12340 16d. PLATFORMER HITS
- 12419 16e. PLATFORMER STOMPS
- 12474 16f. PLATFORMER TWIRL
- 12611 16g. PLATFORMER SLIPPING GRIP
- 12650 16h. PLATFORMER BREAKFALL
- 12699 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12727 17. BODY
- 12795 17b. ACTIONS
- 12967 17c. MOVER
- 13776 17e. MOVER ACROBATICS
- 13942 17f. MOVER HANDS
- 14064 17g. MOVER REACTIONS
- 14182 17h. MOVER HITS
- 14256 17i. MOVER SWIMMING
- 14366 17j. MOVER LEDGES
- 14533 17k. MOVER STOMPS
- 14597 17l. MOVER TWIRL
- 14655 17m. MOVER SHOVES
- 14770 17n. MOVER SWING
- 14914 17o. MOVER POLES
- 15092 17p. MOVER RAILS
- 15246 17q. MOVER ANALOG
- 15388 17r. MOVER JUMP BY THE BUTTON
- 15418 17s. MOVER BONK
- 15487 17t. MOVER AIR STEERING
- 15541 17u. MOVER LANDING BY SPEED
- 15576 17v. MOVER OFF AN EDGE
- 15599 17w. MOVER ON A SLOPE
- 15615 17x. MOVER DOWNHILL SLIDE
- 15699 17y. MOVER TRACTION
- 15753 17z. MOVER BRACING
- 15793 19. MOVER SLIPPING GRIP
- 15838 19b. MOVER LADDERS
- 16029 19c. PLUNGE
- 16098 19d. MOVER STUMBLE
- 16178 19e. MOVER HOT GROUND
- 16244 19f. MOVER BREAKFALL
- 16278 19g. MOVER HITS BY SIDE AND WEIGHT
- 16331 19h. MOVER CLEARANCE
- 16414 19i. MOVER UNDER THE WATER
- 16519 19j. MOVER CARRYING BY WEIGHT
- 16635 19k. MOVER BLADE DRAWN AND PUT AWAY
- 16708 19l. MOVER CROUCH SLIDE
- 16801 19m. MOVER TURNING TO FACE
- 16866 19n. MOVER FORCES
- 16969 17d. PERCEPTION
- 17035 19o. MOVER ROLLING ON
- 17086 19p. MOVER SWING DIVE
- 17119 19q. MOVER SIDLING AND SQUEEZING
- 17269 19s. MOVER COVER
- 17442 19t. MOVER BUMPING INTO PEOPLE
- 17514 19u. MOVER STARTLED, AND LOOKING BACK
- 17606 19v. MOVER KNEELING TO WORK
- 17762 19w. READING AND EXAMINING
- 17797 19x. MOVER GUARD
- 17904 19y. MOVER SETTING DOWN
- 17978 19z. MOVER A SEAT TO RIDE
- 18371 19a. MOVER AIMING
- 18504 19r. RISE INTO STRIDE
- 18539 18. BULLETS
- 18619 20. AUDIO
- 19019 21b. BACKDROPS
- 19176 21c. PROPS
- 19313 21e. SHAPES
- 19897 21g. SOLID SHAPES
- 20077 21f. THE CORE LIBRARY
- 20147 24. THINGS WORKED BY HAND
- 20679 21. UI
- 21247 21d. SHELL
- 21987 22. GPU LIGHTING (WebGPU)
- 22337 23. SESSIONS
- 22785 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 23025 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 23339 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 23951 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  7502 11b. HEAD TURN
+  7592 11c. ACTIONS
+  7968 11d. CARRY
+  8057 11e. REACTIONS
+  8184 11p. THE MOVES' POSES
+  8540 11f. GESTURES
+  8667 11g. THE FIRST STEP
+  8712 11h. HAND TO HAND
+  8759 11i. FEET THAT STAY PUT
+  8866 11j. CONTACTS
+  8995 11k. THE WALK'S WEIGHT
+  9069 11l. EVENTS
+  9181 11m. WHAT A BODY IS
+  9291 11n. EATING AND DRINKING
+  9318 12. BLOB RIG
+  9418 13. TILE MAP
+ 10190 13c. SLOPES
+ 10317 13d. GRIP
+ 10334 13e. WATER WITH DEPTH
+ 10365 13f. CARRY AND WIND
+ 10400 13b. MATERIALS
+ 10666 14. FLOW FIELD
+ 10811 15. TEXTURE HELPERS for floorTex functions
+ 10874 16. PLATFORM MAP
+ 11314 16b. PLATFORMER
+ 11539 16c. TRAVERSAL
+ 12363 16d. PLATFORMER HITS
+ 12442 16e. PLATFORMER STOMPS
+ 12497 16f. PLATFORMER TWIRL
+ 12634 16g. PLATFORMER SLIPPING GRIP
+ 12673 16h. PLATFORMER BREAKFALL
+ 12722 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12750 17. BODY
+ 12818 17b. ACTIONS
+ 12996 17c. MOVER
+ 13805 17e. MOVER ACROBATICS
+ 13971 17f. MOVER HANDS
+ 14093 17g. MOVER REACTIONS
+ 14211 17h. MOVER HITS
+ 14285 17i. MOVER SWIMMING
+ 14395 17j. MOVER LEDGES
+ 14562 17k. MOVER STOMPS
+ 14626 17l. MOVER TWIRL
+ 14684 17m. MOVER SHOVES
+ 14799 17n. MOVER SWING
+ 14943 17o. MOVER POLES
+ 15121 17p. MOVER RAILS
+ 15275 17q. MOVER ANALOG
+ 15417 17r. MOVER JUMP BY THE BUTTON
+ 15447 17s. MOVER BONK
+ 15516 17t. MOVER AIR STEERING
+ 15570 17u. MOVER LANDING BY SPEED
+ 15605 17v. MOVER OFF AN EDGE
+ 15628 17w. MOVER ON A SLOPE
+ 15644 17x. MOVER DOWNHILL SLIDE
+ 15728 17y. MOVER TRACTION
+ 15782 17z. MOVER BRACING
+ 15822 19. MOVER SLIPPING GRIP
+ 15867 19b. MOVER LADDERS
+ 16058 19c. PLUNGE
+ 16127 19d. MOVER STUMBLE
+ 16207 19e. MOVER HOT GROUND
+ 16273 19f. MOVER BREAKFALL
+ 16307 19g. MOVER HITS BY SIDE AND WEIGHT
+ 16360 19h. MOVER CLEARANCE
+ 16443 19i. MOVER UNDER THE WATER
+ 16548 19j. MOVER CARRYING BY WEIGHT
+ 16664 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 16737 19l. MOVER CROUCH SLIDE
+ 16830 19m. MOVER TURNING TO FACE
+ 16895 19n. MOVER FORCES
+ 16998 17d. PERCEPTION
+ 17064 19o. MOVER ROLLING ON
+ 17115 19p. MOVER SWING DIVE
+ 17148 19q. MOVER SIDLING AND SQUEEZING
+ 17298 19s. MOVER COVER
+ 17471 19t. MOVER BUMPING INTO PEOPLE
+ 17543 19u. MOVER STARTLED, AND LOOKING BACK
+ 17635 19v. MOVER KNEELING TO WORK
+ 17791 19w. READING AND EXAMINING
+ 17826 19x. MOVER GUARD
+ 17933 19y. MOVER SETTING DOWN
+ 18007 19z. MOVER A SEAT TO RIDE
+ 18400 19a. MOVER AIMING
+ 18533 19r. RISE INTO STRIDE
+ 18568 18. BULLETS
+ 18648 20. AUDIO
+ 19048 21b. BACKDROPS
+ 19205 21c. PROPS
+ 19342 21e. SHAPES
+ 19926 21g. SOLID SHAPES
+ 20106 21f. THE CORE LIBRARY
+ 20176 24. THINGS WORKED BY HAND
+ 20708 21. UI
+ 21276 21d. SHELL
+ 22016 22. GPU LIGHTING (WebGPU)
+ 22366 23. SESSIONS
+ 22814 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 23054 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 23368 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 23980 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -6192,7 +6192,7 @@ class Humanoid {
    *   times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the
    *   ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what
    *   is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground
-   *   further than about half a leg above or below its z is a wall or a drop, and does not count). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
+   *   further than about half a leg above or below its z is a wall or a drop, and does not count; nor, with the frame's switch on, does any while it hangs by its hands: hang, climb, pole, swing). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
    *   move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its
    *   left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow
    *   water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings
@@ -6467,8 +6467,9 @@ class Humanoid {
    *  looks for its ground while it is lifted or the figure is still, and keeps it while it stands and the body passes over */
   _ground(dt, s) {
     const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
+    const off = s.air || ((s.hang || s.climb || s.pole || (s.swing !== undefined && s.swing !== null)) && (s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame));   // (hung by its hands it stands on nothing: eased to its own height as over steps, its hips sank under the rope it rose on)
     let g = this._gf;
-    if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
+    if (!g || off || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && off) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
     if (this._hl && this._hl.on) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. So in a blow, an aim and a cast too: hand() is by the hand that is seen, not under the hill)
     const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
     for (let i = 0; i < 2; i++) {
@@ -8225,6 +8226,9 @@ HOOKS.react = function (dt, s, hung) {
  *      overTop    0 to .5: both hands press down on the top as the body comes up, a foot comes up beside them, the other hangs; .5 to 1: it goes in over that
  *                 foot, bent low, and stands up out of it in two steps. Falling, the same the other way. With lipX (world units, + ahead of its middle) it is a lip's: the
  *                 climb up over one (17b, 16c)
+ *      overWall   0 to 1 through a vault, its sign the hand it plants (1 the right, -1 the left): that hand on the wall's top, the trunk flat out over it, the legs swung
+ *                 round the other side and through ahead of it, no foot nor knee in the wall. With wallTop (the top over its feet), wallIn and wallOut (how far ahead of
+ *                 its middle the near and the far face are, behind it below 0), world units (17b)
  *      slipHand   -1 or 1, on a lip, a wall, a ladder, a pole, a rail, a rope: the body swings out round the hand that holds, like a door, and sags under it;
  *                 the arm that slipped is flung out and falls, that side's foot comes off (19, 16g)
  *      slideOn    'seat': laid on the ground it is on (grade, camber), leant back, the left hand trailing, the right arm thrown up
@@ -8486,6 +8490,25 @@ ACTIONS.climbSlide = { word: true, fade: .08, beats: [['slide', .2]], pose: stru
 ACTIONS.overTop = { word: v => v, fade: .06, out: .14, beats: [['over', .4]], pose: struck((J, rig, A, s, o, sz) => { const k = Math.max(0, A.u * 2 - 1), at = ladderAt(s);
   if (s.lipX) { const d = s.lipX / sz + 2.5 - LADDER; overTop(J, o, k > 0 ? 0 : Math.min(14, s.hangZ > 0 ? s.hangZ / sz : 14 * (1 - 2 * A.u)), k, -d); ladderTo(J, d * (1 - k)); J.bladeDir = V3.norm([-.75, .6, .2]); return; }   // (a foot on the top 1.5 past the lip, where it stays as the body goes by over it)
   overTop(J, o, k > 0 ? 0 : Math.min(14, s.hangZ > 0 ? s.hangZ / sz : 14 * (1 - 2 * A.u)), k, (2 * at + 1) / sz); ladderTo(J, (at / sz - LADDER) * (1 - k)); }) };
+/** overWall (0 to 1, below 0 the left hand planted): over a low wall on one hand, the legs round the other side of it. The rows are the left hand's; h: the hips over the wall's top,
+ *  not over its feet, while they are over it (the body's own way goes up and down more than a man on his hand does) */
+const OVERWALL = [
+  [.1, { h: [-.16, .04, .86], t: [.62, -.12, -.25], g: [0], n: [.2, 0], L: [.8, .1, -.35], R: [-.45, .75, .05], r: [-.42, .3, .3], l: [-.1, .1, .1], b: [-.6, .75, .1] }],
+  [.22, { h: [-.34, .14, .46], t: [1.16, -.3, -.5], g: [-.25], n: [.5, -.05], L: [.8, .1, -.35], R: [-.6, .7, .1], r: [-.62, .55, .34], l: [-.78, -.3, .3], b: [-.9, .35, .2] }, ease.outQuad],
+  [.42, { h: [-.2, .24, .5], t: [1.08, -.42, -.3], g: [.1], n: [.6, -.05], L: [-.1, .3, -.9], R: [-.45, .82, .2], r: [-.1, .68, .3], l: [-.34, -.5, .24], b: [-.88, .4, .25] }],
+  [.6, { h: [-.1, .16, .56], t: [.55, -.26, .1], g: [.2], n: [.4, 0], L: [-.6, .55, -.35], R: [-.2, .85, .1], r: [.46, .4, .28], l: [.3, -.25, .22], b: [-.8, .5, .2] }],
+  [.76, { h: [-.12, .04, .72], t: [.14, -.06, .12], g: [.1], n: [.25, 0], L: [-.3, .75, .1], R: [.1, .75, -.05], r: [.62, .16, .26], l: [.52, .06, .2], b: [-.5, .75, .1] }],
+  [.9, { h: [-.08, 0, .84], t: [.16, 0, .08], g: [0], n: [.25, 0], L: [-.05, .75, 0], R: [.2, .7, -.2], r: [.54, .14, .06], l: [.32, .1, .18], b: [-.1, .85, 0] }],
+  [1, { h: [-.02, 0, .9], t: [.22, 0, .05], g: [0], n: [.25, 0], L: [-.1, .6, -.4], R: [.3, .6, -.3], r: [.42, .12, .02], l: [.08, .12, .2], b: [.3, .85, -.2] }]];
+ACTIONS.overWall = { word: v => ({ all: Math.abs(v), side: v < 0 ? -1 : 1 }), rank: 'move', fade: .04, out: .1, beats: [['over', .5]], pose: struck((J, rig, A, s, o, sz) => {
+  const way = A.side < 0 ? P => P : other, u = A.all, top = (+s.wallTop || 0) / sz, from = (s.wallIn === undefined ? -99 : +s.wallIn) / sz, to = (s.wallOut === undefined ? -99 : +s.wallOut) / sz, P = along(way(numbersOf(J, o)), OVERWALL, u);
+  const over = easeW(clamp((u - .1) / .1, 0, 1)) * easeW(clamp((.86 - u) / .14, 0, 1)), needs = x => top + 1 - (x < from ? 1.6 * Math.max(0, from - 1.2 - x) : 2 * Math.max(0, x - to - .8));   // (over: how far its hips go by the wall's top; needs: how low a foot may be there, x ahead of its middle)
+  P.h = [P.h[0], P.h[1], P.h[2] + Math.min(0, top) * over / o.hipZ]; if (from < 3 && to > -3) P.h[2] = Math.max(P.h[2], Math.min(1.15, (needs(P.h[0] * o.hipZ) + 2.4) / o.hipZ));
+  for (const k of ['r', 'l']) P[k] = [P[k][0], P[k][1], Math.max(P[k][2] + Math.min(0, top) * over / legOf(o), Math.min(needs(P[k][0] * legOf(o)), P.h[2] * o.hipZ + .5) / legOf(o))];   // (a foot goes no higher than the hips: the body comes up with it)
+  const knee = [lerp(1, .5, over), .25 + .5 * over, .35 + .6 * over]; draw(J, rig, way(P), knee, -9);
+  for (const i of [2, 3]) { const [p, q, e] = LIMBS[i], k = i === 2 ? -1 : 1, up = easeW(clamp((needs(J[q][0]) - J[q][2]) / 3, 0, 1)); if (up > 0) limb(J, o, i, J[e], V3.lerp([knee[0], k * knee[1], knee[2]], [.2, k * .4, 1], up)); }   // (a knee that would go into it is turned up)
+  for (const i of [0, 1]) { const h = J[LIMBS[i][2]], low = needs(h[0]) - .4; if (h[2] < low) limb(J, o, i, [h[0], h[1], low], [-.4, i ? 1 : -1, .6]); }   // (and so does a hand)
+}) };
 const OWN = { rungs: ACTIONS.rungs.pose, climbSlide: ACTIONS.climbSlide.pose };
 /** slipHand (-1, 1): that hand gone from its hold, whatever it hangs or climbs on. What its feet stand on keeps the one under the hand that holds */
 ACTIONS.slipHand = { word: v => ({ side: v }), rank: 'hit', fade: .04, out: .07, beats: [['off', .65]], pose: struck((J, rig, A, s, o) => {
@@ -12859,20 +12882,26 @@ Object.assign(ACTIONS, {
     setup(A) { A.facing = A.body.facing || 0; A.from = A.start; A.end = { x: A.start.x, y: A.start.y, z: A.start.z + (A.o.rise === undefined ? 24 * (A.body._su || 1) : A.o.rise) }; },
     at(A, b, u) { return Object.assign(_p(A.from, A.end, ease.outQuad(u)), { state: { facing: A.facing, climb: u > .7, hang: u <= .7, hangZ: (30 - 12 * u) * (A.body._su || 1) } }); }
   },
-  /** over a low wall at a run: a hand on its top, the body swings over, land beyond. o.to: the spot beyond; o.top: the wall's top */
+  /** over a low wall at a run: a hand on its top, the body swings over, land beyond. o.to: the spot beyond; o.top: the wall's top; o.map: its map, by which the
+   *  figure knows where the wall's two faces are; o.side: the hand it plants (-1, the left: the one with no weapon in it) */
   vault: {
-    beats: [['plant', .1], ['over', .26], ['land', .14]], legs: true,
+    beats: [['plant', .1], ['over', .26], ['land', .14]], legs: true, side: -1, framed: true,
+    contacts: [{ limb: 'hand', on: ['plant', 'over'], at(A) { if (A.beat === 'land' || (A.beat === 'over' && A._bu > .5)) return null; const k = A.body._su || 1, d = clamp(A.len * .4 + 2.5 * k, A.face[0] + 1.5, (A.face[0] + A.face[1]) / 2), c = Math.cos(A.facing), n = Math.sin(A.facing), w = 4 * k * A.side; return [A.from.x + c * d - n * w, A.from.y + n * d + c * w, A.top + .4 * k]; } }],   // (that hand on the wall's top, in from its near edge to where the shoulder goes over it, and no further than its middle, until the body has gone half way over: section 11j)
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("vault") needs { to }: the spot beyond the wall');
       const f = A.start, t = A.o.to, top = A.o.top === undefined ? Math.max(f.z || 0, t.z || 0) + 8 : A.o.top;
-      A.facing = Math.atan2(t.y - f.y, t.x - f.x); A.from = f; A.end = t;
+      A.facing = Math.atan2(t.y - f.y, t.x - f.x); A.from = f; A.end = t; A.top = top;
       A.near = Object.assign(_p(f, t, .3), { z: top }); A.far = Object.assign(_p(f, t, .72), { z: top });
+      // how far along its way the wall's faces are, near and far: as the map has them, or, told of none, as a spot a step past the far one is found
+      const D = A.len = Math.hypot(t.x - f.x, t.y - f.y), r = A.body.r || 5, F = A.face = [Math.min(r + 4, D * .4), Math.max(D - r - 1, D * .5)], M = A.o.map;
+      if (M && M.heightAt) { let a = -1, b = -1; for (let d = 0; d <= D; d += .5) if (M.heightAt(f.x + (t.x - f.x) * d / D, f.y + (t.y - f.y) * d / D) > top - 1) { if (a < 0) a = d; b = d; } if (a >= 0) A.face = [a, b + .5]; }
     },
     at(A, b, u) {
-      const st = { facing: A.facing };
-      if (b === 'plant') return Object.assign(_p(A.from, A.near, ease.outQuad(u)), { state: Object.assign(st, { air: true }) });
-      if (b === 'over') { const p = _p(A.near, A.far, u); p.z += Math.sin(u * Math.PI) * 5; return Object.assign(p, { state: Object.assign(st, { air: true, crouch: true }) }); }
-      return Object.assign(_p(A.far, A.end, ease.inQuad(u)), { state: Object.assign(st, u > .8 ? { land: .5 } : { air: true }) });
+      const st = { facing: A.facing }, d = p => Math.hypot(p.x - A.from.x, p.y - A.from.y), B = A.beats, all = (b === 'plant' ? u * B[0][1] : b === 'over' ? B[0][1] + u * B[1][1] : B[0][1] + B[1][1] + u * B[2][1]) / (B[0][1] + B[1][1] + B[2][1]);
+      const said = (p, state) => Object.assign(p, { state: Object.assign(st, state), framed: { overWall: A.side * Math.max(all, 1e-4), wallTop: A.top - p.z, wallIn: A.face[0] - d(p), wallOut: A.face[1] - d(p) } });   // (the rig's words for the pose, section 11p, with the frame's switch on)
+      if (b === 'plant') return said(_p(A.from, A.near, ease.outQuad(u)), { air: true });
+      if (b === 'over') { const p = _p(A.near, A.far, u); p.z += Math.sin(u * Math.PI) * 5; return said(p, { air: true, crouch: true }); }
+      return said(_p(A.far, A.end, ease.inQuad(u)), u > .8 ? { land: .5 } : { air: true });
     }
   },
   /** a ledge hop down (o.to: a map.drop result, or any spot below): a small rise, then the fall, the shadow staying on the
