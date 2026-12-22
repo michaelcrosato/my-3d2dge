@@ -15429,18 +15429,18 @@ Object.assign(Mover.prototype, {
  *    THE WORDS  each a number from 0 to 1, how much of it there is or is left, so it travels; true is 1; at 0, under it, or left out, it is over, and he comes out of it by himself.
  *    Down to about a third the picture is whole, below that it lets go of him with the number. After each word, its beats and their seconds.
  *     He is taken whole, his feet too:
- *      frozen      he stands, runs, swings or falls as he was in the step it came: no breath, no blink, no cloth, to the bit, wherever he is put and however he is turned.
- *                  Under .3 he trembles by a pixel, and he jolts at a blow and where something takes a PIECE of it at once: the number falls by more than its own pace has it fall
- *                  (told at every step or ten times a second, however short it is), or the state says struggled on that step. When it goes he bursts out, arms flung, and shudders
- *                  (breakOut: burst .13, shudder .32, settle .14), his legs already his own. It costs less than standing does
+ *      frozen      he stands, runs, swings or falls as he was in the step it came: no breath, no blink, no cloth, to the bit, wherever he is put and however he is turned. Under .3
+ *                  he trembles by a pixel. A blow rocks him on his feet as one piece; and he jolts where something takes a PIECE of it at once: the number falls by more than its own
+ *                  pace has it fall (told at every step or ten times a second, however short it is), or the state says struggled on that step. When it goes he bursts out, arms
+ *                  flung, and shudders (breakOut: burst .13, shudder .32, settle .14), his legs already his own. It costs less than standing does
  *      shocked     flung out in an X, jerking twice in a tenth of a second: jerk .05, jolt .05; under a quarter he sags
  *      lifted      hung in the air by nothing, his head back, his limbs dangling: held. How high is the state's z
  *      asleep      he nods, catches himself, goes to his knees, tips over and curls up, his head on his arms, breathing: nods .8, sinks .5, tips .4, sleeps. asleep: 'sleeps' has him
  *                  lie there at once. When it goes he starts up onto his feet (wakeUp: start .16, props .16, up .28)
  *      tottering   on one foot over a brink, his arms going round, further over the less is left of it: wheel. totterDir: where the drop is, radians from the way he faces (0)
  *      thrownOpen  arms flung wide, his weight on his back foot, then his chest bare, reeling: flung .24, open; in the last seventh of it he comes back in
- *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain. He wrenches at each piece
- *                  something takes of it (as for frozen), else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch .26)
+ *      stuck       his feet stay where they are: he strains ahead against what has them, wrenches at it, is drawn back, and leans in to the other side: strain. He wrenches at each
+ *                  piece something takes of it (as for frozen), else about once a second. When it goes he tears free with a lurch (tearFree: torn .1, catch .26)
  *     He goes where he goes, his legs the walk's, but it has his trunk, and his arms unless he strikes:
  *      dizzy       reeling: his trunk goes round over his feet, his arms hang out, his head comes a beat behind: round 1.28
  *      afraid      he cowers, arms over his head; and as he runs (from 5 a second up) his arms are up and he looks back over one shoulder and the other: cower
@@ -15456,8 +15456,8 @@ Object.assign(Mover.prototype, {
  *     And, of the same make, no ailments: praying (kneels 2) and begging for his life (pleads .9, bows .35, rises .4), as long as they are said or by rig.act('begging');
  *      recoil, 1 dying away to 0 in .28 s (-1: the other way round), his weapon arm thrown back over his shoulder off something hard: thrown .14, back .14.
  *    A BLOW  hurt, for the blow's own moment and not for all of a stun: for as long as it is said dizzy, deafened and those worn over all he does step back for the flinch anybody
- *    has. Those that take him whole, and afraid, keep him, and he is thrown where he is, his feet too where they are held: away from hitFrom (radians from the way he faces, 0), by
- *    hitK.
+ *    has. Those that take him whole, afraid, praying and begging keep him, and he is thrown where he is, his feet too where they are held: away from hitFrom (radians from the way he
+ *    faces, 0), by hitK.
  *    A LOAD  with a thing in his hands (hold) they stay on it, and he is bent less than half as far. (By the rule it falls: drops.)
  *    Say all he has: the one with the highest rank in E.AILMENTS shows. None shows, but the ice, on one who is down or dead, in the water, on a wall, a ladder, a rope or a seat, or
  *    on his hands and knees; and a dodge, or any action that moves him, goes before those that leave him his legs. In a crowd they do not go round in step.
@@ -15575,7 +15575,7 @@ const loaded = rig => { const h = rig._slSt && rig._slSt.hold; return !!(h && h.
 // in a twentieth of a second, back in a fifth and a little over, and a third of it for as long as he is told he is hurt
 const blow = (rig, dt, s) => {
   let H = rig._alBl; if (!H) { if (!s.hurt) return; H = rig._alBl = { t: 1, w: 0, k: 0, m: 0, a: 0, q: 0 }; }
-  const k = !s.hurt ? 0 : s.hitK === undefined ? .7 : clamp(+s.hitK || 0, .05, 1); if (k > H.k + .01) { H.t = 0; H.m = .4 + .6 * k; for (const a of rig._slL || []) if (AILMENTS[a.N.name] && said(s[a.N.name])) a.N.out = .07; }   // (a new one. And what steps back for it does so at once)
+  const k = !s.hurt ? 0 : s.hitK === undefined ? .7 : clamp(+s.hitK || 0, .05, 1); if (k > H.k + .01) { H.t = 0; H.m = .4 + .6 * k; for (const a of rig._slL || []) if (AILMENTS[a.N.name] && said(s[a.N.name])) a.N.out = .07; for (const A of rig._acts || []) if (A.name === 'tearFree' || A.name === 'wakeUp') A.cancel(); }   // (a new one. And what steps back for it does so at once)
   if (k > 0) H.a = +s.hitFrom || 0; H.k = k; H.t += dt; H.w = approach(H.w, k > 0 ? 1 : 0, dt * (k > 0 ? 20 : 8));
   const u = H.t - .05; H.q = H.m * Math.max(u < 0 ? Math.sin(H.t / .05 * Math.PI / 2) : Math.exp(-9 * u) * Math.cos(8 * u), .33 * H.w); if (!k && !(H.w > 0) && H.t > .6) rig._alBl = null;
 };
@@ -15759,17 +15759,17 @@ ACTIONS.tottering = { word: whole('tottering'), instead: ['hurt'], rank: 'hit', 
 
 /* praying, begging */
 const KNEES = { ...DOWNKNEE, h: [.1, 0, .56], t: [.06, 0, 0], g: [0], n: [.6, 0], r: [-.4, .2, .04], l: [-.4, .2, .04], b: [.4, .5, -.75], y: [0, -.4], R: [.6, -.2, -.1], L: [.6, -.2, -.1] };
-ACTIONS.praying = { word: (v, s) => elsewhere(s) || !said(v) ? null : {}, rank: 'work', fade: .3, out: .22, loop: true, until: 'move jump', beats: [['kneels', 2]],
-  pose(J, w, rig, A) { const q = Math.sin(rig.t * 1.8) * .04; lay(J, rig, { ...KNEES, t: [.1 + q, 0, 0], n: [.7 + q, 0] }); for (const i of [0, 1]) toHead(J, rig.o, i, [1.25, .14, -.75], [.1, .7, -1]); rig.blink = -.05; } };
-ACTIONS.begging = { word: (v, s) => elsewhere(s) || !said(v) ? null : {}, rank: 'work', fade: .2, out: .2, loop: true, until: 'move jump', beats: [['pleads', .9], ['bows', .35], ['rises', .4]],
+ACTIONS.praying = { word: (v, s) => elsewhere(s) || !said(v) ? null : {}, instead: ['hurt'], rank: 'work', fade: .3, out: .22, loop: true, until: 'move jump', beats: [['kneels', 2]],
+  pose(J, w, rig, A) { const q = Math.sin(rig.t * 1.8) * .04; lay(J, rig, thrown(rig, { ...KNEES, t: [.1 + q, 0, 0], n: [.7 + q, 0] })); for (const i of [0, 1]) toHead(J, rig.o, i, [1.25, .14, -.75], [.1, .7, -1]); rig.blink = -.05; } };
+ACTIONS.begging = { word: (v, s) => elsewhere(s) || !said(v) ? null : {}, instead: ['hurt'], rank: 'work', fade: .2, out: .2, loop: true, until: 'move jump', beats: [['pleads', .9], ['bows', .35], ['rises', .4]],
   pose(J, w, rig, A) {
     const q = Math.sin(rig.t * 21) * .05, U = { ...KNEES, h: [.08, 0, .58], t: [-.02, 0, 0], n: [-.35, 0], R: [.78, -.1 + q, .42], L: [.78, -.1 - q, .42], y: [0, .3], er: [0, .5, -1], el: [0, .5, -1] }, D = { ...KNEES, h: [-.18, 0, .46], t: [1.2, 0, 0], n: [1.4, 0], R: [.5, .05, .75], L: [.5, .05, .75], er: [.4, 1, 0], el: [.4, 1, 0] };
-    lay(J, rig, A.beat === 'pleads' ? U : mixed(U, D, A.beat === 'bows' ? ease.inOut(A.u) : 1 - ease.inOut(A.u))); face(rig, 'shout');
+    lay(J, rig, thrown(rig, A.beat === 'pleads' ? U : mixed(U, D, A.beat === 'bows' ? ease.inOut(A.u) : 1 - ease.inOut(A.u)))); face(rig, 'shout');
   } };
 
 /* recoil */
 const RECOILS = { h: [-.1, 0, .97], t: [-.42, 0, .8], g: [.2], n: [-.4, .1], R: [-.32, .56, .74], L: [.55, .5, .1], r: [-.32, .22, 0], l: [.26, .2, .1], b: [-.75, .4, .5], y: [0, .2] };
-ACTIONS.recoil = { word: (v, s) => elsewhere(s) ? null : ({ all: 1 - Math.min(1, Math.abs(+v || 0)), side: v < 0 ? -1 : 1 }), rank: 'hit', fade: .045, out: .1, beats: [['thrown', .14], ['back', .14]],
+ACTIONS.recoil = { word: (v, s) => elsewhere(s) || s.hurt ? null : ({ all: 1 - Math.min(1, Math.abs(+v || 0)), side: v < 0 ? -1 : 1 }), rank: 'hit', fade: .045, out: .1, beats: [['thrown', .14], ['back', .14]],
   pose(J, w, rig, A) { const B = numbersOf(J, rig.o); lay(J, rig, along(B, [[0, A.side < 0 ? other(RECOILS) : RECOILS], [.45, A.side < 0 ? other(RECOILS) : RECOILS], [1, B]], A.all)); if (A.all < .5) face(rig, 'wince'); } };
 
 /* what comes after */
@@ -15798,6 +15798,12 @@ const moved = (rig, s) => {
   if (rig._pl) { const L = rig._pl; L.x = x; L.y = y; L.z = z; if (da) for (const q of L.F) { [q.x, q.y] = [q.x * c - q.y * n, q.x * n + q.y * c]; [q.px, q.py] = [q.px * c - q.py * n, q.px * n + q.py * c]; } }
   if (rig._gf) for (const k in rig._gf) rig._gf[k] += dz; if (rig._cy) rig._cy.yaw += da; if (rig._hl) rig._hl.at = [x, y, z]; if (rig._ev) { rig._ev.x = x; rig._ev.y = y; rig._ev.z = z; } rig.x = x; rig.y = y; rig.z = z; rig.facing = f;
 };
+// a blow on the ice rocks him as one piece on his feet, by t radians toward the way w (from the way he faces): his joints; and his cloth, put back from the last step's first (F.rk)
+const rocked = (p, c, n, k, z) => { const s = p[0] * c + p[1] * n, d = s * (k - 1) + p[2] * z; return [p[0] + c * d, p[1] + n * d, p[2] * k - s * z]; };
+const rocks = (rig, F, t, w) => {
+  const cloth = (t, w) => { const f = rig.facing + w, c = Math.cos(f), n = Math.sin(f), k = Math.cos(t), z = Math.sin(t); for (const ch of [rig.capeL, rig.capeR, rig._hairPts]) if (ch) for (const p of ch) { const q = rocked([p.x - rig.x, p.y - rig.y, p.z - rig.z], c, n, k, z); p.px = p.x = rig.x + q[0]; p.py = p.y = rig.y + q[1]; p.pz = p.z = rig.z + q[2]; } };
+  if (F.rk) cloth(-F.rk[0], F.rk[1]); F.rk = t ? [t, w] : null; if (!t) return F.J; cloth(t, w); const D = {}, c = Math.cos(w - rig.spin), n = Math.sin(w - rig.spin), k = Math.cos(t), z = Math.sin(t); for (const j in F.J) D[j] = F.J[j].slice ? rocked(F.J[j], c, n, k, z) : F.J[j]; return D;
+};
 HOOKS.ails = function (dt, s) {
   WHO = this; blow(this, dt, s); const sk = s.skin !== undefined ? s.skin : this.o.skin; this._skN = sk || null; this._skK = sk ? s.skinK === undefined ? 1 : clamp(+s.skinK || 0, 0, 1) : 0; let F = this._fz; const M = this._alW;
   if (!this._alU) { this._alU = true; if (!F) return false; }   // (its first step: it has no pose yet to be caught in)
@@ -15807,8 +15813,9 @@ HOOKS.ails = function (dt, s) {
     if (!F) { F = this._fz = { J: this.J, spin: this.spin, tilt: this.mocapTilt || null, down: this.downW || 0, t: 0, k: 0 }; this._unroll = null; this.events = []; }
     moved(this, s); F.t += dt; if (piece(F, v, F.t) || s.struggled || s.hurt) F.k = .14; F.k = Math.max(0, F.k - dt); for (const p of this.trail) p.age += dt; while (this.trail.length && this.trail[0].age > .07) this.trail.shift();
     const q = Math.max(F.k > 0 ? .55 : 0, .5 * clamp(1 - v / SHAKES, 0, 1)) * (calm() ? .4 : 1), a = q * Math.sin(F.t * 74), b = q * .5 * Math.sin(F.t * 61 + 1);
-    if (q > 0) { const D = this.J = {}; for (const k in F.J) { const p = F.J[k]; D[k] = k === 'bladeDir' || !p.slice ? p : k.startsWith('foot') ? p : [p[0] + b, p[1] + a, p[2]]; }
-      for (const i of [2, 3]) { const [p, m, e] = LIMBS[i]; limb(D, this.o, i, F.J[e], V3.add(V3.sub(F.J[m], V3.lerp(F.J[p], F.J[e], .5)), [.2, 0, 0])); } } else this.J = F.J;   // (his legs as long as they are, his feet where they stand)
+    const H = this._alBl, R = H && H.q || F.rk ? rocks(this, F, H ? .17 * H.q : 0, H ? H.a + Math.PI : 0) : F.J;
+    if (q > 0) { const D = this.J = {}; for (const k in R) { const p = R[k]; D[k] = k === 'bladeDir' || !p.slice ? p : k.startsWith('foot') ? p : [p[0] + b, p[1] + a, p[2]]; }
+      for (const i of [2, 3]) { const [p, m, e] = LIMBS[i]; limb(D, this.o, i, R[e], V3.add(V3.sub(R[m], V3.lerp(R[p], R[e], .5)), [.2, 0, 0])); } } else this.J = R;   // (his legs as long as they are, his feet where they stand)
     if (this.events.length) this.events = []; return true;
   }
   if (F) { this._fz = null; this.J = F.J; if (!gone && dt <= .1) { (this._slF || (this._slF = [])).push(this._slP = { J: copyJ(F.J), spin: F.spin, tilt: F.tilt, down: F.down, keys: null, w: 1, out: .1 }); if (!elsewhere(s)) this._play('breakOut', {}); } }
