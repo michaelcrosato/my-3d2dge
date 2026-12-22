@@ -7,7 +7,8 @@
  *    foeAct(m, a)       a begins and is returned: m.act until it ends. One of its own rank or under it ends for it ('act'); null where a higher one has the body
  *    endFoeAct(m, why)  it ends now ('done' when nothing is said). Whoever takes a foe out of what it is in calls this: no field of the foe is left to be cleared
  *    ONE OF THEM (a)    dur: its length, seconds (left out: until it is ended); update(dt, m): each step: true, it goes on, false, it is over, nothing, as dur says; end(why, m): told once,
- *                       however it ended; rig: a Humanoid's words laid over the kind's picture (they reach the other screens); by: whose hands it is in; any flag below, over the kind's
+ *                       however it ended; rig: a Humanoid's words laid over the kind's picture (numbers, strings and true reach the other screens, no list); by: whose hands it is in; any
+ *                       flag below, over the kind's (this copy's alone, as all the rest of a: what every copy has to know belongs to the kind)
  *                       It is given t (seconds, by the foe's own clock) and u, how far it is, 0 to 1: t / dur, or what whoever runs it writes there (how high it is held)
  *    WHY IT ENDED       'done'; 'act': another took its place; 'dead'; 'fell': into the dark; 'phase': a boss's next; 'level': the level is left; 'lost': whoever had it in
  *                       hand has it no more; or the word it was ended with ('let go', 'flung', and a flight's 'wall', 'thing', 'floor')
@@ -34,11 +35,11 @@
  *    ({ squash, squint, look, flap, walk, hang }); crawler ({ crouch, rear, fang, lunge, hurt, curl, dash }, 0 to 1); worm ({ hz, jaw, sway, writhe }); eye ({ look, charge }).
  *    There are: stagger 10, blow 20, own 30 (what its mind says: m.rigState; a beast's own, m.blobState and m.bp, is the ground it all lies on), act 90. A status goes between 40 and 80.
  *    A new picture is a row, never a branch in animFoe and never a word written into m.rigState from outside its mind.
- *    ITS PRICE. A plain pose costs 35 microseconds a body, a held pose of E.Humanoid.pose 41, a word that an entry of E.ACTIONS answers 78 to 102. So a crowd wears held poses (rig),
- *    and words of that sort go under near, (m, s) => words (in an act's wear (m, u, a)), for the dozen foes nearest a hero alone (foeNear). A calm body is posed every other step: keep it so.
+ *    ITS PRICE. A plain pose costs 35 microseconds a body, a held one (E.Humanoid.pose('sprawl', fn), worn as { pose: 'sprawl' }) 41, a word that an entry of E.ACTIONS answers 78 to 102. So a
+ *    crowd wears held poses (rig), and words of that sort go under near, (m, s) => words (in an act's wear (m, u, a)), for the dozen foes nearest a hero alone (foeNear). A calm body is posed every other step: keep it so.
  *
  * 3. IN SOMEBODY'S HANDS
- *    holdFoe(m, by, o)  by, a hero or a foe, takes hold of m: the act 'held' (or o.act: a kind of rank 6 with its own at and wear), o's fields on it (end, rig, flags). Null where he may not.
+ *    holdFoe(m, by, o)  by, a hero or a foe, takes hold of m: the act 'held' (or o.act: a kind of rank 6 with its own at and wear), o's fields on it (end, rig, flags); null where he may not
  *                       What it was about is over: its blow, its turn to attack, its warnings on the floor. By's own action says so for as long as he has it, holds: m (a hero's h.act; a
  *                       foe's m.sp, m.pat or m.act): the first step it does not, or he is gone or slain, the foe is let go ('lost'), so nobody has to think of every way an action ends.
  *                       He writes a.u: 0 it stands before him at his hands, 1 it lies across them over his head (his own words: rig: { hold: [ahead, up, 5, 8] }). Its place follows his

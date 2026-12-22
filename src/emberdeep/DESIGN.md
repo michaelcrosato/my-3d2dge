@@ -475,6 +475,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   sits up, one knee, stands), and a death with weight (hard stop, slow motion, camera push-in).
 - **Executions and takedowns** (23-executions.js): a humanoid monster your hit staggers or crits at or under `TUNE.exeLife` of its life reels (`m.reelT`, its outline flickers) and E executes it:
   the hero leaps onto it and the engine's paired `E.ACTIONS.takedown` moves both bodies (the victim is his from the press on: the act `finished`, its words the action's, its place too).
+  `exeStart(h, m, kind, how)`: `how`, `[which finisher, which way]`, reaches the other copies of a shared world and stays on the action (`act.how`).
   An archetype with `takedown: true` (the Warden) can be taken down from behind, silently, while `m.alarmed` is false.
   Every one gives back `TUNE.exeHeal` of his life and a dodge charge.
   `makeNoise({ x, y, z, loud }, except)` lets every monster in earshot hear something (`E.hears`): one with a mind of its own gets `m.hear(k, noise)`, any other wakes with its pack.

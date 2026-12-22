@@ -19,8 +19,8 @@
  *             event) travels as its maker's name and arguments (netMaker: the FX verbs and NET_MAKERS), and a client runs the
  *             maker again with no hit in it. A maker called by a client's own step outside a hero's action makes nothing
  *             and is silent (netHush): the host's comes
- *   records   each hero's place and pose (98-hub.js hubFrame), his numbers (the kind vit), each monster's place, life and
- *             swing (netFoePack), a thing's state (NET_THING), a drop at rest, the level's own (netLevel, NET_MECH)
+ *   records   each hero's place and pose (98-hub.js hubFrame), his numbers (the kind vit), each monster's place, life,
+ *             swing and what has hold of its body (netFoePack), a thing's state (NET_THING), a drop at rest, the level's own (netLevel, NET_MECH)
  * On a client life shows when the blow is drawn, what steers him (a freeze, a knockdown, his fall) as soon as it is heard
  * (netEarly), what he spends is his own to say until the host has heard him spend it (netSpent), and his kit is his
  * (netKitSend, netKitTake). Online nothing waits for one player: no slow motion, hit stop, pause or window stops it.
