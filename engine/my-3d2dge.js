@@ -8112,7 +8112,7 @@ E.handOver = (giver, taker, o = {}) => {
  *    { begin: 1 } is a beat ahead of them (a round, a line of dancers one after another), { bpm } the pace with no music, { audio } another E.Audio.
  *    FOR TWO  E.together(a, b) has them take both hands and go round one another. a is a Mover, whose action it is then (the stick does not end it), or any { x, y, z }; b is any
  *    { x, y, z }. Both are moved (and b.facing turned), so nothing else moves b meanwhile: no step of its own mind. The action is ACTIONS.round, 'move':
- *      meet 1 (up to 3 where they stand far apart): they step to their places and take hands;  [ round 6: one and a half times round, two steps to a beat;  raise .5, twirl 1.5: one
+ *      meet .8 to 3, by how far apart they stand: they step to their places and take hands;  [ round 6: one and a half times round, two steps to a beat;  raise .5, twirl 1.5: one
  *      lifts a hand and the other turns under it ];  part 1.4: they let go, step back and bow. Beats of the music (116). The phrase in brackets goes round until finish(), which plays it out.
  *      b twirls first, then a, and so on; where one is much smaller, that one each time. The other's figure has its words from act.otherState():
  *      const act = E.together(hero, npc);                                        // hero: a Mover, updated as ever; else each step act.update(dt)
@@ -8148,7 +8148,7 @@ E.handOver = (giver, taker, o = {}) => {
  *      E.Humanoid.thing('fan', { draw(w) { const v = [0, 0, 1]; w.rod(w.hand, V(w.hand, v, 3), .6, '#6a4128'); w.plate(w.ring(V(w.hand, v, 6), [0, 3, 0], [0, 0, 3], 10), '#d8b060', .2, '#8a5a34'); } });
  *                               with const V = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k];   then: rig.update(dt, hero.rigState({ heldR: 'fan' }))
  *    WHAT SHUTS THEM OUT  a hit, a blow that wants the hands, whatever outranks them (section 11c). The legs are the walk's as soon as he goes (section 11f); a dance is over then.
- *    In a section of its own: a copy whose game has none of it can drop it (a table that names a thing then shows empty hands).
+ *    In a section of its own, on section 11f's tables: a copy whose game has none of it can drop it (a table that names a thing then shows empty hands).
  * ============================================================================= */
 /* ---- 29 begins ---- */
 /* ---- what a hand holds, drawn by the figure: E.Humanoid.things */
@@ -8238,8 +8238,8 @@ Humanoid.thing('lantern', { draw(w) {   // iron and glass on a ring, swinging as
   const h = w.hand, sw = Math.sin((w.rig._gaitW > .5 ? w.rig.phase : w.t * 2.1)) * (.12 + .3 * Math.min(1, w.rig._spW || 0)), d = V3.norm([Math.sin(sw) * .6, Math.sin(sw * .7) * .5, -1]), a = V3.norm(crossOf(d, [0, 1, 0])), b = crossOf(d, a), P = (k, r, n = 8) => w.ring(V3.add(h, V3.mul(d, k)), V3.mul(a, r), V3.mul(b, r), n);
   w.rod(h, V3.add(h, V3.mul(d, 1.8)), .4, '#3a3440', .2); w.body(P(1.6, .5).concat(P(2.7, 1.75)), '#4a4456', .3); w.body(P(2.7, 1.45).concat(P(5.6, 1.6)), '#ffb648', .32); const C = w.at(V3.add(h, V3.mul(d, 4.2))); w.push(C[2] + 1.9, () => { px.glow(w.g, 1); px.disc(w.g, C[0], C[1], Math.max(.6, 1.15 * w.u - .35), '#ffe9a0'); px.disc(w.g, C[0], C[1], Math.max(0, .55 * w.u - .35), '#fffdf0'); }); w.body(P(5.6, 1.85).concat(P(6.3, 1.7)), '#4a4456', .34);
 }, points: { flame: w => V3.add(w.hand, [0, 0, -4.2]) } });
-Humanoid.thing('flag', { draw(w) {   // a pole and a swallow-tailed banner, streaming back from the way he goes
-  const h = w.hand, t = w.t, v = V3.norm([.04, 0, 1]), a = V3.add(h, V3.mul(v, -5)), b = V3.add(h, V3.mul(v, 15)), c = w.rig.C.flag || w.rig.C.cape || '#c8452f', go = Math.min(1, w.rig._spW || 0), out = V3.norm([-1, -w.side * .35 * (1 - go), -.12]), N = 6, len = 11, at = (i, z) => { const k = i / N; return V3.add(V3.add(b, V3.mul(v, -.6 - z)), V3.add(V3.mul(out, len * k), [0, Math.sin(t * (6 + 5 * go) - k * 4.4) * 1.5 * k, -k * k * 2.2 * (1 - go) + Math.sin(t * 5 - k * 3) * .5 * k])); };
+Humanoid.thing('flag', { draw(w) {   // a pole and a swallow-tailed banner, streaming back from the way he goes, and a little across it: never edge on to the eye as he walks one of the eight ways
+  const h = w.hand, t = w.t, v = V3.norm([.04, 0, 1]), a = V3.add(h, V3.mul(v, -5)), b = V3.add(h, V3.mul(v, 15)), c = w.rig.C.flag || w.rig.C.cape || '#c8452f', go = Math.min(1, w.rig._spW || 0), out = V3.norm([-1, -w.side * .46, -.12]), N = 6, len = 11, at = (i, z) => { const k = i / N; return V3.add(V3.add(b, V3.mul(v, -.6 - z)), V3.add(V3.mul(out, len * k), [0, Math.sin(t * (6 + 5 * go) - k * 4.4) * 1.5 * k, -k * k * 2.2 * (1 - go) + Math.sin(t * 5 - k * 3) * .5 * k])); };
   w.rod(a, b, .75, '#8a5e34', .1); w.dot(b, 1, '#f0c850', .3); const T = tones(c); for (let i = 0; i < N; i++) { const tail = i === N - 1, P = [at(i, 0), at(i + 1, 0), at(tail ? i : i + 1, 3.3), at(i + 1, 6.6), at(i, 6.6)].map(w.at), k = Math.cos(t * (6 + 5 * go) - i / N * 4.4); w.push((P[0][2] + P[4][2]) / 2 + .1, () => { px.poly(w.g, P, k > .3 ? T.lt : k < -.4 ? T.sh : T.base); if (!i) px.line(w.g, P[0][0], P[0][1], P[4][0], P[4][1], T.sh); }); }
 } });
 Humanoid.thing('umbrella', { draw(w) {   // eight ribs and a scalloped edge: a roof over his head
@@ -8475,6 +8475,7 @@ HOOKS.tread = function (eye, view) {
  *    HOW FAR  at size 1 a hand gets 13 ahead and to its own side, 9 across, from the shins to over the head (the build chibi: 12 and 8): stand him 6 to 12 from the thing, facing it. On the move play
  *    it that much earlier than he is there as he goes in the first beat, 16 from it at a walk, 24 at a run: E.Use does (its lead), of a thing with a range of 10 or less.
  *    TOLD to another screen as it is, four numbers a limb (some 55 bytes): handR, how much of it, 0 to 1, with handRX, handRY, handRZ; handL, footL, footR the same. Nothing is asked there.
+ *    handRUp, handLUp: 0 to 1, that point is held up over a head (two dancers' hands: section 29): by so much it is not at the height it says but at the end of this figure's own arm, whatever its build.
  *    rig.contacts  what its limbs are on: [{ limb, x, y, z, w: how far it has it, 0 to 1, off: how far from it the limb is }]. rig.layers() says contacts
  *
  *    A DOOR, pushed open by its latch from either side, at a walk, a run or from a stand. Its shape's origin is its hinge, and it runs east from there as it
