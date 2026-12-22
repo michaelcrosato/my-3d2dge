@@ -430,16 +430,18 @@ px.ell = (g, cx, cy, rx, ry, c) => {
 // rows on their way into a picture in memory (_spans, section 4b) or to who asked for them (scan): three numbers each, from x, to x (it too), y
 let _sp = new Float64Array(3 * 256), _sp2 = null;
 const _put = (s, a, b, y) => { if (s === _sp.length) { const was = _sp; _sp = new Float64Array(s * 2); _sp.set(was); } _sp[s] = a; _sp[s + 1] = b; _sp[s + 2] = y; return s + 3; };
-// the rows of a polygon from row lo to hi, into _sp: each stretch of each; returns how many numbers. Each edge is walked once, down the rows it crosses (_cx: where, as many
-// places to a row as there are corners; _cn: how many a row has). Counted in whole numbers throughout (| 0): what a compiler can't be sure is one, it checks at every step
-let _cx = new Float64Array(4 * 128), _cn = new Int32Array(128);
-function rows(pts, lo, hi) {
-  const n = pts.length; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { const y = pts[i][1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+// the rows of the polygon whose n corners are in _pt (x, y of each in turn: _corners puts a list of points there), from row lo to hi, into _sp: each stretch of each;
+// returns how many numbers. Each edge is walked once, down the rows it crosses (_cx: where, as many places to a row as there are corners; _cn: how many a row has). Counted
+// in whole numbers throughout (| 0): what a compiler can't be sure is one, it checks at every step
+let _pt = new Float64Array(2 * 32), _cx = new Float64Array(4 * 128), _cn = new Int32Array(128);
+const _corners = pts => { const n = pts.length; if (_pt.length < 2 * n) _pt = new Float64Array(4 * n); const P = _pt; for (let i = 0; i < n; i++) { const p = pts[i]; P[2 * i] = p[0]; P[2 * i + 1] = p[1]; } return n; };
+function rows(n, lo, hi) {
+  const P = _pt; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { const y = P[2 * i + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const T = Math.max(lo, Math.round(y0)) | 0, B = Math.min(hi, Math.round(y1)) | 0, R = B - T + 1; if (!(y0 <= y1) || R < 1) return 0;
   if (_cn.length < R) _cn = new Int32Array(R * 2); if (_cx.length < R * n) _cx = new Float64Array(R * n * 2); const N = _cn, X = _cx; for (let r = 0; r < R; r++) N[r] = 0;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const a = pts[i], b = pts[j], ay = a[1], by = b[1], h = by - ay, l = h > 0 ? ay : by, t = h > 0 ? by : ay; if (!(h > 0 || h < 0) || l > B || t <= T) continue;   // (a level edge crosses no row)
-    const ax = a[0], w = b[0] - ax, e = t > B ? B + 1 : Math.ceil(t) | 0; for (let y = l > T ? Math.ceil(l) | 0 : T; y < e; y++) { const r = y - T; X[r * n + N[r]++] = ax + (y - ay) / h * w; }
+    const ay = P[2 * i + 1], by = P[2 * j + 1], h = by - ay, l = h > 0 ? ay : by, t = h > 0 ? by : ay; if (!(h > 0 || h < 0) || l > B || t <= T) continue;   // (a level edge crosses no row)
+    const ax = P[2 * i], w = P[2 * j] - ax, e = t > B ? B + 1 : Math.ceil(t) | 0; for (let y = l > T ? Math.ceil(l) | 0 : T; y < e; y++) { const r = y - T; X[r * n + N[r]++] = ax + (y - ay) / h * w; }
   }
   let s = 0;
   for (let r = 0; r < R; r++) {
@@ -450,14 +452,19 @@ function rows(pts, lo, hi) {
   }
   return s;
 }
-// span(from, to, y) for each of them, whatever rows they are on, two thousand at a time (it may draw shapes of its own as it goes: they get a list of theirs)
+// span(from, to, y) for each row of a polygon, whatever rows they are on, two thousand at a time (it may draw shapes of its own as it goes: they get lists of theirs)
 function scan(pts, span) {
   let y0 = 1e6, y1 = -1e6; for (const p of pts) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
-  for (let lo = Math.max(-1e6, Math.round(y0)), hi = Math.min(1e6, Math.round(y1)); lo <= hi; lo += 2048) { const n = rows(pts, lo, Math.min(hi, lo + 2047)), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
+  for (let lo = Math.max(-1e6, Math.round(y0)), hi = Math.min(1e6, Math.round(y1)); lo <= hi; lo += 2048) { const n = rows(_corners(pts), lo, Math.min(hi, lo + 2047)), S = _sp; _sp = _sp2 || new Float64Array(3 * 256); _sp2 = null; for (let i = 0; i < n; i += 3) span(S[i], S[i + 1], S[i + 2]); _sp2 = _sp; _sp = S; }
 }
 /** a filled polygon through [[x, y], ...] */
 px.poly = (g, pts, c) => {
-  px.col(g, c); if (g._no === 0 && g._plain()) _spans(g, rows(pts, g._y0 - g._ty, g._y1 - g._ty - 1)); else scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1));
+  px.col(g, c); if (g._no === 0 && g._plain()) _spans(g, rows(_corners(pts), g._y0 - g._ty, g._y1 - g._ty - 1)); else scan(pts, (a, b, y) => g.fillRect(a, y, b - a + 1, 1));
+};
+// one of four corners, given as they are: a figure has twenty of them, and a list of lists for each is a megabyte a second to clear away
+const _quad = (g, ax, ay, bx, by, cx, cy, dx, dy, c) => {
+  if (!(g._no === 0 && g._plain())) { px.poly(g, [[ax, ay], [bx, by], [cx, cy], [dx, dy]], c); return; }
+  px.col(g, c); const P = _pt; P[0] = ax; P[1] = ay; P[2] = bx; P[3] = by; P[4] = cx; P[5] = cy; P[6] = dx; P[7] = dy; _spans(g, rows(4, g._y0 - g._ty, g._y1 - g._ty - 1));
 };
 /**
  * Translucency style. 'alpha' (default, PS1 / N64 / SNES color math): real transparency in 1/8 steps, plus blend modes.
@@ -2708,7 +2715,8 @@ class Particles {
    *  kind: 'dust' | 'spark' | 'bit' | 'ember' | 'ring' | 'text', color, size }; returns it, or null when full */
   add(p) {
     if (this.list.length >= this.max) return null;
-    const q = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: .5, g: 0, drag: 0, bounce: 0, kind: 'dust', color: '#d8c6a8', size: 1 }, p);
+    // (all of one make, what only some kinds have too: a browser moves a thousand alike far quicker, and leaves nothing to clear away)
+    const q = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: .5, g: 0, drag: 0, bounce: 0, kind: 'dust', color: '#d8c6a8', size: 1, floor: undefined, r0: undefined, r1: undefined, rot: undefined, hot: undefined, dark: undefined, light: undefined, text: undefined, scale: undefined, _fc: undefined, _fl: undefined }, p);
     this.list.push(q); return q;
   }
   /** move and age them by dt (the engine calls it every step) */
@@ -2938,9 +2946,9 @@ class Renderer {
   /** a ring lying on the ground (radius in world units) */
   groundRing(x, y, rad, color, alpha = 1, z = 0) {
     const g = this.tgt, n = Math.max(16, Math.round(rad * this.view.scale * 5)), al = useAlpha(g), ga = g.globalAlpha; px.col(g, color);
-    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(), O = _round(n); let m = 0;
+    if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(), O = _round(n), v = this.w === Renderer.prototype.w ? this.game.view : null; let m = 0;
     for (let i = 0; i < n; i++) {
-      const [sx, sy] = this.w(x + O[2 * i] * rad, y + O[2 * i + 1] * rad, z), X = Math.round(sx), Y = Math.round(sy); if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;
+      const wx = x + O[2 * i] * rad, wy = y + O[2 * i + 1] * rad, q = v === null ? this.w(wx, wy, z) : null, X = Math.round(q ? q[0] : v.ax * wx + v.ay * wy - this.ix), Y = Math.round(q ? q[1] : v.bx * wx + v.by * wy + v.bz * z - this.iy);   // (v: w worked out here, unless it is the particles' own, seen from straight above) if (!al && !(alpha > bayer(X + this.ix, Y + this.iy))) continue;
       if (own) { if (m === _sp.length) m = _spans(g, m); _sp[m] = _sp[m + 1] = X; _sp[m + 2] = Y; m += 3; } else g.fillRect(X, Y, 1, 1);
     }
     if (own) _spans(g, m);
@@ -5818,7 +5826,7 @@ class Humanoid {
     const cap = (A, B, ra, rb, col, dx = 0, dy = 0, G = g) => {   // (G: another surface to draw on)
       const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.hypot(vx, vy);
       if (ra < .75 && rb < .75) { px.line(G, ax, ay, bx, by, col, 1); return; }
-      if (L > .01) { const nx = -vy / L, ny = vx / L; px.poly(G, [[ax + nx * ra, ay + ny * ra], [bx + nx * rb, by + ny * rb], [bx - nx * rb, by - ny * rb], [ax - nx * ra, ay - ny * ra]], col); }
+      if (L > .01) { const nx = -vy / L, ny = vx / L; _quad(G, ax + nx * ra, ay + ny * ra, bx + nx * rb, by + ny * rb, bx - nx * rb, by - ny * rb, ax - nx * ra, ay - ny * ra, col); }
       px.disc(G, ax, ay, Math.max(0, ra - .35), col); px.disc(G, bx, by, Math.max(0, rb - .35), col);
     };
     // shaded capsule: dark silhouette, base shifted toward the light, highlight along the lit edge
@@ -11044,8 +11052,12 @@ function _moveWeigh(dt, s) {
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._kneesW = approach(this._kneesW || 0, knees ? 1 : 0, dt * (knees ? 5 : 6.5)); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
   const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
   if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? (s.push || s.wallslide || s.pull) / (this._sz || 1) : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
-  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
-    ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  const go = (k, on, rate) => { aw += A[k] = approach(A[k], +on || 0, dt * rate); };   // (called for each: a list of them for every figure at every step is much to clear away)
+  go('dive', dive, 12); go('slide', s.slide, 10); go('slam', s.slam, 16); go('leap', s.leap, 9); go('reach', s.reach, 9); go('skid', s.skid, 14);
+  go('tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24); go('push', !!s.push, 10); go('pull', !!s.pull, 10);
+  go('wall', !!s.wallslide, 14); go('teeter', !!s.teeter, 8); go('look', s.look, 8); go('stretch', s.stretch, 12); go('tap', s.tap, 8); go('sit', s.sit, 4); go('doze', s.doze, 1.5);
+  go('flail', s.flail, 8); go('hold', !!(s.hold && s.hold.length), 16); go('toss', !!s.toss, 18); go('balance', !!s.balance, 7); go('pant', !!s.pant, 5); go('shimmy', !!s.shimmy, 10);
+  go('spring', s.spring, 22);
   if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   return aw;
 }
