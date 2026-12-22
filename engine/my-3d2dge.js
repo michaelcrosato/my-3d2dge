@@ -159,7 +159,7 @@ const V3 = {
   mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],   // a scaled by s
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],   // dot product
   len: a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]),   // length (Math.hypot takes five times as long and leaves its numbers to be cleared away: where a frame asks by the thousand, a square root)
-  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },   // unit vector the same way
+  norm: a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },   // unit vector the same way
   lerp: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)],   // the point t of the way from a to b
   rz: (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }   // v turned by angle a (radians) about the z axis
 };
@@ -17621,7 +17621,8 @@ E.pattern = {
  * 20. AUDIO  a tiny chip synthesizer (no sound files): square, pulse, triangle,
  *    saw, sine and noise voices, ready-made sound effects and a step sequencer.
  *    Browsers allow sound only after the first key press or click; the engine
- *    waits for that by itself, so call sfx() and music() whenever you like.
+ *    waits for that by itself, so call sfx() and music() whenever you like. A song asked for as the game starts is heard once
+ *    its first two frames are up: a browser may take a tenth of a second to open its sound, and they don't wait for that.
  *    THE MUSIC CLOCK. A song's place is game time (audio.pos), not the sound's, so a beat lands on the same step headless and
  *    on any device, and the sound is held to it: time gameplay to audio.pos, audio.at(step, fn) and audio.onBeat(fn).
  *    { sync: true } pauses the song with the game. One song in layers beats cuts between songs: name the tracks, start the
