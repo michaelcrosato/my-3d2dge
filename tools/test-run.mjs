@@ -39,6 +39,7 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // quick form leaves out could break) or --whole asks }]
 const MOVES = readdirSync('tools/moves').filter(f => f.endsWith('.mjs')).length, MOVES_IN = Math.ceil(MOVES / 10);   // (a suite a move, more of them every day: counted, so their minutes and their parts keep up)
 const HANDS = readdirSync('tools/hands').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length;   // (Emberdeep's, the same way)
+const HEROES = ['wanderer', 'codex', 'dan'];
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
@@ -56,6 +57,9 @@ const SUITES = [
   // the built page with no browser (a second or two each)
   ['ed-hands', 'node tools/ed-hands-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hands-test.mjs', 'tools/hands/'],
     { mins: Math.max(.3, HANDS * .06), ...(HANDS > 24 && { parts: Array.from({ length: Math.ceil(HANDS / 16) }, (_, i, l) => [`--part ${i + 1}/${l.length}`]) }) }],
+  // ten seconds of the autopilot in each planned depth with each hero, the moves off, held to tools/fixtures/ed-print.json: what is
+  // not meant to change play changes nothing of it; what is writes it anew (its header)
+  ['ed-print', 'node tools/ed-print-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-print-test.mjs', 'tools/fixtures/ed-print.json', 'tools/page.mjs'], { cores: 1, mins: 1.5, parts: HEROES.map(h => ['--hero ' + h]) }],
   // the playground (src/emberdeep/93-playground.js, under the Gallery): every hero in both versions, the side course, the
   // Clips reel and its addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
