@@ -3287,11 +3287,11 @@ class Renderer {
     for (let y = ya; y < yb; y++) {
       let j = (ty + y) * W + tx + xa, x = xa; if (!plain || y < 1 || y > AS - 2) { for (; x < xb; x++, j++) any(x, y, j); continue; }
       const fa = Math.min(xb, 1), fb = Math.min(xb, AS - 1); for (; x < fa; x++, j++) any(x, y, j);   // (by the scratch's own edge: what is past it is clear)
-      let i = y * AS + x, l = s[i - 1], p = s[i];
-      for (; x < fb; x++, i++, j++) {
-        const r = s[i + 1];
+      let i = y * AS + x | 0, l = s[i - 1], p = s[i]; j = j | 0;
+      for (; x < fb; x = x + 1 | 0, i = i + 1 | 0, j = j + 1 | 0) {
+        const r = s[i + 1 | 0];
         if (p === 0) {
-          if (L !== null) { const u = s[i - AS], b = s[i + AS]; if ((r | l | u | b) !== 0) { if (r >>> 24 === 255 || l >>> 24 === 255 || u >>> 24 === 255 || b >>> 24 === 255) { d[j] = line; if (m !== null) m[j] = SOLID; } else any(x, y, j); } }
+          if (L !== null) { const u = s[i - AS | 0], b = s[i + AS | 0]; if ((r | l | u | b) !== 0) { if (r >>> 24 === 255 || l >>> 24 === 255 || u >>> 24 === 255 || b >>> 24 === 255) { d[j] = line; if (m !== null) m[j] = SOLID; } else any(x, y, j); } }
         } else if (p >>> 24 === 255) {
           if (F !== null) d[j] = _blend2(p, glow, much); else if (E1 !== null && r >>> 24 !== 255) { if (r === 0) d[j] = _blend2(p, glow, much); else any(x, y, j); } else d[j] = p;
           if (m !== null) m[j] = SOLID;

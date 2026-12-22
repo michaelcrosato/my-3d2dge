@@ -20,7 +20,8 @@
 //     comments and the names inside their functions cut short (tools/slim.mjs: a statement to a line, every function by its
 //     name, so an error still says where), and its lines without what is for their translators: a quarter less to fetch. Its
 //     long scripts are parts too, shared or not, and run from there: the browser reads the page it is handed, not three
-//     megabytes of script inside it again. The page of its own (examples/emberdeep.html) has everything readable
+//     megabytes of script inside it again; and the engine, the first of them, runs as soon as it is in, while the rest is on
+//     its way. The page of its own (examples/emberdeep.html) has everything readable
 //   52in1's session client is the file's first script (<!-- @play-client -->), so 52in1 can open it for a round: its home
 //     plays it (D250)
 // Used by tools/build.mjs (pack), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
@@ -137,13 +138,24 @@ function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
   hide.textContent = home ? 'html{background:#05040a}body>:not(#e3-boot){display:none!important}' : 'html{background:#000}body{display:none}';
   if (home) document.documentElement.classList.add('play-home');   // (the root's splash shows while the file is read: the template's CSS)
   document.head.appendChild(hide);
-  let opened = false;
+  let opened = false, ran = null;
+  /** the home's engine, run as soon as it is in (a script right after it calls this): the tenth of a second a phone takes over
+   *  it passes while the rest is still coming. The home's page is written over this one later and takes every listener with
+   *  it, so those the engine adds are kept (ran), and open adds them again; and it doesn't see this page's splash, which it
+   *  would take for its own. Not while a session is recorded or replayed (E.session): it goes by the page it starts in */
+  if (home) window.__play.first = h => {
+    try { if (window.__my3d2dgeReplay || /[?&]record=1\b/.test(location.search) || localStorage.getItem('my3d2dge:record') === '1') return; } catch (e) { /* no storage */ }
+    const kept = [], sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
+    for (const t of [window, document]) t.addEventListener = (...a) => { kept.push([t, a]); EventTarget.prototype.addEventListener.apply(t, a); };
+    s.textContent = un(part(h).textContent); document.head.appendChild(s); for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp);
+    if (window.My3D2dge) ran = { h, kept };
+  };
   /** the page over the root, once: the home as soon as its own part of the file is in (come, which a script right after it
    *  calls, the rest still on its way: D251), any other once the whole file is */
   const open = () => {
     if (opened) return; opened = true;
     const parts = {};   // (the home's scripts, each held here till the page comes to it: the page they are in goes)
-    let html = page(id, home && (h => { parts[h] = part(h); return '__play.run("' + h + '")'; }));
+    let html = page(id, home && (h => { if (ran && h === ran.h) return ''; parts[h] = part(h); return '__play.run("' + h + '")'; }));
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
     // the home's words (D140): the root's lines (the quarter's, the list's, the engine's) and the translations put beside
@@ -166,7 +178,7 @@ function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
       /** one of its scripts, run where the page has it: a plain script put in runs at once, as the page's own would */
       window.__play.run = h => { const s = document.createElement('script'); s.textContent = un(parts[h].textContent); delete parts[h]; document.currentScript.replaceWith(s); };
     }
-    document.open(); document.write(html); document.close();
+    document.open(); if (ran) for (const [t, a] of ran.kept) t.addEventListener(...a); document.write(html); document.close();
     // document.write never runs a module, so the page's last one goes back in, importing the ones before it: they run in the
     // page's order (put back side by side, Firefox runs each as it is ready: the game before the 3D engine it needs)
     const inert = [...document.querySelectorAll('script[type="text/x-play-module"]')], last = inert.pop();
@@ -211,13 +223,16 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC);
   let body = '';
   const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + (b.length >= SHARE && shared.has(h) ? MARK + h + MARK : b) + c; })]));
-  const shares = only => { for (const [h, v] of shared) if (only(h)) body += `<script type="text/plain" data-part="${h}">${esc(v.body)}</script>\n`; };
+  const share = h => { body += `<script type="text/plain" data-part="${h}">${esc(shared.get(h).body)}</script>\n`; };
   const paged = id => { body += `<script type="text/plain" data-page="${id}">${esc(marked.get(id))}</script>\n`; };
-  // the home first, after the shared parts it refers to and no others, and a word to the bootstrap that it is all here:
-  // a player who came for it waits for a third of the file, not the whole (D251)
+  // the home first, after the parts it refers to and no others, in its own order, a word to the bootstrap after its engine and
+  // one that it is all here: a player who came for it waits for a third of the file, not the whole (D251)
   const first = home === 'emberdeep' && marked.has(home) ? new Set(marked.get(home).match(new RegExp('(?<=' + MARK + ')\\w+(?=' + MARK + ')', 'g'))) : null;
-  if (first) { shares(h => first.has(h)); paged(home); body += '<script>window.__play && __play.come && __play.come();</script>\n'; }
-  shares(h => !first || !first.has(h));
+  if (first) {
+    for (const h of first) { share(h); if (/^\s*\/\* ---- inlined from engine\/my-3d2dge\.js/.test(shared.get(h).body)) body += `<script>window.__play && __play.first && __play.first("${h}");</script>\n`; }
+    paged(home); body += '<script>window.__play && __play.come && __play.come();</script>\n';
+  }
+  for (const h of shared.keys()) if (!first || !first.has(h)) share(h);
   for (const id of marked.keys()) if (!first || id !== home) paged(id);
   const args = [ESC, MARK, LINES, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
