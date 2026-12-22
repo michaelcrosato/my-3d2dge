@@ -74,7 +74,7 @@ function exeStart(h, m, kind, how = [0, 0]) {
       if (A.beat === 'recover' || !going) fell();
       return going;
     },
-    end() { fell(); if (held && m.act === held) endFoeAct(m, 'let go'); m.exeBy = null; }
+    end() { fell(); if (held && m.act === held) endFoeAct(m, 'let go' /* not words */); m.exeBy = null; }
   });
 }
 function EXE_strike(h, m, kind) {

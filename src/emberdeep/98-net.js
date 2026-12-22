@@ -425,8 +425,9 @@ function netFoeWhy(m) {
   if (m.falling) return ['p', netR1(m.vx), netR1(m.vy)]; if (m.alive) return ['g'];
   return ['d', netR1(m.vx), netR1(m.vy), netR1(m.vz || 0), netR1(m.z || 0), m.gone ? 1 : 0];
 }
-/** this copy's hero has nothing to execute after all (another had monster m first, or it stood again on the host's side): he lets it be, where he is */
-function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || a.name !== 'execute' || !m || m.exeBy !== h) return; a.end = null; endAction(h); m.exeBy = null; if (m.act && m.act.by === h) endFoeAct(m, 'lost'); h.inv = Math.min(h.inv, .2); }
+/** this copy's hero has nothing in hand after all, whatever he was doing with it (holds: m: another had monster m first, or it stood again on the host's side): he lets it be, where he is
+ *  (an execution's own end would fell it) */
+function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || !m || a.holds !== m) return; if (a.name === 'execute') a.end = null; endAction(h); if (m.exeBy === h) m.exeBy = null; if (m.act && m.act.by === h) endFoeAct(m, 'lost'); h.inv = Math.min(h.inv, .2); }
 /** a monster gone on a client: foeDie's picture (30-monsters-core.js) with none of its rules: the throw along the blow, the gore, the topple
  *  (updateCorpses); a boss's fall as its 'kill' shows it (35-bosses-core.js) */
 function netFoeGone(m, why) {
@@ -459,6 +460,7 @@ function netFoes(dt) {
     if (m.boss) { if (m.introT > 0) m.introT -= dt; if (m.dormant || m.introT > 0) BOS_bossStep(m, dt); }
     const S = m.arch.netStep || NET_STEP[m.kind]; if (S) S(m, dt);
     if (m.act && !m.act.net) { if (m.act.rank < 7) m.NET_own = game.time + netBehind(); netAs(own, () => foeActStep(m, dt)); }   // (an execution's victim is the host's again as it falls)
+    if (m.act && m.act.net && m.act.spec.show) m.act.spec.show(dt, m, m.act);
     if (m.act && m.act.placed) { held = true; continue; }
     if (netMine(m) && !m.canFly && (m.air || m.z > 0)) { m.NET_own = game.time + netBehind(); netAs(own, () => foeFlies(m, dt)); continue; }
     animFoe(m, dt);

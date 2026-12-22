@@ -13,6 +13,7 @@
  *                       hand has it no more; or the word it was ended with ('let go', 'flung', and a flight's 'wall', 'thing', 'floor')
  *    A KIND OF THEM     rank      1 at rest, 2 rising, 3 down, 4 in the air, 5 hanging or ridden, 6 in somebody's hands, 7 being finished. Under 4 it is the foe's own doing: chilled
  *                                 it goes slower, stunned or frozen it stands still; from 4 up it is posed every step, under it every other, as a calm body is
+ *                                 (A foe still fading in, m.spawnT, has no step yet, and its act waits)
  *                       noMind    no mind, no update of its kind or its affixes, no guard. It begins by stopping what it was about (foeStops). Its speed dies away as a stunned
  *                                 foe's does: an act that drives it writes m.vx, m.vy each step. (A boss's own body and its arena go on)
  *                       noPush    no hero, no neighbour and no blow shoves it
@@ -24,6 +25,7 @@
  *                       wear      its picture, by the kind of body (2): (m, u, a) => words;  at(m, by, a) => [x, y, z, facing]: where the one who has it has it
  *                       update(dt, m, a), end(why, m, a): of every act of the kind (its own come after)
  *                       land(m, a): each time it comes down on a floor; struck(hit, m, a): each time a blow has hurt it (an act may bring its own in place of the kind's)
+ *                       show(dt, m, a): what every copy of a shared world does by itself while it lasts (dust, sparks, a sound): no rule in it
  *    There are: finished (23-executions.js), held, thrown (3), launched (a pad's: 47-mechanics-b.js).
  *
  * 2. WHAT IT WEARS is worked out in one place, foeWears(m), each time its body is posed: rows laid one over the other by rank, each for the bodies it has words for.
@@ -75,7 +77,7 @@ function foeAct(m, a) {
 }
 /** what has foe m's body lets go of it, for this reason: true where something had it */
 function endFoeAct(m, why = 'done') {
-  const a = m.act; if (!a) return false; m.act = null;
+  const a = m.act; if (!a) return false; m.act = null; if (a.net) return true;   // (a shared world's stand-in: the host's copy tells its end)
   if (a.spec.end) a.spec.end(why, m, a); if (a.end) a.end(why, m); return true;
 }
 /** whatever foe m was about is over: its blow, its special, its plan and its turn to attack, a blink half way, a pattern (a boss's), and every warning it has on the floor. A mind
@@ -96,7 +98,7 @@ function foeActStep(m, dt) {
   a.t += own; if (a.dur) a.u = Math.min(1, a.t / a.dur);
   let on = !a.dur || a.t < a.dur; const says = r => { if (r !== undefined) on = !!r; };
   if (S.update) says(S.update(own, m, a)); if (on && a.update && m.act === a) says(a.update(own, m));
-  if (!on && m.act === a) endFoeAct(m, 'done');
+  if (!on && m.act === a) endFoeAct(m, 'done'); else if (S.show && m.act === a) S.show(own, m, a);
 }
 BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'level'); }, 'global');
 /** a BUS event about foe m: with where it was, and h, the hero whose doing it is (e.by, or whose e.by is), or null */
@@ -148,7 +150,8 @@ def('foeWears', 'own', { rank: 30, when: m => !!m.rigState, rig: m => m.rigState
 def('foeWears', 'act', { rank: 90, when: m => !!m.act, any(m, s, K) { const a = m.act, W = a.spec.wear, f = W && W[K], n = K === 'rig' && W && W.near && foeNear(m) ? W.near : null; return Object.assign({}, f && f(m, a.u, a), n && n(m, a.u, a), K === 'rig' ? a.rig : null); } });
 
 /* ---------- in somebody's hands ---------- */
-const foeHolds = (by, m) => { const on = q => !!q && q.holds === m; return by.alive !== false && !by.dead && (by.team !== 'hero' || ED.heroes.includes(by)) && (on(by.act) || on(by.sp) || on(by.pat)); };
+/** has `by` foe m in hand still: he is there, on his feet, and what he is doing says so (holds: m) */
+const foeHolds = (by, m) => { const on = q => !!q && q.holds === m; return by.alive !== false && !by.dead && (by.team !== 'hero' || ED.heroes.includes(by) || ED.allies.includes(by)) && (on(by.act) || on(by.sp) || on(by.pat)); };
 function holdNot(m, by, o = {}) {
   const S = REG.foeActs[o.act || 'held'], a = m && m.act;
   if (!m || !m.alive || m.spawnT > 0 || m.falling || m.fallT > 0) return 'gone'; if (m.boss || m.arch.bossBody || (m.mass || 1) >= 99) return 'boss';
@@ -160,7 +163,7 @@ function holdFoe(m, by, o = {}) {
   m.vx = m.vy = m.vz = 0; m.air = false; m.kbT = 0; foeTold('seized', { m, by }); return a;
 }
 function letGoFoe(m, o = {}) {
-  const a = m.act; if (!a || !a.by) return false; const by = a.by, why = o.why || 'let go'; endFoeAct(m, why); if (!m.alive || m.act) return true;   // (slain, or something has it again already)
+  const a = m.act; if (!a || !a.by) return false; const by = a.by, why = o.why || 'let go' /* not words */; endFoeAct(m, why); if (!m.alive || m.act) return true;   // (slain, or something has it again already)
   if (!o.drop) foeOnFloor(m, by); else if (foeOverPit(m)) m.kbT = Math.max(m.kbT, .1);   // (over the void he meant: the level's collision would set it back on the edge)
   m.vx = o.vx || 0; m.vy = o.vy || 0; m.vz = o.vz || 0; m.air = !m.canFly && (m.z > 0 || m.vz > 0); if (!m.air && !m.canFly) m.z = 0; m.stunT = Math.max(m.stunT, o.stun === undefined ? .3 : o.stun);
   foeTold('freed', { m, by, why }); return true;

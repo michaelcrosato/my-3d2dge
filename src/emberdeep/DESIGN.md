@@ -1091,7 +1091,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   | an effect drawn with `FX.visual` or `addFx` for anything but a hero's own action | make it in a function whose arguments are plain values, units or things, and name that in `NET_MAKERS` (or give `NET_ALONE` the reason the others go without). The FX verbs need nothing |
   | a kind of thing in `L.things` | an entry of `NET_THING`: `read(t)` the state a player sees, `put(t, r)`, `step` what it does on a client in place of its `update`; `still` for scenery |
   | a mechanic | an entry of `NET_MECH`: `{}` where its `update` only moves a hero and draws; `read` and `write` for a state of its own; `sees`, `idle` |
-  | an act of a monster's body (Hands: a foe's body) | nothing: its kind, how far it is, whose hands it is in and its own words travel, and each copy works out picture and place from its `wear` and `at` (which read no field of the host's own). What this copy's own hero takes or throws is his at once (`netMine`) |
+  | an act of a monster's body (Hands: a foe's body) | nothing: its kind, how far it is, whose hands it is in and its own words travel, and each copy works out picture and place from its `wear` and `at` (which read no field of the host's own) and runs its `show` (dust, sparks). What this copy's own hero takes or throws is his at once (`netMine`) |
   | a monster whose drawing reads more than its place, life, swing, act and `rigState` | `net` in its `def()`: the paths (`['ai.charge']`) or `{ read, put }`, and `netStep(m, dt)` for what moves by itself |
   | a rule that stops the world for one player (a pause, slow motion, hit stop, a modal window) | nothing: online none of them does. A panel takes its own hero's keys and no more (`uiBusy(h)`) |
 

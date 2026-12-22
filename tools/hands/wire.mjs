@@ -7,7 +7,7 @@ import { check, near, done, FILE } from './lib.mjs';
 import { pageRound } from '../hub-page.mjs';
 
 const R = await pageRound({ file: FILE, n: 2, hz: 60, seed: 11, search: '&hubgoal=9', scenario: 'standard' }), [A, B] = R.cells, F = [A, B].map(c => c.copy.page.window.__edFoe);
-for (const f of F) { f.REG.acts.t_lie = { id: 't_lie', rank: 3, noMind: true, noPush: true, wear: { rig: (m, u) => ({ down: 1 - u }), blob: (m, u) => ({ squash: -.4 + .4 * u }) } }; f.REG.acts.t_hang = { id: 't_hang', rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true }; }   // (the same kinds on both, before a word of them goes)
+for (const f of F) { f.REG.acts.t_lie = { id: 't_lie', rank: 3, noMind: true, noPush: true, shown: 0, show() { this.shown++; }, wear: { rig: (m, u) => ({ down: 1 - u }), blob: (m, u) => ({ squash: -.4 + .4 * u }) } }; f.REG.acts.t_hang = { id: 't_hang', rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true }; }   // (the same kinds on both, before a word of them goes)
 await R.start(); const H = A.copy.ed(), C = B.copy.ed(), h1 = H.ED.heroes[0], h2 = H.ED.heroes[1], own = C.ED.heroes[0], ghost = C.ED.heroes[1]; check(H.HUB.isHost && C.ED.net === 'client' && own.pid === h2.pid && ghost.pid === h1.pid, 'two copies of one world', [C.ED.net]);
 let each = null; B.after = () => each && each(); const go = ms => R.C.advance(ms), rest = q => { q.vx = q.vy = 0; };
 // an open place for both, far from everybody
@@ -22,7 +22,7 @@ const born = (id, dx, dy) => { const m = H.spawnMonster(id, x + dx, y + dy, { in
   each = () => { if (q.act) { us.push(q.act.u); names.add(q.act.name + (q.act.net ? '' : ' own')); down.push(F[1].foeWears(q).down); words.add(F[1].foeWears(q).expr); } if (w.act) blob.push(F[1].foeWears(w).squash); };
   F[0].foeAct(m, { name: 't_lie', dur: 1, rig: { expr: 'shout' } }); F[0].foeAct(s, { name: 't_lie', dur: 1 }); await go(2200); let back = 0; for (let i = 1; i < us.length; i++) back = Math.max(back, us[i - 1] - us[i]);
   check([...names].join() === 't_lie' && us.length > 40 && us.length < 75 && !q.act && !m.act, 'its act is there as long as the host\'s, by its kind, and over with it', [[...names], us.length]); check(us[0] < .3 && Math.max(...us) > .93 && back < .02, 'how far it is runs forward, never back', [us[0], Math.max(...us), back]);
-  check(near(down[us.findIndex(u => u > .5)], .5, .1) && words.has('shout') && Math.min(...blob) < -.3 && Math.max(...blob) > -.06, 'its picture worked out there, its own words with it, a slime\'s too', [down[0], [...words], blob[0]]);
+  check(near(down[us.findIndex(u => u > .5)], .5, .1) && words.has('shout') && Math.min(...blob) < -.3 && Math.max(...blob) > -.06, 'its picture worked out there, its own words with it, a slime\'s too', [down[0], [...words], blob[0]]); const shows = F.map(f => f.REG.acts.t_lie.shown); check(shows[0] > 100 && Math.abs(shows[1] - shows[0]) < shows[0] * .2, 'and what it does by itself is done on both', shows);
   us = []; F[0].foeAct(m, { name: 't_lie', dur: .4 }); await go(420); F[0].foeAct(m, { name: 't_lie', dur: .4 }); await go(1500); let starts = 0; for (let i = 1; i < us.length; i++) if (us[i] < us[i - 1] - .3) starts++; check(starts === 1 && !q.act, 'the same again right after is one more, from its beginning', [starts, us.length]);
   each = null; m.alive = s.alive = false; await go(600);
 }
