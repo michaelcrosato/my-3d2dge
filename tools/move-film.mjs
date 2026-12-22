@@ -11,9 +11,9 @@
 //                                                     (the page from before: git show origin/main:examples/emberdeep.html > before.html)
 //   node tools/move-film.mjs --list                   the names there are, and the specs
 // THE PICTURES. check-output/move-film/<name>.png has every row at real size: judge by that one, a figure of thirty pixels. <name>-x2-<hero>.png has
-//   his four views enlarged: look there for what is wrong. No sheet is over 2560 pixels a side or 3.6 million in all, so whoever
-//   opens one is shown it dot for dot; what does not fit goes on in a -2. Under a frame: the second it is of, and what begins in it (an action by its name, a part of
-//   one, a blow that lands: hit, a foe that dies: kill). A row's heading says how long what he did took.
+//   his four views enlarged: look there for what is wrong. No sheet is over 2560 pixels a side or 3.66 million in all, so whoever
+//   opens one is shown it dot for dot; what does not fit goes on in a -2. Under a frame: the second it is of, and what begins in it (an action by its
+//   name, a part of one, a blow that lands: hit, a foe that dies: kill). A row's heading says how long what he did took.
 // WHAT IS FILMED
 //   --hero wanderer,codex   whose, all three without it; a new hero by his id
 //   --view iso,topdown      which views; the ground's four without it (the side course has one, its own)
@@ -64,7 +64,7 @@ const VALUED = ['hero', 'heroes', 'view', 'views', 'sides', 'secs', 'hold', 'fra
 const FILMS = join(root, 'tools/films'), AT = { pant: 1, knock: 1, carry: 1, throw: 1, teeter: 3, ledge: 3, letgo: 3, rope: 3, cable: 13, roll: 13, swim: 14 };   // (AT: where those of 24-moves.js show; one it has not is looked for)
 /** something the command line has wrong: said in a line, exit code 2 */
 class Slip extends Error {}
-const slip = m => { throw new Slip('move-film: ' + m); }, here = p => relative(process.cwd(), p).split('\\').join('/') || p, specs = () => existsSync(FILMS) ? readdirSync(FILMS).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort() : [];
+const slip = m => { throw new Slip('move-film: ' + m); }, here = p => { const r = relative(process.cwd(), p); return !r || r.startsWith('..') ? p : r.split('\\').join('/'); }, specs = () => existsSync(FILMS) ? readdirSync(FILMS).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort() : [];
 
 /** the command line read and held to what there is; what: the moment's own word */
 function options(args) {
