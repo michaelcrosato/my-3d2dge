@@ -3054,7 +3054,8 @@ class Renderer {
    */
   prop(name, x, y, z, o = {}) {
     if (BUILDING) advise('r.prop', o, PROP);
-    const v = this.view, n = this._near(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
+    const v = this.view, n = this._near(v, (name.length + name.charCodeAt(0)) & 7), k = v.scale / n.scale, zm = n.zoom || 1, D = PROP_DEFAULTS[name], big = D ? Math.max(D.w, D.h) * (o.size || 1) * (E.style.propSize || 1) * zm * k + 24 : 0; if (D && !this.visible(x, y, z, big, big, big)) return;   // (before it is made)
+    const p = E.prop(name, zm !== 1 ? Object.assign({}, o, { size: (o.size || 1) * zm }) : o); if (!p) return;
     const spr = p.frames[0], W = n === v ? spr.w : Math.round(spr.w * k), H = n === v ? spr.h : Math.round(spr.h * k), ax = Math.floor(W / 2), ay = o.anchor === 'top' ? 0 : H, flip = !!o.flip, t = this.game.real;
     if (!this.visible(x, y, z, W + 20, H + 20, H + 20)) return;
     const put = (g, s, X, Y) => { if (n === v) px.sprite(g, s, X, Y, flip); else g.drawImage(flip ? s.fl : s.cv, X, Y, W, H); };   // (n: one made for a zoom close by, scaled: _near)
@@ -18842,10 +18843,14 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const view = this.view, k = scaleOf(S, o), comp = o.flash || o.xray || (o.alpha !== undefined && o.alpha < 1);
   const G = shapeGeom(S, o), B = G.bounds, ext = (Math.max(B[3] - B[0], B[4] - B[1]) + B[5]) * k * (view.scale || 1) * (view.zoom || 1) + 20;
   if (!this.visible(x, y, z, ext, ext, ext)) return;   // (before its picture is made: a room's far side costs nothing)
+  if (!S.flames && !(o.light && S.lights)) {   // (nor does what stands just past the screen's edge: the circle its corners turn in, and its height; a flame, a light reach farther)
+    const v = o.charView !== false && view.pitchDeg >= 70 ? charView(view) : view, R = Math.sqrt(Math.max(B[0] * B[0], B[3] * B[3]) + Math.max(B[1] * B[1], B[4] * B[4])) * k, a = R * Math.sqrt(v.ax * v.ax + v.ay * v.ay) + 5, b = R * Math.sqrt(v.bx * v.bx + v.by * v.by) + 5, up = Math.max(0, -v.bz) * k;
+    if (!this.visible(x, y, z, a, b - Math.min(0, B[2]) * up, b + Math.max(0, B[5]) * up)) return;
+  }
   const place = placeXY(o, x, y, k), foot = [[G.foot[0], G.foot[1]], [G.foot[2], G.foot[1]], [G.foot[2], G.foot[3]], [G.foot[0], G.foot[3]]].map(place), so = o[SOLID], own = !!so && x === so.px && y === so.py, long = so && !comp && !o.bias ? own ? solidSlabs(view, so, foot, x, y) : shapeSlabs(view, foot, x, y) : null;   // (the footprint as it is drawn: a door the game draws swung, its solid as it was)
   const nv = comp || long ? view : this._near(view, G.eighth), zk = view.scale / nv.scale, rv = o.charView !== false && view.pitchDeg >= 70 ? charView(nv) : nv;   // (nv: while the zoom glides, one close by: its picture for that, zk times its size)
   const r = shapeRaster(id, rv, comp ? o : Object.assign({}, o, { outline: this.outline })); if (!r) return;
-  if (!this.visible(x, y, z, r.w * zk + 20, r.oy * zk + 20, (r.h - r.oy) * zk + 20)) return;
+  if (!this.visible(x, y, z, r.w * zk + 20, (r.h - r.oy) * zk + 20, r.oy * zk + 20)) return;   // (its foot above the screen's top: what is below it; under its bottom: how high it stands)
   if (own && long) this._slabs.set(so, long); const slabs = long || [{ x, y }];   // (what stands on it goes by that: _liftSolids; nearly always the one slab: itself)
   // a picture of it (its own, its glow, its shadow: cv, with the placed point at ox, oy) in the frame, whole, or a slab's columns of it
   const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z); if (nv !== view) { g.drawImage(p.cv, Math.round(sx) - Math.round(p.ox * zk), Math.round(sy) - Math.round(p.oy * zk), Math.round(p.cv.width * zk), Math.round(p.cv.height * zk)); return; } const X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
