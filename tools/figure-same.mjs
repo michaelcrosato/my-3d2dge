@@ -130,7 +130,7 @@ if (isMainThread) {
     if (N.draws() !== O.draws()) say(`${fn}, run ${run}`, `${N.draws()} draws of Math.random here, ${O.draws()} before`);
   }
   if (part === 'whole') {
-    const moves = Object.keys(N.E.MOVES);
+    const moves = Object.keys(N.E.MOVES).filter(m => O.E.MOVES[m]);   // (a blow the older engine has not is this one's own)
     for (const [fn, o] of figs) {
       let P = pair(o, 21); gone = false;   // every blow whole, and cut into the next one's wind-up
       for (const m of moves) for (const [ph, n, cut] of [['wind', 8], ['active', 7], ['recover', 12, m.length % 3]]) for (let i = 0; i < n - (cut || 0) * 3 && !gone; i++) step(P, 1 / 60, i, () => ({ attack: N.E.move(m, i / (n - 1), ph) }), () => ({ attack: O.E.move(m, i / (n - 1), ph) }), { facing: 1 }, `${fn}, ${m}, ${ph} ${i}`);
