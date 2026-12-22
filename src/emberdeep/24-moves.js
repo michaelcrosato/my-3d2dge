@@ -26,8 +26,8 @@
  * (20-hero.js) every step he is alive: it writes keys into his rig state rs and nothing else (never his place, speed,
  * facing or a world list); busy (an action or a roll) and a flinch send none and start every hold over. The bodies
  * answer every key (the BODY CONTRACT, 18-characters.js: stretch, tap, sit, doze, teeter, balance, pant, lookAt, and
- * headYaw back); checkRig holds every body to them, and a ghost in a 52in1 ghost race wears them (MOV_ghost, 98-hub.js's
- * frame field g). MOV_capeFree: 20-hero.js's cape settling waits while a pose bends a body.
+ * headYaw back). Each move is one row (18-characters.js, one row a move; this file's are below, under THE ROWS): checkRig
+ * holds every body to them, and a ghost in a 52in1 ghost race wears them (MOV_ghost, 98-hub.js's frame field g). MOV_capeFree: 20-hero.js's cape settling waits while a pose bends a body.
  * G-2, knocked off his feet and kegs in hand (behaviours: MOV.applied turns true the first time one changes play):
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
@@ -291,7 +291,7 @@ function MOV_lookPitch(rig, s) {
  *  in: the highest rank's that has a ghost. head: his height (a lift's share of it). The keys it carries leave the frame's own list (MOV_ghosted) */
 function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
-  for (let i = ROWS.length - 1; i >= 0; i--) { const M = ROWS[i], G = M.ghost; if (!G || rowIs(M, rs) === null) continue; const v = G.pack ? G.pack(rs, head) : []; if (v) return [G.code || M.id, ...v]; }
+  for (let i = ROWS.length - 1; i >= 0; i--) { const M = ROWS[i], G = M.ghost; if (!G || rowIs(M, rs) === null) continue; const l = rs[G.keys[0]], v = G.pack ? G.pack(rs, head) : Array.isArray(l) ? l.slice(0, 8).map(n => Math.round((+n || 0) * 100) / 100) : []; if (v) return [G.code || M.id, ...v]; }
   return 0;
 }
 /** does the move's g carry this key of the rig state? */
@@ -300,21 +300,20 @@ const MOV_ghosted = k => { if (MOV_ghosted.n !== ROWS.length) { MOV_ghosted.n = 
  *  know. head: the ghost's character's height (a keg's lift); at: where it is and faces ({ x, y, facing }) */
 function MOV_unghost(g, head = 26, at = null) {
   if (MOV.off || !Array.isArray(g)) return {};
-  const M = ROWS.find(q => q.ghost && (q.ghost.code || q.id) === g[0]); return M ? M.ghost.open(g.slice(1, 9).map(v => (typeof v === 'number' && isFinite(v) ? v : 0)), head, at) : {};
+  const M = ROWS.find(q => q.ghost && (q.ghost.code || q.id) === g[0]); if (!M) return {};
+  const v = g.slice(1, 9).map(n => (typeof n === 'number' && isFinite(n) ? n : 0)), k = M.ghost.keys[0]; return M.ghost.open ? M.ghost.open(v, head, at) : { [k]: v.length ? v : true };
 }
-/** has a body in state s something in its hands that the other screens paint (a row's held)? */
-const MOV_holds = s => ROWS.some(M => M.held && rowIs(M, s) !== null);
+/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null */
+const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null) return ROWS[i]; return null; };
+/** has it something in them that the other screens paint? */
+const MOV_holds = s => !!(MOV_heldRow(s) || {}).held;
 /** what a ghost, or another player's hero in a shared world, has in its hands (98-hub.js hubGhostPaint, 98-net.js: its own canvas, its feet at (ox, oy)), for
  *  its state s -> the rectangle it painted [x, y, w, h] in that canvas, or null. The row that says what it is paints it (held); race: false in a shared
  *  world, where the thing itself may be there */
 function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26, race = true) {
-  if (MOV.off || !s) return null;
-  for (let i = ROWS.length - 1; i >= 0; i--) {
-    const M = ROWS[i], v = M.held === undefined ? null : rowIs(M, s); if (v === null) continue; if (!M.held) return null;
-    const p = s.hold ? MOV_kegAt(rig, s, head) : rig.hand('R'), q = view.p(p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0));
-    return M.held(g, ox + q[0], oy + q[1], { rig, s, view, zoom: view.zoom || 1, head, v, race }) || null;
-  }
-  return null;
+  const M = MOV.off || !s ? null : MOV_heldRow(s); if (!M || !M.held) return null;
+  const to = p => { const q = view.p(p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0)); return [ox + q[0], oy + q[1]]; }, [x, y] = to(s.hold ? MOV_kegAt(rig, s, head) : rig.hand('R'));
+  return M.held(g, x, y, { rig, s, view, zoom: view.zoom || 1, head, v: rowIs(M, s), race, to }) || null;
 }
 
 /* ---------- THE ROWS of this file (18-characters.js, one row a move): what the bodies show, the ghosts wear, the gallery's POSES reel plays and MOV.stage
@@ -1249,7 +1248,7 @@ function MOV_heroDraw(h, r) {
     const [x, y] = MOV_landAt(h, a.throwAt || MOV_aim(h)), p = game.reduceMotion ? 1 : 1 + .15 * Math.sin(game.time * 6);   // (a keg's width, breathing; still where the player asks for less motion)
     r.decal(() => { r.groundRing(x, y, 7 * p, '#ffd36a', .75); r.groundRing(x, y, 2.5, '#ffd36a', .55); }, { emissive: .5 });
   }
-  if (h && ED.mode === 'gallery' && h.rigState && h.rigState.hold && !(h.rigState.toss >= MOV_KEG.out) && h.rig) {   // (the POSES reel's carry and throw: on the floor ahead until his hands have it; gone where a throw lets go)
+  if (h && ED.mode === 'gallery' && h.rigState && h.rigState.hold && (MOV_heldRow(h.rigState) || {}).held === MOV_paintKeg && !(h.rigState.toss >= MOV_KEG.out) && h.rig) {   // (the POSES reel's carry and throw: on the floor ahead until his hands have it; gone where a throw lets go)
     const s = h.rigState, p = MOV_kegAt(h.rig, s, h.head), g = clamp(s.hold[1] / ((h.head || 26) + 4) / .15, 0, 1), f = s.facing || 0;
     MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
   }

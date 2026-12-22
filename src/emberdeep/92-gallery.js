@@ -60,6 +60,8 @@ const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['s
 /** a list in the player's language, its items side by side ("undead, melee"; the reels' traits, places and attacks) */
 const GAL_list = a => a.length ? E.lang.list(a, { type: 'unit', style: 'short' }) : '';
 const GAL_pose = (id, st) => [TX('gallery.pose.' + id + '.name'), st, TX('gallery.pose.' + id + '.desc'), id.replace(/_/g, '-')];
+/** the stage's hero's drawExtra while a pose's row says he holds something: painted as on another screen (24-moves.js) */
+function GAL_held(g, ox, oy, view) { MOV_paintHeld(g, this.rig, ox, oy, view, this.rigState, this.head); }
 const GAL_POSES = [
   GAL_pose('idle', {}), GAL_pose('walk', { run: .55 }), GAL_pose('run', { run: 1.1 }),
   GAL_pose('guard', { pose: 'guard' }), GAL_pose('block', { pose: 'block' }), GAL_pose('ready', { stance: 'ready' }),
@@ -291,7 +293,7 @@ const galleryScene = {
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
       else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur }); return; } if (GAL.cur === 'LAB:mocap-lab') { const at = TOWN.pageHref('mocap-lab'); if (at) { TOWN.open(at); return; } } galReset(); } }   // (the playground's place: in to play; the Mocap Lab: opened)
-    GAL.t += dt; h.speedK = 0;   // the arrow keys browse here, so the hero stays put
+    GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
     if (GAL.reel === 0) {
@@ -315,6 +317,7 @@ const galleryScene = {
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
       MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); h.rig.update(dt, st); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
+      { const M = MOV_heldRow(st); if (M && M.held && M.held !== MOV_paintKeg && !h.drawExtra) h.drawExtra = GAL_held; }   // (what a move's row has in his hands; the keg stands in the world: 24-moves.js MOV_heroDraw)
       for (const b of ED.L.torches) b.t += dt;
     } else if (GAL.reel >= 6) {   // the playground's places and the clips: the hero alone, turning a little, a clip played again as it ends
       const st = { x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * (GAL.reel === 7 ? .35 : .8) }, K = h.rig.clips;

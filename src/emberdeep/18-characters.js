@@ -168,11 +168,13 @@ def('characters', 'wanderer', {
  *          panting), idle: 1 (it sways as at rest under it)
  *   All of it is laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have.
  * WHO ELSE SEES IT
- *   ghost     numbers, true and words of the state reach the other screens by themselves; a list does not. { keys: the keys this carries, pack(s, head) =>
- *             [numbers] or null, open(numbers, head, at) => those keys again, code: a number (left out: the id) }
- *   held      what is in its hands on the other screens (hold: a keg). (g, x, y, o) => paints it there with its foot's middle at x, y of that canvas,
- *             and gives the rectangle [x, y, w, h]; o: { rig, s, view, zoom, head, v: what the row's word says, race: true in a ghost race (each plays
- *             a world of his own), false in a shared one, where the thing itself may be drawn already }. null: nothing. The highest rank's that is on
+ *   ghost     numbers, true and words of the state reach the other screens by themselves; a list does not, unless a row carries it: { keys: ['span'] }, the
+ *             first key's list as it stands. Or { keys: all it carries, pack(s, head) => [up to 8 numbers] or null, open(numbers, head, at) => those keys
+ *             again, code: a number (left out: the id) }. One row's a frame: the highest rank's that is on, so it packs what goes with it too
+ *   held      what is in its hands on the other screens and in the reel (hold: a keg; null: nothing). (g, x, y, o) => paints it with its foot's middle at
+ *             x, y of that canvas (between the hands with hold, else at the right one), and gives the rectangle it took, [x, y, w, h]; o: { rig, s, view,
+ *             zoom, head, v: what the row's word says, to(p): a point of the world on that canvas, race: true in a ghost race (each plays a world of his
+ *             own), false in a shared one, where the thing itself may be drawn already }. The highest rank's that is on: a foe held up by hold says null
  *   gallery   its entry in the POSES reel: a state, or t => one. Its words are lines: gallery.pose.<id>.name and .desc, in the part's own lines file
  *   stage     how MOV.stage(name) begins it in play, and what the character test holds each hero to: { name (the id), depth: where a level has it, act: the
  *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun }, or a list of them. He ends on open
