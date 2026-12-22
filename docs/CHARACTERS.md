@@ -20,6 +20,7 @@ npm run test:changed                          # optional: the suites GitHub will
    The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero).
    For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
    To judge one move, by its hands and feet and from every side, before it is in the game: `node tools/pose-strip.mjs <action or spec.js> --hero <id>` (its header is the manual).
+   A move of the game's beside the other heroes', in the four views on one sheet, at the size a player sees it: `node tools/move-film.mjs ledge --hero wanderer,<id>` (its header has the rest; `--list` the names).
 
 ## 1. The brief, first
 
@@ -148,6 +149,8 @@ a skill that spends a resource of the hero's own says when it is worth casting w
 - it drops into a depth, drinks, is knocked down, dies and is revived;
 - it plays in every view, on the title and in the gallery, and on a phone held upright;
 - the game throws no error and the engine prints no warning.
+
+`--only moves,void` does the checks named and what they stand on, in seconds (its header has their names).
 
 **The sheet** (`tools/ed-sheet.mjs`) is one image: every state in every view, a turnaround, and game scale on each theme's floor. Its numbers and what to do about each:
 
