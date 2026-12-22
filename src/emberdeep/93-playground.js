@@ -1367,7 +1367,7 @@ const side = {
     signs(r, SIDE_SIGNS, { x: hero.x, y: 0, feet: hero.z });
     r.queue(hook.x, 0, hook.z, g => { const [x, y] = r.w(hook.x, 0, hook.z); E.px.disc(g, x, y, 3, '#e8e8f0'); E.px.disc(g, x, y, 1.5, '#5a5a70'); });
     beltDraw(r);
-    if (hero.swinging) { const S = hero.swinging; r.overlay(g => { const a = r.w(S.x, 0, S.z), b = r.w(hero.x, 0, hero.z + hero.h); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); }); }
+    if (hero.swinging) { const S = hero.swinging; r.overlay(g => { const a = r.w(S.x, 0, S.z), L = rig.hand('L'), R = rig.hand('R'), b = r.w((L[0] + R[0]) / 2, 0, (L[2] + R[2]) / 2); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); }); }   // (the rope, from its hook to his two fists as the picture has them: the point the swing goes by, his body's top, is no hand's)
     if (TOOLS.bones && person(rig)) r.overlay(g => { const at = r.w(hero.x, 0, hero.z); PS.bonesN = (PS.bonesN || 0) + 1; bonesDraw(g, rig, p => { const o = rig.worldOffset(p), q = r.view.p(o[0], o[1], o[2]); return [at[0] + q[0], at[1] + q[1]]; }); });   // (his skeleton over him, from where his figure is drawn: the tool's)
     for (const c of crates) r.queue(c.x, 0, c.z, g => crateSide(r, g, c));
     for (const gn of goons) if (gn.dead <= 0) r.actor(gn.x, 0, gn.z, (g, ox, oy) => gn.blob.draw(g, ox, oy, r.view));
@@ -3017,7 +3017,7 @@ E.SHAPES.pgChestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirro
   ['box', 'oak', [0, -6, 7], [16, 2.5, 9]], ['mirror', 'x', ['box', 'iron', [5.5, -6, 7], [1.5, 3.2, 9.4]]]] };
 const FALLEN = { x: 0, y: 0 };   // (what he is 'using' while he is out of hearts: the fall, the lying there and the getting up)
 const yardGround = (x, y) => { const h = map.heightAt(x, y), a = map.slopeAt(mover.x, mover.y), b = map.slopeAt(x, y); return Math.abs(h - mover.z) <= (a[0] || a[1] || b[0] || b[1] ? 32 : mover.step + .01) ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him; but on a hill the slope goes on under him, and a foot with it, as far as the yard's highest ramp goes)
-let landing = null;   // (the yard's last landing: { land, roll, hurt })
+let landing = null, sailK = 0;   // (the yard's last landing: { land, roll, hurt }; sailK: how far the sail he glides under is open, 0 to 1)
 let map, mover, yrig, raft, lift, pots, carries, reachFor = null, slimes, sentry, drill, blocks, weight, log, blade, yt = 0, yswingCool = 0, yswingOff = false, guard = false, lockOn = false, boxes, chest, herb, lever, vill, bench, tree, axe, rod, sitO = [0, 0], raftT = 0, raftV = 1, hp = { n: 3, t: 0 }, find = null, hardT = 0, wasDown = false, beaten = 0, cheerT = 0, cheerP = 0, bow = null, arrows = [], coil = null;
 // the way to the camera on the ground (where he turns to show what he found)
 // the tree and where he stands to chop it: on its south-west, his axe arm to the camera, so that it falls away to the
@@ -3570,6 +3570,7 @@ const yard = {
     rimStep(I);                                                         // by touch, sprint at the stick's rim
     { const ring = !find && !(hardT > 0) && !mover.aiming ? ringRun(I) || startRun(I) : (RING.auto = false, START.go = null, null);   // (the camera ring's run of the eight, the stick let go; or his arrival at a station he was put back at, the bigger playground's third tool)
       mover.update(dt, map, ring ? ring : find || hardT > 0 ? { move: find && find.walk || [0, 0], jump: I.down('jump'), jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
+    sailK = mover.gliding ? E.approach(sailK, 1, dt * 5) : 0;
     bowStep(dt); south('after', dt, I);
     wireStep(dt); coalsStep(dt); startStep(dt); { const on = mover.stumbling > 0; if (on && !PS.stumbling) { PS.stumble = mover.stumbled || 'trip'; sfx(PS.stumble === 'landing' ? 'land' : 'bump'); game.particles.dust(mover.x, mover.y, mover.z + 1, 5, { speed: 30 }); } PS.stumbling = on; }   // (the wire; and a stumble's first step, the engine's section 19d: what began it, a scuff and a little dust, until its pose is drawn)
     if (RC) {                                                           // the captured moves (RC: his body's clip player plays them over its own animation)
@@ -3766,10 +3767,11 @@ function yardDraw(r) {
       const a = r.w(x, y, 0), sw = Math.sin(yt * 1.6 + x * .3 + y * .2) * 1.1;
       for (let i = -1; i <= 1; i++) { const b = r.w(x + i * 2.4 + sw, y, (h - Math.abs(i) * 3) * tall); E.px.line(g, a[0] + i, a[1], b[0], b[1], i ? '#3f8a45' : '#7ccf62'); }
     });
-    if (PS.version === 'new' && mover.gliding) r.queue(mover.x, mover.y, mover.z + 40, g => {   // the sail he glides under: the engine draws none (its rig hangs by its hands), so the page does, over those hands
-      const c = Math.cos(mover.facing), n = Math.sin(mover.facing), P = (f, w, z) => bodyPt([mover.x + c * f - n * w, mover.y + n * f + c * w, mover.z + z]);   // (through his figure's view, as what his hands hold is: bodyPt)
-      const q = [P(9, -17, 43), P(9, 17, 43), P(-7, 15, 37), P(-7, -15, 37)], h = P(0, 0, 30);
-      for (const t of [q[0], q[1]]) E.px.line(g, t[0], t[1], h[0], h[1], '#3a2a20');
+    if (PS.version === 'new' && mover.gliding) r.queue(mover.x, mover.y, mover.z + 40, g => {   // the sail he glides under: the engine draws none (its rig hangs by its hands), so the page does, in those hands: a line from each fist to the canopy's corner on its side. It opens out of them as they go up, and it is as big as he is
+      const L = yrig.hand('L'), R = yrig.hand('R'), M = L.map((v, i) => (v + R[i]) / 2), k = sailK * sailK * (3 - 2 * sailK), u = (mover.size || 1) * (.25 + .75 * k), o = yrig.worldOffset([1, 0, 0]), ol = Math.hypot(o[0], o[1]) || 1, c = o[0] / ol, n = o[1] / ol;
+      const P = (f, w, z) => bodyPt([M[0] + (c * f - n * w) * u, M[1] + (n * f + c * w) * u, M[2] + z * u]);   // (through his figure's view, as what his hands hold is: bodyPt)
+      const q = [P(9, -17, 15), P(9, 17, 15), P(-7, 15, 9), P(-7, -15, 9)], l = bodyPt(L), h = bodyPt(R);
+      for (const [t, p] of [[q[0], l], [q[3], l], [q[1], h], [q[2], h]]) E.px.line(g, t[0], t[1], p[0], p[1], '#3a2a20');
       E.px.poly(g, q, '#d8603a'); E.px.line(g, q[0][0], q[0][1], q[1][0], q[1][1], '#f4a070');
     });
     for (const R of RAILS) drawRail(r, R);
@@ -3885,6 +3887,8 @@ return {
   get spots() { return spotsOf(PS.place); }, spot: toSpot,
   /** the stations whose sign was left out of the last frame for being over him (a plate is never drawn across his figure) */
   get platesOverHim() { return (PS.over || []).slice(); },
+  /** a point of the yard's hero's own frame (a joint of his: PG.inYard.rig.J.handL) on the screen as his figure is drawn, in the frame r (the yard's draw(r)) is drawing: for a test */
+  onHero,
   /** what his figure has told of itself since the yard opened (the engine's rig.events): n, all of it, and how many of each kind (step, jump, land, splash, hold, release, beat): for a test */
   get felt() { return Object.assign({}, FELT); },
   /** a ground of the south side ('house', 'street', 'range') as it says itself for a test (its info), or null */

@@ -10,7 +10,7 @@
 //     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-window,
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
-//   both bodies: breakfall, grip, hit-sides, plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
+//   both bodies: breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
 //     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)

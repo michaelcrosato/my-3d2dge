@@ -147,7 +147,7 @@ if (isMainThread) {
       }
     }
     for (const name of Object.keys(N.E.ACTIONS).filter(n => O.E.ACTIONS[n])) for (const [fn, o] of figs.slice(0, 3)) {   // the engine's own actions, in the states they give (one engine's, to both)
-      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 } }); gone = false;
+      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 }, at: [9, 0, 14], out: [-1, 0] }); gone = false;   // (at, out: the door a knock is on)
       for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && name === 'takedown') step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, taken down, step ${i}`); if (!on && i > 90) break; }
     }
     const rows = ['..........................', '....aa......T....~~~~.....', '....aa......T....~~~~.....', '.....................T....', '..bb........cccc..........', '..bb........cccc......a...', '..........................'];

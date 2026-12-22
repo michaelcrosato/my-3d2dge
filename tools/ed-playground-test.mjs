@@ -149,11 +149,16 @@
 //      time of each leg is said, how fast a vault and a climb let go of him, the longest he stood still and the longest he ran with no arrow in sight: a station put in the way stops him here.
 //      And the arrows lie whole on their ground and under his feet, and the rim along the cliff's back holds a run that turns late
 //      The hill hides neither the arrow ashore nor the lever, in any of the four views
+//   28. what he holds and what is drawn over him, frame by frame (what the audit of 0.183.0 found), each case on a page of its own with a virtual clock
+//      (tools/filmstrip.mjs), so the numbers are the same on any machine; the yard's four views are read at once, on the sheet:
+//      the side course's rope ends in his fists at every step of the swing, each hero's, and his body never sinks under it; the sail he glides under hangs
+//      from both his hands, sinking and lifted, at half, his own and double size
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 //        node tools/ed-playground-test.mjs 12 23  those parts alone, by the numbers above (1 is 1 to 7; 10 is in six: 10, 10d, 10g, 10k, 10l, 10m)
 //        node tools/ed-playground-test.mjs --skip 12 23  every part but those (tools/test-run.mjs runs the suite in five shares, the last of them what the others don't name)
 import { chromium } from './browser.mjs';
+import { repeatable } from './filmstrip.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -3275,6 +3280,53 @@ check(b.includes('s0') && b.includes('dodge') && !b.includes('jump'), `and there
 await shot('8-phone');
 await tapAct('pause'); check(await until(() => __ed.UI.isOpen('pause'), null, 'the menu by a tap') && await ev(() => __ed.game.sceneName === 'playground'), 'MENU opens the menu');
 
+}
+
+// ---- 28. what he holds, and what is drawn over him ----
+if (await part('28')) {
+console.log('\n28. what he holds, and what is drawn over him, frame by frame');
+/** in the page: __see.tick(n) runs n frames of a sixtieth, and what each drew is kept: lines, by the view they are in (the sheet has four), every line of E.px.line as
+ *  [colour, x0, y0, x1, y1]; and __see.each(r, lines, i), when set, is called once a view as that view is done, r its renderer */
+const see = () => {
+  const E = My3D2dge, S = window.__see = { by: [[]], i: 0, each: null }, line = E.px.line;
+  E.px.line = (g, x0, y0, x1, y1, c, w) => { S.by[S.i].push([c, x0, y0, x1, y1]); return line(g, x0, y0, x1, y1, c, w); };
+  for (const k of ['yard', 'side']) { const P = __ed.PG[k], draw = P.draw; P.draw = function (r) { const i = S.i = r.viewport ? r.viewport.i : 0; S.by[i] = []; draw.call(this, r); r.overlay(() => { if (S.each) S.each(r, S.by[i], i); }); }; }
+  S.tick = n => __film.tick(n);
+  /** how far a point of the screen is from the nearest line of a colour (Infinity: none drawn) */
+  S.off = (p, lines, c) => Math.min(Infinity, ...lines.filter(l => l[0] === c).map(([, x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - x0) * dx + (p[1] - y0) * dy) / l)) : 0; return Math.hypot(p[0] - x0 - dx * t, p[1] - y0 - dy * t); }));
+};
+/** a case: a page of its own at an address of the playground, its clock virtual, go(arg) run in it; -> what go answers */
+async function film(hash, go, arg, query = '') {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
+  p.on('pageerror', e => problems.push('page error (' + hash + '): ' + e.message)); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(m.text()) && !/sound is off/.test(m.text()))) problems.push(m.type() + ' (' + hash + '): ' + m.text().slice(0, 300)); });
+  await p.addInitScript(repeatable, [1, 60]); await p.goto(url + query + '#' + hash); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed && __ed.PG, null, { timeout: 60000, polling: 50 });
+  await p.evaluate(see); await p.evaluate(() => __see.tick(90));   // (the way in: a second and a half)
+  try { return await p.evaluate(go, arg); } catch (e) { problems.push('the case ' + hash + ' ' + JSON.stringify(arg) + ' threw: ' + e.message.slice(0, 300)); return null; } finally { await ctx.close(); }
+}
+/** cases side by side, four at a time */
+const films = async list => { const out = [], left = list.map((f, i) => [f, i]); await Promise.all(Array.from({ length: 4 }, async () => { for (let q; (q = left.shift());) out[q[1]] = await q[0](); })); return out; };
+const fx = v => (Number.isFinite(v) ? (+v).toFixed(1) : String(v));
+
+// 1. the rope of the side course: from the jump that takes it, through both ends of the swing, to the hop off it
+const HEROES3 = ['wanderer', 'codex', 'dan'], ropes = await films(HEROES3.map(h => () => film('playground/side/' + h, () => {
+  const S = __see, P = __ed.PG.onSide, m = P.hero, I = __ed.game.input, R = { off: 0, n: 0, ends: 0, hands: [], after: null }; let a = 0, way = 0;
+  Object.assign(m, { x: 1750, z: 64, vx: 0, vz: 0 }); S.tick(30); I.hold('right', true); S.tick(6); I.hold('jump', true); I.hold('up', true);
+  S.each = (r, L) => { if (!m.swinging) return; const h = ['L', 'R'].map(k => { const q = P.rig.hand(k); return r.w(q[0], 0, q[2]); }); R.off = Math.max(R.off, Math.min(...h.map(p => S.off(p, L, '#e8d8a0')))); R.n++; if (R.n > 15) R.hands.push(P.rig.hand('L')[2] - m.z); };
+  for (let i = 0; i < 300; i++) { S.tick(1); if (m.swinging) { const v = Math.sign(m.swinging.a - a); if (way && v && v !== way) R.ends++; way = v || way; a = m.swinging.a; } }
+  I.hold('jump', false); I.hold('up', false); I.hold('right', false); S.tick(2); I.tap('jump'); S.tick(4); S.each = (r, L) => { R.after = [!!m.swinging, L.filter(l => l[0] === '#e8d8a0').length]; }; S.tick(1);
+  return { off: R.off, n: R.n, ends: R.ends, lo: Math.min(...R.hands), hi: Math.max(...R.hands), after: R.after }; })));
+check(ropes.every(q => q && q.n > 250 && q.ends >= 2 && q.off <= 2), `on the side course the rope ends in a fist at every step, from the catch through both ends of the swing: ${ropes.map((q, i) => q && `${HEROES3[i]} ${fx(q.off)} px at worst over ${q.n} frames`).join(', ')}`);
+check(ropes[0] && ropes[0].hi - ropes[0].lo < 5, `and he hangs at one height under it: the Wanderer's hand ${ropes[0] && fx(ropes[0].lo)} to ${ropes[0] && fx(ropes[0].hi)} over his feet`);
+check(ropes.every(q => q && q.after && !q.after[0] && !q.after[1]), 'let go of, the rope is drawn no more');
+
+// 2. the sail: off the cliff's top over the fan, the four views at once, at three sizes
+const sails = await films([0, 1, 3].map(size => () => film('playground/yard/wanderer/new/glide', size => {
+  const S = __see, P = __ed.PG, Y = P.inYard, m = Y.mover, I = __ed.game.input, R = { down: [0, 0, 0, 0], up: [0, 0, 0, 0], open: 0, n: [0, 0], first: 0 };
+  P.startAs('size', size); P.tool('views'); S.tick(10); I.hold('move', __ed.game.view.groundDirToScreen(0, 1)); S.tick(43); I.tap('jump'); S.tick(8); I.tap('jump');
+  S.each = (r, L, i) => { if (!m.gliding) return; if (!i) { R.open++; R.n[m.vz > 5 ? 1 : 0]++; } const d = Math.max(...['handL', 'handR'].map(k => S.off(P.onHero(r, Y.rig.J[k]), L, '#3a2a20'))), K = m.vz > 5 ? R.up : R.down; K[i] = Math.max(K[i], d); if (R.open < 8) R.first = Math.max(R.first, d); };
+  S.tick(170); return R; }, size)));
+check(sails.every(q => q && q.n[0] > 40 && q.n[1] > 20 && Math.max(...q.down, ...q.up) <= 2), `the sail hangs from both his hands in the yard's four views, sinking and lifted over the fan, at his own, half and double size (${sails.map(q => q && `${fx(Math.max(...q.down))} and ${fx(Math.max(...q.up))} px at worst`).join('; ')})`);
+check(sails.every(q => q && q.first <= 2), `from its first frames, while his arms are still on their way up (${sails.map(q => q && fx(q.first)).join(', ')} px)`);
 }
 await browser.close();
 if (asked.size) problems.push(`no such part: ${[...asked].join(', ')}`);
