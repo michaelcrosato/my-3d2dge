@@ -5113,7 +5113,7 @@ class Humanoid {
    *   times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the
    *   ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what
    *   is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground
-   *   further than about half a leg above or below its z is a wall or a drop, and does not count). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
+   *   further than about half a leg above or below its z is a wall or a drop, and does not count; nor, with the frame's switch on, does any while it hangs by its hands: hang, climb, pole, swing). grade, camber (with the frame's switch on): the slope it stands on, rise over run ahead of it and toward its right hand, as a body's rigState says them: it walks and leans as on that slope (section 11k). tired (0..1, with the natural gait): out of breath on the
    *   move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its
    *   left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow
    *   water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings
@@ -5388,8 +5388,9 @@ class Humanoid {
    *  looks for its ground while it is lifted or the figure is still, and keeps it while it stands and the body passes over */
   _ground(dt, s) {
     const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
+    const off = s.air || ((s.hang || s.climb || s.pole || (s.swing !== undefined && s.swing !== null)) && (s.frame !== undefined ? s.frame : o.frame !== undefined ? o.frame : E.style.frame));   // (hung by its hands it stands on nothing: eased to its own height as over steps, its hips sank under the rope it rose on)
     let g = this._gf;
-    if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
+    if (!g || off || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && off) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
     if (this._hl && this._hl.on) { for (const k in g) g[k] = z + (g[k] - this._hl.at[2]) * Math.exp(-20 * dt); return; }   // (on a slope the pose is made as on the level, and its feet and hips are put on the ground after it: section 11k. So in a blow, an aim and a cast too: hand() is by the hand that is seen, not under the hill)
     const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
     for (let i = 0; i < 2; i++) {

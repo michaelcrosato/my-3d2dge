@@ -2,6 +2,9 @@
 
 **Fix the side-course swing first.** The Wanderer keeps swinging while the rope ends up to 31 pixels above his hands. The glider and vault show related problems. The hands lose the sail on the updraft, and the trailing foot sinks into the block on landing. All three moves can keep their current timing.
 
+> **Checked again on 0.184.0 (main at `dc3d90ab`), 21 December 2026:** the replay below was run on an archive of that commit. All eleven findings and the three
+> further improvements still stood, with the numbers given here. Each says below what became of it. Finding 4 had grown from fifteen previews to nineteen.
+
 Reviewed 21 December 2026 against release [`d9022a12`][release] and its [packaged build `577c5cd7`][build]. The local checkout was still on 0.182.0 and the remote branch already included later work. All source lines and observations below refer to **0.183.0**. I ran the packaged `examples/emberdeep.html` from an isolated Git archive. No source or build changes.
 
 | Priority | Findings | Why now |
@@ -19,6 +22,9 @@ The [replay instructions](#replay-the-evidence) generate the named filmstrips. F
 
 ### 1. The rope ends in midair on the side course
 
+> **Fixed in [#516](https://github.com/michaelcrosato/my-3d2dge/pull/516).** The line is drawn to his two fists: 1.6 px off at worst, from 31.3. Half of the gap was his figure, not the line: the engine
+> eased a hanging body's hips to its own height as over steps, so he sank under his hold as he rose. The swing's physics are as they were.
+
 **See `rope.png`, frames 4–8.** Jump right from the west edge of the swing pit, hold Up to catch the rope and keep pushing right. Near the right apex the rope ends well above both fists. It reconnects on the return without a release or another grab.
 
 I measured the shortest screen distance from either hand to the drawn rope segment. Of 146 attached frames sampled at 60 Hz, **42 exceeded 10 px**, with a **31.3 px** maximum. The same route also showed smaller separations on Codex and Dan. Their silhouettes differ, so the Wanderer is the clearest test.
@@ -32,6 +38,9 @@ Check both reversals, first catch and release.
 During a settled grip the line should meet a fist within about two pixels.
 
 ### 2. The sail rises away from the glider's hands
+
+> **Fixed in [#516](https://github.com/michaelcrosato/my-3d2dge/pull/516).** A line from each fist to that side of the canopy, 0 px off in the four views at half, his own and double size, from the first
+> frame. The drop of his hands on the updraft was the engine fault of finding 1.
 
 **See `sail.png`, especially frames 6–9.** In Top-down, run south from `glide`, jump near the edge, open the sail and cross the fan. As the body tucks on the updraft, both arms drop while the two lines stay high. The lower point of the lines is visibly suspended above the character.
 
