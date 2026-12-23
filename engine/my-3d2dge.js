@@ -5304,7 +5304,7 @@ class Humanoid {
     if (hung || this._turns) this._cloth(dt, hung);
     if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
     else if (s.lookAt) warn('lookAt', 'the head turn (lookAt) is left out of this copy of the engine (section 11b): the full engine has it');
-    if (this._rowT !== undefined && this.t - this._rowT < .2 && HOOKS.sunk) HOOKS.sunk(this, s); else if (s.tipUp && HOOKS.sunk) HOOKS.sunk(this, s, .8, .15);   // (a blade driven into the floor, by a blow drawn with the whole body: section 27; and one that would go into it by the way, seen from the side: section 37)
+    if (this._rowT !== undefined && this.t - this._rowT < .2 && HOOKS.sunk) HOOKS.sunk(this, s); else if (s.tipUp && HOOKS.sunk) HOOKS.sunk(this, s, .8, .15); if ((s.tipUp || this._opW > 0) && HOOKS.openly) HOOKS.openly(this, s, dt);   // (a blade driven into the floor, by a blow drawn with the whole body: section 27; and one that would go into it by the way, seen from the side: section 37)
     // weapon trail: remember where the blade (or fist, or foot) really went, so the smear works in every view
     const T = this.trail;
     for (const p of T) p.age += dt;
@@ -5889,7 +5889,7 @@ class Humanoid {
     // cheated 3/4 pose: in side-ish views turn the body partly toward the camera, like hand-drawn sprites
     const st = clamp(1 - view.pitchDeg / 45, 0, 1), camA = Math.atan2(view.fy, view.fx);
     this._camSide = Math.cos(camA - this.facing - Math.PI / 2) >= 0 ? 1 : -1;   // which hand the camera sees
-    this._cheat = st > 0 && this.o.cheat ? clamp(angDiff(this.facing, camA), -this.o.cheat, this.o.cheat) * st : 0;
+    this._cheat = st > 0 && this.o.cheat ? clamp(angDiff(this.facing, camA), -this.o.cheat, this.o.cheat) * st : 0; if (this._opW > 0) this._cheat = lerp(this._cheat, -Math.abs(this._cheat), easeW(this._opW));   // (_opW: a pose that opens to his right, seen from there: section 37)
     if (this._one || this._lend) HOOKS.oneEye(this, eye);   // (two drawn as one: the ground between them as this view has it, and one that is carried turned to the eye with him who has him: section 36)
     const J = this.J, H = view.id === 'portrait' ? null : this._ho, yaw = this.headYaw; if (H) { const t = this._cheat * H.w; H.turn = this._cheat; this._cheat -= t; this.headYaw += t; }   // (what a hand holds is seen on it: the body is turned to the eye by less, the head as much as ever: section 11j)
     if (this._pl && HOOKS.tread) this.J = HOOKS.tread.call(this, eye, view);   // (its feet drawn where the ground under them is: section 11i)
@@ -13479,7 +13479,8 @@ Object.assign(Platformer.prototype, {
  *      too: roll, crouchSlide, shove, guard, glide, climbAny, rails, stumble, hotGround, operate, seat, kneel.
  *    LEFT OUT  no aim, no cover, no step aside, no wall met flat out (bonk), no shoulder into a crowd (bump), no grid to shove by; nobody is led on a rope, seized or ridden; and it has no blows of its own (strike, dashCut): they are E.Attack's and
  *      E.Combo's by rigState({ attack }), as before.
- *    The rig's state says the ground body's words, and tipUp: true: the point of a blade in its hand is kept over the floor, which this view shows from the side (a game may say it itself, for a figure that is no such body).
+ *    The rig's state says the ground body's words, and tipUp: true, for a figure that is seen from the side: the point of a blade in its hand is kept over the floor, and a parry is turned so that it goes out ahead of him whichever way he faces (a game may say
+ *    it itself, for a figure that is no such body).
  *    In a section of its own: a copy whose game asks for none of it can drop it.
  * ============================================================================= */
 {
@@ -13652,6 +13653,10 @@ ACTIONS.goIn = { beats: [['turn', .14], ['goes', .4]], legs: true, safe: [.45, 1
   } };
 /** which quick step it is in: 'back' | 'in' | 'sway', or null (section 27) */
 Object.defineProperty(Platformer.prototype, 'stepping', { configurable: true, get() { const A = this.action; return A && !A.done ? { stepBack: 'back', stepIn: 'in', sway: 'sway' }[A.name] || null : null; } });
+
+// a figure seen from the side (the state's tipUp) is drawn turned a little to the eye (its option cheat). Where a pose opens to its right (a parry's, by blade, shield or hand: _opT, the moment it was shown), that is well to the left, and to the right it folds the arms back over its own
+// chest: there it is turned as far from the eye instead, so that the two are one another's mirror (and a left-handed one the other way about, as section 30 has it)
+HOOKS.openly = (rig, s, dt) => { const on = !!s.tipUp && rig._opT === rig.t; rig._opW = approach(rig._opW || 0, on ? 1 : 0, dt / (on ? .08 : .16)); };
 
 /* ---- the step ---- */
 // the buttons as the body's own step is to read them: ctl, with the stick at x, and in S what a verb has changed of the others ({ jump: held, jumped: pressed, up, down, dash })
@@ -21325,7 +21330,7 @@ REACTIONS.guardHit = { lean: -.2, drop: .3, tuck: .2, hold: .07 };
 // arm thrown back for its balance; the legs are its own
 ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, out: .18, word: v => (+v > 0 ? { all: Math.min(.9999, +v) } : null),
   pose(J, w, rig, A) {
-    if (!J.hipC || !J.shL || !J.shR) return;
+    if (!J.hipC || !J.shL || !J.shR) return; rig._opT = rig.t;   // (it opens to his right: from the side he is turned so that this is seen, section 37)
     const o = rig.o, e = Math.min(1, A.all / .3), k = e * e * (3 - 2 * e), a = .32 * k, c = Math.cos(a), sn = Math.sin(a), ox = J.hipC[0], oy = J.hipC[1], arm = o.armUpper + o.armLower;
     for (const n of MASKS.upper) {   // (the chest goes with the sweep)
       const p = J[n]; if (!p) continue;
@@ -23827,7 +23832,7 @@ const BEATEN = [[.28, { t: [.02, 0, -.75], g: [-.2], n: [.1, 0], L: [.36, .84, .
 const TURNED = [[.26, { t: [.06, -.34, .95], g: [.4], n: [.1, -.5], L: [.8, -.52, .3], R: [-.4, .28, -.52], b: [.4, .5, .75], y: [-.5, 0] }, ease.outCubic], [.55, { t: [.1, -.3, 1.05], g: [.4], n: [.12, -.44], L: [.72, -.62, .16], R: [-.42, .28, -.5], b: [.4, .5, .75], y: [-.4, 0] }], [1, {}]];
 if (swept) ACTIONS.parry.pose = (J, w, rig, A) => {   // (by what meets it: the shield flung wide with the arm, a palm that turns it aside, or the blade as it was)
   const s = A.s || {}, M = rig._of, O = M && HUMANOID_OFFS[M.id], by = s.parryBy || (O && O.kind === 'shield' && M.k < .5 && !(M.fk > .5) ? 'shield' : 'blade'); if (by === 'blade' || !J.hipC || !J.handL) return swept(J, w, rig, A);
-  if (by === 'shield' && M) M.want = null; played(J, rig, by === 'shield' ? BEATEN : TURNED, A.all);
+  if (by === 'shield' && M) M.want = null; if (A.all < .7) rig._opT = rig.t; played(J, rig, by === 'shield' ? BEATEN : TURNED, A.all);
 };
 
 /* ---- from where he sits and hides ---- */
