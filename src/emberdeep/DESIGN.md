@@ -35,6 +35,8 @@ The **core** files are:
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
+24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
+24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
@@ -214,6 +216,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
 | `characters` (playable heroes) | 18-characters.js (recipe: `docs/CHARACTERS.md`) | `wanderer` (core), `codex` (21-codex.js), `dan` (22-char-dan.js) |
 | `moves` (what a body does that is no walk, blow or cast) | 18-characters.js | (Hands: one row a move, below) |
+| `dodges` (what a roll becomes where he is) | 24b-step-and-blade.js | `wall_flip vault slide step_back` (Hands: the step and the blade) |
 | `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
 | `songs` | 70-audio.js | core: `town deep deep2 title` |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
@@ -367,7 +370,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - Knocked-back or airborne monsters may cross pits (`kbT`, `air`, `canFly`).
 - **BUS** events (`BUS.on(ev, fn, 'level')` is cleared when the level ends; `'global'` persists):
   - combat: `hit {src, tgt, hit, dmg}`, `kill {src, tgt, hit}`, `hurt {tgt, hit, dmg}`, `heroDie {h, hit}`;
-  - hero actions: `skill {id, slot, h, ctx}`, `dodge {h}`, `perfectDodge {h, hit}`;
+  - hero actions: `skill {id, slot, h, ctx}`, `dodge {h}` (whatever it was: `h.STB_plan` says which, null for the roll), `perfectDodge {h, hit}`;
   - loot: `pickup {item, h}`, `gold {n, h}`;
   - progress: `levelStart {L}`, `levelEnd {L}`, `bossDown {m}`, `heroLevel {lvl, h}`, `spawn {m}`, `thingHit {thing, hit}`;
   - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
@@ -815,6 +818,28 @@ One thing at a time has a monster's body, and one place says what it wears. `30-
   A change that is not meant to touch play leaves it alone; one that is writes it anew (`--write`) and says in its commit why each run differs: `--against <the page before>` names the first step where they part and what happened there.
 - **Tests:** `node tools/ed-hands-test.mjs acts held thrown crash mends wire` (no browser).
 
+## Hands: the step and the blade
+
+What the buttons he has always had do more of, for whoever plays by hand (`docs/HANDOFF-HANDS.md`, A3). `24b-step-and-blade.js` holds the rules and is their manual, `24c-step-bodies.js` Codex's and Dan's pictures.
+Nothing of it is taught by a text: he comes on it by doing what he does anyway. The autopilot has none of it, but in a show (`STB_on`), so its runs are what they were (`tools/ed-print-test.mjs`).
+
+- **The dodge answers the room.** `updateHero` asks `STB_dodge` before it rolls. The rows of `def('dodges', id, { rank, plan(h, a, push, was), go(h, p), may(h, p) })` are asked by rank:
+  up a tall wall by a foot and over whoever stands behind him (`wall_flip`), over a low one (`vault`), along ice (`slide`), and with the stick let go a hop back (`step_back`). None: the roll. A new way out of a fight (a gust, a table) is a row.
+  `plan` only looks: it draws no number and answers plain numbers, the way he goes first, since they are what another copy of a shared world does it by.
+- **It is a dodge all the same**: it costs a roll, BUS says `dodge` once, and its action says so by two flags. `dodges`: how many seconds it still is one, fresh (a perfect dodge) over .1. Ask `heroDodges(h)`, never `h.dodgeT` alone. `through`: no foe is shoved by him, so he goes between them.
+  What a roll breaks as it goes through, a listener breaks for an action that says `dodges` too.
+- **What he presses in the air is what he lands with**: his basic attack is a falling cut of his own (`STB_FALLS`), any other skill goes off as he touches down (`cancel: 'skill'` from there).
+- **The basic attack**: each hero's basic skill asks `STB_basic(h, ctx)` first (at one who lies open to him a lunge, out of a sprint the running cut), and its chain asks `STB_third(h, combo, WAYS)` before a press: with the stick toward the foe the last blow is `WAYS.on`, away from it `WAYS.off`, let go the one it always was.
+  A new hero gives his two, or, having no chain, counts his strokes (`STB_count`).
+- **An opening** (`h.STB_open`): a perfect dodge leaves whoever struck open for `TUNE.openTime` real seconds, a mark over it. The lunge breaks its stance (`STB_breaks`, BUS `guardBroken`): one with a man's body reels, to be finished; an elite only at `TUNE.openElite` of its life; a boss is struck and no more.
+- **Lying** (`STB_lies`: `felled`, and free to get up) a skill is a sweep as he rises; it spends nothing (BUS `risen`, `how: 'swing'`). **In a fall** he may dive: an action that carries him through the air says `dives(h)`; pressed, he comes down where he aims, no further than `STB.dive`, as a pad's landing does.
+- **A sprint** is a hand's alone: `TUNE.sprintAfter` seconds of a clear run with nobody within 200 who knows of him. It ends a second and a half after he is seen, so he may run at them.
+- **In a shared world** his own copy says which it was: a dodge its plan (`netDid` 6), a basic attack how it went (`STB_says`, `STB_hears`), the sweep, the dive and the falling cut by names of their own, that he sprints in his input. The host checks what could not be (`may`, `STB_opened`).
+  What is seen beyond his body is made by `STB_show`, a maker, so every copy has it.
+- **Its blows** are rows of `E.BLOWS` (the engine's section 27) and moves of `E.MOVES` under names that start with `STB_`. The Wanderer's come of them; for Codex and Dan the state says the blow and a word of a row beside it (`thirdOn thirdOff riseSweep diveCut dashCut pageDart`).
+- **Seen**: `MOV.stage('step_back')`, `over_wall`, `wall_flip`, `slide`, `third_on`, `third_off`, `dash_cut`, `riposte`, `rise_sweep`, `dive`, `plunge`; `node tools/move-film.mjs step` has each among whom it is made for. **Tests:** `node tools/ed-hands-test.mjs step blade step-wire`; the yard's `tools/stations/strikes.mjs`.
+- **Knobs**: `stepBack slideHit openTime openHit openElite riseHit diveHit sprint sprintAfter dashHit` (Hero, Step and blade). A dodge at a low wall or on ice in the town is the roll: its low walls are gardens.
+
 ## Hands: the yard
 
 The playground's four grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
@@ -830,7 +855,7 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   In the version as in the game `still(dt)` is called in place of `step` and `after`, and `turned(v)` says which version it is.
 - **At the row** `plate(n, id, { on(P), off(P), ...hooks })` is a station whose sign and reset point come from its plate; `PLATE(n).thing` is where what ails him stands. What `on` begins `off` ends: it comes however he goes from the plate,
   put at another station or out of the yard, and another hero in his place, or the other version, is an `off` and then an `on`.
-- **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (the fourth is free) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
+- **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (1 to 4: the sword, the bow, away, his fists) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
   or does what the thing says (`press(m)` on the press, `hold(m, s, dt)` while it is held, `let(m, s)` as it ends). It is seen as a weapon of the figure's (`weapon`), as words of his figure's state (`state`), or drawn by the page (`hand(w, k)`, at `w.rig.J`'s hands).
   `take(m)` tells it that it is his, before its first press too, and `quit(m)` that it is no more. One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
 - **A rack is a place with pegs** (`RACKS.arms`, `music`, `tools`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.

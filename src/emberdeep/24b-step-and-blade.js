@@ -168,7 +168,7 @@ def('dodges', 'wall_flip', { rank: 40, may: (h, [, x, y, , , top, d]) => STB_far
     let far = 0; const see = u => {   // (whoever stands on the way back from the wall: how far out the last of them is)
       const dx = u.x - W.x, dy = u.y - W.y, out = dx * W.nx + dy * W.ny, off = Math.abs(dy * W.nx - dx * W.ny); if (out > 4 && out < 80 && off < 30 + out * .3 && !u.dormant) far = Math.max(far, out + (u.r || 5)); };
     eachEnemy('hero', h.x, h.y, 90, see); for (const q of rivalsOf(h)) see(q); if (!far) return null;
-    const foot = [W.x + W.nx * (r + .5), W.y + W.ny * (r + .5)], want = clamp(far + r + 8, 56, 100), ok = d => d >= 34 && STB_floor(h, foot[0] + W.nx * d, foot[1] + W.ny * d);
+    const foot = [W.x + W.nx * (r + .5), W.y + W.ny * (r + .5)], want = clamp(far + r + 8, 56, 100), ok = d => d >= 34 && STB_floor(h, foot[0] + W.nx * d, foot[1] + W.ny * d) && ED.L.map.los(foot[0] + W.nx * 4, foot[1] + W.ny * 4, foot[0] + W.nx * d, foot[1] + W.ny * d);   // (nothing solid under his way: he never goes over a second wall, into another room)
     for (const k of [0, 6, 12, -6, -12, -20, -30, -44]) if (want + k <= 104 && ok(want + k)) return [STB_r(a), STB_r(W.x), STB_r(W.y), W.nx, W.ny, W.top, STB_r(want + k)]; return null;
   },
   go(h, [a, x, y, nx, ny, top, d]) {
@@ -355,10 +355,17 @@ function STB_rise(h) {
 /* ---------- 5. a fall is a weapon ---------- */
 /** may hero h dive from where he is: an action that says so (dives(h): a launch pad's arc, a rope, a line) */
 const STB_mayDive = h => { const a = h.act; return !MOV.off && !!a && !!a.dives && a.dives(h) && STB_on(h); };
-/** where he would come down: where he aims (the mouse, a stick, else the thickest of them), no further than STB.dive, on open floor: [x, y], or null */
+/** the floor a dive may end on: the piece the level begins on, and those a pad, a rope or a line leads to (never a bit of rock he could not leave again): a byte a cell, made again a while after the floor has changed */
+function STB_ground(L0) {
+  const M = L0.map, G = L0.STB_ground; if (G && (G.v === M.version || game.time - G.t < .5)) return G.on; const w = L0.w, on = new Uint8Array(w * L0.h), V = L0.MOV, Q = [], put = (x, y) => { const cx = Math.floor(x / T16), cy = Math.floor(y / T16); if (cx > 0 && cy > 0 && cx < w - 1 && cy < L0.h - 1 && !on[cy * w + cx] && botWalkable(L0, (cx + .5) * T16, (cy + .5) * T16)) { on[cy * w + cx] = 1; Q.push(cx, cy); } };
+  if (L0.start) put(L0.start.x, L0.start.y); for (const p of L0.MKB_pads || []) put(p.x, p.y); if (V) for (const o of V.ropes.concat(V.cables)) { put(o.a[0], o.a[1]); put(o.b[0], o.b[1]); }
+  while (Q.length) { const cy = Q.pop(), cx = Q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put((cx + a + .5) * T16, (cy + b + .5) * T16); }
+  L0.STB_ground = { v: M.version, t: game.time, on }; return on;
+}
+/** where he would come down: where he aims (the mouse, a stick, else the thickest of them), no further than STB.dive, on open floor with no wall in his way down to it: [x, y], or null */
 function STB_diveAt(h) {
-  const at = MOV_aim(h), a = Math.atan2(at[1] - h.y, at[0] - h.x), D = Math.min(STB.dive, Math.hypot(at[0] - h.x, at[1] - h.y)); let best = null, bd = 1e9;
-  for (let d = 0; d <= STB.dive; d += 5) { const x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d, q = Math.abs(d - D); if (q < bd && SKM_open(x, y, 5) && STB_floor(h, x, y)) { bd = q; best = [x, y]; } } return best;
+  const L0 = ED.L, on = STB_ground(L0), at = MOV_aim(h), a = Math.atan2(at[1] - h.y, at[0] - h.x), D = Math.min(STB.dive, Math.hypot(at[0] - h.x, at[1] - h.y)); let best = null, bd = 1e9;
+  for (let d = 0; d <= STB.dive; d += 5) { const x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d, q = Math.abs(d - D); if (q < bd && on[Math.floor(y / T16) * L0.w + Math.floor(x / T16)] && SKM_open(x, y, 5) && STB_floor(h, x, y) && L0.map.ray({ x: h.x, y: h.y, z: h.z }, { x, y, z: 1 }).clear) { bd = q; best = [x, y]; } } return best;
 }
 /** he folds and dives at (x, y), blade first, out of whatever carries him: he lands as a pad's landing does, there. True once begun */
 function STB_dive(h, x, y) {

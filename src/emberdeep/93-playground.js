@@ -767,12 +767,12 @@ function sheetNames(r) {
  * change it (slot1 to slot4 of the new version's keys: the d-pad's up, right, down and left, the number keys 1 to 4), and
  * the touch bar's button takes the next. Readying a thing never uses it, and nothing here is a move.
  *   THINGS.<id> = { ... }, one block for each thing, beside its station. Where it comes from, one of two:
- *     slot        the quick slot that readies it, 1 to 4 (it is on the wheel of his things too). The fourth is empty
+ *     slot        the quick slot that readies it, 1 to 4 (it is on the wheel of his things too). The fourth is his fists'
  *     rack, peg   the rack it lies on and which of its pegs (RACKS): his until he readies another, or puts it away, and then it hangs there again
  *   What the attack button does with it, one of three:
  *     cuts        true: the yard's three cuts, and the spin wound up, as with the sword: with his own sword, unless weapon says what his hand has instead (a shield is his sword and a word of state)
  *     aim, fly    aim: the engine's aim (section 19a) with that pose ('bow', 'throw'): the button draws, held, and lets go; fly(pw, m) as it is let go: what flies (pw 0 to 1: how far it was drawn)
- *     press(m)    on the press, at once: a tap is a press and no more, and nothing waits to see which it will be; hold(m, s, dt) each step the button is held on, s seconds of it so far;
+ *     press(m)    on the press, at once (where free(m) says he may, which left out is: standing, his hands his own): a tap is a press and no more, and nothing waits to see which it will be; hold(m, s, dt) each step the button is held on, s seconds of it so far;
  *                 let(m, s) as it is let go, and as anything takes it from his hands. m is his body (E.Mover): m.play('sweep'), m.does('sweep').cancel()
  *   How it is seen, any of three:
  *     weapon      an E.Humanoid.weapons id (the engine's, or the page's own): his figure holds that in place of the sword. stow: 'back': put away by itself, it is across his back
@@ -2536,9 +2536,10 @@ function sparStep(dt, still) {
   if (free && on) { S.cool -= dt; if (S.cool <= 0 && d < K.reach - 2 && ready) { S.att = S.n % 3 === 2 ? S.heavy : S.light; S.att.start(); S.cool = K.every; S.flashed = false; } } else if (!on) S.cool = Math.max(S.cool, .6);
   if (S.att.busy) {
     const P = S.att.spec, left = P.wind + P.active * P.hitAt - S.att.t; if (S.att.phase === 'wind' && !S.flashed && left <= K.lead) { S.flashed = true; S.flash = .18; sfx('blip'); }   // (the flash: the moment to press)
-    if (S.att.update(dt) === 'active') sfx('swing');
+    const began = S.att.update(dt); if (began === 'active') { sfx('swing'); S.met = S.past = false; }
+    if (began === 'recover' && !S.met && game.time - STEP.t < .9) { if (!S.past) S.n++; if (S.att === S.heavy) { S.dizzy = K.reel * .7; S.att.cancel(); road.word = 'say.overreached'; sfx('hit'); } else road.word = 'say.stepped'; }   // (stepped out of: the heavy one leaves him open, as a parry does)
     S.att.hits([mover], m => E.inArc(S, S.facing, m, K.reach, 1.1, 14), () => {
-      const heavy = S.att === S.heavy, hit = mover.knock(S, { weight: heavy ? 'down' : 'stagger' }), a = S.facing, ix = S.x + Math.cos(a) * K.keep * .6, iy = S.y + Math.sin(a) * K.keep * .6; S.n++;
+      const heavy = S.att === S.heavy, hit = mover.knock(S, { weight: heavy ? 'down' : 'stagger' }), a = S.facing, ix = S.x + Math.cos(a) * K.keep * .6, iy = S.y + Math.sin(a) * K.keep * .6; S.n++; S.past = true; S.met = !!hit || mover.blocked === S;
       if (!hit && mover.blocked === S) {
         S.att.cancel(); game.particles.sparks(ix, iy, 18, mover.parried ? 12 : 6, a + Math.PI); sfx('clang'); S.thrown = .28; S.push = mover.parried ? 70 : 40;
         if (mover.parried) { S.parried++; S.dizzy = K.reel; road.word = 'say.parry'; game.freeze(.05); sfx('hit'); } else { S.blocked++; road.word = 'say.blocked'; if (heavy) { game.shake(1); game.particles.dust(mover.x, mover.y, 1, 5, { speed: 26 }); } }
@@ -3606,6 +3607,48 @@ THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts
 // ---- A1, grabs and throws: its stations under this line (its words after playground.sign.sand_ring) ----
 // ---- A2, finishing blows: its stations under this line (its words after playground.howto.yard.straw.2) ----
 // ---- A3, strikes and fists: its stations and THINGS.fists under this line (its words after playground.howto.yard.arms.2) ----
+// On the ring's ground (SANDS) what he cuts with strikes the engine's blows (its section 27, hero.strike): by how he stands, at a run, crouched, in the air, wound up; elsewhere in the yard it is the
+// yard's own three and its spin. The attack button asks ringCut first. In the ring and on the sparring partner's sand the roll button is the quick step (stepsHere): out of the heavy blow, and the
+// partner has overreached (sparStep reads STEP.t). The fourth slot has his fists, anywhere in the yard
+const ALLEY = { x: C(81), y: C(96), straw: [C(91.5), C(90.5), C(89.5)].flatMap(y => [[C(81) - 12, y], [C(81) + 12, y]]) }, GATE = { x: C(77), y: PLACES.lane.y, wing: 8.6 }, STEP = { t: -9 };
+const BLOWS = { cut: 1, backcut: 1, roundcut: 1.2, cleave: 2, lance: 1.7, launcher: 1.4, skycut: 1.7, skewer: 1.9, lead: .6, straight: .8, swing: 1, wheelkick: 1.5, wallop: 2.1, boot: 1.6, legsweep: .9, skykick: 1.4, risesweep: 1.2 };   // how hard each is on a straw man (strawHit's k)
+const TOLD = ['cleave', 'lance', 'launcher', 'skycut', 'skewer', 'wheelkick', 'wallop', 'boot', 'legsweep', 'skykick', 'risesweep'];   // (the ones that say what they are, as they strike: say.blow.<id>)
+const onSand = () => person(yrig) && mover.x > SANDS.c0 * T && mover.x < (SANDS.c1 + 1) * T && mover.y > SANDS.r0 * T && mover.y < (SANDS.r1 + 1) * T, inAlley = () => Math.abs(mover.x - ALLEY.x) < 9 && mover.y > ALLEY.straw[4][1] - 30 && mover.y < ALLEY.y + 14;
+/** is the roll button his quick step here */
+const stepsHere = () => person(yrig) && mover.onGround && !mover.holding && !mover.downed && (road.spar.on || Math.hypot(mover.x - PIT.x, mover.y - PIT.y) < PIT.r);
+/** nothing has his hands or his feet: what a blow of the engine's needs that is struck crouched and in the air too */
+const strikesFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.onLadder || mover.swinging || mover.swimming || mover.wall || mover.stun > 0 || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.dragging || mover.seated || mover.operating || find);
+/** the attack button on the ring's ground with a blade or a club in his hand: true where it was a blow of the engine's (or waits for the charge) */
+function ringCut() {
+  if (!onSand() || !strikesFree() || blade.busy || coil.on) return false; if (inAlley() && mover.sprinting && mover.dashCut(mover.facing)) { say(W('say.dash_cut')); return true; }
+  const run = mover.sprinting, A = mover.strike({ armed: true }); if (A && !run) coil.armed = true; return !!A;   // (held on at a sprint it is the charge, and no wind-up)
+}
+/** each step, after his body's: what his blow, his dash or his shoulder meets, and the word of a blow as it strikes */
+function blowsStep() {
+  const B = mover.blow, p = B ? B.phase : null, id = B ? B.spec.name : ''; if (p === 'active' && STEP.was !== p) { sfx('swing', { pitch: BLOWS[id] > 1.6 ? .8 : BLOWS[id] < 1 ? 1.3 : 1 }); if (TOLD.includes(id)) say(W('say.blow.' + id)); } STEP.was = p;
+  for (const S of ring.straw) { const a = Math.atan2(S.y - mover.y, S.x - mover.x); if (mover.strikes(S)) { strawHit(S, a + (id === 'cut' || id === 'swing' ? .5 : id === 'backcut' ? -.5 : 0), BLOWS[id] || 1); game.shake(.8 * (BLOWS[id] || 1)); } if (mover.dashHit(S)) strawHit(S, mover.facing + (S.x > mover.x ? .7 : -.7), 1.4); if (mover.charged(S)) { strawHit(S, mover.facing, 2.2); game.shake(2); } }
+  for (const s of slimes) if (s.dead <= 0 && !s.heldBy && mover.strikes(s)) { const a = Math.atan2(s.y - mover.y, s.x - mover.x); if (s.dizzy > 0 || BLOWS[id] > 1.4) { s.dead = 2; sfx('stomp'); } else { s.vx = Math.cos(a) * 60; s.vy = Math.sin(a) * 60; s.jump(120); s.dizzy = 3; sfx('hit'); } }
+}
+THINGS.fists = { slot: 4, free: strikesFree, wound: 0,
+  press(m) { this.wound = 0; m.strike({ armed: false }); }, hold(m, s, dt) { if (!m.blow && m.onGround) this.wound = Math.min(1, this.wound + dt / .6); },   // (held on, the next is wound up: over his shoulder, and all of him behind it)
+  let(m) { if (this.wound > .5 && strikesFree() && !m.blow) m.strike({ armed: false, held: true }); this.wound = 0; }, state() { return this.wound > .08 ? { coil: this.wound } : null; },
+  art: E.sprite(['.........', '..cccc...', '.cccccc..', '.cdcdcdc.', '.cdcdcdc.', '.ccccccc.', '..cccccc.', '...cccc..', '...oooo..'], { c: '#e8b890', d: '#b07a58', o: '#a8743a' }) };
+station('ring', 'five_cuts', { sign: [STRAW[1][0], STRAW[1][1] - 2, 38, 4 * T], spot: [STRAW[1][0] + 34, STRAW[1][1], 0, Math.PI], howto: 5, step() { mover.bonk = !mover.blow; }, after() { blowsStep(); } });   // (bonk: a lunge that ends at a straw man is no wall met flat out)
+station('ring', 'fists', { sign: [PLACES.east.x + 14, PLACES.east.y - 2, 38, 4 * T], spot: [PLACES.east.x - 20, PLACES.east.y, 0, 0], howto: 2, enter() { strawMan(PLACES.east.x + 14, PLACES.east.y, Math.PI / 2); } });
+// the sparring partner's heavy blow, stepped out of: its sign at the south edge of his sand (the street's: SPAR, sparStep)
+station('ring', 'quick_step', { sign: [SPAR.x + 44, (SPAR.r1 + 1) * T + 2, 34, 3 * T], spot: [SPAR.x + 44, (SPAR.r1 + 1) * T - 14, 0, Math.PI], howto: 2 });
+station('ring', 'dash', { sign: [ALLEY.x + 26, C(93), 38, 4.5 * T], spot: [ALLEY.x, ALLEY.y, 0, -Math.PI / 2], howto: 1, enter() { for (const [x, y] of ALLEY.straw) strawMan(x, y, Math.PI / 2); } });
+E.SHAPES.pgJamb = { foot: [-3, -3, 3, 3], mats: { w: 'oak', s: 'granite' }, parts: [['box', 's', [0, 0, 0], [8, 8, 4]], ['box', 'w', [0, 0, 4], [5, 5, 32]]] };   // a doorpost on its stone
+E.SHAPES.pgLintel = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [5, 27, 4]]] };
+/** a door in its frame across the end of the lane, a cell wide; burst open it swings to again by itself */
+station('ring', 'charge', { sign: [PLACES.lane.x0 + 60, PLACES.lane.y - 20, 38, 5 * T], spot: [PLACES.lane.x0 + 24, PLACES.lane.y, 0, 0], howto: 2,
+  enter() { const G = GATE; for (const d of [-1, 1]) map.solid('pgJamb', G.x, G.y + d * (G.wing + 3), 0); this.door = map.fixture('door', G.x, G.y + 8, 0, { facing: 0 }); useHow.set(this.door, { kind: 'fixture', id: d => (d.on ? 'push_shut' : 'push_open') }); this.open = 0; },
+  step(dt) {
+    const D = this.door, near = Math.hypot(mover.x - GATE.x, mover.y - GATE.y) < 24; mover.charge = onSand() && Math.abs(mover.y - PLACES.lane.y) < 26; D.update(dt, [mover]);
+    if (D.barged) { say(W('say.burst')); sfx('crack'); game.shake(3); game.particles.dust(GATE.x + 6, GATE.y, 6, 10, { speed: 60 }); } this.open = D.on && !near ? this.open + dt : 0; if (this.open > 1.6) D.work({ to: 0 });
+  },
+  usable(out, free) { if (free && this.door.within(mover)) out.push(this.door); }, use(t) { if (t !== this.door) return false; mover.operate(t); return true; },
+  draw(r) { this.door.draw(r); r.shape('pgLintel', GATE.x, GATE.y, 36); }, words(m) { flag(!!m.charging, 'shoulder', W('now.shoulder')); }, info() { return { x: GATE.x, y: GATE.y, at: this.door.at, on: this.door.on }; } });
 // ---- A6, arms: what hangs on the long rack, and its stations, under this line (its words after playground.say.ready.club) ----
 // ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
 
@@ -3820,7 +3863,7 @@ function pegStep(id, D, dt) {
 /** what the attack button does with what he has ready, where that is no cut and no aim (THINGS: press, hold, let), and how much of it is in his hands (yrig.ready, which inHands draws). Each step, after his body's */
 function thingStep(dt, I) {
   tellReady(); const id = readied(), D = id ? THINGS[id] : null;
-  if (pressing) { if (!I.down('attack') || !bladeFree()) letGo(); else { pressing.s += dt; if (D.hold) D.hold(mover, pressing.s, dt); } }
+  if (pressing) { if (!I.down('attack') || !(D && D.free ? D.free(mover) : bladeFree())) letGo(); else { pressing.s += dt; if (D.hold) D.hold(mover, pressing.s, dt); } }
   if (D && D.step) D.step(mover, dt, I); pegStep(id, D, dt);
   const R = yrig.ready || (yrig.ready = { id: null, k: 0, D: null }), busy = s => handWork(s).some(A => A !== taking && !(D.does && D.does.includes(A.name))), on = D && D.hand && handsOwn() && !(D.gone && D.gone(mover)) && !(D.side >= 0 || D.side === undefined ? busy(1) : false) && !(D.side <= 0 ? busy(-1) : false);
   if (D && D.hand && R.id !== id) Object.assign(R, { id, D, k: taking && !taking.done ? 1 : 0 });   // (off its peg it is in his hand at once: his hand is there)
@@ -4243,11 +4286,13 @@ const yard = {
       else if (awaits()) taking.o.press = I;                            // (three tenths of a second at the most: racksUse)
       else {
         leavePeg(); PS.away = false; gest = null; bladeStep(true); tellReady(); const D = THINGS[thing()];
-        if (D.cuts && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
-        else if (D.press && bladeFree()) { pressing = { D, m: mover, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
+        if (D.cuts && ringCut()) { /* (on the ring's ground a blow of the engine's, by how he stands) */ }
+        else if (D.cuts && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
+        else if (D.press && (D.free ? D.free(mover) : bladeFree())) { pressing = { D, m: mover, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
       }
     }
-    if (!find && !mover.seated && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
+    if (!find && !mover.seated && stepsHere() && I.pressed('dodge')) { const m = I.move(), A = mover.quickstep(Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : undefined); if (A && A !== true) { STEP.t = game.time; sfx('whoosh', { pitch: 1.3 }); } }   // (in the ring and before the sparring partner: a quick step, his face to it)
+    else if (!find && !mover.seated && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
       const m = I.move(), g = Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : null, way = g ? Math.atan2(g[1], g[0]) : undefined, sp = Math.hypot(mover.vx, mover.vy);
       if (!mover.onGround) { if (mover.downed) mover.dodge(way); else mover.dive(); }   // (thrown down and in the air it is the try at a breakfall, the way the stick is pushed: the plan's G7, the engine's dodge())
       else if (!(sp > mover.run * .8 && !mover.lock && !mover.holding && mover.dive(way))) mover.dodge(way, 34 + Math.max(0, sp - 50) * .4);   // (both go the way the stick is pushed. Locked onto a slime, or carrying, the button is his roll at any speed)
@@ -4340,12 +4385,13 @@ const yard = {
       if (Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || mover.downed || mover.action || mover.holding || blade.busy || find || bow.st || (gest.dur > 0 && gest.t >= gest.dur)) gest = null; }
     { const Cc = coil, ok = mover.onGround && bladeFree() && !guard && !find && !bow.st && hardT <= 0 && !mover.holding && !mover.shoving && !mover.pulling;   // the sword button held on after a cut: he winds up for a spin cut, deeper the longer it is held
       if (!I.down('attack') || !ok) {
-        if (Cc.on && ok && Cc.k >= .3 && !blade.busy) {                 // let go: the spin, as wide as he was wound (a full wind-up fells what it reaches)
+        if (Cc.on && ok && Cc.k >= .3 && !blade.busy && onSand()) mover.strike({ armed: true, held: true });   // (on the ring's ground: both hands, over his head)
+        else if (Cc.on && ok && Cc.k >= .3 && !blade.busy) {            // let go: the spin, as wide as he was wound (a full wind-up fells what it reaches)
           Cc.pw = Cc.k; blade.step = 3; blade.idle = 0; blade.current.spec.reach = 8 + 3.5 * Cc.k; blade.current.start(); Cc.ring = .3; Cc.rx = mover.x; Cc.ry = mover.y; Cc.rr = 24 + 14 * Cc.k;
           say(Cc.k >= 1 ? W('say.great_spin') : W('say.spin_cut'));
         }
         Cc.on = Cc.armed = false; Cc.t = 0;
-      } else if (Cc.armed && !blade.busy) { if (!Cc.on) { Cc.on = true; Cc.t = 0; } Cc.t += dt; if (Cc.k < 1 && Cc.t >= .95) { say(W('say.wound_up')); sfx('pickup'); } }
+      } else if (Cc.armed && !blade.busy && !mover.blow && !mover.charging) { if (!Cc.on) { Cc.on = true; Cc.t = 0; } Cc.t += dt; if (Cc.k < 1 && Cc.t >= .95) { say(W('say.wound_up')); sfx('pickup'); } }
       Cc.k = Cc.on ? E.clamp((Cc.t - .1) / .85, 0, 1) : 0; Cc.ring = Math.max(0, Cc.ring - dt);
       yrig.coilK = E.approach(yrig.coilK || 0, Cc.on ? .35 + .65 * Cc.k : 0, dt * (Cc.on ? 2.6 : 7));
       if (Cc.on) { const sp = Math.hypot(mover.vx, mover.vy); if (sp > 38) { mover.vx *= 38 / sp; mover.vy *= 38 / sp; } }   // (wound up he walks)
