@@ -347,7 +347,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
 - **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
   `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
 - **A new game** falls straight into depth 1 (`startGame`); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
-- With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades; the new game begins below all the same.
+- With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
 - **Tests:** `node tools/ed-hands-test.mjs descent portal vanish newgame`.
 
 ## Core concepts you will use
