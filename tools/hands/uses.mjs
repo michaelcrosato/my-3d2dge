@@ -52,15 +52,15 @@ none(); chest(0, 10, { text: 'Barred', verb: 'Look', press: undefined }); await 
 
 // ---------- two players at once ----------
 const D = await game({ depth: 1, heroes: 2 }), HD = D.X.hands, [p, q2] = D.hs, [kx, ky] = D.open(5), key = [player(D, p), player(D, q2)];
-/** something that opens but once: by a press that takes its use away ('dead'), by a tap, a hold, or either; the two stand by it, press it `gap` steps apart and keep the key down for `keep`: how often it opened */
+/** something that opens but once: by a press that takes its use away ('dead'), or begins an action of its own that opens it a moment later ('act': atUse), by a tap, a hold, or either; the two stand by it, press it `gap` steps apart and keep the key down for `keep`: how often it opened */
 const race = async (how, gap, keep) => {
   let k = 0, open = false; const opens = () => { open = true; k++; }, t = HD.addThing(D.L, { kind: 'tst', x: kx, y: ky, r: 6, solid: false, hittable: false, update() {}, draw() {} });
-  const w = HD.addUse(D.L, Object.assign({ thing: t, text: 'Open it', verb: 'Open' }, how === 'dead' ? { press(a, v) { opens(); v.dead = true; } } : { can: () => !open }, how === 'tap' || how === 'either' ? { press: opens } : null, how === 'hold' || how === 'either' ? { hold: { secs: .4, done: opens } } : null));
+  const w = HD.addUse(D.L, Object.assign({ thing: t, text: 'Open it', verb: 'Open' }, how === 'dead' ? { press(a, v) { opens(); v.dead = true; } } : { can: () => !open }, how === 'act' ? { press(a, v) { a.act = { name: 'tstOpen', t: 0, atUse: v, moveK: 0, rig: {}, update(dt) { this.t += dt; if (this.t < .3) return true; opens(); return false; } }; } } : null, how === 'tap' || how === 'either' ? { press: opens } : null, how === 'hold' || how === 'either' ? { hold: { secs: .4, done: opens } } : null));
   D.put(p, kx - 13, ky); D.put(q2, kx + 13, ky); await D.step(4); const offered = HD.useOf(p) === w && HD.useOf(q2) === w;
   for (let i = 0; i < gap + keep + 80; i++) { for (const j of [0, 1]) { if (i === j * gap) key[j](true); if (i === j * gap + keep) key[j](false); } await D.step(1); }
   t.dead = true; await D.step(3); return offered ? k : 'not offered to both';
 };
-const pays = {}; for (const [how, keep] of [['dead', 4], ['tap', 4], ['hold', 90], ['either', 4], ['either', 90]]) for (const gap of [0, 1, 6, 19]) pays[`${how} for ${keep}, ${gap} apart`] = await race(how, gap, keep);
+const pays = {}; for (const [how, keep] of [['dead', 4], ['act', 4], ['tap', 4], ['hold', 90], ['either', 4], ['either', 90]]) for (const gap of [0, 1, 6, 19]) pays[`${how} for ${keep}, ${gap} apart`] = await race(how, gap, keep);
 check(Object.values(pays).every(k => k === 1), 'two who press at the same moment, or within the beat of a tap or a hold: the first has it, once', pays);
 /** what one press does when the thing goes meanwhile, before it is a tap or a hold */
 const heardOf = []; D.hear('use', e => heardOf.push(e.what)); const lost = {}; for (const [what, f] of [['its end', (t, w) => { t.dead = true; }], ['taken away', (t, w) => { w.dead = true; }], ['not his any more', (t, w) => { w.can = () => false; }], ['out of reach', t => { t.x += 200; }]]) for (const keep of [false, true]) {
