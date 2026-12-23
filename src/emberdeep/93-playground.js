@@ -2138,7 +2138,7 @@ function racksEnter() {
     const p = E.pointOn(K.sol, K.pegs[D.peg || 0]); D.at = { x: p[0], y: p[1], z: K.sol.z, up: p[2] - K.sol.z, thing: id }; useHow.set(D.at, { kind: 'pickup', range: 17, id: () => (isHis(id) ? 'hang_back' : id), word: () => (isHis(id) ? 'put_down' : null) }); }
 }
 /** the attack button of an input pressed anew on the next step, and held on where it is held: what was pressed a moment too soon */
-function pressAgain(I) { const c = 'Act:attack', d = I.lastDevice; if (I.held.has(c)) { I.release(c); I.press(c); I.lastDevice = d; } else I.tap('attack'); }   // (a finger holds the button by that code, a key by its own)
+function pressAgain(I) { const c = 'Act:attack', d = I.lastDevice; if (I.held.has(c)) { I.release(c); I.press(c); I.lastDevice = d; } else I.tap('attack'); }   // (a finger holds the button by that code, a key by its own) (not words: an input's code)
 /** how high over its rack's foot a thing is taken by */
 const gripOf = D => (D.grip === undefined ? D.at.up + 6 : D.grip);
 /** is a body near enough to a thing on its peg for its hand to be on it: its arm's length by its size, and no nearer than a table or a basket's corner lets it come; and not from under a bank too high for it */
@@ -3310,7 +3310,7 @@ E.SHAPES.pgShed = { foot: [-64, -34, 64, 0], mats: { w: 'birch', p: 'walnut', r:
   ['prism', 'r', [0, 0, 0], [[-39, 26.5], [6, 26.5], [6, 28], [-16.5, 45], [-39, 28]], 134, { axis: 'x' }], ['box', 'p', [0, -16.5, 44], [135, 2.4, 1.8]]] };   // a long shed: a plank wall between posts, a door in its west end, a shingled roof that hangs over its front
 E.SHAPES.pgToolRack = { foot: [-52, -1.4, 52, 1.4], mats: { w: 'walnut', p: 'iron' }, parts: [['box', 'w', [0, -.4, 19.5], [104, 1.4, 2.4]], ['box', 'w', [0, -.4, 6], [104, 1.4, 2]], ['box', 'w', [0, .8, 0], [104, 3.4, 1.4]], ['row', 10, [12, 0, 0], ['box', 'p', [0, 1.1, 20.2], [.8, 2.2, .8]]]] };   // its rack: two rails and a sill, and a peg either side of each tool
 E.SHAPES.pgRake = { mats: { w: 'birch', h: 'walnut', i: 'iron' }, parts: [['cyl', 'w', [0, 0, 0], .75, 28], ['box', 'h', [0, 0, 27.4], [11, 1.4, 1.6]], ['row', 6, [1.9, 0, 0], ['box', 'i', [0, .9, 25.2], [.7, .8, 2.8]]]] };   // a rake, its head up
-E.SHAPES.pgTrough = { foot: [-19, -6.6, 19, 6.6], mats: { w: 'oak', d: 'walnut', a: '#4f9fd4 glaze' }, parts: [['mirror', 'y', ['box', 'w', [0, 5.8, 0], [37, 1.7, 8.6]]], ['mirror', 'x', ['box', 'w', [17.8, 0, 0], [1.8, 11.4, 8.6]]], ['box', 'a', [0, 0, 5], [34, 10, 2.2]], ['mirror', 'x', ['box', 'd', [11, 0, 0], [2, 13.6, 7.2]]],
+E.SHAPES.pgTrough = { foot: [-19, -6.6, 19, 6.6], mats: { w: 'oak', d: 'walnut', a: '#2f78b4' }, parts: [['mirror', 'y', ['box', 'w', [0, 5.8, 0], [37, 1.7, 8.6]]], ['mirror', 'x', ['box', 'w', [17.8, 0, 0], [1.8, 11.4, 8.6]]], ['box', 'a', [0, 0, 5], [34, 10, 2.2]], ['mirror', 'x', ['box', 'd', [11, 0, 0], [2, 13.6, 7.2]]],
   ['box', 'd', [21.4, -1, 0], [2.4, 2.4, 19]], ['box', 'w', [17.4, -1, 15.6], [9, 2, 2]]] };   // the trough, and beside it a post with a spout over the water
 E.SHAPES.pgAppleTree = { foot: [-3.6, -3.4, 3.6, 3.4], mats: { b: 'bark', r: '#d23a2c glaze' }, parts: [['cyl', 'b', [0, 0, 0], 4, 14, { r2: 3.4 }], ['use', 'tree', [0, 0, 8], { h: 50, seed: 6 }], ...[[9, 7, 36], [-8, 9, 41], [2, 13, 45], [13, -2, 46], [-13, 2, 48], [5, 11, 36], [-3, 14, 38], [12, 7, 52], [-9, 10, 53]].map(p => ['ball', 'r', p, 1.5])] };
 E.SHAPES.pgGatePost = { params: { of: '' }, mats: { w: 'oak', s: 'granite', g: 'gold', r: 'wool', t: 'straw', i: 'steel' }, make: ({ of }) => [['box', 's', [0, 0, 0], [6, 6, 4]], ['box', 'w', [0, 0, 4], [3.6, 3.6, 42]], ['box', 'w', [0, 0, 46], [5, 5, 1.6]],
@@ -3341,7 +3341,7 @@ newGround('farm', FARM, {
 gate('farm', 'farm', C(53.5), 955);
 // the trough: the use button dips a hand in it, wherever along it he stands, and rings run over the water and lap back off its sides; whoever comes up against it, any hero in both versions, sets it slopping.
 // A drip off its spout keeps it from lying still
-station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y - 36, 0, Math.PI / 2], howto: 2,   // (from the north: between it and the paddock's fence there is a step and no more)
+station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 10, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y - 36, 0, Math.PI / 2], howto: 2,   // (from the north: between it and the paddock's fence there is a step and no more)
   enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.by = false; useHow.set(this.sol, { kind: 'pickup', range: 14, id: 'dip' }); },
   to(b) { const K = TROUGH; return [E.clamp(b.x, K.x - K.hx + 3, K.x + K.hx - 3), K.y + E.clamp(b.y - K.y, -3, 3)]; }, near(b) { const K = TROUGH; return Math.max(Math.abs(b.y - K.y) - 6.6, Math.abs(b.x - K.x) - 19) < 3 + 4.5 * (b.size || 1); },   // (the water nearest a body; and is it so near the rim that its hand is in it)
   usable(out, free) { if (free && canGoDo(this.to, this.near)) out.push(this.sol); },
@@ -3357,10 +3357,10 @@ station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [
     farm.drip -= dt; if (farm.drip <= 0) { farm.drip = 1.7 + Math.random() * .8; ripple(TROUGH.x + 13, TROUGH.y - 1, 0); } for (const q of farm.rings) q.t += dt; farm.rings = farm.rings.filter(q => q.t < 1.6);
   },
   draw(r) {
-    const K = TROUGH, S = shapeAt(r, K.x, K.y), z = K.top, d = farm.drip; if (!r.visible(K.x, K.y, 0, 50, 40, 40)) return;
-    r.queue(K.x, K.y, 0, g => {                                         // (the rings, and each again off the side it has met: over the water as the trough is drawn, and nothing past its rim)
+    const K = TROUGH, S = shapeAt(r, K.x, K.y), z = K.top, d = farm.drip, V = r.view.pitchDeg >= 70 ? E.charView(r.view) : r.view, q = 1.2 / Math.tan(V.pitchDeg * Math.PI / 180) / (Math.hypot(V.fx, V.fy) || 1), ex = V.fx * q, ey = V.fy * q; if (!r.visible(K.x, K.y, 0, 50, 40, 40)) return;   // (ex, ey: how much of the water the near rim hides, 1.2 over it)
+    r.queue(K.x, K.y, 0, g => {                                         // (the rings, and each again off the side it has met: over the water as the trough is drawn, and nothing past its rim or behind it)
       for (const q of farm.rings) for (const [cx, cy] of [[q.x, q.y], [2 * (K.x - K.hx) - q.x, q.y], [2 * (K.x + K.hx) - q.x, q.y]]) { const R = 1 + 17 * q.t, c = q.t < .35 ? '#ffffff' : q.t < .8 ? '#c4e8fa' : '#86c4ea';
-        for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R * .8; if (Math.abs(x - K.x) > K.hx || Math.abs(y - K.y) > K.hy || (q.t > 1 && i % 2)) continue; const p = S([x, y, z]); px.dot(g, p[0], p[1], c); } }
+        for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R * .8; if (Math.max(Math.abs(x - K.x), Math.abs(x + ex - K.x)) > K.hx || Math.max(Math.abs(y - K.y), Math.abs(y + ey - K.y)) > K.hy || (q.t > 1 && i % 2)) continue; const p = S([x, y, z]); px.dot(g, p[0], p[1], c); } }
       if (d < .22) { const p = S([K.x + 13, K.y - 1, z + 8.4 * Math.min(1, d / .2)]); px.rect(g, p[0], p[1] - 1, 1, 2, '#e8f8ff'); }   // (the drop on its way)
     }, { bias: .02 });
   } });
