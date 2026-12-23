@@ -24,9 +24,9 @@ It is organised in **sets**:
   and swimming (the breaststroke).
   Every clip records its take and the seconds it came from.
   Every take of the database is converted, measured and listed in the ledger, `src/mocap/catalogs/cmu-takes.tsv`, with the next ones to import marked `pick` (see [Importing from CMU](#importing-from-cmu-step-by-step)).
-- **HERO** (`src/mocap/sets/hero.js`): 14 clips, eight of which Emberdeep's hero, the Wanderer, plays (see [The hero's clips](#the-heros-clips-in-emberdeep)):
+- **HERO** (`src/mocap/sets/hero.js`): 14 clips, a small set to start a game with (see [Clips in Emberdeep](#clips-in-emberdeep)):
   8 from QUATERNIUS and 6 from MESH2MOTION, picked with `tools/anim-set.mjs`.
-  The game ships it and **YARD** (`src/mocap/sets/yard.js`), the 17 clips its playground plays.
+  The game ships **YARD** (`src/mocap/sets/yard.js`), the 17 clips its playground plays.
 
 `examples/mocap-lab.html` plays any of the sets (**G** switches) on two figures:
 
@@ -387,38 +387,19 @@ Before the readable form became the committed one, the lab played one clip five 
 Side by side in motion the readable version could not be told from the capture, so it became the only stored form.
 (Halving the frame rate was the wrong cut: no smaller than key poses at 10 mm, and it can skip a punch's moment of contact.)
 
-## The hero's clips in Emberdeep
+## Clips in Emberdeep
 
-`src/emberdeep/96-hero-clips.js` plays the HERO set on the Wanderer, each clip at a moment his procedural animation had no answer for. The set is picked from two sets:
+The game's playground plays the **YARD** set, and the Gallery's CLIPS reel shows every clip of it. Its heroes play none. Eight clips of the HERO set lay over the Wanderer at small moments
+(a nod, listening, folded arms, the stash, the waystone, loot, a boss's fall, a level gained) until the engine had gestures of its own. Filmed side by side at the game's size, the gestures were the
+better in each: a captured nod is lost at 40 pixels, a hand that was empty in the capture held a sword, a leap hung in the air, and a clip knows a person's body alone.
+They are `src/emberdeep/96-hero-manners.js` now, for all three heroes.
+
+A set is picked from others with `anim-set.mjs`. A name two sets have is picked as `SET:Clip`, and each clip keeps its `src`, so a set still says where every clip came from:
 
 ```
 npm run mocap:set -- src/mocap/sets/quaternius.js src/mocap/sets/mesh2motion.js --name HERO --title Hero \
   --clips "QUATERNIUS:Death01,...,MESH2MOTION:Death_A,..." --out src/mocap/sets/hero.js --credit "..."
 ```
-
-A name both sets have is picked as `SET:Clip`. Each clip keeps its `src`, so the hero's set still says where every clip came from.
-
-| Moment | Clip | Library | When |
-|---|---|---|---|
-| nod, then listening | `Head Nod`, `Idle Listening` | Mesh2Motion, hand-animated | Someone talks to him: he nods, then listens, weight on one leg and a hand on the hip. |
-| arms folded | `Idle_FoldArms_Loop` | Quaternius | A shopkeeper serves him. |
-| open the stash | `Chest_Open` | Quaternius | The stash's panel opens: he turns to the chest, bends and lifts the lid. |
-| use the waystone | `Interact` | Quaternius | The waystone's panel opens: he turns to it and works it with his hands. |
-| pick up | `PickUp_Table` | Quaternius | Loot goes in his bag: a quick reach with the upper body, so he keeps walking. |
-| boss victory | `Victory` | Mesh2Motion, hand-animated | A boss falls: he jumps with a fist raised. |
-| level up | `Victory Fist Pump` | Mesh2Motion, hand-animated | He gains a level: a fist pump. |
-
-- **How he flinches, falls, dies and gets up** is his body's own (`src/emberdeep/24d-hero-falls.js`, the engine's section 25), by what struck him and from which side: the clips that did it (two hits, three deaths, a
-  get-up) knew one way each.
-- **The two celebrations** wait up to 3 seconds for him to stand still, so they never cut into a fight.
-- **Moving, rolling, attacking or a flinch** takes the body back at once: the clip fades out in a few frames.
-- **Codex** has his own rig and plays none of them.
-- **The gallery's POSES reel** plays each one: `#gallery/poses/head-nod`, `listening`, `arms-folded`, `open-the-stash`, `use-the-waystone`,
-  `pick-up`, `boss-victory`, `level-up`.
-
-**To adopt another clip:**
-1. Add it to the `anim-set.mjs` command above and run it again.
-2. Give the clip a moment in `HCL_MOVES`, and a trigger.
 
 ## What the clips assume
 
@@ -477,6 +458,3 @@ Prices and contents as of October 2026.
 `npm run test:clips` (`tools/clips-test.mjs`, no browser: the engine in Node) checks the player, `rig.clips`:
 a clip plays to its end and lets go, crossfades in and out, loops, holds, the upper body alone over the rig's own legs, cues, travel in world units, a clip named in the rig's state, a one-shot over the state's loop,
 every error's wording, the warning for `play` called every step, and the search, strip and cut tools.
-
-`tools/ed-clips-test.mjs` plays Emberdeep and checks each of the hero's moments: the stash (and that he turns to it), the waystone, a talk, walking off, loot, a heavy blow,
-death (the YOU DIED panel waits until he has landed, and he lies on his back), the get-up in town, and every gallery entry.

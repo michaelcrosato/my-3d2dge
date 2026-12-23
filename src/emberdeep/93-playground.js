@@ -7131,6 +7131,8 @@ return {
   get hands() { return { band: PS.place === 'yard' && mover ? { use: hintWord('interact', 'use'), attack: hintWord('attack', 'sword') } : null, how: PS.place === 'yard' && mover && south('how') || null, slots: slotThings(), ...Object.fromEntries(['says', 'feels', 'eases'].map((k, i) => [k, PAGES[i].map(q => q[0]).filter(id => !yrig || canMake(id))])), page: wheels ? wheels.gestures.page : 0, line: PS.place ? keysIn(stationLine() || '') : null, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
   /** make a gesture of the wheel's, as a pick on it does (a test's and a tool's): 'wave', 'cheer', 'hips', 'kneel', 'point', 'shrug', 'no', 'handsUp'. Hands up picked again lets go. Returns what he is then making, or null */
   gesture: id => { if (ED.mode !== 'playground' || PS.place !== 'yard' || PS.version !== 'new' || !ALL_MADE.some(q => q[0] === id) || !canMake(id)) return null; startGesture(id); return gest ? gest.id : gestOn(); },
-  get onSide() { return { hero, rig, level, crates, goons, hook }; }
+  get onSide() { return { hero, rig, level, crates, goons, hook }; },
+  /** a gesture's picture, nine pixels square (the game's own wheel has the same: 89-feelings.js), or null */
+  art: id => THING_ART[id === 'bow' ? 'bowing' : id] || null
 };
 })();

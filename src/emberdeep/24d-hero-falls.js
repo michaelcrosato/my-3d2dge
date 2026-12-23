@@ -29,8 +29,8 @@ function heroKnocked(h, t, laid = null) {
     const going = up.update(dt); this.rig = up.rigState(); if (!going) { MOV_mercy(h); handsEvent('risen', { h, how: 'hand' }); } return going;
   } });
 }
-/** a captured clip that is on him lets go at once: what follows begins with him as he was seen a step ago (96-hero-clips.js) */
-function HFL_bare(h) { if (h.HCL) { h.HCL = null; if (h.rig) h.rig.mocap = null; } if (h.rig && h.rig.mocapW) h.rig.mocapW = 0; }
+/** what he does of himself lets go at once (96-hero-manners.js) */
+function HFL_bare(h) { h.MAN = h.MAN_wish = null; }
 
 /* ---------- slain ---------- */
 /** how he dies of hit, st: what ailed him (killUnit); hit.lies: as another copy says it (98-net.js). Sends him on his way too */

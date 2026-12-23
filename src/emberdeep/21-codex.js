@@ -1299,7 +1299,6 @@ def("characters", "codex", {
 	rig: (h) => new CodexRig(h),
 	ghostFields: ["manuscript"], // its pages glow on its ghost in a 52in1 ghost race too (98-hub.js)
 	ownLayers: true, // the rig folds for the dodge, lifts the flask and sags when wounded on its own
-	clips: false,
 	dropIn(h, from) {
 		// it glides down folded and opens into its orbit with a burst of pages
 		return startAction(h, {

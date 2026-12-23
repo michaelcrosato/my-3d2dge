@@ -1,0 +1,38 @@
+{
+  "lines": {
+    "manners.arms_folded.name": "Arms folded",
+    "manners.arms_folded.desc": "Waiting while a shopkeeper serves him.",
+    "manners.open_the_stash.name": "Open the stash",
+    "manners.open_the_stash.desc": "Bent to the chest, a hand among what is in it.",
+    "manners.use_the_waystone.name": "Use the waystone",
+    "manners.use_the_waystone.desc": "Both palms on the stone.",
+    "manners.pick_up.name": "Pick up",
+    "manners.pick_up.desc": "A stoop and a hand to the belt, on the run.",
+    "manners.listening.name": "Listening",
+    "manners.listening.desc": "His hands behind him while someone talks.",
+    "manners.head_nod.name": "Head nod",
+    "manners.head_nod.desc": "He nods as a talk begins.",
+    "manners.boss_victory.name": "Boss victory",
+    "manners.boss_victory.desc": "A Warden falls: a leap, both arms up.",
+    "manners.level_up.name": "Level up",
+    "manners.level_up.desc": "A fist in the air for a new level."
+  },
+  "notes": {
+    "manners.arms_folded.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: his arms are folded and a foot taps while a shopkeeper serves him.",
+    "manners.arms_folded.desc": "The caption of \"Arms folded\" (Gallery, Poses reel). He: the hero.",
+    "manners.open_the_stash.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: his storage chest in town is open: he has bent to it, holds up the lid and looks through it.",
+    "manners.open_the_stash.desc": "The caption of \"Open the stash\" (Gallery, Poses reel). He: the hero.",
+    "manners.use_the_waystone.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: both his hands are laid on the waystone, the standing stone that takes him down to a depth.",
+    "manners.use_the_waystone.desc": "The caption of \"Use the waystone\" (Gallery, Poses reel). He: the hero.",
+    "manners.pick_up.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: an item goes into his bag: he stoops for it and puts it to his belt.",
+    "manners.pick_up.desc": "The caption of \"Pick up\" (Gallery, Poses reel). He: the hero.",
+    "manners.listening.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: he listens, his hands behind his back, while someone talks to him.",
+    "manners.listening.desc": "The caption of \"Listening\" (Gallery, Poses reel). He: the hero.",
+    "manners.head_nod.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: he nods as someone starts talking to him.",
+    "manners.head_nod.desc": "The caption of \"Head nod\" (Gallery, Poses reel). He: the hero.",
+    "manners.boss_victory.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: a boss falls: he leaps with both arms in the air.",
+    "manners.boss_victory.desc": "The caption of \"Boss victory\" (Gallery, Poses reel). He: the hero.",
+    "manners.level_up.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: he gains a level: his fist goes up, twice.",
+    "manners.level_up.desc": "The caption of \"Level up\" (Gallery, Poses reel). He: the hero."
+  }
+}

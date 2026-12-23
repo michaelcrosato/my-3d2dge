@@ -43,7 +43,7 @@ Since 0.131.0 each part is drawn the way the scythes always were, as a shape of 
 
 ## Animation
 
-`DanRig` is a body of its own (the engine's Humanoid is a fixed biped, and the captured clips are human, so it plays none).
+`DanRig` is a body of its own (the engine's Humanoid is a fixed biped).
 Every pose is a weight eased toward its state, and the joints are built from those weights.
 The whole body answers each one: the shoulders turn about the spine, the spine leans, the hips shift, the head leads a turn and looks about when it stands idle, and the tail trails behind a turn.
 
