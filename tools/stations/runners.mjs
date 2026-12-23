@@ -2,7 +2,7 @@
 // tools/moves/ways.mjs; the rack itself by tools/stations/racks.mjs). What it holds, a line a case, each on a page of its own:
 //   1. its address, for the three heroes
 //   2. the board: under his feet by the attack button at the top of the hill and up again by the same, faster than he runs down it, and what he has it says how it is worked
-//   3. the sledge: down the ice slope and out over the rink, sitting
+//   3. the sledge: down the ice slope and out over the rink, sitting; and from the hill its ladder goes up, by the keys held straight down it in the turned view and in a straight one, over the lip before that and through all of its lights
 //   4. the skates: nothing on the grass, on his feet by themselves on the ice, a spin by the attack button, off again as he leaves it
 //   5. they are on his back and his hands are his own: the ladder up the hill is climbed with the board on it
 //   6. met flat out, a wall throws him off
@@ -23,6 +23,9 @@ const bare = s => s.replace(/\[[^\]]*\]/g, '').replace(/[^a-z ]/gi, '').trim().t
 console.log('3. the sledge');
 const G = await S.visit({ into: .5 }, F => { F.PG.ready('sledge'); F.put(1176, 24, Math.PI / 2, 32).tick(10); F.press('attack'); F.go(0, 1); let top = 0, ice = false; const off = F.watch(() => { top = Math.max(top, Math.hypot(F.h.vx, F.h.vy)); ice = ice || F.h.grip < .5; }); const out = F.until(() => F.h.y > 250, 5); off(); F.go(); return { on: F.h.underfoot, top, ice, out }; });
 check(G && G.on === 'sledge' && G.top > 150 && G.ice && G.out > 0, 'he runs with it, leaps on, and it goes down the slope and far out over the rink', G);
+
+const D = await S.visits(['iso', 'brawler'].flatMap(view => [1064, 1080].map(x => [{ view, into: .5 }, (F, x) => { F.PG.ready('sledge'); F.put(x, 34, Math.PI / 2, 96).tick(20); F.press('attack').tick(3); F.keys(0, 1); let n = 0, air = 0; const off = F.watch(() => { n = Math.max(n, F.PG.ground('gorge').lights.sledge.n); if (F.h.y > 160 && F.h.y < 200) air = Math.max(air, F.h.z); }); F.until(() => F.h.y > 215, 5); off(); F.keys(); return { x, n, air, on: F.h.underfoot, words: F.words }; }, x])));
+every(D, r => r && r.n === 7 && r.air > 12 && r.on === 'sledge', 'and from the top of the ladder\'s hill straight down, off the lip and through all seven of its lights');
 
 console.log('4. the skates');
 const K = await S.visit({ into: .5 }, F => { F.PG.ready('skates'); F.tick(10); const R = { grass: F.h.underfoot }; F.press('attack').tick(4); R.still = F.h.underfoot; F.put(1140, 186, 0).tick(8); F.go(1, 0); R.on = F.until(() => F.h.underfoot === 'skates', 2); F.tick(50); R.v = Math.hypot(F.h.vx, F.h.vy); F.go(); const at = () => { const p = F.hand('R'); return Math.atan2(p[1] - F.h.y, p[0] - F.h.x); }; let turned = 0, was = at(); F.press('attack'); const off = F.watch(() => { const a = at(); turned += Math.abs(F.E.angDiff(was, a)); was = a; }); F.tick(80); off(); R.turned = turned / Math.PI / 2; F.go(-1, 0); R.off = F.until(() => !F.h.underfoot, 6); F.go(); R.words = F.words; return R; });

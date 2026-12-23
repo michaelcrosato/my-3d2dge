@@ -6,6 +6,8 @@
 //      skin to who walks at it, the chimes hang still for a jump and for a twirl on the ground
 //   4. all nine, one after another: the court plays, and then they are dark again
 //   5. Codex and Dan may walk through it, and what they can jump they ring
+//   6. by the keys as people hold them, in the turned view, where a pair of them is eighteen degrees off: the long jump, and the three jumps with each press a twentieth of a second late, a run and with the sprint held; and by a stick that
+//      is out as far as it goes, or not quite
 // Usage: node tools/build.mjs, then node tools/stations/court.mjs   (or node tools/stations-test.mjs court). A picture: check-output/stations/three_jumps-third.png
 import { station, check, every, note, done } from './lib.mjs';
 
@@ -18,7 +20,7 @@ const MADE = {
   long_jump: `(F, k) => { F.go(1, 0); F.until(() => F.h.x > 882, 3); if (k) { F.hold('crouch'); F.tick(2); } F.hold('jump'); F.tick(12); F.hold('crouch', false); F.until(() => F.h.onGround || F.h.swimming, 2); }`,
   back_flip: `(F, k) => { F.put(944, 1904, -Math.PI / 2, 20).tick(10); if (k) { F.hold('crouch'); F.tick(16); } F.hold('jump'); F.tick(60); }`,
   side_flip: `(F, k) => { F.go(1, 0); F.until(() => F.h.x > 1036, 3); if (k) { F.go(-1, 0); F.tick(5); } F.hold('jump'); F.tick(60); }`,
-  three_jumps: `(F, k) => { F.go(1, 0); F.until(() => F.h.x > (k ? 1026 : 1140), 4); for (let n = k ? 3 : 1; n > 0; n--) { F.hold('jump'); F.tick(4); F.until(() => F.h.onGround || F.h.swimming, 2); F.hold('jump', false); F.tick(1); } }`,
+  three_jumps: `(F, k) => { F.go(1, 0); F.until(() => F.h.x > (k ? 1012 : 1140), 4); for (let n = k ? 3 : 1; n > 0; n--) { F.hold('jump'); F.tick(4); F.until(() => F.h.onGround || F.h.swimming, 2); F.hold('jump', false); F.tick(1); } }`,
   wall_kick: `(F, k) => { F.go(0, -1); F.until(() => F.h.y < 1922, 3); let s = 1; F.go(s, 0); F.tick(2); F.hold('jump'); if (k) for (let n = 0; n < 5; n++) { F.tick(5); if (F.until(() => Math.abs(F.h.x - 1120 - s * (16 - F.h.r)) < 2 || F.h.onGround, 1) < 0 || F.h.onGround) break; F.hold('jump', false); F.tick(1); F.hold('jump'); s = -s; F.go(s, 0); } F.tick(40); }`,
   pound: `(F, k) => { F.go(0, -1); F.until(() => F.h.y < 1926, 3); F.go(); F.tick(12); F.hold('jump'); F.tick(17); F.hold('jump', false); if (k) F.press('crouch'); F.tick(100); }`,
   hoop: `(F, k) => { F.go(0, -1); F.until(() => F.h.y < 1950, 3); if (k) F.press('dodge'); F.tick(36); }`,
@@ -41,5 +43,13 @@ check(A && A.all === 1 && A.plays, `one more is lit with each, and at the ninth 
 
 console.log('5. the others');
 const O = await S.visits(['codex', 'dan'].map(hero => [{ hero, into: .5 }, ring, ['jump_up', MADE.jump_up, 1]])); every(O, r => r, 'Codex and Dan are there without a word of trouble'); note(O.map(r => r && (r.rung ? 'rings the first' : 'does not reach the first')).join(', '));
-await station('three_jumps').visit({ into: .5 }, F => { F.quiet(); F.go(1, 0); F.until(() => F.h.x > 1026, 4); for (let n = 0; n < 2; n++) { F.hold('jump'); F.tick(4); F.until(() => F.h.onGround, 2); F.hold('jump', false); F.tick(1); } F.hold('jump'); F.strip('third', .8, { n: 8, w: 110, h: 130 }); });
+console.log('6. by the keys, and by a thumb');
+const KEYS = await S.visits([...[false, true].map(run => ['long_jump', run]), ...[false, true].flatMap(run => [1010, 1018].map(x => ['three_jumps', run, x]))].map(q => [{ view: 'iso', into: .5 }, (F, [id, sprint, x]) => {
+  const n = () => F.PG.ground('gorge').jump_up.bells.find(b => b.id === id).n; F.spot(id).tick(16); F.key('ShiftLeft', sprint); F.keys(1, 0);
+  if (id === 'long_jump') { F.until(() => F.h.x > 882, 3); F.key('KeyC'); F.tick(3); F.key('Space'); F.tick(9); F.key('KeyC', false); F.until(() => F.h.onGround || F.h.swimming, 2); } else { F.until(() => F.h.x > x, 4); for (let k = 0; k < 3; k++) { F.key('Space'); F.tick(6); F.until(() => F.h.onGround || F.h.swimming, 2); F.key('Space', false); F.tick(4); } }
+  F.keys(); return { id, sprint, x, rung: n(), wet: !!F.h.swimming }; }, q]));
+every(KEYS, r => r && r.rung === 1, 'the long jump and the three jumps ring by the nearest pair of keys, held');
+const PUSH = await station('three_jumps').visits([1, .8].map(push => [{ view: 'iso', into: .5 }, (F, push) => { F.I.lastDevice = 'touch'; const s = F.game.view.groundDirToScreen(1, 0); F.I.hold('sprint', push === 1); F.I.hold('move', s.map(v => v * push)); F.until(() => F.h.x > 1012, 4); for (let k = 0; k < 3; k++) { F.hold('jump'); F.tick(6); F.until(() => F.h.onGround || F.h.swimming, 2); F.hold('jump', false); F.tick(2); } return { push, rung: F.PG.ground('gorge').jump_up.bells.find(b => b.id === 'three_jumps').n }; }, push]));
+every(PUSH, r => r && r.rung === 1, 'and the three jumps with the stick out at its rim, which is a sprint anywhere else, or short of it');
+await station('three_jumps').visit({ into: .5 }, F => { F.quiet(); F.go(1, 0); F.until(() => F.h.x > 1012, 4); for (let n = 0; n < 2; n++) { F.hold('jump'); F.tick(4); F.until(() => F.h.onGround, 2); F.hold('jump', false); F.tick(1); } F.hold('jump'); F.strip('third', .8, { n: 8, w: 110, h: 130 }); });
 done();
