@@ -23503,7 +23503,7 @@ Object.assign(ACTIONS, {
  *
  *    THE TEN  their beats and seconds; what each needs to know, with what it is if nobody says; what is written on the thing (at: where it is on its way, 0 to 1; on: past the half of it)
  *      topple    rocked, a heave at a time, and over it goes, he stumbling after it. gather .2, heave .26, ease .12, round and round; then goes .34, after .28, off .2. tall 40, half 4 (half its width), heaves 3 (as
- *                many bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds it takes to come down), dir (which
+ *                many bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds till it is flat), dir (which
  *                way; else away from him; a map's thing goes square, and one that was given a dir goes over that way alone). Written: dir, tilt (turned by so much about the foot of its far face, half ahead of its
  *                middle), at and on, fell for the step it lands, rest (how far over it comes to lie: most, or less where a wall, a ledge or another solid is in its way: it lies against that; and where that is hardly past
  *                its balance, he does not begin). Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a second
@@ -23801,9 +23801,9 @@ const before = (T, M, a, from, to, half, ask) => {
 const overTo = (T, n, a, M) => { let most = n.most; if (M && M._heights) before(T, M, a, n.half + 1, n.half + n.tall, n.half * .8, (h, f) => { const d = f - n.half - .7; if (h > 2.5) most = Math.min(most, d * d + h * h < n.tall * n.tall ? Math.atan2(d, h) : Math.asin(d / n.tall)); }); return most; };
 // is there room for it to go over that way: for a post, to be past its balance by something; for a table the floor it comes down on, its own, with nothing on it
 const ROOM = { topple: (T, n, a, M) => overTo(T, n, a, M) > n.balance + .12, upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => { const cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return Math.abs(h) < 2.5 && !(h < 1 && M.blocked && M.cell(cx, cy) === 0 && M.blocked[cy * M.w + cx]); }) };
-// a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little. rest: how far over it comes to lie, where something stops it; downAt: when that is
-const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), downAt = (T, n) => n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / Math.max(.01, n.most - n.balance), 0, 1), 1 / 2.4);
-const toppled = (T, n, t) => { const e = downAt(T, n), most = restOf(T, n); return t < e ? lerp(n.balance, n.most, Math.pow(t / n.falls, 2.4)) : most - Math.min(.06, most * .1) * Math.exp(-9 * (t - e)) * Math.abs(sin(16 * (t - e))); };
+// a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little. rest: how far over it comes to lie, where something stops it; downAt: when that is, sooner than flat on the floor
+const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), flatOf = n => Math.max(PI / 2, n.most), downAt = (T, n) => n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / (flatOf(n) - n.balance || 1), 0, 1), 1 / 2.4);
+const toppled = (T, n, t) => { const e = downAt(T, n), most = restOf(T, n); return t < e ? lerp(n.balance, flatOf(n), Math.pow(t / n.falls, 2.4)) : most - Math.min(.06, most * .1) * Math.exp(-9 * (t - e)) * Math.abs(sin(16 * (t - e))); };
 const goesOver = (T, n, M) => { T.gone = 0; T.lean = 1; T.tilt = n.balance; T.rest = overTo(T, n, T.dir || 0, M); };
 const byIts = (dt, f) => { for (let left = Math.min(dt, 6), h; left > 1e-9; left -= h) f(h = Math.min(left, 1 / 120)); };
 // what each does by itself, nobody's hand on it (or what is left of it to its weight, while there is)
@@ -23860,7 +23860,7 @@ const wayOf4 = (T, a) => (T.solid ? (T.facing || 0) + Math.round(angDiff(T.facin
 const said = (d, a) => (d === undefined || d === null || !Number.isFinite(_dir(d)) ? a : _dir(d));
 const told = A => (A.o.dir !== undefined ? A.o.dir : A.T._only);   // (which way: the action's word, or a map's thing's own)
 // who is at it already, besides him; and of the places along it the nearest to where he would be (want) that is a gap from each of theirs (taken), between lo and hi. undefined: there is none
-const mates = A => handsOn(A.T).L.filter(q => q !== A && !q.done), clearOf = (want, taken, gap, lo, hi) => [want, ...taken.flatMap(t => [t - gap, t + gap])].filter(v => v >= lo - .01 && v <= hi + .01 && taken.every(t => Math.abs(v - t) > gap - .1)).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
+const mates = A => handsOn(A.T).L.filter(q => q !== A && !q.done && q.body !== A.body), clearOf = (want, taken, gap, lo, hi) => [want, ...taken.flatMap(t => [t - gap, t + gap])].filter(v => v >= lo - .01 && v <= hi + .01 && taken.every(t => Math.abs(v - t) > gap - .1)).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
 const nearestOf = (list, want, taken) => list.filter(v => !taken.includes(v)).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
 const faces = A => { const T = A.T; T.dir = A.way0 === undefined ? A.spot[2] : A.way0; if (T.solid) placed(T, T.x, T.y, undefined, T.dir); };   // (the way it goes over: a solid is turned to it, on its own square)
 const latched = A => { for (const k of ['latch', 'pawl']) if (A.o[k] !== undefined) A.T[k] = A.o[k]; };
@@ -24003,7 +24003,7 @@ const D_winch = A => {
 heaves('capstan', { many: true, walks: true, holds: ['walk'],
   begins(A) { const T = A.T; T.turn = T.turn || 0; if (T.turn0 === undefined) T.turn0 = T.turn; },
   spot(A) {   // (behind the bar he comes to first, on the side of it he is on: that is the way it goes round)
-    const T = A.T, n = A.n, x = A.start.x - T.x, y = (A.start.y || 0) - T.y, d = 7.6 * A.m, N = Math.round(n.bars), taken = handsOn(T).L.filter(q => q !== A).map(q => q.bar); let best = null, least = 1e9; A.dir = 0; const way = told(A) ? told(A) : taken.length ? handsOn(T).L[0].dir : T.v ? Math.sign(T.v) : 0;
+    const T = A.T, n = A.n, x = A.start.x - T.x, y = (A.start.y || 0) - T.y, d = 7.6 * A.m, N = Math.round(n.bars), M = mates(A), taken = M.map(q => q.bar); let best = null, least = 1e9; A.dir = 0; const way = told(A) ? told(A) : M.length ? M[0].dir : T.v ? Math.sign(T.v) : 0;
     for (let i = 0; i < N; i++) for (const w of [1, -1]) { if (taken.includes(i) || (way && (way < 0 ? -1 : 1) !== w)) continue; const S = barAt(T, n, i, w, d), far = Math.hypot(S[0] - A.start.x, S[1] - (A.start.y || 0)); if (far < least) { least = far; best = S; A.bar = i; A.dir = w; } }
     return best || [A.start.x, A.start.y || 0, Math.atan2(-y, -x)];
   },
@@ -24119,10 +24119,12 @@ const STEPS = { topple: 3, upend: 5, winch: 15, capstan: 6, cart: 15, trundle: 1
   const k = STEPS[w], a = w === 'topple' || w === 'upend' ? T.tilt || 0 : w === 'winch' ? (T.turn || 0) * TAU : w === 'capstan' ? (T.turn || 0) - ((T.facing === undefined ? PI / 2 : T.facing) - PI / 2) : T.spun || 0, round = w === 'topple' || w === 'upend' ? 1e9 : w === 'capstan' ? 360 / Math.round(n && n.bars || 4) : 360;
   return k ? { a: ((Math.round(a / DEG / k) * k) % round + round) % round } : w === 'haul' ? { o: (6 - Math.floor(T.out || 0) % 6) % 6 } : w === 'bear' ? { u: Math.round(((T.z || 0) - (T.floor === undefined ? T.z || 0 : T.floor)) / size) } : {};
 };
+// what is seen through hides nobody: no x-ray picture of him over a grate, a chain, a wheel that he works
+const OPEN = ['portcullis', 'chain', 'windlass', 'greatwheel'], openly = id => (OPEN.includes(id) ? { hides: false } : null);
 /** draw a heavy thing of the game's own as it stands (section 34), by what its action and E.settle wrote on it: E.drawHeavy(r, id, thing, o): id: 'pillar', 'trestle', 'windlass', ... (E.SHAPES), or a shape of your own with an entry in
  *  E.FIXTURES whose part goes by the same number (the manual's end); o: r.shape's options. It is turned, tipped, raised and rolled as a map's is, and sorted by the floor it covers: a table on its edge by its top. An E.Heavy draws itself */
 E.drawHeavy = (r, id, T, o = {}) => {
-  const w = T._hv && T._hv.way !== 'holdShut' && T._hv.way || (FIXTURES[id] || {}).way, f = w === 'topple' || w === 'upend' ? (T.dir === undefined ? T.facing : T.dir) : w === 'trundle' && T.facing === undefined ? T.heading : T.facing, q = Object.assign({ [SOLID]: { shape: id } }, f === undefined ? null : { facing: f }, w === 'capstan' ? { shadow: false } : null, o);
+  const w = T._hv && T._hv.way !== 'holdShut' && T._hv.way || (FIXTURES[id] || {}).way, f = w === 'topple' || w === 'upend' ? (T.dir === undefined ? T.facing : T.dir) : w === 'trundle' && T.facing === undefined ? T.heading : T.facing, q = Object.assign({ [SOLID]: { shape: id } }, openly(id), f === undefined ? null : { facing: f }, w === 'capstan' ? { shadow: false } : null, o);
   q.params = Object.assign({}, o.params, picOf(T, w, T._hv && T._hv.n, scaleOf(shapeOf(id), o))); if (w === 'capstan' && o.shadow !== false) r.shadow(T.x, T.y, 7 * (o.scale || 1)); return r.shape(id, T.x, T.y, w === 'bear' && T.floor !== undefined ? T.floor : T.z || 0, q);
 };
 /**
@@ -24170,11 +24172,11 @@ class Heavy extends Fixture {
   }
   /** there at once, at its end (1) or as it was (0), with nothing told of it: a room come back to, a saved game. A chain and a winch by any share of their way */
   set(at) {
-    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if (w === 'topple') { if (this.dir === undefined) this.dir = this.facing; this.gone = this.rest = undefined; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; if (this.dir === undefined) this.dir = this.facing; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
+    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if ((w === 'topple' || w === 'upend') && this.dir === undefined) { this.facing = this.dir = (w === 'topple' ? wayOf4 : wayOf2)(this, said(this._only, this.facing)); } if (w === 'topple') { this.gone = this.rest = undefined; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
     this.at = this.to = q; this.on = q > .5; this._moved(); return this;
   }
   /** draw it as it is now: its shape, by its solid's place and its own parameter (o goes over its solid's options: { alpha, bias, light, ... }) */
-  draw(r, o) { const s = this.solid, q = Object.assign({}, s.o, this.way === 'capstan' ? { shadow: false } : null, o, { params: Object.assign({}, s.o && s.o.params, this._pic) }); if (this.way === 'capstan') r.shadow(this.x, this.y, 7); return r.shape(s.shape, s.px, s.py, this.way === 'bear' && this.floor !== undefined ? this.floor : s.z, q); }   // (a gate that is up: drawn up from its place on the floor, so it is over his head in a steep view too)
+  draw(r, o) { const s = this.solid, q = Object.assign({}, openly(s.shape), s.o, this.way === 'capstan' ? { shadow: false } : null, o, { params: Object.assign({}, s.o && s.o.params, this._pic) }); if (this.way === 'capstan') r.shadow(this.x, this.y, 7); return r.shape(s.shape, s.px, s.py, this.way === 'bear' && this.floor !== undefined ? this.floor : s.z, q); }   // (a gate that is up: drawn up from its place on the floor, so it is over his head in a steep view too)
 }
 /** E.Heavy: a heavy thing of a tile map (section 34): E.Heavy.prototype holds what each does; map.fixture makes them */
 E.Heavy = Heavy;
