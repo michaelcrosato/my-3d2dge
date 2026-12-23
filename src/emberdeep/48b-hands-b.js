@@ -877,7 +877,7 @@ def('shows', 'edges', { step(h, I, B) {
 } });
 
 /* ---------- filed for a shared world (98-net.js) ---------- */
-netFile({ local: { foe: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], hero: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], thing: ['weak', 'clock', 'ph'] }, things: {   // (local: how far a plank sags under whom, how worn and how far on its swing a bridge is drawn, a cage's sway)
+netFile({ local: { foe: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], hero: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], thing: ['weak', 'clock', 'ph', 'vz', 'ran'] }, things: {   // (local: how far a plank sags under whom, how worn and how far on its swing a bridge is drawn, a cage's sway, and how it comes down once it is told to)
   HNB_bridge: { read: t => [t.st, Math.round(t.f[0]), Math.round(t.f[1]), Math.round(t.s0), Math.round(t.strain * 10), ...t.harm],
     put(t, r) {
       const S = t.S, was = t.st; t.strain = r[4] / 10; for (const e of [0, 1, 2]) if (r[5 + e] > t.harm[e]) { if (!was) HNB_jolt(t, e < 2 ? (e ? S.len : 0) : r[3] || S.len / 2, e, r[5 + e] - t.harm[e]); t.harm[e] = r[5 + e]; }
