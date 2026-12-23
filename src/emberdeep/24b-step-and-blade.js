@@ -377,7 +377,7 @@ const STB_LUNGES = {
 };
 // one who lies open wears a mark, for him who may take it: a wedge over its head
 BUS.on('draw', ({ r }) => {
-  if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) { const O = h.STB_open, m = O && O.m; if (!m || !m.alive || h.dead || h.exeCur || !HND_hand(h)) continue; r.marker(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.boss ? 1 : m.scale || 1) + 4, { color: '#8fe3ff', offscreen: false }); }
+  if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) { const O = h && h.STB_open, m = O && O.m; if (!m || !m.alive || h.dead || h.exeCur || !HND_hand(h)) continue; r.marker(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.boss ? 1 : m.scale || 1) + 4, { color: '#8fe3ff', offscreen: false }); }
 }, 'global');
 
 /* ---------- 4. up off the floor swinging ---------- */
@@ -438,7 +438,7 @@ function STB_strikes(h, ctx, set, a) {
 }
 // while he may dive, where he would: the ring a keg in his hands has
 BUS.on('draw', ({ r }) => {
-  if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) { if (h.dead || !HND_hand(h) || !STB_mayDive(h)) continue; const at = STB_diveAt(h); if (!at) continue; const p = game.reduceMotion ? 1 : 1 + .14 * Math.sin(game.time * 9); r.decal(() => { r.groundRing(at[0], at[1], 10 * p, '#fff2c4', .8); r.groundRing(at[0], at[1], 3, '#ffd36a', .7); }, { emissive: .6 }); }
+  if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) { if (!h || h.dead || !HND_hand(h) || !STB_mayDive(h)) continue; const at = STB_diveAt(h); if (!at) continue; const p = game.reduceMotion ? 1 : 1 + .14 * Math.sin(game.time * 9); r.decal(() => { r.groundRing(at[0], at[1], 10 * p, '#fff2c4', .8); r.groundRing(at[0], at[1], 3, '#ffd36a', .7); }, { emissive: .6 }); }
 }, 'global');
 
 /* ---------- 6. a sprint, and the cut out of it ---------- */
