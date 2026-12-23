@@ -5619,9 +5619,9 @@ function villWith(dt) {
 const embrace = (P, whom) => withHim(P, E.together(P.m, whom, 'hug', { along: acrossView(), map, on: { hold: () => { sfx('hnd_body_soft', { vol: .5, pitch: 1.4 }); hearts(P.m, whom); } } }));
 
 // ---- the lost child, at the pond's east shore
-const PONDSIDE = [254, 116, 2.2], BYHIM = [C(27) + 17, C(11) + 9];
+const PONDSIDE = [260, 104, 2.4], BYHIM = [C(27) + 17, C(11) + 9];
 station('ways', 'greet', { spot: [462, 206, 0, -2.3], sign: [478, 196, 40, 3 * T], howto: 3 });
-station('ways', 'lost_child', { spot: [292, 114, 0, Math.PI], sign: [270, 98, 34, 4.4 * T], howto: 3,
+station('ways', 'lost_child', { spot: [294, 118, 0, Math.PI], sign: [276, 110, 34, 4.4 * T], howto: 3,
   side: 0, sideT: 0, way: 0, wayT: 0,
   /** which hand has her: the one toward the eye, or she would walk behind him; changed when it has been the wrong one for a while */
   hand(dt) { const f = mover.facing, v = game.view, k = -Math.sin(f) * v.fx + Math.cos(f) * v.fy, want = Math.abs(k) < .3 ? this.side : k > 0 ? 1 : -1; if (want === this.side || !want) { this.sideT = 0; return; } if ((this.sideT += dt) < .28) return; this.sideT = 0; this.side = want; const m = co.child.m; mover.lead(null); mover.lead(m, this.held2(want)); },
@@ -5665,9 +5665,9 @@ const ladWants = () => { const P = co.lad, m = P.m; if (!['waits', 'below', 'top
 const ROCKFOOT = { c0: 66, r0: 106, c1: 74, r1: 111 };
 const wallAt = x => map.ledge({ x, y: ROCKS[0].y1 + 8, z: 0, r: 5, h: 32, step: 5 }, -Math.PI / 2, { rise: 100, reach: 12 });
 /** the lad at his place again, on the ground, and the bridge up */
-function ladHome(top) { const P = co.lad; putAt(P, ...(top ? [1112, 1704, 0, ROCKTOP] : LADHOME)); turnsTo(P, top ? 'top' : 'waits'); co.call = null; const B = co.bridge; while (B.sol.length) { const i = map.solids.indexOf(B.sol.pop()); if (i >= 0) map.solids.splice(i, 1); } B.n = 0; B.k = []; B.up = false; co.crank.set(0); map.version++; }
+function ladHome(top) { const P = co.lad; putAt(P, ...(top ? [1111, 1688, .8, ROCKTOP] : LADHOME)); turnsTo(P, top ? 'top' : 'waits'); co.call = null; const B = co.bridge; while (B.sol.length) { const i = map.solids.indexOf(B.sol.pop()); if (i >= 0) map.solids.splice(i, 1); } B.n = 0; B.k = []; B.up = false; co.crank.set(0); map.version++; }
 station('gorge', 'leg_up', { spot: [1166, 1772, 0, Math.PI + .3], sign: [1147, ROCKS[0].y1 + 8, 34, 4 * T], howto: 4,
-  enter() { this.edge = { x: LEG, y: ROCKS[0].y1 - 2, z: ROCKTOP, h: 12 }; useHow.set(this.edge, { kind: 'person', range: 34, arc: Math.PI, id: 'haul_up' }); co.crank = map.fixture('windlass', ...CRANKAT, ROCKS[1].z, { latch: true, rounds: 3 }); co.bridge = { n: 0, k: [], sol: [], up: false }; this.ups = 0; this.hauls = 0; this.throws = 0; },
+  enter() { this.edge = { x: LEG, y: ROCKS[0].y1 - 2, z: ROCKTOP, h: 12 }; useHow.set(this.edge, { kind: 'person', range: 34, arc: Math.PI, id: 'haul_up' }); co.crank = map.fixture('windlass', ...CRANKAT, ROCKS[1].z, { latch: true, rounds: 3 }); co.bridge = { n: 0, k: [], sol: [], up: false }; this.ups = 0; this.hauls = 0; this.throws = 0; if (onRock(mover, 0)) ladHome(true); },   // (come by the address of the second of the two, he has him beside him there)
   reset(id) { if (id === 'leg_up') ladHome(); else if (id === 'throw_on') ladHome(true); }, sleep() { ladHome(); }, busy: () => !!co.call,
   usable(out, free) { const w = free && ladWants(), P = co.lad; if (!w) { if (free && P.st === 'over' && co.bridge.n >= SPAN.n && Math.abs(P.m.z - mover.z) < 6 && !busyWith(P)) out.push(P.m); return; } if (w === 'haul_up') { this.edge.x = E.clamp(P.m.x, ROCKS[0].x0 + 6, ROCKS[0].x1 - 6); out.push(this.edge); } else out.push(P.m); },
   use(t) {
@@ -5680,7 +5680,7 @@ station('gorge', 'leg_up', { spot: [1166, 1772, 0, Math.PI + .3], sign: [1147, R
   still(dt) { bodyStep(co.lad, dt); },
   draw(r) { bridgeDraw(r); co.crank.draw(r); railDraw(r, RAIL2); for (const u of [0, 1]) { const [x, y, g, h] = railFootAt(u, RAIL2); r.shape('pgRailPost', x, y, g, { params: { h } }); } if (!co.call) bodyDraw(r, co.lad); },
   info() { const P = co.lad; return { st: P.st, x: P.m.x, y: P.m.y, z: P.m.z, wants: ladWants(), ups: this.ups, hauls: this.hauls, throws: this.throws, bridge: co.bridge.n, crank: co.crank.at }; } });
-station('gorge', 'throw_on', { spot: [1130, 1712, ROCKTOP, 0], sign: [1146, 1698, 132, 4 * T], howto: 3 });
+station('gorge', 'throw_on', { spot: [1143, 1719, ROCKTOP, 0], sign: [1147, 1712, 134, 4 * T], howto: 3 });
 /** the lad about his own business, wherever he is: at the rocks, and on his way to who lies (co.call) */
 function ladStep(dt) {
   const P = co.lad, m = P.m, B = co.bridge, near = inCells({ c0: GORGE.c0 - 13, r0: GORGE.r0 - 13, c1: GORGE.c1 + 13, r1: GORGE.r1 + 13 }, mover); if (!near && !co.call) return; let ctl = null, more = null; const low = mover.z < 6 && mover.onGround; co.low = low ? (co.low || 0) + dt : 0;
@@ -5738,8 +5738,13 @@ E.SHAPES.pgBriar = { mats: { l: '#4a8a3e', d: '#2f6230', t: '#e0cda0', b: '#d23a
 station('gorge', 'fallen', { spot: [1220, 1722, 0, -Math.PI / 2], sign: [BRIAR.x + 2, BRIAR.y + 8, 26, 3 * T], howto: 4, enter() { this.cool = 0; this.n = 0; },
   after(dt) { this.cool -= dt; const m = mover, d = Math.hypot(m.x - BRIAR.x, (m.y - BRIAR.y) * 1.15); if (d < BRIAR.r + (m.r || 5) * .5 && m.z < 7 && this.cool <= 0 && !m.invulnerable && !find && !m.downed && !m.action) { const a = Math.atan2(m.y - BRIAR.y, m.x - BRIAR.x), out = hp.n <= 1; if (m.knock(d > 1 ? a : m.facing + Math.PI, { weight: 'stagger', speed: 90 })) { this.cool = .7; this.n++; heartLost(out); } } },
   draw(r) { r.shape('pgBriar', BRIAR.x, BRIAR.y, 0); }, info() { return { x: BRIAR.x, y: BRIAR.y, n: this.n, hearts: hp.n, fallen: !!mover.fallen, ph: find && find.what === FALLEN ? find.ph : null, lad: co.lad.st }; } });
+/** another figure is his now (the next hero, the other version and back): whoever the one before held, led or was at something with is let go of */
+function companyCuts() {
+  const ours = [co.traveller, co.child, co.lad, co.cook].map(P => P.m); if (mover.leading && ours.includes(mover.leading)) mover.lead(null); if (ours.includes(mover.holding)) { const m = mover.holding; if (mover.action) mover.action.cancel(); m.heldBy = null; m.onGround = false; }
+  if (mover.fallen) { mover.fallen = false; hp.n = 3; hp.t = .8; } co.who = yrig; co.with = co.held = co.pull = null; for (const P of [co.traveller, co.child, co.lad, co.cook]) { const m = P.m; if (P.act && P.act.body !== m) P.act = null; if (m.ledBy && m.ledBy !== mover) m.ledBy = null; if (m.heldBy && m.heldBy !== mover) { m.heldBy = null; m.onGround = false; m.vx = m.vy = m.vz = 0; } }
+}
 /** the company, each step of the yard, wherever he is: the lad's own business, and what goes up over two who hug */
-function friendsStep(dt) { if (!co) return; ladStep(dt); palStep(dt); if (co.with && (co.with.A.done || co.with.A.parted)) co.with = null; if (co.held && (co.held.done || co.held.parted)) co.held = null; for (const h of co.hearts) h.t += dt; co.hearts = co.hearts.filter(h => h.t < 1.3); }
+function friendsStep(dt) { if (!co) return; if (co.who !== yrig) companyCuts(); ladStep(dt); palStep(dt); if (co.with && (co.with.A.done || co.with.A.parted)) co.with = null; if (co.held && (co.held.done || co.held.parted)) co.held = null; for (const h of co.hearts) h.t += dt; co.hearts = co.hearts.filter(h => h.t < 1.3); }
 function friendsDraw(r) { if (!co) return; if (co.call) bodyDraw(r, co.lad); palDraw(r); const t = MOV_tall(r.view); for (const h of co.hearts) if (h.t > 0) r.overlay(g => { const o = r.w(h.x + h.s * Math.sin(h.t * 5) * 2, h.y, (h.z + 16 * h.t) * t); px.blend(g, h.t > 1 ? (1.3 - h.t) / .3 : 1, 'normal', () => px.sprite(g, HEART, Math.round(o[0] - 3), Math.round(o[1] - 3))); }); }
 /* TWO ON THE BENCH, and the ways  What of the engine's actions wants another (FRIENDS) or a thing to go along by (WAYS) has it conjured before him, as his hands' work has its fixture (ACT_PROP): somebody, a stretch of wall, two bars, a crate at the end of a line. It goes in a puff a moment after
  * the action is done, and at once with whatever ends a fixture (propOff). legUp and haulUp are played where he faces a ledge or an edge of the height for them: the rocks in the gorge */
