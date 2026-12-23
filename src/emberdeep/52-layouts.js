@@ -93,14 +93,14 @@ def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is nev
   const set = (x, y, v) => { if (x >= 1 && y >= 1 && x < w - 1 && y < h - 1) tags[y * w + x] = v; };
   // islands: the first (the start) is broad enough for the landing rune; the rest spread with void gaps between; joined by a spanning tree plus a loop or two. Dealt anew until there is a gulf that the long bridge can go over
   // (long: WLD_gulf, below), where the waystone's island (long.to) lies far round by the others
-  for (let go = 0; go < 24 && !long; go++) {
+  for (let go = 0; go < 40 && !long; go++) {
     isl = [];
     for (let tries = 0; tries < 900 && isl.length < 12; tries++) {
       const r = isl.length === 0 ? R.range(5.4, 6.3) : R.range(3.7, 6.4), x = R.range(M + r, w - M - r), y = R.range(M + r, h - M - r);
       if (isl.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + R.range(3.2, 5.6))) continue;
       isl.push({ x, y, r, edge: WLD_blob(R, r) });
     }
-    joins = WLD_tree(R, isl, R.int(1, 2), 7); long = WLD_gulf(isl, joins);
+    joins = WLD_tree(R, isl, R.int(1, 2), 7); long = WLD_gulf(isl, joins, go < 26 ? 17 : 9);
   }
   for (const q of isl) for (let y = Math.floor(q.y - q.r * 1.5); y <= q.y + q.r * 1.5; y++) for (let x = Math.floor(q.x - q.r * 1.5); x <= q.x + q.r * 1.5; x++) {
     const dx = x + .5 - q.x, dy = y + .5 - q.y; if (Math.hypot(dx, dy) <= q.edge(Math.atan2(dy, dx))) set(x, y, null);
@@ -144,14 +144,14 @@ def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is nev
   return { w, h, cells, tags, rooms, plan, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
 } });
 /** the long bridge of an island level: between two islands with a gulf of eight to seventeen cells between them and nothing in it, on the straight way from the landing (island 0) to the waystone's, which without it lies a good deal
- *  further, round by the rest: so it may go down behind whoever has run over it, and does (48b-hands-b.js). { a, b: its islands, a the nearer the landing; to: the waystone's }, or null where these islands have no such place */
-function WLD_gulf(isl, joins) {
+ *  further, round by the rest: so it may go down behind whoever has run over it, and does (48b-hands-b.js). more: how much further, cells at least. { a, b: its islands, a the nearer the landing; to: the waystone's }, or null where these islands have no such place */
+function WLD_gulf(isl, joins, more) {
   const n = isl.length, far = (extra, s) => { const D = isl.map(() => 1e9), open = new Set([s]), E1 = extra ? joins.concat([extra]) : joins; D[s] = 0; while (open.size) { let u = -1; for (const k of open) if (u < 0 || D[k] < D[u]) u = k; open.delete(u); for (const [i, j] of E1) if (i === u || j === u) { const v = i === u ? j : i, d = D[u] + Math.hypot(isl[i].x - isl[j].x, isl[i].y - isl[j].y); if (d < D[v]) { D[v] = d; open.add(v); } } } return D; };
   const cross = (p, q, a, b) => { const o = (s, t, u) => Math.sign((t.x - s.x) * (u.y - s.y) - (t.y - s.y) * (u.x - s.x)); return o(p, q, a) !== o(p, q, b) && o(a, b, p) !== o(a, b, q); }, D0 = far(null, 0); let best = null, bs = 0;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const p = isl[i], q = isl[j], l = Math.hypot(p.x - q.x, p.y - q.y), gap = l - p.r - q.r; if (gap < 8 || gap > 17 || joins.some(([a, b]) => (a === i && b === j) || (a === j && b === i))) continue;
     if (isl.some((o, k) => { if (k === i || k === j) return false; const t = clamp(((o.x - p.x) * (q.x - p.x) + (o.y - p.y) * (q.y - p.y)) / (l * l), 0, 1); return Math.hypot(p.x + (q.x - p.x) * t - o.x, p.y + (q.y - p.y) * t - o.y) < o.r * 1.2 + 2.4; }) || joins.some(([a, b]) => ![a, b].some(k => k === i || k === j) && cross(p, q, isl[a], isl[b]))) continue;
-    const D1 = far([i, j], 0); for (let k = 1; k < n; k++) { if (isl[k].r < 4.4 || D1[k] < 36 || D1[k] > 66 || D0[k] - D1[k] < 9) continue; const s = Math.min(D0[k] - D1[k], 30) + gap - Math.abs(D1[k] - 52) * .7 - (i && j ? 0 : 9); if (s > bs) { bs = s; best = D1[i] < D1[j] ? { a: i, b: j, to: k } : { a: j, b: i, to: k }; } }
+    const D1 = far([i, j], 0); for (let k = 1; k < n; k++) { if (isl[k].r < 4.4 || D1[k] < 36 || D1[k] > 66 || D0[k] - D1[k] < more) continue; const s = Math.min(D0[k] - D1[k], 30) + gap - Math.abs(D1[k] - 52) * .7 - (i && j ? 0 : 9); if (s > bs) { bs = s; best = D1[i] < D1[j] ? { a: i, b: j, to: k } : { a: j, b: i, to: k }; } }
   }
   return best;
 }
@@ -383,6 +383,7 @@ def('layouts', 'line', { name: 'Line' /* not words */, gen(R, o) {
   const put = [], halves = side.flatMap((q, k) => [[Math.round((x0 + Math.min(q.step, m)) / 2) + R.int(0, 1), q.a, k], [Math.round((Math.max(q.step, m) + x1) / 2) - R.int(0, 1), q.b, k]]);
   for (const [x, y, k] of halves) { const w = R.int(9, 11), h = R.int(8, 9), X = x - (w >> 1), Y = y - (h >> 1) + R.int(0, 1) - (k ? 1 : 0); S.box(X, Y, w, h); put.push([X, Y, w, h]); if (R.chance(.4)) for (const s of [2, w - 3]) S.put(X + s, k ? Y + h - 2 : Y + 1, 2); }
   side.forEach((q, k) => { const x = q.in > 0 ? Math.round((q.step + x1) / 2) + R.int(1, 3) : Math.round((q.step + x0) / 2) - R.int(1, 3), y = q.in > 0 ? q.b : q.a, far = k ? S.h - 7 : 6, w = R.int(7, 8), X = x - (w >> 1), Y = far - 3; rail(x, y, x, far + (k ? -1 : 1)); S.box(X, Y, w, 7); S.room(X, Y, w, 7, { kind: 'vault' }); });
+  for (const { from: [ax, ay], to: [bx, by] } of T) { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let k = 0; k <= n; k++) { const x = lerp(ax, bx, n ? k / n : 0), y = lerp(ay, by, n ? k / n : 0); if (S.is(x, y) > 1) S.put(x, y); } }   // (no pillar stands on the line)
   S.room(m - (cw >> 1) + 1, cy - (ch >> 1) + 1, cw - 2, ch - 2, { kind: 'cavern' }); for (const q of put) S.room(...q, { kind: 'chamber' });
   S.box(x1 - 8, e - 5, 11, 10); S.exit = [x1 - 5, e]; S.exitRoom = S.room(x1 - 8, e - 5, 7, 10, { kind: 'chamber' });
   return WLD_turned(S, R.int(0, 7));

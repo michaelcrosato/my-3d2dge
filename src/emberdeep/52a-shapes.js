@@ -21,6 +21,16 @@ function WLD_bare(L0, x, y) { const m = L0.map; if (m.floorAt(x, y) === 'gear') 
 /** what fills a canal: it falls from the wall at the end of it that is seen, as wide as the canal nearly */
 function WLD_feeds(L0, q) {
   const a = q.from, b = q.to, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = Math.round((a[0] - b[0]) / l) + 0, ny = Math.round((a[1] - b[1]) / l) + 0, [e, x, y] = nx + ny < 0 ? [a, nx, ny] : [b, -nx + 0, -ny + 0]; WLD_deco(L0, 'waterfall', (e[0] - x * .3) * T16, (e[1] - y * .3) * T16, { nx: x, ny: y, w: 13, rad: 20 });
+  addThing(L0, { kind: 'WLD_mill' /* not words */, x: (e[0] - x * 1.75) * T16, y: (e[1] - y * 1.75) * T16, r: 0, solid: false, hittable: false, overVoid: true, dx: x, dy: y, lv: L0, a: 0, v: 1, update(dt) { const wet = L0.map.floorAt(this.x, this.y) === 'deep'; this.v = approach(this.v, wet ? 1 : 0, dt * .8); this.a += this.v * dt * 1.15; if (wet && WLD_awake(this) && Math.random() < dt * 9) P.add({ kind: 'dust', x: this.x + (Math.random() - .5) * 20, y: this.y + (Math.random() - .5) * 20, z: 2, vz: 12 + Math.random() * 14, g: 5, drag: 2, max: .7, size: 1.6, color: '#d8eef8' }); }, draw(r) { WLD_millDraw(this, r); } });
+}
+/** the mill wheel under a canal's fall: it goes round for as long as there is water under it, so whoever lets the canal out sees it stand from the far bank */
+function WLD_millDraw(t, r) {
+  if (!r.visible(t.x, t.y, 16, 40, 60, 30)) return; const R0 = 21, z0 = 17, W = t.tn || (t.tn = [WLD_tn(t.lv, '#6e4a2c'), WLD_tn(t.lv, '#4c4a56')]), v = r.view, ax = -t.dy, ay = t.dx, near = ax * v.fx + ay * v.fy > 0 ? 1 : -1, at = (a, d, o) => r.w(t.x + t.dx * Math.cos(a) * d + ax * o, t.y + t.dy * Math.cos(a) * d + ay * o, z0 + Math.sin(a) * d), n = 12, wd = 8;
+  r.queue(t.x, t.y, 0, g => {
+    const s = v.zoom || 1, line = (p, q, c, w) => px.line(g, p[0], p[1], q[0], q[1], c, Math.max(1, Math.round(w * s))), rim = (o, c, hi) => { for (let i = 0; i < 24; i++) { const a = t.a + i / 24 * TAU, b = t.a + (i + 1) / 24 * TAU; line(at(a, R0 - 3, o), at(b, R0 - 3, o), c, 2.6); line(at(a, R0 - 2, o), at(b, R0 - 2, o), hi, 1); } }, spokes = (o, c) => { for (let i = 0; i < 6; i++) line(at(t.a + i / 6 * TAU, 2, o), at(t.a + i / 6 * TAU, R0 - 3, o), c, 2); };
+    spokes(-near * wd, W[0].deep); rim(-near * wd, W[0].deep, W[0].sh); for (let i = 0; i < n; i++) { const a = t.a + i / n * TAU; px.poly(g, [at(a, R0 - 6, -wd), at(a, R0 + 2, -wd), at(a, R0 + 2, wd), at(a, R0 - 6, wd)], Math.sin(a) > 0 ? W[0].base : W[0].sh); if (Math.sin(a) > -.2) line(at(a, R0 + 2, -wd), at(a, R0 + 2, wd), t.v > .1 && Math.sin(a) > .3 ? '#cfe8f8' : W[0].lt, 1); }
+    line(at(0, 0, -wd - 3), at(0, 0, wd + 3), W[1].base, 4); spokes(near * wd, W[0].base); rim(near * wd, W[0].base, W[0].hi); const h = at(0, 0, near * (wd + 2)); px.disc(g, h[0], h[1], 3 * s, W[1].deep); px.disc(g, h[0], h[1], 2 * s, W[1].lt);
+  }, { bias: .012 });
 }
 /* ---------- its track (plan.rails) ----------
  * Cells of the floor tag 'rail', which way each runs in L._wrd (1 along x, 2 along y, 3 both: 48b-hands-b.js runs carts by it), and in L._wrj which of its four sides a track leaves by (1 +x, 2 +y, 4 -x, 8 -y), by which it is painted: straight, round a
@@ -174,4 +184,4 @@ function WLD_axleDraw(t, r) {
     for (let i = 0; i < 8; i++) { const q = at(a0 + i / 8 * TAU, 9.8, 13); px.rect(g, q[0] - 1, q[1] - 1, 2, 2, M.hi); px.dot(g, q[0], q[1] + 1, M.deep); } const p = [[-.14, 12], [.14, 12], [Math.PI - .14, 12], [Math.PI + .14, 12]].map(([a, d]) => at(a0 + a, d, 13)); px.poly(g, p, M.deep); px.line(g, p[0][0], p[0][1], p[3][0], p[3][1], M.hi);
   });
 }
-netFile({ things: { WLD_wheel: { still: true }, WLD_axle: { still: true }, WLD_rose: { still: true }, WLD_organ: { still: true } } });   // (what it does to his own hero it does on his own copy; what it does to monsters is the host's to say)
+netFile({ things: { WLD_wheel: { still: true }, WLD_axle: { still: true }, WLD_rose: { still: true }, WLD_organ: { still: true }, WLD_mill: { still: true } } });   // (what it does to his own hero it does on his own copy; what it does to monsters is the host's to say)

@@ -948,8 +948,8 @@ def('mechanics', 'brood', { name: TX('mech.brood.name'), title: TX('mech.brood.t
   place(L0, R) {
     const nests = L0.mkaNests || (L0.mkaNests = []), want = nests.length + Math.max(3, Math.round(L0.rooms.length * .8)), m = L0.map;
     const rooms = R.shuffle(L0.rooms.filter(r0 => !(L0.start.x >= r0.x * 16 && L0.start.x < (r0.x + r0.w) * 16 && L0.start.y >= r0.y * 16 && L0.start.y < (r0.y + r0.h) * 16)));
-    const H = (L0.plan || {}).heart, a0 = H ? R() * TAU : 0; if (H) for (let j = 0; j < 3; j++) for (const f of [.55, .45, .65, .35]) {   // (the heart of a cave is the heart of the brood: three about its middle, veined to each other)
-      const cx = Math.floor(H.at[0] + Math.cos(a0 + j * TAU / 3) * H.r * f), cy = Math.floor(H.at[1] + Math.sin(a0 + j * TAU / 3) * H.r * f); if (!MKA_room(L0, cx, cy, 1) || !MKA_free(L0, cx, cy, { tagOk: true, start: 110, exit: 70, thing: 14 })) continue; nests.push(addThing(L0, MKA_nest(L0, MKA_cc(cx), MKA_cc(cy), R))); break;
+    const H = (L0.plan || {}).heart, a0 = H ? R() * TAU : 0; if (H) for (let j = 0; j < 3; j++) for (const [f, da] of [[.55, 0], [.45, .3], [.65, -.3], [.5, .6], [.6, -.6], [.35, 0], [.4, .8]]) {   // (the heart of a cave is the heart of the brood: three about its middle, veined to each other)
+      const cx = Math.floor(H.at[0] + Math.cos(a0 + da + j * TAU / 3) * H.r * f), cy = Math.floor(H.at[1] + Math.sin(a0 + da + j * TAU / 3) * H.r * f); if (!MKA_room(L0, cx, cy, 1) || !MKA_free(L0, cx, cy, { tagOk: true, start: 110, exit: 70, thing: 14 })) continue; nests.push(addThing(L0, MKA_nest(L0, MKA_cc(cx), MKA_cc(cy), R))); break;
     }
     for (const r0 of rooms) for (let j = 0; j < (H && r0.kind === 'heart' ? 0 : r0.w * r0.h > 90 ? 2 : 1) && nests.length < want; j++) for (let k = 0; k < 16; k++) {
       const cx = r0.x + 1 + R.int(0, Math.max(0, r0.w - 3)), cy = r0.y + 1 + R.int(0, Math.max(0, r0.h - 3)), x = MKA_cc(cx), y = MKA_cc(cy);
