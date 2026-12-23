@@ -1,0 +1,23 @@
+{
+  "lines": {
+    "treasure.prompt.open": "Kick it open",
+    "treasure.prompt.cursed": "Kick it open: something waits below",
+    "treasure.prompt.barred": "Barred with iron: break it",
+    "treasure.verb.open": "Open",
+    "treasure.prompt.fire": "Rest by the fire",
+    "treasure.prompt.ashes": "Light the fire and rest",
+    "treasure.verb.rest": "Rest",
+    "treasure.tally": "Chests {found} of {all}"
+  },
+  "notes": {
+    "treasure.prompt.open": "A prompt over the screen's bottom, after the key's name ([E] Kick it open): the hero stands at a treasure chest that is ajar.",
+    "treasure.prompt.cursed": "The same at a cursed chest, with violet light in its seam: opened, a pack of monsters comes up out of the floor.",
+    "treasure.prompt.barred": "A line at the screen's bottom, with no key before it: this chest has iron bars across it, and only blows open it.",
+    "treasure.verb.open": "The one word on the touch screen's Use button at a chest: an order.",
+    "treasure.prompt.fire": "A prompt, after the key's name ([E] Rest by the fire): the hero stands at a camp's fire that burns. It gives back his life and his healing flasks.",
+    "treasure.prompt.ashes": "The same at a camp whose fire is out: he lights it first.",
+    "treasure.verb.rest": "The one word on the touch screen's Use button at a camp's fire: an order.",
+    "treasure.tally": "The end of the notice as the hero leaves a depth (Depth 4 cleared in 2:10  •  61 slain  •  Chests 2 of 3), set in capitals: how many of the depth's treasure chests he found and opened."
+  },
+  "max": { "treasure.verb.open": 10, "treasure.verb.rest": 10 }
+}
