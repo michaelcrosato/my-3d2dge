@@ -88,7 +88,7 @@
  *                          Humanoid's comes from its build: MOV_gripOf, 24-moves.js); the game keeps that point on the rope
  *   bones (optional)       pairs of joint names that keep their length ([['hipL', 'kneeL'], ...]): the character sheet
  *                          measures them for stretching (a Humanoid's limbs are measured without it)
- *   names                  (a custom body) a Set of the names a row's pose may say of it: checkRig holds every row to them
+ *   names                  (a custom body) a Set of the names a row's pose may say of it: checkRig holds every row to them, and it to each
  * ============================================================================= */
 const CHARACTERS = REG.characters;   // (the registry, under the name tools and tests use: __ed.CHARACTERS)
 const characterId = id => (Object.hasOwn(CHARACTERS, id) ? id : 'wanderer');
@@ -175,8 +175,8 @@ def('characters', 'wanderer', {
  *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
  *          panting), idle: 1 (it sways as at rest under it)
  *   Every name may stand in add as well, and in an idle's row (checkRig tries each on the body: one it says it knows and passes over is a fault). All of it is
- *   laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have. A hand the state has on a point of the
- *   world (handL, handR: E.contact, section 11j) is there by itself, whatever the rows below it say (24a-stand-ins.js, left_hand_on)
+ *   laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have. A hand the state has on a point of
+ *   the world (handL, handR: E.contact, section 11j) is there by itself, whatever the rows below it say (24a-stand-ins.js, left_hand_on)
  * WHO ELSE SEES IT
  *   ghost     numbers, true and words of the state reach the other screens by themselves; a list does not, unless a row carries it: { keys: ['span'] }, the
  *             first key's list as it stands. Or { keys: all it carries, pack(s, head) => [up to 8 numbers] or null, open(numbers, head, at) => those keys
@@ -393,7 +393,8 @@ function checkRig(make, o = {}) {
   }
   g.clearRect(0, 0, 200, 200); tryIt('drawPortrait', () => rig.drawPortrait(g, 10, 10, 40));
   if (!count()) say('portrait', 'drawPortrait() put nothing on screen');   // (not words: checkRig's report, for a character's maker)
-  // the names a body of its own says it reads (names): each said, and each in add, by a move's row and by an idle's, against a row that says nothing: its joints or its picture must answer
+  // the names a body of its own says it reads (names): each said, and each in add, by a move's row and by an idle's, against a row that says nothing: its joints or its
+  // picture must answer (a name of its own making, not in CHAR_TRY, is not tried)
   if (custom && rig.names && pixels.iso) {
     const key = rig.rowKey, view = E.VIEWS.iso, face = Math.atan2(view.fy, view.fx) + .3, far = Object.assign({ facing: face, rowTry: 1 }, base);
     const shown = (rank, P) => { const M = { id: 'row_try', word: 'rowTry', rank, much: () => 1, rate: 60, [key]: P }, b = make(); if (typeof b.t === 'number') b.t = 3; ROWS.push(M); try { for (let i = 0; i < 26; i++) b.update(1 / 60, far); } finally { ROWS.pop(); } g.clearRect(0, 0, 200, 200); b.draw(g, 100, 150, view); return [JSON.stringify(b.J, (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) : v)), pixelsOf().slice()]; };
