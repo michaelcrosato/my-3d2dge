@@ -5292,7 +5292,7 @@ class Humanoid {
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     if (hung && (s.tilt || s.roll)) (this._turns || (this._turns = [])).push(this._tilted(s));   // (and its cape and hair with it: _cloth)
     this._shS = approach(this._shS || 0, s.sheathe ? 1 : 0, dt * (s.sheathe ? 6 : 12));   // (a game's own word to put the blade away: the state's sheathe)
-    this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._kneesW || 0) : 0), 0, 1) : 0; if (s.stow || this._stw > 0) { this._sheW = Math.max(this._sheW, this._stw || 0); this._stw = approach(this._stw || 0, s.stow ? 1 : 0, dt * 12); }   // (_stw: both hands on somebody, section 26, whatever the gait. And with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
+    this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._crawlW || 0, this._kneesW || 0) : 0), 0, 1) : 0; if (s.stow || this._stw > 0) { this._sheW = Math.max(this._sheW, this._stw || 0); this._stw = approach(this._stw || 0, s.stow ? 1 : 0, dt * 12); }   // (_stw: both hands on somebody, section 26, whatever the gait. And with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
     if (this._hl && HOOKS.along) HOOKS.along.call(this, s);   // (crawling on his belly, sliding and lying he lies along the slope: section 11k)
     if (HOOKS.carry) HOOKS.carry.call(this, dt, s);   // (a leap from one move into another, eased as it is seen: section 11d)
     if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);   // (a foot that stands stays where it stands: section 11i)
@@ -5883,7 +5883,7 @@ class Humanoid {
   }
   /** draw into g with (ox, oy) = projected position of the rig's root */
   draw(g, ox, oy, view) {
-    if (this._oneOf && this._oneOf._one === this && !this._lend && view.id !== 'portrait' && HOOKS.oneNow(this._oneOf, view)) return;   // (drawn as one with another, by him: section 36)
+    if (this._oneOf && this._oneOf._one === this && !this._lend && !HOOKS.group && view.id !== 'portrait' && HOOKS.oneNow(this._oneOf, view)) return;   // (drawn as one with another, by him: section 36)
     this._pitch = view.pitchDeg; const eye = view;
     if (this.o.charView !== false) view = charView(view);
     if (view.id !== 'portrait') this.lastView = view;   // drawSmear projects the trail with the same view
@@ -6095,12 +6095,13 @@ class Humanoid {
     if (this._slSt && this._slSt.bonds && HOOKS.bonds) HOOKS.bonds(this, g, S, u, ops);   // (what binds him: section 31)
     if (this._of) HOOKS.offDraw.call(this, 'hd', g, Q, Sp, u, ops, cap);   // (and what the left hand holds: section 30)
     if (o.draw) this._drawHooks(g, Q, ops);
-    if (this._one && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (another figure's parts among his own: section 36)
-    if (this._lend) { this._lend.parts = ops.splice(0); return; }   // (his go to the one who draws them)
+    if (this._one && !HOOKS.group && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (another figure's parts among his own: section 36)
+    if (this._lend) { this._lend.parts = ops.splice(0); this._lend.skin = _skin; return; }   // (his go to the one who draws them)
     ops.sort(_byD); if (HOOKS.group) { HOOKS.group(this, ops); return; }   // (one of several drawn as one: E.drawTogether, section 31)
     if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else if (this._skF) HOOKS.creeps(this, ops);   // (a skin on its way up him: section 28)
+    else if (this._one && this._oneLn) HOOKS.parted(g, ops, this._oneLn);   // (two who have hold of each other, a line between: section 31)
     else for (const op of ops) op.f();
   }
   // a rig wading, drawn (the HD style's; ops: its parts, far to near; wet: where its limbs come out of the water, on
@@ -6187,10 +6188,10 @@ class Humanoid {
     if (this._slSt && this._slSt.bonds && HOOKS.bonds) HOOKS.bonds(this, g, S, sc, ops);
     if (this._of) HOOKS.offDraw.call(this, 'classic', g, Q, Sp, sc, ops, null);   // (section 30)
     if (o.draw) this._drawHooks(g, Q, ops);
-    if (this._one && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (as in the HD style: section 36)
-    if (this._lend) { this._lend.parts = ops.splice(0); return; }
+    if (this._one && !HOOKS.group && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (as in the HD style: section 36)
+    if (this._lend) { this._lend.parts = ops.splice(0); this._lend.skin = _skin; return; }
     ops.sort(_byD); if (HOOKS.group) { HOOKS.group(this, ops); return; }
-    if (this._skF) HOOKS.creeps(this, ops); else for (const op of ops) op.f();
+    if (this._skF) HOOKS.creeps(this, ops); else if (this._one && this._oneLn) HOOKS.parted(g, ops, this._oneLn); else for (const op of ops) op.f();
   }
   _hat(g, Sp, J, r, H) {
     const h = this.o.hat, st = h.style || 'cap', c = h.color || '#d83a2a', draw = HUMANOID_HATS[st];
@@ -15203,7 +15204,7 @@ Object.assign(Mover.prototype, {
  *    putDown(), or crouch on the ground, sets it down ahead (grab: { down: false } leaves crouch out of it). A fall
  *    that hurts, deep water, an action played (a dodge, a takedown), a dive and respawn() let go of it; so does the game,
  *    with thing.heldBy = null. The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in
- *    the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body); whom it hits on
+ *    the hands; one that says carry: false is never taken, one that says carry: 'helpless' only stunned, down, asleep or frozen), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body); whom it hits on
  *    its way is the game's to see: if (c.thrown && E.overlap(c, foe) && Math.abs(c.z - foe.z) < 30) { hurt(foe); c.thrown = null; }. Its numbers: holdSpeed, holdZ,
  *    tossSpeed, tossUp (the Mover's fields).
  * ============================================================================= */
@@ -15218,6 +15219,7 @@ Object.assign(Mover.prototype, {
   },
   // take: see mover.take
   _gbTake(thing, reach) {
+    if (thing && (thing.carry === false || (thing.carry === 'helpless' && !(thing.stun > 0 || thing.downed || thing.fallen || (thing._alS && thing._alS.whole))))) return false;   // (a body that says it is not to be taken up, or only while it can't help it)
     if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.bonking || this.swimming || this.hanging || this.swinging || (this.seated && this.seated.lie)) return false;   // (lying on a bed, or lying down or getting up: its hands take nothing)
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
@@ -15621,9 +15623,10 @@ ACTIONS.workFace = { beats: [['turn', 1]], stay: true, mask: 'upper', whole: tru
   const P = { ...own, h: [.02, .16 * q, lerp(.8, 1, Math.max(h, past(z, 6, 14)))], t: [lerp(.3, .02, h), .2 * q, -.22 * q], g: [-.06 * q], n: [lerp(.1, -.2, h), .1 * q], y: [clamp(x / 14, -.7, .7), lerp(-.4, .4, h)], r: [.06, .3, q < -.5 ? .02 : 0], l: [-.02, .3, q > .5 ? .02 : 0], k: [1, .4, .35] }; if (z < 8) { P.h[2] = .62; P.t[0] = .55; }
   put(J, o, P); const tool = s.heldR ? 3 : .8; limb(J, o, 1, [D - tool, Math.min(x + 1.6, 9.5), z], [-.2, 1, -.8]); if (!s.heldL && !s.carryHand) limb(J, o, 0, [D - .5, -4.4 + .25 * x, 15 + 1.5 * h], [-.2, -1, -.7]); J.bladeDir = V3.norm([-.5, .8, -.3]); tilts(rig, frames(P));
 }) };
-/** writing (section 38), at a desk: seated at it, or standing: one hand along the line and back, the other flat on the sheet, his head down over it. writeZ: how high over his feet its top is (13). hero.workAt(desk, { write: true }), hero.play('write', { loop: true }) */
+/** writing (section 38), at a desk: seated at it, or standing: one hand along the line and back, the other flat on the sheet, his head down over it. writeZ: how high over his feet its top is (13); writeFar: how far ahead of his middle the pen is (left out: by his own reach). hero.workAt(desk, { write: true }), hero.play('write', { loop: true }) */
 ACTIONS.write = { beats: [['line', 1.5], ['back', .3]], loop: true, mask: 'upper', side: 1, thing: 'quill', walk: 0, rank: 'work', until: 'move jump', fade: .2, out: .22, word: v => (+v > 0 ? { all: Math.min(.9999, +v) } : null), instead: ['work', 'workAt'], pose: struck((J, rig, A, s, o) => {
-  const k = o.size || 1, z = num(s.writeZ, 13 * k) / k + .5, sd = A.side, H = J.hipC, low = z - H[2], a = clamp(lerp(.5, .2, past(low, 0, 8)), .1, .7), u = A.beat === 'line' ? A.u : 1 - io(A.u), T = [H[0] + o.torso * sin(a), H[1], H[2] + o.torso * cos(a)], f = Math.max(4.6, T[0] + 3.4), up = A.beat === 'back' ? bump(A.u) : 0;
+  const k = o.size || 1, z = num(s.writeZ, 13 * k) / k + .5, sd = A.side, H = J.hipC, low = z - H[2], u = A.beat === 'line' ? A.u : 1 - io(A.u), up = A.beat === 'back' ? bump(A.u) : 0; let a = clamp(lerp(.5, .2, past(low, 0, 8)), .1, .7); const f = s.writeFar > 0 ? clamp(+s.writeFar / k, 4.6, 14) : Math.max(4.6, H[0] + o.torso * sin(a) + 3.4); for (; a < .95 && Math.hypot(f + .8 - H[0] - o.torso * sin(a), z - H[2] - o.torso * cos(a), 1.4) > armOf(o) * .95; a += .04);   // (bent over as far as the sheet is off)
+  
   trunk2(J, o, a, .05 * sd, [a + .62, 0]); const x = f + .4 * sin(rig.t * 23) * (1 - up), y = H[1] + sd * lerp(-2.4, 3.2, u) + .3 * sin(rig.t * 17) * (1 - up); limb(J, o, sd > 0 ? 1 : 0, [x, y, z + .5 + 1.6 * up], [-.5, sd, -.6]); limb(J, o, sd > 0 ? 0 : 1, [f + .8, H[1] - sd * 3.4, z + .1], [-.4, -sd, -.6]); J.bladeDir = V3.norm([-.5, .8, -.3]); rig._gsH = [.12 * lerp(-1, 1, u) * sd, -.5];
 }) };
 // the trunk alone, bent ahead by a (and aside by b) about hips that stay
@@ -15661,7 +15664,15 @@ ACTIONS.kickIn = { beats: KICK, rank: 'move', fade: .05, out: .14, cancel: ['dow
 FEET_OFF.push('kickIn');
 
 /* ---- the ground views' body: it catches, and throws back ---- */
-const MP = Mover.prototype, own = { update: MP.update, rigState: MP.rigState, pre: MP._gbPre, rig: MP._gbRig, toss: MP._gbToss, play: MP.play };
+// how far off the nearest point of a thing is: a solid's side, or a point
+const faceOff = (b, K) => { let x = num(K.x === undefined ? K[0] : K.x, b.x), y = num(K.y === undefined ? K[1] : K.y, b.y); if (K.hx > 0 && K.c !== undefined) { const dx = b.x - K.x, dy = b.y - K.y, lx = clamp(dx * K.c + dy * K.s, -K.hx, K.hx), ly = clamp(dy * K.c - dx * K.s, -K.hy, K.hy); x = K.x + lx * K.c - ly * K.s; y = K.y + lx * K.s + ly * K.c; } return Math.hypot(x - b.x, y - b.y); };
+// at an upright wall, or a desk he stands at (section 19v's workAt, with face or write): the words of it, once he is up to it
+HOOKS.atWall = (b, o) => {
+  const K = b.working, k = b._su || 1, solid = K !== true && K.hx > 0 && K.c !== undefined, S = { crouch: false, sprint: false }; if (solid && !b._kwUp) return {}; if (!(b.worked > 0)) return S; const T = num(b.workTurn, o.write ? 1.8 : 1.7), u = T > 0 ? (b.worked / T) % 1 || .0001 : .0001;
+  const d = K === true ? 0 : faceOff(b, K); if (o.write) return { ...S, write: u, writeZ: b._kwZ, writeFar: d + 2.4 * k };
+  return { ...S, workFace: u, faceAt: d > .5 ? d : (b.r || 5) + k, faceWide: num(o.wide, 12 * k), faceLow: num(o.low, 9 * k), faceHigh: num(o.high, 25 * k), faceBy: o.by === 'up' ? 'up' : 'round', ...(o.thing ? { heldR: o.thing } : null) };
+};
+const MP = Mover.prototype, own = { update: MP.update, rigState: MP.rigState, workAt: MP.workAt, respawn: MP.respawn, pre: MP._gbPre, rig: MP._gbRig, toss: MP._gbToss, play: MP.play };
 const AGAIN = .3, GIVEN = .2, COCK = .425, SENT = .175, OVER = .38;   // (hands that closed on nothing are of no use for so long; so long after a catch his arm goes back to throw it, at the soonest; where in the overarm throw a throw from the hand begins, how long till the ball is away, and how long it is shown)
 // out of his hands, or thrown back out of the middle of the catch
 const caughtEnds = b => { const A = b._ctA; b._ctA = null; if (A && !A.done) { A.done = A.finished = true; A._stop(); } };
@@ -15673,6 +15684,10 @@ Object.assign(MP, {
     if (!ball || !this.grab || !this._gbOn() || this.holding || this.heldBy || ball.heldBy || this._ctNo > 0 || this._ctA || (this.moves && !this.can('catch'))) return null;
     const M = groundOf({ o: {}, body: this }), F = E.comesBy(ball, this, { within: Math.max(1, num(o.window, .3) + .7), map: M }); if (!F || (F.ahead < -4 && Math.hypot(ball.x - this.x, ball.y - this.y) > 9 && Math.abs(angDiff(this.facing, Math.atan2(ball.y - this.y, ball.x - this.x))) > 2.2)) return null;
     const A = this._do('catch', ACTIONS.catch, { map: M, ...o, other: ball }); if (A) this._ctA = A; return A;
+  },
+  // the step of one who writes at his desk (after his own): the seconds of it, and its end
+  _wrEnd(dt) {
+    const A = this._wrA; if (A.done || !this.seated) { this._wrA = null; this.writing = null; return; } this.worked += dt; if (this._wrT > 0 && this.worked >= this._wrT - 1e-9 && !A._go) { this.workDone = true; A.finish(); }
   },
   // a step under it: standing, he goes to its line, as far as there is floor (before his own step)
   _ctGo(dt, map) {
@@ -15696,7 +15711,8 @@ Object.assign(MP, {
   },
   update(dt, map, ctl, view) {
     if (this._gbIn) return own.update.call(this, dt, map, ctl, view); if (this._ctA && this._ctA.done && !this._ctA.caught) this._ctA = null;
-    if (this._ctA && map) this._ctGo(dt, map); if (this._apG) { const c = this._apGo(dt, ctl, view); if (c) { ctl = c; view = null; } } const r = own.update.call(this, dt, map, ctl, view); if (this._ctA || this._ctNo > 0 || this._ctOv > 0 || this.caught || this.fumbled) this._ctEnd(dt); return r;
+    if (this._ctA && map) this._ctGo(dt, map); if (this._apG) { const c = this._apGo(dt, ctl, view); if (c) { ctl = c; view = null; } } if (this.drowned) { ctl = { move: [0, 0] }; view = null; }
+    const r = own.update.call(this, dt, map, ctl, view); if (this.drowned || (this.drowns && this.inHazard)) this._drGo(dt); if (this._wrA) this._wrEnd(dt); if (this._ctA || this._ctNo > 0 || this._ctOv > 0 || this.caught || this.fumbled) this._ctEnd(dt); return r;
   },
   // while the catch has it, it is where his hands are, and not on its way up; and in his hand as that goes over to throw it
   _gbPre(dt, map, ctl, view) {
@@ -15721,7 +15737,27 @@ Object.assign(MP, {
     }
     const H = own.toss.call(this, o); if (H) this._ctOf = null; return H;
   },
-  rigState(extra) { if (this.mood) extra = Object.assign({ mood: this.mood }, extra); return own.rigState.call(this, extra); },
+  rigState(extra) {
+    if (this.mood) extra = Object.assign({ mood: this.mood }, extra); if (this._wrA && !this._wrA.done) extra = Object.assign({ writeZ: this._wrZ, writeFar: faceOff(this, this.writing) + 2.4 * (this._su || 1) }, extra);
+    if (this.drowned) extra = Object.assign({ drowned: true }, extra); else if (this.drowns && this.breathMax > 0 && this.underwater > 0) { const q = 1 - this.breathLeft / (.25 * this.breathMax); if (q > 0) extra = Object.assign({ drowning: Math.min(1, q) }, extra); }
+    return own.rigState.call(this, extra);
+  },
+  // at a desk he sits at he writes (workAt with write), his seat's step going on: writing is the desk, worked and workDone as standing
+  workAt(thing, o = {}) {
+    const W = this._wrA; if (!thing && W && !W.done) { W.finish(); return true; } if (!this.seated) return own.workAt.call(this, thing, o); if (!thing || !o || !o.write || this.seating) return false;
+    const A = this._do('write', ACTIONS.write, { loop: true, side: o.side }); if (!A) return false; /** writing: the desk he writes at from his seat (workAt with write, section 38), or null (not set on a body that has never) */
+    this.writing = thing; this._wrA = A; this._wrT = num(o.time, 0); this._wrZ = num(o.height, thing.top !== undefined ? thing.top - this.z : 13 * (this._su || 1)); this.worked = 0; this.workDone = false; return true;
+  },
+  // out of breath under water with drowns: he hangs limp for so long before it is a hazard
+  _drGo(dt) {
+    const T = this.drowns === true ? 1.4 : num(this.drowns, 0); if (!this.drowned) { if (this.inHazard && this.breathLeft === 0 && this.underwater > 0 && T > 0) { this._drT = T; this.inHazard = false;
+      /** drowned: true while he hangs limp in the water, out of breath (drowns, section 38), till respawn() or washUp() */
+      this.drowned = true; } return; }
+    if (this._drT > 0) { this._drT -= dt; this.inHazard = !(this._drT > 0); } else this.inHazard = true;
+  },
+  respawn() { this.drowned = false; this._drT = 0; return own.respawn.call(this); },
+  /** washed ashore (section 38): put down at at ([x, y, z], or a thing with them; left out: his last safe spot), on his face, he coughs the water out on his hands and knees and gets up. Returns the action (E.ACTIONS.ashore, its cue coughed) */
+  washUp(at) { this.respawn(); if (at) { const x = num(at.x === undefined ? at[0] : at.x, this.x), y = num(at.y === undefined ? at[1] : at.y, this.y); this.place(x, y, num(at.z === undefined ? at[2] : at.z, 0)); } return this.play('ashore', {}); },
   /** kick a shut door in (section 38; a fixture of section 24: door, gate): from before its face, 24 off at the most, locked or not. It flies open under his foot and he is through on the next step (door.barged), or it stands and throws him back one (door.jarred: it wants more kicks, or opens toward him alone). Returns the action, or null */
   kickIn(door) {
     if (!door || typeof door.kicked !== 'function' || door.way !== 'swing' || door.light || door.to > 0 || door.at > .05 || !this.onGround || this.seated || this.kneeling || this.holding || this._busy() || (this.moves && !this.can('kickIn'))) return null; const q = door._from(this), k = door._k(), z = E.pointOn(door.solid, door._own(0))[2] - this.z, u = this._su || 1;
@@ -19945,6 +19981,7 @@ E.asOne = (a, b) => {
   if (B && B._oneOf && B._oneOf !== A) B._oneOf._one = null; A._one = B; if (B) { B._oneOf = A; offBy(A, B); } return true;
 };
 const HIMSELF = new WeakMap(), himself = R => { let h = HIMSELF.get(R); if (!h) HIMSELF.set(R, h = { rig: R, toJSON() {} }); return h; };   // (a figure as a state says it: a state sent as text leaves it out)
+HOOKS.himself = himself;
 const SAID = new WeakSet();   // (the figures joined to another by the state's own word)
 // where b is from a, who draws both: its root (_oneD, and how high a is), and from that its head, hands and feet (_oneP), east, south and up, told at every step of either (me: whose step it is: a left-handed one's own south is the other way about meanwhile). Both draws of a frame go by it, whatever a renderer does with
 // a figure's place between two steps, so that one of them always has b, and never both
@@ -19952,16 +19989,18 @@ const ENDS = ['hipC', 'head', 'handL', 'handR', 'footL', 'footR'], offBy = (a, b
 // is b in a's picture now? One he has on him, always. Else while they are near enough to touch, on one floor, and there is room for all of b in it: that of a renderer's actor (section 9), or a 3D engine's card (32 units to each side of him, 46 up, 18 down). Where not, each draws himself, sorted among the
 // walls and the others as anybody is. So too on top of a wall or a roof where b stands nearer to the eye than a: a's picture is painted with the piece of roof he stands on, and the next piece would lie over b's feet
 HOOKS.oneNow = (a, eye) => {
-  const b = a._one, D = a._oneD, v = b.o.size, k = Math.max(a.o.size, v); if (seatIn(a, b)) return true; if (Math.hypot(D[0], D[1]) > 12.5 * (a.o.size + v) || D[2] < -2 * k || D[2] > 26 * k) return false;
-  const V = eye.mirror || eye; if (D[3] > .5 && D[2] < 2 * k && V.fx * D[0] + V.fy * D[1] > 1) return false;
+  const b = a._one, D = a._oneD, v = b.o.size, k = Math.max(a.o.size, v); if (seatIn(a, b)) return true; if (Math.hypot(D[0], D[1]) > (a._oneLn ? 18 : 12.5) * (a.o.size + v) || (!a._oneLn && (D[2] < -2 * k || D[2] > 26 * k))) return false;   // (one floor, and no more than a step between: but where the one has hold of the other, up on it, thrown over it, by the foot)
+  const V = eye.mirror || eye; if (D[3] > .5 && D[2] < 2 * k && !(a._oneLn && Math.abs(D[2]) > .5) && V.fx * D[0] + V.fy * D[1] > 1) return false;
   const s = V.scale, up = (a.o.charView === false ? V : charView(V)).bz, card = V.id === 'card', W = card ? 32 * s : AOX, U = card ? 46 * s : AOY, L = card ? 18 * s : AS - AOY, r = 4 * v * s;
   return a._oneP.every(p => { const [x, y0] = V.p(D[0] + p[0], D[1] + p[1]), y = y0 + (D[2] + p[2]) * up; return Math.abs(x) + r <= W && y - r >= -U && y + r <= L; });
 };
+const skinnedBy = (f, s) => () => { const was = _skin; _skin = s; try { f(); } finally { _skin = was; } };   // (a part of one in ice, drawn by one who is in none: section 28)
 HOOKS.oneEye = (rig, eye) => { if (rig._one) rig._oneV = eye; const L = rig._lend; if (L && L.turn !== undefined) rig._cheat = eye.mirror ? -L.turn : L.turn; };
 HOOKS.asOne = (rig, g, ops, ox, oy, view) => {
   const L = rig._one; if (!L || L._oneOf !== rig) return; if (SAID.has(L) && rig.t - rig._oneT > 1.1) { SAID.delete(L); E.asOne(rig, null); return; }   // (told nothing any more: gone, and not to be drawn for ever)
   const m = view.mirror ? -1 : 1, V = view.mirror || view, e = rig._oneV || view, eye = e.mirror || e, B = seatIn(rig, L); let d, p, turn; if (!HOOKS.oneNow(rig, eye)) return;
   if (B) { const w = rig._w(B.at); d = [w[0], m * w[1], w[2]]; p = V.p(d[0], d[1], d[2]); turn = m * (rig._cheat + B.turn); }   // (where he has him on him, as he is drawn)
+  else if (rig._oneLn) { d = rig._oneD; p = V.p(d[0], d[1], d[2]); if (rig._ho) p[1] -= rig._ho.down || 0; }   // (two who have hold of each other: as far apart as the view they are drawn in has them, so that a hand of the one is on the other; and where he is drawn lower for what his hand is on, section 11j, the other is not)
   else { d = rig._oneD; const q = eye.p(d[0], d[1]), z = V.p(0, 0, d[2]); p = [q[0] + z[0], q[1] + z[1]]; }
   const lend = L._lend = { turn, parts: null }; try { L.draw(g, ox + p[0], oy + p[1], eye); } finally { L._lend = null; }
   const Q = lend.parts || [], a = rig.facing + rig.spin, to = Math.cos(a) * view.fx + Math.sin(a) * view.fy, z = V.depth(d[0], d[1], d[2]) + (B && B.how !== 'arms' ? 2.4 * rig.o.size * Math.max(0, -to) : 0), h = d[2] - (rig._wadeD || 0) * rig.o.size; let lo = 1e9, hi = -1e9; for (const q of Q) if (Math.abs(q.d) < 1e8) { lo = Math.min(lo, q.d); hi = Math.max(hi, q.d); }
@@ -19970,7 +20009,7 @@ HOOKS.asOne = (rig, g, ops, ox, oy, view) => {
     const J = rig.J, dp = p => { const w = rig._w(p); return view.dx * w[0] + view.dy * w[1] + view.dz * w[2]; }, S = B.side < 0 ? 'L' : 'R', dh = dp(J['hand' + S]), de = dp(J['elbow' + S]), legs = Q.findIndex(q => q.h === undefined), near = Math.max(...Q.slice(0, legs + (L.o.outfit === 'shirt' ? 0 : 1)).map(q => q.d)) + z + .05;
     for (const q of ops) if (Math.abs(q.d - dh - .02) < 1e-6 || Math.abs(q.d - (dh + de) / 2 - .001) < 1e-6) q.d = Math.max(q.d, near + (Math.abs(q.d - dh - .02) < 1e-6 ? .02 : 0));
   }
-  for (const q of Q) { q.d = (q.d < -1e8 ? lo - .01 : q.d > 1e8 ? hi + .01 : q.d) + z; if (q.h !== undefined) { q.h += h; if (q.u !== undefined) q.u = q.h < 0; if (q.o !== undefined) q.o = q.h >= 0; } ops.push(q); }
+  for (const q of Q) { if (rig._oneLn) { q.k = 1; q.s = lend.skin; } else if (lend.skin !== _skin) q.f = skinnedBy(q.f, lend.skin); q.d = (q.d < -1e8 ? lo - .01 : q.d > 1e8 ? hi + .01 : q.d) + z; if (q.h !== undefined) { q.h += h; if (q.u !== undefined) q.u = q.h < 0; if (q.o !== undefined) q.o = q.h >= 0; } ops.push(q); }
 };
 
 /* ---- somebody carried ---- */
@@ -20003,7 +20042,7 @@ E.bear = (body, other, o = {}) => {
 const LOADS = { shoulder: k => [.1 + .07 * k, .05 + .07 * k, .035 + .03 * k], back: k => [.2 + .16 * k, 0, .05 + .04 * k] };   // (how far his back is bent: ahead, away from the load; and how far his hips go down, by their height)
 // drawn as one with him for as long as it is said (_oneT: when last, _oneC: how many of his own steps ago). One who left the game says nothing at all: then he who drew him is alone again two steps later, but where his own words are a carry's or a pair's still
 const joined = (rig, dt, s) => {
-  const one = s.oneWith && rigOf(s.oneWith); if (one instanceof Humanoid && one !== rig) { if (rig._oneOf !== one || one._one !== rig) E.asOne(one, rig); SAID.add(rig); one._oneT = one.t; one._oneC = 0; } else if (rig._oneOf && SAID.has(rig)) { SAID.delete(rig); E.asOne(rig._oneOf, null); }
+  const one = s.oneWith && rigOf(s.oneWith); if (one instanceof Humanoid && one !== rig) { if (rig._oneOf !== one || one._one !== rig) E.asOne(one, rig); SAID.add(rig); one._oneT = one.t; one._oneC = 0; one._oneLn = s.oneLine || null; } else if (rig._oneOf && SAID.has(rig)) { SAID.delete(rig); E.asOne(rig._oneOf, null); }
   const L = rig._one; if (L && SAID.has(L) && dt > 0 && ++rig._oneC > 2 && !howOf(s) && !(PAIRS[s.pair] || 0).seen) { SAID.delete(L); E.asOne(rig, null); } if (rig._one) offBy(rig, rig._one, rig); if (rig._oneOf) offBy(rig._oneOf, rig, rig);
 };
 { const ails = HOOKS.ails; if (ails) HOOKS.ails = function (dt, s) { const still = ails.call(this, dt, s); if (still && (s.oneWith || this._one || this._oneOf)) joined(this, dt, s); return still; }; }   // (caught in ice he is carried all the same, and says so: his step ends there)
@@ -20665,7 +20704,7 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // free to kneel: on its feet, nothing else has it, and its hands are empty
-  _kwFree() { return this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.burning; },
+  _kwFree() { return this.onGround && !this.seated && !this.action && !this.wall && !this.hanging && !this.swimming && !this.plunging && !this.swinging && !this.onPole && !this.onRail && !this.onLadder && !this.heldBy && !this.holding && !this.shoving && !this.inHazard && !(this.stun > 0) && !this.downed && !this.bonking && !this.sliding && !(this.slipped > 0) && !this.trick && !(this.stumbling > 0) && !(this.rolling > 0) && !this.hipSliding && !this.gliding && !this.sidling && !this.squeezing && !this.inCover && !this.burning; },
   // kneelAt's own (the class's kneelAt calls it): true when it went down, or got up
   _kwGo(thing, o) {
     if (this.moves && thing && HOOKS.has && !HOOKS.has(this, 'kneel')) return false;   // (not a move of its: section 11m)
@@ -20689,7 +20728,8 @@ Object.assign(Mover.prototype, {
       else { if (this.leaning !== thing) { this._kwUp = false; this._kwG0 = undefined; this._kwT = 0; } this.leaning = thing; }
       const th = thing && thing.top !== undefined ? +thing.top - this.z : NaN; this._kwZ = o.height > 0 ? +o.height : th > 0 ? th : 14 * (this._su || 1); this._kwL = o.lean || null;
     }
-    this._kwW = o.time > 0 ? +o.time : 0; this._kwH = !!o.hold; this._kwOk = true; if (o.lean) this._kwSd = o.side ? (o.side < 0 ? -1 : 1) : undefined;
+    this._kwW = o.time > 0 ? +o.time : 0; this._kwH = !!o.hold; this._kwOk = true; this._kwFc = o.stand && !o.lean && (o.face || o.write) ? o : null;   // (_kwFc: at an upright wall, or writing: section 38)
+     if (o.lean) this._kwSd = o.side ? (o.side < 0 ? -1 : 1) : undefined;
     return true;
   },
   // up again: its crouch is its own
@@ -20735,6 +20775,7 @@ Object.assign(Mover.prototype, {
   _kwRig() {
     if (this.leaning) { const up = this._kwUp || !(this.leaning.hx > 0), on = up && this._kwT >= .15, rl = this._kwRl || 0; if (!up) return {};   // (on its way up to the face: its own walk)
       return !on ? { crouch: false, sprint: false, roll: rl || undefined } : this._kwL === 'wall' ? { leanWall: this._kwSd || 1, roll: rl, crouch: false, sprint: false } : { leanTop: this._kwZ, crouch: false, sprint: false }; }   // (its forearms on the top; or its shoulder against the wall, the whole body leant to it)
+    if (this.working && this._kwFc && HOOKS.atWall) return HOOKS.atWall(this, this._kwFc);
     const s = this.working ? { workAt: this._kwZ, crouch: false, sprint: false } : { pose: 'kneel', crouch: false, sprint: false }, T = this.workTurn === undefined ? .9 : +this.workTurn;
     if (this.worked > 0) { s.work = T > 0 ? (this.worked / T) % 1 || .0001 : .0001; s.lookAt = { yaw: 0, pitch: -.6 }; }
     return s;
@@ -22350,28 +22391,33 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      bearHug reach .2, strike .12, lift .22, recover .06      tackle coil .16, leap .2, strike .26, recover .12      choke reach .18, strike .12, drag .2, recover .06      clash wind .17, strike .12, recover .08
  *      slam raise .4, strike .2, recover .34      lull sags .36, strike .26, recover .34      overpower heave .13, strike .2, recover .32
  *      breakFree gather, strike, recover (kind: the hold; foot: -1 his left; no other: a trap, a net)      mount gather .1, leap .3, strike .14, climb .28, recover .06      dismount gather .13, strike .4, recover .22      thrownOff whip .11 (hangs: .15), strike .5, recover .3
- *    SEEN  E.drawTogether(g, ox, oy, view, [foe.rig, hero.rig]) draws them as one, each limb before or behind the other's by where it is, a dark line between: arms go round, legs hang either side of a neck. ox, oy: where the first one stands:
- *      r.actor(foe.x, foe.y, foe.z, (g, ox, oy) => E.drawTogether(g, ox, oy, r.view, [foe.rig, hero.rig]));      in place of two actors for as long as h.over or r.over is null. A beast with no figure: { x, y, z, draw(g, x, y, view), near } in the list
- *      (near: how much nearer the eye all of it counts). line: null, no line. Drawn apart they are whole too, one before the other.
+ *    SEEN  the two are drawn as one, each limb before or behind the other's by where it is, a dark line between: arms go round, legs hang either side of a neck. A game does nothing for it: it draws both its actors as ever, wherever it draws them, and by the word their states bring (oneWith: section 36) the one who
+ *      has hold paints both and the other's own draw nothing. It wants the figure of the one who has hold, or carries: his body's rig (hero.rig = heroRig; a Hold's byRig, a Ride's mountRig), and an E.Humanoid. Where the two are too far apart for one picture, or on a raised floor the other stands nearer the eye, each is drawn by himself
+ *      A beast with a figure of its own kind, or a draw of its own, is no Humanoid: r.actor(foe.x, foe.y, foe.z, (g, ox, oy) => E.drawTogether(g, ox, oy, r.view, [foe.rig, hero.rig])); in place of the two actors for as long as r.over is null. It takes any figures, the first standing at ox, oy; and { x, y, z, draw(g, x, y, view), near }
+ *      (near: how much nearer the eye all of it counts). line: null, no line. It is the same code: the same picture, where both are Humanoids.
  *    THE GAME'S  When it may (a warning first: seizing: 'reach' .4 s, a colour, a sound), what it costs him, sounds, the camera, who else may strike meanwhile. A blow that ignores height finds one up on a mount: ask r.over. In a section of its own: a copy
  *    whose game holds and rides nobody can drop it.
  * ============================================================================= */
 /* ---- several drawn as one ---- */
 {
 let at = null;   // (the figure whose parts are being taken down: its place in the list, how near the eye it is)
-/** several figures drawn as one */
-E.drawTogether = (g, ox, oy, view, figs, o = {}) => {
-  const F = figs.filter(Boolean), A = F[0]; if (!A) return; const cv = charView(view), L = [], was = HOOKS.group, sk = _skin, line = o.line === undefined ? '#0c0818' : o.line;
-  HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
-  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
-  L.sort(_byD);
-  try {
+// their parts in order (f, and e: the part itself, for the line; k: whose it is; s: the skin he is in, if not the one all is drawn in), a dark line round each run of one's where it lies on another's
+HOOKS.parted = (g, L, line) => {
+  const sk = _skin; try {
     for (let i = 0; i < L.length;) {
-      let j = i; while (j < L.length && L[j].k === L[i].k) j++;
-      if (i && line && !g._info) { const op = g.globalCompositeOperation; _skin = () => line; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g._c = null; g.globalCompositeOperation = 'source-atop'; g.translate(x, y); for (let n = i; n < j; n++) L[n].e(); g.restore(); g._c = null; } g.globalCompositeOperation = op; g._c = null; }
-      for (; i < j; i++) { _skin = L[i].s; L[i].f(); }
+      let j = i; const k = L[i].k || 0; while (j < L.length && (L[j].k || 0) === k) j++;
+      if (i && line && !g._info) { const op = g.globalCompositeOperation; _skin = () => line; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g._c = null; g.globalCompositeOperation = 'source-atop'; g.translate(x, y); for (let n = i; n < j; n++) (L[n].e || L[n].f)(); g.restore(); g._c = null; } g.globalCompositeOperation = op; g._c = null; }
+      for (; i < j; i++) { _skin = L[i].s === undefined ? sk : L[i].s; L[i].f(); }
     }
   } finally { _skin = sk; g._c = null; }
+};
+HOOKS.parted.line = '#0c0818';
+/** several figures drawn as one by the game's own word (section 31), where they do not do it by themselves: E.drawTogether(g, ox, oy, view, [beast, hero.rig], { line }) in one r.actor's draw. Two Humanoids who have hold of each other, or one up on the other, need none: their states join them (section 36's oneWith) */
+E.drawTogether = (g, ox, oy, view, figs, o = {}) => {
+  const F = figs.filter(Boolean), A = F[0]; if (!A) return; const cv = charView(view), L = [], was = HOOKS.group, line = o.line === undefined ? HOOKS.parted.line : o.line;
+  HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
+  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = ox + q[0], Y = oy + q[1]; at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
+  L.sort(_byD); HOOKS.parted(g, L, line);
 };
 }
 if (HOOKS.rows && HOOKS.pairs) {
@@ -22887,6 +22933,8 @@ const loosened = b => {
 const stands = (b, z) => { if (b.onGround !== undefined) { b.onGround = true; b.groundZ = z; } if (b._peak !== undefined) b._peak = z; if (b.vx !== undefined) b.vx = b.vy = b.vz = 0; };
 const putAt = (b, P) => { b.x = P.x; b.y = P.y; b.z = P.z; if (b.facing !== undefined) faceTo(b, P.facing); }, baseOf = b => ({ x: b.x, y: b.y || 0, z: b.z || 0, vx: b.vx || 0, vy: b.vy || 0, vz: b.vz || 0, facing: faceOf(b) || 0 });
 /** one who has hold of another, from the grab to the end of it, on any two bodies with x, y, z (section 31) */
+// the word that has him drawn among the parts of the one who has him, or carries him, where that one's figure is known (the body's rig) and is a Humanoid: section 36's oneWith, and a dark line between the two
+const withHim = (b, rig) => { const R = rig || (b && b.rig); return R instanceof Humanoid && HOOKS.himself ? { oneWith: HOOKS.himself(R), oneLine: HOOKS.parted.line } : null; };
 class Hold {
   /** new E.Hold(kind, { held, by, map, ... }): kind: 'hug', 'pin', 'behind', 'blades', 'foot', 'bound', 'back' or 'jaws'; held: the one who is held; by: who holds (foot, bound and jaws need none) */
   constructor(kind, o = {}) {
@@ -22971,8 +23019,8 @@ class Hold {
   // how high the floor is under a body, no higher than z and a step
   _floor(b, z) { const M = this.map; return M && M.groundAt ? M.groundAt(b.x, b.y || 0, b.r || 5, z, HEIGHTS.step) : this.by && this.kind !== 'jaws' ? Math.min(z, this.by.z || 0) : num(this.o.floor, Math.min(z, this._z0)); }
   _says(who) {
-    const h = who === this.held; if (this.over || this._loose === who) return null; const A = this.action, j = h && this._j; if (A) return { ...baseOf(who), ...(A.body === who ? A.rigState() : A.otherState()) };
-    const P = this._P && this._P[h ? 'held' : 'by']; if (!P) return null; const v = this._v[h ? 0 : 1]; return { ...(v ? { ...baseOf(who), vx: v[0], vy: v[1], vz: v[2] } : null), ...P.state, ...(j ? { hurt: true, hitFrom: j.a, hitK: j.k } : null) };
+    const h = who === this.held; if (this.over || this._loose === who) return null; const A = this.action, j = h && this._j, one = h ? withHim(this.by, this.o.byRig) : null; if (A) return { ...baseOf(who), ...(A.body === who ? A.rigState() : A.otherState()), ...one };
+    const P = this._P && this._P[h ? 'held' : 'by']; if (!P) return null; const v = this._v[h ? 0 : 1]; return { ...(v ? { ...baseOf(who), vx: v[0], vy: v[1], vz: v[2] } : null), ...P.state, ...(j ? { hurt: true, hitFrom: j.a, hitK: j.k } : null), ...one };
   }
   // the end of it has struck: the other of the two is let go of, and lies, sleeps, reels as it left him; the one whose picture it is plays it out
   _let(A) {
@@ -23026,7 +23074,7 @@ class Ride {
   /** a step of it, from what the rider asks for (ctl: the game's input, or an intent { move: [x, y], attack: true, jumpPressed }): the stick is his weight, attack stabs, jump leaps off that way. False once it is over. A Mover among the two steps it by itself */
   update(dt, ctl, view) { return this._auto() ? !this.over : this._go(dt, ctl, view); }
   /** his state for his figure this step, his place and all; null when it is over */
-  riderState() { const h = this.rider, A = this.action, j = this._j; if (this.over) return null; if (A) return { ...baseOf(h), ...A.rigState() }; const P = this._P; return P && { ...baseOf(h), vx: this._v[0], vy: this._v[1], vz: this._v[2], ...P.by.state, ...(j ? { hurt: true, hitFrom: j.a, hitK: j.k } : null) }; }
+  riderState() { const h = this.rider, A = this.action, j = this._j; if (this.over) return null; const one = withHim(this.mount, this.o.mountRig); if (A) return { ...baseOf(h), ...A.rigState(), ...one }; const P = this._P; return P && { ...baseOf(h), vx: this._v[0], vy: this._v[1], vz: this._v[2], ...P.by.state, ...(j ? { hurt: true, hitFrom: j.a, hitK: j.k } : null), ...one }; }
   /** the words of the mount for its figure this step, to be laid on its own state: while he is up there, and after him till the lurch or the hand that threw him has gone through; then null */
   mountState() {
     if (this.over) return null; const A = this.action, b = this._lurch, s = this._sw; if (A && this.phase === 'leap') { const q = A.otherState(); return q && q.seized ? { seized: q.seized, gripLeft: 1, ...(q.struggled ? { struggled: true } : null) } : {}; }
