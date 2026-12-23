@@ -4,7 +4,7 @@
  * touches a level's own random numbers. All three heroes do all of it. No tip says a word of it: a blade of light stands over the place that wants one (HNA_ghost), a spark runs up what can be taken (HNA_spark), and the button's own line.
  *
  * 1. THE BLADE DRIVEN IN: HNA_drive(h, D), one action. A tap: a leap with the blade up in both hands and down with all his weight, in within .32 s. Kept down, he stands with it raised while it gathers (D.wind), 1.2 s at the most, and it
- *    comes down as he lets go. A roll or a heavy blow breaks it off while the blade is up; from there on nothing does and nothing reaches him; .1 s after it is in he is his player's again.
+ *    comes down as he lets go. A roll or a heavy blow breaks it off while he stands so; in the air nothing does, and as it comes down nothing reaches him; .1 s after it is in he is his player's again.
  *      a rune circle   (46-mechanics-a.js' wards) whoever is in it or at its rim is on his knees from the press on (the foe act 'bound'), and thrown off it; held, it draws in those further off. w.spent: the seconds until it gives anybody
  *                      anything again (HNA_runeStrikes sets it, the mechanic counts it down). With HNA_CROWD in it, it is worth more than a foe that reels: its use comes first (17-hands.js: first)
  *      a nest          as it gapes (HNA_gapes) it bursts whatever it has left, by its own onHit, and its brood dies with it; shut it takes the blow. Held over it, the blade has it open within the second
@@ -19,7 +19,7 @@
  *    as the stick is held that way. Where the game has a table of what a dodge becomes (def('dodges'), 24b-step-and-blade.js) it is a row of that; else the roll itself begins it.
  * 4. THE SLUICE: a wheel by each canal of a drowned depth (HNA_sluice), st 0 full, 1 drained, 2 the water comes back. HNA_runsDry(L, s) and HNA_washes(L, s, t) change the floor on every copy, by the same lines; the water that sinks and comes is drawn
  *    by the tide's own hand (47-mechanics-b.js: S.held are the cells it has from here, S.want where the tide goes: 0 out and held, .5 to its height). His hands: HNA_windRig, by the engine's word winch where it has one.
- * 5. THE SHOW and 6. A SHARED WORLD: at the end. His own copy does each at once (a use's begin tells itself; a throw and a ride have words of their own: netFile did); blows, floor, loot and what a flame lights are the host's.
+ * 5. THE SHOW and 6. A SHARED WORLD: at the end. A show's autopilot with a crowd on its heels makes for a rune circle, throws the light it has, and rolls into a gust. His own copy does each at once (a use's begin tells itself; a throw and a ride have words of their own: netFile did); blows, floor, loot and what a flame lights are the host's.
  *
  * __edLight (window) is the tests' and films' handle. Its numbers a player may change are knobs (01-tune.js, Hands: light, tide and rune); the rest stand by the system they belong to. tools/hands/light-*.mjs, tools/films/light.mjs.
  * Private names start with HNA_. Its words are lines (48a-hands-a.lines.json: light.*).
@@ -393,7 +393,7 @@ function HNA_home(t, fuel) { HNA_free(t); t.st = 3; t.fl = null; t.fuel = 0; t.x
 const HNA_bare = p => !!p.HNA_l && p.HNA_l.st !== 3;
 /** thrown, it breaks: a pool of fire and light, whose it is */
 function HNA_breaks(t, h) {
-  const K = HNA_K(t), x = t.x, y = t.y, who = h || ED.hero; HNA_gone(t); HNA_seen(who, () => HNA_shatters(x, y, K.pool, K.last, t.what, who)); if (ED.net === 'client' || !who) return;
+  const K = HNA_K(t), x = t.x, y = t.y, who = h || nearestHero(x, y); HNA_gone(t); HNA_seen(who, () => HNA_shatters(x, y, K.pool, K.last, t.what, who)); if (ED.net === 'client' || !who) return;
   if (t.what === 'lantern') handsEvent('broke', { what: 'bottle', of: 'glass', by: who, thing: t, x, y }); for (const q of ED.L.things) if (q.kind === 'MKB_lantern' && !q.dead && !HNA_bare(q) && q.fuel < .5 && Math.hypot(q.x - x, q.y - y) < K.pool + 8) HNA_seen(who, () => HNA_catches(q));
   hitCircle('hero', x, y, K.pool * .85, u => heroHit(who, TUNE.lightHit * K.hit, { el: 'fire', tags: ['aoe', 'fire'], kb: 90, extra: { up: 50, ang: Math.atan2(u.y - y, u.x - x), statusChance: 1 } })); for (let i = 0; i < 9; i++) { const a = i * .7, d = i ? K.pool * .6 : 0; BST_ignite(x + Math.cos(a) * d, y + Math.sin(a) * d, who); }
   FX.area({ team: 'hero', src: who, x, y, r: K.pool, dur: K.last, tick: .4, el: 'fire', light: false, hit: heroHit(who, TUNE.lightHit * .22 * K.hit, { el: 'fire', tags: ['aoe', 'dot'] }) });
@@ -592,9 +592,9 @@ function HNA_sluiceStep(s, dt, L0) {
 }
 /** whoever stands on cell i as the water comes: struck, carried along and thrown out on the nearer bank */
 function HNA_sweeps(L0, s, i) {
-  const W = L0.w, cx = i % W, cy = (i / W) | 0, x = (cx + .5) * T16, y = (cy + .5) * T16, set = s.deep, h = s.by || ED.hero; let bx = 0, by = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 1; k < 3; k++) if (!set.has((cy + dy * k) * W + cx + dx * k) && L0.map.walkable(cx + dx * k, cy + dy * k)) { bx += dx / k; by += dy / k; break; }
+  const W = L0.w, cx = i % W, cy = (i / W) | 0, x = (cx + .5) * T16, y = (cy + .5) * T16, set = s.deep, h = s.by || nearestHero(x, y); let bx = 0, by = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 1; k < 3; k++) if (!set.has((cy + dy * k) * W + cx + dx * k) && L0.map.walkable(cx + dx * k, cy + dy * k)) { bx += dx / k; by += dy / k; break; }
   const d = Math.hypot(x - s.x, y - s.y) || 1, ang = Math.atan2(by * 1.2 + (y - s.y) / d * .7, bx * 1.2 + (x - s.x) / d * .7);
-  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !(s.hit || (s.hit = new Set())).has(m) && Math.floor(m.x / T16) === cx && Math.floor(m.y / T16) === cy && (m.z || 0) < 12 && !m.canFly) { s.hit.add(m); dealDamage(m, heroHit(h, TUNE.sluiceHit, { tags: ['aoe', 'water'], kb: 210, extra: { up: m.boss ? 0 : 150, ang, stun: .5 } })); }
+  if (h) for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !(s.hit || (s.hit = new Set())).has(m) && Math.floor(m.x / T16) === cx && Math.floor(m.y / T16) === cy && (m.z || 0) < 12 && !m.canFly) { s.hit.add(m); dealDamage(m, heroHit(h, TUNE.sluiceHit, { tags: ['aoe', 'water'], kb: 210, extra: { up: m.boss ? 0 : 150, ang, stun: .5 } })); }
 }
 /** what lies in the bed once it is dry: a little of everything, for each hero, once */
 function HNA_bedLoot(L0, s) {
