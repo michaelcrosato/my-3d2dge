@@ -76,6 +76,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Hands: beasts | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Hands: rooms and arts | `48-rooms.js`, `28a-arts.js` |
+| How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → Hands: what ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
@@ -288,6 +289,14 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Shoulder Charge: how far** (Hands: rooms and arts) | Simple | 150 (40 to 320) | How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile). |
 | **Shoulder Charge: bowled over** (Hands: rooms and arts) | Simple | 1.2× (0× to 10×) | What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up). |
 | **Shoulder Charge: into the wall** (Hands: rooms and arts) | Simple | 3× (0× to 20×) | What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet. |
+| **Rooms made by hand** (Rooms and gates) | Simple | 2 (0 to 5) | How many rooms off the way a depth has, from the third on, that somebody laid out by hand: a ring with a prize, a cell with somebody in it, a barracks asleep, a sealed vault. 0: none. |
+| **What they hold** (Rooms and gates) | Simple | 1× (0× to 6×) | How much gold and how many items the prizes of those rooms hold. |
+| **How hard a gate comes down** (Rooms and gates) | Simple | 4× (0× to 20×) | What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside. |
+| **How long a windlass takes** (Rooms and gates) | Advanced | 1.6 s (0.3 s to 8 s) | How long you hold the use button at a windlass until what hangs from it is hauled in. Let go, it runs back slowly. |
+| **The ring: how many waves** (Rooms and gates) | Simple | 3 (1 to 9) | How often they come up out of the floor of the ring before its gates open again and its prize is yours. |
+| **The ring: how many at a time** (Rooms and gates) | Simple | 6 (1 to 24) | How many monsters the first wave in the ring has. Each wave after it has one more. |
+| **What the boulder does to you** (Rooms and gates) | Simple | 0.35× (0× to 1×) | The share of your life the boulder in the idol’s passage takes if it runs you over. Roll through it, step into a niche, or be faster. |
+| **What it does to them** (Rooms and gates) | Simple | 9× (0× to 40×) | What that boulder does to a monster it rolls over, in blows of your weapon. |
 | **Lightning between the wet** (Hands: what ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
 | **Tottering at a brink** (Hands: what ails them) | Simple | 0.55 s (0 s to 2 s) | How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere. |
 | **Shaking yourself out of the ice** (Hands: what ails them) | Simple | 0.1 s (0 s to 0.6 s) | Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out. |

@@ -138,7 +138,7 @@ const HND_KINDS = {
  *  neither is, to h himself. A new word goes into its list here and in DESIGN.md's table */
 const HND_EVENTS = {
   seized: [['m', 'h'], { by: 'any', 'how?': ['hug', 'pin', 'bound', 'foot', 'back', 'jaws', 'gulp'] }],   // taken hold of: a foe by a hero or by another; a hero by a foe, a net, a snare (how)
-  freed: [['m', 'h'], { by: 'any', why: ['let go' /* not words */, 'lost', 'force', 'friend'] }],   // held no more (by: who held): let go, his holder in no state to, broken by himself, by a friend's blow
+  freed: [['m', 'h', 'thing'], { by: 'any', why: ['let go' /* not words */, 'lost', 'force', 'friend'] }],   // held no more (by: who held): let go, his holder in no state to, broken by himself, by a friend's blow (thing: a captive let out of a cell or a cage: 48c-room-book.js)
   hurled: [['m', 'h', 'thing'], { 'by?': 'unit', 'how?': ['heave', 'boot', 'bat', 'shove'], 'ang?': 'n', 'speed?': 'n' }],   // it leaves by's hands, or his boot
   crashed: [['m', 'h', 'thing'], { into: ['wall', 'foe', 'hero', 'thing', 'floor', 'water'], 'who?': 'any', 'by?': 'any', 'k?': 'k', 'ang?': 'n', 'speed?': 'n' }],   // what flies, falls or charges meets something (who: the foe, the hero or the thing; by: who sent it; k: how hard, else worked out from its speed)
   landed: [['m', 'h'], { k: 'k' }],   // on his feet again out of the air: a leap, a line, a back

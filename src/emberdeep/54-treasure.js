@@ -61,7 +61,8 @@ const TRS_KINDS = {
   plain: Object.assign({ items: [1, .35], first: 1, boost: .25, heap: .5, piles: 3, flask: .3 }, TRS_PLAIN),
   barred: { shape: 'trs:barred', ajar: 7, light: '#ffb850', glow: '#ffe9a0', wood: ['#4a3020', '#6e4a32', '#94704e'], iron: ['#3c404e', '#5c6070', '#8a90a2'], items: [2, .35], first: 2, boost: .4, heap: .8, piles: 4, flask: .4, bars: 3, from: 1, share: () => TUNE.chestBarred },
   cursed: { shape: 'trs:cursed', ajar: 12, light: '#b050ff', glow: '#e070ff', wood: ['#241c32', '#3a3048', '#5e5078'], iron: ['#54487a', '#7a6a9a', '#b0a0d8'], items: [3, .4], first: 2, boost: .6, heap: 1.2, piles: 5, flask: .5, from: 2, share: () => TUNE.chestCursed },
-  bites: Object.assign({ items: [2, .4], first: 2, boost: .4, heap: .9, piles: 4, flask: .4, from: 3, share: () => TUNE.chestBites }, TRS_PLAIN)
+  bites: Object.assign({ items: [2, .4], first: 2, boost: .4, heap: .9, piles: 4, flask: .4, from: 3, share: () => TUNE.chestBites }, TRS_PLAIN),
+  vault: Object.assign({ items: [3, .5], first: 2, boost: .7, heap: 2, piles: 7, flask: 1 }, TRS_PLAIN)   // (never dealt, for it has no share: what a sealed room keeps, 48c-room-book.js)
 };
 /** what chest t is to look at and to open: its kind, or cursed, every one of them, by an altar's bargain */
 const TRS_kind = t => TRS_KINDS[ED.L && ED.L.TRS && ED.L.TRS.greed ? 'cursed' : t.what];
