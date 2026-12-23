@@ -31,6 +31,7 @@ for (const [d, v] of [[1, 1], [2, 3], [6, 1], [9, 2]]) {
   check(!none.length && laid.length > 0, `depth ${d}: with the share at nought none rests, else ${laid.length}`, [none.length, laid.length]); check(foes() === bare, `depth ${d}: the same foes, as many and as strong`); if (way !== null) check(X.MKB_reach(L1) === way, `depth ${d}: as much floor is reached`, [way, X.MKB_reach(L1)]);
   const again = said(await visit(d, v)); X.game.setView('topdown'); const other = said(await visit(d, v)); X.game.setView(view); check(JSON.stringify(laid) === JSON.stringify(again), `depth ${d}: the same again`); check(JSON.stringify(laid) === JSON.stringify(other), `depth ${d}: the same for whoever looks from above`);
 }
+for (const [d, v] of [[1, 3], [9, 3]]) { X.TUNE.restShare = 1; const view = X.game.view.id, iso = said(await visit(d, v)); X.game.setView('topdown'); const top = said(await visit(d, v)); X.game.setView(view); X.TUNE.restShare = share; check(iso.length > 4 && JSON.stringify(iso) === JSON.stringify(top), `depth ${d}: nor do its bats, each on a wall that this view shows, move anybody`, iso.filter((q, i) => q !== top[i]).slice(0, 2)); }   // (said's words of each pack)
 { X.TUNE.restShare = 1; const L = await visit(1, 1), n = said(L).length, m = packs(); X.TUNE.restShare = share; check(n > m * .5, `with all of them at rest ${n} of ${m} packs find a place`, [n, m]); }
 
 // ---------- let be, they rest on ----------

@@ -99,7 +99,7 @@ class BST_Crawler {
   L(f, r, z) { const S = this.o.size, a = (1 - this.sq * .4) * S, c = (1 + this.sq) * S, F = this.cfv, R = this.crv, Z = this.czv; f *= a; r *= a; z *= c; return [F[0] * f + R[0] * r + Z[0] * z, F[1] * f + R[1] * r + Z[1] * z, F[2] * f + R[2] * r + Z[2] * z]; }
   update(dt, s) {
     const o = this.o, S = o.size, W = this.W, P = s.pose || {}, dead = s.dead !== undefined && s.dead >= 0;
-    const f0 = this.facing; this.x = s.x; this.y = s.y; this.rootZ = s.z || 0; this.facing = s.facing; this.t += dt; this.dead = dead;
+    const f0 = this.facing; this.x = s.x; this.y = s.y; this.rootZ = s.z || 0; this.facing = s.facing; this.t += dt; this.dead = dead; this.shut = dead || !!P.shut;   // (P.shut: its eyes are out: asleep)
     this.turn = lerp(this.turn, dt > 0 ? clamp(E.angDiff(f0, s.facing) / dt, -14, 14) : 0, Math.min(1, dt * 10));
     const vx = s.vx || 0, vy = s.vy || 0, sp = Math.hypot(vx, vy); this.spd = lerp(this.spd, sp, Math.min(1, dt * 8));
     const lift = (s.lift || 0) + this.rootZ, air = lift > 1.5 && !dead;
@@ -199,8 +199,8 @@ class BST_Crawler {
       const groove = [mk(.4, 0, .9), mk(-.5, 0, .85)]; if (groove[0][2] && sc > 1.3) px.line(G, groove[0][0], groove[0][1], groove[1][0], groove[1][1], T.base.sh);
       for (const [u, v, w, big] of [[.78, -.2, .56, 1], [.78, .2, .56, 1], [.62, -.46, .6, 0], [.62, .46, .6, 0], [.45, -.62, .62, 0], [.45, .62, .62, 0]]) {
         const q = mk(u, v, w); if (!q[2]) continue;
-        const rr = big ? Math.max(.5, sc * .42) : Math.max(.4, sc * .26); px.disc(G, q[0], q[1], rr + (sc > 1.4 ? .6 : 0), '#140a10'); px.glow(G, 1); px.disc(G, q[0], q[1], rr, this.dead ? T.base.deep : C.eye); if (big && rr > .8) px.dot(G, q[0] - .5, q[1] - .6, '#ffffff');
-        glow.push([q[3][0], q[3][1], q[3][2], rr]);
+        const rr = big ? Math.max(.5, sc * .42) : Math.max(.4, sc * .26); px.disc(G, q[0], q[1], rr + (sc > 1.4 ? .6 : 0), '#140a10'); px.glow(G, 1); px.disc(G, q[0], q[1], rr, this.shut ? T.base.deep : C.eye); if (big && rr > .8 && !this.shut) px.dot(G, q[0] - .5, q[1] - .6, '#ffffff');
+        if (!this.shut) glow.push([q[3][0], q[3][1], q[3][2], rr]);
       }
     });
     const fo = W.fang;

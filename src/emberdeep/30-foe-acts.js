@@ -40,7 +40,7 @@
  * 2. WHAT IT WEARS is worked out in one place, foeWears(m), each time its body is posed: rows laid one over the other by rank, each for the bodies it has words for.
  *      def('foeWears', 'afraid', { rank: 50, when: m => !!m.st.fear, rig: (m, s) => ({ pose: 'cheer', expr: 'shout' }), blob: (m, s) => ({ squash: .2, squint: true }) });
  *    when(m): is it on. Then by the kind of its body (m.build), over what it wears so far (s): rig, an E.Humanoid (the words of 18-characters.js' body contract); blob, an E.Blob
- *    ({ squash, squint, look, flap, walk, hang }); crawler ({ crouch, rear, fang, lunge, hurt, curl, dash }, 0 to 1); worm ({ hz, jaw, sway, writhe }); eye ({ look, charge }).
+ *    ({ squash, squint, look, flap, walk, hang }); crawler ({ crouch, rear, fang, lunge, hurt, curl, dash }, 0 to 1; shut: its eyes); worm ({ hz, jaw, sway, writhe }); eye ({ look, charge }).
  *    There are: stagger 10, blow 20, own 30 (what its mind says: m.rigState; a beast's own, m.blobState and m.bp, is the ground it all lies on), act 90. A status goes between 40 and 80.
  *    A new picture is a row, never a branch in animFoe and never a word written into m.rigState from outside its mind.
  *    A NEW KIND OF BODY (a wolf) says its kind, asks foeWears(m) in its update, and gets the words of the rows that have some for it (wolf: (m, s) => words) over its own: bare(m, still) => words, beside

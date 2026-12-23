@@ -123,14 +123,14 @@ try {
 					exact: true,
 				})
 				.click();
-			await key(page, "KeyR");
+			await key(page, "KeyG");
 			assert.deepEqual(await page.evaluate(() => __ed.CONTROL.bindings.right), [
-				"KeyR",
+				"KeyG",
 			]); // (the d-pad no longer moves: the left stick does, the d-pad holds the map, labels, portal and use)
 			await page
 				.getByRole("button", { name: "Move up keyboard / mouse", exact: true })
 				.click();
-			await key(page, "KeyR");
+			await key(page, "KeyG");
 			assert.match(
 				await page.locator("[data-status]").innerText(),
 				/used by Move right/,
@@ -144,9 +144,9 @@ try {
 				__ed.ED.hero.x,
 				__ed.ED.hero.y,
 			]);
-			await page.keyboard.down("KeyR");
+			await page.keyboard.down("KeyG");
 			await page.waitForTimeout(400);
-			await page.keyboard.up("KeyR");
+			await page.keyboard.up("KeyG");
 			const after = await page.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
 			assert.ok(
 				Math.hypot(after[0] - before[0], after[1] - before[1]) > 10,
@@ -154,7 +154,7 @@ try {
 			);
 			await ready(page);
 			assert.ok(
-				await page.evaluate(() => __ed.game.input.map.right.includes("KeyR")),
+				await page.evaluate(() => __ed.game.input.map.right.includes("KeyG")),
 			);
 			await key(page, "Escape");
 			await settingsPage(page, "Controls");
@@ -1111,21 +1111,21 @@ try {
 			assert.match(await status(), /used by Skill 3/);
 			await key(p, "Enter");
 			assert.match(await status(), /reserved/);
-			await key(p, "KeyN");
-			assert.match(await status(), /Saved N/);
-			assert.equal(await potion.textContent(), "N");
-			assert.deepEqual(await p.evaluate(() => [__ed.game.players[1].map.potion.includes("KeyN"), __ed.game.players[1].map.potion.includes("KeyK"), __ed.game.input.map.potion.includes("KeyQ")]), [true, false, true]);
+			await key(p, "Digit8");
+			assert.match(await status(), /Saved 8/);
+			assert.equal(await potion.textContent(), "8");
+			assert.deepEqual(await p.evaluate(() => [__ed.game.players[1].map.potion.includes("Digit8"), __ed.game.players[1].map.potion.includes("KeyK"), __ed.game.input.map.potion.includes("KeyQ")]), [true, false, true]);
 			// kept for the next time, in this seat and in a new depth
 			await p.evaluate(() => { __ed.UI.closeAll(); __ed.descend(1); });
 			await p.waitForFunction(() => __ed.ED.mode === "level");
 			await p.waitForTimeout(500);
-			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("KeyN")), true);
+			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("Digit8")), true);
 			await p.reload();
 			await p.waitForFunction(() => window.__ed?.ED.mode === "title");
 			await p.waitForTimeout(400);
 			await p.evaluate(() => __ed.UI.open("join"));
 			await key(p, "Digit2");
-			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("KeyN")), true);
+			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("Digit8")), true);
 			for (const c of ["Enter", "Space"]) await key(p, c);
 			await p.waitForFunction(() => __ed.ED.mode === "town" && __ed.ED.heroes.length === 2);
 			await p.waitForTimeout(900);

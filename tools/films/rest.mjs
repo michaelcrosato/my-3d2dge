@@ -2,8 +2,8 @@
 // the one on watch; a Warden dragged by the heels, and its bell rung. Usage: node tools/move-film.mjs rest --only fire,cards [--view iso,topdown] [--hero wanderer]
 const R = () => window.__edRest;
 /** a pack of those kinds laid to rest on the widest floor of the depth, and he d from its middle where the way is free the furthest, his face to it */
-const camp = (F, kind, ids, d = 120) => {
-  const { X, ED, h } = F, L = ED.L; ED.foes.length = 0; L.RST = null; let best = [0, 0, -1]; for (let cy = 4; cy < L.h - 4; cy++) for (let cx = 4; cx < L.w - 4; cx++) { const x = (cx + .5) * 16, y = (cy + .5) * 16; let k = 0; for (let a = 0; a < 6.28; a += .5) for (const q of [16, 32, 48, 64, 80]) if (X.botWalkable(L, x + Math.cos(a) * q, y + Math.sin(a) * q)) k++; if (k > best[2]) best = [x, y, k]; }
+const camp = (F, kind, ids, d = 120) => {   // (no chain hangs before it: they are other films')
+  const { X, ED, h } = F, L = ED.L; ED.foes.length = 0; L.RST = null; for (const t of L.things) if (t.kind === 'HNB_chain') t.dead = true; let best = [0, 0, -1]; for (let cy = 4; cy < L.h - 4; cy++) for (let cx = 4; cx < L.w - 4; cx++) { const x = (cx + .5) * 16, y = (cy + .5) * 16; let k = 0; for (let a = 0; a < 6.28; a += .5) for (const q of [16, 32, 48, 64, 80]) if (X.botWalkable(L, x + Math.cos(a) * q, y + Math.sin(a) * q)) k++; if (k > best[2]) best = [x, y, k]; }
   const g = ids.map((id, i) => X.spawnMonster(id, best[0] + i, best[1], { instant: true, level: 1 })); for (const m of g) m.pack = 77; if (!R().lay(g, kind)) throw new Error('no place for ' + kind); const P = F.P = R().of(L).packs[0]; let way = [0, 0]; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; let n = 34; while (n < d && X.botWalkable(L, P.x + Math.cos(a) * n, P.y + Math.sin(a) * n)) n += 5; if (n > way[0]) way = [n, a]; }
   stand(F, P, way[1], Math.min(d, way[0] - 6)); F.tick(30); return P;
 };
