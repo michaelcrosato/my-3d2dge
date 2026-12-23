@@ -132,7 +132,7 @@ function hubCardHero(p) { return (ED.net && (netHero(p.id) || NET_X.seats.find(h
  *  made: DanRig), on a stand-in that carries only what a body reads of a hero; in no list of ED's */
 function hubCardBody(p) {
   const K = HUB_K; let B = K.bodies.get(p.id); if (B) return B;
-  const h = hubCardHero(p), look = heroLook(h), st = { character: h.character, gear: h.gear, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0, woundK: 0, drinkK: 0 }, was = Math.random;
+  const h = hubCardHero(p), look = heroLook(h), st = { character: h.character, gear: h.gear, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0 }, was = Math.random;
   Math.random = HUB.rng('card:body:' + p.id);
   try { st.rig = charRig(st, look, { colors: Object.assign({}, look.colors), seed: HUB.seedOf('card:body:' + p.id) }); } finally { Math.random = was; }
   st.look = look;

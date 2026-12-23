@@ -52,6 +52,8 @@ window.__ed = { PG, TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR
   net: netTools,   // a shared world (98-net.js): its state, its counts, what tests compare
   hands: Object.assign(HND_tools, { show: BOT_SHOW }),   // what a depth holds for hands (17-hands.js), and the show autopilot's count (93-autopilot.js); tools/hands/
   SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV,
+  // one row a move (18-characters.js), what of it another screen shows (24-moves.js, 98-hub.js) and whose the left arm is (20-hero.js); tools/hands/
+  rows: { def, list: ROWS, is: rowIs, step: rowStep, at: rowAt, pose: rowPose, told: hubRigState, holds: MOV_heldRow, paint: MOV_paintHeld, left: heroLeftArm, leftOf: heroLeftOf, leftShare: heroLeftShare, posed: heroPosed, ghost: { body: hubGhostBody, pose: hubPose } },
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
   party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },
     go: depth => descend(depth), end: () => PTY_end(), list: () => ED.heroes.map((h, k) => ({ seat: k, character: h.character, bot: !!h.bot, alive: !!h.alive, dead: !!h.dead, hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), level: h.level, x: Math.round(h.x), y: Math.round(h.y), kills: h.kills || 0, gold: h.gold, bag: h.bag.length })),

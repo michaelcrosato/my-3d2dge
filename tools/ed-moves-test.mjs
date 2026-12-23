@@ -19,8 +19,8 @@
 //      no teeter; walked along a one-lane bridge he balances; his rolls spent and standing, he pants after .4 s
 //      (MOV.stage('pant') too) and not with both rolls back, and after two real rolls the pant lasts .6 s at least, and
 //      none while he drinks; an unaware foe 60 to his right turns his head that way (rig.headYaw) after .3 s, and one
-//      behind a wall does not; nothing of it in the gallery, whose POSES reel loses the moves' rows (fifteen: G-1's
-//      eight, G-2's three, G-3's swim and G-4's three) with the moves off
+//      behind a wall does not; nothing of it in the gallery, whose POSES reel loses the moves' rows (every one with a gallery
+//      entry: def('moves'), 18-characters.js; fifteen are G-1's to G-4's) with the moves off
 //   3. knock (G-2), for each hero: a crushing blow throws him off his feet (z over 3), he lies and gets up in as many
 //      steps as with the moves off (whose z stays 0), and once up he is untouchable for TUNE.hurtInv (h.inv) and blinks
 //      (MOV.alpha .4 and 1 by turns; a steady .7 where the player asks for less motion), then is drawn whole again;
@@ -358,10 +358,10 @@ async function lively() {
     const rows = {};
     for (const q of ['', '&moves=off']) {
       const P = await open('gallery/poses', { query: q });
-      rows[q || 'on'] = await P.page.evaluate(() => { __step(2); return __ed.galItems().length; });
+      rows[q || 'on'] = await P.page.evaluate(() => { __step(2); return __ed.galItems().length; }); rows.said = await P.page.evaluate(() => Object.values(__ed.REG.moves).filter(M => M.gallery).length);
       clean(P.log, 'the POSES reel' + (q ? ' (moves off)' : '')); await P.close();
     }
-    check('the POSES reel: fifteen rows more with the moves on than off (G-1\'s eight, G-2\'s thrown, carry and throw, G-3\'s swim, G-4\'s hang, rope swing and zip line)', rows.on - rows['&moves=off'] === 15, JSON.stringify(rows));
+    check(`the POSES reel: with the moves on every row's entry (${rows.said}: fifteen are 24-moves.js's), with them off none`, rows.on - rows['&moves=off'] === rows.said && rows.said >= 15, JSON.stringify(rows));
   }
 }
 

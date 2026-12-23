@@ -54,6 +54,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `look` | Its Humanoid look under the gear (any `E.Humanoid` option and `colors`); the Echo and paper doll wear it too |
 | `rig(h, look, over)` | Its body: return a custom rig (`over` carries the Echo's spectral colors, for a body that wants them) |
 | `ownLayers: true` | It animates its own dodge, potion and wounds (the Wanderer's layers would bend a Humanoid's joints) |
+| `poses: { row: pose }` | A custom body's own poses for the moves, by the ids of their rows (the hero's moves, below) |
 | `ghostFields: [names]` | The hero's own fields its body reads (Dan: `['brood']`), sent with a 52in1 ghost race's frames so its ghost on the other copies wears them; the body is otherwise posed from its rig state alone (`98-hub.js`) |
 | `clips: false` | No captured clips (a Humanoid hero plays the HERO set's moments by default) |
 | `head`, `r` | How tall it is (bars and effects sit there) and its collision radius (26 and 4.5) |
@@ -96,18 +97,25 @@ What makes a custom body look like it belongs:
 - **Swing on a spring.** A strike's wind-up, sweep and recovery driven through a critically damped spring gathers speed and settles instead of jumping a frame where one phase hands over to the next.
 - Start from the template (`--body custom`), from `CodexRig` in `21-codex.js` (a floating body) or from `DanRig` in `22-char-dan.js` (a beast on reverse-kneed legs with a tail).
 
-**The hero's moves** (`24-moves.js`, Part G of `git show c90d6af:docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own,
-eased in and out like any other (a Humanoid has the engine's, section 17g):
+**The hero's moves** reach every body as words of the rig state: a number, true, a short word.
+Each is one row, `def('moves', id, { ... })`, in the file of whoever made the move; `18-characters.js` ("one row a move") has the manual, the names a pose is made of, and a row to copy.
+A Humanoid wears them by itself (the engine's). For a custom body:
+
+- **It is never still.** Where it has no pose for a move, its body is told the nearest that every body has (the row's `like`: a crouch, a flinch, a sit).
+- **It gets its own as you go**: in its entry, `poses: { cold: { hands: [4, 1, 20], shake: .3 }, vault: [[0, { ... }], [1, { ... }]] }`, by the row's id (`REG.moves` has them all: struck, lie_face, cold, vault, seat ...).
+  A pose says where its parts go, or in `add` what is added to where they are; numbers, keys along the move's number, or a function.
+  Codex's and Dan's, in the rows themselves, are two to look at: the gallery and `npm run character:check -- codex` draw them.
+- **Its update asks for them**, as the template's does: `rowStill` (caught in ice, it is held as it was), then `rowStep`, whose state it goes by from there on; then it lays each pose over the rest,
+  the hands last and never through what they swing on, so that a skill leaves from where it would have (D174). A body that lifts its flask says with which hands (`rowStep`'s sixth argument).
+  `this.names` lists the names it reads: `checkRig` holds every row to them, and tries each on the body, as it stands and in `add`, in a move's row and in an idle's.
+- The first five are the idle's, in the template's entry: `stretch`, `foot_tap`, `teeter` (`rig.drop`: 1 the drop ahead, -1 behind, turned over smoothly), `balance`, `out_of_breath`.
+
+These are the body's own code, for they go by a head's turn, a lip, a rope, a keg or the water (`24-moves.js`); each eased in and out like any other weight:
 
 | Key | When | What it must show |
 |---|---|---|
 | `lookAt` | an unaware foe or a townsperson near him, a glance about, a drop or a bridge to look down at | the head turned there (`MOV_lookYaw(this, s)` and `MOV_lookPitch(this, s)` give the yaw and the pitch), and `this.headYaw` saying how far it is turned now. Only the head: never a hand or the tip, which skills fire from |
-| `stretch` (0..1) | left alone a while | a stretch, the arms or what stands for them up |
-| `tap` (with `pose: 'hips'`) | waiting | impatience: a foot or a hand tapping |
 | `sit`, `doze` (with `sit`) | left alone in town where there is room | down on the floor; dozing, the head down and the eyes dim |
-| `teeter` (1: the drop ahead, -1: behind) | stopped at a pit's edge | swaying over the drop, arms wheeling |
-| `balance` | along a one-lane bridge | arms out wide, tipping one way and the other |
-| `pant` | his rolls spent, standing | out of breath: bent over, heaving |
 | `hold` ([ahead, up, half its width, its height] from the feet, world units) | a powder keg lifted and carried (G-2) | both hands (or what stands for them) at the keg: on its sides while it is low, under it or gripping its foot over the head. The game draws the keg between `hand('L')` and `hand('R')` (`MOV_kegAt`: its foot at the hands' height over the head, its middle there while it is low), so the hands are where it is held, never hidden under it |
 | `toss` (0..1, with `hold`) | the keg thrown | the hands swung from over the head forward and down, the body thrown after them; the keg leaves them at .4 |
 | `down` with `hurt` and `z` over 0 | a crushing blow throws him off his feet (G-2) | the knockdown in the air: a flinch while he flies, flat on his back once he lands (the knockdown's own pose) |
@@ -117,15 +125,14 @@ eased in and out like any other (a Humanoid has the engine's, section 17g):
 | `reach` | about to take one (G-4) | the hands thrown up for it |
 | `air` with `flail` | letting go of a lip, falling into the dark (G-4) | falling: the pose it has in the air does |
 
-`checkRig` holds a body to each: a move that leaves `hipC`, `shC`, `head`, `handL` and `handR` (and the feet, where it has them)
+`checkRig` holds a body to every row, whoever made it: a move that leaves `hipC`, `shC`, `head`, `handL` and `handR` (and the feet, where it has them)
 all within a unit of where the body stands without it is reported (`tap: the body stands as it does without the move: a move it ignores`;
 the tap is measured against hands on hips, a doze against sitting, a balance against walking), so is a swim whose hips are not 3 under idle's (its joints alone may go under the floor:
 the row's `below`), and so are hands more than 3 off the lip or the rope they hold, or hips not 8 under them (`rope swing: its hands are 12.9 off the rope`),
 and so is a head that does not turn for a `lookAt` (`look about: the head does not turn (headYaw ...)`) or a hand or the tip that turns with it (`look about: hand('R') moves with the head`).
-Let an action, a roll or a blow empty the moves' weights at once (the template's and Codex's and Dan's ease out at 30 a second then; a keg's `hold` and `toss` too, once it is gone from the state):
-a skill leaves from the hand, and a pose still easing out would move the shot (D174; a skill pressed during the heave goes off as the throw ends, D175).
-When the side of a `teeter` changes, turn it over smoothly rather than setting it.
-The sheet draws every move's row, and the gallery's POSES reel shows them.
+Let an action, a roll or a blow empty the weights of those that are its own code at once (the template's and Codex's and Dan's ease out at 30 a second then; a keg's `hold` and `toss` too, once it is gone from the state):
+a skill leaves from the hand, and a pose still easing out would move the shot (D174; a skill pressed during the heave goes off as the throw ends, D175). `rowStep` does it for the rows.
+The sheet draws every row, the gallery's POSES reel those with an entry in it, and the character test plays every row's stage.
 The template answers each one minimally; make the answer its own (`docs/CODEX.md`, `docs/DAN.md`).
 
 ## 5. Skills
@@ -147,6 +154,7 @@ a skill that spends a resource of the hero's own says when it is worth casting w
 - every shared skill works with its body, and its Echo has its body;
 - it shows on the paper doll;
 - it drops into a depth, drinks, is knocked down, dies and is revived;
+- it takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum, and every move whose row has a stage (`MOV.stages()`), its hands where they hold;
 - it plays in every view, on the title and in the gallery, and on a phone held upright;
 - the game throws no error and the engine prints no warning.
 

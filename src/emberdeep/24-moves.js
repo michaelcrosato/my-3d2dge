@@ -26,8 +26,8 @@
  * (20-hero.js) every step he is alive: it writes keys into his rig state rs and nothing else (never his place, speed,
  * facing or a world list); busy (an action or a roll) and a flinch send none and start every hold over. The bodies
  * answer every key (the BODY CONTRACT, 18-characters.js: stretch, tap, sit, doze, teeter, balance, pant, lookAt, and
- * headYaw back); checkRig holds every body to them, and a ghost in a 52in1 ghost race wears them (MOV_ghost, 98-hub.js's
- * frame field g). MOV_capeFree: 20-hero.js's cape settling waits while a pose bends a body.
+ * headYaw back). Each move is one row (18-characters.js, one row a move; this file's are below, under THE ROWS): checkRig
+ * holds every body to them, and a ghost in a 52in1 ghost race wears them (MOV_ghost, 98-hub.js's frame field g). MOV_capeFree: 20-hero.js's cape settling waits while a pose bends a body.
  * G-2, knocked off his feet and kegs in hand (behaviours: MOV.applied turns true the first time one changes play):
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
@@ -127,69 +127,21 @@ const MOV = {
    *  noPlace true (?place=off): a level entered from now on has neither, nor anything new for hands to find (17-hands.js): tests */
   ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: qs.get('place') === 'off',
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
-   *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
-   *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
-   *  away, else ahead of him), 'swim' (in the water off the near bank of the level's best crossing, facing the far one:
-   *  MOV.canals()[0]), 'ledge' (come down over the void by the nearest lip: way [dx, dy], the side the drop is on, if it
-   *  matters), 'letgo' (that, and let go of), 'rope' and 'cable' (the level's first, or the way-th: taken from its near
-   *  lip, its high post), 'roll' (the longest launch that ends in a landing roll). -> true, or false where the level has
-   *  none (no pits, no keg, no canal to cross, no rope, line or pad) or no hero */
+   *  drop), 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll' and what other parts bring:
+   *  the stages of the moves' rows (stage: 18-characters.js, one row a move; this file's are below, under THE ROWS). way: which
+   *  of them, where a stage has several (the side a drop is on, the way-th rope). -> true, or false where the level has none
+   *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
-    if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
-    if (name === 'teeter') {
-      const e = MOV_edge(L0, h.x, h.y); if (!e) return false;
-      if (h.act) endAction(h);
-      h.x = e[0]; h.y = e[1]; h.vx = h.vy = 0; h.facing = h.aim = e[2]; h.idleT = 0; game.cam.snap = true;
-      return true;
-    }
-    if (name === 'knock') {   // (the blow's reaction alone: a shove from ahead and the knockdown, as heroReact gives them)
-      if (h.act) endAction(h); h.inv = 0; h.vx = h.vy = 0;
-      h.react({ src: { x: h.x + Math.cos(h.facing) * 12, y: h.y + Math.sin(h.facing) * 12, team: 'foe' }, kb: 200, dmg: 0, amount: 0, knockdown: true });
-      return !!(h.act && h.act.name === 'down');
-    }
-    if (name === 'carry' || name === 'throw') {
-      if (MOV.off) return false;
-      let k = null, bd = 1e9; for (const t of L0.things) if (MOV_kegFree(t)) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd) { bd = d; k = t; } }
-      if (!k) return false;
-      if (h.act) endAction(h); h.dodgeT = 0;
-      // stood beside it (his width and its own and 2 off its side nearest him, on open floor), facing it
-      const a0 = Math.atan2(h.y - k.y, h.x - k.x), d0 = h.r + k.r + 2; let spot = null;
-      for (const da of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const a = a0 + da, x = k.x + Math.cos(a) * d0, y = k.y + Math.sin(a) * d0; if (botWalkable(L0, x, y) && !MOV_solidAt(L0, x, y, h.r, k)) { spot = [x, y]; break; } }
-      if (!spot) return false;
-      h.x = spot[0]; h.y = spot[1]; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(k.y - h.y, k.x - h.x); game.cam.snap = true;
-      if (!MOV_lift(h, k)) return false;
-      if (name === 'throw') { const c = MOV_crowd(h); h.act.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; }
-      return true;
-    }
-    if (name === 'swim') {
-      const c = MOV.off ? null : MOV_canals(L0)[0]; if (!c) return false;
-      if (h.act) endAction(h); h.dodgeT = 0;
-      h.x = c.near[0]; h.y = c.near[1]; h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(c.far[1] - h.y, c.far[0] - h.x); game.cam.snap = true;
-      h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h);
-    }
-    if (name === 'ledge' || name === 'letgo') {   // (come down 6 past the nearest lip, as a roll that falls short)
-      const e = MOV.off ? null : MOV_edge(L0, h.x, h.y, way); if (!e) return false;
-      if (h.act) endAction(h); h.dodgeT = 0; h.slotQ = null; h.dodgeQ = 0;
-      const c = Math.cos(e[2]), s = Math.sin(e[2]), d = h.r + 6.5; h.MOV_safe = [e[0], e[1]]; h.MOV_safeL = L0;
-      h.x = e[0] + c * d; h.y = e[1] + s * d; h.z = 0; h.vx = h.vy = 0; h.facing = h.aim = e[2]; game.cam.snap = true;
-      if (!MOV_catch(h)) { h.x = e[0]; h.y = e[1]; return false; }
-      if (name === 'letgo') h.act.letgo = true; return true;
-    }
-    if (name === 'rope' || name === 'cable') {
-      const V = MOV.off ? null : MOV_place(L0), P = V && (name === 'rope' ? V.ropes : V.cables)[way || 0]; if (!P) return false;
-      const p = name === 'rope' ? P.a : [P.a[0] - P.ux * 9, P.a[1] - P.uy * 9];
-      if (h.act) endAction(h); h.dodgeT = 0; P.rest = P.at = 0; h.x = p[0]; h.y = p[1]; h.vx = h.vy = 0; h.facing = h.aim = P.ang; game.cam.snap = true;
-      return name === 'rope' ? MOV_swing(h, P) : MOV_ride(h, P);
-    }
-    if (name === 'roll') {   // (the level's longest launch that ends in one)
-      let p = null, D = 0; for (const t of L0.MKB_pads || []) { const q = t.to, A = MKB_arc(t, q); if (A.T >= MOV_LONG && A.D > D && MOV_rollOk(L0, q.x, q.y, Math.atan2(q.y - t.y, q.x - t.x))) { D = A.D; p = t; } }
-      if (MOV.off || !p) return false;
-      if (h.act) endAction(h); h.dodgeT = 0; h.x = p.x; h.y = p.y; h.vx = h.vy = 0; game.cam.snap = true; MKB_launchHero(h, p); return true;
-    }
-    return false;
-  }
+    const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
+  },
+  /** every stage there is (what the character test plays: name, depth, act, secs, steps, holds) */
+  stages: () => MOV_stages()
 };
+/** the stages the rows bring: [{ name, on(s): does state s say the row's word, and the stage's own fields }] */
+const MOV_stages = () => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
+/** hero h's action ended, his roll over, at (x, y) at rest facing a, the camera there at once: how a stage begins */
+function MOV_put(h, x, y, a) { if (h.act) endAction(h); h.dodgeT = 0; h.x = x; h.y = y; h.vx = h.vy = 0; if (a !== undefined) h.facing = h.aim = a; game.cam.snap = true; }
 /** is the world point (x, y) over a pit (the void, a chasm's rift): pit-tagged floor with no wall (46-mechanics-a.js's
  *  test, which its block keeps to itself) */
 function MOV_pit(L0, x, y) {
@@ -336,38 +288,112 @@ function MOV_lookPitch(rig, s) {
   const p = MOV_head(rig), tx = Array.isArray(L) ? +L[0] : +L.x, ty = Array.isArray(L) ? +L[1] : +L.y, d = Math.hypot(tx - p[0], ty - p[1]);
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
-/** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3): 1 swimming (value: the stroke), 2 hanging at a lip
- *  (value: its height over his feet), 3 on a rope (value: the angle he hangs at) or, a third value 1, down a line, 4 a keg in his hands (value:
- *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
- *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
- *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
- *  leave the frame's own list (MOV_GHOSTED) */
+/* ---------- the ghosts: a move whose words do not travel by themselves (18-characters.js, one row a move: ghost, held) ---------- */
+/** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race, a shared world's records) for rig state rs: null, or { g: [code, its numbers] of the move he
+ *  is in, the highest rank's that has a ghost, keys: what it carries, which the frame then does not send by name }. head: his height (a lift's share of it) */
 function MOV_ghost(rs, head = 26) {
-  if (!rs || MOV.off) return 0;
-  if (rs.swim) return [1, Math.round(clamp(+rs.stroke || 0, 0, 1) * 100) / 100];
-  if (rs.hang) return [2, Math.round(clamp(+rs.hangZ || 0, 0, 60) * 10) / 10];
-  if (rs.swing !== undefined && rs.swing !== null) { const a = Math.round(clamp(+rs.swing || 0, -1.6, 1.6) * 100) / 100; return rs.swingMove === false ? [3, a, 1] : [3, a]; }
-  if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
-  if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
-  if (rs.balance) return [8];
-  if (rs.pant) return [6];
-  if (rs.sit) return rs.doze ? [7, 1] : [7];
-  return 0;
+  if (!rs || MOV.off) return null;
+  for (let i = ROWS.length - 1; i >= 0; i--) { const M = ROWS[i], G = M.ghost; if (!G || rowIs(M, rs) === null) continue; const l = rs[G.keys[0]], v = G.pack ? G.pack(rs, head) : Array.isArray(l) ? l.slice(0, 8).map(n => Math.round((+n || 0) * 100) / 100) : []; if (v) return { g: [G.code || M.id, ...v], keys: G.keys }; }
+  return null;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room', 'hang', 'hangZ', 'swing', 'swingMove']);
-/** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
- *  or a code this build does not know. head: the ghost's character's height (a keg's lift); at: where it is and faces
- *  ({ x, y, facing }: how near the banks are to a swimmer, MOV_room, read off this copy's own level) */
+/** does some move's g carry this key of the rig state? */
+const MOV_ghosted = k => { if (MOV_ghosted.n !== ROWS.length) { MOV_ghosted.n = ROWS.length; MOV_ghosted.keys = new Set(ROWS.flatMap(M => (M.ghost ? M.ghost.keys : []))); } return MOV_ghosted.keys.has(k); };
+/** a frame's g as rig-state keys for the ghost's body (only its row's, only numbers: it came from another copy); {} for 0 or a move this build does not
+ *  know. head: the ghost's character's height (a keg's lift); at: where it is and faces ({ x, y, facing }) */
 function MOV_unghost(g, head = 26, at = null) {
-  if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
-  const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
-  if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
-  if (g[0] === 2) return { hang: true, hangZ: clamp(v, 0, 60) };
-  if (g[0] === 3) return g[2] === 1 ? { swing: clamp(v, -1.6, 1.6), swingMove: false } : { swing: clamp(v, -1.6, 1.6) };
-  if (g[0] === 1) return { swim: true, afloat: true, stroke: clamp(v, 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined };
-  return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
+  if (MOV.off || !Array.isArray(g)) return {};
+  const M = ROWS.find(q => q.ghost && (q.ghost.code || q.id) === g[0]); if (!M) return {};
+  const v = g.slice(1, 9).map(n => (typeof n === 'number' && isFinite(n) ? n : 0)), k = M.ghost.keys[0]; return M.ghost.open ? M.ghost.open(v, head, at) : { [k]: v.length ? v : true };
 }
+/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null */
+const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null) return ROWS[i]; return null; };
+/** has it something in them that the other screens paint? */
+const MOV_holds = s => !!(MOV_heldRow(s) || {}).held;
+/** what a ghost, or another player's hero in a shared world, has in its hands (98-hub.js hubGhostPaint, 98-net.js: its own canvas, its feet at (ox, oy)), for
+ *  its state s -> the rectangle it painted [x, y, w, h] in that canvas, or null. The row that says what it is paints it (held; its o.race is
+ *  false in a shared world, where the thing itself may be there) */
+function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
+  const M = MOV.off || !s ? null : MOV_heldRow(s); if (!M || !M.held) return null;
+  const to = p => { const q = view.p(p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0)); return [ox + q[0], oy + q[1]]; }, [x, y] = to(s.hold ? MOV_kegAt(rig, s, head) : rig.hand('R'));
+  return M.held(g, x, y, { rig, s, view, zoom: view.zoom || 1, head, v: rowIs(M, s), race: !ED.net, to }) || null;
+}
+
+/* ---------- THE ROWS of this file (18-characters.js, one row a move): what the bodies show, the ghosts wear, the gallery's POSES reel plays and MOV.stage
+ * begins. The idle's (rank 0) have their poses here; those whose numbers go by a lip, a rope, a keg or the water are the rigs' own (21-codex.js,
+ * 22-char-dan.js). Their words are lines of 92-gallery.lines.json ---------- */
+def('moves', 'look_about', { word: 'lookAt', look: true, state: { lookAt: { yaw: .9, pitch: 0 } }, gallery: t => ({ lookAt: { yaw: 1.1 * Math.sin(t * 1.2), pitch: .15 * Math.sin(t * .7) } }) });
+def('moves', 'stretch', { rank: 0, gives: 'all', rate: 6, state: { stretch: 1 }, gallery: t => ({ stretch: E.ease.inOut(clamp(1.5 - 1.5 * Math.cos(t * 1.4), 0, 1)) }),
+  codex: { hands: [0, 10.5, 32.5], quill: [.1, .3, 1], palm: [.1, -.3, 1], gripL: 0, add: { z: 1.2, wide: .7, shut: -.25, nod: -.3, leaves: [0, 1.5, 0] } },   // (both gauntlets high, the covers fanned wide, the mask tipped back)
+  dan: { arms: [.5, 7, 9.5, 72, 55], add: { z: 1, tilt: [-30 * E.DEG, 0], nod: -.45 } } });   // (raised high and wide)
+def('moves', 'foot_tap', { word: 'tap', rank: 0, gives: 'all', rate: 6, state: { pose: 'hips', tap: true }, vs: { pose: 'hips' }, gallery: { pose: 'hips', tap: true },
+  codex: (x, t, s, rig) => ({ R: [3.2, 6.6, 19.4 + 1.4 * Math.max(0, Math.sin(rig.t * 8.5))], quill: [.6, .1, -.8] }),   // (the right gauntlet drums on the cover, the quill turned down out of the way)
+  dan: (x, t, s, rig) => ({ idle: 1, arms: [5, -1.2, -1.5, 38, -62, .9], add: { nod: -.1, footR: [.8, 0, Math.max(0, Math.sin(rig.t * 8.5)) * 1.6] } }) });   // (its scythes folded across its chest, a talon tapping)
+def('moves', 'sit', { rank: 0, state: { sit: true }, secs: 1, gallery: { sit: true },
+  ghost: { code: 7, keys: ['sit', 'doze'], pack: s => (s.doze ? [1] : []), open: v => ({ sit: true, doze: v[0] === 1 }) } });   // (1: dozing)
+def('moves', 'doze', { rank: 0, state: { sit: true, doze: true }, secs: 1.5, vs: { sit: true }, gallery: { sit: true, doze: true } });
+def('moves', 'teeter', { rank: 0, gives: 'all', rate: { codex: 7, dan: [7, 6] }, state: { teeter: 1, expr: 'shout' }, gallery: { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } },
+  step(rig, s, dt) { rig.drop = s.teeter ? approach(rig.drop || 1, s.teeter < 0 ? -1 : 1, dt * 6) : rig.drop || 1; rig.wheel = (rig.wheel || 0) + dt * rig.drop; },   // (the drop, 1 ahead, -1 behind, turned over smoothly, and the arms' wheeling with it)
+  codex(x, t, s, rig) { const d = rig.drop, a = rig.wheel * 9, k = rig.t; return { L: [4 + 5 * Math.cos(a), 12.5, 25 + 5 * Math.sin(a)], R: [4 + 5 * Math.cos(a + 2.5), 12.5, 25 + 5 * Math.sin(a + 2.5)], palm: [.2, -.6, .7], gripL: 0, add: { tilt: [d * (.3 + .08 * Math.sin(k * 10)), .1 * Math.sin(k * 7)], wide: .25 } }; },   // (it pitches out over the drop, or back from it, its gauntlets wheeling)
+  dan(x, t, s, rig) { const d = rig.drop, k = rig.t, arm = a => [1 + 3 * Math.cos(a), 8, 3 + 3 * Math.sin(a), 30 + 25 * Math.sin(a), 70]; return { armR: arm(rig.wheel * 8), armL: arm(rig.wheel * 8 + 2.5), add: { z: 1.2, at: [-1.5 * d, Math.sin(k * 6) * .8], tilt: [(-22 + 6 * Math.sin(k * 7)) * E.DEG, 0], tail: [0, 0, 1] } }; },   // (spread, wheeling, its tail lashing)
+  ghost: { code: 5, keys: ['teeter'], pack: s => [s.teeter < 0 ? -1 : 1], open: v => ({ teeter: v[0] < 0 ? -1 : 1, expr: 'shout' }) },
+  stage: { depth: 3, secs: 1.2, begin(h, L0) { const e = MOV_edge(L0, h.x, h.y); if (!e) return false; MOV_put(h, e[0], e[1], e[2]); h.idleT = 0; return true; } } });   // (stood at the nearest pit's edge, facing the drop)
+def('moves', 'balance', { rank: 0, gives: 'all', rate: 6, state: { balance: true, vx: 30 }, vs: { vx: 30 }, gallery: { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } },
+  codex(x, t, s, rig) { const k = Math.sin(rig.t * 1.3) * .2 + Math.sin(rig.t * 2.9) * .06; return { L: [2, 16.5, 25 + k * 10], R: [2, 16.5, 25 - k * 10], palm: [.2, -.6, .7], gripL: 0, add: { tilt: [0, k * .5] } }; },   // (out wide, tipping one way and the other)
+  dan(x, t, s, rig) { const k = Math.sin(rig.t * 1.3) * .2 + Math.sin(rig.t * 2.9) * .06; return { armL: [.5, 10.5, -k * 8, -8 - k * 30, 92], armR: [.5, 10.5, k * 8, -8 + k * 30, 92] }; },
+  ghost: { code: 8, keys: ['balance'], open: () => ({ balance: true }) } });
+def('moves', 'out_of_breath', { word: 'pant', rank: 0, gives: 'all', rate: 4, state: { pant: true }, secs: .8, gallery: { pant: true },
+  codex(x, t, s, rig) { const k = rig.t, b = Math.sin(k * 5); return { L: [5.5, 7.5, 16 + .6 * b], R: [5.5, 7.5, 16 + .6 * Math.sin(k * 5 + .4)], add: { z: -3 + .7 * b, tilt: [.28, 0], nod: .35, shut: .12 + .1 * Math.sin(k * 16), leaves: [0, 2, 0] } }; },   // (sagged low, the hands hanging, the covers riffling, the leaves in a hurry)
+  dan: (x, t, s, rig) => ({ arms: [3, 3.2, -8.5, -80, 12], add: { z: -1.4, tilt: [15 * E.DEG, 0], nod: .5, heave: 1, jaw: .45 + .25 * Math.sin(rig.t * 6) } }),   // (its scythes hanging, their tips near the floor, its maw open)
+  ghost: { code: 6, keys: ['pant'], open: () => ({ pant: true }) },
+  stage: { name: 'pant', depth: 1, secs: 1.4, begin(h) { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; } } });   // (his rolls spent)
+// G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
+def('moves', 'thrown', { when: s => s.down && s.hurt && s.z > 0, state: { down: 1, hurt: true, z: 8 }, secs: .3,
+  gallery: t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; },
+  stage: { name: 'knock', depth: 1, act: 'down', secs: 1.6, begin(h) {   // (a crushing blow from ahead, no damage, under DEV.god too: a shove and the knockdown, as heroReact gives them)
+    if (h.act) endAction(h); h.inv = 0; h.vx = h.vy = 0; h.react({ src: { x: h.x + Math.cos(h.facing) * 12, y: h.y + Math.sin(h.facing) * 12, team: 'foe' }, kb: 200, dmg: 0, amount: 0, knockdown: true }); return !!(h.act && h.act.name === 'down'); } } });
+def('moves', 'carry', { word: 'hold', state: { hold: [.5, 30, 5, 12] }, gallery: () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 }), held: MOV_paintKeg,
+  // [the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head], and for a thing that is not a keg's size half its width and its height
+  ghost: { code: 4, keys: ['hold', 'toss'],
+    pack(s, head) { const H = s.hold, v = s.toss > 0 ? Math.round(clamp(s.toss, 0, 1) * 100) / 100 : Math.round((clamp(H[1] / (head + 4), 0, 1) - 1) * 100) / 100; return H[2] === MOV_KEG.hw && H[3] === MOV_KEG.th ? [v] : [v, hubRound(H[2]), hubRound(H[3])]; },
+    open([v, hw, th], head) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4, w = [hw > 0 ? Math.min(hw, 20) : MOV_KEG.hw, th > 0 ? Math.min(th, 60) : MOV_KEG.th]; return v > 0 ? { hold: [.5, up, ...w], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, ...w] }; } },
+  stage: { begin(h, L0) {   // (stood by the nearest unlit keg, his width and its own and 2 off its side nearest him, on open floor, facing it, and lifting it)
+    if (MOV.off) return false;
+    let k = null, bd = 1e9; for (const t of L0.things) if (MOV_kegFree(t)) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd) { bd = d; k = t; } }
+    if (!k) return false;
+    const a0 = Math.atan2(h.y - k.y, h.x - k.x), d0 = h.r + k.r + 2; let spot = null; if (h.act) endAction(h); h.dodgeT = 0;
+    for (const da of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const a = a0 + da, x = k.x + Math.cos(a) * d0, y = k.y + Math.sin(a) * d0; if (botWalkable(L0, x, y) && !MOV_solidAt(L0, x, y, h.r, k)) { spot = [x, y]; break; } }
+    if (!spot) return false;
+    MOV_put(h, spot[0], spot[1], Math.atan2(k.y - spot[1], k.x - spot[0])); return MOV_lift(h, k); } } });
+def('moves', 'throw', { word: 'toss', state: { hold: [.5, 30, 5, 12], toss: .6 }, secs: .3, vs: { hold: [.5, 30, 5, 12] },
+  gallery: t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; },
+  stage: { depth: 1, act: 'MOV_carry' /* not words */, secs: 1.4, begin(h) {   // (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow away, else ahead of him)
+    if (!MOV.stage('carry')) return false; const c = MOV_crowd(h); h.act.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; return true; } } });
+// G-3: swimming, going ahead at his stroke; in the gallery on the spot, his strokes quickening and easing (galPool draws the water)
+def('moves', 'swim', { state: { swim: true, afloat: true, stroke: .6, vx: 40 }, below: true, sunk: 3, gallery: t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) }),
+  ghost: { code: 1, keys: ['swim', 'afloat', 'stroke', 'room'], pack: s => [Math.round(clamp(+s.stroke || 0, 0, 1) * 100) / 100], open: (v, head, at) => ({ swim: true, afloat: true, stroke: clamp(v[0], 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined }) },   // (the stroke; how near the banks are, MOV_room, is read off this copy's own level)
+  stage: { begin(h, L0) {   // (in the water off the near bank of the level's best crossing, MOV.canals()[0], facing the far one)
+    const c = MOV.off ? null : MOV_canals(L0)[0]; if (!c) return false;
+    MOV_put(h, c.near[0], c.near[1], Math.atan2(c.far[1] - c.near[1], c.far[0] - c.near[0])); h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h); } } });
+// G-4: the void: hanging at a lip, on a rope, down a line (galGrip draws what he holds), and the roll out of a long landing, which is the engine's
+{ const over = (h, L0, way) => {   // (come down 6 past the nearest lip, as a roll that falls short; way [dx, dy]: the side the drop is on)
+    const e = MOV.off ? null : MOV_edge(L0, h.x, h.y, way); if (!e) return false;
+    if (h.act) endAction(h); h.dodgeT = 0; h.slotQ = null; h.dodgeQ = 0; const c = Math.cos(e[2]), n = Math.sin(e[2]), d = h.r + 6.5; h.MOV_safe = [e[0], e[1]]; h.MOV_safeL = L0;
+    MOV_put(h, e[0] + c * d, e[1] + n * d, e[2]); h.z = 0; if (!MOV_catch(h)) { h.x = e[0]; h.y = e[1]; return false; } return true; };
+  const line = (kind, begin) => (h, L0, way) => { const V = MOV.off ? null : MOV_place(L0), P0 = V && V[kind][way || 0]; if (!P0) return false; const p = kind === 'ropes' ? P0.a : [P0.a[0] - P0.ux * 9, P0.a[1] - P0.uy * 9]; MOV_put(h, p[0], p[1], P0.ang); P0.rest = P0.at = 0; return begin(h, P0); };   // (the level's first, or the way-th, taken from its near lip, its high post)
+  const rope = (s, rig, head) => ({ up: MOV_gripOf(rig, head), on: true, under: 8, what: 'rope (over its place, ' /* not words: checkRig's report */ + MOV_gripOf(rig, head) + ' up: gripZ)' /* not words */ });
+  def('moves', 'hang', { state: { hang: true, hangZ: 26 }, secs: .5, grip: s => ({ up: s.hangZ, under: 8, what: 'lip it hangs from (hangZ ' /* not words: checkRig's report */ + s.hangZ + ')' }),
+    gallery: t => ({ hang: true, hangZ: GAL_up() - 4, z: 6, expr: 'wince', facing: Math.atan2(-game.view.fy, -game.view.fx) + .5 * Math.sin(t * .6) }),
+    ghost: { code: 2, keys: ['hang', 'hangZ'], pack: s => [Math.round(clamp(+s.hangZ || 0, 0, 60) * 10) / 10], open: v => ({ hang: true, hangZ: clamp(v[0], 0, 60) }) },   // (its height over his feet)
+    stage: [{ name: 'ledge', depth: 3, act: 'MOV_hang' /* not words */, holds: (h, a) => (a.part === 'hang' ? 0 : null), begin: over },
+      { name: 'letgo', depth: 3, act: 'MOV_hang' /* not words */, holds: (h, a) => (a.part === 'hang' ? 0 : null), begin(h, L0, way) { if (!over(h, L0, way)) return false; h.act.letgo = true; return true; } }] });   // (that, and let go of)
+  def('moves', 'rope_swing', { when: s => s.swing !== undefined && s.swing !== null, state: { swing: .8 }, secs: .5, grip: rope, gallery: t => ({ swing: .55 * Math.sin(t * 2.4), z: 8 }),
+    ghost: { code: 3, keys: ['swing', 'swingMove'], pack(s) { const a = Math.round(clamp(+s.swing || 0, -1.6, 1.6) * 100) / 100; return s.swingMove === false ? [a, 1] : [a]; }, open: v => (v[1] === 1 ? { swing: clamp(v[0], -1.6, 1.6), swingMove: false } : { swing: clamp(v[0], -1.6, 1.6) }) },   // (the angle he hangs at; 1: down a line)
+    stage: { name: 'rope', depth: 3, act: 'MOV_rope' /* not words */, holds: (h, a) => (a.part === 'swing' ? a.rope.H - (a.rope.H - 2 - a.grip) * Math.cos(a.rope.th) : null), begin: line('ropes', (h, R0) => MOV_swing(h, R0)) } });
+  def('moves', 'zip_line', { when: s => s.swing !== undefined && s.swing !== null && s.swingMove === false, state: { swing: -.3, swingMove: false, vx: 120 }, secs: .5, vs: { vx: 120 }, grip: rope, gallery: t => ({ swing: -.3 + .04 * Math.sin(t * 5), swingMove: false, z: 8, expr: 'shout' }),
+    stage: { name: 'cable', depth: 13, act: 'MOV_cable' /* not words */, holds: (h, a) => (a.part === 'slide' ? h.z + a.grip : null), begin: line('cables', (h, C) => MOV_ride(h, C)) } });
+  def('moves', 'landing_roll', { stage: { name: 'roll', depth: 13, act: 'MOV_roll' /* not words */, secs: 3.2, steps: 15, begin(h, L0) {   // (the level's longest launch that ends in one)
+    let p = null, D = 0; for (const t of L0.MKB_pads || []) { const q = t.to, A = MKB_arc(t, q); if (A.T >= MOV_LONG && A.D > D && MOV_rollOk(L0, q.x, q.y, Math.atan2(q.y - t.y, q.x - t.x))) { D = A.D; p = t; } }
+    if (MOV.off || !p) return false; MOV_put(h, p.x, p.y); MKB_launchHero(h, p); return true; } } }); }
 
 /* ---------- G-2: knocked off his feet ---------- */
 /** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
@@ -570,14 +596,11 @@ function MOV_drawHeld(r, h, a) {
   const g = clamp((a.t - MOV_KEG.grab + .04) / .08, 0, 1), p = MOV_kegAt(h.rig, a.rig, h.head);
   MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v);
 }
-/** a keg in a ghost's hands (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), for its state s -> the
- *  rectangle it painted [x, y, w, h] in that canvas, or null (none held, or past the heave's release) */
-function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
-  if (MOV.off || !s || !s.hold || s.toss >= MOV_KEG.out) return null;
-  const p = MOV_kegAt(rig, s, head), o = [p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0)], v = view.p(o[0], o[1], o[2]), zm = view.zoom || 1;
-  const pr = E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * zm }); if (!pr) return null;
-  const spr = pr.frames[0], x = Math.round(ox + v[0]) - Math.floor(spr.w / 2), y = Math.round(oy + v[1]) - spr.h; px.sprite(g, spr, x, y, false);
-  return [x, y, spr.w, spr.h];
+/** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
+function MOV_paintKeg(g, x, y, o) {
+  const pr = o.s.toss >= MOV_KEG.out ? null : E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * o.zoom }); if (!pr) return null;
+  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false);
+  return [x0, y0, spr.w, spr.h];
 }
 
 /* ---------- G-3: swimming ---------- */
@@ -1215,7 +1238,7 @@ function MOV_heroDraw(h, r) {
     const [x, y] = MOV_landAt(h, a.throwAt || MOV_aim(h)), p = game.reduceMotion ? 1 : 1 + .15 * Math.sin(game.time * 6);   // (a keg's width, breathing; still where the player asks for less motion)
     r.decal(() => { r.groundRing(x, y, 7 * p, '#ffd36a', .75); r.groundRing(x, y, 2.5, '#ffd36a', .55); }, { emissive: .5 });
   }
-  if (h && ED.mode === 'gallery' && h.rigState && h.rigState.hold && !(h.rigState.toss >= MOV_KEG.out) && h.rig) {   // (the POSES reel's carry and throw: on the floor ahead until his hands have it; gone where a throw lets go)
+  if (h && ED.mode === 'gallery' && h.rigState && h.rigState.hold && (MOV_heldRow(h.rigState) || {}).held === MOV_paintKeg && !(h.rigState.toss >= MOV_KEG.out) && h.rig) {   // (the POSES reel's carry and throw: on the floor ahead until his hands have it; gone where a throw lets go)
     const s = h.rigState, p = MOV_kegAt(h.rig, s, h.head), g = clamp(s.hold[1] / ((h.head || 26) + 4) / .15, 0, 1), f = s.facing || 0;
     MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
   }

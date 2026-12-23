@@ -385,7 +385,7 @@ function netPose(m) {
   const b = m.blobState, s = m.rigState;
   if (m.blob) return b ? [netR2(b.squash || 0), b.squint ? 1 : 0, netR1(b.flap || 0), netField(b.walk) || 0, netField(b.hang) || 0] : 0;
   if (!s) return 0;
-  let o = 0; for (const k in s) { const v = s[k], n = HUB_RS[k] || k; if (HUB_OWN.has(k) || v === null || v === undefined || v === false) continue; const w = v === true ? 1 : typeof v === 'number' && isFinite(v) ? netR2(v) : typeof v === 'string' ? v.slice(0, 16) : undefined; if (w !== undefined) (o || (o = {}))[n] = w; }
+  let o = 0; for (const k in s) { const v = s[k], n = HUB_RS[k] || k; if (HUB_OWN.has(k) || v === null || v === undefined || v === false) continue; const w = v === true ? 1 : typeof v === 'number' && isFinite(v) ? netR2(v) || Math.sign(v) / 100 : typeof v === 'string' ? v.slice(0, 16) : undefined; if (w !== undefined) (o || (o = {}))[n] = w; }
   if (s.attack && s.attack.spec) (o || (o = {})).m = hubSpec(s.attack.spec);
   return o;
 }
@@ -928,6 +928,7 @@ function netHeroPut(h, r, dt) {
   if (!(h.act && h.act.skill)) h.aim = h.facing;
   if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; if (h.act.atUse) { h.act.k = clamp(netNum(r.uk), 0, 1); if (h.act.keep) h.act.atUse.at = h.act.k; } }
   h.drawExtra = rs.hold || rs.hang || rs.swing !== undefined ? (g, ox, oy, view) => { MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head); MOV_paintVoid(g, h.rig, ox, oy, view, rs); } : undefined;
+  if (!h.drawExtra && MOV_holds(rs)) h.drawExtra = (g, ox, oy, view) => MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head);   // (what a move's row says is in his hands: 18-characters.js)
 }
 /** another player's cast, run here: the skill's own code on his body, with his rank, rune, aim and reach as the host had them */
 function netCast(h, d) {
@@ -1131,5 +1132,5 @@ const NET_ALONE = {
   onDie: true        // what an affix adds to a fallen elite: the nova or the blast itself is a maker's
 };
 Object.assign(NET_ALONE, HND_FILED.alone); HND.shut = true;
-const netTools = { X: NET_X, W: NET, THING: NET_THING, MECH: NET_MECH, MAKERS: NET_MAKERS, ALLY: NET_ALLY, DID: NET_DID, use: netUseRef, useOf: netUseOf, print: netPrint, hash: netHash, replays: netReplays, purity: netPurity, census: netCensus, own: netOwn, hero: netHero, finish: netFinish, sayCast: netSayCast, fair: netKitFair, lend: NET_LEND,
+const netTools = { X: NET_X, W: NET, THING: NET_THING, MECH: NET_MECH, MAKERS: NET_MAKERS, ALLY: NET_ALLY, DID: NET_DID, use: netUseRef, useOf: netUseOf, print: netPrint, hash: netHash, replays: netReplays, purity: netPurity, census: netCensus, own: netOwn, hero: netHero, foePose: netPose, finish: netFinish, sayCast: netSayCast, fair: netKitFair, lend: NET_LEND,
   get epoch() { return NET.epoch; }, get stats() { return NET.stats; }, get now() { return NET.now; }, get what() { return ED.net; }, get log() { return NET_X.log; } };
