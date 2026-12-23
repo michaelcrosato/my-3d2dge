@@ -43,7 +43,7 @@ await go(3, true);
 }
 
 // ---------- a guest in a cart ----------
-await go(8);
+const ring = all.map(X => X.REG.layouts.line); for (const X of all) X.REG.layouts.line = X.REG.layouts.halls; await go(8);   // (the short lines of other mines first: a ride there has an end)
 {
   const [hc, ac, bc] = all.map(X => D(X).carts()[0]), d = D(A).railWays(A.ED.L, ac.i, null)[0], [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d]; let sx = ac.x - b * 15, sy = ac.y + a * 15; if (!A.botWalkable(A.ED.L, sx, sy)) { sx = ac.x + b * 15; sy = ac.y - a * 15; } await put(sx, sy); await watch(sx, sy); const x0 = ac.x, y0 = ac.y, foe = still(H.spawnMonster('husk', hc.x + a * 90, hc.y + b * 90, { instant: true })); foe.hp = foe.maxHp = 1e4; await run(.3); const says = A.UI.prompt;
   await tap(); await run(.1); const quick = own().act && own().act.name; await wait(() => ac.v > 60, 2); let inB = 0, n = 0; const until = wait(() => !own().act || own().act.name !== 'HNB_ride', 12); for (let k = 0; k < 9; k++) { await run(.1); if (own().act && own().act.name === 'HNB_ride') { n++; if (bc.rider === his(B) && Math.hypot(his(B).x - bc.x, his(B).y - bc.y) < 26) inB++; } } await until; await run(1); await watch(own().x, own().y); await run(2);   // (a copy is told of what is near its hero: the third goes after them)
@@ -51,10 +51,16 @@ await go(8);
   check(Math.hypot(ac.x - x0, ac.y - y0) > 60 && near([hc, ac, bc].map(c => [c.x, c.y]), 6) && near([own(), his(H), his(B)].map(h => [h.x, h.y]), 12) && !own().act && A.botWalkable(A.ED.L, own().x, own().y) && !hc.rider && !bc.rider, 'at the end the cart and he are where they are on all three', [[hc, ac, bc].map(c => [c.x | 0, c.y | 0]), [own(), his(H), his(B)].map(h => [h.x | 0, h.y | 0])]);
 }
 
-{   // (he rides again, and leaps off in the middle of the line: each copy finds where he comes down for itself)
+all.forEach((X, i) => { X.REG.layouts.line = ring[i]; }); await go(3); await go(8);
+{   // (on the ring of the mine, which has none: he leaps off in the middle of it, and comes down on every copy where he does on his own)
   const spots = []; for (let k = 0; k < 4; k++) { const [hc, ac] = [H, A].map(X => D(X).carts()[k % D(X).carts().length]), d = D(A).railWays(A.ED.L, ac.i, null)[0]; if (d === undefined || D(A).railRun(A.ED.L, ac.i, d) < 8) continue; const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d]; let sx = ac.x - b * 15, sy = ac.y + a * 15; if (!A.botWalkable(A.ED.L, sx, sy)) { sx = ac.x + b * 15; sy = ac.y - a * 15; } if (!A.botWalkable(A.ED.L, sx, sy)) continue;
     own().dodges = his(H).dodges = 2; await put(sx, sy); await watch(sx, sy); await tap(); await wait(() => own().act && own().act.name === 'HNB_ride' && ac.v > 150, 2); if (!own().act || own().act.name !== 'HNB_ride') continue; await tap('Space'); const at = own().act && own().act.name; await wait(() => !own().act, 3); await run(1.2); await watch(own().x, own().y); await run(1.5); spots.push([at, Math.round(Math.hypot(own().x - his(H).x, own().y - his(H).y)), Math.round(Math.hypot(own().x - his(B).x, own().y - his(B).y)), A.botWalkable(A.ED.L, own().x, own().y) && H.botWalkable(H.ED.L, his(H).x, his(H).y), !hc.rider && !ac.rider]); }
   check(spots.length > 1 && spots.every(q => q[0] === 'HNB_leap' && q[1] < 14 && q[2] < 14 && q[3] && q[4]), 'a guest who leaps off is where he is on all three, on open floor, and the cart is nobody\'s', spots); note(`${spots.length} leaps by a guest, ${Math.max(...spots.map(q => q[1]))} units apart at the most`);
+}
+await go(3); await go(8);
+{   // (and once round it, nothing pressed: the cart brakes at its station, and he steps down there, by his own copy and by the host's hero of him alike)
+  const [hc, ac, bc] = all.map(X => D(X).carts()[0]), i0 = ac.i, d = D(A).railWays(A.ED.L, i0, null)[0], [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d]; let sx = ac.x - b * 15, sy = ac.y + a * 15; if (!A.botWalkable(A.ED.L, sx, sy)) { sx = ac.x + b * 15; sy = ac.y - a * 15; } await put(sx, sy); await watch(sx, sy); await tap(); await wait(() => own().act && own().act.name === 'HNB_ride', 2); const on = !!own().act; await wait(() => !own().act || own().act.name !== 'HNB_ride', 20); const out = own().act && own().act.name; await run(.7); const hot = [hc, ac, bc].map(c => c.hot > 0); await run(1);
+  check(on && out === 'HNB_steps' && [hc, ac, bc].every(c => c.i === i0 && !c.rider) && near([hc, ac, bc].map(c => [c.x, c.y]), 6) && hot.every(Boolean) && near([own(), his(H), his(B)].map(h => [h.x, h.y]), 14) && all.every(X => { const h = X === A ? own() : his(X); return X.ED.L.map.floorAt(h.x, h.y) === 'boards'; }), 'once round the ring a guest\'s cart stands at its station again on all three, its brakes hot, and he on the platform', [on, out, [hc, ac, bc].map(c => [c.i === i0, c.x | 0, c.y | 0, !!c.rider]), hot, [own(), his(H), his(B)].map(h => [h.x | 0, h.y | 0])]);
 }
 
 // ---------- a guest round a chain, and a guest at a ring ----------

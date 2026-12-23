@@ -27,6 +27,7 @@ function MKB_spot(L0, R, o = {}) {
   for (let k = 0, found = 0; k < 24 && found < (o.near ? 6 : 1); k++) {
     const p = L0.randomFloor(R, { room: o.room, edge: o.edge === undefined ? 1 : o.edge, minStart: ms, minExit: mx });
     if (Math.hypot(p[0] - L0.start.x, p[1] - L0.start.y) < ms || (L0.exit && Math.hypot(p[0] - L0.exit.x, p[1] - L0.exit.y) < mx)) continue;   // randomFloor's fallback
+    if (WLD_bare(L0, p[0], p[1])) continue;   // (a floor that must stay bare: 52a-shapes.js)
     // big things (time wells) keep clear of each other and of ward circles; small things keep off a big thing's hub, and a
     // big one keeps its hub clear of them (a nest or a pylon may stand under a dome, never on its clock face's centre)
     if (L0.things.some(t => { if (t.dead || t.mark) return false; const d = Math.hypot(t.x - p[0], t.y - p[1]); return t.MKB_big ? d < (o.big ? t.r : 0) + rr + gap : t.kind === 'ward' ? d < t.r + rr + gap : d < (o.big ? (t.r || 5) + 16 : (t.r || 5) + rr + gap); })) continue;
@@ -80,11 +81,13 @@ def('mechanics', 'timewell', { name: TX('mech.timewell.name'), title: TX('mech.t
     px.line(g, cx, cy, cx, cy - 3.6 * s, '#fff0c0'); px.line(g, cx, cy, cx + 2.6 * s, cy + 1.2 * s, B.hi); px.dot(g, cx, cy, '#ffffff');
   },
   place(L0, R) {
+    const well = (x, y, rad) => addThing(L0, { kind: 'MKB_well' /* not words */, MKB_big: true, x, y, r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false });
+    if (L0.plan && L0.plan.wells) { for (const q of L0.plan.wells.slice(0, L0.mechs && L0.mechs.length > 1 ? 3 : 9)) well(q.at[0] * T16, q.at[1] * T16, clamp(q.r * T16 - 6, 34, 58)); return; }   // (a shape with rooms made for them; where another element wants some of those, it has them)
     const rooms = L0.rooms.length > 1 ? L0.rooms.slice(1) : L0.rooms, n = clamp(Math.round(L0.rooms.length * .45), 2, 6);
     for (let i = 0, k = 0; i < n && k < n * 5; k++) {
       const room = R.pick(rooms), rad = clamp(Math.min(room.w, room.h) * T16 * .4, 34, 58);
       const p = MKB_spot(L0, R, { room, edge: 2, r: rad, gap: 6, minStart: 44 + rad, minExit: 16 + rad, big: true });
-      if (p) { addThing(L0, { kind: 'MKB_well' /* not words */, MKB_big: true, x: p[0], y: p[1], r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false }); i++; }
+      if (p) { well(p[0], p[1], rad); i++; }
     }
   },
   start(L0) { MKB_hook(); L0.MKB_wells = L0.things.filter(t => t.kind === 'MKB_well'); },
@@ -234,7 +237,10 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
       if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 30) + 6)) continue;
       addThing(L0, MKB_lantern(x, y, R, 0));
     }
-    const n = Math.round(L0.rooms.length * 1.1);
+    const H = (L0.plan || {}).heart, ring = [], a0 = H ? R() * TAU : 0; if (H) for (let i = 0; i < 6; i++) for (const f of [.64, .54, .74]) {   // (the heart of a cave is a hall of lamps: six in a ring, and as one of them catches the others do, one after another: MKB_ringed)
+      const x = (H.at[0] + Math.cos(a0 + i * TAU / 6) * H.r * f) * T16, y = (H.at[1] + Math.sin(a0 + i * TAU / 6) * H.r * f) * T16; if (![[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([a, b]) => L0.map.walkable(Math.floor((x + a) / T16), Math.floor((y + b) / T16))) || L0.things.some(t => !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 12)) continue; const t = addThing(L0, MKB_lantern(x, y, R, 0)); t.ring = ring; ring.push(t); break;
+    }
+    const n = Math.max(3, Math.round(L0.rooms.length * 1.1) - ring.length);
     for (let i = 0; i < n; i++) { const p = MKB_spot(L0, R, { edge: 1, gap: 28 }); if (p) addThing(L0, MKB_lantern(p[0], p[1], R, 0)); }
     // one still burns beside the start rune: the first thing the hero sees is what light does
     for (let k = 0; k < 12; k++) { const a = R() * TAU, x = L0.start.x + Math.cos(a) * 42, y = L0.start.y + Math.sin(a) * 42; if (L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) && L0.map.walkable(Math.floor((x + 6) / T16), Math.floor(y / T16))) { addThing(L0, MKB_lantern(x, y, R, .85)); break; } }
@@ -323,6 +329,7 @@ function MKB_lantern(x, y, R, fuel) {
     },
     update(dt) {
       this.swv += (-38 * this.sw - 2.4 * this.swv) * dt; this.sw = clamp(this.sw + this.swv * dt, -1.1, 1.1); this.flare = Math.max(0, this.flare - dt * 1.4);
+      if (this.ring && this.fuel > .97 !== !!this.rang) { this.rang = !this.rang; if (this.rang) MKB_ringed(this); }   // (it has caught, by whatever hand)
       if (this.fuel > 0) {
         this.fuel = Math.max(0, this.fuel - dt / MKB_DK.burn);
         if (this.fuel < .12 && Math.random() < dt * 3) P.add({ kind: 'ember', x: this.x + Math.cos(this.arm) * 6, y: this.y + Math.sin(this.arm) * 6, z: 24, vz: 14, max: .7, color: '#ff8a3a' });
@@ -339,6 +346,11 @@ function MKB_wake(L0, m) {
   const cx = ar ? ar.ix * T16 : m.x, cy = ar ? ar.iy * T16 : m.y, R0 = ar ? ar.ir * T16 + 24 : 200, d = t => Math.hypot(t.x - m.x, t.y - m.y);
   const ls = (L0.MKB_lanterns || L0.things.filter(t => t.kind === 'MKB_lantern')).filter(t => !t.dead && !HNA_bare(t) && Math.hypot(t.x - cx, t.y - cy) < R0).sort((a, b) => d(a) - d(b));
   L0.MKB_wakeQ = ls.map((t, i) => ({ t, at: game.time + .3 + i * .16 }));
+}
+/** lantern t has caught: those that hang in a ring with it catch after it, the nearest first, round both ways */
+function MKB_ringed(t) {
+  const L0 = ED.L; if (!t.ring || !L0 || (L0.MKB_wakeQ && L0.MKB_wakeQ.length)) return; const d = q => Math.hypot(q.x - t.x, q.y - t.y);
+  L0.MKB_wakeQ = t.ring.filter(q => q !== t && !q.dead && q.fuel < .85).sort((a, b) => d(a) - d(b)).map((q, i) => ({ t: q, at: game.time + .22 + i * .15 }));
 }
 /** one lantern of the cascade: a gentler catch than a struck one (no flash or shake per lantern), the last one chimes */
 function MKB_flare(t, last) {
@@ -407,9 +419,9 @@ def('mechanics', 'bloodrush', { name: TX('mech.bloodrush.name'), title: TX('mech
     for (let i = 0; i < 3; i++) px.line(g, x + (1 + i * 2) * s, y + (6 - i) * s, x + (2.5 + i * 2) * s, y + (3.5 - i) * s, '#ffd36a');
   },
   place(L0, R) {
-    const n = clamp(Math.round(L0.rooms.length * .35), 2, 5);
+    const own = ((L0.plan || {}).altars || []).map(q => [q.at[0] * T16, q.at[1] * T16]), n = own.length + (own.length ? 1 : clamp(Math.round(L0.rooms.length * .35), 2, 5));   // (own: where a shape wants them, on the way of whoever has a streak to keep; one more off it)
     for (let i = 0; i < n; i++) {
-      const p = MKB_spot(L0, R, { edge: 2, gap: 30, r: 12, minStart: 70 }); if (!p) continue;
+      const p = own[i] || MKB_spot(L0, R, { edge: 2, gap: 30, r: 12, minStart: 70 }); if (!p) continue;
       addThing(L0, MKB_altar(p[0], p[1], R));
       for (const [d, name, o] of [[15, 'candle', { size: .8 }], [16, 'candle', { size: .7 }], [19, R.pick(['skull', 'bones']), {}]]) {   // candles and bones at its foot
         const a = R() * TAU, x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d; if (L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.props.push({ name, x, y, o });
@@ -606,7 +618,8 @@ function MKB_padPairs(L0, R) {
   const used = [], pairs = [], ex = L0.exit, inRoom = (r0, p) => p[0] >= r0.x * T16 && p[0] < (r0.x + r0.w) * T16 && p[1] >= r0.y * T16 && p[1] < (r0.y + r0.h) * T16;
   // a free spot in a room (near: of a dozen, the one nearest that point: the route's pads sit where the runner already is)
   // (route pads may stand a cell from a wall and just off the start rune: the islands' rooms are small)
-  const spot = (r0, near) => { let best = null, bd = 1e9; for (let k = 0; k < (near ? 14 : 10); k++) { const p = MKB_spot(L0, R, { room: r0, edge: near || k > 5 ? 1 : 2, gap: 14, r: 9, minStart: near ? 46 : 60, minExit: 42 }); if (!p || used.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 40)) continue; if (!near) return p; const d = Math.hypot(p[0] - near[0], p[1] - near[1]); if (d < bd) { bd = d; best = p; } } return best; };
+  const spot = (r0, near) => { let best = null, bd = 1e9; for (let k = 0; k < (near ? 14 : 10); k++) { const p = MKB_spot(L0, R, { room: r0, edge: near || k > 5 ? 1 : 2, gap: 14, r: 9, minStart: near ? 46 : 60, minExit: 42 }); if (!p || used.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 40) || ends.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 74)) continue; if (!near) return p; const d = Math.hypot(p[0] - near[0], p[1] - near[1]); if (d < bd) { bd = d; best = p; } } return best; };
+  const gulf = ((L0.plan || {}).causeway || {}).cells, ends = gulf ? [gulf[0], gulf[gulf.length - 1]].map(([x, y]) => [x * T16, y * T16]) : [];   // (a long bridge's two ends: whoever a pad set down there would bring it down)
   const add = (ra, rb, na, nb) => { if (!ra || !rb || ra === rb) return false; const a = spot(ra, na); if (!a) return false; used.push(a); const b = spot(rb, nb); const D = b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; if (!b || D < 96 || D > MKB_LP.max) { used.pop(); return false; } used.push(b); pairs.push([a, b]); return true; };
   const eq = ex && rooms.find(q => inRoom(q.r0, [ex.x, ex.y])), exitRoom = (eq || rooms[rooms.length - 1]).r0, n = rooms.length;
   const mid = rooms[Math.max(1, Math.floor(n / 2))].r0, first = rooms[0].r0, st = [L0.start.x, L0.start.y];
@@ -757,8 +770,8 @@ function MKB_floodPlace(L0, R) {
   const held = L0.things.filter(t => !t.dead && !t.mark && (t.r || t.solid || t.hittable)).concat(L0.torches, (L0.props || []).filter(p => !((p.z || 0) > 0)));
   const nearThing = i => { const x = (i % w + .5) * T16, y = ((i / w) | 0) * T16 + 8; return held.some(t => Math.hypot(t.x - x, t.y - y) < (t.MKB_big ? t.r * .6 : Math.min(t.r || 5, 32)) + 14); };
   // deep canals: two cells wide across a room with a ford left in them; kept only when nothing gets cut off
-  let reach = MKB_reach(L0);
-  for (const r0 of R.shuffle(L0.rooms.filter(q => q.w >= 8 && q.h >= 8)).slice(0, clamp(Math.round(L0.rooms.length * .3), 1, 3))) {
+  let reach = MKB_reach(L0); const basins = (L0.plan || {}).basins; for (let i = 0; i < n; i++) if (tags[i] === 'deep' && cells[i] === 0) { S.own[i] = 2; S.deep.push(i); }   // (water a shape has already, its canals: they are the flood's)
+  for (const r0 of basins ? [] : R.shuffle(L0.rooms.filter(q => q.w >= 8 && q.h >= 8)).slice(0, clamp(Math.round(L0.rooms.length * .3), 1, 3))) {
     const hor = r0.w >= r0.h ? R.chance(.7) : R.chance(.3), cs = [];
     if (hor) { const y0 = r0.y + R.int(2, r0.h - 4), gap = r0.x + R.int(1, r0.w - 3); for (let x = r0.x - 1; x <= r0.x + r0.w; x++) if (x < gap || x > gap + 1) cs.push(y0 * w + x, (y0 + 1) * w + x); }
     else { const x0 = r0.x + R.int(2, r0.w - 4), gap = r0.y + R.int(1, r0.h - 3); for (let y = r0.y - 1; y <= r0.y + r0.h; y++) if (y < gap || y > gap + 1) cs.push(y * w + x0, y * w + x0 + 1); }

@@ -49,6 +49,7 @@ The **core** files are:
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
+52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
@@ -221,7 +222,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
 | `themes` | 50-levels-core.js | see the PLAN below |
-| `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
+| `layouts` | 50-levels-core.js, 52-layouts.js (Shapes) | `halls` (core), `islands`, `caves`, `arena`, `ring`, `galleries line works nave locks` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
 | `characters` (playable heroes) | 18-characters.js (recipe: `docs/CHARACTERS.md`) | `wanderer` (core), `codex` (21-codex.js), `dan` (22-char-dan.js) |
 | `moves` (what a body does that is no walk, blow or cast) | 18-characters.js | (Hands: one row a move, below) |
@@ -244,17 +245,17 @@ UI panels are registered with `UI.def(id, spec)`. Contractual panel ids:
 | 1 | `powder` (core) | The Powder Vaults | crypt (core) | halls | |
 | 2 | `wards` | The Warded Halls | crypt | halls | |
 | 3 | `chasm` | The Sundered Bridges | ruins | islands | |
-| 4 | `gale` | The Howling Galleries | ruins | halls | |
+| 4 | `gale` | The Howling Galleries | ruins | galleries | |
 | 5 | `magma` | The Molten Throne | forge | arena | cinderking |
 | 6 | `ice` | The Rime Deep | frost | caves | |
 | 7 | `brood` | The Brood Warrens | fungal | caves | |
-| 8 | `pylons` | The Stormglass Mines | mine | halls | |
-| 9 | `timewell` | The Stilled Clockworks | clockwork | halls | |
+| 8 | `pylons` | The Stormglass Mines | mine | line | |
+| 9 | `timewell` | The Stilled Clockworks | clockwork | works | |
 | 10 | `webs` | The Webbed Lair | fungal | arena | broodmother |
 | 11 | `dark` | The Lightless Maw | abyss | caves | |
-| 12 | `bloodrush` | The Crimson Rush | ossuary | halls | |
+| 12 | `bloodrush` | The Crimson Rush | ossuary | nave | |
 | 13 | `launch` | The Leaping Spires | sky | islands | |
-| 14 | `flood` | The Drowned Aqueduct | aqueduct | halls | |
+| 14 | `flood` | The Drowned Aqueduct | aqueduct | locks | |
 | 15 | `quake` | The Shuddering Descent | cavern | arena | wyrm |
 
 **Level names** (`levelName`, 50-levels-core.js) always name the new element.
@@ -279,6 +280,32 @@ Past depth 15, `recipe()` composes each depth:
 - a composed boss every 5th depth, built from patterns.
 
 Mechanics, themes, archetypes, affixes, patterns and powers must therefore work in ANY combination: with each other, in any theme, at any depth and in any layout. Missing ids fall back gracefully.
+
+### Shapes (52-layouts.js, 52a-shapes.js)
+
+Each planned depth past the second has a shape drawn round its element, so that the element's verb is the way through; past the plan any of them meets any element.
+Halls are the first two depths' (and one draw in nine of the rest). What a shape is for, and what must stay true of it (`tools/hands/shapes.mjs` reads them off many levels, `shapes-play.mjs` plays them):
+
+| layout | what it is | the way through |
+|---|---|---|
+| `galleries` | four long halls that pass a round well, each on its own side, a chamber between each two | the first wind carries him from the landing to the well, the next, rising as that one sets him down, on to the waystone; aisles and niches lie out of it |
+| `line` | one ring of rails through every room, a second track across it through a cavern, two spurs to vaults | a cart stands at the station by the landing: once round in some twelve seconds, past the waystone at half way, and there it stands again |
+| `works` | three great gears tooth in tooth, a ring of still floor round each, dials off them | they carry whoever stands on them: round an axle one side flings him on, the other holds him back. The first has no foes on it: there he learns it |
+| `nave` | three or four bays between pillars, a crossing with two arms, choir and apse; aisles and chapels beside | a straight run for a streak, thicker with foes toward the altar; with each kill two more lamps of the hall flare up before him, and a pipe of the organ at its end |
+| `locks` | four chambers in a line, a canal with a mill wheel between each two; one of the first two has no bridge, and a walk with rooms of its own goes round it | dry-shod by the walk, past somebody and what somebody hid; or straight on, some thirty steps shorter: swimming, or once the water is out |
+| `islands` | as they were, and one long bridge over a gulf | it goes down behind whoever has run over it, with whoever is after him; the rest of the level holds together without it |
+| `caves` | as they were, one great cavern in the middle, and pockets with a camp, a hoard or somebody in each | through the heart: a frozen lake, the brood's nests, a ring of lamps that light one another |
+
+- **A plan.** `gen` may return `plan` beside its rooms: what the shape knows and its rooms cannot say (winds, wells, canals, rails, gears...). It is `L.plan` (`{}` without one). A mechanic asks it first and has its own way where it says nothing;
+  the words are in the head of 52-layouts.js. A room may say `thick` (how thick its packs lie), `lit` (where its lights stand) and `whole` (no hole is broken into it).
+- **A shape of your own:** draw it one way up on a sheet (`WLD_sheet`: `box`, `round`, `way`, `room`, `fits`) and hand it over turned (`WLD_turned(S, R.int(0, 7))`). The way on foot from the landing to the waystone is always open, no room is cut off,
+  and every theme and every element must still find room: `rooms[0]` the landing, chambers of eight cells and more, `rooms.extra` for what is no room.
+- **The landing is quiet** in the five (`plan.calm`, a dozen cells; `WLD_calm`): whoever would see him as he lands is set down elsewhere in his room. He has the depth's title over his picture for six seconds.
+- **A pocket** (`rooms.extra`, kind `pocket`, with `ix iy ir mouth holds`) always holds something: a pack (`den`), or what `SCN_pocket` (53-scenes.js) lays across from its mouth, a camp or a hoard, and the depth's chests go to a hoard first after the one that
+  must be seen from the way (54-treasure.js). It has a light of its own. A dead end is worth a look, in every shape that has one.
+- **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it. What still stands so near the rails that a cart is stopped is moved aside as the level is built (`WLD_clears`).
+- **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
+- `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
 
 ### Words a mechanic and a theme carry
 - A mechanic: `name`, `title` (its level name when introduced), `adj` + `noun` (composed names), `tip` (the rule and the exploit:
@@ -382,16 +409,20 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 - **Rope bridges** (`bridges`): about half of a level's bridges over the dark are of rope and plank and may fall. All that may ever fall is tried together, so the waystone and every room are always reached;
   one the way needs drops a lane and keeps a lane. A pack's weight, a slam, a blast, or three blows at a post from the rock bring one down, plank after plank, with whoever is on it, and it groans first;
   a blade swung on it does nothing, and under him alone it creaks and sheds dust. A hero whose plank goes hangs from the lip.
+  The long one over a gulf (`plan.causeway`) goes by itself once he is a third of the way over it, always just behind his heels (`HNB_behind`); of several friends it is the last who has it there.
 - **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
   It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
   For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
-- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end. For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
+- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
+  Nothing touches him on it, so one ride is one round: at the station of a ring it brakes and he steps down (`HNB_arrives`), and its brakes cool for three seconds; a push is good for once round, wherever he steers it.
+  In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
 blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`, `span` (a bridge whose planks are a thing's: walked as floor, painted as the void), `bed` (a canal that a sluice has drained: floor).
+A shape's own, painted alike in every theme (`WLD_ownFloor`): `rail`, `runner` (the cloth down a nave), `boards` (a platform), `gear` (a floor that turns: nothing is set down on it).
 - **Every theme's `floor(L, x, y, tag)` must start with** `const s = standardFloor(L, x, y, tag, (a, b) => <this theme's floor at a, b with no tag>); if (s !== undefined) return s;`.
   The theme may then render its own tags too.
 - Their effects are applied by the core for every unit (`floorEffects`), so mechanics that add ice, water, lava or webs get the behaviour for free. Add only what is special.
@@ -1380,7 +1411,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   the boss alone, awake at GO), `brood-warrens`, `shuddering-descent` (survive 30: standing at the end); and since Part G `keg-toss` (throw 25:
   six foes slain by the blasts of kegs he threw and of those they set off, `tosses:6`; three waves of husks from three sides, at GO, 6 s and 12 s, round the densest cluster of kegs made a compact pile of four,
   him in front of it facing the first wave with every keg of it behind him, three kegs more off the waves' way, the depth cleared within 360 of it: a scene with no clip) and `drowned-aqueduct` (reach 40:
-  the waystone, past two halls the prep floods wall to wall with deep water, `REEL_dig`, the hall between them keeping its foes: the only way is to swim twice) and `spire-lines` (reach 35:
+  the waystone, past three canals whose bridges the prep has let go under, `REEL_dig`, the second lock keeping its foes, the third empty: the only way is to swim) and `spire-lines` (reach 35:
   the waystone, two zip lines away: the prep, `REEL_spires`, lets every bridge to his island and the next one fall, takes the launch pads away and hangs the two lines, `REEL_chain`, the second island keeping its foes;
   a scene with no clip). The hub loads the page afresh for each; the welcome names it, `hubJoined` sets `ED.round` (`hubRoundState`, its `moment`),
   `ED.seedTag = ''` and starts the scene (`sceneStart(id, { moment: true })`, 91-attract.js).
