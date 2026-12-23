@@ -17704,7 +17704,8 @@ Object.assign(Mover.prototype, {
  *      dieBy      'back', 'face', 'left', 'right': struck down, as lie, and once more the head comes up and drops: 1.06 s
  *                 'knees': worn down (poison, bleeding, breath). A hand to the belly, onto his knees; he sways, folds, and goes over on one side or the other, curled up: 1.32 s
  *                 'stiff': frozen, or stone. As he was, not a joint of him moving, over the edge of his feet like a post, away from hitFrom (said none: to a side), his feet sliding from under him, so that the
- *                 middle of him comes down where he stood; and a rebound: 1.12 s. Crouched, on all fours or half down he goes over the way that lays him lowest
+ *                 middle of him comes down where he stood; a rebound, and he rocks over about his own length to where he lies lowest: 1.12 s. Crouched, on all fours or half down he goes over the way that
+ *                 lays him lowest
  *                 'burnt': he beats at himself, drops to his knees with his arms up, and forward on his face: 1.34 s
  *                 'wall': down a wall that is behind him, and sat at its foot, his chin on his chest: 1 s
  *                 It ends lying still, round about the spot, and one who lies still and is told the same at every step costs next to nothing: a fiftieth of one who stands (with a cape or long hair, which go on hanging, or
@@ -17828,9 +17829,10 @@ const lastSeen = (rig, J) => {
   const S = pictured(rig, J), P = seen(S.J, rig.o, S.tilt), y = rig._slP || rig._slJ || rig._slPk ? angDiff((rig._slF1 || 0) + (rig.spin || 0), rig._slF0 || 0) : 0; if (Math.abs(y) < .3) return P; rig._slTn = true; rig._cy = rig._slEl = null;   // (it is he who faces another way, not a body that spins: nothing for the cape to swing round with, nor for the frame's carry, 11d, to bring about)
   return turned(P, qOf(0, 0, y));
 };
+const turnerOf = q => { const [F, R, U] = axes(q); return v => [0, 1, 2].map(i => F[i] * v[0] + R[i] * v[1] + U[i] * v[2]); };
 // that row turned as one by q about C, and C put at D
 const turned = (P, q, C = [0, 0, 0], D = C) => {
-  const [F, R, U] = axes(q), by = v => [0, 1, 2].map(i => F[i] * v[0] + R[i] * v[1] + U[i] * v[2]), at = p => V3.add(by(V3.sub(p, C)), D), knee = (v, k) => { const w = by([v[0], v[1] * k, v[2]]); return [w[0], w[1] * k, w[2]]; }, Q = { ...P, h: at(P.h), n: by(P.n), b: by(P.b), kl: knee(P.kl, -1), kr: knee(P.kr, 1), m: P.m.map((m, i) => i < 2 ? m : m.map(by)) };
+  const by = turnerOf(q), at = p => V3.add(by(V3.sub(p, C)), D), knee = (v, k) => { const w = by([v[0], v[1] * k, v[2]]); return [w[0], w[1] * k, w[2]]; }, Q = { ...P, h: at(P.h), n: by(P.n), b: by(P.b), kl: knee(P.kl, -1), kr: knee(P.kr, 1), m: P.m.map((m, i) => i < 2 ? m : m.map(by)) };
   for (const k of ['q', 'd', 'e']) Q[k] = qMul(q, P[k]); for (const k of ['R', 'L', 'r', 'l']) Q[k] = [...at(P[k]), 2]; return Q;
 };
 // that row with its hands and feet going with the trunk, not staying where they lie: for a body that is turned over
@@ -17919,7 +17921,8 @@ const foundAs = rig => {
 // the keys of a way down from that many seconds on: from what is seen straight to the next place it comes to, and where all of them are behind it to the last all the same (done: when it is there)
 const later = (M, keys, from) => { if (!M.keys) { const next = keys.filter(k => k[0] > from + (M.gap || (from > .3 ? .04 : .08))); M.keys = from ? [[from, M.B], ...(next.length ? next : [[from + .16, keys[keys.length - 1][1]]])] : keys; M.done = M.keys[M.keys.length - 1][0]; } return M.keys; };
 // is he in the air, where the state does not say it (air)? His height does: it goes faster and faster down, as all that is thrown. A lift's goes evenly, and a slope's nearly; that is a floor under him
-const flung = (rig, s, dt) => { const z = +s.z || 0, M = rig._slZ || (rig._slZ = { t: -1 }); if (M.t === rig.t + dt && M.z === z) return M.on; const v = dt > 0 ? (z - rig.z) / dt : 0; M.on = Math.abs(z - rig.z) > 1e-6 && !(rig.t - M.t < .11 && Math.abs(v - M.v) < 120 * dt); M.v = v; M.z = z; M.t = rig.t + dt; return M.on; };
+// (_slZ1, tips': how high it was a step ago, and nothing for one just made or snapped, which has come from nowhere)
+const flung = (rig, s, dt) => { const z = +s.z || 0, M = rig._slZ || (rig._slZ = { t: -1 }); if (M.t === rig.t + dt && M.z === z) return M.on; const d = rig._slZ1 === undefined ? 0 : z - rig._slZ1, v = dt > 0 ? d / dt : 0; M.on = Math.abs(d) > 1e-6 && !(rig.t - M.t < .11 && Math.abs(v - M.v) < 120 * dt); M.v = v; M.z = z; M.t = rig.t + dt; return M.on; };
 // a picture that something else was seen in place of (a scramble, a tumble) begins anew from that, where its clock stands (was; from: where its keys begin)
 const seenAgain = (M, rig) => { if (M.B && rig.t - M.at > .11) M.B = M.keys = M.still = null; M.was = M.T; }, beginning = (M, rig, J, gap) => { if (!M.B) { M.B = lastSeen(rig, J); if (M.was > M.from + .06) { M.from = M.was; M.gap = gap; } } M.at = rig.t; };
 // the clock of a fall: seconds of it, held in the air just short of the floor (air: the state's, a tumble, or a hit's flight), and by the state's down where that says how far
@@ -18045,20 +18048,34 @@ const SOFT = ['knees', 'stiff'], dies = (rig, v, t0, s) => {
 // lying already he dies as he lies, whatever the word: a shudder, and still
 const shudder = M => M.keys || (M.keys = M.by === 'stiff' ? [[.01, M.B]] : [[.07, { ...M.B, h: V3.add(M.B.h, [0, 0, 1.1]) }, ease.outQuad], [.2, M.B, ease.inQuad]]);
 // frozen or turned to stone: as he was, not a joint moving, over the edge of his feet like a post, and a rebound
-const STIFF = { T: 1.12, floor: .84 };
+const STIFF = { T: 1.12, floor: .84 }, ROCKS = Array.from({ length: 21 }, (_, i) => { const r = (i - 10) / 10; return [r, Math.cos(r), Math.sin(r)]; }), NODS = [0, -.08, .08, -.16, .16, -.24];
 // a stiff body gone over that way (U: his trunk's) comes to rest on two things that stick out of it, its weight between them, his trunk as good as flat: how far over that is, and cost, by which he takes one way or another: how high his middle and his head end, by the hips' height (one that ends propped on his hands does not look dead), and a little by how far he has to go
 const topple = (J, U, way, o) => {
   const c = Math.cos(way), n = Math.sin(way), P = Object.keys(J).filter(k => k !== 'bladeDir' && J[k]).map(k => [J[k][0] * c + J[k][1] * n, J[k][2] - (k === 'head' ? o.headR * .8 : 0)]), W = V3.lerp(J.hipC, J.shC, .4), w = [W[0] * c + W[1] * n, W[2]], over = Math.atan2(U[0] * c + U[1] * n, U[2]);   // (over: how far his trunk is that way already: past 2 and before -1.2 he is upside down)
   const least = Math.abs(over) < .5 ? 1.2 : Math.max(0, [1.2 - PI, 1.2, 1.2 + PI].find(a => over < a + .8) - over); let end = least, mid = 0;
   for (; end < least + .8; end += .03) { const k = Math.cos(end), z = Math.sin(end), on = P.reduce((l, p) => p[1] * k - p[0] * z < l[1] * k - l[0] * z ? p : l); mid = (w[1] - on[1]) * k - (w[0] - on[0]) * z; if (on[0] * k + on[1] * z >= w[0] * k + w[1] * z) break; } const k = Math.cos(end), z = Math.sin(end), hd = J.head[2] * k - (J.head[0] * c + J.head[1] * n) * z - Math.min(...P.map(p => p[1] * k - p[0] * z)); return { way, end, cost: (mid + hd) / o.hipZ + .05 * end + (end > 2.2 ? 9 : 0) };
 };
+const rocked = (M, r, a) => { const q = qOf(a, M.way), n = Math.sin(r / 2); return r ? qMul([Math.cos(r / 2), n * Math.cos(M.way), n * Math.sin(M.way), 0], q) : q; };   // (gone over by a, and rocked by r)
+// down, he rocks over about his own length (M.rock) and tips along it (M.nod) to where he lies lowest, off an elbow or a bent knee, and never square on his back. One who fell as he stood (stood) goes well over where his arms let him, and off a side onto his front: square on his back, seen from behind his feet,
+// he is a man at attention, and half on it one with a hand on his hip. (reckoned along the way he fell: how far along each joint is, how far aside, and how high)
+const rests = (M, o, stood) => {
+  const flat = turnerOf(rocked(M, 0, M.end)), c = Math.cos(M.way), n = Math.sin(M.way), lay = v => { const p = flat(v); return [c * p[0] + n * p[1], c * p[1] - n * p[0], p[2]]; }, P = [], thick = [], mid = lay(M.mid), F = lay(axes(M.q)[0]), k = o.hipZ / 11; for (const j in M.J) if (j !== 'bladeDir' && M.J[j]) { P.push(lay(M.J[j])); thick.push(j === 'head' ? o.headR * .8 : 0); }
+  const aside = P.map(p => p[1]), N = P.length; let least = 1e9; M.rock = M.nod = 0; for (const e of NODS) {
+    const ce = Math.cos(e), se = Math.sin(e), up = p => p[2] * ce - p[0] * se, high = P.map(up), m = up(mid), f = up(F); for (const [r, cr, sr] of ROCKS) {
+      let low = 99; for (let i = 0; i < N; i++) { const z = high[i] * cr + aside[i] * sr - thick[i]; if (z < low) low = z; }
+      const h = (m * cr + mid[1] * sr - low) / k, far = Math.abs(r), cost = h + 2 * Math.max(0, h - 5) + .3 * far + .3 * Math.abs(e) + (r * M.side < 0 ? .3 : 0) + (stood && far < .65 ? 3.5 : 0) + (f * cr + F[1] * sr > 0 && (stood || far < .35) ? 1.5 : 0); if (cost < least) { least = cost; M.rock = r; M.nod = e; }   // (h past 5: he would hang on one hand)
+    }
+  }
+};
 const statue = (J, rig, M, s) => {
   if (!M.J) {   // (upright he goes away from the blow, said none to a side; off a wall forward or along it, crouched or on his knees that way or aside of it, and tipped over already any way: the one that lays him lowest)
     const S = pictured(rig, J), blow = Number.isFinite(s.hitFrom), side = M.side * HALF, to = blow ? s.hitFrom + PI : side; M.J = copyJ(S.J); M.tl = S.tilt; M.q = seenTrunk(M.J); const U = axes(M.q)[2], up = U[2] > .7;
-    const T = (M.wall ? [0, side, -side] : up && M.J.hipC[2] > .8 * rig.o.hipZ ? [to] : up && blow ? [to, to + HALF, to - HALF] : [Math.atan2(U[1], U[0]), PI, side, -side]).map(way => topple(M.J, U, way, rig.o)).reduce((a, b) => b.cost < a.cost ? b : a); M.way = T.way; M.end = T.end; M.sinks = M.tips || lowest(M.J, rig.o) > 1;
+    const T = (M.wall ? [0, side, -side] : up && M.J.hipC[2] > .8 * rig.o.hipZ ? [to] : up && blow ? [to, to + HALF, to - HALF] : [Math.atan2(U[1], U[0]), PI, side, -side]).map(way => topple(M.J, U, way, rig.o)).reduce((a, b) => b.cost < a.cost ? b : a); M.way = T.way; M.end = T.end; M.mid = V3.lerp(M.J.hipC, M.J.shC, .4); M.sinks = M.tips || lowest(M.J, rig.o) > 1;
+    rests(M, rig.o, up && M.J.hipC[2] > .8 * rig.o.hipZ);
   }
-  const T = M.T, u = clamp((T - .38) / (STIFF.floor - .38), 0, 1), e = T - STIFF.floor, a = M.end * Math.pow(u, 2.3) - (e > 0 ? .16 * Math.max(0, Math.sin(e * 21)) * Math.exp(-e * 9) : 0), c = Math.cos(M.way), n = Math.sin(M.way), d = 2.4 - (rig.o.hipZ + rig.o.torso) * .66 * easeW(clamp((a / HALF - .25) / .75, 0, 1)) + (T > .3 && u < .2 ? .18 * Math.sin(T * 150) : 0), J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR };   // (over the edge of his feet, and they slide out from under him, so the middle of him comes down where he stood; before it a tremble)
-  for (const k in M.J) J[k] = M.J[k].slice(); turnAll(J, rig, qOf(a, M.way), [c * 2.4, n * 2.4, 0], [c * d, n * d, 1.6 * a / HALF], M.tl, J0, M.q, !M.fly); above(J, rig, M.sinks ? clamp((T - M.from) / .15, 0, 1) : easeW(clamp(a / (M.end || 1), 0, 1)), .5 * clamp(a / HALF, 0, 1)); return qMul(qOf(a, M.way), M.q);
+  const T = M.T, u = clamp((T - .38) / (STIFF.floor - .38), 0, 1), e = T - STIFF.floor, over = easeW(clamp(e / .26, 0, 1)), a = M.end * Math.pow(u, 2.3) + M.nod * over - (e > 0 ? .16 * Math.max(0, Math.sin(e * 21)) * Math.exp(-e * 9) : 0), c = Math.cos(M.way), n = Math.sin(M.way), d = 2.4 - (rig.o.hipZ + rig.o.torso) * .66 * easeW(clamp((a / HALF - .25) / .75, 0, 1)) + (T > .3 && u < .2 ? .18 * Math.sin(T * 150) : 0), J0 = { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR };   // (over the edge of his feet, and they slide out from under him, so the middle of him comes down where he stood; before it a tremble)
+  const q = rocked(M, M.rock * over, a), C = [c * 2.4, n * 2.4, 0], m = V3.sub(M.mid, C), off = e > 0 ? V3.sub(turnerOf(qOf(a, M.way))(m), turnerOf(q)(m)) : [0, 0];   // (off: about the middle of him)
+  for (const k in M.J) J[k] = M.J[k].slice(); turnAll(J, rig, q, C, [c * d + off[0], n * d + off[1], 1.6 * a / HALF], M.tl, J0, M.q, !M.fly); above(J, rig, M.sinks ? clamp((T - M.from) / .15, 0, 1) : easeW(clamp(a / (M.end || 1), 0, 1)), .5 * clamp(a / HALF, 0, 1)); return qMul(q, M.q);
 };
 
 /* ---- thrown, and flung against a wall ---- */
@@ -18138,9 +18155,9 @@ ACTIONS.lowHit = { rank: 'hit', fade: .02, out: .12, instead: ['hurt'], beats: [
     for (const i of [0, 1, 2, 3]) { const [p, q, e, a, b] = LIMBS[i], own = V3.sub(B[q], V3.lerp(B[p], B[e], .5)), sd = i & 1 ? 1 : -1; [J[q], J[e]] = ik3(J[p], B[e], o[a], o[b], i < 2 ? V3.add(own, [-.6 * k, sd * 1.4 * k, .4 * k]) : own); offFloor(J, i, .4); } face(rig, 'wince');
   } };
 
-// is he tipped onto his back by down, as ever (_weigh's; was: how far, a step ago)? Not where he goes down another way, nor while the old lying lets go under it. (And how low he was a step ago, for a slope to have him lie along it: section 11k's; and the way he faced)
+// is he tipped onto his back by down, as ever (_weigh's; was: how far, a step ago)? Not where he goes down another way, nor while the old lying lets go under it. (And how low he was a step ago, for a slope to have him lie along it: section 11k's; and the way he faced, and how high he was)
 HOOKS.tips = function (s, dt, was) {
-  if (this._slLo || this._slLw) { this._slLw = Math.max(this._slLo || 0, (this._slLw || 0) - dt / .15); this._slLo = 0; } this._slF0 = (this._slF1 === undefined ? this.facing : this._slF1) + (this.spin || 0); this._slF1 = this.facing;
+  if (this._slLo || this._slLw) { this._slLw = Math.max(this._slLo || 0, (this._slLw || 0) - dt / .15); this._slLo = 0; } this._slF0 = (this._slF1 === undefined ? this.facing : this._slF1) + (this.spin || 0); this._slF1 = this.facing; this._slZ1 = this.z;
   const own = !!(LIES[s.lie] || s.tumble || s.splat || s.scramble || (s.pose === 'die' && (DEATHS[s.dieBy] || s.dieBy === 'stiff'))); this._slPk = own && this._tips !== false ? was : 0; this._slJ = !this._slP && !this._cy && this._slX.length ? copyJ(this.J) : null;   // (_slPk: down had him, and as far as that, till this step; _slJ: an action begins, and this is how he was. pictured's)
   return own || (this._tips === false && this.downW > 0 && !(s.down > 0) && s.pose !== 'die' && s.pose !== 'down') ? false : undefined;
 };
