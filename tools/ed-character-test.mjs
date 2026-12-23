@@ -47,12 +47,14 @@ async function button(p, label, touch = false) {
   if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
   await p.waitForTimeout(150);
 }
-/** CHARACTER on the title, the hero's button, PLAY AS: into town as that hero */
+/** CHARACTER on the title, the hero's button, PLAY AS: as a new hero straight down into depth 1 (58-way-down.js), and from there home; as a saved one into town */
 async function choose(p, C, touch = false) {
   const pick = p.getByRole('button', { name: C.name, exact: true }), play = p.getByRole('button', { name: 'PLAY AS ' + C.name.toUpperCase(), exact: true });
   for (let k = 0; k < 4 && !(await pick.isVisible()); k++) { await button(p, 'CHARACTER', touch); await pick.waitFor({ timeout: 8000 }).catch(() => {}); }   // (a click can fall between two slow frames of a busy machine: again)
   if (touch) { await pick.tap(); await play.tap(); } else { await pick.click(); await play.click(); }
-  await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
+  await p.waitForFunction(() => __ed.ED.mode === 'town' || (__ed.ED.mode === 'level' && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== 'dropin'), null, { timeout: WAIT });   // (on a phone he strikes at whoever is near by himself)
+  const [mode, depth, fresh] = await p.evaluate(() => [__ed.ED.mode, __ed.ED.depth, !!__ed.ED.hero.newcomer]);
+  if (mode === 'level') { if (depth !== 1 || !fresh) throw new Error(`a new hero began in depth ${depth}, newcomer ${fresh}`); await p.evaluate(() => __ed.goTown()); await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT }); }
   await settle(p, 1);
 }
 /** wait for s seconds of game time: a loaded machine draws fewer frames, each worth at most 50 ms of game, so a wait on
@@ -119,10 +121,12 @@ for (const C of list) {
       await page.keyboard.down('KeyD'); await settle(page, .35); await page.keyboard.up('KeyD'); await page.waitForTimeout(90);
       const b = await page.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
       must(Math.hypot(b[0] - a[0], b[1] - a[1]) > 10, 'holding D moved it ' + Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(1) + ' units');
-      await page.keyboard.down('Space'); await page.waitForTimeout(60);
+      await page.keyboard.down('KeyA'); await page.waitForTimeout(40); await page.keyboard.down('Space'); await page.waitForTimeout(60);
       const d = await page.evaluate(() => ({ t: __ed.ED.hero.dodgeT, inv: __ed.ED.hero.inv }));
-      await page.keyboard.up('Space'); await page.waitForTimeout(700);
+      await page.keyboard.up('Space'); await page.keyboard.up('KeyA'); await page.waitForTimeout(700);
       must(d.t > 0 && d.inv > 0, 'Space did not start a dodge');
+      await page.keyboard.down('Space'); await page.waitForTimeout(60); const s = await page.evaluate(() => ({ act: __ed.ED.hero.act && __ed.ED.hero.act.name, inv: __ed.ED.hero.inv })); await page.keyboard.up('Space'); await page.waitForTimeout(700);
+      must(s.act === 'STB_step' && s.inv > 0, 'Space with no way held did not take a step back (it did ' + s.act + ')');
       must(await page.evaluate(() => __ed.ED.hero.dodgeT <= 0), 'the dodge never ended');
       must(!(await finiteRig(page)).length, 'its joints are not numbers after the dodge');
     });
@@ -266,7 +270,7 @@ for (const C of list) {
     // has it), whoever made them: a lip caught and one let go of, a rope, a zip line, a landing rolled, and what other parts bring.
     // Each begins, goes on for as many steps as its row asks, and ends on open floor, on his feet, solid, his blade in his hand,
     // his hands where the row says they hold all the while, every joint a number, nothing thrown
-    const stages = await page.evaluate(() => __ed.MOV.stages().filter(S => S.depth).map(S => [S.depth, S.name]));
+    const stages = await page.evaluate(() => __ed.MOV.stages(__ed.ED.hero).filter(S => S.depth).map(S => [S.depth, S.name]));
     await check('void', 'takes the moves that have a stage: ' + stages.map(S => S[1]).join(', '), async () => {
       for (const d of [...new Set(stages.map(S => S[0]))].sort((a, b) => a - b)) {
         const names = stages.filter(S => S[0] === d).map(S => S[1]);

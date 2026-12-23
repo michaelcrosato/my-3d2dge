@@ -1,0 +1,41 @@
+{
+  "lines": {
+    "altar.prompt": "Kneel, for this depth: {offer}",
+    "altar.verb": "Kneel",
+    "altar.cinder.name": "Cinder Steps",
+    "altar.cinder.offer": "your rolls leave fire, your flasks are gone",
+    "altar.greed.name": "Greed",
+    "altar.greed.offer": "every chest is cursed, and holds twice as much",
+    "altar.dusk.name": "Dusk",
+    "altar.dusk.offer": "foes see half as far, and so do you",
+    "altar.burst.name": "Pyre",
+    "altar.burst.offer": "the slain burst, and burn you if you stand too near",
+    "altar.storm.name": "Storm",
+    "altar.storm.offer": "lightning strikes your foes, and you if you stand still",
+    "altar.thirst.name": "Thirst",
+    "altar.thirst.offer": "each one you slay heals you, your life drips away",
+    "altar.toll.name": "Toll",
+    "altar.toll.offer": "foes spill twice the gold, each wound spills yours",
+    "altar.wings.name": "Wings",
+    "altar.wings.offer": "you roll without end, your ember comes only by blows",
+    "altar.shade.name": "Shade",
+    "altar.shade.offer": "a shade fights beside you, for a third of your life"
+  },
+  "notes": {
+    "altar.prompt": "A prompt at the screen's bottom, after the key's name ([E] Kneel, for this depth: ...): the hero stands before an altar. {offer} is one of the altar.<id>.offer lines: a boon and its price, both, in one breath. It may take two or three rows on a phone.",
+    "altar.verb": "The one word on the touch screen's Use button at an altar: an order.",
+    "altar.cinder.name": "The name of a boon: it rises over his head as he takes it, and stands in the tooltip of its icon. As short as can be. So are the other altar.<id>.name lines.",
+    "altar.cinder.offer": "Fills {offer} in altar.prompt: where the hero rolls, the floor burns; he has no healing flasks for this depth. Begins in small letters, no full stop.",
+    "altar.greed.offer": "Fills {offer}. Every treasure chest of the depth becomes a cursed one (monsters come as it opens) with twice the treasure.",
+    "altar.dusk.offer": "Fills {offer}. Monsters notice him from half the usual distance; the place is darker for him.",
+    "altar.burst.name": "The boon by which slain monsters explode: a pyre is a pile of wood for burning the dead.",
+    "altar.burst.offer": "Fills {offer}. Slain monsters explode a moment after they die.",
+    "altar.storm.offer": "Fills {offer}. It strikes him only where he stands still in a fight.",
+    "altar.thirst.offer": "Fills {offer}. His life goes down slowly all the time (never to nothing).",
+    "altar.toll.name": "Toll: a price to be paid (of gold).",
+    "altar.toll.offer": "Fills {offer}. Each blow that hits him throws some of his gold on the floor.",
+    "altar.wings.offer": "Fills {offer}. Ember is what his skills burn; it no longer refills by itself.",
+    "altar.shade.offer": "Fills {offer}. A ghostly copy of him fights at his side; his life is a third less."
+  },
+  "max": { "altar.verb": 10 }
+}
