@@ -1,10 +1,10 @@
 // What a visitor waits for before the title, and what he does not: the play file's home goes without the playground, and without what of the engine nobody in it can reach (tools/play.mjs, THE PLAYGROUND APART;
 // tools/shed.mjs), and nothing else of the game is another's for it.
-//   1. the file      the home first: before the word that it is all in, nothing of the playground's (its code, its lines but the two places' names, which the Gallery says) and no class of the engine's that no script there
-//                    makes; the page with the playground next, whole; each as the bootstrap puts it together
+//   1. the file      the home first: before the word that it is all in, nothing of the playground's (its code, whatever part it is written in, its lines but the two places' names, which the Gallery says) and no class of the
+//                    engine's that no script there makes; the page with the playground next, whole; each as the bootstrap puts it together
 //   2. the words     the home looked through with no browser (tools/page.mjs): the title, a depth, the town, every entry of every reel of the Gallery: each line it asks for is there, and the reels are those of the whole page
-//   3. the names     what only the page with the playground files under a name (a shape, a pose, a sound ...), no other part of the home asks for: a part that leans on something of the playground's works in
-//                    examples/emberdeep.html, which every suite plays, and would be missing in the play file
+//   3. the names     no other part of the home leans on the playground: works in examples/emberdeep.html, which every suite plays, and missing in the play file. What only the page with the playground files under a name (a
+//                    shape, a pose, a sound ...) none asks for; and none asks PG itself for anything out of its mode, nor is anything kept for it alone (tools/home-rules.mjs, held to made-up parts too)
 //   4. the play      the home beside the print of play (tools/ed-print-test.mjs), a depth a hero: step for step the same
 //   5. the engine    the home's beside the whole one: a figure in every state (tools/figure-states.mjs), every action on two bodies, a map walked: the same numbers, to the bit. Who makes a class it has not is told; and on a
 //                    made-up engine, shed() leaves out what it may and keeps what it must
@@ -16,7 +16,7 @@
 // Usage: node tools/title-test.mjs [--only 1,6] [--file another play file]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure. What it writes is in check-output/title-test/
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -29,9 +29,13 @@ import { shed } from './shed.mjs';
 import { STATES } from './figure-states.mjs';
 
 const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',').map(Number) : null, on = n => !only || only.includes(n);
+import { homeRules, PLAYGROUND, DOOR, FEW } from './home-rules.mjs';
 const at0 = resolve(args.includes('--file') ? args[args.indexOf('--file') + 1] : 'index.html'), out = resolve('check-output/title-test'), html = readFileSync(at0, 'utf8'), FILE = pathToFileURL(at0).href; mkdirSync(out, { recursive: true });
 const failures = [], check = (ok, good, bad) => { console.log((ok ? '  ok   ' : '  FAIL ') + (ok ? good : bad || good)); if (!ok) failures.push(bad || good); }, settle = () => new Promise(r => setImmediate(r));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+process.on('uncaughtException', e => { console.log('  FAIL the suite stopped there: ' + String(e && e.message || e).split('\n')[0]); for (const f of failures) console.log('  before that: ' + f); process.exit(1); });   // (a page that is gone answers nothing: said as a failure, with those before it)
+const other = process.env.BROWSER, browser = other ? await (await import('playwright'))[other].launch() : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+/** the parts of Emberdeep as they are written: [[file name, text], ...] */
+const PARTS = readdirSync('src/emberdeep').filter(f => f.endsWith('.js')).sort().map(f => [f, readFileSync('src/emberdeep/' + f, 'utf8')]);
 /** a fresh page (its own storage), its errors kept */
 async function tab(o = {}) { const ctx = await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 600 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).split('\n')[0])); if (o.init) await page.addInitScript(o.init); return { page, errors, close: () => ctx.close() }; }
 const at = (page, mode) => page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.game.time > .2 && !__ed.game._fade, mode, { timeout: 60000 }).then(() => true, () => false);
@@ -47,7 +51,7 @@ const said = list => { const S = new Set(); for (const js of list) parse(js, { e
 
 if (on(1)) {
   console.log('1. the file');
-  const word = id => html.indexOf(`<script>window.__play && __play.come && __play.come("${id}");</script>`), cut = word('emberdeep'), next = word('playground'), first = html.slice(0, cut), src = readFileSync('src/emberdeep/93-playground.js', 'utf8');
+  const word = id => html.indexOf(`<script>window.__play && __play.come && __play.come("${id}");</script>`), cut = word('emberdeep'), next = word('playground'), first = html.slice(0, cut), src = PARTS.map(p => p[1]).join('\n');   // (its things are named pg... in whatever part they are written: one split off from it would be in the home)
   check(cut > 0 && next > cut && next < html.indexOf('data-page="mocap-lab"'), 'the home comes first, the page with the playground next, the labs and the kits after them', 'where the pages are all in: the home ' + cut + ', the playground ' + next);
   const things = s => new Set(s.match(/\bpg[A-Z]\w+/g)), its = [...things(src)], F1 = things(first), F2 = things(html.slice(cut, next)), there = its.filter(n => F1.has(n)), left = its.filter(n => !F2.has(n));
   check(its.length > 100 && !there.length && left.length < 5, `nothing of the playground's code before the home is in: none of ${its.length} names of its things, all of them after it`, 'in the home: ' + there.slice(0, 8) + '; nowhere: ' + left.slice(0, 8));
@@ -64,11 +68,11 @@ if (on(2) || on(3)) {
   if (on(2)) {
     console.log('2. the words');
     const G = await up('home.html', '#gallery'), { X } = G; let n = 0; for (const reel of X.GAL.reels) { X.galOpen(reel); X.galReset(); for (let i = 0, k = X.galItems().length; i < k; i++) { X.GAL.i = i; X.galReset(); await G.tick(1); n++; } }
-    const list = ({ X }) => X.GAL.reels.map(reel => { X.galOpen(reel); X.galReset(); return reel + ': ' + X.galItems().join(); }), mine = list(G), its = list(await up('whole.html', '#gallery')), other = mine.filter((r, i) => r !== its[i]);
-    check(mine.length > 6 && !other.length, `and the Gallery shows the same in both pages, reel by reel (${mine.length})`, 'the Gallery of the home and of the whole page differ in: ' + other.map(r => r.slice(0, 160)));
+    const list = ({ X }) => X.GAL.reels.map(reel => { X.galOpen(reel); X.galReset(); return [reel, X.galItems().map(String)]; }), mine = list(G), its = list(await up('whole.html', '#gallery')), other = mine.filter(([, L], i) => !its[i] || L.join() !== its[i][1].join()), all = its.reduce((t, r) => t + r[1].length, 0);
+    check(mine.length > 6 && mine.length === its.length && !other.length && its.every(r => r[1].length), `and the Gallery shows the same in both pages, reel by reel (${its.map(r => r[0] + ' ' + r[1].length).join(', ')})`, 'the Gallery of the home and of the whole page differ in: ' + (other.map(([reel, L]) => (reel + ': ' + L.join()).slice(0, 160)).join(' | ') || 'an empty reel, or their number: ' + its.map(r => r[0] + ' ' + r[1].length).join(', ')));
     const D = await up('home.html', '#depth-1'); D.X.goTown(); for (let i = 0; i < 90 && D.X.ED.mode !== 'town'; i++) await D.tick(1); await D.tick(3); const P0 = await up('home.html', '');
     const none = new Set([G, D, P0].flatMap(q => [...q.p.window.__noLine])), errs = [G, D, P0].flatMap(q => [...q.p.errors, ...q.X.game.errors.map(e => e.message)]);
-    check(n > 200 && D.X.ED.mode === 'town' && !none.size && !errs.length, `the home has every line it asks for: the title, a depth, the town, ${n} entries of the Gallery's reels`, 'no such line in the home: ' + [...none].slice(0, 6) + ' ' + errs.slice(0, 3));
+    check(n === all && D.X.ED.mode === 'town' && !none.size && !errs.length, `the home has every line it asks for: the title, a depth, the town, all ${n} entries of the Gallery's reels`, [none.size ? 'no such line in the home: ' + [...none].slice(0, 6).join(', ') : '', errs.length ? 'errors in the home: ' + errs.slice(0, 3).join(' | ') : '', n !== all ? `the home's Gallery was looked through at ${n} entries, and the whole page's has ${all}` : '', D.X.ED.mode !== 'town' ? 'from a depth to the town, it stood in ' + D.X.ED.mode : ''].filter(Boolean).join('; '));
   }
   if (on(3)) {
     console.log('3. the names');
@@ -79,6 +83,13 @@ if (on(2) || on(3)) {
   }
 }
 
+    const lean = homeRules(PARTS); check(!lean.length, 'and no part leans on PG itself: each asks it in its own mode, nothing stands beside it in its part, and nothing to speak of is kept for it in another', lean.slice(0, 4).join(' | '));
+    // the rules on made-up parts: what may stand, and what must be named, by its part and line
+    const toy = (more, own = 'const PG = (() => ({ art() {} }))();') => homeRules([['00-core.js', "(() => {\n'use strict';\nconst ED = { mode: '' }, px = q => q, big = 1;"], ['20-more.js', more], [DOOR, 'const PG_DOOR = (() => { const to = k => { return { enter() { return k; } }; }; return { yard: to(1), side: to(2) }; })();'], [PLAYGROUND, own], ['99-start.js', 'const scenes = { a: PG.yard, b: PG.side };\nwindow.__ed = { PG, ED, scenes, big };\n})();']]);
+    const may = ["if (ED.mode === 'playground') px(PG.rows());", "const own = () => ED.mode !== \"playground\" || PG.state().place === 'yard';", "const t = () => (ED.mode === 'playground' && big ? PG.touch() : null);", "function help() {\n  if (!(ED.mode === 'playground')) return [];\n  for (const q of PG.help()) px(() => PG.word(q));\n}", "const table = '" + 'x'.repeat(FEW) + "'; px(table); const used = () => own2; const own2 = () => table;"];
+    const mayNot = [["\nconst art = id => PG.art && PG.art(id);", '20-more.js:2  asks PG for art'], ["const { state } = PG;", '20-more.js:1  asks PG itself'], ["if (ED.mode === 'town' || PG.state) px();", 'asks PG for state'], ["if (ED.mode === 'playground') px(); else PG.leave();", 'asks PG for leave'], ["function f() { if (ED.mode === 'playground') return; PG.go(); }", 'asks PG for go']];
+    const wrong = [...may.filter(q => toy(q).length), ...mayNot.filter(([q, says]) => { const L = toy(q); return L.length !== 1 || !L[0].includes(says); }).map(q => q[0])], split = toy("const pgTable = '" + 'x'.repeat(FEW) + "';", 'const PG = (() => ({ art: () => pgTable }))();'), next = toy('', "const PG = (() => ({}))();\nconst pgTable = [1], pgMore = 2;\nBUS.on('x', () => 1);");
+    check(!wrong.length && split.length === 1 && /named by the playground alone .*pgTable, \d+, 20-more\.js:1/.test(split[0]) && next.length === 2 && /^93-playground\.js:2  beside PG: pgTable, pgMore\./.test(next[0]) && /^93-playground\.js:3  beside PG: BUS\.on/.test(next[1]), 'on made-up parts: what asks PG in its mode may, and what does not is named by part and line, as are a table beside PG and one kept for it in another part', 'the rules are wrong on: ' + JSON.stringify([wrong, split, next]));
 if (on(4)) {
   console.log('4. the play');
   for (const [hero, depth] of [['wanderer', '1,12'], ['codex', '5'], ['dan', '15']]) { const r = spawnSync(process.execPath, ['tools/ed-print-test.mjs', '--file', join(out, 'home.html'), '--hero', hero, '--depth', depth], { encoding: 'utf8' }); check(r.status === 0, `the home, ten seconds of the autopilot (${hero}, depth ${depth.replace(',', ' and ')}): the print's, step for step`, 'the home plays otherwise than the print: ' + (r.stdout + r.stderr).trim().split('\n').slice(-4).join(' | ')); }

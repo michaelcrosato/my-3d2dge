@@ -92,8 +92,9 @@
  * stations of the place he is in), PG.circuit (its arrows), PG.ready(what), and in the yard PG.inYard.mover, PG.inYard.rig, PG.inYard.ready, on
  * the side course PG.onSide.hero.
  * The play file's home goes without this part, so that nobody waits for it before the title (tools/play.mjs, THE PLAYGROUND APART; there PG is
- * 93-door.js's, and going in opens the page that has it). So the other parts ask PG for something only while ED.mode is 'playground', and lean on
- * nothing this one files (a shape, a pose, a sound): tools/title-test.mjs names what does.
+ * 93-door.js's, and going in opens the page that has it). So all of it stands inside PG, nothing beside it (the build stops there); the other parts
+ * ask PG for something only while ED.mode is 'playground' (tools/home-rules.mjs: node tools/ed-syntax.mjs names what does not), and lean on nothing
+ * this one files, a shape, a pose, a sound (tools/title-test.mjs does).
  * ============================================================================= */
 const PG = (() => {
 const T = 16;

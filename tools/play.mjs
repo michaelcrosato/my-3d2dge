@@ -34,6 +34,7 @@ import vm from 'node:vm';
 import { parse } from 'acorn';
 import { slim } from './slim.mjs';
 import { shed } from './shed.mjs';
+import { beside, PLAYGROUND } from './home-rules.mjs';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 const read = (root, f) => {
@@ -304,6 +305,8 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
   const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
+  // the playground told apart is what PG holds: whatever stands beside it in its part would go to the home, unseen (tools/home-rules.mjs, which holds the other parts to the home too: node tools/ed-syntax.mjs)
+  const own = 'src/emberdeep/' + PLAYGROUND, js = read(root, own), more = beside(js).map(b => js.slice(0, b.at).split('\n').length + ': ' + b.what); if (more.length) throw new Error(`${own} holds more than PG, and the play file's home would carry it: put it inside PG (line ${more.slice(0, 5).join('; line ')}${more.length > 5 ? '; and ' + (more.length - 5) + ' more' : ''})`);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
   return { boot: `<script>${code}</script>`, body, pages: list, parts: parts.size };
 }

@@ -760,7 +760,9 @@ A part plays and tells these, and makes none of its own while one here says it. 
   That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`, `E.Platformer`), with what hangs on it.
   There `PG` is the door (`PG_DOOR`, 93-door.js): going in writes the playground's address, and the play file, which opens what its address names, is read again as Emberdeep's whole page.
   A recorded or replayed session has the whole page from its start. `examples/emberdeep.html`, which most suites play, is always whole. So, for whoever writes a part:
-  - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`;
+  - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`, saying so right there (`if (ED.mode === 'playground') ...`).
+    `node tools/ed-syntax.mjs` names the part and the line that do not (`tools/home-rules.mjs`), with every change;
+  - 93-playground.js holds `PG` and nothing beside it (the build stops there), and what only the playground needs is kept in no other part;
   - they never lean on what the playground files (a shape, a pose, a sound, an ailment): put it in a part of its own, or in the engine. title-test names what leans;
   - a class of the engine's (`new E.Mover(...)`) can be used anywhere: the home has it from the build on that finds it said.
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
