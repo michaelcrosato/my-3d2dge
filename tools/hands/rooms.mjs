@@ -1,0 +1,42 @@
+// Rooms made by hand (src/emberdeep/48-rooms.js): a room written as rows of letters is cut into the rock behind a wall to the north or to the west, only where there is rock for it and floor before it; it is rock, and nothing
+// in it is to be seen, struck or walked to, until its cracked wall falls; that falls to a keg, a body, a shoulder, or to so many plain blows, a stone more out with each; then its floor is open to whoever walks,
+// also after a trip through the town portal; a show's autopilot opens one it comes by. The first vault's own place in a newcomer's first depth: tools/hands/opening.mjs.
+import { game, tap, check, note, done } from './lib.mjs';
+
+const G = await game({ depth: 4 }), { X, ED } = G, h = G.h, W = G.page.window, R = W.__edRooms, T = 16, heard = []; for (const ev of ['broke', 'opened']) X.BUS.on(ev, e => { if (e.what === 'wall') heard.push([ev, e.how || e.of, e.by === ED.hero]); }, 'global');
+X.rows.def('rooms', 'test_room', { rows: [' cu ', '.X..', 'b..k', ' M  '], put: { X: (L, x, y) => { const t = { kind: 'test_x', x, y, r: 5, solid: true, hittable: true, hits: 0, onHit() { this.hits++; }, update() {}, draw() {} }; L.things.push(t); X.hands.addUse(L, { thing: t, r: 14, text: () => 'Take it', press: () => { t.taken = true; return true; } }); return [t]; } } });
+/** every place of the level such a room fits at, on that side */
+const spots = side => { const L = G.L, out = []; for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) if (R.fits(L, 'test_room', { cx, cy, side })) out.push({ cx, cy, side }); return out; };
+const fresh = async (side, n = 0) => { const was = ED.L; X.descend(4); await G.until(() => ED.L !== was, 400); G.clear(); G.hand(h); h.act = null; h.inv = 0; heard.length = 0; const S = spots(side), at = S[Math.floor(S.length * (n + .5) / 3)]; if (!at) return null; const q = R.cut(G.L, 'test_room', at), w = q.wall; G.put(h, w.face[0] + w.out[0] * 24, w.face[1] + w.out[1] * 24, Math.atan2(-w.out[1], -w.out[0])); await G.step(3); return q; };
+const X0 = q => q.made.find(t => t.kind === 'test_x'), walk = (q, c) => X.botWalkable(G.L, (c.cx + .5) * T, (c.cy + .5) * T);
+
+// ---------- the letters, and where it may stand ----------
+{ const N = R.cells('test_room', { cx: 20, cy: 10 }), V = R.cells('test_room', { cx: 20, cy: 10, side: 'W' }), at = (C, ch) => C.filter(c => c.ch === ch).map(c => [c.cx, c.cy]);
+  check(JSON.stringify(at(N, 'M')) === '[[20,10]]' && JSON.stringify(at(N, 'X')) === '[[20,8]]' && JSON.stringify(at(N, 'k')) === '[[22,9]]' && N.length === 11, 'its rows lie as they are written behind a wall to the north, the mouth at the foot', N); check(JSON.stringify(at(V, 'X')) === '[[18,10]]' && JSON.stringify(at(V, 'k')) === '[[19,12]]', 'and turned behind one to the west', V); }
+for (const side of ['N', 'W']) { const S = spots(side); check(S.length > 2, `a depth has places for one to the ${side === 'N' ? 'north' : 'west'}: ${S.length}`, S.length); }
+{ const L = G.L, [x, y] = G.open(3); check(R.cut(L, 'test_room', { cx: Math.floor(x / T), cy: Math.floor(y / T) }) === null && !(L.rooms.extra || []).length, 'none is cut where there is no rock for it', L.rooms.extra); }
+
+// ---------- shut: rock, and nothing in it ----------
+for (const side of ['N', 'W']) {
+  const q = await fresh(side), t = X0(q); if (!check(!!q, `one to the ${side}`)) continue; const v = G.L.map.version, F = new G.E.FlowField(G.L.map); F.update(t.x, t.y); let struck = 0; const hit = { src: h, amount: 5, tags: ['melee'] }; X.party.blast(t.x, t.y, 14, 5, { src: h }); struck = t.hits;
+  check(q.cells.every(c => G.L.map.cell(c.cx, c.cy) === 1) && q.made.every(o => o.hidden) && !struck && !t.solid, 'shut it is rock, what it holds is hidden, and no blast reaches it', [q.made.map(o => !!o.hidden), struck]); check(!X.hands.useOf(h) && !q.cells.some(c => walk(q, c)), 'nothing offers it, and nobody walks there', X.hands.useOf(h) && X.hands.useOf(h).id); check(G.L.map.version === v, 'and nothing of the map has changed');
+  q.wall.st || R.struck(q.wall, { src: h, tags: ['aoe', 'blast'] }); await G.step(2); check(q.open && heard.some(e => e[0] === 'broke') && heard.some(e => e[0] === 'opened' && e[1] === 'blast' && e[2]), 'a blast brings its wall down, and it is told', heard);
+  check(q.cells.every(c => walk(q, c)) && q.made.every(o => !o.hidden) && t.solid && t.hittable, 'then all of it is floor, and what it holds is there', q.cells.filter(c => !walk(q, c))); F.update(t.x + 14, t.y); const d = F.dir(h.x, h.y, t.x + 14, t.y); check(Math.hypot(d[0], d[1]) > .5, 'and the way leads in', d);
+  let i = 0; for (; i < 260 && !X.hands.useOf(h); i++) { F.update(t.x, t.y); const go = Math.hypot(t.x - h.x, t.y - h.y) < 24 ? [t.x - h.x, t.y - h.y] : F.dir(h.x, h.y, t.x, t.y), l = Math.hypot(...go) || 1; G.push(h, go[0] / l, go[1] / l); await G.step(1); } G.push(h, 0, 0); await tap(G, h); await G.step(4); check(t.taken, `he walks in and takes what is there (${(i / 120).toFixed(1)} s)`, [i, h.x / T, h.y / T, t.x / T, t.y / T]);
+}
+
+// ---------- what brings it down ----------
+for (const [what, tags, how] of [['a thrown body', ['body'], 'self'], ['a shoulder', ['melee', 'charge'], 'self'], ['a keg beside it', null, 'blast']]) { const q = await fresh('N', 1); if (tags) R.struck(q.wall, { src: h, tags }); else { G.thing('keg', q.wall.x + 6, q.wall.y + 6).onHit({ src: h, tags: [] }); await G.step(60); } await G.step(1); check(q.open && heard.some(e => e[1] === how), `${what} brings it down at once`, heard); }
+{ const q = await fresh('N', 2), n = X.TUNE.wallBlows, w = q.wall, lit = [w.hurt]; G.put(h, w.face[0] + w.out[0] * 14, w.face[1] + w.out[1] * 14, Math.atan2(-w.out[1], -w.out[0])); let blows = 0, was = 0; G.hold(h, 's0'); await G.step(900, () => { h.bot.input.aimAt = [w.x - w.out[0] * 9, w.y - w.out[1] * 9]; G.press(h, 's0'); if (w.hurt !== was) { was = w.hurt; blows++; lit.push(w.hurt); } if (q.open) return false; }); G.hold(h, 's0', false);
+  check(q.open && blows === n && lit.every((v, i) => !i || v > lit[i - 1]), `his blade wears it open: ${n} blows, each a stone more out`, [q.open, blows, lit]); check(heard.some(e => e[1] === 'split' && e[2]), 'and that is told as his', heard); }
+{ const q = await fresh('N', 1), w = q.wall; for (let i = 0; i < 30; i++) R.struck(w, { src: h, tags: ['melee'] }); check(Math.abs(w.hurt - 1 / X.TUNE.wallBlows) < 1e-9, 'a swing that finds it many times in a moment is one blow', w.hurt); const m = G.foe('husk', w.face[0] + w.out[0] * 40, w.face[1] + w.out[1] * 40); W.__edFoe.flingFoe(m, { by: h, ang: Math.atan2(-w.out[1], -w.out[0]), speed: 320, up: 60 }); await G.step(120); check(q.open, 'a foe flung at the crack goes through it', [w.hurt, m.x / T, m.y / T]); }
+
+// ---------- in every view it is drawn, and the light never goes through the rock before it opens ----------
+{ const q = await fresh('N', 1); let bad = ''; for (const v of ['iso', 'threequarter', 'topdown', 'brawler']) for (const open of [false, true]) { X.game.setView(v); if (open && !q.open) R.struck(q.wall, { src: h, tags: ['blast'] }); await G.step(40); if (X.game.errors.length) bad = v; } X.game.setView('iso'); check(!bad, 'drawn in all four views, shut and open', bad); check(q.wall.mapColor === null || !q.wall.mapColor, 'the map marks it while it is shut, not after', q.wall.mapColor); }
+
+// ---------- through the portal and back ----------
+{ const q = await fresh('N', 0), L = G.L; R.struck(q.wall, { src: h, tags: ['blast'] }); await G.step(5); const P = L.portal = { x: h.x + 26, y: h.y + 10, t: 0 }; await G.step(100); G.put(h, P.x, P.y); await G.until(() => ED.mode === 'town', 500); await G.step(60); const home = G.L.portal; G.put(h, home.x, home.y); await G.until(() => ED.mode === 'level', 500); await G.step(5); check(G.L === L && q.open && q.cells.every(c => walk(q, c)) && q.made.every(o => !o.hidden), 'open it stays open after a trip home', [G.L === L, q.open]); }
+
+// ---------- a show ----------
+for (const keg of [false, true]) { const q = await fresh('N', 1), w = q.wall; if (keg) G.thing('keg', w.x, w.y + 5); G.put(h, w.face[0] + w.out[0] * 90, w.face[1] + w.out[1] * 90, 0); if (!X.botWalkable(G.L, h.x, h.y)) G.put(h, w.face[0] + w.out[0] * 40, w.face[1] + w.out[1] * 40, 0); h.bot = null; X.bot(true); h.bot.show = true; const n = await G.until(() => q.open, 1800); check(n >= 0, `a show's autopilot opens one it comes by${keg ? ', by the keg that leans on it' : ''} (${(n / 120).toFixed(1)} s)`, n); X.bot(false); h.bot = null; }
+done();
