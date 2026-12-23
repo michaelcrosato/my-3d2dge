@@ -67,6 +67,7 @@ class CodexRig {
 		this.J = {};
 		this.state = {};
 		this.trail = [];
+		this.quake = null; // [ahead, right]: how far ice that gives has all of it that is no joint off its place (rowStill: 18-characters.js)
 		this.update(0, {});
 	}
 	kick(v) {
@@ -113,7 +114,12 @@ class CodexRig {
 	_book(p) {
 		const B = this.B,
 			a = codexTurn(p, B.yaw, B.pitch, B.roll);
-		return [a[0] + (B.f || 0), a[1] + (B.r || 0), a[2] + B.z];
+		return this._quaked([a[0] + (B.f || 0), a[1] + (B.r || 0), a[2] + B.z]);
+	}
+	/* a point that is no joint, as the ice that gives has it tremble (quake) */
+	_quaked(p) {
+		const q = this.quake;
+		return q ? [p[0] + q[0], p[1] + q[1], p[2]] : p;
 	}
 	/* a row's pose laid on the targets P by how much of it shows (m: rowStep's): what it says is where they go, what stands in add is added */
 	_lay(P, m) {
@@ -126,8 +132,8 @@ class CodexRig {
 			else { if (v !== undefined) P[at] = lerp(P[at], v, w); if (a !== undefined) P[at] += a * w; }
 		}
 	}
-	/* the foldstep packs every part into a small bundle; nothing goes under the floor */
-	_place(p) {
+	/* the foldstep packs every part into a small bundle; nothing goes under the floor (low: how far under its feet that is, for a hand on what it goes over) */
+	_place(p, low = 0) {
 		const k = this.fold;
 		let [f, r, z] = p;
 		if (k > 0) {
@@ -135,7 +141,7 @@ class CodexRig {
 			r *= 1 - k * 0.65;
 			z = lerp(z, 12 + (z - 18) * 0.24, k);
 		}
-		return [f, r, Math.max(0.6, z)];
+		return [f, r, Math.max(0.6 - low, z)];
 	}
 	update(dt, s = {}) {
 		if (rowStill(this, s, dt, this.rib)) return; // (frozen: held as it was caught)
@@ -145,7 +151,7 @@ class CodexRig {
 		this.phase = t;
 		this.state = s;
 		// the moves (one row each: 18-characters.js) it shows now, and the state it is posed by: what they take out of it is gone
-		const own = rowStep(this, "codex", s, dt, !!(s.attack || s.codexPose || s.codexStroke), this.hero.potionT > 0);
+		const own = rowStep(this, "codex", s, dt, !!(s.attack || s.codexPose || s.codexStroke), this.hero.potionT > 0 ? "L" : "");
 		s = own.s;
 		this.dt = dt / Math.sqrt(s.mass || 1); // (its springs: the heavier, the later every part settles; the engine's section 11m)
 		this.x = s.x || 0;
@@ -414,12 +420,16 @@ class CodexRig {
 		// to the last bit, as a skill fired from them needs (D174). First the idle's (own.under), under its glide and its turns
 		const base = { L: P.L, R: P.R, q: P.q, lift: P.lift };
 		for (const m of own.under) {
-			const o = m.P, L = o.L || o.hands, R = o.R || o.hands; // (a row's heights are as it stands at rest, its hover's 4 in them)
+			const o = m.P, A = o.add || {}, L = o.L || o.hands, R = o.R || o.hands, AL = A.L || A.hands, AR = A.R || A.hands;
 			this._lay(P, m);
-			if (L) P.L = codexMix(P.L, [L[0], -L[1], L[2] - 4], m.l);
-			if (R) P.R = codexMix(P.R, [R[0], R[1], R[2] - 4], m.r);
+			if (A.z) P.lift += A.z * m.w;
+			const ride = o.z === undefined ? 4 : this.hover + P.lift * 0.7; // (a row's heights are as it stands at rest, its hover's 4 in them; where it says how high the folio is, they are from its feet)
+			if (L) P.L = codexMix(P.L, [L[0], -L[1], L[2] - ride], m.l);
+			if (R) P.R = codexMix(P.R, [R[0], R[1], R[2] - ride], m.r);
+			if (AL) P.L = E.V3.add(P.L, [AL[0] * m.l, -AL[1] * m.l, AL[2] * m.l]);
+			if (AR) P.R = E.V3.add(P.R, E.V3.mul(AR, m.r));
 			if (o.quill) P.q = codexMix(P.q, o.quill, m.r);
-			if (o.add && o.add.z) P.lift += o.add.z * m.w;
+			if (A.quill) P.q = E.V3.add(P.q, E.V3.mul(A.quill, m.r));
 		}
 		const mv = { L: E.V3.sub(P.L, base.L), R: E.V3.sub(P.R, base.R), q: E.V3.sub(P.q, base.q), lift: P.lift - base.lift };
 		P.L = base.L.slice();
@@ -631,27 +641,35 @@ class CodexRig {
 		}
 
 		const ground = 4.2; // the folio's centre when it lies on its back
-		let high = lerp(lerp(lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), 14 + 0.4 * Math.sin(t * 2.1), lv.hang), this.gripZ - 18 * Math.cos(ropeA), lv.swing), ground, fallen),
+		let rest = 16 + this.hover + (P.lift + mv.lift);
+		for (const m of own.under) if (m.P.z !== undefined) rest = lerp(rest, m.P.z, m.w); // (an idle's row that says how high)
+		let high = lerp(lerp(lerp(lerp(lerp(rest, 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), 14 + 0.4 * Math.sin(t * 2.1), lv.hang), this.gripZ - 18 * Math.cos(ropeA), lv.swing), ground, fallen),
 			ahead = (18 * Math.sin(ropeA) * lv.swing + 0.6 * lv.hang) * (1 - fallen), // (swung under its hands)
 			aside = 0,
 			heels = 0,
 			shake = 0,
+			shakeL = 0, // (its hands tremble as far as the row has them: a blow's do not)
+			shakeR = 0,
 			quick = 1;
 		this.shed = fallen > 0.6 ? 1 : 0;
 		this.dark = 0;
 		// the rest of its moves' rows (own.over), over all it does: the folio, the mask, the halo and the leaves are sprung to
-		// where a row has them, its hands and its quill are laid over their springs (below)
-		for (const m of own.over) {
-			const o = m.P, w = m.w, A = o.add || {}, k = (v, to) => (to === undefined ? v : lerp(v, to, w));
-			this._lay(P, m);
-			high = k(high, o.z) + (A.z || 0) * w;
+		// where a row has them, its hands and its quill are laid over their springs (below). Of the idle's, what is not laid above
+		for (const m of own.under.concat(own.over)) {
+			const over = m.M.rank > 0, o = m.P, w = over ? m.w : m.w * (1 - fallen), A = o.add || {}, k = (v, n) => (o[n] === undefined ? v : lerp(v, o[n], w)) + (A[n] || 0) * w;
+			if (over) {
+				this._lay(P, m);
+				high = k(high, "z");
+			}
 			if (o.at) { ahead = lerp(ahead, o.at[0], w); aside = lerp(aside, o.at[1], w); }
 			if (A.at) { ahead += A.at[0] * w; aside += A.at[1] * w; }
-			this.shed = k(this.shed, o.shed);
-			this.dark = k(this.dark, o.dark);
-			heels += E.angDiff(0, o.over || 0) * w; // (the short way to where a whole number of turns has it: a tumble that ends upright does not unwind)
-			shake += (o.shake || 0) * w;
-			quick = Math.max(quick, 1 + ((o.quick || 1) - 1) * w);
+			this.shed = k(this.shed, "shed");
+			this.dark = k(this.dark, "dark");
+			heels += E.angDiff(0, (o.over || 0) + (A.over || 0)) * w; // (the short way to where a whole number of turns has it: a tumble that ends upright does not unwind)
+			shake = k(shake, "shake");
+			shakeL = lerp(shakeL, shake, m.l);
+			shakeR = lerp(shakeR, shake, m.r);
+			quick = Math.max(quick, 1 + ((o.quick || 1) - 1 + (A.quick || 0)) * w);
 		}
 
 		/* ---- carry every part toward its pose ---- */
@@ -712,7 +730,11 @@ class CodexRig {
 		this.leafBack = this.spring("leafBack", g * 3 + 7 * lv.swim, 5, 0.8);
 		this.leafDown = this.spring("leafDown", this.shed, 3.2, 1); // the leaves flutter down last
 		let quill = E.V3.norm(E.V3.add(this.spring3("q", P.q, down ? 10 : P.quick, 0.7), mv.q));
-		for (const m of own.over) if (m.P.quill) quill = E.V3.norm(codexMix(quill, E.V3.norm(m.P.quill), m.r));
+		for (const m of own.over) {
+			const to = m.P.quill, A = m.P.add && m.P.add.quill;
+			if (to) quill = E.V3.norm(codexMix(quill, E.V3.norm(to), m.r));
+			if (A) quill = E.V3.norm(E.V3.add(quill, E.V3.mul(A, m.r)));
+		}
 		this.over = heels;
 		if (heels || shake > 0) {
 			// head over heels, all of it about the folio's middle; and the tremble, each part a little behind the last
@@ -720,14 +742,14 @@ class CodexRig {
 			handL = turn(handL); handR = turn(handR); this.maskAt = codexMix(turn(mask), mask, fallen); // (come off its seat, it falls to its place on the floor)
 			B.pitch += heels; this.M.nod += heels;
 			this.palm = codexTurn(this.palm, 0, heels, 0); quill = codexTurn(quill, 0, heels, 0);
-			handL[1] += sh(1); handR[1] += sh(2); this.maskAt[1] += sh(0.6); B.r += sh(0);
+			handL[1] += shakeL * Math.sin(t * 74 + 1); handR[1] += shakeR * Math.sin(t * 74 + 2); this.maskAt[1] += sh(0.6); B.r += sh(0);
 		}
 		this.J = {
 			hipC: this._place(this._book([0, 0, -7])),
 			shC: this._place(this._book([0, 0, 4])),
 			head: this._place(this.maskAt),
-			handL: this._place(handL),
-			handR: this._place(handR),
+			handL: this._place(handL, Math.max(0, this.z)),
+			handR: this._place(handR, Math.max(0, this.z)),
 			bladeDir: quill,
 		};
 		// standing quiet, a page turns itself now and then
@@ -892,11 +914,11 @@ class CodexRig {
 			const pts = chain.map((p) => {
 				const dx = p[0] - this.x,
 					dy = p[1] - this.y;
-				return this._place([
+				return this._place(this._quaked([
 					(dx * cf + dy * sf) / size,
 					(-dx * sf + dy * cf) / size,
 					(p[2] - this.z) / size,
-				]);
+				]));
 			});
 			const silk = i ? C.mint : C.purple,
 				hem = E.shade(silk, -0.4); // (a ribbon seen edge-on is all hem: it keeps its color)
@@ -1020,7 +1042,7 @@ class CodexRig {
 
 		// A mechanical halo behind the detached mask: twelve arcs with gaps that show its turning, a tick at
 		// each quarter and one bead riding the rim.
-		const head = this.maskAt,
+		const head = this._quaked(this.maskAt),
 			turned = (p, k) => codexTurn(p, M.look * k, M.nod * k, M.tilt * k),
 			masked = (f, r, z) => this._place(V.add(head, turned([f, r, z], 1))),
 			rim = (a, R) =>
@@ -1133,11 +1155,11 @@ class CodexRig {
 				R = this.leafR,
 				down = this.leafDown,
 				sway = Math.sin(t * 5 + i * 2) * down * (1 - down) * 5,
-				at = this._place([
+				at = this._place(this._quaked([
 					Math.cos(a) * R - this.leafBack + sway,
 					Math.sin(a) * R * (1 - Math.abs(this.leafBack) * 0.04),
 					lerp(B.z + 1 + this.leafZ + Math.sin(a * 1.5 + i) * 3, 0.9 + i * 0.15, down),
-				]),
+				])),
 				roll = Math.sin(t * 2.3 + i * 2.1) * 0.7 * (1 - down) + (Math.PI / 2) * down,
 				// each leaf lies along the ring's radius, so it shows its face where it passes beside the folio
 				wide = [Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0],

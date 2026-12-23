@@ -104,7 +104,8 @@ A Humanoid wears them by itself (the engine's). For a custom body:
   A pose says where its parts go, or in `add` what is added to where they are; numbers, keys along the move's number, or a function.
   Codex's and Dan's, in the rows themselves, are two to look at: the gallery and `npm run character:check -- codex` draw them.
 - **Its update asks for them**, as the template's does: `rowStill` (caught in ice, it is held as it was), then `rowStep`, whose state it goes by from there on; then it lays each pose over the rest,
-  the hands last and never through what they swing on, so that a skill leaves from where it would have (D174). `this.names` lists the names it reads; `checkRig` holds every row to them.
+  the hands last and never through what they swing on, so that a skill leaves from where it would have (D174). A body that lifts its flask says with which hands (`rowStep`'s sixth argument).
+  `this.names` lists the names it reads: `checkRig` holds every row to them, and tries each on the body, as it stands and in `add`, in a move's row and in an idle's.
 - The first five are the idle's, in the template's entry: `stretch`, `foot_tap`, `teeter` (`rig.drop`: 1 the drop ahead, -1 behind, turned over smoothly), `balance`, `out_of_breath`.
 
 These are the body's own code, for they go by a head's turn, a lip, a rope, a keg or the water (`24-moves.js`); each eased in and out like any other weight:

@@ -251,6 +251,10 @@ const HUB_SPEC = ['rel', 'a0', 'a1', 'z0', 'z1', 'reach', 'r0', 'r1', 'hand', 'p
 const HUB_PHASES = ['wind', 'active', 'recover'], HUB_ECHO_COLOR = '#3b82f6';   // (?hubtest=echo's ghost: the hub's second seat's blue)
 const HUB_ECHO = HUB_TEST.has('echo') && !HUB_WAIT;
 const hubRound = (v, k = 10) => Math.round(v * k) / k, hubDepth = a => Math.max(0, parseInt(a, 10) || 0);
+/** does a key of the rig's state go in a frame by its own name? Letters and digits, a small letter first, 24 at the most, and none of a frame's own */
+const hubName = k => !HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k);
+/** does it reach the other screens at all: by that name, by a short one, with the place he is in, or in a move's g? (checkRig asks it of every row: 18-characters.js) */
+const hubCarries = k => hubName(k) || k in HUB_RS || HUB_OWN.has(k) || MOV_ghosted(k);
 const hubWord = v => typeof v === 'string' && /^[\w.:-]{1,24}$/.test(v) ? v : null;   // (a name a frame may carry: a move, a pose, a character)
 /** the sender's memory between frames (the swing and the clip it counts, his last place) and the receiver's ghosts */
 const HUB_TX = { specs: new WeakMap(), spec: null, mp: -1, swing: 0, clip: null, clips: 0, place: 0, last: null };
@@ -288,11 +292,12 @@ function hubFrame(b, h = ED.hero) {
   if (was && was.depth === depth && Math.hypot(h.x - was.x, h.y - was.y, z - was.z) > 48) T.place++;   // (no step moves him 48 in a 30th of a second)
   T.last = { depth, x: h.x, y: h.y, z };
   const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
+  const G = MOV_ghost(s, h.head);   // (the move his body is in: 24-moves.js)
   for (const k in s) {
-    if (HUB_OWN.has(k) || MOV_ghosted(k)) continue;   // (a move's keys travel as g)
-    const v = s[k], n = HUB_RS[k] || (!HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null);
+    if (HUB_OWN.has(k) || (G && G.keys.includes(k))) continue;   // (its keys travel as g; the same key said by another move goes by its name: hangZ, how high over his feet he clings)
+    const v = s[k], n = HUB_RS[k] || (hubName(k) ? k : null);
     if (!n || v == null || v === false) continue;
-    if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100); } else if (typeof v === 'string') f[n] = v.slice(0, 24);
+    if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100) || Math.sign(v) / 100; } else if (typeof v === 'string') f[n] = v.slice(0, 24);   // (a word just begun is on: never rounded to 0, which is off)
   }
   const at = s.attack, i = at && at.spec ? HUB_PHASES.indexOf(at.phase) : -1;
   if (i >= 0) {
@@ -315,7 +320,7 @@ function hubFrame(b, h = ED.hero) {
   if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
   if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
   const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
-  const g = MOV_ghost(s, h.head); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
+  if (G) f.g = G.g;
   if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
   return f;
 }
@@ -326,7 +331,7 @@ function hubRigState(s) {
   const num = v => typeof v === 'number' && isFinite(v) ? v : 0, rs = { x: s.x, y: s.y, z: s.z, vx: num(s.vx), vy: num(s.vy), facing: num(s.f) };
   for (const k in s) {
     if (k === 'a' || k === 'c' || k === 'x' || k === 'y' || k === 'z' || k === 'f' || k === 'vx' || k === 'vy') continue;
-    const n = HUB_SR[k] || (!HUB_KEYS.has(k) && !HUB_OWN.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null), v = s[k];
+    const n = HUB_SR[k] || (hubName(k) && !HUB_OWN.has(k) ? k : null), v = s[k];
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }

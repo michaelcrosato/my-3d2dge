@@ -1661,7 +1661,7 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
   bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
-  from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
+  from above (Emberdeep's flask is drunk with IK already, in the game's own code: `def('leftArm', 'flask', ...)`, `20-hero.js`).
   *Built (#457):* two actions of the full engine, in a section of its own (11n), as two more of the gestures'
   tables. `hero.play('drink')` is lift, swig, lower, 1.16 seconds: the head tips back, the hand goes up with the
   mouth, and the elbow is out and over the shoulder; `on.swig` is the moment. `hero.play('eat')` is lift, bite,

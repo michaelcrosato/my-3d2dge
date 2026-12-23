@@ -99,7 +99,7 @@ class ${Rig} {
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
     this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.air = this.swing = this.recoil = 0;
     this.lv = { sit: 0, doze: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 }; this.gripZ = 32; this.lip = 26; this.ropeA = 0; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves that are its own code (24-moves.js)
-    this.names = new Set(['hands', 'L', 'R', 'z', 'tilt', 'nod', 'look', 'shake']);   // what a move's row may say of it (18-characters.js, one row a move): add a name as you read one more below
+    this.names = new Set(['hands', 'L', 'R', 'z', 'tilt', 'nod', 'look', 'shake']);   // what a move's row may say of it, as it stands and in add (18-characters.js, one row a move): add a name as you read one more below; checkRig tries each
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -113,7 +113,7 @@ class ${Rig} {
     if (rowStill(this, s, dt)) return;   // (frozen: held as it was caught)
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
     // the moves it shows this step, one row each (18-characters.js: def('moves', ...)): those with a pose of its own (its entry's poses) come
-    // back to be laid over the rest (below); for the others the state has the nearest it does have (a row's like)
+    // back to be laid over the rest (below); for the others the state has the nearest it does have (a row's like). A body that lifts its flask says with which hands: a sixth argument, 'L' or 'both'
     const told = s, rows = rowStep(this, '${id}', s, dt, !!s.attack); s = rows.s;
     const sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / 90), st = s.attack;
     this.phase += dt * (2 + sp * 8);   // the gait clock (footsteps read it)
@@ -153,9 +153,9 @@ class ${Rig} {
     // l, r: how much of its hands (a blow has them at once)
     let quiver = 0;
     for (const m of rows.under.concat(rows.over)) {
-      const o = m.P, A = o.add || {}, w = m.w, tilt = o.tilt || A.tilt || [0, 0], nod = (o.nod || 0) + (A.nod || 0), rise = (o.z === undefined ? 0 : o.z - J.hipC[2]) + (A.z || 0);
+      const o = m.P, A = o.add || {}, w = m.w, both = k => (o[k] || 0) + (A[k] || 0), tilt = [0, 1].map(i => (o.tilt ? o.tilt[i] : 0) + (A.tilt ? A.tilt[i] : 0)), nod = both('nod'), rise = (o.z === undefined ? 0 : o.z - J.hipC[2]) + (A.z || 0);
       for (const k of ['hipC', 'shC', 'head']) { const up = J[k][2] - J.hipC[2]; J[k][0] += Math.sin(tilt[0]) * up * w; J[k][1] += Math.sin(tilt[1]) * up * w; J[k][2] += (rise - up * (1 - Math.cos(tilt[0]))) * w; }
-      J.head[0] += 2 * nod * w; J.head[2] -= 3 * Math.max(0, nod) * w; this.headYaw += ((o.look || 0) + (A.look || 0)) * w; quiver += (o.shake || 0) * w;
+      J.head[0] += 2 * nod * w; J.head[2] -= 3 * Math.max(0, nod) * w; this.headYaw += both('look') * w; quiver += both('shake') * w;
       for (const [k, side, share] of [['L', -1, m.l], ['R', 1, m.r]]) { const h = o[k] || o.hands, a = A[k] || A.hands, j = 'hand' + k; if (h) J[j] = E.V3.lerp(J[j], [h[0], side * h[1], h[2]], share); if (a) J[j] = E.V3.add(J[j], [a[0] * share, side * a[1] * share, a[2] * share]); }
     }
     if (quiver > 0) for (const k in J) if (k !== 'bladeDir') J[k][1] += quiver * Math.sin(this.t * 74 + J[k][2]);

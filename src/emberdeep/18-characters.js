@@ -125,14 +125,18 @@ def('characters', 'wanderer', {
  * What a body does that is no walk, no blow and no cast is said once, in the file of whoever makes it, and read there by all who have to know of it: the
  * bodies of their own (Codex's, Dan's, a new hero's), CHAR_STATES with checkRig and the character sheet, the ghosts and a shared world's records
  * (MOV_ghost, 24-moves.js), the gallery's POSES reel (92-gallery.js), MOV.stage and the character test. The Wanderer needs no pose in it: his body is the
- * engine's Humanoid and wears the engine's words by itself (section 11p; a word of the game's own is an entry of E.ACTIONS for him). A row to copy:
- *     def('moves', 'shake_off', { state: { shake_off: .5 }, instead: ['hurt'], rate: [14, 6], like: { pose: 'crouch' },
+ * engine's Humanoid and wears the engine's words by itself (section 11p; a word of the game's own is an entry of E.ACTIONS for him, and a thing he carries in
+ * his left hand a claim on that arm by the same word: def('leftArm', ...), 20-hero.js). A row to copy:
+ *     def('moves', 'shake_off', { word: 'shakeOff', state: { shakeOff: .5 }, instead: ['hurt'], rate: [14, 6], like: { pose: 'crouch' },
  *       codex: [[0, { shut: 1, hands: [3, 3, 18] }], [.6, { shut: -.2, hands: [2, 14, 25] }], [1, { shut: 0, hands: [4, 9, 21] }]],
- *       dan: x => ({ arms: [1, 8, 4 * x, 40, 60], add: { tilt: [-.4 * x, 0] } }), gallery: t => ({ shake_off: t % 1.2 / 1.2 }) });
+ *       dan: x => ({ arms: [1, 8, 4 * x, 40, 60], add: { tilt: [-.4 * x, 0] } }), gallery: t => ({ shakeOff: t % 1.2 / 1.2 }) });
  * WHAT SAYS IT
- *   word      the key of the rig's state that says it (left out: the id), three letters at the least (the shorter are a frame's own, 98-hub.js): true, a number or
- *             a word. Nothing, false and 0 are off (say .0001 for a start)
+ *   word      the key of the rig's state that says it (left out: the id): true, a number or a word. Nothing, false and 0 are off (say .0001 for a start). Its name:
+ *             letters and digits, a small letter first, three of them to 24, or it reaches no other screen (98-hub.js hubName; checkRig asks it of all its state)
  *   when      s => what it is now, or nothing: where one key does not tell (s => s.down && s.lie === 'face')
+ *   not       s => true where it does not show, whatever says it (what ails him, on one who lies, hangs or sits: STD_ELSE, 24a-stand-ins.js)
+ *   of        a kind of which a body shows one at a time, the highest rank's that is said (where that one does not show, none), one easing into the next:
+ *             'ailment' (the engine's rule, section 28), or a kind of your own
  *   side      true: the number's sign is a side. The poses are written for + (to its right) and turned over for -
  *   state     the state it is tried and drawn in: its line of CHAR_STATES. secs (.6): held so long first; vs: the same state without it ({}: idle)
  *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below)
@@ -148,10 +152,13 @@ def('characters', 'wanderer', {
  *   much      x => how much of it shows, 0 to 1 (left out: one pose goes by its number, keys and a function show whole). rowMuch: all of it down to a third
  *   rate      how fast it comes and goes, by the second (8: in an eighth of one): a number, [in, out], or { codex: ..., dan: ... }
  *   rank      1. A higher one is laid over a lower, a later in file order over an earlier: what it says wins, what it leaves unsaid stays (a stab from a
- *             seat says one arm). 0: the idle's, under all else the body does
- *   gives     'hands': a blow, an aim or a cast has the hands at once (a skill leaves from them: D174), and the body by two thirds. 'all': so does a
- *             roll, a hit or a fall, and it is gone (the idle's). 'none': the hands hold something and stay on it
- *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place, or (v, s) => such a list
+ *             seat says one arm). Under 1: worn over what he walks, under every move he makes (what ails him). 0: the idle's, under all else the body does
+ *   gives     what a blow, an aim or a cast has of it. 'hands' (left out): the hands at once, for a skill leaves from them (D174), and the body by two thirds.
+ *             'arms': the hands alone, the body stays as it is (a seat, a turn in the air). 'hand': the one that strikes, alone (a light in the left stays up
+ *             through a blow of the right; a cast and a skill of its own have both). 'all': it is gone at once, for a roll, a hit and a fall too (the idle's).
+ *             'none': nothing, the hands hold something and stay on it. A thing in both hands (hold) has them as a blow does; the flask has the hand that
+ *             lifts it (Dan's both) at the drink's own pace
+ *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place, or (v, s, t) => such a list (t: the seconds since it came)
  *   still     true: it is held as it was caught, and only trembles (rowStill)
  *   step      (rig, s, dt) => what a body must remember of it whether it shows or not
  * THE NAMES. Both bodies (world units from its feet, radians; heights as it stands at rest, its hover and its breath go on under them):
@@ -167,11 +174,14 @@ def('characters', 'wanderer', {
  *          feet, footL, footR [ahead, out, up], knees: the way they bend, heel: how far its long foot leans back, degrees (33 standing, 90 flat);
  *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
  *          panting), idle: 1 (it sways as at rest under it)
- *   All of it is laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have.
+ *   Every name may stand in add as well, and in an idle's row (checkRig tries each on the body: one it says it knows and passes over is a fault). All of it is
+ *   laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have. A hand the state has on a point of the
+ *   world (handL, handR: E.contact, section 11j) is there by itself, whatever the rows below it say (24a-stand-ins.js, left_hand_on)
  * WHO ELSE SEES IT
  *   ghost     numbers, true and words of the state reach the other screens by themselves; a list does not, unless a row carries it: { keys: ['span'] }, the
  *             first key's list as it stands. Or { keys: all it carries, pack(s, head) => [up to 8 numbers] or null, open(numbers, head, at) => those keys
- *             again, code: a number (left out: the id) }. One row's a frame: the highest rank's that is on, so it packs what goes with it too
+ *             again, code: a number (left out: the id) }. One row's a frame: the highest rank's that is on, so it packs what goes with it too (the numbers and
+ *             words among them go by their names where another move says them)
  *   held      what is in its hands on the other screens and in the reel (hold: a keg; null: nothing). (g, x, y, o) => paints it with its foot's middle at
  *             x, y of that canvas (between the hands with hold, else at the right one), and gives the rectangle it took, [x, y, w, h]; o: { rig, s, view,
  *             zoom, head, v: what the row's word says, to(p): a point of the world on that canvas, race: true in a ghost race (each plays a world of his
@@ -182,7 +192,7 @@ def('characters', 'wanderer', {
  *             floor, on his feet, his blade in his hand, every joint a number; holds(h, act) => how high over the ground what his hands hold is, or null
  * ------------------------------------------------------------------------------------------------ */
 const ROWS = [];   // every row, the lowest rank first: as they are laid
-const ROW_FIELDS = new Set('id word when side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
+const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
 REG_ON.moves = M => {
   const was = ROWS.findIndex(q => q.id === M.id), st = CHAR_STATES.findIndex(q => q[3] && q[3].id === M.id); if (was >= 0) ROWS.splice(was, 1); if (st >= 0) CHAR_STATES.splice(st, 1);   // (registered again: the last one is the row)
   if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
@@ -190,8 +200,9 @@ REG_ON.moves = M => {
 };
 /** all of a pose while its number is over a third, then it lets go (much: an ailment's number dies away) */
 const rowMuch = x => { const u = clamp(x / .35, 0, 1); return u * u * (3 - 2 * u); };
-/** what state s says of row M: a number, true or a word; null: nothing */
-const rowIs = (M, s) => { const v = M.when ? M.when(s) : s[M.word || M.id]; return v === undefined || v === null || v === false || v === 0 || v === '' ? null : v; };
+/** what state s says of row M: a number, true or a word; null: nothing. rowIs: the same, and null where it does not show (not) */
+const rowSaid = (M, s) => { const v = M.when ? M.when(s) : s[M.word || M.id]; return v === undefined || v === null || v === false || v === 0 || v === '' ? null : v; };
+const rowIs = (M, s) => (M.not && M.not(s) ? null : rowSaid(M, s));
 /** a body's own pose for row M (its hero's entry's, else the row's under the body's key), or undefined; key: the body's (CodexRig: 'codex') */
 const rowPose = (M, rig, key = rig.rowKey) => { const C = rig.hero && CHARACTERS[rig.hero.character]; return (C && C.poses && C.poses[M.id]) || (key ? M[key] : undefined); };
 const ROW_PAIR = { L: 'R', R: 'L', armL: 'armR', armR: 'armL', footL: 'footR', footR: 'footL', gripL: 'gripR', gripR: 'gripL' }, ROW_ASIDE = new Set(['at', 'tilt', 'quill', 'palm', 'mask', 'tail']), ROW_ROUND = new Set(['turn', 'roll', 'look', 'cock']);   // (turned over: what changes places, whose second number is a side, and what turns)
@@ -214,30 +225,37 @@ function rowAt(P, x, t, s, rig, m) {
 }
 /**
  * The rows a body of its own shows this step (CodexRig's, DanRig's and a new one's update call it once). key: the name its poses stand under in a row;
- * s: the state it was told; dt: the step; blow: a blow or a skill of its own has its hands now (an aim and pose 'cast' do by themselves); left: the flask
- * has the left one; slow: the step as a body of its mass lives it (dt / sqrt(mass): its weights'). -> { s: the state to pose it by (without what the rows
- * put aside, with the nearest words where it has no pose of its own), under: [the idle's], over: [the rest] }, each { M: the row, P: its pose now, w: how
- * much of it shows, l, r: how much of its left and its right hand }, in the order they are laid
+ * s: the state it was told; dt: the step; blow: a blow or a skill of its own has its hands now (an aim and pose 'cast' do by themselves); flask: the hands
+ * that lift it now ('L', 'both', or none); slow: the step as a body of its mass lives it (dt / sqrt(mass): its weights'). -> { s: the state to pose it by
+ * (without what the rows put aside, with the nearest words where it has no pose of its own), under: [the idle's], over: [the rest] }, each { M: the row, P: its
+ * pose now, w: how much of it shows, l, r: how much of its left and its right hand }, in the order they are laid
  */
-function rowStep(rig, key, s, dt, blow = false, left = false, slow = dt) {
-  const T = rig.rowT || (rig.rowT = new Map()), out = rig.rows || (rig.rows = { s, under: [], over: [] }), aims = blow || !!(s.attack || s.point || s.pose === 'cast'), busy = aims || !!(s.dash || s.hurt || s.down); let st = s;
+function rowStep(rig, key, s, dt, blow = false, flask = '', slow = dt) {
+  const T = rig.rowT || (rig.rowT = new Map()), out = rig.rows || (rig.rows = { s, under: [], over: [] }), aims = blow || !!(s.attack || s.point || s.pose === 'cast'), busy = aims || !!(s.dash || s.hurt || s.down), top = {}; let st = s;
+  const S = s.attack && s.attack.spec, one = !S || S.hand === 'both' || S.danBoth || S.spin ? '' : S.hand === 'L' ? 'L' : 'R';   // (the hand of a blow of one)
   rig.rowKey = key; out.under.length = out.over.length = 0;
-  for (const M of ROWS) if (M.like && !rowPose(M, rig, key)) { const v = rowIs(M, s); if (v !== null) st = Object.assign(st === s ? Object.assign({}, s) : st, typeof M.like === 'function' ? M.like(v, s) : M.like); }   // (no pose of its own: the nearest it has)
+  for (const M of ROWS) if (M.of && rowSaid(M, s) !== null) top[M.of] = M;   // (of a kind the highest that is said, the lowest come first: where that one does not show, none does)
+  const says = (M, q) => (M.of && top[M.of] !== M ? null : rowIs(M, q));
+  for (const M of ROWS) if (M.like && !rowPose(M, rig, key)) { const v = says(M, s); if (v !== null) st = Object.assign(st === s ? Object.assign({}, s) : st, typeof M.like === 'function' ? M.like(v, s) : M.like); }   // (no pose of its own: the nearest it has)
   const told = st;
   for (const M of ROWS) {
     if (M.step) M.step(rig, s, dt);
-    const v = rowIs(M, told); let q = T.get(M); if (v === null && !q) continue;
+    const v = says(M, told); let q = T.get(M); if (v === null && !q) continue;
     const P = rowPose(M, rig, key); if (!P) continue;
     if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: 1, hr: 1, t: 0, x: 0, side: 1, on: false, s: told, m: {} });
     if (v !== null) {
       if (!q.on) q.t = 0; q.s = told; const n = typeof v === 'number' ? v : 1; q.x = M.side ? Math.abs(n) : n; q.side = M.side && n < 0 ? -1 : 1;
-      if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of typeof M.instead === 'function' ? M.instead(v, told) : M.instead) st[k] = undefined; }
+      if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of typeof M.instead === 'function' ? M.instead(v, told, q.t) : M.instead) st[k] = undefined; }
     }
     q.on = v !== null; q.t += dt;
-    const all = M.gives === 'all' && busy, free = M.gives !== 'none', one = typeof P === 'object' && !Array.isArray(P), to = !q.on || all ? 0 : (M.much ? M.much(q.x) : one ? clamp(q.x, 0, 1) : 1) * (free && aims ? .35 : 1);
+    // what else has its hands, and how fast it takes them: a blow at once, a load as it is taken up (a thing in both hands, unless the row is in its place)
+    const all = M.gives === 'all' && busy, holds = M.gives === 'none', taken = holds || all ? 0 : aims ? 30 : M.rank > 0 && st.hold && st.hold.length ? 14 : 0;
+    const plain = typeof P === 'object' && !Array.isArray(P), to = !q.on || all ? 0 : (M.much ? M.much(q.x) : plain ? clamp(q.x, 0, 1) : 1) * (taken && M.gives !== 'arms' && M.gives !== 'hand' ? .35 : 1);
     let R = M.rate; if (R && typeof R === 'object' && !Array.isArray(R)) R = R[key]; if (R === undefined) R = 8;
     q.W = approach(q.W, to, slow * (all ? 30 : Array.isArray(R) ? R[to > q.W ? 0 : 1] : R));
-    q.hl = approach(q.hl, free && (aims || left) ? 0 : 1, dt * (free && (aims || left) ? 30 : 12)); q.hr = approach(q.hr, free && aims ? 0 : 1, dt * (free && aims ? 30 : 12));
+    // (the flask at the pace of the drink. What goes out goes as it is: the flask takes no hand from it, and none it had lost is given back)
+    const share = (was, lifts, spared) => (taken && !(spared && M.gives === 'hand') ? approach(was, 0, dt * taken) : !q.on ? was : approach(was, lifts ? 0 : 1, dt * (lifts ? 8 : 12))), sips = holds ? '' : flask;
+    q.hl = share(q.hl, !!sips, one === 'R'); q.hr = share(q.hr, sips === 'both', one === 'L');
     if (q.W <= 0 && !q.on) { T.delete(M); continue; }
     q.P = rowAt(P, q.x, q.t, q.s, rig, q.m); if (q.side < 0) q.P = rowOver(q.P); q.w = q.W; q.l = q.W * q.hl; q.r = q.W * q.hr;
     (M.rank > 0 ? out.over : out.under).push(q);
@@ -245,16 +263,17 @@ function rowStep(rig, key, s, dt, blow = false, left = false, slow = dt) {
   out.s = st; return out;
 }
 /** a body held as it was caught (a row with still: frozen): it goes where it is told, all of a piece, and only trembles, the more the less there is of
- *  what holds it. True while it is: its update has nothing more to do. chains: lists of world points that go with it (Codex's bookmarks) */
+ *  what holds it. True while it is: its update has nothing more to do. chains: lists of world points that go with it (Codex's bookmarks). Its joints tremble by
+ *  themselves; what a body draws from places that are none goes by rig.quake, [ahead, right] or null (Codex's folio, mask, ribbons and leaves) */
 function rowStill(rig, s, dt, chains = []) {
   let v = null; for (const M of ROWS) if (M.still) { const q = rowIs(M, s); if (q !== null) v = q === true ? 1 : +q || 1; }
-  const F = rig.rowF; if (v === null || s.down || s.pose === 'die') { if (F) { rig.J = F.J; rig.rowF = null; } return false; }
+  const F = rig.rowF; if (v === null || s.down || s.pose === 'die') { if (F) { rig.J = F.J; rig.rowF = rig.quake = null; } return false; }
   const f = F || (rig.rowF = { J: rig.J, v, t: 0, k: 0 }), x = s.x || 0, y = s.y || 0, z = s.z || 0, a = E.angDiff(rig.facing, s.facing || 0), c = Math.cos(a), n = Math.sin(a);
   for (const l of chains) for (const p of l || []) { const dx = p[0] - rig.x, dy = p[1] - rig.y; p[0] = x + dx * c - dy * n; p[1] = y + dx * n + dy * c; p[2] += z - rig.z; }
   rig.x = x; rig.y = y; rig.z = z; rig.facing = s.facing || 0; rig.state = s; rig.events = [];
   f.t += dt; if (f.v - v > 1.5 * dt + .003 || s.hurt) f.k = .16; f.k = Math.max(0, f.k - dt); f.v = v;   // (a wrench at it, a blow: it shudders)
-  const q = Math.max(f.k > 0 ? .6 : 0, .5 * clamp(1 - v / .3, 0, 1)) * (game.reduceMotion ? .4 : 1); if (!(q > 0)) { rig.J = f.J; return true; }
-  const J = rig.J = {}, dy = q * Math.sin(f.t * 74), dx = q * .5 * Math.sin(f.t * 61 + 1); for (const k in f.J) { const p = f.J[k]; J[k] = !Array.isArray(p) || /^(dir|bladeDir|foot)/.test(k) ? p : [p[0] + dx, p[1] + dy, p[2]]; }
+  const q = Math.max(f.k > 0 ? .6 : 0, .5 * clamp(1 - v / .3, 0, 1)) * (game.reduceMotion ? .4 : 1); if (!(q > 0)) { rig.J = f.J; rig.quake = null; return true; }
+  const J = rig.J = {}, dy = q * Math.sin(f.t * 74), dx = q * .5 * Math.sin(f.t * 61 + 1); rig.quake = [dx, dy]; for (const k in f.J) { const p = f.J[k]; J[k] = !Array.isArray(p) || /^(dir|bladeDir|foot)/.test(k) ? p : [p[0] + dx, p[1] + dy, p[2]]; }
   return true;
 }
 
@@ -275,23 +294,34 @@ const CHAR_STATES = [
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
+/** something to say by each name a pose may be made of, for a body to answer: checkRig's trial of the names a body says it knows */
+const CHAR_TRY = { hands: [9, 9, 30, 40, 60], L: [9, 9, 30, 40, 60], R: [9, 9, 30, 40, 60], arms: [8, 6, 6, 60, 60], armL: [8, 6, 6, 60, 60], armR: [8, 6, 6, 60, 60], feet: [6, 8, 6], footL: [6, 8, 6], footR: [6, 8, 6], z: 28, at: [5, 5], tilt: [1, .6], turn: .8, roll: .8, over: 1,
+  nod: .9, look: .9, shake: 2, dark: 1, shut: .8, wide: .9, quill: [-.5, .8, -.3], palm: [-.5, .8, -.3], gripL: 1, gripR: -.8, mask: [3, 3, 3], cock: .8, halo: [4, 5, 1], leaves: [6, 6, 6], shed: 1, quick: 5, knees: [-1, 1, 0], heel: 80, jaw: 1, tail: [8, 8, 2], heave: 1, idle: 1 };
 /**
  * Does a body keep the contract? checkRig('codex') (or a function that builds a fresh body) drives it through every state
- * of CHAR_STATES at two facings, draws it in every view and as a portrait, and returns { ok, problems: [plain sentences],
- * states, views, pixels: { view: pixels drawn at idle } }. In the console or a test: __ed.checkRig('codex').
+ * of CHAR_STATES at two facings, as the game poses it (the Wanderer's left arm by its owner: 20-hero.js), tries on a body of its
+ * own every name it says it reads, draws it in every view and as a portrait, and returns { ok, problems: [plain sentences],
+ * states, views, pixels: { view: pixels drawn at idle } }. o.canvas: (w, h) => a canvas, where the page has none that keeps
+ * what is drawn (tools/hands/rows.mjs). In the console or a test: __ed.checkRig('codex').
  */
 function checkRig(make, o = {}) {
-  let head = o.head || 26; const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
-  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); head = h.head; make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
+  let head = o.head || 26, own = false; const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
+  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); head = h.head; own = !!CHARACTERS[id].ownLayers; make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
+  const pose = (b, dt, s) => heroPosed(b, dt, s, own);   // (a step of it as the game gives it)
   const fin = p => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite);
   const tryIt = (what, fn) => { try { return fn(); } catch (e) { say(what, what + ' threw: ' + (e && e.message || e)); return undefined; } };   // (not words: checkRig's report, for a character's maker)
   let rig = tryIt('building the body', make); if (!rig) return { ok: false, problems };   // (not words: checkRig's report, for a character's maker)
   for (const m of ['update', 'draw', 'drawSmear', 'drawPortrait', 'kick', 'hand', 'head', 'tip', 'worldOffset']) if (typeof rig[m] !== 'function') say('m:' + m, 'it has no ' + m + '() (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
   if (problems.length) return { ok: false, problems };
   const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 };
-  tryIt('update', () => rig.update(0, Object.assign({ facing: 0 }, base)));
+  tryIt('update', () => pose(rig, 0, Object.assign({ facing: 0 }, base)));
   for (const k of CHAR_JOINTS) if (!fin(rig.J && rig.J[k])) say('j:' + k, 'J.' + k + ' is missing or not three numbers after update()');   // (not words: checkRig's report, for a character's maker)
   for (const M of ROWS) for (const k in M) if (!ROW_FIELDS.has(k) && !CHARACTERS[k]) say('row:' + M.id + k, 'def(\'moves\', \'' + M.id + '\') says "' + k + '", which nobody reads (18-characters.js, one row a move)');   // (not words: checkRig's report, for a character's maker)
+  for (const M of ROWS) if (M.state && rowIs(M, M.state) === null) say('mute:' + M.id, 'def(\'moves\', \'' + M.id + '\') has a state that does not say it (' + (M.when ? 'when' : M.word || M.id) + ': 18-characters.js, one row a move)');   // (not words: checkRig's report, for a character's maker)
+  for (const M of ROWS) for (const k of new Set([...(M.word ? [M.word] : []), ...Object.keys(M.state || {})])) {   // (what says it reaches the other screens: 98-hub.js)
+    if (!hubCarries(k)) say('word:' + M.id + k, 'def(\'moves\', \'' + M.id + '\') goes by "' + k + '", which reaches no other screen: letters and digits, a small letter first, three of them to 24 (18-characters.js, one row a move: word)');   // (not words: checkRig's report, for a character's maker)
+    else if (Array.isArray((M.state || {})[k]) && !MOV_ghosted(k)) say('list:' + M.id + k, 'def(\'moves\', \'' + M.id + '\') goes by a list, "' + k + '", which reaches no other screen unless the row carries it: ghost: { keys: [\'' + k + '\'] } (18-characters.js, one row a move: ghost)');   // (not words: checkRig's report, for a character's maker)
+  }
   if (!(rig.o && rig.o.size > 0)) say('size', 'o.size is missing (the body\'s scale, 1 for a hero)');   // (not words: checkRig's report, for a character's maker)
   // every state, held long enough for eased weights to settle, at two facings
   const states = o.states || CHAR_STATES, custom = !(rig instanceof E.Humanoid);
@@ -309,11 +339,11 @@ function checkRig(make, o = {}) {
     const ref = mv && (mv.move || mv.look) ? tryIt('building the body', make) : null, rs = ref && Object.assign({ facing }, base, mv.move ? (custom && mv.like && !own ? rowLess(mv, st) : mv.vs || {}) : Object.assign({}, st, { lookAt: null }));   // (not words: checkRig's report, for a character's maker)
     if (ref && typeof rig.t === 'number' && typeof ref.t === 'number') ref.t = rig.t;
     if (mv && mv.still && custom) {   // (held as it was caught: out of a run, every joint as it was then)
-      const go = Object.assign({}, s, { vx: 60, run: 1 }); for (const k in st) go[k] = undefined; for (let i = 0; i < 25; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, go));
-      const J0 = JSON.stringify(rig.J); for (let i = 0; i < 20; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (JSON.stringify(rig.J) !== J0) say('still:' + label, label + ': its joints move: it is held as it was caught (still: rowStill in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+      const go = Object.assign({}, s, { vx: 60, run: 1 }); for (const k in st) go[k] = undefined; for (let i = 0; i < 25; i++) tryIt('update(' + label + ')', () => pose(rig, 1 / 60, go));
+      const J0 = JSON.stringify(rig.J); for (let i = 0; i < 20; i++) tryIt('update(' + label + ')', () => pose(rig, 1 / 60, s)); if (JSON.stringify(rig.J) !== J0) say('still:' + label, label + ': its joints move: it is held as it was caught (still: rowStill in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
       continue;
     }
-    for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => ref.update(1 / 60, rs)); }
+    for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => pose(rig, 1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => pose(ref, 1 / 60, rs)); }
     if (!Array.isArray(rig.events)) say('events', 'rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
     if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
@@ -343,17 +373,17 @@ function checkRig(make, o = {}) {
       if (!fin(p)) say('pt:' + label + name, label + ': ' + name + ' is not a world point [x, y, z]');   // (not words: checkRig's report, for a character's maker)
       else if (Math.hypot(p[0], p[1]) > reach || p[2] < floor || p[2] > reach) say('far:' + label + name, label + ': ' + name + ' is ' + Math.round(Math.hypot(p[0], p[1], p[2])) + ' units from its feet (a world point, not a local one?)');   // (not words: checkRig's report, for a character's maker)
     }
-    tryIt('kick', () => { rig.kick(3); rig.update(1 / 60, s); });
+    tryIt('kick', () => { rig.kick(3); pose(rig, 1 / 60, s); });
     for (const k of CHAR_JOINTS) if (rig.J[k] && !fin(rig.J[k])) say('kick:' + k, 'after kick(): J.' + k + ' is not a number');   // (not words: checkRig's report, for a character's maker)
   }
   // drawing: every view at idle and in the strike, a portrait, and the trail through a stand-in renderer
-  const cv = E.mkCanvas(200, 200), g = cv.getContext('2d', { willReadFrequently: true }), pixels = {};
+  const cv = o.canvas ? o.canvas(200, 200) : E.mkCanvas(200, 200), g = cv.getContext('2d', { willReadFrequently: true }), pixels = {};
   g.imageSmoothingEnabled = false;
-  const count = () => { const d = g.getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
+  const pixelsOf = () => g.getImageData(0, 0, 200, 200).data, count = () => { const d = pixelsOf(); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
   for (const vid of CHAR_VIEWS) for (const [label, st] of [['idle', {}], ['strike', { attack: E.move('slash', .5, 'active') }]]) {
     rig = tryIt('building the body', make); if (!rig) break;   // (not words: checkRig's report, for a character's maker)
     const s = Object.assign({ facing: .6 }, base, st), view = E.VIEWS[vid];
-    for (let i = 0; i < 20; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, s));
+    for (let i = 0; i < 20; i++) tryIt('update(' + label + ')', () => pose(rig, 1 / 60, s));
     g.clearRect(0, 0, 200, 200); tryIt('draw (' + vid + ')', () => rig.draw(g, 100, 150, view));   // (not words: checkRig's report, for a character's maker)
     const n = count(); if (label === 'idle') pixels[vid] = n;
     if (!n) say('draw:' + vid + label, label + ': draw() put nothing on screen in the ' + vid + ' view');   // (not words: checkRig's report, for a character's maker)
@@ -362,5 +392,13 @@ function checkRig(make, o = {}) {
   }
   g.clearRect(0, 0, 200, 200); tryIt('drawPortrait', () => rig.drawPortrait(g, 10, 10, 40));
   if (!count()) say('portrait', 'drawPortrait() put nothing on screen');   // (not words: checkRig's report, for a character's maker)
+  // the names a body of its own says it reads (names): each said, and each in add, by a move's row and by an idle's, against a row that says nothing: its joints or its picture must answer
+  if (custom && rig.names && pixels.iso) {
+    const key = rig.rowKey, view = E.VIEWS.iso, face = Math.atan2(view.fy, view.fx) + .3, far = Object.assign({ facing: face, rowTry: 1 }, base);
+    const shown = (rank, P) => { const M = { id: 'row_try', word: 'rowTry', rank, much: () => 1, rate: 60, [key]: P }, b = make(); if (typeof b.t === 'number') b.t = 3; ROWS.push(M); try { for (let i = 0; i < 26; i++) b.update(1 / 60, far); } finally { ROWS.pop(); } g.clearRect(0, 0, 200, 200); b.draw(g, 100, 150, view); return [JSON.stringify(b.J, (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) : v)), pixelsOf().slice()]; };
+    for (const rank of [1, 0]) for (const how of ['', ' in add']) { const wrap = P => (how ? { add: P } : P), still = tryIt('its names', () => shown(rank, wrap({}))); if (still) for (const k of rig.names) if (k in CHAR_TRY) {   // (not words: checkRig's report, for a character's maker)
+      const r = tryIt('the name ' + k + how, () => shown(rank, wrap({ [k]: CHAR_TRY[k] }))); if (r && r[0] === still[0] && r[1].every((v, i) => v === still[1][i])) say('deaf:' + rank + how + k, 'it says it knows the name "' + k + '" and passes it over' + how + (rank ? '' : ', in an idle\'s row (rank 0)') + ' (names, 18-characters.js, one row a move)');   // (not words: checkRig's report, for a character's maker)
+    } }
+  }
   return { ok: !problems.length, problems, states: states.length, views: CHAR_VIEWS.length, pixels };
 }

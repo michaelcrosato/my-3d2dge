@@ -386,8 +386,9 @@ function settleCape(rig, dt, w) {
  * where it would have.
  *   heroLeftOf(h)          whose it is now: an id, 'skill', or null (his own)
  *   heroLeftShare(h, id)   how much of it is id's, 0 to 1: a lantern hangs at his belt while the flask has the hand
- * The bodies of their own move their own arms: a word of the state, and a row for it (18-characters.js, one row a move). What the engine has him hold in that hand
- * goes where the arm goes. Called once a step after the rig's, for him, a ghost (98-hub.js hubPose) and another player's hero. */
+ * The bodies of their own move their own arms: the same key of the state is the word of a row (def('moves', 'lantern', { state: { lantern: 1 }, gives: 'hand', codex, dan, held }):
+ * 18-characters.js, one row a move), which also shows it on the other screens, in the checks and in the gallery, his arm by this. What the engine has him hold in that
+ * hand goes where the arm goes. Called once a step after the rig's, for him, a ghost (98-hub.js hubPose) and another player's hero; heroPosed: outside play. */
 const HERO_LEFT = [];   // what may want it, the lowest rank first
 REG_ON.leftArm = M => { const was = HERO_LEFT.findIndex(q => q.id === M.id); if (was >= 0) HERO_LEFT.splice(was, 1); let i = HERO_LEFT.length; while (i > 0 && HERO_LEFT[i - 1].rank > M.rank) i--; HERO_LEFT.splice(i, 0, M); };
 function heroLeftArm(h, dt, s, low) {
@@ -401,6 +402,10 @@ function heroLeftArm(h, dt, s, low) {
   if (hand) [J.elbowL, J.handL] = E.ik3(J.shL, hand, o.armUpper, o.armLower, way);
   h.drinkK = A.k.flask;
 }
+/** one step of a hero's body in state s outside play (checkRig, the character sheet, the gallery's POSES reel): the body's own, then whose his left arm is, as updateHero and hubPose have
+ *  them; own: his character has layers of his own (ownLayers) */
+const HERO_POSED = new WeakMap();   // (body -> the stand-in hero his left arm's owner reads: nothing drunk, no wound)
+function heroPosed(rig, dt, s, own = false) { rig.update(dt, s); if (own || !(rig instanceof E.Humanoid)) return; let h = HERO_POSED.get(rig); if (!h) HERO_POSED.set(rig, h = { rig, potionT: 0, dodgeT: 0, act: null, dead: false }); heroLeftArm(h, dt, s, 0); }
 function heroLeftShare(h, id) { const A = h.leftArm; let n = 0; if (A && !A.skill) for (const M of HERO_LEFT) { n *= 1 - (A.k[M.id] || 0); if (M.id === id) n = A.k[id] || 0; } return n; }
 function heroLeftOf(h) { if (h.leftArm && h.leftArm.skill) return 'skill'; let who = null, n = .5; for (const M of HERO_LEFT) { const k = heroLeftShare(h, M.id); if (k >= n) { n = k; who = M.id; } } return who; }
 // the flask, over any other animation: up to his mouth, held there while he drinks, and down (he can keep moving and fighting; its curve is the drink's own, so it follows that)

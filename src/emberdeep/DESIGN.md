@@ -285,15 +285,21 @@ A move is said once, `def('moves', id, { ... })`, in the file of whoever makes i
 
 - **The Wanderer** wears the engine's words by himself: the action's `rig` says them (`rig: { stab: .2 }`), and no row is needed for him.
 - **Codex and Dan** show what the row's `codex` and `dan` say: a pose of names and numbers, keys along the word's number, or a function. It is laid over what the body does, never through the springs its hands
-  ride on, so a shot leaves from where it would have. `rate`: how fast it comes and goes; `rank`: which is laid over which; `gives`: what has the hands from it; `instead`: words they are not told meanwhile.
-- **Look before you draw one**: `24a-stand-ins.js` has a pose for some forty words the engine has or the hands plan brings, for both. Take the row over, there or into a file of your own, and add what a player meets.
-- **The other screens** (ghosts, a shared world) get every number, `true` and short word of the rig's state by themselves; a list travels where a row names its key (`ghost`). What is in his hands there is
-  the row's `held`: a painter, or `null` for nothing. Without one, `hold` is a powder keg.
+  ride on, so a shot leaves from where it would have. `rate`: how fast it comes and goes; `rank`: which is laid over which; `instead`: words they are not told meanwhile; `not`: where it does not show.
+- **What a blow has of it** is `gives`: the hands and most of the body (left out), the hands alone (`'arms'`: a seat, a turn in the air), the hand that strikes alone (`'hand'`: a light in the other stays up),
+  nothing (`'none'`: hands that hold on). A thing in both hands (`hold`) and the flask have theirs by themselves.
+- **What ails him** is of a kind (`of: 'ailment'`): say all he has, and the highest shows alone, as on the Wanderer (the engine's section 28); under every move he makes, and not on one who lies, hangs, swims or sits.
+- **Look before you draw one**: `24a-stand-ins.js` has a pose for some fifty words the engine has or the hands plan brings, for both, and brings their hands to any point of the world the state tells one to be on
+  (`handL`, `handR`: the engine's contacts). Take the row over, there or into a file of your own, and add what a player meets.
+- **The other screens** (ghosts, a shared world) get every number, `true` and short word of the rig's state by themselves, if its key is letters and digits, three at the least; a list travels where a row names its
+  key (`ghost`). What is in his hands there is the row's `held`: a painter, or `null` for nothing. Without one, `hold` is a powder keg.
 - **`gallery`** is its entry in the POSES reel (two lines in your part's lines file), **`stage`** how `MOV.stage(id)` begins it. The character test plays every stage with every hero.
-- **Checked by itself**: a row is a state of `checkRig` and of the character sheet. A body that stands still in it fails, a name no body reads fails, and `tools/hands/rows.mjs` holds all of them.
+- **Checked by itself**: a row is a state of `checkRig` and of the character sheet. A body that stands still in it fails, and so does a name no body reads (as it stands, in `add`, in an idle's row) or a word that
+  reaches no other screen; `tools/hands/rows.mjs` holds all of them, `tools/hands/laid.mjs` what a blow, a load, the flask and one ailment beside another have of them.
 
 **The left arm** of the Wanderer has one owner (`20-hero.js`, "whose his left arm is"). What wants it once the rig has posed him says so with `def('leftArm', id, { rank, want, rate, pose })` and bends nothing itself:
 a wound 10, what he carries 30, a guard 60, the flask 90. The higher is laid over the lower, eased; a hand a skill has is let go of before it strikes. `heroLeftShare(h, id)` says how much of the arm is `id`'s now.
+The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and for the other screens; the checks, the sheet and the gallery pose his own arm by its owner.
 
 ## Core concepts you will use
 

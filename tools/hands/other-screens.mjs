@@ -7,9 +7,10 @@ const G = await game({ depth: 1, draw: 0 }), { X, E, h } = G, R = X.rows, view =
 /** state s of his rig as a frame carries it there: what is sent, and the state a body is told over there */
 const sent = s => { h.rigState = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: .4 }, s); h.z = s.z || 0; const f = JSON.parse(JSON.stringify(X.hub.frame(null, h))); return { f, s: R.told(f) }; };
 
-const lost = []; let n = 0;
-for (const M of R.list) if (M.state && !M.look) { n++; const v = R.is(M, M.state), w = R.is(M, sent(M.state).s); if (w === null || (typeof v === 'number' && !near(v, w, .011)) || (typeof v === 'string' && v !== w)) lost.push([M.id, v, w]); }
-check(!lost.length, `the words of all ${n} moves arrive as they were said`, lost);
+const lost = []; let n = 0; const same = (v, w) => (v === true ? !!w : typeof v === 'number' ? near(v, w || 0, .051) && !!v === !!w : typeof v === 'string' ? v === w : true);   // (a number to a hundredth, a height to a tenth, a speed to one)
+for (const M of R.list) if (M.state && !M.look) { n++; const there = sent(M.state).s, v = R.is(M, M.state), w = R.is(M, there); if (w === null || !same(v, w)) lost.push([M.id, v, w]); for (const k in M.state) if (!Array.isArray(M.state[k]) && !same(M.state[k], there[k])) lost.push([M.id, k, M.state[k], there[k]]); }
+check(!lost.length, `the words of all ${n} moves arrive as they were said, and every word that goes with them`, lost);
+const small = [{ stepBack: .0001 }, { cling: .0001, hangZ: 28 }, { cling: .001, hangZ: 28, stab: .004 }, { tumble: -.0001, down: 1 }, { recoil: -.003 }], ons = s => R.list.filter(M => R.is(M, s) !== null).map(M => M.id).join(); check(small.every(s => ons(s) && ons(sent(s).s) === ons(s)) && sent({ tumble: -.0001 }).s.tumble < 0 && sent({ stepBack: 0 }).f.stepBack === undefined, 'a word just begun is on there too, with its side, and 0 is off', small.map(s => [ons(s), ons(sent(s).s)]));
 check(near(sent({ hurt: true, hitK: .8, hitFrom: -1.2 }).s.hitFrom, -1.2, .011) && sent({ down: 1, lie: 'left' }).s.lie === 'left' && sent({ seat: 8, astride: true, seatBank: -.3 }).s.seatBank === -.3, 'and what goes with them: the side of a blow, the way he lies, how a seat leans');
 
 // ---- a list ----

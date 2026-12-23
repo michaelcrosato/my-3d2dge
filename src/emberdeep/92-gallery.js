@@ -316,7 +316,7 @@ const galleryScene = {
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); h.rig.update(dt, st); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
+      MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); heroPosed(h.rig, dt, st, characterOf(h).ownLayers); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       { const M = MOV_heldRow(st); if (M && M.held && M.held !== MOV_paintKeg && !h.drawExtra) h.drawExtra = GAL_held; }   // (what a move's row has in his hands; the keg stands in the world: 24-moves.js MOV_heroDraw)
       for (const b of ED.L.torches) b.t += dt;
     } else if (GAL.reel >= 6) {   // the playground's places and the clips: the hero alone, turning a little, a clip played again as it ends

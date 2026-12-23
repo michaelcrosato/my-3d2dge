@@ -344,7 +344,7 @@ function netPose(m) {
   const b = m.blobState, s = m.rigState;
   if (m.blob) return b ? [netR2(b.squash || 0), b.squint ? 1 : 0, netR1(b.flap || 0), netField(b.walk) || 0, netField(b.hang) || 0] : 0;
   if (!s) return 0;
-  let o = 0; for (const k in s) { const v = s[k], n = HUB_RS[k] || k; if (HUB_OWN.has(k) || v === null || v === undefined || v === false) continue; const w = v === true ? 1 : typeof v === 'number' && isFinite(v) ? netR2(v) : typeof v === 'string' ? v.slice(0, 16) : undefined; if (w !== undefined) (o || (o = {}))[n] = w; }
+  let o = 0; for (const k in s) { const v = s[k], n = HUB_RS[k] || k; if (HUB_OWN.has(k) || v === null || v === undefined || v === false) continue; const w = v === true ? 1 : typeof v === 'number' && isFinite(v) ? netR2(v) || Math.sign(v) / 100 : typeof v === 'string' ? v.slice(0, 16) : undefined; if (w !== undefined) (o || (o = {}))[n] = w; }
   if (s.attack && s.attack.spec) (o || (o = {})).m = hubSpec(s.attack.spec);
   return o;
 }

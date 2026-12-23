@@ -289,14 +289,14 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /* ---------- the ghosts: a move whose words do not travel by themselves (18-characters.js, one row a move: ghost, held) ---------- */
-/** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race, a shared world's records) for rig state rs: 0, or [code, its numbers] of the move he is
- *  in: the highest rank's that has a ghost. head: his height (a lift's share of it). The keys it carries leave the frame's own list (MOV_ghosted) */
+/** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race, a shared world's records) for rig state rs: null, or { g: [code, its numbers] of the move he
+ *  is in, the highest rank's that has a ghost, keys: what it carries, which the frame then does not send by name }. head: his height (a lift's share of it) */
 function MOV_ghost(rs, head = 26) {
-  if (!rs || MOV.off) return 0;
-  for (let i = ROWS.length - 1; i >= 0; i--) { const M = ROWS[i], G = M.ghost; if (!G || rowIs(M, rs) === null) continue; const l = rs[G.keys[0]], v = G.pack ? G.pack(rs, head) : Array.isArray(l) ? l.slice(0, 8).map(n => Math.round((+n || 0) * 100) / 100) : []; if (v) return [G.code || M.id, ...v]; }
-  return 0;
+  if (!rs || MOV.off) return null;
+  for (let i = ROWS.length - 1; i >= 0; i--) { const M = ROWS[i], G = M.ghost; if (!G || rowIs(M, rs) === null) continue; const l = rs[G.keys[0]], v = G.pack ? G.pack(rs, head) : Array.isArray(l) ? l.slice(0, 8).map(n => Math.round((+n || 0) * 100) / 100) : []; if (v) return { g: [G.code || M.id, ...v], keys: G.keys }; }
+  return null;
 }
-/** does the move's g carry this key of the rig state? */
+/** does some move's g carry this key of the rig state? */
 const MOV_ghosted = k => { if (MOV_ghosted.n !== ROWS.length) { MOV_ghosted.n = ROWS.length; MOV_ghosted.keys = new Set(ROWS.flatMap(M => (M.ghost ? M.ghost.keys : []))); } return MOV_ghosted.keys.has(k); };
 /** a frame's g as rig-state keys for the ghost's body (only its row's, only numbers: it came from another copy); {} for 0 or a move this build does not
  *  know. head: the ghost's character's height (a keg's lift); at: where it is and faces ({ x, y, facing }) */

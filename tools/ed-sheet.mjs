@@ -29,8 +29,8 @@ const res = await page.evaluate(([id, SC]) => {
   // a seeded Math.random from here on: the same sheet and the same numbers every run (rigs start breathing at a random moment)
   let seed = 1; Math.random = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const C = CHARACTERS[id], hero = __ed.newHero(id), make = () => __ed.charRig(hero), DT = 1 / 60;
-  const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 };
-  const pose = (rig, st, secs, facing = .6) => { const s = Object.assign({ facing }, base, st); for (let i = 0; i < Math.max(1, Math.round(secs * 60)); i++) rig.update(DT, s); return rig; };
+  const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 }, step = (rig, s) => __ed.rows.posed(rig, DT, s, C.ownLayers);   // (a step as the game gives it: what he carries in his left hand too, 20-hero.js)
+  const pose = (rig, st, secs, facing = .6) => { const s = Object.assign({ facing }, base, st); for (let i = 0; i < Math.max(1, Math.round(secs * 60)); i++) step(rig, s); return rig; };
   const canvas = (w, h) => { const c = E.mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return [c, g]; };
   const lum = c => (3 * c[0] + 6 * c[1] + c[2]) / 10;
   // 1. how big it gets: the bounding box over every state and view, to size the cells
@@ -110,7 +110,7 @@ const res = await page.evaluate(([id, SC]) => {
   for (const [name, st, hold, mv] of CHAR_STATES) {   // (mv.below: a body lying in water may go under the floor)
     const rig = make(), size = (rig.o && rig.o.size) || 1, seq = [[{}, .3], [st, hold], [{}, .5]], pops = {}, steps = {}, bones = engineMoves.includes(name) ? [] : bonesOf(rig); let prev = null, slide = 0;
     for (const [s0, secs] of seq) for (let i = 0; i < Math.round(secs * 60); i++) {
-      rig.update(DT, Object.assign({ facing: .6 }, base, s0));
+      step(rig, Object.assign({ facing: .6 }, base, s0));
       const J = rig.J, P = {};
       for (const k in J) if (k !== 'bladeDir' && J[k]) P[k] = rig.worldOffset(J[k]);   // relative to the body: moving the whole body is not a pop
       if (prev) for (const k in P) if (prev[k]) {
