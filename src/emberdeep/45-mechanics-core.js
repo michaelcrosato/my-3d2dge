@@ -52,7 +52,7 @@ def('mechanics', 'powder', { name: TX('mech.powder.name'), title: TX('mech.powde
 /** a keg may stand here: open floor off the start and exit runes, clear of other kegs (they touch, never overlap),
  *  torches, big props and whatever other mechanics placed (a keg in a ward's pillar or on a well's hub reads as clutter) */
 function kegRoom(L0, x, y) {
-  if (!L0.map.walkable(Math.floor(x / 16), Math.floor(y / 16)) || L0.map.floorAt(x, y) === 'lava') return false;
+  if (!L0.map.walkable(Math.floor(x / 16), Math.floor(y / 16)) || L0.map.floorAt(x, y) === 'lava' || WLD_bare(L0, x, y)) return false;
   for (const rc of L0.runes || []) if (Math.hypot(rc.x - x, rc.y - y) < rc.r + 8) return false;
   if (L0.exit && Math.hypot(L0.exit.x - x, L0.exit.y - y) < 36) return false;
   for (const t of L0.things) if (!t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < (t.kind === 'keg' ? 9.5 : t.MKB_big ? t.r * .45 : Math.min(t.r || 5, 30) + 9)) return false;

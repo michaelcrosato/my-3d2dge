@@ -946,7 +946,7 @@ function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map
       const cell = L0.cells[i], tag = map.floorTags && map.floorTags[i]; let col;
       if (cell) { if (!(floorAt(cx + 1, cy) || floorAt(cx - 1, cy) || floorAt(cx, cy + 1) || floorAt(cx, cy - 1))) continue; col = cell === 1 ? '#9a8ab8' : '#7a6a98'; }   // only walls that face a floor
       else if (tag === 'pit') continue;
-      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : '#3e3458';
+      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : tag === 'rail' ? '#8c8a98' : tag === 'gear' ? '#8a6a38' : tag === 'runner' ? '#6e2c3a' : '#3e3458';   // (a line to ride, a floor that turns, a nave's cloth: 52-layouts.js)
       px.poly(cg, [P0(cx * T16, cy * T16), P0(cx * T16 + T16, cy * T16), P0(cx * T16 + T16, cy * T16 + T16), P0(cx * T16, cy * T16 + T16)], col);
     }
     Object.assign(c, { key, v: L0.seenV, t: game.real, ox: bx0 - 2, oy: by0 - 2 });

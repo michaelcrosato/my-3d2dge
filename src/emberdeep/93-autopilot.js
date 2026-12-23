@@ -48,6 +48,15 @@ function botLavaOut(h, goalA) {
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (let d = 6; d <= 54; d += 6) if (botWalkable(L0, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d)) { const sc = d - 14 * Math.cos(E.angDiff(a, goalA)); if (sc < bs) { bs = sc; best = { a, d }; } break; } }
   return best;
 }
+/** the way out of the water for a hero who swims: by the water between to that bank from which the way on (B.flow) is shortest, a stroke counted for two steps, for a canal may have rock, or a parapet, on the side of it he fell in at. Kept until he is over another cell. [x, y], or null */
+function botAshore(h, B, L0) {
+  const W = L0.map.w, D = B.flow.d, i0 = Math.floor(h.y / T16) * W + Math.floor(h.x / T16), k = i0 + ':' + B.ft; let q = B.shore; if (!q || q.k !== k) {
+    q = B.shore = { k, to: null }; const from = new Map([[i0, -1]]), Q = [[i0, 0]]; let best = 1e9, at = -1;
+    for (let n = 0; n < Q.length && n < 400; n++) { const [i, far] = Q[n]; if (far * 2 >= best) break; for (const j of [i + 1, i - 1, i + W, i - W]) { if (from.has(j)) continue; const deep = L0.map.floorTags[j] === 'deep' && L0.map.cells[j] === 0; if (!deep && !(D[j] < 1e9)) continue; from.set(j, i); if (deep) Q.push([j, far + 1]); else if (far * 2 + D[j] < best) { best = far * 2 + D[j]; at = j; } } }
+    while (at >= 0 && from.get(at) !== i0 && from.get(at) >= 0) at = from.get(at); if (at >= 0) q.to = [(at % W + .5) * T16, (((at / W) | 0) + .5) * T16];
+  }
+  if (!q.to) return null; const dx = q.to[0] - h.x, dy = q.to[1] - h.y, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l];
+}
 /** lava a step ahead along a, and safe ground past it within a roll: a fissure a player rolls over instead of wading in */
 function botFissure(h, a) { const L0 = ED.L, c = Math.cos(a), s = Math.sin(a); if (L0.map.floorAt(h.x + c * 9, h.y + s * 9) !== 'lava') return false; for (let d = 14; d <= 34; d += 4) if (botWalkable(L0, h.x + c * d, h.y + s * d)) return true; return false; }
 /** is something about to land on the hero? { from: [x, y], kind: 'tele' | 'swing' | 'shot' | 'ground', perfect } or null */
@@ -112,10 +121,10 @@ function botThink(h, dt) {
   // drink when low (sooner facing a boss, whose blows come in pairs: at a third of his life one combo was his last)
   const B0 = ED.boss, bossNear = B0 && B0.alive && !B0.dormant && Math.hypot(B0.x - h.x, B0.y - h.y) < 160;
   if (h.hp < h.maxHp * (bossNear ? .5 : .38) && h.potions > 0 && h.potionT <= 0) I.press('potion');
-  // knocked into deep water (it never heads there: BOT_BAD_FLOOR): straight out, at the nearest bank, the way it was
-  // going where that is as near; no skill and no roll goes off afloat (24-moves.js MOV_swim)
+  // knocked into deep water (it never heads there: BOT_BAD_FLOOR): out, at the bank its way goes on from the soonest
+  // (botAshore), else at the nearest; no skill and no roll goes off afloat (24-moves.js MOV_swim)
   if (h.act && h.act.swims) {
-    const g = B.goal, out = botLavaOut(h, g ? Math.atan2(g[1] - h.y, g[0] - h.x) : h.facing), a = out ? out.a : h.facing;
+    const g = B.goal, by = B.flow && B.flow.map === L0.map ? botAshore(h, B, L0) : null, out = by ? null : botLavaOut(h, g ? Math.atan2(g[1] - h.y, g[0] - h.x) : h.facing), a = by ? Math.atan2(by[1], by[0]) : out ? out.a : h.facing;
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.aimAt = [h.x + I.worldMove[0] * 30, h.y + I.worldMove[1] * 30]; B.stuck = 0; B.lx = h.x; B.ly = h.y; return;
   }
   if (B.show && botHands(h, I, B, dt)) return;
