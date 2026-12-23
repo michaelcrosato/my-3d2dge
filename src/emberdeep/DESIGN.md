@@ -222,7 +222,6 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `dodges` (what a roll becomes where he is) | 24b-step-and-blade.js | `wall_flip vault slide step_back` (Hands: the step and the blade) |
 | `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
 | `landings` (how a theme lands who falls into it) | 58-way-down.js | a theme's own id |
-| `songs` | 70-audio.js | core: `town deep deep2 title` |
 | `songs` | 70-audio.js | core: `town deep deep2 title`; `fair` (72-music.js), the playground's |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
 
