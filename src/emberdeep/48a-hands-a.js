@@ -157,7 +157,7 @@ const HNA_holdsTo = (w, k = 0) => w.r * (1 + TUNE.runePull * (1 + HNA_C.more * k
 const HNA_could = (w, m, d) => m.alive && !(m.spawnT > 0) && !m.untargetable && !m.dormant && (d < w.r + HNA_C.edge || (!m.boss && ED.L.map.los(w.x, w.y, m.x, m.y)));
 /** how many it would have now, those its sign burns for (a boss is as good as a crowd). Worked out once a step */
 function HNA_in(w) {
-  if (w.HNA_t === game.time) return w.HNA_n; const R0 = HNA_holdsTo(w); let n = 0; for (const m of ED.foes) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d < R0 && HNA_could(w, m, d)) n += m.boss ? HNA_CROWD : 1; } w.HNA_t = game.time; return (w.HNA_n = n);
+  if (w.HNA_t === game.time) return w.HNA_n; const R0 = HNA_holdsTo(w); let n = 0; for (const m of ED.foes) { const q = d2(m.x, m.y, w.x, w.y); if (q < R0 * R0 && HNA_could(w, m, Math.sqrt(q))) n += m.boss ? HNA_CROWD : 1; } w.HNA_t = game.time; return (w.HNA_n = n);
 }
 /** the circle takes hold of all of them, and as it winds of those further off too */
 function HNA_runeTakes(w, act, k) {
@@ -239,7 +239,7 @@ function HNA_slotDraw(w, r) {
   if (down > 0 && c < .84 && !over) { const v = (c - .5) / .34; r.decal(() => { r.groundRing(w.x, w.y, 3 + 15 * v, C.hi, s * (1 - v)); r.groundRing(w.x, w.y, 2 + 13 * v, C.lt, s * .8 * (1 - v)); }, { emissive: 1 }); }
 }
 /** its blade lights up as the third of them comes within its reach, and is heard, a sword drawn (once in a while, and where a hero is near enough to see it) */
-BUS.on('step', () => { const L0 = ED.L; if (!L0 || !L0.mkaWards || MOV.off) return; for (const w of L0.mkaWards) { const hot = !!w.use && !(w.spent > 0) && !w.use.who && HNA_in(w) >= HNA_CROWD; if (hot && !w.HNA_hot && !((w.HNA_rang || -9) > game.time - 5) && ED.heroes.some(h => HND_plays(h) && h.alive && Math.hypot(h.x - w.x, h.y - w.y) < 170)) { w.HNA_rang = game.time; sfxAt('hnd_blade_out', w, { vol: .7, pitch: .72 }); } w.HNA_hot = hot; } }, 'global');
+BUS.on('step', () => { const L0 = ED.L; if (!L0 || !L0.mkaWards || MOV.off) return; for (const w of L0.mkaWards) { const hot = !!w.use && !(w.spent > 0) && !w.use.who && ED.heroes.some(h => HND_plays(h) && h.alive && d2(h.x, h.y, w.x, w.y) < 170 * 170) && HNA_in(w) >= HNA_CROWD; if (hot && !w.HNA_hot && !((w.HNA_rang || -9) > game.time - 5)) { w.HNA_rang = game.time; sfxAt('hnd_blade_out', w, { vol: .7, pitch: .72 }); } w.HNA_hot = hot; } }, 'global');
 /** a blade of light, point down, its point z over the floor at (x, y); what is under the floor is not drawn */
 function HNA_ghost(r, x, y, z, a, hot, len = 17, C = HNA_TEAL) {
   if (a < .04) return; const tl = MOV_tall(r.view);
