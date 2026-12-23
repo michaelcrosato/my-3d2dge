@@ -427,10 +427,10 @@ function foeTint(m) {
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
 const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.rank >= 6 || m.act.name === 'hurled' || m.act.name === 'thrown')));
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
- *  where it stands straight before him, and he would be gone (Dan is broader than any of them); nor does one that is seen through meanwhile (EXE_clears: he shows as he is) */
+ *  where it stands straight before him, as tall as he, and he would be gone; nor does one that is seen through meanwhile (EXE_clears: he shows as he is) */
 function foeVeils(m) {
   if (MOV.off) return undefined; if (EXE_veils.has(m)) return -99; if (!m.EXE_x && !(m.act && m.act.rank >= 6)) return undefined;
-  const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && h.character !== 'dan' && !((m.z || 0) > 8)) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
+  const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && !((m.z || 0) > 8) && foeTop(m) > (h.head || 26) - 3) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
 }
 function drawFoe(m, r) {
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
