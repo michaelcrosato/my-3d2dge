@@ -532,11 +532,12 @@ function netUsesPack(L0) {
   if (!N.ended.length) return at.length ? [at, []] : 0; const live = new Set(N.uses.map(netUseKey)); N.ended = N.ended.filter(u => u.built || !HND_lost(u));
   const gone = N.ended.map(netUseKey).filter(k => k !== null && !live.has(k)); return at.length || gone.length ? [at, gone] : 0;
 }
-/** and here: one a hero is at goes by him, this copy's own for half a second after too. What is newly gone goes (a use of an old one's name, added since, stays). What this copy's own hands have
- *  spent stays spent for .8 s, as what they did to a thing does: is it there still on the host's (which never heard the press, or did something else by it), it is here again */
+/** and here: one a hero is at goes by him, this copy's own for half a second after too. What is gone goes, at once as that is heard; one added here under a name already gone stays, for it is a new
+ *  one whose word has yet to come, unless half a second later it is said still. What this copy's own hands have spent stays spent for .8 s, as what they did to a thing does: is it there still
+ *  on the host's (which never heard the press, or did something else by it), it is here again */
 function netUsesPut(L0, r) {
   const N = L0.HND, busy = new Set(ED.heroes.map(h => h.act && h.act.atUse)); if (!N) return; const at = Array.isArray(r) && Array.isArray(r[0]) ? r[0] : [], gone = Array.isArray(r) && Array.isArray(r[1]) ? r[1] : [];
-  const fresh = gone.filter(k => !N.gone.includes(k)); N.gone = gone; if (fresh.length) for (const u of N.uses) if (fresh.includes(netUseKey(u))) u.dead = true;
+  const old = N.gone; N.gone = gone; for (const u of N.uses) { const k = gone.length ? netUseKey(u) : null; if (!gone.includes(k)) u.NET_off = 0; else if (!old.includes(k) || (u.NET_off && game.time - u.NET_off > .5)) u.dead = true; else u.NET_off = u.NET_off || game.time; }
   if (N.ended.length) { N.ended = N.ended.filter(u => u.NET_mine && !HND_lost(u)); for (const u of N.ended) if (game.time - u.NET_mine > .8) netUseBack(N, u); }
   for (const u of N.uses) { if (u.dead || busy.has(u) || u.NET_own > game.time) continue; const i = at.length ? at.indexOf(netUseRef(u)) : -1; u.at = i >= 0 ? clamp(netNum(at[i + 1]), 0, 1) : 0; }
 }

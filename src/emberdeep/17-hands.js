@@ -68,8 +68,9 @@
  *   let go: a blow that breaks it off costs him what he had, not the press; what is done needs a new one.
  *   tapOrHold(h, { beat, tap(h), hold(h), stop(h), say }): both begin on the press with one shared beat, so neither waits: beat { secs (.17), rig (fields, or (k, h) ->
  *     them), update(dt, k, act), face }; let go by its end the one goes on, still down the other. Each starts the action it needs. say: [the prompt's line, its word]
- *     meanwhile (left out: the one he pressed under), without which a touch button would go from under the finger
- *   useDown(h): is his use button down, whoever plays him. BUS 'use' { h, u, what: 'begin' | 'hold' | 'done' | 'stop' }
+ *     meanwhile (left out: the one he pressed under), without which a touch button would go from under the finger. A use is asked again as the beat ends (it may have gone, or
+ *     another have had it); begun by hand, that is for tap and hold to ask
+ *   useDown(h): is his use button down, whoever plays him. BUS 'use' { h, u, what: 'begin' | 'hold' | 'done' | 'stop' }, in that order: a tap is a begin alone
  *
  * 4. THE FLOOR, changed while it is played (or as it is built)
  *   changeFloor(L0, cells, o) -> true, or false with nothing changed. cells: [{ cx, cy, tag, wall, block }], each field where it changes: tag a floor tag or null, wall a
@@ -251,14 +252,14 @@ function HND_say(h, text, verb, fn) {
   if (h.bot && fn) { const I = heroInput(h); if (I.pressed('interact')) { I.consume('interact'); fn(); } }
 }
 /** h begins use u: the press is its own from here until he lets go, and the use is his. False: nothing began (98-net.js has the host hear of it). It is asked again, for the prompts
- *  were given out before any press of this step was taken, and a friend's may have come first; and again as the beat of one that is a tap or a hold is over */
+ *  were given out before any press of this step was taken, and a friend's may have come first; and once more as the beat of one that is a tap or a hold is over */
 function HND_begin(h, u) {
   if (useGone(u) || !useCan(u, h)) return false; const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, was = h.act; if (!o && !u.press) return false;
-  const press = () => asWorld(() => u.press(h, u), u), tell = () => BUS.emit('use', { h, u, what: 'begin' }), still = fn => () => { if (!useGone(u) && useCan(u, h) && useHeld(u, h)) fn(); }; h.HND_key = u; if (!u.raise) MOV.applied = true;
-  if (!o) { if (press() === false) return false; tell(); }
+  const press = () => asWorld(() => u.press(h, u), u), tell = what => BUS.emit('use', { h, u, what }), stop = () => tell('stop'), still = fn => () => (!useGone(u) && useCan(u, h) && useHeld(u, h) ? fn() : stop()); h.HND_key = u; if (!u.raise) MOV.applied = true;
+  if (!o) { if (press() === false) return false; tell('begin'); }
   else {
-    tell(); if (!u.press) holdUse(h, u, o);
-    else tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), act: Object.assign({ toUse: u }, o.tough ? HND_TOUGH : null), tap: still(press), hold: still(() => holdUse(h, u, o)) });
+    tell('begin'); if (!u.press) holdUse(h, u, o);
+    else tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), act: Object.assign({ toUse: u }, o.tough ? HND_TOUGH : null), tap: still(press), hold: still(() => holdUse(h, u, o)), stop });
   }
   if (useAt(h) === u) HND_take(u, h); h.HND_did = [u, h.act !== was ? h.act : null]; return true;
 }

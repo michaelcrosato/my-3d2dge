@@ -69,6 +69,7 @@ await put(me, lid(H).x - 40, lid(H).y); his(H).inv = own.inv = 9; const husk = H
 const pat = [await bodies(X => X.ED.corpses.find(m => m.kind === 'husk'), false, true, true), await bodies(X => X.ED.allies.find(a => a.kind === 'SMP_dog')), await bodies(X => X.ED.heroes.find(h => h.pid === B.HUB.me) || X.party.all.find(h => h.pid === B.HUB.me), true)];
 check(pat[0].startsWith('110,') && pat[1].startsWith('110,') && pat[2].startsWith('110000,'), 'a use on one who lies dead, on an ally and on a friend (the one meant of his two): his own copy and the host do it, once', pat);
 check(pat.every(p => p.endsWith(', left 000, the next 111')), 'spent (u.dead), it is gone from the third copy too, though it was added in play; a new one of its name is not', pat);
+const lapsed = H.hands.addUse(H.ED.L, { thing: both(H), id: 'late', text: 'Late', press() {} }); lapsed.dead = true; await run(.6); const tardy = B.hands.addUse(B.ED.L, { thing: both(B), id: 'late', text: 'Late', press() {} }); await run(1); check(!B.hands.uses().includes(tardy), 'one a copy hears of only after the host has spent it goes there too', B.hands.uses().map(u => u.id));
 dogs[0][0].alive = false; H.ED.allies.length = 0; await run(.6); check(B.ED.allies.length === 0 && S(BC).SMP.wags === -1, 'and gone on every copy');
 
 // ---------- a friend raised, and a blow in the middle (he rises by himself three seconds after his fall: 98-hub.js) ----------

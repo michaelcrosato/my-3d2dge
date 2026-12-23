@@ -63,11 +63,11 @@ const race = async (how, gap, keep) => {
 const pays = {}; for (const [how, keep] of [['dead', 4], ['tap', 4], ['hold', 90], ['either', 4], ['either', 90]]) for (const gap of [0, 1, 6, 19]) pays[`${how} for ${keep}, ${gap} apart`] = await race(how, gap, keep);
 check(Object.values(pays).every(k => k === 1), 'two who press at the same moment, or within the beat of a tap or a hold: the first has it, once', pays);
 /** what one press does when the thing goes meanwhile, before it is a tap or a hold */
-const lost = {}; for (const [what, f] of [['its end', (t, w) => { t.dead = true; }], ['taken away', (t, w) => { w.dead = true; }], ['not his any more', (t, w) => { w.can = () => false; }], ['out of reach', t => { t.x += 200; }]]) for (const keep of [false, true]) {
+const heardOf = []; D.hear('use', e => heardOf.push(e.what)); const lost = {}; for (const [what, f] of [['its end', (t, w) => { t.dead = true; }], ['taken away', (t, w) => { w.dead = true; }], ['not his any more', (t, w) => { w.can = () => false; }], ['out of reach', t => { t.x += 200; }]]) for (const keep of [false, true]) {
   let k = 0; const t = HD.addThing(D.L, { kind: 'tst', x: kx, y: ky, r: 6, solid: false, hittable: false, update() {}, draw() {} }), w = HD.addUse(D.L, { thing: t, text: 'Open it', verb: 'Open', press() { k++; }, hold: { secs: .2, done() { k++; } } });
-  D.put(q2, kx, ky + 100); D.put(p, kx - 13, ky); await D.step(4); key[0](true); await D.step(4); const beat = !!p.act; if (!keep) key[0](false); f(t, w); await D.step(60); key[0](false); t.dead = true; await D.step(3); lost[what + (keep ? ', held' : ', tapped')] = beat ? k : 'no beat';
+  D.put(q2, kx, ky + 100); D.put(p, kx - 13, ky); await D.step(4); key[0](true); await D.step(4); const beat = !!p.act; if (!keep) key[0](false); f(t, w); await D.step(60); key[0](false); t.dead = true; await D.step(3); lost[what + (keep ? ', held' : ', tapped')] = beat ? k + ' ' + heardOf.splice(0).join(' ') : 'no beat';
 }
-check(Object.values(lost).every(k => k === 0), 'gone, taken away, not his any more or moved off within that beat: nothing is opened', lost);
+check(Object.values(lost).every(k => k === '0 begin stop'), 'gone, taken away, not his any more or moved off within that beat: nothing is opened, and it is told that he left off', lost);
 
 // ---------- where ----------
 X.game.go('proving'); await G.until(() => ED.mode === 'proving', 300); G.hand(h); G.put(h, h.x, h.y); await G.step(2); n = 0; H.addUse(G.L, { x: h.x + 8, y: h.y, text: 'P', verb: 'P', press() { n++; } }); await G.step(2); const hall = says(h); await tap(G, h);
