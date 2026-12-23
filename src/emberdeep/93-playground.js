@@ -773,7 +773,8 @@ function sheetNames(r) {
  *     cuts        true: the yard's three cuts, and the spin wound up, as with the sword: with his own sword, unless weapon says what his hand has instead (a shield is his sword and a word of state)
  *     aim, fly    aim: the engine's aim (section 19a) with that pose ('bow', 'throw'): the button draws, held, and lets go; fly(pw, m) as it is let go: what flies (pw 0 to 1: how far it was drawn)
  *     press(m)    on the press, at once: a tap is a press and no more, and nothing waits to see which it will be; hold(m, s, dt) each step the button is held on, s seconds of it so far;
- *                 let(m, s) as it is let go, and as anything takes it from his hands. m is his body (E.Mover): m.play('sweep'), m.does('sweep').cancel()
+ *                 let(m, s) as it is let go, and as anything takes it from his hands. m is his body (E.Mover): m.play('sweep'), m.does('sweep').cancel(). A tap is let go on the next step: work that would not be
+ *                 seen in so short a time goes on in step(m, dt) and ends there, or in quit (the rake: one stroke, there and back)
  *   How it is seen, any of three:
  *     weapon      an E.Humanoid.weapons id (the engine's, or the page's own): his figure holds that in place of the sword. stow: 'back': put away by itself, it is across his back
  *     state       words of his figure's state while it is his, over his body's own: an object, or m => one or null (handsOwn(): whether his hands are his own at the moment)
@@ -3366,21 +3367,31 @@ station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 10, 28, 3.5 * T], spot: 
   } });
 // the rack for tools on the shed's front: a sign of its own, before the rake's peg
 station('farm', 'tools', { sign: [SHED.x - 34, SHED.y + 4, 46, 3.5 * T], spot: [SHED.x - 38, SHED.y + 36, 0, -Math.PI / 2], howto: 2 });
-// the rake, off the shed: held, the attack button rakes as he walks, side to side (the engine's sweep), and the earth of the plot comes up behind it
-/** where the rake is, in his figure's own frame: [its end, its head]. on: raking, down the line of both hands to the ground before him; else upright beside him, its head up, his right hand round it */
-const rakeAt = (J, on) => {
-  const V = E.V3, a = J.handL, b = J.handR, dz = a[2] - b[2]; if (!on || dz <= .8) return [[b[0] + 1.5, b[1] + .8, Math.max(.4, b[2] - 11)], [b[0] - .6, b[1] + .4, b[2] + 16]];
-  const n = b[2] / dz, foot = n < 6 ? [b[0] + (b[0] - a[0]) * n, b[1] + (b[1] - a[1]) * n, .6] : [b[0] + 9, b[1], .6]; return [V.add(a, V.mul(V.norm(V.sub(a, foot)), 5)), foot];
+// the rake, off the shed: the attack button rakes as he walks, side to side (the engine's sweep), and the earth of the plot comes up behind it: held, for as long as it is; tapped, one stroke, there and back
+/** where the rake is, in his figure's own frame: [its end, its head]. u 1: raking, down the line of both hands to the ground before him; 0: upright beside him, its head up, his right hand round it; between: on its way
+ *  over from the one to the other, turned about that hand */
+const rakeAt = (J, u) => {
+  const V = E.V3, a = J.handL, b = J.handR, dz = a[2] - b[2], up = [[b[0] + 1.5, b[1] + .8, Math.max(.4, b[2] - 11)], [b[0] - .6, b[1] + .4, b[2] + 16]]; if (u <= 0 || dz <= .8) return up;
+  const n = b[2] / dz, foot = n < 6 ? [b[0] + (b[0] - a[0]) * n, b[1] + (b[1] - a[1]) * n, .6] : [b[0] + 9, b[1], .6], down = [V.add(a, V.mul(V.norm(V.sub(a, foot)), 5)), foot]; if (u >= 1) return down;
+  const l = (p, q) => V.len(V.sub(q, p)), p = V.norm(V.sub(up[1], b)), q = V.norm(V.sub(foot, b)), o = Math.acos(E.clamp(V.dot(p, q), -1, 1)), k = Math.sin(o) || 1, d = V.norm(V.add(V.mul(p, Math.sin((1 - u) * o) / k), V.mul(q, Math.sin(u * o) / k)));
+  return [V.sub(b, V.mul(d, E.lerp(l(b, up[0]), l(b, down[0]), u))), V.add(b, V.mul(d, E.lerp(l(b, up[1]), l(b, foot), u)))];
 };
 THINGS.rake = { rack: 'tools', peg: 0, shape: 'pgRake', grip: 15, side: 0, does: ['sweep'],
-  press(m) { m.play('sweep'); this.dust = 0; this.n = 0; },
-  hold(m, s, dt) {
-    if (!m.does('sweep')) m.play('sweep'); if (Math.floor(s / .45) !== this.n) { this.n = Math.floor(s / .45); sfx('step', { vol: 1.4, pitch: .7 }); }
-    if ((this.dust -= dt) < 0) { this.dust = .15; const o = yrig.worldOffset(rakeAt(yrig.J, true)[1]), x = m.x + o[0], y = m.y + o[1], on = map.floorAt(x, y); if (on === 'tilled' || on === 'lane') game.particles.dust(x, y, 1, 1, { speed: 14 }); }
+  s: 0, rest: 0, down: 0,   // (s: how long he has been at it; rest: what is left yet of a stroke that was tapped; down: how far it is down on the ground, 0 to 1)
+  press(m) { this.rest = 0; if (!m.does('sweep')) { m.play('sweep'); this.s = this.n = this.dust = 0; } },
+  hold(m, s, dt) { this.press(m); this.rake(m, dt); },
+  let(m) { this.rest = Math.max(0, .9 - this.s); if (!this.rest) this.stop(m); },
+  step(m, dt) {
+    if (this.rest) { this.rest = m.does('sweep') && bladeFree() ? Math.max(0, this.rest - dt) : 0; if (this.rest) this.rake(m, dt); else this.stop(m); }
+    this.down = E.approach(this.down, m.does('sweep') ? 1 : 0, dt * 6);
   },
-  let(m) { const A = m.does('sweep'); if (A) A.cancel(); },
+  quit(m) { this.rest = this.down = 0; this.stop(m); }, stop(m) { const A = m.does('sweep'); if (A) A.cancel(); },
+  rake(m, dt) {
+    this.s += dt; const n = Math.floor(this.s / .45); if (n !== this.n) { this.n = n; sfx('step', { vol: 1.4, pitch: .7 }); }
+    if ((this.dust -= dt) < 0) { this.dust = .15; const o = yrig.worldOffset(rakeAt(yrig.J, 1)[1]), x = m.x + o[0], y = m.y + o[1], on = map.floorAt(x, y); if (on === 'tilled' || on === 'lane') game.particles.dust(x, y, 1, 1, { speed: 14 }); }
+  },
   hand(w, k) {
-    const V = E.V3, J = w.rig.J, on = !!mover.does('sweep'), g = w.g, m = V.lerp(J.handL, J.handR, .5), [top, foot] = rakeAt(J, on).map(p => V.lerp(m, p, k));
+    const V = E.V3, J = w.rig.J, on = this.down > .5, g = w.g, m = V.lerp(J.handL, J.handR, .5), [top, foot] = rakeAt(J, ease(this.down)).map(p => V.lerp(m, p, k));
     const d = V.norm(V.sub(foot, top)), s = V.norm([-d[1], d[0], .001]), f = V.norm([d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]]), P = q => w.Sp(q), t = P(top), h = P(foot), l = P(V.add(foot, V.mul(s, 5.2))), q = P(V.sub(foot, V.mul(s, 5.2)));
     w.push((t[2] + h[2]) / 2 + (on ? .4 : .1), () => { px.line(g, t[0], t[1], h[0], h[1], '#6b4a2c', 2); px.line(g, t[0], t[1], h[0], h[1], '#c89c64'); px.line(g, l[0], l[1], q[0], q[1], '#5e3c26', 2);
       for (let i = -2; i <= 2; i++) { const u = V.add(foot, V.mul(s, i * 2.3)), v = P(V.add(u, V.mul(f, f[2] > 0 ? -2.6 : 2.6))), p = P(u); px.line(g, p[0], p[1], v[0], v[1], '#8a92a0'); } });
