@@ -1,6 +1,7 @@
 // What the use button is for, where several things ask for it at once (src/emberdeep/17-hands.js, 2: first, rank, fight; 48a-hands-a.js). A rune circle with three or more in it comes before a foe that reels, and before a fallen friend;
 // with one or two it waits behind both, and behind a keg. Of what is left the circle comes first, then a nest that gapes, a charged pylon, a brand or a lantern to be taken, whichever is nearest; a light in his own hand comes after all of them.
-// In a fight nothing else of the depth's is offered; in the beat after a foe has slipped out of his reach a circle with a crowd in it still is.
+// In a fight nothing else of the depth's is offered; in the beat after a foe has slipped out of his reach a circle with a crowd in it still is. All that is so within thirty of its rim; from further off, where he may spring into it all the same, it waits
+// behind a foe that reels and behind whatever is at his feet.
 import { game, check, done, tap } from './lib.mjs';
 
 const TAU = Math.PI * 2, G = await game({ depth: 2, keep: true, draw: 0, heroes: 2 }), { X, ED } = G, Q = G.page.window.__edLight, h = G.h, friend = G.hs[1]; ED.foes.length = 0; for (const t of G.L.things) if (t.kind === 'keg') t.dead = true; await G.step(2);
@@ -12,6 +13,12 @@ const fallen = () => { X.party.kill(1); G.put(friend, W.x - 14, W.y + 6); friend
 check(await set(5) === 'ward', 'a circle with five in it: the blade', on()); check(await set(5, f => reel(f[0])) === 'ward', 'and one of them reels: still the blade, for it is worth five', on());
 check(await set(3, f => reel(f[0])) === 'ward', 'three are enough', on()); check(await set(2, f => reel(f[0])) === 'foe', 'of two the one that reels comes first', on()); check(await set(2) === 'ward', 'two, and none reels: the blade', on()); check(await set(0) === null, 'nobody in it: nothing is offered', on());
 check(await set(2, fallen) === 'friend', 'a fallen friend at his feet comes before a circle with two in it', [on(), friend.dead]); check(await set(5, fallen) === 'ward', 'and after one with a crowd in it', on()); check(await set(2, keg) === 'keg', 'a keg by him, too, as ever', on()); check(await set(5, keg) === 'ward', 'but not before a crowd', on());
+// from further off
+{
+  const d = W.r + Q.C.close + 14, k = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * TAU / 8).find(a => X.botWalkable(G.L, W.x + Math.cos(a) * d, W.y + Math.sin(a) * d) && G.L.map.los(W.x + Math.cos(a) * d, W.y + Math.sin(a) * d, W.x, W.y)), x = W.x + Math.cos(k) * d, y = W.y + Math.sin(k) * d; await set(5); G.put(h, x, y); await G.step(3); const alone = on(); const f = G.foe('husk', x + 10, y + 4, { hp: 1e4 }); reel(f); await G.step(3); const foe = on(); ED.foes.pop();
+  h.exeCur = null; const fire = { x: x + 8, y: y - 8, r: 4 }, T = G.thing(Q.make('torch', fire, 11)); T.mine = true; G.L.torches.push(fire); const u = X.hands.addUse(G.L, { thing: T, fight: true, sight: false, text: 'a brand', near: (q, more) => { const g = Math.hypot(T.x - q.x, T.y - q.y) - 4; return g < 15 + more ? Math.max(0, g) : null; }, press() {} }); await G.step(60); const brand = use() === u; u.dead = true; G.L.torches.pop(); await G.step(2);
+  check(alone === 'ward' && foe === 'foe' && brand, 'from further off the circle is his too, but a foe that reels comes before it, and a brand at his feet', [alone, foe, brand]);
+}
 // he had a foe a moment ago
 { await set(5, f => reel(f[0])); ED.foes[0].reelT = 0; h.HND_had = X.game.time; await G.step(2); check(on() === 'ward', 'in the beat after a foe has slipped away nothing else is offered, but this is', on()); await set(2); h.HND_had = X.game.time; await G.step(2); check(on() === null, 'with two in it, not', on()); await G.step(60); check(on() === 'ward', 'until the beat is over', on()); }
 // a boss alone is a crowd

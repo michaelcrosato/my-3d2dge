@@ -306,8 +306,10 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
 What hands find in the elements of eight depths: `48a-hands-a.js`, its header the manual. In any theme, layout and pair of mechanics; none of it with the moves off, in a race's round or in versus.
 A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'brands', 'sluices', 'gale']`). Its signs are drawn in the world: a blade of light over the place that wants one (`HNA_ghost`), a spark that runs up what can be taken (`HNA_spark`).
 
-- **The blade driven in** (`HNA_drive(h, D)`: one action for all three, tapped or held up while it gathers).
-  - A rune circle (`runes`): whoever is in it or at its rim is on his knees from the press on (the foe act `bound`), and a third of a second later thrown off it. The circle is spent (`w.spent`, seconds) and gives nobody anything until its light has gone round it once.
+- **The blade driven in** (`HNA_drive(h, D)`: one action for all three, tapped or held up while it gathers). The sign over the place goes into his hands (`HNA_lightBlade`): a sword of light along his own blade, to the sky while he holds it up.
+  - A rune circle (`runes`): whoever stands round it (`HNA_holdsTo`: 1.2 of its width past its rim, the knob `runePull`) is on his knees from the press on (the foe act `bound`), drawn in, and a third of a second later thrown off it.
+    He may spring into it from 60 off its rim: on the stage chosen for newcomers a pack is dead a second and a half after he meets it, and the first offer has to last that long. The circle is spent (`w.spent`, seconds) and gives nobody
+    anything until its light has gone round it once.
   - A nest (`nests`) bursts if it gapes, its brood with it; shut it takes a heavy blow. A charged pylon (`pylons`) gives up all it has through the floor, and each charged one it is linked to after it.
 - **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on
   (where a fire stands by the way he sets out on: `HNA_firstFire`).

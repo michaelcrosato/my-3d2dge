@@ -1,6 +1,7 @@
-// The blade driven into a rune circle (src/emberdeep/48a-hands-a.js, 1). Whoever stands in it or at its rim is on his knees from the press on; a third of a second later the blade is in, and they are struck and thrown off it, the
-// circle dark for a while. With the button held he stands with the blade raised while it draws in those further off, and it goes off as he lets go, or by itself; a heavy blow before it comes down frees them all. He comes to
-// stand on firm floor from whichever side, all three heroes, and is his player's own again before half a second is over. He who keeps striking, or casting, is offered it too.
+// The blade driven into a rune circle (src/emberdeep/48a-hands-a.js, 1). Whoever stands round it is on his knees from the press on, and drawn into it; a third of a second later the blade is in, and they are struck and thrown off it, the
+// circle dark for a while. With the button held he stands with the blade raised to the sky, clear of him from every side, while it draws in those further off, and it goes off as he lets go, or by itself; a heavy blow before it comes down frees
+// them all. He comes to stand on firm floor from whichever side, all three heroes, and is his player's own again before half a second is over. He who keeps striking, or casting, is offered it too; and in the live fight of a first visit,
+// run at with the attack held down, the offer stands a second and more: whoever presses six tenths of a second after he first sees it has the pack in it.
 import { game, check, note, done, tap } from './lib.mjs';
 
 const T = 16, TAU = Math.PI * 2, visit = async (o = {}) => {
@@ -13,10 +14,10 @@ const G = await visit(), { X, ED, Q, W } = G, h = G.h, K = Q.DRIVE;
 
 // ---------- tapped ----------
 {
-  const six = G.ring(6, [16, 20, W.r + 8]), off = G.foe('husk', W.x + W.r + 44, W.y, { hp: 1e4 }), told = []; X.BUS.on('driven', e => told.push([e.what, e.n, e.h === h]), 'level'); G.put(h, W.x - 14, W.y + 6); await G.step(12); const u = X.hands.useOf(h);
+  const six = G.ring(6, [16, 20, W.r + 8]), off = G.foe('husk', W.x + Q.holdsTo(W) + 8, W.y, { hp: 1e4 }), told = []; X.BUS.on('driven', e => told.push([e.what, e.n, e.h === h]), 'level'); G.put(h, W.x - 14, W.y + 6); await G.step(12); const u = X.hands.useOf(h);
   check(u && u.thing === W && /Drive/.test(String(u.text)) && W.n >= 4, 'in a circle with a crowd in it the button is the blade\'s', [u && u.text, W.n]); await tap(G, h); await G.step(3); const held = six.filter(bound).length; h.inv = 0; const hp0 = h.hp;
   let at = -1, high = 0, z = 0, vis = 9; await G.step(80, i => { high = Math.max(high, h.z); if (at < 0 && six[0].hp < six[0].maxHp) { at = i + 4; z = h.z; } if (at > 0 && vis === 9 && h.act && h.act.free) vis = i + 4; });
-  check(held === 6 && !bound(off), 'all in it and at its rim are on their knees at once, one further off is not', held); check(at > 30 && at < 48 && high > 10 && !z, 'a third of a second, over it in a leap, and the blade is in', [at / 120, high, z]);
+  check(held === 6 && !bound(off), 'all in it and round it are on their knees at once, one out of its reach is not', held); check(at > 30 && at < 48 && high > 10 && !z, 'a third of a second, over it in a leap, and the blade is in', [at / 120, high, z]);
   check(six.every(m => m.hp < m.maxHp && !bound(m)) && off.hp === off.maxHp, 'each of them is struck, once, and let go', six.map(m => (m.maxHp - m.hp) / six.length)); await G.step(20); check(six.filter(m => far(m, W) > W.r + 12).length >= 4, 'and thrown off it', six.map(m => Math.round(far(m, W))));
   check(vis > 0 && vis < 70 && !h.act && h.hp === hp0, 'he can act again after half a second (a tenth of it the stop as they leave the floor), unhurt', [vis / 120, h.act && h.act.name, h.hp / hp0]); check(told.length === 1 && told[0][0] === 'rune' && told[0][1] >= 5 && told[0][2], 'told once: how many it had in it', told);
   check(W.spent > 12 && !X.hands.useOf(h), 'the circle is spent', W.spent); six.forEach((m, k) => G.put(m, W.x + Math.cos(k) * 14, W.y + Math.sin(k) * 14)); G.put(h, W.x, W.y); await G.step(30);
@@ -25,9 +26,43 @@ const G = await visit(), { X, ED, Q, W } = G, h = G.h, K = Q.DRIVE;
 
 // ---------- held ----------
 {
-  const near = G.ring(4, 18), out = G.ring(4, W.r * 1.45), hit = m => (m.maxHp - m.hp); G.put(h, W.x - 12, W.y); await G.step(6); let k = 0, all = 0; await tap(G, h, 'interact', 400, () => { k = Math.max(k, (h.act && h.act.k) || 0); all = Math.max(all, near.concat(out).filter(bound).length); return !W.spent; });
+  const near = G.ring(4, 18), out = G.ring(4, (Q.holdsTo(W) + Q.holdsTo(W, 1)) / 2), hit = m => (m.maxHp - m.hp); G.put(h, W.x - 12, W.y); await G.step(6); let k = 0, all = 0; await tap(G, h, 'interact', 400, () => { k = Math.max(k, (h.act && h.act.k) || 0); all = Math.max(all, near.concat(out).filter(bound).length); return !W.spent; });
   check(k > .99 && all === 8, 'held, it draws in those round it too, and goes off by itself when it is full', [k, all]); const full = near.reduce((a, m) => a + hit(m), 0) / 4; await G.step(80); G.sweep();
   const again = G.ring(4, 18); G.put(h, W.x - 12, W.y); await G.step(6); await tap(G, h, 'interact', 75); let n = await G.until(() => W.spent > 0, 60); const part = again.reduce((a, m) => a + hit(m), 0) / 4; check(n >= 0 && n < 30 && part > 0 && part < full * .95, 'let go sooner it comes down at once, and does less', [n / 120, part / full]); await G.step(80); G.sweep();
+}
+
+// ---------- as far as its sign promises ----------
+{
+  const far6 = G.ring(6, [Q.holdsTo(W) - 8, W.r + 20]), big = G.foe('brute', W.x + Q.holdsTo(W) - 10, W.y + 3, { hp: 1e5 }), d = W.r + Q.C.leap - 3, at = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [W.x + Math.cos(k * TAU / 8) * d, W.y + Math.sin(k * TAU / 8) * d]).find(([x, y]) => X.botWalkable(G.L, x, y) && G.L.map.los(x, y, W.x, W.y)); G.put(h, ...at); await G.step(3);
+  const says = (X.hands.useOf(h) || {}).thing === W, count = Q.inRune(W); let px = h.x, py = h.y, jump = 0; const go = () => { jump = Math.max(jump, Math.hypot(h.x - px, h.y - py)); px = h.x; py = h.y; }; await tap(G, h); await G.step(2, go); const held = far6.concat(big).filter(bound).length; await G.step(26, go); const close = far6.filter(m => far(m, W) < W.r + 14).length; await G.step(120, go);
+  check(says && count === 7 && held === 7, 'from sixty off its rim he is offered it, and it takes hold of all its sign counted', [says, count, held]); check(close === 6 && far6.every(m => m.hp < m.maxHp) && big.hp < big.maxHp, 'draws them in while he is in the air, and strikes every one, the one too heavy to be drawn as well', [close, far6.map(m => m.hp / m.maxHp), big.hp / big.maxHp]);
+  check(jump < 3.4 && far(h, W) < 14 && !h.z, 'he springs there and lands by it, in no single leap', [jump, far(h, W), h.z]); G.sweep();
+  const wall = []; for (let y = -4; y < 5; y++) wall.push([Math.floor(W.x / T) + 3, Math.floor(W.y / T) + y]); const was = wall.map(([x, y]) => G.L.map.cell(x, y)); for (const [x, y] of wall) G.L.map.set(x, y, 1); const x = (wall[0][0] + 1.5) * T + 4, hid = [G.foe('husk', x, W.y), G.foe('husk', x + 4, W.y + 8), G.foe('husk', x + 4, W.y - 8)]; G.put(h, W.x - 12, W.y); await G.step(3); const none = Q.inRune(W); const one = G.foe('husk', W.x + 12, W.y); await G.step(2); const sees = (X.hands.useOf(h) || {}).thing === W; G.put(h, x + 6, W.y + 20); await G.step(2);
+  check(!none && sees && !X.hands.useOf(h), 'nobody behind a wall counts, and nobody is offered it through one', [none, sees, X.hands.useOf(h) && X.hands.useOf(h).text]); wall.forEach(([x, y], i) => G.L.map.set(x, y, was[i])); G.sweep();
+}
+
+// ---------- the blade can be seen ----------
+{
+  const bad = []; for (const who of ['wanderer', 'codex', 'dan']) {
+    const Z = await visit({ search: '?character=' + who, draw: 8 }), q = Z.h, w = Z.W; for (const view of ['iso', 'topdown']) for (const a of [0, .785, 2.356, 3.927]) {
+      Z.sweep(); Z.X.game.setView(view); Z.ring(4, 17); Z.put(q, w.x - Math.cos(a) * 14, w.y - Math.sin(a) * 14, a); await Z.step(3); const I = q.bot.input; I._d.interact = true; Z.Q.runeDrive(q, w); let clear = 0, n = 0, down = 9;
+      await Z.step(110, i => { if (q.rigState.hnaHigh > .1) { n++; const B = Z.Q.bladeLine(q), top = q.rig.head()[2] + 5; if (B && B.A[2] + B.n[2] * B.len > top + 14) clear++; } }); I._d.interact = false; await Z.step(40, () => { const B = Z.Q.bladeLine(q); if (B && B.t > .31 && B.t < .4) down = Math.min(down, B.A[2] + B.n[2] * B.len); });
+      if (n < 40 || clear < n || down > .5) bad.push([who, view, a, n, clear, down]);
+    } if (Z.errs().length) bad.push([who, Z.errs()[0]]);
+  }
+  check(!bad.length, 'held up, the blade of light stands well over his head whichever way he faces, all three, and goes into the floor with his', bad.slice(0, 4));
+}
+
+// ---------- the live fight ----------
+{
+  const all = []; for (const [who, seed] of [['wanderer', 1], ['wanderer', 5], ['dan', 2]]) {
+    const Z = await game({ depth: 1, keep: true, draw: 0, seed, search: '?character=' + who }), { X, ED } = Z, q = Z.h, now = () => X.game.time; let L = null; X.BUS.on('levelStart', e => { L = e.L; }, 'global'); q.visits = { 2: 146 }; X.game.go('level', { depth: 2 }, { fade: 0 }); await Z.until(() => L, 80); q.hp = q.maxHp; const I = Z.hand(q), F = new Z.E.FlowField(L.map); F.update(L.exit.x, L.exit.y); let t0 = 0, last = 0, w = null, had = 0, pressed = false, n = 0; X.BUS.on('driven', e => { n = e.n; }, 'level');
+    // (he runs for the waystone, and at whoever knows of him and is near, the attack held down all the while: as most do)
+    await Z.step(1500, i => { const u = X.hands.useOf(q), on = !!u && !!u.thing && u.thing.kind === 'ward'; if (on) { if (!t0) { t0 = now(); w = u.thing; } last = now(); } if (seed !== 5 && t0 && now() - last > .3) return false; if (seed === 5 && t0 && now() - t0 > .6 && !pressed) { pressed = true; had = Z.page.window.__edLight.inRune(w); I._p.interact = true; return; } if (pressed) { I._p.interact = false; if (n) return false; } if (i % 4) return;
+      let foe = null, bd = 60; for (const f of ED.foes) if (f.alive) { const d = Math.hypot(f.x - q.x, f.y - q.y); if (d < bd && ((f.ai && f.ai.aware) || d < 45)) { bd = d; foe = f; } } const way = foe ? (bd > 26 ? [(foe.x - q.x) / bd, (foe.y - q.y) / bd] : [0, 0]) : F.dir(q.x, q.y, L.exit.x, L.exit.y); Z.push(q, ...way); if (foe && bd < 34) { I.aimAt = [foe.x, foe.y]; Z.hold(q, 's0'); } else { Z.hold(q, 's0', false); I._p.s0 = false; } });
+    all.push(seed === 5 ? ['pressed', had, n] : [who, +(last - t0).toFixed(2)]);
+  }
+  check(all[0][1] > 1 && all[2][1] > 1, 'on the stage chosen for newcomers, run at with the attack held down, the first offer stands more than a second', all); check(all[1][1] >= 5 && all[1][2] >= 5, 'and a press six tenths of a second after it first shows drives the blade in with the pack in it', all[1]); note(`the first offer: the Wanderer ${all[0][1]} s, Dan ${all[2][1]} s; pressed at .6 s: ${all[1][2]} in it`);
 }
 
 // ---------- broken off ----------
