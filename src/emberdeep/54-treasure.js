@@ -266,10 +266,10 @@ BUS.on('floor', ({ L: L0 }) => { if (L0 && L0.TRS) for (const t of L0.TRS.breaks
 
 /* ---------- how it looks on them ----------
  * Three words of the state, each 0 to 1 through the whole of it: lidKick (a lid kicked open: the Wanderer's is the engine's boot, a blow), bitten (54a-mimic.js) and fireside (.2: down, .8: up again).
- * The Wanderer's are gestures' tables (the engine's section 11f), the Codex's and Dan's the rows' poses (18-characters.js); altars have a fourth, vow (54b-altars.js) */
-E.gesture('bitten', { word: v => v, beats: [['caught', .12], ['shaken', .88]], poses: { caught: { footR: [.66, -.05, .58], hips: [-.12, 0, -.05], bend: [-.42, 0, 0], hands: [-.1, .85, .45], elbows: [-.3, 1, -.2], blade: [-.4, .5, .8], head: [0, -.35], face: 'shout', ease: 'outQuad' }, shaken: 'caught' },
+ * The Wanderer's are gestures' tables (the engine's section 11f; of rank 'work', so they are none of the yard's wheel), the Codex's and Dan's the rows' poses (18-characters.js); altars have a fourth, vow (54b-altars.js) */
+E.gesture('bitten', { word: v => v, rank: 'work' /* not words */, beats: [['caught', .12], ['shaken', .88]], poses: { caught: { footR: [.66, -.05, .58], hips: [-.12, 0, -.05], bend: [-.42, 0, 0], hands: [-.1, .85, .45], elbows: [-.3, 1, -.2], blade: [-.4, .5, .8], head: [0, -.35], face: 'shout', ease: 'outQuad' }, shaken: 'caught' },
   sway: { shaken: { times: 4, hands: [.35, .1, .5], bend: [.16, .22, .3], hop: .16 } } });
-E.gesture('fireside', { word: v => v, stow: true, beats: [['down', .2], ['held', .6], ['up', .2]], poses: { down: { hips: [-.12, 0, -.46], hands: [.74, .02, -.26], bend: [.32, 0, 0], head: [0, -.05], knees: [1, .45, .1], ease: 'outQuad' }, held: 'down' }, sway: { held: { times: 1.5, hands: [.05, .1, .05] } } });
+E.gesture('fireside', { word: v => v, rank: 'work' /* not words */, stow: true, beats: [['down', .2], ['held', .6], ['up', .2]], poses: { down: { hips: [-.12, 0, -.46], hands: [.74, .02, -.26], bend: [.32, 0, 0], head: [0, -.05], knees: [1, .45, .1], ease: 'outQuad' }, held: 'down' }, sway: { held: { times: 1.5, hands: [.05, .1, .05] } } });
 /** in by `a` of the whole, out from `b` on: how much of a pose shows at x */
 const TRS_inOut = (a, b) => x => E.ease.inOut(clamp(Math.min(x / a, (1 - x) / (1 - b)), 0, 1));
 def('moves', 'lid_kick', { word: 'lidKick', state: { lidKick: .24, attack: E.move('boot', .5, 'active') }, secs: .2, gives: 'none', instead: ['attack'], rate: [40, 9], rank: 2, like: { pose: 'cast' },
