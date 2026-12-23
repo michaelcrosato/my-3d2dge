@@ -3364,7 +3364,7 @@ newGround('farm', FARM, {
     map.solid('pgBale', 1022, 1108, 0, { facing: 1.2 }); map.solid('cart', 896, 1062, 0, { facing: 2.7 }); map.solid('barrel', 894, 1000, 0); map.solid('sack', 907, 1007, 0);
   },
   draw(r) {
-    for (let q = PLOT.r0; q <= PLOT.r1; q++) for (const c of [0, 1]) if (q & 1 || !c) r.shape(q < PLOT.r0 + 3 ? 'emberdeep:cabbage' : 'emberdeep:crop-pumpkin', C(PLOT.c0 + c) + 3 - 5 * (q & 1), q * T + 10, 0, { scale: Math.round((.62 + .2 * E.hash2(c, q)) * 8) / 8, facing: Math.floor(E.hash2(q, c) * 6) });   // what is planted
+    for (let q = PLOT.r0; q <= PLOT.r1; q++) for (const c of [0, 1]) if (q & 1 || !c) r.shape(q < PLOT.r0 + 3 ? 'emberdeep:cabbage' : 'emberdeep:crop-pumpkin', C(PLOT.c0 + c) + 3 - 5 * (q & 1), q * T + 10, 0, { scale: Math.round((.62 + .2 * E.hash2(c, q) + cropUp(farm.crops[(q - PLOT.r0) * 2 + c])) * 8) / 8, facing: Math.floor(E.hash2(q, c) * 6) });   // what is planted
   },
   info: () => ({ shed: SHED, plot: PLOT, paddock: PADDOCK, trough: Object.assign({}, TROUGH), apple: APPLE, rings: farm.rings.length, dips: farm.dips, knocks: farm.knocks })
 });
@@ -3372,13 +3372,14 @@ gate('farm', 'farm', C(53.5), 955);
 // the trough: the use button dips a hand in it, wherever along it he stands, and rings run over the water and lap back off its sides; whoever comes up against it, any hero in both versions, sets it slopping.
 // A drip off its spout keeps it from lying still
 station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 10, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y - 36, 0, Math.PI / 2], howto: 2,   // (from the north: between it and the paddock's fence there is a step and no more)
-  enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.by = false; useHow.set(this.sol, { kind: 'pickup', range: 14, id: 'dip' }); },
+  enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.by = false; useHow.set(this.sol, { kind: 'pickup', range: 14, id: () => (isHis('can') ? 'fill' : 'dip') }); },
   to(b) { const K = TROUGH; return [E.clamp(b.x, K.x - K.hx + 3, K.x + K.hx - 3), K.y + E.clamp(b.y - K.y, -3, 3)]; }, near(b) { const K = TROUGH; return Math.max(Math.abs(b.y - K.y) - 6.6, Math.abs(b.x - K.x) - 19) < 3 + 4.5 * (b.size || 1); },   // (the water nearest a body; and is it so near the rim that its hand is in it)
   usable(out, free) { if (free && canGoDo(this.to, this.near)) out.push(this.sol); },
   use(t) {
     if (t !== this.sol) return false; const m = mover;
     goDo(this.to, this.near, () => {
-      const [x, y] = this.to(m), at = [x, y, TROUGH.top]; turnTo(x, y); if (!m.reach(at, { on: { take: () => { farm.dips++; ripple(at[0], at[1], 6); sfx('whoosh', { vol: .6, pitch: 1.3 }); say(W('say.dip')); } } })) sfx('bump');
+      const [x, y] = this.to(m), at = [x, y, TROUGH.top]; turnTo(x, y); if (isHis('can')) { if (!m.play('pgFill', { at: [x, y, TROUGH.top + 4], side: 1 })) sfx('bump'); return; }   // (THE GARDEN: the can is held under)
+      if (!m.reach(at, { on: { take: () => { farm.dips++; ripple(at[0], at[1], 6); sfx('whoosh', { vol: .6, pitch: 1.3 }); say(W('say.dip')); } } })) sfx('bump');
     }); return true;
   },
   step(dt) { this.still(dt); },
@@ -3426,6 +3427,141 @@ THINGS.rake = { rack: 'tools', peg: 0, shape: 'pgRake', grip: 15, side: 0, does:
       for (let i = -2; i <= 2; i++) { const u = V.add(foot, V.mul(s, i * 2.3)), v = P(V.add(u, V.mul(f, f[2] > 0 ? -2.6 : 2.6))), p = P(u); px.line(g, p[0], p[1], v[0], v[1], '#8a92a0'); } });
   },
   art: E.sprite(['i.i.i.i..', 'i.i.i.i..', 'wwwwwww..', '...bb....', '....b....', '....bb...', '.....b...', '.....bb..', '......b..'], { i: '#b8c0cc', w: '#7a5230', b: '#c89c64' }) };
+// ---- A5, what grows: a can, a bag of seed and the plot's bare beds (its words after playground.say.ring) ----
+/* THE GARDEN  A shelf north of the trough (RACKS.garden) with a watering can and a bag of seed on it, and the plot's six bare columns: thirty-six beds, a cell each (farm.beds; bedAt(x, y): the one there, or null).
+ *     the bag       the attack button throws a handful, held one after another as he walks: it falls in an arc before him, over four beds or so, another flower each throw (BLOOMS)
+ *     the can       the attack button pours, held for as long as there is water in it (nine seconds: THINGS.can.water, 1 to 0; a small gauge stands over him), and he sweeps it from side to side as he walks.
+ *                   At the trough the use button fills it. What is planted in the two other columns takes water too, and swells with it
+ *     a bed         { c, r, x, y, seed: 0 or which of BLOOMS, wet: 0 to 1, grow: 0 to 1, dry: how long its seed has lain dry, age: how long it has flowered }. Seed and water together are up at once and in flower in four seconds,
+ *                   each with a note of its own, one higher than the last where they come one upon another. They stand for eighty seconds and are gone; all thirty-six at once are a sight
+ *     the birds     five blue tits, on the shed's roof. Seed that lies dry for five seconds is theirs, and so is any that falls beside the beds: they come down for it, peck it up, and are off again as he comes near
+ * For whoever else works the plot (A7): a bed is its own to change; bare is seed 0, wet 0, grow 0 */
+const BEDS = { c0: PLOT.c0 + 2, c1: PLOT.c1, stand: 80, up: 4.2, dry: 5 };
+const BLOOMS = [null, { p: '#ffc83a', d: '#e08a1c', m: '#6a3c18', h: 15, r: 3 }, { p: '#ee4a3c', d: '#b02430', m: '#2a1420', h: 10, r: 2.4 }, { p: '#6a94ff', d: '#3c5cc8', m: '#eef4ff', h: 9, r: 2.2 }, { p: '#f28ac0', d: '#c04e8c', m: '#ffe08a', h: 11, r: 2.4, cup: true }, { p: '#ffffff', d: '#c8d0e0', m: '#f0c040', h: 8, r: 2.3 }];   // (p, d, m: a petal, its shade, the middle; h: how high it stands; cup: a tulip's, shut)
+/** the bed at a point of the ground, or null */
+const bedAt = (x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < BEDS.c0 || c > BEDS.c1 || r < PLOT.r0 || r > PLOT.r1 ? null : farm.beds[(r - PLOT.r0) * (BEDS.c1 - BEDS.c0 + 1) + c - BEDS.c0]; };
+RACKS.garden = { at: [942, 984, 0], shape: 'pgPotting', pegs: [[-11, 1, 11.6], [11, 1, 11.6]] };
+E.SHAPES.pgPotting = { foot: [-22, -5.5, 22, 5.5], mats: { w: 'oak', d: 'walnut', p: '#b8653a', s: '#8a6040' }, parts: [['mirror', 'x', ['mirror', 'y', ['box', 'd', [19.6, 4, 0], [2.2, 2.2, 10.4]]]], ['box', 'w', [0, 0, 10.2], [44, 11, 1.4]], ['box', 'w', [0, 0, 3], [40, 8, 1]],
+  ...[-12, -4].map(x => ['group', [x, 0, 4], 0, [['cyl', 'p', [0, 0, 0], 2.1, 3.8, { r2: 2.8 }], ['cyl', 's', [0, 0, 3.4], 2.3, .6]]]), ['cyl', 'p', [9, 0, 4], 2.4, 1.6, { r2: 2.7 }], ['cyl', 'p', [9, 0, 5.4], 2.4, 1.6, { r2: 2.7 }]] };   // a potting shelf, pots on the board under it (nothing stands up at its back: the engine sorts what is on it by its top)
+E.SHAPES.pgCan = { mats: { c: '#4f86a8 glaze', d: '#2c4a66', l: '#8fc0d8 glaze' }, parts: [['cyl', 'c', [0, 0, 0], 3, 5.6, { r2: 2.7 }], ['cyl', 'd', [0, 0, 5.3], 2.3, .5], ['cyl', 'l', [3.6, 0, 1.2], .8, 6.2, { rot: [0, 42, 0] }], ['cyl', 'l', [7.6, 0, 5.6], 1.5, .9, { rot: [0, 42, 0] }], ['box', 'l', [-3.6, 0, 1.6], [.8, .9, 6.4]], ['box', 'l', [-1.4, 0, 7.8], [5.2, .9, .8]]] };
+E.SHAPES.pgSeedBag = { mats: { b: '#c8a873 cloth', l: '#e9d28c', t: '#7a5630' }, parts: [['lathe', 'b', [0, 0, 0], [[2.6, 0], [3.6, 1.6], [3.4, 4], [2.4, 6], [3, 7.6]]], ['cyl', 'l', [0, 0, 7], 2.3, .8], ['cyl', 't', [0, 0, 5.4], 2.6, .7], ['box', 't', [3.4, 0, 1], [.6, 1, 5]]] };
+E.ACTIONS.pgFill = { beats: [['in', .3], ['under', .85], ['out', .25]], mask: 'arm', walk: 0, rank: 'work', until: 'move jump crouch', contacts: [{ limb: 'hand', on: ['under'], at: A => A.o.at || null }] };   // his hand with the can in it goes down to the water and is held there
+A.define('pg_glug', [{ wave: 'sine', freq: 190, to: 420, dur: .09, vol: .2 }, { wave: 'sine', freq: 260, to: 520, dur: .08, vol: .14, delay: .11 }]); A.define('pg_hollow', [{ wave: 'triangle', freq: 330, dur: .12, vol: .14 }, { wave: 'sine', freq: 660, dur: .06, vol: .06 }]);
+A.define('pg_pop', { wave: 'sine', freq: 240, to: 640, dur: .055, vol: .2 }); A.define('pg_seed', { wave: 'noise', freq: 5200, dur: .16, vol: .1, q: .8 }); A.define('pg_bloom', [{ wave: 'mus_lute1', freq: 'D5', dur: .5, vol: .3 }, { wave: 'sine', freq: 1174.7, dur: .16, vol: .05 }]);
+A.define('pg_chirp', [{ wave: 'sine', freq: 3900, to: 4700, dur: .05, vol: .05 }, { wave: 'sine', freq: 4500, to: 3500, dur: .06, vol: .05, delay: .08 }]); A.define('pg_flutter', [0, .05, .1, .15].map(q => ({ wave: 'noise', freq: 1400, to: 700, dur: .045, vol: .1 - q * .3, delay: q, q: 1 })));
+const BLOOM_UP = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3];   // (one note after another, a scale of five up)
+THINGS.can = { rack: 'garden', peg: 0, shape: 'pgCan', grip: 18, side: 0, does: ['pour'], water: 1, show: 0, ends: false, under: false, run: null, stream: null,
+  state: () => (handsOwn() ? { heldR: 'can' } : null),
+  press(m) { this.ends = false; if (!m.does('pour')) { m.play('pour', { loop: true }); if (this.water <= 0) { sfx('pg_hollow'); say(W('say.can_empty')); } } },
+  let() { this.ends = true; },   // (one sweep of it at the least)
+  step(m, dt) {
+    const A = m.does('pour'), F = m.does('pgFill'), out = !!A && (A.beat === 'out' || A.beat === 'back'); this.show = A || F ? 1.2 : Math.max(0, this.show - dt); if (A && out && (this.ends || this.water <= 0)) { A.finish(); if (this.water <= 0 && !this.ends) { sfx('pg_hollow'); say(W('say.can_empty')); } this.ends = false; }
+    this.flow(m, dt, out && this.water > 0);
+    if (F && F.beat === 'under') { const q = F.o.at; if (!this.under) { this.under = true; this.glug = 0; } if ((this.glug -= dt) <= 0) { this.glug = .2; ripple(q[0], q[1], 3); sfx('pg_glug', { pitch: .8 + .6 * this.water }); } const was = this.water; this.water = Math.min(1, this.water + dt / .75); if (was < 1 && this.water >= 1) say(W('say.filled')); } else this.under = false;
+  },
+  /** the water that runs: from the spout to the ground before him, what it falls on, and its sound */
+  flow(m, dt, on) {
+    const s = on && yrig.heldAt ? yrig.heldAt('spout') : null; if (!s) { this.stream = null; if (this.run) { this.run.stop(.12); this.run = null; } return; }
+    this.water = Math.max(0, this.water - dt / 9); if (!this.run) this.run = sfx({ wave: 'noise', freq: 2300, dur: 1, vol: .07, q: .7 }, { loop: true, pan: 0 });
+    const f = m.facing, z = map.groundAt(s[0], s[1], 0, s[2]), l = 4 + 5 * (m.size || 1), x = s[0] + Math.cos(f) * l, y = s[1] + Math.sin(f) * l; this.stream = [s, [x, y, z]]; if (Math.random() < dt * 26) drops(x + (Math.random() - .5) * 7, y + (Math.random() - .5) * 7, z, 1);
+    for (const [ox, oy] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]]) { const b = bedAt(x + ox, y + oy); if (b) b.wet = Math.min(1, b.wet + dt * .62); const c = cropAt(x + ox, y + oy); if (c && c.wet < 1) { c.wet = Math.min(1, c.wet + dt * .62); if (c.wet >= 1) { c.t = 0; sfx('pg_pop', { pitch: .8 }); game.particles.bits(c.x, c.y, 8, 5, ['#8fd86a', '#4aa84a']); } } }
+  },
+  quit(m) { for (const n of ['pour', 'pgFill']) { const A = m.does(n); if (A) A.cancel(); } this.flow(m, 0, false); this.ends = false; },
+  art: E.sprite(['...ddd...', '..d...d..', '.ccccc..l', '.ccccc.ll', '.cccccl..', '.ccccc...', '.ccccc...', '.ddddd...', '.........'], { c: '#5a94b8', d: '#2c4a66', l: '#a8d4e8' }) };
+THINGS.seedbag = { rack: 'garden', peg: 1, shape: 'pgSeedBag', grip: 17, side: 0, does: ['scatter'], kind: 0, told: -9,
+  state: () => (handsOwn() ? { heldR: 'bag' } : null),   // (at the hip away from the hand that throws)
+  press(m) { if (!m.does('scatter')) m.play('scatter', { loop: true, on: { flies: () => this.throw(m) } }); }, let(m) { const A = m.does('scatter'); if (A) A.finish(); },
+  /** a handful: what lies in the arc before him is sown, further off a moment later; and what falls on no bed lies there for the birds */
+  throw(m) {
+    const k = Math.max(.75, m.size || 1); this.kind = 1 + this.kind % 5; sfx('pg_seed'); let sown = 0;
+    for (const b of farm.beds) { const dx = b.x - m.x, dy = b.y - m.y, d = Math.hypot(dx, dy); if (d < 7 * k || d > 44 * k || Math.abs(E.angDiff(m.facing, Math.atan2(dy, dx))) > 1.15) continue; if (!b.seed) { b.seed = this.kind; b.dry = 0; b.fall = .1 + d / 130; sown++; } }
+    if (!sown) for (let i = 0; i < 4; i++) { const a = m.facing + (i - 1.5) * .5, d = (20 + 16 * Math.random()) * k, x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (inCells(FARM, { x, y }) && !bedAt(x, y) && map.groundAt(x, y, 0, 40) < 1) { farm.crumbs.push({ x, y, t: 0, pecks: 0 }); if (farm.crumbs.length > 24) farm.crumbs.shift(); } }
+    else { farm.sown += sown; if (yt - this.told > 6) say(W('say.sown')); this.told = yt; }
+  },
+  step(m, dt) { const A = m.does('scatter'); if (!A || A.beat !== 'cast' || !yrig.hand) return; const h = yrig.hand('R'), a = Math.atan2(h[1] - m.y, h[0] - m.x); for (let i = 0; i < 2; i++) { const v = 50 + Math.random() * 70, q = a + (Math.random() - .5) * .5; game.particles.add({ kind: 'bit', x: h[0], y: h[1], z: h[2], vx: Math.cos(q) * v, vy: Math.sin(q) * v, vz: 20 + Math.random() * 30, g: 210, drag: .4, max: .5 + Math.random() * .2, size: 1, color: i ? '#f4e4a8' : BLOOMS[this.kind].p }); } },
+  quit(m) { const A = m.does('scatter'); if (A) A.cancel(); },
+  art: E.sprite(['..ttttt..', '..lllll..', '...ttt...', '..bbbbb..', '.bbbbbbb.', '.bbgbgbb.', '.bbbgbbb.', '.bbbgbbb.', '..bbbbb..'], { t: '#7a5630', l: '#f4e4a8', b: '#c8a873', g: '#4a9a3c' }) };
+/** what is planted in the two columns beside the beds, at a point, or null: { x, y, wet, t: since it had its fill } */
+const cropAt = (x, y) => { const c = Math.floor(x / T) - PLOT.c0, r = Math.floor(y / T); return (c === 0 || c === 1) && r >= PLOT.r0 && r <= PLOT.r1 ? farm.crops[(r - PLOT.r0) * 2 + c] : null; };
+/** how much bigger a crop stands for the water it has had: it leaps up, and stays so for a while */
+const cropUp = c => { if (!c || c.wet < 1) return 0; const u = c.t; return u < .5 ? .55 * Math.sin(u / .5 * Math.PI * .75) / Math.sin(Math.PI * .75) * (1 + .35 * Math.sin(u / .5 * Math.PI)) : .55 * E.clamp((50 - u) / 6, 0, 1); };
+/** a bed, a step: dry seed waits, wet seed grows, a flower stands its time */
+function bedStep(b, dt) {
+  if (b.fall > 0) b.fall -= dt; b.wet = Math.max(0, b.wet - dt * (b.seed && b.grow < 1 ? .01 : .035)); if (!b.seed) return;
+  if (b.grow <= 0 && b.wet < .35) { b.dry += dt; return; }
+  if (b.grow < 1) { const was = b.grow; b.grow = Math.min(1, b.grow + dt / BEDS.up); if (was <= 0) { sfx('pg_pop', { vol: .5, pitch: 1.5 }); game.particles.bits(b.x, b.y, 1, 3, ['#8fd86a', EARTH.lit]); } if (was < .75 && b.grow >= .75) bloom(b); return; }
+  if ((b.age += dt) > BEDS.stand + 3 * E.hash2(b.c, b.r)) { b.seed = b.grow = b.age = b.dry = 0; b.n++; game.particles.bits(b.x, b.y, 5, 3, ['#b89a5c', '#8a7040']); }
+}
+/** it opens: a note, a step higher than the last where that is not long ago */
+function bloom(b) {
+  const F = farm; F.run = F.since < .9 ? F.run + 1 : 0; F.since = 0; F.blooms++; sfx('pg_bloom', { pitch: BLOOM_UP[F.run % BLOOM_UP.length], vary: 0, vol: .8 }); const K = BLOOMS[b.seed]; game.particles.ring(b.x, b.y, 2, 10, K.p, .3, 6); for (let i = 0; i < 5; i++) game.particles.add({ kind: 'bit', x: b.x, y: b.y, z: K.h, vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, vz: 20 + Math.random() * 25, g: 60, drag: 2, max: .7 + Math.random() * .4, size: 1, color: i & 1 ? K.p : '#ffffff' });
+  const n = F.beds.filter(q => q.grow >= .75).length; if (n === F.beds.length) { say(W('say.all_in_flower')); sfx('secret', { vol: .6 }); for (const q of F.beds) if ((q.c + q.r) % 3 === 0) game.particles.ring(q.x, q.y, 2, 16, BLOOMS[q.seed].p, .6, 8); } else if (F.run === 0) say(W('say.in_flower'));
+}
+const PERCH = [[748, 991.5, 45.6], [772, 991.5, 45.6], [781, 991.5, 45.6], [806, 991.5, 45.6], [828, 991.5, 45.6]];   // (along the shed's ridge)
+/** a bird sets off for a point: how long it takes is by how far it is */
+function flyTo(b, x, y, z, st) { b.st = 'fly'; b.next = st; b.from = [b.x, b.y, b.z]; b.to = [x, y, z]; b.t = 0; b.way = Math.atan2(y - b.y, x - b.x); b.d = E.clamp(Math.hypot(x - b.x, y - b.y) / 105, .45, 2.4); }
+/** the birds, a step. What draws them down: seed that has lain dry, and what lies beside the beds */
+function birdsStep(dt) {
+  const F = farm, v = Math.hypot(PGH.vx || 0, PGH.vy || 0), food = [...F.beds.filter(b => b.seed && b.grow <= 0 && b.dry > BEDS.dry), ...F.crumbs.filter(c => (c.t += dt) > 1.6)];
+  F.birds.forEach((b, i) => {
+    b.t += dt; const down = b.st === 'peck' || b.st === 'hop', d = Math.hypot(PGH.x - b.x, PGH.y - b.y);
+    if (b.wary > 0) b.wary -= dt; if ((down || (b.st === 'fly' && b.next === 'peck' && b.t > .4 * b.d)) && d < 17 + .17 * v) { flyTo(b, ...PERCH[i], 'sit'); b.wary = 2.6 + .5 * i; b.food = null; F.shooed++; sfx('pg_flutter', { vol: .8, pitch: 1 + .1 * i }); if (F.shooed % 2) sfx('pg_chirp', { pitch: 1.1 }); return; }
+    if (b.st === 'fly') { const u = Math.min(1, b.t / b.d), e = ease(u); b.x = E.lerp(b.from[0], b.to[0], e); b.y = E.lerp(b.from[1], b.to[1], e); b.z = E.lerp(b.from[2], b.to[2], e) + 20 * Math.sin(u * Math.PI); if (u >= 1) { b.st = b.next; b.t = 0; b.z = b.to[2]; } return; }
+    const free = food.filter(f => !F.birds.some(o => o !== b && o.food === f && f.seed !== undefined)), gone = !b.food || !food.includes(b.food);
+    if (b.st === 'sit') { if (food.length && b.wary <= 0 && b.t > .3 + .35 * i) { const f = free[i % Math.max(1, free.length)] || food[i % food.length], a = i * 2.3; b.food = f; flyTo(b, f.x + Math.cos(a) * 4, f.y + Math.sin(a) * 4, 0, 'peck'); if (!i) sfx('pg_chirp'); } else if (b.t > 3 + 2.2 * i) { b.t = 0; b.way += Math.PI; if (Math.random() < .5) sfx('pg_chirp', { vol: .5, pitch: .9 + .2 * Math.random() }); } return; }
+    if (down && gone) { b.food = free[0] || null; if (!b.food) { if (b.t > .5) flyTo(b, ...PERCH[i], 'sit'); return; } }
+    if (b.st === 'peck' && b.t > .62) { const f = b.food; f.pecks = (f.pecks || 0) + 1; F.pecks++; if (f.pecks >= 3) { f.pecks = 0; if (f.seed) { f.seed = f.dry = 0; } else F.crumbs = F.crumbs.filter(c => c !== f); b.food = null; } const q = b.food || free[0] || f, a = Math.random() * 6.3; b.st = 'hop'; b.t = 0; b.from = [b.x, b.y, 0]; b.to = [q.x + Math.cos(a) * 4.5, q.y + Math.sin(a) * 4.5, 0]; b.way = Math.atan2(b.to[1] - b.y, b.to[0] - b.x); }
+    else if (b.st === 'hop') { const u = Math.min(1, b.t / .22); b.x = E.lerp(b.from[0], b.to[0], u); b.y = E.lerp(b.from[1], b.to[1], u); b.z = 3 * Math.sin(u * Math.PI); if (u >= 1) { b.st = 'peck'; b.t = 0; b.z = 0; } }
+  });
+}
+/** a bird: pecking, looking about, or on the wing */
+function birdDraw(r, b, tall) {
+  if (!r.visible(b.x, b.y, b.z, 12, 12, 12)) return; if (b.st !== 'sit') r.shadow(b.x, b.y, 1.8, .3 / (1 + b.z / 30));
+  r.queue(b.x, b.y, b.z * tall, g => {
+    const p = r.w(b.x, b.y, b.z * tall), x = Math.round(p[0]), y = Math.round(p[1]), q = r.view.groundDirToScreen(Math.cos(b.way), Math.sin(b.way)), s = q[0] < 0 ? -1 : 1, D = '#1c2440', B = '#6a9ad8', H = '#3a68b8', W = '#ffe27a', R = (dx, dy, w, h, c) => px.rect(g, s > 0 ? x + dx : x - dx - w + 1, y + dy, w, h, c);
+    if (b.st === 'fly') { const f = Math.sin(b.t * 34) > 0; R(-2, -4, 5, 3, D); R(-1, -4, 3, 2, B); R(2, -5, 2, 2, H); R(4, -4, 1, 1, '#e0a83c'); R(-4, -3, 2, 1, H); if (f) { R(-1, -7, 2, 3, D); R(0, -6, 1, 2, W); } else { R(-1, -2, 3, 2, D); R(0, -2, 1, 1, W); } return; }
+    const k = b.st === 'peck' && (b.t * 1000 | 0) % 310 > 150; R(-3, -4, 6, 4, D); R(-2, -4, 4, 3, B); R(-1, -2, 3, 1, W); R(-4, -4, 2, 1, H); if (k) { R(2, -3, 3, 3, D); R(2, -3, 2, 2, H); R(4, -1, 1, 1, '#e0a83c'); } else { R(1, -7, 3, 4, D); R(1, -6, 2, 2, H); R(1, -5, 2, 1, '#ffffff'); R(4, -5, 1, 1, '#e0a83c'); } R(-1, 0, 1, 1, '#c07a3a'); R(1, 0, 1, 1, '#c07a3a');
+  }, { bias: .03 });
+}
+/** what stands in a bed: three of a kind, which sway, and lean from him as he goes through them */
+function bedDraw(r, b, tall) {
+  if (!b.seed || b.fall > 0 || !r.visible(b.x, b.y, 0, 16, 16, 24)) return; const K = BLOOMS[b.seed], g0 = b.grow; if (g0 <= 0) return;
+  for (let i = 0; i < 3; i++) {
+    const x = b.x + [-4.4, 4.2, .4][i] + 2 * (E.hash2(b.c + i, b.r + b.n) - .5), y = b.y + [-2.6, -1.2, 4][i] + 2 * (E.hash2(b.r, b.c * 3 + i) - .5), h = K.h * (.86 + .28 * E.hash2(b.c * 5 + i, b.r)) * ease(Math.min(1, g0 * 1.3)) * tall, dx = x - PGH.x, dy = y - PGH.y, d = Math.hypot(dx, dy) || 1, low = PGH.z < 8 ? Math.max(0, 1 - d / 11) : 0, sw = .7 * Math.sin(yt * 1.7 + b.c + i * 2) * h / 12, lx = dx / d * low * 6 + sw, ly = dy / d * low * 6, old = b.age > BEDS.stand - 3 ? 1 : 0;
+    r.queue(x, y, 0, g => {
+      const a = r.w(x, y, 0), m = r.w(x + lx * .35, y + ly * .35, h * .55), t = r.w(x + lx, y + ly, h * (1 - .35 * low)), X = Math.round(t[0]), Y = Math.round(t[1]), G = old ? '#9a8a4a' : '#3f8f3c'; px.line(g, a[0], a[1], m[0], m[1], '#2a6a30'); px.line(g, m[0], m[1], t[0], t[1], G);
+      if (g0 > .22) { const s = i & 1 ? 1 : -1, l = g0 > .5 ? 3 : 2; px.line(g, m[0], m[1] + 1, m[0] + s * l, m[1] - 1, '#58b04a'); px.line(g, a[0], a[1] - 1, a[0] - s * l, a[1] - 3, '#4aa042'); }
+      const o = E.clamp((g0 - .75) * 6, 0, 1.25); if (g0 < .75) { if (g0 > .45) px.rect(g, X, Y - 1, 1, 2, K.d); return; } const R = Math.max(1, Math.round(K.r * (o > 1 ? 2.25 - o : o)));   // (it opens past its size, and back)
+      if (K.cup) { px.rect(g, X - 1, Y - 3, 3, 4, K.p); px.rect(g, X - 1, Y, 3, 1, K.d); px.dot(g, X - 2, Y - 3, K.d); px.dot(g, X + 2, Y - 3, K.d); px.dot(g, X, Y - 3, K.d); return; }
+      px.disc(g, X, Y, R, K.d); px.rect(g, X - R + 1, Y - R, 2 * R - 1, 2 * R, K.p); px.rect(g, X - R, Y - R + 1, 2 * R + 1, Math.max(1, 2 * R - 2), K.p); px.rect(g, X - (R > 2 ? 1 : 0), Y - (R > 2 ? 1 : 0), R > 2 ? 3 : 1, R > 2 ? 2 : 1, K.m);
+    });
+  }
+}
+station('farm', 'garden', { sign: [942, 988, 27, 2.5 * T], spot: [942, 1019, 0, -Math.PI / 2], howto: 2 });
+station('farm', 'beds', { sign: [808, 1082, 30, 4 * T], spot: [816, 1064, 0, Math.PI / 2], howto: 3,
+  enter() {
+    farm.beds = []; for (let q = PLOT.r0; q <= PLOT.r1; q++) for (let c = BEDS.c0; c <= BEDS.c1; c++) farm.beds.push({ c, r: q, x: C(c), y: C(q), seed: 0, wet: 0, grow: 0, dry: 0, age: 0, fall: 0, n: 0 });
+    farm.crops = []; for (let q = PLOT.r0; q <= PLOT.r1; q++) for (const c of [0, 1]) farm.crops.push({ x: C(PLOT.c0 + c), y: C(q), wet: 0, t: 0 });
+    Object.assign(farm, { crumbs: [], sown: 0, blooms: 0, run: 0, since: 9, shooed: 0, pecks: 0, flies: [], birds: PERCH.map(([x, y, z], i) => ({ x, y, z, st: 'sit', next: null, t: i * .7, way: i & 1 ? 0 : Math.PI, wary: 0, food: null, d: 1, from: null, to: null })) }); THINGS.can.water = 1;
+  },
+  reset() { for (const b of farm.beds) b.seed = b.wet = b.grow = b.dry = b.age = 0; farm.crumbs = []; },
+  step(dt) { this.still(dt); },
+  still(dt) {
+    const F = farm; F.since += dt; for (const b of F.beds) bedStep(b, dt); for (const c of F.crops) if (c.wet >= 1) { if ((c.t += dt) > 50) c.wet = 0; } else c.wet = Math.max(0, c.wet - dt * .05); birdsStep(dt);
+    const open = F.beds.filter(b => b.grow >= 1), n = Math.min(5, Math.floor(open.length / 4)); if (F.flies.length > n) F.flies.pop(); else if (F.flies.length < n) { const b = open[(Math.random() * open.length) | 0]; F.flies.push({ x: b.x - 60, y: b.y - 50, z: 40, to: b, t: 0, k: F.flies.length }); }
+    for (const f of F.flies) { if ((f.t += dt) > 2.4 + f.k * .4 && open.length) { f.t = 0; f.to = open[(Math.random() * open.length) | 0]; } const k = 1 - Math.exp(-1.6 * dt); f.x += (f.to.x - f.x) * k; f.y += (f.to.y - f.y) * k; f.z += (BLOOMS[f.to.seed || 1].h + 4 - f.z) * k; }   // (butterflies, from one flower to another)
+  },
+  draw(r) {
+    const F = farm, tall = MOV_tall(r.view); if (!r.visible(C(50), C(70), 0, 220, 200, 60)) return;
+    for (const b of F.beds) { if (b.wet > .03 && r.visible(b.x, b.y, 0, 14, 14, 4)) r.decal(g => px.blend(g, .5 * Math.min(1, b.wet * 1.4), 'normal', () => px.poly(g, Array.from({ length: 10 }, (_, i) => { const R = (7.2 + 1.6 * E.hash2(b.c + i * 3, b.r)) * Math.min(1, .45 + b.wet * .8), a = i / 10 * Math.PI * 2; return r.w(b.x + Math.cos(a) * R, b.y + Math.sin(a) * R, 0); }), '#2c1810')));   // (wet earth)
+      if (b.seed && b.fall <= 0 && b.grow < .3) r.decal(g => { for (let i = 0; i < 6; i++) { const q = r.w(b.x + 11 * (E.hash2(b.c + i, b.r + b.n) - .5), b.y + 11 * (E.hash2(b.r + i * 2, b.c) - .5), 0); px.dot(g, q[0], q[1], '#f4e4a8'); px.dot(g, q[0], q[1] + 1, '#3a2418'); } }); bedDraw(r, b, tall); }
+    for (const c of F.crumbs) r.decal(g => { for (let i = 0; i < 4 - c.pecks; i++) { const q = r.w(c.x + 5 * (E.hash2(c.x + i, c.y) - .5), c.y + 5 * (E.hash2(c.y, c.x + i) - .5), 0); px.dot(g, q[0], q[1], '#f4e4a8'); } });
+    for (const b of F.birds) birdDraw(r, b, tall);
+    for (const f of F.flies) { const x = f.x + 7 * Math.sin(yt * 2.1 + f.k * 2), y = f.y + 5 * Math.cos(yt * 1.7 + f.k), z = (f.z + 3 * Math.sin(yt * 3.3 + f.k)) * tall, c = ['#ffd84a', '#ff9ac8', '#a8d8ff', '#ffffff', '#ffb060'][f.k]; r.queue(x, y, z, g => { const p = r.w(x, y, z), w = Math.sin(yt * 19 + f.k * 3) > 0 ? 2 : 1, X = Math.round(p[0]), Y = Math.round(p[1]); px.rect(g, X - w, Y - 2, w, 2, c); px.rect(g, X + 1, Y - 2, w, 2, c); px.rect(g, X, Y - 2, 1, 3, '#3a2418'); }, { bias: .05 }); }
+    const K = THINGS.can, W2 = K.stream; if (W2) { const [s, e] = W2, k = Math.min(1, K.water * 8 + .25); for (let i = -2; i <= 2; i++) { const a = mover.facing + Math.PI / 2, ox = Math.cos(a) * i * 1.9, oy = Math.sin(a) * i * 1.9; r.queue(E.lerp(s[0], e[0], .5) + ox, E.lerp(s[1], e[1], .5) + oy, s[2] * .5, g => { const P = u => r.w(E.lerp(s[0], e[0], u) + ox * (.25 + .75 * u), E.lerp(s[1], e[1], u) + oy * (.25 + .75 * u), mover.z + ((s[2] - mover.z) * tall) * (1 - u * u)); if (k < 1 && (i & 1)) return; for (let q = 0; q < 5; q++) { const u0 = (q + (yt * 5 + i * .37) % 1) / 5, u1 = Math.min(1, u0 + .13), A = P(Math.min(1, u0)), B = P(u1); px.line(g, A[0], A[1], B[0], B[1], q & 1 ? '#e8f8ff' : '#7cc4f0'); } }, { bias: .3 }); } }   // (five threads of water, drops of light running down them)
+    if (K.show > 0 && isHis('can') && !UI.hideHud) r.overlay(g => { const p = r.w(mover.x, mover.y, mover.z + 44 * (mover.size || 1) * tall), x = Math.round(p[0]) - 8, y = Math.round(p[1]); px.rect(g, x - 1, y - 1, 18, 5, '#0c1420'); px.rect(g, x, y, 16, 3, '#2a3a50'); const w = Math.round(16 * K.water); if (w) { px.rect(g, x, y, w, 3, '#58b4f0'); px.rect(g, x, y, w, 1, '#c4ecff'); } });
+  },
+  info: () => ({ beds: farm.beds, crops: farm.crops, water: THINGS.can.water, pouring: !!THINGS.can.stream, crumbs: farm.crumbs.length, birds: farm.birds.map(b => ({ st: b.st, x: b.x, y: b.y, z: b.z })), sown: farm.sown, blooms: farm.blooms, shooed: farm.shooed, pecks: farm.pecks, butterflies: farm.flies.length }) });
 // ---- A7, tools and beasts: its stations, things and beasts under this line (its words after playground.say.dip) ----
 
 /* ---- the fair (docs/HANDOFF-HANDS.md, G2): feelings, dances and music ----
@@ -3472,9 +3608,9 @@ function tuneStep(dt) {
 function tuneOff() { const F = fair, M = game.audio; if (!F || !F.own) return; F.own = false; F.step = -1; if (M.song && M.song.src === REG.songs.fair) M.music(F.was, { fade: 1.2 }); }
 /** a line of little flags hung between two points [x, y, z], n of them, on the figures' scale in a steep view; four to a piece, so that each sorts where it hangs */
 function flagsDraw(r, a, b, n, seed) {
-  const tall = MOV_tall(r.view), at = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (a[2] + (b[2] - a[2]) * u - 9 * 4 * u * (1 - u)) * tall], q = (u, dz = 0) => { const p = at(u), w = r.w(p[0], p[1], p[2] - dz * tall); return [Math.round(w[0]), Math.round(w[1])]; };
+  const tall = MOV_tall(r.view), at = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (a[2] + (b[2] - a[2]) * u - 9 * 4 * u * (1 - u)) * tall], q = (u, dz = 0, dx = 0) => { const p = at(u), w = r.w(p[0] + dx, p[1], p[2] - dz * tall); return [Math.round(w[0]), Math.round(w[1])]; }, W = fair.sky.wind;   // (W: the wind the flag brings, THE STAND: it blows to the east)
   for (let i = 0; i < n; i += 4) { const m = at((i + 2) / n); if (!r.visible(m[0], m[1], m[2], 60, 40, 40)) continue;
-    r.queue(m[0], m[1], m[2], g => { for (let k = i; k < Math.min(n, i + 4); k++) { const u = k / n, v = (k + 1) / n, A = q(u), B = q(v), l = q(u + .22 / n), o = q(v - .22 / n), sw = 1.2 * Math.sin(yt * 2.1 + k * .8 + seed), e = q((u + v) / 2, 6); px.line(g, A[0], A[1], B[0], B[1], '#e8dcc0'); px.poly(g, [l, o, [e[0] + sw, e[1]]], FLAGS[(k + seed) % 5]); } }); }
+    r.queue(m[0], m[1], m[2], g => { for (let k = i; k < Math.min(n, i + 4); k++) { const u = k / n, v = (k + 1) / n, A = q(u), B = q(v), l = q(u + .22 / n), o = q(v - .22 / n), sw = (1.2 + .6 * W) * Math.sin(fair.sky.ph + k * .8 + seed), e = q((u + v) / 2, 6 - 2.4 * W, 4.5 * W); px.line(g, A[0], A[1], B[0], B[1], '#e8dcc0'); px.poly(g, [l, o, [e[0] + sw, e[1]]], FLAGS[(k + seed) % 5]); } }); }
 }
 newGround('fair', FAIR, {
   rows(fill) {
@@ -3490,7 +3626,7 @@ newGround('fair', FAIR, {
     const S = STAGE, x0 = S.c0 * T, x1 = (S.c1 + 1) * T, y1 = (S.r1 + 1) * T, top = [[x0 - 1, S.r0 * T - 2, 50], [x1 + 1, S.r0 * T - 2, 50]], pole = POLES4.map(([x, y]) => [x, y, 46]);
     fair.glow.forEach((k, i) => { if (k < .06) return; const x = x0 + i * T, c = TONES[fair.tone[i]];   // (a lit board, a cell of it at a time, just over its own cell: whoever stands on it comes after)
       for (let q = S.r0; q <= S.r1; q++) r.queue(x + 8, q * T + 8, S.h - .9, g => { const P = [[x + 1, q * T], [x + 15, q * T], [x + 15, q * T + T], [x + 1, q * T + T]].map(p => r.w(p[0], p[1], S.h)); px.blend(g, .85 * k, 'normal', () => px.poly(g, P, c)); }, { noInfo: true, bias: -T }); });
-    for (let i = 0; i < 6; i++) r.shape('pgFoot', x0 + 13 + i * 26.8, y1 - 3, S.h, { params: { on: fair.foot > .35 && (fair.beat + i) % 2 === 0 ? 1 : 0 }, shadow: false });
+    for (let i = 0; i < 6; i++) r.shape('pgFoot', x0 + 13 + i * 26.8, y1 - 3, S.h, { params: { on: fair.sky.dusk > .4 || (fair.foot > .35 && (fair.beat + i) % 2 === 0) ? 1 : 0 }, shadow: false });
     flagsDraw(r, top[0], pole[0], 20, 0); flagsDraw(r, top[1], pole[1], 20, 2); flagsDraw(r, pole[0], pole[1], 16, 4);
   },
   info: () => ({ stage: STAGE, green: GREEN, glow: fair.glow.slice(), foot: fair.foot, tune: tune() })
@@ -3598,7 +3734,7 @@ const ANSWERS = {
 /** the fair's people as the yard opens, and the show they are given */
 function peopleEnter() {
   fair.people = GUESTS.map((G, i) => ({ G, i, x: G.home[0], y: G.home[1], z: G.stage ? STAGE.h : 0, r: 4.5, h: 26, step: 3, vz: 0, vx: 0, vy: 0, facing: G.home[2], rig: new E.Humanoid(Object.assign({ seed: 700 + i }, G.rig)), act: null, ans: null, near: 0, going: false, look: null, lookT: 0, hey: 0, says: 0, words: i, bumps: 0, due: 0, up: 0, stuck: 0, turn: i % 2, keen: (i * 37 % 17) / 17 * .22 - .11, round: null, vis: true }));
-  fair.her = fair.people.find(p => p.G.stage); fair.show = { k: 0, on: 0, idle: 9, what: null, kinds: [], run: 0, strokes: 0, best: 0, encores: 0, flash: 0, missed: 0, here: false, beat: -1, last: 0, since: 99, ringK: 0 }; fair.made = null; fair.flowers = []; fair.n = 0; fair.hear = null; fair.push = 0;
+  fair.her = fair.people.find(p => p.G.stage); fair.show = { k: 0, on: 0, idle: 9, what: null, kinds: [], run: 0, strokes: 0, best: 0, encores: 0, flash: 0, missed: 0, here: false, beat: -1, last: 0, since: 99, ringK: 0 }; fair.made = null; fair.flowers = []; fair.n = 0; fair.hear = null; fair.push = 0; fair.sky = skyNew();
   for (const p of fair.people) guestPose(p, 0);
 }
 /** what he performs now: an instrument's or a dance's name, 'round' (with her), or null */
@@ -3611,7 +3747,7 @@ function guestDoes(p, name, o) {
 }
 /** his figure, or her in the dance for two: as he goes, by what he is at */
 function guestPose(p, dt) {
-  const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look && !p.round) st.lookAt = p.look; if (p.wet > .05) st.wet = Math.min(1, p.wet);
+  const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look && !p.round) st.lookAt = p.look; if (p.wet > .05) st.wet = Math.min(1, p.wet); if (p.lamp > .05) { st.heldR = 'lantern'; st.carryHigh = ease(p.lamp) * .8; }
   if (p.round) p.rig.update(dt, p.round.otherState({ gait: true, frame: true })); else if (p.act && p.act.update(dt)) p.rig.update(dt, p.act.rigState(st)); else { p.act = null; p.rig.update(dt, st); }
 }
 /** he has made one of the wheel's: they answer, each a moment after another */
@@ -3622,8 +3758,6 @@ function answer(id) {
 }
 /** the horn: whoever hears it turns to him and throws his arms up */
 function hornHeard() { const S = fair.show; for (const p of fair.people) if (!p.round) { p.lookT = 2; p.look = null; p.ans = { name: p.i % 3 ? 'pump' : 'joy', t: 1.05 + Math.random() * .2 }; } fair.hear = { name: 'ppl_cheer', t: 1.1, n: 1 }; if (S.here) S.k = Math.min(1, S.k + .1); S.horn = 1; }
-/** what the sky has them do (THE STAND), or null */
-const skyPlan = () => null;
 /** where one of them is to be now: [x, y, the way he faces there or null for him, how fast], and what he is at once he is there. still: as in the game */
 function guestPlan(p, still) {
   const G = p.G, S = fair.show, K = S.k + p.keen, home = [...G.home, 40], dance = DANCES.includes(S.what) ? S.what : 'groove';
@@ -3710,7 +3844,8 @@ station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, 
   },
   after(dt) {
     const F = fair, R = F.her.round; if (R) { if (R.done) { F.her.round = null; F.her.vx = F.her.vy = 0; F.her.facing = R.other ? F.her.facing : 0; F.her.ans = null; } else F.her.z = mover.z; guestPose(F.her, dt); }
-    for (const p of F.people) if (!p.round && !p.G.stage && mover.bump(p)) { p.bumps++; p.hey = 1.5; p.says = p.words++ % CROWD.says; p.rig.react('hurt', { from: E.angDiff(p.facing, Math.atan2(mover.y - p.y, mover.x - p.x)), k: .45 }); sfx('bump'); }
+    for (const p of F.people) if (!p.round && !p.G.stage && !p.near && !F.sky.under.includes(p) && !F.sky.band.includes(p) && mover.bump(p)) {   // (whoever has come to him, or goes with him, does not mind)
+      p.bumps++; p.hey = 1.5; p.says = p.words++ % CROWD.says; p.rig.react('hurt', { from: E.angDiff(p.facing, Math.atan2(mover.y - p.y, mover.x - p.x)), k: .45 }); sfx('bump'); }
   },
   busy: () => !!fair.her && !!fair.her.round,
   held: () => (fair.her.round ? fair.her : null),
@@ -3729,6 +3864,82 @@ station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, 
     for (const p of F.people) if (p.hey > 0 || p.cry > 0) r.textAt(p.x, p.y, p.z + 42 * up * (p.rig.o.size || 1), p.hey > 0 ? W('street.hey_' + (p.says + 1)) : W('fair.cry_' + (1 + (p.i >> 1) % 3)), p.hey > 0 ? '#ffffff' : '#ffe690');
   },
   info: () => ({ people: fair.people.map(p => ({ x: p.x, y: p.y, z: p.z, going: p.going, act: p.act && !p.act.done ? p.act.name : null, near: p.near, size: p.rig.o.size || 1, bumps: p.bumps, facing: p.facing, round: !!p.round, wet: p.wet || 0 })), her: fair.people.indexOf(fair.her), show: Object.assign({}, fair.show, { kinds: fair.show.kinds.slice() }), doing: doing(), flowers: fair.flowers.length, answered: fair.answered || 0, answers: Object.keys(ANSWERS) }) });
+/* THE STAND  what is held high: a lantern, a flag and an umbrella in a rack beside the way in (RACKS.stand). In his hand they hang at his side; the attack button holds one up over his head, and takes it down again, at whatever pace he goes.
+ *   Up, at the fair, each has what it is for (fair.sky, each 0 to 1, eased; skyStep):
+ *     the lantern     dusk: the light goes (the game's own ambient), the footlights, the boards and small lamps among the flags shine, fireflies come out of the green, and everybody lights a lantern of his own
+ *     the flag        a wind gets up in the flags, and the people fall in behind him, in step, with a drum and a horn: they go where he went (fair.trail), up on the stage too, as far as the fair goes
+ *     the umbrella    rain: there is room under it for three, who come running, and round them stand the rest, their arms over their heads, and get wet
+ *   Down again, or away from the fair, it is over: they walk home */
+RACKS.stand = { at: [1052, 1004, 0], facing: 0, shape: 'pgStand', pegs: [-15, 0, 15].map(x => [x, 1.6, 2.6]) };
+E.SHAPES.pgStand = { foot: [-24, -5, 24, 5], mats: { w: 'oak', d: 'walnut' }, parts: [['box', 'w', [0, 0, 0], [46, 9, 2.6]], ['mirror', 'x', ['box', 'd', [22, -2.6, 0], [2.4, 2.4, 25]]], ['box', 'd', [0, -2.6, 21], [46, 2, 2.4]], ['box', 'd', [0, -2.6, 10], [46, 1.6, 1.8]], ['row', 4, [15, 0, 0], ['box', 'd', [0, -1.4, 21.4], [1.2, 2.6, 1.4]]]] };
+E.SHAPES.pgLantern = { mats: { i: 'iron', g: { color: '#ffc860', glow: 1 } }, parts: [['cyl', 'walnut', [0, 0, 0], .7, 19], ['box', 'walnut', [1.6, 0, 18], [4.6, 1, 1]], ['cyl', 'i', [3, 0, 15.6], 1.1, 1.9, { r2: .5 }], ['cyl', 'g', [3, 0, 12], 1.9, 3.7], ['cyl', 'i', [3, 0, 11.2], 2.2, .9]] };
+E.SHAPES.pgFlagFurled = { mats: { w: 'birch', c: '#c8452f cloth fold=2', g: 'gold' }, parts: [['cyl', 'w', [0, 0, 0], .8, 25], ['cyl', 'c', [0, 0, 11], 2, 11.6, { r2: 1.2 }], ['cyl', 'g', [0, 0, 16], 1.95, .8], ['ball', 'g', [0, 0, 26], 1.3]] };
+E.SHAPES.pgUmbrellaShut = { mats: { w: 'walnut', c: '#c8404a cloth fold=2', p: '#f2e6d0' }, parts: [['cyl', 'w', [0, 0, 0], .6, 20], ['cyl', 'c', [0, 0, 4], .8, 13, { r2: 2.1 }], ['cyl', 'p', [0, 0, 8.6], 1.6, 1.4, { r2: 1.8 }], ['ball', 'gold', [0, 0, 20.4], .8]] };
+// the umbrella shut: a stick down from his hand, its cloth rolled round it
+E.Humanoid.thing('pgUmbrellaShut', { draw(w) { const V = E.V3, h = w.hand, d = V.norm(w.by(.22, 0, -1)), at = q => V.add(h, V.mul(d, q)); w.rod(at(-2), V.add(at(-2.6), w.by(1.2, 0, 0)), .6, '#7a4e2a', .2); w.rod(at(-2.2), at(10.6), .5, '#7a4e2a', .2); w.rod(at(2), at(4.4), 1.5, '#c8404a', .3); w.rod(at(4.4), at(7), 1.25, '#c8404a', .3); w.rod(at(7), at(9), .8, '#c8404a', .3); w.dot(at(3.4), 1.1, '#f2e6d0', .5); w.dot(at(10.8), .5, '#f0c850', .4); } });
+/** one of the three: held: how the figure has it in its hand (the engine's E.Humanoid.things), and low where it is another thing till he holds it up; k: how far up it is, eased */
+const heldHigh = (id, peg, held, o) => { THINGS[id] = Object.assign({ rack: 'stand', peg, grip: 14, up: false, k: 0,
+  take() { this.up = false; this.k = 0; }, quit() { this.up = false; }, step(m, dt) { this.k = E.approach(this.k, this.up ? 1 : 0, dt * 5); },
+  press() { this.up = !this.up; sfx('whoosh', { vol: .7, pitch: this.up ? 1.2 : .85 }); if (this.low) sfx('pg_open', { pitch: this.up ? 1 : .8, vol: this.up ? 1 : .6 }); if (!this.up || !(fair && fair.own)) say(W(this.up ? 'say.held_high' : 'say.taken_down')); },
+  state() { return inRight() ? { heldR: this.low && this.k < .35 ? this.low : held, carryHigh: this.up ? 1 : 0 } : null; } }, o); };
+A.define('pg_open', [{ wave: 'noise', freq: 900, to: 260, dur: .16, vol: .16, q: 1.2 }, { wave: 'triangle', freq: 210, to: 90, dur: .09, vol: .14, delay: .07 }]);   // the cloth as it springs open
+heldHigh('lantern', 0, 'lantern', { shape: 'pgLantern', art: E.sprite(['...www...', '..w...w..', '....i....', '...iii...', '..iyyyi..', '..iyhyi..', '..iyyyi..', '...iii...', '.........'], { w: '#a8743a', i: '#6a6a84', y: '#ffc850', h: '#fffbe0' }) });
+heldHigh('flag', 1, 'flag', { shape: 'pgFlagFurled', art: E.sprite(['.g.......', '.wrrrrr..', '.wrrrrrr.', '.wrrrrr..', '.wrrrrrr.', '.w.......', '.w.......', '.w.......', '.w.......'], { g: '#f0c850', w: '#c8a878', r: '#d8503a' }) });
+heldHigh('umbrella', 2, 'umbrella', { low: 'pgUmbrellaShut', shape: 'pgUmbrellaShut', art: E.sprite(['....g....', '..rrwrr..', '.rrwwwrr.', 'rrrwwwrrr', 'r.w.k.w.r', '....k....', '....k....', '....k.k..', '....kk...'], { g: '#f0c850', r: '#d8505a', w: '#f2e6d0', k: '#8a5e34' }) });
+/** is it up, over his head */
+const isUp = id => isHis(id) && THINGS[id].up && inRight();
+// somebody who is getting wet: bent under his own two arms
+E.gesture('pgDrenched', { beats: [['held', .5]], loop: true, fade: .15, out: .25, walk: 0, stow: true, poses: { held: { hips: [-.04, 0, -.14], bend: [.38, 0, 0], shrug: 1, hands: ['head', .3, .1, .55], elbows: [.2, 1, .1], head: [0, -.1], face: 'wince' } }, sway: { held: { times: 1, hips: [0, .02, 0] } } });
+/** the sky at rest */
+const skyNew = () => ({ dusk: 0, rain: 0, wind: 0, ph: 0, hiss: null, drums: false, band: [], under: [], trail: [], said: {} });
+/** the sky over the fair, a step: what is up brings it on, and it goes when that is down */
+function skyStep(dt, still) {
+  const Y = fair.sky, here = !still && inCells(EARSHOT, mover), was = { ...Y }, to = (k, id, up, down) => { const on = here && isUp(id); Y[k] = E.approach(Y[k], on ? 1 : 0, dt * (on ? up : down)); return on; };
+  const dusk = to('dusk', 'lantern', .8, 1), flag = to('wind', 'flag', 1.4, 1), rain = to('rain', 'umbrella', .9, .8); Y.ph += dt * (2.1 + 5 * Y.wind);
+  const e = ease(Y.dusk); if (Y.dusk > 0 || was.dusk > 0 || Y.rain > 0 || was.rain > 0) L.ambient = E.lerp(ED.L.ambient, .3, e) * (1 - .2 * ease(Y.rain));
+  if (dusk && !Y.said.dusk) { say(W('say.dusk')); fair.hear = { name: 'ppl_ooh', t: .5, n: 1 }; for (const p of fair.people) if (!p.round) { p.look = { x: p.x - 20, y: p.y - 40, z: 90 }; p.lookT = 1.8; } } Y.said.dusk = dusk;
+  if (!rain) Y.under = [];
+  if (rain && !Y.said.rain) { say(W('say.rain')); fair.hear = { name: 'ppl_ooh', t: .4, n: 1 }; Y.under = fair.people.filter(p => !p.G.stage && !p.round).sort((a, b) => Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y)); } Y.said.rain = rain;
+  if (flag && !Y.said.flag) { say(W('say.parade')); fair.hear = { name: 'ppl_cheer', t: .2, n: 1 }; Y.trail = [[mover.x, mover.y, mover.z]]; Y.band = fair.people.filter(p => !p.round).sort((a, b) => Math.hypot(a.x - mover.x, a.y - mover.y) - Math.hypot(b.x - mover.x, b.y - mover.y)); }
+  if (!flag && Y.said.flag) { Y.band = []; for (const p of fair.people) if (!p.round) { p.ans = { name: here ? 'applaud' : 'wave', t: .2 + Math.random() * .4 }; p.lookT = 2.4; } } Y.said.flag = flag;
+  if (flag) { const q = Y.trail[0]; if (Math.hypot(mover.x - q[0], mover.y - q[1]) > 5) { Y.trail.unshift([mover.x, mover.y, mover.z]); if (Y.trail.length > 40) Y.trail.pop(); } if (Math.random() < dt * 7 * Y.wind) game.particles.add({ kind: 'bit', x: mover.x - 120, y: mover.y + (Math.random() - .5) * 200, z: 8 + Math.random() * 40, vx: 95, vy: 8 * Math.sin(yt), vz: 6, g: 8, drag: .1, max: 2.6, size: 1, color: ['#7ccf62', '#f4ecd8', '#e8b84c'][(Math.random() * 3) | 0] }); }
+  const band = flag && !doing() && Y.band.some(p => p.act && !p.act.done && p.act.name === 'drum'); if (band !== Y.drums) { Y.drums = band; if (!PLAYED.some(n => mover.does(n))) musicPart('drum', band); }   // (the drum somebody beats in the parade is heard)
+  if (rain !== !!Y.hiss) { if (rain) Y.hiss = sfx({ wave: 'noise', freq: 2900, dur: 1, vol: .05, q: .4 }, { loop: true, pan: 0 }); else { Y.hiss.stop(.8); Y.hiss = null; } }
+  for (const p of fair.people) { p.lamp = E.approach(p.lamp || 0, Y.dusk > .35 + .07 * p.i ? 1 : 0, dt * 2); p.wet = E.approach(p.wet || 0, rain && Y.under.indexOf(p) > 2 || (rain && p.G.stage) ? 1 : 0, dt * (rain ? .5 : .16)); }
+}
+/** over at once: he is away, or it is as in the game */
+function skyOff() { const Y = fair && fair.sky; if (!Y) return; if (Y.dusk > 0 || Y.rain > 0) L.ambient = ED.L.ambient; if (Y.hiss) Y.hiss.stop(.1); if (Y.drums) musicPart('drum', false); fair.sky = skyNew(); for (const p of fair.people || []) { p.lamp = 0; p.free = false; } }
+/** a point so far back along the way he went: [x, y, the way it goes there] */
+function trailAt(far) { const Q = fair.sky.trail; let [x, y] = [mover.x, mover.y], left = far; for (const q of Q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d >= left && d > 0) return [x + (q[0] - x) * left / d, y + (q[1] - y) * left / d, Math.atan2(y - q[1], x - q[0])]; left -= d; x = q[0]; y = q[1]; } return [x, y, null]; }
+/** what the sky has them do, or null: [where to, what they are at there] (guestPlan) */
+function skyPlan(p) {
+  const Y = fair.sky, i = Y.said.flag ? Y.band.indexOf(p) : -1;
+  if (i >= 0) { const [x, y, way] = trailAt(17 * i + 19); p.free = true; return [[x, y, way, 118], i === 1 ? 'drum' : i === 4 ? 'horn' : i % 2 ? 'swayAlong' : 'clapAlong']; } p.free = false;
+  const u = Y.said.rain ? Y.under.indexOf(p) : -1; if (Y.said.rain && p.G.stage) return [[...p.G.home, 40], 'whirl'];   // (she likes it)
+  if (u >= 0) { const c = toCamera() + Math.PI, a = u < 3 ? c + [0, 1.5, -1.5][u] : c + [.7, -.7, 2.2, -2.2][(u - 3) % 4], R = u < 3 ? 9.5 : 24; return [[mover.x + Math.cos(a) * R, mover.y + Math.sin(a) * R, u < 3 ? toCamera() : null, 104], u < 3 ? 'attend' : 'pgDrenched']; }
+  return null;
+}
+/** the rain, drop by drop, each by a number of its own: down to the ground, or to the umbrella over him, and what springs up where it lands */
+function rainDraw(r) {
+  const k = fair.sky.rain; if (k <= 0) return; const cx = Math.round(mover.x / 32) * 32, cy = Math.round(mover.y / 32) * 32, up = MOV_tall(r.view), roof = mover.z + 38 * (mover.size || 1);
+  r.overlay(g => { for (let i = 0; i < 300 * k; i++) {
+    const p = .42 + .2 * E.hash2(i, 3), n = Math.floor(yt / p + E.hash2(i, 7)), u = yt / p + E.hash2(i, 7) - n, x = cx + (E.hash2(i, n * 2) - .5) * 380, y = cy + (E.hash2(n, i + 50) - .5) * 330, dry = Math.hypot(x - mover.x, y - mover.y) < 10 * (mover.size || 1), z0 = dry ? roof : map.heightAt(x, y);
+    if (u < .62) { const z = z0 + (1 - u / .62) * 120, a = r.w(x - 1.2, y, (z + 13) * up), b = r.w(x, y, z * up); px.blend(g, .5, 'normal', () => px.line(g, a[0], a[1], b[0], b[1], '#c8dcf4')); }
+    else if (u < .85) { const q = r.w(x, y, z0 * (dry ? up : 1)), s = (u - .62) / .23, X = Math.round(q[0]), Y = Math.round(q[1]); px.blend(g, .8 * (1 - s), 'normal', () => { px.dot(g, X - 1 - Math.round(2 * s), Y - 1 - Math.round(1.5 * s), '#e8f4ff'); px.dot(g, X + 1 + Math.round(2 * s), Y - 1 - Math.round(1.5 * s), '#e8f4ff'); }); }
+  } });
+}
+/** what shines at dusk: small lamps among the flags, the footlights, the lanterns they all hold, and fireflies over the green */
+function duskDraw(r, lines) {
+  const k = ease(fair.sky.dusk), S = STAGE; if (k <= .02) return; const tall = MOV_tall(r.view);
+  for (const [a, b, n] of lines) for (let i = 1; i < n; i += 2) { const u = i / n, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, z = (a[2] + (b[2] - a[2]) * u - 36 * u * (1 - u)) * tall - 3; if (!r.visible(x, y, z, 20, 20, 20)) continue; const c = ['#ffd890', '#ffb0a0', '#a8e0ff', '#ffe8b0'][i % 4]; L.add(x, y, z, 26, .3 * k, { color: c }); r.queue(x, y, z, g => { const p = r.w(x, y, z); px.disc(g, p[0], p[1], 1, c); px.dot(g, p[0], p[1], '#fffbe8'); }, { emissive: true, bias: .1 }); }
+  for (let i = 0; i < 6; i++) L.add(S.c0 * T + 13 + i * 26.8, (S.r1 + 1) * T - 6, S.h + 8, 40, .5 * k, { color: '#ffd890' });
+  for (let i = 0; i < 18; i++) { const t = yt * (.25 + .1 * E.hash2(i, 1)), x = GREEN.c0 * T + 12 * T * (.5 + .5 * Math.sin(t + i * 2.4)), y = GREEN.r0 * T + 7.5 * T * (.5 + .5 * Math.sin(t * 1.3 + i * 1.7)), z = 8 + 9 * (.5 + .5 * Math.sin(t * 2.1 + i)), on = Math.sin(yt * 2.2 + i * 1.9) > -.2; if (on && r.visible(x, y, z, 10, 10, 10)) r.queue(x, y, z, g => { const p = r.w(x, y, z); px.blend(g, k, 'normal', () => { px.dot(g, p[0], p[1], '#e8ff9a'); px.blend(g, .4 * k, 'normal', () => { px.dot(g, p[0] - 1, p[1], '#b8f060'); px.dot(g, p[0] + 1, p[1], '#b8f060'); px.dot(g, p[0], p[1] - 1, '#b8f060'); px.dot(g, p[0], p[1] + 1, '#b8f060'); }); }); }, { emissive: true }); }
+  for (const p of fair.people) if (p.lamp > .5 && p.rig.heldAt) { const f = p.rig.heldAt('flame'); if (f) L.add(f[0], f[1], f[2], 36, .42 * k, { color: '#ffc070' }); }
+  const f = isHis('lantern') && yrig && yrig.heldAt ? yrig.heldAt('flame') : null; if (f) L.add(f[0], f[1], f[2], 92, .85 * k, { color: '#ffce88' });
+}
+station('fair', 'stand', { sign: [1056, 1006, 34, 3 * T], spot: [1090, 1004, 0, Math.PI], howto: 2, step(dt) { skyStep(dt, false); }, still(dt) { skyStep(dt, true); }, sleep: skyOff, turned: skyOff,
+  draw(r) { const y = STAGE.r0 * T - 2, top = [[STAGE.c0 * T - 1, y, 50], [(STAGE.c1 + 1) * T + 1, y, 50]], pole = POLES4.map(([x, y]) => [x, y, 46]); duskDraw(r, [[top[0], pole[0], 20], [top[1], pole[1], 20], [pole[0], pole[1], 16]]); rainDraw(r); },
+  info: () => ({ sky: { dusk: fair.sky.dusk, rain: fair.sky.rain, wind: fair.sky.wind }, up: ['lantern', 'flag', 'umbrella'].filter(isUp), band: fair.sky.band.map(p => p.i), under: fair.sky.under.map(p => p.i), ambient: L.ambient }) });
 // ---- A12, the fair's games: its stations under this line (its words after playground.howto.yard.stage.2) ----
 
 /* ---- the row (docs/HANDOFF-HANDS.md, G2): what ails him ----
