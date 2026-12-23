@@ -15,6 +15,7 @@ const stand = (h, C, d) => { const [a, b] = DIR[d === undefined ? C.d0 : d]; for
   check(!bad.length, 'every mine with rails has a cart, each on a rail with a ride of five cells and more before it', bad); note(`${mines} mines, ${carts} carts, the longest straight way before one: ${Math.min(...runs)} to ${Math.max(...runs)} cells`); }
 
 // ---------- a ride ----------
+X.REG.layouts.line = X.REG.layouts.halls;   // (from here on the halls, whose rails are short lines with an end to each and crossings between, as in every mine but the one of a single ring: shapes-play.mjs rides that)
 let L = await visit(8, 1), h = G.h, C = D.carts().map(c => [c, D.railRun(L, c.i, D.railWays(L, c.i, null)[0])]).sort((a, b) => b[1] - a[1])[0][0]; const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), alone = keep => { for (const t of L.things) if (t.kind === 'HNB_cart' && t !== keep) t.dead = true; };
 {
   alone(C); stand(h, C); await G.step(3); const u = X.hands.useOf(h), x0 = C.x, y0 = C.y, [a, b] = DIR[C.d0], foes = [40, 62, 84].map((s, k) => G.foe('husk', C.x + a * s - b * (k - 1) * 4, C.y + b * s + a * (k - 1) * 4, { hp: 60 })), big = G.foe('husk', C.x + a * 130, C.y + b * 130, { hp: 1 }); foes.push(big);
@@ -45,7 +46,7 @@ let L = await visit(8, 1), h = G.h, C = D.carts().map(c => [c, D.railRun(L, c.i,
 }
 
 {   // (two friends on one line)
-  const Q = await game({ depth: 8, keep: true, draw: 0, heroes: 2 }), P = Q.page.window.__edEdge, M = Q.L, w = M.map.w, [p, q] = Q.hs; Q.ED.foes.length = 0; let b = null; const cells = P.carts().map(c => c.i); for (const c of P.carts()) for (const d of P.railWays(M, c.i, null)) { const n = P.railRun(M, c.i, d); if (!b || n > b[2]) b = [c, d, n]; }
+  const Q = await game({ depth: 1, keep: true, draw: 0, heroes: 2 }), P = Q.page.window.__edEdge; Q.X.REG.layouts.line = Q.X.REG.layouts.halls; Q.ED.hero.visits = {}; Q.X.game.go('level', { depth: 8 }, { fade: 0 }); await Q.until(() => Q.ED.depth === 8, 60); await Q.until(() => Q.hs.every(u => !u.act), 600); for (const u of Q.hs) { Q.hand(u); u.inv = 0; } const M = Q.L, w = M.map.w, [p, q] = Q.hs; Q.ED.foes.length = 0; let b = null; const cells = P.carts().map(c => c.i); for (const c of P.carts()) for (const d of P.railWays(M, c.i, null)) { const n = P.railRun(M, c.i, d); if (!b || n > b[2]) b = [c, d, n]; }
   const beside = (u, c) => { for (const [a, e] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (Q.X.botWalkable(M, c.x + a * 14, c.y + e * 14)) return Q.put(u, c.x + a * 14, c.y + e * 14); }, to = (c, i, d) => Object.assign(c, { i, d0: d, d1: d, u: 8, v: 0, rest: 0, x: (i % w + .5) * T, y: (((i / w) | 0) + .5) * T });
   const [c1, d] = b, c2 = P.carts().find(c => c !== c1), i0 = c1.i, back = (d + 2) & 3; for (const c of P.carts()) if (c !== c1 && c !== c2) c.dead = true;
   to(c2, i0 + (DIR[d][0] + DIR[d][1] * w) * 9, back); beside(p, c1); beside(q, c2); Q.push(p, ...DIR[d]); Q.push(q, ...DIR[back]); const on = P.ride(p, c1) && P.ride(q, c2); Q.push(p, 0, 0); Q.push(q, 0, 0); let near = 1e9; const both = new Set(); await Q.step(700, () => { if (c1.rider && c2.rider) near = Math.min(near, far(c1, c2)); for (const u of [p, q]) if (u.act && u.act.name === 'HNB_thrown') both.add(u); return !!(p.act || q.act); });

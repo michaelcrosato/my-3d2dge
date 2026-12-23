@@ -735,7 +735,7 @@ function BOS_intro(m, I, dt) {
   const B = m.bossDef || {}, rig = m.rig, pw = rig && rig.poseW, own = !!m.arch.ownEntrance; I.t += dt; const t = I.t;
   if (own) {
     const at = I.kind === 'wake' ? 1.05 : 0; if (t < at || I.roared) return;
-    I.roared = true; if (B.bosRoar) B.bosRoar(m, I.kind); if (I.kind !== 'phase') BOS_showCard(m); return;
+    I.roared = true; if (B.bosRoar) B.bosRoar(m, I.kind); heroRoared(m); if (I.kind !== 'phase') BOS_showCard(m); return;
   }
   m.vx *= .8; m.vy *= .8;
   let roarT = -1;
@@ -749,7 +749,7 @@ function BOS_intro(m, I, dt) {
   } else roarT = t;
   if (roarT < 0) return;
   if (!I.roared) {
-    I.roared = true; sfx('bos_roar'); shake(6); BOS_kick(m, 6);
+    I.roared = true; sfx('bos_roar'); shake(6); BOS_kick(m, 6); heroRoared(m);   // (whoever stands near and does not roll is deaf for a moment: 24e-hero-ails.js)
     if (B.bosRoar) B.bosRoar(m, I.kind); else { BOS_burstRings(m.x, m.y, m.el, I.kind === 'phase' ? 1 : 2, { r0: m.r + 12 }); game.flash(BOS_tones(m.el)[1], .1, .3); }
     if (I.kind !== 'phase') BOS_showCard(m);
   }

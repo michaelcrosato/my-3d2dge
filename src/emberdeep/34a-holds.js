@@ -494,7 +494,7 @@ const HLD_of = (h, kind) => { const p = h.act && h.act.pair; return p && p.kind 
 function HLD_there(h, g) {
   const p = HLD_of(h, 'ride' /* not words */), m = p && p.its && NET.get('foe', g[1]) === p.m ? p.m : null; if (!m) return null; const x = netNum(g[2], m.x), y = netNum(g[3], m.y); if (Math.hypot(x - m.x, y - m.y) < 120) { m.x = x; m.y = y; } p.way = netNum(g[4], p.way); return p;
 }
-netFile({ makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }], HLD_plunges: [() => HLD_plunges, f => { HLD_plunges = f; }] }, did: {
+netFile({ local: { foe: ['HLD_rest' /* not words */] }, makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }], HLD_plunges: [() => HLD_plunges, f => { HLD_plunges = f; }] }, did: {
   HLD_out: { go(h, g) { const p = HLD_of(h, 'hold' /* not words */); if (p && !p.out) p.word = g[0] === 'free' ? 'free' : p.S.then; return true; } },
   HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
   HLD_stab: { go(h, g) { const p = HLD_of(h, 'ride' /* not words */); if (p && p.its && p.E0.phase === 'on' && NET.get('foe', g[0]) === p.m) { p.E0.stab(); netAs(h, () => HLD_stabs(p)); } return true; } },

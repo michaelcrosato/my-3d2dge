@@ -53,6 +53,12 @@ function MON_front(m, hit, half) {
 }
 /** a word over a monster, at most every so often (BLOCK, ABSORB) */
 function MON_say(m, text, color) { if (game.time - (m.MON_sayT || 0) < .5) return; m.MON_sayT = game.time; P.text(m.x, m.y, (m.head || 20) * (m.scale || 1) + 4, text, color); }
+/** a word for what a monster's body shows by itself (a guard broken, a blow blocked, dazed): only until a player has met it n times (his save keeps that: h.tips, 94-tips.js), then the body says it (30-foe-ails.js). z: so high over the floor (with the moves off: as it always was) */
+function MON_tell(m, id, text, color, n = 1, z = 0) {
+  const h = ED.hero, key = 'word:' + id, T = h && (h.tips || (h.tips = [])); if (MOV.off || !T || ED.demo) return MOV.off && z ? P.text(m.x, m.y, z, text, color) : MON_say(m, text, color); if (T.includes(key) || game.time - (m.MON_sayT || 0) < .5) return;
+  if ((MON_told[id] = (MON_told[id] || 0) + 1) >= n && !(h.bot && BOT_RUN.on)) T.push(key); MON_say(m, text, color);
+}
+const MON_told = {};
 /** an afterimage of a rig (the engine's ghost trail) from an invisible second draw */
 function MON_ghost(m, r, color, every = .045, life = .26) {
   if (!m.rig || game.time - (m.MON_gT || 0) < every) return; m.MON_gT = game.time;
@@ -518,13 +524,14 @@ function MON_charge(m, h) {
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
         shake(6); game.freeze(.05); sfx('boom', { vol: .6 }); P.dust(fx, fy, 8, 14, { speed: 70 }); P.bits(fx, fy, 10, 10, ['#5a5068', '#3a3448', '#8a7a6a']); P.impact(fx, fy, 16, 11, '#fff2c4');
-        applyStatus(m, 'vuln'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); } if (MOV.off || !HLD_open(m)) MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); return MOV.off;   // (on its feet, its head going round: he may climb it, 34a-holds.js, and the key says that: the word rose through it)
+        applyStatus(m, 'vuln'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); } if (MOV.off || !HLD_open(m)) MON_tell(m, 'dazed', CAPS(TX('bestiary.dazed')), '#ffd36a'); return MOV.off;   // (on its feet, its head going round: he may climb it, 34a-holds.js, and the key says that: the word rose through it)
       }
       if (dist >= len || !MON_open(fx, fy)) { st = 'stop'; t0 = t; }
       return true;
     }
     if (st === 'daze') {
-      daze -= dt; m.vx *= .9; m.vy *= .9; m.rigState = { hurt: true, pose: daze > .35 ? 'kneel' : null, expr: 'wince' };
+      daze -= dt; m.vx *= .9; m.vy *= .9; if (!MOV.off) { m.dazeK = clamp(daze / 1.4, 0, 1); m.rigState = { expr: 'wince' }; MOV.applied = true; return daze > 0; }   // (it reels, stars about its head: 30-foe-ails.js)
+      m.rigState = { hurt: true, pose: daze > .35 ? 'kneel' : null, expr: 'wince' };
       if (Math.random() < dt * 8) P.glints(m.x + (Math.random() - .5) * 10, m.y + (Math.random() - .5) * 10, (m.head || 40) * m.scale + 2, 1, '#fff2c4', 4);
       return daze > 0;
     }
@@ -672,17 +679,17 @@ function MON_monkBlock(hit, amt) {
   const m = this;
   if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase !== 'wind') || m.MON_bl) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area', 'aoe', 'blast', 'beam', 'chain') || !MON_front(m, hit, 1.15)) return amt;
-  const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - ((hit.kb || 0) >= 200 ? 2 : 1);
+  const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - (MON_heavy(hit) ? 2 : 1);
   if (a.guard <= 0) {   // the guard gives: a stagger, and this hit lands harder
-    a.guard = 0; m.stunT = .9; m.MON_blockT = 0; m.atk = null; m.plan = null;
-    MON_say(m, CAPS(TX('bestiary.guard_break')), '#ffd36a'); sfx('crack', { vol: .5 }); P.impact(m.x, m.y, 16, 9, '#ffd36a');
+    a.guard = 0; m.stunT = .9; m.MON_blockT = 0; m.atk = null; m.plan = null; MON_opens(m, hit);
+    MON_tell(m, 'guard_break', CAPS(TX('bestiary.guard_break')), '#ffd36a'); sfx('crack', { vol: .5 }); P.impact(m.x, m.y, 16, 9, '#ffd36a');
     return amt * 1.25;
   }
   m.MON_blockT = .35; m.MON_blockedAt = game.time; m.atk = null; m.plan = null; m.cool = Math.min(m.cool, .12);   // blocked: forearms take it, and it counters soon
   hit.kb = (hit.kb || 0) * .25; hit.up = 0;
   const f = m.facing, bx = m.x + Math.cos(f) * 5, by = m.y + Math.sin(f) * 5;
   P.sparks(bx, by, 17, 6, f, { color: '#ffe0a0' }); P.impact(bx, by, 17, 5, '#ffe0a0'); sfx('punch', { vol: .45, pitch: .7 });
-  MON_say(m, CAPS(TX('bestiary.block')), '#c8c0d8'); if (m.rig) m.rig.kick(-1.5);
+  MON_tell(m, 'block', CAPS(TX('bestiary.block')), '#c8c0d8', 3); if (m.rig) m.rig.kick(-1.5);
   return amt * .2;
 }
 def('archetypes', 'monk', { name: TX('monster.monk.name'), tags: ['human', 'melee', 'martial'], themes: ['ruins', 'sky', 'frost', 'clockwork', 'forge'], minDepth: 5, weight: 4,
@@ -712,24 +719,30 @@ def('ai', 'bulwark', { update(m, dt) {
   m.rigState = guarding ? { pose: 'block' } : null;
   MON_fight(m, dt, { turn: 1.6, moveK: guarding ? .85 : 1 });
 } });
+/** monster m's guard is broken by hit: its arms fly wide and it stands open for as long as it staggers (foeOpens, 30-foe-ails.js), heard and told */
+function MON_opens(m, hit) { if (MOV.off) return; foeOpens(m); sfxAt('hnd_guard_break', m, { vol: .8 }); const h = heroOf(hit && hit.src); handsEvent('guardBroken', h ? { m, by: h } : { m }); }
 /** where the shield is in the world (the left hand, pushed forward a little) */
 function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.cos(m.facing) * 2, y + Math.sin(m.facing) * 2, z]; }
+/** is this a heavy blow, that no guard holds: by its shove, or by its own word (heavy: the last of a chain, that shoves its foes less than that so that they stay within his reach, 25-skills-core.js) */
+const MON_heavy = hit => (hit.kb || 0) >= 200 || (!!hit.heavy && !MOV.off);
+/** is this a blade that monster m's raised shield throws back: from in front, and too light to break the guard? By what every copy of a shared world knows of it (netEcho, 98-net.js) */
+const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && !m.act && MON_tag(hit, 'melee') && !MON_heavy(hit) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
 function MON_shieldBlock(hit, amt) {
   const m = this;
   if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active')) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area') || !MON_front(m, hit, 1.25)) return amt;
   const [sx, sy, sz] = MON_shieldPt(m), back = m.facing;
-  if ((hit.kb || 0) >= 200 || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
-    m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null;
+  if (MON_heavy(hit) || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
+    m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null; MON_opens(m, hit);
     sfx('clang', { pitch: .6 }); sfx('crack', { vol: .4 }); P.sparks(sx, sy, sz, 14, back); P.impact(sx, sy, sz, 10, '#fff2c4'); shake(3); game.freeze(.05);
-    MON_say(m, CAPS(TX('bestiary.guard_broken')), '#ffd36a');
+    MON_tell(m, 'guard_broken', CAPS(TX('bestiary.guard_broken')), '#ffd36a');
     return amt * .7;
   }
   const proj = MON_tag(hit, 'proj'), spell = !proj && MON_tag(hit, 'aoe', 'spell', 'beam', 'chain');
   m.MON_shFlash = .12; m.MON_blockedAt = game.time; hit.kb = (hit.kb || 0) * .15; hit.up = 0;
   P.sparks(sx, sy, sz, 9, back, { color: '#fff0c0', hot: '#ffffff' }); P.impact(sx, sy, sz, 6, '#fff4d0'); sfx('clang', { vol: .5, pitch: .9 + Math.random() * .2 });
-  const h = heroOf(hit.src); if (h && hit.src === h && MON_tag(hit, 'melee')) { game.freeze(.04); shake(1.5); const a = angTo(m, h); h.vx += Math.cos(a) * 70; h.vy += Math.sin(a) * 70; }   // the blade bounces off
-  MON_say(m, CAPS(TX('bestiary.block')), '#c8d8f0'); if (m.rig) m.rig.kick(-1);
+  const h = heroOf(hit.src); if (h && hit.src === h && MON_tag(hit, 'melee')) { game.freeze(.04); shake(1.5); const a = angTo(m, h); h.vx += Math.cos(a) * 70; h.vy += Math.sin(a) * 70; heroRecoils(h, m); }   // the blade bounces off, and his arm with it (24e-hero-ails.js)
+  MON_tell(m, 'block', CAPS(TX('bestiary.block')), '#c8d8f0', 3); if (m.rig) m.rig.kick(-1);
   return amt * (spell ? .5 : .12);
 }
 /** a blocked hit lands on forearms or a shield: no flinch and no stun (so the next hit can be blocked too) */

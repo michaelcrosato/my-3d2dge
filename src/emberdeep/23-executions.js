@@ -369,7 +369,7 @@ function EXE_clears(dt) {
 BUS.on('step', e => {
   const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt); for (const h of H) h.exeCur = null;
   if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
-  EXE_reels(); for (const h of H) if (!uiBusy(h)) EXE_step(h);
+  EXE_reels(); for (const h of H) if (!uiBusy(h) && !HND_first(h)) EXE_step(h);   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
 });
 /** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
 function EXE_step(h) {
