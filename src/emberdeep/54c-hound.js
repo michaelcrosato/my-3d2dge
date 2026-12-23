@@ -52,8 +52,8 @@ const HOU_SAYS = {
 };
 /** which paw it lifts as it points: the one on the eye's side (1 its right, -1 its left), for the other is behind it */
 const HOU_paw = d => (Math.cos(d.facing) * game.view.fy - Math.sin(d.facing) * game.view.fx < 0 ? -1 : 1);
-/** may there be a hound here now */
-const HOU_may = () => (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') && !ED.demo && !PTY.vs && mayPlace('hound');
+/** may there be a hound here now. (A level that lists what may be placed in it, rec.only, means things: whoever has a hound has it there as well, so it is asked for one that is on the list) */
+const HOU_may = () => { const only = ED.L && ED.L.rec && ED.L.rec.only; return (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') && !ED.demo && !PTY.vs && mayPlace(only && only.length ? only[0] : 'hound'); };
 /** hero h's hound as his save has it, made whole, or null */
 const HOU_of = h => { const K = h && h.hound; return K && typeof K === 'object' && Number.isInteger(K.n) && K.n > 0 && K.n <= HOU.names ? { n: K.n, c: K.c > 0 && K.c < HOU.coats.length ? Math.floor(K.c) : 0 } : null; };
 /** the name on its collar */
