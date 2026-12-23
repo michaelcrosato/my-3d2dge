@@ -1368,6 +1368,7 @@ function wordDraw(g, W0, H, low, off) {
   const at = (cx, y, room) => { const big = !feed.quiet && ww * 2 <= room, w = ww * (big ? 2 : 1) / 2 + 3, h = (big ? 14 : 7) + UI_up(); return { cx, y, big, box: [cx - w, y - 12, cx + w, y + h + 2] }; };   // (box: over all of its rise)
   const P = { top: at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16) }; const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
   if (AIMED && HIM[0] && !TOOLS.sheet) { const [a, b] = [HIM[0], AIMED].sort((p, q) => p[1] - q[1]), y0 = a[3] - F.t, y1 = b[1] - F.t; if (y1 - y0 > 30) P.gap = at(W0 / 2, Math.round((y0 + y1) / 2) - 3, W0 - 16); }   // (from above he and it are at the picture's two ends, and the room is between them)
+  if (TOOLS.sheet && HIM.length > 3) { const y0 = Math.max(HIM[0][3], HIM[1][3]) - F.t, y1 = Math.min(HIM[2][1], HIM[3][1]) - F.t; if (y1 - y0 > 26) { const c = Math.round((y0 + y1) / 2) + 2; if (feed.at !== 'gap' || Math.abs(c - feed.mid) > 7) feed.mid = c; P.gap = at(W0 / 2, feed.mid, W0 - 16); } }   // (and on the sheet the room between him in the upper two views and him in the lower two, wherever that is: under his sail he hangs high)
   if (low && TOOLS.sheet) mid(); if (low && ww <= lw - 12) P.low = at(lw / 2, low - 18 - UI_up(), lw - 12); if (low && !P.mid) mid();
   const n = k => covered(P[k].box, off), best = Object.keys(P).reduce((a, b) => (n(b) < n(a) ? b : a));
   if (!P[feed.at]) feed.at = best; else if (!feed.moved && n(feed.at) > 0 && !n(best)) { feed.at = best; feed.moved = true; }
@@ -4349,7 +4350,7 @@ station('fair', 'stand', { sign: [1056, 1006, 34, 3 * T], spot: [1090, 1004, 0, 
 /* ---- the green (docs/HANDOFF-HANDS.md, A12): games with a ball, and work and thought ----
  * South of everything else (LAWN: 40 cells by 16), off a lane of its own that the path runs down to. The yard is that much longer for it: lawnRows lays its rows under whatever the grounds north of it have made of the map,
  * and east of it the yard ends where it did. Its gate stands at the east end; from there, going west:
- *   the desk        under a lamp and a tree, by the gate; south of it a plate that shakes the ground (QUAKE), and the wall with the wood beyond it (WILD)
+ *   the desk        under a lamp, by the gate; south of it a plate that shakes the ground (QUAKE), and the wall with the wood beyond it (WILD)
  *   the fence       along the lane, to be painted
  *   the alley       nine pins at the end of a board (BOWLING), its ball on a stand at the foot; south of it Wren, with a ball of her own (LADS)
  *   the sand        south of the goal, a rope laid round it (MAT)
@@ -4404,7 +4405,7 @@ newGround('green', LAWN, {
   enter() {
     lawn = { t: 0, wind: [0, 0] }; map.outside = BEYOND;
     for (const x of [172, 252]) map.solid('lamppost', x, 2008, 0);
-    for (const [x, y, h, s] of [[698, 2030, 50, 2], [24, 2258, 46, 5]]) map.solid('tree', x, y, 0, { params: { h, seed: s } });
+    for (const [x, y, h, s] of [[24, 2258, 46, 5]]) map.solid('tree', x, y, 0, { params: { h, seed: s } });
     for (let i = 0; i < 15; i++) map.solid('bush', 110 + i * 38 + 7 * (E.hash2(i, 5) - .5), 2267, 0, { params: { r: 4.6 + 1.6 * E.hash2(i, 9) } });
     { const front = map.isFront.bind(map), c = LAWN.c1 + 3, r = LAWN.r1 + 1; map.isFront = (cx, cy, view) => (cx === c && cy === r && !view.isTop ? true : front(cx, cy, view)); }   // (the wall's corner is low as the walls it joins are)
   },
@@ -5121,7 +5122,7 @@ A.define('pg_pen', [{ wave: 'noise', freq: 5200, to: 4200, dur: .06, vol: .05, q
 const deskSeats = seatsAt(() => (lawn && lawn.chair ? [lawn.chair] : []));
 station('green', 'desk', Object.assign({}, deskSeats, { sign: [DESK.x + 12, DESK.y + 24, 24, 4.4 * T], spot: [DESK.x - 30, DESK.y + 22, 0, 0], howto: 2,
   enter() { const S = Math.PI / 2; lawn.desk = map.solid('table', DESK.x, DESK.y, 0, { facing: S }); lawn.chair = newSeat(map.solid('chair', DESK.x, DESK.y - 14.5, 0, { facing: S }), { at: [0, 0, 8.5], legs: 8.5, out: [-13, 0], front: false }, 'write');   // (from its side, which is free for him at any size)
-    map.solid('lamppost', DESK.x + 25, DESK.y - 24, 0); lawn.pens = 0; },
+    map.solid('lamppost', DESK.x + 8, DESK.y - 31, 0); lawn.pens = 0; },
   reset() { lawn.pens = 0; },
   /** sat down: he takes the pen */
   after(dt, I) {
@@ -5314,7 +5315,7 @@ station('mark', 'sail', { sign: [MARK.x - 52, 100, 128, 3.4 * T], spot: [MARK.x 
 
 /* THE SHORE  Under water he has so long to live (breathMax), and in the last quarter of it he shows it: the bubbles over him run out, his stroke goes to pieces. Out of breath he hangs limp and comes up, and the water has him ashore, at the nearest bank that is dry (bankBy): on his face, he coughs the water out on his hands and knees, gets up and looks about him
  *   (hero.washUp). Somebody saw it: old Abel, who is on the pond's east bank with his stick every day, calls out as he goes under for good, hobbles round to where he lies as far as there is a way (E.MOODS.cane), and has something to say to it, each time something else; and to one who comes up with a gasp, in time, that too */
-const ABEL = { at: [240, 134], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 10, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
+const ABEL = { at: [240, 134], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 13, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
 A.define('pg_washed', [{ wave: 'noise', freq: 1400, to: 300, dur: .5, attack: .03, vol: .26, q: .6 }, { wave: 'noise', freq: 700, to: 1600, dur: .4, vol: .1, delay: .3, q: .7 }]);
 /** the nearest dry spot to a point in the water, with room to lie on the way inland: [x, y, the way inland], or null */
 function bankBy(x, y) {
