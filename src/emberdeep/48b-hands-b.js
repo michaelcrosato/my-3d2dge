@@ -340,7 +340,7 @@ def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, n
   struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src) && !(hit.tags || []).includes('dot')) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him; what burns on him already looses no finger)
   /** on every copy: the floor hides what hangs under it, grit comes down, he cries out, and the use button has him */
   show(dt, m, a) {
-    if (!m.HNB_x) { const own = m.drawExtra; m.HNB_x = (g, ox, oy, view) => { if (!m.act || m.act.name !== 'fingers') { if (own) own(g, ox, oy, view); } else if (m.z < 0) MOV_hideUnder(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view), -Math.cos(m.facing), -Math.sin(m.facing)); }; }   // (own: his shield, his quiver; both his hands are on the lip, he has it again when he stands)
+    if (!m.HNB_x) { const own = m.drawExtra; m.HNB_x = (g, ox, oy, view) => { if (!m.act || m.act.name !== 'fingers') { if (own) own(g, ox, oy, view); } else if (m.z < 0) MOV_hideUnder(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view), -Math.cos(m.facing), -Math.sin(m.facing), 26); }; }   // (26: a knight's hand is 18 from his middle as he swings. own: his shield, his quiver; both his hands are on the lip, he has it again when he stands)
     m.drawExtra = m.HNB_x; if (!HNB_there(m)) return; if (!a.HNB_in) { a.HNB_in = true; a.HNB_t = 0; sfxAt('hnd_grip', m, { far: 1.4 }); P.dust(m.x + Math.cos(m.facing) * 5, m.y + Math.sin(m.facing) * 5, 0, 5, { speed: 26 }); }
     const was = a.HNB_t; a.HNB_t += dt; if (Math.floor(was / .7) !== Math.floor(a.HNB_t / .7)) { sfxAt('hnd_struggle', m, { vol: .5 }); const c = Math.cos(m.facing), s = Math.sin(m.facing); for (let i = 0; i < 3; i++) P.add({ kind: 'bit', x: m.x + c * 3 - s * (i - 1) * 3, y: m.y + s * 3 + c * (i - 1) * 3, z: -2, vx: -c * 8, vy: -s * 8, g: 260, floor: -90, max: .7, size: 1, color: '#8a8272' }); }
     if (!m.HNB_use || m.HNB_use.dead) m.HNB_use = addUse(ED.L, { of: m, id: 'stamp', foe: true, fight: true, sight: false, text: TX('edge.prompt.stamp'), verb: TX('edge.verb.stamp'), near: (h, more) => HNB_toFingers(h, m, more), can: () => !!m.act && m.act.name === 'fingers' && m.act.u < .98 && HNB_there(m), press: h => HNB_stamp(h, m) });
@@ -381,8 +381,8 @@ const HNB_over_ = (m, by) => { const a = m.act, w = a.way; if (by) m.flungBy = h
 def('foeActs', 'totters', { rank: 3, noMind: true, noPush: true, noFlinch: true, struck(hit, m) { if (m.hp > 0 && !(hit.tags || []).includes('dot')) HNB_over_(m, hit.src); }, wear: { rig: () => ({ tottering: .8, totterDir: 3.14 }) }, show(dt, m, a) { if (!a.HNB_in) { a.HNB_in = true; sfxAt('hnd_breath_in', m, { vol: .7 }); } } });
 BUS.on('step', e => { if (ED.L && ED.L.map && ED.L.map.floorTags && !MOV.off) HNB_brinks(ED.L, e.dt); }, 'global');
 /** does the deck of one of the level's rope bridges lie over the point (x, y) of the ground: from edge to edge (L, H: a plank's before any was broken off or gone), so that nobody is seen in bits through its gaps */
-function HNB_planked(L0, x, y) {
-  for (const B of L0.HNB_ropes || []) { if (B.st > 1) continue; const s = HNB_along(B.S, x, y), a = HNB_across(B.S, x, y); if (s < -9 || s > B.S.len + 9 || Math.abs(a) > 42) continue; const p = B.row[Math.round((s + HNB_BR.over) / HNB_BR.pitch - .5)]; if (p && p.gone < 0 && a > p.L && a < p.H) return true; } return false;
+function HNB_planked(L0, x, y, decks = L0.HNB_ropes || []) {
+  for (const B of decks) { if (B.st > 1) continue; const S = B.S, X = x - S.ox, Y = y - S.oy, a = Y * S.ux - X * S.uy; if (a > 42 || a < -42) continue; const s = X * S.ux + Y * S.uy; if (s < -9 || s > S.len + 9) continue; const p = B.row[Math.round((s + HNB_BR.over) / HNB_BR.pitch - .5)]; if (p && p.gone < 0 && a > p.L && a < p.H) return true; } return false;
 }
 /** the lip E0 (24-moves.js MOV_lip) by open floor at `to`, where that floor is a rope bridge's: the edge of its planks, which runs straight where its cells are ragged */
 function HNB_edge(L0, to, E0) {
@@ -390,8 +390,12 @@ function HNB_edge(L0, to, E0) {
   let p = null; for (const q of B.planks) if (q.gone < 0 && (!p || Math.abs(q.s - s) < Math.abs(p.s - s))) p = q; if (!p || Math.abs(p.s - s) > 12) return E0;
   const d = a > (p.L + p.H) / 2 ? 1 : -1, [x, y] = HNB_point(S, s, d > 0 ? p.H : p.L); return { x, y, nx: -S.uy * d, ny: S.ux * d };
 }
+/** the rope bridges whose decks come within r of (x, y): what asks about a deck for every pixel of a picture asks these alone */
+const HNB_decks = (L0, x, y, r) => (L0.HNB_ropes || []).filter(B => { const s = HNB_along(B.S, x, y); return B.st < 2 && s > -r && s < B.S.len + r && Math.abs(HNB_across(B.S, x, y)) < r + 42; });
+/** is a cell void: nothing of the floor's own is there */
+const HNB_void = (L0, cx, cy) => { const m = L0.map; return m.cell(cx, cy) === 0 && HND_void(m.floorTags[cy * m.w + cx]); };
 /** is there nothing at the floor's level there: neither a floor nor a plank */
-const HNB_open = (L0, x, y) => { const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16); return m.cell(cx, cy) === 0 && HND_void(m.floorTags[cy * m.w + cx]) && !HNB_planked(L0, x, y); };
+const HNB_open = (L0, x, y) => HNB_void(L0, Math.floor(x / T16), Math.floor(y / T16)) && !HNB_planked(L0, x, y);
 /** what a body that falls into a painted void shows of itself: rubbed out behind the rock and the planks in front of it, in strips of four pixels (MKA_drawFall, 46-mechanics-a.js) */
 function HNB_clip(g, ox, oy, view, x, y, z) {
   const L0 = ED.L, i = view.inv; if (!i || !L0 || !L0.map || !L0.map.floorTags || z >= 0) return; const y0 = oy - view.bz * z, w = Math.ceil(30 * view.scale), low = Math.ceil(oy + 24 * view.scale);
