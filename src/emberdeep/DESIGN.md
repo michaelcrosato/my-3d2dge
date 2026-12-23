@@ -202,7 +202,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched`; `stagger blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched`, `fingers totters caged` (48b-hands-b.js); `stagger blow own act` |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
@@ -299,6 +299,20 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   Its `end()` puts back what it took (a blade, a keg, a rope), however it ends, and is called for every hero as a place is left.
 - **Tests:** `node tools/ed-hands-test.mjs places uses holds floor filed shows levels` (no browser).
   `tools/hands/levels.txt` is a print of the levels: what a part places shows there as lines of its own, and nothing else may move. `node tools/hands/levels.mjs --write` writes it anew.
+
+### Hands: edges, rails and chains
+
+What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, its header the manual. None of it with the moves off, in a race's round or in versus; a clip asks for it by name (`hands: ['bridges', 'fingers', 'carts', 'chains']`).
+
+- **Rope bridges** (`bridges`): about half of a level's bridges over the dark are of rope and plank and may fall. All that may ever fall is tried together, so the waystone and every room are always reached;
+  one the way needs drops a lane and keeps a lane. Three blows at a post, a slam, a blast, or a pack's weight brings one down, plank after plank, with whoever is on it; under him alone it creaks and sheds dust.
+  A hero whose plank goes hangs from the lip.
+- **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
+  It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
+  For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
+- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
+- **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
+- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:

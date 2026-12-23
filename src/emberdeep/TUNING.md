@@ -66,6 +66,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
+| What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -202,6 +203,14 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Perfect-dodge slow motion** (Time) | Advanced | 1× (0× to 3×) | How long the world slows after a perfect dodge (rolling through a blow). 0 turns it off. |
 | **Hit stop** (Feel) | Simple | 1× (0× to 4×) | The tiny freeze on a solid hit that sells its weight. 0 turns it off. |
 | **Screen shake strength** (Feel) | Advanced | 1× (0× to 4×) | Scales every screen shake (the Screen shake switch in Graphics still turns it off entirely). |
+| **What a rope bridge bears** (Hands: edges and rails) | Simple | 3.5 (0 to 20) | How much weight a rope bridge holds before it gives: an ordinary monster weighs 1, a knight 2, a brute 3 (you weigh nothing here). Past it the bridge groans for half a second and falls, plank after plank. 0: weight never breaks one. |
+| **Blows to cut a rope bridge** (Hands: edges and rails) | Advanced | 3 (1 to 12) | How many ordinary blows at the posts at one end part its ropes (a heavy blow counts for more, a blast for all of them). On the planks only heavy blows count. |
+| **Fingers on the edge** (Hands: edges and rails) | Simple | 0.5× (0× to 1×) | How often a monster with a person’s body that goes over the side catches the lip with its hands (a champion half as often again). It hangs there, and falls by itself, unless it is a champion or a rare: those climb back. 0: they all fall at once. |
+| **How long it holds on** (Hands: edges and rails) | Advanced | 2 s (0.3 s to 8 s) | Seconds a monster hangs from the lip before it falls, or, a champion or a rare, climbs back up. A stamp on its fingers or any blow in that time sends it down and pays you gold, a roll back and an execution’s life. |
+| **How fast an ore cart runs** (Hands: edges and rails) | Simple | 225 u/s (60 to 420) | The speed a cart gathers on its rails with you in it (your own run is about 90). In a bend it takes little more than half of it. |
+| **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
+| **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
+| **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |

@@ -1,7 +1,37 @@
 /* =============================================================================
  * EDGES, RAILS AND CHAINS: what hands find to do with a drop, a cart and what hangs from the dark (docs/HANDOFF-HANDS.md, B4b; DESIGN.md, Hands: edges, rails and
  * chains). Four things, each a depth's own element taken in his hands. Every one is met by itself, says what it is by how it looks, and answers the blows he has.
+ * None of it is there with the moves off, in a race's round, in a clip or a moment that does not ask for it by name (hands: ['bridges'], 17-hands.js, 1), or in versus.
+ *
+ * 1. ROPE BRIDGES (placer 'bridges'; the things HNB_bridge, HNB_post, HNB_deck). Wherever a level's bridges go over the dark (the chasm of depth 3, the spires of 13, every mix past the plan with
+ *    islands or a ring in it) about half of them, three at the most, are of rope and plank and may fall: one of them on the straight way where one there can.
+ *    WHICH: a bridge goes whole where the level holds together without it and without every other that may go, all of them tried at once (tryFloor, rooms: true); of one the way needs a lane goes and
+ *    a lane stays, the theme's own planks (HNB_lane). None where a launch pad sets him down. Its cells are laid as the tag 'span', so nothing is painted again as they go.
+ *    WHAT BRINGS ONE DOWN: TUNE.bridgeCuts blows at a post at one end, or heavy ones on the planks; a slam on it, a blast; more weight than TUNE.bridgeHolds of monsters awake and after him, for
+ *    half a second in which it groans (a lane bears less). He alone never: it gives and creaks under him and sheds dust, which is its sign.
+ *    HOW IT GOES: a crack, a fifth of a second, then plank after plank from there to both ends, whoever stands on them with them, to the name of whose doing it is (B.by, m.flungBy). Behind a hero who
+ *    runs it keeps to his heels; one whose plank goes comes to hang from the rock ahead (MOV_hang) and climbs up. Its state: st 0 whole, 1 going, 2 gone; f: how far the break has come either way.
+ *
+ * 2. FINGERS ON THE EDGE (placer 'fingers'; the foe acts 'fingers' and 'totters'; the use 'stamp'). HNB_catches(L, m) is asked wherever a monster goes over the side, whoever sent it (46-mechanics-a.js,
+ *    30-monsters-core.js): one with a person's body (HNB_hands) catches the lip TUNE.lipCatch of the time, hangs by it TUNE.lipHang seconds, scrabbling, and falls by itself: the fall stays won.
+ *    A heel on its fingers (use) or any blow sends it down before that, and pays: gold, a roll back, an execution's life, BUS 'execute' { how: 'stamp' }. Only a champion or a rare climbs back.
+ *    Another part that wants one to hang there: HNB_hang(L, m, to, 'falls' | 'climbs', { secs, from }), to: open floor by the lip, { x, y }; HNB_loose(m, by) has it let go.
+ *    A shove that ends within HNB_FG.brink of the drop leaves him tottering half a second (HNB_brinks): any touch, a blow or a shoulder, sends him over; let be he finds his feet.
+ *    Under a bridge on the way some wait (HNB_lurk): as he comes to its middle hands come up over both its edges, and what they belong to after them, but for those he has trodden on.
+ *
+ * 3. THE ORE CART (placer 'carts'; HNB_cart, HNB_buffer; the use 'ride'). The mine's rails (51-themes.js WLD_rails: L._wrd, 1 along x, 2 along y, 3 a turntable) and its carts, set out where the ride is long, one near the
+ *    way. He hops in and it runs off the way he pushes, else the longer way, to TUNE.cartSpeed; over a turntable it goes straight on, or the way he holds. Whoever is on the rails is thrown off to the side
+ *    (TUNE.cartHit; heavies slow it, a boss stops it), another cart is sent on. A press strikes to the side somebody is on; his roll or the use button leaps off, and it runs on alone; at the
+ *    end it stops on its nose and he is thrown, flat on his back unless he pressed his roll in the air. It stays where it came to and can be ridden from there.
+ *
+ * 4. CHAINS AND CAGES (placer 'chains'; HNB_chain, HNB_cage, HNB_ring; the use 'whirl'; the foe act 'caged'). Where a theme hangs chains about (crypt, forge, clockworks, ossuary; a hoist's in the mine) some come
+ *    down to his hands: he goes round one, boots out, through everyone (TUNE.chainHit), lets go the way he pushes and rolls out of it. A cage hangs from a chain that runs down to a ring on a stone:
+ *    a blow at the ring brings it down on whoever is under it (TUNE.cageHit), and shuts in for three seconds whoever lives.
+ *
+ * What everybody sees of it in a shared world: a bridge, a cart, a chain and a cage by their records (the end of this file); a hero's own ride, swing and stamp run on his own copy at once and by the
+ * host's hero of him; the makers HNB_slips, HNB_trod and HNB_bump show what they strike. For tests: window.__edEdge.
  * ============================================================================= */
+
 /* ---------- 1. ROPE BRIDGES ---------- */
 /** pitch, over: a plank every so many units, and how far past either end the first lies on the rock; post: how high the hand rope is made fast; snap: between the crack and
  *  the first plank's fall (s); run: how fast it goes from there to either side (u/s); heel: how close behind a hero who runs it comes; g, deep: how the planks fall, and how far
@@ -71,15 +101,15 @@ function HNB_rope(L0, S, go, side, R) {
     planks.push({ s: p.s + R.range(-.5, .5), lo, hi, w: R.range(3.5, 4.5), sk: R.range(-.07, .07), v: R(), n: planks.length, miss: false, z: 0, vz: 0, gone: -1 });
   });
   for (let i = 2; i < planks.length - 2; i++) { const p = planks[i], q = R(); if (q < .15 && !planks[i - 1].miss) p.miss = true; else if (q < .3) { const w = (p.hi - p.lo) * R.range(.3, .5); if (R.chance(.5)) p.lo += w; else p.hi -= w; } }   // (one gone, one broken off short)
-  const B = addThing(L0, { kind: 'HNB_bridge', x: S.ox + S.ux * S.len / 2, y: S.oy + S.uy * S.len / 2, r: 6, solid: false, hittable: false, S, side, planks, posts: [], cells: new Map(go.map(i => [i, HNB_along(S, ...HNB_mid(W, i))])), left: go.length, st: 0, t: 0, strain: 0, harm: [0, 0, 0], s0: 0, f: [0, 0], by: null, hot: 0, awake: 0, on: [],
+  const B = addThing(L0, { kind: 'HNB_bridge' /* not words */, x: S.ox + S.ux * S.len / 2, y: S.oy + S.uy * S.len / 2, r: 6, solid: false, hittable: false, S, side, planks, posts: [], cells: new Map(go.map(i => [i, HNB_along(S, ...HNB_mid(W, i))])), st: 0, t: 0, strain: 0, harm: [0, 0, 0], s0: 0, f: [0, 0], by: null, awake: 0, on: [],
     wood: WLD_tn(L0, E.mix((L0.theme.pal || {}).plank || '#7a5a3a', '#a89a80', .42)), hemp: WLD_tn(L0, '#c8a878'), mapColor: '#c8a878', update(dt, L1) { HNB_bridgeStep(this, dt, L1); }, draw(r) { HNB_bridgeDraw(this, r); } });
   // the posts its hand ropes are made fast to: on the rock at either end, where he can get at them
   for (const e of [0, 1]) for (const a of side ? [side] : [-1, 1]) {
     const near = planks.filter(p => (e ? S.len - p.s : p.s) < 16); if (!near.length) continue; const edge = a > 0 ? Math.max(...near.map(p => p.hi)) + 1.5 : Math.min(...near.map(p => p.lo)) - 1.5; let at = null;
     for (const da of [0, -4, 4, -8]) for (let d = 2; d <= 22 && !at; d += 2) { const [x, y] = HNB_point(S, e ? S.len + d : -d, edge + da * a), i = Math.floor(y / T16) * W + Math.floor(x / T16); if (m.walkable(Math.floor(x / T16), Math.floor(y / T16)) && !mine.has(i)) at = [x, y]; }
-    if (!at) continue; B.posts.push(addThing(L0, { kind: 'HNB_post', of: B, e, a, x: at[0], y: at[1], r: 6, top: K.post, solid: false, hittable: true, hidden: true, wob: 0, hitT: -9, onHit(hit) { HNB_struck(B, hit, this.e, this); } }));
+    if (!at) continue; B.posts.push(addThing(L0, { kind: 'HNB_post' /* not words */, of: B, e, a, x: at[0], y: at[1], r: 6, top: K.post, solid: false, hittable: true, hidden: true, wob: 0, hitT: -9, onHit(hit) { HNB_struck(B, hit, this.e, this); } }));
   }
-  for (let s = 12; s < S.len - 4; s += 20) { const p = planks.reduce((a, q) => (Math.abs(q.s - s) < Math.abs(a.s - s) ? q : a)), [x, y] = HNB_point(S, s, (p.lo + p.hi) / 2); addThing(L0, { kind: 'HNB_deck', of: B, s, x, y, r: 9, solid: false, hittable: true, hidden: true, top: 3, onHit(hit) { HNB_struck(B, hit, 2, this); } }); }
+  for (let s = 12; s < S.len - 4; s += 20) { const p = planks.reduce((a, q) => (Math.abs(q.s - s) < Math.abs(a.s - s) ? q : a)), [x, y] = HNB_point(S, s, (p.lo + p.hi) / 2); addThing(L0, { kind: 'HNB_deck' /* not words */, of: B, s, x, y, r: 9, solid: false, hittable: true, hidden: true, top: 3, onHit(hit) { HNB_struck(B, hit, 2, this); } }); }
   changeFloor(L0, go.map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'span' })), { force: true }); return B;
 }
 /** a blow on it: at a post (e: which end) any does, on the planks (e 2) only what is heavy: so many (TUNE.bridgeCuts) at one place and it goes. A blast or a slam is all of them */
@@ -97,7 +127,7 @@ function HNB_jolt(B, s, e, w) {
 }
 /** it goes, from s on, to both sides: whose doing it is has whoever falls to his name */
 function HNB_snap(B, s, by) {
-  if (B.st) return; MOV.applied = true; B.st = 1; B.t = 0; B.s0 = clamp(s, 0, B.S.len); B.f = [B.s0, B.s0]; B.by = by || null; B.fell = 0; const n = B.on.filter(u => u.team === 'foe').length;
+  if (B.st) return; MOV.applied = true; B.st = 1; B.t = 0; B.s0 = clamp(s, 0, B.S.len); B.f = [B.s0, B.s0]; B.by = by || null; const n = B.on.filter(u => u.team === 'foe').length;
   for (const u of B.on) if (u.team === 'foe' && by) u.flungBy = by;
   HNB_snapped(B, B.s0); handsEvent('broke', { what: 'bridge', of: 'rope', by: by || undefined, thing: B }); if (n >= 3 || B.on.some(u => u.team === 'hero')) slowMo(.45, .3, 'finisher');
 }
@@ -135,7 +165,8 @@ function HNB_goes(B, dt, L0) {
   // a hero whose plank goes leaps for the rock ahead: the last of the way to it goes with him
   const W = L0.map.w, fall = []; for (const h of ED.heroes) { const i = Math.floor(h.y / T16) * W + Math.floor(h.x / T16); if (gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false)) { const to = HNB_ashore(B, h, L0); if (to) { fall.push([h, to]); B.f[to.e] = to.e ? S.len + 12 : -12; } } }
   if (fall.length) { gone.length = 0; drop(); }
-  if (changeFloor(L0, gone.map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { paint: false, force: true })) B.left -= gone.length;
+  for (const u of B.on) if (u.team === 'foe' && B.by && gone.includes(Math.floor(u.y / T16) * W + Math.floor(u.x / T16))) u.flungBy = B.by;   // (one that came onto it since it broke is his too)
+  changeFloor(L0, gone.map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { paint: false, force: true });
   for (const [h, to] of fall) if (h.dead || !MOV_hang(h, to)) { h.x = to.x; h.y = to.y; }
   HNB_over(B);
 }
@@ -149,7 +180,7 @@ const HNB_low = u => (u.HNB_dipT !== undefined && Math.abs(game.time - u.HNB_dip
 const HNB_sag = (B, s) => -(B.side ? 1 : 2.6) * Math.sin(Math.PI * clamp(s / B.S.len, 0, 1));
 /** what is seen and heard of it on every copy: the planks give under every step and swing back, it creaks, it sheds dust, and what has let go falls */
 function HNB_bridgeShow(B, dt) {
-  const S = B.S, T = B.planks; B.hot = Math.max(0, (B.hot || 0) - dt * 2); if (B.on.length) B.awake = 1.2; if (!(B.awake > 0) && B.st !== 1) return; B.awake -= dt; B.clock = (B.clock || 0) + dt;
+  const S = B.S, T = B.planks; if (B.on.length) B.awake = 1.2; if (!(B.awake > 0) && B.st !== 1) return; B.awake -= dt; B.clock = (B.clock || 0) + dt;
   for (const u of B.on) {
     const s = HNB_along(S, u.x, u.y), w = Math.min(2.4, u.mass || 1) * (u.team === 'hero' ? .75 : 1), go = Math.hypot(u.vx || 0, u.vy || 0); let z = 0, n = 0;
     for (const p of T) { const d = Math.abs(p.s - s); if (d > 24) continue; const k = 1 - d / 24; p.push = (p.push || 0) + w * k * k; if (d < 7) { z += p.z; n++; } }
@@ -223,6 +254,7 @@ def('placers', 'bridges', { place: HNB_lay });
 /** what a hero's own action makes in the world (a blow, a splash of grit): made at once on the copy that does it, and told to the others by the host's. The makers of it (netFile, at the end) take him as their last
  *  argument: his own copy, which has shown it already, passes the host's word over (HNB_mine) */
 const HNB_seen = fn => (ED.net === 'client' ? fn() : asWorld(fn)), HNB_mine = h => !!h && ED.net === 'client' && NET_making > 0 && h === netOwn();
+
 /* ---------- 2. FINGERS ON THE EDGE ---------- */
 /** up: how long he takes to swing in under the lip (s); reach: from how far out he still gets a hand to it; most: so many hang at once in a level; slip: from which share of his
  *  time on he holds by one hand; deep: from how far down those come up who were never on top; pay: gold for one sent down, in piles of a champion's; brink: how near the edge a shove has
@@ -270,7 +302,7 @@ function HNB_pays(m, by, x, y) {
   const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(m.level || ED.depth || 1) * (1 + (by.stats.goldFind || 0) / 100) * HNB_FG.pay)); for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.ceil(n / 4) }, by);
 }
 def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, wear: { rig: () => ({ hang: true, hurt: false, stow: true }) },
-  struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src)) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him)
+  struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src) && !(hit.tags || []).includes('dot')) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him; what burns on him already looses no finger)
   /** on every copy: the floor hides what hangs under it, grit comes down, he cries out, and the use button has him */
   show(dt, m, a) {
     if (!m.HNB_x) { m.HNB_x = (g, ox, oy, view) => { if (m.z < 0 && m.act && m.act.name === 'fingers') MOV_hideUnder(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view), -Math.cos(m.facing), -Math.sin(m.facing)); }; }
@@ -286,7 +318,7 @@ function HNB_stamp(h, m) {
   const c = Math.cos(m.facing), s = Math.sin(m.facing), x = m.x + c * (m.r * .8 + (h.r || 5) + 1.5), y = m.y + s * (m.r * .8 + (h.r || 5) + 1.5), x0 = h.x, y0 = h.y, K = HNB_STAMP, a = Math.atan2(-s, -c), go = botWalkable(ED.L, x, y); let hit = false;
   return !!startAction(h, { name: 'HNB_stamp' /* not words */, atUse: m.HNB_use, cancel: true, moveK: 0, face: a, noDown: false, rig: { hnbStamp: .001 }, update(dt) {
     this.t += dt; const u = Math.min(1, this.t / K.secs); h.vx = h.vy = 0; if (go && this.t <= K.lift + K.down) { const k = E.ease.outQuad(Math.min(1, this.t / (K.lift + K.down * .5))); h.x = lerp(x0, x, k); h.y = lerp(y0, y, k); }
-    this.rig = { hnbStamp: Math.max(.001, u), expr: 'angry' }; if (!hit && this.t >= K.lift + K.down) { hit = true; this.free = true; this.atUse = null; HNB_seen(() => HNB_trod(m.x + c * m.r * .8, m.y + s * m.r * .8, h)); HNB_loose(m, h); if (ED.net !== 'client') BUS.emit('execute', { h, m, kind: 'finish', how: 'stamp' }); }
+    this.rig = { hnbStamp: Math.max(.001, u), expr: 'angry' }; if (!hit && this.t >= K.lift + K.down) { hit = true; this.free = true; this.atUse = null; HNB_seen(() => HNB_trod(m.x + c * m.r * .8, m.y + s * m.r * .8, h)); if (ED.net !== 'client' && m.alive && m.act && m.act.name === 'fingers') { HNB_loose(m, h); BUS.emit('execute', { h, m, kind: 'finish', how: 'stamp' }); } }
     return u < 1; } });
 }
 function HNB_trod(x, y, h) { if (HNB_mine(h)) return; P.impact(x, y, 2, 4, '#ffe6a0'); P.dust(x, y, 0, 5, { speed: 40 }); game.freeze(.04); shake(2.5); sfxAt('hnd_kneel', { x, y }, { pitch: 1.3 }); sfxAt('punch', { x, y }, { vol: .6 }); }
@@ -302,7 +334,7 @@ function HNB_brinks(L0, dt) {
   }
 }
 const HNB_over_ = (m, by) => { const a = m.act, w = a.way; if (by) m.flungBy = heroOf(by); endFoeAct(m, 'flung'); m.vx = Math.cos(w) * 130; m.vy = Math.sin(w) * 130; m.kbT = .3; m.stunT = .3; sfxAt('hnd_slip', m); };
-def('foeActs', 'totters', { rank: 3, noMind: true, noPush: true, noFlinch: true, struck(hit, m) { if (m.hp > 0) HNB_over_(m, hit.src); }, wear: { rig: () => ({ tottering: .8, totterDir: 3.14 }) }, show(dt, m, a) { if (!a.HNB_in) { a.HNB_in = true; sfxAt('hnd_breath_in', m, { vol: .7 }); } } });
+def('foeActs', 'totters', { rank: 3, noMind: true, noPush: true, noFlinch: true, struck(hit, m) { if (m.hp > 0 && !(hit.tags || []).includes('dot')) HNB_over_(m, hit.src); }, wear: { rig: () => ({ tottering: .8, totterDir: 3.14 }) }, show(dt, m, a) { if (!a.HNB_in) { a.HNB_in = true; sfxAt('hnd_breath_in', m, { vol: .7 }); } } });
 BUS.on('step', e => { if (ED.L && ED.L.map && ED.L.map.floorTags && !MOV.off) HNB_brinks(ED.L, e.dt); }, 'global');
 /** what a body that falls into a painted void shows of itself: rubbed out behind the rock in front of it, in strips of four pixels (MKA_drawFall, 46-mechanics-a.js) */
 function HNB_clip(g, ox, oy, view, x, y, z) {
@@ -316,7 +348,7 @@ function HNB_clip(g, ox, oy, view, x, y, z) {
 function HNB_lurks(L0, R) {
   const m = L0.map; if (!m.floorTags || L0.rec.depth < 3) return; const way = HNB_way(L0), S = HNB_spans(L0).filter(q => q.len > 44); if (!S.length) return; R.shuffle(S); S.sort((a, b) => (b.C.some(i => way.has(i)) ? 1 : 0) - (a.C.some(i => way.has(i)) ? 1 : 0));
   const kinds = L0.rec.pool.filter(id => { const a = REG.archetypes[id]; return a && (a.body === undefined || a.body === 'humanoid') && (a.mass || 1) <= 1.5 && !a.takedown; }); if (!kinds.length) return;
-  for (const q of S.slice(0, L0.rec.depth > 8 ? 2 : 1)) { const kind = R.pick(kinds), n = clamp(3 + Math.floor(L0.rec.depth / 6), 3, 6); addThing(L0, { kind: 'HNB_lurk', x: q.ox + q.ux * q.len / 2, y: q.oy + q.uy * q.len / 2, r: 6, solid: false, hittable: false, hidden: true, S: q, foe: kind, n, seed: R(), t: -1, up: 0, spots: null, update(dt, L1) { HNB_lurkStep(this, dt, L1); } }); }
+  for (const q of S.slice(0, L0.rec.depth > 8 ? 2 : 1)) { const kind = R.pick(kinds), n = clamp(3 + Math.floor(L0.rec.depth / 6), 3, 6); addThing(L0, { kind: 'HNB_lurk' /* not words */, x: q.ox + q.ux * q.len / 2, y: q.oy + q.uy * q.len / 2, r: 6, solid: false, hittable: false, hidden: true, S: q, foe: kind, n, seed: R(), t: -1, up: 0, spots: null, update(dt, L1) { HNB_lurkStep(this, dt, L1); } }); }
 }
 function HNB_lurkStep(t, dt, L0) {
   const S = t.S, W = L0.map.w; if (t.t < 0) {
@@ -420,7 +452,7 @@ function HNB_bump(x, y, big) { P.impact(x, y, 8, big ? 7 : 4, '#fff0c0'); P.dust
 /** hero h gets into cart C and rides it (the use "Ride"): a hop in (.3 s), and it gathers way */
 function HNB_ride(h, C) {
   const L0 = ED.L, K = HNB_CT, W = L0.map.w; if (MOV.off || C.rider || C.rest > 0 || C.v > 20 || !h || !h.alive || h.dead) return false; const d = HNB_railWays(L0, C.i, h)[0]; if (d === undefined) return false;
-  const x0 = h.x, y0 = h.y; let t = 0, in1 = false, gap = 0, atk = null, side = 1, got = null, dust = 0;
+  const x0 = h.x, y0 = h.y; let t = 0, in1 = false, gap = 0, atk = null, side = 1, got = null;
   MOV.applied = true; C.u = d === C.d0 ? C.u : ((d - C.d0) & 3) === 2 ? 16 - C.u : 8; C.d0 = C.d1 = d; C.rider = h; C.heldBy = h; C.by = h; C.solid = false; C.v = 0; C.met.clear(); HNB_railPut(C, W); C.ang = C.way; h.vx = h.vy = 0;
   startAction(h, { name: 'HNB_ride' /* not words */, cart: C, atUse: C.use, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face: C.way, z: 0, slots: true, rig: { air: true },
     use: () => (in1 ? [TX('edge.prompt.leap'), TX('edge.verb.leap'), () => HNB_offCart(h, C, false)] : null),
@@ -428,9 +460,9 @@ function HNB_ride(h, C) {
       this.t += dt; t += dt; const at = () => [C.x - Math.cos(C.ang) * K.seat, C.y - Math.sin(C.ang) * K.seat];
       if (!in1) {   // into it, and down onto the ore
         const u = Math.min(1, t / K.hop), [x, y] = at(); h.x = lerp(x0, x, u); h.y = lerp(y0, y, u); this.z = K.feet * u + 60 * u * (1 - u); this.face = C.way; this.rig = u < .82 ? { air: true, vz: 90 * (1 - 2 * u) } : { seat: 6, fights: true };
-        if (u >= 1) { in1 = true; this.atUse = null; C.sit = 1; sfxAt('hnd_kneel', h, { pitch: .9 }); P.dust(C.x, C.y, 8, 5, { speed: 24 }); handsEvent('mounted', { h, on: C }); C.v = 40; } return true;
+        if (u >= 1) { in1 = true; this.atUse = null; sfxAt('hnd_kneel', h, { pitch: .9 }); P.dust(C.x, C.y, 8, 5, { speed: 24 }); handsEvent('mounted', { h, on: C }); C.v = 40; } return true;
       }
-      if (C.rider !== h || C.dead) { HNB_offCart(h, C, false); return true; } HNB_railGoes(C, dt, L0); if (h.act !== this) return true; const [x, y] = at(), go = C.v / Math.max(60, TUNE.cartSpeed); h.x = x; h.y = y; this.face = C.ang; this.z = K.feet + HNB_jolt_(C); if (C.v > 90) MOV_hold(h); gap -= dt; dust += dt;
+      if (C.rider !== h || C.dead) { HNB_offCart(h, C, false); return true; } HNB_railGoes(C, dt, L0); if (h.act !== this) return true; const [x, y] = at(), go = C.v / Math.max(60, TUNE.cartSpeed); h.x = x; h.y = y; this.face = C.ang; this.z = K.feet + HNB_jolt_(C); if (C.v > 90) MOV_hold(h); gap -= dt;
       if (h.dodgeQ > 0) { h.dodgeQ = 0; HNB_offCart(h, C, false); return true; }
       if (gap <= 0 && (h.slotQ || SLOT_ACTS.some(a => heroInput(h).down(a)))) {   // a blow to the side somebody is on (held, one after another)
         h.slotQ = null; let b = null, bd = K.reach + 8; eachEnemy('hero', h.x, h.y, K.reach + 14, m => { const q = Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 5), a = Math.abs(E.angDiff(C.way, Math.atan2(m.y - h.y, m.x - h.x))); if (q < bd && a < 2.6 && !(m.act && m.act.name === 'thrown')) { bd = q; b = m; } });
@@ -460,7 +492,7 @@ function HNB_offCart(h, C, thrown) {
   const ways = thrown ? [0, .4, -.4, .9, -.9, 1.5, -1.5, 2.3, -2.3, Math.PI] : (l > .3 ? [E.angDiff(W, Math.atan2(s[1], s[0]))] : []).concat([1.1, -1.1].sort((a, b) => ((q => (q ? q[2] : 0))(HNB_spot(L0, h.x, h.y, W + b, K.leap)) - (q => (q ? q[2] : 0))(HNB_spot(L0, h.x, h.y, W + a, K.leap)))), [.5, -.5, 1.8, -1.8, 2.6, -2.6]);
   for (const w of ways) { to = HNB_spot(L0, h.x, h.y, W + w, far); if (to) { dir = W + w; break; } } if (!to) { const q = MOV_ashore(L0, h.x, h.y, h.r); to = [q ? q.x : h.x, q ? q.y : h.y, 8]; }
   const x0 = h.x, y0 = h.y, z0 = K.feet + 3, T = thrown ? .5 + to[2] / 300 : .26 + to[2] / 260, hi = thrown ? 20 : 11; let up = null, flat = 0, save = false; endAction(h); h.vx = h.vy = 0; h.dodgeQ = 0; h.slotQ = null; handsEvent(thrown ? 'thrownOff' : 'leaptOff', { h, on: C });
-  startAction(h, { name: thrown ? 'HNB_thrown' : 'HNB_leap' /* not words */, cancel: false, interrupt: false, noDown: true, quiet: true, collide: false, moveK: 0, face: dir, z: z0, rig: { air: true }, felled: thrown,
+  startAction(h, { name: thrown ? 'HNB_thrown' /* not words */ : 'HNB_leap' /* not words */, cancel: false, interrupt: false, noDown: true, quiet: true, collide: false, moveK: 0, face: dir, z: z0, rig: { air: true }, felled: thrown,
     update(dt) {
       this.t += dt; const u = Math.min(1, this.t / T); if (thrown && h.dodgeQ > 0) { h.dodgeQ = 0; save = save || u > .35; } if (u < 1) h.inv = Math.max(h.inv, .1);
       if (u < 1) { h.x = lerp(x0, to[0], u); h.y = lerp(y0, to[1], u); this.z = z0 * (1 - u) + 4 * hi * u * (1 - u); this.rig = thrown ? { tumble: Math.max(.001, u), down: 1, lie: 'back', hurt: true, air: true, expr: 'shout' } : { air: true, vz: 130 * (1 - 2 * u) }; return true; }
@@ -481,12 +513,12 @@ function HNB_carts(L0, R) {
   const free = i => { const [x, y] = HNB_mid(W, i); return !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 90) && Math.hypot(x - L0.start.x, y - L0.start.y) > 44 && !L0.things.some(t => !t.dead && !t.hidden && t.kind !== 'mapmark' && Math.hypot(t.x - x, t.y - y) < 13 + (t.r || 0)) && HNB_DIR.some(([a, b]) => [1, -1].every(k => m.walkable((i % W) + (b ? k : 0), ((i / W) | 0) + (a ? k : 0)))); };
   for (let k = 0; k < n; k++) {
     let best = null, bs = -1e9; for (const [i, run] of rails) { if (!free(i)) continue; const s = Math.min(run, 16) * (k ? 1 : .8) - (k ? 0 : far(i) / 9) + R() * 3; if (s > bs) { bs = s; best = i; } } if (best === null) break; const [x, y] = HNB_mid(W, best); taken.push([x, y]);
-    const d0 = HNB_railWays(L0, best, null)[0], C = addThing(L0, { kind: 'HNB_cart', x, y, r: 7, solid: true, hittable: false, top: 12, i: best, u: 8, d0, d1: d0, v: 0, ang: HNB_ang(d0), way: HNB_ang(d0), bend: 0, bank: 0, nose: 0, went: 0, heap: 1, rest: 0, rider: null, by: null, met: new Map(), mapColor: '#c08a50',
+    const d0 = HNB_railWays(L0, best, null)[0], C = addThing(L0, { kind: 'HNB_cart' /* not words */, x, y, r: 7, solid: true, hittable: false, top: 12, i: best, u: 8, d0, d1: d0, v: 0, ang: HNB_ang(d0), way: HNB_ang(d0), bend: 0, bank: 0, nose: 0, went: 0, heap: 1, rest: 0, rider: null, by: null, met: new Map(), mapColor: '#c08a50',
       wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#4a4a56'), ore: WLD_tn(L0, '#6a625a'), glow: WLD_c(L0, '#6ad8ff'), update(dt, L1) { if (this.v > 0 && !this.rider) HNB_railGoes(this, dt, L1); HNB_cartShow(this, dt); }, draw(r) { HNB_cartDraw(this, r); } });
-    addUse(L0, { thing: C, id: 'ride', r: 12, fight: true, rank: 1, text: TX('edge.prompt.ride'), verb: TX('edge.verb.ride'), can: h => !C.rider && !(C.rest > 0) && C.v < 20 && HNB_railWays(L0, C.i, h).length > 0, press: h => HNB_ride(h, C), bot: () => true });
+    addUse(L0, { thing: C, id: 'ride', r: 12, fight: true, rank: 1, text: TX('edge.prompt.ride'), verb: TX('edge.verb.ride'), can: () => !C.rider && !(C.rest > 0) && C.v < 20 && [0, 1, 2, 3].some(d => HNB_railOn(L0, C.i, d) >= 0), press: h => HNB_ride(h, C), bot: () => true });
   }
   const ends = new Set(); for (const [x, y] of taken) { const q = [Math.floor(y / T16) * W + Math.floor(x / T16)], seen = new Set(q); for (let k = 0; k < q.length; k++) for (const d of [0, 1, 2, 3]) { const j = HNB_railOn(L0, q[k], d); if (j >= 0) { if (!seen.has(j)) { seen.add(j); q.push(j); } } else if (L0._wrd[q[k]] & (d & 1 ? 2 : 1)) { const e = q[k] + HNB_DIR[d][0] + HNB_DIR[d][1] * W; if (m.walkable(e % W, (e / W) | 0)) ends.add(q[k] * 4 + d); } } }
-  for (const e of ends) { const i = e >> 2, d = e & 3, [x, y] = HNB_mid(W, i); addThing(L0, { kind: 'HNB_buffer', x: x + HNB_DIR[d][0] * 8, y: y + HNB_DIR[d][1] * 8, d, r: 4, solid: false, hittable: false, wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#8a8a96'), draw(r) { HNB_bufferDraw(this, r); } }); }
+  for (const e of ends) { const i = e >> 2, d = e & 3, [x, y] = HNB_mid(W, i); addThing(L0, { kind: 'HNB_buffer' /* not words */, x: x + HNB_DIR[d][0] * 8, y: y + HNB_DIR[d][1] * 8, d, r: 4, solid: false, hittable: false, wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#8a8a96'), draw(r) { HNB_bufferDraw(this, r); } }); }
 }
 /** what is seen and heard of it on every copy: it turns after its way and leans out of a bend, its wheels ring over the joints, sparks, dust, and it falls back from its nose */
 function HNB_cartShow(C, dt) {
@@ -617,12 +649,12 @@ function HNB_ringSpot(L0, x, y, R) {
     if (L0.things.some(t => !t.dead && !t.hidden && t.kind !== 'mapmark' && Math.hypot(t.x - X, t.y - Y) < 14 + (t.r || 0)) || L0.props.some(p => p.r > 0 && Math.hypot(p.x - X, p.y - Y) < 10 + p.r)) continue; return [X, Y]; } return null;
 }
 function HNB_chainAt(L0, x, y, color) {
-  const C = addThing(L0, { kind: 'HNB_chain', x, y, r: 3, solid: false, hittable: false, iron: WLD_tn(L0, E.mix(color, '#9a96a8', .35)), t: 0, rest: 0, rider: null, hung: null, way: 0, lean: 0, kick: 0, mapColor: '#a8a4b8', update(dt) { HNB_chainShow(this, dt); }, draw(r) { HNB_chainDraw(this, r); } });
+  const C = addThing(L0, { kind: 'HNB_chain' /* not words */, x, y, r: 3, solid: false, hittable: false, iron: WLD_tn(L0, E.mix(color, '#9a96a8', .35)), t: 0, rest: 0, rider: null, hung: null, way: 0, lean: 0, kick: 0, mapColor: '#a8a4b8', update(dt) { HNB_chainShow(this, dt); }, draw(r) { HNB_chainDraw(this, r); } });
   addUse(L0, { thing: C, id: 'whirl', r: 17, fight: true, rank: 1, text: TX('edge.prompt.whirl'), verb: TX('edge.verb.whirl'), can: () => !C.rider && !(C.rest > 0), press: h => HNB_whirl(h, C), bot: h => { let n = 0, near = false; for (const m of ED.foes) if (m.alive) { if (d2(m.x, m.y, C.x, C.y) < 46 * 46) n++; if (d2(m.x, m.y, h.x, h.y) < 3600) near = true; } return n > 1 || !near; } }); return C;
 }
 function HNB_cageHang(L0, x, y, ring, color) {
-  const iron = WLD_tn(L0, E.mix(color, '#9a96a8', .25)), C = addThing(L0, { kind: 'HNB_cage', x, y, r: 11, z: HNB_CG.hang, solid: false, hittable: false, iron, bone: WLD_tn(L0, '#d8ceb4'), st: 0, t: 0, vz: 0, ran: 0, full: 0, squash: 0, ph: x * .1, by: null, mapColor: '#c8b070', update(dt, L1) { HNB_cageStep(this, dt, L1); HNB_cageShow(this, dt); }, draw(r) { HNB_cageDraw(this, r); } });
-  C.ring = addThing(L0, { kind: 'HNB_ring', of: C, x: ring[0], y: ring[1], r: 6, top: 14, solid: true, hittable: true, iron, hitT: -9, update(dt) { this.hitT -= dt; }, onHit(hit) { if (C.st) return; HNB_ringStruck(C, heroOf(hit.src)); }, draw(r) { HNB_ringDraw(this, r); } }); return C;
+  const iron = WLD_tn(L0, E.mix(color, '#9a96a8', .25)), C = addThing(L0, { kind: 'HNB_cage' /* not words */, x, y, r: 11, z: HNB_CG.hang, solid: false, hittable: false, iron, bone: WLD_tn(L0, '#d8ceb4'), st: 0, t: 0, vz: 0, ran: 0, full: 0, squash: 0, ph: x * .1, by: null, mapColor: '#c8b070', update(dt, L1) { HNB_cageStep(this, dt, L1); HNB_cageShow(this, dt); }, draw(r) { HNB_cageDraw(this, r); } });
+  C.ring = addThing(L0, { kind: 'HNB_ring' /* not words */, of: C, x: ring[0], y: ring[1], r: 6, top: 14, solid: true, hittable: true, iron, hitT: -9, update(dt) { this.hitT -= dt; }, onHit(hit) { if (C.st) return; HNB_ringStruck(C, heroOf(hit.src)); }, draw(r) { HNB_ringDraw(this, r); } }); return C;
 }
 /* ---- their picture ---- */
 function HNB_chainShow(C, dt) { C.t += dt; C.rest = Math.max(0, C.rest - dt); C.kick = Math.max(0, C.kick - dt * .8); }
@@ -646,7 +678,7 @@ function HNB_cageDraw(C, r) {
   if (C.st > 2) { r.decal(g => { for (let i = 0; i < 9; i++) { const a = E.hash2(i, 3) * TAU, d = 3 + 9 * E.hash2(i, 7), b = a + 1.2 + E.hash2(i, 5), p = r.w(C.x + Math.cos(a) * d, C.y + Math.sin(a) * d, 0), q = r.w(C.x + Math.cos(a) * d + Math.cos(b) * 9, C.y + Math.sin(a) * d + Math.sin(b) * 9, .5); px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, '#0e0c14'); px.line(g, p[0], p[1], q[0], q[1], i % 3 ? c.sh : c.base); } }); return; }
   r.decal(g => px.polyDither(g, r.groundPts(C.x, C.y, R1 + 1 - Z * .05, 16), '#07050c', clamp(.62 - Z * .004, .3, .7), r.ix, r.iy)); if (!C.st) r.decal(g => { const p = r.groundPts(C.x, C.y, R1 + 4, 24); for (let i = 0; i < 24; i += 2) px.line(g, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], c.sh); });   // (its shadow, and a ring worn into the floor under it)
   const N = 12, H = K.high * (1 - .1 * C.squash), P1 = i => { const a = i / N * TAU + .13; return [X + Math.cos(a) * R1, Y + Math.sin(a) * R1, a]; }, back = a => Math.cos(a) * r.view.fx + Math.sin(a) * r.view.fy <= 0;
-  const bars = (g, far) => { const z = r.view.zoom || 1, top = r.w(X, Y, Z + H + 7); for (let i = 0; i < N; i++) { const p = P1(i); if (back(p[2]) !== far) continue; const a = r.w(p[0], p[1], Z), b = r.w(p[0], p[1], Z + H), m = r.w(lerp(p[0], X, .55), lerp(p[1], Y, .55), Z + H + 5), k = far ? c.sh : i & 1 ? c.base : c.lt; for (const [q, w] of [[a, b], [b, m], [m, top]]) { px.line(g, q[0] + 1, q[1], w[0] + 1, w[1], c.deep); px.line(g, q[0], q[1], w[0], w[1], k); } } for (const h of [0, H * .5, H]) { const L1 = []; for (let i = 0; i <= N * 2; i++) { const a = i / N * Math.PI + .13; if (back(a) !== far) { L1.push(null); continue; } L1.push(r.w(X + Math.cos(a) * (R1 + .4), Y + Math.sin(a) * (R1 + .4), Z + h)); } for (let i = 1; i < L1.length; i++) if (L1[i] && L1[i - 1]) { px.line(g, L1[i - 1][0], L1[i - 1][1] + 1, L1[i][0], L1[i][1] + 1, c.deep); px.line(g, L1[i - 1][0], L1[i - 1][1], L1[i][0], L1[i][1], far ? c.sh : c.lt); } } void z; };
+  const bars = (g, far) => { const top = r.w(X, Y, Z + H + 7); for (let i = 0; i < N; i++) { const p = P1(i); if (back(p[2]) !== far) continue; const a = r.w(p[0], p[1], Z), b = r.w(p[0], p[1], Z + H), m = r.w(lerp(p[0], X, .55), lerp(p[1], Y, .55), Z + H + 5), k = far ? c.sh : i & 1 ? c.base : c.lt; for (const [q, w] of [[a, b], [b, m], [m, top]]) { px.line(g, q[0] + 1, q[1], w[0] + 1, w[1], c.deep); px.line(g, q[0], q[1], w[0], w[1], k); } } for (const h of [0, H * .5, H]) { const L1 = []; for (let i = 0; i <= N * 2; i++) { const a = i / N * Math.PI + .13; if (back(a) !== far) { L1.push(null); continue; } L1.push(r.w(X + Math.cos(a) * (R1 + .4), Y + Math.sin(a) * (R1 + .4), Z + h)); } for (let i = 1; i < L1.length; i++) if (L1[i] && L1[i - 1]) { px.line(g, L1[i - 1][0], L1[i - 1][1] + 1, L1[i][0], L1[i][1] + 1, c.deep); px.line(g, L1[i - 1][0], L1[i - 1][1], L1[i][0], L1[i][1], far ? c.sh : c.lt); } }; };
   r.queue(X, Y, 0, g => { px.poly(g, r.groundPts(X, Y, R1, 18, Z), E.mix(c.deep, '#0a0812', .4)); const z = r.view.zoom || 1, s = r.w(X - 2, Y + 3, Z + 2.5); px.disc(g, s[0], s[1], 2.6 * z, C.bone.sh); px.disc(g, s[0] - .4, s[1] - .5, 2 * z, C.bone.base); px.dot(g, s[0] - z, s[1], '#15121c'); px.dot(g, s[0] + z, s[1], '#15121c'); const a = r.w(X + 4, Y - 1, Z + 1), b = r.w(X + 8, Y + 4, Z + 1.5); px.line(g, a[0], a[1], b[0], b[1], C.bone.base); bars(g, true); }, { bias: -R1 - 1 });
   r.queue(X, Y, 0, g => bars(g, false), { bias: R1 + 1 });
   r.queue(X, Y, Z + H, g => { const z = r.view.zoom || 1, a = r.w(C.x, C.y, HNB_CH.top), b = r.w(X, Y, Z + H + 7); if (C.st < 2) HNB_upLinks(g, a, b, z, c); else if (C.t < .5) { const e = r.w(X + 8, Y + 6, 1); HNB_links(g, b, e, z, c); } }, { bias: .5 });
