@@ -1007,92 +1007,92 @@ The line each starts on; the comment there is its manual.
   9442 11n. EATING AND DRINKING
   9469 12. BLOB RIG
   9569 13. TILE MAP
- 10389 13c. SLOPES
- 10516 13d. GRIP
- 10533 13e. WATER WITH DEPTH
- 10564 13f. CARRY AND WIND
- 10599 13b. MATERIALS
- 10865 14. FLOW FIELD
- 11010 15. TEXTURE HELPERS for floorTex functions
- 11075 16. PLATFORM MAP
- 11515 16b. PLATFORMER
- 11751 16c. TRAVERSAL
- 12579 16d. PLATFORMER HITS
- 12659 16e. PLATFORMER STOMPS
- 12714 16f. PLATFORMER TWIRL
- 12851 16g. PLATFORMER SLIPPING GRIP
- 12890 16h. PLATFORMER BREAKFALL
- 12939 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 12967 17. BODY
- 13035 17b. ACTIONS
- 13213 17c. MOVER
- 14033 17e. MOVER ACROBATICS
- 14199 17f. MOVER HANDS
- 14321 17g. MOVER REACTIONS
- 14439 17h. MOVER HITS
- 14515 17i. MOVER SWIMMING
- 14625 17j. MOVER LEDGES
- 14792 17k. MOVER STOMPS
- 14856 17l. MOVER TWIRL
- 14914 17m. MOVER SHOVES
- 15029 17n. MOVER SWING
- 15173 17o. MOVER POLES
- 15351 17p. MOVER RAILS
- 15505 17q. MOVER ANALOG
- 15647 17r. MOVER JUMP BY THE BUTTON
- 15677 17s. MOVER BONK
- 15746 17t. MOVER AIR STEERING
- 15800 17u. MOVER LANDING BY SPEED
- 15835 17v. MOVER OFF AN EDGE
- 15858 17w. MOVER ON A SLOPE
- 15874 17x. MOVER DOWNHILL SLIDE
- 15958 17y. MOVER TRACTION
- 16012 17z. MOVER BRACING
- 16052 19. MOVER SLIPPING GRIP
- 16097 19b. MOVER LADDERS
- 16288 19c. PLUNGE
- 16357 19d. MOVER STUMBLE
- 16437 19e. MOVER HOT GROUND
- 16503 28. AILMENTS
- 17093 19f. MOVER BREAKFALL
- 17127 19g. MOVER HITS BY SIDE AND WEIGHT
- 17180 19h. MOVER CLEARANCE
- 17263 19i. MOVER UNDER THE WATER
- 17368 19j. MOVER CARRYING BY WEIGHT
- 17484 19k. MOVER BLADE DRAWN AND PUT AWAY
- 17557 19l. MOVER CROUCH SLIDE
- 17650 19m. MOVER TURNING TO FACE
- 17715 19n. MOVER FORCES
- 17818 17d. PERCEPTION
- 17884 19o. MOVER ROLLING ON
- 17935 19p. MOVER SWING DIVE
- 17968 19q. MOVER SIDLING AND SQUEEZING
- 18118 19s. MOVER COVER
- 18291 19t. MOVER BUMPING INTO PEOPLE
- 18363 19u. MOVER STARTLED, AND LOOKING BACK
- 18455 19v. MOVER KNEELING TO WORK
- 18611 19w. READING AND EXAMINING
- 18646 19x. MOVER GUARD
- 18770 19y. MOVER SETTING DOWN
- 18844 19z. MOVER A SEAT TO RIDE
- 19237 19a. MOVER AIMING
- 19370 19r. RISE INTO STRIDE
- 19405 18. BULLETS
- 19485 20. AUDIO
- 19889 21b. BACKDROPS
- 20046 21c. PROPS
- 20182 21e. SHAPES
- 20770 21g. SOLID SHAPES
- 20954 21f. THE CORE LIBRARY
- 21024 24. THINGS WORKED BY HAND
- 21556 21. UI
- 22124 21d. SHELL
- 22864 22. GPU LIGHTING (WebGPU)
- 23214 23. SESSIONS
- 23662 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 23902 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 24216 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 24828 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 10392 13c. SLOPES
+ 10519 13d. GRIP
+ 10536 13e. WATER WITH DEPTH
+ 10567 13f. CARRY AND WIND
+ 10602 13b. MATERIALS
+ 10868 14. FLOW FIELD
+ 11013 15. TEXTURE HELPERS for floorTex functions
+ 11078 16. PLATFORM MAP
+ 11518 16b. PLATFORMER
+ 11754 16c. TRAVERSAL
+ 12582 16d. PLATFORMER HITS
+ 12662 16e. PLATFORMER STOMPS
+ 12717 16f. PLATFORMER TWIRL
+ 12854 16g. PLATFORMER SLIPPING GRIP
+ 12893 16h. PLATFORMER BREAKFALL
+ 12942 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 12970 17. BODY
+ 13038 17b. ACTIONS
+ 13216 17c. MOVER
+ 14036 17e. MOVER ACROBATICS
+ 14202 17f. MOVER HANDS
+ 14324 17g. MOVER REACTIONS
+ 14442 17h. MOVER HITS
+ 14518 17i. MOVER SWIMMING
+ 14628 17j. MOVER LEDGES
+ 14795 17k. MOVER STOMPS
+ 14859 17l. MOVER TWIRL
+ 14917 17m. MOVER SHOVES
+ 15032 17n. MOVER SWING
+ 15176 17o. MOVER POLES
+ 15354 17p. MOVER RAILS
+ 15508 17q. MOVER ANALOG
+ 15650 17r. MOVER JUMP BY THE BUTTON
+ 15680 17s. MOVER BONK
+ 15749 17t. MOVER AIR STEERING
+ 15803 17u. MOVER LANDING BY SPEED
+ 15838 17v. MOVER OFF AN EDGE
+ 15861 17w. MOVER ON A SLOPE
+ 15877 17x. MOVER DOWNHILL SLIDE
+ 15961 17y. MOVER TRACTION
+ 16015 17z. MOVER BRACING
+ 16055 19. MOVER SLIPPING GRIP
+ 16100 19b. MOVER LADDERS
+ 16291 19c. PLUNGE
+ 16360 19d. MOVER STUMBLE
+ 16440 19e. MOVER HOT GROUND
+ 16506 28. AILMENTS
+ 17096 19f. MOVER BREAKFALL
+ 17130 19g. MOVER HITS BY SIDE AND WEIGHT
+ 17183 19h. MOVER CLEARANCE
+ 17266 19i. MOVER UNDER THE WATER
+ 17371 19j. MOVER CARRYING BY WEIGHT
+ 17487 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 17560 19l. MOVER CROUCH SLIDE
+ 17653 19m. MOVER TURNING TO FACE
+ 17718 19n. MOVER FORCES
+ 17821 17d. PERCEPTION
+ 17887 19o. MOVER ROLLING ON
+ 17938 19p. MOVER SWING DIVE
+ 17971 19q. MOVER SIDLING AND SQUEEZING
+ 18121 19s. MOVER COVER
+ 18294 19t. MOVER BUMPING INTO PEOPLE
+ 18366 19u. MOVER STARTLED, AND LOOKING BACK
+ 18458 19v. MOVER KNEELING TO WORK
+ 18614 19w. READING AND EXAMINING
+ 18649 19x. MOVER GUARD
+ 18773 19y. MOVER SETTING DOWN
+ 18847 19z. MOVER A SEAT TO RIDE
+ 19240 19a. MOVER AIMING
+ 19373 19r. RISE INTO STRIDE
+ 19408 18. BULLETS
+ 19488 20. AUDIO
+ 19892 21b. BACKDROPS
+ 20049 21c. PROPS
+ 20185 21e. SHAPES
+ 20773 21g. SOLID SHAPES
+ 20957 21f. THE CORE LIBRARY
+ 21027 24. THINGS WORKED BY HAND
+ 21559 21. UI
+ 22127 21d. SHELL
+ 22867 22. GPU LIGHTING (WebGPU)
+ 23217 23. SESSIONS
+ 23665 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 23905 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 24219 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 24831 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -9740,10 +9740,11 @@ class TileMap {
     this.shimmer = o.shimmer !== false;
     /** light: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the
      *  other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from; version:
-     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild;
+     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild (map.version++
+     *  tells them of a change of your own; the walls' pictures too, which let a cell that is only blocked or freed go by);
      *  outside: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening
      *  into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty */
-    this.light = o.light || null; this.version = 0; this.outside = o.outside;
+    this.light = o.light || null; this.version = 0; this._unseen = 0; this.outside = o.outside;   // (_unseen: _drawn)
     /** chunks: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU
      *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first
      *  picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True,
@@ -9794,8 +9795,10 @@ class TileMap {
       for (const [key, ch] of f.chunks) if (ch.x < c && ch.x + ch.w > a && ch.y < d && ch.y + ch.h > b) f.chunks.delete(key);
     }
   }
-  /** mark a cell blocked or free at runtime (a bridge appears, lava cools) */
-  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; } }
+  /** mark a cell blocked or free at runtime (a bridge appears, lava cools). The cheap change: paths and bodies follow it, nothing is drawn anew */
+  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; this._unseen++; } }
+  /* what the wall blocks' images and the light's height map go by: version, less the changes that only blocked a cell or freed it, which show in neither */
+  _drawn() { return this.version - this._unseen; }
   /** solidCell at a world point */
   solidAt(x, y) { return this.solidCell(Math.floor(x / this.T), Math.floor(y / this.T)); }
   /** a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS) */
@@ -10272,14 +10275,14 @@ class TileMap {
   // while the zoom glides (Game._gliding): the view the wall blocks' images are for, drawn scaled, the same for every block (images for two zooms side by side leave cracks between them); and the next, whose images are made
   // an eighth of the screen's a frame behind it, begun once the one in use is ZOOM_TURN off or the zoom has held still
   _wallTurn(r) {
-    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this.version + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
+    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this._drawn() + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
     let W = this._wt.of.get(key);
     if (!W) { if (this._wt.of.size >= 16) this._wt.of.clear(); const v0 = r.game._viewOf(v._base || v, G.z0); this._wt.of.set(key, W = { view: this._wcs && this._wcs.has(this._wallKey(v0)) ? v0 : v, next: null, n: 64, is }); }
     const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR || W.is !== is) { W.view = v; W.next = null; W.is = is; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;   // (is: a map that has changed bakes them all again anyway: for the zoom there is now)
     if (W.next !== null) G.busy = true; return W;
   }
   // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them), and for as many as are drawn in a frame (at: when it was last asked for)
-  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''); }
+  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this._drawn() + ':' + (this.light || ''); }
   _wallSet(view) {
     const key = this._wallKey(view), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key);
     if (!c) { if (wc.size >= 4) for (const [k, q] of wc) { if (wc.size < 4) break; if (_passes - q.at > 1) wc.delete(k); } wc.set(key, c = new Map()); }
@@ -23130,7 +23133,7 @@ class GPULighting {
   }
   /** heightmap of the level (1 texel per world unit): walls from the map plus this frame's casters */
   _heightmap(view) {
-    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m.version : 0);
+    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m._drawn() : 0);
     if (this._hmKey !== key) {
       this._hmStatic = new Uint8Array(W * H);
       if (m) for (let cy = 0; cy < m.h; cy++) for (let cx = 0; cx < m.w; cx++) {

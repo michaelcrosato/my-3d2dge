@@ -847,7 +847,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.TileMap({ friction })`: { ice: .15, mud: .6 } how well the floor of a tag holds a foot (types[id].friction: a top's; section 13d)
 - `new E.TileMap({ chunks })`: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
-- `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools)
+- `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools). The cheap change: paths and bodies follow it, nothing is drawn anew
 - `map.bounds(view)`: projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping: game.cam.bounds = v => map.bounds(v))
 - `map.carryAt(x, y)`: how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second: the cell's own (its legend entry's carry, or map.setCarry's), else its floor tag's (the map's carry table, { tag: [vx, vy] }), else [0, 0]. A wall has none
 - `map.cell(cx, cy)`: the wall type id at a cell (0 = floor, -1 outside the map)
@@ -911,7 +911,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.shimmer`: animated sparkle on floor cells tagged 'water' or 'lava'
 - `map.spawns`: spawn points from the ASCII rows: { tag, ch, cx, cy, x, y, z } (x, y = cell center)
 - `map.types`: the wall types by id ({ h, top, side, face, roof, cut, ... })
-- `map.version = 0`: counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild
+- `map.version = 0`: counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild (map.version++ tells them of a change of your own; the walls' pictures too, which let a cell that is only blocked or freed go by)
 - `map.wind`: [wx, wy], the air's own speed over the whole map, world units a second, the game's to set a gust at a time (null: still air), for the bodies that mind it (section 13f)
 - `map.solids`: ... body will stand paths a flow field links a slope to the cells at its foot and its head, and to a slope beside it solids a solid shape finds no footing on a slope (solidFits) drawing its block is a wedge in every view: its top by t.top and t.roof, .. (section 13c)
 

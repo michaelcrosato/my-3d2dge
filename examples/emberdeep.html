@@ -636,6 +636,7 @@
     "stat.knockback.name": "Increased Knockback",
     "stat.all_skills.name": "All Skills",
     "stat.stun.name": "Chance to Stun",
+    "use.hold": "Hold ({key:interact}): {what}",
     "character.wanderer.name": "Wanderer",
     "character.wanderer.title": "The emberbound swordsman",
     "character.wanderer.desc": "Steel, fire, and a stubborn heart. Chain sword strikes and tumble through danger.",
@@ -5104,6 +5105,7 @@
     "stat.knockback.name": "A stat's name: a percentage added to how far the hero's hits push monsters back.",
     "stat.all_skills.name": "A stat's name: all of the hero's skills, in the line \"+1 to All Skills\" (stats.line.rank): one more rank (level) for every skill the hero has learned.",
     "stat.stun.name": "A stat's name: the chance, as a percentage, that the hero's hits stun a monster (it cannot act for a moment).",
+    "use.hold": "A prompt over the screen's bottom, shown for a moment after the player has tapped the use key at something that must be held down (a wheel to turn, a gate to raise): it tells him to keep the key pressed. {key:interact} is the key or button (left out with its brackets on a touch screen); {what} is the prompt that stood there before, a short order with a capital, as 'Raise the gate'.",
     "character.wanderer.name": "A playable hero's name: the Wanderer, a swordsman who travels alone (he). Shown alone, without an article: in capitals on the title screen (\"WANDERER  •  The emberbound swordsman\"), in the character menu (\"Wanderer · The emberbound swordsman\") and wherever the game names the hero the player chose.",
     "character.wanderer.title": "The Wanderer's title, shown after his name on the title screen and in the character menu. Emberbound: bound to the embers, the fire of the deep that the hero fights with (an invented word: translate its sense).",
     "character.wanderer.desc": "The Wanderer's description in the character menu, under his name and title. The first sentence says what he is made of; the second speaks to the player: link sword blows into combos, and roll through danger.",
@@ -17843,10 +17845,11 @@ class TileMap {
     this.shimmer = o.shimmer !== false;
     /** light: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the
      *  other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from; version:
-     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild;
+     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild (map.version++
+     *  tells them of a change of your own; the walls' pictures too, which let a cell that is only blocked or freed go by);
      *  outside: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening
      *  into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty */
-    this.light = o.light || null; this.version = 0; this.outside = o.outside;
+    this.light = o.light || null; this.version = 0; this._unseen = 0; this.outside = o.outside;   // (_unseen: _drawn)
     /** chunks: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU
      *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first
      *  picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True,
@@ -17897,8 +17900,10 @@ class TileMap {
       for (const [key, ch] of f.chunks) if (ch.x < c && ch.x + ch.w > a && ch.y < d && ch.y + ch.h > b) f.chunks.delete(key);
     }
   }
-  /** mark a cell blocked or free at runtime (a bridge appears, lava cools) */
-  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; } }
+  /** mark a cell blocked or free at runtime (a bridge appears, lava cools). The cheap change: paths and bodies follow it, nothing is drawn anew */
+  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; this._unseen++; } }
+  /* what the wall blocks' images and the light's height map go by: version, less the changes that only blocked a cell or freed it, which show in neither */
+  _drawn() { return this.version - this._unseen; }
   /** solidCell at a world point */
   solidAt(x, y) { return this.solidCell(Math.floor(x / this.T), Math.floor(y / this.T)); }
   /** a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS) */
@@ -18375,14 +18380,14 @@ class TileMap {
   // while the zoom glides (Game._gliding): the view the wall blocks' images are for, drawn scaled, the same for every block (images for two zooms side by side leave cracks between them); and the next, whose images are made
   // an eighth of the screen's a frame behind it, begun once the one in use is ZOOM_TURN off or the zoom has held still
   _wallTurn(r) {
-    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this.version + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
+    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this._drawn() + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
     let W = this._wt.of.get(key);
     if (!W) { if (this._wt.of.size >= 16) this._wt.of.clear(); const v0 = r.game._viewOf(v._base || v, G.z0); this._wt.of.set(key, W = { view: this._wcs && this._wcs.has(this._wallKey(v0)) ? v0 : v, next: null, n: 64, is }); }
     const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR || W.is !== is) { W.view = v; W.next = null; W.is = is; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;   // (is: a map that has changed bakes them all again anyway: for the zoom there is now)
     if (W.next !== null) G.busy = true; return W;
   }
   // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them), and for as many as are drawn in a frame (at: when it was last asked for)
-  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''); }
+  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this._drawn() + ':' + (this.light || ''); }
   _wallSet(view) {
     const key = this._wallKey(view), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key);
     if (!c) { if (wc.size >= 4) for (const [k, q] of wc) { if (wc.size < 4) break; if (_passes - q.at > 1) wc.delete(k); } wc.set(key, c = new Map()); }
@@ -31233,7 +31238,7 @@ class GPULighting {
   }
   /** heightmap of the level (1 texel per world unit): walls from the map plus this frame's casters */
   _heightmap(view) {
-    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m.version : 0);
+    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m._drawn() : 0);
     if (this._hmKey !== key) {
       this._hmStatic = new Uint8Array(W * H);
       if (m) for (let cy = 0; cy < m.h; cy++) for (let cx = 0; cx < m.w; cx++) {
@@ -36805,7 +36810,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -36850,6 +36855,9 @@ h=Math.imul(h,16777619)}return h>>>0}function RNG(seed){let f=E.rng((typeof seed
 const R=()=>f()
 R.reseed=s=>{f=E.rng((typeof s==="string"?hashStr(s):s)>>>0||7)
 return R}
+R.apart=(s,fn)=>{const was=f
+R.reseed(s)
+try{return fn()}finally{f=was}}
 R.range=(a,b)=>a+f()*(b-a)
 R.int=(a,b)=>Math.floor(a+f()*(b-a+1))
 R.pick=l=>l[Math.floor(f()*l.length)]
@@ -37010,7 +37018,7 @@ knob("world","Light & camera",2,"camLead","Camera look-ahead",1,0,4,.05,"x","How
 knob("world","Together",2,"coopLife","Monster life per friend",.75,0,3,.05,"x","How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing.","30-monsters-core.js (spawnMonster)")
 knob("world","Together",2,"coopTokens","Attackers per friend",.5,0,3,.05,"x","How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes).","30-monsters-core.js (AI.maxAttackers)")
 knob("world","Together",2,"coopXp","Shared experience",1,0,3,.05,"x","The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).","30-monsters-core.js (foeDie)")
-knob("world","Together",2,"coopRaise","Raising a friend",1.5,.2,10,.1,"s","Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.","86-party.js (PTY_raiseStart)")
+knob("world","Together",2,"coopRaise","Raising a friend",1.5,.2,10,.1,"s","Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.","86-party.js (PTY_use)")
 knob("world","Together",2,"netGrace","Dodge grace online",.12,0,.4,.01,"s","In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off.","98-net.js (netGraced)")
 knob("world","Together",2,"coopRaiseLife","Life when raised",.5,.05,1,.05,"x","Share of his maximum life a fallen friend gets up with.","86-party.js (PTY_raise)")
 knob("world","Together",2,"coopBehind","Friend’s level behind",2,0,30,1,"","A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.","85-join.js (JOIN_catchUp)")
@@ -37624,7 +37632,251 @@ if(tags.includes("aoe"))inc+=s.incAoe||0
 if(tags.includes("dot"))inc+=s.incDot||0
 const rank=o.skill?skillRank(h,o.skill):1,rankMul=1+Math.max(0,rank-1)*TUNE.rankBonus
 const SK=o.skill&&REG.skills[o.skill],amount=base*scale*(1+inc/100)*(1+(s.moreDmg||0)/100)*rankMul*(SK&&SK.dmgMul!==undefined?SK.dmgMul:1)
-return Object.assign({src:h,amount:amount,el:el,tags:tags,kb:(o.kb||0)*(1+(s.knockback||0)/100),statusPower:amount*.45*(1+(s.statusDmg||0)/100),skill:o.skill},o.extra||{})}const CHARACTERS=REG.characters
+return Object.assign({src:h,amount:amount,el:el,tags:tags,kb:(o.kb||0)*(1+(s.knockback||0)/100),statusPower:amount*.45*(1+(s.statusDmg||0)/100),skill:o.skill},o.extra||{})}REG.placers={}
+REG.shows={}
+const HND={placing:0,told:0,why:null,keep:false,shut:false,his:[]}
+const HND_K={r:10,slack:6,far:10,keep:6,fight:90,slip:.4,least:.12,hint:3,lend:.1}
+const HND_KNEEL=Object.freeze({pose:"kneel",expr:null})
+const HND_of=L0=>L0.HND||(L0.HND={uses:[],n:0,placed:[],ended:[],gone:[],log:null})
+function mayPlace(id){if(MOV.off||MOV.noPlace)return false
+if(REG.placers[id]&&REG.placers[id].anywhere)return true
+if(ED.staged){const w=ED.staged.S&&ED.staged.S.hands
+return w===true||Array.isArray(w)&&w.includes(id)}return!ED.round||!!ED.net}function HND_place(L0,dressed){if(!L0||!L0.map||L0.kind!=="level"&&L0.kind!=="proving")return
+const own=HND_of(L0),seed=L0.rec&&L0.rec.seed||1
+for(const id in REG.placers){const S=REG.placers[id]
+if(!!S.dressed!==dressed||own.placed.includes(id)||L0.kind==="proving"&&(!S.proving||PTY.vs&&!S.vs)||!mayPlace(id))continue
+const was=Math.random,seen=HND.keep?HND_look(L0):null
+own.placed.push(id)
+Math.random=E.rng(hashStr("place:"+id+":"+seed))
+HND.placing++
+try{if(S.place)rnd.apart("rolls:"+id+":"+seed,()=>S.place(L0,RNG("emberdeep:"+id+":"+seed)))}catch(e){game.fail("placer "+id,e)}finally{HND.placing--
+Math.random=was}if(seen)(own.log||(own.log=[])).push(HND_noted(id,L0,seen))}}function HND_start(L0,back){if(L0&&L0.HND)for(const id of L0.HND.placed){const S=REG.placers[id]
+if(S&&S.start)try{S.start(L0,back)}catch(e){game.fail("placer "+id,e)}}}const HND_look=L0=>({all:new Set([...L0.things,...L0.props,...ED.foes,...ED.drops,...L0.HND.uses]),hid:new Set(L0.props.filter(p=>p.hidden)),cells:Array.from(L0.map.cells),tags:(L0.map.floorTags||[]).slice(),blocked:Array.from(L0.map.blocked)})
+function HND_noted(id,L0,was){const fresh=l=>l.filter(o=>!was.all.has(o)),m=L0.map,cells=[]
+for(let i=0;i<was.cells.length;i++)if(was.cells[i]!==m.cells[i]||was.tags[i]!==(m.floorTags||[])[i]||was.blocked[i]!==m.blocked[i])cells.push(i)
+return{id:id,things:fresh(L0.things),props:fresh(L0.props),hid:L0.props.filter(p=>p.hidden&&!was.hid.has(p)),foes:fresh(ED.foes),drops:fresh(ED.drops),uses:fresh(L0.HND.uses),cells:cells}}const HND_use=u=>Object.assign(u,{n:-1,k:0,at:u.at||0,who:null,dead:false})
+function addUse(L0,u){const own=HND_of(L0),b=u.thing||u.of
+HND_use(u).n=own.n++
+u.built=HND.placing>0
+own.uses.push(u)
+if(!b||u.id)return u
+if(b.use&&!b.use.dead&&own.uses.includes(b.use))E.warn("ed:use:"+(b.kind||b.name),"EMBERDEEP: a second use on one "+(b.kind||"body")+" with no id of its own: another device cannot tell which is meant (17-hands.js, 2)")
+b.use=u
+return u}const useOf=h=>h&&h.HND_u||null
+const useSpot=u=>{const o=u.of||u.thing||u
+return[o.x,o.y]}
+const useKeys=h=>h.bot?heroInput(h):heroKeys(h)
+function useDown(h){const K=useKeys(h)
+return!!K&&K.down("interact")}function useGap(u,h,more=0){if(u.by)return u.by===h?0:null
+if(u.near){const d=u.near(h,more)
+return d===null||d===undefined||d===false?null:+d}const[x,y]=useSpot(u),b=u.of||u.thing,d=Math.hypot(x-h.x,y-h.y)-(h.r||5)-(b?b.r||0:u.size||0),m=ED.L&&ED.L.map
+if(!(d<=(u.r===undefined?HND_K.r:u.r)+more))return null
+return u.sight===false||!m||!m.los||m.solidAt(x,y)||m.los(h.x,h.y,x,y)?Math.max(0,d):null}function HND_lost(u){const b=u.of
+return!!(u.thing&&u.thing.dead)||!!b&&!ED.foes.includes(b)&&!ED.corpses.includes(b)&&!(PTY.all||ED.heroes).includes(b)&&!ED.allies.includes(b)}const useGone=u=>u.dead||HND_lost(u)
+function useCan(u,h){const t=u.thing
+return!u.dead&&u.of!==h&&!(t&&(t.dead||t.heldBy&&t.heldBy!==h||t.hidden&&!u.by))&&(!u.by||u.by===h)&&useMine(u,h)}const useMine=(u,h)=>(!u.who||u.who===h||!!u.many)&&(!u.can||!!u.can(h,u))
+const useHeld=(u,h)=>useGap(u,h,HND_K.slack+(h.net&&!h.bot?HND_K.far:0))!==null
+const useAt=h=>h.act&&(h.act.atUse||h.act.toUse)||null
+function HND_take(u,h){if(!u.who){u.who=h
+HND.his.push(u)}}function inFight(h){const R2=HND_K.fight*HND_K.fight
+for(const m of ED.foes)if(m.alive&&!m.dormant&&!(m.spawnT>0)&&(m.boss||m.ai&&m.ai.aware)&&d2(m.x,m.y,h.x,h.y)<R2)return true
+return rivalsOf(h).some(q=>d2(q.x,q.y,h.x,h.y)<R2)}function HND_best(h,L0,cur,which){const U=L0&&L0.HND?L0.HND.uses:[]
+let best=null,bd=0,br=0,cd=null,hot=null
+for(const u of U){if(!which(u))continue
+const d=useGap(u,h,u===cur?HND_K.slack/2:0)
+if(d===null)continue
+if(!u.fight&&!u.foe&&!u.by&&(hot===null?hot=inFight(h):hot))continue
+if(!useCan(u,h))continue
+const r=u.rank||0
+if(u===cur)cd=[d,r]
+if(!best||r>br||r===br&&d<bd){best=u
+bd=d
+br=r}}return cd&&best!==cur&&br===cd[1]&&bd>cd[0]-HND_K.keep?cur:best}function useStep(L0,dt){const own=L0&&L0.HND,U=own?own.uses:[],H=PTY.all||ED.heroes
+for(let i=U.length-1;i>=0;i--){const u=U[i]
+if(!useGone(u))continue
+if(u.dead&&ED.net)own.ended.push(u)
+u.dead=true
+U.splice(i,1)}for(const u of HND.his){u.k=0
+u.who=null}HND.his.length=0
+for(const h of H){const a=h.act,u=useAt(h)
+if(!u||a.over)continue
+HND_take(u,h)
+if(!a.atUse)continue
+u.k=Math.max(u.k,a.k||0)
+const S=a.sound
+if(S&&dt>0){const n=Math.floor((a.heard=(a.heard||0)+dt)/S[1])
+if(n!==a.beatN){a.beatN=n
+sfx(S[0],Object.assign({},S[2]))}}}if(ED.net!=="client")for(const u of U)if(u.back>0&&u.at>0&&u.at<1&&!u.who)u.at=Math.max(0,u.at-u.back*dt)}function useOffer(h){const cur=h.HND_u,L0=ED.L
+h.HND_u=null
+if(h.HND_key&&!useDown(h))h.HND_key=null
+if(h.exeCur){if(!MOV.off)h.HND_had=game.time
+return}if(!h.alive||h.dead||uiBusy(h)||!["level","proving","town"].includes(ED.mode))return
+const a=h.act
+if(a&&!a.free){const o=a.use&&a.use(h),f=o&&o[2]&&a.cancel===true?PTY_fallen(h):null
+if(o&&!promptOf(h)){if(f)HND_offer(h,PTY_use(f))
+else HND_say(h,o[0],o[1],o[2])}if(h.bot&&!h.bot.manual&&!MOV.off)botKeg(h)
+return}if(h.dodgeT>0||promptOf(h))return
+const u=HND_pick(h,L0,cur)
+if(u)HND_offer(h,u)}function HND_offer(h,u){h.HND_u=u
+if(u.tip&&HND_hand(h))MOV_tip(h,...u.tip)
+if(h.net&&!h.bot){HND_say(h,...HND_line(h,u),null)
+return}if(u.hold&&!u.press&&h.HND_key===u){HND_begin(h,u)
+return}const[text,verb]=HND_line(h,u)
+HND_say(h,text,verb,useDoes(u)?()=>HND_begin(h,u):null)}const useDoes=u=>!!(u.press||u.hold)
+const HND_hand=h=>!h.bot||!!h.bot.manual&&!h.NET_bot&&!!h.bot.input.lastDevice
+const HND_slip=h=>!MOV.off&&h.HND_had!==undefined&&game.time-h.HND_had<HND_K.slip&&game.time>=h.HND_had
+function HND_pick(h,L0,cur){const play=!MOV.off&&(HND_hand(h)||!!h.bot.show)&&!HND_slip(h)
+let u=play?HND_best(h,L0,cur,q=>q.foe):null
+if(u)return u
+if(!h.act){const f=PTY_fallen(h)
+if(f)return PTY_use(f)}if(!play)return null
+u=HND_best(h,L0,cur,q=>q.by===h)
+if(u)return u
+const clip=!!h.bot&&!h.bot.manual&&!ED.net
+if(clip){botKeg(h)
+botRope(h)
+if(h.act)return null}u=!clip&&!h.act&&MOV_useNear(h)||HND_best(h,L0,cur,q=>!q.foe&&!q.by)
+if(!u)return null
+pickupPrompt(h)
+return promptOf(h)?null:u}function HND_line(h,u){const text=typeof u.text==="function"?u.text(h,u):u.text||"",verb=typeof u.verb==="function"?u.verb(h,u):u.verb||null
+if(!useDoes(u))return[text,null]
+return[u.hold&&!u.press&&!u.raise&&game.time-(h.HND_early===undefined?-9:h.HND_early)<HND_K.hint?TX("use.hold",{what:text}):"{key:interact} "+text,verb]}function HND_say(h,text,verb,fn){if(HND_hand(h))heroPrompt(h,text,verb,fn||null)
+if(h.bot&&fn){const I=heroInput(h)
+if(I.pressed("interact")){I.consume("interact")
+fn()}}}function HND_begin(h,u){if(useGone(u)||!useCan(u,h))return false
+const o=typeof u.hold==="function"?u.hold(h,u):u.hold,was=h.act
+if(!o&&!u.press)return false
+const press=()=>asWorld(()=>u.press(h,u),u),tell=what=>BUS.emit("use",{h:h,u:u,what:what}),stop=()=>tell("stop"),still=fn=>()=>!useGone(u)&&useCan(u,h)&&useHeld(u,h)?fn():stop()
+h.HND_key=u
+if(!u.raise)MOV.applied=true
+if(!o){if(press()===false)return false
+tell("begin")}else{tell("begin")
+if(!u.press)holdUse(h,u,o)
+else tapOrHold(h,{beat:Object.assign({face:HND_way(h,u)},u.beat),say:HND_line(h,u),act:Object.assign({toUse:u},o.tough?HND_TOUGH:null),tap:still(press),hold:still(()=>holdUse(h,u,o)),stop:stop})}if(useAt(h)===u)HND_take(u,h)
+h.HND_did=[u,h.act!==was?h.act:null]
+return true}const HND_TOUGH=Object.freeze({frail:false,interrupt:false})
+const HND_way=(h,u)=>{const[x,y]=useSpot(u)
+return Math.hypot(x-h.x,y-h.y)>1?Math.atan2(y-h.y,x-h.x):h.facing}
+function holdUse(h,u,o={}){const secs=Math.max(.05,o.secs||1),pose=o.rig||HND_KNEEL,bare=o.bare?{bare:true}:null,dress=k=>{const r=typeof pose==="function"?pose(h,u,k):pose
+return bare?Object.assign({},r,bare):r}
+const call=(fn,...a)=>{if(fn)asWorld(()=>fn(h,u,...a),u)},tell=what=>BUS.emit("use",{h:h,u:u,what:what})
+u.back=o.keep?o.back||0:0
+h.HND_key=u
+const act=startAction(h,Object.assign({name:"HND_hold",atUse:u,k:o.keep?u.at:0,keep:!!o.keep,over:false,cancel:"skill",frail:true,moveK:0,face:HND_way(h,u),rig:dress(o.keep?u.at:0),sound:o.sound,ring:o.ring,use:()=>HND_line(h,u),update(dt){if(this.over)return false
+this.t+=dt
+const down=useDown(h),near=!useGone(u)&&useMine(u,h)&&useHeld(u,h)&&!uiBusy(h)&&(!o.can||!!o.can(h,u))
+if(!near){h.HND_key=null
+return false}if(!(down||this.t<HND_K.least||h.net&&!h.bot&&this.k>1-HND_K.lend/secs))return false
+this.k=Math.min(1,this.k+dt/secs)
+if(this.k>1-1e-9)this.k=1
+if(o.keep)u.at=this.k
+this.rig=dress(this.k)
+call(o.tick,this.k,dt)
+if(h.act!==this)return true
+if(this.k<1)return true
+if(o.again){this.k=0
+if(o.keep)u.at=0}else{this.over=true
+h.HND_key=null}tell("done")
+call(o.done)
+return h.act!==this||!this.over},end(){if(bare)MOV_sheathe(h,this,false)
+if(this.over)return
+if(this.t<Math.min(.5,.35*secs)&&!useDown(h))h.HND_early=game.time
+this.over=true
+if(o.keep)u.NET_own=game.time+.5
+tell("stop")
+call(o.stop)}},o.tough?HND_TOUGH:null,o.act))
+HND_take(u,h)
+if(bare)MOV_sheathe(h,act,true)
+tell("hold")
+return act}const HND_said=h=>{const s=promptOf(h)
+return s?[s,heroSeat(h)?h.prompt.verb:UI.promptVerb]:null}
+function tapOrHold(h,o){const B=Object.assign({secs:.17,rig:{pose:"crouch"},face:undefined},o.beat),dress=k=>typeof B.rig==="function"?B.rig(k,h):B.rig,said=o.say||HND_said(h)
+let up=false,wait=0
+h.NET_way=undefined
+return startAction(h,Object.assign({name:"HND_beat",cancel:true,frail:true,moveK:0,face:B.face,over:false,rig:dress(0),use:()=>said,update(dt){this.t+=dt
+if(!useDown(h))up=true
+const k=Math.min(1,this.t/B.secs)
+this.rig=dress(k)
+if(B.update&&B.update(dt,k,this)===false)return false
+if(h.act!==this)return true
+if(k<1)return true
+let held=!up
+if(ED.net==="host"&&h.net&&!h.bot){if(h.NET_way===undefined&&(wait+=dt)<.35)return true
+if(h.NET_way!==undefined)held=!!h.NET_way}else if(ED.net==="client")netDid("way",h,h.aim,[held?1:0])
+this.over=true
+const fn=held?o.hold:o.tap
+if(fn)fn(h)
+return h.act!==this},end(){if(this.over)return
+this.over=true
+if(o.stop)o.stop(h)}},o.act))}BUS.on("hurt",e=>{const a=e.tgt&&e.tgt.act
+if(a&&a.frail)endAction(e.tgt)},"global")
+function asWorld(fn,u){if(!ED.net)return fn()
+if(ED.net!=="client"||!u)return netAs(null,fn)
+if(u.thing)u.thing.NET_own=game.time+.8
+const was=u.dead,r=netAs(null,fn)
+if(u.dead&&!was)u.NET_mine=game.time
+return r}BUS.on("draw",({r:r})=>{if(UI_bare())return
+for(const h of ED.heroes){const a=h.act,u=a&&a.atUse
+if(!u||!(a.k>0)||a.ring===0)continue
+const[x,y]=useSpot(u),b=u.of||u.thing
+if(!r.visible(x,y,0,30,30,30))continue
+const R0=a.ring||(b?(b.r||5)+5:11)
+r.decal(()=>{r.groundArc(x,y,R0,R0+3.5,-Math.PI/2,-Math.PI/2+TAU*clamp(a.k,0,1),"#fff2c4",.95)
+r.groundRing(x,y,R0+4,ED.heroes.length>1?seatColor(h):"#d8c8a0",.7)},{emissive:.7})}},"global")
+function HND_flood(open,W,s){const n=open.length,on=new Uint8Array(n),q=new Int32Array(n)
+if(s<0||s>=n||!open[s])return on
+let a=0,b=0
+on[s]=1
+q[b++]=s
+while(a<b){const c=q[a++],x=c%W
+for(const j of[x<W-1?c+1:-1,x>0?c-1:-1,c+W,c-W])if(j>=0&&j<n&&open[j]&&!on[j]){on[j]=1
+q[b++]=j}}return on}function HND_round(was,now,W,i){const q=[i],seen=new Set(q),out=[]
+for(let k=0;k<q.length;k++){const c=q[k],x=c%W
+for(const j of[x<W-1?c+1:-1,x>0?c-1:-1,c+W,c-W])if(j>=0&&j<now.length&&!seen.has(j)){seen.add(j)
+if(now[j])out.push(j)
+else if(was[j])q.push(j)}}return out}const HND_stops=(tag,block)=>block===undefined?tag==="pit"||tag==="deep":!!block
+function tryFloor(L0,cells,o={}){const m=L0.map,W=m.w,n=W*m.h,was=new Uint8Array(n),now=new Uint8Array(n),at=p=>p?Math.floor(p.y/T16)*W+Math.floor(p.x/T16):-1
+for(let i=0;i<n;i++)was[i]=now[i]=m.cells[i]===0&&!m.blocked[i]?1:0
+for(const c of cells){const i=c.cy*W+c.cx
+if(c.cx<0||c.cy<0||c.cx>=W||c.cy>=m.h)continue
+const wall=c.wall===undefined?m.cells[i]:c.wall
+now[i]=wall===0&&!(c.tag===undefined&&c.block===undefined?m.blocked[i]:HND_stops(c.tag===undefined?m.floorTags&&m.floorTags[i]:c.tag,c.block))?1:0}const from=at(L0.start),a=HND_flood(was,W,from),b=HND_flood(now,W,from),lost=i=>i>=0&&a[i]&&!b[i]
+if(L0.exit&&lost(at(L0.exit)))return"way"
+for(const h of ED.heroes){const i=at(h),safe=h.MOV_safe&&h.MOV_safeL===L0?at({x:h.MOV_safe[0],y:h.MOV_safe[1]}):-1
+if((now[i]?[i]:was[i]?HND_round(was,now,W,i):now[safe]?[safe]:[]).some(lost))return"hero"}if(o.rooms)for(const r0 of L0.rooms.concat(L0.rooms.extra||[])){let k0=0,k1=0
+for(let y=r0.y;y<r0.y+r0.h;y++)for(let x=r0.x;x<r0.x+r0.w;x++){const i=y*W+x
+if(a[i])k0++
+if(b[i])k1++}if(k0&&!k1)return"room"}return null}function changeFloor(L0,cells,o={}){HND.why=null
+if(!L0||!L0.map||ED.net==="client"&&!HND.placing&&!HND.told)return false
+if(!o.force&&!HND.told&&(HND.why=tryFloor(L0,cells,o)))return false
+const m=L0.map,W=m.w,paint=o.paint!==false,put=[]
+if(!m.floorTags)m.floorTags=new Array(W*m.h).fill(null)
+for(const c of cells)if(c.cx>=0&&c.cy>=0&&c.cx<W&&c.cy<m.h){const i=c.cy*W+c.cx,tag=c.tag===undefined?m.floorTags[i]:c.tag
+put.push([c,i,tag,c.tag===undefined&&c.block===undefined?!!m.blocked[i]:HND_stops(tag,c.block)])
+if(tag==="span")HND_span(L0)}const deep=paint?WLD_mass(L0):null,fell=new Set(put.filter(([,,tag,block])=>tag==="pit"&&block).map(p=>p[1]))
+for(const[c,i,tag,block]of put){if(c.wall!==undefined&&m.cells[i]!==c.wall)m.set(c.cx,c.cy,c.wall)
+if(!paint){m.floorTags[i]=tag
+m.block(c.cx,c.cy,block)}else if(tag!==m.floorTags[i]||block!==!!m.blocked[i])m.setFloor(c.cx,c.cy,tag,block)}if(paint){WLD_stale(L0)
+for(const i of WLD_under(L0,put.map(p=>p[1]),deep))m.setFloor(i%W,i/W|0,m.floorTags[i],!!m.blocked[i])}if(fell.size)for(const u of ED.foes)if(u.alive&&!u.canFly&&!u.boss&&!((u.z||0)>2)&&fell.has(Math.floor(u.y/T16)*W+Math.floor(u.x/T16)))u.kbT=Math.max(u.kbT||0,.1)
+HND_bare(L0,put)
+L0.seenV=(L0.seenV||0)+1
+BUS.emit("floor",{L:L0,cells:cells})
+return true}const HND_void=tag=>tag==="pit"||tag==="span"
+function HND_span(L0){const m=L0.map
+if(m.HND_span)return
+m.HND_span=true
+const tex=m.floorTex
+m.floorTex=(x,y,tag,v)=>tex(x,y,tag==="span"?"pit":tag,v)}function HND_bare(L0,put){const gone=new Set(put.filter(([,i,tag,block])=>L0.map.cells[i]!==0||block&&tag!=="span"||tag==="lava").map(p=>p[1])),on=o=>gone.has(Math.floor(o.y/T16)*L0.map.w+Math.floor(o.x/T16))
+if(!gone.size)return
+for(const p of L0.props)if(!(p.z>0)&&on(p))p.hidden=true
+L0.torches=L0.torches.filter(b=>!on(b))
+for(const t of L0.things)if(t.kind==="deco"&&!t.overVoid&&on(t))t.dead=true}const HND_FILED={things:{},mechs:{},makers:{},draws:{},allies:{},alone:{},did:{}}
+function netFile(o){if(HND.shut)throw new Error("EMBERDEEP: netFile is called as a part loads (98-net.js has folded in what was filed)")
+for(const k of Object.keys(o)){const F=HND_FILED[k]
+if(!F)throw new Error('EMBERDEEP: netFile knows no "'+k+'" ('+Object.keys(HND_FILED).join(", ")+")")
+for(const id of Object.keys(o[k])){if(Object.hasOwn(F,id))E.warn("ed:file:"+k+id,"EMBERDEEP: "+k+' "'+id+'" is filed twice for a shared world (the last one wins)')
+F[id]=o[k][id]}}}const HND_tools={HND:HND,K:HND_K,def:def,addUse:addUse,addThing:(L0,t)=>addThing(L0,t),useOf:useOf,useDown:useDown,useGap:useGap,useCan:useCan,inFight:inFight,begin:HND_begin,holdUse:holdUse,tapOrHold:tapOrHold,mayPlace:mayPlace,changeFloor:changeFloor,tryFloor:tryFloor,filed:HND_FILED,uses:()=>ED.L&&ED.L.HND?ED.L.HND.uses:[],log:()=>ED.L&&ED.L.HND&&ED.L.HND.log||[]}
+const CHARACTERS=REG.characters
 const characterId=id=>Object.hasOwn(CHARACTERS,id)?id:"wanderer"
 const CHAR={wanted:qs.get("character")||E.store.get("ed:character","wanderer"),chosen:null,preview:null,get selected(){return this.chosen||characterId(this.wanted)},set selected(id){this.chosen=characterId(id)}}
 const characterOf=h=>CHARACTERS[characterId(h&&h.character)]
@@ -37887,7 +38139,8 @@ h.smear=w&&w.look&&w.look.smear||EL(lk.el).smear}function startAction(h,act){if(
 act.t=0
 h.act=act
 return act}function endAction(h){if(h.act&&h.act.end)h.act.end(false)
-h.act=null}function gainXp(h,n){if(!h.alive)return
+h.act=null}const actPlaced=a=>!!a&&(a.collide===false||!!a.placed)
+function gainXp(h,n){if(!h.alive)return
 n*=(1+(h.stats.xpGain||0)/100)*DIFF.xp
 h.xp+=n
 let up=0
@@ -37937,7 +38190,7 @@ BUS.emit("hurt",{tgt:h,hit:hit,dmg:hit.dmg})}function knockDown(h,t=.45){if(h.ac
 const f=h.hitA!==undefined?h.hitA:h.facing
 h.facing=f
 let up=null,z=0,vz=MOV_hop(h)
-startAction(h,{name:"down",cancel:false,moveK:0,face:f,z:0,rig:{down:1},update(dt){this.t+=dt
+startAction(h,{name:"down",felled:true,cancel:false,moveK:0,face:f,z:0,rig:{down:1},update(dt){this.t+=dt
 this.cancel=this.t>=t*.6
 h.inv=Math.max(h.inv,.2)
 if(vz||z>0){vz-=520*TUNE.gravity*dt
@@ -39353,7 +39606,7 @@ h.exeCur=null}}BUS.on("draw",e=>{for(const h of ED.heroes){const t=h.exeCur
 if(!t||!t.m.alive||t.m.exeBy||UI_bare())continue
 const m=t.m
 e.r.marker(m.x,m.y,(m.z||0)+(m.head||28)*(m.scale||1)+4,{color:t.kind==="silent"?"#8fe3ff":"#ff8a4a",offscreen:false})}})
-const MOV={off:qs.get("moves")==="off",applied:false,flying:[],dropped:null,tossing:false,tossKills:0,refused:0,alpha:h=>MOV_alpha(h),lift:(h,k)=>MOV_lift(h,k),canals:()=>MOV_canals(ED.L),swim:h=>MOV_swim(h),ropes:()=>(ED.L&&ED.L.MOV||{}).ropes||[],cables:()=>(ED.L&&ED.L.MOV||{}).cables||[],swing:(h,R0)=>MOV_swing(h,R0),ride:(h,C)=>MOV_ride(h,C),noPlace:false,stage(name,way){const h=ED.hero,L0=ED.L
+const MOV={off:qs.get("moves")==="off",applied:false,flying:[],dropped:null,tossing:false,tossKills:0,refused:0,alpha:h=>MOV_alpha(h),lift:(h,k)=>MOV_lift(h,k),canals:()=>MOV_canals(ED.L),swim:h=>MOV_swim(h),ropes:()=>(ED.L&&ED.L.MOV||{}).ropes||[],cables:()=>(ED.L&&ED.L.MOV||{}).cables||[],swing:(h,R0)=>MOV_swing(h,R0),ride:(h,C)=>MOV_ride(h,C),noPlace:qs.get("place")==="off",stage(name,way){const h=ED.hero,L0=ED.L
 if(!h||!h.alive||h.dead||!L0||!L0.map)return false
 if(name==="pant"){if(h.act)endAction(h)
 h.dodges=0
@@ -39610,7 +39863,7 @@ k.solid=false
 k.hittable=false
 k.hidden=true
 const K=MOV_KEG,ang=Math.atan2(k.y-h.y,k.x-h.x),d0=clamp(Math.hypot(k.x-h.x,k.y-h.y),h.r+2,16),up=(h.head||26)+4
-return!!startAction(h,{name:"MOV_carry",keg:k,kx:k.x,ky:k.y,cancel:true,moveK:0,face:ang,toss:-1,lift:0,out:false,throwAt:null,rig:{hold:[d0,0,K.hw,K.th]},update(dt){this.t+=dt
+return!!startAction(h,{name:"MOV_carry",keg:k,holds:k,slots:true,aims:()=>MOV_aim(h),kx:k.x,ky:k.y,cancel:true,moveK:0,face:ang,toss:-1,lift:0,out:false,throwAt:null,rig:{hold:[d0,0,K.hw,K.th]},use(){return this.toss<0&&this.t>=K.lift&&!this.throwAt?["{key:interact} "+TX("move.prompt.throw"),TX("move.verb.throw"),()=>{this.throwAt=MOV_aim(h)}]:null},update(dt){this.t+=dt
 if(h.potionT>0&&this.toss<0)return false
 if(this.toss<0){const e=this.lift=E.ease.inOut(clamp((this.t-K.grab)/(K.lift-K.grab),0,1)),up0=this.t<K.lift
 this.moveK=up0?0:TUNE.carrySpeed
@@ -39625,10 +39878,10 @@ this.face=Math.atan2(this.at[1]-h.y,this.at[0]-h.x)}}if(this.toss>=0){this.toss=
 this.rig={hold:[.5,up,K.hw,K.th],toss:this.toss}
 if(!this.out&&this.toss>=K.out){this.out=true
 MOV_fly(h,this.keg,this.at)
-this.keg=null}if(this.toss>=1)return false}if(this.keg){const p=this.t<K.grab?[this.kx,this.ky]:MOV_kegAt(h.rig,this.rig,h.head)
+this.keg=this.holds=null}if(this.toss>=1)return false}if(this.keg){const p=this.t<K.grab?[this.kx,this.ky]:MOV_kegAt(h.rig,this.rig,h.head)
 this.keg.x=p[0]
 this.keg.y=p[1]}return true},end(){if(this.keg)MOV_setDown(h,this.keg)
-this.keg=null},draw(r){if(this.keg)MOV_drawHeld(r,h,this)}})}function MOV_setDown(h,k){if(!k||k.dead)return
+this.keg=this.holds=null},draw(r){if(this.keg)MOV_drawHeld(r,h,this)}})}function MOV_setDown(h,k){if(!k||k.dead)return
 const L0=ED.L
 k.heldBy=null
 k.MOV_fly=false
@@ -39732,8 +39985,7 @@ if(!(h.act&&h.act.collide===false)&&m.walkable(Math.floor(h.x/T),Math.floor(h.y/
 MOV.applied=true
 return s}function MOV_room(L0,x,y,f){const c=Math.cos(f),s=Math.sin(f),near=k=>{for(let d=4;d<=26;d++)if(!MOV_deep(L0,x+c*d*k,y+s*d*k))return d
 return undefined}
-return[near(1),near(-1)]}const MOV_OWN=new Set(["MOV_swim","MOV_hang","MOV_rope","MOV_cable"]),MOV_FLY=new Set(["MKB_launch","dropin"])
-const MOV_WATER=["#bfe8ff","#e0f4ff","#5ab0e8"]
+return[near(1),near(-1)]}const MOV_WATER=["#bfe8ff","#e0f4ff","#5ab0e8"]
 let MOV_noT=-9,MOV_inT=-9
 function MOV_splash(h,k){P.ring(h.x,h.y,2,8+10*k,MOV_WATER[0],.4)
 if(Math.abs(game.time-MOV_inT)<.4)return
@@ -39741,10 +39993,10 @@ MOV_inT=game.time
 P.bits(h.x,h.y,1,Math.round(7*k),MOV_WATER)
 sfx("bloop",{vol:.35+.65*k,pitch:k<1?1.35:1})}function MOV_swim(h){if(MOV.off||!h||!h.alive||h.dead||!MOV_deep(ED.L,h.x,h.y))return false
 MOV.applied=true
-const thrown=!!(h.act&&h.act.name==="down"),wake=!(h.rig instanceof E.Humanoid)
+const thrown=!!(h.act&&h.act.felled),wake=!(h.rig instanceof E.Humanoid)
 h.vx*=.6
 h.vy*=.6
-const act=startAction(h,{name:"MOV_swim",cancel:false,interrupt:false,noDown:true,noShadow:true,quiet:true,moveK:1,face:h.facing,stroke:0,wakeT:0,rig:{swim:true,afloat:true,stroke:0,room:MOV_room(ED.L,h.x,h.y,h.facing)},update(dt){this.t+=dt
+const act=startAction(h,{name:"MOV_swim",swims:true,cancel:false,interrupt:false,noDown:true,noShadow:true,quiet:true,moveK:1,face:h.facing,stroke:0,wakeT:0,rig:{swim:true,afloat:true,stroke:0,room:MOV_room(ED.L,h.x,h.y,h.facing)},update(dt){this.t+=dt
 if(h.slotQ||h.dodgeQ>0){h.slotQ=null
 h.dodgeQ=0
 if(!h.bot&&game.time-MOV_noT>=1){MOV_noT=game.time
@@ -39771,7 +40023,7 @@ h.MOV_safeL=L0}h.MOV_safe[0]=h.x
 h.MOV_safe[1]=h.y}if(MOV_wet(L0)===m)return
 if(!MOV.applied&&!(h.z>2)){const r=h.r||4.5
 for(let cy=Math.floor((h.y-r)/T);cy<=Math.floor((h.y+r)/T);cy++)for(let cx=Math.floor((h.x-r)/T);cx<=Math.floor((h.x+r)/T);cx++)if(MOV_deep(L0,(cx+.5)*T,(cy+.5)*T)&&Math.hypot(h.x-clamp(h.x,cx*T,cx*T+T),h.y-clamp(h.y,cy*T,cy*T+T))<r)MOV.applied=true}const a=h.act
-if(h.z<1&&h.dodgeT<=0&&!(a&&(MOV_OWN.has(a.name)||MOV_FLY.has(a.name)))&&MOV_deep(L0,h.x,h.y)&&MOV_swim(h)&&!h.bot&&!heroSeat(h))tip("swim",CAPS(TX("tip.swim.water")),MOV_WATER[0])}function MOV_canals(L0){const m=L0&&L0.map
+if(h.z<1&&h.dodgeT<=0&&!(a&&(a.swims||actPlaced(a)))&&MOV_deep(L0,h.x,h.y)&&MOV_swim(h)&&!h.bot&&!heroSeat(h))tip("swim",CAPS(TX("tip.swim.water")),MOV_WATER[0])}function MOV_canals(L0){const m=L0&&L0.map
 if(!m||!m.floorTags||!m.walkable)return[]
 const C=L0.MOV_cn
 if(C&&C.src===m&&C.v===m.version)return C.list
@@ -39808,7 +40060,7 @@ collideUnit(p)
 if(Math.hypot(p.x-x0,p.y-y0)<.01)break}const d=Math.hypot(p.x-x,p.y-y)
 return d>=.5&&d<=MOV_LIP.far&&botWalkable(L0,p.x,p.y)?{x:p.x,y:p.y}:null}function MOV_catch(h){const L0=ED.L,a=h.act
 if(MOV.off||!h.alive||h.dead||h.dodgeT>0||h.z>2.2||!L0||!L0.mkaPit||!MOV_pit(L0,h.x,h.y)||ED.mode!=="level"&&ED.mode!=="proving")return false
-if(a&&a.cancel===false&&a.name!=="down")return false
+if(a&&a.cancel===false&&!a.felled)return false
 const to=MOV_ashore(L0,h.x,h.y,h.r||4.5)
 return!!to&&MOV_hang(h,to)}function MOV_lip(L0,to,x,y){const T=L0.map.T||16,dx=x-to.x,dy=y-to.y,l=Math.hypot(dx,dy)||1
 let px0=to.x,py0=to.y
@@ -39825,7 +40077,7 @@ const depth=Math.max((h.head||26)*(chin?K.chin:K.full),o?(o.hipZ+o.torso+1)*o.si
 MOV.applied=true
 h.inv=Math.max(h.inv,.15)
 let part="over",t=0,climb=null,away=0,fresh=false
-startAction(h,{name:"MOV_hang",cancel:false,interrupt:false,noDown:true,noShadow:true,quiet:true,collide:false,moveK:0,face:face,z:z0,to:to,lip:E0,depth:depth,done:false,letgo:false,alpha:undefined,rig:{air:true,hang:false,hangZ:0},update(dt){this.t+=dt
+const act=startAction(h,{name:"MOV_hang",slots:true,cancel:false,interrupt:false,noDown:true,noShadow:true,quiet:true,collide:false,moveK:0,face:face,z:z0,to:to,lip:E0,depth:depth,done:false,letgo:false,alpha:undefined,rig:{air:true,hang:false,hangZ:0},update(dt){this.t+=dt
 t+=dt
 MOV_hold(h)
 this.part=part
@@ -39886,7 +40138,7 @@ h.x=to.x
 h.y=to.y
 h.z=this.z=0}h.drawExtra=undefined
 MOV_sheathe(h,this,false)}})
-h.drawExtra=(g,ox,oy,view)=>{if(h.z<0&&h.act&&h.act.name==="MOV_hang")MOV_hideUnder(g,ox,oy,view,h.x,h.y,MOV_drawZ(h,view),nx,ny)}
+h.drawExtra=(g,ox,oy,view)=>{if(h.z<0&&h.act===act)MOV_hideUnder(g,ox,oy,view,h.x,h.y,MOV_drawZ(h,view),nx,ny)}
 if(!h.bot)MOV_tip(h,"ledge",TX("tip.ledge.hang"))
 return true}const MOV_tall=view=>view.bz?E.charView(view).bz/view.bz:1
 const MOV_drawZ=(h,view)=>{if(h.holdZ!==undefined&&h.holdK>0){const k=h.holdK*h.holdK*(3-2*h.holdK)
@@ -39930,7 +40182,7 @@ D[j]=D[c]+1
 q[b++]=j}}return D}}}function MOV_clear(L0,cx,cy,R0){const m=L0.map,T=m.T||16
 if(!m.walkable(cx,cy))return false
 const tag=m.floorTags?m.floorTags[cy*m.w+cx]:null
-if(tag==="rail"||tag==="bridge"||tag==="lava")return false
+if(tag==="rail"||tag==="bridge"||tag==="span"||tag==="lava")return false
 const x=(cx+.5)*T,y=(cy+.5)*T,near=(p,d)=>Math.abs(p.x-x)<d&&Math.abs(p.y-y)<d
 return!(L0.torches||[]).some(b=>near(b,20))&&!L0.things.some(t=>!t.dead&&!t.mark&&near(t,(t.kind==="ward"?6:t.r||5)+12))&&!(L0.props||[]).some(p=>near(p,10))&&!(L0.runes||[]).some(q=>Math.hypot(q.x-x,q.y-y)<Math.max(R0,q.r+6))}function MOV_place(L0){if(L0.MOV)return L0.MOV
 const V=L0.MOV={ropes:[],cables:[]}
@@ -39940,7 +40192,7 @@ if(M.includes("chasm"))MOV_ropes(L0,R,V.ropes)
 if(M.includes("launch"))MOV_cables(L0,R,V.cables)
 return V}function MOV_rims(L0,dS){const m=L0.map,W=m.w,T=m.T||16,out=[],M=MOV_read(L0),pit=(x,y)=>M.pit((x+.5)*T,(y+.5)*T)
 for(let y=1;y<m.h-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x
-if(dS[i]>=0&&m.floorTags[i]!=="bridge"&&(pit(x+1,y)||pit(x-1,y)||pit(x,y+1)||pit(x,y-1)))out.push([x,y,i])}return out}function MOV_ropes(L0,R,out){const m=L0.map,W=m.w,T=m.T||16,K=MOV_ROPE,dS=MKB_bfs(L0,L0.start.x,L0.start.y),dE=MKB_bfs(L0,L0.exit.x,L0.exit.y),all=dS[Math.floor(L0.exit.y/T)*W+Math.floor(L0.exit.x/T)],list=[]
+if(dS[i]>=0&&m.floorTags[i]!=="bridge"&&m.floorTags[i]!=="span"&&(pit(x+1,y)||pit(x-1,y)||pit(x,y+1)||pit(x,y-1)))out.push([x,y,i])}return out}function MOV_ropes(L0,R,out){const m=L0.map,W=m.w,T=m.T||16,K=MOV_ROPE,dS=MKB_bfs(L0,L0.start.x,L0.start.y),dE=MKB_bfs(L0,L0.exit.x,L0.exit.y),all=dS[Math.floor(L0.exit.y/T)*W+Math.floor(L0.exit.x/T)],list=[]
 const arena=(x,y)=>L0.rooms.some(r=>r.kind==="arena"&&x>=r.x-1&&x<=r.x+r.w&&y>=r.y-1&&y<=r.y+r.h),rims=MOV_rims(L0,dS).filter(([x,y])=>!arena(x,y)&&MOV_clear(L0,x,y,K.rune))
 for(let i=0;i<rims.length;i++){let D=null
 const[ax,ay,a]=rims[i]
@@ -39971,7 +40223,7 @@ if(botWalkable(L0,p[0],p[1])&&!MOV_held(L0,p))return p}return null}const MOV_hel
 L0.map.collide(q)
 return Math.hypot(q.x-p[0],q.y-p[1])>.1||MOV_solidAt(L0,p[0],p[1],6)}
 function MOV_cables(L0,R,out){const m=L0.map,W=m.w,H=m.h,T=m.T||16,K=MOV_CABLE,dS=MKB_bfs(L0,L0.start.x,L0.start.y),dE=MKB_bfs(L0,L0.exit.x,L0.exit.y),isle=new Int32Array(W*H),rims=MOV_rims(L0,dS),list=[]
-const land=i=>dS[i]>=0&&m.floorTags[i]!=="bridge",all=dS[Math.floor(L0.exit.y/T)*W+Math.floor(L0.exit.x/T)]
+const land=i=>dS[i]>=0&&m.floorTags[i]!=="bridge"&&m.floorTags[i]!=="span",all=dS[Math.floor(L0.exit.y/T)*W+Math.floor(L0.exit.x/T)]
 let n=0
 for(let s=0;s<W*H;s++){if(isle[s]||!land(s))continue
 const q=[s]
@@ -40144,9 +40396,14 @@ if(Math.abs(R0.th)<.004&&Math.abs(R0.w)<.02)R0.th=R0.w=0}for(const C of L0.MOV.c
 function MOV_near(h){const V=ED.L&&ED.L.MOV
 if(!V||MOV.off)return null
 const d=p=>Math.hypot(p[0]-h.x,p[1]-h.y)
-for(const R0 of V.ropes)if(!R0.busy&&!(R0.rest>0)&&Math.min(d(R0.a),d(R0.b))<MOV_ROPE.near)return{rope:R0}
-for(const C of V.cables)if(!C.busy&&!(C.at>0)&&d(C.a)<MOV_CABLE.near)return{line:C}
-return null}const MOV_told=new Set
+for(const R0 of V.ropes)if(MOV_ropeFree(R0)&&Math.min(d(R0.a),d(R0.b))<MOV_ROPE.near)return{rope:R0}
+for(const C of V.cables)if(MOV_lineFree(C)&&d(C.a)<MOV_CABLE.near)return{line:C}
+return null}const MOV_ropeFree=R0=>!R0.busy&&!(R0.rest>0)&&!R0.dead,MOV_lineFree=C=>!C.busy&&!(C.at>0)&&!C.dead
+function MOV_useNear(h){const k=heroFree(h)?MOV_kegNear(h):null,n=k||!heroFree(h)?null:MOV_near(h)
+return k?MOV_kegUse(k):n?n.rope?MOV_ropeUse(n.rope):MOV_lineUse(n.line):null}function MOV_kegUse(k){return k.MOV_use||(k.MOV_use=HND_use({id:"lift",thing:k,fight:true,text:TX("move.prompt.lift"),verb:TX("move.verb.lift"),tip:["keg",TX("tip.keg.carry"),"#ffd36a"],can:()=>MOV_kegFree(k),press:h=>MOV_lift(h,k),near:(h,more)=>{const d=Math.hypot(k.x-h.x,k.y-h.y)
+return d<h.r+k.r+8+more?d:null}}))}function MOV_ropeUse(R0){return R0.use||(R0.use=HND_use({ref:"r"+ED.L.MOV.ropes.indexOf(R0),x:R0.a[0],y:R0.a[1],fight:true,text:TX("move.prompt.swing"),verb:TX("move.verb.swing"),tip:["rope",TX("tip.rope.swing")],can:()=>MOV_ropeFree(R0),press:h=>MOV_swing(h,R0),near:(h,more)=>{const d=Math.min(Math.hypot(R0.a[0]-h.x,R0.a[1]-h.y),Math.hypot(R0.b[0]-h.x,R0.b[1]-h.y))
+return d<MOV_ROPE.near+more?d:null}}))}function MOV_lineUse(C){return C.use||(C.use=HND_use({ref:"l"+ED.L.MOV.cables.indexOf(C),x:C.a[0],y:C.a[1],fight:true,text:TX("move.prompt.ride"),verb:TX("move.verb.ride"),tip:["cable",TX("tip.cable.ride")],can:()=>MOV_lineFree(C),press:h=>MOV_ride(h,C),near:(h,more)=>{const d=Math.hypot(C.a[0]-h.x,C.a[1]-h.y)
+return d<MOV_CABLE.near+more?d:null}}))}const MOV_told=new Set
 function MOV_tip(h,id,text,color="#bff6ff"){if(heroSeat(h)||MOV_told.has(id))return
 MOV_told.add(id)
 tip(id,CAPS(text),color)}function MOV_drawRope(R0,r,h){const K=MOV_ROPE,tl=MOV_tall(r.view),th=MOV_ropeTh(R0),L1=R0.grip||R0.H-K.end,sn=Math.sin(th),cs=Math.cos(th),at=s=>[R0.mx+R0.dx*sn*s,R0.my+R0.dy*sn*s,R0.H-cs*s]
@@ -40200,37 +40457,21 @@ px.line(g,m[0],m[1],k[0],k[1],"#3a3440",Math.max(1,Math.round(zm)))
 px.line(g,k[0],k[1],l[0],l[1],"#3a3440")
 px.rect(g,l[0]-1.6*zm,l[1],3.2*zm,3.6*zm,"#3a2c20")
 px.rect(g,l[0]-.9*zm,l[1]+.8*zm,1.8*zm,2*zm,"#ffe0a0")}},{solid:true})
-if(high)L.add(t.x-c*4,t.y-s*4,t.top-14,46,.65+.06*Math.sin(game.time*5+t.x),{color:"#ffc070"})}BUS.on("step",e=>{if(MOV.off)return
-MOV_flights(e.dt)
-MOV_voidStep(ED.L,e.dt)
+if(high)L.add(t.x-c*4,t.y-s*4,t.top-14,46,.65+.06*Math.sin(game.time*5+t.x),{color:"#ffc070"})}BUS.on("step",e=>{if(!MOV.off){MOV_flights(e.dt)
+MOV_voidStep(ED.L,e.dt)}useStep(ED.L,e.dt)
 for(const h of ED.heroes)MOV_heroStep(h)},"global")
-function MOV_heroStep(h){if(!h.alive||h.dead)return
-MOV_rolledOff(h)
-MOV_waters(h)
-if(ED.mode!=="level"||promptOf(h)||uiBusy(h))return
-if(h.bot){botKeg(h)
-botRope(h)
-return}const a=h.act
-if(a&&a.name==="MOV_carry"){if(a.toss<0&&a.t>=MOV_KEG.lift&&!a.throwAt)heroPrompt(h,"{key:interact} "+TX("move.prompt.throw"),TX("move.verb.throw"),()=>{a.throwAt=MOV_aim(h)})
-return}if(!heroFree(h))return
-const k=MOV_kegNear(h),n=k?null:MOV_near(h)
-if(!k&&!n)return
-pickupPrompt(h)
-if(promptOf(h))return
-if(n){if(n.rope){MOV_tip(h,"rope",TX("tip.rope.swing"))
-heroPrompt(h,"{key:interact} "+TX("move.prompt.swing"),TX("move.verb.swing"),()=>MOV_swing(h,n.rope))}else{MOV_tip(h,"cable",TX("tip.cable.ride"))
-heroPrompt(h,"{key:interact} "+TX("move.prompt.ride"),TX("move.verb.ride"),()=>MOV_ride(h,n.line))}return}MOV_tip(h,"keg",TX("tip.keg.carry"),"#ffd36a")
-heroPrompt(h,"{key:interact} "+TX("move.prompt.lift"),TX("move.verb.lift"),()=>MOV_lift(h,k))}BUS.on("draw",e=>{if(MOV.off)return
+function MOV_heroStep(h){if(!MOV.off&&h.alive&&!h.dead){MOV_rolledOff(h)
+MOV_waters(h)}useOffer(h)}BUS.on("draw",e=>{if(MOV.off)return
 const r=e.r
 for(const h of viewHeroes(r))MOV_heroDraw(h,r)
 for(const f of MOV.flying)if(!f.k.dead)MOV_drawKeg(r,f.x,f.y,Math.max(0,f.z),f.k.v)
 const V=ED.L&&ED.L.MOV,H=viewHeroes(r)
-if(V){for(const R0 of V.ropes)MOV_drawRope(R0,r,MOV_byEnd(H,R0))
-for(const C of V.cables)MOV_drawCable(C,r,MOV_byEnd(H,C))}},"global")
+if(V){for(const R0 of V.ropes)if(!R0.dead||R0.busy)MOV_drawRope(R0,r,MOV_byEnd(H,R0))
+for(const C of V.cables)if(!C.dead||C.busy)MOV_drawCable(C,r,MOV_byEnd(H,C))}},"global")
 function MOV_byEnd(H,P){if(H.length<2)return H[0]
 const d=h=>Math.min(Math.hypot(h.x-P.a[0],h.y-P.a[1]),Math.hypot(h.x-P.b[0],h.y-P.b[1]))
 return H.reduce((b,h)=>d(h)<d(b)?h:b)}function MOV_heroDraw(h,r){const a=h&&h.act
-if(a&&a.name==="MOV_carry"&&!h.bot&&!h.dead&&ED.mode==="level"&&a.keg&&a.toss<0&&a.t>=MOV_KEG.lift&&!UI.hideHud){const[x,y]=MOV_landAt(h,a.throwAt||MOV_aim(h)),p=game.reduceMotion?1:1+.15*Math.sin(game.time*6)
+if(a&&a.keg&&!h.bot&&!h.dead&&ED.mode==="level"&&a.toss<0&&a.t>=MOV_KEG.lift&&!UI.hideHud){const[x,y]=MOV_landAt(h,a.throwAt||MOV_aim(h)),p=game.reduceMotion?1:1+.15*Math.sin(game.time*6)
 r.decal(()=>{r.groundRing(x,y,7*p,"#ffd36a",.75)
 r.groundRing(x,y,2.5,"#ffd36a",.55)},{emissive:.5})}if(h&&ED.mode==="gallery"&&h.rigState&&h.rigState.hold&&!(h.rigState.toss>=MOV_KEG.out)&&h.rig){const s=h.rigState,p=MOV_kegAt(h.rig,s,h.head),g=clamp(s.hold[1]/((h.head||26)+4)/.15,0,1),f=s.facing||0
 MOV_drawKeg(r,lerp(h.x+Math.cos(f)*s.hold[0],p[0],g),lerp(h.y+Math.sin(f)*s.hold[0],p[1],g),Math.max(0,p[2]*g),2)}}const MOV_DROP_FUSE=.25
@@ -40243,15 +40484,23 @@ BUS.on("kill",e=>{if(MOV.tossing&&e.tgt&&e.tgt.team==="foe")MOV.tossKills++},"gl
 BUS.on("levelStart",()=>{MOV.flying.length=0
 MOV.dropped=null
 MOV_told.clear()},"global")
-BUS.on("levelEnd",()=>{for(const h of ED.heroes)if(h.act&&(h.act.name==="MOV_carry"||h.act.collide===false))endAction(h)
-const L0=ED.L
+function MOV_leave(){for(const h of ED.heroes){if(h.act)endAction(h)
+h.HND_u=h.HND_key=null}const L0=ED.L
 for(const f of MOV.flying){const k=f.k
 if(!k||k.dead)continue
 k.MOV_fly=k.MOV_thrown=false
 k.hidden=false
 k.solid=k.hittable=true
 if(!L0||!L0.map||!botWalkable(L0,k.x,k.y))k.dead=true}MOV.flying.length=0
-MOV.dropped=null},"global")
+MOV.dropped=null}BUS.on("levelEnd",MOV_leave,"global")
+BUS.on("floor",({L:L0})=>{for(const k of L0.things)if(MOV_kegFree(k)){if(MOV_pit(L0,k.x,k.y))k.dead=true
+else if(L0.map.solidAt(k.x,k.y)){const q={x:k.x,y:k.y,r:k.r,z:0}
+L0.map.collide(q)
+k.x=q.x
+k.y=q.y}}const V=L0.MOV,on=p=>L0.map.walkable(Math.floor(p[0]/T16),Math.floor(p[1]/T16))
+if(!V)return
+for(const q of V.ropes.concat(V.cables))if(!q.dead&&!(on(q.a)&&on(q.b))){q.dead=true
+for(const t of L0.things)if((t.kind==="MOV_rope"||t.kind==="MOV_post")&&[q.a,q.b].some(p=>p[0]===t.x&&p[1]===t.y))t.dead=true}},"global")
 function skillCtx(h,id,slot){const S=REG.skills[id],s=h.stats,k=h.skills[id]||{}
 const w=h.gear&&h.gear.weapon,wel=S.el==="phys"&&(S.tags||[]).includes("attack")&&w&&w.el&&w.el!=="phys"?w.el:null,el=wel||S.el
 return{id:id,S:S,slot:slot,h:h,el:el,rank:skillRank(h,id),rune:k.rune||null,aim:h.aim,tx:h.tx,ty:h.ty,hit:(scale,o={})=>{const x=heroHit(h,scale,Object.assign({el:el,tags:S.tags,skill:id},o))
@@ -42114,7 +42363,7 @@ const hit=e.hit||{},ang=hit.ang!==undefined?hit.ang:hit.src?angTo(hit.src,h):0,v
 h.vx-=Math.cos(ang)*v*.8
 h.vy-=Math.sin(ang)*v*.8
 h.hurtT=Math.min(h.hurtT,.07)
-if(h.act&&h.act.name==="down"){endAction(h)
+if(h.act&&h.act.felled){endAction(h)
 h.inv=Math.max(h.inv,.3)
 P.ring(h.x,h.y,3,22,"#e8dcc8",.3)
 P.dust(h.x,h.y,0,10,{speed:60})
@@ -50894,7 +51143,7 @@ const MKA_cc=c=>(c+.5)*16
 const MKA_mass=u=>Math.pow(Math.max(1,u.mass||1),.8)
 const MKA_hit=(amount,el,o)=>Object.assign({src:ED.hero,amount:amount,el:el,kb:0,tags:["mechanic"]},o||{})
 function MKA_free(L0,cx,cy,o={}){const tg=MKA_tag(L0,cx,cy)
-if(!MKA_open(L0,cx,cy)||tg&&(!o.tagOk||tg==="rail"||tg==="bridge"||tg==="lava"))return false
+if(!MKA_open(L0,cx,cy)||tg&&(!o.tagOk||tg==="rail"||tg==="bridge"||tg==="span"||tg==="lava"))return false
 const x=MKA_cc(cx),y=MKA_cc(cy),near=(p,d)=>Math.abs(p.x-x)<d&&Math.abs(p.y-y)<d
 if(Math.hypot(x-L0.start.x,y-L0.start.y)<(o.start===undefined?64:o.start))return false
 if(Math.hypot(x-L0.exit.x,y-L0.exit.y)<(o.exit===undefined?48:o.exit))return false
@@ -50919,16 +51168,18 @@ if(!MKA_open(L0,X,Y))continue
 const qx=clamp(x,X*16+4,X*16+12),qy=clamp(y,Y*16+4,Y*16+12),d=Math.hypot(qx-x,qy-y)
 if(d<bd){bd=d
 best=[qx,qy]}}return best||[L0.start.x,L0.start.y]}const MKA_ir=(g,x,y,s)=>(a,b,w,h,c)=>px.rect(g,x+a*s,y+b*s,Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)),c)
-function MKA_prepPits(L0){const m=L0.map
+function MKA_prepPits(L0,some){const m=L0.map
 if(!m||!m.floorTags)return
 const T=m.floorTags,W=L0.w
 let n=0,sig=0
 for(let i=0;i<T.length;i++)if(T[i]==="pit"&&m.cells[i]===0){n++
 sig=(sig*31+i)%1000000007}if(n===(L0.mkaPit||0)&&sig===(L0._mkaSig||0))return
+const was=L0.mkaPit
 L0.mkaPit=n
 L0._mkaSig=sig
 L0.mkaPitVer=(L0.mkaPitVer||0)+1
-L0.mkaOwnVoid=n?MKA_ownVoid(L0):false
+if(some&&was&&n){L0.mkaGlows=L0.mkaGlows.filter(q=>MKA_pitAt(L0,q.x,q.y))
+return}L0.mkaOwnVoid=n?MKA_ownVoid(L0):false
 L0.mkaGlows=[]
 for(let i=0;i<T.length;i++){const x=i%W,y=i/W|0
 if(!MKA_pit(L0,x,y)||!MKA_D4.every(([dx,dy])=>MKA_pit(L0,x+dx,y+dy)))continue
@@ -50952,7 +51203,7 @@ const ks=Object.keys(C)
 if(ks.length>5)for(const k of ks)delete C[k]
 const m=L0.map,W=L0.w,H=L0.h,D=96,faces=[]
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!MKA_pit(L0,x,y))continue
-for(const[nx,ny]of MKA_D4){if(MKA_pit(L0,x+nx,y+ny)||-(nx*view.fx+ny*view.fy)<=.02)continue
+for(const[nx,ny]of MKA_D4){if(MKA_pit(L0,x+nx,y+ny)||MKA_tag(L0,x+nx,y+ny)==="span"||-(nx*view.fx+ny*view.fy)<=.02)continue
 const x0=x*16,y0=y*16,A=nx?[nx<0?x0:x0+16,y0]:[x0,ny<0?y0:y0+16],B=nx?[A[0],y0+16]:[x0+16,A[1]]
 faces.push({A:A,B:B,x:x,y:y,nx:nx,ny:ny,lit:-nx*.6-ny*.8,k:view.order((A[0]+B[0])/2,(A[1]+B[1])/2)})}}if(!faces.length)return C[key]=null
 faces.sort((a,b)=>a.k-b.k)
@@ -50985,7 +51236,9 @@ for(const q of MKA.motes){const[x,y]=r.w(q.x,q.y,q.z),a=Math.sin(clamp(q.t/q.max
 if(a<.12)continue
 px.blend(g,a*(q.ember?.9:.55),q.ember?"add":"normal",()=>px.rect(g,x,y,q.s,q.s,q.c))}for(const c of MKA.chips){const[x,y]=r.w(c.x,c.y,c.z)
 px.rect(g,x,y,Math.max(1,Math.round(c.s*zm)),Math.max(1,Math.round(c.s*zm)),c.c)}for(const m of MKA.falls)MKA_drawFall(r,m)}function MKA_pitStep(L0,dt){if((L0._mkaScan=(L0._mkaScan||0)-dt)<=0){L0._mkaScan=.5
-MKA_prepPits(L0)}if(!L0.mkaPit)return
+MKA_prepPits(L0)
+if(L0._mkaOld){L0._mkaOld=false
+L0.mkaLeaps=MKA_leaps(L0)}}if(!L0.mkaPit)return
 const h=ambientHero()
 if(h&&MKA_under(L0)&&MKA.motes.length<40&&Math.random()<dt*24){const cx=Math.floor(h.x/16)+(Math.random()*25|0)-12,cy=Math.floor(h.y/16)+(Math.random()*19|0)-9
 if(MKA_pit(L0,cx,cy)){const em=Math.random()<.35
@@ -51092,6 +51345,8 @@ if(M.start)M.start(L0)}if(k){L0.map.floors={}
 if(L0.flow)L0.flow.tx=-1
 notify("TEST MIX: "+L0.mechs.join(" + ").toUpperCase(),"#8fe3ff",3)}MKA_prepPits(L0)},"global")
 BUS.on("levelEnd",()=>{for(const h of ED.heroes)MKA_wardLook(h,false)},"global")
+BUS.on("floor",({L:L0})=>{MKA_prepPits(L0,true)
+L0._mkaOld=!!L0.mkaLeaps},"global")
 const MKA_WC={deep:"#15383f",sh:"#2f7f82",base:"#6fd6cc",lt:"#bff6ff",hi:"#ffffff"}
 const MKA_WARD_SMEAR=["#ffffff","#dff8ff","#6fd6cc","#2f7f82"]
 const MKA_GLYPHS=[[[-1.5,-1,1.5,-1],[0,-1,0,1.6]],[[-1.4,-1.2,1.4,1.2],[-1.4,1.2,1.4,-1.2]],[[-1.5,-1.2,-1.5,1.4],[-1.5,-.2,1.5,1.2]],[[-1.5,1.2,0,-1.4],[0,-1.4,1.5,1.2]],[[-1.5,0,1.5,0],[-.6,-1.3,-.6,1.3],[.8,-1.3,.8,1.3]]]
@@ -52403,7 +52658,7 @@ return s}function MKB_launchHero(h,p){const q=p.to,{T:T,H:H}=MKB_arc(p,q),ang=Ma
 MKB_padOf(p,h).hold=MKB_padOf(q,h).hold=true
 p.flash=.6
 sfx("charge",{vol:.3,pitch:2.2})
-startAction(h,{name:"MKB_launch",cancel:false,interrupt:false,moveK:0,face:ang,z:0,rig:{pose:"crouch"},update(dt){this.t+=dt
+startAction(h,{name:"MKB_launch",placed:true,cancel:false,interrupt:false,moveK:0,face:ang,z:0,rig:{pose:"crouch"},update(dt){this.t+=dt
 h.traction=0
 h.inv=Math.max(h.inv,.15)
 const t=this.t
@@ -52909,7 +53164,7 @@ WLD_motes(dt,3,(x,y)=>({kind:"dust",x:x,y:y,z:30+Math.random()*30,vx:1.5,vy:1,vz
 const STD_TAGS=["pit","water","deep","ice","lava","web","blood","snow"]
 function standardFloor(L0,x,y,tag,base){if(!tag||!STD_TAGS.includes(tag))return undefined
 if(tag==="pit"){const cx=Math.floor(x/T16),cy=Math.floor(y/T16),lx=x-cx*T16,ly=y-cy*T16,m=L0.map,tg=(a,b)=>m&&m.floorTags?m.floorTags[b*L0.w+a]:null
-const lip=tg(cx,cy-1)!=="pit"&&ly<3||tg(cx-1,cy)!=="pit"&&lx<3
+const lip=!HND_void(tg(cx,cy-1))&&ly<3||!HND_void(tg(cx-1,cy))&&lx<3
 if(lip&&m&&m.cell(cx,cy-(ly<3?1:0))===0){const b=base(x,y)
 return b?b.map((v,i)=>i<3?v*(.45+(ly<3?ly:lx)*.08):v):null}return null}const n=E.noise2(x*.06,y*.06)
 if(tag==="water"||tag==="deep"){const deep=tag==="deep",w=Math.sin(x*.3+Math.sin(y*.15)*2+y*.04),n2=E.noise2(x*.1+3,y*.1-7)
@@ -53047,7 +53302,8 @@ if(b.kind==="brazier"){if(r.visible(b.x,b.y,0)){r.queue(b.x,b.y,0,g=>drawBrazier
 r.queue(b.x,b.y,11,g=>drawBrazierFlame(g,r,b),{emissive:true,bias:.002})
 if(heats++<6)L.heat(b.x,b.y,17,7,1.1)}}else r.prop(b.kind,b.x,b.y,0,{size:b.size||1.2,halo:true})
 if(r.visible(b.x,b.y,0,200,200,200))L.add(b.x,b.y,16,b.radius||124,(b.i||1.25)*flicker(b.t),{color:b.color,shadow:true})
-L.caster(b.x,b.y,4.5,11)}}function drawProps(L0,r){for(const p of L0.props)if(p.shape)r.shape(p.shape,p.x,p.y,p.z||0,p.so)
+L.caster(b.x,b.y,4.5,11)}}function drawProps(L0,r){for(const p of L0.props)if(p.hidden)continue
+else if(p.shape)r.shape(p.shape,p.x,p.y,p.z||0,p.so)
 else r.prop(p.name,p.x,p.y,p.z||0,p.o||{})}function drawExit(L0,r){const e=L0.exit,t=game.time,open=e.open
 if(!open)e.shut=true
 else if(e.shut){e.shut=false
@@ -53114,13 +53370,21 @@ WLD_S.lx=first?lb:lb-split
 WLD_S.ly=y-row*rh
 WLD_S.sw=first?split:bw-split
 WLD_S.h=first?hb:E.hash2(blk+91,row)
-return WLD_S}function WLD_mask(L0){const m=L0.map
+return WLD_S}function WLD_stale(L0){L0._wmk=L0._wm=L0._wrc=L0._wray=L0._wvd=L0._wwm=L0._wbd=null}function WLD_under(L0,list,was){const m=L0.map,w=L0.w,h=L0.h,out=new Set,tg=m.floorTags
+if(!list.length||!Object.keys(m.floors).length)return[]
+for(const i of list){const x=i%w,y=i/w|0
+for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(x+a>=0&&y+b>=0&&x+a<w&&y+b<h)out.add((y+b)*w+x+a)}const D=WLD_mass(L0),q=WLD_ray(L0)
+if(q.ok)for(let i=0;i<D.length;i++)if(D[i]!==was[i]){const x0=(i%w+.5)*T16,y0=(Math.floor(i/w)+.5)*T16,far=98*q.gl+12
+for(let t=0;t<=far;t+=6){const cx=Math.floor((x0-q.dx*t)/T16),cy=Math.floor((y0-q.dy*t)/T16)
+for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const X=cx+a,Y=cy+b,j=Y*w+X
+if(X>=0&&Y>=0&&X<w&&Y<h&&HND_void(tg[j]))out.add(j)}}}for(const i of list)out.delete(i)
+return[...out]}function WLD_mask(L0){const m=L0.map
 if(L0._wmk&&L0._wmk.fl===m.floors)return L0._wmk.a
 const w=L0.w,h=L0.h,a=new Uint8Array(w*h),tg=m.floorTags
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){let b=0
 const i=y*w+x;[[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy],k)=>{const c=m.cell(x+dx,y+dy)
 if(c>0)b|=1<<k
-else if(c===0&&tg&&tg[i+dy*w+dx]==="pit")b|=16<<k})
+else if(c===0&&tg&&HND_void(tg[i+dy*w+dx]))b|=16<<k})
 a[i]=b}L0._wmk={fl:m.floors,a:a}
 return a}function WLD_near(L0,x,y,pit){const i=WLD_i(L0,x,y),b=WLD_mask(L0)[i]>>(pit?4:0)
 if(!(b&15))return 99
@@ -53133,12 +53397,12 @@ if(b&8&&T16-ly<d)d=T16-ly
 return d}function WLD_mass(L0){const m=L0.map
 if(L0._wm&&L0._wm.fl===m.floors)return L0._wm.D
 const w=L0.w,h=L0.h,tg=m.floorTags,D=new Float32Array(w*h),dist=new Int32Array(w*h).fill(-1),q=[]
-for(let i=0;i<w*h;i++)if(tg&&tg[i]==="pit"){dist[i]=0
+for(let i=0;i<w*h;i++)if(tg&&HND_void(tg[i])){dist[i]=0
 q.push(i)}for(let k=0;k<q.length;k++){const c=q[k],x=c%w,y=c/w|0
 for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=ny*w+nx
 if(nx<0||ny<0||nx>=w||ny>=h||dist[n]>=0)continue
 dist[n]=dist[c]+1
-q.push(n)}}for(let i=0;i<w*h;i++)D[i]=tg&&tg[i]==="pit"?0:tg&&tg[i]==="bridge"?4.5:dist[i]<0?96:Math.min(96,8+dist[i]*13+E.hash2(i,7)*9)
+q.push(n)}}for(let i=0;i<w*h;i++)D[i]=tg&&HND_void(tg[i])?0:tg&&tg[i]==="bridge"?4.5:dist[i]<0?96:Math.min(96,8+dist[i]*13+E.hash2(i,7)*9)
 L0._wm={fl:m.floors,D:D}
 return D}function WLD_reach(L0,v,dx,dy,gl){let c=L0._wrc
 if(!c||c.fl!==L0.map.floors)c=L0._wrc={fl:L0.map.floors}
@@ -53214,7 +53478,7 @@ syy+=y*y
 sxy+=x*y}const mx=sx/n,my=sy/n,th=.5*Math.atan2(2*(sxy/n-mx*my),sxx/n-mx*mx-(syy/n-my*my))
 A.c[i]=Math.cos(th)
 A.s[i]=Math.sin(th)}return L0._wbd=A}function WLD_bridge(L0,x,y,C,stone){const A=WLD_bridgeDir(L0),i=WLD_i(L0,x,y),c=A.c[i],s=A.s[i],al=x*c+y*s,ac=-x*s+y*c,tg=L0.map.floorTags,w=L0.w
-const pit=(px0,py0)=>tg[Math.floor(py0/T16)*w+Math.floor(px0/T16)]==="pit"
+const pit=(px0,py0)=>HND_void(tg[Math.floor(py0/T16)*w+Math.floor(px0/T16)])
 if(pit(x-s*3.2,y+c*3.2)||pit(x+s*3.2,y-c*3.2))return(al+400)%9<1.4?C.plank_h:C.plank_d
 if(pit(x-s*5,y+c*5)||pit(x+s*5,y-c*5))return C.plank_s
 const bw=stone?8:4,q=al/bw,bi=Math.floor(q),fq=q-bi,v=E.hash2(bi,Math.floor(ac/24))
@@ -53326,7 +53590,7 @@ for(let k=0;k<30;k++){const cx=rm.x+R.int(0,rm.w-1),cy=rm.y+R.int(0,rm.h-1),i=cy
 if(!m.walkable(cx,cy)||m.floorTags[i]&&!o.tags)continue
 let x=(cx+.5)*T16,y=(cy+.5)*T16,nx=0,ny=0
 if(o.edge||o.rim){const opts=[[-1,0],[1,0],[0,-1],[0,1]].filter(([dx,dy])=>{if(o.back&&dy>=0)return false
-const c=m.cell(cx+dx,cy+dy),pit=c===0&&m.floorTags[i+dy*L0.w+dx]==="pit"
+const c=m.cell(cx+dx,cy+dy),pit=c===0&&HND_void(m.floorTags[i+dy*L0.w+dx])
 return o.rim?pit:o.back?c===1:c>0||pit})
 if(!opts.length)continue;[nx,ny]=R.pick(opts)
 x+=nx*(o.rim?25:8-(o.inset||5))+(ny?R.range(-4,4):0)
@@ -53386,7 +53650,7 @@ if(prev)prev(r)}}}function WLD_voids(L0){const m=L0.map
 if(L0._wvd&&L0._wvd.fl===m.floors)return L0._wvd.n
 let n=0
 const tg=m.floorTags
-if(tg)for(let i=0;i<tg.length;i++)if(tg[i]==="pit")n++
+if(tg)for(let i=0;i<tg.length;i++)if(HND_void(tg[i]))n++
 L0._wvd={fl:m.floors,n:n}
 return n}const WLD_DARK0=L.dark.slice()
 function WLD_mood(th){const d=th.dark||WLD_DARK0
@@ -53975,6 +54239,7 @@ WLD_dress(L0,R,[{w:3,edge:1,f:WLD_dd("spikes",R=>({solid:true,color:"#6a6058",h:
 WLD_glowPillars(L0,R,.25,{glow:"#a8ffe8"})},ambience(L0,dt){WLD_mood(this)
 WLD_motes(dt,5,(x,y)=>({kind:"dust",x:x,y:y,z:8+Math.random()*40,vx:2,vy:1,vz:-1,max:4,size:.8,color:"#b0a090"}))
 WLD_motes(dt,2,(x,y)=>({kind:"bit",x:x,y:y,z:80,vz:-50,g:250,bounce:.2,max:1.2,size:1,color:"#9ab8c8"}))}})
+BUS.on("levelStart",({L:L0})=>HND_place(L0,false),"global")
 const WLD_open=(cells,tags,w,i)=>cells[i]===0&&tags[i]!=="pit"
 function WLD_rect(cells,tags,w,h,cx,cy,max=99){const ok=(x,y)=>x>0&&y>0&&x<w-1&&y<h-1&&WLD_open(cells,tags,w,y*w+x)
 if(!ok(cx,cy))return null
@@ -58732,15 +58997,12 @@ menuRender()})}const PTY_REACH=18,PTY_MARGIN=40,PTY_STRAY=2.5
 BUS.on("heroFall",({h:h})=>{if(!PTY.vs)notify(CAPS(TX("party.fallen",{name:seatName(h)})),seatColor(h),3)},"global")
 function PTY_fallen(h,d=PTY_REACH){let best=null
 if(PTY.vs)return best
-for(const f of ED.heroes){if(f===h||!f.dead)continue
+for(const f of PTY.all||ED.heroes){if(f===h||!f.dead)continue
 const q=Math.hypot(f.x-h.x,f.y-h.y)
 if(q<d){d=q
-best=f}}return best}function PTY_raiseStart(h,f){return startAction(h,{name:"PTY_raise",f:f,moveK:0,cancel:true,face:angTo(h,f),rig:{pose:"kneel",expr:null},update(dt){if(!f.dead||!ED.heroes.includes(f)||Math.hypot(f.x-h.x,f.y-h.y)>PTY_REACH+6||!heroInput(h).down("interact"))return false
-this.t+=dt
-if(Math.random()<dt*14)P.glints(f.x,f.y,4+Math.random()*8,1,seatColor(f),10)
-if(this.t<TUNE.coopRaise)return true
-PTY_raise(f,h)
-return false}})}function PTY_raise(f,by){if(!f||!f.dead)return false
+best=f}}return best}function PTY_use(f){const down=()=>f.dead&&(PTY.all||ED.heroes).includes(f)
+return f.PTY_u||(f.PTY_u=HND_use({of:f,raise:true,many:true,text:()=>TX("party.raise",{name:seatName(f)}),verb:()=>TX("party.verb.raise"),can:down,near:(h,more)=>{const d=Math.hypot(f.x-h.x,f.y-h.y)
+return d<PTY_REACH+more?d:null},hold:()=>({secs:TUNE.coopRaise,ring:0,act:{name:"PTY_raise",cancel:true},done:h=>PTY_raise(f,h),tick(h,u,k,dt){if(Math.random()<dt*14)P.glints(f.x,f.y,4+Math.random()*8,1,seatColor(f),10)}})}))}function PTY_raise(f,by){if(!f||!f.dead)return false
 const potions=f.potions
 reviveHero(f)
 f.potions=potions
@@ -58759,14 +59021,7 @@ sfx("powerup",{vol:.6})
 sfx("chime",{vol:.4})
 notify(CAPS(TX("party.raised",{name:seatName(f)})),seatColor(f),2.5)
 BUS.emit("heroRaise",{h:f,by:by})
-return true}BUS.on("hurt",e=>{const a=e.tgt&&e.tgt.act
-if(a&&a.name==="PTY_raise")endAction(e.tgt)},"global")
-BUS.on("step",()=>{if(ED.heroes.length<2||UI.modal&&!ED.net)return
-for(const h of standing())if(!uiBusy(h))PTY_offer(h)},"global")
-function PTY_offer(h){const on=h.act&&h.act.name==="PTY_raise",f=on?h.act.f:heroFree(h)&&!h.exeCur?PTY_fallen(h):null
-if(!f)return
-heroPrompt(h,"{key:interact} "+TX("party.raise",{name:seatName(f)}),TX("party.verb.raise"),null)
-if(!on&&heroInput(h).down("interact"))PTY_raiseStart(h,f)}function PTY_waiting(on,S){const line=TX("party.stairs.waiting",{names:E.lang.list(S.filter(q=>!on.includes(q)).map(seatName))})
+return true}function PTY_waiting(on,S){const line=TX("party.stairs.waiting",{names:E.lang.list(S.filter(q=>!on.includes(q)).map(seatName))})
 for(const h of on)if(heroKeys(h))heroPrompt(h,line,null,null)}function PTY_inset(){const F=UI.frame
 return[F.l,Math.max(F.t,TOUCH.el&&game.H>game.W?F.barB:0),F.r,F.b]}function PTY_box(list){const s=PTY.zoom[0]/(game.zoom||1),v=game.view
 let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9
@@ -58807,8 +59062,7 @@ F[0].x=x
 F[0].y=y
 F[0].z=z}function PTY_mark(){if(ED.heroes.length>1)for(const h of ED.heroes){h.PTY_x=h.x
 h.PTY_y=h.y}}const PTY_WAYS=[[.75,.75],[.5,.5],[.25,.25],[0,1],[1,0]]
-const PTY_RIDES=new Set(["MKB_launch","dropin"])
-const PTY_rides=h=>!!h.act&&(h.act.collide===false||PTY_RIDES.has(h.act.name))
+const PTY_rides=h=>actPlaced(h.act)
 function PTY_leash(dt){if(ED.heroes.length<2||PTY.view!=="same"||!ED.L||!ED.L.map)return
 const M=ED.L.map,S=standing().filter(h=>!PTY_rides(h)&&M.floorAt(h.PTY_x,h.PTY_y)!=="pit"&&!M.solidAt(h.PTY_x,h.PTY_y)),R=PTY_room(),v=game.view
 if(S.length>1){const at=S.map(h=>[h.PTY_x,h.PTY_y]),to=S.map(h=>[h.x,h.y]),was=PTY_box(at),max=[Math.max(R[0],was[0])+1e-6,Math.max(R[1],was[1])+1e-6],fits=l=>{const b=PTY_box(l)
@@ -58850,7 +59104,8 @@ for(const h of H){const c=seatColor(h)
 if(!r.visible(h.x,h.y,0,30,30,40)){if(!UI.hideHud&&!r.viewport)r.marker(h.x,h.y,14,{color:h.dead?"#ff6a5a":c,label:seatName(h),font:UI_tv()?"normal":"tiny"})
 continue}r.decal(()=>{r.groundRing(h.x,h.y,7.5,c,h.dead?.5:.95)
 r.groundRing(h.x,h.y,6.7,c,h.dead?.25:.5)},{emissive:.45})
-if(h.act&&h.act.name==="PTY_raise"){const f=h.act.f,u=clamp(h.act.t/TUNE.coopRaise,0,1)
+const on=h.act&&h.act.atUse
+if(on&&on.raise){const f=on.of,u=clamp(h.act.k,0,1)
 r.decal(()=>{r.groundArc(f.x,f.y,11,14.5,-Math.PI/2,-Math.PI/2+TAU*u,"#fff2c4",.95)
 r.groundRing(f.x,f.y,15,seatColor(f),.8)},{emissive:.7})}}for(const d of ED.drops)if(d.rest&&d.owner&&H.includes(d.owner)&&(d.kind!=="item"||labelShown(d,viewKeys(r)))&&r.visible(d.x,d.y,0,12,12,12))r.decal(()=>r.groundRing(d.x,d.y,5,seatColor(d.owner),.85),{emissive:.4})
 if(UI.hideHud)return
@@ -58859,9 +59114,9 @@ r.overlay(g=>{for(const h of H){if(!r.visible(h.x,h.y,h.z||0,20,20,40))continue
 const[x,y]=r.w(h.x,h.y,(h.z||0)+(h.dead?10:(h.head||26)+5)),f=UI_tf({align:"center",outline:"#0c0818"})
 let top=Math.round(y)-(f.font?6:8)-UI_up(f)
 if(h.dead){UI_glyph(g,"skull",Math.round(x)-4,top-2-(game.reduceMotion?0:Math.round(Math.sin(game.real*3))),seatColor(h))
-const by=H.find(q=>q.act&&q.act.name==="PTY_raise"&&q.act.f===h)
+const by=H.find(q=>q.act&&q.act.atUse&&q.act.atUse.raise&&q.act.atUse.of===h)
 if(by){px.rect(g,Math.round(x)-9,top+8,18,4,"#0c0818")
-px.rect(g,Math.round(x)-8,top+9,Math.round(16*clamp(by.act.t/TUNE.coopRaise,0,1)),2,"#fff2c4")}top-=4}else if(twin(h)||ED.net&&h!==H[0]){E.font.text(g,seatName(h),x,top,seatColor(h),f)
+px.rect(g,Math.round(x)-8,top+9,Math.round(16*clamp(by.act.k,0,1)),2,"#fff2c4")}top-=4}else if(twin(h)||ED.net&&h!==H[0]){E.font.text(g,seatName(h),x,top,seatColor(h),f)
 top-=f.font?2:1}const line=!quiet&&!own.includes(h)&&!h.net&&heroKeys(h)&&(!r.viewport||h===SPL_heroAt(r.viewport.i))&&promptOf(h)
 if(!line)continue
 const s=promptText(line,heroKeys(h)),w=E.font.width(s),[vx,vy,vw]=viewBox(r)
@@ -59374,13 +59629,13 @@ function pickName(s){s=String(s)
 if(E.font.width(s)<=PICK_ROOM)return s
 const a=E.lang.pieces(s,"grapheme")
 while(a.length>1&&E.font.width(a.join("")+".")>PICK_ROOM)a.pop()
-return a.join("")+"."}function pickupPrompt(h){if(!h||!h.alive||h.dead||h.bot)return
+return a.join("")+"."}function pickupPrompt(h){if(!h||!h.alive||h.dead||!HND_hand(h)||HND_slip(h))return
 let best=null,bd=Math.max(22,pickupR(h)*2)
 for(const d of ED.drops){if(d.kind!=="item"||!d.rest||!dropFor(d,h)||labelShown(d,heroKeys(h))&&!d.noAuto)continue
 const dd=Math.hypot(d.x-h.x,d.y-h.y)
 if(dd<bd){bd=dd
 best=d}}if(!best)return
-heroPrompt(h,"{key:interact} "+TX("scene.use.pick_up",{item:pickName(best.item.name)}),TX("scene.verb.pick_up"),()=>LOT_pickup(best,h))}function promptUse(h){const fn=promptFnOf(h),inp=fn&&heroKeys(h)
+HND_say(h,"{key:interact} "+TX("scene.use.pick_up",{item:pickName(best.item.name)}),TX("scene.verb.pick_up"),()=>LOT_pickup(best,h))}function promptUse(h){const fn=h.NET_usedT===game.time?null:promptFnOf(h),inp=fn&&heroKeys(h)
 if(fn&&inp&&inp.pressed("interact")){inp.consume("interact")
 fn()}}function worldDraw(r){L.enabled=!OPT.fullLight
 if(gpu)gpu.enabled=OPT.gpu&&L.enabled
@@ -59425,7 +59680,9 @@ ED.t=0
 game.cam.bounds=v=>L0.map.bounds(v)
 setupGPU(L0.map)
 L.ambient=L0.theme&&L0.theme.ambient!==undefined?L0.theme.ambient:L0.ambient!==undefined?L0.ambient:.14
-game.setZoom(OPT.zoom||1.25)}function dropIn(h,from=150){h.z=from
+game.setZoom(OPT.zoom||1.25)}function dropIn(h,from=150){const a=dropIn0(h,from)
+if(h.act)h.act.arrives=h.act.placed=true
+return a}function dropIn0(h,from){h.z=from
 h.vz=0
 h.inv=1.4
 const C=characterOf(h)
@@ -59600,7 +59857,8 @@ drawPanels(r)
 townAhead(r)}}
 const talk=new E.Dialog(game,{bg:["#2a2040","#141024"],border:"#c8b8e8"})
 const townScene={exit(){talk.close()
-TOWN_HOLD.use=null},enter(o={}){ED.mode="town"
+TOWN_HOLD.use=null
+MOV_leave()},enter(o={}){ED.mode="town"
 ED.depth=0
 UI.closeAll()
 BUS.clear("level")
@@ -59649,7 +59907,7 @@ townLife(dt)
 return}worldStep(dt,{town:true,canAct:true})
 for(const n of L0.npcs)updateNPC(n,dt)
 townServed(L0)
-const use=townUse(L0,h)
+const use=useOf(h)||useAt(h)?null:townUse(L0,h)
 if(use)heroPrompt(h,use.label,use.verb,use.fn)
 const T=TOWN_HOLD
 if(T.use&&(T.use.label!==(use&&use.label)||!inp.down("interact"))){if(T.use.label===(use&&use.label))T.use.fn()
@@ -59657,9 +59915,9 @@ T.use=null}else if(T.use&&(T.t+=dt)>.35){T.use.hold()
 T.use=null}else if(use&&use.hold&&inp.lastDevice==="gamepad"&&inp.pressed("interact")){inp.consume("interact")
 T.use=use
 T.t=0}else if(!T.use)promptUse(h)
-for(let k=1;k<ED.heroes.length&&!UI.modal;k++){const q=ED.heroes[k],u=heroKeys(q)&&townUse(L0,q)
-if(u){heroPrompt(q,u.label,u.verb,u.fn)
-promptUse(q)}}if(L0.portal&&ED.savedLevel&&nearHero(L0.portal.x,L0.portal.y,10))returnThroughPortal()},draw(r){worldDraw(r)}}
+for(let k=1;k<ED.heroes.length&&!UI.modal;k++){const q=ED.heroes[k],own=useOf(q)||useAt(q),u=!own&&heroKeys(q)&&townUse(L0,q)
+if(u)heroPrompt(q,u.label,u.verb,u.fn)
+if(u||own)promptUse(q)}if(L0.portal&&ED.savedLevel&&nearHero(L0.portal.x,L0.portal.y,10))returnThroughPortal()},draw(r){worldDraw(r)}}
 const TOWN_HOLD={use:null,t:0}
 const TOWN_VERB={vendor:"scene.use.trade",smith:"scene.use.craft",mystic:"scene.use.consult",waystone:"scene.use.travel"},TOWN_WORD={vendor:"scene.verb.trade",smith:"scene.verb.craft",mystic:"scene.verb.consult",waystone:"scene.verb.travel"}
 function townUse(L0,h){if(L0.waystone&&Math.hypot(L0.waystone.x-h.x,L0.waystone.y-h.y)<22)return{label:"{key:interact} "+TX("scene.use.waystone"),verb:TX("scene.verb.travel"),fn:()=>{UI_openFor(h,"waystone")
@@ -59745,7 +60003,8 @@ S.L.portal=null
 PTY_place(h)
 for(const q of ED.heroes)if(q!==h)q.inv=1
 for(const id of S.L.mechs){const M=REG.mechanics[id]
-if(M&&M.start)M.start(S.L)}playSong(S.L.theme.music||"deep")
+if(M&&M.start)M.start(S.L)}HND_start(S.L,true)
+playSong(S.L.theme.music||"deep")
 game.cam.snap=true
 return}const depth=o.depth||1
 ED.depth=depth
@@ -59772,7 +60031,9 @@ h.seenMech.push(M.id+(depth>PLANNED?":"+rec.mechs.join("+"):""))}for(const q of 
 playSong(L0.theme.music||"deep")
 game.cam.snap=true
 saveGame()
-BUS.emit("levelStart",{L:L0})},exit(){BUS.emit("levelEnd",{L:ED.L})
+BUS.emit("levelStart",{L:L0})},exit(){const S=ED.savedLevel
+BUS.emit("levelEnd",{L:ED.L})
+if(S&&S.L===ED.L)Object.assign(S,{foes:ED.foes.slice(),drops:ED.drops.slice()})
 slowMoReset(SLOW.raw===undefined?SLOW.base:SLOW.raw)},update(dt){if(talkStep(dt))return
 if(updateUI(dt))return
 const L0=ED.L
@@ -59799,6 +60060,8 @@ game.after(.7,()=>descend(ED.depth+1))}}else if(L0.exit){L0.exitT=0
 if(on.length&&!L0.leaving)PTY_waiting(on,S)}if(L0.portal&&L0.portal.t>.6&&nearHero(L0.portal.x,L0.portal.y,9)){ED.savedLevel={L:L0,foes:ED.foes.slice(),drops:ED.drops.slice(),boss:ED.boss}
 sfx("portal")
 goTown({arrive:"portal"})}},draw(r){worldDraw(r)}}
+BUS.on("levelStart",({L:L0})=>{HND_place(L0,true)
+HND_start(L0,false)})
 const clockTime=v=>NUM(Math.floor(v/60))+":"+E.lang.num(Math.floor(v%60),{minimumIntegerDigits:2,useGrouping:false})
 function levelCleared(h,L0){const tm=L0.t||0
 h.best=h.best||{}
@@ -59839,7 +60102,10 @@ dropIn(h,100)
 PROVE.wave=0
 PROVE.next=2
 playSong("deep2")
-showCard(rec.name,CAPS(TX("scene.proving.sub")),{name:TX("scene.proving.card"),tip:TX("scene.proving.tip"),color:"#ff9a3a"},5)},update(dt){if(updateUI(dt))return
+showCard(rec.name,CAPS(TX("scene.proving.sub")),{name:TX("scene.proving.card"),tip:TX("scene.proving.tip"),color:"#ff9a3a"},5)
+HND_place(L0,false)
+HND_place(L0,true)
+HND_start(L0,false)},exit(){MOV_leave()},update(dt){if(updateUI(dt))return
 worldStep(dt)
 for(const q of ED.heroes)promptUse(q)
 const fell=PTY_down()
@@ -60000,7 +60266,7 @@ if(c.done||SCN.c!==c)return
 const rec=E.session&&(E.session.recording||E.session.replaying)
 if(!rec&&wallClock()-c.stepAt>=1&&SCN_overdue(c))SCN_end(c,"time")
 else c.timer=setTimeout(tick,500)}
-c.timer=setTimeout(tick,500)}function SCN_land(h){if(h.act&&h.act.name==="dropin")h.act=null
+c.timer=setTimeout(tick,500)}function SCN_land(h){if(h.act&&h.act.arrives)h.act=null
 h.z=0
 h.vz=0}const sceneScene={enter(d={}){const S=REG.scene[d.id],c={id:d.id,S:S,moment:!!d.moment,base:null,t:0,wall:wallClock(),stepAt:wallClock(),ticket:d.ticket||null,seed:d.seed,blasts:0,exitAt:null,bossAt:null,boss:null,done:false,timer:0,watch:{g:null,best:0,t:0}}
 SCN.c=c
@@ -60250,7 +60516,7 @@ c.run.update(e.x,e.y)
 c.rr={best:Infinity,t:0,side:1}}const R=c.rr,d=Math.hypot(e.x-h.x,e.y-h.y),pd=c.run.d[Math.floor(h.y/T16)*L0.map.w+Math.floor(h.x/T16)]
 if(pd<R.best){R.best=pd
 R.t=0}else if(d>12)R.t+=dt||0
-const afloat=!!(h.act&&h.act.name==="MOV_swim")
+const afloat=!!(h.act&&h.act.swims)
 if(!afloat&&(I._p.dodge||h.act&&!(h.act.free||h.act.cancel==="skill")))return
 let mv=d<22?[(e.x-h.x)/(d||1),(e.y-h.y)/(d||1)]:c.run.dir(h.x,h.y,e.x,e.y)
 const k=d<16?Math.max(.25,d/16):1
@@ -60331,7 +60597,7 @@ if(d<lo||d>hi)continue
 const c=botCrowd(m.x,m.y,40)
 if(c.n>=2&&(!best||c.n>best.n))best=c}return best}function REEL_kegPlan(c,h,I,k){const L0=ED.L,a=h.act,stop=()=>{for(const b of SLOT_ACTS){I._p[b]=false
 I._d[b]=false}I._p.dodge=false}
-if(a&&a.name==="MOV_carry"){stop()
+if(a&&a.keg){stop()
 I.worldMove=[0,0]
 if(a.toss>=0||a.t<MOV_KEG.lift)return true
 const close=ED.foes.filter(m=>m.alive&&Math.hypot(m.x-h.x,m.y-h.y)<34)
@@ -60360,12 +60626,12 @@ c.kf.update(k.x,k.y)}const mv=d<24?[(k.x-h.x)/d,(k.y-h.y)/d]:c.kf.dir(h.x,h.y,k.
 I.worldMove=mv
 I.aimAt=close?[close.x,close.y]:[k.x,k.y]
 return true}function REEL_clipToss(c,h,I,dt){const a=h.act
-if(a&&a.name==="MOV_carry")return REEL_kegPlan(c,h,I,null)
+if(a&&a.keg)return REEL_kegPlan(c,h,I,null)
 if(c.tossed||(c.bolts||0)<2&&c.t<12||c.t>22||MOV.off)return false
 if(c.tk&&(!MOV_kegFree(c.tk)||(c.tkT=(c.tkT||0)+dt)>3))c.tk=null
 if(!c.tk){for(const k of ED.L.things)if(MOV_kegFree(k)&&Math.hypot(k.x-h.x,k.y-h.y)<90&&!ED.foes.some(m=>m.alive&&Math.hypot(m.x-k.x,m.y-k.y)<24)&&REEL_crowdFrom(k.x,k.y,40,110)){c.tk=k
 c.tkT=0
-break}if(!c.tk)return false}if(REEL_kegPlan(c,h,I,c.tk)){if(h.act&&h.act.name==="MOV_carry"){c.tossed=true
+break}if(!c.tk)return false}if(REEL_kegPlan(c,h,I,c.tk)){if(h.act&&h.act.keg){c.tossed=true
 c.tk=null}return true}return false}def("scene","powder-vaults",{at:"level",depth:1,hero:REEL_W(6,3,[1,2]),shot:10,stand:L0=>{const k=REEL_cluster(L0,"keg",40)
 return k?REEL_band(L0,k.x,k.y,3,4):[]},prep(L0,h,c){REEL_aware(L0,h.x,h.y,2)
 REEL_kegShot(h,c)},botStep(c,h,I,dt){if(!c.moment&&REEL_clipToss(c,h,I,dt))return
@@ -60571,7 +60837,7 @@ c.sw=far?{way:[s.b,s.q,s.p,s.a],k:0}:{way:[s.a,s.p,s.q,s.b],k:0}}const S=c.sw,[x
 c.watch.t=0
 if(c.t>20||S.k===3&&d<5&&!MOV_deep(L0,h.x,h.y)){c.swum=true
 return}if(d<5&&S.k<3){S.k++
-return REEL_clipSwim(c,h,I)}if(h.act&&!(h.act.free||h.act.name==="MOV_swim"||h.act.cancel==="skill")){I.worldMove=[0,0]
+return REEL_clipSwim(c,h,I)}if(h.act&&!(h.act.free||h.act.swims||h.act.cancel==="skill")){I.worldMove=[0,0]
 return}let mv=d>.1?[(x-h.x)/d,(y-h.y)/d]:[0,0]
 if(S.k===0&&d>22){if(!c.kf||c.kf.map!==L0.map)c.kf=new E.FlowField(L0.map)
 c.kf.update(x,y)
@@ -61064,8 +61330,10 @@ E.font.text(g,CAPS(title),cx,ty0,"#ffffff",{align:"center",scale:1,shadow:"#0504
 dl.forEach((l,i)=>E.font.text(g,l,cx,dy+i*dh,"#d8d0e8",{align:"center",shadow:"#05040a",outline:false}))
 fl.forEach((l,i)=>E.font.text(g,l,cx,kTop+i*kl,"#a89ec8",ff))}finally{HUD_out(g)}})
 drawPanels(r)}}
-function makeBotInput(){return{aimSource:"bot",aimAt:null,worldMove:[0,0],padAim:null,_p:{},_d:{},move(){return[0,0]},buffered(a){return!!this._p[a]},consume(a){this._p[a]=false},pressed(a){return!!this._p[a]},released(){return false},down(a){return!!this._d[a]},repeat(){return false},press(a){this._p[a]=true},clear(){this._p={}}}}function botOn(h,on=true){if(!h)return
-h.bot=on?{input:makeBotInput(),flow:null,ft:[-1,-1],t:0,stuck:0,stuckSum:0,side:1,lx:h.x,ly:h.y,goal:null,think:0,log:[],ignore:new Map,tgt:null,tgtT:0,lastHit:0,L:null,total:1,holdT:0,retreat:0}:null}const BOT_BAD_FLOOR={pit:1,deep:1,lava:1}
+function makeBotInput(){return{aimSource:"bot",aimAt:null,worldMove:[0,0],padAim:null,_p:{},_d:{},move(){return[0,0]},buffered(a){return!!this._p[a]},consume(a){this._p[a]=false},pressed(a){return!!this._p[a]},released(){return false},down(a){return!!this._d[a]},repeat(){return false},press(a){this._p[a]=true},clear(){this._p={}}}}const BOT_SHOW={on:qs.has("show")||(qs.get("hubtest")||"").split(",").includes("show"),did:{}}
+const botDid=what=>{BOT_SHOW.did[what]=(BOT_SHOW.did[what]||0)+1}
+function botOn(h,on=true){if(!h)return
+h.bot=on?{input:makeBotInput(),flow:null,ft:[-1,-1],t:0,stuck:0,stuckSum:0,side:1,lx:h.x,ly:h.y,goal:null,think:0,log:[],ignore:new Map,tgt:null,tgtT:0,lastHit:0,L:null,total:1,holdT:0,retreat:0,show:BOT_SHOW.on}:null}const BOT_BAD_FLOOR={pit:1,deep:1,lava:1}
 function botWalkable(L0,x,y){const M=L0.map,cx=Math.floor(x/T16),cy=Math.floor(y/T16)
 if(cx<0||cy<0||cx>=M.w||cy>=M.h)return false
 if(M.walkable?!M.walkable(cx,cy):M.solidCell(cx,cy))return false
@@ -61135,13 +61403,14 @@ B.stuckSum=0
 B.slid=0}if(B.think<=0){B.think=.5
 botManage(h)}const B0=ED.boss,bossNear=B0&&B0.alive&&!B0.dormant&&Math.hypot(B0.x-h.x,B0.y-h.y)<160
 if(h.hp<h.maxHp*(bossNear?.5:.38)&&h.potions>0&&h.potionT<=0)I.press("potion")
-if(h.act&&h.act.name==="MOV_swim"){const g=B.goal,out=botLavaOut(h,g?Math.atan2(g[1]-h.y,g[0]-h.x):h.facing),a=out?out.a:h.facing
+if(h.act&&h.act.swims){const g=B.goal,out=botLavaOut(h,g?Math.atan2(g[1]-h.y,g[0]-h.x):h.facing),a=out?out.a:h.facing
 I.worldMove=[Math.cos(a),Math.sin(a)]
 I.aimAt=[h.x+I.worldMove[0]*30,h.y+I.worldMove[1]*30]
 B.stuck=0
 B.lx=h.x
 B.ly=h.y
-return}let dodge=false,avoid=null
+return}if(B.show&&botHands(h,I,B,dt))return
+let dodge=false,avoid=null
 const dz=botDanger(h)
 if(dz&&dz.kind==="ground")avoid=dz
 else if(dz&&h.dodges>0&&h.dodgeT<=0&&(!h.act||h.act.cancel!==false)){const toward=Math.atan2(dz.from[1]-h.y,dz.from[0]-h.x)
@@ -61179,7 +61448,8 @@ const near=!friend&&foe&&fp<(leave||B.come?50:170)
 let goal=null,obj=null
 if(friend){goal=[friend.x,friend.y]
 obj=friend
-if(Math.hypot(friend.x-h.x,friend.y-h.y)<PTY_REACH-4){I._d.interact=true
+if(Math.hypot(friend.x-h.x,friend.y-h.y)<PTY_REACH-4){if(!(h.act&&h.act.atUse))I.press("interact")
+I._d.interact=true
 I.aimAt=goal
 B.gT=0
 B.stuck=0
@@ -61280,15 +61550,54 @@ return}if(reachB){I.press("s0")
 I._d.s0=true}}function botKeg(h){const B=h.bot
 if(!B||!B.show||B.manual)return
 const a=h.act
-if(a&&a.name==="MOV_carry"){if(a.toss<0&&a.t>=MOV_KEG.lift&&!a.throwAt){const c=MOV_crowd(h)||MOV_crowd(h,0)
+if(a&&a.keg){if(a.toss<0&&a.t>=MOV_KEG.lift&&!a.throwAt){const c=MOV_crowd(h)||MOV_crowd(h,0)
 a.throwAt=c?[c.x,c.y]:[h.x+Math.cos(h.facing)*70,h.y+Math.sin(h.facing)*70]}return}if(!heroFree(h)||ED.foes.some(m=>m.alive&&Math.hypot(m.x-h.x,m.y-h.y)<30)||!MOV_crowd(h,3))return
 const k=MOV_kegNear(h,18-h.r)
-if(k)MOV_lift(h,k)}function botRope(h){const B=h.bot
+if(k&&MOV_lift(h,k))botDid("keg")}function botRope(h){const B=h.bot
 if(!B||!B.show||B.manual||!B.flow||!B.flow.d||!heroFree(h)||ED.foes.some(m=>m.alive&&Math.hypot(m.x-h.x,m.y-h.y)<30))return
 const n=MOV_near(h),R0=n&&n.rope
 if(!R0)return
 const at=p=>B.flow.d[Math.floor(p[1]/T16)*ED.L.map.w+Math.floor(p[0]/T16)],back=Math.hypot(h.x-R0.b[0],h.y-R0.b[1])<Math.hypot(h.x-R0.a[0],h.y-R0.a[1])
-if(at(back?R0.a:R0.b)+4<at(back?R0.b:R0.a))MOV_swing(h,R0)}BUS.on("skill",e=>{const B=e.h&&e.h.bot
+if(at(back?R0.a:R0.b)+4<at(back?R0.b:R0.a)&&MOV_swing(h,R0))botDid("rope")}const BOT_HANDS=130
+function botLoose(h){const L0=ED.L,V=L0.MOV
+return!ED.net?[]:(MOV_crowd(h,2)?L0.things.filter(MOV_kegFree).map(MOV_kegUse):[]).concat(V?V.ropes.map(MOV_ropeUse):[],V?V.cables.map(MOV_lineUse):[])}function botHands(h,I,B,dt){for(const id in REG.shows)if(REG.shows[id].step&&REG.shows[id].step(h,I,B,dt)){botDid(id)
+return true}const a=h.act,u=useOf(h),L0=ED.L,tried=B.tried&&B.triedL===L0?B.tried:(B.triedL=L0,B.tried=new Map),near=ED.foes.some(m=>m.alive&&!m.dormant&&Math.hypot(m.x-h.x,m.y-h.y)<60)
+B.heldT=a&&a.atUse?(B.heldT||0)+dt:0
+if(a&&a.atUse&&!a.atUse.raise&&B.heldT<8){I._d.interact=true
+I.aimAt=useSpot(a.atUse)
+B.useT=0
+B.stuck=0
+return true}if((B.useT=(B.useT||0)-dt)>0){I._d.interact=true
+return!!a}if(a&&a.aims&&a.use&&a.use(h)&&ED.net){const c=MOV_crowd(h)||MOV_crowd(h,0)
+if(c)I.aimAt=[c.x,c.y]
+if(a.t>.6)I.press("interact")
+return true}if(a||h.dodgeT>0)return false
+if(u&&!u.raise&&useDoes(u)&&(tried.get(u)||0)<2&&(u.bot?u.bot(h,u):u.foe||!near)){if(u.thing&&u.thing.kind==="keg"&&!MOV_crowd(h,2))return false
+tried.set(u,(tried.get(u)||0)+1)
+const held=u.hold&&(!u.press||Math.random()<.5)
+I.press("interact")
+I._d.interact=!!held
+if(held)B.useT=.4
+botDid(u.thing&&u.thing.kind==="keg"?"keg":u.ref?"rope":"use")
+return true}if(near||!L0.HND&&!ED.net)return false
+if(B.useTo&&(B.useTo.dead||tried.has(B.useTo)||(B.useToT-=dt)<=0)){tried.set(B.useTo,2)
+B.useTo=null}if(!B.useTo){let bd=BOT_HANDS
+for(const q of(L0.HND?L0.HND.uses:[]).concat(botLoose(h))){if(q.by||q.foe||!useDoes(q)||tried.has(q)||!useCan(q,h)||q.bot&&!q.bot(h,q))continue
+const[x,y]=useSpot(q),d=Math.hypot(x-h.x,y-h.y)
+if(d<bd&&L0.map.los(h.x,h.y,x,y)){bd=d
+B.useTo=q
+B.useToT=4}}}if(!B.useTo)return false
+const[x,y]=useSpot(B.useTo),key=Math.floor(x/T16)+","+Math.floor(y/T16),d=Math.hypot(x-h.x,y-h.y)
+if(!B.useF||B.useF.map!==L0.map){B.useF=new E.FlowField(L0.map)
+B.useK=null}if(B.useK!==key){B.useK=key
+B.useF.update(x,y)}const mv=d<26?[(x-h.x)/(d||1),(y-h.y)/(d||1)]:B.useF.dir(h.x,h.y,x,y)
+if(!mv[0]&&!mv[1]){B.useToT=0
+return false}I.worldMove=mv
+I.aimAt=[x,y]
+B.stuck=0
+B.lx=h.x
+B.ly=h.y
+return true}BUS.on("skill",e=>{const B=e.h&&e.h.bot
 if(B&&B.show)(B.cast||(B.cast={}))[e.id]=B.t})
 BUS.on("hit",e=>{const h=heroOf(e.src)
 if(h&&h.bot&&e.src===h)h.bot.lastHit=h.bot.t})
@@ -64898,14 +65207,14 @@ rig.mocapBlade=false}const HCL_waiting=()=>!!(talk.open||ED.L&&ED.L.serving)
 function HCL_auto(h){const k=h.HCL
 if(h.dead){if((!k||!HCL_DEATHS.has(k.id))&&(h.z||0)<=1&&!MOV_drowned(h))HCL_play(h,HCL_deathFor(h,h.HCL_cause))
 return}if(h.HCL_rise){h.HCL_rise=false
-if(!(h.act&&h.act.name==="dropin")&&!((h.z||0)>1))HCL_play(h,"rise")}const a=h.act
-if(a&&a.name==="dropin"&&a.land!==undefined&&!a.HCL_land){a.HCL_land=true
+if(!(h.act&&h.act.arrives)&&!((h.z||0)>1))HCL_play(h,"rise")}const a=h.act
+if(a&&a.arrives&&a.land!==undefined&&!a.HCL_land){a.HCL_land=true
 HCL_play(h,"land")}const w=h.HCL_wish
 if(w&&game.time>w.until)h.HCL_wish=null
 else if(w&&!h.act&&h.dodgeT<=0&&Math.hypot(h.vx,h.vy)<20&&(!k||k.out||k.walk)){h.HCL_wish=null
 HCL_play(h,w.id)}}function HCL_wishFor(h,id,rank){if(!h.HCL_wish||h.HCL_wish.rank<=rank)h.HCL_wish={id:id,rank:rank,until:game.time+3}}function HCL_cancel(h){const k=h.HCL
 if(!k||k.out||k.gal||h.dead)return
-if(h.dodgeT>0||h.act&&!(k.id==="land"&&h.act.name==="dropin"))return HCL_stop(h,.07)
+if(h.dodgeT>0||h.act&&!(k.id==="land"&&h.act.arrives))return HCL_stop(h,.07)
 if(!k.walk&&(Math.hypot(h.vx,h.vy)>20||h.hurtT>0))return HCL_stop(h,HCL_MOVES[k.id].out||.15)
 if((k.id==="wait"||k.id==="nod"||k.id==="listen")&&!HCL_waiting())HCL_stop(h,.3)}{const base=updateHero
 updateHero=function(h,dt,o){if(!HCL_fit(h))return base(h,dt,o)
@@ -65437,6 +65746,7 @@ gh.act=s.ac?{rig:{attack:rs.attack||null}}:null}if(s.h&&typeof s.h==="object"&&G
 else if(G.C.ghostFields)for(const k of G.C.ghostFields)gh[k]=0
 if(rig.o){rig.o.hunch=lw*.3
 rig.o.lean=lw*.12}hubGhostClip(G,s)
+MOV_sheathe(gh,G,!!rs.bare)
 rig.update(s.fz?0:step,rs)
 G.rs=rs
 if(G.C.ownLayers||s.fz)return
@@ -65670,7 +65980,8 @@ const netR1=v=>Math.round(v*10)/10,netR2=v=>Math.round(v*100)/100
 function netAs(h,fn){const b=NET_by
 NET_by=h
 try{return h?asHero(h,fn):fn()}finally{NET_by=b}}function netMake(fn){NET_making++
-try{return fn()}finally{NET_making--}}function netHush(fn){NET_hush++
+try{return fn()}finally{NET_making--}}function netTold(fn){HND.told++
+try{return fn()}finally{HND.told--}}function netHush(fn){NET_hush++
 try{return fn()}finally{NET_hush--}}function netRolled(fn){const was=Math.random
 if(!NET_X.rand||was===NET_X.rand)return fn()
 Math.random=NET_X.rand
@@ -65680,7 +65991,8 @@ NET_by=by
 NET_making=mk
 try{return roll?netRolled(fn):fn()}finally{NET_by=b
 NET_making=m}}}const NET_MAKERS={blast:[()=>blast,f=>{blast=f}],BOS_column:[()=>BOS_column,f=>{BOS_column=f}],BOS_rockBurst:[()=>BOS_rockBurst,f=>{BOS_rockBurst=f}],BOS_burstRings:[()=>BOS_burstRings,f=>{BOS_burstRings=f}],BOS_wave:[()=>BOS_wave,f=>{BOS_wave=f}],BOS_whirl:[()=>BOS_whirl,f=>{BOS_whirl=f}],BOS_gapWarn:[()=>BOS_gapWarn,f=>{BOS_gapWarn=f}],BOS_ringWave:[()=>BOS_ringWave,f=>{BOS_ringWave=f}],BOS_erupt:[()=>BOS_erupt,f=>{BOS_erupt=f}],BOS_kingDeath:[()=>BOS_kingDeath,f=>{BOS_kingDeath=f}],BOS_chestOpen:[()=>BOS_chestOpen,f=>{BOS_chestOpen=f}],MON_cracks:[()=>MON_cracks,f=>{MON_cracks=f}],MON_stuck:[()=>MON_stuck,f=>{MON_stuck=f}],BST_webGlob:[()=>BST_webGlob,f=>{BST_webGlob=f}],LOT_spikes:[()=>LOT_spikes,f=>{LOT_spikes=f}],LOT_fissure:[()=>LOT_fissure,f=>{LOT_fissure=f}],LOT_crater:[()=>LOT_crater,f=>{LOT_crater=f}],LOT_timeStop:[()=>LOT_timeStop,f=>{LOT_timeStop=f}],LOT_rift:[()=>LOT_rift,f=>{LOT_rift=f}],LOT_iceBurst:[()=>LOT_iceBurst,f=>{LOT_iceBurst=f}],LOT_vortex:[()=>LOT_vortex,f=>{LOT_vortex=f}],BST_webPatch:[()=>BST_webPatch,f=>{BST_webPatch=f}],BST_rock:[()=>BST_rock,f=>{BST_rock=f}],BST_fissure:[()=>BST_fissure,f=>{BST_fissure=f}],cxBurst:[()=>cxBurst,f=>{cxBurst=f}],LOT_shell:[()=>LOT_shell,f=>{LOT_shell=f}],LOT_cross:[()=>LOT_cross,f=>{LOT_cross=f}],LOT_arc:[()=>LOT_arc,f=>{LOT_arc=f}]}
-const NET_DRAWS={javelin:MON_drawJavelin,shard:LOT_SHARD.draw,crescent:LOT_CRESCENT.draw}
+Object.assign(NET_MAKERS,HND_FILED.makers)
+const NET_DRAWS=Object.assign({javelin:MON_drawJavelin,shard:LOT_SHARD.draw,crescent:LOT_CRESCENT.draw},HND_FILED.draws)
 const NET_DRAWN=new Map(Object.entries(NET_DRAWS).map(([k,f])=>[f,k]))
 const NET_VERBS={}
 function netPlain(v,depth=4){if(v===null||typeof v==="string"||typeof v==="boolean")return v
@@ -65777,7 +66089,11 @@ const exe0=exeStart
 exeStart=(h,m,kind)=>{const a=exe0(h,m,kind)
 if(h===netOwn())netDid(7,h,0,[NET.idOf(m),kind==="silent"?1:0,netR1(m.x),netR1(m.y)])
 return a}
-heroNearMissOf=()=>{}}else{const use0=useSlot,aim0=heroAim,drink0=drinkPotion,up0=updateHero,deal0=dealDamage,thing0=hitThing,kill0=killUnit
+heroNearMissOf=()=>{}
+const exe1=exeStart
+exeStart=(h,m,...a)=>{const q=exe1(h,m,...a)
+if(q){q.placed=true
+q.holds=m}return q}}else{const use0=useSlot,aim0=heroAim,drink0=drinkPotion,up0=updateHero,deal0=dealDamage,thing0=hitThing,kill0=killUnit
 dealDamage=(u,hit)=>netAs(null,()=>netSoon(u,hit,deal0))
 hitThing=(...a)=>netAs(null,()=>thing0(...a))
 killUnit=(u,hit)=>netAs(null,()=>kill0(u,hit))
@@ -65812,9 +66128,12 @@ if(L.length>2e3)L.shift()}
 const e=h.net.extra.e,Q=h.NET_do||(h.NET_do=[]),long=Math.min(.2,(h.NET_frame?h.NET_frame.gap:.1)+.05)
 if(Array.isArray(e))for(const d of e.slice(0,4)){if(!Array.isArray(d)||!Number.isInteger(d[0])||h.NET_dn!==undefined&&((d[0]-h.NET_dn+1e4)%1e4===0||(d[0]-h.NET_dn+1e4)%1e4>5e3))continue
 h.NET_dn=d[0]
-Q.push({n:d[0],k:d[1]|0,a:netNum(d[2],h.aim),x:netNum(d[3],h.x),y:netNum(d[4],h.y),late:clamp(netNum(d[5])/1e3,0,long),m:[netNum(d[6]),netNum(d[7])],t:0})}h.NET_roll=null
+Q.push({n:d[0],k:d[1]|0,a:netNum(d[2],h.aim),x:netNum(d[3],h.x),y:netNum(d[4],h.y),late:clamp(netNum(d[5])/1e3,0,long),m:[netNum(d[6]),netNum(d[7])],w:typeof d[1]==="string"?d[1]:null,g:[d[3],d[4],...d.slice(6,12)].map(netWord),t:0})}h.NET_roll=null
 for(let n=0;Q.length&&n<4;n++){const d=Q[0],id=h.slots[d.k],S=id&&REG.skills[id]
-if(d.k===8){const v=clamp(d.x,0,220),l=d.late,u=Math.max(0,v-1e3*l)
+if(d.w!==null){const D=Object.hasOwn(NET_DID,d.w)?NET_DID[d.w]:null
+if(!D||begin(d.late,()=>D.go(h,d.g)!==false)){Q.shift()
+continue}if((d.t+=dt)>.3){Q.shift()
+NET.event("missed",{k:d.w,g:d.g},{to:h.pid})}return}if(d.k===8){const v=clamp(d.x,0,220),l=d.late,u=Math.max(0,v-1e3*l)
 Q.shift()
 if(h.act&&h.act.atk&&!(h.NET_stepA===h.act&&game.time-h.NET_stepT<.08)){h.NET_stepA=h.act
 h.NET_stepT=game.time
@@ -65857,7 +66176,32 @@ if(!go()){set(was)
 W.push(...cut.reverse())
 return false}h.NET_catch=true
 try{for(let k=n;k>0&&!h.dead;k--){up(h,dt,{})
-W.push([t0-k*dt,h.x,h.y,h.vx,h.vy])}}finally{h.NET_catch=false}return true}function netExecute(h,d){const m=NET.get("foe",d.x),kind=d.y===1?"silent":"finish",[x,y]=d.m
+W.push([t0-k*dt,h.x,h.y,h.vx,h.vy])}}finally{h.NET_catch=false}return true}const netWord=v=>typeof v==="number"&&isFinite(v)?v:typeof v==="string"?v.slice(0,24):typeof v==="boolean"?v:null
+const NET_LETTER={thing:"t",foe:"f",hero:"h",ally:"a"}
+function netUseRef(u){if(u.raise)return"p"+u.of.pid
+if(u.ref)return u.ref
+const b=u.thing||u.of,q=b?netRef(b):null
+return q?NET_LETTER[q["@"][0]]+q["@"][1]+(u.id?"."+u.id:""):u.built?"n"+u.n:null}function netUseOf(s){const q=typeof s==="string"&&/^([a-z])(\d+)(?:\.(\w+))?$/.exec(s),L0=ED.L,V=L0&&L0.MOV,U=L0&&L0.HND?L0.HND.uses:[]
+if(!q)return null
+const k=q[1],n=+q[2]
+if(k==="n")return U.find(u=>u.built&&u.n===n)||null
+if(k==="r"||k==="l"){const o=V&&(k==="r"?V.ropes:V.cables)[n]
+return o?k==="r"?MOV_ropeUse(o):MOV_lineUse(o):null}const o=k==="p"||k==="h"?netHero(n):k==="t"?NET.get("thing",n):k==="a"?NET.get("ally",n):k==="f"?NET.get("foe",n)||ED.corpses.find(m=>m.NET_id===n):null
+if(!o)return null
+return k==="p"?PTY_use(o):!q[3]?o.use||null:o.kind==="keg"&&q[3]==="lift"?MOV_kegUse(o):U.find(u=>(u.thing||u.of)===o&&u.id===q[3])||null}const NET_DID=Object.assign({use:{go(h,g){const u=netUseOf(g[0]),a=h.act
+if(!u||!h.alive||h.dead||h.dodgeT>0||a&&!a.free&&a.cancel===false||!useCan(u,h)||!useHeld(u,h))return false
+h.NET_usedT=game.time
+return HND_begin(h,u)},missed(h,g){const[last,did]=h.HND_did||[],u=last&&netUseRef(last)===g[0]?last:netUseOf(g[0]),a=h.act,N=ED.L&&ED.L.HND
+h.HND_key=null
+if(a&&(a===did||u&&a.atUse===u))endAction(h)
+if(!u)return
+u.NET_own=0
+if(u.thing)u.thing.NET_own=0
+if(N)netUseBack(N,u)}},way:{go(h,g){h.NET_way=!!g[0]
+return true}}},HND_FILED.did)
+BUS.on("use",e=>{if(ED.net==="client"&&e.what==="begin"&&e.h===netOwn()){const r=netUseRef(e.u)
+if(r)netDid("use",e.h,e.h.aim,[r])}})
+function netExecute(h,d){const m=NET.get("foe",d.x),kind=d.y===1?"silent":"finish",[x,y]=d.m
 if(!m||!m.alive||m.exeBy||m.boss||m.arch.bossBody||!(m.rig instanceof E.Humanoid)||Math.hypot(m.x-h.x,m.y-h.y)>EXE.range[kind]+m.r+48||!(kind==="silent"?m.arch.takedown:m.reelT>game.time-.6))return false
 if(Math.hypot(m.x-x,m.y-y)<90&&ED.L.map.los(m.x,m.y,x,y)){m.x=x
 m.y=y
@@ -65865,7 +66209,7 @@ collideUnit(m)}netAs(h,()=>exeStart(h,m,kind))
 return true}function netInput(h){const I=()=>NET.input(h.pid),X=()=>{const q=I()
 return q&&q.extra||{}},has=a=>NET_ACTS.includes(a),ask=k=>(a,w)=>{const q=!h.NET_catch&&has(a)&&I()
 return q?q[k](a,w):false}
-const host=()=>ED.net==="host",busy=a=>!!h.act&&(a.length===2?h.act.name==="MOV_carry"||h.act.name==="MOV_hang":false),roll=()=>h.NET_roll||null,slot=a=>a.length===2
+const host=()=>ED.net==="host",busy=a=>a.length===2&&!!h.act&&!!h.act.slots,roll=()=>h.NET_roll||null,slot=a=>a.length===2
 return{aimSource:"bot",padAim:null,name:"",get extra(){return X()},get worldMove(){const q=host()&&roll()
 if(q)return[Math.cos(q.a),Math.sin(q.a)]
 const m=X().m
@@ -65886,10 +66230,10 @@ if(q)q.press(a)},consumeAll(){const q=I()
 if(q)q.consumeAll()},clear(){const q=I()
 if(q)q.clear()},label:()=>"",rumble(){},stopRumble(){}}}function netExtra(){const h=netOwn()
 if(!h||!h.alive)return{}
-const I=h.bot?h.bot.input:heroInput(h),mv=I.move(),m=I.worldMove||game.view.screenDirToGround(mv[0],mv[1]),at=h.bot&&I.aimAt,g=at||(h.act&&h.act.name==="MOV_carry"?MOV_aim(h):[h.tx,h.ty]),dev=I.lastDevice
+const I=h.bot?h.bot.input:heroInput(h),mv=I.move(),m=I.worldMove||game.view.screenDirToGround(mv[0],mv[1]),at=h.bot&&I.aimAt,g=at||h.act&&h.act.aims&&h.act.aims(h)||[h.tx,h.ty],dev=I.lastDevice
 const x={m:[Math.round(m[0]*100),Math.round(m[1]*100)],g:[netR1(netNum(g[0],h.x)),netR1(netNum(g[1],h.y))],o:Math.round((at?Math.atan2(at[1]-h.y,at[0]-h.x):h.aim)*1e3)/1e3}
 const D=NET_X.did=NET_X.did.filter(d=>game.time-d.t<.4)
-if(D.length)x.e=D.slice(-4).map(d=>[d.n,d.k,d.a,d.g[0],d.g[1],Math.round((game.time-d.t)*1e3)].concat(d.g.slice(2)))
+if(D.length)x.e=D.slice(-4).map(d=>[d.n,d.k,d.a,d.g[0],d.g[1],Math.round((game.time-d.t)*1e3)].concat(d.g.slice(2,8)))
 if(dev==="touch")x.v="t"
 else if(dev==="gamepad")x.v="p"
 return x}function netState(b){const s=NET.state(b)
@@ -65913,15 +66257,15 @@ T.spec=st.spec
 T.mp=u
 return netR2(T.n*4+u)}const netPhase=v=>{const r=v-4*Math.floor(v/4),i=Math.min(2,Math.floor(r))
 return{phase:HUB_PHASES[i],u:r>=3?1:clamp(r-i,0,1)}}
-HUB_KEYS.add("an")
-function netHeroPack(h){const f=hubFrame(null,h)
-if(f&&h.act&&!h.act.skill&&h.act.name)f.an=h.act.name
-return f}const NET_HERO={x:0,y:0,z:0}
+for(const k of["an","us","uk"])HUB_KEYS.add(k)
+function netHeroPack(h){const f=hubFrame(null,h),a=h.act
+if(f&&a&&!a.skill&&a.name){f.an=a.name
+const r=a.atUse&&!a.over?netUseRef(a.atUse):null
+if(r){f.us=r
+f.uk=netR2(a.k||0)}}return f}const NET_HERO={x:0,y:0,z:0}
 function netVitPack(h){const cd=[]
 for(const id in h.cds)if(h.cds[id]>.05)cd.push(id,netR1(HUB.now+h.cds[id]))
-let rz=0
-if(h.dead)for(const q of ED.heroes)if(q.act&&q.act.name==="PTY_raise"&&q.act.f===h)rz=[q.pid,netR1(q.act.t/TUNE.coopRaise)]
-const r=[Math.ceil(h.hp),Math.round(h.maxHp),Math.floor(h.ember),Math.round(h.maxEmber),h.potions,h.dodges,h.level,Math.round(h.xp),h.gold,h.dead?1:0,h.kills||0,h.manuscript||h.brood||0,h.NET_kq||0,h.NET_hu||0,netSt(h),cd.length?cd:0,rz,h.NET_do&&h.NET_do.length?h.NET_do[0].n:0]
+const r=[Math.ceil(h.hp),Math.round(h.maxHp),Math.floor(h.ember),Math.round(h.maxEmber),h.potions,h.dodges,h.level,Math.round(h.xp),h.gold,h.dead?1:0,h.kills||0,h.manuscript||h.brood||0,h.NET_kq||0,h.NET_hu||0,netSt(h),cd.length?cd:0,0,h.NET_do&&h.NET_do.length?h.NET_do[0].n:0]
 if(h.vs)r.push([h.vs.lives,h.vs.ko,h.vs.falls,Math.ceil(Math.max(0,h.vs.rise))])
 return r}function netFoePack(m){const rs=m.rigState,T=m.NET_T||(m.NET_T={}),at=rs&&rs.attack?rs.attack:m.atk&&m.atk.state,sw=netSwing(T,at)
 const fl=(m.ai&&m.ai.aware?1:0)|(m.dormant?2:0)|(m.stunT>0?4:0)|(m.air?8:0)|(m.untargetable?16:0)|(m.NET_cr?32:0)|(m.reelT>game.time?64:0)|(m.exeBy?128:0)|(m.bosBurning?256:0)|(m.alarmed?512:0)|(m.bosRage?1024:0)|(m.phase>0?m.phase*2048:0)
@@ -66158,6 +66502,7 @@ t.hittable=t.solid=true}},step(t,dt){t.flash-=dt
 if(t.grow<1)t.grow=Math.min(.98,t.grow+dt/18)}},bst_cocoon:{read:t=>[t.hp],put(t,r){if(r[0]<t.hp){t.shake=.25
 P.bits(t.x,t.y,8,4,["#f0eef8","#c8c4d8"])}t.hp=r[0]},gone(t){P.bits(t.x,t.y,8,14,["#f0eef8","#c8c4d8","#e8d8b0"])
 P.dust(t.x,t.y,4,6,{color:"#e8e4f0"})}}}
+Object.assign(NET_THING,HND_FILED.things)
 const NET_VENT=["idle","warn","erupt","burn"]
 const netThing=t=>Object.hasOwn(NET_THING,t.kind)?NET_THING[t.kind]:null
 const NET_MECH={wards:{sees:true},timewell:{sees:true},dark:{sees:true},powder:{},chasm:{},gale:{},magma:{},ice:{},brood:{},pylons:{},launch:{},webs:{},bloodrush:{read:L0=>[(L0.MKB_rush||{}).n||0,Math.round((L0.MKB_rush||{}).xp||0)],write(L0,v){const S=L0.MKB_rush
@@ -66173,25 +66518,52 @@ sfx(Object.assign({},MKB_SND.rush,{freq:330*k,to:500*k}))}else if(!v[0]&&S.n)MKB
 S.xp=netNum(v[1])}},flood:{read:L0=>L0.MKB_fl?netR1(L0.MKB_fl.phase-HUB.now):0,write(L0,v){if(L0.MKB_fl&&isFinite(HUB.now))L0.MKB_fl.phase=Math.max(0,HUB.now+netNum(v))}},quake:{idle:true,read:L0=>(L0.bstQuake?L0.bstQuake.scars:[]).slice(-6).map(s=>[netR1(s.x),netR1(s.y),netR2(s.a),Math.round(s.len)]),write(L0,v,dt){const Q=L0.bstQuake||(L0.bstQuake={t:9,scars:[],rumble:0})
 for(const s of Array.isArray(v)?v:[])if(!Q.scars.some(q=>q.x===s[0]&&q.y===s[1])){Q.scars.push({x:s[0],y:s[1],a:s[2],len:s[3],t:0,seed:Math.random()*9})
 sfx("bst_rumble",{vol:.6})}for(let i=Q.scars.length-1;i>=0;i--)if((Q.scars[i].t+=dt)>9.5)Q.scars.splice(i,1)}}}
-function netLevelPack(L0){const S=standing(),on=L0.exit&&L0.exit.open&&!L0.leaving?S.filter(h=>Math.hypot(L0.exit.x-h.x,L0.exit.y-h.y)<12):[],m={}
+Object.assign(NET_MECH,HND_FILED.mechs)
+const netUseKey=u=>u.built?u.n:netUseRef(u)
+function netUsesPack(L0){const N=L0.HND
+if(!N)return 0
+const at=[]
+for(const u of N.uses){const r=u.at>0?netUseRef(u):null
+if(r)at.push(r,netR2(u.at))}if(!N.ended.length)return at.length?[at,[]]:0
+const live=new Set(N.uses.map(netUseKey))
+N.ended=N.ended.filter(u=>u.built||!HND_lost(u))
+const gone=N.ended.map(netUseKey).filter(k=>k!==null&&!live.has(k))
+return at.length||gone.length?[at,gone]:0}function netUsesPut(L0,r){const N=L0.HND,busy=new Set(ED.heroes.map(h=>h.act&&h.act.atUse))
+if(!N)return
+const at=Array.isArray(r)&&Array.isArray(r[0])?r[0]:[],gone=Array.isArray(r)&&Array.isArray(r[1])?r[1]:[]
+const old=N.gone
+N.gone=gone
+for(const u of N.uses){const k=gone.length?netUseKey(u):null
+if(!gone.includes(k))u.NET_off=0
+else if(!old.includes(k)||u.NET_off&&game.time-u.NET_off>.5)u.dead=true
+else u.NET_off=u.NET_off||game.time}if(N.ended.length){N.ended=N.ended.filter(u=>u.NET_mine&&!HND_lost(u))
+for(const u of N.ended)if(game.time-u.NET_mine>.8)netUseBack(N,u)}for(const u of N.uses){if(u.dead||busy.has(u)||u.NET_own>game.time)continue
+const i=at.length?at.indexOf(netUseRef(u)):-1
+u.at=i>=0?clamp(netNum(at[i+1]),0,1):0}}function netUseBack(N,u){const k=netUseKey(u)
+if(!u.dead||k===null||HND_lost(u)||N.gone.includes(k)||N.uses.some(q=>q!==u&&netUseKey(q)===k))return
+u.dead=false
+u.NET_mine=0
+N.ended=N.ended.filter(q=>q!==u)
+if(!N.uses.includes(u))N.uses.push(u)}function netLevelPack(L0){const S=standing(),on=L0.exit&&L0.exit.open&&!L0.leaving?S.filter(h=>Math.hypot(L0.exit.x-h.x,L0.exit.y-h.y)<12):[],m={}
 for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].read)m[id]=NET_MECH[id].read(L0)
 if(PTY.vs)m.vs=netR1(PTY.vs.over?PTY.vs.t:PTY.vs.t-HUB.now)
-return{t:netR1((L0.t||0)-HUB.now),o:L0.exit&&L0.exit.open?1:0,l:L0.leaving?1:0,w:ED.mode==="proving"?PROVE.wave:0,q:on.length?S.filter(h=>!on.includes(h)).map(h=>h.pid):0,m:m}}function netLevelPut(L0,r,dt){NET_X.level=r
+return{t:netR1((L0.t||0)-HUB.now),o:L0.exit&&L0.exit.open?1:0,l:L0.leaving?1:0,w:ED.mode==="proving"?PROVE.wave:0,q:on.length?S.filter(h=>!on.includes(h)).map(h=>h.pid):0,m:m,u:netUsesPack(L0)}}function netLevelPut(L0,r,dt){NET_X.level=r
 if(isFinite(HUB.now))L0.t=Math.max(0,HUB.now+netNum(r.t))
 if(r.o&&L0.exit&&!L0.exit.open){L0.exit.open=true
 if(!(ED.round&&ED.round.done)){notify(CAPS(TX("scene.waystone_wakes")),"#6fd6cc",3)
 sfx("chime")}}if(r.l&&!L0.leaving)L0.leaving=true
 if(ED.mode==="proving"&&r.w>PROVE.wave){PROVE.wave=netNum(r.w)
 proveSays(PROVE.wave)
-playSong("deep2")}if(r.m&&typeof r.m==="object")for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].write&&r.m[id]!==undefined)NET_MECH[id].write(L0,r.m[id],dt)}const netThings=()=>ED.L&&ED.L.things&&ED.mode!=="hub"?ED.L.things:[]
+playSong("deep2")}netUsesPut(L0,r.u)
+if(r.m&&typeof r.m==="object")for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].write&&r.m[id]!==undefined)NET_MECH[id].write(L0,r.m[id],dt)}const netThings=()=>ED.L&&ED.L.things&&ED.mode!=="hub"?ED.L.things:[]
 const netPid=h=>h&&h.pid!==undefined&&ED.heroes.includes(h)?h.pid:-1
-const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","qt","qw","lw","pt","fd","fl","dn"],angles:["f"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
+const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","qt","qw","lw","pt","fd","fl","dn","uk"],angles:["f"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
 return netFoeBorn(m)},why:netFoeWhy,make:netFoeMake,apply:netFoePut,gone:netFoeGone,lerp:[0,1,2,6],angles:[3],area:11,prio:netPrio,held:m=>!!m.exeBy&&m.exeBy===netOwn()},thing:{list:netThings,skip:t=>{const K=netThing(t)
 return!!(K&&K.still)},pack:t=>{const K=netThing(t),v=K&&K.read?K.read(t):0
 return K&&K.lerp?v:{s:v}},prio:()=>3,area:2,lerp:[0,1],born:t=>{const K=netThing(t)
 return K&&K.born?{k:t.kind,d:K.born(t)}:null},make:(id,d)=>{const K=d&&Object.hasOwn(NET_THING,d.k)?NET_THING[d.k]:null
-return K&&K.make?netMake(()=>K.make(d.d)):null},apply:(t,r,dt,rate)=>{const K=netThing(t)
-if(K&&K.put)K.put(t,K.lerp?r:r.s,dt,rate)},gone:(t,why)=>{const K=netThing(t)
+return K&&K.make?netTold(()=>netMake(()=>K.make(d.d))):null},apply:(t,r,dt,rate)=>{const K=netThing(t)
+if(K&&K.put)netTold(()=>K.put(t,K.lerp?r:r.s,dt,rate))},gone:(t,why)=>{const K=netThing(t)
 if(K&&K.gone&&why!=="swept"&&why!=="replaced")K.gone(t,why)},held:t=>{const h=netOwn()
 return!!h&&(t.heldBy===h||t.NET_own>game.time)}},drop:{list:()=>ED.drops,born:netDropBorn,make:netDropMake,why:netDropWhy,gone:netDropGone,pack:d=>d.rest?[netR1(d.x),netR1(d.y),netR1(d.z),1]:[0,0,0,0],lerp:[0,1,2],area:3,prio:()=>2,apply:(d,r)=>{if(r[3]!==1)return
 d.rest=true
@@ -66200,14 +66572,19 @@ d.y=r[1]
 d.z=r[2]
 d.vx=d.vy=d.vz=0}},fx:{list:()=>ED.fx,born:f=>f.NET_b||null,make:(id,d)=>netReplay(d),local:f=>!!f.NET_l,why:f=>f.cancelled?"c":f.kind==="bolt"&&f.t<f.life?"h":0,gone(f,why){if(why===0){f.NET_l=true
 ED.fx.push(f)}else if(why==="h"){f.ended=true
-elBurst(f.x,f.y,f.z,f.el||"phys",4)}}},ally:{list:()=>ED.allies,born:netAllyBorn,make:netAllyMake,pack:a=>[netR1(a.x),netR1(a.y),netR2(a.facing||0)],lerp:[0,1],angles:[2],prio:()=>4,apply:(a,r,dt,rate)=>{a.x=r[0]
+elBurst(f.x,f.y,f.z,f.el||"phys",4)}}},ally:{list:()=>ED.allies,born:netAllyBorn,make:netAllyMake,pack:a=>{const K=netAlly(a),r=[netR1(a.x),netR1(a.y),netR2(a.facing||0)]
+return K&&K.read?r.concat(K.read(a)):r},lerp:[0,1],angles:[2],prio:()=>4,apply:(a,r,dt,rate)=>{const K=netAlly(a)
+a.x=r[0]
 a.y=r[1]
 a.facing=r[2]
 a.vx=rate(0)
-a.vy=rate(1)},gone:a=>{a.alive=false}},level:{list:()=>ED.L&&(ED.mode==="level"||ED.mode==="proving")?[ED.L]:[],id:()=>0,pack:netLevelPack,first:true,apply:netLevelPut}},input:{actions:NET_ACTS,steady:true,of:()=>{const h=netOwn()
+a.vy=rate(1)
+if(K&&K.put)netTold(()=>K.put(a,r.slice(3),dt,rate))},gone:(a,why)=>{const K=netAlly(a)
+a.alive=false
+if(K&&K.gone&&why!=="swept"&&why!=="replaced")K.gone(a,why)}},level:{list:()=>ED.L&&(ED.mode==="level"||ED.mode==="proving")?[ED.L]:[],id:()=>0,pack:netLevelPack,first:true,apply:netLevelPut}},input:{actions:NET_ACTS,steady:true,of:()=>{const h=netOwn()
 return!h?PTY_NONE:h.bot?h.bot.input:heroInput(h)},extra:netExtra},avatar:{kind:"hero",get:()=>netOwn(),at:r=>[r.x,r.y],put:netPut,loose:netLoose}})
-function netLoose(h){if(h.dead||h.act&&h.act.name==="dropin"||h.dodgeT>0||Math.hypot(h.vx,h.vy)>1.35*characterOf(h).speed*TUNE.heroRun*(h.speedMul||1)||h.act&&h.act.z>0)NET_X.looseT=game.time+.12
-return game.time<NET_X.looseT}function netPut(h,x,y){if(h.dead||h.act&&(h.act.collide===false||h.act.name==="dropin"||h.act.name==="execute"))return
+function netLoose(h){if(h.dead||h.act&&h.act.arrives||h.dodgeT>0||Math.hypot(h.vx,h.vy)>1.35*characterOf(h).speed*TUNE.heroRun*(h.speedMul||1)||h.act&&h.act.z>0)NET_X.looseT=game.time+.12
+return game.time<NET_X.looseT}function netPut(h,x,y){if(h.dead||actPlaced(h.act))return
 const wet=MOV_wet(ED.L),at=NET_X.at
 h.x=x
 h.y=y
@@ -66237,19 +66614,15 @@ return netPid(h)}function netDropGone(d,why){const h=typeof why==="number"?netHe
 if(!h)return
 if(d.kind==="gold"){if(mine){sfx("coin",{vol:.35})
 P.text(h.x,h.y,30,ISO("+"+fmt(d.n)),"#ffd23a")}}else if(d.kind==="potion"){if(mine){sfx("pickup")
-P.text(h.x,h.y,30,CAPS(TX("loot.potion")),"#ff8a9a")}}else P.glints(d.x,d.y,6,4,RARITY[d.item.rarity].color,8)}function netAllyBorn(a){const c=a.ctx||{},o={k:a.kind,o:netPid(a.owner),l:netR1(Math.max(.2,a.life-a.t)),u:c.rune||0,a:netR2(c.area||1)}
-if(a.kind==="echo"){o.s=a.side
-o.c=a.scale}else if(a.kind==="broodling"){o.x=netR1(a.x)
-o.y=netR1(a.y)
-o.f=netR2(a.facing)}else return null
-return o}function netAllyMake(id,d){const h=d&&netHero(d.o)
-if(!h)return null
-return netMake(()=>{const ctx=Object.assign(skillCtx(h,d.k==="echo"?"echo":"dan_hatch",0),{rune:d.u||null,area:netNum(d.a,1)})
-if(d.k==="echo")return SKS_echo(h,ctx,netNum(d.s,1),netNum(d.l,8),netNum(d.c,1))
-if(d.k!=="broodling")return null
-const b=DAN_broodling(h,ctx,netNum(d.x),netNum(d.y),netNum(d.f))
+P.text(h.x,h.y,30,CAPS(TX("loot.potion")),"#ff8a9a")}}else P.glints(d.x,d.y,6,4,RARITY[d.item.rarity].color,8)}const NET_ALLY=Object.assign({echo:{born:a=>Object.assign(netAllyCast(a),{s:a.side,c:a.scale}),make:(d,h)=>SKS_echo(h,netAllyCtx(d,h,"echo"),netNum(d.s,1),netNum(d.l,8),netNum(d.c,1))},broodling:{born:a=>Object.assign(netAllyCast(a),{x:netR1(a.x),y:netR1(a.y),f:netR2(a.facing)}),make(d,h){const b=DAN_broodling(h,netAllyCtx(d,h,"dan_hatch"),netNum(d.x),netNum(d.y),netNum(d.f))
 b.life=netNum(d.l,7)
-return b})}function netJoined(){const vs=HUB.play==="versus"
+return b}}},HND_FILED.allies)
+const netAlly=a=>Object.hasOwn(NET_ALLY,a.kind)?NET_ALLY[a.kind]:null
+const netAllyCast=a=>{const c=a.ctx||{}
+return{l:netR1(Math.max(.2,a.life-a.t)),u:c.rune||0,a:netR2(c.area||1)}},netAllyCtx=(d,h,id)=>Object.assign(skillCtx(h,id,0),{rune:d.u||null,area:netNum(d.a,1)})
+function netAllyBorn(a){const K=netAlly(a),d=K&&K.born?K.born(a):null
+return d&&Object.assign(d,{k:a.kind,o:netPid(a.owner)})}function netAllyMake(id,d){const h=d&&netHero(d.o),K=h&&Object.hasOwn(NET_ALLY,d.k)?NET_ALLY[d.k]:null
+return K&&K.make?netMake(()=>K.make(d,h))||null:null}function netJoined(){const vs=HUB.play==="versus"
 if(vs){PTY.vs=VS_round()
 PTY.vs.ready=0}ED.net=HUB.isHost?"host":"client"
 netWrap()
@@ -66353,7 +66726,7 @@ NET.event("cast",o)}function netTell(h){const a=h.act&&h.act.skill?h.act:null
 NET_X.resWas.set(h,h.manuscript||h.brood||0)
 if(h.NET_owes>0&&h.ember>0){const n=Math.min(h.NET_owes,h.ember)
 h.ember-=n
-h.NET_owes-=n}if(h.net&&h.slotQ&&!(h.act&&(h.act.name==="MOV_carry"||h.act.name==="MOV_hang")))h.slotQ=null
+h.NET_owes-=n}if(h.net&&h.slotQ&&!(h.act&&h.act.slots))h.slotQ=null
 if(h.NET_a&&a!==h.NET_a){if(!a)NET.event("act",{p:h.pid})
 h.NET_a=a
 h.NET_rel=false}if(a&&a.release&&!h.NET_rel){h.NET_rel=true
@@ -66366,7 +66739,7 @@ netRises(h)
 if(h===netOwn())R0.falls++
 h.NET_falls=(h.NET_falls||0)+1
 NET.event("rise",{p:h.pid,x:netR1(h.x),y:netR1(h.y)})}function netRises(h){dropIn(h,90)
-if(ED.net==="client")netInto(h,"dropin",NET_X.lag+.1)
+if(ED.net==="client"&&h.act&&h.act.arrives)netInto(h,NET_X.lag+.1)
 h.inv=2
 if(h===netOwn()){game.cam.snap=true
 const B=ED.boss
@@ -66385,7 +66758,7 @@ BUS.on("levelClear",e=>{if(ED.net==="host")NET.event("clear",{d:e.L.depth,t:netR
 BUS.on("hit",e=>{if(ED.net==="host"&&e.hit.crit&&e.tgt.team==="foe")e.tgt.NET_cr=!e.tgt.NET_cr})
 BUS.on("hurt",e=>{const h=e.tgt,hit=e.hit
 if(ED.net!=="host"||!isHero(h))return
-const a=h.act,kd=a&&a.name==="down"&&a.t===0?hit.knockdown==="long"||hit.src&&hit.src.boss?2:1:0
+const a=h.act,kd=a&&a.felled&&a.t===0?hit.knockdown==="long"||hit.src&&hit.src.boss?2:1:0
 const w=h.NET_hu||[0,0,0,1,0]
 h.NET_hu=[(w[0]+1)%1e3,netR2(netNum(h.hitA)),kd?(w[2]+1)%1e3:w[2],kd||w[3],!kd&&h.NET_a&&!a?1:0,...h.NET_kv&&h.NET_kv.t===game.time?h.NET_kv.at:[0,0]]})
 BUS.on("pickup",e=>{if(ED.net!=="host"||!e.h.net)return
@@ -66474,7 +66847,6 @@ if(PTY.vs)netVersusStep(dt)
 if(bot){botThink(h,dt)
 const t=h.exeCur
 if(t&&t.m.alive)netAs(h,()=>exeStart(h,t.m,t.kind))}if(h.alive&&!h.dead){if(!promptOf(h))pickupPrompt(h)
-if(!uiBusy(h)&&!promptOf(h))PTY_offer(h)
 netStairs(h,L0)
 if(!uiBusy(h))promptUse(h)}reveal(L0,h,Math.round(9*TUNE.reveal))
 netKitSend()
@@ -66552,8 +66924,7 @@ if(h.vs&&Array.isArray(r[18])){const v=r[18].map(x=>netNum(x))
 h.vs.lives=v[0]
 h.vs.ko=v[1]
 h.vs.falls=v[2]
-h.vs.rise=v[3]}h.NET_rz=Array.isArray(r[16])?r[16]:null
-h.NET_kq=r[12]
+h.vs.rise=v[3]}h.NET_kq=r[12]
 if(Array.isArray(hu)&&hu[0]!==h.NET_hn&&!(own&&PTY.vs)){h.NET_hn=hu[0]
 if(!dead){netHurt(h,hu)
 if(own)netShoved(h,hu,NET_X.lag+.1)}if(PTY.vs&&was-r[0]>=1)damageNumber(h,was-r[0],false,"phys")}if(dead&&!h.dead&&!own)netFell(h)
@@ -66576,8 +66947,8 @@ for(let i=0;i+1<cd.length;i+=2){const t=netNum(cd[i+1])-NET.now
 if(t>0)h.cds[cd[i]]=t}}function netDown(h,hu){if(!h.alive||h.dead)return
 h.hitA=netNum(hu[1])
 knockDown(h,hu[3]===2?.9:.45)
-netInto(h,"down",NET_X.lag)}function netInto(h,name,s){const a=h.act
-for(let t=Math.min(.8,s);t>0&&a&&h.act===a&&a.name===name;t-=1/120)if(netAs(h,()=>a.update(1/120,h))===false)endAction(h)}function netPush(h,vx,vy){const k=statusSpeed(h),A=characterOf(h).acceleration*TUNE.heroAccel,far=v=>{const s=Math.abs(v),t=Math.min(.22,s/300),r=s-300*t
+if(h.act&&h.act.felled)netInto(h,NET_X.lag)}function netInto(h,s){const a=h.act
+for(let t=Math.min(.8,s);t>0&&a&&h.act===a;t-=1/120)if(netAs(h,()=>a.update(1/120,h))===false)endAction(h)}function netPush(h,vx,vy){const k=statusSpeed(h),A=characterOf(h).acceleration*TUNE.heroAccel,far=v=>{const s=Math.abs(v),t=Math.min(.22,s/300),r=s-300*t
 return netR1(Math.sign(v)*k*(s*t-150*t*t+r*r/2/A))}
 return[far(vx),far(vy)]}function netShoved(h,hu,age){const x=netNum(hu[5]),y=netNum(hu[6])
 if(Math.hypot(x,y)>1&&Math.hypot(x,y)<200)NET.moved(x,y,age)}function netHurt(h,hu){const own=h===netOwn(),ang=netNum(hu[1])
@@ -66612,11 +66983,12 @@ if(!a||a.NET_stub)return
 netAs(h,()=>{if(!a.update(dt*(a.speed||1)*statusSpeed(h),h)){endAction(h)
 return}const s2=a.rig&&a.rig.attack,p2=s2?s2.phase:null
 if(p2==="active"&&a._strikePh!=="active")BUS.emit("strike",{h:h,act:a,spec:s2.spec})
-a._strikePh=p2})}function netHeroPut(h,r,dt){const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act
+a._strikePh=p2})}function netStub(h,r){const u=r.us?netUseOf(r.us):null,o=u&&(typeof u.hold==="function"?u.hold(h,u):u.hold),a={name:r.an,NET_stub:true,t:0,moveK:0,rig:{},us:r.us,update:()=>true}
+return u?Object.assign(a,{atUse:u,k:0,keep:!!(o&&o.keep),sound:o&&o.sound,ring:o&&o.ring}):a}function netHeroPut(h,r,dt){const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act
 G.rig=h.rig
 if(![r.x,r.y,r.z].every(Number.isFinite))return
-if(r.an&&typeof r.an==="string"){if(!a||!a.NET_stub||a.name!==r.an){if(a&&!a.NET_stub)netAs(h,()=>endAction(h))
-h.act={name:r.an,NET_stub:true,t:0,moveK:0,rig:{},update:()=>true}}else a.t+=dt}else if(a&&a.NET_stub)h.act=null
+if(r.an&&typeof r.an==="string"){if(!a||!a.NET_stub||a.name!==r.an||a.us!==r.us||r.us&&!a.atUse){if(a&&!a.NET_stub)netAs(h,()=>endAction(h))
+h.act=netStub(h,r)}else a.t+=dt}else if(a&&a.NET_stub)h.act=null
 hubPose(G,r,dt)
 const rs=G.rs
 h.vx=netNum(rs.vx)
@@ -66628,8 +67000,8 @@ if(!(h.act&&h.act.skill))h.aim=h.facing
 if(h.act&&h.act.NET_stub){h.act.rig.attack=rs.attack||null
 h.act.noShadow=!!rs.swim||(!!rs.hang||rs.swing!==undefined)&&MOV_pit(ED.L,h.x,h.y)
 h.act.collide=rs.hang||rs.swing!==undefined?false:undefined
-h.act.f=r.an==="PTY_raise"?ED.heroes.find(q=>q.dead&&q.NET_rz&&q.NET_rz[0]===h.pid)||NET_HERO:undefined
-if(r.an==="PTY_raise")h.act.t=h.act.f.NET_rz?h.act.f.NET_rz[1]*TUNE.coopRaise:0}h.drawExtra=rs.hold||rs.hang||rs.swing!==undefined?(g,ox,oy,view)=>{MOV_paintHeld(g,h.rig,ox,oy,view,rs,G.C.head)
+if(h.act.atUse){h.act.k=clamp(netNum(r.uk),0,1)
+if(h.act.keep)h.act.atUse.at=h.act.k}}h.drawExtra=rs.hold||rs.hang||rs.swing!==undefined?(g,ox,oy,view)=>{MOV_paintHeld(g,h.rig,ox,oy,view,rs,G.C.head)
 MOV_paintVoid(g,h.rig,ox,oy,view,rs)}:undefined}function netCast(h,d){const S=Object.hasOwn(REG.skills,d.i)?REG.skills[d.i]:null
 if(!S||h===netOwn()||h.dead||S.character&&S.character!==h.character)return
 const g=Array.isArray(d.g)?d.g:[],slot=clamp(d.s|0,0,5)
@@ -66710,7 +67082,7 @@ if(h.act)netAs(h,()=>endAction(h))
 h.NET_upT=0
 VS_back(h,netNum(d.x,h.x),netNum(d.y,h.y))
 if(h!==netOwn()){h.act=null
-return}netInto(h,"dropin",NET_X.lag+.1)
+return}if(h.act&&h.act.arrives)netInto(h,NET_X.lag+.1)
 game.cam.snap=true
 NET_X.raw=null
 NET_X.spent=[]},over:d=>{const R0=ED.round,L0=ED.L
@@ -66731,7 +67103,9 @@ heroNote(h,CAPS(TX("loot.bag_full")),"#ff8a7a",1.5)
 return}h.bag.push(it)
 padSfx("pickup",{vol:.6})
 BUS.emit("pickup",{item:it,h:h})
-if(it.rarity>=1)heroNote(h,it.name,RARITY[it.rarity].color,2.2)},missed:d=>{netMissed(NET.get("foe",d.m))},kit:d=>{const h=netHero(d.p)
+if(it.rarity>=1)heroNote(h,it.name,RARITY[it.rarity].color,2.2)},missed:d=>{const D=typeof d.k==="string"&&Object.hasOwn(NET_DID,d.k)?NET_DID[d.k]:null,h=netOwn()
+if(d.k===undefined)netMissed(NET.get("foe",d.m))
+else if(D&&D.missed&&h&&h.alive&&Array.isArray(d.g))D.missed(h,d.g)},kit:d=>{const h=netHero(d.p)
 if(h&&h!==netOwn())netKitPut(h,d)}}
 function netBuffs(h,L){const t=HUB.now,own=h===netOwn()
 let changed=false
@@ -66874,13 +67248,16 @@ snap()
 apply.call(NET,dt)
 diff((kind,name)=>{put.add(name)})
 snap()}
-return()=>[...bad].filter(([k])=>!put.has(k))}const NET_SEEN={things:new Set,mechs:new Set}
+return()=>[...bad].filter(([k])=>!put.has(k))}const NET_SEEN={things:new Set,mechs:new Set,allies:new Set}
 function netCensus(on){if(on){NET_X.census=new Map
 BUS.on("step",()=>{if(!ED.L)return
 for(const t of ED.L.things)NET_SEEN.things.add(t.kind)
-for(const id of ED.L.mechs||[])NET_SEEN.mechs.add(id)})
-return null}return{effects:[...NET_X.census||[]].map(([k,n])=>[k,n,NET_ALONE[k.split(" ")[0]]||Object.keys(NET_ALONE).filter(a=>k.includes(a)).map(a=>NET_ALONE[a])[0]||null]),things:[...NET_SEEN.things].map(k=>[k,Object.hasOwn(NET_THING,k)]),mechs:[...NET_SEEN.mechs].map(k=>[k,Object.hasOwn(NET_MECH,k)]),makers:[...NET_X.uses]}}const NET_ALONE={levelUpFx:true,MKA_soul:true,onDie:true}
-const netTools={X:NET_X,W:NET,THING:NET_THING,MECH:NET_MECH,MAKERS:NET_MAKERS,print:netPrint,hash:netHash,replays:netReplays,purity:netPurity,census:netCensus,own:netOwn,hero:netHero,finish:netFinish,sayCast:netSayCast,fair:netKitFair,lend:NET_LEND,get epoch(){return NET.epoch},get stats(){return NET.stats},get now(){return NET.now},get what(){return ED.net},get log(){return NET_X.log}}
+for(const id of ED.L.mechs||[])NET_SEEN.mechs.add(id)
+for(const a of ED.allies)NET_SEEN.allies.add(a.kind)})
+return null}return{effects:[...NET_X.census||[]].map(([k,n])=>[k,n,NET_ALONE[k.split(" ")[0]]||Object.keys(NET_ALONE).filter(a=>k.includes(a)).map(a=>NET_ALONE[a])[0]||null]),things:[...NET_SEEN.things].map(k=>[k,Object.hasOwn(NET_THING,k)]),mechs:[...NET_SEEN.mechs].map(k=>[k,Object.hasOwn(NET_MECH,k)]),allies:[...NET_SEEN.allies].map(k=>[k,Object.hasOwn(NET_ALLY,k)]),makers:[...NET_X.uses]}}const NET_ALONE={levelUpFx:true,MKA_soul:true,onDie:true}
+Object.assign(NET_ALONE,HND_FILED.alone)
+HND.shut=true
+const netTools={X:NET_X,W:NET,THING:NET_THING,MECH:NET_MECH,MAKERS:NET_MAKERS,ALLY:NET_ALLY,DID:NET_DID,use:netUseRef,useOf:netUseOf,print:netPrint,hash:netHash,replays:netReplays,purity:netPurity,census:netCensus,own:netOwn,hero:netHero,finish:netFinish,sayCast:netSayCast,fair:netKitFair,lend:NET_LEND,get epoch(){return NET.epoch},get stats(){return NET.stats},get now(){return NET.now},get what(){return ED.net},get log(){return NET_X.log}}
 if(!window.AIHubSettings&&typeof document!=="undefined"&&typeof document.querySelector==="function"){const tc=document.querySelector('meta[name="theme-color"]')
 if(tc)tc.setAttribute("content","#05040a")}installPowers()
 const scenes={title:titleScene,town:townScene,level:HUB.active?netScene(hubLevel(levelScene)):levelScene,proving:HUB.active?netScene(hubLevel(VS_scene(provingScene),"proving"),"proving"):VS_scene(provingScene),gallery:galleryScene,playground:PG.yard,playside:PG.side,hub:hubScene,scene:sceneScene}
@@ -66905,7 +67282,7 @@ h.x=x
 h.y=y
 h.vx=h.vy=0
 game.cam.snap=true}}
-window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
+window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,hands:Object.assign(HND_tools,{show:BOT_SHOW}),SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
 if(h&&h.alive)killUnit(h,{src:null,amount:h.hp,el:"phys",tags:["test"]})
 return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
 PTY_camera()
