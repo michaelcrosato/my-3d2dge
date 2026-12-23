@@ -35,7 +35,7 @@ await free(); { F.feel(h, 'applaud'); await G.step(30); const f = X.hub && X.hub
 
 // ---- each of them has something to show for each word ----
 for (const who of ['wanderer', 'codex', 'dan']) {
-  X.selectCharacter(who); const q = X.newHero(who), miss = []; q.x = x; q.y = y; for (const id of F.WHEEL.flat()) { if (id === 'more') continue; q.act = null; q.alive = true; const ok = F.feel(q, id); if (!ok || !q.act || !q.act.rig.act) miss.push(id); } check(!miss.length, `${who} has all fourteen of them`, miss);
+  X.selectCharacter(who); const q = X.newHero(who), miss = []; q.x = x; q.y = y; for (const id of F.WHEEL.flat()) { if (id === 'more') continue; q.act = null; q.alive = true; const ok = F.feel(q, id); if (!ok || !q.act || !q.act.rig.act) miss.push(id); else for (let i = 0; i < 240 && q.act.update(1 / 120); i++); } check(!miss.length, `${who} has all fourteen of them`, miss);
 }
 X.selectCharacter('wanderer');
 

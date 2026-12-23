@@ -5,7 +5,7 @@ import { game, check, done } from './lib.mjs';
 
 const G = await game({ at: 'town' }), { X, ED, E } = G, H = G.page.window.__edTown, F = G.page.window.__edFeel, T = () => ED.L.TWL, N = id => H.npc(id), song = () => { const s = X.game.audio.song; return s && s.src; }, h0 = ED.hero;
 /** home by the portal's way, with these deeds: the welcome, or null */
-async function home(o = {}, arrive = 'portal') { const h = ED.hero; h.act = null; h.bot = null; X.UI.closeAll(); Object.assign(h, { newcomer: undefined, maxDepth: 1, best: {}, dead: false, alive: true, HCL: null }, o); X.goTown(arrive ? { arrive } : {}); const L = ED.L; await G.until(() => ED.L !== L && ED.mode === 'town', 300); await G.step(2); return T() && T().C; }
+async function home(o = {}, arrive = 'portal') { const h = ED.hero; h.act = null; h.bot = null; X.UI.closeAll(); Object.assign(h, { newcomer: undefined, maxDepth: 1, best: {}, dead: false, alive: true }, o); X.goTown(arrive ? { arrive } : {}); const L = ED.L; await G.until(() => ED.L !== L && ED.mode === 'town', 300); await G.step(2); return T() && T().C; }
 const D = (d, b = [], n = b.length) => ({ d, b: b.slice(), n }), put = (x, y) => { const h = ED.hero; G.put(h, x, y); return h; };
 
 // ---- once for each deed ----

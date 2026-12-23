@@ -88,10 +88,10 @@ function TWL_bright(id) {
   const parse = t => { const m = /^([A-G])([#b]?)(\d)$/.exec(t); return m ? 'C D EF G A B'.indexOf(m[1]) + (m[2] === '#' ? 1 : m[2] ? -1 : 0) + 12 * +m[3] : null; };
   const turn = (T, lo) => { const N = String(T.notes).replace(/\|/g, ' ').trim().split(/\s+/).map(t => { const n = parse(t); if (n === null) return t; const rel = ((n - key) % 12 + 12) % 12; return n - rel + TWL_MAJOR[rel] + move; }), all = N.filter(n => typeof n === 'number'), mean = all.reduce((a, b) => a + b, 0) / (all.length || 1), up = 12 * Math.round((lo - mean) / 12); return N.map(n => (typeof n === 'number' ? TWL_NAMES[(n + up) % 12] + Math.floor((n + up) / 12) : n)).join(' '); };
   const mel = S.tracks.filter(t => t.wave !== 'drums'), bass = mel.filter(t => t !== mel[0]).sort((a, b) => TWL_mean(a) - TWL_mean(b))[0], mid = mel.find(t => t !== mel[0] && t !== bass);
-  return (TWL_songs[id] = { bpm: 116, steps: 4, tracks: [{ name: 'tune', wave: 'mus_lute1', vol: .34, notes: turn(mel[0], 60) }, { name: 'tune2', wave: 'pulse', vol: .035, notes: turn(mel[0], 72) }].concat(bass ? [{ name: 'bass', wave: 'triangle', vol: .24, notes: turn(bass, 32) }] : [], mid ? [{ name: 'mid', wave: 'mus_lute2', vol: .12, notes: turn(mid, 52) }] : [], [{ name: 'drums', wave: 'drums', vol: .06, notes: 'k . h . s . h . k . h h s . h .' }]) });
+  return (TWL_songs[id] = { bpm: 116, steps: 4, tracks: [{ name: 'tune', wave: 'mus_lute1', vol: .46, notes: turn(mel[0], 60) }, { name: 'tune2', wave: 'pulse', vol: .045, notes: turn(mel[0], 72) }].concat(bass ? [{ name: 'bass', wave: 'triangle', vol: .3, notes: turn(bass, 32) }] : [], mid ? [{ name: 'mid', wave: 'mus_lute2', vol: .17, notes: turn(mid, 52) }] : [], [{ name: 'drums', wave: 'drums', vol: .08, notes: 'k . h . s . h . k . h h s . h .' }]) });
 }
 const TWL_mean = t => { const N = String(t.notes).match(/\d/g) || ['4']; return N.reduce((a, b) => a + +b, 0) / N.length; };
-/** Finch's tune in place of the town's song: song, so many seconds of it (again: so many more) */
+/** Finch's tune in place of the town's song (by: whose), and the town's again */
 function TWL_tune(L0, song, by) { const W = L0.TWL; if (!W.tune || W.tune.song !== song) { musicPart('lute', true); A.music(song, { fade: .5 }); musicPart('lute', true); } W.tune = { song, by }; }
 function TWL_hushed(L0) { const W = L0.TWL; if (!W.tune) return; W.tune = null; musicFlourish('lute', 1); musicPart('lute', false); A.music(REG.songs.town, { fade: 1.4 }); if (L0.mix) L0.mix(); }
 

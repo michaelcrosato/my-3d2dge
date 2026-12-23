@@ -7,7 +7,7 @@
  *                   the picture at its foot turns it to its other page. By touch the bar's FEEL opens it, and it stays for a tap. A foe that knows of him shuts it, and so do a panel, a blow, a roll. Every player on this screen has his own,
  *                   round his own hero
  *   how it is found nobody is told of it by a text: while the town cheers him (a homecoming, 56b), or a friend has just shown him something, and he stands there with nothing to use, his key stands over him, goes down, fills, and a hand
- *                   waves above it (FLS_sign; by touch the bar's button is lit). Never again once he has opened it (h.tips, 'feel': kept with the tips he has had)
+ *                   waves beside it (FLS_sign; by touch the bar's button is lit). Never again once he has opened it (h.tips, 'feel': kept with the tips he has had)
  *   point           goes where he aims, and leaves a mark there for a while, that everybody sees: come here, look there
  *   on other copies the words of his state (act, actN) travel by themselves (98-hub.js hubFrame, 98-net.js); a player of another device says what he began by name (netFile: did.feel), and the host has it, one of FLS_KNOWN, from there
  * An autopilot has no wheel. Off with the moves (?moves=off). Private names start with FLS_; its words are lines (89-feelings.lines.json: feel.*).
@@ -25,12 +25,18 @@ function FLS_what(h, id) {
 }
 /** what the engine's action says of his body (section 11c), but where that is */
 const FLS_words = A0 => { const o = Object.assign({}, A0.rigState()); for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'facing']) delete o[k]; return o; };
+/** what is heard of it, by the beat: a person's, the book's, the beast's: [sound, how loud, how high] (nobody's voice: they have none; Dan has his roar, small) */
+const FLS_HEARD = {
+  joy: { leap: [null, ['pg_flutter', .9], ['roar', .2, 1.9]], land: [['stomp', .2, 1.3], null, ['stomp', .35]] }, laugh: { ha: [null, ['pg_flutter', .7, .9], ['roar', .1, 2.4]] },
+  applaud: { claps: [['ppl_clap1', .5], ['pg_flutter', .6, 1.3], ['stomp', .3, 1.1]] }, anger: { slam: [['thud', .35, 1.2], ['thud', .4, 1.6], ['roar', .3, 1.4]], down: [['thud', .35, 1.1], ['thud', .3, 1.5], ['stomp', .4]] }
+};
+function FLS_hears(h, name) { const R = FLS_HEARD[name], k = h.character === 'codex' ? 1 : h.character === 'dan' ? 2 : 0; return R ? Object.fromEntries(Object.keys(R).map(b => [b, () => { const s = R[b][k]; if (s) sfxAt(s[0], h, { vol: s[1], pitch: s[2] || 1 }); }])) : null; }
 function feel(h, id, o = {}) {
   const a = h.act, seated = a && a.seated; if (MOV.off || !h.alive || h.dead || h.dodgeT > 0 || h.hurtT > 0 || (a && !seated && !a.feels && !a.free && a.cancel === false)) return false;
   if (id === 'sit' && !seated && ED.L && ED.L.TWL) { const s = ED.L.TWL.seats.filter(q => !TWL_taken(ED.L, q)).map(q => [Math.hypot(q.x - h.x, q.y - h.y), q]).sort((p, q) => p[0] - q[0])[0]; if (s && s[0] < FLS_K.near) return !!TWL_sit(h, s[1]); }
   const name = FLS_what(h, id); if (!name || (seated && name === 'sitDown')) return false; MOV.applied = true;
   if (seated && (!(h.rig instanceof E.Humanoid) || FLS_DANCES.includes(name))) { a.rises(() => feel(h, name)); return true; }   // (what wants his legs, and a body that sits with all of it: up first)
-  const A0 = new E.Action(name, { body: h, on: name === 'applaud' ? { claps: () => sfxAt('ppl_clap1', h, { vol: .5 }) } : null }), at = name === 'point' ? FLS_spot(h) : null, dress = () => (at ? Object.assign(FLS_words(A0), { lookAt: { x: at[0], y: at[1], z: 10 } }) : FLS_words(A0)), stays = FLS_stays(name);
+  const A0 = new E.Action(name, { body: h, on: FLS_hears(h, name) }), at = name === 'point' ? FLS_spot(h) : null, dress = () => (at ? Object.assign(FLS_words(A0), { lookAt: { x: at[0], y: at[1], z: 10 } }) : FLS_words(A0)), stays = FLS_stays(name);
   if (seated) { if (a.feels) a.feels.cancel(); a.feels = A0; a.dress = dress; }
   else startAction(h, { name: 'FLS_feels' /* not words */, feels: A0, cancel: true, frail: true, free: true, moveCancel: stays, moveK: 1, face: at ? Math.atan2(at[1] - h.y, at[0] - h.x) : stays ? FLS_front(h.facing) : null, rig: dress(), update(dt) { this.t += dt; if (stays && this.slots && Math.hypot(...MOV_stick(h)) > .3) return false; const on = A0.update(dt); if (on) this.rig = dress(); return on; }, end() { if (!A0.done) A0.cancel(); } });
   if (at) { const make = () => FLS_mark(h, at[0], at[1], heroSeat(h) || (PTY.all || ED.heroes).length > 1 ? seatColor(h) : '#ffe9a0'); if (ED.net === 'host') asWorld(make); else make(); } if (ED.net === 'client' && h === netOwn() && !o.told) netDid('feel', h, h.aim, [name, at ? at[0] : 0, at ? at[1] : 0]);
@@ -91,14 +97,14 @@ const FLS_knows = h => !!(h.tips && h.tips.includes('feel'));
 /** would he have something to answer, now: he is being cheered, or a friend has just shown him something; and nothing else to do with that button */
 function FLS_calls(h, F, said) { if (FLS_knows(h) || said || game.time - F.said < .8) return false; const C = ED.L && ED.L.TWL && ED.L.TWL.C;
   if ((PTY.all || ED.heroes).some(q => q !== h && q.rigState && Object.hasOwn(FLS_KNOWN, q.rigState.act || '') && Math.hypot(q.x - h.x, q.y - h.y) < 170)) F.asked = game.time + 4;   // (by the words of his body: a friend on another device too)
-  return ((C && C.on && C.kind === 'home' && C.t > 3) || game.time < F.asked) && FLS_may(h) && Math.hypot(h.vx, h.vy) < FLS_K.still; }
-/** the sign of it: his key over his head; it goes down, it fills, and up comes the hand that waves. t: how long it has stood */
+  if (C && C.on && C.kind === 'home' && C.t > 3) F.asked = game.time + 5; return game.time < F.asked && FLS_may(h) && Math.hypot(h.vx, h.vy) < FLS_K.still; }
+/** the sign of it: his key over his head; it goes down, it fills, and beside it comes the hand that waves. t: how long it has stood */
 function FLS_sign(g, x, y, t, name) {
   const T = { align: 'center', outline: false }, w = Math.max(13, E.font.width(name, T) + 7) | 1, l = x - (w >> 1), q = t % 2.4, on = q > .35 && q < 2, d = on ? 2 : 0, fill = clamp((q - .35) / .6, 0, 1), up = clamp((q - .95) / .12, 0, 1) * clamp((2.05 - q) / .1, 0, 1), a = clamp(t / .25, 0, 1);
   px.blend(g, a, 'normal', () => {
     px.rect(g, l - 1, y + 1, w + 2, 14, '#05040a'); px.rect(g, l, y + 2, w, 12, '#6a5a88'); px.rect(g, l, y + d, w, 11, '#efe6ff'); px.rect(g, l + 1, y + d + 1, w - 2, 9, on ? '#cdbfe8' : '#fffaff'); E.font.text(g, name, x, y + d + 2, '#2a1f40', T);
     px.rect(g, l - 1, y + 16, w + 2, 4, '#05040a'); px.rect(g, l, y + 17, w, 2, '#3a3050'); if (on) px.rect(g, l, y + 17, Math.round(w * fill), 2, '#ffd36a');
-    if (up > .4) { const b = y - 9; px.disc(g, x, b, 8, '#05040a'); px.disc(g, x, b, 7, '#ffd36a'); px.disc(g, x, b, 6, '#1c1830'); const I = FLS_art('wave'); if (I) I(g, x + (Math.floor(q * 7) % 2 ? 1 : 0), b); }
+    if (up > .4) { const a0 = l + w + 10, b = y + 7; px.disc(g, a0, b, 9, '#05040a'); px.disc(g, a0, b, 8, '#ffd36a'); px.disc(g, a0, b, 7, '#1c1830'); const I = FLS_art('wave'); if (I) I(g, a0 + (Math.floor(q * 7) % 2 ? 1 : 0), b); }
   });
 }
 /** the press that has just done something may still be held for the wheel, once that is over (a high five: a tap is the five, and a hold is the five and then the wheel) */
