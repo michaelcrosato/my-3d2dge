@@ -13,6 +13,7 @@
 1 + fingers: no thing, 0 uses  5a3bfc85
 1 + carts: no thing, 0 uses  5a3bfc85
 1 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  adfd5535
+1 + braziers: no thing, 0 uses  5a3bfc85
 1 + sluices: no thing, 0 uses  5a3bfc85
 1 + chests: TRS_chest 1, 1 uses  c5ad3a75
 1 + breaks: TRS_break 48, 0 uses  27966d61
@@ -33,6 +34,7 @@
 2 + fingers: no thing, 0 uses  5a3bfc85
 2 + carts: no thing, 0 uses  5a3bfc85
 2 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  203820cb
+2 + braziers: no thing, 0 uses  5a3bfc85
 2 + sluices: no thing, 0 uses  5a3bfc85
 2 + chests: TRS_chest 1, 1 uses  218d5b6d
 2 + breaks: TRS_break 46, 0 uses  268b75ed
@@ -52,6 +54,7 @@
 3 + fingers: HNB_lurk 1, 0 uses  5003cbe7
 3 + carts: no thing, 0 uses  5a3bfc85
 3 + chains: no thing, 0 uses  5a3bfc85
+3 + braziers: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
 3 + chests: TRS_chest 2, 2 uses  46978231
 3 + breaks: TRS_break 7, 0 uses  40aa3c9b
@@ -72,6 +75,7 @@
 4 + fingers: no thing, 0 uses  5a3bfc85
 4 + carts: no thing, 0 uses  5a3bfc85
 4 + chains: no thing, 0 uses  5a3bfc85
+4 + braziers: no thing, 0 uses  5a3bfc85
 4 + sluices: no thing, 0 uses  5a3bfc85
 4 + chests: TRS_chest 3, 3 uses, 1 props hidden  d076ec1c
 4 + breaks: TRS_break 31, 0 uses  24b9b9ca
@@ -92,6 +96,7 @@
 5 + fingers: no thing, 0 uses  5a3bfc85
 5 + carts: no thing, 0 uses  5a3bfc85
 5 + chains: HNB_cage 3, HNB_chain 1, HNB_ring 3, 1 uses  8d24aac8
+5 + braziers: no thing, 0 uses  5a3bfc85
 5 + sluices: no thing, 0 uses  5a3bfc85
 5 + chests: TRS_chest 2, 2 uses  91ce3db1
 5 + breaks: TRS_break 29, 0 uses  3cb2c308
@@ -111,6 +116,7 @@
 6 + fingers: no thing, 0 uses  5a3bfc85
 6 + carts: no thing, 0 uses  5a3bfc85
 6 + chains: no thing, 0 uses  5a3bfc85
+6 + braziers: BRZ_brazier 16, 16 uses  572dbcc1
 6 + sluices: no thing, 0 uses  5a3bfc85
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
 6 + breaks: TRS_break 17, 0 uses  10c1d822
@@ -130,6 +136,7 @@
 7 + fingers: no thing, 0 uses  5a3bfc85
 7 + carts: no thing, 0 uses  5a3bfc85
 7 + chains: no thing, 0 uses  5a3bfc85
+7 + braziers: no thing, 0 uses  5a3bfc85
 7 + sluices: no thing, 0 uses  5a3bfc85
 7 + chests: TRS_chest 3, 3 uses, 2 props hidden  c3aafb21
 7 + breaks: TRS_break 16, 0 uses  3f7a49a1
@@ -149,6 +156,7 @@
 8 + fingers: no thing, 0 uses  5a3bfc85
 8 + carts: HNB_buffer 2, HNB_cart 4, 4 uses  1290c39f
 8 + chains: no thing, 0 uses  5a3bfc85
+8 + braziers: no thing, 0 uses  5a3bfc85
 8 + sluices: no thing, 0 uses  5a3bfc85
 8 + chests: TRS_chest 2, 2 uses  1870bca5
 8 + breaks: TRS_break 48, 0 uses  261770f3
@@ -170,6 +178,7 @@
 9 + fingers: no thing, 0 uses  5a3bfc85
 9 + carts: no thing, 0 uses  5a3bfc85
 9 + chains: HNB_chain 2, 2 uses  3613f54d
+9 + braziers: no thing, 0 uses  5a3bfc85
 9 + sluices: no thing, 0 uses  5a3bfc85
 9 + chests: TRS_chest 3, 3 uses  1e9f3fb5
 9 + breaks: TRS_break 18, 0 uses  95ccd985
@@ -190,6 +199,7 @@
 10 + fingers: no thing, 0 uses  5a3bfc85
 10 + carts: no thing, 0 uses  5a3bfc85
 10 + chains: no thing, 0 uses  5a3bfc85
+10 + braziers: no thing, 0 uses  5a3bfc85
 10 + sluices: no thing, 0 uses  5a3bfc85
 10 + chests: TRS_chest 1, 1 uses  343c5da9
 10 + breaks: TRS_break 19, 0 uses  43e6b9be
@@ -209,6 +219,7 @@
 11 + fingers: no thing, 0 uses  5a3bfc85
 11 + carts: no thing, 0 uses  5a3bfc85
 11 + chains: no thing, 0 uses  5a3bfc85
+11 + braziers: no thing, 0 uses  5a3bfc85
 11 + sluices: no thing, 0 uses  5a3bfc85
 11 + chests: TRS_chest 1, 1 uses  e9eeeab1
 11 + breaks: TRS_break 18, 0 uses  f1ace93f
@@ -230,6 +241,7 @@
 12 + fingers: no thing, 0 uses  5a3bfc85
 12 + carts: no thing, 0 uses  5a3bfc85
 12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  8b0161d9
+12 + braziers: no thing, 0 uses  5a3bfc85
 12 + sluices: no thing, 0 uses  5a3bfc85
 12 + chests: TRS_chest 1, 1 uses  43e0609d
 12 + breaks: TRS_break 19, 0 uses  3894abc5
@@ -249,6 +261,7 @@
 13 + fingers: HNB_lurk 2, 0 uses  b0c3afb3
 13 + carts: no thing, 0 uses  5a3bfc85
 13 + chains: no thing, 0 uses  5a3bfc85
+13 + braziers: no thing, 0 uses  5a3bfc85
 13 + sluices: no thing, 0 uses  5a3bfc85
 13 + chests: TRS_chest 3, 3 uses  ce609e19
 13 + breaks: TRS_break 3, 0 uses  83f168e1
@@ -268,6 +281,7 @@
 14 + fingers: no thing, 0 uses  5a3bfc85
 14 + carts: no thing, 0 uses  5a3bfc85
 14 + chains: no thing, 0 uses  5a3bfc85
+14 + braziers: no thing, 0 uses  5a3bfc85
 14 + sluices: HNA_sluice 3, 3 uses  92832fed
 14 + chests: TRS_chest 1, 1 uses, 1 props hidden  793f5218
 14 + breaks: TRS_break 67, 0 uses  1e017b3b
@@ -286,6 +300,7 @@
 15 + fingers: no thing, 0 uses  5a3bfc85
 15 + carts: no thing, 0 uses  5a3bfc85
 15 + chains: no thing, 0 uses  5a3bfc85
+15 + braziers: no thing, 0 uses  5a3bfc85
 15 + sluices: no thing, 0 uses  5a3bfc85
 15 + chests: TRS_chest 3, 3 uses  d369c419
 15 + breaks: TRS_break 12, 0 uses  af4b9aa2
