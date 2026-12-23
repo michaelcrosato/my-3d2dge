@@ -282,7 +282,7 @@ class DanRig {
       J['tail' + i] = p;
     }
     if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces. Where a limb would go into the floor all of it rests on that limb, its bones as long as they are; the tail and the blades' tips lie along it
-      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = .4 - this.z; let up = 0;
+      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = this.state.leapIn > .56 ? -1e3 : .4 - this.z; let up = 0;   // (over a waystone's open ring there is no floor: he goes down through it, 58-way-down.js)
       for (const k in J) if (/^(dir|bladeDir)/.test(k)) J[k] = turn(J[k]); else { J[k] = V.add(c, turn(V.sub(J[k], c))); if (!/^t(ail|ip)/.test(k)) up = Math.max(up, low - J[k][2]); }
       for (const k in J) if (!/^(dir|bladeDir)/.test(k)) J[k] = [J[k][0], J[k][1], J[k][2] + up];
       for (const k in J) if (/^tail/.test(k)) J[k][2] = Math.max(J[k][2], low);

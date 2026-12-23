@@ -472,8 +472,8 @@ function drawHero(h, r) {
   if (!h.dead && !flat && !(W && W.bare)) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : statusTint(h);
-  r.actor(h.x, h.y, dz, (g, ox, oy) => { h.rig.draw(g, ox, oy, V); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
+  if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { h.rig.draw(g, ox, oy, V); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
+    { xray: HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

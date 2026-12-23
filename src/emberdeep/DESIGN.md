@@ -342,13 +342,17 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
 - **The fall goes on in the next depth**, and its theme lands him: `dropIn(h, from, { way: true })`, and `def('landings', theme, { touch, way, at, step, touches, draw, stays, wanderer, codex, dan, fall })`.
   It is as long as the fall and the crouch it stands for, to the step, whatever the theme; a press shortens it. The name of his action stays `dropin`, `arrives` and `placed`. Its set piece is a picture (`draw(r, q)`): nothing of the level.
   What a landing says of itself travels in his rig's words (`fallIn landIn landAs dropX dropY dropA dropR`), so another player's screen stands the same gear or puffball under him.
+  Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is.
+- **The camera** goes by `camUp(h)` (`90-scenes.js`) for his height, whichever holds him: one hero's, a party's frame, a split's, a shared world's. Never write `h.z * .7` of your own: in a fall it looks ahead of him, and a press makes
+  the camera as much faster as him (`DWN_quick`), or he lands behind the skill bar.
+- **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).
 - **Elsewhere** (the town, the Proving Grounds, a friend joining) `dropIn(h, from)` is his character's own arrival, and a knee and a hand for one who has none.
-- **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it.
+- **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.
 - **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
   `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
 - **A new game** falls straight into depth 1 (`startGame`); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
 - With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
-- **Tests:** `node tools/ed-hands-test.mjs descent descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
+- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
 
 ## Core concepts you will use
 

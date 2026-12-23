@@ -29,7 +29,8 @@ function descend(depth) { if ((ED.round && ED.round.done) || ED.staged) return; 
 function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
-  if (!h || !h.alive || ED.mode !== 'level' || (h.act && h.act.collide === false)) return;   // (not from a rope, a line or a lip: 24-moves.js)
+  const D = h && h.act && h.act.drop; if (!h || !h.alive || ED.mode !== 'level' || (h.act && (h.act.collide === false || h.act.name === 'leapin'))) return;   // (not from a rope, a line or a lip: 24-moves.js; nor on his way down through the ring)
+  if (D && !h.act.free) { D.hurry = D.home = true; return; }   // (asked for as he falls into the depth: as he lands, 58-way-down.js)
   if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);
@@ -43,7 +44,7 @@ function drawPortal(pt, r, home) {
   const grow = clamp(pt.t * 3, 0, 1), c = home ? '#6fd6cc' : '#8ab4ff';
   r.decal(() => r.groundRing(pt.x, pt.y, 10 * grow, c, .7), { emissive: .7 });
   r.queue(pt.x, pt.y, 0, g => {
-    const [x, y] = r.w(pt.x, pt.y, 14 * grow), s = (r.view.zoom || 1) * grow;
+    const [x, y, s] = DWN_oval(r, pt, grow);   // (it opens wider round whoever steps through it: 58-way-down.js)
     px.glow(g, 1); px.ell(g, x, y, 7 * s, 12 * s, E.shade(c, -.4)); px.ell(g, x, y, 5.5 * s, 10.5 * s, c);
     for (let i = 0; i < 6; i++) { const a = t * 3 + i; px.dot(g, x + Math.cos(a) * 4 * s, y + Math.sin(a * 1.3) * 8 * s, '#ffffff'); }
     px.ell(g, x, y, 3 * s, 7 * s, '#e8fbff');
@@ -75,8 +76,11 @@ function worldStep(dt, o = {}) {
   lookAfter(h);
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
-/** the camera on hero h, a little ahead of him where he aims; it rises with his leaps and flights (and never sinks under the floor with him) */
-function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7); }
+/** the camera on hero h, a little ahead of him where he aims, and as high as he has it (camUp) */
+function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + camUp(h)); }
+/** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
+ *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
+function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
 const PICK_ROOM = 26 * 6 - 1;
@@ -389,7 +393,7 @@ const townScene = {
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
     const from = o.arrive === 'waystone' ? 90 : 0, first = !!(h.newcomer && L0.emberhold); if (first) h.newcomer = undefined; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
-    if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
+    if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: o.arrive === 'portal' && DWN_on() ? 1 : 0 });   // (the portal home waits in Emberhold, not in a house; open already, where he comes out of it)
     if (from) dropIn(h, from);
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
@@ -423,7 +427,7 @@ const townScene = {
     for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
       const q = ED.heroes[k], own = useOf(q) || useAt(q), u = !own && heroKeys(q) && townUse(L0, q); if (u) heroPrompt(q, u.label, u.verb, u.fn); if (u || own) promptUse(q);
     }
-    const by = L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10); if (by) throughPortal(by, L0.portal, returnThroughPortal);   // (any hero walking in takes the party)
+    const by = L0.portal && ED.savedLevel && DWN_taker(L0.portal, 10); if (by) throughPortal(by, L0.portal, returnThroughPortal);   // (any hero walking in takes the party)
   },
   draw(r) { worldDraw(r); }   // (worldDraw draws the talk: under a modal panel, else over the panels)
 };
@@ -558,15 +562,16 @@ const levelScene = {
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
     // fallen one comes along), and says whom it waits for
-    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [];
-    if (on.length && on.length === S.length) {
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);
+    if (down) for (const q of S) heroPrompt(q, down, null, null);
+    else if (on.length && on.length === S.length) {
       L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
-      const now = on.some(q => { const K = !DWN_auto(q) && heroInput(q); return !!K && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse)
+      const now = DWN_on() && on.some(q => { const K = !DWN_auto(q) && heroInput(q); return !!K && !HND_slip(q) && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse, and one meant for a foe who has just slipped out of reach takes nobody down: 17-hands.js)
       if ((L0.exitT > .7 || now) && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
     } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party
-    const by = L0.portal && L0.portal.t > .6 && nearHero(L0.portal.x, L0.portal.y, 9);
+    const by = L0.portal && L0.portal.t > .6 && DWN_taker(L0.portal, 9);
     if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
   },
   draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
@@ -581,9 +586,15 @@ const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v %
 function levelCleared(h, L0) {
   const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && ED.heroes.length < 2 && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing; a party's time is no one hero's)
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
-  notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
+  sayCleared(L0, L0.depth, tm, ED.stats.kills, pb);
   BUS.emit('levelClear', { L: L0, h, t: tm });
 }
+/** the words of it, twice: at the foot of the picture while they leap in (L.cleared: levelScene, 98-net.js netStairs), where they hide nobody, and among the notices, which wait until he is down (60-ui-core.js NT_held) */
+function sayCleared(L0, depth, tm, kills, pb) {
+  L0.cleared = CAPS(TX('scene.cleared', { depth: NUM(depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: kills })); notify(L0.cleared, pb ? '#8fe3ff' : '#c8c0d8', 4);
+}
+/** what is said to one who is on his way down through the ring of L0, or null: he is not, or a round that is over says it all */
+const clearedNow = L0 => DWN_on() && L0.leaving && !(ED.round && ED.round.done) ? L0.cleared || null : null;
 
 /* ---------- THE PROVING GROUNDS: the stress test lives on as an endless horde in the rune hall ---------- */
 const PROVE = { wave: 0, next: 0 };

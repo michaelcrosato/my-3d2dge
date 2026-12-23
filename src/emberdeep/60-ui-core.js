@@ -762,7 +762,8 @@ function drawLevelCard(g, W, H, cx, c) {
  *    eye already is when a skill fails;
  *  - everything else (level-ups, legendary drops, a boss slain, tips) is a column of at most four lines at the top,
  *    under the boss bar, well clear of the hero. It holds (its lines wait, their clocks stopped) while a level card or
- *    a boss's name card is up, so no title is ever talked over; a queue past four lines hurries the oldest out;
+ *    a boss's name card is up, so no title is ever talked over, and while a hero leaps into a waystone, who turns over
+ *    right there; a queue past four lines hurries the oldest out;
  *  - a line that repeats merges with the live one ('BAG FULL  x3'), and level-ups fold into one line;
  *  - over a panel every line moves to a band above the panel (over its title strip when there is no room), never
  *    over its body and always under its tooltips; the death screen shows none.
@@ -800,8 +801,10 @@ function NT_route(n) {
     else { NT.top.push(e); if (NT.top.length > 12) NT.top.shift(); }
   }
 }
-/** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
-const NT_held = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
+/** a level card or a boss's name card is up, or a hero turns over where the notices stand (and no panel: over a panel the band shows everything) */
+const NT_held = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT || !(NT_clear() > 0));
+/** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js): they are gone by the time he is up there among them, and wait, as under a card */
+const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h ? clamp(1 - h.act.t / .15, 0, 1) : 1; };
 function NT_age(dt) {
   const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
@@ -855,7 +858,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
     const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n); for (const s of L) rows.push({ s, n, a }); }
+    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
     const st = UI_lh(10), y0 = SF ? SF.y : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });

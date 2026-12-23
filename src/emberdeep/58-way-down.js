@@ -7,15 +7,18 @@
  *   blade first, his cape after him (DWN_leap: DWN_K.leap seconds). Of a party one goes after another in the same time. then() is called once, as the last is in.
  *   Whatever else ends so uses the same leap: a clip's waystone, a moment won by it (SCN_ascend: 91-attract.js). One whom nothing takes away afterwards (a round that
  *   is over goes no deeper) is gone for good while L.leaving says so, and falls back out of the light a second later where it does not: nobody is left invisible.
+ *   What he has done down there is said at the foot of the picture while he leaps (L.cleared, 90-scenes.js); the notices, which stand where he turns over, step aside and wait (60-ui-core.js NT_clear). In the dive no
+ *   floor holds a body up (22-char-dan.js), and once he is gone nothing of him is drawn, his outline through a wall and his name neither (DWN_gone).
  * 2. THE FALL goes on where the leap ended: one somersault over the two depths. dropIn(h, from, { way: true }) (90-scenes.js) plays it: DWN_drop. It is as long as the
  *   fall and the crouch it replaces, to the step, whatever the theme (tools/hands/descent.mjs holds each of them to that): it is met thirty times an evening.
- *   A PRESS SHORTENS IT (any skill, a roll, the use key): in the leap he is in at once, in the fall he comes down faster, and the skill or the roll goes off as he lands. The
- *   stick ends the landing once it has been seen (K.hold of it).
+ *   A PRESS SHORTENS IT (any skill, a roll, the use key, the portal's): in the leap he is in at once, in the fall he comes down faster, and the skill or the roll goes off as he lands: once K.seen seconds of the landing
+ *   have been seen at their own pace. The stick ends it at K.hold of it. Neither has him while he is off the floor (up on a gear, a slab) or turned over, and cut short he goes on from where he is, as fast as he slid.
+ *   The camera looks a little ahead of him (D.eye; camUp, 90-scenes.js, which every camera asks) and goes as much faster as a press makes him (DWN_quick), or he would land under the foot of the picture.
  * 3. A LANDING is def('landings', <the theme's id>, { ... }); a theme without one lands him as the crypt does. All may be left out but the three poses:
  *     touch (.58)      how far through the whole his feet are down, 0 to 1
  *     way(D)           once, as he begins to fall: the way he comes. D is the drop (below); D.a: the way he faces, D.run: how far from his place he comes down (DWN_clear: what the floor has room for)
  *     at(D, u, x, k)   each step: where he is then, { x, y, z }, any of them (u: 0 to 1 through the whole; x: through the fall; k: through the landing). Left out: he falls straight down on
- *                      his place. At u 1 he is on his place whatever it says
+ *                      his place. At u 1 he is on his place whatever it says. The camera asks it for a moment to come, so it changes nothing; and where it has him on the floor (z 1 or less) he may be left to his player
  *     step(D, dt, u, x, k)   each step, for what flies about (particles, a sound on its way)
  *     touches(D)       as his feet are down: its sounds, dust, shake
  *     draw(r, q)       what stands there with him, falls round him and is left of it: one picture for the fall (q.k 0, q.x01: 0 to 1), the landing (q.k: 0 to 1; q.t: the seconds since he
@@ -28,7 +31,8 @@
  *   D: { h, x, y (his place), a, from (his height as he begins), t, u, S (the landing), hurry, ... } and whatever a landing keeps on it.
  *   Its set pieces are pictures: nothing here is a thing of the level, stops anybody or draws from the level's numbers.
  * 4. A PORTAL: DWN_through(h, portal, then): he steps in sideways to the eye, a hand first, then the shoulder; DWN_partyOut(portal, shut) the same out of it, one after another, blinking (the stick ends that at
- *   once); shut: it draws in behind them.
+ *   once); shut: it draws in behind them. It opens round them, from the floor to over their heads (DWN_oval). The key he went in with is often still down as he comes out: he comes out on the side it takes him to, and it
+ *   does not take him again until he has left it (DWN_taker, h.DWN_shy).
  * 5. THE LINE: whoever goes and is there again (Blink, the Echo, a boss that teleports, a rival back in versus) is drawn into a line of light and out of it: thin, 0 (himself) to 1 (gone), a word of a
  *   hero's rig state, and for a monster what fade leaves of it while it blinks (DWN_thinOf). DWN_appear(h) is a hero's arrival by it.
  *
@@ -36,15 +40,16 @@
  * them. On those screens the ring's rim and the portal's edge hide what is past them there too (DWN_look: his own drawing's, 98-hub.js's).
  * With ?moves=off he cheers on the stone and drops in as before (90-scenes.js dropIn0). MOV.applied stays as it is: the way in is no move of a fight, and a test that compares a run with
  * the moves on and off begins once he is down (tools/ed-moves-test.mjs, inert).
- * Private names start with DWN_. Its words are lines (58-way-down.lines.json: two entries of the gallery's POSES reel); its tests are tools/hands/descent, descent-wire, portal, vanish and newgame.
+ * Private names start with DWN_. Its words are lines (58-way-down.lines.json: two entries of the gallery's POSES reel); its tests are tools/hands/descent, descent-seen, descent-wire, portal, vanish and newgame.
  * ============================================================================= */
 REG.landings = {};
 /** leap: the leap's seconds, for one or a whole party; gap: how much later the next of a party goes, at the most; rim: how far from the ring's middle he leaps from; hole: the ring's
  *  own half width; up: how high his middle comes over the floor; high: how much further than its height the fall begins, for it goes on at the speed he went in with; rest: the crouch the
- *  drop-in ended with (the landing's share is taken from both); hold: how much of a landing is seen before the stick ends it; press: how much faster a press makes it; back: how long after he
- *  went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself; step, out: a portal's step in or out, and the blinking after; line: a rival's way back
+ *  drop-in ended with (the landing's share is taken from both); hold: how much of a landing is seen before the stick ends it; press: how much faster a press makes it; seen: the seconds of a
+ *  landing that keep their own pace all the same, so that what he comes down in is seen before the skill goes off; lead: how far ahead of him the camera looks as he comes down, seconds; share: how much of that
+ *  height one of a party who does not hurry keeps, while a friend does; back: how long after he went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself; step, out: a portal's step in or out, and the blinking after; line: a rival's way back
  *  by the line of light; town: the leap from the town's stone */
-const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
+const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, seen: .13, lead: .1, share: .5, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
 const DWN_LIGHT = '#6fd6cc', DWN_WHITE = '#e4fffa';
 const DWN_on = () => !MOV.off, DWN_all = () => PTY.all || ED.heroes;   // (DWN_all: a client's step has its own hero alone in the world: 98-net.js netClient)
 
@@ -196,25 +201,39 @@ const DWN_landing = L0 => REG.landings[(L0 && L0.theme && L0.theme.id) || 'crypt
 function DWN_song(L0, fall = false) { if (fall && DWN_on() && DWN_landing(L0).hush) { L0.DWN_hush = true; A.music(null); game.after(2, () => { if (ED.L === L0 && L0.DWN_hush) DWN_song(L0); }); } else { L0.DWN_hush = false; playSong(L0.theme.music || 'deep'); } }
 /** the words that say where he comes down, for whoever draws him: which landing, his place, the way he faces there, and how far he slides or runs to it (so another player's screen stands the same set piece there) */
 const DWN_place = D => ({ landAs: D.S.id, dropX: D.x, dropY: D.y, dropA: D.a, dropR: D.run || 0 });
+/** where the drop D is t seconds in: u, x and k as a landing's at() has them, q: what that says, z: how high he is */
+function DWN_where(D, t) { const S = D.S, u = Math.min(1, t / D.T), x = Math.min(1, u / D.ut), k = clamp((u - D.ut) / (1 - D.ut), 0, 1), q = u < 1 && S.at ? S.at(D, u, x, k) : null; return { u, x, k, q, z: q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x) }; }
 /** hero h comes down into a depth from `from` units up as its theme lands him, on the spot he stands on. o.as: another theme's landing */
 function DWN_drop(h, from = 150, o = {}) {
-  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, hx: h.x, hy: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut;
+  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, hx: h.x, hy: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut, seen = Math.min(DWN_K.hold, DWN_K.seen / (T * (1 - ut)));
   if (S.way) S.way(D); h.facing = h.aim = D.a; h.inv = 1.4; if (!S.hush) sfxAt('whoosh', h, { vol: .35, pitch: .7 });
   const act = startAction(h, { name: 'dropin', drop: D, cancel: false, interrupt: false, moveK: 0, face: D.a, z: from * DWN_K.high, rig: Object.assign({ fallIn: .001, air: true }, DWN_place(D)), update(dt) {
     this.t += dt; h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .2); if (!D.hurry && DWN_pressed(h, t0)) D.hurry = true;
     D.x += h.x - D.hx; D.y += h.y - D.hy;   // (whoever moves him meanwhile, a correction of a shared world, a test, moves his place)
-    D.t += dt * (D.hurry ? DWN_K.press : 1); const u = D.u = Math.min(1, D.t / T), x = Math.min(1, u / ut), k = clamp((u - ut) / (1 - ut), 0, 1), q = u < 1 && S.at ? S.at(D, u, x, k) : null;
-    h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; D.hx = h.x; D.hy = h.y; this.z = q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x);
+    const K = DWN_K, went = dt * (D.hurry && (D.u < ut || D.u > ut + seen * (1 - ut)) ? K.press : 1), px0 = h.x, py0 = h.y;   // (a press: faster, but for what of the landing has to be seen)
+    D.t += went; const { u, x, k, q, z } = DWN_where(D, D.t); D.u = u; D.eye = DWN_where(D, D.t + K.lead * x * x).z; this.z = z;
+    h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; D.hx = h.x; D.hy = h.y; if (k > 0 && went > 0) { D.vx = (h.x - px0) / went; D.vy = (h.y - py0) / went; }
     if (S.step) S.step(D, dt, u, x, k);
     if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); if (L0.DWN_hush) DWN_song(L0); }
     this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, dropK: k, flip: S.rolls(k), crouch: true } : null);   // (dropK: the landing goes on under the roll, for whoever draws it)
     if (S.turns) this.face = D.a + S.turns(k);
-    if (k >= DWN_K.hold && !DWN_auto(h) || (D.hurry && k > .3)) this.free = this.cancel = true;   // (seen: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
+    if ((k >= K.hold && !DWN_auto(h) || D.hurry && k > seen) && this.z <= 1 && !(S.rolls && S.rolls(k))) this.free = this.cancel = true;   // (seen, and his feet on the floor: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
+    if (D.home && this.free) { openTownPortal(h); return true; }   // (his portal home, asked for on the way)
     return u < 1;
-  }, end() { h.z = this.z = 0; if (!D.touched || ED.L !== L0) return; h.x = D.x; h.y = D.y; } });
+  }, end() {   // (cut short he goes on from where he is, as fast as he slid; only what throws him off his feet up on a gear or a slab puts him down on his place)
+    const up = this.z > 1; h.z = this.z = 0; if (!D.touched || ED.L !== L0) return; if (D.u < 1 && !up) { h.vx = D.vx; h.vy = D.vy; } else { h.x = D.x; h.y = D.y; }
+  } });
   if (h.rig.snap) h.rig.snap({ x: h.x, y: h.y, z: act.z, facing: D.a, air: true, fallIn: .001, landAs: S.id });   // (as if he had been falling so all along: his cape too)
   return act;
 }
+/** the camera keeps pace with a fall that a press has made faster. It follows him by its own lag (TUNE.camSmooth), so one who comes down faster drops out of the foot of the picture before it is there, and nobody sees him land:
+ *  while he hurries it catches up as much sooner as he falls faster, and for a moment longer, until he stands in the middle again. Every camera goes by game.cam.smooth: one hero's, a party's, a split's */
+let DWN_quick = 0;
+BUS.on('step', ({ dt }) => {
+  if ((ED.net ? ED.heroes.slice(0, 1) : ED.heroes).some(h => h.act && h.act.drop && h.act.drop.hurry)) DWN_quick = .2; else if (DWN_quick > 0) DWN_quick -= dt; else return;
+  game.cam.smooth = TUNE.camSmooth / (DWN_quick > 0 ? DWN_K.press : 1);
+}, 'global');
+game.hook('enter', () => { if (DWN_quick > 0) { DWN_quick = 0; game.cam.smooth = TUNE.camSmooth; } });
 const DWN_over = x => { const a = DWN_row(DWN_TURN, x); return a > TAU - .01 ? 0 : a; };
 /** a landing's set piece from his touching down on, until it has faded (S.stays): L.DWN_left, pictures alone. One picture (S.draw) for the fall, the landing and after; what it is drawn from: */
 const DWN_seed = (x, y) => { const s = (Math.floor(x) * 31 + Math.floor(y) * 17) % 9973; return i => E.hash2(i, s); };
@@ -448,7 +467,7 @@ def('landings', 'cavern', {   // out from under a fall of rock: down, over his s
 
 /* ---------- 4. a portal: he steps in, and out ---------- */
 /** the side of portal pt he goes in or comes out by: s, -1 or 1 along the picture's own right (u, over the ground), the one he is on, or where there is room; far: how much */
-function DWN_side(pt, x, y, L0) { const v = game.view, l = Math.hypot(v.ax, v.ay) || 1, u = [v.ax / l, v.ay / l], d = (x - pt.x) * u[0] + (y - pt.y) * u[1]; let s = d < 0 ? -1 : 1; const room = q => DWN_room(L0, pt.x, pt.y, Math.atan2(u[1] * q, u[0] * q), 21); if (room(s) < 15 && room(-s) > room(s)) s = -s; return { s, u, far: room(s) }; }
+function DWN_side(pt, x, y, L0) { const v = game.view, l = Math.hypot(v.ax, v.ay) || 1, u = [v.ax / l, v.ay / l], d = (x - pt.x) * u[0] + (y - pt.y) * u[1]; let s = d < -1 ? -1 : 1; const room = q => DWN_room(L0, pt.x, pt.y, Math.atan2(u[1] * q, u[0] * q), 21); if (room(s) < 15 && room(-s) > room(s)) s = -s; return { s, u, far: room(s) }; }
 /** hero h goes in at portal pt, then then() */
 function DWN_through(h, pt, then) {
   const L0 = ED.L, K = DWN_K, { s, u, far } = DWN_side(pt, h.x, h.y, L0), x0 = h.x, y0 = h.y, t0 = game.time, a = Math.atan2(-u[1] * s, -u[0] * s); let t = 0, went = false; h.vx = h.vy = 0; h.dodgeT = 0;
@@ -459,10 +478,13 @@ function DWN_through(h, pt, then) {
     return t < K.step + 1.2;   // (gone: the place it leads to takes him; and where nothing does he is back where he was)
   }, end() { if (ED.L === L0) { h.x = x0; h.y = y0; } } });
 }
-/** hero h comes out of portal pt: sideways to the eye, as he went in, then to where he stands now (own: his own place, a seat's round player 1's), else a step from the portal. wait: s, for the next of a party */
+/** where hero h's stick points, on the ground */
+function DWN_stick(h) { const K = heroInput(h); if (!K) return [0, 0]; if (K.worldMove) return K.worldMove; const m = K.move(); return game.view.screenDirToGround(m[0], m[1]); }
+/** hero h comes out of portal pt: sideways to the eye, as he went in, then to where he stands now (own: his own place, a seat's round player 1's), else a step from the portal, on the side he walks to where the key he
+ *  went in with is still down: it takes him on, not back in. wait: s, for the next of a party */
 function DWN_out(h, pt, o = {}) {
-  const L0 = ED.L, at = DWN_side(pt, o.own ? h.x : pt.x, o.own ? h.y : pt.y, L0), { s, u } = at, step = clamp(at.far, 6, 16), ex = pt.x + u[0] * step * s, ey = pt.y + u[1] * step * s, x1 = o.own ? h.x : ex, y1 = o.own ? h.y : ey, K = DWN_K, a = Math.atan2(u[1] * s, u[0] * s), far = Math.hypot(x1 - ex, y1 - ey), walk = far / 90, b = Math.atan2(y1 - ey, x1 - ex);
-  let t = -(o.wait || 0), said = false; h.inv = Math.max(h.inv, 1); h.facing = h.aim = a; h.x = pt.x; h.y = pt.y;
+  const L0 = ED.L, m = DWN_stick(h), at = DWN_side(pt, o.own ? h.x : pt.x + m[0] * 9, o.own ? h.y : pt.y + m[1] * 9, L0), { s, u } = at, step = clamp(at.far, 6, 16), ex = pt.x + u[0] * step * s, ey = pt.y + u[1] * step * s, x1 = o.own ? h.x : ex, y1 = o.own ? h.y : ey, K = DWN_K, a = Math.atan2(u[1] * s, u[0] * s), far = Math.hypot(x1 - ex, y1 - ey), walk = far / 90, b = Math.atan2(y1 - ey, x1 - ex);
+  let t = -(o.wait || 0), said = false; h.inv = Math.max(h.inv, 1); h.facing = h.aim = a; h.x = pt.x; h.y = pt.y; h.DWN_shy = true;
   startAction(h, { name: 'portalout', placed: true, arrives: true, cancel: false, interrupt: false, noDown: true, quiet: true, moveK: 0, face: a, pt, side: s, rig: { through: .999 }, update(dt) {
     this.t += dt; t += dt; h.vx = h.vy = 0; h.traction = 0; const k = clamp(t / K.step, 0, 1), w = far > 1 ? clamp((t - K.step) / walk, 0, 1) : 1, d = lerp(-9, step, k * (1.6 - .6 * k)) * s;
     if (t > 0 && !said) { said = true; P.ring(pt.x, pt.y, 3, 22, '#8ab4ff', .45); P.glints(pt.x, pt.y, 12, 8, '#bff6ff', 16); sfxAt('warp', h, { vol: .3, pitch: 1.25 }); }
@@ -473,6 +495,16 @@ function DWN_out(h, pt, o = {}) {
 }
 /** a party (every hero, player 1 first) comes out of it, one after another; it draws in behind them where `shut` */
 function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_out(h, pt, { own: k > 0, wait: k * .16 })); if (shut) ED.L.DWN_shut = { x: pt.x, y: pt.y, t: .55 + (H.length - 1) * .16 }; }
+/** who walks into portal pt now, within d of it: the nearest standing hero whom it has not just let out (h.DWN_shy). One who has come out of it is not taken again until he has left it: out of its reach with the
+ *  stick at rest, or well away; for the key that took him in is often still down */
+function DWN_taker(pt, d) { let best = null; for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && q < d) { d = q; best = h; } } return best; }
+BUS.on('step', ({ L: L0 }) => { for (const h of ED.heroes) if (h.DWN_shy && !(h.act && h.act.pt)) { const p = L0 && L0.portal, d = p ? Math.hypot(h.x - p.x, h.y - p.y) : 99; if (d > 26 || (d > 12 && Math.hypot(...DWN_stick(h)) < .1)) h.DWN_shy = false; } }, 'global');
+/** the oval of portal pt on the picture: [the x and the y of its middle, its size: it is 12 of them high from there, 7 wide]. It hangs a little over the floor, grow (0 to 1) of its own size; round whoever steps through it opens
+ *  from the floor to over his head (Codex, who floats, would come out of thin air above it), and closes again behind him */
+function DWN_oval(r, pt, grow = 1) {
+  const [x, y] = r.w(pt.x, pt.y, 14 * grow), s = (r.view.zoom || 1) * grow; let k = 0, tall = 0; for (const h of ED.heroes) { const a = h.act && h.act.pt; if (!a || Math.hypot(a.x - pt.x, a.y - pt.y) > 1 || !h.rigState) continue; k = Math.max(k, clamp((+h.rigState.through || 0) * 3, 0, 1)); const J = h.rig && h.rig.J; tall = Math.max(tall, (h.head || 26) + 3, J && J.head ? J.head[2] + 8 : 0); }
+  if (!(k > 0)) return [x, y, s]; k = E.ease.inOut(k); const [, y0] = r.w(pt.x, pt.y, 0), [, y1] = r.w(pt.x, pt.y, tall * MOV_tall(r.view)); return [x, lerp(y, (y0 + y1) / 2, k), lerp(s, Math.max(s, (y0 - y1) / 2 / 11), k)];
+}
 /** a portal that has done its work draws in and is gone: L.DWN_shut */
 BUS.on('step', ({ dt, L: L0 }) => { const q = L0 && L0.DWN_shut; if (q && (q.t -= dt) <= 0) L0.DWN_shut = null; }, 'global');
 BUS.on('draw', ({ r, L: L0 }) => { const e = L0 && L0.DWN_way; if (e) DWN_shaft(r, e, E.ease.inOut(e.way)); }, 'global');
@@ -542,6 +574,10 @@ function DWN_under(g, ox, oy, view, z, R) {
   const i = view.inv; if (!i) return; const y0 = oy - view.bz * z, a = i[1] * i[1] + i[3] * i[3], b = i[0] * i[1] + i[2] * i[3], c = i[0] * i[0] + i[2] * i[2], w = Math.ceil(70 * Math.max(1, view.scale / 1.77));
   for (let X = -w; X <= w; X++) { const q = b * b * X * X - a * (c * X * X - R * R), Y = q < 0 ? 0 : (-b * X + Math.sqrt(q)) / a, y = Math.round(y0 + Y); g.clearRect(Math.round(ox) + X, y, 1, 260 - Math.min(259, Math.max(0, y))); }
 }
+/** is hero h gone into the light, his picture and whatever goes with it (his ring on the floor and his name, in a party): 20-hero.js, 86-party.js */
+const DWN_gone = h => { const W = DWN_look(h, game.view); return !!W && W.alpha === 0; };
+/** a small light on hero h where he is seen, k: how strong. Light falls on the floor alone: high over it he is lit by what lies at the point of the floor behind his picture */
+function DWN_lit(h, view, k) { if (!(k > 0)) return; const p = view.p(h.x, h.y, (h.z || 0) + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 38, k, { color: '#c8fff4' }); }
 /** what the way down, a portal or the line of light make of hero h's picture this frame, from what his body is told alone (its own hero's, another player's, a ghost's): null, or { view (to draw his body
  *  in), cut(g, ox, oy, z), mix and color (whitened by the light), alpha, bare: no shadow under him }. draw: r, and the set pieces, the light he falls in and the light on him are drawn too */
 function DWN_look(h, view, r = null) {
@@ -549,15 +585,16 @@ function DWN_look(h, view, r = null) {
   const thin = +s.thin || 0, at = h.act && h.act.pt;
   if (thin > 0) { const c = (h.act && h.act.lineC) || DWN_LIGHT; if (r) DWN_line(r, h.x, h.y, h.z || 0, Math.min(1, thin), c); return { view: DWN_thin(view, Math.min(1, thin)), cut: null, mix: clamp(thin * 1.7 - .15, 0, 1), color: E.mix(c, '#ffffff', .75), alpha: thin > .93 ? 0 : 1, bare: thin > .6 }; }
   if (at && s.through >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
-  if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const [px0, py0] = r.w(at.x, at.y, 14), hh = Math.round(13 * (r.view.zoom || 1)), X = Math.round(px0), Y = Math.round(py0); px.glow(g, 1); px.blend(g, .85, 'normal', () => { px.rect(g, X - 1, Y - hh + 4, 3, 2 * hh - 8, '#bcd8ff'); px.rect(g, X, Y - hh, 1, 2 * hh, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
+  if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const [px0, py0, o] = DWN_oval(r, at), hh = Math.round(13 * o), X = Math.round(px0), Y = Math.round(py0); px.glow(g, 1); px.blend(g, .85, 'normal', () => { px.rect(g, X - 1, Y - hh + 4, 3, 2 * hh - 8, '#bcd8ff'); px.rect(g, X, Y - hh, 1, 2 * hh, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
     const d = Math.round(view.p(at.x - h.x, at.y - h.y, 0)[0]), sg = h.act.side; return { view, cut: (g, ox, oy) => { const X = Math.round(ox) + d; if (sg > 0) g.clearRect(X - 200, 0, 200, 600); else g.clearRect(X + 1, 0, 600, 600); }, mix: .16, color: '#bcd4ff', alpha: 1, bare: d * sg > 0 }; }   // (what is past the middle of it is in the light)
   if (r && x > 0 && ED.mode === 'gallery') DWN_shaft(r, { x: h.x, y: h.y, flare: clamp((x - .85) * 6, 0, 1) }, E.ease.inOut(clamp(x * 6, 0, 1)));   // (no waystone there)
   if (x >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
+  if (r) DWN_lit(h, view, clamp((x - .26) * 8, 0, 1));   // (the ring's light lies on the floor under him: in a dark depth he would turn over in the black)
   if (x > .6) return { view, cut: (g, ox, oy, z) => DWN_under(g, ox, oy, view, z, DWN_K.hole), mix: clamp((x - .74) * 2.6, 0, .6), color: DWN_WHITE, alpha: 1, bare: x > .7 };
   if (r && (f || k)) {
     const S = REG.landings[s.landAs] || REG.landings.crypt, at0 = s.dropX !== undefined, q = { x: at0 ? s.dropX : h.x, y: at0 ? s.dropY : h.y, a: at0 ? s.dropA : h.facing, run: +s.dropR || 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(at0 ? s.dropX : h.x, at0 ? s.dropY : h.y) };
     if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && (f || ED.mode === 'gallery')) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)
-    if (!f) return null; const p = view.p(h.x, h.y, h.z + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 38, 1, { color: '#c8fff4' });   // (light falls on the floor alone: where he is seen, high over it, is lit for him)
+    if (!f) return null; DWN_lit(h, view, 1);
     return { view, cut: null, mix: .3 * clamp(1 - f * 2.2, 0, 1), color: DWN_WHITE, alpha: 1 };
   }
   return null;

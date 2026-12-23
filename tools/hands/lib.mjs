@@ -10,8 +10,8 @@
 //   done();                                                 // the last line: what the page reported counts too
 // game(o): depth (1) or at ('town', 'proving', 'title'), seed (1), search ('?moves=off'), heroes: how many (2 to 4: bot
 //   seats beside player 1, who does nothing by himself: G.seats), keep: true (the depth as it is made, its foes and
-//   things in it), draw: 0 (no frame drawn as it steps; every 8th step without it), file (the built page: --file here
-//   or on the runner's line, else examples/emberdeep.html)
+//   things in it), draw: 0 (no frame drawn as it steps; every 8th step without it), size: [w, h] the window (960 x 640),
+//   file (the built page: --file here or on the runner's line, else examples/emberdeep.html)
 // What it gives: X (window.__ed), ED, E (the engine), T (a cell's side), L (the level now), h (player 1's hero) and hs
 //   (all of them), page (tools/page.mjs's own), and
 //   open(r)              [x, y]: the middle of the widest open floor, r cells free round it at least (it throws if none is)
@@ -54,7 +54,7 @@ export function done() {
 /** Emberdeep's page opened and in play (the header) */
 export async function game(o = {}) {
   const seed = o.seed || 1, hash = o.at ? (o.at === 'title' ? '' : '#' + o.at) : '#depth-' + (o.depth || 1);
-  const p = open(o.file ? resolve(root, o.file) : FILE, { hash, search: o.search || '', before: w => vm.runInContext(`{ let s = ${seed} >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) });
+  const p = open(o.file ? resolve(root, o.file) : FILE, { hash, search: o.search || '', width: (o.size || [])[0], height: (o.size || [])[1], before: w => vm.runInContext(`{ let s = ${seed} >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) });
   const X = p.window.__ed; if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
   await settle();

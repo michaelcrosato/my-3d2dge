@@ -7,16 +7,19 @@ const R = await pageRound({ file: FILE, n: 2, hz: 60, seed: 11, search: '&hubgoa
 check(X[0].HUB.isHost && X[1].ED.net === 'client', 'two copies of one world', X.map(x => x.ED.net));
 const still = () => { for (const x of X) { for (const h of x.ED.heroes) { h.bot = null; h.inv = 9; h.hp = h.maxHp; } x.TUNE.hazards = x.TUNE.hazards; } for (const m of X[0].ED.foes) m.alive = false; };
 await go(900); still();
-/** both on the stone of the depth they are in; what each screen sees of each hero until both are down in the next */
-async function down() {
+/** both on the stone of the depth they are in; what each screen sees of each hero until both are down in the next. press: each presses the use key in his fall */
+async function down(press) {
   const d = X[0].ED.depth, e = X[0].ED.L.exit; e.open = true; X[0].ED.boss = null; for (const x of X) x.ED.heroes.forEach((h, k) => { h.x = e.x + (h.pid === X[0].ED.heroes[0].pid ? -4 : 4); h.y = e.y; h.vx = h.vy = 0; h.bot = null; });
-  const seen = X.map(x => x.ED.heroes.map(h => ({ own: h === x.ED.heroes[0], pid: h.pid, leap: 0, gone: 0, fall: 0, land: 0, as: new Set(), left: 0, near: 1e9 }))); let t = 0, at = [0, 0];
-  const each = i => { const x = X[i]; x.ED.heroes.forEach((h, k) => { const s = h.rigState || {}, q = seen[i].find(v => v.pid === h.pid); if (!q) return; q.leap = Math.max(q.leap, +s.leapIn || 0); if (s.leapIn >= 1) { const W = x.DWN.look(h, x.game.view); if (W && W.alpha === 0) q.gone++; } if (s.fallIn > 0) q.fall++; if (s.landIn > 0) { q.land++; q.as.add(s.landAs); q.near = Math.min(q.near, Math.hypot(h.x - s.dropX, h.y - s.dropY)); } q.left = Math.max(q.left, (x.ED.L.DWN_left || []).length); q.act = h.act && h.act.name; q.z = h.z; }); };
+  const seen = X.map(x => x.ED.heroes.map(h => ({ own: h === x.ED.heroes[0], pid: h.pid, leap: 0, gone: 0, fall: 0, land: 0, as: new Set(), left: 0, near: 1e9, low: -999, quick: false }))); let t = 0, at = [0, 0];
+  const each = i => { const x = X[i], me = x.ED.heroes[0], mine = seen[i].find(v => v.own), F = me.act && me.act.drop, key = on => { R.cells[i].copy.sync(); R.cells[i].copy.page.key(on ? 'keydown' : 'keyup', 'KeyE'); };
+    if (F && press && me.act.t > .1 && !mine.key) { mine.key = 1; key(true); } else if (mine.key === 1) { mine.key = 2; key(false); } if (F) { mine.quick = mine.quick || F.hurry; if (me.act.t > .04) mine.low = Math.max(mine.low, x.game.view.p(me.x, me.y, me.z || 0)[1] - x.game.cam.y - (x.game.H - 33)); }
+    x.ED.heroes.forEach((h, k) => { const s = h.rigState || {}, q = seen[i].find(v => v.pid === h.pid); if (!q) return; q.leap = Math.max(q.leap, +s.leapIn || 0); if (s.leapIn >= 1) { const W = x.DWN.look(h, x.game.view); if (W && W.alpha === 0) q.gone++; } if (s.fallIn > 0) q.fall++; if (s.landIn > 0) { q.land++; q.as.add(s.landAs); q.near = Math.min(q.near, Math.hypot(h.x - s.dropX, h.y - s.dropY)); } q.left = Math.max(q.left, (x.ED.L.DWN_left || []).length); q.act = h.act && h.act.name; q.z = h.z; }); };
   A.after = () => each(0); B.after = () => each(1); for (let i = 0; i < 90 && !(X.every(x => x.ED.depth === d + 1 && x.ED.mode === 'level') && i > 40); i++) { await go(100); t += 100; } still(); await go(2600); A.after = B.after = null; return { seen, t, depth: X.map(x => x.ED.depth) };
 }
 for (const theme of ['crypt', 'ruins']) {
-  const r = await down(); check(r.depth[0] === r.depth[1], `both copies are in depth ${r.depth[0]}`, r.depth);
-  for (const [i, who] of [[0, 'the host'], [1, 'the client']]) for (const q of r.seen[i]) check(q.leap > .9 && q.gone > 0 && q.fall > 5 && q.land > 5 && [...q.as].join() === theme && q.left >= 2 && q.near < 1.5 && (q.act === null || q.act === undefined || !/leapin|dropin/.test(q.act)) && !(q.z > .5), `${who}'s screen: ${q.own ? 'his own hero' : 'the other'} leaps in, is gone, falls and lands as the ${theme} has it, on his place`, Object.assign({}, q, { as: [...q.as] }));
+  const press = theme === 'ruins', r = await down(press); check(r.depth[0] === r.depth[1], `both copies are in depth ${r.depth[0]}`, r.depth);
+  for (const [i, who] of [[0, 'the host'], [1, 'the client']]) for (const q of r.seen[i]) check(q.leap > .9 && q.gone > 0 && q.fall > (press ? 1 : 5) && q.land > 5 && [...q.as].join() === theme && q.left >= 2 && q.near < 1.5 && (q.act === null || q.act === undefined || !/leapin|dropin/.test(q.act)) && !(q.z > .5), `${who}'s screen: ${q.own ? 'his own hero' : 'the other'} leaps in, is gone, falls and lands as the ${theme} has it, on his place`, Object.assign({}, q, { as: [...q.as] }));
+  const own = r.seen.map(l => l.find(q => q.own)); check(own.every(q => q.quick === press && q.low < 0), `on either screen its own hero lands over the skill bar${press ? ', the use key pressed in his fall' : ''} (${own.map(q => Math.round(-q.low)).join(' and ')} pixels over it)`, own.map(q => [q.quick, q.low]));
 }
 check(X.every(x => x.ED.heroes.every(h => { const W = x.DWN.look(h, x.game.view); return !W || W.alpha === 1; })), 'nobody is left unseen on either'); const errs = X.flatMap(x => x.game.errors.map(e => e.where + ': ' + e.message)); check(!errs.length, 'no error on either', errs.slice(0, 3));
 done();

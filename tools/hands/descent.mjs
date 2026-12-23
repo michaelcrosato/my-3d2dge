@@ -1,15 +1,16 @@
 // The way down (src/emberdeep/58-way-down.js): the leap into the waystone, the fall that goes on in the next depth, and how each of the twelve themes lands each of the
 // heroes. What must hold: nothing of it is longer than the cheer, the fall and the crouch it stands for (main's: 337 steps of 1/120 s from the first on the stone to
-// the first he is free below, 132 of them from the depth's beginning), a press makes it shorter, he comes down on his own place through open floor alone, a party goes
-// in one after another in the same time, nobody is left inside the light, and with ?moves=off it is all as it was.
-import { game, check, near, note, done } from './lib.mjs';
+// the first he is free below, 132 of them from the depth's beginning), a press makes it shorter, and what he lands in is seen all the same; he comes down on his own place through
+// open floor alone, and cut short goes on from where he is; a party goes in one after another in the same time, nobody is left inside the light, and with ?moves=off it is all as
+// it was. What of it is seen on the picture: descent-seen.mjs.
+import { game, check, near, note, done, tap } from './lib.mjs';
 
 const WAY = 337, FALL = 132, THEMES = ['crypt', 'ruins', 'forge', 'frost', 'fungal', 'mine', 'clockwork', 'abyss', 'ossuary', 'sky', 'aqueduct', 'cavern'];
 const G = await game({ depth: 1, draw: 0 }), { X, ED } = G, D = X.DWN, R = X.REG.landings; let h = G.h;
 check(THEMES.every(t => R[t]) && Object.keys(X.REG.themes).every(t => R[t]), 'every theme has a landing of its own', Object.keys(X.REG.themes).filter(t => !R[t]));
 
 // ---- the landings, one by one, on the widest floor of depth 1 ----
-const [ox, oy] = G.open(4); let worst = 0; const late = [], off = [], wall = [], held = [], lost = [], mute = [], pressed = [], walked = [], bent = [];
+const [ox, oy] = G.open(4); let worst = 0; const late = [], off = [], wall = [], held = [], lost = [], mute = [], pressed = [], walked = [], bent = [], leapt = [], unseen = [];
 for (const id of Object.keys(X.CHARACTERS)) {
   if (h.character !== id) { const q = X.newHero(id); ED.heroes[0] = ED.hero = q; h = q; h.rig.update(0, { x: ox, y: oy, facing: .7 }); }
   for (const t of THEMES) {
@@ -20,18 +21,22 @@ for (const id of Object.keys(X.CHARACTERS)) {
       if (s.fallIn > 0 && h.z > z0 + 4) up++; if (!(s.fallIn > 0 || s.landIn > 0 || s.dropK > 0)) mute.push([id, t, 'no word']); z0 = h.z; if (h.rig.mocap) held.push([id, t]); if (id === 'wanderer' && n % 12 === 6) X.game.advance(0, { draw: true }); for (const k in h.rig.J || {}) if (h.rig.J[k] && Array.from(h.rig.J[k]).some && !Array.from(h.rig.J[k]).every(Number.isFinite)) bent.push([id, t, k]);
     });
     worst = Math.max(worst, n); if (n > FALL) late.push([id, t, n]); if (!near(h.x, ox, 1e-6) || !near(h.y, oy, 1e-6) || h.z !== 0) off.push([id, t, h.x - ox, h.y - oy, h.z]); if (thru) wall.push([id, t, thru]); if (!seen || up) mute.push([id, t, 'seen ' + seen, 'up ' + up]);
-    if (id !== 'wanderer' && !['crypt', 'frost', 'mine', 'clockwork'].includes(t)) continue;
-    // a skill pressed in the fall: down sooner, and it goes off
-    G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; D.drop(h, 150, { as: t }); const a2 = h.act; a2.arrives = a2.placed = true; let k = 0; await G.step(10); G.press(h, 's0'); await G.step(200, () => { k++; if (h.act !== a2) return false; });
-    pressed.push(k + 10); if (k + 10 > .62 * FALL || !(h.act && h.act.skill === h.slots[0]) || !near(Math.hypot(h.x - ox, h.y - oy), 0, 3)) lost.push([id, t, 'pressed', k + 10, h.act && h.act.skill, h.x - ox, h.y - oy]); if (h.act) h.act = null; h.slotQ = null;
-    // the stick: his as soon as the landing has been seen
-    G.hand(h); G.put(h, ox, oy, .7); D.drop(h, 150, { as: t }); const a3 = h.act; a3.arrives = a3.placed = true; k = 0; G.push(h, 1, 0); await G.step(200, () => { k++; if (h.act !== a3) return false; }); G.push(h, 0, 0); walked.push(k); if (k >= n || k < .75 * FALL) lost.push([id, t, 'walked', k]);
+    if (id !== 'wanderer' && !['crypt', 'clockwork', 'cavern'].includes(t)) continue;
+    // cut short, by a skill or a roll pressed in the fall and by the stick: sooner, seen all the same, and he goes on from where he is
+    for (const how of ['s0', 'dodge', 'stick']) {
+      G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; h.dodges = h.maxDodge; h.dodgeT = 0; D.drop(h, 150, { as: t }); const a = h.act; a.arrives = a.placed = true; let k = 0, land = 0, p = null, cut = 0, big = 0; if (how === 'stick') G.push(h, 1, 0);
+      await G.step(200, i => { k++; if (i === 9 && how !== 'stick') G.press(h, how); const s = h.rigState || {}, q = [h.x, h.y, h.z], d = p ? Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) : 0; p = q; if (h.act !== a) { cut = d; return false; } if (!land && (s.landIn > 0 || s.dropK > 0)) land = k; else if (land) big = Math.max(big, d); });
+      const did = how === 's0' ? h.act && h.act.skill === h.slots[0] : how === 'dodge' ? h.dodgeT > 0 : !h.act; (how === 'stick' ? walked : pressed).push(k); G.push(h, 0, 0); h.act = null; h.slotQ = null; h.dodgeT = 0;
+      if (!did || k >= n || (how === 'stick' ? k < .75 * FALL : k > .62 * FALL) || !X.botWalkable(ED.L, h.x, h.y) || Math.hypot(h.x - ox, h.y - oy) > 20) lost.push([id, t, how, k, did, h.x - ox, h.y - oy]);
+      if (k - land < (how === 'stick' ? 10 : 12)) unseen.push([id, t, how, k - land]); if (cut > (how === 'dodge' ? 3.6 : 1.7) || big > 8) leapt.push([id, t, how, +cut.toFixed(1), +big.toFixed(1)]);   // (a roll's own first step: 3.4)
+    }
   }
 }
 check(!late.length, `twelve landings, three heroes: none longer than the fall and the crouch it stands for (${FALL} steps; the longest ${worst})`, late);
 check(!off.length, 'each ends on his own place, his feet on the floor', off); check(!wall.length, 'none passes through a wall or over a pit', wall); check(!mute.length, 'each says which it is and where, in words every screen is sent, and comes down all the way', mute.slice(0, 6));
 check(!bent.length, 'no joint is ever out of numbers', bent.slice(0, 6)); check(!held.length, 'no captured clip is laid over them', held.slice(0, 4));
-check(!lost.length, `a skill pressed in the fall has him down in ${Math.min(...pressed)} to ${Math.max(...pressed)} steps and goes off as he lands; the stick has him from step ${Math.min(...walked)}`, lost.slice(0, 6));
+check(!lost.length, `a skill or a roll pressed in the fall goes off ${Math.min(...pressed)} to ${Math.max(...pressed)} steps from its beginning; the stick has him from step ${Math.min(...walked)}`, lost.slice(0, 6));
+check(!leapt.length, 'whatever cuts a landing short, he goes on from where he is: down off the gear, the slab and the puffball on his own feet, never put on his place', leapt.slice(0, 6)); check(!unseen.length, 'and however he hurries, what he comes down in is seen for a tenth of a second', unseen.slice(0, 6));
 check(!X.MOV.applied, 'and none of it counts as a move of the fight (tools/ed-moves-test.mjs, inert)');
 
 // ---- from the stone to the next depth, for each hero ----
@@ -43,6 +48,14 @@ for (const id of Object.keys(X.CHARACTERS)) {
   check(a.n <= WAY && a.depth === 2 && a.seen.includes('leapin') && a.seen.includes('dropin'), `${id}: from the first step on the stone to the first free step below, ${a.n} steps (main's ${WAY})`, a); check(b.n < a.n - 60 && b.depth === 3, `and with a roll pressed in the leap and a skill in the fall, ${b.n}`, b);
 }
 h = G.h; h.bot.input.clear(); await G.step(120); { const e = ED.L.exit, d = ED.depth; G.clear(); G.put(h, e.x, e.y, 0); await G.step(20); G.press(h, 'interact'); let n = 0; await G.step(200, () => { n++; if (h.act && h.act.name === 'leapin') return false; }); check(n < 8 && ED.L.leaving, `the use key on the stone goes at once (${n} steps on, not ${Math.round(.7 * 120)})`, n); await G.until(() => ED.depth === d + 1, 300); h.bot.input.clear(); await G.until(() => !h.act, 300); }
+
+// ---- a finisher pressed too late, on the stone: not down the hole ----
+{ const L = ED.L, e = L.exit; e.open = true; h = G.h; G.hand(h); const slips = []; for (const late of [2, 20, 44]) { G.clear(); G.put(h, e.x + 40, e.y, 0); await G.step(60); G.put(h, e.x, e.y, 0); const m = G.foe('husk', e.x + 16, e.y, { hp: 60 }); m.reelT = X.game.time + 5; m.hp = 3; await G.step(6); const had = !!h.exeCur; m.reelT = 0; await G.step(late); await tap(G, h); await G.step(4); slips.push([had, L.leaving]); }
+  check(slips.every(q => q[0] && !q[1]), 'pressed up to .37 s after the foe has slipped away, on the waystone, it does nothing: he does not leap in and leave him behind', slips); G.clear(); G.put(h, e.x + 40, e.y); await G.step(60); }
+
+// ---- the portal home, asked for in the fall ----
+{ const [x, y] = G.open(3); G.clear(); G.put(h, x, y); ED.L.portal = null; h.bot = null; X.dropIn(h, 150, { way: true }); let big = 0, z = 0; const did = new Set(); await G.step(400, i => { if (i === 20) G.page.key('keydown', 'KeyT'); if (i === 22) G.page.key('keyup', 'KeyT'); if (i > 1) big = Math.max(big, Math.abs(h.z - z)); z = h.z; if (h.act) did.add(h.act.name); if (ED.L.portal) return false; });
+  check(big < 14 && [...did].join() === 'dropin,portal' && !!ED.L.portal, 'T pressed in the fall opens it once he has landed, not on the floor in the next step', [big, [...did], !!ED.L.portal]); ED.L.portal = null; G.hand(h); }
 
 // ---- the ring ----
 { const e = ED.L.exit; G.clear(); G.put(h, e.x + 40, e.y); await G.step(120); check(!(e.way > .01), 'the ring is shut while nobody stands on it', e.way); G.put(h, e.x, e.y); let w = 0; await G.step(40, () => { w = Math.max(w, e.way); }); check(w > .9, 'and open within a third of a second of his standing on it', w); G.put(h, e.x + 40, e.y); await G.step(120); check(!(e.way > .01) && !ED.L.leaving, 'and shut again as he steps off', e.way); }
