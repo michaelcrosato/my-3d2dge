@@ -82,6 +82,7 @@ function PTY_look() {
   if (S.length) { at.push(...S); const R = PTY_room(); for (const f of ED.heroes) if (f.dead) { const b = PTY_box(at.concat(f).map(q => [q.x, q.y])); if (b[0] <= R[0] && b[1] <= R[1]) at.push(f); } } else at.push(...ED.heroes);
   let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const put = (x, y, z) => { const q = F[n] || (F[n] = { x: 0, y: 0, z: 0 }); q.x = x; q.y = y; q.z = z; n++; };
   for (const h of at) { const D = h.act && h.act.drop, z = camUp(h) * (DWN_quick > 0 && D && !D.hurry ? DWN_K.share : 1), q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const e = at.map(RMS_eye).find(Boolean); if (e) { const k = Math.min(1, 2 * e[2]), m = i => at.reduce((s, h) => s + (i ? h.y : h.x), 0) / at.length, p = [lerp(m(0), e[0], k), lerp(m(1), e[1], k)], B = PTY_box(at.map(h => [h.x, h.y]).concat([p])), R = PTY_room(); if (B[0] <= R[0] && B[1] <= R[1]) put(p[0], p[1], 0); }   // (a wall that is about to fall by one of them: in the picture too, if there is room: 48-rooms.js)
   const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
   F.length = n;
 }
@@ -91,8 +92,8 @@ function PTY_lookAt(x, y, z) { if (SPL.on) { game.viewports[SPL_viewOf(ED.heroes
 /** each hero's place before the step moves him (worldStep) */
 function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
 const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
-/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced) */
-const PTY_rides = h => actPlaced(h.act);
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced), but for one that says it may be held (its leash: a finisher) */
+const PTY_rides = h => actPlaced(h.act) && !h.act.leash;
 /** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
@@ -117,7 +118,7 @@ function PTY_leash(dt) {
           if (fits(cur) && (!long || PTY_open(L0, x, y)) && !M.solidAt(x + Math.sign(g[0]) * h.r, y) && !M.solidAt(x, y + Math.sign(g[1]) * h.r) && !MOV_solidAt(L0, x, y, h.r)) { way = [kx, ky]; break; }
           cur[i] = at[i];
         }
-        [h.x, h.y] = cur[i];
+        [h.x, h.y] = cur[i]; if (h.act && h.act.leash) h.act.leash(h.x - to[i][0], h.y - to[i][1]);   // (whom he has hold of comes with him)
         const s = way && way[0] !== way[1] ? v.p(h.vx, h.vy, 0) : null, g = s ? v.toGround(s[0] * way[0], s[1] * way[1]) : [0, 0]; h.vx = g[0]; h.vy = g[1];   // (the speed that pushed outward goes)
       }
     }

@@ -5,7 +5,7 @@
 // (What stands about, and the numbers of the pads, the ice and the kick: crash.mjs)
 import { game, check, near, done } from './lib.mjs';
 
-const G = await game({ depth: 6 }), { X, ED, h } = G, F = G.page.window.__edFoe, [x, y] = G.open(4), N = F.FOE_FLING; X.TUNE.dmgVariance = 0; h.critChance = 0;
+const G = await game({ depth: 7 }), { X, ED, h } = G, F = G.page.window.__edFoe, [x, y] = G.open(4), N = F.FOE_FLING; X.TUNE.dmgVariance = 0; h.critChance = 0;   // (depth 7: the widest floor of depth 6 is a frozen lake, where whoever is bowled over slides into the next)
 const told = []; for (const ev of ['hurled', 'crashed']) G.hear(ev, e => told.push([ev, e.into || '', e.who, e.by, e]));
 const hits = []; G.hear('hit', e => hits.push([e.tgt, e.dmg, e.src, e.hit])); const mine = k => X.heroHit(h, k, { el: 'phys', tags: ['aoe'] }).amount, stun = k => Math.max(X.REG.statuses.stun.dur, k), clear = () => { G.clear(); told.length = hits.length = 0; h.act = null; G.put(h, x - 60, y, 0); };
 const bare = (m, hp = 1000) => { m.armor = 0; m.res = {}; m.hp = m.maxHp = hp; return m; };

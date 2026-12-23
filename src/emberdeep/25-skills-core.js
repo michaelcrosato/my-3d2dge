@@ -37,7 +37,7 @@ const skillCd = (h, S) => DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1 
 function useSlot(h, i, held) {
   const id = h.slots[i]; if (!id || h.dead) return false;
   const S = REG.skills[id]; if (!skillAvailable(h, S) || skillRank(h, id) <= 0) return false;
-  if (held && (h.act ? !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
+  if (held && (h.act ? h.act.fresh || !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
   const ctx = skillCtx(h, id, i); ctx.held = !!held;
   if (h.act && h.act.skill === id && S.again) { const on = S.again(h, h.act, ctx); if (on !== 'anew' /* not words */) return on; endAction(h); }
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
@@ -117,7 +117,7 @@ function comboResume(S, key, make, h) {
   if (c && c.key === key && c.step >= 0 && c.step + 1 < c.moves.length && game.time - t <= c.window + .05 && !(h && h.dodgeT > 0)) return c;
   const n = make(); n.key = key; return (o.c = n);
 }
-const comboLeft = (S, h) => { comboOf(S, h).end = game.time; };
+const comboLeft = (S, h) => { const o = comboOf(S, h); o.end = game.time; if (o.c && o.c.recoiling > 0) o.c.current.cancel(); };   // (a blade on its way back off a shield, heroRecoils, is the action's own: a roll or a knock that ends the one ends the other, or the chain would eat his next press)
 
 /* ---------- small pictograms for skill icons (16x16 at size 1) ---------- */
 const ICON = {
@@ -142,7 +142,9 @@ function drawSkillIcon(g, id, x, y, s = 1) {
 /* ---------- BLADE DANCE (LMB): slash > backslash > spin, from the stress test; out of a dodge, a lunging thrust ----------
  * The first two cuts only rock a foe back (kb 70: still enough to break its wind-up) so the spin finisher lands on
  * it; the spin and the thrust throw it away. (At kb 130 a staggered husk slid ~50 units, out of the blade's reach,
- * and the finisher cut air; the spin at 230 threw the pack ~120 away, too far to flow into the next combo.) */
+ * and the finisher cut air; the spin at 230 threw the pack ~120 away, too far to flow into the next combo.) What it no
+ * longer has in its shove it says by a word: the last blow of a chain is heavy (big, on the hit heavy), and no guard
+ * holds it (MON_heavy, 31-monsters.js) */
 const BLADE_HIT = { slash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 }, backslash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 },
   spin: { range: 34, half: Math.PI, dmg: 1.7, kb: 180, push: 40, big: true }, thrust: { range: 38, half: .45, dmg: 1.6, kb: 220, push: 150, big: true },
   STB_lance: { range: 46, half: .36, dmg: 1.7, kb: 200, push: 190, big: true }, STB_partcut: { range: 30, half: 1.4, dmg: 1.7, kb: 200, push: 0, big: true } };   // (the third blow with the stick held, toward the foe and away from him: 24b-step-and-blade.js)
@@ -153,7 +155,7 @@ def('skills', 'blade', {
   icon: (g, x, y, s) => { ICON.sword(g, x, y, s); ICON.arc(g, x, y, s, '#8fe0f2'); },
   combo: null,
   cast(h, ctx) {
-    const self = this, hitFor = (u, spec) => { const b = BLADE_HIT[spec.name] || BLADE_HIT.slash; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); };
+    const self = this, hitFor = (u, spec) => { const b = BLADE_HIT[spec.name] || BLADE_HIT.slash; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), heavy: b.big, status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); };   // (heavy: no guard holds it, 31-monsters.js)
     const E0 = ctx.el !== 'phys' ? EL(ctx.el) : null;   // an elemental weapon's cuts spark and burst in its colors
     const onHit = (u, act) => { const big = act.atk.state && BLADE_HIT[act.atk.state.spec.name] && BLADE_HIT[act.atk.state.spec.name].big, x = lerp(h.x, u.x, .65), y = lerp(h.y, u.y, .65), a = angTo(h, u); game.freeze(big ? .06 : .04); shake(big ? 3 : 2);
       P.sparks(x, y, 10, 7, a, E0 ? { color: E0.color, hot: E0.light } : undefined); P.impact(x, y, 12, big ? 8 : 6, E0 ? E0.light : undefined); if (E0 && (big || Math.random() < .3)) elBurst(x, y, 11, ctx.el, big ? 4 : 2, a); sfx('hit', { vol: .5 }); };   // (a burst on every cut of a pack was a fireball cloud over it)

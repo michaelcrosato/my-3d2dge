@@ -195,7 +195,7 @@ function helpPage(el) {
   const key = (what, keys) => { formElement('span', what, t); formElement('kbd', keys, t); }, both = (a, b) => [keyLabel(a), keyLabel(b)].filter(Boolean).join(' / ');
   if (!touch) {
     if (own) for (const [a, label] of CONTROL_ACTIONS) if (!(pad && MOVE_ACTS.includes(a))) key(label, keyLabel(a) || (pad ? TX('menu.help.in_menu') : TX('menu.help.unbound')));
-    key(TX('menu.help.menu'), keyLabel('pause'));
+    key(TX('menu.help.menu'), keyLabel('pause')); if (!MOV.off) key(TX('menu.help.feel'), TX('menu.help.held', { key: keyLabel('interact') }));   // (89-feelings.js)
     key(TX('menu.help.panel_back'), keyLabel('cancel')); key(TX('menu.help.panel_alt'), keyLabel('alt')); key(TX('menu.help.panel_tabs'), pad ? both('pagePrev', 'pageNext') : TX('menu.help.tabs_back', { key: keyLabel('pageNext'), shift: game.input.codeLabel('ShiftLeft') }));
     if (pad) { key(TX('menu.help.panels'), both('panelPrev', 'panelNext')); key(TX('menu.help.pages'), both('pagePrev', 'pageNext')); }
     else for (const [what, a, b] of [[TX('menu.help.view'), 'camView'], [TX('menu.help.zoom'), 'camOut', 'camIn'], [TX('menu.help.turn'), 'camLeft', 'camRight'], [TX('menu.reset_camera.name'), 'camReset'], [TX('menu.mute.name'), 'mute'], [TX('menu.hide_hud.name'), 'hud']]) key(what, b ? both(a, b) : keyLabel(a));

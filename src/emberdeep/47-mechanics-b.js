@@ -27,6 +27,7 @@ function MKB_spot(L0, R, o = {}) {
   for (let k = 0, found = 0; k < 24 && found < (o.near ? 6 : 1); k++) {
     const p = L0.randomFloor(R, { room: o.room, edge: o.edge === undefined ? 1 : o.edge, minStart: ms, minExit: mx });
     if (Math.hypot(p[0] - L0.start.x, p[1] - L0.start.y) < ms || (L0.exit && Math.hypot(p[0] - L0.exit.x, p[1] - L0.exit.y) < mx)) continue;   // randomFloor's fallback
+    if (WLD_bare(L0, p[0], p[1])) continue;   // (a floor that must stay bare: 52a-shapes.js)
     // big things (time wells) keep clear of each other and of ward circles; small things keep off a big thing's hub, and a
     // big one keeps its hub clear of them (a nest or a pylon may stand under a dome, never on its clock face's centre)
     if (L0.things.some(t => { if (t.dead || t.mark) return false; const d = Math.hypot(t.x - p[0], t.y - p[1]); return t.MKB_big ? d < (o.big ? t.r : 0) + rr + gap : t.kind === 'ward' ? d < t.r + rr + gap : d < (o.big ? (t.r || 5) + 16 : (t.r || 5) + rr + gap); })) continue;
@@ -80,11 +81,13 @@ def('mechanics', 'timewell', { name: TX('mech.timewell.name'), title: TX('mech.t
     px.line(g, cx, cy, cx, cy - 3.6 * s, '#fff0c0'); px.line(g, cx, cy, cx + 2.6 * s, cy + 1.2 * s, B.hi); px.dot(g, cx, cy, '#ffffff');
   },
   place(L0, R) {
+    const well = (x, y, rad) => addThing(L0, { kind: 'MKB_well' /* not words */, MKB_big: true, x, y, r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false });
+    if (L0.plan && L0.plan.wells) { for (const q of L0.plan.wells.slice(0, L0.mechs && L0.mechs.length > 1 ? 3 : 9)) well(q.at[0] * T16, q.at[1] * T16, clamp(q.r * T16 - 6, 34, 58)); return; }   // (a shape with rooms made for them; where another element wants some of those, it has them)
     const rooms = L0.rooms.length > 1 ? L0.rooms.slice(1) : L0.rooms, n = clamp(Math.round(L0.rooms.length * .45), 2, 6);
     for (let i = 0, k = 0; i < n && k < n * 5; k++) {
       const room = R.pick(rooms), rad = clamp(Math.min(room.w, room.h) * T16 * .4, 34, 58);
       const p = MKB_spot(L0, R, { room, edge: 2, r: rad, gap: 6, minStart: 44 + rad, minExit: 16 + rad, big: true });
-      if (p) { addThing(L0, { kind: 'MKB_well' /* not words */, MKB_big: true, x: p[0], y: p[1], r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false }); i++; }
+      if (p) { well(p[0], p[1], rad); i++; }
     }
   },
   start(L0) { MKB_hook(); L0.MKB_wells = L0.things.filter(t => t.kind === 'MKB_well'); },
@@ -234,7 +237,10 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
       if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 30) + 6)) continue;
       addThing(L0, MKB_lantern(x, y, R, 0));
     }
-    const n = Math.round(L0.rooms.length * 1.1);
+    const H = (L0.plan || {}).heart, ring = [], a0 = H ? R() * TAU : 0; if (H) for (let i = 0; i < 6; i++) for (const f of [.64, .54, .74]) {   // (the heart of a cave is a hall of lamps: six in a ring, and as one of them catches the others do, one after another: MKB_ringed)
+      const x = (H.at[0] + Math.cos(a0 + i * TAU / 6) * H.r * f) * T16, y = (H.at[1] + Math.sin(a0 + i * TAU / 6) * H.r * f) * T16; if (![[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([a, b]) => L0.map.walkable(Math.floor((x + a) / T16), Math.floor((y + b) / T16))) || L0.things.some(t => !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 12)) continue; const t = addThing(L0, MKB_lantern(x, y, R, 0)); t.ring = ring; ring.push(t); break;
+    }
+    const n = Math.max(3, Math.round(L0.rooms.length * 1.1) - ring.length);
     for (let i = 0; i < n; i++) { const p = MKB_spot(L0, R, { edge: 1, gap: 28 }); if (p) addThing(L0, MKB_lantern(p[0], p[1], R, 0)); }
     // one still burns beside the start rune: the first thing the hero sees is what light does
     for (let k = 0; k < 12; k++) { const a = R() * TAU, x = L0.start.x + Math.cos(a) * 42, y = L0.start.y + Math.sin(a) * 42; if (L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) && L0.map.walkable(Math.floor((x + 6) / T16), Math.floor(y / T16))) { addThing(L0, MKB_lantern(x, y, R, .85)); break; } }
@@ -318,11 +324,12 @@ function MKB_lantern(x, y, R, fuel) {
     onHit(hit) {
       if (game.time - this.hitT < .15) return; this.hitT = game.time;
       const a = hit.ang !== undefined ? hit.ang : 0; this.swv += (Math.cos(a - this.arm) >= 0 ? 1 : -1) * 7;
-      P.sparks(this.x + Math.cos(this.arm) * 6, this.y + Math.sin(this.arm) * 6, 24, 5, a, { color: '#ffd070' }); sfx('clang', { vol: .3, pitch: 1.3 + Math.random() * .2 });
+      P.sparks(this.x + Math.cos(this.arm) * 6, this.y + Math.sin(this.arm) * 6, 24, 5, a, { color: '#ffd070' }); sfx('clang', { vol: .3, pitch: 1.3 + Math.random() * .2 }); if (HNA_bare(this)) return;   // (its lantern is in somebody's hand: 48a-hands-a.js)
       if (this.fuel < .85) { const cold = this.fuel <= 0; this.fuel = 1; this.flare = 1; MKB_ignite(this, cold); }
     },
     update(dt) {
       this.swv += (-38 * this.sw - 2.4 * this.swv) * dt; this.sw = clamp(this.sw + this.swv * dt, -1.1, 1.1); this.flare = Math.max(0, this.flare - dt * 1.4);
+      if (this.ring && this.fuel > .97 !== !!this.rang) { this.rang = !this.rang; if (this.rang) MKB_ringed(this); }   // (it has caught, by whatever hand)
       if (this.fuel > 0) {
         this.fuel = Math.max(0, this.fuel - dt / MKB_DK.burn);
         if (this.fuel < .12 && Math.random() < dt * 3) P.add({ kind: 'ember', x: this.x + Math.cos(this.arm) * 6, y: this.y + Math.sin(this.arm) * 6, z: 24, vz: 14, max: .7, color: '#ff8a3a' });
@@ -337,12 +344,17 @@ function MKB_lantern(x, y, R, fuel) {
 function MKB_wake(L0, m) {
   const ar = L0.rooms && L0.rooms[0] && L0.rooms[0].kind === 'arena' && L0.rooms[0].ir ? L0.rooms[0] : null;
   const cx = ar ? ar.ix * T16 : m.x, cy = ar ? ar.iy * T16 : m.y, R0 = ar ? ar.ir * T16 + 24 : 200, d = t => Math.hypot(t.x - m.x, t.y - m.y);
-  const ls = (L0.MKB_lanterns || L0.things.filter(t => t.kind === 'MKB_lantern')).filter(t => !t.dead && Math.hypot(t.x - cx, t.y - cy) < R0).sort((a, b) => d(a) - d(b));
+  const ls = (L0.MKB_lanterns || L0.things.filter(t => t.kind === 'MKB_lantern')).filter(t => !t.dead && !HNA_bare(t) && Math.hypot(t.x - cx, t.y - cy) < R0).sort((a, b) => d(a) - d(b));
   L0.MKB_wakeQ = ls.map((t, i) => ({ t, at: game.time + .3 + i * .16 }));
+}
+/** lantern t has caught: those that hang in a ring with it catch after it, the nearest first, round both ways */
+function MKB_ringed(t) {
+  const L0 = ED.L; if (!t.ring || !L0 || (L0.MKB_wakeQ && L0.MKB_wakeQ.length)) return; const d = q => Math.hypot(q.x - t.x, q.y - t.y);
+  L0.MKB_wakeQ = t.ring.filter(q => q !== t && !q.dead && q.fuel < .85).sort((a, b) => d(a) - d(b)).map((q, i) => ({ t: q, at: game.time + .22 + i * .15 }));
 }
 /** one lantern of the cascade: a gentler catch than a struck one (no flash or shake per lantern), the last one chimes */
 function MKB_flare(t, last) {
-  if (t.fuel >= .85) return;
+  if (t.fuel >= .85 || HNA_bare(t)) return;
   t.fuel = 1; t.flare = 1; t.swv += (Math.random() < .5 ? -1 : 1) * 3;
   const hx = t.x + Math.cos(t.arm) * 6, hy = t.y + Math.sin(t.arm) * 6;
   P.fire(hx, hy, 22, 4, { size: 2.4, speed: 18 }); P.glints(hx, hy, 24, 4, '#fff0b0', 10); P.ring(t.x, t.y, 4, 30, '#ffd070', .4);
@@ -358,14 +370,14 @@ function MKB_drawLantern(t, r) {
   const fl = lit ? flicker(T * 1.1 + t.ph) * (f < .12 && Math.sin(T * 31 + t.ph) > .2 ? .45 : 1) : 0;
   if (lit) L.add(hx, hy, 22, 44 + 96 * Math.sqrt(f) + 24 * t.flare, (.55 + .85 * f + .6 * t.flare) * fl, { color: '#ffb060', shadow: true });
   if (!r.visible(x, y, 0, 40, 80, 30)) return;
-  const I = MKB_DK.iron, F = MKB_DK.flame;
+  const I = MKB_DK.iron, F = MKB_DK.flame, bare = HNA_bare(t);
   r.queue(x, y, 0, g => {
     const zm = r.view.zoom || 1;
     r.box(g, x - 2.4, y - 2.4, 0, x + 2.4, y + 2.4, 2.5, '#5c5462', '#3c3444');   // the stone foot
     const [bx, by] = r.w(x, y, 2.5), [tx, ty] = r.w(x, y, 31), [ex, ey] = r.w(hx, hy, 31), [mx, my] = r.w(x + ax * 2.5, y + ay * 2.5, 26);
     px.line(g, bx, by, tx, ty, I.deep, Math.max(2, Math.round(2 * zm))); px.line(g, bx + 1, by, tx + 1, ty, I.base);   // the post, lit on one edge
     px.line(g, tx, ty, ex, ey, I.deep, Math.max(1, Math.round(1.5 * zm))); px.line(g, mx, my, (tx + ex) / 2, (ty + ey) / 2, I.sh);   // the arm and its brace
-    px.disc(g, tx, ty - zm, 1.4 * zm, I.lt); px.dot(g, tx, ty - 2 * zm, I.hi);
+    px.disc(g, tx, ty - zm, 1.4 * zm, I.lt); px.dot(g, tx, ty - 2 * zm, I.hi); if (bare) return;
     // the lantern hangs from the arm's tip and swings when struck (tilting the way the arm points on screen)
     const sw = t.sw, [cx, cy] = r.w(hx + ax * Math.sin(sw) * 3, hy + ay * Math.sin(sw) * 3, 31 - 3 * Math.cos(sw)), dirx = r.w(x + ax, y + ay, 0)[0] - r.w(x, y, 0)[0];
     px.line(g, ex, ey, cx, cy, I.sh);
@@ -382,7 +394,7 @@ function MKB_drawLantern(t, r) {
     if (!lit) px.line(g, ...Q(0, 3), ...Q(0, 9.4), I.deep);
     px.poly(g, [Q(-3.2, 9.4), Q(3.2, 9.4), Q(2, 11), Q(-2, 11)], I.sh); px.dot(g, ...Q(0, 12), I.base);
   }, { emissive: lit });
-  if (!lit) r.queue(hx, hy, 24, g => {   // a cold lantern keeps an ember: its cage shows faintly around it, so it never reads as eyes
+  if (!lit && !bare) r.queue(hx, hy, 24, g => {   // a cold lantern keeps an ember: its cage shows faintly around it, so it never reads as eyes
     const zm = r.view.zoom || 1, [cx, cy] = r.w(hx, hy, 28), p0 = .5 + .5 * Math.sin(T * 2.2 + t.ph), Q = (lx, ly) => [cx + lx * zm * 1.3, cy + ly * zm * 1.3];
     px.glow(g, 1); px.blend(g, .55, 'normal', () => { for (const [a0, b0] of [[[-3.2, 3], [3.2, 3]], [[-2.7, 3], [-2.7, 9.4]], [[2.7, 3], [2.7, 9.4]], [[-3.2, 9.4], [3.2, 9.4]], [[-1.7, .8], [1.7, .8]]]) px.line(g, ...Q(...a0), ...Q(...b0), '#6a3418'); });
     const [ex, ey] = Q(0, 7.6); r.glowDisc(g, ex, ey, 2.4 * zm, '#ff6a10', .1 + .1 * p0); px.rect(g, Math.round(ex) - (zm > 1.3 ? 1 : 0), Math.round(ey), zm > 1.3 ? 2 : 1, 1, p0 > .5 ? '#ffb040' : '#e0601a');
@@ -407,9 +419,9 @@ def('mechanics', 'bloodrush', { name: TX('mech.bloodrush.name'), title: TX('mech
     for (let i = 0; i < 3; i++) px.line(g, x + (1 + i * 2) * s, y + (6 - i) * s, x + (2.5 + i * 2) * s, y + (3.5 - i) * s, '#ffd36a');
   },
   place(L0, R) {
-    const n = clamp(Math.round(L0.rooms.length * .35), 2, 5);
+    const own = ((L0.plan || {}).altars || []).map(q => [q.at[0] * T16, q.at[1] * T16]), n = own.length + (own.length ? 1 : clamp(Math.round(L0.rooms.length * .35), 2, 5));   // (own: where a shape wants them, on the way of whoever has a streak to keep; one more off it)
     for (let i = 0; i < n; i++) {
-      const p = MKB_spot(L0, R, { edge: 2, gap: 30, r: 12, minStart: 70 }); if (!p) continue;
+      const p = own[i] || MKB_spot(L0, R, { edge: 2, gap: 30, r: 12, minStart: 70 }); if (!p) continue;
       addThing(L0, MKB_altar(p[0], p[1], R));
       for (const [d, name, o] of [[15, 'candle', { size: .8 }], [16, 'candle', { size: .7 }], [19, R.pick(['skull', 'bones']), {}]]) {   // candles and bones at its foot
         const a = R() * TAU, x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d; if (L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.props.push({ name, x, y, o });
@@ -606,7 +618,8 @@ function MKB_padPairs(L0, R) {
   const used = [], pairs = [], ex = L0.exit, inRoom = (r0, p) => p[0] >= r0.x * T16 && p[0] < (r0.x + r0.w) * T16 && p[1] >= r0.y * T16 && p[1] < (r0.y + r0.h) * T16;
   // a free spot in a room (near: of a dozen, the one nearest that point: the route's pads sit where the runner already is)
   // (route pads may stand a cell from a wall and just off the start rune: the islands' rooms are small)
-  const spot = (r0, near) => { let best = null, bd = 1e9; for (let k = 0; k < (near ? 14 : 10); k++) { const p = MKB_spot(L0, R, { room: r0, edge: near || k > 5 ? 1 : 2, gap: 14, r: 9, minStart: near ? 46 : 60, minExit: 42 }); if (!p || used.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 40)) continue; if (!near) return p; const d = Math.hypot(p[0] - near[0], p[1] - near[1]); if (d < bd) { bd = d; best = p; } } return best; };
+  const spot = (r0, near) => { let best = null, bd = 1e9; for (let k = 0; k < (near ? 14 : 10); k++) { const p = MKB_spot(L0, R, { room: r0, edge: near || k > 5 ? 1 : 2, gap: 14, r: 9, minStart: near ? 46 : 60, minExit: 42 }); if (!p || used.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 40) || ends.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 74)) continue; if (!near) return p; const d = Math.hypot(p[0] - near[0], p[1] - near[1]); if (d < bd) { bd = d; best = p; } } return best; };
+  const gulf = ((L0.plan || {}).causeway || {}).cells, ends = gulf ? [gulf[0], gulf[gulf.length - 1]].map(([x, y]) => [x * T16, y * T16]) : [];   // (a long bridge's two ends: whoever a pad set down there would bring it down)
   const add = (ra, rb, na, nb) => { if (!ra || !rb || ra === rb) return false; const a = spot(ra, na); if (!a) return false; used.push(a); const b = spot(rb, nb); const D = b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; if (!b || D < 96 || D > MKB_LP.max) { used.pop(); return false; } used.push(b); pairs.push([a, b]); return true; };
   const eq = ex && rooms.find(q => inRoom(q.r0, [ex.x, ex.y])), exitRoom = (eq || rooms[rooms.length - 1]).r0, n = rooms.length;
   const mid = rooms[Math.max(1, Math.floor(n / 2))].r0, first = rooms[0].r0, st = [L0.start.x, L0.start.y];
@@ -757,8 +770,8 @@ function MKB_floodPlace(L0, R) {
   const held = L0.things.filter(t => !t.dead && !t.mark && (t.r || t.solid || t.hittable)).concat(L0.torches, (L0.props || []).filter(p => !((p.z || 0) > 0)));
   const nearThing = i => { const x = (i % w + .5) * T16, y = ((i / w) | 0) * T16 + 8; return held.some(t => Math.hypot(t.x - x, t.y - y) < (t.MKB_big ? t.r * .6 : Math.min(t.r || 5, 32)) + 14); };
   // deep canals: two cells wide across a room with a ford left in them; kept only when nothing gets cut off
-  let reach = MKB_reach(L0);
-  for (const r0 of R.shuffle(L0.rooms.filter(q => q.w >= 8 && q.h >= 8)).slice(0, clamp(Math.round(L0.rooms.length * .3), 1, 3))) {
+  let reach = MKB_reach(L0); const basins = (L0.plan || {}).basins; for (let i = 0; i < n; i++) if (tags[i] === 'deep' && cells[i] === 0) { S.own[i] = 2; S.deep.push(i); }   // (water a shape has already, its canals: they are the flood's)
+  for (const r0 of basins ? [] : R.shuffle(L0.rooms.filter(q => q.w >= 8 && q.h >= 8)).slice(0, clamp(Math.round(L0.rooms.length * .3), 1, 3))) {
     const hor = r0.w >= r0.h ? R.chance(.7) : R.chance(.3), cs = [];
     if (hor) { const y0 = r0.y + R.int(2, r0.h - 4), gap = r0.x + R.int(1, r0.w - 3); for (let x = r0.x - 1; x <= r0.x + r0.w; x++) if (x < gap || x > gap + 1) cs.push(y0 * w + x, (y0 + 1) * w + x); }
     else { const x0 = r0.x + R.int(2, r0.w - 4), gap = r0.y + R.int(1, r0.h - 3); for (let y = r0.y - 1; y <= r0.y + r0.h; y++) if (y < gap || y > gap + 1) cs.push(y * w + x0, y * w + x0 + 1); }
@@ -813,6 +826,7 @@ function MKB_floodTex(L0, orig, x, y, tag) {
   if (!o) return orig(x, y, tag);
   if (o === 1 && tag === 'water' && S.v[i] >= MKB_FL.low) return orig(x, y, null);   // the tide band bakes dry
   const tags = L0.map.floorTags, cells = L0.map.cells, lx = x - cx * T16, ly = y - cy * T16;
+  if (o === 2 && tag === 'bed') return HNA_bedTex(orig, x, y, MKB_edge(L0, cx, cy, lx, ly, j => tags[j] !== 'deep' && tags[j] !== 'bed'));   // (a canal a sluice has drained: 48a-hands-a.js)
   if (o === 2 && tag === 'deep') {
     const e = MKB_edge(L0, cx, cy, lx, ly, j => tags[j] !== 'deep');
     if (e < 2.4) { const b = orig(x, y, null) || [90, 84, 96], k = e < .9 ? 1.34 : 1.14; return [b[0] * k + 8, b[1] * k + 8, b[2] * k + 10, b[3]]; }   // the kerb stones
@@ -828,13 +842,17 @@ function MKB_floodTex(L0, orig, x, y, tag) {
 }
 /** the tide: a slow cosine between the two levels; band cells flood and drain as it passes their depth */
 function MKB_tide(L0, dt) {
-  const S = L0.MKB_fl, F = MKB_FL, tags = L0.map.floorTags; S.phase += dt;
+  const S = L0.MKB_fl, F = MKB_FL, tags = L0.map.floorTags;
+  if (S.want === undefined) S.phase += dt;
+  else {   // (a sluice has it, 48a-hands-a.js: drained, it goes out and stays out; let in again, it comes to its height at once, and goes on from there)
+    const to = S.want * F.per, d = ((to - S.phase % F.per + F.per * 1.5) % F.per) - F.per / 2, k = dt * 10; S.phase = (S.phase + clamp(d, -k, k) + F.per) % F.per; if (Math.abs(d) <= k && S.want) S.want = L0.things.some(q => q.kind === 'HNA_sluice' && q.st === 1) ? 0 : undefined;
+  }
   const lv = F.low + (F.high - F.low) * (.5 - .5 * Math.cos(S.phase / F.per * TAU)), rising = lv > S.level; S.level = lv;
   if ((S.tick -= dt) <= 0) {
     S.tick = .2;
     for (const i of S.band) { const want = S.v[i] < lv, tg = tags[i]; if (want && !tg) { tags[i] = 'water'; S.dirty = true; } else if (!want && tg === 'water') { tags[i] = null; S.wet[i] = 1; S.dirty = true; } }
   }
-  for (const i of S.band) { const on = tags[i] === 'water'; S.vis[i] = on ? Math.min(1, S.vis[i] + dt * F.surge) : Math.max(0, S.vis[i] - dt * F.surge); if (!on && S.wet[i] > 0) S.wet[i] = Math.max(0, S.wet[i] - dt / F.dry); }
+  for (const i of S.band) { const on = tags[i] === 'water' || tags[i] === 'deep'; S.vis[i] = on ? Math.min(1, S.vis[i] + dt * F.surge) : Math.max(0, S.vis[i] - dt * F.surge); if (!on && S.wet[i] > 0) S.wet[i] = Math.max(0, S.wet[i] - dt / F.dry); }
   if (rising !== S.rising) { S.rising = rising; if (rising && ED.t > 4 && (S.turns = (S.turns || 0) + 1) <= 3) { notify(CAPS(TX('mech.flood.rises')), '#8ac8ff', 2.2); sfx(MKB_SND.tide); } }
 }
 /** bodies of water: flood-fill labels over water and deep cells, rebuilt when the tide moved (at most once a second otherwise) */
@@ -908,8 +926,9 @@ function MKB_floodStep(L0, dt) {
     const c = S.clouds[k]; c.t += dt; if (c.t >= c.life) { S.clouds.splice(k, 1); continue; }
     c.r = Math.min(c.rMax, c.r + dt * 6); c.x += c.vx * dt; c.y += c.vy * dt;
     const heat = 1 - c.t / c.life, R0 = c.r * .85;
-    GRID.each(c.x, c.y, R0, m => { if ((m.z || 0) > 18 || m.spawnT > 0) return; MKB_fade(m, .45); dot(m, dps * heat * dt, 'fire', m.MKB_sc || (m.MKB_sc = { src: h })); });
+    GRID.each(c.x, c.y, R0, m => { if ((m.z || 0) > 18 || m.spawnT > 0) return; AIL_bag(m).cough = ED.t; MKB_fade(m, .45); dot(m, dps * heat * dt, 'fire', m.MKB_sc || (m.MKB_sc = { src: h })); });
     for (const q of ED.heroes) if (q.alive && q.z < 18 && Math.hypot(q.x - c.x, q.y - c.y) < R0) {   // (each hero in it)
+      AIL_bag(q).cough = ED.t;
       dot(q, hdps * heat * dt, 'fire', q.MKB_sc || (q.MKB_sc = { src: null }));
       if ((q.MKB_scT = (q.MKB_scT || 0) - dt) <= 0) { q.MKB_scT = .7; q.flash = .05; sfx('hurt', { vol: .22, pitch: 1.5 }); P.add({ kind: 'dust', x: q.x, y: q.y, z: 14, vz: 16, g: -6, drag: 2, max: .6, size: 2, color: '#ffb0a0' }); }
     }
@@ -927,7 +946,7 @@ function MKB_drawTide(L0, r) {
     for (const i of S.band) {
       const vis = S.vis[i], wet = S.wet[i]; if (vis < .06 && wet < .06) continue;
       const [sx, sy] = r.w((i % w + .5) * T16, (((i / w) | 0) + .5) * T16); if (sx < -30 || sy < -30 || sx > bw + 30 || sy > bh + 30) continue;
-      if (vis >= .06) { groups[Math.max(1, Math.min(7, Math.round(vis * 7)))].push(i); if (vis > .4) for (const [dx, dy, a, b] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) { const j = i + dy * w + dx; if (cells[j] === 0 && tags[j] !== 'water' && tags[j] !== 'deep') foam.push([i, a, b]); } }
+      if (vis >= .06) { groups[Math.max(1, Math.min(7, Math.round(vis * 7)))].push(i); if (vis > .4) for (const [dx, dy, a, b] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) { const j = i + dy * w + dx; if (cells[j] === 0 && tags[j] !== 'water' && tags[j] !== 'deep' && !(S.held && S.held.has(j) && S.vis[j] > .06)) foam.push([i, a, b]); } }
       else groups[8 + Math.max(1, Math.min(7, Math.round(wet * 7)))].push(i);
     }
     const alpha = E.style.trans !== 'dither', A = S.atlas;
@@ -935,7 +954,7 @@ function MKB_drawTide(L0, r) {
     if (alpha && (cv.width !== bw || cv.height !== bh)) { cv.width = bw; cv.height = bh; cg._c = null; }
     // a band cell's water tile, laid on the floor by an affine map (exact for these orthographic views), a hair
     // oversized so neighbours overlap instead of leaving seams (they overlap on the scratch canvas, never in alpha)
-    const tile = i => { const t = A && A.at.get(i); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(A.cv, t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
+    const tile = i => { const t = A && A.at.get(i); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(t[2] || A.cv, t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
     for (let k = 1; k < 16; k++) {
       const list = groups[k]; if (!list.length || k === 8) continue;
       const water = k < 8, col = water ? MKB_FL.water : MKB_FL.wet, a = water ? (A ? k / 7 * .96 : k / 7 * .72) : (k - 8) / 7 * .34;

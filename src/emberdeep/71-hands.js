@@ -104,7 +104,7 @@ function sfxAt(name, at, o = {}) {
 }
 /** the themes whose bridges are planks (WLD_bridge, 51-themes.js; the others' are stone), and what else a floor's word says of it */
 const HND_PLANKS = new Set(['ruins', 'forge', 'frost', 'fungal', 'mine', 'cavern']);
-const HND_FLOORS = { water: 'water', deep: 'water', shallow: 'water', snow: 'soft', web: 'soft', grass: 'soft', tall: 'soft', mud: 'soft', sand: 'soft', boards: 'wood', rail: 'wood', span: 'wood' };
+const HND_FLOORS = { water: 'water', deep: 'water', shallow: 'water', snow: 'soft', web: 'soft', grass: 'soft', tall: 'soft', mud: 'soft', sand: 'soft', runner: 'soft', boards: 'wood', rail: 'wood', span: 'wood' };
 /** what the floor at (x, y) is to a body that comes down on it: 'stone', 'wood', 'soft' or 'water' */
 function hndGround(x, y) {
   const L0 = ED.L, tag = L0 && L0.map && L0.map.floorAt ? L0.map.floorAt(x, y) : null, th = L0 && L0.theme && L0.theme.id;
@@ -159,6 +159,7 @@ const HND_EVENTS = {
   knelt: [['h'], { what: ['altar', 'shrine', 'grave', 'friend'], 'id?': 'id', 'thing?': 'any' }],   // he has knelt as long as it asks (id: the boon he took)
   rested: [['h'], { what: ['fire', 'seat', 'bed'], 'k?': 'k', 'thing?': 'any' }],   // he gets up from it, k of his life mended
   read: [['h'], { what: ['tome', 'page', 'sign', 'map'], 'id?': 'id', 'thing?': 'any' }],   // to its end (id: the art it taught)
+  driven: [['h'], { what: ['rune', 'nest', 'pylon'], n: 'n', 'thing?': 'any' }],   // he has driven his blade into it with both hands, and it goes off (n: how many it had in it)
   found: [['h'], { what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }]   // he has noticed what was hidden: once for each
 };
 /** who or what says where an event is, or undefined */

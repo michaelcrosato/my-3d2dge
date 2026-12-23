@@ -15,7 +15,7 @@ const under = (M, t = 1) => { const s = {}, L = typeof M.instead === 'function' 
 const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side', 'die_back', 'die_side', 'die_stiff', 'die_blown'].includes(M.id) && !(id === 'codex' && M.id === 'vault') && more(M));   // (Codex goes over a low wall end over end)
 
 // ---- a blow, a cast ----
-const HOLDS = new Set(['cling', 'stab', 'push', 'pull', 'haul', 'held']);   // (the stand-ins whose hands are on something, or pinned)
+const HOLDS = new Set(['clings_back', 'stabs_neck', 'hugged', 'slammed', 'bursts_free', 'push', 'pull', 'haul', 'held']);   // (whose hands are on something, or pinned, or at a work of their own)
 { const no = list.filter(M => M.gives === 'none' && !HOLDS.has(M.id)).map(M => M.id), lost = [...HOLDS].filter(id => X.REG.moves[id] && X.REG.moves[id].gives !== 'none'); check(!lost.length, 'what holds on with its hands holds on through a blow', lost); check(!no.length || !no.some(id => ['shocked', 'stumble', 'slip', 'struck', 'tottering', 'seat', 'parry', 'recoil', 'vault'].includes(id)), 'and hands that hold nothing are a blow\'s', no); }
 for (const id of two) {
   const off = []; let n = 0;
@@ -62,7 +62,7 @@ for (const id of two) {
     const s = Object.assign({}, ails[i].state, ails[j].state), alone = Object.assign({}, s, { [key(ails[i])]: undefined }), a = go(body(id), s, .4), b = go(body(id), alone, .4); if (JSON.stringify(a.J) !== JSON.stringify(b.J)) two2.push(ails[i].id + ' + ' + ails[j].id);
   }
   check(!two2.length, `${id} with two of them shows the higher one alone, to the last bit`, two2.slice(0, 8));
-  for (const [what, s] of [['down', { down: 1 }], ['on a lip', { hang: true, hangZ: 26, z: 6 }], ['on a rope', { swing: .3, z: 8 }], ['afloat', { swim: true, afloat: true, stroke: .5 }], ['sitting', { sit: true }], ['on a seat', { seat: 8 }], ['on a great back', { cling: .4, hangZ: 28 }], ['on its hip', { hipSlide: true, slideOn: 'hip', vx: 90 }]]) {
+  for (const [what, s] of [['down', { down: 1 }], ['on a lip', { hang: true, hangZ: 26, z: 6 }], ['on a rope', { swing: .3, z: 8 }], ['afloat', { swim: true, afloat: true, stroke: .5 }], ['sitting', { sit: true }], ['on a seat', { seat: 8 }], ['on a great back', { seizing: 'back', hang: true, hangZ: 28 }], ['in its arms', { seized: 'hug', gripLeft: .8 }], ['on its hip', { hipSlide: true, slideOn: 'hip', vx: 90 }]]) {
     const b = JSON.stringify(go(body(id), s, .25).J); for (const M of ails) if (!M.still && JSON.stringify(go(body(id), Object.assign({}, M.state, { z: 0 }, s), .25).J) !== b) over.push(`${what}, ${M.id}`);
   }
   check(!over.length, 'and none where something else has its whole body', over.slice(0, 8));

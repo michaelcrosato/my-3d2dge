@@ -44,7 +44,7 @@ def('moves', 'tumble', { entry: 'tumble', state: { tumble: -.45, down: 1, hurt: 
  * of and not as here. None shows, but the ice, where something else has its whole body (STD_ELSE); what leaves it its legs steps back for a roll as well
  * (STD_SENT), and what is only worn over what it does for a flinch and a pose by name too (STD_WORN) */
 /** something else has its whole body: it lies, is dead, afloat, on a lip, a rope, a seat, a great back, in another's arms, on its hip */
-const STD_ELSE = s => s.down > 0 || s.pose === 'die' || !!(s.sit || s.seat || s.swim || s.hang || s.cling || s.held || s.hipSlide || s.slideOn) || (s.swing !== undefined && s.swing !== null);
+const STD_ELSE = s => s.down > 0 || s.pose === 'die' || !!(s.sit || s.seat || s.swim || s.hang || s.seized || s.seizing || s.hipSlide || s.slideOn) || (s.swing !== undefined && s.swing !== null);
 /** or a roll, a grab for a rope sends it off */
 const STD_SENT = s => STD_ELSE(s) || !!(s.dash || s.reach);
 /** or a blow has struck it, or it stands in a pose by name */
@@ -57,13 +57,13 @@ def('moves', 'shocked', { entry: 'shocked', of: 'ailment', not: STD_ELSE, state:
     return { quick: 4, z: 21 + 1.5 * j, tilt: [-.3 + .25 * j, .22 * q], shut: -.38 * k, wide: (1.1 - .3 * j) * k, L: [2 + 3 * j, 15 - 2 * j, 28 - 6 * j], R: [4 - 3 * j, 15 - 3 * j, 21 + 8 * j], quill: [.2, .4 * q, 1], palm: [.1, -.8, .8], gripL: 0, gripR: .4, mask: [-1.5, 1.2 * q, 1.5], nod: -.45, cock: .3 * q, halo: [3.5 - 2 * j, 14, .4 * q], leaves: [7 - 5 * j, 9, 3], shake: .35 * k }; },
   dan(x, t, s, rig) { const j = game.reduceMotion ? .5 : .5 + .5 * clamp(1.7 * STD_sin(rig, 42), -1, 1), q = j * 2 - 1, k = clamp(x / .25, 0, 1);
     return { z: 15 - 1.5 * j, tilt: [-.1 + .3 * j, .2 * q], turn: .25 * q, armL: [1, 9, 5 - 4 * j, 52 - 28 * j, 75], armR: [1, 9, 1 + 4 * j, 24 + 28 * j, 75], feet: [.5 - 1.5 * j, 7.5, 0], nod: -.75 + .3 * j, look: .35 * q, jaw: .9, tail: [9, 3 * q, 1], shake: .35 * k }; } });
-// held fast by the feet, in silk or mire (stuck), and by another's arms (held: section 31): it strains one way and the other
+// held fast by the feet, in silk or mire (stuck), and by another's arms (seized: section 31; in a hug they have rows of their own: 34b-hold-bodies.js): it strains one way and the other
 def('moves', 'stuck', { entry: 'stuck', of: 'ailment', not: STD_ELSE, state: { stuck: 1 }, much: rowMuch, rate: [9, 7], rank: 6.11, like: { pose: 'crouch' },
   codex(x, t, s, rig) { const a = rig.t * 6.2, k = Math.sin(a), h = Math.max(0, Math.sin(a * 2)), n = Math.sign(k) || 1;   // (its silk is caught: the folio heaves up and aside against it, the hands hauling at its own foot)
     return { z: 14.5 + 3.5 * h, tilt: [.35 + .3 * h, .45 * k], turn: .3 * k, shut: .3 + .25 * h, L: [8, 3.5 + 2 * k, 7 + 5 * h], R: [8, 3.5 - 2 * k, 7 + 5 * h], quill: [.3, .8, .5], palm: [.4, .5, -.8], gripL: 1, nod: .5 - .9 * h, cock: .3 * k, mask: [1, 0, -1], leaves: [-2, 2, 0], halo: [0, 1, .15], shake: .3 * h }; },
   dan(x, t, s, rig) { const a = rig.t * 6.2, k = Math.sin(a), h = Math.max(0, Math.sin(a * 2)), n = Math.sign(k) || 1, L = n < 0 ? h : 0, R = n > 0 ? h : 0;
     return { z: 9 + 2.5 * h, at: [-3.5 * h, 1.5 * k], tilt: [1 - .7 * h, .3 * k], turn: .5 * k, feet: [1.5, 6.5, 0], armL: [5 - 4 * L, 4 + 4 * L, -5 + 9 * L, -50 + 90 * L, 10 + 50 * L], armR: [5 - 4 * R, 4 + 4 * R, -5 + 9 * R, -50 + 90 * R, 10 + 50 * R], nod: .5 - .9 * h, look: .3 * k, jaw: .3 + .5 * h, tail: [4 * h, 5 * k, .6] }; } });
-def('moves', 'held', { entry: 'held', state: { held: true }, gives: 'none', rate: [14, 9], rank: 6.5, instead: ['hurt'], like: { hurt: true },
+def('moves', 'held', { when: s => (['behind', 'bound', 'jaws', 'back', 'foot'].includes(s.seized) ? 1 : 0), entry: 'seized', state: { seized: 'behind' }, gives: 'none', rate: [14, 9], rank: 6.5, instead: ['hurt'], like: { hurt: true },
   codex(x, t, s, rig) { const h = Math.max(0, STD_sin(rig, 9)), k = STD_sin(rig, 4.5);   // (squeezed shut; the hands push its covers apart, and lose)
     return { z: 21.5, tilt: [-.15, .16 * k], shut: .95 - .4 * h, wide: 0, L: [6, 4.5 + 3 * h, 21], R: [6, 4.5 + 3 * h, 21], quill: [.2, .2, 1], palm: [.3, -.9, .3], gripL: .2, mask: [-1, 0, 1], nod: -.55 + .2 * h, cock: .25 * k, halo: [-1.5, 3, -.3], leaves: [-6, 5, 0], shake: .3 * h }; },
   dan(x, t, s, rig) { const k = STD_sin(rig, 9), n = STD_sin(rig, 9, 2);
@@ -168,18 +168,6 @@ def('moves', 'seat', { state: { seat: 8 }, gives: 'hand', rate: [9, 9], like: { 
     return { z: x + 7.4 + .3 * STD_sin(rig, 2.1), at: [-1 + w, 0], tilt: [w ? .22 : -.2, b], shut: w ? .42 : -.04, L: [w ? 6.5 : 3.5, w ? 4.5 : 9.5, x + (w ? 4.5 : 1.6)], R: [w ? 6.5 : 3.5, w ? 4.5 : 9.5, x + (w ? 5 : 1.6)], quill: w ? [-.2, .5, .85] : [.1, .3, .95], palm: w ? [.6, .4, -.7] : [.9, -.1, -.3], gripL: w ? 1 : .3, nod: w ? -.05 : .12, cock: -.6 * b, leaves: [0, .8, -1] }; },
   dan(x, t, s, rig) { const b = +s.seatBank || 0, w = s.astride ? 1 : 0;
     return { z: x + 2.6 + .25 * STD_sin(rig, 2.1), at: [-1.5, 0], tilt: [w ? .55 : .12, b], feet: w ? [1, 7.4, Math.max(0, x - 6)] : [8, 4.6, 0], heel: w ? 20 : 18, knees: w ? [.7, .9, .5] : [1, .2, .6], L: w ? [8, 3.5, x + 6.5, -30, 40] : [7, 4.6, x + 3.4, -58, 26], R: w ? [8, 3.5, x + 6.5, -30, 40] : [7, 4.6, x + 3.4, -58, 26], nod: w ? -.1 : .05, jaw: .1, tail: [w ? 2 : -1, w ? 0 : 6, w ? .6 : 0] }; } });
-// clinging to a great back, facing it (cling: true, or how its lurch throws him, over -1 and under 1, + to his right; hangZ: how high over his feet his hands have hold)
-def('moves', 'cling', { entry: 'cling', state: { cling: .5, hangZ: 28 }, gives: 'none', rate: [14, 9], rank: 2, instead: ['hang', 'air', 'hurt'], like: { hang: true },
-  codex(x, t, s, rig) { const h = +s.hangZ || 28, b = x === 1 ? 0 : clamp(x, -1, 1), k = STD_sin(rig, 11);   // (its covers folded round what it holds to, both fists in its hide; thrown aside it swings from them)
-    return { quick: 1.6, z: h - 11.5, at: [.5, -6.5 * b], tilt: [-.1 + .12 * Math.abs(b), -.55 * b], turn: -.25 * b, shut: .34 + .04 * k, L: [6.5, 5, h + .5], R: [6.5, 5, h + .5], quill: [.55, .75, .35], palm: [.7, .3, .5], gripL: 1, nod: -.15, look: .5 * b, cock: .3 * b, mask: [1.5, .8 * b, -2.5], halo: [-1, 2, -.1], leaves: [-3, 3, -2], shake: .12 }; },
-  dan(x, t, s) { const h = +s.hangZ || 28, b = x === 1 ? 0 : clamp(x, -1, 1);   // (all four dug in, the belly to it)
-    return { z: h - 13.5, at: [-1.5, -5.5 * b], tilt: [.32, -.4 * b], L: [7, 4.6, h - 1, 30, -8], R: [7, 4.6, h - 1, 30, -8], footL: [5.5 - Math.max(0, -b) * 4, 6 + 5 * Math.max(0, -b), h - 18], footR: [5.5 - Math.max(0, b) * 4, 6 + 5 * Math.max(0, b), h - 18], heel: -30, knees: [.2, 1, .4], nod: -.35, look: .4 * b, jaw: .55, tail: [3, 6 * b, 1.1] }; } });
-// a stab from there, or from a seat (stab: 0 to 1: the right arm drawn up over it, driven down at .45, wrenched out)
-def('moves', 'stab', { entry: 'stab', state: { cling: .001, hangZ: 28, stab: .2 }, vs: { cling: .001, hangZ: 28 }, gives: 'none', rate: [12, 10], rank: 3, like: { hurt: true },
-  codex(x, t, s) { const h = s.cling || s.hang ? (+s.hangZ || 28) - 8 : (+s.seat || 5) + 8, up = { R: [4, 8, h + 16], quill: [.45, -.25, -.85], add: { tilt: [-.22, 0], nod: -.2 } }, in1 = { R: [9.5, 3, h + 5], quill: [.5, -.2, -.85], add: { tilt: [.3, 0], nod: .35 } };
-    return rowAt([[0, { R: [5, 7, h + 9], quill: [.4, .3, .3], add: { tilt: [0, 0], nod: 0 } }], [.32, up, E.ease.outQuad], [.45, in1, E.ease.inQuad], [.66, in1], [1, { R: [5, 7, h + 9], quill: [.4, .3, .3], add: { tilt: [0, 0], nod: 0 } }]], x); },
-  dan(x, t, s) { const h = s.cling || s.hang ? (+s.hangZ || 28) - 6 : (+s.seat || 5) + 8, rest = { R: [6, 6, h + 6, 20, 30], jaw: .4, add: { tilt: [0, 0], nod: 0 } }, up = { R: [1.5, 7.5, h + 15, -10, 20], jaw: .9, add: { tilt: [-.3, 0], nod: -.3 } }, in1 = { R: [9.5, 2.5, h + 6, -74, -8], jaw: .9, add: { tilt: [.3, 0], nod: .4 } };
-    return rowAt([[0, rest], [.32, up, E.ease.outQuad], [.45, in1, E.ease.inQuad], [.66, in1], [1, rest]], x); } });
 // a thing held high: in both hands, for all to see (carryTrophy, 0 to 1: how far up; aloft: section 19k's, for a body that plays no action), or in one (carryHigh: 0 to 1 the right, 0 to -1
 // the left), the rest of him free to walk and fight. The game draws the thing: between hand('L') and hand('R'), or at the one
 def('moves', 'aloft', { entry: 'carryTrophy', when: s => s.carryTrophy || s.aloft, state: { carryTrophy: 1 }, much: x => clamp(x, 0, 1), rate: [7, 7], rank: 2, instead: ['hold'], like: { pose: 'cheer' },

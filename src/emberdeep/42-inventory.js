@@ -1004,6 +1004,8 @@ const LOT_COST = {
 };
 for (const k in LOT_COST) { const f = LOT_COST[k]; LOT_COST[k] = (...a) => { const v = f(...a); return TUNE.prices === 1 ? v : Math.round(v * TUNE.prices); }; }   // (Tuning's Shop prices)
 /** pay or complain: true if the gold was taken */
+/** something of a shopkeeper's is his: bought, mended, changed. It is handed to him as the panel shuts (56b-town-life.js, 1) */
+const LOT_served = (h, svc, it) => BUS.emit('served' /* not words */, { h, svc, it });
 function LOT_pay(h, n, svc) { if (h.gold < n) { LOT_say(svc, 'poor'); sfx('cancel', { vol: .5 }); return false; } h.gold -= n; return true; }
 
 /* =============================================================================
@@ -1171,14 +1173,14 @@ function LOT_buy(h, it, list, price, at, j) {
   if (h.bag.length >= BAG_MAX) { LOT_say('vendor', 'full'); sfx('cancel', { vol: .5 }); return; }
   if (!LOT_pay(h, price, 'vendor')) return;
   list.splice(list.indexOf(it), 1); h.bag.push(it); it._new = true; if (j !== undefined) LOT_moveBag(h, it, j);
-  sfx('coin', { vol: .6, pitch: .8 }); LOT_say('vendor', list === LOT_SHOP.buyback ? 'buyback' : 'buy'); if (at) LOT_burst(at[0] + 10, at[1] + 10, RARITY[it.rarity].color, 10);
+  sfx('coin', { vol: .6, pitch: .8 }); LOT_say('vendor', list === LOT_SHOP.buyback ? 'buyback' : 'buy'); LOT_served(h, 'vendor', it); if (at) LOT_burst(at[0] + 10, at[1] + 10, RARITY[it.rarity].color, 10);
 }
 function LOT_gamble(h, slot, at) {
   const d = Math.max(1, h.maxDepth || 1);
   if (h.bag.length >= BAG_MAX) { LOT_say('vendor', 'full'); sfx('cancel', { vol: .5 }); return; }
   if (!LOT_pay(h, LOT_COST.gamble(slot, d), 'vendor')) return;
   const it = makeItem({ slot, ilvl: d, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 60, .4) }); h.bag.push(it); it._new = true;
-  LOT_SHOP.reveal = { it, t: 0 }; LOT_say('vendor', it.rarity >= 3 ? 'lucky' : 'gamble');
+  LOT_SHOP.reveal = { it, t: 0 }; LOT_say('vendor', it.rarity >= 3 ? 'lucky' : 'gamble'); LOT_served(h, 'vendor', it);
   sfx(it.rarity === 4 ? 'secret' : it.rarity === 3 ? 'powerup' : it.rarity === 2 ? 'key' : 'pickup', { vol: .6 }); if (at) LOT_burst(at[0], at[1], RARITY[it.rarity].color, 6 + it.rarity * 5);
 }
 /** Cobb's in pages (LOT_pageTabs): his three tabs and the bag, BUY | BUY BACK | GAMBLE | BAG; L1 R1 go round the four as
@@ -1391,12 +1393,12 @@ function LOT_forge(g, bx, ay, lw, ah, h, T, nc, sv) {
   const rc = it && !uniq && it.rarity >= 1 ? LOT_COST.reforge(it) : 0, tc = it && it.ilvl < d ? LOT_COST.temper(it, d) : 0, rm = it ? LOT_MATCOST.reforge(it) : null, tm = it && it.ilvl < d ? LOT_MATCOST.temper(it, d) : null;
   LOT_costBtn(g, sx, by, bw, BH, CAPS(TX(it && uniq ? 'smith.reforge.unique' : it && it.rarity < 1 ? 'smith.reforge.common' : 'smith.reforge')), rc, rm, h, () => {
     if (!it) return LOT_say('smith', 'pick'); if (uniq) return LOT_say('smith', 'unique'); if (it.rarity < 1) return;
-    if (!LOT_payAll(h, rc, rm, 'smith')) return; LOT_reforge(h, it); LOT_forgeFx(icx, icy, it); LOT_say('smith', 'reforge');
+    if (!LOT_payAll(h, rc, rm, 'smith')) return; LOT_reforge(h, it); LOT_forgeFx(icx, icy, it); LOT_say('smith', 'reforge'); LOT_served(h, 'smith', it);
   }, { key: 'reforge', disabled: !it || uniq || it.rarity < 1, tip: [{ t: TX('smith.reforge'), c: GOLD }, { t: TX('smith.reforge.desc'), c: '#c8c0d8' }] });
   by += BH + 3;
   LOT_costBtn(g, sx, by, bw, BH, CAPS(it ? TX(it.ilvl >= d ? 'smith.temper.at' : 'smith.temper.to', { depth: NUM(d) }) : TX('smith.temper')), tc, tm, h, () => {
     if (!it) return LOT_say('smith', 'pick'); if (it.ilvl >= d) return LOT_say('smith', 'max');
-    if (!LOT_payAll(h, tc, tm, 'smith')) return; LOT_temper(h, it, d); LOT_forgeFx(icx, icy, it); LOT_say('smith', 'temper');
+    if (!LOT_payAll(h, tc, tm, 'smith')) return; LOT_temper(h, it, d); LOT_forgeFx(icx, icy, it); LOT_say('smith', 'temper'); LOT_served(h, 'smith', it);
   }, { key: 'temper', disabled: !it || it.ilvl >= d, tip: [{ t: TX('smith.temper'), c: GOLD }, { t: TX('smith.temper.desc', { depth: NUM(d) }), c: '#c8c0d8' }] });
   by += BH + 3;
   const worn = it && LOT_worn(h, it), yl = it && !worn ? LOT_yield(it) : null;
@@ -1472,7 +1474,7 @@ function LOT_transmute(h, it) {
 /** give back every skill and passive point (respecHero from the skills module when it exists) */
 function LOT_respec(h) {
   if (typeof respecHero === 'function') { respecHero(h); computeStats(h); return true; }
-  let sk = 0; for (const id in h.skills) { const k = h.skills[id], keep = characterOf(h).skills.includes(id) ? 1 : 0; sk += Math.max(0, (k.rank || 0) - keep); k.rank = Math.min(k.rank || 0, keep); k.rune = null; }
+  let sk = 0; for (const id in h.skills) { const k = h.skills[id], keep = PRG_FREE(h, id); sk += Math.max(0, (k.rank || 0) - keep); k.rank = Math.min(k.rank || 0, keep); k.rune = null; }
   h.slots = h.slots.map(id => id && h.skills[id] && h.skills[id].rank > 0 ? id : null);
   h.pts.skill += sk; if (Array.isArray(h.tree)) { h.pts.passive += h.tree.length; h.tree = []; }
   computeStats(h); notify(CAPS(TX('mystic.respec.done')), '#c890ff', 2.5);
@@ -1562,14 +1564,14 @@ function LOT_altar(g, ax, ay, lw, ah, h, T, by, onImp, bx = ax, bw = lw, beside 
   const tcost = it && it.rarity < 2 ? LOT_COST.transmute(it) : 0, tm = it && it.rarity < 2 ? LOT_MATCOST.transmute(it) : null, rcost = LOT_COST.respec(h);
   LOT_costBtn(g, bx, by, bw, BH, CAPS(it ? (it.rarity >= 2 ? TX('mystic.transmute.limit') : TX('mystic.transmute.to', { rarity: RARITY[it.rarity + 1].name })) : TX('mystic.transmute')), tcost, tm, h, () => {
     if (!it) return LOT_say('mystic', 'pick'); if (it.rarity >= 2 || LOT_MYST.ench) return; if (!LOT_payAll(h, tcost, tm, 'mystic')) return;
-    LOT_transmute(h, it); LOT_burst(ox, oy, RARITY[it.rarity].color, 18); sfx('powerup', { vol: .5 }); LOT_say('mystic', 'transmute');
+    LOT_transmute(h, it); LOT_burst(ox, oy, RARITY[it.rarity].color, 18); sfx('powerup', { vol: .5 }); LOT_say('mystic', 'transmute'); LOT_served(h, 'mystic', it);
   }, { key: 'transmute', disabled: !it || it.rarity >= 2 || !!LOT_MYST.ench, color: '#3a2458', tip: [{ t: TX('mystic.transmute'), c: '#c890ff' }, { t: TX('mystic.transmute.desc'), c: '#c8c0d8' }] });
   const canImp = it && it.rarity >= 2 && it.rarity < 4 && !LOT_MYST.ench, nEss = it ? LOT_essFor(h, it).length : 0;
   LOT_btn(g, bx, by + BH + 3, bw, BH, CAPS(it && it.rarity === 4 ? TX('mystic.imprint.unique') : it && it.rarity < 2 ? TX('mystic.imprint.rare') : LOT_MYST.imp ? TX(beside ? 'mystic.imprint.choose' : 'mystic.imprint.choose_above') : it ? TX('mystic.imprint.fits', { count: nEss }) : TX('mystic.imprint')), () => {
     if (!it) return LOT_say('mystic', 'pick'); if (it.rarity === 4) return LOT_say('mystic', 'unique'); if (it.rarity < 2) return LOT_say('mystic', 'rare'); if (LOT_MYST.ench) return;
     if (!nEss) return LOT_say('mystic', 'noess'); LOT_MYST.imp = !LOT_MYST.imp; sfx('warp', { vol: .35 }); if (onImp) onImp();
   }, { key: 'imprint', disabled: !canImp, color: '#3a2430', active: LOT_MYST.imp, tip: [{ t: TX('mystic.imprint.tip'), c: '#ffb070' }, { t: TX('mystic.imprint.desc'), c: '#c8c0d8' }] });
-  const pts = Object.entries(h.skills).reduce((a, [id, k]) => a + Math.max(0, (k.rank || 0) - (characterOf(h).skills.includes(id) ? 1 : 0)), 0) + (Array.isArray(h.tree) ? h.tree.length : 0);   // what a respec would give back (nothing: no charge)
+  const pts = Object.entries(h.skills).reduce((a, [id, k]) => a + Math.max(0, (k.rank || 0) - PRG_FREE(h, id)), 0) + (Array.isArray(h.tree) ? h.tree.length : 0);   // what a respec would give back (nothing: no charge)
   LOT_btn(g, bx, by + 2 * (BH + 3), bw, BH, CAPS(TX(LOT_MYST.respecT > 0 ? 'mystic.respec.confirm' : 'mystic.respec.all', { gold: fmt(rcost) })), () => {
     if (pts <= 0) return; if (LOT_MYST.respecT <= 0) { LOT_MYST.respecT = 3; LOT_say('mystic', 'confirm'); return; }
     if (!LOT_pay(h, rcost, 'mystic')) return; LOT_MYST.respecT = 0; LOT_respec(h); LOT_burst(ox, oy, '#ecd8ff', 20); sfx('warp', { vol: .6 }); LOT_say('mystic', 'respec');
@@ -1600,7 +1602,7 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
     list.forEach(([id, n], i) => {
       const p = powerSpec(id), [bx, by] = L.at(i); if (by + rh > lastY) return;
       LOT_costBtn(g, bx, by, L.cw, rh, p.name, ic, im, h, () => {
-        if (!LOT_payAll(h, ic, im, 'mystic')) return; if (!LOT_imprint(h, it, id)) return; LOT_MYST.imp = false; LOT_burst(ox, oy, '#ff9a3a', 20); LOT_burst(ox, oy, '#fff0a0', 10); sfx('powerup', { vol: .55 }); LOT_say('mystic', 'imprint');
+        if (!LOT_payAll(h, ic, im, 'mystic')) return; if (!LOT_imprint(h, it, id)) return; LOT_MYST.imp = false; LOT_burst(ox, oy, '#ff9a3a', 20); LOT_burst(ox, oy, '#fff0a0', 10); sfx('powerup', { vol: .55 }); LOT_say('mystic', 'imprint'); LOT_served(h, 'mystic', it);
       }, { key: 'ess' + i, color: '#3a2430', tail: n > 1 ? ' x' + NUM(n) : '', tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }, { t: TX('mystic.imprint.this'), c: '#c8c0d8' }] });   // (tail: kept whole after a name that gives way)
     });
   } else if (LOT_MYST.ench) {
@@ -1611,7 +1613,7 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
       let base = keep(affixText(a)); if (E.font.width(base) > room) base = keep(LOT_fit(affixText(a), room - E.font.width(keep(''))));
       const label = base + tail, [bx, by] = L.at(i);
       if (by + rh > lastY) return;
-      LOT_btn(g, bx, by, L.cw, rh, label, () => { it.affixes[E0.idx] = a; it.enchIdx = E0.idx; it.enchants = (it.enchants || 0) + 1; if (it.rarity === 1) nameItem(it, rnd); LOT_MYST.ench = null; LOT_refit(h, it); LOT_burst(ox, oy, '#c890ff', 14); sfx('chime', { vol: .5 }); LOT_say('mystic', 'chosen'); },
+      LOT_btn(g, bx, by, L.cw, rh, label, () => { it.affixes[E0.idx] = a; it.enchIdx = E0.idx; it.enchants = (it.enchants || 0) + 1; if (it.rarity === 1) nameItem(it, rnd); LOT_MYST.ench = null; LOT_refit(h, it); LOT_burst(ox, oy, '#c890ff', 14); sfx('chime', { vol: .5 }); LOT_say('mystic', 'chosen'); LOT_served(h, 'mystic', it); },
         { key: 'opt' + i, color: i ? '#3a2458' : '#2a2438' });
     });
   } else if (it.rarity === 4) head(CAPS(TX('mystic.enchant.unique')), '#8a80a8', 2);
