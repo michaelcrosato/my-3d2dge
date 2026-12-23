@@ -411,8 +411,8 @@ function HOU_coax(h, t, u) {
       over = !P0.update(dt); this.rig = P0.rigState(); if (over && d.alive) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return !over;
     } });
 }
-/** (rank: from so far off, it is offered where nothing at hand wants the button. fight: people swing on when nobody is left: a press breaks that off, as it does by a banner) */
-const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: -4, fight: true, can: h => !inFight(h) && t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
+/** (rank: whoever looks its way means it, whatever else is within his reach, a chain to swing on or a brand; else, from so far off, it is offered where nothing at hand wants the button. fight: people swing on when nobody is left: a press breaks that off, as it does by a banner) */
+const HOU_strayUse = t => ({ thing: t, r: HOU.call, get rank() { const h = nearestHero(t.x, t.y); return h && Math.abs(E.angDiff(h.aim, angTo(h, t))) < .6 ? 2 : -4; }, fight: true, can: h => !inFight(h) && t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
 /** who can have it at bay: they claw, and are no more than that */
 const HOU_DEAD = ['husk', 'skeleton'];
 /** does a ward's light (46-mechanics-a.js: a beam, twice as high as a man) stand before what is at (x, y), for whoever looks from the side (c, s)? Iso's eye is to the south-east, the others' to the south */
