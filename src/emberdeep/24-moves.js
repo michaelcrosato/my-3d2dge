@@ -792,7 +792,8 @@ function MOV_lip(L0, to, x, y) {
  */
 function MOV_hang(h, to) {
   const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
-  const E0 = MOV_lip(L0, to, h.x, h.y), { nx, ny } = E0, v = game.view, r = h.r || 4.5, face = Math.atan2(-ny, -nx), K = MOV_LIP;
+  const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
+     face = Math.atan2(-ny, -nx), K = MOV_LIP;
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
   MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
@@ -844,26 +845,34 @@ function MOV_hang(h, to) {
 const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
 const MOV_drawZ = (h, view) => {
   if (h.holdZ !== undefined && h.holdK > 0) { const k = h.holdK * h.holdK * (3 - 2 * h.holdK); return h.z + k * (h.holdZ - h.z) * (1 - MOV_tall(view)); }   // (his feet as far under the hold as his figure draws them)
-  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z;
+  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
 };
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
- *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
- *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the
- *  way out over the drop (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own
- *  painting, under the floor, so nothing else would hide him: in any view, however the lip runs */
-function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny) {
+ *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, a rope bridge's plank, or the
+ *  rock hanging under floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor
+ *  downward; wide: how far to either side of him he reaches (a cape, a drawn blade: 32); nx, ny the way out over the drop
+ *  (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own painting, under the
+ *  floor, so nothing else would hide him: in any view, however the lip runs */
+function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny, wide = 32) {
   const L0 = ED.L; if (!L0 || !L0.map || !view.inv) return;
-  const y0 = oy - view.bz * z, w = Math.ceil(32 * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
+  const y0 = oy - view.bz * z, w = Math.ceil(wide * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
   const step = Math.hypot(i[1], i[3]), ux = -i[1] / step, uy = -i[3] / step, gl = -step * view.bz, D = WLD_mass(L0), W = L0.map.w, T = L0.map.T || 16;   // (the way from the camera on the ground, and how far a ray goes along it for each unit it sinks)
+  const g0 = [], decks = HNB_decks(L0, x, y, w / view.scale + 60), Y0 = Math.floor(y0); for (const X of [-w, w + 1]) for (const Y of [Y0, hi]) { const dy = Y + .5 - y0; g0.push([bx + i[0] * X + i[1] * dy, by + i[2] * X + i[3] * dy]); }   // (the corners of the ground his picture looks through)
+  const cl = (k, f, end) => clamp(Math.floor(f(...g0.map(q => q[k])) / T), 0, end - 1), c0 = cl(0, Math.min, W), c1 = cl(0, Math.max, W), r0 = cl(1, Math.min, L0.map.h), r1 = cl(1, Math.max, L0.map.h), cn = c1 - c0 + 1, out = T / 2 * (Math.abs(nx) + Math.abs(ny));
+  const meets = new Uint8Array(cn * (r1 - r0 + 1)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {   // (its cells from which a ray can meet rock that is not his own: mostly none, and no pixel of the others looks for it, as 51-themes.js WLD_reach)
+    const deep = D[r * W + c]; if (!(deep > 0) || ((c + .5) * T - x) * nx + ((r + .5) * T - y) * ny + out <= 4) continue;
+    for (let t = 0, end = Math.min(176, deep * gl + 26); t <= end; t += 6) { const p = Math.floor(((c + .5) * T - ux * t) / T) - c0, q = Math.floor(((r + .5) * T - uy * t) / T) - r0; for (let b = q - 1; b <= q + 1; b++) for (let a = p - 1; a <= p + 1; a++) if (a >= 0 && a < cn && b >= 0 && b <= r1 - r0) meets[b * cn + a] = 1; }
+  }
   const rock = (gx, gy) => {   // (rock across the void from his lip: his own he hangs before)
     const far = (x - gx) * ux + (y - gy) * uy - 4;
     for (let t = 2; t < far; t += 3) { const qx = gx + ux * t, qy = gy + uy * t; if ((qx - x) * nx + (qy - y) * ny > 4 && D[Math.floor(qy / T) * W + Math.floor(qx / T)] > t / gl) return true; }
     return false;
   };
-  for (let Y = Math.floor(y0); Y <= hi; Y++) {
+  let cell = -1, open = false, look = false; for (let Y = Y0; Y <= hi; Y++) {
     let from = null;
     for (let X = -w; X <= w + 1; X++) {
-      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!MOV_pit(L0, gx, gy) || rock(gx, gy));
+      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, cx = Math.floor(gx / T), cy = Math.floor(gy / T), n = cy * W + cx; if (n !== cell) { cell = n; open = HNB_void(L0, cx, cy); look = open && cx >= c0 && cx <= c1 && cy >= r0 && cy <= r1 && meets[(cy - r0) * cn + cx - c0] > 0; }
+      const on = X <= w && (!open || (decks.length > 0 && HNB_planked(L0, gx, gy, decks)) || (look && rock(gx, gy)));
       if (on && from === null) from = X; else if (!on && from !== null) { g.clearRect(Math.round(ox) + from, Y, X - from, 1); from = null; }
     }
   }

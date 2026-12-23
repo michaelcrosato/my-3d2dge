@@ -36,11 +36,12 @@ function PTY_use(f) {
  *  (where he fell in a pit or deep water: beside whoever raised him) */
 function PTY_raise(f, by) {
   if (!f || !f.dead) return false;
-  const potions = f.potions; reviveHero(f); f.potions = potions; f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
+  const potions = f.potions, lie = !MOV.off && f.lies ? heroLay(f) : undefined; reviveHero(f); f.potions = potions;   // (lie: he gets up from however he lay, 24d-hero-falls.js)
+  f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
   if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
   f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
-  const up = new E.Action('getUp', { body: f, speed: 1.6 });   // (as a knockdown ends: he sits up, comes to a knee and stands)
-  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1 }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  const up = new E.Action('getUp', { body: f, speed: 1.6, lie });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1, lie }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
   P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
   notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
   BUS.emit('heroRaise', { h: f, by }); return true;
@@ -96,13 +97,15 @@ const PTY_rides = h => actPlaced(h.act);
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
  *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
- *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  a pit he fell in, he blinks through a wall) he is let go. One on a way of his own is not held, but while that keeps him in one place (he hangs by a lip, he finishes a foe) the
+ *  others are not let go farther from him either. h.PTY_held: seconds he has been held, running down once he is
  *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
 function PTY_leash(dt) {
   if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
   const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
-  if (S.length > 1) {
-    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+  const stay = standing().filter(h => PTY_rides(h) && Math.hypot(h.x - h.PTY_x, h.y - h.PTY_y) < .5).map(h => [h.x, h.y]);
+  if (S.length + stay.length > 1 && S.length) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at.concat(stay)), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l.concat(stay)); return b[0] <= max[0] && b[1] <= max[1]; };
     if (!fits(to)) {
       const cur = at.slice(), left = new Set(S.keys());
       for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)

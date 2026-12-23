@@ -20,7 +20,7 @@
 //   foe(id, x, y, o)     a foe with no mind that takes a blow and lives (o.mind: its own mind; o.hp: its life; the rest
 //                        spawnMonster's), awake at once
 //   thing(kind, x, y)    a thing of the level's own kinds, as its mechanic makes it ('keg'), or a thing object added
-//   clear()              every foe, thing, drop and effect gone (game() did it unless keep)
+//   clear()              every foe, thing (and its use), drop and effect gone (game() did it unless keep)
 //   hand(h)              h played by the test's hand: his input (pressed, down, worldMove, aimAt), returned; still by itself
 //   press(h, action)     a press for one step (hold(h, action, on): kept down; push(h, x, y): the stick, on the ground)
 //   step(n, each)        n world steps; each(i) after each one, false stops
@@ -81,7 +81,7 @@ export async function game(o = {}) {
     },
     idle(m) { m.vx *= .8; m.vy *= .8; },   // (a mind that wants nothing: what shoved it dies out)
     thing(t, x, y) { const L = ED.L; if (typeof t === 'object') { L.things.push(t); return t; } if (t === 'keg') { const k = X.party.versus.makeKeg(x, y); L.things.push(k); return k; } throw new Error('thing(): a keg by name, any other as an object: ' + t); },
-    clear() { ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.drops.length = 0; const L = ED.L; if (L && L.things) L.things.length = 0; if (L) for (const k of ['MKB_pads', 'MKB_fly', 'MKB_wells']) if (L[k]) L[k].length = 0; ED.boss = null; },
+    clear() { ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.drops.length = 0; const L = ED.L; if (L && L.things) L.things.length = 0; if (L && L.HND) L.HND.uses.length = 0; if (L) for (const k of ['MKB_pads', 'MKB_fly', 'MKB_wells']) if (L[k]) L[k].length = 0; ED.boss = null; },
     hand(h) { h.bot = null; const I = Object.assign(X.party.makeInput(), { held: new Set(), lastDevice: 'keyboard', map: X.game.input.map, bound: () => true, label: a => a, suppressCode() {}, consumeAll() { this._p = {}; }, rumble() {} }); h.bot = { manual: true, input: I }; return I; },
     press(h, a) { h.bot.input._p[a] = true; }, hold(h, a, on = true) { h.bot.input._d[a] = on; if (on) h.bot.input._p[a] = true; }, push(h, x, y) { h.bot.input.worldMove = [x, y]; },
     hear: (ev, fn) => X.BUS.on(ev, fn, 'level')

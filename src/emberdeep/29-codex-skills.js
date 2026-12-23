@@ -454,6 +454,7 @@ cxSkill("folio", {
 						if (!bolt.returning) {
 							bolt.returning = true;
 							bolt.hitSet.clear();
+							bolt.hit = { ...bolt.hit, fells: true }; // (coming home they take the legs from under whom they meet: 30-foe-falls.js)
 						}
 						const a = Math.atan2(h.y - bolt.y, h.x - bolt.x);
 						bolt.vx = Math.cos(a) * 220;
@@ -690,7 +691,7 @@ cxSkill("finale", {
 							color: CX.gold,
 							hit: ctx.hit(5 * power, {
 								kb: 130,
-								extra: { stun: ctx.rune === "silence" ? 1 : 0 },
+								extra: { stun: ctx.rune === "silence" ? 1 : 0, fells: 1.5 }, // (the archive claps shut, and nobody in it stands: 30-foe-falls.js)
 							}),
 						});
 						if (ctx.rune === "after")

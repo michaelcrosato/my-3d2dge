@@ -102,7 +102,7 @@ Each is one row, `def('moves', id, { ... })`, in the file of whoever made the mo
 A Humanoid wears them by itself (the engine's). For a custom body:
 
 - **It is never still.** Where it has no pose for a move, its body is told the nearest that every body has (the row's `like`: a crouch, a flinch, a sit).
-- **It gets its own as you go**: in its entry, `poses: { cold: { hands: [4, 1, 20], shake: .3 }, vault: [[0, { ... }], [1, { ... }]] }`, by the row's id (`REG.moves` has them all: struck, lie_face, cold, vault, seat ...).
+- **It gets its own as you go**: in its entry, `poses: { cold: { hands: [4, 1, 20], shake: .3 }, vault: [[0, { ... }], [1, { ... }]] }`, by the row's id (`REG.moves` has them all: struck, lie_face, cold, vault, seat ...; how it dies, by what kills it and from where: die_back, die_face, die_side, die_burnt, die_worn, die_stiff, die_heap, die_blown, and get_up_by).
   A pose says where its parts go, or in `add` what is added to where they are; numbers, keys along the move's number, or a function.
   Codex's and Dan's, in the rows themselves, are two to look at: the gallery and `npm run character:check -- codex` draw them.
 - **Its update asks for them**, as the template's does: `rowStill` (caught in ice, it is held as it was), then `rowStep`, whose state it goes by from there on; then it lays each pose over the rest,

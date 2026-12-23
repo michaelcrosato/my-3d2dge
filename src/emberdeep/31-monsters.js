@@ -166,14 +166,16 @@ function MON_blinkStep(m, dt) {
   }
   return true;
 }
-/** a body climbs out of the floor: spawned lying flat, it pulls itself up (the rig's down weight eases from 1 to 0) */
+/** a body climbs out of the floor (foeRises, 30-foe-falls.js; with ?moves=off as before: spawned lying flat, it pulls itself up, the rig's down weight easing from 1 to 0) */
 function MON_raise(kind, x, y, owner) {
   const id = REG.archetypes[kind] ? kind : 'skeleton', s = spawnMonster(id, x, y, { instant: true, level: owner ? owner.level : undefined });
   if (!s) return null;
-  s.ai.aware = true; s.MON_rise = { t: 0, dur: 1.6 }; s.xp *= .5; s.noLoot = Math.random() < .75; s.cool = .6;
+  s.ai.aware = true; s.xp *= .5; s.noLoot = Math.random() < .75; s.cool = .6;
   { const t = AI.target(s); if (t) s.facing = angTo(s, t); }
-  if (s.rig) { s.rig.downW = 1; s.rig.update(0, { x: s.x, y: s.y, facing: s.facing, down: 1 }); }
-  s.rigState = { down: 1, hurt: false, expr: null }; s.stunT = 1.6;
+  if (!foeRises(s, { dur: TUNE.riseTime * 4 / 3 })) {
+    s.MON_rise = { t: 0, dur: 1.6 }; if (s.rig) { s.rig.downW = 1; s.rig.update(0, { x: s.x, y: s.y, facing: s.facing, down: 1 }); }
+    s.rigState = { down: 1, hurt: false, expr: null }; s.stunT = 1.6;
+  }
   P.dust(x, y, 0, 12, { speed: 50, color: '#5a4a3a' }); P.bits(x, y, 2, 10, ['#4a3a2a', '#6a5a44', '#2a2018', '#d8cfb4']); P.ring(x, y, 3, 18, '#ff8a3a', .4);
   if (owner) (owner.MON_minions || (owner.MON_minions = [])).push(s);
   return s;

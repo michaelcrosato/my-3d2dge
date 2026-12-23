@@ -138,10 +138,11 @@ function foeReact(hit) {
   }
   if (m.arch.react && !(a && a.noMind)) m.arch.react(m, hit);
   if (a && m.act === a) { const f = a.struck || a.spec.struck; if (f) f.call(a, hit, m, a); }
+  if (stag) foeFelled(m, hit);   // (a blow heavy for its weight lays it flat: 30-foe-falls.js)
   for (const id of m.affixes) { const A0 = REG.affixes[id]; if (A0 && A0.onHurt) A0.onHurt(m, hit); }
 }
-function foeDie(hit) {
-  const m = this;
+function foeDie(hit, st) {
+  const m = this; m.lies = foeDiesBy(m, hit, st) || undefined;   // (how it dies, and lies: 30-foe-falls.js)
   endFoeAct(m, 'dead'); m.deadT = 0; m.atk = null;
   // an overkill (a hit far bigger than the life left) throws the body: it flies back, spinning into its fall. The throw
   // sets the speed along the blow (the hit's own knockback is already in vx, vy: it is topped up, never stacked), and a
@@ -151,6 +152,7 @@ function foeDie(hit) {
     if (along < k) { m.vx += c * (k - along); m.vy += s * (k - along); }
     m.vz = Math.max(m.vz || 0, 55 + Math.random() * 35); m.z = Math.max(m.z, .5);
   }
+  foeSent(m, hit || {}); if (m.lies && m.lies.ice) FAL_freeze(m);
   if (!m.boss) { const v = Math.hypot(m.vx, m.vy), cap = (m.canFly ? 80 : 150) / Math.sqrt(Math.max(1, m.mass || 1)); if (v > cap) { m.vx *= cap / v; m.vy *= cap / v; } }   // a flyer drops out of the air (it is not thrown)
   if (hit && hit.noGore || m.noGore) {}
   else if (m.rig) P.bits(m.x, m.y, 8, 6, [m.rig.C.skin, m.rig.C.cloth, m.rig.C.boot]);
@@ -323,9 +325,9 @@ function updateFoes(dt) {
       foeFlies(m, dt); continue;
     }
     // over a pit with nothing under the feet: it falls (the chasm mechanic stages its own fall when it runs the level)
-    if (foeOverPit(m) && m.z <= 0 && !m.air && !(a && a.noFall) && !(ED.L.mechs || []).includes('chasm')) {
-      if (m.act) endFoeAct(m, 'fell');
-      m.fallT = (m.fallT || 0) + dt; m.z = -m.fallT * m.fallT * 260; m.fade = clamp(1 - m.fallT * 2, 0, 1); m.vx *= .9; m.vy *= .9;
+    if (foeOverPit(m) && m.z <= 0 && !m.air && !(a && a.noFall) && !(ED.L.mechs || []).includes('chasm') && (m.fallT > 0 || !HNB_catches(ED.L, m))) {   // (one with hands may catch the lip: 48b-hands-b.js; HNB_dark: from how far under it one falls who hung there)
+      if (m.act) endFoeAct(m, 'fell'); if (!(m.fallT > 0)) HNB_sinks(m);
+      m.fallT = (m.fallT || 0) + dt; m.z = (m.HNB_dark || 0) - m.fallT * m.fallT * 260; m.fade = clamp(1 - m.fallT * 2, 0, 1); m.vx *= .9; m.vy *= .9;
       if (m.fallT > .5) { m.noLoot = false; killUnit(m, { src: foeCredit(m), amount: m.hp, el: 'phys', tags: ['fall'] }); m.gone = true; }
       continue;
     }
@@ -344,7 +346,7 @@ function updateFoes(dt) {
     // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head, and higher than a roll takes him, 5.1), one who goes between them (through: 20-hero.js), and where its act says no hand shoves it.
     // One he comes down on, or that comes down on him, is put aside in some steps, not in one (easeT)
     if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && !(h.act && h.act.through)) {
-      const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
+      const R = ((m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2) * foeRoom(m); const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
       const dd = Math.sqrt(dx * dx + dy * dy); if (!(dd < R && dd > .01) || m.canFly) continue; if ((h.z || 0) >= Math.max(foeTop(m) - 5, 6)) { m.easeT = game.time + .12; continue; }
       const k = m.easeT > game.time ? Math.min(R, dd + 240 * dt0) : R; m.x = h.x + dx / dd * k; m.y = h.y + dy / dd * k;
     }
@@ -368,7 +370,7 @@ function foeLands(m) {
   if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
   if (a && m.canFly && foeOverVoid(m)) { endFoeAct(m, 'flew'); return; }
   if (v < -140) { m.vz = -v * .25; m.air = true; }
-  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
+  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a); else if (!a) foeCameDown(m, v);
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
@@ -382,8 +384,8 @@ function animFoe(m, dt) {
   if (m.st.freeze) { if (m.act && m.rig && vis) { const w = foeWears(m); m.rig.downW = approach(m.rig.downW || 0, w.down || 0, dt * 6); m.rig.update(0, w); } return; }
   if (m.rig) {
     if (!vis) return;
-    const a = m.act, calm = !m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other)
-    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = !m.rest)) { m.owed = dt; return; }
+    const a = m.act, falls = FAL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once fewer: 30-foe-falls.js)
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || 2))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
   else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)
@@ -393,20 +395,20 @@ function separate(list) {
   const G = GRID;
   for (const e of list) {
     if (!e.alive || e.air || (e.act && e.act.noPush)) continue;
-    const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0;
+    const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0, own = foeRoom(e);
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const a = G.m.get(G.key(cx + ox, cy + oy)); if (!a) continue;
-      for (const b of a) { if (b === e || b.air || (b.act && b.act.noPush)) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
+      for (const b of a) { if (b === e || b.air || (b.act && b.act.noPush)) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = (e.r + b.r + 2) * Math.min(own, foeRoom(b)); if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
     }
   }
 }
 const DEAD_T = 1.6, POP_T = .35;
 function updateCorpses(dt) {
-  const C = ED.corpses; while (C.length > 160) C.shift();
+  const C = ED.corpses; while (C.length > (PERF.low ? 60 : 160)) C.shift();
   for (let i = C.length - 1; i >= 0; i--) {
     const m = C[i]; m.deadT += dt; m.flash -= dt;
-    const life = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT || DEAD_T;
-    if (m.deadT > life || m.gone) { C.splice(i, 1); continue; }
+    if (m.deadT > corpseLife(m) || m.gone) { C.splice(i, 1); continue; }
+    if (m.lies && m.lies.bones) { FAL_bonesStep(m, dt); continue; } if (m.lies && m.lies.still && !(m.vx || m.vy || m.z)) continue;   // (it lies there, and costs nothing: 30-foe-falls.js)
     const airborne = m.z > 0;
     if (!airborne) { const k = 480 * dt / (Math.hypot(m.vx, m.vy) || 1); m.vx = approach(m.vx, 0, Math.abs(m.vx) * k); m.vy = approach(m.vy, 0, Math.abs(m.vy) * k); }   // a body skids to a stop along its line
     m.x += m.vx * dt; m.y += m.vy * dt;
@@ -415,7 +417,8 @@ function updateCorpses(dt) {
     // the topple: the rig's own 'die' drops the body flat in a sixth of a second once the knees give (.45 s), a snap on a
     // big body. It falls like a tree instead (slow, then faster), the heavier the slower: 'down' eases in over T seconds
     // (the rig's own die clock, so a death that holds a boss on its knees keeps it there)
-    if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
+    if (m.lies) foeLiesStep(m, dt);
+    else if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
     else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); }
     else if (m.body && m.body.update) m.body.update(dt, m);
   }
@@ -423,7 +426,7 @@ function updateCorpses(dt) {
 
 /* ---------- drawing ---------- */
 const FLASH = '#ffe6d8', FLASH_LINE = '#fff4e6', CLAW_SMEAR = ['#ffffff', '#ffd6c8', '#ff7a5a', '#b8302a'];
-function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.deadT / POP_T : ((m.arch.corpseT || DEAD_T) - m.deadT) * 2, 0, 1) : m.spawnT > 0 ? clamp(1 - m.spawnT / .6, .05, 1) : m.fade !== undefined ? m.fade : 1; }
+function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.deadT / POP_T : (corpseLife(m) - m.deadT) * 2, 0, 1) : m.spawnT > 0 ? clamp(1 - m.spawnT / .6, .05, 1) : m.fade !== undefined ? m.fade : 1; }
 /** what a monster's body shows this frame: [flash color, mix, outline color]. The hit flash (brief, and throttled on bosses
  *  and elites: see foeReact), else its strongest status as a gentle tint (statusTint); a boss or an elite struck by a light
  *  blow flares only its outline, so its own colors always show. Custom bodies (33-beasts) draw with it too */
@@ -433,21 +436,22 @@ function foeTint(m) {
   return [t && t[0], t ? t[1] : 0, oc];
 }
 function drawFoe(m, r) {
-  const thin = DWN_thinOf(m), alpha = thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view;   // (thin: drawn into a line of light as it blinks: 58-way-down.js)
+  const thin = DWN_thinOf(m), alpha = thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view, z = m.z < 0 ? m.z * MOV_tall(r.view) : m.z || HNB_low(m);   // (thin: drawn into a line of light as it blinks: 58-way-down.js. z: as it is drawn: under a lip on its body's own scale, 24-moves.js; on planks that give as low as they do, 48b-hands-b.js)
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
+  if (m.lies && !m.alive && m.rig) { foeLiesDraw(m, r, alpha); return; }
   if (thin > 0) DWN_line(r, m.x, m.y, m.z, thin, m.MON_bl ? m.MON_bl.color : EL(m.el).color, (m.head || 24) * s);
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   let [fl, fm, oc] = foeTint(m); if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
   const outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
-  r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
+  const sunk = foeSunk(m), lay = m.rig ? foeAslant(m, view, !!m.act && m.act.name === 'floored') : view; if (sunk || m.z < 0) { /* (it stands in a hole, not on the floor: FAL_holes, 30-foe-falls.js; or hangs under a lip) */ } else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
-  const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null;
+  const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : 1;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
-  else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
-  else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
   if (m.glow && m.alive) L.add(m.x, m.y, m.z + 10, m.glow[1] || 50, .7, { color: m.glow[0] });

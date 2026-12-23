@@ -265,7 +265,7 @@ function TRS_burst(t, ang, k = 1) {
   TRS_quiet(() => { sfxAt(TRS_SOUND[of], t); if (t.hold === 'coin') sfxAt('hnd_coins', t, { vol: .6 }); shake(.8); }); if (B.more) for (let i = 1; i <= B.more; i++) game.after(.07 * i, () => TRS_quiet(() => sfxAt(TRS_SOUND[of], t, { vol: .7, pitch: 1 + .1 * i })));
 }
 /** is hero h going through what stands in his way: his roll, or an action of his that says it is a dodge (dodges: for so many seconds more) */
-const TRS_through = h => h.dodgeT > 0 || (!!h.act && h.act.dodges > 0);
+const TRS_through = h => heroDodges(h, 0);
 /** whoever goes fast enough bursts what he meets: a hero in his roll, a foe thrown, knocked or charging (one off a pad or out of a hand strikes things by itself: 30-foe-acts.js) */
 const TRS_FAST = 118;
 function TRS_sweep(L0) {

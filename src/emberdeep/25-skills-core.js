@@ -70,11 +70,13 @@ BUS.on('kill', e => { const h = heroOf(e.src); if (h && e.src === h && h.stats.l
  * A melee swing action from an E.Attack or E.Combo: the rig plays the move; the hit cone lands during 'active'
  * (from the move's hitAt on), a push carries the body into the strike, and the swing sound plays on the strike.
  * o: { name, range, half, hit(u) -> hit, push, moveK, onStrike(act), onHit(u, act), sound }
+ * The action says how far each blow reaches: reach(spec) -> [range, half] (any melee action may: heroLow, 30-foe-falls.js)
  */
 /** a swing's step-in: hero h pushed at speed v along (fx, fy) */
 function swingStep(h, fx, fy, v) { h.vx += fx * v; h.vy += fy * v; }
 function swingAction(h, atk, o) {
   const act = { name: o.name || 'swing', atk, moveK: o.moveK === undefined ? .28 : o.moveK, face: h.aim, cancel: true, speed: h.atkMul, rig: { attack: null }, set: new Set(), free: false,
+    reach: spec => [o.range, o.half].map(f => (typeof f === 'function' ? f(spec) : f)),
     update(dt) {
       const began = atk.update(dt), st = atk.state;
       this.rig.attack = st;
