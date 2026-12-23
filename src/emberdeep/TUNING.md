@@ -70,6 +70,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
+| What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Hands: beasts | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -241,6 +242,16 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **How many wolves and boars** (Hands: beasts) | Simple | 1× (0× to 4×) | How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on). |
+| **Wolves in the mixes** (Hands: beasts) | Advanced | 0.4× (0× to 1×) | How often a depth past the fifteenth has a pack of wolves, and a little less often boars. |
+| **How long the hound holds one** (Hands: beasts) | Simple | 1.8 s (0 s to 8 s) | How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that. |
+| **Hound: rest between two** (Hands: beasts) | Advanced | 4.5 s (0 s to 30 s) | How long it only barks before it goes for the next one. |
+| **Hound: bite** (Hands: beasts) | Advanced | 0.3× (0× to 4×) | What its bite does, as a share of your own blow. It never takes the last of a life: what falls is yours. |
+| **Hound: gets up after** (Hands: beasts) | Advanced | 7 s (0.5 s to 60 s) | How long it lies there when too many blows in a row have laid it down and nobody helps it up. It never dies. |
+| **A stray, deeper down** (Hands: beasts) | Advanced | 0.5× (0× to 1×) | How often a depth past the third has a stray hound, as long as nobody has one. In the second and the third there always is one. |
+| **A banner’s strength lasts** (Hands: beasts) | Simple | 10 s (1 s to 120 s) | How long the strength of a pack’s banner is yours once you have pulled it out of the ground. |
+| **Packs with a banner** (Hands: beasts) | Advanced | 0.55× (0× to 1×) | How many depths, from the third on, have a pack that has planted its banner. |
+| **A cat’s luck lasts** (Hands: beasts) | Advanced | 300 s (0 s to 3600 s) | How long you find a little more gold and magic after you have stroked the tavern’s cat. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |
