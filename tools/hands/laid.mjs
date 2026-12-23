@@ -15,7 +15,7 @@ const under = (M, t = 1) => { const s = {}, L = typeof M.instead === 'function' 
 const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side', 'die_back', 'die_side', 'die_stiff', 'die_blown'].includes(M.id) && !(id === 'codex' && M.id === 'vault') && more(M));   // (Codex goes over a low wall end over end)
 
 // ---- a blow, a cast ----
-const HOLDS = new Set(['cling', 'stab', 'push', 'pull', 'haul', 'held']);   // (the stand-ins whose hands are on something, or pinned)
+const HOLDS = new Set(['clings_back', 'stabs_neck', 'hugged', 'slammed', 'bursts_free', 'push', 'pull', 'haul', 'held']);   // (whose hands are on something, or pinned, or at a work of their own)
 { const no = list.filter(M => M.gives === 'none' && !HOLDS.has(M.id)).map(M => M.id), lost = [...HOLDS].filter(id => X.REG.moves[id] && X.REG.moves[id].gives !== 'none'); check(!lost.length, 'what holds on with its hands holds on through a blow', lost); check(!no.length || !no.some(id => ['shocked', 'stumble', 'slip', 'struck', 'tottering', 'seat', 'parry', 'recoil', 'vault'].includes(id)), 'and hands that hold nothing are a blow\'s', no); }
 for (const id of two) {
   const off = []; let n = 0;

@@ -37,6 +37,8 @@ function HLD_drops(h, z) {
   let vz = 0; h.z = z; h.inv = Math.max(h.inv, .4);
   startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
 }
+/** ice, or a blow that stuns, does not have him while somebody has him, or he somebody: his clock would stand still, and the two of them with it. Up there it loosens his hold by a notch */
+function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; delete s.freeze; delete s.stun; if (p.kind === 'ride' && p.E0.phase === 'on') p.E0.grip = Math.max(0, p.E0.grip - p.S.notch); }
 /** what one who is held, or up there, asks for with his buttons and his stick, as the engine takes it (an intent): every press of a skill, of his roll or of the use button is one; the autopilot throws itself about, six times a second */
 function HLD_asks(p) {
   const h = p.h, q = { move: MOV_stick(h), slot: !!h.slotQ, dodge: h.dodgeQ > 0, use: !!p.used }; h.slotQ = null; h.dodgeQ = 0; p.used = false; return q;
@@ -68,10 +70,10 @@ function HLD_reach(m, id) {
 function HLD_takes(h, m, id) {
   const S = REG.holds[id]; if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
   MOV.applied = true; const p = HLD_pair('hold' /* not words */, S, h, m), map = ED.L && ED.L.map, G = E.ACTIONS[S.grab].beats, on = G.slice(G.findIndex(b => b[0] === 'strike')).reduce((n, b) => n + b[1], 0);
-  delete h.st.freeze; delete h.st.stun; h.slotQ = null; h.dodgeQ = 0;
+  h.slotQ = null; h.dodgeQ = 0;
   p.act = startAction(h, { name: 'HLD_held' /* not words */, pair: p, holds: m, collide: false, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, slots: true, tall: true, clear: true, unsaid: true, moveK: 0, face: h.facing, z: h.z, rig: { hurt: true },
     use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }],
-    update(dt) { const on = HLD_hugs(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; }, end() { if (p.his) HLD_ends(p, 'gone' /* not words */); } });
+    update(dt) { HLD_thaws(p); const on = HLD_hugs(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; }, end() { if (p.his) HLD_ends(p, 'gone' /* not words */); } });
   p.its = foeAct(m, { name: 'hugs', pair: p, rig: {} });
   p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map, lump: false, heldRig: HLD_body(h), time: Math.max(.1, TUNE.holdTime - on), then: S.then, tug: S.tug, creep: S.creep, open: 0, shove: S.shove })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return null; }
   HLD_sized(p, () => p.E0.update(S.skip)); HLD_told(p); handsEvent('seized', { h, by: m, how: S.kind }); return p;
@@ -134,7 +136,7 @@ function HLD_ride(h, m) {
   p.act = startAction(h, { name: 'HLD_rides' /* not words */, pair: p, holds: m, collide: false, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, slots: true, tall: true, clear: true, unsaid: true, moveK: 0, face: h.facing, z: h.z, rig: { air: true },
     leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt),
     use: () => (p.E0.phase === 'on' /* not words */ ? ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { p.used = true; }] : null),
-    update(dt) { const on = HLD_ridden(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; },   // (what goes on from it, a lip caught, is an action of its own)
+    update(dt) { HLD_thaws(p); const on = HLD_ridden(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; },   // (what goes on from it, a lip caught, is an action of its own)
     end() { if (p.his) HLD_ends(p, 'gone' /* not words */); } });
   p.its = foeAct(m, { name: 'ridden' /* not words */, by: h, pair: p, rig: {} });
   p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map, rig: HLD_body(h), onto: S.onto, seat: S.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: S.notch / (.2759 * S.k * TUNE.rideTime) })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return false; }
@@ -200,7 +202,7 @@ function HLD_ahead(m, a, more = 4) {
 /** a step of where it goes: the way he leans at a run; left to itself it blunders on at a walk, weaving, and turns from what would be the end of it; heaving it all but stands. Then its fists, and what it runs into */
 function HLD_goes(p, dt) {
   const { h, m, S, E0: R } = p, up = p.his && R.phase === 'on', bolts = !up && !!p.off, heave = up && !!p.fist; p.gait = (p.gait || 0) + dt;
-  if (!up && !bolts) { m.vx = m.vy = 0; p.v = 0; return; }   // (he is on his way up: it stands there dazed)
+  if ((!up && !bolts) || m.st.freeze || m.st.stun) { m.vx = m.vy = 0; p.v = 0; return; }   // (he is on his way up: it stands there dazed. In ice, or stunned, it stands under him, and he may stab)
   if (bolts && (p.bolt -= dt) <= 0) { HLD_loose(p); return; }
   const [sx, sy] = up ? R.steer : [0, 0], led = Math.hypot(sx, sy) > .3; let want = led ? Math.atan2(sy, sx) : p.way + (bolts ? 0 : Math.sin(p.gait * 2.7 + (m.ph || 0)) * .9);
   if (!led && !bolts) for (const d of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) if (!HLD_ahead(m, want + d, 14)) { want += d; break; }
