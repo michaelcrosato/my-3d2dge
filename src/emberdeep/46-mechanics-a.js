@@ -175,12 +175,12 @@ function MKA_fallCheck(L0) {
     if (m.air || m.z > 2) { m.kbT = Math.max(m.kbT || 0, .03); continue; }   // over the void in the air: let it come down IN it (the core would set it back on the edge)
     (out || (out = [])).push(m);
   }
-  if (out) for (const m of out) MKA_fall(L0, m);
+  if (out) for (const m of out) if (!HNB_catches(L0, m)) MKA_fall(L0, m);   // (one with hands may catch the lip: 48b-hands-b.js)
 }
 function MKA_fall(L0, m) {
   if (m.act) endFoeAct(m, 'fell'); const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1);
-  m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
-  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9;
+  m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, z0: Math.min(0, m.HNB_dark || 0), size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
+  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9; if (m.arch.draw && m.rig) HNB_sinks(m);   // (one who paints himself falls in the normal pass, below: gone behind what lies before him too, 48b-hands-b.js)
   MKA.falls.push(m);
   const rock = E.tones((L0.map.types[1] && L0.map.types[1].side) || '#3d3750'), f = m.falling;
   P.dust(f.ex, f.ey, 0, 4, { speed: 26, size: .9 });
@@ -194,7 +194,7 @@ function MKA_fallStep(L0, dt) {
   for (let i = MKA.falls.length - 1; i >= 0; i--) {
     const m = MKA.falls[i], f = m.falling; f.t += dt;
     const k = Math.exp(-1.6 * dt); f.vx *= k; f.vy *= k; m.x += f.vx * dt; m.y += f.vy * dt;   // the blow carries it out over the dark
-    m.z = -(f.t * f.t) * 90 - f.t * 6; m.facing += f.spin * dt * Math.min(1, f.t * 3);
+    m.z = f.z0 - (f.t * f.t) * 90 - f.t * 6; m.facing += f.spin * dt * Math.min(1, f.t * 3);
     if (m.rig) m.rig.update(dt, { x: m.x, y: m.y, z: m.z, vx: 0, vy: 0, facing: m.facing, air: true, hurt: true, pose: Math.floor(f.t * 7) % 2 ? 'cheer' : 'wave', expr: 'shout' });   // arms flail between two poses
     else if (m.blob) m.blob.update(dt, { squash: Math.sin(f.t * 34) * .3, squint: true, flap: 1, look: [Math.cos(m.facing), Math.sin(m.facing)] });
     else if (m.body && m.body.update) m.body.update(dt, m);
@@ -220,8 +220,8 @@ function MKA_drawFall(r, m, queued) {
   else if (m.blob) fn = (g, ox, oy) => { const s0 = m.blob.scale; m.blob.scale = f.bs * k; try { m.blob.draw(g, ox, oy, r.view); } finally { m.blob.scale = s0; } };
   else if (m.body && m.body.draw) fn = (g, ox, oy) => m.body.draw(g, ox, oy, r.view, m);
   if (!fn || o.alpha <= 0) return;
-  const z = (queued ? m.z * .3 : m.z) + f.hh * (1 - k) * .5;   // it shrinks about its middle, not its feet (and sinks less where nothing hides it)
-  if (queued) r.actor(m.x, m.y, z, fn, o);   // over a theme's own painted void: in the normal pass, shrinking and fading
+  const z = (queued ? (f.z0 - f.t * f.t * 240 - f.t * 10) * MOV_tall(r.view) : m.z) + f.hh * (1 - k) * .5;   // it shrinks about its middle, not its feet
+  if (queued) r.actor(m.x, m.y, z, (g, ox, oy) => { fn(g, ox, oy); HNB_clip(g, ox, oy, r.view, m.x, m.y, z); }, o);   // over a theme's own painted void: in the normal pass, as fast as a body falls, gone behind the rock in front of it (48b-hands-b.js)
   else if (r.actorNow) r.actorNow(m.x, m.y, z, fn, o);
   else { const [ox, oy] = r.w(m.x, m.y, z); fn(r.ctx, Math.round(ox), Math.round(oy)); }
 }
@@ -234,7 +234,7 @@ BUS.on('draw', e => {
   for (const h of viewHeroes(r)) { let n = 0;   // embers far below: a faint warm glow in the widest dark (round each hero the view shows)
   if (h && L0.mkaGlows && MKA_under(L0)) for (const q of L0.mkaGlows) { if (n > 4 || Math.abs(q.x - h.x) > 220 || Math.abs(q.y - h.y) > 180) continue; n++; L.add(q.x, q.y, 0, 44, .22 + .08 * Math.sin(game.time * 1.7 + q.ph), { color: '#ff6a2a' }); } }
   for (const m of MKA.falls) {   // custom-drawn bodies, and every faller over a painted void, fall in the normal pass
-    if (m.arch.draw && m.falling) m.arch.draw(m, r, clamp((1 - m.falling.t / m.falling.dur) * 3, 0, 1));
+    if (m.arch.draw && m.falling) { const f = m.falling, z = m.z; if (m.rig) m.z = f.z0 - f.t * f.t * 240 - f.t * 10; m.arch.draw(m, r, clamp((1 - f.t / f.dur) * 3, 0, 1)); m.z = z; }   // (a person who paints himself falls as fast as the others: MKA_drawFall)
     else if (!MKA_under(L0)) MKA_drawFall(r, m, true);
   }
 }, 'global');
@@ -813,11 +813,11 @@ function MKA_iceNear(L0, r, h) {
     for (const [x, y, u] of tw) r.queue(x, y, 0, g => { const [X, Y] = r.w(x, y, .5), k = Math.round(Math.sin(u * Math.PI) * 2.5 * zm); px.glow(g, 1); px.rect(g, X - k, Y, k * 2 + 1, 1, MKA_ICE.lt); px.rect(g, X, Y - k, 1, k * 2 + 1, MKA_ICE.lt); px.dot(g, X, Y, '#ffffff'); }, { emissive: true, bias: -.5 });
     // mirror ice: whoever stands on it shows upside down beneath (Symphony of the Night's marble gallery)
     if (r.view.pitchDeg <= 70) {
-      const refl = u => {
-        if (!u || (!u.rig && !u.blob) || L0.map.floorAt(u.x, u.y) !== 'ice' || !r.visible(u.x, u.y, 0, 40, 70, 60)) return;
-        r.decal(g => { if (g._info) return; const [ox, oy] = r.w(u.x, u.y, 0), [, oz] = r.w(u.x, u.y, Math.max(0, u.z || 0)), X = Math.round(ox), Y = Math.round(oy); px.blend(g, .26, 'normal', () => { g.save(); g.translate(0, Y * 2); g.scale(1, -1); try { (u.rig || u.blob).draw(g, X, Math.round(oz), r.view); } finally { g.restore(); } }); });
+      const refl = (u, k = 1) => {   // (k: how much of it; none of one who is gone into the light)
+        if (!(k > 0) || !u || (!u.rig && !u.blob) || L0.map.floorAt(u.x, u.y) !== 'ice' || !r.visible(u.x, u.y, 0, 40, 70, 60)) return;
+        r.decal(g => { if (g._info) return; const [ox, oy] = r.w(u.x, u.y, 0), [, oz] = r.w(u.x, u.y, Math.max(0, u.z || 0)), X = Math.round(ox), Y = Math.round(oy); px.blend(g, .26 * k, 'normal', () => { g.save(); g.translate(0, Y * 2); g.scale(1, -1); try { (u.rig || u.blob).draw(g, X, Math.round(oz), r.view); } finally { g.restore(); } }); });
       };
-      if (h.alive || h.dead) refl(h);
+      if (h.alive || h.dead) refl(h, DWN_shows(h));
       let n = 0; for (const m of ED.foes) { if (n >= 12) break; if (m.alive && m.spawnT <= 0 && Math.abs(m.x - h.x) < 180 && Math.abs(m.y - h.y) < 150) { n++; refl(m); } }
     }
 }

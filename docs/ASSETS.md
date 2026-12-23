@@ -99,8 +99,8 @@ E.SHAPES.stool = { about: 'round three-legged stool', tags: 'furniture tavern', 
 
 An entry: `about`, `tags`, `mats` (slot to material; a slot name that is not in mats is a material itself), and `parts`, or
 `make(params)` returning parts with `params` its defaults. Optional: `scale` (times the placement's), `foot: [x0, y0,
-x1, y1]` (the footprint for collision, and for sorting when it stands raised; the bounds by default), `lights: [[x, y,
-z, color, radius]]`, `flames: [[x, y, z, w, h]]`.
+x1, y1]` (the footprint for collision, and for sorting when it stands raised or is a map's; the bounds by default; or
+params => one, for a shape whose part takes it along), `lights: [[x, y, z, color, radius]]`, `flames: [[x, y, z, w, h]]`.
 
 | Part | Form | Notes |
 | --- | --- | --- |

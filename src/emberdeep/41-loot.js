@@ -483,7 +483,7 @@ def('powers', 'tempest', { name: TX('item.power.tempest.name'), slots: ['helm', 
     const cloud = h => [h.x - 2, h.y - 2, h.z + 38 + Math.sin(game.time * 1.7) * 1.2];   // bobbing a hand above his head
     LOT_tick('tempest', (h, dt) => {
       if (LOT_town() || h.ember < h.maxEmber * .5 || (h._lotStorm = (h._lotStorm || 0) - dt) > 0) return;
-      const near = []; eachEnemy('hero', h.x, h.y, 100, m => { if (!m.dormant) near.push(m); }); if (!near.length) return;
+      const near = []; eachAimed('hero', h.x, h.y, 100, m => { if (!m.dormant) near.push(m); }); if (!near.length) return;
       h._lotStorm = .8; const m = near[(Math.random() * near.length) | 0], c = cloud(h), tz = (m.z || 0) + (m.head || 20) * .5, seed = (Math.random() * 99) | 0; h._lotZap = game.time + .15;
       dealDamage(m, LOT_hit(h, 1.2, { el: 'storm', tags: ['spell', 'aoe'], kb: 30, extra: { ang: angTo(h, m), statusChance: .4 } }));
       LOT_arc(c, m, tz, seed);

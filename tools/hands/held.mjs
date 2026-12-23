@@ -1,7 +1,8 @@
 // A foe in somebody's hands (src/emberdeep/30-foe-acts.js, part 3): it is where his hands are in every frame, whichever of the
 // three heroes he is and however he turns, low before him or high across him; what it was about is over; its statuses go on and
 // it may die there, and he is told; it is let go by itself once he has it no more, falls from a height, stands on the floor, and
-// is never left in a wall or over a pit he did not mean; who may not be had, and why.
+// is never left in a wall or over a pit he did not mean; who may not be had, and why. Two at once in one action's hands, and one
+// that clings to him by itself. A frozen one goes up stiff and lies across him. A carry that ends in a finisher leaves it that.
 import { game, check, near, done } from './lib.mjs';
 
 const G = await game({ depth: 6 }), { X, ED } = G, F = G.page.window.__edFoe, [x, y] = G.open(4), h = G.h;
@@ -25,6 +26,31 @@ const why = (m, o) => F.holdNot(m, h, o); let m = G.foe('wisp', x + 16, y); chec
 m = G.foe('brute', x + 16, y); check(why(m) === 'heavy' && !why(m, { mass: 9 }), 'a brute is too heavy, but for who can', [why(m), m.mass]); m = X.spawnMonster('husk', x + 16, y, {}); check(why(m) === 'under', 'one that is still coming in is not there yet: it is under the floor', why(m)); m = G.foe('husk', x + 16, y); m.untargetable = true; check(why(m) === 'under', 'one out of reach', why(m));
 m = X.spawnBoss('cinderking', x + 60, y, { noScars: true }) || X.spawnBoss(Object.keys(X.REG.bosses)[0], x + 60, y); check(why(m) === 'boss', 'a boss', why(m)); G.clear();
 m = G.foe('husk', x + 16, y); seize(h, m); check(F.holdNot(m, G.hs[1]) === 'taken' && F.holdFoe(m, G.hs[1]) === null, 'what one has another has not', F.holdNot(m, G.hs[1])); F.letGoFoe(m); h.act = null;
+
+// frozen: it is not posed as it stands, and carried it is tipped over as it was caught, as stiff as a board
+for (const q of G.hs) {
+  G.clear(); away(); G.put(q, x, y, 0); const m = G.foe('husk', x + 14, y), c = m.rig.phase; await G.step(4); m.st.freeze = { t: 99 }; await G.step(1); const J0 = JSON.stringify(m.rig.J.shC), t0 = m.rig.t; const a = seize(q, m); if (!check(a, `${q.character} takes hold of a frozen husk`, F.holdNot(m, q))) continue; const low = m.rig.head()[2] - m.z; await G.step(60, i => { a.u = Math.min(1, i / 40); });
+  const H = m.rig.head(), f = q.facing, P = F.REG.acts.held.at(m, q, a); check(low > 20 && m.rig.downW === 1 && H[2] - m.z < 10 && Math.hypot(H[0] - m.x, H[1] - m.y) > 8, 'it lies across his hands', [low, m.rig.downW, H[2] - m.z, Math.hypot(H[0] - m.x, H[1] - m.y)]); check(m.rig.t === t0 && Math.hypot(m.x - P[0], m.y - P[1], m.z - P[2]) < .01, 'in the shape it was caught in, and where his hands are', [m.rig.t - t0]); q.act = null;
+}
+
+// a wind, a pull: what adds to the speed of a held one adds to nothing
+G.clear(); away(); G.put(h, x, y, 0); { const m = G.foe('husk', x + 14, y), a = seize(h, m); let most = 0; await G.step(120, () => { a.u = 1; most = Math.max(most, Math.hypot(m.vx, m.vy)); m.vx += 3; }); check(most < 3.01 && F.foeWears(m).vx <= 3, 'a wind blows on it for a second and it is no faster for it', most); const at = [m.x, m.y]; X.dealDamage(m, { src: h, amount: 1e9 }); h.act = null; await G.step(120); check(Math.hypot(m.x - at[0], m.y - at[1]) < 12, 'nor does it fly off as it is slain', Math.hypot(m.x - at[0], m.y - at[1])); }
+
+// two in one action's hands: both are his while it names both
+G.clear(); away(); G.put(h, x, y, 0); { const m1 = G.foe('skeleton', x + 14, y - 6), m2 = G.foe('skeleton', x + 14, y + 6), told = []; carry(h, [m1, m2]); for (const [k, z] of [['one', m1], ['two', m2]]) F.holdFoe(z, h, { end: w => told.push(k + ' ' + w), at: (q, by) => [by.x + 10, by.y + (z === m1 ? -7 : 7), 0, Math.PI] }); await G.step(40);
+  check(m1.act && m2.act && !told.length && near(m1.y, h.y - 7, .01) && near(m2.y, h.y + 7, .01), 'two at once, holds: [one, two]: each where he has it', [told, m1.y - h.y, m2.y - h.y]); h.act.holds = [m2]; await G.step(2); check(told.join() === 'one lost' && m2.act, 'one named no more is let go, the other not', told); h.act = null; await G.step(2); check(told.join() === 'one lost,two lost', 'and the other with his action', told); }
+
+// one that has its place by itself: a crawler on his back, whatever he does
+G.clear(); away(); G.put(h, x, y, 0); { X.REG.foeActs.t_back = { id: 't_back', rank: 5, noMind: true, noPush: true, noFall: true, placed: true, keeps: (z, by, a) => !(by.dodgeT > 0 || (by.act && by.act.dodges > 0)) && a.t < 9, at: (z, by) => [by.x - Math.cos(by.facing) * 4, by.y - Math.sin(by.facing) * 4, 16, by.facing], wear: { crawler: () => ({ fang: 1 }) } };
+  const c = G.foe('crawler', x + 12, y), told = [], a = F.foeAct(c, { name: 't_back', by: h, end: w => told.push(w) }); G.push(h, 1, 0); await G.step(60); check(a && c.act === a && h.x > x + 10 && !h.act && near(c.x, h.x - Math.cos(h.facing) * 4, .01) && c.z === 16, 'a crawler on his back stays there as he runs, with no action of his that says so', [told, h.x - x, c.x - h.x, c.z]); G.push(h, 0, 0);
+  h.dodges = 3; G.press(h, 'dodge'); await G.step(3); check(told.join() === 'lost' && !c.act, 'until its own rule says no: a dodge, whichever it is', told); await G.step(80); F.foeAct(c, { name: 't_back', by: h, end: w => told.push(w) }); await G.step(2); h.dead = true; await G.step(2); check(told.join() === 'lost,lost' && !c.act, 'and it has none on a dead one', told); h.dead = false; h.act = null; delete X.REG.foeActs.t_back; }
+
+// his carry ends as he begins to finish it: the finisher has it, whatever the carry's end() does
+for (const lets of [true, false]) {
+  G.clear(); away(); G.put(h, x - 14, y, 0); const z = G.foe('skeleton', x, y), why = []; z.hp = 5; z.facing = Math.PI; carry(h, z, { end() { if (lets) F.letGoFoe(z); } }); F.holdFoe(z, h, { end: w => why.push(w) }); await G.step(20); F.exeStart(h, z, 'finish'); const a = z.act, at = [z.x, z.y]; let off = 0, free = 0, n = 0; await G.step(400, () => { if (!z.alive || !h.act) return false; n++; off = Math.max(off, Math.hypot(z.x - at[0], z.y - at[1])); if (z.act !== a) free++; });
+  check(a && a.name === 'finished' && !free && off < .001 && n > 60 && !z.alive, `a carry whose end ${lets ? 'lets go of it' : 'does nothing'}, then the finisher: held on its mark till it falls`, [a && a.name, free, off, n, z.alive, why]); check(why.length === 1, 'the carry told once', why); check(!F.letGoFoe(z), 'nothing to let go of after'); await G.until(() => !h.act, 300);
+}
+h.hp = h.maxHp;
 
 // what it was about, its statuses, its death
 G.clear(); G.put(h, x, y, 0); m = G.foe('skeleton', x + 20, y, { mind: true }); m.cool = 0; await G.until(() => m.atk, 600); check(!!m.atk, 'a skeleton raises its blade', m.ai.state); let ends = [], seized = 0, freed = []; G.hear('seized', e => { seized += e.m === m && e.by === h ? 1 : 0; }); G.hear('freed', e => freed.push(e.why));

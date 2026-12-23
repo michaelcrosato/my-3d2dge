@@ -960,12 +960,19 @@ function WLD_fFungal(L0, x, y, tag) {
   const n = WLD_n(x * .05, y * .05);
   return n < .3 ? C.loam_s : V.id < .4 ? C.loam : V.id < .8 ? C.loam2 : C.loam_s;
 }
+/** where two tracks cross: an iron plate that turns on its middle, both pairs of rails let into it, so a cart leaves it any way there is (48b-hands-b.js, the ore cart) */
+function WLD_turntable(C, x, y) {
+  const lx = Math.abs(((x % 16) + 16) % 16 - 8), ly = Math.abs(((y % 16) + 16) % 16 - 8), d = Math.hypot(lx, ly), rail = Math.abs(lx - 3.5) < .8 || Math.abs(ly - 3.5) < .8;
+  if (d > 8.4) return rail ? C.rail_s : E.hash2(Math.floor(x / 2), Math.floor(y / 2)) < .5 ? C.dirt_s : C.stone_s; if (d > 7.5) return C.sleeper_d;
+  return rail ? (Math.min(lx, ly) < 3 ? C.rail_l : C.rail) : d > 6.7 ? C.rail_s : C.rail_d;
+}
 /** mine: packed earth with flat stones set in it (their shadows on the dirt), stormglass glints; rails where tagged */
 function WLD_fMine(L0, x, y, tag) {
   const C = WLD_P(L0), rn = WLD_rune(L0, x, y, C); if (rn) return rn;
   if (tag === 'bridge') return WLD_bridge(L0, x, y, C, false);
   if (tag === 'rail') {   // sleepers across, two steel rails along, gravel between
-    const along = L0._wrd && L0._wrd[WLD_i(L0, x, y)] === 2, a = along ? y : x, b = along ? x : y, lb = ((b % 16) + 16) % 16, la = ((a % 7) + 7) % 7;
+    const way = L0._wrd ? L0._wrd[WLD_i(L0, x, y)] : 1; if (way === 3) return WLD_turntable(C, x, y);
+    const along = way === 2, a = along ? y : x, b = along ? x : y, lb = ((b % 16) + 16) % 16, la = ((a % 7) + 7) % 7;
     if (Math.abs(lb - 4.5) < .9 || Math.abs(lb - 11.5) < .9) return (lb % 1) < .45 ? C.rail_h : C.rail_s;
     if (la < 2.6 && lb > 1.5 && lb < 14.5) return la < .6 ? C.sleeper_l : la > 2 ? C.sleeper_d : C.sleeper;
     return E.hash2(Math.floor(x / 2), Math.floor(y / 2)) < .5 ? C.dirt_s : C.stone_s;
@@ -1104,6 +1111,7 @@ function WLD_rails(L0, R) {
     }
     if (cells.length > 4 && R.chance(.7)) { const i = cells[R.int(1, cells.length - 2)], x = (i % w + .5) * T16, y = (Math.floor(i / w) + .5) * T16; WLD_deco(L0, 'cart', x, y, { solid: true, alongY }); (L0._wtk || (L0._wtk = [])).push([x, y]); }
   }
+  const at = (i, ax) => m.floorTags[i] === 'rail' && dir[i] === ax, cross = []; for (let i = w; i < dir.length - w; i++) if (dir[i] && (at(i - 1, 1) || at(i + 1, 1)) && (at(i - w, 2) || at(i + w, 2))) cross.push(i); for (const i of cross) dir[i] = 3;   // (1 along x, 2 along y, 3 both: a turntable)
 }
 /** a shallow water channel down the long axis of the bigger rooms (aqueduct), with a curb mask for the floor */
 function WLD_channels(L0, R) {

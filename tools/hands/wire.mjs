@@ -2,12 +2,13 @@
 // page in one round (tools/hub-page.mjs) and the way between them: a client sees the act the host's foe is in, how far it is,
 // never running back, its own words, and lets go of it when the host does; a foe in a hero's hands is in his hands on each copy;
 // what a client's own hero takes is his at once, thrown it flies at once, and it is where the host has it after; what the host
-// did not let him have he has no more a second later; which finisher and which way arrive; a boss's phase has a place of its own.
+// did not let him have he has no more a second later; which finisher and which way arrive, of one he had in hand already too;
+// one act right after another is never shown as the first begun again; a boss's phase has a place of its own.
 import { check, near, done, FILE } from './lib.mjs';
 import { pageRound } from '../hub-page.mjs';
 
 const R = await pageRound({ file: FILE, n: 2, hz: 60, seed: 11, search: '&hubgoal=9', scenario: 'standard' }), [A, B] = R.cells, F = [A, B].map(c => c.copy.page.window.__edFoe);
-for (const f of F) { f.REG.acts.t_lie = { id: 't_lie', rank: 3, noMind: true, noPush: true, shown: 0, show() { this.shown++; }, wear: { rig: (m, u) => ({ down: 1 - u }), blob: (m, u) => ({ squash: -.4 + .4 * u }) } }; f.REG.acts.t_hang = { id: 't_hang', rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true }; }   // (the same kinds on both, before a word of them goes)
+for (const f of F) { f.REG.acts.t_lie = { id: 't_lie', rank: 3, noMind: true, noPush: true, shown: 0, show() { this.shown++; }, wear: { rig: (m, u) => ({ down: 1 - u }), blob: (m, u) => ({ squash: -.4 + .4 * u }) } }; f.REG.acts.t_hang = { id: 't_hang', rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true }; f.REG.acts.t_quick = { id: 't_quick', rank: 6, noMind: true, noPush: true, noFall: true, wear: { rig: (m, u) => ({ down: u }) } }; }   // (the same kinds on both, before a word of them goes)
 await R.start(); const H = A.copy.ed(), C = B.copy.ed(), h1 = H.ED.heroes[0], h2 = H.ED.heroes[1], own = C.ED.heroes[0], ghost = C.ED.heroes[1]; check(H.HUB.isHost && C.ED.net === 'client' && own.pid === h2.pid && ghost.pid === h1.pid, 'two copies of one world', [C.ED.net]);
 let shakes = 0, crashes = 0; { const G0 = C.game, sh = G0.shake; G0.shake = function (...a) { shakes++; return sh.apply(this, a); }; C.BUS.on('crashed', () => { crashes++; }, 'global'); }   // (a crash shakes the picture once: how many a copy has seen)
 let each = null; B.after = () => each && each(); const go = ms => R.C.advance(ms), rest = q => { q.vx = q.vy = 0; };
@@ -36,6 +37,13 @@ const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true
   for (let i = 0; i < 40; i++) { h1.x += 1; await go(50); } check(n > 80 && off < .01 && high > 20 && q.act.by === ghost, 'there it is in the hands of that hero as he stands there', [n, off, high]); h1.act.on = false; await go(1500); check(!q.act === !m.act && (!m.act || m.act.name === 'floored' && q.act.name === 'floored' && q.act.rig.lie === m.act.rig.lie) && q.z < .5, 'let go, it is on the floor on both, and lies the same way', [q.act && q.act.name, q.z]); each = null; m.alive = false; Object.assign(h1, { x, y: y - 20 }); await go(700);
 }
 
+/* ---------- one act right after another: the count slides on while the kind is the old one's still ---------- */
+{
+  const m = born('husk', 12, -20); await go(700); const q = there(m); let bad = [], n = 0; for (let k = 0; k < 6; k++) {
+    carry(h1, m, F[0]); await go(900 + k * 11); const T = []; each = () => T.push([q.act ? q.act.name : '-', q.act ? +q.act.u.toFixed(2) : 0, +q.z.toFixed(1)]); F[0].endFoeAct(m); h1.act = null; F[0].foeAct(m, { name: 't_quick', u: 1 }); await go(500); each = null; F[0].endFoeAct(m); const i = T.findIndex(t => t[0] === 't_quick'); if (i > 0) n++; T.slice(0, Math.max(i, 0)).forEach(t => { if (t[0] === 'held' && t[1] < .99) bad.push(t); }); await go(300); m.x = h1.x; m.y = h1.y + 12; m.z = 0; await go(300); }
+  check(n === 6 && !bad.length, 'held, then something that is far on at once, six times: the other copy never shows it as just seized', [n, bad.slice(0, 4)]); m.alive = false; await go(500);
+}
+
 /* ---------- the client's own hero takes one, walks, throws it ---------- */
 {
   const m = born('husk', 14, 20); await go(900); const q = there(m); check(!!carry(own, q, F[1]) && q.act && !q.act.net, 'the client\'s hero takes hold of one: his at once', F[1].holdNot(q, own)); await go(160); check(!!carry(h2, m, F[0]), 'and on the host, when his word is there', F[0].holdNot(m, h2));
@@ -44,13 +52,23 @@ const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true
   check(gone >= 0 && gone < 3, 'thrown, it flies at once', path.slice(0, 4)); check(jump < 14 && !path.slice(5).some(p => p[3] === 'held'), 'and never back into his hands, nor in jumps', [jump, path.map(p => p[3]).filter((p, i, P) => p !== P[i - 1])]); check(near(q.x, m.x, 2) && near(q.y, m.y, 2) && !q.act && !m.act, 'it lies where the host has it', [q.x - m.x, q.y - m.y]); check(crashes > 0 && shakes === crashes, 'and he has seen its crash once, as it happened to him', [crashes, shakes]); each = null; m.alive = false; await go(600);
 }
 
+{   // one with wings: it flies here too as he throws it
+  const m = born('bat', 14, 20); await go(900); const q = there(m), z = []; carry(own, q, F[1]); await go(160); carry(h2, m, F[0]); await go(700); F[1].flingFoe(q, { ang: 0, speed: 200, up: 80 }); own.act = null; each = () => z.push([q.x, q.z, q.act ? q.act.name : '']); await go(130); check(z.length > 5 && z.at(-1)[0] - z[0][0] > 15 && z.at(-1)[2] === 'thrown', 'a bat thrown by him flies at once', [z[0], z.at(-1)]); each = null; F[0].flingFoe(m, { ang: 0, speed: 200, up: 80 }); h2.act = null; await go(1500); m.alive = false; await go(600);
+}
+
 /* ---------- what the host did not let him have ---------- */
 { const m = born('husk', 14, 20); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; await go(600); check(q.act && !why, 'one the host knows nothing of is his for a moment', why); await go(1200); check(why === 'lost' && (!q.act || q.act.name === 'floored'), 'and then no more', why); own.act = null; m.alive = false; await go(600); }
+{ // two reach for one foe at the same moment: on the host it is the host's hero's, and soon on both
+  const m = born('husk', 0, 0); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; carry(h1, m, F[0]); await go(260); const first = q.act && q.act.by; await go(2200); check(first === own && why === 'lost' && q.act && q.act.net && q.act.by === ghost && m.act.by === h1, 'one that is in another\'s hands on the host is his only for that moment, and then there too', [first === own, why, q.act && q.act.by && q.act.by.pid]); check(Math.hypot(q.x - m.x, q.y - m.y) < 6, 'and is seen where the host has it', [q.x - m.x, q.y - m.y]);
+  own.act = null; h1.act.on = false; await go(1200); m.alive = false; await go(600); }
 
 /* ---------- an execution: which finisher, which way ---------- */
 {
   const m = born('skeleton', 24, 20); m.hp = 5; await go(900); const q = there(m); m.reelT = H.game.time + 9; await go(500); let how = null; const act0 = () => { if (h2.act && h2.act.name === 'execute' && !how) how = h2.act.how; }; A.after = act0; F[1].exeStart(own, q, 'finish', [3, 1.25]); check(q.act && q.act.name === 'finished' && !q.act.net && q.exeBy === own, 'the client\'s hero executes one: it is his there at once', q.act && q.act.name);
   let dead = false; H.BUS.on('execute', e => { if (e.m === m) dead = true; }); await go(2500); check(how && how[0] === 3 && near(how[1], 1.25, .01), 'the host plays that finisher, that way', how); check(dead && !m.alive && !C.ED.foes.includes(q), 'and it falls on both', [dead, m.alive]); A.after = null;
+}
+{   // one he has in his hands on both copies: the host lets him finish it
+  const m = born('skeleton', 14, 20); m.hp = 5; await go(900); const q = there(m); carry(own, q, F[1]); await go(160); carry(h2, m, F[0]); await go(600); let how = null, off = 0; A.after = () => { if (h2.act && h2.act.name === 'execute' && !how) how = h2.act.how; }; F[1].exeStart(own, q, 'finish', [2, .5]); check(q.act && q.act.name === 'finished' && own.act.name === 'execute', 'he finishes the one he has in hand: his at once', q.act && q.act.name); const a = q.act; each = () => { if (q.alive && C.ED.foes.includes(q) && q.act !== a) off++; }; await go(700); check(how && how[0] === 2 && !off, 'and the host does not say no', [how, off, own.act && own.act.name]); each = null; await go(2000); check(!m.alive && !C.ED.foes.includes(q), 'it falls on both', m.alive); A.after = null;
 }
 
 /* ---------- laid flat, slain, out of the floor (30-foe-falls.js, 24d-hero-falls.js) ---------- */

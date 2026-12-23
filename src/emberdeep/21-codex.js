@@ -36,7 +36,7 @@ const CODEX_NUM = {
 	tilt: ["pitch", "roll"], turn: "yaw", shut: "shut", wide: "flare", nod: "nod", look: "look", cock: "tilt", gripL: "gripL", gripR: "gripR",
 	halo: ["halo", "haloSpin", "haloTilt"], leaves: ["leaf", "leafSpin", "leafZ"], palm: "palm", mask: "mask",
 };
-const CODEX_NAMES = new Set([...Object.keys(CODEX_NUM), "hands", "L", "R", "quill", "z", "at", "over", "shake", "shed", "dark", "quick"]);
+const CODEX_NAMES = new Set([...Object.keys(CODEX_NUM), "hands", "L", "R", "quill", "z", "at", "over", "shake", "shed", "dark", "quick", "bound"]);
 class CodexRig {
 	constructor(hero) {
 		this.hero = hero;
@@ -650,7 +650,8 @@ class CodexRig {
 			shake = 0,
 			shakeL = 0, // (its hands tremble as far as the row has them: a blow's do not)
 			shakeR = 0,
-			quick = 1;
+			quick = 1,
+			bound = 0; // (how fast the mask is to the folio: it does not trail behind a blow that both come down in)
 		this.shed = fallen > 0.6 ? 1 : 0;
 		this.dark = 0;
 		// the rest of its moves' rows (own.over), over all it does: the folio, the mask, the halo and the leaves are sprung to
@@ -665,6 +666,7 @@ class CodexRig {
 			if (A.at) { ahead += A.at[0] * w; aside += A.at[1] * w; }
 			this.shed = k(this.shed, "shed");
 			this.dark = k(this.dark, "dark");
+			bound = k(bound, "bound");
 			heels += E.angDiff(0, (o.over || 0) + (A.over || 0)) * w; // (the short way to where a whole number of turns has it: a tumble that ends upright does not unwind)
 			shake = k(shake, "shake");
 			shakeL = lerp(shakeL, shake, m.l);
@@ -709,12 +711,13 @@ class CodexRig {
 		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);
 		// the mask floats over the folio's top edge; fallen, it comes to rest on the floor behind it
 		const seat = this._book([1 + P.mask[0], P.mask[1], 13 + P.mask[2]]),
-			mask = this.spring3(
+			trails = this.spring3(
 				"mask",
 				codexMix(seat, [-13, 3.5 * this.reel, 2.7], fallen),
 				down ? 9 : 20,
 				down ? 0.5 : 0.7,
-			);
+			),
+			mask = bound > 0 ? codexMix(trails, seat, bound * (1 - fallen)) : trails;
 		this.maskAt = mask;
 		this.M = {
 			look: this.spring("look", P.look + B.yaw * 0.5, 12, 0.7),

@@ -232,4 +232,9 @@ console.log('9. a portrait');
   for (const [n, st] of Object.entries({ 'down: 1': { down: 1 }, 'lie back': { down: 1, lie: 'back' }, 'lie left': { down: 1, lie: 'left' }, 'die face': { pose: 'die', dieBy: 'face' }, scramble: { down: 1, lie: 'back', scramble: true }, splat: { splat: 1 } })) { const r = told(st, 1.5), J = cp(r), T = r.mocapTilt; let seen = null; r._pcs = new Map([[40, [none(), none()]]]); r.draw = () => { seen = [r.J.head[2], r.mocapTilt]; }; r.drawPortrait(none().getContext(), 0, 0, 40, { frame: false }); if (!seen || seen[0] < 20 || seen[1] || far(r.J, J) > 0 || r.mocapTilt !== T) off.push(`${n}: the bust's head at ${seen && f1(seen[0])}${seen && seen[1] ? ', turned as he lies' : ''}, he ${far(r.J, J) > 0 ? 'stands up' : 'lies on'}`); }
   check('the bust is upright and shows his face, and drawing it moves nothing of him', !off.length, off.join('; '));
 }
+console.log('10. what he holds, once he lies still');
+{
+  const lies = o => { const r = new E.Humanoid({ seed: 3, ...o }); for (let i = 0; i < 400; i++) r.update(1 / 120, { x: 0, y: 0, z: 0, facing: 0, pose: 'die', dieBy: 'back' }); return r; }, more = (r, n = 40) => { for (let i = 0; i < n; i++) r.update(1 / 120, { x: 0, y: 0, z: 0, facing: 0, pose: 'die', dieBy: 'back' }); return r; };
+  const s = lies({ off: 'shield' }), t = lies({}), had = !!s.tip('L'); s.o.off = null; more(s); t.o.off = 'torch'; more(t); check('a shield taken from one who has long lain still is gone, a torch put into his hand burns', had && s.tip('L') === null && Array.isArray(t.flame()), `${had} ${s.tip('L')} ${t.flame() && t.flame().map(f1)}`);
+}
 console.log(bad.length ? `\nFAILED: ${bad.length} check(s)\n  ` + bad.join('\n  ') : '\nok: down, and up again'); process.exit(bad.length ? 1 : 0);

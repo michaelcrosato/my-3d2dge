@@ -57,7 +57,9 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How an item works (damage, armor, rolls, rarity) | Loot → Item base / Item affix inspectors | `40-loot-core.js`, `41-loot.js` |
 | A legendary power or unique's effect | *Code:* ask Claude | `def('powers', …)` / `def('uniques', …)` in `40-loot-core.js`, `41-loot.js` |
 | More or better loot | Loot → Drops, Rarity luck | `40-loot-core.js` (the kill drop listener, `rollRarity`) |
+| More chests, altars, what a barrel holds | Loot → Treasure | `54-treasure.js` (its placers, `TRS_KINDS`, `TRS_pay`), `54b-altars.js` (`TRS_BOONS`) |
 | Dodge distance, speed or recharge | Hero → Dodge roll | `18-characters.js`, `20-hero.js` |
+| What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
@@ -67,6 +69,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
+| What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -99,6 +102,16 @@ How your character moves, survives and recovers: running, the dodge roll, potion
 | **Letting go of a ledge** (Moves) | Advanced | 0.1× (0× to 0.5×) | Share of maximum life you lose when you let go of a lip (a fresh push away from it) and fall into the dark: you come back to the edge, never slain by it. |
 | **Rope rest** (Moves) | Advanced | 2.5 s (0 to 10) | How long a rope over a gap swings free before you can take it again. Nothing hurts you on it, so a short rest makes it a place to hide. |
 | **Zip line top speed** (Moves) | Advanced | 150 u/s (60 to 300) | The fastest you slide down a line between the spires (you run at about 84). |
+| **Step back** (Step and blade) | Simple | 36 (10 to 90) | How far the hop back takes you (a dodge with the stick let go, away from what you face). It costs a dodge as a roll does. World units; 16 = one tile. |
+| **Ice slide: blow** (Step and blade) | Advanced | 0.9× (0× to 4×) | What a slide along ice (a dodge on it) does to each monster you go through, as a share of a basic cut. |
+| **Opening after a perfect dodge** (Step and blade) | Simple | 1.4 s (0 s to 5 s) | How long whoever struck lies open after a perfect dodge: your basic attack, pressed then, is a lunge at it that breaks its stance. Real seconds, through the slow motion too. 0 turns it off. |
+| **Riposte: blow** (Step and blade) | Advanced | 2.4× (0× to 8×) | What that lunge does to the one it is meant for, as a share of a basic cut. |
+| **Riposte: elites reel at** (Step and blade) | Advanced | 0.5× (0× to 1×) | A monster with a man’s body reels from a riposte and can be finished, whatever life it has left; an elite only at or under this share of its life. |
+| **Rising sweep: blow** (Step and blade) | Advanced | 1.1× (0× to 5×) | What the sweep does that you get up with (a skill pressed while you lie), to everyone round you, as a share of a basic cut. |
+| **Dive: blow** (Step and blade) | Simple | 2.2× (0× to 8×) | What a dive does where you land (a skill pressed on a launch pad’s arc, a rope or a zip line), as a share of a basic cut; half of it to whoever stands further out. |
+| **Sprint** (Step and blade) | Simple | 1.3× (1× to 1.34×) | How much faster you run once you have run clear for a while, with nobody near who knows of you. 1 turns it off. (Not over 1.34: online the correction would let go of you.) |
+| **Sprint after** (Step and blade) | Advanced | 2 s (0 s to 10 s) | How long that clear run is. |
+| **Running cut: blow** (Step and blade) | Advanced | 1.5× (0× to 6×) | What the cut out of a sprint does to each monster you run through, as a share of a basic cut. |
 | **Potion healing** (Potions) | Simple | 0.45× (0.05× to 1×) | Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s. |
 | **Level-up heal** (Potions) | Advanced | 0.35× (0× to 1×) | Share of maximum life restored when you level up (ember always refills). |
 | **Extra potion charges** (Potions) | Advanced | 0 (-2 to +10) | Potions you carry (3 to start). Refilled in town and from potion drops. |
@@ -185,6 +198,17 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Item power growth** (Item power) | Advanced | 1.08× (1× to 1.3×) | Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth). |
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
 | **Gold growth per depth** (Economy) | Advanced | 1.08× (1× to 1.4×) | Gold per pile multiplies by this every depth. |
+| **Treasure amount** (Treasure) | Simple | 1× (0× to 10×) | How much a depth's chests, barrels and pots hold: their items and their gold. |
+| **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
+| **Chests a depth, at least** (Treasure) | Advanced | 1 (0 to 8) | The fewest chests a depth has that hold something. Every other trunk only bursts. |
+| **Chests a depth, at most** (Treasure) | Advanced | 3 (0 to 8) | The most chests a depth has that hold something. |
+| **Share barred with iron** (Treasure) | Advanced | 0.26× (0× to 1×) | How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more. |
+| **Share cursed** (Treasure) | Advanced | 0.22× (0× to 1×) | How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor. |
+| **Share that bites** (Treasure) | Advanced | 0.18× (0× to 1×) | How many are mimics, from depth 3 on. |
+| **Barrels that hold something** (Treasure) | Advanced | 0.26× (0× to 1×) | The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask. |
+| **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
+| **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |
+| **Rest by a camp's fire** (Treasure) | Advanced | 1× (0× to 1×) | Share of your missing life and flasks a camp's fire gives back, once each time you go down. |
 
 ### Progression
 
@@ -209,6 +233,14 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Perfect-dodge slow motion** (Time) | Advanced | 1× (0× to 3×) | How long the world slows after a perfect dodge (rolling through a blow). 0 turns it off. |
 | **Hit stop** (Feel) | Simple | 1× (0× to 4×) | The tiny freeze on a solid hit that sells its weight. 0 turns it off. |
 | **Screen shake strength** (Feel) | Advanced | 1× (0× to 4×) | Scales every screen shake (the Screen shake switch in Graphics still turns it off entirely). |
+| **What a rope bridge bears** (Hands: edges and rails) | Simple | 3.5 (0 to 20) | How much weight a rope bridge holds before it gives: an ordinary monster weighs 1, a knight 2, a brute 3 (you weigh nothing here). Past it the bridge groans for half a second and falls, plank after plank. 0: weight never breaks one. |
+| **Blows to cut a rope bridge** (Hands: edges and rails) | Advanced | 3 (1 to 12) | How many blows at the posts of one end part its ropes, one a swing (a slam or a blast is all of them). Only from that end, and not while you fight somebody beside you. No blade cuts it from out on its planks. |
+| **Fingers on the edge** (Hands: edges and rails) | Simple | 0.5× (0× to 1×) | How often a monster with a person’s body that goes over the side catches the lip with its hands (a champion half as often again). It hangs there, and falls by itself, unless it is a champion or a rare: those climb back. 0: they all fall at once. |
+| **How long it holds on** (Hands: edges and rails) | Advanced | 2 s (0.3 s to 8 s) | Seconds a monster hangs from the lip before it falls, or, a champion or a rare, climbs back up. A stamp on its fingers or any blow in that time sends it down and pays you gold, a roll back and an execution’s life. |
+| **How fast an ore cart runs** (Hands: edges and rails) | Simple | 225 u/s (60 to 420) | The speed a cart gathers on its rails with you in it (your own run is about 90). In a bend it takes little more than half of it. |
+| **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
+| **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
+| **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |

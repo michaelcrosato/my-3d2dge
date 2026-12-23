@@ -133,13 +133,13 @@ const MOV = {
    *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
-    const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
+    const S = MOV_stages(h).find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
   },
-  /** every stage there is (what the character test plays: name, depth, act, secs, steps, holds) */
-  stages: () => MOV_stages()
+  /** every stage there is, with a hero those he has (what the character test plays: name, depth, act, secs, steps, holds) */
+  stages: h => MOV_stages(h)
 };
 /** the stages the rows bring: [{ name, on(s): does state s say the row's word, and the stage's own fields }] */
-const MOV_stages = () => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
+const MOV_stages = h => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).filter(q => !h || !q.has || q.has(h)).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
 /** hero h's action ended, his roll over, at (x, y) at rest facing a, the camera there at once: how a stage begins */
 function MOV_put(h, x, y, a) { if (h.act) endAction(h); h.dodgeT = 0; h.x = x; h.y = y; h.vx = h.vy = 0; if (a !== undefined) h.facing = h.aim = a; game.cam.snap = true; }
 /** is the world point (x, y) over a pit (the void, a chasm's rift): pit-tagged floor with no wall (46-mechanics-a.js's
@@ -220,6 +220,7 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
   if (town && T.sat && near(h.x, h.y, 24)) h.MOV_i0 = h.idleT;   // (seated, a townsperson coming up to him: he gets up and starts over)
   T.sat = false;
   const t = h.idleT - (h.MOV_i0 || 0), env = u => E.ease.inOut(clamp(u * 3.2, 0, 1)) * (1 - E.ease.inOut(clamp(u * 3.2 - 2.2, 0, 1)));   // (17g's: in, held, out)
+  const fire = !town && body && !rs.pose && t > .8 ? TRS_beside(h, t) : null; if (fire) { rs.sit = T.sat = true; rs.fireside = .54 + .2 * Math.sin(t * 1.1); rs.lookAt = [fire.x, fire.y, 6]; return; }   // (a camp's fire at his feet, and a friend who sits by it: 54-treasure.js)
   let glance = null, doze = false;
   if (!rs.pose || (town && rs.pose === 'hips')) {   // (never over the blade check's pose)
     let c = -1, n = 0;
@@ -258,7 +259,7 @@ function MOV_capeFree(o, rs, dt, rig) {
     const fx = Math.cos(rig.facing), fy = Math.sin(rig.facing), seg = (rig.o.cape.seg || 2.4) * rig.o.size;
     for (const ch of [rig.capeL, rig.capeR]) for (let i = 1; i < ch.length; i++) { const n = ch[i], a = ch[0], s = i * seg; n.x = lerp(n.x, a.x - fx * .97 * s, k); n.y = lerp(n.y, a.y - fy * .97 * s, k); n.z = lerp(n.z, Math.max(a.z - .25 * s, rig.z + .5) + .5 * Math.sin(rig.t * 5 - i), k); }
   }
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim || rs.leapIn || rs.fallIn || rs.landIn) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },
@@ -588,7 +589,7 @@ function MOV_kegAt(rig, s, head = 26) {
 /** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
 function MOV_drawKeg(r, x, y, z, v) {
   r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
-  r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z + 16 * (E.style.propSize || 1) * (r.view.zoom || 1) / Math.max(.5, r.view.scale)); px.dot(g, px0, py0 - 1, '#e8d8a0'); px.dot(g, px0 + 1, py0 - 2, '#e8d8a0'); }, { bias: .01 });
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, false); }, { bias: .01 });
 }
 /** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
 function MOV_drawHeld(r, h, a) {
@@ -599,8 +600,8 @@ function MOV_drawHeld(r, h, a) {
 /** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
 function MOV_paintKeg(g, x, y, o) {
   const pr = o.s.toss >= MOV_KEG.out ? null : E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * o.zoom }); if (!pr) return null;
-  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false);
-  return [x0, y0, spr.w, spr.h];
+  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false); KEG_mark(g, Math.round(x), Math.round(y), spr.w, spr.h, false);
+  return [x0, y0 - 4, spr.w, spr.h + 4];
 }
 
 /* ---------- G-3: swimming ---------- */
@@ -791,7 +792,8 @@ function MOV_lip(L0, to, x, y) {
  */
 function MOV_hang(h, to) {
   const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
-  const E0 = MOV_lip(L0, to, h.x, h.y), { nx, ny } = E0, v = game.view, r = h.r || 4.5, face = Math.atan2(-ny, -nx), K = MOV_LIP;
+  const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
+     face = Math.atan2(-ny, -nx), K = MOV_LIP;
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
   MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
@@ -843,26 +845,34 @@ function MOV_hang(h, to) {
 const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
 const MOV_drawZ = (h, view) => {
   if (h.holdZ !== undefined && h.holdK > 0) { const k = h.holdK * h.holdK * (3 - 2 * h.holdK); return h.z + k * (h.holdZ - h.z) * (1 - MOV_tall(view)); }   // (his feet as far under the hold as his figure draws them)
-  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z;
+  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
 };
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
- *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
- *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the
- *  way out over the drop (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own
- *  painting, under the floor, so nothing else would hide him: in any view, however the lip runs */
-function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny) {
+ *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, a rope bridge's plank, or the
+ *  rock hanging under floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor
+ *  downward; wide: how far to either side of him he reaches (a cape, a drawn blade: 32); nx, ny the way out over the drop
+ *  (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own painting, under the
+ *  floor, so nothing else would hide him: in any view, however the lip runs */
+function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny, wide = 32) {
   const L0 = ED.L; if (!L0 || !L0.map || !view.inv) return;
-  const y0 = oy - view.bz * z, w = Math.ceil(32 * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
+  const y0 = oy - view.bz * z, w = Math.ceil(wide * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
   const step = Math.hypot(i[1], i[3]), ux = -i[1] / step, uy = -i[3] / step, gl = -step * view.bz, D = WLD_mass(L0), W = L0.map.w, T = L0.map.T || 16;   // (the way from the camera on the ground, and how far a ray goes along it for each unit it sinks)
+  const g0 = [], decks = HNB_decks(L0, x, y, w / view.scale + 60), Y0 = Math.floor(y0); for (const X of [-w, w + 1]) for (const Y of [Y0, hi]) { const dy = Y + .5 - y0; g0.push([bx + i[0] * X + i[1] * dy, by + i[2] * X + i[3] * dy]); }   // (the corners of the ground his picture looks through)
+  const cl = (k, f, end) => clamp(Math.floor(f(...g0.map(q => q[k])) / T), 0, end - 1), c0 = cl(0, Math.min, W), c1 = cl(0, Math.max, W), r0 = cl(1, Math.min, L0.map.h), r1 = cl(1, Math.max, L0.map.h), cn = c1 - c0 + 1, out = T / 2 * (Math.abs(nx) + Math.abs(ny));
+  const meets = new Uint8Array(cn * (r1 - r0 + 1)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {   // (its cells from which a ray can meet rock that is not his own: mostly none, and no pixel of the others looks for it, as 51-themes.js WLD_reach)
+    const deep = D[r * W + c]; if (!(deep > 0) || ((c + .5) * T - x) * nx + ((r + .5) * T - y) * ny + out <= 4) continue;
+    for (let t = 0, end = Math.min(176, deep * gl + 26); t <= end; t += 6) { const p = Math.floor(((c + .5) * T - ux * t) / T) - c0, q = Math.floor(((r + .5) * T - uy * t) / T) - r0; for (let b = q - 1; b <= q + 1; b++) for (let a = p - 1; a <= p + 1; a++) if (a >= 0 && a < cn && b >= 0 && b <= r1 - r0) meets[b * cn + a] = 1; }
+  }
   const rock = (gx, gy) => {   // (rock across the void from his lip: his own he hangs before)
     const far = (x - gx) * ux + (y - gy) * uy - 4;
     for (let t = 2; t < far; t += 3) { const qx = gx + ux * t, qy = gy + uy * t; if ((qx - x) * nx + (qy - y) * ny > 4 && D[Math.floor(qy / T) * W + Math.floor(qx / T)] > t / gl) return true; }
     return false;
   };
-  for (let Y = Math.floor(y0); Y <= hi; Y++) {
+  let cell = -1, open = false, look = false; for (let Y = Y0; Y <= hi; Y++) {
     let from = null;
     for (let X = -w; X <= w + 1; X++) {
-      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!MOV_pit(L0, gx, gy) || rock(gx, gy));
+      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, cx = Math.floor(gx / T), cy = Math.floor(gy / T), n = cy * W + cx; if (n !== cell) { cell = n; open = HNB_void(L0, cx, cy); look = open && cx >= c0 && cx <= c1 && cy >= r0 && cy <= r1 && meets[(cy - r0) * cn + cx - c0] > 0; }
+      const on = X <= w && (!open || (decks.length > 0 && HNB_planked(L0, gx, gy, decks)) || (look && rock(gx, gy)));
       if (on && from === null) from = X; else if (!on && from !== null) { g.clearRect(Math.round(ox) + from, Y, X - from, 1); from = null; }
     }
   }
@@ -1029,7 +1039,7 @@ function MOV_swing(h, R0) {
   const back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), A = back ? R0.b : R0.a, B = back ? R0.a : R0.b, sg = back ? -1 : 1, ang = R0.ang + (back ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang);
   const G = MOV_grip(h), L1 = R0.H - 2 - G, top = Math.asin(clamp(R0.D / 2 / L1, 0, .95)), z1 = 2 + L1 * (1 - Math.cos(top)), T = .5 + R0.D / 180, x0 = h.x, y0 = h.y, th0 = R0.th; let part = 'reach', t = 0, half = false;
   MOV.applied = true; R0.busy = true; R0.by = h; R0.w = 0; h.vx = h.vy = 0;
-  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true }, dives: () => part === 'swing',   // (a skill pressed on it lets go in a dive: 24b-step-and-blade.js)
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'reach') {
@@ -1068,7 +1078,7 @@ function MOV_ride(h, C) {
   const K = MOV_CABLE, G = MOV_grip(h), s0 = 7, feet = s => MOV_lineZ(C, s) - K.strap - G, x0 = h.x, y0 = h.y, off = C.off, zo = feet(off), Td = Math.sqrt(2 * Math.max(4, zo) / 520), land = off + K.drop; let part = 'hop', t = 0, s = s0, v = 40, spark = 0, lean = 0;
   MOV.applied = true; C.busy = true; C.by = h; h.vx = h.vy = 0;
   const at = d => { h.x = C.a[0] + C.ux * d; h.y = C.a[1] + C.uy * d; };
-  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true }, dives: () => part === 'slide' && h.z > 12,
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'hop') {

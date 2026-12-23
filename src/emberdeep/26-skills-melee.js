@@ -499,7 +499,7 @@ function SKM_bowl(h, ctx, m, o) {
     else { const k = Math.exp(-6 * dt); m.vx *= k; m.vy *= k; if (sp > 60 && Math.random() < dt * 40) P.dust(m.x, m.y, 0, 1, { speed: 20 }); }
     if (o.blaze && Math.random() < dt * 30) P.fire(m.x, m.y, (m.z || 0) + 8, 1, { size: 2.6, speed: 10 });
     // a wall in the way (or a thing as high as it flies): the body is slammed against it
-    const map = ED.L && ED.L.map, ah = (m.r || 5) + 2.5, wall = !!map && sp > 110 && map.heightAt(m.x + Math.cos(fa) * ah, m.y + Math.sin(fa) * ah) > (m.z || 0) + 4, thing = !wall && sp > 110 ? foeThing(m, Math.cos(fa), Math.sin(fa)) : null;
+    const map = ED.L && ED.L.map, ah = (m.r || 5) + 2.5, wall = !!map && sp > 110 && foeWall(m.x + Math.cos(fa) * ah, m.y + Math.sin(fa) * ah, m.z || 0), thing = !wall && sp > 110 ? foeThing(m, Math.cos(fa), Math.sin(fa)) : null;
     if (wall || thing) {
       const was = m.alive;
       foeCrash(m, { into: thing ? 'thing' : 'wall', who: thing, by: h, ang: fa, keep: -.25, own: () => SKM_hit(ctx, m, .6 * o.pow, { kb: 0, ang: fa + Math.PI, el: o.el, stun: .9, nojug: true, lift: false }), hit: () => SKM_hit(ctx, thing, .9 * o.pow, { kb: 60, ang: fa, el: o.el, nojug: true, lift: false }),

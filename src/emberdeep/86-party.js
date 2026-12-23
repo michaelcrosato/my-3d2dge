@@ -75,12 +75,13 @@ function PTY_camera(glide) {
 }
 /** whom the camera holds now, the list written over in place (the engine reads it every step): each standing hero, a
  *  fallen one while his body still fits; with nobody standing, everyone. Points of their own, so a hero in the air lifts
- *  the view as he does alone and one in a pit never sinks it, and two more where part of the screen is not theirs */
+ *  the view as he does alone and one in a pit never sinks it (of a party that falls into a depth the view goes down with
+ *  the first, whom a press has made faster: 58-way-down.js), and two more where part of the screen is not theirs */
 function PTY_look() {
   const F = PTY.frame, v = game.view, S = standing(), at = []; PTY.zoom[1] = Math.max(PTY.zoom[0], OPT.zoom || 1.25);
   if (S.length) { at.push(...S); const R = PTY_room(); for (const f of ED.heroes) if (f.dead) { const b = PTY_box(at.concat(f).map(q => [q.x, q.y])); if (b[0] <= R[0] && b[1] <= R[1]) at.push(f); } } else at.push(...ED.heroes);
   let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const put = (x, y, z) => { const q = F[n] || (F[n] = { x: 0, y: 0, z: 0 }); q.x = x; q.y = y; q.z = z; n++; };
-  for (const h of at) { const z = Math.max(0, h.z || 0) * .7, q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  for (const h of at) { const D = h.act && h.act.drop, z = camUp(h) * (DWN_quick > 0 && D && !D.hurry ? DWN_K.share : 1), q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
   F.length = n;
 }
@@ -96,13 +97,15 @@ const PTY_rides = h => actPlaced(h.act);
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
  *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
- *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  a pit he fell in, he blinks through a wall) he is let go. One on a way of his own is not held, but while that keeps him in one place (he hangs by a lip, he finishes a foe) the
+ *  others are not let go farther from him either. h.PTY_held: seconds he has been held, running down once he is
  *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
 function PTY_leash(dt) {
   if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
   const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
-  if (S.length > 1) {
-    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+  const stay = standing().filter(h => PTY_rides(h) && Math.hypot(h.x - h.PTY_x, h.y - h.PTY_y) < .5).map(h => [h.x, h.y]);
+  if (S.length + stay.length > 1 && S.length) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at.concat(stay)), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l.concat(stay)); return b[0] <= max[0] && b[1] <= max[1]; };
     if (!fits(to)) {
       const cur = at.slice(), left = new Set(S.keys());
       for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)
@@ -140,7 +143,7 @@ game.hook('enter', name => { PTY.apart = 0; if (ED.heroes.length > 1 && (name ==
 BUS.on('draw', ({ r }) => {
   const H = ED.heroes; if (H.length < 2 || UI_bare()) return;
   for (const h of H) {
-    const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud && !r.viewport) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge; a split view's: SPL_friends)
+    if (DWN_gone(h)) continue; const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud && !r.viewport) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge; a split view's: SPL_friends)
     r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
     const on = h.act && h.act.atUse; if (on && on.raise) { const f = on.of, u = clamp(h.act.k, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
   }
@@ -149,7 +152,7 @@ BUS.on('draw', ({ r }) => {
   const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
   r.overlay(g => {
     for (const h of H) {
-      if (!r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
+      if (DWN_gone(h) || !r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
       const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
       if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
         const by = H.find(q => q.act && q.act.atUse && q.act.atUse.raise && q.act.atUse.of === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.k, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)

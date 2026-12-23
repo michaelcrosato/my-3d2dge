@@ -2,8 +2,6 @@
  * HERO CLIPS: motion-captured moments the Wanderer plays on his own rig. The clips are the HERO animation set
  * (src/mocap/sets/hero.js: picked from the Quaternius and Mesh2Motion sets by tools/anim-set.mjs, in the readable
  * format; docs/MOCAP.md; each clip's src names its library), each one a moment his procedural animation had no answer for:
- *   land        Land_Three_Point     he drops in from above (a new depth, the waystone, the first arrival): a three-point
- *                                    landing, one hand on the ground
  *   nod, listen Head Nod,            someone talks to him: he nods, then listens, weight on one leg, a hand on the hip
  *               Idle Listening
  *   wait        Idle_FoldArms_Loop   a shopkeeper serves him: arms folded while he waits
@@ -24,7 +22,6 @@ const HCL = { lib: typeof Mocap !== 'undefined' && window.MOCAP && window.MOCAP.
 // how each moment plays: speed, fade (seconds in and out), mask 'upper' (his legs keep walking), walk (moving does not
 // cut it), hold (the last pose stays), at (clip seconds to start from), next (the moment that follows when this one ends)
 const HCL_MOVES = {
-  land: { clip: 'Land_Three_Point', at: .47, fade: .06, out: .3 },   // (from just before his feet touch: the game drops him)
   nod: { clip: 'Head Nod', next: 'listen' },
   listen: { clip: 'Idle Listening', fade: .3 },
   wait: { clip: 'Idle_FoldArms_Loop', fade: .35 },
@@ -61,11 +58,10 @@ function HCL_step(h, dt) {
   rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
-/** the moments that start from his state: landing, a celebration he has earned */
+/** the moments that start from his state: a celebration he has earned (his landings are 58-way-down.js's, his falls 24d-hero-falls.js's) */
 function HCL_auto(h) {
   const k = h.HCL;
   if (h.dead) return;
-  const a = h.act; if (a && a.arrives && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
   // a boss down or a level gained: celebrated once he stands still and nothing else is playing, if that is within 3 s
   const w = h.HCL_wish;
   if (w && (game.time > w.until)) h.HCL_wish = null;
@@ -76,7 +72,7 @@ function HCL_wishFor(h, id, rank) { if (!h.HCL_wish || h.HCL_wish.rank <= rank) 
 /** what takes the body back: a roll or an action at once; moving or a flinch (unless the clip walks with him) */
 function HCL_cancel(h) {
   const k = h.HCL; if (!k || k.out || k.gal || h.dead) return;
-  if (h.dodgeT > 0 || (h.act && !(k.id === 'land' && h.act.arrives))) return HCL_stop(h, .07);   // (the landing plays out under the drop-in)
+  if (h.dodgeT > 0 || h.act) return HCL_stop(h, .07);
   if (!k.walk && (Math.hypot(h.vx, h.vy) > 20 || h.hurtT > 0)) return HCL_stop(h, HCL_MOVES[k.id].out || .15);
   if ((k.id === 'wait' || k.id === 'nod' || k.id === 'listen') && !HCL_waiting()) HCL_stop(h, .3);
 }
@@ -113,7 +109,7 @@ BUS.on('pickup', e => {
  * words are lines (96-hero-clips.lines.json: clips.<id>.name, clips.<id>.desc), its address the id with dashes
  * (#gallery/poses/open-the-stash) ---- */
 const HCL_GALLERY = [
-  ['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'], ['pick_up', 'pickup'], ['landing', 'land'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
+  ['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'], ['pick_up', 'pickup'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
 ];
 if (HCL.lib) for (const [k, id] of HCL_GALLERY) GAL_POSES.push([TX('clips.' + k + '.name'), { hcl: id }, TX('clips.' + k + '.desc'), k.replace(/_/g, '-')]);   // (as 92-gallery.js's GAL_pose: name, state, caption, address; hcl: this file's own name for it, never the state's clip, which rig.clips plays: src/mocap/mocap.js)
 { const base = galItems;

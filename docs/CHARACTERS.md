@@ -63,7 +63,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `prime(h)` | Fill its own resource for a cast outside real play: the gallery's demos, Tools' unlimited resources and the character test call it (Dan: a ripe brood) |
 | `init(h)` | Fields of its own on every new or loaded hero (Codex: its manuscript pages) |
 | `kit(h)` | Its starting gear, over the shared kit (longsword, tunic, shoes, cape) |
-| `dropIn(h, from)` | Its arrival in a depth (returns an action, see `20-hero.js`) |
+| `dropIn(h, from)` | Its own arrival in town, in the Proving Grounds and as a friend joins (returns an action, see `20-hero.js`); without one, on a knee and a hand. Into a depth its theme lands it (`58-way-down.js`): a Humanoid as the Wanderer; a body of its own by its id in each `def('landings', ...)`, as Codex and Dan. The leap (`leapIn`) takes it right under the floor |
 | `titlePose(t)` | Its rig state over the title screen's 12 s loop |
 | `preview(h, part, t)` | Extra rig state for the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast) |
 | `titleZoom`, `dollHeight` | Framing on the title ([1.05, 1.75]) and on the paper doll (31) |
@@ -143,6 +143,10 @@ The templates show the two common shapes: a melee swing (`swingAction` with an `
 `26-skills-melee.js` and `27-skills-spells.js` hold many more patterns (leaps, channels, novas, summons).
 Give the autopilot what it needs: `tags` (melee, proj, aoe, channel, movement), `kind` (basic, core, mobility, ultimate) and, for a heal, `bot: { heal: .65 }`;
 a skill that spends a resource of the hero's own says when it is worth casting with `bot: { ready: h => h.brood > 1 }`.
+
+The basic attack has two lines more (`src/emberdeep/24b-step-and-blade.js`, DESIGN.md's Hands: the step and the blade). Its cast begins with `const own = STB_basic(h, ctx); if (own) return own;`: the lunge after a perfect dodge
+and the cut out of a sprint (`STB_LUNGES`, `STB_FALLS`: how his body shows the lunge and the blow he comes down with; without an entry the Wanderer's lunge, and a skill that goes off as he lands).
+A chain of three asks `STB_third(h, combo, WAYS)` before each press, `WAYS` his last blow toward the foe and away from it, and goes on by `again: (h, act, ctx) => STB_again(h, act, WAYS, ctx.held)`; one that has no chain counts its strokes (`STB_count`); either way its spec says `third: true`.
 
 ## 6. Reading the checks
 

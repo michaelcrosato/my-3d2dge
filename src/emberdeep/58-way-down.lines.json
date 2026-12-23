@@ -1,0 +1,14 @@
+{
+  "lines": {
+    "gallery.pose.leap_in.name": "The way down",
+    "gallery.pose.leap_in.desc": "He leaps up, turns over and dives into the ring, blade first.",
+    "gallery.pose.landing.name": "Landing",
+    "gallery.pose.landing.desc": "Every theme of the deep lands him its own way."
+  },
+  "notes": {
+    "gallery.pose.leap_in.name": "The name of a pose in the Gallery's Poses reel, in capitals over its caption: the leap into the waystone, the lit ring in the floor that takes the hero down to the next depth. \"The way down\" is what this game calls going from one depth to the next.",
+    "gallery.pose.leap_in.desc": "The caption of \"The way down\" (Gallery, Poses reel). He: the hero, whichever is played. The ring: the waystone's, in the floor.",
+    "gallery.pose.landing.name": "The name of a pose in the Gallery's Poses reel, in capitals over its caption: how the hero comes down as he falls into a depth, on a knee and a hand, into a puffball, down a rope and so on, one after another.",
+    "gallery.pose.landing.desc": "The caption of \"Landing\" (Gallery, Poses reel). A theme of the deep: a kind of place under the town (the crypts, the ruins, the frozen halls, the mines). Him: the hero, whichever is played."
+  }
+}
