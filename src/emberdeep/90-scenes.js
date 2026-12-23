@@ -398,7 +398,7 @@ const townScene = {
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); if (L0.TWL && o.arrive !== 'door' && o.arrive !== 'quarter') TWL_welcome(L0, first, fell); saveGame();   // (mix: the town's song as heard here, muffled in a house; the welcome: 56b-town-life.js)
-    if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); if (L0.TWL && L0.TWL.C) L0.TWL.C.tells = tells; else game.after(4.5, tells); }   // (not over the faces of those who cheer him: once he goes his way, or they have had their moment)
+    if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; const met = L0.TWL && L0.TWL.C; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, met ? 3 : 4); if (met) met.tells = tells; else game.after(4.5, tells); }   // (not over the faces of those who cheer him: once he goes his way, or they have had their moment)
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {

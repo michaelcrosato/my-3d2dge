@@ -108,7 +108,7 @@ function FLS_sign(g, x, y, t, name) {
   });
 }
 /** the press that has just done something may still be held for the wheel, once that is over (a high five: a tap is the five, and a hold is the five and then the wheel) */
-function feelNext(h) { if (MOV.off || h.net || h.bot || !heroKeys(h)) return; const F = FLS_of(h); F.armed = F.next = true; F.t = 0; }
+function feelNext(h) { const K = heroKeys(h); if (MOV.off || h.net || h.bot || !K || K.lastDevice === 'touch') return; const F = FLS_of(h); F.armed = F.next = true; F.t = 0; }   // (a finger's tap is a tap: the bar's button has the wheel)
 /** has this input a hand that points: a mouse of its own */
 const FLS_points = (h, K) => !heroSeat(h) && !!K.mouse && K.lastDevice !== 'gamepad' && (K.lastDevice === 'mouse' || K.mouse.t > 0);
 function FLS_picked(h, F, id) { F.wheel.hide(); F.armed = false; sfx('confirm', { vol: .4 }); if (!feel(h, id)) sfx('bump', { vol: .3 }); }
