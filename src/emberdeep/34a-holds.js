@@ -16,7 +16,7 @@
  *
  * 2. A RIDE: he is up on its shoulders.
  *    THE BUTTON    while it stands dazed, at whatever life, the use button takes him up: a key over its head with an arrow going up, in the green of a ride (HLD_RIDE). When it is on its knees the button is the finisher's as ever, for that is
- *                  what he has fought for and must not become something else under his thumb: a tap fells it. Held on it takes him up instead, by the rule of every use (a tap does it, a hold takes it in hand), and the key's own bar and arrow
+ *                  what he has fought for and must not become something else under his thumb: a tap fells it. Held on it takes him up instead, by the rule of every use (a tap does it, a hold takes it in hand), and the key's own bar, with an arrow in that green,
  *                  show it (23-executions.js). Its body says which it will be before any key does: reeling on its feet, or down on its knees. Not again for S.rests after a ride.
  *    UP THERE      it goes where he leans, at TUNE.ridePace; let be it blunders on, weaving, and shies from an edge. Its own strike at his knees and at nothing: only what flies and what bursts reaches him, half of it, and it shakes him.
  *    IT LASHES OUT every S.every, and at once when he has stabbed it: a dip that shows to which side, and its fist goes through everybody there (TUNE.rideHit), which is the point of being up there. It throws him to the other side: he
@@ -34,9 +34,12 @@
  *      dealDamage(h, { src: b, amount, kb: 0, hold: 'crush' })                                                 // or a blow of your own that takes hold
  *      def('mounts', 'troll', { open: b => ..., onto: 'back', ... })      by its kind (m.kind) or its boss's id. open: may he climb it now. Dazed and reeling are the Brute's; a boss's: its back turned, a knee down, whatever its own act or
  *                                                    pattern says. onto 'neck', 'astride' or 'back', and seat for a beast of a rig of its own: the engine's words
+ *    With no more than the two rows he is held, slammed, climbed, thrown about and thrown (tools/hands/hold-boss.mjs gives the Cinder King both). What is a boss's own way here: a stab hurts and is no end of him, and at an edge he teeters and
+ *    shies. What else his back is worth is his own part's to add: it hears mounted, bucked, thrownOff and leaptOff (on: him), and finds the pair on his act (m.act.pair: way, v, fist, E0).
  *    Its act ends with a phase, its death, its going (endFoeAct), and that ends the pair: nothing else is to be thought of. HLD_ends(p, why) is the one way out of both, and each of the two then has its body back, he on open floor.
  *    A body the game draws through foeFigure (30-monsters-core.js) is drawn as one with him by itself (HLD_one), and what it wears (drawExtra) with the part of it that wears it, if that takes a fifth word: 'head' or 'arms' alone. A boss that
- *    paints itself calls HLD_one(m, g, ox, oy, view) first, and does nothing more where that is true.
+ *    paints itself calls HLD_one(m, g, ox, oy, view) first, and does nothing more where that is true. A dress put on with BOS_wrapRig (36-bosses.js) comes along; what it draws along the blade in his hand (the King's fire) it has to leave
+ *    out while he has somebody in his arms (HLD_whom(m)).
  *    So that it can be ridden in a shared world its record needs one field more: 'HLD_n' in its net list (98-net.js NET_FOE, or its archetype's net).
  *
  * 5. A SHARED WORLD (98-net.js). Both copies play it, each its own, and one of them is asked: the HOLD is told with the blow (a third kind in the hero's NET_hu) and begins on his copy as far through as it is on the host's; there his own
@@ -45,7 +48,7 @@
  *    the act's record: whose it is, and the words of both.
  *
  * Never in it: a random number of the game's, a clock but dt's. The autopilot wriggles, and rides only in a show (HLD_botRides). Codex's and Dan's bodies: 34b-hold-bodies.js. Films: node tools/move-film.mjs holds; tests: tools/hands/hug.mjs,
- * ride.mjs, hold-ends.mjs, hold-wire.mjs; window.__edHold. Private names start with HLD_. Its words are lines (34a-holds.lines.json: holds.*).
+ * ride.mjs, hold-ends.mjs, hold-pressed.mjs, hold-boss.mjs, hold-wire.mjs; window.__edHold. Private names start with HLD_. Its words are lines (34a-holds.lines.json: holds.*).
  * ============================================================================= */
 REG.holds = {}; REG.mounts = {};   // (this part's registries: def('holds', ...), def('mounts', ...))
 /** the colour of a hold, and of nothing else that is warned of in the deep: [its arms on the floor, its light]; and a ride's */

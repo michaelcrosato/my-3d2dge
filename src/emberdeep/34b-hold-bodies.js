@@ -11,9 +11,18 @@ function HLB_heaves(x, s, rig, m) {
   if (s.struggled || x < m.x - .04) { m.t0 = t; m.k0 = 1; } else if (own !== m.n && t - m.t0 > .5) { m.t0 = t; m.k0 = .45; } m.n = own; m.x = x;
   const u = t - m.t0, k = m.k0 * (u < .07 ? u / .07 : Math.max(0, 1 - (u - .07) / .3)); m.w = lerp(m.w, s.wrench ? Math.sign(s.wrench) : own % 2 ? 1 : -1, .25); return [k, m.w];
 }
+/** a Brute with no mind but what is begun with it, d ahead of hero h or wherever there is floor so far off him: for the stages of these moves (MOV.stage 'hug' and 'ride': a new hero's body is tried in them, 18-characters.js) */
+function HLB_brute(h, d) {
+  for (let k = 0; k < 8; k++) {
+    const a = h.facing + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4, x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d; if (!botWalkable(ED.L, x, y)) continue; const m = spawnMonster('brute', x, y, { instant: true, level: 1 }); if (!m) return null;
+    m.noLoot = true; m.cool = 99; m.facing = a; m.arch = Object.assign(Object.create(m.arch), { ai: q => { q.vx *= .8; q.vy *= .8; } }); return m;
+  }
+  return null;
+}
 /* ---------- in its arms ---------- */
 def('moves', 'hugged', { when: s => (s.seized === 'hug' ? Math.max(.001, s.gripLeft === undefined ? 1 : +s.gripLeft) : s.paired === 'bearHug' && s.pairedU > .3 ? 1 : 0), entry: 'seized', state: { seized: 'hug', gripLeft: 1, air: true, hurt: true, z: 12 }, vs: { air: true, hurt: true, z: 12 }, secs: .4,
   gives: 'none', much: () => 1, rate: [18, 10], rank: 9.2, instead: ['hurt', 'air', 'flail'], like: { hurt: true },
+  stage: { name: 'hug', depth: 1, act: 'HLD_held' /* not words */, secs: 4.6, begin(h) { const m = HLB_brute(h, 16); if (!m) return false; m.facing += Math.PI; return !!HLD_takes(h, m, 'hug'); } },
   codex(x, t, s, rig, m) { const [k, w] = HLB_heaves(x, s, rig, m), q = 1 - x, b = STD_sin(rig, 13);   // (pressed shut, its mask thrown up out of the squeeze and its pages with it; at each heave the covers burst a hand's breadth open against its arms)
     return { quick: 2.4, z: 20 + 1.8 * k, at: [1.5 - 1.5 * k, 1.8 * w * k], tilt: [-.1 - .3 * k, (.06 + .34 * k) * w], turn: .3 * w * k, shut: .8 - .62 * k - .22 * q, wide: .5 * k, L: [8 - 3 * k, 5 + 6.5 * k + 1.5 * q, 24.5 + 4 * k], R: [8 - 2 * k, 5 + 6.5 * k + 1.5 * q, 23.5 + 5 * k], quill: [.1 - .5 * k, .5, .85],
       palm: [.85, -.35 + .5 * k, .35], gripL: .1, gripR: .7, mask: [-1.5 - 1.5 * k, 1.5 * w * k, 2.2 + 1.5 * k], nod: -.5 + .25 * k + .05 * b, look: .4 * w, cock: .28 * w, halo: [-1.5 + 5 * k, 3 + 5 * k, -.35], leaves: [-3.5 + 9 * k, 5 + 4 * k, 6 + 3 * k], shake: .22 + .25 * k }; },
@@ -52,6 +61,7 @@ def('moves', 'clings_back', { when: s => (s.hang && (s.seizing === 'back' || s.p
   dan(q0, t, s) { const R = HLB_rides(s), h = +s.hangZ || 28;   // (all four dug in, the belly to it)
     return { z: h - 13.5, at: [-1.5 - 2 * R.b, 5.5 * R.n], tilt: [.32, .4 * R.n], L: [7, 4.6, h - 1, 30, -8], R: [7, 4.6, h - 1, 30, -8], footL: [5.5 - Math.max(0, R.n) * 4, 6 + 5 * Math.max(0, R.n), h - 18], footR: [5.5 - Math.max(0, -R.n) * 4, 6 + 5 * Math.max(0, -R.n), h - 18], heel: -30, knees: [.2, 1, .4], nod: -.35, look: -.4 * R.n, jaw: .55, tail: [3, -6 * R.n, 1.1] }; } });
 def('moves', 'rides_neck', { when: s => (s.seizing === 'neck' || s.seizing === 'astride' || (s.pair === 'mount' && s.seat > 0 && s.seat < 20) ? 1 : 0), entry: 'seizing', state: { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .8, wrench: 1, buck: .5, buckDir: 1.57, z: 20 }, vs: { z: 20 }, secs: .4, gives: 'hand', much: () => 1, rate: [16, 10], rank: 2.4, like: { sit: true },
+  stage: { name: 'ride', depth: 1, act: 'HLD_rides' /* not words */, secs: 7, begin(h) { const m = HLB_brute(h, 22); if (!m) return false; HLD_dazed(m, 9); const p = HLD_ride(h, m); if (p) p.E0.grip = .5; return !!p; } },
   codex(q0, t, s, rig) { const R = HLB_rides(s), low = clamp((.68 - R.g) / .5, 0, 1), k = STD_sin(rig, 9);   // (set down on its nape, the covers half round the neck; a lurch throws it up off that, open, and it flaps from the hand that holds; its grip going it slides down the side)
     return { quick: 2, bound: 1, z: R.x + 10.5 + 5.5 * R.b - 3.5 * low, at: [-2.5 + 2 * R.push - 1.5 * R.b, 5.5 * low * R.w + 4 * R.n + 1.5 * R.lean], tilt: [.12 + .34 * R.push - .35 * R.tp + .55 * R.c - .45 * R.b, .5 * R.lean + 1.05 * R.n + .4 * low * R.w - .5 * R.tb], turn: .3 * R.n, shut: .34 - .7 * R.b - .1 * Math.abs(R.lean), wide: .15 + .6 * R.b,
       R: [2 - 5 * R.b, 12 + 3 * R.b, R.x + 17 + 4 * R.b + .5 * k], quill: [-.45, .5, .75], gripR: 1, nod: .08 - .35 * R.b, look: .25 * R.lean - .3 * R.n, cock: -.45 * R.lean - .4 * R.n, mask: [0, .5 * R.lean, -.5 + 2.5 * R.b], halo: [-.5 + 3 * R.b, 1.5 + 4 * R.b, -.1 - .2 * R.push], leaves: [-1.5 + 6 * R.b, 3 + 4 * R.b, -1 + 2 * R.b], shake: .3 * low * (.5 + .5 * k) }; },
