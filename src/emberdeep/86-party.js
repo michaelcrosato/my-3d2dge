@@ -95,13 +95,15 @@ const PTY_rides = h => actPlaced(h.act);
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
  *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
- *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  a pit he fell in, he blinks through a wall) he is let go. One on a way of his own is not held, but while that keeps him in one place (he hangs by a lip, he finishes a foe) the
+ *  others are not let go farther from him either. h.PTY_held: seconds he has been held, running down once he is
  *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
 function PTY_leash(dt) {
   if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
   const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
-  if (S.length > 1) {
-    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+  const stay = standing().filter(h => PTY_rides(h) && Math.hypot(h.x - h.PTY_x, h.y - h.PTY_y) < .5).map(h => [h.x, h.y]);
+  if (S.length + stay.length > 1 && S.length) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at.concat(stay)), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l.concat(stay)); return b[0] <= max[0] && b[1] <= max[1]; };
     if (!fits(to)) {
       const cur = at.slice(), left = new Set(S.keys());
       for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)
