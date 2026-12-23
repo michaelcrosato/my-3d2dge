@@ -83,6 +83,7 @@ function THR_lift(h, m) {
 const THR_LAID = { hurl: .723, boot: .747 };
 function THR_fling(by, m, o) {
   const far = o.far || THR_reach(m), to = o.to || [m.x + Math.cos(o.ang) * far, m.y + Math.sin(o.ang) * far], hits = {}; for (const k in THR_HITS) hits[k] = Object.assign({}, THR_HITS[k], o.spare ? { life: 0, own: 0 } : null, o.hits && o.hits[k]);
+  if (by.team === 'hero' && !o.ang && Math.hypot(m.x - by.x, m.y - by.y) < 16) { const a0 = Math.atan2(to[1] - by.y, to[0] - by.x), s = (m.y - by.y) * Math.cos(a0) - (m.x - by.x) * Math.sin(a0); m.x += Math.sin(a0) * s * .6; m.y -= Math.cos(a0) * s * .6; }   // (it lay across him: out over his head, not along the wall beside him)
   m.lies = m.build === 'rig' ? { paired: o.pair || 'hurl' } : null; const f0 = m.facing, a = flingFoe(m, { by, to, up: o.up || THR.up, act: 'hurled', spin: 0, hits, pair: o.pair || 'hurl', from: o.from || .3 }); if (!a) return null;
   a.ice = !!m.st.freeze; a.f0 = f0; a.f1 = Math.atan2(to[1] - m.y, to[0] - m.x) + Math.PI; sfxAt('hnd_whoosh', m, { vol: .9 }); return a;
 }
@@ -95,7 +96,9 @@ def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
     return THR_flies().update(dt, m, a);
   },
   land(m, a) {
-    if (!a.down) { const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
+    if (!a.down) {
+      const L0 = ED.L, pad = ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
+      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
     THR_flies().land(m, a);
   },
   struck(hit, m, a) {   // (thrown at him by a foe, his blade meets it: back it goes, and it is his throw now)
@@ -133,7 +136,7 @@ function THR_best(h, m, a, w, far) {
 /** what would answer foe m thrown to `at` by h: { foes, things }: on its way, and about where it comes down */
 function THR_meets(h, m, at) {
   const on = (q, r) => EXE_on(h, { x: at[0], y: at[1] }, q, r) || Math.hypot(q.x - at[0], q.y - at[1]) < r + 14, foes = ED.foes.filter(q => q !== m && q.alive && !(q.spawnT > 0) && !q.untargetable && on(q, q.r + m.r + 2)).slice(0, 9);
-  return { foes, things: ED.L ? ED.L.things.filter(t => !t.dead && !t.hidden && (t.takes || (t.hittable && EXE_TAKES[t.kind])) && on(t, (t.r || 5) + m.r)).slice(0, 6) : [] };
+  return { foes, things: ED.L ? ED.L.things.filter(t => !t.dead && !t.hidden && (t.takes || t.kind === 'MKB_pad' /* not words */ || (t.hittable && EXE_TAKES[t.kind])) && on(t, (t.r || 5) + m.r)).slice(0, 6) : [] };
 }
 // the ring on the floor where it will come down, and one under whoever and whatever would answer: for the player who holds it up
 BUS.on('draw', ({ r }) => {
