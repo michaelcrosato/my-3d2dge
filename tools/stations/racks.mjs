@@ -3,8 +3,8 @@
 //   1. the ring's long rack at its address, for the three heroes
 //   2. run at from eight sides, at his own size, half and double, and sprinted at, the use key on the first frame a thing's prompt shows: it is his within two seconds and a half. From where he cannot get to a
 //      thing (the rake through its shed) nothing is offered
-//   3. a weapon is in the hand that takes it from the moment it is his, and in the hand that hangs it back until it is on its peg: never away at his hip, off its peg from where it stood, and with no leap;
-//      and a blow pressed while his hand is at the peg has it at once
+//   3. a weapon, and what goes on his left arm, is in the hand that takes it from the moment it is his, and in the hand that hangs it back until it is on its peg: never away at his hip or on his back, off its peg from where it stood,
+//      and with no leap; and a blow pressed while his hand is at the peg has it at once
 //   4. the attack button a tenth of a second after the use key, his hand still on its way: the press is not lost, it is the thing's own as soon as it is his
 // Usage: node tools/build.mjs, then node tools/stations/racks.mjs   (or node tools/stations-test.mjs racks). Pictures: check-output/stations/arms-take.png, arms-back.png
 import { station, check, every, done } from './lib.mjs';
@@ -34,6 +34,15 @@ const shed = W.filter(w => w.thing === 'rake' && w.from === 270); check(shed.len
 /** in the page: a rack's weapon taken and hung back, drawn frame by frame: how far his hand is from it, how far its grip and its end go in a frame (in his own frame), and how far from its peg it is as it leaves it or comes to it */
 const inHand = F => {
   const P = F.PG, V = F.E.V3, all = F.PG.make.THINGS, out = [];
+  for (const id of Object.keys(all).filter(id => all[id].off && all[id].rack)) {   // (on his left arm: its grip, a shield's middle, off that hand; by the figure's own drawing of it, whose frame is G, t, f)
+    const D = all[id], O = F.E.Humanoid.offs[D.off], draw = O.draw, thing = () => P.racks[D.rack].things.find(t => t.id === id), t = thing(), dome = O.kind === 'shield'; let got = null; O.draw = function (w) { if (w.rig === F.rig) got = { G: w.G, t: w.t, f: w.f, hand: w.rig.J.handL }; return draw.call(this, w); };
+    for (const way of ['take', 'back']) {
+      const w = { thing: id, way, frames: 0, off: 0, leap: 0, peg: 99, blow: 0 }; let last = null; F.put(t.x + 2, t.y + 15, -Math.PI / 2).tick(10); P.ready(way === 'take' ? 'sword' : id); F.tick(30).press('interact');
+      for (let i = 0; i < 70; i++) { got = null; F.tick(1); if (!thing().his || !got) continue; const end = V.add(got.G, V.mul(dome ? got.f : got.t, dome ? 4 : O.length)), o = F.rig.worldOffset(got.G); w.frames++; w.off = Math.max(w.off, V.len(V.sub(got.hand, got.G)) - (dome ? 3.4 : 0)); if (last) w.leap = Math.max(w.leap, V.len(V.sub(got.G, last[0])), V.len(V.sub(end, last[1]))); last = [got.G, end]; if (way === 'back' || w.frames === 1) w.peg = Math.hypot(F.rig.x + o[0] - t.x, F.rig.y + o[1] - t.y); }
+      out.push(w);
+    }
+    O.draw = draw;
+  }
   for (const id of Object.keys(all).filter(id => all[id].weapon && all[id].rack)) {
     const D = all[id], weapon = F.E.Humanoid.weapons[D.weapon], draw = weapon.draw, thing = () => P.racks[D.rack].things.find(t => t.id === id), t = thing(), peg = [t.x, t.y, t.z + (D.hilt || 0)], long = typeof weapon.length === 'function' ? weapon.length(F.rig) : weapon.length; let got = null;
     weapon.draw = function (w) { if (w.rig === F.rig) got = { grip: w.J.handR, d: w.J.bladeDir, hand: w.rig.J.handR }; return draw.call(this, w); };
@@ -53,7 +62,7 @@ const inHand = F => {
 };
 console.log('3. in his hand');
 const H = await S.visit({}, inHand);
-every(H || [], w => w.frames > 10 && w.off < 1.5, 'a weapon is in the hand that takes it, and in the one that hangs it back');
+every(H || [], w => w.frames > 10 && w.off < 1.5, `a weapon is in the hand that takes it, and in the one that hangs it back, and so is what goes on his left arm: ${[...new Set((H || []).map(w => w.thing))].join(', ')}`);
 every(H || [], w => w.peg < 3 && w.leap < 11, 'off its peg from where it stood and onto it again, with no leap on the way');   // (its end comes round half a turn in a fifth of a second)
 every((H || []).filter(w => w.way === 'take'), w => w.blow < 1, 'and a blow pressed with his hand at the peg has it at once');
 /** in the page: the attack button early, at each thing it does something with (a cut, a press of its own, an aim): when that comes, and with what */

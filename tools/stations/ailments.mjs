@@ -1,16 +1,19 @@
 // The row of the playground (src/emberdeep/93-playground.js, WHAT AILS HIM): fourteen plates, beside each a thing that does something to whoever steps on it, a stone face and a perch between
 // them; the ailments are the engine's (section 28: tools/ailments-test.mjs holds their figures and their rules). What this holds, a line a case, each on a page of its own:
 //   1. the addresses of all sixteen, for the three heroes: the reset point, the sign, the how-to
-//   2. a foot on a plate, and who stays on it has what is to be had there, a while after the foot and not at once; none of it costs a heart, and all of it is over by itself or by what the sign says
+//   2. a foot on a plate, and who stays on it has what is to be had there, a while after the foot and not at once; none of it costs a heart, and all of it is over by itself or by what the sign says. And so has who comes along the
+//      row from either side and stops on it, whichever way he then faces
 //   3. who runs across a plate that winds up is past it
-//   4. how he gets out, plate by plate, each beside the same plate with nothing done: the sword put away, a turned back, presses, the stick from side to side, the wheel, a cut, standing still, the fire
+//   4. how he gets out, plate by plate, each beside the same plate with nothing done: the sword put away, a turned back, presses, the stick from side to side, the wheel, a cut, standing still, the fire. A cut made on a plate has its
+//      thing from wherever on the plate he stands and whichever way he came. The magnet has him by his blade's end, or his gun's, and by nothing that is no steel; in the mire his legs are gone where they go in. And what a sign says it
+//      says to a phone too
 //   5. the stone face has whoever moves while its eyes are open and nobody who stands; the perch's sack has him tottering, the stick away from the drop saves him and none lets him fall; ducked, it goes over him
 //   6. while a thing has his hands, or a spell, he cuts nothing, rolls nowhere and is offered nothing; a reset takes all of it off him, and none of it is there in the version as it is in the game
 // Usage: node tools/build.mjs, then node tools/stations/ailments.mjs   (or node tools/stations-test.mjs ailments)
 import { station, check, every, done, HEROES, secs } from './lib.mjs';
 
 const PLATES = [['coil', 'shocked'], ['lamp', 'blinded'], ['magnet', 'lifted'], ['bell', 'deafened'], ['scarecrow', 'afraid'], ['web', 'stuck'], ['whirl', 'dizzy'], ['vent', 'frozen'], ['mire', 'pgMired'], ['mushroom', 'sick'], ['gas', 'coughing'], ['toadstools', 'pgSpell'], ['spring', 'wet'], ['fire', 'hot']];
-const S = Object.fromEntries([...PLATES.map(p => p[0]), 'stare', 'perch'].map(id => [id, station(id)]));
+const S = Object.fromEntries([...PLATES.map(p => p[0]), 'stare', 'perch'].map(id => [id, station(id)])), HUNG = (id, name, hero = 'wanderer') => (id === 'magnet' && hero === 'wanderer' ? 'pgHung' : name);   // (a person hangs by what he holds, the others are lifted)
 
 console.log('1. the addresses'); for (const id in S) await S[id].stands();
 
@@ -21,13 +24,15 @@ const stay = (F, [id, name, over]) => {
   if (over.run) { F.put(p.x - 60, p.y, 0).tick(4).zero(); F.go(1, 0).tick(80).go().tick(30); } else { F.put(p.x + 1, p.y + 1, -Math.PI / 2).zero(); F.tick(Math.round(60 * over.secs)); } seen();
   return { id, on, off, had: [...had], z, words: F.words, x: h.x - p.x, hearts: F.PG.inYard.hp && F.PG.inYard.hp.n, now: h.ailing && h.ailing.name };
 };
-const R = (await Promise.all(HEROES.map(async hero => (await Promise.all(PLATES.map(([id, name], i) => S[id].visit({ hero }, stay, [id, name, { n: i + 1, secs: 2.2 }])))).map(r => Object.assign({ hero }, r))))).flat();
+const R = (await Promise.all(HEROES.map(async hero => (await Promise.all(PLATES.map(([id, name], i) => S[id].visit({ hero }, stay, [id, HUNG(id, name, hero), { n: i + 1, secs: 2.2 }])))).map(r => Object.assign({ hero }, r))))).flat();
 every(R, r => r.on > .2 && r.on < 1.6, 'who stays on a plate has what its thing gives, and not at once: ' + R.slice(0, 14).map(r => r.id + ' ' + secs(r.on)).join(', '));
 every(R, r => r.words.length > 0, 'and a word for it rises');
 every(R, r => r.hearts === undefined || r.hearts === 3, 'none costs a heart');
+const ALONG = await Promise.all(PLATES.flatMap(([id, name], i) => [1, -1].map(way => S[id].visit({}, (F, [id, name, n, way]) => { const p = F.PG.ground('row').plates[n], h = F.h; F.put(p.x - 38 * way, p.y, way > 0 ? 0 : Math.PI).tick(6); F.go(way, 0); F.until(() => Math.abs(h.x - p.x) < 4, 3); F.go(); return { id, way, on: F.until(() => h.ails(name) > 0, 2.4) }; }, [id, HUNG(id, name), i, way]))));
+every(ALONG, r => r && r.on >= 0, 'and who comes along the row, from the west or the east, and stops on it has it as well');
 
-console.log('3. run over'); const O = await Promise.all(PLATES.map(([id, name], i) => S[id].visit({}, stay, [id, name, { n: i + 1, run: true }])));
-every(O.filter(r => !['lamp', 'gas'].includes(r.id)), r => r.on < 0, 'who runs across is past it');
+console.log('3. run over'); const O = await Promise.all(PLATES.map(([id, name], i) => S[id].visit({}, stay, [id, HUNG(id, name), { n: i + 1, run: true }])));
+every(O, r => r.on < 0, 'who runs across is past it');
 every(O, r => r.x > 40, 'and none of them stops him');
 
 console.log('4. how he gets out');
@@ -39,7 +44,7 @@ async function outOf(id, n, name, way, arg, need, what) {
 }
 const mash = (F, h, k) => { for (let i = 0; i < 90 && h.ails(k[0]) > 0; i++) { F.press(k[1 + i % (k.length - 1)]).tick(7); } }, rock = (F, h, k) => { for (let i = 0; i < 60 && h.ails(k) > 0; i++) { F.go(i & 1 ? -1 : 1, 0).tick(8); } F.go(); };
 await outOf('lamp', 2, 'blinded', (F, h) => { F.go(0, 1).tick(14).go(); }, 0, (b, a) => b < 1.1 && a > 5, 'the lamp: his back to it');
-await outOf('magnet', 3, 'lifted', (F, h) => { F.tick(20); F.press('slot3'); }, 0, (b, a, r) => b < .8 && a > 2, 'the magnet: the sword put away, and he drops');
+await outOf('magnet', 3, 'pgHung', (F, h) => { F.tick(20); F.press('slot3'); }, 0, (b, a, r) => b < .8 && a > 2, 'the magnet: the sword put away, and he drops');
 await outOf('web', 6, 'stuck', mash, ['stuck', 'jump', 'attack'], (b, a) => b < 2 && a > 5, 'the web: any button, again and again');
 await outOf('web', 6, 'stuck', rock, 'stuck', (b, a) => b < 2.4 && a > 5, 'the web: the stick from side to side');
 await outOf('whirl', 7, 'dizzy', mash, ['dizzy', 'jump'], (b, a) => b < 2 && a > 2.2, 'the whirligig: any button brings him round');
@@ -59,6 +64,20 @@ await outOf('toadstools', 12, 'pgSpell', mash, ['pgSpell', 'jump', 'attack'], (b
     S.fire.visit({}, F => { const p = F.PG.ground('row').plates[13], h = F.h; h.ail('cold', { time: 20 }); h.ail('wet', { time: 20 }); F.put(p.x, p.y - 30, -Math.PI / 2).tick(6); const at = F.walk(p.thing, () => F.prompt === 'warm_hands', 3); F.press('interact'); const on = F.until(() => F.act === 'warm', 2), off = F.until(() => !h.ails('cold') && !h.ails('wet'), 4), up = F.prompt; F.press('interact'); return { at, on, off, up, over: F.until(() => !F.act, 2) }; })]);
   check(gas && gas.on > 0 && gas.at >= 0 && gas.shut > 0 && gas.coughs === 0, 'the gas: the wheel on its pipe shuts it, and the plate is clear', gas); check(wet && wet.on > 0 && wet.off > 0 && wet.off < 3.4 && !wet.cold, `the spring: standing still he shakes himself dry (${secs(wet && wet.off)})`, wet); check(dry && dry.wet > 0 && dry.c > 0, 'and running about he stays wet, and gets cold', dry);
   check(warm && warm.at >= 0 && warm.on >= 0 && warm.off > 0 && warm.up === 'stand' && warm.over >= 0, `the fire: his hands held to it, the cold and the wet are gone in ${secs(warm && warm.off)}, and a press gets him up`, warm);
+}
+
+{
+  const spots = [[0, 0], [0, 12], [0, -10], [11, 4], [-11, 4]], CUT = await Promise.all([['scarecrow', 4, 'afraid'], ['web', 5, 'stuck']].flatMap(([id, n, name]) => spots.flatMap(([x, y]) => [0, 180, 90].map(face => S[id].visit({}, (F, [id, n, name, x, y, face]) => { const p = F.PG.ground('row').plates[n], h = F.h; F.put(p.x + x, p.y + y, face * Math.PI / 180); F.until(() => F.PG.ground('row')[id].k > 0, 1); F.tick(5).press('attack'); let had = 0; const off = F.watch(() => { if (h.ails(name) > 0) had++; }); F.tick(70); off(); return { id, x, y, face, had, off: F.off(h, [...p.thing, 0]) }; }, [id, n, name, x, y, face])))));
+  every(CUT, c => c && !c.had && c.off > 18 && c.off < 34, 'a cut has the scarecrow, and the web, from anywhere on the plate and with his face or his back to it; and he ends up before it, not past it');
+  const HELD = ['sword', 'blades', 'shield', 'torch', 'longgun', 'crossbow'], M = await S.magnet.visit({}, (F, HELD) => { const p = F.PG.ground('row').plates[2], out = []; for (const id of [...HELD, 'club', 'staff', 'bow', 'ball', 'rake', 'bell', 'away']) { F.h.ail(null); F.spot('magnet').tick(100); F.PG.ready(id); F.tick(30); F.put(p.x, p.y, 0); const on = F.until(() => F.h.ailing, 1), t = (F.tick(40), F.h.ailing && F.rig.tip()); out.push({ id, on, name: F.h.ailing && F.h.ailing.name, off: t ? F.off(t, [p.x, p.y, 46.5]) : null, up: F.h.z }); } return out; }, HELD);
+  every((M || []).slice(0, 6), m => m.name === 'pgHung' && m.off < (m.id === 'blades' ? 5 : 2.5) && m.up > 3, 'the magnet has him by the end of what steel he holds, off the ground: ' + HELD.join(', ')); every((M || []).slice(6), m => m.on < 0, 'and has no hold on a club, a staff, a bow, a ball, a rake, a bell or an empty hand');
+  const MUD = await Promise.all(['iso', 'threequarter', 'topdown', 'brawler'].map(view => S.mire.visit({ view }, (F, view) => {   // (each foot, where it would be seen under the mud, is the pool's own colour)
+    const p = F.PG.ground('row').plates[8]; F.quiet(); F.put(p.x, p.y, -Math.PI / 2); F.until(() => F.h.ails('pgMired') > 0, 2); F.tick(30); const sunk = F.rig.J && F.h.rigState ? 1 + 7 * F.h.ails('pgMired') : 0, c = F.game.screen.buf.getContext('2d'), at = q => Array.from(c.getImageData(Math.round(q[0]), Math.round(q[1]), 1, 1).data).slice(0, 3), mud = at(F.px([p.x + (view === 'iso' ? 8 : 12), p.y + (view === 'iso' ? -8 : 1), 0]));
+    return { view, mud, feet: ['L', 'R'].map(s => { const f = F.foot(s); return at(F.px([f[0], f[1], f[2] - sunk], F.h)); }) };
+  }, view)));
+  every(MUD, m => m && m.feet.every(f => f.every((v, i) => Math.abs(v - m.mud[i]) < 14)), 'in the mire his feet are not to be seen, in any view');
+  const LINES = await S.magnet.visit({}, F => { const ids = F.PG.stations.map(s => s.id).filter(id => F.PG.howto(id).length), keys = ids.map(id => F.PG.howto(id).length); F.I.lastDevice = 'touch'; return ids.map((id, i) => ({ id, keys: keys[i], touch: F.PG.howto(id).length })); });
+  every(LINES || [], l => l.touch >= l.keys, 'no station says less on a phone than at the keys');
 }
 
 console.log('5. the stone face, and the perch');

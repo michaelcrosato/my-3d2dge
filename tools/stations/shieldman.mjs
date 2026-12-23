@@ -3,8 +3,8 @@
 //   1. the two addresses, for the three heroes
 //   2. taken off the rack a thing is on his left arm with his sword in his right, whatever he does, and gone from there with the next thing he readies; each has a guard and a chain of cuts of its own
 //   3. a cut glances off the shieldman's shield and is thrown back, and cuts enough in a row wear his guard down
-//   4. a blow from behind his own guard opens him at once, with each of the three; open, three cuts floor him; he gets up and fights on
-//   5. a parry opens him, and so does a cut as he winds up; guarded, his blow is stopped, and a guard that is only held is worn down in the end, a shield's last
+//   4. a blow from behind his own guard opens him at once, with each of the three; open, three cuts floor him, from where the hero stood and struck, too; he gets up and fights on
+//   5. whoever stands at his sign to read it he only watches, his shield up; who steps up to him, raises a guard or cuts has a fight. A parry opens him, and so does a cut as he winds up; guarded, his blow is stopped, and a guard that is only held is worn down in the end, a shield's last
 //   6. sprinting behind the shield he bowls over whom he meets: the shieldman, the street's partner; and a wall stops him
 //   7. the street's partner reels off a blow from behind the guard, as off a parry
 //   8. the fire sets a straw man alight: he burns, stands a bare post, and is there again; the sword sets nothing alight
@@ -37,9 +37,15 @@ console.log('4. from behind his own guard');
 const B = await fight({}, `F.hold('pull').tick(16).press('attack'); const open = F.until(() => s().open, 1.2); F.tick(4).hold('pull', false); const g0 = s(), down = floor(6), up = F.until(() => !s().down, 6), again = F.until(() => s().phase === 'wind', 5); return { id, open, opened: g0.opened, blind: g0.blind, down, landed: s().landed, up, again };`, ...ARMS);
 every(B, b => b && b.open > 0 && b.open < .5 && b.opened === 1, `the attack button opens him at once: ${B.map(b => b && b.id + ' ' + secs(b.open)).join(', ')}`); check(B[2] && B[2].blind && !(B[0] && B[0].blind), 'the torch by the fire in his eyes', B.map(b => b && b.blind));
 every(B, b => b && b.down > 0 && b.landed === 3, 'open, three cuts floor him'); every(B, b => b && b.up > 0 && b.again > 0, 'and he gets up, and fights on');
+const STOOD = await Promise.all(ARMS.flatMap(id => [18, 22, 26].map(gap => S.visit({}, (F, [id, gap]) => { const s = () => F.PG.ground('ring').shieldman; F.PG.ready(id); F.tick(20); F.spot('shieldman').tick(2); F.put(s().x - gap, s().y, 0).tick(4); F.hold('pull').tick(12).press('attack'); const open = F.until(() => s().open, 1), x = F.h.x; F.hold('pull', false).tick(14); for (let i = 0; i < 5 && !s().floored; i++) F.press('attack').tick(17); return { id, gap, open, landed: s().landed, floored: s().floored }; }, [id, gap]))));
+every(STOOD, b => b && b.open >= 0 && b.landed === 3 && b.floored === 1, 'and with the stick left alone: he is thrown back no further than three cuts reach');
 const none = (await fight({}, `F.hold('pull').tick(16).press('attack').tick(40); return { opened: s().opened, busy: F.PG.inYard.blade.busy };`, 'sword'))[0]; check(none && !none.opened, 'with the sword alone there is no such blow', none);
 
 console.log('5. his blows');
+const READ = await S.visits(HEROES.map(hero => [{ hero, into: .3 }, F => { const s = () => F.PG.ground('ring').shieldman, at = [F.h.x, F.h.y], seen = new Set(), signs = new Set(); let shield = 0; const off = F.watch(() => { seen.add(s().phase); signs.add(F.PG.station); if (s().on) shield++; }); F.tick(840); off(); return { hits: s().hits, moved: F.off(at, F.h), struck: [...seen].some(Boolean), signs: [...signs], fights: shield }; }]));
+every(READ, r => r && !r.hits && r.moved < 1 && !r.struck && !r.fights && r.signs.join() === 'shieldman', 'fourteen seconds at his address he strikes at nobody, and every line of his sign has its turn');
+const DARE = await S.visits([(F => { const s = () => F.PG.ground('ring').shieldman; F.go(1, 0); F.until(() => s().x - F.h.x < 28, 2); F.go(); return F.until(() => s().phase === 'wind', 4); }), (F => { F.hold('pull'); return F.until(() => F.PG.ground('ring').shieldman.phase === 'wind', 5); }), (F => { F.press('attack'); return F.until(() => F.PG.ground('ring').shieldman.phase === 'wind', 5); })].map(f => [{}, f]));
+every(DARE, d => d > 0, `who steps up to him, raises his guard, or swings his blade has him strike (${DARE.map(secs).join(', ')})`);
 const P = await fight({}, `const lit = F.until(() => s().flash > 0, 5); F.tick(9).hold('pull'); const open = F.until(() => s().open, 1); F.tick(6).hold('pull', false); return { lit, open, parried: s().parried, hits: s().hits, down: floor(6) };`, 'sword', 'shield');
 every(P, p => p && p.lit >= 0 && p.open >= 0 && p.parried === 1 && !p.hits && p.down > 0, 'the block button as his blade flashes is a parry: he stands open, and is floored');
 const E0 = (await fight({}, `F.until(() => s().phase === 'wind', 5); F.tick(4).press('attack'); const open = F.until(() => s().open, .6); return { open, hits: s().hits };`, 'sword'))[0]; check(E0 && E0.open >= 0 && !E0.hits, 'struck as he winds up he is open too', E0);
