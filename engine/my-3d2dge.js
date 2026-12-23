@@ -13442,7 +13442,7 @@ Object.assign(Platformer.prototype, {
  *                   this step (dust, a scrape)
  *      operate(thing, o), canOperate, reach(at, o), rap(door, o), operating   (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate... In the way itself (y 0) it is worked from its side, on the wall behind (y -8 or so,
  *                   facing: Math.PI / 2) from before it. A DOOR across the way hangs 8 behind: level.fixture('door', x, -8, z, { facing: Math.PI }): shut, its edge is seen, and open its face; worked at a run it opens before him, and
- *                   one that is told of him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more: for the last .2 s he comes at it low behind that shoulder (the state's charging:
+ *                   one that is told of him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more: for the last .14 s he comes at it low behind that shoulder (the state's charging:
  *                   27), and it gives as that is there. One in the wall behind, its middle at x: level.fixture('door', x - 8, -9, z, { facing: Math.PI / 2 }). The heavy things (34) too, at y 0 and facing Math.PI: a pillar brought down, a table thrown over to duck behind, a gate borne up, a boulder or a cask rolled (off an edge it falls and rolls on, down a slope it
  *                   runs away), a handcart pushed and pulled (facing: its front's way): operate(it) at every step the button is held. These last go as the stick says: none, and he stands to it; turned back, he comes round between the cart's
  *                   shafts and pulls it, and goes round a ball, behind it or before it, wherever there is room, to push it from its other side (it keeps to its line). A jump lets go
@@ -13452,7 +13452,7 @@ Object.assign(Platformer.prototype, {
  *      guard: true  (19x) held by block (guardButton names another action), or an intent's block: guarding, blocked, parried, guardMax, guardLeft, guardBroken, guardPose. It goes on facing what it faced, at guardPace (.5)
  *    WALLS, EDGES, THE AIR
  *      climbAny: true   it holds on to a wall it falls along with the stick into it, as soon as its hands have it (wallCling, which it needs not say), and there up and down take it hand over hand at climbSpeed (34), over the top where there is room
- *                   to stand, and down to the floor. Only the level's own walls: its end, which stops it, has nothing to hold on to
+ *                   to stand, and down to the floor. Only the level's own walls: its end, which stops it, has nothing to hold on to.
  *                   A jump with up held is a leap up it (24), any other leaps off, as ever. With staminaMax it tires: tire: { climb: 9 (a second; a quarter of it hanging on), climbJump: 14 }, back at staminaRegen (35 a second) on its feet; at
  *                   nothing left (exhausted) it lets go, and holds on again at a third
  *      ledge: { lower: true }   down pressed at a brink turns it about and lets it down to hang from the lip (.43 s), and held as it creeps off one, it swings round on its belly and slides over (.38 s): up climbs back, down lets go. Not where the drop is
@@ -13703,8 +13703,8 @@ Object.assign(Platformer.prototype, {
   },
   // would it be in a wall, or in a box, there (its feet at z, h tall)?
   _vbWall(x, z, h = this.h) { const w = this.w - .02; return _solidIn(this._gbLv, { x, z, w, h }) || this._vbRest(null).some(s => !s.oneway && s.solid !== false && Math.abs(s.x - x) * 2 < s.w + w && z < s.z + s.h - .01 && s.z < z + h - .01); },
-  // a door it runs at, that is about to burst before it (a fixture's update asks: section 24): how near that is when it gives, seen from the side: as far as its shoulder is ahead of it in the picture of a charge (section 27's charging), which it has from .2 s before that until it is
-  // through (_bsT)
+  // a door it runs at, that is about to burst before it (a fixture's update asks: section 24): how near that is when it gives, seen from the side: as far as its shoulder is ahead of it in the picture of a charge (section 27's charging), which it has from .14 s before that until it is
+  // through (_bsT; but where its hand is on the way to the latch, that is what is seen)
   _vbGives(sp, dt) { return 13 * (this._su || 1) + 1 + sp * dt; },
   // is it in what is placed there, by how much along the way: [the box, how far]; null: it is clear of that. (s: one of the solids about it)
   _vbInOf(s, y = this.y) { const B = nearOf(s, this.x, this.w) ? boxOf(s, y) : null, d = B ? (B.w + this.w) / 2 - Math.abs(B.x - this.x) : 0; return d > .01 && this.z < B.z + B.h - .01 && B.z < this.z + this.h - .01 ? [B, d] : null; },
@@ -13784,7 +13784,7 @@ Object.assign(Platformer.prototype, {
     const R = this._vbR; if (R && ((R[0] += R[1] * dt * (this.onGround ? 1.6 : 1)) >= 1 || this._vbHeld() || this.action || this.gliding)) this._vbR = null;   // (a roll that went out over an edge: round once, and on its feet)
     this._vbLand(z0, g0); if (this._shL && this._shL.length && pm) this._vbFalls(dt); if (this._doings.length) ground(this, '_doStep', dt); if (this._opA) ground(this, '_opStep', dt);
     if (this.stumble) ground(this, '_stPost', M, [v0, 0]); if ((this.kneeling || this.working || this.leaning) && !this._kwOk) ground(this, '_kwOut'); if (this.dragging && !this._dgOk) ground(this, '_dgOff'); if (this.facingTo && !this._ftOk) ground(this, '_ftEnd');
-    if (this._bsT > 0 && (this.stun > 0 || !this.onGround || this.action || (this._bsT -= dt) <= 0)) this._bsT = 0; if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this._bpT > 0) ground(this, '_bpEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
+    if (this._bsT > 0 && (this.stun > 0 || !this.onGround || this.action || this.operating || (this._bsT -= dt) <= 0)) this._bsT = 0; if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this._bpT > 0) ground(this, '_bpEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
     if (pm && g0 && !this.onGround && !this.jumped && this.vz <= 0 && down && free && Math.abs(this.vx) <= this.run * .6 && this.ledge && this.ledge.lower && !this._vbHeld()) this._vbLower(Math.sign(this.vx), z0);
     // its own depth, and its own side, once nothing has it
     const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { const y = this.y; this.vy = clamp((y0 - y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } if (pm && this._vbInto(y)) { this.y = y; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
@@ -26655,9 +26655,9 @@ class Fixture {
     if (this.way === 'swing' && bodies && !this.locked && !this.light && this.to === 0 && this.at < .05) for (const b of bodies) {   // (a shoulder at a sprint bursts one that is shut and not locked)
       if (!b || !b.onGround || !b.sprinting) continue;
       const sp = Math.hypot(b.vx || 0, b.vy || 0), q = this._from(b), s = this.solid, face = q[1] < 0 ? -1 : 1, len = (typeof this.hand === 'function' ? this.hand(0) : this.hand || [16])[0] + 2;
-      const off = Math.abs(q[1]) * this._k(), at = b._vbGives ? b._vbGives(sp, dt) : (b.r || 5) + 2 + sp * .06; if (sp < OP_BARGE || q[0] < -1 || q[0] > len + 1 || off > at + (b._vbGives ? .2 * sp : 0) || -face * (b.vy * s.c - b.vx * s.s) < .6 * sp) continue;   // (at it, and running into its face. A side view's body is seen to come at it: section 37)
+      const off = Math.abs(q[1]) * this._k(), at = b._vbGives ? b._vbGives(sp, dt) : (b.r || 5) + 2 + sp * .06; if (sp < OP_BARGE || q[0] < -1 || q[0] > len + 1 || off > at + (b._vbGives ? .14 * sp : 0) || -face * (b.vy * s.c - b.vx * s.s) < .6 * sp) continue;   // (at it, and running into its face. A side view's body is seen to come at it: section 37)
       const sw = this.opens ? (this.opens < 0 ? -1 : 1) : -face; if (sw === face) continue;   // (one that opens toward him alone stops him, as a wall would)
-      if (b._vbGives) { b._bsT = .17; if (off > at) continue; }
+      if (b._vbGives) { if (b.operating !== this) b._bsT = .17; if (off > at) continue; }
       this.swung = sw; this.to = 1; this._v = OP_BURST; this.worked = this.barged = true; this.by = b;
       if (b._bpRig && !b._vbGives) { b.bumping = E.nearHand(b, E.pointOn(s, this._own(0))); b._bpT = b.bumpTime === undefined ? .2 : +b.bumpTime; b._bpW = this; }   // (and he turns a shoulder in, as past someone he bumps: section 19t)
     }
