@@ -141,9 +141,9 @@ function OPN_second(L0, R) {
 }
 /** the giant's own word on a blow: the first that would leave it less than half its life leaves it that, and it reels on its feet as soon as it stands on them (OPN_reels), long enough to be climbed (34a-holds.js, where there is one: the
  *  act 'dazed'). A wall that dazes it is a matter of luck, and half of those who fight it have it down before it has run into one. Not once somebody has been up on it */
-function OPN_half(hit, amt) { const least = this.maxHp * .5; if (this.OPN_reeled || !REG.foeActs.dazed || this.hp - amt > least || (hit.tags || []).includes('execute')) return amt; this.OPN_due = true; return Math.max(0, this.hp - least); }
+function OPN_half(hit, amt) { const least = this.maxHp * .5; if (this.OPN_reeled || !REG.foeActs.dazed || this.hp - amt > least || (hit.tags || []).includes('execute')) return amt; this.OPN_low = true; return Math.max(0, this.hp - least); }
 function OPN_reels(B) {
-  const a = B.act; if (B.OPN_reeled || !B.alive) return; if (a && a.name === 'ridden' /* not words */) { B.OPN_reeled = true; return; } if (!B.OPN_due || B.air || (a && (a.rank >= 4 || a.name === 'floored'))) return;
+  const a = B.act; if (B.OPN_reeled || !B.alive) return; if (a && a.name === 'ridden' /* not words */) { B.OPN_reeled = true; return; } if (!B.OPN_low || B.air || (a && (a.rank >= 4 || a.name === 'floored'))) return;
   B.OPN_reeled = true; foeAct(B, { name: 'dazed' /* not words */, dur: OPN.reels });
 }
 /** is hero h, in one of the two, in the midst of a fight: at a blow or a skill, or with somebody in his hands, and a foe that knows of him near. The waystone does not take him out of that by accident (90-scenes.js): the
