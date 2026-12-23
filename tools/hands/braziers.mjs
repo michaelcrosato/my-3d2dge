@@ -11,7 +11,7 @@ console.log('1. where they are');
   check(Object.keys(at).length > 0, 'every brazier of every level of ice, and none in any other', at);
 }
 const depth = await (async () => { for (let d = 1; d <= 24; d++) { await to(d); if (G.L.theme.id === 'frost') return d; } })();
-const all = B(G).all(), t = all.find(b => { for (let a = 0; a < 8; a++) if (X.botWalkable(G.L, b.x + Math.cos(a * Math.PI / 4) * 14, b.y + Math.sin(a * Math.PI / 4) * 14)) return true; return false; }), spot = (b, r = 13) => { for (let a = 0; a < 16; a++) { const px = b.x + Math.cos(a * Math.PI / 8) * r, py = b.y + Math.sin(a * Math.PI / 8) * r; if (X.botWalkable(G.L, px, py)) return [px, py, Math.atan2(b.y - py, b.x - px)]; } return null; };
+const all = B(G).all(), alone = b => all.every(q => q === b || Math.hypot(q.x - b.x, q.y - b.y) > 60), t = all.find(b => { if (!alone(b)) return false; for (let a = 0; a < 8; a++) if (X.botWalkable(G.L, b.x + Math.cos(a * Math.PI / 4) * 14, b.y + Math.sin(a * Math.PI / 4) * 14)) return true; return false; }), spot = (b, r = 13) => { for (let a = 0; a < 16; a++) { const px = b.x + Math.cos(a * Math.PI / 8) * r, py = b.y + Math.sin(a * Math.PI / 8) * r; if (X.botWalkable(G.L, px, py)) return [px, py, Math.atan2(b.y - py, b.x - px)]; } return null; };
 ED.foes.length = 0; note(`depth ${depth}, ${all.length} braziers`);
 console.log('2. lit by fire');
 {
