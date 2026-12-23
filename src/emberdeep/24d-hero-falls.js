@@ -51,7 +51,7 @@ function heroLies(h, dt) {
     if (at) { L0.wall = 0; L0.from = 0; h.facing = at.ang + Math.PI; h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.vz = Math.min(0, h.vz || 0); sfxBody(h, { into: 'wall', hard: .8 }); shake(3); P.dust(h.x + Math.cos(at.ang) * 4, h.y + Math.sin(at.ang) * 4, 12, 7, { speed: 34 }); }
     else { h.x += h.vx * dt; h.y += h.vy * dt; collideUnit(h); if (!air) { const k = Math.max(0, v - 420 * dt) / v; h.vx *= k; h.vy *= k; } }
   }
-  heroDies(h, dt); if (L0.wall !== undefined) L0.wall += dt; const s = FAL_words(L0, air); if (L0.lay === undefined && !(h.rig instanceof E.Humanoid) && L0.t > (L0.T || 0) + 1.3) L0.lay = h.deadT; return s;   // (a body of its own tells no beats)
+  heroDies(h, dt); if (L0.wall !== undefined) L0.wall += dt; const s = FAL_words(L0, air); if (L0.lay === undefined && (L0.wall > .9 || (!(h.rig instanceof E.Humanoid) && L0.t > (L0.T || 0) + 1.3))) L0.lay = h.deadT; return s;   // (sat at a wall's foot; and a body of its own tells no beats)
 }
 /** what is seen on him as he dies, on every screen: what a foe shows (FAL_dies), and Codex's pages, that go up out of the book as it falls open */
 function heroDies(h, dt) {
@@ -89,7 +89,7 @@ function heroRises(h) { const lie = h.HFL_up; if (!lie) return; h.HFL_up = null;
 /** does he keep his front where it is as he is struck, so that the blow shows from its own side (with the moves off he turns to it) */
 function heroFronts(h) { if (MOV.off || h.hitA === undefined) return false; MOV.applied = true; return true; }
 /** the side a blow came from and its weight, while he flinches: a scratch turns his shoulder, a heavy one throws his trunk over (rs: what his body is told) */
-function heroStruck(h, rs) { if (MOV.off || !rs.hurt || (h.act && h.act.rig) || h.hitA === undefined) return; rs.hitFrom = E.angDiff(h.facing, h.hitA); rs.hitK = clamp((h.hitN || .4) * clamp(h.hitT / .3, 0, 1), .05, 1); }
+function heroStruck(h, rs) { if (MOV.off || !rs.hurt || (h.act && h.act.rig) || h.hitA === undefined) return; MOV.applied = true; rs.hitFrom = E.angDiff(h.facing, h.hitA); rs.hitK = clamp((h.hitN || .4) * clamp(h.hitT / .3, 0, 1), .05, 1); }
 
 /** in the gallery: he dies so, lies there, and gets up again from the side that is under him */
 const HFL_show = (by, lie, more) => t => { const u = t % 4.2; return u < .4 ? {} : u < 2.9 ? Object.assign({ pose: 'die', dieBy: by, hitFrom: 0, hurt: u < .5, expr: 'wince' }, more && more(u - .4)) : u < 3.9 ? { getUp: clamp(u - 2.9, .001, 1), lie } : {}; };

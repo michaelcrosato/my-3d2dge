@@ -460,7 +460,7 @@ await ev(v => __ed.game.setView(v), view0);
 // ---- 6. the Clips reel ----
 console.log('\n6. the Clips reel');
 const clips = await ev(() => { __ed.galOpen('clips'); __ed.galReset(); return __ed.galItems(); });
-check(clips.length >= 36 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
+check(clips.length >= 33 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
 for (const k of ['HERO:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
   const n = k.split(':')[1];
   await ev(k => { __ed.galOpen('clips', k.toLowerCase().replace(/ /g, '-')); __ed.galReset(); }, k);

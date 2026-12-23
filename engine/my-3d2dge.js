@@ -20845,7 +20845,7 @@ Object.assign(Mover.prototype, {
  *                     on it again. Held on at who threw it, the stick asks for its feet: it gets up as ever. The roll button (dodge(dir)) turns it over aside. A jump gets it up at once, out of the scramble too
  *        a light hit  taken as it lies there or backs away jolts it where it is, and it lies as long again; one that throws it down throws it (without falls, forced on one who lies, it stands up flinching, as it did)
  *        crumple      a fall of hurtAt or more puts it on its hands and knees for .44 s; then it gets up, at once where the stick or a jump asks
- *        rise         out of a crawl, let go of where it stands, it gets up by a knee; into a walk or a run it does not
+ *        rise         out of a crawl, let go of where it stands, it gets up by a knee; into a walk or a run it does not, nor where its head meets what is over it (that is seen: headHit)
  *      knock(from, { down: true, onto: 'face' })   how it goes down, one of lie's four, said by the hit
  *      hits taken low (no switch): crouched, on its hands and knees, on a knee, ducked under a beam, a flinch leaves it as low; thrown down on its hands and knees it goes flat; and with clearance (19h) the get-up
  *                     under something low ends in a crouch or on hands and knees
@@ -21369,7 +21369,7 @@ Object.assign(Mover.prototype, {
   // the step is over (update's): on its feet again nothing is left of it; a body that comes up off its hands and knees says so for a moment
   _flEnd(dt) {
     if (this.lying && !this.downed) { this.lying = null; this.scrambling = this._flOpen = false; this._flW = this._flT = undefined; if (this._flLw === 'crouch') this._flD = .25; this._flLw = null; }
-    if (this._flD > 0) this._flD -= dt; if (this._flJ > 0) this._flJ -= dt; const c = !this.downed && (this.stun > 0 ? this._flS === 'knees' : !!this.crawling && this._crT > 0), free = this.onGround && !this.action && !this.downed && !(this.stun > 0) && !this.crouch && !this.swimming; if (this._flC && !c && free && this._flOn('rise')) this._flR = 1e-3; this._flC = c; if (this._flR > 0 && (!free || Math.hypot(this.vx, this.vy) > 30 || (this._flR += dt / .4) >= 1)) this._flR = 0;
+    if (this._flD > 0) this._flD -= dt; if (this._flJ > 0) this._flJ -= dt; const c = !this.downed && (this.stun > 0 ? this._flS === 'knees' : !!this.crawling && this._crT > 0), free = this.onGround && !this.action && !this.downed && !(this.stun > 0) && !this.crouch && !this.swimming; if (this._flC && !c && free && !(this.headHit > 0) && this._flOn('rise')) this._flR = 1e-3; this._flC = c; if (this._flR > 0 && (!free || Math.hypot(this.vx, this.vy) > 30 || (this._flR += dt / .4) >= 1)) this._flR = 0;
   },
   _flRise() { return this._flR > 0 ? { getUp: Math.min(1, this._flR), lie: 'knees' } : { crouch: true }; },   // (or, up under a beam, crouched until its duck has come in)
   // the rig's words while it is knocked (_knRig's, over its own)

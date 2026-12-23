@@ -86,7 +86,7 @@ function FAL_words(L0, air) {
 function foeLiesStep(m, dt) {
   const L0 = m.lies, rig = m.rig, air = m.z > 0, sp = Math.hypot(m.vx, m.vy); if (L0.still && !air && sp < 1) return; L0.still = false;
   if (L0.t === undefined) { L0.t = 0; const g = 520, z = m.z || 0, vz = m.vz || 0, T = air ? (vz + Math.sqrt(vz * vz + 2 * g * z)) / g : 0; if (L0.thrown && T >= .42) { L0.T = T; L0.over = FAL.other[L0.dieBy]; } }
-  if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) L0.wall += dt; else if (sp > 90 && !L0.paired && !L0.ice && (air || L0.t < .34)) FAL_atWall(m, sp);
+  if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) { L0.wall += dt; if (L0.wall > .9 && L0.lay === undefined) L0.lay = m.deadT; } else if (sp > 90 && !L0.paired && !L0.ice && (air || L0.t < .34)) FAL_atWall(m, sp);
   FAL.now++; m.owed = (m.owed || 0) + dt; if ((m.rest = ((m.rest | 0) + 1) % (FAL.many > FAL.crowd ? 4 : 2))) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (every other step, as the living who only stand, in a crowd every fourth. One nobody sees goes down as he comes to see it)
   const s = Object.assign(FAL_words(L0, air), { x: m.x, y: m.y, z: m.z, facing: m.facing }), slow = 1 / Math.sqrt(Math.max(1, rig.o.size || 1));   // (a big one goes over slower)
   while (m.owed > 1e-6) {
@@ -161,7 +161,9 @@ function foeShatterFx(x, y, cloth) {
   P.bits(x, y, 4, 14, ['#ffffff', '#dff8ff', '#9fdfff', cloth]); P.glints(x, y, 6, 7, '#e8fbff', 14); P.ring(x, y, 3, 26, '#bfefff', .3); P.impact(x, y, 6, 8, '#bfefff'); sfxAt('hnd_ice_break', { x, y }); game.freeze(.03); shake(1.6);
 }
 netFile({ makers: { foeShatterFx: [() => foeShatterFx, f => { foeShatterFx = f; }] } });
-BUS.on('step', () => { FAL.many = FAL.now; FAL.now = 0; if (FAL.ice.length) FAL.ice = FAL.ice.filter(t => !t.dead && !t.m.gone && ED.corpses.includes(t.m) && t.m.deadT < corpseLife(t.m) - .5); }, 'global');
+/** on a client of a shared world an act of the host's is a stand-in that ends without a word (98-net.js netActPut): what it had of the body goes with it */
+function FAL_mirror() { for (const m of ED.foes) if (!m.act) { if (m.lying) m.lying = null; if (m.FAL_came) { m.FAL_came = false; m.fade = undefined; m.untargetable = false; } } }
+BUS.on('step', () => { FAL.many = FAL.now; FAL.now = 0; if (ED.net === 'client') FAL_mirror(); if (FAL.ice.length) FAL.ice = FAL.ice.filter(t => !t.dead && !t.m.gone && ED.corpses.includes(t.m) && t.m.deadT < corpseLife(t.m) - .5); }, 'global');
 
 /* ---------- bones ---------- */
 const FAL_BONES = [['hipL', 'kneeL', 1.1], ['kneeL', 'footL', 1], ['hipR', 'kneeR', 1.1], ['kneeR', 'footR', 1], ['shL', 'elbowL', .9], ['elbowL', 'handL', .8], ['shR', 'elbowR', .9], ['elbowR', 'handR', .8]];
@@ -210,9 +212,11 @@ function FAL_drawBones(m, r, alpha) {
 /* ---------- down, and up again ---------- */
 /** the seconds one lies there: its fall (none where it has come down out of the air), and TUNE.floorTime; against a wall its slide down it */
 const FAL_len = (lie, landed) => lie === 'seat' ? FAL.slide + .4 * TUNE.floorTime : (landed ? .22 : FAL.down) + TUNE.floorTime * (landed ? .7 : 1);
+/** how the one act a has laid down lies: its own word, on another copy the one that came with it */
+const FAL_lie = (m, a) => (a.rig || m.rigState || NONE_SAID).lie || 'back', NONE_SAID = {};
 /** what one that is laid down wears, by how far it is (u: 0 to .5 it goes down and lies, to 1 it gets up): lie travels with its act, so every copy works it out */
 function FAL_wear(m, u, a) {
-  const lie = (a.rig && a.rig.lie) || 'back'; if (u >= .5) return { getUp: clamp((u - .5) * 2, .001, 1), hurt: false, expr: 'wince' };
+  const lie = FAL_lie(m, a); if (u >= .5) return { getUp: clamp((u - .5) * 2, .001, 1), hurt: false, expr: 'wince' };
   if (lie === 'seat') return { splat: clamp(u * 2 * FAL_len(lie) / FAL.slide, .001, 1), hurt: false }; return { down: 1, expr: 'wince' };
 }
 def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
@@ -230,7 +234,7 @@ def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
     if (a.noPush) { const k = Math.min(110, (hit.kb || 0) * .45) * TUNE.knockback / w; m.vx += Math.cos(ang) * k; m.vy += Math.sin(ang) * k; }
   },
   end(why, m) { m.lying = null; if (why !== 'done') return; m.floorT = game.time + TUNE.floorRest; m.cool = Math.max(m.cool || 0, .25); foeTold('risen', { m, how: 'hand' }); },
-  show(dt, m, a) { const v = m.rig && m.rig.events; if (!v || v === a.heard) return; a.heard = v; for (const e of v) if (e.type === 'beat' && e.beat === 'lands') { sfxBody(m, { hard: .5 }); P.dust(m.x, m.y, 0, 3, { speed: 36, size: 1.1 }); } } });
+  show(dt, m, a) { if (a.net) m.lying = a.u < .5 ? FAL_lie(m, a) : null; const v = m.rig && m.rig.events; if (!v || v === a.heard) return; a.heard = v; for (const e of v) if (e.type === 'beat' && e.beat === 'lands') { sfxBody(m, { hard: .5 }); P.dust(m.x, m.y, 0, 3, { speed: 36, size: 1.1 }); } } });
 /** down the wall it has met (at: FAL_wall's), at speed v: the act that has it goes on from there */
 function FAL_sit(m, a, at, v) {
   m.facing = at.ang + Math.PI; m.x = at.x; m.y = at.y; m.vx = m.vy = m.vz = 0; m.air = m.z > .5; a.rig = { lie: 'seat' /* not words */ }; a.c = 0; a.u = 0; a.len = FAL_len('seat'); a.noPush = true; m.lying = 'seat';
@@ -298,16 +302,18 @@ function foeComesBy(m) {
   if (m.build === 'rig') return (m.arch.tags || []).includes('undead') && !FAL_BARE.has(tag) ? 'earth' : 'smoke'; if (m.build === 'crawler') return 'thread'; if (m.kind === 'imp') return 'flame'; return m.build === 'blob' ? 'well' : null;
 }
 const FAL_COMES = { earth: () => TUNE.riseTime, thread: () => .75, flame: () => .5, well: () => .6, smoke: () => .55 };
+/** what one that comes has of its body's own fields meanwhile, on every copy: found by nobody till it is half there, and out of its smoke or its flame by and by. Its way */
+function FAL_comes(m, a) { const w = foeComesBy(m); m.untargetable = a.u < (w === 'earth' ? FAL.half : .5); if (w === 'smoke' || w === 'flame') m.fade = clamp(a.u * 2.4, .05, 1); m.FAL_came = true; return w; }
 def('foeActs', 'rising', { rank: 2, noMind: true, noPush: true, noFall: true,
   wear: {
     rig(m, u) { return foeComesBy(m) === 'earth' ? { unearth: Math.max(.001, u), hurt: false } : { pose: u < .6 ? 'crouch' : null, hurt: false }; },
     blob: (m, u) => { const k = Math.sin(clamp(u * 1.25, 0, 1) * Math.PI) * .3; return { squash: u < .55 ? -.85 + 1.55 * u : k - (u > .8 ? (u - .8) * 1.2 : 0), squint: u < .7, flap: 1 }; },
     crawler: (m, u) => ({ curl: u < .8 ? .9 : (1 - u) * 4.5, dash: u > .85 ? 1 : 0 })
   },
-  update(own, m, a) { const w = foeComesBy(m); m.untargetable = a.u < (w === 'earth' ? FAL.half : .5); if (w === 'thread') m.z = 64 * Math.pow(1 - clamp(a.u / .82, 0, 1), 1.6); m.vx = m.vy = 0; if (w === 'smoke' || w === 'flame') m.fade = clamp(a.u * 2.4, .05, 1); },
-  end(why, m, a) { m.fade = undefined; m.untargetable = false; if (m.alive && foeComesBy(m) === 'thread' && m.z > 0) m.air = true; if (why === 'done') { m.cool = Math.max(m.cool || 0, .2); foeTold('risen', Object.assign({ m }, foeComesBy(m) === 'earth' ? { how: 'earth' } : null)); } },
+  update(own, m, a) { if (FAL_comes(m, a) === 'thread') m.z = 64 * Math.pow(1 - clamp(a.u / .82, 0, 1), 1.6); m.vx = m.vy = 0; },
+  end(why, m, a) { m.fade = undefined; m.untargetable = m.FAL_came = false; if (m.alive && foeComesBy(m) === 'thread' && m.z > 0) m.air = true; if (why === 'done') { m.cool = Math.max(m.cool || 0, .2); foeTold('risen', Object.assign({ m }, foeComesBy(m) === 'earth' ? { how: 'earth' } : null)); } },
   show(dt, m, a) {
-    const w = foeComesBy(m), S = (m.rig && m.rig.o.size) || m.scale || 1, q = () => (Math.random() - .5) * 13 * S, first = !a.FAL_seen; a.FAL_seen = true;
+    if (a.net) FAL_comes(m, a); const w = foeComesBy(m), S = (m.rig && m.rig.o.size) || m.scale || 1, q = () => (Math.random() - .5) * 13 * S, first = !a.FAL_seen; a.FAL_seen = true;
     if (w === 'earth') {
       if (first) { sfxAt('hnd_earth', m, { vol: .8 }); P.bits(m.x, m.y, 1, 8, FAL_DIRT); P.dust(m.x, m.y, 0, 3, { speed: 34, size: 1, color: '#5a4a3a' }); }
       if (a.u < .72 && Math.random() < dt * 22) P.bits(m.x + q(), m.y + q() * .6, 1, 1, FAL_DIRT); if (a.u > .3 && a.u < .8 && Math.random() < dt * 8) P.dust(m.x + q(), m.y + q() * .6, 0, 1, { speed: 14, size: 1, color: '#5a4a3a' });
