@@ -268,7 +268,7 @@ function foeFlight(m, a, dt) {
   if (N.thing) eachThing(m.x, m.y, m.r, q => { if (q.solid || a.met.has(q) || foeOver(m, q)) return; a.met.add(q); hitThing(q, bodyHit({ src: by, amount: flungHit(by, N.thing.hit), el: 'phys', kb: N.thing.kb, ang })); });   // (an egg, a vent: it goes through them)
   if (N.foe) eachEnemy('hero', m.x, m.y, m.r + 2, u => {
     const over = z - (u.z || 0); if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || over < -22 || over > Math.max(22, foeTop(u) - (u.z || 0) - 6)) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
-    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: N.foe.heavy !== undefined && (u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? N.foe.heavy : N.foe.keep });
+    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: !(u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? N.foe.keep : N.foe.heavy === undefined ? -.25 : N.foe.heavy });
   });
   if (N.hero && by && by.team === 'foe' && m.act === a) AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3 && z < (h.z || 0) + (h.head || 26), h => foeCrash(m, { into: 'hero', who: h, by, shown: by, ang, hit: { src: by, amount: by.dmg * N.hero.hit, el: 'phys', kb: N.hero.kb, ang, knockdown: true }, keep: N.hero.keep }), a.met);
 }

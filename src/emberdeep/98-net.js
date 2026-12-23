@@ -235,10 +235,10 @@ function netCatch(h, late, up, go) {
   h.NET_catch = true; try { for (let k = n; k > 0 && !h.dead; k--) { up(h, dt, {}); W.push([t0 - k * dt, h.x, h.y, h.vx, h.vy]); } } finally { h.NET_catch = false; }
   return true;
 }
-/** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places) */
+/** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
-  const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!m || !m.alive || m.exeBy || (m.act && m.act.rank >= 6 && m.act.by !== h) || m.boss || m.arch.bossBody || !(m.rig instanceof E.Humanoid) || Math.hypot(m.x - h.x, m.y - h.y) > EXE.range[kind] + m.r + 48 || !(kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6)) return false;
+  const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m, has = !!m && !!m.act && m.act.by === h;
+  if (!m || !m.alive || m.exeBy || (m.act && m.act.rank >= 6 && !has) || m.boss || m.arch.bossBody || !(m.rig instanceof E.Humanoid) || Math.hypot(m.x - h.x, m.y - h.y) > EXE.range[kind] + m.r + 48 || !(has || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
@@ -323,8 +323,8 @@ function netFoePack(m) {
 }
 /** what a monster's rig is told by whatever has it: its act's own words (30-foe-acts.js), and its mind's where the act leaves it one */
 const netRigWords = m => { const a = m.act; return !a ? m.rigState : a.noMind ? a.rig || null : a.rig ? Object.assign({}, m.rigState, a.rig) : m.rigState; };
-/** the act that has a monster's body, for its record: [its kind (ten times its place in the registry, the same on every copy, and the last digit of the next one's count), twice how many acts it has had
- *  and how far this one is (0 to 1), whose hands it is in (a hero -1 less his player's number, a monster its number and 1, nobody 0)]. The middle one only ever grows, so that a copy sliding between two
+/** the act that has a monster's body, for its record: [its kind (ten times its place in the registry, the same on every copy, and the last digit of its count, below), twice its count (how many acts
+ *  the monster has had) and how far it is (0 to 1), whose hands it is in (a hero -1 less his player's number, a monster its number and 1, nobody 0)]. The middle one only ever grows, so that a copy sliding between two
  *  records never sees an act run back: it stays full for half a second after its end. (It slides into the next act's while the kind is the old one's still: the digit tells whose it is) */
 function netActPack(m) {
   const a = m.act; if (!a) return [0, m.actN && m.NET_actT > game.time ? 2 * m.actN + 1 : 0, 0]; m.NET_actT = game.time + .5; const by = a.by;
