@@ -179,8 +179,8 @@ def('shows', 'hurl', { step(h, I, B, dt) {
 /* ---------- a friend ---------- */
 /** the use each hero of the party is to the others, in every place they come to: last of all that asks for the button, and only of one who stands there */
 function THR_friendUses() {
-  const L0 = ED.L; if (MOV.off || PTY.vs || ED.net || !L0 || ED.heroes.length < 2) return; const has = L0.THR_uses || (L0.THR_uses = new Set());
-  for (const f of ED.heroes) { if (has.has(f)) continue; has.add(f); addUse(L0, { of: f, id: 'lift' /* not words */, rank: -1, fight: true, r: 5, text: () => TX('hurl.friend', { name: seatName(f) }), verb: () => TX('hurl.verb.lift'), can: (h, u) => THR_stands(f) && (!h.act || h.act.atUse === u) && ED.heroes.includes(f) && !THR_else(h), hold: () => ({ secs: .3, sound: null, act: { cancel: true }, done: h => THR_friend(h, f) }) }); }
+  const L0 = ED.L; if (MOV.off || PTY.vs || ED.net || !L0 || ED.heroes.length < 2) return; const has = f => HND_of(L0).uses.some(u => u.of === f && u.id === 'lift' /* not words */);   // (asked of the level's own list: whatever empties that, he is on it again)
+  for (const f of ED.heroes) { if (has(f)) continue; addUse(L0, { of: f, id: 'lift' /* not words */, rank: -1, fight: true, r: 5, text: () => TX('hurl.friend', { name: seatName(f) }), verb: () => TX('hurl.verb.lift'), can: (h, u) => THR_stands(f) && (!h.act || h.act.atUse === u) && ED.heroes.includes(f) && !THR_else(h), hold: () => ({ secs: .3, sound: null, act: { cancel: true }, done: h => THR_friend(h, f) }) }); }
 }
 /** is there something else his button is for where h stands: the town's own (its folk, its doors, its waystone: 90-scenes.js, which asks after these), or the way down, which he waits on */
 function THR_else(h) { const L0 = ED.L, e = L0.exit; return (ED.mode === 'town' && !!townUse(L0, h)) || !!(e && e.open && Math.hypot(e.x - h.x, e.y - h.y) < 14); }
