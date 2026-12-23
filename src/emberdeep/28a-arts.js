@@ -211,8 +211,9 @@ function CHG_cast(h, ctx) {
   /** what he carries is crushed between his shoulder and what does not give way, and whoever stands there is shaken off his feet */
   function CHG_crush(A, c, s, foe, thing) {
     const m = had; had = null; A.holds = null; if (!m || !m.alive) return; if (m.act && m.act.name === 'rammed') endFoeAct(m, 'wall'); m.vx = c * 40; m.vy = s * 40; m.stunT = Math.max(m.stunT, .9); m.air = false; m.z = Math.min(m.z, 6);
-    foeCrash(m, { into: foe ? 'foe' : thing ? 'thing' : 'wall', who: foe || thing || null, by: h, shown: h, ang, speed: 260, keep: 0, own: () => hit(m, TUNE.chargeCrash, { kb: 0, ang: ang + Math.PI, stun: 1 }), hit: foe ? () => hit(foe, TUNE.chargeHit, { kb: 120, ang }) : thing ? () => Object.assign(hit(thing, TUNE.chargeHit, { kb: 60, ang }), { tags: ['melee', 'charge'] }) : null,
+    foeCrash(m, { into: foe ? 'foe' : thing ? 'thing' : 'wall', who: foe || thing || null, by: h, shown: h, ang, speed: 260, keep: 0, own: () => hit(m, TUNE.chargeCrash, { kb: 0, ang: ang + Math.PI, stun: 1 }), hit: foe ? () => hit(foe, TUNE.chargeHit, { kb: 120, ang, stun: foe.boss ? 0 : .9 }) : thing ? () => Object.assign(hit(thing, TUNE.chargeHit, { kb: 60, ang }), { tags: ['melee', 'charge'] }) : null,
       round: [slide ? 58 : 34, u => (u === m || u === foe || met.has(u) ? null : hit(u, TUNE.chargeHit * .6, { kb: 170, up: 70, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'body'] }))] });
+    if (foe && foe.alive && !foe.boss && host && REG.foeActs.dazed) foeAct(foe, { name: 'dazed' /* not words */, dur: 1.2 });   // (a giant that has somebody rammed into it reels on its feet: 34a-holds.js, where there is one, lets him up on it then)
     shake(6.5); game.freeze(.075); P.ring(m.x, m.y, 4, slide ? 62 : 40, '#fff2c4', .35); sfxAt('hnd_body_wall', m, { pitch: .8 }); if (cinder) FX.nova({ team: 'hero', src: h, x: m.x, y: m.y, r0: 5, r1: 40 * ctx.area, dur: .26, el: 'fire', hit: ctx.hit(.8, { el: 'fire', kb: 120 }) });
   }
   /** what he carries leaves his shoulder: at the end of his run into whoever stands there, or over the brink */

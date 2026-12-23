@@ -132,7 +132,7 @@ BUS.on('draw', ({ r, L: L0 }) => {
 }, 'global');
 
 /* A pack at rest: on its knees about a rune, or about its giant, who stands; till a hero is `near` and in sight, or one of them is struck. Then they are all up at once. A giant roars before he does anything else, and
- * meanwhile the one of his court that is nearest to him stays down, for him to take and throw (31-monsters.js MON_heft); he charges after that. (Rank 1: whatever wants the body has it) */
+ * meanwhile the one of his court that is nearest to him stays down, for him to take and throw (31-monsters.js MON_heft); and as it flies he charges (OPN_then). (Rank 1: whatever wants the body has it) */
 const OPN_giant = m => (m.mass || 1) > 2.5, OPN_hurt = m => m.hp < m.maxHp || m.stunT > 0;
 def('foeActs', 'rite', { rank: 1, noMind: true,
   update(dt, m, a) { if (a.till) return ED.t < a.till && !OPN_hurt(m); if (!m.ai.aware && !OPN_hurt(m) && !standing().some(h => Math.hypot(h.x - m.x, h.y - m.y) < a.near && ED.L.map.los(m.x, m.y, h.x, h.y))) return true; OPN_wakes(m); return !!a.till; },
@@ -143,9 +143,13 @@ function OPN_wakes(m) {
   const all = ED.foes.filter(q => q.pack === m.pack && q.alive), B = all.find(OPN_giant), one = B && all.filter(q => q !== B && q.act && q.act.name === 'rite').sort((a, b) => d2(a.x, a.y, B.x, B.y) - d2(b.x, b.y, B.x, B.y))[0];
   for (const q of all) { q.ai.aware = true; q.cool = Math.max(q.cool || 0, .35 + .1 * ((q.ph || 0) % 4)); const a = q.act; if (!a || a.name !== 'rite') continue; if (q === one) a.till = ED.t + 2.2; else if (q !== m) endFoeAct(q); }
 }
+/** is hero h so far from foe m, and in a clear line, that it may throw something at him, or run at him */
+const OPN_faces = (m, h, least) => { const d = h && h.alive && !h.dead ? Math.hypot(h.x - m.x, h.y - m.y) : 0; return d > least && d < 185 && MON_los(m, h); };
+/** its special S (a throw), and after it at once a charge at whoever it threw at: most of the ways a hero can stand in that room have stone behind them, which it meets, and stands dazed with its back turned */
+function OPN_then(m, S) { const go = S.update; let ran = false; S.update = dt => { if (go(dt)) return true; const h = AI.target(m); if (ran || !m.alive || !OPN_faces(m, h, 40)) return false; ran = true; m.sp = MON_charge(m, h); m.ai.chargeCd = 8; return true; }; return S; }
 def('foeActs', 'roars', { rank: 1, noMind: true,
   update(dt, m, a) { if (!a.said) { a.said = true; const h = AI.target(m); if (h) m.facing = angTo(m, h); sfxAt('hnd_growl', m, { pitch: .62, vol: 1 }); P.ring(m.x, m.y, 6, 46, '#e8d8c0', .4); P.dust(m.x, m.y, 0, 10, { speed: 55 }); shake(4); } return a.t < .5; },
-  end(why, m) { const h = AI.target(m), d = h ? Math.hypot(h.x - m.x, h.y - m.y) : 0; if (why !== 'done' || m.sp || !(d > 48 && d < 190) || !MON_los(m, h)) return; const q = MON_load(m, h); if (q) { m.sp = MON_heft(m, h, q); m.tok = true; m.ai.heftCd = 9; } },
+  end(why, m) { const h = AI.target(m), q = why === 'done' && !m.sp && OPN_faces(m, h, 48) ? MON_load(m, h) : null; if (q) { m.sp = OPN_then(m, MON_heft(m, h, q)); m.tok = true; m.ai.heftCd = 9; } },
   wear: { rig: () => ({ pose: 'cheer', expr: 'shout' }) } });
 /* a handle for tests and tools (window.__ed is set up by 99-start.js) */
 window.__edOpening = { OPN, on: OPN_on, recipe: OPN_recipe, counts: OPN_counts, wants: OPN_wants };
