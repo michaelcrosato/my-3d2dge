@@ -3608,8 +3608,8 @@ THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts
 /* What ends a fight: six partners in padding, dizzy on their knees, each with something by him: a wall, the pool, a straw man, one another; and one who lies on his mat. The use button takes hold of one:
  * let go at once, and he is finished by the place (the engine's E.pairFor: section 26), not the same way twice running while another goes; held, he goes up overhead, he is carried, and let go he flies: at the
  * skittles. What is done to him is done, he gets up again and walks back to his place. BOUT.kind says what a partner has by him, so another place is a row more */
-const BOUT = { wall: { c0: 76, c1: 78, r0: 85, r1: 85 }, pool: { c0: 80, r0: 87, c1: 82, r1: 89 }, straw: [C(76) + 27, C(93)], pins: { x: C(70.5), y: C(90.5), gap: 11.5 }, lie: 1.5, reach: 60, walk: 38,
-  mates: [[C(77), 86 * T + 14, Math.PI / 2, 'wall'], [80 * T - 8, C(88), Math.PI, 'pool'], [C(76), C(93), Math.PI, 'straw'], [C(80.5), C(93) - 9, Math.PI, 'two'], [C(80.5), C(93) + 9, Math.PI, 'two'], [C(77), C(96), 0, 'mat']] };
+const BOUT = { wall: { c0: 75, c1: 77, r0: 85, r1: 85 }, pool: { c0: 81, r0: 88, c1: 83, r1: 90 }, straw: [C(76) + 27, C(93)], pins: { x: C(70.5), y: C(90.5), gap: 11.5 }, lie: 1.5, reach: 60, walk: 38,
+  mates: [[C(76), 86 * T + 14, Math.PI / 2, 'wall'], [81 * T - 8, C(89), Math.PI, 'pool'], [C(76), C(93), Math.PI, 'straw'], [C(80.5), C(93) - 9, Math.PI, 'two'], [C(80.5), C(93) + 9, Math.PI, 'two'], [C(77), C(96), 0, 'mat']] };
 const BOUT_RIG = { outfit: 'tunic', hair: 'short', sleeves: 'long', armor: true, weapon: null, hat: { style: 'band', color: '#3f6a9a' }, colors: { skin: '#d8a880', hair: '#4a3424', cloth: '#d8c49a', pants: '#6a5844', boot: '#3a2a20', belt: '#3f6a9a', metal: '#b89a6a' } };
 E.SHAPES.pgPin = { foot: [-2, -2, 2, 2], params: { tip: 0, dir: 0 }, mats: { b: 'burlap', s: 'straw', r: '#a82f3c', c: 'linen', k: '#2a1c14' }, make: ({ tip, dir }) => [['group', [0, 0, 0], [0, 0, dir], [['group', [0, 0, 0], [0, tip, 0], [['group', [0, 0, 0], [0, 0, -dir], [
   ['lathe', 'b', [0, 0, 0], [[2.4, 0], [3.2, 1.5], [3.3, 6], [2, 9.4], [1.5, 10.6]]], ['ring', 6, 2.6, ['cyl', 's', [0, 0, 0], .7, 2, { r2: .9 }]], ['cyl', 'r', [0, 0, 5], 3.5, 1.4], ['ball', 'c', [0, 0, 12.6], 2.3], ['cyl', 'r', [0, 0, 10.2], 1.9, .8], ['mirror', 'x', ['box', 'k', [.9, 2, 12.6], [.6, .5, .8]]]]]]]]]] };   // a skittle: a little straw man with no arms; tip: how far it has gone over, toward dir (degrees)
@@ -3684,7 +3684,7 @@ function pinsStep(dt) {
   if (bout.calm > 3.2) for (const q of L) { const k = Math.min(1, (bout.calm - 3.2) / .9); if (q.a > 0) { q.a = Math.min(q.a, Math.PI / 2 * (1 - k)); q.x = lerp(q.x, q.home[0], k); q.y = lerp(q.y, q.home[1], k); if (k >= 1) { q.a = q.v = q.t = 0; q.x = q.home[0]; q.y = q.home[1]; } } }
 }
 station('ring', 'finish', { sign: [C(78.5), C(90.5), 40, 6 * T], spot: [C(77), C(90), 0, -Math.PI / 2], howto: 2,
-  rows(fill) { const A1 = BOUT.wall, B = BOUT.pool; fill(74, 86, 82, 96, '='); fill(A1.c0, A1.r0, A1.c1, A1.r1, 'T'); fill(B.c0, B.r0, B.c1, B.r1, '~'); fill(68, 88, 72, 93, '*'); },
+  rows(fill) { const A1 = BOUT.wall, B = BOUT.pool; fill(74, 86, 83, 96, '='); fill(A1.c0, A1.r0, A1.c1, A1.r1, 'T'); fill(B.c0, B.r0, B.c1, B.r1, '~'); fill(68, 88, 72, 93, '*'); },
   enter() {
     strawMan(...BOUT.straw, Math.PI); bout = { mates: [], pins: [], last: null, has: null, n: 0, thrown: 0, calm: 0, told: false, down: 0 }; later.length = 0;
     BOUT.mates.forEach(([x, y, f, kind], i) => { const P = new E.Body({ x, y, z: 0, r: 5, h: 26, friction: 0, bounce: .1 }); Object.assign(P, { facing: f, home: [x, y, f], kind, st: 'dizzy', rig: new E.Humanoid(Object.assign({}, BOUT_RIG, { size: 1 + .03 * (i % 3), hair: ['short', 'spiky', 'bald'][i % 3] })) }); useHow.set(P, { kind: 'person', range: 34, id: 'finish' }); bout.mates.push(P); });

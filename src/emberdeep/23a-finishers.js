@@ -88,8 +88,13 @@ EXE_moves('exeStruck', [['draw', .2], ['strike', .11], ['stand', .3], ['recover'
   (A, c) => [{ codexPose: 'quill' /* not words */, codexStroke: EXE_stroke(c, .1, 1), expr: 'angry' }, { hurt: true, expr: 'wince' }]);
 /** Codex: a stroke of the quill through it, as through a word, and through whoever stands by it. It goes down stiff */
 def('finishers', 'struck', { who: ['codex'], pair: 'exeStruck', quick: 1.25, until: 'stand', clean: true, lies: { dieBy: 'stiff' /* not words */ }, sounds: [['hnd_page', .8, 1.3], ['slash2', .7, 1.4]], fits: (h, m, at) => (at.frozen || at.lies || at.big ? null : { k: at.whole ? 4 : 4.4 }),
-  strike(x) { const { m, way } = x, s = [-Math.sin(way), Math.cos(way)], z = (m.head || 28) * (m.scale || 1), at = (q, k) => [m.x + s[0] * q, m.y + s[1] * q, k * z]; EXE_round(x, 26, .7);
-    FX.visual(.5, (r, u) => r.overlay(g => { const a = Math.min(1, (1 - u) * 2.5); [[at(-13, .3), at(13, .82)], [at(-12, .8), at(12, .28)]].forEach(([p, q], k) => { const w = clamp(u * 7 - k, 0, 1); if (!w) return; const A = r.w(...p), B = r.w(...q), C = [lerp(A[0], B[0], w), lerp(A[1], B[1], w)]; px.blend(g, a, 'normal' /* not words */, () => { px.line(g, A[0], A[1], C[0], C[1], '#1a1030', 4); px.line(g, A[0], A[1], C[0], C[1], '#ffd782', 2); }); }); })); } });
+  strike(x) { EXE_round(x, 26, .7); EXE_crossFx(x.m.x, x.m.y, (x.m.head || 28) * (x.m.scale || 1), x.way, x.h); } });
+/** two strokes of ink and gold through whoever stands at (x, y), z high, across the way he was struck (one of NET_MAKERS, 98-net.js: every copy sees them; shown: the hero whose own copy has had them) */
+function EXE_crossFx(x, y, z, way, shown = null) {
+  if (shown && ED.net === 'client' && NET_making && shown === netOwn()) return; const s = [-Math.sin(way), Math.cos(way)], at = (q, k) => [x + s[0] * q, y + s[1] * q, k * z];
+  FX.visual(.5, (r, u) => r.overlay(g => { const a = Math.min(1, (1 - u) * 2.5); [[at(-13, .3), at(13, .82)], [at(-12, .8), at(12, .28)]].forEach(([p, q], k) => { const w = clamp(u * 7 - k, 0, 1); if (!w) return; const A = r.w(...p), B = r.w(...q), C = [lerp(A[0], B[0], w), lerp(A[1], B[1], w)]; px.blend(g, a, 'normal' /* not words */, () => { px.line(g, A[0], A[1], C[0], C[1], '#1a1030', 4); px.line(g, A[0], A[1], C[0], C[1], '#ffd782', 2); }); }); }));
+}
+netFile({ makers: { EXE_crossFx: [() => EXE_crossFx, f => { EXE_crossFx = f; }] } });
 /** Dan: a pounce, and both scythes down through it */
 def('finishers', 'pounce', { who: ['dan'], pair: 'takedown', quick: 1.5, speed: 1.15, until: 'recover', sounds: [['hnd_blade_in', 1, .8], ['hnd_body_stone', .8]], his: (x, A) => ({ dan: A.beat === 'leap' ? 'pounce' : A.beat === 'recover' ? null : 'impale' }), fits: (h, m, at) => (at.frozen || at.lies || at.big ? null : { k: at.whole ? 6 : 3.4, o: { aerial: true } }) });
 /** Dan: run through on a scythe, and held up while he roars over it. It feeds his brood once more */
