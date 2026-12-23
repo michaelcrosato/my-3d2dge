@@ -47,9 +47,11 @@ let got = 0; q.act.struck = hit => { got = hit.amount; }; X.dealDamage(q, { src:
 q = G.foe('husk', x + 60, y); F.foeAct(q, { name: 't_lie', update: () => { q.vx = 30; q.vy = 0; } }); const x0 = q.x; await G.step(60); check(near(q.x - x0, 15, .6), 'an act that drives it writes its speed, exactly', q.x - x0); F.endFoeAct(q);
 
 // off the floor as its mind stops: down it comes, unless its act says no fall; over the void what has wings has them again
-G.clear(); G.put(h, x, y, 0); for (const id of ['slime', 'bat', 'eye', 'crawler']) {
+G.clear(); G.put(h, x, y, 0); for (const id of ['slime', 'bat', 'eye', 'wisp', 'crawler']) {
   const z = G.foe(id, x + 46, y, { mind: true }); z.cool = 0; const up = await G.until(() => { h.hp = h.maxHp; h.inv = 1; return z.z > 8; }, 1500); a = F.foeAct(z, { name: 't_lie', dur: 2 }); let most = 0, was = z.z; await G.step(100, () => { most = Math.max(most, was - z.z); was = z.z; });
-  check(up >= 0 && z.z === 0 && z.act === a && most < 4, `a ${id} taken off the floor comes down to it, and its act goes on`, [up, z.z, z.act && z.act.name, most]); F.endFoeAct(z); z.z = 12; z.vz = 0; z.air = false; F.foeAct(z, { name: 't_high', noFall: true }); await G.step(60); check(z.z === 12, 'with no fall it hangs there', z.z); F.endFoeAct(z); G.clear(); }
+  check(up >= 0 && z.z === 0 && z.act === a && most < 4, `a ${id} taken off the floor comes down to it, and its act goes on`, [up, z.z, z.act && z.act.name, most]); F.endFoeAct(z);
+  if (z.arch.flies) { most = was = 0; await G.step(120, () => { h.hp = h.maxHp; h.inv = 1; most = Math.max(most, z.z - was); was = z.z; }); check(z.alive && z.z > 8 && most < 3, 'let go it has its wings again, and climbs in no jump', [z.z, most]); }
+  z.z = 12; z.vz = 0; z.air = false; F.foeAct(z, { name: 't_high', noFall: true }); await G.step(60); check(z.z === 12, 'with no fall it hangs there', z.z); F.endFoeAct(z); G.clear(); }
 far();
 
 // chilled it is slower, stunned it stands, unless it is somebody else's doing
