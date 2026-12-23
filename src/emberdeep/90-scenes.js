@@ -306,7 +306,7 @@ function townAhead(r) {
 function townAheadPlan() {
   const save = characterSave(); if (!save || save.newcomer) { depthAheadPlan(Math.max(1, (save && save.maxDepth) || 1)); return; }
   const A = TOWN_AHEAD, L0 = (TOWN.build || TOWN.fallback)({}), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
-  const a = ED.titleHero.aim, k = 16 * TUNE.camLead; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8 + 90 * .7;   // (where the camera first looks: at him as he drops in, lookAfter and townScene.enter)
+  const a = ED.titleHero.aim, k = 16 * TUNE.camLead; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8 + 90 * (DWN_on() && !characterOf(ED.titleHero).dropIn ? DWN_K.high : 1) * .7;   // (where the camera first looks: at him as he drops in, from as high as his own way in begins: lookAfter, townScene.enter, dropIn)
   A.parts = [r => L0.map.drawFloor(r), r => { if (L0.drawBack) L0.drawBack(r); if (L0.drawUnder) L0.drawUnder(r); }, r => L0.map.queueWalls(r)].concat(cut(L0.props, 60, (props, r) => drawProps({ props }, r)), cut(L0.things, 12, (things, r) => drawThings({ things }, r)));
 }
 /** the same for a new hero, who falls straight into a depth (startGame): what is seen as he comes down, high over his place and at it */
