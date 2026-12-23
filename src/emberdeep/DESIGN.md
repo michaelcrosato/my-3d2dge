@@ -396,7 +396,7 @@ They are packs that stood there, moved to a place of their own beside the way an
 A pack that a cage hangs over (Hands: edges, rails and chains) has its fire right under that: a blow at the ring brings it down on all of them. None of it with the moves off, in a race's round, in versus, a clip or a moment.
 
 - **They hear and look instead of knowing:** a run within `restEar`, never a walk (keys tapped, a stick half pushed, or R, which has him creep); the one on watch sees `restEye` down the cone on the floor before it, who sits by the fire half as far.
-  A pack has one mind (`P.lvl`, 0 to 1): at .3 it stirs, at 1 it is up. With nobody within 330 nothing of it is worked out.
+  A pack has one mind (`P.lvl`, 0 to 1): at .3 it stirs, at 1 it is up. With nobody within 330 it has no ears and no eyes, and past 540 its foes have no step at all: never by who sees them, for a split screen's views have one world.
 - **What makes a noise says so:** `RST_noise(x, y, far)` wakes, by how near it is; `RST_noise(x, y, far, 0)` is a clatter: heads turn to it and nobody gets up.
   Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
   A chest kicked open beside them is heard (`RST.lid`): there, and there alone, a hold lifts its lid unheard.
