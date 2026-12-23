@@ -91,7 +91,7 @@ function HLD_may(m, h) {
 }
 /** what the two of them have in common: whose arms, whose back (S: the row), and which of them still is in it (his, its) */
 function HLD_pair(kind, S, h, m) { const p = { kind, S, h, m, E0: null, act: null, its: null, his: true, t: 0, over: null }; HLD.pairs.add(p); return p; }
-/** what an action of a pair is to everybody else (its flags: 20-hero.js) */
+/** what an action of a pair is to everybody else (its flags: 20-hero.js). tall: he is as high over the floor in a steep view as a person's body is drawn there; a beast that paints itself is drawn as it is, and so is he on it */
 const HLD_ACT = { collide: false, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, slots: true, tall: true, clear: true, unsaid: true, moveK: 0 };
 /** his action in it, p.act, and its act, p.its: each lets go of the pair as it ends, however it does. False: one of them is not to be had */
 function HLD_binds(p, act, its, step) {
@@ -157,7 +157,7 @@ function HLD_takes(h, m, id) {
   const S = HLD_row(REG.holds, id), up = HLD_of(h, 'ride' /* not words */); if (up && up.m === m) { HLD_ends(up, 'taken' /* not words */); endAction(h); }   // (off its neck, into its jaws)
   if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
   MOV.applied = true; const p = HLD_pair('hold' /* not words */, S, h, m), G = S.grab ? E.ACTIONS[S.grab].beats : [], shuts = G.slice(G.findIndex(b => b[0] === 'strike')).reduce((n, b) => n + b[1], 0); p.far = THR_far(h);
-  const had = HLD_binds(p, { name: 'HLD_held' /* not words */, rig: { hurt: true }, use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }] }, 'hugs', HLD_hugs);
+  const had = HLD_binds(p, { name: 'HLD_held' /* not words */, tall: !!m.rig, rig: { hurt: true }, use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }] }, 'hugs', HLD_hugs);
   p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map: ED.L && ED.L.map, at: S.at && (() => S.at(m)), lump: false, heldRig: HLD_body(h), time: Math.max(.1, TUNE.holdTime - shuts) + (p.far ? HLD_K.hear : 0), then: S.then, tug: S.tug[0], creep: S.creep, open: 0, shove: S.shove })); if (!had) { HLD_ends(p, 'gone' /* not words */); return null; }
   HLD_throws(p, MOV_stick(h)); HLD_sized(p, () => p.E0.update(S.skip || 0)); HLD_told(p); handsEvent('seized', { h, by: m, how: S.kind }); if (ED.depth > 2 && HND_hand(h)) MOV_tip(h, 'held' /* not words */, TX('tip.holds.free'), HLD_COLOR[0]); return p;
 }
@@ -215,7 +215,7 @@ const HLD_climbs = (h, m) => HLD_free(h) && !(h.dodgeT > 0) && HLD_open(m);
 /** hero h leaps up onto foe m's shoulders: his action and its act 'ridden', for as long as he is up. The pair, or false. sprung: so many seconds of his crouch have gone by already */
 function HLD_ride(h, m, sprung = 0) {
   const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, slung: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
-  const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
+  const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, tall: !!m.rig, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
     use: () => (p.off ? null : ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => HLD_used(p)]) }, 'ridden' /* not words */, HLD_ridden);
   p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map: ED.L && ED.L.map, rig: HLD_body(h), onto: S.onto, seat: p.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: p.far ? 0 : S.notch / (.2759 * S.k * TUNE.rideGrip) })); if (!had) { HLD_ends(p, 'gone' /* not words */); return false; }   // (.2759: what the engine's lurch wears at 1, over all of it)
   if (sprung > 0) HLD_sized(p, () => p.E0.update(sprung)); HLD_told(p); sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.3 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); return p;

@@ -33,7 +33,8 @@ const BRD_BITS = {
 };
 /** what of a giant's, struck off it at (x, y, z), goes flying the way a, hops, rolls and lies there for as long as the place lasts (one of NET_MAKERS: every copy sees it. what: a name of BRD_BITS, and no other: it may come from the wire) */
 function BRD_flies(what, x, y, z, a, col = '#8a7a8a', v = 62) {
-  const B = Object.hasOwn(BRD_BITS, what) ? BRD_BITS[what] : null; if (!B) return; const c = Math.cos(a), s = Math.sin(a), M = ED.L && ED.L.map, o = { tip: 1, spin: a, lit: 1, col, still: false }; let X0 = x, Y0 = y, z0 = z, vz = 95, sp = v, turn = 0;
+  const B = Object.hasOwn(BRD_BITS, what) ? BRD_BITS[what] : null; if (!B) return; const c = Math.cos(a), s = Math.sin(a), M = ED.L && ED.L.map, o = { tip: 1, spin: a, lit: 1, col, still: false }; let X0 = x, Y0 = y, z0 = z * MOV_tall(game.view), vz = 95, sp = v, turn = 0;   // (from as high as it is drawn there)
+ 
   sfxAt('hnd_parry', { x, y }, { pitch: .7 });
   FX.visual(60, (r, u, f) => {
     if (!r.visible(X0, Y0, z0, 30, 40, 30)) return; const fade = u > .96 ? (1 - u) / .04 : 1; o.lit = B.lit ? clamp(1 - f.t / B.lit, 0, 1) : 0; r.shadow(X0, Y0, B.r, .4 * fade);
@@ -46,12 +47,12 @@ function BRD_flies(what, x, y, z, a, col = '#8a7a8a', v = 62) {
 /** to one side or the other */
 const BRD_side = () => (Math.random() < .5 ? 1 : -1);
 /** what he sheds: smoke where his fire was */
-const BRD_kingSmokes = (m, n, z0, z1) => { for (let i = 0; i < n; i++) P.smoke(m.x + (Math.random() - .5) * m.r * 1.5, m.y + (Math.random() - .5) * m.r * 1.5, z0 + Math.random() * (z1 - z0), 1, { size: 3 + Math.random() * 1.5, color: '#3a3238', dark: '#141014', light: '#5a5058' }); };
+const BRD_kingSmokes = (m, n, z0, z1) => { for (let i = 0; i < n; i++) P.smoke(m.x + (Math.random() - .5) * m.r * 1.5, m.y + (Math.random() - .5) * m.r * 1.5, (z0 + Math.random() * (z1 - z0)) * MOV_tall(game.view), 1, { size: 3 + Math.random() * 1.5, color: '#3a3238', dark: '#141014', light: '#5a5058' }); };
 def('giants', 'cinderking', {
   mount: { onto: 'neck' /* not words */, turn: 3.6, first: .9, every: .55, k: .8, heave: .6, swerve: .8, swing: [E.MOVES.backslash, E.MOVES.slash], reach: 50, half: 1.7, crash: 45, brink: .5, rests: .5 },
   /** his fire goes out: that is what is seen of it from across his hall */
-  goesOut(m) { sfxAt('hnd_fire', m, { pitch: .5 }); BRD_kingSmokes(m, 16, 12, 60); for (let i = 0; i < 12; i++) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * 16, y: m.y + (Math.random() - .5) * 16, z: 14 + Math.random() * 40, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, vz: 20 + Math.random() * 40, drag: 2, max: .8, color: '#ff8a3a' }); },
-  pants(m, dt) { if (Math.random() < dt * 8) BRD_kingSmokes(m, 1, 24, 44); if (Math.random() < dt * 4) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * m.r, y: m.y + (Math.random() - .5) * m.r, z: 20 + Math.random() * 20, vz: 14, drag: 1, max: .8, color: '#c84a1a' }); },
+  goesOut(m) { sfxAt('hnd_fire', m, { pitch: .5 }); BRD_kingSmokes(m, 11, 12, 60); for (let i = 0; i < 12; i++) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * 16, y: m.y + (Math.random() - .5) * 16, z: 14 + Math.random() * 40, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, vz: 20 + Math.random() * 40, drag: 2, max: .8, color: '#ff8a3a' }); },
+  pants(m, dt) { if (Math.random() < dt * 5) BRD_kingSmokes(m, 1, 24, 44); if (Math.random() < dt * 4) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * m.r, y: m.y + (Math.random() - .5) * m.r, z: 20 + Math.random() * 20, vz: 14, drag: 1, max: .8, color: '#c84a1a' }); },
   /** somebody is up on him: he calls his dead to have him off, for as long as he has his crown; and they stand where his own blade goes */
   mounted(m, h) { if (m.BRD_x) return; const S = BOS_kingSpots(m, 3 + m.phase, { x: m.x, y: m.y }, .8); sfxAt('bos_roar', m, { vol: .5, pitch: 1.2 }); game.after(.8, () => { if (m.alive && ED.boss === m) BOS_kingRaise(S); }); void h; },
   /** a vent he strides over goes off under him */
@@ -79,7 +80,7 @@ netFile({ makers: { BRD_flies: [() => BRD_flies, f => { BRD_flies = f; }], BRD_t
 /* ---- his end: he brings his greatsword down on him with all that is left in him, it bites into the floor, and he runs up it, over his fists, and drives his own blade down through the crown ---- */
 /** the way up the great blade, in the pair's frame (ahead: toward him; he kneels at 0, and it lies from his fists to the floor): [where he springs onto it, its height there, where his fists are, and theirs] */
 const BRD_RAMP = [-51, 7, -24, 18.5];
-BRD_end('BRD_kingEnd', [[0, { h: [-.12, 0, .53], t: [.3, 0, 0], n: [.4, 0], R: [.26, .16, -.93], L: [.26, .16, -.93], r: [-.5, .26, 0], l: [-.5, .26, 0], k: [1, .3, -.5], b: [.88, .4, -.3] }],
+BRD_end('BRD_kingEnd' /* not words */, [[0, { h: [-.12, 0, .53], t: [.3, 0, 0], n: [.4, 0], R: [.26, .16, -.93], L: [.26, .16, -.93], r: [-.5, .26, 0], l: [-.5, .26, 0], k: [1, .3, -.5], b: [.88, .4, -.3] }],
   [.8, { h: [-.16, 0, .58], t: [-.24, 0, 0], n: [-.25, 0], R: [-.1, -.3, .96], L: [-.1, -.32, .9], r: [-.5, .26, 0], l: [-.5, .26, 0], k: [1, .3, -.5], b: [-.75, .02, .66] }, E.ease.outQuad],
   [1.12, { h: [-.16, 0, .58], t: [-.3, 0, 0], n: [-.3, 0], R: [-.14, -.3, .96], L: [-.14, -.32, .9], r: [-.5, .26, 0], l: [-.5, .26, 0], k: [1, .3, -.5], b: [-.8, .02, .6] }],
   [1.5, { h: [-.08, 0, .5], t: [.62, 0, 0], n: [-.1, 0], R: [.66, -.4, -.12], L: [.66, -.4, -.2], r: [-.5, .26, 0], l: [-.5, .26, 0], k: [1, .3, -.5], b: [.92, 0, -.39] }, E.ease.inQuad],
@@ -105,7 +106,7 @@ EXE_moves('brdKing', [['step', .2], ['sweep', .3], ['run', .32], ['leap', .32], 
   it: c => [0, 0, 0, A.f1 + E.angDiff(A.f1, Math.PI) * E.ease.inOut(clamp(c / 1.1, 0, 1))] }),
   (A, c) => [c < 1 ? { expr: 'angry' } : c < 1.55 ? { crouch: true, stance: 'guard', expr: 'angry' } : c < 2 ? { air: true, vz: 40, expr: 'angry' } : c < 2.95 ? { sprint: true, expr: 'angry' } : c < 4 ? { air: true, attack: E.move('plunge', clamp((c - 2.95) / 1.05, 0, 1), 'wind'), expr: 'shout' } : c < 5 ? { attack: E.move('plunge', clamp((c - 4) * 1.5, 0, 1), 'active'), expr: 'shout' } : c < 6 ? { attack: E.move('plunge', 1, 'active'), expr: 'shout', crouch: true } : BRD_flipping(c, 6), { BRD_kingEnd: c }]);
 /* ---- from up on it, whichever giant of a person's shape it is: he stands up on its shoulders, a foot on its crown, and drives the blade straight down; it goes to its knees under him, and he flips off it ---- */
-BRD_end('BRD_upEnd', [[0, { h: [0, 0, .95], t: [.1, 0, 0], n: [.1, 0], R: [.1, .5, .5], L: [.1, .5, .5], r: [.2, .3, 0], l: [-.3, .3, 0], b: [-.4, .6, .6] }], [.9, { h: [-.03, 0, .97], t: [-.12, 0, 0], n: [-.3, 0], R: [-.1, .1, .98], L: [-.1, .1, .98], r: [.24, .34, 0], l: [-.34, .34, 0], b: [-.7, .2, .68] }],
+BRD_end('BRD_upEnd' /* not words */, [[0, { h: [0, 0, .95], t: [.1, 0, 0], n: [.1, 0], R: [.1, .5, .5], L: [.1, .5, .5], r: [.2, .3, 0], l: [-.3, .3, 0], b: [-.4, .6, .6] }], [.9, { h: [-.03, 0, .97], t: [-.12, 0, 0], n: [-.3, 0], R: [-.1, .1, .98], L: [-.1, .1, .98], r: [.24, .34, 0], l: [-.34, .34, 0], b: [-.7, .2, .68] }],
   [1.5, { h: [-.06, 0, .74], t: [.45, 0, 0], n: [.8, 0], R: [.2, .6, -.6], L: [.2, .6, -.6], r: [.1, .4, 0], l: [-.42, .36, 0], b: [.8, .5, -.3] }, E.ease.outQuad], [2.3, { h: [-.12, 0, .52], t: [.2, 0, 0], n: [.35, 0], R: [.1, .95, .1], L: [.1, .95, .1], r: [-.5, .3, 0], l: [-.5, .3, 0], k: [1, .3, -.5], b: [.5, .8, .2] }, E.ease.inQuad],
   [3, { h: [-.12, 0, .53], t: [.02, 0, 0], n: [.1, 0], R: [.05, .98, .2], L: [.05, .98, .2], r: [-.5, .3, 0], l: [-.5, .3, 0], k: [1, .3, -.5], b: [.5, .8, .2] }], [4, { h: [-.14, 0, .5], t: [-.16, 0, 0], n: [-.75, 0], R: [-.2, .6, -.75], L: [-.2, .6, -.75], r: [-.5, .3, 0], l: [-.5, .3, 0], k: [1, .3, -.5], b: [.4, .7, -.55] }]],
   (P0, c, rig) => { if (c > 1.5 && c < 3.5) { const q = Math.sin(rig.t * 41) * .03; P0.t = [P0.t[0], P0.t[1] + q, P0.t[2]]; P0.R = [P0.R[0], P0.R[1], P0.R[2] + q * 2]; P0.L = [P0.L[0], P0.L[1], P0.L[2] - q * 2]; } });
@@ -122,16 +123,16 @@ const BRD_MEN = ['cinderking', 'boneking', 'colossus', 'fleshtitan', 'reaver'];
 const BRD_giving = (id, from, S) => def('finishers', id, Object.assign({ whole: true, until: 'recover' /* not words */, shake: 8, clean: true, sounds: [['hnd_blade_in', 1, .7], ['hnd_guard_break', .8, .7]] }, S, { fits: (h, m) => (m.boss && ((m.BRD && m.BRD.from) || null) === from ? { k: S.k || 100, o: Object.assign({ dir: from ? m.facing : undefined, land: BRD_landing(m, from ? m.facing : angTo(h, m), from ? m.facing + Math.PI : angTo(m, h)) }, S.o && S.o(h, m)) } : null), slays(x, v) { v.BRD.own = true; }, slain(x, v) { v.lies = Object.assign({}, S.lies); v.EXE_x = x; v.BRD_f = 1; if (x.rested) BRD_falls(x, v); }, rest(x) { if (!x.m.alive) BRD_falls(x, x.m); } }));
 /** he is on his way off it, and it is dead: what becomes of its body, by what it is (its row's falls) */
 function BRD_falls(x, v) { const G = BRD_row(v); if (!G || x.fallen) return; x.fallen = true; if (G.falls) G.falls(v, x); if (!v.bosOwnDeath) game.after(.3, () => BOS_rises(v)); }
-BRD_giving('king_up', 'ride' /* not words */, { kinds: BRD_MEN, pair: 'brdUp' /* not words */, lies: { own: 'BRD_upEnd', ownU: 4 } });
+BRD_giving('king_up', 'ride' /* not words */, { kinds: BRD_MEN, pair: 'brdUp' /* not words */, lies: { own: 'BRD_upEnd' /* not words */, ownU: 4 } });
 BRD_giving('king_down', 'atop' /* not words */, { kinds: BRD_MEN, pair: 'brdPin' /* not words */, lies: { lie: 'face' /* not words */ } });
 /** is there room for the run up his blade, he coming along the way a: where he steps aside of it, where it comes down, and that no wall stands in it */
 const BRD_ramped = (m, a) => { const L0 = ED.L; if (!L0 || !L0.map) return true; const c = Math.cos(a), s = Math.sin(a), at = (f, r) => [m.x + c * f - s * r, m.y + s * f + c * r]; return botWalkable(L0, ...at(BRD_RAMP[0], 0)) && botWalkable(L0, ...at(BRD_RAMP[0], 15)) && L0.map.los(m.x, m.y, ...at(BRD_RAMP[0] - 6, 0)); };
-BRD_giving('king', null, { kinds: ['cinderking'], pair: 'brdKing', k: 200, lies: { own: 'BRD_kingEnd', ownU: 7 }, o(h, m) { const a = angTo(h, m), q = [0, .35, -.35, .7, -.7, 1.1, -1.1].map(d => a + d).find(d => BRD_ramped(m, d)); return q === undefined ? null : { dir: q, land: [-54, 0], ramp: true }; } });
+BRD_giving('king', null, { kinds: ['cinderking'], pair: 'brdKing', k: 200, lies: { own: 'BRD_kingEnd' /* not words */, ownU: 7 }, o(h, m) { const a = angTo(h, m), q = [0, .35, -.35, .7, -.7, 1.1, -1.1].map(d => a + d).find(d => BRD_ramped(m, d)); return q === undefined ? null : { dir: q, land: [-54, 0], ramp: true }; } });
 // the Colossus: nothing so heavy goes to its knees twice. He goes up its back, the blade down behind its collar, and rides it to the floor, and the floor feels it
 def('finishers', 'colossus', { kinds: ['colossus'], pair: 'fell' /* not words */, whole: true, until: 'recover' /* not words */, shake: 8, clean: true, sounds: [['hnd_blade_in', 1, .7], ['hnd_guard_break', 1, .8]],
   fits: (h, m, at) => (m.boss && !(m.BRD && m.BRD.from) ? { k: 160, o: Object.assign({ knees: true }, (at.pair('fell' /* not words */) || {}).o) } : null),
   slays(x, v) { v.BRD.own = true; }, rest(x) { const { h, m, way } = x; BRD_falls(x, m); foeCrash(m, { into: 'floor', by: h, shown: h, ang: way, speed: 200, keep: 0, round: [90, u => (u === m ? null : Object.assign(heroHit(h, 2, { el: 'phys', tags: ['aoe', 'body'] }), { kb: 190, up: 90, ang: Math.atan2(u.y - m.y, u.x - m.x) }))] }); P.ring(m.x, m.y, 12, 90, '#fff2c4', .5); P.dust(m.x, m.y, 0, 30, { speed: 130, size: 2.2 }); sfxAt('hnd_pillar_land', m, { far: 3 }); shake(10); } });
-BRD_giving('king_leap', null, { kinds: BRD_MEN, pair: 'brdUp' /* not words */, k: 90, lies: { own: 'BRD_upEnd', ownU: 4 } });
+BRD_giving('king_leap', null, { kinds: BRD_MEN, pair: 'brdUp' /* not words */, k: 90, lies: { own: 'BRD_upEnd' /* not words */, ownU: 4 } });
 
 /* ---------- the composed bosses, by their bodies ---------- */
 /** what a composed boss has of that role among its patterns (close, zone, aid), the last of them first */

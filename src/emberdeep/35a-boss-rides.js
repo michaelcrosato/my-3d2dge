@@ -101,7 +101,7 @@ def('foeActs', 'spent', { rank: 3, noMind: true, update: BRD_moves,
 /** a whole-body picture of this part's own, by the state's word of that name: rows as DWN_person's (58-way-down.js), by the figure's own clock */
 const BRD_pose = (name, P0, fade = .12) => { E.ACTIONS[name] = { word: v => (+v > 0 ? {} : null), rank: 'hit' /* not words */, fade, out: .16, loop: true, beats: [['on', 1]], instead: ['hurt', 'stance', 'lean', 'attack'], pose(J, w, rig, A) { DWN_person(J, rig, P0(rig, +A.s[name] || 0, A.s)); } }; };
 // spent: down on its left knee, bent over, its head hanging, and all of its weight on what it has in its hands: the blade it has driven into the floor before it, a staff set on it, or, bare-handed, its own fist. It heaves for breath
-BRD_pose('BRD_spent', rig => {
+BRD_pose('BRD_spent' /* not words */, rig => {
   const t = rig.t, b = Math.sin(t * 4.4), W = rig.o.weapon, bare = !W, staff = W === 'staff', P = { h: [-.1, 0, .53 + .012 * b], t: [.98 - .05 * b, .04 * Math.sin(t * 1.1), .1], n: [.62 - .12 * b, .1 * Math.sin(t * 1.7)], r: [.36, .3, 0], l: [-.56, .2, 0], kr: [.7, .35, 1], kl: [.9, .15, -.6], k: [1, .3, .4], b: [.12, .02, -1] };
   return Object.assign(P, bare ? { R: [.78, .06, -.32], L: [.55, -.1, -.1], b: [.6, .3, -.6] } : staff ? { R: [.5, -.4, .42], L: [.52, -.34, .1], b: [.06, 0, 1] } : { R: [.44, -.42, .12], L: [.46, -.36, .04] });
 });
@@ -165,7 +165,7 @@ const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
 function BRD_atop(Q, at) {
   const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null;
-  const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
+  const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, tall: !!m.rig, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
     use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { off = 'leap' /* not words */; }],
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
@@ -218,7 +218,7 @@ def('foeActs', 'last', { rank: 3, noMind: true, noPush: true, noFlinch: true,
   end(why, m) { if (why === 'done' && m.alive) killUnit(m, { src: heroOf(m.hitBy) || null, amount: 1, el: m.el, tags: [] }); },
   wear: { rig: (m, u, a) => { const G = BRD_row(m); return Object.assign({ BRD_last: 1, expr: 'wince' }, G && G.lastLook && G.lastLook(m, u, a)); }, crawler: () => ({ splay: 1, crouch: 1, hurt: 1, fang: .2 }), worm: (m, u) => BRD_wormSays(m, 'last', u) } });
 // at its last: on both its knees, upright no more than it must be, its arms hanging, its head going round as it sways: nothing in it holds it up but habit
-BRD_pose('BRD_last', rig => {
+BRD_pose('BRD_last' /* not words */, rig => {
   const t = rig.t, c = Math.sin(t * 2.1), n = Math.sin(t * 1.3 + 1), W = rig.o.weapon; return { h: [-.12, .02 * n, .53], t: [.3 + .1 * c, .11 * n, .1 * c], n: [.42 + .22 * c, .2 * n], r: [-.5, .26, 0], l: [-.5, .26, 0], kr: [1, .3, -.5], kl: [1, .3, -.5], k: [1, .3, -.5], R: [.26, .16, -.93], L: [.26, .16, -.93], b: W === 'staff' ? [.8, .3, .1] : [.88, .4, -.3] };
 }, .2);
 /** a boss's own end, told by a clock: the state's word of that name is the beat's number and how far through it (its pair's say, 35b-giants.js); K: rows of keys [[when, pose, ease], ...], BRD_pose's. As a corpse it stays as the last of them has it */
@@ -294,7 +294,7 @@ BUS.on('draw', ({ r }) => {
     r.overlay(g => { const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.head || 26) + 13), X = Math.round(x), Y = Math.round(y), u = game.reduceMotion ? 0 : Math.sin(game.time * 15); for (const s of [-1, 1]) { const q = Math.round(X + s * (9 + (u * s > 0 ? 3 : 0))), c = u * s > 0 ? HLD_COLOR[1] : HLD_COLOR[0]; px.poly(g, [[q + s * 7, Y], [q - s, Y - 6], [q - s, Y + 6]], '#0c0818'); px.poly(g, [[q + s * 5, Y], [q, Y - 4], [q, Y + 4]], c); } if (key) EXE_key(g, X, Y - 11, key, HLD_COLOR[0]); });
   }
 });
-netFile({ local: { foe: ['BRD_f'] }, did: {
+netFile({ local: { foe: ['BRD_f' /* not words */] }, did: {
   BRD_topples: { go(h, g) { const p = HLD_there(h, g); if (p && BRD_row(p.m) && p.E0.phase !== 'out') netAs(h, () => BRD_topples(p, netNum(g[5]))); return true; } },
   BRD_hews: { go(h, g) { const m = NET.get('foe', g[0]), Q = m && BRD_pairOf(h, m); if (Q && Q.kind === 'atop') netAs(h, () => BRD_hews(Q)); return true; } },
   BRD_hops: { go(h, g) { const m = NET.get('foe', g[0]), Q = m && BRD_pairOf(h, m); if (Q && Q.kind === 'atop') netAs(h, () => BRD_hops(Q, [netNum(g[1]), netNum(g[2])], !!g[3])); return true; } }
