@@ -23505,8 +23505,9 @@ Object.assign(ACTIONS, {
  *      topple    rocked, a heave at a time, and over it goes, he stumbling after it. gather .2, heave .26, ease .12, round and round; then goes .34, after .28, off .2. tall 40, half 4 (half its width), heaves 3 (as
  *                many bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds till it is flat), dir (which
  *                way; else away from him; a map's thing goes square, and one that was given a dir goes over that way alone). Written: dir, tilt (turned by so much about the foot of its far face, half ahead of its
- *                middle), at and on, fell for the step it lands, rest (how far over it comes to lie: most, or less where a wall, a ledge or another solid is in its way: it lies against that; and where that is hardly past
- *                its balance, he does not begin). Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a second
+ *                middle), at and on, fell for the step it lands, rest (how far over it comes to lie: most, or less where a wall, a ledge or another solid is in its way: it lies against that. Where that is hardly past its
+ *                balance he does not begin, nor where there is no floor under its far half: off a cliff, over a pit it does not span). Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a
+ *                second
  *      upend     a table by its edge, thrown over, and he is down behind it: grip .16, heave .2, over .2, duck .16, and it is over. tall 12, deep 14, wide 24 (it goes over by its long side, wherever he comes to that).
  *                Written: dir, tilt (to 1.57, about the foot of its far side), at, on, fell. It ends in pose: 'crouch': to stay down behind it is the game's word, or a Mover's cover (section 19s). Where the floor it is
  *                to come down on is not free, he does not begin
@@ -23799,10 +23800,15 @@ const before = (T, M, a, from, to, half, ask) => {
 };
 // how far over a post can go that way: as far as it goes, or till it lies against what stands there: its far face on an edge, or its end against a side it is too short to get over
 const overTo = (T, n, a, M) => { let most = n.most; if (M && M._heights) before(T, M, a, n.half + 1, n.half + n.tall, n.half * .8, (h, f) => { const d = f - n.half - .7; if (h > 2.5) most = Math.min(most, d * d + h * h < n.tall * n.tall ? Math.atan2(d, h) : Math.asin(d / n.tall)); }); return most; };
-// is there room for it to go over that way: for a post, to be past its balance by something; for a table the floor it comes down on, its own, with nothing on it
-const ROOM = { topple: (T, n, a, M) => overTo(T, n, a, M) > n.balance + .12, upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => { const cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return Math.abs(h) < 2.5 && !(h < 1 && M.blocked && M.cell(cx, cy) === 0 && M.blocked[cy * M.w + cx]); }) };
+// is there room for it to go over that way: for a post, to be past its balance by something, and if it goes all the way something to lie on past its middle (over a gap it is a bridge; off a cliff, or over one wider than that, it
+// would go down); for a table the floor it comes down on, its own, with nothing on it. floorAt: the floor at a point that is h over the thing's own: none where it is a pit or water, or lower
+const floorAt = (M, h, x, y, low) => { const cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return h > -low && !(h < 1 && M.blocked && M.cell(cx, cy) === 0 && M.blocked[cy * M.w + cx]); };
+const ROOM = {
+  topple(T, n, a, M) { const most = overTo(T, n, a, M); return most > n.balance + .12 && (!M || !M._heights || most < 1.3 || !before(T, M, a, n.half + n.tall / 2, n.half + n.tall, n.half * .5, (h, f, x, y) => !floorAt(M, h, x, y, 4) && !(M.slopes && M._slope && M._slope(Math.floor(x / M.T), Math.floor(y / M.T))))); },   // (down a hill it goes)
+  upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => h < 2.5 && floorAt(M, h, x, y, 2.5))
+};
 // a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little. rest: how far over it comes to lie, where something stops it; downAt: when that is, sooner than flat on the floor
-const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), flatOf = n => Math.max(PI / 2, n.most), downAt = (T, n) => n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / (flatOf(n) - n.balance || 1), 0, 1), 1 / 2.4);
+const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), flatOf = n => Math.max(PI / 2, n.most), downAt = (T, n) => Math.max(1e-3, n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / (flatOf(n) - n.balance || 1), 0, 1), 1 / 2.4));
 const toppled = (T, n, t) => { const e = downAt(T, n), most = restOf(T, n); return t < e ? lerp(n.balance, flatOf(n), Math.pow(t / n.falls, 2.4)) : most - Math.min(.06, most * .1) * Math.exp(-9 * (t - e)) * Math.abs(sin(16 * (t - e))); };
 const goesOver = (T, n, M) => { T.gone = 0; T.lean = 1; T.tilt = n.balance; T.rest = overTo(T, n, T.dir || 0, M); };
 const byIts = (dt, f) => { for (let left = Math.min(dt, 6), h; left > 1e-9; left -= h) f(h = Math.min(left, 1 / 120)); };
@@ -24135,9 +24141,9 @@ class Heavy extends Fixture {
   constructor(sol, o = {}) {
     super(sol, o); for (const k of ['x', 'y', 'z']) Object.defineProperty(this, k, { value: 0, writable: true, enumerable: true, configurable: true });   // (its own: a fixture's are worked out from its solid)
     /** x, y, z: where it is now, its place on the floor (z: of a gate, how high it is up); floor: of a gate, the height it stood at; facing: the way it faces, and a post or a table goes over; dir: which way that is, once
-     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; gone: seconds since a post went past it; out: how much of a chain is drawn out; turn: rounds made of a
-     *  winch, radians of a capstan; turn0: where a capstan's turn began; spun: how far a cart's wheels or a ball have rolled, radians; v: the speed of what goes by itself, a cart's ahead, a capstan's turn, a gate's fall; vx, vy: a ball's */
-    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = undefined; this.tilt = this.lean = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
+     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; gone: seconds since a post went past it; rest: how far over it comes to lie then, radians; out: how much of a chain is drawn out; turn: rounds made of a
+     *  winch, radians of a capstan; turn0: where a capstan's turn began; spun: how far a cart's wheels or a ball have rolled, radians (a ball's over its front); heading: the way a ball goes; v: the speed of what goes by itself, a cart's ahead, a capstan's turn, a gate's fall; vx, vy: a ball's */
+    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = this.rest = this.heading = undefined; this.tilt = this.lean = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
     /** fell: true for the step it lands; bumped: how fast it was, for the step it runs into something, else false; stuck: something stops who works it */
     const F = FIXTURES[sol.shape] || {}; this.fell = this.bumped = this.stuck = false; this._only = o.dir !== undefined ? o.dir : F.dir; this._by = o.by !== undefined ? o.by : F.by;   // (_only: the one way it goes over, or round; _by: 'wheel', what the entry or the placement says of it: by, of a fixture, is who worked it last)
     this._here = true; this._hv = { L: [], n: sizeUp(this, this.way), way: this.way, idle: 0 }; if (this.way === 'haul' && this.map && this.map.solids) { const i = this.map.solids.indexOf(sol); if (i >= 0) this.map.solids.splice(i, 1); }   // (a chain that hangs there stops nobody)
@@ -24166,8 +24172,8 @@ class Heavy extends Fixture {
   update(dt) { const c = this._cue | 0; this._cue = 0; this.worked = !!(c & 1); this.changed = !!(c & 4); this.refused = false; E.settle(this, dt, this.map); this._show(); return this; }
   /** worked with nobody at it: a post and a table go over (o.dir: which way, an angle or [dx, dy]), a cart and a ball are sent off (o.speed), the rest are at their other end at once (o.to: 1 or 0). false: there was nothing to do */
   work(o = {}) {
-    const w = this.way, n = this._hv.n, d = said(o.dir !== undefined ? o.dir : this._only, this.dir === undefined ? this.facing : this.dir); if (this.locked || (DOES[w].done && DOES[w].done(this, n))) return false; this._cue |= 1;
-    if (w === 'topple' || w === 'upend') { const a = w === 'topple' ? wayOf4(this, d) : wayOf2(this, d); if (!ROOM[w](this, n, a, this.map)) return false; this.facing = this.dir = a; this._moved(); if (w === 'topple') goesOver(this, n, this.map); else { this.tilt = .75; this.v = 5; } } else if (w === 'trundle') { const v = o.speed === undefined ? 70 : +o.speed || 0, a = n.wide > 0 ? wayOf2(this, d) : d; this.vx = cos(a) * v; this.vy = sin(a) * v; } else if (w === 'cart') this.v = o.speed === undefined ? 50 : +o.speed || 0; else return this.set(o.to === undefined ? (this.at > .5 ? 0 : 1) : o.to), true;
+    const w = this.way, n = this._hv.n, d = said(o.dir !== undefined ? o.dir : this._only, this.dir === undefined ? this.facing : this.dir); if (this.locked || (DOES[w].done && DOES[w].done(this, n)) || (ROOM[w] && !ROOM[w](this, n, w === 'topple' ? wayOf4(this, d) : wayOf2(this, d), this.map))) return false; this._cue |= 1;
+    if (w === 'topple' || w === 'upend') { this.facing = this.dir = w === 'topple' ? wayOf4(this, d) : wayOf2(this, d); this._moved(); if (w === 'topple') goesOver(this, n, this.map); else { this.tilt = .75; this.v = 5; } } else if (w === 'trundle') { const v = o.speed === undefined ? 70 : +o.speed || 0, a = n.wide > 0 ? wayOf2(this, d) : d; this.vx = cos(a) * v; this.vy = sin(a) * v; } else if (w === 'cart') this.v = o.speed === undefined ? 50 : +o.speed || 0; else return this.set(o.to === undefined ? (this.at > .5 ? 0 : 1) : o.to), true;
     return true;
   }
   /** there at once, at its end (1) or as it was (0), with nothing told of it: a room come back to, a saved game. A chain and a winch by any share of their way */
