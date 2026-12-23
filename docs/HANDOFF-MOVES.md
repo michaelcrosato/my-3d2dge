@@ -1776,7 +1776,7 @@ A), never the default.
 
 **Side by side:** IY's, an area as its part lands. ([Working on it side by side](#working-on-it-side-by-side))
 
-The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall, 86 x 58 since the south side) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations, 58 x 28 since the drop garden, 84 x 28 since the slide, 86 x 28 since the rink, 86 x 38 since the measured wall, 86 x 58 since the south side, 86 x 80 since the cottage, 86 x 103 since the grounds for hands) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
