@@ -45,6 +45,7 @@ The **core** files are:
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
+58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
@@ -218,6 +219,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `moves` (what a body does that is no walk, blow or cast) | 18-characters.js | (Hands: one row a move, below) |
 | `dodges` (what a roll becomes where he is) | 24b-step-and-blade.js | `wall_flip vault slide step_back` (Hands: the step and the blade) |
 | `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
+| `landings` (how a theme lands who falls into it) | 58-way-down.js | a theme's own id |
 | `songs` | 70-audio.js | core: `town deep deep2 title` |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
 
@@ -275,7 +277,7 @@ Mechanics, themes, archetypes, affixes, patterns and powers must therefore work 
   its card and HUD icon), and for combination cards `brief` (its rule in about 40 characters), `lure` ('into a rune circle': where to bring a pack), `act` ('strike a keg':
   how to finish it there), `move` ('Knock packs down a wind lane': a mechanic that carries foes), `zone` ('rune circles': a place to fight inside).
 - A theme: `nouns` (the place in composed names), `pale: .9` (a pale theme dims when a deep level recolors it), `lightR` / `lightI` (its braziers' light radius and intensity, default 124 and 1.25:
-  a pale theme keeps them lower, or fights bleach its floor white).
+  a pale theme keeps them lower, or fights bleach its floor white). How it lands a hero is `def('landings', <its id>, ...)` (58-way-down.js); without one, as the crypt does.
 
 ### Hands: what a depth holds
 
@@ -334,6 +336,26 @@ A move is said once, `def('moves', id, { ... })`, in the file of whoever makes i
 **The left arm** of the Wanderer has one owner (`20-hero.js`, "whose his left arm is"). What wants it once the rig has posed him says so with `def('leftArm', id, { rank, want, rate, pose })` and bends nothing itself:
 a wound 10, what he carries 30, a guard 60, the flask 90. The higher is laid over the lower, eased; a hand a skill has is let go of before it strikes. `heroLeftShare(h, id)` says how much of the arm is `id`'s now.
 The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and for the other screens; the checks, the sheet and the gallery pose his own arm by its owner.
+
+### Hands: the way down, and in
+`58-way-down.js`; its header is the manual.
+
+- **The leap:** the ring of the waystone opens while he stands on it (`DWN_ring`: `e.way`, 0 to 1, on `L.exit`), and after 0.7 s, or at his use key, he leaps in: `DWN_allIn(heroes, { x, y }, then)`, a party one after another
+  in the same time. A clip, a moment and another screen's `clear` use it (`SCN_ascend`), and so does the town's stone (`DWN_from`). A boss's fall breaks the ring open (`e.burst`).
+- **The fall goes on in the next depth**, and its theme lands him: `dropIn(h, from, { way: true })`, and `def('landings', theme, { touch, way, at, step, touches, draw, stays, wanderer, codex, dan, fall })`.
+  It is as long as the fall and the crouch it stands for, to the step, whatever the theme; a press shortens it. The name of his action stays `dropin`, `arrives` and `placed`. Its set piece is a picture (`draw(r, q)`): nothing of the level.
+  What a landing says of itself travels in his rig's words (`fallIn landIn landAs dropX dropY dropA dropR`), so another player's screen stands the same gear or puffball under him.
+  Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is; its set piece plays itself out without him.
+- **The camera** goes by `camUp(h)` (`90-scenes.js`) for his height, whichever holds him: one hero's, a party's frame, a split's, a shared world's. Never write `h.z * .7` of your own: in a fall it looks ahead of him, and a press makes
+  the camera as much faster as him (`DWN_quick`), or he lands behind the skill bar.
+- **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).
+- **Elsewhere** (the town, the Proving Grounds, a friend joining) `dropIn(h, from)` is his character's own arrival, and a knee and a hand for one who has none.
+- **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.
+- **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
+  `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
+- **A new game** falls straight into depth 1 (`startGame`); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
+- With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
+- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
 
 ## Core concepts you will use
 
@@ -598,7 +620,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A monster's reach is measured in the first seconds of the title and of play (`measureNext`) or as the first of its kind spawns, whichever comes first,
   on a rig with a seed of its own, so none of it touches the game's random numbers. The composed depths are ordered as they are come to (`comboAt`).
   The town's first sight (its ground, walls, houses, trees and stalls where the camera will first look) is made ready while the title waits (`townAhead`, 90-scenes.js: the engine's `r.ahead`, a part a frame),
-  so the way in from the title stands still for a tenth of a second, not for half a one.
+  so the way in from the title stands still for a tenth of a second, not for half a one; for a new hero it is depth 1's first sight (`depthAheadPlan`).
   `game.debug.snapshot()` (mode, depth, level, foes, the Wardens' states, the hero) is what `tools/check.mjs` and `tools/replay.mjs` print, and `game.debug.teleport(x, y)` moves him.
 - **Scenes** (53-scenes.js): small stories laid out in the rooms on top of each theme's own dressing (a robbed tomb, a smith's corner, a wake, a lost expedition's camp, a miners' table) and a scatter of single objects,
   from the asset store's shapes (the page's set `emberdeep`, cut by `tools/asset-set.mjs`, its colours toned to the game's once at load).
@@ -955,7 +977,7 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   `h.dead` used to ask for the death panel.
 - **Time:** `slowMo(k, dur, id)` is the world's. A slow motion that is one hero's (`perfect`, `finisher`, `execute`) is
   quiet in a party (`PTY_quiet(id)`: a new one like them goes in its list), and so is a flash that is his alone.
-- **The way:** the waystone down, once open, waits for every hero who stands (`PTY_waiting` says for whom); any hero's
+- **The way:** the waystone down, once open, waits for every hero who stands (`PTY_waiting` says for whom), and they leap in one after another (`DWN_allIn`); any hero's
   step into the portal or out of a house's door takes the party, and any hero's coming wakes a boss (`nearHero`). In town
   another player's use offers the shops, the waystone and `L.uses` (`u.use(h)`, his panel: `UI_openFor`), never a chat.
 - **The screen:** `game.cam.frame` holds every standing hero (`PTY.frame`, written over each step by `PTY_look`; `PTY.zoom`

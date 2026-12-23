@@ -512,7 +512,7 @@ def('patterns', 'mirror', { name: TX('pattern.mirror.name'), role: 'aid', range:
     if (this.t < .5) { b.fade = 1 - this.t / .5 * .9; this.rig = { pose: 'cast', expr: 'angry' }; if (Math.random() < .8) BOS_motes(b, el, 1); return true; }
     if (!this.split) {
       this.split = true; const mine = rnd.int(0, spots.length - 1);
-      spots.forEach(([x, y], j) => { if (j === mine) { b.x = x; b.y = y; } else BOS_clone(b, x, y); elBurst(x, y, 14, el, 10); P.smoke(x, y, 6, 3, { size: 4 }); });
+      spots.forEach(([x, y], j) => { if (j === mine) { b.x = x; b.y = y; } else BOS_clone(b, x, y); elBurst(x, y, 14, el, 10); P.smoke(x, y, 6, 3, { size: 4 }); if (DWN_on()) FX.visual(.26, (r, u) => DWN_line(r, x, y, 0, 1 - u, EL(el).color, (b.head || 28) * (b.scale || 1))); });   // (each of them out of a line of light, so it tells nobody which is the real one: 58-way-down.js)
       b.fade = undefined; b.bosVanish = false; b.facing = angTo(b, h); sfx('bos_blink', { pitch: .7 }); shake(3);
     }
     this.rig = { pose: 'cast', expr: 'shout' };

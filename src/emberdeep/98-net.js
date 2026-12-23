@@ -307,10 +307,12 @@ function netInput(h) {
     consumeAll() { const q = I(); if (q) q.consumeAll(); }, clear() { const q = I(); if (q) q.clear(); }, label: () => '', rumble() {}, stopRumble() {} };
 }
 /** what this copy's player sends with his presses: his move on the ground x 100, the point he aims at (a carried keg's: where it would
- *  be thrown), the angle, the device, that he sprints (s), and what he has just begun here */
+ *  be thrown), the angle, the device, that he sprints (s), and what he has just begun here. While he still falls into a place here his stick says nothing: the
+ *  host's copy of him fell half a second sooner, is on its feet by then and would run off with it, and he be thrown after it once he is free
+ *  (60 and more). One who comes back at the host's word is level with it (netInto) and says what he does */
 function netExtra() {
   const h = netOwn(); if (!h || !h.alive) return {};
-  const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), m = I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
+  const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
   const x = { m: [Math.round(m[0] * 100), Math.round(m[1] * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
   if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p'; if (h.STB_go && h.STB_go.on) x.s = 1;   // (he sprints: 24b-step-and-blade.js)
@@ -360,7 +362,7 @@ function netFoePack(m) {
   const rs = netRigWords(m), T = m.NET_T || (m.NET_T = {}), at = rs && rs.attack ? rs.attack : m.atk && m.atk.state, sw = netSwing(T, at);
   const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (m.reelT > game.time ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0);
   if (T.x !== undefined && Math.hypot(m.x - T.x, m.y - T.y) > 40 + 600 * Math.max(0, game.time - T.t)) m.NET_bl = ((m.NET_bl || 0) + 1) % 10; T.x = m.x; T.y = m.y; T.t = game.time;
-  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights)
+  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade) + (m.MON_bl || m.bosVanish ? 2 : 0), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights. A fade of 2 to 3: it blinks, drawn into a line of light: DWN_thinOf)
   const N = netFoeNet(m); if (N) r.push(...N.read(m));
   let n = r.length; while (n > 6 && (r[n - 1] === null || r[n - 1] === 0)) n--; r.length = n; return r;
 }
@@ -451,7 +453,7 @@ function netFoePut(m, r, dt, rate) {
   else if (!(boss && m.dormant)) { m.rigState = null; if (m.act && !mine) m.act.rig = null; }
   const at = sw && r[7] !== null && r[7] !== undefined && m.arch.attacks ? m.arch.attacks[r[7]] || m.arch.attacks[0] : null;
   if (at && at.spec) { const A0 = m.atk && m.atk.NET_a ? m.atk : (m.atk = { NET_a: true, busy: true, t: 0 }); if (A0.phase !== sw.phase) { A0.t = 0; if (sw.phase === 'active') sfx('swing', { vol: .15 }); } else A0.t += dt; A0.spec = at.spec; A0.phase = sw.phase; A0.u = sw.u; A0.state = { spec: at.spec, phase: sw.phase, u: sw.u }; m.next = r[7]; } else m.atk = null;
-  if (typeof r[10] === 'number') m.fade = r[10]; else if (!m.MKB_fo) m.fade = undefined;
+  if (typeof r[10] === 'number') { m.thins = r[10] >= 2; m.fade = r[10] % 2; } else if (!m.MKB_fo) { m.fade = undefined; m.thins = false; }
   const N = netFoeNet(m); if (N) N.put(m, r.slice(NET_FOE_OWN), dt);
   if (f & 1024) { if (!m.bosRage) m.bosRage = { t: 0, dur: 99, k: 1 }; } else m.bosRage = null;
   if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = netNum(r[12]); if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
@@ -740,7 +742,7 @@ function netHost(S0, dt) {
     S0.update(dt); if (HUB.now < 0 || HUB.ended || !ED.L) return;
     for (const h of ED.heroes.slice(1)) hubFallen(h);
     netGraces(dt); for (const h of ED.heroes) netTell(h); if (PTY.vs) netVersusDone(); netWatch();
-    if (NET.server) { const h = standing()[0] || ED.heroes[0]; if (h) game.focus(h.x + Math.cos(h.aim) * 16 * TUNE.camLead, h.y + Math.sin(h.aim) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7); }
+    if (NET.server) { const h = standing()[0] || ED.heroes[0]; if (h) game.focus(h.x + Math.cos(h.aim) * 16 * TUNE.camLead, h.y + Math.sin(h.aim) * 16 * TUNE.camLead, 8 + camUp(h)); }
   });
 }
 /** a hero's cast as the others run it: the skill, its slot, rank and rune, his aim and where it points, his reach and pace (they come of his gear and his
@@ -763,7 +765,7 @@ function netTell(h) {
 NET_X.resWas = new WeakMap();
 /** the rise at the entrance (98-hub.js hubFallen has him up and there), told to every copy */
 function netRise(h) { const R0 = ED.round; netRises(h); if (h === netOwn()) R0.falls++; h.NET_falls = (h.NET_falls || 0) + 1; NET.event('rise', { p: h.pid, x: netR1(h.x), y: netR1(h.y) }); }
-function netRises(h) { dropIn(h, 90); if (ED.net === 'client' && h.act && h.act.arrives) netInto(h, NET_X.lag + .1); h.inv = 2; if (h === netOwn()) { game.cam.snap = true; const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(ED.L.theme.music || 'deep'); } }
+function netRises(h) { dropIn(h, 90, { way: true }); if (ED.net === 'client' && h.act && h.act.arrives) netInto(h, NET_X.lag + .1); h.inv = 2; if (h === netOwn()) { game.cam.snap = true; const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(ED.L.theme.music || 'deep'); } }
 // what the host's world says as it happens (its other copies have no such events of their own)
 BUS.on('dodge', e => { if (ED.net === 'host') { e.h.NET_rollDue = 0; NET.event('dodge', { p: e.h.pid, d: netR2(e.h.dodgeDir) }); if (e.h.NET_lent > 0) { e.h.dodgeRe = e.h.NET_lent + TUNE.dodgeRecharge; e.h.NET_lent = 0; } } if (ED.net === 'client' && e.h === netOwn()) { netDid(6, e.h, e.h.dodgeDir, e.h.STB_plan || undefined); netSpent({ d: 1 }, NET_X.didN); } });
 BUS.on('skill', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ e: skillCost(e.h, e.ctx.S), id: e.id }, NET_X.didN + 1); });   // (netDid numbers it as it has begun)
@@ -838,11 +840,11 @@ function netClient(dt) {
   if (bot) { botThink(h, dt); const t = h.exeCur; if (t && t.m.alive) netAs(h, () => exeStart(h, t.m, t.kind)); }   // (it takes every execution it can, as any autopilot)
   if (h.alive && !h.dead) { if (!promptOf(h)) pickupPrompt(h); netStairs(h, L0); if (!uiBusy(h)) promptUse(h); }
   reveal(L0, h, Math.round(9 * TUNE.reveal)); netKitSend(); const o = NET.offset(), a = h.aim;
-  game.focus(h.x + o[0] + Math.cos(a) * 16 * TUNE.camLead, h.y + o[1] + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7); netWatch();
+  game.focus(h.x + o[0] + Math.cos(a) * 16 * TUNE.camLead, h.y + o[1] + Math.sin(a) * 16 * TUNE.camLead, 8 + camUp(h)); netWatch();
 }
 /** what the waystone says to this copy's hero standing on it: going down, or whom it waits for (the host's record) */
 function netStairs(h, L0) {
-  const r = NET_X.level; if (!r || !r.o || !L0.exit || Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) >= 12) return;
+  const r = NET_X.level, down = clearedNow(L0); if (down) { heroPrompt(h, down, null, null); return; } if (!r || !r.o || !L0.exit || Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) >= 12) return;
   const who = Array.isArray(r.q) ? r.q.map(netHero).filter(Boolean) : [];
   if (who.length && !r.l) heroPrompt(h, TX('party.stairs.waiting', { names: E.lang.list(who.map(seatName)) }), null, null); else if (!(ED.round && ED.round.done)) heroPrompt(h, CAPS(TX('scene.descending')), null, null);
 }
@@ -918,7 +920,7 @@ function netDown(h, hu) {
   if (!h.alive || h.dead) return; h.hitA = netNum(hu[1]); knockDown(h, hu[3] === 2 ? .9 : .45); if (h.act && h.act.felled) netInto(h, NET_X.lag);
 }
 /** what the host has begun with this copy's hero (a fall, a drop-in) is s seconds old by his own clock as he hears of it: he is as far through it here, and free again at the same press */
-function netInto(h, s) { const a = h.act; for (let t = Math.min(.8, s); t > 0 && a && h.act === a; t -= 1 / 120) if (netAs(h, () => a.update(1 / 120, h)) === false) endAction(h); }
+function netInto(h, s) { const a = h.act; if (a) a.NET_even = true; for (let t = Math.min(.8, s); t > 0 && a && h.act === a; t -= 1 / 120) if (netAs(h, () => a.update(1 / 120, h)) === false) endAction(h); }
 /** how far a shove at (vx, vy) takes hero h, by the rules of his step (20-hero.js): it wears off at 300 a second while the blow loosens his step (.22 s), then as fast as he starts and
  *  stops; nowhere while he is held */
 function netPush(h, vx, vy) {
@@ -996,7 +998,7 @@ const netWords = {
   perfect: d => { const h = netHero(d.p); if (!h) return; h.perfectT = 1.1 * TUNE.perfectSlow; if (h === netOwn()) STB_opens(h, NET.get('foe', d.m)); sfx('warp', { vol: h === netOwn() ? .6 : .25 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5); P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (h === netOwn()) heroKeys(h).rumble(.35, .1); },
   rise: d => { const h = netHero(d.p); if (!h) return; const n = h.potions; if (h.act) endAction(h); reviveHero(h); h.potions = Math.min(n, h.maxPotions); h.x = netNum(d.x, h.x); h.y = netNum(d.y, h.y); h.vx = h.vy = 0; h.NET_upT = 0; if (h === netOwn()) { netRises(h); NET_X.raw = null; } else h.act = null; },
   raise: d => { const f = netHero(d.p), by = netHero(d.b); if (!f) return; if (!f.dead) netFell(f); const x = f.x, y = f.y; netMake(() => PTY_raise(f, by)); f.x = x; f.y = y; f.NET_upT = 0; if (f === netOwn()) NET_X.raw = null; else f.act = null; },
-  clear: d => { ED.stats.kills = netNum(d.k); const h = netOwn(), L0 = ED.L; if (L0) { L0.leaving = true; sfx('portal'); notify(CAPS(TX('scene.cleared', { depth: NUM(netNum(d.d)), time: clockTime(netNum(d.t)) }) + '  •  ' + TX('scene.cleared.kills', { count: netNum(d.k) })), '#c8c0d8', 4); } if (h && h.alive && !h.dead) SCN_ascend(h); },
+  clear: d => { ED.stats.kills = netNum(d.k); const h = netOwn(), L0 = ED.L; if (L0) { L0.leaving = true; sfx('portal'); sayCleared(L0, netNum(d.d), netNum(d.t), netNum(d.k), false); } if (h && h.alive && !h.dead) SCN_ascend(h); },
   ko: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (!h.dead) netFell(h); h.vs.lives = netNum(d.l); VS_fell(h, netHero(d.b)); },
   back: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (h.act) netAs(h, () => endAction(h)); h.NET_upT = 0; VS_back(h, netNum(d.x, h.x), netNum(d.y, h.y)); if (h !== netOwn()) { h.act = null; return; } if (h.act && h.act.arrives) netInto(h, NET_X.lag + .1); game.cam.snap = true; NET_X.raw = null; NET_X.spent = []; },   // (.1: an event waits for the view: the module's delay)
   over: d => { const R0 = ED.round, L0 = ED.L; if (PTY.vs) { netVersusOver(d); return; } if (!R0 || R0.done) return; R0.done = true; R0.at = R0.stop = netNum(d.at, HUB.now); for (const h of ED.heroes) h.inv = 1e9; if (L0 && L0.exit && L0.rec && L0.rec.boss) { L0.exit.open = true; L0.leaving = true; } sfx('chime'); },
@@ -1080,7 +1082,7 @@ function netVersusStep(dt) {
 /** a player whose hero is out looks on: his camera goes with one who still fights (most lives, most knock-outs), until that one falls */
 function netWatch() {
   const h = netOwn(), R = PTY.vs; if (!R || !h || !h.vs || h.vs.lives > 0 || R.over) return; let q = NET_X.watch;
-  if (!q || q.dead || !ED.heroes.includes(q)) q = NET_X.watch = standing().sort((a, b) => b.vs.lives - a.vs.lives || b.vs.ko - a.vs.ko)[0] || null; if (q) game.focus(q.x, q.y, 8 + Math.max(0, q.z || 0) * .7);
+  if (!q || q.dead || !ED.heroes.includes(q)) q = NET_X.watch = standing().sort((a, b) => b.vs.lives - a.vs.lives || b.vs.ko - a.vs.ko)[0] || null; if (q) game.focus(q.x, q.y, 8 + camUp(q));
 }
 /** it is over (87-versus.js VS_finish, the host's): nobody is struck any more, and every copy has the table. The hub hears a moment later (netVersusDone), or it
  *  would end the round on copies that have not drawn the last blow yet */
