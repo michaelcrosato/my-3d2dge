@@ -6928,7 +6928,7 @@ class Action {
   /** true during a beat marked as one the action may be cut short in (spec.cancel) */
   get canCancel() { return !this.done && !!this.spec.cancel && this.spec.cancel.includes(this.beat); }
   /** true while hits should miss (spec.safe: [from, to] of the action's progress) */
-  get invulnerable() { const s = this.spec.safe; return !this.done && !!s && this.u >= s[0] && this.u <= s[1]; }
+  get invulnerable() { const s = this._safe || this.spec.safe; return !this.done && !!s && this.u >= s[0] && this.u <= s[1]; }   // (_safe: an entry's setup says another part of it)
   /** its rank: 'gesture', 'work', 'move' or 'hit' */
   get rank() { return this.o.rank || this.spec.rank || 'work'; }
   /** may an action of this rank take its place now? */
@@ -12033,7 +12033,7 @@ class Platformer {
   }
   /** true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after:
    *  if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); } */
-  get invulnerable() { return (this.stun > 0 && !!this._knS) || (!!this.downed && !this._flOpen) || (this.mercy > 0 && !this._flOpen) || (!!this._vb && !!this.action && this.action.invulnerable); }
+  get invulnerable() { return (this.stun > 0 && !!this._knS) || (!!this.downed && !this._flOpen) || (this.mercy > 0 && !this._flOpen) || (!!this._vb && (!!this.hidden || (!!this.action && this.action.invulnerable))); }
   /** something ails it, a word of E.AILMENTS (section 28): hero.ail('stuck'), hero.ail('afraid', { time: 2, from: ghost, k: .8 }), hero.ail('stuck',
    *  null): over with it, hero.ail(null): with all of them. time: its seconds (the entry's own; Infinity: until it is let go); from: what it is
    *  from (a thing with an x, or -1 or 1, the way it drives him); k: how strong, 0 to 1. True when it took */
@@ -13258,7 +13258,7 @@ function _twirlRig(b) { return { pose: 'twirl', spin: b._twDir * b._twO }; }
 if (!HUMANOID_POSES.twirl) HUMANOID_POSES.twirl = _twirlPose;
 Object.assign(Platformer.prototype, {
   // twirl(): see hero.twirl
-  _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
+  _twAsk() { if (this._vb && this._vbAt()) return false; this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
   // may it not twirl now? 0: it may; 1: no (or it is not a move of its: section 11m); 2: no, it holds on to something (and a twirl in the air lifts it again)
   _twNo() {
     if (this.moves && HOOKS.has && !HOOKS.has(this, 'twirl')) return 1;
@@ -13419,9 +13419,11 @@ Object.assign(Platformer.prototype, {
  *      furniture behind (and one only drawn, by r.shape, is in nobody's way: a seat needs no solid). One that is moved into it as it stands takes it along.
  *    DOING THINGS
  *      play(name, o), does(name), doing, action   (11c) every entry of E.ACTIONS: a gesture, a drink, a pair ({ other }). What leaves its legs alone goes on as it runs and jumps, what stands it holds it, what moves the body (action) has it to the end, through
- *                   this level's floors and walls. A hit that lands, a hold (a lip, a rope, the water) and place() end it
- *      goIn         an entry of this section's: in at an open door in the wall behind: it turns into the picture, goes dist (16) that way and is gone: hidden, for the game to draw it not, and it stands in there. { out: true }: out again to
- *                   where it stands, turned the way it faces. .54 s each; hits miss while it is in the doorway
+ *                   this level's floors and walls, and what it held up falls from its hands. A hit that lands, a hold (a lip, a rope, the water) and place() end it
+ *      goIn         an entry of this section's: in at an open door in the wall behind. It goes before the doorway (at: the door, one of level.fixture's, or the x of its middle; left out, the nearest door that stands open there, within 40, and with none
+ *                   straight in from where it stands), turns into the picture, goes dist (16) that way and is gone: hidden, for the game to draw it not (its y says how far in it is, to fade it by). It stands in there: no blow finds it, and it does
+ *                   nothing it is asked. { out: true }: out again to where it stands, turned the way it faces. .54 s each, the way to the doorway besides; hits miss while it is in that. null: it is not on its feet and free, its hands are full, the door
+ *                   it is told is shut, or something stands before it
  *                     hero.play('goIn', { on: { end: A => { if (!A.finished) return; hero.place(400, 16); hero.play('goIn', { out: true }); rig.snap(hero.rigState()); } } });
  *    OUT OF THE WAY
  *      dodge(dir, dist)   a roll (17b), .6 s and 34 far (times its size), hits missing in its middle; null where it is not on its feet and free. A wall stops it, a slope takes it up or down, a belt along; off an edge it goes out over it and turns over
@@ -13570,8 +13572,8 @@ const laneIn = b => { const L = b._gbLv; if (!b._m && L && L.cell && L.types) b.
 const into = b => {
   lend(); laneIn(b); if (!b._doings) b._doings = []; if (b.vy === undefined) b.vy = 0; const y = b.y = b.y || 0; if (b._yL === undefined) b._y0 = b._yL = y;
   b._gK = [{ crouch: b.crouch, charge: b.charge, wall: b.wall, r: b.r, walk: b.walk, sprintSpeed: b.sprintSpeed, turn: b.turn, jumpSpeed: b.jumpSpeed, tire: b.tire, swingZ: b.swingZ, _letGo: undefined }, y, b.facing];
-  b.wall = b.climbing || b.onRope || b.onBars || b.clinging || b.climbUp || b.rolling || b._lo ? b : null; b.facing = faceOf(b); b._gnd = true; b.crouch = !!b.crouching; b.charge = 0; b.r = b.w / 2; b.walk = b.run * .55; b.sprintSpeed = b.run; b.turn = 14; b.jumpSpeed = b.jump; if (!b.tire) b.tire = MOVER_TIRE;
-  if (b.swingZ === undefined) b.swingZ = 30.5 * (b._su || 1); b._letGo = Mover.prototype._letGo; for (const k of FACES) if (b[k]) b[k] = deep(b[k]); if (b._m) { b._m.z = b.z; b._m.tall = b.h; }   // (wall: it holds on to something. swingZ: seen from the side it shows whether its fists are about a line, or under it)
+  b.wall = b.climbing || b.onRope || b.onBars || b.clinging || b.climbUp || b.rolling || b._lo || b._vbGone() ? b : null; b.facing = faceOf(b); b._gnd = true; b.crouch = !!b.crouching; b.charge = 0; b.r = b.w / 2; b.walk = b.run * .55; b.sprintSpeed = b.run; b.turn = 14; b.jumpSpeed = b.jump; if (!b.tire) b.tire = MOVER_TIRE;
+  if (b.swingZ === undefined) b.swingZ = 30.5 * (b._su || 1); b._letGo = Mover.prototype._letGo; for (const k of FACES) if (b[k]) b[k] = deep(b[k]); if (b._m) { b._m.z = b.z; b._m.tall = b.h; }   // (wall: it holds on to something, or is gone in at a door: free for nothing. swingZ: seen from the side it shows whether its fists are about a line, or under it)
 };
 const outOf = b => {
   const [was, y, side] = b._gK, a = b.facing, c = Math.cos(a), up = b.crouching && !b.crouch; b._gnd = false; if (b._yL === y) b._yL = b.y; Object.assign(b, was); for (const k of FACES) if (b[k] && b[k]._of) b[k] = b[k]._of; b.facing = Math.abs(c) < .17 ? side : c < 0 ? -1 : 1;
@@ -13586,7 +13588,7 @@ const wayOf = d => d === undefined || d === null || typeof d !== 'number' ? d ==
 /** do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it
  *  until it ends (action), through this level's floors and walls. Returns the E.Action, or null where the ground body's play would */
 Platformer.prototype.play = function (name, o = {}) {
-  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (e && e.at && (o.map === undefined ? laneIn(this) : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
+  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (this._vbGone() && !(e === ACTIONS.goIn && o.out)) return null; if (e === ACTIONS.goIn && !o.out) { const at = this._vbFree() && !this.seated ? this._vbDoor(o.at) : null; if (at === null) return null; o = Object.assign({}, o, { at }); } if (e && e.at && (o.map === undefined ? laneIn(this) : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
   const A = ground(this, 'play', name, o); if (A && this.action === A) this._vbHands(name === 'climbJump'); return A;
 };
 /** what it is doing by that name, or null (section 11c) */
@@ -13598,12 +13600,12 @@ Platformer.prototype.dodge = function (dir, dist = 34 * this.size) {
     if (this.breakfall && !this.onGround) { if (this._bfP === undefined) this._bfP = 0; return null; } if (!this.falls || !ground(this, '_flOn', 'scramble')) return null; if (d === undefined) return ground(this, '_flAside', PI / 2);
     if (!this.onGround || this._flW < 1 || this._knU > .52 || this.action || (this.moves && !this.can('roll'))) return null; this.downed = this.scrambling = this._flOpen = false; this._knU = this.vx = 0; return this.play('roll', { dir: d, dist });   // (from however it lies, up on its feet that far off)
   }
-  if (!this.onGround || this.stun > 0 || this.heldBy || this.holding || this._vbHeld() || (this._alS && !this._alS.jump) || (this.action && !this.action.done)) return null; return this.play('roll', { dir: d === undefined ? faceOf(this) : d, dist });
+  if (!this._vbFree()) return null; return this.play('roll', { dir: d === undefined ? faceOf(this) : d, dist });
 };
 /** a quick step (section 27), its face kept where it is or to its lock (hero.lock = foe): back, in, or with no way a sway on the spot. dir: the stick's x, a side, an angle. Returns the action; true: the press is taken, and the step comes as soon as it may; null */
-Platformer.prototype.quickstep = function (dir, o) { this._vb = true; return this.onGround && this._vbHeld() ? null : ground(this, 'quickstep', wayOf(dir), o); };
+Platformer.prototype.quickstep = function (dir, o) { this._vb = true; return (this.onGround && this._vbHeld()) || this._vbGone() ? null : ground(this, 'quickstep', wayOf(dir), o); };
 /** turn to face a thing from where it stands, for a talk (section 19m): facingTo, faced. A point nearer the player than it is ([x, 20]) turns it out of the picture, to him. null lets it go */
-Platformer.prototype.faceTo = function (thing) { this._vb = true; return ground(this, 'faceTo', deep(thing)); };
+Platformer.prototype.faceTo = function (thing) { this._vb = true; return this._vbGone() ? null : ground(this, 'faceTo', deep(thing)); };
 /** start at a near miss or a bang (section 19u). from: a thing, a side (1 or -1), or nothing */
 Platformer.prototype.startle = function (from, o) { this._vb = true; return ground(this, 'startle', deep(wayOf(from)), o); };
 /** what it runs from, glanced back at (section 19u); null lets it be */
@@ -13634,12 +13636,17 @@ Platformer.prototype.trip = function (from, o) { this._vb = true; return ground(
 Platformer.prototype.sheathe = function () { this._vb = true; return ground(this, 'sheathe'); };
 /** draw its blade on the move (section 19k) */
 Platformer.prototype.unsheathe = function () { this._vb = true; return ground(this, 'unsheathe'); };
-/** goIn: in at an open door in the wall behind it, for a body seen from the side: it turns into the picture and goes dist (16) that way, and is gone (hidden); { out: true }: out from there to where it stands, and turned the way it faces. Hits miss while it is in the
- *  doorway (section 37) */
+/** goIn: in at an open doorway in the wall behind it, for a body seen from the side: it goes before that, turns into the picture, goes dist (16) in and is gone (hidden). at: the door (one of level.fixture's), or the doorway's middle, an x; { out: true }: out from there to
+ *  where it stands, and turned the way it faces. Hits miss while it is in the doorway, and once it is gone (section 37) */
 ACTIONS.goIn = { beats: [['turn', .14], ['goes', .4]], legs: true, safe: [.45, 1], on: { end: A => { if (!A.o.out && A.finished) A.body.hidden = true; } },
-  setup(A) { const b = A.body, out = !!A.o.out, D = val(A.o.dist, 16 * (b._su || 1)), y = b._y0 || 0; A.side0 = Math.cos(b.facing || 0) < 0 ? PI : 0; A.far = D; A.y1 = y - D; A.y0 = out ? y : A.start.y; b.hidden = false; if (out) A.beats = [['goes', .4], ['turn', .14]]; },
+  setup(A) {
+    const b = A.body, out = !!A.o.out, k = b._su || 1, D = val(A.o.dist, 16 * k), y = b._y0 || 0, at = A.o.at, x = out || at === undefined || at === null ? A.start.x : typeof at === 'number' ? at : +at.x, far = Math.abs(x - A.start.x), T = Math.max(.14, far / (.8 * (b.run || 100)));
+    A.side0 = Math.cos(b.facing || 0) < 0 ? PI : 0; A.way = far > 10 * k ? (x < A.start.x ? PI : 0) : A.side0; A.x1 = x; A.far = D; A.y1 = y - D; A.y0 = out ? y : A.start.y; b.hidden = false; A.beats = out ? [['goes', .4], ['turn', .14]] : [['turn', T], ['goes', .4]]; A._safe = out ? [0, .3 / .54] : [(T + .1) / (T + .4), 1];
+  },
   at(A, b, u) {
-    const out = !!A.o.out, q = b === 'turn' ? 0 : out ? 1 - u : u, w = b === 'turn' ? ease.inOut(u) : 1, to = out ? PI / 2 : -PI / 2, v = b === 'goes' ? A.far / .4 : 0; return { x: A.start.x, y: lerp(A.y0, A.y1, q), z: A.start.z, state: { facing: b === 'turn' ? out ? lerpAng(to, A.side0, w) : lerpAng(A.side0, to, w) : to, vx: 0, vy: out ? v : -v } };
+    const out = !!A.o.out, z = A.start.z; if (b === 'goes') return { x: A.x1, y: lerp(A.y0, A.y1, out ? 1 - u : u), z, state: { facing: out ? PI / 2 : -PI / 2, vx: 0, vy: (out ? 1 : -1) * A.far / .4 } };
+    if (out) return { x: A.x1, y: A.y0, z, state: { facing: lerpAng(PI / 2, A.side0, ease.inOut(u)), vx: 0, vy: 0 } }; const t = u * A.beats[0][1], q = lerp(u, ease.inOut(u), .6);   // (before the doorway on its own legs, turned about by the side that shows its face where it has to go back for it; and round into the picture as it comes there)
+    return { x: lerp(A.start.x, A.x1, q), y: A.y0, z, state: { facing: lerpAng(lerp(A.side0, A.way, ease.inOut(clamp(t / .12, 0, 1))), -PI / 2, ease.inOut(clamp((t - A.beats[0][1] + .14) / .14, 0, 1))) } };
   } };
 /** which quick step it is in: 'back' | 'in' | 'sway', or null (section 27) */
 Object.defineProperty(Platformer.prototype, 'stepping', { configurable: true, get() { const A = this.action; return A && !A.done ? { stepBack: 'back', stepIn: 'in', sway: 'sway' }[A.name] || null : null; } });
@@ -13659,10 +13666,20 @@ Object.assign(Platformer.prototype, {
   _vbOn(level) { return !!(this._vb || (level && level._ln && level._ln.solids.length) || this.guard || this.shove || this.glide || this.rails || this.climbAny || this.crouchSlide || this.stumble || this.hotGround || this.forces || this.landBySpeed || this.falls || this.hurtAt !== undefined || (this.ledge && this.ledge.lower)); },
   // has something hold of its feet or its hands: a hold, a trick, the water, a roll of its own?
   _vbHeld() { return !!(this.climbing || this.onRope || this.onBars || this.onRail || this.hanging || this.climbUp || this.clinging || this.swimming || this.swinging || this.rolling || this.trick || this._acFlip || this._lo || this.thrown); },
+  // gone in at a door (not into what it hides in, a seat's)? And: is it on its feet, nothing has it and nothing is in its hands, so that it may set out: a roll, in at a door
+  _vbGone() { return !!this.hidden && !this.seated; },
+  _vbFree() { return this.onGround && !(this.stun > 0) && !this.downed && !this.heldBy && !this.holding && !this._vbHeld() && !this._vbGone() && !(this._alS && !this._alS.jump) && !(this.action && !this.action.done); },
+  // the doorway it goes in at (goIn), the x of its middle: the door it is told, which stands open, or a thing with an x, or an x; else the nearest open door in the wall behind, no more than 40 off; else straight in from where it stands. null: that door is shut, or it can't get before it
+  _vbDoor(at) {
+    const y = this._y0 || 0, z = this.z, open = F => F.on && F.to > .5, mid = F => { const s = F.solid, P = F._p0; return E.shapeBox(s.shape, P[0], P[1], s.z, Object.assign({}, s.o, { facing: P[2] })); }; let x = this.x, d = 40 * Math.max(1, this.size); if (at && at.solid && at._p0) { if (!open(at)) return null; x = mid(at).x; } else if (at !== undefined && at !== null) x = +(typeof at === 'number' ? at : Array.isArray(at) ? at[0] : at.x);
+    else for (const s of about(this)) { const F = s.thing; if (!F || F.light || !(F.way === 'swing' || F.way === 'slide') || !open(F) || Math.abs(s.z - z) > 6) continue; const m = mid(F), l = Math.abs(m.x - this.x); if (Math.abs(m.c) > .7 && m.y < y - 1 && m.y > y - 24 && l <= d) { d = l; x = m.x; } }   // (where it hangs shut, across the picture)
+    if (!Number.isFinite(x)) return null; if (this._m) for (let q = this.x, k = Math.sign(x - q); q !== x;) { q = k > 0 ? Math.min(x, q + 3) : Math.max(x, q - 3); if (this._vbWall(q, z + .5, this.h - 1) || this._vbGap(q - this.x)) return null; } return x;
+  },
   // is it at one of these, so that its hands are not free for another thing (take's, twirl's)
-  _vbAt() { return !!((this.action && !this.action.done) || this.seated || this.kneeling || this.working || this.leaning || this.dragging || this.onRail || this.gliding || this.hipSliding || this.shoving || this.operating || this.guarding || this._lo); },
-  // an action has the body: what it held on to is let go of (cling: but the wall it leaps up)
+  _vbAt() { return !!((this.action && !this.action.done) || this.seated || this.kneeling || this.working || this.leaning || this.dragging || this.onRail || this.gliding || this.hipSliding || this.shoving || this.operating || this.guarding || this._lo || this._vbGone()); },
+  // an action has the body: what it held on to is let go of (cling: but the wall it leaps up), and what it held up drops ahead, as from the ground body's hands
   _vbHands(cling) {
+    if (this.holding) this._gbLet(this.holding, this.facing * 45 + this.vx * .4, 50);
     if (this.trick || this._acFlip) this._acEnd(); this.hanging = this.climbUp = this.onBars = this.swinging = this._lo = null; this.onRope = this.climbing = this.rolling = this.gliding = this._fling = false; this._vbOff(); this.charge = this.dashing = 0; if (!cling) this.clinging = 0; if (this.onRail) ground(this, '_rlOff', .3); this._vbLow();
   },
   // would it be in a wall, or in a box, there (its feet at z, h tall)?
