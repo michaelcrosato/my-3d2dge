@@ -391,14 +391,14 @@ function EXE_key(g, x, y, s, col, hold = null) {
   px.rect(g, x0 - 1, y0, w + 2, 11, '#0c0818'); px.rect(g, x0, y0 - 1, w, 13, '#0c0818'); px.rect(g, x0, y0 + 1, w, 10, E.shade(col, -.4)); px.rect(g, x0, y0, w, 9, '#fff2d0'); px.rect(g, x0 + 1, y0, w - 2, 1, '#ffffff'); E.font.text(g, s, x0 + Math.round((w - E.font.width(s)) / 2), y0 + 1, '#2a1c14', null);
 }
 /** the same for whoever plays by touch, who has no key: the Use button itself in small, in the gold it glows in and at its pace, with what it does on it: a blade that goes down, or a hand (pic: 'blade', 'hand'). An empty cap
- *  said nothing. A hold is the cap's: a bar that fills, and up it goes */
+ *  said nothing. A hold is the cap's: a bar that fills, and up it goes, in the colour of what that is (more) */
 const EXE_HAND = ['..xx...', '..xx...', '..xx.x.', '..xxxxx', 'x.xxxxx', 'xxxxxxx', '.xxxxxx', '..xxxx.'];
-function EXE_button(g, x, y, col, hold = null, pic = 'blade' /* not words */) {
+function EXE_button(g, x, y, col, hold = null, pic = 'blade' /* not words */, more = '#ffffff') {
   const up = hold !== null && hold > .72, X = Math.round(x), Y = Math.round(y) - 3 - (up ? 4 : 0) + (hold !== null && hold > .12 && !up ? 2 : 0), k = game.reduceMotion ? .5 : .5 - .5 * Math.cos(game.real / .7 * Math.PI), box = (d, c) => { px.rect(g, X - 7 - d, Y - 5 - d, 15 + 2 * d, 11 + 2 * d, c); px.rect(g, X - 5 - d, Y - 7 - d, 11 + 2 * d, 15 + 2 * d, c); px.rect(g, X - 6 - d, Y - 6 - d, 13 + 2 * d, 13 + 2 * d, c); };
   px.blend(g, .3 * k, 'add', () => box(3, '#ffc46a')); box(1, '#0c0818'); box(0, '#ffc46a'); box(-1, E.mix('#241634', '#7a4c18', k));   // (the page's own button: ed-fresh, emberdeep.template.html)
   if (pic === 'blade') { px.rect(g, X, Y - 5, 1, 2, '#c88a3a'); px.rect(g, X - 2, Y - 3, 5, 1, '#ffd36a'); px.rect(g, X - 1, Y - 2, 1, 6, '#b8c4d8'); px.rect(g, X, Y - 2, 1, 7, '#ffffff'); px.rect(g, X + 1, Y - 2, 1, 6, '#e4ecf6'); }
   else EXE_HAND.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'x') px.rect(g, X - 3 + i, Y - 4 + j, 1, 1, '#fff2d0'); });
-  if (hold !== null) { const by = Math.round(y) + 8; px.rect(g, X - 8, by, 17, 4, '#0c0818'); px.rect(g, X - 7, by + 1, 15, 2, '#5a4a3a'); px.rect(g, X - 7, by + 1, Math.round(15 * clamp((hold - .12) / .6, 0, 1)), 2, up ? '#ffffff' : col); if (up) px.poly(g, [[X - 4, Y - 9], [X + 5, Y - 9], [X + .5, Y - 14]], '#ffffff'); }
+  if (hold !== null) { const by = Math.round(y) + 8; px.rect(g, X - 8, by, 17, 4, '#0c0818'); px.rect(g, X - 7, by + 1, 15, 2, '#5a4a3a'); px.rect(g, X - 7, by + 1, Math.round(15 * clamp((hold - .12) / .6, 0, 1)), 2, up ? more : col); if (up) px.poly(g, [[X - 4, Y - 9], [X + 5, Y - 9], [X + .5, Y - 14]], more); }
 }
 BUS.on('draw', e => {
   for (const h of ED.heroes) {
