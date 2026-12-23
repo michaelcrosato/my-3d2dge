@@ -11,8 +11,9 @@
  * 2. OUT OF THE ICE  frozen, each time the stick is thrown to its other side, and each press, takes TUNE.iceShake seconds off it: shaken from side to side he is out in half the time. The ice cracks at each, and bursts.
  * 3. DEAFENED  a boss's roar (heroRoared, called where it roars as it wakes, comes or changes: 36-bosses.js BOS_intro) has whoever stands within AIL_ROAR of it hold his ears for TUNE.roarDeaf seconds, slower on his feet, the world dull in his player's
  *    own ears: but not one who rolls through it. Whatever he does with his hands ends it: it costs him nothing he asks for.
- * 4. A BLADE OFF A SHIELD  heroRecoils(h, m): the swing is over where it met it, and his arm is thrown back for TUNE.bladeRecoil seconds, over his walk too; his next blow waits for that, and then his combo goes on from there: a
- *    heavy blow still breaks the guard. (31-monsters.js MON_shieldBlock; his own copy of a shared world works it out by itself: MON_rebounds, asked by netEcho, 98-net.js.)
+ * 4. A BLADE OFF A SHIELD  heroRecoils(h, m): the swing is over where it met it, and his arm is thrown back for TUNE.bladeRecoil seconds, over his walk too, at his own pace. It is the rest of his action, so whatever ends that ends it (a
+ *    roll, another skill: comboLeft, 25-skills-core.js), and what he presses meanwhile waits for it as for any swing: no press is lost, at whatever pace he clicks. Then his combo goes on from there, and its last blow, as any heavy one,
+ *    breaks the guard (MON_heavy). (31-monsters.js MON_shieldBlock; his own copy of a shared world works it out by itself: MON_rebounds, asked by netEcho, 98-net.js.)
  * Not with the moves off. Private names start with AIL_ and HAI_. Its words are lines (24e-hero-ails.lines.json: a tip).
  * ============================================================================= */
 /** the engine's ailments, and what has his hands or his whole body: nothing of ours is worn over any of them */
@@ -69,7 +70,7 @@ function HAI_breath(h, B, dt) {
 }
 /** he is in the ice: held as he was caught; and he shakes himself out of it (2) */
 function HAI_iced(h, rs, B) {
-  const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; B.face = h.facing; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', CAPS(TXS('tip.ice.shake')), '#bff6ff'); }
+  const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; B.face = h.facing; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', () => CAPS(TX('tip.ice.shake'))); }
   let n = 0; if (Math.hypot(m[0], m[1]) > .5) { const a = Math.atan2(m[1], m[0]); if (B.sw === undefined || Math.abs(E.angDiff(B.sw, a)) > 2) { if (B.sw !== undefined) n++; B.sw = a; } }
   for (const a of HAI_TUGS) if (inp.pressed(a)) n++; if (h.dodgeQT === game.time) n++; ailLeft(h, 'freeze');   // (a roll pressed in the ice has been taken up to go off as he is free: updateHero)
   if (n && TUNE.iceShake > 0 && ED.t - (B.tug || -9) > .04) { B.tug = ED.t; MOV.applied = true; f.t -= n * TUNE.iceShake; if (f.k !== undefined) f.k = Math.max(.02, f.k - .2 * n); rs.struggled = true; sfxAt('hnd_ice_take', h, { vol: .5, pitch: 1.35 }); TRS_quiet(() => P.bits(h.x, h.y, 14, 4, FAL_BLUE)); }
@@ -84,11 +85,12 @@ function heroRoared(m) {
 /** the world dull in the ears of player 1's hero while he is deaf: how loud all is, 0 to 1 of what he has set (his own copy's; a split's, for all of them) */
 const HAI_EAR = { k: 1 };
 function HAI_ears(dt) {
-  const h = ED.hero, B = h && h.AIL, to = B && B.deaf > 0 ? .28 : 1; if (HAI_EAR.k === to) return; HAI_EAR.k = approach(HAI_EAR.k, to, dt * (to < 1 ? 12 : 1.6)); A.musicVolume = OPT.music * HAI_EAR.k; A.sfxVolume = OPT.sfx * (.4 + .6 * HAI_EAR.k); A.applyVolume();
+  const h = ED.hero, B = h && h.AIL, to = B && B.deaf > 0 && h.alive && !h.dead ? .28 : 1; if (HAI_EAR.k === to) return; HAI_EAR.k = approach(HAI_EAR.k, to, dt * (to < 1 ? 12 : 1.6)); A.musicVolume = OPT.music * HAI_EAR.k; A.sfxVolume = OPT.sfx * (.4 + .6 * HAI_EAR.k); A.applyVolume();
 }
 BUS.on('step', ({ dt }) => HAI_ears(dt), 'global'); BUS.on('levelEnd', () => { if (HAI_EAR.k < 1) { HAI_EAR.k = 1; applyAudioOpts(); } }, 'global');
 /** his blade is thrown back off what it does not go through (m: whose shield; 4). True: it was */
 function heroRecoils(h, m) {
   const a = h.act, K = a && a.atk, c = K && (K.current || K); if (MOV.off || !(TUNE.bladeRecoil > 0) || !c || !c.recoil || !c.recoil(TUNE.bladeRecoil)) return false;
+  a.moveK = 1; a.moveCancel = false; a.face = null;   // (what is left of his action is his arm coming back: it costs him no step, and no step of his ends it; so what he presses meanwhile waits for it, as for any blow that is not over yet: h.slotQ, 20-hero.js)
   MOV.applied = true; const B = AIL_bag(h); B.rc = B.rcT = TUNE.bladeRecoil; sfxAt('hnd_blade_shield', h, { vol: .9 }); return true;
 }

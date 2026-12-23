@@ -621,7 +621,7 @@ function MON_monkBlock(hit, amt) {
   const m = this;
   if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase !== 'wind') || m.MON_bl) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area', 'aoe', 'blast', 'beam', 'chain') || !MON_front(m, hit, 1.15)) return amt;
-  const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - ((hit.kb || 0) >= 200 ? 2 : 1);
+  const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - (MON_heavy(hit) ? 2 : 1);
   if (a.guard <= 0) {   // the guard gives: a stagger, and this hit lands harder
     a.guard = 0; m.stunT = .9; m.MON_blockT = 0; m.atk = null; m.plan = null; MON_opens(m, hit);
     MON_tell(m, 'guard_break', CAPS(TX('bestiary.guard_break')), '#ffd36a'); sfx('crack', { vol: .5 }); P.impact(m.x, m.y, 16, 9, '#ffd36a');
@@ -665,14 +665,16 @@ def('ai', 'bulwark', { update(m, dt) {
 function MON_opens(m, hit) { if (MOV.off) return; foeOpens(m); sfxAt('hnd_guard_break', m, { vol: .8 }); const h = heroOf(hit && hit.src); handsEvent('guardBroken', h ? { m, by: h } : { m }); }
 /** where the shield is in the world (the left hand, pushed forward a little) */
 function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.cos(m.facing) * 2, y + Math.sin(m.facing) * 2, z]; }
+/** is this a heavy blow, that no guard holds: by its shove, or by its own word (heavy: the last of a chain, that shoves its foes less than that so that they stay within his reach, 25-skills-core.js) */
+const MON_heavy = hit => (hit.kb || 0) >= 200 || (!!hit.heavy && !MOV.off);
 /** is this a blade that monster m's raised shield throws back: from in front, and too light to break the guard? By what every copy of a shared world knows of it (netEcho, 98-net.js) */
-const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && !m.act && MON_tag(hit, 'melee') && !((hit.kb || 0) >= 200) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
+const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && !m.act && MON_tag(hit, 'melee') && !MON_heavy(hit) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
 function MON_shieldBlock(hit, amt) {
   const m = this;
   if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active')) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area') || !MON_front(m, hit, 1.25)) return amt;
   const [sx, sy, sz] = MON_shieldPt(m), back = m.facing;
-  if ((hit.kb || 0) >= 200 || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
+  if (MON_heavy(hit) || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
     m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null; MON_opens(m, hit);
     sfx('clang', { pitch: .6 }); sfx('crack', { vol: .4 }); P.sparks(sx, sy, sz, 14, back); P.impact(sx, sy, sz, 10, '#fff2c4'); shake(3); game.freeze(.05);
     MON_tell(m, 'guard_broken', CAPS(TX('bestiary.guard_broken')), '#ffd36a');

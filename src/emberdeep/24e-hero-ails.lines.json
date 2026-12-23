@@ -1,8 +1,8 @@
 {
   "lines": {
-    "tip.ice.shake": "Frozen: throw the stick from side to side to break out of the ice sooner"
+    "tip.ice.shake": "Frozen: hammer your attack and the ice breaks sooner"
   },
   "notes": {
-    "tip.ice.shake": "A tip, in capitals, the first time the hero is frozen in a block of ice: moving the stick (or the walking keys) to and fro cracks it."
+    "tip.ice.shake": "A tip, in capitals, the first time the hero is frozen in a block of ice. To hammer: to press the attack button again and again, whatever he plays with; each press cracks the ice. (So does the stick, or the walking keys, thrown from side to side.)"
   }
 }
