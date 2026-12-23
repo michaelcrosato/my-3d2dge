@@ -375,16 +375,18 @@ function HNA_free(t) { const h = t.by; if (h && h.HNA_l === t) h.HNA_l = null; t
 function HNA_fly(t, p, x, y, o) { const d = Math.hypot(x - p[0], y - p[1]); t.fl = { x0: p[0], y0: p[1], z0: p[2], x1: x, y1: y, t: 0, T: o.T || clamp(d / 205, .22, .62), arc: o.arc === undefined ? 6 : o.arc, hard: !!o.hard, home: !!o.home, by: t.by || o.by || null, lx: p[0], ly: p[1] }; t.st = 2; t.x = p[0]; t.y = p[1]; t.z = p[2]; HNA_free(t); }
 /** where a throw toward at comes down: [x, y] */
 function HNA_landAt(h, at) { const a = Math.atan2(at[1] - h.y, at[0] - h.x), d = clamp(Math.hypot(at[0] - h.x, at[1] - h.y), HNA_L.far, Math.max(HNA_L.far, TUNE.lightThrow)); return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d]; }
+/** where it leaves from: his hand; by a wall that hand is over the rock, and it leaves from himself (or it would end there in its first step) */
+const HNA_leaves = (h, t) => { const p = HNA_flameAt(t).slice(), m = ED.L.map; if (m.solidAt(p[0], p[1]) || !m.los(h.x, h.y, p[0], p[1])) { p[0] = h.x; p[1] = h.y; } return p; };
 /** h lets go of what he carries: thrown toward at, or set down at his side (null), on its own bare place if he stands by that */
 function HNA_lets(h, t, at) {
-  const p = HNA_flameAt(t), L0 = ED.L; if (t.what === 'lantern') p[2] -= 4; p[2] = Math.max(2, p[2]);
+  const p = HNA_leaves(h, t), L0 = ED.L; if (t.what === 'lantern') p[2] -= 4; p[2] = Math.max(2, p[2]);
   if (at) { const [x, y] = HNA_landAt(h, at); HNA_fly(t, p, x, y, { hard: true, arc: HNA_L.arc + Math.hypot(x - h.x, y - h.y) * .12 }); if (!(h.HNA_go > 0)) h.HNA_go = HNA_L.go; sfxAt('hnd_whoosh', h, { pitch: 1.15 }); return; }
   if (Math.hypot(t.home.x - h.x, t.home.y - h.y) < 24) { HNA_fly(t, p, t.home.x + (t.what === 'lantern' ? Math.cos(t.home.arm) * 6 : 0), t.home.y + (t.what === 'lantern' ? Math.sin(t.home.arm) * 6 : 0), { home: true, arc: 4 }); h.HNA_dn = HNA_L.down; h.HNA_dnAt = [t.fl.x1, t.fl.y1, t.hz + 5]; return; }
   let x = h.x, y = h.y; for (const da of [-.9, -1.6, .9, 0, 1.6, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * 9, qy = h.y + Math.sin(a) * 9; if (botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, 3)) { x = qx; y = qy; break; } } HNA_fly(t, p, x, y, { T: .16, arc: 0 }); h.HNA_dn = HNA_L.down; h.HNA_dnAt = null;
 }
 /** a blow has knocked it out of his hand: it comes to lie further off, still burning */
 function HNA_knocked(h, ang) {
-  const t = h.HNA_l, L0 = ED.L; if (!t || t.st !== 1) return; const p = HNA_flameAt(t); let x = h.x, y = h.y; for (const d of [34, 26, 18, 10]) for (const da of [0, .5, -.5, 1, -1]) { const qx = h.x + Math.cos(ang + da) * d, qy = h.y + Math.sin(ang + da) * d; if (x === h.x && y === h.y && botWalkable(L0, qx, qy) && L0.map.los(h.x, h.y, qx, qy)) { x = qx; y = qy; } }
+  const t = h.HNA_l, L0 = ED.L; if (!t || t.st !== 1) return; const p = HNA_leaves(h, t); let x = h.x, y = h.y; for (const d of [34, 26, 18, 10]) for (const da of [0, .5, -.5, 1, -1]) { const qx = h.x + Math.cos(ang + da) * d, qy = h.y + Math.sin(ang + da) * d; if (x === h.x && y === h.y && botWalkable(L0, qx, qy) && L0.map.los(h.x, h.y, qx, qy)) { x = qx; y = qy; } }
   HNA_fly(t, p, x, y, { arc: 16, T: .42 }); sfxAt('hnd_slip', h, {}); sfxAt('clang', h, { vol: .3, pitch: 1.5 });
 }
 /** how far its light reaches and how strong it is, as it burns down */
@@ -526,7 +528,7 @@ def('leftArm', 'light', { rank: 30, rate: [14, 7], state: HNA_lampRig, want: (h,
 /* ---- where they are to be had ---- */
 /** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use, and is offered while he draws it back as well (or a touch screen's button would go from under the finger) */
 const HNA_lightUse = t => ({ thing: t, sight: false, fight: true, get rank() { return t.st === 1 ? -1 : 0; },
-  near(h, more) { if (t.st === 1) return t.by === h ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more ? Math.max(0, d) : null; },
+  near(h, more) { if (t.st === 1) return t.by === h ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more && (d < 7 || !ED.L || ED.L.map.solidAt(t.x, t.y) || ED.L.map.los(h.x, h.y, t.x, t.y)) ? Math.max(0, d) : null; },   // (not through rock)
   can: h => (t.st === 1 ? t.by === h : HNA_isLit(t) && !h.HNA_l && !(h.act && !h.act.free && h.act.holds)),
   text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st === 1 ? 'light.verb.throw' : 'light.verb.take'),
   press(h) { if (t.st !== 1) return HNA_takes(h, t); if (t.cock >= 0) return false; t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
