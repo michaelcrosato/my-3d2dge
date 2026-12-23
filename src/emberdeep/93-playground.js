@@ -2128,8 +2128,8 @@ const seatsAt = list => {
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
 const isHis = id => PS.version === 'new' && person(yrig) && !PS.away && PS.ready === id;
-let taking = null, owed = false;   // (his hand at a peg: the engine's reach, for as long as it lasts; owed: the attack was pressed on the way to a thing, and the thing is his now: its press comes on the next step)
-/** his hand is wanted for a blow or a guard: it leaves the peg, with what is his by then. awaits: it is still on its way to a thing, and an attack pressed now is that thing's, the moment it is his */
+let taking = null;   // (his hand at a peg: the engine's reach, for as long as it lasts)
+/** his hand is wanted for a blow or a guard: it leaves the peg, with what is his by then. awaits: it is still on its way to a thing, and an attack pressed now is that thing's, the moment it is his (pressAgain) */
 const leavePeg = () => { if (taking && !taking.done) taking.cancel(); }, awaits = () => !!taking && !taking.done && taking.beat === 'in' && !taking.o.back;
 /** the racks and what hangs on them, as the yard opens */
 function racksEnter() {
@@ -2137,6 +2137,8 @@ function racksEnter() {
   for (const id in THINGS) { const D = THINGS[id], K = RACKS[D.rack]; if (!K) continue;
     const p = E.pointOn(K.sol, K.pegs[D.peg || 0]); D.at = { x: p[0], y: p[1], z: K.sol.z, up: p[2] - K.sol.z, thing: id }; useHow.set(D.at, { kind: 'pickup', range: 17, id: () => (isHis(id) ? 'hang_back' : id), word: () => (isHis(id) ? 'put_down' : null) }); }
 }
+/** the attack button of an input pressed anew on the next step, and held on where it is held: what was pressed a moment too soon */
+function pressAgain(I) { const c = 'Act:attack', d = I.lastDevice; if (I.held.has(c)) { I.release(c); I.press(c); I.lastDevice = d; } else I.tap('attack'); }   // (a finger holds the button by that code, a key by its own)
 /** how high over its rack's foot a thing is taken by */
 const gripOf = D => (D.grip === undefined ? D.at.up + 6 : D.grip);
 /** is a body near enough to a thing on its peg for its hand to be on it: its arm's length by its size, and no nearer than a table or a basket's corner lets it come; and not from under a bank too high for it */
@@ -2153,7 +2155,7 @@ function racksUse(t) {
   const back = isHis(id), at = () => [t.x, t.y, t.z + gripOf(D)];
   goDo(() => [t.x, t.y], byPeg(D), () => {
     if (blade.busy) blade.cancel(); gestQuit(); gest = null; leavePeg(); turnTo(t.x, t.y);
-    taking = mover.reach(at, { thing: id, back, side: D.side < 0 ? -1 : 1, on: { take: A => { if (back) { PS.ready = 'sword'; setReady('away', true, 'say.put_back'); } else { setReady(id, true); owed = !!A.o.press; } } } }); if (!taking) sfx('bump');
+    taking = mover.reach(at, { thing: id, back, side: D.side < 0 ? -1 : 1, on: { take: A => { if (back) { PS.ready = 'sword'; setReady('away', true, 'say.put_back'); } else { setReady(id, true); if (A.o.press) pressAgain(A.o.press); } } } }); if (!taking) sfx('bump');
   }); return true;
 }
 /** what hangs on the racks: each thing at its peg while it is nobody's, on the figures' scale in a steep view, as the rack is drawn */
@@ -2229,7 +2231,7 @@ function stepTo([x, y], most = 8) {
   mover.vx = dx / d * STEP_V; mover.vy = dy / d * STEP_V; return true;
 }
 /** he is on his way to nothing, and the bench's thing and its aim are gone: put back at a station, another hero, the other version */
-const dropWants = () => { propOff(); showOff(); reachFor = rideWant = errand = turning = taking = null; owed = false; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
+const dropWants = () => { propOff(); showOff(); reachFor = rideWant = errand = turning = taking = null; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
 /** can he work it: from where he stands (the engine's within), or from a step or two nearer (he takes them: hs.want). The prompt comes up as he walks at a thing, for his speed adds to his reach, and must not go out again as he stops */
 const standIn = (F, up = 0) => {                                          // (up: as if he stood that much higher: overHead)
   const m = up ? Object.create(mover, { z: { value: mover.z + up } }) : mover; if (F.within(m)) return true;
@@ -4236,9 +4238,9 @@ const yard = {
         if (!got && useBtn && useBtn.thing && near[0] === useBtn.thing) reachFor = { what: near[0], t: .8, stick: pushed() };   // (at a run the prompt leads him by a moment, the engine's E.Use: a press on it is kept until his hands reach the thing, he taking the last step to it)
       }
     }
-    else if (I.pressed('attack') || owed) {                             // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
-      owed = false; if (mover.holding) { mover.toss(); sfx('whoosh'); }
-      else if (awaits()) taking.o.press = true;                         // (three tenths of a second at the most: owed)
+    else if (I.pressed('attack')) {                                     // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
+      if (mover.holding) { mover.toss(); sfx('whoosh'); }
+      else if (awaits()) taking.o.press = I;                            // (three tenths of a second at the most: racksUse)
       else {
         leavePeg(); PS.away = false; gest = null; bladeStep(true); tellReady(); const D = THINGS[thing()];
         if (D.cuts && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)

@@ -56,11 +56,12 @@ const H = await S.visit({}, inHand);
 every(H || [], w => w.frames > 10 && w.off < 1.5, 'a weapon is in the hand that takes it, and in the one that hangs it back');
 every(H || [], w => w.peg < 3 && w.leap < 11, 'off its peg from where it stood and onto it again, with no leap on the way');   // (its end comes round half a turn in a fifth of a second)
 every((H || []).filter(w => w.way === 'take'), w => w.blow < 1, 'and a blow pressed with his hand at the peg has it at once');
-/** in the page: the attack button early, at each thing it does a blow or a press of its own with: when that comes, and with what */
-const early = F => Object.entries(F.PG.make.THINGS).filter(([, D]) => D.rack && (D.cuts || D.press)).map(([id, D]) => {
+/** in the page: the attack button early, at each thing it does something with (a cut, a press of its own, an aim): when that comes, and with what */
+const early = F => Object.entries(F.PG.make.THINGS).filter(([, D]) => D.rack && (D.cuts || D.press || D.aim)).map(([id, D]) => {
   const P = F.PG, R = P.racks[D.rack], t = R.things.find(t => t.id === id), press = D.press, out = { thing: id, at: -1, his: null }; let n = 0; if (press) D.press = function (...a) { n++; return press.apply(this, a); };
-  P.ready('sword'); F.put(t.x + Math.cos(R.facing) * 13, t.y + Math.sin(R.facing) * 13, R.facing + Math.PI, R.z).tick(30).press('interact').tick(6).press('attack');
-  for (let i = 0; i < 60 && out.at < 0; i++) { F.tick(1); if (D.cuts ? P.inYard.blade.busy : n) { out.at = i / 60; out.his = P.inYard.ready; } } F.tick(60); if (press) D.press = press; return out;
+  const a = [R.facing, R.facing + Math.PI].find(a => Math.abs(F.map.groundAt(t.x + Math.cos(a) * 13, t.y + Math.sin(a) * 13, 5, R.z) - R.z) < 1);   // (before it: the side that has the rack's own ground)
+  P.ready('sword'); F.put(t.x + Math.cos(a) * 13, t.y + Math.sin(a) * 13, a + Math.PI, R.z).tick(30).press('interact').tick(6).press('attack');
+  for (let i = 0; i < 60 && out.at < 0; i++) { F.tick(1); if (D.cuts ? P.inYard.blade.busy : D.press ? n : F.h.aiming) { out.at = i / 60; out.his = P.inYard.ready; } } F.tick(60); if (press) D.press = press; return out;
 });
 console.log('4. pressed early');
 every(await S.visit({}, early) || [], w => w.at >= 0 && w.at < .35 && w.his === w.thing, 'an attack pressed on the way to a thing is that thing\'s, as soon as it is his');
