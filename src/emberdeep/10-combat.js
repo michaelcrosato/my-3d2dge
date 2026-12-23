@@ -3,8 +3,10 @@
  * A UNIT is any object with { team: 'hero' | 'foe', x, y, z, vx, vy, r, hp, maxHp, alive, st: {}, res: {}, armor,
  * head (height for numbers), mass (knockback resistance, 1 = normal) } and optional react(hit), onDie(hit),
  * onBeforeHit(hit, amount) -> amount (blocks, shields). The hero, monsters, allies and bosses all qualify.
- * A HIT is { src, amount, el, var, crit, critMul, kb, ang, up, stun, status, statusChance, statusPower, tags: [],
- * skill, proc, noNumber }. dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
+ * A HIT is { src, amount, el, var, crit, critMul, leaves (life it never takes), kb, ang, up, stun, status, statusChance, statusPower, tags: [],
+ * skill, proc, noNumber, fells (true: it takes a man's weight off its feet, however little it shoves; a number: one
+ * so many times as hard to fell), pins (true: felled so it goes down where it stands: foeFelled, 30-foe-falls.js) }.
+ * dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
  * ============================================================================= */
 /** the units a team fights: the hero side hits monsters, monsters hit the hero and his allies */
 function enemiesOf(team) { return team === 'hero' ? ED.foes : heroSide(); }
@@ -43,7 +45,10 @@ function nearestEnemy(team, x, y, rad, skip) {
 function eachThing(x, y, rad, fn) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
   for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
+  for (const t of FAL.ice) if (!t.dead) { const R = rad + t.r; if (d2(t.x, t.y, x, y) <= R * R) fn(t); }   // (the dead that lie in ice: 30-foe-falls.js)
 }
+/** a pot, a barrel (t.soft: 54-treasure.js) in the way of a blow from (x, y): it bursts, and the blow knows nothing of it, no spark, no sound, no stop of its own: so it moves no number of the game's */
+const softHit = (t, x, y) => { hitThing(t, { src: null, amount: 0, ang: Math.atan2(t.y - y, t.x - x), tags: [] }); };
 function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
 
 /* ---------- the hit-stop and impact governors ----------
@@ -107,7 +112,7 @@ function damageNumber(u, amt, crit, el) {
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
   if (ED.net === 'client') return netEcho(tgt, hit);   // (the host's copy decides every hit; a client's own only flashes what it struck: 98-net.js)
-  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && tgt.act.noHit)) return 0;
+  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && (tgt.act.noHit || foeOverIt(tgt, hit)))) return 0;   // (one that lies there: a cut at the height of a chest goes over it, 30-foe-falls.js)
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
   const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
@@ -125,7 +130,7 @@ function dealDamage(tgt, hit) {
   amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
   if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
-  amt = Math.max(1, amt);
+  amt = Math.max(1, amt); if (hit.leaves) { amt = Math.min(amt, tgt.hp - hit.leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);
@@ -142,11 +147,11 @@ function dealDamage(tgt, hit) {
 function killUnit(u, hit) {
   if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
-  if (u.onDie) asHero(null, () => u.onDie(hit || {}));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
+  if (u.onDie) asHero(null, () => u.onDie(hit || {}, st));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died
   // the last of a pack falls: a heartbeat of slow motion (a finisher)
   if (u.pack && u.team === 'foe' && !SLOW.live && !ED.demo && ED.mode === 'level' && !ED.foes.some(o => o.alive && o.pack === u.pack)) {
-    const n = ED.corpses.filter(o => o.pack === u.pack).length + 1;
+    const n = ED.corpses.filter(o => o.pack === u.pack && o.deadT < DEAD_T).length + 1;   // (they lie there far longer: 30-foe-falls.js)
     if (n >= 4) slowMo(.4, .3, 'finisher');
   }
 }
@@ -161,15 +166,20 @@ function knock(u, ang, kb, up = 0) {
 function hitCircle(team, x, y, rad, mk, set) {
   let n = 0;
   eachEnemy(team, x, y, rad, u => { if (set) { if (set.has(u)) return; set.add(u); } const h = mk(u); if (h) { dealDamage(u, h); n++; } });
-  if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } const h = mk(t); if (h) hitThing(t, h); });
+  if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } if (t.soft) { softHit(t, x, y); return; } const h = mk(t); if (h) hitThing(t, h); });
   return n;
 }
+/** is u, within reach of (x, y), in a cone's arc: within half of facing, or right at its point */
+const inCone = (u, x, y, facing, half) => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
+/** the cone that is striking now: [x, y, facing, range, half], or null (who stands in the way of one that lies there is asked of the blow itself: foeOverIt, 30-foe-falls.js) */
+let CONE = null;
 /** melee cone: enemies within range of (x, y) and within half of facing */
 function hitCone(team, x, y, facing, range, half, mk, set) {
-  let n = 0;
-  const test = u => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
-  eachEnemy(team, x, y, range, u => { if (set && set.has(u)) return; if (!test(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
-  if (team === 'hero') eachThing(x, y, range, t => { if (set && set.has(t)) return; if (!test(t)) return; if (set) set.add(t); hitThing(t, mk(t)); });
+  let n = 0; const was = CONE, out = u => (set && set.has(u)) || !inCone(u, x, y, facing, half); CONE = [x, y, facing, range, half];
+  try {
+    eachEnemy(team, x, y, range, u => { if (out(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
+    if (team === 'hero') eachThing(x, y, range, t => { if (out(t)) return; if (set) set.add(t); if (t.soft) { softHit(t, x, y); return; } hitThing(t, mk(t)); });
+  } finally { CONE = was; }
   return n;
 }
 
@@ -224,11 +234,11 @@ FX.bolt = o => {
       else { elBurst(p.x, p.y, p.z, p.el, 4); end(); return false; }
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
-    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (h.dodgeT > .1 && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
+    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (heroDodges(h) && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
     // hits: the first target it overlaps (all of them when piercing)
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
-      if (done || p.hitSet.has(u) || (p.z > (u.z || 0) + (u.head || 20) + 6 && !p.grav)) return;
+      if (done || p.hitSet.has(u) || (p.z > Math.max(u.act && u.act.spec && u.act.spec.top || 0, (u.z || 0) + (u.head || 20) + 6) && !p.grav)) return;   // (an act's own top: so high a shot meets him even if the rest of him is lower, 30-foe-acts.js)
       p.hitSet.add(u); const h = mkHit(p, { ang: Math.atan2(p.vy, p.vx), tags: (p.tags || ['proj']) });
       dealDamage(u, h); if (p.onHit) p.onHit(p, u);
       elBurst(p.x, p.y, p.z, p.el, 5, h.ang);
@@ -236,7 +246,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + 6) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; });   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
     if (done) { end(); return false; }
     return true;
   };
@@ -348,7 +358,7 @@ FX.telegraph = o => {
 /** a hostile warning goes off: how far outside its shape the hero stands (a roll just then, even away from it, is a
  *  perfect dodge: heroNearMiss in 20-hero.js). The hero's own warnings (FX.strike / FX.meteor with team 'hero') don't count */
 function teleNearMiss(f) {
-  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => h.dodgeT > .1 && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
+  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => heroDodges(h) && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
   heroNearMiss(f.owner || f.src, (x, y) => {
     const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy);
     if (f.shape === 'circle') return d - f.r;

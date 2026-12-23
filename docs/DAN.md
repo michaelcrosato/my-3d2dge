@@ -81,11 +81,17 @@ The whole body answers each one: the shoulders turn about the spine, the spine l
   Slain there it goes limp where it lies.
 - **Over the void** (G-4, `24-moves.js`) it hangs by its scythes: hooked flat over a lip, the body straight under them, its crown over the edge where the floor stands before it,
   the legs treading the air and the tail straight down; on a rope or a zip line the blades cross over it at the wrists and the whole body swings under them by the rope's angle, the legs and the tail trailing.
+- **How he dies** (`24d-hero-falls.js`) goes by what kills him: struck, he goes back on his haunches, his legs fold and he is down on his side;
+  struck from behind he is flung forward, his scythes catch him and give way, and it is his chest, his chin and his tail last; struck from a side he reaches for the floor with one scythe and folds over it onto that side; worn away he sinks on one leg, then the other, and lays his head between his scythes;
+  in the fire he beats at it with both; lightning takes his legs from under him. Up again, he plants the scythes and heaves himself up between them.
 - **Everything else a body can be told** (`24a-stand-ins.js`, one row a move) it shows as a beast would: afraid, it cowers under its own scythes, the tail between its legs; wet, it shakes itself dry from the head to the tail;
   held fast by the feet it tears at them, one blade up and then the other; thrown, it turns over in the air and lands on its belly; over a low wall it goes on one arm, the hind legs gathered up behind;
   clinging to a great back it digs in with all four; at its work the blades lie back along its forearms, out of what it works at. Its bones keep their length in all of it (turned over, the whole of it rests on what
-  meets the floor first). It drinks out of any of them at the drink's own pace, both its scythes with it.
-- **Arrival**: it drops in with its blades overhead, lands in a crouch and roars (moving cuts the roar short).
+  meets the floor first; over a waystone's open ring there is no floor, and it goes down through it). It drinks out of any of them at the drink's own pace, both its scythes with it.
+- **What it feels** (`24b-feelings.js`, a row a gesture) it shows with the whole of itself: it bounds and throws its scythes up for joy, stamps for applause, laughs in small roars, howls back on its hocks in despair, bows as a dog does that wants to play,
+  and dances the groove, the jig and the whirl, round after its own tail. It has no hands for a mug or a prayer, and no knees for a squat's kicks.
+  In the dance for two its partner has it by both paws, and the blades hang out to its sides.
+- **Arrival**: in town and in the Proving Grounds it drops in with its blades overhead, lands in a crouch and roars (moving cuts the roar short). Into a depth it falls as the depth's theme has it (`58-way-down.js`).
 
 The character sheet (`npm run character:check -- dan`) finds no pops, no sliding feet, nothing under the floor, and every bone keeps its length (the body lists its 13 rigid bones in `rig.bones`).
 

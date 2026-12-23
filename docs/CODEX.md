@@ -59,10 +59,16 @@ The bookmarks are two chains dragged through the world.
   on a rope or a zip line both hold it over the halo and the folio swings under them by the rope's angle, the ribbons streaming.
   The grip is laid over the gauntlets' springs, as a keg's is (D174).
   Its launch and its line end in its foldstep's fold, rolling on.
+- **How it dies** (`24d-hero-falls.js`) goes by what kills it: struck, it falls open on its back and its pages go up out of it; struck from behind it claps shut, tips over, slams on its face and bursts open there;
+  struck from a side it is slapped open and over, and falls shut on its cover; in the fire it claps itself shut on the flames; worn away it closes, its hands folded on the cover, and tips over;
+  frozen it goes over like a slab; lightning cuts what holds it together. Up again, it pushes itself onto its spine and beats its covers once.
 - **Everything else a body can be told** (`24a-stand-ins.js`, one row a move) it shows as a book would: afraid or held it is shut, its hands over the mask or prying at its covers; reeling, its leaves fly round its head like stars;
   cold, it hugs its covers to; blinded, it feels ahead with the quill; struck by lightning it is snapped open past flat; at work it leans down over the thing as over a page;
   over a low wall it plants a gauntlet, claps shut and lies along the air; lying on its face it is a book dropped open. Laid over its springs like its other moves; a bolt leaves from where it always does in all of them,
   from a seat too, and only a hand that holds on (a great back, a rope, a block) is not a spell's. In ice it trembles whole as it gives: its folio, its mask and its leaves with the hands.
+- **What it feels** (`24b-feelings.js`, a row a gesture) it says as a book too: for joy its leaves fly up and it opens past flat, it claps by its covers and its pages applaud, it laughs with the whole folio flapping, in anger it slams itself shut,
+  in grief it sinks with its leaves hanging; it nods, bows, salutes with the quill, and dances the groove, the jig and the whirl, round on its own axis (`spin`) with its pages out. What wants a hand for a mug, a prayer or a squat's kicks it has not.
+  In the dance for two it has its partner by both hands, the quill held up and away from her.
 - **Blows**: struck, it reels back, the covers flinch and the mask is knocked askew.
   Knocked down or killed it comes unbound: the folio drops open on its back, the mask and the halo come to rest behind it, the hands and the quill fall beside it and the leaves flutter down last.
   It gathers itself the same way to rise.

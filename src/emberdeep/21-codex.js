@@ -36,7 +36,7 @@ const CODEX_NUM = {
 	tilt: ["pitch", "roll"], turn: "yaw", shut: "shut", wide: "flare", nod: "nod", look: "look", cock: "tilt", gripL: "gripL", gripR: "gripR",
 	halo: ["halo", "haloSpin", "haloTilt"], leaves: ["leaf", "leafSpin", "leafZ"], palm: "palm", mask: "mask",
 };
-const CODEX_NAMES = new Set([...Object.keys(CODEX_NUM), "hands", "L", "R", "quill", "z", "at", "over", "shake", "shed", "dark", "quick"]);
+const CODEX_NAMES = new Set([...Object.keys(CODEX_NUM), "hands", "L", "R", "quill", "z", "at", "over", "shake", "shed", "dark", "quick", "bound"]);
 class CodexRig {
 	constructor(hero) {
 		this.hero = hero;
@@ -52,7 +52,7 @@ class CodexRig {
 		this.t = 0;
 		this.phase = 0;
 		this.facing = 0;
-		this.x = this.y = this.z = 0;
+		this.x = this.y = this.z = this.spin = 0;
 		this.fold = this.fall = this.flare = this.bank = this.recoil = 0;
 		this.run = this.glide = this.push = this.turn = this.vf = 0;
 		this.stroke = this.dt = 0;
@@ -74,9 +74,13 @@ class CodexRig {
 		this.recoil = clamp(this.recoil + v * 0.15, -2, 2);
 		if (this.S.pitch) this.S.pitch[1] -= v * 0.5; // a jolt rocks the folio as well as dropping it
 	}
+	/** the way the whole of it is turned: where it faces, and what it has spun on its own axis (spin: a row's step says so, 24b-feelings.js's whirl; it runs out by itself) */
+	get way() {
+		return this.facing + this.spin;
+	}
 	worldOffset(p) {
-		const c = Math.cos(this.facing),
-			s = Math.sin(this.facing),
+		const c = Math.cos(this.way),
+			s = Math.sin(this.way),
 			k = this.o.size;
 		return [(p[0] * c - p[1] * s) * k, (p[0] * s + p[1] * c) * k, p[2] * k];
 	}
@@ -150,6 +154,7 @@ class CodexRig {
 			told = s;
 		this.phase = t;
 		this.state = s;
+		this.spin = E.approachAng(this.spin, 0, dt * 18);
 		// the moves (one row each: 18-characters.js) it shows now, and the state it is posed by: what they take out of it is gone
 		const own = rowStep(this, "codex", s, dt, !!(s.attack || s.codexPose || s.codexStroke), this.hero.potionT > 0 ? "L" : "");
 		s = own.s;
@@ -650,7 +655,8 @@ class CodexRig {
 			shake = 0,
 			shakeL = 0, // (its hands tremble as far as the row has them: a blow's do not)
 			shakeR = 0,
-			quick = 1;
+			quick = 1,
+			bound = 0; // (how fast the mask is to the folio: it does not trail behind a blow that both come down in)
 		this.shed = fallen > 0.6 ? 1 : 0;
 		this.dark = 0;
 		// the rest of its moves' rows (own.over), over all it does: the folio, the mask, the halo and the leaves are sprung to
@@ -665,6 +671,7 @@ class CodexRig {
 			if (A.at) { ahead += A.at[0] * w; aside += A.at[1] * w; }
 			this.shed = k(this.shed, "shed");
 			this.dark = k(this.dark, "dark");
+			bound = k(bound, "bound");
 			heels += E.angDiff(0, (o.over || 0) + (A.over || 0)) * w; // (the short way to where a whole number of turns has it: a tumble that ends upright does not unwind)
 			shake = k(shake, "shake");
 			shakeL = lerp(shakeL, shake, m.l);
@@ -709,12 +716,13 @@ class CodexRig {
 		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);
 		// the mask floats over the folio's top edge; fallen, it comes to rest on the floor behind it
 		const seat = this._book([1 + P.mask[0], P.mask[1], 13 + P.mask[2]]),
-			mask = this.spring3(
+			trails = this.spring3(
 				"mask",
 				codexMix(seat, [-13, 3.5 * this.reel, 2.7], fallen),
 				down ? 9 : 20,
 				down ? 0.5 : 0.7,
-			);
+			),
+			mask = bound > 0 ? codexMix(trails, seat, bound * (1 - fallen)) : trails;
 		this.maskAt = mask;
 		this.M = {
 			look: this.spring("look", P.look + B.yaw * 0.5, 12, 0.7),
@@ -771,8 +779,8 @@ class CodexRig {
 	 * swing out of a turn and hang still at rest */
 	_bookmarks(dt, speed) {
 		const link = 2.7,
-			cf = Math.cos(this.facing),
-			sf = Math.sin(this.facing);
+			cf = Math.cos(this.way),
+			sf = Math.sin(this.way);
 		for (const i of [0, 1]) {
 			const side = i ? 1 : -1,
 				w = this.worldOffset(this._place(this._book([-2.6, side * 2, -5.2]))),
@@ -908,8 +916,8 @@ class CodexRig {
 		const book = (f, r, z) => this._place(this._book([f, r, z]));
 
 		// Two ribbons of bookmark silk, each a chain dragged behind the folio, forked at the end with a brass bead.
-		const cf = Math.cos(this.facing),
-			sf = Math.sin(this.facing),
+		const cf = Math.cos(this.way),
+			sf = Math.sin(this.way),
 			size = this.o.size;
 		this.rib.forEach((chain, i) => {
 			const pts = chain.map((p) => {
@@ -1074,7 +1082,7 @@ class CodexRig {
 		face([masked(4.5, 0, 5), masked(2, 4, 3), masked(2.5, 3, -2), masked(5, 0, -5)], "#c7bd9b");
 		face([masked(-1, -3.5, 3), masked(2, -4, 4), masked(2.5, -3, -2), masked(0, 0, -4)], C.shade);
 		face([masked(2, 4, 3), masked(-1, 3.5, 3), masked(0, 0, -4), masked(2.5, 3, -2)], C.ink);
-		const gaze = this.facing + M.look;
+		const gaze = this.way + M.look;
 		if (fall > 0.5 || Math.cos(gaze) * view.fx + Math.sin(gaze) * view.fy > 0) {
 			const wide = Math.max(1, Math.round(view.scale * 0.4));
 			for (const side of [-1, 1]) {
@@ -1269,6 +1277,7 @@ def("characters", "codex", {
 	dodgeTime: 0.32,
 	dodgeSpeed: 245,
 	head: 32,
+	aloft: 43, // (over its mask, under the top of its halo)
 	r: 5,
 	stats(h, add) {
 		add("ember", 25);

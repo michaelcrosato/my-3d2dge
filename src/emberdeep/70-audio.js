@@ -18,7 +18,7 @@ A.define('slash2', { wave: 'noise', freq: 3200, to: 900, dur: .1, vol: .22 });
  * when a boss wakes (a brass stab, a timpani hit and a rising cry). Both are ordinary sfx, so the sfx volume governs them */
 A.define('stingDepth', [{ wave: 'triangle', freq: 'A4', arp: [0, -5, -9, -12], step: .11, dur: .5, vol: .16 }, { wave: 'sine', freq: 110, to: 104, dur: .9, vol: .22, vib: [5, .01] }, { wave: 'triangle', freq: 220, dur: .6, vol: .08 }]);
 A.define('stingBoss', [{ wave: 'saw', freq: 'D3', dur: .5, vol: .1, vib: [6, .02] }, { wave: 'square', freq: 'A3', dur: .5, vol: .05 }, { wave: 'saw', freq: 'D4', to: 'F4', dur: .45, vol: .06 }, { wave: 'sine', freq: 70, to: 44, dur: .5, vol: .45 }, { wave: 'noise', freq: 900, to: 200, dur: .35, vol: .18, filter: 'lowpass' }]);
-BUS.on('levelStart', e => { if (e.L && e.L.depth) game.after(.35, () => sfx('stingDepth')); });   // after the fade-in, before the drop-in thud
+BUS.on('levelStart', e => { if (e.L && e.L.depth && !e.L.DWN_hush) game.after(.35, () => sfx('stingDepth')); });   // after the fade-in, before the drop-in thud
 BUS.on('bossWake', () => sfx('stingBoss'));
 
 /* songs: steps are sixteenth notes; every track loops on its own length, so each track's length must divide the song's

@@ -9,7 +9,15 @@
 1 + pylons: no thing, 0 uses  5a3bfc85
 1 + lanterns: no thing, 0 uses  5a3bfc85
 1 + brands: HNA_light 14, 14 uses  66b197d1
+1 + bridges: no thing, 0 uses  5a3bfc85
+1 + fingers: no thing, 0 uses  5a3bfc85
+1 + carts: no thing, 0 uses  5a3bfc85
+1 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  adfd5535
 1 + sluices: no thing, 0 uses  5a3bfc85
+1 + chests: TRS_chest 1, 1 uses  c5ad3a75
+1 + breaks: TRS_break 48, 0 uses  27966d61
+1 + fires: no thing, 0 uses  5a3bfc85
+1 + altars: no thing, 0 uses, 6 props hidden  61103954
 1 props as played 118 f7d150f1
 2 crypt halls wards - seed 1362833130 print f632108a
 2 foes 78 94cf3e52: bat 11, bonethrower 11, cultist 11, husk 10, knight 15, skeleton 10, slime 6, wisp 4
@@ -21,7 +29,16 @@
 2 + pylons: no thing, 0 uses  5a3bfc85
 2 + lanterns: no thing, 0 uses  5a3bfc85
 2 + brands: HNA_light 12, 12 uses  ef94a665
+2 + bridges: no thing, 0 uses  5a3bfc85
+2 + fingers: no thing, 0 uses  5a3bfc85
+2 + carts: no thing, 0 uses  5a3bfc85
+2 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  203820cb
 2 + sluices: no thing, 0 uses  5a3bfc85
+2 + chests: TRS_chest 1, 1 uses  218d5b6d
+2 + breaks: TRS_break 46, 0 uses  268b75ed
+2 + fires: no thing, 0 uses  5a3bfc85
+2 + altars: TRS_altar 1, 1 uses, 6 props hidden  4dc4a662
+2 props as played 96 2533d1a9
 3 ruins islands chasm - seed 1460901334 print 1cea5dfa
 3 foes 38 ae0b6a18: bat 7, bonethrower 5, husk 18, slime 7, warden 1
 3 deco 11 76ef3a8e
@@ -31,7 +48,15 @@
 3 + pylons: no thing, 0 uses  5a3bfc85
 3 + lanterns: no thing, 0 uses  5a3bfc85
 3 + brands: HNA_light 4, 4 uses  395e5341
+3 + bridges: HNB_bridge 3, HNB_deck 10, HNB_post 7, 0 uses, 28 cells  21e2823e
+3 + fingers: HNB_lurk 1, 0 uses  c0389992
+3 + carts: no thing, 0 uses  5a3bfc85
+3 + chains: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
+3 + chests: TRS_chest 2, 2 uses  ecdcaa35
+3 + breaks: TRS_break 5, 0 uses  6e555209
+3 + fires: no thing, 0 uses  5a3bfc85
+3 + altars: TRS_altar 1, 1 uses  8222884d
 4 ruins halls gale - seed 1375102828 print dcb363f2
 4 foes 77 a71212fd: bat 7, bulwark 7, burrower 4, crawler 13, cultist 15, husk 5, monk 6, slime 2, warden 1, wisp 17
 4 deco 9 7e8d7315
@@ -43,7 +68,15 @@
 4 + pylons: no thing, 0 uses  5a3bfc85
 4 + lanterns: no thing, 0 uses  5a3bfc85
 4 + brands: HNA_light 8, 8 uses  86cc7059
+4 + bridges: no thing, 0 uses  5a3bfc85
+4 + fingers: no thing, 0 uses  5a3bfc85
+4 + carts: no thing, 0 uses  5a3bfc85
+4 + chains: no thing, 0 uses  5a3bfc85
 4 + sluices: no thing, 0 uses  5a3bfc85
+4 + chests: TRS_chest 3, 3 uses, 1 props hidden  25bcc3cf
+4 + breaks: TRS_break 15, 0 uses  91467475
+4 + fires: TRS_fire 1, 1 uses, 1 props hidden  3ec43ec5
+4 + altars: no thing, 0 uses  5a3bfc85
 5 forge arena magma cinderking seed 529705956 print 83a23c23
 5 foes 25 dd91b87e: cinderking 1, husk 5, skeleton 2, slime 17
 5 deco 20 fe86b38d
@@ -55,7 +88,15 @@
 5 + pylons: no thing, 0 uses  5a3bfc85
 5 + lanterns: no thing, 0 uses  5a3bfc85
 5 + brands: HNA_light 12, 12 uses  ff267a35
+5 + bridges: no thing, 0 uses  5a3bfc85
+5 + fingers: no thing, 0 uses  5a3bfc85
+5 + carts: no thing, 0 uses  5a3bfc85
+5 + chains: HNB_cage 3, HNB_chain 1, HNB_ring 3, 1 uses  8d24aac8
 5 + sluices: no thing, 0 uses  5a3bfc85
+5 + chests: TRS_chest 2, 2 uses  91ce3db1
+5 + breaks: TRS_break 29, 0 uses  3cb2c308
+5 + fires: no thing, 0 uses  5a3bfc85
+5 + altars: no thing, 0 uses  5a3bfc85
 6 frost caves ice - seed 1866813400 print 7d188a29
 6 foes 74 ef3b917f: bat 9, burrower 6, husk 13, knight 5, skeleton 39, warden 1, wisp 1
 6 deco 21 f856ad0c
@@ -66,7 +107,15 @@
 6 + pylons: no thing, 0 uses  5a3bfc85
 6 + lanterns: no thing, 0 uses  5a3bfc85
 6 + brands: no thing, 0 uses  5a3bfc85
+6 + bridges: no thing, 0 uses  5a3bfc85
+6 + fingers: no thing, 0 uses  5a3bfc85
+6 + carts: no thing, 0 uses  5a3bfc85
+6 + chains: no thing, 0 uses  5a3bfc85
 6 + sluices: no thing, 0 uses  5a3bfc85
+6 + chests: TRS_chest 2, 2 uses  582d9f21
+6 + breaks: TRS_break 9, 0 uses  d85ecfee
+6 + fires: no thing, 0 uses  5a3bfc85
+6 + altars: TRS_altar 1, 1 uses  0a1c2a59
 7 fungal caves brood - seed 605370412 print 1add2061
 7 foes 62 a096c7a8: bat 11, bloater 5, burrower 1, crawler 5, eye 6, husk 11, mireslime 6, skeleton 1, slime 7, warden 1, wisp 8
 7 deco 17 a3c2db8a
@@ -77,7 +126,15 @@
 7 + pylons: no thing, 0 uses  5a3bfc85
 7 + lanterns: no thing, 0 uses  5a3bfc85
 7 + brands: no thing, 0 uses  5a3bfc85
+7 + bridges: no thing, 0 uses  5a3bfc85
+7 + fingers: no thing, 0 uses  5a3bfc85
+7 + carts: no thing, 0 uses  5a3bfc85
+7 + chains: no thing, 0 uses  5a3bfc85
 7 + sluices: no thing, 0 uses  5a3bfc85
+7 + chests: TRS_chest 3, 3 uses, 1 props hidden  f0af1d5c
+7 + breaks: TRS_break 3, 0 uses  1f126141
+7 + fires: TRS_fire 2, 2 uses, 2 props hidden  a9632ee7
+7 + altars: TRS_altar 1, 1 uses  bbf48ab5
 8 mine halls pylons - seed 1998395823 print f03bdaef
 8 foes 107 bdd062c0: bonethrower 8, brute 13, burrower 16, crawler 12, husk 13, imp 3, knight 5, skeleton 19, slime 15, warden 2, webspinner 1
 8 deco 13 643d78f5
@@ -88,7 +145,15 @@
 8 + pylons: no thing, 15 uses  18aa2c70
 8 + lanterns: no thing, 0 uses  5a3bfc85
 8 + brands: HNA_light 15, 15 uses  384d1e39
+8 + bridges: no thing, 0 uses  5a3bfc85
+8 + fingers: no thing, 0 uses  5a3bfc85
+8 + carts: HNB_buffer 1, HNB_cart 5, 5 uses  6e44e030
+8 + chains: HNB_chain 1, 1 uses  1f575121
 8 + sluices: no thing, 0 uses  5a3bfc85
+8 + chests: TRS_chest 2, 2 uses  5fa7cb0d
+8 + breaks: TRS_break 64, 0 uses  b3c1e05b
+8 + fires: TRS_fire 1, 1 uses, 1 props hidden  8e8d809e
+8 + altars: TRS_altar 1, 1 uses  20ef4475
 9 clockwork halls timewell - seed 45932529 print 884bcca
 9 foes 129 20437c42: bat 7, bulwark 5, duelist 8, eye 6, husk 10, knight 20, monk 8, skeleton 16, slime 26, warden 2, wisp 21
 9 MKB_well 5 df307874
@@ -99,7 +164,15 @@
 9 + pylons: no thing, 0 uses  5a3bfc85
 9 + lanterns: no thing, 0 uses  5a3bfc85
 9 + brands: no thing, 0 uses  5a3bfc85
+9 + bridges: no thing, 0 uses  5a3bfc85
+9 + fingers: no thing, 0 uses  5a3bfc85
+9 + carts: no thing, 0 uses  5a3bfc85
+9 + chains: HNB_chain 2, 2 uses  2550f309
 9 + sluices: no thing, 0 uses  5a3bfc85
+9 + chests: TRS_chest 3, 3 uses, 2 props hidden  f9089fe5
+9 + breaks: TRS_break 61, 0 uses  72e743d0
+9 + fires: no thing, 0 uses  5a3bfc85
+9 + altars: TRS_altar 1, 1 uses  f9ca2435
 10 fungal arena webs broodmother seed 800956661 print fb52ae24
 10 foes 23 a767f85a: bloater 6, broodmother 1, burrower 3, husk 9, wisp 4
 10 bst_cocoon 1 15ae20a0
@@ -111,7 +184,15 @@
 10 + pylons: no thing, 0 uses  5a3bfc85
 10 + lanterns: no thing, 0 uses  5a3bfc85
 10 + brands: no thing, 0 uses  5a3bfc85
+10 + bridges: no thing, 0 uses  5a3bfc85
+10 + fingers: no thing, 0 uses  5a3bfc85
+10 + carts: no thing, 0 uses  5a3bfc85
+10 + chains: no thing, 0 uses  5a3bfc85
 10 + sluices: no thing, 0 uses  5a3bfc85
+10 + chests: TRS_chest 1, 1 uses  343c5da9
+10 + breaks: TRS_break 19, 0 uses  43e6b9be
+10 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e3db84b
+10 + altars: no thing, 0 uses  5a3bfc85
 11 abyss caves dark - seed 1181903775 print fcba63e8
 11 foes 62 6dc9813a: bat 4, bloater 7, burrower 4, crawler 2, cultist 3, eye 4, husk 6, knight 4, skeleton 10, slime 8, warden 2, webspinner 6, wisp 2
 11 MKB_lantern 19 c83bc187
@@ -122,7 +203,15 @@
 11 + pylons: no thing, 0 uses  5a3bfc85
 11 + lanterns: HNA_light 19, 19 uses  221831dd
 11 + brands: no thing, 0 uses  5a3bfc85
+11 + bridges: no thing, 0 uses  5a3bfc85
+11 + fingers: no thing, 0 uses  5a3bfc85
+11 + carts: no thing, 0 uses  5a3bfc85
+11 + chains: no thing, 0 uses  5a3bfc85
 11 + sluices: no thing, 0 uses  5a3bfc85
+11 + chests: TRS_chest 1, 1 uses  cb461959
+11 + breaks: TRS_break 8, 0 uses  1e5a0b0b
+11 + fires: TRS_fire 1, 1 uses, 1 props hidden  35abe27c
+11 + altars: no thing, 0 uses, 12 props hidden  e578a4f2
 12 ossuary halls bloodrush - seed 1397332079 print 1e5d4c1d
 12 foes 107 699367fd: bat 10, bloater 8, bonethrower 10, brute 7, duelist 4, eye 13, husk 7, imp 5, knight 4, skeleton 20, slime 11, warden 2, wisp 6
 12 MKB_altar 3 fb37e3e7
@@ -133,7 +222,16 @@
 12 + pylons: no thing, 0 uses  5a3bfc85
 12 + lanterns: no thing, 0 uses  5a3bfc85
 12 + brands: no thing, 0 uses  5a3bfc85
+12 + bridges: no thing, 0 uses  5a3bfc85
+12 + fingers: no thing, 0 uses  5a3bfc85
+12 + carts: no thing, 0 uses  5a3bfc85
+12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  2eb02592
 12 + sluices: no thing, 0 uses  5a3bfc85
+12 + chests: TRS_chest 1, 1 uses  91609f43
+12 + breaks: TRS_break 20, 0 uses  df8a05f8
+12 + fires: no thing, 0 uses  5a3bfc85
+12 + altars: no thing, 0 uses  5a3bfc85
+12 props as played 98 c7c7c2cf
 13 sky islands launch - seed 419670526 print 6e2b547b
 13 foes 51 2100a713: bat 7, duelist 9, husk 8, knight 6, monk 7, skeleton 12, warden 2
 13 MKB_pad 4 87f78958
@@ -144,7 +242,16 @@
 13 + pylons: no thing, 0 uses  5a3bfc85
 13 + lanterns: no thing, 0 uses  5a3bfc85
 13 + brands: no thing, 0 uses  5a3bfc85
+13 + bridges: HNB_bridge 3, HNB_deck 12, HNB_post 8, 0 uses, 33 cells  2791a932
+13 + fingers: HNB_lurk 2, 0 uses  e2487d65
+13 + carts: no thing, 0 uses  5a3bfc85
+13 + chains: no thing, 0 uses  5a3bfc85
 13 + sluices: no thing, 0 uses  5a3bfc85
+13 + chests: TRS_chest 3, 3 uses  caeea579
+13 + breaks: TRS_break 6, 0 uses  46ea17c5
+13 + fires: no thing, 0 uses  5a3bfc85
+13 + altars: TRS_altar 1, 1 uses  9231db45
+13 props as played 48 ab863539
 14 aqueduct halls flood - seed 649626174 print acb02b83
 14 foes 103 e0e1159f: bat 10, bloater 18, bulwark 1, duelist 1, husk 16, knight 9, mireslime 16, skeleton 20, slime 8, warden 2, wisp 2
 14 deco 7 cc255a6b
@@ -154,7 +261,15 @@
 14 + pylons: no thing, 0 uses  5a3bfc85
 14 + lanterns: no thing, 0 uses  5a3bfc85
 14 + brands: HNA_light 13, 13 uses  45af1d53
+14 + bridges: no thing, 0 uses  5a3bfc85
+14 + fingers: no thing, 0 uses  5a3bfc85
+14 + carts: no thing, 0 uses  5a3bfc85
+14 + chains: no thing, 0 uses  5a3bfc85
 14 + sluices: HNA_sluice 2, 2 uses  bd292539
+14 + chests: TRS_chest 1, 1 uses  a3f735c5
+14 + breaks: TRS_break 65, 0 uses  de8af8c8
+14 + fires: no thing, 0 uses  5a3bfc85
+14 + altars: TRS_altar 1, 1 uses  0b1ff561
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475
@@ -164,7 +279,15 @@
 15 + pylons: no thing, 0 uses  5a3bfc85
 15 + lanterns: no thing, 0 uses  5a3bfc85
 15 + brands: HNA_light 10, 10 uses  2ea7233d
+15 + bridges: no thing, 0 uses  5a3bfc85
+15 + fingers: no thing, 0 uses  5a3bfc85
+15 + carts: no thing, 0 uses  5a3bfc85
+15 + chains: no thing, 0 uses  5a3bfc85
 15 + sluices: no thing, 0 uses  5a3bfc85
+15 + chests: TRS_chest 3, 3 uses  d369c419
+15 + breaks: TRS_break 12, 0 uses  af4b9aa2
+15 + fires: TRS_fire 2, 2 uses, 2 props hidden  e281fde2
+15 + altars: TRS_altar 1, 1 uses  30fab929
 16 cavern islands quake+webs - seed 268029550 print d71afecf
 17 ruins ring flood+gale - seed 1862270431 print ad05a9b1
 18 abyss ring brood+powder - seed 594932313 print 3f783cb

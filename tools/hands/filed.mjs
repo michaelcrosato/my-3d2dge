@@ -14,15 +14,17 @@ const wait = async (test, s = 4) => R.until(test, s * 1000, 10), run = s => R.C.
 const errors = () => R.cells.flatMap(c => R.errors(c)), quiet = () => { for (const X of all) for (const h of X.ED.heroes) { h.inv = 9; } H.ED.foes.length = 0; for (const t of H.ED.L.things) if (t.kind === 'keg') t.dead = true; };   // (nobody else in it, and no kegs)
 /** the hero of player p put at (x, y) on the host's copy and his own at once, and time for the two to settle */
 const put = async (p, x, y) => { const X = all.find(q => q.HUB.me === p), h = H.ED.heroes.find(q => q.pid === p); for (const q of [h, X.ED.heroes[0]]) { q.x = x; q.y = y; q.vx = q.vy = 0; } await run(.8); };
+/** the uses the sample part put there, five (beside them stand the depth's own: a chest's, a fire's, a chain's) */
+const its = X => X.ED.L.HND.uses.filter(u => !u.thing || /^SMP_/.test(u.thing.kind));
 await run(1.5); quiet();
-check(new Set(all.map(X => X.net.X.place.print)).size === 1 && new Set(all.map(X => X.ED.L.HND.uses.length)).size === 1 && H.ED.L.HND.uses.length >= 5, 'every copy built the same place, with what the part puts into it', all.map(X => [X.net.X.place.print, X.ED.L.HND && X.ED.L.HND.uses.length]));
+check(new Set(all.map(X => X.net.X.place.print)).size === 1 && all.every(X => its(X).length === 5), 'every copy built the same place, with what the part puts into it', all.map(X => [X.net.X.place.print, X.ED.L.HND && its(X).length]));
 
 // ---------- a tap ----------
 const lid = X => use(X, 'SMP_lid').thing; await put(me, lid(A).x + 14, lid(A).y); const line = A.UI.prompt, purse = () => all.map(X => his(X).gold), gold0 = purse(), b0 = R.cells.map(c => S(c).SMP.bursts);
 key(AC, true); const mine = await wait(() => lid(A).open, 1), early = lid(H).open; key(AC, false); const theirs = await wait(() => lid(H).open && lid(B).open, 2); await run(.6);
 check(/Open it/.test(line || '') && mine && !early && theirs, 'a lid tapped is open on his own copy before the host has heard of it, then on the host\'s and the third', [line, mine, early, theirs]);
 await run(1.4); check(purse().every((n, k) => n === gold0[k] + 7) && R.cells.every((c, k) => S(c).SMP.bursts === b0[k] + 1), 'the coin in it is his once; the burst is seen once on every copy', [gold0, purse(), R.cells.map((c, k) => S(c).SMP.bursts - b0[k])]);
-const bid = B.HUB.me, sample = X => X.hands.uses().filter(u => !u.thing || /^SMP_/.test(u.thing.kind)), left = X => [sample(X).length, sample(X).includes(lid(X).use)].join(); await put(me, lid(A).x + 60, lid(A).y); await put(bid, lid(B).x - 14, lid(B).y); const his2 = [B.UI.prompt, B.UI.promptVerb]; check(!his2[0] && !his2[1] && all.every(X => left(X) === '4,false'), 'with nothing more to do at it (u.dead) its use is gone on every copy: a friend beside it is offered nothing', [his2, all.map(left)]);
+const bid = B.HUB.me, left = X => [its(X).length, its(X).includes(lid(X).use)].join(); await put(me, lid(A).x + 60, lid(A).y); await put(bid, lid(B).x - 14, lid(B).y); const his2 = [B.UI.prompt, B.UI.promptVerb]; check(!his2[0] && !his2[1] && all.every(X => left(X) === '4,false'), 'with nothing more to do at it (u.dead) its use is gone on every copy: a friend beside it is offered nothing', [his2, all.map(left)]);
 
 // ---------- a hold ----------
 const wheel = X => use(X, 'SMP_wheel'), kneels = X => { const h = his(X); return !!(h.rigState && h.rigState.pose === 'kneel'); }; await put(me, wheel(A).thing.x, wheel(A).thing.y + 12); key(AC, true); await run(1); const at = all.map(X => wheel(X).k), who = all.map(X => wheel(X).who && wheel(X).who.pid === me), pose = all.map(kneels);

@@ -282,7 +282,7 @@ class DanRig {
       J['tail' + i] = p;
     }
     if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces. Where a limb would go into the floor all of it rests on that limb, its bones as long as they are; the tail and the blades' tips lie along it
-      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = .4 - this.z; let up = 0;
+      const c = J.hipC, co = Math.cos(heels), so = Math.sin(heels), cr = Math.cos(roll), sr = Math.sin(roll), turn = q => { const f = q[0] * co + q[2] * so, z = q[2] * co - q[0] * so; return [f, q[1] * cr + z * sr, z * cr - q[1] * sr]; }, low = this.state.leapIn > .56 ? -1e3 : .4 - this.z; let up = 0;   // (over a waystone's open ring there is no floor: he goes down through it, 58-way-down.js)
       for (const k in J) if (/^(dir|bladeDir)/.test(k)) J[k] = turn(J[k]); else { J[k] = V.add(c, turn(V.sub(J[k], c))); if (!/^t(ail|ip)/.test(k)) up = Math.max(up, low - J[k][2]); }
       for (const k in J) if (!/^(dir|bladeDir)/.test(k)) J[k] = [J[k][0], J[k][1], J[k][2] + up];
       for (const k in J) if (/^tail/.test(k)) J[k][2] = Math.max(J[k][2], low);
@@ -517,7 +517,10 @@ function DAN_broodDraw(b, r) {
 const DAN_MOVE = (base, over) => Object.assign({ name: base, hitAt: .35, wind: .07, active: .1, recover: .2 }, E.MOVES[base] || E.MOVES.slash, over);
 const DAN_REAP = [DAN_MOVE('slash', { name: 'dan_cut', hand: 'R', wind: .08, recover: .22 }), DAN_MOVE('backslash', { name: 'dan_cut2', hand: 'L', wind: .07, recover: .22 }),
   DAN_MOVE('overhead', { name: 'dan_scissor', hand: 'both', danBoth: true, wind: .13, active: .12, recover: .32 })];
-const DAN_HIT = { dan_cut: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_cut2: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_scissor: { range: 36, half: 1.7, dmg: 1.7, kb: 220, big: true } };
+const DAN_HIT = { dan_cut: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_cut2: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_scissor: { range: 36, half: 1.7, dmg: 1.7, kb: 220, big: true },
+  dan_drive: { range: 50, half: .36, dmg: 1.7, kb: 180, big: true, push: 190 }, dan_tail: { range: 34, half: Math.PI, dmg: 1.7, kb: 230, big: true, push: 0 } };
+// the last of the three with the stick held (24b-step-and-blade.js): toward the foe both scythes driven through the line, away from it its tail once round as it springs back; their words are 24c-step-bodies.js'
+const DAN_WAYS = { on: DAN_MOVE('thrust', { name: 'dan_drive', hand: 'both', danBoth: true, wind: .11, active: .11, recover: .3, hitAt: .3 }), off: DAN_MOVE('spin', { name: 'dan_tail', hand: 'both', danBoth: true, wind: .09, active: .24, recover: .28, hitAt: .1, stays: true }) };
 const DAN_WHIRL = { name: 'dan_whirl', hand: 'both', spin: 2, wind: .12, active: .6, recover: .25 };
 /** a cut landing: bone sparks and a violet sting, heavier for the big ones */
 function DAN_cutFx(h, u, big) {
@@ -532,24 +535,25 @@ const DAN_ICON = {
 };
 
 def('skills', 'dan_reap', {
-  name: TX('skill.dan_reap.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan',
+  name: TX('skill.dan_reap.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan', third: true,
   runes: [{ id: 'rend', name: TX('skill.dan_reap.rune.rend.name'), desc: TX('skill.dan_reap.rune.rend.desc') }, { id: 'gorge', name: TX('skill.dan_reap.rune.gorge.name'), desc: TX('skill.dan_reap.rune.gorge.desc') }],
   desc: (rank, rune) => TX('skill.dan_reap.desc') +
     (rune === 'rend' ? ' ' + TX('skill.dan_reap.rune.rend.desc_short') : rune === 'gorge' ? ' ' + TX('skill.dan_reap.rune.gorge.desc_short') : ''),
   icon: (g, x, y, s) => { DAN_ICON.scythe(g, x, y, s, false); DAN_ICON.scythe(g, x - 2 * s, y - s, s, true); },
   combo: null,
   cast(h, ctx) {
-    const self = this; h.facing = h.aim;
-    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h);
+    const self = this, own = STB_basic(h, ctx); if (own) return own; h.facing = h.aim;   // (at one who lies open to it, or out of a sprint: a blow of its own, 24b-step-and-blade.js)
+    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h), third = STB_third(h, combo, DAN_WAYS);
     combo.press();
     const act = swingAction(h, combo, { name: 'dan_reap', range: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).range * (spec.name === 'dan_scissor' ? ctx.area : 1), half: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).half, push: 60,
       hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
-      onHit: u => { const big = combo.current && combo.current.spec.name === 'dan_scissor'; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
-      onStrike(a) { a.set.clear(); if (combo.current.spec.name === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } } });
-    act.combo = combo; act.end = () => comboLeft(self, h);
+      tick(a, dt) { const st = a.rig.attack, n = st && st.spec.name; a.rig.thirdOn = n === 'dan_drive' ? STB_u(st, .28, .58) : undefined; a.rig.thirdOff = n === 'dan_tail' ? STB_u(st, .28, .72) : undefined; STB_hop(h, a, dt); if (n === 'dan_drive') STB_skids(h, a); },
+      onHit: u => { const big = combo.current && !!DAN_HIT[combo.current.spec.name].big; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
+      onStrike(a) { const n = combo.current.spec.name, p = DAN_HIT[n].push; a.set.clear(); if (n === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } else if (p !== undefined) { h.vx += Math.cos(h.facing) * (p - 60); h.vy += Math.sin(h.facing) * (p - 60); if (p) SKM_streak(h.x, h.y, 11, h.facing, 5, DAN_COL.glow); else P.ring(h.x, h.y, 5, 32, DAN_COL.bone, .28); } } });
+    act.combo = combo; act.end = () => comboLeft(self, h); if (third) STB_faces(h, act);
     return act;
   },
-  again(h, act) { if (!act.combo) return false; if (act.combo.press()) { act.face = h.aim; h.facing = h.aim; act.gained = 0; return true; } return false; }
+  again: (h, act, ctx) => STB_again(h, act, DAN_WAYS, ctx.held)
 });
 
 def('skills', 'dan_pounce', {
@@ -567,8 +571,8 @@ def('skills', 'dan_pounce', {
     let phase = 'coil', pt = 0, sx = 0, sy = 0, lx = 0, ly = 0;
     h.facing = a;
     const land = () => {
-      const R = (ctx.rune === 'rake' ? 30 : 18) * ctx.area;
-      hitCone('hero', h.x, h.y, a, 26, 1.1, u => ctx.hit(2.2, { kb: 120, extra: { ang: angTo(h, u), stun: .55 } }), set);
+      const R = (ctx.rune === 'rake' ? 30 : 18) * ctx.area, under = nearestEnemy('hero', h.x + Math.cos(a) * 9, h.y + Math.sin(a) * 9, 13);   // (under: the one it comes down on goes to the floor beneath it, whatever its weight up to a knight's: fells, pins, 30-foe-falls.js)
+      hitCone('hero', h.x, h.y, a, 26, 1.1, u => ctx.hit(2.2, { kb: 120, extra: { ang: angTo(h, u), stun: .55, fells: u === under ? 1.6 : undefined, pins: u === under } }), set);
       hitCircle('hero', h.x, h.y, R, u => ctx.hit(ctx.rune === 'rake' ? 1.1 : .7, { kb: 140, extra: { ang: angTo(h, u), status: ctx.rune === 'rake' ? 'bleed' : undefined, statusChance: ctx.rune === 'rake' ? 1 : undefined } }), set);
       game.freeze(.07); shake(5); sfx('crack', { vol: .7 }); sfx('thud'); h.rig.kick(-6);
       SKM_dustRing(h.x, h.y, 16, 90); P.ring(h.x, h.y, 4, R + 14, DAN_COL.glow, .4); P.impact(h.x + Math.cos(a) * 9, h.y + Math.sin(a) * 9, 3, 9, DAN_COL.glow);

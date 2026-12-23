@@ -24,9 +24,9 @@ It is organised in **sets**:
   and swimming (the breaststroke).
   Every clip records its take and the seconds it came from.
   Every take of the database is converted, measured and listed in the ledger, `src/mocap/catalogs/cmu-takes.tsv`, with the next ones to import marked `pick` (see [Importing from CMU](#importing-from-cmu-step-by-step)).
-- **HERO** (`src/mocap/sets/hero.js`): the 15 clips Emberdeep's hero, the Wanderer, has adopted (see [The hero's clips](#the-heros-clips-in-emberdeep)):
-  8 from QUATERNIUS and 7 from MESH2MOTION, picked with `tools/anim-set.mjs`.
-  The game ships it and **YARD** (`src/mocap/sets/yard.js`), the 20 clips its playground plays.
+- **HERO** (`src/mocap/sets/hero.js`): 14 clips, eight of which Emberdeep's hero, the Wanderer, plays (see [The hero's clips](#the-heros-clips-in-emberdeep)):
+  8 from QUATERNIUS and 6 from MESH2MOTION, picked with `tools/anim-set.mjs`.
+  The game ships it and **YARD** (`src/mocap/sets/yard.js`), the 17 clips its playground plays.
 
 `examples/mocap-lab.html` plays any of the sets (**G** switches) on two figures:
 
@@ -393,33 +393,28 @@ Side by side in motion the readable version could not be told from the capture, 
 
 ```
 npm run mocap:set -- src/mocap/sets/quaternius.js src/mocap/sets/mesh2motion.js --name HERO --title Hero \
-  --clips "QUATERNIUS:Death01,...,Land_Three_Point,Death_A,..." --out src/mocap/sets/hero.js --credit "..."
+  --clips "QUATERNIUS:Death01,...,MESH2MOTION:Death_A,..." --out src/mocap/sets/hero.js --credit "..."
 ```
 
 A name both sets have is picked as `SET:Clip`. Each clip keeps its `src`, so the hero's set still says where every clip came from.
 
 | Moment | Clip | Library | When |
 |---|---|---|---|
-| death | `Death01` | Quaternius | A plain killing blow: a stagger back, then flat on his back. |
-| worn down | `Death_A` | Mesh2Motion, hand-animated | The killing blow was a tick of poison, fire or bleeding: he clutches his chest and sinks onto his side (played 1.4× fast). |
-| crushed | `Death_B` | Mesh2Motion, hand-animated | A crushing blow kills him (a knockdown, a boss, or half his life at once): thrown back off his feet. |
-| get-up | `LayToIdle` | Quaternius | Revived (back in town, a retry, the developer's revive): he gets up off the ground. |
-| landing | `Land_Three_Point` | Mesh2Motion, hand-animated | He drops in from above (every new depth, the waystone, the first arrival): a three-point landing, from the moment his feet touch. |
 | nod, then listening | `Head Nod`, `Idle Listening` | Mesh2Motion, hand-animated | Someone talks to him: he nods, then listens, weight on one leg and a hand on the hip. |
 | arms folded | `Idle_FoldArms_Loop` | Quaternius | A shopkeeper serves him. |
 | open the stash | `Chest_Open` | Quaternius | The stash's panel opens: he turns to the chest, bends and lifts the lid. |
 | use the waystone | `Interact` | Quaternius | The waystone's panel opens: he turns to it and works it with his hands. |
 | pick up | `PickUp_Table` | Quaternius | Loot goes in his bag: a quick reach with the upper body, so he keeps walking. |
-| heavy blow | `Hit_Chest`, `Hit_Head` | Quaternius | A hit for more than 12% of his life that does not knock him down: the upper body snaps back while his legs take the stagger. |
 | boss victory | `Victory` | Mesh2Motion, hand-animated | A boss falls: he jumps with a fist raised. |
 | level up | `Victory Fist Pump` | Mesh2Motion, hand-animated | He gains a level: a fist pump. |
 
-- **The YOU DIED panel** waits until he is down, whichever fall plays (each death records the clip time by which it lands).
+- **How he flinches, falls, dies and gets up** is his body's own (`src/emberdeep/24d-hero-falls.js`, the engine's section 25), by what struck him and from which side: the clips that did it (two hits, three deaths, a
+  get-up) knew one way each.
 - **The two celebrations** wait up to 3 seconds for him to stand still, so they never cut into a fight.
 - **Moving, rolling, attacking or a flinch** takes the body back at once: the clip fades out in a few frames.
 - **Codex** has his own rig and plays none of them.
-- **The gallery's POSES reel** plays each one: `#gallery/poses/captured-death`, `worn-down`, `crushed`, `captured-get-up`, `landing`, `head-nod`, `listening`, `arms-folded`, `open-the-stash`, `use-the-waystone`,
-  `pick-up`, `hit-in-the-chest`, `hit-in-the-head`, `boss-victory`, `level-up`.
+- **The gallery's POSES reel** plays each one: `#gallery/poses/head-nod`, `listening`, `arms-folded`, `open-the-stash`, `use-the-waystone`,
+  `pick-up`, `boss-victory`, `level-up`.
 
 **To adopt another clip:**
 1. Add it to the `anim-set.mjs` command above and run it again.

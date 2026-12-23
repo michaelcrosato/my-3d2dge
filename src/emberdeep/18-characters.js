@@ -16,6 +16,7 @@
  *                                      nothing). The game's own hero reads neither: he goes by acceleration, dodgeTime and 24-moves.js, so checkRig
  *                                      asks his body for every state below, whatever its moves say
  *   head (26), r (4.5)                 how tall (bars, text and effects sit there) and the collision radius
+ *   aloft (head and 4)                 for a body that is no Humanoid: how high it holds somebody over its head, clear of all that is up there (23b-throw.js)
  *   saveKey ('ed:save:<id>')           its save slot (the Wanderer keeps the original 'ed:save')
  *   stats(h, add)                      flat bonuses: add('ember', 25) (stat names: 15-stats.js)
  *   init(h)                            fields of its own on every new or loaded hero (Codex: its manuscript pages)
@@ -139,7 +140,7 @@ def('characters', 'wanderer', {
  *             'ailment' (the engine's rule, section 28), or a kind of your own
  *   side      true: the number's sign is a side. The poses are written for + (to its right) and turned over for -
  *   state     the state it is tried and drawn in: its line of CHAR_STATES. secs (.6): held so long first; vs: the same state without it ({}: idle)
- *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below)
+ *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below); head: true: it is the head's alone, and may stir no joint: its turn (headYaw, headPitch) is asked for
  *   entry     a word on its way: the entry of E.ACTIONS that draws it on the Wanderer, who is asked for it once the engine has it (and it answers a word)
  * HOW IT SHOWS on a body of its own (codex, dan, or another character's id: a pose; a new hero may bring his own for any row: poses, his entry)
  *   a pose    names and numbers, { hands: [7, 4, 21], nod: .3, add: { z: -2 } }: where each part goes, whatever it was doing; what stands in add is
@@ -169,7 +170,8 @@ def('characters', 'wanderer', {
  *   nod, look     its head down, and to its right; shake: a tremble, units (.3 shows); dark: 1, its eyes shut (Codex: its light out too)
  *   Codex: shut (0 open, 1 closed, below 0 bent back), wide (its covers and its leaves), quill [ahead, right, up] and palm (the left hand's fingers), directions;
  *          gripL, gripR (0 open, 1 a fist); mask [ahead, right, up] off its place, cock: tipped to its right; halo [wider, how fast it turns, tipped back];
- *          leaves [wider, how fast, higher], shed (1: they lie on the floor); quick: how many times quicker its folio follows (1; a blow 3)
+ *          leaves [wider, how fast, higher], shed (1: they lie on the floor); quick: how many times quicker its folio follows (1; a blow 3); bound: 1, the
+ *          mask goes with it wherever that is (else it trails behind)
  *   Dan:   arms, armL, armR: the wrist from its shoulder [ahead, out, up] and the blade's two angles, as hands (a sixth number: how far it goes there, 1);
  *          feet, footL, footR [ahead, out, up], knees: the way they bend, heel: how far its long foot leans back, degrees (33 standing, 90 flat);
  *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
@@ -188,11 +190,12 @@ def('characters', 'wanderer', {
  *             own), false in a shared one, where the thing itself may be drawn already }. The highest rank's that is on: a foe held up by hold says null
  *   gallery   its entry in the POSES reel: a state, or t => one. Its words are lines: gallery.pose.<id>.name and .desc, in the part's own lines file
  *   stage     how MOV.stage(name) begins it in play, and what the character test holds each hero to: { name (the id), depth: where a level has it, act: the
- *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun }, or a list of them. He ends on open
- *             floor, on his feet, his blade in his hand, every joint a number; holds(h, act) => how high over the ground what his hands hold is, or null
+ *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun, has(h) => has this hero such a
+ *             thing at all (left out: every hero) }, or a list of them. He ends on open floor, on his feet, his blade in his hand, every joint a
+ *             number; holds(h, act) => how high over the ground what his hands hold is, or null
  * ------------------------------------------------------------------------------------------------ */
 const ROWS = [];   // every row, the lowest rank first: as they are laid
-const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
+const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move head'.split(' '));
 REG_ON.moves = M => {
   const was = ROWS.findIndex(q => q.id === M.id), st = CHAR_STATES.findIndex(q => q[3] && q[3].id === M.id); if (was >= 0) ROWS.splice(was, 1); if (st >= 0) CHAR_STATES.splice(st, 1);   // (registered again: the last one is the row)
   if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
@@ -297,7 +300,7 @@ const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
 /** something to say by each name a pose may be made of, for a body to answer: checkRig's trial of the names a body says it knows */
 const CHAR_TRY = { hands: [9, 9, 30, 40, 60], L: [9, 9, 30, 40, 60], R: [9, 9, 30, 40, 60], arms: [8, 6, 6, 60, 60], armL: [8, 6, 6, 60, 60], armR: [8, 6, 6, 60, 60], feet: [6, 8, 6], footL: [6, 8, 6], footR: [6, 8, 6], z: 28, at: [5, 5], tilt: [1, .6], turn: .8, roll: .8, over: 1,
-  nod: .9, look: .9, shake: 2, dark: 1, shut: .8, wide: .9, quill: [-.5, .8, -.3], palm: [-.5, .8, -.3], gripL: 1, gripR: -.8, mask: [3, 3, 3], cock: .8, halo: [4, 5, 1], leaves: [6, 6, 6], shed: 1, quick: 5, knees: [-1, 1, 0], heel: 80, jaw: 1, tail: [8, 8, 2], heave: 1, idle: 1 };
+  nod: .9, look: .9, shake: 2, dark: 1, shut: .8, wide: .9, quill: [-.5, .8, -.3], palm: [-.5, .8, -.3], gripL: 1, gripR: -.8, mask: [3, 3, 3], cock: .8, halo: [4, 5, 1], leaves: [6, 6, 6], shed: 1, quick: 5, bound: 1, knees: [-1, 1, 0], heel: 80, jaw: 1, tail: [8, 8, 2], heave: 1, idle: 1 };
 /**
  * Does a body keep the contract? checkRig('codex') (or a function that builds a fresh body) drives it through every state
  * of CHAR_STATES at two facings, as the game poses it (the Wanderer's left arm by its owner: 20-hero.js), tries on a body of its
@@ -347,7 +350,7 @@ function checkRig(make, o = {}) {
     for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => pose(rig, 1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => pose(ref, 1 / 60, rs)); }
     if (!Array.isArray(rig.events)) say('events', 'rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
-    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k)) && !(mv.head && ['headYaw', 'headPitch'].some(k => Math.abs((rig[k] || 0) - (ref[k] || 0)) > .1))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.sunk && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
       const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
       if (z1 > z0 - mv.sunk) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink ' + mv.sunk + ' at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)

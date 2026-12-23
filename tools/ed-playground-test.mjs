@@ -21,7 +21,7 @@
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
 //      buttons in the game version; the touch set (Part F's F6): a ninth button, THINGS, opens the wheel of his things
 //      beside the buttons and under none, a tap on an entry readies it, a second tap of the button is the wheel of his
-//      gestures, a third its second page (what he feels), and a tap beside a wheel closes it; the stick at its rim sprints and short of it runs, with no SPRINT
+//      gestures, a third its second page (what he feels), a fourth its third (dances and rest), and a tap beside a wheel closes it; the stick at its rim sprints and short of it runs, with no SPRINT
 //      button shown; with the touch assists off the button is there and the rim is a run
 //   9. from above (Top-down, where figures are drawn taller than the world): on the monkey bars his figure takes their
 //      scale, and a crouch lets go of them with no slam; hanging from a ledge it is drawn down from the lip; talking, he
@@ -94,10 +94,10 @@
 //      his breath spent or halved, on fewer hearts, a pot lifted, and none of it played for; the tool's pot breaks and
 //      comes back with the next start; no station, no start; on the side course the reset point alone
 //   21. the gestures (Part H's H1; the engine's section 11f): the wheel of gestures has a point, a shrug, a no and hands up
-//      after its own four; at a station the point goes to its sign, his head turned to it and his arm along it, and
+//      among what he says; at a station the point goes to its sign, his head turned to it and his arm along it, and
 //      away from every sign straight ahead; hands up stays, he backs off under it with his face kept, and picked again
 //      it is let go; a held pose and one of these take each other's place, a cut ends one; a hero with no person's
-//      body makes none
+//      body makes those he has of his own (24b-feelings.js), and none he has no hands for (each of them, for each hero: tools/stations/crowd.mjs)
 //   22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e): after
 //      the actions the bench has the engine's five (hurt, a bumped head, a brace, a jolt, a landing); played, one is a call on his
 //      figure from the side chosen, harder at each play, and the bench's third control takes the next side; the hurt
@@ -172,7 +172,7 @@
 //      the ring, its board over each; the ground wakes as he comes and the others sleep. What each has already: the trough's rings, by a hand and by a body against it; the stage's boards
 //      and lamps by the fair's tune; the row's plates, lit under his foot; the straw men, struck, swaying and still again (as in the game two training dummies in their places). A
 //      person takes a thing off each rack, and it is off its peg: the club cuts and guards, the bell rings, the rake rakes as he walks, and each goes back by the same button, by a slot, by
-//      another thing taken and by the next hero; the others are offered none. The gestures' wheel turns to its second page by a key and by a pad; the block button with the sword put
+//      another thing taken and by the next hero; the others are offered none. The gestures' wheel turns to its second page and its third by a key and by a pad; the block button with the sword put
 //      away is his bare fists; Keys & help has the jumps it left out; at each address of the four grounds what is
 //      written is words; the fair's tune gives the yard its own music back. (With no browser, in seconds: tools/hands/yard.mjs, which goes through every thing and station by their blocks)
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
@@ -345,7 +345,7 @@ await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.ED.hero.act, null, 'a skill'), 'J (his first slot) uses his skill');
 await until(() => !__ed.ED.hero.act, null, 'the skill ending'); await page.waitForTimeout(200);
 await page.keyboard.press('Space');
-check(await until(() => __ed.ED.hero.dodgeT > 0, null, 'a dodge'), 'Space dodges, as in the game');
+check(await until(() => __ed.ED.hero.dodgeT > 0 || (__ed.ED.hero.act && __ed.ED.hero.act.dodges > 0), null, 'a dodge'), 'Space dodges, as in the game (with no way held it is a step back)');
 await page.waitForTimeout(500); await shot('2-game');
 const pot = await ev(() => __ed.ED.hero.potions); await page.keyboard.press('KeyQ');
 check(await until(p => __ed.ED.hero.potions < p, pot, 'a potion'), 'Q drinks a potion, as in the game');
@@ -460,7 +460,7 @@ await ev(v => __ed.game.setView(v), view0);
 // ---- 6. the Clips reel ----
 console.log('\n6. the Clips reel');
 const clips = await ev(() => { __ed.galOpen('clips'); __ed.galReset(); return __ed.galItems(); });
-check(clips.length >= 36 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
+check(clips.length >= 32 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
 for (const k of ['HERO:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
   const n = k.split(':')[1];
   await ev(k => { __ed.galOpen('clips', k.toLowerCase().replace(/ /g, '-')); __ed.galReset(); }, k);
@@ -1807,7 +1807,7 @@ if (await part('12')) {
 console.log('\n12. one readied thing, the quick slots and the two wheels (Part F: F1, F2)');
 await open('playground');
 const yard = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return { ready: Y.ready, gesture: Y.gesture, things: Y.wheels.things.open, lit: Y.wheels.things.i, gestures: Y.wheels.gestures.open, x: m.x, y: m.y, blade: !!Y.blade.state, bow: Y.bow.st, arrows: Y.arrows.length, said: __ed.PG.said, hero: __ed.PG.state().hero }; });
-const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
+const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.ready.fists', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
 const says = (id, what) => until(w => __ed.PG.said === w, W12[id], what);
 let y = await yard();
 check(y.ready === 'sword' && !y.things && !y.gestures, `a visit begins with the sword in his hand (${y.ready})`);
@@ -1854,7 +1854,9 @@ await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press, the blade in his hand at once');
 await quiet();
 await page.keyboard.press('Digit4');
-check(await says('say.slot_empty', 'the empty slot\'s word') && (await yard()).ready === 'sword', '4, an empty slot, says so and changes nothing');
+check(await says('say.ready.fists', 'his fists\' word') && await until(() => __ed.PG.inYard.ready === 'fists' && __ed.PG.inYard.mover.sheathed === true, null, 'his blade at his hip'), '4 has his fists, his blade put away');
+await page.keyboard.press('KeyJ'); check(await until(() => !!__ed.PG.inYard.mover.blow && /^(lead|straight|swing)$/.test(__ed.PG.inYard.mover.blow.spec.name), null, 'a blow of his fist') && await ev(() => __ed.PG.inYard.mover.sheathed === true), 'and J strikes with them');
+await quiet(); await page.keyboard.press('Digit1'); await until(() => __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword again'); await quiet();
 // a pad's d-pad: the slots' own (the hero and the version are the sticks' clicks now), and it walks nobody
 y = await yard();
 await ev(() => __ed.game.input.press('Pad15')); await page.waitForTimeout(120); await ev(() => __ed.game.input.release('Pad15'));
@@ -2399,7 +2401,7 @@ await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && Math.hy
 await page.keyboard.down('Digit3'); await until(() => __ed.PG.inYard.wheels.gestures.open, null, 'the gestures\' wheel, at its station');
 const e4 = await ev(() => { const w = __ed.PG.inYard.wheels.gestures, at = w.entryAt(w.items.findIndex(i => i.id === 'point')), c = document.querySelector('canvas'), rc = c.getBoundingClientRect(), sc = __ed.game.screen; return { x: rc.left + at[0] / sc.W * rc.width, y: rc.top + at[1] / sc.H * rc.height }; });
 await page.mouse.move(e4.x - 24, e4.y - 8); await page.mouse.move(e4.x, e4.y); await page.waitForTimeout(150); const lit = await ev(() => __ed.PG.inYard.wheels.gestures.i); await shot('21-wheel'); await page.keyboard.up('Digit3');
-check(names.join() === 'wave,hips,nod,beckon,bow,point,shrug,no,handsUp' && lit === 5 && await until(w => __ed.PG.inYard.gesture === 'point' && __ed.PG.said === w, wPoint, 'a point from the wheel'), `the wheel of gestures has the engine's after its own (the greetings, then the four), and the mouse moved one's way picks it: a point (${names.join(' ')}; lit ${lit})`);
+check(names.join() === 'wave,nod,beckon,bow,point,shrug,no,handsUp,salute,help,toast,talk' && lit === 4 && await until(w => __ed.PG.inYard.gesture === 'point' && __ed.PG.said === w, wPoint, 'a point from the wheel'), `the wheel of gestures has all that he says with a hand or his head, and the mouse moved one's way picks it: a point (${names.join(' ')}; lit ${lit})`);
 await page.waitForTimeout(250); await shot('21-point');
 check(await until(() => __ed.PG.inYard.gesture === null, null, 'the point over'), 'and the point ends by itself');
 // (the rest by the game's own steps, run at once and counted)
@@ -2416,7 +2418,7 @@ const G = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, Y = (
   I.hold('up', true); run(120); R.back = { dx: y0 - M().y, turned: Math.abs(M().facing - f0), v: Math.hypot(M().vx, M().vy), on: Y().gesture }; I.hold('up', false); run(30);   // (he faces south at the station: his back is to the north)
   R.again = PG.gesture('handsUp'); run(60); R.down = { on: Y().gesture, hands: Math.max(J().handR[2], J().handL[2]) - J().head[2] };
   // one of the wheel's held poses and one of these take each other's place, and a cut ends one
-  PG.spot('gestures'); run(30); PG.gesture('wave'); run(10); const w1 = Y().gesture; PG.gesture('shrug'); run(5); const w2 = Y().gesture; PG.gesture('cheer'); run(5); R.swap = [w1, w2, Y().gesture, !!M().does('shrug')].join(); run(240);
+  PG.spot('gestures'); run(30); PG.gesture('wave'); run(10); const w1 = Y().gesture; PG.gesture('shrug'); run(5); const w2 = Y().gesture; PG.gesture('joy'); run(5); R.swap = [w1, w2, Y().gesture, !!M().does('shrug')].join(); run(240);
   PG.gesture('handsUp'); run(40); I.tap('attack'); run(12); R.cut = { on: Y().gesture, blade: !!Y().blade.state }; run(120);
   // away from every sign he points straight ahead, his head with it
   Object.assign(M(), { x: 700, y: 584, vx: 0, vy: 0 }); run(30); g.advance(1 / 120, { draw: true }); R.far = { station: PG.station }; PG.gesture('point'); run(60); R.far.head = rig().headYaw; R.far.arm = arm(); run(120);
@@ -2427,7 +2429,7 @@ check(G.shrug.up > 1 && G.shrug.out > 3 && Math.abs(G.shrug.out - G.shrug.outL) 
 check(G.no[0] < -.4 && G.no[1] > .4 && G.noOver === null, `the no turns his head to one side and the other, and ends by itself (${f2(G.no[0])} to ${f2(G.no[1])})`);
 check(G.up.on === 'handsUp' && G.up.over > 0 && G.back.on === 'handsUp' && G.back.dx > 8 && G.back.turned < .05 && G.back.v > 5 && G.back.v < 45, `hands up stays up, both hands over his head's middle; the stick pulled toward his back backs him off slowly, his face kept the way it was (3 seconds on, ${f2(G.up.over)} over; ${f2(G.back.dx)} units back at ${f2(G.back.v)}, turned ${f2(G.back.turned)})`);
 check(G.again === null && G.down.on === null && G.down.hands < -3, 'picked again, hands up is let go and his arms come down');
-check(G.swap === 'wave,shrug,cheer,false', `a held pose of the wheel's and one of the engine's gestures take each other's place (${G.swap})`);
+check(G.swap === 'wave,shrug,joy,false', `one gesture takes another's place (${G.swap})`);
 check(G.cut.on === null && G.cut.blade, 'a cut ends hands up: the sword is in his hand again and strikes');
 check(G.far.station === null && Math.abs(G.far.head) < .05 && Math.abs(G.far.arm[0]) < .12 && G.far.arm[2] > .95, `away from every sign the point is straight ahead, his head with it (the head ${f2(G.far.head)}, the arm ${f2(G.far.arm[0])})`);
 // what it looks like, from above and in the game's own view
@@ -2435,9 +2437,9 @@ await ev(() => { __ed.PG.spot('gestures'); }); await page.waitForTimeout(350);
 for (const [id, ms] of [['shrug', 330], ['no', 300], ['handsUp', 500]]) { await ev(id => { __ed.PG.gesture(id); }, id); await page.waitForTimeout(ms); await shot('21-' + (id === 'handsUp' ? 'hands-up' : id)); if (id !== 'handsUp') await until(() => __ed.PG.inYard.gesture === null, null, 'the ' + id + ' over'); }
 await ev(() => { __ed.game.setView('iso'); }); await page.waitForTimeout(500); await shot('21-hands-up-iso');
 await ev(() => { __ed.PG.gesture('handsUp'); }); await page.waitForTimeout(400); await ev(() => { __ed.PG.gesture('point'); }); await page.waitForTimeout(450); await shot('21-point-iso'); await ev(() => { __ed.game.setView('topdown'); });
-// a hero with no person's body has no wheel, and makes none
-await open('playground/yard/codex/new/gestures'); const cx = await ev(() => ({ made: __ed.PG.gesture('point'), station: __ed.PG.station, hero: __ed.PG.state().hero }));
-check(cx.made === null && cx.station === 'gestures' && cx.hero === 'codex', `a hero with no person's body stands at the station and makes none (${cx.hero}: ${cx.made})`);
+// a hero with no person's body makes those he has of his own, and none he has no hands for
+await open('playground/yard/codex/new/gestures'); const cx = await ev(() => ({ none: __ed.PG.gesture('toast'), made: __ed.PG.gesture('point'), station: __ed.PG.station, hero: __ed.PG.state().hero }));
+check(cx.made === 'point' && cx.none === null && cx.station === 'gestures' && cx.hero === 'codex', `a hero with no person's body stands at the station, makes a point of his own, and drinks to nobody (${cx.hero}: ${cx.made}, ${cx.none})`);
 }
 }
 // ---- 22. the body's reactions on the bench (what Part B's B4 asks of the playground; the engine's section 11e) ----
@@ -3232,10 +3234,12 @@ await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, nu
 const openG = await until(() => { const W = __ed.PG.inYard.wheels; return W.gestures.open && !W.things.open; }, null, 'the wheel of his gestures by a second tap');
 check(openG && (await entry('gestures', 0)).free && await worded('feelings', 'the button\'s third word'), 'a second tap of the button is the wheel of his gestures');
 await tapAct('pgReady'); const openF = await until(() => __ed.PG.hands.page === 1 && __ed.PG.inYard.wheels.gestures.open, null, 'its second page by a third tap'), eG = await entry('gestures', 0); await shot('8-phone-feelings');
-check(openF && eG.free && eG.beside && await worded('close', 'the button\'s fourth word'), 'a third tap turns it to its second page, what he feels');
+check(openF && eG.free && eG.beside && await worded('ease', 'the button\'s fourth word'), 'a third tap turns it to its second page, what he feels');
 await page.touchscreen.tap(eG.x, eG.y);
 check(await until(() => { const Y = __ed.PG.inYard; return Y.gesture === __ed.PG.hands.feels[0] && !Y.wheels.gestures.open; }, null, 'a feeling by a tap on its entry'), `and a tap on an entry shows it (${(await things()).gesture})`);
 await until(() => !__ed.PG.inYard.gesture, null, 'the gesture over');
+for (const [w, i] of [['gestures', 0], ['feelings', 1], ['ease', 2], ['close', 3]]) { await tapAct('pgReady'); if (!await worded(w, `the word after tap ${i + 1}`)) break; } const openE = await ev(() => __ed.PG.hands.page === 2 && __ed.PG.inYard.wheels.gestures.open); await shot('8-phone-ease'); await tapAct('pgReady');
+check(openE && await until(() => { const W = __ed.PG.inYard.wheels; return !W.gestures.open && !W.things.open; }, null, 'closed by a fifth tap') && await worded('things', 'the button as it was'), 'a fourth tap turns it to its third page, the dances and a seat on the grass, and a fifth closes it with nothing picked');
 await tapAct('pgReady'); await until(() => __ed.PG.inYard.wheels.things.open, null, 'the wheel once more');
 // (beside the wheel: the bare picture furthest from its entries, a thumb's width of it, on the buttons' half of the screen. A fixed place will not do: the bar's
 // buttons are as wide as the machine's font makes them, and where the bar takes two rows MENU stood under the finger)
@@ -3298,7 +3302,8 @@ const prows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
 check(prows.length <= 14 && !prows.includes('SLOW MOTION') && !prows.includes('SKELETON') && !prows.includes('PLAY IT') && prows.some(q => /^ACTION/.test(q)) && prows.includes('HOLD A MOMENT OF IT'), `by touch the menu leaves out the rows of the tools the bar has a button for, and fits the phone's two columns (${prows.length} rows: ${prows.join(' | ')})`);
 await ev(() => { __ed.UI.closeAll(); }); await page.waitForTimeout(200);
 await tapAct('pgHero'); check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero by a tap'), 'HERO takes the next hero');
-await page.waitForTimeout(300); check(!(await buttons()).includes('pgReady'), 'a hero with no person\'s body has no such button');
+await page.waitForTimeout(300); const cw = await things(); await tapAct('pgReady'); const co = await until(() => { const W = __ed.PG.inYard.wheels; return W.gestures.open && !W.things.open && W.gestures.items.length === __ed.PG.hands.says.length; }, null, 'his own wheel of gestures'); const e9 = await entry('gestures', 0); await shot('8-phone-codex'); await page.touchscreen.tap(e9.x, e9.y);
+check(cw.word === 'gestures' && co && e9.free && await until(() => __ed.PG.inYard.gesture === 'wave', null, 'his wave by a tap'), 'a hero with no person\'s body, who has no things, has that button for his gestures at once, and one made by a tap (' + cw.word + ')');
 await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === 'game', null, 'the game version by a tap'), 'GAME turns to the game version');
 await page.waitForTimeout(300); b = await buttons();
 check(b.includes('s0') && b.includes('dodge') && !b.includes('jump'), `and there the game's own buttons (${b.join(' ')})`);
@@ -3574,7 +3579,7 @@ const [rk] = await films([() => film('playground/yard/wanderer/new/arms', say =>
   const S = __see, K = __kit, P = __ed.PG, I = __ed.game.input, m = P.inYard.mover, Y = () => P.inYard, J = () => Y().rig.J, his = () => Object.values(P.racks).flatMap(T => T.things).filter(t => t.his).map(t => t.id).join(), R = {}, weapon = () => Y().rig.o.weapon;
   const take = (rack, i = 0) => { const t = P.racks[rack].things[i]; K.at(t.x + 1, t.y + 15, -Math.PI / 2); S.tick(20); K.key('KeyE'); S.tick(45); };
   R.first = [Y().ready, weapon()]; K.fresh(); take('arms'); R.club = { ready: Y().ready, weapon: weapon(), said: P.said, sheathed: m.sheathed, his: his(), ask: P.prompt }; K.fresh(); S.tick(2); R.name = K.words.filter(w => w.includes(say['thing.club'])).length;
-  K.at(866, 1472, 0); I.press('KeyJ'); S.tick(3); I.release('KeyJ'); S.tick(4); R.cut = [!!Y().blade.state, Y().ready]; S.tick(60); I.press('KeyK'); S.tick(20); R.guard = [!!m.guarding, !!m.sheathed]; I.release('KeyK'); S.tick(20);
+  K.at(866, 1472, 0); I.press('KeyJ'); S.tick(3); I.release('KeyJ'); S.tick(4); R.cut = [!!Y().blade.state || !!m.blow, Y().ready]; S.tick(60); I.press('KeyK'); S.tick(20); R.guard = [!!m.guarding, !!m.sheathed]; I.release('KeyK'); S.tick(20);
   take('arms'); R.back = { ready: Y().ready, his: his(), said: P.said, weapon: weapon() };   // (the same button at its peg)
   take('arms'); K.key('Digit1'); S.tick(30); R.slot1 = [Y().ready, his(), weapon(), m.sheathed]; take('arms'); K.key('Digit3'); S.tick(40); R.slot3 = [Y().ready, his()]; K.key('KeyJ'); S.tick(30); R.after3 = [Y().ready, m.sheathed];   // (put away, and the next press draws the sword)
   take('arms'); take('music'); R.other = [his(), Y().ready, weapon(), m.sheathed]; S.tick(40);
@@ -3595,14 +3600,14 @@ const [wh] = await films([() => film('playground/yard/wanderer/new/gestures', sa
   const open = c => { I.press(c); S.tick(30); return W().open; }, ids = () => W().items.map(i => i.id).join();
   for (const [who, hold, turn, first] of [['keys', 'Digit3', 'Tab', 'Digit1'], ['pad', 'Pad13', 'Pad4', 'Pad12']]) {
     const q = R[who] = { open: open(hold), says: ids() === P.hands.says.join() }; I.press(turn); S.tick(8); q.guard = !!m.guarding; I.release(turn); S.tick(2); K.fresh(); S.tick(2); q.page = P.hands.page; q.feels = ids() === P.hands.feels.join(); q.title = K.words.includes(say['wheel.feelings']);
-    I.press(turn); S.tick(3); I.release(turn); S.tick(2); q.again = P.hands.page; I.press(turn); S.tick(3); I.release(turn); S.tick(2);
+    const turned = () => { I.press(turn); S.tick(3); I.release(turn); S.tick(2); return P.hands.page; }; q.ease = [turned(), ids() === P.hands.eases.join()].join(); q.again = turned(); turned();
     I.press(first); S.tick(3); I.release(first); S.tick(2); I.release(hold); S.tick(4); q.made = Y().gesture; q.shut = [W().open, P.hands.page]; S.tick(120);
   }
   // put away, his fists are his guard and nothing is drawn; the sword in hand it is the sword; the bow in hand none
   const guard = slot => { K.key(slot); S.tick(60); const was = !!m.sheathed; I.press('KeyK'); S.tick(25); const r = [Y().ready, !!m.guarding, was, !!m.sheathed]; I.release('KeyK'); S.tick(25); return [...r, Y().ready].join(); };
   R.sword = guard('Digit1'); R.bow = guard('Digit2'); R.fists = guard('Digit3');
   R.errors = __ed.game.errors.length; return R; }, say29, '', 90, kit)]);
-for (const k of ['keys', 'pad']) check(wh && wh[k].open && wh[k].says && wh[k].page === 1 && wh[k].feels && wh[k].title && wh[k].again === 0 && wh[k].made === 'cheer' && wh[k].shut.join() === 'false,0' && !wh[k].guard, `the gestures' wheel held open, ${k === 'keys' ? 'Tab turns' : 'a pad\'s left shoulder turns'} it to what he feels and back, its first entry is made from there, and it opens at its first page the next time${k === 'pad' ? '; he raises no guard meanwhile' : ''} (${wh && JSON.stringify(wh[k])})`);
+for (const k of ['keys', 'pad']) check(wh && wh[k].open && wh[k].says && wh[k].page === 1 && wh[k].feels && wh[k].title && wh[k].ease === '2,true' && wh[k].again === 0 && wh[k].made === 'joy' && wh[k].shut.join() === 'false,0' && !wh[k].guard, `the gestures' wheel held open, ${k === 'keys' ? 'Tab turns' : 'a pad\'s left shoulder turns'} it to what he feels, to what he does at ease and back, the second page's first entry is made from there, and it opens at its first page the next time${k === 'pad' ? '; he raises no guard meanwhile' : ''} (${wh && JSON.stringify(wh[k])})`);
 check(wh && wh.sword === 'sword,true,false,false,sword' && wh.fists === 'away,true,true,true,away' && wh.bow === 'bow,false,true,true,bow' && !wh.errors, `the block button with the sword put away is a guard of his bare fists, and leaves it away (${wh && [wh.sword, wh.fists, wh.bow].join(' | ')})`);
 
 // 4. Keys & help names what it left out, in both places; and at each address of the four grounds, whoever brought it, no line's id is on the screen (what each block has to give: tools/hands/yard.mjs)

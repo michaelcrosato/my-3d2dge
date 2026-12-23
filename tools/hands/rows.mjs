@@ -24,12 +24,12 @@ check(!bad.length, `each of the ${list.length} rows has a pose for both bodies o
 for (const id of ['wanderer', 'codex', 'dan']) { const r = X.checkRig(id, { canvas }); check(r.ok && r.states >= list.filter(M => M.state).length + 14, `${id} keeps the contract, every row of them (checkRig, ${r.states} states)`, r.problems.slice(0, 4)); }
 
 // ---- how they move: the character sheet's own marks (tools/ed-sheet.mjs, 5), here for both bodies of their own ----
-// (by the game's own step, a 120th, and at clocks set here: a body begins its breathing at a random moment, and a row more before a state would move that moment)
+// (a death to its end, whatever else for .7 s. By the game's own step, a 120th, and at clocks set here: a body begins its breathing at a random moment, and a row more before a state would move that moment)
 for (const id of ['codex', 'dan']) {
   const pops = [], low = [], span = {};
   for (const clock of [2, 5.5]) for (const [name, st, hold, mv] of X.CHAR_STATES) {
     const rig = body(id, clock), walk = {}; let was = null, deep = 0;
-    for (const [s, secs] of [[{}, .2], [st, Math.min(hold, .7)], [{}, .4]]) for (let i = 0; i < Math.round(secs * 120); i++) {
+    for (const [s, secs] of [[{}, .2], [st, st.dieBy ? hold : Math.min(hold, .7)], [{}, .4]]) for (let i = 0; i < Math.round(secs * 120); i++) {
       rig.update(1 / 120, Object.assign({}, base, { facing: .6 }, s)); const J = rig.J, now = {}; for (const k in J) if (!/^(bladeDir|dir)/.test(k)) { now[k] = rig.worldOffset(J[k]); if (was) (walk[k] || (walk[k] = [])).push(len(sub(now[k], was[k]))); deep = Math.min(deep, rig.z + now[k][2]); } was = now;
       for (const [a, b] of rig.bones || []) { const l = len(sub(J[a], J[b])), q = span[a + '-' + b] || (span[a + '-' + b] = [l, l, '', '']); if (l < q[0]) { q[0] = l; q[2] = name; } if (l > q[1]) { q[1] = l; q[3] = name; } }
     }
@@ -53,7 +53,11 @@ for (const id of ['codex', 'dan']) {
 for (const id of ['codex', 'dan']) {
   const l = go(body(id), { down: 1, lie: 'left' }, 1), r = go(body(id), { down: 1, lie: 'right' }, 1), v = go(body(id), t => ({ overWall: .5, wallTop: 4, wallIn: 0, wallOut: 6, air: true, z: 16 }), .4), up = q => { const a = V3.sub(q.J.shC, q.J.hipC); return a[1]; };
   check(id === 'dan' ? l.J.shL[2] < l.J.shR[2] - 4 && r.J.shR[2] < r.J.shL[2] - 4 : up(l) < -4 && up(r) > 4, `${id} lies on the side it is told`, id === 'dan' ? [l.J.shL[2], l.J.shR[2], r.J.shL[2], r.J.shR[2]] : [up(l), up(r)]);
-  check(near(v.J.handR[2], 5, 1.2) && len(sub(v.J.shC, v.J.hipC)) > 3 && Math.abs(up(v)) > 2.5, 'over a wall its hand is on the top and its body beside it, leant over', [v.J.handR, up(v)]);
+  if (id === 'dan') {   // (it leaps: a scythe's point to the stone as it comes over, then nothing of it: daylight under its belly, and its hind legs before it as it comes down)
+    const at = (x, top, near0, far0) => go(body(id), { overWall: x, wallTop: top, wallIn: near0, wallOut: far0, air: true, z: 12 - top }, .4), on = at(.3, -3, -2, 14), mid = at(.52, -5, -7, 9), low = ['hipC', 'shC', 'kneeL', 'kneeR', 'hockL', 'hockR', 'footL', 'footR', 'handR'], out = at(.82, 1.5, -14, 2);
+    check(near(on.J.tipR[2], -3, 2.5) && on.J.tipR[0] > -4 && on.J.tipR[0] < 16, 'over a wall the point of a scythe is on the top of it', on.J.tipR); check(low.every(k => mid.J[k][2] > -5 + 5), 'and its body well clear of the stone', low.map(k => [k, +(mid.J[k][2] + 5).toFixed(1)])); check(out.J.footL[0] > 4 && out.J.footR[0] > 4, 'its hind legs before it as it comes down', [out.J.footL, out.J.footR]);
+  }
+  else check(Math.abs(v.over) > 1.8, 'over a wall it goes shut, end over end: half way it is upside down', v.over);
 }
 
 // ---- one more, made here ----
