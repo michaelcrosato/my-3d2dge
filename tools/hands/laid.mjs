@@ -41,11 +41,15 @@ for (const id of two) {
   }
   check(most < (id === 'dan' ? 5.5 : 2.5), `${id} drinks out of any move: no hand and no blade leaps to it (the furthest in a 120th of a second)`, [most, at]);
   check(!kept.length, 'and the hand that lifts it is the flask\'s, whatever is still said', kept);
+  const e = go(body(id), { teeter: 1 }, .8), row = (r, q) => [...r.rows.under, ...r.rows.over].find(m => m.M.id === q); e.hero.potionT = .8; let own = true; for (let i = 0; i < 10; i++) { sip(e, {}); const m = row(e, 'teeter'); own = own && !!m && m.l === m.w && m.r === m.w; }
+  const c = go(body(id), { cold: 1 }, .8); c.hero.potionT = .8; for (let i = 0; i < 24; i++) sip(c, { cold: 1 }); const taken = row(c, 'cold').l; let back = 0; for (let i = 0; i < 12; i++) { sip(c, {}); const m = row(c, 'cold'); if (m) back = Math.max(back, m.l); }
+  check(own && taken === 0 && back === 0, 'what he was doing goes at its own pace, and as it goes it takes no hand back from the flask', [own, taken, back]);
 }
 
 // ---- several ailments at once ----
 const ails = list.filter(M => M.of === 'ailment'), light = ails.filter(M => M.rank < 1).map(M => M.id);
-if (E.AILMENTS) { const rank = M => (E.AILMENTS[key(M)] || {}).rank, known = ails.filter(M => rank(M) !== undefined); check(known.every((M, i) => !i || rank(known[i - 1]) < rank(M)), 'they rank as the engine\'s own do (E.AILMENTS)', known.map(M => [M.id, rank(M)])); }
+const RANK = E.AILMENTS ? Object.fromEntries(Object.entries(E.AILMENTS).map(([k, A]) => [k, A.rank])) : Object.fromEntries('wet hot cold coughing sick entranced blinded deafened afraid dizzy stuck thrownOpen tottering asleep lifted shocked frozen'.split(' ').map((k, i) => [k, i]));   // (section 28's order, for an engine that has it not yet)
+{ const known = ails.filter(M => RANK[key(M)] !== undefined); check(known.length >= 17 && known.every((M, i) => !i || RANK[key(known[i - 1])] < RANK[key(M)]), `they rank as the engine has them${E.AILMENTS ? ' (E.AILMENTS)' : ''}`, known.map(M => [M.id, RANK[key(M)]])); }
 check(ails.length >= 18 && light.length >= 11 && ails.every(M => M.id === 'frozen' || M.not), `${ails.length} ailments of one kind, ${light.length} of them under every move he makes`, light);
 for (const id of two) {
   const two2 = [], over = []; for (let i = 0; i < ails.length; i++) for (let j = i + 1; j < ails.length; j++) if (!ails[j].still) {
@@ -57,7 +61,10 @@ for (const id of two) {
   }
   check(!over.length, 'and none where something else has its whole body', over.slice(0, 8));
   const keg = { hold: [.5, 30, 5, 12] }, full = go(body(id), keg, .8), slipped = ails.filter(M => !M.still && !M.state.z).map(M => { const r = go(body(id), Object.assign({}, M.state, keg), .8); return [M.id, Math.max(len(r.hand('L'), full.hand('L')), len(r.hand('R'), full.hand('R')))]; }).filter(q => q[1] > 3.2); check(!slipped.length, 'with a keg in its arms they stay on the keg', slipped);
-  const r = go(body(id), { sick: 1 }, .8), lay = () => Math.max(0, ...r.rows.over.filter(m => m.M.id === 'sick').map(m => m.w)); const whole = lay(); go(r, { sick: 1, dash: true, vx: 220 }, .25); const rolled = lay(); go(r, { sick: 1 }, .6); check(whole === 1 && rolled < .2 && lay() === 1, 'a roll goes before it, and it is there again after', [whole, rolled, lay()]);
+  const stays = []; for (const [what, s, but] of [['a roll', { dash: true, vx: 220 }, []], ['a flinch', { hurt: true }, ['afraid']], ['a pose by name', { pose: 'cheer' }, ['afraid', 'dizzy']]]) for (const M of ails) if (M.rank < 1) {
+    const r = go(body(id), M.state, .8), lay = () => Math.max(0, ...r.rows.over.filter(m => m.M === M).map(m => m.w)), whole = lay(); go(r, Object.assign({}, M.state, s), .4); const then = lay(); go(r, M.state, .8); if (whole !== 1 || lay() !== 1 || (then < .01) === but.includes(M.id)) stays.push(`${what}, ${M.id} ${then.toFixed(2)}`);
+  }
+  check(!stays.length, 'what leaves it its legs steps back for a roll, a flinch and a pose by name, and is there again after (but fear, which a blow does not end)', stays);
 }
 
 // ---- hands come to what they hold ----

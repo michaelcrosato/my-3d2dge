@@ -2,9 +2,10 @@
  * STAND-INS  how Codex and Dan show the words the Wanderer wears by himself (the engine's Humanoid: sections 11e, 11p and the moves' own, and the words the
  * packages of docs/HANDOFF-HANDS.md bring), one row each (18-characters.js, one row a move; the names a pose may say are there). Two heroes of three stood
  * still in a move they had no pose for. Each in its own manner: Codex folds, shuts like a book, fans its pages, hides behind itself; Dan crouches, bounds,
- * rears, throws its tail. A row here is a word with a pose and no more: nothing in the game says most of them yet. Whoever makes the move takes its row over,
- * here or in a file of its own, and adds what a player meets (gallery, stage, ghost, held); a word that comes out otherwise in the engine is changed in one
- * place (word, when, entry).
+ * rears, throws its tail. A row here is a word with a pose and no more: nothing in the game says most of them yet (the playground's new version says some: a
+ * wall gone over, a block pushed and pulled, hot coals, a slide, a trip, a belt that jerks, a blow from the side, the guard). Whoever makes the move takes its
+ * row over, here or in a file of its own, and adds what a player meets (gallery, stage, ghost, held); a word that comes out otherwise in the engine is changed in
+ * one place (word, when, entry). What a blow has of each is its gives: only hands that hold on keep themselves (18-characters.js).
  * No words of a player's, no random number, nothing of play. Private names start with STD_.
  * ============================================================================= */
 /** how far a run is under it, 0 (standing) to 1 */
@@ -37,10 +38,11 @@ def('moves', 'tumble', { entry: 'tumble', state: { tumble: -.45, down: 1, hurt: 
     return { over: way * e, z: 12, tilt: [1.1 * b + .3, 0], armL: [2, 8, 4 * b, 30, 80], armR: [4, 6, -3 * b, -20, 60], footL: [4 * b, 5, 5 * b], footR: [-3 + 2 * b, 6, 3 + 4 * b], heel: 10, nod: .6 * b, jaw: .7, tail: [6 * b, 0, 1] }; } });
 
 /* ---------- what ails it (section 28: 1 is all of it, dying away as it wears off) ----------
- * One of them shows, the highest that is on (of: 'ailment'), as the engine has it: say all it has. Their ranks end in the engine's own (E.AILMENTS): what takes it whole lies over its moves (6.11
- * to 6.16), what leaves it its legs under every one of them (.01 to .10). One more of yours: E.AILMENTS.webbed's rank the same way, of and not as here. None shows, but the ice, where something else
- * has its whole body (STD_ELSE); what leaves it its legs steps back for a roll and a flinch as well, and what is only worn over what it does for a pose by name (STD_SENT, STD_WORN) */
-/** something else has its whole body: it lies, or is dead, afloat, on a lip, a rope, a seat, a great back, in another's arms, on its hip */
+ * Say all it has: one of them shows, the highest that is said (of: 'ailment'), as the engine has it. Their ranks end in the engine's own (E.AILMENTS): what takes
+ * it whole lies over its moves (6.11 to 6.16), what leaves it its legs under every one of them (.01 to .10). One more of yours goes among them the same way, with
+ * of and not as here. None shows, but the ice, where something else has its whole body (STD_ELSE); what leaves it its legs steps back for a roll as well
+ * (STD_SENT), and what is only worn over what it does for a flinch and a pose by name too (STD_WORN) */
+/** something else has its whole body: it lies, is dead, afloat, on a lip, a rope, a seat, a great back, in another's arms, on its hip */
 const STD_ELSE = s => s.down > 0 || s.pose === 'die' || !!(s.sit || s.seat || s.swim || s.hang || s.cling || s.held || s.hipSlide || s.slideOn) || (s.swing !== undefined && s.swing !== null);
 /** or a roll, a grab for a rope sends it off */
 const STD_SENT = s => STD_ELSE(s) || !!(s.dash || s.reach);
@@ -204,14 +206,16 @@ def('moves', 'pull', { state: { pull: 9 }, gives: 'none', much: () => 1, rate: [
   codex(x, t, s, rig) { const f = STD_reach(x, s), k = STD_sin(rig, 5);
     return { z: 16.5, at: [-4.5, 0], tilt: [-.62 - .05 * k, 0], shut: .3, L: [f - .5, 5, 16.5], R: [f - .5, 5, 16.5], quill: [.1, .9, .4], palm: [.9, .3, .1], gripL: 1, nod: -.35, mask: [0, 0, -1], halo: [0, .6, -.3], leaves: [-1, 2, 0] }; },
   dan(x, t, s, rig) { const f = STD_reach(x, s), k = STD_sin(rig, 5);
-    return { z: 9 + .3 * k, at: [f - 11.6, 0], tilt: [.18 - .05 * k, 0], L: [f - 1, 4.6, 14, 8, 10], R: [f - 1, 4.6, 14, 8, 10], feet: [f - 4.8, 5.4, 0], heel: 14, nod: -.25, jaw: .6, tail: [2, 0, .5] }; } });
-// a hand on a point of the world, whatever the rest of it does: a latch, a lever, a lid, the face it pushes (handL, handR). The hand is there as far as it is long; Codex leans to it, Dan's back bends to what is low
-for (const [id, k] of [['left_hand_on', 'L'], ['right_hand_on', 'R']]) def('moves', id, { word: 'hand' + k, state: { ['hand' + k]: 1, ['hand' + k + 'X']: 0, ['hand' + k + 'Y']: 0, ['hand' + k + 'Z']: 33, frame: true }, vs: { frame: true },
-  gives: 'hand', much: x => clamp(x, 0, 1), rate: [14, 10], rank: 2.6, like(v, s) { const [f, , z] = STD_told(s, k); return { hold: [f, z - 5, 3, 12] }; },
-  codex(x, t, s, rig) { const p = STD_told(s, k, rig.o.size), d = E.V3.sub(p, [2, 6, 22]), l = E.V3.len(d), low = clamp((16 - p[2]) / 16, -.6, 1), h = l > 18 ? E.V3.add([2, 6, 22], E.V3.mul(d, 18 / l)) : p;
-    return Object.assign({ [k]: [h[0], h[1], h[2] + 4 - rig.hover], look: (k === 'L' ? -1 : 1) * clamp(Math.atan2(p[1], Math.max(p[0], 4)) * .5, -.5, .8), add: { nod: .3 * low, tilt: [.16 * low, 0] } }, k === 'L' ? { palm: [.9, .1, .2], gripL: .8 } : { quill: [.1, .75, .6], gripR: 1 }); },
-  dan(x, t, s, rig) { const p = STD_told(s, k, rig.o.size), far = clamp(E.V3.len(E.V3.sub(p, [3, 4.8, 21.5])) - 10.5, 0, 8) * (s['hand' + (k === 'L' ? 'R' : 'L')] > 0 ? .5 : 1), down = p[2] < 21 ? 1 : -.6;
-    return { [k]: [...p, 24, 60], look: (k === 'L' ? -1 : 1) * .2, add: { tilt: [.1 * far * down, 0], z: -.5 * far * down, nod: .06 * far * down } }; } });
+    return { z: 7.6 + .3 * k, at: [f - 7.4, 0], tilt: [-.27 - .05 * k, 0], L: [f - 1, 4.6, 14, 8, 10], R: [f - 1, 4.6, 14, 8, 10], feet: [f - 4, 5.8, 0], heel: 12, nod: -.05, jaw: .6, tail: [2, 0, .5] }; } });   // (hung back from it by its arms, its feet braced before it)
+// a hand on a point of the world, whatever the rest of it does: a latch, a lever, a lid, the face it pushes (handL, handR: E.contact's words). It is there as far
+// as it is long; Codex leans to it, Dan's back bends to what is low
+for (const [id, k, j, side] of [['left_hand_on', 'L', 'R', -1], ['right_hand_on', 'R', 'L', 1]]) def('moves', id, { word: 'hand' + k, vs: { frame: true },
+  state: { ['hand' + k]: 1, ['hand' + k + 'X']: 0, ['hand' + k + 'Y']: 0, ['hand' + k + 'Z']: 33, frame: true }, gives: 'hand', much: x => clamp(x, 0, 1), rate: [14, 10], rank: 2.6,
+  like(v, s) { const [f, , z] = STD_told(s, k); return { hold: [f, z - 5, 3, 12] }; },
+  codex(x, t, s, rig) { const p = STD_told(s, k, rig.o.size), one = 1 - clamp(+s['hand' + j] || 0, 0, 1), d = E.V3.sub(p, [2, 6, 22]), l = E.V3.len(d), low = clamp((16 - p[2]) / 16, -.6, 1), h = l > 18 ? E.V3.add([2, 6, 22], E.V3.mul(d, 18 / l)) : p;   // (one: it is the only hand told: the head goes with it)
+    return Object.assign({ [k]: [h[0], h[1], h[2] + 4 - rig.hover], look: side * one * clamp(Math.atan2(p[1], Math.max(p[0], 4)) * .5, -.5, .8), add: { nod: .3 * low, tilt: [.16 * low, 0] } }, k === 'L' ? { palm: [.9, .1, .2], gripL: .8 } : { quill: [.1, .75, .6], gripR: 1 }); },
+  dan(x, t, s, rig) { const p = STD_told(s, k, rig.o.size), one = 1 - clamp(+s['hand' + j] || 0, 0, 1), far = clamp(E.V3.len(E.V3.sub(p, [3, 4.8, 21.5])) - 10.5, 0, 8) * (.5 + .5 * one), down = p[2] < 21 ? 1 : -.6;
+    return { [k]: [...p, 24, 60], look: side * .2 * one, add: { tilt: [.1 * far * down, 0], z: -.5 * far * down, nod: .06 * far * down } }; } });
 // a rope, a chain drawn down hand over hand (haul: 0 to 1: one hand's pull and then the other's)
 def('moves', 'haul', { entry: 'haul', state: { haul: .3 }, gives: 'none', rate: [10, 8], rank: 2, like: { reach: true },
   codex(x) { const a = x * TAU, k = Math.cos(a), at = c => [5.5 - .5 * c, 1.6, 27 + 10 * c];   // (its weight goes on the hand that pulls)
