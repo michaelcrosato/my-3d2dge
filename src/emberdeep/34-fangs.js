@@ -327,7 +327,7 @@ function FNG_den(L0, R, kind, W) {
 }
 /** a den of n of a kind at (x, y): lying in a ring, their heads out; lead: a champion among them */
 function FNG_settle(L0, R, kind, n, x, y, lead) {
-  const id = ++spawnPack.n, out = [], coat = R.pick(REG.archetypes[kind].palettes); n = Math.max(1, Math.round(n * TUNE.fangs));
+  const id = ++spawnPack.n, out = [], coat = R.pick(REG.archetypes[kind].palettes); n = TUNE.fangs > 0 ? Math.max(1, Math.round(n * TUNE.fangs)) : 0;
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + R.range(-.3, .3), d = n < 2 ? 0 : kind === 'wolf' ? R.range(15, 25) : R.range(24, 40), px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d, ok = L0.map.walkable(Math.floor(px0 / T16), Math.floor(py0 / T16)), dark = (L0.mechs || []).includes('dark'), pal = shiftPal(coat, (L0.hue || 0) * .6); if (dark) pal.eyeGlow = '#ffd24a';
     const m = spawnMonster(kind, ok ? px0 : x + i * 3, ok ? py0 : y, { instant: true, rng: R, elite: lead && !i ? 1 : 0, pal }); if (!m) continue; m.pack = id; if (!i) m.packLead = true; m.homeX = m.x; m.homeY = m.y; m.facing = a + R.range(-.6, .6); m.body.update(0, m); out.push(m);
@@ -335,7 +335,7 @@ function FNG_settle(L0, R, kind, n, x, y, lead) {
   return out;
 }
 def('placers', 'fangs', { place(L0, R) {
-  if (!L0.exit || (L0.rec && L0.rec.boss)) return; const depth = L0.depth || 1, W = TRS_way(L0); let dens = FNG_DENS[depth]; if (depth > PLANNED) { dens = []; if (R.chance(TUNE.fangOdds)) dens.push(['wolf', R.int(3, 5)]); if (R.chance(TUNE.fangOdds * .8)) dens.push(['boar', R.int(1, 2)]); } if (!dens) return;
+  if (!L0.exit || (L0.rec && L0.rec.boss)) return; const depth = L0.depth || 1, W = TRS_way(L0); let dens = FNG_DENS[depth]; if (depth > PLANNED) { dens = []; if (R.chance(TUNE.fangOdds)) dens.push(['wolf', R.int(3, 5)]); if (R.chance(TUNE.fangOdds * .8)) dens.push(['boar', R.int(1, 2)]); } if (!dens || !(TUNE.fangs > 0)) return;
   for (const [kind, n] of dens) { const at = FNG_den(L0, R, kind, W); if (at) FNG_settle(L0, R, kind, n, at[0], at[1], depth > 7 && R.chance(.3)); }
 } });
 /* ---------- had by him: for the finishers and the throw (23-executions.js), where they are there ---------- */
