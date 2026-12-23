@@ -30,7 +30,7 @@
  *    pack, rock behind the second room; for depth 2 a rune circle by the way, pillars about the stone, bodies a giant can throw. Depth 2's first choice, visit 147, was half as long again, with ten packs on the way.
  * Private names start with OPN_. No words.
  * ============================================================================= */
-const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, card: 2.6, sign: 1.3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
+const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, card: 2.6, sign: 1.3, dazed: 1.2, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
 /** has depth d a level chosen for whoever comes to it first */
 const OPN_on = d => OPN.on && !!OPN.visits[d] && !ED.round && !PTY.vs && mayPlace('opening');
 /** hero h goes down to depth d: which visit of his it is, counted in h.visits */
@@ -155,7 +155,10 @@ function OPN_wakes(m) {
 /** is hero h so far from foe m, and in a clear line, that it may throw something at him, or run at him */
 const OPN_faces = (m, h, least) => { const d = h && h.alive && !h.dead ? Math.hypot(h.x - m.x, h.y - m.y) : 0; return d > least && d < 185 && MON_los(m, h); };
 /** its special S (a throw), and after it at once a charge at whoever it threw at: most of the ways a hero can stand in that room have stone behind them, which it meets, and stands dazed with its back turned */
-function OPN_then(m, S) { const go = S.update; let ran = false; S.update = dt => { if (go(dt)) return true; const h = AI.target(m); if (ran || !m.alive || !OPN_faces(m, h, 40)) return false; ran = true; m.sp = MON_charge(m, h); m.ai.chargeCd = 8; return true; }; return S; }
+function OPN_then(m, S) {
+  const go = S.update; let ran = false; S.update = dt => { if (go(dt)) return true; const h = AI.target(m); if (ran || !m.alive || !OPN_faces(m, h, 40)) return false; ran = true; const C = m.sp = MON_charge(m, h), run = C.update; m.ai.chargeCd = 8;
+    C.update = d => { const on = run(d), a = m.act; if (!on && a && a.name === 'dazed' /* not words */ && a.dur) a.dur += OPN.dazed; return on; }; return true; }; return S;   // (where a giant can be climbed, 34a-holds.js, it is dazed: this first time long enough for whoever has to run there and see the key)
+}
 def('foeActs', 'roars', { rank: 1, noMind: true,
   update(dt, m, a) { if (!a.said) { a.said = true; const h = AI.target(m); if (h) m.facing = angTo(m, h); sfxAt('hnd_growl', m, { pitch: .62, vol: 1 }); P.ring(m.x, m.y, 6, 46, '#e8d8c0', .4); P.dust(m.x, m.y, 0, 10, { speed: 55 }); shake(4); } return a.t < .5; },
   end(why, m) { const h = AI.target(m), q = why === 'done' && !m.sp && OPN_faces(m, h, 48) ? MON_load(m, h) : null; if (q) { m.sp = OPN_then(m, MON_heft(m, h, q)); m.tok = true; m.ai.heftCd = 9; } },
