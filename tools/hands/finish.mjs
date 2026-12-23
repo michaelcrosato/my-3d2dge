@@ -33,7 +33,7 @@ const all = Object.values(exe.F).filter(F => !F.who), WH = {}; for (const F of a
 }
 check(Object.values(WH).every(R => near(h.hp, h.hp) && R.told), 'and each is told by its name');
 { const w = WH.wall.more[0], c = WH.cut.more[0], o = WH.over.more[0], k = WH.works.more[0], b = WH.boot.more, t = WH.heads; check(w.hp < w.maxHp && c.hp < c.maxHp && o.hp < o.maxHp, 'the wall\'s crash, the cut and the throw over his shoulder take those beside it too', [w, c, o].map(q => q.maxHp - q.hp)); check(k.dead, 'the keg has gone off', k.fuse); check(b.every(q => q.hp < q.maxHp), 'a body booted goes through its pack', b.map(q => q.maxHp - q.hp)); check(!t.more[0].alive, 'two heads are two foes'); check(WH.edge.m.gone || WH.edge.m.falling || !ED.foes.includes(WH.edge.m), 'the edge has the one kicked over it'); }
-{ const p = WH.pierce.m.lies, l = WH.pin.m.lies, s = WH.shatter.m, f = WH.tread.m.lies; check(p && /^runThrough/.test(p.paired) && l && l.paired === 'pin' && s.gone && f && f.flat, 'each lies as it was left: off the blade, pinned, in pieces, flat', [p, l, s.gone, f]); }
+{ const p = WH.pierce.m.lies, l = WH.pin.m.lies, s = WH.shatter.m, f = WH.tread.m; check(p && /^runThrough/.test(p.paired) && l && l.paired === 'pin' && s.gone && f.EXE_flat, 'each lies as it was left: off the blade, pinned, in pieces, flat', [p, l, s.gone, f.EXE_flat]); }
 
 console.log('3. short by rule, long by merit');
 const quick = {}; for (const id of ['pierce', 'cut', 'boot', 'leap', 'back', 'tread', 'flip', 'blind', 'swat']) { const R = quick[id] = await play(id, { plain: true }); if (!(R.x && !R.x.long && R.kills === 1)) check(false, `${id}, plain`, [R.x && R.x.long, R.kills]); }

@@ -794,7 +794,7 @@ function BST_serpentBody(opts) {
         if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
-          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.lies && m2.lies.down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
+          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.EXE_down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
           st.dead = true; st.jaw = 1; st.writhe = t < 2.1 ? Math.min(1, t * 2) : Math.max(0, 1 - (t - 2.1) * 2);
           st.z = t < .6 ? lerp(st.dz0, H, E.ease.outCubic(t / .6)) : t < 2.1 ? H + Math.sin(t * 7) * R0 * .4 : Math.max(R0 * .75, lerp(H, R0 * .75, E.ease.inQuad(clamp((t - 2.1) / .45, 0, 1))));
           st.x = m2.x + (t > 2.1 ? Math.cos(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.cos(t * 2.4) * R0 * .5); st.y = m2.y + (t > 2.1 ? Math.sin(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.sin(t * 2.4) * R0 * .5);

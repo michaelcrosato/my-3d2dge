@@ -29,7 +29,7 @@
  *    slowed a little, for an elite, for the last of a pack, for the first of its kind in a depth and where the place is used; and from the blow on a roll or a skill's
  *    press cuts that short too, and the stick or a key held down as the body falls. The foe dies as the blow lands (its loot, its experience, TUNE.exeHeal of his life and a roll back with it), and its body
  *    plays the rest of the fall as a corpse (EXE_falls), lying as it was left: m.lies { paired } says how (another part may set lies { dieBy, lie } before a blow of its
- *    own). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
+ *    own; a person's body alone: a slime trodden on says EXE_flat, a burrower thrown down EXE_down). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
  *    He is untouchable while it lasts. From the press on the foe is his: the act 'finished' has its body, so nothing moves it off its mark, no blow staggers it, and
  *    what it was about is over.
  * 5. THE NOISE. An execution carries 110 units, a takedown 40: monsters that hear it (E.hears, halved through a wall) wake with their packs; a mind of its own
@@ -45,8 +45,8 @@ const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 4
 const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
 const exeBody = m => m.rig instanceof E.Humanoid ? 'rig' : !MOV.off && EXE_BEASTS[m.build] && (m.mass || 1) >= .5 ? m.build : null;
-/** how foe m lies on the floor ('back', 'face', 'left', 'right'), where something has laid it there and it has not got up yet; else null */
-const EXE_lies = m => (!m.act ? null : m.act.name === 'grabbed' ? m.act.lies : m.act.rank === 3 && m.act.name !== 'reeling' ? (m.lies && m.lies.lie) || 'back' : null);
+/** how foe m lies on the floor ('back', 'face', 'left', 'right'), where something has laid it there and it has not got up yet; else null. m.lying says it where the act that has it does (null as it gets up, 'seat' against a wall) */
+const EXE_lies = m => (!m.act ? null : m.act.name === 'grabbed' ? m.act.lies : m.act.rank !== 3 || m.act.name === 'reeling' ? null : m.lying !== undefined ? (m.lying === 'seat' ? null : m.lying) : (m.lies && m.lies.lie) || 'back');
 /** does its own mind carry it off the floor (wings, a slime's hop) */
 const EXE_lifts = m => !!m.canFly || m.arch.ai === 'pouncer';
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */

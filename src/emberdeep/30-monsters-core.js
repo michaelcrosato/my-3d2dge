@@ -408,7 +408,7 @@ function updateCorpses(dt) {
     if (m.rig && m.lies && m.lies.paired) m.rig.update(dt, EXE_lying(m));   // (as whoever felled it left it)
     else if (m.rig && m.lies && m.lies.dieBy) m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', dieBy: m.lies.dieBy, air: airborne });
     else if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
-    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); if (m.lies && m.lies.flat) m.blob.sq = -.45; }   // (flat: trodden on, 23a-finishers.js)
+    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); if (m.EXE_flat) m.blob.sq = -.45; }   // (flat: trodden on, 23a-finishers.js)
     else if (m.body && m.body.update) m.body.update(dt, m);
   }
 }
