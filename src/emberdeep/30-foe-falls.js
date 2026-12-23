@@ -35,6 +35,7 @@ const FAL = {
   hop: 75,        // launched so fast it comes down flat: a foe of a man's weight; a heavier one is launched less by itself
   up: 1.7,        // how much quicker than the engine's own a foe gets up: .6 s
   down: .42,      // the seconds until it meets the floor (section 25's)
+  slide: .62,     // the seconds it takes down a wall
   half: .35,      // how far out of the floor it can be struck
   ice: [],        // the dead that lie in ice: things a blow finds (eachThing, 10-combat.js)
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
@@ -52,7 +53,7 @@ function foeDiesBy(m, hit = {}, st = {}) {
   const pair = m.act && m.act.rig && m.act.rig.paired, L0 = m.lies || (pair ? { paired: pair } : {}), el = hit.el || 'phys', T = hit.tags || [], has = t => T.includes(t), mass = m.mass || 1, kb = hit.kb || 0, big = kb >= 200 || (hit.dmg || 0) > m.maxHp * .45;
   L0.from = foeFrom(m, hit); if (L0.paired || L0.dieBy || L0.lie) return L0; MOV.applied = true;
   const by = st.freeze || (el === 'frost' && !has('dot')) ? 'stiff' : has('blast') && mass < 3 ? 'blown' : el === 'fire' ? 'burnt' : el === 'storm' ? 'heap' : el !== 'phys' || has('dot') ? 'knees' : E.lieBy(L0.from), struck = by === E.lieBy(L0.from);
-  L0.dieBy = by; L0.el = el; if (by === 'stiff') L0.ice = true; if (el === 'fire') L0.char = true; if (struck && big && mass < 4 && !m.boss) L0.thrown = true;
+  L0.dieBy = by; L0.el = el; if (by === 'stiff') L0.ice = true; if (el === 'fire') L0.char = true; if (struck && big && mass < 4 && !m.boss && hit.ang !== undefined) L0.thrown = true;
   if (m.rig.o.skeleton && !m.boss && (struck || by === 'blown' || by === 'heap')) L0.bones = true;
   if (m.boss && struck) L0.dieBy = 'knees';   // (a giant goes down on its knees first)
   return L0;
@@ -196,11 +197,11 @@ function FAL_drawBones(m, r, alpha) {
 
 /* ---------- down, and up again ---------- */
 /** the seconds one lies there: its fall (none where it has come down out of the air), and TUNE.floorTime; against a wall its slide down it */
-const FAL_len = (lie, landed) => lie === 'seat' ? .8 + .5 * TUNE.floorTime : (landed ? .22 : FAL.down) + TUNE.floorTime * (landed ? .7 : 1);
+const FAL_len = (lie, landed) => lie === 'seat' ? FAL.slide + .4 * TUNE.floorTime : (landed ? .22 : FAL.down) + TUNE.floorTime * (landed ? .7 : 1);
 /** what one that is laid down wears, by how far it is (u: 0 to .5 it goes down and lies, to 1 it gets up): lie travels with its act, so every copy works it out */
 function FAL_wear(m, u, a) {
   const lie = (a.rig && a.rig.lie) || 'back'; if (u >= .5) return { getUp: clamp((u - .5) * 2, .001, 1), hurt: false, expr: 'wince' };
-  if (lie === 'seat') return { splat: clamp(u * 2 * FAL_len(lie) / .8, .001, 1), hurt: false }; return { down: 1, expr: 'wince' };
+  if (lie === 'seat') return { splat: clamp(u * 2 * FAL_len(lie) / FAL.slide, .001, 1), hurt: false }; return { down: 1, expr: 'wince' };
 }
 def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
   update(own, m, a) {
@@ -239,8 +240,12 @@ function foeWalled(m, ang) {
 function foeFelled(m, hit) {
   if (!(TUNE.floorKb > 0) || !foeMay(m) || m.air || m.z > 2 || m.sp || game.time < (m.floorT || 0) || m.MON_blockedAt === game.time) return;
   const w = Math.sqrt(m.mass || 1); if ((hit.kb || 0) < TUNE.floorKb * w * [1, 1.3, 1.6, 9][m.elite || 0]) return;
-  if (foeFloor(m, { from: foeFrom(m, hit), by: hit.src })) { m.vz = 62 / w; m.z = Math.max(m.z, .5); m.air = true; }   // (off its feet: a short hop, with the shove the blow has given it)
+  if (!foeFloor(m, { from: foeFrom(m, hit), by: hit.src }) || FAL_on(m.x, m.y) === 'ice') return;   // (on ice its feet go from under it, and it slides on, into whoever stands there)
+  if (!FAL_drop(m)) { m.vx *= .68; m.vy *= .68; } m.vz = 62 / w; m.z = Math.max(m.z, .5); m.air = true;   // (off its feet: a short hop, and it comes down near by. With a drop ahead it has all of the shove)
 }
+const FAL_on = (x, y) => ED.L && ED.L.map && ED.L.map.floorAt ? ED.L.map.floorAt(x, y) : null;
+/** does the way foe m is thrown lead over a drop, as far as a shove goes */
+function FAL_drop(m) { const v = Math.hypot(m.vx, m.vy); if (v < 40) return false; for (let d = 8; d <= Math.min(96, v * .45); d += 8) { const t = FAL_on(m.x + m.vx / v * d, m.y + m.vy / v * d); if (t === 'pit' || t === 'deep') return true; } return false; }
 /** foe m has come down out of the air at v, launched and not in anything's hands (foeLands): flat, where it was sent up hard. (By the speed it lands with, not by its picture: nobody may be looking) */
 function foeCameDown(m, v) { const F = m.flew, sp = Math.hypot(m.vx, m.vy); m.flew = null; if (-v * Math.sqrt(m.mass || 1) >= FAL.hop * .92) foeFloor(m, { lie: F && game.time - F.at < .1 ? F.lie : null, from: sp > 20 ? E.angDiff(m.facing, Math.atan2(-m.vy, -m.vx)) : 0, landed: true }); }
 /** does this blow go over foe m, that lies there: a cut at the height of a chest, while somebody stands in its way */
@@ -256,7 +261,7 @@ function heroLow(h, spec) {
 /** his cut as his body is told it (updateHero): at one on the floor he bends to it and the blade goes low. Its own spec, one for each blow, so that the wind-up and the strike are one swing */
 function heroCuts(h, rs) {
   const at = rs.attack; if (!at || !at.spec || MOV.off || !FAL.high.has(at.spec.name) || !heroLow(h, at.spec)) return; const W = h.FAL_low, s = at.spec;
-  if (W.of !== s) { W.of = s; W.cut = Object.assign(Object.create(Object.getPrototypeOf(s)), s, { z0: (s.z0 || 0) - 6, z1: (s.z1 || 0) - 11, crouch: Math.max(.75, s.crouch || 0), lean: (s.lean || 0) + .5 }); } rs.attack = Object.assign({}, at, { spec: W.cut });
+  if (W.of !== s) { W.of = s; W.cut = Object.assign(Object.create(Object.getPrototypeOf(s)), s, { z0: -7, z1: -13, crouch: Math.max(1.3, s.crouch || 0), lean: Math.max(.8, s.lean || 0) }); } rs.attack = Object.assign({}, at, { spec: W.cut });
 }
 BUS.on('crashed', e => { const m = e.m; if (m && e.into === 'wall' && m.alive && !(m.act && m.act.rank >= 3) && e.speed > 90) foeWalled(m, e.ang); });   // (kicked, or slid over the ice, into one. What was thrown or launched: as its act ends, below)
 for (const id of ['thrown', 'launched']) { const S = REG.foeActs[id], was = S.end; S.end = (why, m, a) => { if (was) was(why, m, a); if (!m.alive || !(why === 'floor' || why === 'wall' || why === 'thing')) return; const v = Math.atan2(m.vy, m.vx); if (why === 'wall') foeWalled(m, v + Math.PI); else if (!m.air) foeFloor(m, { lie: m.lies && m.lies.lie, from: E.angDiff(m.facing, v + Math.PI), landed: true }); }; }   // (at a wall it has been thrown back a little by then)
@@ -277,18 +282,18 @@ const foeTumbles = m => FAL_man(m);
 const FAL_BARE = new Set(['bridge', 'span', 'water', 'deep', 'shallow', 'ice', 'rail', 'lava', 'pit']);   // (floors nobody climbs out of)
 /** how foe m comes, in the middle of a depth: 'earth', 'thread', 'flame', 'well', 'smoke', or null: it fades in, as what flies does. By its kind and the floor under it, so every copy says the same */
 function foeComesBy(m) {
-  if (MOV.off || m.boss || m.canFly || m.arch.bossBody) return null; const L0 = ED.L, tag = L0 && L0.map && L0.map.floorAt ? L0.map.floorAt(m.x, m.y) : null;
+  if (MOV.off || m.boss || m.canFly || m.arch.bossBody) return null; const tag = FAL_on(m.x, m.y);
   if (m.build === 'rig') return (m.arch.tags || []).includes('undead') && !FAL_BARE.has(tag) ? 'earth' : 'smoke'; if (m.build === 'crawler') return 'thread'; if (m.kind === 'imp') return 'flame'; return m.build === 'blob' ? 'well' : null;
 }
 const FAL_COMES = { earth: () => TUNE.riseTime, thread: () => .75, flame: () => .5, well: () => .6, smoke: () => .55 };
-def('foeActs', 'rising', { rank: 2, noMind: true, noPush: true, noFall: true, noHit: true, noTarget: true,
+def('foeActs', 'rising', { rank: 2, noMind: true, noPush: true, noFall: true,
   wear: {
     rig(m, u) { return foeComesBy(m) === 'earth' ? { unearth: Math.max(.001, u), hurt: false } : { pose: u < .6 ? 'crouch' : null, hurt: false }; },
     blob: (m, u) => { const k = Math.sin(clamp(u * 1.25, 0, 1) * Math.PI) * .3; return { squash: u < .55 ? -.85 + 1.55 * u : k - (u > .8 ? (u - .8) * 1.2 : 0), squint: u < .7, flap: 1 }; },
     crawler: (m, u) => ({ curl: u < .8 ? .9 : (1 - u) * 4.5, dash: u > .85 ? 1 : 0 })
   },
-  update(own, m, a) { const w = foeComesBy(m); if (a.u > (w === 'earth' ? FAL.half : .5)) a.noHit = a.noTarget = false; if (w === 'thread') m.z = 64 * Math.pow(1 - clamp(a.u / .82, 0, 1), 1.6); m.vx = m.vy = 0; if (w === 'smoke' || w === 'flame') m.fade = clamp(a.u * 2.4, .05, 1); },
-  end(why, m, a) { m.fade = undefined; if (m.alive && foeComesBy(m) === 'thread' && m.z > 0) m.air = true; if (why === 'done') { m.cool = Math.max(m.cool || 0, .2); foeTold('risen', Object.assign({ m }, foeComesBy(m) === 'earth' ? { how: 'earth' } : null)); } },
+  update(own, m, a) { const w = foeComesBy(m); m.untargetable = a.u < (w === 'earth' ? FAL.half : .5); if (w === 'thread') m.z = 64 * Math.pow(1 - clamp(a.u / .82, 0, 1), 1.6); m.vx = m.vy = 0; if (w === 'smoke' || w === 'flame') m.fade = clamp(a.u * 2.4, .05, 1); },
+  end(why, m, a) { m.fade = undefined; m.untargetable = false; if (m.alive && foeComesBy(m) === 'thread' && m.z > 0) m.air = true; if (why === 'done') { m.cool = Math.max(m.cool || 0, .2); foeTold('risen', Object.assign({ m }, foeComesBy(m) === 'earth' ? { how: 'earth' } : null)); } },
   show(dt, m, a) {
     const w = foeComesBy(m), S = (m.rig && m.rig.o.size) || m.scale || 1, q = () => (Math.random() - .5) * 13 * S, first = !a.FAL_seen; a.FAL_seen = true;
     if (w === 'earth') {
@@ -301,7 +306,7 @@ def('foeActs', 'rising', { rank: 2, noMind: true, noPush: true, noFall: true, no
   } });
 const FAL_DIRT = ['#4a3a2a', '#6a5a44', '#2a2018'];
 /** foe m, just made, comes up out of the floor, down on its thread, out of its smoke. way: foeComesBy's own is always the one taken; dur: seconds. Its act, or null where it only fades in */
-function foeRises(m, o = {}) { const w = foeComesBy(m); if (!w) return null; const a = foeAct(m, { name: 'rising', dur: o.dur || FAL_COMES[w]() }); if (!a) return null; m.spawnT = 0; MOV.applied = true; if (w === 'thread') m.z = 64; return a; }
+function foeRises(m, o = {}) { const w = foeComesBy(m); if (!w) return null; const a = foeAct(m, { name: 'rising', dur: o.dur || FAL_COMES[w]() }); if (!a) return null; m.spawnT = 0; m.untargetable = true; MOV.applied = true; if (w === 'thread') m.z = 64; return a; }
 BUS.on('spawn', e => { if (e.m.spawnT > 0 && ED.mode !== 'gallery' && ED.net !== 'client') foeRises(e.m); }, 'global');
 
 /* ---- as it comes: the hole in the floor, and what of the body is under it still; a spider's thread ---- */

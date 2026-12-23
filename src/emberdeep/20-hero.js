@@ -351,6 +351,7 @@ function updateHero(h, dt, o = {}) {
   const low = clamp(1 - h.hp / h.maxHp / .35, 0, 1);   // how badly hurt he is (0 above a third of his life)
   const rs = { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing, dash: h.dodgeT > 0, hurt: h.hurtT > 0 && !(act && act.rig && act.rig.attack), expr: h.hurtT > 0 ? 'wince' : h.cheerT > 0 ? 'shout' : low > .4 && (game.time + h.x * .01) % 2.8 < .5 ? 'wince' : null };
   if (act && act.rig) Object.assign(rs, act.rig);
+  heroCuts(h, rs);   // (at one that lies on the floor he strikes down: 30-foe-falls.js)
   if (!act && h.cheerT > .3 && mlen < .1) rs.pose = 'cheer';
   else if (!act && town && h.idleT > 6) rs.pose = 'hips';   // waiting in town: hands on hips
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then

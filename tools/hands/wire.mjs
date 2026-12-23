@@ -33,7 +33,7 @@ const born = (id, dx, dy) => { const m = H.spawnMonster(id, x + dx, y + dy, { in
 const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true, moveK: 1, cancel: false, rig: { hold: [0, 36, 5, 8] }, update(dt) { this.t += dt; if (m.act) m.act.u = Math.min(1, this.t / .4); return this.on; } }, F0.holdFoe(m, h));
 {
   const m = born('husk', 12, -20); await go(700); const q = there(m); check(!!carry(h1, m, F[0]), 'the host\'s hero takes hold of it', F[0].holdNot(m, h1)); let off = 0, n = 0, high = 0; each = () => { if (!q.act || !q.act.by) return; n++; const P = F[1].REG.acts.held.at(q, ghost, q.act); off = Math.max(off, Math.hypot(q.x - P[0], q.y - P[1], q.z - P[2])); high = Math.max(high, q.z); };
-  for (let i = 0; i < 40; i++) { h1.x += 1; await go(50); } check(n > 80 && off < .01 && high > 20 && q.act.by === ghost, 'there it is in the hands of that hero as he stands there', [n, off, high]); h1.act.on = false; await go(1500); check(!q.act && q.z < .5 && !m.act, 'let go, it is on the floor on both', [q.act && q.act.name, q.z]); each = null; m.alive = false; Object.assign(h1, { x, y: y - 20 }); await go(700);
+  for (let i = 0; i < 40; i++) { h1.x += 1; await go(50); } check(n > 80 && off < .01 && high > 20 && q.act.by === ghost, 'there it is in the hands of that hero as he stands there', [n, off, high]); h1.act.on = false; await go(1500); check(!q.act === !m.act && (!m.act || m.act.name === 'floored' && q.act.name === 'floored' && q.act.rig.lie === m.act.rig.lie) && q.z < .5, 'let go, it is on the floor on both, and lies the same way', [q.act && q.act.name, q.z]); each = null; m.alive = false; Object.assign(h1, { x, y: y - 20 }); await go(700);
 }
 
 /* ---------- the client's own hero takes one, walks, throws it ---------- */
@@ -45,7 +45,7 @@ const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true
 }
 
 /* ---------- what the host did not let him have ---------- */
-{ const m = born('husk', 14, 20); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; await go(600); check(q.act && !why, 'one the host knows nothing of is his for a moment', why); await go(1200); check(why === 'lost' && !q.act, 'and then no more', why); own.act = null; m.alive = false; await go(600); }
+{ const m = born('husk', 14, 20); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; await go(600); check(q.act && !why, 'one the host knows nothing of is his for a moment', why); await go(1200); check(why === 'lost' && (!q.act || q.act.name === 'floored'), 'and then no more', why); own.act = null; m.alive = false; await go(600); }
 
 /* ---------- an execution: which finisher, which way ---------- */
 {
