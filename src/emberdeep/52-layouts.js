@@ -25,7 +25,7 @@
  *   heart      { at, r }                 the great cavern of a cave: a lake where there is ice, the brood's nests, the dark's ring of lamps (46, 47)
  *   causeway   { cells }                 the long bridge over a gulf (48b-hands-b.js HNB_behind)
  *   isles      true                      a level with void all round it in place of rock
- *   rails      [{ from, to }]            its track, straight runs; station: the point of it where the first cart stands (52a-shapes.js, 48b-hands-b.js)
+ *   rails      [{ from, to, ring }]      its track, straight runs (ring: a part of the ring, where but the station's no cart stands at first); station: the point of it where the first cart stands (52a-shapes.js, 48b-hands-b.js)
  *   gears      [{ at, r, n, turn }]      its turning floors: n teeth, turn 1 or -1 (52a-shapes.js)
  *   posts, rose, organ                   lamps on posts, the light of a round window, an organ (52a-shapes.js)
  *   packs      [{ at, few }]             packs besides the rooms' own (few: three of them)
@@ -373,8 +373,8 @@ def('layouts', 'line', { name: 'Line' /* not words */, gen(R, o) {
   const S = WLD_sheet(58, 58), x0 = R.int(10, 11), x1 = R.int(46, 47), m = R.int(28, 29), low = [R.chance(.5), R.chance(.5)], deep = [R.int(16, 17), R.int(41, 42)], out = [R.int(10, 11), R.int(47, 48)], c = R.int(28, 30), T = S.plan.rails = [];
   // the two long sides: each in two halves, one of them drawn in toward the middle, where a vault has room behind it
   const side = [0, 1].map(k => { const a = low[k] ? deep[k] : out[k], b = low[k] ? out[k] : deep[k], step = m + (low[k] ? -1 : 1) * R.int(4, 6); return { a, b, step, y: x => (x < step ? a : b), in: low[k] ? -1 : 1 }; });
-  const rail = (ax, ay, bx, by) => { S.way([ax + .5, ay + .5], [bx + .5, by + .5], 3); T.push({ from: [ax + .5, ay + .5], to: [bx + .5, by + .5] }); };
-  for (const q of side) { rail(x0, q.a, q.step, q.a); rail(q.step, q.a, q.step, q.b); rail(q.step, q.b, x1, q.b); } rail(x0, side[0].a, x0, side[1].a); rail(x1, side[0].b, x1, side[1].b); rail(m, side[0].y(m), m, side[1].y(m));
+  const rail = (ax, ay, bx, by, ring = false) => { S.way([ax + .5, ay + .5], [bx + .5, by + .5], 3); T.push({ from: [ax + .5, ay + .5], to: [bx + .5, by + .5], ring }); };
+  for (const q of side) { rail(x0, q.a, q.step, q.a, true); rail(q.step, q.a, q.step, q.b, true); rail(q.step, q.b, x1, q.b, true); } rail(x0, side[0].a, x0, side[1].a, true); rail(x1, side[0].b, x1, side[1].b, true); rail(m, side[0].y(m), m, side[1].y(m));
   // the station, the waystone's room, the cavern
   S.box(x0 - 2, c - 5, 11, 10); S.start = [x0 + 6, c]; S.room(x0 + 2, c - 5, 7, 10, { kind: 'chamber' }); const st = c + R.pick([-2, 2]); S.plan.station = [x0 + .5, st + .5]; S.box(x0 + 2, st - 2, 2, 5, 0, 'boards'); S.plan.posts = [-2, 2].map(d => ({ at: [x0 + 3.6, st + .5 + d * 1.35] }));   // (its platform, a lamp at either end)
   const cw = R.int(12, 13), ch = R.int(10, 12), cy = 29, e = R.int(27, 31); S.box(m - (cw >> 1), cy - (ch >> 1), cw, ch); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = a ? m - (cw >> 1) + cw - 1 : m - (cw >> 1), Y = b ? cy - (ch >> 1) + ch - 1 : cy - (ch >> 1); S.put(X, Y, 1); S.put(X + (a ? -2 : 2), Y + (b ? -2 : 2), 2); }

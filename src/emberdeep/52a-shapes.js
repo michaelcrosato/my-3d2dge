@@ -36,11 +36,11 @@ function WLD_millDraw(t, r) {
  * Cells of the floor tag 'rail', which way each runs in L._wrd (1 along x, 2 along y, 3 both: 48b-hands-b.js runs carts by it), and in L._wrj which of its four sides a track leaves by (1 +x, 2 +y, 4 -x, 8 -y), by which it is painted: straight, round a
  * bend, or, where it can be left more than one way, a turntable. Every theme paints it (WLD_rail). A brazier in its way steps aside; ore carts stand here and there as dressing, the first at the station: hands make them run */
 function WLD_track(L0) {
-  const m = L0.map, w = L0.w, dir = L0._wrd = new Uint8Array(w * L0.h), join = L0._wrj = new Uint8Array(w * L0.h), carts = [], R = RNG('emberdeep:track:' + ((L0.rec && L0.rec.seed) || 1));
+  const m = L0.map, w = L0.w, dir = L0._wrd = new Uint8Array(w * L0.h), join = L0._wrj = new Uint8Array(w * L0.h), ring = L0._wrr = new Uint8Array(w * L0.h), carts = [], R = RNG('emberdeep:track:' + ((L0.rec && L0.rec.seed) || 1));
   for (const q of L0.plan.rails) {
     const [ax, ay] = q.from.map(Math.floor), [bx, by] = q.to.map(Math.floor), dx = Math.sign(bx - ax), dy = Math.sign(by - ay), n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-    for (let k = 0; k <= n; k++) { const i = (ay + dy * k) * w + ax + dx * k; if (m.cells[i]) continue; m.floorTags[i] = 'rail'; dir[i] |= dx ? 1 : 2; if (k < n) join[i] |= dx > 0 ? 1 : dy > 0 ? 2 : dx < 0 ? 4 : 8; if (k) join[i] |= dx > 0 ? 4 : dy > 0 ? 8 : dx < 0 ? 1 : 2; }
-    if (n > 9) carts.push([ax + dx * R.int(4, n - 4), ay + dy * R.int(4, n - 4), !dx]);
+    for (let k = 0; k <= n; k++) { const i = (ay + dy * k) * w + ax + dx * k; if (m.cells[i]) continue; m.floorTags[i] = 'rail'; dir[i] |= dx ? 1 : 2; if (q.ring) ring[i] = 1; if (k < n) join[i] |= dx > 0 ? 1 : dy > 0 ? 2 : dx < 0 ? 4 : 8; if (k) join[i] |= dx > 0 ? 4 : dy > 0 ? 8 : dx < 0 ? 1 : 2; }
+    if (n > 7 && !q.ring) { const k = R.int(4, n - 3); carts.push([ax + dx * k, ay + dy * k, !dx]); }
   }
   for (const b of L0.torches) if (m.floorTags[WLD_i(L0, b.x, b.y)] === 'rail') for (const [x, y] of [[13, 0], [-13, 0], [0, 13], [0, -13]]) { const cx = Math.floor((b.x + x) / T16), cy = Math.floor((b.y + y) / T16); if (m.walkable(cx, cy) && !m.floorTags[cy * w + cx]) { b.x += x; b.y += y; break; } }
   const S = L0.plan.station, put = ([cx, cy, alongY]) => { const x = (cx + .5) * T16, y = (cy + .5) * T16; if (Math.hypot(x - L0.exit.x, y - L0.exit.y) < 60) return; WLD_deco(L0, 'cart', x, y, { solid: true, alongY }); L0._wtk.push([x, y]); };

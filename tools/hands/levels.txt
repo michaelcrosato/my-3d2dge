@@ -94,12 +94,12 @@
 7 + altars: TRS_altar 1, 1 uses  72134e1d
 8 mine line pylons - seed 1998395823 print 7034f368
 8 foes 96 984732f5: bat 22, burrower 4, crawler 10, husk 22, imp 4, slime 12, warden 2, webspinner 8, wisp 12
-8 deco 18 9541281f
+8 deco 18 2684fc0a
 8 pylon 14 7dd0c3e4
 8 props 81 59526b50
 8 + bridges: no thing, 0 uses  5a3bfc85
 8 + fingers: no thing, 0 uses  5a3bfc85
-8 + carts: HNB_buffer 22, HNB_cart 4, 4 uses  20fe538a
+8 + carts: HNB_buffer 2, HNB_cart 4, 4 uses  1290c39f
 8 + chains: no thing, 0 uses  5a3bfc85
 8 + chests: TRS_chest 2, 2 uses  1870bca5
 8 + breaks: TRS_break 48, 0 uses  261770f3
@@ -214,7 +214,7 @@
 26 clockwork locks dark+powder - seed 1550210713 print a697e1b5
 27 abyss galleries bloodrush+timewell - seed 1274030173 print 17325dd0
 28 aqueduct nave pylons+ice - seed 1606722618 print ed241fc7
-29 ruins line chasm+wards - seed 270262860 print fcf39d4e
+29 ruins line chasm+wards - seed 270262860 print 5e67208d
 30 ruins arena quake+magma composed30 seed 1296672144 print 7a4bcf59
 31 mine galleries launch+gale - seed 1253576651 print 4f2c8915
 32 ossuary galleries webs+brood - seed 1026376394 print 957b27f4
@@ -224,10 +224,10 @@
 36 frost ring magma+chasm+wards - seed 1091297813 print 8766db1b
 37 forge works quake+gale - seed 1513770605 print 6ff25820
 38 frost locks launch+brood - seed 607272202 print f794b888
-39 forge line flood+webs+powder - seed 1388749000 print 7517d38d
+39 forge line flood+webs+powder - seed 1388749000 print ec50ab27
 40 mine arena dark+ice composed40 seed 1974866622 print ea0475e5
 41 sky islands timewell+pylons - seed 1423198296 print d1060aaf
-42 abyss line bloodrush+magma+wards - seed 430325756 print fd3ec40d
+42 abyss line bloodrush+magma+wards - seed 430325756 print 743c0344
 43 sky galleries quake+chasm - seed 744283042 print be8629fa
 44 crypt line brood+gale - seed 1649946144 print 761779b
 45 ossuary arena flood+launch composed45 seed 1968780770 print 919fc691

@@ -9,7 +9,7 @@ const visit = async (d, v = 1, foes = false) => { ED.hero.visits = { [d]: v - 1 
 
 { // ---------- the line ----------
   const L = await visit(8), h = G.h, S = L.plan.station, C = D.carts().find(c => Math.hypot(c.x / T - S[0], c.y / T - S[1]) < 1.2); check(!!C && far(C, L.start) < 9 * T, 'a cart stands at the station, a few steps from the landing', C && far(C, L.start) / T);
-  for (const c of D.carts()) if (c !== C) c.dead = true; for (const k of [1, -1]) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][C.d0]; if (X.botWalkable(L, C.x - b * 15 * k, C.y + a * 15 * k)) { G.put(h, C.x - b * 15 * k, C.y + a * 15 * k); break; } }
+  for (const k of [1, -1]) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][C.d0]; if (X.botWalkable(L, C.x - b * 15 * k, C.y + a * 15 * k)) { G.put(h, C.x - b * 15 * k, C.y + a * 15 * k); break; } }
   await G.step(3); const i0 = C.i; await tap(G, h); await G.until(() => h.act && h.act.name === 'HNB_ride', 200); let gone = 0, near = 1e9, x = C.x, y = C.y, n = 0; const rooms = new Set();
   await G.until(() => { n++; gone += Math.hypot(C.x - x, C.y - y); x = C.x; y = C.y; near = Math.min(near, far(h, L.exit)); for (const [i, r] of L.rooms.entries()) if (h.x > r.x * T && h.x < (r.x + r.w) * T && h.y > r.y * T && h.y < (r.y + r.h) * T) rooms.add(i); return (gone > 300 && C.i === i0) || !h.act; }, 120 * 20);
   check(C.i === i0 && gone > 110 * T && n < 120 * 15, 'nothing pushed, it takes him round the whole ring and back', [gone / T, n / 120]); check(near < 8 * T && rooms.size >= 4, 'past the waystone, and through four rooms and more', [near / T, rooms.size]); note(`${(gone / T).toFixed(0)} cells in ${(n / 120).toFixed(1)} s, ${near / T | 0} cells from the waystone`);
