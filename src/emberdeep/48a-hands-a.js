@@ -458,7 +458,7 @@ def('leftArm', 'light', { rank: 30, rate: [14, 7], state: HNA_lampRig, want: (h,
   } });
 {
   const keys = (rest, high, back, over, out) => x => ({ L: x <= 1 ? rest.map((v, i) => lerp(v, high[i], x)) : x <= 2 ? high.map((v, i) => lerp(v, back[i], E.ease.outQuad(x - 1))) : x < 2.3 ? back.map((v, i) => lerp(v, over[i], (x - 2) / .3)) : over.map((v, i) => lerp(v, out[i], Math.min(1, (x - 2.3) / .35))) });
-  def('moves', 'light_up', { word: 'hnaLamp', state: { hnaLamp: .9 }, vs: { hnaLamp: .001 }, secs: .4, rate: [16, 8], rank: 2, gives: 'hand', much: () => 1, like: () => ({}), codex: keys([7, 7.5, 24], [7.5, 7, 34], [-6, 9, 33], [2, 8, 40], [12, 3, 27]), dan: keys([7, 6.5, 19, -10, 30], [8, 6, 27, 10, 25], [-5, 8, 27, 40, 60], [2, 7, 33, 10, 30], [11, 3, 20, -30, 10]) });
+  def('moves', 'light_up', { word: 'hnaLamp', state: { hnaLamp: .9 }, vs: { hnaLamp: .001 }, secs: .4, rate: [16, 8], rank: 2, gives: 'hand', much: () => 1, like: v => (v > .4 ? { pose: 'wave' /* not words */ } : {}), codex: keys([7, 7.5, 24], [7.5, 7, 34], [-6, 9, 33], [2, 8, 40], [12, 3, 27]), dan: keys([7, 6.5, 19, -10, 30], [8, 6, 27, 10, 25], [-5, 8, 27, 40, 60], [2, 7, 33, 10, 30], [11, 3, 20, -30, 10]) });
 }
 
 /* ---- where they are to be had ---- */
