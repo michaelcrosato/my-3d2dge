@@ -555,6 +555,7 @@ function MKA_lane(L0, c, R) {
   return true;
 }
 def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.title'), adj: TX('mech.gale.adj'), noun: TX('mech.gale.noun'), color: '#cfe8b0', depth: 4, weight: 10,
+  wind: MKA_wind,   // (wind(L0, x, y): the wind there, for whoever else goes by it: a hero leans into it, 24e-hero-ails.js)
   tip: TX('mech.gale.tip'),
   brief: TX('mech.gale.brief'), lure: TX('mech.gale.lure'), act: TX('mech.gale.act'), move: TX('mech.gale.move'),
   icon(g, x, y, s) {

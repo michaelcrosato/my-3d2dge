@@ -1,0 +1,14 @@
+{
+  "lines": {
+    "brazier.prompt.warm": "Warm yourself",
+    "brazier.prompt.cold": "It burns cold: strike it with fire",
+    "brazier.verb.warm": "Warm",
+    "brazier.buff.warmth": "Warmth"
+  },
+  "notes": {
+    "brazier.prompt.warm": "A prompt, after the key's name ([E] Warm yourself): the hero stands at an iron brazier that burns red in a level of ice. He kneels to it, his hands out, and no cold takes hold of him for a while.",
+    "brazier.prompt.cold": "Said over the screen's bottom, with no key before it, beside an iron brazier whose flames are blue and give no warmth: any fire of his (a spell, a burning blade) would make it burn red.",
+    "brazier.verb.warm": "The one word on the touch screen's Use button at a brazier that burns red (brazier.prompt.warm): an order.",
+    "brazier.buff.warmth": "The name of what he has after warming himself at a brazier: the icon's tooltip beside his life, with the seconds left. While it lasts he cannot be chilled or frozen."
+  }
+}

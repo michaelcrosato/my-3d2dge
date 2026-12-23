@@ -134,7 +134,7 @@ function dealDamage(tgt, hit) {
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);
-  if (stId) { let ch = hit.statusChance === undefined ? (el === 'phys' ? 0 : TUNE.statusChance) : hit.statusChance; if (src && src.statusMul) ch *= src.statusMul; if (Math.random() < ch) applyStatus(tgt, stId, hit.statusPower === undefined ? amt * .4 : hit.statusPower, src); }
+  if (stId) { let ch = hit.statusChance === undefined ? (el === 'phys' ? 0 : TUNE.statusChance) : hit.statusChance; if (src && src.statusMul) ch *= src.statusMul; if (stId === 'shock' && ailWet(tgt) > 0 && TUNE.wetLeap > 0) ch = 1; if (Math.random() < ch) applyStatus(tgt, stId, hit.statusPower === undefined ? amt * .4 : hit.statusPower, src); }
   if (hit.stun) applyStatus(tgt, 'stun', 0); if (hit.stun && tgt.st.stun) tgt.st.stun.t = Math.max(tgt.st.stun.t, hit.stun);
   if (tgt.react) tgt.react(hit);
   if (!hit.noNumber) damageNumber(tgt, amt, crit, el);
