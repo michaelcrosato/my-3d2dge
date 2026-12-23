@@ -82,6 +82,14 @@ export function STATES(E) {
     ['bear, a slash', () => ({ bear: .8, attack: E.move('slash', .5, 'active') }), 'bear'], ['cart on a hill', () => ({ cart: 1, vx: 30, grade: .4, gait: true }), 'cart'], ['haul with a shield', i => ({ haul: .01 + i / 50, off: 'shield', stow: true, gait: true }), 'haul'],
     ['topple, against a wall', i => ({ topple: 1 + (i % 55 + 1) / 55, toppleFar: 0, gait: true }), 'topple'], ['haul, the rope free', i => ({ haul: 1, haulFrom: 'ahead', haulFree: (i % 27 + 1) / 27, stow: true }), 'haul'], ['bear, his strength gone', i => ({ bear: 1, strain: .85 + (i % 10) / 70, stow: true }), 'bear'],
     ['winch from behind', i => ({ winch: -.01 - i / 45, strain: .4, stow: true }), 'winch'], ['winch, wheel from behind', i => ({ winch: -.01 - i / 45, winchBy: 'wheel', gait: true }), 'winch'], ['capstan, round', i => ({ capstan: true, facing: i / 38, vx: 24 * Math.cos(i / 38), vy: 24 * Math.sin(i / 38), gait: true }), 'capstan'],
+    // tools, and animals (section 32): each tool up, down in its spot, and wrenched out of it; what is pulled up, shaken, stroked, coaxed and held in the crook of an arm; a rider on a beast's back (section 33)
+    ...(E.TOOLS ? [
+      ...['hoe', 'pick', 'spade', 'axe', 'hammer', 'scythe', 'net'].flatMap(n => [['hold', .5], ['stick', .6], ['wrench', .7]].map(([b, u]) => at(`act ${n}, ${b}`, { act: n, actBeat: b, actU: u, toolF: E.TOOLS[n].reach, toolZ: E.TOOLS[n].high || .01, gait: b === 'stick', frame: b !== 'hold' }))),
+      ['act a stroke of the hoe, whole', i => ({ act: 'hoe', actN: 1000000 + 1 + Math.min(5.9, i % 60 / 10), toolF: 16, toolZ: .5, gait: true, frame: true })], at('act axe, low', { act: 'axe', actBeat: 'stick', actU: .5, toolF: 14, toolZ: 2 }), at('an axe over his shoulder', { heldR: 'axe', vx: 40, gait: true }), at('act a stroke, hurt', { act: 'pick', actBeat: 'hold', actU: .5, toolF: 14, hurt: true, hitFrom: 1, hitK: .7 }),
+      ...['bend', 'pull2', 'give', 'show'].map(b => at(`act pulled up, ${b}`, { act: 'pullUp', actBeat: b, actU: .6, toolF: 7, toolZ: b === 'show' ? 19 : 3, pullZ: 3, gripW: 1 })), at('act a pole pulled at', { act: 'pullUp', actBeat: 'pull3', actU: .7, toolF: 7, toolZ: 14, pullZ: 14, gripW: 1, gait: true, frame: true }), at('act a tree shaken', { act: 'shakeIt', actBeat: 'shake2', actU: .3, toolF: 9, toolZ: 15, gripW: 3 }),
+      at('act a hound stroked', { act: 'pet', actBeat: 'stroke', actU: .3, toolF: 8, toolR: 4, toolZ: 13 }), at('act a horse stroked, by the left', { act: 'pet', actSide: -1, actBeat: 'stroke', actU: .5, petTall: true, toolF: 6, toolR: -3, toolZ: 21, gait: true, frame: true }), at('act coaxing', { act: 'coax', actBeat: 'waits', actU: .4 }), at('a hen on his arm', { carryCradle: -1, vx: 50, gait: true }), at('on the other arm', { carryCradle: 1, hold: [4, 14, 3, 8] }),
+      at('on a beast, from a seat', { seat: 12.5, astride: 'beast', gait: true, frame: true })
+    ] : []),
   ]);
 }
 
