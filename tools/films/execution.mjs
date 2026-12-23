@@ -4,20 +4,20 @@
 // Usage: node tools/move-film.mjs execution [--only wall] [--hero codex] [--view iso,topdown] [--sides 4] [--measure]
 let m = null;
 const KIND = { tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', fell: 'brute', silent: 'warden' };
-/** him in the middle of open floor, `far` of it free ahead of him */
+/** him in the middle of open floor, `far` of it free ahead of him. Turned (--sides): that way, wherever there is floor for it; else whichever way there is most */
 const lane = (F, far) => {
-  const L = F.ED.L; F.clear(); F.open(5); const x0 = F.h.x, y0 = F.h.y;
-  for (let r = 0; r < 60; r++) for (let k = 0; k < 16; k++) {
-    const a = Math.PI / 4 * (k % 8), x = x0 + Math.cos(k * 1.7) * r * 5, y = y0 + Math.sin(k * 1.7) * r * 5; let ok = true;
+  const L = F.ED.L, own = F.a; F.clear(); F.open(5); const x0 = F.h.x, y0 = F.h.y;
+  for (let r = 0; r < 100; r++) for (let k = 0; k < 16; k++) {
+    const a = F.turned ? own : Math.PI / 4 * (k % 8), x = x0 + Math.cos(k * 1.7) * r * 5, y = y0 + Math.sin(k * 1.7) * r * 5; let ok = true;
     for (let d = -20; d <= far && ok; d += 6) for (const s of [-14, 0, 14]) { const px = x + Math.cos(a) * d - Math.sin(a) * s, py = y + Math.sin(a) * d + Math.cos(a) * s; if (!F.X.botWalkable(L, px, py) || (L.things || []).some(t => !t.dead && t.solid && Math.hypot(t.x - px, t.y - py) < 12)) ok = false; }
     if (ok) { F.a = a; F.put(x, y, a); return; }
   }
-  throw new Error('no floor so long');
+  throw new Error('no floor so long' + (F.turned ? ' that way' : ''));
 };
 const PLACE = { wall: ['wall', 'depth-1'], edge: ['pit', 'depth-3'] };
-const one = (name, more = () => {}) => ({ name, about: 'finished: ' + name, at: (PLACE[name] || [0, 'depth-1'])[1], size: '150x116', secs: 1.4, frames: 12,
+const one = (name, more = () => {}, kind) => ({ name: name + (kind ? '-' + kind : ''), about: 'finished: ' + name + (kind ? ', a ' + kind : ''), at: (PLACE[name] || [0, 'depth-1'])[1], size: '150x116', secs: 1.4, frames: 12,
   set(F) {
-    const id = KIND[name] || 'husk'; if (PLACE[name]) { F.clear(); F.before(PLACE[name][0], 40); m = F.foe(id, 22); } else { lane(F, 90); m = F.foe(id, name === 'silent' ? 18 : 24); }
+    const id = kind || KIND[name] || 'husk'; if (PLACE[name]) { F.clear(); F.before(PLACE[name][0], 40); m = F.foe(id, 22); } else { lane(F, 90); m = F.foe(id, name === 'silent' ? 18 : 24); }
     window.__edExe.EXE.force = name; F.ED.L.EXE_seen = new Set(); m.hp = m.maxHp * .1; m.reelT = F.game.time + 60; more(F, m); F.tick(45); if (name !== 'silent') m.reelT = F.game.time + 60;
   },
   press: [[.1, 'interact']], numbers: F => ({ gap: Math.hypot(m.x - F.h.x, m.y - F.h.y) }) });
@@ -27,5 +27,6 @@ export default [
   one('wall'), one('edge'), one('works', F => F.keg(74)), one('heads', F => { const q = F.foe('skeleton', 24, 16); q.hp = 1; q.reelT = F.game.time + 60; }), one('pin', lies), one('back', (F, q) => { q.facing = F.a; }), one('fell'), one('shatter', (F, q) => { q.st.freeze = { t: 9, p: 0 }; }),
   one('pierce'), one('cut', F => F.foe('husk', 22, 20)), one('boot', F => { for (const [a, s] of [[44, -5], [52, 6], [60, -1]]) F.foe('husk', a, s, { hp: 900 }); }), one('over'), one('leap'), one('silent', (F, q) => { q.reelT = 0; q.facing = F.a; q.alarmed = false; }),
   ...['folio', 'struck', 'pounce', 'feast'].map(n => one(n)),   // (Codex's: --hero codex; Dan's: --hero dan)
-  one('tread'), one('flip'), one('swat', F => F.foe('husk', 60)), one('punt', F => F.foe('husk', 64)), one('blind'), one('haul')
+  one('tread'), one('flip'), one('swat', F => F.foe('husk', 60)), one('punt', F => F.foe('husk', 64)), one('blind'), one('haul'),
+  one('boot', F => { for (const [a, s] of [[44, -5], [52, 6]]) F.foe('husk', a, s, { hp: 900 }); }, 'slime'), one('works', F => F.keg(74), 'slime'), one('edge', () => {}, 'slime'), one('boot', F => F.foe('husk', 50, 0, { hp: 900 }), 'crawler')
 ];

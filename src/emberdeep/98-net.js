@@ -475,7 +475,7 @@ function netMissed(m) { const h = netOwn(), a = h && h.act; if (!a || !m || a.ho
  *  (updateCorpses); a boss's fall as its 'kill' shows it (35-bosses-core.js) */
 function netFoeGone(m, why) {
   if (m.exeBy && m.exeBy === netOwn() && m.hp > 0 && !m.NET_felled) netMissed(m);
-  const W = m.act && m.act.rig; if (W && W.paired) m.lies = { paired: W.paired };   // (as a finisher or a throw left it: 23-executions.js)
+  const W = m.act && m.act.rig; if (W && W.paired) m.lies = { paired: W.paired }; EXE_leftSo(m);   // (as a finisher or a throw left it: 23-executions.js)
   if (m.act && m.act.net) m.act = null; else endFoeAct(m, 'dead'); m.alive = false; m.atk = null; m.deadT = 0; m.st = {}; if (why === 'swept' || why === 'replaced' || !Array.isArray(why)) return;
   const id = m.NET_id; if (id) { NET_X.dead.set(id, { m, t: game.time }); if (NET_X.dead.size > 64) NET_X.dead.delete(NET_X.dead.keys().next().value); }
   m.hp = 0; m.vx = netNum(why[1]); m.vy = netNum(why[2]);

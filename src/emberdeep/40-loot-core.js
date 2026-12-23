@@ -621,7 +621,7 @@ function lootToGround(d, map) {
  *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone (a split's view: viewKeys) */
 const labelShown = (d, I) => d.kind !== 'item' || d.item.rarity >= OPT.labels || (I === undefined ? playerKeys().some(K => K.down('labels')) : !!I && I.down('labels'));
 function drawDrops(r) {
-  const labels = [], I = viewKeys(r);
+  const labels = [], I = viewKeys(r), waits = !MOV.off && viewHeroes(r).some(h => h && h.act && h.act.clear);   // (waits: while he has somebody in his hands, what falls out of it says its name once it lies there: it stood before the blow that won it)
   for (const d of ED.drops) {
     if (!r.visible(d.x, d.y, d.z, 20, 20, 20)) continue;
     r.shadow(d.x, d.y, 3, .4);
@@ -636,7 +636,7 @@ function drawDrops(r) {
         r.queue(d.x, d.y, 0, g => { const [x, y] = r.w(d.x, d.y, 0), [, ty] = r.w(d.x, d.y, tall); px.glow(g, 1); px.blend(g, .35 * pulse, 'add', () => { px.rect(g, x - 2, ty, 4, y - ty, rc.beam); px.rect(g, x - 1, ty, 2, y - ty, '#ffffff'); }); }, { emissive: true, bias: -.1 });
         L.add(d.x, d.y, 6, it.rarity >= 3 ? 60 : 36, .7, { color: rc.beam });
       }
-      labels.push(d);
+      if (d.rest || !waits) labels.push(d);
     }
   }
   // name labels above items (overlapping ones stack upward). Tiny, or the normal font on a TV (each label 11 px tall, not 9);

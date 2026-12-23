@@ -470,7 +470,7 @@ function MON_heft(m, h, q) {
       m.vx = m.vy = 0; if (!keg && holdNot(q, m, { act: 'aloft' /* not words */, mass: K.mass })) return false;
       tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: K.r, dur: K.lift + K.aim + .75, owner: m, follow: h }); sfx('monSnort', { vol: .6 }); sfxAt('hnd_heave', m, { pitch: .6 }); st = 'lift'; t = 0;
       if (keg) { q.heldBy = m; q.hidden = true; q.solid = q.hittable = false; S.keg = q; S.v = q.v | 0; MON_kegs.push({ k: q, m }); }
-      else { A = EXE_measured(q, () => new E.Action('heave', Object.assign({ body: m, other: q, speed: .76 / K.lift }, lump))); holdFoe(q, m, { act: 'grabbed' /* not words */, rig: {} }); S.holds = q; }
+      else { if (q.z > 2) P.dust(q.x, q.y, 0, 5, { speed: 34 }); A = EXE_measured(q, () => new E.Action('heave', Object.assign({ body: m, other: q, floor: 0, speed: .76 / K.lift }, lump))); holdFoe(q, m, { act: 'grabbed' /* not words */, rig: {} }); S.holds = q; }
     }
     if (st === 'lift') {
       const u = Math.min(1, t / K.lift); if (keg) { m.vx *= .8; m.vy *= .8; m.rigState = u < .4 ? Object.assign(hands(9, 9 + 14 * u), { crouch: true }) : hands(lerp(9, 1, (u - .4) / .6), lerp(15, up, E.ease.inOut((u - .4) / .6))); } else { A.update(dt); m.rigState = A.rigState(); THR_told(q, A); }

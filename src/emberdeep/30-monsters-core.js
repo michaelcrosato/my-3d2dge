@@ -408,7 +408,7 @@ function updateCorpses(dt) {
     if (m.rig && m.lies && m.lies.paired) m.rig.update(dt, EXE_lying(m));   // (as whoever felled it left it)
     else if (m.rig && m.lies && m.lies.dieBy) m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', dieBy: m.lies.dieBy, air: airborne });
     else if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
-    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); if (m.EXE_flat) m.blob.sq = -.45; }   // (flat: trodden on, 23a-finishers.js)
+    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); if (m.EXE_flat !== undefined && m.z <= 1) { if (!m.flatT) EXE_goo(m); m.flatT = (m.flatT || 0) + dt; } }   // (a splat: trodden on, or burst as it came down: 23a-finishers.js)
     else if (m.body && m.body.update) m.body.update(dt, m);
   }
 }
@@ -420,32 +420,42 @@ function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.de
  *  and elites: see foeReact), else its strongest status as a gentle tint (statusTint); a boss or an elite struck by a light
  *  blow flares only its outline, so its own colors always show. Custom bodies (33-beasts) draw with it too */
 function foeTint(m) {
+  const pg = MOV.off ? 0 : EXE_paged(m); if (pg > 0) return ['#f2e2b4', .9 * pg, pg > .3 ? '#181629' : undefined];   // (turned to paper and ink: 23a-finishers.js)
   const t = m.flash > 0 ? [FLASH, m.boss ? .26 : .3] : m.alive ? statusTint(m) : null;
   const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
   return [t && t[0], t ? t[1] : 0, oc];
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
 const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.rank >= 6 || m.act.name === 'hurled' || m.act.name === 'thrown')));
+/** how high its top is over the floor as it is drawn now, for what hangs over it (its life bar, the key): on its knees, across somebody's hands, flung or down it is not where it would stand, and in a steep view it is as
+ *  high as figures are drawn there */
+function foeCrown(m, view) {
+  const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s;
+  return (!m.rig ? foeTop(m) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2]) + 5) * MOV_tall(view);
+}
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
- *  where it stands straight before him, as tall as he, and he would be gone; nor does one that is seen through meanwhile (EXE_clears: he shows as he is) */
+ *  where it stands straight before him, as tall as he, and he would be gone (his outline shows him there: HERO_XLINE); nor does one that is seen through meanwhile (EXE_clears: he shows as he is), nor what lies dead at his feet */
 function foeVeils(m) {
-  if (MOV.off) return undefined; if (EXE_veils.has(m)) return -99; if (!m.EXE_x && !(m.act && m.act.rank >= 6)) return undefined;
+  if (MOV.off) return undefined; if (EXE_veils.has(m) || (!m.alive && !m.EXE_x)) return -99; if (!m.EXE_x && !(m.act && m.act.rank >= 6)) return undefined;
   const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && !((m.z || 0) > 8) && foeTop(m) > (h.head || 26) - 3) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
 }
 function drawFoe(m, r) {
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
 }
+/** foe m's figure, as small as Codex's folio has made it (pg: 23a-finishers.js) */
+function foeFigure(m, g, ox, oy, view, pg) { const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
 function drawFoeAt(m, r) {
   const view = r.view, alpha = foeAlpha(m) * EXE_veil(m), s = m.scale || 1;
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
-  const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
+  const flat = EXE_flatNow(m); if (flat !== null) { EXE_splat(m, r, alpha, flat); return; }
+  const pg = MOV.off ? 0 : EXE_paged(m), [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
+  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => foeFigure(m, g, ox, oy, view, pg), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
@@ -491,7 +501,7 @@ function drawFoeBars(r) {
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp)) continue;
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
-      const [x, y] = r.w(m.x, m.y, m.z + (m.head || 28) * (m.scale || 1) + 4), w = m.elite ? 26 : 16;
+      const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
       if (m.elite === 2) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight)
     }

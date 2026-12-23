@@ -464,6 +464,8 @@ const heroFree = h => h.alive && !h.act && h.dodgeT <= 0;
 /** his x-ray: behind a wall, a pillar, a statue, a brazier or a body in the crowd, a checkered cyan silhouette with a solid
  *  pale outline shows where he is (the checker alone read as a faint dither on busy timber and in packs) */
 const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };
+/** while he has somebody in his hands (clear, above): his outline alone, so that the one before him is not painted over with him */
+const HERO_XLINE = { color: 'rgba(0,0,0,0)', outline: '#e8fdff', actors: true };
 /** afterimages: the dodge leaves blue ones; an action with a ghost color (a lunge, a leap) leaves its own. owner: h keeps
  *  every copy sorted behind the live body (a roll away from the camera left its trail in front of him: a cyan blob) */
 function actGhost(h, dodging) {
@@ -479,7 +481,7 @@ function drawHero(h, r) {
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
   r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
+    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

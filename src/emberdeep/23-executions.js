@@ -8,7 +8,9 @@
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
  *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
- *    his head, to be hurled. What is too heavy for that, and what does not know of him (a Warden from behind: 'silent'), is finished at once.
+ *    his head, to be hurled. What is too heavy for that, and what does not know of him (a Warden from behind: 'silent'), is finished at once. A foe on its
+ *    knees stays there till his hand has it, and is hauled up by it (the engine's knees: true). Where one of the two would stand right before the other
+ *    for whoever looks on, he steps round it as he takes it (EXE_aside).
  * 3. A FINISHER is def('finishers', id, { ... }) (23a-finishers.js has them all), chosen as he presses by the place, the foe and the weapon:
  *      kind       'finish' (left out) or 'silent';  who, not: heroes' ids, only his or never his;  bodies: ['rig'] (a person's: left out), 'blob', 'crawler', 'worm', 'eye'
  *      pair       the entry of E.ACTIONS it plays, on the two of them. It has a beat named strike and one named recover (section 26)
@@ -30,9 +32,10 @@
  *    slowed a little, for an elite, for the last of a pack, for the first of its kind in a depth and where the place is used; and from the blow on a roll or a skill's
  *    press cuts that short too, and the stick or a key held down as the body falls. The foe dies as the blow lands (its loot, its experience, TUNE.exeHeal of his life and a roll back with it), and its body
  *    plays the rest of the fall as a corpse (EXE_falls), lying as it was left: m.lies { paired } says how (another part may set lies { dieBy, lie } before a blow of its
- *    own; a person's body alone: a slime trodden on says EXE_flat, a burrower thrown down EXE_down). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
+ *    own; a person's body alone: a slime trodden on or flung to its death says EXE_flat, and is a splat; a burrower thrown down EXE_down). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
  *    He is untouchable while it lasts. From the press on the foe is his: the act 'finished' has its body, so nothing moves it off its mark, no blow staggers it, and
- *    what it was about is over.
+ *    what it was about is over. No blow but his reaches it either (noHit), nor on its way from his boot or his hands (23b-throw.js): he goes on fighting, and so do
+ *    his friends. A kick cut short from the blow on sends it off there and then (EXE_leaves).
  *    A pack that stands before the two is seen through as long as it lasts (EXE_clears), and what stands on top of one played whole is shoved off.
  * 5. THE NOISE. An execution carries 110 units, a takedown 40: monsters that hear it (E.hears, halved through a wall) wake with their packs; a mind of its own
  *    (o.hear(k, noise): the Warden's) is told instead.
@@ -48,7 +51,7 @@ const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true }, EXE_RIG
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
 const exeBody = m => m.rig instanceof E.Humanoid ? 'rig' : !MOV.off && EXE_BEASTS[m.build] && (m.mass || 1) >= .5 ? m.build : null;
 /** how foe m lies on the floor ('back', 'face', 'left', 'right'), where something has laid it there and it has not got up yet; else null. m.lying says it where the act that has it does (null as it gets up, 'seat' against a wall) */
-const EXE_lies = m => (!m.act ? null : m.act.name === 'grabbed' ? m.act.lies : m.act.rank !== 3 || m.act.name === 'reeling' ? null : m.lying !== undefined ? (m.lying === 'seat' ? null : m.lying) : (m.lies && m.lies.lie) || 'back');
+const EXE_lies = m => (!m.act ? null : m.act.rank === 6 ? m.act.lies || null : m.act.rank !== 3 || m.act.name === 'reeling' ? null : m.lying !== undefined ? (m.lying === 'seat' ? null : m.lying) : (m.lies && m.lies.lie) || 'back');
 /** does its own mind carry it off the floor (wings, a slime's hop) */
 const EXE_lifts = m => !!m.canFly || m.arch.ai === 'pouncer';
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
@@ -126,8 +129,11 @@ function EXE_reels() {
 /* ---------- what is about the two of them, and which finisher that calls for ---------- */
 /** the family of what he strikes with: 'short', 'long', 'great', 'staff', 'bare'; a hero with no person's body: his id */
 const EXE_arms = h => (!(h.rig instanceof E.Humanoid) ? h.character : h.rig.o.weapon === 'staff' ? 'staff' : !h.rig.o.weapon ? 'bare' : (n => (n <= 9 ? 'short' : n >= 14 ? 'great' : 'long'))(h.rig.o.bladeLen || 11));
-/** fn() with foe m as tall as it stands: the engine measures whoever has no person's figure by his r and his h (section 26) */
-function EXE_measured(m, fn) { if (m.rig instanceof E.Humanoid) return fn(); const was = m.h; m.h = (m.head || 20) * (m.scale || 1); try { return fn(); } finally { if (was === undefined) delete m.h; else m.h = was; } }
+/** fn() with foe m as tall as it stands: the engine measures whoever has no person's figure by his r and his h (section 26). h: the hero who has it up over his head, where his is none either (Codex, Dan): so tall that the
+ *  engine's hands over a head are where his own are (EXE_OVER), or what they hold leaps from the one place to the other */
+function EXE_measured(m, fn, h = null) { const T = []; if (!(m.rig instanceof E.Humanoid)) T.push([m, (m.head || 20) * (m.scale || 1)]); if (h && !(h.rig instanceof E.Humanoid)) T.push([h, 32 * (characterOf(h).aloft || (h.head || 26) + 4) / EXE_OVER]); if (!T.length) return fn(); const was = T.map(([u]) => u.h); for (const [u, k] of T) u.h = k; try { return fn(); } finally { T.forEach(([u], i) => { if (was[i] === undefined) delete u.h; else u.h = was[i]; }); } }
+/** how high over the floor the engine's figure of its own size (32) has both hands over its head */
+const EXE_OVER = 29;
 /** no person's body: struck, trodden on and thrown by its r and its h */
 const EXE_lump = m => (m.rig instanceof E.Humanoid ? null : { lump: true });
 /** has foe m its back to hero h */
@@ -139,16 +145,26 @@ function EXE_behind(h, m, a) {
   const L0 = ED.L, R0 = m.r + 9, x = m.x - Math.cos(a) * R0, y = m.y - Math.sin(a) * R0; if (!L0 || !L0.map) return true;
   return EXE_open(L0, x, y, h.r - 1) && EXE_open(L0, (x + h.x) / 2, (y + h.y) / 2, h.r - 1.5);
 }
+/** the way the two are laid (from him to it): straight, but where one of them would stand right before the other for whoever looks on, EXE_ASIDE.near of that line; then he steps round it by so much more, on the side he is on
+ *  already or the other, if there is room. (Nobody saw the blow: it was behind his back, or he behind his foe) */
+const EXE_ASIDE = { near: .55, by: .8 };
+function EXE_aside(h, m) {
+  const a = Math.hypot(m.x - h.x, m.y - h.y) > .5 ? angTo(h, m) : h.facing, v = game.view, to = Math.atan2(v.fy, v.fx), over = E.angDiff(to, a), mid = Math.abs(over) < 1.57 ? to : to + Math.PI, off = E.angDiff(mid, a); if (Math.abs(off) > EXE_ASIDE.near) return a;
+  for (const s of off < 0 ? [-1, 1] : [1, -1]) if (EXE_behind(h, m, mid + s * EXE_ASIDE.by)) return mid + s * EXE_ASIDE.by; return a;
+}
 /** the angles about the way from him to it that he may send it off by, the straightest first */
 const EXE_FAN = [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2];
+/** is foe m, which can be had, on its knees now (over the last of its reel it gathers itself) */
+const EXE_knelt = m => m.build === 'rig' && !!m.act && m.act.name === 'reeling' && m.act.u < .9;
 /** what is about hero h and foe m as he takes it, for a finisher's fits: way: an angle told already (another copy's), which it keeps to */
 function EXE_about(h, m, kind, way) {
-  const L0 = ED.L, map = L0 && L0.map, d = Math.hypot(m.x - h.x, m.y - h.y), ang = d > .5 ? angTo(h, m) : h.facing, once = {}, one = (k, fn) => (k in once ? once[k] : (once[k] = fn()));
-  const at = { kind, way, d, ang, map, L0, body: exeBody(m), arms: EXE_arms(h), lies: EXE_lies(m), frozen: !!m.st.freeze, fan: way === undefined ? EXE_FAN.map(q => ang + q) : [way], big: m.rig instanceof E.Humanoid && (m.rig.o.size || 1) >= 1.3,
+  const L0 = ED.L, map = L0 && L0.map, d = Math.hypot(m.x - h.x, m.y - h.y), to = d > .5 ? angTo(h, m) : h.facing, ang = way !== undefined || kind === 'silent' || !d ? to : EXE_aside(h, m), once = {}, one = (k, fn) => (k in once ? once[k] : (once[k] = fn()));
+  const from = ang === to ? h : Object.assign(Object.create(h), { x: m.x - Math.cos(ang) * d, y: m.y - Math.sin(ang) * d });   // (he, once he has stepped round it)
+  const at = { kind, way, d, ang, map, L0, body: exeBody(m), arms: EXE_arms(h), aside: ang !== to, knees: EXE_knelt(m), lies: EXE_lies(m), frozen: !!m.st.freeze, fan: way === undefined ? EXE_FAN.map(q => ang + q) : [way], big: m.rig instanceof E.Humanoid && (m.rig.o.size || 1) >= 1.3,
     /** its back was to him as he took hold of it */
     behind: EXE_turned(h, m),
     get two() { return one('two', () => (at.body !== 'rig' || at.big || at.lies || at.frozen ? null : ED.foes.filter(q => q !== m && q.rig instanceof E.Humanoid && (q.rig.o.size || 1) < 1.3 && !q.st.freeze && !EXE_lies(q) && exeKind(h, q) === 'finish' && Math.hypot(q.x - m.x, q.y - m.y) < 28 && Math.hypot(q.x - h.x, q.y - h.y) < 54)[0] || null)); },
-    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(h, m, Object.assign({ map, view: game.view, all: true, reach: 70 }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, EXE_lump(m)))) : [])); },
+    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(from, m, Object.assign({ map, view: game.view, all: true, reach: 70 }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, at.knees ? { knees: true } : null, EXE_lump(m)))) : [])); },
     /** the engine's answer for one of its pairs here, or null: { name, o } */
     pair: name => at.pairs.find(p => p.name === name && !p.tight) || null,
     /** the nearest drop, deep water or lava he could send it into: { a, d, tag }, or null */
@@ -180,11 +196,13 @@ function EXE_thing(h, m, at) {
 const EXE_NONE = [0, 0];
 /** does o lie within r of the way from p to q, short of its end */
 const EXE_on = (p, q, o, r) => { const dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, k = ((o.x - p.x) * dx + (o.y - p.y) * dy) / l; return k > 0 && k < l - 4 && Math.abs((o.x - p.x) * dy - (o.y - p.y) * dx) / l < r; };
+/** the option that lays finisher F's pair along the way a, from him to it (over his shoulder it comes down behind him: that is the way that pair is told) */
+const EXE_along = (F, a) => ({ dir: F.pair === 'shoulderThrow' ? a + Math.PI : a });
 /** which finisher: { F, o, k, ... } (fits' own answer, F: the spec). how: [twice its number and more, the way], told by another copy: that one, as it goes here */
 function EXE_choose(h, m, at, how) {
   const all = Object.values(REG.finishers), want = EXE.force ? REG.finishers[EXE.force] : how ? all[(how[0] >> 1) - 1] : null, last = h.EXE_last || (h.EXE_last = []);
   const can = F => (F.kind || 'finish') === at.kind && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.bodies || EXE_RIG).includes(at.body) && (!F.kinds || F.kinds.includes(m.kind)), fit = F => { const q = F.fits(h, m, at); return q ? Object.assign({ k: 1 }, q, { F }) : null; };
-  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, { dir: at.way }) }) : q; if (how && !want.two) return { F: want, k: 0, o: { dir: at.way } }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
+  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, EXE_along(want, at.way)) }) : q; if (how && !want.two) return { F: want, k: 0, o: EXE_along(want, at.way) }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
   let best = null, bv = -Infinity; for (const F of all) { const q = can(F) ? fit(F) : null; if (!q) continue; const i = last.lastIndexOf(F.id), v = q.k - (i < 0 ? 0 : [100, 9, 4][last.length - 1 - i] || 0); if (v > bv) { bv = v; best = q; } }
   if (!best) return { F: REG.finishers[at.kind === 'silent' ? 'silent' : at.body === 'rig' ? 'leap' : 'tread'], k: 0, o: null };   // (nowhere to do anything better: the one that asks for no room)
   last.push(best.F.id); if (last.length > EXE.kept) last.shift(); return best;
@@ -199,7 +217,14 @@ function EXE_merit(m) {
 def('foeActs', 'finished', { rank: 7, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true,
   wear: { blob: (m, u) => EXE_worn(m, 'blob', u), crawler: (m, u) => EXE_worn(m, 'crawler', u), worm: (m, u) => EXE_worn(m, 'worm', u), eye: (m, u) => EXE_worn(m, 'eye', u) } });
 /** how a beast looks as it is finished: by the finisher that has it (EXE_F), or, on another copy of a shared world, which knows no more than its kind, by the one its kind is made for */
-function EXE_worn(m, body, u) { const F = m.EXE_F || Object.values(REG.finishers).find(q => q.wear && q.wear[body] && (!q.kinds || q.kinds.includes(m.kind))); return F && F.wear && F.wear[body] ? F.wear[body](m, u) : { hurt: 1, squint: true }; }
+function EXE_worn(m, body, u) { const F = EXE_wears(m, body); return F && F.wear && F.wear[body] ? F.wear[body](m, u) : { hurt: 1, squint: true }; }
+/** by which finisher beast m is being finished: its own copy's (EXE_F), or, on another, the one his body says (a kick), or the one its kind is made for */
+function EXE_wears(m, body) {
+  if (m.EXE_F) return m.EXE_F; const all = Object.values(REG.finishers).filter(q => q.wear && q.wear[body]), by = m.act && m.act.by, s = by && by.rigState, own = q => !!q.kinds && q.kinds.includes(m.kind);
+  return (s && s.pair && all.find(q => q.pair === s.pair && (!q.kinds || own(q)))) || all.find(own) || all.find(q => !q.kinds && !q.place) || null;
+}
+/** foe m is gone, on another copy of a shared world, in the act it was in as it died: a beast lies as that leaves it (a slime trodden on or flung down is a splat, a burrower lies along the floor). Its own copy says so by itself */
+function EXE_leftSo(m) { const a = m.act; if (!a) return; if (a.name === 'hurled') EXE_bursts(m); else if (a.name === 'finished' && m.blob && EXE_wears(m, 'blob') === REG.finishers.tread) m.EXE_flat = angTo(a.by && a.by.x !== undefined ? a.by : m, m); else if (a.name === 'finished' && m.build === 'worm') m.EXE_down = true; }
 /** the steps of an action of two bodies whose hero the party's leash may hold back (86-party.js): go(A, dt) moves it on, leash(dx, dy) goes into his own action (20-hero.js). By as much as he was
  *  put back so are they, now and for the rest of it: what the action works out goes on as if nobody had held him */
 function EXE_tied(h, all) {
@@ -213,20 +238,20 @@ const EXE_words = s => { delete s.x; delete s.y; delete s.z; return s; };
 function exeStart(h, m, kind, how = null) {
   if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]);
   MOV.applied = true; const told = !!how && how[0] > 1 && how[0] >> 1 <= Object.keys(REG.finishers).length, at = EXE_about(h, m, kind, told ? how[1] : undefined), merit = EXE_merit(m); at.whole = told ? !!(how[0] & 1) : merit; const q = EXE_choose(h, m, at, told ? how : null), F = q.F, long = at.whole || !!F.place || !!F.whole, on = {};
-  const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, speed: long ? F.speed || 1 : F.quick || 1.2, on }, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
+  const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, floor: 0, speed: long ? F.speed || 1 : F.quick || 1.2, on }, at.knees ? { knees: true } : null, at.aside ? EXE_along(F, at.ang) : null, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
   const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
   const T = EXE_tied(h, x.all); x.go = dt => T.go(A, dt); on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
-  h.slotQ = null; h.dodgeQ = 0; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
+  h.slotQ = null; h.dodgeQ = 0; m.exeBy = h; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
   const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
       const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
-      if (A.left && !x.flung) { x.flung = true; EXE_kicked(x); }   // (off his foot: the ground's own to fly)
+      if (A.left && !x.flung) EXE_kicked(x);   // (off his foot: the ground's own to fly)
       EXE_told(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
       this.cancel = this.free = this.fresh = true; if (B.indexOf(A.beat) >= cut) { this.moveCancel = undefined; this.fresh = false; } return going;
     },
     end() { EXE_leaves(x); }
   });
-  for (const v of x.all) { v.exeBy = h; v.vx = v.vy = 0; v.reelT = 0; v.EXE_F = F; const a = foeAct(v, { name: 'finished', by: v === m ? h : undefined, rig: {} }); if (v === m) x.held = a; else x.heldToo = a; }   // (after his action has begun: the one before it, a carry, ends with that and lets go of what it had. Two at once: he holds the first, and the second is the action's)
+  for (const v of x.all) { v.exeBy = h; v.vx = v.vy = 0; v.reelT = 0; v.EXE_F = F; const a = foeAct(v, { name: 'finished', by: v === m ? h : undefined, rig: {}, noHit: true }); if (v === m) x.held = a; else x.heldToo = a; }   // (after his action has begun: the one before it, a carry, ends with that. Two at once: he holds the first, and the second is the action's. noHit: it is his, and no bolt of a friend's, no fire of its own has it first)
   EXE_told(x); if (long && kind !== 'silent') EXE_room(x); return act;
 }
 /** room for one that is played whole: whoever stands on top of the two is shoved off them (never hurt, never a boss or what somebody has hold of) */
@@ -242,12 +267,17 @@ function EXE_told(x) {
   const v = x.all[1], a = x.heldToo; if (a && v.act === a) { a.rig = EXE_words(A.andState()); a.u = A.u; }
 }
 const EXE_BLADE = [['hnd_blade_in', 1], ['slash2', .5]];
+/** where foe m's chest is now, as its body is posed, standing, bent over or on the floor: [x, y, z], as high as it is drawn */
+function EXE_chest(m) {
+  const k = MOV_tall(game.view), R = m.rig, J = R && R.J; if (EXE_paged(m) > 0) return [m.x, m.y, ((m.z || 0) + 3) * k]; if (!(R instanceof E.Humanoid) || !J || !J.shC) return [m.x, m.y, ((m.z || 0) + (m.head || 28) * (m.scale || 1) * .55) * k];
+  const p = R.worldOffset(E.V3.lerp(J.hipC, J.shC, .75)); return [m.x + p[0], m.y + p[1], ((m.z || 0) + p[2]) * k];
+}
 /** the blow lands: what it does to them, what is seen, heard and felt of it, and what it gives him */
 function EXE_strike(x) {
-  const { h, m, F, long, kind, el } = x, z = ((m.z || 0) + (m.head || 28) * (m.scale || 1) * .55) * MOV_tall(game.view); x.struck = true;   // (at its chest, as high as it is drawn)
+  const { h, m, F, long, kind, el } = x, [bx, by, z] = EXE_chest(m); x.struck = true;
   for (const v of x.all) { v.flash = .05; const B = v.rig || v.blob || v.body; if (B && B.kick) B.kick(v.blob ? 5 : 3); }
   game.freeze(long ? .05 : .025); shake(long ? F.shake || 4 : 2); if (long && kind !== 'silent') slowMo(.4, .22, 'execute');   // (hit stop runs on the slowed clock: keep it short)
-  const w = kind === 'silent' || F.clean ? 0 : long ? 5 : 4; if (w) P.impact(m.x, m.y, z, w, '#ffe6a0'); if (kind !== 'silent') P.sparks(m.x, m.y, z, long ? 12 : 7, x.way, { color: '#ffd36a' }); if (el !== 'phys' && kind !== 'silent') elBurst(m.x, m.y, z, el, 8);   // (a small star: the blow itself is what is to be seen. None for the silent one)
+  const w = kind === 'silent' || F.clean ? 0 : long ? 5 : 4; if (w) P.impact(bx, by, z, w, '#ffe6a0'); if (kind !== 'silent') P.sparks(bx, by, z, long ? 12 : 7, x.way, { color: '#ffd36a' }); if (el !== 'phys' && kind !== 'silent') elBurst(bx, by, z, el, 8);   // (a small star: the blow itself is what is to be seen. None for the silent one)
   for (const [n, v, p] of F.sounds || EXE_BLADE) sfxAt(n, m, { vol: (v || 1) * (kind === 'silent' ? .6 : 1), pitch: p || 1 });
   const K = heroKeys(h); if (K) K.rumble(long ? .8 : .45, long ? .18 : .1);   // (his player's pad: a seat's autopilot has none)
   if (F.strike) F.strike(x); EXE_gives(x); if (!x.late && !F.kicks) for (const v of x.all) EXE_slay(x, v);
@@ -268,16 +298,19 @@ function EXE_slay(x, v = x.m) {
 /** it has come to rest: the end of it for a shared world, and what a finisher has for that moment */
 function EXE_rest(x) { if (x.rested) return; x.rested = true; if (x.F.rest) x.F.rest(x); if (x.late && !x.F.kicks) for (const v of x.all) EXE_slay(x, v); }
 /** the body leaves his foot: the throw's own flight from here, and it dies on what it meets */
-function EXE_kicked(x) { const { h, m, A } = x; m.exeBy = null; x.held = null; THR_fling(h, m, { ang: x.way, to: x.to, pair: 'boot' /* not words */, from: A.u, far: x.far, hits: x.hits }); }
+function EXE_kicked(x) { const { h, m, A } = x; x.flung = true; m.exeBy = null; x.held = null; THR_fling(h, m, { ang: x.way, to: x.to, pair: 'boot' /* not words */, from: A.u, far: x.far, hits: x.hits }); }
 /** he has done with it, by its end or cut short: whoever is not down yet goes on down by himself (a corpse by EXE_falls, one that lives by the act that has its body) */
 function EXE_leaves(x) {
   const { A, m, h } = x; if (x.gone) return; x.gone = true; h.inv = Math.max(h.inv, .15);
   if (!x.struck) { A.cancel(); for (const v of x.all) { v.exeBy = null; if (v.act && v.act.name === 'finished') endFoeAct(v, 'let go' /* not words */); if (v.alive) { v.reelT = game.time + .5; v.stunT = Math.max(v.stunT, .4); } } return; }   // (before the blow: he was slain, or taken out of the place)
-  if (!A.done) A.part(); for (const v of x.all) { const a = v === m ? x.held : x.heldToo; if (a && v.act === a) { a.by = null; a.update = dt => { if (v === m && !A.done) x.go(dt); EXE_told(x); if (A.done) EXE_rest(x); return v.alive; }; } }
+  if (x.F.kicks && !x.flung && m.alive) { EXE_kicked(x); return; }   // (he is off before it has left his foot, with a press or a roll from the blow on: the kick has landed, and it flies all the same)
+  if (!A.done) A.part(); for (const v of x.all) { const a = v === m ? x.held : x.heldToo; if (a && v.act === a) { a.by = null; a.update = dt => { EXE_goesOn(x, dt); EXE_told(x); if (A.done) EXE_rest(x); return v.alive; }; } }
 }
+/** the action goes on by itself, once a step, moved by whichever of its bodies has its own step first: so the second goes down too where the first is gone */
+function EXE_goesOn(x, dt) { if (x.A.done || x.stepT === ED.t) return; x.stepT = ED.t; x.go(dt); }
 /** a corpse of a finisher's, each step (30-monsters-core.js updateCorpses): where the action has it and as it says, until it is down. True while it is this one's to pose */
 function EXE_falls(m, dt) {
-  const x = m.EXE_x, A = x && x.A; if (!A) return false; if (A.parted && m === x.m && !A.done) x.go(dt); m.deadT = Math.min(m.deadT, .1);   // (its time as a corpse begins as it lies)
+  const x = m.EXE_x, A = x && x.A; if (!A) return false; if (A.parted) EXE_goesOn(x, dt); m.deadT = Math.min(m.deadT, .1);   // (its time as a corpse begins as it lies)
   const s = m === x.m ? A.otherState() : A.andState(); m.rig.update(dt, s); m.lies.paired = s.paired; if (A.done) { m.EXE_x = null; m.z = 0; m.vx = m.vy = m.vz = 0; } return true;
 }
 /** the same as it lies: as it was left */
@@ -357,10 +390,10 @@ function EXE_key(g, x, y, s, col, hold = null) {
 BUS.on('draw', e => {
   for (const h of ED.heroes) {
     const t = h.exeCur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) continue;   // (no marker under ?noui in a scene)
-    const m = t.m, col = t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', top = foeTop(m), I = heroKeys(h), key = MOV.off || !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I);
+    const m = t.m, col = t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', top = m.act ? foeCrown(m, e.r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(e.r.view)), I = heroKeys(h), key = MOV.off || !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I);
     const hold = I && !MOV.off && t.kind === 'finish' && h.THR_goal && h.THR_lookM === m ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && hold === null) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (by touch the Use button has the word, and the cap is blank; the autopilot needs none)
     e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, hold); });
   }
 });
 /* for tests and tools */
-window.__edExe = { EXE, veils: EXE_veils, get F() { return REG.finishers; }, kind: exeKind, target: exeTarget, about: EXE_about, choose: EXE_choose, get start() { return exeStart; }, press: EXE_press, body: exeBody };
+window.__edExe = { EXE, veils: EXE_veils, get F() { return REG.finishers; }, kind: exeKind, target: exeTarget, about: EXE_about, choose: EXE_choose, get start() { return exeStart; }, press: EXE_press, body: exeBody, flat: EXE_flatNow, crown: foeCrown, aside: EXE_aside };
