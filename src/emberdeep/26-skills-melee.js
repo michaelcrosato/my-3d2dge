@@ -495,7 +495,7 @@ function SKM_bowl(h, ctx, m, o) {
   const f = addFx({ kind: 'skmBowl', update(dt) {
     t += dt; const sp = Math.hypot(m.vx || 0, m.vy || 0), fa = Math.atan2(m.vy || 0, m.vx || 0), air = SKM_air(m);
     if (t > 1.3 || (t > .12 && sp < 55 && !air)) { m.skmBowl = null; return false; }
-    if (air) m.facing += dt * 13;   // tumbling
+    if (air) { if (!foeTumbles(m)) m.facing += dt * 13; }   // tumbling (a person's body goes over by itself: 30-foe-falls.js)
     else { const k = Math.exp(-6 * dt); m.vx *= k; m.vy *= k; if (sp > 60 && Math.random() < dt * 40) P.dust(m.x, m.y, 0, 1, { speed: 20 }); }
     if (o.blaze && Math.random() < dt * 30) P.fire(m.x, m.y, (m.z || 0) + 8, 1, { size: 2.6, speed: 10 });
     // a wall in the way (or a thing as high as it flies): the body is slammed against it

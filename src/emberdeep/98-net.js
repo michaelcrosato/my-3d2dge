@@ -461,10 +461,10 @@ function netFoeHurt(m, d, crit) {
   if (crit || d > m.maxHp * .03) m.flash = Math.max(m.flash, .05);
   damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
 }
-/** why a monster is gone, for a client: ['p'] into a pit, ['g'] gone alive, else [its throw: speed, height], and 1 where no body is left */
+/** why a monster is gone, for a client: ['p'] into a pit, ['g'] gone alive, else [its throw: speed, height], 1 where no body is left, and how it dies and lies (foeLiesSay, 30-foe-falls.js: 4 places) */
 function netFoeWhy(m) {
   if (m.falling) return ['p', netR1(m.vx), netR1(m.vy)]; if (m.alive) return ['g'];
-  return ['d', netR1(m.vx), netR1(m.vy), netR1(m.vz || 0), netR1(m.z || 0), m.gone ? 1 : 0];
+  return ['d', netR1(m.vx), netR1(m.vy), netR1(m.vz || 0), netR1(m.z || 0), m.gone ? 1 : 0, ...foeLiesSay(m)];
 }
 /** this copy's hero has nothing in hand after all, whatever he was doing with it (holds: m: another had monster m first, or it stood again on the host's side): he lets it be, where he is
  *  (an execution's own end would fell it) */
@@ -478,7 +478,7 @@ function netFoeGone(m, why) {
   m.hp = 0; m.vx = netNum(why[1]); m.vy = netNum(why[2]);
   if (why[0] === 'p') { m.alive = true; BUS.emit('netFall', { m }); return; }
   if (why[0] === 'g') { m.gone = true; return; }
-  m.vz = netNum(why[3]); m.z = netNum(why[4]); m.gone = why[5] === 1;
+  m.vz = netNum(why[3]); m.z = netNum(why[4]); m.gone = why[5] === 1; foeLiesPut(m, why.slice(6));
   if (m.noGore) {} else if (m.rig) P.bits(m.x, m.y, 8, 6, [m.rig.C.skin, m.rig.C.cloth, m.rig.C.boot]); else if (m.blob) { const c = m.blob.C; P.bits(m.x, m.y, m.z + 6, 12, [c.base, c.lt, c.dk]); P.ring(m.x, m.y, 3, 22, c.lt, .3); } else if (m.body) BST_ichor(m);
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
   if (m.arch.netDie) m.arch.netDie(m);

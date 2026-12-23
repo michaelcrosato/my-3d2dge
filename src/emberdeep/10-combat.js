@@ -40,6 +40,7 @@ function nearestEnemy(team, x, y, rad, skip) {
 function eachThing(x, y, rad, fn) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
   for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
+  for (const t of FAL.ice) if (!t.dead) { const R = rad + t.r; if (d2(t.x, t.y, x, y) <= R * R) fn(t); }   // (the dead that lie in ice: 30-foe-falls.js)
 }
 function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
 
@@ -104,7 +105,7 @@ function damageNumber(u, amt, crit, el) {
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
   if (ED.net === 'client') return netEcho(tgt, hit);   // (the host's copy decides every hit; a client's own only flashes what it struck: 98-net.js)
-  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && tgt.act.noHit)) return 0;
+  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && (tgt.act.noHit || foeOverIt(tgt, hit)))) return 0;   // (one that lies there: a cut at the height of a chest goes over it, 30-foe-falls.js)
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
   const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
@@ -139,11 +140,11 @@ function dealDamage(tgt, hit) {
 function killUnit(u, hit) {
   if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
-  if (u.onDie) asHero(null, () => u.onDie(hit || {}));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
+  if (u.onDie) asHero(null, () => u.onDie(hit || {}, st));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died
   // the last of a pack falls: a heartbeat of slow motion (a finisher)
   if (u.pack && u.team === 'foe' && !SLOW.live && !ED.demo && ED.mode === 'level' && !ED.foes.some(o => o.alive && o.pack === u.pack)) {
-    const n = ED.corpses.filter(o => o.pack === u.pack).length + 1;
+    const n = ED.corpses.filter(o => o.pack === u.pack && o.deadT < DEAD_T).length + 1;   // (they lie there far longer: 30-foe-falls.js)
     if (n >= 4) slowMo(.4, .3, 'finisher');
   }
 }
