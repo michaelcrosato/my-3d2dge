@@ -19,7 +19,7 @@ function BRZ_make(b) {
   return { kind: 'BRZ_brazier' /* not words */, b, x: b.x, y: b.y, r: 5, top: 14, solid: false, hittable: true, through: true, keep: true, lit: false, flare: 0, n: 0,
     onHit(hit) { if (hit.el === 'fire') BRZ_lights(this); else if (hit.src && (hit.tags || []).includes('melee')) sfxAt('hnd_blade_stone', this, { vol: .4 }); },
     update(dt) {
-      this.flare = Math.max(0, this.flare - dt * .8); if (ED.net !== 'client') { if (this.lit) GRID.each(this.x, this.y, 4, m => BRZ_sears(this, m)); else if (!(this.n = (this.n + 1) % 15)) GRID.each(this.x, this.y, 5, m => { if (m.st.burn) BRZ_lights(this); }); }
+      this.flare = Math.max(0, this.flare - dt * .8); if (ED.net !== 'client') { if (this.lit) GRID.each(this.x, this.y, 4, m => BRZ_sears(this, m)); else if (!(this.n = (this.n + 1) % 15)) { GRID.each(this.x, this.y, 5, m => { if (m.st.burn) BRZ_lights(this); }); if (ED.heroes.some(h => h.alive && h.st.burn && Math.hypot(h.x - this.x, h.y - this.y) < 10)) BRZ_lights(this); } }
       if (this.lit && Math.random() < dt * (2 + 20 * this.flare)) TRS_quiet(() => P.add({ kind: 'ember', x: this.x + TRS_r(-3, 3), y: this.y + TRS_r(-3, 3), z: 14, vx: TRS_r(-6, 6), vy: TRS_r(-6, 6), vz: TRS_r(18, 40), drag: .6, max: 1.1, color: '#ffa04a' })); },
     draw(r) { if (!this.lit || !r.visible(this.x, this.y, 0, 40, 40, 40)) return; r.decal(() => { r.groundDisc(this.x, this.y, 22, '#3c5468', .34); r.groundDisc(this.x, this.y, 30 + Math.sin(ED.t * 2) * 1.5, BRZ.red, .1 + .2 * this.flare); }, { emissive: .25 }); } };   // (the snow about it is gone to water)
 }

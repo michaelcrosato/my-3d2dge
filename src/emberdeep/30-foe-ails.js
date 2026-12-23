@@ -336,4 +336,4 @@ function AIL_arcFx(x0, y0, x1, y1) {
   sfxAt('zap', { x: x1, y: y1 }, { vol: .4 }); const sd = Math.round(x0 * 3 + y1); FX.visual(.22, (r, u) => { if (!r.visible(x1, y1, 0, 60, 60, 60) || u > .85) return; r.queue(x1, y1, 30, g => { const [a, b] = r.w(x0, y0, 14), [c, d] = r.w(x1, y1, 14); px.glow(g, 1); zig(g, a, b, c, d, '#ffe45a', 2, game.reduceMotion ? 0 : 5, sd); zig(g, a, b, c, d, '#ffffff', 1, game.reduceMotion ? 0 : 5, sd); }, { emissive: true, bias: 1 }); });
 }
 netFile({ makers: { AIL_arcFx: [() => AIL_arcFx, f => { AIL_arcFx = f; }] } });
-window.__edAil = { AIL, ailLeft, ailDazed, ailIce, ailWet, ailFalls, foeOpens, bag: AIL_bag, frame: AIL_frame, fear: (m, t, h) => SKS_fear(m, t, h), roar: m => heroRoared(m) };   // (the tests' and the films' hand in it)
+window.__edAil = { rebounds: (m, hit) => MON_rebounds(m, hit), AIL, ailLeft, ailDazed, ailIce, ailWet, ailFalls, foeOpens, bag: AIL_bag, frame: AIL_frame, fear: (m, t, h) => SKS_fear(m, t, h), roar: m => heroRoared(m) };   // (the tests' and the films' hand in it)

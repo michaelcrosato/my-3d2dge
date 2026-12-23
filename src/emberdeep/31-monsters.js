@@ -723,11 +723,13 @@ function MON_opens(m, hit) { if (MOV.off) return; foeOpens(m); sfxAt('hnd_guard_
 function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.cos(m.facing) * 2, y + Math.sin(m.facing) * 2, z]; }
 /** is this a heavy blow, that no guard holds: by its shove, or by its own word (heavy: the last of a chain, that shoves its foes less than that so that they stay within his reach, 25-skills-core.js) */
 const MON_heavy = hit => (hit.kb || 0) >= 200 || (!!hit.heavy && !MOV.off);
+/** can monster m's shield take anything now: not while it is stunned, in the ice, its guard flung open, or in the middle of a blow of its own. The host asks it before a blow is stopped, and every copy before it throws a blade back */
+const MON_shielded = m => !(m.stunT > 0 || m.MON_brokeT > 0 || m.openK > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active'));
 /** is this a blade that monster m's raised shield throws back: from in front, and too light to break the guard? By what every copy of a shared world knows of it (netEcho, 98-net.js) */
-const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && !m.act && MON_tag(hit, 'melee') && !MON_heavy(hit) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
+const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && MON_shielded(m) && MON_tag(hit, 'melee') && !MON_heavy(hit) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
 function MON_shieldBlock(hit, amt) {
   const m = this;
-  if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active')) return amt;
+  if (ED.mode === 'gallery' || !m.alive || !MON_shielded(m)) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area') || !MON_front(m, hit, 1.25)) return amt;
   const [sx, sy, sz] = MON_shieldPt(m), back = m.facing;
   if (MON_heavy(hit) || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands

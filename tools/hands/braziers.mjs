@@ -47,6 +47,7 @@ console.log('5. what a blow sends through it burns');
 console.log('6. whoever burns against one lights it');
 {
   const u = all.find(b => !b.lit && b !== t); if (u) { ED.foes.length = 0; const m = G.foe('husk', u.x + 8, u.y); G.put(h, u.x + 60, u.y, 0); await G.step(30); const before = u.lit; m.st.burn = { t: 3, p: 0, n: 1 }; const k = await G.until(() => { m.x = u.x + 8; m.y = u.y; return u.lit; }, 60); check(!before && k >= 0, 'a burning foe', [before, k]); }
+  const v = all.find(b => !b.lit && b !== t && b !== u && spot(b)); if (v) { ED.foes.length = 0; const [px, py] = spot(v, 9); G.put(h, px, py, 0); h.inv = 1e9; await G.step(30); const before = v.lit; h.st.burn = { t: 3, p: 0, n: 1 }; const k = await G.until(() => { h.x = px; h.y = py; return v.lit; }, 60); h.st = {}; check(!before && k >= 0, 'and a burning hero', [before, k]); }
 }
 console.log('7. its knob, and the moves off');
 {
