@@ -6,5 +6,5 @@ export default [
   Object.assign({ name: 'vow', about: 'a boon for this depth, on his knee', set: F => { clear(F); F.box = window.__edTreasure.altar(...at(F, 24), 'storm', F.a + Math.PI); }, press: [[.1, 'interact']], secs: 1.4, frames: 14 }, base),
   Object.assign({ name: 'fire', about: 'rest by a fire', set: F => { clear(F); F.h.hp = F.h.maxHp * .3; F.h.potions = 0; F.box = window.__edTreasure.fire(...at(F, 17)); }, press: [[.1, 'interact'], [1.7, 'go', -1, 0]], secs: 2.2, frames: 16 }, base),
   Object.assign({ name: 'ashes', about: 'a cold fire lit first', set: F => { clear(F); F.h.hp = F.h.maxHp * .3; F.h.potions = 0; F.box = window.__edTreasure.fire(...at(F, 17), false); }, press: [[.1, 'interact']], secs: 2.6, frames: 16 }, base),
-  Object.assign({ name: 'find', about: 'a great find held up', set: F => { clear(F); F.X.dealDamage; const T = window.__edTreasure, it = F.X.makeItem({ ilvl: 3, rarity: 4 }); F.at && 0; F.find = it; T.raise(F.h, it); }, press: [[.6, 'go', 1, 0], [1, 'go']], secs: 1.5, frames: 14 }, base)
+  Object.assign({ name: 'find', about: 'a great find held up', set: F => { clear(F); window.__edTreasure.raise(F.h, F.X.makeItem({ ilvl: 3, rarity: 4 })); }, press: [[.6, 'go', 1, 0], [1, 'go']], secs: 1.5, frames: 14 }, base)
 ];
