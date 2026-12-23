@@ -122,15 +122,15 @@ const LABS = <!-- @inline-raw src/labs.json -->;
 const PLAY = '{{HOME}}' === 'play';
 const LOCAL = location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname);
 const url = p => p.startsWith('dist/') ? (LOCAL ? '../' : '/') + p : LOCAL ? p + '.html' : '/' + p;
-const play = (page, add) => {   // (a file of dist/kits/ is the entry's page, a kit's tile, or what a link adds, a check's)
-  const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
+const play = (page, add) => {   // (a file of dist/kits/ is a kit's tile)
+  const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
   return k ? '?play=' + k[1] + tail(k[2]) : '?play=' + page + tail(add);
 };
 // the address's language (?lang=, as 52in1 passes it) goes on with every link, before its #part, as Emberdeep's PLAY
 // carries it (57-quarter.js QTR_withLang); none, none added
 const LANG = (/[?&]lang=([^&#]*)/.exec(location.search) || [])[1] || '';
 const withLang = h => { if (!LANG || /[?&]lang=/.test(h)) return h; const i = h.indexOf('#') < 0 ? h.length : h.indexOf('#'), q = h.slice(0, i); return q + (q.includes('?') ? '&' : '?') + 'lang=' + LANG + h.slice(i); };
-const target = (page, add) => withLang(PLAY ? play(page, add) : add.startsWith('dist/') ? url(add) : url(page) + add);
+const target = (page, add) => withLang(PLAY ? play(page, add) : url(page) + add);
 // and so does a route the build writes into the intro (the play file's Play Emberdeep: tools/build.mjs, INTRO)
 for (const a of document.querySelectorAll('.intro a[href^="?"]')) a.setAttribute('href', withLang(a.getAttribute('href')));
 // the Mocap Lab's CMU library (examples/cmu-lib, 68 MB, loaded as it is picked) isn't in the play file
@@ -158,7 +158,6 @@ for (const S of LABS.sections) {
     if (L.deviates) { const d = el('p', 'dev', '', card); el('b', '', 'Deviates: ', d); d.append(L.deviates); }   // what a prototype does its own way, in a line
     if (temp && L.question) { const det = el('details', '', '', card); el('summary', '', 'What it is', det); el('p', '', L.what, det); }
     else el('p', '', L.what, card);
-    if (L.look) { const d = el('p', 'q', '', card); el('b', '', 'Look for: ', d); d.append(L.look); }   // a check's question (the To check section)
     if (L.next) { const d = el('p', 'dev', '', card); el('b', '', 'Led to: ', d); d.append(titleOf(L.next)); }
     const links = (L.links || []).filter(([, add]) => carried(add));
     if (links.length) { const row = el('div', 'links', '', card); for (const [label, add] of links) el('a', '', label, row).href = target(L.page, add); }

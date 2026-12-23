@@ -793,7 +793,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A theme gets them from its `SCENES` entry there (`scenes`: each `{ w, edge, parts: [[id, u, v, o]] }`; `scatter`).
 - **The Lantern Quarter** (56-town.js; D136, `git show c90d6af:docs/HANDOFF-MUSEUM.md`): Emberhold is 64 x 40 cells.
   Past the old town's 48, where its east wall stood, the archway's two gate pillars span a lane of setts that climbs, lamp after lamp, from the well's path to a square on the north edge:
-  the Hall of the Road and the Workshop, the Notice Board between their doors.
+  the Hall of the Road and the Workshop.
   The town's people keep their rounds in the old 48 x 40.
   The town's `L.quarter` says where each piece lies; `TOWN.kit` lends the town's painters, shapes, lights and sounds to the rooms.
 - **The houses you walk into** (57-quarter.js; D135): a house is the town scene with another map.
@@ -825,22 +825,17 @@ A part plays and tells these, and makes none of its own while one here says it. 
   a Temporary prototype a scaffold with its question (`QTR_WS.spare`).
   Stations are pieces on the floor (`plinth: false`), drawn at the thing's level.
   Every other kit is folded into its kind's station (D133; the 3D shooter at the door): its panel opens at its host's by `#at/<key>` only.
-  The Notice Board stands before the door: USE (Read) opens the `inbox` panel, the notes to check in pages, each opening its note's panel:
-  PLAY (it marks the note tried), its links, Mark tried or untried, Copy a note (the note's title, the build, its route;
-  where the clipboard refuses, and in a recorded session, the `copybox` window with the text selected), All notes.
-  The tried marks are the hall's (D129: `front:tried`, an FNV-1a hash of the note's words and route with the version it was tried on), so marks set in the hall show here.
-  The Board, outside too, glows amber while a note is left to try (`TOWN.notesLeft`).
 - **The play file's home** (D139; `tools/play.mjs`): at the play file's root Emberdeep's page is written over the root as a pick is, its title the first paint, the address's hash kept (every route above works there;
-  at the root `#check` and `#list` are the list's own, so the inbox's address there is `#board`).
+  at the root `#list` and a section's id, such as `#kits`, are the list's own).
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);
-  there the title adds Every page and To check, and Settings' Every page opens `?list`.
+  there Settings' Every page opens `?list`.
   A boot that fails (no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the page's visible time, or no step of the game in 3 s after it) falls back to the list.
   Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251); the engine, its first part, has run by then (`__play.first`).
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows.
-  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words,
-  the panel's and the inbox's words and buttons, Copy a note's box, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
-  the entries themselves stay English, since a note's tried mark hashes its words).
+  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors, the plates, the uses' prompts and touch words,
+  the panel's words and buttons, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
+  the entries themselves stay English).
   A new word in the quarter is a new line in that file (quarter-test's group 7 fails on one the code reads that the file lacks, or one drawn in English under `?lang=en-XA`).
   The play file's head carries the block and the boot puts it, with any translations beside it (a `game-translations` block, made by hand: 52in1 translates nothing, D253), into Emberdeep's page:
   a translation of any of Emberdeep's lines shows there, listed in the head or not.
@@ -1727,7 +1722,6 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
 - **Title**: Continue, New game, Character (each character's own save; play as, view in the gallery), Proving Grounds, Play together (the lobby:
   two to four players on this device), Gallery, Settings, Language (when the page has two languages or more and the address names none:
   each in its own language, a choice kept under `lang:<the page>` starts the game again in it; 90-scenes.js), Full screen (on a touch screen);
-  in the play file, whose home it is (D139), while a note waits, To check · n left (the Notice Board's inbox) under the Gallery;
   the list of every page is not on the title but in Settings (Keys & help, Every page ↗) and in town (D259).
   The Gallery's last two reels open the playground and every captured clip (Core features, above).
   Left alone for 10 s it plays the attract mode's clips in order; any input comes back (Scenes and the attract mode, above).
@@ -1805,10 +1799,10 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   - *Help*: every key or button of the device in use as bound now, where to change what, the build, the labs.
 - **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door;
   inside, Leave, or walk out). In the Hall of the Road each exhibit's panel (View: PLAY, its links) and Wren (Talk: the road's story); past five on the road, the annex (Enter at its arch).
-  In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
-- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
-  a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
-  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
+  In the Workshop each station's panel (View).
+- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#at/<key>` (an exhibit, a station
+  or a folded kit, its panel open: `#at/line/emberwell`), `#<page id>` (a page's way home:
+  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#wing/road` the museum,
   the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).

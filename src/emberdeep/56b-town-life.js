@@ -68,7 +68,7 @@ BUS.on('feel', ({ h, id }) => TWL_answer(h, id), 'global');
 
 /* ---------- 3. seats ---------- */
 /** the town's seats: [x, y, how high, the way one faces on it]. Of a bench two, but Pip's by the well */
-const TWL_SEATS = [[325.6, 396.4, 5.95, Math.PI / 4], [334.4, 387.6, 5.95, Math.PI / 4], [457.6, 266.4, 5.95, Math.PI / 4], [466.4, 257.6, 5.95, Math.PI / 4], [452, 402, 5.95, Math.PI / 4 + .3], [748, 172, 5.95, Math.PI / 2], [760, 172, 5.95, Math.PI / 2],
+const TWL_SEATS = [[325.6, 396.4, 5.95, Math.PI / 4], [334.4, 387.6, 5.95, Math.PI / 4], [457.6, 266.4, 5.95, Math.PI / 4], [466.4, 257.6, 5.95, Math.PI / 4], [452, 402, 5.95, Math.PI / 4 + .3], [866, 142, 5.95, Math.PI / 2], [878, 142, 5.95, Math.PI / 2],
   [66, 156, 5.7, .6], [90, 172, 5.7, 2.6], [70, 178, 5.7, -.4], [196, 142, 5.7, 2.5], [164.5, 188, 5.7, .12], [181, 175, 5.7, 1.75]];
 /** is somebody on it, or on his way to it */
 const TWL_taken = (L0, s) => !!s.by || L0.npcs.some(n => n.place && n.place.seat[0] === s.x && n.place.seat[1] === s.y) || L0.npcs.some(n => (n.seat || n.supper || (n.pip && n.pip.st === 'rest')) && Math.hypot(n.x - s.x, n.y - s.y) < (n.seat ? 9 : 26));

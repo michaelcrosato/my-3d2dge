@@ -23,9 +23,9 @@
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
 //      file; a clone's index.html from disk on the play file, even under a folder named game; the play file's retired 2D
 //      edition (?play=2d#shooter/horizontal, D274) on the shooter's kit
-//  11. Emberdeep's Copy a note at the play file's root (the first To check note's #at/ address), recorded where the clipboard refuses
-//      (its box, closed by Escape: the dialog's own cancel, recorded at it; then the note's panel by Escape), replays
-//      where it would take the text: in a session the box shows either way, so the replay closes the same things
+//  11. Emberdeep's Copy tuning (Settings, Combat) from the town at the play file's root, recorded where the clipboard refuses
+//      (its box, put away by its Done; then Settings by Escape: the dialog's own cancel, recorded at it), replays where it
+//      would take the text: in a session the box shows either way, so the replay closes the same things
 //  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#emberdeep), Emberdeep's panel opened
 //      by USE, its focus moved, closed by Escape, a walk past the other exhibits while Wren tours and the dioramas run
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
@@ -35,7 +35,6 @@ import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { slug } from './lines.mjs';
 
 const out = resolve('check-output/replay-test'); mkdirSync(out, { recursive: true });
 const failures = [], fail = m => { failures.push(m); console.log('  FAIL ' + m); };
@@ -240,31 +239,33 @@ console.log('10. the play file\'s home, Emberdeep: its title, NEW GAME, the fall
   }
 }
 
-console.log('11. Emberdeep\'s Copy a note at the play file\'s root, recorded where the clipboard refuses, replayed where it would take the text');
+console.log('11. Emberdeep\'s Copy tuning at the play file\'s root, recorded where the clipboard refuses, replayed where it would take the text');
 {
-  // a note's panel at its address, Copy a note (the clipboard refusing, as in a frame without clipboard-write), then
-  // Escape (in the box: the dialog's cancel, recorded at it) and Escape again (the note's panel): the replay's browser
-  // would take the text, but in a session the box shows either way (57-quarter.js QTR_copy), so the same Escape closes
-  // the same thing
-  const PROBE11 = '[__ed.UI.stack.map(s => s.id).join(), !!(document.getElementById("ed-copy") || {}).open, __ed.ED.hero.x, __ed.ED.hero.y, My3D2dge.session.frame]';
+  // the pause menu's Settings, its Combat page, Copy tuning (the clipboard refusing, as in a frame without
+  // clipboard-write), the box's Done, Escape (in Settings: the dialog's cancel, recorded at it) and Escape again (the
+  // pause menu): the replay's browser would take the text, but in a session the box shows either way (62-developer.js
+  // devCopy), so the same presses close the same things, and the walk after them is a walk
+  const PROBE11 = '[__ed.UI.stack.map(s => s.id).join(), document.querySelectorAll("dialog[open], .ed-dev-box").length, __ed.ED.hero.x, __ed.ED.hero.y, My3D2dge.session.frame]';
   const REFUSE = `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));`;
   let seen = null;
-  const C = JSON.parse(readFileSync('src/labs.json', 'utf8')).sections.find(S => S.id === 'check').entries[0], note = 'check/' + slug(C.key || C.title);   // (the list's first note: build.mjs keys it so)
-  const copy = await record('quarter-copy', 'index.html?record=1#at/' + note, { viewport: { width: 960, height: 540 } }, async p => {
-    const on = f => p.waitForFunction(f, null, { timeout: 10000 }).then(() => true, () => false);
-    await on(() => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit'); await p.waitForTimeout(500);
-    const n = await p.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).indexOf('COPY A NOTE'));
+  const copy = await record('copy-tuning', 'index.html?record=1#town', { viewport: { width: 960, height: 540 } }, async p => {
+    const on = f => p.waitForFunction(f, null, { timeout: 10000 }).then(() => true, () => false), top = () => p.evaluate(() => __ed.UI.top() && __ed.UI.top().id);
+    await on(() => window.__ed && __ed.ED.mode === 'town' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.t > 1); await p.waitForTimeout(500);
+    const from = await p.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
+    await p.keyboard.press('Escape'); await on(() => __ed.UI.top() && __ed.UI.top().id === 'pause' && __ed.UI.hot.some(r => r.label === 'SETTINGS')); await p.waitForTimeout(200);
+    const n = await p.evaluate(() => __ed.UI.hot.map(r => r.label).filter((l, i, a) => l && a.indexOf(l) === i).indexOf('SETTINGS') - __ed.UI.hot.map(r => r.label).filter((l, i, a) => l && a.indexOf(l) === i).indexOf('RESUME'));
     for (let i = 0; i < n; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(120); }
-    await p.keyboard.press('Enter');
-    const box = await on(() => !!(document.getElementById('ed-copy') || {}).open); await p.waitForTimeout(300);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    const panel = await p.evaluate(() => __ed.UI.top() && __ed.UI.top().id);
+    await p.keyboard.press('Enter'); await p.getByRole('tab', { name: 'Combat', exact: true }).click(); await p.waitForTimeout(200);
+    await p.getByRole('button', { name: 'Copy tuning', exact: true }).click();
+    const box = await on(() => { const t = document.querySelector('.ed-dev-box textarea'); return !!t && /emberdeepTuning/.test(t.value) && t.selectionStart === 0 && t.selectionEnd === t.value.length; }); await p.waitForTimeout(300);
+    await p.getByRole('button', { name: 'Done', exact: true }).click(); const gone = await on(() => !document.querySelector('.ed-dev-box')); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300); const under = await top();
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     for (const [k, ms] of [['KeyD', 400], ['KeyS', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
-    seen = { n, box, panel, end: await p.evaluate(() => __ed.UI.stack.length) };
+    seen = { n, box, gone, under, end: await p.evaluate(() => __ed.UI.stack.length), went: await p.evaluate(([x, y]) => Math.round(Math.hypot(__ed.ED.hero.x - x, __ed.ED.hero.y - y)), from) };
   }, PROBE11, REFUSE);
-  if (!seen || seen.n < 1 || !seen.box || seen.panel !== 'exhibit' || seen.end !== 0) fail('quarter-copy: the recording did not show the box, close it, then the note\'s panel: ' + JSON.stringify(seen));
-  check('quarter-copy', copy, PROBE11);
+  if (!seen || seen.n < 1 || !seen.box || !seen.gone || seen.under !== 'pause' || seen.end !== 0 || seen.went < 10) fail('copy-tuning: the recording did not show the box, put it away, close Settings, then the pause menu, and walk: ' + JSON.stringify(seen));
+  check('copy-tuning', copy, PROBE11);
 }
 
 console.log('12. the museum: Emberdeep\'s panel by USE, its focus, Escape, a walk while Wren tours and the dioramas run');

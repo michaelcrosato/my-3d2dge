@@ -156,22 +156,22 @@ const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash
 // exhibits, the Workshop's stations), a JSON block (id labs-data): every section (id, title, short, about, empty, line)
 // and entry: key (its place's and the labs.* lines': <section>/<slug>, as the hall's stations were keyed), slug, pid (the play file's page id its
 // address opens: a lab's own, a kit's its name, shooter or 3d-action), route (that address as the play file's route,
-// ?play=shooter#shooter/horizontal, the same in every copy: what the Workshop chooses its stations by and a note's tried
-// mark hashes, as the hall did), its words, href (its address from examples/, as the Labs page writes it there: the
-// page's file, a kit's under ../dist/kits/) and links [[label, href, slug]]. An entry of history (history: true, a page
-// retired) has none of pid, route and href, and no links: the hall keeps its plaque, with no PLAY. In the play file,
-// whose pages' links become its routes (tools/play.mjs prepare), each href is the list's own anchor there
+// ?play=emberdeep#playground, the same in every copy: what the Workshop chooses its stations by), its words, href (its
+// address from examples/, as the Labs page writes it there: the page's file, a kit's under ../dist/kits/) and links
+// [[label, href, slug]]. An entry of history (history: true, a page retired) has none of pid, route and href, and no
+// links: the hall keeps its plaque, with no PLAY. In the play file, whose pages' links become its routes (tools/play.mjs
+// prepare), each href is the list's own anchor there
 const KIT_PAGE = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/, playTail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
 const LABS_PID = page => { const k = KIT_PAGE.exec(page); return k ? k[1] : page; };
-const labsHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
+const labsHref = (page, add = '') => (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
 /** an address as the play file's route: the Labs page's own rule in the play file (src/labs.template.html play) */
-const labsRoute = (page, add = '') => { const k = KIT_PAGE.exec(add.startsWith('dist/') ? add : page + add); return k ? '?play=' + k[1] + playTail(k[2]) : '?play=' + page + playTail(add); };
+const labsRoute = (page, add = '') => { const k = KIT_PAGE.exec(page + add); return k ? '?play=' + k[1] + playTail(k[2]) : '?play=' + page + playTail(add); };
 function labsData() {
   const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), keep = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const data = { sections: LABS.sections.map(S => keep({ id: S.id, title: S.title, short: S.short, about: S.about, empty: S.empty, line: S.line ? true : undefined,
     entries: S.entries.map(L => { const sl = slug(L.key || L.title), page = L.history ? null : L.page;
       if (!L.history && !page) throw new Error('src/labs.json: ' + S.id + '/' + sl + ' names no page (a page retired is history: true)');
-      return keep({ key: S.id + '/' + sl, slug: sl, pid: page ? LABS_PID(page) : null, route: page ? labsRoute(page, L.at || '') : undefined, title: L.title, made: L.made, what: L.what, question: L.question, look: L.look, deviates: L.deviates,
+      return keep({ key: S.id + '/' + sl, slug: sl, pid: page ? LABS_PID(page) : null, route: page ? labsRoute(page, L.at || '') : undefined, title: L.title, made: L.made, what: L.what, question: L.question, deviates: L.deviates,
         added: L.added, next: L.next, history: L.history ? true : undefined, href: page ? labsHref(page, L.at || '') : undefined, links: page ? (L.links || []).map(([label, add]) => [label, labsHref(page, add), slug(label)]) : [] }); }) })) };
   const j = v => JSON.stringify(v).replace(/</g, '\\u003c'), rows = data.sections.map(({ entries, ...S }) => j(S).slice(0, -1) + ',"entries":[' + entries.map(e => '\n' + j(e)).join(',') + ']}');   // (an entry a line)
   return `<script type="application/json" id="labs-data">\n{"sections":[\n${rows.join(',\n')}\n]}\n</script>`;

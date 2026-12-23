@@ -7,7 +7,7 @@
  * tower, the tavern terrace; a low wall, lamps, a well, trees, gardens and a chicken coop along the front.
  * The Lantern Quarter (D136): where the old east wall stood, an archway of two gate pillars over a cobbled lane that
  * climbs, lamp after lamp, to a square on the north edge and the two houses you walk into, the Hall of the Road and the
- * Workshop, the Notice Board between their doors (inside them: 57-quarter.js).
+ * Workshop (inside them: 57-quarter.js).
  * Its people are def('npcs', ...) with update(n, dt, rs) built on a small STEP MACHINE (walk somewhere, face
  * something, rig fields, hand targets solved with IK, held items painted from the real joints, sounds and
  * particles on cue), a GREETING layer (turn, wave, smile, a bubble, then back to work) and a TALK layer (gestures
@@ -16,7 +16,7 @@
  * furnished with: 57-quarter.js) and def('npcs', ...) are the only ways out.
  * Its words are lines (56-town.lines.json; DESIGN.md, Words): a townsperson's town.<id>.<field> (name, title, intro,
  * line_n its talk, hi_n and bye_n its bubbles, and a line its extra says with the hero's numbers), the town's own
- * town.*; the signs over the quarter's doors and the Board's, and ENTER at them, are the quarter's (quarter.*, read with
+ * town.*; the signs over the quarter's doors, and ENTER at them, are the quarter's (quarter.*, read with
  * E.t('quarter.<id>'), as the quarter's words test finds them in this file). The names painted on the art (EMBERHOLD by
  * the road, COBB on his signpost) stay as written.
  * ============================================================================= */
@@ -1967,7 +1967,7 @@ function dressOutskirts(Lv) {
   for (let i = 0; i < 11; i++) pineAt(Lv, OMW + 96 + hs(i, 24) * 70, 30 + i * 56 + hs(i, 25) * 26, 1.4 + hs(i, 26) * .7, i % 3 ? '#1e3c34' : '#24463a');
   for (const [x, y] of [[180, 668], [470, 676], [690, 700], [OMW + 44, 520], [OMW + 68, 300], [OMW + 32, 160]]) add(bushThing(x, y, 1, '#2e5236', null));
 }
-/* ---------- the Lantern Quarter's pieces: the archway's span, the Notice Board, a sign over each door, flower boxes ---------- */
+/* ---------- the Lantern Quarter's pieces: the archway's span, a sign over each door, flower boxes ---------- */
 /** the archway's span: a segmental arch of dressed voussoirs from pillar to pillar (springing a little under their tops),
  *  the keystone proud and pale. Each voussoir is queued where it stands, so whoever walks under it is drawn in its
  *  place, and drawn as a solid (its faces toward the camera, each shaded by its normal), so it reads in every view */
@@ -1991,45 +1991,6 @@ function archThing() {
           else if (n[2] > 0) line3(r, g, q[0], q[1], c.deep);                                // (on its back, the joint)
         }
       }, { bias: .004 });
-    } };
-}
-/** the Notice Board in the square: a board on two posts under a little shingled roof, papers pinned to it and NOTICES on
- *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
- *  notes: M3) */
-const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
-/** the Notice Board: posts, a cork board of pinned papers under a little roof, NOTICES under its eaves; while a note of the
- *  list is left to try (TOWN.notesLeft: 57-quarter.js) its papers glow amber, breathing, and light the ground before it */
-function boardThing(x, y) {
-  return { kind: 'board', x, y, r: 0, keep: true,
-    draw(r) {
-      if (!r.visible(x, y, 0, 60, 80, 50)) return;
-      const left = TOWN.notesLeft ? TOWN.notesLeft() : 0, k = left ? .6 + .4 * Math.sin(game.time * 2.4) : 0;
-      if (left) glowAt(r, x, y + 1, 14, 26, .7 + .4 * k, '#ffa830');
-      r.queue(x, y, 0, g => {
-        const W = 11, z0 = 4, z1 = 21, wood = E.tones('#6a4428'), cork = E.tones('#8a6440'), P = (u, z, out = 0) => [x + u, y + .6 + out, z], front = faces(r, 0, 1);
-        for (const k of [-W - 1.2, W + 1.2]) obox(r, g, x + k, y, 0, 29, 1.2, 1.2, 0, wood.lt, wood.base, { grain: 3 });   // the posts
-        quad(r, g, [P(-W - .4, z0 - 1), P(W + .4, z0 - 1), P(W + .4, z1 + 4.6), P(-W - .4, z1 + 4.6)], wood.deep);         // the frame
-        quad(r, g, [P(-W, z0), P(W, z0), P(W, z1), P(-W, z1)], front ? cork.base : wood.sh);                                 // the board
-        if (front) {
-          for (let k = 1; k < 4; k++) line3(r, g, P(-W, z0 + k * 4.2, .05), P(W, z0 + k * 4.2, .05), cork.sh);   // its boards' seams
-          quad(r, g, [P(-W, z1 + .8), P(W, z1 + .8), P(W, z1 + 4), P(-W, z1 + 4)], wood.base); line3(r, g, P(-W, z1 + 4, .05), P(W, z1 + 4, .05), wood.lt);   // the header rail
-          for (const [u, z, hw, hh, c, tl] of BOARD_PAPERS) {   // each paper a little askew, a red pin at its top, its lines of writing
-            const a = [u - hw + tl * hh, z - hh], b = [u + hw + tl * hh, z - hh], cc = [u + hw - tl * hh, z + hh], d = [u - hw - tl * hh, z + hh];
-            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], left ? E.mix(c, '#ffaa38', .45 + .3 * k) : c);   // (amber while a note waits)
-            for (let l = 1; l < hh * 1.3; l++) line3(r, g, P(u - hw * .7, z + hh - l * 1.5, .25), P(u + hw * (.2 + hs(u * 9, l) * .5), z + hh - l * 1.5, .25), '#8a7a68');
-            const pq = W3(r, P(u - tl * hh, z + hh - .6, .4)); px.dot(g, pq[0], pq[1], '#d83a3a');
-          }
-        }
-        const rt = E.tones('#5a3426'), roof = (s) => [P(-W - 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 11, 0), P(-W - 3, z1 + 11, 0)];   // the little roof: two pitches of shingles, clear of the header
-        quad(r, g, roof(-1), rt.sh); quad(r, g, roof(1), rt.base);
-        for (let k = 1; k < 3; k++) line3(r, g, P(-W - 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), P(W + 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), rt.deep);
-        line3(r, g, P(-W - 3, z1 + 11.1, 0), P(W + 3, z1 + 11.1, 0), rt.lt, zw(r));
-        if (front) {   // NOTICES on a little board nailed under the eaves (the town's sign style: square to the screen, the lettering the tiny font)
-          const tf = { align: 'center', font: 'tiny', outline: false }, NT = CAPS(E.t('quarter.sign.notices')), tw = E.font.width(NT, tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
-          px.rect(g, hq[0] - hw - 1, top - 1, hw * 2 + 2, 9, '#2a1a10'); px.rect(g, hq[0] - hw, top, hw * 2, 7, '#6a4428'); px.rect(g, hq[0] - hw, top, hw * 2, 1, '#8a5e38');
-          E.font.text(g, NT, Math.round(hq[0]), top + 1, '#f0d890', tf);
-        }
-      });
     } };
 }
 /** a board hung over a door on an iron bracket out of the wall, swinging a little: the house's name lettered on it in
@@ -2139,14 +2100,13 @@ function dressDetails(Lv, add) {
   for (const [x, y] of [[534, 700], [548, 709], [561, 699], [544, 692]]) put(D + 'crop-pumpkin', x, y, .5);
   put('cart', 458, 702, 1, 10, { facing: 1.2 });
 }
-/** the Lantern Quarter: the archway and a lamp either side, lamps up the lane, the square (the Notice Board between the
- *  doors, its lamps, a bench, flower boxes, a lantern and a named board over each door), the doors themselves (a town's
- *  uses: ENTER), and the quarter's green. Every piece clear of the lane, the doors' steps and the old town's rounds */
+/** the Lantern Quarter: the archway and a lamp either side, lamps up the lane, the square (its lamps, a bench, flower
+ *  boxes, a lantern and a named board over each door), the doors themselves (a town's uses: ENTER), and the quarter's
+ *  green. Every piece clear of the lane, the doors' steps and the old town's rounds */
 function dressQuarter(Lv, add, prop) {
   add(archThing());
-  for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and by the Board (clear of the camera's line to it)
-  add(boardThing(870, 146)); for (const k of [-12.2, 12.2]) add({ kind: 'boardPost', x: 870 + k, y: 146, r: 1.6, solid: true, keep: true });   // (its posts: what a body bumps)
-  add(bench(754, 172, 0));
+  for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and between the two doors
+  add(bench(872, 142, 0));   // between those two lamps, its back to the gap between the houses (its two seats: 56b-town-life.js)
   for (const Hs of HOUSES) if (Hs.room) {
     const D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 6), museum = Hs.id === 'museum';   // (its use: at the step, within a pace)
     add(piece('sign', D.at, Hs.Y1 + 1.5, 0, (r, g) => nameSign(r, g, Hs, museum ? '#2c3e62' : '#6a3a22')));
@@ -2178,9 +2138,9 @@ function signBoard(r, g, x, y, z, f, icon) {
 }
 TOWN.build = buildTown;
 /* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
- * houses by id (a room's door and size follow its house's), its people's step machine (npc: a townsperson's def;
- * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
+ * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
-  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
+  npc: townNPC, person: townsfolk, cue, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
 }
