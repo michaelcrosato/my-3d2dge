@@ -309,7 +309,8 @@ A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'br
 - **The blade driven in** (`HNA_drive(h, D)`: one action for all three, tapped or held up while it gathers).
   - A rune circle (`runes`): whoever is in it or at its rim is on his knees from the press on (the foe act `bound`), and a third of a second later thrown off it. The circle is spent (`w.spent`, seconds) and gives nobody anything until its light has gone round it once.
   - A nest (`nests`) bursts if it gapes, its brood with it; shut it takes a heavy blow. A charged pylon (`pylons`) gives up all it has through the floor, and each charged one it is linked to after it.
-- **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on.
+- **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on
+  (where a fire stands by the way he sets out on: `HNA_firstFire`).
   It is no action: he runs, rolls, strikes and casts with it (`h.HNA_l`, the row `light` of his left arm). Its light is a light like any other, so what comes into it is Exposed where the dark says so.
   A tap sets it down, held and let go it is thrown and burns where it breaks; a heavy blow knocks it from him. What a flame touches is lit: a cold lantern, a keg, a web, and any thing with a `kindle(h)` of its own.
 - **The gust ridden**: `HNA_gale(h, angle, push)` says whether a roll may be a ride and where to, `HNA_ride(h, plan)` rides it; a row of the dodges' table where the game has one, else begun by the roll itself.

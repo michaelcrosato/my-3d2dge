@@ -53,7 +53,7 @@ function HNA_stand(h, x, y, reach = HNA_DRIVE.reach) {
 function HNA_drive(h, D) {
   const K = HNA_DRIVE, L0 = ED.L, x0 = h.x, y0 = h.y, z0 = h.z || 0, [X, Y, face] = HNA_stand(h, D.x, D.y, D.reach), top = D.z || 0, off = K.gather + K.leap; let part = 'leap', t = 0, k = 0, struck = false;
   const word = s => ({ hnaDrive: clamp(s / HNA_ALL, .001, .999) }), fall = high => { const u = clamp(t / K.down, 0, 1); act.z = top + (high - top) * (1 - u * u); };
-  const act = startAction(h, { name: 'HNA_drive' /* not words */, atUse: D.u, k: 0, D, cancel: true, placed: true, quiet: true, moveK: 0, face, z: z0, holds: [], rig: word(.001),
+  const act = startAction(h, { name: 'HNA_drive' /* not words */, atUse: D.u, k: 0, D, cancel: true, placed: true, quiet: true, moveK: 0, face, z: z0, holds: [], rig: word(.001), use: () => (struck || !D.u ? null : HND_line(h, D.u)),   // (the button stays under a finger that keeps it down)
     update(dt) {
       this.t += dt; t += dt; HNA_still(h); if (ED.L !== L0) return false;
       if (part === 'leap') {   // (up and over to it in one spring)
@@ -460,14 +460,21 @@ def('leftArm', 'light', { rank: 30, rate: [14, 7], state: HNA_lampRig, want: (h,
 }
 
 /* ---- where they are to be had ---- */
-/** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use */
+/** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use, and is offered while he draws it back as well (or a touch screen's button would go from under the finger) */
 const HNA_lightUse = t => ({ thing: t, sight: false, fight: true, get rank() { return t.st === 1 ? -1 : 0; },
-  near(h, more) { if (t.st === 1) return t.by === h && t.grab <= 0 ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more ? Math.max(0, d) : null; },
-  can: h => (t.st === 1 ? t.by === h && t.cock < 0 : HNA_isLit(t) && !h.HNA_l && !(h.act && !h.act.free && h.act.holds)),
+  near(h, more) { if (t.st === 1) return t.by === h ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more ? Math.max(0, d) : null; },
+  can: h => (t.st === 1 ? t.by === h : HNA_isLit(t) && !h.HNA_l && !(h.act && !h.act.free && h.act.holds)),
   text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st === 1 ? 'light.verb.throw' : 'light.verb.take'),
-  press(h) { if (t.st !== 1) return HNA_takes(h, t); t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
+  press(h) { if (t.st !== 1) return HNA_takes(h, t); if (t.cock >= 0) return false; t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
 def('placers', 'lanterns', { place(L0) { for (const p of L0.things.filter(q => q.kind === 'MKB_lantern' && !q.dead)) { const t = addThing(L0, HNA_light('lantern', p, 17)); p.HNA_l = t; addUse(L0, HNA_lightUse(t)); } } });
-def('placers', 'brands', { proving: true, place(L0) { for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
+/** the first depth has a fire by the way he sets out on, some six to ten cells from where he starts, unless one stands there already: a brand is met in the first half minute, and not looked for */
+function HNA_firstFire(L0) {
+  const th = L0.theme || {}, kind = th.torch || 'brazier', color = th.light || '#ff9a4a'; if (L0.depth !== 1 || !L0.exit || HNA_FIRES[kind] === undefined || !HNA_warm(color)) return; const F = new E.FlowField(L0.map), way = []; F.update(L0.exit.x, L0.exit.y);
+  for (let x = L0.start.x, y = L0.start.y, k = 0; k < 26; k++) { const q = F.dir(x, y, L0.exit.x, L0.exit.y); if (!q[0] && !q[1]) break; x += q[0] * 6; y += q[1] * 6; way.push([x, y, q]); } if (way.length < 18 || L0.torches.some(b => way.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 34))) return;
+  const free = (x, y) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => botWalkable(L0, x + Math.cos(k * TAU / 8) * 13, y + Math.sin(k * TAU / 8) * 13)) && !L0.map.floorAt(x, y) && !L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 14) && !L0.props.some(p => !((p.z || 0) > 0) && !p.hidden && Math.hypot(p.x - x, p.y - y) < 13);
+  for (const [x, y, q] of way.slice(15)) for (const off of [20, 24, 28]) for (const s of [1, -1]) { const X = Math.round(x - q[1] * off * s), Y = Math.round(y + q[0] * off * s); if (Math.hypot(X - L0.start.x, Y - L0.start.y) > 78 && free(X, Y) && L0.map.los(x, y, X, Y)) { L0.torches.push({ x: X, y: Y, t: 3, kind, color, r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); return; } }
+}
+def('placers', 'brands', { proving: true, place(L0) { HNA_firstFire(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
 BUS.on('step', e => { for (const h of ED.heroes) { if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
 
@@ -515,15 +522,14 @@ E.gesture('hnaRide', { word: v => ({ beat: 'glide', u: +v % 1, all: 1 }), rank: 
 def('moves', 'gust_ride', { word: 'hnaRide', state: { hnaRide: .5, z: 20 }, vs: { z: 20 }, secs: .4, rate: [12, 10], rank: 5, gives: 'all', much: () => 1, like: { air: true, flail: true },
   codex: (x, t) => ({ z: 19 + .8 * Math.sin(t * 9), at: [2, 0], tilt: [1.05, .1 * Math.sin(t * 6)], shut: -.45, wide: 1.5, L: [2, 15 + Math.sin(t * 9), 22], R: [2, 15 - Math.sin(t * 9), 22], quill: [-.8, .5, .1], palm: [.2, 0, .98], nod: -.5, halo: [6, 9, .4], leaves: [9 + 2 * Math.sin(t * 11), 8, 4], quick: 3 }),
   dan: (x, t) => ({ z: 14, at: [1, 0], tilt: [1.15, .1 * Math.sin(t * 6)], L: [3, 13 + Math.sin(t * 8), 18, 10, 85], R: [3, 13 - Math.sin(t * 8), 18, 10, 85], footL: [-9, 4, 12], footR: [-11, 4, 10], nod: -.5, jaw: .8, tail: [10, 0, 1.4 * Math.sin(t * 7)] }) });
-/** the cape in the wind: a sail while he rides it; and as a gust blows through where he stands it lifts and points the way: what a roll that way would do */
+/** the cape in the wind: a sail between his hands while he rides it; and wherever he stands in a gust that would carry him it fills and lifts to either side of him: what a roll that way would do */
 const HNA_SAIL = new WeakMap();   // (a figure -> its cape as it was)
 function HNA_capes(dt) {
   for (const h of ED.heroes) {
-    const g = h.rig; if (!HNA_man(h) || !g.o.cape || !g.capeL) continue; const rides = !!(h.rigState && h.rigState.hnaRide) && (h.z || 0) > 2, was = HNA_SAIL.get(g);
-    if (rides && !was) { HNA_SAIL.set(g, g.o.cape); g.o.cape = Object.assign({}, g.o.cape, { width: 15, seg: 3.1 }); } else if (!rides && was) { g.o.cape = was; HNA_SAIL.delete(g); }
-    if (rides) { const J = g.J, c = Math.cos(g.facing), n = Math.sin(g.facing), z = g.o.size; for (const [ch, s] of [[g.capeL, -1], [g.capeR, 1]]) { const H = s < 0 ? J.handL : J.handR, S = s < 0 ? J.shL : J.shR; for (let i = 1; i < ch.length; i++) { const q = ch[i], u = i / (ch.length - 1), p = [S[0] + (H[0] - S[0]) * u * .8 - 7 * u, S[1] + (H[1] - S[1]) * u * .85, S[2] + (H[2] - S[2]) * u + (.9 * Math.sin(game.time * 17 + i * 1.4 + s) + 1.5) * u]; HNA_pull(q, g.x + (p[0] * c - p[1] * n) * z, g.y + (p[0] * n + p[1] * c) * z, g.z + p[2] * z, .8); } } continue; }
-    if (MOV.off || h.act || h.dodgeT > 0 || (h.z || 0) > 2) continue; const w = HNA_laneOf(h); if (!w || w.ln.gust < HNA_R.gust) continue; const k = clamp((w.ln.gust - HNA_R.gust) * 2.4, 0, 1) * .5, d = w.ln.dir;
-    for (const ch of [g.capeL, g.capeR]) for (let i = 1; i < ch.length; i++) HNA_pull(ch[i], ch[0].x + d[0] * i * 2.4, ch[0].y + d[1] * i * 2.4, ch[0].z - i * .35 + Math.sin(game.time * 15 + i * 1.2) * i * .28, k);
+    const g = h.rig; if (!HNA_man(h) || !g.o.cape || !g.capeL) continue; const rides = !!(h.rigState && h.rigState.hnaRide) && (h.z || 0) > 2, w = rides || MOV.off || h.act || h.dodgeT > 0 || (h.z || 0) > 2 ? null : HNA_laneOf(h), was = HNA_SAIL.get(g), full = h.HNA_full = approach(h.HNA_full || 0, rides ? 1 : w && w.ln.gust >= HNA_R.gust && w.ln.len - w.u > HNA_R.room ? .3 + .5 * (w.ln.gust - HNA_R.gust) : 0, dt * (rides ? 9 : 3));
+    if (full <= 0) { if (was) { g.o.cape = was; HNA_SAIL.delete(g); } continue; } const O = was || g.o.cape; if (!was) HNA_SAIL.set(g, O); g.o.cape = Object.assign({}, O, { width: O.width + 10 * full, seg: O.seg + .6 * full });
+    const J = g.J, c = Math.cos(g.facing), n = Math.sin(g.facing), z = g.o.size, T = game.time * 17; for (const [ch, s] of [[g.capeL, -1], [g.capeR, 1]]) {
+      const S = s < 0 ? J.shL : J.shR, H = rides ? (s < 0 ? J.handL : J.handR) : null; for (let i = 1; i < ch.length; i++) { const u = i / (ch.length - 1), f = Math.sin(T + i * 1.4 + s) * u, p = H ? [S[0] + (H[0] - S[0]) * u * .8 - 7 * u, S[1] + (H[1] - S[1]) * u * .85, S[2] + (H[2] - S[2]) * u + .9 * f + 1.5 * u] : [S[0] - 3.4 - 3 * u, S[1] + s * (1 + 9 * u + f), S[2] - 1 - 4.5 * u + 1.6 * f]; HNA_pull(ch[i], g.x + (p[0] * c - p[1] * n) * z, g.y + (p[0] * n + p[1] * c) * z, g.z + p[2] * z, rides ? .8 : Math.min(.75, full * 1.7)); } }
   }
 }
 /** a point of the cloth drawn toward (x, y, z) */
@@ -669,7 +675,7 @@ def('placers', 'sluices', { dressed: true, place(L0, R) {
  * What an autopilot of a show does with them beside the button, which it presses by itself (each use's bot): a light it carries it throws at the thickest of them, some seconds after it took it; in a gust with the wind behind it, it rolls */
 def('shows', 'light', { step(h, I, B, dt) {
   const t = h.HNA_l, c = t ? MOV_crowd(h) : null;
-  if (t && t.cock >= 0) { if (c) I.aimAt = [c.x, c.y]; if (t.cock < .34) I._d.interact = true; else { B.HNA_next = game.time + 14; botDid('light' /* not words */); } return true; }
+  if (t && t.cock >= 0) { if (c) I.aimAt = [c.x, c.y]; if (t.cock < .34) I._d.interact = true; else B.HNA_next = game.time + 14; return true; }
   if (t) { if (c && t.t > 2.2 && !h.act && h.dodgeT <= 0 && useOf(h) === t.use) { I.aimAt = [c.x, c.y]; I.press('interact'); I._d.interact = true; return true; } return false; }
   const w = h.act || h.dodgeT > 0 || h.dodges < 1 || (B.HNA_blown || 0) > game.time ? null : HNA_laneOf(h); if (!w || !HNA_gale(h, w.a, true)) return false; B.HNA_blown = game.time + 5; I.worldMove = [Math.cos(w.a), Math.sin(w.a)]; I.press('dodge'); botDid('gale' /* not words */); return true;
 } });
