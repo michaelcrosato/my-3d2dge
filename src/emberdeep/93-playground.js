@@ -1130,7 +1130,7 @@ const HINTS = {
   side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgBones', 'bones'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw', 'hey'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
@@ -1148,9 +1148,11 @@ function hintWord(a, id) {
   if (PS.place === 'yard' && a === 'interact' && vill && vill.has && inReach() === vill && handy()) return 'take_back';
   if (PS.place === 'yard' && find && find.what === ROD && find.ph === 1) { if (a === 'interact') return 'reel'; if (a === 'sprint') return 'cast'; }
   if (PS.place === 'yard' && a === 'interact' && useBtn && useWord()) return useWord();
-  if (PS.place === 'yard' && a === 'attack' && thing() !== 'sword') return thing();   // (the attack button is what his hands have ready)
+  if (PS.place === 'yard' && a === 'attack') return strikeWord() || thing();   // (the attack button is what his hands have ready, or a ground's own)
   return id;
 }
+/** the attack button's word while a ground has it for something of its own (its hook strikes), or undefined: lines button.<word> and hint.<word> */
+const strikeWord = () => (PS.place === 'yard' && PS.version === 'new' && mover && !mover.holding ? south('strikes') : undefined);
 /** a slot's word as it is shown: the name of what he has ready (the attack button's: hintWord), else the hint's own line */
 const hintText = (a, id) => a === 'attack' && id !== 'sword' && id in THINGS ? thingName(id) : W('hint.' + id);
 /** a key as the title legend names it: its label for the device in use, the short one for a long name */
@@ -1163,7 +1165,7 @@ const rimSprints = () => PS.place === 'yard' && PS.version === 'new' && !!game.i
 function touchWordOf(a) {
   if (a === 'up' || a === 'down') return W('touch.' + a);
   if (a === 'sprint' && rimSprints()) return W('touch.rim');
-  if (a === 'attack' && PS.place === 'yard' && PS.version === 'new' && mover) return thingName(thing());   // (the button's word is what his hands have ready)
+  if (a === 'attack' && PS.place === 'yard' && PS.version === 'new' && mover) { const w = strikeWord(); return w ? CAPS(TX('playground.button.' + w)) : thingName(thing()); }   // (the button's word is what his hands have ready)
   const s = touchSet(), hit = s.acts && s.acts.find(q => q[0] === a);
   return hit ? CAPS(hit[1]) : '';
 }
@@ -2041,6 +2043,7 @@ function wayDraw(r) {
  *   targets()           what the lock button may face him to, beside the slimes: the same objects each time ({ x, y, z, h })
  *   mark(way)           the mark his arrow goes for as he aims that way (radians; null: the way he faces), a thing ({ x, y, z, h }), or null
  *   struck(arrow)       an arrow in its flight: true when it has met a thing of this ground's (which then says what becomes of it)
+ *   strikes()           the attack button is this ground's just now (a dance's shout: its step has taken the press, I.suppress('attack')): the word it is to say, a line button.<word> and hint.<word>
  *   people()            who stands and walks there ({ x, y, z }): a ride stops for them
  *   parked()            what stands there for people to walk round, though it is driven about ({ x, y, a, v, sol: its solid })
  *   goods()             what it has to carry and to throw (E.Body)
@@ -2068,14 +2071,14 @@ function wayDraw(r) {
  * it says and asks (say.*, now.*, prompt.*). Two builders at once: each package has a line of its own at the end of its ground's section, to write under, and it names the line of the words after
  * which its own go, in each of that file's three lists (where that one is not in max, after the last before it that is)
  * WHAT A HOOK ANSWERS  Those that do (enter, reset, step, after, still, usable, words, draw) are called on the ground and on every station, whatever they give back. Those that are asked
- *   (held, use, mark, struck, how, bias) go on to the first that answers. state()'s answers are laid together (with the other grounds' too: on foot, on a seat, on a knee), the lists (targets, people, parked, goods, notice) joined, and
+ *   (held, use, mark, struck, strikes, how, bias) go on to the first that answers. state()'s answers are laid together (with the other grounds' too: on foot, on a seat, on a knee), the lists (targets, people, parked, goods, notice) joined, and
  *   info() stands under the station's name: PG.ground('ring').thrower
  * ASLEEP  Further than NEAR from its cells a ground sleeps: rows, enter and reset are called, and draw while it is on the screen, and nothing else, so what is in it is not stepped,
  *   posed or asked. busy() true keeps it awake: a thing of it in his hands, a ride of it under him. sleep() is called once as it falls asleep (a sound that goes on, a thing in flight)
  * AS IN THE GAME  still(dt) is called in place of step and after: what stands there only stands, but for what a foot on it does (the row's plates). turned(v), awake or not, as the yard opens in a
  *   version and as G turns it to the other ('new', 'game'): what stands there in one of them alone
  * ---- */
-const NEAR = 13 * T, STATIONS = [], NONE = [], DOES = ['enter', 'reset', 'turned', 'usable', 'words', 'after'], ASKS = ['held', 'use', 'mark', 'struck', 'how', 'bias'], JOINS = ['targets', 'people', 'parked', 'goods', 'notice'];
+const NEAR = 13 * T, STATIONS = [], NONE = [], DOES = ['enter', 'reset', 'turned', 'usable', 'words', 'after'], ASKS = ['held', 'use', 'mark', 'struck', 'strikes', 'how', 'bias'], JOINS = ['targets', 'people', 'parked', 'goods', 'notice'];
 /** a ground of stations: K its cells ({ c0, r0, c1, r1 }), own the hooks that are the ground's own (its walls and floors, what stands there for no station). GROUNDS[id] is made of them */
 function newGround(id, K, own) {
   const all = [own], by = {}, of = h => by[h] || (by[h] = all.filter(q => q[h])), run = (h, a) => { for (const q of of(h)) q[h](...a); }, G = GROUNDS[id];
@@ -3733,7 +3736,7 @@ const ANSWERS = {
 };
 /** the fair's people as the yard opens, and the show they are given */
 function peopleEnter() {
-  fair.people = GUESTS.map((G, i) => ({ G, i, x: G.home[0], y: G.home[1], z: G.stage ? STAGE.h : 0, r: 4.5, h: 26, step: 3, vz: 0, vx: 0, vy: 0, facing: G.home[2], rig: new E.Humanoid(Object.assign({ seed: 700 + i }, G.rig)), act: null, ans: null, near: 0, going: false, look: null, lookT: 0, hey: 0, says: 0, words: i, bumps: 0, due: 0, up: 0, stuck: 0, turn: i % 2, keen: (i * 37 % 17) / 17 * .22 - .11, round: null, vis: true }));
+  fair.people = GUESTS.map((G, i) => ({ G, i, x: G.home[0], y: G.home[1], z: G.stage ? STAGE.h : 0, r: 4.5, h: 26, step: 3, vz: 0, vx: 0, vy: 0, facing: G.home[2], rig: new E.Humanoid(Object.assign({ seed: 700 + i }, G.rig)), act: null, ans: null, near: 0, going: false, look: null, lookT: 0, hey: 0, says: 0, words: i, bumps: 0, due: 0, up: 0, stuck: 0, turn: i % 2, keen: (i * 37 % 17) / 17 * .22 - .11, round: null }));
   fair.her = fair.people.find(p => p.G.stage); fair.show = { k: 0, on: 0, idle: 9, what: null, kinds: [], run: 0, strokes: 0, best: 0, encores: 0, flash: 0, missed: 0, here: false, beat: -1, last: 0, since: 99, ringK: 0 }; fair.made = null; fair.flowers = []; fair.n = 0; fair.hear = null; fair.push = 0; fair.sky = skyNew();
   for (const p of fair.people) guestPose(p, 0);
 }
@@ -3840,7 +3843,7 @@ station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, 
   still(dt) { const S = fair.show; S.on = 0; S.k = 0; fair.hear = null; this.folk(dt, true); },
   folk(dt, still) {
     const F = fair; F.n++; F.talkT = (F.talkT || 0) + dt; if (F.talkT > 5.2) { F.talkT = 0; for (const p of F.people) p.turn = 1 - p.turn; }
-    for (const p of F.people) { guestStep(p, dt, still); p.due += dt; p.cry = Math.max(0, (p.cry || 0) - dt); if ((p.i + F.n) & 1) continue; if (!p.round) guestPose(p, p.due); p.due = 0; if (!p.round) feel(p.rig, null, .3); }   // (their figures go by twos, every other step)
+    for (const p of F.people) { guestStep(p, dt, still); p.due += dt; p.cry = Math.max(0, (p.cry || 0) - dt); if ((p.i + F.n) % (Math.hypot(p.x - PGH.x, p.y - PGH.y) < 300 ? 2 : 10)) continue; if (!p.round) guestPose(p, p.due); p.due = 0; if (!p.round) feel(p.rig, null, .3); }   // (their figures go by twos, every other step; far from him every tenth. By how far, not by what is on the screen: a session replays the same undrawn)
     for (const q of F.flowers) { if ((q.w += dt) < 0) continue; if (q.z > q.to || q.vz > 0) { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 220 * dt; if (q.z <= q.to && q.vz < 0) { q.z = q.to; } } else q.t += dt; } if (F.flowers.length && F.flowers[0].t > 9) F.flowers.shift();
   },
   after(dt) {
@@ -3849,7 +3852,8 @@ station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, 
       p.bumps++; p.hey = 1.5; p.says = p.words++ % CROWD.says; p.rig.react('hurt', { from: E.angDiff(p.facing, Math.atan2(mover.y - p.y, mover.x - p.x)), k: .45 }); sfx('bump'); }
   },
   busy: () => !!fair.her && !!fair.her.round,
-  held: () => (fair.her.round ? fair.her : null),
+  held: () => (fair.her.round ? fair.her : null), strikes: () => (!fair.her.round && DANCES.some(n => mover.does(n)) ? 'hey' : null),
+  how: () => (fair.her.round || fair.show.strokes > 3 ? null : DANCES.some(n => mover.does(n)) ? 'howto.yard.stage.2' : PLAYED.some(n => mover.does(n)) ? 'howto.yard.music.2' : null),   // (over the prompt till he has the way of it)
   usable(out, free) { if (!onStage(mover) || !mayDance(free)) return; out.push(FLOOR); if (Math.abs(fair.her.z - mover.z) < 3) out.push(fair.her); },
   use(t) { if (t === FLOOR) { danceOn(); return true; } if (t !== fair.her) return false; if (t.round) danceEnds(true); else goDo(() => [t.x, t.y], b => Math.hypot(b.x - t.x, b.y - t.y) < 26, () => danceWith(t)); return true; },
   people: () => fair.people, notice: () => fair.people,
@@ -4259,7 +4263,7 @@ const byTouch = () => /touch/.test(game.input.lastDevice || '');
 const touchWords = () => {
   if (!byTouch() || !TOUCH.el) return;
   const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
-  touchWord('attack', mover.holding ? 'throw' : thing());
+  touchWord('attack', mover.holding ? 'throw' : strikeWord() || thing());
   if (wheels) touchWord('pgReady', wheels.things.open ? 'gestures' : wheels.gestures.open ? ['feelings', 'ease', 'close'][wheels.gestures.page] : person(yrig) ? 'things' : 'gestures');   // (what its next tap does)
   touchWord('interact', mover.holding && !held ? (inReach() === vill ? 'give' : inReach() ? useWord() || 'use' : mover.holding.carry === 'hand' ? 'put_down' : 'throw') : fishing ? 'pull' : inReach() ? (inReach() === vill && vill.has && handy() ? 'take_back' : useWord() || 'use') : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
   touchShown('interact', !!mover.holding || !!fishing || pick || !!(useBtn && useBtn.thing));   // (there while it has something to do, as the game's own is: the touch layer shows it by the game's prompt, which the yard's new version has none of)
