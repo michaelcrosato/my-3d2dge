@@ -21145,7 +21145,7 @@ const DEATHS = { __proto__: null,
 };
 const diesBy = v => !!DEATHS[v] || v === 'stiff' || v === 'blown';
 DEATHS.right = { ...DEATHS.left, keys: turnedKeys(DEATHS.left.keys), lag: LIES.right.lag }; for (const k in LIES) LIES[k].T = .72;
-/** dieBy: how one who dies (pose: 'die') goes down: 'back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall' (section 25) */
+/** dieBy: how one who dies (pose: 'die') goes down: 'back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown' (section 25) */
 ACTIONS.dieBy = { rank: 'hit', fade: 0, out: .28, instead: ['lie', 'scramble', 'crumple', 'lowHit', 'getUp'], beats: [['struck', .1], ['falls', .7], ['lands', .3], ['lies', .4]],
   word(v, s, rig, dt) {
     if (s.pose !== 'die' || !diesBy(v)) return null; let M = rig._slDi; if (M && !(rig.dieT > 0 && rig.t - M.t < .11)) M = null;   // (the word he began with holds for as long as dieT runs: a poison that runs out after him changes nothing)

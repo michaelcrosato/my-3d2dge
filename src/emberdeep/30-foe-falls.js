@@ -27,7 +27,7 @@
  * 6. UP OUT OF THE FLOOR  whatever comes in the middle of a depth (a boss's call, a wave of the Proving Grounds, the dead a cultist raises) no longer fades in (foeComesBy): the undead climb out of the earth
  *    by their hands (TUNE.riseTime), spiders come down on a thread, imps step out of a flame, slimes well up, men step out of smoke; what flies fades in as it did. The act 'rising' (rank 2). Half out it
  *    can be struck: it is a moment to strike first. (A pack that is there as the level begins stands there.)
- *      foeRises(m, { way, dur })   m, just made, comes up so
+ *      foeRises(m, { dur })   m, just made, comes so (dur: the seconds it takes, where its way's own will not do); null where it only fades in
  * On the wire (98-net.js): a floored or a rising foe is an act (its kind, how far, its word lie), a death goes with the foe's going (foeLiesSay, foeLiesPut), broken ice is one of the makers.
  * Private names start with FAL_. No words.
  * ============================================================================= */
@@ -117,10 +117,12 @@ function FAL_wall(m, ux, uy) {
   for (let k = -3; k <= 3; k++) { const a = Math.atan2(uy, ux) + k * .3; for (let q = 0; q < best && q < r + 3; q++) if (high(m.x + Math.cos(a) * q, m.y + Math.sin(a) * q)) { best = q; ang = a; } }
   return { ang, x: m.x + Math.cos(ang) * (best - 5 * S), y: m.y + Math.sin(ang) * (best - 5 * S) };
 }
+/** the words there are for it (the engine's section 25), and a pair's by the act it is of. A word off another player's copy that no body knows is not listened to */
+const FAL_by = new Set(['back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown']), FAL_sides = new Set(['back', 'face', 'left', 'right', 'seat']), FAL_known = w => (w.startsWith('p:') ? Object.hasOwn(E.ACTIONS, w.slice(2).split('.')[0]) : w.startsWith('l:') ? FAL_sides.has(w.slice(2)) : FAL_by.has(w));
 /** the dead for a shared world, with their going (netFoeWhy): the word, where it came from, what else is to be seen of it; and on the other copy */
 const foeLiesSay = m => { const q = m.lies; return q ? [q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0), ELEMENT_IDS.indexOf(q.el || 'phys')] : []; };
 function foeLiesPut(m, v, hero) {
-  if (!(hero || FAL_man(m)) || typeof v[0] !== 'string' || !v[0]) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
+  if (!(hero || FAL_man(m)) || typeof v[0] !== 'string' || !FAL_known(v[0])) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
   m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8) }, w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w });
 }
 
@@ -214,7 +216,7 @@ function FAL_drawBones(m, r, alpha) {
 /** the seconds one lies there: its fall (none where it has come down out of the air), and TUNE.floorTime; against a wall its slide down it */
 const FAL_len = (lie, landed) => lie === 'seat' ? FAL.slide + .4 * TUNE.floorTime : (landed ? .22 : FAL.down) + TUNE.floorTime * (landed ? .7 : 1);
 /** how the one act a has laid down lies: its own word, on another copy the one that came with it */
-const FAL_lie = (m, a) => (a.rig || m.rigState || NONE_SAID).lie || 'back', NONE_SAID = {};
+const FAL_lie = (m, a) => { const w = (a.rig || m.rigState || NONE_SAID).lie; return FAL_sides.has(w) ? w : 'back'; }, NONE_SAID = {};
 /** what one that is laid down wears, by how far it is (u: 0 to .5 it goes down and lies, to 1 it gets up): lie travels with its act, so every copy works it out */
 function FAL_wear(m, u, a) {
   const lie = FAL_lie(m, a); if (u >= .5) return { getUp: clamp((u - .5) * 2, .001, 1), hurt: false, expr: 'wince' };
@@ -325,7 +327,7 @@ def('foeActs', 'rising', { rank: 2, noMind: true, noPush: true, noFall: true,
     else if (w === 'well') { if (first) P.ring(m.x, m.y, 2, m.r + 6, m.blob ? m.blob.C.base : '#8ae04a', .35); if (a.u < .6 && Math.random() < dt * 16) P.bits(m.x + q() * .6, m.y + q() * .4, 2, 1, m.blob ? [m.blob.C.base, m.blob.C.lt] : FAL_DIRT); }
   } });
 const FAL_DIRT = ['#4a3a2a', '#6a5a44', '#2a2018'];
-/** foe m, just made, comes up out of the floor, down on its thread, out of its smoke. way: foeComesBy's own is always the one taken; dur: seconds. Its act, or null where it only fades in */
+/** foe m, just made, comes up out of the floor, down on its thread, out of its smoke (foeComesBy says which); dur: seconds. Its act, or null where it only fades in */
 function foeRises(m, o = {}) { const w = foeComesBy(m); if (!w) return null; const a = foeAct(m, { name: 'rising', dur: o.dur || FAL_COMES[w]() }); if (!a) return null; m.spawnT = 0; m.untargetable = true; MOV.applied = true; if (w === 'thread') m.z = 64; return a; }
 BUS.on('spawn', e => { if (e.m.spawnT > 0 && ED.mode !== 'gallery' && ED.net !== 'client') foeRises(e.m); }, 'global');
 
