@@ -148,7 +148,7 @@ function galItems() {
   if (GAL.reel === 1) return Object.keys(REG.archetypes).filter(id => { const A0 = REG.archetypes[id]; return id !== 'dummy' && !A0.bossBody && !(A0.tags || []).includes('boss'); });   // bosses have their own reel
   if (GAL.reel === 2) return galBosses();
   if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i);
-  if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':'));   // (the core library: a set's entries are 'SET:id')
+  if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':') && !id.startsWith('pg'));   // (the core library: a set's entries are 'SET:id', and the playground's own things pg...: they are met there, and the play file's home has no playground)
   return GAL_POSES.map((p, i) => i).filter(i => !(MOV.off && GAL_POSES[i][4]));   // (?moves=off: the reel as it was before Part G)
 }
 /** point the gallery at a reel by name and an entry by id (a pose by its name, spaces as dashes); unknown names warn and are ignored */

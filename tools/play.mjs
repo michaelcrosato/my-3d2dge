@@ -30,14 +30,16 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import vm from 'node:vm';
 import { parse } from 'acorn';
 import { slim } from './slim.mjs';
+import { shed } from './shed.mjs';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 const read = (root, f) => {
   if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it)`);
   const s = readFileSync(join(root, f), 'utf8');
-  for (const c of [ESC, MARK, '\r']) if (s.includes(c)) throw new Error(`${f} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
+  for (const c of [ESC, MARK, HOLE, '\r']) if (s.includes(c)) throw new Error(`${f} holds U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}, which the play file can't carry as it is`);
   return s;
 };
 const hash = s => createHash('sha1').update(s).digest('hex').slice(0, 12);
@@ -74,25 +76,32 @@ export const pageFile = (root, id, hash = '') => {
 };
 
 /* THE PLAYGROUND APART. Whoever opens the file waits for every byte of the home before the title is there, and the playground (src/emberdeep/93-playground.js) is a sixth of the game that
- * few of them will open, and that grows. The parts of the game share one scope, but to the others the playground is one name in it, PG, whose value it is. So the game's script goes into the
- * file cut in two at that value, and a page takes the pieces it needs, joined as text: the home the first, the door's name (PG_DOOR, 93-door.js) and the last; the page `playground` the first, the
- * playground and the last. Each is one script and one scope, and the names were cut short over the whole, so the pieces fit either way. The playground's lines go with it. It stands after the home
- * in the file, as soon as it can be.
- *   Which of the two opens, the address says: #playground/... the one with the playground, anything else the home. Going from one to the other is the same address with another #part, and the file read
- * again: another ?query would be another file to a browser, and the whole of it fetched anew (Chromium, from a host that answers as 52in1's does, asks 0 KB for the first and 4.6 MB for the second).
+ * few of them will open, and that grows. So Emberdeep's page is here twice, and what only the playground needs comes after the home: `emberdeep`, the home, goes without
+ *   the playground    the parts of the game share one scope, but to the others the playground is one name in it, PG: where its value is, the home has the door's (PG_DOOR, 93-door.js). Its lines go with it
+ *   what of the engine nobody in the home can reach    every class of the engine's that no script there makes, with what hangs on it: E.Mover, E.Platformer and more (tools/shed.mjs says how that is known)
+ * and `playground` is the page whole. Each has its scripts whole, one scope as ever: a script here is a text with holes in it, and what goes in them, the home's or the whole one's, is a part of its own (apart).
+ *   Which of the two opens, the address says: #playground/... the whole one, anything else the home. Going from one to the other is the same address with another #part, and the file read again: another ?query
+ * would be another file to a browser, and all of it fetched anew (Chromium, from a host that answers as 52in1's does, asks for 0 KB the first way and 4.6 MB the second).
  * A session that is recorded or replayed (E.session) has the whole page, so that it can go in and nothing of it is lost; a round of 52in1 never has it */
-const OURS = 'emberdeep', WHOLE = 'playground', HERE = '"@ the playground"', cuts = new Map(), joins = new Map(), its = {};   // (for pack to put in the file: joins, a script put together here -> its pieces; its, the playground's own lines as text)
-/** Emberdeep's script for a player: { home, whole } (above), each the text of its script */
-function apart(js) {
-  if (cuts.has(js)) return cuts.get(js);
+const OURS = 'emberdeep', WHOLE = 'playground', HOLE = '\uE002', HERE = '"@ a hole"', joins = new Map(), its = {};   // (for pack to put in the file: joins, a script put together here -> its text with holes and what is in them; its, the playground's own lines as text)
+/** a script for a player's copy (slim), told apart: { home, whole }, whole as it is, home with what each of cuts puts in its place ({ start, end, put }; cls: a class). The names inside its functions are cut short over the
+ *  whole of it, what is put in too, so either goes in the holes */
+function apart(js, cuts) {
+  // both are written where the one was, marks round them (an expression's in a list: mark, the one, mark, the other, mark; a class's as statements, the one in brackets under another name), and the marks say afterwards where each is
+  let src = '', at = 0; for (const c of cuts) { src += js.slice(at, c.start) + (c.cls ? `${HERE};{${c.put.replace(/^class (\w+)/, 'class $1__')}}${HERE};${js.slice(c.start, c.end)}\n${HERE};` : `(${HERE},${c.put},${HERE},${js.slice(c.start, c.end)},${HERE})`); at = c.end; }
+  const S = slim(src + js.slice(at), 3, true).replaceAll('</script', '<\\/script').split(HERE); if (S.length !== 3 * cuts.length + 1) throw new Error('tools/play.mjs: a script told apart has ' + (S.length - 1) + ' marks, not ' + 3 * cuts.length);
+  const one = (t, cls, was) => { const m = (cls ? was ? /^;?([^]*)$/ : /^;?\s*\{class (\w+)__([^]*)\}\s*$/ : /^,([^]*),$/).exec(t); if (!m) throw new Error('tools/play.mjs: a script could not be told apart at ' + t.slice(0, 80)); return cls && !was ? 'class ' + m[1] + m[2] : m[1]; };
+  const text = ['\n' + S[0], ...cuts.map((c, i) => S[3 * i + 3])].join(HOLE) + '\n', put = cuts.map((c, i) => one(S[3 * i + 1], c.cls)).join(HOLE), was = cuts.map((c, i) => one(S[3 * i + 2], c.cls, true)).join(HOLE), out = { home: fill(text, put), whole: fill(text, was) };
+  for (const k in out) new vm.Script(out[k]);   // (each still reads as a script)
+  joins.set(out.home, [text, put]).set(out.whole, [text, was]); return out;
+}
+/** a text with its holes filled, by the pieces of another in turn */
+const fill = (text, by) => { const F = by.split(HOLE); return text.split(HOLE).map((t, i) => (i ? F[i - 1] : '') + t).join(''); };
+/** where the playground is in Emberdeep's script: the value of PG */
+function playgroundIn(js) {
   const fn = parse(js, { ecmaVersion: 'latest' }).body[0].expression.callee, at = fn && fn.body.body.flatMap(n => n.declarations || []).find(d => d.id.name === 'PG');
   if (!at) throw new Error('tools/play.mjs: Emberdeep\'s script declares no PG at its top (src/emberdeep/93-playground.js): the playground cannot be told apart');
-  // (its value written as a list: the mark, the door, the playground, the mark; so the door's name and the playground's are cut short with the rest, and the marks say where to cut)
-  const S = slim(js.slice(0, at.init.start) + `(${HERE},PG_DOOR,${js.slice(at.init.start, at.init.end)},${HERE})` + js.slice(at.init.end), 3, true).replaceAll('</script', '<\\/script').split(HERE);
-  const [, door, yard] = (S.length === 3 && S[0].endsWith('(') && S[2].startsWith(')') && /^,([\w$]+),([^]+),$/.exec(S[1])) || []; if (!yard) throw new Error('tools/play.mjs: the playground could not be cut out of Emberdeep\'s script');
-  const first = '\n' + S[0].slice(0, -1), last = S[2].slice(1) + '\n', made = { home: [first, door, last], whole: [first, yard, last] }, out = {};
-  for (const k in made) { out[k] = made[k].join(''); joins.set(out[k], made[k]); }
-  cuts.set(js, out); return out;
+  return [{ start: at.init.start, end: at.init.end, put: 'PG_DOOR' }];
 }
 /** a page's lines as a player's copy needs them: the words, and how long each may grow. What tells a translator about them
  *  (notes, names, the brief) stays in the page of its own and in the lines files. On one line, its words from LINES on. mine: which are the playground's alone; they come first (whole), or are left out */
@@ -117,13 +126,21 @@ export function prepare(html, ids, self = '') {
     return k && ids.includes(k[1]) ? to(k[1], tail) : m;
   });
   if (!ours) return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c : a === '<script>' && CLIENT.test(b) ? '' : a + b + c);
-  const code = /^\s*\/\* ---- inlined from (src\/emberdeep \()?/;   // (its scripts: tools/build.mjs heads each so)
-  let game = null; scripts(link, (a, b) => { if (a === '<script>' && (code.exec(b) || [])[1]) game = apart(b.trim()); return ''; });
-  // the playground's own lines: all of its but those another part asks for, by the id or by how it begins (the Gallery's 'playground.place.' + the place)
-  const said = [...new Set(game.home.match(/(?<=["'`])playground\.[\w.]*/g))], mine = id => id.startsWith('playground.') && !said.some(s => id.startsWith(s));
+  const { got, mine } = told(link);
   return scripts(link, (a, b, c) => a === '<script type="application/json" id="game-lines">' ? a + playLines(b, mine, self === WHOLE) + c
-    : a !== '<script>' ? a + b + c : CLIENT.test(b) ? '' : !code.test(b) ? a + b + c : code.exec(b)[1] ? a + game[self === WHOLE ? 'whole' : 'home'] + c
-    : a + '\n' + slim(b.trim(), 3, true).replaceAll('</script', '<\\/script') + '\n' + c);
+    : a === '<script>' && CLIENT.test(b) ? '' : a === '<script>' && got.has(b) ? a + ((self === WHOLE && got.get(b).whole) || got.get(b).home) + c : a + b + c);
+}
+/** Emberdeep's own scripts (tools/build.mjs heads each with where it is from) as its two pages have them: { got: each -> { home, whole }, mine: is a line the playground's alone? }. The game's is told apart at its playground, then
+ *  the engine at what no other script of the home's makes; the rest are slim */
+let twice = null; function told(html) {
+  if (twice && twice.html === html) return twice;
+  const from = b => (/^\s*\/\* ---- inlined from (\S+)/.exec(b) || [])[1], got = new Map(), all = []; scripts(html, (a, b) => { if (a === '<script>' && from(b)) all.push(b); return ''; });
+  const game = all.find(b => from(b) === 'src/emberdeep'), engine = all.find(b => from(b) === 'engine/my-3d2dge.js'); got.set(game, apart(game.trim(), playgroundIn(game.trim())));
+  for (const b of all) if (b !== game && b !== engine) got.set(b, { home: '\n' + slim(b.trim(), 3, true).replaceAll('</script', '<\\/script') + '\n' });
+  got.set(engine, apart(engine.trim(), shed(engine.trim(), [...got.values()].map(g => g.home)).cuts));
+  // (the playground's lines are its own but for those another part asks for, by the id or by how it begins: the Gallery's 'playground.place.' + the place)
+  const said = [...new Set(got.get(game).home.match(/(?<=["'`])playground\.[\w.]*/g))], mine = id => id.startsWith('playground.') && !said.some(s => id.startsWith(s));
+  return (twice = { html, got, mine });
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
@@ -138,12 +155,14 @@ export function prepare(html, ids, self = '') {
  *  asleep in a recorded or replayed session. Opened by 52in1 for a round (its client, the file's first script, says so),
  *  the file is its home whatever the address says, and never the list: a home that didn't start tells the hub, which
  *  skips the copy; how long a copy may take to load is the hub's to say (D250) */
-function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
-  const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<'), part = h => $('script[data-part="' + h + '"]'), text = hs => hs.split(' ').map(h => un(part(h).textContent)).join('');
+function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
+  const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<'), part = h => $('script[data-part="' + h + '"]');
+  /** what a mark stands for: a part, or one with holes in it, filled by another's pieces in turn ('<its id>/<the other's>'). at: where the parts are held */
+  const text = (h, at = part) => { const [t, by] = h.split('/').map(k => un(at(k).textContent)), F = by === undefined ? null : by.split(HOLE); return F ? t.split(HOLE).map((s, i) => (i ? F[i - 1] : '') + s).join('') : t; };
   /** a page's own text, its parts' marks in it; one that is another's but for a few words (data-of) says which it has in their place: [[theirs, its own], ...] */
   const held = id => { const el = $('script[data-page="' + id + '"]'), s = el && un(el.textContent); return el && el.dataset.of ? JSON.parse(s).reduce((t, [a, b]) => t.replace(a, () => b), held(el.dataset.of)) : s; };
-  const page = (id, run) => {   // a page whole: its text, each part put back, or the parts that make a script between them (run: a word that runs it, in the place of one that is a plain script)
-    const s = held(id); return s === null ? null : s.replace(new RegExp('(<script>)?' + MARK + '([\\w ]+)' + MARK, 'g'), (m, plain, hs) => (plain || '') + (plain && run ? run(hs) : text(hs)));
+  const page = (id, run) => {   // a page whole: its text, each part put back (run: a word that runs it, in the place of one that is a plain script)
+    const s = held(id); return s === null ? null : s.replace(new RegExp('(<script>)?' + MARK + '([\\w/]+)' + MARK, 'g'), (m, plain, h) => (plain || '') + (plain && run ? run(h) : text(h)));
   };
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
   const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
@@ -178,27 +197,31 @@ function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
   document.head.appendChild(hide);
   /** the splash is in (a script right after it calls this): on the way to the playground it says so, in the words the door says it with (93-door.js), which the head has */
   window.__play.splash = () => { const sp = there && splash && $('#e3-boot span'); if (sp) try { sp.textContent = JSON.parse(document.getElementById('game-lines').textContent).lines['door.coming'] || sp.textContent; } catch (e) { /* no lines to be read there */ } };
-  let opened = false, ran = null;
+  let opened = false, ran = null, read = null;
   /** the home's engine, run as soon as it is in (a script right after it calls this): the tenth of a second a phone takes over
    *  it passes while the rest is still coming. The home's page is written over this one later and takes every listener with
    *  it, so those the engine adds are kept (ran), and open adds them again; and it doesn't see this page's splash, which it
    *  would take for its own. Not while a session is recorded or replayed (E.session): it goes by the page it starts in */
-  if (splash && !taped) window.__play.first = h => {
+  if (splash && !taped) window.__play.first = (h, of) => {
+    if (of !== id) return;
     const kept = [], sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
     for (const t of [window, document]) t.addEventListener = (...a) => { kept.push([t, a]); EventTarget.prototype.addEventListener.apply(t, a); };
-    s.textContent = un(part(h).textContent); document.head.appendChild(s); for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp);
+    s.textContent = text(h); document.head.appendChild(s); for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp);
     if (window.My3D2dge) ran = { h, kept };
   };
+  /** the home's own script, read as soon as the last of it is in (a script right after it calls this), while its small parts and its words are still on their way: the quarter of a second a slow phone
+   *  takes to read two megabytes of it has then passed before the page is there, and only running it is left. It is a function for that, in brackets, which has a browser get it ready at once and not when it is called */
+  window.__play.read = (h, of) => { if (of !== id) return; const s = document.createElement('script'); s.textContent = '__play.game = (function () {' + text(h) + '})'; document.head.appendChild(s); s.remove(); if (window.__play.game) read = h; };
   /** the page over the root, once: Emberdeep's as soon as its own part of the file is in (come, which a script right after it
    *  calls with its id, the rest still on its way: D251), any other once the whole file is */
   const open = () => {
     if (opened) return; opened = true;
     const parts = {};   // (its scripts, each held here till the page comes to it: the page they are in goes)
-    let html = page(id, ours && (hs => { if (ran && hs === ran.h) return ''; for (const h of hs.split(' ')) parts[h] = part(h); return '__play.run("' + hs + '")'; }));
+    let html = page(id, ours && (h => { if (ran && h === ran.h) return ''; for (const k of h.split('/')) parts[k] = part(k); return '__play.run("' + h + '")'; }));
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
     /** one of its scripts, run where the page has it: a plain script put in runs at once, as the page's own would */
-    if (ours) window.__play.run = hs => { const s = document.createElement('script'); s.textContent = hs.split(' ').map(h => un(parts[h].textContent)).join(''); for (const h of hs.split(' ')) delete parts[h]; document.currentScript.replaceWith(s); };
+    if (ours) window.__play.run = h => { const s = document.createElement('script'), f = h === read && window.__play.game; if (!f) s.textContent = text(h, k => parts[k]); for (const k of h.split('/')) delete parts[k]; document.currentScript.replaceWith(s); if (f) { window.__play.game = null; f(); } };
     // the home's words (D140): the root's lines (the quarter's, the list's, the engine's) and the translations put beside
     // them go into Emberdeep's page, so E.t reads them there: the root's lines written into the page's own block (its
     // head's, D145: E.t reads the first), before its own, which win a clash (the later of two is read), else a block put
@@ -258,25 +281,25 @@ function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const list = pages(root), ids = list.map(p => p[0]), texts = new Map(list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]));
   // the parts: a script body of SHARE characters or more that two pages or more carry, or that is one of Emberdeep's plain scripts; one put together here is as many parts as it has pieces (apart)
-  const parts = new Map(), n = new Map(), game = {}, mark = L => MARK + L.map(s => { const h = hash(s); parts.set(h, s); return h; }).join(' ') + MARK;
+  const parts = new Map(), n = new Map(), told = {}, mark = L => MARK + L.map(s => { const h = hash(s); parts.set(h, s); return h; }).join('/') + MARK;
   for (const [id, s] of texts) scripts(s, (a, b) => { if (b.length >= SHARE) { const h = hash(b); n.set(h, (n.get(h) || 0) + (a === '<script>' && (id === OURS || id === WHOLE) ? 2 : 1)); } return ''; });
-  const marked = new Map([...texts].map(([id, s]) => [id, scripts(s, (a, b, c) => { if (joins.has(b)) game[id] = b = mark(joins.get(b)); else if (b.length >= SHARE && n.get(hash(b)) > 1) b = mark([b]); return a + b + c; })]));
-  // the page with the playground is the home's but for its script and its lines, so the file has just what is other in it: [the home's words, its own], the lines a part each
-  const of = new Map(); if (game[OURS]) of.set(WHOLE, [[game[OURS], game[WHOLE]], ...[LINES, LONG].map(k => [k, k + mark([its[k]])])]);
-  const refs = s => [...s.matchAll(new RegExp(MARK + '([\\w ]+)' + MARK, 'g'))], whole = s => s.replace(new RegExp(MARK + '([\\w ]+)' + MARK, 'g'), (m, hs) => hs.split(' ').map(h => parts.get(h)).join(''));
+  const marked = new Map([...texts].map(([id, s]) => [id, scripts(s, (a, b, c) => { if (joins.has(b)) (told[id] = told[id] || []).push(b = mark(joins.get(b))); else if (b.length >= SHARE && n.get(hash(b)) > 1) b = mark([b]); return a + b + c; })]));
+  // the page with the playground is the home's but for what is in its scripts' holes and its lines, so the file has just what is other in it: [the home's words, its own], its lines a part each
+  const of = new Map(); if (told[OURS]) of.set(WHOLE, [...told[OURS].map((m, i) => [m, told[WHOLE][i]]), ...[LINES, LONG].map(k => [k, k + mark([its[k]])])]);
+  const MARKS = new RegExp(MARK + '([\\w/]+)' + MARK, 'g'), refs = s => [...s.matchAll(MARKS)].map(m => m[1]), whole = s => s.replace(MARKS, (m, h) => { const [t, by] = h.split('/').map(k => parts.get(k)); return by === undefined ? t : fill(t, by); });
   for (const [id, L] of of) if (whole(L.reduce((t, [a, b]) => t.replace(a, () => b), marked.get(OURS))) !== texts.get(id)) throw new Error('tools/play.mjs: the page ' + id + ', put together from the home\'s, is not the page it should be');
   const esc = s => s.replace(/<(?=!--|\/?script)/gi, ESC), out = new Set(); let body = '';
-  const share = h => { if (!out.has(h)) { out.add(h); body += `<script type="text/plain" data-part="${h}">${esc(parts.get(h))}</script>\n`; } }, word = (f, v) => { body += `<script>window.__play && __play.${f} && __play.${f}("${v}");</script>\n`; };
+  const share = h => { for (const k of h.split('/')) if (!out.has(k)) { out.add(k); body += `<script type="text/plain" data-part="${k}">${esc(parts.get(k))}</script>\n`; } }, word = (f, ...v) => { body += `<script>window.__play && __play.${f} && __play.${f}(${v.map(x => JSON.stringify(x)).join(', ')});</script>\n`; };
   const text = id => (of.has(id) ? JSON.stringify(of.get(id)) : marked.get(id)), paged = id => { if (!out.has(id)) { out.add(id); body += `<script type="text/plain" data-page="${id}"${of.has(id) ? ` data-of="${OURS}"` : ''}>${esc(text(id))}</script>\n`; } };
-  // the home first, after the parts it refers to and no others, in its own order, a word to the bootstrap after its engine and
+  // the home first, after the parts it refers to and no others, a word to the bootstrap after its engine, one after the game's script and
   // one that it is all here: a player who came for it waits for a third of the file, not the whole (D251). Then the page with the playground, after the parts that only it has, in the same way
   if (home === OURS) for (const id of [OURS, WHOLE]) {
-    for (const [, hs] of refs(text(id))) for (const h of hs.split(' ')) { const fresh = !out.has(h); share(h); if (fresh && /^\s*\/\* ---- inlined from engine\/my-3d2dge\.js/.test(parts.get(h))) word('first', h); }
-    paged(id); word('come', id);
+    const [engine, game] = told[id].map(m => m.slice(1, -1)); share(engine); word('first', engine, id); share(game); word('read', game, id);
+    refs(text(id)).filter(h => id === OURS || !told[OURS].includes(MARK + h + MARK)).forEach(share); paged(id); word('come', id);
   }
   for (const h of parts.keys()) share(h);
   for (const id of ids) paged(id);
-  const args = [ESC, MARK, LINES, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
+  const args = [ESC, MARK, HOLE, LINES, lists, home, editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0]))].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself

@@ -14,7 +14,7 @@ const PG_DOOR = (() => {
       ED.mode = 'door' /* not words */; UI.closeAll();
       const old = document.getElementById('e3-boot'), { hero, version, station } = o || {}; if (old) old.remove();
       const at = ['playground', place, hero || ((version || station) && CHAR.selected), version, station].filter(Boolean).join('/');   // (a version and a station come after a hero there)
-      document.body.insertAdjacentHTML('beforeend', E.bootSplash('EMBERDEEP' /* not words: the game's name, shown alone */)); document.querySelector('#e3-boot span').textContent = TX('door.coming');
+      document.body.insertAdjacentHTML('beforeend', E.bootSplash('EMBERDEEP' /* not words: the game's name, shown alone */)); const says = document.querySelector('#e3-boot span'); if (says) says.textContent = TX('door.coming');
       try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#gallery/playground/' + place); } catch (e) { /* no history: Back leaves the page, as it did */ }
       location.hash = at;
     }, update() {}, draw() {}
