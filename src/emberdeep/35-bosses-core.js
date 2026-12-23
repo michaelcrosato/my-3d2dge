@@ -76,7 +76,7 @@ BUS.on('kill', e => {
   const m = e.tgt; if (!m.boss) return;
   if (m.level) delete BOSS_SCARS[m.level];
   if (ED.boss === m) ED.boss = null;
-  const own = m.BRD && m.BRD.last && e.hit && (e.hit.tags || []).includes('execute');   // (its own end, by his hand: that is what there is to see, and no flash lies over it: 35b-giants.js)
+  const own = !!m.BRD && !!m.BRD.own;   // (its own end, by his hand: that is what there is to see, and no flash lies over it: 35b-giants.js)
   game.flash('#fff4d0', own ? .07 : .3); shake(8); slowMo(.3, 2, 'bossdown');
   if (!own) P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom');
   if (m.bossDef.onDie) m.bossDef.onDie(m);

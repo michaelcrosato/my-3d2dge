@@ -88,13 +88,15 @@ function BRD_way(m, a) {
 function BRD_topples(p) {
   const { h, m } = p, at = [h.x, h.y, h.z], G = BRD_row(m), way = BRD_way(m, m.facing); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
   const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
-  if (!m.BRD_x && ED.net !== 'client') { m.BRD_x = 1; BRD_breaks(m, h); }
+  if (!m.BRD.broke && ED.net !== 'client') { m.BRD.broke = true; BRD_breaks(m, h); }
 }
 /** what comes off it as it goes down, the first time: G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
 function BRD_breaks(m, h) {
-  const G = BRD_row(m), S = G.part; if (!S) return; if (S.off) S.off(m, h); const lost = [].concat(S.pattern || []), P0 = m.bossDef.phases; m.BRD.lost = lost.filter(id => P0.some(q => (q.patterns || []).includes(id)));
+  const G = BRD_row(m), S = G.part; if (!S) return; if (S.off) S.off(m, h); m.BRD_x = S.x || 1; m.BRD.lost = BRD_loses(m, S.pattern ? S.pattern(m) : []);
   if (!m.noLoot && S.gold) for (let i = 0; i < 5; i++) { const a = m.facing + (Math.random() - .5) * 2.4, sp = 40 + Math.random() * 50; dropLoot('gold', m.x + Math.cos(m.facing) * 20, m.y + Math.sin(m.facing) * 20, { n: Math.max(1, Math.round(S.gold * TUNE.bossSpoils * SCALE.gold(ED.depth || 1) * (.8 + .4 * Math.random()))), z: 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 120 + Math.random() * 60 }, h); }
 }
+/** of the patterns ids, the first that boss m has and can spare: every phase of it keeps two */
+const BRD_loses = (m, ids) => { const P0 = m.bossDef.phases.map(q => q.patterns || []), id = ids.find(q => P0.some(l => l.includes(q)) && P0.every(l => l.filter(n => n !== q).length >= 2)); return id ? [id] : []; };
 /** can boss m do pattern id still (35-bosses-core.js picks among those) */
 const BRD_can = (m, id) => !(m.BRD && m.BRD.lost && m.BRD.lost.includes(id));
 /** how far through each part of its fall it is, by the act's own share u (0 to 1): [reeling, going over, lying, getting up] each 0 to 1 */
@@ -203,4 +205,4 @@ function BRD_bar(g, x, y, w, m) {
 }
 /** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */
 const BRD_fire = m => (m.BRD_f === undefined ? 1 : m.BRD_f);
-window.__edGiants = { K: BRD_K, T: BRD_T, spends: BRD_spends, topples: BRD_topples, on: BRD_on, row: BRD_row, busy: BRD_busy, wears: BRD_wears, atLast: BRD_atLast };
+window.__edGiants = { K: BRD_K, T: BRD_T, compose: (depth, body, id) => composeBoss(depth, RNG('giants:' + body), { body, id }), spends: BRD_spends, topples: BRD_topples, on: BRD_on, row: BRD_row, busy: BRD_busy, wears: BRD_wears, atLast: BRD_atLast };

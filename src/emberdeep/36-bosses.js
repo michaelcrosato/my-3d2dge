@@ -564,7 +564,7 @@ def('archetypes', 'boneking', { name: TX('monster.boneking.name'), tags: ['undea
     r.queue(m.x, m.y, m.z, g => px.blend(g, m.fade === undefined ? 1 : m.fade, 'normal', () => {
       const [ox, oy] = BOS_root(r, m), J = rig.J, hd = J.head, zm = r.view.zoom || 1;
       px.glow(g, 1);
-      for (let k = 0; k < 3; k++) { const a = t * 2.1 + k * TAU / 3, p = rigScreen(rig, [hd[0] + Math.cos(a) * 6, hd[1] + Math.sin(a) * 6, hd[2] + 2 + Math.sin(t * 3 + k) * 1.5], ox, oy, r.view); r.glowDisc(g, p[0], p[1], 3 * zm, c, .45); px.disc(g, p[0], p[1], 1.1 * zm, c); px.dot(g, p[0], p[1], '#ffffff'); }
+      for (let k = m.act && m.act.name === 'ridden' ? Math.min(3, m.BRD_n || 0) : m.BRD_x ? 3 : 0; k < 3; k++) { const a = t * 2.1 + k * TAU / 3, p = rigScreen(rig, [hd[0] + Math.cos(a) * 6, hd[1] + Math.sin(a) * 6, hd[2] + 2 + Math.sin(t * 3 + k) * 1.5], ox, oy, r.view); r.glowDisc(g, p[0], p[1], 3 * zm, c, .45); px.disc(g, p[0], p[1], 1.1 * zm, c); px.dot(g, p[0], p[1], '#ffffff'); }
       const q = rigScreen(rig, E.V3.add(J.handR, E.V3.mul(J.bladeDir, 10)), ox, oy, r.view); r.glowDisc(g, q[0], q[1], 7 * zm, c, .4);
       if (Math.random() < .15) P.add({ kind: 'ember', x: m.x, y: m.y, z: (m.head || 30) * .9, vx: (rnd() - .5) * 20, vy: (rnd() - .5) * 20, vz: 16, max: .6, color: c });
     }), { emissive: foeGlowSeen(m.x, m.y, (m.head || 30) * (m.scale || 1) * .8), bias: .05 });
@@ -589,6 +589,7 @@ function BOS_colossusHelm(m, g, ox, oy, view, near) {
 }
 /** the Colossus's kite shield strapped to its left forearm: rim, face in its cloth (element) color, a boss and rivets */
 function BOS_colossusShield(m, g, ox, oy, view, near) {
+  if (m.BRD_x >= 4) return;   // (struck off it: 35b-giants.js)
   const rig = m.rig, J = rig.J, V = E.V3, c0 = rigScreen(rig, J.shC, ox, oy, view), mid = V.lerp(J.elbowL, J.handL, .55), cen = V.add(mid, [.4, -1.6, .3]);
   const P0 = rigScreen(rig, cen, ox, oy, view); if ((P0[2] >= c0[2] - .5) !== near) return;
   const pt = (f, z) => rigScreen(rig, V.add(cen, [f, 0, z]), ox, oy, view);
@@ -614,6 +615,7 @@ function BOS_titanSpikes(m, g, ox, oy, view, near) {
   const rig = m.rig, J = rig.J, o = rig.o, V = E.V3, c0 = rigScreen(rig, J.shC, ox, oy, view), bt = E.tones('#e0d4b8'), u = BOS_u(rig, view);
   for (const [dz, dr, len] of [[-.5, -1.4, 4.2], [-.2, 1.5, 4.6], [-3, -.8, 3.4], [-3.2, 1, 3]]) {
     const base = V.add(J.shC, [-o.torsoW * .55, dr, dz]), root = rigScreen(rig, base, ox, oy, view); if ((root[2] > c0[2]) !== near) continue;
+    if (m.BRD_x) { px.disc(g, root[0], root[1], Math.max(1.2, u * .75), '#5a2a2a'); px.dot(g, root[0], root[1], '#a84a4a'); continue; }   // (broken off: 35b-giants.js)
     const tip = rigScreen(rig, V.add(base, [-len, dr * .5, len * .7]), ox, oy, view), w = Math.max(1.2, u * .75), vx = tip[0] - root[0], vy = tip[1] - root[1], l = Math.hypot(vx, vy) || 1, nx = -vy / l * w, ny = vx / l * w;
     px.poly(g, [[root[0] + nx, root[1] + ny], [tip[0], tip[1]], [root[0] - nx, root[1] - ny]], bt.sh); px.line(g, root[0] - nx * .3, root[1] - ny * .3, tip[0], tip[1], bt.lt); px.dot(g, tip[0], tip[1], bt.hi);
     px.disc(g, root[0], root[1], w * .9, '#5a2a2a');   // torn flesh where it breaks through
@@ -654,6 +656,7 @@ function BOS_reaverAt(m, lag) { const H = m.bosArms || []; for (let i = H.length
 /** one extra arm: out of the back below the shoulder of side s (tier k: 0 the upper pair, 1 the lower), its hand where the
  *  main hand of that side was a beat ago (swept a little wider and lower), an elbow bent out and back (E.ik3), a sickle blade */
 function BOS_reaverArm(m, g, ox, oy, view, s, k, near) {
+  if (!BRD_armed(m, s, k)) return;   // (cut off it: 35b-giants.js)
   const rig = m.rig, J = rig.J, o = rig.o, V = E.V3, c0 = rigScreen(rig, J.shC, ox, oy, view), sh = s > 0 ? J.shR : J.shL;
   const root = V.add(sh, [-1.1 - .3 * k, s * (.35 + .45 * k), -1.5 - 1.8 * k]), P0 = rigScreen(rig, root, ox, oy, view); if ((P0[2] >= c0[2] - .2) !== near) return;
   const q = BOS_reaverAt(m, .07 + .08 * k), t = game.time * (1.6 + .3 * k) + m.ph + s + k * 1.7;
@@ -661,11 +664,12 @@ function BOS_reaverArm(m, g, ox, oy, view, s, k, near) {
   // a fan held out from the body (the upper pair raised, the lower pair at the hip), moved by how far the main hand of that
   // side has swung from where it hangs at rest, a beat ago: the cascade
   const rel = s > 0 ? q.R : q.L, reach = o.armUpper + o.armLower, rest = [.6, s * .9, -reach * .78], ready = [1.8 + .6 * k, s * (reach * .55 + 1.2 * k), k ? -reach * .45 : -reach * .05];
-  const tgt = V.add(root, V.add(ready, V.add(V.mul(V.sub(rel, rest), .9 - .12 * k), [.35 * Math.sin(t), .3 * s * Math.sin(t * .7), .45 * Math.sin(t * .8)])));
+  const slain = !m.alive, claws = !slain && k === 0 && !!m.act && m.act.name === 'ridden';   // (slain, all of them close on itself; with somebody on its neck the upper pair is up over its shoulders for him: 35b-giants.js)
+  const tgt = slain ? V.add(J.shC, [o.torsoW * .8, s * .7, -2 - 2.6 * k]) : claws ? V.add(root, [-.6 + 1.6 * Math.sin(t * 5), s * (1.6 + Math.sin(t * 4)), reach * .9]) : V.add(root, V.add(ready, V.add(V.mul(V.sub(rel, rest), .9 - .12 * k), [.35 * Math.sin(t), .3 * s * Math.sin(t * .7), .45 * Math.sin(t * .8)])));
   const [el, hd] = E.ik3(root, tgt, o.armUpper * .92, o.armLower * .95, [-1, s * .9, -.2]), A = P0, B = rigScreen(rig, el, ox, oy, view), C = rigScreen(rig, hd, ox, oy, view);
   const u = BOS_u(rig, view), w = Math.max(2, (o.limbW || 2) * u * .72), sk = E.tones(rig.C.skin || '#8a8098'), mt = E.tones(rig.C.metal || '#c8ccd8'), OL = '#140c1c';
   // the blade first when it points away (it goes behind the forearm), the arm, then the blade when it points out
-  const fore = V.norm(V.sub(hd, el)), bd = V.norm(V.add(s > 0 ? q.bd : V.add(fore, [0, 0, .7]), [.2, s * .55, .35])), Lb = (o.bladeLen || 11) * (.62 - .06 * k);
+  const fore = V.norm(V.sub(hd, el)), bd = slain ? V.norm([-.9, -s * .5, -.15]) : V.norm(V.add(s > 0 && !claws ? q.bd : V.add(fore, [0, 0, .7]), claws ? [-.7, -s * .9, .1] : [.2, s * .55, .35])), Lb = (o.bladeLen || 11) * (.62 - .06 * k);
   const tip = rigScreen(rig, V.add(hd, V.mul(bd, Lb)), ox, oy, view), mid = rigScreen(rig, V.add(V.add(hd, V.mul(bd, Lb * .55)), [0, 0, 1.1]), ox, oy, view), back = C[2] > tip[2];
   const blade = () => {
     const bw = Math.max(1, Math.round(u * .75));
@@ -904,13 +908,15 @@ BUS.on('draw', ({ r }) => {
 });
 // a boss struck while it slumbers wakes (no sniping it in its sleep)
 BUS.on('hit', e => { const m = e.tgt; if (m && m.boss && m.dormant && m.alive) wakeBoss(m); });
+/** what was in a boss goes up out of it in a column of its element */
+function BOS_rises(m) { BOS_column(m.x, m.y, { h: 110, w: 11, dur: 1.6, el: m.el, sparks: 50 }); BOS_burstRings(m.x, m.y, m.el, 2, { r0: m.r + 8 }); }
 // every boss death: its illusions burst, its element rises in a column, a chest falls (the Cinder King stages his own)
 BUS.on('bossDown', ({ m }) => {
   for (const c of ED.foes) if (c.bosCloneOf === m) BOS_cloneVanish(c);
   // the dead a boss called up (the Cinder King's burning husks) crumble to ash with it, one after another: the fight is over
   ED.foes.filter(c => c.alive && c.bosBurning).forEach((c, i) => game.after(.5 + i * .2, () => { if (c.alive) killUnit(c, { src: null, amount: c.hp, el: 'fire', tags: ['collapse'] }); }));
   if (m.bosOwnDeath || (m.bossDef && m.bossDef.arena === false)) return;
-  BOS_column(m.x, m.y, { h: 110, w: 11, dur: 1.6, el: m.el, sparks: 50 }); BOS_burstRings(m.x, m.y, m.el, 2, { r0: m.r + 8 });
+  if (!(m.BRD && m.BRD.own)) BOS_rises(m);   // (its own end, by a hero's hand: once he is off it, 35b-giants.js)
   const h = nearestHero(m.x, m.y), a = h ? angTo(m, h) : 0, x = m.x + Math.cos(a) * 26, y = m.y + Math.sin(a) * 26, depth = m.level || ED.depth || 1;
   if (!m.noLoot && !PTY.vs) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest; none in versus)
 });
