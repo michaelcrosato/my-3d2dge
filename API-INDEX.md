@@ -50,67 +50,66 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 115 The engine object (E = My3D2dge)
-- 126 Math
-- 198 Pixel primitives
-- 217 Sprite frames, turns and swaps
-- 222 Views (projections); E.View: view
-- 250 Screen; game.screen
-- 273 Input; E.Input: input
-- 375 Pixel fonts
-- 387 Languages
-- 421 Lighting; game.lights
-- 440 Particles; E.Particles: game.particles
-- 461 Renderer; r
-- 513 Game; E.Game: game
-- 640 Standard features; settings, fullscreen
-- 657 10c. Boot
-- 662 10e. Paths; E.Path: path
-- 672 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 782 11c. Actions; E.Action: action
-- 814 11e. Reactions
-- 828 11f. Gestures
-- 833 11h. Hand to hand
-- 837 Dance and music
-- 841 11j. Contacts
-- 846 11l. Events
-- 850 Blob rig; E.Blob: blob
-- 870 Beasts; E.Beast: beast
-- 906 Tile map; E.TileMap: map
-- 987 Materials
-- 1008 Flow field; E.FlowField: flow
-- 1026 Texture helpers for floortex functions
-- 1037 Platform map; E.PlatformMap: level
-- 1077 Platformer; E.Platformer: hero
-- 1262 Body; E.Body: body
-- 1286 Two bodies
-- 1291 17c. Mover; E.Mover: mover
-- 1720 Catching
-- 1725 Ways
-- 1731 Ailments
-- 1737 17d. Perception; E.Suspicion: suspicion
-- 1754 Friends
-- 1760 Tools
-- 1766 The step and the blade
-- 1771 19z. Mover a seat to ride
-- 1775 Holds; E.Hold: hold, E.Ride: ride
-- 1837 Down, and up again
-- 1841 Bullets; E.Bullets: shots
-- 1861 Audio; game.audio
-- 1895 Backdrops; E.Backdrop: backdrop
-- 1903 21c. Props
-- 1908 21e. Shapes
-- 1920 21g. Solid shapes
-- 1924 Things worked by hand; E.Fixture: fixture
-- 1955 Heavy things; E.Heavy: heavy
-- 1985 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2091 21d. Shell; E.Shell: shell
-- 2120 Gpu lighting (webgpu); game.gpu
-- 2141 Sessions
-- 2151 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2186 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2192 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2201 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 114 The engine object (E = My3D2dge)
+- 125 Math
+- 197 Pixel primitives
+- 216 Sprite frames, turns and swaps
+- 221 Views (projections); E.View: view
+- 249 Screen; game.screen
+- 272 Input; E.Input: input
+- 374 Pixel fonts
+- 386 Languages
+- 420 Lighting; game.lights
+- 439 Particles; E.Particles: game.particles
+- 460 Renderer; r
+- 512 Game; E.Game: game
+- 639 Standard features; settings, fullscreen
+- 656 10c. Boot
+- 661 10e. Paths; E.Path: path
+- 671 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 781 11c. Actions; E.Action: action
+- 813 11e. Reactions
+- 827 11f. Gestures
+- 832 11h. Hand to hand
+- 836 Dance and music
+- 840 11j. Contacts
+- 845 11l. Events
+- 849 Blob rig; E.Blob: blob
+- 869 Beasts; E.Beast: beast
+- 905 Tile map; E.TileMap: map
+- 986 Materials
+- 1007 Flow field; E.FlowField: flow
+- 1025 Texture helpers for floortex functions
+- 1036 Platform map; E.PlatformMap: level
+- 1070 Platformer; E.Platformer: hero
+- 1189 Body; E.Body: body
+- 1213 Two bodies
+- 1218 17c. Mover; E.Mover: mover
+- 1631 Ways
+- 1637 Ailments
+- 1643 17d. Perception; E.Suspicion: suspicion
+- 1660 Friends
+- 1666 Tools
+- 1672 The step and the blade
+- 1677 19z. Mover a seat to ride
+- 1681 Holds; E.Hold: hold, E.Ride: ride
+- 1743 Down, and up again
+- 1747 Bullets; E.Bullets: shots
+- 1767 Audio; game.audio
+- 1801 Backdrops; E.Backdrop: backdrop
+- 1809 21c. Props
+- 1814 21e. Shapes
+- 1826 21g. Solid shapes
+- 1830 Things worked by hand; E.Fixture: fixture
+- 1859 Heavy things; E.Heavy: heavy
+- 1889 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1995 21d. Shell; E.Shell: shell
+- 2024 Gpu lighting (webgpu); game.gpu
+- 2045 Sessions
+- 2055 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2090 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2096 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2105 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -781,7 +780,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (263)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp) are section 17b's (turnOver is section 25's), those of two bodies (takedown, boot, heave, hurl and more) section 26's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (246)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp) are section 17b's (turnOver is section 25's), those of two bodies (takedown, boot, heave, hurl and more) section 26's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on, loop, begin, thing, bpm, audio }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.andState(extra)`: the same for the second one, where an action has two of them (o.and: section 26's headsTogether)
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
@@ -928,7 +927,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.fill(cx, cy, w, h, id)`: put wall type id in every cell of a w x h block of cells (0 clears them): build maps in code
 - `map.find(tag)`: first spawn with this tag ({ x, y, z, cx, cy }), or null
 - `map.findAll(tag)`: every spawn with this tag
-- `map.fixture(id, x, y, z = 0, o = {})`: place a thing worked by hand: map.fixture(id, x, y, z, o) -> an E.Fixture (section 24), its solid placed as map.solid places one (o: facing, scale, flip, and the fixture's own: locked, latch, step, turns, at, ...). id: 'button', 'switch', 'valve', 'crank', 'drawers', 'chest', 'lock', 'plate', 'door', 'gate', 'slider', 'hatch', 'cupboard', 'wardrobe', or a shape of your own with an entry of E.FIXTURES (or a way in o). null for an unknown shape
+- `map.fixture(id, x, y, z = 0, o = {})`: place a thing worked by hand: map.fixture(id, x, y, z, o) -> an E.Fixture (section 24), its solid placed as map.solid places one (o: facing, scale, flip, and the fixture's own: locked, latch, step, turns, at, ...). id: 'button', 'switch', 'valve', 'crank', 'drawers', 'lock', 'plate', 'door', 'gate', 'slider', 'hatch', 'cupboard', 'wardrobe', or a shape of your own with an entry of E.FIXTURES (or a way in o). null for an unknown shape
 - `map.floorAt(x, y)`: floor tag from the legend ({ floor: 'water' }) at a world point, or null
 - `map.floorBytes()`: the bytes the baked floors hold now (each view's, chunks and the lighting's canvases counted): what a big map's floor costs in memory
 - `map.frictionAt(x, y, z = 0)`: the grip of the ground under the world point (x, y) for feet at z (0 to 1; 1: as ground does): the friction of the wall type whose top they stand on (types[id].friction), else of the floor's tag there (the map's friction table, { tag: grip }), else 1
@@ -1046,24 +1045,18 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `level.drawWater(r, alpha = .45)`: draw the water tiles see-through over what is in them (call it after the actors are queued: an overlay)
 - `level.find(tag)`: the first spawn with this tag ({ x, y: 0, z, cx, cz }), or null
 - `level.findAll(tag)`: every spawn with this tag
-- `level.fixture(id, x, y, z = 0, o)`: place a thing worked by hand, as map.fixture does (section 24): level.fixture('switch', x, -6, z, { facing: 0 }), level.fixture('door', x, -8, z, { facing: Math.PI }). -> its E.Fixture: update(dt, [hero]) each step before the bodies, draw(r) each frame, hero.operate(it)
 - `level.groundBelow(x, z)`: top of the highest solid or one-way tile at or below height z in this column, or null over a pit
 - `level.height`: the level's height in world units (width is its width)
 - `level.kind(cx, cz)`: a cell's kind: 'solid', 'oneway', 'ladder', 'slope', 'hazard', 'deco' or 'back', null when empty ('solid' outside)
 - `level.kindAt(x, z)`: kind() at a world point
-- `level.lane()`: the level as a map of the ground views (section 13), for what asks for one: a lane through it, two cells into the picture and two out of it. E.pairFor(hero, foe, { map: level.lane }); an action a body plays has it by itself (section 37)
 - `level.move(b, dt, solids)`: Move a body { x, z, vx, vz, w, h } (x = center, z = feet, vz > 0 = up) by its velocity, colliding with the level. Sets b.onGround, b.onOneWay, b.hitWall (-1 left, 1 right, 0), b.hitCeiling, b.bumped ({ cx, cz, id } of a ceiling tile hit from below, for ? blocks and bricks) and b.ground (the moving solid it stands on). One-way tiles hold the body from above unless b.drop > 0. solids: optional array of extra boxes { x, z, w, h, vx, vz, oneway } (moving platforms, elevators, crates) that also carry what stands on them.
-- `level.moveSolid(sol, x, y, z, o)`: move a solid of the level's, as map.moveSolid does; what stands on it goes with it
 - `level.set(cx, cz, id)`: put tile type id at a cell (0 clears it; cz counts from the bottom row); bumps version
 - `level.slopeZ(cx, cz, x)`: surface height of a slope tile at world x
-- `level.solid(id, x, y, z = 0, o)`: place a shape in the level and make it solid, as map.solid does (section 21g): level.solid('crate', x, y, z, o). y is its depth, 0 the play plane: what stands clear of that is behind who walks there, or before him. -> the solid; draw it with r.shape(s.shape, s.px, s.py, s.z, s.o)
 - `level.solidAt(x, z)`: true where a world point is inside a solid tile
-- `level.solids()`: the shapes placed in the level (level.solid, level.fixture: section 37), as a tile map's: draw each with r.shape(s.shape, s.px, s.py, s.z, s.o) (a fixture draws itself: s.thing)
 - `level.toCell(x, z)`: a world point -> [cx, cz]
 - `level.touching(b, what)`: does the body box overlap a tile of this kind ('hazard', 'ladder', ...) or id?
 - `level.update(dt)`: run the crumbling blocks one step: a block falls away when its time is up, and comes back after its respawn
 - `level.width`: width and height of the level in world units
-- `level.wind()`: the wind over the level, the game's to set (a gust at a time), for a body with forces (section 37): a number, over 0 to the right, or [wx, 0]; null: still air
 - `level.T`: the tile size (16)
 - `level.cells`: stored bottom row first: cz = 0 is the lowest row and z grows upward
 - `level.crumbling`: the blocks going ({ cx, cz, id, t: seconds before it falls, back })
@@ -1081,43 +1074,22 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.ailing`: what ails it, or null: { name: the one that shows, whole: it has no control at all, hands, jump: does it leave them (a swing of the game's waits for hands), pace, turn: the share of its speeds, sway }
 - `hero.ails(name)`: how much of an ailment is left, 1 as it takes it and 0 when it has none: if (hero.ails('frozen')) ...
 - `hero.can(name)`: would it do that move, where the world lets it? hero.can('ledge'), hero.can('dive'): false for one its moves leave out, and for one whose switch is off (section 11m). Ask it for a sign, a prompt or an AI; where a ladder is, is the map's to say
-- `hero.canOperate(thing, o)`: would operate(thing, o) take it now (section 24)?
-- `hero.dodge(dir, dist = 34 * this.size)`: a dodge roll the way dir says (the stick's x, a side: 1 or -1, an angle; left out, the way it faces), dist far (34 times its size): hits miss in its middle. It stops at a wall, follows a slope, and off an edge it is thrown out over it, still rolling. Returns the action, or null: it is not on its feet and free. Thrown down it is a try at a breakfall in the air; lying (falls) it rolls up onto its feet that way, or with no way turns over where it is
-- `hero.does(name)`: what it is doing by that name, or null (section 11c)
-- `hero.drag(thing)`: drag a thing along the floor, walking backward (section 19j)
-- `hero.faceTo(thing)`: turn to face a thing from where it stands, for a talk (section 19m): facingTo, faced. A point nearer the player than it is ([x, 20]) turns it out of the picture, to him. null lets it go
 - `hero.invulnerable`: true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after: if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); }
-- `hero.kneelAt(thing, o)`: go down on a knee and work with its hands (section 19v): kneeling, worked, workDone; null: up again
 - `hero.knock(dir, speed = 130, up = 170, stun = .3)`: a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or 1); o: { speed, up, stun, down: true (a hard hit: it is thrown down, lies there and gets up by itself), lie: the seconds it lies (.35), mercy: the seconds hits miss after it (.6), turn: false (it keeps its facing), force: true (it lands even while hits miss) }. Either way it lets go of a ledge, a rope, bars, a wall and a swing, and a roll, a charge and a trick end. Returns true when the hit landed
-- `hero.leanOn(thing, o)`: lean on a thing until it moves (section 19v): leaning
-- `hero.lookBack(thing)`: what it runs from, glanced back at (section 19u); null lets it be
 - `hero.mass`: how heavy it is: 1 as it always was, 2 twice that, .5 half (an option, and to be set at any time: armour put on). Its starts, stops, turns and rolls, and what a blow does to it, go by it, and its rigState tells its figure (section 11m)
-- `hero.operate(thing, o)`: work a thing by hand (section 24): a switch, a door, a valve, placed by level.fixture. operating is the thing
 - `hero.place(x, z)`: put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands
-- `hero.play(name, o = {})`: do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it until it ends (action), through this level's floors and walls. Returns the E.Action, or null where the ground body's play would
 - `hero.putDown()`: set what it holds down on the ground just ahead (behind, when a wall is in the way). Returns the thing, or null when it holds nothing, stands on nothing or has no room for it
-- `hero.quickstep(dir, o)`: a quick step (section 27), its face kept where it is or to its lock (hero.lock = foe): back, in, or with no way a sway on the spot, and so where there is no room behind it to step back. dir: the stick's x, a side, an angle. Returns the action; true: the press is taken, and the step comes as soon as it may; null
-- `hero.rap(thing, o)`: knock on a door (section 24)
-- `hero.reach(at, o)`: reach into a thing or onto it, and out again (section 24): at: [x, y, z]
 - `hero.release(up = 0)`: let go of a swing, keeping its speed (up: an extra upward speed)
 - `hero.rigState(extra)`: state for Humanoid.update: rig.update(dt, hero.rigState({ attack }))
-- `hero.sheathe()`: put its blade away on the move (section 19k): sheathed
-- `hero.sit(seat, o)`: get onto a seat (section 19z): seated, seating, seatStick. E.seat({ at: [x, 0, z + 7], facing: 0 (east), front: true }) is a chair in profile, facing: Math.PI / 2 one that looks out at the player; lie: true a bed
 - `hero.size`: how big it is, as its figure's size: 1 as it always was, 2 twice as tall (an option, and to be set at any time, where there is room). Its own lengths go by it, where its hands reach among them, and its rigState tells its figure; its speeds and its jump stay (section 11m)
-- `hero.stand()`: get off the seat it is on (section 19z)
-- `hero.startle(from, o)`: start at a near miss or a bang (section 19u). from: a thing, a side (1 or -1), or nothing
-- `hero.stepping()`: which quick step it is in: 'back' | 'in' | 'sway', or null (section 27)
 - `hero.stomp(thing, o)`: come down on a thing's top and spring off it (stomps: section 16e): if (hero.stomp(foe)) hurt(foe). thing: { x, z, w, h } (x its middle, z its feet; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (1), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false; false in a copy without that section
 - `hero.swingFrom(x, z, len)`: hang from a point (a grapple's hook, a whip's ring): a pendulum from (x, z) to its hands, len long (the distance now by default); left and right pump it, jump lets go with its speed (release() does too)
 - `hero.take(thing, reach = 6 * this.size)`: pick up a thing within reach of its side (grab: true; reach: 6): any box { x, z, w, h } with x its middle and z its foot, as a body's are (a crate, a bomb, a stunned enemy's body). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the body. Until it lets go it runs at holdSpeed (.8 of its run) and does no trick, crouch or climb; toss() throws the thing and putDown() (or down, on the ground) sets it down; catching a ledge, bars or a ladder, swimming and a knock let go of it
 - `hero.toss(o = {})`: throw what it holds: ahead and a little up (with up held: straight up), or at o.vx, o.vz. The thing is thrown (thing.thrown: the body) with its speed; an E.Platformer flies on it until it lands or meets a wall (crashed: the thrower, that one step). Returns the thing, or null when it holds nothing or is still lifting it
-- `hero.trip(from, o)`: trip it (with stumble: true: section 19d), the way from says: a side, or away from a thing
 - `hero.twirl()`: ask for a twirl (twirls: section 16f): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, whirling until it lands. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, ducked, rolling, dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a copy without that section
 - `hero.twirlHit(thing, reach)`: true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: { x, z, w, h } (x its middle, z its feet); reach: how far past its own sides the arms reach (twirlReach: 8)
 - `hero.twirling`: true while it twirls, 'jump' in a spin jump (section 16f)
-- `hero.unsheathe()`: draw its blade on the move (section 19k)
 - `hero.update(dt, level, ctl = {}, solids)`: move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies, bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on
-- `hero.workAt(thing, o)`: work standing at a thing: a counter, a bench (section 19v): working
 - `hero.accel = 900`, `hero.airAccel = 650`, `hero.decel = 1100`: how fast it speeds up and slows down on the ground and in the air
 - `hero.air = false`: in the air, not climbing
 - `hero.airJumps = 0`: extra jumps in the air (1 = double jump)
@@ -1159,92 +1131,48 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.x = 0`, `hero.z = 0`: its feet's position (side view: x right, z up)
 - `hero.y = 0`: its depth (0)
 - `hero.acrobatics`: acrobatics (true: all of them (section 16c)
-- `hero.action`: DOING THINGS play(name, o), does(name), doing, action (11c) every entry of E.ACTIONS: a gesture, a drink, a pair ({ other }) (section 37)
 - `hero.bonked`, `hero.jumpN`, `hero.skidding`, `hero.trick`: a wall met at speed knocks it back (bonked) trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed (section 16c)
 - `hero.breakfall`: the side views' body, thrown down by a hard hit (knock(from, { down: true }): section 16d), turns its landing into a roll back onto its feet, as the ground views' does (section 19f, by the same names) (section 16h)
 - `hero.breakfallTime`: in time no more than breakfallTime seconds (.2) before it lands: it rolls (.4 s, some 36 units: the stick's way if it is pushed, else the way it was thrown) and is on its feet, facing the way it rolled, with the mercy time still to come (section 16h)
-- `hero.burning`, `hero.stumbling`: burning (true, or seconds: the game's) and it runs about stumble: true (19d) trip(from), a low box (curb, 10) met at a run, a landing between stumbleLand (.7) and a roll's: stumbling, stumbled (section 37)
-- `hero.caught`: A ledge caught, a ladder, water and a knock let go of it (section 16c)
 - `hero.chainBoost`, `hero.diveSpeed`, `hero.longSpeed`, `hero.slamSpeed`, `hero.slideGrip`: Its numbers: chainBoost ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300) (section 16c)
 - `hero.charge`: With momentum, down is the roll and the charge: the long jump and the backflip are the other bodies' (section 16c)
-- `hero.climbAny`, `hero.crouchSlide`, `hero.falls`, `hero.glide`, `hero.guard`, `hero.landBySpeed`, `hero.shove`, `hero.stumble`: const hero = new E.Platformer({ x: 40, z: 16, crouch: true, ledge: { lower: true }, hitSides: true, crouchSlide: true, shove: true, guard: true, climbAny: true, glide: true, stumble: true, landBySpeed: true, falls: true }) (section 37)
-- `hero.climbSpeed`: ... soon as its hands have it (wallCling, which it needs not say), and there up and down take it hand over hand at climbSpeed (34), over the top where there is room to stand, and down to the floor (section 37)
 - `hero.climbUp`, `hero.clinging`, `hero.crouching`, `hero.rolling`, `hero.sprung`, `hero.swimming`: State for the rig and the game: crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash (section 16c)
-- `hero.crashed`, `hero.wall`: A thrown E.Platformer flies on that speed until it lands or meets a wall: crashed is its thrower, that one step (section 16c)
+- `hero.crashed`: A thrown E.Platformer flies on that speed until it lands or meets a wall: crashed is its thrower, that one step (section 16c)
 - `hero.crawlSpeed`, `hero.pump`, `hero.swimSpeed`: Numbers: crawlSpeed (a share of its run: .45), swimSpeed (run * .7), pump (how hard the stick drives a swing: 4) (section 16c)
 - `hero.crouch`, `hero.ledge`, `hero.wallCling`: Options: crouch (down crouches into a box half as tall: crawl under a gap), ledge (catch a ledge falling past it: hang, climb up with up or jump, drop with down), wallCling (hold onto a wall pressed in the air (section 16c)
-- `hero.dragging`: drag(thing), dragging (19j) (section 37)
-- `hero.exhausted`: at nothing left (exhausted) it lets go, and holds on again at a third ledge: { lower: true } down pressed at a brink turns it about and lets it down to hang from the lip (.43 s), and held as it creeps off one, it swings round on its belly and .. (section 37)
-- `hero.facingTo`, `hero.sheathed`: sheathe, unsheathe, sheathed (19k) faceTo(thing), facingTo, faced (19m) turned to who speaks, from where it stands (section 37)
 - `hero.falling`, `hero.landedHard`: after a long fall it flails (falling: seconds) and lands in a crouch (landedHard: true that step (section 16c)
-- `hero.fell`: how far, on that step (section 37)
 - `hero.fidget`: { fidget: false } leaves one out) has the body show what it is doing besides moving (section 16c)
 - `hero.fidgetWait`: seconds before the first, 4) (section 16c)
 - `hero.flopped`: It stops nearly dead with the biggest splash, and flopped is true that step (a slap, a laugh, a sting: the game's) (section 19c)
-- `hero.force`: { force: true } lands all the same (never on a carried body) (section 16d)
-- `hero.forces`: at its end, and by a jump, it is let go of with its speed WHAT BEFALLS IT forces: true (19n) level.wind: a number (over 0: to the right), or [wx, 0] (section 37)
-- `hero.glideMin`: ... jump press in the air that nothing else has a use for (no coyote time, no wall to jump off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the stick (section 37)
-- `hero.glideSink`: ... coyote time, no wall to jump off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the stick (section 37)
-- `hero.glideSpeed`: ... off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the stick (section 37)
-- `hero.gliding`: ... use for (no coyote time, no wall to jump off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the stick (section 37)
 - `hero.grab`: A lookAt of the game's wins: hero.rigState({ lookAt: coin }) grab (true (section 16c)
 - `hero.gripRest`: a second while a hand is off, or within gripRest seconds (3) of the last slip, knocks it off (section 16g)
 - `hero.gripSlip`: the side views' body, holding on by its hands (a lip, a wall it clings to, a ladder, a rope, bars), does not let go at the first hit, as the ground views' does not (section 19, by the same names) (section 16g)
 - `hero.ground`: stomped is 'stomp' or 'slam' on that step, and stompN counts the things stomped since it last stood on the ground (a combo's score) (section 16e)
-- `hero.guarding`: The stick lets it go guard: true (19x) held by block (guardButton names another action), or an intent's block: guarding, blocked, parried, guardMax, guardLeft, guardBroken, guardPose (section 37)
 - `hero.hardFall`: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 - `hero.heldBy`: The thing has heldBy while it is held (and is not solid: leave it among the body's solids) and thrown once it is thrown (section 16c)
-- `hero.hidden`: left out, the nearest door that stands open there, within 40, and with none straight in from where it stands), turns into the picture, goes dist (16) that way and is gone: hidden, for the game to draw it not (its y says how far in it is, to fade it by) (section 37)
-- `hero.hipSliding`: ... crouchSlide: true (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall (section 37)
 - `hero.hitCeiling`, `hero.onOneWay`: What level.move says of it each step, as of any box it moves: hitCeiling, bumped, onOneWay (it stands on a one-way tile) (section 16c)
 - `hero.hitSides`: the side views' body takes a hit by its weight and on the side it came from, as the ground views' does (section 19g, by the same names) (section 16i)
 - `hero.holdSpeed`, `hero.holdZ`, `hero.tossSpeed`, `hero.tossUp`: Its numbers: holdSpeed (.8 of its run), holdZ (how high over its feet the thing rides: its height * 1.3 + 1, over a rig's head), tossSpeed (run * 2.3), tossUp (jump * .45).  (section 16c)
-- `hero.hotFoot`, `hero.hotGround`, `hero.stung`: (A floor that carries does so with no switch: section 16c) hotGround: true (19e) a tile type with hot: true, or a name, hot: 'coals' (hotGround: ['coals'] names those that count): it hops from foot to foot: stung, hotFoot, hotHop (section 37)
-- `hero.hurt`: it was hurtAt or more, where the game says one (falls: onto its hands and knees) falls: true (25) with hitSides, thrown down it lies by the side it was struck on (lying), turns over in a long flight (tumbleFrom: .5 s, which a hard hit .. (section 37)
-- `hero.hurtAt`: hurt: it was hurtAt or more, where the game says one (falls: onto its hands and knees) falls: true (25) with hitSides, thrown down it lies by the side it was struck on (lying), turns over in a long flight (tumbleFrom: .5 s, which a hard hit .. (section 37)
 - `hero.idle`: where there is room it sits down, and later dozes off (idle: seconds left alone (section 16c)
 - `hero.kickOff`: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (section 16g)
-- `hero.kneeling`, `hero.leaning`, `hero.workDone`, `hero.working`: lie: true is a bed, its facing where the feet are kneelAt, workAt, leanOn, kneeling, working, leaning, workDone (19v) (section 37)
-- `hero.landFrom`: ... landBySpeed: true (17u) here by how far it fell from the top of its flight (its falls soon go no faster: maxFall): under landFrom (3) nothing, 1 at landHand (twice as high as it jumps): its knees, a hand to the floor, and on the move from 1 .. (section 37)
-- `hero.landHand`: ... far it fell from the top of its flight (its falls soon go no faster: maxFall): under landFrom (3) nothing, 1 at landHand (twice as high as it jumps): its knees, a hand to the floor, and on the move from 1 on a roll (rollOn: one that keeps its .. (section 37)
-- `hero.lift`: a number, or hero => one: up that fast instead (a draught) (section 37)
 - `hero.lively`: lively (true: all of them (section 16c)
 - `hero.looking`: ... wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget left alone it glances round, stretches and taps a foot (section 16c)
-- `hero.lookingBack`, `hero.looksBack`, `hero.startled`: startle(from), startled, lookBack(thing), lookingBack, looksBack (19u) (section 37)
-- `hero.lying`: lying (falls) it rolls from there up onto its feet, and with no way turns over where it is quickstep(dir, o) (27) back (26), in, or with no way a sway on the spot (section 37)
 - `hero.momentum`: jump leaps off), momentum (slopes speed it up downhill and slow it uphill, past its run speed up to top (section 16c)
 - `hero.moves`: the moves it has, by name, or { roll: false }, those it has not (left out: all; section 11m) (section 16c)
-- `hero.onRail`, `hero.rails`: The sail is the game's to draw rails: [{ x, z, x2, z2, slide }] (17p) hand over hand under a rail, or down a line (slide: true, or its top speed): onRail, caught, railSpeed (34), railSlide (150) (section 37)
-- `hero.operating`: shoveStep: how far it went this step (dust, a scrape) operate(thing, o), canOperate, reach(at, o), rap(door, o), operating (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate.. (section 37)
 - `hero.plunge`: how a body goes into the water, in both bodies by the same names (section 19c)
 - `hero.plungeMin`, `hero.plunging`: By how it met the water, plunging says which until it swims: 'feet' feet first: a jump or a fall that met the water at plungeMin (150 units a second) or faster (section 19c)
 - `hero.plungeSteep`: 'dive' in a dive, steeply (plungeSteep: .75 radians from level, or more): it goes in straight and keeps its way, gliding on under the surface, and comes up swimming further on (section 19c)
 - `hero.plungeTime`: A plunge lasts plungeTime seconds ({ feet: .35, dive: .5, flop: .6 }: give the ones to change) (section 19c)
-- `hero.pulling`: pulling (section 37)
 - `hero.pushing`: push held against a wall it stands at, it leans in and shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, .. (section 16c)
-- `hero.riseRunning`: with the stick held, the end of a slide, a climb up or a get-up is already the run (true; section 19r) (section 37)
-- `hero.rollOn`: ... 1 at landHand (twice as high as it jumps): its knees, a hand to the floor, and on the move from 1 on a roll (rollOn: one that keeps its speed) (section 37)
+- `hero.riseRunning`: with the stick held, the end of a slide, a climb up or a get-up is already the run (true; section 19r) (section 16b)
 - `hero.rungAt`: A game that draws its own gives a number, how far apart they are (8, say), and rungAt, the height of any one of them (0) (section 19b)
 - `hero.rungs`: rungs on it (new E.Platformer({ x, z, rungs: true })) says where their rungs are, and with it its rig state says rungs, rungZ, hangZ and ladder too, and turns its back (section 19b)
-- `hero.seated`: const hit = use.update(dt, hero, [hero.seated || seat, door]) (section 37)
-- `hero.shoveDelay`, `hero.shoveSpeed`: Run head-on at it, on the floor it stands on, and after shoveDelay (.25 s) it goes ahead at shoveSpeed (30) (section 37)
-- `hero.shoveStep`: how far it went this step (dust, a scrape) operate(thing, o), canOperate, reach(at, o), rap(door, o), operating (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate.. (section 37)
-- `hero.shoving`: the box its hands are on (its of: the placed shape), or null (section 37)
 - `hero.slammed`: slammed is true the step it lands (a crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher dive the dash button in the air (with down held, where the body has a dash of its own), or on the ground with no .. (section 16c)
-- `hero.slideDrag`: slideDrag (90 a second, each second (section 37)
-- `hero.slideEnd`, `hero.slideMin`: on ice so much less: a tile type's friction) slows it, as long as down is held, for slideMin (.3 s) at the least, until it is slower than slideEnd (half its run) (section 37)
-- `hero.slideFrom`: ... there (9), and where there is no room for one back it is the sway crouchSlide: true (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall (section 37)
 - `hero.slipHand`: slipHand says which (1: the right, -1: the left (section 16g)
 - `hero.slipTime`: a first hit (knock, but for one that throws it down: { down: true }) is a slip: one hand loses its hold for slipTime seconds (.45) and slaps back on (section 16g)
 - `hero.splash`: Its splash is the smaller (section 19c)
-- `hero.splatted`: true on the step a wall takes it (a thud, dust, a shake) A game does the rest: the blow, its speed and what it costs (section 25)
-- `hero.sprinting`: ... him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more: for the last .14 s he comes at it low behind that shoulder (the state's charging: 27), and it gives as .. (section 37)
-- `hero.stamina`: A ladder costs no stamina: it is a rest (section 19b)
-- `hero.staminaMax`, `hero.tire`: With staminaMax it tires: tire: { climb: 9 (a second (section 37)
-- `hero.staminaRegen`: a quarter of it hanging on), climbJump: 14 }, back at staminaRegen (35 a second) on its feet (section 37)
 - `hero.stompBounce`: hero.stompBounce sets it for good (section 16e)
 - `hero.stroke`: Tiles: 'water' (it swims: less gravity, drag, a stroke on each jump, a leap out at the surface (section 16c)
-- `hero.swingZ`: It hangs with its feet swingZ under it (30.5 times its size: a heroic rig's fists are 36.5 over its feet, a bulky one's 33.5) (section 37)
 - `hero.teetering`: ... shoves (pushing: the wall's side) teeter stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side) look up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it) fidget .. (section 16c)
 - `hero.threw`: holding is the thing (lifting: still on its way up or down), threw true the step after a throw (section 16c)
 - `hero.thrown`: from: who or what hit it (anything with an x: it is thrown the other way), or the way it is thrown (-1 or 1) (section 16d)
@@ -1256,7 +1184,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.twirlSpin`: and with twirlSpin: true a quick full turn of the stick, section 17l's: on a side view the turn passes down and up on its way, so where down ducks or pounds, or up takes hold of something, the game says whether it wants it) (section 16f)
 - `hero.twirlTime`: It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is true (section 16f)
 - `hero.twirlTurns`: The rig turns twirlTurns times (2), fast and then slower, in the held pose 'twirl' (state pose: 'twirl' with spin: any rig may be asked for it, where this section is) (section 16f)
-- `hero.vy`: how fast it goes through the depth (section 37)
 - `hero.wallSliding`: hardFall: the seconds that takes, .7) wall a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and its jump off the wall kicks away instead of flinching head its head has a life of its own (section .. (section 16c)
 
 ## 17. Body
@@ -1298,11 +1225,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.barTurn()`: how far round a bar he is (a rail with bar: true: section 35), radians, 0 under it and PI over it; null when he is on none
 - `mover.bump(thing, o)`: bump into someone on its way, and past them (section 19t). Call it for each person near, each step, after the body's update: thing is anything with x, y and r (z, its feet, 0; h, its height, 28). Where they touch, it is moved out of them, its speed is turned along their side so its walk goes on, and it turns a shoulder in: bumping is 1 (they are to its right) or -1 until bumpTime (.2 s) after the last touch. Returns true on the step it first touches them, the game's cue for what they do, and bumped is them until its next step. o: { keep: the share of its speed it keeps (bumpKeep, .85) }
 - `mover.can(name)`: would it do that move, where the world lets it? hero.can('poles'), hero.can('roll'), hero.can('backflip'): false for one its moves leave out, and for one whose switch is off (section 11m). Ask it for a sign, a prompt or an AI; where a ladder is, is the map's to say
-- `mover.canClimbDown(dir)`: is there an edge he could climb down from (climbDown): { x, y, z: the edge, to, from: what E.ACTIONS.climbUp is told }, or null
 - `mover.canOperate(thing, o)`: would operate(thing, o) take it now, its hands as they are (section 24)? It does nothing: for a prompt, or E.Use's list
-- `mover.catch(ball, o = {})`: catch a thing out of the air (grab: true; section 38): hero.catch(ball, { window: .3, reach }) is the press. His hands go out to where it comes by, and wait for it so long; it is in them if it comes within reach of the line of his body meanwhile (10.4 and its radius). Then holding is the ball, as if he had taken it, snatched is true for that step and caughtFrom is who threw it; toss({ at: hero.caughtFrom }) sends it back, out of the very catch if it is asked for so soon. Closed on nothing, fumbled is true for a step, and for .3 s they catch nothing. Returns the action, or null: he is busy, or his hands are, or it is not coming, or from behind him
 - `mover.charged(thing, reach = 4 * (this._su || 1))`: true once a charge (charge: true, section 27) for each thing its shoulder meets: if (hero.charged(foe)) foe.knock(hero, { down: true }). thing: { x, y, r, h, mass }; one twice as heavy as it is (chargeStop) stops it, with a jolt; reach: past its own edge (4 times its size). A game asks it each step, after update
-- `mover.climbDown(dir)`: down off the edge he stands at, by a button (section 38): he turns his back to it, lowers himself till he hangs, and lets go: for a drop too deep to hop, 28 to 82 (climbMax). dir: which way the edge is; else the way he faces, and either side of that. canClimbDown(dir) says whether there is one: { x, y, z, to, from }, or null. Returns the action, or null
 - `mover.dashCut(dir, o = {})`: a dash that strikes (section 27): four cells low along the ground toward dir (an angle or [dx, dy]; the way it faces), through whatever it passes, and up out of it at a skid; dashHit says what it met. o: { dist: 64 times its size }. Returns the action, or null: it is not on its feet and free
 - `mover.dashHit(thing, reach = 9 * (this._su || 1))`: true once a dash (dashCut) for each thing it goes through or its blade passes: if (hero.dashHit(foe)) hurt(foe). thing: { x, y, r, h } (z: its feet, 0); reach: how far past its own edge the blade goes (9 times its size)
 - `mover.dive(dir)`: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
@@ -1314,7 +1238,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hook(at, o = {})`: throw a hook on a line (section 35): hook(at, o). at: a point [x, y, z], or a body. It is whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it, by their masses or as o.by says ('yank' | 'haul' | 'reel' | 'miss'). Further than hookLen (110), or with a wall between, it bites nothing and comes back. o: { to: where he comes down when it draws him, on, ... } (E.ACTIONS.hook's). Returns the action, or null when he can throw none now. hooked says where the hook is
 - `mover.hooked()`: the hook he has thrown (hook: section 35), as E.drawHook takes it, { x, y, z, state, turn, tip, taut }, or null
 - `mover.invulnerable`: true while hits should miss: knocked (stun, downed), in the mercy time after, or in an action's safe part (a roll's middle; with rollOn the middle of a landing's roll too: section 19o): if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }
-- `mover.kickIn(door)`: kick a shut door in (section 38; a fixture of section 24: door, gate): from before its face, 24 off at the most, locked or not. It flies open under his foot and he stands on its threshold (door.barged), or it holds and throws him back a step (door.shook: it wants more kicks, or opens toward him alone). Returns the action, or null: also where there is no place for him to stand for it
 - `mover.kneelAt(thing, o)`: go down on a knee and work with its hands (section 19v): picking a lock, searching, tending, lighting a fire. thing: what it works at ({ x, y } or [x, y]: it turns to it), true: where it stands, as it faces; null: it gets up. o: { time: seconds of work, after which workDone is true for a step and it gets up (none: until it is let go); hold: true, the stick and a jump do not get it up }. kneeling is the thing, worked the seconds of work done. Returns true when it went down, or got up: on its feet and free, its hands empty
 - `mover.knock(from, o)`: a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way), or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the shove along the ground and upward, stun, down, lie: seconds on its back before it gets up, mercy: seconds hits still miss once it has control again (.6), turn: false keeps its facing (it turns to the blow), force: true lands even while hits miss }. Returns true when the hit landed: not while invulnerable, carried or in the hazard
 - `mover.lead(other, o = {})`: lead somebody by the hand, or on a rope (section 36): hero.lead(friend, { by: 'hand' | 'rope', len, side }); hero.lead(null) lets go. leading is then whom he leads, and its ledBy he. A Mover walks after him by its own legs, whatever its control says; any other body with x, y is moved by his step. True when he has it: it is within reach (its hand 26 away, a rope its length), and neither of them is doing anything else that wants the hand
@@ -1364,11 +1287,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.twirling`: true while it twirls, 'jump' in a spin jump (section 17l)
 - `mover.unsheathe()`: draw its blade on the move: sheathed is false the moment its hand has the hilt (section 19k). Returns the action; null when the blade is in its hand already, something has the body, or its right hand is full
 - `mover.update(dt, map, ctl = {}, view)`: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed, jump: the jump button held, read with cut (section 17r); left out, it is held }
-- `mover.walkTo(at, then, o = {})`: walk the last steps to a thing, and then do it (section 38): hero.walkTo(door, () => hero.operate(door)). then is asked at once, and at every step of the way, until it answers true; he walks straight to at (a thing with x, y, or [x, y]) for time (1.1) seconds at the most, no nearer than near (his r and 2). The stick pushed anew, a jump, a hit, an action, the ground gone from under him end it: walkingTo is what he walks to, or null. Returns true when it is done or he is on his way
 - `mover.wallFlip(o = {})`: from a run at a tall wall, off it in a backflip over whoever follows (section 27; E.ACTIONS.wallFlip): the wall ahead, 24 high and more, within reach (18 past its own edge). o: { dist, to }. Returns the action, or null: no such wall, or it is not on its feet and free
 - `mover.wallRunning()`: along a wall on his feet (wallRun: section 35): 1 with the wall at his right, -1 at his left, 0 when he is not
 - `mover.wallSliding()`: slowing his fall down a wall's face (wallSlide: section 35)
-- `mover.washUp(at, o = {})`: washed ashore (section 38): put down at at ([x, y, z], or a thing with them; left out: his last safe spot), on his face, he coughs the water out on his hands and knees and gets up. o: the action's own ({ on: { coughed() {} } }). Returns the action (E.ACTIONS.ashore)
 - `mover.workAt(thing, o)`: work standing at a thing (section 19v's STANDING): a counter, a stove, a workbench, a sink, a desk. As kneelAt, on its feet: it stops, squares up to it and its hands work at its height. o: { time, hold, height: of its top over its feet (left out: the thing's top, else 14) }. working is the thing; worked and workDone as kneeling's. null stops it. Returns true when it began, or stopped
 - `mover.accel = 700`, `mover.airAccel = 260`: how fast it gets there
 - `mover.acrobatics = false`: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
@@ -1492,16 +1413,15 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.breakfall`: the ground views' body, thrown down by a hard hit (knock(from, { down: true }): section 17h), turns its landing into a roll back onto its feet when the player asks for it in time (section 19f)
 - `mover.breakfallTime`: in time no more than breakfallTime seconds (.2) before it lands: the landing is a roll (the roll action: hits miss in its middle) and it is on its feet at its end, with the mercy time still to come (section 19f)
 - `mover.breathLeft`: breathLeft is what is left of them, and at the surface it has them all again (section 19i)
-- `mover.breathMax`: ... much he goes, R, L: { on, u, v }, a foot down or in the air } OUT OF BREATH drowns: true, with swimUnder and breathMax (19i): in the last quarter of it his stroke goes to pieces, a hand at his throat, and bubbles go up (section 38)
+- `mover.breathMax`: its breath breathMax: 10 is how many seconds it can stay under (section 19i)
 - `mover.brokeFree`: His presses, or the stick from side to side, tear at it if (hero.brokeFree) burst(hero) (section 31)
 - `mover.bumpKeep`: with none on either it stands), and it keeps bumpKeep (.85) of its speed, and round them never less than .6 of that: half a step aside and the walk goes on (section 19t)
 - `mover.bumpTime`, `mover.bumping`: It turns a shoulder in: bumping is 1 where the thing is to its right and -1 to its left, from the first touch until bumpTime (.2 s) after the last (section 19t)
 - `mover.bumped`: bump() returns true on the step it first touches that thing, and bumped is the thing until the body's next step: the game's cue for what the other does (a word, a stagger, a turn of the head) (section 19t)
 - `mover.burning`: on fire hero.burning is the game's to set, as limp is: true until it says false, or a number of seconds (section 19e)
-- `mover.carried`: The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in the hands (section 17f)
+- `mover.carried`: The thing has heldBy while it is carried (an E.Body, or an E.Mover, then stands still in the hands), thrown while it flies and crashed the step that ends, at a wall or on the ground (E.Body) (section 17f)
 - `mover.carryFull`, `mover.windFull`: force is how hard it is pushed, 0 to 1: the wind against windFull (200), a current against carryFull (80), a belt's change of speed as the floor it rides (braceFull: 300 a second squared, section 17z) (section 19n)
 - `mover.carrySide`: It is picked up on the move and rides at the body's side, in its right hand (carrySide: -1 is the left) (section 19j)
-- `mover.caughtFrom`: // (carry: 'hand': once he has it, it is in one hand: section 19j) if (pressed) hero.holding ? hero.toss({ at: hero.caughtFrom }) : hero.catch(ball) (section 38)
 - `mover.chainBoost`: a chain's second and third jumps, as shares of jumpSpeed ([1.15, 1.32]) (section 17e)
 - `mover.chainTime`: seconds after landing a jump still chains (.22) (section 17e)
 - `mover.chainWait`: Pressed again in the recovery, or within chainWait (.3 s) of its end or of a step that cut it short, it is the chain's next: after a thrust or a running kick the second, after any other blow the first again (section 27)
@@ -1533,10 +1453,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.dragSpeed`: ... before its feet, and dragged: it walks backward with the thing kept before it, the stick away from the thing (dragSpeed: 26 a second at the most) (section 19j)
 - `mover.dragging`: dragging is the thing and thing.draggedBy the body (section 19j)
 - `mover.drawTime`: ... comes up and an arrow goes on the string in aimNock (.19 s), nocked, and held it draws on, drawn going 0 to 1 in drawTime (.87 s): a full draw a little over a second from the press (section 19a)
-- `mover.drawn`: ... the putter behind the ball, till act.finish(): then it comes at once, and is there within .17 s, the putter's, drawn back first, within .75 (section 38)
+- `mover.drawn`: lump: true (or a rig that is no Humanoid's): a thing, drawn to 9, and not turned about (section 35)
 - `mover.dropMin`: how deep a drop is an edge to it (8) (section 17g)
-- `mover.drowned`: true workFace 0 to 1 round and round (1.7 s), 0 is none (section 38)
-- `mover.drowns`: ... changed, g: { ph, t, mv: 0 to 1, how much he goes, R, L: { on, u, v }, a foot down or in the air } OUT OF BREATH drowns: true, with swimUnder and breathMax (19i): in the last quarter of it his stroke goes to pieces, a hand at his throat, and .. (section 38)
 - `mover.ducking`: ducking is how far it is pressed down, 0 to 1 (1: to its crouch) (section 19h)
 - `mover.faceNear`: A thing less than faceNear (.5 radians) to a side turns no feet (section 19m)
 - `mover.faced`: hero.faced: true once its feet have come round (or need not): the game's cue to open the talk (section 19m)
@@ -1550,8 +1468,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.forces`: the ground views' body is moved by what moves round it, and braces against it: the wind, a current, a floor that carries what stands on it (section 19n)
 - `mover.freed`: the name of the one that ended in this step, or null (section 28)
 - `mover.freedBy`: 'time', 'struggle' (most of it was), 'hit' or 'let go' (section 28)
-- `mover.fumbled`: Nothing came: fumbled is true for a step, and for .3 s they catch nothing: so a button hammered on catches no better than one press THROWN BACK toss({ at: hero.caughtFrom }), at any moment of it: it leaves him overarm, .175 s after its turn .. (section 38)
-- `mover.gasped`: Up in time from that last quarter, gasped is true for a step (a gasp (section 38)
 - `mover.glanceEvery`, `mover.glanceTime`, `mover.lookBackNear`: While it is on its feet, moving away from the thing faster than 20, the thing behind it and within lookBackNear (300), it glances back: the first glance at once, each glanceTime (.7 s) long, glanceEvery (1.3 s) between them (section 19u)
 - `mover.grip`, `mover.traction`: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest`: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
@@ -1583,7 +1499,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.hotGround`: true, or the floor tags that hurt its feet (['coals', 'spikes']), has it snatch a foot up and hop off such ground (hotFoot, stung; hotHop), and run when the game sets burning: section 19e (section 19e)
 - `mover.hotHop`: a hop the step its feet are on such a floor (walked onto, landed on, set down on), a foot snaps up and it hops: off the ground at hotHop (90: a quarter of a second in the air), steering and keeping its speed as in any jump (section 19e)
 - `mover.inCover`: ... 45 degrees to every wall) for coverAfter seconds (.25) at less than a sprint: its back goes to the wall, and inCover says how: 'tall' where the wall rises coverTall (32) or more over its feet, 'low' from coverLow (18) (section 19s)
-- `mover.kickOff`: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second, as it does off a ladder, a wall it climbs, .. (section 19)
+- `mover.kickOff`: true is a word of its own: a jump from a hang with the stick held away from the wall kicks off backwards, as it did, and the rig's state then says kickOff, 1 dying away in a quarter of a second (the knees that coil and the feet that .. (section 19)
 - `mover.kickedIn`: kickedIn is true for the step they strike: take the window out of the map then, and he is in rails, ride: true A rail for his feet: come down on, it is ridden standing (section 35)
 - `mover.kneelDown`, `mover.worked`: It is down after kneelDown (.3 s) and stopped, and from then its hands work: worked is the seconds of work done, for a bar of the game's (worked / time) (section 19v)
 - `mover.kneeling`: kneeling is the thing (true with none), null when it is not on a knee (section 19v)
@@ -1596,8 +1512,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.lookingBack`: lookingBack is the thing (section 19u)
 - `mover.looksBack`: looksBack is 1 or -1 during a glance, the shoulder it looks over (1: its right (section 19u)
 - `mover.lying`: risesweep .16 .26 .24 (from lying: say down 0 in the step it begins) (section 27)
-- `mover.mood`: heldR: 'bat', and he carries it A MOOD hero.mood = 'march' | 'skip' | 'stagger' | 'tiptoe' | 'cane' | 'sulk' (null: none), or the state's mood: his walk's own steps, on their clock and at any pace, and how he stands (section 38)
-- `mover.moves`: the moves it has, by name (['ledge', 'swim', 'roll']), or { roll: false }, those it has not (left out: all; can(name) asks: section 11m) (section 38)
+- `mover.moves`: the moves it has, by name (['ledge', 'swim', 'roll']), or { roll: false }, those it has not (left out: all; can(name) asks: section 11m) (section 17g)
 - `mover.nocked`: ... along it, ahead of it), on(up, ahead) (a point of it, on the screen), pull (how far the string is back, 0 to 1), nocked (an arrow is on it) and k (how far on his back) BEHIND THE SHIELD pose: 'shield' his left side ahead, the shield before his .. (section 30)
 - `mover.offEdge`: The rig's state says offEdge: true meanwhile (the foot that finds no ground, the hips that drop, the arms that open: the figure's) A step down it keeps its feet on (stepDown) is no edge (section 17v)
 - `mover.operating`: hero.operating is the thing until its hand is off it (section 24)
@@ -1630,7 +1545,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.rushTurn`: rushTurn (2.6): how fast the stick bends it, radians a second (section 30)
 - `mover.rushed`: true for the step a wall met head-on ends it: that is a blow on the shield, with all his weight, and no bonk (section 17s) (section 30)
 - `mover.rushing`: the seconds of it so far, 0 in none (section 30)
-- `mover.sail`: The stick lets go, or act.finish() A SAIL sail: true, for a body that glides (glide: true, section 17c): jerked up by his arms as it opens, his legs trailing by his speed, swung out in a turn, and out ahead of him as the ground comes A DOOR .. (section 38)
 - `mover.scrabble`: On steeper ground it cannot stand: pushing up it, its feet scrabble for scrabble seconds (.2: its legs run and it gets nowhere), and then, as at once when it stands still or heads down or across, it sits and slides (section 17x)
 - `mover.scrambleSpeed`, `mover.scrambleTime`: so does one that has come down already and slides there scramble lying, the stick held back or aside takes it that way on hands and heels at scrambleSpeed (26), facing who threw it, for scrambleTime (1.4 s) at most (section 25)
 - `mover.scrambling`: true while it backs away (section 25)
@@ -1665,7 +1579,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.slipEase`: hardly at all while it only speeds up the way it goes), and eases off (slipEase: 1.1 a second) as soon as it asks less: the stride saves it (section 17y)
 - `mover.slipGain`: It grows while it asks the ground for more than the ground gives: the faster it goes and the harder it turns or brakes, the faster (slipGain: 2.2 a second at the most on ground with no grip (section 17y)
 - `mover.slipHand`: slipHand says which meanwhile (1: the right, -1: the left (section 19)
-- `mover.snatched`: snatched is true for that step, caughtFrom who threw it (its thrown) (section 38)
 - `mover.splatAt`, `mover.splatSit`, `mover.splatSlide`: twice that, a turn and a quarter splat thrown, it meets a wall 18 or more over its feet at splatAt (90) or faster: its back to it, down it (splatSlide: 70 a second), sat at its foot for splatSit (.25 s), and up (section 25)
 - `mover.sprint`: at 0 it lets go of the wall, closes the glide and can't sprint (exhausted) until a third is back (section 17c)
 - `mover.squeezeGap`: ... two walls that face each other (a corner's two are no gap), narrower than the body is wide and no narrower than squeezeGap (6): it turns sideways, a shoulder first (squeezing is 1, its right shoulder, or -1), is as thin as the gap lets it be .. (section 19q)
@@ -1694,7 +1607,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.swingPump`: how hard the stick pumps a swing (130) (section 17n)
 - `mover.swingReel`: how fast the rope shortens or pays out to len (60) (section 17n)
 - `mover.swingZ`: how high over its feet its hands hold the rope (33: the default rig's reach at size 1; heroic 38, bulky 35, skeleton 36, each times the rig's size) (section 17n)
-- `mover.time`: chest.inside() is where hero.reach goes THE LAST STEPS hero.walkTo(thing, then, { time: 1.1, near }): he walks straight to it, and does it as soon as he can: then is asked at every step till it is true (section 38)
+- `mover.time`: the mercy time is the game's to draw: r.actor(..., { alpha: hero.mercy > 0 && (game.time * 12 & 1) ? .4 : 1 }).  (section 17h)
 - `mover.tossSpeed`, `mover.tossUp`: a throw's speed along the ground and upward (run * 2.1, jumpSpeed * .4) (section 17f)
 - `mover.totter`, `mover.totterTime`: TOTTERING totter (true, an option of E.Mover): a light knock that would take him over a brink deeper than dropMin (8) leaves him hanging over it for totterTime (.55 s) (section 28)
 - `mover.tremor`: Null when the push is all up or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' .. (section 17z)
@@ -1704,7 +1617,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.underwater`: underwater is how far under the surface it is (0: at it), and hero.z is that far below the water's level (section 19i)
 - `mover.w`: if (S) r.queue(hero.x, hero.y, hero.z, g => { const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z) (section 17n)
 - `mover.walkOff`: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
-- `mover.walkingTo`: the thing, or null (section 38)
 - `mover.wallRun`: at a run it goes along a wall it jumps beside, and two steps up one it runs at (true) (section 35)
 - `mover.wallRunMin`: wallRun: true A wall 40 or more over his feet (wallRunMin), at a run or faster (section 35)
 - `mover.wallRunOut`, `mover.wallRunTime`: ALONG it: a jump press beside it, or the air beside it, and his way within 55 degrees of its line: .9 of a second (wallRunTime) at his own speed, some 20 up and down again, a jump off it out and on ahead (wallRunOut: 105 out) (section 35)
@@ -1715,12 +1627,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.windHold`: On its feet a wind slower than windHold (60 (section 19n)
 - `mover.workTurn`: a turn is workTurn, .9 s) and lookAt: down at its hands (a game's own lookAt wins) (section 19v)
 - `mover.working`: working is the thing (kneeling stays null), worked and workDone the same, and it crouches not (section 19v)
-- `mover.writing`: ... }: map.wall's answer) AT A DESK hero.workAt(desk, { write: true, time }): standing, or from the seat he is on (writing is then the desk): a pen along the line and back, the other hand on the sheet (section 38)
-
-## 38. Catching
-
-- `E.MOODS: march, skip, stagger, tiptoe, cane, sulk`: the ways he walks, by name: march, skip, stagger, tiptoe, cane, sulk (section 38: the state's mood, a body's own field mood), and a game's own: E.MOODS.proud = { step: 1.1, row(P, g) { P.t[0] = -.12; } }: the numbers of the walk's own row there and then, changed. step: how long his steps are (1); own: a thing of E.Humanoid.things in his right hand
-- `E.comesBy(ball, body, o = {})`: where a thing in flight comes by a body (section 38): E.comesBy(ball, hero) -> { t: the seconds till it is nearest to him, x, y, z: where its middle is then, d: how far off his middle line (from his knees to his brow), ahead, right, up: the same place as he sees it (up: over his feet), side: 1 or -1 }, or null: it does not come any nearer within `within` (1) seconds, and is not by him now. With reach: t and the place are of the moment it comes that near, where it does (near: true). map: the floor it may bounce on. Both go on as they go now, the ball falling by its gravity (700 where it says none; 0 for what flies straight, as one that has no vz does): ask again each step
 
 ## 35. Ways
 
@@ -1759,9 +1665,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 32. Tools
 
-- `E.TOOLS: hoe, pick, spade, axe, hammer, scythe, net, bat, club, putter`: the tools a man works with, by name: hoe, pick, spade, axe, hammer, scythe, net, and a game's own (E.tool). Each is one stroke's table: how long it is, how far before him its head comes down, its beats and its poses (section 32)
+- `E.TOOLS: hoe, pick, spade, axe, hammer, scythe, net`: the tools a man works with, by name: hoe, pick, spade, axe, hammer, scythe, net, and a game's own (E.tool). Each is one stroke's table: how long it is, how far before him its head comes down, its beats and its poses (section 32)
 - `E.cradled(body, animal, o = {})`: an animal in the crook of a man's arm (section 32): where it is this step and the words of both: { x, y, z, facing, his, its }. const q = E.cradled(hero, hen); rig.update(dt, { ...heroState, ...q.his }); henRig.update(dt, q.its). o.side: the arm it lies on (-1, the left). A Mover with grab carries one whose carry is 'cradle' by itself: its rigState has his words, and only q.its is wanted. Draw it at q.x, q.y, q.z
-- `E.tool(name, T)`: a tool, of the engine's or of a game's own (section 32): E.tool('rake', { long: 22, reach: 16, bite: [0, 2], beats, poses, head(w, K) {} }). It is kept in E.TOOLS, its stroke in E.ACTIONS (hero.play('rake', { at })) and what is in his hands in E.Humanoid.things. long: the wood's length; apart: how far apart his hands are on it at the most, in arm lengths (.6); reach: how far before him its head comes down; high: how high the spot is (0); bite: where it bites, from the wood's end, along the wood and along its edge (mid: for a hoop, a pan: how far on its middle is, which comes down on the spot instead); axis: what it is swung about (his right: over his head and down; [0, 0, -1]: round, from his right to his left), via: the way it points half way through a swing (false: it is no swing; a pose's own shaft may say one); held: how it is held as a stroke begins and ends, a shaft, or two, [first, last] (left out: before him, its head up); poses: a gesture's of the whole body, each with a shaft beside; low: poses for a spot under his knees; head(w, K): draws its end (w as a thing's draw; K: n, w, b, x: the wood's end, and the three ways out of it)
+- `E.tool(name, T)`: a tool, of the engine's or of a game's own (section 32): E.tool('rake', { long: 22, reach: 16, bite: [0, 2], beats, poses, head(w, K) {} }). It is kept in E.TOOLS, its stroke in E.ACTIONS (hero.play('rake', { at })) and what is in his hands in E.Humanoid.things. long: the wood's length; apart: how far apart his hands are on it at the most, in arm lengths (.6); reach: how far before him its head comes down; high: how high the spot is (0); bite: where it bites, from the wood's end, along the wood and along its edge (mid: for a hoop, a pan: how far on its middle is, which comes down on the spot instead); axis: what it is swung about (his right: over his head and down; [0, 0, -1]: round, from his right to his left), via: the way it points half way through a swing (false: it is no swing); held: how it is held as a stroke begins and ends, a shaft, or two, [first, last] (left out: before him, its head up); poses: a gesture's of the whole body, each with a shaft beside; low: poses for a spot under his knees; head(w, K): draws its end (w as a thing's draw; K: n, w, b, x: the wood's end, and the three ways out of it)
 
 ## 27. The step and the blade
 
@@ -1831,7 +1737,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `ride.time = 0`: seconds he has been up
 - `ride.why = null`: which end it is
 - `E.backOf(m, kind = 'neck', o = {})`: where the back of a mount is now: { x, y, z, facing, pitch, bank }
-- `E.drawTogether(g, ox, oy, view, figs, o = {})`: several figures drawn as one by the game's own word (section 31), where they do not do it by themselves: E.drawTogether(g, ox, oy, view, [beast, hero.rig], { line }) in one r.actor's draw. Two Humanoids who have hold of each other, or one up on the other, need none: their states join them (section 36's oneWith)
+- `E.drawTogether(g, ox, oy, view, figs, o = {})`: several figures drawn as one
 - `E.held(kind, by, held, o = {})`: one who has hold of another: where the two are to be this step, and the words of both
 
 ## 25. Down, and up again
@@ -1923,11 +1829,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 24. Things worked by hand
 
-- `E.FIXTURES: button, switch, valve, crank, pump, drawers, lock, plate, door, gate, slider, cupboard, curtains, candle, ... (31)`: how each thing worked by hand is worked (section 24), by its shape's id: { way, hand | hub and rim, params, steps, range, front, ... }, the fields of an E.Fixture, which a placement's own options go over. The engine's: button, switch, valve, crank, drawers, lock, plate, and the doors: door, gate, slider, hatch, and the light leaves cupboard and wardrobe. Add your own: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 } for the shape E.SHAPES.dial
+- `E.FIXTURES: button, switch, valve, crank, pump, drawers, lock, plate, door, gate, slider, cupboard, curtains, candle, ... (30)`: how each thing worked by hand is worked (section 24), by its shape's id: { way, hand | hub and rim, params, steps, range, front, ... }, the fields of an E.Fixture, which a placement's own options go over. The engine's: button, switch, valve, crank, drawers, lock, plate, and the doors: door, gate, slider, hatch, and the light leaves cupboard and wardrobe. Add your own: E.FIXTURES.dial = { way: 'turn', hub: [0, 0, 12], rim: 3 } for the shape E.SHAPES.dial
 - `new E.Fixture(sol, o = {}) → fixture`: A THING WORKED BY HAND (section 24): a solid of a map with a part that moves, and where a hand goes on it. map.fixture(id, x, y, z, o) places one; new E.Fixture(solid, o) makes one of a solid already placed (o.map: its map). o goes over what E.FIXTURES says of its shape. fixture.update(dt, bodies) each step, before the bodies' updates; hero.operate(fixture) a body works it; fixture.draw(r) each frame
 - `fixture.draw(r, o)`: draw it as it is: r.shape with its solid's place and its part's params (o: more of r.shape's options)
 - `fixture.inside()`: a point inside it as it is now, in the world, where a hand goes in (hero.reach): a drawer's middle as far out as it is. null for one with no into
-- `fixture.kicked(body)`: a foot against it, from the face body stands at (hero.kickIn: section 38): a shut door or gate that swings away from him flies open, locked or not, at the first kick, or at the one its kicks says (3: it shakes in its frame twice). barged is true for the step after it has, and its lock is broken; shook for the step after one it stood. One that opens toward him alone stands them all. Returns whether it gave
 - `fixture.set(at)`: put its part at once: fixture.set(1) a drawer that is out as the game loads. Nothing is said. Returns the fixture
 - `fixture.update(dt, bodies)`: one step, before the bodies' updates: its part goes on its way, a button and a plate come back, and worked, refused, changed and barged are said. bodies: who may stand on it, for a plate ([hero, ...]): it is down while one of them stands on it; and who may burst it with a shoulder, for a door: one of them at a sprint into its face, shut and not locked, throws it open. Returns the fixture
 - `fixture.within(b)`: could a body ({ x, y, z, facing, vx, vy }) work it from where it is: in its front, and its hand (or its foot) getting there. A thing to give the use button only then: use.update(dt, hero, things.filter(t => t.within(hero)))
@@ -1936,7 +1841,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `fixture.y`: where it is worked, in the world (as x)
 - `fixture.z`: the floor it stands on
 - `fixture.at`: where its part is on its way, 0 to 1 (a button's way in, a switch's over, a valve's open, a drawer's out, a bolt's back, a plate's down)
-- `fixture.barged`: true for the step after a shoulder, or a foot, burst it open
+- `fixture.barged = false`: true for the step after a shoulder burst it open
 - `fixture.by = null`: the body that worked it last, null for work()
 - `fixture.changed = false`: true on the step its on changed
 - `fixture.dir`: of a wheel or a crank, the way it is turned next, 1 or -1: the way it went last, until it is at that end
@@ -1945,7 +1850,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `fixture.map`: its map, where it was given one: a plate's top then goes down with it under who stands on it
 - `fixture.on`: its part is past the half of its way
 - `fixture.refused = false`: the same for a hand that tried it locked
-- `fixture.shook = false`: for the step after a foot shook it and it stood (kicked)
 - `fixture.solid`: the solid it is (section 21g)
 - `fixture.swung`: the way a door stands open, or last stood: 1 toward its front, -1 away from it (o.swung: for one placed open)
 - `fixture.to`: where it is going
