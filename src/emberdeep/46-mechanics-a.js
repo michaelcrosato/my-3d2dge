@@ -813,11 +813,11 @@ function MKA_iceNear(L0, r, h) {
     for (const [x, y, u] of tw) r.queue(x, y, 0, g => { const [X, Y] = r.w(x, y, .5), k = Math.round(Math.sin(u * Math.PI) * 2.5 * zm); px.glow(g, 1); px.rect(g, X - k, Y, k * 2 + 1, 1, MKA_ICE.lt); px.rect(g, X, Y - k, 1, k * 2 + 1, MKA_ICE.lt); px.dot(g, X, Y, '#ffffff'); }, { emissive: true, bias: -.5 });
     // mirror ice: whoever stands on it shows upside down beneath (Symphony of the Night's marble gallery)
     if (r.view.pitchDeg <= 70) {
-      const refl = u => {
-        if (!u || (!u.rig && !u.blob) || L0.map.floorAt(u.x, u.y) !== 'ice' || !r.visible(u.x, u.y, 0, 40, 70, 60)) return;
-        r.decal(g => { if (g._info) return; const [ox, oy] = r.w(u.x, u.y, 0), [, oz] = r.w(u.x, u.y, Math.max(0, u.z || 0)), X = Math.round(ox), Y = Math.round(oy); px.blend(g, .26, 'normal', () => { g.save(); g.translate(0, Y * 2); g.scale(1, -1); try { (u.rig || u.blob).draw(g, X, Math.round(oz), r.view); } finally { g.restore(); } }); });
+      const refl = (u, k = 1) => {   // (k: how much of it; none of one who is gone into the light)
+        if (!(k > 0) || !u || (!u.rig && !u.blob) || L0.map.floorAt(u.x, u.y) !== 'ice' || !r.visible(u.x, u.y, 0, 40, 70, 60)) return;
+        r.decal(g => { if (g._info) return; const [ox, oy] = r.w(u.x, u.y, 0), [, oz] = r.w(u.x, u.y, Math.max(0, u.z || 0)), X = Math.round(ox), Y = Math.round(oy); px.blend(g, .26 * k, 'normal', () => { g.save(); g.translate(0, Y * 2); g.scale(1, -1); try { (u.rig || u.blob).draw(g, X, Math.round(oz), r.view); } finally { g.restore(); } }); });
       };
-      if (h.alive || h.dead) refl(h);
+      if (h.alive || h.dead) refl(h, DWN_shows(h));
       let n = 0; for (const m of ED.foes) { if (n >= 12) break; if (m.alive && m.spawnT <= 0 && Math.abs(m.x - h.x) < 180 && Math.abs(m.y - h.y) < 150) { n++; refl(m); } }
     }
 }

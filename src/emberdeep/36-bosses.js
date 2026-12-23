@@ -512,7 +512,7 @@ def('patterns', 'mirror', { name: TX('pattern.mirror.name'), role: 'aid', range:
     if (this.t < .5) { b.fade = 1 - this.t / .5 * .9; this.rig = { pose: 'cast', expr: 'angry' }; if (Math.random() < .8) BOS_motes(b, el, 1); return true; }
     if (!this.split) {
       this.split = true; const mine = rnd.int(0, spots.length - 1);
-      spots.forEach(([x, y], j) => { if (j === mine) { b.x = x; b.y = y; } else BOS_clone(b, x, y); elBurst(x, y, 14, el, 10); P.smoke(x, y, 6, 3, { size: 4 }); });
+      spots.forEach(([x, y], j) => { if (j === mine) { b.x = x; b.y = y; } else BOS_clone(b, x, y); elBurst(x, y, 14, el, 10); P.smoke(x, y, 6, 3, { size: 4 }); if (DWN_on()) FX.visual(.26, (r, u) => DWN_line(r, x, y, 0, 1 - u, EL(el).color, (b.head || 28) * (b.scale || 1))); });   // (each of them out of a line of light, so it tells nobody which is the real one: 58-way-down.js)
       b.fade = undefined; b.bosVanish = false; b.facing = angTo(b, h); sfx('bos_blink', { pitch: .7 }); shake(3);
     }
     this.rig = { pose: 'cast', expr: 'shout' };
@@ -825,14 +825,23 @@ function BOS_chestDrop(x, y, o = {}) {
 }
 /** the lid flies open: light, a chime and a spray of loot toward the hero (one rare or better guaranteed) */
 function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him and his; else the nearest hero's)
-  const h = heroOf(by) || nearestHero(C.x, C.y), depth = C.depth, mf = (h && h.stats.magicFind) || 0, n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0), toward = h ? angTo(C, h) : Math.PI / 2;
+  const h = heroOf(by) || nearestHero(C.x, C.y), n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0);
   sfx('bos_chest'); sfx('secret', { vol: .5 }); shake(3); game.freeze(.05); P.glints(C.x, C.y, 12, 16, '#ffe070', 16); P.ring(C.x, C.y, 4, 34, '#ffe070', .45); game.flash('#ffe8a0', .08, .25);
-  const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o), h); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
-  for (let i = 0; i < n; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 2 : rollRarity(depth, rnd, mf, .5) }) }, i);
-  const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (C.big ? 2 : 1)));
-  for (let i = 0; i < 5; i++) toss('gold', { n: g0 }, n + i);
-  if (rnd.chance(.6)) toss('potion', {}, n + 5);
+  BOS_spray(C, h, { items: n, first: 2, boost: .5, heap: C.big ? 2 : 1, piles: 5, flask: .6 });
 }
+/** what is in chest C ({ x, y, depth }) leaps out of it one thing after another, toward hero h whose it is (null: anyone's): the boss's, and every chest of a depth (54-treasure.js). o: items (how
+ *  many), first (the least rarity of the first), boost (luck, for the rest), heap (times the gold), piles (it comes in so many), flask (the chance of one), wait (.12 s until the first), wide (2:
+ *  how far round it goes, radians), far (1: how much farther the gold flies), up (150) */
+function BOS_spray(C, h, o) {
+  const depth = C.depth, mf = (h && h.stats.magicFind) || 0, toward = h ? angTo(C, h) : Math.PI / 2, wide = o.wide || 2, up = o.up || 150, wait = o.wait === undefined ? .12 : o.wait, L0 = ED.L;
+  const toss = (kind, d, i) => game.after(wait + i * .1, () => { const a = toward + (rnd() - .5) * wide, sp = (25 + rnd() * 45) * (kind === 'gold' && o.far ? o.far : 1); dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: up + rnd() * 70 }, d), h); if (ED.L !== L0) BOS_leftBehind(L0); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
+  for (let i = 0; i < o.items; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? Math.max(o.first || 0, o.roll ? rollRarity(depth, rnd, mf, o.boost || 0) : 0) : rollRarity(depth, rnd, mf, o.boost || 0) }) }, i);
+  const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (o.heap || 1)));
+  for (let i = 0; i < o.piles; i++) toss('gold', { n: g0 }, o.items + i);
+  if (o.flask && rnd.chance(o.flask)) toss('potion', {}, o.items + o.piles);
+}
+/** the last drop is of level L0, which he has left meanwhile: into the one kept for him behind the portal, or gone with it */
+function BOS_leftBehind(L0) { const d = ED.drops.pop(), S = ED.savedLevel; if (S && S.L === L0 && S.drops) S.drops.push(d); }
 function BOS_drawChest(r, C) {
   const x = C.x, y = C.y, z = Math.max(0, C.z), v = r.view; if (!r.visible(x, y, z, 50, 60, 40)) return;
   const k = C.big ? 1.3 : 1.05, W = 8 * k, D = 5.5 * k, H = 7.5 * k, x0 = x - W, x1 = x + W, y0 = y - D, y1 = y + D, zm = v.zoom || 1;

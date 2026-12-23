@@ -600,6 +600,7 @@ function updateDrops(dt) {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
       if (d.t > .4 && dd < pickupR(h)) {
         if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, ISO('+' + fmt(d.n)), '#ffd23a'); sfx('coin', { vol: .35 }); }
+        else if (TRS_boil(h)) { /* it goes up in fire: 54b-altars.js */ }
         else if (h.potions < h.maxPotions) { h.potions++; sfx('pickup'); P.text(h.x, h.y, 30, CAPS(TX('loot.potion')), '#ff8a9a'); } else continue;
         ED.drops.splice(i, 1);
       }
@@ -803,7 +804,7 @@ cxEffect('ground', { word: TX('item.cx.word.ground'), k: .28, dmg: 'item.cx.dama
 cxEffect('strikes', { word: TX('item.cx.word.strikes'), k: 1, dmg: 'item.cx.damage.each', say: (T, c) => TX('item.cx.say.strikes.' + c.el),
   fire(h, S, el, k) {
     const hit = [], seen = new Set(); if (S.tgt && S.tgt.alive) { hit.push(S.tgt); seen.add(S.tgt); }
-    eachEnemy('hero', S.x, S.y, 90, m => { if (hit.length < 3 && !seen.has(m)) { hit.push(m); seen.add(m); } });
+    eachAimed('hero', S.x, S.y, 90, m => { if (hit.length < 3 && !seen.has(m)) { hit.push(m); seen.add(m); } });
     if (!hit.length) hit.push({ x: S.x, y: S.y });
     hit.forEach((m, i) => FX.strike({ team: 'hero', src: h, x: m.x, y: m.y, r: 14, delay: .22 + i * .12, el, tags: ['aoe', 'spell', 'proc'], hit: cxHit(h, k, el, { kb: 60 }) }));
   } });

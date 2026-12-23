@@ -272,6 +272,11 @@ function BST_drawBeast(m, r, alpha) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
   if (m.glow && m.alive) L.add(m.x, m.y, m.z + 10, m.glow[1] || 50, .7, { color: m.glow[0] });
 }
+/** what each of the three wears with nothing laid over it: what its own mind says of it (still: an act has the mind): foeWears, 30-foe-acts.js */
+const BST_bare = {
+  crawler: (m, still) => { const p = m.bp || (m.bp = {}); p.hurt = m.alive && (m.stunT > 0 || m.kbT > 0) ? 1 : 0; return still ? { hurt: p.hurt } : p; },
+  worm: m => ({ hz: m.hz, jaw: m.bstJaw || 0, sway: m.bstSway || null, writhe: m.bstWrithe || 0 }), eye: m => ({ look: m.bstLook, charge: m.bstCharge || 0 })
+};
 /** a crawler body for an archetype: the rig, fed from the monster every step (its pose what it wears: foeWears, 30-foe-acts.js) */
 function BST_crawlerBody(opts) {
   return m => {
@@ -279,7 +284,7 @@ function BST_crawlerBody(opts) {
     m.bp = m.bp || {};
     const st = { x: m.x, y: m.y, facing: m.facing, pose: m.bp };
     rig.update(0, st);
-    return { rig, kind: 'crawler', big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); },
+    return { rig, kind: 'crawler', bare: BST_bare.crawler, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive ? undefined : m2.deadT; st.pose = foeWears(m2);
         rig.update(dt, st);
@@ -788,7 +793,7 @@ function BST_serpentBody(opts) {
     if (m.hz === undefined) m.hz = -rig.o.headR * rig.o.size * 2;
     rig.reset(m.x, m.y, m.hz, m.facing, 'column');
     const st = { x: m.x, y: m.y, z: m.hz, jaw: 0 };
-    return { rig, kind: 'worm', noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); },
+    return { rig, kind: 'worm', bare: BST_bare.worm, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.facing = m2.facing;
         if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
@@ -949,7 +954,7 @@ function BST_eyeBody(opts) {
   return m => {
     const pal = m.pal || {}, rig = new BST_Eye(Object.assign({}, opts, { size: (opts.size || 1) * (m.scale || 1), colors: Object.assign({}, pal, pal.eyeGlow ? { iris: pal.eyeGlow } : {}) }));
     const st = { x: m.x, y: m.y, z: m.z };
-    return { rig, kind: 'eye', kick(v) { rig.kick(v); }, shadow: 5.5,
+    return { rig, kind: 'eye', bare: BST_bare.eye, kick(v) { rig.kick(v); }, shadow: 5.5,
       update(dt, m2) { const w = foeWears(m2); st.x = m2.x; st.y = m2.y; st.z = m2.z; st.look = w.look; st.charge = w.charge; st.dead = !m2.alive; rig.update(dt, st);
         if (!m2.alive && m2.z <= .5 && !m2.bstSplat) { m2.bstSplat = true; BST_ichor(m2, '#c84a6a', 12); P.ring(m2.x, m2.y, 2, 16, '#c84a6a', .3); } },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
@@ -1188,7 +1193,9 @@ function BST_wyrmTick(m, dt) {
   if (m.hz === undefined) m.hz = -D;
   const pat = m.pat, toH = h ? angTo(m, h) : m.facing;
   m.bstSway = null; m.bstWrithe = 0;
-  if (m.dormant) { m.hz = -D * 1.8; m.vx = m.vy = 0; b.intro = -1; if (Math.random() < dt * 1.5) { P.dust(m.x + (Math.random() - .5) * 30, m.y + (Math.random() - .5) * 30, 0, 2, { color: '#8a7a64' }); } }
+  const had = !!m.act && m.act.noMind;   // (an act has its mind: its height, m.hz, and its place are the act's to write, and stay as they were where it does not)
+  if (had) m.bstJaw = approach(m.bstJaw || 0, 0, dt * 4);
+  else if (m.dormant) { m.hz = -D * 1.8; m.vx = m.vy = 0; b.intro = -1; if (Math.random() < dt * 1.5) { P.dust(m.x + (Math.random() - .5) * 30, m.y + (Math.random() - .5) * 30, 0, 2, { color: '#8a7a64' }); } }
   else if (m.introT > 0 && m.boss) {   // the entrance (and, shorter, each enrage): the floor shakes, it erupts, roars at the top, dives
     if (b.intro < 0) { b.intro = 0; b.introLen = m.introT; b.roared = b.burst = false; sfx('bst_rumble', { vol: .8 }); }
     b.intro += dt; const long = b.introLen > 1.8, t = b.intro, e0 = long ? .6 : .1, e1 = e0 + (long ? .45 : .3), e2 = long ? 1.85 : .95; m.vx = m.vy = 0;
@@ -1208,7 +1215,7 @@ function BST_wyrmTick(m, dt) {
       m.vx = approach(m.vx, dir[0] * sp, 300 * dt); m.vy = approach(m.vy, dir[1] * sp, 300 * dt); m.facing = E.approachAng(m.facing, Math.atan2(m.vy, m.vx), dt * 5); if (Math.random() < dt * .4) b.orbit = -b.orbit; }
   }
   const rise = dt > 0 ? (m.hz - (b.lastHz === undefined ? m.hz : b.lastHz)) / dt : 0; b.lastHz = m.hz;
-  if (rise > 60 && m.hz > -R0) { const k = Math.sin(m.hz * .07 + b.t) * 75, x = -Math.sin(m.facing) * k, y = Math.cos(m.facing) * k; m.vx += x; m.vy += y; b.nudge = [x, y, m.vx, m.vy]; }   // rising fast: the column curves instead of standing like a post (a nudge a step: rearing for a sweep, which sets no speed of its own, it was added up step after step, and the wyrm skidded away from the hero at a thousand a second and more)
+  if (rise > 60 && m.hz > -R0 && !had) { const k = Math.sin(m.hz * .07 + b.t) * 75, x = -Math.sin(m.facing) * k, y = Math.cos(m.facing) * k; m.vx += x; m.vy += y; b.nudge = [x, y, m.vx, m.vy]; }   // rising fast: the column curves instead of standing like a post (a nudge a step: rearing for a sweep, which sets no speed of its own, it was added up step after step, and the wyrm skidded away from the hero at a thousand a second and more)
   m.untargetable = m.hz < -R0 * .5 || !!m.dormant;
   BST_coils(m);
 }

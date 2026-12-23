@@ -588,7 +588,7 @@ def('mechanics', 'launch', { name: TX('mech.launch.name'), title: TX('mech.launc
     // thrown monsters: the crash when they come down
     for (let i = L0.MKB_fly.length - 1; i >= 0; i--) {
       const f = L0.MKB_fly[i], m = f.m; f.t += dt;
-      if (!m.alive) { L0.MKB_fly.splice(i, 1); continue; }
+      if (!m.alive || f.gone) { L0.MKB_fly.splice(i, 1); continue; }   // (gone: caught, thrown on or fallen: its flight is not the pad's any more, nor is where it comes down)
       if (f.t > .12 && (m.z || 0) <= .01) { L0.MKB_fly.splice(i, 1); MKB_crash(m); }
     }
   },
@@ -625,7 +625,7 @@ function MKB_padOf(p, h) { if (!heroSeat(h)) return p; const M = p.MKB_by || (p.
 function MKB_launchHero(h, p) {
   const q = p.to, { T, H } = MKB_arc(p, q), ang = Math.atan2(q.y - p.y, q.x - p.x), C = .16, REC = .32;
   MKB_padOf(p, h).hold = MKB_padOf(q, h).hold = true; p.flash = .6; sfx('charge', { vol: .3, pitch: 2.2 });
-  startAction(h, { name: 'MKB_launch' /* not words */, placed: true, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
+  startAction(h, { name: 'MKB_launch' /* not words */, placed: true, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' }, dives() { return this.z > 14 && this.t < C + T * .84; },   // (a skill pressed up here is a dive where he aims: 24b-step-and-blade.js)
     update(dt) {
       this.t += dt; h.traction = 0; h.inv = Math.max(h.inv, .15);
       const t = this.t;
@@ -660,9 +660,10 @@ function MKB_padLand(q, h) {
   FX.scorch(q.x, q.y, 13); shake(6); game.freeze(.07); sfx('thud', { vol: .9 }); sfx('explode', { vol: .35, pitch: .7 });
 }
 function MKB_launchFoe(m, p, L0) {
-  const q = p.to, T = clamp(.5 + Math.hypot(q.x - m.x, q.y - m.y) / 460, .7, 1.5); if (!foeAct(m, { name: 'launched', dur: T })) return;   // (what it was about is over, whatever mind it has; not one that somebody has in hand)
+  const q = p.to, T = clamp(.5 + Math.hypot(q.x - m.x, q.y - m.y) / 460, .7, 1.5), f = { m, t: 0, T, to: q };
+  if (!foeAct(m, { name: 'launched', dur: T, end(why) { f.gone = why !== 'floor' && why !== 'level'; } })) return;   // (what it was about is over, whatever mind it has; not one that somebody has in hand)
   m.vx = (q.x - m.x) / T; m.vy = (q.y - m.y) / T; m.vz = 260 * T; m.air = true; m.z = Math.max(m.z || 0, .5); m.kbT = T; m.stunT = Math.max(m.stunT || 0, T + .3); m.MKB_lt = game.time + 3;
-  L0.MKB_fly.push({ m, t: 0, T, to: q });
+  L0.MKB_fly.push(f);
   p.flash = Math.max(p.flash, .7); P.ring(p.x, p.y, 3, 24, p.col, .3); sfx('jump', { vol: .25, pitch: .7 });
   FX.telegraph({ shape: 'circle', x: q.x, y: q.y, r: 16, dur: T / Math.max(.3, m.timeK === undefined ? 1 : m.timeK), color: '#ff8a3a' });   // where it will come down
 }

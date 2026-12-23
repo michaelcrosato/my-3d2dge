@@ -58,7 +58,7 @@ const jump = (rig, was) => Math.max(...KEYS.map((k, i) => Math.hypot(...rig.J[k]
     check('its joints are those of a rig that was never driven, step for step, standing and walking', same);
     check('rig.clips is its player, with nothing on it', C instanceof Mocap.Player && C.name === null && !C.playing && C.w === 0 && C.time === 0);
     check('Mocap.drive returns the rig, and driving it again with the same set keeps its player', Mocap.drive(rig, MOCAP.HERO) === rig && rig.clips === C);
-    check('a set and its library both drive: Mocap.drive(rig, MOCAP.HERO) and Mocap.drive(rig, Mocap.load(MOCAP.HERO))', Mocap.drive(mk(), Mocap.load(MOCAP.HERO)).clips.lib.names.length === 15 && C.lib.names.length === 15);
+    check('a set and its library both drive: Mocap.drive(rig, MOCAP.HERO) and Mocap.drive(rig, Mocap.load(MOCAP.HERO))', Mocap.drive(mk(), Mocap.load(MOCAP.HERO)).clips.lib.names.length === 14 && C.lib.names.length === 14);
     check('two rigs driven by one set share its library', Mocap.drive(mk(), MOCAP.HERO).clips.lib === C.lib);
   }
 
@@ -288,7 +288,7 @@ console.log('\n13. the tools');
   const views = ['side', 'iso', 'threequarter', 'topdown', 'brawler'].map(v => [v, node(['tools/anim-strip.mjs', 'src/mocap/sets/hero.js', '--clips', 'Victory', '--frames', '3', '--view', v, '--out', join(out, v)])]);
   chk('in every view', views.every(([, r]) => r.code === 0), views.filter(([, r]) => r.code !== 0).map(([v, r]) => v + ': ' + last(r.out)).join(' ; '));
   const slip = node(['tools/anim-strip.mjs', 'src/mocap/sets/hero.js', '--clips', 'Victroy', '--no-png']);
-  chk('a wrong name in a command fails, names the clip meant and lists the set\'s', slip.code === 1 && /Did you mean "Victory"\?/.test(slip.out) && /HERO has 15 clips/.test(slip.out), last(slip.out));
+  chk('a wrong name in a command fails, names the clip meant and lists the set\'s', slip.code === 1 && /Did you mean "Victory"\?/.test(slip.out) && /HERO has 14 clips/.test(slip.out), last(slip.out));
 
   const cut = node(['tools/anim-set.mjs', 'src/mocap/sets/hero.js', 'src/mocap/sets/quaternius.js', '--clips', 'HERO:Victory,HERO:PickUp_Table,HERO:Death01,HERO:LayToIdle,HERO:Idle_FoldArms_Loop,Roll_RM', '--name', 'MOVES', '--title', 'Clips example', '--out', join(out, 'moves.js')]);
   let got = null;

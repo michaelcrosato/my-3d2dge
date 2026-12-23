@@ -39,8 +39,8 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // quick form leaves out could break) or --whole asks }]
 const MOVES = readdirSync('tools/moves').filter(f => f.endsWith('.mjs')).length, MOVES_IN = Math.ceil(MOVES / 10);   // (a suite a move, more of them every day: counted, so their minutes and their parts keep up)
 const HANDS = readdirSync('tools/hands').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length;   // (Emberdeep's, the same way)
-const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
 const HEROES = ['wanderer', 'codex', 'dan'];
+const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
@@ -59,7 +59,7 @@ const SUITES = [
   // what bodies do to each other and what hands do in the deep (docs/HANDOFF-HANDS.md): a file a subject in tools/hands/, on
   // the built page with no browser (a second or two each; filed and shows, which play a shared world, half a minute together)
   ['ed-hands', 'node tools/ed-hands-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hands-test.mjs', 'tools/hands/', 'tools/hub-page.mjs', 'tools/page.mjs'],
-    { mins: Math.max(.3, HANDS * .06), ...(HANDS > 24 && { parts: Array.from({ length: Math.ceil(HANDS / 16) }, (_, i) => [`--part ${i + 1}/${Math.ceil(HANDS / 16)}`]) }) }],
+    { mins: Math.max(.3, HANDS * .06), ...(HANDS > 24 && { parts: [...Array(Math.ceil(HANDS / 16))].map((_, i, l) => [`--part ${i + 1}/${l.length}`]) }) }],
   // ten seconds of the autopilot in each planned depth with each hero, the moves off, held to tools/fixtures/ed-print.json: what is
   // not meant to change play changes nothing of it; what is writes it anew (its header)
   ['ed-print', 'node tools/ed-print-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-print-test.mjs', 'tools/fixtures/ed-print.json', 'tools/page.mjs'], { cores: 1, mins: 1.5, parts: HEROES.map(h => ['--hero ' + h]) }],

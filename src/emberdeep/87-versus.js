@@ -137,7 +137,7 @@ function VS_ticks(t0, t1) { if (t1 < 10 && Math.ceil(t1) < Math.ceil(t0) && t1 >
 function VS_rise(h) { const [x, y] = VS_spot(h); VS_back(h, x, y); if (ED.net) netVersusBack(h); }
 /** h is back at (x, y): whole, as he began, untouchable for two seconds */
 function VS_back(h, x, y) {
-  h.vs.rise = 0; reviveHero(h); h.cds = {}; h.dodges = h.maxDodge; VS_put(h, x, y); h.inv = 2; h.blinkUntil = game.time + 2; P.ring(x, y, 3, 30, seatColor(h), .5); sfx('warp', { vol: .5 });
+  h.vs.rise = 0; reviveHero(h); h.cds = {}; h.dodges = h.maxDodge; VS_put(h, x, y, DWN_on() ? 0 : 100); if (DWN_on()) DWN_appear(h, seatColor(h)); h.inv = 2; h.blinkUntil = game.time + 2; P.ring(x, y, 3, 30, seatColor(h), .5); sfx('warp', { vol: .5 });
 }
 /** where he comes back: his corner while no rival is within vsSafe of it and the screen holds it beside them, else the first
  *  floor that is as clear of them all (the same in the same round), else the clearest of those asked about */

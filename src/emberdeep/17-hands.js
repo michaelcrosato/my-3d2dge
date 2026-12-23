@@ -48,7 +48,7 @@
  *   has it, in a shared world the host's first.
  *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
  *   button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
- *   item at his feet, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
+ *   item at his feet, a keg, a rope or a line (24-moves.js), then these, and last an item the loot filter hides. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
  *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings and casts too, and a press breaks one off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
  *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
  *   not wait). The autopilot is offered a fallen friend alone, but in a show (h.bot.show). A press counts from the first step the prompt shows.
@@ -215,7 +215,7 @@ function useOffer(h) {
     const o = a.use && a.use(h), f = o && o[2] && a.cancel === true ? PTY_fallen(h) : null;   // (a friend at his feet comes before what he holds: he sets it down)
     if (o && !promptOf(h)) { if (f) HND_offer(h, PTY_use(f)); else HND_say(h, o[0], o[1], o[2]); } if (h.bot && !h.bot.manual && !MOV.off) botKeg(h); return;
   }
-  if (h.dodgeT > 0 || promptOf(h)) return;
+  if (heroDodges(h, 0) || promptOf(h)) return;
   const u = HND_pick(h, L0, cur, blow); if (u) HND_offer(h, u);
 }
 /** use u is h's this step: its prompt, and what a press begins */
@@ -240,7 +240,7 @@ function HND_pick(h, L0, cur, blow = false) {
   u = HND_best(h, L0, cur, q => q.by === h); if (u) return u;
   const clip = !!h.bot && !h.bot.manual && !ED.net; if (clip) { botKeg(h); botRope(h); if (h.act) return null; }   // (a show's own way with a keg and a rope: 93-autopilot.js. In a shared world he presses for them, as a player does)
   u = (!clip && !h.act && MOV_useNear(h)) || HND_best(h, L0, cur, q => !q.foe && !q.by); if (!u) return null;
-  pickupPrompt(h); return promptOf(h) ? null : u;   // (an item by him that only interact picks up comes first)
+  pickupPrompt(h, true); return promptOf(h) ? null : u;   // (an item by him that only interact picks up comes first; not one the loot filter hides: a first press at a lid would take what he cannot see)
 }
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {

@@ -41,6 +41,16 @@ knob('hero', 'Moves', 2, 'ledgeWait', 'Hang before climbing', .6, 0, 3, .05, 's'
 knob('hero', 'Moves', 2, 'fallCost', 'Letting go of a ledge', .1, 0, .5, .01, 'x', 'Share of maximum life you lose when you let go of a lip (a fresh push away from it) and fall into the dark: you come back to the edge, never slain by it.', '24-moves.js (MOV_hang)');
 knob('hero', 'Moves', 2, 'ropeRest', 'Rope rest', 2.5, 0, 10, .1, 's', 'How long a rope over a gap swings free before you can take it again. Nothing hurts you on it, so a short rest makes it a place to hide.', '24-moves.js (MOV_swing)');
 knob('hero', 'Moves', 2, 'zipTop', 'Zip line top speed', 150, 60, 300, 5, 'u/s', 'The fastest you slide down a line between the spires (you run at about 84).', '24-moves.js (MOV_ride)');
+knob('hero', 'Step and blade', 1, 'stepBack', 'Step back', 36, 10, 90, 1, '', 'How far the hop back takes you (a dodge with the stick let go, away from what you face). It costs a dodge as a roll does. World units; 16 = one tile.', '24b-step-and-blade.js (step_back)');
+knob('hero', 'Step and blade', 2, 'slideHit', 'Ice slide: blow', .9, 0, 4, .05, 'x', 'What a slide along ice (a dodge on it) does to each monster you go through, as a share of a basic cut.', '24b-step-and-blade.js (slide)');
+knob('hero', 'Step and blade', 1, 'openTime', 'Opening after a perfect dodge', 1.4, 0, 5, .05, 's', 'How long whoever struck lies open after a perfect dodge: your basic attack, pressed then, is a lunge at it that breaks its stance. Real seconds, through the slow motion too. 0 turns it off.', '24b-step-and-blade.js (STB_opens)');
+knob('hero', 'Step and blade', 2, 'openHit', 'Riposte: blow', 2.4, 0, 8, .1, 'x', 'What that lunge does to the one it is meant for, as a share of a basic cut.', '24b-step-and-blade.js (STB_lunge)');
+knob('hero', 'Step and blade', 2, 'openElite', 'Riposte: elites reel at', .5, 0, 1, .05, 'x', 'A monster with a man’s body reels from a riposte and can be finished, whatever life it has left; an elite only at or under this share of its life.', '24b-step-and-blade.js (STB_breaks)');
+knob('hero', 'Step and blade', 2, 'riseHit', 'Rising sweep: blow', 1.1, 0, 5, .05, 'x', 'What the sweep does that you get up with (a skill pressed while you lie), to everyone round you, as a share of a basic cut.', '24b-step-and-blade.js (STB_rise)');
+knob('hero', 'Step and blade', 1, 'diveHit', 'Dive: blow', 2.2, 0, 8, .1, 'x', 'What a dive does where you land (a skill pressed on a launch pad’s arc, a rope or a zip line), as a share of a basic cut; half of it to whoever stands further out.', '24b-step-and-blade.js (STB_strikes)');
+knob('hero', 'Step and blade', 1, 'sprint', 'Sprint', 1.3, 1, 1.34, .01, 'x', 'How much faster you run once you have run clear for a while, with nobody near who knows of you. 1 turns it off. (Not over 1.34: online the correction would let go of you.)', '24b-step-and-blade.js (STB_run)');
+knob('hero', 'Step and blade', 2, 'sprintAfter', 'Sprint after', 2, 0, 10, .1, 's', 'How long that clear run is.', '24b-step-and-blade.js (STB_run)');
+knob('hero', 'Step and blade', 2, 'dashHit', 'Running cut: blow', 1.5, 0, 6, .05, 'x', 'What the cut out of a sprint does to each monster you run through, as a share of a basic cut.', '24b-step-and-blade.js (STB_dash)');
 knob('hero', 'Potions', 1, 'potionHeal', 'Potion healing', .45, .05, 1, .01, 'x', 'Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s.', '20-hero.js (drinkPotion)');
 knob('hero', 'Potions', 2, 'levelHeal', 'Level-up heal', .35, 0, 1, .01, 'x', 'Share of maximum life restored when you level up (ember always refills).', '20-hero.js (gainXp)');
 knob('hero', 'Potions', 2, 'potionCharges', 'Extra potion charges', 0, -2, 10, 1, '+', 'Potions you carry (3 to start). Refilled in town and from potion drops.', '15-stats.js (baseStats)');
@@ -106,6 +116,18 @@ knob('loot', 'Rarity', 1, 'rarityBoost', 'Rarity luck', 0, -100, 1000, 5, '%', '
 knob('loot', 'Item power', 2, 'ilvlGrowth', 'Item power growth', 1.08, 1, 1.3, .005, 'x', 'Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth).', '00-core.js (SCALE.ilvl)');
 knob('loot', 'Economy', 2, 'prices', 'Shop prices', 1, .05, 20, .05, 'x', 'What the vendor, smith and mystic charge.', '41-loot.js, 42-inventory.js');
 knob('loot', 'Economy', 2, 'goldGrowth', 'Gold growth per depth', 1.08, 1, 1.4, .005, 'x', 'Gold per pile multiplies by this every depth.', '00-core.js (SCALE.gold)');
+
+knob('loot', 'Treasure', 1, 'chestLoot', 'Treasure amount', 1, 0, 10, .05, 'x', 'How much a depth\'s chests, barrels and pots hold: their items and their gold.', '54-treasure.js (TRS_pay, TRS_breaks)');
+knob('loot', 'Treasure', 2, 'chestHand', 'Gold more by hand', 1, 0, 10, 1, '+', 'Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins.', '54-treasure.js (TRS_pay)');
+knob('loot', 'Treasure', 2, 'chestLeast', 'Chests a depth, at least', 1, 0, 8, 1, '', 'The fewest chests a depth has that hold something. Every other trunk only bursts.', '54-treasure.js (placer: chests)');
+knob('loot', 'Treasure', 2, 'chestMost', 'Chests a depth, at most', 3, 0, 8, 1, '', 'The most chests a depth has that hold something.', '54-treasure.js (placer: chests)');
+knob('loot', 'Treasure', 2, 'chestBarred', 'Share barred with iron', .26, 0, 1, .02, 'x', 'How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more.', '54-treasure.js (TRS_KINDS)');
+knob('loot', 'Treasure', 2, 'chestCursed', 'Share cursed', .22, 0, 1, .02, 'x', 'How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor.', '54-treasure.js (TRS_KINDS, TRS_answer)');
+knob('loot', 'Treasure', 2, 'chestBites', 'Share that bites', .18, 0, 1, .02, 'x', 'How many are mimics, from depth 3 on.', '54-treasure.js (TRS_KINDS), 54a-mimic.js');
+knob('loot', 'Treasure', 2, 'breakLoot', 'Barrels that hold something', .26, 0, 1, .02, 'x', 'The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask.', '54-treasure.js (placer: breaks)');
+knob('loot', 'Treasure', 2, 'moteEmber', 'Ember in a mote', 14, 0, 100, 1, '', 'How much ember a mote out of a broken barrel gives back.', '54-treasure.js (TRS_mote)');
+knob('loot', 'Treasure', 2, 'altarOdds', 'Depths with an altar', .8, 0, 1, .05, 'x', 'How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one.', '54b-altars.js (placer: altars)');
+knob('loot', 'Treasure', 2, 'fireHeal', 'Rest by a camp\'s fire', 1, 0, 1, .05, 'x', 'Share of your missing life and flasks a camp\'s fire gives back, once each time you go down.', '54-treasure.js (TRS_rest)');
 
 /* ---------- Progression ---------- */
 knob('progress', 'Experience', 1, 'xpCurve', 'XP needed per level', 1, .05, 10, .05, 'x', 'Scales the experience every hero level costs. 0.5 levels twice as fast.', '00-core.js (SCALE.xpNeed)');

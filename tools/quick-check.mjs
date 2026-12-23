@@ -8,6 +8,7 @@
 // 3. the API index: API-INDEX.md is what tools/api-index.mjs makes of the engine today (node tools/build.mjs writes it),
 //    every public name in it has a description, and it answers the lookups of tools/api-index-lookups.json. And the card
 //    (API.md), the manual every agent reads first, names only what is there: the engine's names and its sections.
+//    And a name is given once (3b): two sections built side by side can each define a call, an action or a pose of one name.
 // 4. no code in a comment: a // comment at the end of a line of the sources whose text ends with a statement (a call or
 //    an assignment after the comment's closing parenthesis, then a ;) has swallowed code that was meant to run.
 // 5. the docs' lines: at most 400 characters in the Markdown that agents search (tables, code and the plans aside). A search
@@ -17,6 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, openSync, readSync, closeSync, statSync } from 'node:fs';
 import { dirname, join, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 import { modules as allModules } from './engine-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +98,20 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
   for (const m of card.matchAll(/\((\d\d?[a-z]?(?:, \d\d?[a-z]?)*)[);]/g)) for (const n of m[1].split(', ')) if (/[a-z]$/.test(n) && !secs.has(n)) wrong.add('section ' + n);
   if (wrong.size) fail('card', `API.md names what the engine does not have: ${[...wrong].join(', ')}. Correct the card (or document the name in the engine, so the index has it)`);
   console.log(`3. the API index: ${names(r)} public names, ${r.missing.length ? r.missing.length + ' without a description' : 'every one described'}${have === want ? '' : ', out of date'}; ${lk.line}`);
+}
+
+/* 3b. a name is given once */
+// two sections written side by side can each give the engine a call, an action, a pose or a thing of one name: the later takes the place of the
+// earlier without a word (E.together and the action 'pounce' did, December 2026). The engine is run with those tables watched
+{
+  const twice = []; let src = ENGINE;
+  for (const [n, from] of [['E', "const E = { version: '"], ['ACTIONS', 'const ACTIONS = {'], ['HUMANOID_POSES', 'const HUMANOID_POSES = {'], ['GESTURES', 'const GESTURES = {'], ['HUMANOID_THINGS', 'const HUMANOID_THINGS = {']]) {
+    const i = src.indexOf(from), k = i + `const ${n} = `.length, j = src.indexOf('};', i); if (i < 0 || j < 0) { fail('names', `the engine's table ${n} is not where this check looks for it (${from})`); continue; }
+    src = src.slice(0, k) + `watched('${n}', ` + src.slice(k, j + 1) + ')' + src.slice(j + 1);
+  }
+  const watched = (n, table) => new Proxy(table, { set(t, k, v) { if (Object.hasOwn(t, k) && t[k] !== v && t[k] !== null) twice.push(n + '.' + String(k)); t[k] = v; return true; } });
+  const ctx = { console: { log() {}, warn() {}, error() {} }, watched }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx);
+  if (twice.length) fail('names', `given twice in engine/my-3d2dge.js, the later in the earlier one's place: ${twice.join(', ')}. Give one of the two another name`);
 }
 
 /* 4. no code in a comment */

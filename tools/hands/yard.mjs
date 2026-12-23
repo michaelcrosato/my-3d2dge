@@ -3,7 +3,7 @@
 // What whoever builds there has to give: every thing he can have ready and every station of the four grounds is gone
 // through by its block, so a new one is held to this with nothing added here, and named when it lacks something: its
 // words, its picture, a peg to itself; free ground to stand on, a sign near enough for its lines and clear of the others.
-// Each thing is taken off its rack, used and put back; at each station what it offers is used; and the game's own hero is
+// Each thing is taken off its rack, used (a tap of the button and a hold of it) and put back; at each station what it offers is used; and the game's own hero is
 // stood at each. The page may meet no error in any of it.
 // And that the calls do what their manual says: a ground's sleep, the slots and the racks, the plates, the straw men, the
 // trough, the last steps to a thing, the fair's tune, the wheel's second page; and by a station, a thing and a plate of the
@@ -39,6 +39,7 @@ for (const t of racked) {
   await G.until(() => !P.hands.fetching, 120); P.ready('sword'); await G.step(12); before(t); await G.step(8); look();
   if (P.prompt !== t.id) { wrong.push(`the ${t.id} is not offered at its peg (${P.prompt})`); continue; }
   await tap('interact', 64); if (his() !== t.id || Y().ready !== t.id) wrong.push(`the ${t.id} is not his once taken (${his()}, ${Y().ready})`);
+  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
   look(); I.hold('attack', true); await G.step(30); look(); I.hold('attack', false); await G.step(60); look(); if (Y().ready !== t.id) wrong.push(`the ${t.id} is his no more after its use (${Y().ready})`);
   before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
   { await tap('interact', 64); if (his() || Y().ready !== 'away') wrong.push(`the ${t.id} is not back on its peg (${his()}, ${Y().ready})`); }

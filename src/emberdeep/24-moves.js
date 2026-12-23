@@ -133,13 +133,13 @@ const MOV = {
    *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
-    const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
+    const S = MOV_stages(h).find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
   },
-  /** every stage there is (what the character test plays: name, depth, act, secs, steps, holds) */
-  stages: () => MOV_stages()
+  /** every stage there is, with a hero those he has (what the character test plays: name, depth, act, secs, steps, holds) */
+  stages: h => MOV_stages(h)
 };
 /** the stages the rows bring: [{ name, on(s): does state s say the row's word, and the stage's own fields }] */
-const MOV_stages = () => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
+const MOV_stages = h => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).filter(q => !h || !q.has || q.has(h)).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
 /** hero h's action ended, his roll over, at (x, y) at rest facing a, the camera there at once: how a stage begins */
 function MOV_put(h, x, y, a) { if (h.act) endAction(h); h.dodgeT = 0; h.x = x; h.y = y; h.vx = h.vy = 0; if (a !== undefined) h.facing = h.aim = a; game.cam.snap = true; }
 /** is the world point (x, y) over a pit (the void, a chasm's rift): pit-tagged floor with no wall (46-mechanics-a.js's
@@ -220,6 +220,7 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
   if (town && T.sat && near(h.x, h.y, 24)) h.MOV_i0 = h.idleT;   // (seated, a townsperson coming up to him: he gets up and starts over)
   T.sat = false;
   const t = h.idleT - (h.MOV_i0 || 0), env = u => E.ease.inOut(clamp(u * 3.2, 0, 1)) * (1 - E.ease.inOut(clamp(u * 3.2 - 2.2, 0, 1)));   // (17g's: in, held, out)
+  const fire = !town && body && !rs.pose && t > .8 ? TRS_beside(h, t) : null; if (fire) { rs.sit = T.sat = true; rs.fireside = .54 + .2 * Math.sin(t * 1.1); rs.lookAt = [fire.x, fire.y, 6]; return; }   // (a camp's fire at his feet, and a friend who sits by it: 54-treasure.js)
   let glance = null, doze = false;
   if (!rs.pose || (town && rs.pose === 'hips')) {   // (never over the blade check's pose)
     let c = -1, n = 0;
@@ -258,7 +259,7 @@ function MOV_capeFree(o, rs, dt, rig) {
     const fx = Math.cos(rig.facing), fy = Math.sin(rig.facing), seg = (rig.o.cape.seg || 2.4) * rig.o.size;
     for (const ch of [rig.capeL, rig.capeR]) for (let i = 1; i < ch.length; i++) { const n = ch[i], a = ch[0], s = i * seg; n.x = lerp(n.x, a.x - fx * .97 * s, k); n.y = lerp(n.y, a.y - fy * .97 * s, k); n.z = lerp(n.z, Math.max(a.z - .25 * s, rig.z + .5) + .5 * Math.sin(rig.t * 5 - i), k); }
   }
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim || rs.leapIn || rs.fallIn || rs.landIn) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },
@@ -588,7 +589,7 @@ function MOV_kegAt(rig, s, head = 26) {
 /** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
 function MOV_drawKeg(r, x, y, z, v) {
   r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
-  r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z + 16 * (E.style.propSize || 1) * (r.view.zoom || 1) / Math.max(.5, r.view.scale)); px.dot(g, px0, py0 - 1, '#e8d8a0'); px.dot(g, px0 + 1, py0 - 2, '#e8d8a0'); }, { bias: .01 });
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, false); }, { bias: .01 });
 }
 /** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
 function MOV_drawHeld(r, h, a) {
@@ -599,8 +600,8 @@ function MOV_drawHeld(r, h, a) {
 /** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
 function MOV_paintKeg(g, x, y, o) {
   const pr = o.s.toss >= MOV_KEG.out ? null : E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * o.zoom }); if (!pr) return null;
-  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false);
-  return [x0, y0, spr.w, spr.h];
+  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false); KEG_mark(g, Math.round(x), Math.round(y), spr.w, spr.h, false);
+  return [x0, y0 - 4, spr.w, spr.h + 4];
 }
 
 /* ---------- G-3: swimming ---------- */
@@ -1038,7 +1039,7 @@ function MOV_swing(h, R0) {
   const back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), A = back ? R0.b : R0.a, B = back ? R0.a : R0.b, sg = back ? -1 : 1, ang = R0.ang + (back ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang);
   const G = MOV_grip(h), L1 = R0.H - 2 - G, top = Math.asin(clamp(R0.D / 2 / L1, 0, .95)), z1 = 2 + L1 * (1 - Math.cos(top)), T = .5 + R0.D / 180, x0 = h.x, y0 = h.y, th0 = R0.th; let part = 'reach', t = 0, half = false;
   MOV.applied = true; R0.busy = true; R0.by = h; R0.w = 0; h.vx = h.vy = 0;
-  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true }, dives: () => part === 'swing',   // (a skill pressed on it lets go in a dive: 24b-step-and-blade.js)
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'reach') {
@@ -1077,7 +1078,7 @@ function MOV_ride(h, C) {
   const K = MOV_CABLE, G = MOV_grip(h), s0 = 7, feet = s => MOV_lineZ(C, s) - K.strap - G, x0 = h.x, y0 = h.y, off = C.off, zo = feet(off), Td = Math.sqrt(2 * Math.max(4, zo) / 520), land = off + K.drop; let part = 'hop', t = 0, s = s0, v = 40, spark = 0, lean = 0;
   MOV.applied = true; C.busy = true; C.by = h; h.vx = h.vy = 0;
   const at = d => { h.x = C.a[0] + C.ux * d; h.y = C.a[1] + C.uy * d; };
-  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true }, dives: () => part === 'slide' && h.z > 12,
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'hop') {
