@@ -7,13 +7,19 @@ import { FILE, check, note, done } from './lib.mjs';
 const T = 16, R = await pageRound({ file: FILE, n: 3, hz: 60, seed: 5, search: '&hubgoal=99', scenario: 'standard' }); await R.start();
 const [HC, AC, BC] = R.cells, H = HC.copy.ed(), A = AC.copy.ed(), B = BC.copy.ed(), all = [H, A, B], D = X => [HC, AC, BC][all.indexOf(X)].copy.page.window.__edEdge, me = A.HUB.me, own = () => A.ED.heroes[0], his = X => X.ED.heroes.find(h => h.pid === me);
 const run = s => R.C.advance(s * 1000), wait = async (test, s = 4) => R.until(test, s * 1000, 10), key = (down, code = 'KeyE') => { AC.copy.sync(); AC.copy.page.key(down ? 'keydown' : 'keyup', code); }, tap = async code => { key(true, code); await run(.06); key(false, code); };
-const go = async d => { H.game.go('level', { depth: d, round: true }, { fade: .1 }); await wait(() => all.every(X => X.ED.L && X.ED.L.depth === d && X.ED.L.t > .4), 12); await run(1.5); for (const X of all) for (const h of X.ED.heroes) h.inv = 99; H.ED.foes.length = 0; for (const t of H.ED.L.things) if (t.kind === 'HNB_lurk') t.dead = true; await run(.5); };
+const go = async (d, lurk = false) => { H.game.go('level', { depth: d, round: true }, { fade: .1 }); await wait(() => all.every(X => X.ED.L && X.ED.L.depth === d && X.ED.L.t > .4), 12); await run(1.5); for (const X of all) for (const h of X.ED.heroes) h.inv = 99; H.ED.foes.length = 0; if (!lurk) for (const t of H.ED.L.things) if (t.kind === 'HNB_lurk') t.dead = true; await run(.5); };
 /** the guest put at (x, y) on the host's copy and his own at once, time for the two to settle */
 const put = async (x, y, pid = me, C = A) => { for (const X of [H, C]) { const q = X.ED.heroes.find(h => h.pid === pid); q.x = x; q.y = y; q.vx = q.vy = 0; } await run(.8); }, watch = (x, y) => put(x, y, B.HUB.me, B), kills = []; H.BUS.on('kill', e => kills.push(e.tgt), 'global');
 const thing = (X, kind, i = 0) => X.ED.L.things.filter(t => t.kind === kind)[i], still = m => { m.arch = Object.assign(Object.create(m.arch), { ai() {} }); return m; }, near = (list, by) => Math.max(...list.map(p => Math.hypot(p[0] - list[0][0], p[1] - list[0][1]))) < by;
 
+// ---------- hands come up over a bridge a guest stands on ----------
+await go(3, true);
+{
+  const t = H.ED.L.things.find(q => q.kind === 'HNB_lurk'), n = t.n; await put(t.x, t.y); await wait(() => H.ED.foes.filter(f => f.act && f.act.name === 'fingers').length === n, 3); await run(.4); const ids = X => X.ED.foes.filter(f => f.alive && f.act && f.act.name === 'fingers').map(f => f.NET_id).sort().join();
+  check(H.ED.foes.length === n && [A, B].every(X => X.ED.foes.length === n && ids(X) === ids(H)) && ids(H).split(',').length === n, 'the host sends them, and every copy sees the same ones hang there, none of its own', all.map(X => [X.ED.foes.length, ids(X)])); H.ED.foes.length = 0; await run(.5);
+}
+
 // ---------- a bridge falls with a guest on it ----------
-await go(3);
 {
   const bs = all.map(X => D(X).bridges()), same = bs.every(b => b.length === bs[0].length && b.length && b.every((q, i) => q.cells.size === bs[0][i].cells.size && Math.round(q.x) === Math.round(bs[0][i].x))); check(same, 'every copy has the same rope bridges', bs.map(b => b.length));
   const k = 0, [hb, ab, bb] = bs.map(b => b[k]), S = hb.S, mid = hb.planks[hb.planks.length >> 1], [x, y] = D(H).point(S, mid.s, (mid.lo + mid.hi) / 2); await put(x, y); const names = []; let hung = false; D(H).snap(hb, S.len / 2, H.ED.heroes[0]); await wait(() => { const a = own().act; if (a && a.name === 'MOV_hang') hung = true; if (a) names.push(a.name); return ab.st === 2 && bb.st === 2 && hung && !own().act; }, 9); await run(1);
