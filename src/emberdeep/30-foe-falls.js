@@ -8,7 +8,7 @@
  *      paired     the name of the pair it was one of (the engine's section 26: act.otherState().paired): it lies exactly as that left it. Read off its act by itself (30-foe-acts.js)
  *      dieBy      how it goes down, a word of the engine's: 'stiff' frozen, or by frost (it lies there in the ice: 2); 'blown' by a blast; 'burnt' fire; 'heap' storm; 'knees' venom, void, blood and
  *                 whatever wears it away; else by the side it was struck on: 'back', 'face', 'left', 'right'
- *      lie        alone (no dieBy): it lies there already, that side of it under it
+ *      lie        alone (no dieBy): it lies there already, that side of it under it. Said before a throw that it lives through, it is laid down so, and it is forgotten as it gets up
  *    and it works out the rest: from (the side the blow came from: the engine's hitFrom), thrown (a great blow, over 200 or nearly half its life: it goes over in the air), ice, char, bones.
  *    One that meets a wall on its way goes down the wall and sits at its foot. What lies there already dies where it lies. Bones (a skeleton struck, thrown or shocked) come apart into bones (3).
  *    The dead lie for TUNE.corpseTime, darker than the living and with no life bar, and tell how the fight was fought. Once one is still it is not posed any more and drawn from one kept picture.
@@ -233,7 +233,7 @@ def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
     if ((hit.up || 0) >= 60 && !m.air) { endFoeAct(m, 'flung' /* not words */); m.vz = hit.up * TUNE.knockUp / Math.sqrt(w); m.z = Math.max(m.z, .5); m.air = true; m.flew = null; return; }
     if (a.noPush) { const k = Math.min(110, (hit.kb || 0) * .45) * TUNE.knockback / w; m.vx += Math.cos(ang) * k; m.vy += Math.sin(ang) * k; }
   },
-  end(why, m) { m.lying = null; if (why !== 'done') return; m.floorT = game.time + TUNE.floorRest; m.cool = Math.max(m.cool || 0, .25); foeTold('risen', { m, how: 'hand' }); },
+  end(why, m) { m.lying = null; if (why !== 'done') return; m.lies = undefined; m.floorT = game.time + TUNE.floorRest; m.cool = Math.max(m.cool || 0, .25); foeTold('risen', { m, how: 'hand' }); },
   show(dt, m, a) { if (a.net) m.lying = a.u < .5 ? FAL_lie(m, a) : null; const v = m.rig && m.rig.events; if (!v || v === a.heard) return; a.heard = v; for (const e of v) if (e.type === 'beat' && e.beat === 'lands') { sfxBody(m, { hard: .5 }); P.dust(m.x, m.y, 0, 3, { speed: 36, size: 1.1 }); } } });
 /** down the wall it has met (at: FAL_wall's), at speed v: the act that has it goes on from there */
 function FAL_sit(m, a, at, v) {
@@ -280,7 +280,7 @@ function heroCuts(h, rs) {
   if (W.of !== s) { W.of = s; W.cut = Object.assign(Object.create(Object.getPrototypeOf(s)), s, { z0: -7, z1: -13, crouch: Math.max(1.3, s.crouch || 0), lean: Math.max(.8, s.lean || 0) }); } rs.attack = Object.assign({}, at, { spec: W.cut });
 }
 BUS.on('crashed', e => { const m = e.m; if (m && e.into === 'wall' && m.alive && !(m.act && m.act.rank >= 3) && e.speed > 90) foeWalled(m, e.ang); });   // (kicked, or slid over the ice, into one. What was thrown or launched: as its act ends, below)
-for (const id of ['thrown', 'launched']) { const S = REG.foeActs[id], was = S.end; S.end = (why, m, a) => { if (was) was(why, m, a); if (!m.alive || !(why === 'floor' || why === 'wall' || why === 'thing')) return; const v = Math.atan2(m.vy, m.vx); if (why === 'wall') foeWalled(m, v + Math.PI); else if (!m.air) foeFloor(m, { lie: m.lies && m.lies.lie, from: E.angDiff(m.facing, v + Math.PI), landed: true }); }; }   // (at a wall it has been thrown back a little by then)
+for (const id of ['thrown', 'launched']) { const S = REG.foeActs[id], was = S.end; S.end = (why, m, a) => { if (was) was(why, m, a); if (!m.alive || !(why === 'floor' || why === 'wall' || why === 'thing')) return; const v = Math.atan2(m.vy, m.vx); if (why === 'wall') foeWalled(m, v + Math.PI); else if (!m.air) foeFloor(m, { lie: m.lies && m.lies.lie, from: E.angDiff(m.facing, v + Math.PI), landed: true }); if (!m.lying) m.lies = undefined; }; }   // (at a wall it has been thrown back a little by then. What its thrower said of how it lies is over as it stands again)
 
 /* ---------- in the air ---------- */
 /** the words of a foe that has been launched: over in the air, its limbs loose, to land flat; a short flight only lays it down. Its flight is worked out as it is first seen up there, and anew when it is sent up again */

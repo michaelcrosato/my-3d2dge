@@ -40,7 +40,7 @@ function heroDiesBy(h, hit = {}, st = {}) {
 /** the way the blow sends him as he dies of it (big: off his feet), the same on every copy */
 function HFL_sent(h, L0, big) {
   L0.t = 0; L0.lay = undefined; L0.thrown = false; if (h.z > 1) return; const v = big ? 92 : L0.dieBy && L0.dieBy === E.lieBy(L0.from) ? 46 : 0, a = h.facing + L0.from + Math.PI; h.vx = Math.cos(a) * v; h.vy = Math.sin(a) * v;   // (slain in the air he comes down as he was going)
-  if (big && !MOV_wetAt(h) && MOV_hop(h) > 0) { h.z = Math.max(h.z || 0, .5); h.vz = L0.dieBy === 'blown' ? 118 : 134; L0.thrown = true; }   // (half a second of flight: he turns over in it. Not toward a wall he would clear)
+  if (big && !HFL_wet(h) && MOV_hop(h) > 0) { h.z = Math.max(h.z || 0, .5); h.vz = L0.dieBy === 'blown' ? 118 : 134; L0.thrown = true; }   // (half a second of flight: he turns over in it. Not toward a wall he would clear)
 }
 /** one step of him slain: where it takes him, and the words his body is told (null: with the moves off he dies as he did) */
 function heroLies(h, dt) {
@@ -65,8 +65,9 @@ function HFL_page(h, burnt) {
     if (burnt) L.add(x, y, z, 14, .5 * al, { color: '#ff9a3a' });
   }, (f, dt) => { if (down) return; t += dt; vz = Math.max(-17, vz - 190 * dt); vx *= Math.exp(-2.2 * dt); vy *= Math.exp(-2.2 * dt); x += (vx + Math.cos(t * w * .5 + at) * 13) * dt; y += (vy + Math.sin(t * w * .5 + at) * 13) * dt; z += vz * dt; yaw += dt * 2.2; if (burnt && Math.random() < dt * 14) P.fire(x, y, z, 1, { size: 1, speed: 4 }); if (z <= .3) { z = .3; down = true; } });
 }
+netFile({ alone: { HFL_page: true } });   // (every copy sees its own pages go: heroDies)
 /** is he in deep water now (then he lies in it: MOV_drowned) */
-const MOV_wetAt = h => !!MOV_drowned(Object.assign(Object.create(h), { dead: true }));
+const HFL_wet = h => !!MOV_drowned(Object.assign(Object.create(h), { dead: true }));
 /** a figure's side that is under it, read off its joints: 'back', 'face', 'left', 'right', or 'seat' where its trunk is upright */
 function HFL_side(rig) {
   const V = E.V3, J = rig.J, up = V.norm(V.sub(J.shC, J.hipC)), right = V.norm(V.sub(J.shR, J.shL)); if (up[2] > .62) return 'seat'; const n = right[0] * up[1] - right[1] * up[0]; return n > .5 ? 'back' : n < -.5 ? 'face' : right[2] < 0 ? 'right' : 'left';
