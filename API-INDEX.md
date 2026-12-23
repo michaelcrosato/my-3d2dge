@@ -62,54 +62,54 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 420 Lighting; game.lights
 - 439 Particles; E.Particles: game.particles
 - 460 Renderer; r
-- 511 Game; E.Game: game
-- 638 Standard features; settings, fullscreen
-- 655 10c. Boot
-- 660 10e. Paths; E.Path: path
-- 670 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 780 11c. Actions; E.Action: action
-- 812 11e. Reactions
-- 826 11f. Gestures
-- 831 11h. Hand to hand
-- 835 Dance and music
-- 839 11j. Contacts
-- 844 11l. Events
-- 848 Blob rig; E.Blob: blob
-- 868 Beasts; E.Beast: beast
-- 904 Tile map; E.TileMap: map
-- 985 Materials
-- 1006 Flow field; E.FlowField: flow
-- 1024 Texture helpers for floortex functions
-- 1035 Platform map; E.PlatformMap: level
-- 1069 Platformer; E.Platformer: hero
-- 1188 Body; E.Body: body
-- 1212 Two bodies
-- 1217 17c. Mover; E.Mover: mover
-- 1630 Ways
-- 1636 Ailments
-- 1642 17d. Perception; E.Suspicion: suspicion
-- 1659 Friends
-- 1665 Tools
-- 1671 The step and the blade
-- 1676 19z. Mover a seat to ride
-- 1680 Holds; E.Hold: hold, E.Ride: ride
-- 1742 Down, and up again
-- 1746 Bullets; E.Bullets: shots
-- 1766 Audio; game.audio
-- 1800 Backdrops; E.Backdrop: backdrop
-- 1808 21c. Props
-- 1813 21e. Shapes
-- 1825 21g. Solid shapes
-- 1829 Things worked by hand; E.Fixture: fixture
-- 1858 Heavy things; E.Heavy: heavy
-- 1888 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1994 21d. Shell; E.Shell: shell
-- 2023 Gpu lighting (webgpu); game.gpu
-- 2044 Sessions
-- 2054 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2089 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2095 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2104 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 512 Game; E.Game: game
+- 639 Standard features; settings, fullscreen
+- 656 10c. Boot
+- 661 10e. Paths; E.Path: path
+- 671 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 781 11c. Actions; E.Action: action
+- 813 11e. Reactions
+- 827 11f. Gestures
+- 832 11h. Hand to hand
+- 836 Dance and music
+- 840 11j. Contacts
+- 845 11l. Events
+- 849 Blob rig; E.Blob: blob
+- 869 Beasts; E.Beast: beast
+- 905 Tile map; E.TileMap: map
+- 986 Materials
+- 1007 Flow field; E.FlowField: flow
+- 1025 Texture helpers for floortex functions
+- 1036 Platform map; E.PlatformMap: level
+- 1070 Platformer; E.Platformer: hero
+- 1189 Body; E.Body: body
+- 1213 Two bodies
+- 1218 17c. Mover; E.Mover: mover
+- 1631 Ways
+- 1637 Ailments
+- 1643 17d. Perception; E.Suspicion: suspicion
+- 1660 Friends
+- 1666 Tools
+- 1672 The step and the blade
+- 1677 19z. Mover a seat to ride
+- 1681 Holds; E.Hold: hold, E.Ride: ride
+- 1743 Down, and up again
+- 1747 Bullets; E.Bullets: shots
+- 1767 Audio; game.audio
+- 1801 Backdrops; E.Backdrop: backdrop
+- 1809 21c. Props
+- 1814 21e. Shapes
+- 1826 21g. Solid shapes
+- 1830 Things worked by hand; E.Fixture: fixture
+- 1859 Heavy things; E.Heavy: heavy
+- 1889 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1995 21d. Shell; E.Shell: shell
+- 2024 Gpu lighting (webgpu); game.gpu
+- 2045 Sessions
+- 2055 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2090 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2096 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2105 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -461,9 +461,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `r.H`: the screen's height in game pixels
 - `r.W`: the screen's width in game pixels
-- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, bias, every, key, emissive (it stays bright under lighting, as r.queue's)}
+- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, emissive (it stays bright under lighting, as r.queue's)}
 - `r.actor({ xray })`: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with hides is drawn in front of it (not one rising less than E.HEIGHTS.level, 8, above its feet: the roof it stands on, a cut-down wall); xray: { color, outline (false: none), actors } picks the colors, and with actors: true other bodies drawn in front hide it too (a hero lost in a crowd keeps his shape)
 - `r.actor({ hides })`: true: this actor counts as an x-ray occluder even when no x-ray actor asked for actors
+- `r.actor({ top })`: its top's height, as r.queue's: one under the other's knees (-99, say) hides nobody (whom a hero has hold of, or up over his head)
 - `r.actor({ ghost })`: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
 - `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it flashes, with a ghost, x-ray or GPU lighting
 - `r.actor({ wrap })`: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
@@ -1212,7 +1213,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 26. Two bodies
 
 - `E.aloft(body, other, o = {})`: one body carried over another's head, across both hands (section 26): where it is to be this step, { x, y, z, facing }, heavy (how much longer it takes him than one like himself: go that much slower) and the words of both, his (over whatever he does) and its. o: facing (his, left out: body.facing), rig, otherRig (their figures, where the bodies have none), lump (it is no person)
-- `E.pairFor(body, other, o = {})`: which of section 26's pairs fits these two, where and as they stand: { name, o } for hero.play(name, o) or new E.Action(name, { body, ...o }) (tight: true: it is too tight here for any better); null where none does. o: map (a TileMap: it looks for the wall, the edge, the water and the room by itself, and offers what leaves both on floor), or what the game knows better: wall (how far beyond the other, or false), out and drop (over an edge, or false), down, behind, above (true or false); and (a second one beside it); view (no wall that would stand before them, seen so); not (a name, or a list of the last ones, the newest last: the best that is none of them, and where all are, the one that was longest ago); all (true: a list of every one that fits, the best first); reach (44: no farther off than this); rig, otherRig, lump
+- `E.pairFor(body, other, o = {})`: which of section 26's pairs fits these two, where and as they stand: { name, o } for hero.play(name, o) or new E.Action(name, { body, ...o }) (tight: true: it is too tight here for any better); null where none does. o: map (a TileMap: it looks for the wall, the edge, the water and the room by itself, and offers what leaves both on floor), or what the game knows better: wall (how far beyond the other, or false), out and drop (over an edge, or false), down, behind, above (true or false); and (a second one beside it); view (no wall that would stand before them, seen so); not (a name, or a list of the last ones, the newest last: the best that is none of them, and where all are, the one that was longest ago); all (true: a list of every one that fits, the best first); reach (44: no farther off than this); rig, otherRig, lump, knees
 
 ## 17c. Mover
 
