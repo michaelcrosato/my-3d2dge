@@ -3605,6 +3605,107 @@ THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts
   art: E.sprite(['......bb.', '.....blbb', '....blbdb', '....bbdb.', '...bbdb..', '..bbb....', '..bb.....', '.gg......', 'gg.......'], { b: '#8a5a34', l: '#c08a54', d: '#5e3a20', g: '#4a2e1c' }) };
 // ---- A1, grabs and throws: its stations under this line (its words after playground.sign.sand_ring) ----
 // ---- A2, finishing blows: its stations under this line (its words after playground.howto.yard.straw.2) ----
+/* What ends a fight: six partners in padding, dizzy on their knees, each with something by him: a wall, the pool, a straw man, one another; and one who lies on his mat. The use button takes hold of one:
+ * let go at once, and he is finished by the place (the engine's E.pairFor: section 26), not the same way twice running while another goes; held, he goes up overhead, he is carried, and let go he flies: at the
+ * skittles. What is done to him is done, he gets up again and walks back to his place. BOUT.kind says what a partner has by him, so another place is a row more */
+const BOUT = { wall: { c0: 76, c1: 78, r0: 85, r1: 85 }, pool: { c0: 80, r0: 87, c1: 82, r1: 89 }, straw: [C(76) + 27, C(93)], pins: { x: C(70.5), y: C(90.5), gap: 11.5 }, lie: 1.5, reach: 60, walk: 38,
+  mates: [[C(77), 86 * T + 14, Math.PI / 2, 'wall'], [80 * T - 8, C(88), Math.PI, 'pool'], [C(76), C(93), Math.PI, 'straw'], [C(80.5), C(93) - 9, Math.PI, 'two'], [C(80.5), C(93) + 9, Math.PI, 'two'], [C(77), C(96), 0, 'mat']] };
+const BOUT_RIG = { outfit: 'tunic', hair: 'short', sleeves: 'long', armor: true, weapon: null, hat: { style: 'band', color: '#3f6a9a' }, colors: { skin: '#d8a880', hair: '#4a3424', cloth: '#d8c49a', pants: '#6a5844', boot: '#3a2a20', belt: '#3f6a9a', metal: '#b89a6a' } };
+E.SHAPES.pgPin = { foot: [-2, -2, 2, 2], params: { tip: 0, dir: 0 }, mats: { b: 'burlap', s: 'straw', r: '#a82f3c', c: 'linen', k: '#2a1c14' }, make: ({ tip, dir }) => [['group', [0, 0, 0], [0, 0, dir], [['group', [0, 0, 0], [0, tip, 0], [['group', [0, 0, 0], [0, 0, -dir], [
+  ['lathe', 'b', [0, 0, 0], [[2.4, 0], [3.2, 1.5], [3.3, 6], [2, 9.4], [1.5, 10.6]]], ['ring', 6, 2.6, ['cyl', 's', [0, 0, 0], .7, 2, { r2: .9 }]], ['cyl', 'r', [0, 0, 5], 3.5, 1.4], ['ball', 'c', [0, 0, 12.6], 2.3], ['cyl', 'r', [0, 0, 10.2], 1.9, .8], ['mirror', 'x', ['box', 'k', [.9, 2, 12.6], [.6, .5, .8]]]]]]]]]] };   // a skittle: a little straw man with no arms; tip: how far it has gone over, toward dir (degrees)
+let bout = null;   // the partners and the skittles: { mates, pins, last: the finisher before this one, has: whom he has hold of, n: how many he has finished, thrown }
+const mateAt = P => (P.kind === 'mat' ? { down: 1, lie: 'back' } : { pose: 'exeReel', expr: 'wince' });
+/** what the hero may do to partner P where the two are: the engine's answers, the best first, and the boot at the straw man behind him */
+function boutWays(P) {
+  const two = bout.mates.find(q => q !== P && q.st === 'dizzy' && q.kind !== 'mat' && Math.hypot(q.x - P.x, q.y - P.y) < 26), L = E.pairFor(mover, P, Object.assign({ map, view: game.view, all: true, reach: BOUT.reach }, two ? { and: two } : null, P.kind === 'mat' ? { down: true, lie: 'back' } : null)).filter(q => !q.tight);
+  if (P.kind === 'straw' && ring.straw[2]) { const S = ring.straw[2], a = Math.atan2(S.y - P.y, S.x - P.x), d = Math.hypot(S.x - P.x, S.y - P.y); if (Math.abs(E.angDiff(a, Math.atan2(P.y - mover.y, P.x - mover.x))) < 1.1) L.unshift({ name: 'boot', o: { dir: a, out: Math.max(8, d - 8) }, at: S }); }
+  return L;
+}
+/** he has hold of P: finished, as the place has it */
+function boutEnds(P) {
+  const L = boutWays(P), W1 = L[0] && L[0].name === bout.last && L[1] ? L[1] : L[0] || { name: 'boot', o: {} }, and = W1.o.and, of = [P].concat(and || []); bout.last = W1.name;
+  const A1 = mover.play(W1.name, Object.assign({}, W1.o, { other: P, on: { strike: () => { bout.n++; game.shake(W1.name === 'ram' ? 3 : 2); game.freeze(.04); for (const q of of) { q.rig.kick(3); game.particles.impact(q.x, q.y, (q.z || 0) + 15, 6, '#fff2c4'); } sfx(BOUT_SOUND[W1.name] || 'hnd_body_body'); if (W1.at) setTimeoutless(.16, () => strawHit(W1.at, W1.o.dir, 1.7)); say(BOUT_SAYS[W1.name]()); } } }));
+  if (!A1) { P.st = 'dizzy'; sfx('bump'); return; } for (const q of of) { q.st = 'done'; q.A = A1; q.and = q !== P; q.t = 0; } bout.has = null;
+}
+const BOUT_SAYS = { ram: () => W('say.bout.ram'), boot: () => W('say.bout.boot'), headsTogether: () => W('say.bout.heads_together'), pin: () => W('say.bout.pin'), runThrough: () => W('say.bout.run_through'), cutDown: () => W('say.bout.cut_down'), takedown: () => W('say.bout.takedown'), shoulderThrow: () => W('say.bout.shoulder_throw'), fell: () => W('say.bout.fell') };
+const BOUT_SOUND = { ram: 'hnd_body_wall', boot: 'kick', headsTogether: 'hnd_clap', pin: 'hnd_blade_in', runThrough: 'hnd_blade_in', cutDown: 'slash2', takedown: 'hnd_blade_in', shoulderThrow: 'hnd_body_stone' };
+const later = []; const setTimeoutless = (t, fn) => later.push({ t, fn });   // (a moment later, by the yard's own steps)
+/** one partner, each step of the yard */
+function mateStep(P, dt, I) {
+  const home = P.home, words = w => P.rig.update(dt, Object.assign({ x: P.x, y: P.y, z: P.z, vx: P.walks ? P.vx : 0, vy: P.walks ? P.vy : 0, facing: P.facing, gait: true, frame: true }, w)); P.walks = false;
+  if (P.st === 'dizzy') { if (P.kind !== 'mat' && Math.hypot(mover.x - P.x, mover.y - P.y) < 8 && Math.abs(mover.z) < 20) { const a = Math.atan2(mover.y - P.y, mover.x - P.x); mover.x = P.x + Math.cos(a) * 8; mover.y = P.y + Math.sin(a) * 8; } return words(mateAt(P)); }
+  if (P.st === 'grab') {                                                 // (in his grip: let go by its end, he is finished; still held, up he goes)
+    if (mover.action !== P.A) { P.st = 'lies'; P.t = .5; bout.has = null; return words({ hurt: true }); } if (!I.down('interact')) P.quick = true;
+    if (!P.A.canCancel) return P.rig.update(dt, P.A.otherState()); if (P.quick) return boutEnds(P);
+    P.A = mover.play('heave', { other: P, speed: 1.2 }); P.st = 'up'; sfx('hnd_heave');
+  }
+  if (P.st === 'up' || P.st === 'done' || P.st === 'throw') {
+    const A1 = P.A; if (!A1.done && mover.action !== A1) { if (!A1.parted) { if (P.st === 'done') A1.part(); else { A1.cancel(); P.st = 'fly'; P.heldBy = null; if (mover.holding === P) mover.holding = null; return words({ hurt: true }); } } if (!P.and) A1.update(dt); }   // (he has gone his own way: it goes on for the other, until he is down)
+    if (P.st === 'throw' && P.thrown) { P.st = 'fly'; P.fly = { u: .3, T: Math.max(.2, 2 * Math.max(0, P.vz) / P.gravity + .2), t: 0 }; bout.thrown++; bout.has = null; say(W('say.bout.hurl')); sfx('hnd_whoosh'); return; }
+    if (!A1.done || (P.st !== 'done' && mover.holding !== P)) return P.rig.update(dt, P.and ? A1.andState() : A1.otherState());
+    if (P.st === 'done') { P.as = P.and ? A1.andState() : A1.otherState(); P.st = 'lies'; P.t = BOUT.lie; P.vx = P.vy = P.vz = 0; } else P.st = 'held';
+  }
+  if (P.st === 'held') {
+    if (mover.holding !== P) { P.st = 'fly'; P.fly = { u: .3, T: .4, t: 0 }; bout.has = null; return; }   // (thrown by the attack button, or shaken off him)
+    P.rig.update(dt, { x: P.x, y: P.y, z: P.z, vx: 0, vy: 0, facing: P.facing, borne: 'over', down: 1, expr: 'wince' });
+    if (!I.down('interact') && !mover.action && mover.onGround) { const K = BOUT.pins, a = Math.atan2(K.y - mover.y, K.x - mover.x), on = Math.hypot(K.x - mover.x, K.y - mover.y) < 150 && Math.abs(E.angDiff(mover.facing, a)) < .6; P.A = mover.play('hurl', Object.assign({ other: P, force: [215, 62], speed: 1.15 }, on ? { at: { x: K.x, y: K.y } } : { dir: mover.facing })); P.st = 'throw'; sfx('hnd_heave'); }
+    return;
+  }
+  if (P.st === 'fly') {
+    P.heldBy = null; P.friction = P.felt ? 7 : 0; P.update(dt, map); const F = P.fly; F.t += dt; P.facing = Math.atan2(P.vy, P.vx) + Math.PI; const a = Math.atan2(P.vy, P.vx), sp = Math.hypot(P.vx, P.vy);
+    for (const q of bout.pins) if (!q.v && !q.a && Math.hypot(q.x - P.x, q.y - P.y) < 9 && P.z < 15 && sp > 20) pinHit(q, a + E.clamp(E.angDiff(a, Math.atan2(q.y - P.y, q.x - P.x)), -1, 1) * .6, 1);
+    for (const S of ring.straw) if (P.hitS !== S && Math.hypot(S.x - P.x, S.y - P.y) < 9 && P.z < 26) { P.hitS = S; strawHit(S, a, 1.7); P.vx *= -.2; P.vy *= -.2; }
+    if (P.z > 0 && !P.onGround) return P.rig.update(dt, { x: P.x, y: P.y, z: P.z, vx: P.vx, vy: P.vy, facing: P.facing, paired: 'hurl', pairedU: lerp(F.u, .72, Math.min(1, F.t / F.T)), expr: 'wince' });
+    if (!P.felt) { P.felt = true; sfx('hnd_body_stone'); game.shake(2.5); game.particles.dust(P.x, P.y, 0, 8, { speed: 50 }); } P.rig.update(dt, { x: P.x, y: P.y, z: 0, vx: 0, vy: 0, facing: P.facing, paired: 'hurl', pairedU: 1, expr: 'wince' });
+    if (sp < 12 || F.t > 2) { P.st = 'lies'; P.t = BOUT.lie; P.as = { paired: 'hurl', pairedU: 1 }; P.vx = P.vy = 0; } return;
+  }
+  if (P.st === 'lies') {                                                 // (down; in the pool he goes under, and comes out of it at his place)
+    if (map.floorAt(P.x, P.y) === 'deep' && !P.wet) { P.wet = true; P.t = 1; splash(P.x, P.y, 12); sfx('hnd_body_water'); }
+    const w = P.as || {}; if (!P.wet) words(Object.assign({}, w.paired ? { paired: w.paired, pairedU: 1 } : { down: 1, lie: 'back' })); if ((P.t -= dt) > 0) return;
+    P.hitS = null; P.felt = false; if (P.wet) { P.wet = false; Object.assign(P, { x: home[0], y: home[1], z: 0, facing: home[2], st: 'dizzy' }); return; }
+    const last = w.paired && /takedown|cutDown/.test(w.paired) ? 'face' : 'back'; P.A = new E.Action('getUp', { body: P, lie: last }); P.st = 'rises';
+  }
+  if (P.st === 'rises') { if (P.A.update(dt)) return P.rig.update(dt, P.A.rigState()); P.st = 'walks'; P.z = 0; }
+  if (P.st === 'walks') {
+    const dx = home[0] - P.x, dy = home[1] - P.y, d = Math.hypot(dx, dy), v = Math.min(BOUT.walk, d / Math.max(dt, 1e-3)); if (d < 1.5) { P.x = home[0]; P.y = home[1]; P.facing = E.approachAng(P.facing, home[2], dt * 7); if (Math.abs(E.angDiff(P.facing, home[2])) < .05) P.st = 'dizzy'; return words({}); }
+    P.vx = dx / d * v; P.vy = dy / d * v; P.x += P.vx * dt; P.y += P.vy * dt; const q = { x: P.x, y: P.y, r: 4, z: 0 }; map.collide(q); P.x = q.x; P.y = q.y; P.facing = E.approachAng(P.facing, Math.atan2(dy, dx), dt * 8); P.walks = true; if ((P.long = (P.long || 0) + dt) > 9) { P.x = home[0]; P.y = home[1]; P.long = 0; } words({});
+  }
+}
+/** a skittle struck the way a: over it goes, and the next with it */
+function pinHit(q, a, k) { q.v = 5.5 * k; q.dir = a; q.t = 0; sfx('hnd_bones', { vol: .5, pitch: .8 + Math.random() * .3 }); sfx('thud', { vol: .3, pitch: 1.7 }); bout.calm = 0; }
+function pinsStep(dt) {
+  const L = bout.pins; let moving = false, down = 0;
+  for (const q of L) {
+    if (q.v) { moving = true; q.v += 14 * Math.sin(Math.max(.15, q.a)) * dt; q.a += q.v * dt; q.x += Math.cos(q.dir) * q.v * 1.3 * dt; q.y += Math.sin(q.dir) * q.v * 1.3 * dt; if (q.a > .7 && !q.t) { q.t = 1; for (const p of L) if (p !== q && !p.a && !p.v && Math.hypot(p.x - q.x, p.y - q.y) < 15) { const b = Math.atan2(p.y - q.y, p.x - q.x), o = E.angDiff(q.dir, b); if (Math.abs(o) < 1.15) pinHit(p, q.dir + o * .5, .8); } } if (q.a >= Math.PI / 2) { q.a = Math.PI / 2; if (q.v > 3) q.v = -q.v * .22; else q.v = 0; } else if (q.v < 0 && q.a < 1.2) q.v = 0.01; }
+    if (q.a > .8) down++;
+  }
+  if (!down && !moving) { bout.told = false; return; } bout.calm = moving ? 0 : (bout.calm || 0) + dt;
+  if (bout.calm > .35 && !bout.told) { bout.told = true; bout.down = down; say(down === L.length ? W('say.bout.all') : W('say.bout.pins', { n: down })); sfx(down === L.length ? 'powerup' : 'pickup'); }
+  if (bout.calm > 3.2) for (const q of L) { const k = Math.min(1, (bout.calm - 3.2) / .9); if (q.a > 0) { q.a = Math.min(q.a, Math.PI / 2 * (1 - k)); q.x = lerp(q.x, q.home[0], k); q.y = lerp(q.y, q.home[1], k); if (k >= 1) { q.a = q.v = q.t = 0; q.x = q.home[0]; q.y = q.home[1]; } } }
+}
+station('ring', 'finish', { sign: [C(78.5), C(90.5), 40, 6 * T], spot: [C(77), C(90), 0, -Math.PI / 2], howto: 2,
+  rows(fill) { const A1 = BOUT.wall, B = BOUT.pool; fill(74, 86, 82, 96, '='); fill(A1.c0, A1.r0, A1.c1, A1.r1, 'T'); fill(B.c0, B.r0, B.c1, B.r1, '~'); fill(68, 88, 72, 93, '*'); },
+  enter() {
+    strawMan(...BOUT.straw, Math.PI); bout = { mates: [], pins: [], last: null, has: null, n: 0, thrown: 0, calm: 0, told: false, down: 0 }; later.length = 0;
+    BOUT.mates.forEach(([x, y, f, kind], i) => { const P = new E.Body({ x, y, z: 0, r: 5, h: 26, friction: 0, bounce: .1 }); Object.assign(P, { facing: f, home: [x, y, f], kind, st: 'dizzy', rig: new E.Humanoid(Object.assign({}, BOUT_RIG, { size: 1 + .03 * (i % 3), hair: ['short', 'spiky', 'bald'][i % 3] })) }); useHow.set(P, { kind: 'person', range: 34, id: 'finish' }); bout.mates.push(P); });
+    const K = BOUT.pins; for (const [i, j] of [[0, 0], [1, -.5], [1, .5], [2, -1], [2, 0], [2, 1]]) { const x = K.x - i * K.gap * .87, y = K.y + j * K.gap; bout.pins.push({ x, y, home: [x, y], a: 0, v: 0, dir: Math.PI, t: 0 }); }
+  },
+  usable(out, free) { if (free && !mover.holding && !bout.has) for (const P of bout.mates) if (P.st === 'dizzy' && Math.hypot(P.x - mover.x, P.y - mover.y) < 44) out.push(P); },
+  use(P) {
+    if (!bout.mates.includes(P) || P.st !== 'dizzy') return false; bout.has = P; P.quick = false; if (P.kind === 'mat') { P.t = 0; P.st = 'grab'; P.A = mover.play('seize', { other: P, stay: true, speed: 1.4 }); boutEnds(P); return true; }
+    P.A = mover.play('seize', { other: P, stay: true }); P.st = P.A ? 'grab' : 'dizzy'; sfx('hnd_grip'); return true;
+  },
+  busy: () => bout.mates.some(P => P.st === 'held' || P.st === 'up' || P.st === 'throw' || P.st === 'fly'),
+  step(dt, I) { for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].fn(); for (const P of bout.mates) mateStep(P, dt, I); pinsStep(dt); for (const t of [...pots, ...carries]) if (t.thrown) for (const q of bout.pins) if (!q.a && !q.v && Math.hypot(t.x - q.x, t.y - q.y) < 6 + (t.r || 4) && t.z < 15) pinHit(q, Math.atan2(t.vy, t.vx), .9); },
+  still(dt) { for (const P of bout.mates) { if (P.st !== 'dizzy') { P.st = 'dizzy'; Object.assign(P, { x: P.home[0], y: P.home[1], z: 0, facing: P.home[2] }); } P.rig.update(dt, Object.assign({ x: P.x, y: P.y, z: 0, vx: 0, vy: 0, facing: P.facing }, mateAt(P))); } },
+  people: () => bout.mates,
+  draw(r) {
+    const M = BOUT.mates[5]; r.decal(g => { const c = [[-15, -8], [13, -8], [13, 8], [-15, 8]].map(([x, y]) => r.w(M[0] + x, M[1] + y)); px.poly(g, c, '#7a5a3a'); px.poly(g, [[-14, -7], [12, -7], [12, 7], [-14, 7]].map(([x, y]) => r.w(M[0] + x, M[1] + y)), '#b8935c'); });
+    for (const P of bout.mates) { if (P.wet) continue; const tall = MOV_tall(r.view); r.shadow(P.x, P.y, 6, .4); r.actor(P.x, P.y, P.z * tall, (g, ox, oy) => P.rig.draw(g, ox, oy, r.view)); }
+    for (const q of bout.pins) r.shape('pgPin', q.x, q.y, 0, { params: { tip: Math.round(q.a * 180 / Math.PI / 15) * 15, dir: q.a ? Math.round(q.dir * 180 / Math.PI / 22.5) * 22.5 : 0 } });
+  },
+  info: () => ({ mates: bout.mates.map(P => ({ x: P.x, y: P.y, z: P.z, st: P.st, kind: P.kind, as: P.as && P.as.paired })), pins: bout.pins.filter(q => q.a > .8).length, n: bout.n, thrown: bout.thrown, last: bout.last })
+});
 // ---- A3, strikes and fists: its stations and THINGS.fists under this line (its words after playground.howto.yard.arms.2) ----
 // ---- A6, arms: what hangs on the long rack, and its stations, under this line (its words after playground.say.ready.club) ----
 // ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
