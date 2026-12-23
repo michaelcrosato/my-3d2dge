@@ -57,6 +57,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How an item works (damage, armor, rolls, rarity) | Loot → Item base / Item affix inspectors | `40-loot-core.js`, `41-loot.js` |
 | A legendary power or unique's effect | *Code:* ask Claude | `def('powers', …)` / `def('uniques', …)` in `40-loot-core.js`, `41-loot.js` |
 | More or better loot | Loot → Drops, Rarity luck | `40-loot-core.js` (the kill drop listener, `rollRarity`) |
+| More chests, altars, what a barrel holds | Loot → Treasure | `54-treasure.js` (its placers, `TRS_KINDS`, `TRS_pay`), `54b-altars.js` (`TRS_BOONS`) |
 | Dodge distance, speed or recharge | Hero → Dodge roll | `18-characters.js`, `20-hero.js` |
 | What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
@@ -189,6 +190,17 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Item power growth** (Item power) | Advanced | 1.08× (1× to 1.3×) | Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth). |
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
 | **Gold growth per depth** (Economy) | Advanced | 1.08× (1× to 1.4×) | Gold per pile multiplies by this every depth. |
+| **Treasure amount** (Treasure) | Simple | 1× (0× to 10×) | How much a depth's chests, barrels and pots hold: their items and their gold. |
+| **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
+| **Chests a depth, at least** (Treasure) | Advanced | 1 (0 to 8) | The fewest chests a depth has that hold something. Every other trunk only bursts. |
+| **Chests a depth, at most** (Treasure) | Advanced | 3 (0 to 8) | The most chests a depth has that hold something. |
+| **Share barred with iron** (Treasure) | Advanced | 0.26× (0× to 1×) | How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more. |
+| **Share cursed** (Treasure) | Advanced | 0.22× (0× to 1×) | How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor. |
+| **Share that bites** (Treasure) | Advanced | 0.18× (0× to 1×) | How many are mimics, from depth 3 on. |
+| **Barrels that hold something** (Treasure) | Advanced | 0.26× (0× to 1×) | The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask. |
+| **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
+| **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |
+| **Rest by a camp's fire** (Treasure) | Advanced | 1× (0× to 1×) | Share of your missing life and flasks a camp's fire gives back, once each time you go down. |
 
 ### Progression
 

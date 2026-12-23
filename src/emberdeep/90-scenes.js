@@ -90,11 +90,11 @@ function pickName(s) {
   return a.join('') + '.';
 }
 /** an item at his feet that walking over won't take (hidden by the loot filter, or one he dropped) is picked up with
- *  interact: a controller and a touch screen have no label to click. The nearest within reach */
-function pickupPrompt(h) {
+ *  interact: a controller and a touch screen have no label to click. The nearest within reach. shown: only one he dropped (what the filter hides asks for the button last of all: 17-hands.js) */
+function pickupPrompt(h, shown) {
   if (!h || !h.alive || h.dead || !HND_hand(h) || HND_slip(h)) return;   // (a press meant for a foe who has just slipped out of reach picks nothing up: 17-hands.js)
   let best = null, bd = Math.max(22, pickupR(h) * 2);
-  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (!d.noAuto && (shown || labelShown(d, heroKeys(h))))) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
   HND_say(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
@@ -591,7 +591,7 @@ function levelCleared(h, L0) {
 }
 /** the words of it, twice: at the foot of the picture while they leap in (L.cleared: levelScene, 98-net.js netStairs), where they hide nobody, and among the notices, which wait until he is down (60-ui-core.js NT_held) */
 function sayCleared(L0, depth, tm, kills, pb) {
-  L0.cleared = CAPS(TX('scene.cleared', { depth: NUM(depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: kills })); notify(L0.cleared, pb ? '#8fe3ff' : '#c8c0d8', 4);
+  L0.cleared = CAPS(TX('scene.cleared', { depth: NUM(depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: kills })); notify(L0.cleared + TRS_tally(L0), pb ? '#8fe3ff' : '#c8c0d8', 4);   // (his chests in the notice alone: at the foot of a phone's picture there is room for no more)
 }
 /** what is said to one who is on his way down through the ring of L0, or null: he is not, or a round that is over says it all */
 const clearedNow = L0 => DWN_on() && L0.leaving && !(ED.round && ED.round.done) ? L0.cleared || null : null;

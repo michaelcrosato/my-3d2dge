@@ -332,7 +332,9 @@ const UI_GLYPHS = {
   eye: ['........', '..1111..', '.144441.', '14311341', '14311341', '.144441.', '..1111..', '........'],
   drop: ['...1....', '..141...', '..1431..', '.145331.', '.143331.', '.133321.', '..1221..', '...11...'],
   stars: ['.4......', '454..4..', '.4..454.', '.....4..', '..4.....', '.454....', '..4..4..', '....454.'],
-  skull: ['..1111..', '.144441.', '14444441', '14144141', '14444441', '.144441.', '.141141.', '..1111..']
+  skull: ['..1111..', '.144441.', '14444441', '14144141', '14444441', '.144441.', '.141141.', '..1111..'],
+  burst: ['3..44..3', '.4.44.4.', '..4554..', '44555544', '44555544', '..4554..', '.4.44.4.', '3..44..3'],
+  coin: ['..1111..', '.145541.', '15433421', '14315321', '14315321', '14333321', '.142231.', '..1111..']
 };
 const UI_STATUS_GLYPH = { burn: 'flame', chill: 'flake', freeze: 'flake', shock: 'bolt', curse: 'eye', poison: 'drop', bleed: 'drop', stun: 'stars', fear: 'skull', slow: 'down', haste: 'up', vuln: 'crack' };
 const UI_STATUS_TIP = { burn: TX('hud.status.burn'), chill: TX('hud.status.chill'), freeze: TX('hud.status.freeze'), shock: TX('hud.status.shock'), curse: TX('hud.status.curse'), poison: TX('hud.status.poison'),
@@ -602,7 +604,7 @@ function HUD_place(g, r, h, c) {
 function HUD_buffs(g, r, h, c) {
     const L0 = ED.L; if (!L0) return;
     const under = c.half && !c.view && heroSeat(h) > 0; let bxx = 5; const byy = c.byy = under ? r.H - 65 : ((L0.mechs && L0.mechs.length) || (c.view && PTY.vs) ? 42 : 26) + UI_up() + (c.dy || 0);   // (under the elements' row; in a split of versus, under the scores between two views)
-      for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
+      for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(TRS_note(b), Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
       for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? TX('hud.secs', { secs: UI_dec(s.t) }) : '') + (s.n > 1 ? '  •  ' + TX('hud.stacks', { count: s.n }) : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
     c.bxx = bxx;
 }

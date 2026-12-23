@@ -117,6 +117,18 @@ knob('loot', 'Item power', 2, 'ilvlGrowth', 'Item power growth', 1.08, 1, 1.3, .
 knob('loot', 'Economy', 2, 'prices', 'Shop prices', 1, .05, 20, .05, 'x', 'What the vendor, smith and mystic charge.', '41-loot.js, 42-inventory.js');
 knob('loot', 'Economy', 2, 'goldGrowth', 'Gold growth per depth', 1.08, 1, 1.4, .005, 'x', 'Gold per pile multiplies by this every depth.', '00-core.js (SCALE.gold)');
 
+knob('loot', 'Treasure', 1, 'chestLoot', 'Treasure amount', 1, 0, 10, .05, 'x', 'How much a depth\'s chests, barrels and pots hold: their items and their gold.', '54-treasure.js (TRS_pay, TRS_breaks)');
+knob('loot', 'Treasure', 2, 'chestHand', 'Gold more by hand', 1, 0, 10, 1, '+', 'Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins.', '54-treasure.js (TRS_pay)');
+knob('loot', 'Treasure', 2, 'chestLeast', 'Chests a depth, at least', 1, 0, 8, 1, '', 'The fewest chests a depth has that hold something. Every other trunk only bursts.', '54-treasure.js (placer: chests)');
+knob('loot', 'Treasure', 2, 'chestMost', 'Chests a depth, at most', 3, 0, 8, 1, '', 'The most chests a depth has that hold something.', '54-treasure.js (placer: chests)');
+knob('loot', 'Treasure', 2, 'chestBarred', 'Share barred with iron', .26, 0, 1, .02, 'x', 'How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more.', '54-treasure.js (TRS_KINDS)');
+knob('loot', 'Treasure', 2, 'chestCursed', 'Share cursed', .22, 0, 1, .02, 'x', 'How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor.', '54-treasure.js (TRS_KINDS, TRS_answer)');
+knob('loot', 'Treasure', 2, 'chestBites', 'Share that bites', .18, 0, 1, .02, 'x', 'How many are mimics, from depth 3 on.', '54-treasure.js (TRS_KINDS), 54a-mimic.js');
+knob('loot', 'Treasure', 2, 'breakLoot', 'Barrels that hold something', .26, 0, 1, .02, 'x', 'The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask.', '54-treasure.js (placer: breaks)');
+knob('loot', 'Treasure', 2, 'moteEmber', 'Ember in a mote', 14, 0, 100, 1, '', 'How much ember a mote out of a broken barrel gives back.', '54-treasure.js (TRS_mote)');
+knob('loot', 'Treasure', 2, 'altarOdds', 'Depths with an altar', .8, 0, 1, .05, 'x', 'How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one.', '54b-altars.js (placer: altars)');
+knob('loot', 'Treasure', 2, 'fireHeal', 'Rest by a camp\'s fire', 1, 0, 1, .05, 'x', 'Share of your missing life and flasks a camp\'s fire gives back, once each time you go down.', '54-treasure.js (TRS_rest)');
+
 /* ---------- Progression ---------- */
 knob('progress', 'Experience', 1, 'xpCurve', 'XP needed per level', 1, .05, 10, .05, 'x', 'Scales the experience every hero level costs. 0.5 levels twice as fast.', '00-core.js (SCALE.xpNeed)');
 knob('progress', 'Points', 1, 'skillPts', 'Skill points per level', 1, 0, 10, 1, '', 'Skill points (ranks for actives) gained each level up.', '20-hero.js (gainXp)');
