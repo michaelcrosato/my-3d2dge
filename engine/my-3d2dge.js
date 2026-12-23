@@ -12630,14 +12630,14 @@ E.pairFor = (body, other, o = {}) => {
   // sent off, by itself: as far as its weight lets it go, less where there is less room for it to lie: a few lengths to try
   const lie = B.room - (it.lump ? 0 : lieOf(it, r)), sent = (name, far, least) => { const T = []; for (let out = Math.min(far / heavy, lie); out >= least && T.length < 4; out -= 6) { const drop = B.ground(out); T.push({ ...(out < far / heavy ? { out } : null), ...(Math.abs(drop) > .5 ? { drop } : null) }); } if (T.length) fit(name, T); };
   const ram = () => fit('ram', { wall, ...(!own && Math.abs(angDiff(a, B.into)) > .05 ? { dir: B.into } : null) }), plain = { blade: ['runThrough', 'cutDown', 'boot', 'shoulderThrow'], staff: ['cutDown', 'boot', 'shoulderThrow', 'runThrough'], bare: ['shoulderThrow', 'boot', 'cutDown'] }[arms].filter(n => !big || n === 'cutDown' || n === 'boot');
-  if (it.lump) { if (it.lump.h < 16 || lies) fit('pin'); sent('boot', 34, 12); }   // (no person: trodden on, or kicked away)
+  const overIt = () => { const drop = num(o.drop, o.out === undefined ? B.drop : 0), D = drop ? { drop } : null; fit('boot', o.out === undefined ? [{ out: B.far, ...D }, { out: B.out, ...D }] : { out: num(o.out, B.out), ...D }, true); };   // (over a deep edge further out, where there is room)
+  if (it.lump) { if (edge && !big) overIt(); if (it.lump.h < 16 || lies) fit('pin'); if (!edge) sent('boot', 34, 12); }   // (no person: trodden on, or kicked away)
   else if (lies) fit('pin');
   else if (high) fit('takedown', { aerial: true });
   else {
     if (is('behind', other.facing !== undefined && Math.abs(angDiff(faceOf(other), a)) < 1.1)) fit('takedown');
     if (o.and && Math.hypot(o.and.x - other.x, (o.and.y || 0) - (other.y || 0)) < 30) fit('headsTogether', { and: o.and });
-    if (edge && !big) { const drop = num(o.drop, o.out === undefined ? B.drop : 0), D = drop ? { drop } : null; fit('boot', o.out === undefined ? [{ out: B.far, ...D }, { out: B.out, ...D }] : { out: num(o.out, B.out), ...D }, true); }   // (over a deep edge further out, where there is room)
-    if (wall && !big) ram(); if (big) fit('fell');
+    if (edge && !big) overIt(); if (wall && !big) ram(); if (big) fit('fell');
     for (const n of plain) if (n === 'runThrough') sent(n, 24, 10); else if (n !== 'boot') fit(n); else if (!edge) sent(n, 34, 14);
     if (wall && big) ram();   // (its back to the wall, and no room for it to fall)
   }
