@@ -1,0 +1,18 @@
+{
+  "lines": {
+    "gallery.pose.step_back.name": "Step back",
+    "gallery.pose.step_back.desc": "A hop out of reach, his face to the foe.",
+    "gallery.pose.slide.name": "Slide",
+    "gallery.pose.slide.desc": "Down on one hip, along the ice.",
+    "gallery.pose.sprint.name": "Sprint",
+    "gallery.pose.sprint.desc": "A long clear run, leaning into it."
+  },
+  "notes": {
+    "gallery.pose.step_back.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. A quick hop backward out of a fight.",
+    "gallery.pose.step_back.desc": "The caption of the pose \"Step back\" (Gallery, Poses reel): what the hero (he) does in it. A quick hop backward out of an enemy's reach, while he goes on facing the enemy.",
+    "gallery.pose.slide.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Sliding over the ground, half lying.",
+    "gallery.pose.slide.desc": "The caption of the pose \"Slide\" (Gallery, Poses reel): what the hero (he) does in it. He slides over ice at speed, lying on one hip, his feet ahead of him.",
+    "gallery.pose.sprint.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Running as fast as he can.",
+    "gallery.pose.sprint.desc": "The caption of the pose \"Sprint\" (Gallery, Poses reel): what the hero (he) does in it. After running a while with no enemy near he runs faster, his body bent forward."
+  }
+}

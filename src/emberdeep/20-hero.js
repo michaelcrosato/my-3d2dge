@@ -17,6 +17,11 @@
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
  *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
+ *   dodges: s       it is a dodge, as a roll is, for so many seconds more (24b-step-and-blade.js; heroDodges): over .1 a blow it carries him through is a perfect
+ *                   one, over 0 what a roll breaks as it goes through, it breaks. A roll itself is no action: h.dodgeT says the same of it
+ *   through: true   he goes between whoever stands in his way: no foe is shoved by him (updateFoes), so none is herded along before him
+ *   dives(h)        may a skill's press be a dive out of it now (24b): an arc, a rope, a line
+ * and since: when it began (the world's clock, startAction's): a press that has waited longer was not made in it
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
  * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).
@@ -67,7 +72,7 @@ function dressHero(h) {
 /* ---------- actions ---------- */
 function startAction(h, act) {
   if (h.act && h.act.end) h.act.end(true);
-  act.t = 0; h.act = act; return act;
+  act.t = 0; act.since = game.time; h.act = act; return act;
 }
 function endAction(h) { if (h.act && h.act.end) h.act.end(false); h.act = null; }
 /** is his place the work of his action a (flags collide, placed) */
@@ -178,6 +183,8 @@ function heroDie(hit) {
   if (!last) BUS.emit('heroFall', { h, hit });
   BUS.emit('heroDie', { h, hit });
 }
+/** is he in the first moments of a dodge, when a blow that goes through him or past him is a perfect one: of a roll, or of an action that stands for one (its flag dodges); fresh 0: in one at all */
+const heroDodges = (h, fresh = .1) => h.dodgeT > fresh || (!!h.act && h.act.dodges > fresh);
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
   const ev = (this.stats.dodge || 0) / 100;
@@ -186,7 +193,7 @@ function heroBeforeHit(hit, amt) {
 }
 function heroDodgedHit(hit) {
   const h = this;
-  if (h.dodgeT > 0 && h.dodgeT > .1 && !h.perfectT && hit.src && hit.src.team === 'foe') {   // dodged right through a strike: time slows for everyone else
+  if (heroDodges(h) && !h.perfectT && hit.src && hit.src.team === 'foe') {   // dodged right through a strike: time slows for everyone else
     h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
     P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (!PTY_quiet('perfect')) game.flash('#8fe3ff', .15, .5);   // (a flash is the whole screen's: a party sees his ring)
     BUS.emit('perfectDodge', { h, hit });
@@ -203,7 +210,7 @@ function heroDodgedHit(hit) {
 function heroNearMiss(src, gap) { for (const h of ED.heroes) heroNearMissOf(h, src, gap); }   // (each hero: a blow near two rolling heroes is a near miss for both)
 /** the near miss for one hero (a shot that flew past him: 10-combat.js) */
 function heroNearMissOf(h, src, gap) {
-  if (!h || !h.alive || !(h.dodgeT > .1) || h.perfectT) return;
+  if (!h || !h.alive || !heroDodges(h) || h.perfectT) return;
   if (Math.min(gap(h.x, h.y), h.dodgeX === undefined ? 99 : gap(h.dodgeX, h.dodgeY)) - h.r > 16) return;
   heroDodgedHit.call(h, { src: src && src.team ? src : { team: 'foe' }, near: true });
 }
@@ -260,7 +267,7 @@ function heroAutoBasic(h, md, mlen) {
 }
 function updateHero(h, dt, o = {}) {
   const inp = heroInput(h), town = !!o.town; SPL.at = h;   // (a split: his shakes are his view's, 88-split.js)
-  const profile = characterOf(h), dodgeTime = profile.dodgeTime * TUNE.dodgeTime;
+  const profile = characterOf(h), dodgeTime = profile.dodgeTime * TUNE.dodgeTime; STB_step(h, dt);
   if (h.perfectT > 0 && (h.perfectT -= dt / Math.max(.2, game.timeScale)) <= 0) h.perfectT = 0;
   // witch time: after a perfect dodge the world crawls but he keeps close to his own pace (his clock runs fast)
   if (h.perfectT > 0 && game.timeScale < 1 && !h.dead) dt *= Math.min(3, .85 / Math.max(.2, game.timeScale));
@@ -281,16 +288,18 @@ function updateHero(h, dt, o = {}) {
   h.ember = Math.min(h.maxEmber, h.ember + (s.emberRegen || 0) * dt);
   if (h.dodges < h.maxDodge && (h.dodgeRe -= dt * (1 + (s.dodgeCd || 0) / 100)) <= 0) { h.dodges++; h.dodgeRe = TUNE.dodgeRecharge; }
   const { md, mlen } = heroAim(h, dt), sp = statusSpeed(h);
-  // dodge: a quick low dash with invulnerability; it carries him over chasms (he is briefly airborne). A press he cannot
+  // dodge: a quick low dash with invulnerability; it carries him over chasms (he is briefly airborne), or what the room makes of it:
+  // over a low wall, off a tall one, along the ice, and a hop back with the stick let go (24b-step-and-blade.js, STB_dodge). A press he cannot
   // honour yet (mid-roll, mid-leap, mid-dash) is kept for a moment and rolls the instant he can: nothing is swallowed
   const canDodge = h.dodges > 0 && h.dodgeT <= 0 && sp > 0 && (!h.act || h.act.cancel !== false);
   if (inp.buffered('dodge', .12) && !canDodge && h.dodges > 0) { inp.consume('dodge'); h.dodgeQ = .35; h.dodgeQT = game.time; }   // (a roll pressed mid-roll chains)
   if (!(h.act && h.act.cancel === false) || game.time - (h.dodgeQT || 0) > 1.2) h.dodgeQ = (h.dodgeQ || 0) - dt;   // it waits out a leap or a fall
   if ((inp.buffered('dodge', .12) || h.dodgeQ > 0) && canDodge) {
-    inp.consume('dodge'); h.dodgeQ = 0; h.slotQ = null;   // (a skill still waiting in the queue gives way to the roll)
-    const a = mlen > .1 ? Math.atan2(md[1], md[0]) : h.aim;
-    if (h.act) endAction(h);
-    h.dodgeDir = a; h.dodgeT = dodgeTime; h.dodgeX = h.x; h.dodgeY = h.y; h.facing = a; h.dodges--; if (h.dodgeRe <= 0) h.dodgeRe = TUNE.dodgeRecharge; h.inv = Math.max(h.inv, dodgeTime + .04);
+    const told = h.NET_roll; inp.consume('dodge'); h.dodgeQ = 0; h.slotQ = null;   // (a skill still waiting in the queue gives way to the roll. told: what another device's player says it was: 98-net.js)
+    const push = mlen > .1, a = push ? Math.atan2(md[1], md[0]) : h.aim;
+    const was = h.act; if (was) endAction(h);
+    h.dodgeX = h.x; h.dodgeY = h.y; const way = STB_dodge(h, a, push, told, was); h.dodgeDir = way === null ? a : way; if (way === null) { h.dodgeT = dodgeTime; h.facing = a; h.inv = Math.max(h.inv, dodgeTime + .04); }
+    h.dodges--; if (h.dodgeRe <= 0) h.dodgeRe = TUNE.dodgeRecharge;
     P.dust(h.x, h.y, 0, 6, { speed: 40 }); P.ring(h.x, h.y, 3, 14, '#bff6ff', .25); h.rig.kick(-3); sfx('whoosh', { vol: .7 });
     BUS.emit('dodge', { h });
   }
@@ -303,7 +312,8 @@ function updateHero(h, dt, o = {}) {
     const fresh = [];
     for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
     // (it waits out a locked action, a leap in the air, like the dodge's queue, for up to 1.2 s; and it runs before the
-    // held keys: a held attack must not starve a tapped skill)
+    // held keys: a held attack must not starve a tapped skill. Down on the floor or in a fall it is a blow of its own: STB_press, 24b)
+    if (h.slotQ && STB_press(h)) h.slotQ = null;
     const q = h.slotQ; if (q && ((h.act && h.act.cancel === false ? 0 : q.t -= dt) < 0 || game.time - q.at > 1.2 || useSlot(h, q.i) || !h.act)) h.slotQ = null;
     for (let i = 0; i < 6; i++) if (!fresh[i] && inp.down(SLOT_ACTS[i]) && !(h.act && h.act.hold) && h.dodgeT <= 0) useSlot(h, i, true);
     if (!h.bot && !town && inp.assist && h.dodgeT <= 0 && !(h.act && h.act.hold) && !SLOT_ACTS.some(a => inp.down(a))) heroAutoBasic(h, md, mlen);
@@ -322,13 +332,13 @@ function updateHero(h, dt, o = {}) {
     if (act && h.alive && ph === 'active' && act._strikePh !== 'active') BUS.emit('strike', { h, act, spec: st.spec });
     if (act) act._strikePh = ph; }
   const act = h.act;
-  if (h.dodgeT > .1 && !h.perfectT) heroNearSwings(h);
+  if (heroDodges(h) && !h.perfectT) heroNearSwings(h);
   // movement
   if (h.dodgeT > 0) {
     h.dodgeT -= dt; const u = 1 - h.dodgeT / dodgeTime, v = profile.dodgeSpeed * TUNE.dodgeSpeed * h.speedMul * (1 - .5 * u * u);
     h.vx = Math.cos(h.dodgeDir) * v; h.vy = Math.sin(h.dodgeDir) * v; h.z = Math.sin(Math.min(1, u) * Math.PI) * 3 + 2.1;
   } else {
-    const slow = act ? (act.moveK === undefined ? .3 : act.moveK) : 1, acc = (h.hurtT > 0 ? 300 : profile.acceleration * TUNE.heroAccel) * dt * (h.traction === undefined ? 1 : h.traction), top = profile.speed * TUNE.heroRun * h.speedMul * sp * (h.speedK === undefined ? 1 : h.speedK);
+    const slow = act ? (act.moveK === undefined ? .3 : act.moveK) : 1, acc = (h.hurtT > 0 ? 300 : profile.acceleration * TUNE.heroAccel) * dt * (h.traction === undefined ? 1 : h.traction), top = profile.speed * TUNE.heroRun * h.speedMul * sp * (h.speedK === undefined ? 1 : h.speedK) * STB_run(h, dt, md, mlen);   // (a long clear run is a sprint: 24b)
     h.vx = approach(h.vx, md[0] * top * slow, acc); h.vy = approach(h.vy, md[1] * top * slow, acc);
     h.z = act && act.z !== undefined ? act.z : 0;
   }
@@ -350,7 +360,7 @@ function updateHero(h, dt, o = {}) {
   // the rig: the action's fields over the locomotion state
   const low = clamp(1 - h.hp / h.maxHp / .35, 0, 1);   // how badly hurt he is (0 above a third of his life)
   const rs = { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing, dash: h.dodgeT > 0, hurt: h.hurtT > 0 && !(act && act.rig && act.rig.attack), expr: h.hurtT > 0 ? 'wince' : h.cheerT > 0 ? 'shout' : low > .4 && (game.time + h.x * .01) % 2.8 < .5 ? 'wince' : null };
-  if (act && act.rig) Object.assign(rs, act.rig);
+  if (act && act.rig) Object.assign(rs, act.rig); else if (STB_fast(h) && h.dodgeT <= 0) rs.sprint = rs.gait = true;   // (24b: a sprint in the engine's natural gait, both arms in it)
   if (!act && h.cheerT > .3 && mlen < .1) rs.pose = 'cheer';
   else if (!act && town && h.idleT > 6) rs.pose = 'hips';   // waiting in town: hands on hips
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
@@ -463,7 +473,7 @@ const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };
  *  every copy sorted behind the live body (a roll away from the camera left its trail in front of him: a cyan blob) */
 function actGhost(h, dodging) {
   if (dodging) return { color: '#62d8ff', life: .2, alpha: .42, owner: h };
-  if (h.act && h.act.ghost && game.time - h.lastGhost > .04) { h.lastGhost = game.time; return { color: h.act.ghost, life: .25, owner: h }; }
+  if (h.act && h.act.ghost && game.time - h.lastGhost > .04) { h.lastGhost = game.time; return h.act.dodges === undefined ? { color: h.act.ghost, life: .25, owner: h } : { color: h.act.ghost, life: .2, alpha: .34, owner: h }; }   // (a dodge that is an action: as faint as a roll's)
   return null;
 }
 function drawHero(h, r) {
@@ -479,4 +489,6 @@ function drawHero(h, r) {
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
   if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
+  // high up (a leap, a flip, an arc) his pixels lie over floor or a wall's top that his light at his feet does not reach (lights are measured on the ground under each pixel): a small one goes with him
+  if (h.z > 12 && seen && !r.gpu) { const p = view.p(h.x, h.y, h.z + 13), q = view.inv ? view.toGround(p[0], p[1]) : [h.x, h.y]; L.add(q[0], q[1], 0, 58, .55 * clamp((h.z - 12) / 14, 0, 1) * (h.lightI === undefined ? 1 : Math.min(1, h.lightI)), { color: '#fff0d8' }); }
 }
