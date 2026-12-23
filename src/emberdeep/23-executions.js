@@ -6,7 +6,7 @@
  *    TUNE.exeWindow seconds: m.reelT, the act 'reeling' (30-foe-acts.js). Its mind stops, its guard is down and it sways on its knees, so the offer is in
  *    its body; a beast shows it as it can (a slime sags, a crawler's legs give, what flies falls to the floor). The one the button would take now (the
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
- *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice.
+ *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
  *    his head, to be hurled. What is too heavy for that, and what does not know of him (a Warden from behind: 'silent'), is finished at once.
  * 3. A FINISHER is def('finishers', id, { ... }) (23a-finishers.js has them all), chosen as he presses by the place, the foe and the weapon:
@@ -39,8 +39,8 @@
  * flickers. Private names start with EXE_. Its words are lines (23-executions.lines.json: execution.*, and its tips' tip.silent.*, tip.finish.*).
  * ============================================================================= */
 REG.finishers = {};   // (this part's registry: def('finishers', ...))
-/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back */
-const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3 };
+/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s) */
+const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3 };
 /** the bodies that are no person's and can reel (their words: 30-foe-acts.js, 2) */
 const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
@@ -56,10 +56,12 @@ function exeKind(h, m) {
   if (m.arch.takedown && !m.alarmed && EXE_turned(h, m)) return 'silent';   // from its back (more than ~110 degrees off its facing)
   return m.reelT > game.time || (m.st.freeze && m.hp <= m.maxHp * TUNE.exeFrozen * (m.elite ? .6 : 1)) ? 'finish' : null;
 }
+/** is he in the middle of a blow or a cast that the button may cut short, as a roll does (a player's own: the autopilot finishes its swing, as ever) */
+const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cancel === true && !a.hold && !(h.z > 2) && !(h.bot && !h.bot.manual); };
 /** the monster E would take now (the nearest in reach that the hero sees; an execution leaps further than a takedown
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
-  if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free) || h.potionT > 0) return null;
+  if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
   const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
   const near = E.targets(h, ED.foes, { range: EXE.range.finish, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
@@ -324,7 +326,7 @@ function EXE_step(h) {
   if (!EXE.told[t.kind] && !PTY.vs) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
-  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && I.pressed('interact')); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
+  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
 }
 /** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js); at once where it is not to be lifted */
 function EXE_press(h, t) { if (t.kind === 'silent' || !THR_may(h, t.m)) exeStart(h, t.m, t.kind); else THR_grab(h, t.m); }
