@@ -392,8 +392,9 @@ async function rules() {
     X.BUS.on('hurt', f, 'global'); m.maxHp = m.hp = 1e9; if (m.ai) m.ai.aware = true;
     await P.step(120 * secs, () => { X.game.hitstop = 0; pin(pts); if (each) each(m); return both ? false : undefined; }); X.BUS.off('hurt', f); m.alive = false; clear(); return both;
   };
+  // (a knight steps round whom he strikes at, and would reach the two of them by luck alone; a Brute would take one of them in its arms)
   const near2 = [[ox - 4, oy], [ox + 4, oy]], close = [[ox - 2, oy], [ox + 2, oy]], lane = [[ox, oy - 4], [ox, oy + 4]];   // (a claw reaches little past its mark; a slime, which every body it meets holds a unit off, strikes who steps into its pounce; a lane's two stand abreast, for a pinned hero stops a body)
-  for (const [id, pts, dx, each] of [['husk', close, 20], ['skeleton', near2, 20], ['knight', near2, 24], ['slime', [[ox - .1, oy], [ox + .1, oy]], 34, (m, pts) => { for (const p of pts) p[1] = oy + (m.ai.state === 'pounce' && m.y - oy < 16 ? 5 : 0); }], ['monk', near2, 20], ['duelist', near2, 24], ['brute', near2, 26], ['bat', near2, 40], ['crawler', close, 24], ['broodling', near2, 16], ['burrower', near2, 24]]) {
+  for (const [id, pts, dx, each] of [['husk', close, 20], ['skeleton', near2, 20], ['knight', near2, 24, m => { if (!m.atk || m.atk.phase !== 'active') { m.x = ox; m.y = oy + 22; } }], ['slime', [[ox - .1, oy], [ox + .1, oy]], 34, (m, pts) => { for (const p of pts) p[1] = oy + (m.ai.state === 'pounce' && m.y - oy < 16 ? 5 : 0); }], ['monk', near2, 20], ['duelist', near2, 24], ['brute', near2, 26, m => { m.ai.hugCd = 1e9; }], ['bat', near2, 40], ['crawler', close, 24], ['broodling', near2, 16], ['burrower', near2, 24]]) {
     const m = X.spawnMonster(id, ox, oy + dx, { instant: true, roost: false }); m.spawnT = 0;
     ok(await strikesBoth(m, pts, 25, each && (m => each(m, pts))), `a ${id}'s blow strikes both heroes in its reach`);
   }
