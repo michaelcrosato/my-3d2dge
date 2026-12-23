@@ -1,6 +1,6 @@
 // A depth's treasure in a shared world (src/emberdeep/54-treasure.js, 54a-mimic.js, 54b-altars.js; 98-net.js): three copies of the page in 52in1's own round over a poor network (tools/hub-page.mjs), one of
 // each round the landing (treasure-part.js). A player's own copy does what he presses at once, the host's says what comes of it, the third sees it: a chest kicked open, each hero's share; irons
-// struck off; a curse and its pack; the jaws, and the monster after them; a boon, on every screen; cold ashes lit, and his life back; a crate gone everywhere.
+// struck off; a curse and its pack; the jaws, and the monster after them, and its tongue; a boon, on every screen; cold ashes lit, and his life back; a crate gone everywhere.
 import { pageRound } from '../hub-page.mjs';
 import { withPart, check, note, done } from './lib.mjs';
 
@@ -20,6 +20,10 @@ quiet(); const iron = X => chest(X, 'barred'), hit = () => T(HC).struck(iron(H),
 quiet(); t = chest(A, 'cursed'); await put(me, t.x, t.y + 17); await tap(AC); const came = await wait(() => all.every(X => X.ED.foes.length >= 3), 4); check(came, 'a cursed one is answered on every copy', all.map(X => X.ED.foes.length)); quiet(); await run(1);
 t = chest(A, 'bites'); await put(me, t.x, t.y + 17); for (const X of all) his(X).inv = 0; const hp0 = his(H).hp; key(AC, true); const held = await wait(() => { const a = A.ED.heroes[0].act, b = his(H).act; return a && a.name === 'TRS_bitten' && b && b.name === 'TRS_bitten'; }, 1.5); key(AC, false); const up = await wait(() => all.every(X => X.ED.foes.some(m => m.kind === 'mimic')), 3); await run(.6); const hp = all.map(X => his(X).hp);
 check(held && up && hp.every(v => v < hp0) && all.every(X => chest(X, 'bites').st === 4), 'one that bites has him on his own copy and the host\'s, throws him, and is up on all three', [held, up, hp0, hp, all.map(X => chest(X, 'bites').st)]); quiet(); await run(2.4);
+
+// ---------- its tongue ----------
+quiet(); { const h = his(H), m = H.spawnMonster('mimic', h.x + 74, h.y, { instant: true }), on = X => X.ED.foes.find(q => q.kind === 'mimic'), far = X => { const q = on(X), p = his(X); return q ? Math.hypot(q.x - p.x, q.y - p.y) : -1; }; m.hp = m.maxHp = 1e6; h.hp = h.maxHp = 1e5; Object.assign(m.ai, { state: 'lash', t: 1.2, way: Math.PI, shot: false }); m.ai.aware = true; m.cool = 0; m.tgt = h; m.tgtT = 1e9; await run(.7); his(H).inv = 0;
+  const from = all.map(far), got = [0, 0, 0], came = await wait(() => { all.forEach((X, i) => { if (on(X) && on(X).trsGot > 0) got[i] = 1; }); return got.every(Boolean) && all.every(X => far(X) < 30); }, 3); check(from.every(d => d > 60) && came, 'its tongue sticks to him on every copy, and he comes in before its jaws on his own and the third', [from, got, all.map(far)]); H.ED.foes.length = 0; await run(1); }
 
 // ---------- a boon, a fire, a crate ----------
 t = of(A, 'TRS_altar'); await put(me, t.x, t.y + 21); await tap(AC); const sworn = await wait(() => all.every(X => (his(X).buffs || []).some(b => b.id === 'TRS_thirst')), 4); await run(.6); check(sworn && all.every(X => of(X, 'TRS_altar').took.length === 1) && all.every(X => X.ED.heroes.filter(h => (h.buffs || []).some(b => b.id === 'TRS_thirst')).length === 1), 'his boon is his on every copy, and nobody else\'s; the altar burns on all', [sworn, all.map(X => of(X, 'TRS_altar').took)]);

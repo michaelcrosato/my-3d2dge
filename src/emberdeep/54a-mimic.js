@@ -86,9 +86,9 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; a.slack = m.trsG
     if (a.state === 'lash') {   // the tongue: along the line on the floor and back
       AI.move(m, [0, 0], dt); const S = K.lash, u = S.wind - a.t; if (u < S.wind) { m.trsLid = 20 + 44 * Math.min(1, u * 4); m.trsTng = 4; m.trsLean = -3 * u / S.wind; m.trsSq = .08 + .04 * Math.sin(u * 40); m.facing = a.way; return; }
       const q = u - S.wind; m.trsTng = 4; m.trsLid = 66; m.trsWay = a.way; m.trsLash = S.r * (q < S.out ? q / S.out : q < S.out + S.held ? 1 : Math.max(0, 1 - (q - S.out - S.held) / S.back)); m.trsLean = q < S.out + S.held ? 4 : -2;
-      if (!a.shot) { a.shot = true; TRS_OUT.add(m); sfxAt('hnd_whoosh', m, { vol: .6, pitch: 1.5 }); sfxAt('bst_spit', m, { vol: .6, pitch: .8 }); }
-      if (!a.bit && q < S.out + S.held) AI.strike(o => { const ox = o.x - m.x, oy = o.y - m.y, f = ox * Math.cos(a.way) + oy * Math.sin(a.way), s = Math.abs(-ox * Math.sin(a.way) + oy * Math.cos(a.way)); return f > 0 && f < m.trsLash + o.r && s < S.w / 2 + o.r; }, o => { if (!a.bit && dealDamage(o, { src: m, amount: m.dmg * .6, el: m.el, kb: 0, ang: angTo(m, o) })) { a.bit = true; if (!o.dead && o.alive) { a.got = o; a.stuck = 0; m.trsGot = 1; } onFoeHit(m, o); sfxAt('hnd_grip', o); sfxAt('hnd_slide', o, { vol: .8 }); } });
-      if (q > S.out + S.held + S.back) { m.trsLash = 0; a.bit = a.shot = false; a.state = 'wait'; a.t = .15; m.tok = false; m.cool = 1.4 + Math.random(); } return;
+      if (!a.shot) { a.shot = true; a.tried = []; TRS_OUT.add(m); sfxAt('hnd_whoosh', m, { vol: .6, pitch: 1.5 }); sfxAt('bst_spit', m, { vol: .6, pitch: .8 }); }
+      if (q < S.out + S.held) AI.strike(o => { const ox = o.x - m.x, oy = o.y - m.y, f = ox * Math.cos(a.way) + oy * Math.sin(a.way), s = Math.abs(-ox * Math.sin(a.way) + oy * Math.cos(a.way)); return f > 0 && f < m.trsLash + o.r && s < S.w / 2 + o.r; }, o => { if (a.got || a.tried.includes(o)) return; a.tried.push(o); if (dealDamage(o, { src: m, amount: m.dmg * .6, el: m.el, kb: 0, ang: angTo(m, o) })) onFoeHit(m, o); });   // (once each: whoever rolls through it is through. It sticks where the blow lands, TRS_sticks: on a player of another device a moment later)
+      if (q > S.out + S.held + S.back) { m.trsLash = 0; a.shot = false; a.state = 'wait'; a.t = .15; m.tok = false; m.cool = 1.4 + Math.random(); } return;
     }
     if (m.stunT > 0) { AI.move(m, [0, 0], dt); m.trsLid = 24; m.trsTng = 1; return; }   // (the moment after a landing, or a blow)
     AI.move(m, [0, 0], dt); if (a.state === 'wait') { AI.face(m, toH, dt, 9); m.trsLid = 18 + 9 * Math.abs(Math.sin(game.time * 7 + m.ph)); m.trsTng = Math.sin(game.time * 3 + m.ph) > 0 ? 1 : 2; }   // (it chews, and its tongue goes from one side to the other)
@@ -96,19 +96,21 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; a.slack = m.trsG
     if (a.state === 'wait') {
       const see = AI.clear(m, h.x, h.y);
       if (m.cool <= 0 && see && d < K.snap.r + 4 && AI.takeTurn(m)) { TRS_mawSnap(m); return; }
-      if (m.cool <= 0 && see && d > 36 && d < K.lash.r - 8 && Math.random() < .55 && AI.takeTurn(m)) { a.state = 'lash'; a.t = K.lash.wind; a.way = toH; a.bit = a.shot = false; m.tok = true; m.facing = toH; FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: K.lash.r, w: K.lash.w, dur: K.lash.wind, owner: m }); sfxAt('hnd_breath_in', m, { pitch: .7 }); return; }
+      if (m.cool <= 0 && see && d > 36 && d < K.lash.r - 8 && Math.random() < .55 && AI.takeTurn(m)) { a.state = 'lash'; a.t = K.lash.wind; a.way = toH; a.shot = false; m.tok = true; m.facing = toH; FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: K.lash.r, w: K.lash.w, dur: K.lash.wind, owner: m }); sfxAt('hnd_breath_in', m, { pitch: .7 }); return; }
       a.state = 'gather'; a.t = .13; return;
     }
     // a hop: at him, by the way there is; round him where he stands in its reach and it has just bitten
     const T0 = 2 * K.hop / 520, dir = d < 24 ? [-Math.sin(toH) * (m.ph > 3 ? 1 : -1), Math.cos(toH) * (m.ph > 3 ? 1 : -1)] : AI.steer(m, h.x, h.y), len = Math.min(d < 24 ? 16 : Math.max(8, d - 17), 46 * statusSpeed(m) * m.speed / 50); a.state = 'wait'; a.t = .06; m.facing = d < 24 ? toH : Math.atan2(dir[1], dir[0]);
     m.z = .6; m.vz = K.hop; m.air = true; m.vx = dir[0] * len / T0; m.vy = dir[1] * len / T0; m.trsLid = 30; m.trsTng = 3; m.body.kick(-3); sfxAt('hnd_body_wood', m, { vol: .22, pitch: 1.5 });
   } });
+/** a blow of m's has landed on hero o: its tongue's sticks to him */
+function TRS_sticks(m, o) { const a = m.ai; if (a.state !== 'lash' || a.got || !a.shot || o.dead || !o.alive) return; a.got = o; a.stuck = 0; m.trsGot = 1; sfxAt('hnd_grip', o); sfxAt('hnd_slide', o, { vol: .8 }); }
 /** those whose tongue is out. Stunned, frozen or in fear its mind has no step in which it would let go of him, so it is asked here */
 const TRS_OUT = new Set();
 BUS.on('step', () => { for (const m of TRS_OUT) if (!m.alive || (m.ai.state !== 'lash' && !(m.trsLash > 0))) TRS_OUT.delete(m); else if (m.st.stun || m.st.freeze || m.st.fear) { REG.ai.trs_maw.stops(m); TRS_OUT.delete(m); } }, 'global');
 function TRS_mawSnap(m, wind = TRS_MAW.snap.wind) { const a = m.ai, h = AI.target(m); a.state = 'snap'; a.t = wind; a.bit = false; m.tok = true; m.facing = angTo(m, h); FX.telegraph({ shape: 'arc', x: m.x, y: m.y, r: TRS_MAW.snap.r, ang: m.facing, half: .85, dur: wind, owner: m }); sfxAt('hnd_lid_lift', m, { vol: .8, pitch: 1.7 }); }
 def('archetypes', 'mimic', { name: TX('monster.mimic.name'), tags: ['aberration', 'melee'], minDepth: 3, weight: 1, noPack: true, hp: 66, dmg: 15, speed: 50, r: 7, xp: 36, head: 19, mass: 2, armor: 8, body: TRS_mawBody, ai: 'trs_maw',
-  net: ['trsLid', 'trsTng', 'trsLash', 'trsWay', 'trsLean', 'trsSq', 'trsGot'], onSpawn(m) { m.noGore = true; m.trsLid = 16; }, onDie(m) { TRS_mawDies(m); }, netDie(m) { TRS_mawBursts(m); }, draw: (m, r, alpha) => TRS_drawBeast(m, r, alpha) });
+  net: ['trsLid', 'trsTng', 'trsLash', 'trsWay', 'trsLean', 'trsSq', 'trsGot'], onSpawn(m) { m.noGore = true; m.trsLid = 16; }, onHit(m, o) { TRS_sticks(m, o); }, onDie(m) { TRS_mawDies(m); }, netDie(m) { TRS_mawBursts(m); }, draw: (m, r, alpha) => TRS_drawBeast(m, r, alpha) });
 /** it comes apart, on every copy */
 function TRS_mawBursts(m) {
   m.gone = true; const K = TRS_KINDS.bites, ang = Math.hypot(m.vx, m.vy) > 20 ? Math.atan2(m.vy, m.vx) : null; TRS_quiet(() => { TRS_pieces(m.x, m.y, 8, [...TRS_BITS.chest(K), ...Array.from({ length: 7 }, () => ({ k: 'shard', l: 3.4, w: 1.6, c: ['#a89c80', '#d8cfb4', '#fff8e0'] }))], ang, 105); P.dust(m.x, m.y, 2, 8, { speed: 45 }); P.bits(m.x, m.y, 8, 9, ['#d8506a', '#8a2434', '#4a1420']); P.ring(m.x, m.y, 4, 30, '#ffd36a', .35); TRS_stain(m.x, m.y, 9, '#4a1420', 8, '#8a2434'); });
