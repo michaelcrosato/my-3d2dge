@@ -426,6 +426,8 @@ function foeTint(m) {
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
 const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.rank >= 6 || m.act.name === 'hurled' || m.act.name === 'thrown')));
+/** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody. The two are one picture, and his silhouette over it (HERO_XRAY) spoils that */
+const foeVeils = m => (!MOV.off && (m.EXE_x || (m.act && m.act.rank >= 6)) ? -99 : undefined);
 function drawFoe(m, r) {
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
 }
@@ -433,16 +435,16 @@ function drawFoeAt(m, r) {
   const view = r.view, alpha = foeAlpha(m), s = m.scale || 1;
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
-  const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
+  const [fl, fm, oc] = foeTint(m), top = foeVeils(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
-  else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top });
+  else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
-  else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
   if (m.glow && m.alive) L.add(m.x, m.y, m.z + 10, m.glow[1] || 50, .7, { color: m.glow[0] });

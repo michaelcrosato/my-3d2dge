@@ -3214,7 +3214,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, bias, every, key,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -3223,6 +3223,7 @@ class Renderer {
    *     outline (false: none), actors } picks the colors, and with actors: true other bodies drawn in front hide it too
    *     (a hero lost in a crowd keeps his shape)
    * - hides: true: this actor counts as an x-ray occluder even when no x-ray actor asked for actors
+   * - top: its top's height, as r.queue's: one under the other's knees (-99, say) hides nobody (whom a hero has hold of, or up over his head)
    * - ghost: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
    * - every, key: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
