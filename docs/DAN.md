@@ -87,6 +87,7 @@ The whole body answers each one: the shoulders turn about the spine, the spine l
   meets the floor first). It drinks out of any of them at the drink's own pace, both its scythes with it.
 - **What it feels** (`24b-feelings.js`, a row a gesture) it shows with the whole of itself: it bounds and throws its scythes up for joy, stamps for applause, laughs in small roars, howls back on its hocks in despair, bows as a dog does that wants to play,
   and dances the groove, the jig and the whirl, round after its own tail. It has no hands for a mug or a prayer, and no knees for a squat's kicks.
+  In the dance for two its partner has it by both paws, and the blades hang out to its sides.
 - **Arrival**: it drops in with its blades overhead, lands in a crouch and roars (moving cuts the roar short).
 
 The character sheet (`npm run character:check -- dan`) finds no pops, no sliding feet, nothing under the floor, and every bone keeps its length (the body lists its 13 rigid bones in `rig.bones`).
