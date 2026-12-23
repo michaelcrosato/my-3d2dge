@@ -97,7 +97,7 @@ function foeSent(m, hit) {
   const L0 = m.lies, w = Math.sqrt(Math.max(1, m.mass || 1)); if (!L0 || !L0.dieBy || m.canFly) return; if (L0.sunk) { m.vx = m.vy = m.vz = m.z = 0; return; } const up = v => { if (!m.boss) { m.vz = Math.max(m.vz || 0, v / w); m.z = Math.max(m.z, .5); } };
   const speed = v => { const a = hit.ang !== undefined ? hit.ang : m.facing + L0.from + Math.PI; m.vx = Math.cos(a) * v / w; m.vy = Math.sin(a) * v / w; }, some = (a, b) => a + Math.random() * (b - a);
   if (L0.dieBy === 'blown') { speed(Math.max(112, (hit.kb || 0) * 1.05) * some(.9, 1.08)); up(clamp((hit.up || 0) * 1.2, 112, 150) + some(0, 30)); } else if (L0.thrown && !L0.bones) { speed(Math.max(104, Math.hypot(m.vx, m.vy) * w)); up(132 + some(0, 18)); }
-  else if (L0.dieBy === E.lieBy(L0.from)) { if (!L0.bones && !L0.thrown && !hit.pins && FAL_fells(hit, m.mass)) FAL_hop(m, .95); }
+  else if (L0.dieBy === E.lieBy(L0.from)) { if (hit.pins && !L0.thrown) m.vx = m.vy = 0; else if (!L0.bones && !L0.thrown && FAL_fells(hit, m.mass)) FAL_hop(m, .95); }
   else if (L0.ice && (FAL_throws(hit) || FAL_fells(hit, m.mass))) { if (m.vz > 0) m.z = Math.max(m.z, .5); else FAL_hop(m, .95); }   // (a statue that is struck so hard flies as it is)
   else { m.vx *= .3; m.vy *= .3; if (m.z < 2) { m.z = 0; m.vz = 0; } }   // (burnt, worn away, its strings cut, frozen where it stands)
 }
@@ -357,7 +357,7 @@ function foeFelled(m, hit) {
   if (!foeMay(m) || m.air || m.z > 2 || m.sp || game.time < (m.floorT || 0) || m.MON_blockedAt === game.time) return;
   if (!FAL_fells(hit, m.mass, [1, 1.3, 1.6, 9][m.elite || 0])) return;
   if (!foeFloor(m, { from: foeFrom(m, hit), by: hit.src }) || FAL_on(m.x, m.y) === 'ice') return;   // (on ice its feet go from under it, and it slides on, into whoever stands there)
-  if (hit.pins) return;   // (it goes down where it stands: whoever felled it is on it)
+  if (hit.pins) { m.vx = m.vy = 0; return; }   // (it goes down where it stands: whoever felled it is on it)
   FAL_hop(m, FAL_drop(m) ? 1 : .68); m.air = true;   // (off its feet. With a drop ahead it has all of the shove)
 }
 const FAL_on = (x, y) => ED.L && ED.L.map && ED.L.map.floorAt ? ED.L.map.floorAt(x, y) : null;

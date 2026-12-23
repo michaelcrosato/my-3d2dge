@@ -12,7 +12,7 @@ const hand = (rig, k) => (rig.J['sh' + k] ? V.sub(rig.J['hand' + k], rig.J['sh' 
 /** the state of a row without what the row itself says or puts aside: its height, its run, its pose by name */
 const under = (M, t = 1) => { const s = {}, L = typeof M.instead === 'function' ? M.instead(1, M.state, t) : M.instead || []; for (const k of ['z', 'vx', 'pose', 'frame']) if (M.state[k] !== undefined && !L.includes(k)) s[k] = M.state[k]; return s; };
 /** the rows with a pose for this body that is laid on it, and does not turn it over (its hands go round with it) */
-const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side', 'die_back', 'die_stiff', 'die_blown'].includes(M.id) && more(M));
+const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side', 'die_back', 'die_side', 'die_stiff', 'die_blown'].includes(M.id) && more(M));
 
 // ---- a blow, a cast ----
 const HOLDS = new Set(['cling', 'stab', 'push', 'pull', 'haul', 'held']);   // (the stand-ins whose hands are on something, or pinned)

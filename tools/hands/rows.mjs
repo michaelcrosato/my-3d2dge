@@ -24,12 +24,12 @@ check(!bad.length, `each of the ${list.length} rows has a pose for both bodies o
 for (const id of ['wanderer', 'codex', 'dan']) { const r = X.checkRig(id, { canvas }); check(r.ok && r.states >= list.filter(M => M.state).length + 14, `${id} keeps the contract, every row of them (checkRig, ${r.states} states)`, r.problems.slice(0, 4)); }
 
 // ---- how they move: the character sheet's own marks (tools/ed-sheet.mjs, 5), here for both bodies of their own ----
-// (by the game's own step, a 120th, and at clocks set here: a body begins its breathing at a random moment, and a row more before a state would move that moment)
+// (a death to its end, whatever else for .7 s. By the game's own step, a 120th, and at clocks set here: a body begins its breathing at a random moment, and a row more before a state would move that moment)
 for (const id of ['codex', 'dan']) {
   const pops = [], low = [], span = {};
   for (const clock of [2, 5.5]) for (const [name, st, hold, mv] of X.CHAR_STATES) {
     const rig = body(id, clock), walk = {}; let was = null, deep = 0;
-    for (const [s, secs] of [[{}, .2], [st, Math.min(hold, .7)], [{}, .4]]) for (let i = 0; i < Math.round(secs * 120); i++) {
+    for (const [s, secs] of [[{}, .2], [st, st.dieBy ? hold : Math.min(hold, .7)], [{}, .4]]) for (let i = 0; i < Math.round(secs * 120); i++) {
       rig.update(1 / 120, Object.assign({}, base, { facing: .6 }, s)); const J = rig.J, now = {}; for (const k in J) if (!/^(bladeDir|dir)/.test(k)) { now[k] = rig.worldOffset(J[k]); if (was) (walk[k] || (walk[k] = [])).push(len(sub(now[k], was[k]))); deep = Math.min(deep, rig.z + now[k][2]); } was = now;
       for (const [a, b] of rig.bones || []) { const l = len(sub(J[a], J[b])), q = span[a + '-' + b] || (span[a + '-' + b] = [l, l, '', '']); if (l < q[0]) { q[0] = l; q[2] = name; } if (l > q[1]) { q[1] = l; q[3] = name; } }
     }

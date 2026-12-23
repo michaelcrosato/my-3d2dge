@@ -567,8 +567,8 @@ def('skills', 'dan_pounce', {
     let phase = 'coil', pt = 0, sx = 0, sy = 0, lx = 0, ly = 0;
     h.facing = a;
     const land = () => {
-      const R = (ctx.rune === 'rake' ? 30 : 18) * ctx.area, under = MOV.off ? null : nearestEnemy('hero', h.x + Math.cos(a) * 9, h.y + Math.sin(a) * 9, 13);   // (under: the one it comes down on goes to the floor beneath it, whatever its weight up to a knight's: fells, 30-foe-falls.js)
-      hitCone('hero', h.x, h.y, a, 26, 1.1, u => ctx.hit(2.2, { kb: u === under ? 20 : 120, extra: { ang: angTo(h, u), stun: .55, fells: u === under ? 1.6 : undefined, pins: u === under } }), set);
+      const R = (ctx.rune === 'rake' ? 30 : 18) * ctx.area, under = nearestEnemy('hero', h.x + Math.cos(a) * 9, h.y + Math.sin(a) * 9, 13);   // (under: the one it comes down on goes to the floor beneath it, whatever its weight up to a knight's: fells, pins, 30-foe-falls.js)
+      hitCone('hero', h.x, h.y, a, 26, 1.1, u => ctx.hit(2.2, { kb: 120, extra: { ang: angTo(h, u), stun: .55, fells: u === under ? 1.6 : undefined, pins: u === under } }), set);
       hitCircle('hero', h.x, h.y, R, u => ctx.hit(ctx.rune === 'rake' ? 1.1 : .7, { kb: 140, extra: { ang: angTo(h, u), status: ctx.rune === 'rake' ? 'bleed' : undefined, statusChance: ctx.rune === 'rake' ? 1 : undefined } }), set);
       game.freeze(.07); shake(5); sfx('crack', { vol: .7 }); sfx('thud'); h.rig.kick(-6);
       SKM_dustRing(h.x, h.y, 16, 90); P.ring(h.x, h.y, 4, R + 14, DAN_COL.glow, .4); P.impact(h.x + Math.cos(a) * 9, h.y + Math.sin(a) * 9, 3, 9, DAN_COL.glow);
