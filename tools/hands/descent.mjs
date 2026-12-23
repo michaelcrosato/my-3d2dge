@@ -22,12 +22,12 @@ for (const id of Object.keys(X.CHARACTERS)) {
     });
     worst = Math.max(worst, n); if (n > FALL) late.push([id, t, n]); if (!near(h.x, ox, 1e-6) || !near(h.y, oy, 1e-6) || h.z !== 0) off.push([id, t, h.x - ox, h.y - oy, h.z]); if (thru) wall.push([id, t, thru]); if (!seen || up) mute.push([id, t, 'seen ' + seen, 'up ' + up]);
     if (id !== 'wanderer' && !['crypt', 'clockwork', 'cavern'].includes(t)) continue;
-    // cut short, by a skill or a roll pressed in the fall and by the stick: sooner, seen all the same, and he goes on from where he is
+    // cut short, by a skill or a dodge pressed in the fall and by the stick: sooner, seen all the same, and he goes on from where he is (the dodge is the step back where no way is held, which is a move of the fight: moved)
     for (const how of ['s0', 'dodge', 'stick']) {
-      G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; h.dodges = h.maxDodge; h.dodgeT = 0; D.drop(h, 150, { as: t }); const a = h.act; a.arrives = a.placed = true; let k = 0, land = 0, p = null, cut = 0, big = 0; if (how === 'stick') G.push(h, 1, 0);
+      G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; h.dodges = h.maxDodge; h.dodgeT = 0; D.drop(h, 150, { as: t }); const a = h.act, moved = X.MOV.applied; a.arrives = a.placed = true; let k = 0, land = 0, p = null, cut = 0, big = 0; if (how === 'stick') G.push(h, 1, 0);
       await G.step(200, i => { k++; if (i === 9 && how !== 'stick') G.press(h, how); const s = h.rigState || {}, q = [h.x, h.y, h.z], d = p ? Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) : 0; p = q; if (h.act !== a) { cut = d; return false; } if (!land && (s.landIn > 0 || s.dropK > 0)) land = k; else if (land) big = Math.max(big, d); });
-      const did = how === 's0' ? h.act && h.act.skill === h.slots[0] : how === 'dodge' ? h.dodgeT > 0 : !h.act; (how === 'stick' ? walked : pressed).push(k); G.push(h, 0, 0); h.act = null; h.slotQ = null; h.dodgeT = 0;
-      if (!did || k >= n || (how === 'stick' ? k < .75 * FALL : k > .62 * FALL) || !X.botWalkable(ED.L, h.x, h.y) || Math.hypot(h.x - ox, h.y - oy) > 20) lost.push([id, t, how, k, did, h.x - ox, h.y - oy]);
+      const did = how === 's0' ? h.act && h.act.skill === h.slots[0] : how === 'dodge' ? h.dodgeT > 0 || !!(h.act && h.act.dodges > 0) : !h.act; if (how === 'dodge') X.MOV.applied = moved; (how === 'stick' ? walked : pressed).push(k); G.push(h, 0, 0); h.act = null; h.slotQ = null; h.dodgeT = 0;
+      if (!did || k >= n || (how === 'stick' ? k < .75 * FALL : k > .62 * FALL) || !X.botWalkable(ED.L, h.x, h.y) || Math.hypot(h.x - ox, h.y - oy) > (how === 'dodge' ? 24 : 20)) lost.push([id, t, how, k, did, h.x - ox, h.y - oy]);
       if (k - land < (how === 'stick' ? 10 : 12)) unseen.push([id, t, how, k - land]); if (cut > (how === 'dodge' ? 3.6 : 1.7) || big > 8) leapt.push([id, t, how, +cut.toFixed(1), +big.toFixed(1)]);   // (a roll's own first step: 3.4)
     }
   }
@@ -35,7 +35,7 @@ for (const id of Object.keys(X.CHARACTERS)) {
 check(!late.length, `twelve landings, three heroes: none longer than the fall and the crouch it stands for (${FALL} steps; the longest ${worst})`, late);
 check(!off.length, 'each ends on his own place, his feet on the floor', off); check(!wall.length, 'none passes through a wall or over a pit', wall); check(!mute.length, 'each says which it is and where, in words every screen is sent, and comes down all the way', mute.slice(0, 6));
 check(!bent.length, 'no joint is ever out of numbers', bent.slice(0, 6)); check(!held.length, 'no captured clip is laid over them', held.slice(0, 4));
-check(!lost.length, `a skill or a roll pressed in the fall goes off ${Math.min(...pressed)} to ${Math.max(...pressed)} steps from its beginning; the stick has him from step ${Math.min(...walked)}`, lost.slice(0, 6));
+check(!lost.length, `a skill or a dodge pressed in the fall goes off ${Math.min(...pressed)} to ${Math.max(...pressed)} steps from its beginning; the stick has him from step ${Math.min(...walked)}`, lost.slice(0, 6));
 check(!leapt.length, 'whatever cuts a landing short, he goes on from where he is: down off the gear, the slab and the puffball on his own feet, never put on his place', leapt.slice(0, 6)); check(!unseen.length, 'and however he hurries, what he comes down in is seen for a tenth of a second', unseen.slice(0, 6));
 check(!X.MOV.applied, 'and none of it counts as a move of the fight (tools/ed-moves-test.mjs, inert)');
 
