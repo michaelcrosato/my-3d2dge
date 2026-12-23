@@ -52,7 +52,7 @@ class CodexRig {
 		this.t = 0;
 		this.phase = 0;
 		this.facing = 0;
-		this.x = this.y = this.z = 0;
+		this.x = this.y = this.z = this.spin = 0;
 		this.fold = this.fall = this.flare = this.bank = this.recoil = 0;
 		this.run = this.glide = this.push = this.turn = this.vf = 0;
 		this.stroke = this.dt = 0;
@@ -157,7 +157,7 @@ class CodexRig {
 		this.x = s.x || 0;
 		this.y = s.y || 0;
 		this.z = s.z || 0;
-		this.facing = s.facing || 0;
+		this.facing = (s.facing || 0) + this.spin; // (spin: turned whole on its own axis, whatever way it faces: a row's step says so, 24b-feelings.js's whirl)
 		const h = this.hero,
 			cf = Math.cos(this.facing),
 			sf = Math.sin(this.facing),
