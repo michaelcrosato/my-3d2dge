@@ -94,8 +94,10 @@ const DWN_LEAP = {
     [.26, { z: 6.4, at: [-2.4, 0], tilt: [1.06, 0], arms: [-4, 6, -.5, -8, 152], footL: [1, 5.4, 0], footR: [-1, 5.4, 0], heel: 52, nod: -.6, jaw: .4, tail: [4, 0, .3] }], [.42, { z: 13, at: [0, 0], tilt: [.12, 0], arms: [5, 2.4, 9.4, 62, 6], footL: [-3, 3.8, -2], footR: [-1, 3.8, -4], heel: 80, nod: -.3, jaw: .9, tail: [-4, 0, .3] }],
     [1, { z: 13, at: [0, 0], tilt: [.04, 0], arms: [3.4, .6, 10.4, 84, 2], footL: [-2.4, 2.8, -5], footR: [-1.6, 2.8, -6], heel: 88, nod: -.1, jaw: .5, tail: [-6, 0, .2] }]]
 };
+/** does the autopilot play him (a scripted hand is a player's: h.bot.manual) */
+const DWN_auto = h => !!h.bot && !h.bot.manual;
 /** has his player asked for less of it: a skill or a roll pressed since from (it waits, and goes off as he is free), or the use key */
-function DWN_pressed(h, from) { const K = !h.bot && heroKeys(h); return !!K && ((h.slotQ && h.slotQ.at >= from) || (h.dodgeQ > 0 && h.dodgeQT >= from) || K.pressed('interact') || K.pressed('confirm')); }
+function DWN_pressed(h, from) { const K = !DWN_auto(h) && heroInput(h); return !!K && ((h.slotQ && h.slotQ.at >= from) || (h.dodgeQ > 0 && h.dodgeQT >= from) || K.pressed('interact') || K.pressed('confirm')); }
 /** hero h leaps into the ring at `at`. o: wait (s: he gathers so long first, the ones before him go), secs, seat and of (his place round the rim, in a party), done() as he is in */
 function DWN_leap(h, at, o = {}) {
   const K = DWN_K, secs = o.secs || K.leap, dx = at.x - h.x, dy = at.y - h.y, d = Math.hypot(dx, dy), a = o.of > 1 ? (o.seat + .5) / o.of * TAU : d > 2.5 ? Math.atan2(dy, dx) : h.facing;
@@ -104,7 +106,7 @@ function DWN_leap(h, at, o = {}) {
   return startAction(h, { name: 'leapin', placed: true, cancel: false, interrupt: false, noDown: true, quiet: true, moveK: 0, face: a, z: 0, rig: { leapIn: .001 }, update(dt) {
     this.t += dt; h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .2); if (!fast && DWN_pressed(h, t0)) { fast = true; t = Math.max(t, 0); }
     t += dt * (fast ? K.press : 1); const x = clamp(t / secs, 0, 1), s = DWN_row(DWN_IN, x) * K.rim, q = E.ease.outQuad(clamp(this.t / .12, 0, 1)), z = DWN_row(DWN_RISE, x);
-    h.x = lerp(x0, at.x - c * s, x > .26 ? 1 : q); h.y = lerp(y0, at.y - n * s, x > .26 ? 1 : q); this.z = z * K.up; this.noShadow = x > .7;
+    h.x = lerp(x0, at.x - c * s, x > .26 ? 1 : q); h.y = lerp(y0, at.y - n * s, x > .26 ? 1 : q); this.z = z * K.up;
     if (x < 1) this.rig = { leapIn: Math.max(x, .001), expr: x > .26 && x < .6 ? 'shout' : null, air: x > .3 };
     if (x > .26 && said < 1) { said = 1; h.rig.kick(4); P.dust(h.x, h.y, 0, 6, { speed: 34 }); sfxAt('whoosh', h, { vol: .6, pitch: 1.15 }); }
     if (x > .9 && said < 2) { said = 2; at.flare = 1; P.ring(at.x, at.y, 3, 26, '#bff6ff', .35); sfxAt('warp', h, { vol: .5, pitch: 1.3 }); for (let i = 0; i < 9; i++) P.add({ kind: 'ember', x: at.x + (Math.random() - .5) * 14, y: at.y + (Math.random() - .5) * 14, z: 2, vz: 70 + Math.random() * 90, drag: 1.4, max: .7, color: Math.random() < .5 ? DWN_WHITE : DWN_LIGHT }); }
@@ -200,7 +202,7 @@ function DWN_drop(h, from = 150, o = {}) {
     if (S.step) S.step(D, dt, u, x, k);
     if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
     this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, flip: S.rolls(k), crouch: true } : null); if (S.turns) this.face = D.a + S.turns(k);
-    if (k >= DWN_K.hold && !h.bot || (D.hurry && k > .3)) this.free = this.cancel = true;   // (seen: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
+    if (k >= DWN_K.hold && !DWN_auto(h) || (D.hurry && k > .3)) this.free = this.cancel = true;   // (seen: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
     return u < 1;
   }, end() { h.z = this.z = 0; if (!D.touched || ED.L !== L0) return; h.x = D.x; h.y = D.y; } });
   if (h.rig.snap) h.rig.snap({ x: h.x, y: h.y, z: act.z, facing: D.a, air: true, fallIn: .001, landAs: S.id });   // (as if he had been falling so all along: his cape too)
@@ -444,8 +446,8 @@ function DWN_side(pt, x, y, L0) { const v = game.view, l = Math.hypot(v.ax, v.ay
 function DWN_through(h, pt, then) {
   const L0 = ED.L, K = DWN_K, { s, u } = DWN_side(pt, h.x, h.y, L0), x0 = h.x, y0 = h.y, t0 = game.time, a = Math.atan2(-u[1] * s, -u[0] * s); let t = 0, went = false; h.vx = h.vy = 0; h.dodgeT = 0;
   startAction(h, { name: 'portalin', placed: true, cancel: false, interrupt: false, noDown: true, quiet: true, moveK: 0, face: a, pt, side: s, rig: { through: .001 }, update(dt) {
-    this.t += dt; t += dt * (DWN_pressed(h, t0) ? 2 : 1); h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .3); const x = clamp(t / K.step, 0, 1), d = lerp(11, -9, E.ease.inOut(clamp((x - .22) / .78, 0, 1))) * s, q = E.ease.outQuad(clamp(x / .3, 0, 1));
-    h.x = lerp(x0, pt.x + u[0] * d, q); h.y = lerp(y0, pt.y + u[1] * d, q); this.rig = { through: Math.max(x, .001), gait: 'walk' };
+    this.t += dt; t += dt * (DWN_pressed(h, t0) ? 2 : 1); h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .3); const x = clamp(t / K.step, 0, 1), d = lerp(11, -15, E.ease.inOut(clamp((x - .22) / .78, 0, 1))) * s, q = E.ease.outQuad(clamp(x / .3, 0, 1));
+    h.x = lerp(x0, pt.x + u[0] * d, q); h.y = lerp(y0, pt.y + u[1] * d, q); this.rig = { through: Math.max(x, .001) };
     if (x >= 1 && !went) { went = true; if (ED.L === L0) then(); }
     return t < K.step + 1.2;   // (gone: the place it leads to takes him; and where nothing does he is back on his feet)
   } });
@@ -487,7 +489,7 @@ function DWN_appear(h, color = DWN_LIGHT) {
   startAction(h, { name: 'dropin', arrives: true, placed: true, cancel: false, interrupt: false, moveK: 0, lineC: color, rig: { thin: 1 }, update(dt) {
     this.t += dt; h.vx = h.vy = 0; const x = clamp(this.t / secs, 0, 1), k = 1 - E.ease.outQuad(clamp(x / .62, 0, 1)); h.inv = Math.max(h.inv, .2);
     if (x > .4 && !this.said) { this.said = true; P.ring(h.x, h.y, 3, 26, color, .35); P.glints(h.x, h.y, 14, 8, DWN_WHITE, 14); h.rig.kick(4); }
-    this.rig = k > .002 ? { thin: k, pose: 'crouch' } : { pose: x < .85 ? 'crouch' : null, expr: 'angry' }; if (x > .8 && !h.bot) this.free = this.cancel = true; return x < 1;
+    this.rig = k > .002 ? { thin: k, pose: 'crouch' } : { pose: x < .85 ? 'crouch' : null, expr: 'angry' }; if (x > .8 && !DWN_auto(h)) this.free = this.cancel = true; return x < 1;
   } });
 }
 
@@ -497,7 +499,7 @@ E.ACTIONS.fallIn = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['fall
 E.ACTIONS.landIn = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['lands', 1]], rank: 'move', fade: .02, out: .12, instead: ['air'], pose(J, w, rig, A) { const S = REG.landings[A.s.landAs] || REG.landings.crypt, K = S.wanderer; DWN_person(J, rig, DWN_key(typeof K === 'function' ? K(A.all, rig.t, A.s, rig) : K, A.all), 0); } };
 // a step through a portal, x how far in he is: a hand ahead of him into the light, then the shoulder after it, the blade kept back; and out of it the same way round. Then a hand up against the light
 const DWN_THRU = {
-  wanderer: [[0, Object.assign({}, DWN_STAND, { t: [.12, 0, .4] })], [.32, { h: [.04, 0, .92], t: [.2, 0, 1.05], n: [.05, 0], L: [.12, .97, .14], R: [-.1, .72, -.55], r: [-.3, .1, .02], l: [.4, .1, .06], b: [-.85, .1, -.35] }, E.ease.outQuad], [.7, { h: [.12, 0, .9], t: [.3, 0, 1.25], n: [0, 0], L: [.1, .98, .1], R: [-.1, .75, -.5], r: [.34, .1, .12], l: [-.12, .1, 0], b: [-.9, .1, -.25] }], [1, { h: [.12, 0, .94], t: [.2, 0, 1], n: [.05, 0], L: [.2, .9, 0], R: [-.1, .7, -.6], r: [.36, .1, 0], l: [-.34, .1, .1], b: [-.85, .1, -.3] }]],
+  wanderer: [[0, Object.assign({}, DWN_STAND, { t: [.12, 0, .4] })], [.32, { h: [.04, 0, .92], t: [.2, 0, 1.05], n: [.05, 0], L: [.12, .97, .14], R: [-.1, .72, -.55], r: [-.3, .1, .02], l: [.4, .1, .06], b: [-.85, .1, -.35] }, E.ease.outQuad], [.7, { h: [.12, 0, .9], t: [.3, 0, 1.25], n: [0, 0], L: [.1, .98, .1], R: [-.1, .75, -.5], r: [.34, .1, .12], l: [-.12, .1, 0], b: [-.9, .1, -.25] }], [1, { h: [.12, 0, .94], t: [.2, 0, 1], n: [.05, 0], L: [.2, .9, 0], R: [-.1, .7, -.6], r: [.36, .1, 0], l: [-.34, .1, .1], b: [-.3, .3, -.9] }]],
   codex: [[0, Object.assign({}, DWN_CX, { quick: 3 })], [.32, Object.assign({}, DWN_CX, { quick: 5, tilt: [.2, 0], shut: .55, L: [16, 3, 22], R: [-4, 6, 18], quill: [-.7, .2, .5], palm: [1, 0, .2], gripR: 1, turn: .3, leaves: [-3, 1, 0] })], [1, Object.assign({}, DWN_CX, { quick: 5, tilt: [.35, 0], shut: .8, L: [17, 2, 22], R: [-6, 5, 18], quill: [-.8, .1, .4], palm: [1, 0, .2], gripR: 1, turn: .2, leaves: [-6, 0, 0] })]],
   dan: [[0, DWN_DN], [.32, { z: 11, at: [1, 0], tilt: [.8, 0], armL: [9, 2.4, 0, 6, 6], armR: [2, 5, -6, -50, 40], footL: [4, 4, 1.5], footR: [-4, 4.4, 0], heel: 40, nod: -.4, jaw: .1, tail: [-3, 0, .2] }], [1, { z: 11, at: [3, 0], tilt: [.95, 0], armL: [9, 2, -1, 0, 4], armR: [4, 5, -6, -50, 40], footL: [-3, 4, 0], footR: [5, 4.4, 1.5], heel: 44, nod: -.5, jaw: .1, tail: [-6, 0, .2] }]]
 };
@@ -519,7 +521,7 @@ def('moves', 'landing', { word: 'landIn', state: { landIn: .3, landAs: 'crypt' }
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, false), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, false) });
 
 /** the page's handle for tests and tools (__ed.DWN): the numbers, the poses' tables, the calls */
-const DWN = { K: DWN_K, LEAP: DWN_LEAP, FALL: DWN_FALL, OVER: DWN_OVER, RISE: DWN_RISE, IN: DWN_IN, TURN: DWN_TURN, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look, from: DWN_from };
+const DWN = { K: DWN_K, LEAP: DWN_LEAP, FALL: DWN_FALL, OVER: DWN_OVER, RISE: DWN_RISE, IN: DWN_IN, TURN: DWN_TURN, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look, from: DWN_from, thinOf: DWN_thinOf, on: DWN_on };
 
 /* ---------- how he is drawn meanwhile ---------- */
 /** what of a body is under the ring's near rim (it goes down through a ring of half width R in the floor at its own place) is rubbed out of its picture, column by column: g its own canvas, its feet at (ox, oy), z the height it is drawn at */
@@ -528,15 +530,16 @@ function DWN_under(g, ox, oy, view, z, R) {
   for (let X = -w; X <= w; X++) { const q = b * b * X * X - a * (c * X * X - R * R), Y = q < 0 ? 0 : (-b * X + Math.sqrt(q)) / a, y = Math.round(y0 + Y); g.clearRect(Math.round(ox) + X, y, 1, 260 - Math.min(259, Math.max(0, y))); }
 }
 /** what the way down, a portal or the line of light make of hero h's picture this frame, from what his body is told alone (its own hero's, another player's, a ghost's): null, or { view (to draw his body
- *  in), cut(g, ox, oy, z), mix and color (whitened by the light), alpha }. draw: r, and the set pieces, the light he falls in and the light on him are drawn too */
+ *  in), cut(g, ox, oy, z), mix and color (whitened by the light), alpha, bare: no shadow under him }. draw: r, and the set pieces, the light he falls in and the light on him are drawn too */
 function DWN_look(h, view, r = null) {
   const s = h.rigState; if (!s || !DWN_on() || h.dead) return null; const x = +s.leapIn || 0, f = +s.fallIn || 0, k = +s.landIn || 0;
   const thin = +s.thin || 0, at = h.act && h.act.pt;
-  if (thin > 0) { const c = (h.act && h.act.lineC) || DWN_LIGHT; if (r) DWN_line(r, h.x, h.y, h.z || 0, Math.min(1, thin), c); return { view: DWN_thin(view, Math.min(1, thin)), cut: null, mix: clamp(thin * 1.7 - .15, 0, 1), color: E.mix(c, '#ffffff', .75), alpha: thin > .93 ? 0 : 1 }; }
-  if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const tl = MOV_tall(r.view), [px0, p0] = r.w(at.x, at.y, 1), [, p1] = r.w(at.x, at.y, 31 * tl); px.glow(g, 1); px.blend(g, .8, 'normal', () => { px.rect(g, px0 - 1, p1 + 4, 3, p0 - p1 - 8, '#bcd8ff'); px.rect(g, px0, p1, 1, p0 - p1, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
-    const d = Math.round(view.p(at.x - h.x, at.y - h.y, 0)[0]), sg = h.act.side; return { view, cut: (g, ox, oy) => { const X = Math.round(ox) + d; if (sg > 0) g.clearRect(X - 200, 0, 200, 600); else g.clearRect(X + 1, 0, 600, 600); }, mix: .16, color: '#bcd4ff', alpha: 1 }; }   // (what is past the middle of it is in the light)
-  if (x >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0 };
-  if (x > .6) return { view, cut: (g, ox, oy, z) => DWN_under(g, ox, oy, view, z, DWN_K.hole), mix: clamp((x - .74) * 2.6, 0, .6), color: DWN_WHITE, alpha: 1 };
+  if (thin > 0) { const c = (h.act && h.act.lineC) || DWN_LIGHT; if (r) DWN_line(r, h.x, h.y, h.z || 0, Math.min(1, thin), c); return { view: DWN_thin(view, Math.min(1, thin)), cut: null, mix: clamp(thin * 1.7 - .15, 0, 1), color: E.mix(c, '#ffffff', .75), alpha: thin > .93 ? 0 : 1, bare: thin > .6 }; }
+  if (at && s.through >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
+  if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const [px0, py0] = r.w(at.x, at.y, 14), hh = Math.round(13 * (r.view.zoom || 1)), X = Math.round(px0), Y = Math.round(py0); px.glow(g, 1); px.blend(g, .85, 'normal', () => { px.rect(g, X - 1, Y - hh + 4, 3, 2 * hh - 8, '#bcd8ff'); px.rect(g, X, Y - hh, 1, 2 * hh, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
+    const d = Math.round(view.p(at.x - h.x, at.y - h.y, 0)[0]), sg = h.act.side; return { view, cut: (g, ox, oy) => { const X = Math.round(ox) + d; if (sg > 0) g.clearRect(X - 200, 0, 200, 600); else g.clearRect(X + 1, 0, 600, 600); }, mix: .16, color: '#bcd4ff', alpha: 1, bare: d * sg > 0 }; }   // (what is past the middle of it is in the light)
+  if (x >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
+  if (x > .6) return { view, cut: (g, ox, oy, z) => DWN_under(g, ox, oy, view, z, DWN_K.hole), mix: clamp((x - .74) * 2.6, 0, .6), color: DWN_WHITE, alpha: 1, bare: x > .7 };
   if (r && (f || k)) {
     const S = REG.landings[s.landAs] || REG.landings.crypt, at0 = s.dropX !== undefined, q = { x: at0 ? s.dropX : h.x, y: at0 ? s.dropY : h.y, a: at0 ? s.dropA : h.facing, run: +s.dropR || 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(at0 ? s.dropX : h.x, at0 ? s.dropY : h.y) };
     if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && f) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)

@@ -8,8 +8,6 @@
  *   deathBlown  Death_B              a crushing blow kills him (a knockdown, a boss, half his life at once): thrown back
  *                                    off his feet (the death panel waits until he is down, whichever fall it is)
  *   rise        LayToIdle            revived (back in town, a retry, the developer's revive): he gets up off the ground
- *   land        Land_Three_Point     he drops in from above (a new depth, the waystone, the first arrival): a three-point
- *                                    landing, one hand on the ground
  *   nod, listen Head Nod,            someone talks to him: he nods, then listens, weight on one leg, a hand on the hip
  *               Idle Listening
  *   wait        Idle_FoldArms_Loop   a shopkeeper serves him: arms folded while he waits
@@ -36,7 +34,6 @@ const HCL_MOVES = {
   deathSink: { clip: 'Death_A', speed: 1.4, hold: true, landed: 3.75 },
   deathBlown: { clip: 'Death_B', hold: true, landed: 1.2 },
   rise: { clip: 'LayToIdle', speed: 1.1, instant: true, out: .25 },
-  land: { clip: 'Land_Three_Point', at: .47, fade: .06, out: .3 },   // (from just before his feet touch: the game drops him)
   nod: { clip: 'Head Nod', next: 'listen' },
   listen: { clip: 'Idle Listening', fade: .3 },
   wait: { clip: 'Idle_FoldArms_Loop', fade: .35 },
@@ -83,12 +80,11 @@ function HCL_step(h, dt) {
   rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
-/** the moments that start from his state: dying, getting up after a revive, landing, a celebration he has earned */
+/** the moments that start from his state: dying, getting up after a revive, a celebration he has earned (his landings are 58-way-down.js's) */
 function HCL_auto(h) {
   const k = h.HCL;
   if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1 && !MOV_drowned(h)) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }   // (slain in deep water: none, he lies in it, 24-moves.js)
   if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.arrives) && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
-  const a = h.act; if (a && a.arrives && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
   // a boss down or a level gained: celebrated once he stands still and nothing else is playing, if that is within 3 s
   const w = h.HCL_wish;
   if (w && (game.time > w.until)) h.HCL_wish = null;
@@ -99,7 +95,7 @@ function HCL_wishFor(h, id, rank) { if (!h.HCL_wish || h.HCL_wish.rank <= rank) 
 /** what takes the body back: a roll or an action at once; moving or a flinch (unless the clip walks with him) */
 function HCL_cancel(h) {
   const k = h.HCL; if (!k || k.out || k.gal || h.dead) return;
-  if (h.dodgeT > 0 || (h.act && !(k.id === 'land' && h.act.arrives))) return HCL_stop(h, .07);   // (the landing plays out under the drop-in)
+  if (h.dodgeT > 0 || h.act) return HCL_stop(h, .07);
   if (!k.walk && (Math.hypot(h.vx, h.vy) > 20 || h.hurtT > 0)) return HCL_stop(h, HCL_MOVES[k.id].out || .15);
   if ((k.id === 'wait' || k.id === 'nod' || k.id === 'listen') && !HCL_waiting()) HCL_stop(h, .3);
 }
@@ -157,7 +153,7 @@ BUS.on('hurt', e => {
 const HCL_GALLERY = [
   ['captured_death', 'death'], ['captured_get_up', 'rise'], ['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'],
   ['pick_up', 'pickup'], ['hit_in_the_chest', 'hitChest'], ['hit_in_the_head', 'hitHead'], ['worn_down', 'deathSink'], ['crushed', 'deathBlown'],
-  ['landing', 'land'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
+  ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
 ];
 if (HCL.lib) for (const [k, id] of HCL_GALLERY) GAL_POSES.push([TX('clips.' + k + '.name'), { hcl: id }, TX('clips.' + k + '.desc'), k.replace(/_/g, '-')]);   // (as 92-gallery.js's GAL_pose: name, state, caption, address; hcl: this file's own name for it, never the state's clip, which rig.clips plays: src/mocap/mocap.js)
 { const base = galItems;

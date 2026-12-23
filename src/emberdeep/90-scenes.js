@@ -139,9 +139,9 @@ function enterWorld(L0) {
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);
 }
-/** the hero drops in from above: a fall in the jump pose, a crouched landing, dust and a thud, or a character's own arrival (Codex unfolds). Whichever it is
- *  says so (arrives, placed: 20-hero.js) */
-function dropIn(h, from = 150, o = null) { const a = o && o.way && DWN_on() ? DWN_drop(h, from, o) : dropIn0(h, from); if (h.act) h.act.arrives = h.act.placed = true; return a; }   // (o.way: the way down's own fall, and its depth's landing: 58-way-down.js)
+/** the hero drops in from above: into a depth (o.way) as its theme lands him; anywhere else (the town, the Proving Grounds, a friend joining) by his character's own arrival (Codex unfolds, Dan roars), and who has
+ *  none on a knee and a hand, as in the crypt (58-way-down.js); with the moves off a fall in the jump pose and a crouch. Whichever it is says so (arrives, placed: 20-hero.js) */
+function dropIn(h, from = 150, o = null) { const way = !!(o && o.way), a = DWN_on() && (way || !characterOf(h).dropIn) ? DWN_drop(h, from, way ? o : { as: 'crypt' }) : dropIn0(h, from); if (h.act) h.act.arrives = h.act.placed = true; return a; }
 function dropIn0(h, from) {
   h.z = from; h.vz = 0; h.inv = 1.4;
   const C = characterOf(h); if (C.dropIn) return C.dropIn(h, from);
@@ -561,7 +561,7 @@ const levelScene = {
     const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [];
     if (on.length && on.length === S.length) {
       L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
-      const now = on.some(q => { const K = !q.bot && heroKeys(q); return !!K && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse)
+      const now = on.some(q => { const K = !DWN_auto(q) && heroInput(q); return !!K && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse)
       if ((L0.exitT > .7 || now) && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
     } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
