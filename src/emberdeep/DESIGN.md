@@ -42,6 +42,8 @@ The **core** files are:
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
+34a-holds.js        a foe that takes hold of him, and the back of a foe he climbs: the Brute's arms and shoulders, a row for whatever is next (Hands: holds and rides)
+34b-hold-bodies.js  Codex and Dan in those arms and up there
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
@@ -208,7 +210,8 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden` (34a-holds.js); `stagger launched_up blow own act` |
+| `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`; `brute` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
@@ -520,7 +523,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | `rested` | `h` | `what` (fire seat bed), `k?`, `thing?` | he gets up from it, `k` of his life mended |
   | `read` | `h` | `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
   | `found` | `h` | `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
-- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
+- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`; a last stab from its shoulders says 'ride'), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
@@ -982,6 +985,24 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 - **A Brute does it too** (31-monsters.js, `MON_heft`): a husk, a bat out of the air or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
 - **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
 - **Tests:** `node tools/ed-hands-test.mjs finish hurl pressed heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
+
+### Hands: holds and rides
+
+Two bodies that have hold of each other and move as one: a Brute has him in its arms, or he is up on its shoulders. `34a-holds.js` holds the rules, and its header is the manual, for a foe of your own too (a boss is a row of `def('holds', ...)` or `def('mounts', ...)` and
+a word where its mind decides); what it does to the two bodies is the engine's (section 31, `E.Hold`, `E.Ride`), and Codex's and Dan's poses are `34b-hold-bodies.js`.
+
+- **A hold is a hit that says so**: `dealDamage(h, { src: m, amount, hold: 'hug' })`. `heroReact` begins it where it would knock him down, so whatever saves him from a blow (a roll, any other dodge, mercy, a shield's grace on another device) saves him from it. Never take hold of a hero any other way.
+- **It asks first**: `HLD_may(m, h)`. One hero at a time in a level is had, by whatever has him (`HLD_busy`: a new thing that holds heroes is added there), from near and in sight, never in the first minute of a game, and only where nothing else has his body.
+- **Its colour is its own** (`HLD_COLOR`, pink: two arms that close on the floor, `FX.telegraph({ shape: 'arc', arms: true })`), and so is a ride's (`HLD_RIDE`, green). A finisher's is orange, a takedown's blue.
+- **He gets out by force** within `TUNE.holdTime`: presses of any button, or the stick from side to side, which two arrows over the two of them say. A friend's blow frees him at once. Left alone he is slammed down: a scratch, and the time on the floor. Whoever is torn free of is dazed, and so can be climbed.
+- **The use button at a giant**: dazed on its feet (`HLD_dazed`), it is for climbing, at whatever life. On its knees a tap finishes it, as every foe on its knees, and a hold takes him up: a tap does it, a hold takes it in hand. The key over its head has the colour of what it does, and its body says it before any key.
+- **Up there** it goes where he leans, and its fists, meant for him, go through its own pack. Each lurch costs him half a notch of three if he leans the way the blow goes, a whole one and more if not; no ride outlasts six. Its pack's blows do not reach him (his action's `takes(hit, amt)`).
+  Into a pit, water or fire it is gone, to his name; at an edge it teeters first, so that nobody goes over who did not mean to. The last stab is an execution (BUS `execute`, `how: 'ride'`).
+- **One picture**: `HLD_one` draws the two through `E.drawTogether`, limb before limb, as one actor; `drawHero` leaves the hero out meanwhile (`HLD_joined`), and what hangs over the foe's head hangs over both (`foeCrown`). `HLD_whom(m)` is who that hero is, on every copy.
+- **The end of either** is `HLD_ends(p, why)` alone, called by whichever of the two acts ends first, for whatever reason: a death, a phase, the level's end, a portal, a seat that is left. Both have their bodies back, he on open floor (`tools/hands/hold-ends.mjs` tries every one of them at every moment).
+- **In a shared world** his presses, his seat and where he rides it are his own copy's; what the giant does to him and to its pack is the host's. The hold goes with the blow, the ride's place with his frames (`says()` on his action), a lurch by a count in the foe's record (`HLD_n`: a boss that is to be ridden names it in its `net`).
+- **The autopilot** throws itself about in a hold and never climbs, but in a show. Off in versus, with `?moves=off`, with `TUNE.holdTime` or `TUNE.rideGrip` at 0.
+- **Tests:** `node tools/ed-hands-test.mjs hug ride hold-ends hold-pressed hold-wire`; pictures: `node tools/move-film.mjs holds`.
 
 ## Hands: the yard
 
