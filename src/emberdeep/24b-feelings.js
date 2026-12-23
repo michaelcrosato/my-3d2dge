@@ -25,10 +25,12 @@ const FEL_beat = x => Math.abs(Math.sin(Math.PI * x));
 
 /* ---------- what is said: with a hand, with the head ---------- */
 FEL('wave', 1.5, { like: { pose: 'wave' } });   // (the two have a wave of their own by that name)
-FEL('nod', .4, { like: {}, gives: 'all', head: true,
+FEL('nod', .4, { like: x => (Math.sin(x * TAU * 2) ** 2 > .4 ? { pose: 'crouch' } : {}), gives: 'all', head: true,   // (like: what a new hero's body, which has no pose for it, is told: it bobs down twice)
+ 
   codex(x) { const k = Math.sin(x * TAU * 2) ** 2; return { quick: 2, add: { nod: .9 * k, z: -1.6 * k, mask: [2.6 * k, 0, -3 * k], tilt: [.14 * k, 0] } }; },
   dan: x => ({ add: { nod: .75 * Math.sin(x * TAU * 2) ** 2, z: -.7 * Math.sin(x * TAU * 2) ** 2, tail: [2, 0, 0] } }) });
-FEL('no', .6, { like: {}, gives: 'all', head: true,
+FEL('no', .6, { like: (x, s) => { const a = (s.facing || 0) + 1.2 * Math.sin(x * TAU * 2); return { lookAt: { x: (s.x || 0) + 60 * Math.cos(a), y: (s.y || 0) + 60 * Math.sin(a), z: 26 } }; }, gives: 'all', head: true,   // (it looks to one side and the other)
+ 
   codex: x => ({ look: .85 * Math.sin(x * TAU * 2), cock: .14 * Math.sin(x * TAU * 2 - .5), add: { turn: .16 * Math.sin(x * TAU * 2 - .7) } }),
   dan: x => ({ look: 1 * Math.sin(x * TAU * 2), add: { turn: .3 * Math.sin(x * TAU * 2 - .8), tail: [0, -4 * Math.sin(x * TAU * 2 - 1.4), 0] } }) });
 FEL('beckon', 1.3, { like: { pose: 'wave' },
@@ -105,7 +107,7 @@ FEL('cower', 1.6, { like: { pose: 'crouch' }, rate: [14, 7],   // (shut tight be
     return { z: 20 - 8.5 * k, tilt: [.16 * k, 0], shut: .95 * k, wide: 0, L: [6.8, 2.4, 17], R: [6.8, 2.4, 15.5], quill: [.2, -.35, -.9], palm: [.2, .5, .9], gripL: .3, mask: [-1.5 * k, 0, (-9 + 9 * p) * k], nod: .5 * k - .6 * p, look: .8 * p * Math.sin(x * 14), halo: [-3 * k, 0, .1], leaves: [-6.5 * k, .6, -4 * k], shake: .7 * k * (1 - p) }; },
   dan(x) { const p = x > 2 && x < 3 ? Math.sin(Math.PI * clamp((x - 2) * 1.2, 0, 1)) : 0, k = x < 3 ? 1 : 1 - FEL_up(x - 3);
     return { arms: [1.8, .2, 4.8 - 2 * p, 14, -62], nod: (.75 - 1.1 * p) * k, look: .6 * p * Math.sin(x * 14), jaw: .15, tail: [-1, 9 * k, 0], shake: .6 * k * (1 - p), add: { z: (-7.6 + 2 * p) * k, at: [-2 * k, 0], tilt: [.55 * k, 0] } }; } });
-FEL('wait', 2.5, { like: {}, rate: [7, 6],   // (one hand drums on its cover; Dan taps a talon, its arms folded on its chest)
+FEL('wait', 2.5, { like: { pose: 'block' }, rate: [7, 6],   // (one hand drums on its cover; Dan taps a talon, its arms folded on its chest)
   codex(x, t) { const d = Math.max(0, Math.sin(t * 15)) * (Math.sin(t * 1.9) > -.3 ? 1 : 0); return { L: [7, 3.5, 17 + 2 * d], palm: [.2, .5, -.75], gripL: .5 * d, R: [5.5, 5, 14], quill: [.1, -.5, .9], shut: .42, cock: .24, nod: .1, look: .5 * Math.sin(t * .9), leaves: [-2, .7, 0], add: { tilt: [-.06, .06], z: -.6 } }; },
   dan(x, t) { const d = Math.max(0, Math.sin(t * 15)) * (Math.sin(t * 1.9) > -.3 ? 1 : 0); return { armL: [4.6, -1, -3.5, 8, -98], armR: [3.8, -1, -5, 2, -98], nod: -.05, look: .55 * Math.sin(t * .9), jaw: .15, tail: [2, 5 * Math.sin(t * 3), 0], add: { tilt: [-.2, 0], footR: [2.5, .8, 2.2 * d] } }; } });
 

@@ -2156,7 +2156,7 @@ const seatsAt = list => {
  *             foot or on its top (as the engine sorts it: one within the foot, lower than the top, goes behind the rack)
  *   At a peg the use button takes its thing (offered where he can get to it, canGoDo: not through a shed): his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
  *   his hands the same button at its peg hangs it back, and his hands are free; so does any slot, wherever he is. As in the game, and for a hero who is no person, all of it hangs there and nothing is offered.
- *   Taken pegs: arms 0 the club; music 2 the bell; tools 0 the rake; bow 0 and balls 0 the range's
+ *   Taken pegs: arms 0 the club; music all five (0 a lute, 1 a pipe, 2 the bell, 3 a drum, 4 a horn); stand all three (a lantern, a flag, an umbrella); garden both (a can, a bag of seed); tools 0 the rake; bow 0 and balls 0 the range's
  * ---- */
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
@@ -3323,11 +3323,13 @@ Object.assign(GROUNDS.cottage, {
 /* ---- the farm (docs/HANDOFF-HANDS.md, G2): tools, beasts and what grows ----
  * East of the cottage, off the back lane (FARM: 20 cells by 20). Its gate and a path lead south into a yard of trodden earth. What stands there, and stays:
  *   the shed      along the north, its long front to the south (SHED: the middle of its front). On it hangs the rack for tools: RACKS.tools, nine pegs a foot apart, the rake on the first
- *   the plot      tilled earth, eight cells by six (PLOT), a furrow a cell running east and west. Its two west columns are planted, the other six are bare for who comes to work them
+ *   the plot      tilled earth, eight cells by six (PLOT), a furrow a cell running east and west. Its two west columns are planted, the other six are bare: thirty-six beds that are sown and watered (THE GARDEN, below), and
+ *                 for whoever else works them
+ *   the shelf     north of the trough: RACKS.garden, two pegs, a can and a bag of seed
  *   the paddock   grass in a fence, nine cells by ten (PADDOCK), its way in two cells wide in the west side. Nothing is in it
  *   the trough    of water, before the paddock's north fence (TROUGH): a drip falls in it, and whatever touches the water sends rings over it (ripple(x, y))
  *   the tree      in the north-east (APPLE): only its trunk is solid; its crown begins 24 up, its apples are in it
- * OPEN for stations: the trodden yard between shed and plot (cells 46 to 56 by 63 to 66), the grass south of the plot (46 to 54 by 75 to 78), the paddock, and the ground round the tree
+ * OPEN for stations: the trodden yard between shed and plot (cells 46 to 56 by 63 to 66), the grass south of the plot (46 to 54 by 75 to 78), the paddock, and the ground round the tree but for the shelf's (57 to 60 by 61 to 63)
  * ---- */
 const SHED = { x: 783, y: 1008, w: 128, d: 34 }, PLOT = { c0: 46, r0: 68, c1: 53, r1: 73 }, PADDOCK = { c0: 56, r0: 68, c1: 64, r1: 77, way: [72, 73] }, TROUGH = { x: 968, y: 1062, hx: 16, hy: 4.6, top: 7.4 }, APPLE = { x: 1010, y: 1000 };
 const EARTH = { ridge: ['#8a6040', '#94694a', '#7f5638'], lit: '#b08058', furrow: '#573a26', crumb: '#6b4830' };
