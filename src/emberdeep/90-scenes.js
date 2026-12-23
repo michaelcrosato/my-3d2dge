@@ -537,7 +537,7 @@ const levelScene = {
     const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
     for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
-    playSong(L0.theme.music || 'deep'); game.cam.snap = true; saveGame();
+    DWN_song(L0, !o.round); game.cam.snap = true; saveGame();
     BUS.emit('levelStart', { L: L0 });
   },
   exit() {

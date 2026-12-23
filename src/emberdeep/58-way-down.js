@@ -21,7 +21,7 @@
  *     draw(r, q)       what stands there with him, falls round him and is left of it: one picture for the fall (q.k 0, q.x01: 0 to 1), the landing (q.k: 0 to 1; q.t: the seconds since he
  *                      touched) and after (q.fade: 0 to 1 through stays, 1 second without it), whether he has gone on or not. q: x, y (his place), a, run (D.run), land (the landing's seconds), R(i): numbers of its
  *                      own, 0 to 1, the same in every frame. It draws from q alone, so that another player's screen has it too
- *     shaft            a colour of its own for the light he falls in, or null: none
+ *     shaft            a colour of its own for the light he falls in, or null: none;  hush: true: not a sound all the way down, the depth's song and its sting neither: the song begins as he touches (DWN_song)
  *     wanderer, codex, dan   the pose along the landing: keys [[k, pose, ease], ...], or (k, t, s, rig) => a pose. The Wanderer's are DWN_person's numbers, the others' a row's (18-characters.js)
  *     fall: { wanderer, codex, dan }   the same along the fall, where he does not come down head first and turn over; turn: x => radians, how far over he is then (the Wanderer's)
  *     turns: k => radians the way he faces is off D.a (he goes round, or what carries him turns);  rolls: k => 0 to 1, the roll he comes in with
@@ -149,13 +149,15 @@ function DWN_burst(e) {
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + Math.random() * .2, v = 50 + Math.random() * 90; P.add({ kind: 'bit', x: e.x + Math.cos(a) * 11, y: e.y + Math.sin(a) * 11, z: 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 130, g: 420, bounce: .35, max: .9 + Math.random() * .5, size: 1 + Math.round(Math.random() * 1.6), color: ['#8a8298', '#5a5468', '#a8f0e8'][i % 3] }); }
   DWN_dust(e.x, e.y, 14, 120, { size: 2, max: .6 });
 }
+/** a color as dark as a share of it lies on what is behind (added): each made once */
+const DWN_dims = new Map(), DWN_dim = (c, a) => { const n = Math.round(clamp(a, 0, 1) * 255), k = c + n; let v = DWN_dims.get(k); if (!v) { if (DWN_dims.size > 4000) DWN_dims.clear(); DWN_dims.set(k, v = E.mix('#000000', c, n / 255)); } return v; };
 /** a column of light that stands on the floor at (x, y) of the screen: half its half width, its foot as round as the ground lies, up to yt; al: how strong; fades: thinner as it climbs. Soft at its sides, widths one
  *  in another, laid on whole in colours near black: what is thin enough is lost where a layer's share is rounded */
 function DWN_column(g, view, x, y, yt, half, al, color, fades) {
   const n = fades ? 14 : 1, sp = Math.hypot(view.bx, view.by) / Math.hypot(view.ax, view.ay); px.glow(g, 1);
   px.blend(g, 1, 'add', () => { for (const [q, c, v] of [[1, color, .45], [.84, color, .6], [.66, color, .8], [.46, color, 1], [.24, DWN_WHITE, 1]]) {
     const w = Math.max(.5, half * q), at = j => Math.round(lerp(y, yt, j / n)); for (let j = 0; j < n; j++) {
-      const u = fades ? 1 - (j + .5) / n : 1, col = E.mix('#000000', c, Math.min(1, al * v * u * Math.sqrt(u))); if (j) { px.rect(g, Math.round(x - w), at(j + 1), Math.max(1, Math.round(2 * w)), at(j) - at(j + 1), col); continue; }
+      const u = fades ? 1 - (j + .5) / n : 1, col = DWN_dim(c, al * v * u * Math.sqrt(u)); if (j) { px.rect(g, Math.round(x - w), at(j + 1), Math.max(1, Math.round(2 * w)), at(j) - at(j + 1), col); continue; }
       const P0 = [[x - w, at(1)], [x + w, at(1)]]; for (let i = 0; i <= 9; i++) P0.push([x + Math.cos(i / 9 * Math.PI) * w, y + Math.sin(i / 9 * Math.PI) * w * sp]); px.poly(g, P0, col);
     }
   } });
@@ -189,18 +191,20 @@ const DWN_FALL = {
 /** the drop's seconds from a height: what the fall and the crouch it stands for took (90-scenes.js dropIn0) */
 const DWN_secs = from => Math.sqrt(2 * from / 520) + DWN_K.rest;
 const DWN_landing = L0 => REG.landings[(L0 && L0.theme && L0.theme.id) || 'crypt'] || REG.landings.crypt;
+/** the song of depth L0 as he comes into it (fall: by the way down): at once, or, where its landing is hushed, as he touches: until then nothing is heard, whatever was playing above */
+function DWN_song(L0, fall = false) { if (fall && DWN_on() && DWN_landing(L0).hush) { L0.DWN_hush = true; A.music(null); game.after(2, () => { if (ED.L === L0 && L0.DWN_hush) DWN_song(L0); }); } else { L0.DWN_hush = false; playSong(L0.theme.music || 'deep'); } }
 /** the words that say where he comes down, for whoever draws him: which landing, his place, the way he faces there, and how far he slides or runs to it (so another player's screen stands the same set piece there) */
 const DWN_place = D => ({ landAs: D.S.id, dropX: D.x, dropY: D.y, dropA: D.a, dropR: D.run || 0 });
 /** hero h comes down into a depth from `from` units up as its theme lands him, on the spot he stands on. o.as: another theme's landing */
 function DWN_drop(h, from = 150, o = {}) {
   const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, x0: h.x, y0: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut;
-  if (S.way) S.way(D); h.facing = h.aim = D.a; h.inv = 1.4; sfxAt('whoosh', h, { vol: .35, pitch: .7 });
+  if (S.way) S.way(D); h.facing = h.aim = D.a; h.inv = 1.4; if (!S.hush) sfxAt('whoosh', h, { vol: .35, pitch: .7 });
   const act = startAction(h, { name: 'dropin', drop: D, cancel: false, interrupt: false, moveK: 0, face: D.a, z: from * DWN_K.high, rig: Object.assign({ fallIn: .001, air: true }, DWN_place(D)), update(dt) {
     this.t += dt; h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .2); if (!D.hurry && DWN_pressed(h, t0)) D.hurry = true;
     D.t += dt * (D.hurry ? DWN_K.press : 1); const u = D.u = Math.min(1, D.t / T), x = Math.min(1, u / ut), k = clamp((u - ut) / (1 - ut), 0, 1), q = u < 1 && S.at ? S.at(D, u, x, k) : null;
     h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; this.z = q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x);
     if (S.step) S.step(D, dt, u, x, k);
-    if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
+    if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); if (L0.DWN_hush) DWN_song(L0); }
     this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, flip: S.rolls(k), crouch: true } : null); if (S.turns) this.face = D.a + S.turns(k);
     if (k >= DWN_K.hold && !DWN_auto(h) || (D.hurry && k > .3)) this.free = this.cancel = true;   // (seen: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
     return u < 1;
@@ -361,7 +365,7 @@ def('landings', 'clockwork', {   // on the rim of a gear that turns, and off it 
 });
 def('landings', 'abyss', {   // let down out of the dark as a feather is, and not a sound
   touch: .84, turn: x => DWN_row([[0, Math.PI], [.42, TAU, E.ease.inOut], [1, TAU]], x) % TAU, at: (D, u, x, k) => k > 0 ? null : { z: D.from * .92 * Math.pow(1 - x, 1.7) + 1.5 * Math.sin(x * 7) * (1 - x) },
-  touches() {}, stays: 1.8, shaft: '#7a5ad8', draw(r, q) {   // (rings go out over the floor, as over still water)
+  hush: true, stays: 1.8, shaft: '#7a5ad8', draw(r, q) {   // (rings go out over the floor, as over still water)
     if (!q.k) return; const c = WLD_c(ED.L, '#b48aff'); r.decal(() => { for (let i = 0; i < 3; i++) { const u = (q.t - i * .2) / 1.2; if (u > 0 && u < 1) { r.groundRing(q.x, q.y, 5 + 40 * E.ease.outQuad(u), c, .75 * (1 - u) * (1 - u)); r.groundRing(q.x, q.y, 4.2 + 40 * E.ease.outQuad(u), '#0a0614', .6 * (1 - u)); } } }, { emissive: .6 * (1 - q.fade) });
   },
   fall: { wanderer: [[0, DWN_DIVE], [.12, DWN_DIVE], [.42, { h: [0, 0, 1], t: [.3, 0, 0], n: [.5, 0], R: [.1, .8, .3], L: [.1, .8, .3], r: [.16, .14, .2], l: [.04, .12, .06], b: [.1, .8, .5] }], [.7, { h: [0, 0, 1.03], t: [-.1, 0, 0], n: [.2, 0], R: [-.05, .92, .12], L: [-.05, .92, .12], r: [.1, .1, .14], l: [-.06, .1, -.03], b: [0, .92, .3] }], [1, { h: [0, 0, 1.05], t: [-.04, 0, 0], n: [.5, 0], R: [.02, .8, -.35], L: [.02, .8, -.35], r: [.08, .1, .05], l: [-.03, .1, 0], b: [.1, .8, -.5] }]],
@@ -480,7 +484,7 @@ const DWN_thinOf = m => DWN_on() && m.alive && m.fade !== undefined && (m.MON_bl
 function DWN_line(r, x, y, z, k, color, tall = 26) {
   if (k <= .12) return; const up = E.ease.inQuad(clamp((k - .72) / .28, 0, 1)), H = tall * (1.1 + 1.6 * k), z0 = z + H * .9 * up, z1 = z + H, a = Math.min(1, (k - .12) * 2.2);
   r.queue(x, y, 0, g => { const tl = MOV_tall(r.view), [x0, y0] = r.w(x, y, z0 * tl), [, y1] = r.w(x, y, z1 * tl), n = 6, zm = Math.max(1, Math.round(r.view.zoom || 1)); px.glow(g, 1);
-    px.blend(g, 1, 'add', () => { for (const [w, c, b] of [[4 * zm + 1, color, .3], [2 * zm + 1, color, .7], [zm, '#ffffff', 1]]) for (let i = 0; i < n; i++) { const p = Math.round(lerp(y0, y1, i / n)), q = Math.round(lerp(y0, y1, (i + 1) / n)); px.rect(g, Math.round(x0 - w / 2), q, w, p - q, E.mix('#000000', c, a * b * (1 - .85 * i / n))); } }); }, { emissive: true, bias: 1 });
+    px.blend(g, 1, 'add', () => { for (const [w, c, b] of [[4 * zm + 1, color, .3], [2 * zm + 1, color, .7], [zm, '#ffffff', 1]]) for (let i = 0; i < n; i++) { const p = Math.round(lerp(y0, y1, i / n)), q = Math.round(lerp(y0, y1, (i + 1) / n)); px.rect(g, Math.round(x0 - w / 2), q, w, p - q, DWN_dim(c, a * b * (1 - .85 * i / n))); } }); }, { emissive: true, bias: 1 });
   L.add(x, y, z + 12, 46, .9 * a * (1 - up), { color });
 }
 /** hero h is there: out of the line of light, on the spot he stands on (a rival back in versus), the same for every hero */
@@ -550,7 +554,7 @@ function DWN_look(h, view, r = null) {
   if (r && (f || k)) {
     const S = REG.landings[s.landAs] || REG.landings.crypt, at0 = s.dropX !== undefined, q = { x: at0 ? s.dropX : h.x, y: at0 ? s.dropY : h.y, a: at0 ? s.dropA : h.facing, run: +s.dropR || 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(at0 ? s.dropX : h.x, at0 ? s.dropY : h.y) };
     if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && (f || ED.mode === 'gallery')) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)
-    if (!f) return null; const p = view.p(h.x, h.y, h.z + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 64, .95, { color: '#c8fff4' });   // (light falls on the floor alone: where he is seen, high over it, is lit for him)
+    if (!f) return null; const p = view.p(h.x, h.y, h.z + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 38, 1, { color: '#c8fff4' });   // (light falls on the floor alone: where he is seen, high over it, is lit for him)
     return { view, cut: null, mix: .3 * clamp(1 - f * 2.2, 0, 1), color: DWN_WHITE, alpha: 1 };
   }
   return null;
