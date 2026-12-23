@@ -12748,7 +12748,8 @@ Object.assign(ACTIONS, {
  *        aerial: true 1.26 s  leap .38, strike .18, drop .45, recover .25: down onto it, both feet on it, ridden to the floor; on its back, or on its face where it looks away
  *      runThrough     1.23 s  step .19, strike .13, lift .3, boot .15, fall .26, recover .2: in to the hilt, held up on it, a boot to its belly takes it off the blade. out: how far off it comes down (24); drop
  *      boot            .87 s  step .2, strike .12, fly .33, recover .22: the sole of his foot to its chest (no higher than he can kick), and it flies. out (34); drop: how far below that spot is, over an edge or into a
- *                             pit (it is out first and down after: give out some 7 past the edge, more for a deep one); below 0 for a spot higher up, a step
+ *                             pit (it is out first and down after: give out some 7 past the edge, more for a deep one); below 0 for a spot higher up, a step. out: false: it is let go of as it leaves his foot
+ *                             (fly .2), the game's own to fly from there, as by hurl without out (force: [ahead 150, up 70], or at; thrown says whose it is; action.left: it is gone)
  *      ram            1.07 s  seize .15, drive .24, strike .14, slide .34, recover .2: by the collar into the wall behind it; it slides down and sits. wall: how far from it the face is (30; the drive is as long)
  *      cutDown        1.11 s  coil .17, strike .18, stand .24, fall .34, recover .18: past it in a whirl, low, his back to it; it stands a moment longer, its hand opens, it goes on its face. He ends 14 beyond it
  *      pin             .89 s  step .17, raise .18, strike .12, twist .2, recover .22: for one that lies: a foot on it, the blade down through it with both hands, wrenched out. lie: 'face' where it lies on its face (a
@@ -12767,7 +12768,7 @@ Object.assign(ACTIONS, {
  *      hurl            .94 s  wind .28, strike .4, recover .26: back under it, a foot off the floor, and away over his head: ahead, by dir, or at a spot or a body (at). strike begins as it leaves his hands, at the top
  *                             of the swing. out: how far the action itself flies it (true: to at; strike is .4 for 70), drop: how far below; recover as it comes down. Without out it is let go of (strike .2): the
  *                             other has a speed (vx, vy, vz: force: [ahead, up], 190 and 60, less for a heavy one), thrown says whose it is, as after toss(), and its own step flies it: move it again from strike
- *                             on. A Mover that holds one need not say other
+ *                             on (action.left: it is gone). A Mover that holds one need not say other
  *      shoulderThrow   .94 s  seize .15, turn .16, over .23, strike .14, recover .26: by itself: he turns in under it, over his shoulder and onto its back, behind where he stood (dir: another way)
  *    HOW BIG, HOW HEAVY  Both are measured by their figures (body.rig, or o.rig and o.otherRig: an E.Humanoid each), else by their h: his hands and his foot go to where its collar, belt and chest are, no higher than
  *    he reaches. One half his size goes up as well as one of 1.6; what is heavy is slower off the floor, flies less far, is lifted less high on the blade (by their masses where it says one, else by their sizes: .7 to
@@ -12926,6 +12927,12 @@ const touches = (on, holds) => [...new Set((holds || []).map(h => h[0]))].map(li
 const pair = (name, P) => { PAIRS[name] = P; return ACTIONS[name] = { beats: P.beats, cancel: ['recover'], rise: 'recover', contacts: touches(P.beats.map(b => b[0]), P.holds), setup(A) { meet(A, name); }, at: step }; };
 const mix3 = (a, b, w) => V3.lerp(a, b, clamp(w, 0, 1)), off = (A, p, k, z = 0) => [p[0] - A.ca * k, p[1] - A.sa * k, p[2] + z];   // (off: that far short of a point, and so much higher)
 
+// let go of: the game's own from here, with a speed of its own (thrown says whose it is, as after toss)
+const letFly = (A, ahead, high) => {
+  const o = A.other, g = o.gravity > 0 ? o.gravity : 700, F = A.o.force || [], v = num(F[0], ahead / A.heavy), up = num(F[1], high / A.heavy), p = placeOf(A.o.at), t = (up + Math.sqrt(up * up + 2 * g * Math.max(0, A.leaves[2]))) / g, x = p ? p[0] - o.x : A.ca, y = p ? p[1] - (o.y || 0) : A.sa, d = Math.hypot(x, y) || 1, s = p ? Math.min(d / t, v * 1.5) : v;
+  o.vx = x / d * s; o.vy = y / d * s; o.vz = up; o.thrown = A.body; if (o.crashed !== undefined) o.crashed = null; if (o.onGround !== undefined) o.onGround = false; if (o._leap !== undefined) o._leap = true; if (o._peak !== undefined) o._peak = o.z;
+};
+
 /* ---- the rows many of them share ---- */
 const LIES = { h: [-.155, 0, .15], t: [-1.52, 0, .08], g: [.08], n: [-1.46, .12], y: [0, 0], R: [-.12, .66, .6], L: [-.14, .8, -.36], r: [.84, .24, .04], l: [.6, .36, .04], b: [-.55, .83, .05], k: [.2, .65, .85], f: [-1.5], q: [-1.45, .6], a: [0], o: [1] };   // (flung on its back, and on its face, as section 25 has those who lie: it goes on from here with lie: 'back' or 'face')
 const PRONE = { h: [.1, 0, .15], t: [1.52, 0, .14], g: [-.12], n: [1.4, .12], y: [0, 0], R: [.16, .66, .5], L: [.18, .56, -.66], r: [-.7, .34, .06], l: [-.84, .13, .06], b: [.55, .83, .05], k: [.4, .7, -.6], f: [1.5], q: [1.4, 1.15], a: [0], o: [1] };
@@ -12938,14 +12945,15 @@ const FLUNG = { h: [0, 0, .8], t: [-.8, 0, 0], g: [0], n: [-.1, 0], y: [0, .1], 
 const COCK = { h: [-.04, 0, .99], t: [-.12, 0, .3], g: [.2], n: [.12, 0], y: [0, 0], R: [-.35, .62, .05], L: [.55, .3, .1], r: [.34, .1, .66], l: [-.03, .1, 0], b: [-.3, .85, .4] };
 const KICK = { h: [.14, 0, 1.02], t: [-.52, .06, -.1], g: [-.25], n: [-.18, 0], y: [0, 0], R: [-.5, .7, .1], L: [-.25, .85, .3], r: [1.1, .02, 1.12], l: [-.12, .12, 0], b: [-.5, .85, .1] };
 const CAVED = { h: [-.22, 0, .97], t: [.12, 0, 0], g: [0], n: [.75, 0], y: [0, -.3], R: [.95, .1, .2], L: [.95, .1, .1], r: [.3, .18, .04], l: [.12, .2, .02], b: [.9, .3, .3] };
-/** the sole of his foot to its chest, and it flies (section 26). other; out, drop */
-pair('boot', { oneLeg: true, beats: [['step', .2], ['strike', .12], ['fly', .33], ['recover', .22]], drops: [1.1, 2.9], times: A => A.P.beats.map(b => b[0] === 'fly' ? ['fly', longer(A, .33 * clamp(Math.sqrt(outOf(A, 34) / 34), .8, 1.6))] : b),
+/** the sole of his foot to its chest, and it flies (section 26). other; out (false: let go of, the game flies it), drop */
+pair('boot', { oneLeg: true, beats: [['step', .2], ['strike', .12], ['fly', .33], ['recover', .22]], drops: [1.1, 2.9], times: A => A.P.beats.map(b => b[0] === 'fly' ? ['fly', A.freed ? .2 : longer(A, .33 * clamp(Math.sqrt(outOf(A, 34) / 34), .8, 1.6))] : b),
   him: [[0, {}], [.5, COCK, oq], [.62, COCK], [1.04, KICK, sq], [1.6, KICK], [2.5, DOWNFOOT], [3, DOWNFOOT], [4, {}]],
   it: [[0, {}], [.6, RECOIL, oq], [.98, RECOIL], [1.2, CAVED, oq], [1.6, CAVED], [2.25, FLUNG], [2.85, LIES], [4, LIES]],
   way(A) {
-    const m = A.me.k, v = A.it.k, d = his(A, KICK, 'footR')[0] + its(A, CAVED, 'chest', 0, FOOT)[0], out = outOf(A, 34 / A.heavy), s = 1.5 * v, x = s - d, push = 3.2 * m, p = [s + push, 0, 1.2 * v];   // (push: how far his leg drives it before it flies)
+    const m = A.me.k, v = A.it.k, d = his(A, KICK, 'footR')[0] + its(A, CAVED, 'chest', 0, FOOT)[0], out = outOf(A, 34 / A.heavy), s = 1.5 * v, x = s - d, push = 3.2 * m, p = A.leaves = [s + push, 0, 1.2 * v]; A.freed = A.o.out === false ? 1.42 : undefined;   // (push: how far his leg drives it before it flies)
     return { him: [[0, A.h0], [.9, [x - 1.5 * m, 0, 0, 0], oq], [1.08, [x, 0, 0, 0]], [1.42, [x + push, 0, 0, 0], lin], [2.5, [x + push - m, 0, 0, 0]]], it: c => c < 1.42 ? track([[0, A.v0], [.8, [s, 0, 0, PI]], [1.08, [s, 0, 0, PI]], [1.42, [...p, PI], lin]], c) : [...flight(p, out, dropOf(A), clamp((c - 1.42) / 1.58, 0, 1), 8 / A.heavy), PI] };
   },
+  free(A) { letFly(A, 150, 70); },
   say: (A, c) => [{ attack: c < .7 ? E.move('kick', c / .7, 'wind') : c < 1.4 ? E.move('kick', (c - .7) / .7) : c < 3 ? E.move('kick', clamp(.2 + (c - 1.4) / 2, 0, 1), 'recover') : null, expr: c > .9 && c < 2 ? 'shout' : 'angry' }, { hurt: c > 1 && c < 3, air: c > 1.5 && c < 2.7, down: c < 2 ? 0 : 1, lie: 'back', expr: 'wince' }],
   stir: { him(P, c, t, s) { if (s.air && c < 1) P.l = V3.lerp(P.l, [-.4, .12, .24], 4 * Math.min(1, c / .9) * (1 - Math.min(1, c / .9))); } },   // (leaping in, the leg he leaps from trails)
   holds: [['footR', .85, 1.42, A => spot(A, 'chest', 0, FOOT)]]
@@ -13092,11 +13100,7 @@ pair('hurl', { beats: [['wind', .28], ['strike', .4], ['recover', .26]], spread:
     A.out = A.o.out === true ? farTo(A) || 70 : Math.max(0, num(A.o.out, 0)); A.freed = A.out > 0 ? undefined : 1; A.grip = gripOf(A); const him = [[0, [0, 0, 0, A.h0[3]]], [.5, [0, 0, 0, 0]], [3, [0, 0, 0, 0]]], held = c => { const q = onHands(A, c, PI / 2, 0), t = track(him, c)[3], a = Math.cos(t), n = Math.sin(t); return [q[0] * a - q[1] * n, q[0] * n + q[1] * a, q[2], q[3] + t]; }, p = A.leaves = held(1);
     return { him, it: c => { if (c < 1) return held(c); const u = clamp(c - 1, 0, 1); return [...flight(p, A.out, dropOf(A), u, 9 + A.out * .04), lerp(PI / 2, PI, u)]; } };
   },
-  // let go of: the game's own from here (thrown says whose it is, as after toss)
-  free(A) {
-    const o = A.other, g = o.gravity > 0 ? o.gravity : 700, F = A.o.force || [], v = num(F[0], 190 / A.heavy), up = num(F[1], 60 / A.heavy), p = placeOf(A.o.at), t = (up + Math.sqrt(up * up + 2 * g * Math.max(0, A.leaves[2]))) / g, x = p ? p[0] - o.x : A.ca, y = p ? p[1] - (o.y || 0) : A.sa, d = Math.hypot(x, y) || 1, s = p ? Math.min(d / t, v * 1.5) : v;
-    o.vx = x / d * s; o.vy = y / d * s; o.vz = up; o.thrown = A.body; if (o.crashed !== undefined) o.crashed = null; if (o.onGround !== undefined) o.onGround = false; if (o._leap !== undefined) o._leap = true; if (o._peak !== undefined) o._peak = o.z;
-  },
+  free(A) { letFly(A, 190, 60); },
   say: (A, c) => [{ hold: c < 1.3 ? [.5, 29 * A.me.k, A.grip, 6 * A.it.k] : null, toss: c >= 1 && c < 2 ? clamp((c - .7) / .8, .01, 1) : 0, expr: c < 1.6 ? 'shout' : null }, { down: 1, ...(c >= 1 ? { lie: 'back' } : null), flail: c < 2 ? 1 : 0, air: c < 1.8, expr: 'wince' }],
   stir: { it(P, c, t) { if (c < 1.9) kicks(P, t, c < 1 ? 1 : .6); } }
 });
