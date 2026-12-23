@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE CHEST THAT BITES (54-treasure.js, its fourth kind; DESIGN.md, Treasure)
+ * THE CHEST THAT BITES (54-treasure.js, its fourth kind; DESIGN.md, Hands: treasure)
  * While it waits it is a chest like any other, ajar and lit, but its lid breathes: every four seconds or so it lifts a finger's breadth and sinks again (TRS_breath). A careful eye sees it.
  *   struck first   it is dazed: it coughs up all it ever ate there and then, and stands with its tongue out for two seconds
  *   reached into   it shuts on his boot (TRS_bitten): half a second he hops on one leg while it worries him, then it spits him out on his back, and it is up and hopping after him. Slain, it bursts

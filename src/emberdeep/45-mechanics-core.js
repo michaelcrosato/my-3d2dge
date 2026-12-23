@@ -14,7 +14,9 @@
  * })
  * Its words are lines (DESIGN.md, Words): name: TX('mech.powder.name'), each field mech.<id>.<field> in the lines file
  * of the part that def()s it (45-mechanics-core.lines.json's brief says how the card and the names join them).
- * A THING is anything in L.things: { kind, x, y, r, solid, hittable, dead, onHit(hit), update(dt, L), draw(r) }.
+ * A THING is anything in L.things: { kind, x, y, r, solid, hittable, dead, onHit(hit), update(dt, L), draw(r) }; also top (how high it stands: what flies
+ * over that misses it), mapColor (its dot on the minimap), keep (it stays in the list, dead), hidden, and soft: true for what only breaks prettily
+ * (54-treasure.js: a blow bursts it and knows nothing of it, a shot goes on through it).
  * The hero side strikes hittable things with every attack (see hitCircle / hitCone), so kegs, pylons and nests
  * need no special input. BUS events (hit, kill, dodge, skill, step...) are the other way in. What his hands work (the use
  * button), where a new thing may stand and floor that changes in play: 17-hands.js.

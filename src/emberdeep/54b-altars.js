@@ -1,5 +1,5 @@
 /* =============================================================================
- * ALTARS (DESIGN.md, Treasure): a boon for this depth, at a price
+ * ALTARS (DESIGN.md, Hands: treasure): a boon for this depth, at a price
  * From depth 2 most depths have one altar that answers: a drawn one of the scenes made real, or one of its own where they drew none (TUNE.altarOdds). Its cloth, its glowing mark and the sign
  * that hangs over it are of its boon's colour, so he knows from afar that it is one, and from the second time on which. The prompt says the boon and the price before he kneels. A tap: down on a
  * knee, his blade planted, the head bowed, and up again, in .8 s; the candles catch all at once. The choice is made by walking up or walking on: there is no list to choose from, and no second one.

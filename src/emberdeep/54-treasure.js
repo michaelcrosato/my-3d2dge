@@ -1,5 +1,5 @@
 /* =============================================================================
- * TREASURE: what a depth keeps for whoever looks (docs/HANDOFF-HANDS.md, B2; DESIGN.md, Treasure)
+ * TREASURE: what a depth keeps for whoever looks (docs/HANDOFF-HANDS.md, B2; DESIGN.md, Hands: treasure)
  * The scenes (53-scenes.js) have drawn trunks, barrels, urns, altars and camps from the first. Here each of them answers.
  *   chests     one to three a depth hold something. They stand ajar and lit from within, so they are seen from afar: the scenes' own trunks first, else one of ours in a corner the straight way
  *              misses. Any blow, a roll into it, a keg, a body thrown at it splits it at once; a tap of the use key kicks it open in .3 s (never offered in a fight: 17-hands.js). Four kinds, told
@@ -13,16 +13,17 @@
  *   altars     54b-altars.js
  * THE MAP shows a chest once its cell is seen, until it is open; the line at a depth's end says how many of them he found (TRS_tally). How many, how good and how often are knobs (01-tune.js,
  * Treasure). WHERE THEY STAND: def('placers', 'chests' | 'breaks' | ...), after the scenes: a prop is hidden and a thing put in its place, or (what breaks) the prop stays as it is, and the thing
- * is only where it can be struck. A CHEST'S STATE is on it (t.st: 0 shut, 1 kicked open, 2 split, 3 its jaws are shut on somebody, 4 it has got up), so a trip through the town portal finds it as it was.
+ * is only where it can be struck. What is solid stands clear of every lip, out of the lanes people run along and out of narrow passages (TRS_way, TRS_room). A CHEST'S STATE is on it (t.st: 0 shut, 1 kicked open, 2 split, 3 its jaws are shut on somebody, 4 it has got up), so a trip through the town portal finds it as it was.
  * A SHARED WORLD: the host decides, each copy shows: whatever here only looks or sounds (TRS_opened, TRS_burst, TRS_pieces) is called by the change of state on every copy and is filed as each copy's
  * own; loot, foes and numbers are behind a check of ED.net. RANDOM NUMBERS: where things stand comes from the placers' own streams; pieces, glints and sounds have dice of their own (TRS_quiet), so
  * that a pot broken in a race or a clip moves no other number there.
- * Its words are lines (54-treasure.lines.json: treasure.*). Private names start with TRS_. tools/hands/treasure.mjs, breaks.mjs, fires.mjs.
+ * TO ADD: a kind of chest is a row of TRS_KINDS with a shape and a knob of its own; a thing that breaks a row of TRS_BREAKS by the prop's name. window.__edTreasure puts any of it before a test or a film.
+ * Its words are lines (54-treasure.lines.json: treasure.*). Private names start with TRS_. tools/hands/treasure.mjs, treasure-net.mjs (a shared world), breaks.mjs, fires.mjs; films: tools/films/chest.mjs, altar.mjs.
  * ============================================================================= */
 const TRS_DICE = E.rng(0x7ea5);
 /** fn() with random numbers of its own: what only looks and sounds takes none of the world's */
 function TRS_quiet(fn) { const was = Math.random; Math.random = TRS_DICE; try { return fn(); } finally { Math.random = was; } }
-const TRS_r = (a, b) => a + Math.random() * (b - a), TRS_pick = l => l[(Math.random() * l.length) | 0];
+const TRS_r = (a, b) => a + Math.random() * (b - a);
 /** a level's treasure: { chests, breaks, fires, altar, all (how many chests it has), open (how many of them are), greed: an altar's bargain (54b-altars.js) } */
 const TRS_of = L0 => L0.TRS || (L0.TRS = { chests: [], breaks: [], fires: [], altar: null, all: 0, open: 0, greed: false });
 
@@ -204,7 +205,7 @@ const TRS_BITS = {
 /* ---------- what breaks ----------
  * A prop's name, and how it goes: what and of (its event's words), r, top (how high it stands: what flies over that misses it), sound, bits(c: its three wood or clay tones) -> its pieces, wet: what
  * runs out of it, ash: what puffs out, coins: it has some, whatever the dice say (a box drawn heaped with them), n: so many blows of its own kind one after another (a stack) */
-const TRS_OAK = ['#5a3a22', '#8a5a36', '#b88454'], TRS_CLAY = ['#6a3a24', '#a8623a', '#d89a6a'], TRS_GREY = ['#3a3a48', '#62647a', '#9a9cb4'], TRS_GREEN = ['#1e5a4a', '#3a9a80', '#a0f0d8'], TRS_RED = ['#4a1420', '#8a2434', '#e08a9a'];
+const TRS_OAK = ['#5a3a22', '#8a5a36', '#b88454'], TRS_CLAY = ['#6a3a24', '#a8623a', '#d89a6a'], TRS_GREY = ['#3a3a48', '#62647a', '#9a9cb4'], TRS_GREEN = ['#1e5a4a', '#3a9a80', '#a0f0d8'];
 const TRS_BREAKS = {
   barrel: { what: 'barrel', r: 5.5, top: 15, bits: c => [...TRS_BITS.wood(7, c, 10, 2.4), ...TRS_BITS.hoops(1)] }, crate: { what: 'crate', r: 5.5, top: 13, bits: c => [...TRS_BITS.wood(6, c, 9, 2.6), ...TRS_BITS.wood(3, c, 5, 2)] },
   pot: { what: 'pot', of: 'clay', r: 4.5, top: 9, own: TRS_CLAY, bits: c => TRS_BITS.clay(8, c) }, 'emberdeep:pot': { what: 'pot', of: 'clay', r: 4.5, top: 9, own: TRS_CLAY, bits: c => TRS_BITS.clay(8, c) },

@@ -337,7 +337,8 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
 
   Another part asks `TRS_boon(h, id)`; `TRS_hush(h)` (how far foes see him) is in `AI.aware`, `TRS_dry(h)` (no ember by itself) in the hero's step.
 - **To add one:** a kind of chest is a row of `TRS_KINDS` and a shape; a thing that breaks a row of `TRS_BREAKS`; a boon an entry of `TRS_BOONS` with its two lines. `window.__edTreasure` puts any of them before a test or a film.
-- **Tests:** `node tools/ed-hands-test.mjs treasure breaks mimic altars fires`; films: `node tools/move-film.mjs chest`, `altar`. The numbers are knobs (Settings, Tuning, Loot, Treasure).
+- **Where they stand:** clear of every lip (whoever is caught there needs the room to come up), out of the lanes people run between the rooms, out of passages under five cells wide, out of a boss's ring (`TRS_way`, `TRS_room`).
+- **Tests:** `node tools/ed-hands-test.mjs treasure treasure-net breaks mimic altars fires`; films: `node tools/move-film.mjs chest`, `altar`. The numbers are knobs (Settings, Tuning, Loot, Treasure).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
