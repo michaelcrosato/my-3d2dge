@@ -314,6 +314,7 @@ function updateFoes(dt) {
     // the monster's clock (foeClock): a mechanic may slow it (time wells), the Monster speed slider runs every monster
     // faster or slower: its walk, wind-ups, swings, cooldowns and boss patterns. Its statuses and flashes keep world time
     const tk = m.timeK === undefined ? 1 : m.timeK; dt = dt0 * foeClock(m); SPL.at = m;
+    if (m.act && RST_away(m)) continue;   // (it is at rest, nobody is near and nobody sees it: it has no step at all, 33a-at-rest.js)
     m.flash -= dt0; m.rimT = (m.rimT || 0) - dt0; m.stunT -= dt; m.kbT -= dt;
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt0 * tk); if (!m.alive) continue;

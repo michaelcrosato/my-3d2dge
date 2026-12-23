@@ -29,7 +29,7 @@
  *   They have one mind, P.lvl. A step of his is heard as far as RST_loud(h): nothing at 50 units a second and less, TUNE.restEar at a run, up to 1.4 times that at a sprint or in a roll; the nearer the faster it wakes them. The watch
  *   sees TUNE.restEye, in a line, half as far one with the boon of dusk; that takes a moment (RST.rush). At .3 they stir: heads turn, the lute stops, '?'. At 1 they are up. Let be, they forget.
  *   RST_noise(x, y, far) a noise that wakes, by how near it is: blows, blasts;  RST_noise(x, y, far, 0) a clatter: they look there, and nobody gets up for it: a bolt on stone, what breaks, a light thrown down. makeNoise's
- *   (23-executions.js) reaches them by m.hear. A keg in their fire goes off, and one that flies at them they look up at. With no hero within RST.near nothing of a pack is worked out.
+ *   (23-executions.js) reaches them by m.hear. A keg in their fire goes off, and one that flies at them they look up at. With no hero within RST.near nothing of a pack is worked out, and out of the picture its foes have no step at all (RST_away).
  *
  * 5. STARTING UP   the act 'startles', half a second (RST_UP: a word and its seconds for each way; TUNE.restUp), the ones further off a moment later: thrown up off the log with arms flung, a blade snatched from the floor, bones jerked
  *   upright, a boot into the fire (it burns low from then on), the table heaved over, the heap flying apart. Then they are awake and fight as any pack. A blow on one at rest or on its way up does TUNE.restHit times as much, and wakes all.
@@ -62,6 +62,8 @@ const RST_still = m => !!m.act && m.act.name === 'rests' /* not words */;
 const RST_way = m => (m.RST ? REG.rests[m.RST.as] || null : null), RST_sleeps = m => RST_still(m) && !!(RST_way(m) || {}).asleep, RST_sits = m => (RST_still(m) ? (RST_way(m) || {}).on || null : null);
 /** of so many steps one poses foe m as it rests (animFoe): a strummed lute needs thirty poses a second, a sleeper's breath fifteen. 0: as ever */
 const RST_thins = m => (RST_still(m) && m.RST && !m.RST.P.st ? (RST_way(m).asleep ? 8 : 4) : 0);
+/** is foe m asleep for real: at rest, unstirred, no hero near its pack, and it is on nobody's picture (updateFoes leaves it out; whatever strikes it has it up, and in again) */
+const RST_away = m => RST_still(m) && !!m.RST && !m.RST.P.near && !m.RST.P.st && !isVisible(m);
 const RST_r = (a, b) => a + Math.random() * (b - a), RST_deg = a => a * Math.PI / 180;
 
 /* ---------- their voices, and a tune ---------- */
@@ -303,7 +305,7 @@ BUS.on('step', ({ dt, L: L0 }) => {
   for (let i = S.rings.length; i-- > 0;) if ((S.rings[i].t += dt / .5) >= 1) S.rings.splice(i, 1);
   for (const P of S.packs) {
     if (P.table && P.table.t !== undefined && !P.table.gone && (P.table.t += dt) >= .3) TRS_quiet(() => RST_lands(P.table)); if (P.cage && P.cage.st > 1 && P.fire.st === 1) TRS_quiet(() => RST_crushed(P));
-    if (look) { if (P.st < 2 && P.all.some(m => m.alive && !ED.foes.includes(m))) P.all = P.all.filter(m => !m.alive || ED.foes.includes(m)); P.near = H.some(h => Math.hypot(h.x - P.x, h.y - P.y) < RST.near); if (P.near && !P.settled) TRS_quiet(() => RST_settles(P)); if (P.near && !P.st && !S.taught && (L0.depth || 1) > 2) S.taught = RST_taught(P); } const theirs = ED.net === 'client'; if (theirs && !P.over) RST_mirror(P, dt);
+    if (look) { if (P.st < 2 && P.all.some(m => m.alive && !ED.foes.includes(m))) P.all = P.all.filter(m => !m.alive || ED.foes.includes(m)); P.near = H.some(h => Math.hypot(h.x - P.x, h.y - P.y) < RST.near); if (!P.settled && (P.near || P.all.some(m => m.alive && isVisible(m)))) TRS_quiet(() => RST_settles(P)); if (P.near && !P.st && !S.taught && (L0.depth || 1) > 2) S.taught = RST_taught(P); } const theirs = ED.net === 'client'; if (theirs && !P.over) RST_mirror(P, dt);
     if (P.st > 1) { if (!P.over && !(theirs && P.up < .5)) RST_ends(P); continue; } if (P.near && !theirs) { if (look) RST_burns(P); RST_minds(P, H, dt); }
   }
 }, 'global');
@@ -448,7 +450,7 @@ function RST_put(P, m, as, x, y, f, z = 0) {
   m.x = m.homeX = x; m.y = m.homeY = y; m.z = z; m.vx = m.vy = 0; m.facing = f; const W = REG.rests[as], w = m.rig && m.rig.o.weapon; m.RST = { P, as, x, y, f, face: f, z0: z, laid: W.on && (w === 'sword' || w === 'staff') ? w : null }; P.all.push(m);
   MON_guard(m, RST_caught); m.hear = (k, at) => RST_hears(P, m, k, at, (at.loud || 0) > 60 ? at.loud : 0); if (ED.net !== 'client') foeAct(m, { name: 'rests' }); else RST_stands_in(m); m.ai.aware = false; m.MON_roost = false;
 }
-/** he comes near a pack for the first time: they have been down since long ago, each at a moment of its own (nothing of a figure goes on while nobody sees it: without this he would see them sit down) */
+/** he comes near a pack for the first time, or has it on his picture: they have been down since long ago, each at a moment of its own (nothing of a figure goes on while nobody sees it: without this he would see them sit down) */
 function RST_settles(P) {
   P.settled = true; for (const m of P.all) {
     if (!m.alive || !RST_still(m)) continue; const W = RST_way(m), s = { x: m.x, y: m.y, z: m.z, facing: m.facing }, n = 9 + 12 * ((m.ph * 7) % 1); if (m.rig) { Object.assign(s, W.rig(m, 0, P)); m.rig.snap(s); for (let i = 0; i < n; i++) m.rig.update(.1, s); }
