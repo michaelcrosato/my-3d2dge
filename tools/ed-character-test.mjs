@@ -268,7 +268,7 @@ for (const C of list) {
     // has it), whoever made them: a lip caught and one let go of, a rope, a zip line, a landing rolled, and what other parts bring.
     // Each begins, goes on for as many steps as its row asks, and ends on open floor, on his feet, solid, his blade in his hand,
     // his hands where the row says they hold all the while, every joint a number, nothing thrown
-    const stages = await page.evaluate(() => __ed.MOV.stages().filter(S => S.depth).map(S => [S.depth, S.name]));
+    const stages = await page.evaluate(() => __ed.MOV.stages(__ed.ED.hero).filter(S => S.depth).map(S => [S.depth, S.name]));
     await check('void', 'takes the moves that have a stage: ' + stages.map(S => S[1]).join(', '), async () => {
       for (const d of [...new Set(stages.map(S => S[0]))].sort((a, b) => a - b)) {
         const names = stages.filter(S => S[0] === d).map(S => S[1]);

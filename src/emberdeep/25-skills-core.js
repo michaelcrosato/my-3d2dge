@@ -12,7 +12,8 @@
  *   again(h, act, ctx) -> true if a press during its own action continues it (combos),
  *   character: 'codex' (one hero's own skill: the others never see it), bot: { heal: .65, ready(h) } (how the autopilot uses
  *   it: a heal only below that share of life; ready(h) false holds it back, e.g. until Dan has a brood; without it,
- *   the autopilot reads tags and kind)
+ *   the autopilot reads tags and kind),
+ *   third: true (a basic attack whose last blow of three goes where the stick says: 24b-step-and-blade.js, STB_third, STB_count)
  * })
  * ctx: { id, S, slot, h (the caster), rank, rune, aim, tx, ty (the cursor on the ground), hit(scale, o) (a hero hit with this
  *        skill's element and tags), area (radius multiplier), proj (extra projectiles), pierce, chains }
@@ -143,7 +144,7 @@ const BLADE_HIT = { slash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 }, 
   spin: { range: 34, half: Math.PI, dmg: 1.7, kb: 180, push: 40, big: true }, thrust: { range: 38, half: .45, dmg: 1.6, kb: 220, push: 150, big: true },
   STB_lance: { range: 46, half: .36, dmg: 1.7, kb: 200, push: 190, big: true }, STB_partcut: { range: 30, half: 1.4, dmg: 1.7, kb: 200, push: 0, big: true } };   // (the third blow with the stick held, toward the foe and away from him: 24b-step-and-blade.js)
 def('skills', 'blade', {
-  name: TX('skill.blade.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#6a5a4a',
+  name: TX('skill.blade.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#6a5a4a', third: true,
   runes: [{ id: 'rend', name: TX('skill.blade.rune.rend.name'), desc: TX('skill.blade.rune.rend.desc') }, { id: 'tempest', name: TX('skill.blade.rune.tempest.name'), desc: TX('skill.blade.rune.tempest.desc') }],
   desc: (rank, rune) => TX('skill.blade.desc') + (rune === 'rend' ? ' ' + TX('skill.blade.rune.rend.desc_short') : rune === 'tempest' ? ' ' + TX('skill.blade.rune.tempest.desc_short') : ''),
   icon: (g, x, y, s) => { ICON.sword(g, x, y, s); ICON.arc(g, x, y, s, '#8fe0f2'); },

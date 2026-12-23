@@ -133,13 +133,13 @@ const MOV = {
    *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
-    const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
+    const S = MOV_stages(h).find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
   },
-  /** every stage there is (what the character test plays: name, depth, act, secs, steps, holds) */
-  stages: () => MOV_stages()
+  /** every stage there is, with a hero those he has (what the character test plays: name, depth, act, secs, steps, holds) */
+  stages: h => MOV_stages(h)
 };
 /** the stages the rows bring: [{ name, on(s): does state s say the row's word, and the stage's own fields }] */
-const MOV_stages = () => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
+const MOV_stages = h => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).filter(q => !h || !q.has || q.has(h)).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
 /** hero h's action ended, his roll over, at (x, y) at rest facing a, the camera there at once: how a stage begins */
 function MOV_put(h, x, y, a) { if (h.act) endAction(h); h.dodgeT = 0; h.x = x; h.y = y; h.vx = h.vy = 0; if (a !== undefined) h.facing = h.aim = a; game.cam.snap = true; }
 /** is the world point (x, y) over a pit (the void, a chasm's rift): pit-tagged floor with no wall (46-mechanics-a.js's

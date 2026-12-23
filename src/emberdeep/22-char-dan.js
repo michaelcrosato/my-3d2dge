@@ -535,7 +535,7 @@ const DAN_ICON = {
 };
 
 def('skills', 'dan_reap', {
-  name: TX('skill.dan_reap.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan',
+  name: TX('skill.dan_reap.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan', third: true,
   runes: [{ id: 'rend', name: TX('skill.dan_reap.rune.rend.name'), desc: TX('skill.dan_reap.rune.rend.desc') }, { id: 'gorge', name: TX('skill.dan_reap.rune.gorge.name'), desc: TX('skill.dan_reap.rune.gorge.desc') }],
   desc: (rank, rune) => TX('skill.dan_reap.desc') +
     (rune === 'rend' ? ' ' + TX('skill.dan_reap.rune.rend.desc_short') : rune === 'gorge' ? ' ' + TX('skill.dan_reap.rune.gorge.desc_short') : ''),

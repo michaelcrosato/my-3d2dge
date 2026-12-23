@@ -288,6 +288,7 @@ function cxThird(h, ctx, way) {
 cxSkill("quill", {
 	name: TX("skill.cx_quill.name"),
 	kind: "basic",
+	third: true,
 	tags: ["spell", "proj"],
 	cost: 0,
 	gen: 9,

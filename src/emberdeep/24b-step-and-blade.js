@@ -464,13 +464,13 @@ Object.assign(E.BLOWS, {
     [2.74, { h: [-.12, 0, .84], t: [-.2, 0, .3], g: [0], n: [0, 0], R: [.45, .3, .5], L: [.25, .65, -.1], r: [.3, .3, 0], l: [-.36, .32, 0], b: [.45, .5, .75], two: [0], y: [0, .2], st: [1, 1] }, E.ease.outQuad],
     [3, { h: [0, 0, .86], t: [.18, 0, .1], g: [0], n: [.2, 0], R: [.35, .5, -.35], L: [.2, .5, -.4], r: [.26, .22, 0], l: [-.24, .22, 0], b: [.7, .5, .4], two: [0], y: [0, 0], st: [1, 0] }]]
 });
+const STB_PARTCUT = STB_move('partcut', 'backslash', { wind: .07, active: .12, recover: .3, hitAt: .25, stays: true }), STB_ICECUT = STB_move('icecut', 'slash', { wind: .08, active: .4, recover: .16, hitAt: 0 }),
+  STB_DIVECUT = STB_move('divecut', 'plunge', { wind: .13, active: .3, recover: .42, hitAt: 0 }), STB_SKEWER = STB_move('skewer', 'skewer', { recover: .42 }), STB_LANCE = STB_move('lance', 'lance', { wind: .09, active: .1, recover: .28, hitAt: .3 }),
+  STB_SKYCUT = STB_move('skycut', 'skycut', { wind: .1, active: .1, recover: .26 }), STB_RISE = STB_move('risesweep', 'risesweep'), STB_DASHCUT = STB_move('dashcut', 'dashcut');
 /** the Wanderer's third blow with the stick held */
-const STB_WAYS = { get on() { return STB_LANCE; }, get off() { return STB_PARTCUT; }, names: ['STB_lance', 'STB_partcut'] };
-const STB_PARTCUT = STB_move('backslash', { name: 'STB_partcut', body: 'STB_partcut', wind: .07, active: .12, recover: .3, hitAt: .25, stays: true }), STB_ICECUT = STB_move('slash', { name: 'STB_icecut', body: 'STB_icecut', wind: .08, active: .4, recover: .16, hitAt: 0 }),
-  STB_DIVECUT = STB_move('plunge', { name: 'STB_divecut', body: 'STB_divecut', wind: .13, active: .3, recover: .42, hitAt: 0 }), STB_SKEWER = STB_move('skewer', { name: 'STB_skewer', recover: .42 }), STB_LANCE = STB_move('lance', { name: 'STB_lance', wind: .09, active: .1, recover: .28, hitAt: .3 }),
-  STB_SKYCUT = STB_move('skycut', { name: 'STB_skycut', wind: .1, active: .1, recover: .26 }), STB_RISE = STB_move('risesweep', { name: 'STB_risesweep' }), STB_DASHCUT = STB_move('dashcut', { name: 'STB_dashcut' });
-/** a move of the engine's (E.MOVES) with fields of its own over it, filed there under its own name: so another copy of a shared world finds it by that (98-hub.js hubSpec) */
-function STB_move(of, over) { return (E.MOVES[over.name] = Object.assign({ hitAt: .35 }, E.MOVES[of], over)); }
+const STB_WAYS = { on: STB_LANCE, off: STB_PARTCUT, names: [STB_LANCE.name, STB_PARTCUT.name] };
+/** a move of the engine's (E.MOVES), of, with fields of its own over it (and its own row of E.BLOWS, where it has one), filed there as STB_<id>: so another copy of a shared world finds it by that (98-hub.js hubSpec) */
+function STB_move(id, of, over) { const name = 'STB_' /* not words */ + id; return (E.MOVES[name] = Object.assign({ hitAt: .35 }, E.MOVES[of], { name }, E.BLOWS[name] && { body: name }, over)); }
 
 /* ---------- a show, a shared world ---------- */
 // what a show's autopilot does of these (93-autopilot.js: asked before it thinks of the fight): what is there for the taking, at once; a dodge the room answers every few seconds; and the third blow by turns
