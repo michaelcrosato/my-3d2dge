@@ -22,7 +22,7 @@
  * 3. THE GUST RIDDEN: HNA_gale(h, a, push) -> [the way, x, y] or null: may a roll the way a, the stick held, be a ride, and where would he come down. It changes nothing and draws no number. HNA_ride(h, plan) rides it, over their heads, as long
  *    as the stick is held that way, and comes down on a knee and a fist (hnaLand), which he has for an eighth of a second whatever his player holds. Where it would carry him the wind lifts off the floor at his feet (HNA_liftDraw), for everybody
  *    and on every screen. Where the game has a table of what a dodge becomes (def('dodges'), 24b-step-and-blade.js) it is a row of that; else the roll itself begins it.
- * 4. THE SLUICE: a wheel by each canal of a drowned depth (HNA_sluice), st 0 full, 1 drained, 2 the water comes back. HNA_runsDry(L, s) and HNA_washes(L, s, t) change the floor on every copy, by the same lines; the water that sinks and comes is drawn
+ * 4. THE SLUICE: a wheel by each long canal of a drowned depth, near the way (HNA_sluice, HNA_wheelAt), st 0 full, 1 drained, 2 the water comes back. HNA_runsDry(L, s) and HNA_washes(L, s, t) change the floor on every copy, by the same lines; the water that sinks and comes is drawn
  *    by the tide's own hand (47-mechanics-b.js: S.held are the cells it has from here, S.want where the tide goes: 0 out and held, .5 to its height). His hands: HNA_windRig, by the engine's word winch where it has one.
  * 5. THE SHOW and 6. A SHARED WORLD: at the end. A show's autopilot with a crowd on its heels makes for a rune circle, throws the light it has, and rolls into a gust. His own copy does each at once (a use's begin tells itself; a throw and a ride have words of their own: netFile did); blows, floor, loot and what a flame lights are the host's.
  *
@@ -341,9 +341,9 @@ BUS.on('draw', ({ r }) => { const L0 = ED.L; if (!L0 || MOV.off) return; for (co
 /** what may be carried: the lantern of a post in the dark, and a brand out of any warm fire. burn: how long one lasts in his hand (s); back: how long till its place has another; pool, last: the fire it breaks into, how wide and how long (s); hit: the blow of
  *  its breaking (x TUNE.lightHit); off: what the engine has him hold (section 30); glow: [reach, and how much more of it while it is whole, strength, and how much more] */
 const HNA_LIGHTS = { lantern: { off: 'postlamp', burn: () => TUNE.lanternBurn, back: 20, pool: 27, last: 4.5, hit: 1, glow: [44, 88, .55, .78], tall: 11, color: '#ffb060' }, torch: { off: 'torch', burn: () => TUNE.brandBurn, back: 9, pool: 19, last: 2.6, hit: .7, glow: [40, 62, .5, .55], tall: 5, color: '#ff9a4a' } };
-/** grab: how long his hand is on its way to it (s), and take: how long he brings it to him, till it hangs from his hand by the engine's hold (HNA_brought); tap: a press shorter than this sets it down; cock: when his arm begins to go back (a tap is over by then, and nothing has moved), and how long that takes; still: how long he stands before he holds it up; high: how much further it reaches then; go: how long the throw's arm takes, lead: how far into that it leaves his hand; down: how long he bends to set it down; near: how near one is to be taken; far, arc: the shortest throw, how high it flies;
+/** grab: how long his hand is on its way to it (s), and take: how long he brings it to him, till it hangs from his hand by the engine's hold (HNA_brought); tap: a press shorter than this sets it down; cock: when his arm begins to go back (a tap is over by then, and nothing has moved), and how long that takes; still: how long he stands before he holds it up; high: how much further it reaches then; go: how long the throw's arm takes, lead: how far into that it leaves his hand; down: how long he bends to set it down; near: how near one is to be taken, past his edge and its own: an arm's length, for he takes it on the run; far, arc: the shortest throw, how high it flies;
  *  heavy: the share of his life a blow takes that knocks it out of his hand; touch: how near a flame lights (a cold lantern from twice as far); said: how long the word on throwing stands (s) */
-const HNA_L = { grab: .1, take: .19, tap: .17, cock: [.08, .16], still: .55, high: 1.16, go: .3, lead: .085, down: .32, near: 10, far: 22, arc: 20, heavy: .11, touch: 7, said: 5 };
+const HNA_L = { grab: .1, take: .19, tap: .17, cock: [.08, .16], still: .55, high: 1.16, go: .3, lead: .085, down: .32, near: 14, far: 22, arc: 20, heavy: .11, touch: 7, said: 5 };
 /** which fires have a brand in them to be had: those of warm light in a bowl, a drum or on a stand */
 const HNA_FIRES = { brazier: 11, firedrum: 14, torch: 0 }, HNA_warm = c => { const v = parseInt((c || '#000000').slice(1), 16); return (v >> 16 & 255) > 200 && (v & 255) < 150; };
 /** a light that can be carried, at home in `home` (a post of the dark's, or a fire of the level's): st 3 at home, 1 in a hand (by), 2 in the air (fl: its flight), 0 on the floor, 4 gone, and another comes (back) */
@@ -531,14 +531,23 @@ const HNA_lightUse = t => ({ thing: t, sight: false, fight: true, get rank() { r
   text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st === 1 ? 'light.verb.throw' : 'light.verb.take'),
   press(h) { if (t.st !== 1) return HNA_takes(h, t); if (t.cock >= 0) return false; t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
 def('placers', 'lanterns', { place(L0) { for (const p of L0.things.filter(q => q.kind === 'MKB_lantern' && !q.dead)) { const t = addThing(L0, HNA_light('lantern', p, 17)); p.HNA_l = t; addUse(L0, HNA_lightUse(t)); } } });
-/** the first depth has a fire by the way he sets out on, some six to ten cells from where he starts, unless one stands there already: a brand is met in the first half minute, and not looked for */
-function HNA_firstFire(L0) {
-  const th = L0.theme || {}, kind = th.torch || 'brazier', color = th.light || '#ff9a4a'; if (L0.depth !== 1 || !L0.exit || HNA_FIRES[kind] === undefined || !HNA_warm(color)) return; const F = new E.FlowField(L0.map), way = []; F.update(L0.exit.x, L0.exit.y);
-  for (let x = L0.start.x, y = L0.start.y, k = 0; k < 26; k++) { const q = F.dir(x, y, L0.exit.x, L0.exit.y); if (!q[0] && !q[1]) break; x += q[0] * 6; y += q[1] * 6; way.push([x, y, q]); } if (way.length < 18 || L0.torches.some(b => way.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 34))) return;
-  const free = (x, y) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => botWalkable(L0, x + Math.cos(k * TAU / 8) * 13, y + Math.sin(k * TAU / 8) * 13)) && !L0.map.floorAt(x, y) && !L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 14) && !L0.props.some(p => !((p.z || 0) > 0) && !p.hidden && Math.hypot(p.x - x, p.y - y) < 13);
-  for (const [x, y, q] of way.slice(15)) for (const off of [20, 24, 28]) for (const s of [1, -1]) { const X = Math.round(x - q[1] * off * s), Y = Math.round(y + q[0] * off * s); if (Math.hypot(X - L0.start.x, Y - L0.start.y) > 78 && free(X, Y) && L0.map.los(x, y, X, Y)) { L0.torches.push({ x: X, y: Y, t: 3, kind, color, r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); return; } }
+/** the way from where he lands to the waystone, as he who knows it runs it: a point every six units, n at the most: [x, y, the way there] */
+function HNA_wayOf(L0, n = 400) {
+  const F = new E.FlowField(L0.map), out = []; if (!L0.exit) return out; F.update(L0.exit.x, L0.exit.y); for (let x = L0.start.x, y = L0.start.y, k = 0; k < n && Math.hypot(x - L0.exit.x, y - L0.exit.y) > 8; k++) { const q = F.dir(x, y, L0.exit.x, L0.exit.y); if (!q[0] && !q[1]) break; x += q[0] * 6; y += q[1] * 6; out.push([x, y, q]); }
+  return out;
 }
-def('placers', 'brands', { proving: true, place(L0) { HNA_firstFire(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
+/** the first depth has two fires for his first minute, close enough to the way that a brand is in reach of who runs it: one where he sets out, some ten strides from where he lands, so that he sees it while he stands there; and one where the first of them will be
+ *  at him, for there he stays a while. None is added where one stands so already. (Of the two sides of the way the one lower on the screen first: the depth's title stands over what is above him) */
+function HNA_firstFires(L0) {
+  const th = L0.theme || {}, kind = th.torch || 'brazier', color = th.light || '#ff9a4a'; if (L0.depth !== 1 || !L0.exit || HNA_FIRES[kind] === undefined || !HNA_warm(color)) return; const way = HNA_wayOf(L0, 60); if (way.length < 18) return;
+  const free = (x, y) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => botWalkable(L0, x + Math.cos(k * TAU / 8) * 13, y + Math.sin(k * TAU / 8) * 13)) && !L0.map.floorAt(x, y) && !L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 14) && !L0.props.some(p => !((p.z || 0) > 0) && !p.hidden && Math.hypot(p.x - x, p.y - y) < 13);
+  const stands = (from, to) => L0.torches.some(b => HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color) && way.slice(from, to).some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 19)), seen = way.findIndex(([x, y], k) => k > 8 && ED.foes.filter(m => Math.hypot(m.x - x, m.y - y) < 80).length > 2);   // (they know of him from some eighty off, and run at him as he runs at them)
+  for (const [at, from, to] of [[10, 7, 17], [clamp((seen < 0 ? 18 : seen) + 5, 20, 46), 0, 0]]) {
+    if (at >= way.length - 3 || stands(from || at - 7, to || at + 8)) continue; let done = false;
+    for (const k of way.map((_, k) => k).filter(k => Math.abs(k - at) < 9 && k > 6).sort((a, b) => Math.abs(a - at) - Math.abs(b - at))) for (const off of [13, 15, 17, 20]) for (const s of [1, -1]) { if (done) continue; const [x, y, q] = way[k], low = q[0] < q[1] ? -s : s, X = Math.round(x - q[1] * off * low), Y = Math.round(y + q[0] * off * low); if (Math.hypot(X - L0.start.x, Y - L0.start.y) > 40 && way.every(p => Math.hypot(p[0] - X, p[1] - Y) > 11.5) && free(X, Y) && L0.map.los(x, y, X, Y)) { L0.torches.push({ x: X, y: Y, t: 3, kind, color, r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); done = true; } }
+  }
+}
+def('placers', 'brands', { proving: true, place(L0) { HNA_firstFires(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
 BUS.on('step', e => { for (const h of ED.heroes) { if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_dn > 0) h.HNA_dn = Math.max(0, h.HNA_dn - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
 
@@ -630,32 +639,32 @@ if (REG.dodges) def('dodges', 'gale', { rank: 35, n: 3, may: (h, [, x, y]) => Ma
 else BUS.on('dodge', ({ h }) => { if (h.net && !h.bot) return; const st = MOV_stick(h), p = HNA_gale(h, h.dodgeDir, Math.hypot(st[0], st[1]) > .1); if (!p) return; if (ED.net === 'client') netDid('HNA_ride', h, p[0], p); netAs(ED.net ? h : null, () => HNA_ride(h, p)); }, 'global');
 
 /* ---------- 4. THE SLUICE ---------- */
-/** least: a canal of so many cells has a wheel; rim, high, stand: the wheel's reach from its hub, how high that is, how far before it he stands (the engine's word winch, by: 'wheel', has these: section 34); rounds: how often it goes round; wave: how fast the water comes back (u/s);
+/** least: a canal of so many cells has a wheel; some, near: where none of those stands so near the way from the landing to the waystone, the best of the shorter ones has one, down to so many cells; off: how far it keeps from that way; rim, high, stand: the wheel's reach from its hub, how high that is, how far before it he stands (the engine's word winch, by: 'wheel', has these: section 34); rounds: how often it goes round; wave: how fast the water comes back (u/s);
  *  sink: how long it takes to run out (s); kick: the blow at the pawl, and when it lands */
-const HNA_S = { least: 8, rim: 7, high: 15, stand: 7.6, rounds: 1.4, wave: 250, sink: 1.1, kick: [.34, .12] };
+const HNA_S = { least: 8, some: 4, near: 60, off: 12, rim: 7, high: 15, stand: 7.6, rounds: 1.4, wave: 250, sink: 1.1, kick: [.34, .12] };
 /** the canals of a drowned level, each a list of cells (what lies in one line across a ford is one) */
-function HNA_canals(L0) {
+function HNA_canals(L0, least = HNA_S.least) {
   const S = L0.MKB_fl, W = L0.w, left = new Set(S ? S.deep : []), out = [];
-  for (const s of [...left]) { if (!left.has(s)) continue; const q = [s]; left.delete(s); for (let k = 0; k < q.length; k++) { const c = q[k], x = c % W; for (let d = 1; d < 4; d++) for (const j of [x >= d ? c - d : -1, x < W - d ? c + d : -1, c - W * d, c + W * d]) if (left.has(j)) { left.delete(j); q.push(j); } } if (q.length >= HNA_S.least) out.push(q); }
+  for (const s of [...left]) { if (!left.has(s)) continue; const q = [s]; left.delete(s); for (let k = 0; k < q.length; k++) { const c = q[k], x = c % W; for (let d = 1; d < 4; d++) for (const j of [x >= d ? c - d : -1, x < W - d ? c + d : -1, c - W * d, c + W * d]) if (left.has(j)) { left.delete(j); q.push(j); } } if (q.length >= least) out.push(q); }
   return out;
 }
-/** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there, as near the canal's middle as may be, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the water is:
- *  [x, y, the way its front looks, x, y: where its gate goes into the canal, the way that looks], or null */
-function HNA_wheelAt(L0, cells) {
-  const W = L0.w, m = L0.map, mid = i => [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16], set = new Set(cells); let mx = 0, my = 0, best = null, bs = 1e9; for (const i of cells) { const [x, y] = mid(i); mx += x / cells.length; my += y / cells.length; }
+/** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there, as near the way (HNA_wayOf) as may be and not on it, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the
+ *  water is: [x, y, the way its front looks, x, y: where its gate goes into the canal, the way that looks, how far from the way it is], or null */
+function HNA_wheelAt(L0, cells, way) {
+  const W = L0.w, m = L0.map, mid = i => [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16], set = new Set(cells); let best = null, bs = 1e9;
   const free = (cx, cy) => { const tg = m.floorTags[cy * W + cx]; return cx > 0 && cy > 0 && cx < W - 1 && cy < L0.h - 1 && m.cell(cx, cy) === 0 && !m.blocked[cy * W + cx] && (!tg || tg === 'water') && !(L0.mkaWind && L0.mkaWind.lane[cy * W + cx]); };
   for (const i of cells) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // (dx, dy: from the water to the bank)
     const cx = i % W + dx, cy = ((i / W) | 0) + dy, face = dx + dy > 0, [fx, fy] = face ? [dx, dy] : [Math.abs(dy), Math.abs(dx)]; if (set.has(cy * W + cx)) continue; let ok = true;
     for (let k = -1; k < 2 && ok; k++) for (let q = 0; q < (face ? 3 : 2) && ok; q++) ok = free(cx + dx * q + dy * k, cy + dy * q + dx * k); if (!ok || (!face && !free(cx + 2 * fx, cy + 2 * fy))) continue;
-    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), d = Math.hypot(x - mx, y - my) + (face ? 0 : 20); if (d >= bs || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
-    if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx)];
+    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? Math.min(...way.map(p => Math.hypot(p[0] - x, p[1] - y))) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
+    if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
   }
   return best;
 }
 /** st: 0 the canal is full, 1 it is drained, 2 the water comes back (t: since when, by: whose doing). cells: its deep ones, all: with the shallows along them, which run dry with it (deep, was: which are which, and how early the tide has them). bed: where something lies in it, and whether it has been had (paid) */
 function HNA_sluice(L0, at, cells, bed) {
   const S = L0.MKB_fl, W = L0.w, deep = new Set(cells), all = cells.slice(), was = new Map(); for (const i of cells) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (!was.has(j) && S.own[j] === 1 && S.v[j] < MKB_FL.low && L0.map.floorTags[j] === 'water') { was.set(j, S.v[j]); all.push(j); }
-  return { kind: 'HNA_sluice', x: at[0], y: at[1], a: at[2], gate: at.slice(3), cells, all, deep, was, bed, paid: false, r: 4, solid: true, hittable: false, keep: true, st: 0, t: 0, by: null, wash: 0, ph: (at[0] + at[1]) % 7, mapColor: '#8ac8ff', update(dt, L1) { HNA_sluiceStep(this, dt, L1 || ED.L); }, draw(r) { HNA_sluiceDraw(this, r); } };
+  return { kind: 'HNA_sluice', x: at[0], y: at[1], a: at[2], gate: at.slice(3, 6), cells, all, deep, was, bed, paid: false, r: 4, solid: true, hittable: false, keep: true, st: 0, t: 0, by: null, wash: 0, ph: (at[0] + at[1]) % 7, mapColor: '#8ac8ff', update(dt, L1) { HNA_sluiceStep(this, dt, L1 || ED.L); }, draw(r) { HNA_sluiceDraw(this, r); } };
 }
 /** how often its wheel has gone round now */
 const HNA_turned = s => (s.st === 0 ? HNA_S.rounds * Math.max((s.use && s.use.k) || 0, (s.use && s.use.at) || 0) : s.st === 1 ? HNA_S.rounds : HNA_S.rounds * Math.pow(Math.max(0, 1 - s.t / .7), 2));
@@ -758,8 +767,10 @@ const HNA_rimAt = (s, w, R1, r) => { const c = Math.cos(s.a), q = Math.sin(s.a),
 /** a spark of light at (x, y, z), once every so many seconds: here is something for his hands */
 function HNA_spark(r, x, y, z, t, every) { const c = (t / every) % 1; if (c > .22) return; const u = c / .22, n = Math.max(1, Math.round((u < .5 ? 1 + 5 * u : 1 + 5 * (1 - u)) * (r.view.zoom || 1))); r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); px.glow(g, 1); px.line(g, X - n, Y, X + n, Y, '#fff4c0'); px.line(g, X, Y - n, X, Y + n, '#fff4c0'); px.dot(g, X, Y, '#ffffff'); }, { emissive: true, bias: 1 }); }
 def('placers', 'sluices', { dressed: true, place(L0, R) {
-  for (const cells of HNA_canals(L0)) {
-    const at = HNA_wheelAt(L0, cells), W = L0.w; if (!at) continue; const lies = cells.filter(i => Math.hypot((i % W + .5) * T16 - at[0], (((i / W) | 0) + .5) * T16 - at[1]) > 40), i = (lies.length ? lies : cells)[Math.floor(R() * (lies.length || cells.length))], s = addThing(L0, HNA_sluice(L0, at, cells, [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16])); addUse(L0, HNA_sluiceUse(s));
+  const all = HNA_canals(L0, HNA_S.some); if (!all.length) return; const way = HNA_wayOf(L0), W = L0.w, at = all.map(cells => [cells, HNA_wheelAt(L0, cells, way)]).filter(q => q[1]), put = at.filter(q => q[0].length >= HNA_S.least), cost = q => Math.max(0, q[1][6] - HNA_S.near / 2) - 9 * q[0].length;
+  if (!put.some(q => q[1][6] < HNA_S.near)) { const more = at.filter(q => q[0].length < HNA_S.least).sort((a, b) => cost(a) - cost(b))[0]; if (more && (!put.length || more[1][6] < HNA_S.near)) put.push(more); }
+  for (const [cells, spot] of put) {
+    const lies = cells.filter(i => Math.hypot((i % W + .5) * T16 - spot[0], (((i / W) | 0) + .5) * T16 - spot[1]) > 40), i = (lies.length ? lies : cells)[Math.floor(R() * (lies.length || cells.length))], s = addThing(L0, HNA_sluice(L0, spot, cells, [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16])); addUse(L0, HNA_sluiceUse(s));
   }
 } });
 

@@ -8,8 +8,9 @@
 1 + nests: no thing, 0 uses  5a3bfc85
 1 + pylons: no thing, 0 uses  5a3bfc85
 1 + lanterns: no thing, 0 uses  5a3bfc85
-1 + brands: HNA_light 14, 14 uses  3932b131
+1 + brands: HNA_light 14, 14 uses  66b197d1
 1 + sluices: no thing, 0 uses  5a3bfc85
+1 props as played 118 f7d150f1
 2 crypt halls wards - seed 1362833130 print f632108a
 2 foes 78 94cf3e52: bat 11, bonethrower 11, cultist 11, husk 10, knight 15, skeleton 10, slime 6, wisp 4
 2 deco 12 14b27b8d
@@ -153,7 +154,7 @@
 14 + pylons: no thing, 0 uses  5a3bfc85
 14 + lanterns: no thing, 0 uses  5a3bfc85
 14 + brands: HNA_light 13, 13 uses  45af1d53
-14 + sluices: HNA_sluice 1, 1 uses  e84f1ff3
+14 + sluices: HNA_sluice 2, 2 uses  42d431ad
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475

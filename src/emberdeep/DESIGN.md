@@ -312,12 +312,12 @@ A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'br
     anything until its light has gone round it once.
   - A nest (`nests`) bursts if it gapes, its brood with it; shut it takes a heavy blow. A charged pylon (`pylons`) gives up all it has through the floor, and each charged one it is linked to after it.
 - **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on
-  (where a fire stands by the way he sets out on: `HNA_firstFire`).
+  (where one fire stands where he sets out and one where the first pack meets him, in reach of the way: `HNA_firstFires`).
   It is no action: he runs, rolls, strikes and casts with it (`h.HNA_l`, the row `light` of his left arm). Its light is a light like any other, so what comes into it is Exposed where the dark says so.
   A tap sets it down, held and let go it is thrown and burns where it breaks; a heavy blow knocks it from him. What a flame touches is lit: a cold lantern, a keg, a web, and any thing with a `kindle(h)` of its own.
 - **The gust ridden**: `HNA_gale(h, angle, push)` says whether a roll may be a ride and where to, `HNA_ride(h, plan)` rides it; a row of the dodges' table where the game has one, else begun by the roll itself.
   Where it would carry him the wind lifts off the floor at his feet, in the blue the chasm has for a leap. He lands on a knee and a fist, drawn over those he comes down among (`h.drawBias`).
-- **The sluice** (`sluices`): a wheel by each canal of eight cells or more. Wound to the end the canal and the shallows along it run dry (floor tag `bed`), the tide goes out (`MKB_fl.want`), and what lay there can be had; a kick lets the water in as a wave.
+- **The sluice** (`sluices`): a wheel by each canal of eight cells or more, and where none of those lies near the way, by the best of the shorter ones; of the places along a canal the one nearest the way. Wound to the end the canal and the shallows along it run dry (floor tag `bed`), the tide goes out (`MKB_fl.want`), and what lay there can be had; a kick lets the water in as a wave.
   It stands where he who works it is before it as a player looks, on open floor, in nobody's way. The wheel is worked by the engine's word `winch` where the engine has it (`HNA_wheelWord`), else by two hands told points on its rim.
 - **Tests:** `node tools/ed-hands-test.mjs light-rune light-order light-drive light-lantern light-brand light-gale light-sluice light-net` (no browser). To look at it: `node tools/move-film.mjs light`.
 
