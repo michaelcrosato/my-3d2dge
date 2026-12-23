@@ -1,6 +1,7 @@
 // Whose the Wanderer's left arm is (src/emberdeep/20-hero.js, def('leftArm', id, { ... })): the flask, a wound, whatever he will carry in it. One owner, the
 // higher rank over the lower, eased from one to the next; a hand a skill has is let go of before it strikes; a ghost of him does the same. A thing he carries in it has a
 // row like any move, for the two bodies of their own, the checks, the other screens and the gallery, and his arm is this owner's in each.
+import { readFileSync } from 'node:fs';
 import { game, check, near, done } from './lib.mjs';
 
 const G = await game({ depth: 1, draw: 0 }), { X, E, h } = G, A = X.rows, V = E.V3, len = (a, b) => V.len(V.sub(a, b)), J = () => h.rig.J, [x0, y0] = G.open(5);
@@ -42,9 +43,10 @@ h.potionT = 0; h.potions = 3; const mirror = () => { const fr = JSON.parse(JSON.
 await G.step(80, () => { h.hp = h.maxHp * .1; mirror(); }); await press('potion'); await G.step(200, () => { h.hp = h.maxHp * .1; h.healT = 0; mirror(); });
 check(saw.wound > 60 && saw.flask > 40 && jump < 2.4, 'his ghost on another screen presses its side, drinks and does so again, by the same rules', [saw, jump]);
 
-// a light he carries, by the two manuals: the owner of his arm, and a row for the other two, the checks and the other screens
+// a light he carries, by the two manuals: the owner of his arm (the lantern 20-hero.js gives, as it stands), and a row for the other two, the checks and the other screens
+const text = readFileSync(new URL('../../src/emberdeep/20-hero.js', import.meta.url), 'utf8'), at = text.indexOf("def('leftArm', 'lantern', { rank"), claim = text.slice(at, text.indexOf('\n', at));
 const lantern = Q => {   // (on this page and on the gallery's)
-  Q.rows.def('leftArm', 'lantern', { rank: 30, rate: [8, 6], want: (u, s) => (s.hang || s.hold ? null : s.lantern ? 1 : 0), pose: (u, s, K, o) => [[K.shL[0] + 5, K.shL[1] - 3, K.shL[2] - 2], [-.4, -1, -.2]] });
+  new Function('def', claim)(Q.rows.def);
   Q.rows.def('moves', 'lantern', { state: { lantern: 1 }, gives: 'hand', rate: [8, 6], like: { pose: 'wave' }, codex: { L: [9, 8, 24], gripL: 1 }, dan: { L: [9, 8, 22, 20, 60] }, held: (g, x, y, o) => { const p = o.to(o.rig.hand('L')); return [p[0] - 2, p[1], 4, 6]; } });
 };
 lantern(X); const seen = []; for (const id of ['wanderer', 'codex', 'dan']) for (const p of X.checkRig(id).problems) if (/lantern/.test(p)) seen.push(id + ': ' + p); check(!seen.length, 'a light in his left hand passes the checks with all three: his arm by its owner, theirs by the row', seen);

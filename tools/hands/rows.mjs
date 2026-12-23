@@ -1,7 +1,9 @@
 // One row a move for three heroes (src/emberdeep/18-characters.js, def('moves', id, { ... })): every row is whole and every body keeps it; a row made
 // here, on the spot, is on Codex and Dan, in the checks, in the reel's list and among the stages by that alone; once a row is gone nothing is left of it;
-// what is caught in ice is held as it was, and trembles whole; a new hero with no pose for a move is told the nearest it has; what a row says that nobody
-// reads is told to whoever wrote it. (What a blow, a load, the flask, one ailment beside another have of a row: laid.mjs.)
+// what is caught in ice is held as it was, and trembles whole; a new hero with no pose for a move is told the nearest it has; the row the manual gives to
+// copy is a good one; what a row says that nobody reads is told to whoever wrote it. (What a blow, a load, the flask, one ailment beside another have of a
+// row: laid.mjs.)
+import { readFileSync } from 'node:fs';
 import { game, check, note, near, done } from './lib.mjs';
 import { SoftCanvas } from '../soft-canvas.mjs';
 
@@ -81,6 +83,11 @@ const C = X.CHARACTERS.codex, rig = body('codex'), H = rig.hero, told = {};
 const step = (key, s) => { const q = Object.assign({}, base, s), T = { t: 0, hero: H, facing: 0 }; H.character = 'nobody'; try { return R.step(T, key, q, 1 / 60); } finally { H.character = 'codex'; } };
 const s1 = step('nobody', { dizzy: 1 }), s2 = step('nobody', { stab: .2, seat: 5 }); check(s1.s.pant === true && s2.s.sit === true && s2.s.hurt === true && !s1.over.length, 'a body with no pose for a move is told the nearest that every body has', [s1.s, s2.s]);
 C.poses = { dizzy: { hands: [1, 2, 3] } }; const own = go(body('codex'), { dizzy: 1 }, .8); delete C.poses; check(near(own.J.handL[0], 1, .01) && near(own.J.handR[1], 2, .01), "and a hero's own pose for a row (poses, his entry) goes before the row's", [own.J.handL, own.J.handR]);
+
+// ---- the manual's own row, copied as it stands ----
+{ const text = readFileSync(new URL('../../src/emberdeep/18-characters.js', import.meta.url), 'utf8'), at = text.indexOf("*     def('moves', 'shake_off'"), copy = text.slice(at, text.indexOf('});\n', at) + 3).replace(/^ ?\*/gm, ''); new Function('def', copy)(R.def);
+  const M = X.REG.moves.shake_off, faults = ['codex', 'dan'].flatMap(id => X.checkRig(id, { canvas }).problems); h.rigState = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: 0 }, M.state); const there = R.told(JSON.parse(JSON.stringify(X.hub.frame(null, h))));
+  check(!faults.length && R.is(M, there) === .5 && R.is(M, M.gallery(.6)) === .5 && X.CHAR_STATES.some(q => q[3] === M), 'the row the manual gives to copy is on both bodies, in the checks, on the other screens and in the gallery as it stands', [faults, there.shakeOff]); h.rigState = null; }
 
 // ---- what nobody reads is told to whoever wrote it ----
 const told2 = (id, o = { canvas }) => X.checkRig(id, o).problems, drop = id => { for (const l of [list, X.CHAR_STATES]) { const i = l.findIndex(q => (q.id || (q[3] && q[3].id)) === id); if (i >= 0) l.splice(i, 1); } delete X.REG.moves[id]; };
