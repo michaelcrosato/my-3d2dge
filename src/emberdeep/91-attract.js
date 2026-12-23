@@ -155,8 +155,8 @@ function SCN_fingerprint() {
   if (h) o.hero = [h.character, h.x | 0, h.y | 0, h.level, h.maxHp | 0, SCN_SLOTS.map(k => h.gear[k] ? h.gear[k].base + ':' + h.gear[k].rarity : ''), h.slots, h.slots.map(id => id && h.skills[id] ? h.skills[id].rank : 0)];
   return hashStr(JSON.stringify(o)).toString(16);
 }
-/** the hero leaves through the waystone (a staged hero never goes down: the cheer and the glints of 90-scenes.js) */
-function SCN_ascend(h) { startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt) { this.t += dt; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); }
+/** the hero leaves through the waystone: the leap of 58-way-down.js, .7 s of it (a staged hero never goes down: he is gone, and the clip or the moment is over) */
+function SCN_ascend(h) { DWN_allIn([h], ED.L.exit, () => {}); }
 /** the wall cap: a clip ends 'time' once secs + 4 wall seconds have passed, whatever the frame rate. sceneScene.update
  *  checks it each step, on the frame's time (a recorded session's: its replay ends the clip on the same frame); this
  *  timer only where no step has run for a second (a hidden tab, a stall), and never in a recording or a replay */

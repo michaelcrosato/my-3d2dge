@@ -171,7 +171,7 @@ function hubFallen(h = ED.hero) {
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
   if (ED.net) { netRise(h); return; }   // (a shared world: every copy hears of it, and its songs are its own: 98-net.js)
-  dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
+  dropIn(h, 90, { way: true }); h.inv = 2; R0.falls++; game.cam.snap = true;
   const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(L0.theme.music || 'deep');
 }
 /** the finish (the King's fall, or the waystone of a goal depth with no boss): the result, the hero untouchable, and on

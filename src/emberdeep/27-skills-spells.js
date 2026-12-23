@@ -693,7 +693,7 @@ def('skills', 'bladestorm', {
  * fights on its own, mirrors his dodges and spell gestures, and dissolves upward when its time runs out.
  * It lives in ED.allies as { team: 'hero', alive, x, y, r, update(dt) -> keep, draw(r) } and cannot be struck.
  * ============================================================================= */
-const SKS_ECHO = { lag: .12, fade: .9, speed: 96 };
+const SKS_ECHO = { lag: .12, fade: .9, speed: 96, open: .3 };
 const SKS_ECHO_COMBO = ['slash', { move: 'backslash', over: { a1: 2.2, z1: -3 } }, { move: 'spin', over: { z0: -12, z1: -12 } }];
 /** spectral colors: every part keeps its value but drifts into cold cyan */
 function SKS_spectral(colors) { const out = {}; for (const k in colors) { const c = colors[k]; if (typeof c === 'string' && c[0] === '#') out[k] = E.mix(E.mix(c, '#6fdcff', .55), '#ffffff', .1); } out.skin = '#5ab4d8'; out.hair = '#1c4a6a'; out.eye = '#0c2a48'; return out; }   // a deeper face so the glowing eyes read
@@ -722,7 +722,8 @@ function SKS_echoStep(e, dt) {
   if (!h || !h.alive || h.dead || !isHero(h)) e.life = Math.min(e.life, e.t + SKS_ECHO.fade);   // he fell (or left): it fades with him
   const left = e.life - e.t, fading = left < SKS_ECHO.fade;
   if (left <= 0) { SKS_echoGone(e); e.alive = false; return false; }
-  e.alpha = Math.min(1, e.t / .45) * (fading ? Math.max(0, left / SKS_ECHO.fade) : 1);
+  e.alpha = Math.min(1, e.t / .45) * (fading ? Math.max(0, left / SKS_ECHO.fade) : 1); if (e.hopT > 0) e.hopT -= dt;
+  e.thin = !DWN_on() ? 0 : e.t < SKS_ECHO.open ? 1 - e.t / SKS_ECHO.open : left < SKS_ECHO.open ? 1 - left / SKS_ECHO.open : e.hopT > 0 ? Math.min(1, e.hopT / .12) : 0; if (DWN_on()) e.alpha = 1;   // (it opens out of a line of light, and is drawn up into one)
   // his melee swings go into a delay line; the echo replays them SKS_ECHO.lag seconds later
   const act = h.act, S = act && act.skill && REG.skills[act.skill];
   if (!fading && e.t > .3 && act && act.rig && act.rig.attack && S && S.tags && S.tags.includes('melee')) e.mirror.push({ at: e.t + SKS_ECHO.lag, st: act.rig.attack, face: h.facing });
@@ -760,7 +761,7 @@ function SKS_echoStep(e, dt) {
       if (d > 3) { const sp = Math.min(SKS_ECHO.speed * 1.2, d * 5); want = [dx / d * sp, dy / d * sp]; face = d > 12 ? Math.atan2(dy, dx) : h.facing; } else face = h.facing;
     }
   }
-  if (Math.hypot(h.x - e.x, h.y - e.y) > 170 && !fading) { P.smoke(e.x, e.y, 6, 3, { size: 4, color: '#8ad8f0', dark: '#3a7898', light: '#dff8ff' }); const [sx, sy] = SKS_echoSlot(e, h); e.x = sx; e.y = sy; e.vx = e.vy = 0; P.ring(e.x, e.y, 3, 16, '#8fe8ff', .3); }   // left behind: it steps back to him out of nowhere
+  if (Math.hypot(h.x - e.x, h.y - e.y) > 170 && !fading) { P.smoke(e.x, e.y, 6, 3, { size: 4, color: '#8ad8f0', dark: '#3a7898', light: '#dff8ff' }); const [sx, sy] = SKS_echoSlot(e, h); if (DWN_on()) FX.visual(.14, ((x, y) => (r, u) => DWN_line(r, x, y, 0, .5 + .5 * u, '#6fe0ff'))(e.x, e.y)); e.hopT = .14; e.x = sx; e.y = sy; e.vx = e.vy = 0; P.ring(e.x, e.y, 3, 16, '#8fe8ff', .3); }   // left behind: it steps back to him out of nowhere
   const acc = (e.dash > 0 || split ? 3000 : attack ? 500 : 900) * dt;
   e.vx = approach(e.vx, attack && !split ? 0 : want[0], acc); e.vy = approach(e.vy, attack && !split ? 0 : want[1], acc);
   e.x += e.vx * dt; e.y += e.vy * dt; collideUnit(e);
@@ -780,10 +781,11 @@ function SKS_echoGone(e) {
 }
 function SKS_echoDraw(e, r) {
   const A = e.alpha; if (A <= .02 || !r.visible(e.x, e.y, e.z)) return;
-  const flick = e.life - e.t < SKS_ECHO.fade && Math.floor(e.t * 24) % 3 === 0 ? .55 : 1;
+  const flick = !DWN_on() && e.life - e.t < SKS_ECHO.fade && Math.floor(e.t * 24) % 3 === 0 ? .55 : 1;
   r.decal(() => { r.groundDisc(e.x, e.y, 6.5, '#3fb8ff', .22 * A); r.groundRing(e.x, e.y, 7 + Math.sin(e.t * 6), '#9fefff', .5 * A); }, { emissive: .6 * A });
   const fast = e.dash > 0 || e.t < .32 || (e.attacking && Math.hypot(e.vx, e.vy) > 30), ghost = fast && game.time - e.lastGhost > .04 ? (e.lastGhost = game.time, { color: '#3fb8ff', life: .3 }) : null;
-  r.actor(e.x, e.y, e.z, (g, ox, oy) => { px.glow(g, .6); e.rig.draw(g, ox, oy, r.view); }, { alpha: A * .82 * flick, flash: '#d8fcff', flashMix: .3, outlineColor: '#0c2a48', ghost });
+  if (e.thin > 0) DWN_line(r, e.x, e.y, e.z, e.thin, '#6fe0ff'); if (e.thin > .93) return; const V = e.thin > 0 ? DWN_thin(r.view, e.thin) : r.view;
+  r.actor(e.x, e.y, e.z, (g, ox, oy) => { px.glow(g, .6); e.rig.draw(g, ox, oy, V); }, { alpha: A * .82 * flick, flash: '#d8fcff', flashMix: Math.max(.3, e.thin * 1.4 - .1), outlineColor: '#0c2a48', ghost: e.thin > 0 ? null : ghost });
   if (e.attacking) e.rig.drawSmear(r, SKS_SMEAR.ghost);
   if (e.t < .6) {   // the column of pale light it rises in
     const u = e.t / .6;
@@ -914,12 +916,12 @@ def('skills', 'blink', {
     if (len < 10) return null;   // a wall right in front: nothing happens, nothing is spent
     const face = foe ? Math.atan2(foe.y - ey, foe.x - ex) : Math.atan2(ey - y0, ex - x0), T0 = .08, T1 = .16;
     h.facing = Math.atan2(ey - y0, ex - x0);
-    return { name: 'blink', sksBlink: true, moveK: 0, face: h.facing, cancel: false, speed: 1, rig: { pose: 'crouch', expr: 'angry' }, free: false, ghosts: [], spin: null, set: new Set(), hitDone: false,
+    return { name: 'blink', sksBlink: true, moveK: 0, face: h.facing, cancel: false, speed: 1, rig: { pose: 'crouch', expr: 'angry' }, free: false, ghosts: [], spin: null, set: new Set(), hitDone: false, lineC: '#b070ff',
       update(dt) {
         this.t += dt; const t = this.t;
-        if (t < T0) { if (Math.random() < .6) P.smoke(h.x, h.y, 1, 1, Object.assign({}, SKS_SMOKE, { size: 3 })); return true; }
+        if (t < T0) { if (DWN_on()) this.rig.thin = clamp(t / T0, .001, 1); if (Math.random() < .6) P.smoke(h.x, h.y, 1, 1, Object.assign({}, SKS_SMOKE, { size: 3 })); return true; }
         if (!this.gone) {   // gone: a burst of smoke where he stood
-          this.gone = true; h.fade = 0; h.sksFaded = true; h.inv = Math.max(h.inv, .4); this.rig.pose = null; this.rig.dash = true; this.z = 5;
+          this.gone = true; h.fade = 0; h.sksFaded = true; h.inv = Math.max(h.inv, .4); this.rig.thin = undefined; this.rig.pose = null; this.rig.dash = true; this.z = 5;
           P.smoke(x0, y0, 4, 9, SKS_SMOKE); elBurst(x0, y0, 10, 'void', 10); sfx('sks_vanish'); P.ring(x0, y0, 3, 16, '#b070ff', .3);
           if (ctx.rune === 'trail') {
             const hit = ctx.hit(.8, { kb: 60, el: 'void' }), set = new Set(), mx = (x0 + ex) / 2, my = (y0 + ey) / 2, ca = (ex - x0) / len, sa = (ey - y0) / len;
@@ -940,7 +942,8 @@ def('skills', 'blink', {
           P.smoke(ex, ey, 4, 8, SKS_SMOKE); elBurst(ex, ey, 10, 'void', 12); P.ring(ex, ey, 3, 30 * ctx.area, '#c890ff', .3); sfx('sks_appear');
           this.spin = new E.Attack('spin', { wind: .02, active: .2, recover: .22, lunge: 0, z0: -10, z1: -10 }); this.spin.start(); this.rig.expr = 'shout'; this.smear = SKS_SMEAR.shadow; this.back = t;
         }
-        h.fade = Math.min(1, (t - this.back) / .07); if (h.fade >= 1) { h.fade = undefined; h.sksFaded = false; }
+        if (DWN_on()) { h.fade = undefined; h.sksFaded = false; const k = 1 - (t - this.back) / .11; this.rig.thin = k > 0 ? k : undefined; }   // (out of the line of light he went into: 58-way-down.js)
+        else { h.fade = Math.min(1, (t - this.back) / .07); if (h.fade >= 1) { h.fade = undefined; h.sksFaded = false; } }
         this.spin.update(dt); const st = this.spin.state; this.rig.attack = st;
         if (st && st.phase === 'active' && st.u > .15 && !this.hitDone) {
           this.hitDone = true; const amb = ctx.rune === 'ambush';

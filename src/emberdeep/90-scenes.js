@@ -141,7 +141,7 @@ function enterWorld(L0) {
 }
 /** the hero drops in from above: a fall in the jump pose, a crouched landing, dust and a thud, or a character's own arrival (Codex unfolds). Whichever it is
  *  says so (arrives, placed: 20-hero.js) */
-function dropIn(h, from = 150) { const a = dropIn0(h, from); if (h.act) h.act.arrives = h.act.placed = true; return a; }
+function dropIn(h, from = 150, o = null) { const a = o && o.way && DWN_on() ? DWN_drop(h, from, o) : dropIn0(h, from); if (h.act) h.act.arrives = h.act.placed = true; return a; }   // (o.way: the way down's own fall, and its depth's landing: 58-way-down.js)
 function dropIn0(h, from) {
   h.z = from; h.vz = 0; h.inv = 1.4;
   const C = characterOf(h); if (C.dropIn) return C.dropIn(h, from);
@@ -379,7 +379,8 @@ const townScene = {
     const from = o.arrive === 'intro' ? 180 : o.arrive === 'waystone' ? 90 : 0; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
     if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
     if (from) dropIn(h, from);
-    if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
+    if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
+    else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
     if (o.arrive === 'intro') { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
@@ -410,7 +411,7 @@ const townScene = {
     for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
       const q = ED.heroes[k], own = useOf(q) || useAt(q), u = !own && heroKeys(q) && townUse(L0, q); if (u) heroPrompt(q, u.label, u.verb, u.fn); if (u || own) promptUse(q);
     }
-    if (L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10)) returnThroughPortal();   // (any hero walking in takes the party)
+    const by = L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10); if (by) throughPortal(by, L0.portal, returnThroughPortal);   // (any hero walking in takes the party)
   },
   draw(r) { worldDraw(r); }   // (worldDraw draws the talk: under a modal panel, else over the panels)
 };
@@ -490,6 +491,8 @@ function talkTo(n) {
   const dh = Math.max(talk.lines * E.font.lineHeight() + 9, 48), y = Math.max(16, game.H - UI.frame.b - 42 - dh);
   talk.say(lines, { name: S.name, portrait: n.rig, y, onDone() { n.talking = false; } });   // a chat only: E opens a shopkeeper's panel (serveNPC)
 }
+/** hero h has walked into portal pt: he steps through (58-way-down.js), then go() takes the party; not while one steps in or out of it already */
+function throughPortal(h, pt, go) { if (ED.heroes.some(q => q.act && q.act.pt)) return; if (!DWN_on()) { go(); return; } sfx('portal'); DWN_through(h, pt, go); }
 function returnThroughPortal() { const S = ED.savedLevel; if (!S) return; sfx('portal'); game.go('level', { resume: S }); }
 
 /* ---------- A DEPTH ---------- */
@@ -505,7 +508,8 @@ const levelScene = {
     if (o.resume) {   // back through the portal: the level exactly as it was
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
-      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
+      const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
+      if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
@@ -514,8 +518,8 @@ const levelScene = {
     const rec = recipe(depth, visit), L0 = buildLevel(rec);
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
-    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150);
-    if (!o.round) dropIn(h);   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
+    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150, { way: true });
+    if (!o.round) dropIn(h, 150, { way: true });   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
     const C = levelCardInfo(L0); showCard(C.title, C.sub, C.mech, first ? 6 : 4);   // (a combination card lists each element's rule and how they combine)
@@ -545,18 +549,13 @@ const levelScene = {
     const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [];
     if (on.length && on.length === S.length) {
       L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
-      if (L0.exitT > .7 && !L0.leaving) {
-        L0.leaving = true; sfx('portal'); levelCleared(on[0], L0);
-        for (const h of on) startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } });
-        game.after(.7, () => descend(ED.depth + 1));
-      }
+      const now = on.some(q => { const K = !q.bot && heroKeys(q); return !!K && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse)
+      if ((L0.exitT > .7 || now) && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
     } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party
-    if (L0.portal && L0.portal.t > .6 && nearHero(L0.portal.x, L0.portal.y, 9)) {
-      ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss };
-      sfx('portal'); goTown({ arrive: 'portal' });
-    }
+    const by = L0.portal && L0.portal.t > .6 && nearHero(L0.portal.x, L0.portal.y, 9);
+    if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
   },
   draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
 };

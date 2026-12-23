@@ -358,7 +358,7 @@ function netFoePack(m) {
   const rs = netRigWords(m), T = m.NET_T || (m.NET_T = {}), at = rs && rs.attack ? rs.attack : m.atk && m.atk.state, sw = netSwing(T, at);
   const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (m.reelT > game.time ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0);
   if (T.x !== undefined && Math.hypot(m.x - T.x, m.y - T.y) > 40 + 600 * Math.max(0, game.time - T.t)) m.NET_bl = ((m.NET_bl || 0) + 1) % 10; T.x = m.x; T.y = m.y; T.t = game.time;
-  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights)
+  const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade) + (m.MON_bl || m.bosVanish ? 2 : 0), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights. A fade of 2 to 3: it blinks, drawn into a line of light: DWN_thinOf)
   const N = netFoeNet(m); if (N) r.push(...N.read(m));
   let n = r.length; while (n > 6 && (r[n - 1] === null || r[n - 1] === 0)) n--; r.length = n; return r;
 }
@@ -449,7 +449,7 @@ function netFoePut(m, r, dt, rate) {
   else if (!(boss && m.dormant)) { m.rigState = null; if (m.act && !mine) m.act.rig = null; }
   const at = sw && r[7] !== null && r[7] !== undefined && m.arch.attacks ? m.arch.attacks[r[7]] || m.arch.attacks[0] : null;
   if (at && at.spec) { const A0 = m.atk && m.atk.NET_a ? m.atk : (m.atk = { NET_a: true, busy: true, t: 0 }); if (A0.phase !== sw.phase) { A0.t = 0; if (sw.phase === 'active') sfx('swing', { vol: .15 }); } else A0.t += dt; A0.spec = at.spec; A0.phase = sw.phase; A0.u = sw.u; A0.state = { spec: at.spec, phase: sw.phase, u: sw.u }; m.next = r[7]; } else m.atk = null;
-  if (typeof r[10] === 'number') m.fade = r[10]; else if (!m.MKB_fo) m.fade = undefined;
+  if (typeof r[10] === 'number') { m.thins = r[10] >= 2; m.fade = r[10] % 2; } else if (!m.MKB_fo) { m.fade = undefined; m.thins = false; }
   const N = netFoeNet(m); if (N) N.put(m, r.slice(NET_FOE_OWN), dt);
   if (f & 1024) { if (!m.bosRage) m.bosRage = { t: 0, dur: 99, k: 1 }; } else m.bosRage = null;
   if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = netNum(r[12]); if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
@@ -761,7 +761,7 @@ function netTell(h) {
 NET_X.resWas = new WeakMap();
 /** the rise at the entrance (98-hub.js hubFallen has him up and there), told to every copy */
 function netRise(h) { const R0 = ED.round; netRises(h); if (h === netOwn()) R0.falls++; h.NET_falls = (h.NET_falls || 0) + 1; NET.event('rise', { p: h.pid, x: netR1(h.x), y: netR1(h.y) }); }
-function netRises(h) { dropIn(h, 90); if (ED.net === 'client' && h.act && h.act.arrives) netInto(h, NET_X.lag + .1); h.inv = 2; if (h === netOwn()) { game.cam.snap = true; const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(ED.L.theme.music || 'deep'); } }
+function netRises(h) { dropIn(h, 90, { way: true }); if (ED.net === 'client' && h.act && h.act.arrives) netInto(h, NET_X.lag + .1); h.inv = 2; if (h === netOwn()) { game.cam.snap = true; const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(ED.L.theme.music || 'deep'); } }
 // what the host's world says as it happens (its other copies have no such events of their own)
 BUS.on('dodge', e => { if (ED.net === 'host') { e.h.NET_rollDue = 0; NET.event('dodge', { p: e.h.pid, d: netR2(e.h.dodgeDir) }); if (e.h.NET_lent > 0) { e.h.dodgeRe = e.h.NET_lent + TUNE.dodgeRecharge; e.h.NET_lent = 0; } } if (ED.net === 'client' && e.h === netOwn()) { netDid(6, e.h, e.h.dodgeDir); netSpent({ d: 1 }, NET_X.didN); } });
 BUS.on('skill', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ e: skillCost(e.h, e.ctx.S), id: e.id }, NET_X.didN + 1); });   // (netDid numbers it as it has begun)

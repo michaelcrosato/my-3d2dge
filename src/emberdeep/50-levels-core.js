@@ -486,7 +486,8 @@ function drawExit(L0, r) {
   const e = L0.exit, t = game.time, open = e.open;
   if (!open) e.shut = true; else if (e.shut) { e.shut = false; e.openAt = t; P.ring(e.x, e.y, 2, 34, '#6fd6cc', .5); P.glints(e.x, e.y, 6, 10, '#bff6ff', 16); }
   const u = open ? (e.openAt === undefined ? 1 : clamp((t - e.openAt) / 1.4, 0, 1)) : 0, k = E.ease.outBack(u);
-  const bob = Math.sin(t * 2) * 2 * u, z = lerp(3, 18, k) + bob, sz = lerp(.7, 1, k);
+  const way = open && e.way > 0 ? E.ease.inOut(e.way) : 0, bob = Math.sin(t * 2) * 2 * u, z = lerp(3, 18, k) + bob + 34 * way, sz = lerp(.7, 1, k) * (1 - (e.sink || 0));   // (way: somebody stands on it: the crystal lifts out of his way, and is gone as he goes in; the ring opens under him: 58-way-down.js)
+  if (way > 0) DWN_shaft(r, e, way);
   r.decal(() => { if (open) { r.groundRing(e.x, e.y, 14 + Math.sin(t * 3) * 1.5, '#6fd6cc', .8 * u); r.groundDisc(e.x, e.y, 12, '#2f7f82', .3 * u); } else r.groundDisc(e.x, e.y, 6, '#1a1422', .5); }, { emissive: open ? .8 * u : 0 });
   if (!r.visible(e.x, e.y, 0, 60, 90)) return;
   r.queue(e.x, e.y, 0, g => {
