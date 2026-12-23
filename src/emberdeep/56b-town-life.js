@@ -278,9 +278,9 @@ function TWL_ring(C, title) {
   const sees = [5, 3, W - 5, high - (V0 ? 20 : UI.frame.b + 34)], out = {};
   for (const [id, sx, sy] of TWL_OUT) {
     const n = TWL_npc(id); if (!n) continue; const size = n.rig.o.size || 1, tall = 34 * size + (n.S.hover ? 9 : 0), near = (n.S.talkR || 26) + 6, at = (px0, py0) => [C.mid.x + R[0] * px0 + D[0] * py0, C.mid.y + R[1] * px0 + D[1] * py0]; let best = null, bs = 1e9;
-    for (let j = 0; j <= 28; j++) for (let i = 0; i <= 40; i++) {   // (outward from his own place, eight pixels at a time)
+    for (let j = 0; j <= 28; j++) for (let i = 0; i <= 40; i++) {   // (outward from his own place, eight pixels at a time; Seren's has room for what she draws beside her)
       const dx = 8 * (i & 1 ? (i + 1) >> 1 : -(i >> 1)), dy = 8 * (j & 1 ? (j + 1) >> 1 : -(j >> 1)), far = .8 * Math.hypot(dx, dy); if (far >= bs) continue; const [x, y] = at(sx + dx, sy + dy); if (heroes.some(([, p]) => Math.hypot(p.x - x, p.y - y) < near)) continue;
-      const b = body(x, y, tall, 9 * size); let cost = far + .3 * ((b[2] - b[0]) * (b[3] - b[1]) - TWL_over(b, sees)); for (const [q, w] of taken) if (cost < bs) cost += TWL_over(b, q) * w / 4;
+      const b = body(x, y, tall, 9 * size); if (n.S.draws) b[2] += 15 * kr; let cost = far + .3 * ((b[2] - b[0]) * (b[3] - b[1]) - TWL_over(b, sees)); for (const [q, w] of taken) if (cost < bs) cost += TWL_over(b, q) * w / 4;
       if (cost >= bs || !L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 6)) continue; bs = cost; best = [x, y, b];
     }
     if (!best) { const p = at(sx, sy); best = [p[0], p[1], body(p[0], p[1], tall, 9 * size)]; } taken.push([best[2], 1]); out[id] = [best[0], best[1]];
@@ -295,16 +295,15 @@ function TWL_homeStep(L0, C, dt) {
   if (C.big) { TOWN.kit.glad(clamp(t / 1.2, 0, 1) * clamp((C.secs + 2 - t) / 2, 0, 1)); const sky = [1.9, 2.9, 3.9, 5.4, 6.4, 7.4, 9.4, 10.2, 11, 12.2, 12.7, 13.2]; sky.forEach((s, i) => { if (at(s)) TWL_skyward(L0, C.mid, i); }); }
   if (A.song && A.pos && !C.over && t > 2) { const b = Math.floor(A.pos.beat); if (b !== C.clapB) { C.clapB = b; if (b % 2) sfxAt('ppl_claps', h, { vol: C.big ? .3 : .16 }); } }
 }
-/** how far to the side of C0 a picture up over it, H high to either side of its middle, stands whole: side, or as much nearer as keeps it off the small map and in the picture */
+/** where a picture H high to either side of its middle stands whole over C0: [how far to the side, how high], as they were asked for, or as much nearer as keeps it in the picture and off the small map */
 function TWL_unhidden(C0, u, v, up, H, side) {
-  if (SPL.on) return side * .7;
-  const F = UI.frame, M = HUD_map(game.W - F.l - F.r), at = q => game.r.w(C0.x + u[0] * q + v[0] * up, C0.y + u[1] * q + v[1] * up, v[2] * up), [a, b] = at(side), k = Math.abs(at(side + 40)[0] - a) / 40 || 1, h = H * k + 3, low = M[2] && b - h < F.t + M[1] + M[3], right = low ? F.l + M[0] - 3 : game.W - F.r - 3;
-  return side + (Math.min(0, right - h - a) + Math.max(0, F.l + 3 + h - a)) / k;
+  if (SPL.on) return [side * .7, up]; const F = UI.frame, M = HUD_map(game.W - F.l - F.r), at = (q, w) => game.r.w(C0.x + u[0] * q + v[0] * w, C0.y + u[1] * q + v[1] * w, v[2] * w), [a, b0] = at(side, up), k = Math.abs(at(side + 40, up)[0] - a) / 40 || 1, kv = Math.abs(at(side, up + 40)[1] - b0) / 40 || 1;
+  const low = Math.max(0, F.t + 3 + H * kv - b0), b = b0 + low, h = H * k + 3, right = M[2] && b - H * kv < F.t + M[1] + M[3] ? F.l + M[0] - 3 : game.W - F.r - 3; return [side + (Math.min(0, right - h - a) + Math.max(0, F.l + 3 + h - a)) / k, up - low / kv];
 }
 /* Seren writes on the sky: one of her pictures, large, over the square, at once and in the colours of the lamps; it stands a moment, and comes down in sparks */
 const TWL_INK = ['#ffd36a', '#c890ff', '#6ad8f0', '#ff9a6a', '#9af0a0', '#ffe9a0'];
 function TWL_skyward(L0, C0, i) {   // (C0: the place it is over)
-  const s = game.view.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, u = [s[0] / l, s[1] / l], H = 14 + (i % 3) * 2, v = TOWN.kit.upright(), up = 57 + (i * 7 % 3) * 9, side = TWL_unhidden(C0, u, v, up, H, [84, -52, 108, -78, 60, -26][i % 6]), D = { id: ['star', 'ring', 'spiral', 'star', 'moon', 'star'][i % 6], t: 0, h: H, secs: .34, stands: .5, goes: .7, c: TWL_INK[(i * 5) % 6], r: [u[0] * H, u[1] * H], v, at: [C0.x + u[0] * side + v[0] * up, C0.y + u[1] * side + v[1] * up, v[2] * up] };
+  const s = game.view.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, u = [s[0] / l, s[1] / l], H = 14 + (i % 3) * 2, v = TOWN.kit.upright(), [side, up] = TWL_unhidden(C0, u, v, 57 + (i * 7 % 3) * 9, H, [84, -52, 108, -78, 60, -26][i % 6]), D = { id: ['star', 'ring', 'spiral', 'star', 'moon', 'star'][i % 6], t: 0, h: H, secs: .34, stands: .5, goes: .7, c: TWL_INK[(i * 5) % 6], r: [u[0] * H, u[1] * H], v, at: [C0.x + u[0] * side + v[0] * up, C0.y + u[1] * side + v[1] * up, v[2] * up] };
   L0.TWL.sky.push(D); A.sfx([{ wave: 'sine', freq: 300 + i % 3 * 60, to: 1100, dur: .28, vol: .05 }, { wave: 'triangle', freq: 1320, arp: [0, 7, 12, 19], step: .05, dur: .5, vol: .06, delay: .3 }], { vary: .05 }); game.after(.36, () => { if (ED.L === L0) P.glints(D.at[0], D.at[1], D.at[2], 16, D.c, 26); });
 }
 
@@ -336,4 +335,4 @@ function TWL_lay(L0) {
 }
 { const base = TOWN.build; TOWN.build = (o = {}) => { const L0 = base(o); if (!MOV.off) TWL_lay(L0); return L0; }; }
 /* a handle for tests and tools (window.__ed is set up by 99-start.js) */
-window.__edTown = { K: TWL_K, SEATS: TWL_SEATS, bright: TWL_bright, welcome: TWL_welcome, deeds: TWL_deeds, answer: TWL_answer, five: TWL_five, sit: TWL_sit, npc: TWL_npc, dancing: TWL_dancing, from: v => { TWL_from = v; }, talkTo: n => talkTo(n) };
+window.__edTown = { K: TWL_K, SEATS: TWL_SEATS, bright: TWL_bright, welcome: TWL_welcome, deeds: TWL_deeds, answer: TWL_answer, five: TWL_five, sit: TWL_sit, npc: TWL_npc, dancing: TWL_dancing, from: v => { TWL_from = v; }, talkTo: n => talkTo(n), map: () => HUD_map(game.W - UI.frame.l - UI.frame.r) };
