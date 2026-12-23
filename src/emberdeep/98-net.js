@@ -1156,7 +1156,7 @@ function netPurity() {
   NET.apply = dt => { diff((kind, name, k) => { if (!NET_LOCAL[kind].includes(k)) bad.set(name, (bad.get(name) || 0) + 1); }); snap(); apply.call(NET, dt); diff((kind, name) => { put.add(name); }); snap(); };
   return () => [...bad].filter(([k]) => !put.has(k));
 }
-NET_LOCAL.foe.push('kbT', 'ai.rest', 'ai.cd', 'ai.s', 'ai.charge', 'ai.sumCd'); NET_LOCAL.hero.push('hurtT', 'flash');   // (a body his own hero has kicked or thrown flies here at once; what its mind kept is cleared as he takes hold of it, foeStops, and the mind itself runs on the host alone; how long another hero flinches, once told)
+NET_LOCAL.foe.push('kbT', 'ai.rest', 'ai.cd', 'ai.s', 'ai.state', 'ai.charge', 'ai.sumCd', 'MON_roost', 'MON_blockT', 'MON_swell'); NET_LOCAL.hero.push('hurtT', 'flash');   // (a body his own hero has kicked or thrown flies here at once; what its mind kept is cleared as he takes hold of it, foeStops, and the mind itself runs on the host alone; how long another hero flinches, once told)
 /** tools/hub-sim.mjs --census: from now on every effect the host's world makes by no maker is noted (netUnfiled); netCensus() gives them with every kind of thing, mechanic and ally met, filed or not */
 const NET_SEEN = { things: new Set(), mechs: new Set(), allies: new Set() };
 function netCensus(on) {
