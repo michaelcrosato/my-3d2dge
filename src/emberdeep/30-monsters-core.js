@@ -373,8 +373,8 @@ function animFoe(m, dt) {
   const vis = !OPT.lod || isVisible(m);
   if (m.rig) {
     if (!vis) return;
-    const a = m.act, calm = !m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other)
-    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = !m.rest)) { m.owed = dt; return; }
+    const a = m.act, falls = FAL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty do at once every fourth: 30-foe-falls.js)
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || 2))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
   else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)
@@ -432,10 +432,10 @@ function drawFoe(m, r) {
   const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   const sunk = foeSunk(m); if (sunk) foeHole(m, r); else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
-  const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null;
+  const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? 2 : 1;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); if (sunk) foeRubbed(g, ox, oy, view, m); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });

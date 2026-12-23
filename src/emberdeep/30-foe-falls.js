@@ -38,11 +38,16 @@ const FAL = {
   slide: .62,     // the seconds it takes down a wall
   half: .35,      // how far out of the floor it can be struck
   ice: [],        // the dead that lie in ice: things a blow finds (eachThing, 10-combat.js)
+  crowd: 20,      // so many going down, up or over at once are posed thirty times a second and drawn every other picture (many: how many there were a step ago; now: counted this step)
+  many: 0, now: 0,
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
   dark: { burnt: ['#1c100c', .66], ice: ['#c4eeff', .46], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
   other: { back: 'face', face: 'back', left: 'right', right: 'left' }
 };
 const FAL_man = m => m.build === 'rig' && !MOV.off;
+/** is foe m on its way down, up or over: in a pose of this part's. FAL_thins: then of how many steps its body is posed at one (0: it is not) */
+const FAL_falls = m => (m.act ? m.act.name === 'floored' || m.act.name === 'rising' : !!m.flew && m.air);
+function FAL_thins(m) { if (!FAL_falls(m)) return 0; FAL.now++; return FAL.many > FAL.crowd ? 4 : 2; }
 /** where hit came from, by the way unit m faces: 0 from in front, + from its right, pi from behind (the engine's hitFrom) */
 function foeFrom(m, hit) { const a = hit.ang !== undefined ? hit.ang + Math.PI : hit.src && hit.src.x !== undefined ? angTo(m, hit.src) : m.facing; return E.angDiff(m.facing, a); }
 
@@ -81,8 +86,8 @@ function FAL_words(L0, air) {
 function foeLiesStep(m, dt) {
   const L0 = m.lies, rig = m.rig, air = m.z > 0, sp = Math.hypot(m.vx, m.vy); if (L0.still && !air && sp < 1) return; L0.still = false;
   if (L0.t === undefined) { L0.t = 0; const g = 520, z = m.z || 0, vz = m.vz || 0, T = air ? (vz + Math.sqrt(vz * vz + 2 * g * z)) / g : 0; if (L0.thrown && T >= .42) { L0.T = T; L0.over = FAL.other[L0.dieBy]; } }
-  if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) L0.wall += dt; else if (sp > 90 && !L0.paired && !L0.ice && L0.t < 1.2) FAL_atWall(m, sp);
-  m.owed = (m.owed || 0) + dt; if (!air && (m.rest = !m.rest)) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (each other step, as the living who only stand. One nobody sees goes down as he comes to see it)
+  if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) L0.wall += dt; else if (sp > 90 && !L0.paired && !L0.ice && (air || L0.t < .34)) FAL_atWall(m, sp);
+  FAL.now++; m.owed = (m.owed || 0) + dt; if ((m.rest = ((m.rest | 0) + 1) % (FAL.many > FAL.crowd ? 4 : 2))) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (every other step, as the living who only stand, in a crowd every fourth. One nobody sees goes down as he comes to see it)
   const s = Object.assign(FAL_words(L0, air), { x: m.x, y: m.y, z: m.z, facing: m.facing }), slow = 1 / Math.sqrt(Math.max(1, rig.o.size || 1));   // (a big one goes over slower)
   while (m.owed > 1e-6) {
     const d = Math.min(m.owed, .1); m.owed -= d; rig.update(d * slow, s);
@@ -136,7 +141,7 @@ function foeLiesDraw(m, r, alpha) {
   if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5)), fl = m.flash > 0;
   r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
-    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? '#3a6a96' : undefined, rim: L0.ice, bias: -1, every: L0.still && !fl ? 1e9 : 1, key: L0.key || m });
+    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? '#3a6a96' : undefined, rim: L0.ice, bias: -1, every: fl ? 1 : L0.still ? 1e9 : FAL.many > FAL.crowd ? 2 : 1, key: L0.key || m });
 }
 
 /* ---------- ice ---------- */
@@ -152,10 +157,11 @@ function foeShatter(m, hit = {}) {
 /** the picture of it, for every copy (NET_MAKERS): the body that lay there is gone */
 function foeShatterFx(x, y, cloth) {
   for (const m of ED.corpses) if (m.lies && m.lies.ice && Math.hypot(m.x - x, m.y - y) < 5) m.gone = true;
-  P.bits(x, y, 4, 20, ['#ffffff', '#dff8ff', '#9fdfff', cloth]); P.glints(x, y, 6, 7, '#e8fbff', 14); P.ring(x, y, 3, 26, '#bfefff', .3); P.impact(x, y, 6, 8, '#bfefff'); sfxAt('hnd_ice_break', { x, y }); game.freeze(.03); shake(1.6);
+  for (let i = 0; i < 11; i++) { const a = i * 2.4 + Math.random(), v = 30 + Math.random() * 70; P.add({ kind: 'bit', x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, z: 2 + Math.random() * 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 50 + Math.random() * 90, g: 420, max: .7 + Math.random() * .5, size: 1.8 + Math.random() * 1.6, color: ['#dff8ff', '#9fdfff', '#6ab8e8', cloth][i % 4] }); }
+  P.bits(x, y, 4, 14, ['#ffffff', '#dff8ff', '#9fdfff', cloth]); P.glints(x, y, 6, 7, '#e8fbff', 14); P.ring(x, y, 3, 26, '#bfefff', .3); P.impact(x, y, 6, 8, '#bfefff'); sfxAt('hnd_ice_break', { x, y }); game.freeze(.03); shake(1.6);
 }
 netFile({ makers: { foeShatterFx: [() => foeShatterFx, f => { foeShatterFx = f; }] } });
-BUS.on('step', () => { if (FAL.ice.length) FAL.ice = FAL.ice.filter(t => !t.dead && !t.m.gone && ED.corpses.includes(t.m) && t.m.deadT < corpseLife(t.m) - .5); }, 'global');
+BUS.on('step', () => { FAL.many = FAL.now; FAL.now = 0; if (FAL.ice.length) FAL.ice = FAL.ice.filter(t => !t.dead && !t.m.gone && ED.corpses.includes(t.m) && t.m.deadT < corpseLife(t.m) - .5); }, 'global');
 
 /* ---------- bones ---------- */
 const FAL_BONES = [['hipL', 'kneeL', 1.1], ['kneeL', 'footL', 1], ['hipR', 'kneeR', 1.1], ['kneeR', 'footR', 1], ['shL', 'elbowL', .9], ['elbowL', 'handL', .8], ['shR', 'elbowR', .9], ['elbowR', 'handR', .8]];
@@ -181,6 +187,7 @@ function FAL_bonesStep(m, dt) {
       if (!hit) { const flat = Math.round(p.tip / Math.PI) * Math.PI; p.tip = approach(p.tip, flat, dt * 9); if (p.kind === 'skull') p.yaw += Math.hypot(p.vx, p.vy) * dt * .1; if (Math.hypot(p.vx, p.vy) < 3 && Math.abs(p.tip - flat) < .01) { p.vx = p.vy = p.wy = 0; p.vz = 0; p.lies = true; continue; } }
     } p.lies = false; on = true;
   }
+  let X = 0, Y = 0, n = 0; for (const p of L0.parts) if (!p.gone) { X += p.x; Y += p.y; n++; } if (n) { m.x = X / n; m.y = Y / n; }   // (its place goes with them: what is seen, and who walks through them, is asked of that)
   if (!on) { L0.busy = false; L0.key = {}; }
 }
 /** the bones as they lie, or fly: one picture */
@@ -213,8 +220,8 @@ def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
     const dt = a.at === undefined || m.st.freeze ? 0 : (game.time - a.at) * foeClock(m), tr = m.traction === undefined ? 1 : m.traction; a.at = game.time; a.c += m.air && a.c > .34 ? 0 : dt;
     if (!m.air) {   // it slides as one that staggers does, not as one held still (foeActStep has slowed it so)
       const k = Math.exp(6 * dt * tr), sp = Math.hypot(m.vx, m.vy) * k, v = Math.max(0, sp - (a.c < .3 ? 120 : 700) * tr * dt); if (sp > .01) { m.vx *= k * v / sp; m.vy *= k * v / sp; } if (v > 60 && Math.random() < dt * 16) P.dust(m.x, m.y, 0, 1, { speed: 18, size: 1 });
-      if (v > 90 && a.c < .7 && a.rig.lie !== 'seat') { const at = FAL_wall(m, m.vx / v, m.vy / v); if (at) { FAL_sit(m, a, at, v); return true; } }
     }
+    if (a.c < .34 && a.rig.lie !== 'seat' && (m.vx || m.vy)) { const v = Math.hypot(m.vx, m.vy), at = v > 90 && FAL_wall(m, m.vx / v, m.vy / v); if (at) { FAL_sit(m, a, at, v); return true; } }   // (still going over: flat against it. Down already, it only slides up to it)
     a.noPush = a.c > .3 && a.u < .5; a.u = a.c < a.len ? .5 * a.c / a.len : .5 + .5 * (a.c - a.len) / (1.02 / FAL.up); m.lying = a.u < .5 ? a.rig.lie : null; return a.u < 1;
   },
   struck(hit, m, a) {   // struck where it lies: jolted (its stagger says so), shoved a little, or sent up into the air
@@ -316,16 +323,23 @@ BUS.on('spawn', e => { if (e.m.spawnT > 0 && ED.mode !== 'gallery' && ED.net !==
 
 /* ---- as it comes: the hole in the floor, and what of the body is under it still; a spider's thread ---- */
 const foeSunk = m => !!m.act && m.act.name === 'rising' && m.build === 'rig' && foeComesBy(m) === 'earth';
-/** the broken earth it comes out of, under it (drawFoe) */
-function foeHole(m, r) {
-  const u = m.act.u, S = (m.rig.o.size || 1), k = clamp(u * 9, 0, 1) * clamp((1.02 - u) * 7, 0, 1), rx = 9.5 * S * k, L0 = ED.L; if (k <= 0) return; const th = L0 && L0.map && L0.map.types && L0.map.types[1], c = E.tones((th && th.side) || '#4a3a2a');
-  r.decal(g => { const [X, Y] = r.w(m.x, m.y, 0), sc = r.view.scale || 1.5, ry = rx * Math.max(.4, Math.abs(r.view.p(0, 1, 0)[1] - r.view.p(0, 0, 0)[1]) / sc); px.ell(g, X, Y, rx * sc + 2, ry * sc + 1.5, c.deep); px.ell(g, X, Y, rx * sc, ry * sc, '#140e14'); px.ell(g, X, Y + 1, rx * sc * .8, ry * sc * .7, '#08050a'); });
+/** the broken earth for a body of size S in a view: the hole, and the clods of its near rim; baked, a picture for each of eight sizes as it opens and shuts. { hole, rim: canvases, x, y: where its middle is in them, W, H: how wide and how deep it is on the screen } */
+const FAL_earth = new Map();
+function FAL_hole(view, S, k) {
+  const q = Math.max(1, Math.round(k * 8)), th = ED.L && ED.L.map && ED.L.map.types && ED.L.map.types[1], side = (th && th.side) || '#4a3a2a', sc = view.scale || 1.5, flat = Math.max(.4, Math.abs(view.p(0, 1, 0)[1] - view.p(0, 0, 0)[1]) / sc), key = side + ':' + S + ':' + sc.toFixed(2) + ':' + flat.toFixed(2) + ':' + q; let e = FAL_earth.get(key); if (e) return e;
+  if (FAL_earth.size > 96) FAL_earth.clear(); const c = E.tones(side), W = 9.5 * S * sc, H = W * flat, u = q / 8, x = Math.ceil(W + 6 * sc), y = Math.ceil(H + 6 * sc), cv = () => { const o = document.createElement('canvas'); o.width = 2 * x; o.height = 2 * y; return o; }, hole = cv(), rim = cv(); let g = hole.getContext('2d');
+  px.ell(g, x, y, W * u + 2, H * u + 1.5, c.deep); px.ell(g, x, y, W * u, H * u, '#140e14'); px.ell(g, x, y + 1, W * u * .8, H * u * .7, '#08050a');
+  g = rim.getContext('2d'); for (let i = 0; i < 9; i++) { const a = .15 + i / 8 * (Math.PI - .3), X = x + Math.cos(a) * W * u, Y = y + Math.sin(a) * H * u, s = (1.1 + (i * 7 % 3) * .5) * sc * .7 * u; if (s < .6) continue; px.ell(g, X, Y, s * 1.3, s, c.deep); px.ell(g, X - .5, Y - 1, s * .9, s * .65, i % 2 ? c.lt : c.base); }
+  FAL_earth.set(key, e = { hole, rim, x, y, W, H }); return e;
 }
+const FAL_open = u => clamp(u * 9, 0, 1) * clamp((1.02 - u) * 7, 0, 1);
+/** the hole it comes out of, under it (drawFoe) */
+function foeHole(m, r) { const k = FAL_open(m.act.u); if (k > 0) r.decal(g => { const [X, Y] = r.w(m.x, m.y, 0), e = FAL_hole(r.view, m.rig.o.size || 1, k); g.drawImage(e.hole, Math.round(X) - e.x, Math.round(Y) - e.y); }); }
 /** what of it is under the floor is rubbed out of its picture, all that is below the near rim of the hole; and the clods of the rim lie before it (after its own drawing, in its canvas) */
 function foeRubbed(g, ox, oy, view, m) {
-  const u = m.act.u, S = m.rig.o.size || 1, sc = view.scale || 1.5, k = clamp(u * 9, 0, 1) * clamp((1.02 - u) * 7, 0, 1), W = 9.5 * S * sc, H = W * Math.max(.4, Math.abs(view.p(0, 1, 0)[1] - view.p(0, 0, 0)[1]) / sc), hi = Math.ceil(46 * S * sc), w = Math.ceil(30 * S * sc), gone = clamp((u - .7) / .06, 0, 1); if (gone >= 1) return;   // (both its feet are up by then)
-  for (let X = -w; X <= w; X++) { const q = Math.abs(X) < W ? Math.sqrt(1 - X * X / (W * W)) * H : 0, y = Math.round(oy + q + gone * 12 * sc); g.clearRect(Math.round(ox) + X, y, 1, Math.max(1, hi - Math.round(q))); }
-  const T0 = ED.L && ED.L.map && ED.L.map.types && ED.L.map.types[1], c = E.tones((T0 && T0.side) || '#4a3a2a'); for (let i = 0; i < 9; i++) { const a = .15 + i / 8 * (Math.PI - .3), X = ox + Math.cos(a) * W * k, Y = oy + Math.sin(a) * H * k, s = (1.1 + (i * 7 % 3) * .5) * sc * .7 * k; if (s < .6) continue; px.ell(g, X, Y, s * 1.3, s, c.deep); px.ell(g, X - .5, Y - 1, s * .9, s * .65, i % 2 ? c.lt : c.base); }
+  const u = m.act.u, S = m.rig.o.size || 1, sc = view.scale || 1.5, gone = clamp((u - .7) / .06, 0, 1); if (gone >= 1) return;   // (both its feet are up by then)
+  const e = FAL_hole(view, S, FAL_open(u)), X = Math.round(ox), Y = Math.round(oy + gone * 12 * sc), H = Math.ceil(e.H), w = Math.ceil(30 * S * sc), lo = Math.ceil(46 * S * sc);
+  for (let i = 0; i < H; i++) { const q = Math.round(Math.sqrt(1 - i * i / (e.H * e.H)) * e.W); g.clearRect(X - w, Y + i, w - q, 1); g.clearRect(X + q, Y + i, w - q, 1); } g.clearRect(X - w, Y + H, 2 * w, lo - H); g.drawImage(e.rim, X - e.x, Math.round(oy) - e.y);
 }
 BUS.on('draw', ({ r }) => {   // (the thread a spider comes down on)
   for (const m of ED.foes) if (m.act && m.act.name === 'rising' && m.build === 'crawler' && r.visible(m.x, m.y, m.z, 20, 20, 120)) { const u = m.act.u; r.queue(m.x, m.y, m.z + 3, g => { const [X, Y] = r.w(m.x, m.y, m.z + 4), [, T0] = r.w(m.x, m.y, m.z + 90); px.blend(g, .75 * clamp((1 - u) * 6, 0, 1), 'normal', () => px.line(g, X, Y, X, T0, '#d8d4e4', 1)); }, { bias: -.2 }); }
