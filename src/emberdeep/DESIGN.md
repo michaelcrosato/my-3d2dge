@@ -276,16 +276,17 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   `place` runs once as the depth is built, from a random stream of its own, and only where `mayPlace(id)` lets it: not with the moves off, in a race's round, nor in a clip or a moment whose spec does not ask for it (`hands: ['chests']`).
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
-- **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`.
-  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope), and in a fight only bodies, kegs, ways out and `fight: true`.
+- **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
+  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`.
+  It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
 - **Holding:** `holdUse(h, u, o)` goes on while the button is down and is over at a blow, a roll, a strike, a fall, out of reach and as the place is left; what he has done can stay on the thing (`keep`) and run back (`back`).
   `tapOrHold(h, { beat, tap, hold })` begins both on the press. A hold begins on a fresh press under its own prompt, never on a key that is still down from something else.
 - **Floor that changes in play:** `changeFloor(L, cells, o)` sets several cells at once and tells everybody (paths, the themes' cliffs, the minimap; BUS `floor`).
-  It refuses, with nothing changed, where the way down or a hero would be cut off; `tryFloor` asks for all that may ever fall, together.
-  What falls bit by bit is laid as the tag `span` (floor to a walker, void to the painter) with a thing that draws it, and costs no repaint.
+  It refuses, with nothing changed, where the way down or a hero would be cut off, and while one stands in the doorway of a gate that would shut (he may come out of it on either side); `tryFloor` asks for all that may ever fall, together.
+  What falls bit by bit is laid as the tag `span` (floor to a walker, void to the painter) with a thing that draws it: nothing is drawn anew for it, where a cell repainted or a wall put or opened costs a frame ten to twenty milliseconds.
 - **For a shared world** a part files its own things, mechanics, makers, bolts' pictures and allies from its own file: `netFile({ things, mechs, makers, draws, allies, alone, did })`.
-  A use needs no more than its thing's record: his own copy begins it at once, the host's hero of him does it, and the others see it.
+  A use needs no more than its thing's record: his own copy begins it at once, the host's hero of him does it (the first of two who press together), and the others see it. One placed as the depth is built and spent (`u.dead`) is told by the level's record; one added in play goes by its thing's.
 - **The show** (`h.bot.show`; `?show`, or `--show` for `tools/hub-sim.mjs` and `tools/ed-party-sim.mjs`) presses every use it is offered and walks to those near it, so the suites play what is new
   in a party, in versus, in a split and over a poor network; what it cannot do by itself is a `def('shows', id, { step(h, I, B, dt) })`. No other autopilot touches any of it.
 - **An action says by a flag what others need to know of it** (`placed frail slots aims use holds atUse swims arrives felled`: the head of `20-hero.js`), so nobody goes by its name.
@@ -792,8 +793,8 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
 - **The screen:** `game.cam.frame` holds every standing hero (`PTY.frame`, written over each step by `PTY_look`; `PTY.zoom`
   from .75 to the player's own), a fallen one while he fits, clear of a phone's buttons. Past that the **leash**:
   `PTY_mark()` before the heroes step and `PTY_leash(dt)` after the step's last mover (both in `worldStep`) let a step go as
-  far as the screen holds. An action that carries a hero by itself is left alone (`collide: false`, or its name in
-  `PTY_RIDES`: a launch pad, a drop-in): one it lands off the screen is gathered to player 1 after `PTY_STRAY` seconds.
+  far as the screen holds. An action that carries a hero by itself is left alone (`collide: false`, or `placed: true`:
+  a launch pad, a drop-in): one it lands off the screen is gathered to player 1 after `PTY_STRAY` seconds.
 - **The HUD** is in sections (60-ui-core.js): a hero's own (`HUD_vitals`, `HUD_buffs`, `HUD_prompt`) and the world's
   (`HUD_place`, `HUD_world`, `HUD_card`), sharing `HUD_of(r, h, half)`. `HUD_heroes(r)` says whose are drawn whole: two
   heroes have half the screen each where a half is 240 pixels wide and no touch buttons show; every other has a **plate**
