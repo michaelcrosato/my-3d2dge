@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'deeds'];   // (deeds: what the town has heard of him, 56b-town-life.js)
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -76,8 +76,9 @@ function worldStep(dt, o = {}) {
   lookAfter(h);
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
-/** the camera on hero h, a little ahead of him where he aims, and as high as he has it (camUp) */
-function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + camUp(h)); }
+/** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
+function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]; }
+function lookAfter(h) { game.focus(...lookFor(h)); }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
 function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
@@ -311,13 +312,13 @@ function townAheadPlan() {
 }
 /** the same for a new hero, who falls straight into a depth (startGame): what is seen as he comes down, high over his place and at it */
 function depthAheadPlan(depth) {
-  const A = TOWN_AHEAD, L0 = buildLevel(recipe(depth, 1)), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
+  const A = TOWN_AHEAD, L0 = buildLevel(OPN_recipe(depth, 1)), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
   const a = Math.PI / 4, k = 16 * TUNE.camLead, near = (q, d) => Math.hypot(q.x - L0.start.x, q.y - L0.start.y) < d; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8;
   const high = fn => Object.assign(fn, { z: 8 + 195 * .7 }); A.parts = [high(r => L0.map.drawFloor(r)), high(r => L0.map.queueWalls(r)), r => L0.map.drawFloor(r), r => L0.map.queueWalls(r)].concat(cut(L0.props.filter(q => near(q, 420)), 40, (props, r) => drawProps({ props }, r)), cut(L0.things.filter(q => near(q, 420)), 12, (things, r) => drawThings({ things }, r)));
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false;
+    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
@@ -532,15 +533,14 @@ const levelScene = {
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
     const depth = o.depth || 1; ED.depth = depth; ED.stats.kills = 0;
-    h.visits = h.visits || {}; const visit = h.visits[depth] = (h.visits[depth] || 0) + 1;
-    const rec = recipe(depth, visit), L0 = buildLevel(rec);
+    const visit = OPN_counts(h, depth), rec = OPN_recipe(depth, visit), L0 = buildLevel(rec);   // (the first visits of depths 1 and 2 are chosen: 59-opening.js)
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
     h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150, { way: true });
     if (!o.round) dropIn(h, 150, { way: true });   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
-    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet)
+    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; if (rec.stage) showCard(C.title, C.sub, null, OPN.card); else showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet. The opening's two say their name alone: what is new there shows itself)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
     for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
     DWN_song(L0, !o.round); game.cam.snap = true; saveGame();
@@ -564,7 +564,7 @@ const levelScene = {
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
     // fallen one comes along), and says whom it waits for
-    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => !HLD_in(q) && !OPN_fights(q, L0) && Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
     if (down) for (const q of S) heroPrompt(q, down, null, null);
     else if (on.length && on.length === S.length) {
       L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);

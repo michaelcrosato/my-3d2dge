@@ -340,7 +340,7 @@ const UI_STATUS_GLYPH = { burn: 'flame', chill: 'flake', freeze: 'flake', shock:
 const UI_STATUS_TIP = { burn: TX('hud.status.burn'), chill: TX('hud.status.chill'), freeze: TX('hud.status.freeze'), shock: TX('hud.status.shock'), curse: TX('hud.status.curse'), poison: TX('hud.status.poison'),
   bleed: TX('hud.status.bleed'), stun: TX('hud.status.stun'), fear: TX('hud.status.fear'), slow: TX('hud.status.slow'), haste: TX('hud.status.haste'), vuln: TX('hud.status.vuln') };
 // buffs that name their own look (a legendary power's, a keystone's) and the mechanics that grant one
-const UI_BUFF_GLYPH = { overload: 'bolt', phoenix: 'flame', frenzy: 'drop', ward: 'shield', rally: 'up' }, UI_BUFF_MECH = { MKB_rush: 'bloodrush', 'mka-ward': 'wards' };
+const UI_BUFF_GLYPH = { overload: 'bolt', phoenix: 'flame', warmth: 'flame', frenzy: 'drop', ward: 'shield', rally: 'up' }, UI_BUFF_MECH = { MKB_rush: 'bloodrush', 'mka-ward': 'wards' };
 const UI_glyphCv = new Map();
 function UI_glyph(g, id, x, y, c, s = 1) {
   const G = UI_GLYPHS[id]; if (!G) return;
@@ -512,6 +512,7 @@ function HUD_vitals(g, r, h, c) {
       }
       if (kb) UI_say(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
       else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); UI_say(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
+      ART_sign(g, r, h, i, x, y, SW, touch || !I ? '' : keys[i]);   // (an art he has just read, until he has used it: 28a-arts.js)
       hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
@@ -537,7 +538,7 @@ function HUD_vitals(g, r, h, c) {
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const [skN, paN] = HUD_points(h);
     UI.chipLift = 0; let chipTop = null, more = 0;   // (how far the chip rose over the bar's target on touch, and the top of its own: the prompt and the quick lines stand over both)
-    if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
+    if (skN + paN > 0 && !ART_caps(h)) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
       // them: the menu's button; on touch the line is a chip a tap opens the panel from
       const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = I ? ctlDevice(I) : '', K = I ? keyLabel('skills', true, undefined, I) : '', Pk = I ? keyLabel('tree', true, undefined, I) : '';
       const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true, undefined, I) + ')' : '';
@@ -647,8 +648,8 @@ function HUD_world(g, r, h, c) {
 }
 /** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
  *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him, or in versus when he is back */
-function HUD_prompt(g, r, h, c) {
-    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+function HUD_prompt(g, r, h, c) {   // (none for a foe that can be had, nor for one in his hands: the key is over its head, the ring on the floor: 23-executions.js, 23b-throw.js)
+    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : !MOV.off && (h.exeCur || (h.act && h.act.unsaid)) ? null : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
     if (!show) return;
     // (a line wider than its room, a half or the part of a view beside the touch buttons, on as many rows as it needs)
@@ -946,7 +947,7 @@ function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map
       const cell = L0.cells[i], tag = map.floorTags && map.floorTags[i]; let col;
       if (cell) { if (!(floorAt(cx + 1, cy) || floorAt(cx - 1, cy) || floorAt(cx, cy + 1) || floorAt(cx, cy - 1))) continue; col = cell === 1 ? '#9a8ab8' : '#7a6a98'; }   // only walls that face a floor
       else if (tag === 'pit') continue;
-      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : '#3e3458';
+      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : tag === 'rail' ? '#8c8a98' : tag === 'gear' ? '#8a6a38' : tag === 'runner' ? '#6e2c3a' : '#3e3458';   // (a line to ride, a floor that turns, a nave's cloth: 52-layouts.js)
       px.poly(cg, [P0(cx * T16, cy * T16), P0(cx * T16 + T16, cy * T16), P0(cx * T16 + T16, cy * T16 + T16), P0(cx * T16, cy * T16 + T16)], col);
     }
     Object.assign(c, { key, v: L0.seenV, t: game.real, ox: bx0 - 2, oy: by0 - 2 });
@@ -959,7 +960,7 @@ function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map
   if (L0.exit && seenAt(L0.exit.x, L0.exit.y)) { const q = M(L0.exit.x, L0.exit.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, L0.exit.open ? '#6fd6cc' : '#8a7a9a'); }
   if (L0.waystone) { const q = M(L0.waystone.x, L0.waystone.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, '#6fd6cc'); }
   if (L0.portal) { const q = M(L0.portal.x, L0.portal.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, '#8ab4ff'); }
-  for (const t of L0.things) if (t.mapColor && !t.dead && seenAt(t.x, t.y)) { const q = M(t.x, t.y); if (inside(q)) px.dot(g, q[0], q[1], t.mapColor); }
+  for (const t of L0.things) if (t.mapColor && !t.dead && !t.hidden && seenAt(t.x, t.y)) { const q = M(t.x, t.y); if (inside(q)) px.dot(g, q[0], q[1], t.mapColor); }
   for (const m of ED.foes) { if (!m.alive || Math.hypot(m.x - h.x, m.y - h.y) > 200) continue; const q = M(m.x, m.y); if (inside(q)) px.dot(g, q[0], q[1], m.boss ? '#ff5a3a' : m.elite ? '#ffd36a' : '#d8303a'); }
   if (L0.npcs) for (const n of L0.npcs) { const q = M(n.x, n.y); if (inside(q)) px.dot(g, q[0], q[1], '#ffd36a'); }
   BUS.emit('minimap', { g, at: M, inside, big, mid: h });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)

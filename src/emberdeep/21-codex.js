@@ -1277,6 +1277,7 @@ def("characters", "codex", {
 	dodgeTime: 0.32,
 	dodgeSpeed: 245,
 	head: 32,
+	aloft: 43, // (over its mask, under the top of its halo)
 	r: 5,
 	stats(h, add) {
 		add("ember", 25);

@@ -17,11 +17,11 @@
  * world how he died goes with his numbers (netVitPack), so every screen shows the same death.
  * Private names start with HFL_. No words.
  * ============================================================================= */
-/** he is knocked down for t seconds and gets up again (knockDown, 20-hero.js: the moves on) */
-function heroKnocked(h, t) {
-  const from = h.hitA === undefined ? 0 : E.angDiff(h.facing, h.hitA), by = E.lieBy(from); let lie = by, up = null, z = 0, vz = MOV_hop(h), wall = -1; MOV.applied = true; HFL_bare(h);
+/** he is knocked down for t seconds and gets up again (knockDown, 20-hero.js: the moves on). laid ('back', 'face', 'left', 'right'): somebody has laid him there already, so: no hop */
+function heroKnocked(h, t, laid = null) {
+  const from = h.hitA === undefined ? 0 : E.angDiff(h.facing, h.hitA), by = laid || E.lieBy(from); let lie = by, up = null, z = 0, vz = laid ? 0 : MOV_hop(h), wall = -1; MOV.applied = true; HFL_bare(h);
   handsEvent('felled', Object.assign({ h }, by === 'back' ? null : { lie: by }));
-  startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: h.facing, z: 0, rig: { down: 1, lie, hurt: true, hitK: 1, hitFrom: from }, update(dt) {
+  startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: h.facing, z: 0, rig: { down: 1, lie, hurt: !laid, hitK: 1, hitFrom: from }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2); if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; }
     if (wall >= 0) wall += dt; else if (!up) { const v = Math.hypot(h.vx, h.vy), at = v > 90 && FAL_wall(h, h.vx / v, h.vy / v); if (at) { wall = 0; lie = 'seat'; h.x = at.x; h.y = at.y; h.vx = h.vy = 0; this.face = h.facing = at.ang + Math.PI; sfxBody(h, { into: 'wall', hard: .7 }); shake(2.5); P.dust(h.x + Math.cos(at.ang) * 4, h.y + Math.sin(at.ang) * 4, 12, 6, { speed: 34 }); } }
     if (this.t < t) { this.rig = wall >= 0 ? { splat: clamp(wall / Math.max(.35, t), .001, 1), hurt: false } : { down: 1, lie, hurt: z > 0, hitK: 1, hitFrom: from }; return true; }   // (in the air he flinches; down, flat)
