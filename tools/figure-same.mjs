@@ -87,9 +87,9 @@ if (isMainThread) {
   process.exit(bad ? 1 : 0);
 } else {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
-  // (what an older engine has not is not asked of it: section 11m's two words, section 30's, and an action or a blow that is new)
-  const NEW = [['mass', 'size'], ['off', 'parryBy', 'guardN', 'aimGun', 'fights', 'leanOut', 'leanUp', 'board']], has = ['mass' in O.E.Mover.prototype, !!O.E.Humanoid.offs], since = (kind, id) => !!id && !!N.E[kind][id] && !O.E[kind][id];
-  const told = E => STATES(E).filter(([, st]) => { const s = st(0); return NEW.every((w, i) => has[i] || !w.some(k => k in s)) && !since('ACTIONS', s.act) && !since('MOVES', s.attack && s.attack.spec && s.attack.spec.name); }), SN = told(N.E), SO = told(O.E);
+  // (words the other engine has not yet, a row that says the word it needs where that is a blow's, an action or a blow that is new: its figure cannot show them, so there is nothing to compare)
+  const words = E => ['mass' in E.Mover.prototype && ['mass', 'size'], E.SKINS && ['skin'], E.Humanoid.offs && ['off', 'parryBy', 'guardN', 'aimGun', 'fights', 'leanOut', 'leanUp', 'board'], Object.keys(E.AILMENTS || {}), Object.keys(E.ACTIONS || {})].flat().filter(Boolean), had = new Set(words(O.E)), since = words(N.E).filter(k => !had.has(k)), none = (kind, id) => !!id && !!N.E[kind][id] && !O.E[kind][id];
+  const fresh = s => since.some(k => k in s) || none('ACTIONS', s.act) || none('MOVES', s.attack && s.attack.spec && s.attack.spec.name), told = E => STATES(E).filter(([, st, word]) => (!word || !!O.E.ACTIONS[word] || !!O.E.MOVES[word]) && !fresh(st(0))), SN = told(N.E), SO = told(O.E);
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
@@ -134,7 +134,7 @@ if (isMainThread) {
     if (N.draws() !== O.draws()) say(`${fn}, run ${run}`, `${N.draws()} draws of Math.random here, ${O.draws()} before`);
   }
   if (part === 'whole') {
-    const moves = Object.keys(N.E.MOVES).filter(m => O.E.MOVES[m]);   // (a blow the older engine has not is this one's own)
+    const moves = Object.keys(N.E.MOVES).filter(m => O.E.MOVES[m]);   // (those both engines have)
     for (const [fn, o] of figs) {
       let P = pair(o, 21); gone = false;   // every blow whole, and cut into the next one's wind-up
       for (const m of moves) for (const [ph, n, cut] of [['wind', 8], ['active', 7], ['recover', 12, m.length % 3]]) for (let i = 0; i < n - (cut || 0) * 3 && !gone; i++) step(P, 1 / 60, i, () => ({ attack: N.E.move(m, i / (n - 1), ph) }), () => ({ attack: O.E.move(m, i / (n - 1), ph) }), { facing: 1 }, `${fn}, ${m}, ${ph} ${i}`);
@@ -151,8 +151,8 @@ if (isMainThread) {
       }
     }
     for (const name of Object.keys(N.E.ACTIONS).filter(n => O.E.ACTIONS[n])) for (const [fn, o] of figs.slice(0, 3)) {   // the engine's own actions, in the states they give (one engine's, to both)
-      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 }, at: [9, 0, 14], out: [-1, 0] }); gone = false;   // (at, out: the door a knock is on)
-      for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && name === 'takedown') step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, taken down, step ${i}`); if (!on && i > 90) break; }
+      const P = pair(o, 31), V = pair(o, 32), b = { x: 0, y: 0, z: name === 'hopDown' ? 40 : 0, r: 5, facing: 0 }, v = { x: 12, y: 0, z: 0, r: 5, facing: 0 }, A1 = new N.E.Action(name, { body: b, other: v, and: { x: 12, y: 14, z: 0, r: 5, facing: 0 }, to: name === 'climbUp' ? { x: 14, y: 0, z: 40, facing: 0, edge: [8, 0] } : { x: 30, y: 0, z: 0 }, at: [9, 0, 14], out: [-1, 0] }); gone = false; if (fresh(A1.rigState())) continue;   // (at, out: the door a knock is on)
+      for (let i = 0; i < 200 && !gone; i++) { const on = A1.update(1 / 60), st = A1.rigState(), vs = A1.otherState(); step(P, 1 / 60, i, () => st, () => st, {}, `${fn}, E.ACTIONS.${name}, step ${i}`); if (!gone && Object.keys(vs).length > 5) step(V, 1 / 60, i, () => vs, () => vs, {}, `${fn}, whom ${name} is done to, step ${i}`); if (!on && i > 90) break; }
     }
     const rows = ['..........................', '....aa......T....~~~~.....', '....aa......T....~~~~.....', '.....................T....', '..bb........cccc..........', '..bb........cccc......a...', '..........................'];
     const map = new N.E.TileMap({ rows, legend: { '.': 0, a: { h: 14 }, b: { h: 30 }, c: { h: 48 }, T: { h: 70 }, '~': { floor: 'water', blocked: true } } });
@@ -179,7 +179,8 @@ if (isMainThread) {
           m.aimAt = at; if (ev < (run % 4 === 0 ? .02 : .006)) m.sit(seats[q < .7 ? 0 : 1]); else if (ev < .024) m.stand(); else if (ev < .034) m.knock({ x: m.x + Math.cos(k * TAU) * 10, y: m.y + Math.sin(k * TAU) * 10 }, { weight: q }); else if (ev < .044) m.play(['wave', 'drink', 'point', 'examine', 'read'][k * 5 | 0]); else if (ev < .05) m.holding ? m.toss() : m.take(box, 60); else if (ev < .054) m.dodge(k * TAU); if (m.inHazard) m.respawn();
           m.update(dt, map, { ...c, move: c.move.slice(), jumpPressed: jump, divePressed: dive });
         }
-        steps++; const [A1, B1] = W.map(({ m }) => told(m)), [A2, B2] = W.map(({ m }) => m.rigState({ gait: true, frame: run % 2 === 0 })), d = apart(A1, B1).concat(apart(A2, B2).map(t => 'the word ' + t)); if (d.length) say(where(i), d.slice(0, 5).join('; '));
+        // (a field the older engine has not, and that says false, is nothing said: a rule's own cue, switched off)
+        steps++; const [A1, B1] = W.map(({ m }) => told(m)), [A2, B2] = W.map(({ m }) => m.rigState({ gait: true, frame: run % 2 === 0 })), d = apart(Object.fromEntries(Object.entries(A1).filter(([k, v]) => v !== false || k in B1)), B1).concat(apart(A2, B2).map(t => 'the word ' + t)); if (d.length) say(where(i), d.slice(0, 5).join('; '));
       }
       if (N.draws() !== O.draws()) { say(where('the last'), N.draws() + ' draws of Math.random here, ' + O.draws() + ' before'); break; }
     }
