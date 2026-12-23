@@ -1439,7 +1439,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **Whose an effect is.** A hero's own action is made by every copy for itself: his cast travels (skill, aim, rank, rune, reach) and each copy runs the skill's own code on his body (`netSayCast`, `netCast`);
   so a skill needs nothing for this, as long as what it makes comes of its `ctx`, its hero and the aim.
   Everything else is the host's: an effect a monster, a thing, a mechanic, a power or any BUS listener makes travels as its maker's name and arguments and is made again on each copy, with no hit in it (`netMaker`).
-- **What new content files**, from its own part, with `netFile` (17-hands.js: `netFile({ things: { TRS_chest: {...} } })` is an entry of `NET_THING`, and so on) (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone):
+- **What new content files**, from its own part, with `netFile` (17-hands.js: `netFile({ things: { TRS_chest: {...} } })` is an entry of `NET_THING`, and so on) (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone);
+  and a field each copy moves by itself for its picture (a plank's sag, a lid's swing) under `local`: `--purity` names one that is neither the host's nor filed so, and main runs it after each merge:
 
   | New | File |
   |---|---|
