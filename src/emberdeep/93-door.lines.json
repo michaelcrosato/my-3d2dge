@@ -1,8 +1,10 @@
 {
   "lines": {
-    "door.coming": "The playground is on its way"
+    "door.coming": "The playground is on its way",
+    "door.offline": "Offline: the playground can't open now"
   },
   "notes": {
-    "door.coming": "Alone on a dark screen under the game's name, over a moving bar, while the Playground (the Gallery's yard and side course, where every move can be tried) is being loaded: a moment on most devices, some seconds on a slow connection."
+    "door.coming": "Alone on a dark screen under the game's name, over a moving bar, while the Playground (the Gallery's yard and side course, where every move can be tried) is being loaded: a moment on most devices, some seconds on a slow connection.",
+    "door.offline": "A notice over the Gallery for three seconds, in capitals: the player chose the Playground with no internet connection, and it has to be loaded first. Everything else goes on as it was."
   }
 }

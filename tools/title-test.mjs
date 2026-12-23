@@ -10,7 +10,7 @@
 //                    made-up engine, shed() leaves out what it may and keeps what it must
 //   6. the door      in Chromium, from a disk and from a server that answers as 52in1's games' host does: Gallery > Playground by the keys, what is on its way said meanwhile, the same address asked for again and nothing of
 //                    the file sent twice; he is the hero that was chosen, and walks; the settings and the ?query along; Esc, the Gallery and the title from there with no load; NEW GAME there; the browser's Back (the Gallery, at the
-//                    place he went in from) and Forward
+//                    place he went in from) and Forward; by a finger too, and back in full screen if he was
 //   7. the addresses #playground and what may follow it, the list's own (?play=emberdeep#playground/...), the page's name (?play=playground), the retired ?play=moves: each at its place, with no error
 //   8. a session, a round   recorded from the root it has the whole page, goes in and comes out in one session, and replays (tools/replay.mjs); opened by 52in1 for a round the file is its home whatever the address says
 // Usage: node tools/title-test.mjs [--only 1,6] [--file another play file]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure. What it writes is in check-output/title-test/
@@ -33,7 +33,7 @@ const at0 = resolve(args.includes('--file') ? args[args.indexOf('--file') + 1] :
 const failures = [], check = (ok, good, bad) => { console.log((ok ? '  ok   ' : '  FAIL ') + (ok ? good : bad || good)); if (!ok) failures.push(bad || good); }, settle = () => new Promise(r => setImmediate(r));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 /** a fresh page (its own storage), its errors kept */
-async function tab(o = {}) { const ctx = await browser.newContext({ viewport: { width: 1000, height: 600 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).split('\n')[0])); if (o.init) await page.addInitScript(o.init); return { page, errors, close: () => ctx.close() }; }
+async function tab(o = {}) { const ctx = await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 600 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).split('\n')[0])); if (o.init) await page.addInitScript(o.init); return { page, errors, close: () => ctx.close() }; }
 const at = (page, mode) => page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.game.time > .2 && !__ed.game._fade, mode, { timeout: 60000 }).then(() => true, () => false);
 const whole = page => page.evaluate(() => typeof __ed.PG.state === 'function'), says = page => page.evaluate(() => ({ at: location.search + location.hash, mode: __ed.ED.mode, reel: __ed.GAL.reels[__ed.GAL.reel], item: __ed.GAL.cur, pg: __ed.PG.state ? __ed.PG.state() : null }));
 
@@ -126,6 +126,7 @@ if (on(6)) for (const [where, base] of [['from the file', FILE], ['from a server
   const { page, errors, close } = await tab(), key = async (k, ms = 150) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
   await page.goto(base + '?view=threequarter&mark=1'); check(await at(page, 'title') && !(await whole(page)) && !(await page.evaluate(() => [...document.scripts].some(s => /pgBoulder/.test(s.textContent)))), 'the title, on a page without the playground');
   await page.evaluate(() => { __ed.selectCharacter('codex'); __ed.OPT.numbers = false; My3D2dge.store.set('ed:opt', __ed.OPT); __ed.game.go('gallery', { reel: 'playground', item: 'yard' }); }); await at(page, 'gallery');
+  if (base.startsWith('http')) { await page.context().setOffline(true); await key('Enter', 900); const s = await page.evaluate(() => [__ed.ED.mode, (__ed.game.shownNote || {}).text, location.hash]); await page.context().setOffline(false); await page.waitForTimeout(100); check(s[0] === 'gallery' && /PLAYGROUND/.test(s[1]) && !s[2], `with no connection he stays in the Gallery, and is told ("${s[1]}")`, 'offline: ' + JSON.stringify(s)); }
   let let_ = null; asked.length = 0; if (base.startsWith('http')) hold = { at: html.indexOf('<script type="text/plain" data-part='), go: new Promise(r => { let_ = r; }) };   // (the file held back after the root's own part: what stands there meanwhile is what a slow line shows)
   await page.evaluate(() => { window.__mark = 1; }); await key('Enter');
   if (hold) { const read = () => page.evaluate(() => ({ old: !!window.__mark, says: (document.querySelector('#e3-boot span') || {}).textContent, seen: !!(document.getElementById('e3-boot') || { getClientRects: () => [] }).getClientRects().length })).catch(() => null), want = 'The playground is on its way'; let door = false, root = false; for (let i = 0; i < 200 && !root; i++) { const s = await read(); if (s && s.says === want && s.seen) { if (s.old) door = true; else root = true; } await page.waitForTimeout(25); } check(root, `while it comes, the screen says so ("${want}"): ${door ? 'the Gallery\'s page, then ' : ''}the file\'s first paint`, 'on a slow line nothing said that the playground is on its way'); let_(); hold = null; }
@@ -139,6 +140,15 @@ if (on(6)) for (const [where, base] of [['from the file', FILE], ['from a server
   await page.goBack().catch(() => {}); await page.waitForFunction(() => !window.__mark, null, { timeout: 60000 }).catch(() => {}); const b = await at(page, 'gallery') && await says(page); check(b && !b.pg && b.reel === 'playground' && b.item === 'yard' && b.at === '?view=threequarter&mark=1#gallery/playground/yard', 'the browser\'s Back: the home again, in the Gallery, at the place he went in from', 'Back: ' + JSON.stringify(b));
   await page.goForward().catch(() => {}); await page.waitForFunction(() => window.__ed && __ed.PG.state, null, { timeout: 60000 }).catch(() => {}); check(await at(page, 'playground'), 'and Forward: the playground');
   check(!errors.length, 'no page error on the way', errors.slice(0, 3).join(' | ')); await close();
+}
+
+if (on(6)) {
+  console.log('6. the door, by a finger, in full screen');
+  const { page, errors, close } = await tab({ phone: true }), full = () => page.evaluate(() => !!document.fullscreenElement), tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); }, bar = async word => { const p = await page.evaluate(w => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === w && b.getClientRects().length), r = b && b.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }, word); if (p) await tap(...p); return !!p; };
+  await page.goto(FILE); await at(page, 'title'); await page.evaluate(() => { addEventListener('pointerup', () => My3D2dge.current.fullscreen.enter(true), { once: true }); }); await tap(20, 200); const f0 = await full();   // (as the title's own rows do on a phone, whichever is tapped)
+  await page.evaluate(() => __ed.game.go('gallery', { reel: 'playground' })); await at(page, 'gallery'); await page.waitForTimeout(400); const pressed = await bar('Play'), inside = await at(page, 'playground'), f1 = await full(); await tap(300, 300); const f2 = await full();
+  check(f0 && pressed && inside && !f1 && f2, 'the bar\'s Play opens the yard; a page\'s end leaves full screen, and his first touch there is full screen again', 'by a finger: ' + JSON.stringify({ f0, pressed, inside, f1, f2 }));
+  await page.evaluate(() => document.exitFullscreen()); await page.reload(); await at(page, 'playground'); await tap(300, 300); check(!(await full()) && !errors.length, 'and once: he leaves it, loads the page again, and a touch is only a touch', 'full screen came back unasked ' + errors.slice(0, 2)); await close();
 }
 
 if (on(7)) {
