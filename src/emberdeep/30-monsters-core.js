@@ -385,7 +385,7 @@ function animFoe(m, dt) {
   if (m.st.freeze) { if (m.act && m.rig && vis) { const w = foeWears(m); m.rig.downW = approach(m.rig.downW || 0, w.down || 0, dt * 6); m.rig.update(0, w); } return; }
   if (m.rig) {
     if (!vis) return;
-    const a = m.act, falls = FAL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once fewer: 30-foe-falls.js. Who rests, every fourth, and asleep every eighth: 33a-at-rest.js)
+    const a = m.act, falls = FAL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once fewer: 30-foe-falls.js. Who rests, a good deal fewer: 33a-at-rest.js)
     dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || RST_thins(m) || 2))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
