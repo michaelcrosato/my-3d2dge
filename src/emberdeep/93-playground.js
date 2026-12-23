@@ -1714,9 +1714,11 @@ const YARD_TYPES = {
   71: { h: 12, slope: 'e', top: '#a8875c', side: '#73552f', face: 'plank', slide: false }, 72: { h: 16, top: '#d0b45c', side: '#a88a3c', face: 'straw' },   // (its ramp, one cell, rising to it from the west; and the low wall of straw behind the marks)
   // the farm (80 to 89; its letter ;)
   // the fair (90 to 99; its letters + / ")
-  90: { h: 12, top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards' }, 91: { h: 12, slope: 'e', top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards', slide: false }   // the stage, its front painted red, and its ramp, one cell, rising to it from the west
+  90: { h: 12, top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards' }, 91: { h: 12, slope: 'e', top: '#b98f5c', side: '#8f3038', face: 'plank', roof: 'pgBoards', slide: false },   // the stage, its front painted red, and its ramp, one cell, rising to it from the west
   // the row (100 to 109; its letter %)
   // the ring (110 to 119; its letter *)
+  // the works (130 to 139; its letters _ ! & ( :)
+  130: { h: 14, top: '#9a9286', side: '#6a6258', face: 'stone' }, 131: { h: 44, top: '#6e6a72', side: '#57525c', face: 'stone' }, 132: { h: 10, top: '#9a9286', side: '#6a6258', face: 'stone' }   // the dam of its pond; the vault; the wall its hens' gate is in
   // (the south side's end)
 };
 const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B: 10, R: 11, W: 12, 4: 13, 5: 14, 6: 15, 7: 16, 8: 17, e: 18, E: 19, M: 20, D: 21, d: 22, p: 23, q: 24, r: 25, s: 26, S: 27, A: 28, u: 29, v: 30, w: 31, l: 32, I: 33, a: 34, c: 35, f: 36, h: 37, J: 38, j: 39, K: 40, n: 41, N: 42, O: 43, x: 44, Y: 45, 0: 46, i: { floor: 'ice' }, m: { floor: 'mud' }, o: { floor: 'oil' }, P: { floor: 'paved' }, '^': { floor: 'hot' }, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, g: { floor: 'tall' }, '>': { floor: 'belt' }, '=': { floor: 'lane' }, '@': 'hero',
@@ -1733,8 +1735,10 @@ const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B:
   // the row
   '%': { floor: 'slabs' },
   // the ring
-  '*': { floor: 'arena' }
-  // (the south side's end. Letters nobody has yet: G Q Z ! $ & ' ( ) : < ? [ ] _ ` { | })
+  '*': { floor: 'arena' },
+  // the works
+  _: { floor: 'setts' }, '!': 130, '&': 131, '(': 132, ':': { floor: 'race' }
+  // (the south side's end. Letters nobody has yet: G Q Z $ ' ) < ? [ ] ` { | })
 };
 const SHALLOW = { base: '#58aee0', dark: '#4a9fd6', light: '#d8f6ff' };   // the shallows' water: paler than the deep
 // the yard's floors by their tag, each a colour by the point; a tag that has none, and no tag, is grass (the map's floorTex)
@@ -1753,7 +1757,9 @@ const YARD_FLOORS = { deep: (x, y) => E.tex.water(x, y), water: (x, y) => E.tex.
   // the row
   slabs: (x, y) => rowFloor(x, y),
   // the ring
-  arena: (x, y) => ringFloor(x, y)
+  arena: (x, y) => ringFloor(x, y),
+  // the works
+  setts: (x, y) => worksFloor(x, y), race: (x, y) => raceFloor(x, y)
   // (the south side's end)
 };
 const LANE_DIRT = { base: '#a98a5c', dark: '#8f7349', light: '#c4a878' }, COBBLES = { stones: ['#8d8778', '#989282', '#837d6f'], mortar: '#6a6558', hi: '#a8a292', lo: '#746e61', speck: '#79735f' }, TRACK = { base: '#8f7a5a', dark: '#776448', light: '#a8926e' };   // the south side's floors
@@ -4018,7 +4024,7 @@ function beastStep(b, dt, still) {
   const S = stroking(); if (S && S.other === b) { b.P = { to: null, say: {} }; b.vx = b.vy = b.v = 0; b.does = null; return; }
   if (!b.onGround) { b.gravity = b.rig.K.birds && b.vz < 0 ? 150 : 700; b.update(dt, map); if (b.landed) { b.gravity = 700; if (b.thrown || b.tossed) { b.thrown = null; b.tossed = false; scare(b, m, 1); } } b.P = { to: null, say: b.rig.K.birds ? { flap: 1 } : {}, look: null }; return; }
   if (b.thrown) b.thrown = null; const P = b.P = beastPlan(b, dt, still), dx = P.to ? P.to[0] - b.x : 0, dy = P.to ? P.to[1] - b.y : 0, d = Math.hypot(dx, dy), go = P.to && d > (P.near || 2) ? Math.min(P.v, d * 5 + 3) : 0;
-  b.v = E.approach(b.v, go, dt * (go > b.v ? 190 : 330)); if (go) { const a = wayRound(b, Math.atan2(dy, dx), dt), turn = E.angDiff(b.facing, a); b.facing = E.approachAng(b.facing, a, dt * (b.rig.K.birds ? 13 : K.big ? 3.4 : 8)); b.v *= Math.max(.25, 1 - Math.abs(turn) * .5 * Math.min(1, dt * 9)); } else if (P.face !== undefined && b.v < 4) b.facing = E.approachAng(b.facing, P.face, dt * (K.big ? 2.6 : 6));
+  b.v = E.approach(b.v, go, dt * (go > b.v ? 190 : 330)); if (go) { const a = P.straight ? Math.atan2(dy, dx) : wayRound(b, Math.atan2(dy, dx), dt), turn = E.angDiff(b.facing, a); b.facing = E.approachAng(b.facing, a, dt * (b.rig.K.birds ? 13 : K.big ? 3.4 : 8)); b.v *= Math.max(.25, 1 - Math.abs(turn) * .5 * Math.min(1, dt * 9)); } else if (P.face !== undefined && b.v < 4) b.facing = E.approachAng(b.facing, P.face, dt * (K.big ? 2.6 : 6));
   b.vx = Math.cos(b.facing) * b.v; b.vy = Math.sin(b.facing) * b.v; if (b.v > .01 || b.riding) b.update(dt, map); else { b.vx = b.vy = 0; }
   if (b.does === 'stroll' && b.to && Math.hypot(b.to[0] - b.x, b.to[1] - b.y) < 4) b.left = 0;
   // who stands in his way: a big one keeps its place and he goes round it, a small one is put aside
@@ -5637,6 +5643,369 @@ station('ring', 'shieldman', { sign: [PIT.x + 30, PIT.y - 24, 50, 4 * T], spot: 
 station('ring', 'straw_fire', { step(dt) { strawFire(dt); }, reset() { for (const S of ring.straw) if (S.fire > 0) S.fire = BURN.secs + BURN.bare; }, busy: () => ring.straw.some(S => S.fire > 0), info: () => ({ alight: ring.straw.filter(S => S.fire > 0 && S.fire < BURN.secs).length, burnt: ring.burnt || 0 }) });
 LEANT.push(() => (foe && !foeDown() ? [foe] : []), () => ring.straw);
 // ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
+
+/* ---- A8, heavy things: the works (the engine's section 34) ---- */
+/* THE WORKS  the ground south of the row (MILL): one of each thing that pushes back, and each of them is for something. The use button held is his strength (heavy): he works a thing for as long as it is down, and lets go with it.
+ *     the ram's door       held shut with his back to it: five blows, and the ram has had enough (RAM). Let go too soon, he has a ram behind him
+ *     the hens' gate       borne up over his head till they are all through under it: out to the corn, and, that eaten, home again (PENS)
+ *     the pillar           rocked till it goes over onto a plate, and the plate opens the vault behind it (VAULT). Something else lies in it each time
+ *     the chain            hauled down hand over hand it lifts the sluice: the water runs, the wheel turns, the hammer beats. It runs back as he lets go, and the mill runs down
+ *     the windlass         a bucket out of the well, and in it whatever there was (WELL)
+ *     the great wheel      winds a block up a frame. Let go of, the block falls, and drives its pile the deeper the higher it hung (DRIVER)
+ *     the capstan          walked round by a bar, Wat at another: up goes the bell, and at the top it rings (BELL)
+ *     the table            thrown over, he is down behind it, and just in time: the corks fly (CORKS)
+ *     the cart             by its shafts under the chute, and tipped at the furnace (FORGE): three loads, and Hob has something to beat
+ *     boulder and cask     let go down the alley at nine skittles. Pip sets them up again (ALLEY9)
+ *     the rope             against Nell, over the mire (TUG): his weight on it at each of her pulls, or he goes into it on his face
+ * WHO WORKS HERE  Hob at the furnace, Wat at the capstan, Nell at the rope, Pip at the alley (mate: a figure, where he stands, what he is at: job). They look up as he comes by.
+ * HIS HANDS  works.at is the thing he has hold of. usable has the things he could work from where he is (the engine's within), the press begins it and after() goes on with it (mover.operate, at every step the button is down).
+ *   Codex and Dan have what a body of theirs can lean on (P.any): the pillar, the boulder, the cask, the cart, the capstan and the door. What each of them looks like at it: 24b-feelings.js */
+const SETTS = { stones: ['#77716b', '#817b75', '#6d6762'], mortar: '#4e4a47', hi: '#948e87', lo: '#5a5551', speck: '#645f5a' }, RACE = { r: 110, c0: 31, c1: 37 };
+/** the floor of the works: setts, swept clean where people go and black with coal by the chute and the furnace; and the bed of the race */
+function worksFloor(x, y) {
+  const K = MILL, e = Math.min(x - K.c0 * T, (K.c1 + 1) * T - x, y - K.r0 * T, (K.r1 + 1) * T - y), n = E.noise2(x * .11 + 7, y * .11); if (e < 2 + 5 * n) return E.tex.dirt(x, y, LANE_DIRT); const soot = Math.min(Math.hypot(x - FORGE.chute[0], y - FORGE.chute[1]), Math.hypot(x - FORGE.x, y - FORGE.y));
+  if (soot < 34 + 22 * n && E.hash2(Math.floor(x / 2), Math.floor(y / 2)) > .35 + soot / 60) return E.hex('#3a3634'); return E.tex.flagstone(x, y, SETTS, 8);
+}
+const raceFloor = (x, y) => { const k = E.hash2(Math.floor(x / 3), Math.floor(y / 3)); return E.hex(k > .8 ? '#6a7470' : k > .3 ? '#56605c' : '#48524e'); };
+let works = null;
+/** a heavy thing of the works, worked by the use button held. id: the engine's fixture; P: id: its prompt's line, or () => that; word: the button's; when(): false where there is nothing to do with it now; any: Codex and Dan can too; o: map.fixture's own */
+function heavy(id, x, y, P, o) { const t = map.fixture(id, x, y, 0, o); t.solid.unseen = true; t.P = P; works.things.push(t); useHow.set(t, { kind: 'fixture', range: 44, arc: Math.PI, id: P.id, word: P.word || 'pull' }); return t; }
+/** what is heard of one as it is worked: a ratchet, links, stone on stone, by how far it has gone since the last; and what it does to the ground as it comes down */
+function heavyHeard(t, dt) {
+  const w = t.way, n = w === 'haul' ? t.out / 7 : w === 'winch' ? t.turn * 5 : w === 'capstan' ? t.turn / .5 : w === 'cart' || w === 'trundle' ? t.spun / 1.2 : w === 'topple' ? t.lean * 6 : 0, was = t.nth === undefined ? n : t.nth; t.nth = n;
+  if (Math.floor(n) !== Math.floor(was)) { const back = n < was, v = Math.abs(n - was) / Math.max(dt, .001), name = w === 'haul' ? 'hnd_chain' : w === 'winch' ? (back ? 'hnd_windlass_back' : 'hnd_crank') : w === 'capstan' ? 'hnd_lever' : w === 'cart' ? 'hnd_cart' : w === 'trundle' ? 'hnd_roll' : 'hnd_stone_grind'; if (!(back && w === 'topple')) beastHeard(name, t, w === 'trundle' ? Math.min(1.2, .3 + v * .12) : .8, w === 'winch' && !back ? .85 + .4 * t.at : w === 'capstan' ? .7 : 1); }
+  const falls = w === 'topple' && t.gone !== undefined && t.goneWas === undefined; t.goneWas = t.gone; if (falls) beastHeard('hnd_pillar_go', t, 1.2);
+  if (t.P.fell) { const big = w === 'topple' ? 6 : w === 'bear' ? 3 : 2; game.shake(big * E.clamp(1.3 - Math.hypot(t.x - mover.x, t.y - mover.y) / 220, 0, 1)); beastHeard({ topple: 'hnd_pillar_land', bear: 'hnd_gate_land', upend: 'hnd_burst_wood', winch: 'hnd_gate_land' }[w] || 'bump', t, 1.2); const L = w === 'topple' ? [8, 17, 26, 35, 44] : [-12, 0, 12], a = w === 'topple' ? t.dir : t.facing + Math.PI / 2; for (const l of L) game.particles.dust(t.x + Math.cos(a) * l, t.y + Math.sin(a) * l, 1, w === 'topple' ? 7 : 3, { speed: 40 }); }
+  if (t.P.bumped) { beastHeard('hnd_body_stone', t, Math.min(1.2, t.P.bumped / 60)); game.shake(Math.min(3, t.P.bumped / 40)); }
+}
+/** somebody of the works: how he looks, where he stands and faces, and his job(p, dt): { to: [x, y, way], v, does: a gesture of the engine's, look, work: an action of his own that has him } */
+function mate(id, look, [x, y, way], job) { const k = look.size || 1, p = { id, x, y, z: 0, r: 4.5 * k, h: 32 * k, step: 3, vx: 0, vy: 0, facing: way, home: [x, y, way], rig: new E.Humanoid(Object.assign({ seed: 900 + works.hands.length * 7 }, look)), act: null, work: null, side: 0, sideT: 0, job, n: 0 }; works.hands.push(p); matePose(p, 0); return p; }
+function mateStep(p, dt, still) {
+  const P = (!still && p.job(p, dt)) || {}, to = P.to || p.home, dx = to[0] - p.x, dy = to[1] - p.y, d = Math.hypot(dx, dy), near = Math.hypot(mover.x - p.x, mover.y - p.y); p.look = P.look === undefined ? (near < 60 && !still ? mover : null) : P.look; if (p.work) { p.vx = p.vy = 0; return; }
+  if (d > (p.going ? 1.5 : 5)) { p.going = true; if (p.act) { p.act.cancel(); p.act = null; } const a = wayRound(p, Math.atan2(dy, dx), dt), v = Math.min(P.v || 44, d * 6 + 6); p.facing = E.approachAng(p.facing, a, dt * 9); p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.x += p.vx * dt; p.y += p.vy * dt; map.collide(p); return; }
+  p.going = false; p.vx = p.vy = 0; const way = to[2] === undefined || to[2] === null ? (near < 80 ? Math.atan2(mover.y - p.y, mover.x - p.x) : p.home[2]) : to[2]; p.facing = E.approachAng(p.facing, way, dt * 5);
+  if (P.does && (!p.act || p.act.name !== P.does)) { if (p.act) p.act.cancel(); p.act = new E.Action(P.does, { body: p, loop: P.once ? false : undefined }); } else if (!P.does && p.act) { p.act.finish(); }
+}
+function matePose(p, dt) {
+  const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look) st.lookAt = p.look; Object.assign(st, p.wears);
+  if (p.work) { if (p.stick) p.work.stick = p.stick; if (p.work.update(dt)) { p.rig.update(dt, p.work.rigState(st)); return; } p.work = null; }
+  if (p.act) { if (p.act.update(dt)) { p.rig.update(dt, p.act.rigState(st)); return; } p.act = null; } p.rig.update(dt, st);
+}
+const mateDraw = (r, p) => { if (!r.visible(p.x, p.y, 0, 24, 20, 40)) return; r.shadow(p.x, p.y, 5 * (p.rig.o.size || 1), .4); r.actor(p.x, p.y, p.z, (g, x, y) => p.rig.draw(g, x, y, E.charView(r.view)), { h: p.h }); };
+const WORKER = (cloth, hair, o) => LOOKS('shirt', 'short', 'short', Object.assign({ skin: '#d8a47c', hair, cloth, pants: '#4a4038', belt: '#2a2018', boot: '#2e221a' }, o && o.colors), (({ colors, ...q }) => q)(o || {}));
+newGround('works', MILL, {
+  rows(fill) {
+    const K = MILL; fill(K.c0, K.r0, K.c1, K.r1, '_'); fill(36, 104, 41, 107, '~'); fill(35, 104, 35, 108, '!'); fill(36, 108, 41, 108, '!'); fill(37, 109, 37, 109, ':'); fill(RACE.c0, RACE.r, RACE.c1, RACE.r, ':'); fill(28, 104, 31, 105, '&'); fill(11, 107, 13, 107, '('); fill(16, 107, 18, 107, '(');   // the setts; the pond, its dam and the race; the vault; the wall the hens' gate is in
+    fill(4, 120, 15, 122, 'F'); fill(TUG.c0, TUG.r0, TUG.c1, TUG.r1, 'm');   // the alley's boards; the mire
+  },
+  enter() { works = { things: [], hands: [], at: null }; for (const [id, x, y] of [['lamppost', 352, 1690], ['lamppost', 416, 1690], ['barrel', 330, 1684], ['crate', 44, 1812], ['barrel', 60, 1808]]) map.solid(id, x, y, 0); },
+  step(dt, I) { for (const t of works.things) { const P = t.P, was = P.late; P.late = null; t.update(dt); P.fell = !!(t.fell || (was && was.fell)); P.bumped = t.bumped || (was && was.bumped) || 0; heavyHeard(t, dt); } for (const p of works.hands) mateStep(p, dt, false); },
+  after(dt, I) {
+    for (const t of works.things) if (!t.P.fell && !t.P.bumped && (t.fell || t.bumped)) t.P.late = { fell: t.fell, bumped: t.bumped };   // (a cue is one step long, and his hands' step is after this ground's: kept for its next)
+    const m = mover, t = works.at; if (t) { if (!I.down('interact') || m.seated || !(t.P.goes ? t.P.goes(dt) : m.operate(t))) works.at = null; else { m.idle = 0; m.fidget = null; if (!t.P.told && t.P.say) { t.P.told = true; say(W('say.' + t.P.say)); } } } else for (const q of works.things) q.P.told = false;
+    for (const p of works.hands) { matePose(p, dt); if (!p.work) m.bump(p); }
+  },
+  still(dt) { for (const t of works.things) t.update(dt); for (const p of works.hands) { mateStep(p, dt, true); matePose(p, dt); } },
+  usable(out, free) { const m = mover, any = !free && !person(yrig) && bladeFree() && !blade.busy; if (free || any) for (const t of works.things) if ((free || t.P.any) && Math.hypot(t.x - m.x, t.y - m.y) < 60 * Math.max(1, m.size || 1) && !(t.P.when && !t.P.when()) && (t.P.reach ? t.P.reach(m) : t.within(m))) out.push(t); },
+  use(t) { if (!works.things.includes(t)) return false; if (blade.busy) blade.cancel(); gestQuit(); gest = null; if (t.P.once && t.P.once()) return true; if (t.P.at && !t.P.near(mover)) { goDo(t.P.at, t.P.near, () => { works.at = t; }); return true; } works.at = t; if (!(t.P.goes ? t.P.goes(0) : mover.operate(t))) { works.at = null; sfx('bump'); } return true; },
+  people: () => works.hands, notice: () => works.hands,
+  state: () => (works.at ? { sheathe: true } : null),
+  draw(r) { for (const t of works.things) if (r.visible(t.x, t.y, t.z, 50, 40, 60)) { if (t.P.draw) t.P.draw(r, t); else t.draw(r); } for (const p of works.hands) mateDraw(r, p); },
+  info: () => ({ at: works.at ? works.at.solid.shape : null, things: works.things.map(t => ({ id: t.solid.shape, x: t.x, y: t.y, z: t.z, at: t.at, on: t.on })), hands: works.hands.map(p => ({ id: p.id, x: p.x, y: p.y, work: p.work ? p.work.name : null, does: p.act ? p.act.name : null })) })
+});
+gate('works', 'works', C(23.5), 1674);
+// ---- the ram's door: its latch is gone, and he wants out
+const RAM = { x0: 48, y0: 1688, x1: 128, y1: 1776, x: 88, y: 1776, blows: 5 };
+RANGES.rampen = [62, 1702, 114, 1760]; RANGES.mild = [44, 1796, 150, 1816];
+MANNERS.ram = { r: 6.5, h: 16, go: [15, 40, 124], shy: 0, eats: ['hay', 'apple', 'oats', 'turnip'], says: 'pg_baa', every: 11, high: .66, idle: [['graze', 5, 3, 7], ['stroll', 3, 1.5, 3], ['alert', 1, 1, 2], ['lie', 1, 6, 12]] };
+E.BEASTS.pgRam = Object.assign({}, E.BEASTS.sheep, { size: 1.24, legs: 1.05, big: 1.15 });
+/** the ram's horns, over the engine's sheep: from its brow back, down, and forward again round its ears */
+const ramHorns = { over(g, S, b) {
+  const J = b.J, h = J.head, m = J.mouth, V = E.V3, F = V.norm(V.sub(m, h)), R = V.norm([F[1], -F[0], .0001]), U = V.norm([R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]]), up = U[2] < 0 ? -1 : 1, z = b.rig ? 1 : 1, P = (a, s, u) => S([0, 1, 2].map(i => h[i] + F[i] * a + R[i] * s + U[i] * up * u));
+  const side = d => Array.from({ length: 8 }, (_, i) => { const a = -.5 + i * .74, l = 3.1 - i * .16; return P(-1.7 + Math.sin(a) * l * .95, d * (1.7 + i * .28), 1.1 + Math.cos(a) * l); }), L = [side(1), side(-1)].sort((p, q) => (p[3][2] || 0) - (q[3][2] || 0)); for (const Q of L) for (const [c, w, o] of [['#4a3a28', 4, 0], ['#b89a68', 3, 0], ['#e8d4a4', 1, -1]]) for (let i = 1; i < 8; i++) px.line(g, Q[i - 1][0], Q[i - 1][1] + o, Q[i][0], Q[i][1] + o, c, Math.max(1, Math.round(w * (1 - i * .08) * z)));
+} };
+station('works', 'ram', { sign: [RAM.x + 26, RAM.y + 8, 40, 3 * T], spot: [RAM.x, RAM.y + 34, 0, -Math.PI / 2], howto: 2,
+  enter() {
+    const K = RAM, run = (x, a, b) => map.solid('pgFence', x, (a + b) / 2, 0, { params: { n: Math.round((b - a) / T) }, facing: 0 }), row = (y, a, b) => map.solid('pgFence', (a + b) / 2, y, 0, { params: { n: Math.round((b - a) / T) } }); run(K.x0, K.y0, K.y1); run(K.x1, K.y0, K.y1); row(K.y0, K.x0, K.x1); row(K.y1, K.x0, K.x - 8); row(K.y1, K.x + 8, K.x1);
+    for (const d of [-1, 1]) map.solid('pgJamb', K.x + d * 11, K.y, 0); this.door = map.fixture('door', K.x - 8, K.y, 0, { facing: Math.PI / 2 }); map.solid('pgBale', 58, 1700, 0, { facing: .3 }); Object.assign(this, { st: 'calm', t: 0, blows: 0, held: 0, out: 0 });
+    const S = this, b = this.b = newBeast('thunder', 'ram', { kind: 'pgRam', coat: 'pale', draw: ramHorns }, [92, 1724], { range: 'rampen', facing: 1.2 }); b.lead = (b, dt) => S.mind(b, dt); useHow.set(b, beastHow(b));
+    const at = { way: 'door', x: K.x, y: K.y + 8, z: 0, at: 0, on: false, solid: { shape: 'door' }, update() { }, draw() { }, P: { id: 'hold_shut', word: 'hold', any: true, once: () => { if (S.st !== 'beaten') return false; if (S.t > 1.6) S.lets(); return true; }, reach: m => S.st !== 'out' && S.st !== 'home' && S.st !== 'mild' && S.st !== 'comes' && !S.door.on && m.y > K.y && Math.hypot(m.x - K.x, m.y - K.y - 6) < 24 * Math.max(1, m.size || 1), at: () => [K.x, K.y + 6], near: m => Math.hypot(m.x - K.x, m.y - K.y) < 12.5 * Math.max(1, m.size || 1), goes: () => mover.holdShut(S.door), say: 'back_to_it' } }; works.things.push(at); useHow.set(at, { kind: 'fixture', range: 26, arc: Math.PI, id: () => (S.st === 'beaten' ? 'let_out' : 'hold_shut'), word: () => (S.st === 'beaten' ? 'open' : 'hold') });
+  },
+  /** the door is opened for him: he comes out as mild as milk */
+  lets() { this.door.work({ to: 1 }); beastHeard('hnd_lever', RAM, 1); this.go('comes'); },
+  reset(id) { if (id === 'ram') { Object.assign(this.b, { x: 92, y: 1724, trust: 0, v: 0 }); this.go('calm'); this.blows = 0; this.door.set(0); } },
+  go(st) { this.st = st; this.t = 0; const S = this; this.b.lead = st === 'mild' ? null : (b, dt) => S.mind(b, dt); this.b.range = st === 'mild' ? 'mild' : 'rampen'; this.b.does = null; },
+  /** what the ram has in mind: back to the far fence, a hoof in the dust, and at the door */
+  mind(b, dt) {
+    const K = RAM, m = mover, st = this.st, S0 = Math.PI / 2, near = Math.hypot(m.x - K.x, m.y - K.y) < 74, holds = works.at && works.at.way === 'door', back = [K.x, K.y0 + 17]; this.t += dt;
+    if (st === 'calm') { if ((near && this.t > 1.2) || holds) this.go('back'); return { to: null, face: near ? S0 : undefined, say: near ? {} : { graze: 1 }, look: near ? m : null }; }
+    if (st === 'back') { if (Math.hypot(b.x - back[0], b.y - back[1]) < 4) { this.go('paw'); b.quiet = 9; beastSays(b); } return { to: back, v: MANNERS.ram.go[1], near: 3, say: {}, look: null }; }
+    if (st === 'paw') { if (this.t > .35 && !this.scuff) { this.scuff = true; beastHeard('hnd_earth', b, .6, 1.4); chips(b.x + 4, b.y - 6, 1, 5, ['#8a8480', '#5a5551'], { a: -S0, sp: 60, up: 40 }); } if (this.t > 1.15 && Math.abs(E.angDiff(b.facing, S0)) < .2) { this.scuff = false; this.go(near || holds ? 'charge' : 'calm'); } return { to: null, face: S0, say: this.t > .2 ? { paw: 1, charge: .5 } : {}, look: null }; }
+    if (st === 'charge') { b.v = Math.max(b.v, 60); if (b.y > K.y - 16) this.hits(b); return { to: [K.x, K.y + 30], v: MANNERS.ram.go[2], near: 1, straight: true, say: { charge: 1 }, look: null }; }
+    if (st === 'crash') { if (this.t > 1.25) { if (this.blows >= K.blows) { this.go('beaten'); sfx('powerup'); say(W('say.had_enough')); } else this.go('back'); } return { to: null, face: S0, say: this.t > .9 ? { dizzy: .5 } : {}, look: null }; }
+    if (st === 'beaten') { if (this.t > 24) { this.blows = 0; this.go('calm'); this.t = -9; } return { to: null, face: S0, say: { sit: 1, dizzy: this.t < 2.4 ? 1 : 0 }, look: this.t > 2.4 ? m : null }; }
+    if (st === 'comes') { if (b.y > K.y + 20) { this.blows = 0; this.go('mild'); this.door.work({ to: 0 }); } return { to: [K.x, K.y + 26], v: MANNERS.ram.go[0] * 1.4, near: 2, straight: true, say: {}, look: m }; }
+    if (st === 'out') { const d = Math.hypot(m.x - b.x, m.y - b.y); if (this.t > 7 || d > 240 || m.seated) this.go('home'); if (this.t > .3 && d < b.r + 9 * Math.max(1, m.size || 1) && Math.abs(m.z - b.z) < 10) { if (m.knock(b, { down: true, speed: 130 })) { sfx('hnd_body_soft'); game.shake(3); beastSays(b); say(W('say.butted')); } this.go('home'); } return { to: this.t < .35 ? [K.x, K.y + 40] : [m.x, m.y], v: MANNERS.ram.go[2] * .85, near: 2, straight: this.t < .35, say: { charge: d < 60 ? 1 : .3 }, look: null }; }
+    const far = b.y > K.y + 10 && Math.abs(b.x - K.x) > 6; if (b.y < K.y - 16) { this.door.work({ to: 0 }); this.go('calm'); this.t = -1; } else if (!this.door.on) this.door.work({ to: 1 }); return { to: far ? [K.x, K.y + 24] : [K.x, K.y - 34], v: MANNERS.ram.go[1] * 1.3, near: 2, straight: !far, say: {}, look: null };   // (home)
+  },
+  /** his skull on the boards */
+  hits(b) {
+    const D = this.door, k = Math.min(.94, .52 + .1 * this.blows), held = E.ram(D, k), at = { x: RAM.x, y: RAM.y }; beastHeard('hnd_body_wood', at, 1.3, .8); game.shake(2 + 3 * k); game.particles.dust(RAM.x, RAM.y + 2, 8, 8, { speed: 44 }); chips(RAM.x, RAM.y + 3, 14, 4, ['#a87848', '#7a5230'], { a: Math.PI / 2, sp: 60, up: 50 });
+    if (held) { this.blows++; this.held++; b.v = 0; b.vx = b.vy = 0; b.y = RAM.y - 18; b.rig.play('crash'); this.go('crash'); if (this.blows < RAM.blows) say(W('say.blow', { count: this.blows })); } else { this.out++; this.blows = 0; beastHeard('hnd_burst_wood', at, 1); this.go('out'); }
+  },
+  step(dt) { this.door.update(dt, [mover]); if (this.door.burst) { this.out++; this.blows = 0; this.go('out'); } beastStep(this.b, dt, false); if (this.st === 'mild' && (this.t += dt) > 26 && this.b.trust < 1 && !stroking()) this.go('home'); }, still(dt) { this.door.update(dt, []); beastStep(this.b, dt, true); beastPose(this.b, dt); },
+  after(dt) { beastPose(this.b, dt); }, usable(out, free) { if (this.st === 'mild') beastsUsable([this.b], out, free); }, use(t) { return beastsUse([this.b], t); },
+  draw(r) { this.door.draw(r); r.shape('pgGateBeam', RAM.x, RAM.y, 36, { params: { w: 27 }, shadow: false, bias: .01 }); beastsDraw(r, [this.b]); }, info() { return { st: this.st, blows: this.blows, held: this.held, out: this.out, ram: { x: this.b.x, y: this.b.y, trust: this.b.trust }, door: { at: this.door.at, on: this.door.on, ajar: this.door.ajar || 0 } }; } });
+// ---- the hens' gate
+const PENS = { x: 240, y: 1720, in: [192, 1680, 288, 1704], corn: [240, 1772] };
+E.SHAPES.pgGateFrame = { mats: { w: 'oak', s: 'granite', i: 'iron' }, parts: [['mirror', 'x', ['box', 's', [19, 0, 0], [6, 9, 14]]], ['mirror', 'x', ['box', 'w', [19, 0, 14], [4.4, 5, 26]]], ['box', 'w', [0, -1.6, 35], [44, 2.4, 5]], ['mirror', 'x', ['cyl', 'i', [9, -.6, 33], 1.8, 2, { rot: [-90, 0, 0] }]]] };   // two posts, and the beam the grate runs up behind
+E.SHAPES.pgGateStone = { foot: [-3, -4, 3, 4], parts: [] };
+station('works', 'hens', { sign: [PENS.x, PENS.y + 8, 46, 3 * T], spot: [PENS.x, PENS.y + 46, 0, -Math.PI / 2], howto: 2,
+  enter() {
+    const K = PENS, S = this; for (const d of [-1, 1]) map.solid('pgGateStone', K.x + d * 19, K.y, 0); map.solid('pgFence', K.x, 1672, 0, { params: { n: 8 } }); for (const x of [176, 304]) map.solid('pgFence', x, 1696, 0, { params: { n: 3 }, facing: 0 }); map.solid('pgDogHouse', 198, 1684, 0, { facing: Math.PI / 2 }); map.solid('sack', 262, 1780, 0);
+    this.t = heavy('portcullis', K.x, K.y, { id: 'lift_gate', word: 'lift', say: 'up_with_it' }); Object.assign(this, { want: 'out', wait: 0, n: 0, all: 0 });
+    this.birds = [['hen', { kind: 'hen', coat: 'red' }], ['hen', { kind: 'hen', coat: 'white' }], ['hen', { kind: 'hen', coat: 'black' }], ...Array.from({ length: 5 }, () => ['chick', { kind: 'hen', young: true, coat: 'chick' }])].map(([m, look], i) => Object.assign(newBeast('works' + i, m, look, [204 + i * 11, 1694 + (i % 3) * 4], { range: 'henrun', side: 'in', i }), { lead: (b, dt) => S.mind(b, dt) }));
+  },
+  reset(id) { if (id === 'hens') { this.want = 'out'; this.wait = 0; this.birds.forEach((b, i) => Object.assign(b, { x: 204 + i * 11, y: 1694 + (i % 3) * 4, at: 'in' })); this.t.set(0); } },
+  /** one of them: it waits at the gate, goes under as soon as there is room, eats, and wants home */
+  mind(b, dt) {
+    const K = PENS, G = this.t, chick = b.m === 'chick', at = b.at || 'in', s = this.want === 'out' ? 1 : -1, room = G.z > (chick ? 6 : 10), off = (b.i & 1 ? 1 : -1) * (8.6 + (b.i % 4) * 1.3), v = MANNERS[b.m].go[2] * (chick ? 1.1 : .95);
+    if (at !== this.want) {
+      const y = K.y - s * 13; if (room || b.under) { if (!b.under && Math.hypot(K.x + off - b.x, y - b.y) > 5) return { to: [K.x + off, y], v, near: 3, say: {}, look: null }; b.under = true; if ((b.y - K.y) * s > 11) { b.at = this.want; b.under = false; this.n++; beastSays(b); if (this.birds.every(q => q.at === this.want)) { this.all++; this.wait = this.want === 'out' ? 11 : 9; say(W(this.want === 'out' ? 'say.all_out' : 'say.all_home')); sfx('powerup'); } } return { to: [K.x + off, K.y + s * 16], v, near: 2, straight: true, say: chick ? {} : { flap: .4 }, look: null }; }
+      const w = [K.x + (b.i % 4 - 1.5) * 8, y - s * (2 + (b.i >> 2) * 7)]; return Math.hypot(w[0] - b.x, w[1] - b.y) > 4 ? { to: w, v: MANNERS[b.m].go[1], near: 3, say: {}, look: null } : { to: null, face: s > 0 ? Math.PI / 2 : -Math.PI / 2, say: (yt * .8 + b.i * .37) % 1 < .35 ? { alert: 1 } : {}, look: mover };
+    }
+    const c = at === 'out' ? K.corn : [K.x, 1692], a = b.i * 2.4 + this.n * .1, l = at === 'out' ? 6 + b.i * 2.2 : 10 + b.i * 5, to = [c[0] + Math.cos(a) * l * (at === 'in' ? 1.4 : 1), c[1] + Math.sin(a) * l * (at === 'in' ? .25 : .7)]; return Math.hypot(to[0] - b.x, to[1] - b.y) > 5 ? { to, v: MANNERS[b.m].go[1], near: 3, say: {}, look: null } : { to: null, face: a + Math.PI, say: at === 'out' ? { graze: 1 } : b.i % 3 ? { graze: .8 } : { sit: 1 }, look: null };
+  },
+  step(dt) { if (this.wait > 0 && (this.wait -= dt) <= 0) this.want = this.want === 'out' ? 'in' : 'out'; if (this.t.P.fell) for (const b of this.birds) if (E.crushes(this.t, b) || (b.under && Math.abs(b.y - PENS.y) < 6)) { b.y = PENS.y + (this.want === 'out' ? 1 : -1) * 8; b.vz = 130; b.onGround = false; beastHeard('pg_squawk', b); chips(b.x, b.y, 5, 6, [b.rig.C.coat, '#ffffff'], { sp: 40, up: 60, max: .9 }); } for (const b of this.birds) beastStep(b, dt, false); beastsApart(this.birds); },   // (nobody is hurt under it: a hop, and some feathers)
+  still(dt) { for (const b of this.birds) { beastStep(b, dt, true); beastPose(b, dt); } }, after(dt) { for (const b of this.birds) beastPose(b, dt); },
+  draw(r) { const K = PENS; r.shape('pgGateFrame', K.x, K.y, 0, { hides: false }); if (r.visible(K.corn[0], K.corn[1], 0, 24, 16, 6)) r.decal(g => { for (let i = 0; i < 46; i++) { const a = i * 2.4, l = Math.sqrt(i) * 3, p = r.w(K.corn[0] + Math.cos(a) * l, K.corn[1] + Math.sin(a) * l * .7, .1); px.dot(g, p[0], p[1], i % 3 ? '#e8c04a' : '#fff0a8'); px.dot(g, p[0], p[1] + 1, '#7a5a24'); } }); beastsDraw(r, this.birds); },
+  info() { return { gate: { at: this.t.at, z: this.t.z }, want: this.want, out: this.birds.filter(b => b.at === 'out').length, n: this.n, all: this.all }; } });
+RANGES.henrun = [180, 1676, 300, 1800];
+// ---- the pillar, the plate under it, and the vault
+const VAULT = { x: 480, y: 1696, pillar: [436, 1722], plate: [466, 1722], holds: ['frog', 'cheese', 'egg', 'crown'] };
+E.SHAPES.pgVault = { params: { u: 0, of: 'frog' }, mats: { s: 'granite', d: 'stone', k: '#120e18', g: 'gold', y: '#f0c040 glaze', c: '#f4d058', o: '#d8a838', w: '#fff4d0 glaze', r: '#d83a4a glaze', v: '#7a3a5a' }, make: ({ u, of }) => [['mirror', 'x', ['box', 's', [12.6, 1.6, 0], [5.4, 4.4, 30]]], ['box', 's', [0, 1.6, 27], [33, 5, 6]], ['box', 'd', [0, 2.2, 33], [12, 4, 5]], ['box', 'k', [0, .5, 0], [20, .8, 27]], ['box', 'd', [0, 1.6, 0], [20, 3.4, 2]],
+  ...(u > 0 ? [['box', 'v', [0, 2.2, 2], [14, 4, 5]], ['group', [0, 2.8, 7], 0, of === 'frog' ? [['ball', 'y', [0, 0, 3.4], 5, { sz: .74 }], ['ball', 'w', [0, 2.6, 3], 3, { sz: .8 }], ['mirror', 'x', ['ball', 'y', [2.9, 1, 7.4], 2.2]], ['mirror', 'x', ['ball', 'k', [2.9, 2.6, 7.7], 1.1]], ['mirror', 'x', ['ball', 'y', [5.4, 1, 1.4], 2.2, { sz: .7 }]]] : of === 'cheese' ? [['prism', 'c', [0, 0, 0], [[-7, 0], [7, 0], [7, 7.6], [-7, 3.6]], 5, { axis: 'y' }], ['ball', 'o', [3, 2.6, 4.2], 1.5], ['ball', 'o', [-2.4, 2.6, 2.2], 1.2], ['ball', 'o', [5.2, 2.6, 1.6], .9]] : of === 'egg' ? [['ball', 'y', [0, 0, 6.4], 5, { sz: 1.28 }], ['ball', 'w', [-1.6, 3.2, 8.6], 1.4]] : [['cyl', 'y', [0, 0, 0], 5.6, 3.4], ['ring', 6, 5, ['cyl', 'y', [0, 0, 3.2], 1.4, 4.4, { r2: .3 }]], ['mirror', 'x', ['ball', 'r', [3, 4.8, 1.8], 1]], ['ball', 'w', [0, 5.4, 1.8], 1.2]]]] : []),
+  ...(u < 1 ? [['box', 'd', [0, 1.6, 2], [18.6, 2.2, 25 * (1 - u)]], ['cyl', 's', [0, 2.6, 2 + 12 * (1 - u)], 4.4 * Math.min(1, (1 - u) * 1.6), .8, { rot: [-90, 0, 0] }]] : [])] };   // a niche in the wall with a slab before it, that goes down into the floor
+station('works', 'pillar', { sign: [VAULT.pillar[0] - 4, VAULT.pillar[1] + 10, 50, 3 * T], spot: [VAULT.pillar[0] - 36, VAULT.pillar[1], 0, 0], howto: 2,
+  enter() { const S = this; this.t = heavy('pillar', VAULT.pillar[0], VAULT.pillar[1], { id: 'rock_pillar', word: 'push', any: true, when: () => !S.t.on && !S.up }, { dir: 0 }); Object.assign(this, { open: 0, n: 0, age: 0, up: 0, lit: 0 }); }, reset(id) { if (id === 'pillar') { this.t.set(0); this.open = 0; this.up = 0; } },
+  step(dt) {
+    const t = this.t, m = mover; if (t.P.fell) { this.n++; this.age = 0; game.freeze(.06); this.slab = .5; } if (this.slab > 0 && (this.slab -= dt) <= 0) { beastHeard('hnd_stone_grind', VAULT, 1.2, .7); sfx('hnd_secret'); this.opens = true; } if (this.opens) { this.open = Math.min(1, this.open + dt / 1.3); if (this.open >= 1 && !this.told) { this.told = true; say(W('say.vault.' + VAULT.holds[(this.n - 1) % 4])); sfx('powerup'); } }
+    if (t.on) { this.age += dt; if (this.age > 13 && Math.hypot(m.x - 458, m.y - 1722) > 46) { t.set(0); this.opens = this.told = false; this.up = 1; beastHeard('hnd_pillar_go', t, 1, 1.4); game.particles.dust(t.x, t.y, 2, 14, { speed: 40 }); } } else if (!this.opens && this.open > 0) { this.open = Math.max(0, this.open - dt / .8); if (!this.open) beastHeard('hnd_gate_land', VAULT, .8); } this.up = Math.max(0, this.up - dt * 1.4);
+  },
+  draw(r) { const on = this.t.on ? 1 : 0, u = Math.round(this.open * 10) / 10; r.shape('pgPlateStone', VAULT.plate[0], VAULT.plate[1], 0, { params: { d: on }, bias: -.02, shadow: false }); r.shape('pgVault', VAULT.x, VAULT.y, 0, { params: { u, of: VAULT.holds[(this.n + 3) % 4] }, shadow: false, bias: .02 }); if (u > .3) r.queue(VAULT.x, VAULT.y + 5, 10, g => { const p = onShape(r, [VAULT.x, VAULT.y, 0], [VAULT.x, VAULT.y + 3, 15]); r.glowDisc(g, p[0], p[1], 17 + 2 * Math.sin(yt * 2), '#ffd870', .16 * u); const q = (yt * .8) % 1; if (q < .3) { const w = q < .1 || q > .2 ? 1 : 2, x = p[0] - 4 + 8 * ((yt * .8 | 0) * .37 % 1), y = p[1] - 3; px.rect(g, x - w, y, 2 * w + 1, 1, '#ffffff'); px.rect(g, x, y - w, 1, 2 * w + 1, '#ffffff'); } }, { bias: .05 }); },
+  info() { return { at: this.t.at, on: this.t.on, open: this.open, n: this.n }; } });
+E.SHAPES.pgPlateStone = { params: { d: 0 }, mats: { s: '#a89a78', k: '#5a5042', g: '#c8a050' }, make: ({ d }) => [['box', 'k', [0, 0, 0], [22, 18, .4]], ['box', 's', [0, 0, 0], [19, 15, d ? .8 : 2.4]], ['box', 'g', [0, 0, d ? .8 : 2.4], [9, 6, .2]]] };
+// ---- the chain, the sluice, the wheel and the hammer
+const MILLS = { chain: [626, 1774], sluice: [600, 1744], wheel: [552, 1768], anvil: [506, 1800], pivot: [532, 1800] };
+E.SHAPES.pgGallows = { params: { w: 24, h: 66 }, foot: [-2, -2, 2, 2], mats: { w: 'oak', i: 'iron' }, make: ({ w, h }) => [['mirror', 'x', ['box', 'w', [w / 2, 0, 0], [3.4, 3.4, h]]], ['box', 'w', [0, 0, h], [w + 8, 3.6, 3.4]], ['mirror', 'x', ['box', 'w', [w / 2 - 4, 0, h - 7], [1.8, 2, 10], { rot: [0, 45, 0] }]], ['cyl', 'i', [0, 0, h - 2], 2.4, 2, { rot: [-90, 0, 0] }]] };
+E.SHAPES.pgFootPost = { foot: [-2.2, -2.2, 2.2, 2.2], parts: [] };
+E.SHAPES.pgSluice = { params: { u: 0 }, mats: { w: 'oak', d: 'walnut', i: 'iron' }, make: ({ u }) => [['mirror', 'x', ['box', 'w', [8, 0, 0], [2.6, 3, 34]]], ['box', 'w', [0, 0, 33], [20, 3, 3]], ['box', 'd', [0, 0, 1 + u * 15], [13.6, 1.6, 15]], ['box', 'i', [0, 0, 16 + u * 15], [1.4, 1.4, Math.max(1, 17 - u * 15)]], ['box', 'i', [0, .9, 5 + u * 15], [13.6, .5, 1.4]]] };
+E.SHAPES.pgMillWheel = { params: { a: 0 }, mats: { w: 'oak', d: 'walnut', i: 'iron' }, make: ({ a }) => [['cyl', 'i', [0, -13, 23], 1.6, 40, { rot: [-90, 0, 0] }], ['group', [0, 0, 23], [0, a, 0], [...[-4, 4].flatMap(y => Array.from({ length: 12 }, (_, i) => ['group', [0, y, 0], [0, i * 30, 0], [['box', 'w', [0, 0, 16.6], [9.4, 1.4, 2]]]])), ...Array.from({ length: 12 }, (_, i) => ['group', [0, 0, 0], [0, i * 30 + 15, 0], [['box', 'd', [0, 0, 14.6], [1, 9.6, 6]]]]), ...Array.from({ length: 6 }, (_, i) => ['group', [0, 4, 0], [0, i * 60, 0], [['box', 'w', [0, 0, .6], [1.5, 1.2, 16]]]])]]] };   // twelve floats between two rims
+E.SHAPES.pgWheelStand = { foot: [-5, -2, 5, 2], mats: { s: 'granite', w: 'oak' }, parts: [['box', 's', [0, 0, 0], [12, 4, 8]], ['box', 'w', [0, 0, 8], [5, 3.4, 16]]] };
+E.SHAPES.pgTripHammer = { params: { l: 0 }, foot: [-4, -4, 4, 4], mats: { w: 'oak', d: 'walnut', i: 'steel', k: 'iron' }, make: ({ l }) => [['mirror', 'y', ['box', 'w', [0, 4.4, 0], [3.6, 2, 17]]], ['group', [0, 0, 13.4], [0, l * 3.6, 0], [['box', 'd', [-10, 0, -1.2], [40, 2.6, 2.6]], ['box', 'i', [-26, 0, -5.4], [5.6, 5.6, 8.4]]]]] };   // its beam on two posts, its head west; l: 0 to 6, how far it is up
+E.SHAPES.pgAnvil = { foot: [-4, -3, 4, 3], mats: { w: 'oak', i: 'iron' }, parts: [['cyl', 'w', [0, 0, 0], 4.6, 4], ['box', 'i', [0, 0, 4], [6.4, 4.6, 2.4]], ['box', 'i', [0, 0, 6.4], [11, 5, 2.2]]] };
+station('works', 'mill', { sign: [MILLS.chain[0], MILLS.chain[1] + 6, 40, 3 * T], spot: [MILLS.chain[0], MILLS.chain[1] + 38, 0, -Math.PI / 2], howto: 2,
+  enter() {
+    const M = MILLS; for (const d of [-12, 12]) map.solid('pgFootPost', M.chain[0] + d, M.chain[1], 0); for (const d of [-11, 11]) map.solid('pgWheelStand', M.wheel[0], M.wheel[1] + d, 0); map.solid('pgAnvil', M.anvil[0], M.anvil[1], 0);
+    this.t = heavy('chain', M.chain[0], M.chain[1], { id: 'haul_chain', word: 'pull' }, { facing: Math.PI / 2 }); Object.assign(this, { run: 0, a: 0, v: 0, l: 0, ph: 0, beats: 0, made: 0, iron: 0 });
+  },
+  reset(id) { if (id === 'mill') { this.t.set(0); Object.assign(this, { run: 0, v: 0, beats: 0, made: 0, iron: 0 }); } },
+  step(dt) { this.turns(dt); }, still(dt) { this.turns(dt); },
+  /** the water by how far the sluice is up, the wheel by the water, the hammer by the wheel: a cam lifts it, and lets it go */
+  turns(dt) {
+    const M = MILLS, was = this.run; this.run = E.approach(this.run, this.t.at, dt * (this.t.at > this.run ? .8 : .32)); if (was < .05 && this.run >= .05) beastHeard('hnd_body_water', { x: M.sluice[0], y: M.sluice[1] }, 1); this.v = E.approach(this.v, this.run * 2.6, dt * 1.2); this.a = (this.a + this.v * dt * 57.3) % 360; const p0 = this.ph; this.ph += this.v * dt * .46; const p = this.ph % 1; this.l = p < .82 ? ease(p / .82) : 1 - (p - .82) / .18;
+    if (Math.floor(this.ph) > Math.floor(p0)) { const q = { x: M.anvil[0], y: M.anvil[1] }; this.beats++; this.iron++; beastHeard('hnd_blade_stone', q, 1.2, .72 + .02 * (this.iron % 8)); beastHeard('hnd_body_stone', q, .7, .7); game.particles.sparks(q.x, q.y, 9 * MOV_tall(game.view), 12); game.shake(.9 * E.clamp(1.2 - Math.hypot(q.x - mover.x, q.y - mover.y) / 160, 0, 1)); if (this.iron >= 8) { this.iron = 0; this.made++; sfx('hnd_secret', { vol: .7 }); say(W('say.horseshoe', { count: this.made })); } }
+    if (this.run > .1 && Math.random() < dt * 26 * this.run) game.particles.add({ kind: 'bit', x: M.wheel[0] + (Math.random() - .5) * 26, y: M.wheel[1] + (Math.random() - .5) * 8, z: 2, vx: -30 - 20 * Math.random(), vy: (Math.random() - .5) * 20, vz: 30 + 50 * Math.random(), g: 240, max: .5, size: 1, color: Math.random() < .5 ? '#d8f6ff' : '#8ad0f0' });
+  },
+  draw(r) {
+    const M = MILLS, tall = MOV_tall(r.view), k = this.run, line = (a, b, c, w = 1) => r.queue((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], c, w); }, { bias: .1 });
+    if (r.visible(552, 1766, 0, 70, 30, 40)) {
+      if (k > .01) r.decal(g => { const Q = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => r.w(x, y, .1)), a = Math.min(.92, k * 1.6); px.blend(g, a, 'normal', () => { px.poly(g, Q(593, 1744, 607, 1775), '#4a9fd6'); px.poly(g, Q(498, 1761, 607, 1775), '#4a9fd6'); for (let i = 0; i < 16; i++) { const x = 606 - ((i * 23 + yt * 70 * (.4 + k)) % 108), y = 1763 + (i * 37 % 11), p = r.w(x, y, .1), q = r.w(x - 7, y, .1); px.line(g, p[0], p[1], q[0], q[1], i % 3 ? '#8ad0f0' : '#e8fbff'); } }); });
+      r.decal(g => { for (let i = 0; i < 5; i++) { const a = r.w(496, 1762 + i * 3, .1), b = r.w(506, 1762 + i * 3, .1); px.line(g, a[0], a[1], b[0], b[1], '#1c1a20'); } });   // (the grate it goes away through)
+      r.shape('pgMillWheel', M.wheel[0], M.wheel[1], 0, { params: { a: -Math.round(this.a / 5) * 5 }, shadow: false, hides: false }); r.shape('pgTripHammer', M.pivot[0], M.pivot[1], 0, { params: { l: Math.round(this.l * 6) }, hides: false });
+      const hot = this.iron / 8, x = M.anvil[0], y = M.anvil[1]; r.shape('pgIron', x, y, 8.6, { params: { k: Math.min(3, Math.floor(hot * 4)) }, shadow: false, bias: .02 }); if (this.v > .3) r.queue(x, y, 9, g => { const p = onShape(r, [x, y, 0], [x, y, 9]); r.glowDisc(g, p[0], p[1], 6, '#ff9a40', .4); }, { bias: .03 });
+      for (let i = 0; i < Math.min(6, this.made); i++) r.shape('pgShoe', 472 + i * 8, 1806, 0, { shadow: false });
+    }
+    r.shape('pgSluice', M.sluice[0], M.sluice[1] - 1, 0, { params: { u: Math.round(this.t.at * 8) / 8 }, shadow: false, bias: .01 }); if (k > .02) r.queue(M.sluice[0], M.sluice[1] + 2, 0, g => { const a = r.w(M.sluice[0] - 6, M.sluice[1] + 1, 12 * k), b = r.w(M.sluice[0] + 6, M.sluice[1] + 1, 12 * k), c = r.w(M.sluice[0] + 6, M.sluice[1] + 6, 0), d = r.w(M.sluice[0] - 6, M.sluice[1] + 6, 0); px.blend(g, .85, 'normal', () => { px.poly(g, [a, b, c, d], '#6ac0ec'); for (let i = 0; i < 5; i++) { const u = (yt * 2.4 + i * .27) % 1, x = E.lerp(a[0], b[0], (i + .5) / 5); px.rect(g, x, E.lerp(a[1], d[1], u), 1, 3, '#f0fcff'); } }); }, { bias: .05 });
+    r.shape('pgGallows', M.chain[0], M.chain[1], 0, { hides: false }); const T0 = 66, sx = M.sluice[0], sy = M.sluice[1] - 1; line([M.chain[0], M.chain[1], T0], [sx, sy, 36], '#3a3028'); line([M.chain[0], M.chain[1] - .5, T0 + 1], [sx, sy, 37], '#c8a878');
+  },
+  info() { return { at: this.t.at, run: this.run, v: this.v, beats: this.beats, made: this.made }; } });
+E.SHAPES.pgIron = { params: { k: 0 }, make: ({ k }) => [['box', ['#ffb040 none glow=1', '#ff9030 none glow=1', '#ff7028 none glow=.8', '#f05020 none glow=.8'][k], [0, 0, 0], [[4, 3, 2.4], [5.4, 3, 1.8], [7, 3.2, 1.3], [8.4, 3.6, .9]][k]]] };
+E.SHAPES.pgShoe = { mats: { i: 'steel' }, parts: [['ring', 8, 2.6, ['box', 'i', [0, 0, 0], [2, 1.4, .9]]]] };
+// ---- the well: a windlass over it, and a bucket
+const WELL = { x: 84, y: 1858, holds: ['frog', 'boot', 'fish', 'moon', 'letter'] };
+E.SHAPES.pgWellCurb = { foot: [-11, -3.6, 11, 3.6], mats: { s: 'granite', d: 'stone', k: '#0c1420' }, parts: [['mirror', 'y', ['box', 's', [0, 3.1, 0], [23, 1.8, 6]]], ['mirror', 'x', ['box', 'd', [10.6, 0, 0], [2, 7.6, 6.6]]], ['box', 'k', [0, 0, 0], [19, 4.4, 4.6]]] };
+E.SHAPES.pgBucket = { mats: { w: 'oak', i: 'iron', a: '#4a9fd6' }, parts: [['cyl', 'w', [0, 0, 0], 2.1, 4.4, { r2: 2.7 }], ['cyl', 'i', [0, 0, 1], 2.4, .7], ['cyl', 'a', [0, 0, 4.1], 2.2, .5], ['box', 'i', [0, 0, 4.4], [.6, .6, 3]]] };
+E.SHAPES.pgWellFind = { params: { of: 'frog', o: 0 }, mats: { f: '#5aa83a', l: '#b8e070', k: '#141014', b: 'leather', d: '#3a2820', s: '#8ab8d8 glaze', t: '#5a88b0', y: '#ffe27a none glow=.7', g: '#6ab890 glaze', p: '#fff4dc' }, make: ({ of, o }) => of === 'frog' ? [['ball', 'f', [0, 0, 1.7], 2.1, { sz: .8 }], ['mirror', 'x', ['ball', 'f', [1.1, .9, 3.2], .9]], ['mirror', 'x', ['ball', 'k', [1.1, 1.6, 3.4], .45]], ['ball', 'l', [0, 1.1, 1.3], 1.3], ['mirror', 'x', ['box', 'f', [2.1, -.8 - o * 1.4, 0], [1, 2.6 + o * 2, 1]]]] : of === 'boot' ? [['cyl', 'b', [-1.2, 0, 1], 1.6, 4.6, { r2: 1.9 }], ['box', 'b', [.8, 0, .5], [5, 2.8, 2.1]], ['box', 'd', [.7, 0, 0], [5.6, 3, .6]]]
+  : of === 'fish' ? [['ball', 's', [0, 0, 0], 2.2, { sx: 1.7, sz: .8 }], ['prism', 't', [-4.6, 0, 0], [[-1.6, -2], [1.4, 0], [-1.6, 2]], .8, { axis: 'y' }], ['ball', 'k', [2.2, 1.3, .5], .5]] : of === 'moon' ? [['ring', 9, 0, ['ball', 'y', [0, 0, 0], .1]], ...Array.from({ length: 9 }, (_, i) => { const a = (-80 + i * 20) * Math.PI / 180; return ['ball', 'y', [Math.cos(a) * 5.4 - 1.8, 0, Math.sin(a) * 5.4], .7 + 1.4 * Math.cos(a)]; })] : [['cyl', 'g', [0, 0, 0], 1.4, 3.6], ['cyl', 'g', [0, 0, 3.6], 1.4, 1.2, { r2: .7 }], ['cyl', 'b', [0, 0, 4.8], .7, 1], ['box', 'p', [0, .2, .6], [1.4, 2.2, 2.4]]] };
+A.define('pg_frog', [{ wave: 'saw', freq: 170, to: 260, dur: .09, vol: .12, vib: [34, 40] }, { wave: 'saw', freq: 240, to: 150, dur: .14, vol: .12, delay: .12, vib: [30, 40] }]);
+station('works', 'well', { sign: [WELL.x, WELL.y + 8, 32, 2.6 * T], spot: [WELL.x, WELL.y + 38, 0, -Math.PI / 2], howto: 2,
+  enter() { const S = this; map.solid('pgWellCurb', WELL.x, WELL.y, 0); this.t = heavy('windlass', WELL.x, WELL.y, { id: 'wind_well', word: 'wind', when: () => S.st === 'down' }, { facing: Math.PI / 2, latch: true, rounds: 4 }); Object.assign(this, { st: 'down', k: 0, n: 0, q: null }); }, reset(id) { if (id === 'well') { this.t.set(0); this.st = 'down'; this.q = null; } },
+  step(dt) {
+    const t = this.t; if (this.st === 'down' && t.at >= .999) { this.st = 'up'; this.k = 0; const of = WELL.holds[this.n++ % WELL.holds.length]; this.q = { of, x: WELL.x, y: WELL.y, z: 12, vx: 0, vy: 0, vz: 0, t: 0 }; beastHeard('hnd_body_water', WELL, 1); say(W('say.well.' + of)); drops(WELL.x, WELL.y, 12, 8); if (of === 'moon') sfx('hnd_secret', { pitch: 1.3 }); }
+    if (this.st === 'up' && (this.k += dt) > 3.4) { this.st = 'back'; beastHeard('hnd_windlass_back', WELL, 1); } if (this.st === 'back') { t.set(Math.max(0, t.at - dt * .8)); if (t.at <= 0) { this.st = 'down'; beastHeard('hnd_body_water', WELL, .8, .8); } }
+    const q = this.q; if (!q) return; q.t += dt; const fall = b => { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 420 * dt; if (q.z <= 0) { q.z = 0; q.vz = q.vz < -60 ? -q.vz * b : 0; q.vx *= b ? .7 : 0; q.vy *= b ? .7 : 0; return true; } return false; };
+    if (q.of === 'frog') { if (q.t > .9) { if (!q.gone) { q.vx = 34; q.vy = 26; q.vz = 130; q.gone = 1; beastHeard('pg_frog', q); } if (fall(0) && q.vz === 0) { q.rest = (q.rest === undefined ? .5 : q.rest) - dt; if (q.rest <= 0) { q.rest = .4 + Math.random() * .7; q.vx = 26 + 14 * Math.random(); q.vy = 18 * (Math.random() - .3); q.vz = 105; if (Math.random() < .6) beastHeard('pg_frog', q); } } } }
+    else if (q.of === 'boot') { if (q.t < 2.2 && Math.random() < dt * 30) drops(q.x + 2, q.y + 3, q.z + 1, 1); if (q.t > 2.4) { if (!q.gone) { q.gone = 1; q.vx = -22; q.vy = 40; q.vz = 90; } fall(.2); } }
+    else if (q.of === 'fish') { if (q.t > .5) { if (!q.gone) { q.gone = 1; q.vz = 150; beastHeard('hnd_body_water', WELL, .7, 1.4); } q.z += q.vz * dt; q.vz -= 380 * dt; if (q.vz < 0 && q.z < 11) { beastHeard('hnd_body_water', WELL, .8, 1.2); drops(WELL.x, WELL.y, 10, 6); if (++q.gone > 4) q.t = 99; else q.vz = 150 - 22 * (q.gone - 2); } } }
+    else if (q.of === 'moon') { q.z += dt * (6 + 14 * Math.min(1, q.t)); q.x += Math.sin(q.t * 1.4) * dt * 5; if (Math.random() < dt * 14) game.particles.add({ kind: 'bit', x: q.x + (Math.random() - .5) * 12, y: q.y + (Math.random() - .5) * 8, z: q.z + (Math.random() - .5) * 8, vx: 0, vy: 0, vz: 8, g: 0, max: .9, size: 1, color: '#fff6c8' }); } if (q.t > (q.of === 'frog' ? 14 : q.of === 'moon' ? 6 : 9)) this.q = null;
+  },
+  draw(r) {
+    const t = this.t, tall = MOV_tall(r.view), z = -34 + 42 * t.at, rope = Math.max(7, z + 7); r.queue(WELL.x, WELL.y, 6, g => { const a = r.w(WELL.x, WELL.y, 14), b = r.w(WELL.x, WELL.y, rope); if (b[1] > a[1]) { px.line(g, a[0], a[1], b[0], b[1], '#3a3028', 2); px.line(g, a[0], a[1], b[0], b[1], '#c8a878'); } }, { bias: .02 }); if (z > 1) r.shape('pgBucket', WELL.x, WELL.y, z, { shadow: false, bias: .03 });
+    const q = this.q; if (q && q.t < 90 && r.visible(q.x, q.y, q.z, 14, 14, 20)) { const g0 = q.gone ? 0 : 6; if (q.of === 'moon') r.queue(q.x, q.y, q.z, g => { const p = r.w(q.x, q.y, q.z * tall); r.glowDisc(g, p[0], p[1], 24, '#ffe9a0', .2); r.glowDisc(g, p[0], p[1], 13, '#fff0b0', .22); }, { bias: .1 }); r.shape('pgWellFind', q.x, q.y, (q.gone ? q.z : Math.max(z + 4.4, q.z * (q.of === 'moon' ? 1 : 0))) * (q.gone || q.of === 'moon' ? tall : 1), { params: { of: q.of, o: q.vz > 20 ? 1 : 0 }, facing: q.of === 'moon' ? Math.PI / 2 : q.gone ? Math.atan2(q.vy || 1, q.vx || 1) : Math.PI / 2, shadow: !!q.gone, bias: g0 ? .06 : .01 }); }
+  },
+  info() { return { st: this.st, at: this.t.at, n: this.n, find: this.q ? this.q.of : null }; } });
+// ---- the great wheel and the driver: a block wound up a frame, and let go
+const DRIVER = { wheel: [166, 1848], x: 230, y: 1840, high: 40, tall: 21, top: 77 };
+E.SHAPES.pgDriver = { mats: { w: 'oak', d: 'walnut', i: 'iron' }, make: () => [['mirror', 'x', ['box', 'w', [10, 0, 0], [3, 3.4, 77]]], ['box', 'w', [0, 0, 77], [28, 4, 3.6]], ['mirror', 'x', ['box', 'd', [14.6, -4, 0], [2, 2, 46], { rot: [0, 0, 0] }]], ['mirror', 'x', ['box', 'd', [10, -2, 44], [7, 5, 2]]], ['cyl', 'i', [0, 0, 75], 2.6, 2, { rot: [-90, 0, 0] }], ['box', 'd', [0, -2, 0], [32, 8, 2]]] };
+E.SHAPES.pgMonkey = { mats: { i: 'iron', s: 'steel' }, parts: [['box', 'i', [0, 0, 0], [16, 8, 13]], ['box', 's', [0, 0, 0], [16.6, 8.6, 2]], ['box', 's', [0, 0, 13], [4, 4, 2]]] };
+E.SHAPES.pgPilePost = { params: { h: 21 }, mats: { w: 'birch', i: 'iron' }, make: ({ h }) => [['cyl', 'w', [0, 0, 0], 3.4, h], ['cyl', 'i', [0, 0, Math.max(0, h - 2.4)], 3.8, 2.4]] };
+station('works', 'wheel', { sign: [DRIVER.wheel[0], DRIVER.wheel[1] + 8, 32, 2.6 * T], spot: [DRIVER.wheel[0], DRIVER.wheel[1] - 40, 0, Math.PI / 2], howto: 2,
+  enter() { for (const d of [-10, 10]) map.solid('pgFootPost', DRIVER.x + d, DRIVER.y, 0); this.t = heavy('greatwheel', DRIVER.wheel[0], DRIVER.wheel[1], { id: 'wind_wheel', word: 'wind' }, { facing: -Math.PI / 2, rounds: 3 }); Object.assign(this, { z: DRIVER.tall, vz: 0, from: 0, h: DRIVER.tall, done: 0, next: 0, blows: 0, last: 0 }); },
+  reset(id) { if (id === 'wheel') { this.t.set(0); Object.assign(this, { z: DRIVER.tall, vz: 0, from: 0, h: DRIVER.tall, done: 0, next: 0, blows: 0 }); } },
+  step(dt) {
+    const t = this.t, lift = this.h + DRIVER.high * t.at; if (works.at === t && t.at > 0 && !this.vz) { this.z = Math.max(this.z, lift); this.from = this.z; } else if (this.z > this.h + .01) { this.vz -= 620 * dt; this.z += this.vz * dt; if (this.z <= this.h) this.lands(Math.min(1, (this.from - this.h) / DRIVER.high)); } else { this.vz = 0; this.z = this.h; }
+    if (this.next > 0 && (this.next -= dt) <= 0) { this.h = DRIVER.tall; this.z = this.h; beastHeard('hnd_plank', DRIVER, 1, .8); game.particles.dust(DRIVER.x, DRIVER.y, 2, 6, { speed: 24 }); }
+  },
+  /** down on the pile, from k of its height */
+  lands(k) {
+    this.vz = 0; this.z = this.h; this.last = k; if (k < .06) { beastHeard('bump', DRIVER, .6); return; } this.blows++; const was = this.h; this.h = Math.max(1.6, this.h - 10.5 * k); this.z = this.h; beastHeard('hnd_pillar_land', DRIVER, .5 + .9 * k, 1.1 - .3 * k); beastHeard('hnd_gate_land', DRIVER, .4 + .6 * k); game.shake((1 + 7 * k) * E.clamp(1.3 - Math.hypot(DRIVER.x - mover.x, DRIVER.y - mover.y) / 260, 0, 1)); if (k > .7) game.freeze(.05); game.particles.dust(DRIVER.x, DRIVER.y, 2, 5 + Math.round(14 * k), { speed: 30 + 60 * k }); game.particles.ring(DRIVER.x, DRIVER.y, 6, 14 + 34 * k, '#d8ccb0', .35, 1);
+    if (was > 1.6 && this.h <= 1.6) { this.done++; this.next = 2.6; say(W('say.pile', { count: this.done })); sfx('powerup'); } else if (k > .92) say(W('say.boom'));
+  },
+  draw(r) { const x = DRIVER.x, y = DRIVER.y, z = this.z, w = DRIVER.wheel; if (this.h > 1) r.shape('pgPilePost', x, y, 0, { params: { h: Math.round(this.h * 2) / 2 }, shadow: false }); r.shape('pgDriver', x, y, 0, { hides: false }); r.shape('pgMonkey', x, y, z, { shadow: false, bias: .02 }); const L = [[[x, y, z + 14], [x, y, 76]], [[x, y, 77], [w[0], w[1], 15]]]; for (const [a, b] of L) r.queue(b[0], b[1], 1, g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#c8a878'); }, { bias: -.02 }); },
+  info() { return { at: this.t.at, z: this.z, h: this.h, done: this.done, blows: this.blows, last: this.last }; } });
+// ---- the capstan, and the bell it draws up; Wat has another bar
+const BELL = { cap: [316, 1864], x: 358, y: 1822, high: 40 };
+E.SHAPES.pgWorksBell = { params: { a: 0 }, mats: { b: 'bronze', g: 'gold', k: '#241a14' }, make: ({ a }) => [['group', [0, 0, 15], [0, a, 0], [['lathe', 'b', [0, 0, -15], [[8.6, 0], [8, 1.4], [6.2, 5], [5.4, 9.6], [3.6, 12.6], [0, 13.2]]], ['cyl', 'g', [0, 0, -14.6], 8.5, 1.4, { r2: 7.8 }], ['cyl', 'g', [0, 0, -5.6], 5.6, 1], ['cyl', 'k', [0, 0, -2], 1, 3.4], ['ball', 'k', [a * .12, 0, -15.4], 1.7]]]] };
+A.define('pg_toll', [{ wave: 'sine', freq: 196, dur: 2.6, vol: .26 }, { wave: 'sine', freq: 392.6, dur: 1.9, vol: .13 }, { wave: 'sine', freq: 470, dur: 1.3, vol: .09 }, { wave: 'triangle', freq: 784, dur: .5, vol: .06 }]);
+station('works', 'capstan', { sign: [BELL.cap[0] - 6, BELL.cap[1] + 22, 30, 3 * T], spot: [BELL.cap[0], BELL.cap[1] + 42, 0, -Math.PI / 2], howto: 2,
+  enter() {
+    const S = this; for (const d of [-15, 15]) map.solid('pgFootPost', BELL.x + d, BELL.y, 0); this.t = heavy('capstan', BELL.cap[0], BELL.cap[1], { id: 'walk_capstan', word: 'push', any: true, when: () => !S.rung }, { rounds: 1.5 }); Object.assign(this, { rung: 0, sw: 0, n: 0, idle: 9 });
+    this.wat = mate('wat', WORKER('#4a6a8a', '#5a3a22', { build: 'bulky', hat: { style: 'cap', color: '#7a5a3a' } }), [290, 1892, -.7], (p, dt) => {
+      const t = S.t, on = works.at === t && t.at > .02, m = mover; if (p.work) { if (!on || S.rung) p.work.finish(); return null; }
+      if (on && !S.rung) { p.work = new E.Action('capstan', { body: p, other: t, map }); if (p.work.done) { p.work = null; const a = Math.atan2(BELL.cap[1] - p.y, BELL.cap[0] - p.x); return { to: [BELL.cap[0] - Math.cos(a) * 25, BELL.cap[1] - Math.sin(a) * 25, a], v: 90 }; } return null; }
+      if (S.rung) return { does: 'pump' }; const near = Math.hypot(m.x - BELL.cap[0], m.y - BELL.cap[1]) < 54; return { does: near && p.n < 1 ? 'beckon' : 'wait' };
+    });
+  },
+  reset(id) { if (id === 'capstan') { this.t.set(0); this.rung = 0; } },
+  step(dt) {
+    const t = this.t; this.idle = works.at === t ? 0 : this.idle + dt; this.sw *= Math.exp(-dt * .5); this.ph = (this.ph || 0) + dt * 5.4; if (!this.rung && t.at >= .999) { this.rung = .001; this.n++; say(W('say.ring_it')); }
+    if (this.rung) { const was = this.rung; this.rung += dt; for (const at of [.2, 1.5, 2.8]) if (was < at && this.rung >= at) { beastHeard('pg_toll', BELL, 1.4); this.sw = 16; this.ph = 0; game.particles.ring(BELL.x, BELL.y, 8, 60, '#ffe690', .7, BELL.high * MOV_tall(game.view)); } if (this.rung > 5) { const q = Math.max(0, t.at - dt * .22); t.set(q); if (q <= 0) this.rung = 0; } } else if (this.idle > .4 && t.at > 0) t.set(Math.max(0, t.at - dt * .1));   // (left alone it comes down again, by its own weight)
+  },
+  draw(r) {
+    const t = this.t, [cx, cy] = BELL.cap, x = BELL.x, y = BELL.y, z = 5 + BELL.high * t.at, rope = (a, b, bias = .02) => r.queue(b[0], b[1], Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#c8a878'); }, { bias });
+    r.decal(g => { const p = r.w(cx + 3, cy - 4, 1), q = r.w(x - 15, y + 2, 1); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#c8a878'); }); rope([x - 15, y + 2, 1], [x - 15, y + 2.2, 66]); rope([x, y, z + 15], [x, y, 66]);
+    r.shape('pgGallows', x, y, 0, { params: { w: 30, h: 66 }, hides: false }); r.shape('pgWorksBell', x, y, z, { params: { a: Math.round(this.sw * Math.cos(this.ph)) }, bias: .02 });
+  },
+  info() { return { at: this.t.at, rung: this.rung, n: this.n, wat: this.wat.work ? this.wat.work.name : null }; } });
+// ---- the table, and the corks
+const CORKS = { x: 444, y: 1850, rack: [444, 1794], n: 11, every: .26, warn: 2, speed: 210 };
+E.SHAPES.pgBottleRack = { params: { s: 0, c: 7 }, foot: [-24, -5, 24, 5], mats: { w: 'oak', g: '#2f7a4a glaze', d: '#1f5836 glaze', l: '#f0e4c0', o: '#c89a5c', y: 'gold' }, make: ({ s, c }) => [['box', 'w', [0, 0, 7], [48, 10, 2]], ['mirror', 'x', ['box', 'w', [21, 0, 0], [2.4, 9, 7]]], ...[-15, 0, 15].map((x, i) => ['group', [x + (s ? (i + s) % 2 ? .8 : -.8 : 0), 0, 9], 0, [['lathe', 'g', [0, 0, 0], [[4.8, 0], [5, 9], [3.6, 13], [1.7, 16], [1.6, 21]]], ['cyl', 'l', [0, 0, 3], 5.1, 4.4], ['cyl', 'y', [0, 0, 18.6], 1.9, 2.6], ...(c >> i & 1 ? [['cyl', 'o', [0, 0, 21], 1.7, 2.8, { r2: 2 }]] : [])]])] };   // three great bottles of cider on a bench; s: they shake; c: which have their corks in
+E.SHAPES.pgCork = { mats: { o: '#c89a5c' }, parts: [['cyl', 'o', [0, 0, -1.2], 1.1, 2.4]] };
+station('works', 'upend', { sign: [CORKS.x + 34, CORKS.y - 6, 30, 3 * T], spot: [CORKS.x, CORKS.y + 44, 0, -Math.PI / 2], howto: 2,
+  enter() { const S = this; map.solid('pgBottleRack', CORKS.rack[0], CORKS.rack[1], 0).unseen = true; this.t = heavy('trestle', CORKS.x, CORKS.y, { id: 'throw_table', word: 'throw', when: () => !S.t.on && mover.y > CORKS.y }, { dir: -Math.PI / 2 }); Object.assign(this, { st: 'calm', k: 0, L: [], shot: 0, stopped: 0, hits: 0, down: false, corks: 7 }); }, reset(id) { if (id === 'upend') { this.t.set(0); Object.assign(this, { st: 'calm', k: 0, L: [], down: false, corks: 7 }); } },
+  step(dt, I) {
+    const m = mover, K = CORKS, t = this.t, k = Math.max(1, m.size || 1), before = m.y > K.y - 34 && m.y < K.y + 40 && Math.abs(m.x - K.x) < 44; this.k += dt; if (t.P.fell) { this.down = true; this.duck = .5; } if (this.duck > 0 && !m.action) { m.crouch = true; this.duck = 0; } this.duck = Math.max(0, (this.duck || 0) - dt); const v = I.move(); if (this.down && !this.duck && (Math.hypot(v[0], v[1]) > .4 || !t.on || Math.abs(m.x - K.x) > 20 || (this.st === 'spent' && this.k > .7))) { this.down = false; m.crouch = false; }
+    if (this.st === 'calm' && before && this.k > 1.2) { this.st = 'fizz'; this.k = 0; this.stopped = this.hits = 0; this.hiss = sfx({ wave: 'noise', freq: 5200, dur: 1, vol: .035, q: .5 }, { loop: true, pan: 0 }); say(W('say.fizz')); }
+    if (this.st === 'fizz') { if (Math.random() < dt * 20) { const i = (Math.random() * 3) | 0; game.particles.add({ kind: 'bit', x: K.rack[0] - 15 + 15 * i, y: K.rack[1], z: 32 * MOV_tall(game.view), vx: (Math.random() - .5) * 20, vy: 10, vz: 30, g: 60, max: .5, size: 1, color: '#fffbe8' }); } if (this.k > K.warn || t.on) { this.st = 'fly'; this.k = t.on ? -.2 : 0; this.shot = 0; } }
+    if (this.st === 'fly') { while (this.shot < K.n && this.k > this.shot * K.every) this.pop(); if (this.shot >= K.n && !this.L.some(c => !c.lies)) { this.st = 'spent'; this.k = 0; if (this.hiss) { this.hiss.stop(.4); this.hiss = null; } if (!this.hits && this.stopped) { say(W('say.corks', { count: this.stopped })); sfx('powerup'); } } }
+    if (this.st === 'spent' && this.k > 5 && Math.hypot(m.x - K.x, m.y - K.y) > (t.on ? 34 : 0)) { if (t.on) { t.set(0); beastHeard('hnd_plank', t, 1); } this.st = 'calm'; this.k = 0; this.corks = 7; this.L = []; }
+    for (const c of this.L) { if (c.lies) continue; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 150 * dt; c.a += dt * 30;
+      if (!c.off && t.on && Math.abs(c.x - K.x) < 13 && c.y > K.y - 13 && c.y < K.y - 4 && c.z < 17) { c.off = true; c.vy *= -.25; c.vx += (Math.random() - .5) * 60; c.vz = 50; this.stopped++; beastHeard('hnd_body_wood', c, .7, 1.5 + Math.random() * .5); chips(c.x, c.y, c.z, 3, ['#c89a5c', '#e8cc98'], { sp: 30, up: 30 }); }
+      else if (!c.off && Math.hypot(c.x - m.x, c.y - m.y) < 5.5 * k && c.z > m.z && c.z < m.z + (this.down || m.crouch ? 15 : 30) * (m.size || 1)) { c.off = true; c.vy *= -.2; c.vz = 60; this.hits++; sfx('pg_pop', { pitch: 1.3 }); if (!m.seated) m.knock(Math.atan2(c.vy0, c.vx), { weight: this.hits % 4 === 3 ? 'stagger' : 'flinch' }); game.particles.sparks(c.x, c.y, c.z, 4); if (this.hits === 1) say(W('say.cork_hit')); }
+      if (c.z <= 0) { c.z = 0; if (c.vz < -50) { c.vz *= -.4; c.vx *= .5; c.vy *= .5; c.off = true; } else c.lies = true; } }
+  },
+  /** one cork more, at where he is */
+  pop() { const K = CORKS, m = mover, i = (this.shot * 2 + 1) % 3, x = K.rack[0] - 15 + 15 * i, y = K.rack[1] + 4, z = 30, up = this.t.on, over = up && this.shot % 5 === 4, tx = up && !over ? K.x + (Math.random() - .5) * 18 : m.x, ty = up && !over ? K.y - 7 : m.y, d = Math.hypot(tx - x, ty - y) || 1, T0 = d / K.speed, low = over ? 25 : up ? 5 + 8 * Math.random() : 16 * (m.size || 1); this.corks &= ~(1 << i); if (this.shot > 5) this.corks = 0; this.shot++; const a = Math.atan2(ty - y, tx - x) + (Math.random() - .5) * (up ? .04 : .16); this.L.push({ x, y, z, vx: Math.cos(a) * K.speed, vy: Math.sin(a) * K.speed, vy0: Math.sin(a), vz: (low - z) / T0 + 75 * T0, a: 0 }); beastHeard('pg_pop', { x, y }, 1.2, .8 + Math.random() * .4); for (let j = 0; j < 7; j++) game.particles.add({ kind: 'bit', x, y, z: z * MOV_tall(game.view), vx: (Math.random() - .5) * 40, vy: 30 * Math.random(), vz: 40 + 50 * Math.random(), g: 200, max: .6, size: 1 + (j % 3 === 0), color: j & 1 ? '#fffbe8' : '#f0d890' }); },
+  sleep() { if (this.hiss) { this.hiss.stop(0); this.hiss = null; } }, words() { flag(this.down, 'behind', W('now.behind')); },
+  draw(r) { const K = CORKS, tall = MOV_tall(r.view); r.shape('pgBottleRack', K.rack[0], K.rack[1], 0, { params: { s: this.st === 'fizz' ? 1 + (Math.floor(yt * 24) & 1) : 0, c: this.corks } }); for (const c of this.L) r.shape('pgCork', c.x, c.y, c.z * tall, { facing: Math.round(c.a), shadow: c.z < 30 }); },
+  info() { return { st: this.st, on: this.t.on, stopped: this.stopped, hits: this.hits, shot: this.shot, down: this.down }; } });
+// ---- the cart, the chute and the furnace
+const FORGE = { chute: [540, 1900], x: 652, y: 1888, mouth: [652, 1910], cart: [500, 1938], anvil: [604, 1902] };
+E.SHAPES.pgChute = { mats: { w: 'oak', d: 'walnut', c: '#26232a', i: 'iron' }, parts: [['mirror', 'x', ['mirror', 'y', ['box', 'w', [12, 8, 0], [2.6, 2.6, 30]]]], ['box', 'd', [0, 0, 28], [28, 20, 2]], ['mirror', 'x', ['box', 'w', [13.4, 0, 30], [1.6, 20, 12]]], ['mirror', 'y', ['box', 'w', [0, 9.4, 30], [28, 1.6, 12]]], ['ball', 'c', [-5, 0, 40], 7, { sz: .5 }], ['ball', 'c', [6, 1, 40], 6, { sz: .5 }], ['ball', 'c', [0, -4, 41], 6, { sz: .5 }], ['box', 'i', [0, 12, 21], [9, 9, 1.6], { rot: [-38, 0, 0] }], ['mirror', 'x', ['box', 'i', [4.6, 12, 21.6], [1, 9, 3], { rot: [-38, 0, 0] }]]] };   // a bunker of coal on four legs, its lip to the south
+E.SHAPES.pgFurnace = { params: { f: 0 }, foot: [-20, -18, 20, 19], mats: { b: 'brick', s: 'granite', k: '#1a1014', i: 'iron', r: '#c04020 none glow=.5', o: '#ff8a2a none glow=1', y: '#ffe080 none glow=1' }, make: ({ f }) => [['box', 's', [0, 0, 0], [40, 36, 5]], ['box', 'b', [0, -1, 5], [36, 32, 27]], ['box', 's', [0, -1, 32], [39, 35, 3]], ['box', 'b', [0, -4, 35], [22, 22, 12]], ['box', 's', [0, -4, 47], [15, 15, 3]], ['box', 'b', [0, -4, 50], [12, 12, 18]], ['box', 's', [0, -4, 68], [15, 15, 3]],
+  ['box', 'k', [0, 14.6, 6], [18, 2, 15]], ['mirror', 'x', ['box', 's', [10.4, 16, 5], [3.4, 3, 18]]], ['box', 's', [0, 16, 21], [25, 3, 4]], ['box', 'i', [0, 17.8, 4], [19, 3, 2]], ...(f > 0 ? [['box', 'r', [0, 15.4, 6.2], [16, 2, 3]]] : []), ...Array.from({ length: Math.min(4, f) }, (_, i) => ['ball', i & 1 ? 'y' : 'o', [-5 + i * 3.4, 15.6, 9 + (i % 2) * 2], 2.6 + f * .2])] };
+E.SHAPES.pgCoal = { params: { k: 4 }, mats: { c: '#26232a', d: '#3a3642' }, make: ({ k }) => (k > 0 ? [['ball', 'c', [-1.8, -3.4, 0], 1.6 + k * .6, { sz: .6 }], ['ball', 'c', [1.8, 2.8, 0], 1.6 + k * .6, { sz: .6 }], ['ball', 'd', [0, 0, .4], 1.6 + k * .7, { sz: .7 }], ...(k > 2 ? [['ball', 'c', [1.6, -4.4, 1], 2.4], ['ball', 'd', [-1.4, 4, 1], 2.6]] : [])] : []) };
+station('works', 'coal', { sign: [FORGE.cart[0] - 6, FORGE.cart[1] + 14, 28, 3 * T], spot: [FORGE.cart[0] - 44, FORGE.cart[1] + 2, 0, 0], howto: 3,
+  enter() {
+    const S = this, F = FORGE; map.solid('pgChute', F.chute[0], F.chute[1] - 18, 0); this.f = map.solid('pgFurnace', F.x, F.y, 0, { params: { f: 1 } }); map.solid('pgAnvil', F.anvil[0], F.anvil[1], 0);
+    this.t = heavy('handcart', F.cart[0], F.cart[1], { id: 'take_cart', word: 'push', any: true, say: 'cart' }, { facing: 0 }); Object.assign(this, { load: 0, heat: .15, loads: 0, tip: 0, still_: 0, made: 0, forging: 0, puff: 0 });
+    this.hob = mate('hob', WORKER('#7a4a34', '#c8c0b8', { build: 'heroic', colors: { belt: '#5a3a20', pants: '#3a3438' } }), [F.anvil[0], F.anvil[1] - 13, Math.PI / 2], (p, dt) => { const m = mover, near = Math.hypot(m.x - S.t.x, m.y - S.t.y) < 40; return S.forging > 0 ? { does: 'hammerAnvil', look: null } : S.cheer > 0 ? { does: 'joy' } : { does: S.load > .9 && near ? 'beckon' : 'wait', look: S.load > 0 ? S.t : undefined }; });
+  },
+  reset(id) { if (id === 'coal') { Object.assign(this.t, { x: FORGE.cart[0], y: FORGE.cart[1], facing: 0, v: 0 }); map.moveSolid(this.t.solid, FORGE.cart[0], FORGE.cart[1], 0, { facing: 0 }); this.load = 0; this.loads = 0; this.heat = .15; this.forging = 0; } },
+  step(dt) {
+    const t = this.t, F = FORGE, c = Math.cos(t.facing), n = Math.sin(t.facing), slow = Math.abs(t.v || 0) < 16; this.cheer = Math.max(0, (this.cheer || 0) - dt);
+    if (Math.hypot(t.x - F.chute[0], t.y - F.chute[1] - 2) < 13 && slow && this.load < 1 && !this.tip) { if (!this.pours) { this.pours = true; beastHeard('hnd_lever', t, 1); } const w = this.load; this.load = Math.min(1, this.load + dt * .75); if (Math.floor(w * 7) !== Math.floor(this.load * 7)) beastHeard('hnd_earth', t, .9, .7); for (let i = 0; i < 2; i++) game.particles.add({ kind: 'bit', x: F.chute[0] + (Math.random() - .5) * 7, y: F.chute[1] - 2 + Math.random() * 3, z: 20 * MOV_tall(game.view), vx: (Math.random() - .5) * 20, vy: 10, vz: -10, g: 320, max: .4, size: 2, color: Math.random() < .5 ? '#26232a' : '#4a4652' }); if (this.load >= 1) say(W('say.loaded')); } else this.pours = false;
+    const fx = t.x + c * 12, fy = t.y + n * 12; if (!this.tip && this.load > .3 && Math.hypot(fx - F.mouth[0], fy - F.mouth[1] - 6) < 17 && Math.abs(E.angDiff(t.facing, -Math.PI / 2)) < 1.1) { this.tip = .001; beastHeard('hnd_heave', t, 1); beastHeard('hnd_plank', t, 1, .7); }
+    if (this.tip) { this.tip += dt; if (this.tip > .3 && this.load > 0) { this.load = Math.max(0, this.load - dt * 1.7); for (let i = 0; i < 3; i++) game.particles.add({ kind: 'bit', x: fx + (Math.random() - .5) * 9, y: fy, z: 12, vx: (Math.random() - .5) * 26, vy: -60 - 40 * Math.random(), vz: 20 + 30 * Math.random(), g: 260, max: .4, size: 2, color: Math.random() < .5 ? '#26232a' : '#4a4652' }); }
+      if (this.tip > 1.1) { this.tip = 0; this.load = 0; this.loads++; this.heat = Math.min(1, this.heat + .3); beastHeard('hnd_fire', F, 1.2); game.shake(1.5); game.particles.ring(F.mouth[0], F.mouth[1], 4, 26, '#ffb040', .4, 14); if (this.loads % 3 === 0) { this.forging = 6.4; this.strikes = 0; say(W('say.white_hot')); } else say(W('say.loads', { count: this.loads % 3 })); } }
+    this.fire(dt);
+    if (this.forging > 0) { const w = this.forging; this.forging -= dt; if (this.hob.act && this.hob.act.name === 'hammerAnvil') { const A = this.hob.act, on = A.beat === 'strike'; if (on && !this.struck_) { const a = F.anvil; beastHeard('hnd_blade_stone', { x: a[0], y: a[1] }, 1.2, .9 + .1 * (this.strikes++ % 3)); game.particles.sparks(a[0], a[1], 10 * MOV_tall(game.view), 12); game.shake(.8); } this.struck_ = on; } if (w > 0 && this.forging <= 0) { this.made++; this.cheer = 3; this.heat = .4; say(W('say.made.' + ['cock', 'key', 'bell'][(this.made - 1) % 3])); sfx('hnd_secret'); sfx('powerup'); } }
+  },
+  still(dt) { this.fire(dt); },
+  /** the furnace: its flames, its smoke, and it dies down again */
+  fire(dt) { const F = FORGE; this.heat = Math.max(.15, this.heat - dt * .008); const f = Math.max(1, Math.round(this.heat * 4)); if (f !== this.f_) { this.f_ = f; map.moveSolid(this.f, undefined, undefined, undefined, { params: { f } }); } if (Math.random() < dt * (3 + 22 * this.heat)) game.particles.add({ kind: 'puff', x: F.x + (Math.random() - .5) * 5, y: F.y - 4, z: 72 * MOV_tall(game.view), vx: 7 + 6 * Math.random(), vy: -2, vz: 16 + 22 * this.heat, g: 0, drag: .3, max: 1.6 + this.heat, size: 2 + 2 * this.heat, color: this.heat > .8 && Math.random() < .3 ? '#ffb060' : Math.random() < .5 ? '#6a6470' : '#8a8490' }); if (Math.random() < dt * 9 * this.heat) game.particles.add({ kind: 'bit', x: F.mouth[0] + (Math.random() - .5) * 12, y: F.mouth[1] - 2, z: 10 + 8 * Math.random(), vx: 0, vy: 20 * Math.random(), vz: 26, g: -10, max: .8, size: 1, color: '#ffb040' }); },
+  draw(r) {
+    const t = this.t, F = FORGE, tall = MOV_tall(r.view), k = Math.ceil(this.load * 4), c = Math.cos(t.facing), n = Math.sin(t.facing), tip = this.tip ? Math.sin(Math.min(1, this.tip / 1.1) * Math.PI) : 0; if (k) r.shape('pgCoal', t.x + c * tip * 6, t.y + n * tip * 6, 8 + tip * 2, { params: { k }, facing: t.facing, shadow: false, bias: .06 });
+    r.queue(F.mouth[0], F.mouth[1] - 3, 12, g => { const p = onShape(r, [F.mouth[0], F.mouth[1] - 5, 0], [F.mouth[0], F.mouth[1] - 5, 12]); r.glowDisc(g, p[0], p[1], 14 + 20 * this.heat + 2 * Math.sin(yt * 9), '#ff8a30', .18 + .34 * this.heat); }, { bias: .05 }); if (this.forging > 0) r.shape('pgIron', F.anvil[0], F.anvil[1], 8.6, { params: { k: Math.min(3, Math.floor((6.4 - this.forging) / 1.7)) }, shadow: false, bias: .02 });
+    if (this.made > 0) r.shape('pgMade', F.anvil[0] - 26, F.anvil[1] + 2, 0, { params: { of: ['cock', 'key', 'bell'][(this.made - 1) % 3] } });
+  },
+  info() { return { cart: { x: this.t.x, y: this.t.y, facing: this.t.facing, v: this.t.v }, load: this.load, loads: this.loads, heat: this.heat, tip: this.tip, forging: this.forging, made: this.made }; } });
+E.SHAPES.pgMade = { params: { of: 'cock' }, foot: [-4, -4, 4, 4], mats: { w: 'oak', i: 'iron', g: 'gold', b: 'bronze' }, make: ({ of }) => [['cyl', 'w', [0, 0, 0], 4.4, 6], ...(of === 'cock' ? [['box', 'i', [0, 0, 6], [1, 1, 10]], ['ball', 'g', [0, 0, 18], 3, { sy: .5 }], ['ball', 'g', [2.8, 0, 21], 1.7, { sy: .6 }], ['prism', 'g', [-3.4, 0, 18], [[0, -1.4], [0, 1.4], [-4, 4.4], [-4.6, 1]], 1, { axis: 'y' }], ['box', 'g', [2.6, 0, 22.4], [1.8, .6, 1.4]]] : of === 'key' ? [['ring', 8, 2.4, ['ball', 'g', [0, 0, 15], .8], { rot: [90, 0, 0] }], ['box', 'g', [0, 0, 6.4], [1.4, 1.2, 8]], ['box', 'g', [1.8, 0, 7], [2.8, 1, 1.2]], ['box', 'g', [1.6, 0, 9.4], [2.2, 1, 1.2]]] : [['lathe', 'b', [0, 0, 6], [[4, 0], [3.4, 2], [2.8, 5], [1.2, 6.6], [0, 7]]], ['ball', 'b', [0, 0, 13.4], .9]])] };
+/** Hob's hammer: his own act, over his head and down on the iron */
+E.ACTIONS.hammerAnvil = { beats: [['lift', .34], ['strike', .12], ['rest', .16]], loop: true, mask: 'upper', stow: 'side', poses: { lift: { hips: [-.04, 0, -.03], bend: [-.12, .1, .1], handR: [.1, .3, 1.02], handL: [.5, -.2, .1], head: [0, -.2] }, strike: { hips: [.05, 0, -.12], bend: [.42, -.1, -.1], handR: [.62, .1, -.28], handL: [.5, -.2, .1], head: [0, -.35] }, rest: { hips: [.04, 0, -.1], bend: [.36, -.1, -.1], handR: [.6, .1, -.2], handL: [.5, -.2, .1], head: [0, -.35] } }, thing: 'pgSmithHammer' };
+E.Humanoid.thing('pgSmithHammer', { draw(w) { const J = w.J, H = J.handR, E0 = J.elbowR, V = E.V3, d = V.norm(V.add(V.mul(V.norm(V.sub(H, E0)), .8), [.5, 0, .4])), at = l => V.add(H, V.mul(d, l)); w.rod(at(-1.6), at(5.4), .6, '#9a6a3a', .1); w.rod(V.add(at(5.6), [0, -1.8, 0]), V.add(at(5.6), [0, 1.8, 0]), 1.5, '#8a92a0', .12); } });
+// ---- the alley: a boulder, a cask, and nine skittles
+const ALLEY9 = { y: 1952, x0: 64, x1: 252, ball: [92, 1954], cask: [92, 1932], pins: [222, 1944] };
+E.SHAPES.pgSkittle = { params: { a: 0, k: 0 }, mats: { w: '#f0e0b8', r: '#c83a30', g: 'gold' }, make: ({ a, k }) => [['group', [0, 0, 0], [0, a, 0], [['lathe', 'w', [0, 0, 0], [[1.8, 0], [2.5, 3], [2.1, 6.4], [1, 8.6], [1.6, 10.6], [1.2, 12], [0, 12.6]]], ['cyl', 'r', [0, 0, 7], 1.7, 1, { r2: 1.4 }], ...(k ? [['ring', 5, 1, ['cyl', 'g', [0, 0, 12.2], .5, 1.8, { r2: .1 }]]] : [])]]] };   // a skittle; k: the king of the nine
+station('works', 'alley', { sign: [ALLEY9.ball[0] - 8, ALLEY9.y + 20, 26, 3 * T], spot: [ALLEY9.ball[0] - 36, ALLEY9.y - 6, 0, 0], howto: 2,
+  enter() {
+    const S = this, K = ALLEY9; for (let i = 0; i < 3; i++) map.solid('pgBale', 262, 1928 + i * 16, 0, { facing: 0 }); this.ball = heavy('boulder', K.ball[0], K.ball[1], { id: 'roll_boulder', word: 'roll', any: true, when: () => S.st !== 'sets', say: 'let_go' }); this.cask = heavy('cask', K.cask[0], K.cask[1], { id: 'roll_cask', word: 'roll', any: true, when: () => S.st !== 'sets', say: 'let_go' }, { facing: 0 }); Object.assign(this, { st: 'up', k: 0, n: 0, best: 0, nines: 0 }); this.sets();
+    this.pip = mate('pip', LOOKS('tunic', 'spiky', 'short', { skin: '#e8b890', hair: '#b8622a', cloth: '#c8a03a', pants: '#5a4a3a' }, { size: .74 }), [238, 1908, 1.9], (p, dt) => { const near = Math.hypot(mover.x - p.x, mover.y - p.y) < 190; if (S.st === 'sets') return { to: [K.pins[0] - 16 + 30 * Math.min(1, S.k / 2.4), K.pins[1] - 13, 1.2], v: 80, does: 'work' }; return S.cheer > 0 ? { does: 'joy' } : { does: near ? 'clapAlong' : 'wait', look: near && (S.live(S.ball) || S.live(S.cask)) ? S.ball : undefined }; });
+  },
+  /** the nine as they stand: a square on its corner, the king in the middle */
+  sets() { const [x, y] = ALLEY9.pins; this.pins = Array.from({ length: 9 }, (_, i) => { const r = Math.floor(i / 3) - 1, c = i % 3 - 1; return { x: x + (r + c) * 7.4, y: y + (r - c) * 7.4, x0: x + (r + c) * 7.4, y0: y + (r - c) * 7.4, a: 0, w: 0, dir: 0, vx: 0, vy: 0, down: false, king: i === 4, t: 0 }; }); },
+  live: b => Math.hypot(b.vx || 0, b.vy || 0) > 8, reset(id) { if (id === 'alley') { this.home(); this.sets(); this.st = 'up'; } },
+  home() { const K = ALLEY9; for (const [b, [x, y]] of [[this.ball, K.ball], [this.cask, K.cask]]) { Object.assign(b, { x, y, vx: 0, vy: 0, facing: b === this.cask ? 0 : b.facing }); map.moveSolid(b.solid, x, y, 0); } },
+  topple(p, dir, v) { if (p.down) return; p.down = true; p.dir = dir; p.w = 5 + v * .06; p.vx = Math.cos(dir) * v * .8; p.vy = Math.sin(dir) * v * .8; beastHeard('hnd_plank', p, .8, 1.1 + Math.random() * .5); beastHeard('hnd_burst_wood', p, .25, 1.6); if (this.st === 'up') { this.st = 'falls'; this.k = 0; } },
+  step(dt) {
+    const K = ALLEY9; this.cheer = Math.max(0, (this.cheer || 0) - dt); this.k += dt;
+    for (const [b, r] of [[this.ball, 9], [this.cask, 7.5]]) { const v = Math.hypot(b.vx || 0, b.vy || 0); if (v > 6) for (const p of this.pins) { const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy); if (!p.down && d < r + 2.4) this.topple(p, Math.atan2(dy, dx) * .5 + Math.atan2(b.vy, b.vx) * .5, v * (.7 + .5 * Math.random())); } }
+    { const v = Math.hypot(mover.vx, mover.vy); if (v > 40 && mover.z < 8) for (const p of this.pins) if (!p.down && Math.hypot(p.x - mover.x, p.y - mover.y) < 6 * Math.max(1, mover.size || 1)) this.topple(p, Math.atan2(mover.vy, mover.vx), v * .5); }
+    for (const p of this.pins) if (p.down) { if (p.a < 88) { p.a = Math.min(88, p.a + p.w * dt * 57.3); p.w += 14 * dt; } p.x += p.vx * dt; p.y += p.vy * dt; const f = Math.exp(-dt * 2.6); p.vx *= f; p.vy *= f; if (Math.hypot(p.vx, p.vy) > 9) for (const q of this.pins) if (!q.down && Math.hypot(q.x - p.x - Math.cos(p.dir) * 5, q.y - p.y - Math.sin(p.dir) * 5) < 6.2) this.topple(q, Math.atan2(q.y - p.y, q.x - p.x), Math.hypot(p.vx, p.vy) * .8); }
+    if (this.st === 'falls' && this.k > 1.6 && !this.live(this.ball) && !this.live(this.cask) && !this.pins.some(p => p.down && Math.hypot(p.vx, p.vy) > 5)) { const n = this.pins.filter(p => p.down).length; this.n++; this.best = Math.max(this.best, n); this.st = 'told'; this.k = 0; if (n === 9) { this.nines++; this.cheer = 3; say(W('say.all_nine')); sfx('powerup'); sfx('hnd_secret'); game.particles.ring(K.pins[0], K.pins[1], 6, 50, '#ffe690', .6, 6); } else say(W('say.skittles', { count: n })); }
+    if (this.st === 'told' && this.k > 1.8 && Math.hypot(mover.x - K.pins[0], mover.y - K.pins[1]) > 24) { this.st = 'sets'; this.k = 0; }
+    if (this.st === 'sets') { this.pins.forEach((p, i) => { const u = E.clamp((this.k - .3 - i * .22) * 3, 0, 1); if (u > 0 && p.down) { if (p.a > 0 && u >= 1) beastHeard('hnd_plank', p, .4, 1.8); p.x = E.lerp(p.x, p.x0, u); p.y = E.lerp(p.y, p.y0, u); p.a = Math.min(p.a, 88 * (1 - u)); } }); if (this.k > 2.6) { this.sets(); this.st = 'up'; if (Math.hypot(mover.x - K.ball[0], mover.y - K.ball[1]) > 20 || !works.at) this.back = 1; } }
+    if (this.back) for (const [b, h] of [[this.ball, K.ball], [this.cask, K.cask]]) if (works.at !== b && Math.hypot(b.x - h[0], b.y - h[1]) > 34) { const d = Math.hypot(mover.x - b.x, mover.y - b.y); game.particles.dust(b.x, b.y, 2, 8, { speed: 30 }); Object.assign(b, { x: h[0], y: h[1], vx: 0, vy: 0 }); if (b === this.cask) b.facing = 0; map.moveSolid(b.solid, h[0], h[1], 0); game.particles.dust(h[0], h[1], 2, 8, { speed: 30 }); beastHeard('hnd_roll', b, 1); } this.back = 0;
+  },
+  draw(r) { const tall = 1; for (const p of this.pins) if (r.visible(p.x, p.y, 0, 14, 14, 16)) r.shape('pgSkittle', p.x, p.y, 0, { params: { a: Math.round(p.a / 8) * 8, k: p.king ? 1 : 0 }, facing: Math.round((p.dir + Math.PI / 2) * 8) / 8, shadow: true }); r.decal(g => { const a = r.w(ALLEY9.ball[0] + 26, 1921, .1), b = r.w(ALLEY9.ball[0] + 26, 1967, .1); px.line(g, a[0], a[1], b[0], b[1], '#c83a30', 2); }); },
+  info() { return { st: this.st, down: this.pins.filter(p => p.down).length, n: this.n, best: this.best, nines: this.nines, ball: [this.ball.x, this.ball.y], cask: [this.cask.x, this.cask.y] }; } });
+// ---- the rope over the mire: he at one end, Nell at the other
+const TUG = { c0: 20, r0: 120, c1: 22, r1: 122, x: 344, y: 1944 };
+station('works', 'rope', { sign: [TUG.x, TUG.y + 28, 28, 3.4 * T], spot: [TUG.x - 60, TUG.y, 0, 0], howto: 2,
+  enter() {
+    const S = this; Object.assign(this, { A: null, lead: 0, n: 0, won: 0, lost: 0, heavesOn: 0, rest: 0, mud: 0 });
+    this.nell = mate('nell', LOOKS('tunic', 'ponytail', 'short', { skin: '#c88a60', hair: '#7a2a1c', cloth: '#a83a4a', pants: '#3e3a4a', belt: '#e0c070' }, { build: 'heroic', size: 1.06 }), [TUG.x + 38, TUG.y, Math.PI], (p, dt) => (S.A ? null : S.cheer > 0 ? { does: 'joy' } : { does: Math.hypot(mover.x - TUG.x, mover.y - TUG.y) < 90 ? 'beckon' : 'wait' }));
+    const at = { way: 'rope', x: TUG.x - 34, y: TUG.y, z: 0, at: 0, on: false, solid: { shape: 'rope' }, update() { }, draw() { }, P: { id: 'take_rope', word: 'pull', reach: m => !S.A && !(S.rest > 0) && Math.hypot(m.x - TUG.x + 34, m.y - TUG.y) < 15 * Math.max(1, m.size || 1), goes: dt => S.pulls(dt) } }; works.things.push(at); useHow.set(at, { kind: 'fixture', range: 26, arc: Math.PI, id: 'take_rope', word: 'pull' });
+  },
+  reset(id) { if (id === 'rope') { if (this.A) this.A.cancel(); this.A = null; this.lead = 0; Object.assign(this.nell, { x: TUG.x + 38, y: TUG.y, work: null }); } },
+  /** he has the rope: he pulls for as long as the button is down, and a press anew as the pull begins is all his weight in it */
+  pulls() {
+    const m = mover, S = this, N = this.nell; if (!this.A) { if (N.act) { N.act.cancel(); N.act = null; } this.lead = 0; this.beat = 0; const A = m.play('tug', { other: N, otherRig: N.rig, far: 15, map, lead: () => S.lead }); if (!A || A.done) return false; this.A = A; this.n++; N.busy = true; say(W('say.pull_with_it')); return true; } return !this.A.done;
+  },
+  step(dt, I) {
+    this.rest = Math.max(0, this.rest - dt); this.cheer = Math.max(0, (this.cheer || 0) - dt); const A = this.A, N = this.nell; if (!A) return; if (A.done) { this.A = null; this.rest = 1.2; N.busy = false; N.rig.update(0, { x: N.x, y: N.y, z: 0, facing: N.facing }); return; }
+    if (!A.won) { const on = I.down('interact'), P = I.pressed('interact') && A.t > .3, first = A.beat === 'pull'; this.lead = E.clamp(this.lead + (P ? (first ? .24 : .08) : 0) + (on ? .03 : -.3) * dt - .14 * dt * (1 + .5 * Math.sin(A.t * .9)), -1, 1); if (Math.abs(this.lead) > .95) this.lead = Math.sign(this.lead); if (P) { beastHeard('hnd_heave', mover, first ? .9 : .5); if (first) { this.heavesOn = .3; } } if (A.beat !== this.was && A.beat === 'pull') { beastHeard('hnd_rope', TUG, .8, .9 + .2 * this.lead); if (this.lead < -.3) beastHeard('hnd_heave', N, .6, 1.4); } this.was = A.beat; works.at = works.at && works.at.way === 'rope' ? works.at : works.at; }
+    else if (!this.told) { this.told = true; const won = A.won > 0, L = won ? N : mover; beastHeard('hnd_rope_snap', TUG, .8); beastHeard('hnd_slip', TUG, 1); for (let i = 0; i < 26; i++) game.particles.add({ kind: 'bit', x: TUG.x + (won ? 6 : -6) + (Math.random() - .5) * 26, y: TUG.y + (Math.random() - .5) * 18, z: 3, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 70, vz: 60 + 110 * Math.random(), g: 340, max: 1, size: 1 + (i % 3 === 0), color: ['#5a4030', '#7a5a40', '#3e2c20'][i % 3] }); game.shake(3); if (won) { this.won++; say(W('say.tug_won')); sfx('powerup'); } else { this.lost++; this.cheer = 4; say(W('say.tug_lost')); } this.mud = 1; }
+    if (A.won === 0 || !A.won) this.told = false;
+  },
+  after(dt) { const A = this.A, N = this.nell; if (A && !A.done) { N.act = null; N.rig.update(dt, A.otherState({ gait: true, frame: true })); } },
+  draw(r) {
+    const A = this.A, N = this.nell, tall = MOV_tall(r.view), line = (a, b) => r.queue((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#d8b888'); }, { bias: .12 });
+    if (A && !A.done && !A.won) { const h = yrig.hand ? yrig.hand('R') : [mover.x, mover.y, 14], k = N.rig.hand ? N.rig.hand('R') : [N.x, N.y, 14], up = p => [p[0], p[1], p[2] * tall], a = up(h), b = up(k), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - .6]; line(a, m); line(m, b); r.queue(m[0], m[1], m[2], g => { const p = r.w(...m), s = Math.round(1.5 * Math.sin(yt * 5)); px.rect(g, p[0] - 1, p[1], 3, 5, '#d83a4a'); px.rect(g, p[0] - 1 + s, p[1] + 5, 3, 2, '#a82838'); }, { bias: .14 }); }
+    else r.decal(g => { let q = null; for (let i = 0; i <= 14; i++) { const p = r.w(TUG.x - 34 + i * 5, TUG.y + 3 * Math.sin(i * 1.3), .3); if (q) { px.line(g, q[0], q[1] + 1, p[0], p[1] + 1, '#2a1f16'); px.line(g, q[0], q[1], p[0], p[1], '#c8a878'); } q = p; } });
+  },
+  info() { return { on: !!this.A, lead: this.lead, won: this.won, lost: this.lost, n: this.n, nell: [this.nell.x, this.nell.y], beat: this.A ? this.A.beat : null }; } });
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
