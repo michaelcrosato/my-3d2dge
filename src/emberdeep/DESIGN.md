@@ -56,6 +56,7 @@ The **core** files are:
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
+56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -67,7 +68,9 @@ The **core** files are:
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
+89-feelings.js      feel(): what a hero shows with his hands, and the wheel it is picked on (Hands: Emberhold)
 90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
+96-hero-manners.js  what a hero does by himself: a nod, his arms folded, loot put away, a fist for a level (Hands: Emberhold)
 98-hub-card.js      the card before a 52in1 round (Part K): the seats lined up, ready and more time (Sessions (52in1))
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
 98-net.js           a shared world on 52in1: one descent for two to four players, each on their own device, run by the host's copy (A shared world (52in1))
@@ -107,10 +110,10 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
-    `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
-    `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
+    `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
+    `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
     `99-start` start.
   - A tip, wherever it is: `tip.<its id>.<what it says>` (its own id is a save key: `'lot:bag'` is `tip.lot_bag.*`).
   - A list's items: `<field>_<n>`, from 1 (`town.pip.line_3`, as the quarter's `quarter.wren.hi_1`). A sentence for one device ends `.mouse`, `.pad` or `.touch` (`tip.points.touch`).
@@ -873,7 +876,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   the four that are a switch on the whole body the page turns on by place, as it does the yard's (`sideSwitches`), so the older stations keep their moves.
   A body that lacks a move passes over it (the BODY CONTRACT): what the yard asks of a person's hands is the Wanderer's alone.
   Nothing done there is saved: the hero is a copy of his save, `saveGame` does nothing while `ED.mode` is `'playground'`, and the real hero comes back on the way out.
-  A move tried first goes into the new version; once the game takes it, it goes into the game's own parts (20-hero.js, 24-moves.js, 96-hero-clips.js), and so into *as in the game* too.
+  A move tried first goes into the new version; once the game takes it, it goes into the game's own parts (20-hero.js, 24-moves.js, 89-feelings.js), and so into *as in the game* too.
   Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the side course, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
   Its keys in the new version are the engine's third-person ones with the quick slots (`E.Input.slots`; `docs/CONTROLS.md`, Quick slots and the wheel): E (a pad's △) is use:
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
@@ -979,7 +982,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   what he carries is drawn on his scale, and what is in his hands through his figure's own view, the yard's own props (the axe in the tree, the lever's handle, the rod in its rest) as the engine draws a shape.
   A new move that touches the world takes the same rule before it goes into the game.
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
-- **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.HERO`, `MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
+- **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
   Its last entry opens the Mocap Lab, which carries every library: about 2 MB that Emberdeep's page leaves out, so its title comes up as soon as it did (D251, D259).
 
@@ -1181,6 +1184,27 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play;
   `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
+
+## Hands: Emberhold, and what a hero says with his
+
+The town's people talk with their hands and use what stands there, whoever comes home from a deed is met, and a hero has a wheel of feelings (`docs/HANDOFF-HANDS.md`, A5). `56-town.js` has the people, `56b-town-life.js` what they do together and for him,
+`89-feelings.js` the wheel, `96-hero-manners.js` what a hero does by himself; each one's header is its manual. None of it is told by a text, and none of it is ever in his way: whoever runs up to him is no wall to him, his merchants serve him where they stand and at their shops, and any stick, roll or blow is as fast as without it.
+
+- **A person's hands**: `signs(n, name, o)` has him make a gesture of the engine's (`E.GESTURES`) over whatever he is at, `hush(n)` lets go of it, `tells(n, word, h)` says a word of `TELLS`. A talk's line has its words beside it (`hands: { intro, 0, 1, .., extra }`): one after another for as long as the line comes in, then he listens (`hears`).
+  A new line needs its word: `tools/hands/townsfolk.mjs` asks for one. Seren says hers in light (`GLYPHS`, `serenDraws`).
+- **`n.busy(n, dt, rs)`** has a townsperson to itself for as long as it stays there: his work, his way about and his greeting wait, and he takes his work up again where he was in it. A step of his round with `name` is done by `beat[name]`. `n.seat` (how high) keeps him on his seat while he greets and talks.
+- **Whatever happens to all of them** is a crowd of `56b`'s: `TWL_joins(C, n, fn, wait, out)` calls one of them to it, and it ends for him as the hero wants him for something (`TWL_wanted`). Its one thing, `TWL_life`, is stepped with the world, and behind a panel too: `C.held`.
+  A shopkeeper who has gone out (`out`, his way home) has `n.post`, and `townUse` offers his shop at his place as well as by him: whoever takes a keeper from his work gives him that, or the shop is shut meanwhile. He runs home as a hero makes for it (`TWL_makes`, `TWL_race`).
+- **Two who do something together** (`E.together`) are `TWL.pairs`, which the town steps to the end. A hero's own action steps his pair till he parts from it (`pair.part()`) and then pushes it there: any press may end his action, and nobody else would finish the other's half.
+- **Where people wait for a hero** is `TWL_ring`'s to say: each at his own place on the picture, or as little off it as keeps him clear of every hero of a party, of the others, the stone, the title, the map and the thumb's buttons, and further off than his prompt reaches.
+- **A homecoming** is once for each deed: `h.deeds`, saved (`SAVE_KEYS`), `{ d: the deepest the town has heard of, b: [the depths whose Warden he has felled], n: how many of those it has heard of }`. A save from before is heard of already. `TWL_from`, the last depth he was in and its song, is what Finch plays of it.
+- **A use of the town's** (`addUse`: a seat, a job at a counter) comes after its people, its stone and its stash (`townUse`), and takes `can(h)`: for what would hold him, only once he has stopped (`TWL_rests`), for people tap the use key all the way to a shop. Somebody who offers a hand (`n.offers(h)`) comes last of all, so no merchant's prompt gives way to it.
+- **`feel(h, id)`** is what the wheel does, for anything else that wants a hero to show something; BUS `feel` `{ h, id }` says he has. The words `act` and `actN` of his state carry it to every other screen; a client's word of it is looked up in `FLS_KNOWN`.
+  `FLS_BIG` has a person's gesture for a word whose own is lost at 30 pixels (a nod, a shake of the head); one hand speaks with the left, for the right has the blade. In company `FLS_says` stands the wheel's picture over whoever shows one (his state says `shown`).
+  The wheel is the use button held with nothing to use: a fresh press, standing, out of a fight, no prompt over him nor in the last half second. `h.picks`: he chooses by the way he pushes, and nothing else may read his stick (`heroAim`, `MOV_stick`, `netExtra` ask it).
+  A use of rank -5 or under (`FLS_K.low`: what is offered whenever nothing else is, as a hound's that has sat down at his heel) has the tap alone: held on, the press is the wheel's.
+- **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
+- **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming home-played feelings feelings-wire` (home-played: as people play it, the stick held and the key tapped), `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
 
 ## Several heroes
 
@@ -1674,7 +1698,8 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 |---|---|
 | rigs, `E.MOVES`, `E.Combo`, poses, capes, hair, IK | the hero and every humanoid monster; the flask drunk with IK (20-hero.js); the gallery's POSES; the Emberwell exhibit's hero and husks, small, trading blows (57-quarter.js) |
 | Blob rig, custom bodies | slimes, bats, imps (31-monsters.js); crawlers, the serpent, the Watcher (33-beasts.js) |
-| `Mocap` clips | the hero's captured moments (96-hero-clips.js) |
+| `Mocap` clips | the playground's (93-playground.js), the gallery's CLIPS |
+| `E.GESTURES`, `E.together` (sections 11f, 29, 36) | the town's people and their hands (56-town.js, 56b-town-life.js), the wheel of feelings (89-feelings.js), what a hero does of himself (96-hero-manners.js), a high five |
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
 | the Humanoid's move poses (section 17g's lively reactions, holding and tossing a thing; section 17i's swim afloat; hanging and swinging; `E.ACTIONS.climbUp` and `roll`), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town, a keg lifted, carried and thrown, a swim, a lip hung from and climbed, a rope swung, a zip line ridden, a landing rolled out of; Codex and Dan in poses of their own; the gallery's POSES |
 | down, and up again (section 25: `lie`, `dieBy`, `tumble`, `splat`, `getUp`, `unearth`, `E.lieBy`) | every blow, death and fall of whatever has a person's body, and the undead out of the floor (30-foe-falls.js); the heroes' own (24d-hero-falls.js) |
@@ -1718,7 +1743,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   - *Prompts* name the device used last, from the engine's `input.label` (`61-controls.js` keyLabel, keyText, `{key:action}` in any line the game draws):
     ✕ ○ □ △ by default, A B X Y with Settings > Controls > Controller > Button symbols; keys and mouse buttons on a keyboard; a touch button's name, or nothing, on touch.
   - *Touch*: a floating stick, the action grid (each skill button names its skill; Use pops up only where there is something to use and says what:
-    Trade, Talk, Travel, Stash, Execute, Take down, Pick up), Menu, Bag, Map and Portal (in a depth) at the top.
+    Trade, Talk, Travel, Stash, Execute, Take down, Pick up), Menu, Bag, Map, Portal (in a depth) and Emote (the wheel of feelings: in town and in company, while there is nothing to use) at the top.
     Touch assists (Settings > Controls > Touch, on at first, `input.assist`): the basic attack swings by itself at a monster in reach, the aim leans onto the monster nearest the way he runs.
     A flick sideways takes away a panel or a Settings window (a panel in pages turns the page first), a flick sweeps away the notices and the level or boss card;
     under a finger every button, row, tab, parcel and the skill-point line acts on a tap, as the finger lifts where it pressed (`60-ui-core.js` UI.tap, and the loot panels' presses),

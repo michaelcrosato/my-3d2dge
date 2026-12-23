@@ -34,7 +34,6 @@
  *   poses: { row id: a pose }          its own poses for the moves' rows (one row a move, below), over what a row itself has under its id
  *   ownLayers: true                    the body animates its own dodge, potion and wounds: the Wanderer's layers (the
  *                                      somersault, the IK flask, the hand to the side, footsteps, settling the cape) are skipped
- *   clips: false                       no captured clips (96-hero-clips.js); a Humanoid hero plays them by default
  *   dropIn(h, from)                    -> the action for arriving in a depth from `from` units up (default: fall and land)
  *   titlePose(t)                       -> rig state for the title screen's 12 s loop (default: the sword kata)
  *   preview(h, part, t)                -> rig state added to the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast)

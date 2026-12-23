@@ -314,7 +314,7 @@ function netInput(h) {
  *  (60 and more). One who comes back at the host's word is level with it (netInto) and says what he does */
 function netExtra() {
   const h = netOwn(); if (!h || !h.alive) return {};
-  const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
+  const I = h.bot ? h.bot.input : heroInput(h), mv = h.picks ? [0, 0] : I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
   const x = { m: [Math.round(m[0] * 100), Math.round(m[1] * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
   if (h.act && h.act.says) { const q = h.act.says(); if (q) x.q = q; }   // (what he rides, and where he has it: 34a-holds.js)
@@ -493,7 +493,7 @@ function netFoeGone(m, why) {
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
   if (m.arch.netDie) m.arch.netDie(m);
   ED.corpses.push(m); ED.stats.kills++;
-  if (m.boss) { if (ED.boss === m) ED.boss = null; game.flash('#fff4d0', .3); shake(8); P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive && typeof HCL_fit === 'function' && HCL_fit(h)) HCL_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
+  if (m.boss) { if (ED.boss === m) ED.boss = null; game.flash('#fff4d0', .3); shake(8); P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive) MAN_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
 }
 /** a boss enraged on a client (its next phase: 35-bosses-core.js): the flash, the roar (BOS_intro), what it says */
 function netPhaseUp(m, ph) {
@@ -609,7 +609,7 @@ const netThings = () => (ED.L && ED.L.things && ED.mode !== 'hub' ? ED.L.things 
 const netPid = h => (h && h.pid !== undefined && ED.heroes.includes(h) ? h.pid : -1);
 const NET = E.HubWorld.join(HUB, { game, places: true,
   kinds: {
-    hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'qt', 'qw', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
+    hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
     vit: { list: () => ED.heroes, id: h => h.pid, pack: netVitPack, prio: () => 8, apply: (h, r, dt) => netVitPut(h, r, dt) },
     foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
       held: m => !!m.exeBy && m.exeBy === netOwn() },
@@ -829,7 +829,7 @@ function netClient(dt) {
   const R0 = ED.round, h = netOwn(), L0 = ED.L, inp = game.input, bot = h && h.bot; if (hubGate(dt) || !L0 || !h) return;
   if (bot) { h.NET_bot = h.NET_bot || netInput(h); bot.input._p = {}; } else h.NET_bot = null;   // (an autopilot's presses go the way a player's do: read once by the module, then by his hero here as by the host's)
   netWaiting(dt); inp.suppress('portal'); if (R0.done) for (const a of ROUND_DONE_ACTS) inp.suppress(a); R0.game += dt;
-  updateUI(dt); tuneStep(); ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++; UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;
+  updateUI(dt); tuneStep(); netAs(h, () => FLS_step(dt)); ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++; UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;
   const H = ED.heroes, F = ED.foes; netEarly(h);
   for (const q of H) if (q !== h) netReplica(q, dt);
   try {
