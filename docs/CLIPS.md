@@ -69,7 +69,7 @@ if (f || s) { const c = Math.cos(hero.facing), n = Math.sin(hero.facing); hero.x
 
 ## Find one
 
-Seen first, played: Emberdeep's Gallery has a CLIPS reel, every clip its page carries (HERO, YARD) played by name on a
+Seen first, played: Emberdeep's Gallery has a CLIPS reel, every clip its page carries (YARD) played by name on a
 figure, with the line that plays it, and a playground where a hero does every move the engine has (in the engine's
 repository `examples/emberdeep.html#gallery/clips` and `#playground`; the Mocap Lab, `examples/mocap-lab.html`, plays
 every set). Searched by words:

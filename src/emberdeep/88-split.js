@@ -67,8 +67,8 @@ function SPL_clear(S) {
 function SPL_cams(snap) {
   if (!SPL.on) return;
   for (const v of game.viewports) {
-    const h = SPL_heroAt(v.i), [l, t, r, b] = SPL_inset(v), g = (l || t || r || b) && game.view.inv ? game.view.toGround((r - l) / 2, (b - t) / 2) : [0, 0], k = 16 * TUNE.camLead;
-    v.focus(h.x + Math.cos(h.aim) * k + g[0], h.y + Math.sin(h.aim) * k + g[1], 8 + camUp(h));
+    const h = SPL_heroAt(v.i), [l, t, r, b] = SPL_inset(v), g = (l || t || r || b) && game.view.inv ? game.view.toGround((r - l) / 2, (b - t) / 2) : [0, 0], at = lookFor(h);
+    v.focus(at[0] + g[0], at[1] + g[1], at[2]);
     v.cam.smooth = game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
   }
 }

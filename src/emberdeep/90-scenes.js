@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer'];
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -55,7 +55,7 @@ function drawPortal(pt, r, home) {
 /* ---------- the shared world step ---------- */
 function worldStep(dt, o = {}) {
   const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows alone; H: every hero, each in turn, in seat order)
-  tuneStep(); devBeforeWorld();
+  tuneStep(); devBeforeWorld(); FLS_step(dt);   // (FLS_step: the wheel of feelings, asked while the last step's prompts still stand: 89-feelings.js)
   ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++;
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
@@ -76,8 +76,9 @@ function worldStep(dt, o = {}) {
   lookAfter(h);
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
-/** the camera on hero h, a little ahead of him where he aims, and as high as he has it (camUp) */
-function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + camUp(h)); }
+/** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
+function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]; }
+function lookAfter(h) { game.focus(...lookFor(h)); }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
 function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
@@ -311,13 +312,13 @@ function townAheadPlan() {
 }
 /** the same for a new hero, who falls straight into a depth (startGame): what is seen as he comes down, high over his place and at it */
 function depthAheadPlan(depth) {
-  const A = TOWN_AHEAD, L0 = buildLevel(recipe(depth, 1)), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
+  const A = TOWN_AHEAD, L0 = buildLevel(OPN_recipe(depth, 1)), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
   const a = Math.PI / 4, k = 16 * TUNE.camLead, near = (q, d) => Math.hypot(q.x - L0.start.x, q.y - L0.start.y) < d; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8;
   const high = fn => Object.assign(fn, { z: 8 + 195 * .7 }); A.parts = [high(r => L0.map.drawFloor(r)), high(r => L0.map.queueWalls(r)), r => L0.map.drawFloor(r), r => L0.map.queueWalls(r)].concat(cut(L0.props.filter(q => near(q, 420)), 40, (props, r) => drawProps({ props }, r)), cut(L0.things.filter(q => near(q, 420)), 12, (things, r) => drawThings({ things }, r)));
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false;
+    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
@@ -388,7 +389,7 @@ const townScene = {
     ED.mode = 'town'; ED.depth = 0; UI.closeAll(); BUS.clear('level');
     const L0 = (TOWN.build || TOWN.fallback)(o);   // (o.inside: a house of the Lantern Quarter, its room in place of Emberhold, ED.L.inside naming it: 57-quarter.js, D135)
     L0.mechs = []; enterWorld(L0);
-    const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
+    const h = ED.hero; const fell = ED.heroes.every(q => q.dead); ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
@@ -397,8 +398,8 @@ const townScene = {
     if (from) dropIn(h, from);
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
-    game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
-    if (first) { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
+    game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); if (L0.TWL && o.arrive !== 'door' && o.arrive !== 'quarter') TWL_welcome(L0, first, fell); saveGame();   // (mix: the town's song as heard here, muffled in a house; the welcome: 56b-town-life.js)
+    if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; const met = L0.TWL && L0.TWL.C; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, met ? 3 : 4); if (met) { met.tells = tells; UI.card.top = TWL_titleAt(); } else game.after(4.5, tells); }   // (not over the faces of those who cheer him: the title at the top edge, and the rest once he goes his way, or they have had their moment)
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
@@ -412,7 +413,7 @@ const townScene = {
     if ((L0.saveT = (L0.saveT || 0) + dt) > 20) { L0.saveT = 0; saveGame(); }   // purchases, crafting and gambling are kept even if the tab closes
     // a click on a person in reach starts a chat (the way to talk to the shopkeepers, whose E opens the shop at once).
     // Checked before the world step, so the same click does not also swing the sword
-    const chat = inp.pressed('click') && townChatTarget(L0, h);
+    const chat = inp.pressed('click') && !feelOpen(h) && !(h.act && h.act.slots) && townChatTarget(L0, h);   // (nor while he picks on the wheel, or dances: 89-feelings.js)
     if (chat) { inp.consumeAll(); talkTo(chat); townLife(dt); return; }
     worldStep(dt, { town: true, canAct: true });
     for (const n of L0.npcs) updateNPC(n, dt);
@@ -434,7 +435,7 @@ const townScene = {
 /** what E does where the hero stands. The waystone always wins when he touches it (Ilsa and Pip stand close by and
  *  must never steal its prompt); otherwise the nearest person or thing in reach: a shopkeeper opens the shop at once
  *  (the greeting is a bubble over them, not three presses of dialog), anyone else talks; a town's L.uses (the stash
- *  chest) are things with { x, y, r, label, use() } */
+ *  chest, a bench) are things with { x, y, r, label, use(), can(h) } */
 const TOWN_HOLD = { use: null, t: 0 };
 /** a service's prompt (its line: '{name}' the shopkeeper's) and its one word for the touch Use button, by n.S.service;
  *  any other service is a visit */
@@ -443,11 +444,13 @@ function townUse(L0, h) {
   if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI_openFor(h, 'waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
   let best = null, bd = 1e9; const guest = heroSeat(h) > 0;   // (a talk is player 1's: another player's use passes the townsfolk who only talk)
   for (const n of L0.npcs) {
-    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;
+    const p = n.post && n.post(h), d = Math.min(Math.hypot(n.x - h.x, n.y - h.y), p ? Math.hypot(p[0] - h.x, p[1] - h.y) : 1e9), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;   // (post: his shop, for as long as he is away from it: 56b-town-life.js)
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
+    if (n.TWL_crowd && (!svc || svc === 'waystone')) continue;   // (he has run up to him: what he offers comes after everything else, below; and Ilsa, who salutes him, leaves the waystone to the waystone)
     bd = d; best = svc ? { label: '{key:interact} ' + TXS(...[[TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }]].concat(guest ? [] : ['scene.use.chat.mouse', 'scene.use.chat.pad'])), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
-  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
+  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd && (!u.can || u.can(h))) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
+  if (!best) for (const n of L0.npcs) if (n.offers && Math.hypot(n.x - h.x, n.y - h.y) < 30) return n.offers(h);   // (a hand held up to him: 56b-town-life.js; anybody's, a guest's too)
   return best;
 }
 /** open a shopkeeper's panel straight away: they turn to the hero, greet in a bubble, and keep him company while it is
@@ -461,7 +464,7 @@ function serveNPC(n, h) {
 /** the shop closed: the shopkeeper says goodbye and goes back to work */
 function townServed(L0) {
   const n = L0.serving; if (!n || UI.isOpen(n.S.service)) return;
-  L0.serving = null; n.talking = false; const b = n.S.bye; if (b && b.length) say(n, b[Math.floor(Math.random() * b.length)], 2.2);
+  L0.serving = null; n.talking = false; if (TOWN.handOver) TOWN.handOver(n); const b = n.S.bye; if (b && b.length) say(n, b[Math.floor(Math.random() * b.length)], 2.2);
 }
 /** the person under the mouse, if the hero stands close enough to chat (their body on screen, feet to head) */
 function townChatTarget(L0, h) {
@@ -490,8 +493,8 @@ function townLife(dt) {
   const L0 = ED.L, h = UI_hero(); for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
-  if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
-  h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });
+  const to = n || L0.serving; if (to && !(h.act && h.act.seated)) h.facing = E.approachAng(h.facing, angTo(h, to), dt * 8);   // the hero turns to whoever he talks to, or is served by
+  const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does));   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
   for (const q of ED.heroes) if (q !== h) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;
@@ -530,15 +533,14 @@ const levelScene = {
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
     const depth = o.depth || 1; ED.depth = depth; ED.stats.kills = 0;
-    h.visits = h.visits || {}; const visit = h.visits[depth] = (h.visits[depth] || 0) + 1;
-    const rec = recipe(depth, visit), L0 = buildLevel(rec);
+    const visit = OPN_counts(h, depth), rec = OPN_recipe(depth, visit), L0 = buildLevel(rec);   // (the first visits of depths 1 and 2 are chosen: 59-opening.js)
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
     h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150, { way: true });
     if (!o.round) dropIn(h, 150, { way: true });   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
-    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet)
+    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; if (rec.stage) showCard(C.title, C.sub, null, OPN.card); else showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet. The opening's two say their name alone: what is new there shows itself)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
     for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
     DWN_song(L0, !o.round); game.cam.snap = true; saveGame();
@@ -562,7 +564,7 @@ const levelScene = {
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
     // fallen one comes along), and says whom it waits for
-    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => !HLD_in(q) && !OPN_fights(q, L0) && Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
     if (down) for (const q of S) heroPrompt(q, down, null, null);
     else if (on.length && on.length === S.length) {
       L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);

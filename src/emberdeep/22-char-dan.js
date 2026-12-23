@@ -546,7 +546,7 @@ def('skills', 'dan_reap', {
     const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h), third = STB_third(h, combo, DAN_WAYS);
     combo.press();
     const act = swingAction(h, combo, { name: 'dan_reap', range: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).range * (spec.name === 'dan_scissor' ? ctx.area : 1), half: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).half, push: 60,
-      hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
+      hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), heavy: b.big, status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
       tick(a, dt) { const st = a.rig.attack, n = st && st.spec.name; a.rig.thirdOn = n === 'dan_drive' ? STB_u(st, .28, .58) : undefined; a.rig.thirdOff = n === 'dan_tail' ? STB_u(st, .28, .72) : undefined; STB_hop(h, a, dt); if (n === 'dan_drive') STB_skids(h, a); },
       onHit: u => { const big = combo.current && !!DAN_HIT[combo.current.spec.name].big; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
       onStrike(a) { const n = combo.current.spec.name, p = DAN_HIT[n].push; a.set.clear(); if (n === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } else if (p !== undefined) { h.vx += Math.cos(h.facing) * (p - 60); h.vy += Math.sin(h.facing) * (p - 60); if (p) SKM_streak(h.x, h.y, 11, h.facing, 5, DAN_COL.glow); else P.ring(h.x, h.y, 5, 32, DAN_COL.bone, .28); } } });
@@ -717,7 +717,6 @@ def('characters', 'dan', {
   rig: h => new DanRig(h),
   ghostFields: ['brood'],   // its ripe sacs show on its ghost in a 52in1 ghost race too (98-hub.js)
   ownLayers: true,   // it skitters low for the dodge, hunches over the draught and sags when wounded on its own
-  clips: false,      // its body is no person's: the captured clips are for the Humanoid
   dropIn(h, from) {   // it drops in curled, lands in a crouch and roars
     return startAction(h, { name: 'dropin', cancel: false, moveK: 0, rig: { air: true }, zz: from, vz: 0,
       update(dt) {

@@ -92,9 +92,9 @@ function SKS_crystal(r, g, x, y, z, H, w, ang, lean, rot, T = SKS_ICE) {
   if (faces.length) { const t = faces[faces.length - 1].pts[2]; px.dot(g, t[0], t[1], '#ffffff'); }
 }
 
-/* ---------- frozen: a translucent ice shell grows around the monster, glints, and bursts when it thaws ---------- */
+/* ---------- frozen: a translucent ice shell grows around the monster, glints, and bursts when it thaws (with the moves off alone: whatever is frozen stands in its ice, 30-foe-ails.js) ---------- */
 function SKS_ice(m) {
-  if (!m || !m.alive || !m.st || !m.st.freeze || m.boss || (m.sksIce && ED.fx.includes(m.sksIce))) return;   // one shell per monster (the handle goes stale if a level clears its effects)
+  if (!MOV.off || !m || !m.alive || !m.st || !m.st.freeze || m.boss || (m.sksIce && ED.fx.includes(m.sksIce))) return;   // one shell per monster (the handle goes stale if a level clears its effects)
   const s = m.scale || 1, R0 = (m.r + 1.4) * s, H0 = Math.max(8, (m.head || 20) * s * .84), seed = Math.random() * 100;
   const J = [0, 1, 2, 3, 4, 5].map(k => [.82 + .3 * E.hash2(k, seed | 0), .88 + .22 * E.hash2(k + 9, seed | 0)]);
   const f = m.sksIce = addFx({ kind: 'sksIce', t: 0, update(dt) {

@@ -87,7 +87,7 @@ export async function game(o = {}) {
     hear: (ev, fn) => X.BUS.on(ev, fn, 'level')
   };
   told.push(G.errs);
-  if (o.heroes > 1) { X.party.remove(1); G.seats = []; for (let k = 1; k < o.heroes; k++) { const q = X.party.add(k === 1 ? 'codex' : k === 2 ? 'dan' : 'wanderer'); G.seats.push(q); } }
+  if (o.heroes > 1) { X.party.remove(1); G.seats = []; for (let k = 1; k < o.heroes; k++) { const q = X.party.add({ character: k === 1 ? 'codex' : k === 2 ? 'dan' : 'wanderer' }); G.seats.push(q); } }
   if (ED.L && !o.keep && o.at !== 'town') G.clear();
   for (const h of ED.heroes) { G.hand(h); h.inv = 0; }
   X.DEV.god = false; await G.step(2);

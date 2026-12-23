@@ -40,6 +40,7 @@ function makeNPC(id) {
   return n;
 }
 function updateNPC(n, dt) {
+  if (n.duo) { const A0 = n.duo; if (A0.done) n.duo = null; else { n.near = false; n.vx = n.vy = 0; n.rig.update(dt, A0.body === n ? A0.rigState() : A0.otherState()); return; } }   // (one of two who do something together: E.together, which moves them both; whose it is steps it)
   const S = n.S, h = nearestHero(n.x, n.y), d = h ? Math.hypot(h.x - n.x, h.y - n.y) : 999;
   const nearNow = d < (S.talkR || 34);
   if (nearNow && !n.near && game.time - n.greeted > 8) { n.greeted = game.time; n.waveT = 1.4; if (S.near) S.near(n); }
@@ -55,7 +56,7 @@ function updateNPC(n, dt) {
     if (stp.fx) stp.fx(n, u, dt);
     if (n.st >= stp.dur && (!stp.go || Math.hypot(stp.go[0] - n.x, stp.go[1] - n.y) <= 2)) { n.st = 0; n.step++; }
   } else { n.vx = n.vy = 0; }
-  if (n.near && h && !S.keepFacing) { n.facing = E.approachAng(n.facing, angTo(n, h), dt * 5); if (n.waveT > 0) rs.pose = 'wave'; rs.expr = n.talking ? null : 'smile'; }
+  if (n.near && h && !S.keepFacing && !n.busy) { if (!n.seat) n.facing = E.approachAng(n.facing, angTo(n, h), dt * 5); if (n.waveT > 0) rs.pose = 'wave'; rs.expr = n.talking ? null : 'smile'; }   // (busy: somebody else's hand is on him; seat: he sits: 56-town.js)
   n.x += n.vx * dt; n.y += n.vy * dt; if (ED.L && ED.L.map) ED.L.map.collide(n);
   rs.x = n.x; rs.y = n.y; rs.vx = n.vx; rs.vy = n.vy; rs.facing = n.facing;
   n.rig.update(dt, rs);
@@ -73,8 +74,8 @@ function drawNPC(n, r) {
   }, { outline: true });
   if (S.after) S.after(n, r);
   // name tag when the hero is near (not over an open panel); a speech bubble if there is one
-  if (!UI_bare() && ((n.near && !UI.modal) || n.bubble) && (!r.viewport || r.visible(n.x, n.y, n.z || 0))) r.overlay(g => {
-    const [x, y] = r.w(n.x, n.y, (n.z || 0) + (n.rig.o.size || 1) * 34);
+  if (!UI_bare() && ((n.near && !UI.modal && !n.TWL_crowd) || n.bubble) && (!r.viewport || r.visible(n.x, n.y, n.z || 0))) r.overlay(g => {
+    const [x, y] = r.w(n.x, n.y, (n.z || 0) + (n.rig.o.size || 1) * 34 * MOV_tall(r.view));   // (over his head in a view from above too, not over what his hands do)
     const nf = UI_tf({ align: 'center', outline: false }), tv = !nf.font;   // (tiny, or the normal font on a TV)
     if (n.bubble) {   // wrapped to a few short lines, kept on screen, with a tail down to the speaker; it rises into place as it appears
       const B = n.bubble, lines = B.lines && B.tv === tv ? B.lines : (B.tv = tv, B.lines = E.font.wrap(B.text, tv ? 150 : 118, nf)), lh = UI_lh(tv ? 9 : 7, nf), w = Math.max(...lines.map(l => E.font.width(l, nf))) + 8, hh = lines.length * lh + 4;   // (taller rows where the letters are: UI_lh)

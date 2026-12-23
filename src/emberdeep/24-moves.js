@@ -744,7 +744,7 @@ const MOV_LIP = { over: .18, reach: 260, full: 1, chin: .77, away: .3, fall: .45
 function MOV_hold(h) { h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .15); }
 /** the way the stick (or the autopilot) pushes him, on the ground: [x, y], at most 1 long */
 function MOV_stick(h) {
-  const inp = heroInput(h); if (inp.worldMove) return inp.worldMove;
+  const inp = heroInput(h); if (inp.worldMove) return inp.worldMove; if (h.picks) return [0, 0];   // (89-feelings.js: it is the wheel's just now)
   const m = inp.move(); return game.view.screenDirToGround(m[0], m[1]);
 }
 /** where the level's collision would put a body of his width come down at (x, y): the nearest open floor ({ x, y }), or null
