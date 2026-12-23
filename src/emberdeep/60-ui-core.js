@@ -512,6 +512,7 @@ function HUD_vitals(g, r, h, c) {
       }
       if (kb) UI_say(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
       else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); UI_say(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
+      ART_sign(g, r, h, i, x, y, SW, touch || !I ? '' : keys[i]);   // (an art he has just read, until he has used it: 28a-arts.js)
       hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
@@ -537,7 +538,7 @@ function HUD_vitals(g, r, h, c) {
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const [skN, paN] = HUD_points(h);
     UI.chipLift = 0; let chipTop = null, more = 0;   // (how far the chip rose over the bar's target on touch, and the top of its own: the prompt and the quick lines stand over both)
-    if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
+    if (skN + paN > 0 && !ART_caps(h)) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
       // them: the menu's button; on touch the line is a chip a tap opens the panel from
       const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = I ? ctlDevice(I) : '', K = I ? keyLabel('skills', true, undefined, I) : '', Pk = I ? keyLabel('tree', true, undefined, I) : '';
       const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true, undefined, I) + ')' : '';

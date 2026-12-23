@@ -1,0 +1,45 @@
+{
+  "lines": {
+    "art.prompt.read": "Read the tome",
+    "art.verb.read": "Read",
+    "art.waits": "{art} is yours. Choose its slot in Skills ({key:skills})",
+    "art.waits.pad": "Skills are in the menu ({key:pause})",
+    "art.waits.touch": "Tap the skill bar",
+    "art.kind.name": "Arts",
+    "art.kind.note": "Found in the depths, never bought",
+    "art.kind.short": "Found, not bought",
+    "art.not_found": "Not found yet",
+    "art.lies.charge": "They say it lies behind a cracked wall in the first depth, where light comes through the stone.",
+    "skill.charge.name": "Shoulder Charge",
+    "skill.charge.desc": "Down behind your shoulder and through them: {dmg} weapon damage, and they are bowled over. The first is carried along into the wall: {crash} weapon damage. A cracked wall gives way.",
+    "skill.charge.rune.landslide.name": "Landslide",
+    "skill.charge.rune.landslide.desc": "Whoever is bowled over knocks down the next, and the crash into the wall shakes twice the ground.",
+    "skill.charge.rune.landslide.desc_short": "The bowled over bowl over others.",
+    "skill.charge.rune.cinder.name": "Cinder Charge",
+    "skill.charge.rune.cinder.desc": "Fire damage: he leaves a burning trail behind him, and the crash bursts into flame.",
+    "skill.charge.rune.cinder.desc_short": "Fire damage and a burning trail."
+  },
+  "notes": {
+    "art.prompt.read": "A prompt over the screen's bottom, after the key or button that does it ([E] Read the tome): beside an old book that lies open on a stand in a light of its own, in a hidden room. Reading it teaches the hero a new skill (an art) at once.",
+    "art.verb.read": "The touch screen's Use button beside that book (art.prompt.read): a short order, on a small round button.",
+    "art.waits": "A notice in capitals after a hero has read a tome while all six of his skill slots are full: the new skill is his, and he has to put it in a slot himself. {art} is the skill's name (Shoulder Charge); Skills is the name of the panel, {key:skills} the key that opens it (left out on a controller or a touch screen).",
+    "art.waits.pad": "The second sentence of the same notice, on a controller only: the Skills panel is reached from the pause menu; {key:pause} is the button that opens it.",
+    "art.waits.touch": "The second sentence of the same notice, on a touch screen only: tapping the row of skill slots at the foot of the screen opens the Skills panel. An order.",
+    "art.kind.name": "A heading in the list of the Skills panel, shown in capitals: arts are skills that no level and no point can buy. Each is learned from a book found in the depths.",
+    "art.kind.note": "Beside that heading, small: what arts are.",
+    "art.kind.short": "The same note where there is less room.",
+    "art.not_found": "In the Skills panel, where a skill's rank stands: an art whose book the hero has not found yet.",
+    "art.lies.charge": "In the Skills panel, under an art that is not known yet (Shoulder Charge): where it is said to be found, as a rumour. The first depth is the first level of the dungeon; light shines through the cracks of one of its walls.",
+    "skill.charge.name": "The name of a skill: the hero runs flat out behind his shoulder, as one breaks down a door.",
+    "skill.charge.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {crash} are percentages (120%). \"The first\" is the first monster he meets: he takes it along on his shoulder until a wall stops them both.",
+    "skill.charge.rune.landslide.name": "The name of a rune (a variant) of Shoulder Charge.",
+    "skill.charge.rune.landslide.desc": "What that rune does: monsters knocked over by the charge knock over the ones they roll into, like skittles; and the shock where he and a monster hit a wall reaches twice as far.",
+    "skill.charge.rune.landslide.desc_short": "The same, short, after the skill's own description.",
+    "skill.charge.rune.cinder.name": "The name of a rune (a variant) of Shoulder Charge, with fire.",
+    "skill.charge.rune.cinder.desc": "What that rune does.",
+    "skill.charge.rune.cinder.desc_short": "The same, short, after the skill's own description."
+  },
+  "max": {
+    "art.verb.read": 10
+  }
+}
