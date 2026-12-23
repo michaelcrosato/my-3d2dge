@@ -1,6 +1,6 @@
 // The moves suite: the engine's bodies move by move, each case scripted with no browser at the engine's own 120 steps a
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
-//   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively
+//   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively, platformer-verbs (what the ground views' body does with its hands and legs, done from the side: 37)
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bed,
 //     mover-blade, mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb,
 //     mover-cover, mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab,
@@ -20,6 +20,7 @@
 //   what pushes back (34): heavy (a pillar, a table, a chain, a gate, a door held shut, a windlass, a capstan, a cart, a boulder, a tug of war: on any two objects, by words, and a tile map's own worked by a Mover)
 //   animals (33): beasts (how they go, what they do, a foe, a friend, ridden);  the work of both hands (32): tools (a stroke of each, what is pulled up and shaken, an animal stroked, coaxed and carried)
 //   two who help each other (36): friends (carried over a shoulder, on the back, in both arms, taken up and set down; a hand up, the crawl; a five, a hug, a handshake, two mugs; led; up a wall)
+//   a ball, and the rest of section 38: catching (caught and thrown back, a keeper's dive, a throw, a bowl, a bat, a club and a putter; walks with a mood; the last breath and the shore; a wall, a desk, a glass, a sail; a door kicked in, a chest, the last steps, the way down)
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
