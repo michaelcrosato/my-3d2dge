@@ -80,14 +80,14 @@ function foeDiesBy(m, hit = {}, st = {}) {
   if (deep && !L0.bones) { L0.sunk = deep; L0.ice = L0.thrown = false; }   // (half out of the floor: the earth has it, and it goes back where it came from: FAL_sinks. Bones fly out of the hole)
   return L0;
 }
-/** the way its body goes as it dies, once foeDie has thrown it: a blast and a great blow send it through the air (long enough to turn over), no less far than one they leave alive goes (tools/hands/falls.mjs holds
- *  every skill to it) and not off the screen; what kills it where it stands leaves it there, and so does the earth one that is half out of it */
+/** the way its body goes as it dies, once foeDie has thrown it: a blast and a great blow send it through the air (long enough to turn over), as far as one they leave alive goes (tools/hands/falls.mjs holds every
+ *  skill to it) but not off the screen: foeDie's 150 holds; what kills it where it stands leaves it there, and so does the earth one that is half out of it */
 function foeSent(m, hit) {
   const L0 = m.lies, w = Math.sqrt(Math.max(1, m.mass || 1)); if (!L0 || !L0.dieBy || m.canFly) return; if (L0.sunk) { m.vx = m.vy = m.vz = m.z = 0; return; } const up = v => { if (!m.boss) { m.vz = Math.max(m.vz || 0, v / w); m.z = Math.max(m.z, .5); } };
   const speed = v => { const a = hit.ang !== undefined ? hit.ang : m.facing + L0.from + Math.PI; m.vx = Math.cos(a) * v / w; m.vy = Math.sin(a) * v / w; }, some = (a, b) => a + Math.random() * (b - a);
-  if (L0.dieBy === 'blown') { speed(clamp((hit.kb || 0) * .95, 112, 142) * some(.9, 1.08)); up(clamp((hit.up || 0) * 1.2, 112, 150) + some(0, 30)); } else if (L0.thrown && !L0.bones) { speed(clamp(Math.hypot(m.vx, m.vy) * w, 104, 144)); up(132 + some(0, 18)); }
-  else if (L0.dieBy === E.lieBy(L0.from)) { if (!L0.bones && !L0.thrown && !hit.pins && FAL_fells(hit, m.mass)) FAL_hop(m, .8); }
-  else if (L0.ice && (FAL_throws(hit) || FAL_fells(hit, m.mass))) { if (m.vz > 0) m.z = Math.max(m.z, .5); else FAL_hop(m, .8); }   // (a statue that is struck so hard flies as it is)
+  if (L0.dieBy === 'blown') { speed(Math.max(112, (hit.kb || 0) * 1.05) * some(.9, 1.08)); up(clamp((hit.up || 0) * 1.2, 112, 150) + some(0, 30)); } else if (L0.thrown && !L0.bones) { speed(Math.max(104, Math.hypot(m.vx, m.vy) * w)); up(132 + some(0, 18)); }
+  else if (L0.dieBy === E.lieBy(L0.from)) { if (!L0.bones && !L0.thrown && !hit.pins && FAL_fells(hit, m.mass)) FAL_hop(m, .95); }
+  else if (L0.ice && (FAL_throws(hit) || FAL_fells(hit, m.mass))) { if (m.vz > 0) m.z = Math.max(m.z, .5); else FAL_hop(m, .95); }   // (a statue that is struck so hard flies as it is)
   else { m.vx *= .3; m.vy *= .3; if (m.z < 2) { m.z = 0; m.vz = 0; } }   // (burnt, worn away, its strings cut, frozen where it stands)
 }
 /** how long it lies there (seconds): a person's body for TUNE.corpseTime, the lumps of one that lay in ice till they have melted, any other as its kind says */
@@ -231,7 +231,7 @@ const FAL_LUMPS = [['shC', 'shL', 2.7, .5], ['shC', 'shR', 2.7, .5], ['hipL', 'h
 function FAL_lumps(m, ang) {
   const J = m.rig.J, S = m.rig.o.size || 1, out = [], q = (a, b) => a + Math.random() * (b - a), few = FAL.now > FAL.crowd, at = p => { const o = m.rig.worldOffset(p); return [m.x + o[0], m.y + o[1], Math.max(0, o[2]) + (m.z || 0)]; };
   const add = (a, b, w) => {
-    const A = at(a), B = at(b), c = [0, 1, 2].map(i => (A[i] + B[i]) / 2), d = [0, 1, 2].map(i => (B[i] - A[i]) / 2), t = Math.atan2(c[1] - m.y, c[0] - m.x) + q(-.7, .7), v = q(22, 84), on = ang === null ? 0 : q(10, 74);
+    const A = at(a), B = at(b), c = [0, 1, 2].map(i => (A[i] + B[i]) / 2), d = [0, 1, 2].map(i => (B[i] - A[i]) / 2), t = Math.atan2(c[1] - m.y, c[0] - m.x) + q(-.7, .7), v = q(22, 74), on = ang === null ? 0 : q(8, 52);
     out.push({ kind: 'ice', x: c[0], y: c[1], z: c[2] + 1, l: Math.max(w * .8, Math.hypot(d[0], d[1], d[2])), yaw: Math.atan2(d[1], d[0]), tip: 0, w, s: Array.from({ length: 8 }, () => q(.62, 1.12)), vx: Math.cos(t) * v + (ang === null ? 0 : Math.cos(ang) * on), vy: Math.sin(t) * v + (ang === null ? 0 : Math.sin(ang) * on), vz: q(40, 130), wy: q(-8, 8), wt: 0 });
   };
   for (const [a, b, w, k] of few ? FAL_LUMPS.slice(0, 5) : FAL_LUMPS) add(E.V3.lerp(J[a], J.hipC, k), J[b], w * S); add(J.head, J.head, m.rig.o.headR * .95 * S);
@@ -242,17 +242,22 @@ const FAL_melted = m => { const u = clamp((m.deadT - m.lies.broke - 1.5) / (m.li
 /** one step of them: each flies, bounces and lies; whoever walks through them kicks them about */
 function FAL_bonesStep(m, dt) {
   const L0 = m.lies, M = ED.L && ED.L.map, ice = !!L0.melts; if (!L0.parts) FAL_break(m); if (ice) { const k = Math.ceil(FAL_melted(m) * 10); if (k !== L0.left) { L0.left = k; if (!L0.busy) L0.key = {}; } }   // (drawn anew each time a tenth of it has gone)
-  if (!L0.busy) { for (const h of ED.heroes) if (h.alive && (h.z || 0) < 3 && Math.abs(h.x - m.x) < 60 && Math.abs(h.y - m.y) < 60) { const v = Math.hypot(h.vx, h.vy); if (v < 40) continue; for (const p of L0.parts) if (!p.gone && Math.hypot(p.x - h.x, p.y - h.y) < 6) { const a = Math.atan2(p.y - h.y, p.x - h.x), k = .25 + .35 * Math.random(); p.vx = h.vx * k + Math.cos(a) * 18; p.vy = h.vy * k + Math.sin(a) * 18; p.vz = 14 + Math.random() * 26; p.wy = (Math.random() - .5) * 16; p.wt = ice ? 0 : (Math.random() - .5) * 8; L0.busy = true; } if (L0.busy) sfxAt(ice ? 'hnd_ice_take' : 'hnd_bones', m, { vol: .45 }); } if (!L0.busy) return; }
+  if (L0.rest) for (const h of ED.heroes) if (h.alive && (h.z || 0) < 3 && Math.abs(h.x - m.x) < 90 && Math.abs(h.y - m.y) < 90) {   // (rest: they have all lain once. Whichever he comes to then he kicks, though others roll still)
+    const v = Math.hypot(h.vx, h.vy); if (v < 40) continue; let n = 0;
+    for (const p of L0.parts) if (p.lies && !p.gone && Math.hypot(p.x - h.x, p.y - h.y) < 6) { const a = Math.atan2(p.y - h.y, p.x - h.x), k = .25 + .35 * Math.random(); p.vx = h.vx * k + Math.cos(a) * 18; p.vy = h.vy * k + Math.sin(a) * 18; p.vz = 14 + Math.random() * 26; p.wy = (Math.random() - .5) * 16; p.wt = ice ? 0 : (Math.random() - .5) * 8; p.lies = false; n++; }
+    if (n) { L0.busy = true; sfxAt(ice ? 'hnd_ice_take' : 'hnd_bones', m, { vol: .45 }); }
+  }
+  if (!L0.busy) return;
   let on = false; L0.key = null; for (const p of L0.parts) {
     if (p.gone || (p.lies && !p.vz && !p.vx && !p.vy)) continue; const low = p.kind === 'skull' ? p.w * .85 : p.kind === 'ribs' ? 1.4 : p.kind === 'ice' ? 0 : .6; p.vz -= 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.yaw += p.wy * dt; p.tip += p.wt * dt;
     if (M && M.heightAt(p.x, p.y) > p.z + 5) { p.x -= p.vx * dt * 1.5; p.y -= p.vy * dt * 1.5; p.vx *= -.35; p.vy *= -.35; }
     const down = low + (p.kind === 'skull' ? 0 : Math.abs(Math.sin(p.tip)) * p.l * .5); if (p.z <= down) {
-      if (M && M.floorAt && M.floorAt(p.x, p.y) === 'pit') { if (p.z < -30) p.gone = true; on = true; continue; } p.z = down; const hit = p.vz < -60; p.vz = hit ? -p.vz * .34 : 0; const k = Math.exp(-(p.kind === 'skull' ? 3.4 : p.kind === 'ice' ? 2.6 : 8) * dt); p.vx *= hit ? .6 : k; p.vy *= hit ? .6 : k; p.wy *= hit ? .6 : k; p.wt *= hit ? .4 : 0;
+      if (M && M.floorAt && M.floorAt(p.x, p.y) === 'pit') { if (p.z < -30) p.gone = true; on = true; continue; } p.z = down; const hit = p.vz < -60; p.vz = hit ? -p.vz * .34 : 0; const k = Math.exp(-(p.kind === 'skull' ? 3.4 : p.kind === 'ice' ? 3.2 : 8) * dt); p.vx *= hit ? .6 : k; p.vy *= hit ? .6 : k; p.wy *= hit ? .6 : k; p.wt *= hit ? .4 : 0;
       if (!hit) { const flat = Math.round(p.tip / Math.PI) * Math.PI; p.tip = approach(p.tip, flat, dt * 9); if (p.kind === 'skull') p.yaw += Math.hypot(p.vx, p.vy) * dt * .1; if (Math.hypot(p.vx, p.vy) < 3 && Math.abs(p.tip - flat) < .01) { p.vx = p.vy = p.wy = 0; p.vz = 0; p.lies = true; continue; } }
     } p.lies = false; on = true;
   }
   let X = 0, Y = 0, n = 0; for (const p of L0.parts) if (!p.gone) { X += p.x; Y += p.y; n++; } if (n) { m.x = X / n; m.y = Y / n; }   // (its place goes with them: what is seen, and who walks through them, is asked of that)
-  if (!on) { L0.busy = false; L0.key = {}; }
+  if (!on) { L0.busy = false; L0.rest = true; L0.key = {}; }
 }
 /** the bones as they lie, or fly: one picture */
 function FAL_drawBones(m, r, alpha) {
@@ -450,4 +455,4 @@ BUS.on('draw', ({ r }) => {   // (the holes in the floor; the thread a spider co
   for (const m of ED.foes) if (m.act && m.act.name === 'rising' && m.build === 'crawler' && r.visible(m.x, m.y, m.z, 20, 20, 120)) { const u = m.act.u; r.queue(m.x, m.y, m.z + 3, g => { const [X, Y] = r.w(m.x, m.y, m.z + 4), [, T0] = r.w(m.x, m.y, m.z + 90); px.blend(g, .75 * clamp((1 - u) * 6, 0, 1), 'normal', () => px.line(g, X, Y, X, T0, '#d8d4e4', 1)); }, { bias: -.2 }); }
 }, 'global');
 /* a handle for tests and tools */
-window.__edFalls = { FAL, foeDiesBy, foeFloor, foeWalled, foeRises, foeComesBy, foeOverIt, heroLow, corpseLife, foeShatter, foeLiesSay, foeLiesPut };
+window.__edFalls = { FAL, foeDiesBy, foeFloor, foeWalled, foeRises, foeComesBy, foeOverIt, heroLow, corpseLife, foeShatter, foeLiesSay, foeLiesPut, foeStands, foeAslant };
