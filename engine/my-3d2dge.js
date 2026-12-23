@@ -9154,6 +9154,7 @@ E.Blob = Blob;
  *        rig.actor(r);  r.actor(hero.x, hero.y, hero.z, (g, x, y) => heroRig.draw(g, x, y, r.view));
  *      No bias: rig.actor goes just under whoever sits on it, and his own figure is cut out where the neck and the head are nearer the eye than he is (his far leg too, behind its side). saddle({ along: .56, legs: 12.5, hands: false, fights: true, ... }):
  *      where on its back, how far his feet hang, his hands his own. With tack the reins go to the hands that hold them, both to one while the other is at something else; with nobody up they lie on its neck. A cow, a boar, a wolf of size 1.6 carry one too
+ *      His words say astride: the beast; sent to another screen as JSON that is 'beast', and there the game puts the beast that stands for it in its place
  *    POINTS  in the world: beast.head(), mouth(), coat(q, round), worldOffset(beast.J.head) and the rest of J (hip, chest, neck, head, mouth, tail, footHL ...; add x, y, z); tall: how high its back is; shadow: how wide its shadow
  *    A KIND OF YOUR OWN  E.BEASTS.warg = { ...E.BEASTS.wolf, size: 1.4, fat: 1.15, legs: 1.1, coats: { ash: { ...E.BEASTS.wolf.coats.grey, eye: '#ff5030' } } }; new E.Beast({ kind: 'warg' }). size, legs, long, fat and big (its head) are shares of the one
  *      it is made from; its lengths, trunk, head, tail and paces are the numbers beside them, in units at size 1 (E.BEASTS.wolf says them all)
@@ -9707,6 +9708,8 @@ class Beast {
     const k = who.size > 0 ? +who.size : 1, tall = this._tallFor(who), c = Math.cos(this.facing), n = Math.sin(this.facing); side = side ? (side < 0 ? -1 : 1) : (+who.y - this.y) * c - (+who.x - this.x) * n < 0 ? -1 : 1; const w = Math.max(...this.K.body.map(q => q[2])) * this._sz + (tall ? 5.5 : 6.5) * k, f = (this._f1 + this.K.neck.len * (tall ? .4 : .3)) * this._sz;
     return { x: this.x + c * f - n * side * w, y: this.y + n * f + c * side * w, z: this.z, facing: this.facing - side * Math.PI / 2, side, tall };
   }
+  /** what it is in words: 'beast'. So a rider's state, whose astride is the beast itself, can be sent to another screen as JSON (there the game puts its own beast in that place) */
+  toJSON() { return 'beast'; }
   /**
    * its back as a seat to ride (section 19z): hero.sit(horse.saddle()). The same one each time, and it goes where its back goes at each of its updates: update the beast before its rider. o: along (.56: where on its back, 0 the hips, 1
    * the shoulders), legs (12.5: how far under it his feet hang), hands (true: on the reins; false: his own), and what else a seat takes (reach, out, keep, fights: true)
