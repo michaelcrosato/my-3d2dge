@@ -220,6 +220,7 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
   if (town && T.sat && near(h.x, h.y, 24)) h.MOV_i0 = h.idleT;   // (seated, a townsperson coming up to him: he gets up and starts over)
   T.sat = false;
   const t = h.idleT - (h.MOV_i0 || 0), env = u => E.ease.inOut(clamp(u * 3.2, 0, 1)) * (1 - E.ease.inOut(clamp(u * 3.2 - 2.2, 0, 1)));   // (17g's: in, held, out)
+  const fire = !town && body && !rs.pose && t > .8 ? TRS_beside(h, t) : null; if (fire) { rs.sit = T.sat = true; rs.fireside = .54 + .2 * Math.sin(t * 1.1); rs.lookAt = [fire.x, fire.y, 6]; return; }   // (a camp's fire at his feet, and a friend who sits by it: 54-treasure.js)
   let glance = null, doze = false;
   if (!rs.pose || (town && rs.pose === 'hips')) {   // (never over the blade check's pose)
     let c = -1, n = 0;

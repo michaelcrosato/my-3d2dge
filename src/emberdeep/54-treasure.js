@@ -383,6 +383,9 @@ function TRS_rest(h, t, u) {
       return true;
     }, end() { if (rested) handsEvent('rested', { h, what: 'fire', k: mended, thing: t }); } });
 }
+/** a fire that hero h, who has stood still for t seconds, sits down by of himself: at once where a friend rests at it, after a while where nobody does; or null (24-moves.js, his idling: a pose, and nothing in
+ *  play) */
+function TRS_beside(h, t) { const S = ED.L && ED.L.TRS; if (!S) return null; for (const f of S.fires) { const d = Math.hypot(f.x - h.x, f.y - h.y); if (f.st && d < 44 && d > 9 && (ED.heroes.some(q => q !== h && q.act && q.act.atUse === f.use) || (t > 5 && d < 28))) return f; } return null; }
 const TRS_fireUse = t => ({ thing: t, r: 11, many: true, can: h => t.st < 2 && !t.fed.includes(TRS_who(h)), text: () => TX(t.st ? 'treasure.prompt.fire' : 'treasure.prompt.ashes'), verb: () => TX('treasure.verb.rest'), press: h => { TRS_rest(h, t, t.use); return true; } });
 def('placers', 'fires', { dressed: true, place(L0) { const S = TRS_of(L0); for (const p of L0.props) { if ((p.name !== 'ed:campfire' && p.name !== 'ed:ashes') || p.hidden || p.z > 0) continue; p.hidden = true; const t = addThing(L0, TRS_fire(p, p.name === 'ed:campfire')); S.fires.push(t); addUse(L0, TRS_fireUse(t)); } } });
 

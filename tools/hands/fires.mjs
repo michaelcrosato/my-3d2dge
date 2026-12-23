@@ -16,6 +16,9 @@ t = await set(); h.hp = h.maxHp; h.potions = h.maxPotions; await tap(G, h); awai
 t = await set(); G.foe('husk', x + 50, y); await G.step(3); check(!says(h), 'none with a foe on him');
 const Q = await game({ depth: 1, heroes: 2 }), [a, b] = Q.hs, [px, py] = Q.open(5); Q.L.HND.uses.length = 0; for (const p of Q.L.props) if (Math.hypot(p.x - px, p.y - py) < 90) p.hidden = true; for (const q of [a, b]) q.hp = q.maxHp * .3; const F = T(Q).fire(px, py); Q.put(a, px - 16, py, 0); Q.put(b, px + 16, py, Math.PI); await Q.step(60); await tap(Q, a); await tap(Q, b); await Q.step(200); check(a.hp >= a.maxHp && b.hp >= b.maxHp && F.fed.length === 2, 'two sit by one fire, and each has his rest', [a.hp / a.maxHp, b.hp / b.maxHp, F.fed]);
 
+// (a friend who only stands by sits down as well, when somebody rests there; nobody does while no one does)
+F.fed.length = 0; F.st = 1; for (const q of [a, b]) { q.act = null; q.hp = q.maxHp * .3; } Q.put(a, px - 16, py, 0); Q.put(b, px + 4, py + 30, -Math.PI / 2); await Q.step(200); const alone = !!b.rigState.sit; await tap(Q, a); await Q.step(260); const both = [!!a.rigState.sit, !!b.rigState.sit, b.rigState.fireside > 0, !b.act]; check(!alone && both.every(Boolean), 'and a friend who stands idle by it sits down with him', [alone, both]);
+
 // ---------- a great find ----------
 await set(); G.clear(); G.L.HND.uses.length = 0; await G.step(60); const take = async rarity => { h.act = null; const it = X.makeItem({ ilvl: 3, rarity }); ED.drops.push({ kind: 'item', item: it, x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, rest: true, bounces: 0 }); await G.step(3); return h.act && h.act.name; };
 const rare = await take(2), gold = await take(3), high = []; const x0 = h.x; h.bot.input.worldMove = [1, 0]; const long = await G.until(() => { high.push(h.rigState.carryTrophy || 0); return !h.act; }, 200); h.bot.input.worldMove = [0, 0]; const again = await take(4);
