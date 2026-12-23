@@ -5,6 +5,7 @@ const idle = m => { m.arch = Object.assign(Object.create(m.arch), { ai() {} }); 
 let W = null;
 /** is there floor all round (x, y), so far */
 const room = (F, x, y, d) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => F.ED.L.map.floorAt(x + Math.cos(k * .785) * d, y + Math.sin(k * .785) * d) !== undefined && !F.ED.L.map.solidAt(x + Math.cos(k * .785) * d, y + Math.sin(k * .785) * d));
+const lerp = (a, b, u) => a + (b - a) * u;
 /** the rune circle with the most floor round it */
 const wide = F => F.ED.L.mkaWards.map(w => [w, Array.from({ length: 48 }, (_, i) => F.X.botWalkable(F.ED.L, w.x + Math.cos(i * .3927) * (40 + 20 * (i % 3)), w.y + Math.sin(i * .3927) * (40 + 20 * (i % 3)))).filter(Boolean).length]).sort((a, b) => b[1] - a[1])[0][0];
 /** a crowd of n idle ones in the ring of a circle, so far from its middle, the first at angle a */
@@ -30,9 +31,9 @@ export default [
     set(F) { F.quiet(); F.clear(); F.open(4); const t = __edLight.lights().find(q => q.what === 'lantern' && q.st === 3); t.home.fuel = 1; __edLight.takes(F.h, t); F.tick(80); } },
   { name: 'lift', about: 'he runs with the wind as the gust rises: where a roll would carry him the wind lifts off the floor', at: 'depth-4', size: '190x130', secs: 1, frames: 8,
     set(F) { const L0 = F.ED.L; W = L0.mkaLanes.filter(l => l.len > 130).sort((a, b) => b.len - a.len)[0] || L0.mkaLanes[0]; const [dx, dy] = W.dir, there = () => at(F, W.x + dx * 14, W.y + dy * 14, Math.atan2(dy, dx)); let n = 0, was = 1; there(); while (!(W.gust > .5 && W.gust > was) && n++ < 900) { was = W.gust; there(); F.tick(1); } there(); F.tick(2); }, each(F, t) { if (t < .03) F.go(...W.dir); }, look: F => [F.h.x + W.dir[0] * 30, F.h.y + W.dir[1] * 30, 12] },
-  { name: 'gale', about: 'a roll down the wind in a gust: over their heads, and down among them on a knee and a fist', at: 'depth-4', size: '320x200', secs: 1.7, frames: 14, still: true, press: [[.1, 'dodge']],
+  { name: 'gale', about: 'a roll down the wind in a gust: over their heads, and down among them on a knee and a fist', at: 'depth-4', size: '260x180', secs: 1.3, frames: 14, press: [[.1, 'dodge']],
     set(F) { const L0 = F.ED.L; W = L0.mkaLanes.filter(l => l.len > 150).sort((a, b) => b.len - a.len)[0] || L0.mkaLanes[0]; const [dx, dy] = W.dir; at(F, W.x + dx * 14, W.y + dy * 14, Math.atan2(dy, dx)); for (let k = 0; k < 6; k++) { const m = idle(F.X.spawnMonster(k % 2 ? 'skeleton' : 'husk', W.x + dx * (W.len - 26 + 9 * (k % 3)) + W.ax * (k % 2 ? 9 : -9), W.y + dy * (W.len - 26 + 9 * (k % 3)) + W.ay * (k % 2 ? 9 : -9), { instant: true })); m.speed = 0; }
-      let n = 0; while (!(W.gust > .55 && W.gust < .8 && F.ED.L.t % 4.6) && n++ < 400) F.tick(1); F.put(W.x + dx * 14, W.y + dy * 14, Math.atan2(dy, dx)); }, each(F, t) { if (t < .05) F.go(...W.dir); }, look: () => [W.x + W.dir[0] * W.len * .5, W.y + W.dir[1] * W.len * .5, 14] },
+      let n = 0; while (!(W.gust > .55 && W.gust < .8 && F.ED.L.t % 4.6) && n++ < 400) F.tick(1); F.put(W.x + dx * 14, W.y + dy * 14, Math.atan2(dy, dx)); }, each(F, t) { if (t < .05) F.go(...W.dir); if (t > 1) F.go(); }, look: F => [lerp(W.x + W.dir[0] * W.len * .6, F.h.x, .75), lerp(W.y + W.dir[1] * W.len * .6, F.h.y, .75), 14] },
   { name: 'sluice', about: 'the wheel by a canal, wound till its water has run out', at: 'depth-14', size: '300x210', secs: 3.4, frames: 14, still: true, press: [[.1, 'interact', 2]],
     set(F) { W = F.ED.L.things.find(t => t.kind === 'HNA_sluice'); at(F, W.x + Math.cos(W.a) * 11, W.y + Math.sin(W.a) * 11, W.a + Math.PI); F.tick(10); }, look: () => [W.x - Math.cos(W.a) * 10, W.y - Math.sin(W.a) * 10, 8] },
   { name: 'wave', about: 'the water let in again on those who crossed the bed', at: 'depth-14', size: '360x230', secs: 1.9, frames: 14, still: true, press: [[.1, 'interact']],
