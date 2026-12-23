@@ -88,7 +88,7 @@ console.log('12. lightning between the wet');
 console.log('13. a boss\'s roar');
 {
   const roar = async f => { G.clear(); G.put(h, x, y, 0); h.st = {}; h.dodges = 3; A(G).bag(h).deaf = 0; await G.step(6); const b = G.foe('husk', x + 60, y); if (f) await f(); A(G).roar(b); await G.step(3); return A(G).bag(h).deaf > 0; };
-  const stood = await roar(), slow = []; const s = h.rigState; G.push(h, -1, 0); const x0 = h.x; await G.step(50); slow.push(x0 - h.x); G.push(h, 0, 0); check(stood && s.deafened === 1, 'whoever stands near holds his ears', [stood, s.deafened]);
+  const walks = async () => { G.push(h, -1, 0); await G.step(20); const x0 = h.x; await G.step(40); G.push(h, 0, 0); return x0 - h.x; }, pace = (G.put(h, x, y, 0), await walks()), stood = await roar(), s = h.rigState, slow = await walks(); check(stood && s.deafened === 1, 'whoever stands near holds his ears', [stood, s.deafened]); check(near(slow / pace, .6, .03), 'and is slower on his feet, by the same all the while', [pace, slow]);
   G.push(h, -1, 0); G.press(h, 'dodge'); await G.step(8); const freed = !(A(G).bag(h).deaf > 0) && h.dodgeT > 0; h.bot.input._p.dodge = false; G.push(h, 0, 0); check(freed, 'a roll has him out of it at once'); await G.step(80);
   const rolled = await roar(async () => { G.push(h, -1, 0); G.press(h, 'dodge'); await G.step(4); h.bot.input._p.dodge = false; G.push(h, 0, 0); }); check(!rolled, 'who rolls through it is spared'); await G.step(80); G.clear(); G.put(h, x, y, 0); await G.step(6); A(G).roar({ x: x + 200, y, r: 6 }); await G.step(2); check(!(A(G).bag(h).deaf > 0), 'and who stands far off');
 }
