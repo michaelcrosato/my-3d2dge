@@ -45,7 +45,7 @@ REG.landings = {};
  *  in or out, and the blinking after; line: a rival's way back by the line of light; town: the leap from the town's stone */
 const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
 const DWN_LIGHT = '#6fd6cc', DWN_WHITE = '#e4fffa';
-const DWN_on = () => !MOV.off;
+const DWN_on = () => !MOV.off, DWN_all = () => PTY.all || ED.heroes;   // (DWN_all: a client's step has its own hero alone in the world: 98-net.js netClient)
 
 /* ---------- a person's body, posed by numbers ----------
  * The Wanderer's: DWN_person(J, rig, P) puts the joints of an E.Humanoid of any build where a row of numbers says. P: h where his hips are [ahead, right, up], by their height as he stands;
@@ -129,7 +129,7 @@ function DWN_allIn(on, at, then, secs = DWN_K.leap) {
  *  has woken (e.burst). Every copy of a shared world works it out for itself */
 BUS.on('step', ({ dt, L: L0 }) => { if (!L0 || !DWN_on()) return; if (L0.exit) DWN_ring(L0, L0.exit, dt); if (L0.DWN_way) DWN_ring(L0, L0.DWN_way, dt); }, 'global');
 function DWN_ring(L0, e, dt) {
-  const S = standing(), on = e.open ? S.filter(h => Math.hypot(e.x - h.x, e.y - h.y) < 12 || (h.act && h.act.name === 'leapin')).length : 0;
+  const S = DWN_all().filter(h => h.alive && !h.dead), on = e.open ? S.filter(h => Math.hypot(e.x - h.x, e.y - h.y) < 12 || (h.act && h.act.name === 'leapin')).length : 0;
   if (e.open && e.wokeShut && !(ED.round && ED.round.done)) { e.burst = DWN_K.burst; DWN_burst(e); } e.wokeShut = !e.open; e.burst = Math.max(0, (e.burst || 0) - dt);
   e.way = approach(e.way || 0, (L0.leaving && on) || e === L0.DWN_way ? 1 : e.burst > 0 ? 1 : on ? (on >= S.length ? 1 : .45) : 0, dt * (e.burst > 0 || e === L0.DWN_way ? 7 : on ? 3.2 : 1.6)); if (e.burst > DWN_K.burst - .5) e.flare = 1.5;
   e.flare = Math.max(0, (e.flare || 0) - dt * 2.6); e.sink = approach(e.sink || 0, S.some(h => h.act && h.act.name === 'leapin' && h.rigState && h.rigState.leapIn > .2) ? .94 : 0, dt * 6);
@@ -213,7 +213,7 @@ const DWN_over = x => { const a = DWN_row(DWN_TURN, x); return a > TAU - .01 ? 0
 const DWN_seed = (x, y) => { const s = (Math.floor(x) * 31 + Math.floor(y) * 17) % 9973; return i => E.hash2(i, s); };
 function DWN_left(D) { const l = D.L.DWN_left || (D.L.DWN_left = []); l.push({ S: D.S, x: D.x, y: D.y, a: D.a, run: D.run, land: D.T * (1 - D.ut), t: 0, R: DWN_seed(D.x, D.y) }); if (l.length > 8) l.shift(); }
 /** another player's hero on this screen: his landing's dust, sounds and set piece, from what his body is told (his action there is a name alone: 98-net.js) */
-BUS.on('step', ({ dt, L: L0 }) => { if (L0 && ED.net) for (const h of ED.heroes) {
+BUS.on('step', ({ dt, L: L0 }) => { if (L0 && ED.net) for (const h of DWN_all()) {
   const s = h.rigState, a = h.act; if ((a && a.drop) || !s || !(s.fallIn > 0 || s.landIn > 0) || s.dropX === undefined) { h.DWN_d = null; continue; }
   const S = REG.landings[s.landAs] || REG.landings.crypt, T = DWN_secs(90), D = h.DWN_d || (h.DWN_d = { h, S, x: s.dropX, y: s.dropY, x0: s.dropX, y0: s.dropY, a: s.dropA || 0, run: s.dropR || 0, from: 90, T, ut: S.touch === undefined ? .58 : S.touch, touched: false, L: L0, own: false }), k = +s.landIn || 0, x = k > 0 ? 1 : +s.fallIn || 0;
   if (S.step) S.step(D, dt, k > 0 ? D.ut + (1 - D.ut) * k : D.ut * x, x, k); if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
