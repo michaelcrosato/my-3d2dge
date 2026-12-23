@@ -8,7 +8,7 @@
 //   5. a bar: both hands at it all the way round, whatever his arms are; over it upside down; his cape goes round with him
 //   6. the hook: whirled over his head and thrown ahead; the jerk; hand over hand; drawn along the line he points the way he goes
 //   7. what slides: strokes to either side in turn, the push word stops them; sat on the sledge, and the leap onto it; what is under him is drawn, by the word alone
-//   8. on his belly: as low as eight units, an elbow stands while he goes past it, no part in the floor, the blade along his leg
+//   8. on his belly: as low as eight units, an elbow stands while he goes past it, no part in the floor, the blade along his leg; by the older word too
 //   9. a hit is seen in the place of what he does not hold on to; a blow from one of them is his arm's
 //  10. wallRun played: from bank to bank along the wall's face, at either hand, in under a second; cut short anywhere, E.bankOf is a floor
 //  11. bars played: through every bar's own place, round as often as told, his hands at each; what it must be told
@@ -94,6 +94,11 @@ console.log('8. on his belly');
 for (const o of BUILDS) {
   const sz = o.size || 1, top = [], low = [], high = [], slips = [], held = [0, 0], was = [null, null]; show(o, 2.4, t => ({ x: 16 * sz * t, vx: 16 * sz, prone: 'low', crawl: true }), (r, t) => { if (t < .5) return; top.push(Math.max(...KEYS.map(k => r.J[k][2] + (k === 'head' ? r.o.headR : 0)))); low.push(Math.min(...KEYS.map(k => r.J[k][2]))); for (const i of [0, 1]) { const h = at(r, i ? 'handR' : 'handL'), w = r.x + h[0], on = r.J[i ? 'handR' : 'handL'][2] < .85; if (on && was[i] !== null && held[i] > 2) slips.push(Math.abs(w - was[i])); held[i] = on ? held[i] + 1 : 0; was[i] = on ? w : null; } }); show(o, .8, () => ({ prone: true, crawl: true }), (r, t) => { if (t > .5) high.push(r.J.head[2] + r.o.headR); });
   check(`${named(o)}: no higher than eight, none of him in the floor, his arms stand as he goes by`, Math.max(...top) < 8.05 && Math.min(...low) > -.6 && Math.max(...slips) < .2 * sz && Math.min(...high) > 9, `${f2(Math.max(...top))} high, ${f2(Math.min(...low))} low, a hand slips ${f2(Math.max(...slips))}; ${f2(Math.max(...high))} with his head up`);
+}
+
+{   // the older word for it, crawl: true: his blade along him, where it lay across his face
+  const by = (a, b, p) => { const d = sub(b, a), u = Math.max(0, Math.min(1, d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0))); return gap(a.map((v, i) => v + d[i] * u), p); }, face = [], low = []; let hip = null;
+  show({ weapon: 'sword' }, 1.2, () => ({ crawl: true, vx: 20, gait: false }), (r, t) => { if (t < .4) return; const h = r.hand('R'), e = r.tip(); face.push(by(h, e, [r.J.head[0] + r.o.headR, r.J.head[1], r.J.head[2]])); low.push(e[2]); }, { gait: false }); show({ weapon: 'sword' }, 1, () => ({ crawl: true, vx: 20 }), r => { hip = r._sheW; }); check('crawl: true, as the side views say it: the blade along his side, none of it before his face, and at his hip with the natural walk', Math.min(...face) > 3 && Math.min(...low) > 0 && hip === 1, `${f2(Math.min(...face))} from his face, its point ${f2(Math.min(...low))} up`);
 }
 
 console.log('9. a hit, and a blow');
