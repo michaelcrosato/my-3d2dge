@@ -53,7 +53,7 @@ def('ai', 'boss', { update(m, dt) {
   if (bossPhase(m)) return;
   const ph = phases[m.phase];
   if (B.update) B.update(m, dt);
-  if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }
+  if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); if (!m.pat) return; m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }   // (none any more: it has begun an act of its body in it: a hero in his arms, 34a-holds.js)
   // between patterns: stalk the hero, then pick a pattern that suits the distance
   m.patT -= dt; const d = Math.hypot(h.x - m.x, h.y - m.y);
   AI.face(m, angTo(m, h), dt, 4); AI.move(m, d > 40 ? AI.steer(m, h.x, h.y) : [0, 0], dt, .8);

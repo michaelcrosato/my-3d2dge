@@ -15,7 +15,7 @@ const lane = (F, far) => {
 const brute = (F, ahead, right = 0) => { const b = F.foe('brute', ahead, right, { mind: true, hp: 900 }), a = b.ai; b.hp = b.maxHp = 900; F.ED.L.t = 99; a.slamCd = a.chargeCd = a.heftCd = 99; a.hugCd = 0; return b; };
 const mid = (F, up = 18) => [(F.h.x + m.x) / 2, (F.h.y + m.y) / 2, up];
 const mash = (from, to, every = .13) => { const out = []; for (let t = from, i = 0; t < to; t += every, i++) out.push([+t.toFixed(3), i % 2 ? 's0' : 'dodge']); return out; };
-const hug = (name, about, o) => Object.assign({ name, about, at: 'depth-1', size: '150x130', secs: 3.1, frames: 16, set(F) { lane(F, 60); m = brute(F, 34); F.tick(1); }, look: mid, numbers: F => ({ gap: Math.hypot(m.x - F.h.x, m.y - F.h.y), z: F.h.z }) }, o);
+const hug = (name, about, o) => Object.assign({ name, about, at: 'depth-1', size: '150x130', secs: 3.1, frames: 16, set(F) { lane(F, 60); m = brute(F, 34); F.tick(1); if (o && o.from) { F.tick(Math.round(o.from * 60)); F.zero(); } }, look: mid, numbers: F => ({ gap: Math.hypot(m.x - F.h.x, m.y - F.h.y), z: F.h.z }) }, o);
 /** a Brute dazed by a wall, a pack of its own before it, and he climbs it: steer: [[from, ahead, right], ...] the stick */
 const PACK = [[44, 26], [52, 14], [58, 30], [70, 0], [76, 12], [80, -12], [92, 4], [96, -8]];
 const ride = (name, about, o = {}) => Object.assign({ name, about, at: 'depth-10', size: '180x150', secs: 5, frames: 20, set(F) { if (o.before) { F.clear(); F.before(...o.before); } else lane(F, 150); m = brute(F, 26); m.ai.hugCd = 99; m.facing = F.a; m.hp = m.maxHp = o.hp || 900; for (const [a, s] of o.pack || PACK) F.foe('husk', a, s, { hp: 60 }); if (o.keg) { F.keg(o.keg); F.keg(o.keg + 8, 9); F.keg(o.keg + 7, -10); } window.__edHold.dazed(m, 9); F.tick(20); if (o.from) { const does = (t, what, a) => F.at(t, () => (F[what] ? F[what](...F.way(...a)) : F.press(what))); F.zero(); for (const [t, what, ...a] of o.press) if (t <= o.from) does(t, what, a); F.tick(Math.round(o.from * 60)); if (o.grip) for (const p of window.__edHold.HLD.pairs) p.E0.grip = o.grip; F.zero(); for (const [t, what, ...a] of o.press) if (t > o.from) does(t - o.from, what, a); } }, look: F => [m.x, m.y, 20], numbers: F => ({ v: Math.hypot(m.vx, m.vy), z: F.h.z }) }, o, o.from ? { press: [] } : null);
@@ -37,6 +37,7 @@ export default [
   ride('leap', 'he leaps off it to the side, and it runs on', { press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.75, 'go', 0, 1], [1.8, 'dodge'], [2.1, 'go']], pack: [], secs: 3.6 }),
   ride('stabbed', 'three stabs, and the last one fells it', { press: [[.1, 'interact'], [1.3, 's0'], [3, 's0'], [4.7, 's0']], pack: [[60, 20], [66, -16]], hp: 60, secs: 7, frames: 28 }),
   hug('hug', 'a Brute takes him in its arms, and slams him down'),
+  hug('held', 'in its arms, and he does nothing: it wrings him, closely', { from: .95, secs: 1.3, frames: 20, size: '90x100' }),
   hug('free', 'and he tears himself out', { press: mash(1, 2.4), secs: 2.8 }),
   hug('rolled', 'he rolls out from under it: its arms shut on nothing', { press: [[.62, 'go', 0, 1], [.64, 'dodge'], [.9, 'go']], secs: 1.8 })
 ];
