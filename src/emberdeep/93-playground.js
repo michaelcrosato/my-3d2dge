@@ -5084,7 +5084,6 @@ station('ring', 'straw_fire', { step(dt) { strawFire(dt); }, reset() { for (cons
 LEANT.push(() => (foe && !foeDown() ? [foe] : []), () => ring.straw);
 // ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
 
-/* GORGE BLOCK */
 // ---- A9, other ways along than on his feet: the gorge, and what the older yard has of it (its words after playground.now.climbing_wall) ----
 /* THE WAYS (the engine's section 35, WAYS; docs/HANDOFF-HANDS.md, A9)  Along a wall and up it, on a rail and a board, round a bar, down a rope, flat on his belly, by a hook on a line. Two grounds: GORGE, south of the last lane, and 'ways', whose
  * cells lie over the older yard's own (as the arms' over the range's), for what stands there.
@@ -5772,7 +5771,6 @@ function palStep(dt) {
 }
 function palOff() { const Q = pal; if (!Q) return; pal = null; if (Q.A && !Q.A.done) Q.A.cancel(); if (Q.P) Q.P.m.heldBy = null; if (Q.sol) { const i = map.solids.indexOf(Q.sol); if (i >= 0) map.solids.splice(i, 1); map.version++; } }
 function palDraw(r) { const Q = pal; if (!Q) return; if (Q.P) bodyDraw(r, Q.P); if (Q.crate) r.shape('crate', Q.crate.x, Q.crate.y, Q.crate.z); for (const R of Q.bars || []) barDraw(r, R); if (mover.hooked) E.drawHook(r, yrig, mover.hooked); }
-/* GORGE END */
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
