@@ -145,7 +145,7 @@ const THR_CARRIES = { THR_carry: true, THR_friend: true };
 BUS.on('draw', ({ r }) => {
   if (MOV.off || UI_bare()) return;
   for (const h of viewHeroes(r)) {
-    const a = h.act; if (!a || !THR_CARRIES[a.name] || a.part === 'hurl' || !a.holds || (h.bot && !h.bot.manual) || h.dead) continue; const m = a.holds, at = a.aims(), p = game.reduceMotion ? 1 : 1 + .12 * Math.sin(game.time * 7), M = THR_meets(h, m, at), wall = at[2] === 'wall', col = '#ffd36a';
+    const a = h && h.act; if (!a || !THR_CARRIES[a.name] || a.part === 'hurl' || !a.holds || (h.bot && !h.bot.manual) || h.dead) continue; const m = a.holds, at = a.aims(), p = game.reduceMotion ? 1 : 1 + .12 * Math.sin(game.time * 7), M = THR_meets(h, m, at), wall = at[2] === 'wall', col = '#ffd36a';
     r.decal(() => {
       for (const q of M.foes) r.groundRing(q.x, q.y, (q.r + 3) * (2 - p), '#ff8a4a', .8);
       r.groundRing(at[0], at[1], (m.r + 5) * p, col, .85); r.groundRing(at[0], at[1], (m.r + 1.5) * p, col, .5); if (wall) r.groundDisc(at[0], at[1], m.r + 3, '#ff8a4a', .35);
