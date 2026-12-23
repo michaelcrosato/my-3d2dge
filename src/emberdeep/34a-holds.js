@@ -190,7 +190,7 @@ function HLD_blow(p) {
 function HLD_laid(h) { h.hitA = h.facing; heroKnocked(h, .45, 'back'); }
 /** has a pair's foe its place in it still (asked in place of what his action says: foeKept, 30-foe-acts.js) */
 const HLD_keeps = (m, by, a) => a.net || (!!a.pair && a.pair.its === a);
-def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, keeps: HLD_keeps,
+def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, both: true, keeps: HLD_keeps,   // (both: whoever its by is, is drawn with it: HLD_whom)
   update(dt, m, a, all) { const p = a.pair; if (!p || p.over) return false; if (!p.his) HLD_hugs(p, all); return m.act !== a || !p.over; },
   struck(hit, m, a) { const p = a.pair, by = hit.src; if (p && p.his && ((by && by !== p.h && by !== m && by.team === 'hero') || hit.stun || (hit.kb || 0) >= 200)) p.friend = true; },
   end(why, m, a) { const p = a.pair; if (!p || p.its !== a) return; p.its = null; if (ED.net === 'client' && why === 'lost' && p.his && p.E0.phase !== 'out') p.friend = true; else HLD_ends(p, why); } });   // (another copy's word that it has him no more, before he knew: a friend's doing. He bursts out here too)
@@ -286,7 +286,7 @@ function HLD_through(p) { if (!p.his && !p.its) HLD_ends(p, p.off || 'gone' /* n
 function HLD_stabs(p) {
   const { h, m } = p, el = (h.look && h.look.el) || 'phys', N = E.backOf(m, 'neck' /* not words */, { seat: p.seat }), z = (N.z + 3) * MOV_tall(game.view), last = m.hp <= m.maxHp * TUNE.exeLife * (m.elite ? .6 : 1) && !m.boss; if (ED.net === 'client') netDid('HLD_stab' /* not words */, h, h.aim, [NET.idOf(m)]);
   sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .35 }); P.impact(N.x, N.y, z, 5, '#ffe6a0'); P.sparks(N.x, N.y, z, 9, p.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(N.x, N.y, z, el, 7); game.freeze(.035); shake(2);
-  if (last) { HLD_slays(p); return; } dealDamage(m, Object.assign(heroHit(h, TUNE.rideStab, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: p.way })); if (m.alive) p.next = Math.min(p.next, .1); if (m.rig) m.rig.kick(3);
+  if (last) { HLD_slays(p); return; } dealDamage(m, Object.assign(heroHit(h, p.S.stab ? p.S.stab(p) : TUNE.rideStab, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: p.way })); if (m.alive) p.next = Math.min(p.next, .1); if (m.rig) m.rig.kick(3); if (p.S.stabbed) p.S.stabbed(p);   // (stab, stabbed: a boss's own row: 35a-boss-rides.js)
 }
 /** the last one: it goes down like a tree, and he is off it as it falls */
 function HLD_slays(p) {
@@ -423,7 +423,7 @@ function HLD_sweeps(x, y, a, r0, half, side, shown = null) {
   if (shown && ED.net === 'client' && NET_making && shown === netOwn()) return; P.ring(x, y, 8, r0 + 4, '#fff2c4', .22); for (let i = 0; i < 9; i++) { const q = a + (Math.random() * 2 - 1) * half; P.dust(x + Math.cos(q) * r0 * .8, y + Math.sin(q) * r0 * .8, 2, 1, { speed: 40 }); }
   FX.visual(.24, (r, u) => { if (!r.visible(x, y, 0, 60, 60, 20)) return; const k = clamp(u / .55, 0, 1), from = a - side * half, to = from + side * 2 * half * k, back = from + side * 2 * half * clamp((u - .3) / .7, 0, 1), lo = Math.min(back, to), hi = Math.max(back, to), al = (1 - u) * .85; r.decal(() => { r.groundArc(x, y, r0 * .45, r0, lo, hi, '#ffe9b8', al * .55); r.groundArc(x, y, r0 * .78, r0, lo, hi, '#ffffff', al); }, { emissive: .5 }); });
 }
-def('foeActs', 'ridden', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, keeps: HLD_keeps,
+def('foeActs', 'ridden', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, both: true, keeps: HLD_keeps,
   update(dt, m, a, all) { const p = a.pair; if (!p || p.over) return false; if (!p.his) { p.t += all; HLD_runs(p, all, all); } return m.act !== a || !p.over; },
   end(why, m, a) { const p = a.pair; if (!p || p.its !== a) return; p.its = null; if ((!m.alive || why === 'dead') && p.his && p.E0.phase === 'on') HLD_leaps(p); else if (p.his && p.E0.phase === 'out') { /* (he is off it already, in the air) */ } else HLD_ends(p, why); } });   // (slain under him he leaps clear of it)
 /** what an autopilot does up there, in a show: at its pack, else round about; against each lurch; a stab between two; off it before it has him off, or at the brink */
@@ -435,7 +435,7 @@ function HLD_botRides(p, dt) {
 /* ---------- 5. how they are seen ---------- */
 /** the hero who is drawn with foe m: in its arms, or up on it; undefined: nobody. By their pair, or on another copy of a shared world by its act */
 function HLD_whom(m) {
-  const a = m.act; if (!a || !m.alive || (a.name !== 'hugs' && a.name !== 'ridden')) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
+  const a = m.act; if (!a || !m.alive || !a.spec.both) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
 }
 /** foe m and that hero as one picture: each limb of either before or behind the other's by where it is, a dark line between them. False: there is nobody, or it has no person's body (m.rig), and it is drawn alone: a beast of many parts paints them each at its own place among whoever
  *  stands about, and so does it with him: he is drawn by himself, in his place on its back or in its mouth.

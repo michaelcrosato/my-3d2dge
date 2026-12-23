@@ -1143,7 +1143,7 @@ def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', ra
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); if (BRD_walled(b)) return false; MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true;
     }
     b.vx *= .85; b.vy *= .85;

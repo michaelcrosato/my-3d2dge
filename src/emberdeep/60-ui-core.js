@@ -641,7 +641,7 @@ function HUD_world(g, r, h, c) {
       UI_say(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
       const yb = E.lang.big ? (tiny ? y + 2 : y) + E.font.height(1, { font: tiny ? 'tiny' : undefined }) + 1 : y + 10;   // (the bar under the name's row: lower where the letters are taller)
       E.ui.bar(g, x, yb, w, 6, B.hp / B.maxHp, '#d8303a');
-      const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), yb, 1, 6, '#ffd36a');
+      const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), yb, 1, 6, '#ffd36a'); BRD_bar(g, x, yb + 6, w, B);
     }
     // the notices are drawn after the panels (drawNoticeFeed); the HUD tells it where the left column ends
     UI.hudDrawn = true;

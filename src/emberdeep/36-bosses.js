@@ -928,14 +928,14 @@ const BOS_KING_PAL = { skin: '#5a3c34', hair: '#645a5a', cloth: '#403a4a', coat:
 /** his pauldrons: three lames of dark iron stacked down over each upper arm with ember seams between them and a horn of
  *  iron rising off the top; the far one is drawn before the body, so the body covers it */
 function BOS_kingPads(m, g, ox, oy, view, near) {
-  const rig = m.rig, J = rig.J, u = BOS_u(rig, view), c0 = rigScreen(rig, J.shC, ox, oy, view), t = E.tones('#4e4858'), hot = m.phase >= 2, T = Math.floor(game.time * 3);
+  const rig = m.rig, J = rig.J, u = BOS_u(rig, view), c0 = rigScreen(rig, J.shC, ox, oy, view), t = E.tones('#4e4858'), hot = m.phase >= 2, T = Math.floor(game.time * 3), fire = BRD_fire(m);
   for (const s of [-1, 1]) {
     const sh = s > 0 ? J.shR : J.shL, P0 = rigScreen(rig, [sh[0] - .3, sh[1] + s * .6, sh[2] + .8], ox, oy, view);
     if ((P0[2] >= c0[2]) !== near) continue;
     const R = 2.2 * u, tip = rigScreen(rig, [sh[0] - 1, sh[1] + s * 2.2, sh[2] + 3.9], ox, oy, view), bs = rigScreen(rig, [sh[0] - .3, sh[1] + s * .9, sh[2] + 1.4], ox, oy, view);
     px.poly(g, [[bs[0] - R * .38, bs[1]], [tip[0], tip[1]], [bs[0] + R * .38, bs[1]]], t.sh); px.line(g, bs[0] - R * .15, bs[1] - 1, tip[0], tip[1], t.lt); px.dot(g, tip[0], tip[1], t.hi);
     for (let k = 2; k >= 0; k--) {
-      const q = rigScreen(rig, [sh[0] - .25, sh[1] + s * (.6 + k * .45), sh[2] + .8 - k * 1.3], ox, oy, view), rr = R * (1 - k * .17), seam = hot || (k + T) % 3 === 0 ? '#ffd070' : '#ff7a2a';
+      const q = rigScreen(rig, [sh[0] - .25, sh[1] + s * (.6 + k * .45), sh[2] + .8 - k * 1.3], ox, oy, view), rr = R * (1 - k * .17), seam = BOS_cooled(hot || (k + T) % 3 === 0 ? '#ffd070' : '#ff7a2a', fire);
       px.ell(g, q[0], q[1], rr, rr * .74, t.deep); px.ell(g, q[0] - .5, q[1] - .6, Math.max(1, rr - 1), Math.max(1, rr * .74 - 1), k ? t.sh : t.base);
       px.line(g, q[0] - rr * .55, q[1] - rr * .42, q[0] + rr * .2, q[1] - rr * .62, k ? t.base : t.lt);
       px.line(g, q[0] - rr * .7, q[1] + rr * .62, q[0] + rr * .7, q[1] + rr * .62, seam);
@@ -943,6 +943,8 @@ function BOS_kingPads(m, g, ox, oy, view, near) {
     px.dot(g, P0[0] - R * .45, P0[1] - R * .5, t.hi);
   }
 }
+/** a colour that glows on him, as much of his fire as is left (k, 1 to 0: BRD_fire, 35a-boss-rides.js): out, it is the dull iron under it */
+const BOS_cooled = (c, k, iron = '#4a3a3c') => (k >= 1 ? c : E.mix(iron, c, clamp(k, 0, 1)));
 /** his greatsword, broad and molten: a wide blade with a dark fuller and a white-hot edge, a heavy crossguard. Drawn over
  *  the engine's thin blade, before the body when the blade is on the far side of it */
 function BOS_kingBlade(m, g, ox, oy, view, near) {
@@ -952,9 +954,9 @@ function BOS_kingBlade(m, g, ox, oy, view, near) {
   const vx = tp[0] - b0[0], vy = tp[1] - b0[1], l = Math.hypot(vx, vy) || 1, nx = -vy / l, ny = vx / l, w0 = Math.max(1.5, .95 * u), w1 = w0 * .55, cut = Lv < (m.bosLb || Lv) * .9;
   const at = (k, w) => [b0[0] + vx * k + nx * w, b0[1] + vy * k + ny * w], tipPt = cut ? null : [tp[0], tp[1]];
   const shape = (ws) => { const pts = [at(0, w0 * ws), at(.86, w1 * ws)]; if (tipPt) pts.push(tipPt); else pts.push(at(1, w1 * ws), at(1, -w1 * ws)); pts.push(at(.86, -w1 * ws), at(0, -w0 * ws)); return pts; };
-  px.poly(g, shape(1.25), '#6a1e0c'); px.poly(g, shape(1), '#e0602a'); px.poly(g, shape(.58), '#ffb44a');
-  const f0 = at(.06, 0), f1 = at(.8, 0); px.line(g, f0[0], f0[1], f1[0], f1[1], '#c8401a');   // the fuller
-  const e0 = at(.02, w0 * .9), e1 = at(.86, w1 * .9); px.line(g, e0[0], e0[1], e1[0], e1[1], '#fff0b0'); if (tipPt) px.line(g, e1[0], e1[1], tipPt[0], tipPt[1], '#fff0b0');
+  const fire = BRD_fire(m), edge = BOS_cooled('#fff0b0', fire, '#a89a9c'); px.poly(g, shape(1.25), BOS_cooled('#6a1e0c', fire, '#1c1418')); px.poly(g, shape(1), BOS_cooled('#e0602a', fire, '#54444a')); px.poly(g, shape(.58), BOS_cooled('#ffb44a', fire, '#786a70'));
+  const f0 = at(.06, 0), f1 = at(.8, 0); px.line(g, f0[0], f0[1], f1[0], f1[1], BOS_cooled('#c8401a', fire, '#5a2420'));   // the fuller
+  const e0 = at(.02, w0 * .9), e1 = at(.86, w1 * .9); px.line(g, e0[0], e0[1], e1[0], e1[1], edge); if (tipPt) px.line(g, e1[0], e1[1], tipPt[0], tipPt[1], edge);
   const it = E.tones('#4e4858'), gd = E.tones('#d8a238'), gw = w0 * 2.6, gA = [b0[0] + nx * gw, b0[1] + ny * gw], gB = [b0[0] - nx * gw, b0[1] - ny * gw];   // crossguard and grip
   px.line(g, pm[0], pm[1], b0[0], b0[1], '#3a2418', Math.max(1, Math.round(u * .6)));
   px.line(g, gA[0], gA[1], gB[0], gB[1], it.deep, Math.max(2, Math.round(u * .9))); px.line(g, gA[0], gA[1] - 1, gB[0], gB[1] - 1, it.lt); px.dot(g, gA[0], gA[1], gd.lt); px.dot(g, gB[0], gB[1], gd.lt);
@@ -964,7 +966,7 @@ function BOS_kingBlade(m, g, ox, oy, view, near) {
 function BOS_kingCracks(m, g, ox, oy, view) {
   const rig = m.rig, J = rig.J, o = rig.o, V = E.V3, fr = rigScreen(rig, V.add(J.shC, [2, 0, -3]), ox, oy, view), bk = rigScreen(rig, V.add(J.shC, [-2, 0, -3]), ox, oy, view);
   if (fr[2] < bk[2]) return;   // his chest is turned away
-  const f = o.torsoW * .62, pulse = .5 + .5 * Math.sin(game.time * 2.6 + m.ph), hot = m.phase >= 2 || pulse > .55, c1 = hot ? '#ffd070' : '#ff8a3a', c0 = hot ? '#ff7a2a' : '#b8401a';
+  const f = o.torsoW * .62, pulse = .5 + .5 * Math.sin(game.time * 2.6 + m.ph), hot = m.phase >= 2 || pulse > .55, fire = BRD_fire(m), c1 = BOS_cooled(hot ? '#ffd070' : '#ff8a3a', fire, '#5a3030'), c0 = BOS_cooled(hot ? '#ff7a2a' : '#b8401a', fire, '#3a2228');
   for (const L0 of [[[.12, -.7], [.3, .2], [.5, -.3], [.78, .5]], [[.3, 1.1], [.48, .6], [.66, 1.2], [.9, .9]], [[.55, -1.2], [.7, -.8]]]) {
     let prev = null;
     for (const [hz, rr] of L0) { const p = V.lerp(J.hipC, J.shC, hz), q = rigScreen(rig, [p[0] + f, rr * o.torsoW * .35, p[2]], ox, oy, view); if (prev) { px.line(g, prev[0], prev[1], q[0], q[1], c0); px.dot(g, (prev[0] + q[0]) / 2, (prev[1] + q[1]) / 2, c1); } prev = q; }
@@ -974,12 +976,12 @@ function BOS_kingCracks(m, g, ox, oy, view) {
 function BOS_bladeVis(m) { const rig = m.rig, o = rig.o, J = rig.J, L0 = m.bosLb || o.bladeLen, bd = J.bladeDir, hz = J.handR[2] + (m.z || 0) / o.size; return bd[2] < -.05 ? Math.max(2, Math.min(L0, hz / -bd[2] + .3)) : L0; }
 /** fire along the edge of his greatsword, tallest near the middle: the samples on one side of his body (near or far) */
 function BOS_bladeFire(m, g, ox, oy, view, near, glow) {
-  const rig = m.rig, J = rig.J, V = E.V3, Lb = BOS_bladeVis(m), t = game.time, zm = view.zoom || 1, s0 = rig.o.size / 2.3, hot = m.phase >= 2, c0 = rigScreen(rig, J.shC, ox, oy, view)[2];
+  const rig = m.rig, J = rig.J, V = E.V3, Lb = BOS_bladeVis(m), t = game.time, zm = view.zoom || 1, s0 = rig.o.size / 2.3, hot = m.phase >= 2, c0 = rigScreen(rig, J.shC, ox, oy, view)[2], fire = HLD_whom(m) && m.act.name === 'hugs' ? 0 : BRD_fire(m); if (fire < .06) return;   // (out; nor along a blade that both his arms are round somebody with)
   for (let k = 0; k < 7; k++) {
     const s = .2 + k * .12, q = rigScreen(rig, V.add(J.handR, V.mul(J.bladeDir, Lb * s)), ox, oy, view); if ((q[2] >= c0 - .3) !== near) continue;
     const fl = E.hash2(k + (m.ph * 10 | 0), Math.floor(t * 14));
-    if (glow) glow(g, q[0], q[1], 4 * zm * s0);
-    BOS_flame(g, q[0], q[1] + 1, (3 + fl * 4 + (1 - Math.abs(s - .6)) * 3) * zm * s0 * (hot ? 1.3 : 1), (1.3 + fl * .8) * zm * s0, t * 11 + k * 1.7);
+    if (glow) glow(g, q[0], q[1], 4 * zm * s0 * fire);
+    BOS_flame(g, q[0], q[1] + 1, (3 + fl * 4 + (1 - Math.abs(s - .6)) * 3) * zm * s0 * (hot ? 1.3 : 1) * fire, (1.3 + fl * .8) * zm * s0 * (.5 + .5 * fire), t * 11 + k * 1.7);
   }
 }
 /** what glows on him: fire along the near side of the blade, flames on the crown, flames off his shoulders when ablaze.
@@ -987,14 +989,14 @@ function BOS_bladeFire(m, g, ox, oy, view, near, glow) {
  *  far-side fire is drawn inside his own draw, before the body, so the body covers it */
 function BOS_kingGlow(m, r) {
   const rig = m.rig; if (!rig || !r.visible(m.x, m.y, m.z, 130, 200, 70)) return;
-  const J = rig.J, V = E.V3, Lb = BOS_bladeVis(m), full = m.bosLb || rig.o.bladeLen, t = game.time, hot = m.phase >= 2, alive = m.alive;
-  r.queue(m.x, m.y, m.z, g => {
+  const J = rig.J, V = E.V3, Lb = BOS_bladeVis(m), full = m.bosLb || rig.o.bladeLen, t = game.time, hot = m.phase >= 2, alive = m.alive, fire = BRD_fire(m), bare = !rig.o.hat;   // (bare: his crown is off him, and what burnt in it burns in his hair)
+  if (fire > .04) r.queue(m.x, m.y, m.z, g => {
     const [ox, oy] = BOS_root(r, m), zm = r.view.zoom || 1, s0 = rig.o.size / 2.3;
     px.glow(g, 1);
     BOS_bladeFire(m, g, ox, oy, r.view, true, (g2, x, y, rr) => r.glowDisc(g2, x, y, rr, '#ff8a3a', .35));
     const R = rig.o.headR;
-    for (const kk of [-1, 0, 1]) { const q = rigScreen(rig, [J.head[0], J.head[1] + kk * R * .6, J.head[2] + R * 1.6], ox, oy, r.view); BOS_flame(g, q[0], q[1] + 1, (2 + E.hash2(kk + 5, Math.floor(t * 12)) * 2.5) * zm * s0, .9 * zm * s0, t * 13 + kk); }
-    if (hot && alive) for (const sh of [J.shL, J.shR]) { const q = rigScreen(rig, V.add(sh, [-.5, 0, 1.4]), ox, oy, r.view); BOS_flame(g, q[0], q[1], (5 + E.hash2(sh === J.shL ? 1 : 2, Math.floor(t * 12)) * 5) * zm * s0, 2.2 * zm * s0, t * 9 + (sh === J.shL ? 0 : 2)); }
+    for (const kk of [-1, 0, 1]) { const q = rigScreen(rig, [J.head[0], J.head[1] + kk * R * .6, J.head[2] + R * 1.6], ox, oy, r.view); BOS_flame(g, q[0], q[1] + 1, (2 + E.hash2(kk + 5, Math.floor(t * 12)) * 2.5) * zm * s0 * fire * (bare ? 2.2 : 1), .9 * zm * s0 * (bare ? 1.7 : 1), t * 13 + kk); }
+    if (hot && alive) for (const sh of [J.shL, J.shR]) { const q = rigScreen(rig, V.add(sh, [-.5, 0, 1.4]), ox, oy, r.view); BOS_flame(g, q[0], q[1], (5 + E.hash2(sh === J.shL ? 1 : 2, Math.floor(t * 12)) * 5) * zm * s0 * fire, 2.2 * zm * s0, t * 9 + (sh === J.shL ? 0 : 2)); }
     const q0 = rigScreen(rig, V.add(J.handR, V.mul(J.bladeDir, Lb)), ox, oy, r.view);
     if (Lb < full * .9 && q0[2] >= rigScreen(rig, J.shC, ox, oy, r.view)[2] - .3) {   // where the blade enters the stone (in front of him): a glowing split
       const q = q0, p = .7 + .3 * Math.sin(t * 7);
@@ -1002,19 +1004,19 @@ function BOS_kingGlow(m, r) {
     }
   }, { emissive: !BOS_coveredAt(r, m.x, m.y, m.z || 0, 28 * (m.scale || 1) * (r.view.zoom || 1), 60 * (m.scale || 1) * (r.view.zoom || 1)) && foeGlowSeen(m.x, m.y, (m.head || 30) * (m.scale || 1) * .6), bias: .05 });
   const w = rig.worldOffset(V.add(J.handR, V.mul(J.bladeDir, Lb * .5)));
-  L.add(m.x + w[0], m.y + w[1], m.z + w[2], hot ? 90 : 64, .75, { color: '#ff8a3a' });
+  if (fire > .04) L.add(m.x + w[0], m.y + w[1], m.z + w[2], hot ? 90 : 64, .75 * fire, { color: '#ff8a3a' });
   if (alive) L.add(m.x + 6, m.y + 10, (m.head || 60) * .8, 70, .55, { color: '#ffc890' });   // the fire he carries lights his own armor
 }
 /** embers and flame puffs streaming off the blade, more the faster it moves */
 function BOS_kingEmbers(m, dt) {
   const rig = m.rig; if (!rig || !m.alive) return;
   const tip = rig.tip(), hd = rig.hand('R'), lt = m.bosTip || tip, vx = (tip[0] - lt[0]) / Math.max(dt, 1e-3), vy = (tip[1] - lt[1]) / Math.max(dt, 1e-3), sp = Math.hypot(vx, vy); m.bosTip = tip;
-  const rate = (m.dormant ? 5 : 9) + Math.min(70, sp * .15) + (m.phase >= 2 ? 10 : 0);
+  const rate = ((m.dormant ? 5 : 9) + Math.min(70, sp * .15) + (m.phase >= 2 ? 10 : 0)) * BRD_fire(m);
   if (Math.random() < rate * dt) {
     const k = .2 + rnd() * .8, x = lerp(hd[0], tip[0], k), y = lerp(hd[1], tip[1], k), z = lerp(hd[2], tip[2], k), fire = rnd() < .45;
     P.add({ kind: fire ? 'fire' : 'ember', x, y, z, vx: -vx * .08 + (rnd() - .5) * 20, vy: -vy * .08 + (rnd() - .5) * 20, vz: 16 + rnd() * 26, g: fire ? -12 : 4, drag: 2, max: fire ? .35 : .7 + rnd() * .6, size: 1.5 + rnd(), color: rnd() < .5 ? '#ff8a3a' : '#ffd070' });
   }
-  if (m.phase >= 2 && Math.random() < dt * 5) P.add({ kind: 'fire', x: m.x + (rnd() - .5) * m.r, y: m.y + (rnd() - .5) * m.r, z: (m.head || 60) * (.55 + rnd() * .3), vz: 26, g: -12, drag: 3, max: .4, size: 2.4 });
+  if (m.phase >= 2 && BRD_fire(m) > .5 && Math.random() < dt * 5) P.add({ kind: 'fire', x: m.x + (rnd() - .5) * m.r, y: m.y + (rnd() - .5) * m.r, z: (m.head || 60) * (.55 + rnd() * .3), vz: 26, g: -12, drag: 3, max: .4, size: 2.4 });
 }
 def('archetypes', 'cinderking', { name: TX('monster.cinderking.name'), tags: ['boss', 'fire'], noPack: true, minDepth: 999, weight: 0, hp: 60, dmg: 15, speed: 27, r: 6, head: 30, mass: 99, armor: 18, xp: 60, el: 'fire', res: { fire: .5 }, elTint: false,
   rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
@@ -1048,7 +1050,7 @@ function BOS_throne(L0, x, y) {
     update(dt) {
       this.t += dt; const king = ED.boss && ED.boss.bossDef && ED.boss.bossDef.id === 'cinderking' && ED.boss.alive;
       this.heat = approach(this.heat, king ? 1 : .2, dt * .4); this.flare = Math.max(0, this.flare - dt * .8);
-      if (Math.random() < dt * 5 * (this.heat + this.flare) && BOS_near(this.x, this.y, 260)) { const s = rnd() < .5 ? -1 : 1; P.add({ kind: rnd() < .4 ? 'fire' : 'ember', x: this.x + s * 11.75 + (rnd() - .5) * 3, y: this.y + 1, z: 21, vx: (rnd() - .5) * 8, vz: 24 + rnd() * 20, g: -6, drag: 1.5, max: .5 + rnd() * .5, size: 1.8, color: '#ff8a3a' }); }
+      if (!this.broken && Math.random() < dt * 5 * (this.heat + this.flare) && BOS_near(this.x, this.y, 260)) { const s = rnd() < .5 ? -1 : 1; P.add({ kind: rnd() < .4 ? 'fire' : 'ember', x: this.x + s * 11.75 + (rnd() - .5) * 3, y: this.y + 1, z: 21, vx: (rnd() - .5) * 8, vz: 24 + rnd() * 20, g: -6, drag: 1.5, max: .5 + rnd() * .5, size: 1.8, color: '#ff8a3a' }); }
     },
     draw(r) { BOS_drawThrone(r, this); } });
 }
@@ -1064,6 +1066,11 @@ function BOS_drawThrone(r, T) {
     r.box(g, x - 17, y - 12, 3, x + 17, y + 11, 6, dk.lt, dk.sh);
     for (const L0 of [[[-20, 12], [-15, 8], [-17, 3]], [[19, 13], [14, 9]], [[-8, 14], [-4, 11]]]) for (let i = 0; i < L0.length - 1; i++) { const a = P3(L0[i][0], L0[i][1], 3.05), b = P3(L0[i + 1][0], L0[i + 1][1], 3.05); px.line(g, a[0], a[1], b[0], b[1], c0); }
     const back = () => {
+      if (T.broken) {   // (he has been ridden into it: 35b-giants.js. A stump of its back, its spikes about its foot)
+        for (const [a, b, z] of [[-13, -6, 27], [-6, 3, 15], [3, 8, 21], [8, 13, 33]]) { r.box(g, x + a, y - 11, 6, x + b, y - 6, z, st.base, st.lt); const p = P3(a, -6, z), q = P3(b, -6, z), k = P3((a + b) / 2, -8.5, z + 5); px.poly(g, [p, k, q], st.sh); px.line(g, p[0], p[1], k[0], k[1], st.lt); }
+        for (const [a, b, w] of [[-18, 13, 5], [-9, 17, 4], [6, 15, 6], [16, 9, 4], [20, -3, 5], [-21, 1, 4]]) { const p = P3(a - w / 2, b, 0), q = P3(a + w / 2, b + 1, 0), k = P3(a + 1, b, w * 1.1); px.poly(g, [p, k, q], dk.lt); px.line(g, k[0], k[1], q[0], q[1], dk.sh); px.dot(g, k[0], k[1], st.lt); }
+        for (const [a, b] of [[-14, 15], [11, 17], [2, 13]]) { const p = P3(a, b, .6), q = P3(a + 5, b + 1.5, .8); px.line(g, p[0], p[1], q[0], q[1], gd.sh, 2); px.line(g, p[0], p[1] - 1, q[0], q[1] - 1, gd.lt); } return;
+      }
       r.box(g, x - 13, y - 11, 6, x + 13, y - 6, 52, st.base, st.lt);
       for (const dx of [-10, -5, 0, 5, 10]) {   // spikes along the top, the middle one tallest, gilded tips
         const hh = dx ? 11 - Math.abs(dx) * .25 : 19, a = P3(dx - 2.6, -8.5, 52), b = P3(dx + 2.6, -8.5, 52), tp = P3(dx, -8.5, 52 + hh), mid = P3(dx, -8.5, 52), tk = P3(dx, -8.5, 52 + hh * .7);
@@ -1082,12 +1089,12 @@ function BOS_drawThrone(r, T) {
     const arm = s => () => {   // an armrest with a brazier bowl on it
       r.box(g, s < 0 ? x - 13.5 : x + 10, y - 6, 6, s < 0 ? x - 10 : x + 13.5, y + 8, 20, st.lt, st.sh);
       const c = P3(s * 11.75, 4, 20.2); px.ell(g, c[0], c[1], 3.4 * zm, 1.7 * zm, '#1a1014'); px.ell(g, c[0], c[1] - zm, 2.4 * zm, zm, hot ? '#c84a1a' : '#5a2a1a');
-      px.glow(g, 1); BOS_flame(g, c[0], c[1] - zm, (5 + 4 * heat + 3 * E.hash2(s + 3, Math.floor(t * 12))) * zm, 2.3 * zm, t * 10 + s * 2); px.glow(g, 0);
+      if (T.broken) return; px.glow(g, 1); BOS_flame(g, c[0], c[1] - zm, (5 + 4 * heat + 3 * E.hash2(s + 3, Math.floor(t * 12))) * zm, 2.3 * zm, t * 10 + s * 2); px.glow(g, 0);
     };
     const parts = [arm(-1), seat, arm(1)]; if (v.fx < 0) parts.reverse();   // side by side along x: the nearer one last
     if (v.fy >= 0) { back(); parts.forEach(f => f()); } else { parts.forEach(f => f()); back(); }
   });
-  L.add(x, y + 4, 22, 70 + 40 * heat, .55 + .5 * heat, { color: '#ff7a2a' });
+  L.add(x, y + 4, 22, 70 + 40 * heat, (.55 + .5 * heat) * (T.broken ? .4 : 1), { color: '#ff7a2a' });
 }
 
 /* ---- his unique patterns ---- */
@@ -1121,25 +1128,31 @@ def('patterns', 'kingcombo', { name: TX('pattern.kingcombo.name'), unique: true,
     return true;
   } };
 } });
+/** where so many of his dead may come up round him (never so many that over seven are up at once, never under hero h): [[x, y], ...], each warned of by a circle for dur seconds */
+function BOS_kingSpots(b, n, h, dur) {
+  const alive = ED.foes.filter(m => m.alive && m.bosBurning).length, spots = []; n = Math.max(0, Math.min(n, 7 - alive));
+  for (let k = 0; k < n * 4 && spots.length < n; k++) { const a = rnd() * TAU, d = 38 + rnd() * 55, x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (BOS_open(x, y) && Math.hypot(x - h.x, y - h.y) > 26 && spots.every(s => Math.hypot(s[0] - x, s[1] - y) > 20) && ED.L.things.every(q => !q.solid || Math.hypot(q.x - x, q.y - y) > q.r + 10)) spots.push([x, y]); }
+  for (const [x, y] of spots) FX.telegraph({ shape: 'circle', x, y, r: 12, dur, color: '#ff8a3a' }); return spots;
+}
+/** and up they come, burning */
+function BOS_kingRaise(spots) {
+  const pool = REG.archetypes.husk ? ['husk'] : ((ED.L && ED.L.rec && ED.L.rec.pool) || []).filter(id => REG.archetypes[id]);
+  for (const [x, y] of spots) {
+    if (!pool.length) break;
+    const m = spawnMonster(pool[0], x, y, { el: 'fire' }); if (!m) continue;
+    m.ai.aware = true; m.bosBurning = true; m.glow = ['#ff8a3a', 36]; m.noLoot = rnd.chance(.6);
+    BOS_column(x, y, { h: 44, w: 5, dur: .7, sparks: 20 }); P.fire(x, y, 2, 6, { size: 3 });
+  }
+  if (spots.length) sfx('explode', { vol: .45 });
+}
 // kingsummon: he drives the greatsword into the floor and calls; burning husks claw up out of fire circles around him
 def('patterns', 'kingsummon', { name: TX('pattern.kingsummon.name'), unique: true, range: [0, 420], start(b) {
-  const h = AI.target(b), alive = ED.foes.filter(m => m.alive && m.bosBurning).length, n = Math.max(0, Math.min(3 + b.phase, 7 - alive)), spots = [], sp = BOS_DRIVE;
-  for (let k = 0; k < n * 4 && spots.length < n; k++) { const a = rnd() * TAU, d = 38 + rnd() * 55, x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (BOS_open(x, y) && Math.hypot(x - h.x, y - h.y) > 26 && spots.every(s => Math.hypot(s[0] - x, s[1] - y) > 20) && ED.L.things.every(q => !q.solid || Math.hypot(q.x - x, q.y - y) > q.r + 10)) spots.push([x, y]); }
-  for (const [x, y] of spots) FX.telegraph({ shape: 'circle', x, y, r: 12, dur: .95, color: '#ff8a3a' });
+  const h = AI.target(b), spots = BOS_kingSpots(b, 3 + b.phase, h, .95), sp = BOS_DRIVE;
   return { t: 0, rig: {}, update(dt) {
     this.t += dt; const t = this.t; b.vx = b.vy = 0;
     this.rig = t < .45 ? { attack: { spec: sp, phase: 'wind', u: t / .45 }, expr: 'angry' } : t < 1.3 ? { attack: { spec: sp, phase: 'active', u: Math.min(1, (t - .45) / .1) }, expr: 'shout' } : { attack: { spec: sp, phase: 'recover', u: Math.min(1, (t - 1.3) / .4) } };
     if (t > .55 && !this.hitDone) { this.hitDone = true; shake(4); sfx('thud'); FX.scorch(b.x, b.y, 14); const tp = b.rig ? b.rig.tip() : [b.x, b.y, 0]; elBurst(tp[0], tp[1], 2, 'fire', 12); }
-    if (t > .95 && !this.done) {
-      this.done = true; const pool = REG.archetypes.husk ? ['husk'] : ((ED.L && ED.L.rec && ED.L.rec.pool) || []).filter(id => REG.archetypes[id]);
-      for (const [x, y] of spots) {
-        if (!pool.length) break;
-        const m = spawnMonster(pool[0], x, y, { el: 'fire' }); if (!m) continue;
-        m.ai.aware = true; m.bosBurning = true; m.glow = ['#ff8a3a', 36]; m.noLoot = rnd.chance(.6);
-        BOS_column(x, y, { h: 44, w: 5, dur: .7, sparks: 20 }); P.fire(x, y, 2, 6, { size: 3 });
-      }
-      if (spots.length) sfx('explode', { vol: .45 });
-    }
+    if (t > .95 && !this.done) { this.done = true; BOS_kingRaise(spots); }
     return t < 1.75;
   } };
 } });
@@ -1201,6 +1214,7 @@ function BOS_kingDeath(b) {
     if (rig && !gone) {
       if (rt < 1.1) { rig.dieT = .08; rig.expr = 'shout'; }                                  // the stagger: head thrown back
       else if (rt < 2.9) { rig.dieT = .34; rig.expr = 'wince'; if (!knees) { knees = true; shake(5); sfx('thud'); P.dust(x, y, 0, 20, { speed: 70 }); FX.scorch(x, y, 18); } }   // his knees hit the stone
+      if (b.lies && b.rig && b.rig.head && Math.random() < real * 70) { const H = b.rig.head(); P.add({ kind: 'fire', x: H[0] + (Math.random() - .5) * 8, y: H[1] + (Math.random() - .5) * 8, z: H[2] + 6, vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, vz: 90 + Math.random() * 90, g: -10, drag: 2.2, max: .6, size: 3, color: '#ff9a3a' }); L.add(H[0], H[1], H[2], 90, .9, { color: '#ffb050' }); }   // (his own end: 35b-giants.js. The fire comes out where the blade went in)
       if (Math.random() < real * 30) { const q = rnd() * TAU; P.add({ kind: rnd() < .5 ? 'fire' : 'ember', x: x + Math.cos(q) * b.r * .6, y: y + Math.sin(q) * b.r * .6, z: 10 + rnd() * (b.head || 60) * .7, vz: 30 + rnd() * 30, g: -10, drag: 2, max: .5, size: 2, color: '#ff8a3a' }); }
     }
     if (rt > 2.0 && !col) { col = true; BOS_column(x, y, { h: 170, w: 17, dur: 2.8, sparks: 90, bias: .2 }); BOS_burstRings(x, y, 'fire', 3, { r0: 26, step: 20 }); game.flash('#ffb050', .25, .7); shake(8); sfx('boom'); if (T) T.flare = 1.5; }

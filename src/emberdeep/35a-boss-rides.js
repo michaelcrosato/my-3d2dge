@@ -1,0 +1,206 @@
+/* =============================================================================
+ * GIANTS BROUGHT DOWN (draft header: written once all of it stands)
+ * ============================================================================= */
+REG.giants = {};   // (this part's registry: def('giants', ...))
+/** wear: what of a boss's balance a blow costs it: life: for all of its life in plain blows; heavy: one of a weight that would floor a man; blast, body (somebody thrown at it), magma (a vent under it), open (the lunge at one who
+ *  has been dodged), by what the hit says of itself; back, rest: how much of it comes back a second, once nobody has struck it for so long; steady: how long after it has been down nothing brings it down again; near: how near a hero must be
+ *  who is to have its end; reach: from how near he has it; grace: how long, at its last, no blow but that one reaches it */
+const BRD_K = { life: 1.5, heavy: .07, blast: .13, body: .2, magma: .36, open: .16, back: .05, rest: 3, steady: 9, near: 190, reach: 62, grace: 1.2 };
+/** how a boss's fall goes, in seconds: it reels, it goes over, and at the end of the time it lies (TUNE.bossDown) it gets up */
+const BRD_T = { reels: .42, falls: .95, rises: .95 };
+
+/* ---------- 1. whether, and what it knows of itself ---------- */
+/** the row of boss m: by its own id, or by the body it wears; null: it has none, and is as it was */
+const BRD_row = m => (m && m.boss && (REG.giants[m.bossDef && m.bossDef.id] || REG.giants[m.kind])) || null;
+/** is any of this on here: not with the moves off, in versus, in a race's round, nor in a clip or a moment that does not ask for it by name (hands: ['giants']); and only where somebody is who would take it: one whom a hand plays, on any
+ *  device, or a show's autopilot. A plain autopilot's fights are what they were */
+const BRD_on = () => TUNE.bossSpent > 0 && !PTY.vs && mayPlace('giants') && (PTY.all || ED.heroes).some(h => HND_plays(h) || (!!h.net && !h.bot));
+/** a boss has been made (35-bosses-core.js spawnBoss): its balance, whole; its back as something to climb; and a blow asks before it takes the last of a phase from it */
+function BRD_made(m) {
+  const G = BRD_row(m); if (!G || MOV.off) return; const id = m.bossDef.id, own = m.onBeforeHit; m.BRD_b = 1; m.BRD_n = m.BRD_x = m.BRD_h = 0; m.BRD = { had: 0, still: -9, struck: -9, last: false };
+  if (G.mount && !REG.mounts[id]) def('mounts', id, Object.assign({ open: BRD_open, stab: () => TUNE.bossStab, stabbed: BRD_stabbed }, G.mount));
+  m.onBeforeHit = function (hit, amt) { return BRD_meets(m, own ? own.call(this, hit, amt) : amt); };
+}
+const BRD_ACTS = { spent: true, ridden: true, toppled: true, last: true, finished: true };
+/** has its moment begun, and is not over: on its knee, ridden, down, at its last. Its next phase waits for that */
+const BRD_busy = m => !!m.act && !!BRD_ACTS[m.act.name];
+/** the life at which boss m's next phase comes, where it is to be spent first; else null */
+const BRD_next = m => { const P0 = m.bossDef.phases, q = P0 && P0[m.phase + 1], B = m.BRD; return !q || !B || B.had > m.phase || BRD_busy(m) || ED.t < B.still || !BRD_on() ? null : Math.floor(q.at * m.maxHp); };
+/** a blow of amt meets it: one that would go past its next phase takes it there and no further, so that the moment comes in a short fight as well */
+const BRD_meets = (m, amt) => { const at = BRD_next(m); return at !== null && m.hp > at && m.hp - amt < at ? Math.max(1, m.hp - at) : amt; };
+/** its life is down to its next phase: is it to be spent first? True: the phase waits (35-bosses-core.js bossPhase asks, each step) */
+function BRD_first(m) {
+  const B = m.BRD; if (!B) return false; if (BRD_busy(m)) return true; if (BRD_next(m) === null || m.untargetable) return false; B.had = m.phase + 1; return BRD_spends(m);
+}
+/** has it only just been down: whatever phases it has gone past by now come as one (bossPhase) */
+const BRD_leaps = m => !!m.BRD && ED.t < m.BRD.still;
+
+/* ---------- 2. its balance ---------- */
+/** its balance is worn by so much; none left: it is spent */
+function BRD_wears(m, k) { const B = m.BRD; if (!B || !BRD_row(m) || BRD_busy(m) || !m.alive || m.dormant || m.introT > 0 || ED.t < B.still || !BRD_on()) return false; B.struck = ED.t; m.BRD_b = Math.max(0, m.BRD_b - k * TUNE.bossBalance); return m.BRD_b <= 0 && BRD_spends(m); }
+BUS.on('hit', ({ tgt: m, hit, dmg }) => {
+  if (!m || !m.boss || !m.BRD || m.hp <= 0) return; const T = hit.tags || [], K = BRD_K, p = m.act && m.act.name === 'ridden' && m.act.pair; if (T.includes('dot')) return; if (p && T.includes('magma')) { p.fist = null; p.next = Math.max(p.next, .8); p.E0.grip = Math.min(1, p.E0.grip + p.S.notch); BRD_wounds(p, 1); return; }   // (a vent goes off under it: it is busy with that for a moment, and he has his hold again)
+  BRD_wears(m, K.life * dmg / m.maxHp + (T.includes('magma') ? K.magma : T.includes('body') ? K.body : T.includes('blast') ? K.blast : 0) + ((hit.kb || 0) >= TUNE.floorKb && TUNE.floorKb > 0 ? K.heavy : 0));
+}, 'global');
+/** it has run into a wall by itself (a charge, a rush): that is all of it. False: it is not to be had, and stands dazed as ever */
+const BRD_walled = m => { const B = m.BRD; return !!B && !(ED.t < B.still) && BRD_on() && BRD_spends(m); };
+/** boss m is spent: whatever it was about is over, and it goes down on a knee, open to be climbed, for TUNE.bossSpent seconds */
+function BRD_spends(m) {
+  if (!BRD_row(m) || !m.alive || m.dormant || m.untargetable || BRD_busy(m)) return false; if (m.act) endFoeAct(m, 'spent'); if (!foeAct(m, { name: 'spent', dur: TUNE.bossSpent })) return false;
+  MOV.applied = true; m.BRD_b = 0; m.BRD_n = 0; m.BRD_h = 0; slowMo(.35, .45, 'spent' /* not words */); handsEvent('guardBroken', { m, by: heroOf(m.hitBy) || undefined }); return true;
+}
+/** its moment is over, whatever came of it: it stands as firm as ever, and for a while nothing shakes it */
+function BRD_over(m) { const B = m.BRD; if (!B) return; B.still = ED.t + BRD_K.steady; B.up = null; m.BRD_b = 1; m.BRD_h = 0; m.patT = Math.max(.3, Math.min(m.patT || 0, .6)); }
+/** may he climb it now (its row in def('mounts')) */
+const BRD_open = m => !!m.act && m.act.name === 'spent' && m.act.u < .9;
+def('foeActs', 'spent', { rank: 3, noMind: true,
+  show(dt, m, a) {
+    const G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1; if (!a.told) { a.told = true; sfxAt('hnd_kneel', m, { pitch: .55, far: 2 }); sfxAt('hnd_pillar_land', m, { vol: .4, pitch: 1.2 }); shake(5); P.dust(m.x, m.y, 0, 18, { speed: 70, size: 1.8 }); P.ring(m.x, m.y, 6, 40 + 6 * S, '#fff2c4', .4); if (G && G.goesOut) G.goesOut(m); }
+    if (G && G.pants) G.pants(m, dt, a.u);
+  },
+  end(why, m) { if (why === 'done') BRD_over(m); },
+  wear: { rig: (m, u, a) => { const G = BRD_row(m); return u < .88 ? Object.assign({ BRD_spent: 1, expr: 'wince' }, G && G.spent && G.spent(m, u, a)) : { expr: 'angry' }; }, crawler: () => ({ crouch: 1, hurt: 1, curl: .12, fang: .4 }), worm: m => ({ jaw: .5, sway: null }) } });
+/** a whole-body picture of this part's own, by the state's word of that name: rows as DWN_person's (58-way-down.js), by the figure's own clock */
+const BRD_pose = (name, P0, fade = .12) => { E.ACTIONS[name] = { word: v => (+v > 0 ? {} : null), rank: 'hit' /* not words */, fade, out: .16, loop: true, beats: [['on', 1]], instead: ['hurt', 'stance', 'lean', 'attack'], pose(J, w, rig, A) { DWN_person(J, rig, P0(rig, +A.s[name] || 0, A.s)); } }; };
+// spent: down on its left knee, bent over, its head hanging, and all of its weight on what it has in its hands: the blade it has driven into the floor before it, a staff set on it, or, bare-handed, its own fist. It heaves for breath
+BRD_pose('BRD_spent', rig => {
+  const t = rig.t, b = Math.sin(t * 4.4), W = rig.o.weapon, bare = !W, staff = W === 'staff', P = { h: [-.1, 0, .53 + .012 * b], t: [.98 - .05 * b, .04 * Math.sin(t * 1.1), .1], n: [.62 - .12 * b, .1 * Math.sin(t * 1.7)], r: [.36, .3, 0], l: [-.56, .2, 0], kr: [.7, .35, 1], kl: [.9, .15, -.6], k: [1, .3, .4], b: [.12, .02, -1] };
+  return Object.assign(P, bare ? { R: [.78, .06, -.32], L: [.55, -.1, -.1], b: [.6, .3, -.6] } : staff ? { R: [.5, -.4, .42], L: [.52, -.34, .1], b: [.06, 0, 1] } : { R: [.44, -.42, .12], L: [.46, -.36, .04] });
+});
+
+/* ---------- 3. up on it: what each stab does, and what brings it down ---------- */
+/** a stab has gone in (34a-holds.js HLD_stabs, on every copy that runs the ride) */
+const BRD_stabbed = p => BRD_wounds(p, 1);
+/** n more of what brings it down: a stab, a wall it has been run into, a vent under it. TUNE.bossStabs of them, and it goes over */
+function BRD_wounds(p, n) {
+  const { m, h } = p, G = BRD_row(m); if (!m.BRD || p.over || !p.its) return; if (m.BRD.last) { BRD_ends(m, h, p); return; } if (!m.alive) return;
+  m.BRD_n = Math.min(9, m.BRD_n + n); if (G.wounded) G.wounded(m, m.BRD_n, p); if (m.BRD_n >= TUNE.bossStabs) BRD_topples(p);
+}
+BUS.on('mounted', ({ h, on: m }) => { const G = m && m.boss && BRD_row(m), p = h.act && h.act.pair; if (!G || !p) return; m.BRD.up = h; m.BRD_n = 0; if (ED.net !== 'client' && G.mounted) G.mounted(m, h, p); }, 'global');
+BUS.on('crashed', ({ m, into, by }) => { const p = m && m.boss && m.act && m.act.pair; if (into === 'wall' && p && p.kind === 'ride' && p.his && BRD_row(m)) { const G = BRD_row(m); BRD_wounds(p, G.walled ? G.walled(m, p) : 1); } }, 'global');
+BUS.on('thrownOff', ({ h, on: m }) => { const G = m && m.boss && BRD_row(m); if (G && G.threw && ED.net !== 'client') G.threw(m, h); }, 'global');
+/** the way it is to fall: ahead, or the nearest way to that with room for the length of it */
+function BRD_way(m, a) {
+  const M = ED.L && ED.L.map, S = (m.rig && m.rig.o.size) || m.scale || 1; if (!M) return a; const free = q => { const c = Math.cos(q), s = Math.sin(q); for (let d = 8; d <= 27 * S; d += 8) if (M.solidAt(m.x + c * d, m.y + s * d)) return d; return 99; };
+  let best = a, bd = 0; for (const q of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI]) { const d = free(a + q); if (d > bd + 12) { bd = d; best = a + q; } if (d > 90) break; } return best;
+}
+/** it goes down, all of its length, and he rides it to the floor and stands on it */
+function BRD_topples(p) {
+  const { h, m } = p, at = [h.x, h.y, h.z], G = BRD_row(m), way = BRD_way(m, m.facing); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
+  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
+  if (!m.BRD_x && ED.net !== 'client') { m.BRD_x = 1; BRD_breaks(m, h); }
+}
+/** what comes off it as it goes down, the first time: G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
+function BRD_breaks(m, h) {
+  const G = BRD_row(m), S = G.part; if (!S) return; if (S.off) S.off(m, h); const lost = [].concat(S.pattern || []), P0 = m.bossDef.phases; m.BRD.lost = lost.filter(id => P0.some(q => (q.patterns || []).includes(id)));
+  if (!m.noLoot && S.gold) for (let i = 0; i < 5; i++) { const a = m.facing + (Math.random() - .5) * 2.4, sp = 40 + Math.random() * 50; dropLoot('gold', m.x + Math.cos(m.facing) * 20, m.y + Math.sin(m.facing) * 20, { n: Math.max(1, Math.round(S.gold * TUNE.bossSpoils * SCALE.gold(ED.depth || 1) * (.8 + .4 * Math.random()))), z: 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 120 + Math.random() * 60 }, h); }
+}
+/** can boss m do pattern id still (35-bosses-core.js picks among those) */
+const BRD_can = (m, id) => !(m.BRD && m.BRD.lost && m.BRD.lost.includes(id));
+/** how far through each part of its fall it is, by the act's own share u (0 to 1): [reeling, going over, lying, getting up] each 0 to 1 */
+const BRD_parts = u => { const r = BRD_T.reels / (BRD_T.reels + BRD_T.falls) * .4; return [clamp(u / r, 0, 1), clamp((u - r) / (.4 - r), 0, 1), clamp((u - .4) / .4, 0, 1), clamp((u - .8) / .2, 0, 1)]; };
+def('foeActs', 'toppled', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, both: true, keeps: () => true,
+  update(dt, m, a, all) {
+    const T0 = BRD_T.reels + BRD_T.falls, T1 = T0 + TUNE.bossDown, T2 = T1 + BRD_T.rises, was = a.s; a.s += all; const s = a.s; a.u = s < T0 ? .4 * s / T0 : s < T1 ? .4 + .4 * (s - T0) / Math.max(.01, TUNE.bossDown) : .8 + .2 * (s - T1) / BRD_T.rises; m.vx = m.vy = 0;
+    m.facing = E.approachAng(m.facing, a.way, all * 5); if (was < T0 && s >= T0) BRD_lands(m, a); if (was < T1 && s >= T1) { const h = a.pair && a.pair.his ? a.pair.h : null; if (h && h.act && h.act.BRD) h.act.BRD.shaken = true; }
+    return s < T2;
+  },
+  end(why, m, a) { const Q = a.pair; if (Q) { Q.its = null; if (Q.his && Q.h.act === Q.act) Q.act.BRD.gone = true; } if (why === 'done') BRD_over(m); },
+  show(dt, m, a) {
+    const [, g, l] = BRD_parts(a.u); if (g >= 1 && !a.fell) { a.fell = true; const S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing); for (let k = 0; k < 4; k++) P.dust(m.x + c * k * 6 * S, m.y + s * k * 6 * S, 0, 9, { speed: 90, size: 2 }); P.ring(m.x + c * 10 * S, m.y + s * 10 * S, 10, 34 * S, '#fff2c4', .5); sfxAt('hnd_pillar_land', m, { far: 3 }); sfxAt('boom', m, { vol: .6, pitch: .7 }); shake(9); game.freeze(.07); }
+    void l;
+  },
+  wear: { rig(m, u) { const [r, g, , up] = BRD_parts(u); return up > 0 ? { getUp: Math.max(.001, up), lie: 'face' /* not words */, expr: 'angry' } : g > 0 ? { down: g * g * g * .3 + .7 * Math.pow(g, 2.2), lie: 'face' /* not words */, expr: 'shout' } : { hurt: true, hitFrom: Math.PI, hitK: 1 - r, tottering: .4 + .6 * r, totterDir: 0, expr: 'shout' }; } } });
+/** it comes down, on whoever lies in the length of it */
+function BRD_lands(m, a) {
+  if (ED.net === 'client') return; const S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing), h = (a.pair && a.pair.h) || heroOf(m.hitBy), set = new Set([m]); if (!h) return;
+  for (let k = 0; k < 5; k++) hitCircle('hero', m.x + c * k * 6 * S, m.y + s * k * 6 * S, 7 * S, u => (u.boss ? null : Object.assign(heroHit(h, TUNE.bossCrush, { el: 'phys', tags: ['aoe', 'body'] }), { kb: 190, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x) })), set); applyStatus(m, 'vuln', 0, h);
+}
+
+/* ---------- 4. on top of it ---------- */
+/** the middle of a fallen giant's back as it is posed now, k of the way from its hips to its shoulders: [x, y, z] */
+function BRD_back(m, k) { const R = m.rig, J = R && R.J; if (!J || !J.shC) return [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
+const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
+/** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
+function BRD_atop(Q, at) {
+  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null, was = at, k = .8;
+  const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
+    use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { off = 'leap' /* not words */; }],
+    takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
+    update(dt) {
+      this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken) { BRD_hops(Q, null); return h.act !== this; }
+      const [r, g] = BRD_parts(a.u), S = m.rig ? m.rig.o.size : 1, N = E.backOf(m, 'neck'), B = BRD_back(m, k), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N.z - 9, B[2], e); h.x = lerp(N.x, B[0], e); h.y = lerp(N.y, B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing;
+      if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; void S; void was; return true; }
+      const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; this.cancel = true; h.rig.kick && h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
+      if (off || h.dodgeQ > 0) { BRD_hops(Q, MOV_stick(h)); return h.act !== this; }
+      if (h.slotQ && !basic) { const i = h.slotQ.i; h.slotQ = null; BRD_hops(Q, null, true); useSlot(h, i); return h.act !== this; }
+      if (st >= 0 || basic || down) { h.slotQ = null; if (st < 0) { st = Math.max(st, 0); struck = false; } }
+      if (st < 0) { st = Math.min(0, st + dt) || -1e-9; this.rig = { pair: 'pin' /* not words */, pairU: .19, expr: 'angry' }; if (st > -.001) st = -1e-9; return true; }
+      st += dt / (BRD_STAB / Math.max(.6, h.attackSpeed || 1)); this.rig = { pair: 'pin' /* not words */, pairU: st < .5 ? lerp(.19, .5, st * 2) : lerp(.5, .72, (st - .5) * 2), expr: st > .4 ? 'shout' : 'angry' };
+      if (st >= .45 && !struck) { struck = true; BRD_hews(Q); if (h.act !== this) return true; } if (st >= 1) st = -1e-9; return true;
+    },
+    end() { if (Q.his) { Q.his = false; if (Q.its) Q.its.by = null; } } }));
+  return act;
+}
+/** is slot i of hero h his basic attack */
+const BRD_basic = (h, i) => { const S = REG.skills[h.slots[i]]; return !!S && S.kind === 'basic'; };
+/** a blow of his down into it, where he stands on it */
+function BRD_hews(Q) {
+  const { h, m } = Q, el = (h.look && h.look.el) || 'phys', x = h.x + Math.cos(h.facing) * 4, y = h.y + Math.sin(h.facing) * 4, z = h.z * MOV_tall(game.view) + 2; sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .3 }); P.impact(x, y, z, 5, '#ffe6a0'); P.sparks(x, y, z, 8, null, { color: '#ffd36a' }); if (el !== 'phys') elBurst(x, y, z, el, 5); game.freeze(.03); shake(1.6); if (m.rig) m.rig.kick(2);
+  dealDamage(m, Object.assign(heroHit(h, TUNE.bossHew, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: h.facing })); if (m.BRD && m.BRD.last && m.alive) BRD_ends(m, h, Q);
+}
+/** he is off it: a hop to the floor beside it, the way he pushes, or, it having shaken him off, wherever there is floor. quick: he is on the floor at once (a skill of his has begun) */
+function BRD_hops(Q, push, quick = false) {
+  const { h, m } = Q; Q.his = false; if (Q.its) Q.its.by = null; const own = push && Math.hypot(push[0], push[1]) > .3 ? Math.atan2(push[1], push[0]) : null, to = HNB_down(ED.L, h.x, h.y, [1.57, -1.57, 1, -1, 2.2, -2.2, 0, Math.PI].map(a => m.facing + a), 30, h.r + 2, own);
+  if (h.act === Q.act) endAction(h); h.inv = Math.max(h.inv, .3); if (quick || !to) { if (to) { h.x = to.x === undefined ? h.x + Math.cos(to.dir) * to.d : to.x; h.y = to.y === undefined ? h.y + Math.sin(to.dir) * to.d : to.y; } h.z = 0; return; }
+  const x0 = h.x, y0 = h.y, z0 = h.z, T = .34, x1 = x0 + Math.cos(to.dir) * to.d, y1 = y0 + Math.sin(to.dir) * to.d; sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.3 });
+  startAction(h, { name: 'BRD_hops' /* not words */, collide: false, cancel: false, noDown: true, tall: true, moveK: 0, face: to.dir, z: z0, rig: { air: true }, update(dt) { this.t += dt; const u = Math.min(1, this.t / T); h.x = lerp(x0, x1, u); h.y = lerp(y0, y1, u); this.z = Math.max(0, lerp(z0, 0, u) + 14 * 4 * u * (1 - u) * .8); this.rig = { air: true, vz: u < .5 ? 60 : -60 }; if (u < 1) return true; h.z = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); handsEvent('landed', { h, k: .4 }); if (to.roll) MOV_roll(h, to.dir); return h.act !== this; } });
+}
+
+/* ---------- 5. its last ---------- */
+/** what would be the end of boss m, by whatever: is it to be a hero's own? True: it does not die of this, it goes down on both knees, spent for good, and waits for the last blow of it (10-combat.js killUnit asks). Not where no hero is near to
+ *  give it, and once only: after that any blow kills it, and if nobody strikes it, it dies as it kneels */
+function BRD_stays(m, hit) {
+  const G = BRD_row(m), B = m.BRD; if (!G || !G.end || !B || B.last || !(TUNE.bossLast > 0) || m.dormant || !BRD_on() || (hit && hit.tags || []).includes('execute')) return false;
+  const h = heroOf(hit && hit.src) || nearestHero(m.x, m.y); if (!h || !h.alive || h.dead || !h.hp || Math.hypot(h.x - m.x, h.y - m.y) > BRD_K.near) return false; B.last = true; m.hp = 1; MOV.applied = true;
+  const Q = m.act && m.act.pair; if (Q && Q.his && !Q.over && Q.kind !== 'hold') { B.due = Q; return true; }   // (he is up on it, or stands on it: the last is his to give from there, at once)
+  BRD_atLast(m); return true;
+}
+/** has he pressed his attack on boss m, at its last: a press of its own, begun since it went down (never a key that is held, nor the touch assist's): it was the blow that was to end it, so it does */
+function BRD_strikes(h, I, m) { const i = m.act && m.act.t > .25 ? SLOT_ACTS.findIndex((q, k) => BRD_basic(h, k) && I.pressed(q)) : -1; if (i < 0) return false; I.consume(SLOT_ACTS[i]); h.slotQ = null; return true; }
+/** it is on its knees, at its last */
+function BRD_atLast(m) { if (m.act) endFoeAct(m, 'spent'); m.stunT = 0; m.st = {}; m.BRD.from = null; if (foeAct(m, { name: 'last', dur: TUNE.bossLast, noHit: true })) slowMo(.3, .5, 'last' /* not words */); else { m.hp = 0; killUnit(m, { src: m.hitBy, amount: 1, el: 'phys', tags: ['execute'] }); } }
+def('foeActs', 'last', { rank: 3, noMind: true, noPush: true, noFlinch: true,
+  update(dt, m, a) { if (a.t > BRD_K.grace) a.noHit = false; m.vx = m.vy = 0; },
+  show(dt, m, a) { const G = BRD_row(m); if (!a.told) { a.told = true; sfxAt('hnd_kneel', m, { pitch: .5, far: 2 }); sfxAt('hnd_guard_break', m, { pitch: .6, far: 2 }); shake(6); P.dust(m.x, m.y, 0, 20, { speed: 80, size: 2 }); P.ring(m.x, m.y, 6, 60, '#ffb04a', .5); if (G && G.goesOut) G.goesOut(m); } if (G && G.pants) G.pants(m, dt, a.u); },
+  end(why, m) { if (why === 'done' && m.alive) killUnit(m, { src: heroOf(m.hitBy) || null, amount: 1, el: m.el, tags: [] }); },
+  wear: { rig: (m, u, a) => { const G = BRD_row(m); return Object.assign({ BRD_last: 1, expr: 'wince' }, G && G.lastLook && G.lastLook(m, u, a)); }, crawler: () => ({ crouch: 1, hurt: 1, curl: .3 }), worm: () => ({ jaw: .7 }) } });
+// at its last: on both its knees, upright no more than it must be, its arms hanging, its head going round as it sways: nothing in it holds it up but habit
+BRD_pose('BRD_last', rig => {
+  const t = rig.t, c = Math.sin(t * 2.1), n = Math.sin(t * 1.3 + 1), W = rig.o.weapon; return { h: [-.12, .02 * n, .53], t: [.3 + .1 * c, .11 * n, .1 * c], n: [.42 + .22 * c, .2 * n], r: [-.5, .26, 0], l: [-.5, .26, 0], kr: [1, .3, -.5], kl: [1, .3, -.5], k: [1, .3, -.5], R: [.26, .16, -.93], L: [.26, .16, -.93], b: W === 'staff' ? [.8, .3, .1] : [.88, .4, -.3] };
+}, .2);
+/** a boss's own end, told by a clock: the state's word of that name is the beat's number and how far through it (its pair's say, 35b-giants.js); K: rows of keys [[when, pose, ease], ...], BRD_pose's. As a corpse it stays as the last of them has it */
+function BRD_end(name, K, live) { E.ACTIONS[name] = { word: v => (v === undefined || v === null ? null : {}), rank: 'hit' /* not words */, fade: .07, out: .2, loop: true, beats: [['on', 1]], instead: ['hurt', 'stance', 'lean', 'attack'], pose(J, w, rig, A) { const c = +A.s[name] || 0, P0 = DWN_key(K, c); if (live) live(P0, c, rig); DWN_person(J, rig, P0); } }; }
+/** the last blow, from where he is: up on it, or on it as it lies (Q: their pair), or, by the use button, from before it as it kneels (23-executions.js) */
+function BRD_ends(m, h, Q) {
+  if (!m.alive || ED.net === 'client') return; const at = [h.x, h.y, h.z]; if (Q && Q.kind === 'atop') { Q.his = false; Q.over = 'ended' /* not words */; } else if (Q) HLD_ends(Q, 'ended' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2]; if (m.act) endFoeAct(m, 'ended'); m.BRD.due = null; m.BRD.from = Q ? Q.kind : null; exeStart(h, m, 'finish');
+}
+
+/* ---------- 6. each step ---------- */
+BUS.on('step', ({ dt }) => {
+  for (const m of ED.foes) {
+    const B = m.boss && m.BRD, G = B && BRD_row(m); if (!G || !m.alive) continue; if (B.due) { const Q = B.due; B.due = null; if (m.act && m.act.pair === Q && Q.his && !Q.over) BRD_ends(m, Q.h, Q); else if (!m.exeBy) BRD_atLast(m); if (!m.alive) continue; } const p = m.act && m.act.pair, up = p && p.kind === 'ride' /* not words */ && !p.over ? p : null;
+    const lit = !m.act ? 1 : m.act.name === 'ridden' ? m.BRD_h : m.act.name === 'toppled' ? clamp((m.act.u - .72) / .2, 0, 1) : BRD_ACTS[m.act.name] ? (m.act.name === 'spent' ? clamp((m.act.u - .8) / .2, 0, 1) : 0) : 1; m.BRD_f = approach(m.BRD_f === undefined ? 1 : m.BRD_f, lit, dt * (lit < (m.BRD_f || 0) ? 4 : 2.4)); if (m.BRD_x && G.bare) G.bare(m);
+    if (ED.net === 'client') continue; if (up) { m.BRD_h = clamp(1.08 - up.E0.grip, 0, 1); if (up.E0.phase === 'on' && G.rides) G.rides(m, up, dt); }
+    else if (B.up && !BRD_busy(m)) BRD_over(m);   // (nobody is up on it any more, and it was not brought down)
+    if (!BRD_busy(m) && m.BRD_b < 1 && ED.t - B.struck > BRD_K.rest) m.BRD_b = Math.min(1, m.BRD_b + BRD_K.back * dt);
+  }
+}, 'global');
+/** under a boss's life bar what is left of its balance, a thin line in a ride's green: none is left of it, and it is on its knee. With somebody up on it, in as many pieces as there are stabs that bring it down; white as it gives */
+function BRD_bar(g, x, y, w, m) {
+  if (!m.BRD || !BRD_row(m) || !(TUNE.bossSpent > 0) || PTY.vs || (m.BRD_b >= 1 && !m.act)) return; const up = m.act && m.act.name === 'ridden', N = TUNE.bossStabs, k = up ? clamp(1 - m.BRD_n / N, 0, 1) : m.act && BRD_ACTS[m.act.name] ? 0 : clamp(m.BRD_b, 0, 1), hot = !up && k <= 0 && !game.reduceMotion && Math.sin(game.time * 14) > 0;
+  px.rect(g, x - 1, y, w + 2, 4, '#0c0818'); px.rect(g, x, y + 1, w, 2, hot ? '#4a6a34' : '#24301e'); if (k > 0) px.rect(g, x, y + 1, Math.round(w * k), 2, HLD_RIDE); if (up) for (let i = 1; i < N; i++) px.rect(g, x + Math.round(w * i / N), y + 1, 1, 2, '#0c0818');
+}
+/** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */
+const BRD_fire = m => (m.BRD_f === undefined ? 1 : m.BRD_f);
+window.__edGiants = { K: BRD_K, T: BRD_T, spends: BRD_spends, topples: BRD_topples, on: BRD_on, row: BRD_row, busy: BRD_busy, wears: BRD_wears, atLast: BRD_atLast };

@@ -58,6 +58,7 @@ const EXE_lies = m => (!m.act ? null : m.act.rank === 6 ? m.act.lies || null : m
 const EXE_lifts = m => !!m.canFly || m.arch.ai === 'pouncer';
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
 function exeKind(h, m) {
+  if (m.boss) return !MOV.off && m.alive && !m.exeBy && m.act && m.act.name === 'last' ? 'finish' : null;   // (a boss, on its knees at its last: 35a-boss-rides.js)
   if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.air || (m.act && m.act.rank >= 4) || !exeBody(m)) return null;
   if (MOV.off ? m.canFly || (m.z || 0) > 2 || m.st.freeze : m.falling || m.untargetable || ((m.z || 0) > 2 && !EXE_lifts(m))) return null;
   if (m.arch.takedown && !m.alarmed && EXE_turned(h, m)) return 'silent';   // from its back (more than ~110 degrees off its facing)
@@ -69,8 +70,8 @@ const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cance
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
-  const near = E.targets(h, ED.foes, { range: EXE.range.finish, sight: L0 && L0.map, filter: reach });
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.boss || m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
 /** a monster hears a noise of strength k (E.hears): a mind of its own is told, any other wakes with its pack */
@@ -246,7 +247,7 @@ function exeStart(h, m, kind, how = null) {
   h.slotQ = null; h.dodgeQ = 0; m.exeBy = h; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
   const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
-      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
+      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing; if (m.boss) this.over = h.z > 5 ? 40 : 0;   // (over: up on a giant he is drawn before it, whichever way it lies. The action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) EXE_kicked(x);   // (off his foot: the ground's own to fly)
       EXE_told(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
       this.cancel = this.free = this.fresh = true; if (B.indexOf(A.beat) >= cut) { this.moveCancel = undefined; this.fresh = false; } return going;
@@ -288,7 +289,7 @@ function EXE_strike(x) {
 function EXE_gives(x) {
   const { h, m, kind, F, long } = x; if (!h.alive || h.dead) return;
   h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.exeHeal * x.all.length); h.dodges = Math.min(h.maxDodge, h.dodges + 1);
-  const word = kind === 'silent' ? TX('execution.silent') : F.place && long ? TX('execution.word.' + F.id) : m.elite ? TX('execution.executed') : null; if (word) P.text(h.x, h.y, (h.head || 26) + 10, CAPS(word), kind === 'silent' ? '#8fe3ff' : '#ffb04a');
+  const word = kind === 'silent' ? TX('execution.silent') : F.place && long ? TX('execution.word.' + F.id) : m.elite && !m.boss ? TX('execution.executed') : null; if (word) P.text(h.x, h.y, (h.head || 26) + 10, CAPS(word), kind === 'silent' ? '#8fe3ff' : '#ffb04a');
   makeNoise({ x: m.x, y: m.y, z: 10, loud: EXE.noise[kind] }, m); for (const v of x.all) BUS.emit('execute', { h, m: v, kind, how: F.id });
 }
 /** foe v dies of it, its body the action's to lay down */
@@ -379,7 +380,7 @@ function EXE_step(h) {
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush()) { EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
-  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
+  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)) || (t.m.boss && BRD_strikes(h, I, t.m)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }   // (BRD_strikes: a boss at its last falls to the attack's own press as well: 35a-boss-rides.js)
 }
 /** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js), or, where it is too big for that and has a back to climb, takes him up on it (34a-holds.js); at once where it is neither */
 function EXE_press(h, t) { if (t.kind === 'silent') exeStart(h, t.m, t.kind); else if (THR_may(h, t.m)) THR_grab(h, t.m); else if (HLD_climbs(h, t.m)) HLD_springs(h, t.m); else exeStart(h, t.m, t.kind); }
