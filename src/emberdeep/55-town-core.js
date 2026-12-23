@@ -75,7 +75,7 @@ function drawNPC(n, r) {
   if (S.after) S.after(n, r);
   // name tag when the hero is near (not over an open panel); a speech bubble if there is one
   if (!UI_bare() && ((n.near && !UI.modal && !n.TWL_crowd) || n.bubble) && (!r.viewport || r.visible(n.x, n.y, n.z || 0))) r.overlay(g => {
-    const [x, y] = r.w(n.x, n.y, (n.z || 0) + (n.rig.o.size || 1) * 34);
+    const [x, y] = r.w(n.x, n.y, (n.z || 0) + (n.rig.o.size || 1) * 34 * MOV_tall(r.view));   // (over his head in a view from above too, not over what his hands do)
     const nf = UI_tf({ align: 'center', outline: false }), tv = !nf.font;   // (tiny, or the normal font on a TV)
     if (n.bubble) {   // wrapped to a few short lines, kept on screen, with a tail down to the speaker; it rises into place as it appears
       const B = n.bubble, lines = B.lines && B.tv === tv ? B.lines : (B.tv = tv, B.lines = E.font.wrap(B.text, tv ? 150 : 118, nf)), lh = UI_lh(tv ? 9 : 7, nf), w = Math.max(...lines.map(l => E.font.width(l, nf))) + 8, hh = lines.length * lh + 4;   // (taller rows where the letters are: UI_lh)

@@ -235,7 +235,7 @@ for (const id of ['museum', 'workshop']) {
   await page.waitForFunction(() => __ed.ED.mode === 'level', null, { timeout: 8000 }).catch(() => {}); const began = await page.evaluate(() => [__ed.ED.mode, __ed.ED.depth, __ed.ED.hero.newcomer]);
   check(began.join() === 'level,1,1', 'a new game falls straight into depth 1', 'a new game began in ' + began.join()); await page.evaluate(() => __ed.goTown());
   await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.L.emberhold, null, { timeout: 8000 }).catch(() => {});
-  await page.evaluate(() => __ed.game.advance(5.5));   // (the card, then at 4.5 s the two lines)
+  await page.evaluate(() => __ed.game.advance(10));   // (the card, the town that cheers him, and once it has had its moment, at 9 s, or as he goes his way, the two lines: 56b-town-life.js)
   const seen = new Set(); for (let i = 0; i < 4; i++) for (const w of await drawn(page)) seen.add(w);
   const text = [...seen].join(' '), way = text.indexOf('THE WAYSTONE IN THE SQUARE'), quarter = text.indexOf('THE LANTERN QUARTER');
   check(way >= 0 && quarter >= 0 && /EAST OF THE SQUARE/.test(text) && /KEEPS THE TOWN'S HISTORY/.test(text), 'the first homecoming says where the quarter is ("THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY") with the waystone\'s line', 'the intro drew ' + JSON.stringify([...seen].filter(w => w.length > 12)));

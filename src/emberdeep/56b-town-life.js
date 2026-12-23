@@ -6,7 +6,7 @@
  *    BUS 'served' { h, svc, it } (42-inventory.js) says what it was; TOWN.handOver(n), as the shopkeeper n is done with him (90-scenes.js townServed)
  * 2. ANSWERS  a hero shows what he feels (BUS 'feel' { h, id }) and whoever sees it within TWL_K.sees answers in his own way, the nearest first: TWL_ANSWERS, by what he showed and by who answers
  * 3. SEATS  the benches and the stools: the use button sits him down (TWL_SEATS), the stick has him up again. What he feels he shows from there too
- * 4. A TUNE  of Finch's in place of the town's song for a while: TWL_tune(song, secs). TWL_bright(id) is a depth's own song as he has it: note for note, its minor turned to major, in the town's key, at a dance's pace, on his lute
+ * 4. A TUNE  of Finch's in place of the town's song: TWL_tune(L0, song, by), till TWL_hushed(L0). TWL_bright(id) is a depth's own song as he has it: note for note, its minor turned to major, in the town's key, at a dance's pace, on his lute
  * 5. THE DANCE  a hero dances where Finch can see him, and he strikes up the fair's tune (72-music.js) and comes nearer; who is about claps on the beat, Pip dances too, the hammer falls on the ones. While he dances any press of
  *    his attack is a stamp, and the lute answers it: his own rhythm, a bar after him. When he stops they applaud him
  * 6. A HOMECOMING  for each deed once (h.deeds, saved: { d: the deepest the town has heard of, b: [the depths whose Warden he has felled], n: how many of those it has heard of }): the first of all, a Warden slain for the first time,
@@ -27,14 +27,16 @@ function TWL_soft(n, on) { const b = ED.L.things.find(t => t.kind === 'npcBody' 
 
 /* ---------- 1. handed over ---------- */
 BUS.on('served', ({ h, svc, it }) => { if (ED.L && ED.L.emberhold && it) ED.L.TWL_served = { h, svc, it }; }, 'global');
+/** where a point of u's figure is seen: a view from high up draws a figure taller than the world's heights are there */
+const TWL_seen = (u, p) => { const v = game.view, c = E.charView(v), x = p[0] - u.x, y = p[1] - u.y, g = c === v || !v.inv ? [x, y] : v.toGround(c.ax * x + c.ay * y, c.bx * x + c.by * y); return [u.x + g[0], u.y + g[1], (u.z || 0) + (p[2] - (u.z || 0)) * MOV_tall(v)]; };
 TOWN.handOver = n => {
-  const L0 = ED.L, G = L0.TWL_served; L0.TWL_served = null; if (!TWL_on(L0) || !G || G.svc !== n.S.service || G.h.dead) return; const K = TOWN.kit, h = G.h, hand = n.id === 'seren' ? 'L' : 'R'; let t = 0, gone = false;
-  K.signs(n, 'give', { bare: true, side: hand === 'L' ? -1 : 1, keep: '', speed: .95 }); if (h.rig instanceof E.Humanoid && !h.act) h.rig.play('receive', { side: 1, begin: .02 });
-  const at = () => { const q = n.rig.hand && n.rig.hand(hand); return q && isFinite(q[2]) ? [q[0], q[1], q[2] + 3] : [n.x, n.y, 16]; }, to = () => { const q = h.rig && h.rig.hand && h.rig.hand('R'); return q && isFinite(q[2]) ? [q[0], q[1], q[2] + 3] : [h.x, h.y, (h.head || 26) * .6]; }; let from = null;
+  const L0 = ED.L, G = L0.TWL_served; L0.TWL_served = null; if (!TWL_on(L0) || !G || G.svc !== n.S.service || G.h.dead) return; const K = TOWN.kit, h = G.h, hand = n.id === 'seren' ? 'L' : 'R'; let t = 0, gone = false; if (!h.act) h.aim = h.facing = angTo(h, n);
+  n.greetT = Math.max(n.greetT || 0, 1.2); n.waveT = 0; K.signs(n, 'give', { bare: true, side: hand === 'L' ? -1 : 1, keep: '', speed: .95 });   // (he stays turned to him for it)
+  const at = () => { const q = n.rig.hand && n.rig.hand(hand); return TWL_seen(n, q && isFinite(q[2]) ? [q[0], q[1], q[2] + 3] : [n.x, n.y, (n.z || 0) + 16]); }, to = () => { const q = h.rig && h.rig.hand && h.rig.hand('L'); return TWL_seen(h, q && isFinite(q[2]) ? [q[0], q[1], q[2] + 2] : [h.x, h.y, (h.z || 0) + (h.head || 26) * .55]); }; let from = null, takes = false;   // (his left: the free one)
   FX.visual(1.1, (r, u, f) => {
-    if (gone || t < .1) return; const k = clamp((t - .34) / .3, 0, 1), a = from || at(), b = to(), e = E.ease.inOut(k), x = lerp(a[0], b[0], e), y = lerp(a[1], b[1], e), z = lerp(a[2], b[2], e) + Math.sin(k * Math.PI) * 9, c = RARITY[G.it.rarity || 0].color; L.add(x, y, z, 26, .5, { color: c });
-    r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z), s = clamp((t - .1) / .1, 0, 1) * (1 - .35 * e); r.glowDisc(g, px0, py0, 6, c, .12); if (s > .5) drawItemIconEx(g, G.it, Math.round(px0 - 8), Math.round(py0 - 8), 1, { anim: false }); }, { emissive: .5, bias: 6 });
-  }, (f, dt) => { t += dt; if (t >= .34 && !from) from = at(); if (t >= .64 && !gone) { gone = true; const b = to(); P.glints(b[0], b[1], b[2], 6, RARITY[G.it.rarity || 0].color, 7); sfx('pickup', { vol: .5 }); } });
+    if (t < .1 || t > .92) return; const k = clamp((t - .32) / .26, 0, 1), a = from || at(), b = to(), e = E.ease.inQuad(k), x = lerp(a[0], b[0], e), y = lerp(a[1], b[1], e), z = lerp(a[2], b[2], e) + Math.sin(k * Math.PI) * 6, c = RARITY[G.it.rarity || 0].color; L.add(x, y, z, 26, .5, { color: c });
+    r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z), s = clamp((t - .1) / .08, 0, 1) * clamp((.92 - t) / .16, 0, 1); if (s <= 0) return; r.glowDisc(g, px0, py0, 6, c, .12 * s); g.save(); g.translate(Math.round(px0), Math.round(py0)); g.scale(s, s); drawItemIconEx(g, G.it, -8, -8, 1, { anim: false }); g.restore(); }, { emissive: .5, bias: 6 });
+  }, (f, dt) => { t += dt; if (t >= .14 && !takes) { takes = true; if (h.rig instanceof E.Humanoid && !h.act) h.rig.play('receive', { side: -1 }); } if (t >= .32 && !from) from = at(); if (t >= .58 && !gone) { gone = true; const b = to(); P.glints(b[0], b[1], b[2], 6, RARITY[G.it.rarity || 0].color, 7); sfx('pickup', { vol: .5 }); } });
 };
 
 /* ---------- 2. answers ---------- */
@@ -90,7 +92,7 @@ function TWL_bright(id) {
 }
 const TWL_mean = t => { const N = String(t.notes).match(/\d/g) || ['4']; return N.reduce((a, b) => a + +b, 0) / N.length; };
 /** Finch's tune in place of the town's song: song, so many seconds of it (again: so many more) */
-function TWL_tune(L0, song, secs, by) { const W = L0.TWL; if (!W.tune || W.tune.song !== song) { musicPart('lute', true); A.music(song, { fade: .5 }); musicPart('lute', true); } W.tune = { song, left: secs, by }; }
+function TWL_tune(L0, song, by) { const W = L0.TWL; if (!W.tune || W.tune.song !== song) { musicPart('lute', true); A.music(song, { fade: .5 }); musicPart('lute', true); } W.tune = { song, by }; }
 function TWL_hushed(L0) { const W = L0.TWL; if (!W.tune) return; W.tune = null; musicFlourish('lute', 1); musicPart('lute', false); A.music(REG.songs.town, { fade: 1.4 }); if (L0.mix) L0.mix(); }
 
 /* ---------- the town about him: what 5 and 6 are made of ----------
@@ -184,7 +186,7 @@ function TWL_stamps(L0, C, h) {
 /** who is about has part in it: Finch, and whoever is near enough */
 function TWL_floor(L0, h) {
   const C = L0.TWL.C = { kind: 'dance', h, t: 0, secs: 1e9, on: true, over: false }, near = (id, r) => { const n = TWL_npc(id); return n && Math.hypot(n.x - h.x, n.y - h.y) < r ? n : null; };
-  TWL_joins(C, TWL_npc('finch'), TWL_plays(C), .2); TWL_joins(C, near('pip', 170), TWL_runsUp(C), 1.2); TWL_joins(C, near('ilsa', 150), TWL_claps(C), 1); TWL_joins(C, near('cobb', 190), TWL_claps(C, 'big'), 1.4); TWL_joins(C, near('bram', 140), TWL_thumps(C), .9); TWL_joins(C, near('harrow', 210), TWL_hammers(C), 1.1); TWL_tune(L0, REG.songs.fair, 1e9, C); return C;
+  TWL_joins(C, TWL_npc('finch'), TWL_plays(C), .2); TWL_joins(C, near('pip', 170), TWL_runsUp(C), 1.2); TWL_joins(C, near('ilsa', 150), TWL_claps(C), 1); TWL_joins(C, near('cobb', 190), TWL_claps(C, 'big'), 1.4); TWL_joins(C, near('bram', 140), TWL_thumps(C), .9); TWL_joins(C, near('harrow', 210), TWL_hammers(C), 1.1); TWL_tune(L0, REG.songs.fair, C); return C;
 }
 
 /* ---------- 6. a homecoming ---------- */
@@ -195,8 +197,8 @@ let TWL_from = null;   // (the last depth he was in, and its song)
 function TWL_deeds(h) { let D = h.deeds; if (!D || typeof D !== 'object' || !Array.isArray(D.b)) { D = h.deeds = { d: h.newcomer ? 0 : h.maxDepth || 1, b: [], n: 0 }; if (!h.newcomer) D.old = true; } D.b = D.b.filter(x => Number.isFinite(x)); D.d = +D.d || 0; D.n = clamp(+D.n || 0, 0, D.b.length); return D; }
 /** he comes in: is there something new to be glad of? first: the first time of all; fell: he was carried home */
 function TWL_welcome(L0, first, fell) {
-  let deed = null, who = ED.hero; for (const h of ED.heroes) { const D = TWL_deeds(h), wards = D.b.length > D.n, deep = (h.maxDepth || 1) > D.d, k = wards ? 'warden' : deep && !fell ? 'deep' : null; if (first || wards) { D.n = D.b.length; D.d = Math.max(D.d, h.maxDepth || 1); } else if (deep && !fell) D.d = h.maxDepth; if (k === 'warden' || (k && !deed)) { deed = k; who = h; } }
-  if (first) { deed = 'first' /* not words */; who = ED.hero; } if (!deed || !TWL_on(L0)) return null;
+  let deed = null, who = ED.heroes[0]; for (const h of ED.heroes) { const D = TWL_deeds(h), wards = D.b.length > D.n, deep = (h.maxDepth || 1) > D.d, k = wards ? 'warden' : deep && !fell ? 'deep' : null; if (first || wards) { D.n = D.b.length; D.d = Math.max(D.d, h.maxDepth || 1); } else if (deep && !fell) D.d = h.maxDepth; if (k === 'warden' || (k && !deed)) { deed = k; who = h; } }
+  if (first) { deed = 'first' /* not words */; who = ED.heroes[0]; for (const h of ED.heroes) delete h.deeds.old; } if (!deed || !TWL_on(L0)) return null;
   const big = deed !== 'deep', W = L0.TWL, h = who, C = W.C = { kind: 'home', deed, h, t: 0, secs: big ? TWL_K.party : TWL_K.deep, on: true, over: false, big }, N = TWL_npc;
   C.song = TWL_bright(deed === 'warden' ? 'boss' : (TWL_from && TWL_from.song) || 'deep'); for (const n of L0.npcs) { n.greeted = game.time + 6; n.near = true; }   // (what each says as he comes near waits for after)
   const R = game.view.screenDirToGround(1, 0), out = h.act && h.act.pt; C.at = out ? { x: out.x + R[0] * 16, y: out.y + R[1] * 16 } : { x: h.x, y: h.y }; if (big) { TWL_waits(C); return C; }   // (at: where he stands once he is out of the portal: 58-way-down.js sets him down beside it)
@@ -208,20 +210,21 @@ const TWL_OUT = [
   ['finch', -45, -24, 0, C => TWL_strums(C), [[[263, 252], [243, 226], [209, 209], [159, 206], [143, 163]], 46]], ['bram', -64, 31, .9, C => TWL_thumps(C), null], ['ilsa', 106, 22, .6, C => TWL_claps(C, 'presents'), null], ['pip', 18, 62, .45, C => TWL_runsUp(C), null],
   ['harrow', -93, -17, .75, C => TWL_claps(C, 'hoists'), [[[212, 288], [177.5, 287.5]], 46]], ['cobb', 93, -28, .5, C => TWL_claps(C, 'help'), [[[455, 158], [469, 146], [469, 122]], 58]], ['seren', -14, -53, 1, C => TWL_draws(C), [[[636, 152]], 74]]];
 function TWL_waits(C) {
-  const h = C.at; for (const [id, sx, sy, wait, fn, home] of TWL_OUT) { const n = TWL_npc(id); if (!n) continue; const [dx, dy] = TWL_px(sx, sy); n.x = h.x + dx; n.y = h.y + dy; ED.L.map.collide(n); n.sT = undefined; n.facing = angTo(n, h); n.k = id === 'bram' ? TWL_backTo(n) : 0; n.items = n.S.items ? n.S.items() : n.items; n.lanternDown = null; TWL_joins(C, n, fn(C), wait, home); if (id === 'finch') n.gone = 9; }
+  const h = C.at; for (const [id, sx, sy, wait, fn, home] of TWL_OUT) { const n = TWL_npc(id); if (!n) continue; const [dx, dy] = TWL_px(sx, sy), k = Math.max(1, ((n.S.talkR || 26) + 9) / (Math.hypot(dx, dy) || 1)); n.x = h.x + dx * k; n.y = h.y + dy * k;   // (never so near that his prompt is up over what he is met with)
+    ED.L.map.collide(n); n.sT = undefined; n.facing = angTo(n, h); n.k = id === 'bram' ? TWL_backTo(n) : 0; n.items = n.S.items ? n.S.items() : n.items; n.lanternDown = null; TWL_joins(C, n, fn(C), wait, home); if (id === 'finch') n.gone = 9; }
 }
 /** which step of his round Bram takes up again: the way to the point of it nearest to where he is */
 function TWL_backTo(n) { let best = 0, bd = 1e9; n.S.steps.forEach((s, i) => { if (!Array.isArray(s.go)) return; const d = Math.hypot(s.go[0] - n.x, s.go[1] - n.y); if (d < bd) { bd = d; best = i; } }); return best; }
 /** each step of it */
 function TWL_homeStep(L0, C, dt) {
-  const h = C.h, t = C.t, at = s => t - dt < s && t >= s; if (at(.35)) sfxAt('ppl_cheer', h, { vol: C.big ? .8 : .4 }); if (at(.7)) TWL_tune(L0, C.song, 1e9, C);
+  const h = C.h, t = C.t, at = s => t - dt < s && t >= s; if (at(.35)) sfxAt('ppl_cheer', h, { vol: C.big ? .8 : .4 }); if (at(.7)) TWL_tune(L0, C.song, C);
   if (C.big) { TOWN.kit.glad(clamp(t / 1.2, 0, 1) * clamp((C.secs + 2 - t) / 2, 0, 1)); const sky = [1.9, 2.9, 3.9, 5.4, 6.4, 7.4, 9.4, 10.2, 11, 12.2, 12.7, 13.2]; sky.forEach((s, i) => { if (at(s)) TWL_skyward(L0, C.at, i); }); }
   if (A.song && A.pos && !C.over && t > 2) { const b = Math.floor(A.pos.beat); if (b !== C.clapB) { C.clapB = b; if (b % 2) sfxAt('ppl_claps', h, { vol: C.big ? .3 : .16 }); } }
 }
 /* Seren writes on the sky: one of her pictures, large, over the square, at once and in the colours of the lamps; it stands a moment, and comes down in sparks */
 const TWL_INK = ['#ffd36a', '#c890ff', '#6ad8f0', '#ff9a6a', '#9af0a0', '#ffe9a0'];
 function TWL_skyward(L0, C0, i) {   // (C0: the place it is over)
-  const s = game.view.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, u = [s[0] / l, s[1] / l], side = [88, -52, 108, -70, 66, 118][i % 6], H = 14 + (i % 3) * 2, D = { id: ['star', 'ring', 'spiral', 'star', 'moon', 'star'][i % 6], t: 0, h: H, secs: .34, stands: .5, goes: .7, c: TWL_INK[(i * 5) % 6], r: [u[0] * H, u[1] * H], at: [C0.x + u[0] * side, C0.y + u[1] * side, 50 + (i * 7 % 3) * 9] };
+  const s = game.view.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, u = [s[0] / l, s[1] / l], side = [88, -52, 108, -70, 66, 118][i % 6], H = 14 + (i % 3) * 2, v = TOWN.kit.upright(), up = 50 + (i * 7 % 3) * 9, D = { id: ['star', 'ring', 'spiral', 'star', 'moon', 'star'][i % 6], t: 0, h: H, secs: .34, stands: .5, goes: .7, c: TWL_INK[(i * 5) % 6], r: [u[0] * H, u[1] * H], v, at: [C0.x + u[0] * side + v[0] * up, C0.y + u[1] * side + v[1] * up, v[2] * up] };
   L0.TWL.sky.push(D); A.sfx([{ wave: 'sine', freq: 300 + i % 3 * 60, to: 1100, dur: .28, vol: .05 }, { wave: 'triangle', freq: 1320, arp: [0, 7, 12, 19], step: .05, dur: .5, vol: .06, delay: .3 }], { vary: .05 }); game.after(.36, () => { if (ED.L === L0) P.glints(D.at[0], D.at[1], D.at[2], 16, D.c, 26); });
 }
 
@@ -231,7 +234,7 @@ function TWL_meet(W, a, b, name, o) { const pair = E.together(a, b, name, Object
 function TWL_step(L0, dt) {
   const W = L0.TWL, C = W.C, shut = UI.modal || talk.open; W.t += dt; if (W.t > .6 && W.t < 6 && Math.floor(W.t * 4) !== Math.floor((W.t - dt) * 4)) musicReady('lute');
   for (const D of W.sky) { D.t += dt; if (D.t > D.secs + D.stands && Math.random() < dt * 40) TOWN.kit.falls(D); } if (W.sky.length && W.sky[0].t > W.sky[0].secs + W.sky[0].stands + W.sky[0].goes) W.sky.shift();
-  if (shut) { if (C && C.on) { C.on = false; TOWN.kit.glad(0); } if (W.tune) TWL_hushed(L0); return; }
+  if (shut) { if (C && C.on) { C.on = false; TOWN.kit.glad(0); } if (W.tune) TWL_hushed(L0); return; } if (C && C.tells && (!C.on || C.t > 9 || (C.t > 4.5 && Math.hypot(C.h.x - C.at.x, C.h.y - C.at.y) > 46))) { C.tells(); C.tells = null; }   // (what a newcomer is told: 90-scenes.js)
   for (const s of W.seats) { s.use.r = TWL_taken(L0, s) ? 0 : 15; if (s.solid && !s.solid.solid && !s.by && !ED.heroes.some(h => Math.hypot(h.x - s.solid.x, h.y - s.solid.y) < s.solid.r + h.r)) s.solid.solid = !W.seats.some(q => q.solid === s.solid && q.by); }
   if (W.pair) { if (!W.pair.update(dt)) W.pair = null; }
   const dancer = ED.heroes.find(TWL_dancing); for (const h of ED.heroes) if (h.act && h.act.feels && !h.act.seated) { h.act.slots = !!(C && C.on && TWL_dancing(h)); h.act.free = !h.act.slots; }   // (on the floor his presses are stamps: 20-hero.js, slots)

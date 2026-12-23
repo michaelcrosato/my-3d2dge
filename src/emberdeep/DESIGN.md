@@ -998,6 +998,22 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play; `racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 
+## Hands: Emberhold, and what a hero says with his
+
+The town's people talk with their hands and use what stands there, whoever comes home from a deed is met, and a hero has a wheel of feelings (`docs/HANDOFF-HANDS.md`, A5). `56-town.js` has the people, `56b-town-life.js` what they do together and for him,
+`89-feelings.js` the wheel, `96-hero-manners.js` what a hero does by himself; each one's header is its manual. None of it is told by a text, and none of it is ever in his way: whoever runs up to him is no wall to him, his merchants serve him where they stand, and any stick, roll or blow is as fast as without it.
+
+- **A person's hands**: `signs(n, name, o)` has him make a gesture of the engine's (`E.GESTURES`) over whatever he is at, `hush(n)` lets go of it, `tells(n, word, h)` says a word of `TELLS`. A talk's line has its words beside it (`hands: { intro, 0, 1, .., extra }`): one after another for as long as the line comes in, then he listens (`hears`).
+  A new line needs its word: `tools/hands/townsfolk.mjs` asks for one. Seren says hers in light (`GLYPHS`, `serenDraws`).
+- **`n.busy(n, dt, rs)`** has a townsperson to itself for as long as it stays there: his work, his way about and his greeting wait, and he takes his work up again where he was in it. A step of his round with `name` is done by `beat[name]`. `n.seat` (how high) keeps him on his seat while he greets and talks.
+- **Whatever happens to all of them** is a crowd of `56b`'s: `TWL_joins(C, n, fn)` calls one of them to it, and it ends for him as the hero wants him for something (`TWL_wanted`). Its one thing, `TWL_life`, is stepped with the world.
+- **A homecoming** is once for each deed: `h.deeds`, saved (`SAVE_KEYS`), `{ d: the deepest the town has heard of, b: [the depths whose Warden he has felled], n: how many of those it has heard of }`. A save from before is heard of already. `TWL_from`, the last depth he was in and its song, is what Finch plays of it.
+- **A use of the town's** (`addUse`: a seat, a job at a counter) comes after its people, its stone and its stash (`townUse`), and takes `can(h)`. Somebody who offers a hand (`n.offers(h)`) comes last of all, so no merchant's prompt gives way to it.
+- **`feel(h, id)`** is what the wheel does, for anything else that wants a hero to show something; BUS `feel` `{ h, id }` says he has. The words `act` and `actN` of his state carry it to every other screen; a client's word of it is looked up in `FLS_KNOWN`.
+  The wheel is the use button held with nothing to use: a fresh press, standing, out of a fight, no prompt over him nor in the last half second.
+- **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
+- **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming feelings`, `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
+
 ## Several heroes
 
 The world holds every hero, in seat order, in `ED.heroes` (00-core.js); `ED.hero` is an accessor for `heroes[0]`,

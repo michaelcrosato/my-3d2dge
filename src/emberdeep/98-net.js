@@ -824,7 +824,7 @@ function netClient(dt) {
   const R0 = ED.round, h = netOwn(), L0 = ED.L, inp = game.input, bot = h && h.bot; if (hubGate(dt) || !L0 || !h) return;
   if (bot) { h.NET_bot = h.NET_bot || netInput(h); bot.input._p = {}; } else h.NET_bot = null;   // (an autopilot's presses go the way a player's do: read once by the module, then by his hero here as by the host's)
   netWaiting(dt); inp.suppress('portal'); if (R0.done) for (const a of ROUND_DONE_ACTS) inp.suppress(a); R0.game += dt;
-  updateUI(dt); tuneStep(); ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++; UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;
+  updateUI(dt); tuneStep(); netAs(h, () => FLS_step(dt)); ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++; UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;
   const H = ED.heroes, F = ED.foes; netEarly(h);
   for (const q of H) if (q !== h) netReplica(q, dt);
   try {
