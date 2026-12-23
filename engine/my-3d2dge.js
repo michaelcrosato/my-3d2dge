@@ -17152,7 +17152,8 @@ ACTIONS.parry = { beats: [['sweep', 1]], stay: true, mask: 'upper', fade: .05, o
  *      ahead and what is in the way, or { body, wall: map.wall(body, dir, { reach }) }, which looks at nothing else. Beats run .05 to .16,
  *      plant .09, over .44, land .17; safe from the plant until it is down; the word wallFlip, 0 to 1 (say air till it lands).
  *    The side views' figure shows all of these words and blows too (hero.rigState({ taunt: true })); the calls are the ground views' body's.
- *    The hits, the sounds, the dust, the light on the blade and the shake are the game's: hero.blow.phase, stepping, charging, bonked and rig.events say when.
+ *    The hits, the sounds, the dust, the light on the blade and the shake are the game's: hero.blow.phase, stepping, charging, bonked and
+ *    rig.events say when, rig.hand() and rig.tip() where, as they are seen (a blade in the floor: where it goes in).
  *    In a section of its own: a copy whose game never asks for these can drop it.
  * ============================================================================= */
 {
