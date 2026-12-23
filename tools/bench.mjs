@@ -6,6 +6,8 @@
 //            99th of a hundred, the longest, how many went past a sixtieth of a second), and the processor time a frame took in the page and
 //            in the browser's graphics process, which draws what the page asks for: a phone pays for both. Then where the hero ends: two builds
 //            whose heroes end apart have played different fights. He has fifty times his life; one who falls all the same is said to
+//            --at crowd: a hundred and fifty monsters of twelve kinds on one screen, none with a mind, each with a status that does not end (30-foe-ails.js);
+//            crowd-none, crowd-burn, crowd-freeze and so on: all of them with that one, or none (it is no place of the plain run)
 //   places   down five depths and home: the longest frame on the way into each (the level made, its first picture drawn)
 //   turns    the camera on the first depth, nobody at the controls: the longest frame as the view changes, turns and zooms, and back again
 //   falls    the hero falls three times: a frame while the camera leans in on him (the middle one, the longest), and the page's nodes, canvases nearly
@@ -47,11 +49,16 @@ async function open(file, place) {
     window.__go = (n, walk) => new Promise(done => {
       const X = __ed, g = X.game, U = [], D = [], steps = g._steps, frame = g._frame, him = () => X.ED.mode !== 'playground' ? X.ED.hero : X.PG.state().place === 'side' ? X.PG.onSide.hero : X.PG.inYard.mover; let u = 0, d = 0, i = 0, fell = -1;
       g._steps = function () { const a = now(), q = steps.call(this); u += now() - a; return q; }; g._frame = function () { const a = now(); frame.call(this); d += now() - a; };
-      const f = () => { vt += 1000 / 60; u = d = 0; for (const h of X.ED.heroes) h.hp = h.maxHp; if (walk) g.input.hold('move', [Math.cos(i / 90), Math.sin(i / 90)]); if (walk === 'jump' && i % 37 === 5) g.input.tap('jump'); g.advance(1 / 60, { draw: true }); U.push(u); D.push(d); if (fell < 0 && X.ED.mode !== 'playground' && X.ED.heroes.some(h => !h.alive)) fell = i; if (++i < n) raf(f); else { delete g._steps; delete g._frame; done({ U, D, fell, at: [Math.round(him().x), Math.round(him().y)], foes: X.ED.foes.length, W: g.W, H: g.H, errors: g.errors.map(e => e.where + ': ' + e.message) }); } }; raf(f);
+      const f = () => { vt += 1000 / 60; u = d = 0; for (const h of X.ED.heroes) h.hp = h.maxHp; if (window.__each) window.__each(); if (walk) g.input.hold('move', [Math.cos(i / 90), Math.sin(i / 90)]); if (walk === 'jump' && i % 37 === 5) g.input.tap('jump'); g.advance(1 / 60, { draw: true }); U.push(u); D.push(d); if (fell < 0 && X.ED.mode !== 'playground' && X.ED.heroes.some(h => !h.alive)) fell = i; if (++i < n) raf(f); else { delete g._steps; delete g._frame; done({ U, D, fell, at: [Math.round(him().x), Math.round(him().y)], foes: X.ED.foes.length, W: g.W, H: g.H, errors: g.errors.map(e => e.where + ': ' + e.message) }); } }; raf(f);
     });
   });
-  await page.goto(pathToFileURL(file).href + '?test=bench#' + place); await page.waitForFunction(() => window.__ed && (__ed.ED.L || __ed.PG.onSide.hero), null, { timeout: 30000 }); await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 1));
-  await page.evaluate(place => { const X = __ed; X.OPT.autoQuality = false; X.DIFF.heroHp *= 50; for (const h of X.ED.heroes) { X.computeStats(h); h.hp = h.maxHp; } if (place === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } if (place !== 'town' && !place.startsWith('playground')) X.bot(true); }, place);
+  const crowd = /^crowd(?:-(\w+))?$/.exec(place); await page.goto(pathToFileURL(file).href + '?test=bench#' + (crowd ? 'proving' : place)); await page.waitForFunction(() => window.__ed && (__ed.ED.L || __ed.PG.onSide.hero), null, { timeout: 30000 }); await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 1));
+  await page.evaluate(place => { const X = __ed; X.OPT.autoQuality = false; X.DIFF.heroHp *= 50; for (const h of X.ED.heroes) { X.computeStats(h); h.hp = h.maxHp; } if (place === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } if (place !== 'town' && !place.startsWith('playground') && !place.startsWith('crowd')) X.bot(true); }, place);
+  if (crowd) await page.evaluate(only => {   // (a crowd that ails: the same on any build)
+    const X = __ed, ED = X.ED, h = ED.hero, L0 = ED.L, T = 16, kinds = ['husk', 'skeleton', 'knight', 'slime', 'bonethrower', 'cultist', 'bulwark', 'monk', 'duelist', 'bat', 'crawler', 'imp'], ST = only ? [only] : ['burn', 'chill', 'shock', 'curse', 'poison', 'bleed', 'stun', 'fear', 'freeze'], M = L0.map; X.PROVE.wave = 0; X.PROVE.next = 1e9; ED.foes.length = 0; let n = 0;
+    for (let r = 26; r < 320 && n < 150; r += 17) for (let k = 0, c = Math.floor(r * 6.283 / 19); k < c && n < 150; k++) { const x = h.x + Math.cos(k / c * 6.283) * r, y = h.y + Math.sin(k / c * 6.283) * r; if (!M.walkable(Math.floor(x / T), Math.floor(y / T))) continue; const m = X.spawnMonster(kinds[n % kinds.length], x, y, { instant: true }); if (!m) continue; m.arch = Object.assign(Object.create(m.arch), { ai: 'none', update: null }); m.hp = m.maxHp = 1e9; m.facing = n; m.nail = [x, y]; m.ail = ST[n % ST.length]; n++; }
+    window.__each = () => { for (const m of ED.foes) { m.x = m.nail[0]; m.y = m.nail[1]; m.vx = m.vy = 0; if (m.ail === 'none') continue; const s = m.st[m.ail]; if (!s || s.t < .7) m.st[m.ail] = { t: 1.2, p: 1e-6, n: 1 + (m.nail[0] | 0) % 4 }; } };
+  }, crowd[1] || '');
   const cdp = await ctx.newCDPSession(page); if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   return { ctx, page, cdp, errors };
 }

@@ -82,7 +82,7 @@ A.define('bst_roar', [{ wave: 'saw', freq: 90, to: 55, dur: 1.3, vol: .26, vib: 
 const BST_LEG = [   // hip angle (from forward) on the cephalothorax, rest-spot angle and distance, femur and tibia length
   { ha: .5, ra: .62, D: 13.6, L1: 7.6, L2: 9.2 }, { ha: 1.15, ra: 1.3, D: 12.4, L1: 6.8, L2: 8 },
   { ha: 1.9, ra: 2.0, D: 12.2, L1: 6.8, L2: 7.8 }, { ha: 2.55, ra: 2.6, D: 13.4, L1: 7.6, L2: 9 }];
-const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6 };
+const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5 };
 class BST_Crawler {
   constructor(o = {}) {
     this.o = Object.assign({ size: 1, H: 3.8, ceph: 1.1, abd: 1.15, egg: 0, long: 1, thick: 1, pattern: 'chevron', flip: true, palps: true }, o);
@@ -90,7 +90,7 @@ class BST_Crawler {
     this.T = {}; for (const k of ['base', 'leg', 'belly', 'mark', 'fang', 'sac', 'joint']) this.T[k] = E.tones(C[k]);
     this.legs = []; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; this.legs.push({ s, k, grp: (k + (s > 0 ? 1 : 0)) % 2, d: BST_LEG[k], foot: [0, 0, 0], from: [0, 0, 0], u: -1, dur: .12, seed: Math.random() }); }
     this.x = 0; this.y = 0; this.rootZ = 0; this.facing = 0; this.t = Math.random() * 9; this.init = false; this.wasAir = false;
-    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0 };
+    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0 };
     this.pitch = 0; this.roll = 0; this.sq = 0; this.sqV = 0; this.abdY = 0; this.abdV = 0; this.turn = 0; this.spd = 0; this.bz = 0; this.hop = 0; this.glow = [];
     this.cfv = [1, 0, 0]; this.crv = [0, 1, 0]; this.czv = [0, 0, 1];
   }
@@ -108,7 +108,7 @@ class BST_Crawler {
     // the abdomen lags behind turns and bounces with the steps (a damped spring)
     this.abdV += (-this.turn * .05 - this.abdY * 70 - this.abdV * 9) * dt; this.abdY = clamp(this.abdY + this.abdV * dt, -.5, .5);
     // attitude: the nose dips at speed and into a bite, rears for threats, rolls into turns; small ones die on their backs
-    const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : clamp(P.flip || 0, 0, 1);   // (P.flip: turned over alive, 0 to 1: a finisher's)
+    const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : Math.max(clamp(P.flip || 0, 0, 1), dead ? 0 : E.ease.inOut(W.over));   // (P.flip: turned over alive, 0 to 1, as a finisher has it; over: on its back, and back up, at its own pace: 30-foe-ails.js)
     const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt;
     this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = flipU > 0 ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
     this.hop = Math.sin(flipU * Math.PI) * 4 * S;
@@ -262,10 +262,11 @@ function BST_drawBeast(m, r, alpha) {
   else if (big) rig.draw(null, 0, 0, view, { r, alpha, flash: tint && tint[0], mix: tint ? tint[1] : 0 });
   else {   // the outline and rim passes are most of an actor's cost: like drawFoe, the governor drops them from ordinary beasts when frames run long
     const ol = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);
-    r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view), { flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol, top: foeVeils(m) });
+    r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => rig.draw(g, ox, oy, view)), { every: tint ? 1 : ailKept(m), key: m, flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol, top: foeVeils(m) });
   }
-  if (m.alive && rig.drawGlow && alpha > .3) r.queue(m.x, m.y, m.z, g => rig.drawGlow(g, r), { emissive: foeGlowSeen(m.x, m.y, (m.z || 0) + 3), bias: .02 });   // (a wall in front hides it: then it is drawn in depth order)
-  else if (m.alive && !B.drawWith && rig.glow && rig.glow.length && alpha > .3) {
+  const lit = m.alive && ailIce(m) < 1;   // (no eye burns in the ice)
+  if (lit && rig.drawGlow && alpha > .3) r.queue(m.x, m.y, m.z, g => rig.drawGlow(g, r), { emissive: foeGlowSeen(m.x, m.y, (m.z || 0) + 3), bias: .02 });   // (a wall in front hides it: then it is drawn in depth order)
+  else if (lit && !B.drawWith && rig.glow && rig.glow.length && alpha > .3) {
     const col = rig.C.eye, gl = rig.glow, gx = rig.x, gy = rig.y, gz = rig.rootZ;
     r.queue(m.x, m.y, m.z, g => { px.glow(g, 1); for (const e of gl) { const [x, y] = r.w(gx + e[0], gy + e[1], gz + e[2]); if (e[3] > 1.4) r.glowDisc(g, x, y, e[3] * 3, col, .3); px.disc(g, x, y, e[3], col); if (e[3] > .8) px.dot(g, x - .5, y - .6, '#ffffff'); } }, { emissive: foeGlowSeen(m.x, m.y, (m.z || 0) + (m.bstLift || 0) + 4), bias: .02 });
   }
@@ -682,7 +683,7 @@ class BST_Serpent {
   }
   _tint(c, k) { const key = c + k, F = this._ft || (this._ft = {}); if (!F[key]) { F[key] = {}; for (const n in this.T) F[key][n] = n === 'dirt' ? this.T.dirt : E.tones(E.mix(this.C[n], c, Math.min(.55, k * 1.5))); } return F[key]; }   // the earth around it never flashes
   draw(r, m, alpha = 1, tint = null) {
-    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); };
+    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); }, iced = f => (m.st ? ailThrough(m, f) : f());
     // holes: a dark pit in churned earth, ringed with clods (the near clods cover the body where it enters the ground)
     for (const h of this.holes) {
       const a = clamp(1 - (h.age - 2) / 1.6, 0, 1); if (a <= 0 || !r.visible(h.x, h.y, 0, 60, 40, 60)) continue;
@@ -707,11 +708,11 @@ class BST_Serpent {
     for (let k = n - 1; k >= 0; k--) {
       const q = this.seg[k]; if (q.gone || q.z < -q.r * .62 || !r.visible(q.x, q.y, Math.max(0, q.z), 60, 60, 60)) continue;
       if (q.z > -q.r * .3 && q.z < 60) r.shadow(q.x, q.y, q.r * (1 - Math.min(.6, Math.max(0, q.z) * .01)), .35 * alpha);
-      r.queue(q.x, q.y, Math.max(0, q.z), g => run(g, () => k ? this._seg(g, r, k, T) : this._head(g, r, T)), { bias: (k ? -k : 1) * 1e-4, occluder: S > 1.5 });
+      r.queue(q.x, q.y, Math.max(0, q.z), g => run(g, () => iced(() => k ? this._seg(g, r, k, T) : this._head(g, r, T))), { bias: (k ? -k : 1) * 1e-4, occluder: S > 1.5 });
       if (o.magma && k && k % 2 === 0 && q.z > -q.r * .2) glow.push(k);
     }
     // glowing eyes and magma seams burn through the darkness
-    if (!this.dead || this.crumble < .5) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
+    if ((!this.dead || this.crumble < .5) && !(m.st && ailIce(m) === 1)) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
       if (this.eyes) for (const e of this.eyes) { px.glow(g, 1); if (e[2] > 1.4) r.glowDisc(g, e[0], e[1], e[2] * 2.2, this.C.eye, .25); px.disc(g, e[0], e[1], e[2], this.dead ? '#6a5a4a' : this.C.eye); if (e[2] > 1) px.dot(g, e[0] - .5, e[1] - .6, '#ffffff'); }
     }, { emissive: foeGlowSeen(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z)), bias: .02 });
     if (o.magma) for (const k of glow) { const q = this.seg[k]; if (k % 4 === 0) L.add(q.x, q.y, q.z + q.r, q.r * 4, .35, { color: this.C.glow }); }
@@ -1142,11 +1143,11 @@ def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', ra
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true;
     }
     b.vx *= .85; b.vy *= .85;
-    if (this.crash) { this.rig = { pose: 'kneel', bst: { hurt: 1, crouch: .6 } }; return this.t < this.crash + 1.4; }
+    if (this.crash) { this.rig = { pose: 'kneel', bst: { hurt: 1, crouch: .6 } }; if (!MOV.off) b.dazeK = clamp((this.crash + 1.4 - this.t) / 1.4, 0, 1); return this.t < this.crash + 1.4; }
     this.rig = {}; return this.t < 1.3 + T0;
   } };
 } });
