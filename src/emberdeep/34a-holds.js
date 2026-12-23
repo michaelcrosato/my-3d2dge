@@ -227,10 +227,10 @@ function HLD_springs(h, m) {
     this.t += dt; if (!still()) return false; if (this.t < HLD_K.slow && (useDown(h) || THR_far(h))) return true; if (this.t < HLD_K.slow || !HLD_ride(h, m, HLD_K.slow)) fells(); return h.act !== this;
   } }, tough)) });
 }
-/** the foes there are that can be climbed have a use of it on them (17-hands.js), added as they are first open to it, on every copy */
+/** the foes there are that can be climbed have a use of it on them (17-hands.js), added as they are first open to it, on every copy; and a copy that only looks on at a ride counts its rest too (its key was over it, and the host would not have had it) */
 BUS.on('step', ({ L: L0 }) => {
   for (const p of HLD.pairs) { const { h, m, its } = p; if ((its && !ED.foes.includes(m)) || (h.act !== p.act && m.act !== its)) HLD_ends(p, 'gone' /* not words */); else if (its && !m.boss && HLD_sunk(m)) { m.flungBy = h; HLD_ends(p, 'sunk'); } }   // (it, or both, put elsewhere with nobody told: a new place, a tool. Or a bridge has gone from under them)
-  if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) { const S = !m.HLD_use && m.alive && HLD_mount(m); if (!S || !S.open(m)) continue; MOV.applied = true; const named = m.elite === 2 || m.boss;
+  if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) { if (m.act && m.act.net && m.act.name === 'ridden') m.HLD_rest = game.time + HLD_mount(m).rests; const S = !m.HLD_use && m.alive && HLD_mount(m); if (!S || !S.open(m)) continue; MOV.applied = true; const named = m.elite === 2 || m.boss;
     m.HLD_use = addUse(L0, { of: m, id: 'ride' /* not words */, foe: true, r: 24, can: h => HLD_climbs(h, m), text: () => TX(named ? 'holds.prompt.ride_named' : 'holds.prompt.ride', { monster: m.name }), verb: TX('holds.verb.ride'), press: h => (HLD_ride(h, m) ? undefined : false), bot: () => true, tip: ED.depth > 2 ? ['ride' /* not words */, TX('tip.holds.ride'), HLD_RIDE] : undefined }); }
 }, 'global');
 /** what a blow on one who is up there does (its pack strikes at its knees, and at nothing): only what flies and what bursts reaches him, half of it, and it loosens his hold */
@@ -320,10 +320,12 @@ function HLD_follows(p, dt) {
   p.way = E.approachAng(p.way, netNum(q[3], p.way), dt * 12); m.facing = p.way; p.v = clamp(netNum(q[4]), 0, 1.4 * TUNE.ridePace); R.grip = clamp(netNum(q[5], 1), .02, 1); const on = p.v > 20 ? HLD_ahead(m, p.way) : null; if (on && !EXE_FALLS[on]) HLD_meets(p, on, dt); if (!p.its) return;
   m.vx = Math.cos(p.way) * p.v; m.vy = Math.sin(p.way) * p.v; m.x += (x - m.x) * k; m.y += (y - m.y) * k; collideUnit(m); m.z = 0; HLD_treads(p, dt);
 }
+/** floor to put him down on where the edge itself pushes nobody back (the fire's): where he sits, else where it stands, else behind it. (It may stand with its toes in it, and he sits ahead of its middle as it teeters) */
+const HLD_firm = ({ h, m, way }) => { const q = [h, m, ...[8, 16, 24].map(k => ({ x: m.x - Math.cos(way) * k, y: m.y - Math.sin(way) * k }))].find(u => botWalkable(ED.L, u.x, u.y)) || h; return { x: q.x, y: q.y }; };
 /** over the edge, into the water or the fire: it is gone, to his name; he with it, unless he has leapt: then he has the lip, or is thrown clear of the fire with his boots alight */
 function HLD_over(p, on) {
   const { h, m } = p, c = Math.cos(p.way), s = Math.sin(p.way), up = p.his && p.E0.phase !== 'out', d = m.r + 6, x = m.x + c * d, y = m.y + s * d; m.flungBy = h; if (ED.net === 'client' && up) netDid('HLD_off' /* not words */, h, p.way, ['over' /* not words */, NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), on]);
-  if (up) { const z = h.z, to = MOV_ashore(ED.L, x, y, h.r) || { x: h.x, y: h.y }; HLD_ends(p, 'over' /* not words */); h.x = x; h.y = y; h.z = z; if (h.alive && !(on === 'pit' && MOV_hang(h, to))) { h.x = to.x; h.y = to.y; HLD_drops(h, z); if (on === 'lava') { h.inv = 0; dealDamage(h, { src: null, amount: h.maxHp * .06 + 2, el: 'fire', kb: 0, tags: ['floor'] }); h.inv = .4; } } }
+  if (up) { const z = h.z, to = MOV_ashore(ED.L, x, y, h.r) || HLD_firm(p); HLD_ends(p, 'over' /* not words */); h.x = x; h.y = y; h.z = z; if (h.alive && !(on === 'pit' && MOV_hang(h, to))) { h.x = to.x; h.y = to.y; HLD_drops(h, z); if (on === 'lava') { h.inv = 0; dealDamage(h, { src: null, amount: h.maxHp * .06 + 2, el: 'fire', kb: 0, tags: ['floor'] }); h.inv = .4; } } }
   else { const a = p.its; p.its = null; if (a && m.act === a) endFoeAct(m, 'let go' /* not words */); HLD_through(p); }
   if (ED.net === 'client') return; if (m.act) endFoeAct(m, 'fell'); sfxAt('hnd_growl', m, { pitch: 1.5 });
   if (on === 'pit') { m.x = x; m.y = y; m.vx = c * 40; m.vy = s * 40; m.kbT = .15; return; }   // (into the dark by the depth's own rule: MKA_fallCheck)
