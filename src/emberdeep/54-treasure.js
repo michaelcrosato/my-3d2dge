@@ -329,7 +329,7 @@ const TRS_TRUNKS = new Set(['emberdeep:trunk-large-c', 'emberdeep:trunk-small-c'
  *  calm(x, y): 1, or next to nothing where a boss is fought and in a passage less than five cells wide (only where there is no other place), and nothing in the lanes: the cells the ways go by from each room to the landing and to the waystone,
  *  for whoever runs, hunts or flees there must not run into a chest, seen(x, y): does whoever goes that straight way see what stands there: a line to it from one of its cells, near enough for both to be on the picture,
  *  along(x, y): how far along the way he leaves it for that place, 0 at the landing, 1 at the waystone } */
-const TRS_SEEN = 130;
+const TRS_SEEN = 130;   // (how near one of its cells must be)
 function TRS_way(L0) {
   const w = L0.w, a = MKB_bfs(L0, L0.start.x, L0.start.y), b = MKB_bfs(L0, L0.exit.x, L0.exit.y), i = (x, y) => Math.floor(y / T16) * w + Math.floor(x / T16), whole = a[i(L0.exit.x, L0.exit.y)], lane = new Uint8Array(w * L0.h), S = [1, -1, w, -w], path = [];
   const walk = (k, D, step) => { let way = 0; for (let n = 0; n < 999 && D[k] > 0; n++) { step(k); const q = D[k + way] === D[k] - 1 && way ? way : S.find(d => D[k + d] === D[k] - 1); if (!q) break; way = q; k += q; } };   // (from cell k to where D is 0, straight on for as long as that brings him nearer)

@@ -40,7 +40,7 @@ const TRS_BOONS = {
   greed: { color: '#c060ff', sign: 'skull', ok: (L0, later) => TRS_of(L0).chests.length > 1 && TRS_of(L0).chests.some(later), left: L0 => TRS_of(L0).chests.some(t => !t.st), once: true, take(h, b, L0) { TRS_greed(L0); } },
   /* foes see him from half as far, and he sees no further: his own light shrinks to some three cells, the place's and its braziers' burn low (TRS_DUSK). Not where a depth is dark already */
   dusk: { color: '#7a8aff', sign: 'eye', ok: L0 => !(L0.mechs || []).includes('dark'), blurb(h, L0) {
-    const S = TRS_of(L0), D = TRS_DUSK, gp = game.gpu, own = gp && gp.ready && gp.enabled ? D.card : D.own; h.lightR = own[0]; h.lightI = own[1]; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * D.place); for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
+    const S = TRS_of(L0), D = TRS_DUSK, gp = game.gpu, own = gp && gp.ready && gp.enabled ? D.card : D.own; h.lightR = own[0]; h.lightI = own[1]; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; if (gp && gp.ambient) { TRS_dusk.card = TRS_dusk.card || gp.ambient; gp.ambient = TRS_dusk.card.map(v => v * D.place); } for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
   } },
   /* the slain burst; whoever stands too near burns a little with them */
   burst: { color: '#ff5a2a', sign: 'burst',
@@ -71,6 +71,8 @@ const TRS_BOONS = {
 for (const id in TRS_BOONS) TRS_BOONS[id].id = id;
 /** Dusk: how far his own light reaches (92 without it) and how bright it is (.85); the same by the graphics card's light, which falls off sooner; and what is left of the place's */
 const TRS_DUSK = { own: [52, .8], card: [70, 1.25], place: .25 };
+/** the graphics card's light of a place is one for all of them and nobody sets it anew: as it was before Dusk, while Dusk is on it */
+const TRS_dusk = { card: null };
 /** what is said of boon id: its name, and what the prompt offers. (Asked as they are needed: a line stays a line) */
 const TRS_boonName = id => TX('altar.' + id + '.name'), TRS_boonOffer = id => TX('altar.' + id + '.offer');
 /** what the HUD's tooltip says of buff b beside its name: what he took and what it costs him, where it is an altar's */
@@ -91,13 +93,14 @@ function TRS_grant(h, id, L0) {
 /** whatever boon he has ends */
 function TRS_strip(h) { const q = TRS_boonOf(h); if (!q) return; const [B, b] = q; h.buffs = h.buffs.filter(x => x !== b); if (B.stats) computeStats(h); if (B.over && ED.net !== 'client') B.over(h, b); }
 BUS.on('step', ({ L: L0, dt }) => {
-  for (const h of ED.heroes) {
+  let dim = false; for (const h of ED.heroes) {
     const q = TRS_boonOf(h), away = !!q && !!q[1].L && L0 !== q[1].L, looks = !!q && !!L0 && !away && q[0].blurb;
-    if (looks) looks(h, L0); else if (h.TRS_dim) { h.TRS_dim = false; h.lightR = h.lightI = undefined; }   // (his own light is his again: in town, in the next depth)
+    if (looks) { looks(h, L0); dim = true; } else if (h.TRS_dim) { h.TRS_dim = false; h.lightR = h.lightI = undefined; }   // (his own light is his again: in town, in the next depth)
     if (!q) continue; const [B, b] = q; if (ED.net === 'client') { if (B.id === 'wings') B.step(h); continue; }
     if (away) { if (!ED.savedLevel || ED.savedLevel.L !== b.L) TRS_strip(h); continue; }   // (in town, with the depth kept for him behind the portal: it waits)
     if (h.alive && !h.dead && B.step) B.step(h, b, dt, L0);
   }
+  if (!dim && TRS_dusk.card) { if (game.gpu) game.gpu.ambient = TRS_dusk.card; TRS_dusk.card = null; }
 }, 'global');
 BUS.on('kill', e => { const h = heroOf(e.src); if (!h || ED.net === 'client' || !e.tgt || e.tgt.team !== 'foe') return; const q = TRS_boonOf(h); if (q && q[0].kill) q[0].kill(e, h, q[1]); }, 'global');
 BUS.on('hurt', e => { const h = e.tgt; if (!isHero(h) || ED.net === 'client') return; const q = TRS_boonOf(h); if (q && q[0].hurt) q[0].hurt(e, h, q[1]); }, 'global');
