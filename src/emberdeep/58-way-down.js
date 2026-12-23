@@ -36,7 +36,7 @@
  * them. On those screens the ring's rim and the portal's edge hide what is past them there too (DWN_look: his own drawing's, 98-hub.js's).
  * With ?moves=off he cheers on the stone and drops in as before (90-scenes.js dropIn0). MOV.applied stays as it is: the way in is no move of a fight, and a test that compares a run with
  * the moves on and off begins once he is down (tools/ed-moves-test.mjs, inert).
- * Private names start with DWN_. Its words are lines (58-way-down.lines.json: gallery.pose.*, way.*).
+ * Private names start with DWN_. Its words are lines (58-way-down.lines.json: two entries of the gallery's POSES reel); its tests are tools/hands/descent, portal, vanish and newgame.
  * ============================================================================= */
 REG.landings = {};
 /** leap: the leap's seconds, for one or a whole party; gap: how much later the next of a party goes, at the most; rim: how far from the ring's middle he leaps from; hole: the ring's
@@ -511,13 +511,19 @@ const DWN_EMERGE = {
 E.ACTIONS.through = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['through', 1]], rank: 'move', fade: .07, out: .08, pose(J, w, rig, A) { DWN_person(J, rig, DWN_key(DWN_THRU.wanderer, A.all)); } };
 E.ACTIONS.emerges = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['blinks', 1]], rank: 'move', fade: .08, out: .12, pose(J, w, rig, A) { DWN_person(J, rig, DWN_EMERGE.wanderer(A.all)); } };
 const DWN_as = (s, key, x, t, rig, fall) => { const S = REG.landings[s.landAs] || REG.landings.crypt, K = fall ? (S.fall && S.fall[key]) || DWN_FALL[key] : S[key]; return typeof K === 'function' ? K(x, t, s, rig) : K; };
-def('moves', 'leap_in', { word: 'leapIn', state: { leapIn: .3, air: true, z: 20 }, vs: { air: true, z: 20 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [24, 30], rank: 12, like: { dash: true, air: true },
+/** the POSES reel's leap (its ring under him: DWN_look), and the twelve landings one after another, each with its set piece */
+const DWN_showLeap = t => { const x = clamp((t % 2) / (DWN_K.leap * 1.4), 0, 1); return x < 1 ? { leapIn: Math.max(x, .001), air: x > .3, z: DWN_row(DWN_RISE, x) * DWN_K.up } : { leapIn: t % 2 < 1.5 ? 1 : 0 }; };
+function DWN_showLand(t) {
+  const ids = Object.keys(REG.landings), S = REG.landings[ids[Math.floor(t / 2.2) % ids.length]], h = ED.hero, u = clamp(t % 2.2 / 1.6, 0, 1), ut = S.touch === undefined ? .58 : S.touch, x = Math.min(1, u / ut), k = clamp((u - ut) / (1 - ut), 0, 1), a = Math.PI / 2;
+  if (u >= 1) return {}; const D = { S, x: h.x, y: h.y, a, from: 60, run: 0, gx: h.x, gy: h.y }, q = S.at ? S.at(D, u, x, k) : null; return Object.assign({ landAs: S.id, dropX: h.x, dropY: h.y, dropA: a, dropR: 0, facing: a + (S.turns && k > 0 ? S.turns(k) : 0), z: q && q.z !== undefined ? q.z : k > 0 ? 0 : 60 * DWN_K.high * (1 - .4 * x - .6 * x * x) }, k > 0 ? { landIn: k } : { fallIn: Math.max(x, .001), air: true });
+}
+def('moves', 'leap_in', { word: 'leapIn', state: { leapIn: .3, air: true, z: 20 }, vs: { air: true, z: 20 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [24, 30], rank: 12, like: { dash: true, air: true }, gallery: DWN_showLeap,
   codex: x => Object.assign({ over: DWN_row(DWN_OVER, x) }, rowAt(DWN_LEAP.codex, x)), dan: x => Object.assign({ over: DWN_row(DWN_OVER, x) }, rowAt(DWN_LEAP.dan, x)) });
 def('moves', 'fall_in', { word: 'fallIn', state: { fallIn: .9, landAs: 'crypt', air: true, z: 30 }, vs: { air: true, z: 30 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [60, 30], rank: 12, like: { air: true },
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, true), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, true) });
 def('moves', 'through', { word: 'through', state: { through: .5 }, secs: .2, gives: 'hands', much: () => 1, rate: [40, 9], rank: 12, like: { pose: 'cast' }, codex: x => rowAt(DWN_THRU.codex, x), dan: x => rowAt(DWN_THRU.dan, x) });
 def('moves', 'emerges', { word: 'emerges', state: { emerges: .5 }, secs: .2, gives: 'hands', much: () => 1, rate: [16, 9], rank: 12, like: { pose: 'cast' }, codex: x => DWN_EMERGE.codex(x), dan: x => DWN_EMERGE.dan(x) });
-def('moves', 'landing', { word: 'landIn', state: { landIn: .3, landAs: 'crypt' }, secs: .2, gives: 'hands', much: () => 1, rate: [40, 9], rank: 12, like: { pose: 'crouch' },
+def('moves', 'landing', { word: 'landIn', state: { landIn: .3, landAs: 'crypt' }, secs: .2, gallery: DWN_showLand, gives: 'hands', much: () => 1, rate: [40, 9], rank: 12, like: { pose: 'crouch' },
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, false), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, false) });
 
 /** the page's handle for tests and tools (__ed.DWN): the numbers, the poses' tables, the calls */
@@ -538,11 +544,12 @@ function DWN_look(h, view, r = null) {
   if (at && s.through >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
   if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const [px0, py0] = r.w(at.x, at.y, 14), hh = Math.round(13 * (r.view.zoom || 1)), X = Math.round(px0), Y = Math.round(py0); px.glow(g, 1); px.blend(g, .85, 'normal', () => { px.rect(g, X - 1, Y - hh + 4, 3, 2 * hh - 8, '#bcd8ff'); px.rect(g, X, Y - hh, 1, 2 * hh, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
     const d = Math.round(view.p(at.x - h.x, at.y - h.y, 0)[0]), sg = h.act.side; return { view, cut: (g, ox, oy) => { const X = Math.round(ox) + d; if (sg > 0) g.clearRect(X - 200, 0, 200, 600); else g.clearRect(X + 1, 0, 600, 600); }, mix: .16, color: '#bcd4ff', alpha: 1, bare: d * sg > 0 }; }   // (what is past the middle of it is in the light)
+  if (r && x > 0 && ED.mode === 'gallery') DWN_shaft(r, { x: h.x, y: h.y, flare: clamp((x - .85) * 6, 0, 1) }, E.ease.inOut(clamp(x * 6, 0, 1)));   // (no waystone there)
   if (x >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0, bare: true };
   if (x > .6) return { view, cut: (g, ox, oy, z) => DWN_under(g, ox, oy, view, z, DWN_K.hole), mix: clamp((x - .74) * 2.6, 0, .6), color: DWN_WHITE, alpha: 1, bare: x > .7 };
   if (r && (f || k)) {
     const S = REG.landings[s.landAs] || REG.landings.crypt, at0 = s.dropX !== undefined, q = { x: at0 ? s.dropX : h.x, y: at0 ? s.dropY : h.y, a: at0 ? s.dropA : h.facing, run: +s.dropR || 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(at0 ? s.dropX : h.x, at0 ? s.dropY : h.y) };
-    if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && f) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)
+    if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && (f || ED.mode === 'gallery')) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)
     if (!f) return null; const p = view.p(h.x, h.y, h.z + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 64, .95, { color: '#c8fff4' });   // (light falls on the floor alone: where he is seen, high over it, is lit for him)
     return { view, cut: null, mix: .3 * clamp(1 - f * 2.2, 0, 1), color: DWN_WHITE, alpha: 1 };
   }

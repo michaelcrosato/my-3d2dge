@@ -77,13 +77,19 @@ async function check(name, fn) {
 	checks.push(name);
 	console.log("ok", name);
 }
+// a new hero falls straight into depth 1 (90-scenes.js startGame): home from there, as the rest has it; a saved one is in town
+async function home(p) {
+	await p.waitForFunction(() => __ed.ED.mode === "town" || (__ed.ED.mode === "level" && !__ed.ED.hero.act));
+	if (await p.evaluate(() => __ed.ED.mode === "level")) await p.evaluate(() => __ed.goTown());
+	await p.waitForFunction(() => __ed.ED.mode === "town");
+}
 async function choose(p, name) {
 	await button(p, "CHARACTER");
 	await p.getByRole("button", { name, exact: true }).click();
 	await p
 		.getByRole("button", { name: "PLAY AS " + name.toUpperCase(), exact: true })
 		.click();
-	await p.waitForFunction(() => __ed.ED.mode === "town");
+	await home(p);
 	await p.waitForTimeout(1200);
 }
 async function title(p) {
@@ -122,7 +128,7 @@ try {
 			await page
 				.getByRole("button", { name: "PLAY AS CODEX", exact: true })
 				.click();
-			await page.waitForFunction(() => __ed.ED.mode === "town");
+			await home(page);
 			await page.waitForTimeout(1200);
 			assert.deepEqual(
 				await page.evaluate(() => [
@@ -593,7 +599,7 @@ try {
 					.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
 			);
 			await p.getByRole("button", { name: "PLAY AS CODEX", exact: true }).tap();
-			await p.waitForFunction(() => __ed.ED.mode === "town");
+			await home(p);
 			await p.waitForTimeout(1200);
 			await p.locator('[data-act="s0"]').tap();
 			await p.waitForTimeout(90);

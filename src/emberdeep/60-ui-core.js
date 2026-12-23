@@ -730,13 +730,13 @@ function drawLevelCard(g, W, H, cx, c) {
       c._rows = R.rows; c._rowsW = R.ww; c.rowsAt = P; c._rowsK = key;
     }
     const P = c.rowsAt, y = P.y, sc = P.sc, d1 = P.d1, d2 = P.d2, Wc = P.wm, rx = c._rowsX;   // (Wc: the width the heading keeps to; rx: the rules' middle)
-    const hb = Math.max(E.font.width(T0, { scale: sc }), M ? c._rowsW : 0) / 2 + 8;
-    UI.cardBox = { a, x0: cx - hb, x1: Math.max(cx, rx) + hb, y0: y - 14 - UI_up(), y1: M ? y + 33 + d2 + c._rows.length * rh : y + 20 + d1 };   // (what it covers, and how solid: the names of things on the floor dim under it, drawDrops)
+    const hb = Math.max(E.font.width(T0, { scale: sc }), M ? c._rowsW : 0) / 2 + 8, late = c.after ? clamp((c.dur - UI.cardT - c.after) * 4, 0, 1) : 1;   // (late: how far its rules are there: showCard's after)
+    UI.cardBox = { a, x0: cx - hb, x1: Math.max(cx, rx) + hb, y0: y - 14 - UI_up(), y1: M ? y + 33 + d2 + (late > 0 ? c._rows.length * rh : 0) : y + 20 + d1 };   // (what it covers, and how solid: the names of things on the floor dim under it, drawDrops)
     if (!P.lo) E.font.text(g, c.sub || '', cx, y - 12 - UI_up(), '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
     E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
     if (!M) return;
     const rows = c._rows, ww = c._rowsW;
-    if (rows.length) px.blend(g, .5, 'normal', () => px.rect(g, rx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
+    if (rows.length && late > 0) px.blend(g, .5 * late, 'normal', () => px.rect(g, rx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
     let hd = CAPS(M.plain ? mn : M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
@@ -744,14 +744,14 @@ function drawLevelCard(g, W, H, cx, c) {
     const iy = y + 18 + d1 + UI_mid();
     ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
     E.font.text(g, hd, x0 + iw, y + 22 + d1, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
-    rows.forEach((l, i) => {
+    if (late > 0) px.blend(g, late, 'normal', () => rows.forEach((l, i) => {
       const yy = y + 32 + d2 + i * rh;
       if (!l.head) return E.font.text(g, l.t, rx, yy, l.c, { align: 'center', shadow: '#05040a', outline: false });
       // the head in its color, then the rest; right to left the head leads from the right
       const tw = E.font.width(l.t), lx = Math.round(rx - tw / 2), rest = l.t.slice(l.head.length), hw0 = E.font.width(l.head);
       if (E.lang.dir === 'rtl') { E.font.text(g, l.head, lx + tw, yy, l.hc, { shadow: '#05040a', outline: false, align: 'right' }); E.font.text(g, rest, lx + tw - hw0 - 1, yy, l.c, { shadow: '#05040a', outline: false, align: 'right' }); return; }
       E.font.text(g, l.head, lx, yy, l.hc, { shadow: '#05040a', outline: false }); E.font.text(g, rest, lx + hw0 + 1, yy, l.c, { shadow: '#05040a', outline: false });
-    });
+    }));
   });
 }
 /* ---------- the notice feed ----------
@@ -997,7 +997,8 @@ function drawPanels(r) {
     UI.hot = UI.nextHot; UI.nextHot = [];
   });
 }
-function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur }; UI.cardT = dur; }
+/** the level card for dur seconds; after: its rules come only so long after its name (a depth's: once he has landed, so that they do not lie over his fall) */
+function showCard(title, sub, mech, dur = 5, after = 0) { UI.card = { title, sub, mech, dur, after }; UI.cardT = dur; }
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {

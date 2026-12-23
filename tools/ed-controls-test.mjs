@@ -1086,6 +1086,8 @@ try {
 			await p.waitForTimeout(400);
 			await p.evaluate(() => __ed.UI.open("join"));
 			for (const c of ["Digit2", "Enter", "Space"]) await key(p, c);
+			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.heroes.length === 2 && __ed.ED.heroes.every((h) => !h.act)); // (new heroes: depth 1 first)
+			await p.evaluate(() => __ed.goTown());
 			await p.waitForFunction(() => __ed.ED.mode === "town" && __ed.ED.heroes.length === 2);
 			await p.waitForTimeout(900);
 			await key(p, "Escape");

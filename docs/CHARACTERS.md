@@ -63,7 +63,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `prime(h)` | Fill its own resource for a cast outside real play: the gallery's demos, Tools' unlimited resources and the character test call it (Dan: a ripe brood) |
 | `init(h)` | Fields of its own on every new or loaded hero (Codex: its manuscript pages) |
 | `kit(h)` | Its starting gear, over the shared kit (longsword, tunic, shoes, cape) |
-| `dropIn(h, from)` | Its arrival in a depth (returns an action, see `20-hero.js`) |
+| `dropIn(h, from)` | Its own arrival in town, in the Proving Grounds and as a friend joins (returns an action, see `20-hero.js`); without one, on a knee and a hand. Into a depth its theme lands it (`58-way-down.js`): a Humanoid as the Wanderer; a body of its own by its id in each `def('landings', ...)`, as Codex and Dan |
 | `titlePose(t)` | Its rig state over the title screen's 12 s loop |
 | `preview(h, part, t)` | Extra rig state for the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast) |
 | `titleZoom`, `dollHeight` | Framing on the title ([1.05, 1.75]) and on the paper doll (31) |
