@@ -100,7 +100,7 @@ export function STATES(E) {
     // from the side (section 37): the point of a blade kept over the floor in what would have it go in, on the level and on a floor told, in a blow, and in the air, where there is none; a slide leant right back under a gap
     ...[
       at('tipUp, a knee', { tipUp: true, pose: 'kneel' }), at('tipUp, crouched', { tipUp: true, pose: 'crouch' }), ['tipUp, a roll', i => ({ tipUp: true, flip: (i % 40) / 40, crouch: true })], at('tipUp, a floor told', { tipUp: true, crouch: true, ground, gait: true }), at('tipUp, slash', { tipUp: true, crouch: true, attack: E.move('slash', .8, 'recover') }), at('tipUp, falling', { tipUp: true, air: true, z: 20, vz: -160 }),
-      at('slides low', { slideOn: 'hip', hipSlide: true, slideLow: 1, sprint: true, vx: 90, gait: true }), at('slides half low', { slideOn: 'hip', hipSlide: true, slideLow: .5, sprint: true, vx: 90 })
+      at('slideOn hip, low', { slideOn: 'hip', hipSlide: true, slideLow: 1, sprint: true, vx: 90, gait: true }), at('slideOn hip, half low', { slideOn: 'hip', hipSlide: true, slideLow: .5, sprint: true, vx: 90 })
     ].map(r => [...r, 'goIn']),
   ]);
 }
