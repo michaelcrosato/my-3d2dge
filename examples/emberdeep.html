@@ -5455,7 +5455,7 @@
     "monster.broodmother.name": "The body of a boss, a giant mother spider, as the gallery names it. Her name as a boss, with its article, is boss.broodmother.name.",
     "monster.wyrm.name": "The body of a boss, a giant serpent (a wyrm: an old word for a dragon or serpent) that tunnels through the ground, as the gallery names it. Its name as a boss is boss.wyrm.name.",
     "beast.squish": "A word that floats up, in capitals, when the hero bursts a spider's egg sac. A comic sound word, the sound of it bursting.",
-    "beast.dazed": "A word that floats up over a boss, in capitals, when it runs into a wall in its scuttling charge (pattern.scuttle.name) and is stunned.",
+    "beast.dazed": "A word that floats up over a boss, in capitals, when it runs into a wall in a charge (pattern.scuttle.name, pattern.charge.name) and is stunned.",
     "boss.broodmother.name": "A boss of the deep: a giant mother spider whose eggs hatch her brood (her young). Her name, with its article, on her name card in capitals, on the death screen and in notices (bosses.scars: {boss} still bears your wounds). A name made of ordinary words: translate it.",
     "boss.broodmother.title": "The Brood Mother's title, under her name on her name card: queen of the spiders' nests.",
     "boss.broodmother.level_name": "The name of the depth where the Brood Mother is fought (her lair), in big letters on the level card when the depth starts.",
@@ -39943,7 +39943,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 24a-stand-ins.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 24a-stand-ins.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-foe-acts.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -39972,7 +39972,7 @@ A.sfxVolume=OPT.sfx
 A.applyVolume()}
 applyAudioOpts()
 P.max=[500,1e3,1600][OPT.fx===undefined?2:OPT.fx]
-const REG={elements:{},statuses:{},skills:{},archetypes:{},ai:{},affixes:{},bosses:{},patterns:{},itemBases:{},itemAffixes:{},powers:{},uniques:{},mechanics:{},themes:{},layouts:{},npcs:{},passives:{},songs:{},characters:{},moves:{},leftArm:{},scene:{}}
+const REG={elements:{},statuses:{},skills:{},archetypes:{},ai:{},affixes:{},bosses:{},patterns:{},itemBases:{},itemAffixes:{},powers:{},uniques:{},mechanics:{},themes:{},layouts:{},npcs:{},passives:{},songs:{},foeActs:{},foeWears:{},characters:{},moves:{},leftArm:{},scene:{}}
 const REG_ON={}
 function def(kind,id,spec){if(!REG[kind])throw new Error('EMBERDEEP: unknown registry "'+kind+'"')
 if(REG[kind][id])E.warn("ed:dup:"+kind+id,"EMBERDEEP: "+kind+' "'+id+'" registered twice (the last one wins)')
@@ -40238,7 +40238,7 @@ def("statuses","fear",{name:TX("status.fear.name"),color:"#c8b0ff",dur:2,tick(){
 def("statuses","slow",{name:TX("status.slow.name"),color:"#9ab8d8",dur:2,tick(){}})
 def("statuses","haste",{name:TX("status.haste.name"),color:"#8affc8",dur:5,tick(){}})
 def("statuses","vuln",{name:TX("status.vuln.name"),color:"#ff6a8a",dur:4,tick(){}})
-function dot(u,amount,el,s){if(!u.alive||amount<=0)return
+function dot(u,amount,el,s){if(!u.alive||amount<=0||u.act&&u.act.noHit)return
 const res=u.team==="foe"?0:u.res&&u.res[el]||0
 const k=u.team==="foe"?DIFF.heroDmg:PTY.vs&&heroOf(s.src)?1:DIFF.foeDmg
 u.hp-=amount*(1-res)*k
@@ -40292,14 +40292,14 @@ fn(u)}}}return n},near(x,y,rad){const out=[]
 this.each(x,y,rad,u=>out.push(u))
 return out}}
 function eachEnemy(team,x,y,rad,fn){let n=0
-if(team==="hero"){n=GRID.each(x,y,rad,u=>{if(u.spawnT>0||u.untargetable)return
+if(team==="hero"){n=GRID.each(x,y,rad,u=>{if(u.spawnT>0||u.untargetable||u.act&&u.act.noHit)return
 fn(u)})
 if(PTY.actor)for(const u of rivalsOf(PTY.actor)){const R=rad+u.r
 if(u.alive&&d2(u.x,u.y,x,y)<=R*R){n++
 fn(u)}}return n}for(const u of heroSide()){const R=rad+u.r
 if(d2(u.x,u.y,x,y)<=R*R){n++
-fn(u)}}return n}function nearestEnemy(team,x,y,rad,skip){let best=null,bd=rad*rad
-eachEnemy(team,x,y,rad,u=>{if(skip&&skip.has(u))return
+fn(u)}}return n}function eachAimed(team,x,y,rad,fn){eachEnemy(team,x,y,rad,u=>{if(!(u.act&&u.act.noTarget))fn(u)})}function nearestEnemy(team,x,y,rad,skip){let best=null,bd=rad*rad
+eachAimed(team,x,y,rad,u=>{if(skip&&skip.has(u))return
 const d=d2(u.x,u.y,x,y)
 if(d<bd){bd=d
 best=u}})
@@ -40352,7 +40352,7 @@ const ux=d>.5?dx/d:sd[0]/sl,uy=d>.5?dy/d:sd[1]/sl
 nx=H.x+ux*18
 ny=H.y+uy*18}const p=P.add({kind:"text",x:nx,y:ny,z:z0,vz:(crit?70:38)*zk,g:(crit?260:40)*zk,bounce:crit?.35:0,floor:crit?z0:undefined,text:crit?TX("combat.crit",{amount:fmt(amt)}):fmt(amt),crit:crit?amt:0,color:col,max:crit?1.1:.8,scale:crit?2:1})
 u.numQ=p&&!crit?{p:p,col:col,sum:amt,t:t,t0:t}:null}function dealDamage(tgt,hit){if(ED.net==="client")return netEcho(tgt,hit)
-if(!tgt||!tgt.alive||tgt.spawnT>0)return 0
+if(!tgt||!tgt.alive||tgt.spawnT>0||tgt.act&&tgt.act.noHit)return 0
 if(DEV.god&&tgt===ED.hero)return 0
 if(tgt.team==="hero"&&(tgt.inv>0||tgt.ghost)){if(tgt.onDodgedHit)tgt.onDodgedHit(hit)
 return 0}const rival=PTY.vs?VS_rival(tgt,hit):null,hp0=tgt.hp
@@ -40400,7 +40400,7 @@ if(u.onDie)asHero(null,()=>u.onDie(hit||{}))
 BUS.emit("kill",{src:hit&&hit.src,tgt:u,hit:hit||{},st:st})
 if(u.pack&&u.team==="foe"&&!SLOW.live&&!ED.demo&&ED.mode==="level"&&!ED.foes.some(o=>o.alive&&o.pack===u.pack)){const n=ED.corpses.filter(o=>o.pack===u.pack).length+1
 if(n>=4)slowMo(.4,.3,"finisher")}}function knock(u,ang,kb,up=0){const m=u.mass||1
-if(m>=99)return
+if(m>=99||u.act&&u.act.noPush)return
 kb*=TUNE.knockback
 up*=TUNE.knockUp
 u.vx+=Math.cos(ang)*kb/m
@@ -41505,7 +41505,7 @@ if(m){tgt=m
 if(Math.hypot(m[0]-h.x,m[1]-h.y)>3)aimA=Math.atan2(m[1]-h.y,m[0]-h.x)}}else if(inp.aimSource==="pad"&&inp.padAim){const a=h.bot||heroSeat(h)?inp.padAim:DS_aim(dt,inp.padAim),d=view.screenDirToGround(a[0],a[1])
 aimA=Math.atan2(d[1],d[0])}if(!h.bot&&!heroSeat(h)&&!h.net&&!(inp.aimSource==="pad"&&inp.padAim))DS_aim(0,null)
 if(aimA===null&&mlen>.1){let dx=md[0],dy=md[1]
-if(touch&&inp.assist)[dx,dy]=E.assist.aim(h.x,h.y,dx,dy,ED.foes.filter(m=>m.alive&&!m.untargetable&&!(m.spawnT>0)).concat(rivalsOf(h)),{cone:.6,range:160})
+if(touch&&inp.assist)[dx,dy]=E.assist.aim(h.x,h.y,dx,dy,ED.foes.filter(aimable).concat(rivalsOf(h)),{cone:.6,range:160})
 aimA=Math.atan2(dy,dx)}if(aimA!==null)h.aim=aimA
 if(!tgt){const nearest=!assist?null:nearestEnemy("hero",h.x+Math.cos(h.aim)*40,h.y+Math.sin(h.aim)*40,70)
 tgt=nearest?[nearest.x,nearest.y]:[h.x+Math.cos(h.aim)*60,h.y+Math.sin(h.aim)*60]}if(!h.bot&&assist&&inp.aimSource!=="mouse"&&!inp.padAim&&mlen<.1)h.aim=Math.atan2(tgt[1]-h.y,tgt[0]-h.x)
@@ -41628,18 +41628,23 @@ if(ph!==h.stepPh){h.stepPh=ph
 if(Math.hypot(h.vx,h.vy)>30&&h.z<1&&!(act&&act.quiet))sfx("step",{vol:.35})}if(MOV_capeFree(h,rs,dt,h.rig)&&h.dodgeT<=0&&!(act&&act.rig&&act.rig.attack&&act.rig.attack.phase==="active"))settleCape(h.rig,dt,h.hurtT>0?1:clamp(1-Math.hypot(h.vx,h.vy)/60,0,1))}const _probe={x:0,y:0,r:0,z:0,step:2}
 function collideUnit(u,map){const L0=ED.L
 if(!L0||!L0.map)return
+const x0=u.x,y0=u.y
+const flies=u.team==="foe"&&u.air
 if(u.team==="foe"&&(u.kbT>0||u.air||u.canFly||u.z>2)){_probe.x=u.x
 _probe.y=u.y
 _probe.r=u.r
 _probe.z=Math.max(u.z||0,4.5)
+if(flies&&!(u.act&&u.act.spec.over))_probe.z=Math.min(_probe.z,FOE_ROCK-2)
 L0.map.collide(_probe)
 u.x=_probe.x
 u.y=_probe.y}else(map||L0.map).collide(u)
 if(L0.things)for(const t of L0.things)if(t.solid&&!t.dead){const dx=u.x-t.x,dy=u.y-t.y,m=u.r+t.r
 if(dx>=m||dx<=-m||dy>=m||dy<=-m)continue
 const d=Math.sqrt(dx*dx+dy*dy)
-if(d<m&&d>.001){u.x=t.x+dx/d*m
-u.y=t.y+dy/d*m}}}function settleCape(rig,dt,w){if(!rig.capeL||!rig.o.cape)return
+if(d<m&&d>.001&&!(flies&&foeOver(u,t))){u.x=t.x+dx/d*m
+u.y=t.y+dy/d*m}}if(u.easeT>game.time){const dx=u.x-x0,dy=u.y-y0,d=Math.hypot(dx,dy)
+if(d>3&&MOV_deep(L0,x0,y0)){u.x=x0+dx/d*3
+u.y=y0+dy/d*3}}}function settleCape(rig,dt,w){if(!rig.capeL||!rig.o.cape)return
 const k=Math.min(1,dt*16*w),fx=Math.cos(rig.facing),fy=Math.sin(rig.facing),seg=rig.o.cape.seg||2.5
 for(const ch of[rig.capeL,rig.capeR])ch.forEach((n,i)=>{n.x=lerp(n.x,ch[0].x-fx*i*.5,k)
 n.y=lerp(n.y,ch[0].y-fy*i*.5,k)
@@ -42876,7 +42881,7 @@ const list=formElement("ul","",el)
 for(const id of C.skills){const S=REG.skills[id]
 if(S)formElement("li",TX("dan.menu.skill",{skill:S.name,desc:S.desc(1,null)}),list)}}})
 const EXE={range:{finish:40,silent:22},noise:{finish:110,silent:40},told:{}}
-function exeKind(h,m){if(!m.alive||m.spawnT>0||m.exeBy||m.boss||m.arch.bossBody||m.canFly||m.air||(m.z||0)>2||m.st.freeze||!(m.rig instanceof E.Humanoid))return null
+function exeKind(h,m){if(!m.alive||m.spawnT>0||m.exeBy||m.boss||m.arch.bossBody||m.canFly||m.air||m.act&&m.act.rank>=4||(m.z||0)>2||m.st.freeze||!(m.rig instanceof E.Humanoid))return null
 if(m.arch.takedown&&!m.alarmed&&Math.abs(E.angDiff(m.facing,angTo(m,h)))>1.9)return"silent"
 return m.reelT>game.time?"finish":null}function exeTarget(h){if(!h||!h.alive||h.dead||h.dodgeT>0||h.act&&!h.act.free||h.potionT>0)return null
 const L0=ED.L,reach=m=>{const k=exeKind(h,m)
@@ -42898,34 +42903,35 @@ if(!m||m.team!=="foe"||!m.alive||m.hp<=0||!s||s.team!=="hero"||TUNE.exeLife<=0||
 if(m.hp>m.maxHp*TUNE.exeLife*(m.elite?.6:1)||!((hit.kb||0)>20||hit.stun||hit.crit))return
 if(!(m.reelT>game.time))P.ring(m.x,m.y,3,16,"#ffb04a",.3)
 m.reelT=game.time+TUNE.exeWindow})
-function exeStart(h,m,kind){const aerial=kind==="finish",A=new E.Action("takedown",{body:h,other:m,aerial:aerial,speed:aerial?1.2:1})
-m.exeBy=h
-m.atk=null
-m.vx=m.vy=0
-m.reelT=0
-m.st.stun={t:A.duration+.5,p:0}
+def("foeActs","finished",{rank:7,noMind:true,noPush:true,noFall:true,noFlinch:true,noTarget:true,placed:true})
+function exeStart(h,m,kind,how=[0,0]){const aerial=kind==="finish",A=new E.Action("takedown",{body:h,other:m,aerial:aerial,speed:aerial?1.2:1})
 h.inv=Math.max(h.inv,A.duration+.05)
 h.slotQ=null
 h.dodgeQ=0
 if(aerial){sfx("whoosh",{vol:.7})
-P.dust(h.x,h.y,0,6,{speed:40})}let struck=false,felled=false
+P.dust(h.x,h.y,0,6,{speed:40})}let struck=false,felled=false,held=null
 const fell=()=>{if(felled)return
 felled=true
 EXE_fell(h,m,kind)}
-return startAction(h,{name:"execute",moveK:0,cancel:false,interrupt:false,face:A.facing,z:h.z,rig:A.rigState(),update(dt){const going=A.update(dt)
+const act=startAction(h,{name:"execute",holds:m,how:how,moveK:0,cancel:false,interrupt:false,face:A.facing,z:h.z,rig:A.rigState(),update(dt){const going=A.update(dt)
+h.inv=Math.max(h.inv,.03)
 this.rig=A.rigState()
 this.z=h.z
 this.face=h.facing
-if(m.alive&&!felled){const s=A.otherState({expr:"wince"})
+if(held&&m.act===held&&!felled){const s=held.rig=A.otherState({expr:"wince"})
 delete s.x
 delete s.y
 delete s.z
-m.rigState=s
-if(m.st.stun)m.st.stun.t=Math.max(m.st.stun.t,.3)}if(!struck&&A.beat==="strike"){struck=true
+held.u=A.u}if(!struck&&A.beat==="strike"){struck=true
 EXE_strike(h,m,kind)}if(A.beat==="recover"||!going)fell()
 return going},end(){fell()
-m.exeBy=null
-m.rigState=null}})}function EXE_strike(h,m,kind){const z=(m.z||0)+(m.head||28)*(m.scale||1)*.55,el=h.look&&h.look.el||"phys"
+if(held&&m.act===held)endFoeAct(m,"let go")
+m.exeBy=null}})
+m.exeBy=h
+m.vx=m.vy=0
+m.reelT=0
+held=foeAct(m,{name:"finished",by:h,rig:{}})
+return act}function EXE_strike(h,m,kind){const z=(m.z||0)+(m.head||28)*(m.scale||1)*.55,el=h.look&&h.look.el||"phys"
 m.flash=.1
 m.rig.kick(3)
 game.freeze(.04)
@@ -43207,7 +43213,7 @@ for(const k of L0.things)if(MOV_kegFree(k)){const d=Math.hypot(k.x-h.x,k.y-h.y)
 if(d<h.r+k.r+extra&&d<bd){bd=d
 best=k}}return best}const MOV_solidAt=(L0,x,y,r,skip)=>(L0.things||[]).some(t=>t!==skip&&t.solid&&!t.dead&&Math.hypot(t.x-x,t.y-y)<r+(t.r||5))
 function MOV_crowd(h,n0=1){let best=null
-for(const m of ED.foes){if(!m.alive||m.untargetable||m.spawnT>0)continue
+for(const m of ED.foes){if(!aimable(m))continue
 const d=Math.hypot(m.x-h.x,m.y-h.y)
 if(d<40||d>TUNE.kegThrow)continue
 const c=botCrowd(m.x,m.y,40)
@@ -43297,7 +43303,7 @@ k.y=f.y
 let at=null
 const far=!f.h||Math.hypot(f.x-f.h.x,f.y-f.h.y)>=MOV_KEG.near+(f.h.r||4.5)
 if(L0.map.heightAt(f.x,f.y)>f.z)at=[f.lx,f.ly]
-else if(far){const met=m=>m.alive&&!m.untargetable&&!(m.spawnT>0)&&Math.hypot(m.x-f.x,m.y-f.y)<(m.r||5)+5&&f.z<(m.z||0)+(m.head||20)*(m.scale||1)
+else if(far){const met=m=>m.alive&&!m.untargetable&&!(m.spawnT>0)&&!(m.act&&m.act.noHit)&&Math.hypot(m.x-f.x,m.y-f.y)<(m.r||5)+5&&f.z<(m.z||0)+(m.head||20)*(m.scale||1)
 if(ED.foes.some(met)||rivalsOf(f.h).some(met))at=[f.x,f.y]}if(!at&&u>=1){if(MOV_pit(L0,f.x,f.y)){k.dead=true
 F.splice(i,1)
 P.dust(f.x,f.y,0,4,{speed:20})
@@ -44560,33 +44566,21 @@ else{const k=Math.exp(-6*dt)
 m.vx*=k
 m.vy*=k
 if(sp>60&&Math.random()<dt*40)P.dust(m.x,m.y,0,1,{speed:20})}if(o.blaze&&Math.random()<dt*30)P.fire(m.x,m.y,(m.z||0)+8,1,{size:2.6,speed:10})
-const map=ED.L&&ED.L.map,ah=(m.r||5)+2.5
-if(map&&sp>110&&map.heightAt(m.x+Math.cos(fa)*ah,m.y+Math.sin(fa)*ah)>(m.z||0)+4){if(m.alive){dealDamage(m,SKM_hit(ctx,m,.6*o.pow,{kb:0,ang:fa+Math.PI,el:o.el,stun:.9,nojug:true,lift:false}))
-P.glints(m.x,m.y,(m.head||20)+4,4,"#fff2c4",8)}const wx=m.x+Math.cos(fa)*ah,wy=m.y+Math.sin(fa)*ah
-P.dust(wx,wy,8,10,{speed:50})
-P.bits(wx,wy,10,8,SKM_ROCK)
-P.impact(wx,wy,10,9,"#fff2c4")
-shake(3.5)
-game.freeze(.05)
-sfx("thud")
-sfx("crack",{vol:.6})
-if(o.blaze)FX.nova({team:"hero",src:h,x:m.x,y:m.y,r0:4,r1:22*ctx.area,dur:.2,el:"fire",hit:ctx.hit(.45,{el:"fire",kb:80})})
-m.vx*=-.25
-m.vy*=-.25
+const map=ED.L&&ED.L.map,ah=(m.r||5)+2.5,wall=!!map&&sp>110&&foeWall(m.x+Math.cos(fa)*ah,m.y+Math.sin(fa)*ah,m.z||0),thing=!wall&&sp>110?foeThing(m,Math.cos(fa),Math.sin(fa)):null
+if(wall||thing){const was=m.alive
+foeCrash(m,{into:thing?"thing":"wall",who:thing,by:h,ang:fa,keep:-.25,own:()=>SKM_hit(ctx,m,.6*o.pow,{kb:0,ang:fa+Math.PI,el:o.el,stun:.9,nojug:true,lift:false}),hit:()=>SKM_hit(ctx,thing,.9*o.pow,{kb:60,ang:fa,el:o.el,nojug:true,lift:false}),look(x,y,z){if(was)P.glints(m.x,m.y,(m.head||20)+4,4,"#fff2c4",8)
+foeCrashFx("wall",x,y,z)
+if(o.blaze)FX.nova({team:"hero",src:h,x:m.x,y:m.y,r0:4,r1:22*ctx.area,dur:.2,el:"fire",hit:ctx.hit(.45,{el:"fire",kb:80})})}})
 m.skmBowl=null
 return false}if(left>0&&sp>85)eachEnemy("hero",m.x,m.y,(m.r||5)+2,u=>{if(set.has(u)||left<=0||Math.abs((u.z||0)-(m.z||0))>22)return
 set.add(u)
 left--
 const ang=E.lerpAng(fa,Math.atan2(u.y-m.y,u.x-m.x),.55),pw=o.pow
-dealDamage(u,SKM_hit(ctx,u,.9*pw,{kb:215*pw,up:85*pw,ang:ang,stun:.5,el:o.el,statusChance:o.blaze?.8:undefined}))
-if(m.alive)dealDamage(m,SKM_hit(ctx,m,.3*pw,{kb:0,ang:fa+Math.PI,el:o.el,nojug:true,lift:false}))
-m.vx*=.72
-m.vy*=.72
-SKM_impact(u,ang,1.3*pw,o.el,null)
+foeCrash(m,{into:"foe",who:u,by:h,ang:ang,keep:.72,hit:()=>SKM_hit(ctx,u,.9*pw,{kb:215*pw,up:85*pw,ang:ang,stun:.5,el:o.el,statusChance:o.blaze?.8:undefined}),own:()=>SKM_hit(ctx,m,.3*pw,{kb:0,ang:fa+Math.PI,el:o.el,nojug:true,lift:false}),look(){SKM_impact(u,ang,1.3*pw,o.el,null)
 sfx("skmBowl",{vol:.8})
 sfx("punch",{vol:.5})
 P.dust((m.x+u.x)/2,(m.y+u.y)/2,4,6,{speed:40})
-if(o.blaze)FX.nova({team:"hero",src:h,x:u.x,y:u.y,r0:4,r1:20*ctx.area,dur:.2,el:"fire",hit:ctx.hit(.4,{el:"fire",kb:60})})
+if(o.blaze)FX.nova({team:"hero",src:h,x:u.x,y:u.y,r0:4,r1:20*ctx.area,dur:.2,el:"fire",hit:ctx.hit(.4,{el:"fire",kb:60})})}})
 if(o.domino&&o.gen<2)SKM_bowl(h,ctx,u,Object.assign({},o,{gen:o.gen+1,pow:pw*.8}))})
 return true},draw(r){const sp=Math.hypot(m.vx||0,m.vy||0)
 if(sp<110||!r.visible(m.x,m.y,m.z||0))return
@@ -45099,7 +45093,7 @@ n++
 set.add(s.to)
 strike(s)
 const nb=[]
-eachEnemy("hero",s.to.x,s.to.y,92,u=>{if(!set.has(u)&&u!==s.to)nb.push(u)})
+eachAimed("hero",s.to.x,s.to.y,92,u=>{if(!set.has(u)&&u!==s.to)nb.push(u)})
 nb.sort((p,q)=>dist2(p,s.to)-dist2(q,s.to))
 for(const u of nb.slice(0,fork?2:1))wave.push({from:s.to,to:u,i:s.i+1})}}for(let i=arcs.length-1;i>=0;i--)if(f.t-arcs[i].t>.4)arcs.splice(i,1)
 return wave.length>0||arcs.length>0},draw(r){for(const A0 of arcs){const age=f.t-A0.t,k=1-age/.4,m=[(A0.a[0]+A0.b[0])/2,(A0.a[1]+A0.b[1])/2,Math.max(A0.a[2],A0.b[2])]
@@ -45543,7 +45537,7 @@ for(let i=0;i<20;i++){const a=i/20*TAU
 P.add({kind:"dust",x:h.x+Math.cos(a)*5,y:h.y+Math.sin(a)*5,z:1,vx:Math.cos(a)*160,vy:Math.sin(a)*160,vz:10,drag:4,max:.5,size:2.2,color:"#c8b8a0"})}eachEnemy("hero",h.x,h.y,R,u=>SKS_fear(u,thunder?1:2.4+.15*ctx.rank,h))
 if(thunder){FX.nova({team:"hero",src:h,x:h.x,y:h.y,r0:6,r1:R*.85,dur:.3,el:"storm",hit:ctx.hit(1.1,{el:"storm",kb:220,extra:{status:"shock",statusChance:1}})})
 const near=[]
-eachEnemy("hero",h.x,h.y,R,u=>near.push(u))
+eachAimed("hero",h.x,h.y,R,u=>near.push(u))
 near.sort((a,b)=>dist2(a,h)-dist2(b,h))
 near.slice(0,3).forEach((u,i)=>FX.strike({team:"hero",src:h,x:u.x,y:u.y,r:14,delay:.12+i*.08,el:"storm",hit:ctx.hit(1.1,{el:"storm",kb:80,extra:{status:"shock",statusChance:1}})}))}const buff={id:"warcry",name:rally?TX("skill.warcry.rune.rally.name"):TX("skill.warcry.name"),color:col,t:6+.5*(ctx.rank-1),stats:Object.assign({incDmg:20+4*ctx.rank,moveSpeed:SKS_CRY.move},rally?{atkSpeed:SKS_CRY.atk,lifeRegen:2+ctx.rank}:{})}
 h.buffs=h.buffs.filter(b=>b.id!=="warcry")
@@ -47045,7 +47039,262 @@ function cxPagesHud(h,r){if(!h||h.character!=="codex"||UI.hideHud||ED.mode==="ga
 HUD_pass(r,h,(g,f)=>{const half=HUD_tight(r),x=f.W-(half?35:89),y=f.H-(half?54:45)-UI_up(UI_tf())
 for(let i=0;i<3;i++){const c=i<h.manuscript?CX.gold:"#40384d"
 px.poly(g,[[x+i*9,y],[x+4+i*9,y-4],[x+8+i*9,y],[x+4+i*9,y+4]],c)}const sf=UI_tf({align:"center"})
-UI_say(g,CAPS(TX("codex_skills.hud.script")),x+13,y+(sf.font?7:6),CX.paper,sf)})}const MOVE_FIX={claw:{plane:"side",a0:1.5,a1:-1.2,reach:7,crouch:.5,lean:.45,hold:.45},slash:{a0:2.1,z0:1,twist:1.8,crouch:.4},hook:{a1:-1,reach:6.6,lunge:.8,lean:.1,twist:2.4,hold:.12},haymaker:{hold:.55},bash:{reach:6,hop:1.8,lean:.6,crouch:.5},overhead:{a0:2.4-TAU,a1:-1.25-TAU,twist:0}}
+UI_say(g,CAPS(TX("codex_skills.hud.script")),x+13,y+(sf.font?7:6),CX.paper,sf)})}const FOE_FLAGS=["noMind","noPush","noFall","noFlinch","noTarget","noHit","placed"]
+function foeAct(m,a){const S=REG.foeActs[a.name]
+if(!S){E.warn("ed:act:"+a.name,'EMBERDEEP: no foe act "'+a.name+"\" (def('foeActs', ...): 30-foe-acts.js)")
+return null}const rank=a.rank||S.rank||1
+if(!m.alive||m.act&&m.act.rank>rank)return null
+if(m.act)endFoeAct(m,"act")
+if(m.act||!m.alive)return null
+a.spec=S
+a.rank=rank
+a.t=0
+if(a.u===undefined)a.u=0
+a.n=m.actN=((m.actN||0)+1)%1e4
+for(const k of FOE_FLAGS)if(a[k]===undefined)a[k]=!!S[k]
+if(a.noMind)foeStops(m,a)
+return m.act=a}function endFoeAct(m,why="done"){const a=m.act
+if(!a)return false
+m.act=null
+if(a.net)return true
+if(a.spec.end)a.spec.end(why,m,a)
+if(a.end)a.end(why,m)
+return true}function foeStops(m,a=null){const A0=m.arch.ai,mind=typeof A0==="function"?A0:REG.ai[A0||"melee"]
+for(const f of ED.fx)if(f.kind==="tele"&&f.owner===m)f.cancelled=true
+if(m.MON_bl){m.MON_bl=null
+m.fade=undefined
+m.untargetable=false}if(m.sp)m.untargetable=false
+if(m.MON_rise){m.MON_rise=null
+m.stunT=0}if(m.pat){m.pat=null
+m.patT=Math.max(m.patT||0,.5)}m.atk=m.sp=m.plan=m.rigState=null
+m.tok=false
+m.canFly=!!m.arch.flies
+if(mind&&mind.stops)mind.stops(m,a)}function foeActStep(m,dt){const a=m.act,S=a.spec,own=a.rank<4?dt*statusSpeed(m):dt
+if(a.by&&!foeKept(m,a)){foeFreed(m,{why:"lost"})
+return}if(a.noMind&&!a.placed&&!m.air){const k=Math.exp(-6*dt*(m.traction===undefined?1:m.traction))
+m.vx*=k
+m.vy*=k}a.t+=own
+if(a.dur)a.u=Math.min(1,a.t/a.dur)
+let on=!a.dur||a.t<a.dur
+const says=r=>{if(r!==undefined)on=!!r}
+if(S.update)says(S.update(own,m,a))
+if(on&&a.update&&m.act===a)says(a.update(own,m))
+if(!on&&m.act===a)endFoeAct(m,"done")
+else if(S.show&&m.act===a)S.show(own,m,a)}BUS.on("levelEnd",()=>{for(const m of ED.foes)if(m.act)endFoeAct(m,"level")},"global")
+const foeTold=(ev,e)=>handsEvent(ev,Object.assign({h:heroOf(e.by),x:e.m.x,y:e.m.y},e))
+const aimable=m=>m.alive&&!m.untargetable&&!(m.spawnT>0)&&!(m.act&&m.act.noTarget)
+const foeTop=m=>(m.z||0)+(m.head||28)*(m.boss?1:m.scale||1)
+const foeCredit=m=>m.flungBy||(m.hitBy&&m.hitBy.team==="hero"?m.hitBy:ED.hero)
+const FOE_CLOSE={t:-1,set:new Set},FOE_ROWS={t:-1,by:{}}
+function foeNear(m){const C=FOE_CLOSE
+if(!(Math.abs(game.time-C.t)<.1)){const H=standing(),was=C.set,L0=[]
+C.t=game.time
+C.set=new Set
+for(const q of ED.foes){if(!q.alive)continue
+let d=Infinity
+for(const h of H)d=Math.min(d,d2(h.x,h.y,q.x,q.y))
+L0.push([d,q])}L0.sort((a,b)=>a[0]-b[0])
+L0.length=Math.min(L0.length,16)
+L0.forEach(([,q],i)=>{if(i<12||was.has(q))C.set.add(q)})}return C.set.has(m)}function foeRows(K){const R=FOE_ROWS
+if(R.t!==game.time){R.t=game.time
+R.by={}}return R.by[K]||(R.by[K]=Object.values(REG.foeWears).filter(W=>W[K]||W.any||W.near&&K==="rig").sort((a,b)=>a.rank-b.rank))}const FOE_BARE={rig:m=>({x:m.x,y:m.y,z:m.z,vx:m.vx,vy:m.vy,facing:m.facing,hurt:false,air:m.air,attack:null,stance:m.arch.stance,point:false,aim:1.2,expr:null}),blob:(m,still)=>still?{squash:0,look:[Math.cos(m.facing),Math.sin(m.facing)],flap:1}:m.blobState||{squash:m.air?.2:0,look:(h=>[h.x-m.x,h.y-m.y])(AI.target(m)),flap:1}}
+function foeWears(m){const K=m.build,bare=m.body&&m.body.bare?m.body.bare:FOE_BARE[K],rig=K==="rig"
+let s=bare?bare(m,!!m.act&&m.act.noMind&&!m.boss):{},mine=rig||!bare
+for(const W of foeRows(K)){if(!W.when(m))continue
+const w=W.any?W.any(m,s,K):W[K]?W[K](m,s):null,n=rig&&W.near&&foeNear(m)?W.near(m,s):null
+if(!w&&!n)continue
+if(!mine){s=Object.assign({},s)
+mine=true}if(w)for(const k in w)s[k]=w[k]
+if(n)for(const k in n)s[k]=n[k]}return s}def("foeWears","stagger",{rank:10,when:m=>m.stunT>0||m.air,rig:m=>({hurt:true,expr:m.stunT>0?"wince":null})})
+def("foeWears","blow",{rank:20,when:m=>!!m.atk,rig:m=>({attack:m.atk.state,point:m.atk.spec.blade===0&&!!m.rig.o.weapon,expr:m.stunT>0?"wince":"angry"})})
+def("foeWears","own",{rank:30,when:m=>!!m.rigState,rig:m=>m.rigState})
+def("foeWears","act",{rank:90,when:m=>!!m.act,any(m,s,K){const a=m.act,W=a.spec.wear,f=W&&W[K],n=K==="rig"&&W&&W.near&&foeNear(m)?W.near:null
+return Object.assign({},f&&f(m,a.u,a),n&&n(m,a.u,a),K==="rig"?a.rig:null)}})
+const actHolds=(q,m)=>!!q&&(Array.isArray(q.holds)?q.holds.includes(m):q.holds===m)
+function foeKept(m,a){const by=a.by,keeps=a.keeps||a.spec.keeps
+if(by.alive===false||by.dead||by.team==="hero"&&!ED.heroes.includes(by)&&!ED.allies.includes(by))return false
+return keeps?!!keeps(m,by,a):actHolds(by.act,m)||actHolds(by.sp,m)||actHolds(by.pat,m)}function holdNot(m,by,o={}){const S=REG.foeActs[o.act||"held"],a=m&&m.act
+if(!m||!m.alive||m.spawnT>0||m.falling||m.fallT>0)return"gone"
+if(m.boss||m.arch.bossBody||(m.mass||1)>=99)return"boss"
+if((m.mass||1)>(o.mass||2.5))return"heavy"
+if(m.untargetable)return"under"
+if(a&&a.rank>=S.rank&&a.by!==by)return"taken"
+return S.wear&&!S.wear[m.build]?"body":""}function holdFoe(m,by,o={}){if(holdNot(m,by,o))return null
+const a=foeAct(m,Object.assign({},o,{name:o.act||"held",by:by,act:undefined,mass:undefined}))
+if(!a)return null
+m.vx=m.vy=m.vz=0
+m.air=false
+m.kbT=0
+foeTold("seized",{m:m,by:by})
+return a}function letGoFoe(m,o={}){return!!m.act&&m.act.rank<7&&foeFreed(m,o)}function foeFreed(m,o={}){const a=m.act
+if(!a||!a.by)return false
+const by=a.by,why=o.why||"let go"
+endFoeAct(m,why)
+if(!m.alive||m.act)return true
+if(!o.drop)foeOnFloor(m,by)
+else if(foeOverPit(m))m.kbT=Math.max(m.kbT,.1)
+m.vx=o.vx||0
+m.vy=o.vy||0
+m.vz=o.vz||0
+m.air=!m.canFly&&(m.z>0||m.vz>0)
+if(!m.air&&!m.canFly)m.z=0
+m.stunT=Math.max(m.stunT,o.stun===undefined?.3:o.stun)
+foeTold("freed",{m:m,by:by,why:why})
+return true}function foeOnFloor(m,by){const M=ED.L&&ED.L.map
+if(!M)return
+const T=M.T||16,ok=(x,y)=>M.walkable(Math.floor(x/T),Math.floor(y/T)),put=(x,y)=>{m.x=x
+m.y=y}
+if(ok(m.x,m.y))return
+const R0=(by.r||5)+m.r+2
+for(const da of[0,.8,-.8,1.6,-1.6,2.4,-2.4,Math.PI]){const x=by.x+Math.cos((by.facing||0)+da)*R0,y=by.y+Math.sin((by.facing||0)+da)*R0
+if(ok(x,y))return put(x,y)}if(ok(by.x,by.y))return put(by.x,by.y)
+let bd=Infinity,at=null
+const cx=Math.floor(m.x/T),cy=Math.floor(m.y/T)
+for(let j=-8;j<=8;j++)for(let i=-8;i<=8;i++)if(M.walkable(cx+i,cy+j)){const x=(cx+i+.5)*T,y=(cy+j+.5)*T,d=d2(x,y,m.x,m.y)
+if(d<bd){bd=d
+at=[x,y]}}if(at)put(at[0],at[1])}function foesInHands(L0,dt){for(const m of L0){const a=m.act
+if(!a||!a.placed||!m.alive)continue
+const at=a.at||a.spec.at,p=at&&a.by?at(m,a.by,a):null
+if(p){m.x=p[0]
+m.y=p[1]
+m.z=p[2]
+if(p[3]!==undefined)m.facing=p[3]}m.vx=m.vy=m.vz=0
+m.traction=m.speedK=undefined
+m.drift=null
+animFoe(m,dt*foeClock(m))}}function foeInHands(m,by,a){const u=clamp(a.u,0,1),f=by.facing||0,c=Math.cos(f),s=Math.sin(f),S=m.rig&&m.rig.o.size||m.scale||1,rig=by.rig&&by.rig.hand&&(by.team==="hero"||!OPT.lod||isVisible(by))?by.rig:null
+const L1=rig?rig.hand("L"):null,R1=rig?rig.hand("R"):null,x=rig?(L1[0]+R1[0])/2:by.x+c*(by.r+3)*(1-u),y=rig?(L1[1]+R1[1])/2:by.y+s*(by.r+3)*(1-u),z=rig?(L1[2]+R1[2])/2:foeTop(by)*(.55+.55*u)
+const lies=m.build==="rig",out=(1-u)*m.r*.6,back=lies?2.2*S*u:0
+return[x+c*out-s*back,y+s*out+c*back,lerp(by.z||0,z+(lies?1:-1),u),lies?E.lerpAng(f+Math.PI,f+Math.PI/2,u):f+Math.PI]}def("foeActs","held",{rank:6,noMind:true,noPush:true,noFall:true,noFlinch:true,noTarget:true,placed:true,at:foeInHands,wear:{rig:(m,u)=>({down:u,hurt:true,expr:"wince"}),blob:()=>({squash:.2,squint:true}),crawler:(m,u)=>({curl:.8*u,fang:1,hurt:1}),eye:()=>({charge:0})}})
+const FOE_FLING={wall:{own:1.4,life:.12,stun:.9,keep:-.25},thing:{own:.6,stun:.5,hit:.9,kb:60,keep:-.2},foe:{own:.3,hit:.9,kb:215,up:85,daze:.5,most:3,keep:.72,heavy:-.25},floor:{own:1.4,life:.12,stun:.6,round:20,hit:.8,kb:150,up:60,keep:.25},hero:{hit:1.2,kb:220,keep:.4}}
+function flingFoe(m,o={}){const by=o.by||m.act&&m.act.by||foeCredit(m),had=!!m.act&&!!m.act.by&&m.act.by===by
+if(had)endFoeAct(m,"flung")
+if(had&&ED.L&&ED.L.map&&foeWall(m.x,m.y,m.z||0)){m.x=by.x
+m.y=by.y}const up=o.up===undefined?60:o.up,g=520*TUNE.gravity,z=Math.max(m.z||0,.5),T=(up+Math.sqrt(up*up+2*g*z))/g
+const ang=o.to?Math.atan2(o.to[1]-m.y,o.to[0]-m.x):o.ang||0,speed=o.to?Math.hypot(o.to[0]-m.x,o.to[1]-m.y)/T:o.speed===undefined?240:o.speed
+const a=foeAct(m,Object.assign({},o,{name:o.act||"thrown",by:undefined,act:undefined,to:undefined,up:undefined,dur:T,thrower:by,hits:Object.assign({},FOE_FLING,o.hits),met:new Set([m,by]),left:0}))
+if(!a)return null
+m.vx=Math.cos(ang)*speed
+m.vy=Math.sin(ang)*speed
+m.vz=up
+m.z=z
+m.air=true
+m.kbT=T
+m.flungBy=by
+foeTold("hurled",{m:m,by:by,ang:ang,speed:speed})
+return a}const flungHit=(by,k)=>{const h=heroOf(by)
+return h?heroHit(h,k,{el:"phys",tags:["aoe"]}).amount:(by&&by.dmg||20)*k}
+const FOE_ROCK=24
+const foeWall=(x,y,z)=>{const h=ED.L.map.heightAt(x,y)
+return(h>z+4||h>FOE_ROCK)&&h<1e6}
+function foeFallsOn(m,dt){const L0=ED.L,vz=m.vz-520*TUNE.gravity*dt,z=m.z||0
+if(!L0||!L0.map||vz>=0)return null
+const x=m.x+m.vx*dt,y=m.y+m.vy*dt,h=L0.map.heightAt(x,y)
+let U=h>0&&h<=FOE_ROCK?{top:h,who:null}:null
+for(const t of L0.things||[])if(t.solid&&!t.dead&&!(U&&U.top>=thingTop(t))&&Math.hypot(t.x-x,t.y-y)<(t.r||5)+m.r/2)U={top:thingTop(t),who:t}
+return U&&z>=U.top-3&&z+vz*dt<U.top?U:null}function foeOffTop(m,U){const M=ED.L.map,W=U.who,sp=Math.hypot(m.vx,m.vy)||1,wx=m.vx/sp,wy=m.vy/sp
+let best=Infinity,ux=0,uy=0,far=0
+if((m.hops=(m.hops||0)+1)>5)return
+for(let k=0;k<16;k++){const c=Math.cos(k*Math.PI/8),s=Math.sin(k*Math.PI/8)
+for(let d=0;d<64;d+=2){const x=m.x+c*d,y=m.y+s*d
+if(M.heightAt(x+c*m.r,y+s*m.r)>U.top)break
+if(M.heightAt(x,y)>0||(W?Math.hypot(x-W.x,y-W.y)<(W.r||5)+m.r:M.heightAt(x-c*m.r,y-s*m.r)>0))continue
+if(d-4*(c*wx+s*wy)<best){best=d-4*(c*wx+s*wy)
+ux=c
+uy=s
+far=d}break}}if(best===Infinity)return
+const v=clamp(far/.18,40,150)
+m.vx=ux*v
+m.vy=uy*v
+m.vz=60
+m.z=U.top}function foeFlight(m,a,dt){const by=a.thrower,N=a.hits,sp=Math.hypot(m.vx,m.vy)
+if(!ED.L||!ED.L.map)return
+const ux=sp?m.vx/sp:0,uy=sp?m.vy/sp:0,ang=Math.atan2(uy,ux),z=m.z||0,d=m.r+2.5,own=(n,to)=>({src:by,amount:flungHit(by,n.own)+m.maxHp*(n.life||0),el:"phys",kb:0,stun:n.stun,ang:to,tags:["body"]})
+const wall=()=>{foeCrash(m,{into:"wall",by:by,shown:by,ang:ang,own:own(N.wall,ang+Math.PI),keep:N.wall.keep})
+if(m.act===a)endFoeAct(m,"wall")}
+const thing=t=>{a.met.add(t)
+foeCrash(m,{into:"thing",who:t,by:by,shown:by,ang:ang,own:own(N.thing,ang+Math.PI),hit:{src:by,amount:flungHit(by,N.thing.hit),el:"phys",kb:N.thing.kb,ang:ang,tags:["body"]},keep:N.thing.keep})
+if(m.act===a)endFoeAct(m,"thing")}
+const U=foeFallsOn(m,dt)
+if(U&&(U.who?N.thing&&!a.met.has(U.who):N.wall)){if(U.who)thing(U.who)
+else wall()
+return}if(sp<30)return
+if(N.wall&&foeWall(m.x+ux*d,m.y+uy*d,z)){wall()
+return}const t=N.thing&&foeThing(m,ux,uy)
+if(t&&!a.met.has(t)){thing(t)
+return}if(N.thing)eachThing(m.x,m.y,m.r,q=>{if(q.solid||a.met.has(q)||foeOver(m,q))return
+a.met.add(q)
+hitThing(q,bodyHit({src:by,amount:flungHit(by,N.thing.hit),el:"phys",kb:N.thing.kb,ang:ang}))})
+if(N.foe)eachEnemy("hero",m.x,m.y,m.r+2,u=>{const over=z-(u.z||0)
+if(m.act!==a||a.met.has(u)||a.left>=N.foe.most||over<-22||over>Math.max(22,foeTop(u)-(u.z||0)-6))return
+a.met.add(u)
+a.left++
+const to=E.lerpAng(ang,Math.atan2(u.y-m.y,u.x-m.x),.55)
+foeCrash(m,{into:"foe",who:u,by:by,shown:by,ang:ang,own:N.foe.own?own(N.foe,ang+Math.PI):null,hit:{src:by,amount:flungHit(by,N.foe.hit),el:"phys",kb:N.foe.kb,up:N.foe.up,stun:N.foe.daze,ang:to,tags:["body"]},keep:!(u.boss||(u.mass||1)>2.5*(m.mass||1))?N.foe.keep:N.foe.heavy===undefined?-.25:N.foe.heavy})})
+if(N.hero&&by&&by.team==="foe"&&m.act===a)AI.strike(h=>Math.hypot(h.x-m.x,h.y-m.y)<m.r+h.r+3&&z<(h.z||0)+(h.head||26),h=>foeCrash(m,{into:"hero",who:h,by:by,shown:by,ang:ang,hit:{src:by,amount:by.dmg*N.hero.hit,el:"phys",kb:N.hero.kb,ang:ang,knockdown:true},keep:N.hero.keep}),a.met)}function foeFlops(m,a){const by=a.thrower,n=a.hits.floor,ang=Math.atan2(m.vy,m.vx),first=!a.down
+a.down=true
+if(first&&n)foeCrash(m,{into:"floor",by:by,shown:by,ang:ang,keep:n.keep,own:{src:by,amount:flungHit(by,n.own)+m.maxHp*(n.life||0),el:"phys",kb:0,stun:n.stun,tags:["body"]},round:n.round?[n.round,u=>({src:by,amount:flungHit(by,n.hit),el:"phys",kb:n.kb,up:n.up,ang:Math.atan2(u.y-m.y,u.x-m.x),tags:["aoe","body"]})]:null})
+if(m.act===a&&!m.air)endFoeAct(m,"floor")}const foeLanded=(why,m)=>{if(why!=="fell"&&why!=="dead")m.flungBy=null}
+def("foeActs","thrown",{rank:4,noMind:true,noTarget:true,land:foeFlops,end:foeLanded,update(dt,m,a){if(!a.down){m.facing+=dt*(a.spin===undefined?11:a.spin)
+foeFlight(m,a,dt)}return m.air||m.z>0},wear:{rig:()=>({down:1,hurt:true,expr:"wince"}),blob:()=>({squash:.24,squint:true,flap:0}),crawler:()=>({curl:1,hurt:1}),eye:()=>({charge:0})}})
+def("foeActs","launched",{rank:4,noMind:true,over:true,end:foeLanded,update:()=>true,land(m){if(!m.air)endFoeAct(m,"floor")}})
+const FOE_TOPS={keg:14,nest:13,rime:22,pylon:32,MKB_lantern:31,MKB_altar:13,bst_cocoon:15,bosschest:12,bst_egg:8,vent:3,galevent:21,throne:50,crucible:13,anvil:15,cart:12,post:40,cog:26,skullpile:18,coffin:9}
+const thingTop=t=>t.top||FOE_TOPS[t.deco||t.kind]||t.deco&&t.h||16
+const foeOver=(m,t)=>(m.z||0)>=thingTop(t)
+function foeThing(m,ux,uy,ahead=3){const L0=ED.L,x=m.x+ux*(m.r+ahead),y=m.y+uy*(m.r+ahead)
+if(!L0||!L0.things)return null
+for(const t of L0.things)if(t.solid&&!t.dead&&!foeOver(m,t)&&Math.hypot(t.x-x,t.y-y)<(t.r||5)+1)return t
+return null}const bodyHit=q=>{q.tags=(q.tags||[]).concat("body")
+return q}
+function foeCrash(m,o){const a=o.ang===undefined?Math.atan2(m.vy,m.vx):o.ang,speed=o.speed===undefined?Math.hypot(m.vx,m.vy):o.speed,low=o.into==="floor",x=low?m.x:m.x+Math.cos(a)*m.r,y=low?m.y:m.y+Math.sin(a)*m.r,face=o.into==="wall"&&ED.L?ED.L.map.heightAt(m.x+Math.cos(a)*(m.r+3),m.y+Math.sin(a)*(m.r+3)):0
+const z=low?0:Math.min((m.z||0)+(m.head||20)*.4*(m.scale||1),face>6?face-3:Infinity)
+const get=q=>typeof q==="function"?q():q,own=()=>{const q=m.alive&&get(o.own)
+if(q)dealDamage(m,q)}
+if(o.into==="foe"||o.into==="hero"){const q=get(o.hit)
+if(q)dealDamage(o.who,q)
+own()}else{own()
+const q=o.who&&o.who.hittable&&get(o.hit)
+if(q)hitThing(o.who,bodyHit(q))}if(o.round)hitCircle("hero",m.x,m.y,o.round[0],u=>u===m?null:o.round[1](u))
+if(o.heroes)for(const h of ED.heroes)if(h.alive&&Math.hypot(h.x-m.x,h.y-m.y)<o.heroes[0])dealDamage(h,o.heroes[1](h))
+if(typeof o.look==="function")o.look(x,y,z)
+else foeCrashFx(o.look||o.into,x,y,z,o.shown||null)
+if(o.keep!==undefined){m.vx*=o.keep
+m.vy*=o.keep}foeTold("crashed",{m:m,by:o.by||null,into:o.into,who:o.who||null,x:x,y:y,ang:a,speed:speed})}const foeInWater=(x,y)=>{const M=ED.L&&ED.L.map,f=M&&M.floorTags?M.floorAt(x,y):null
+return f==="water"||f==="deep"}
+function foeCrashFx(look,x,y,z,shown=null){if(shown&&ED.net==="client"&&NET_making&&shown===netOwn())return
+if(look==="floor"&&foeInWater(x,y)){P.ring(x,y,3,30,MOV_WATER[0],.45)
+P.ring(x,y,2,18,MOV_WATER[1],.3)
+P.bits(x,y,2,16,MOV_WATER)
+shake(1.5)
+game.freeze(.03)
+sfx("bloop",{pitch:.7})
+sfx("thud",{vol:.3})
+return}if(look==="floor"){P.dust(x,y,0,12,{speed:70})
+P.ring(x,y,3,26,"#e8dcc8",.3)
+FX.scorch(x,y,8)
+shake(2.5)
+game.freeze(.03)
+sfx("thud",{vol:.55})
+return}if(look==="ice"){P.impact(x,y,z,10,"#ffffff")
+P.bits(x,y,z,10,["#dff8ff","#9fdfff","#ffffff"])
+P.dust(x,y,2,6,{speed:40})
+game.freeze(.05)
+shake(3)
+sfx("thud",{vol:.9})
+sfx("crack",{vol:.45})
+return}if(look==="foe"||look==="hero"){P.impact(x,y,z,6,"#ffe070")
+P.dust(x,y,4,6,{speed:40})
+game.freeze(.045)
+shake(2.2)
+sfx("skmBowl",{vol:.8})
+sfx("punch",{vol:.5})
+return}P.dust(x,y,Math.max(8,z-8),10,{speed:50})
+P.bits(x,y,Math.max(10,z-6),8,SKM_ROCK)
+P.impact(x,y,z,9,"#fff2c4")
+shake(3.5)
+game.freeze(.05)
+sfx("thud")
+sfx("crack",{vol:.6})}window.__edFoe={REG:{acts:REG.foeActs,wears:REG.foeWears},foeAct:foeAct,endFoeAct:endFoeAct,foeStops:foeStops,foeWears:foeWears,foeNear:foeNear,aimable:aimable,holdFoe:holdFoe,holdNot:holdNot,letGoFoe:letGoFoe,flingFoe:flingFoe,foeCrash:foeCrash,foeThing:foeThing,foeTop:foeTop,FOE_FLING:FOE_FLING,FOE_FLAGS:FOE_FLAGS,get exeStart(){return exeStart}}
+const MOVE_FIX={claw:{plane:"side",a0:1.5,a1:-1.2,reach:7,crouch:.5,lean:.45,hold:.45},slash:{a0:2.1,z0:1,twist:1.8,crouch:.4},hook:{a1:-1,reach:6.6,lunge:.8,lean:.1,twist:2.4,hold:.12},haymaker:{hold:.55},bash:{reach:6,hop:1.8,lean:.6,crouch:.5},overhead:{a0:2.4-TAU,a1:-1.25-TAU,twist:0}}
 function foeSpec(a,arch){const sp=new E.Attack(a.move,Object.assign({},MOVE_FIX[a.move]||{},a.over||{})).spec
 return Object.assign(sp,{wind:TUNE.windUp*Math.max(arch&&(arch.mass||1)>=2?.42:.36,sp.wind*(a.wind||2.2)),recover:sp.recover+(a.recover===undefined?.14:a.recover)})}const strikePt=(rig,spec)=>rig.o.weapon&&spec.blade!==0&&spec.hand!=="L"?rig.tip():rig.hand(spec.hand==="L"?"L":"R")
 function measureAttacks(arch){if(arch._measured||!arch.attacks)return
@@ -47078,7 +47327,7 @@ return null}measureAttacks(arch)
 const depth=o.level||ED.depth||1,R=o.rng||rnd,elite=o.elite||0,el=o.el||arch.el||"phys"
 const eK=(b,k)=>1+(b-1)*k
 const hpK=SCALE.foeHp(depth)*DIFF.foeHp*eK([1,2.6,4.2,1][elite],TUNE.eliteHp)*(o.hpMul||1)*partyK(TUNE.coopLife),dmgK=SCALE.foeDmg(depth)*eK([1,1.25,1.45,1][elite],TUNE.eliteDmg)*(o.dmgMul||1)
-const m={team:"foe",arch:arch,kind:id,name:arch.name,x:x,y:y,z:0,vx:0,vy:0,vz:0,r:arch.r||5,alive:true,spawnT:o.instant?0:.6,facing:R()*TAU,st:{},res:Object.assign({},arch.res||{}),armor:(arch.armor||0)*(1+depth*TUNE.foeArmorGrowth),head:arch.head||28,mass:arch.mass||1,level:depth,el:el,elite:elite,affixes:[],dmg:arch.dmg*dmgK,speed:(arch.speed||30)*(1+Math.min(TUNE.foeSpeedCap,depth*TUNE.foeSpeedGrowth))*(.9+R()*.2),xp:(arch.xp||10)*SCALE.foeXp(depth)*[1,3,6,25][elite],ai:{},atk:null,cool:R()*1.5,next:0,flash:0,ph:R()*TAU,tok:false,kbT:0,stunT:0,owed:0,rest:!(ED.foes.length&1),canFly:!!arch.flies,scale:o.scale||(elite===2?1.12:1)}
+const m={team:"foe",arch:arch,kind:id,name:arch.name,x:x,y:y,z:0,vx:0,vy:0,vz:0,r:arch.r||5,alive:true,spawnT:o.instant?0:.6,facing:R()*TAU,st:{},res:Object.assign({},arch.res||{}),armor:(arch.armor||0)*(1+depth*TUNE.foeArmorGrowth),head:arch.head||28,mass:arch.mass||1,level:depth,el:el,elite:elite,affixes:[],dmg:arch.dmg*dmgK,speed:(arch.speed||30)*(1+Math.min(TUNE.foeSpeedCap,depth*TUNE.foeSpeedGrowth))*(.9+R()*.2),xp:(arch.xp||10)*SCALE.foeXp(depth)*[1,3,6,25][elite],ai:{},atk:null,cool:R()*1.5,next:0,flash:0,ph:R()*TAU,tok:false,kbT:0,stunT:0,owed:0,rest:!(ED.foes.length&1),act:null,canFly:!!arch.flies,scale:o.scale||(elite===2?1.12:1)}
 m.maxHp=m.hp=Math.round(arch.hp*hpK)
 if(el!=="phys")m.res[el]=Math.max(m.res[el]||0,.4)
 m.pal=o.pal||foePalette(arch,R,depth,el)
@@ -47098,7 +47347,9 @@ if(!a||m.affixes.includes(id))return
 m.affixes.push(id)
 if(a.apply)a.apply(m)}function makeBody(m,o){const arch=m.arch,b=arch.body||"humanoid"
 if(typeof b==="function"){m.body=b(m,o)
-return}if(b==="humanoid"){const ro=Object.assign({},arch.rig||{},{colors:Object.assign({},arch.rig&&arch.rig.colors||{},m.pal),size:(arch.rig&&arch.rig.size||1)*m.scale})
+m.build=m.body.kind||"body"
+return}m.build=b==="humanoid"?"rig":b
+if(b==="humanoid"){const ro=Object.assign({},arch.rig||{},{colors:Object.assign({},arch.rig&&arch.rig.colors||{},m.pal),size:(arch.rig&&arch.rig.size||1)*m.scale})
 if(m.pal.eyeGlow)ro.eyeGlow=m.pal.eyeGlow
 if(arch.cape===true)ro.cape={len:5,width:4,seg:2.3}
 m.rig=new E.Humanoid(ro)
@@ -47109,16 +47360,18 @@ return}}function foeReact(hit){const m=this
 if(m.boss||m.elite){m.rimT=.08
 if((hit.crit||(hit.dmg||0)>m.maxHp*.03)&&game.time-(m.flashAt||-9)>.22){m.flashAt=game.time
 m.flash=hit.crit?.07:.05}}else m.flash=hit.crit?.09:.06
-const stag=m.boss?0:m.arch.stagger===false?0:1
+const a=m.act,stag=m.boss||m.arch.stagger===false||a&&a.noFlinch?0:1
 if(stag&&(hit.kb||0)>20){knock(m,hit.ang!==undefined?hit.ang:angTo(hit.src||m,m),hit.kb,hit.up||0)
 m.kbT=.25}if(stag&&!m.st.freeze){if((hit.kb||0)>20||hit.stun){if(game.time-(m.stagT0||-9)>1){m.stagT0=game.time
 m.stagN=0}if(m.stagN++<(m.elite?2:3)){m.stunT=Math.max(m.stunT||0,hit.kb>150?.3:.18)
 if(m.atk&&m.atk.phase==="wind"&&(hit.kb||0)>60){m.atk=null
 m.cool=.4}}}if(m.rig)m.rig.kick(2.5)
 else if(m.blob)m.blob.kick(5)
-else if(m.body&&m.body.kick)m.body.kick(3)}if(m.arch.react)m.arch.react(m,hit)
-for(const id of m.affixes){const a=REG.affixes[id]
-if(a&&a.onHurt)a.onHurt(m,hit)}}function foeDie(hit){const m=this
+else if(m.body&&m.body.kick)m.body.kick(3)}if(m.arch.react&&!(a&&a.noMind))m.arch.react(m,hit)
+if(a&&m.act===a){const f=a.struck||a.spec.struck
+if(f)f.call(a,hit,m,a)}for(const id of m.affixes){const A0=REG.affixes[id]
+if(A0&&A0.onHurt)A0.onHurt(m,hit)}}function foeDie(hit){const m=this
+endFoeAct(m,"dead")
 m.deadT=0
 m.atk=null
 if(hit&&hit.dmg>m.maxHp*.45&&!m.boss&&!m.canFly&&hit.ang!==undefined){const c=Math.cos(hit.ang),s=Math.sin(hit.ang),k=Math.min(150,90+hit.dmg/m.maxHp*25)/Math.sqrt(Math.max(1,m.mass||1)),along=m.vx*c+m.vy*s
@@ -47205,7 +47458,9 @@ AI.face(m,d>ring+3?Math.atan2(mv[1],mv[0]):toH+sway*.25,dt,5)
 if(d<ring+6&&m.cool<=-1.5*front&&AI.takeTurn(m)){m.atk=new E.Attack(at.spec)
 m.atk.start()}}}AI.move(m,mv,dt)}})
 const SLIME_G=480,HOP={vz:150,air:2*150/480},POUNCE={vz:85,air:2*85/480},SLIME_RING=34
-def("ai","pouncer",{update(m,dt){const h=AI.target(m),a=m.ai
+def("ai","pouncer",{stops(m){const a=m.ai
+if(a.state){a.state="idle"
+a.t=.6}},update(m,dt){const h=AI.target(m),a=m.ai
 let dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1
 if(!a.state){a.state="idle"
 a.t=Math.random()}const awake=AI.aware(m,130)
@@ -47244,7 +47499,8 @@ m.vy*=-.7
 m.vz=Math.max(m.vz,90)}a.flap=approach(a.flap||0,m.z>0?1:0,dt*5)
 const low=a.state==="crouch"||a.state==="wind"
 m.blobState={squash:a.state==="wind"?-.42:low?-.32:m.z>0?clamp(m.vz/600,-.2,.28):0,look:[dx,dy],squint:low,flap:a.flap}}})
-def("ai","orb",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,sh=m.arch.shot||{}
+def("ai","orb",{stops(m){m.ai.charge=0
+m.ai.low=true},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,sh=m.arch.shot||{}
 a.t=(a.t||Math.random()*9)+dt
 if(a.orbit===undefined){a.orbit=Math.random()<.5?1:-1
 a.fire=1+Math.random()*2}let ax=0,ay=0
@@ -47256,7 +47512,9 @@ ax=dx/d*want*60+-dy/d*a.orbit*34
 ay=dy/d*want*60+dx/d*a.orbit*34}}const k=statusSpeed(m)*m.speed/30
 m.vx+=(ax*k-m.vx*1.6)*dt
 m.vy+=(ay*k-m.vy*1.6)*dt
-m.z=(m.arch.hover||20)+Math.sin(a.t*2)*3
+const hov=(m.arch.hover||20)+Math.sin(a.t*2)*3
+if(a.low){m.z=approach(m.z,hov,60*dt)
+a.low=m.z!==hov}else m.z=hov
 if(m.ai.aware&&h.alive&&m.stunT<=0&&d<180&&statusSpeed(m)>0&&(see||a.charge>0)){if(a.charge>0){a.charge-=dt
 if(a.charge<=0){const n=sh.n||1
 for(let i=0;i<n;i++){const an=Math.atan2(dy,dx)+(n>1?(i/(n-1)-.5)*(sh.spread||.5):0)
@@ -47271,6 +47529,7 @@ GRID.build(list)
 AI.tokens=0
 for(const m of list)if(m.atk||m.tok||m.ai&&m.ai.state==="wind")AI.tokens++
 const dt0=dt
+let held=false
 for(const m of list){const tk=m.timeK===undefined?1:m.timeK
 dt=dt0*foeClock(m)
 SPL.at=m
@@ -47281,27 +47540,21 @@ m.kbT-=dt
 if(m.spawnT>0){m.spawnT-=dt
 continue}tickStatus(m,dt0*tk)
 if(!m.alive)continue
-if(m.air||m.z>0&&!m.canFly&&m.arch.ai!=="pouncer"&&!(m.boss&&m.pat)&&!m.leaping){m.vz-=520*TUNE.gravity*dt
-m.z+=m.vz*dt
-m.x+=m.vx*dt
-m.y+=m.vy*dt
-if(m.z<=0){m.z=0
-m.air=false
-if(m.vz<-140){m.vz=-m.vz*.25
-m.air=true}else m.vz=0
-P.dust(m.x,m.y,0,5)
-if(m.rig)m.rig.kick(-4)
-m.stunT=Math.max(m.stunT,.35)}collideUnit(m)
-animFoe(m,dt)
-continue}if(!m.canFly&&m.z<=0&&!m.air&&!m.boss&&ED.L&&ED.L.map.floorTags&&ED.L.map.floorAt(m.x,m.y)==="pit"&&!(ED.L.mechs||[]).includes("chasm")){m.fallT=(m.fallT||0)+dt
+if(m.act){if(m.boss&&m.act.noMind&&!m.dormant)bossPhase(m)
+if(m.act)foeActStep(m,dt)
+if(!m.alive)continue}const a=m.act,still=!!a&&a.noMind
+if(a&&a.placed){held=true
+continue}if(!(a&&a.noFall)&&(m.air||m.z>0&&(still||!m.canFly&&m.arch.ai!=="pouncer")&&!(m.boss&&m.pat)&&!m.leaping)){foeFlies(m,dt)
+continue}if(foeOverPit(m)&&m.z<=0&&!m.air&&!(a&&a.noFall)&&!(ED.L.mechs||[]).includes("chasm")){if(m.act)endFoeAct(m,"fell")
+m.fallT=(m.fallT||0)+dt
 m.z=-m.fallT*m.fallT*260
 m.fade=clamp(1-m.fallT*2,0,1)
 m.vx*=.9
 m.vy*=.9
 if(m.fallT>.5){m.noLoot=false
-killUnit(m,{src:m.hitBy&&m.hitBy.team==="hero"?m.hitBy:ED.hero,amount:m.hp,el:"phys",tags:["fall"]})
+killUnit(m,{src:foeCredit(m),amount:m.hp,el:"phys",tags:["fall"]})
 m.gone=true}continue}const frozen=m.st.freeze||m.st.stun
-if(!frozen){if(m.st.fear){const h=AI.target(m),a=Math.atan2(m.y-h.y,m.x-h.x)
+if(still){if(m.boss&&m.arch.update)m.arch.update(m,dt)}else if(!frozen){if(m.st.fear){const h=AI.target(m),a=Math.atan2(m.y-h.y,m.x-h.x)
 AI.move(m,[Math.cos(a),Math.sin(a)],dt,.8)
 AI.face(m,a,dt,8)}else{const ai=typeof m.arch.ai==="function"?{update:m.arch.ai}:REG.ai[m.arch.ai||"melee"]
 if(ai)ai.update(m,dt)}if(m.arch.update)m.arch.update(m,dt)
@@ -47315,29 +47568,58 @@ m.y+=m.drift[1]*dt}m.traction=undefined
 m.speedK=undefined
 m.drift=null
 collideUnit(m)
-for(const h of ED.heroes)if(h.alive){const R=m.atk&&m.atk.phase!=="wind"&&m.atk.spec?Math.max(m.r+h.r-1,6):m.r+h.r+2
+if(!(a&&a.noPush))for(const h of ED.heroes)if(h.alive){const R=m.atk&&m.atk.phase!=="wind"&&m.atk.spec?Math.max(m.r+h.r-1,6):m.r+h.r+2
 const dx=m.x-h.x,dy=m.y-h.y
 if(dx>=R||dx<=-R||dy>=R||dy<=-R)continue
 const dd=Math.sqrt(dx*dx+dy*dy)
-if(dd<R&&dd>.01&&!m.canFly){m.x=h.x+dx/dd*R
-m.y=h.y+dy/dd*R}}animFoe(m,dt)}separate(list,dt0)}const foeClock=u=>u&&u.team==="foe"?(u.timeK===undefined?1:u.timeK)*DIFF.foeSpeed:1
-function animFoe(m,dt){if(m.st.freeze)return
-const vis=!OPT.lod||isVisible(m)
-if(m.rig){if(!vis)return
+if(!(dd<R&&dd>.01)||m.canFly)continue
+if((h.z||0)>=Math.max(foeTop(m)-5,6)){m.easeT=game.time+.12
+continue}const k=m.easeT>game.time?Math.min(R,dd+240*dt0):R
+m.x=h.x+dx/dd*k
+m.y=h.y+dy/dd*k}animFoe(m,dt)}if(held)foesInHands(list,dt0)
+separate(list,dt0)}const foeOverVoid=m=>!!ED.L&&!!ED.L.map.floorTags&&ED.L.map.floorAt(m.x,m.y)==="pit",foeOverPit=m=>!m.canFly&&!m.boss&&foeOverVoid(m)
+function foeFlies(m,dt){const on=foeFallsOn(m,dt),M=ED.L&&ED.L.map
+m.vz-=520*TUNE.gravity*dt
+m.z+=m.vz*dt
+m.x+=m.vx*dt
+m.y+=m.vy*dt
+if(M){m.x=clamp(m.x,1,M.w*M.T-1)
+m.y=clamp(m.y,1,M.h*M.T-1)}if(on)foeOffTop(m,on)
+if(m.z<=0)foeLands(m)
+collideUnit(m)
+animFoe(m,dt)}function foeLands(m){const a=m.act,v=m.vz,land=a&&(a.land||a.spec.land)
+m.z=0
+m.air=false
+m.vz=0
+m.easeT=game.time+.12
+m.hops=0
+if(foeOverPit(m)){m.kbT=Math.max(m.kbT,.05)
+if(a)endFoeAct(m,"fell")
+return}if(a&&m.canFly&&foeOverVoid(m)){endFoeAct(m,"flew")
+return}if(v<-140){m.vz=-v*.25
+m.air=true}if(foeInWater(m.x,m.y))P.ring(m.x,m.y,2,12,MOV_WATER[0],.35)
+else P.dust(m.x,m.y,0,5)
+if(m.rig)m.rig.kick(-4)
+m.stunT=Math.max(m.stunT,.35)
+if(land)land.call(a,m,a)}const foeClock=u=>u&&u.team==="foe"?(u.timeK===undefined?1:u.timeK)*DIFF.foeSpeed:1
+function animFoe(m,dt){const vis=!OPT.lod||isVisible(m)
+if(m.st.freeze){if(m.act&&m.rig&&vis){const w=foeWears(m)
+m.rig.downW=approach(m.rig.downW||0,w.down||0,dt*6)
+m.rig.update(0,w)}return}if(m.rig){if(!vis)return
+const a=m.act,calm=!m.boss&&!m.air&&!m.atk&&!m.sp&&(a?a.rank<4:!(m.stunT>0))
 dt+=m.owed||0
 m.owed=0
-if(!m.atk&&!m.sp&&!m.air&&!m.boss&&!(m.stunT>0)&&(m.rest=!m.rest)){m.owed=dt
-return}const pommel=!!(m.atk&&m.atk.spec.blade===0&&m.rig.o.weapon)
-m.rig.update(dt*(m.st.chill?.75:1),Object.assign({x:m.x,y:m.y,z:m.z,vx:m.vx,vy:m.vy,facing:m.facing,hurt:m.stunT>0||m.air,air:m.air,attack:m.atk&&m.atk.state,stance:m.arch.stance,point:pommel,aim:1.2,expr:m.stunT>0?"wince":m.atk?"angry":null},m.rigState||{}))}else if(m.blob)m.blob.update(dt,m.blobState||{squash:m.air?.2:0,look:(h=>[h.x-m.x,h.y-m.y])(AI.target(m)),flap:1})
+if(calm&&(m.rest=!m.rest)){m.owed=dt
+return}m.rig.update(dt*(m.st.chill?.75:1),foeWears(m))}else if(m.blob)m.blob.update(dt,foeWears(m))
 else if(m.body&&m.body.update)m.body.update(dt,m)}const isVisible=m=>{if(SPL.on)return SPL_sees(m)
 const s=game.view.p(m.x,m.y,0),vx=s[0]-game.cam.x,vy=s[1]-game.cam.y
 return vx>-80&&vx<game.screen.W+80&&vy>-60&&vy<game.screen.H+140}
 function separate(list){const G=GRID
-for(const e of list){if(!e.alive||e.air)continue
+for(const e of list){if(!e.alive||e.air||e.act&&e.act.noPush)continue
 const cx=e.x/G.C|0,cy=e.y/G.C|0
 for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const a=G.m.get(G.key(cx+ox,cy+oy))
 if(!a)continue
-for(const b of a){if(b===e||b.air)continue
+for(const b of a){if(b===e||b.air||b.act&&b.act.noPush)continue
 const dx=e.x-b.x,dy=e.y-b.y,mm=e.r+b.r+2
 if(dx>=mm||dx<=-mm||dy>=mm||dy<=-mm)continue
 const d=Math.sqrt(dx*dx+dy*dy)
@@ -47407,7 +47689,8 @@ px.dot(g,ox+Math.cos(an)*6*k*zm,oy+Math.sin(an)*3*k*zm,e.light)}}function drawFo
 r.overlay(g=>{const names=[]
 for(const m of ED.foes){if(!m.alive||m.spawnT>0||m.boss||!m.elite&&m.hp>=m.maxHp)continue
 if(!r.visible(m.x,m.y,m.z,20,20,40))continue
-const[x,y]=r.w(m.x,m.y,m.z+(m.head||28)*(m.scale||1)+4),w=m.elite?26:16
+const hi=m.act&&m.rig?Math.max(m.z,m.rig.head()[2])+5:m.z+(m.head||28)*(m.scale||1)
+const[x,y]=r.w(m.x,m.y,hi+4),w=m.elite?26:16
 px.rect(g,x-w/2-1,y-1,w+2,4,"#0c0818")
 px.rect(g,x-w/2,y,w,2,"#3a1a26")
 px.rect(g,x-w/2,y,Math.max(0,Math.round(w*m.hp/m.maxHp)),2,m.elite===2?"#ffb040":m.elite?"#6a9aff":"#e0463c")
@@ -47655,7 +47938,8 @@ px.disc(g,t0[0],t0[1],1.1*zm,b.lt)
 px.dot(g,t1[0],t1[1],"#ffffff")}def("archetypes","bonethrower",{name:TX("monster.bonethrower.name"),tags:["undead","ranged"],themes:["crypt","ruins","ossuary","cavern","mine"],minDepth:2,weight:8,hp:22,dmg:9,speed:31,r:5,xp:12,head:28,rig:{build:"skeleton",weapon:null,outfit:"tunic",hat:{style:"band",color:"#8a2a24"},hunch:.25},palettes:[{bone:"#d8cfb4",cloth:"#5a2a24",belt:"#6a5038"},{bone:"#c8c0a4",cloth:"#2c3a2a",belt:"#5a4a34"},{bone:"#b4ab94",cloth:"#3a2a44",belt:"#4a3a2a"}],elKeys:["cloth"],ai:"thrower",onSpawn(m){m.drawExtra=(g,ox,oy,view)=>MON_quiver(g,m,ox,oy,view)}})
 const MON_CAST=MON_spec("cast",{reach:8,hold:.35},2.5)
 const MON_minions=m=>(m.MON_minions=(m.MON_minions||[]).filter(s=>s.alive)).length
-def("ai","cultist",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,toH=Math.atan2(dy,dx)
+def("ai","cultist",{stops(m){if(m.ai.rite){m.ai.rite=null
+m.ai.sumCd=3}},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,toH=Math.atan2(dy,dx)
 if(a.blinkCd===undefined){a.blinkCd=1.5
 a.sumCd=1.5+Math.random()*2.5}a.blinkCd-=dt
 a.sumCd-=dt
@@ -47944,14 +48228,14 @@ FX.telegraph({shape:"line",x:m.x,y:m.y,ang:m.facing,len:d+6,w:12,dur:m.atk.spec.
 def("archetypes","duelist",{name:TX("monster.duelist.name"),tags:["undead","melee","agile"],themes:["ruins","clockwork","sky","aqueduct","ossuary"],minDepth:6,weight:4,hp:34,dmg:12,speed:42,r:5,xp:22,head:32,stance:"ready",rig:{build:"heroic",weapon:"sword",bladeLen:12,outfit:"coat",hair:"ponytail",sleeves:"long",eyeGlow:"#8ae8ff",speedRef:70},palettes:[{skin:"#c8c8d4",hair:"#dcdcec",cloth:"#3a2a4a",coat:"#2a2038",pants:"#22202e",boot:"#1a1622",belt:"#c8a04a",trim:"#d8b060",metal:"#dce4f0",metalDk:"#7a8498",hilt:"#c8a04a"},{skin:"#bcc4cc",hair:"#2a2a3a",cloth:"#2a3a4a",coat:"#1e2a38",pants:"#1c2028",boot:"#14181e",belt:"#9ab0c8",trim:"#b8c8e0",metal:"#e4ecf4",metalDk:"#7a8a9a",hilt:"#8a9ab0"},{skin:"#d0c8cc",hair:"#f0f0f8",cloth:"#4a2224",coat:"#381a1c",pants:"#241a1c",boot:"#1a1214",belt:"#d8a040",trim:"#e8c070",metal:"#e8e0d8",metalDk:"#8a7a70",hilt:"#d8a040"}],elKeys:["coat","cloth"],ai:"duelist",draw:MON_draw,attacks:[{name:"backslash",move:"backslash",over:{a1:2.1,z1:-3},dmg:.9,kb:90,wind:3,chain:2.6},{name:"thrust",move:"thrust",over:{r1:11},dmg:1.2,kb:140,half:.6,extraReach:5,wind:2.8,chain:2.2,sound:"slash2"},{name:"riposte",move:"thrust",over:{r1:11,lunge:4.5,lean:.6,active:.16},dmg:1.3,kb:150,half:.7,wind:2,chain:1.6,leap:190,sound:"slash2",big:true},{name:"flyingkick",move:"flyingkick",over:{crouch:.8},dmg:1.1,kb:190,wind:4.5,leap:250,sound:"whoosh",hitSfx:"kick",big:true}],plans:[{seq:["backslash","thrust"],w:4},{seq:["thrust"],w:2},{seq:["backslash"],w:1},{seq:["backslash","backslash","thrust"],w:2,depth:9}],post(m,r){if(!m.alive)return
 if(m.sp&&m.sp.kind==="step")MON_ghost(m,r,"#8ae8ff",.035,.28)
 else if(m.atk&&m.atk.phase==="active"&&(m.atk.spec.kick||m.arch.attacks[m.next].leap))MON_ghost(m,r,"#8ae8ff",.04,.22)}})
-def("ai","monk",{update(m,dt){const a=m.ai
+def("ai","monk",{stops(m){m.MON_blockT=0},update(m,dt){const a=m.ai
 a.guard=Math.min(3,(a.guard===undefined?3:a.guard)+dt/1.6)
 m.MON_blockT=(m.MON_blockT||0)-dt
 m.rigState=m.MON_blockT>0&&!m.atk?{pose:"guard",expr:"angry"}:null
 if(Math.random()<dt*3)P.add({kind:"ember",x:m.x+(Math.random()-.5)*8,y:m.y+(Math.random()-.5)*8,z:8+Math.random()*18,vz:14,max:.9,color:Math.random()<.5?"#ff8a3a":"#8a8078"})
 MON_fight(m,dt,{turn:3.2})}})
 function MON_monkBlock(hit,amt){const m=this
-if(ED.mode==="gallery"||!m.alive||m.stunT>0||m.st.freeze||m.st.stun||m.atk&&m.atk.phase!=="wind"||m.MON_bl)return amt
+if(ED.mode==="gallery"||!m.alive||m.stunT>0||m.st.freeze||m.st.stun||m.act&&m.act.noMind||m.atk&&m.atk.phase!=="wind"||m.MON_bl)return amt
 if(MON_tag(hit,"dot","floor","area","aoe","blast","beam","chain")||!MON_front(m,hit,1.15))return amt
 const a=m.ai
 a.guard=(a.guard===undefined?3:a.guard)-((hit.kb||0)>=200?2:1)
@@ -47984,7 +48268,7 @@ m.rigState=guarding?{pose:"block"}:null
 MON_fight(m,dt,{turn:1.6,moveK:guarding?.85:1})}})
 function MON_shieldPt(m){const[x,y,z]=m.rig.hand("L")
 return[x+Math.cos(m.facing)*2,y+Math.sin(m.facing)*2,z]}function MON_shieldBlock(hit,amt){const m=this
-if(ED.mode==="gallery"||!m.alive||m.stunT>0||m.MON_brokeT>0||m.st.freeze||m.st.stun||m.atk&&m.atk.phase==="active")return amt
+if(ED.mode==="gallery"||!m.alive||m.stunT>0||m.MON_brokeT>0||m.st.freeze||m.st.stun||m.act&&m.act.noMind||m.atk&&m.atk.phase==="active")return amt
 if(MON_tag(hit,"dot","floor","area")||!MON_front(m,hit,1.25))return amt
 const[sx,sy,sz]=MON_shieldPt(m),back=m.facing
 if((hit.kb||0)>=200||MON_tag(hit,"blast")){m.MON_brokeT=.9
@@ -48057,7 +48341,11 @@ m.z=Math.min(best.hh-7,32)
 m.MON_roost=true
 m.MON_roostCell=best.c
 m.facing=best.a+Math.PI}const MON_cutWall=(map,c)=>!!(map.cutaway&&map.isFront&&map.isFront(c[0],c[1],game.view))
-def("ai","bat",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,k=statusSpeed(m)
+def("ai","bat",{stops(m){const a=m.ai
+m.MON_roost=false
+a.aware=true
+if(a.s!=="fly"||!(a.cd>1.2)){a.s="fly"
+a.cd=1.2}},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,k=statusSpeed(m)
 a.t=(a.t||Math.random()*9)+dt
 if(!a.s)a.s=m.MON_roost?"roost":"fly"
 if(a.s==="roost"){if(m.MON_roostCell&&ED.L&&MON_cutWall(ED.L.map,m.MON_roostCell)){a.s="fly"
@@ -48133,7 +48421,8 @@ if(b.squint)px.rect(g,X-1,Y,2,1,b.C.eye)
 else{px.rect(g,X-1,Y-1,2,2,b.C.eye)
 px.dot(g,X-1,Y-1,"#ffffff")}}},{emissive:foeGlowSeen(m.x,m.y,zz),bias:.05})},onSpawn(m,o){if(!o.MON_decoy&&o.roost!==false&&(o.roost||Math.random()<.5))MON_roost(m)
 if(!m.MON_roost)m.z=14}})
-def("ai","imp",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,k=statusSpeed(m)
+def("ai","imp",{stops(m){m.ai.cast=null
+m.ai.rest=.3},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,k=statusSpeed(m)
 a.t=(a.t||0)+dt
 a.blinkCd=(a.blinkCd===undefined?1.5:a.blinkCd)-dt
 m.cool-=dt
@@ -48200,7 +48489,8 @@ if(u>.5)px.dot(g,x-1,y-1,"#ffffff")},{emissive:foeGlowSeen(m.x,m.y,z),bias:.4})
 L.add(m.x,m.y,z,30+30*u,.9,{color:e.glow})}})
 const MON_BURST_R=42
 const MON_PUS=[[-.62,.32,.18],[.6,.36,.16],[.08,.64,.13],[-.3,-.64,.12],[.38,-.62,.11],[-.8,-.1,.09],[.82,-.04,.1]]
-def("ai","bloater",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1
+def("ai","bloater",{stops(m){m.ai.swell=undefined
+m.MON_swell=0},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1
 a.t=(a.t||0)+dt
 if(a.swell!==undefined){a.swell+=dt
 const u=a.swell/1.05
@@ -48508,15 +48798,16 @@ return!map.walkable(cx,cy)||["pit","deep","lava"].includes(map.floorAt(x,y))}
 function WDN_state(m){return m.ai.wd||(m.ai.wd={mind:new E.Suspicion({rise:1.6,decay:.25,forget:5}),a:{x:m.x,y:m.y},b:null,to:"b",wait:1+Math.random(),ring:0,rung:false,sweep:m.facing,st:0})}def("archetypes","warden",{name:TX("monster.warden.name"),tags:["undead","melee","sentry"],minDepth:3,weight:0,noPack:true,takedown:true,hp:34,dmg:8,speed:30,r:5,xp:24,head:31,stance:"ready",rig:{build:"heroic",weapon:"staff",outfit:"robe",hood:true,sleeves:"long",hunch:.12,eyeGlow:"#ffd060"},palettes:[{cloth:"#3e4436",skin:"#a8ae96",hair:"#2a2c26",pants:"#2c3028",boot:"#221e1a",belt:"#7a6440",staff:"#4a3420",orb:"#ffd36a"},{cloth:"#46363a",skin:"#b0a49a",hair:"#2a2224",pants:"#30262a",boot:"#221a1c",belt:"#8a6a40",staff:"#3e2c1c",orb:"#ffc860"},{cloth:"#343c48",skin:"#a0a8b0",hair:"#24262e",pants:"#282c36",boot:"#1c1e24",belt:"#6a6a7a",staff:"#46342a",orb:"#ffe08a"}],elKeys:["cloth"],ai:"warden",attacks:[{move:"overhead",dmg:1.2,kb:120},{move:"thrust",dmg:.9},{move:"slash",dmg:1}],onSpawn(m){WDN_state(m)
 m.drawExtra=(g,ox,oy,view)=>WDN_lantern(g,m,ox,oy,view)
 m.hear=(k,at)=>{const W=WDN_state(m)
-if(!W.rung)W.mind.hear(k,at)}},react(m,hit){const W=WDN_state(m),s=hit.src
-if(W.rung)return
-W.mind.level=Math.max(W.mind.level,W.mind.alert)
-if(s&&s.x!==undefined)W.mind.last={x:s.x,y:s.y,z:s.z||0}},onDie(m){const W=m.ai.wd
+if(!W.rung)W.mind.hear(k,at)}},react(m,hit){WDN_told(m,hit.src)},onDie(m){const W=m.ai.wd
 if(m.noLoot||W&&W.rung)return
 const d=m.level||ED.depth||1
 for(const h of lootHeroes()){dropLoot("item",m.x,m.y,{item:makeItem({ilvl:d+1,rarity:Math.max(1,rollRarity(d,rnd,(h&&h.stats.magicFind||0)+TUNE.rarityBoost,.25))})},h)
 for(let i=0;i<2;i++)dropLoot("gold",m.x,m.y,{n:Math.max(1,Math.round((5+rnd()*8)*TUNE.goldDrop*SCALE.gold(d)))},h)}notify(CAPS(TX("warden.tithe")),"#ffd36a",2)}})
-def("ai","warden",{update(m,dt){const W=WDN_state(m),h=AI.target(m),L0=ED.L
+function WDN_told(m,s){const W=WDN_state(m)
+if(W.rung)return
+W.mind.level=Math.max(W.mind.level,W.mind.alert)
+if(s&&s.x!==undefined)W.mind.last={x:s.x,y:s.y,z:s.z||0}}def("ai","warden",{stops(m,a){WDN_state(m).ring=0
+if(a&&a.rank>=4)WDN_told(m,heroOf(a.by||a.thrower)||AI.target(m))},update(m,dt){const W=WDN_state(m),h=AI.target(m),L0=ED.L
 m.rigState=null
 if(W.rung){REG.ai.melee.update(m,dt)
 return}if(m.ai.aware&&W.mind.level<W.mind.alert){W.mind.level=W.mind.alert
@@ -48585,7 +48876,7 @@ const W=m.ai.wd
 if(!r.visible(m.x,m.y,0,220,220,220))continue
 const[lx,ly,lz]=WDN_lamp(m)
 L.add(lx,ly,lz,84,1.05*(.93+.07*Math.sin(game.time*11+m.ph)),{color:"#ffc860",shadow:true})
-if(!W.rung&&!m.exeBy)r.sightCone(m,{map:L0.map,range:TUNE.wardenSight,fov:WDN_FOV,color:WDN_COLOR[W.mind.state],alpha:.36+.24*Math.min(1,W.mind.level)})}if(!UI_bare())for(const m of ED.foes){const W=m.ai&&m.ai.wd
+if(!W.rung&&!m.exeBy&&!(m.act&&m.act.noMind))r.sightCone(m,{map:L0.map,range:TUNE.wardenSight,fov:WDN_FOV,color:WDN_COLOR[W.mind.state],alpha:.36+.24*Math.min(1,W.mind.level)})}if(!UI_bare())for(const m of ED.foes){const W=m.ai&&m.ai.wd
 if(!W||!m.alive||!(W.ring>0||W.rung&&game.time-W.rungAt<4))continue
 viewR(r).marker(m.x,m.y,(m.z||0)+(m.head||31)*(m.scale||1)+6,{label:CAPS(TX(W.rung?"warden.alarm":"warden.ringing")),color:"#ff7a3a",font:UI_tv()?"normal":"tiny"})}})
 function WDN_beat(L0,x,y,R){let best=null,bd=0
@@ -48855,13 +49146,14 @@ for(const e of gl){const[x,y]=r.w(gx+e[0],gy+e[1],gz+e[2])
 if(e[3]>1.4)r.glowDisc(g,x,y,e[3]*3,col,.3)
 px.disc(g,x,y,e[3],col)
 if(e[3]>.8)px.dot(g,x-.5,y-.6,"#ffffff")}},{emissive:foeGlowSeen(m.x,m.y,(m.z||0)+(m.bstLift||0)+4),bias:.02})}for(const id of m.affixes){const a=REG.affixes[id]
-if(a&&a.draw&&m.alive)a.draw(m,r)}if(m.glow&&m.alive)L.add(m.x,m.y,m.z+10,m.glow[1]||50,.7,{color:m.glow[0]})}function BST_crawlerBody(opts){return m=>{const pal=m.pal||{},rig=new BST_Crawler(Object.assign({},opts,{size:(opts.size||1)*(m.scale||1),colors:Object.assign({},pal,pal.eyeGlow?{eye:pal.eyeGlow}:{})}))
+if(a&&a.draw&&m.alive)a.draw(m,r)}if(m.glow&&m.alive)L.add(m.x,m.y,m.z+10,m.glow[1]||50,.7,{color:m.glow[0]})}const BST_bare={crawler:(m,still)=>{const p=m.bp||(m.bp={})
+p.hurt=m.alive&&(m.stunT>0||m.kbT>0)?1:0
+return still?{hurt:p.hurt}:p},worm:m=>({hz:m.hz,jaw:m.bstJaw||0,sway:m.bstSway||null,writhe:m.bstWrithe||0}),eye:m=>({look:m.bstLook,charge:m.bstCharge||0})}
+function BST_crawlerBody(opts){return m=>{const pal=m.pal||{},rig=new BST_Crawler(Object.assign({},opts,{size:(opts.size||1)*(m.scale||1),colors:Object.assign({},pal,pal.eyeGlow?{eye:pal.eyeGlow}:{})}))
 m.bp=m.bp||{}
 const st={x:m.x,y:m.y,facing:m.facing,pose:m.bp}
 rig.update(0,st)
-return{rig:rig,big:!!opts.big,shadow:opts.shadow,kick(v){rig.kick(v)},update(dt,m2){const p=m2.bp||(m2.bp={})
-p.hurt=m2.alive&&(m2.stunT>0||m2.kbT>0)?1:0
-st.x=m2.x
+return{rig:rig,kind:"crawler",bare:BST_bare.crawler,big:!!opts.big,shadow:opts.shadow,kick(v){rig.kick(v)},update(dt,m2){st.x=m2.x
 st.y=m2.y
 st.z=m2.z
 st.lift=m2.bstLift||0
@@ -48869,7 +49161,7 @@ st.vx=m2.vx
 st.vy=m2.vy
 st.facing=m2.facing
 st.dead=m2.alive?undefined:m2.deadT
-st.pose=p
+st.pose=foeWears(m2)
 rig.update(dt,st)},draw(g,ox,oy,view){rig.draw(g,ox,oy,view)}}}}function BST_webWalk(m){if(m.speedK!==undefined&&ED.L&&ED.L.map&&ED.L.map.floorAt(m.x,m.y)==="web")m.speedK/=.45}function BST_skitterIdle(m,dt,k=.5){const a=m.ai
 a.wt=(a.wt||0)-dt
 if(a.wt<=0){a.moving=!a.moving
@@ -48954,7 +49246,12 @@ m.tok=false
 m.cool=.9+Math.random()}}else{AI.move(m,[-dx/d,-dy/d],dt,.55)
 AI.face(m,toH,dt,8)
 if(a.t<=0){a.state="roam"
-a.side=Math.random()<.5?1:-1}}}const BST_CRAWLER_PALS=[{base:"#4a3a4e",leg:"#3e3242",belly:"#2a2230",mark:"#d8a840",eye:"#ff5a3a",fang:"#e0d0b8",joint:"#7a6a7e"},{base:"#2e2632",leg:"#28222c",belly:"#1e1a22",mark:"#d8303a",eye:"#ff4a4a",fang:"#e8d8c0",joint:"#5a4a5e"},{base:"#8a7e6a",leg:"#6e6454",belly:"#5a5040",mark:"#4a3a2a",eye:"#8affc8",fang:"#f0e8d8",joint:"#a89c86"},{base:"#5a4a2a",leg:"#4a3c22",belly:"#3a2e1a",mark:"#9ae05a",eye:"#d8ff6a",fang:"#e0d8b8",joint:"#7a6a42"}]
+a.side=Math.random()<.5?1:-1}}}BST_crawlerAI.stops=m=>{const a=m.ai
+m.bstPounce=false
+if(a.state&&a.state!=="roam"){a.state="recover"
+a.t=.5
+m.cool=Math.max(m.cool,.9)}}
+const BST_CRAWLER_PALS=[{base:"#4a3a4e",leg:"#3e3242",belly:"#2a2230",mark:"#d8a840",eye:"#ff5a3a",fang:"#e0d0b8",joint:"#7a6a7e"},{base:"#2e2632",leg:"#28222c",belly:"#1e1a22",mark:"#d8303a",eye:"#ff4a4a",fang:"#e8d8c0",joint:"#5a4a5e"},{base:"#8a7e6a",leg:"#6e6454",belly:"#5a5040",mark:"#4a3a2a",eye:"#8affc8",fang:"#f0e8d8",joint:"#a89c86"},{base:"#5a4a2a",leg:"#4a3c22",belly:"#3a2e1a",mark:"#9ae05a",eye:"#d8ff6a",fang:"#e0d8b8",joint:"#7a6a42"}]
 def("archetypes","crawler",{name:TX("monster.crawler.name"),tags:["beast","spider","melee"],themes:["fungal","cavern","abyss","mine","ruins"],minDepth:4,weight:11,hp:15,dmg:7,speed:58,r:4.5,xp:8,head:13,mass:.8,el:"phys",ring:36,pounceDmg:1.4,body:BST_crawlerBody({pattern:"chevron"}),palettes:BST_CRAWLER_PALS,elKeys:["mark","eye"],ai:BST_crawlerAI,corpseT:2.4,onSpawn(m){m.body.rig.o.pattern=rnd.pick(["chevron","chevron","hourglass","spots","bands"])},draw:(m,r,a)=>BST_drawBeast(m,r,a),onDie(m){BST_ichor(m)}})
 function BST_repaint(map,cells){if(!map||!map.floors||!cells.length)return
 const view=game.view,key=view.id+":"+view.yawDeg+":"+view.pitchDeg+":"+view.scale,f=map.floors[key]
@@ -49182,7 +49479,12 @@ AI.move(m,a.go?[mv[0]/ml,mv[1]/ml]:[0,0],dt,.9)
 AI.face(m,a.go&&want!==0?Math.atan2(mv[1],mv[0]):toH,dt,8)
 if((a.fire-=dt)<=0&&d<170&&ED.L.map.los(m.x,m.y,h.x,h.y)&&AI.takeTurn(m)){a.spit=.6
 m.tok=true
-sfx("bst_hiss",{vol:.3,pitch:1.1})}}def("archetypes","webspinner",{name:TX("monster.webspinner.name"),tags:["beast","spider","ranged"],themes:["fungal","cavern","abyss","mine"],minDepth:6,weight:7,hp:20,dmg:8,speed:40,r:5,xp:11,head:15,mass:1,el:"phys",corpseT:2.4,body:BST_crawlerBody({pattern:"bands",abd:1.55,ceph:1,long:1.08,size:1.05}),elKeys:["mark","eye"],palettes:[{base:"#c8c0cc",leg:"#9a92a4",belly:"#6a6276",mark:"#4a3a5a",eye:"#ff6a8a",fang:"#f0e8e0",joint:"#e0d8e8"},{base:"#d8b840",leg:"#3a3230",belly:"#2a2420",mark:"#2a2226",eye:"#ff5a3a",fang:"#f0e0c0",joint:"#6a5a48"},{base:"#8aa8b8",leg:"#5a6a78",belly:"#3a4452",mark:"#e8f0f8",eye:"#8affe0",fang:"#e8f0f0",joint:"#b8c8d8"}],ai:BST_spinnerAI,draw:(m,r,a)=>BST_drawBeast(m,r,a),onDie(m){BST_ichor(m,"#c8d870")
+sfx("bst_hiss",{vol:.3,pitch:1.1})}}BST_spinnerAI.stops=m=>{const a=m.ai
+a.spit=0
+a.state=null
+a.bit=false
+if(a.fire!==undefined)a.fire=Math.max(a.fire,1.2)}
+def("archetypes","webspinner",{name:TX("monster.webspinner.name"),tags:["beast","spider","ranged"],themes:["fungal","cavern","abyss","mine"],minDepth:6,weight:7,hp:20,dmg:8,speed:40,r:5,xp:11,head:15,mass:1,el:"phys",corpseT:2.4,body:BST_crawlerBody({pattern:"bands",abd:1.55,ceph:1,long:1.08,size:1.05}),elKeys:["mark","eye"],palettes:[{base:"#c8c0cc",leg:"#9a92a4",belly:"#6a6276",mark:"#4a3a5a",eye:"#ff6a8a",fang:"#f0e8e0",joint:"#e0d8e8"},{base:"#d8b840",leg:"#3a3230",belly:"#2a2420",mark:"#2a2226",eye:"#ff5a3a",fang:"#f0e0c0",joint:"#6a5a48"},{base:"#8aa8b8",leg:"#5a6a78",belly:"#3a4452",mark:"#e8f0f8",eye:"#8affe0",fang:"#e8f0f0",joint:"#b8c8d8"}],ai:BST_spinnerAI,draw:(m,r,a)=>BST_drawBeast(m,r,a),onDie(m){BST_ichor(m,"#c8d870")
 BST_webPatch(m.x,m.y,7)}})
 function BST_broodAI(m,dt){const h=AI.target(m),a=m.ai,p=m.bp||(m.bp={})
 BST_webWalk(m)
@@ -49445,13 +49747,14 @@ function BST_serpentBody(opts){return m=>{const pal=m.pal||{},rig=new BST_Serpen
 if(m.hz===undefined)m.hz=-rig.o.headR*rig.o.size*2
 rig.reset(m.x,m.y,m.hz,m.facing,"column")
 const st={x:m.x,y:m.y,z:m.hz,jaw:0}
-return{rig:rig,noShadow:true,drawWith:(m2,r,a,tint)=>rig.draw(r,m2,a,tint),kick(v){rig.kick(v*.8)},update(dt,m2){st.x=m2.x
+return{rig:rig,kind:"worm",bare:BST_bare.worm,noShadow:true,drawWith:(m2,r,a,tint)=>rig.draw(r,m2,a,tint),kick(v){rig.kick(v*.8)},update(dt,m2){st.x=m2.x
 st.y=m2.y
 st.facing=m2.facing
-if(m2.alive){st.z=m2.hz
-st.jaw=m2.bstJaw||0
-st.sway=m2.bstSway||null
-st.writhe=m2.bstWrithe||0
+if(m2.alive){const w=foeWears(m2)
+st.z=w.hz
+st.jaw=w.jaw
+st.sway=w.sway
+st.writhe=w.writhe
 st.dead=false
 st.crumble=0}else{const k=(m2.arch.corpseT||2.4)/5.5,t=m2.deadT/k,R0=rig.o.headR*rig.o.size,H=R0*(m2.boss?4.6:3.2)
 if(st.dz0===undefined){st.dz0=m2.hz
@@ -49543,7 +49846,13 @@ AI.strike(q=>Math.hypot(q.x-m.x,q.y-m.y)<26&&(q===h||Math.abs(E.angDiff(toH,angT
 a.snapped=false
 FX.telegraph({shape:"arc",x:m.x,y:m.y,r:26,ang:toH,half:.5,dur:.25,owner:m})}if(a.t<=0&&!(a.snap>0)){a.state="dive"
 a.dir=toH+(Math.random()<.5?1:-1)*(1+Math.random())
-sfx("bst_hiss",{vol:.3,pitch:.8})}break}}}def("archetypes","burrower",{name:TX("monster.burrower.name"),tags:["beast","burrower","melee"],themes:["cavern","mine","ruins","frost","fungal","abyss"],minDepth:5,weight:6,hp:26,dmg:9,speed:52,r:4.5,xp:12,head:16,mass:1.2,el:"phys",corpseT:2.4,stagger:true,body:BST_serpentBody({n:10,gap:3,headR:4.1,bodyR:3.3,tailR:1.1,fins:3,horns:false}),palettes:[{base:"#a8844e",belly:"#f0d8a0",spine:"#f4e4bc",fin:"#c85a3a",eye:"#ffd040",dirt:"#5a4a3a"},{base:"#56688a",belly:"#c8d0d8",spine:"#e0e8f0",fin:"#3ab8b0",eye:"#8affe0",dirt:"#4a4448"},{base:"#b05c6c",belly:"#f0c0b0",spine:"#f8e4d4",fin:"#e8904a",eye:"#fff07a",dirt:"#5a4a3a"}],elKeys:["fin","eye"],ai:BST_burrowAI,draw:(m,r,a)=>BST_drawBeast(m,r,a),onDie(m){BST_ichor(m,"#c8a060",8)
+sfx("bst_hiss",{vol:.3,pitch:.8})}break}}}BST_burrowAI.stops=m=>{const a=m.ai
+if(a.state){a.state="up"
+a.t=1
+a.snap=0
+a.tel=null
+m.untargetable=false}}
+def("archetypes","burrower",{name:TX("monster.burrower.name"),tags:["beast","burrower","melee"],themes:["cavern","mine","ruins","frost","fungal","abyss"],minDepth:5,weight:6,hp:26,dmg:9,speed:52,r:4.5,xp:12,head:16,mass:1.2,el:"phys",corpseT:2.4,stagger:true,body:BST_serpentBody({n:10,gap:3,headR:4.1,bodyR:3.3,tailR:1.1,fins:3,horns:false}),palettes:[{base:"#a8844e",belly:"#f0d8a0",spine:"#f4e4bc",fin:"#c85a3a",eye:"#ffd040",dirt:"#5a4a3a"},{base:"#56688a",belly:"#c8d0d8",spine:"#e0e8f0",fin:"#3ab8b0",eye:"#8affe0",dirt:"#4a4448"},{base:"#b05c6c",belly:"#f0c0b0",spine:"#f8e4d4",fin:"#e8904a",eye:"#fff07a",dirt:"#5a4a3a"}],elKeys:["fin","eye"],ai:BST_burrowAI,draw:(m,r,a)=>BST_drawBeast(m,r,a),onDie(m){BST_ichor(m,"#c8a060",8)
 m.untargetable=false}})
 class BST_Eye{constructor(o={}){this.o=Object.assign({size:1,R:6,n:5,seg:2.5},o)
 const C=this.C=Object.assign({flesh:"#8a4a6a",iris:"#ffb03a",sclera:"#f0e2d4",vein:"#c84a5a",pupil:"#1a0a10",tendril:"#6a3a5a"},o.colors||{})
@@ -49643,11 +49952,12 @@ this._drawEye(g,Math.round(ox),Math.round(oy),r.view,ev,true)}}const BST_norm=v=
 return[v[0]/l,v[1]/l,v[2]/l]}
 function BST_eyeBody(opts){return m=>{const pal=m.pal||{},rig=new BST_Eye(Object.assign({},opts,{size:(opts.size||1)*(m.scale||1),colors:Object.assign({},pal,pal.eyeGlow?{iris:pal.eyeGlow}:{})}))
 const st={x:m.x,y:m.y,z:m.z}
-return{rig:rig,kick(v){rig.kick(v)},shadow:5.5,update(dt,m2){st.x=m2.x
+return{rig:rig,kind:"eye",bare:BST_bare.eye,kick(v){rig.kick(v)},shadow:5.5,update(dt,m2){const w=foeWears(m2)
+st.x=m2.x
 st.y=m2.y
 st.z=m2.z
-st.look=m2.bstLook
-st.charge=m2.bstCharge||0
+st.look=w.look
+st.charge=w.charge
 st.dead=!m2.alive
 rig.update(dt,st)
 if(!m2.alive&&m2.z<=.5&&!m2.bstSplat){m2.bstSplat=true
@@ -49695,7 +50005,13 @@ if(!(m.stunT>0)){m.vx+=(ax*k-m.vx*1.6)*dt
 m.vy+=(ay*k-m.vy*1.6)*dt}if(Math.random()<dt*.3)a.orbit*=-1
 if((a.fire-=dt)<=0&&d<165&&!(m.stunT>0)&&ED.L.map.los(m.x,m.y,h.x,h.y)&&AI.takeTurn(m)){a.charge=.001
 m.tok=true
-sfx("bst_charge",{vol:.5})}}def("archetypes","eye",{name:TX("monster.eye.name"),tags:["aberration","ranged","flying"],themes:["abyss","cavern","clockwork","crypt","ossuary","fungal"],minDepth:8,weight:6,hp:24,dmg:11,speed:30,r:5.5,xp:14,head:12,mass:.9,el:"fire",flies:true,hover:22,corpseT:2,stagger:true,body:BST_eyeBody({}),elKeys:["iris"],palettes:[{flesh:"#8a4a6a",iris:"#ffb03a",sclera:"#f0e2d4",vein:"#c84a5a",pupil:"#1a0a10",tendril:"#6a3a5a"},{flesh:"#4a5a80",iris:"#ff6a4a",sclera:"#e8ecf0",vein:"#8a5ac8",pupil:"#0a0a1a",tendril:"#3a4a6a"},{flesh:"#7a6446",iris:"#ffe05a",sclera:"#f4ecd8",vein:"#b84a3a",pupil:"#1a1008",tendril:"#5a4a32"}],ai:BST_eyeAI,onDie(m){sfx("bst_squelch",{vol:.5,pitch:.9})
+sfx("bst_charge",{vol:.5})}}BST_eyeAI.stops=m=>{const a=m.ai
+m.bstCharge=0
+if(a.beam){a.beam.dur=0
+a.beam=null
+a.fire=1.5}if(a.charge>0){a.charge=0
+a.fire=1.5}}
+def("archetypes","eye",{name:TX("monster.eye.name"),tags:["aberration","ranged","flying"],themes:["abyss","cavern","clockwork","crypt","ossuary","fungal"],minDepth:8,weight:6,hp:24,dmg:11,speed:30,r:5.5,xp:14,head:12,mass:.9,el:"fire",flies:true,hover:22,corpseT:2,stagger:true,body:BST_eyeBody({}),elKeys:["iris"],palettes:[{flesh:"#8a4a6a",iris:"#ffb03a",sclera:"#f0e2d4",vein:"#c84a5a",pupil:"#1a0a10",tendril:"#6a3a5a"},{flesh:"#4a5a80",iris:"#ff6a4a",sclera:"#e8ecf0",vein:"#8a5ac8",pupil:"#0a0a1a",tendril:"#3a4a6a"},{flesh:"#7a6446",iris:"#ffe05a",sclera:"#f4ecd8",vein:"#b84a3a",pupil:"#1a1008",tendril:"#5a4a32"}],ai:BST_eyeAI,onDie(m){sfx("bst_squelch",{vol:.5,pitch:.9})
 P.glints(m.x,m.y,m.z,6,"#ffb03a")},draw(m,r,a){BST_drawBeast(m,r,a)
 const f=m.alive&&m.ai.beam
 if(f&&f.t<f.warm){const u=f.t/f.warm,ln=f.reach||f.len,ca=Math.cos(f.ang),sa=Math.sin(f.ang)
@@ -49911,7 +50227,9 @@ if(m.hz===undefined)m.hz=-D
 const pat=m.pat,toH=h?angTo(m,h):m.facing
 m.bstSway=null
 m.bstWrithe=0
-if(m.dormant){m.hz=-D*1.8
+const had=!!m.act&&m.act.noMind
+if(had)m.bstJaw=approach(m.bstJaw||0,0,dt*4)
+else if(m.dormant){m.hz=-D*1.8
 m.vx=m.vy=0
 b.intro=-1
 if(Math.random()<dt*1.5){P.dust(m.x+(Math.random()-.5)*30,m.y+(Math.random()-.5)*30,0,2,{color:"#8a7a64"})}}else if(m.introT>0&&m.boss){if(b.intro<0){b.intro=0
@@ -49952,7 +50270,7 @@ m.vy=approach(m.vy,dir[1]*sp,300*dt)
 m.facing=E.approachAng(m.facing,Math.atan2(m.vy,m.vx),dt*5)
 if(Math.random()<dt*.4)b.orbit=-b.orbit}}const rise=dt>0?(m.hz-(b.lastHz===undefined?m.hz:b.lastHz))/dt:0
 b.lastHz=m.hz
-if(rise>60&&m.hz>-R0){const k=Math.sin(m.hz*.07+b.t)*75,x=-Math.sin(m.facing)*k,y=Math.cos(m.facing)*k
+if(rise>60&&m.hz>-R0&&!had){const k=Math.sin(m.hz*.07+b.t)*75,x=-Math.sin(m.facing)*k,y=Math.cos(m.facing)*k
 m.vx+=x
 m.vy+=y
 b.nudge=[x,y,m.vx,m.vy]}m.untargetable=m.hz<-R0*.5||!!m.dormant
@@ -50144,7 +50462,7 @@ for(let i=0;i<30;i++)P.add({kind:"dust",x:h.x+(Math.random()-.5)*220,y:h.y+(Math
 for(let i=0;i<n;i++){const a=Math.random()*TAU,d=i<2?Math.random()*10:25+Math.random()*95,[x,y]=BST_walkPt(h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,h.x,h.y)
 BST_rock({team:"foe",src:b,x:x,y:y,r:16,delay:.75+i*.11+Math.random()*.3,amount:b.dmg*1.3})}}return this.t<2.5}}}})
 function BST_cocoon(L0,x,y,R){return addThing(L0,{kind:"bst_cocoon",x:x,y:y,r:5,solid:true,hittable:true,hp:2,ph:R()*9,lean:(R()-.5)*.6,mapColor:"#d8d4e4",onHit(hit){if(this.dead)return
-this.hp-=hit.el==="fire"?2:1
+this.hp-=hit.el==="fire"||(hit.tags||[]).includes("body")?2:1
 this.shake=.25
 P.bits(this.x,this.y,8,4,["#f0eef8","#c8c4d8"])
 sfx("slash2",{vol:.4})
@@ -50265,16 +50583,10 @@ game.after(2.4,()=>{if(m.alive)notify(CAPS(TX("bosses.scars",{boss:m.name})),"#f
 shake(4)}bossMusic(m)
 BUS.emit("bossWake",{m:m})}function bossMusic(m){if(m.woke)return
 m.woke=true
-A.music(m.bossDef&&m.bossDef.music||"boss")}def("ai","boss",{update(m,dt){const B=m.bossDef,h=AI.target(m)
-if(!h||m.dormant){if(m.dormant){AI.move(m,[0,0],dt)
-m.rigState=m.pat&&m.pat.rig||m.rigState}return}bossMusic(m)
-if(m.introT>0){m.introT-=dt
-AI.face(m,angTo(m,h),dt,3)
-m.rigState={pose:m.introT>.8?"cheer":null,expr:"shout"}
-if(m.introT>1&&Math.random()<.2)shake(1)
-return}const phases=B.phases||[{at:1,patterns:m.patterns||["slam","charge"]}]
-const next=phases[m.phase+1]
-if(next&&m.hp/m.maxHp<=next.at){m.phase++
+A.music(m.bossDef&&m.bossDef.music||"boss")}function bossPhase(m){const B=m.bossDef||{},next=B.phases&&B.phases[m.phase+1]
+if(!next||m.hp/m.maxHp>next.at)return false
+endFoeAct(m,"phase")
+m.phase++
 m.pat=null
 m.patT=1
 m.introT=1.2
@@ -50284,7 +50596,16 @@ shake(5)
 P.ring(m.x,m.y,6,60,"#ff8a5a",.5)
 if(B.onPhase)B.onPhase(m,m.phase)
 notify(CAPS(TX("bosses.enraged",{boss:m.name})),"#ff8a5a",2)
-return}const ph=phases[m.phase]
+return true}def("ai","boss",{update(m,dt){const B=m.bossDef,h=AI.target(m)
+if(!h||m.dormant){if(m.dormant){AI.move(m,[0,0],dt)
+m.rigState=m.pat&&m.pat.rig||m.rigState}return}bossMusic(m)
+if(m.introT>0){m.introT-=dt
+AI.face(m,angTo(m,h),dt,3)
+m.rigState={pose:m.introT>.8?"cheer":null,expr:"shout"}
+if(m.introT>1&&Math.random()<.2)shake(1)
+return}const phases=B.phases||[{at:1,patterns:m.patterns||["slam","charge"]}]
+if(bossPhase(m))return
+const ph=phases[m.phase]
 if(B.update)B.update(m,dt)
 if(m.pat){const keep=m.pat.update(dt*statusSpeed(m)*TUNE.bossTempo)
 m.rigState=m.pat.rig||null
@@ -50340,22 +50661,27 @@ sfx("boom")
 FX.scorch(b.x,b.y,R*.7)}this.rig={pose:"crouch"}
 return t<1.6}}
 return P0}})
+const CHARGE_DAZE=1.4
 def("patterns","charge",{name:TX("pattern.charge.name"),role:"close",range:[50,260],start(b){const h=AI.target(b),ang=angTo(b,h),len=Math.min(220,Math.hypot(h.x-b.x,h.y-b.y)+60)
 FX.telegraph({shape:"line",x:b.x,y:b.y,ang:ang,len:len,w:20*(b.scale||1),dur:.8,owner:b})
 return{t:0,hit:new Set,rig:{},update(dt){this.t+=dt
 b.facing=ang
-if(this.t<.8){this.rig={pose:"crouch",expr:"angry"}
+if(this.crash){b.vx=b.vy=0
+b.stunT=Math.max(b.stunT,.1)
+return this.t<this.crash+CHARGE_DAZE}if(this.t<.8){this.rig={pose:"crouch",expr:"angry"}
 b.vx=b.vy=0
 return true}if(this.t<.8+len/320){b.vx=Math.cos(ang)*320
 b.vy=Math.sin(ang)*320
 this.rig={dash:true,expr:"shout"}
 if(Math.random()<.5)P.dust(b.x,b.y,0,2)
 AI.strike(q=>Math.hypot(q.x-b.x,q.y-b.y)<b.r+q.r+6,q=>dealDamage(q,{src:b,amount:b.dmg*1.4,el:b.el,kb:260,ang:ang,knockdown:true}),this.hit)
-if(ED.L.map.solidAt(b.x+Math.cos(ang)*(b.r+4),b.y+Math.sin(ang)*(b.r+4))){shake(5)
+if(ED.L.map.solidAt(b.x+Math.cos(ang)*(b.r+4),b.y+Math.sin(ang)*(b.r+4))){this.crash=this.t
+b.vx=b.vy=0
+this.rig={pose:"kneel",expr:"wince",bst:{hurt:1,crouch:.6}}
+shake(5)
 sfx("boom")
-b.stunT=1
 P.dust(b.x,b.y,10,10)
-return false}return true}b.vx*=.8
+P.text(b.x,b.y,40,CAPS(TX("beast.dazed")),"#fff2c4")}return true}b.vx*=.8
 b.vy*=.8
 this.rig={}
 return this.t<1.3+len/320}}}})
@@ -50790,7 +51116,9 @@ FX.bolt({team:"foe",src:m,x:m.x,y:m.y,z:(m.head||28)*.45,ang:m.bosTele?m.bosTele
 sfx("shoot",{vol:.2,pitch:.8})
 m.shotT=2.4+rnd()
 m.bosTele=null}m.rigState=charging?{pose:"cast",expr:"angry"}:null
-if(m.bosCloneT<=0||!m.bosCloneOf||!m.bosCloneOf.alive)BOS_cloneVanish(m)}function BOS_clonePop(m){elBurst(m.x,m.y,(m.head||28)*.5,m.el,12)
+if(m.bosCloneT<=0||!m.bosCloneOf||!m.bosCloneOf.alive)BOS_cloneVanish(m)}BOS_cloneAI.stops=m=>{m.bosTele=null
+m.shotT=Math.max(m.shotT,1.1)}
+function BOS_clonePop(m){elBurst(m.x,m.y,(m.head||28)*.5,m.el,12)
 P.smoke(m.x,m.y,8,5,{size:4,color:"#6a6078",dark:"#2a2436",light:"#9a90a8"})
 sfx("bos_blink",{vol:.6,pitch:1.4})
 m.gone=true}function BOS_cloneVanish(m){if(!m.alive)return
@@ -52133,7 +52461,7 @@ cxEffect("ground",{word:TX("item.cx.word.ground"),k:.28,dmg:"item.cx.damage.half
 elBurst(S.x,S.y,4,el,10)}})
 cxEffect("strikes",{word:TX("item.cx.word.strikes"),k:1,dmg:"item.cx.damage.each",say:(T,c)=>TX("item.cx.say.strikes."+c.el),fire(h,S,el,k){const hit=[],seen=new Set
 if(S.tgt&&S.tgt.alive){hit.push(S.tgt)
-seen.add(S.tgt)}eachEnemy("hero",S.x,S.y,90,m=>{if(hit.length<3&&!seen.has(m)){hit.push(m)
+seen.add(S.tgt)}eachAimed("hero",S.x,S.y,90,m=>{if(hit.length<3&&!seen.has(m)){hit.push(m)
 seen.add(m)}})
 if(!hit.length)hit.push({x:S.x,y:S.y})
 hit.forEach((m,i)=>FX.strike({team:"hero",src:h,x:m.x,y:m.y,r:14,delay:.22+i*.12,el:el,tags:["aoe","spell","proc"],hit:cxHit(h,k,el,{kb:60})}))}})
@@ -52535,7 +52863,7 @@ sfx("explode",{vol:.45,pitch:1.5})})})}})
 def("powers","tempest",{name:TX("item.power.tempest.name"),slots:["helm","amulet"],minIlvl:32,desc:TX("item.power.tempest.desc"),install(){const cloud=h=>[h.x-2,h.y-2,h.z+38+Math.sin(game.time*1.7)*1.2]
 LOT_tick("tempest",(h,dt)=>{if(LOT_town()||h.ember<h.maxEmber*.5||(h._lotStorm=(h._lotStorm||0)-dt)>0)return
 const near=[]
-eachEnemy("hero",h.x,h.y,100,m=>{if(!m.dormant)near.push(m)})
+eachAimed("hero",h.x,h.y,100,m=>{if(!m.dormant)near.push(m)})
 if(!near.length)return
 h._lotStorm=.8
 const m=near[Math.random()*near.length|0],c=cloud(h),tz=(m.z||0)+(m.head||20)*.5,seed=Math.random()*99|0
@@ -54755,12 +55083,13 @@ d.vx=dx/l*sp
 d.vy=dy/l*sp
 P.dust(d.x,d.y,0,3,{speed:20})}}function MKA_fallCheck(L0){const W=L0.w,H=L0.h,tags=L0.map.floorTags,cells=L0.map.cells
 let out=null
-for(const m of ED.foes){if(!m.alive||m.spawnT>0||m.canFly||m.boss||m.noFall||m.elite===3||(m.mass||1)>=20)continue
+for(const m of ED.foes){if(!m.alive||m.spawnT>0||m.canFly||m.boss||m.noFall||m.elite===3||(m.mass||1)>=20||m.act&&m.act.noFall)continue
 const cx=Math.floor(m.x/16),cy=Math.floor(m.y/16),i=cy*W+cx
 if(cx<0||cy<0||cx>=W||cy>=H||tags[i]!=="pit"||cells[i]!==0){m._mkaSx=m.x
 m._mkaSy=m.y
 continue}if(m.air||m.z>2){m.kbT=Math.max(m.kbT||0,.03)
-continue}(out||(out=[])).push(m)}if(out)for(const m of out)MKA_fall(L0,m)}function MKA_fall(L0,m){const i=ED.foes.indexOf(m)
+continue}(out||(out=[])).push(m)}if(out)for(const m of out)MKA_fall(L0,m)}function MKA_fall(L0,m){if(m.act)endFoeAct(m,"fell")
+const i=ED.foes.indexOf(m)
 if(i>=0)ED.foes.splice(i,1)
 m.falling={t:0,dur:1,vx:m.vx*.7,vy:m.vy*.7,hh:(m.head||24)*(m.scale||1),spin:(Math.random()<.5?-1:1)*(7+Math.random()*7),ex:m._mkaSx===undefined?m.x:m._mkaSx,ey:m._mkaSy===undefined?m.y:m._mkaSy,size:m.rig?m.rig.o.size:1,bs:m.blob?m.blob.scale:1,x0:m.x,y0:m.y}
 m.atk=null
@@ -54786,7 +55115,7 @@ if(m.rig)m.rig.update(dt,{x:m.x,y:m.y,z:m.z,vx:0,vy:0,facing:m.facing,air:true,h
 else if(m.blob)m.blob.update(dt,{squash:Math.sin(f.t*34)*.3,squint:true,flap:1,look:[Math.cos(m.facing),Math.sin(m.facing)]})
 else if(m.body&&m.body.update)m.body.update(dt,m)
 if(f.t>=f.dur){MKA.falls.splice(i,1)
-MKA_fallDone(L0,m)}}}function MKA_fallDone(L0,m){const f=m.falling,h=ED.hero,[ex,ey]=MKA_safe(L0,f.ex,f.ey,3)
+MKA_fallDone(L0,m)}}}function MKA_fallDone(L0,m){const f=m.falling,h=foeCredit(m),[ex,ey]=MKA_safe(L0,f.ex,f.ey,3)
 m.x=ex
 m.y=ey
 m.z=0
@@ -55245,18 +55574,15 @@ let hitT=null
 for(const t of L0.things)if(t.solid&&!t.dead&&Math.hypot(t.x-ax,t.y-ay)<t.r+1){hitT=t
 break}if(hitT||!map.walkable(cx,cy)&&!MKA_pit(L0,cx,cy)){MKA_slam(L0,m,sp,ux,uy,hitT)
 continue}if(sp>110)GRID.each(m.x,m.y,m.r+3,o=>{if(o===m||!o.alive||o.boss||o._mkaBowl===m||m._mkaBowl===o||(o.x-m.x)*ux+(o.y-m.y)*uy<=0)return
-const a=Math.atan2(o.y-m.y,o.x-m.x)
+const a=Math.atan2(o.y-m.y,o.x-m.x),by=foeCredit(m)
 o._mkaBowl=m
 m._mkaBowl=o
 knock(o,a,sp*.75,0)
 o._mkaSlide=1.4
 o.kbT=Math.max(o.kbT||0,.3)
-dealDamage(o,MKA_hit(heroHitAmount(.45),"phys",{ang:a}))
-m.vx*=.45
-m.vy*=.45
-P.impact((m.x+o.x)/2,(m.y+o.y)/2,10,7,"#dff8ff")
+foeCrash(m,{into:"foe",who:o,by:by,ang:a,speed:sp,hit:MKA_hit(heroHitAmount(.45),"phys",{src:by,ang:a}),keep:.45,look(){P.impact((m.x+o.x)/2,(m.y+o.y)/2,10,7,"#dff8ff")
 sfx("punch",{vol:.5})
-shake(1.5)})}const breathe=u=>{if((u._mkaBr=(u._mkaBr===undefined?Math.random()*2:u._mkaBr)-dt)>0)return
+shake(1.5)}})})}const breathe=u=>{if((u._mkaBr=(u._mkaBr===undefined?Math.random()*2:u._mkaBr)-dt)>0)return
 u._mkaBr=1.5+Math.random()*1.2-(isHero(u)&&Math.hypot(u.vx,u.vy)>40?.6:0)
 let x,y,z
 const f=u.facing||0
@@ -55356,20 +55682,11 @@ if(glow){L.add(c.x,c.y,12,44,.45+.1*Math.sin(game.time*2+c.x),{color:"#a8e8ff"})
 r.decal(()=>r.groundRing(c.x,c.y,9+Math.sin(game.time*3)*.8,"#bfefff",.35),{emissive:.5})}}function MKA_chunks(L0,x,y,n){if(!L0)return
 const A=L0.mkaChunks||(L0.mkaChunks=[])
 for(let i=0;i<n&&A.length<70;i++){const a=Math.random()*TAU,sp=40+Math.random()*100
-A.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,rot:Math.random()*TAU,vr:(Math.random()-.5)*14,s:1.1+Math.random()*1.5,t:0,max:1.6+Math.random()*1.6})}}function MKA_slam(L0,m,sp,ux,uy,thing){const k=clamp(sp/170,.6,1.8)
+A.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,rot:Math.random()*TAU,vr:(Math.random()-.5)*14,s:1.1+Math.random()*1.5,t:0,max:1.6+Math.random()*1.6})}}function MKA_slam(L0,m,sp,ux,uy,thing){const k=clamp(sp/170,.6,1.8),ang=Math.atan2(uy,ux),src=foeCredit(m)
 m.vx=-ux*sp*.22
 m.vy=-uy*sp*.22
 m._mkaSlide=0
-dealDamage(m,MKA_hit(heroHitAmount(1.1)*k+m.maxHp*.05,"phys",{stun:.8*k,ang:Math.atan2(-uy,-ux),tags:["slam","mechanic"]}))
-if(thing&&thing.hittable)hitThing(thing,MKA_hit(heroHitAmount(.6),"phys",{ang:Math.atan2(uy,ux),kb:60}))
-const cx=m.x+ux*m.r,cy=m.y+uy*m.r,z=(m.head||20)*.4*(m.scale||1)
-P.impact(cx,cy,z,10,"#ffffff")
-P.bits(cx,cy,z,10,["#dff8ff","#9fdfff","#ffffff"])
-P.dust(cx,cy,2,6,{speed:40})
-game.freeze(.05)
-shake(3)
-sfx("thud",{vol:.9})
-sfx("crack",{vol:.45})
+foeCrash(m,{into:thing?"thing":"wall",who:thing,by:src,ang:ang,speed:sp,look:"ice",own:MKA_hit(heroHitAmount(1.1)*k+m.maxHp*.05,"phys",{src:src,stun:.8*k,ang:Math.atan2(-uy,-ux),tags:["slam","mechanic"]}),hit:MKA_hit(heroHitAmount(.6),"phys",{src:src,ang:ang,kb:60})})
 if(m.rig)m.rig.kick(4)
 else if(m.blob)m.blob.kick(7)}function MKA_shatter(L0,m){const x=m.x,y=m.y,z=(m.head||20)*.5*(m.scale||1)
 m.gone=true
@@ -56109,9 +56426,9 @@ s.dwell=on?(s.dwell||0)+dt:0
 if(on&&(s.dwell>=.2||s.dwell>=.06&&Math.hypot(h.vx,h.vy)<25)){s.dwell=0
 MKB_launchHero(h,p)}}GRID.each(p.x,p.y,p.r-4,m=>{if(!m.boss&&!m.canFly&&!m.air&&(m.z||0)<1&&!(m.spawnT>0)&&!((m.MKB_lt||0)>game.time)&&!m.fallT)MKB_launchFoe(m,p,L0)})}for(let i=L0.MKB_fly.length-1;i>=0;i--){const f=L0.MKB_fly[i],m=f.m
 f.t+=dt
-if(!m.alive){L0.MKB_fly.splice(i,1)
+if(!m.alive||f.gone){L0.MKB_fly.splice(i,1)
 continue}if(f.t>.12&&(m.z||0)<=.01){L0.MKB_fly.splice(i,1)
-MKB_crash(m,f)}}},draw(L0,r){for(const p of L0.MKB_pads||[])MKB_drawPad(p,r)
+MKB_crash(m)}}},draw(L0,r){for(const p of L0.MKB_pads||[])MKB_drawPad(p,r)
 for(const h of viewHeroes(r)){if(!h||!h.alive||h.act&&h.act.name==="MKB_launch")continue
 for(const p of L0.MKB_pads||[]){const d=Math.hypot(h.x-p.x,h.y-p.y)
 if(d<90&&!MKB_padOf(p,h).hold)MKB_arcPreview(p,r,clamp((90-d)/40,0,1))}}}})
@@ -56199,35 +56516,22 @@ FX.scorch(q.x,q.y,13)
 shake(6)
 game.freeze(.07)
 sfx("thud",{vol:.9})
-sfx("explode",{vol:.35,pitch:.7})}function MKB_launchFoe(m,p,L0){const q=p.to,T=clamp(.5+Math.hypot(q.x-m.x,q.y-m.y)/460,.7,1.5)
+sfx("explode",{vol:.35,pitch:.7})}function MKB_launchFoe(m,p,L0){const q=p.to,T=clamp(.5+Math.hypot(q.x-m.x,q.y-m.y)/460,.7,1.5),f={m:m,t:0,T:T,to:q}
+if(!foeAct(m,{name:"launched",dur:T,end(why){f.gone=why!=="floor"&&why!=="level"}}))return
 m.vx=(q.x-m.x)/T
 m.vy=(q.y-m.y)/T
 m.vz=260*T
 m.air=true
 m.z=Math.max(m.z||0,.5)
-m.atk=null
 m.kbT=T
 m.stunT=Math.max(m.stunT||0,T+.3)
 m.MKB_lt=game.time+3
-if(m.ai&&m.ai.state){m.ai.state="idle"
-m.ai.t=.6}m.tok=false
-L0.MKB_fly.push({m:m,t:0,T:T,to:q})
+L0.MKB_fly.push(f)
 p.flash=Math.max(p.flash,.7)
 P.ring(p.x,p.y,3,24,p.col,.3)
 sfx("jump",{vol:.25,pitch:.7})
-FX.telegraph({shape:"circle",x:q.x,y:q.y,r:16,dur:T/Math.max(.3,m.timeK===undefined?1:m.timeK),color:"#ff8a3a"})}function MKB_crash(m,f){const h=ED.hero
-dealDamage(m,{src:h,amount:MKB_hit(1.4)+m.maxHp*.12,el:"phys",kb:0,stun:.6,tags:["MKB_crash"]})
-hitCircle("hero",m.x,m.y,20,u=>u===m?null:{src:h,amount:MKB_hit(.8),el:"phys",kb:150,up:60,ang:Math.atan2(u.y-m.y,u.x-m.x),tags:["aoe","MKB_crash"]})
-for(const q of ED.heroes)if(q.alive&&Math.hypot(q.x-m.x,q.y-m.y)<11)dealDamage(q,{src:m,amount:m.dmg*.8,el:"phys",kb:150,ang:Math.atan2(q.y-m.y,q.x-m.x)})
-P.dust(m.x,m.y,0,12,{speed:70})
-P.ring(m.x,m.y,3,26,"#e8dcc8",.3)
-FX.scorch(m.x,m.y,8)
-shake(2.5)
-game.freeze(.03)
-sfx("thud",{vol:.55})
-m.vx*=.25
-m.vy*=.25
-void f}function MKB_drawPad(p,r){const t=game.time,c=p.col,T0=p.T,fl=p.flash,ang=Math.atan2(p.to.y-p.y,p.to.x-p.x),ca=Math.cos(ang),sa=Math.sin(ang)
+FX.telegraph({shape:"circle",x:q.x,y:q.y,r:16,dur:T/Math.max(.3,m.timeK===undefined?1:m.timeK),color:"#ff8a3a"})}function MKB_crash(m){const by=foeCredit(m),away=u=>Math.atan2(u.y-m.y,u.x-m.x)
+foeCrash(m,{into:"floor",by:by,keep:.25,own:{src:by,amount:flungHit(by,1.4)+m.maxHp*.12,el:"phys",kb:0,stun:.6,tags:["MKB_crash"]},round:[20,u=>({src:by,amount:flungHit(by,.8),el:"phys",kb:150,up:60,ang:away(u),tags:["aoe","MKB_crash"]})],heroes:[11,q=>({src:m,amount:m.dmg*.8,el:"phys",kb:150,ang:away(q)})]})}function MKB_drawPad(p,r){const t=game.time,c=p.col,T0=p.T,fl=p.flash,ang=Math.atan2(p.to.y-p.y,p.to.x-p.x),ca=Math.cos(ang),sa=Math.sin(ang)
 L.add(p.x,p.y,8,44+36*fl,.5+.9*fl,{color:c})
 if(!r.visible(p.x,p.y,0,50,90,40))return
 r.decal(()=>{const g=r.tgt,W=(d,s)=>r.w(p.x+ca*d-sa*s,p.y+sa*d+ca*s,0)
@@ -64878,7 +65182,7 @@ h.pts.skill--
 if(h.skills[id].rank>=2&&!h.skills[id].rune&&REG.skills[id].runes)h.skills[id].rune=rnd.pick(REG.skills[id].runes).id}if(h.pts.skill>0&&typeof autoAllocateMastery==="function")autoAllocateMastery(h)
 if(h.pts.passive>0&&typeof autoAllocatePassives==="function")autoAllocatePassives(h)
 computeStats(h)}function botCrowd(x,y,r,h){let n=0,sx=0,sy=0
-for(const m of ED.foes)if(m.alive&&!m.untargetable&&Math.hypot(m.x-x,m.y-y)<r){n++
+for(const m of ED.foes)if(m.alive&&!m.untargetable&&!(m.act&&m.act.noTarget)&&Math.hypot(m.x-x,m.y-y)<r){n++
 sx+=m.x
 sy+=m.y}for(const m of rivalsOf(h))if(Math.hypot(m.x-x,m.y-y)<r){n++
 sx+=m.x
@@ -64926,7 +65230,7 @@ let foe=null,fp=1e9,alive=0
 for(const m of PTY.vs?ED.foes.concat(rivalsOf(h)):ED.foes){if(!m.alive)continue
 alive++
 const e=Math.hypot(m.x-h.x,m.y-h.y)
-if(m.spawnT>0||m.untargetable||m.fade!==undefined&&m.fade<.2&&!m.boss&&e>30||(B.ignore.get(m)||0)>B.t)continue
+if(m.spawnT>0||m.untargetable||m.act&&m.act.noTarget||m.fade!==undefined&&m.fade<.2&&!m.boss&&e>30||(B.ignore.get(m)||0)>B.t)continue
 const p=pathD(m),d=(p===null?e:p<1e9?Math.max(e,p*T16*.85):e<32+(m.r||5)?e:m.boss?e*1.5+200:1e9)*(m.team==="hero"?.6:1)
 if(d<fp){fp=d
 foe=m}}if(foe!==B.tgt){B.tgt=foe
@@ -69941,7 +70245,7 @@ return()=>{const b=NET_by,m=NET_making
 NET_by=by
 NET_making=mk
 try{return roll?netRolled(fn):fn()}finally{NET_by=b
-NET_making=m}}}const NET_MAKERS={blast:[()=>blast,f=>{blast=f}],BOS_column:[()=>BOS_column,f=>{BOS_column=f}],BOS_rockBurst:[()=>BOS_rockBurst,f=>{BOS_rockBurst=f}],BOS_burstRings:[()=>BOS_burstRings,f=>{BOS_burstRings=f}],BOS_wave:[()=>BOS_wave,f=>{BOS_wave=f}],BOS_whirl:[()=>BOS_whirl,f=>{BOS_whirl=f}],BOS_gapWarn:[()=>BOS_gapWarn,f=>{BOS_gapWarn=f}],BOS_ringWave:[()=>BOS_ringWave,f=>{BOS_ringWave=f}],BOS_erupt:[()=>BOS_erupt,f=>{BOS_erupt=f}],BOS_kingDeath:[()=>BOS_kingDeath,f=>{BOS_kingDeath=f}],BOS_chestOpen:[()=>BOS_chestOpen,f=>{BOS_chestOpen=f}],MON_cracks:[()=>MON_cracks,f=>{MON_cracks=f}],MON_stuck:[()=>MON_stuck,f=>{MON_stuck=f}],BST_webGlob:[()=>BST_webGlob,f=>{BST_webGlob=f}],LOT_spikes:[()=>LOT_spikes,f=>{LOT_spikes=f}],LOT_fissure:[()=>LOT_fissure,f=>{LOT_fissure=f}],LOT_crater:[()=>LOT_crater,f=>{LOT_crater=f}],LOT_timeStop:[()=>LOT_timeStop,f=>{LOT_timeStop=f}],LOT_rift:[()=>LOT_rift,f=>{LOT_rift=f}],LOT_iceBurst:[()=>LOT_iceBurst,f=>{LOT_iceBurst=f}],LOT_vortex:[()=>LOT_vortex,f=>{LOT_vortex=f}],BST_webPatch:[()=>BST_webPatch,f=>{BST_webPatch=f}],BST_rock:[()=>BST_rock,f=>{BST_rock=f}],BST_fissure:[()=>BST_fissure,f=>{BST_fissure=f}],cxBurst:[()=>cxBurst,f=>{cxBurst=f}],LOT_shell:[()=>LOT_shell,f=>{LOT_shell=f}],LOT_cross:[()=>LOT_cross,f=>{LOT_cross=f}],LOT_arc:[()=>LOT_arc,f=>{LOT_arc=f}]}
+NET_making=m}}}const NET_MAKERS={blast:[()=>blast,f=>{blast=f}],BOS_column:[()=>BOS_column,f=>{BOS_column=f}],BOS_rockBurst:[()=>BOS_rockBurst,f=>{BOS_rockBurst=f}],BOS_burstRings:[()=>BOS_burstRings,f=>{BOS_burstRings=f}],BOS_wave:[()=>BOS_wave,f=>{BOS_wave=f}],BOS_whirl:[()=>BOS_whirl,f=>{BOS_whirl=f}],BOS_gapWarn:[()=>BOS_gapWarn,f=>{BOS_gapWarn=f}],BOS_ringWave:[()=>BOS_ringWave,f=>{BOS_ringWave=f}],BOS_erupt:[()=>BOS_erupt,f=>{BOS_erupt=f}],BOS_kingDeath:[()=>BOS_kingDeath,f=>{BOS_kingDeath=f}],BOS_chestOpen:[()=>BOS_chestOpen,f=>{BOS_chestOpen=f}],MON_cracks:[()=>MON_cracks,f=>{MON_cracks=f}],MON_stuck:[()=>MON_stuck,f=>{MON_stuck=f}],BST_webGlob:[()=>BST_webGlob,f=>{BST_webGlob=f}],LOT_spikes:[()=>LOT_spikes,f=>{LOT_spikes=f}],LOT_fissure:[()=>LOT_fissure,f=>{LOT_fissure=f}],LOT_crater:[()=>LOT_crater,f=>{LOT_crater=f}],LOT_timeStop:[()=>LOT_timeStop,f=>{LOT_timeStop=f}],LOT_rift:[()=>LOT_rift,f=>{LOT_rift=f}],LOT_iceBurst:[()=>LOT_iceBurst,f=>{LOT_iceBurst=f}],LOT_vortex:[()=>LOT_vortex,f=>{LOT_vortex=f}],BST_webPatch:[()=>BST_webPatch,f=>{BST_webPatch=f}],BST_rock:[()=>BST_rock,f=>{BST_rock=f}],BST_fissure:[()=>BST_fissure,f=>{BST_fissure=f}],foeCrashFx:[()=>foeCrashFx,f=>{foeCrashFx=f}],cxBurst:[()=>cxBurst,f=>{cxBurst=f}],LOT_shell:[()=>LOT_shell,f=>{LOT_shell=f}],LOT_cross:[()=>LOT_cross,f=>{LOT_cross=f}],LOT_arc:[()=>LOT_arc,f=>{LOT_arc=f}]}
 Object.assign(NET_MAKERS,HND_FILED.makers)
 const NET_DRAWS=Object.assign({javelin:MON_drawJavelin,shard:LOT_SHARD.draw,crescent:LOT_CRESCENT.draw},HND_FILED.draws)
 const NET_DRAWN=new Map(Object.entries(NET_DRAWS).map(([k,f])=>[f,k]))
@@ -70037,8 +70341,8 @@ const step0=swingStep
 swingStep=(h,fx,fy,v)=>{step0(h,fx,fy,v)
 if(h===netOwn())netDid(8,h,Math.atan2(fy,fx),[Math.round(v),0])}
 const exe0=exeStart
-exeStart=(h,m,kind)=>{const a=exe0(h,m,kind)
-if(h===netOwn())netDid(7,h,0,[NET.idOf(m),kind==="silent"?1:0,netR1(m.x),netR1(m.y)])
+exeStart=(h,m,kind,how=[0,0])=>{const a=exe0(h,m,kind,how)
+if(h===netOwn())netDid(7,h,how[1],[NET.idOf(m),(kind==="silent"?1:0)+2*how[0],netR1(m.x),netR1(m.y)])
 return a}
 heroNearMissOf=()=>{}
 const exe1=exeStart
@@ -70152,11 +70456,11 @@ if(N)netUseBack(N,u)}},way:{go(h,g){h.NET_way=!!g[0]
 return true}}},HND_FILED.did)
 BUS.on("use",e=>{if(ED.net==="client"&&e.what==="begin"&&e.h===netOwn()){const r=netUseRef(e.u)
 if(r)netDid("use",e.h,e.h.aim,[r])}})
-function netExecute(h,d){const m=NET.get("foe",d.x),kind=d.y===1?"silent":"finish",[x,y]=d.m
-if(!m||!m.alive||m.exeBy||m.boss||m.arch.bossBody||!(m.rig instanceof E.Humanoid)||Math.hypot(m.x-h.x,m.y-h.y)>EXE.range[kind]+m.r+48||!(kind==="silent"?m.arch.takedown:m.reelT>game.time-.6))return false
+function netExecute(h,d){const m=NET.get("foe",d.x),kind=d.y&1?"silent":"finish",[x,y]=d.m,has=!!m&&!!m.act&&m.act.by===h
+if(!m||!m.alive||m.exeBy||m.act&&m.act.rank>=6&&!has||m.boss||m.arch.bossBody||!(m.rig instanceof E.Humanoid)||Math.hypot(m.x-h.x,m.y-h.y)>EXE.range[kind]+m.r+48||!(has||(kind==="silent"?m.arch.takedown:m.reelT>game.time-.6)))return false
 if(Math.hypot(m.x-x,m.y-y)<90&&ED.L.map.los(m.x,m.y,x,y)){m.x=x
 m.y=y
-collideUnit(m)}netAs(h,()=>exeStart(h,m,kind))
+collideUnit(m)}netAs(h,()=>exeStart(h,m,kind,[d.y>>1,d.a]))
 return true}function netInput(h){const I=()=>NET.input(h.pid),X=()=>{const q=I()
 return q&&q.extra||{}},has=a=>NET_ACTS.includes(a),ask=k=>(a,w)=>{const q=!h.NET_catch&&has(a)&&I()
 return q?q[k](a,w):false}
@@ -70218,19 +70522,38 @@ function netVitPack(h){const cd=[]
 for(const id in h.cds)if(h.cds[id]>.05)cd.push(id,netR1(HUB.now+h.cds[id]))
 const r=[Math.ceil(h.hp),Math.round(h.maxHp),Math.floor(h.ember),Math.round(h.maxEmber),h.potions,h.dodges,h.level,Math.round(h.xp),h.gold,h.dead?1:0,h.kills||0,h.manuscript||h.brood||0,h.NET_kq||0,h.NET_hu||0,netSt(h),cd.length?cd:0,0,h.NET_do&&h.NET_do.length?h.NET_do[0].n:0]
 if(h.vs)r.push([h.vs.lives,h.vs.ko,h.vs.falls,Math.ceil(Math.max(0,h.vs.rise))])
-return r}function netFoePack(m){const rs=m.rigState,T=m.NET_T||(m.NET_T={}),at=rs&&rs.attack?rs.attack:m.atk&&m.atk.state,sw=netSwing(T,at)
-const fl=(m.ai&&m.ai.aware?1:0)|(m.dormant?2:0)|(m.stunT>0?4:0)|(m.air?8:0)|(m.untargetable?16:0)|(m.NET_cr?32:0)|(m.reelT>game.time?64:0)|(m.exeBy?128:0)|(m.bosBurning?256:0)|(m.alarmed?512:0)|(m.bosRage?1024:0)|(m.phase>0?m.phase*2048:0)
+return r}const NET_FOE_OWN=16
+function netFoePack(m){const rs=netRigWords(m),T=m.NET_T||(m.NET_T={}),at=rs&&rs.attack?rs.attack:m.atk&&m.atk.state,sw=netSwing(T,at)
+const fl=(m.ai&&m.ai.aware?1:0)|(m.dormant?2:0)|(m.stunT>0?4:0)|(m.air?8:0)|(m.untargetable?16:0)|(m.NET_cr?32:0)|(m.reelT>game.time?64:0)|(m.exeBy?128:0)|(m.bosBurning?256:0)|(m.alarmed?512:0)|(m.bosRage?1024:0)
 if(T.x!==undefined&&Math.hypot(m.x-T.x,m.y-T.y)>40+600*Math.max(0,game.time-T.t))m.NET_bl=((m.NET_bl||0)+1)%10
 T.x=m.x
 T.y=m.y
 T.t=game.time
-const r=[netR1(m.x),netR1(m.y),netR1(m.z||0),netR2(m.facing),Math.ceil(m.hp),fl,sw,sw===null||rs&&rs.attack?null:m.next||0,netSt(m),netPose(m),m.fade===undefined||m.fade>=1||m.MKB_fo?null:netR1(m.fade),m.NET_bl||0]
+const r=[netR1(m.x),netR1(m.y),netR1(m.z||0),netR2(m.facing),Math.ceil(m.hp),fl,sw,sw===null||rs&&rs.attack?null:m.next||0,netSt(m),netPose(m),m.fade===undefined||m.fade>=1||m.MKB_fo?null:netR1(m.fade),m.NET_bl||0,m.phase>0?m.phase:0,...netActPack(m)]
 const N=netFoeNet(m)
 if(N)r.push(...N.read(m))
 let n=r.length
 while(n>6&&(r[n-1]===null||r[n-1]===0))n--
 r.length=n
-return r}const netField=(v,deep=2)=>typeof v==="number"?isFinite(v)?netR2(v):null:typeof v==="boolean"?v?1:0:typeof v==="string"?v.slice(0,16):Array.isArray(v)&&deep?v.slice(0,12).map(x=>netField(x,deep-1)):v?1:null
+return r}const netRigWords=m=>{const a=m.act
+return!a?m.rigState:a.noMind?a.rig||null:a.rig?Object.assign({},m.rigState,a.rig):m.rigState}
+function netActPack(m){const a=m.act
+if(!a)return[0,m.actN&&m.NET_actT>game.time?2*m.actN+1:0,0]
+m.NET_actT=game.time+.5
+const by=a.by
+return[10*(NET_KINDS().indexOf(a.name)+1)+a.n%10,netR2(2*a.n+clamp(a.u||0,0,1)),!by?0:by.team==="hero"?-1-netPid(by):netNum(NET.idOf(by),-1)+1]}const NET_KINDS=()=>NET_X.acts||(NET_X.acts=Object.keys(REG.foeActs))
+function netActPut(m,code,v,by){const S=code>0?REG.foeActs[NET_KINDS()[Math.floor(code/10)-1]]:null,was=m.act,whose=by<0?netHero(-1-by):by>0?NET.get("foe",by-1)||null:null
+if(was&&!was.net){if(was.NET_till===undefined)was.NET_till=game.time+netBehind()+.3
+if(S&&was.spec===S&&!(was.by&&whose&&was.by!==whose)||game.time<was.NET_till)return
+endFoeAct(m,"lost")}else if(netMine(m))return
+if(!S){m.act=null
+return}const d=code%10,n=d+10*Math.round((v/2-d)/10)
+let a=m.act
+if(!a||a.spec!==S||a.n!==n){a=m.act={net:true,name:S.id,spec:S,rank:S.rank||1,n:n,t:0}
+for(const k of FOE_FLAGS)a[k]=!!S[k]}a.u=clamp(v-2*n,0,1)
+a.by=whose}const netBehind=()=>NET_X.lag/2+clamp(netNum(HUB.now-NET.now),0,1)+.1
+const netMine=m=>!!m.act&&!m.act.net||m.NET_own>game.time
+const netField=(v,deep=2)=>typeof v==="number"?isFinite(v)?netR2(v):null:typeof v==="boolean"?v?1:0:typeof v==="string"?v.slice(0,16):Array.isArray(v)&&deep?v.slice(0,12).map(x=>netField(x,deep-1)):v?1:null
 const NET_BP=["bp.crouch","bp.rear","bp.fang","bp.lunge","bp.hurt","bp.curl","bp.dash"],NET_WORM=["hz","bstJaw","bstSway","bstWrithe","bstLift"]
 const NET_FOE={wisp:["ai.charge"],cultist:["ai.rite.t","ai.rite.spots"],brute:["sp.kind"],duelist:["sp.kind"],monk:["sp.kind"],imp:["ai.cast.t"],crawler:NET_BP,webspinner:NET_BP,broodling:NET_BP,broodmother:NET_BP.concat(["bstLift"]),burrower:NET_WORM,wyrm:NET_WORM,eye:["ai.beam.t","ai.beam.warm","ai.beam.reach","ai.beam.ang","ai.beam.x","ai.beam.y","bstLook","bstCharge"],warden:{read:m=>{const W=m.ai.wd,q=W&&W.mind
 return W?[W.rung?1:0,netR1(W.ring||0),q.state,netR1(q.level)]:[null]},put(m,v){if(v[0]===null||v[0]===undefined)return
@@ -70255,7 +70578,7 @@ let q=o
 for(let k=0;k<ks.length-1;k++){const s=ks[k]
 if(v===null&&!keep.has(s)){q[s]=null
 return}q=q[s]||(q[s]={})}q[last]=v})}})
-return N}function netPose(m){const b=m.blobState,s=m.rigState
+return N}function netPose(m){const b=m.act&&m.act.noMind?null:m.blobState,s=netRigWords(m)
 if(m.blob)return b?[netR2(b.squash||0),b.squint?1:0,netR1(b.flap||0),netField(b.walk)||0,netField(b.hang)||0]:0
 if(!s)return 0
 let o=0
@@ -70287,16 +70610,17 @@ if(m.arch.netMade)m.arch.netMade(m,d.o)
 return m}))}function netFoePut(m,r,dt,rate){const f=r[5]|0,was=m.NET_f===undefined?f:m.NET_f,boss=m.boss
 m.NET_f=f
 if(!m.NET_id)m.NET_id=NET.idOf(m)
-m.x=r[0]
+netActPut(m,netNum(r[13]),netNum(r[14]),netNum(r[15]))
+const mine=netMine(m)
+if(!mine){m.x=r[0]
 m.y=r[1]
 m.z=r[2]
 m.facing=r[3]
 m.vx=rate(0)
 m.vy=rate(1)
 m.vz=rate(2)
-if(m.ai)m.ai.aware=!!(f&1)
+m.air=!!(f&8)}if(m.ai)m.ai.aware=!!(f&1)
 m.stunT=f&4?Math.max(m.stunT,.05):0
-m.air=!!(f&8)
 m.untargetable=!!(f&16)
 m.reelT=f&64?game.time+.1:0
 m.alarmed=!!(f&512)
@@ -70310,8 +70634,10 @@ const p=r[9],sw=typeof r[6]==="number"?netPhase(r[6]):null
 if(m.blob){if(Array.isArray(p))m.blobState={squash:netNum(p[0]),look:[Math.cos(m.facing)*30,Math.sin(m.facing)*30],squint:!!p[1],flap:netNum(p[2]),walk:p[3]||undefined,hang:p[4]||undefined}}else if(p&&typeof p==="object"){const s=hubRigState(Object.assign({x:0,y:0,z:0},p))
 for(const k of["x","y","z","vx","vy","facing"])delete s[k]
 if(p.m!==undefined&&sw)s.attack={spec:hubUnspec(p.m),phase:sw.phase,u:sw.u}
-m.rigState=s}else if(!(boss&&m.dormant))m.rigState=null
-const at=sw&&r[7]!==null&&r[7]!==undefined&&m.arch.attacks?m.arch.attacks[r[7]]||m.arch.attacks[0]:null
+if(!m.act||!m.act.noMind)m.rigState=s
+else if(!mine){m.act.rig=s
+m.rigState=null}}else if(!(boss&&m.dormant)){m.rigState=null
+if(m.act&&!mine)m.act.rig=null}const at=sw&&r[7]!==null&&r[7]!==undefined&&m.arch.attacks?m.arch.attacks[r[7]]||m.arch.attacks[0]:null
 if(at&&at.spec){const A0=m.atk&&m.atk.NET_a?m.atk:m.atk={NET_a:true,busy:true,t:0}
 if(A0.phase!==sw.phase){A0.t=0
 if(sw.phase==="active")sfx("swing",{vol:.15})}else A0.t+=dt
@@ -70323,10 +70649,10 @@ m.next=r[7]}else m.atk=null
 if(typeof r[10]==="number")m.fade=r[10]
 else if(!m.MKB_fo)m.fade=undefined
 const N=netFoeNet(m)
-if(N)N.put(m,r.slice(12),dt)
+if(N)N.put(m,r.slice(NET_FOE_OWN),dt)
 if(f&1024){if(!m.bosRage)m.bosRage={t:0,dur:99,k:1}}else m.bosRage=null
 if(boss){if(m.dormant&&!(f&2))wakeBoss(m)
-const ph=f>>11
+const ph=netNum(r[12])
 if(ph>(m.phase||0))netPhaseUp(m,ph)}}function netFoeHurt(m,d,crit){if(!(m.NET_echoT>game.time-.4)){if(m.boss||m.elite)m.rimT=.08
 else m.flash=.06
 const B=m.rig||m.blob||m.body
@@ -70335,13 +70661,14 @@ damageNumber(m,d,crit,"phys")
 if(crit)P.impact(m.x,m.y,(m.z||0)+(m.head||20)*.55,9,"#ffd23a")}function netFoeWhy(m){if(m.falling)return["p",netR1(m.vx),netR1(m.vy)]
 if(m.alive)return["g"]
 return["d",netR1(m.vx),netR1(m.vy),netR1(m.vz||0),netR1(m.z||0),m.gone?1:0]}function netMissed(m){const h=netOwn(),a=h&&h.act
-if(!a||a.name!=="execute"||!m||m.exeBy!==h)return
-a.end=null
+if(!m||!actHolds(a,m))return
+if(a.name==="execute")a.end=null
 endAction(h)
-m.exeBy=null
-m.rigState=null
-delete m.st.stun
+if(m.exeBy===h)m.exeBy=null
+if(m.act&&m.act.by===h)endFoeAct(m,"lost")
 h.inv=Math.min(h.inv,.2)}function netFoeGone(m,why){if(m.exeBy&&m.exeBy===netOwn()&&m.hp>0&&!m.NET_felled)netMissed(m)
+if(m.act&&m.act.net)m.act=null
+else endFoeAct(m,"dead")
 m.alive=false
 m.atk=null
 m.deadT=0
@@ -70382,14 +70709,21 @@ sfx("boom")
 shake(5)
 P.ring(m.x,m.y,6,60,"#ff8a5a",.5)
 if(B.onPhase)B.onPhase(m,ph)
-notify(CAPS(TX("bosses.enraged",{boss:m.name})),"#ff8a5a",2)}function netFoes(dt){for(const m of ED.foes){m.flash-=dt
+notify(CAPS(TX("bosses.enraged",{boss:m.name})),"#ff8a5a",2)}function netFoes(dt){const own=netOwn()
+let held=false
+for(const m of ED.foes){m.flash-=dt
 m.rimT=(m.rimT||0)-dt
 if(m.spawnT>0){m.spawnT-=dt
 continue}tickStatus(m,dt)
 if(m.boss){if(m.introT>0)m.introT-=dt
 if(m.dormant||m.introT>0)BOS_bossStep(m,dt)}const S=m.arch.netStep||NET_STEP[m.kind]
 if(S)S(m,dt)
-animFoe(m,dt)}}const NET_THING={deco:{still:true},galevent:{still:true},windmark:{still:true},MOV_rope:{still:true},MOV_post:{still:true},throne:{},keg:{lerp:true,read:t=>[netR1(t.x),netR1(t.y),t.heldBy?2:t.MOV_fly?3:t.fuse>=0?1:0,t.heldBy?t.heldBy.pid:t.MOV_fly?netR1((MOV.flying.find(f=>f.k===t)||{z:0}).z):0],put(t,r){const s=r[2]
+if(m.act&&!m.act.net){if(m.act.rank<7)m.NET_own=game.time+netBehind()
+netAs(own,()=>foeActStep(m,dt))}if(m.act&&m.act.net&&m.act.spec.show)m.act.spec.show(dt,m,m.act)
+if(m.act&&m.act.placed){held=true
+continue}if(netMine(m)&&(m.air||m.z>0&&!m.canFly)){m.NET_own=game.time+netBehind()
+netAs(own,()=>foeFlies(m,dt))
+continue}animFoe(m,dt)}if(held)foesInHands(ED.foes,dt)}const NET_THING={deco:{still:true},galevent:{still:true},windmark:{still:true},MOV_rope:{still:true},MOV_post:{still:true},throne:{},keg:{lerp:true,read:t=>[netR1(t.x),netR1(t.y),t.heldBy?2:t.MOV_fly?3:t.fuse>=0?1:0,t.heldBy?t.heldBy.pid:t.MOV_fly?netR1((MOV.flying.find(f=>f.k===t)||{z:0}).z):0],put(t,r){const s=r[2]
 t.x=r[0]
 t.y=r[1]
 if(s===1&&!(t.fuse>=0)){t.fuse=.35
@@ -70509,7 +70843,7 @@ playSong("deep2")}netUsesPut(L0,r.u)
 if(r.m&&typeof r.m==="object")for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].write&&r.m[id]!==undefined)NET_MECH[id].write(L0,r.m[id],dt)}const netThings=()=>ED.L&&ED.L.things&&ED.mode!=="hub"?ED.L.things:[]
 const netPid=h=>h&&h.pid!==undefined&&ED.heroes.includes(h)?h.pid:-1
 const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","qt","qw","lw","pt","fd","fl","dn","uk"],angles:["f"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
-return netFoeBorn(m)},why:netFoeWhy,make:netFoeMake,apply:netFoePut,gone:netFoeGone,lerp:[0,1,2,6],angles:[3],area:11,prio:netPrio,held:m=>!!m.exeBy&&m.exeBy===netOwn()},thing:{list:netThings,skip:t=>{const K=netThing(t)
+return netFoeBorn(m)},why:netFoeWhy,make:netFoeMake,apply:netFoePut,gone:netFoeGone,lerp:[0,1,2,6,14],angles:[3],area:11,prio:netPrio,held:m=>!!m.exeBy&&m.exeBy===netOwn()},thing:{list:netThings,skip:t=>{const K=netThing(t)
 return!!(K&&K.still)},pack:t=>{const K=netThing(t),v=K&&K.read?K.read(t):0
 return K&&K.lerp?v:{s:v}},prio:()=>3,area:2,lerp:[0,1],born:t=>{const K=netThing(t)
 return K&&K.born?{k:t.kind,d:K.born(t)}:null},make:(id,d)=>{const K=d&&Object.hasOwn(NET_THING,d.k)?NET_THING[d.k]:null
@@ -71183,7 +71517,7 @@ for(const[pid,n,f,t]of s[2]){netFrame(f,pid,t,n)
 NET.input(pid).frames.push({n:n,s:Object.assign({},f,{w:f.w+netReplays.from}),t:-Infinity})}for(const[from,d]of s[3])netTake(d,from)
 if(s[4])botOn(netOwn(),true)}}
 function netHash(){const f=v=>Math.round(netNum(v)*1e3),u=o=>[f(o.x),f(o.y),f(o.z),f(o.hp)]
-return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt"],hero:["deadT","cheerT","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha"]}
+return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["owed","rest","actN","easeT","hops","skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt"],hero:["deadT","cheerT","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha"]}
 function netPurity(){const was=new Map,put=new Set,bad=new Map,apply=NET.apply,own=()=>netOwn(),lists=()=>[["foe",ED.foes],["hero",ED.heroes.filter(h=>h!==own())],["thing",netThings().filter(t=>!(netThing(t)||{}).still)],["ally",ED.allies]]
 const read=o=>{const r={}
 for(const k of Object.keys(o))if(typeof o[k]!=="object"&&typeof o[k]!=="function"&&!k.startsWith("NET_"))r[k]=o[k]
