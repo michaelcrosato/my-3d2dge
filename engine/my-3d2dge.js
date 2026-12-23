@@ -9119,7 +9119,7 @@ E.Blob = Blob;
  *    THE KINDS  E.BEASTS, and at size 1: how high its back is (a man's hips are at 12, his eyes at 24), and the speeds it goes from a walk to a trot, and on to its run
  *      hound 12, 29, 65    tan black patched grey            wolf 16, 36, 84    grey black white brown         cat 8, 20, 49    ginger grey black white patched
  *      boar 16, 25, 59     brown black pig                   horse 24, 36, 84, a canter, 132    bay black grey gold patched      sheep 12, 22, 49    white pale black
- *      cow 22, 26, 66      patched brown red black           deer 18, 34, 78 (it bounds)    red spotted white                hen 7, 15, 34    red white black cock
+ *      cow 22, 26, 66      patched brown red black           deer 18, 34, 78 (it bounds)    red spotted white                hen 7, 15, 34    red white black cock, chick (young: true)
  *    ITS OPTIONS  kind, size (1; a state's size goes over it), coat: one of its kind's by name, colors: { coat, under, back, ear, paw, eye, ... } over it (beast.C has them, to change), young: true (a cub, a foal, a lamb: smaller,
  *      its head and its feet larger); legs, long, fat, head: how much of each (1; .3 to 3); antlers: true or how large (a deer's), collar: a colour, tack: true or its leather's colour (a saddle and a bridle); eyeGlow: a colour its
  *      eyes burn in; mass (1): how far a blow throws it; skin (E.SKINS), seed: its own stream of chance (else one draw of Math.random), draw: { under(g, S, beast), over }: the game's own strokes, S(p) a point of its frame on the screen
@@ -9273,6 +9273,7 @@ const BEASTS = {
       red: { coat: '#b0542c', under: '#d88a4a', wing: '#8a3c22', low: '#e8b040', tip: '#4a2420', plume: '#5a2a24', comb: '#d8342c', beak: '#f0b83c', eye: '#1a0c0c' },
       white: { coat: '#ece6da', under: '#d8cebc', wing: '#dcd2c0', low: '#e8b040', tip: '#d8cebc', plume: '#f0ebe0', comb: '#d8342c', beak: '#f0b83c', eye: '#1a0c0c' },
       black: { coat: '#34303a', under: '#4a4450', wing: '#26222c', low: '#a89060', tip: '#1c3a3a', plume: '#24464a', comb: '#d8342c', beak: '#c8a048', eye: '#f0c050' },
+      chick: { coat: '#f4d05a', under: '#f8e08a', wing: '#e8bc40', low: '#e8a030', tip: '#e8bc40', plume: '#e8bc40', comb: '#e8a030', beak: '#e89a30', eye: '#1a0c0c' },
       cock: { coat: '#c8642c', under: '#3a2c30', wing: '#8a3420', low: '#e8b040', tip: '#1e4a4c', plume: '#1e5a58', hackle: '#f0b048', comb: '#e02c28', beak: '#f0b83c', eye: '#1a0c0c' }
     }
   }
