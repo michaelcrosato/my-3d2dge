@@ -80,7 +80,8 @@ function HLD_binds(p, act, its, step) {
 }
 /** the one way out of a pair, whatever ends it. Each of the two that is still in it has its body back: he comes down from where he was, on open floor, his blade in his hand; it has its mind again */
 function HLD_ends(p, why) {
-  if (p.over) return false; p.over = why; HLD.pairs.delete(p); const { h, m, act, its, E0 } = p, z = h.z || 0, his = p.his; p.his = false; if (E0 && !E0.over) { const at = p.its ? null : [m.x, m.y, m.z]; HLD_sized(p, () => E0.end('let' /* not words */)); if (at) [m.x, m.y, m.z] = at; }
+  if (p.over) return false; p.over = why; HLD.pairs.delete(p); const { h, m, act, its, E0 } = p, z = h.z || 0, his = p.his; p.his = false;
+  if (E0 && !E0.over) { const was = [[h, h.act === act], [m, !!its]].map(([q, on]) => (on ? null : [q, q.x, q.y, q.z])); HLD_sized(p, () => E0.end('let' /* not words */)); for (const w of was) if (w) [, w[0].x, w[0].y, w[0].z] = w; }   // (the engine puts both on open floor: not one whom something else has by now)
   if (its && m.act === its) endFoeAct(m, 'let go' /* not words */); h.z = z; if (his && h.act === act) { endAction(h); if (h.alive && z > 2) HLD_drops(h, z); else h.z = 0; } return true;   // (slain up there, or gone on to something else, he is where he was)
 }
 /** he is let go of in the air, z over the floor: down, and on his feet */
@@ -140,7 +141,7 @@ function HLD_hugs(p, dt) {
   const on = HLD_sized(p, () => H.update(dt, q && !far ? { move: q.move, jumpPressed: q.slot || q.dodge || q.use, struggle: HLD_bot(h) } : null));
   if (H.struck && was === 'grab') { p.shut = true; sfxAt('hnd_grip', h, { pitch: .7 }); sfxAt('hnd_body_body', h, { vol: .7 }); shake(2.5); game.freeze(.04); P.dust(m.x, m.y, 0, 6, { speed: 34 }); }
   if (H.struggled && p.his) { p.pop = .16; sfxAt('hnd_struggle', h, { vol: .8, pitch: 1 + .5 * (1 - H.left) }); P.sparks(h.x, h.y, (h.z || 0) + 14, 3, null, { color: HLD_COLOR[0], hot: HLD_COLOR[1] }); if (m.rig) m.rig.kick(1.6); }
-  if (p.pop > 0) p.pop -= dt; if (p.his && H.phase === 'held') rumbleGrip(h, H.left);
+  if (p.pop > 0) p.pop -= dt; if (p.his && H.phase === 'held') { rumbleGrip(h, H.left); if ((p.wrings = (H.struggled ? .5 : p.wrings === undefined ? .3 : p.wrings) - dt) <= 0) { p.wrings = .46; H.hit(h, m.facing, { weight: .5 }); if (m.rig) m.rig.kick(1.2); sfxAt('hnd_struggle', m, { vol: .5, pitch: .6 }); } }   // (let be, it squeezes, twice a second)
   if (H.phase === 'out' && !p.out) { p.out = H.why; if (ED.net === 'client' && p.its) netDid('HLD_out' /* not words */, h, h.aim, [p.out]); if (p.out === 'free') HLD_tears(p); else sfxAt('hnd_heave', m, { pitch: .6 }); }
   if (H.struck && p.out && p.out !== 'free') HLD_blow(p); if (p.over) return false; HLD_told(p);
   if (p.his && !H.heldState()) { p.his = false; if (h.alive && h.act === p.act) { h.z = 0; if (p.out !== 'free') HLD_laid(h); else endAction(h); } }   // (the end of it has let him go)
@@ -171,7 +172,7 @@ def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFl
 function HLD_dazed(m, secs) { if (m.act && m.act.pair && m.act.pair.its !== m.act) endFoeAct(m); return foeAct(m, { name: 'dazed', dur: secs }); }   // (what he has just torn himself out of, or leapt off, is over)
 def('foeActs', 'dazed', { rank: 2, noMind: true,
   wear: { rig: (m, u) => (u > .86 ? { stance: null, expr: 'angry' } : { dizzy: clamp((.86 - u) * 5, 0, 1), expr: 'wince' }), blob: () => ({ squash: -.12 + .1 * Math.sin(game.time * 6), squint: true }), crawler: () => ({ crouch: 1, hurt: 1, curl: .2 }) },
-  show(dt, m) { if (Math.random() < dt * 8) P.glints(m.x + (Math.random() - .5) * 10, m.y + (Math.random() - .5) * 10, foeTop(m) + 2, 1, '#fff2c4', 4); } });
+  show(dt, m) { if (Math.random() < dt * 8) P.glints(m.x + (Math.random() - .5) * 10, m.y + (Math.random() - .5) * 10, (foeTop(m) + 2) * MOV_tall(game.view), 1, '#fff2c4', 4); } });
 
 /* ---------- 4. up on its shoulders ---------- */
 /** the row of foe m as something he gets up on, or undefined: by its kind (a boss: by its own id) */
@@ -196,6 +197,7 @@ function HLD_springs(h, m) {
 }
 /** the foes there are that can be climbed have a use of it on them (17-hands.js), added as they are first open to it, on every copy */
 BUS.on('step', ({ L: L0 }) => {
+  for (const p of HLD.pairs) if (p.h.act !== p.act && (p.m.act !== p.its || !ED.foes.includes(p.m))) HLD_ends(p, 'gone' /* not words */);   // (both have been put elsewhere with nobody told: a new place, a tool)
   if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) if (m.act && !m.HLD_use && m.alive && HLD_mount(m) && HLD_mount(m).open(m)) { MOV.applied = true; const named = m.elite === 2 || m.boss;
     m.HLD_use = addUse(L0, { of: m, id: 'ride' /* not words */, foe: true, r: 16, can: h => HLD_climbs(h, m), text: () => TX(named ? 'holds.prompt.ride_named' : 'holds.prompt.ride', { monster: m.name }), verb: TX('holds.verb.ride'), press: h => (HLD_ride(h, m) ? undefined : false), bot: () => true, tip: ED.depth > 2 ? ['ride' /* not words */, TX('tip.holds.ride'), HLD_RIDE] : undefined }); }
 }, 'global');
@@ -369,7 +371,7 @@ function HLD_ridesign(r, p) {
   const { h, m, E0: R } = p, F = p.fist, z = ((h.z || 0) + (h.head || 26)) * MOV_tall(r.view) + 7, n = Math.ceil(R.grip * 3 - .02);
   r.overlay(g => {
     const [x, y] = r.w(h.x, h.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
-    if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
+    if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7 * MOV_tall(r.view)), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
       for (const q of [0, 6]) { const ax = cx + ux * (k + q), ay = cy + uy * (k + q), v = (s, t) => [ax + ux * s - uy * t, ay + uy * s + ux * t]; px.poly(g, [v(6, 0), v(-3, 6), v(-1, 0), v(-3, -6)], '#0c0818'); px.poly(g, [v(4.4, 0), v(-1.6, 4.2), v(-.2, 0), v(-1.6, -4.2)], c); } }
   });
 }
