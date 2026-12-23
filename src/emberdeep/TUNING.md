@@ -70,6 +70,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
+| What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Hands: light, tide and rune | `48a-hands-a.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
@@ -242,6 +243,18 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Perfect-dodge slow motion** (Time) | Advanced | 1× (0× to 3×) | How long the world slows after a perfect dodge (rolling through a blow). 0 turns it off. |
 | **Hit stop** (Feel) | Simple | 1× (0× to 4×) | The tiny freeze on a solid hit that sells its weight. 0 turns it off. |
 | **Screen shake strength** (Feel) | Advanced | 1× (0× to 4×) | Scales every screen shake (the Screen shake switch in Graphics still turns it off entirely). |
+| **The blade in a rune circle** (Hands: light, tide and rune) | Simple | 3.2× (0× to 15×) | What driving your blade into a rune circle does to everyone in it, in blows of your weapon (and a twelfth more for each one there past the first). Held up it gathers, up to 1.6 times as much. |
+| **A spent rune circle** (Hands: light, tide and rune) | Simple | 14 s (1 s to 90 s) | How long a rune circle is dark after a blade was driven into it: until then it gives you nothing. |
+| **How far a rune circle draws** (Hands: light, tide and rune) | Advanced | 1.2× (0× to 3×) | With the blade driven in, the circle draws in whoever stands round it: how much further than its own width it reaches (1.2 = 120%), and half as far again by the end if you hold the blade up. |
+| **The blade in a nest** (Hands: light, tide and rune) | Simple | 3× (0× to 15×) | What driving your blade into a flesh nest does to it while it is shut, in blows of your weapon. As it gapes to give birth it bursts whatever it has left, and its brood with it. |
+| **The blade at a pylon** (Hands: light, tide and rune) | Simple | 2.2× (0× to 15×) | What a full pylon does when your blade earths it, in blows of your weapon, to everyone its charge reaches; one that is half charged does two thirds of it. The charged pylons it is linked to go off after it. |
+| **A light thrown** (Hands: light, tide and rune) | Simple | 2× (0× to 15×) | What a lantern does where it breaks, in blows of your weapon (a burning brand two thirds of it), to everyone within its fire; the pool it leaves burns on, and gives light, for 4.5 seconds (2.6). |
+| **How far a light is thrown** (Hands: light, tide and rune) | Advanced | 125 (30 to 260) | How far you can throw a lantern or a brand (world units; 16 = one tile): where you aim, at most this far. |
+| **A lantern in your hand** (Hands: light, tide and rune) | Advanced | 32 s (3 s to 300 s) | How long a lantern burns once you have taken it from its post. By a post that is lit it fills up again. |
+| **A brand in your hand** (Hands: light, tide and rune) | Advanced | 22 s (3 s to 300 s) | How long a brand out of a brazier burns. |
+| **Down out of the wind** (Hands: light, tide and rune) | Simple | 1.6× (0× to 10×) | A roll with the wind behind you, in a gust, carries you down its lane over everybody’s head: what your landing does to those you come down among, in blows of your weapon. |
+| **Winding a sluice** (Hands: light, tide and rune) | Advanced | 1.6 s (0.2 s to 8 s) | How long you hold the wheel by a canal until its water has run out. Let go of it before that and it runs back, slowly. |
+| **The water let in** (Hands: light, tide and rune) | Simple | 4× (0× to 20×) | What the wave does to whoever stands in a drained canal as you let the water in again, in blows of your weapon. It carries them along and throws them out on the bank. |
 | **What a rope bridge bears** (Hands: edges and rails) | Simple | 3.5 (0 to 20) | How much weight a rope bridge holds before it gives: an ordinary monster weighs 1, a knight 2, a brute 3 (you weigh nothing here). Past it the bridge groans for half a second and falls, plank after plank. 0: weight never breaks one. |
 | **Blows to cut a rope bridge** (Hands: edges and rails) | Advanced | 3 (1 to 12) | How many blows at the posts of one end part its ropes, one a swing (a slam or a blast is all of them). Only from that end, and not while you fight somebody beside you. No blade cuts it from out on its planks. |
 | **Fingers on the edge** (Hands: edges and rails) | Simple | 0.5× (0× to 1×) | How often a monster with a person’s body that goes over the side catches the lip with its hands (a champion half as often again). It hangs there, and falls by itself, unless it is a champion or a rare: those climb back. 0: they all fall at once. |

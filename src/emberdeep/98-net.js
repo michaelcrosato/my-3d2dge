@@ -461,12 +461,12 @@ function netFoePut(m, r, dt, rate) {
   if (f & 1024) { if (!m.bosRage) m.bosRage = { t: 0, dur: 99, k: 1 }; } else m.bosRage = null;
   if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = netNum(r[12]); if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
 }
-/** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number; what this copy's own blow showed as it struck
- *  (netEcho) is not shown again */
+/** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number (none for a while where one number stands for
+ *  many of them: m.NET_sumT, till when); what this copy's own blow showed as it struck (netEcho) is not shown again */
 function netFoeHurt(m, d, crit) {
   if (!(m.NET_echoT > game.time - .4)) { if (m.boss || m.elite) m.rimT = .08; else m.flash = .06; const B = m.rig || m.blob || m.body; if (B && B.kick && !m.boss) B.kick(2); }
   if (crit || d > m.maxHp * .03) m.flash = Math.max(m.flash, .05);
-  damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
+  if (!(m.NET_sumT > game.time)) damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
 }
 /** why a monster is gone, for a client: ['p'] into a pit, ['g'] gone alive, else [its throw: speed, height], 1 where no body is left, and how it dies and lies (foeLiesSay, 30-foe-falls.js: 4 places) */
 function netFoeWhy(m) {
@@ -532,7 +532,7 @@ const NET_THING = {
       if (s === 1 && !(t.fuse >= 0)) { t.fuse = .35; sfx('charge', { vol: .25, pitch: 2.5 }); } else if (s !== 1) t.fuse = -1;
       t.heldBy = s === 2 ? netHero(r[3]) : null; t.NET_z = s === 3 ? netNum(r[3]) : 0; t.NET_fly = s === 3; t.MOV_fly = false; t.hidden = s > 1; t.solid = t.hittable = s < 2; },
     step(t, dt) { if (!(t.fuse >= 0)) return; t.fuse = Math.max(.01, t.fuse - dt); if (Math.random() < .6) P.sparks(t.x, t.y, 16, 1, null, { color: '#ffd36a', hot: '#ffffff' }); } },
-  ward: { read: t => [t.on > .5 ? 1 : 0, t.n || 0], put(t, r, dt) { if (r[0]) t.on = Math.min(1, t.on + dt * 7); t.n = Math.max(t.n, r[1]); } },
+  ward: { read: t => [t.on > .5 ? 1 : 0, t.n || 0, t.spent > 0 ? Math.ceil(t.spent) : 0], put(t, r, dt) { if (r[0]) t.on = Math.min(1, t.on + dt * 7); t.n = Math.max(t.n, r[1]); if (r[2] ? Math.abs((t.spent || 0) - r[2]) > 1.2 : t.spent > 1.2) t.spent = r[2]; } },   // (spent: 48a-hands-a.js)
   vent: { read: t => [NET_VENT.indexOf(t.st)], put(t, r) { const s = NET_VENT[r[0]] || 'idle'; if (t.st !== s) { t.st = s; t.t = 0; if (s === 'warn' && BOS_near(t.x, t.y, 240)) sfx('bos_rumble', { vol: .3 }); } },
     step(t, dt) { t.cool = 9; const top = { idle: 0, warn: BOS_VENT_WARN, erupt: .9, burn: 1.8 }[t.st]; BOS_ventStep(t, dt); t.t = Math.min(t.t, Math.max(0, top - .03)); } },
   bosschest: { read: t => [t.opened ? 1 : 0, t.landed ? 1 : 0], born: t => ({ x: netR1(t.x), y: netR1(t.y), z: netR1(t.z), d: t.depth, b: t.big ? 1 : 0 }),

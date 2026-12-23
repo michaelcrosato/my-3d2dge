@@ -40,6 +40,7 @@
  *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it. With neither press nor hold it only says its line (a barred
  *                  chest), with no key before it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
+ *     first(h, u)  true: as things stand it is worth more to him than any one foe, and comes before one that could be had (a rune circle with a crowd in it): asked each step he is near
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
  *                  down), wherever he goes, until the part sets it down itself (as the level ends too); many: true: several may hold it at once
  *     tip          [id, line, colour]: said once, player 1's; bot(h, u) -> would a show's autopilot take it now (left out: yes, when nothing is on him)
@@ -47,7 +48,7 @@
  *   a gate's height; u.who, whose it is: from his press on for as long as he is at it, so that nobody else is offered it (many). Of two who press at once the first
  *   has it, in a shared world the host's first.
  *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
- *   button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
+ *   button: one whose first says so (HND_first), a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
  *   item at his feet, a keg, a rope or a line (24-moves.js), then these, and last an item the loot filter hides. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
  *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings and casts too, and a press breaks one off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
  *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
@@ -231,8 +232,15 @@ const useDoes = u => !!(u.press || u.hold);
 const HND_hand = h => !h.bot || (!!h.bot.manual && !h.NET_bot && !!h.bot.input.lastDevice);
 /** has a foe he could have had slipped out of his reach a moment ago */
 const HND_slip = h => !MOV.off && h.HND_had !== undefined && game.time - h.HND_had < HND_K.slip && game.time >= h.HND_had;
+/** is action a one of his own swings or casts, that gives way to what a fight has for the button (useOffer) */
+const HND_blow = a => !!(a.atk || a.skill) && a.cancel === true && !a.hold;
+/** does a hand play h, or a show's autopilot: a plain autopilot is offered a fallen friend alone */
+const HND_plays = h => !MOV.off && (HND_hand(h) || (!!h.bot && !!h.bot.show));
+/** the use that comes before a foe he could have (first: the header, 2), or null: 23-executions.js asks it before it offers that foe, and nothing else is looked for in the moment after one has slipped away */
+const HND_first = h => (HND_plays(h) && h.alive && !heroDodges(h, 0) && !uiBusy(h) && ED.L && ED.L.HND && (!h.act || h.act.free || HND_blow(h.act)) ? HND_best(h, ED.L, h.HND_u, q => !!q.first && !!q.first(h, q)) : null);
 /** the use h is offered (cur: the one he was; blow: in the midst of a swing or a cast, those for a fight alone), or null */
 function HND_pick(h, L0, cur, blow = false) {
+  const top = HND_first(h); if (top) return top;
   const play = !MOV.off && (HND_hand(h) || !!h.bot.show) && !HND_slip(h); let u = play ? HND_best(h, L0, cur, q => q.foe) : null; if (u) return u;
   if (blow) return play ? HND_best(h, L0, cur, q => !!q.fight && !q.foe && !q.by) : null;
   if (!h.act) { const f = PTY_fallen(h); if (f) return PTY_use(f); }
@@ -245,7 +253,7 @@ function HND_pick(h, L0, cur, blow = false) {
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {
   const text = typeof u.text === 'function' ? u.text(h, u) : u.text || '', verb = typeof u.verb === 'function' ? u.verb(h, u) : u.verb || null; if (!useDoes(u)) return [text, null];
-  return [u.hold && !u.press && !u.raise && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : '{key:interact} ' + text, verb];
+  return [u.hold && !u.press && !u.raise && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : text ? '{key:interact} ' + text : '', verb];   // (no line, but a word: a press does it all the same, and the touch button says it)
 }
 /** h's prompt, and fn for a press: his player's (90-scenes.js promptUse), or an autopilot's own button, here */
 function HND_say(h, text, verb, fn) {
@@ -386,4 +394,4 @@ function netFile(o) {
   }
 }
 /** the tests' and tools' handle (window.__ed.hands, 99-start.js) */
-const HND_tools = { HND, K: HND_K, def, addUse, addThing: (L0, t) => addThing(L0, t), useOf, useDown, useGap, useCan, inFight, begin: HND_begin, holdUse, tapOrHold, mayPlace, changeFloor, tryFloor, filed: HND_FILED, uses: () => (ED.L && ED.L.HND ? ED.L.HND.uses : []), log: () => (ED.L && ED.L.HND && ED.L.HND.log) || [] };
+const HND_tools = { HND, K: HND_K, def, addUse, addThing: (L0, t) => addThing(L0, t), useOf, first: HND_first, useDown, useGap, useCan, inFight, begin: HND_begin, holdUse, tapOrHold, mayPlace, changeFloor, tryFloor, filed: HND_FILED, uses: () => (ED.L && ED.L.HND ? ED.L.HND.uses : []), log: () => (ED.L && ED.L.HND && ED.L.HND.log) || [] };

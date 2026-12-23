@@ -159,6 +159,7 @@ const HND_EVENTS = {
   knelt: [['h'], { what: ['altar', 'shrine', 'grave', 'friend'], 'id?': 'id', 'thing?': 'any' }],   // he has knelt as long as it asks (id: the boon he took)
   rested: [['h'], { what: ['fire', 'seat', 'bed'], 'k?': 'k', 'thing?': 'any' }],   // he gets up from it, k of his life mended
   read: [['h'], { what: ['tome', 'page', 'sign', 'map'], 'id?': 'id', 'thing?': 'any' }],   // to its end (id: the art it taught)
+  driven: [['h'], { what: ['rune', 'nest', 'pylon'], n: 'n', 'thing?': 'any' }],   // he has driven his blade into it with both hands, and it goes off (n: how many it had in it)
   found: [['h'], { what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }]   // he has noticed what was hidden: once for each
 };
 /** who or what says where an event is, or undefined */
