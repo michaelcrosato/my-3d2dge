@@ -9,7 +9,7 @@
 //   7. the gun on its post: he gets on by its prompt from three sides, and at twice his size, it shoots while the button is held and has knaves down, comes round with the stick, jams when it is held on too long and
 //      never in bursts, and a cork throws nobody off it
 //   8. in the saddle: the attack button leans him out on the turnip's side, either side, and cuts it; four in a row are a clean run; the bow and the gun ring the gongs, turned in the saddle; on a horse at rest he holds the reins
-//   9. Codex and Dan are offered nothing off the racks, sit at the gun and ride, and cut the turnips on foot
+//   9. Codex and Dan are offered nothing off the racks, nor the gun's saddle, and cut the turnips on foot
 // Usage: node tools/build.mjs, then node tools/stations/range-arms.mjs   (or node tools/stations-test.mjs range-arms). Pictures: check-output/stations/low_wall-shot.png, saddle-cut.png
 import { station, check, every, done, secs } from './lib.mjs';
 
@@ -62,7 +62,7 @@ const Z = await S.saddle.visits([
 check(Z[0] && Z[0].cut >= 4 && Z[0].best >= 4, 'down the line of canes he cuts all four, the horse at a trot', Z[0]); check(Z[1] && Z[1].cut >= 1, 'and on the other side of him as well', Z[1]); every(Z.slice(2), z => z && z.struck >= 2, `from the saddle the gongs are rung: ${Z.slice(2).map(z => z && z.id + ' ' + z.struck).join(', ')}`);
 
 console.log('9. Codex and Dan');
-const Q = await S.post_gun.visits(['codex', 'dan'].map(hero => [{ hero }, F => { const g = () => F.PG.ground('arms').post_gun, seen = new Set(), off = F.watch(() => seen.add(F.prompt)); for (const id of ['guns', 'stone']) for (const t of F.PG.racks[id].things) F.put(t.x, t.y + 15, -Math.PI / 2).tick(12); off(); const h = F.PG.ground('arms').saddle.heads[1]; F.put(h.x, h.y + 16, -Math.PI / 2).tick(4).press('attack').tick(40); return { seen: [...seen].filter(Boolean), cut: F.PG.ground('arms').saddle.cut }; }]));
+const Q = await S.post_gun.visits(['codex', 'dan'].map(hero => [{ hero }, F => { const g = () => F.PG.ground('arms').post_gun, seen = new Set(), off = F.watch(() => seen.add(F.prompt)); for (const id of ['guns', 'stone']) for (const t of F.PG.racks[id].things) F.put(t.x, t.y + 15, -Math.PI / 2).tick(12); F.put(g().seat.x + 18, g().seat.y, Math.PI).tick(12); off(); const h = F.PG.ground('arms').saddle.heads[1]; F.put(h.x, h.y + 16, -Math.PI / 2).tick(4).press('attack').tick(40); return { seen: [...seen].filter(Boolean), cut: F.PG.ground('arms').saddle.cut }; }]));
 every(Q, q => q && !q.seen.length && q.cut === 1, 'they are offered nothing off the racks, and cut a turnip on foot');
 await S.low_wall.visit({}, F => { const g = () => F.PG.ground('arms').low_wall; F.PG.ready('bow'); F.tick(30).go(0, -1); F.until(() => F.h.inCover, 3); F.go(); F.until(() => g().boards.some(b => b.on && !b.p && b.up > .9 && b.t < .5), 6); F.hold('attack'); F.at(F.t + .5, () => F.hold('attack', false)); F.strip('shot', 1.2, { n: 10, w: 120, h: 110, at: [914, 712, 14] }); });
 await S.saddle.visit({}, F => { const R = F.PG.ground('range').rides.horse; F.walk([R.x, R.y + 6], () => F.prompt === 'horse', 3); F.press('interact'); F.until(() => F.h.seated && !F.h.seating, 3); F.go(1, 0); F.until(() => F.h.x > 1106, 4); F.press('attack').strip('cut', .6, { n: 8, w: 100, h: 90 }); });
