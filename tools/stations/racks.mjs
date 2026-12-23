@@ -70,7 +70,7 @@ const early = F => Object.entries(F.PG.make.THINGS).filter(([, D]) => D.rack && 
   const P = F.PG, R = P.racks[D.rack], t = R.things.find(t => t.id === id), press = D.press, out = { thing: id, at: -1, his: null }; let n = 0; if (press) D.press = function (...a) { n++; return press.apply(this, a); };
   const a = [R.facing, R.facing + Math.PI].find(a => Math.abs(F.map.groundAt(t.x + Math.cos(a) * 13, t.y + Math.sin(a) * 13, 5, R.z) - R.z) < 1);   // (before it: the side that has the rack's own ground)
   P.ready('sword'); F.put(t.x + Math.cos(a) * 13, t.y + Math.sin(a) * 13, a + Math.PI, R.z).tick(30).press('interact').tick(6).press('attack');   // (on the ring's sand what cuts strikes the engine's blows: h.blow)
-  for (let i = 0; i < 60 && out.at < 0; i++) { F.tick(1); if (D.cuts ? P.inYard.blade.busy || F.h.blow : D.press ? n : F.h.aiming) { out.at = i / 60; out.his = P.inYard.ready; } } F.tick(60); if (press) D.press = press; return out;
+  for (let i = 0; i < 60 && out.at < 0; i++) { F.tick(1); if (D.cuts ? P.inYard.blade.busy || F.h.blow : D.press ? n : F.h.aiming) { out.at = i / 60; out.his = P.inYard.ready; } } F.tick(60); F.until(() => !F.h.action, 3); if (press) D.press = press; return out;   // (a work of his whole body, a ball bowled, has him where it goes until it is done)
 });
 console.log('4. pressed early');
 every(await S.visit({}, early) || [], w => w.at >= 0 && w.at < .35 && w.his === w.thing, 'an attack pressed on the way to a thing is that thing\'s, as soon as it is his');
