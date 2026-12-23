@@ -36,5 +36,10 @@ const grips = async () => { const d = await mine(-10, 24); const m = Q.foe('husk
   check(hits > 6 && !heel && grip > n * .12 && out < n * .4, 'in the thick of it it is never thrown from his heel, though he is struck there again and again, and holds somebody much of the time', [hits, heel, grip / n, out / n]); }
 
 // ---------- nothing loses it ----------
+{ // a blow stops the world for a moment: steps of no time, in the midst of a leap, a grip, a throw, and as it comes round under his hand
+  const g = X.game, bad = []; let zero = 0; for (const how of ['coax', 'fight', 'struck', 'hop']) {
+    let d = null; if (how === 'coax') { Q.clear(); ED.allies.length = 0; q.act = null; q.hound = undefined; Q.put(q, x, y, 0); const s = HQ.stray(x + 40, y, Math.PI, { n: 1, c: 0 }, 0, 0); Q.L.things.push(s); s.st = 1; s.freeT = 2; await Q.step(6); HQ.coax(q, s, null); } else { d = await mine(-10, 14); Q.foe('husk', x - 50, y, { mind: true, hp: 1e6 }).ai.aware = true; }
+    for (let i = 0; i < 260; i++) { if (i % 7 === 3) { g.timeScale = 0; zero++; } await Q.step(1); g.timeScale = 1; d = HQ.by(q); if (!d) continue; if (![d.x, d.y, d.z, d.vx, d.vy, d.facing].every(Number.isFinite)) bad.push([how, d.at]); if (how === 'struck' && d.at === 'grip' && i % 50 === 0) HQ.struck(d, { ang: 0, kb: 100 }); if (how === 'hop' && i % 60 === 0) HQ.swept(() => true, ED.foes[0]); } }
+  check(zero > 100 && !bad.length, 'nor does a blow that stops the world for a moment', [zero, bad.length, bad.slice(0, 2)]); }
 { await mine(20, 0); ED.allies.length = 0; await Q.step(3); check(!!HQ.by(q) && q.hound.n === 1, 'nothing loses it: gone from the world it is there again', !!HQ.by(q)); const K = JSON.parse(JSON.stringify({ hound: q.hound })); check(HQ.of(K) && HQ.of(K).n === 1 && !HQ.of({ hound: { n: 'x' } }) && !HQ.of({ hound: { n: 99 } }) && HQ.of({ hound: { n: 2, c: 77 } }).c === 0, 'a save that is broken there gives none, or a whole one'); }
 done();

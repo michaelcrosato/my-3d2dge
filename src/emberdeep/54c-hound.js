@@ -248,7 +248,7 @@ BUS.on('step', ({ L: L0, dt }) => {
 /** a place beside hero h, to his right or left in every view (between where the straight ones and the turned one have it), with floor under it */
 function HOU_beside(h) { for (const r of [21, 27, 14]) for (const a of [-.39, 2.75, .5, 3.6, 1.4, -1.6]) { const x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r; if (HOU_open(x, y) && ED.L.map.los(h.x, h.y, x, y)) return [x, y]; } return [h.x, h.y]; }
 function HOU_step(d, dt) {
-  const h = d.owner; if (!d.alive || !h || !(PTY.all || ED.heroes).includes(h) || !HOU_of(h)) { d.alive = false; if (d.grip) HOU_lets(d); return false; }
+  const h = d.owner; if (!d.alive || !h || !(PTY.all || ED.heroes).includes(h) || !HOU_of(h)) { d.alive = false; if (d.grip) HOU_lets(d); return false; } if (!(dt > 0)) return true;   // (a blow that stops the world for a moment runs it with steps of nothing, and by those nothing is to be divided)
   d.t += dt; d.hopT = (d.hopT || 0) - dt; d.struckT = (d.struckT || 0) - dt; d.flash = (d.flash || 0) - dt; if (ED.net !== 'client') { HOU_lives(d, h, dt); if (!d.arc && d.at !== 'grip') { d.x += d.vx * dt; d.y += d.vy * dt; collideUnit(d); } } HOU_pose(d, dt); return true;
 }
 function HOU_lives(d, h, dt) {
@@ -357,7 +357,7 @@ def('foeActs', 'baits', { rank: 1, noMind: true, wear: { rig: (m, u) => (u > 0 ?
 function HOU_sighted(t) { if (UI.cardT > .35 && t.st < 2 && ED.heroes.some(h => HOU_far(h, t) < 170 && ED.L.map.los(h.x, h.y, t.x, t.y))) TRS_cardOff(t.x, t.y); }
 /** a step of a stray, on every copy; its mind the host's */
 function HOU_strays(t, dt) {
-  if (t.st === 3) return; HOU_sighted(t); t.t += dt; t.jabT = (t.jabT || 0) - dt; if (t.roused) t.rousedT = (t.rousedT || 0) + dt; if (ED.net !== 'client') { HOU_strayed(t, dt); if (!t.arc) { t.x += t.vx * dt; t.y += t.vy * dt; collideUnit(t); } } HOU_pose(t, dt);
+  if (t.st === 3 || !(dt > 0)) return; HOU_sighted(t); t.t += dt; t.jabT = (t.jabT || 0) - dt; if (t.roused) t.rousedT = (t.rousedT || 0) + dt; if (ED.net !== 'client') { HOU_strayed(t, dt); if (!t.arc) { t.x += t.vx * dt; t.y += t.vy * dt; collideUnit(t); } } HOU_pose(t, dt);
 }
 function HOU_strayed(t, dt) {
   if ((t.hadT = (t.hadT || 0) - dt) <= 0) { t.hadT = .2; for (const h of ED.heroes) HOU_has(t, h); }   // (what he saw here before it was his it need not lead him to)

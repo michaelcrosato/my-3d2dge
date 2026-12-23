@@ -139,7 +139,6 @@ function FNG_lone(all, was) {
 const FNG_free = w => w.alive && w.ai.st === 'ring' && w.stunT <= 0 && !w.air && !(w.act && w.act.noMind) && !w.st.freeze && !w.st.stun && !w.st.fear && !(w.spawnT > 0);
 function FNG_think(P, m, dt) {
   const key = m.pack || m; P.all = ED.foes.filter(w => w.alive && w.arch.fngPack && (w.pack || w) === key); const n = P.all.length; if (!n) return; if (P.all.some(w => w.ai.aware)) for (const w of P.all) w.ai.aware = true;   // (one of them struck from afar, and all are up)
- 
   if ((P.held -= dt) <= 0 || !P.prey || P.prey.dead || !P.prey.alive) { P.prey = FNG_lone(P.all, P.prey); P.held = 1.2; } const h = P.prey; if (!h) return; if (ED.heroes.length > 1) for (const w of P.all) { w.tgt = h; w.tgtT = game.time + .5; }
   if (!P.all[0].ai.aware) return; if ((P.turn -= dt) <= 0) { P.turn = FNG_r(3.5, 7); P.way = -P.way; }
   // their places: as far from one another as they can be, as near as may be to where each is, and always a little further round
