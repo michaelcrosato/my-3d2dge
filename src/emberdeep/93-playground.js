@@ -963,8 +963,9 @@ function stickStep(I) {
   else if (stickFree && I.repeat('pgTurn' + turn, .45, .3)) I.tap(turn === 'L' ? 'camLeft' : 'camRight');   // (at once, then after a moment, then on)
 }
 /** the hero for the playground: the character's own, from his save (a copy: nothing done here is saved). In the new
- *  version a person's sword hand can also hold a bow, an axe and a rod (the 'swordbow' weapon draws them), and he plays
- *  the yard's captured clips */
+ *  version a person's sword is the yard's own weapon ('swordbow': the sword, the light of a spin wound up on it, and what
+ *  else is in his hands, an axe, a rod, a meal), a bow or a gun takes its place while that is his (figureHolds), and he
+ *  plays the yard's captured clips */
 function heroFor(id) {
   const h = loadHeroOrNew(id), b = h.rig;
   if ((PS.version === 'new' || PS.place === 'side') && person(b)) {
