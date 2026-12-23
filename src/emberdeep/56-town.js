@@ -920,9 +920,14 @@ function paintItem(g, rig, ox, oy, view, it, n) {
 }
 /** a thing of somebody's that stands by itself for a while (a halberd leant on a table, a lantern set down): drawn as in his hand, with that hand at H over (x, y) */
 function stands(r, it, x, y, H = [0, 0, 14]) { const rig = { o: { size: 1 }, J: { handL: H, handR: H, shC: H }, lastView: E.charView(r.view), worldOffset: p => p }; r.actor(x, y, 0, (g, ox, oy) => paintItem(g, rig, ox, oy, r.view, it, null), { outline: true }); }
-/** a step on a seat, [x, y, how high its top is]: he backs onto it, facing f, is at what o says for d seconds, and is on his feet before it again as that ends */
-const sitStep = (seat, f, d, o = {}) => ({ d, face: f, turn: 10, enter(n) { n.before = [n.x, n.y]; if (o.enter) o.enter(n); }, exit(n) { n.seat = 0; if (o.exit) o.exit(n); }, ik: o.ik,
-  rig(n, u, dt) { const t = n.sT, on = clamp(Math.min(t / .3, (d - t) / .3), 0, 1), k = E.ease.inOut(on); n.x = lerp(n.before[0], seat[0], k); n.y = lerp(n.before[1], seat[1], k); n.seat = on > .35 ? seat[2] : 0; return o.rig ? o.rig(n, u, dt) : null; }, tick: o.tick });
+/** a step on a seat, [x, y, how high its top is]: he backs onto it, facing f, is at what o says for d seconds, and is on his feet before it again as that ends. o.place(n): another seat this time, { seat, f, way: the points he goes to it by, back: and from
+ *  it }, or null; n.place is the one he has, from its beginning to its end */
+const sitStep = (seat, f, d, o = {}) => ({ d, face: n => (n.place.way.length ? n.facing : n.place.f), turn: 10, skip: o.skip, enter(n) { n.place = Object.assign({ seat, f, way: [], back: [] }, o.place ? o.place(n) : null); n.before = null; if (o.enter) o.enter(n); }, exit(n) { n.seat = 0; n.place = null; if (o.exit) o.exit(n); }, ik: o.ik,
+  rig(n, u, dt) {
+    const Q = n.place, S = Q.seat; if (Q.way.length) { n.sT = 0; if (stepTo(n, Q.way[0][0], Q.way[0][1], 26, dt)) Q.way.shift(); return null; } if (!n.before) n.before = [n.x, n.y]; const t = n.sT;
+    if (t > d - .03 && Q.back.length) { n.sT = d - .03; n.seat = 0; Q.up = true; if (stepTo(n, Q.back[0][0], Q.back[0][1], 26, dt)) Q.back.shift(); return null; } if (Q.up) return null;
+    const on = clamp(Math.min(t / .3, (d - .03 - t) / .27), 0, 1), k = E.ease.inOut(on); n.x = lerp(n.before[0], S[0], k); n.y = lerp(n.before[1], S[1], k); n.seat = on > .35 ? S[2] : 0; return o.rig ? o.rig(n, u, dt) : null;
+  }, tick: o.tick });
 /* ---------- the step machine ---------- */
 const ang = (a, b) => Math.atan2(b[1] - a.y, b[0] - a.x);
 /** run the NPC's current step. A step: { d, go: [x, y] | fn(n), sp, face: angle | 'hero' | [x, y] | fn(n, u), rig(n, u, dt) ->
@@ -968,10 +973,12 @@ function setIK(n, ik, dt) {
  *   at: { x, y, z }         what he looks at, and points at (point goes where the head is turned)
  * hush(n, now): it is let go of, by its own way out or at once. tells(n, words): he says so with his hands, one word after another: names of TELLS, or of a gesture, as his lines have them beside them */
 function signs(n, name, o = {}) {
-  if (MOV.off || !E.ACTIONS[name]) return null; if (n.sign) hush(n, true); const T = E.ACTIONS[name], keep = o.keep === undefined ? n.S.keeps || '' : o.keep; if (T.mask === 'arm' && keep.length === 1) o = Object.assign({}, o, { side: keep === 'R' ? -1 : 1 });   // (the hand that is full is not the one that speaks)
+  if (MOV.off || !E.ACTIONS[name]) return null; if (n.sign) hush(n, true); const T = E.ACTIONS[name], one = ofOneArm(name), keep = o.keep === undefined ? n.S.keeps || '' : o.keep; if (one && keep.length === 1) o = Object.assign({}, o, { side: keep === 'R' ? -1 : 1 });   // (the hand that is full is not the one that speaks)
   const A = n.rig.play(name, o); if (!A) return null;
-  const own = T.mask === 'head' ? '' : T.mask === 'arm' ? (o.side < 0 ? 'L' : 'R') : 'LR' /* not words */; n.sign = { A, name, hands: own.replace(/./g, c => (keep.includes(c) ? '' : c)), bare: !!o.bare, t: o.secs || 1e9, at: o.at || null, over: false }; return A;
+  const own = T.mask === 'head' ? '' : one ? (o.side < 0 ? 'L' : 'R') : 'LR' /* not words */; n.sign = { A, name, hands: own.replace(/./g, c => (keep.includes(c) ? '' : c)), bare: !!o.bare, t: o.secs || 1e9, at: o.at || null, over: false }; return A;
 }
+/** is a gesture one arm's, whichever is told: of an arm alone, or one of the whole body that is written for the side's hand (come here: 89-feelings.js) */
+const ofOneArm = name => E.ACTIONS[name].mask === 'arm' || Object.values((E.GESTURES[name] || {}).poses || {}).some(p => p && !!p.hand);
 function hush(n, now) { const S = n.sign; if (!S) return; if (!S.A.done) { if (now) S.A.cancel(); else if (!S.over) { S.over = true; S.A.finish(true); } } if (now) n.sign = null; }
 /** each step, before the figure is told: the sign's time, whose the hands are, and where he looks */
 function signStep(n, dt, rs) {
@@ -989,7 +996,7 @@ const TELLS = {
   tell: ['talk', { begin: 0, secs: .95 }], weigh: ['talk', { begin: .8, secs: 1.4 }], big: ['talk', { begin: 2.18, secs: 1 }], bigger: ['talk', { begin: 2.18, secs: 1.2, speed: .8 }], insist: ['talk', { begin: 3.02, secs: 1.25 }],
   you: ['point', (n, h) => POINT(n, h.x, h.y, 14)], blade: ['point', (n, h) => { const a = h.facing + .9; return POINT(n, h.x + Math.cos(a) * 7, h.y + Math.sin(a) * 7, 7); }], low: ['point', n => POINT(n, n.x + Math.cos(n.facing + .5) * 12, n.y + Math.sin(n.facing + .5) * 12, 0)],
   stone: ['point', n => POINT(n, WS.x, WS.y, 34)], hen: ['point', n => { const c = ED.L.duchess || n; return POINT(n, c.x, c.y, 4); }], up: ['point', n => ({ at: { x: n.x + Math.cos(n.facing) * 30, y: n.y + Math.sin(n.facing) * 30, z: 60 }, secs: 1.1 })],
-  heart: ['feelFor', {}], me: ['feelFor', { speed: 1.6 }], hop: ['joy', {}], yawns: ['yawns', { keep: '' }]
+  heart: ['feelFor', {}], me: ['feelFor', { speed: 1.6 }], hop: ['joy', {}], yawns: ['yawns', { keep: '' }], beckon: ['comes', {}]
 };
 function tells(n, word, h) { const W = TELLS[word] || [word, {}], o = typeof W[1] === 'function' ? W[1](n, h || nearestHero(n.x, n.y) || n) : W[1]; return signs(n, W[0], Object.assign({}, n.S.tells, o)); }
 /** he stands and turns to h; on a seat only his head does (n.seat: how high it is, where he is on one) */
@@ -1001,18 +1008,18 @@ function speaks(n, dt, h) {
   if (talk.open && talk.typing && !(n.S.speaks && n.S.speaks(n, dt, h))) { if (n.sign && n.sign.hears) hush(n, true); if (!n.sign && (n.word < W.length || !mine)) tells(n, W[n.word++ % W.length], h); return; }
   if (!n.sign && n.S.hears) { const A = signs(n, n.S.hears[0], Object.assign({}, n.S.tells, n.S.hears[1])); if (A) n.sign.hears = true; }
 }
+/** he talks, or serves somebody: turned to h, his hands go with his words */
+function talks(n, dt, rs, h) {
+  const S = n.S; turnTo(n, h, dt * 6, rs); setIK(n, S.talkIK ? S.talkIK(n) : null, dt); if (MOV.off) rs.pose = [null, 'hips', null, 'cast'][Math.floor(n.lt / 1.3) % 4]; else speaks(n, dt, h);
+  if (S.hover) { n.z = approach(n.z, S.hover(n), dt * 10); rs.z = n.z; }
+}
 /** the whole life of a town NPC: talking, greeting, then the work loop (S.steps). S.idle(n, dt, rs) runs every frame */
 function life(n, dt, rs) {
   const S = n.S, h = n.talking ? UI_hero() : nearestHero(n.x, n.y);   // (whom he serves or talks to; else the hero nearest him, whom he greets)
   n.lt = (n.lt || 0) + dt; n.greetT = Math.max(0, (n.greetT || 0) - dt); n.bubbleCd = Math.max(0, (n.bubbleCd || 0) - dt);
   if (S.idle) S.idle(n, dt, rs);
   if (n.busy) { n.busy(n, dt, rs); signStep(n, dt, rs); return; }   // (somebody else's hand is on him: a homecoming, two who meet: 56b-town-life.js)
-  if (n.talking && h) {   // his hands go with his words, turned to the hero
-    turnTo(n, h, dt * 6, rs); setIK(n, S.talkIK ? S.talkIK(n) : null, dt);
-    if (MOV.off) rs.pose = [null, 'hips', null, 'cast'][Math.floor(n.lt / 1.3) % 4]; else speaks(n, dt, h);
-    if (S.hover) { n.z = approach(n.z, S.hover(n), dt * 10); rs.z = n.z; } signStep(n, dt, rs);
-    return;
-  }
+  if (n.talking && h) { talks(n, dt, rs, h); signStep(n, dt, rs); return; }
   if (n.sign && n.sign.hears) hush(n);   // (the talk is over)
   if (n.greetT > 0 && h && !n.serving) {   // a greeting: turn, wave (the core's wave pose), smile; the work waits a moment (a shopkeeper hurrying to his customer waves on the way)
     turnTo(n, h, dt * 7, rs); setIK(n, S.keeps && S.talkIK ? S.talkIK(n) : null, dt);
@@ -1086,7 +1093,8 @@ function beatsIron(n, dt, rs, p) {
   if (!stepTo(n, FORGE.A[0], FORGE.A[1], 30, dt)) { setIK(n, null, dt); return; } n.facing = E.approachAng(n.facing, Math.PI / 4, dt * 12); const u = (p + .5) % 1; n.items[1].to = [12, 1.2, 12.6]; n.items[1].flip = 0; setIK(n, { L: [6.8, -3.4, 11.2, 'root'] }, dt); rs.attack = strike(TAP, u, .45, .1); if (cue(n, u, .5, 'iron')) anvilHit(n, .6);
 }
 townNPC('harrow', {
-  name: CAPS(TX('town.harrow.name')), title: TX('town.harrow.title'), service: 'smith', at: FORGE.A, facing: Math.PI / 4, talkR: 32, voice: .7, greetPose: 'hips',
+  name: CAPS(TX('town.harrow.name')), title: TX('town.harrow.title'), service: 'smith', post: () => FORGE.A, again: 2, at: FORGE.A,   // (post: where he stands to serve hero h; again: the step he takes his work up with after a break: at the anvil, where whoever wants him looks for him)
+  facing: Math.PI / 4, talkR: 32, voice: .7, greetPose: 'hips',
   rig: { build: 'bulky', size: 1.12, weapon: null, outfit: 'coat', sleeves: 'none', hair: 'short', hat: { style: 'band', color: '#2e2420' }, face: { bangs: .25 },
     colors: { skin: '#dc9c74', hair: '#b8542a', cloth: '#6e4428', coat: '#7a4a2a', trim: '#3e2414', pants: '#3e3434', boot: '#2e2420', belt: '#2a1a12', glove: '#5a4a44', eye: '#1a1010' } },
   items: () => [{ kind: 'hammer', hand: 'R' }, { kind: 'tongs', hand: 'L', to: null, flip: 0 }],
@@ -1179,11 +1187,13 @@ const GLYPHS = (() => {
 })();
 /** where the finger is u (0..1) of its way along a picture: [right, up], or null: lifted */
 function glyphAt(id, u) { const G = GLYPHS[id], L = []; let all = 0; for (let i = 1; i < G.length; i++) { const l = G[i] && G[i - 1] ? Math.hypot(G[i][0] - G[i - 1][0], G[i][1] - G[i - 1][1]) : .25; L.push(l); all += l; } let d = clamp(u, 0, 1) * all; for (let i = 0; i < L.length; i++) { if (d <= L[i] || i === L.length - 1) { const a = G[i], b = G[i + 1], k = Math.min(1, d / L[i]); return a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null; } d -= L[i]; } return null; }
-const DRAW = { secs: .95, stands: .45, goes: .6, r: 7.5 };   // (the seconds a picture takes her, how long it stands, how long it is in going; and half its height)
+const DRAW = { secs: .95, stands: .45, goes: .6, r: 7.5, side: 15.5 };   // (the seconds a picture takes her, how long it stands, how long it is in going; half its height; how far to her side its middle is)
 /** which way is up for a picture that is to stand square to whoever looks on: the height, or in a view from so high that a height is hardly seen the ground's own way up the picture */
 function upright() { const v = game.view; if (v.p(0, 0, 0)[1] - v.p(0, 0, 1)[1] > .8) return [0, 0, 1]; const U = v.screenDirToGround(0, -1), l = Math.hypot(U[0], U[1]) || 1; return [U[0] / l, U[1] / l, 0]; }
-/** the next of them begun: its middle, before her and over what is between them */
-function serenDraws(n, id) { if (MOV.off) return false; const s = game.view.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, a = n.facing, v = upright(); n.draws = { id, t: 0, r: [s[0] / l * DRAW.r, s[1] / l * DRAW.r], v, at: [n.x + Math.cos(a) * 14 + v[0] * 21, n.y + Math.sin(a) * 14 + v[1] * 21, (n.z || 0) + 10 + v[2] * 21] }; tsfx(TWN_SFX.hum, n.x, n.y, { vol: .5, pitch: 1.4 + Math.random() * .5 }); return true; }
+/** the next of them begun: its middle, beside her on the picture at the height of her shoulder, on the side away from whom she is turned to, so that it lies over neither of their faces */
+function serenDraws(n, id) {
+  if (MOV.off) return false; const w = game.view, s = w.screenDirToGround(1, 0), l = Math.hypot(s[0], s[1]) || 1, a = n.facing, v = upright(), h = nearestHero(n.x, n.y), dx = h && Math.hypot(h.x - n.x, h.y - n.y) < 130 ? w.p(h.x, h.y, 0)[0] - w.p(n.x, n.y, 0)[0] : w.p(Math.cos(a) * 20, Math.sin(a) * 20, 0)[0] - w.p(0, 0, 0)[0], k = (dx > 3 ? -1 : 1) * DRAW.side / l;
+  n.draws = { id, t: 0, r: [s[0] / l * DRAW.r, s[1] / l * DRAW.r], v, at: [n.x + s[0] * k + v[0] * 25, n.y + s[1] * k + v[1] * 25, (n.z || 0) + (v[2] ? 0 : 10) + v[2] * 22] }; tsfx(TWN_SFX.hum, n.x, n.y, { vol: .5, pitch: 1.4 + Math.random() * .5 }); return true; }
 const drawnTo = D => Math.min(1, D.t / (D.secs || DRAW.secs)), drawnAt = (D, q) => { const h = q[1] * (D.h || DRAW.r); return [D.at[0] + D.r[0] * q[0] + D.v[0] * h, D.at[1] + D.r[1] * q[0] + D.v[1] * h, D.at[2] + D.v[2] * h]; };
 function serenInk(n, dt) {
   const D = n.draws; if (!D) return; D.t += dt; const u = drawnTo(D), over = D.t - DRAW.secs - DRAW.stands; if (over > DRAW.goes) { n.draws = null; return; }
@@ -1200,7 +1210,7 @@ const drawnFalls = D => { const q = glyphAt(D.id, Math.random()); if (q) { const
 /** her left hand as she draws: small, before her breast, what the light does large; else at rest */
 const serenHand = n => { const D = n.draws, u = D ? drawnTo(D) : 1, q = u < 1 ? glyphAt(D.id, u) || [0, 0] : null; return { L: q ? [6.4, -2.6 + q[0] * 3.2, 1.2 + q[1] * 3.6, 'sh'] : [3.4, -4.6, -5.5, 'sh', .7] }; };
 townNPC('seren', {
-  name: CAPS(TX('town.seren.name')), title: TX('town.seren.title'), service: 'mystic', at: SEREN_AT, facing: Math.PI / 4, talkR: 34, voice: 1.5, greetPose: null,
+  name: CAPS(TX('town.seren.name')), title: TX('town.seren.title'), service: 'mystic', post: () => SEREN_AT, at: SEREN_AT, facing: Math.PI / 4, talkR: 34, voice: 1.5, greetPose: null,
   rig: { build: 'heroic', size: 1, weapon: 'staff', outfit: 'robe', sleeves: 'long', hair: 'long', hat: { style: 'pointed', color: '#3a2a6e' }, cape: { len: 5, width: 5, seg: 2.2 }, face: { eyes: 'big', bangs: .55 },
     colors: { skin: '#f2d8cc', hair: '#e4e2f2', cloth: '#4a3a8a', trim: '#e8c860', belt: '#e8c860', pants: '#3a2e6a', boot: '#2a2040', cape: '#2a2058', capeIn: '#8a6ae0', staff: '#5a3a2a', orb: '#b890ff', eye: '#3a2a6a', iris: '#8a5ad8' } },
   hover: n => n.hov === undefined ? 7 : n.hov,
@@ -1302,7 +1312,7 @@ function cobbServe(n, dt, rs, h) {
   if (cue(n, n.svT % .55, .45, 'svc' + k)) { tsfx(TWN_SFX.tink, n.x, n.y, { pitch: 1 + (k % 3) * .12 }); n.rig.kick(1.2); }
 }
 townNPC('cobb', {
-  name: CAPS(TX('town.cobb.name')), title: TX('town.cobb.title'), service: 'vendor', at: COBB_AT, facing: Math.PI / 2 - .3, talkR: 40, voice: 1.2, greetPose: 'hips',
+  name: CAPS(TX('town.cobb.name')), title: TX('town.cobb.title'), service: 'vendor', post: h => [clamp(h.x, COUNTER.x0 + 7, COUNTER.x1 - 4), COBB_LANE], at: COBB_AT, facing: Math.PI / 2 - .3, talkR: 40, voice: 1.2, greetPose: 'hips',
   rig: { size: .95, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'short', hat: { style: 'cap', color: '#b8402a' }, face: { eyes: 'big', bangs: .8 },
     colors: { skin: '#f0c49a', hair: '#6a3a1e', cloth: '#3a6a4a', coat: '#3a6a4a', trim: '#e8c860', pants: '#5a4030', boot: '#3a2a1a', belt: '#e8c860', eye: '#2a2a3a', iris: '#4a6a3a' } },
   items: () => [{ kind: 'coins', flip: -1 }],
@@ -1518,8 +1528,9 @@ E.gesture('lifts', { beats: [['up', .3], ['held', .8], ['down', .35]], poses: { 
 const BRAM_ROUTE = [[392, 609, 'attn'], [520, 606], [606, 598, 'look'], [700, 560], [742, 516, 'yawn'], [746, 440], [746, 372, 'look'], [712, 300], [650, 262, 'attn'],
   [612, 330], [560, 420, 'look'], ...(MOV.off ? [] : [[530, 425], [491, 406, 'well']]), [470, 470], [392, 520], [300, 560], ...(MOV.off ? [] : [[274, 516], [256, 450], [268, 390], [268, 330], [269, 266], [243, 226], [209, 209], [165, 201, 'sup'], [209, 209], [243, 226], [269, 266], [268, 330], [268, 390], [256, 450], [274, 516], [290, 556]]), [228, 606, 'look'], [140, 606, 'yawn'], [300, 610]];
 /* his supper: the tavern's third table, on the terrace's near corner, where whoever comes by sees them at it: a stool for him, one for Finch, who comes and sits with him. By turns one has the word and the other listens to it; between the
- * two they drink to one another. SUP.talk: from when, who has it, with what his hands say, and what the other does */
-const SUP = { table: [178, 189], bram: [164.5, 188, 5.7], finch: [181, 175, 5.7], secs: 17.5, bites: [1.1, 2.7, 12.6, 14], clink: 9.6, talk: [[4.4, 'finch', 'tell'], [5.6, 'finch', 'bigger'], [7, 'bram', 'laugh'], [11.2, 'bram', 'low'], [12, 'finch', 'laugh'], [15.4, 'finch', 'insist']] };
+ * two they drink to one another. Does a hero sit at the table, he has him for company instead: he takes the stool that is free (round: his way to Finch's), tells him his piece and drinks to him (guest, 56b-town-life.js TWL_drinks).
+ * SUP.talk: from when, who has it, with what his hands say, and what the other does */
+const SUP = { table: [178, 189], bram: [164.5, 188, 5.7], finch: [181, 175, 5.7], round: [[150, 189], [165, 168]], secs: 17.5, bites: [1.1, 2.7, 12.6, 14], clink: 9.6, talk: [[4.4, 'finch', 'tell'], [5.6, 'finch', 'bigger'], [7, 'bram', 'laugh'], [11.2, 'bram', 'low'], [12, 'finch', 'laugh'], [15.4, 'finch', 'insist']] };
 E.Humanoid.thing('spoon', { draw(w) { const d = V3.norm(w.by(.75, -.25 * w.side, .5)), a = V3.add(w.hand, V3.mul(d, -1)), b = V3.add(w.hand, V3.mul(d, 3.2)); w.rod(a, b, .5, '#9a6a3e', 1); w.dot(b, .95, '#c08a50', 1.2); } });
 /** the carry: halberd upright in the right fist, the lantern low in the left, swinging with his stride */
 const bramCarry = (n, lift = 0) => { const sw = Math.sin(n.rig.phase || 0); return { R: [3.2, 4.2, 15 + Math.abs(sw) * .5, 'root'], L: [2 + sw * 1.6 + lift * 4, -4.4 + lift * 1.8, 10.5 + lift * 10, 'root'] }; };
@@ -1533,30 +1544,34 @@ const bramBeat = {
   yawn: { d: 2.9, ik: n => bramCarry(n),   // (the halberd stood on its butt meanwhile)
     tick: (n, u) => { if (cue(n, u, .04)) tells(n, 'yawns'); n.grounded = !!n.sign; if (cue(n, u, .2)) { tsfx(TWN_SFX.yawn, n.x, n.y); if (n.bubbleCd <= 0) { say(n, TX('town.bram.yawn'), 1.6); n.bubbleCd = 4; } } }, exit: n => { n.grounded = false; } }
 };
-/** at the well: the halberd against its post and the lantern on the ground, a cup from the bucket, two swallows, and the back of a hand over the moustache */
-bramBeat.well = { d: 5.6, face: -.62, turn: 5, enter: n => { n.kit = n.items; }, ik: (n, u) => (u < .1 || u > .92 ? bramCarry(n) : null),
+/** at the well: the halberd against its post and the lantern on the ground, a cup from the bucket; and he turns round with it and drinks looking out over the square, two swallows, and the back of a hand over the moustache */
+bramBeat.well = { d: 5.6, face: (n, u) => (u < .33 || u > .88 ? -.62 : 1), turn: 7, enter: n => { n.kit = n.items; }, ik: (n, u) => (u < .1 || u > .92 ? bramCarry(n) : null),
   tick(n, u) {
     if (cue(n, u, .1)) { n.items = []; n.left = [[{ kind: 'halberd', ground: 1, up: [.05, .1, 1] }, 499, 425, [0, 0, 14]], [Object.assign({}, n.kit[1]), n.x + 4, n.y + 9, [0, 0, 6.6]]]; tsfx('thud', n.x, n.y, { vol: .25, pitch: 1.5 }); }
     if (cue(n, u, .2)) { signs(n, 'reach', { keep: '', speed: .7, thing: 'mug' }); tsfx('bloop', n.x, n.y, { vol: .4 }); } if (cue(n, u, .4) || cue(n, u, .62)) { signs(n, 'drink', { keep: '', thing: 'mug' }); tsfx('bloop', n.x, n.y, { vol: .22, pitch: 1.6 }); }
     if (cue(n, u, .92)) { n.items = n.kit; n.left = null; }
   }, exit(n) { n.items = n.kit || n.items; n.left = null; } };
+/** the hero who sits at the table, on Bram's stool or on Finch's, or null */
+const guest = s => { const q = ((ED.L.TWL || {}).seats || []).find(q => (s ? [s] : [SUP.bram, SUP.finch]).some(p => p[0] === q.x && p[1] === q.y) && q.by); return q ? q.by : null; };
 /** on his stool at the table: SUP has what is done there when */
 bramBeat.sup = Object.assign(sitStep(SUP.bram, .12, SUP.secs, {
-  enter(n) { n.kit = n.items; n.items = []; n.sup = 0; n.left = [[{ kind: 'halberd', ground: 0, up: [1, .04, .012] }, SUP.bram[0] - 17, SUP.bram[1] + 15, [9, 0, .8]], [Object.assign({}, n.kit[1]), SUP.table[0] + 2.5, SUP.table[1] + 2, [0, 0, 18]]]; tsfx('thud', n.x, n.y, { vol: .25, pitch: 1.5 }); const f = ED.L.npcs.find(q => q.id === 'finch'); if (f && !f.talking && !f.busy && f.greetT <= 0) supper(f, n); },
+  skip: () => !!(guest(SUP.bram) && guest(SUP.finch)), place: () => (guest(SUP.bram) ? { seat: SUP.finch, f: 1.75, way: SUP.round.slice(), back: SUP.round.slice().reverse().concat([[165, 201]]) } : null),
+  enter(n) { n.kit = n.items; n.items = []; n.sup = 0; n.left = [[{ kind: 'halberd', ground: 0, up: [1, .04, .012] }, SUP.bram[0] - 17, SUP.bram[1] + 15, [9, 0, .8]], [Object.assign({}, n.kit[1]), SUP.table[0] + 2.5, SUP.table[1] + 2, [0, 0, 18]]]; tsfx('thud', n.x, n.y, { vol: .25, pitch: 1.5 }); const f = ED.L.npcs.find(q => q.id === 'finch'); if (f && !guest() && !f.talking && !f.busy && f.greetT <= 0) supper(f, n); },
   exit(n) { n.items = n.kit || n.items; n.left = null; n.sup = undefined; const f = ED.L.npcs.find(q => q.id === 'finch'); if (f && f.supper) f.supper = false; },
+  rig(n) { const h = guest(); return h ? { expr: 'smile', lookAt: n.sign ? undefined : { x: h.x, y: h.y, z: 20 } } : null; },
   tick(n) {
-    n.sup = n.sT; for (const t of SUP.bites) if (cue(n, n.sT, t, 'b')) signs(n, 'eat', { keep: '', thing: 'spoon' }); const f = ED.L.npcs.find(q => q.id === 'finch' && q.supper);
-    for (const [t, who, what] of SUP.talk) if (cue(n, n.sT, t, 's')) { const m = who === 'bram' ? n : f; if (m && f) { tells(m, what, m === n ? f : n); for (let i = 0; i < 4; i++) game.after(i * .13, () => tsfx(TWN_SFX.blip, m.x, m.y, { vol: .5, pitch: m.S.voice * (.9 + Math.random() * .3) })); } }
-    if (f && cue(n, n.sT, SUP.clink)) { for (const m of [n, f]) signs(m, 'toast', { keep: '', side: m === n ? -1 : 1 }); game.after(.42, () => { tsfx(TWN_SFX.tink, SUP.table[0], SUP.table[1], { vol: 1.6, pitch: 1.3 }); P.glints(SUP.table[0] - 2, SUP.table[1] - 7, 20 * MOV_tall(game.view), 3, '#ffe9a0', 3); }); }
+    if (n.place.way.length || n.sT <= 0) return; n.sup = n.sT; for (const t of SUP.bites) if (cue(n, n.sT, t, 'b')) signs(n, 'eat', { keep: '', thing: 'spoon' }); const f = ED.L.npcs.find(q => q.id === 'finch' && q.supper), h = f ? null : guest();
+    for (const [t, who, what] of SUP.talk) if (cue(n, n.sT, t, 's')) { const m = who === 'bram' ? n : f; if (m && (f || h)) { tells(m, what, m === n ? f || h : n); for (let i = 0; i < 4; i++) game.after(i * .13, () => tsfx(TWN_SFX.blip, m.x, m.y, { vol: .5, pitch: m.S.voice * (.9 + Math.random() * .3) })); } }
+    if ((f || h) && cue(n, n.sT, SUP.clink)) { for (const m of f ? [n, f] : [n]) signs(m, 'toast', { keep: '', side: m === n && n.place.seat === SUP.bram ? -1 : 1 }); if (h) TWL_drinks(h); game.after(.42, () => { tsfx(TWN_SFX.tink, SUP.table[0], SUP.table[1], { vol: 1.6, pitch: 1.3 }); P.glints(SUP.table[0] - 2, SUP.table[1] - 7, 20 * MOV_tall(game.view), 3, '#ffe9a0', 3); }); }
   } }));
 /** Finch leaves his place and sits with him, his lute stood against the table, till the other gets up */
 function supper(f, bram) {
-  f.supper = true; f.supT = 0; const seat = SUP.finch, by = [175, 168], lute = Object.assign({}, f.items[0], { body: [0, 0, 6], neck: [-3.4, -4, 15.4], rel: 'root' }); let k = 0;
+  f.supper = true; f.supT = 0; f.place = { seat: SUP.finch }; const seat = SUP.finch, by = [175, 168], lute = Object.assign({}, f.items[0], { body: [0, 0, 6], neck: [-3.4, -4, 15.4], rel: 'root' }); let k = 0;
   f.busy = (n, dt, rs) => {
     n.supT += dt; const over = !n.supper || n.talking; setIK(n, n.sign ? null : { L: [3.4, -3.6, -7.6, 'sh'], R: [4, 3.2, -8, 'sh'] }, dt);
     if (!over && k <= 0 && !stepTo(n, by[0], by[1], 34, dt)) { setIK(n, luteIK(n, 0), dt); return; }
     n.vx = n.vy = 0; k = clamp(k + (over ? -dt : dt) / .3, 0, 1); const e = E.ease.inOut(k); n.x = lerp(by[0], seat[0], e); n.y = lerp(by[1], seat[1], e); n.facing = E.approachAng(n.facing, 1.75, dt * 8); n.seat = k > .35 ? seat[2] : 0; if (!!n.seat !== !!n.left) { n.items = n.seat ? [] : n.S.items(); n.left = n.seat ? [[lute, SUP.table[0] + 8, SUP.table[1] + 5.5, [0, 0, 0]]] : null; tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .25, pitch: .7 }); } rs.expr = 'smile'; if (!n.sign) rs.lookAt = { x: bram.x, y: bram.y, z: 22 };
-    if (over && k <= 0) { n.busy = null; n.supper = false; n.seat = 0; n.k = 0; n.sT = undefined; if (n.left) { n.left = null; n.items = n.S.items(); } hush(n, true); if (!n.talking) signs(n, 'courtly'); }
+    if (over && k <= 0) { n.busy = n.place = null; n.supper = false; n.seat = 0; n.k = 0; n.sT = undefined; if (n.left) { n.left = null; n.items = n.S.items(); } hush(n, true); if (!n.talking) signs(n, 'courtly'); }
   };
 }
 /** his kettle hat (a wide iron brim, a riveted dome with a ridge) and a walrus moustache, painted over the head */
@@ -2162,5 +2177,5 @@ TOWN.build = buildTown;
  * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
-  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
+  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
 }

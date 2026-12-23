@@ -398,7 +398,7 @@ const townScene = {
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); if (L0.TWL && o.arrive !== 'door' && o.arrive !== 'quarter') TWL_welcome(L0, first, fell); saveGame();   // (mix: the town's song as heard here, muffled in a house; the welcome: 56b-town-life.js)
-    if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; const met = L0.TWL && L0.TWL.C; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, met ? 3 : 4); if (met) met.tells = tells; else game.after(4.5, tells); }   // (not over the faces of those who cheer him: once he goes his way, or they have had their moment)
+    if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; const met = L0.TWL && L0.TWL.C; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, met ? 3 : 4); if (met) { met.tells = tells; UI.card.top = TWL_titleAt(); } else game.after(4.5, tells); }   // (not over the faces of those who cheer him: the title at the top edge, and the rest once he goes his way, or they have had their moment)
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
@@ -443,9 +443,9 @@ function townUse(L0, h) {
   if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI_openFor(h, 'waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
   let best = null, bd = 1e9; const guest = heroSeat(h) > 0;   // (a talk is player 1's: another player's use passes the townsfolk who only talk)
   for (const n of L0.npcs) {
-    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;
+    const p = n.post && n.post(h), d = Math.min(Math.hypot(n.x - h.x, n.y - h.y), p ? Math.hypot(p[0] - h.x, p[1] - h.y) : 1e9), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;   // (post: his shop, for as long as he is away from it: 56b-town-life.js)
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
-    if (n.TWL_crowd && !svc) continue;   // (he has run up to him: what he offers comes after everything else, below)
+    if (n.TWL_crowd && (!svc || svc === 'waystone')) continue;   // (he has run up to him: what he offers comes after everything else, below; and Ilsa, who salutes him, leaves the waystone to the waystone)
     bd = d; best = svc ? { label: '{key:interact} ' + TXS(...[[TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }]].concat(guest ? [] : ['scene.use.chat.mouse', 'scene.use.chat.pad'])), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
   for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd && (!u.can || u.can(h))) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
