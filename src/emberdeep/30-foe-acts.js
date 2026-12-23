@@ -149,7 +149,8 @@ function foeRows(K) {
 }
 /** what the engine's two kinds of body wear with nothing laid over it: its walk, or what a slime's own mind says of it (still: it has none now). A body of its own brings this itself (bare) */
 const FOE_BARE = {
-  rig: m => ({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: false, air: m.air, attack: null, stance: m.arch.stance, point: false, aim: 1.2, expr: null }),
+  rig: m => ({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: false, air: m.air, attack: null, stance: m.arch.stance, point: false, aim: 1.2, expr: null,
+    pose: undefined, down: 0, frozen: 0, shocked: 0, thrownOpen: 0, dizzy: 0, afraid: 0, blinded: 0, sick: 0, coughing: 0, cold: 0, wet: 0, burning: false, skin: undefined, skinK: 1, hitFrom: 0, hitK: undefined }),   // (the words that come and go, at nothing: every body's state is then one kind of object to the browser, and a crowd that ails is posed twice as fast)
   blob: (m, still) => still ? { squash: 0, look: [Math.cos(m.facing), Math.sin(m.facing)], flap: 1 } : m.blobState || { squash: m.air ? .2 : 0, look: (h => [h.x - m.x, h.y - m.y])(AI.target(m)), flap: 1 }
 };
 /** the words foe m's body is posed by this step: all that is on of the rows of def('foeWears'), one over the other */

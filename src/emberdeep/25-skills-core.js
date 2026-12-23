@@ -79,7 +79,7 @@ function swingAction(h, atk, o) {
     reach: spec => [o.range, o.half].map(f => (typeof f === 'function' ? f(spec) : f)),
     update(dt) {
       const began = atk.update(dt), st = atk.state;
-      this.rig.attack = st; this.rig.recoil = atk.recoiling || undefined;   // (off a shield: heroRecoils, 24e-hero-ails.js)
+      this.rig.attack = st;
       if (st && st.phase === 'wind' && this.stepSpec !== st.spec) {
         // the step-in, as each swing winds up: a foe just beyond the blade, ahead of him, draws him toward it (the body
         // slides the gap shut: a push v carries v^2 / 2000), so a combo keeps connecting on a staggered, backing foe

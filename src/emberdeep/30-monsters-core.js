@@ -450,7 +450,7 @@ function drawFoe(m, r) {
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
   if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (sunk) foeRubbed(g, ox, oy, view, m); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
-  else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);

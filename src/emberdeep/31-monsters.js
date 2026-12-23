@@ -665,6 +665,8 @@ def('ai', 'bulwark', { update(m, dt) {
 function MON_opens(m, hit) { if (MOV.off) return; foeOpens(m); sfxAt('hnd_guard_break', m, { vol: .8 }); const h = heroOf(hit && hit.src); handsEvent('guardBroken', h ? { m, by: h } : { m }); }
 /** where the shield is in the world (the left hand, pushed forward a little) */
 function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.cos(m.facing) * 2, y + Math.sin(m.facing) * 2, z]; }
+/** is this a blade that monster m's raised shield throws back: from in front, and too light to break the guard? By what every copy of a shared world knows of it (netEcho, 98-net.js) */
+const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && !m.act && MON_tag(hit, 'melee') && !((hit.kb || 0) >= 200) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
 function MON_shieldBlock(hit, amt) {
   const m = this;
   if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active')) return amt;

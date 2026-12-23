@@ -858,7 +858,7 @@ function netWaiting(dt) { if (NET.epoch && !NET_X.told) { NET_X.waitT = 0; retur
  *  comes with it. Always 0: nothing is dealt here. A rival who rolls, drops in or was struck a moment ago (TUNE.hurtInv) is not struck, here as there */
 function netEcho(tgt, hit) {
   const h = netOwn(), foe = !!tgt && tgt.team === 'foe'; if (!tgt || !tgt.alive || tgt.spawnT > 0 || !h || heroOf(hit && hit.src) !== h || NET_hush || (!foe && (!PTY.vs || tgt === h || !isHero(tgt) || tgt.inv > 0 || heroDodges(tgt, 0) || tgt.NET_echoT > game.time - TUNE.hurtInv))) return 0;
-  if (hit.src === h) netGain(h, hit); if (h.bot) h.bot.lastHit = h.bot.t;   // (the autopilot's: its target is worth staying with, as the host's 'hit' says)
+  if (hit.src === h) { netGain(h, hit); if (foe && MON_rebounds(tgt, hit)) heroRecoils(h, tgt); } if (h.bot) h.bot.lastHit = h.bot.t;   // (the autopilot's: its target is worth staying with, as the host's 'hit' says)
   if (tgt.NET_echoT > game.time - .08) return 0;
   tgt.NET_echoT = game.time; NET_X.echoes++; netFlash(tgt, hit.ang); return 0;
 }

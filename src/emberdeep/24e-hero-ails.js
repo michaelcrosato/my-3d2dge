@@ -11,8 +11,8 @@
  * 2. OUT OF THE ICE  frozen, each time the stick is thrown to its other side, and each press, takes TUNE.iceShake seconds off it: shaken from side to side he is out in half the time. The ice cracks at each, and bursts.
  * 3. DEAFENED  a boss's roar (heroRoared, called where it roars: 36-bosses.js, 33-beasts.js) has whoever stands within AIL_ROAR of it hold his ears for TUNE.roarDeaf seconds, slower on his feet, the world dull in his player's
  *    own ears: but not one who rolls through it. Whatever he does with his hands ends it: it costs him nothing he asks for.
- * 4. A BLADE OFF A SHIELD  heroRecoils(h, m): the swing is over and his arm is thrown back for TUNE.bladeRecoil seconds, about as long as the rest of it would have been; his combo goes on from there, so the third blow still
- *    comes and still breaks the guard. (31-monsters.js MON_shieldBlock; his own copy of a shared world sees it by itself: netEcho, 98-net.js.)
+ * 4. A BLADE OFF A SHIELD  heroRecoils(h, m): the swing is over where it met it, and his arm is thrown back for TUNE.bladeRecoil seconds, over his walk too; his next blow waits for that, and then his combo goes on from there: a
+ *    heavy blow still breaks the guard. (31-monsters.js MON_shieldBlock; his own copy of a shared world works it out by itself: MON_rebounds, asked by netEcho, 98-net.js.)
  * Not with the moves off. Private names start with AIL_ and HAI_. Its words are lines (24e-hero-ails.lines.json: a tip).
  * ============================================================================= */
 /** the engine's ailments, and what has his hands or his whole body: nothing of ours is worn over any of them */
@@ -39,9 +39,13 @@ function heroAils(h, rs, dt, md, mlen) {
   const L0 = ED.L; if (MOV.off || !L0 || !L0.map || ED.mode === 'gallery') return; const st = h.st, B = AIL_bag(h), act = h.act, free = !act && h.dodgeT <= 0; let worn = false; const say = (k, v) => { rs[k] = v; worn = true; };
   if (st.freeze) { HAI_iced(h, rs, B); return; } if (B.i) { B.i = false; B.sw = undefined; AIL_splinters(h, .6); }
   if (st.stun) say('dizzy', Math.max(.01, ailLeft(h, 'stun')));
-  if (st.poison) say('sick', clamp(.1 + .09 * (st.poison.n || 1), 0, .9)); if (st.burn) say('burning', true); if (st.curse) say('ailBowed', 1); if (st.bleed) say('ailBleeds', 1); if (st.slow || ED.t - B.silk < .1) say('ailHauls', 1);
-  if (st.chill) { say('cold', clamp((st.chill.n || 1) / 5, 0, 1)); rs.skin = 'ice'; rs.skinK = ailIce(h); } if (B.wet > 0 && !rs.swim) say('wet', Math.max(.05, B.wet / AIL.wet)); if (ED.t - B.cough < .3) say('coughing', 1);
+  if (st.chill) { rs.skin = 'ice'; rs.skinK = ailIce(h); }
+  if (!act || (act.free && !(act.rig && (act.rig.fireside || act.rig.sit)))) {   // (what he does on purpose, a chest, a rest by a fire, goes before what he wears)
+    if (st.poison) say('sick', clamp(.1 + .09 * (st.poison.n || 1), 0, .9)); if (st.burn) say('burning', true); if (st.curse) say('ailBowed', 1); if (st.bleed) say('ailBleeds', 1); if (st.slow || ED.t - B.silk < .1) say('ailHauls', 1);
+    if (st.chill) say('cold', clamp((st.chill.n || 1) / 5, 0, 1)); if (B.wet > 0 && !rs.swim) say('wet', Math.max(.05, B.wet / AIL.wet)); if (ED.t - B.cough < .3) say('coughing', 1);
+  }
   if (st.shock) { if (st.shock !== B.s) { B.s = st.shock; if (!(ED.t - B.z < AIL.again)) B.z = ED.t; } if (free && ED.t - B.z < .12) say('shocked', 1); }   // (the moment it strikes him, where he does nothing else)
+  if (B.rc > 0) { B.rc = Math.max(0, B.rc - dt); if (B.rc > 0 && !rs.attack && h.dodgeT <= 0) rs.recoil = B.rc / B.rcT; }   // (off a shield)
   if (B.deaf > 0) { B.deaf = act || h.dodgeT > 0 || !h.alive ? 0 : Math.max(0, B.deaf - dt); if (B.deaf > 0) { say('deafened', 1); h.speedK = (h.speedK === undefined ? 1 : h.speedK) * .6; } }
   if (free) HAI_place(h, rs, dt, md, mlen, L0, B, say);
   if (!worn) return; for (const k of HAI_EASE) if (rs[k]) delete rs[k]; if (!act && rs.pose && rs.pose !== 'cheer') rs.pose = null;
@@ -66,11 +70,11 @@ function HAI_breath(h, B, dt) {
 function HAI_iced(h, rs, B) {
   const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', CAPS(TXS('tip.ice.shake')), '#bff6ff'); }
   let n = 0; if (Math.hypot(m[0], m[1]) > .5) { const a = Math.atan2(m[1], m[0]); if (B.sw === undefined || Math.abs(E.angDiff(B.sw, a)) > 2) { if (B.sw !== undefined) n++; B.sw = a; } }
-  for (const a of HAI_TUGS) if (inp.pressed(a)) n++; ailLeft(h, 'freeze');
+  for (const a of HAI_TUGS) if (inp.pressed(a)) n++; if (h.dodgeQT === game.time) n++; ailLeft(h, 'freeze');   // (a roll pressed in the ice has been taken up to go off as he is free: updateHero)
   if (n && TUNE.iceShake > 0 && ED.t - (B.tug || -9) > .04) { B.tug = ED.t; MOV.applied = true; f.t -= n * TUNE.iceShake; if (f.k !== undefined) f.k = Math.max(.02, f.k - .2 * n); rs.struggled = true; sfxAt('hnd_ice_take', h, { vol: .5, pitch: 1.35 }); TRS_quiet(() => P.bits(h.x, h.y, 14, 4, FAL_BLUE)); }
   rs.frozen = Math.max(.01, ailLeft(h, 'freeze')); rs.skin = 'ice'; rs.skinK = ailIce(h);
 }
-const HAI_TUGS = ['dodge', 'interact'].concat(SLOT_ACTS);
+const HAI_TUGS = ['interact'].concat(SLOT_ACTS);
 /** boss m roars: whoever stands near and does not roll holds his ears (on another copy of a shared world its own hero alone: every copy hears it by itself) */
 function heroRoared(m) {
   if (MOV.off || PTY.vs || !(TUNE.roarDeaf > 0)) return; const H = ED.net === 'client' ? [netOwn()] : ED.heroes;
@@ -85,5 +89,5 @@ BUS.on('step', ({ dt }) => HAI_ears(dt), 'global'); BUS.on('levelEnd', () => { i
 /** his blade is thrown back off what it does not go through (m: whose shield; 4). True: it was */
 function heroRecoils(h, m) {
   const a = h.act, K = a && a.atk, c = K && (K.current || K); if (MOV.off || !(TUNE.bladeRecoil > 0) || !c || !c.recoil || !c.recoil(TUNE.bladeRecoil)) return false;
-  MOV.applied = true; sfxAt('hnd_blade_shield', h, { vol: .9 }); return true;
+  MOV.applied = true; const B = AIL_bag(h); B.rc = B.rcT = TUNE.bladeRecoil; sfxAt('hnd_blade_shield', h, { vol: .9 }); return true;
 }

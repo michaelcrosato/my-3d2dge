@@ -20,12 +20,12 @@ function BRZ_lights(t) {
   if (t.lit) return; t.lit = true; t.flare = 1; t.mapColor = BRZ.red; const b = t.b; b.color = BRZ.red; b.radius = BRZ.radius; b.i = BRZ.i; MOV.applied = true; sfxAt('hnd_fire', t);
   TRS_quiet(() => { P.fire(t.x, t.y, 13, 8, { size: 3.4, speed: 30 }); P.ring(t.x, t.y, 4, 34, '#ffa04a', .45); P.sparks(t.x, t.y, 14, 12, null, { color: '#ffb050', hot: '#fff0c0' }); P.smoke(t.x, t.y, 4, 3, { size: 3, color: '#c8dce8', dark: '#90a8b8', light: '#f0f8ff' }); });
 }
-/** hero h kneels to brazier t, his hands out to it (its use, u): in under a second the cold is out of him, and he may go as soon as he likes */
+/** hero h kneels to brazier t, his hands out to it (its use, u): in under a second the cold is out of him, however slow it has made him, and he may go as soon as he likes */
 function BRZ_warm(h, t, u) {
   MOV.applied = true; const a = angTo(h, t); let q = 0, done = false; sfxAt('hnd_kneel', h, { vol: .5 }); const all = BRZ.down + BRZ.hold;
   return startAction(h, { name: 'BRZ_warm' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { fireside: .001 },
     update(dt) {
-      q += dt; h.vx = h.vy = 0; this.rig = { fireside: q < BRZ.down ? Math.max(.001, q / BRZ.down * .2) : q < all ? .2 + .6 * (q - BRZ.down) / BRZ.hold : Math.min(1, .8 + (q - all) / BRZ.up * .2) }; t.flare = Math.max(t.flare, q < all ? .35 : 0);
+      dt /= Math.max(.1, statusSpeed(h)); q += dt; h.vx = h.vy = 0; this.rig = { fireside: q < BRZ.down ? Math.max(.001, q / BRZ.down * .2) : q < all ? .2 + .6 * (q - BRZ.down) / BRZ.hold : Math.min(1, .8 + (q - all) / BRZ.up * .2) }; t.flare = Math.max(t.flare, q < all ? .35 : 0); this.thaws = clamp((q - BRZ.down) / BRZ.hold, 0, 1);
       if (q > BRZ.down && q < all) TRS_quiet(() => { if (Math.random() < dt * 30) P.add({ kind: 'ember', x: t.x, y: t.y, z: 13, vx: (h.x - t.x) * 1.6 + TRS_r(-6, 6), vy: (h.y - t.y) * 1.6 + TRS_r(-6, 6), vz: TRS_r(0, 20), drag: .4, max: .55, color: Math.random() < .5 ? '#ffb060' : '#ff7a3a' }); });
       if (!done && q >= all) { done = true; BRZ_warmed(h); handsEvent('rested', { h, what: 'fire', thing: t }); } this.free = q >= all; this.moveCancel = q >= all; return q < all + BRZ.up;
     } });
