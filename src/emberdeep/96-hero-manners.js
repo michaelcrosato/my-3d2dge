@@ -49,8 +49,8 @@ BUS.on('heroLevel', ({ h }) => { if (h.alive && !h.dead && ED.mode !== 'gallery'
 BUS.on('pickup', ({ h }) => { if (h && h.alive && !h.dead && !h.act && !(h.dodgeT > 0) && !(h.MAN && !MAN_SET[h.MAN.id].walk)) MAN_play(h, 'pickup'); }, 'global');
 
 /* ---- the gallery's POSES reel: each of them, played whole on the spot, and again. Its address the id with dashes (#gallery/poses/open-the-stash) ---- */
-/** an engine's gesture as the gallery shows a pose: by the seconds, the words of a state that is making it; it goes round after a rest */
-function MAN_shows(id) {
-  const T = E.ACTIONS[id], B = T.beats, n = B.length, all = B.reduce((a, b) => a + b[1], 0); return t => { const lap = Math.floor(t / (all + .7)); let q = t - lap * (all + .7); if (q >= all) return {}; let i = 0; while (i < n - 1 && q > B[i][1]) q -= B[i++][1]; return { act: id, actN: (lap + 1) * 1e6 + i + clamp(q / B[i][1], 0, 1) * .999 }; };
+/** one of them as the gallery shows a pose: by the seconds, the words of a state that is making it (or what stands for it on the body on stage); it goes round after a rest */
+function MAN_shows(k) {
+  const id = MAN_SET[k].act, W = MAN_SET[k].words, T = E.ACTIONS[id], B = T.beats, n = B.length, all = B.reduce((a, b) => a + b[1], 0); return t => { const u = ED.heroes[0]; if (W && u && u.rig && !FEL_can(id, u.rig)) return W(t); const lap = Math.floor(t / (all + .7)); let q = t - lap * (all + .7); if (q >= all) return {}; let i = 0; while (i < n - 1 && q > B[i][1]) q -= B[i++][1]; return { act: id, actN: (lap + 1) * 1e6 + i + clamp(q / B[i][1], 0, 1) * .999 }; };
 }
-for (const [k, id] of [['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'], ['pick_up', 'pickup'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']]) GAL_POSES.push([TX('manners.' + k + '.name'), MAN_shows(MAN_SET[id].act), TX('manners.' + k + '.desc'), k.replace(/_/g, '-')]);
+for (const [k, id] of [['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'], ['pick_up', 'pickup'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']]) GAL_POSES.push([TX('manners.' + k + '.name'), MAN_shows(id), TX('manners.' + k + '.desc'), k.replace(/_/g, '-')]);
