@@ -11664,7 +11664,7 @@ class PlatformMap {
     if (hit !== null) { b.x = dx > 0 ? cx * T - hw - .001 : (cx + 1) * T + hw + .001; b.vx = 0; b.hitWall = dx > 0 ? 1 : -1; return true; }
     if (solids) for (const s of solids) {
       if (s.oneway || s.solid === false || s === b) continue;
-      if (Math.abs(b.x - s.x) * 2 < b.w + s.w && b.z < s.z + s.h - .01 && s.z < b.z + b.h - .01) { const left = b._vb ? b.x - dx < s.x : dx > 0; b.x = left ? s.x - (s.w + b.w) / 2 - .001 : s.x + (s.w + b.w) / 2 + .001; b.vx = s.vx || 0; b.hitWall = left ? 1 : -1; return true; }   // (_vb, a body with section 37's verbs: out on the side it was, so one that a platform runs into from behind is pushed along and not put out at its far end)
+      if (Math.abs(b.x - s.x) * 2 < b.w + s.w && b.z < s.z + s.h - .01 && s.z < b.z + b.h - .01) { const to = l => l ? s.x - (s.w + b.w) / 2 - .001 : s.x + (s.w + b.w) / 2 + .001; let left = dx > 0; if (b._vb) { left = b.x - dx < s.x; if (_solidIn(this, { x: to(left), z: b.z + .1, w: b.w - .02, h: b.h - .2 })) left = !left; } b.x = to(left); b.vx = s.vx || 0; b.hitWall = left ? 1 : -1; return true; }   // (_vb, a body with section 37's verbs: out on the side it was, so one that a platform runs into from behind is pushed along, and not put out at its far end but where a wall is in its way)
     }
     return false;
   }
@@ -12012,7 +12012,7 @@ class Platformer {
   get twirling() { return this._twT > 0 && !this._twNo() && (this._twS ? 'jump' : true); }
   /** put it somewhere, standing, with nothing left of what it was doing: no hold, swing, dash, trick, hit or thing in its hands */
   place(x, z) {
-    if (this._travLoose) this._travLoose(); if (this._vb) this._vbLoose(true); if (this.holding && this._gbLet) this._gbLet(this.holding, 0, 0); if (this._al) this._alClear();
+    if (this._vb) this._vbLoose(true); if (this._travLoose) this._travLoose(); if (this.holding && this._gbLet) this._gbLet(this.holding, 0, 0); if (this._al) this._alClear();
     return Object.assign(this, { x, z, vx: 0, vz: 0, onGround: true, air: false, landed: false, climbing: false, swimming: false, stun: 0, downed: false, mercy: 0, dashing: 0, drop: 0 });
   }
   /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
@@ -12112,7 +12112,7 @@ class Platformer {
   update(dt, level, ctl = {}, solids) {
     if (this._al && this._alStep && !this._alIn) return this._alStep(Platformer.prototype.update, dt, level, ctl, solids);   // (something ails it: this step within that one, section 28)
     if (this._knS === undefined && HOOKS.fields) HOOKS.fields(this);   // (its first step: a subclass's mass and size, section 11m)
-    if (this._vbOn && !this._vbIn && this._vbOn()) return this._vbStep(dt, level, ctl, solids);   // (its verbs: this step within theirs, section 37)
+    if (this._vbOn && !this._vbIn && this._vbOn(level)) return this._vbStep(dt, level, ctl, solids);   // (its verbs: this step within theirs, section 37)
     if ((this.moves || this._mvS) && HOOKS.only) HOOKS.only(this, PLAT_MOVES);   // (no move its moves leave out: section 11m)
     if (BUILDING && !this._told && ctl && typeof ctl.move !== 'function') { this._told = true; advise("a Platformer's intent", ctl, this.constructor, { from: 'ctl' }); }
     let ix, jumpHeld, jumpPressed, up, down, dashPressed, consume = () => {};
@@ -13402,7 +13402,7 @@ Object.assign(Platformer.prototype, {
 /* =============================================================================
  * 37. PLATFORMER VERBS  the side views' body uses its hands and its legs as the ground views' does, by the same names: it plays any action, rolls, steps back, slides on a hip, shoves a block, guards, works doors and levers, sits,
  *    kneels, faces whom it talks to, climbs the wall it clings to, lets itself down off an edge, glides, rides down a line, is blown about, burnt and tripped, and falls as hard as it was struck. Each is off until a game asks for it, by
- *    a switch or by the first call; a body that is asked for none is E.Platformer as sections 16b to 16i have it, to the bit.
+ *    a switch, by the first call or by a level with things placed in it; a body that is asked for none is E.Platformer as sections 16b to 16i have it, to the bit.
  *      const hero = new E.Platformer({ x: 40, z: 16, crouch: true, ledge: { lower: true }, hitSides: true, crouchSlide: true, shove: true, guard: true, climbAny: true, glide: true, stumble: true, landBySpeed: true, falls: true });
  *      const crate = { x: 200, z: 16, w: 14, h: 14, pushable: true }, door = level.fixture('door', 120, -8, 16, { facing: Math.PI }), use = new E.Use(game);
  *      const chair = level.solid('chair', 160, 0, 16, { facing: Math.PI }), seat = E.seat({ on: chair, at: [0, 0, 8.5], legs: 8.5, front: true });
@@ -13431,13 +13431,14 @@ Object.assign(Platformer.prototype, {
  *                   it flies on. A jump in its first .3 s is the acrobatics' long jump, a later one a plain one. Not with momentum, whose down is its roll
  *    HANDS ON THE WORLD
  *      shove: true  (17m) a block says pushable: true, or its share of the speed (.5: a heavy one): a box of update's solids, or a shape placed in the level (level.solid(...).pushable = true). Run head-on at it, on the floor it stands on, and after
- *                   shoveDelay (.25 s) it goes ahead at shoveSpeed (30); with pull held (an action named pull; an intent's pull: true) it takes hold at once, and the stick away drags it along, at the length of its arms. { pull: false } leaves that
+ *                   shoveDelay (.25 s) it goes ahead at shoveSpeed (30); with pull held (an action named pull; an intent's pull: true) it takes hold at once, and the stick away drags it along at the length of its arms. { pull: false } leaves that
  *                   out. A wall, another box and a ledge stop it; what stands on it rides it. Pushed off an edge it falls, and the stick held on, the body stops at the brink. A box that has a vz is the game's to drop, each step, as any crate:
  *                   crate.vz -= 900 * dt; level.move(crate, dt); one that has none falls by itself (landed: true on the step it comes down hard). shoving: the box its hands are on (its of: the placed shape), or null; pulling; shoveStep: how far it went
  *                   this step (dust, a scrape)
  *      operate(thing, o), canOperate, reach(at, o), rap(door, o), operating   (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate... In the way itself (y 0) it is worked from its side, on the wall behind (y -8 or so,
- *                   facing: Math.PI / 2) from before it. A DOOR across the way hangs 8 behind: level.fixture('door', x, -8, z, { facing: Math.PI }): shut, its edge is seen, and open its face; at a run it opens before him. One in the wall
- *                   behind, its middle at x: level.fixture('door', x - 8, -9, z, { facing: Math.PI / 2 })
+ *                   facing: Math.PI / 2) from before it. A DOOR across the way hangs 8 behind: level.fixture('door', x, -8, z, { facing: Math.PI }): shut, its edge is seen, and open its face; worked at a run it opens before him, and
+ *                   one that is told of him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more. One in the wall behind, its middle at x: level.fixture('door', x - 8, -9, z, { facing:
+ *                   Math.PI / 2 }). The heavy things (34) too, at y 0 and facing Math.PI: a pillar brought down, a table thrown over to duck behind, a gate borne up, a boulder rolled: operate(it) at every step the button is held
  *      sit(seat, o), stand(), seated, seating, seatStick   (19z) a seat as ever, its at on the play plane or behind: facing 0 or Math.PI is seen from the side, Math.PI / 2 looks out at the player; lie: true is a bed, its facing where the feet are
  *      kneelAt, workAt, leanOn, kneeling, working, leaning, workDone   (19v);  drag(thing), dragging   (19j);  startle(from), startled, lookBack(thing), lookingBack, looksBack   (19u);  sheathe, unsheathe, sheathed   (19k)
  *      faceTo(thing), facingTo, faced   (19m) turned to who speaks, from where it stands; to a point nearer the player than it is, [hero.x, 20], it looks out of the picture at him. The stick lets it go
@@ -13532,6 +13533,8 @@ const boxOf = (s, y) => {
 };
 /** solids: the shapes placed in the level (level.solid, level.fixture: section 37), as a tile map's: draw each with r.shape(s.shape, s.px, s.py, s.z, s.o) (a fixture draws itself: s.thing) */
 Object.defineProperty(PlatformMap.prototype, 'solids', { configurable: true, get() { return this._ln ? this._ln.solids : null; } });
+/** the wind over the level, the game's to set (a gust at a time), for a body with forces (section 37): a number, over 0 to the right, or [wx, 0]; null: still air */
+Object.defineProperty(PlatformMap.prototype, 'wind', { configurable: true, writable: true, value: null });
 /** the level as a map of the ground views (section 13), for what asks for one: a lane through it, two cells into the picture and two out of it. E.pairFor(hero, foe, { map: level.lane }); an action a body plays has it by itself (section 37) */
 Object.defineProperty(PlatformMap.prototype, 'lane', { configurable: true, get() { return this._ln || (this._ln = new Lane(this)); } });
 /** place a shape in the level and make it solid, as map.solid does (section 21g): level.solid('crate', x, y, z, o). y is its depth, 0 the play plane: what stands clear of that is behind who walks there, or before him. -> the solid; draw it with r.shape(s.shape, s.px, s.py, s.z, s.o) */
@@ -13550,24 +13553,25 @@ Object.assign(PlatformMap.prototype, {
 /* ---- the ground body's rules, on this one ---- */
 // Its verbs are the ground body's own code (section 17 to 24), run on this body. What the two keep under one name and read each its own way (facing: an angle there, a side here; crouch: a stance there, a switch here) is said the ground's way for as long as such a
 // rule runs, with what that body has a number for and this one none; and whoever listens (an action's on) hears this body as it is (section 11c's _emit)
-const LENT = /^_(busy|do|doStep|turns|tire|skPre|rrOut|rrTop|lwK|slGo|slEnd|hwTrip|(kw|se|tk|op|hv|ft|lb|gd|dg|st|ht|rl|fc|fl|bd|cw|qs)[A-Z0-9]\w*)$/; let lent = false;
+const LENT = /^_(busy|do|doStep|turns|tire|skPre|rrOut|rrTop|lwK|slGo|slEnd|hwTrip|bpEnd|bpRig|(kw|se|tk|op|hv|ft|lb|gd|dg|st|ht|rl|fc|fl|bd|cw|qs)[A-Z0-9]\w*)$/; let lent = false;
 const lend = () => { if (lent) return; lent = true; const P = Mover.prototype, Q = Platformer.prototype; for (const k of Object.getOwnPropertyNames(P)) if (LENT.test(k) && !(k in Q)) Q[k] = P[k]; };   // (those its rules call one another by; what this body has of its own by such a name it keeps)
+// a thing of the side views' (a foe, a point { x, z }) as those rules look at one: with a depth, the play plane's where it says none (FACES: what the body keeps of such things, that a game reads: there it is the game's own again)
+const SEEN = new WeakMap(), FACES = ['lock', 'blocked', 'facingTo', 'kneeling', 'working', 'leaning', 'lookingBack'];
+const deep = t => { if (!t || typeof t !== 'object' || Array.isArray(t) || t.x === undefined || t.y !== undefined) return t; let d = SEEN.get(t); if (!d) SEEN.set(t, d = Object.create(t, { y: { value: 0, writable: true }, _of: { value: t } })); return d; };
 const into = b => {
   lend(); if (!b._doings) b._doings = []; if (b.vy === undefined) b.vy = 0; const y = b.y = b.y || 0; if (b._yL === undefined) b._y0 = b._yL = y;
   b._gK = [{ crouch: b.crouch, charge: b.charge, wall: b.wall, r: b.r, walk: b.walk, sprintSpeed: b.sprintSpeed, turn: b.turn, jumpSpeed: b.jumpSpeed, tire: b.tire, swingZ: b.swingZ, _letGo: undefined }, y, b.facing];
   b.wall = b.climbing || b.onRope || b.onBars || b.clinging || b.climbUp || b.rolling || b._lo ? b : null; b.facing = faceOf(b); b._gnd = true; b.crouch = !!b.crouching; b.charge = 0; b.r = b.w / 2; b.walk = b.run * .55; b.sprintSpeed = b.run; b.turn = 14; b.jumpSpeed = b.jump; if (!b.tire) b.tire = MOVER_TIRE;
-  if (b.swingZ === undefined) b.swingZ = 30.5 * (b._su || 1); b._letGo = Mover.prototype._letGo; if (b._m) { b._m.z = b.z; b._m.tall = b.h; }   // (wall: it holds on to something. swingZ: seen from the side it shows whether its fists are about a line, or under it)
+  if (b.swingZ === undefined) b.swingZ = 30.5 * (b._su || 1); b._letGo = Mover.prototype._letGo; for (const k of FACES) if (b[k]) b[k] = deep(b[k]); if (b._m) { b._m.z = b.z; b._m.tall = b.h; }   // (wall: it holds on to something. swingZ: seen from the side it shows whether its fists are about a line, or under it)
 };
 const outOf = b => {
-  const [was, y, side] = b._gK, a = b.facing, c = Math.cos(a), up = b.crouching && !b.crouch; b._gnd = false; if (b._yL === y) b._yL = b.y; Object.assign(b, was); b.facing = Math.abs(c) < .17 ? side : c < 0 ? -1 : 1;
+  const [was, y, side] = b._gK, a = b.facing, c = Math.cos(a), up = b.crouching && !b.crouch; b._gnd = false; if (b._yL === y) b._yL = b.y; Object.assign(b, was); for (const k of FACES) if (b[k] && b[k]._of) b[k] = b[k]._of; b.facing = Math.abs(c) < .17 ? side : c < 0 ? -1 : 1;
   b._yaw = Math.abs(angDiff(a, b.facing > 0 ? 0 : PI)) < 1e-6 ? undefined : a;   // (_yaw: the way it is turned while that is neither of its two sides: into the picture, to a thing on the wall behind)
   if (up && b._gbLv && !b._vbWall(b.x, b.z + b.h, (b._h0 || b.h) - b.h)) { b.crouching = false; b.h = b._h0 || b.h; }
 };
 const asGround = (b, f) => { if (b._gnd) return f(); into(b); try { return f(); } finally { if (b._gnd) outOf(b); } };
 HOOKS.asItIs = (b, f) => { outOf(b); const s = b.facing; try { f(); } finally { if (b.facing !== s) b._yaw = undefined; into(b); } };   // (and what the listener does to it holds: put it elsewhere, turned it round)
 const ground = (b, k, ...a) => asGround(b, () => Mover.prototype[k].apply(b, a));
-// a thing of the side views' (a foe, a point { x, z }) as those rules look at one: with a depth, the play plane's where it says none
-const deep = t => t && typeof t === 'object' && !Array.isArray(t) && t.x !== undefined && t.y === undefined ? Object.create(t, { y: { value: 0, writable: true } }) : t;
 // a way as this body is told one (the stick's x, a side: -1 or 1, an angle, [dx, dy]), as an angle; undefined for none
 const wayOf = d => d === undefined || d === null || typeof d !== 'number' ? d === null ? undefined : d : Math.abs(d) > 1 ? d : d < 0 ? PI : d > 0 ? 0 : undefined;
 /** do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it
@@ -13599,7 +13603,7 @@ Platformer.prototype.workAt = function (thing, o) { this._vb = true; return grou
 /** lean on a thing until it moves (section 19v): leaning */
 Platformer.prototype.leanOn = function (thing, o) { this._vb = true; return ground(this, 'leanOn', deep(thing), o); };
 /** drag a thing along the floor, walking backward (section 19j) */
-Platformer.prototype.drag = function (thing) { this._vb = true; return ground(this, 'drag', thing); };
+Platformer.prototype.drag = function (thing) { this._vb = true; if (thing && thing.y === undefined) thing.y = this.y || 0; return ground(this, 'drag', thing); };
 /** get onto a seat (section 19z): seated, seating, seatStick. E.seat({ at: [x, 0, z + 7], facing: 0 (east), front: true }) is a chair in profile, facing: Math.PI / 2 one that looks out at the player; lie: true a bed */
 Platformer.prototype.sit = function (seat, o) { this._vb = true; return ground(this, 'sit', seat, o); };
 /** get off the seat it is on (section 19z) */
@@ -13639,8 +13643,8 @@ const heard = (b, ctl, inp, x, S) => {
   W._x = x; W._S = S; return W;
 };
 Object.assign(Platformer.prototype, {
-  // does it ask for any of this section: a switch that is on, or a call that has been made (_vb)? (update's, each step)
-  _vbOn() { return !!(this._vb || this.guard || this.shove || this.glide || this.rails || this.climbAny || this.crouchSlide || this.stumble || this.hotGround || this.forces || this.landBySpeed || this.falls || (this.ledge && this.ledge.lower)); },
+  // does it ask for any of this section: a switch that is on, a call that has been made (_vb), a level with things placed in it? (update's, each step)
+  _vbOn(level) { return !!(this._vb || (level && level._ln && level._ln.solids.length) || this.guard || this.shove || this.glide || this.rails || this.climbAny || this.crouchSlide || this.stumble || this.hotGround || this.forces || this.landBySpeed || this.falls || (this.ledge && this.ledge.lower)); },
   // has something hold of its feet or its hands: a hold, a trick, the water, a roll of its own?
   _vbHeld() { return !!(this.climbing || this.onRope || this.onBars || this.onRail || this.hanging || this.climbUp || this.clinging || this.swimming || this.swinging || this.rolling || this.trick || this._acFlip || this._lo || this.thrown); },
   // is it at one of these, so that its hands are not free for another thing (take's, twirl's)
@@ -13656,8 +13660,8 @@ Object.assign(Platformer.prototype, {
   _vbLow() { if (!this.hipSliding) return; this.hipSliding = false; const h0 = this._h0; if (this._vbWall(this.x, this.z + h0 * .5, h0 * .5)) this.crouching = true; else this.h = h0; },
   // a hit that lands, something that takes it whole, a place the game puts it (_travLoose's; home: there it is in its own depth again at once): all of this section is over
   _vbLoose(home) {
-    if (!this._vb) return; asGround(this, () => { if (this.seated) this._seOff(true); if (this.kneeling || this.working || this.leaning) this._kwOut(); if (this.dragging) this._dgOff(); if (this.facingTo) this._ftEnd(); if (this.onRail) this._rlOff(.35); this._letGo(); });
-    if (this.hipSliding) { this.hipSliding = false; if (this.h < this._h0) this.crouching = true; } this.gliding = this.hidden = false; this.shoving = this._lo = this._vbR = null; this.pulling = false; this.stumbling = 0; if (home) { if (this.y === this._yL) this.y = this._yL = this._y0; this.vy = 0; this._yaw = undefined; }
+    if (!this._vb) return; asGround(this, () => { if (this.seated) this._seOff(true); if (this.kneeling || this.working || this.leaning) this._kwOut(); if (this.dragging) this._dgOff(); if (this.facingTo) this._ftEnd(); if (this.onRail) this._rlOff(.35); this._letGo(); if (this._opA) this._opStep(0); });
+    if (this.hipSliding) { this.hipSliding = false; if (home) this.h = this._h0; else if (this.h < this._h0) this.crouching = true; } this.gliding = this.hidden = false; this.shoving = this._lo = this._vbR = null; this.pulling = false; this.stumbling = 0; if (home) { if (this.y === this._yL) this.y = this._yL = this._y0; this.vy = 0; this._yaw = undefined; }
   },
   // its own step under one of the ground's rules: its speed takes it along, into the picture and down, and what is under its feet does to it what it does
   _fall(dt) {
@@ -13672,7 +13676,7 @@ Object.assign(Platformer.prototype, {
   },
   // a step with a verb asked for, or at work (update's): what comes before it, whoever has the step, and what comes after
   _vbStep(dt, level, ctl, solids) {
-    if (!(dt > 0)) dt = 1e-9; lend(); this._vb = true; if ((this.moves || this._mvS) && HOOKS.only) HOOKS.only(this, PLAT_MOVES); if (!this._doings) this._doings = [];
+    if (!(dt > 0)) dt = 1e-9; lend(); this._vb = true; if (this.vy === undefined) this.vy = 0; if ((this.moves || this._mvS) && HOOKS.only) HOOKS.only(this, PLAT_MOVES); if (!this._doings) this._doings = [];
     const pm = !!(level && level.cell && level.types), inp = !!ctl && typeof ctl.move === 'function', g0 = this.onGround, v0 = this.vx, z0 = this.z; this._gbLv = level; this._gbSo = solids; const M = this._m = pm ? laneOf(this, level, solids) : null;
     if (this.staminaMax && this.stamina === undefined) this.stamina = this.staminaMax; if (this._h0 === undefined) this._h0 = this.h; if ((this.y || 0) !== this._yL) this._y0 = this._yL = this.y = this.y || 0;   // (_y0: its own depth, where the game last put it; _yL: where this section left it)
     let ix = inp ? ctl.move()[0] : (ctl && ctl.x) || 0; if (Math.abs(ix) < .25) ix = 0; const x0 = ix, S = {}, on = a => inp ? !!ctl.map[a] && ctl.down(a) : !!(ctl && ctl[a]);
@@ -13707,15 +13711,16 @@ Object.assign(Platformer.prototype, {
       if (!took && pm && (this.crouchSlide || this.hipSliding)) { const s = this._vbSlide(dt, ix, down, fresh, jump); if (s === true) took = true; else if (s) Object.assign(S, s); }
       const A = this._opA, P = A && !A.done && A.o.plan; if (!took && P && (P.back || P.comes) && !maskOf(A.spec, A.side)) { const d = Math.hypot(this.vx, this.vy), q = d > 0 ? Math.max(0, d - this.accel * dt) / d : 0; this.vx *= q; this.vy *= q; asGround(this, () => this._fall(dt)); took = true; }   // (a door that he pulls, a thing he comes on to: his own feet, as the hand's rule sends them)
     } else if (!took && this.hipSliding) this._vbLow();
+    if (!took && this.hidden && !this.seated && !this.heldBy) took = true;
     if (took) this._vbOwn(dt, down); else this._vbLeave(dt, level, ctl, solids, inp, ix, x0, S, jump, spend);
     // after it
     const R = this._vbR; if (R && ((R[0] += R[1] * dt * (this.onGround ? 1.6 : 1)) >= 1 || this._vbHeld() || this.action || this.gliding)) this._vbR = null;   // (a roll that went out over an edge: round once, and on its feet)
     this._vbLand(z0, g0); if (this._shL && this._shL.length && pm) this._vbFalls(dt); if (this._doings.length) ground(this, '_doStep', dt); if (this._opA) ground(this, '_opStep', dt);
     if (this.stumble) ground(this, '_stPost', M, [v0, 0]); if ((this.kneeling || this.working || this.leaning) && !this._kwOk) ground(this, '_kwOut'); if (this.dragging && !this._dgOk) ground(this, '_dgOff'); if (this.facingTo && !this._ftOk) ground(this, '_ftEnd');
-    if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
+    if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this._bpT > 0) ground(this, '_bpEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
     if (pm && g0 && !this.onGround && !this.jumped && this.vz <= 0 && down && free && Math.abs(this.vx) <= this.run * .6 && this.ledge && this.ledge.lower && !this._vbHeld()) this._vbLower(Math.sign(this.vx), z0);
     // its own depth, and its own side, once nothing has it
-    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = dt > 0 ? clamp((y0 - this.y) / dt, -60, 60) : 0; this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y;
+    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = dt > 0 ? clamp((y0 - this.y) / dt, -60, 60) : 0; this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
     if (this._yaw !== undefined && !has) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }
     return this;
   },
@@ -13797,8 +13802,8 @@ Object.assign(Platformer.prototype, {
       if (!this.crouchSlide || !fresh || jump || !this.onGround || this.momentum || this.holding || this._vbAt() || this._vbHeld() || this.dashing > 0 || v < val(this.slideFrom, this.run * .8) || ix * d < 0) return false;
       this.hipSliding = true; this._csT = 0; this.crouching = false; this.h = h0 * .5; this.facing = d;
     }
-    this._csT += dt; if (jump && !under) { const soon = this._csT <= .3; this._vbLow(); return soon ? { down: true } : { down: false }; }   // (soon after the press it is the long jump, as down and jump at a run always was; later a jump like any other)
-    const end = val(this.slideEnd, this.run * .5), u = this.onGround ? _underfoot(this, L) : null, fr = u ? u.t.friction || 1 : 1, drag = val(this.slideDrag, 90) * fr, on = () => { for (let q = this.w; q <= (v * v - end * end) / (2 * drag); q += this.w / 2) if (low(this.x + d * q)) return !this._vbWall(this.x + d * q, this.z + .1, h0 * .5 - .2); return false; };
+    this._csT += dt; if (jump && !under) { const long = this._csT <= .3 && this.acrobatics && this._ac('long'); this._vbLow(); return { down: !!long }; }   // (soon after the press it is the acrobatics' long jump, as down and jump at a run always was; else a jump like any other)
+    const end = val(this.slideEnd, this.run * .5), u = this.onGround ? _underfoot(this, L) : null, fr = u ? u.t.friction || 1 : 1, drag = val(this.slideDrag, 90) * fr, on = () => { for (let q = 1; q <= 1 + (v * v - end * end) / (2 * drag); q += this.w / 3) if (low(this.x + d * q)) return !this._vbWall(this.x + d * q, this.z + .1, h0 * .5 - .2); return false; };
     if (!this.onGround || v < 6 || (!under && (v < end || (!down && this._csT >= val(this.slideMin, .3) && !on())))) { this._vbLow(); if (!this.onGround) this._fling = true; return false; }   // (up on its feet with the speed it has; not short of a gap it is sliding to. Off an edge it flies on)
     const s = _slopeUnder(L, this), g = -s / Math.sqrt(1 + s * s) * this.gravity * .5; this.vx = clamp(approach(this.vx + g * dt, 0, drag * dt), -this.run * 2, this.run * 2); if (Math.abs(this.vx) > 1) this.facing = Math.sign(this.vx); this._fall(dt); return true;   // (down a hill it gathers speed)
   },
@@ -13829,14 +13834,14 @@ Object.assign(Platformer.prototype, {
   _vbShove(dt, ix, jump, down, grip) {
     const was = this.shoving, end = () => { if (was) { (was.of || was)._shV = 0; if (ix * this.facing > 0 && was.z < this.z - 1) this._shB = this.facing; } this.shoving = null; this.pulling = false; this._shT = 0; this._shA = null; return false; }; this.shoveStep = 0; grip = grip && this.shove.pull !== false;
     if ((!ix && !grip) || !this.onGround || jump || down || this.crouching || this.holding || this.dashing > 0 || this._twT > 0 || this.trick || this.guarding || this.kneeling || this.working || this.leaning || this.operating || this.dragging || this.hipSliding || this.stumbling > 0 || this._doings.some(A => !maskOf(A.spec, A.side))) return end();
-    const arm = 6.5 * (this._su || 1), F = this._vbBlock(was ? arm + 1 : grip ? 3 : 1.5); if (!F) return end(); const [B, k, gap] = F, s = B.of || B, go = !ix ? 0 : ix * k > 0 ? 1 : -1; if (!grip ? go < 1 : was !== B && go < 1 && this.facing !== k) return end();
+    const arm = 7 * (this._su || 1), F = this._vbBlock(was ? arm + 1 : grip ? 3 : 1.5); if (!F) return end(); const [B, k, gap] = F, s = B.of || B, go = !ix ? 0 : ix * k > 0 ? 1 : -1; if (!grip ? go < 1 : was !== B && go < 1 && this.facing !== k) return end();
     if (was !== B) { if (was) (was.of || was)._shV = 0; this._shT = 0; }
     /** shoving: with shove (section 37), the block its hands are on (a box of its step's solids, or of a shape of the level's: its of), or null; pulling: it is pulling that one; shoveStep: how far the block went this step: dust, a scrape */
     this.shoving = B; this._shT += dt; this.facing = k; this.pulling = go < 0; const v = val(this.shoveSpeed, 30) * (HOOKS.pushed ? HOOKS.pushed(this, s) : 1) * (typeof s.pushable === 'number' ? s.pushable : 1) * clamp(Math.abs(ix) / .7, 0, 1), x0 = this.x; let d = 0;
     this.vx = 0; if (go && (grip || this._shT >= val(this.shoveDelay, .25))) { if (go > 0) { d = this._vbShift(B, k * Math.max(0, v * dt - gap)); this.vx = k * Math.min(v, (Math.abs(d) + gap) / dt); } else if (!this._vbGap(-k * (this.w / 2 + 1))) this.vx = -k * v; }
     if (go && s._shBy !== this && (B.of || s.vz === undefined)) { s._shBy = this; (this._shL || (this._shL = [])).push(B); }
     this._fall(dt); if (go < 0) { const far = gap + Math.abs(this.x - x0) - arm; if (far > 0 && this.x !== x0) d = this._vbShift(B, -k * Math.min(far, Math.abs(this.x - x0) + 1)); }   // (it leans back to the length of its arms, and then the block comes)
-    this.shoveStep = Math.abs(d); s._shV = d / dt; this._shA = [go, clamp(this.w / 2 + gap, 3 * (this._su || 1), 11 * (this._su || 1)), d !== 0, B.z + B.h - this.z];
+    this.shoveStep = Math.abs(d); s._shV = d / dt; this._shA = [go, clamp(this.w / 2 + gap, 3 * (this._su || 1), 12 * (this._su || 1)), d !== 0, B.z + B.h - this.z];
     if (!this.onGround) end(); return true;
   },
   // how far it fell, on the step it lands, and how hard that is on its legs (landBySpeed, falls, hurtAt)
@@ -13860,7 +13865,7 @@ Object.assign(Platformer.prototype, {
   // the rig's words of all this, under what the game says itself (rigState's)
   _vbRig(extra) {
     extra = Object.assign({ tipUp: true }, extra); const under = w => { if (w) extra = Object.assign({}, w, extra); }, g = (k, ...a) => under(ground(this, k, ...a)), z = this._su || 1, f = this._yaw === undefined ? this.facing > 0 ? 0 : PI : this._yaw, up = !(this.stun > 0) && !this.downed;
-    if (this.downed && this.falls && this.lying) { if (this._knU > 0) under({ lie: this.lying }); else g('_flRig'); } if (this.stumbling > 0) g('_stRig'); if (this._flR > 0 || this._flD > 0) g('_flRise'); if (this.hotGround && (this.hotFoot || this.burning)) g('_htRig'); if (this.forces && this.force > .02) g('_fcRig'); if (this.sheathed) under({ sheathe: true }); if (this.hipSliding && this.onGround && up) g('_csRig'); if (this.facingTo) g('_ftRig');
+    if (this.downed && this.falls && this.lying) { if (this._knU > 0) under({ lie: this.lying }); else g('_flRig'); } if (this.stumbling > 0) g('_stRig'); if (this._flR > 0 || this._flD > 0) g('_flRise'); if (this.hotGround && (this.hotFoot || this.burning)) g('_htRig'); if (this.forces && this.force > .02) g('_fcRig'); if (this.sheathed) under({ sheathe: true }); if (this.hipSliding && this.onGround && up) g('_csRig'); if (this.facingTo) g('_ftRig'); if (this._bpT > 0) g('_bpRig');
     if (this.startled > 0 || this.looksBack) g('_slRig'); if (this.kneeling || this.working || this.leaning) g('_kwRig'); if (this.dragging) g('_dgRig', extra); if (this.seated) g('_seRig', extra); if (this.operating) g('_opRig'); if (this.guarding || this._gdT !== undefined) { g('_gdRig'); if (this.crouching && this.guarding) under({ crouch: true }); }
     if (this.gliding) under({ hang: true, hangZ: 36 * z, air: false, vz: 0 }); if (this._land > 0) under({ land: this._land }); if (this.clinging && this.climbAny && !this.action) { const n = 8 * z; under({ vz: this._clV || 0, rungs: n, rungZ: ((this.z % n) + n) % n, ladder: this.w / 2 - .8 }); }   // (hand over hand, each hand and each foot where it has found a hold: the ground body's ladder, on the wall's face)
     if (this.shoving && this._shA) under(this._vbShoves(extra)); if (this._lo) under(this._vbLowRig(extra));
@@ -13869,7 +13874,7 @@ Object.assign(Platformer.prototype, {
   },
   _vbShoves(extra) {
     const [go, d, goes, top] = this._shA, k = this.facing, B = this.shoving, z = this._su || 1, hz = this.z + Math.min(top - .8, .58 * this.h * 1.15), hands = HOOKS.holds && HOOKS.holds(extra, ...[-3.2, 3.2].map(q => [B.x - k * B.w / 2, (this.y || 0) + k * q * z, hz])), lean = hands ? Math.max(.5, 9 * z - d) : d;
-    return Object.assign(go < 0 ? { pull: d, gripZ: top } : go > 0 && !goes ? { push: lean, gripZ: top, run: .4 } : { push: lean, gripZ: top }, hands);
+    return Object.assign(go < 0 ? { pull: hands ? Math.max(3 * z, d - 3.2 * z) : d, gripZ: top } : go > 0 && !goes ? { push: lean, gripZ: top, run: .4 } : { push: lean, gripZ: top }, hands);
   },
   _vbLowRig(extra) { const Q = this._lo; if (!(Q.C.t > 0)) return { pose: 'crouch', air: false }; this.climbUp = Q.C; const w = this._travRig(extra); this.climbUp = null; return w; }
 });
