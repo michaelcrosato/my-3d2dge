@@ -35,9 +35,9 @@ The **core** files are:
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
+24b-feelings.js     how Codex and Dan make the engine's gestures and dances, a row each: FEL(), FEL_can()
 24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
-24b-feelings.js     how Codex and Dan make the engine's gestures and dances, a row each: FEL(), FEL_can()
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
