@@ -1332,7 +1332,10 @@ function chickenThing() {
       const sp = Math.hypot(this.vx, this.vy); if (sp > 3) this.face = Math.atan2(this.vy, this.vx);
       b.update(dt, { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.face, graze: this.st === 'peck' ? 1 : 0, flap: this.flap > 0 ? 1 : 0, air: this.z > .5 });
     },
-    draw(r) { if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return; r.shadow(this.x, this.y, b.shadow, .45); b.actor(r, { outline: true }); } };
+    draw(r) {
+      if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return; if (!this.by) r.shadow(this.x, this.y, b.shadow, .45);
+      b.z = this.by ? this.z * MOV_tall(r.view) : this.z; b.actor(r, { outline: true });   // (in somebody's arm: as high as his figure has that, in the view from above too)
+    } };
   return c;
 }
 townNPC('pip', {
