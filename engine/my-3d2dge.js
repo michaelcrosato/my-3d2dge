@@ -23539,7 +23539,7 @@ Object.assign(ACTIONS, {
  *                 haulFrom: 'ahead': a level rope, 14.2 up; dragged: 0 to 1, it is winning: he sits back on his heels
  *      bear       0 to 1: at .12 he has it, at .45 it is at his chest, at 1 over his head   (its bar 5.5 ahead, 3 up; 27.4 up at the end: he steps in under it, move him 4.3 on between .45 and .9)
  *                 1 to 2: he lets go and is out from under it; bearOut: 1, out ahead, ducked: move him 10 back by 1.67, or 17 on by 1.87
- *      holdShut   true, or how far it is forced against him, .001 to 1 (move him 4.8 on by then); rammed: 1 and dying away, a blow on it   (its face 3.4 behind him)
+ *      holdShut   true, or how far it is forced against him, .001 to 1: his heels stay where they are; rammed: 1 and dying away, a blow on it   (its face 8.2 behind them)
  *      winch      rounds, and how far through this one   (its axle 8.4 ahead, 14 up, his hands 4.2 out: at the top at 0, going away from him); winchBy: 'wheel'   (its hub 7.6 ahead, 15 up, 7 out)
  *      capstan    true   (the bar 7.6 ahead, 13.4 up)        cart  1: pushed   (its handles 7.8 ahead, 11.8 up); -1: pulled   (2.6 behind)
  *      trundle    how far it has rolled, 1.6 radians of it to each 1   (its middle 14 ahead, 9 up); trundleOff: 0 to 1, the shove
@@ -23680,7 +23680,7 @@ HEFT('bear', { beats: [['set', .2], ['grip', .16], ['heave', .34], ['press', .36
 const BACKED = { h: [-.02, 0, .7], t: [-.3, 0, 0], g: [0], n: [.1, .1], y: [.5, 0], r: [.5, .24, 0], l: [.62, .2, 0], k: [1, .3, .3], R: [-.45, .56, -.6], L: [-.45, .56, -.6] };
 const SHOVED = { h: [.3, 0, .74], t: [.32, 0, .1], g: [.1], n: [.6, 0], y: [0, .3], r: [.5, .24, 0], l: [.62, .2, 0], k: [1, .3, .3], R: [-.3, .85, -.1], L: [-.3, .85, .05] };
 /** holdShut (0 to 1, how far it has been forced open against him; 0 is none: say .001 or true): his back to a door, his heels dug in; rammed (1, dying away): a blow on it throws him off it (section 34) */
-HEFT('holdShut', { beats: [['set', .25], ['hold', 1], ['flung', .5], ['off', .2]], keep: 'hold', word: () => ({ beat: 'hold', u: 0 }), row(v, s, rig, own, M) { const j = M.j = Math.min(clamp(+s.rammed || 0, 0, 1), (M.j || 0) + M.d * 14), P = mixRow({ ...own, ...BACKED }, { ...own, ...SHOVED }, clamp((v === 1 ? 0 : v) * .7 + j * .85, 0, 1)); P.y = [P.y[0] * cos(rig.t * .9), P.y[1]]; for (const q of ['r', 'l']) P[q] = [P[q][0] - 4.8 * (v === 1 ? 0 : v) / legOf(rig.o), P[q][1], P[q][2]]; return { P, face: j > .3 ? 'shout' : 'angry' }; } });   // (his heels stay where he dug them in)
+HEFT('holdShut', { beats: [['set', .25], ['hold', 1], ['flung', .5], ['off', .2]], keep: 'hold', word: () => ({ beat: 'hold', u: 0 }), row(v, s, rig, own, M) { if (s.holdShut === true) v = 0; v = M.v = M.v === undefined ? v : approach(M.v, v, M.d * 10); const j = M.j = Math.min(clamp(+s.rammed || 0, 0, 1), (M.j || 0) + M.d * 12), P = mixRow({ ...own, ...BACKED }, { ...own, ...SHOVED }, clamp(v * .7 + j * .85, 0, 1)); P.y = [P.y[0] * cos(rig.t * .9), P.y[1]]; P.h = [P.h[0] - 4.8 * (1 - v) / rig.o.hipZ, P.h[1], P.h[2]]; for (const q of ['r', 'l']) P[q] = [P[q][0] - 4.8 / legOf(rig.o), P[q][1], P[q][2]]; return { P, face: j > .3 ? 'shout' : 'angry' }; } });   // (his heels stay where he dug them in, and he is where they are: so a door that is seen from without hides all of him)
 
 /* ---- wound: a crank under both hands, a great wheel by its rim ---- */
 /** winch (rounds, and how far through this one: 2.4): wound with both hands on its handle, over the top away from him and back under; winchBy: 'wheel', a great wheel that faces him, by its rim, hand over hand (section 34) */
@@ -23906,7 +23906,7 @@ heaves('bear', { holds: ['grip', 'heave', 'press', 'hold'], free: ['grip', 'heav
 const D_bar = (A, v) => [-1, 1].map(k => [...at2(A.T.x, A.T.y, A.spot[2], -.4, A.side0 + k * lerp(4.6, 5.4, v) * A.m), (A.T.z || 0) + A.n.bar - .6]);
 
 heaves('holdShut', { holds: [], turns: true,
-  spot(A) { const T = A.T, D = T.solid && T.way === 'swing' ? doorOf(A, T) : null; A.door = D; const a = D ? D.a : T.facing === undefined ? toward(A, T) + PI : wayOf2(T, toward(A, T) + PI), p = D ? D.p : [T.x, T.y]; if (T.ajar === undefined) T.ajar = 0; A.foot = [p[0], p[1], a]; return [...at2(p[0], p[1], a, 3.4 * A.m), a]; },
+  spot(A) { const T = A.T, D = T.solid && T.way === 'swing' ? doorOf(A, T) : null; A.door = D; const a = D ? D.a : T.facing === undefined ? toward(A, T) + PI : wayOf2(T, toward(A, T) + PI), p = D ? D.p : [T.x, T.y]; if (T.ajar === undefined) T.ajar = 0; A.foot = [p[0], p[1], a]; return [...at2(p[0], p[1], a, 8.2 * A.m), a]; },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, F = A.foot, L = leads(A); if (beat === 'off' && !A.thrown) return {}; A.push = A.k;
     if (beat === 'flung' || beat === 'off') { A.thrown = true; if (beat === 'off') u = 1; const d = 24 * A.m * oq(Math.min(1, u * 1.4)), up = u < .7; return { at: at2(F[0], F[1], F[2], 8.2 * A.m + d), z: undefined, more: { down: 1, lie: 'face', hurt: true, hitFrom: PI, hitK: 1, expr: 'wince', air: up && u < .5 } }; }
@@ -23914,7 +23914,7 @@ heaves('holdShut', { holds: [], turns: true,
       const push = +T.press || 0; byIts(dt, h => { T.jarred = (T.jarred || 0) + (-85 * force(A) * T.ajar - 11 * (T.jarred || 0) + push * 60) * h; T.ajar += T.jarred * h; if (T.ajar <= 0) { T.ajar = 0; T.jarred = T.jarred < -1 ? -.2 * T.jarred : 0; } });
       if (T.ajar >= 1 && !A.passes) { T.burst = true; T.ajar = 1; for (const q of handsOn(T).L.slice()) { const m = q.body; if (m instanceof Mover && m.knock(F[2], { down: true, onto: 'face', force: true, speed: 150 })) { if (!q.done) q.cancel(); } else onTo(q, 'flung'); } } swings(T, A);   // (more than he can hold: it bursts open, and he is thrown)
     }
-    const j = T.rammed > 0 ? T.rammed : 0; if (L && dt > 0 && j) T.rammed = Math.max(0, j - dt / .34); return { v: Math.max(1e-3, Math.min(1, T.ajar)), at: at2(F[0], F[1], F[2], (3.4 + 4.8 * Math.min(1, T.ajar)) * A.m), strain: .3 + .5 * Math.min(1, T.ajar * 2), more: { pose: 'block', ...(j ? { rammed: j } : null) } };
+    const j = T.rammed > 0 ? T.rammed : 0; if (L && dt > 0 && j) T.rammed = Math.max(0, j - dt / .34); return { v: Math.max(1e-3, Math.min(1, T.ajar)), strain: .3 + .5 * Math.min(1, T.ajar * 2), more: { pose: 'block', ...(j ? { rammed: j } : null) } };
   } });
 // a door's fixture (section 24): the middle of its leaf on the face he is at, and the way out from it; and its leaf, as far open as it is forced
 const doorOf = (A, T) => { const s = T.solid, b = A.body, f = T._from(b)[1] < 0 ? -1 : 1, len = ((typeof T.hand === 'function' ? T.hand(0) : T.hand || [14])[0] + 2) * .55, p = E.pointOn(s, [len, f * (T.off || 1.4), 0]), q = E.pointOn(s, [len, 0, 0]); return { p, a: Math.atan2(p[1] - q[1], p[0] - q[0]), f }; };
