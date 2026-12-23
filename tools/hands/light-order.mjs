@@ -4,7 +4,9 @@
 // behind a foe that reels and behind whatever is at his feet.
 import { game, check, done, tap } from './lib.mjs';
 
-const TAU = Math.PI * 2, G = await game({ depth: 2, keep: true, draw: 0, heroes: 2 }), { X, ED } = G, Q = G.page.window.__edLight, h = G.h, friend = G.hs[1]; ED.foes.length = 0; for (const t of G.L.things) if (t.kind === 'keg') t.dead = true; await G.step(2);
+/** the uses that other parts put into this depth are gone: a chest, a cart or a chain by the way is not this suite's */
+const ours = X => { for (const u of X.hands.uses()) if (!u.thing || !/^(HNA_|ward$|nest$|pylon$)/.test(u.thing.kind)) u.dead = true; };
+const TAU = Math.PI * 2, G = await game({ depth: 2, keep: true, draw: 0, heroes: 2 }), { X, ED } = G, Q = G.page.window.__edLight, h = G.h, friend = G.hs[1]; ED.foes.length = 0; for (const t of G.L.things) if (t.kind === 'keg') t.dead = true; ours(X); await G.step(2);
 const W = G.L.mkaWards.find(w => [0, 1, 2, 3, 4, 5, 6, 7].every(k => X.botWalkable(G.L, w.x + Math.cos(k * TAU / 8) * 50, w.y + Math.sin(k * TAU / 8) * 50))), use = () => X.hands.useOf(h), on = () => (h.exeCur ? 'foe' : use() ? (use().raise ? 'friend' : use().thing ? use().thing.kind : 'other') : null);
 const crowd = n => Array.from({ length: n }, (_, k) => G.foe(k % 2 ? 'skeleton' : 'husk', W.x + Math.cos(k / n * TAU + .4) * 17, W.y + Math.sin(k / n * TAU + .4) * 17, { hp: 1e4 })), reel = m => { m.hp = m.maxHp * .1; m.reelT = X.game.time + 9; };
 const set = async (n, ...what) => { ED.foes.length = 0; G.hand(h); G.hand(friend); W.spent = 0; G.L.things = G.L.things.filter(t => !t.mine); h.HND_had = undefined; if (friend.dead) X.reviveHero(friend); G.put(friend, W.x + 300, W.y); G.put(h, W.x - 12, W.y); const foes = crowd(n); for (const f of what) f(foes); await G.step(3); return on(); };

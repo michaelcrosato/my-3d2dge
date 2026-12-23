@@ -3,7 +3,9 @@
 // tide comes to its height. No wheel stands in the way: the waystone and every room are reached as before, whatever state the canals are in; he who works it stands clear of it, on floor, on the side a player looks from.
 import { game, check, note, done, tap } from './lib.mjs';
 
-const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), visit = async (o = {}) => { const G = await game(Object.assign({ depth: 14, keep: true, draw: 0 }, o)); G.ED.foes.length = 0; await G.step(2); return Object.assign(G, { Q: G.page.window.__edLight, wheels: G.L.things.filter(t => t.kind === 'HNA_sluice') }); };
+/** the uses that other parts put into this depth are gone: a chest, a cart or a chain by the way is not this suite's */
+const ours = X => { for (const u of X.hands.uses()) if (!u.thing || !/^(HNA_|ward$|nest$|pylon$)/.test(u.thing.kind)) u.dead = true; };
+const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), visit = async (o = {}) => { const G = await game(Object.assign({ depth: 14, keep: true, draw: 0 }, o)); G.ED.foes.length = 0; ours(G.X); await G.step(2); return Object.assign(G, { Q: G.page.window.__edLight, wheels: G.L.things.filter(t => t.kind === 'HNA_sluice') }); };
 const G = await visit(), { X, ED, Q } = G, h = G.h, L = G.L, W = L.w, s = G.wheels[0], S = L.MKB_fl, tag = i => L.map.floorTags[i], stand = async (Z = G, t = s, who = h) => { Z.hand(who); Z.put(who, t.x + Math.cos(t.a) * 9, t.y + Math.sin(t.a) * 9); await Z.step(3); }, mid = i => [(i % W + .5) * 16, (Math.floor(i / W) + .5) * 16], use = () => X.hands.useOf(h);
 check(!!s && s.cells.length >= Q.S.least && s.cells.every(i => tag(i) === 'deep'), 'a wheel by a canal', [G.wheels.length, s && s.cells.length]);
 

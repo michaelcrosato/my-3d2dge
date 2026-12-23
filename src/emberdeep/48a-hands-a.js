@@ -355,7 +355,7 @@ const HNA_L = { grab: .1, take: .19, tap: .17, cock: [.08, .16], still: .55, hig
 const HNA_FIRES = { brazier: 11, firedrum: 14, torch: 0 }, HNA_warm = c => { const v = parseInt((c || '#000000').slice(1), 16); return (v >> 16 & 255) > 200 && (v & 255) < 150; };
 /** a light that can be carried, at home in `home` (a post of the dark's, or a fire of the level's): st 3 at home, 1 in a hand (by), 2 in the air (fl: its flight), 0 on the floor, 4 gone, and another comes (back) */
 function HNA_light(what, home, z) {
-  return { kind: 'HNA_light', what, home, x: home.x, y: home.y, z, hz: z, r: 2, st: 3, fuel: 0, by: null, fl: null, back: 0, up: 0, cock: -1, grab: 0, t: 0, ph: (home.x * 7 + home.y * 3) % 9, mapColor: null, update(dt) { HNA_lightStep(this, dt); }, draw(r) { HNA_lightDraw(this, r); } };
+  return { kind: 'HNA_light' /* not words */, what, home, x: home.x, y: home.y, z, hz: z, r: 2, st: 3, fuel: 0, by: null, fl: null, back: 0, up: 0, cock: -1, grab: 0, t: 0, ph: (home.x * 7 + home.y * 3) % 9, mapColor: null, update(dt) { HNA_lightStep(this, dt); }, draw(r) { HNA_lightDraw(this, r); } };
 }
 const HNA_K = t => HNA_LIGHTS[t.what];
 /** may it be taken from where it is: a post's lantern while it burns, a brand as long as its fire stands there */
@@ -412,7 +412,7 @@ function HNA_lightStep(t, dt) {
 function HNA_cocked(h, t, dt) {
   const K = HNA_L, lets = at => { if (ED.net) netAs(null, () => HNA_lets(h, t, at)); else HNA_lets(h, t, at); t.NET_own = game.time + 1; }; if (t.goes) { if ((t.goes[0] -= dt) <= 0) lets(t.goes[1]); return; }
   t.cock += dt; if (ED.net === 'client' && h !== netOwn()) return; if (useDown(h) || (ED.net === 'host' && h.net && !h.bot && (t.late = (t.late || 0) + dt) < .5)) { if (useDown(h)) t.late = 0; return; }
-  const thrown = t.cock > K.tap; if (thrown && t.cock < K.cock[0] + K.cock[1]) return; const at = thrown ? MOV_aim(h) : null; if (ED.net === 'client') netDid('HNA_let', h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [0]);
+  const thrown = t.cock > K.tap; if (thrown && t.cock < K.cock[0] + K.cock[1]) return; const at = thrown ? MOV_aim(h) : null; if (ED.net === 'client') netDid('HNA_let' /* not words */, h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [0]);
   if (!at) { lets(null); return; } h.HNA_go = K.go; t.goes = [K.lead, at];
 }
 /** what its flame touches as he goes: a cold lantern catches, a keg's fuse, a web, and any thing with a kindle(h) of its own (a dead camp's fire); a brand burns foes too */
@@ -645,7 +645,7 @@ BUS.on('step', e => { if (ED.L && (ED.L.mkaLanes || (PTY.all || ED.heroes).some(
 BUS.on('step', () => { for (const h of PTY.all || ED.heroes) { const on = !!h.rigState && h.rigState.hnaLand > .34; if (on !== !!h.HNA_over) { h.HNA_over = on; h.drawBias = on ? 26 : 0; } } }, 'global');
 /** what a roll down the wind becomes: a row of the dodges' own table where the game has one (24b-step-and-blade.js; n: how many numbers its plan is, or another device's is thrown away as it comes); else the roll itself, as it begins */
 if (REG.dodges) def('dodges', 'gale', { rank: 35, n: 3, may: (h, [, x, y]) => Math.hypot(x - h.x, y - h.y) < HNA_R.far + 60 && HNA_floor(x, y), plan: HNA_gale, go: HNA_ride });
-else BUS.on('dodge', ({ h }) => { if (h.net && !h.bot) return; const st = MOV_stick(h), p = HNA_gale(h, h.dodgeDir, Math.hypot(st[0], st[1]) > .1); if (!p) return; if (ED.net === 'client') netDid('HNA_ride', h, p[0], p); netAs(ED.net ? h : null, () => HNA_ride(h, p)); }, 'global');
+else BUS.on('dodge', ({ h }) => { if (h.net && !h.bot) return; const st = MOV_stick(h), p = HNA_gale(h, h.dodgeDir, Math.hypot(st[0], st[1]) > .1); if (!p) return; if (ED.net === 'client') netDid('HNA_ride' /* not words */, h, p[0], p); netAs(ED.net ? h : null, () => HNA_ride(h, p)); }, 'global');
 
 /* ---------- 4. THE SLUICE ---------- */
 /** least: a canal of so many cells has a wheel; some, near: where none of those stands so near the way from the landing to the waystone, the best of the shorter ones has one, down to so many cells; off: how far it keeps from that way; rim, high, stand: the wheel's reach from its hub, how high that is, how far before it he stands (the engine's word winch, by: 'wheel', has these: section 34); rounds: how often it goes round; wave: how fast the water comes back (u/s);
@@ -678,7 +678,7 @@ function HNA_wheelAt(L0, cells, way, over) {
 /** st: 0 the canal is full, 1 it is drained, 2 the water comes back (t: since when, by: whose doing). cells: its deep ones, all: with the shallows along them, which run dry with it (deep, was: which are which, and how early the tide has them). bed: where something lies in it, and whether it has been had (paid) */
 function HNA_sluice(L0, at, cells, bed) {
   const S = L0.MKB_fl, W = L0.w, deep = new Set(cells), all = cells.slice(), was = new Map(); for (const i of cells) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (!was.has(j) && S.own[j] === 1 && S.v[j] < MKB_FL.low && L0.map.floorTags[j] === 'water') { was.set(j, S.v[j]); all.push(j); }
-  return { kind: 'HNA_sluice', x: at[0], y: at[1], a: at[2], gate: at.slice(3, 6), cells, all, deep, was, bed, paid: false, r: 4, solid: true, hittable: false, keep: true, st: 0, t: 0, by: null, wash: 0, ph: (at[0] + at[1]) % 7, mapColor: '#8ac8ff', update(dt, L1) { HNA_sluiceStep(this, dt, L1 || ED.L); }, draw(r) { HNA_sluiceDraw(this, r); } };
+  return { kind: 'HNA_sluice' /* not words */, x: at[0], y: at[1], a: at[2], gate: at.slice(3, 6), cells, all, deep, was, bed, paid: false, r: 4, solid: true, hittable: false, keep: true, st: 0, t: 0, by: null, wash: 0, ph: (at[0] + at[1]) % 7, mapColor: '#8ac8ff', update(dt, L1) { HNA_sluiceStep(this, dt, L1 || ED.L); }, draw(r) { HNA_sluiceDraw(this, r); } };
 }
 /** how often its wheel has gone round now */
 const HNA_turned = s => (s.st === 0 ? HNA_S.rounds * Math.max((s.use && s.use.k) || 0, (s.use && s.use.at) || 0) : s.st === 1 ? HNA_S.rounds : HNA_S.rounds * Math.pow(Math.max(0, 1 - s.t / .7), 2));

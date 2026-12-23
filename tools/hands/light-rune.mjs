@@ -5,7 +5,7 @@
 import { game, check, note, done, tap } from './lib.mjs';
 
 const T = 16, TAU = Math.PI * 2, visit = async (o = {}) => {
-  const G = await game(Object.assign({ depth: 2, keep: true, draw: 0 }, o)), { X, ED } = G, Q = G.page.window.__edLight; for (const k of ['vents', 'MKB_wells']) if (Array.isArray(G.L[k])) G.L[k].length = 0; ED.foes.length = 0; ED.drops.length = 0;
+  const G = await game(Object.assign({ depth: 2, keep: true, draw: 0 }, o)), { X, ED } = G, Q = G.page.window.__edLight; for (const k of ['vents', 'MKB_wells']) if (Array.isArray(G.L[k])) G.L[k].length = 0; ED.foes.length = 0; ED.drops.length = 0; for (const u of X.hands.uses()) if (!u.thing || !/^(HNA_|ward$)/.test(u.thing.kind)) u.dead = true;   // (what other parts put into this depth is not this suite's)
   const room = w => [0, 1, 2, 3, 4, 5, 6, 7].every(k => X.botWalkable(G.L, w.x + Math.cos(k * TAU / 8) * 56, w.y + Math.sin(k * TAU / 8) * 56)), W = G.L.mkaWards.find(room) || G.L.mkaWards[0];
   const ring = (n, d, o = {}) => Array.from({ length: n }, (_, k) => { const a = k / n * TAU + .3, r = Array.isArray(d) ? d[k % d.length] : d; return G.foe(k % 2 ? 'skeleton' : 'husk', W.x + Math.cos(a) * r, W.y + Math.sin(a) * r, Object.assign({ hp: 1e4 }, o)); });
   return Object.assign(G, { Q, W, ring, sweep() { ED.foes.length = 0; ED.fx.length = 0; W.spent = 0; G.hand(G.h); G.put(G.h, G.h.x, G.h.y); } });

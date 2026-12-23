@@ -4,7 +4,9 @@
 // It is drawn in his hand in every view, for all three, from the hook on; his arm never leaps; and it hangs at his belt while he drinks.
 import { game, check, note, done, tap } from './lib.mjs';
 
-const TAU = Math.PI * 2, G = await game({ depth: 11, keep: true, draw: 8 }), { X, ED } = G, Q = G.page.window.__edLight, h = G.h, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); ED.foes.length = 0; X.DEV.god = false;
+/** the uses that other parts put into this depth are gone: a chest, a cart or a chain by the way is not this suite's */
+const ours = X => { for (const u of X.hands.uses()) if (!u.thing || !/^(HNA_|ward$|nest$|pylon$)/.test(u.thing.kind)) u.dead = true; };
+const TAU = Math.PI * 2, G = await game({ depth: 11, keep: true, draw: 8 }), { X, ED } = G, Q = G.page.window.__edLight, h = G.h, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); ED.foes.length = 0; X.DEV.god = false; ours(X);
 const posts = G.L.things.filter(t => t.kind === 'MKB_lantern'), lamp = p => p.HNA_l, room = p => [0, 1, 2, 3, 4, 5, 6, 7].every(k => X.botWalkable(G.L, p.x + Math.cos(k * TAU / 8) * 60, p.y + Math.sin(k * TAU / 8) * 60)), alone = p => Math.min(...posts.filter(q => q !== p).map(q => far(p, q)));
 const P = posts.filter(room).sort((a, b) => alone(b) - alone(a))[0] || posts.sort((a, b) => alone(b) - alone(a))[0], t = lamp(P), cold = () => { for (const p of posts) p.fuel = 0; }, by = async p => { G.hand(h); G.put(h, p.x - 11, p.y + 5); await G.step(3); }, use = () => X.hands.useOf(h);
 check(posts.length > 8 && posts.every(p => lamp(p) && lamp(p).st === 3), 'every post in the dark has a lantern that can be had', [posts.length, posts.filter(p => !lamp(p)).length]);
