@@ -1,7 +1,8 @@
 // The one crash of every flying body (src/emberdeep/30-foe-acts.js, part 4: foeCrash), with the numbers of each that brings its
 // own: a launch pad's (1.4 hits and 12% of its life; .8 to those within 20, .8 of its own blow to a hero within 11), the ice's
 // (1.1 by its speed and 5%), the Spinning Kick's (.6 into a wall; .9 and .3 as it bowls one over). They are what they were before
-// there was one crash (counted from the code of then, not read out of that of now). And what stands in the way of a body answers
+// there was one crash (counted from the code of then, not read out of that of now); a flight that ends in somebody's hands, or in
+// a throw, has no crash of the pad's; a Warden that was thrown knows of whoever did it. And what stands in the way of a body answers
 // as it does to a blow: a keg lights, a nest is struck, a crystal bursts, a pylon charges, a vent goes off, a lantern swings,
 // an altar drinks, an egg and a cocoon break, a chest opens.
 import { game, check, near, note, done } from './lib.mjs';
@@ -22,6 +23,14 @@ async function deep(depth) {
   check(near(A.of(by)[0], A.aoe(.8) * D, .01) && !A.of(off).length && by.vx > 60 && by.air, 'and .8 to the one beside it, which flies; none to one further off', [A.of(by), A.aoe(.8) * D, by.vx]); check(hurt && near(hurt.amount, m.dmg * .8, .001) && hurt.src === m, 'and .8 of its own blow to the hero under it', hurt && hurt.amount);
   await G.step(200); check(A.told.length === 1 && !m.act && m.z === 0, 'once, and it is on its feet again', [A.told.length, m.act && m.act.name]);
   A.fresh(); G.L.things.push(p, q); G.L.MKB_pads.push(p, q); G.put(h, x, y + 60, 0); const b = G.foe('burrower', x - 40, y, { mind: true }); await G.step(3); check(b.act && b.act.name === 'launched', 'a burrower too', b.act && b.act.name); await G.until(() => A.told.length, 400); G.L.MKB_pads.length = 0; const s0 = b.ai.state; await G.step(500); check(['up', 'dive', 'hunt', 'mark', 'burst', 'lurk'].includes(s0) && b.ai.state !== undefined && (b.ai.state !== s0 || b.hp > 0), 'and its mind goes on after (it stood for ever in a state it does not know)', [s0, b.ai.state]);
+
+  // caught out of its flight, held low, and thrown on out of it: the pad's crash is not to come
+  const up = async id => { A.fresh(); G.L.things.push(p, q); G.L.MKB_pads.push(p, q); G.put(h, x, y - 14, Math.PI / 2); h.inv = 99; const z = A.bare(G.foe(id, x - 40, y, { mind: id === 'warden' })); if (id === 'warden') { z.ai.aware = z.alarmed = false; z.facing = Math.PI; } await G.step(3); G.L.MKB_pads.length = 0; await G.step(40); return z; };
+  let z = await up('husk'); const high = z.z; h.act = { name: 't_carry', holds: z, t: 0, moveK: 0, cancel: false, rig: { hold: [6, 14, 5, 8] }, update: () => true }; const c = A.F.holdFoe(z, h); await G.step(200); check(high > 20 && c && z.act === c && !A.told.length && z.hp === z.maxHp, 'caught out of a pad\'s flight and held low before him it takes no crash there', [high, z.act && z.act.name, A.told.map(t => t.into), z.maxHp - z.hp]);
+  z = await up('husk'); A.F.flingFoe(z, { by: h, ang: 0, speed: 60, up: 60 }); await G.step(300); check(A.told.length === 1 && A.of(z).length === 1 && near(A.of(z)[0], (A.aoe(1.4) + 120) * D, .01), 'thrown on out of it, one crash: the throw\'s', [A.told.map(t => t.into), A.of(z)]);
+  // a Warden on its beat, that knows of nobody
+  const mind = w => w.ai.wd.mind; z = await up('warden'); G.put(h, x, y + 60, 0); check(mind(z).level >= mind(z).alert && z.act, 'a Warden off a pad knows of him before it is down', [mind(z).level, mind(z).alert]);
+  for (const way of ['thrown', 'held']) { A.fresh(); G.put(h, x - 60, y, 0); h.inv = 99; z = A.bare(G.foe('warden', x - 46, y, { mind: true })); z.ai.aware = z.alarmed = false; z.facing = 0; await G.step(3); const calm = mind(z).state; if (way === 'thrown') A.F.flingFoe(z, { by: h, ang: 0, speed: 160, up: 60 }); else { h.act = { name: 't_carry', holds: z, t: 0, moveK: 0, cancel: false, rig: { hold: [6, 14, 5, 8] }, update: () => true }; A.F.holdFoe(z, h); await G.step(20); A.F.letGoFoe(z); h.act = null; } const woke = await G.until(() => { if (!z.act) z.facing = Math.atan2(z.y - h.y, z.x - h.x); return ['search', 'alert'].includes(mind(z).state); }, 400), l = mind(z).last; check(calm === 'calm' && woke > 0 && l && Math.hypot(l.x - h.x, l.y - h.y) < 20, `one ${way} by him goes to look for him where he stands, though it never saw him`, [calm, woke, mind(z).state, l]); }
 }
 
 /* ---------- the ice (46-mechanics-a.js) ---------- */
