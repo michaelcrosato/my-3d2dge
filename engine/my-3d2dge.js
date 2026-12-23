@@ -9675,13 +9675,15 @@ class Beast {
     if (q <= 1.1) return this._world(this._coat(q, round)[0]); const N = this.K.neck, B = this._B, H = this.J.head, t = clamp((q - 1.1) / .9, 0, 1), p = V3.lerp(B, H, t), T = V3.norm(V3.sub(H, B)), [R, U] = this._round(T), r = lerp(N.r[0], N.r[1], t), k = [p, U, R].map(v => v), c = Math.cos(round) * r, n = Math.sin(round) * r * .9; return this._world([p[0] + k[1][0] * c + k[2][0] * n, p[1] + k[1][1] * c + k[2][1] * n, p[2] + k[1][2] * c + k[2][2] * n]);
   }
   /** where a stroking hand's palm is on its coat, in the world: from: whose hand it is ({ x, y }, or the way to him, radians in the world); u: 0 to 1 along one stroke. A low one is stroked from the crown of its head down its neck and
-   *  back; one that stands as tall as he (tall: over 15 units at its back, or as you say) down the side of its neck to its shoulder */
-  stroke(from, u = 0, tall = this.tall > 15 * (from && from.size > 0 ? from.size : 1)) {
+   *  back; one whose neck is as high as his hands (tall: left out, over 14.5 units, by his size) down the side of that to its shoulder */
+  stroke(from, u = 0, tall = this._tallFor(from)) {
     const a = typeof from === 'number' ? from : from ? Math.atan2(from.y - this.y, from.x - this.x) : this.facing + 1.57, sd = Math.sin(angDiff(this.facing, a)) < 0 ? -1 : 1; u = clamp(+u || 0, 0, 1); const lift = Math.pow(Math.abs(u * 2 - 1), 6) * .8, p = tall ? this.coat(lerp(1.72, .98, u), sd * lerp(1.25, 1.05, u)) : this.coat(lerp(1.96, this.K.birds ? .3 : .45, u), sd * (.25 + .35 * Math.sin(u * Math.PI))); p[2] += (.5 + lift) * this._sz; return p;
   }
+  // does he stand to stroke its neck, or go down to it? By how high its neck is as it stands
+  _tallFor(who) { const K = this.K, N = K.neck; return (K.sh[0] + N.at[1] + Math.sin(N.up) * N.len * .5) * this._sz > 14.5 * (who && who.size > 0 ? +who.size : 1); }
   /** where to stand to stroke it: { x, y, facing, side (1: at its right, -1 its left), tall (stood up to; else he goes down to it) }. who: { x, y, r, size }: the side he is on already */
   petSpot(who = {}) {
-    const k = who.size > 0 ? +who.size : 1, tall = this.tall > 15 * k, c = Math.cos(this.facing), n = Math.sin(this.facing), side = (+who.y - this.y) * c - (+who.x - this.x) * n < 0 ? -1 : 1, w = Math.max(...this.K.body.map(q => q[2])) * this._sz + (tall ? 5.5 : 6.5) * k, f = (this._f1 + this.K.neck.len * (tall ? .4 : .3)) * this._sz;
+    const k = who.size > 0 ? +who.size : 1, tall = this._tallFor(who), c = Math.cos(this.facing), n = Math.sin(this.facing), side = (+who.y - this.y) * c - (+who.x - this.x) * n < 0 ? -1 : 1, w = Math.max(...this.K.body.map(q => q[2])) * this._sz + (tall ? 5.5 : 6.5) * k, f = (this._f1 + this.K.neck.len * (tall ? .4 : .3)) * this._sz;
     return { x: this.x + c * f - n * side * w, y: this.y + n * f + c * side * w, z: this.z, facing: this.facing - side * Math.PI / 2, side, tall };
   }
   /**
@@ -19621,7 +19623,7 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *      a Mover with grab carries it from there on (section 17f). at: a spot, where the game moves the thing. wide: 1, half as wide as his hands are apart
  *    SHAKEN  hero.play('shakeIt', { at: [x, y, z], wide: 3, on: { shook: () => drop() } }): the trunk's middle and half its width; three jerks of .26. act.sway, -1 to 1, is how far it leans from him, for its crown. high: 15, where he takes hold; loop
  *    STROKED  hero.pet(hound), and what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });
- *      He goes to its side (up to 60), down on his heels to one whose back is under 15 (by his size), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a cow, a horse he strokes standing, down the neck. It leans into
+ *      He goes to its side (up to 60), down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
  *      it (petted, petFrom, petU). time: 2.4, or loop: true till act.finish(): the stick is the game's to end it by. Its cue: stroked. With a lantern in one hand he strokes with the other. new E.Action('pet', { body, other, rig }) for any two
  *    COAXED  hero.play('coax'): down on his heels, still, a flat hand held out low, till it comes; the stick or a jump lets go. Whether it comes is the animal's (section 33: sniff, alert, prowl)
  *    IN THE CROOK OF AN ARM  hen.carry = 'cradle'; hero.take(hen) (a Mover with grab: section 19j): at every gait and in the air; crouch sets it down, toss() throws it. Its figure: henRig.update(dt, E.cradled(hero, hen).its), drawn at its x, y, z. No Mover: E.cradled has both their
