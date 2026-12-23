@@ -39,9 +39,9 @@ for (const t of racked) {
   await G.until(() => !P.hands.fetching, 120); P.ready('sword'); await G.step(12); before(t); await G.step(8); look();
   if (P.prompt !== t.id) { wrong.push(`the ${t.id} is not offered at its peg (${P.prompt})`); continue; }
   await tap('interact', 64); if (his() !== t.id || Y().ready !== t.id) wrong.push(`the ${t.id} is not his once taken (${his()}, ${Y().ready})`);
-  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
+  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a) || (M().action && !M().action.done && M().action.name === a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
   look(); I.hold('attack', true); await G.step(30); look(); I.hold('attack', false); await G.step(60); look(); if (Y().ready !== t.id) wrong.push(`the ${t.id} is his no more after its use (${Y().ready})`);
-  before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
+  await G.until(() => !M().action || M().action.done, 240); before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
   { await tap('interact', 64); if (his() || Y().ready !== 'away') wrong.push(`the ${t.id} is not back on its peg (${his()}, ${Y().ready})`); }
 }
 check(!wrong.length, `each of the ${racked.length} that lie on a rack is taken there, used and put back`, list(wrong));
