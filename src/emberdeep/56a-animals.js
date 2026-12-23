@@ -10,7 +10,8 @@
 A.define('ani_purr', [{ wave: 'saw', freq: 27, to: 25, dur: 1.1, vol: .05, attack: .15, vib: [2.1, .1], hold: true }, { wave: 'triangle', freq: 214, to: 198, dur: 1.1, vol: .05, attack: .15, vib: [26, .3], hold: true }, { wave: 'noise', freq: 620, to: 540, dur: 1.05, vol: .06, attack: .2, q: 2.2 }]);   // a cat, content
 const ANI = { reach: 18, creep: 46, keeps: 9 };   // (reach: past his edge and hers; keeps: the seconds Pip has her before she is off again)
 const ANI_snd = (id, at, o) => { const K = TOWN.kit; if (K) K.tsfx(K.snd[id], at.x, at.y, o); };
-/** is animal t nearer to hero h than whatever else in town asks for the use button (townUse, 90-scenes.js: a person, a door, a chest; by the waystone it is always the waystone's) */
+/** is animal t, who lies where a person stands (the cat, by the bard), nearer to hero h than whatever else in town asks for the use button (townUse, 90-scenes.js: a person, a door, a chest; by the waystone it is always the waystone's). Who runs about (the hen, a hound at his heel)
+ *  has it where nobody else wants it: !townUse */
 function ANI_nearest(h, t) { const L0 = ED.L, W = L0.waystone, d = Math.hypot(t.x - h.x, t.y - h.y), over = (q, r) => { const l = Math.hypot(q.x - h.x, q.y - h.y); return l < r && l < d; }; return !(W && Math.hypot(W.x - h.x, W.y - h.y) < 22) && !(L0.npcs || []).some(n => over(n, n.S.talkR || 26)) && !(L0.uses || []).some(u => over(u, u.r)); }
 const ANI_feathers = (c, n) => TRS_quiet(() => { for (let i = 0; i < n; i++) P.add({ kind: 'bit', x: c.x + TRS_r(-3, 3), y: c.y + TRS_r(-3, 3), z: (c.z || 0) + 6, vx: TRS_r(-34, 34), vy: TRS_r(-34, 34), vz: TRS_r(16, 46), g: 34, drag: 3, max: 1.3, size: 1, color: i & 1 ? '#ffffff' : '#ece6da' }); });
 
@@ -54,7 +55,7 @@ function ANI_pip(n, dt, rs, c) {
   const h = c.by, d = Math.hypot(h.x - n.x, h.y - n.y), a = angTo(n, h); n.facing = E.approachAng(n.facing, a, dt * 9); rs.expr = 'shout';
   if (d > 24) { const w = Math.hypot(n.x - ED.L.waystone.x, n.y - ED.L.waystone.y) < 34 ? .9 : 0; n.vx = Math.cos(a + w) * 74; n.vy = Math.sin(a + w) * 74; } else { n.vx = n.vy = 0; rs.pose = 'cheer'; if (n.z <= 0) n.vz = 74; if (!n.ANI_said || n.ANI_said !== c.caught) { n.ANI_said = c.caught; say(n, TX('animals.pip.sees'), 2.4); ANI_snd('giggle', n); } } return true;
 }
-const ANI_henUse = c => ({ thing: c, r: ANI.reach, rank: -2, can: h => !c.by && c.st !== 'flee' && c.z <= 0 && Math.hypot(h.vx, h.vy) < 34 && ANI_nearest(h, c), text: () => TX('animals.use.catch'), verb: () => TX('animals.verb.catch'), press: h => { ANI_catch(h, c, c.use); return true; }, bot: () => false });
+const ANI_henUse = c => ({ thing: c, r: ANI.reach, rank: -2, can: h => !c.by && c.st !== 'flee' && c.z <= 0 && Math.hypot(h.vx, h.vy) < 34 && !townUse(ED.L, h), text: () => TX('animals.use.catch'), verb: () => TX('animals.verb.catch'), press: h => { ANI_catch(h, c, c.use); return true; }, bot: () => false });
 
 /* ---------- the cat ---------- */
 /** a hound that has come too near the cat, or null: she makes a hoop of her back at it (it keeps its distance: it lies down at 40) */
