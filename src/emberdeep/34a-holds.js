@@ -78,7 +78,7 @@ const HLD_PLAIN = Object.freeze({}), HLD_body = u => (u.rig instanceof E.Humanoi
 /** has nothing else hero h's body: no way of his own, no lip, no rope, nobody's arms */
 const HLD_free = h => h.alive && !h.dead && !actPlaced(h.act) && !(h.act && h.act.noDown);
 /** does something in this level have hold of a hero, or reach for one, now: one at a time does (a mimic's tongue: 54a-mimic.js) */
-const HLD_busy = () => HLD.pairs.size > 0 || ED.foes.some(m => m.alive && ((m.sp && REG.holds[m.sp.hold]) || (m.pat && REG.holds[m.pat.hold]) || (m.ai && m.ai.got) || m.trsLash > 0));
+const HLD_busy = () => HLD.pairs.size > 0 || ED.foes.some(m => m.alive && ((m.sp && REG.holds[m.sp.hold]) || (m.pat && REG.holds[m.pat.hold]) || (m.ai && (m.ai.got || m.ai.cling)) || m.trsLash > 0 || (m.act && m.act.name === 'clings')));
 /** was somebody had here but a moment ago: nobody reaches for anybody then, or of five Brutes the next one's arms are open as he tears himself out of the last one's */
 const HLD_rests = () => HLD.had !== null && ED.t >= HLD.had && ED.t - HLD.had < HLD_K.rest;
 BUS.on('levelEnd', () => { HLD.had = null; }, 'global');
@@ -154,7 +154,8 @@ function HLD_reach(m, id) {
 }
 /** hero h has been met by a blow of foe m's that is the hold of that id (hit.hold: heroReact, 20-hero.js): from here on he is in its arms. The pair, or null: he is not to be had */
 function HLD_takes(h, m, id) {
-  const S = HLD_row(REG.holds, id); if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
+  const S = HLD_row(REG.holds, id), up = HLD_of(h, 'ride' /* not words */); if (up && up.m === m) { HLD_ends(up, 'taken' /* not words */); endAction(h); }   // (off its neck, into its jaws)
+  if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
   MOV.applied = true; const p = HLD_pair('hold' /* not words */, S, h, m), G = S.grab ? E.ACTIONS[S.grab].beats : [], shuts = G.slice(G.findIndex(b => b[0] === 'strike')).reduce((n, b) => n + b[1], 0); p.far = THR_far(h);
   const had = HLD_binds(p, { name: 'HLD_held' /* not words */, rig: { hurt: true }, use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }] }, 'hugs', HLD_hugs);
   p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map: ED.L && ED.L.map, at: S.at && (() => S.at(m)), lump: false, heldRig: HLD_body(h), time: Math.max(.1, TUNE.holdTime - shuts) + (p.far ? HLD_K.hear : 0), then: S.then, tug: S.tug[0], creep: S.creep, open: 0, shove: S.shove })); if (!had) { HLD_ends(p, 'gone' /* not words */); return null; }

@@ -313,8 +313,9 @@ BUS.on('step', () => {
   if (!ED.heroes.length) return;
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
-    if (m.z <= 0 && !m.air) { m.bstPounce = false; continue; }
+    if (m.z <= 0 && !m.air) { m.bstPounce = false; if (m.ai) m.ai.cling = false; continue; }
     if (m.bstHit || m.z >= 16) continue;
+    if (m.ai && m.ai.cling) { const h = ED.heroes.find(q => q.alive && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 4); if (!h) continue; m.ai.cling = false; m.bstHit = true; if (heroDodges(h, 0) || h.inv > 0) { if (h.onDodgedHit) h.onDodgedHit({ src: m, amount: m.dmg }); continue; } if (BRD_clings(h, m)) { m.bstPounce = false; continue; } m.bstHit = false; }
     let bit = false; if (AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3, h => {   // (every hero it lands on)
       if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang: angTo(m, h) })) { bit = true; onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); }
     })) m.bstHit = true;
@@ -338,7 +339,7 @@ function BST_crawlerAI(m, dt) {
     AI.move(m, dd > 4 ? dir : [0, 0], dt, a.go ? 1.2 : .08);
     AI.face(m, dd > 8 && a.go ? Math.atan2(dir[1], dir[0]) : toH, dt, 10);
     p.fang = d < 50 ? .25 + .25 * Math.sin(game.time * 11 + m.ph) : 0;
-    if (m.arch.pounce !== false && d < 64 && d > 18 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'crouch'; a.t = .5; m.tok = true; sfx('bst_hiss', { vol: .35, pitch: 1.3 / (m.scale || 1) }); FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: d + 8, w: 9 * (m.scale || 1), dur: .5, owner: m }); a.ang = toH; }
+    if (m.arch.pounce !== false && d < 64 && d > 18 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'crouch'; a.t = .5; m.tok = true; a.cling = BRD_clingMay(m, h); sfx('bst_hiss', { vol: .35, pitch: (a.cling ? .8 : 1.3) / (m.scale || 1) }); FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: d + 8, w: 9 * (m.scale || 1), dur: .5, owner: m, color: a.cling ? HLD_COLOR[0] : '#ff4a3a' }); a.ang = toH; }   // (cling: it goes for his back: 35a-boss-rides.js)
     else if (d < m.r + h.r + 6 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'bite'; a.t = .34; m.tok = true; a.bit = false; }
   } else if (a.state === 'crouch') {   // the wind-up: low, front legs raised, fangs spread, a shiver
     AI.move(m, [0, 0], dt, 1); AI.face(m, a.ang, dt, 14); p.crouch = 1; p.fang = .7;
@@ -358,7 +359,7 @@ function BST_crawlerAI(m, dt) {
     if (a.t <= 0) { a.state = 'roam'; a.side = Math.random() < .5 ? 1 : -1; }
   }
 }
-BST_crawlerAI.stops = m => { const a = m.ai; m.bstPounce = false; if (a.state && a.state !== 'roam') { a.state = 'recover'; a.t = .5; m.cool = Math.max(m.cool, .9); } };   // (what it lets go of when something takes its body: foeStops, 30-foe-acts.js)
+BST_crawlerAI.stops = m => { const a = m.ai; m.bstPounce = false; a.cling = false; if (a.state && a.state !== 'roam') { a.state = 'recover'; a.t = .5; m.cool = Math.max(m.cool, .9); } };   // (what it lets go of when something takes its body: foeStops, 30-foe-acts.js)
 const BST_CRAWLER_PALS = [
   { base: '#4a3a4e', leg: '#3e3242', belly: '#2a2230', mark: '#d8a840', eye: '#ff5a3a', fang: '#e0d0b8', joint: '#7a6a7e' },   // cave spider, amber chevrons
   { base: '#2e2632', leg: '#28222c', belly: '#1e1a22', mark: '#d8303a', eye: '#ff4a4a', fang: '#e8d8c0', joint: '#5a4a5e' },   // widow, red hourglass

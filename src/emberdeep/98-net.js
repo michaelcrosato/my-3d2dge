@@ -280,11 +280,11 @@ const NET_DID = Object.assign({
 }, HND_FILED.did);
 BUS.on('use', e => { if (ED.net === 'client' && e.what === 'begin' && e.h === netOwn()) { const r = netUseRef(e.u); if (r) netDid('use', e.h, e.h.aim, [r]); } });
 /** may monster m be had by hero h of another copy, which had it within `range` of him: no other has it, it is a body that can be */
-const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && !m.boss && !m.arch.bossBody && !!exeBody(m) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
+const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && (m.boss ? BRD_had(h, m) : !m.arch.bossBody && !!exeBody(m)) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
   const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!netHaves(h, m, EXE.range[kind]) || !((m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze))) return false;
+  if (!netHaves(h, m, m && m.boss ? BRD_K.reach : EXE.range[kind]) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
@@ -400,7 +400,8 @@ const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v
  *  own each step (embers, an orbit). A new monster with a body or a drawing of its own names them in its def(); these are the ones older than this file
  *  (tools/hub-sim.mjs --purity finds what is missing) */
 const NET_BP = ['bp.crouch', 'bp.rear', 'bp.fang', 'bp.lunge', 'bp.hurt', 'bp.curl', 'bp.dash'], NET_WORM = ['hz', 'bstJaw', 'bstSway', 'bstWrithe', 'bstLift'];
-const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK', 'HLD_n' /* not words */], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
+const NET_GIANT = ['HLD_n' /* not words */, 'BRD_b', 'BRD_n', 'BRD_x', 'BRD_h'];   // (what every copy has to know of a boss that can be brought down: 35a-boss-rides.js)
+const NET_FOE = { wisp: ['ai.charge'], cinderking: NET_GIANT, boneking: NET_GIANT, colossus: NET_GIANT, fleshtitan: NET_GIANT, reaver: NET_GIANT, cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK', 'HLD_n' /* not words */], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift'], NET_GIANT), burrower: NET_WORM, wyrm: NET_WORM.concat(NET_GIANT),
   eye: ['ai.beam.t', 'ai.beam.warm', 'ai.beam.reach', 'ai.beam.ang', 'ai.beam.x', 'ai.beam.y', 'bstLook', 'bstCharge'],
   warden: { read: m => { const W = m.ai.wd, q = W && W.mind; return W ? [W.rung ? 1 : 0, netR1(W.ring || 0), q.state, netR1(q.level)] : [null]; }, put(m, v) { if (v[0] === null || v[0] === undefined) return; const W = WDN_state(m); if (v[0] && !W.rung) W.rungAt = game.time; W.rung = !!v[0]; W.ring = netNum(v[1]); W.mind.state = v[2]; W.mind.level = netNum(v[3]); } } };
 const NET_STEP = { wisp: (m, dt) => { m.ai.t = (m.ai.t || 0) + dt; }, cinderking: (m, dt) => BOS_kingEmbers(m, dt) };
@@ -493,7 +494,7 @@ function netFoeGone(m, why) {
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
   if (m.arch.netDie) m.arch.netDie(m);
   ED.corpses.push(m); ED.stats.kills++;
-  if (m.boss) { if (ED.boss === m) ED.boss = null; game.flash('#fff4d0', .3); shake(8); P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive) MAN_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
+  if (m.boss) { if (ED.boss === m) ED.boss = null; const own = m.lies && m.lies.own; game.flash('#fff4d0', own ? .1 : .3, own ? .4 : undefined); shake(8); if (!own) P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive) MAN_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
 }
 /** a boss enraged on a client (its next phase: 35-bosses-core.js): the flash, the roar (BOS_intro), what it says */
 function netPhaseUp(m, ph) {

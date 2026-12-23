@@ -151,12 +151,12 @@ function FAL_wall(m, ux, uy) {
   return { ang, x: m.x + Math.cos(ang) * (best - 5 * S), y: m.y + Math.sin(ang) * (best - 5 * S) };
 }
 /** the words there are for it (the engine's section 25), and a pair's by the act it is of. A word off another player's copy that no body knows is not listened to */
-const FAL_by = new Set(['back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown']), FAL_sides = new Set(['back', 'face', 'left', 'right', 'seat']), FAL_known = w => (w.startsWith('p:') ? Object.hasOwn(E.ACTIONS, w.slice(2).split('.')[0]) : w.startsWith('l:') ? FAL_sides.has(w.slice(2)) : FAL_by.has(w));
+const FAL_by = new Set(['back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown']), FAL_sides = new Set(['back', 'face', 'left', 'right', 'seat']), FAL_known = w => (w.startsWith('o:') ? w.startsWith('o:BRD_') && Object.hasOwn(E.ACTIONS, w.slice(2)) : w.startsWith('p:') ? Object.hasOwn(E.ACTIONS, w.slice(2).split('.')[0]) : w.startsWith('l:') ? FAL_sides.has(w.slice(2)) : FAL_by.has(w));
 /** the dead for a shared world, with their going (netFoeWhy): the word, where it came from, what else is to be seen of it; and on the other copy */
-const foeLiesSay = m => { const q = m.lies; return q ? [q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0) | (q.sunk ? 16 : 0), ELEMENT_IDS.indexOf(q.el || 'phys')] : []; };
+const foeLiesSay = m => { const q = m.lies; return q ? [q.own ? 'o:' + q.own : q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0) | (q.sunk ? 16 : 0), ELEMENT_IDS.indexOf(q.el || 'phys')] : []; };
 function foeLiesPut(m, v, hero) {
   if (!(hero || FAL_man(m)) || typeof v[0] !== 'string' || !FAL_known(v[0])) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
-  m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8), sunk: f & 16 ? clamp(m.FAL_came || .5, .1, 1) : 0 }, w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w });
+  m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8), sunk: f & 16 ? clamp(m.FAL_came || .5, .1, 1) : 0 }, w.startsWith('o:') ? { own: w.slice(2) } : w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w });
 }
 
 /* ---- as they are drawn ---- */

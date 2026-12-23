@@ -44,7 +44,7 @@ def('giants', 'cinderking', {
   /** somebody is up on him: he calls his dead to have him off, for as long as he has his crown; and they stand where his own blade goes */
   mounted(m, h) { if (m.BRD_x) return; const S = BOS_kingSpots(m, 3 + m.phase, { x: m.x, y: m.y }, .8); sfxAt('bos_roar', m, { vol: .5, pitch: 1.2 }); game.after(.8, () => { if (m.alive && ED.boss === m) BOS_kingRaise(S); }); void h; },
   /** a vent he strides over goes off under him */
-  rides(m, p) { if (p.v < 20) return; for (const v of ED.L.things) if (v.kind === 'vent' && v.prime && (v.st === 'idle' || v.st === 'warn') && !(v.cool > 0) && Math.hypot(v.x - m.x, v.y - m.y) < 13) { v.st = 'warn'; v.t = Math.max(v.t, BOS_VENT_WARN - .1); v.src = p.h; } },
+  rides(m, p) { if (p.v < 20 || ED.net === 'client') return; for (const v of ED.L.things) if (v.kind === 'vent' && v.prime && (v.st === 'idle' || v.st === 'warn') && !(v.cool > 0) && Math.hypot(v.x - m.x, v.y - m.y) < 13) { v.st = 'warn'; v.t = Math.max(v.t, BOS_VENT_WARN - .1); v.src = p.h; } },
   /** into a wall: a stab's worth. Into his own throne: it is the end of the ride, and of the throne */
   walled(m) {
     const T = (ED.L.things || []).find(q => q.kind === 'throne' && !q.broken && Math.hypot(q.x - m.x, q.y - m.y) < q.r + m.r + 12); if (!T) return 1; T.broken = 1; T.heat = 0; T.flare = 0;
@@ -244,9 +244,9 @@ def('giants', 'wyrm', { burrows: true, end: true, long: m => 5.4 * BST_R0(m),
   },
   rides(m, p, dt) {
     const R0 = BST_R0(m); p.dive = (p.dive === undefined ? BRD_DIVE.after : p.dive) - dt; if (p.dive > BRD_DIVE.warns) { m.hz = approach(m.hz, R0 * (1.7 + .6 * Math.sin(p.gait * 5.2)), dt * 170); return; }
-    if (!p.warned) { p.warned = true; sfxAt('bst_roar', m, { pitch: 1.2 }); shake(4); FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: 34, dur: BRD_DIVE.warns, owner: m, follow: m, color: HLD_COLOR[0] }); }
-    m.hz = approach(m.hz, R0 * 4.2, dt * 120); p.v *= Math.exp(-4 * dt); p.brink = Math.max(p.brink, .06); p.next = Math.max(p.next, .3); if (p.dive > 0) return;
-    const h = p.h, at = [h.x, h.y, h.z]; HLD_ends(p, 'taken' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2]; if (h.act && h.act.name === 'HLD_drops') endAction(h); h.z = at[2]; if (!(TUNE.holdTime > 0) || !HLD_takes(h, m, 'jaws')) { if (h.alive) HLD_drops(h, at[2]); }
+    if (!p.warned) { p.warned = true; sfxAt('bst_roar', m, { pitch: 1.2 }); shake(4); if (ED.net !== 'client') FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: 34, dur: BRD_DIVE.warns, owner: m, follow: m, color: HLD_COLOR[0] }); }
+    m.hz = approach(m.hz, R0 * 4.2, dt * 120); p.v *= Math.exp(-4 * dt); p.brink = Math.max(p.brink, .06); p.next = Math.max(p.next, .3); if (p.dive > 0 || ED.net === 'client') return;
+    const h = p.h; HLD_ends(p, 'taken' /* not words */); if (!(TUNE.holdTime > 0) || !mayPlace('holds')) return; h.inv = 0; dealDamage(h, { src: m, amount: m.dmg * REG.holds.jaws.bite, el: 'phys', kb: 0, hold: 'jaws', now: true });
   },
   wounded(m) { const q = m.body.rig.seg[2]; P.bits(q.x, q.y, q.z + q.r, 10, ['#5a1410', '#ff7a2a', '#4e3c38']); },
   part: { gold: 8, pattern: () => ['wyrmburst', 'wyrmjaws'], off(m) { const q = m.body.rig.seg[0]; for (const s of [-1, 1]) BRD_flies('horn' /* not words */, q.x, q.y, q.z + q.r, m.facing + s * (1 + Math.random() * .6), undefined, 66); } },

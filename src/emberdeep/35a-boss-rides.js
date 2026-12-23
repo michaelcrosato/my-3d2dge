@@ -37,7 +37,7 @@ const BRD_leaps = m => !!m.BRD && ED.t < m.BRD.still;
 
 /* ---------- 2. its balance ---------- */
 /** its balance is worn by so much; none left: it is spent */
-function BRD_wears(m, k) { const B = m.BRD; if (!B || !BRD_row(m) || BRD_busy(m) || !m.alive || m.dormant || m.introT > 0 || ED.t < B.still || !BRD_on()) return false; B.struck = ED.t; m.BRD_b = Math.max(0, m.BRD_b - k * TUNE.bossBalance); return m.BRD_b <= 0 && BRD_spends(m); }
+function BRD_wears(m, k) { const B = m.BRD; if (ED.net === 'client' || !B || !BRD_row(m) || BRD_busy(m) || !m.alive || m.dormant || m.introT > 0 || ED.t < B.still || !BRD_on()) return false; B.struck = ED.t; m.BRD_b = Math.max(0, m.BRD_b - k * TUNE.bossBalance); return m.BRD_b <= 0 && BRD_spends(m); }
 BUS.on('hit', ({ tgt: m, hit, dmg }) => {
   if (!m || !m.boss || !m.BRD || m.hp <= 0) return; const T = hit.tags || [], K = BRD_K, p = m.act && m.act.name === 'ridden' && m.act.pair; if (T.includes('dot')) return; if (p && T.includes('magma')) { p.fist = null; p.next = Math.max(p.next, .8); p.E0.grip = Math.min(1, p.E0.grip + p.S.notch); BRD_wounds(p, 1); return; }   // (a vent goes off under it: it is busy with that for a moment, and he has his hold again)
   BRD_wears(m, K.life * dmg / m.maxHp + (T.includes('magma') ? K.magma : T.includes('body') ? K.body : T.includes('blast') ? K.blast : 0) + ((hit.kb || 0) >= TUNE.floorKb && TUNE.floorKb > 0 ? K.heavy : 0));
@@ -75,8 +75,8 @@ BRD_pose('BRD_spent', rig => {
 const BRD_stabbed = p => BRD_wounds(p, 1);
 /** n more of what brings it down: a stab, a wall it has been run into, a vent under it. TUNE.bossStabs of them, and it goes over */
 function BRD_wounds(p, n) {
-  const { m, h } = p, G = BRD_row(m); if (!m.BRD || p.over || !p.its) return; if (m.BRD.last) { BRD_ends(m, h, p); return; } if (!m.alive) return;
-  m.BRD_n = Math.min(9, m.BRD_n + n); if (G.wounded) G.wounded(m, m.BRD_n, p); if (m.BRD_n >= TUNE.bossStabs) BRD_topples(p);
+  const { m } = p, G = BRD_row(m); if (!m.BRD || p.over || !p.its || !m.alive || m.BRD.last) return;
+  p.wounds = m.BRD_n = Math.min(9, (p.wounds || 0) + n); if (G.wounded) G.wounded(m, p.wounds, p); if (p.wounds >= TUNE.bossStabs && !p.far) BRD_topples(p);   // (far: his own copy says when it goes over)
 }
 BUS.on('mounted', ({ h, on: m }) => { const G = m && m.boss && BRD_row(m), p = h.act && h.act.pair; if (!G || !p) return; m.BRD.up = h; m.BRD_n = 0; if (ED.net !== 'client' && G.mounted) G.mounted(m, h, p); }, 'global');
 BUS.on('crashed', ({ m, into, by }) => { const p = m && m.boss && m.act && m.act.pair; if (into === 'wall' && p && p.kind === 'ride' && p.his && BRD_row(m)) { const G = BRD_row(m); BRD_wounds(p, G.walled ? G.walled(m, p) : 1); } }, 'global');
@@ -86,10 +86,10 @@ function BRD_way(m, a) {
   const M = ED.L && ED.L.map, G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1, long = G.long ? G.long(m) : 27 * S; if (!M) return a; const free = q => { const c = Math.cos(q), s = Math.sin(q); for (let d = 8; d <= long; d += 8) if (M.solidAt(m.x + c * d, m.y + s * d)) return d; return 99; };
   let best = a, bd = 0; for (const q of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI]) { const d = free(a + q); if (d > bd + 12) { bd = d; best = a + q; } if (d > 90) break; } return best;
 }
-/** it goes down, all of its length, and he rides it to the floor and stands on it */
-function BRD_topples(p) {
-  const { h, m } = p, at = [h.x, h.y, h.z], G = BRD_row(m), way = BRD_way(m, m.facing); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
-  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
+/** it goes down, all of its length, and he rides it to the floor and stands on it. way: which way, as another copy has it */
+function BRD_topples(p, way = BRD_way(p.m, p.m.facing)) {
+  const { h, m } = p, at = [h.x, h.y, h.z]; if (ED.net === 'client') netDid('BRD_topples' /* not words */, h, way, [p.off || 'on' /* not words */, NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), netR2(way)]); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
+  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
   if (!m.BRD.broke && ED.net !== 'client') { m.BRD.broke = true; BRD_breaks(m, h); }
 }
 /** what comes off it as it goes down, the first time: G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
@@ -132,16 +132,16 @@ function BRD_atop(Q, at) {
     use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { off = 'leap' /* not words */; }],
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
-      this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken) { BRD_hops(Q, null); return h.act !== this; }
+      this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken || !ED.foes.includes(m)) { BRD_hops(Q, null); return h.act !== this; }
       const [r, g] = BRD_parts(a.u), G = BRD_row(m), beast = !m.rig, N = beast ? G.mount.seat(m) : (q => [q.x, q.y, q.z])(E.backOf(m, 'neck' /* not words */)), B = BRD_back(m, .8), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N[2] - 9, B[2], e) + (beast ? 24 * Math.sin(Math.PI * e) : 0); h.x = lerp(N[0], B[0], e); h.y = lerp(N[1], B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing; this.over = 40;   // (it goes over on its back under him: he goes over it, and comes down on its belly)
       if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; return true; }
-      const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; this.cancel = true; h.rig.kick && h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
-      if (off || h.dodgeQ > 0) { BRD_hops(Q, MOV_stick(h)); return h.act !== this; }
-      if (h.slotQ && !basic) { const i = h.slotQ.i; h.slotQ = null; BRD_hops(Q, null, true); useSlot(h, i); return h.act !== this; }
-      if (st >= 0 || basic || down) { h.slotQ = null; if (st < 0) { st = Math.max(st, 0); struck = false; } }
+      const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; if (h.rig.kick) h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
+      if (Q.far) h.slotQ = null; else if (off || h.dodgeQ > 0) { BRD_hops(Q, MOV_stick(h)); return h.act !== this; }   // (far: another device's player's own copy says what he does there)
+      else if (h.slotQ && !basic) { const i = h.slotQ.i; h.slotQ = null; BRD_hops(Q, null, true); useSlot(h, i); return h.act !== this; }
+      if (st >= 0 || (!Q.far && (basic || down))) { h.slotQ = null; if (st < 0) { st = Math.max(st, 0); struck = false; } }
       if (st < 0) { st = Math.min(0, st + dt) || -1e-9; this.rig = { pair: 'pin' /* not words */, pairU: .19, expr: 'angry' }; if (st > -.001) st = -1e-9; return true; }
       st += dt / (BRD_STAB / Math.max(.6, h.attackSpeed || 1)); this.rig = { pair: 'pin' /* not words */, pairU: st < .5 ? lerp(.19, .5, st * 2) : lerp(.5, .72, (st - .5) * 2), expr: st > .4 ? 'shout' : 'angry' };
-      if (st >= .45 && !struck) { struck = true; BRD_hews(Q); if (h.act !== this) return true; } if (st >= 1) st = -1e-9; return true;
+      if (st >= .45 && !struck) { struck = true; if (!Q.far) BRD_hews(Q); if (h.act !== this) return true; } if (st >= 1) st = -1e-9; return true;
     },
     end() { if (Q.his) { Q.his = false; if (Q.its) Q.its.by = null; } } }));
   return act;
@@ -151,11 +151,11 @@ const BRD_basic = (h, i) => { const S = REG.skills[h.slots[i]]; return !!S && S.
 /** a blow of his down into it, where he stands on it */
 function BRD_hews(Q) {
   const { h, m } = Q, el = (h.look && h.look.el) || 'phys', x = h.x + Math.cos(h.facing) * 4, y = h.y + Math.sin(h.facing) * 4, z = h.z * MOV_tall(game.view) + 2; sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .3 }); P.impact(x, y, z, 5, '#ffe6a0'); P.sparks(x, y, z, 8, null, { color: '#ffd36a' }); if (el !== 'phys') elBurst(x, y, z, el, 5); game.freeze(.03); shake(1.6); if (m.rig) m.rig.kick(2);
-  dealDamage(m, Object.assign(heroHit(h, TUNE.bossHew, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: h.facing })); if (m.BRD && m.BRD.last && m.alive) BRD_ends(m, h, Q);
+  if (ED.net === 'client') netDid('BRD_hews' /* not words */, h, h.aim, [NET.idOf(m)]); dealDamage(m, Object.assign(heroHit(h, TUNE.bossHew, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: h.facing }));
 }
 /** he is off it: a hop to the floor beside it, the way he pushes, or, it having shaken him off, wherever there is floor. quick: he is on the floor at once (a skill of his has begun) */
 function BRD_hops(Q, push, quick = false) {
-  const { h, m } = Q; Q.his = false; if (Q.its) Q.its.by = null; const own = push && Math.hypot(push[0], push[1]) > .3 ? Math.atan2(push[1], push[0]) : null, to = HNB_down(ED.L, h.x, h.y, [1.57, -1.57, 1, -1, 2.2, -2.2, 0, Math.PI].map(a => m.facing + a), 30, h.r + 2, own);
+  const { h, m } = Q; if (ED.net === 'client' && Q.his && m.act && m.act.pair === Q) netDid('BRD_hops' /* not words */, h, h.aim, [NET.idOf(m), push ? netR2(push[0]) : 0, push ? netR2(push[1]) : 0, quick ? 1 : 0]); Q.his = false; if (Q.its) Q.its.by = null; const own = push && Math.hypot(push[0], push[1]) > .3 ? Math.atan2(push[1], push[0]) : null, to = HNB_down(ED.L, h.x, h.y, [1.57, -1.57, 1, -1, 2.2, -2.2, 0, Math.PI].map(a => m.facing + a), 30, h.r + 2, own);
   if (h.act === Q.act) endAction(h); h.inv = Math.max(h.inv, .3); if (quick || !to) { if (to) { h.x = to.x === undefined ? h.x + Math.cos(to.dir) * to.d : to.x; h.y = to.y === undefined ? h.y + Math.sin(to.dir) * to.d : to.y; } h.z = 0; return; }
   const x0 = h.x, y0 = h.y, z0 = h.z, T = .34, x1 = x0 + Math.cos(to.dir) * to.d, y1 = y0 + Math.sin(to.dir) * to.d; sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.3 });
   startAction(h, { name: 'BRD_hops' /* not words */, collide: false, cancel: false, noDown: true, tall: true, moveK: 0, face: to.dir, z: z0, rig: { air: true }, update(dt) { this.t += dt; const u = Math.min(1, this.t / T); h.x = lerp(x0, x1, u); h.y = lerp(y0, y1, u); this.z = Math.max(0, lerp(z0, 0, u) + 14 * 4 * u * (1 - u) * .8); this.rig = { air: true, vz: u < .5 ? 60 : -60 }; if (u < 1) return true; h.z = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); handsEvent('landed', { h, k: .4 }); if (to.roll) MOV_roll(h, to.dir); return h.act !== this; } });
@@ -167,7 +167,7 @@ function BRD_hops(Q, push, quick = false) {
 function BRD_stays(m, hit) {
   const G = BRD_row(m), B = m.BRD; if (!G || !G.end || !B || B.last || !(TUNE.bossLast > 0) || m.dormant || !BRD_on() || (hit && hit.tags || []).includes('execute')) return false;
   const h = heroOf(hit && hit.src) || nearestHero(m.x, m.y); if (!h || !h.alive || h.dead || !h.hp || Math.hypot(h.x - m.x, h.y - m.y) > BRD_K.near) return false; B.last = true; m.hp = 1; MOV.applied = true;
-  const Q = m.act && m.act.pair; if (Q && Q.his && !Q.over && Q.kind !== 'hold') { B.due = Q; return true; }   // (he is up on it, or stands on it: the last is his to give from there, at once)
+  const Q = m.act && m.act.pair; if (Q && Q.his && !Q.over && Q.kind !== 'hold') { B.due = Q; B.wait = .9; return true; }   // (he is up on it, or stands on it: the last is his to give from there, at once)
   BRD_atLast(m); return true;
 }
 /** has he pressed his attack on boss m, at its last: a press of its own, begun since it went down (never a key that is held, nor the touch assist's): it was the blow that was to end it, so it does */
@@ -185,17 +185,24 @@ BRD_pose('BRD_last', rig => {
 }, .2);
 /** a boss's own end, told by a clock: the state's word of that name is the beat's number and how far through it (its pair's say, 35b-giants.js); K: rows of keys [[when, pose, ease], ...], BRD_pose's. As a corpse it stays as the last of them has it */
 function BRD_end(name, K, live) { E.ACTIONS[name] = { word: v => (v === undefined || v === null ? null : {}), rank: 'hit' /* not words */, fade: .07, out: .2, loop: true, beats: [['on', 1]], instead: ['hurt', 'stance', 'lean', 'attack'], pose(J, w, rig, A) { const c = +A.s[name] || 0, P0 = DWN_key(K, c); if (live) live(P0, c, rig); DWN_person(J, rig, P0); } }; }
-/** the last blow, from where he is: up on it, or on it as it lies (Q: their pair), or, by the use button, from before it as it kneels (23-executions.js) */
-function BRD_ends(m, h, Q) {
-  if (!m.alive || ED.net === 'client') return; const at = [h.x, h.y, h.z]; if (Q && Q.kind === 'atop') { Q.his = false; Q.over = 'ended' /* not words */; } else if (Q) HLD_ends(Q, 'ended' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2]; if (m.act) endFoeAct(m, 'ended'); m.BRD.due = null; m.BRD.from = Q ? Q.kind : null; exeStart(h, m, 'finish');
+/** the pair of his with boss m from which he gives it its last blow: up on it ('ride'), or as it lies under him ('atop'); null: he stands before it */
+const BRD_pairOf = (h, m) => { const Q = m.act && m.act.pair; return Q && Q.his && !Q.over && Q.h === h && Q.kind !== 'hold' ? Q : null; };
+/** he begins the last blow of boss m (23-executions.js exeStart): whatever the two of them were in is over, and he begins it from where he was in it. From where that is goes with it (m.BRD.from): there is one for each (35b-giants.js) */
+function BRD_takes(h, m) {
+  const Q = BRD_pairOf(h, m), at = [h.x, h.y, h.z]; if (Q && Q.kind === 'atop') { Q.his = false; Q.over = 'ended' /* not words */; } else if (Q) HLD_ends(Q, 'ended' /* not words */); if (Q) { h.x = at[0]; h.y = at[1]; h.z = at[2]; }
+  if (m.act) endFoeAct(m, 'ended' /* not words */); m.BRD.due = null; m.BRD.from = Q ? Q.kind : null;
 }
+/** may hero h, who plays on another device, give boss m its last blow (98-net.js) */
+const BRD_had = (h, m) => !!m.BRD && m.BRD.last && !!m.act && (m.act.name === 'last' || !!BRD_pairOf(h, m));
 
 /* ---------- 6. each step ---------- */
 BUS.on('step', ({ dt }) => {
   for (const m of ED.foes) {
-    const B = m.boss && m.BRD, G = B && BRD_row(m); if (!G || !m.alive) continue; if (B.due) { const Q = B.due; B.due = null; if (m.act && m.act.pair === Q && Q.his && !Q.over) BRD_ends(m, Q.h, Q); else if (!m.exeBy) BRD_atLast(m); if (!m.alive) continue; } const p = m.act && m.act.pair, up = p && p.kind === 'ride' /* not words */ && !p.over ? p : null;
+    const B = m.boss && m.BRD, G = B && BRD_row(m); if (!G || !m.alive) continue; const p = m.act && m.act.pair, up = p && p.kind === 'ride' /* not words */ && !p.over ? p : null;
+    if (B.due) { const Q = BRD_pairOf(B.due.h, m); if (m.exeBy) B.due = null; else if (!Q) { B.due = null; BRD_atLast(m); } else if (!Q.far) { exeStart(Q.h, m, 'finish'); continue; } else if ((B.wait -= dt) < 0) { B.due = null; BRD_atLast(m); } if (!m.alive) continue; }   // (its life is gone, and he is up on it: the last blow is his. Another device's player begins it himself, or, if he does not, it throws him and kneels)
+    if (ED.net === 'client' && m.hp <= 1 && p && !p.far && p.h === netOwn() && BRD_pairOf(p.h, m) && !(up && up.E0.phase !== 'on')) { exeStart(p.h, m, 'finish'); continue; }
     const lit = !m.act ? 1 : m.act.name === 'ridden' ? m.BRD_h : m.act.name === 'toppled' ? clamp((m.act.u - .72) / .2, 0, 1) : BRD_ACTS[m.act.name] ? (m.act.name === 'spent' ? clamp((m.act.u - .8) / .2, 0, 1) : 0) : 1; m.BRD_f = approach(m.BRD_f === undefined ? 1 : m.BRD_f, lit, dt * (lit < (m.BRD_f || 0) ? 4 : 2.4)); if (m.BRD_x && G.bare) G.bare(m);
-    if (ED.net === 'client') continue; if (up) { m.BRD_h = clamp(1.08 - up.E0.grip, 0, 1); if (up.E0.phase === 'on' && G.rides) G.rides(m, up, dt); }
+    if (up && up.E0.phase === 'on' && G.rides) G.rides(m, up, dt); if (ED.net === 'client') continue; if (up) m.BRD_h = clamp(1.08 - up.E0.grip, 0, 1);
     else if (B.up && !BRD_busy(m)) BRD_over(m);   // (nobody is up on it any more, and it was not brought down)
     if (!BRD_busy(m) && m.BRD_b < 1 && ED.t - B.struck > BRD_K.rest) m.BRD_b = Math.min(1, m.BRD_b + BRD_K.back * dt);
   }
@@ -207,4 +214,49 @@ function BRD_bar(g, x, y, w, m) {
 }
 /** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */
 const BRD_fire = m => (m.BRD_f === undefined ? 1 : m.BRD_f);
-window.__edGiants = { K: BRD_K, T: BRD_T, compose: (depth, body, id) => composeBoss(depth, RNG('giants:' + body), { body, id }), spends: BRD_spends, topples: BRD_topples, on: BRD_on, row: BRD_row, busy: BRD_busy, wears: BRD_wears, atLast: BRD_atLast };
+/* ---------- 7. a crawler on his back ---------- */
+/** bites: seconds between two; bite: the share of its own blow each takes; throws: how many times the stick is thrown to its other side to have it off */
+const BRD_CLING = { bites: .55, bite: .2, throws: 3 };
+/** is crawler m, as it crouches to spring at hero h, going for his back (33-beasts.js asks, once a pounce): its lane is pink then. By the rules of every hold: one at a time in a level, and a while between two */
+const BRD_clingMay = (m, h) => TUNE.clingOdds > 0 && !m.boss && !m.elite && (m.scale || 1) < 1.4 && !ED.foes.some(q => q !== m && q.ai && q.ai.cling) && HLD_may(m, h) && Math.random() < TUNE.clingOdds;
+/** it has come down on him: from here on it hangs on his back, wherever he goes and whatever he does; he has his legs and his blade. True: it is on */
+function BRD_clings(h, m) {
+  if (MOV.off || !HLD_free(h) || HLD_in(h) || (m.act && m.act.rank >= 5) || heroDodges(h, 0)) return false; MOV.applied = true;
+  if (!foeAct(m, { name: 'clings', by: h, dur: TUNE.clingTime, bit: .3, n: 0, stick: undefined })) return false; handsEvent('seized', { h, by: m, how: 'back' /* not words */ }); sfxAt('hnd_grip', h, { pitch: 1.4 }); sfxAt('bst_hiss', m, { vol: .6, pitch: 1.3 }); shake(2); return true;
+}
+/** where it hangs: between his shoulders, as high as he is */
+const BRD_onSpine = by => { const R = by.rig, J = R && R.J, k = by.character === 'dan' ? 5.5 : 4; if (R instanceof E.Humanoid && J && J.shC) { const p = R.worldOffset(E.V3.add(E.V3.lerp(J.hipC, J.shC, .72), [-3, 0, 0])); return [by.x + p[0], by.y + p[1], (by.z || 0) + Math.max(1, p[2])]; } const f = by.facing || 0; return [by.x - Math.cos(f) * k, by.y - Math.sin(f) * k, (by.z || 0) + (by.head || 26) * .55]; };
+/** it is off him: crushed as he rolls over it, shaken off, struck off by a friend, or it has had its time and lets go */
+function BRD_clingOff(m, h, how) {
+  const at = [m.x, m.y]; endFoeAct(m, how); m.x = at[0]; m.y = at[1]; HLD.had = ED.t;
+  if (how === 'crushed' /* not words */) { m.z = 0; m.vx = m.vy = 0; P.ring(h.x, h.y, 3, 22, '#9ad84a', .3); shake(3); game.freeze(.04); sfxAt('bst_squelch', m, { pitch: 1.2 }); killUnit(m, { src: h, amount: m.hp, el: 'phys', tags: ['execute', 'melee'] }); h.dodges = Math.min(h.maxDodge, h.dodges + 1); }
+  else { const a = h.facing + Math.PI; m.vx = Math.cos(a) * (how === 'done' /* not words */ ? 90 : 170); m.vy = Math.sin(a) * (how === 'done' /* not words */ ? 90 : 170); m.vz = 90; m.z = Math.max(m.z, 6); m.air = true; if (how !== 'done' /* not words */) { m.stunT = Math.max(m.stunT, .7); sfxAt('hnd_slip', m, {}); } }
+  handsEvent('freed', { h, by: m, why: how === 'friend' ? 'friend' : how === 'done' ? 'let go' /* not words */ : 'force' });
+}
+def('foeActs', 'clings', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, noTarget: false, keeps: (m, by, a) => a.net || (m.alive && !by.dead && !HLD_in(by) && !actPlaced(by.act)),
+  at: (m, by) => { const q = BRD_onSpine(by); return [q[0], q[1], q[2], by.facing || 0]; },
+  update(dt, m, a) {
+    const h = a.by; if (!h) return false; const st = MOV_stick(h), on = Math.hypot(st[0], st[1]) > .5, w = on ? Math.atan2(st[1], st[0]) : null; m.tok = false;
+    if (heroDodges(h, 0) || (h.act && (h.act.name === 'MOV_roll' || h.act.name === 'down'))) { BRD_clingOff(m, h, 'crushed' /* not words */); return undefined; }
+    if (a.stick === undefined) a.stick = w; else if (on && (a.stick === null || Math.abs(E.angDiff(a.stick, w)) > 1.9)) { a.stick = w; a.n++; if (m.body) m.body.kick(4); sfxAt('hnd_struggle', h, { vol: .7, pitch: 1.4 }); if (a.n > BRD_CLING.throws) { BRD_clingOff(m, h, 'force'); return undefined; } }
+    if (HLD_bot(h) && a.t > .45) { const I = heroInput(h); if (h.dodges > 0 && I.press) I.press('dodge'); else if (a.t > 1.2) { BRD_clingOff(m, h, 'force'); return undefined; } }   // (the autopilot rolls)
+    if ((a.bit -= dt) <= 0) { a.bit = BRD_CLING.bites; if (m.body) m.body.kick(3); sfxAt('bst_bite', m, { vol: .45, pitch: 1.2 }); const was = h.inv; h.inv = 0; if (dealDamage(h, { src: m, amount: m.dmg * BRD_CLING.bite, el: m.el, kb: 0, now: true })) onFoeHit(m, h); h.inv = Math.max(was, 0); }
+    return undefined;
+  },
+  struck(hit, m, a) { const h = a.by; if (h && m.alive && hit.src && hit.src !== h && hit.src.team === 'hero') BRD_clingOff(m, h, 'friend'); },
+  end(why, m, a) { const h = a.by; if (why === 'done' && h && m.alive) BRD_clingOff(m, h, 'done' /* not words */); else if (why === 'lost' && m.alive) { m.vz = 60; m.z = Math.max(m.z, 4); m.air = true; HLD.had = ED.t; } },
+  wear: { crawler: () => ({ curl: .5 + .1 * Math.sin(game.time * 17), rear: 1, fang: .6 + .4 * Math.sin(game.time * 23) }) } });
+/** over him while it hangs there: two arrows to and fro, in a hold's colour, and the key of his roll */
+BUS.on('draw', ({ r }) => {
+  if (UI_bare() || MOV.off) return;
+  for (const m of ED.foes) {
+    const a = m.act; if (!a || a.name !== 'clings' || !m.alive || !a.by || !r.visible(m.x, m.y, m.z, 20, 20, 40)) continue; const h = a.by, own = viewHeroes(r).includes(h), I = h.net ? null : heroKeys(h), key = !own || !I || HLD_bot(h) || ctlDevice(I) === 'touch' ? '' : keyLabel('dodge', true, undefined, I);
+    r.overlay(g => { const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.head || 26) + 13), X = Math.round(x), Y = Math.round(y), u = game.reduceMotion ? 0 : Math.sin(game.time * 15); for (const s of [-1, 1]) { const q = Math.round(X + s * (9 + (u * s > 0 ? 3 : 0))), c = u * s > 0 ? HLD_COLOR[1] : HLD_COLOR[0]; px.poly(g, [[q + s * 7, Y], [q - s, Y - 6], [q - s, Y + 6]], '#0c0818'); px.poly(g, [[q + s * 5, Y], [q, Y - 4], [q, Y + 4]], c); } if (key) EXE_key(g, X, Y - 11, key, HLD_COLOR[0]); });
+  }
+});
+netFile({ local: { foe: ['BRD_f'] }, did: {
+  BRD_topples: { go(h, g) { const p = HLD_there(h, g); if (p && BRD_row(p.m) && p.E0.phase !== 'out') netAs(h, () => BRD_topples(p, netNum(g[5]))); return true; } },
+  BRD_hews: { go(h, g) { const m = NET.get('foe', g[0]), Q = m && BRD_pairOf(h, m); if (Q && Q.kind === 'atop') netAs(h, () => BRD_hews(Q)); return true; } },
+  BRD_hops: { go(h, g) { const m = NET.get('foe', g[0]), Q = m && BRD_pairOf(h, m); if (Q && Q.kind === 'atop') netAs(h, () => BRD_hops(Q, [netNum(g[1]), netNum(g[2])], !!g[3])); return true; } }
+} });
+window.__edGiants = { K: BRD_K, T: BRD_T, compose: (depth, body, id) => composeBoss(depth, RNG('giants:' + body), { body, id }), spends: BRD_spends, topples: BRD_topples, on: BRD_on, busy: BRD_busy, wears: BRD_wears, atLast: BRD_atLast, clings: BRD_clings, row: BRD_row, open: BRD_open, get ends() { return Object.values(REG.finishers).filter(F => F.kinds && F.kinds.some(k => REG.giants[k])).map(F => F.id); } };

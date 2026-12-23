@@ -240,7 +240,7 @@ const EXE_words = s => { delete s.x; delete s.y; delete s.z; return s; };
 /** start an execution ('finish') or a takedown ('silent': from its back) of monster m. how: [which finisher and whether whole (0: chosen here), which way], from another copy
  *  of a shared world, which was told it as he began (98-net.js: netDid's 7, netExecute); the action keeps it (act.how) */
 function exeStart(h, m, kind, how = null) {
-  if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]);
+  if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]); if (m.boss) BRD_takes(h, m);   // (off its back, or its belly: 35a-boss-rides.js)
   MOV.applied = true; const told = !!how && how[0] > 1 && how[0] >> 1 <= Object.keys(REG.finishers).length, at = EXE_about(h, m, kind, told ? how[1] : undefined), merit = EXE_merit(m); at.whole = told ? !!(how[0] & 1) : merit; const q = EXE_choose(h, m, at, told ? how : null), F = q.F, long = at.whole || !!F.place || !!F.whole, on = {};
   const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, floor: 0, speed: long ? F.speed || 1 : F.quick || 1.2, on }, at.knees ? { knees: true } : null, at.aside ? EXE_along(F, at.ang) : null, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
   const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net || !!F.late, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
