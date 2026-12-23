@@ -717,7 +717,6 @@ def('characters', 'dan', {
   rig: h => new DanRig(h),
   ghostFields: ['brood'],   // its ripe sacs show on its ghost in a 52in1 ghost race too (98-hub.js)
   ownLayers: true,   // it skitters low for the dodge, hunches over the draught and sags when wounded on its own
-  clips: false,      // its body is no person's: the captured clips are for the Humanoid
   dropIn(h, from) {   // it drops in curled, lands in a crouch and roars
     return startAction(h, { name: 'dropin', cancel: false, moveK: 0, rig: { air: true }, zz: from, vz: 0,
       update(dt) {

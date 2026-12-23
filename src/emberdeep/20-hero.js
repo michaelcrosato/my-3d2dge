@@ -369,7 +369,8 @@ function updateHero(h, dt, o = {}) {
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
-  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
+  heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
+  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
   h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)

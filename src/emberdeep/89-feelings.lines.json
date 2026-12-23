@@ -14,8 +14,7 @@
     "feel.grief": "Cry",
     "feel.shrug": "Shrug",
     "feel.no": "No",
-    "feel.more": "More",
-    "feel.button": "Feel"
+    "feel.more": "More"
   },
   "notes": {
     "feel.wave": "In the middle of the wheel of feelings, while its picture of a waving hero is picked, in capitals: the hero waves hello. Short: it stands inside a ring of pictures.",
@@ -32,8 +31,7 @@
     "feel.grief": "In the middle of the wheel of feelings, in capitals: the hero hides his face in his hands and weeps. Short.",
     "feel.shrug": "In the middle of the wheel of feelings, in capitals: the hero shrugs: I do not know, never mind. Short.",
     "feel.no": "In the middle of the wheel of feelings, in capitals: the hero shakes his head, which says no to a friend. Short.",
-    "feel.more": "In the middle of the wheel of feelings, in capitals, on the picture of three dots: the wheel turns to its other pictures. Short.",
-    "feel.button": "A small button in the row at the top of a touch screen, beside Menu, Bag and Map: it opens the wheel of feelings (a wave, a cheer, a dance) that the hero can show. One short word."
+    "feel.more": "In the middle of the wheel of feelings, in capitals, on the picture of three dots: the wheel turns to its other pictures. Short."
   },
   "max": {
     "feel.wave": 12,
@@ -50,7 +48,6 @@
     "feel.grief": 12,
     "feel.shrug": 12,
     "feel.no": 12,
-    "feel.more": 12,
-    "feel.button": 8
+    "feel.more": 12
   }
 }

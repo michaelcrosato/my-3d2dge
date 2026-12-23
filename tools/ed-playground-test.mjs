@@ -460,16 +460,16 @@ await ev(v => __ed.game.setView(v), view0);
 // ---- 6. the Clips reel ----
 console.log('\n6. the Clips reel');
 const clips = await ev(() => { __ed.galOpen('clips'); __ed.galReset(); return __ed.galItems(); });
-check(clips.length >= 33 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('HERO:Victory') && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
-for (const k of ['HERO:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
+check(clips.length >= 18 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
+for (const k of ['YARD:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
   const n = k.split(':')[1];
   await ev(k => { __ed.galOpen('clips', k.toLowerCase().replace(/ /g, '-')); __ed.galReset(); }, k);
   check(await until(n => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === n, n, k), `${k} plays on the hero`);
 }
 await shot('6-clips');
 // a clip lets go of him as its reel is left: a loop does not play on over the pose the next reel shows
-await ev(() => { __ed.galOpen('clips', 'hero:idle_foldarms_loop'); __ed.galReset(); });
-check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.is('Idle_FoldArms_Loop'), null, 'a looping clip'), 'HERO:Idle_FoldArms_Loop, a loop, plays on the hero');
+await ev(() => { __ed.galOpen('clips', 'yard:idle_foldarms_loop'); __ed.galReset(); });
+check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.is('Idle_FoldArms_Loop'), null, 'a looping clip'), 'YARD:Idle_FoldArms_Loop, a loop, plays on the hero');
 await ev(() => { __ed.galOpen('poses'); __ed.galReset(); }); await page.waitForTimeout(300);
 s = await ev(() => { const r = __ed.ED.hero.rig; return { reel: __ed.GAL.reels[__ed.GAL.reel], playing: !!(r.clips && r.clips.playing), clip: r.clips && r.clips.name, held: !!r.mocap }; });
 check(s.reel === 'poses' && !s.playing && !s.held, `and lets go of him when the Poses reel is taken: no clip plays over its pose (${s.reel}, ${s.playing ? s.clip : 'none playing'})`);
@@ -480,7 +480,7 @@ await open('playground/yard/dan/game');
 s = await state(); check(s.char === 'dan' && s.version === 'game' && s.body === 'DanRig', `#playground/yard/dan/game (${s.char}, ${s.version})`);
 await open('playground/side'); s = await state(); check(s.scene === 'playside' && s.place === 'side', '#playground/side');
 await open('gallery/playground/side', 'gallery'); check(await ev(() => __ed.galItems().join(',') === 'yard,side'), '#gallery/playground/side');
-await open('gallery/clips/hero:victory', 'gallery'); check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the clip by address'), '#gallery/clips/hero:victory plays it');
+await open('gallery/clips/yard:victory', 'gallery'); check(await until(() => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the clip by address'), '#gallery/clips/yard:victory plays it');
 await page.goto('about:blank'); await page.goto(url + '?character=codex#gallery/clips/yard:victory');
 await page.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'gallery' && __ed.ED.hero, null, { timeout: 60000 });
 check(await until(() => __ed.ED.hero.character === 'wanderer' && __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === 'Victory', null, 'the stand-in'), 'with Codex chosen, the Wanderer stands in for the clips');

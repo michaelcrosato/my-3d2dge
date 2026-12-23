@@ -18,7 +18,7 @@
     "test:phone": "node tools/phone-test.mjs",
     "test:quarter": "node tools/quarter-test.mjs",
     "test:assets": "node tools/assets-test.mjs",
-    "test:mocap": "node tools/mocap-test.mjs && node tools/ed-clips-test.mjs",
+    "test:mocap": "node tools/mocap-test.mjs",
     "test:clips": "node tools/clips-test.mjs",
     "mocap:import": "node tools/anim-import.mjs",
     "mocap:set": "node tools/anim-set.mjs",

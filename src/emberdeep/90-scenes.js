@@ -492,8 +492,8 @@ function townLife(dt) {
   const L0 = ED.L, h = UI_hero(); for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
-  if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
-  h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });
+  if (n && !(h.act && h.act.seated)) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
+  const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does));   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
   for (const q of ED.heroes) if (q !== h) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;

@@ -2,7 +2,7 @@
 
 A playable character is one file.
 It registers with `def('characters', id, spec)` (`src/emberdeep/18-characters.js`), and every place the game treats heroes differently asks that entry:
-its body, starting skills and gear, save slot, stats, arrival, title pose, paper doll, captured clips.
+its body, starting skills and gear, save slot, stats, arrival, title pose, paper doll.
 No shared file changes. This page is the recipe, from a brief to a checked hero; the header of `18-characters.js` is the reference for every field.
 
 ## The loop
@@ -38,7 +38,7 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 | | `--body humanoid` (the default) | `--body custom` |
 |---|---|---|
 | What it is | The engine's `E.Humanoid`, dressed with the entry's `look` (build, outfit, hair, hat, armor, colors) under the gear | A class of your own, drawn with `px` and `E.tones`, that keeps the body contract |
-| What it gets for free | Every move of `E.MOVES`, every pose, IK legs and arms, cloth cape and hair, captured clips, the somersault dodge, the IK potion, the wounded hunch, weapon trails, portraits | Nothing: it animates everything itself (`ownLayers: true`) |
+| What it gets for free | Every move of `E.MOVES`, every pose and gesture, IK legs and arms, cloth cape and hair, the somersault dodge, the IK potion, the wounded hunch, weapon trails, portraits | Nothing: it animates everything itself (`ownLayers: true`) |
 | What it costs | A `look` and a `kit`: tens of lines | A body: Codex's is about 990 lines (its file's formatter puts one argument on a line), Dan's about 310 |
 | Pick it when | The hero is a person | The hero is not a person (a book, a wisp, a beast), or the body is the point |
 
@@ -56,7 +56,6 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `ownLayers: true` | It animates its own dodge, potion and wounds (the Wanderer's layers would bend a Humanoid's joints) |
 | `poses: { row: pose }` | A custom body's own poses for the moves, by the ids of their rows (the hero's moves, below) |
 | `ghostFields: [names]` | The hero's own fields its body reads (Dan: `['brood']`), sent with a 52in1 ghost race's frames so its ghost on the other copies wears them; the body is otherwise posed from its rig state alone (`98-hub.js`) |
-| `clips: false` | No captured clips (a Humanoid hero plays the HERO set's moments by default) |
 | `head`, `r` | How tall it is (bars and effects sit there) and its collision radius (26 and 4.5) |
 | `mass`, `moves: [names]` | How heavy it is (1) and the moves its body has a pose for (left out: all), where the engine's bodies wear it, in the playground's new version: the engine's section 11m. Its rig eases by `dt / Math.sqrt(s.mass \|\| 1)`. The game's own hero reads neither, so `checkRig` asks for every state whatever they say |
 | `stats(h, add)` | Flat bonuses: `add('ember', 25)` (stat names: `15-stats.js`) |

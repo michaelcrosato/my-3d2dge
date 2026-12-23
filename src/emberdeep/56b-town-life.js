@@ -14,7 +14,7 @@
  *    The first and a Warden's are the whole town's: they wait round the stone as he comes out, and Seren writes on the sky. It is over in TWL_K.party seconds, or as soon as he has something else in hand
  * 7. TWO WHO MEET  Pip and Ilsa, now and then: a high five
  * All of it hangs on one thing of the town's, TWL_life, stepped with the world (never behind a panel), and on a townsperson's busy (56-town.js: a function that has him for as long as it stays there). Off with the moves (?moves=off).
- * Private names start with TWL_. Its words are lines (56b-town-life.lines.json: town.*).
+ * Private names start with TWL_. Its words are lines (56b-town-life.lines.json: home.*).
  * ============================================================================= */
 const TWL_K = { sees: 130, party: 15, deep: 8.6, five: 7 };
 const TWL_on = L0 => !!(L0 && L0.emberhold && L0.TWL && !MOV.off);
@@ -103,14 +103,14 @@ const TWL_WAY = [[159, 206], [209, 209], [243, 226], [263, 252]];
 function TWL_joins(C, n, fn, wait = 0, home = null) {
   if (!n || n.talking) return; if (n.busy && !n.TWL_answering) { n.supper = false; return; } const K = TOWN.kit; let t = -wait, back = false, k = 0; n.TWL_answering = false; n.TWL_crowd = true; TWL_soft(n, true); n.gone = 0;
   n.busy = (n, dt, rs) => {
-    const h = nearestHero(n.x, n.y) || C.h, d = Math.hypot(h.x - n.x, h.y - n.y); if (!back && (!C.on || n.talking || TWL_wanted(n, C.h))) { back = true; n.TWL_crowd = false; n.offers = null; n.grounded = false; K.hush(n); if (!home) { TWL_free(n); return; } n.items = n.S.items ? n.S.items() : n.items; }
+    const h = nearestHero(n.x, n.y) || C.h, d = Math.hypot(h.x - n.x, h.y - n.y); if (!back && (!C.on || n.talking || TWL_wanted(n, C))) { back = true; n.TWL_crowd = false; n.offers = null; n.grounded = false; K.hush(n); if (!home) { TWL_free(n); return; } n.items = n.S.items ? n.S.items() : n.items; }
     t += dt; n.vx = n.vy = 0; if (n.S.hover) rs.z = n.z;
     if (back) { if (n.talking || d < (n.S.talkR || 30) + 16) { TWL_faces(n, h, dt); rs.expr = 'smile'; rs.lookAt = { x: h.x, y: h.y, z: h.head || 26 }; K.setIK(n, n.S.talkIK ? n.S.talkIK(n) : null, dt); return; } K.setIK(n, n.S.talkIK ? n.S.talkIK(n) : null, dt); while (k < home[0].length && K.stepTo(n, home[0][k][0], home[0][k][1], home[1], dt)) k++; if (k >= home[0].length) { n.k = 0; n.sT = undefined; TWL_free(n); } return; }
     rs.expr = 'smile'; rs.lookAt = { x: C.h.x, y: C.h.y, z: C.h.head || 26 }; if (t < 0) { K.setIK(n, n.S.talkIK ? n.S.talkIK(n) : null, dt); return; } fn(n, dt, rs, t);
   };
 }
-/** has the hero come to a shopkeeper for what he keeps */
-const TWL_wanted = (n, h) => !!n.S.service && n.S.service !== 'waystone' && Math.hypot(h.x - n.x, h.y - n.y) < (n.S.talkR || 30) + 16;
+/** has the hero come to a shopkeeper for what he keeps: he has moved from where they were glad of him, and is by him now */
+const TWL_wanted = (n, C) => !!n.S.service && n.S.service !== 'waystone' && (C.kind === 'home' ? Math.hypot(C.h.x - C.at.x, C.h.y - C.at.y) > 26 : C.idle > .3) && Math.hypot(C.h.x - n.x, C.h.y - n.y) < (n.S.talkR || 30) + 34;
 const TWL_faces = (n, h, dt) => { n.facing = E.approachAng(n.facing, angTo(n, h), dt * 8); };
 /** he goes to [x, y] by way (points in their order, those behind him left out), at sp; true once he is there */
 function TWL_goes(n, way, x, y, sp, dt) { const K = TOWN.kit, L = way.concat([[x, y]]); while (n.gone < L.length) { if (!K.stepTo(n, L[n.gone][0], L[n.gone][1], sp, dt)) return false; n.gone++; } return true; }
@@ -122,7 +122,7 @@ const TWL_SPOTS = { pip: [[31, 5], [34, -9], [29, 15]], finch: [[60, -17], [68, 
 function TWL_beside(n, h) {
   const L0 = ED.L, sp = Math.hypot(h.vx, h.vy); let best = null, bs = 1e9;
   for (const [sx, sy] of TWL_SPOTS[n.id] || TWL_SPOTS.pip) for (const side of [1, -1]) {
-    const [dx, dy] = TWL_px(sx * side, sy), x = h.x + dx, y = h.y + dy; if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 5) || L0.npcs.some(q => q !== n && Math.hypot(q.x - x, q.y - y) < 15)) continue;
+    const [dx, dy] = TWL_px(sx * side * (h.rig instanceof E.Humanoid ? 1 : 1.35), sy), x = h.x + dx, y = h.y + dy; if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 5) || L0.npcs.some(q => q !== n && Math.hypot(q.x - x, q.y - y) < 15)) continue;
     const l = Math.hypot(dx, dy) || 1, cost = Math.hypot(x - n.x, y - n.y) + (L0.npcs.some(q => q !== n && q.TWL_crowd && (q.x - h.x) * dx + (q.y - h.y) * dy > 0 && Math.hypot(q.x - h.x, q.y - h.y) < 60) ? 45 : 0) + (sp > 20 ? Math.max(0, (dx * h.vx + dy * h.vy) / sp / l) * 80 : 0); if (cost < bs) { bs = cost; best = [x, y]; }
   }
   return best;
@@ -152,7 +152,7 @@ function TWL_runsUp(C) {
     if (st === 'run') { if (!at || Math.hypot(at[0] - h.x, at[1] - h.y) > 24 || q > .5) { q = 0; at = TWL_beside(n, h) || at || [n.x, n.y]; } rs.expr = 'shout'; if (K.stepTo(n, at[0], at[1], 96, dt)) { st = 'hop'; q = 0; n.vx = n.vy = 0; if (C.kind === 'home') { K.tells(n, 'hop', h); TWL_say(n, 'ppl_hey', { vol: .5, pitch: 1.4 }); } } return; }
     TWL_faces(n, h, dt); if (d > 60 && C.t < C.secs) { st = 'run'; at = null; n.offers = null; K.hush(n); return; }
     if (st === 'hop') { if (!n.sign || q > .9) { st = C.kind === 'home' && !C.fived ? 'five' : 'jig'; q = 0; } }
-    else if (st === 'five') { if (!n.sign) K.signs(n, 'fiveUp', { side: 1 }); n.offers = h2 => ({ label: '{key:interact} ' + TX('town.use.five', { name: n.S.name }), verb: TX('town.verb.five'), fn: () => { if (TWL_five(h2, n)) { C.fived = true; feelNext(h2); } } }); if (C.fived || C.over || q > TWL_K.five) { n.offers = null; K.hush(n); st = 'jig'; q = 0; } }
+    else if (st === 'five') { if (!n.sign) K.signs(n, 'fiveUp', { side: 1 }); n.offers = h2 => ({ label: '{key:interact} ' + TX('home.use.five', { name: n.S.name }), verb: TX('home.verb.five'), fn: () => { if (TWL_five(h2, n)) { C.fived = true; feelNext(h2); } } }); if (C.fived || C.over || q > TWL_K.five) { n.offers = null; K.hush(n); st = 'jig'; q = 0; } }
     else if (C.over) { if (st !== 'end') { st = 'end'; K.tells(n, 'hop', h); } } else if (!n.sign && q > .3) K.signs(n, 'jig', {});
   };
 }
@@ -246,7 +246,7 @@ function TWL_step(L0, dt) {
 /** what of it a town is built with */
 function TWL_lay(L0) {
   const seats = TWL_SEATS.map(([x, y, z, f]) => ({ x, y, z, f, by: null })), W = L0.TWL = { t: 0, C: null, tune: null, sky: [], pair: null, met: 0, seats }; musicPart('lute', false); TOWN.kit.glad(0);
-  for (const s of seats) { s.solid = L0.things.find(t => (t.kind === 'bench' || t.kind === 'stool') && t.solid && Math.hypot(t.x - s.x, t.y - s.y) < 9) || null; L0.uses.push(s.use = { x: s.x, y: s.y, r: 15, label: '{key:interact} ' + TX('town.use.sit'), verb: TX('town.verb.sit'), can: h => !(h.act && h.act.seated), use: h => TWL_sit(h, s) }); }
+  for (const s of seats) { s.solid = L0.things.find(t => (t.kind === 'bench' || t.kind === 'stool') && t.solid && Math.hypot(t.x - s.x, t.y - s.y) < 9) || null; L0.uses.push(s.use = { x: s.x, y: s.y, r: 15, label: '{key:interact} ' + TX('home.use.sit'), verb: TX('home.verb.sit'), can: h => !(h.act && h.act.seated), use: h => TWL_sit(h, s) }); }
   addThing(L0, { kind: 'TWL_life' /* not words */, x: 0, y: 0, r: 0, keep: true, lives: true, update(dt) { TWL_step(L0, dt); }, draw(r) { for (const D of W.sky) TOWN.kit.picture(D, r); } });
 }
 { const base = TOWN.build; TOWN.build = (o = {}) => { const L0 = base(o); if (!MOV.off) TWL_lay(L0); return L0; }; }

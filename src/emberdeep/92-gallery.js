@@ -17,7 +17,7 @@
  * bottom names the keys of the device in use (input.label).
  * The gallery plays with a COPY of the saved hero (skills are ranked up for the show), so nothing here reaches the save.
  * A deep link opens one entry, so a tool can film it: #gallery/bestiary/husk, #gallery/skills/<skill id>,
- * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up, #gallery/playground/side, #gallery/clips/hero:victory
+ * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up, #gallery/playground/side, #gallery/clips/yard:victory
  * (a clip by its set and name, spaces as dashes; add ?view=topdown, ?character=codex for Codex's skills).
  * In code: game.go('gallery', { reel: 'bestiary', item: 'husk' }). A wrong name warns with the list of right ones.
  * Its words are lines (92-gallery.lines.json: gallery.*, and the dummy's monster.dummy.name; DESIGN.md, Words): a pose's
@@ -158,9 +158,9 @@ function galOpen(reel, item) {
   if (i >= 0) GAL.i = i;
   else console.warn('gallery: no ' + GAL.reels[r].toLowerCase() + ' entry "' + item + '"' + (r === 0 ? ' for this character' : '') + '. Entries: ' + items.map(name).join(', '));
 }
-/* ---- CLIPS: every captured clip the page carries, by set (window.MOCAP: the hero's own first) ---- */
+/* ---- CLIPS: every captured clip the page carries, by set (window.MOCAP) ---- */
 const GAL_CLIP_SETS = ['HERO', 'YARD', 'QUATERNIUS', 'MESH2MOTION', 'CMU'], GAL_LIBS = {};
-/** the reel's entries: 'SET:clip name', every clip of every set the page has (the hero's and the yard's: the libraries
+/** the reel's entries: 'SET:clip name', every clip of every set the page has (the yard's: the libraries
  *  would hold up the play file's first paint by 2 MB, D251), and last the Mocap Lab, which has them all (LAB:) */
 function GAL_clipKeys() { const out = []; for (const id of GAL_CLIP_SETS) { const S = window.MOCAP && window.MOCAP[id]; if (S && S.clips) for (const n of Object.keys(S.clips)) out.push(id + ':' + n); } out.push('LAB:mocap-lab'); return out; }
 /** a set, loaded for the player once (Mocap.load) */
@@ -242,7 +242,7 @@ function galReset() {
   else { h.x = cx; h.y = cy; }   // poses, the playground's places and the clips: centre stage
   if (GAL.reels[GAL.reel] === 'clips' && GAL_clipOf(GAL.cur)[0] !== 'LAB') {   // the clip on his body, from its start
     const [set, name] = GAL_clipOf(GAL.cur), lib = GAL_lib(set); h.facing = h.aim = Math.PI / 2;
-    if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.HCL = null; h.rig.clips.play(name, { fade: .1 }); }   // (HCL: the hero's own set is driven again when it next plays one, 96-hero-clips.js)
+    if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.clips.play(name, { fade: .1 }); }
   } else if (h.rig.clips) h.rig.clips.stop(0);   // any other entry (another reel's, or the Mocap Lab's): the reel's clip lets go of his body at once, so a loop does not play on over the pose shown next
   if (GAL.reel !== 2) playSong('title');
   game.setZoom(GAL.reel === 3 || GAL.reel >= 6 ? 2.5 : GAL.reel === 2 ? 1.25 : GAL.reel === 4 || GAL.reel === 5 ? 2 : 1.75);

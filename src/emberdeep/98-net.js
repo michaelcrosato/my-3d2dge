@@ -488,7 +488,7 @@ function netFoeGone(m, why) {
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
   if (m.arch.netDie) m.arch.netDie(m);
   ED.corpses.push(m); ED.stats.kills++;
-  if (m.boss) { if (ED.boss === m) ED.boss = null; game.flash('#fff4d0', .3); shake(8); P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive && typeof HCL_fit === 'function' && HCL_fit(h)) HCL_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
+  if (m.boss) { if (ED.boss === m) ED.boss = null; game.flash('#fff4d0', .3); shake(8); P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom'); A.music('victory'); const h = netOwn(); if (h && h.alive) MAN_wishFor(h, 'victory', 2); if (h) heroKeys(h).rumble(1, .6); }
 }
 /** a boss enraged on a client (its next phase: 35-bosses-core.js): the flash, the roar (BOS_intro), what it says */
 function netPhaseUp(m, ph) {
@@ -604,7 +604,7 @@ const netThings = () => (ED.L && ED.L.things && ED.mode !== 'hub' ? ED.L.things 
 const netPid = h => (h && h.pid !== undefined && ED.heroes.includes(h) ? h.pid : -1);
 const NET = E.HubWorld.join(HUB, { game, places: true,
   kinds: {
-    hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'qt', 'qw', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
+    hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
     vit: { list: () => ED.heroes, id: h => h.pid, pack: netVitPack, prio: () => 8, apply: (h, r, dt) => netVitPut(h, r, dt) },
     foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
       held: m => !!m.exeBy && m.exeBy === netOwn() },
