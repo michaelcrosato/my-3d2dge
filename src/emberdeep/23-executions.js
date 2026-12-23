@@ -16,7 +16,8 @@
  *      pair       the entry of E.ACTIONS it plays, on the two of them. It has a beat named strike and one named recover (section 26)
  *      fits(h, m, at)   how it would be done here: { k: how well it fits, the higher the sooner, o: the action's options, and more of your own }, or null. at: what is
  *                 about the two (EXE_about), each thing looked up once: ang, d, arms ('short', 'long', 'great', 'staff', 'bare', or the hero's id), lies, frozen, big, two
- *                 (another that reels, beside it), behind (its back is to him), pair(name) (the engine's answer for that one here, every step of it tried on the level's map), edge, thing, whole (it is
+ *                 (another that reels, beside it), behind (its back is to him), knees (it is on its knees: the engine's option of that name), aside (he steps round it, for
+ *                 one would stand before the other: ang is that way), pair(name) (the engine's answer for that one here, every step of it tried on the level's map), edge, thing, whole (it is
  *                 to be played whole for the foe's own sake: 4)
  *      two        true: it needs the second one that reels (at.two), its o.and
  *      place      true: it uses the place, so it is played whole, and its word stands over him (execution.word.<id>);  whole: true: that alone
@@ -35,7 +36,8 @@
  *    own; a person's body alone: a slime trodden on or flung to its death says EXE_flat, and is a splat; a burrower thrown down EXE_down). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
  *    He is untouchable while it lasts. From the press on the foe is his: the act 'finished' has its body, so nothing moves it off its mark, no blow staggers it, and
  *    what it was about is over. No blow but his reaches it either (noHit), nor on its way from his boot or his hands (23b-throw.js): he goes on fighting, and so do
- *    his friends. A kick cut short from the blow on sends it off there and then (EXE_leaves).
+ *    his friends. A kick cut short from the blow on sends it off there and then (EXE_leaves). What you add here, try with the attack held down, clicked eight times a second, and a
+ *    roll at the blow (tools/hands/pressed.mjs).
  *    A pack that stands before the two is seen through as long as it lasts (EXE_clears), and what stands on top of one played whole is shoved off.
  * 5. THE NOISE. An execution carries 110 units, a takedown 40: monsters that hear it (E.hears, halved through a wall) wake with their packs; a mind of its own
  *    (o.hear(k, noise): the Warden's) is told instead.
