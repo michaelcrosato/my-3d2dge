@@ -1,5 +1,6 @@
-// Edges, rails and chains (src/emberdeep/48b-hands-b.js) for tools/move-film.mjs: a rope bridge that goes under a pack behind him, a foe's fingers trodden on, hands that come up over a bridge, a ride in an ore cart, a turn
-// round a chain, a cage brought down. Look at: do the last planks go as he leaves them; does his heel come down where the fingers are; does he sit in the cart, with its near side over his legs; do his boots meet whom they throw.
+// Edges, rails and chains (src/emberdeep/48b-hands-b.js) for tools/move-film.mjs: a rope bridge that goes under a pack behind him, a foe's fingers trodden on, hands that come up over a bridge, a ride in an ore cart, his leap
+// off it, the end of its line, a turn round a chain, a cage brought down. Look at: do the last planks go as he leaves them; does his heel come down where the fingers are; are the hands there before the heads; does he sit in the
+// cart, with its near side over his legs; does he leave it with its speed on him; do his boots meet whom they throw, and does nothing of him leap as his hands open.
 // Usage: node tools/move-film.mjs edges [--only bridge] [--hero wanderer] [--view iso] [--measure]
 const D = () => window.__edEdge, idle = m => { m.arch = Object.assign(Object.create(m.arch), { ai() {} }); return m; }, at = (F, x, y, a) => { F.quiet(); F.clear(); F.put(x, y, a); };
 let B = null, m = null, C = null;
@@ -15,6 +16,10 @@ export default [
     set(F) { const t = F.ED.L.things.find(q => q.kind === 'HNB_lurk'); at(F, t.x, t.y, Math.atan2(t.S.uy, t.S.ux)); F.god(); } },
   { name: 'cart', about: 'into an ore cart, off, through four on the rails, a blow to either side', at: 'depth-8', size: '150x120', secs: 1.9, frames: 14, press: [[.05, 'interact'], [.85, 's0'], [1.25, 's0']],
     set(F) { C = D().carts()[2] || D().carts()[0]; const d = D().railWays(F.ED.L, C.i, null)[0], [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d]; at(F, C.x - b * 15, C.y + a * 15, Math.atan2(b, a)); for (let k = 0; k < 4; k++) { const f = idle(F.X.spawnMonster(k % 2 ? 'husk' : 'skeleton', C.x + a * (110 + k * 16) - b * ((k % 3) - 1) * 5, C.y + b * (110 + k * 16) + a * ((k % 3) - 1) * 5, { instant: true })); f.hp = f.maxHp = 300; } F.tick(4); } },
+  { name: 'leap', about: 'his own leap off a running cart, and the roll out of it', at: 'depth-8', size: '150x130', secs: .95, frames: 14, press: [[.03, 'dodge']],
+    set(F) { let b = null; for (const c of D().carts()) for (const w of D().railWays(F.ED.L, c.i, null)) { const n = D().railRun(F.ED.L, c.i, w); if (!b || n > b[2]) b = [c, w, n]; } C = b[0]; const [a, q] = [[1, 0], [0, 1], [-1, 0], [0, -1]][b[1]]; at(F, C.x - q * 13, C.y + a * 13, Math.atan2(q, a)); D().ride(F.h, C); F.tick(60); } },
+  { name: 'end', about: 'the end of the line: over its nose, and flat on his back', at: 'depth-8', size: '170x140', secs: 1.4, frames: 14,
+    set(F) { let b = null; for (const c of D().carts()) for (const w of D().railWays(F.ED.L, c.i, null)) { const n = D().railRun(F.ED.L, c.i, w); if (!b || Math.abs(n - 9) < Math.abs(b[2] - 9)) b = [c, w, n]; } C = b[0]; const [a, q] = [[1, 0], [0, 1], [-1, 0], [0, -1]][b[1]]; at(F, C.x - q * 13, C.y + a * 13, Math.atan2(q, a)); F.go(a, q); F.tick(2); D().ride(F.h, C); F.tick(2); F.go(); F.until(() => F.act === 'HNB_thrown', 9); } },
   { name: 'chain', about: 'round a hanging chain, boots out, through six, and away', at: 'depth-9', size: '180x150', secs: 1.8, frames: 14, still: true, press: [[.05, 'interact']],
     set(F) { C = D().chains()[0]; at(F, C.x - 10, C.y + 11, -.8); for (let k = 0; k < 6; k++) { const f = idle(F.X.spawnMonster(k % 2 ? 'husk' : 'skeleton', C.x + Math.cos(k + .4) * 30, C.y + Math.sin(k + .4) * 30, { instant: true })); f.hp = f.maxHp = 300; } F.tick(4); }, look: () => [C.x, C.y, 10] },
   { name: 'cage', about: 'a blow at a ring, and the cage it held comes down on a pack', at: 'depth-12', size: '190x160', secs: 1.4, frames: 14, still: true, press: [[.05, 's0']],
