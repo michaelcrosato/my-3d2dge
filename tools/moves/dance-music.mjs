@@ -27,7 +27,7 @@ console.log('1. off until one is played');
 {
   const h = new E.Mover({ x: 160, y: 160 }); for (let i = 0; i < 30; i++) h.update(DT, map(), {});
   check('a body that does none says no word of one', !Object.keys(h.rigState()).some(k => /^(act|held|ring|carry)/.test(k)), Object.keys(h.rigState()).join(' '));
-  check('the engine has them: four dances, four that play, three that throw, a round for two, fourteen things', [...DANCES, ...PLAY, ...WORK].every(n => E.GESTURES[n] && E.ACTIONS[n]) && !!E.ACTIONS.round && THINGS.every(t => typeof E.Humanoid.things[t].draw === 'function') && Object.keys(E.Humanoid.things).filter(t => !E.TOOLS[t] && t !== 'rope').length === THINGS.length);   // (and the tools, section 32's, and the rope to lead somebody on, section 36's)
+  check('the engine has them: four dances, four that play, three that throw, a round for two, fourteen things', [...DANCES, ...PLAY, ...WORK].every(n => E.GESTURES[n] && E.ACTIONS[n]) && !!E.ACTIONS.round && THINGS.every(t => typeof E.Humanoid.things[t].draw === 'function') && Object.keys(E.Humanoid.things).filter(t => !E.TOOLS[t] && !['rope', 'cane', 'bubbles', 'brush', 'quill', 'spyglass'].includes(t)).length === THINGS.length);   // (and the tools, section 32's; the rope to lead somebody on, section 36's; and section 38's five)
   let worst = 0, pic = true; for (const n of [...DANCES, ...PLAY, ...WORK]) { const r = run(mk(), 60), b = run(mk(), 60), A = r.play(n); run(r, 300); run(b, 300); A.cancel(); run(r, 120); run(b, 120); worst = Math.max(worst, far(r, b)); pic = pic && drawn(r, E.VIEWS.iso) === drawn(b, E.VIEWS.iso) && !r._held; }
   check('a figure that has danced and played is afterwards as one that never did', worst < 1e-9 && pic, worst.toExponential(1));
 }
