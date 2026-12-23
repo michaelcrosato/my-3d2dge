@@ -435,7 +435,7 @@ function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.de
 function foeTint(m) {
   const pg = MOV.off ? 0 : EXE_paged(m); if (pg > 0) return ['#f2e2b4', .9 * pg, pg > .3 ? '#181629' : undefined];   // (turned to paper and ink: 23a-finishers.js)
   const t = m.flash > 0 ? [FLASH, m.boss ? .26 : .3] : m.alive && !(ailIce(m) > 0) ? statusTint(m) : null;   // (what is in the ice is drawn through it: 30-foe-ails.js)
-  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
+  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.HLD_use && HLD_open(m) ? (Math.sin(game.time * 7 + m.ph) > 0 ? HLD_RIDE : '#3f7a34') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
   return [t && t[0], t ? t[1] : 0, oc];
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
@@ -443,8 +443,8 @@ const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.ran
 /** how high its top is over the floor as it is drawn now, for what hangs over it (its life bar, the key): on its knees, across somebody's hands, flung or down it is not where it would stand, and in a steep view it is as
  *  high as figures are drawn there */
 function foeCrown(m, view) {
-  const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s;
-  return (!m.rig ? foeTop(m) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2]) + 5) * MOV_tall(view);
+  const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s; const h = HLD_whom(m);   // (h: who is up on it, or in its arms: over his head, not across his face)
+  return (!m.rig ? Math.max(foeTop(m), h ? h.rig.head()[2] + 5 : 0) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
 }
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
  *  where it stands straight before him, as tall as he, and he would be gone (his outline shows him there: HERO_XLINE); nor does one that is seen through meanwhile (EXE_clears: he shows as he is), nor what lies dead at his feet */
@@ -453,10 +453,11 @@ function foeVeils(m) {
   const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && !((m.z || 0) > 8) && foeTop(m) > (h.head || 26) - 3) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
 }
 function drawFoe(m, r) {
-  const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
+  if (CHG_shown(m)) return;   // (in his picture who has it on his shoulder: 28a-arts.js)
+  if (m.gone && !MOV.off) return; const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks. gone: slain where no body is left, in the fire or the dark: it stood there whole for a frame more)
 }
 /** foe m's figure, as small as Codex's folio has made it (pg: 23a-finishers.js) */
-function foeFigure(m, g, ox, oy, view, pg) { const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
+function foeFigure(m, g, ox, oy, view, pg) { if (HLD_one(m, g, ox, oy, view)) return; const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
 function drawFoeAt(m, r) {
   const thin = DWN_thinOf(m), alpha = (thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m)) * EXE_veil(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view, z = m.z < 0 ? m.z * MOV_tall(r.view) : m.z || HNB_low(m);   // (thin: drawn into a line of light as it blinks: 58-way-down.js. z: as it is drawn: under a lip on its body's own scale, 24-moves.js; on planks that give as low as they do, 48b-hands-b.js)
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
@@ -465,14 +466,15 @@ function drawFoeAt(m, r) {
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const flat = EXE_flatNow(m); if (flat !== null) { EXE_splat(m, r, alpha, flat); return; }
   const pg = MOV.off ? 0 : EXE_paged(m);
-  let [fl, fm, oc] = foeTint(m); if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
+  let [fl, fm, oc] = foeTint(m); if (fl && m.act && HLD_whom(m)) fm *= .4;   // (the hero who is drawn with it is not the one who was struck)
+  if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
   const outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   const sunk = foeSunk(m), lay = m.rig ? foeAslant(m, view, !!m.act && m.act.name === 'floored') : view; if (sunk || m.z < 0) { /* (it stands in a hole, not on the floor: FAL_holes, 30-foe-falls.js; or hangs under a lip) */ } else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : fl ? 1 : ailKept(m);
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
+  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: m.act && HLD_whom(m) ? HERO_XLINE : undefined });
   else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => drawWisp(g, ox, oy, m, r)), { rim: false, alpha, emissive: ailIce(m) < 1 ? 1 : false, outline });   // (its light is out while it is in the ice)
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
@@ -516,11 +518,11 @@ function drawFoeBars(r) {
   r.overlay(g => {
     const names = [];
     for (const m of ED.foes) {
-      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp)) continue;
+      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || (m.act && m.act.name === 'sinks')) continue;
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
       const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (m.elite === 2) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight)
+      if (m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,

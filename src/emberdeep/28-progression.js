@@ -361,7 +361,7 @@ BUS.on('kill', e => {
 });
 
 /* ---------- respec (the mystic calls respecHero if it exists) and the autopilot's allocator ---------- */
-const PRG_FREE = (h, id) => characterOf(h).skills.includes(id) ? 1 : 0;   // the ranks every hero starts with are not refunded
+const PRG_FREE = (h, id) => characterOf(h).skills.includes(id) || (REG.skills[id] && REG.skills[id].art && ART_knows(h, id)) ? 1 : 0;   // the ranks every hero starts with are not refunded, nor an art's first (28a-arts.js)
 function PRG_respec(h, what = 'all', o = {}) {
   h = h || ED.hero; if (!h) return null;
   const out = { skill: 0, passive: 0 }; h.pts = h.pts || { skill: 0, passive: 0 };
@@ -982,18 +982,19 @@ function PRG_treeUpdate(dt) {
 // a kind's label (in capitals), its note (as it reads in a sentence: the list's header sets it in capitals) and short
 // (the note on a TV where the whole won't fit)
 const PRG_KINDS = { basic: { label: CAPS(TX('skills.kind.basic.name')), note: TX('skills.kind.basic.note'), short: TX('skills.kind.basic.short'), color: '#d8c8a8' }, core: { label: CAPS(TX('skills.kind.core.name')), note: TX('skills.kind.core.note'), short: TX('skills.kind.core.short'), color: '#ff9a4a' },
-  mobility: { label: CAPS(TX('skills.kind.mobility.name')), note: TX('skills.kind.mobility.note'), short: TX('skills.kind.mobility.short'), color: '#8fe3ff' }, ultimate: { label: CAPS(TX('skills.kind.ultimate.name')), note: TX('skills.kind.ultimate.note'), short: TX('skills.kind.ultimate.short'), color: '#d8a0ff' } };
+  mobility: { label: CAPS(TX('skills.kind.mobility.name')), note: TX('skills.kind.mobility.note'), short: TX('skills.kind.mobility.short'), color: '#8fe3ff' }, ultimate: { label: CAPS(TX('skills.kind.ultimate.name')), note: TX('skills.kind.ultimate.note'), short: TX('skills.kind.ultimate.short'), color: '#d8a0ff' },
+  art: { label: CAPS(TX('art.kind.name')), note: TX('art.kind.note'), short: TX('art.kind.short'), color: '#ffc46a' } };
 // the words of the skills' tags (melee, aoe ...), skills.tag.*
 const PRG_TAGS = { melee: TX('skills.tag.melee'), attack: TX('skills.tag.attack'), spell: TX('skills.tag.spell'), proj: TX('skills.tag.proj'), aoe: TX('skills.tag.aoe'), channel: TX('skills.tag.channel'), movement: TX('skills.tag.movement'),
   chain: TX('skills.tag.chain'), summon: TX('skills.tag.summon'), shout: TX('skills.tag.shout'), mobility: TX('skills.tag.mobility'), buff: TX('skills.tag.buff') };
 /** a skill tag's word in the player's language (the skills panel sets it in capitals; a skill's tooltip may list them):
  *  skillTagName('aoe'). A tag with no line shows as it is */
 function skillTagName(tag) { return PRG_TAGS[tag] || tag; }
-const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate'];
+const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate', 'art'];
 const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
-  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id])) continue; const k = REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
+  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
   for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
@@ -1002,6 +1003,7 @@ const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
 function PRG_canRank(h, id) {
   if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: TX('skills.why.signature') };
   const S = REG.skills[id], r = PRG_base(h, id), lv = S.unlock || 1;
+  if (S.art && !ART_knows(h, id)) return { ok: false, why: S.art.lies };   // (an art is found, never bought: 28a-arts.js)
   if (!r && h.level < lv) return { ok: false, why: TX('skills.why.unlocks', { level: NUM(lv) }) };
   if ((h.pts.skill || 0) < 1) return { ok: false, why: TX('skills.why.no_points'), mastery: r >= 5 };
   if (r >= 5) return { ok: true, why: TX('skills.why.mastery', { mastery: NUM(PRG_mast(h, id) + 1) }), mastery: true };
@@ -1134,7 +1136,7 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (const f of K.fx) { const u = f.t / f.dur; if (u < 0) continue; px.dot(g, f.x + f.vx * u, f.y + f.vy * u + 20 * u * u, u < .5 ? '#ffffff' : f.c); }
 }
 function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH: the row's height; its content sits in the middle)
-  const up = UI_up(), ry = ry0 + Math.floor((RH - 20 - up) / 2), K = PRG_K, S = REG.skills[id], base = PRG_base(h, id), eff = skillRank(h, id), lv = S.unlock || 1, locked = !base && h.level < lv, sel = K.sel === id, slot = h.slots.indexOf(id), cr = PRG_canRank(h, id), over = m.x >= rx && m.x < rx + rw && m.y >= ry0 && m.y < ry0 + RH - 1;
+  const up = UI_up(), ry = ry0 + Math.floor((RH - 20 - up) / 2), K = PRG_K, S = REG.skills[id], base = PRG_base(h, id), eff = skillRank(h, id), lv = S.unlock || 1, locked = !base && (S.art ? !ART_knows(h, id) : h.level < lv), sel = K.sel === id, slot = h.slots.indexOf(id), cr = PRG_canRank(h, id), over = m.x >= rx && m.x < rx + rw && m.y >= ry0 && m.y < ry0 + RH - 1;
   // the rank-up plus: 11 px at the row's end; where a thumb presses it (thb) bigger, in a column of its own the row's
   // height and a thumb wide (pw), so the row and its plus never share a tap
   const pw = cr.ok && thb ? Math.max(14, thb) : 0, ps = pw ? Math.min(Math.max(11, Math.round(thb * .5)), RH - 5) : 11, colR = pw ? [rx + rw - pw, ry0, pw, RH - 1] : null;
@@ -1159,7 +1161,7 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   if (base + gear > 5) PRG_txt(g, ISO('+' + NUM(base + gear - 5)), mx, ny, '#8ab4ff', nf);   // (its sign in its run, right to left)
   let rx1 = rx + rw - 3 - pc;
   if (slot >= 0) { const tv = !skf.font, bh = UI_bh(tv ? 10 : 8, skf), by = E.lang.big ? ry0 + ((RH - 1 - bh) >> 1) : ry + (tv ? 5 : 6); E.ui.box(g, rx1 - skw, by, skw, bh, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, E.lang.big ? UI_ty(by, bh, skf) : ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }   // (the badge in the row's middle, as tall as its key where the letters are taller)
-  if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, E.lang.big ? UI_ty(ry0, RH - 1, nf) : ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
+  if (locked && !S.art) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, E.lang.big ? UI_ty(ry0, RH - 1, nf) : ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
   if (plusR) {   // a gold plus for a rank; a violet one (starlight) for a mastery rank
     const glow = .5 + .5 * Math.sin(t * 5), M = cr.mastery, hiC = M ? '#c8b0ff' : GOLD, mid = M ? '#5a3a8a' : '#8a5a1a', [qx, qy, s] = plusR, w0 = s >= 18 ? 2 : 1, c0 = (s - w0) >> 1;
     E.ui.box(g, qx, qy, s, s, { bg: overPlus ? (M ? ['#5a3a9a', '#321c5a'] : ['#8a5a1a', '#5a3410']) : M ? ['#3a2466', '#1e1238'] : ['#6a4214', '#3a220a'], border: overPlus ? '#fff6c8' : E.mix(hiC, mid, 1 - glow), shadow: false });
@@ -1217,7 +1219,7 @@ const PRG_pageDrag = (mx, my) => { const K = PRG_K; if (!K.pdrag) K.pdrag = { y:
 /** the page itself at dy, dh tall. o.measure: the height it takes for nothing to be cut (no drawing that counts);
  *  o.inner: in the scrolling window (its frame drawn round the window instead) */
 function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
-  const K = PRG_K, S = REG.skills[id], k = h.skills[id] || {}, base = PRG_base(h, id), eff = skillRank(h, id), cr = PRG_canRank(h, id), kd = PRG_KINDS[S.kind || 'core'] || { label: CAPS(S.kind || ''), color: '#c8c0d8' };
+  const K = PRG_K, S = REG.skills[id], k = h.skills[id] || {}, base = PRG_base(h, id), eff = skillRank(h, id), cr = PRG_canRank(h, id), kd = PRG_KINDS[S.art ? 'art' : S.kind || 'core'] || { label: CAPS(S.kind || ''), color: '#c8c0d8' };
   const mast = k.mastery || 0, tier = PRG_tier(h, id), gear = eff - base - Math.max(0, tier - 1), m = UI.mouse;
   if (!o.inner && !o.measure) E.ui.box(g, dx, dy, dw, dh, { bg: ['#1e1834', '#0c0916'], border: '#4a3a66', shadow: false });
   // the icon, twice size, in a gold frame with an ember glow when learned
@@ -1231,7 +1233,7 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   // (on a narrow page the rank drops its '/ 5' and the mastery its word before anything runs off the edge)
   const rOf = TX('skills.rank_of', { rank: NUM(base) }), rOnly = TX('skills.rank', { rank: NUM(base) });
   const tx = ix + 41, tr = dx + dw - 5, mw = s => mast ? E.font.width(s) + 15 : 0, ms = [TX('skills.mastery_n', { mastery: NUM(mast) }), NUM(mast)].find(s => tx + E.font.width(base ? rOnly : '') + 6 + mw(s) <= tr) || NUM(mast);
-  const rk = base ? (tx + E.font.width(rOf) + 6 + mw(ms) <= tr ? rOf : rOnly) : S.unlock > h.level ? TX('skills.why.unlocks', { level: NUM(S.unlock) }) : TX('skills.not_learned');
+  const rk = base ? (tx + E.font.width(rOf) + 6 + mw(ms) <= tr ? rOf : rOnly) : S.art && !ART_knows(h, id) ? TX('art.not_found') : S.unlock > h.level ? TX('skills.why.unlocks', { level: NUM(S.unlock) }) : TX('skills.not_learned');
   // (each line a step under the one before, the steps grown where the letters are taller: UI_lh)
   const y1 = iy + UI_lh(10); PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, y1, base ? '#e8e0f8' : '#9a90b0');
   let rx0 = tx + E.font.width(rk) + 6;

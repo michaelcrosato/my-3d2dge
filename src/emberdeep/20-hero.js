@@ -146,7 +146,8 @@ function heroReact(hit) {
   if (hit.ang !== undefined || hit.src) knock(h, ang, hit.kb === 0 ? 0 : Math.min(260, (hit.kb || 60) + 60), 0);   // a sourceless hit (lava, a trap tick) has no direction to shove him in
   game.freeze(.05); shake(3); P.sparks(h.x, h.y, 12, 10, ang + Math.PI, { color: '#ff7a6a' });
   sfx('hurt', { vol: .6 });
-  if ((hit.kb || 0) >= 200 || hit.knockdown) knockDown(h, hit.knockdown === 'long' || (hit.src && hit.src.boss) ? .9 : .45);   // a quick fall from trash, a long one from bosses
+  if (hit.hold && HLD_takes(h, hit.src, hit.hold)) { /* (it has him in its arms: 34a-holds.js) */ }
+  else if ((hit.kb || 0) >= 200 || hit.knockdown) knockDown(h, hit.knockdown === 'long' || (hit.src && hit.src.boss) ? .9 : .45);   // a quick fall from trash, a long one from bosses
   else if (h.act && h.act.cancel !== false && h.act.interrupt !== false && (hit.dmg || 0) > h.maxHp * .12) endAction(h);
   BUS.emit('hurt', { tgt: h, hit, dmg: hit.dmg });
 }
@@ -500,7 +501,7 @@ function drawHero(h, r) {
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || (ailIce(h) > 0 ? null : statusTint(h));
   const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
-  if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { ailThrough(h, () => h.rig.draw(g, ox, oy, lay)); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
+  if (!(W && W.alpha === 0) && !HLD_joined(h, r)) r.actor(h.x, h.y, dz, (g, ox, oy) => { ailThrough(h, () => { if (!CHG_two(h, g, ox, oy, lay)) h.rig.draw(g, ox, oy, lay); }); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
     { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);

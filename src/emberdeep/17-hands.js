@@ -22,6 +22,7 @@
  *   mayPlace(id) -> may something new of that name be there now? Asked for each placer; ask it for what comes in play (fingers at a lip). Not with the
  *     moves off (?moves=off) or MOV.noPlace (?place=off: tests); not in a race's round, whose depths were measured as they are; not in a clip or a
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
+ *     A level whose recipe says rec.only, a list of such names, has those and no other (the opening's two, 59-opening.js: laid out beat by beat, so what a new part places stays out of them till it is named there)
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
@@ -120,7 +121,8 @@ const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: []
 
 /* ---------- 1. where new things may stand ---------- */
 function mayPlace(id) {
-  if (MOV.off || MOV.noPlace) return false; if (REG.placers[id] && REG.placers[id].anywhere) return true;
+  if (MOV.off || MOV.noPlace) return false; const only = ED.L && ED.L.rec && ED.L.rec.only; if (only && !only.includes(id)) return false;
+  if (REG.placers[id] && REG.placers[id].anywhere) return true;
   if (ED.staged) { const w = ED.staged.S && ED.staged.S.hands; return w === true || (Array.isArray(w) && w.includes(id)); }
   return !ED.round || !!ED.net;
 }

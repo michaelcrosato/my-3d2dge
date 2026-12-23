@@ -96,7 +96,7 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; a.slack = m.trsG
     if (a.state === 'wait') {
       const see = AI.clear(m, h.x, h.y);
       if (m.cool <= 0 && see && d < K.snap.r + 4 && AI.takeTurn(m)) { TRS_mawSnap(m); return; }
-      if (m.cool <= 0 && see && d > 36 && d < K.lash.r - 8 && Math.random() < .55 && AI.takeTurn(m)) { a.state = 'lash'; a.t = K.lash.wind; a.way = toH; a.shot = false; m.tok = true; m.facing = toH; FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: K.lash.r, w: K.lash.w, dur: K.lash.wind, owner: m }); sfxAt('hnd_breath_in', m, { pitch: .7 }); return; }
+      if (m.cool <= 0 && see && d > 36 && d < K.lash.r - 8 && !HLD_busy() && Math.random() < .55 && AI.takeTurn(m)) { a.state = 'lash'; a.t = K.lash.wind; a.way = toH; a.shot = false; m.tok = true; m.facing = toH; FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: K.lash.r, w: K.lash.w, dur: K.lash.wind, owner: m }); sfxAt('hnd_breath_in', m, { pitch: .7 }); return; }
       a.state = 'gather'; a.t = .13; return;
     }
     // a hop: at him, by the way there is; round him where he stands in its reach and it has just bitten
