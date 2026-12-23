@@ -383,6 +383,7 @@ What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can b
   Its sign flies into the slot, and the key bounces over it until he has used it once (`h.ART_new`); with six full slots (Codex, Dan) one notice says that it waits in the panel.
 - **The Shoulder Charge** (`charge`): down behind the shoulder, `chargeFar` units, on a press and never on a key kept down. The first he meets with a person's body, up to a knight's weight, goes along on his shoulder (the foe act `rammed`) and is crushed against what stops him, or flies off at the end;
   the others are bowled over, each once, to their own side. A wall and whoever is heavier stop him with a jolt; a cracked wall does not; at a brink he stops, and what he carries does not. While he runs, a blow from ahead finds half of him, or the one he carries.
+  Whoever has somebody rammed into it and is no boss reels on its feet for a second (the foe act `dazed`, once a part has one).
 - **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
 - **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
 
@@ -394,7 +395,8 @@ A play on 52in1 lasts four minutes and forty-eight seconds, so the first two dep
   A newcomer who falls there or closes the page has not had his first visit: he gets the same again until he leaves the depth by its stone. A second visit is as ever.
 - **Who does not get them:** rounds, races, clips, moments, versus, and a shared world (its depths come of the round's seed: four who meet there have not come to begin); `?moves=off`, `?place=off`; an address (`#depth-1`), which is a tool's and shows a depth as anybody finds it. `?opening=on` or `off` says so whatever the address.
 - **What is laid out:** the first foes a blow would slay kneel instead, until he has finished one and thrown one; kegs lead from the second pack to a cracked wall, the first vault and the first art behind it; two more stand by the ring about the waystone.
-  In depth 2 eight skeletons kneel in the first rune circle, and a giant stands among his court by the waystone: he roars, throws one of them, charges.
+  In depth 2 eight skeletons kneel in the first rune circle, and a giant stands among his court behind the waystone: he roars, throws one of them, charges.
+  Nothing solid of the dressing stands in the very middle of the way, and the waystone takes nobody out of a fight (`OPN_fights`).
 - **No words:** the card has the name alone, no tip is said. His keys come as caps where he looks (`OPN_wants`, `OPN_cap`; on a phone the button glows): over a foe that kneels, a tome, a keg, over his own head his dodge as a foe winds up at him and his flask once he is low, each until he has done it once.
   What he has not found out by depth 3 is said there.
 - **To change a beat:** `rec.without` names the placers these two do without. `node tools/ed-hands-test.mjs opening` holds the seeds and that each beat has its place, and names the one that is gone.

@@ -52,7 +52,7 @@ E.addAssets({ set: 'art', format: 1, shapes: { stand: { params: { lit: 1 }, mats
   make: ({ lit }) => [['box', 'd', [0, 0, 0], [15, 12, 2]], ['box', 's', [0, 0, 2], [12, 9.5, 1.6]], ['cyl', 's', [0, 0, 3.6], 3, 7.4, { r2: 2.3, seg: 8 }], ['cyl', 'd', [0, 0, 10.4], 3.4, 1, { seg: 8 }],
     ['group', [0, 0, 12.4], [34, 0, 0], [['box', 's', [0, 0, -1], [17, 12, 1.6]], ['box', 'd', [0, 5.8, -.2], [17, .9, 1.8]], ['box', 'c', [0, -.2, .6], [16, 10.6, .7]],
       ['mirror', 'x', ['group', [.4, -.2, 1.2], [0, -9, 0], [['box', 'p', [3.6, 0, 0], [7, 9.6, 1.1]], ['box', lit ? 'q' : 'p', [3.6, 0, 1.1], [6.6, 9, .15]], ['row', 4, [0, 2.1, 0], ['box', lit ? 'w' : 'l', [3.7, 0, 1.25], [4.8, .75, .1]]]]]], ['mirror', 'x', ['box', 'k', [7.8, 4.8, .7], [.9, .9, .9]]], ['box', 'r', [0, 5.2, 1.4], [1.2, 2.6, .3]]]]] } } });
-const ART_READ = { near: 12, lay: .16, take: .72, all: .96 };
+const ART_READ = { lay: .16, take: .72, all: .96 };   // (seconds: his hand is on the page, the light goes into him, he is through with it)
 function ART_tome(L0, x, y, id, facing = Math.PI / 2) {
   const t = addThing(L0, { kind: 'ART_tome' /* not words */, x, y, r: 6.5, top: 15, solid: true, hittable: false, keep: true, opens: 'art' /* not words */, art: id, facing, read: [], glow: 1, sign: 1, whirl: 0, t: 0, ph: (x * .3 + y * .7) % TAU, mapColor: ART_LIGHT, update(dt) { ART_tomeStep(this, dt); }, draw(r) { ART_drawTome(this, r); } });
   addUse(L0, { thing: t, r: 12, many: true, fight: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
@@ -130,7 +130,7 @@ netFile({ things: { ART_tome: { read: t => [t.read, t.whirl > 0 ? 1 : 0], put(t,
  * else in his way is bowled over, to his own side. What stops him: a wall or a thing (what he carries is crushed against it, and all who stand there are shaken), and whoever is much heavier than he, with a jolt for
  * both. A keg he runs through is lit, a crate bursts, a cracked wall falls and he is in the room behind it (the hit's tag 'charge': 48-rooms.js). He stops at the brink of a drop, of deep water and of lava; what he
  * carries flies on over it. With nothing in the way he throws it off his shoulder at the end, into whoever stands there. Hardly steered; a roll breaks it off. What strikes him from ahead strikes the one he carries.
- * The Wanderer wears the engine's word charging (section 27); Codex and Dan have a pose of their own. TUNE: chargeFar, chargeHit, chargeCrash (Hands: arts).
+ * The Wanderer wears the engine's word charging (section 27); Codex and Dan have a pose of their own. TUNE: chargeFar, chargeHit, chargeCrash (Hands: rooms and arts).
  * On the wire it goes as any skill does; the host alone has hold of whom he carries (the act rammed), and each copy puts that one on the shoulder by itself.
  * ============================================================================= */
 /** wind: the coil; speed; turn: radians a second; near: how far before his middle he strikes, wide: how far to either side; jolt: how long he is thrown back off what stops him, up: how long he comes up out of it; out: the brink's margin;
@@ -160,7 +160,7 @@ def('skills', 'charge', {
     px.poly(g, [P0(4, 9.4), P0(8.4, 4.6), P0(12.2, 6), P0(12, 8.8), P0(7.4, 11)], t.deep); px.poly(g, [P0(4.8, 9.4), P0(8.6, 5.4), P0(11.6, 6.4), P0(11.4, 8.4), P0(7.4, 10.2)], t.base); px.disc(g, ...P0(11.4, 6.9), 1.9 * s, t.lt); px.disc(g, ...P0(9.6, 3.9), 1.8 * s, k.base); px.rect(g, ...P0(7.8, 2), 3.2 * s, 1.5 * s, h);
     px.line(g, ...P0(5.6, 10), ...P0(8.6, 12.6), b.base, W * 2); px.line(g, ...P0(8.6, 12.6), ...P0(10.6, 14.4), b.base, W * 2); px.line(g, ...P0(5, 10), ...P0(3, 13.6), b.lt, W * 2); px.poly(g, [P0(15.4, 7), P0(13.8, 7.9), P0(14.6, 10), P0(13, 8.8), P0(12.6, 11), P0(13, 4), P0(13.6, 5.7), P0(15, 4.2), P0(14.4, 6.2)], '#fff2c4'); },
   bot: { ready: h => !ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 26) },
-  cast(h, ctx) { return ctx.held ? null : CHG_cast(h, ctx); }   // (it carries him off: a press made there and then, not a key kept down)
+  cast(h, ctx) { if (ctx.held || MOV.off) return null; MOV.applied = true; return CHG_cast(h, ctx); }   // (it carries him off: a press made there and then, not a key kept down)
 });
 /** the action. st: 'coil', 'run', 'jolt' (he has been stopped), 'up' (out of it) */
 function CHG_cast(h, ctx) {
