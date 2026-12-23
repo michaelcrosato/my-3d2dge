@@ -198,6 +198,12 @@ def('foeActs', 'finished', { rank: 7, noMind: true, noPush: true, noFall: true, 
   wear: { blob: (m, u) => EXE_worn(m, 'blob', u), crawler: (m, u) => EXE_worn(m, 'crawler', u), worm: (m, u) => EXE_worn(m, 'worm', u), eye: (m, u) => EXE_worn(m, 'eye', u) } });
 /** how a beast looks as it is finished: by the finisher that has it (EXE_F), or, on another copy of a shared world, which knows no more than its kind, by the one its kind is made for */
 function EXE_worn(m, body, u) { const F = m.EXE_F || Object.values(REG.finishers).find(q => q.wear && q.wear[body] && (!q.kinds || q.kinds.includes(m.kind))); return F && F.wear && F.wear[body] ? F.wear[body](m, u) : { hurt: 1, squint: true }; }
+/** the steps of an action of two bodies whose hero the party's leash may hold back (86-party.js): go(A, dt) moves it on, leash(dx, dy) goes into his own action (20-hero.js). By as much as he was
+ *  put back so are they, now and for the rest of it: what the action works out goes on as if nobody had held him */
+function EXE_tied(h, all) {
+  const off = [0, 0], by = k => { for (const o of [h, ...all]) { o.x += off[0] * k; o.y += off[1] * k; } };
+  return { leash(dx, dy) { off[0] += dx; off[1] += dy; for (const v of all) { v.x += dx; v.y += dy; } }, go(A, dt) { if (!off[0] && !off[1]) return A.update(dt); by(-1); const on = A.update(dt); by(1); return on; } };
+}
 /** what action A tells the other's figure, its place left out: that is written by the action */
 const EXE_words = s => { delete s.x; delete s.y; delete s.z; return s; };
 /** start an execution ('finish') or a takedown ('silent': from its back) of monster m. how: [which finisher and whether whole (0: chosen here), which way], from another copy
@@ -207,11 +213,11 @@ function exeStart(h, m, kind, how = null) {
   MOV.applied = true; const told = !!how && how[0] > 1 && how[0] >> 1 <= Object.keys(REG.finishers).length, at = EXE_about(h, m, kind, told ? how[1] : undefined), merit = EXE_merit(m); at.whole = told ? !!(how[0] & 1) : merit; const q = EXE_choose(h, m, at, told ? how : null), F = q.F, long = at.whole || !!F.place || !!F.whole, on = {};
   const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, speed: long ? F.speed || 1 : F.quick || 1.2, on }, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
   const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
-  on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
+  const T = EXE_tied(h, x.all); x.go = dt => T.go(A, dt); on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
   h.slotQ = null; h.dodgeQ = 0; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
-  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, tall: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
+  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
-      const going = A.update(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
+      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) { x.flung = true; EXE_kicked(x); }   // (off his foot: the ground's own to fly)
       EXE_told(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
       this.cancel = this.free = this.fresh = true; if (B.indexOf(A.beat) >= cut) { this.moveCancel = undefined; this.fresh = false; } return going;
@@ -265,11 +271,11 @@ function EXE_kicked(x) { const { h, m, A } = x; m.exeBy = null; x.held = null; T
 function EXE_leaves(x) {
   const { A, m, h } = x; if (x.gone) return; x.gone = true; h.inv = Math.max(h.inv, .15);
   if (!x.struck) { A.cancel(); for (const v of x.all) { v.exeBy = null; if (v.act && v.act.name === 'finished') endFoeAct(v, 'let go' /* not words */); if (v.alive) { v.reelT = game.time + .5; v.stunT = Math.max(v.stunT, .4); } } return; }   // (before the blow: he was slain, or taken out of the place)
-  if (!A.done) A.part(); for (const v of x.all) { const a = v === m ? x.held : x.heldToo; if (a && v.act === a) { a.by = null; a.update = dt => { if (v === m && !A.done) A.update(dt); EXE_told(x); if (A.done) EXE_rest(x); return v.alive; }; } }
+  if (!A.done) A.part(); for (const v of x.all) { const a = v === m ? x.held : x.heldToo; if (a && v.act === a) { a.by = null; a.update = dt => { if (v === m && !A.done) x.go(dt); EXE_told(x); if (A.done) EXE_rest(x); return v.alive; }; } }
 }
 /** a corpse of a finisher's, each step (30-monsters-core.js updateCorpses): where the action has it and as it says, until it is down. True while it is this one's to pose */
 function EXE_falls(m, dt) {
-  const x = m.EXE_x, A = x && x.A; if (!A) return false; if (A.parted && m === x.m && !A.done) A.update(dt); m.deadT = Math.min(m.deadT, .1);   // (its time as a corpse begins as it lies)
+  const x = m.EXE_x, A = x && x.A; if (!A) return false; if (A.parted && m === x.m && !A.done) x.go(dt); m.deadT = Math.min(m.deadT, .1);   // (its time as a corpse begins as it lies)
   const s = m === x.m ? A.otherState() : A.andState(); m.rig.update(dt, s); m.lies.paired = s.paired; if (A.done) { m.EXE_x = null; m.z = 0; m.vx = m.vy = m.vz = 0; } return true;
 }
 /** the same as it lies: as it was left */

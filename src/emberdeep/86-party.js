@@ -89,8 +89,8 @@ function PTY_lookAt(x, y, z) { if (SPL.on) { game.viewports[SPL_viewOf(ED.heroes
 /** each hero's place before the step moves him (worldStep) */
 function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
 const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
-/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced) */
-const PTY_rides = h => actPlaced(h.act);
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced), but for one that says it may be held (its leash: a finisher) */
+const PTY_rides = h => actPlaced(h.act) && !h.act.leash;
 /** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
@@ -113,7 +113,7 @@ function PTY_leash(dt) {
           if (fits(cur) && (!long || PTY_open(L0, x, y)) && !M.solidAt(x + Math.sign(g[0]) * h.r, y) && !M.solidAt(x, y + Math.sign(g[1]) * h.r) && !MOV_solidAt(L0, x, y, h.r)) { way = [kx, ky]; break; }
           cur[i] = at[i];
         }
-        [h.x, h.y] = cur[i];
+        [h.x, h.y] = cur[i]; if (h.act && h.act.leash) h.act.leash(h.x - to[i][0], h.y - to[i][1]);   // (whom he has hold of comes with him)
         const s = way && way[0] !== way[1] ? v.p(h.vx, h.vy, 0) : null, g = s ? v.toGround(s[0] * way[0], s[1] * way[1]) : [0, 0]; h.vx = g[0]; h.vy = g[1];   // (the speed that pushed outward goes)
       }
     }

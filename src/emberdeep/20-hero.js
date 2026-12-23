@@ -10,6 +10,7 @@
  *   collide: false  he is held over the void or on a way of his own: no wall and no lip moves him, no portal is opened from it
  *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
  *                   water and a shared world's correction let him be
+ *   leash(dx, dy)   placed as he is, the party's leash holds him all the same (86-party.js: one screen has them all) and says here by how much it has put him back: whom he has hold of comes with him (EXE_tied, 23-executions.js)
  *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
  *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
  *                   even that, only one that knocks him off his feet

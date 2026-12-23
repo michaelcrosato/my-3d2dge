@@ -44,26 +44,26 @@ function THR_told(m, A) { const a = m.act; if (a && a.name === 'grabbed') { a.ri
 const THR_far = h => ED.net === 'host' && !!h.net && !h.bot;
 function THR_grab(h, m) {
   if (ED.net === 'client') netDid('THR_grab' /* not words */, h, h.aim, [NET.idOf(m), netR1(m.x), netR1(m.y)]);
-  MOV.applied = true; const lies = EXE_lies(m), way = m.build !== 'rig' ? 'seize' : lies ? 'pin' : EXE_turned(h, m) ? 'takedown' : 'seize', only = way === 'seize' ? null : way === 'pin' ? 'step' : 'reach', A = EXE_measured(m, () => new E.Action(way, Object.assign({ body: h, other: m, speed: 1.1 }, lies ? { lie: lies } : null, EXE_lump(m)))), said = HND_said(h);
+  MOV.applied = true; const lies = EXE_lies(m), way = m.build !== 'rig' ? 'seize' : lies ? 'pin' : EXE_turned(h, m) ? 'takedown' : 'seize', only = way === 'seize' ? null : way === 'pin' ? 'step' : 'reach', A = EXE_measured(m, () => new E.Action(way, Object.assign({ body: h, other: m, speed: 1.1 }, lies ? { lie: lies } : null, EXE_lump(m)))), said = HND_said(h), T = EXE_tied(h, [m]);
   if (A.rigState().air) { sfxAt('hnd_whoosh', h, { vol: .4, pitch: 1.6 }); P.dust(h.x, h.y, 0, 5, { speed: 40 }); }
-  const act = tapOrHold(h, { beat: { secs: A.beats[0][1] / 1.1 + (only ? 0 : .05), face: A.facing, rig: A.rigState(), update(dt, k, act2) { if (!only || A.beat === only) A.update(dt); act2.rig = A.rigState(); act2.z = h.z; act2.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A); if (A.beat === 'strike' && !act2.took) { act2.took = true; sfxAt('hnd_grip', h, { vol: .9 }); m.flash = .05; } return m.alive; } },
-    say: said, tap: () => { if (!THR_far(h)) exeStart(h, m, 'finish'); }, hold: () => THR_lift(h, m), stop: () => letGoFoe(m, { stun: .3 }), act: { name: 'THR_grab' /* not words */, holds: m, placed: true, frail: false, interrupt: false, unsaid: true, z: h.z } });
+  const act = tapOrHold(h, { beat: { secs: A.beats[0][1] / 1.1 + (only ? 0 : .05), face: A.facing, rig: A.rigState(), update(dt, k, act2) { if (!only || A.beat === only) T.go(A, dt); act2.rig = A.rigState(); act2.z = h.z; act2.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A); if (A.beat === 'strike' && !act2.took) { act2.took = true; sfxAt('hnd_grip', h, { vol: .9 }); m.flash = .05; } return m.alive; } },
+    say: said, tap: () => { if (!THR_far(h)) exeStart(h, m, 'finish'); }, hold: () => THR_lift(h, m), stop: () => letGoFoe(m, { stun: .3 }), act: { name: 'THR_grab' /* not words */, holds: m, placed: true, leash: T.leash, frail: false, interrupt: false, unsaid: true, z: h.z } });
   if (!holdFoe(m, h, { act: 'grabbed', lies, rig: {} })) { endAction(h); exeStart(h, m, 'finish'); return null; }
   m.reelT = Math.max(m.reelT || 0, game.time + 1); THR_told(m, A); return act;   // (it reels on for as long as he has it)
 }
 /** foe m, whom he has by the collar, goes up over his head; he walks with it, and lets fly */
 function THR_lift(h, m) {
-  const heavy = (m.mass || 1) > THR.light, lump = EXE_lump(m); let A = EXE_measured(m, () => new E.Action('heave', Object.assign({ body: h, other: m, speed: heavy ? 1.1 : 1.35 }, lump))), go = false, out = false, tug = .35, grip = TUNE.foeGrip, up = 0;
+  const heavy = (m.mass || 1) > THR.light, lump = EXE_lump(m); let A = EXE_measured(m, () => new E.Action('heave', Object.assign({ body: h, other: m, speed: heavy ? 1.1 : 1.35 }, lump))), T = EXE_tied(h, [m]), go = false, out = false, tug = .35, grip = TUNE.foeGrip, up = 0;
   sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1, vol: .8 });
   const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
-  return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: 'heave' /* not words */, slots: true, placed: true, cancel: true, moveK: 0, face: A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: A.rigState(),
+  return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: 'heave' /* not words */, slots: true, placed: true, cancel: true, moveK: 0, face: A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
     aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out ? null : [line, verb, null]; },
     takes(hit, amt) { if (this.part === 'hurl' || !m.alive || !(hit.tags || []).includes('proj')) return amt; dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 })); P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0; },   // (the one he holds up has it in his stead)
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
       if (THR_far(h) ? this.told || (up = useDown(h) ? 0 : up + dt) > .5 : !useDown(h) || h.slotQ) { go = true; h.slotQ = null; }   // (a hero from another copy: that copy says when and where, THR_hurl below; the key alone where its word is lost)
       if (this.part === 'heave') {
-        A.update(dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A);
+        T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A);
         if (A.beat === 'recover' || A.done) { this.part = 'up'; this.placed = false; this.z = 0; this.face = null; this.moveK = TUNE.foeCarry * (heavy ? .7 : 1); foeAct(m, { name: 'aloft', by: h, u: 1 }); this.rig = THR_hands(h, m); }
         return true;
       }
@@ -72,10 +72,10 @@ function THR_lift(h, m) {
         grip -= dt; this.grip = clamp(grip / TUNE.foeGrip, 0, 1); rumbleGrip(h, this.grip); this.rig = THR_hands(h, m); if ((tug -= dt) <= 0) { tug = .35 + .5 * this.grip; sfxAt('hnd_struggle', m, { vol: .55 }); if (m.rig) m.rig.kick(2.5); else if (m.blob) m.blob.kick(4); }
         if (grip <= 0) { const a = h.facing + Math.PI; sfxAt('hnd_slip', m); letGoFoe(m, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 90, stun: .25, why: 'force' /* not words */ }); m.reelT = 0; return false; }   // (it has torn itself free)
         if (!go) return true;
-        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump))); foeAct(m, { name: 'grabbed', by: h, rig: {} });
+        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump))); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {} });
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
-      A.update(dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
+      T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
       if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; } }
       return !A.done;
     },
@@ -183,25 +183,27 @@ const THR_stands = f => f.alive && !f.dead && !f.act && !(f.z > .5) && f.dodgeT 
 /** any button of his own, but for the stick */
 const THR_presses = f => { const I = heroInput(f); if (f.slotQ || f.dodgeQ > 0) { f.slotQ = null; f.dodgeQ = 0; return true; } return ['dodge' /* not words */, 'interact', 'potion' /* not words */, ...SLOT_ACTS].some(a => I.pressed(a)); };
 function THR_friend(h, f) {
-  if (!THR_stands(f) || PTY.vs || ED.net) return; MOV.applied = true; let A = new E.Action('heave', { body: h, other: f, speed: 1.15 }), go = false, out = false;
+  if (!THR_stands(f) || PTY.vs || ED.net) return; MOV.applied = true; let A = new E.Action('heave', { body: h, other: f, speed: 1.15 }), T = EXE_tied(h, [f]), go = false, out = false;
   const borne = startAction(f, { name: 'THR_borne' /* not words */, placed: true, tall: true, cancel: false, interrupt: false, moveK: 0, z: f.z, face: f.facing, rig: { hurt: false }, off: false, update() { h.THR_f = f; if (THR_presses(f)) this.off = true; return !this.off && !!h.act && h.act.holds === f; }, end() { if (out) return; THR_down(h, f); } }), words = s => { const q = EXE_words(s); borne.rig = Object.assign(q, { expr: 'smile' }); borne.z = f.z; borne.face = f.facing; };
   sfxAt('hnd_heave', h, { vol: .8 });
-  startAction(h, { name: 'THR_friend' /* not words */, holds: f, part: 'heave' /* not words */, slots: true, placed: true, cancel: true, moveK: 0, face: A.facing, z: 0, unsaid: true, to: null, rig: A.rigState(), aims() { return this.to || THR_land(h, f); }, use: () => [TX('hurl.friend.go', { name: seatName(f) }), TX('hurl.verb'), null],
+  startAction(h, { name: 'THR_friend' /* not words */, holds: f, part: 'heave' /* not words */, slots: true, placed: true, cancel: true, moveK: 0, face: A.facing, z: 0, unsaid: true, to: null, rig: A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); }, aims() { return this.to || THR_land(h, f); }, use: () => [TX('hurl.friend.go', { name: seatName(f) }), TX('hurl.verb'), null],
     update(dt) {
       if (!out && f.act !== borne) return false; if (!useDown(h) || h.slotQ) { go = true; h.slotQ = null; }
-      if (this.part === 'heave') { A.update(dt); this.rig = A.rigState(); this.face = h.facing; words(A.otherState()); if (A.beat !== 'recover' && !A.done) return true; this.part = 'up'; this.placed = false; this.face = null; this.moveK = TUNE.foeCarry; }
+      if (this.part === 'heave') { T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; words(A.otherState()); if (A.beat !== 'recover' && !A.done) return true; this.part = 'up'; this.placed = false; this.face = null; this.moveK = TUNE.foeCarry; }
       if (this.part === 'up') {
         const q = h.rig instanceof E.Humanoid ? E.aloft(h, f, { facing: h.facing }) : null, p = q ? [q.x, q.y, q.z, q.facing] : foeInHands(f, h, { u: 1 }); [f.x, f.y, f.z] = p; f.facing = p[3]; f.vx = f.vy = 0; words({ borne: 'over', down: 1 }); this.rig = q ? Object.assign({ expr: 'smile' }, q.his) : { hold: [.5, (h.head || 26) + 4, 5, 8] };
-        if (h.potionT > 0) return false; if (!go) return true; this.part = 'hurl'; this.to = THR_land(h, f); this.placed = true; this.moveK = 0; A = new E.Action('hurl', { body: h, other: f, at: { x: this.to[0], y: this.to[1] }, speed: 1.3 }); sfxAt('hnd_heave', h, { pitch: 1.15 });
+        if (h.potionT > 0) return false; if (!go) return true; this.part = 'hurl'; this.to = THR_land(h, f); this.placed = true; this.moveK = 0; A = new E.Action('hurl', { body: h, other: f, at: { x: this.to[0], y: this.to[1] }, speed: 1.3 }); T = EXE_tied(h, [f]); sfxAt('hnd_heave', h, { pitch: 1.15 });
       }
-      A.update(dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
+      T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
     },
     end() { if (!out && f.act === borne) endAction(f); } });
 }
+/** would one screen hold them all with friend f at (x, y) (86-party.js) */
+const THR_onScreen = (f, x, y) => { if (PTY.view !== 'same') return true; const b = PTY_box(ED.heroes.filter(q => q !== f && !q.dead).map(q => [q.x, q.y]).concat([[x, y]])), R = PTY_room(); return b[0] <= R[0] && b[1] <= R[1]; };
 /** he is let down beside whoever held him */
-function THR_down(h, f) { f.z = 0; f.vx = f.vy = f.vz = 0; const a = h.facing || 0, L0 = ED.L; for (const da of [0, .8, -.8, 1.6, -1.6, Math.PI]) { const x = h.x + Math.cos(a + da) * 12, y = h.y + Math.sin(a + da) * 12; if (!L0 || botWalkable(L0, x, y)) { f.x = x; f.y = y; break; } } f.inv = Math.max(f.inv, .3); f.rig.kick(-3); }
-/** where h would throw friend f: as a foe, but always onto open floor */
-function THR_land(h, f) { const t = THR_aim(h, f), d = Math.hypot(t[0] - h.x, t[1] - h.y), c = (t[0] - h.x) / (d || 1), s = (t[1] - h.y) / (d || 1); for (let q = d; q > 14; q -= 4) if (EXE_open(ED.L, h.x + c * q, h.y + s * q, 5)) return [h.x + c * q, h.y + s * q]; return [h.x, h.y]; }
+function THR_down(h, f) { f.z = 0; f.vx = f.vy = f.vz = 0; const a = h.facing || 0, L0 = ED.L; for (const da of [0, .8, -.8, 1.6, -1.6, Math.PI]) { const x = h.x + Math.cos(a + da) * 12, y = h.y + Math.sin(a + da) * 12; if (!L0 || (botWalkable(L0, x, y) && THR_onScreen(f, x, y))) { f.x = x; f.y = y; break; } } f.inv = Math.max(f.inv, .3); f.rig.kick(-3); }
+/** where h would throw friend f: as a foe, but always onto open floor, and where one screen holds them all still */
+function THR_land(h, f) { const t = THR_aim(h, f), d = Math.hypot(t[0] - h.x, t[1] - h.y), c = (t[0] - h.x) / (d || 1), s = (t[1] - h.y) / (d || 1); for (let q = d; q > 14; q -= 4) if (EXE_open(ED.L, h.x + c * q, h.y + s * q, 5) && THR_onScreen(f, h.x + c * q, h.y + s * q)) return [h.x + c * q, h.y + s * q]; return [h.x, h.y]; }
 /** friend f on his way to (to): over in an arc, his blade out, and down with a crash (MKB_padLand: a launch pad's own) */
 function THR_away(h, f, to) {
   const x0 = f.x, y0 = f.y, z0 = Math.max(f.z, 10), d = Math.hypot(to[0] - x0, to[1] - y0), T = clamp(d / 190, .42, .75), H = 18 + d * .16, ang = Math.atan2(to[1] - y0, to[0] - x0); sfxAt('hnd_whoosh', f, { vol: .9 }); BUS.emit('friendThrown' /* not words */, { h, f });
