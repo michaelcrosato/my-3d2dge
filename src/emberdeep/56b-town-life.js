@@ -15,12 +15,13 @@
  *    goes his way. A panel of his own (his bag, a skill to choose, the pause) or a chat with one of them only holds it (C.held): it comes once in a game, and goes on as that shuts; a shopkeeper's ends it.
  *    The shopkeepers among them serve him where they stand, and at their shops too for as long as they are away from them (n.post: 90-scenes.js townUse); as he makes for one its keeper runs home and is there with him
  * 7. TWO WHO MEET  Pip and Ilsa, now and then: a high five
- * All of it hangs on one thing of the town's, TWL_life, stepped with the world (never behind a panel), and on a townsperson's busy (56-town.js: a function that has him for as long as it stays there). Off with the moves (?moves=off).
+ * All of it hangs on one thing of the town's, TWL_life, stepped with the world, and behind a panel as the town's people are (there it holds, or ends), and on a townsperson's busy (56-town.js: a function that has him for as long as it
+ * stays there). Two who do something together (E.together) are the town's to step to the end: TWL.pairs. Off with the moves (?moves=off).
  * Private names start with TWL_. Its words are lines (56b-town-life.lines.json: home.*).
  * ============================================================================= */
 /** sees: from how far a feeling is answered; party, deep: how long a homecoming lasts, the whole town's and a small one; five: how long Pip holds up his hand to one, and to each of a party; makes: how much nearer to a shop than where they were glad of
- *  him he is once he makes for it; race: the fastest its keeper goes to be there with him; sign: how long the wheel's sign has the place over his head before the notices come to it */
-const TWL_K = { sees: 130, party: 15, deep: 8.6, five: [7, 3.5], makes: 40, race: 122, sign: 4.8 };
+ *  him he is once he makes for it; race: the fastest its keeper goes to be there with him */
+const TWL_K = { sees: 130, party: 15, deep: 8.6, five: [7, 3.5], makes: 40, race: 122 };
 const TWL_on = L0 => !!(L0 && L0.emberhold && L0.TWL && !MOV.off);
 const TWL_npc = id => (ED.L.npcs || []).find(n => n.id === id) || null;
 const TWL_say = (n, v, o) => TOWN.kit.tsfx(v, n.x, n.y, o);
@@ -121,7 +122,7 @@ function TWL_joins(C, n, fn, wait = 0, out = null) {
   n.busy = (n, dt, rs) => {
     const h = nearestHero(n.x, n.y) || C.h, d = Math.hypot(h.x - n.x, h.y - n.y), served = ED.L.serving === n, to = n.post ? TWL_makes(C, n) : null, looks = p => { rs.expr = 'smile'; rs.lookAt = { x: p.x, y: p.y, z: p.head || 26 }; }, arms = () => K.setIK(n, n.S.talkIK ? n.S.talkIK(n) : null, dt);
     if (n.talking && !served) { if (!chat) { chat = true; K.hush(n, true); } K.talks(n, dt, rs, UI_hero()); return; } if (chat) { chat = false; K.hush(n); }
-    if (!back && (!C.on || served || to || TWL_wanted(n, C))) { back = true; n.TWL_crowd = false; n.offers = null; n.grounded = false; K.hush(n); if (!way) { n.k = n.S.again === undefined ? n.k : n.S.again; if (n.S.again !== undefined) n.sT = undefined; TWL_free(n); return; } }
+    if (!back && (!C.on || served || to || TWL_wanted(n, C))) { back = true; n.TWL_crowd = false; n.offers = null; n.grounded = false; K.hush(n); if (!way) { if (n.S.again) { n.k = n.S.again; n.sT = undefined; } TWL_free(n); return; } }
     t += dt; n.vx = n.vy = 0; if (n.S.hover) rs.z = n.z; if (!back) { looks(TWL_whom(C, n)); if (t < 0) arms(); else fn(n, dt, rs, t); return; }
     lag = d < R - 4 ? 1.2 : lag - dt; if (served ? d < R + 8 : !to && lag > 0) { TWL_faces(n, h, dt); looks(h); arms(); return; }   // (a customer has come to him where he is: he is there for him, and a moment after he has gone; never for longer out of his reach)
     arms(); const end = to ? n.post(to) : n.home; if (TWL_walks(n, way, end, to ? TWL_race(n, way, end, to) : out[1], dt)) { n.items = n.S.items ? n.S.items() : n.items; n.k = n.S.again || 0; n.sT = undefined; TWL_free(n); }
@@ -269,18 +270,20 @@ const TWL_over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0
 /** where each of them waits: at his own place on the ring (TWL_OUT), or no further from it than it takes to be seen: clear of every hero, of who has his place already, of the stone, the title, the place's name, the small map, a party's plates and a thumb's buttons, in the picture, and never so near to
  *  a hero that his prompt is up over what that hero is met with. { id: [x, y] } */
 function TWL_ring(C, title) {
-  const L0 = ED.L, v = game.view, F = UI.frame, o = game.cam.offset || [0, 0], O = v.p(0, 0, 0), R = v.screenDirToGround(1, 0), l = Math.hypot(R[0], R[1]) || 1, kr = Math.abs(v.p(R[0] / l, R[1] / l, 0)[0] - O[0]), kz = (O[1] - v.p(0, 0, 1)[1]) * MOV_tall(v), W = game.W, bottom = game.H - F.b - 34, M = HUD_map(W - F.l - F.r);
-  const heroes = [...C.stood], feet = heroes.map(([, p]) => v.p(p.x, p.y, 0)), mids = i => (Math.min(...feet.map(p => p[i])) + Math.max(...feet.map(p => p[i]))) / 2, f = heroes.length > 1 && !SPL.on ? [mids(0), mids(1) - 8] : v.p(C.at.x + R[0] / l * 16 * TUNE.camLead, C.at.y + R[1] / l * 16 * TUNE.camLead, 8);
-  const on = (x, y) => { const p = v.p(x, y, 0); return [W / 2 + o[0] + p[0] - f[0], game.H / 2 + o[1] + p[1] - f[1]]; };   // (on the screen, as the camera has it once they stand there: lookAfter, or a party's frame)
-  const body = (x, y, tall, wide) => { const [a, b] = on(x, y); return [a - wide * kr, b - tall * kz, a + wide * kr, b + 2]; }, taken = heroes.map(([h, p]) => [body(p.x, p.y, (h.head || 26) + 9, h.rig instanceof E.Humanoid ? 9 : 15), 1.6]).concat([[body(L0.waystone.x, L0.waystone.y, 62, 8), .7]]); if (title) taken.push([title, 1.5]); if (M[2]) taken.push([[F.l + M[0], F.t + M[1], F.l + M[0] + M[2], F.t + M[1] + M[3]], 1.5]); if (F.actT > 0) taken.push([[F.actL, F.actT, F.actR, game.H], 1.5]); taken.push([[F.l, F.t, F.l + 14 + (UI.hudLeftW || 80), F.t + 24 + 2 * UI_up()], 1.5]); if (ED.heroes.length > 1 && !SPL.on) taken.push([[F.l, F.t + PTY_platesTop({ H: game.H - F.t - F.b }), F.l + PTY_right() + 2, game.H], 1.5]);
-  const out = {}; for (const [id, sx, sy] of TWL_OUT) {
-    const n = TWL_npc(id); if (!n) continue; const tall = 34 * (n.rig.o.size || 1) + (n.S.hover ? 9 : 0), near = (n.S.talkR || 26) + 6; let best = null, bs = 1e9;
+  const L0 = ED.L, v = game.view, V0 = SPL.on && game.viewports ? game.viewports[SPL_viewOf(C.h)] : null, W = V0 ? V0.w : game.W, high = V0 ? V0.h : game.H, o = V0 ? [0, 0] : game.cam.offset || [0, 0];   // (V0: on a split screen his own view, whose camera is his alone)
+  const R = TWL_px(1, 0), D = TWL_px(0, 1), kr = 1 / (Math.hypot(R[0], R[1]) || 1), kz = (v.p(0, 0, 0)[1] - v.p(0, 0, 1)[1]) * MOV_tall(v), heroes = [...C.stood], feet = heroes.map(([, p]) => v.p(p.x, p.y, 0)), mids = i => (Math.min(...feet.map(p => p[i])) + Math.max(...feet.map(p => p[i]))) / 2;   // (kr, kz: the pixels a unit is, across and up)
+  const lead = 16 * TUNE.camLead * kr, f = heroes.length > 1 && !V0 ? [mids(0), mids(1) - 8] : v.p(C.at.x + R[0] * lead, C.at.y + R[1] * lead, 8), body = (x, y, tall, wide) => { const p = v.p(x, y, 0), a = W / 2 + o[0] + p[0] - f[0], b = high / 2 + o[1] + p[1] - f[1]; return [a - wide * kr, b - tall * kz, a + wide * kr, b + 2]; };   // (on the screen, as the camera has it once they stand there: lookAfter, or a party's frame)
+  const taken = heroes.map(([h, p]) => [body(p.x, p.y, (h.head || 26) + 9, h.rig instanceof E.Humanoid ? 9 : 15), 1.6]); taken.push([body(L0.waystone.x, L0.waystone.y, 62, 8), .7]);
+  if (!V0) { const F = UI.frame, M = HUD_map(W - F.l - F.r), box = (x, y, w, h) => taken.push([[F.l + x, F.t + y, F.l + x + w, F.t + y + h], 1.5]); if (title) taken.push([title, 1.5]); if (M[2]) box(...M); box(0, 0, 14 + (UI.hudLeftW || 80), 24 + 2 * UI_up()); if (F.actT > 0) taken.push([[F.actL, F.actT, F.actR, high], 1.5]); if (heroes.length > 1) box(0, PTY_platesTop({ H: high - F.t - F.b }), PTY_right() + 2, high); }
+  const sees = [5, 3, W - 5, high - (V0 ? 20 : UI.frame.b + 34)], out = {};
+  for (const [id, sx, sy] of TWL_OUT) {
+    const n = TWL_npc(id); if (!n) continue; const size = n.rig.o.size || 1, tall = 34 * size + (n.S.hover ? 9 : 0), near = (n.S.talkR || 26) + 6, at = (px0, py0) => [C.mid.x + R[0] * px0 + D[0] * py0, C.mid.y + R[1] * px0 + D[1] * py0]; let best = null, bs = 1e9;
     for (let j = 0; j <= 28; j++) for (let i = 0; i <= 40; i++) {   // (outward from his own place, eight pixels at a time)
-      const dx = 8 * (i & 1 ? (i + 1) >> 1 : -(i >> 1)), dy = 8 * (j & 1 ? (j + 1) >> 1 : -(j >> 1)), far = .8 * Math.hypot(dx, dy); if (far >= bs) continue; const [gx, gy] = TWL_px(sx + dx, sy + dy), x = C.mid.x + gx, y = C.mid.y + gy; if (heroes.some(([, p]) => Math.hypot(p.x - x, p.y - y) < near)) continue;
-      const b = body(x, y, tall, 9 * (n.rig.o.size || 1)), all = (b[2] - b[0]) * (b[3] - b[1]); let cost = far + 3 * (all - TWL_over(b, [5, 3, W - 5, bottom])) / 10; for (const [q, w] of taken) { cost += TWL_over(b, q) * w / 4; if (cost >= bs) break; }
+      const dx = 8 * (i & 1 ? (i + 1) >> 1 : -(i >> 1)), dy = 8 * (j & 1 ? (j + 1) >> 1 : -(j >> 1)), far = .8 * Math.hypot(dx, dy); if (far >= bs) continue; const [x, y] = at(sx + dx, sy + dy); if (heroes.some(([, p]) => Math.hypot(p.x - x, p.y - y) < near)) continue;
+      const b = body(x, y, tall, 9 * size); let cost = far + .3 * ((b[2] - b[0]) * (b[3] - b[1]) - TWL_over(b, sees)); for (const [q, w] of taken) if (cost < bs) cost += TWL_over(b, q) * w / 4;
       if (cost >= bs || !L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 6)) continue; bs = cost; best = [x, y, b];
     }
-    if (!best) { const [gx, gy] = TWL_px(sx, sy), k = Math.max(1, near / (Math.hypot(gx, gy) || 1)); best = [C.mid.x + gx * k, C.mid.y + gy * k, body(C.mid.x + gx * k, C.mid.y + gy * k, tall, 9)]; } taken.push([best[2], 1]); out[id] = [best[0], best[1]];
+    if (!best) { const p = at(sx, sy); best = [p[0], p[1], body(p[0], p[1], tall, 9 * size)]; } taken.push([best[2], 1]); out[id] = [best[0], best[1]];
   }
   return out;
 }
@@ -294,6 +297,7 @@ function TWL_homeStep(L0, C, dt) {
 }
 /** how far to the side of C0 a picture up over it, H high to either side of its middle, stands whole: side, or as much nearer as keeps it off the small map and in the picture */
 function TWL_unhidden(C0, u, v, up, H, side) {
+  if (SPL.on) return side * .7;
   const F = UI.frame, M = HUD_map(game.W - F.l - F.r), at = q => game.r.w(C0.x + u[0] * q + v[0] * up, C0.y + u[1] * q + v[1] * up, v[2] * up), [a, b] = at(side), k = Math.abs(at(side + 40)[0] - a) / 40 || 1, h = H * k + 3, low = M[2] && b - h < F.t + M[1] + M[3], right = low ? F.l + M[0] - 3 : game.W - F.r - 3;
   return side + (Math.min(0, right - h - a) + Math.max(0, F.l + 3 + h - a)) / k;
 }
@@ -313,7 +317,7 @@ function TWL_step(L0, dt) {
   for (let i = W.pairs.length - 1; i >= 0; i--) if (!W.pairs[i].update(dt)) W.pairs.splice(i, 1); TWL_stepsOut(W, dt);
   if (C) C.held = !!(shut && C.on && C.big && !(L0.serving && L0.serving.S.service !== 'waystone'));   // (the whole town's welcome waits behind whatever he opens over it that is no shop)
   if (shut) { for (const h of ED.heroes) if (h.act && h.act.name === 'TWL_five') endAction(h); if (C && C.held) return; if (C && C.on) { C.on = false; TOWN.kit.glad(0); } if (W.tune) TWL_hushed(L0); return; }
-  if (C && C.tells) { if (ED.heroes.some(feelCalls)) C.signT = (C.signT || 0) + dt; if (!C.on || (C.t > 4.5 && Math.hypot(C.h.x - C.at.x, C.h.y - C.at.y) > 46) || (C.t > 9 && (C.signT > TWL_K.sign || ED.heroes.every(FLS_knows)))) { C.tells(); C.tells = null; } }   // (what a newcomer is told: 90-scenes.js; the sign over his head has its say first, for both speak of the same key)
+  if (C && C.tells && (!C.on || (C.t > 4.5 && Math.hypot(C.h.x - C.at.x, C.h.y - C.at.y) > 46))) { C.tells(); C.tells = null; }   // (what a newcomer is told, 90-scenes.js: as he goes his way, or once the welcome is over: not over their faces, nor over the sign on his head, which speaks of the same key)
   for (const s of W.seats) { if (s.by && !(s.by.act && s.by.act.seated === s) && !(s.by.act && s.by.act.name === 'TWL_sits')) s.by = null; s.use.r = TWL_taken(L0, s) ? 0 : 15; if (s.solid && !s.solid.solid && !s.by && !ED.heroes.some(h => Math.hypot(h.x - s.solid.x, h.y - s.solid.y) < s.solid.r + h.r)) s.solid.solid = !W.seats.some(q => q.solid === s.solid && q.by); }
   const dancer = ED.heroes.find(TWL_dancing); for (const h of ED.heroes) if (h.act && h.act.feels && !h.act.seated) { h.act.slots = !!(C && C.on && TWL_dancing(h)); h.act.free = !h.act.slots; }   // (on the floor his presses are stamps: 20-hero.js, slots)
  

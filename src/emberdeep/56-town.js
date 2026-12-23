@@ -1203,7 +1203,7 @@ function serenInk(n, dt) {
 function serenPicture(D, r) {
   if (!D) return; const secs = D.secs || DRAW.secs, u = drawnTo(D), a = 1 - clamp((D.t - secs - (D.stands || DRAW.stands)) / (D.goes || DRAW.goes), 0, 1), rise = (1 - a) * (D.h ? -9 : 5), N = Math.max(2, Math.ceil(u * 36)); if (a <= 0 || !r.visible(D.at[0], D.at[1], D.at[2], 60, 60, 60)) return;
   r.queue(D.at[0], D.at[1], 0, g => { px.glow(g, 1); const w = r.view.scale > 1.7 || D.h ? 2 : 1; for (const [dx, c, k] of [[D.h ? 2 : 1, D.c ? E.shade(D.c, -.35) : '#7a48e0', .75], [0, D.c ? E.shade(D.c, .45) : '#f6ecff', 1]]) { let was = null; px.blend(g, a * k, 'normal', () => { for (let i = 0; i <= N; i++) { const q = glyphAt(D.id, u * i / N); if (!q) { was = null; continue; } const p = drawnAt(D, q), s = r.w(p[0], p[1], p[2] + rise); if (was) px.line(g, was[0] + dx, was[1] + dx, s[0] + dx, s[1] + dx, c, w); was = s; } }); if (!dx && was && u < 1) px.disc(g, was[0], was[1], Math.max(1, 1.2 * r.view.scale), '#ffffff'); } }, { emissive: true, bias: 3 });
-  L.add(D.at[0], D.at[1], D.h ? 26 : D.at[2], D.h ? 90 : 40, .5 * a * u, { color: D.c || '#c090ff' });
+  L.add(D.at[0], D.at[1], D.h ? 26 : D.at[2], D.h ? 58 : 40, (D.h ? .7 : .5) * a * u, { color: D.c || '#c090ff' });
 }
 /** a spark of a picture that comes down */
 const drawnFalls = D => { const q = glyphAt(D.id, Math.random()); if (q) { const p = drawnAt(D, q); P.add({ kind: 'spark', x: p[0], y: p[1], z: p[2], vx: (Math.random() - .5) * 16, vy: (Math.random() - .5) * 16, vz: 6, g: 60, drag: 1.4, max: .9 + Math.random() * .7, color: D.c, hot: '#ffffff' }); } };
@@ -1776,7 +1776,7 @@ function lampThing(x, y) {
         const [cx, cy] = r.w(x, y, 47.5); px.poly(g, [[cx - 3.6 * s, cy + 1.2 * s], [cx + 3.6 * s, cy + 1.2 * s], [cx, cy - 2 * s]], '#3a3a4a'); px.line(g, cx - 3.6 * s, cy + 1.2 * s, cx, cy - 2 * s, '#5a5a6a'); px.dot(g, cx, cy - 2.6 * s, '#5a5a6a');
         for (let i = 0; i < 2; i++) { const a = t * (2.3 + i) + i * 3, q = W3(r, [x + Math.cos(a) * 6, y + Math.sin(a) * 6, 44 + Math.sin(a * 1.7) * 4]); px.dot(g, q[0], q[1], '#e8e0d0'); }
       });
-      glowAt(r, x, y, 44, 12 + 5 * TWN.glad, 1.3 + .5 * TWN.glad, '#ffe0a0'); L.add(x, y, 30, 74 + 22 * TWN.glad, (1 + .35 * TWN.glad) * fl, { color: '#ffc070' });   // (glad: somebody has come home, 56b-town-life.js)
+      glowAt(r, x, y, 44, 12 + 5 * TWN.glad, 1.3 + .5 * TWN.glad, '#ffe0a0'); L.add(x, y, 30, 74 + 8 * TWN.glad, (1 + .55 * TWN.glad) * fl, { color: '#ffc070' });   // (glad: somebody has come home, 56b-town-life.js; brighter more than wider, for a light costs by its area)
     } };
 }
 /** a lantern on an iron bracket out of a wall face (or hung from a post: f = null) */

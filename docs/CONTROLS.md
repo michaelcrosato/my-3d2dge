@@ -128,7 +128,8 @@ body's state and the world in front of it. Both are an option a game takes: ever
   gestures (a wave, a cheer, a dance; `src/emberdeep/89-feelings.js`) is on **the use button held with nothing to use**. A press made
   for something never opens it: only a fresh one, with no prompt over him nor just before, standing still, out of a fight, for
   .3 s; so it costs no other press of that button its time. The mouse or the right stick says which, or, for half a keyboard,
-  the way he walks; rested on, the picture at its foot turns it to its other page. By touch, where the use button shows only
+  the way he walks: his legs stand still for it, and that push is the wheel's till it is let go. Rested on, the picture at its
+  foot turns it to its other page. By touch, where the use button shows only
   while there is something to use, the bar's EMOTE has its place and opens the wheel for a tap. A blow, a roll, a skill
   is as fast under it, and under any gesture picked on it, as without.
 
