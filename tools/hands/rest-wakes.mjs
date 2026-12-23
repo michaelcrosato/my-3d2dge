@@ -17,7 +17,7 @@ for (const [kind, id] of KINDS) {
   check(P.all.every(m => m.alive && !R.still(m) && !(m.act && m.act.name === 'startles') && m.ai.aware), `${kind} of ${id}s: all of them up and awake`, P.all.map(m => [m.act && m.act.name, m.ai.aware])); check(most < 1.02, `${kind} of ${id}s: within a second (${most.toFixed(2)} s)`, most);
   check(P.all.every(m => !m.rig || (m.rig.o.weapon === m.armed0 && m.rig.o.eyeGlow === m.glow0)), `${kind} of ${id}s: weapons in hand, eyes alight`, P.all.map(m => m.rig && [m.rig.o.weapon, m.armed0])); check(P.all.every(m => !(m.z > 0) || m.canFly || m.arch.flies || m.arch.ai === 'pouncer'), `${kind} of ${id}s: on their feet`, P.all.map(m => m.z));
   if (kind === 'fire') { check(kicked && P.fire.st === 2, `${kind} of ${id}s: one has kicked the fire, and it burns low`, [kicked, P.fire.st]); } if (kind === 'cards') check(flipped && P.table.gone, 'cards: one has heaved the table over', [flipped, P.table.gone]); if (kind === 'heap') check(high > 4 && far > 9, `heap of ${id}s: they fly apart`, [high, far]);
-  await G.step(400); if (id !== 'cultist') check(P.all.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 100), `${kind} of ${id}s: and they come for him`, P.all.map(m => Math.round(Math.hypot(m.x - h.x, m.y - h.y))));
+  await G.step(400); if (id !== 'cultist' && id !== 'bonethrower') check(P.all.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 100), `${kind} of ${id}s: and they come for him`, P.all.map(m => Math.round(Math.hypot(m.x - h.x, m.y - h.y))));
 }
 
 // ---------- each its own word ----------

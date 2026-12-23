@@ -223,6 +223,7 @@ holds no key in both and none doing two things in play):
 | skills 1 and 2 | F, G | `.` or Num 1, `/` or Num 2 |
 | skills 3 to 6 | 1 2 3 4 | `,` L `;` `'` or Num 3 to 6 |
 | dodge, potion, use, portal | Space or Shift, Q, E, T | right Shift or Num 0, K or Num 7, Enter, J or Num 8 |
+| walk softly, on and off | R | N |
 | bag, skills, passives, map, labels | B or C, **X**, **Y**, Tab, Z or Alt | P or Num 9, O, I, U or Num `.`, M |
 | menu; choose, back | Esc; Space or F, Esc or G | Backspace; Enter or `.`, Backspace or `/` |
 | in a panel: the second action, tabs, totals, centre, zoom | V; Tab; Tab; R; E Q | Delete or `,`; `[` `]`; U; J or Home; `=` `-` |

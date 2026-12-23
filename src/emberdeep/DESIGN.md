@@ -43,6 +43,7 @@ The **core** files are:
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
+33a-at-rest.js      packs that are not waiting for him: where they rest and how, what they hear and see, how they start up, taken without a sound; a Warden's bell and body (Hands: packs at rest)
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
@@ -97,7 +98,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `town.harrow.title`, `town.harrow.line_1` (its talk), `town.harrow.hi_1`, `town.harrow.bye_1`; `element.fire.name`, `status.burn.name`, `stat.life.name`, `song.town.name`.
   - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats;
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
-    `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
+    `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `33a-at-rest` rest; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
     `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
@@ -210,14 +211,15 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `rests startles called` (33a-at-rest.js); `stagger launched_up blow own act` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
-| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
+| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js); `rest`, the last of its lot (33a-at-rest.js) |
+| `rests` (how one of a pack rests), `camps` (how a pack of them does) | 33a-at-rest.js (Hands: packs at rest) | `tells hears drinks plays bets gnaws sleeps dozes slumps warms looks prays watch puddles hangs`; `fire beds cards wall heap vigil roost` |
 | `themes` | 50-levels-core.js | see the PLAN below |
 | `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
@@ -289,7 +291,7 @@ Mechanics, themes, archetypes, affixes, patterns and powers must therefore work 
 
 What a part puts into a depth for hands to find (a chest, a crank, a lantern, a cart, a bridge that falls, somebody lost) goes through `17-hands.js`; its header is the manual, and `tools/hands/sample.js` a whole small part to copy.
 
-- **Placing:** `def('placers', id, { place(L, R), start(L, back), dressed, proving, vs })`.
+- **Placing:** `def('placers', id, { place(L, R), start(L, back), dressed, last, proving, vs })`.
   `place` runs once as the depth is built, from a random stream of its own, and only where `mayPlace(id)` lets it: not with the moves off, in a race's round, nor in a clip or a moment whose spec does not ask for it (`hands: ['chests']`).
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
@@ -386,6 +388,20 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 - **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end. For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
+
+### Hands: packs at rest
+
+One pack in four or five, from depth 1, is not waiting for him (`33a-at-rest.js`, its header the manual): round a fire, asleep on blankets about embers, at cards, slumped along a wall, in a heap, on their knees round candles, hung up under a wall's lip.
+They are packs that stood there, moved to a place of their own beside the way and given the act `rests`: as many foes, as strong. The first two depths have a fire for sure, near the first pack he meets. None of it with the moves off, in a race's round, in versus, a clip or a moment.
+
+- **They hear and look instead of knowing:** a run within `restEar`, never a walk (keys tapped, a stick half pushed, or R, which has him creep); the one on watch sees `restEye` down the cone on the floor before it, who sits by the fire half as far.
+  A pack has one mind (`P.lvl`, 0 to 1): at .3 it stirs, at 1 it is up. With nobody within 330 nothing of it is worked out.
+- **What makes a noise says so:** `RST_noise(x, y, far)` wakes, by how near it is; `RST_noise(x, y, far, 0)` is a clatter: heads turn to it and nobody gets up. Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
+- **Woken** they start up in the act `startles`, half a second, each its own way (`RST_UP`), then fight as any pack does. A blow on one at rest or on its way up is worth `restHit`. One that sleeps can be had from any side, the others from behind (`exeKind`: silent); a pack that is gone before any of it is on its feet leaves a Warden's tithe (`restSpoils`), and an unkicked fire is his.
+- **More of them:** `def('rests', id, { on, asleep, watch, eyes, rig | blob | crawler: (m, t, P) => words, hears })` is a way to rest, `def('camps', id, { share, may(g), lay(L, R, g, W), first(P) })` a place for a pack: `lay` finds room (`RST_spot`, `RST_wall`, `RST_near`) and puts each there with `RST_put`. Nothing in `lay` may ask what view it is seen from.
+  A kind of foe that is to be left out says `noPack: true` in its `def()`; one with an act of its own already is never taken.
+- **A Warden that never rang** lies there with its bell: a tap rings it (whoever hears it and knows of nobody comes to the bell, the act `called`, and finds him, or a keg), a hold drags it by the heels out of another's light, which would send that one to see, and ring.
+- **Tests:** `node tools/ed-hands-test.mjs rest-places rest-senses rest-wakes rest-taken rest-bell rest-wire` (no browser).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:

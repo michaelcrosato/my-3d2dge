@@ -5,7 +5,7 @@
  * and never when he meant something else, works by keys, a pad, the touch Use button and another player's device, and the suites play it.
  *
  * 1. WHERE IT MAY STAND
- *   def('placers', id, { place(L0, R), start(L0, back), dressed, proving, vs, anywhere })
+ *   def('placers', id, { place(L0, R), start(L0, back), dressed, last, proving, vs, anywhere })
  *     place     puts the part's things, uses, guards and floor into a depth, once, as it is built (at 'levelStart', after every mechanic's
  *               things, the tests' mixes and the Wardens): never on the first step, for a shared world numbers its lists as a place is built. R is
  *               its own stream, RNG('emberdeep:<id>:' + the level's seed); Math.random and rnd (the game's own rolls: an elite's affix, an item's)
@@ -14,6 +14,7 @@
  *     dressed   true: once the scenes (53-scenes.js) have laid out their props, to make one of them real (p.hidden = true, and a thing in its
  *               place: a prop is hidden, never taken out of L.props). Without it before them, for what they should keep clear of or dress (a room cut
  *               into the rock: L.rooms.extra): they are then laid out anew, which the print of the levels shows. Each lot in the parts' order
+ *     last      true: after all the others of its lot, for what fits in between them, or takes foes that stand there already (33a-at-rest.js)
  *     start     each time the depth begins: as it is built (back false), and when he comes back to it through the town portal (back true). Then
  *               'levelStart' is not told again and every 'level' listener is gone: whatever waits for something to happen puts its
  *               BUS.on(..., 'level') here and nowhere else
