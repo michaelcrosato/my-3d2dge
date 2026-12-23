@@ -1,0 +1,18 @@
+{
+  "lines": {
+    "town.use.sit": "Sit down",
+    "town.verb.sit": "Sit",
+    "town.use.five": "High five {name}",
+    "town.verb.five": "High five"
+  },
+  "notes": {
+    "town.use.sit": "The prompt at a bench or a stool in the town, after the key to press (its symbol comes before it): the hero sits down on it to rest.",
+    "town.verb.sit": "The one word on the touch button while the hero stands at a bench or a stool: he sits down.",
+    "town.use.five": "The prompt when Pip, the boy of the town, has run up to the hero who has come home and holds one hand up high for the hero to clap with his own (a high five), after the key to press (its symbol comes before it). {name} is the person's name, in capitals.",
+    "town.verb.five": "The word on the touch button while Pip holds his hand up to be clapped (a high five). Keep it as short as the English."
+  },
+  "max": {
+    "town.verb.sit": 10,
+    "town.verb.five": 10
+  }
+}

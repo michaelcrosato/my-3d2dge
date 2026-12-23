@@ -726,6 +726,7 @@ function syncTouchControls(force = false) {
 					["bag", TX("controls.button.bag")],
 					["map", TX("controls.button.map")],
 					["portal", TX("controls.button.portal")],
+					["interact", TX("feel.button")],   // (the use button with nothing to use: the wheel of feelings, 89-feelings.js)
 				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal")))   // (a 52in1 round has no menu and no way home: 98-hub.js)
 		formElement("button", label, bar, { type: "button", "data-act": a, dir: E.lang.dir });
 	game.input.bindButtons(root);
@@ -753,13 +754,16 @@ function touchLook() {
 	if (!root || !h) return;
 	for (const b of root.querySelectorAll("[data-act]")) {
 		const a = b.dataset.act,
-			i = SLOT_ACTS.indexOf(a);
+			i = SLOT_ACTS.indexOf(a), feels = a === "interact" && b.parentElement.classList.contains("ed-touch-bar"), id0 = feels ? "feel" : a;
 		let text = null, hide = false, gone = false, dim = false;
 		if (i >= 0) {
 			const id = h.slots[i], S = id && REG.skills[id];
 			hide = !S;
 			text = S ? S.name : "";
 			dim = !!S && (h.cds[id] > 0 || h.ember < skillCost(h, S));
+		} else if (feels) {   // (where somebody sees him: the town, and in company; not while there is something to use, whose button it is then)
+			gone = MOV.off || !(ED.mode === "town" || ED.heroes.length > 1 || !!ED.net || HUB.active);
+			hide = !!UI.prompt || UI.modal;
 		} else if (a === "interact") {
 			hide = !UI.promptVerb || UI.modal;
 			text = UI.promptVerb || TX("controls.button.use");
@@ -768,8 +772,8 @@ function touchLook() {
 			dim = h.potions <= 0;
 		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
 		const k = [text, hide, gone, dim].join("|");
-		if (was[a] === k) continue;
-		was[a] = k;
+		if (was[id0] === k) continue;
+		was[id0] = k;
 		if (text !== null && b.textContent !== text) {
 			b.textContent = text;
 			if (b.parentElement.classList.contains("ed-touch-actions")) touchFit(b);

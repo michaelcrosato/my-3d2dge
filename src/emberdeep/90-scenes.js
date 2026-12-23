@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer'];
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'deeds'];   // (deeds: what the town has heard of him, 56b-town-life.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -55,7 +55,7 @@ function drawPortal(pt, r, home) {
 /* ---------- the shared world step ---------- */
 function worldStep(dt, o = {}) {
   const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows alone; H: every hero, each in turn, in seat order)
-  tuneStep(); devBeforeWorld();
+  tuneStep(); devBeforeWorld(); FLS_step(dt);   // (FLS_step: the wheel of feelings, asked while the last step's prompts still stand: 89-feelings.js)
   ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++;
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
@@ -388,7 +388,7 @@ const townScene = {
     ED.mode = 'town'; ED.depth = 0; UI.closeAll(); BUS.clear('level');
     const L0 = (TOWN.build || TOWN.fallback)(o);   // (o.inside: a house of the Lantern Quarter, its room in place of Emberhold, ED.L.inside naming it: 57-quarter.js, D135)
     L0.mechs = []; enterWorld(L0);
-    const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
+    const h = ED.hero, fell = ED.heroes.every(q => q.dead); ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
@@ -397,7 +397,7 @@ const townScene = {
     if (from) dropIn(h, from);
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
-    game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
+    game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); if (L0.TWL && o.arrive !== 'door' && o.arrive !== 'quarter') TWL_welcome(L0, first, fell); saveGame();   // (mix: the town's song as heard here, muffled in a house; the welcome: 56b-town-life.js)
     if (first) { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
@@ -412,7 +412,7 @@ const townScene = {
     if ((L0.saveT = (L0.saveT || 0) + dt) > 20) { L0.saveT = 0; saveGame(); }   // purchases, crafting and gambling are kept even if the tab closes
     // a click on a person in reach starts a chat (the way to talk to the shopkeepers, whose E opens the shop at once).
     // Checked before the world step, so the same click does not also swing the sword
-    const chat = inp.pressed('click') && townChatTarget(L0, h);
+    const chat = inp.pressed('click') && !feelOpen(h) && !(h.act && h.act.slots) && townChatTarget(L0, h);   // (nor while he picks on the wheel, or dances: 89-feelings.js)
     if (chat) { inp.consumeAll(); talkTo(chat); townLife(dt); return; }
     worldStep(dt, { town: true, canAct: true });
     for (const n of L0.npcs) updateNPC(n, dt);
@@ -434,7 +434,7 @@ const townScene = {
 /** what E does where the hero stands. The waystone always wins when he touches it (Ilsa and Pip stand close by and
  *  must never steal its prompt); otherwise the nearest person or thing in reach: a shopkeeper opens the shop at once
  *  (the greeting is a bubble over them, not three presses of dialog), anyone else talks; a town's L.uses (the stash
- *  chest) are things with { x, y, r, label, use() } */
+ *  chest, a bench) are things with { x, y, r, label, use(), can(h) } */
 const TOWN_HOLD = { use: null, t: 0 };
 /** a service's prompt (its line: '{name}' the shopkeeper's) and its one word for the touch Use button, by n.S.service;
  *  any other service is a visit */
@@ -445,9 +445,11 @@ function townUse(L0, h) {
   for (const n of L0.npcs) {
     const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
+    if (n.TWL_crowd && !svc) continue;   // (he has run up to him: what he offers comes after everything else, below)
     bd = d; best = svc ? { label: '{key:interact} ' + TXS(...[[TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }]].concat(guest ? [] : ['scene.use.chat.mouse', 'scene.use.chat.pad'])), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
-  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
+  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd && (!u.can || u.can(h))) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
+  if (!best) for (const n of L0.npcs) if (n.offers && Math.hypot(n.x - h.x, n.y - h.y) < 30) return n.offers(h);   // (a hand held up to him: 56b-town-life.js; anybody's, a guest's too)
   return best;
 }
 /** open a shopkeeper's panel straight away: they turn to the hero, greet in a bubble, and keep him company while it is
@@ -461,7 +463,7 @@ function serveNPC(n, h) {
 /** the shop closed: the shopkeeper says goodbye and goes back to work */
 function townServed(L0) {
   const n = L0.serving; if (!n || UI.isOpen(n.S.service)) return;
-  L0.serving = null; n.talking = false; const b = n.S.bye; if (b && b.length) say(n, b[Math.floor(Math.random() * b.length)], 2.2);
+  L0.serving = null; n.talking = false; if (TOWN.handOver) TOWN.handOver(n); const b = n.S.bye; if (b && b.length) say(n, b[Math.floor(Math.random() * b.length)], 2.2);
 }
 /** the person under the mouse, if the hero stands close enough to chat (their body on screen, feet to head) */
 function townChatTarget(L0, h) {
