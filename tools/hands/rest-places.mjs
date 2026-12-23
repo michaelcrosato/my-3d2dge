@@ -32,6 +32,7 @@ for (const [d, v] of [[1, 1], [2, 3], [6, 1], [9, 2]]) {
   const again = said(await visit(d, v)); X.game.setView('topdown'); const other = said(await visit(d, v)); X.game.setView(view); check(JSON.stringify(laid) === JSON.stringify(again), `depth ${d}: the same again`); check(JSON.stringify(laid) === JSON.stringify(other), `depth ${d}: the same for whoever looks from above`);
 }
 for (const [d, v] of [[1, 3], [9, 3]]) { X.TUNE.restShare = 1; const view = X.game.view.id, iso = said(await visit(d, v)); X.game.setView('topdown'); const top = said(await visit(d, v)); X.game.setView(view); X.TUNE.restShare = share; check(iso.length > 4 && JSON.stringify(iso) === JSON.stringify(top), `depth ${d}: nor do its bats, each on a wall that this view shows, move anybody`, iso.filter((q, i) => q !== top[i]).slice(0, 2)); }   // (said's words of each pack)
+{ const told = []; for (const n of [0, 1, 2]) { X.TUNE.restShare = 0; const L = await visit(4, 1); X.TUNE.restShare = share; const was = L.rec.rest; L.rec.rest = n; X.REG.placers.rest.place(L, X.RNG('told')); told.push(said(L).length); if (was === undefined) delete L.rec.rest; } check(told.join() === '0,1,2', 'a level laid out by hand says how many (rec.rest)', told); }
 { X.TUNE.restShare = 1; const L = await visit(1, 1), n = said(L).length, m = packs(); X.TUNE.restShare = share; check(n > m * .5, `with all of them at rest ${n} of ${m} packs find a place`, [n, m]); }
 
 // ---------- let be, they rest on ----------

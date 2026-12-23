@@ -396,12 +396,15 @@ They are packs that stood there, moved to a place of their own beside the way an
 
 - **They hear and look instead of knowing:** a run within `restEar`, never a walk (keys tapped, a stick half pushed, or R, which has him creep); the one on watch sees `restEye` down the cone on the floor before it, who sits by the fire half as far.
   A pack has one mind (`P.lvl`, 0 to 1): at .3 it stirs, at 1 it is up. With nobody within 330 nothing of it is worked out.
-- **What makes a noise says so:** `RST_noise(x, y, far)` wakes, by how near it is; `RST_noise(x, y, far, 0)` is a clatter: heads turn to it and nobody gets up. Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
+- **What makes a noise says so:** `RST_noise(x, y, far)` wakes, by how near it is; `RST_noise(x, y, far, 0)` is a clatter: heads turn to it and nobody gets up.
+  Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
+  A chest kicked open beside them is heard (`RST.lid`): there, and there alone, a hold lifts its lid unheard.
 - **Woken** they start up in the act `startles`, half a second, each its own way (`RST_UP`), then fight as any pack does. A blow on one at rest or on its way up is worth `restHit`. One that sleeps can be had from any side, the others from behind (`exeKind`: silent); a pack that is gone before any of it is on its feet leaves a Warden's tithe (`restSpoils`), and an unkicked fire is his.
 - **More of them:** `def('rests', id, { on, asleep, watch, eyes, rig | blob | crawler: (m, t, P) => words, hears })` is a way to rest, `def('camps', id, { share, may(g), lay(L, R, g, W), first(P) })` a place for a pack: `lay` finds room (`RST_spot`, `RST_wall`, `RST_near`) and puts each there with `RST_put`. Nothing in `lay` may ask what view it is seen from.
   A kind of foe that is to be left out says `noPack: true` in its `def()`; one with an act of its own already is never taken.
 - **A Warden that never rang** lies there with its bell: a tap rings it (whoever hears it and knows of nobody comes to the bell, the act `called`, and finds him, or a keg), a hold drags it by the heels out of another's light, which would send that one to see, and ring.
-- **Tests:** `node tools/ed-hands-test.mjs rest-places rest-senses rest-wakes rest-taken rest-bell rest-wire` (no browser).
+- **A level laid out by hand** says how many it has: `rec.rest`, a number; the first of them lies where its first pack is met.
+- **Tests:** `node tools/ed-hands-test.mjs rest-places rest-senses rest-wakes rest-taken rest-bell rest-played rest-wire` (no browser); films: `node tools/move-film.mjs rest`.
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:

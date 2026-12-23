@@ -8,7 +8,8 @@
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
  *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
- *    his head, to be hurled. What is too heavy for that, and what does not know of him (a Warden from behind: 'silent'), is finished at once. A foe on its
+ *    his head, to be hurled. What is too heavy for that, and what does not know of him ('silent': a Warden, or a person of a pack at rest, from behind; one that sleeps, from
+ *    any side: 33a-at-rest.js), is finished at once. A foe on its
  *    knees stays there till his hand has it, and is hauled up by it (the engine's knees: true). Where one of the two would stand right before the other
  *    for whoever looks on, he steps round it as he takes it (EXE_aside).
  * 3. A FINISHER is def('finishers', id, { ... }) (23a-finishers.js has them all), chosen as he presses by the place, the foe and the weapon:
@@ -28,7 +29,7 @@
  *      his(x, A)  words of a body of its own (Codex's codexPose, Dan's dan), laid over the pair's for him;  lies: { dieBy: 'stiff' }: how the body goes down by itself, where the pair does not lay it
  *      sounds     [[a sound of hnd_*, its volume, its pitch], ...] at the strike (a blade goes in);  shake (4)
  *      wear       a beast's picture meanwhile, by its body: { blob: (m, u) => words }, u the share of the whole;  kinds: ['bat']: those kinds' alone
- *    Never the last one again while another fits, and those before it gladly not (h.EXE_last).
+ *    Never the last one again while another fits, and those before it gladly not (h.EXE_last); the silent ones go by how it rests alone.
  * 4. SHORT BY RULE, LONG BY MERIT. A plain one is his grab and the blow: as it has landed he is his own man again, and the body falls by itself. It is played whole,
  *    slowed a little, for an elite, for the last of a pack, for the first of its kind in a depth and where the place is used; and from the blow on a roll or a skill's
  *    press cuts that short too, and the stick or a key held down as the body falls. The foe dies as the blow lands (its loot, its experience, TUNE.exeHeal of his life and a roll back with it), and its body

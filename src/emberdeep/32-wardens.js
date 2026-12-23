@@ -9,7 +9,7 @@
  *   the bell alert, it rings for TUNE.wardenRing seconds, its lantern held high (a marker shows which one, on screen or
  *            at its edge); a stagger restarts the ring. The alarm wakes every monster that hears it (TUNE.wardenAlarm,
  *            halved through a wall), and they come. Then it fights with its staff
- *   tithe    a Warden that never rang leaves gold and a magic item or better
+ *   tithe    a Warden that never rang leaves gold and a magic item or better, and lies there with its bell: a tap rings it by hand, a hold drags the body off (33a-at-rest.js, 8)
  * Take one down from behind (E, 23-executions.js: archetype takedown: true) before it sees you. Speedrunners ring the
  * alarm on purpose: the level comes to them. Its words are lines (32-wardens.lines.json; DESIGN.md, Words). Private
  * names start with WDN_.

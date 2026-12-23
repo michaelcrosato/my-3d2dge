@@ -2,7 +2,8 @@
  * TREASURE: what a depth keeps for whoever looks (docs/HANDOFF-HANDS.md, B2; DESIGN.md, Hands: treasure)
  * The scenes (53-scenes.js) have drawn trunks, barrels, urns, altars and camps from the first. Here each of them answers.
  *   chests     one to three a depth hold something. They stand ajar and lit from within, so they are seen from afar: the scenes' own trunks first, else one of ours beside the way. Any blow, a roll into
- *              it, a keg, a body thrown at it splits it at once; a tap of the use key kicks it open in .3 s (never offered in a fight: 17-hands.js), and a hand gets more out of it than a blow, which breaks
+ *              it, a keg, a body thrown at it splits it at once; a tap of the use key kicks it open in .3 s (never offered in a fight: 17-hands.js), beside a pack that rests, whom that would wake, a hold lifts its lid
+ *              unheard in a second (TRS_lifts; 33a-at-rest.js), and a hand gets more out of it than a blow, which breaks
  *              the flask in it and scatters the coins (TRS_pay). Four kinds, told apart before a hand is laid on them (TRS_KINDS): plain; barred with iron (hands do nothing: three blows, and with the
  *              last iron the lid springs open; or one keg or body); cursed (a violet seam: it holds more, and the room answers with a champion's pack out of the floor); and one that bites (its lid
  *              breathes: 54a-mimic.js)
@@ -89,10 +90,11 @@ function TRS_ironed(t, ang) {
   TRS_quiet(() => { P.sparks(t.x - Math.cos(ang) * 5, t.y - Math.sin(ang) * 5, 9, 10, ang + Math.PI, { color: '#ffd36a' }); TRS_pieces(x, y, 8, [{ k: 'bar', l: 11, w: 1.8, c }], ang, 110); });
   sfxAt('hnd_blade_shield', t, { pitch: 1.15 }); sfxAt('hnd_chain', t, { vol: .5 }); shake(1.5); game.freeze(.03);
 }
-/** chest t is opened by h (or by nobody): how: 'hand' kicked open, 'sprung' its last iron struck off, 'split' or 'blast' in pieces. What it looks like is every copy's; what leaps out is the host's to say */
+/** chest t is opened by h (or by nobody): how: 'hand' kicked open, 'lifted' by both hands, and nobody hears it, 'sprung' its last iron struck off, 'split' or 'blast' in pieces. What it looks like is every copy's; what leaps out is the host's to say */
 function TRS_open(t, h, how, ang = 0) {
-  if (t.st) return; const K = TRS_kind(t), S = TRS_of(ED.L); t.st = how === 'hand' || how === 'sprung' ? 1 : 2; t.by = h; t.ang = ang; t.t = 0; t.hittable = t.st === 1; t.mapColor = null; t.bars = 0; t.blown = how === 'blast'; if (t.st === 2) t.solid = false; S.open++;
-  TRS_opened(t, K, how, ang); handsEvent('opened', { what: 'chest', how: how === 'sprung' ? 'split' : how, by: h || null, thing: t }); if (ED.net === 'client') return;
+  if (t.st) return; const K = TRS_kind(t), S = TRS_of(ED.L); t.st = how === 'hand' || how === 'lifted' || how === 'sprung' ? 1 : 2; t.lifted = how === 'lifted'; t.by = h; t.ang = ang; t.t = 0; t.hittable = t.st === 1; t.mapColor = null; t.bars = 0; t.blown = how === 'blast'; if (t.st === 2) t.solid = false; S.open++;
+  TRS_opened(t, K, how, ang); handsEvent('opened', { what: 'chest', how: how === 'sprung' ? 'split' : how === 'lifted' ? 'hand' : how, by: h || null, thing: t }); if (ED.net === 'client') return; if (!t.lifted) RST_noise(t.x, t.y, RST.lid, 210);   // (who rests near by is up at a kick: 33a-at-rest.js)
+ 
   MOV.applied = true; TRS_pay(t, K, h, { whole: t.st === 1, ang }); if (K === TRS_KINDS.cursed) t.wake = .16;
 }
 /** an empty one that stands open goes the way of all crates, on every copy */
@@ -113,13 +115,13 @@ function TRS_spilt(x, y, ang) {
 }
 /** a chest flies open or apart, seen and heard on every copy */
 function TRS_opened(t, K, how, ang) {
-  const x = t.x, y = t.y, cursed = K === TRS_KINDS.cursed, hand = t.st === 1; t.lidV = hand ? 1500 : 0; t.wob = hand ? 1 : 0; TRS_cardOff(x, y);
+  const x = t.x, y = t.y, cursed = K === TRS_KINDS.cursed, hand = t.st === 1, soft = how === 'lifted' ? .4 : 1; t.lidV = !hand ? 0 : soft < 1 ? 60 : 1500; t.wob = hand && soft === 1 ? 1 : 0; TRS_cardOff(x, y);
   TRS_quiet(() => {
     if (!hand) { TRS_pieces(x, y, 6, TRS_BITS.chest(K), ang, how === 'blast' ? 150 : 95); P.dust(x, y, 2, 8, { speed: 45 }); TRS_stain(x, y, 8, '#1a1016', 9); }
     P.glints(x, y, 10, 12, K.glow, 16); P.ring(x, y, 3, 30, K.glow, .4); if (cursed) { P.ring(x, y, 6, 90, '#b050ff', .6); P.smoke(x, y, 8, 6, { size: 4, color: '#4a2a6a', dark: '#1a1028', light: '#8a5ac0' }); game.flash('#8a30e0', .1, .3); }
   });
-  sfxAt(hand ? 'hnd_lid_open' : 'hnd_burst_wood', t); sfxAt('hnd_coins', t, { vol: .8 }); if (hand) sfxAt('hnd_body_wood', t, { vol: .6 }); sfx('secret', { vol: .28, vary: 0 });
-  if (cursed) { sfxAt('hnd_growl', t, { pitch: .55 }); sfxAt('bos_rumble', t, { vol: .5 }); } shake(hand ? 2 : 3); game.freeze(hand ? .025 : .04);
+  sfxAt(hand ? 'hnd_lid_open' : 'hnd_burst_wood', t, { vol: soft }); sfxAt('hnd_coins', t, { vol: .8 * soft }); if (hand && soft === 1) sfxAt('hnd_body_wood', t, { vol: .6 }); sfx('secret', { vol: .28, vary: 0 });
+  if (cursed) { sfxAt('hnd_growl', t, { pitch: .55 }); sfxAt('bos_rumble', t, { vol: .5 }); } if (soft < 1) return; shake(hand ? 2 : 3); game.freeze(hand ? .025 : .04);
 }
 /** the depth's title goes as soon as it would lie over what happens at (x, y): what leaps out of a chest, a find held up, the candles that catch. It does so for a boss that wakes (36-bosses.js) */
 function TRS_cardOff(x, y) {
@@ -156,8 +158,8 @@ function TRS_upFrom(x, y) {
 /** a step of a chest: its lid on its spring, one that bites breathing, a glint now and then, and what a curse still owes */
 function TRS_chestStep(t, dt) {
   const K = TRS_kind(t); t.t += dt; t.wob = Math.max(0, t.wob - dt * 4); if (t.st > 1) { if (t.wake > 0 || t.come > 0) TRS_answer(t, ED.net === 'client' ? 0 : dt); if (t.st === 3) TRS_jaws(t, dt); return; }
-  let to = K.ajar; if (t.st === 1) to = 106; else if (K === TRS_KINDS.bites) to += TRS_breath(t);
-  t.lidV += ((to - t.lid) * (t.st ? 190 : 60) - t.lidV * (t.st ? 13 : 12)) * dt; t.lid += t.lidV * dt; if (t.lid > 124) { t.lid = 124; t.lidV *= -.35; } if (t.lid < 0) { t.lid = 0; t.lidV = 0; }
+  let to = K.ajar; const up = t.st ? 0 : t.use ? t.use.k : 0; if (t.st === 1) to = 106; else if (up > 0) to = TRS_lidAt(t, up); else if (K === TRS_KINDS.bites) to += TRS_breath(t);
+  t.lidV += ((to - t.lid) * (t.st ? 190 : up > 0 ? 900 : 60) - t.lidV * (t.st ? 13 : up > 0 ? 60 : 12)) * dt; t.lid += t.lidV * dt; if (t.lid > 124) { t.lid = 124; t.lidV *= -.35; } if (t.lid < 0) { t.lid = 0; t.lidV = 0; }
   if (t.wake > 0 || t.come > 0) TRS_answer(t, ED.net === 'client' ? 0 : dt);
   if (!t.st && !K.bars) TRS_quiet(() => { if (Math.random() < dt * 1.7) P.glints(t.x + Math.cos(t.facing) * 5, t.y + Math.sin(t.facing) * 5, 7 + Math.random() * 7, 1, K.glow, 7); if (K === TRS_KINDS.cursed && Math.random() < dt * 4) P.add({ kind: 'ember', x: t.x + TRS_r(-6, 6), y: t.y + TRS_r(-4, 4), z: 9, vz: 14, vx: TRS_r(-4, 4), drag: .6, max: 1.1, color: '#c070ff' }); });
 }
@@ -423,7 +425,26 @@ function TRS_first(L0, R, W) {
 /** what the use key does at chest t: a tap kicks it open. One with irons on it only says so, with no key before it (it has no press) */
 function TRS_lidUse(t) {
   const iron = () => t.bars > 0 && !!TRS_kind(t).bars, kick = h => { TRS_boot(h, t, t.use); return true; };
-  return { thing: t, r: 11, can: () => !t.st, text: () => TX(TRS_kind(t) === TRS_KINDS.cursed ? 'treasure.prompt.cursed' : iron() ? 'treasure.prompt.barred' : 'treasure.prompt.open'), verb: () => TX('treasure.verb.open'), get press() { return iron() ? undefined : kick; } };
+  const still = () => !iron() && TRS_kind(t) !== TRS_KINDS.cursed && RST_hush(t.x, t.y), lift = () => (still() ? TRS_lifts(t) : null);   // (only where a kick would wake somebody has a lid a quiet way: anywhere else it is a boot, at once. The first two depths do not say so)
+  return { thing: t, r: 11, can: () => !t.st, text: () => TX(TRS_kind(t) === TRS_KINDS.cursed ? 'treasure.prompt.cursed' : iron() ? 'treasure.prompt.barred' : (ED.depth || 1) > 2 && still() ? 'treasure.prompt.quiet' : 'treasure.prompt.open'), verb: () => TX('treasure.verb.open'), get press() { return iron() ? undefined : kick; }, get hold() { return iron() ? undefined : lift; } };
+}
+/* ---------- a lid lifted ----------
+ * By a pack that sleeps (33a-at-rest.js), held: he goes round to its front, low, both hands under the rim, and lifts it, slowly and unheard; let go of too soon it claps to, and heads turn */
+const TRS_LIFT = { secs: 1, off: 12.5, round: 9, from: .34 };   // (how long; how far from its middle he kneels; how fast he goes round it (radians a second), and from what share on it goes up: by then he is there from any side)
+/** how far open (degrees) a lid stands that has been lifted k of its way */
+const TRS_lidAt = (t, k) => { const a = TRS_kind(t).ajar; return a + (100 - a) * E.ease.inOut(clamp((k - TRS_LIFT.from) / (1 - TRS_LIFT.from), 0, 1)); };
+/** the rim of chest t's lid, so far to one side of its middle (across), as the lid stands: where a hand lies on it */
+function TRS_rim(t, across) { const c = Math.cos(t.facing), s = Math.sin(t.facing), a = t.lid * Math.PI / 180, out = (-5 + 10.4 * Math.cos(a)) * t.size, q = across * t.size; return [t.x + c * out - s * q, t.y + s * out + c * q, (7.7 + 10.4 * Math.sin(a)) * t.size]; }
+/** how far round from its front h stands by chest t (radians, either way) */
+const TRS_round = (t, h) => E.angDiff(t.facing, Math.atan2(h.y - t.y, h.x - t.x));
+function TRS_lifts(t) {
+  return { secs: TRS_LIFT.secs, bare: true, ring: 14, act: { moveK: 0, quiet: true }, sound: ['hnd_lid_lift', 9],
+    tick(h, u, k, dt) {
+      const off = TRS_round(t, h), to = t.facing + Math.sign(off) * Math.max(0, Math.abs(off) - TRS_LIFT.round * dt), d = approach(Math.hypot(h.x - t.x, h.y - t.y), TRS_LIFT.off * t.size, 50 * dt); h.vx = (t.x + Math.cos(to) * d - h.x) / dt; h.vy = (t.y + Math.sin(to) * d - h.y) / dt;
+      if (h.act) h.act.face = angTo(h, t); if (k > TRS_LIFT.from + .08 && !t.st && TRS_kind(t) === TRS_KINDS.bites) TRS_wake(t, h, 'hand' /* not words */, angTo(h, t));
+    },
+    rig: h => (Math.abs(TRS_round(t, h)) < .5 ? Object.assign({ pose: 'kneel' /* not words */ }, E.contact('handL', TRS_rim(t, 4)), E.contact('handR', TRS_rim(t, -4))) : { pose: 'crouch' /* not words */ }),
+    done: h => { if (!t.st) TRS_open(t, h, 'lifted' /* not words */, angTo(h, t)); }, stop() { if (t.st) return; RST_noise(t.x, t.y, RST.clatter, 0); sfxAt('hnd_body_wood', t, { vol: .3, pitch: 1.3 }); } };
 }
 def('placers', 'breaks', { dressed: true, anywhere: true, place(L0, R) {
   const S = TRS_of(L0), rich = mayPlace('chests');   // (in a race, a clip or a moment they break and are empty: nothing of the game's numbers moves)
@@ -501,9 +522,9 @@ def('shows', 'chests', { step(h, I, B, dt) {
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({
   things: {
-    TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, t.st === 2 && t.blown ? 1 : 0], put(t, r) {
+    TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, (t.st === 2 && t.blown) || (t.st === 1 && t.lifted) ? 1 : 0], put(t, r) {
       const h = ED.heroes.find(q => TRS_who(q) === r[2]) || (PTY.all || []).find(q => TRS_who(q) === r[2]) || null; if (r[1] < t.bars && !t.st && !r[0]) { t.bars = r[1]; TRS_ironed(t, r[3] || 0); }
-      if (r[0] === t.st) return; if (t.st === 1 && r[0] === 2) TRS_smash(t, r[3] || 0); else if (!t.st && (r[0] === 1 || r[0] === 2)) { if (r[0] === 1 && t.bars > 0) TRS_ironed(t, r[3] || 0); TRS_open(t, h, r[0] === 1 ? 'hand' : r[4] ? 'blast' : 'split', r[3] || 0); } else if (!t.st && r[0] === 3) { t.st = 3; t.by = h; t.hittable = false; t.mapColor = null; t.chew = 0; TRS_of(ED.L).open++; } else if (r[0] === 4) { if (!t.st) TRS_of(ED.L).open++; t.st = 4; t.solid = t.hittable = false; t.mapColor = null; }
+      if (r[0] === t.st) return; if (t.st === 1 && r[0] === 2) TRS_smash(t, r[3] || 0); else if (!t.st && (r[0] === 1 || r[0] === 2)) { if (r[0] === 1 && t.bars > 0) TRS_ironed(t, r[3] || 0); TRS_open(t, h, r[0] === 1 ? r[4] ? 'lifted' : 'hand' : r[4] ? 'blast' : 'split', r[3] || 0); } else if (!t.st && r[0] === 3) { t.st = 3; t.by = h; t.hittable = false; t.mapColor = null; t.chew = 0; TRS_of(ED.L).open++; } else if (r[0] === 4) { if (!t.st) TRS_of(ED.L).open++; t.st = 4; t.solid = t.hittable = false; t.mapColor = null; }
     } },
     TRS_break: { read: () => 0, put() {}, gone(t) { if (!t.p.hidden) { t.dead = t.p.hidden = true; TRS_burst(t, null); } } },
     TRS_fire: { read: t => [t.st, t.fed], put(t, r) { if (r[0] === 1 && !t.st) TRS_light(t); t.st = r[0]; t.fed = Array.isArray(r[1]) ? r[1] : []; } },

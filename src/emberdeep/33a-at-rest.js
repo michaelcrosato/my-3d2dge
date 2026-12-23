@@ -7,7 +7,7 @@
  *   TUNE.restShare of a depth's packs, by all its packs: foes that stand there already, laid down near where they stood: none more, none fewer, as strong and as full of loot as they were. Depths 1 and 2 have one for sure, a
  *   fire, where the first pack is met (early: along the way, and where the title does not cover it). Never a rare's pack nor a boss, never one a part has given something to do (m.act) or whose kind says noPack, and none that stands by
  *   a rune circle or under a cage: that crowd is there to be led into the one, and to have the other come down on it. Each has a place of its own, open, beside the way and seen from it (RST_worth), off the landing and the waystone, no watch's light on the landing.
- *   How many: about four in a depth of seventeen packs. None with the moves off, in a race's round, in versus, a clip or a moment (mayPlace)
+ *   How many: about four in a depth of seventeen packs, or as many as the level's recipe says (rec.rest: a level laid out by hand has one, where its first pack is met, or none). None with the moves off, in a race's round, in versus, a clip or a moment (mayPlace)
  *
  * 2. THE CAMPS   def('camps', id, { share, may(g), lay(L0, R, g, W), first(P) })
  *     share     how often it is dealt, by weight among those a pack may have;  may(g): is it one for this pack (g: its foes)
@@ -35,7 +35,8 @@
  *   upright, a boot into the fire (it burns low from then on), the table heaved over, the heap flying apart. Then they are awake and fight as any pack. A blow on one at rest or on its way up does TUNE.restHit times as much, and wakes all.
  *
  * 6. TAKEN   the use button's silent kill (exeKind): from any side one that sleeps, from behind the others, persons alone; by how it lies (the finishers 'seated' and 'sleeper'). It wakes nobody who does not see him. A pack that is gone before
- *   any of it was on its feet leaves what a Warden's tithe is, for each hero (TUNE.restSpoils), and its fire, which nobody has kicked, is his to rest by. The plain autopilot takes none, and on touch his blade does not strike at them by itself.
+ *   any of it was on its feet leaves what a Warden's tithe is, for each hero (TUNE.restSpoils), and its fire, which nobody has kicked, is his to rest by. A chest beside them, and they lie rather where one stands, wakes them if it is
+ *   kicked or struck open; held, its lid goes up unheard (54-treasure.js, a lid lifted). The plain autopilot takes none, and on touch his blade does not strike at them by itself.
  *
  * 7. HIS OWN STEPS   near them each step of a run sends its ring over the floor, as far as it is heard; unheard he goes low. A stick half pushed is quiet, and so are keys tapped; the action 'walk' (R) has him creep, whatever his boots, till it is
  *   pressed again, he strikes, rolls, is struck or in a fight. Told in words from depth 3 on, once.
@@ -51,14 +52,16 @@
 REG.rests = {}; REG.camps = {};   // (this part's registries: how one rests, and how a pack of them does)
 /** near: further than this from every hero a pack is asleep for real, and nothing of it is worked out (look: how often that is asked, s). quiet, full, most: at so many units a second and less he is not heard, at full as
  *  far as TUNE.restEar says, at the most so many times that. rise, rush, calm: how fast a noise wakes them, how fast the sight of him, and how fast they forget, a second. stir: from there on they have noticed something;
- *  heed: how long they look toward a clatter (s). fov, turn: how wide the one on watch sees, how far it turns to either side. off: how far from his landing they are at the least. seat: how high a log and a stool are. strike, blow, clatter: how far a
- *  swing, a blow that lands and what rings on stone are heard. runes: how far from a rune circle's rim a pack stands that may rest */
-const RST = { near: 330, look: .15, quiet: 50, full: 84, most: 1.4, rise: 4.4, rush: 1.15, calm: .28, stir: .3, heed: 2.6, fov: 1.3, turn: .95, off: 170, seat: 5.4, ring: 20, strike: 62, blow: 90, clatter: 80, runes: 60 };
+ *  heed: how long they look toward a clatter (s). fov, turn: how wide the one on watch sees, how far it turns to either side. off: how far from his landing they are at the least. seat: how high a log and a stool are. strike, blow, clatter, lid: how far a
+ *  swing, a blow that lands, what rings on stone and a chest kicked open are heard. runes: how far from a rune circle's rim a pack stands that may rest */
+const RST = { near: 330, look: .15, quiet: 50, full: 84, most: 1.4, rise: 4.4, rush: 1.15, calm: .28, stir: .3, heed: 2.6, fov: 1.3, turn: .95, off: 170, seat: 5.4, ring: 20, strike: 62, blow: 90, clatter: 80, lid: 130, runes: 60 };
 const RST_of = L0 => L0.RST || (L0.RST = { packs: [], look: 0, rings: [], laid: [] });
 /** is foe m at rest, and knows nothing of him: by its act, so it is the same on every copy of a shared world */
 const RST_still = m => !!m.act && m.act.name === 'rests' /* not words */;
 /** the way foe m rests, its row of def('rests'), or null; does it sleep; how it is there: 'seat', 'floor', 'lies', 'wall', or null, on its feet */
 const RST_way = m => (m.RST ? REG.rests[m.RST.as] || null : null), RST_sleeps = m => RST_still(m) && !!(RST_way(m) || {}).asleep, RST_sits = m => (RST_still(m) ? (RST_way(m) || {}).on || null : null);
+/** of so many steps one poses foe m as it rests (animFoe): a strummed lute needs thirty poses a second, a sleeper's breath fifteen. 0: as ever */
+const RST_thins = m => (RST_still(m) && m.RST && !m.RST.P.st ? (RST_way(m).asleep ? 8 : 4) : 0);
 const RST_r = (a, b) => a + Math.random() * (b - a), RST_deg = a => a * Math.PI / 180;
 
 /* ---------- their voices, and a tune ---------- */
@@ -232,7 +235,7 @@ function RST_kicked(P0, m) {
   for (let i = 0; i < 5; i++) { const b = a + RST_r(-.4, .4), v = RST_r(60, 130); P.add({ kind: 'bit', x: F.x, y: F.y, z: 6, vx: Math.cos(b) * v, vy: Math.sin(b) * v, vz: RST_r(70, 130), g: 330, max: 1.3, size: 2, color: i % 2 ? '#5a3a22' : '#ff8a3a', bounce: .35 }); }
 }
 /** m has heaved the table over: it goes from him, and the cards go up */
-function RST_flips(P0, m) { const T = P0.table; if (!T || T.t !== undefined) return; T.t = 0; T.f = Math.atan2(T.y - m.y, T.x - m.x) - Math.PI / 2; sfxAt('hnd_heave', m, { vol: .7 }); sfxAt('whoosh', T, { vol: .6, pitch: .8 }); RST_flutter(T.x, T.y, T.f + Math.PI / 2); }
+function RST_flips(P0, m) { const T = P0.table; if (!T || T.t !== undefined) return; T.t = 0; T.body.dead = true; T.f = Math.atan2(T.y - m.y, T.x - m.x) - Math.PI / 2; sfxAt('hnd_heave', m, { vol: .7 }); sfxAt('whoosh', T, { vol: .6, pitch: .8 }); RST_flutter(T.x, T.y, T.f + Math.PI / 2); }
 /** a pack of cards in the air */
 function RST_flutter(x, y, a) { for (let i = 0; i < 26; i++) { const b = a + RST_r(-1.3, 1.3), v = RST_r(10, 70); P.add({ kind: 'bit', x: x + RST_r(-6, 6), y: y + RST_r(-6, 6), z: 11, vx: Math.cos(b) * v, vy: Math.sin(b) * v, vz: RST_r(70, 170), g: 150, drag: 1.7, max: RST_r(1.2, 2.2), size: 1.7, color: i % 4 === 0 ? '#c8464a' : i % 4 === 1 ? '#cfc4a4' : '#f6efdc' }); } for (let i = 0; i < 7; i++) P.add({ kind: 'bit', x, y, z: 11, vx: RST_r(-60, 60), vy: RST_r(-60, 60), vz: RST_r(80, 160), g: 420, max: 1.1, size: 1.4, color: '#ffd45a', bounce: .5 }); }
 /** the table is down on its top, in pieces */
@@ -241,8 +244,8 @@ function RST_lands(T) { T.gone = true; const c = Math.cos(T.f + Math.PI / 2), s 
 /* ---------- their minds ---------- */
 /** how fast hero h goes, as an ear has it: over a fifth of a second, so that keys tapped are a walk and no run */
 function RST_paces(h, dt) { const v = Math.hypot(h.vx || 0, h.vy || 0); h.RST_v = lerp(h.RST_v === undefined ? v : h.RST_v, v, Math.min(1, dt * 5)); }
-/** how far off hero h's steps are heard now */
-const RST_loud = h => (!h.alive || h.dead || (h.act && h.act.arrives) || h.z > 20 ? 0 : TUNE.restEar * clamp(((h.RST_v || 0) - RST.quiet) / (RST.full - RST.quiet), 0, RST.most));
+/** how far off hero h's steps are heard now (quiet: true on an act of his: not at all) */
+const RST_loud = h => (!h.alive || h.dead || (h.act && (h.act.arrives || h.act.quiet)) || h.z > 20 ? 0 : TUNE.restEar * clamp(((h.RST_v || 0) - RST.quiet) / (RST.full - RST.quiet), 0, RST.most));
 /** a step of pack P's mind: what the best ear of it hears of the heroes' steps, and the best eye sees. They have one mind: who starts, starts them all */
 function RST_minds(P, H, dt) {
   const up = P.all.filter(m => m.alive && RST_still(m)), map = ED.L.map; if (!up.length) { P.st = 2; return; } if (P.all.some(m => m.alive && m.ai.aware)) return RST_wakes(P, null, H[0]);
@@ -265,11 +268,13 @@ function RST_hears(P, m, k, at, loud) {
   if (P.st > 1 || !(k > .05)) return; P.at = [at.x, at.y, 14]; P.heed = Math.max(P.heed || 0, RST.heed); if (P.heardT !== game.time) { P.heardT = game.time; P.heardK = 0; P.was = P.lvl; } if (k <= P.heardK) return; P.heardK = k;   // (one noise is told to each of them in turn: the best ear counts)
   P.lvl = loud ? P.was + k * (loud > 200 ? 9 : 1.4) : Math.max(P.was, Math.min(.85, RST.stir + k * .5)); if (P.lvl >= 1) RST_wakes(P, m, null);
 }
-/** a noise at (x, y), heard so far: the packs at rest within that hear it (loud: RST_hears; 0: a clatter) */
+/** a noise at (x, y), heard so far: the packs at rest within that hear it (loud: RST_hears; 0: a clatter; over 200: whoever hears it at all is up) */
 function RST_noise(x, y, far, loud = far) {
   const S = ED.L && ED.L.RST; if (!S || ED.net === 'client') return;
   for (const P of S.packs) { if (P.st > 1 || Math.hypot(P.x - x, P.y - y) > far + 60) continue; let best = null, k = 0; for (const m of P.all) if (m.alive && RST_still(m)) { const q = 1 - Math.hypot(m.x - x, m.y - y) / far; if (q > k) { k = q; best = m; } } if (best) RST_hears(P, best, E.hears(best, { x, y, z: 6, loud: far }, ED.L.map), { x, y }, loud); }
 }
+/** does one rest near (x, y) whom a chest kicked open there would wake (54-treasure.js: its lid can be lifted then) */
+const RST_hush = (x, y) => { const S = ED.L && ED.L.RST; return !!S && S.packs.some(P => P.st < 2 && Math.hypot(P.x - x, P.y - y) < RST.lid + 20 && P.all.some(m => m.alive && RST_still(m) && Math.hypot(m.x - x, m.y - y) < RST.lid)); };
 /** pack P is up: m0: who noticed first (null: all at once), by: whom or what (a hero; null: a noise at P.at). Each by its own way, the ones further off and the sleepers a moment later; one of them has a thing to do with it all the same */
 function RST_wakes(P, m0, by) {
   if (P.st > 1) return; MOV.applied = true; P.st = 2; P.lvl = 1; P.woke = game.time; P.first = m0; P.by = heroOf(by); if (by) P.at = [by.x, by.y, 14]; const cry = !!m0 && !!(RST_way(m0) || {}).watch, C = REG.camps[P.kind], one = C.first ? C.first(P) : null;
@@ -306,7 +311,7 @@ function RST_taught(P) { if (!standing().some(h => Math.hypot(h.x - P.x, h.y - P
 function RST_ends(P) { let left = false; for (const m of P.all) { const q = m.RST; if (!m.alive || (q.armed && q.open)) continue; if (m.act) { left = true; continue; } q.armed = q.open = true; RST_dress(m); } P.over = !left; }
 /** another copy of a shared world knows of a pack what its bodies say, and that it is some hero they have noticed, the nearest */
 function RST_mirror(P, dt) {
-  const m = P.all.find(q => q.alive && RST_still(q)), h = nearestHero(P.x, P.y); if (h) P.at = [h.x, h.y, 14]; if (!m) { if (P.told) { P.st = 2; P.up = (P.up || 0) + dt; } return; } P.told = true; P.up = 0; P.lvl = m.act.u;   // (told: the host's first word of them has come; up: how long none of them has rested by it)
+  const m = P.all.find(q => q.alive && RST_still(q)), h = (PTY.all || ED.heroes).filter(q => q.alive && !q.dead).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0]; if (h) P.at = [h.x, h.y, 14]; if (!m) { if (P.told) { P.st = 2; P.up = (P.up || 0) + dt; } return; } P.told = true; P.up = 0; P.lvl = m.act.u;   // (told: the host's first word of them has come; up: how long none of them has rested by it)
   P.st = P.lvl >= RST.stir ? 1 : 0;
 }
 /** a keg that stands in their fire goes off; one that comes flying they look up at, too late */
@@ -334,7 +339,7 @@ BUS.on('kill', e => { const m = e.m || e.tgt, P = m && m.RST && m.RST.P; if (!P 
 /** how much of his stick hero h uses: all of it, or, creeping, as much as keeps him just unheard, whatever quickens him */
 const RST_softly = h => (h.RST_soft ? Math.min(.62, (RST.quiet - 4) / Math.max(1, characterOf(h).speed * TUNE.heroRun * (h.speedMul || 1))) : 1);
 /** the key: on, off; and off by itself */
-function RST_keys(h) { const K = useKeys(h); if (h.RST_soft && (h.dodgeT > 0 || h.hurtT > 0 || h.dead || ED.mode !== 'level' || (h.act && h.act.skill) || inFight(h))) h.RST_soft = false; if (K && ED.mode === 'level' && !MOV.off && !uiBusy(h) && K.pressed('walk')) { K.consume('walk'); h.RST_soft = !h.RST_soft && !inFight(h); MOV.applied = true; } }
+function RST_keys(h) { const K = useKeys(h); if (h.RST_soft && (heroDodges(h, 0) || h.hurtT > 0 || h.dead || ED.mode !== 'level' || (h.act && h.act.skill) || inFight(h))) h.RST_soft = false; if (K && ED.mode === 'level' && !MOV.off && !uiBusy(h) && K.pressed('walk')) { K.consume('walk'); h.RST_soft = !h.RST_soft && !inFight(h); MOV.applied = true; } }
 BUS.on('step', () => { if (ED.mode !== 'level') { for (const h of ED.heroes) h.RST_soft = false; return; } for (const h of ED.heroes) if (!h.net || h.bot) RST_keys(h); }, 'global');
 /** hero h's foot has come down: a ring, if there is one at rest whom it could reach */
 function RST_treads(S, h) { const ph = h.rig ? Math.floor(h.rig.phase / Math.PI) : 0; if (ph === h.RST_ph) return; h.RST_ph = ph; const r = RST_loud(h); if (r < 16 || h.z > 1 || !RST_by(S, h, r + 46)) return; S.rings.push({ x: h.x, y: h.y, r, t: 0 }); if (S.rings.length > 24) S.rings.shift(); }
@@ -342,7 +347,7 @@ function RST_treads(S, h) { const ph = h.rig ? Math.floor(h.rig.phase / Math.PI)
 const RST_by = (S, h, d) => S.packs.find(P => P.st < 2 && P.near && Math.hypot(P.x - h.x, P.y - h.y) < d + 60 && P.all.some(m => m.alive && RST_still(m) && Math.hypot(m.x - h.x, m.y - h.y) < d)) || null;
 /** what his body says of it (rs: the words of this step, 20-hero.js): near one at rest and unheard he goes low */
 function RST_creeps(h, rs) {
-  const S = ED.L && ED.L.RST; if (h.act || rs.pose || h.hurtT > 0 || h.dodgeT > 0 || h.potionT > 0 || RST_loud(h) > 0) return; if (h.RST_soft) h.RST_low = true; else if (!S || !S.packs.length) return;
+  const S = ED.L && ED.L.RST; if (h.act || rs.pose || h.hurtT > 0 || heroDodges(h, 0) || h.potionT > 0 || RST_loud(h) > 0) return; if (h.RST_soft) h.RST_low = true; else if (!S || !S.packs.length) return;
   else if ((h.RST_look = (h.RST_look || 0) - 1) <= 0) { h.RST_look = 8; h.RST_low = !!RST_by(S, h, 120); } if (!h.RST_low) return; if (characterOf(h).id === 'wanderer') rs.crouch = true; else if (Math.hypot(h.vx, h.vy) > 6) rs.pose = 'crouch' /* not words */;
 }
 
@@ -377,7 +382,7 @@ function RST_groups() {
 function RST_obstacles(L0) {
   const of = new Map(), put = (x, y, r) => { const k = Math.floor(x / 64) + 1000 * Math.floor(y / 64); (of.get(k) || of.set(k, []).get(k)).push([x, y, r]); };
   for (const p of L0.props) if (!p.hidden && !p.rst && !(p.z > 0)) put(p.x, p.y, 6); for (const b of L0.torches) put(b.x, b.y, 8); for (const t of L0.things) if (!t.dead && t.kind !== 'TRS_break' && !(t.kind === 'deco' && !t.solid)) put(t.x, t.y, Math.min(t.r || 5, 30) + 2);
-  RST_of(L0).of = of; L0.RST.risks = L0.things.filter(t => !t.dead && Object.hasOwn(RST_RISKS, t.kind)); L0.RST.kegs = L0.things.filter(t => t.kind === 'keg' && !t.dead);
+  RST_of(L0).of = of; L0.RST.risks = L0.things.filter(t => !t.dead && Object.hasOwn(RST_RISKS, t.kind)); L0.RST.kegs = L0.things.filter(t => t.kind === 'keg' && !t.dead); L0.RST.hoard = L0.TRS ? L0.TRS.chests.filter(t => !t.st) : [];
 }
 /** may a body of ours be at (x, y), r wide: floor under it, and nothing on that */
 function RST_free(L0, x, y, r) {
@@ -398,7 +403,8 @@ const RST_from = m => m.MON_from || [m.x, m.y], RST_mid = g => { let x = 0, y = 
 /** what (x, y) is worth to pack g for its rest, 0 for nothing: near the way and seen from it, off his landing and the exit, nobody else's, in nobody's shadow. least: what it must be worth to be asked for further (the dear questions come last) */
 function RST_worth(L0, g, W, x, y, least = 0) {
   if (!botWalkable(L0, x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < RST.off || Math.hypot(x - L0.exit.x, y - L0.exit.y) < 84) return 0; const off = W.off(x, y); if (off < 0 || L0.RST.packs.some(P => Math.hypot(P.x - x, P.y - y) < 110)) return 0;
-  let s = 1.2 * (off < 3 ? .35 : off < 11 ? 1 : .6); if (s <= least) return 0; let near = 140 * 140; for (const m of ED.foes) if (m.alive && m.pack !== g[0].pack) { const [a, b] = RST_from(m), d = (a - x) * (a - x) + (b - y) * (b - y); if (d < near) near = d; }
+  const rich = L0.RST.hoard.some(t => { const d = Math.hypot(t.x - x, t.y - y); return d > 34 && d < 96; }) ? 1.4 : 1;   // (a chest beside them: something to be quiet for)
+  let s = rich * 1.2 * (off < 3 ? .35 : off < 11 ? 1 : .6); if (s <= least) return 0; let near = 140 * 140; for (const m of ED.foes) if (m.alive && m.pack !== g[0].pack) { const [a, b] = RST_from(m), d = (a - x) * (a - x) + (b - y) * (b - y); if (d < near) near = d; }
   s = s / 1.2 * clamp(Math.sqrt(near) / 90, .15, 1.2); if (s <= least) return 0; s *= RST_shown(W, x, y); if (s <= least) return 0; if (!W.seen(x, y)) s *= .3; if (s <= least) return 0; return TRS_behind(L0, x, y) ? s * .15 : s;
 }
 /** how well one who runs in along the way gets to see a camp at (x, y), .3 to 1: the depth's title stands over what is ahead of him for his first six seconds, the map in the corner (the eye is to the south-east of him in one view,
@@ -478,7 +484,7 @@ def('camps', 'beds', { share: 3, may: g => g.length > 3 && g.every(m => m.build 
     RST_bed(L0, R, P, m, 'sleeps', (i - .5) / n * TAU + .35, 25 + (i % 2) * 3); }); return true;
 } });
 def('camps', 'cards', { share: 9, may: g => g.filter(m => ['knight', 'bulwark', 'duelist'].includes(m.kind)).length > 2 && g.every(m => m.build === 'rig'), lay(L0, R, g, W) {
-  const at = RST_spot(L0, R, g, W, 28); if (!at) return false; const [x, y] = at, P = RST_pack(L0, g, 'cards', x, y, { table: { x, y, f: 0 } }), seats = [235, 160, 310].map(RST_deg), as0 = ['bets', 'bets', 'bets', 'watch', 'sleeps', 'looks', 'dozes', 'sleeps'], beds = [[95, 32], [18, 36], [200, 40]].map(([a, d]) => [RST_deg(a), d]);
+  const at = RST_spot(L0, R, g, W, 28); if (!at) return false; const [x, y] = at, P = RST_pack(L0, g, 'cards', x, y, { table: { x, y, f: 0, body: addThing(L0, { kind: 'deco' /* not words */, deco: 'table' /* not words */, x, y, z: 0, r: 8.5, solid: true, hittable: false }) } }), seats = [235, 160, 310].map(RST_deg), as0 = ['bets', 'bets', 'bets', 'watch', 'sleeps', 'looks', 'dozes', 'sleeps'], beds = [[95, 32], [18, 36], [200, 40]].map(([a, d]) => [RST_deg(a), d]);
   for (const m of g) {
     let as = as0.shift() || 'dozes', post = as === 'watch' ? RST_post(L0, W, x, y) : null; if (as === 'watch' && !post) as = as0.shift() || 'looks'; if (post) { RST_guard(P, m, R, x, y, post); continue; }
     if (as === 'bets') { const a = seats.shift(), X = x + Math.cos(a) * 17.5, Y = y + Math.sin(a) * 17.5; RST_put(P, m, as, X, Y, a + Math.PI); addThing(L0, TRS_fragile(RST_prop(L0, 'rst:stool', X, Y, a), null)); continue; }
@@ -504,11 +510,11 @@ def('camps', 'roost', { share: 9, may: g => g.every(m => m.kind === 'bat'), lay(
   g.forEach((m, i) => RST_put(P, m, 'hangs', w.x + w.dx * 10 * i, w.y + w.dy * 10 * i, w.f, Math.min(w.h - 7, 30) - (i % 2) * 4)); return true;
 } });
 /** pack g is laid to rest: the kind of camp by weight among those it may have, the next where there is no place for one */
-function RST_lays(L0, R, g, W, only) { RST_obstacles(L0); const all = Object.entries(REG.camps).filter(([id, C]) => (!only || id === only) && C.may(g)); let done = false; while (all.length && !done) { let q = R() * all.reduce((s, [, C]) => s + C.share, 0), i = 0; while (i < all.length - 1 && (q -= all[i][1].share) > 0) i++; done = !!all[i][1].lay(L0, R, g, W); all.splice(i, 1); } L0.RST.of = L0.RST.risks = L0.RST.kegs = null; return done; }
+function RST_lays(L0, R, g, W, only) { RST_obstacles(L0); const all = Object.entries(REG.camps).filter(([id, C]) => (!only || id === only) && C.may(g)); let done = false; while (all.length && !done) { let q = R() * all.reduce((s, [, C]) => s + C.share, 0), i = 0; while (i < all.length - 1 && (q -= all[i][1].share) > 0) i++; done = !!all[i][1].lay(L0, R, g, W); all.splice(i, 1); } L0.RST.of = L0.RST.risks = L0.RST.kegs = L0.RST.hoard = null; return done; }
 def('placers', 'rest', { dressed: true, last: true, place(L0, R) {
-  if (!L0.exit || !(TUNE.restShare > 0)) return; const W = TRS_way(L0), all = RST_groups(), depth = L0.depth || 1; let n = Math.floor(new Set(ED.foes.map(m => m.pack).filter(Boolean)).size * TUNE.restShare + R()); if (depth < 3) n = Math.max(1, n);
+  if (!L0.exit || !(TUNE.restShare > 0)) return; const W = TRS_way(L0), all = RST_groups(), depth = L0.depth || 1, told = L0.rec && L0.rec.rest; let n = Math.floor(new Set(ED.foes.map(m => m.pack).filter(Boolean)).size * TUNE.restShare + R()); if (depth < 3) n = Math.max(1, n); if (told !== undefined) n = told;
   const early = g => { const [x, y] = RST_mid(g), o = W.off(x, y); return o < 0 ? 9 : W.along(x, y) + (o > 16 ? 1 : o * .01) + .35 * (1 - RST_shown(W, x, y)); };
-  if (depth < 3) for (const g of all.slice().sort((a, b) => early(a) - early(b))) if (g.length > 3 && RST_lays(L0, R, g, W, 'fire')) { all.splice(all.indexOf(g), 1); n--; break; }   // (the depths that most people see have one where the first pack is met, and that is a fire)
+  if (depth < 3 && n > 0) for (const g of all.slice().sort((a, b) => early(a) - early(b))) if (g.length > 3 && RST_lays(L0, R, g, W, 'fire')) { all.splice(all.indexOf(g), 1); n--; break; }   // (the depths that most people see have one where the first pack is met, and that is a fire)
   for (const g of all.map(g => [R() * (g[0].build === 'rig' ? 1 : 1.8), g]).sort((a, b) => a[0] - b[0]).map(q => q[1])) { if (n <= 0) break; if (RST_lays(L0, R, g, W)) n--; }   // (people before beasts: there is more to see in them)
 }, start(L0, back) {   // (he has been home: a depth that is left ends every act of its foes', 30-foe-acts.js. Who slept as he went sleeps as he comes)
   if (back && L0.RST) for (const P of L0.RST.packs) if (P.st < 2) { P.st = P.lvl = 0; P.settled = false; for (const m of P.all) if (m.alive && !m.act) { m.ai.aware = false; foeAct(m, { name: 'rests' }); } }
