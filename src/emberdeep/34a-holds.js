@@ -20,7 +20,7 @@
  *                  show it (23-executions.js). Its body says which it will be before any key does: reeling on its feet, or down on its knees. Not again for S.rests after a ride.
  *    UP THERE      it goes where he leans, at TUNE.ridePace; let be it blunders on, weaving, and shies from an edge. Its own strike at his knees and at nothing: only what flies and what bursts reaches him, half of it, and it shakes him.
  *    IT LASHES OUT every S.every, and at once when he has stabbed it: a dip that shows to which side, and its fist goes through everybody there (TUNE.rideHit), which is the point of being up there. It throws him to the other side: he
- *                  leans the way the blow goes, where two arrows say so, and keeps his seat; let be, one costs him a notch of the three over his head, and the third throws him.
+ *                  leans the way the blow goes, where two arrows say so, and it costs him half a notch of the three over his head; let be, one and more: the third throws him, and nobody stays up there for more than six.
  *    HE            any skill's button stabs (TUNE.rideStab). The one that finds it at the life that has a foe on its knees is the end of it: an execution (BUS 'execute', how 'ride'), and it goes down like a tree.
  *    OFF IT        his roll or the use button: a leap, the way he pushes, to where there is floor (HNB_down), into a roll; and it runs on without him (S.bolt). Into a wall: hurt, and dazed again. Over an edge, into water or fire: it is gone, to
  *                  his name. With him on it, it teeters there for S.brink first, two red arrows pointing back: he turns it, leaps, or goes over with it and has the lip. A keg it runs into is lit. A wall shakes him half a notch.
@@ -301,7 +301,7 @@ function HLD_lashes(p, dt) {
   const { h, m, S, E0: R } = p, F = p.fist;
   if (F) {
     F.t += dt; const u = F.t / F.T; F.state = u < .36 ? { spec: F.spec, phase: 'wind', u: u / .36 } : u < .56 ? { spec: F.spec, phase: 'active', u: (u - .36) / .2 } : { spec: F.spec, phase: 'recover', u: clamp((u - .56) / .44, 0, 1) };
-    if (u >= .36 && !F.went) { F.went = true; sfxAt('hnd_whoosh', m, { pitch: .7 }); shake(2.5); HLD_sweeps(m.x, m.y, p.way + F.side * .7, S.reach + 6, S.half, F.side, h); handsEvent('bucked', { h, on: m, k: clamp(S.k, 0, 1), left: clamp(R.grip, 0, 1) }); }
+    if (u >= .36 && !F.went) { F.went = true; if (!p.far) R.grip = Math.max(0, R.grip - S.tire / TUNE.rideGrip); sfxAt('hnd_whoosh', m, { pitch: .7 }); shake(2.5); HLD_sweeps(m.x, m.y, p.way + F.side * .7, S.reach + 6, S.half, F.side, h); handsEvent('bucked', { h, on: m, k: clamp(S.k, 0, 1), left: clamp(R.grip, 0, 1) }); }
     if (F.went && u < .62) hitCone('hero', m.x, m.y, p.way + F.side * .7, S.reach, S.half, q => (q === m ? null : Object.assign(heroHit(h, TUNE.rideHit, { tags: ['melee', 'aoe', 'ride' /* not words */] }), { kb: 235, up: 70, ang: Math.atan2(q.y - m.y, q.x - m.x) + F.side * -.5 })), F.met);
     if (u >= 1) { p.fist = null; p.next = S.every; } return;
   }
@@ -348,8 +348,8 @@ function HLD_joined(h, r) {
 BUS.on('draw', e => {
   if (UI_bare()) return; const r = e.r;
   for (const p of HLD.pairs) {
-    const { h, m, E0 } = p; if (p.over || !p.his || p.kind !== 'hold' || E0.phase === 'out' || (E0.phase === 'grab' && !p.shut)) continue;
-    const top = Math.max(foeCrown(m, r.view), (h.rig.head()[2] + 5) * MOV_tall(r.view)) + 6, k = E0.left, u = game.reduceMotion ? 0 : Math.sin(game.time * 16), hot = p.pop > 0;
+    const { h, m, E0 } = p; if (p.over || !p.his || p.kind !== 'hold' || E0.phase === 'out' || (E0.phase === 'grab' && !p.shut) || !r.visible(m.x, m.y, m.z, 20, 20, 60)) continue;
+    const top = foeCrown(m, r.view) + 6, k = E0.left, u = game.reduceMotion ? 0 : Math.sin(game.time * 16), hot = p.pop > 0;
     r.overlay(g => {
       const [x, y] = r.w((h.x + m.x) / 2, (h.y + m.y) / 2, top), X = Math.round(x), Y = Math.round(y) - 6, w = 7 + Math.round(9 * k);
       for (const s of [-1, 1]) { const q = Math.round(X + s * (w + 2 + (u * s > 0 ? 2 : 0))), c = hot ? '#ffffff' : u * s > 0 ? HLD_COLOR[1] : HLD_COLOR[0]; px.poly(g, [[q + s * 7, Y], [q - s, Y - 6], [q - s, Y + 6]], '#0c0818'); px.poly(g, [[q + s * 5, Y], [q, Y - 4], [q, Y + 4]], c); }
@@ -364,13 +364,13 @@ BUS.on('draw', e => {
     const u = h && h.HND_u, m = u && u.id === 'ride' /* not words */ && u.of; if (!m || !m.alive || h.dead || h.exeCur || (h.act && !h.act.free && !h.act.skill)) continue; const I = heroKeys(h), key = !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I), top = foeCrown(m, r.view);
     r.overlay(g => { const [x, y] = r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - 17 - b; px.poly(g, [[x - 5, Y + 1], [x + 5, Y + 1], [x, Y - 6]], '#0c0818'); px.poly(g, [[x - 3, Y], [x + 3, Y], [x, Y - 4]], HLD_RIDE); if (key) EXE_key(g, x, y - 8, key, HLD_RIDE); });
   }
-  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over) { if (p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR); if (p.his && p.E0.phase === 'on') HLD_ridesign(r, p); }
+  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over && r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90)) { if (p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR); if (p.his && p.E0.phase === 'on') HLD_ridesign(r, p); }
 });
 /** what he sees of his own hold on it: the notches, and which way to lean */
 function HLD_ridesign(r, p) {
-  const { h, m, E0: R } = p, F = p.fist, z = ((h.z || 0) + (h.head || 26)) * MOV_tall(r.view) + 7, n = Math.ceil(R.grip * 3 - .02);
+  const { h, m, E0: R } = p, F = p.fist, z = foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
   r.overlay(g => {
-    const [x, y] = r.w(h.x, h.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
+    const [x, y] = r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
     if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7 * MOV_tall(r.view)), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
       for (const q of [0, 6]) { const ax = cx + ux * (k + q), ay = cy + uy * (k + q), v = (s, t) => [ax + ux * s - uy * t, ay + uy * s + ux * t]; px.poly(g, [v(6, 0), v(-3, 6), v(-1, 0), v(-3, -6)], '#0c0818'); px.poly(g, [v(4.4, 0), v(-1.6, 4.2), v(-.2, 0), v(-1.6, -4.2)], c); } }
   });
@@ -399,7 +399,7 @@ window.__edHold = { ride: HLD_ride, springs: HLD_springs, one: HLD_whom, climbs:
 // blow; skip: so much of the grab has gone by as it has him; after: how long it reels when he has torn himself out
 /** a haymaker of its left arm */
 const HLD_LEFT = Object.assign({}, E.MOVES.haymaker, { hand: 'L', a0: -2.1, a1: .5, twist: -1.6 });
-// open: may he climb it now; onto, seat: the engine's (section 31); turn: how fast it turns, radians a second; first, every: seconds to its first lurch, and between two; k: how hard they are (each harder), notch: what one costs him of his grip who does nothing; swing: its blow to the left, and to the right, reach, half: how far and wide;
+// open: may he climb it now; onto, seat: the engine's (section 31); turn: how fast it turns, radians a second; first, every: seconds to its first lurch, and between two; k: how hard they are (each harder), notch: what one costs him of his grip who does nothing, and tire: each of them, lean as he may; swing: its blow to the left, and to the right, reach, half: how far and wide;
 // crash: from how fast on a wall hurts it; brink: how long it teeters; bolt: how long it runs on when he has leapt; daze: and stands dazed, where a wall has stopped it; rest: how long it stands having thrown him; rests: how long before anybody gets up on it again; stabTime: how long a stab takes
-def('mounts', 'brute', { open: m => !!m.act && (m.act.name === 'dazed' || m.act.name === 'reeling'), onto: 'neck', turn: 4.2, first: .7, every: .55, k: .75, notch: .34, swing: [HLD_LEFT, E.MOVES.haymaker], reach: 34, half: 1.5, crash: 55, brink: .5, bolt: .8, daze: 1.4, rest: .5, rests: 5, stabTime: .5 });
+def('mounts', 'brute', { open: m => !!m.act && (m.act.name === 'dazed' || m.act.name === 'reeling'), onto: 'neck', turn: 4.2, first: .7, every: .55, k: .75, notch: .26, tire: .17, swing: [HLD_LEFT, E.MOVES.haymaker], reach: 34, half: 1.5, crash: 55, brink: .5, bolt: .8, daze: 1.4, rest: .5, rests: 5, stabTime: .5 });
 def('holds', 'hug', { kind: 'hug', grab: 'bearHug', then: 'slam', wind: .62, lock: .14, reach: 27, half: .85, turn: 4, lunge: [135, .15], miss: .55, bite: .2, blow: .7, tug: .18, creep: .1, skip: .14, shove: 17, after: 1.3 });

@@ -442,8 +442,8 @@ const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.ran
 /** how high its top is over the floor as it is drawn now, for what hangs over it (its life bar, the key): on its knees, across somebody's hands, flung or down it is not where it would stand, and in a steep view it is as
  *  high as figures are drawn there */
 function foeCrown(m, view) {
-  const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s;
-  return (!m.rig ? foeTop(m) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2]) + 5) * MOV_tall(view);
+  const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s; const h = HLD_whom(m);   // (h: who is up on it, or in its arms: over his head, not across his face)
+  return (!m.rig ? foeTop(m) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
 }
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
  *  where it stands straight before him, as tall as he, and he would be gone (his outline shows him there: HERO_XLINE); nor does one that is seen through meanwhile (EXE_clears: he shows as he is), nor what lies dead at his feet */
@@ -520,7 +520,7 @@ function drawFoeBars(r) {
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
       const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (m.elite === 2) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight)
+      if (m.elite === 2 && !(m.act && HLD_whom(m))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not over a hero who is up on it: his hold on it is told there
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,
