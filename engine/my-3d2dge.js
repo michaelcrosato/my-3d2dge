@@ -13450,7 +13450,8 @@ Object.assign(Platformer.prototype, {
  *      faceTo(thing), facingTo, faced   (19m) turned to who speaks, from where it stands; to a point nearer the player than it is, [hero.x, 20], it looks out of the picture at him. The stick lets it go
  *      guard: true  (19x) held by block (guardButton names another action), or an intent's block: guarding, blocked, parried, guardMax, guardLeft, guardBroken, guardPose. It goes on facing what it faced, at guardPace (.5)
  *    WALLS, EDGES, THE AIR
- *      climbAny: true   it holds on to a wall it falls along with the stick into it (wallCling, which it needs not say), and there up and down take it hand over hand at climbSpeed (34), over the top where there is room to stand, and down to the floor.
+ *      climbAny: true   it holds on to a wall it falls along with the stick into it, as soon as its hands have it (wallCling, which it needs not say), and there up and down take it hand over hand at climbSpeed (34), over the top where there is room
+ *                   to stand, and down to the floor. Only the level's own walls: its end, which stops it, has nothing to hold on to
  *                   A jump with up held is a leap up it (24), any other leaps off, as ever. With staminaMax it tires: tire: { climb: 9 (a second; a quarter of it hanging on), climbJump: 14 }, back at staminaRegen (35 a second) on its feet; at
  *                   nothing left (exhausted) it lets go, and holds on again at a third
  *      ledge: { lower: true }   down pressed at a brink, or held as it creeps off one, turns it about and lets it down to hang from the lip (.43 s): up climbs back, down lets go. Not where the drop is no higher than it is. (ledge: true
@@ -13777,7 +13778,7 @@ Object.assign(Platformer.prototype, {
   // the body's own step, with what the verbs leave it of its speed and its buttons
   _vbLeave(dt, level, ctl, solids, inp, ix, x0, S, jump, spend) {
     const fly = (this.glide || this.gliding) && this._m ? this._vbGlide(dt, jump, spend) : false, guard = this.guarding, D = this._doings, walk = Math.min(guard ? ground(this, '_gdShare') : 1, ...D.map(A => A.spec.walk !== undefined ? A.spec.walk : maskOf(A.spec, A.side) ? 1 : 0)), sl = D.find(A => A.spec.slows > 0), f0 = this.facing;
-    const { run, gravity, fallGravity, decel, wallCling } = this; if (!(walk > 0)) ix = 0; else if (walk < 1) this.run *= walk; if (sl) this.decel = +sl.spec.slows; if (fly) { this.gravity = this.fallGravity = 0; this.run = val(this.glideSpeed, 72); } if (this.climbAny && !this.exhausted) this.wallCling = true;
+    const { run, gravity, fallGravity, decel, wallCling } = this; if (!(walk > 0)) ix = 0; else if (walk < 1) this.run *= walk; if (sl) this.decel = +sl.spec.slows; if (fly) { this.gravity = this.fallGravity = 0; this.run = val(this.glideSpeed, 72); } if (this.climbAny && !this.clinging) { const at = this._m ? this._vbFace(this.hitWall || Math.sign(ix)) : 1; this.wallCling = at > 0 ? wallCling || !this.exhausted : at < 0 && wallCling; }
     if (this.facingTo) ix = 0; if (this._shB && ix) { const q = this._shB; if (Math.sign(ix) !== q || !this.onGround) this._shB = 0; else if (this._vbGap(q * this.w * .18)) ix = 0; } else this._shB = 0;   // (_shB: the block it pushed has gone over the edge, and the stick is held still: it stops at the brink)
     const same = ix === x0 && !Object.keys(S).length; this._vbIn = true;
     try { Platformer.prototype.update.call(this, dt, level, same ? ctl : heard(this, ctl, inp, ix, S), solids); } finally { this._vbIn = false; Object.assign(this, { run, gravity, fallGravity, decel, wallCling }); }
@@ -13804,9 +13805,11 @@ Object.assign(Platformer.prototype, {
     this._cut = true; this._fling = !!this._rlFl && !this.onGround; this._rlFl = 0; if (this.onGround && !g) this.landed = true; return took;
   },
   _vbRails(dt, M) { for (const R of this.rails) if (R && R.y === undefined) R.y = R.y2 = this._y0; const free = !this._vbHeld() && !this.gliding && !this.dashing; if (!free) { this._rlZ = this.z; return; } ground(this, '_rlAir', dt, M); if (this.onRail) { this._rlFl = 0; this._fling = false; if (this._acEnd) this._acEnd(); } },
+  // what its hands have beside it on that side: 1 a wall of the level's own cells; -1 the end of the level, which stops it and has nothing to hold on to; 0 neither (a wall it has only its feet at: its hands are still over the lip, and have that as it falls to it)
+  _vbFace(d) { const L = this._gbLv, c = Math.floor((this.x + d * (this.w / 2 + 2)) / L.T); return c < 0 || c >= L.w ? -1 : L.kind(c, Math.floor((this.z + this.h - 1) / L.T)) === 'solid' ? 1 : 0; },
   // hand over hand up the wall it clings to, over its top, and down it (climbAny). true: it took the step
   _vbClimb(dt, ix, up, down, jump, spend) {
-    const d = this.clinging, L = this._gbLv, T = L.T, k = up ? 1 : down ? -1 : 0, tire = (n, q) => ground(this, '_tire', n, q); if (ix * d < 0 || (jump && !up)) return false;   // (off it, and away: the cling's own leap)
+    const d = this.clinging, L = this._gbLv, T = L.T, k = up ? 1 : down ? -1 : 0, tire = (n, q) => ground(this, '_tire', n, q); if (ix * d < 0 || (jump && !up) || this._vbFace(d) < 1) return false;   // (off it, and away: the cling's own leap)
     if (!tire('climb', dt * (k ? 1 : .25))) { this.clinging = 0; this._clingCD = .6; return false; }   // (out of breath)
     const at = z => L.kind(Math.floor((this.x + d * (this.w / 2 + 2)) / T), Math.floor(z / T)) === 'solid', hands = this.z + this.h - 1; if (!k) { this._clV = 0; return false; }
     if (jump) {   // a leap up it, from the hands
