@@ -801,10 +801,10 @@ A part plays and tells these, and makes none of its own while one here says it. 
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
   `usable()` lists the yard's things, `useHow` says how each is used), its words the prompt over the foot.
   A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body and the side course's).
-  The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim (`game.aimAngle`: he turns to it and the arrow flies there;
+  The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim, or that of the gun he sits at (`game.aimAngle`: he turns to it and the arrow flies there;
   the mouse aims it too once it moves or draws by its button, and one left lying aims nothing), else the view's turn, a step at once and on while held.
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
-  The draw is the engine's aim (`aim`, the plan's F13; `bowStep`, `arrowLoose`): he keeps his face to what he aims at as he steps aside and back, slower the further the string is drawn, and leans up or down to it; the arrow and the bow in his hand are the yard's.
+  The draw is the engine's aim (`aim`, the plan's F13; `bowStep`, `arrowLoose`): he keeps his face to what he aims at as he steps aside and back, slower the further the string is drawn, and leans up or down to it. The bow is his figure's weapon (the engine's section 30; `figureHolds`), his sword at his hip beside it; the arrow in the air is the yard's.
   F (L1), where there is no crate or block to pull, is his guard (`guard`, the plan's G6): a blow from in front is stopped and slides him back, and one met as the guard goes up is a parry. The log and the hanging weight go through it.
   With the sword put away it is his bare fists he puts up, and it stays put away.
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts,
@@ -866,8 +866,9 @@ A part plays and tells these, and makes none of its own while one here says it. 
   In the street (`GROUNDS.street`): eight people walk round it (`CROWD`; `mover.bump`, the plan's G3), a cannon shoots past whoever stands on its marks (`CANNON`; `startle`, G2), a dog sleeps by its kennel and runs after who wakes it (`HOUND`; `lookBack`),
   a sparring partner strikes two light blows and a heavy one on his patch of sand (`SPAR`; the guard, the parry on his blade's flash, G6), and a lookout throws tomatoes over two walls at what he sees (`LOOKOUT`; cover, H8). None of it costs a heart, and nothing in it moves while he is far from it.
   An arrow, a ball or a pot that meets one of them is minded: the people say a word, the lookout loses sight of him a moment, the sparring partner turns it aside (`meets`).
-  Cover is on round the street's two walls alone: with it on, the stick held into any wall turns his back to it, so the rest of the yard keeps its walls to lean on and the house the switches on its walls. `coverArc` (.9) lets one key of the isometric view take it.
+  Cover is on round the street's two walls alone: with it on, the stick held into any wall turns his back to it, so the rest of the yard keeps its walls to lean on and the house the switches on its walls. `coverArc` (.9) lets one key of the isometric view take it. The range's low wall (`LOW`) is the one other place that has it.
   At the range (`GROUNDS.range`): a bank to shoot from with three marks, one over him, one level, one at his feet (`MARKS`; F13), a rack with the bow and a basket of balls to throw, and four things to sit on (`RIDES`; `mover.sit`, F14): a horse, a cart, a boat on a pond and a bench.
+  What else there is to shoot with, and to do from the saddle, is a ground of stations over it (`GROUNDS.arms`: Hands, the yard, below).
   The use button gets him on and off, the stick drives, the sprint button is faster and the walk key walks the horse; they go wherever the ground is level and free, and stop for walls, things and people.
   What a figure did in a step (the engine's `rig.events`, B10) is heard and seen in both places by one loop (`feel`): steps by the floor under them, jumps, landings, the water, a hand that takes hold, and the beats of a bonk, a bumped head and a hop off the coals; the others near him are heard by how far off they are.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
@@ -1009,7 +1010,7 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 ## Hands: the yard
 
 The playground's four grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
-the row (what ails him, a numbered plate each) and the ring (fighting). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
+the row (what ails him, a numbered plate each) and the ring (fighting); and over the range's own cells its other arms (a crossbow, a gun, a staff, a wall to shoot over, a gun on a post, the saddle). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
 Emberdeep's own play has none of it: a move goes into the game's parts once the game takes it.
 
 - **A station is one block** (GROUNDS OF STATIONS in the file is the manual): `station('ring', 'thrower', { spot, sign, howto, ...hooks })`, in its ground's section.
@@ -1019,13 +1020,23 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   Its reset point is two steps off what the use button works there, so that whoever comes by the address reads the how-to and not a prompt in its place.
 - **A ground sleeps** while he is more than 13 cells off it: then only `draw` is called, while it is on the screen. `busy()` true keeps it awake; `sleep()` ends what goes on by itself (a sound, a thing in flight).
   In the version as in the game `still(dt)` is called in place of `step` and `after`, and `turned(v)` says which version it is.
+- **What ails him** stands beside the plates (the row's section, WHAT AILS HIM, is the table). `trap(n, id, wind, { strike(), wound(), step(dt), ... })` is a plate whose thing winds up from the foot for `wind` seconds and then strikes once: who runs over it is past it,
+  and who stays has it, for as long as the engine's section 28 says or until he does what the sign says. An ailment that leaves him no hands takes his presses (`noHands`): no cut, no roll, no prompt. `ailWords` names what he has in the band wherever he got it.
+  A trap with `cut()` is cut from anywhere on its plate and whichever way he came (`goesFor`): try each thing as he meets it, along the row, and not only from the good spot.
+  Four of the yard's own are entries of `E.AILMENTS`: `pgHung` (by the steel in his hand, which `THINGS` say they have: `steel`), `pgMired` (its strength told at every step, so the page says what frees him), `pgSpell` and `pgDoze`.
 - **At the row** `plate(n, id, { on(P), off(P), ...hooks })` is a station whose sign and reset point come from its plate; `PLATE(n).thing` is where what ails him stands. What `on` begins `off` ends: it comes however he goes from the plate,
   put at another station or out of the yard, and another hero in his place, or the other version, is an `off` and then an `on`.
 - **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (1 to 4: the sword, the bow, away, his fists) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
   or does what the thing says (`press(m)` on the press, `hold(m, s, dt)` while it is held, `let(m, s)` as it ends). It is seen as a weapon of the figure's (`weapon`), as words of his figure's state (`state`), or drawn by the page (`hand(w, k)`, at `w.rig.J`'s hands).
+  `off` puts something on his left arm beside his own sword (a shield, a second blade, a torch: the engine's; `onRack`: how it stands at its peg), `both` says that a weapon wants both his hands (a bow, a gun: his blade goes to his hip first), `shots` and `load` that it has to be loaded.
   `take(m)` tells it that it is his, before its first press too, and `quit(m)` that it is no more. One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
-- **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
-  A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
+- **From behind his guard** the attack button is the blow of what he guards with (`bash`; `ARM`): the shield driven in, two blades together, the fire at a face. It opens another's guard: whoever can be opened asks `ARM.hits(list, test, fn)`, as he asks `blade.hits` for a cut.
+  In the saddle the same button is a cut leant out low on the side of the nearest of `LEANT`. The shieldman (`SHIELDMAN`) in the ring's middle is a body of the engine's (`E.Mover`) with a guard that wears: his rules are `knock`'s.
+- **Whoever stands at a sign to read it is let be.** The shieldman and the range's knaves strike only at who has a quarrel with them (`sore`: who cuts, shoots, guards, takes cover or steps up to one), and the street's lookout spares who is at the gun beside him (`byGun`).
+- **What is shot** meets the grounds' `struck(a)`: an arrow and a bolt in flight (`arrows`), a gun's shot on the instant (`rayShot`: `a.shot`), a staff's light (`orbs`: `a.spell`, 2 for the one that bursts). What he aims at is `mark(way)`'s answer, and has four corners about it.
+  It must be seen in all four views: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
+- **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow`, `balls`, `guns` and `stone`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
+  A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work), and what goes on his left arm does (`offAt`); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
 - **The gestures' wheel** has three pages: `GESTURES` (what he says), `FEELINGS` (what he feels) and `EASES` (dances, a seat on the grass, a knee, hands on hips). A row is `[id, seconds]` for a held pose of the figure's,
   `[id, -1]` for an action of the body's by that name; its picture is `THING_ART`'s. Codex and Dan have the wheel too, with those they have a row for (`24b-feelings.js`; `canMake(id)`). One that goes on is ended by being picked again.
 - **The last steps**: a prompt comes up further off than his hands reach. `goDo(to, can, then)` walks him there and does it, and the stick, an action or a drop ends it;
@@ -1045,7 +1056,8 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   Several packages at once: each has a line of its own at the end of its ground's section to write its stations under, and that line names the words after which its own go in `93-playground.lines.json`, so no two touch the same lines.
 - **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back;
   and by a station, a plate and a thing of its own (`PG.make`) it holds the calls to what their manuals say.
-  `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play; `racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
+  `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play;
+  `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 
 ## Several heroes
