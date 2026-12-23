@@ -84,7 +84,7 @@ export async function pageRound(o) {
 }
 
 /* ---------- Emberdeep's shared world (src/emberdeep/98-net.js), measured ---------- */
-const pc = (v, p) => v.length ? v.slice().sort((a, b) => a - b)[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)] : 0;
+const pc = (v, p) => v.length ? v.slice().sort((a, b) => a - b)[Math.max(0, Math.min(v.length - 1, Math.ceil(v.length * p) - 1))] : 0;
 const most = v => { let a = 0; for (const x of v) if (x > a) a = x; return a; };
 /** watches a round of Emberdeep: what each client draws of every monster and every other hero against where the host had it at the same time of the
  *  hub's clock, how far each moves in a frame, its own hero against the host's as the module measures it, and how its drawn place moves. Returns
@@ -113,7 +113,7 @@ export function watch(R) {
       was = new Map([...now].map(([k, [x, y]]) => [k, [x, y]])); wt = t;
     };
   }
-  return { out, report: () => Object.fromEntries([...out].map(([c, m]) => [c.key, { frames: m.frames, foe95: +pc(m.foe, .95).toFixed(2), foe99: +pc(m.foe, .99).toFixed(2), foeMax: +most(m.foe).toFixed(1), hero95: +pc(m.hero, .95).toFixed(2), hero99: +pc(m.hero, .99).toFixed(2), own50: +pc(m.own, .5).toFixed(2), own95: +pc(m.own, .95).toFixed(2), own99: +pc(m.own, .99).toFixed(2), free95: +pc(m.free, .95).toFixed(1), free99: +pc(m.free, .99).toFixed(1), fix95: +pc(m.fix, .95).toFixed(1), fix99: +pc(m.fix, .99).toFixed(1), fixes: m.fix.length, snaps: c.copy.ed().net.stats.snaps, ownStep99: +pc(m.ownStep, .99).toFixed(2), ownStepMax: +most(m.ownStep).toFixed(1), jumps: m.jumps.length }])) };
+  return { out, report: () => Object.fromEntries([...out].map(([c, m]) => [c.key, { frames: m.frames, foe95: +pc(m.foe, .95).toFixed(2), foe99: +pc(m.foe, .99).toFixed(2), foeMax: +most(m.foe).toFixed(1), hero95: +pc(m.hero, .95).toFixed(2), hero99: +pc(m.hero, .99).toFixed(2), own50: +pc(m.own, .5).toFixed(2), own95: +pc(m.own, .95).toFixed(2), own99: +pc(m.own, .99).toFixed(2), free95: +pc(m.free, .95).toFixed(1), free99: +pc(m.free, 1 - Math.max(.01, 20 / Math.max(20, m.free.length))).toFixed(1), fix95: +pc(m.fix, .95).toFixed(1), fix99: +pc(m.fix, .99).toFixed(1), fixes: m.fix.length, snaps: c.copy.ed().net.stats.snaps, ownStep99: +pc(m.ownStep, .99).toFixed(2), ownStepMax: +most(m.ownStep).toFixed(1), jumps: m.jumps.length }])) };
 }
 
 /* ---------- what is asked of it: node tools/hub-sim.mjs --page <file> ... ---------- */
@@ -144,7 +144,7 @@ async function play(o) {
   const issues = bare(R.problems()).filter(i => !(left && i.startsWith(left.key))); if (issues.length && !left) fail('protocol problems: ' + issues.slice(0, 4).join('; '));
   if (W) notes.seen = W.report(); if (SHOW) notes.did = said(R.cells.map(c => c.copy.ed())); notes.took = secs(t0); return { R, W, fails, notes, epochs };
 }
-const MOST = { foe: 6, own: 40, jumps: 5 };   // (a monster's place on a client against the host's then, px at p95; its own hero's error, px at p99, but for the second after a blow: that is twenty looks of a round's two thousand, and one execution, for which his copy has moved him to the monster and the host then says no, is as many; monsters moved further in a frame than they had)
+const MOST = { foe: 6, own: 40, jumps: 5 };   // (a monster's place on a client against the host's then, px at p95; its own hero's error, px at p99, but for the second after a blow, and never by fewer than its twenty worst looks: that is p99 of a round's two thousand, and of the five hundred of one who is soon out of a versus it would be five. One execution, for which his copy has moved him to the monster and the host then says no, is as many; monsters moved further in a frame than they had)
 function judge(r, name) { for (const [k, m] of Object.entries(r.notes.seen || {})) { if (!(m.foe95 < MOST.foe)) r.fails.push(`${name} ${k}: monsters ${m.foe95} px from the host's at p95`); if (!(m.free99 < MOST.own)) r.fails.push(`${name} ${k}: its own hero ${m.free99} px from the host's at p99`); if (m.jumps > MOST.jumps) r.fails.push(`${name} ${k}: ${m.jumps} jumps`); } return r; }
 /** versus: its rivals' places too */
 function judgeVersus(r, name) { for (const [k, m] of Object.entries(r.notes.seen || {})) { if (!(m.foe95 < MOST.foe)) r.fails.push(`${name} ${k}: monsters ${m.foe95} px from the host's at p95`); if (!(m.hero95 < MOST.foe)) r.fails.push(`${name} ${k}: rivals ${m.hero95} px from the host's at p95`); if (!(m.free99 < MOST.own)) r.fails.push(`${name} ${k}: its own hero ${m.free99} px from the host's at p99`); if (m.jumps > MOST.jumps * 2) r.fails.push(`${name} ${k}: ${m.jumps} jumps`); } return r; }

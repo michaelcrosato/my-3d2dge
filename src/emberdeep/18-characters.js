@@ -188,8 +188,9 @@ def('characters', 'wanderer', {
  *             own), false in a shared one, where the thing itself may be drawn already }. The highest rank's that is on: a foe held up by hold says null
  *   gallery   its entry in the POSES reel: a state, or t => one. Its words are lines: gallery.pose.<id>.name and .desc, in the part's own lines file
  *   stage     how MOV.stage(name) begins it in play, and what the character test holds each hero to: { name (the id), depth: where a level has it, act: the
- *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun }, or a list of them. He ends on open
- *             floor, on his feet, his blade in his hand, every joint a number; holds(h, act) => how high over the ground what his hands hold is, or null
+ *             name of the action it is, secs (2.9), steps (20: at the least), begin(h, L0, way) => true once begun, has(h) => has this hero such a
+ *             thing at all (left out: every hero) }, or a list of them. He ends on open floor, on his feet, his blade in his hand, every joint a
+ *             number; holds(h, act) => how high over the ground what his hands hold is, or null
  * ------------------------------------------------------------------------------------------------ */
 const ROWS = [];   // every row, the lowest rank first: as they are laid
 const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move head'.split(' '));

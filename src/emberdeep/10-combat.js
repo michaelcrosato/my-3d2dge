@@ -30,10 +30,13 @@ function eachEnemy(team, x, y, rad, fn) {
   if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable || (u.act && u.act.noHit)) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
   for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
-/** nearest enemy of team to (x, y) within rad, skipping a set, and a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js) */
+/** every enemy of `team` within rad of (x, y) that a blow may be aimed at: those of eachEnemy but a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js: it is in somebody's hands). For
+ *  whatever chooses among them: a leap of lightning, bolts from above, the nearest one; what strikes all it covers asks eachEnemy */
+function eachAimed(team, x, y, rad, fn) { eachEnemy(team, x, y, rad, u => { if (!(u.act && u.act.noTarget)) fn(u); }); }
+/** nearest enemy of team to (x, y) within rad that may be aimed at (eachAimed), skipping a set */
 function nearestEnemy(team, x, y, rad, skip) {
   let best = null, bd = rad * rad;
-  eachEnemy(team, x, y, rad, u => { if ((skip && skip.has(u)) || (u.act && u.act.noTarget)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
+  eachAimed(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
   return best;
 }
 /** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them */
@@ -221,7 +224,7 @@ FX.bolt = o => {
       else { elBurst(p.x, p.y, p.z, p.el, 4); end(); return false; }
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
-    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (h.dodgeT > .1 && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
+    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (heroDodges(h) && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
     // hits: the first target it overlaps (all of them when piercing)
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
@@ -345,7 +348,7 @@ FX.telegraph = o => {
 /** a hostile warning goes off: how far outside its shape the hero stands (a roll just then, even away from it, is a
  *  perfect dodge: heroNearMiss in 20-hero.js). The hero's own warnings (FX.strike / FX.meteor with team 'hero') don't count */
 function teleNearMiss(f) {
-  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => h.dodgeT > .1 && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
+  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => heroDodges(h) && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
   heroNearMiss(f.owner || f.src, (x, y) => {
     const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy);
     if (f.shape === 'circle') return d - f.r;
