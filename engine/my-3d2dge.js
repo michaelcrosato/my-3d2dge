@@ -9753,10 +9753,11 @@ class Beast {
   }
   // where the two hands of a rider of size k hold on, sat at q: [left, right]
   _grip(q, k) { const c = Math.cos(this._an), n = Math.sin(this._an); return [-1, 1].map(d => [q[0] + (c * 5 - n * d * 1.7) * k, q[1] + (n * 5 + c * d * 1.7) * k, q[2] + 3.9 * k]); }
-  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30)
+  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30).
+  // seatHold says which of them the seat has (1 the left, 2 the right); a Mover on a seat that fights has let go of the others, and says none where both are at something else
   _reins(s, k, over) {
-    const S = this._sad; if ((S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
-    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, E.contact('handL', over ? r : l), E.contact('handR', over ? l : r));
+    const S = this._sad, on = s.seatHold === undefined ? (s.fights ? 0 : 3) : s.seatHold | 0; if (!on || (S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
+    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, on & 1 ? E.contact('handL', over ? r : l) : null, on & 2 ? E.contact('handR', over ? l : r) : null);
   }
   /** about how wide its shadow is: r.shadow(b.x, b.y, beast.shadow) */
   get shadow() { return (this.K.len * .5 + 2) * this._sz; }

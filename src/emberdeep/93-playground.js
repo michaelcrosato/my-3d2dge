@@ -2885,7 +2885,8 @@ function rideLook(R, dt, on, I) {
     R.puff -= dt * (.6 + sp / 24); if (on && R.puff <= 0) { R.puff = .5; const q = E.pointOn(R.sol, [0, -12, 31]); game.particles.smoke(q[0], q[1], q[2], 1, { size: 2.6, color: '#8a8494' }); }
     R.p = { w: ((Math.round(R.gone * Math.sign(v || 1) / 5.2 / (Math.PI / 8)) % 4) + 4) % 4 };
   } else if (R.id === 'horse') {
-    const b = R.body, S0 = stroking(), hand = S0 && S0.other === b ? S0.otherState() : null, c = Math.cos(R.a), n = Math.sin(R.a), L = R.leap; Object.assign(b, { x: R.x, y: R.y, z: R.z || 0, facing: R.a, vx: c * v, vy: n * v }); if (on || hand) { b.does = null; b.left = 0; b.P = null; } else horseLives(R, dt);
+    const b = R.body, S0 = stroking(), hand = S0 && S0.other === b ? S0.otherState() : null, c = Math.cos(R.a), n = Math.sin(R.a), L = R.leap; Object.assign(b, { x: R.x, y: R.y, z: R.z || 0, facing: R.a, vx: c * v, vy: n * v }); if (on || hand) { b.does = null; b.left = 0; b.P = null; } else { if (sp < .5 && !L && Math.hypot(R.x - mover.x, R.y - mover.y) > 480) return; horseLives(R, dt); }   // (where no picture reaches it stands as it stood)
+   
     b.rig.update(dt, Object.assign({ x: R.x, y: R.y, z: R.z || 0, vx: c * v, vy: n * v, facing: R.a, air: !!L, vz: R.vz || 0, lookAt: on ? null : b.P && b.P.look }, L ? { leap: E.clamp(L.u, .02, .98) } : on ? (R.pulled > .3 ? { rear: 1 } : null) : b.P && b.P.say, hand)); R.g = b.rig.gait === 'stand' ? '' : b.rig.gait;
     for (const e of b.rig.events) if (e.type === 'step') { sfx('step', { vol: R.g === 'walk' ? 1 : 1.9, pitch: .42 + .06 * (e.foot.charCodeAt(1) & 1) }); if (R.g === 'gallop' || (R.g !== 'walk' && e.foot[0] === 'F')) game.particles.dust(e.x, e.y, 1, R.g === 'gallop' ? 2 : 1, { speed: 22 }); } else if (e.type === 'land') { sfx('land', { vol: 1.1, pitch: .7 }); game.shake(1.2); game.particles.dust(e.x, e.y, 1, 9, { speed: 40 }); }   // (a hoof comes down)
   } else if (R.id === 'boat') {                                          // a stroke: the hands reach aft, the blades go in, he pulls them to his chest and the boat runs, and they come out and go forward again
@@ -2903,7 +2904,7 @@ function horseLives(R, dt) {
   if (b.quiet <= 0) { if (d < 190) beastSays(b); else b.quiet = 6; } b.P = { say: b.does === 'graze' || b.does === 'alert' || b.does === 'paw' ? { [b.does]: 1 } : b.does === 'doze' ? { nose: .5, noseX: R.x + Math.cos(R.a) * 20, noseY: R.y + Math.sin(R.a) * 20, noseZ: 14 } : {}, look: d < 70 && b.does !== 'graze' && b.does !== 'doze' ? m : null };
 }
 /** is he at its neck, before its shoulder, where he strokes it and does not get on */
-const atNeck = R => { const dx = mover.x - R.x, dy = mover.y - R.y, c = Math.cos(R.a), n = Math.sin(R.a), k = Math.max(1, mover.size || 1); return !mover.seated && Math.abs(R.v) < 4 && dx * c + dy * n > 10 && Math.abs(dy * c - dx * n) < 24 * k; };
+const atNeck = R => { const dx = mover.x - R.x, dy = mover.y - R.y, c = Math.cos(R.a), n = Math.sin(R.a), k = Math.max(1, mover.size || 1); R.neck = dx * c + dy * n > (R.neck ? 8 : 11) && Math.abs(dy * c - dx * n) < 40 * k; return !mover.seated && Math.abs(R.v) < 4 && R.neck; };
 const LEAP = { fast: 112, high: 12, from: 33, long: 68, up: 16 };   // (what it takes at a gallop: how fast it must go, how high a thing it clears, how near before it, how far it goes, how high it rises)
 /** a low thing across its way as it gallops, with free ground behind it: it is off over it. -> true as it springs */
 function leapAhead(R) {
@@ -3867,7 +3868,7 @@ station('farm', 'beds', { sign: [784, 1086, 30, 4 * T], spot: [816, 1064, 0, Mat
   },
   info: () => ({ beds: farm.beds, crops: farm.crops, water: THINGS.can.water, pouring: !!THINGS.can.stream, crumbs: farm.crumbs.length, birds: farm.birds.map(b => ({ st: b.st, x: b.x, y: b.y, z: b.z })), sown: farm.sown, blooms: farm.blooms, shooed: farm.shooed, pecks: farm.pecks, butterflies: farm.flies.length }) });
 // ---- A7, tools and beasts: its stations, things and beasts under this line (its words after playground.say.dip) ----
-/* THE BEASTS  figures of the engine's (its section 33), each with a name, a home and a mind: the farm's twenty, the dog of the street and the horse of the range. HERD lists the farm's; newBeast makes one: an E.Body that goes where
+/* THE BEASTS  figures of the engine's (its section 33), each with a name, a home and a mind: the farm's seventeen (and who hatches there, or falls out of a tree), the dog of the street, the horse of the range and the ram of the works. HERD lists the farm's; newBeast makes one: an E.Body that goes where
  * its mind sends it, rig its figure, MANNERS[b.m] what its kind is like. What it is at is chosen anew each step, the first of these that holds (beastPlan):
  *     in his hands    on his arm, in the air, under his palm: it goes by what has hold of it
  *     afraid          of a blow near it, of who runs at it, and hens and sheep of a drawn sword: they keep MANNERS.shy off. The sword put away (the third slot), or he a friend, they let him near
@@ -4037,11 +4038,13 @@ function beastStep(b, dt, still) {
   const x = b.x - m.x, y = b.y - m.y, l = Math.hypot(x, y) || 1, gap = b.r + (m.r || 5) * .8; if (l < gap && Math.abs(b.z - m.z) < 8 && !still && !m.seated && !m.action) { if (K.big) { m.x = b.x - x / l * gap; m.y = b.y - y / l * gap; } else { const c = { x: m.x + x / l * gap, y: m.y + y / l * gap, z: b.z, r: b.r, h: b.h, step: 3 }; map.collide(c); b.x = c.x; b.y = c.y; if (Math.hypot(m.vx, m.vy) > 70 && b.trust < 1) scare(b, m, .8); } }
   if (b.quiet <= 0 && !(b.night) && !still) { if (l < 170 && b.does !== 'sleep' && b.m !== 'hound') beastSays(b); else b.quiet = 3; }
 }
+/** how long a figure is owed, 0: not this step. Near him it is moved on at every step, further off at each second, at the edge of a picture at each fourth, and where no picture reaches not at all (by how far it is from him, not by what is seen of it: a session replays the same on any screen) */
+function owed(p, dt) { const d = Math.hypot(p.x - mover.x, p.y - mover.y), n = d < 150 ? 1 : d < 270 ? 2 : d < 480 ? 4 : 0; p.owes = Math.min(.1, (p.owes || 0) + dt); p.turns = (p.turns === undefined ? Math.round(p.x) : p.turns) + 1; if (!n || p.turns % n) return 0; const t = p.owes; p.owes = 0; return t; }
 /** and what is seen and heard of it, after his body's step (what is on his arm goes where that has gone) */
 function beastPose(b, dt) {
   const m = mover, S = stroking(), P = b.P || {}; if (b.heldBy === m && m.holding === b) {
     const q = E.cradled(m, b), beats = b.rig.K.birds && !m.onGround; b.x = q.x; b.y = q.y; b.z = q.z; b.facing = q.facing; b.rig.update(dt, Object.assign({}, q.its, beats ? { held: 1, flap: 1 } : null, { lookAt: null })); if (Math.random() < dt * .35) beastHeard(MANNERS[b.m].says, b, .6, MANNERS[b.m].high || 1); return; }
-  const s = Object.assign({ x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, facing: b.facing, air: !b.onGround, vz: b.vz, lookAt: P.look || null }, P.say, S && S.other === b ? S.otherState() : null); b.rig.update(dt, s);
+  if (!(dt = owed(b, dt))) return; const s = Object.assign({ x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, facing: b.facing, air: !b.onGround, vz: b.vz, lookAt: P.look || null }, P.say, S && S.other === b ? S.otherState() : null); b.rig.update(dt, s);
   for (const e of b.rig.events) if (e.type === 'step' && MANNERS[b.m].big && e.k > .5) beastHeard('step', b, .8, .5);
 }
 /** they give way to one another: pushed apart by half each, the light ones more */
@@ -5725,7 +5728,7 @@ function mateStep(p, dt, still) {
   if (P.does && (!p.act || p.act.name !== P.does)) { if (p.act) p.act.cancel(); p.act = new E.Action(P.does, { body: p, loop: P.once ? false : undefined }); } else if (!P.does && p.act) { p.act.finish(); }
 }
 function matePose(p, dt) {
-  const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look) st.lookAt = p.look; Object.assign(st, p.wears);
+  if (!p.work && !(dt = owed(p, dt))) return; const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look) st.lookAt = p.look; Object.assign(st, p.wears);
   if (p.work) { if (p.stick) p.work.stick = p.stick; if (p.work.update(dt)) { p.rig.update(dt, p.work.rigState(st)); return; } p.work = null; }
   if (p.act) { if (p.act.update(dt)) { p.rig.update(dt, p.act.rigState(st)); return; } p.act = null; } p.rig.update(dt, st);
 }
