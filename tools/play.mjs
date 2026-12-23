@@ -194,7 +194,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     page, ids: () => [...document.querySelectorAll('script[data-page]')].map(e => e.dataset.page) };
   if (!id) return;
   const hide = document.createElement('style');
-  hide.textContent = splash ? 'html{background:#05040a}body>:not(#e3-boot){display:none!important}' : 'html{background:#000}body{display:none}';
+  hide.textContent = splash ? 'html,body{background:#05040a!important}body>:not(#e3-boot){display:none!important}' : 'html,body{background:#000!important}body{display:none}';   // (important: the list's own styles come after this, and its light paper stood there until the splash was in)
   if (splash) document.documentElement.classList.add('play-home');   // (the root's splash shows while the file is read: the template's CSS)
   document.head.appendChild(hide);
   /** the splash is in (a script right after it calls this): on the way to the playground it says so, in the words the door says it with (93-door.js), which the head has */
