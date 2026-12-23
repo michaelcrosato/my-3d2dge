@@ -3451,11 +3451,11 @@ E.SHAPES.pgPotting = { foot: [-22, -5.5, 22, 5.5], mats: { w: 'oak', d: 'walnut'
 E.SHAPES.pgCan = { mats: { c: '#4f86a8 glaze', d: '#2c4a66', l: '#8fc0d8 glaze' }, parts: [['cyl', 'c', [0, 0, 0], 3, 5.6, { r2: 2.7 }], ['cyl', 'd', [0, 0, 5.3], 2.3, .5], ['cyl', 'l', [3.6, 0, 1.2], .8, 6.2, { rot: [0, 42, 0] }], ['cyl', 'l', [7.6, 0, 5.6], 1.5, .9, { rot: [0, 42, 0] }], ['box', 'l', [-3.6, 0, 1.6], [.8, .9, 6.4]], ['box', 'l', [-1.4, 0, 7.8], [5.2, .9, .8]]] };
 E.SHAPES.pgSeedBag = { mats: { b: '#c8a873 cloth', l: '#e9d28c', t: '#7a5630' }, parts: [['lathe', 'b', [0, 0, 0], [[2.6, 0], [3.6, 1.6], [3.4, 4], [2.4, 6], [3, 7.6]]], ['cyl', 'l', [0, 0, 7], 2.3, .8], ['cyl', 't', [0, 0, 5.4], 2.6, .7], ['box', 't', [3.4, 0, 1], [.6, 1, 5]]] };
 E.ACTIONS.pgFill = { beats: [['in', .3], ['under', .85], ['out', .25]], mask: 'arm', walk: 0, rank: 'work', until: 'move jump crouch', contacts: [{ limb: 'hand', on: ['under'], at: A => A.o.at || null }] };   // his hand with the can in it goes down to the water and is held there
-A.define('pg_glug', [{ wave: 'sine', freq: 190, to: 420, dur: .09, vol: .2 }, { wave: 'sine', freq: 260, to: 520, dur: .08, vol: .14, delay: .11 }]); A.define('pg_hollow', [{ wave: 'triangle', freq: 330, dur: .12, vol: .14 }, { wave: 'sine', freq: 660, dur: .06, vol: .06 }]);
-A.define('pg_pop', { wave: 'sine', freq: 240, to: 640, dur: .055, vol: .2 }); A.define('pg_seed', { wave: 'noise', freq: 5200, dur: .16, vol: .1, q: .8 }); A.define('pg_bloom', [{ wave: 'mus_lute1', freq: 'D5', dur: .5, vol: .3 }, { wave: 'sine', freq: 1174.7, dur: .16, vol: .05 }]);
+A.define('pg_glug', [{ wave: 'sine', freq: 330, to: 720, dur: .09, vol: .24 }, { wave: 'sine', freq: 420, to: 860, dur: .08, vol: .18, delay: .11 }]); A.define('pg_hollow', [{ wave: 'triangle', freq: 330, dur: .12, vol: .14 }, { wave: 'sine', freq: 660, dur: .06, vol: .06 }]);
+A.define('pg_pop', { wave: 'sine', freq: 430, to: 980, dur: .055, vol: .24 }); A.define('pg_seed', { wave: 'noise', freq: 5200, dur: .16, vol: .1, q: .8 }); A.define('pg_bloom', [{ wave: 'mus_lute1', freq: 'D5', dur: .5, vol: .3 }, { wave: 'sine', freq: 1174.7, dur: .16, vol: .05 }]);
 A.define('pg_chirp', [{ wave: 'sine', freq: 3900, to: 4700, dur: .05, vol: .05 }, { wave: 'sine', freq: 4500, to: 3500, dur: .06, vol: .05, delay: .08 }]); A.define('pg_flutter', [0, .05, .1, .15].map(q => ({ wave: 'noise', freq: 1400, to: 700, dur: .045, vol: .1 - q * .3, delay: q, q: 1 })));
 const BLOOM_UP = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3];   // (one note after another, a scale of five up)
-THINGS.can = { rack: 'garden', peg: 0, shape: 'pgCan', grip: 18, side: 0, does: ['pour'], water: 1, show: 0, ends: false, under: false, run: null, stream: null,
+THINGS.can = { rack: 'garden', peg: 0, shape: 'pgCan', grip: 16, side: 0, does: ['pour'], water: 1, show: 0, ends: false, under: false, run: null, stream: null,
   state: () => (handsOwn() ? { heldR: 'can' } : null),
   press(m) { this.ends = false; if (!m.does('pour')) { m.play('pour', { loop: true }); if (this.water <= 0) { sfx('pg_hollow'); say(W('say.can_empty')); } } },
   let() { this.ends = true; },   // (one sweep of it at the least)
@@ -3473,7 +3473,7 @@ THINGS.can = { rack: 'garden', peg: 0, shape: 'pgCan', grip: 18, side: 0, does: 
   },
   quit(m) { for (const n of ['pour', 'pgFill']) { const A = m.does(n); if (A) A.cancel(); } this.flow(m, 0, false); this.ends = false; },
   art: E.sprite(['...ddd...', '..d...d..', '.ccccc..l', '.ccccc.ll', '.cccccl..', '.ccccc...', '.ccccc...', '.ddddd...', '.........'], { c: '#5a94b8', d: '#2c4a66', l: '#a8d4e8' }) };
-THINGS.seedbag = { rack: 'garden', peg: 1, shape: 'pgSeedBag', grip: 17, side: 0, does: ['scatter'], kind: 0, told: -9,
+THINGS.seedbag = { rack: 'garden', peg: 1, shape: 'pgSeedBag', grip: 16, side: 0, does: ['scatter'], kind: 0, told: -9,
   state: () => (handsOwn() ? { heldR: 'bag' } : null),   // (at the hip away from the hand that throws)
   press(m) { if (!m.does('scatter')) m.play('scatter', { loop: true, on: { flies: () => this.throw(m) } }); }, let(m) { const A = m.does('scatter'); if (A) A.finish(); },
   /** a handful: what lies in the arc before him is sown, further off a moment later; and what falls on no bed lies there for the birds */
@@ -3695,7 +3695,7 @@ const instrument = (id, peg, cue, o) => { THINGS[id] = Object.assign({ rack: 'mu
     if (!musicPart(id, true)) musicSolo(id, this.n, 60 / (game.audio.pos.bpm || 108)); this.n++; noteUp(1); },
   hush() { musicPart(id, false); if (this.call) { this.call.stop(.12); this.call = null; } },
   quit(m) { const A = m.does(id); if (A) A.cancel(); this.hush(); } }, o); };
-instrument('lute', 0, 'beat', { shape: 'pgLute', grip: 18, state: m => (m.does('lute') ? null : { heldR: 'pgLuteBack' }),
+instrument('lute', 0, 'beat', { shape: 'pgLute', grip: 16, state: m => (m.does('lute') ? null : { heldR: 'pgLuteBack' }),
   art: E.sprite(['.......kk', '......kk.', '.....k...', '..wwk....', '.wwwww...', 'wwwdww...', 'wwwwww...', '.wwww....', '..ww.....'], { k: '#5e3416', w: '#e2ab62', d: '#3a1d10' }) });
 instrument('pipe', 1, 'note', { shape: 'pgPipe', grip: 17, state: m => (m.does('pipe') || !inRight() ? null : { heldR: 'pipe' }),
   art: E.sprite(['......yyy', '......yyy', '.....py..', '....pd...', '...pp....', '..pd.....', '.pp......', 'pp.......', 'p........'], { p: '#c9a25c', y: '#e8c878', d: '#5a3414' }) });
@@ -3711,7 +3711,7 @@ function stroke(id) {
   const ok = onBeat(), S = fair.show, here = fair.own && S.here; if (id) musicFlourish(id, ok === false ? .2 : 1); else if (ok === false) sfx('bump', { vol: .6 }); if (ok === null) { noteUp(3); return; }
   S.flash = ok ? 1 : 0; S.missed = ok ? 0 : .35; if (!ok) { S.run = 0; S.k = Math.max(0, S.k - .03); return; }
   S.run++; S.strokes++; if (here) S.k = Math.min(1, S.k + (S.k < .5 ? .07 : .05)); noteUp(id ? 4 : 2, '#fff3a8'); game.particles.ring(mover.x, mover.y, 8, 26, '#ffe690', .32, mover.z);
-  if (S.run === 4) say(W('say.in_time')); if (here && (S.run % 4 === 0 || !id)) { hear('ppl_hey', .55); for (const p of fair.people) if (!p.round && Math.random() < .7) p.up = .42; } else if (here) hear('ppl_claps', .9);
+  if (S.run === 4) say(W('say.in_time')); if (here && (S.run % 4 === 0 || !id)) { hear('ppl_hey', .55); for (const p of fair.people) if (!p.round && Math.random() < .7) p.up = .42; } else if (here) hear('ppl_claps', .9);   // (up: they leap with it)
 }
 /** a sound of the people's, from where they stand: the fainter the further he is from them */
 const hear = (name, vol = 1, o) => { const k = E.clamp(1.2 - Math.hypot(mover.x - 1216, mover.y - 1100) / 240, 0, 1); if (k > .05) sfx(name, Object.assign({ vol: vol * k, vary: .05 }, o)); };
@@ -3750,9 +3750,11 @@ function guestDoes(p, name, o) {
   const A = p.act; if (A && !A.done) { if (A.name === name) return true; if (A.name === 'sitDown' || A.name === 'pray') { A.finish(); return false; } A.cancel(); }
   p.act = name ? new E.Action(name, Object.assign({ body: p }, o)) : null; return true;
 }
+/** how high one of them leaps at a shout */
+const hopOf = p => (p.up > 0 && !p.going ? 5 * Math.sin(Math.PI * (1 - p.up / .42)) * (p.rig.o.size || 1) : 0);
 /** his figure, or her in the dance for two: as he goes, by what he is at */
 function guestPose(p, dt) {
-  const st = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look && !p.round) st.lookAt = p.look; if (p.wet > .05) st.wet = Math.min(1, p.wet); if (p.lamp > .05) { st.heldR = 'lantern'; st.carryHigh = ease(p.lamp) * .8; }
+  const st = { x: p.x, y: p.y, z: p.z + hopOf(p), vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }; if (p.look && !p.round) st.lookAt = p.look; if (p.wet > .05) st.wet = Math.min(1, p.wet); if (p.lamp > .05) { st.heldR = 'lantern'; st.carryHigh = ease(p.lamp) * .8; }
   if (p.round) p.rig.update(dt, p.round.otherState({ gait: true, frame: true })); else if (p.act && p.act.update(dt)) p.rig.update(dt, p.act.rigState(st)); else { p.act = null; p.rig.update(dt, st); }
 }
 /** he has made one of the wheel's: they answer, each a moment after another */
@@ -3762,12 +3764,14 @@ function answer(id) {
   if (N.length && (Q.hear || bows)) fair.hear = { name: bows ? 'ppl_cheer' : Q.hear, t: .42, n: Q.hear === 'claps' ? 7 : 1 }; fair.answered = (fair.answered || 0) + (N.length ? 1 : 0);
 }
 /** the horn: whoever hears it turns to him and throws his arms up */
-function hornHeard() { const S = fair.show; for (const p of fair.people) if (!p.round) { p.lookT = 2; p.look = null; p.ans = { name: p.i % 3 ? 'pump' : 'joy', t: 1.05 + Math.random() * .2 }; } fair.hear = { name: 'ppl_cheer', t: 1.1, n: 1 }; if (S.here) S.k = Math.min(1, S.k + .1); S.horn = 1; }
+function hornHeard() { const S = fair.show; for (const p of fair.people) if (!p.round) { p.lookT = 2; p.look = null; p.ans = { name: p.i % 3 ? 'pump' : 'joy', t: 1.05 + Math.random() * .2 }; } fair.hear = { name: 'ppl_cheer', t: 1.1, n: 1 }; if (S.here) S.k = Math.min(1, S.k + .1); }
+/** how much further off they stand from one who is bigger than a man */
+const bigness = () => Math.max(1, .8 * (mover.size || 1));
 /** where one of them is to be now: [x, y, the way he faces there or null for him, how fast], and what he is at once he is there. still: as in the game */
 function guestPlan(p, still) {
   const G = p.G, S = fair.show, K = S.k + p.keen, home = [...G.home, 40], dance = DANCES.includes(S.what) ? S.what : 'groove';
   if (still) return [home, G.act]; const W = skyPlan(p); if (W) return W;
-  if (p.near > 0) { const a = toCamera() + Math.PI + [-1.2, 1.2, 0, -2.1, 2.1][p.at % 5]; return [[mover.x + Math.cos(a) * 21, mover.y + Math.sin(a) * 21, null, 96], 'attend']; }   // (behind him and to his sides, as the camera looks: nobody stands before him)
+  if (p.near > 0) { const a = toCamera() + Math.PI + [-1.2, 1.2, 0, -2.1, 2.1][p.at % 5], R = 21 * bigness(); return [[mover.x + Math.cos(a) * R, mover.y + Math.sin(a) * R, null, 96], 'attend']; }   // (behind him and to his sides, as the camera looks: nobody stands before him)
   if (S.on > 0 || S.idle < 2.4) {   // (a show is on, or has only just been)
     const at = G.stage ? [doing() && onStage(mover) ? Math.max(G.home[0], Math.min(mover.x + 26, 1284)) : G.home[0], G.home[1], onStage(mover) ? Math.PI / 2 : null, 40] : onStage(mover) ? [...G.seat, null, 62] : [p.x, p.y, null, 40];
     return [at, G.stage || (K > .72 && S.on) ? (p.i % 3 === 2 ? 'jig' : dance) : K > .32 && S.on ? 'clapAlong' : 'swayAlong'];
@@ -3786,7 +3790,7 @@ function guestStep(p, dt, still) {
   if (p.going) { const sp = Math.min(pace, d * 6 + 8); vx = dx / d * sp; vy = dy / d * sp; if (!p.busy && p.act) guestDoes(p, null); }
   const U = fair.sky.under, roof = U.indexOf(p) >= 0 && U.indexOf(p) < 3;   // (who stands under the umbrella with him, close, and is not crowded out from there)
   for (const q of fair.people) if (q !== p && !(roof && U.indexOf(q) > 2)) { const ex = p.x - q.x, ey = p.y - q.y, e = Math.hypot(ex, ey); if (e < 11 && e > .01 && Math.abs(p.z - q.z) < 8 && !q.round) { const k = (11 - e) * 5; vx += ex / e * k; vy += ey / e * k; } }   // (room for each)
-  if (!still && d0 < (roof ? 8 : 12) && d0 > .01 && Math.abs(me.z - p.z) < 14 && !p.G.stage) { const k = ((roof ? 8 : 12) - d0) * 6; vx += (p.x - me.x) / d0 * k; vy += (p.y - me.y) / d0 * k; }
+  const off = (roof ? 8 : 12) * bigness(); if (!still && d0 < off && d0 > .01 && Math.abs(me.z - p.z) < 14 && !p.G.stage) { const k = (off - d0) * 6; vx += (p.x - me.x) / d0 * k; vy += (p.y - me.y) / d0 * k; }
   if (vx || vy) { p.x += vx * dt; p.y += vy * dt; if (!p.free) map.collide(p); p.stuck = p.going ? p.stuck + dt : 0; if (p.stuck > 9) { p.x = x; p.y = y; p.stuck = 0; } } else p.stuck = 0;
   p.vx = p.going ? vx : 0; p.vy = p.going ? vy : 0; const floor = map.groundAt(p.x, p.y, 3, p.z + 14); if (p.z > floor + .1) { p.vz -= 520 * dt; p.z = Math.max(floor, p.z + p.vz * dt); } else { p.vz = 0; p.z = E.approach(p.z, floor, dt * 90); }
   const to = p.going ? Math.atan2(vy, vx) : p.lookT > 0 && !p.look && d0 < 190 ? Math.atan2(me.y - p.y, me.x - p.x) : p.look ? Math.atan2(p.look.y - p.y, p.look.x - p.x) : way === null || way === undefined ? Math.atan2(me.y - p.y, me.x - p.x) : way; if (!sits || p.lookT <= 0) p.facing = E.approachAng(p.facing, to, dt * (p.going ? 9 : 5));
@@ -3794,7 +3798,7 @@ function guestStep(p, dt, still) {
 }
 /** the show, a step: what he does, how they like it, and when it is over */
 function showStep(dt) {
-  const S = fair.show, now = fair.own ? doing() : null, was = S.k; S.here = inCells(EARSHOT, mover); S.flash = Math.max(0, S.flash - dt * 2.4); S.missed = Math.max(0, S.missed - dt); S.horn = Math.max(0, (S.horn || 0) - dt * .7); S.since += dt; S.ringK = E.approach(S.ringK, now && now !== 'round' && tune().on ? 1 : 0, dt * 4);
+  const S = fair.show, now = fair.own ? doing() : null; S.here = inCells(EARSHOT, mover); S.flash = Math.max(0, S.flash - dt * 2.4); S.missed = Math.max(0, S.missed - dt); S.since += dt; S.ringK = E.approach(S.ringK, now && now !== 'round' && tune().on ? 1 : 0, dt * 4);
   if (now && S.here) {
     if (now !== S.what && now !== 'horn') { S.what = now; if (!S.kinds.includes(now)) { S.kinds.push(now); if (S.kinds.length > 1) S.k = Math.min(1, S.k + .1); } }
     S.on += dt; S.idle = 0; S.k = Math.min(1, S.k + dt * (onStage(mover) ? .05 : .026) * (S.k < .5 ? 1 : .3)); S.best = Math.max(S.best, S.k);
@@ -3811,7 +3815,7 @@ function thanks(k) {
 }
 /** the best there is: they shout for more, and it rains paper */
 function encore() {
-  say(W('say.encore')); hear('ppl_cheer', 1); sfx('secret', { vol: .5 }); game.shake(1); for (let i = 0; i < 6; i++) flower(i);
+  say(W('say.encore')); hear('ppl_cheer', 1); sfx('secret', { vol: .5 }); shake(1); for (let i = 0; i < 6; i++) flower(i);
   for (const p of fair.people) if (!p.round) { p.ans = { name: ['joy', 'pump', 'joy', 'help'][p.i % 4], t: Math.random() * .25 }; if (p.i % 2 === 0) p.cry = 1.5; }
   for (let i = 0; i < 46; i++) game.particles.add({ kind: 'bit', x: mover.x + (Math.random() - .5) * 90, y: mover.y + (Math.random() - .5) * 60, z: mover.z + (48 + Math.random() * 30) * MOV_tall(game.view), vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 6 + Math.random() * 20, g: 34, drag: 2.2, max: 1.8 + Math.random() * 1.2, size: 1 + (i & 1), color: FLAGS[i % 5] });
 }
@@ -3826,13 +3830,14 @@ function danceWith(p) {
 }
 /** they let go of each other's hands; bows: and bow */
 function danceEnds(bows) { const p = fair.her, R = p.round; p.round = null; p.act = null; p.vx = p.vy = 0; fair.push = 0; p.ans = null; guestDoes(p, 'bow'); p.busy = 'bow'; p.own = 1.2; p.lookT = 2; if (!R.done) R.cancel(); if (bows) mover.play('bow'); }
+/** put elsewhere, or as in the game: the dance for two is over at once, for both */
+const partNow = () => { const p = fair && fair.her, R = p && p.round; if (R) { p.round = p.act = null; if (!R.done) R.cancel(); } };
 const FLOOR = { x: 0, y: 0, z: STAGE.h };   // (the boards under him, for the use button: after anything else that is there)
 /** may he dance: a person with his hands free, or any other on his feet with nothing on */
 const mayDance = free => (person(yrig) ? free || DANCES.some(n => mover.does(n)) : mover.onGround && !mover.action && !blade.busy && !guard) && !mover.seated && !mover.holding;
 station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, Math.PI / 2], howto: 3,
   enter() { peopleEnter(); useHow.set(FLOOR, { kind: 'floor', range: 40, arc: Math.PI, id: () => (DANCES.some(n => mover.does(n)) ? 'dance_next' : 'dance'), word: 'dance' }); useHow.set(fair.her, { kind: 'person', range: 15, id: () => (fair.her.round ? 'dance_part' : 'dance_with'), word: () => (fair.her.round ? 'let_go' : 'dance') }); },
-  reset() { for (const p of fair.people) if (p.round) { p.round = null; p.act = null; } },
-  turned() { for (const p of fair.people || []) if (p.round) { p.round = null; p.act = null; } },
+  reset: partNow, turned: partNow,
   sleep() { for (const p of fair.people) { p.ans = p.busy = null; p.near = 0; } fair.show.on = 0; },
   step(dt, I) {
     const F = fair, S = F.show, R = F.her.round, dances = !R && DANCES.some(n => mover.does(n)); showStep(dt); FLOOR.x = mover.x; FLOOR.y = mover.y; FLOOR.z = mover.z;
@@ -3863,10 +3868,10 @@ station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, 
   words() { const R = !!fair.her.round, n = !R && DANCES.find(q => mover.does(q)), P = PLAYED.find(q => mover.does(q)); flag(R || !!n, 'dancing', R || n ? W('now.dancing') : ''); flag(!!P, 'playing', P ? W('now.playing') : ''); },
   draw(r) {
     const F = fair, S = F.show, up = MOV_tall(r.view), live = PS.version === 'new';
-    for (const p of F.people) { if (!r.visible(p.x, p.y, p.z, 40, 40, 50)) continue; const g0 = map.groundAt(p.x, p.y, 3, p.z + 1); r.shadow(p.x, p.y, 4.5 * (p.rig.o.size || 1), .4, undefined, g0); r.actor(p.x, p.y, p.z, (g, ox, oy) => p.rig.draw(g, ox, oy, r.view)); }
+    for (const p of F.people) { if (!r.visible(p.x, p.y, p.z, 40, 40, 50)) continue; const g0 = map.groundAt(p.x, p.y, 3, p.z + 1); r.shadow(p.x, p.y, 4.5 * (p.rig.o.size || 1), .4, undefined, g0); r.actor(p.x, p.y, p.z + hopOf(p) * up, (g, ox, oy) => p.rig.draw(g, ox, oy, r.view)); }
     for (const q of F.flowers) if (q.w >= 0 && (q.t < 7.5 || Math.floor(q.t * 8) % 2)) r.queue(q.x, q.y, q.z, g => { const a = r.w(q.x, q.y, q.z), x = Math.round(a[0]), y = Math.round(a[1]); px.rect(g, x, y - 2, 1, 3, '#2f7a3a'); px.dot(g, x + 1, y - 1, '#48a850'); px.rect(g, x - 2, y - 5, 5, 3, '#2a1420'); px.rect(g, x - 1, y - 6, 3, 5, '#2a1420'); px.rect(g, x - 1, y - 4, 3, 1, q.c); px.rect(g, x, y - 5, 1, 3, q.c); px.dot(g, x, y - 4, '#8a4a10'); }, { bias: .02 });
     if (!live) return;
-    if (S.ringK > .02 && !UI.hideHud) { const u = tune().u, R = 8 + 12 * (1 - u), z = mover.z + .3, hit = S.flash > .3, c = S.missed > 0 ? '#8a7aa8' : u < .14 || hit ? '#fffbe0' : '#ffd36a', n = 30, at = i => [mover.x + Math.cos(i / n * Math.PI * 2) * R, mover.y + Math.sin(i / n * Math.PI * 2) * R];   // (the beat: a ring that closes on him, and is at his feet when it is time)
+    if (S.ringK > .02 && !UI.hideHud) { const u = tune().u, R = (8 + 12 * (1 - u)) * Math.max(.7, mover.size || 1), z = mover.z + .3, hit = S.flash > .3, c = S.missed > 0 ? '#8a7aa8' : u < .14 || hit ? '#fffbe0' : '#ffd36a', n = 30, at = i => [mover.x + Math.cos(i / n * Math.PI * 2) * R, mover.y + Math.sin(i / n * Math.PI * 2) * R];   // (the beat: a ring that closes on him, and is at his feet when it is time)
       for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1); r.queue((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, g => { const p = r.w(a[0], a[1], z), q = r.w(b[0], b[1], z); px.blend(g, S.ringK * (.35 + .65 * u), 'normal', () => { px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, '#5a3620'); px.line(g, p[0], p[1], q[0], q[1], c, hit ? 2 : 1); }); }, { noInfo: true, bias: .5 }); } }   // (a piece of it at a time, each over the board it lies on)
     for (const p of F.people) if (p.hey > 0 || p.cry > 0) r.textAt(p.x, p.y, p.z + 42 * up * (p.rig.o.size || 1), p.hey > 0 ? W('street.hey_' + (p.says + 1)) : W('fair.cry_' + (1 + (p.i >> 1) % 3)), p.hey > 0 ? '#ffffff' : '#ffe690');
   },
@@ -3923,7 +3928,7 @@ function skyPlan(p) {
   const Y = fair.sky, i = Y.said.flag ? Y.band.indexOf(p) : -1;
   if (i >= 0) { const [x, y, way] = trailAt(17 * i + 19); p.free = true; return [[x, y, way, 118], i === 1 ? 'drum' : i === 4 ? 'horn' : i % 2 ? 'swayAlong' : 'clapAlong']; } p.free = false;
   const u = Y.said.rain ? Y.under.indexOf(p) : -1; if (Y.said.rain && p.G.stage) return [[...p.G.home, 40], 'whirl'];   // (she likes it)
-  if (u >= 0) { const c = toCamera() + Math.PI, a = u < 3 ? c + [0, 1.5, -1.5][u] : c + [.7, -.7, 2.2, -2.2][(u - 3) % 4], R = u < 3 ? 9.5 : 27; return [[mover.x + Math.cos(a) * R, mover.y + Math.sin(a) * R, u < 3 ? toCamera() : null, 104], u < 3 ? 'attend' : 'pgDrenched']; }
+  if (u >= 0) { const c = toCamera() + Math.PI, a = u < 3 ? c + [0, 1.5, -1.5][u] : c + [.7, -.7, 2.2, -2.2][(u - 3) % 4], R = (u < 3 ? 9.5 : 27) * bigness(); return [[mover.x + Math.cos(a) * R, mover.y + Math.sin(a) * R, u < 3 ? toCamera() : null, 104], u < 3 ? 'attend' : 'pgDrenched']; }
   return null;
 }
 /** the rain, drop by drop, each by a number of its own: down to the ground, or to the umbrella over him, and what springs up where it lands */
