@@ -9112,10 +9112,11 @@ E.Blob = Blob;
 /* =============================================================================
  * 33. BEASTS  a figure on four legs, as E.Humanoid is one on two: a hound, a wolf, a cat, a boar (and a pig), a horse, a sheep, a cow, a deer; and a hen on two. A friend in the yard, a foe in the deep.
  *      const wolf = { x: 100, y: 100, z: 0, vx: 0, vy: 0, facing: 0 }, rig = new E.Beast({ kind: 'wolf' });
- *      each step:  rig.update(dt, { ...wolf, lookAt: hero, snarl: near });      each frame:  r.shadow(wolf.x, wolf.y, rig.shadow); r.actor(wolf.x, wolf.y, wolf.z, (g, x, y) => rig.draw(g, x, y, r.view));
+ *      each step:  rig.update(dt, { ...wolf, lookAt: hero, snarl: near });      each frame:  r.shadow(wolf.x, wolf.y, rig.shadow); rig.actor(r);
  *    It is a figure, not a body: the game (an E.Body, a Mover, plain numbers) has its place, and the figure walks, trots or gallops by how fast that goes. Its feet stand in the world where they came down till they lift;
  *    standing, a foot that is off its place steps there. By itself it breathes, blinks, flicks an ear, looks about, and pants after a gallop (lively: false: it does not). It is drawn in every view, the ground views' and the side
- *    view's (facing 0 or Math.PI there), with the house's light, outline and flash (r.actor), at any size.
+ *    view's (facing 0 or Math.PI there), with the house's light, outline and flash, at any size. rig.actor(r, opts) puts it in the frame, opts r.actor's own (flash, tint, bias ...): a horse is longer than a man is wide, and this sorts it as long as it
+ *    is, so whoever stands at its neck or its rump is before it or behind it as he ought to be. r.actor with rig.draw draws the same picture, sorted at the one point it stands on
  *    THE KINDS  E.BEASTS, and at size 1: how high its back is (a man's hips are at 12, his eyes at 24), and the speeds it goes from a walk to a trot, and on to its run
  *      hound 12, 29, 65    tan black patched grey            wolf 16, 36, 84    grey black white brown         cat 8, 20, 49    ginger grey black white patched
  *      boar 16, 25, 59     brown black pig                   horse 24, 36, 84, a canter, 132    bay black grey gold patched      sheep 12, 22, 49    white pale black
@@ -9128,11 +9129,13 @@ E.Blob = Blob;
  *    WHAT IT DOES  a word each, true or how much of it (0..1), for as long as it is said. It comes and goes by itself:
  *        graze (a hen pecks), drink, sniff, dig (a hen scratches), sit, lie, sleep, roll (on its back, for its belly), scratch, groom, rear, alert, held (in the crook of an arm: section 32), petted, prowl, snarl (a cat arches), gather (before
  *        a spring), paw (the ground), charge (its head down as it runs), skid (it sits back on its heels as it slides; below 0, the other way round), buck, flap (a hen), dizzy, afraid. Where it goes it does none of dig, sit, lie, sleep, roll, scratch, groom, rear, alert, gather and paw
- *      one that runs through once, true, or how far through it is (0..1: a blow of the game's own timing):
+ *      one that runs through once: say true to play it. (Or a number, how far through it is, 0..1, for a blow of the game's own timing: 1 is its end, and shows nothing)
  *        bow 1.4 s (come and play), shake 1.1, call (it barks, mews, neighs: .3 to 1.4), howl 2.5 (a cock crows), bite .5 (snaps at .15, holds, back), gore .6 (tosses at .17; below 0, to its left), kick .56 (both hind feet: lashes at .17),
  *        crash 1.1 (into a wall, head first: thrown back, sat down), leap (its flight: 0 as it springs, 1 as it comes down), tumble (thrown, over and over)
  *      Several at once: a later one of E.BEAST_ACTS' order lies over an earlier (it snarls as it prowls; whatever it did, down has it). beast.play('howl', { side, speed, loop, on: { howls: () => sound() } }) does one with no word of the state,
- *      and returns { name, beat, u, done, finish(), cancel() }; beast.does('howl'), beast.action. Its beats are among its events: draws snaps holds back, lifts howls lowers, breath calls ends, dips tosses held back, bunches lashes held back, ...
+ *      once through its beats, or with loop: true till finish() (so to sit and stay sat: play('sit', { loop: true })), and returns { name, beat, u, done, finish(), cancel() }; beast.does('howl'), beast.action. Its beats are among its events, each told
+ *      once: draws snaps holds back, lifts howls lowers, breath calls ends, dips tosses held back, bunches lashes held back, ... A blow of hitK .5 and more, a fall, its death, a hand that lifts it and ice end what it plays, and end is told: a wolf that is
+ *      killed as it draws back does not bite. side: 1 or -1, its right or its left: where it tosses (gore), falls and rolls (down, die, tumble) and swings round (skid), and which paw it uses (paw, scratch: the one on the eye's side, or it is not seen)
  *    EVENTS  beast.events, read right after update: { type: 'step', foot: 'HL' 'HR' 'FL' 'FR' (hind left ... fore right), x, y, z, k }, 'jump', 'land', { type: 'beat', name: 'bite', beat: 'snaps', was: 'draws' } (beat: 'end' as it is over)
  *    A FOE  hurt: true with hitFrom (radians from the way it faces, + from its right) and hitK (.3 a flinch, .6 a stagger, 1 and more thrown aside; a harder one shows over the last): it is thrown away from the blow and its head snaps round.
  *      down: 1 with lie: 'left' or 'right' (left out: away from the blow), on its side, kicking; up again when it is no longer said. pose: 'die': its legs go, it falls on its side and lies; it needs no more updates once it is still.
@@ -9141,19 +9144,23 @@ E.Blob = Blob;
  *        act = new E.Action('pounce', { body: wolf, other: hero, rig, map, on: { bite: A => A.hit && hero.knock(wolf) } });   each step: if (act.update(dt)) rig.update(dt, act.rigState());
  *        gather .3 (its warning), spring .24, bite .1 (its jaws are at his throat: A.hit, he was still there), land .24, past him on o.side of him. reach (70): the farthest it springs; past (16); a wall of the map stops it
  *    IN ANOTHER'S HANDS  section 26's words are understood: booted, pinned, heaved over a head, hurled (boot, pin, heave, E.aloft, hurl: rig.update(dt, act.otherState())), and borne: 'over', kicking, or 'limp'. It is a lump there, by its r and h.
- *      Flung by the game: air: true with flail: true, and then down: 1
+ *      Flung by the game: air: true with flail: true, over and over for as long as it is in the air, and then down: 1
  *    TO STROKE IT  hero.pet(animal) and E.ACTIONS.pet do it all (section 32). By hand: petted: 0..1 (it leans into the hand, shuts its eyes, wags), petFrom (where he is, radians from the way it faces), and
- *      beast.stroke(from, u): where his palm is on its coat, u 0 to 1 along one stroke; beast.petSpot(hero): where to stand for it, { x, y, facing, side, tall }; coat(q, round): any place on its coat, 0 its hips, 1 its shoulders, 2 the back of its head
- *    TO RIDE IT  hero.sit(horse.saddle()): its back is a seat (section 19z) that goes where its back goes, the reins in his hands. Update it before its rider, and draw him over it:
- *        if (hero.seated === seat) steer(horse, hero.seatStick, dt);  rig.update(dt, horse); hero.update(dt, map, game.input); heroRig.update(dt, hero.rigState());    r.actor(hero.x, hero.y, hero.z, draw, { bias: hero.seated === seat ? 3 : 0 });
- *      saddle({ along: .56, legs: 12.5, hands: false, fights: true, ... }): where on its back, how far his feet hang, his hands his own. From a side his far leg is behind it, and not drawn. A cow, a boar, a wolf of size 1.6 carry one too
+ *      beast.stroke(from, u): where his palm is on its coat, u 0 to 1 along one stroke; beast.petSpot(hero, side): where to stand for it, { x, y, facing, side, tall }, at its right (1), its left (-1) or on his own side;
+ *      coat(q, round): any place on its coat, 0 its hips, 1 its shoulders, 2 the back of its head
+ *    TO RIDE IT  hero.sit(rig.saddle()): its back is a seat (section 19z) that goes where its back goes, the reins in his hands. Update it before its rider:
+ *        const seat = rig.saddle();  if (mount) hero.sit(seat);
+ *        if (hero.seated === seat) steer(horse, hero.seatStick, dt);  rig.update(dt, horse); hero.update(dt, map, game.input); heroRig.update(dt, hero.rigState());
+ *        rig.actor(r);  r.actor(hero.x, hero.y, hero.z, (g, x, y) => heroRig.draw(g, x, y, r.view));
+ *      No bias: rig.actor goes just under whoever sits on it, and his own figure is cut out where the neck and the head are nearer the eye than he is (his far leg too, behind its side). saddle({ along: .56, legs: 12.5, hands: false, fights: true, ... }):
+ *      where on its back, how far his feet hang, his hands his own. With tack the reins go to the hands that hold them, both to one while the other is at something else; with nobody up they lie on its neck. A cow, a boar, a wolf of size 1.6 carry one too
  *    POINTS  in the world: beast.head(), mouth(), coat(q, round), worldOffset(beast.J.head) and the rest of J (hip, chest, neck, head, mouth, tail, footHL ...; add x, y, z); tall: how high its back is; shadow: how wide its shadow
  *    A KIND OF YOUR OWN  E.BEASTS.warg = { ...E.BEASTS.wolf, size: 1.4, fat: 1.15, legs: 1.1, coats: { ash: { ...E.BEASTS.wolf.coats.grey, eye: '#ff5030' } } }; new E.Beast({ kind: 'warg' }). size, legs, long, fat and big (its head) are shares of the one
  *      it is made from; its lengths, trunk, head, tail and paces are the numbers beside them, in units at size 1 (E.BEASTS.wolf says them all)
  *    AN ACT OF YOUR OWN  E.BEAST_ACTS.stretch = { beats: [['down', .4], ['holds', .7], ['up', .3]], still: true, fade: .1, out: .2, rows: [[0, {}], [1, { z: [1, .6], ff: [.5, .05, 0], n: [.3, 0], j: .8 }], [2, { z: [1, .6], ff: [.5, .05, 0], n: [.4, 0], j: 1 }], [3, {}]] };
  *      beast.play('stretch'), or stretch: true. rows: [when, a row]: when is the beat's place in the list and how far through it, the row's numbers as the note above E.BEAST_ACTS has them. It lies over all the engine's own
- *    WHAT IT COSTS  a hundred on the move, all on the screen, cost about what a hundred Humanoids with a sword do (.4 ms to pose them and 3.3 to draw them, a frame on a desktop): .3 to .8 ms to pose, and to draw a hound 2.3, a wolf 4.3 (its ruff),
- *      a boar 3.4, a cow 4.8, a horse 7.5 (its size, its mane), a hen 1.3. One that lies still and is dead need not be updated
+ *    WHAT IT COSTS  to pose and draw one on the move, counted in Humanoids with a sword (a hundred of those are some .4 ms to pose and 3.3 to draw, a frame on a desktop): a hen .8, a hound and a deer 1.2, a cat 1.3, a sheep and a boar 1.5, a wolf 1.8 (its
+ *      ruff), a horse and a cow 1.9 (their size). So thirty wolves are as fifty-odd armed men. rig.actor draws its picture once however many pieces it sorts. One that lies still and is dead need not be updated
  *    It does not swim, climb or wade: where the water is deep is the game's to say. In a section of its own: a copy whose game has no animals can drop it (and section 32's pet, coax and cradle go by it).
  * ============================================================================= */
 /* ---- 33 begins ---- */
@@ -9390,6 +9397,8 @@ const bsCap = (g, A, B, ra, rb, col, dx = 0, dy = 0) => {
 // a limb of the house's shading: its dark side, and its own colour toward the light
 const bsLimb = (g, A, B, ra, rb, t, far) => { bsCap(g, A, B, ra, rb, far ? t.deep : t.sh); bsCap(g, A, B, Math.max(.45, ra - .7), Math.max(.4, rb - .7), far ? t.sh : t.base, -.5, -.5); };
 
+// what it does no longer of its own will: said of it or played on it, whatever it was at is over
+const BS_LOST = ['down', 'die', 'borne', 'tumble'];
 // is g an actor's own scratch (r.actor's: clear but for what is drawn of it)? There a part of a picture can be cut out again, or laid on what is there alone; on a frame drawn on straight that would cut the ground
 const bsScratch = g => !!g.canvas && g.canvas.width === AS && g.canvas.height === AS && !g._info;
 
@@ -9490,7 +9499,7 @@ class Beast {
   update(dt, s = {}) {
     dt = dt > 0 ? +dt : 0; const o = this.o, K = this.K, num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), sz = this._sz = clamp(s.size > 0 ? +s.size : o.size > 0 ? +o.size : 1, .05, 40) * K.scale, x = num(s.x), y = num(s.y), z = num(s.z), far = bsLen(x - this.x, y - this.y, z - this.z) > (24 + K.len) * sz, fresh = this._born || far || dt > .1; this._s = s; this.events = [];
     this._sk = s.skin !== undefined ? s.skin : o.skin; this._skK = s.skinK === undefined ? 1 : num(s.skinK);
-    const ice = s.frozen === true ? 1 : num(s.frozen); if (ice > 0 && !this._born) { this._slid(x, y, z, num(s.facing)); if (!this._fz) this._letGo(); this._fz = true; this._shiver = ice < .3 && dt > 0 ? Math.sin((this._ft = (this._ft || 0) + dt) * 70) * .25 : 0; return; }   // (frozen it stands as it was caught; under .3 it trembles)
+    const ice = s.frozen === true ? 1 : num(s.frozen); if (ice > 0 && !this._born) { this._slid(x, y, z, num(s.facing)); this._letGo(); this._fz = true; this._shiver = ice < .3 && dt > 0 ? Math.sin((this._ft = (this._ft || 0) + dt) * 70) * .25 : 0; return; }   // (frozen it stands as it was caught; under .3 it trembles)
     if (this._fz) { this._fz = false; this._shiver = 0; if (!(s.down > 0) && s.pose !== 'die') this.play('shake', { speed: 1.5 }); }
     const mass = num(s.mass === undefined ? o.mass : s.mass, 1), mk = this._mk = mass > 0 ? Math.sqrt(clamp(mass, .1, 16)) : 1;
     const vx = num(s.vx), vy = num(s.vy), v = Math.sqrt(vx * vx + vy * vy), f0 = this.facing; this.t += dt; this.x = x; this.y = y; this.z = z; this.facing = num(s.facing);
@@ -9503,7 +9512,7 @@ class Beast {
     this._feet(dt, s, vx, vy, moves, fresh); this._solve(dt, s, moves, fresh); this._born = false; if (this._sad) this._seats();
   }
   // what it plays by itself is over, each told its end: a blow, a fall, a hand, the ice. (What the game played on it to lie or to be thrown stays)
-  _letGo() { for (const A of this._own.slice()) if (!['down', 'die', 'borne', 'tumble'].includes(A.name)) A.cancel(); }
+  _letGo() { if (this._own.length) for (const A of this._own.slice()) if (!BS_LOST.includes(A.name)) A.cancel(); }
   // frozen and moved or turned (a statue pushed over ice): all of it goes, its feet too
   _slid(x, y, z, a) { const d = a - this.facing, c = Math.cos(d), n = Math.sin(d), go = (F, i, j) => { const u = F[i] - this.x, w = F[j] - this.y; F[i] = x + u * c - w * n; F[j] = y + u * n + w * c; }; if (d || x !== this.x || y !== this.y || z !== this.z) for (const F of this._F) { go(F, 'x', 'y'); go(F, 'fx', 'fy'); go(F, 'tx', 'ty'); F.z += z - this.z; F.fz += z - this.z; } if (d) { this._an += d; for (const q of this._tl) q[1] += d; } this.x = x; this.y = y; this.z = z; this.facing = a; if (this._sad) this._seats(); }
   _tell(type, x, y, z, more) { this.events.push(Object.assign({ type, x, y, z, k: 1 }, more)); }
@@ -9538,13 +9547,13 @@ class Beast {
   }
   // what it does: every act the state says or it plays itself, and those on their way out, laid one over another
   _acting(dt, s, moves, fresh) {
-    const W = this._W, P = this._P, air = this._air, kind = this.K.rest || 'paws', lost = ['down', 'die', 'borne', 'tumble'].some(n => this._says(n, s) !== undefined), hk = s.hurt ? s.hitK === undefined ? .5 : Math.abs(+s.hitK) || 0 : 0; if (lost || (hk >= .5 && hk > this._hk + .01)) this._letGo();
+    const W = this._W, P = this._P, air = this._air, kind = this.K.rest || 'paws', lost = BS_LOST.some(n => this._says(n, s) !== undefined || (this._own.length && this.does(n))), hk = s.hurt ? s.hitK === undefined ? .5 : Math.abs(+s.hitK) || 0 : 0; if (lost || (hk >= .5 && hk > this._hk + .01)) this._letGo();
     this._aw = fresh ? (air ? 1 : 0) : approach(this._aw, air ? 1 : 0, dt * (air ? 12 : 9)); if (this._aw > 0 && !W.leap) { const c = this._vz > 0 ? 1.3 - .9 * clamp(this._vz / 200, 0, 1) : 1.3 + 1.4 * clamp(-this._vz / 220, 0, 1), w = easeW(this._aw), q = [P.jaw, P.hackles, P.ear]; bsRows(P, BEAST_ACTS.leap.rows, c, w, this, 1, w, w); P.jaw = q[0]; P.hackles = q[1]; P.ear = lerp(q[2], .4, w); if (this.K.birds) P.wing = Math.max(P.wing, w); }   // (in the air by itself: a leap, its mouth shut)
     let rest = 0;
     for (const n in BEAST_ACTS) {
       const e = BEAST_ACTS[n], own = this._own.length ? this.does(n) : null, v = own ? true : lost && !e.much && !e.stay && !e.loop ? undefined : this._says(n, s), round = own ? !!own.o.loop && !own._go : true; let A = W[n]; if (v === undefined && !A) continue;
       const first = !A; if (first) { const sum = e.beats.reduce((a, b) => a + b[1], 0), k = e.long ? e.long(this) / sum : 1; A = W[n] = { n, e, t: 0, w: 0, wh: 0, wf: 0, c: 0, i: -1, laps: 0, way: false, side: this._side, k, T: sum * k, over: false, v: undefined, shown: '' }; }
-      const on = v !== undefined, way = on && typeof v === 'number' && !e.much, sp = own && own.o.speed > 0 ? +own.o.speed : 1; if (way && first && Math.abs(v) === 1 && !fresh) warn('beast:' + n, 'E.Beast: ' + n + ': 1 is the end of it: nothing shows. ' + n + ': true runs it through, and a number from 0 to 1 is how far through it is');
+      const on = v !== undefined, way = on && typeof v === 'number' && !e.much, sp = own && own.o.speed > 0 ? +own.o.speed : 1; if (way && first && Math.abs(v) === 1 && !fresh && !e.stay && !e.loop) warn('beast:' + n, 'E.Beast: ' + n + ': 1 is the end of it: nothing shows. ' + n + ': true runs it through, and a number from 0 to 1 is how far through it is');
       if (on && !A.v) { A.over = false; A.t = 0; if (!first) A.shown = ''; }   // (said anew)
       if (first || (on && !A.v)) { const f = +s.hitFrom, pf = +s.petFrom; A.side = own && own.o.side ? Math.sign(own.o.side) : e.sided && typeof v === 'number' ? (v < 0 ? -1 : 1) : e.side || n === 'tumble' ? (s.lie === 'left' ? -1 : s.lie === 'right' ? 1 : Number.isFinite(f) && Math.abs(Math.sin(f)) > .1 ? -Math.sign(Math.sin(f)) : this._side) : n === 'petted' ? (Number.isFinite(pf) && Math.sin(pf) < 0 ? -1 : 1) : this._side; }   // (which side: the state's, away from the blow, or the one it likes)
       if (n === 'petted' && on && Number.isFinite(+s.petFrom)) A.side = lerp(A.side, Math.sin(+s.petFrom) < 0 ? -1 : 1, fresh ? 1 : Math.min(1, dt * 6));
@@ -19675,8 +19684,9 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *        spade 1.46, .42, 9.5: set, a foot on it, levered, and the clod thrown to his left (its beat throw, its cue thrown)      hammer .78, .41, 12.5: down onto what stands 8 high, and it bounces
  *        axe 1.09, .51, 15.5: round from his right into a trunk, 9 high; a spot under his knees (a log, a stump) it comes down on       scythe 1.22, .5, 15: round from his right, low, through the spot and on
  *        net 1.23, .49, 19: over the head and flat on the ground, held there, turned over and drawn in
- *      at: the spot, [x, y, z] or anything with x, y, z (z left out: what the tool is made for; none at all: straight before him). The head comes down on it to the unit, on every build and size: his hands slide on the wood. Nearer than .84 of the
- *      reach or farther than 1.12 he steps first, up to 30, as far as the map has floor (o.map, else the one the body steps on). loop: true goes on from lift to wrench till finish(), which plays the stroke out. speed, on: any action's (section 11c)
+ *      at: the spot, [x, y, z] or anything with x, y, z (z left out: what the tool is made for; none at all: straight before him). The head comes down on it to the unit, on every build and size, up to his chin (he bends the less): his hands slide on
+ *      the wood, which goes by his side and past his cheek. Nearer than .84 of the reach or farther than 1.12 he steps first, up to 30, as far as the map has floor (o.map, else the one the body steps on). A spot that is out of his reach even so he does
+ *      not begin: hero.play answers null, a new E.Action is done at once (act.far), and struck is not told; so with pullUp and shakeIt. loop: true goes on from lift to wrench till finish(), which plays the stroke out. speed, on: any action's (section 11c)
  *      It may be cut short in step and back (canCancel), and a body with riseRunning runs out of its back. A blow that lands on him ends it. rig.heldAt('head') is where the head is, heldAt('end') the end of the wood, for sparks and dust
  *    CARRIED  the state's heldR: 'axe' has it over his shoulder as he goes (E.Humanoid.things: section 29); a Mover's thing with carry: 'hand' and held: 'axe' says it by itself (section 19j). The weapon is at his hip meanwhile
  *    ONE OF YOUR OWN  E.tool('rake', { ...E.TOOLS.hoe, long: 23, reach: 17, head(w, K) { for (const i of [-2, -1, 0, 1, 2]) w.rod(at(K.n, K.x, i, K.b, 0), at(K.n, K.x, i, K.b, 2.4), .5, '#8a92a4', .2); } });    then hero.play('rake', { at })
@@ -19688,8 +19698,9 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *      he bends goes by how high he takes hold of it (top: 3 over its foot). other is any { x, y, z }: it comes up a little at each pull (deep: 4 in all) and is in his hands from give on. act.out, 0 to 1: how far out it is, for its drawing. take: true:
  *      a Mover with grab carries it from there on (section 17f). at: a spot, where the game moves the thing. wide: 1, half as wide as his hands are apart
  *    SHAKEN  hero.play('shakeIt', { at: [x, y, z], wide: 3, on: { shook: () => drop() } }): the trunk's middle and half its width; three jerks of .26. act.sway, -1 to 1, is how far it leans from him, for its crown. high: 15, where he takes hold; loop
- *    STROKED  hero.pet(hound), and what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });
- *      He goes to its side (up to 60), down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
+ *    STROKED  const act = hero.pet(hound);  and each step what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });  and each frame rig.actor(r), and the hero as ever: he is before it or behind it by the side he stands on
+ *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither.
+ *      Down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
  *      it (petted, petFrom, petU). time: 2.4, or loop: true till act.finish(): the stick is the game's to end it by. Its cue: stroked. With a lantern in one hand he strokes with the other. new E.Action('pet', { body, other, rig }) for any two
  *    COAXED  hero.play('coax'): down on his heels, still, a flat hand held out low, till it comes; the stick or a jump lets go. Whether it comes is the animal's (section 33: sniff, alert, prowl)
  *    IN THE CROOK OF AN ARM  hen.carry = 'cradle'; hero.take(hen) (a Mover with grab: section 19j): at every gait and in the air; crouch sets it down, toss() throws it. Its figure: henRig.update(dt, E.cradled(hero, hen).its), drawn at its x, y, z. No Mover: E.cradled has both their
@@ -19751,7 +19762,7 @@ const toolAt = (w, T) => {
 };
 /**
  * a tool, of the engine's or of a game's own (section 32): E.tool('rake', { long: 22, reach: 16, bite: [0, 2], beats, poses, head(w, K) {} }). It is kept in E.TOOLS, its stroke in E.ACTIONS (hero.play('rake', { at })) and what is in his hands in E.Humanoid.things.
- * long: the wood's length; apart: how far apart his hands are on it at the most, in arm lengths (.6); reach: how far before him its head comes down; high: how high the spot is (0); bite: where it bites, from the wood's end, along the wood and along its edge; axis: what it is swung about (his right: over his
+ * long: the wood's length; apart: how far apart his hands are on it at the most, in arm lengths (.6); reach: how far before him its head comes down; high: how high the spot is (0); bite: where it bites, from the wood's end, along the wood and along its edge (mid: for a hoop, a pan: how far on its middle is, which comes down on the spot instead); axis: what it is swung about (his right: over his
  * head and down; [0, 0, -1]: round, from his right to his left), via: the way it points half way through a swing (false: it is no swing); poses: a gesture's of the whole body, each with a shaft beside; low: poses for a spot under his knees; head(w, K): draws its end (w as a thing's draw; K: n, w, b, x: the wood's end, and the three ways out of it)
  */
 E.tool = (name, T) => {
@@ -19936,8 +19947,8 @@ if (Mover.prototype._cwKind) {   // (carry: 'cradle', one more way to carry besi
   P._cwAt = function (k, T) { return k === 'cradle' ? crookOf(this, side(this), this.facing).slice(0, 3) : _cwAt.call(this, k, T); };
   P._cwRig = function (H, f) { if (this._cwKind(H) !== 'cradle') return _cwRig.call(this, H, f); const hold = [(H.x - this.x) * Math.cos(f) + (H.y - this.y) * Math.sin(f), H.z - this.z, H.r === undefined ? 4 : H.r, H.h === undefined ? 8 : H.h]; return this.lifting ? { hold, crouch: false, sprint: false } : { hold, carryCradle: side(this) }; };
 }
-/** strokes an animal (section 32's pet): hero.pet(hound). It goes to its side, down to one that is low, and strokes it for o.time seconds (2.4), or with loop: true till the action's finish(). animal: a body whose rig is an E.Beast (or o.rig), or the beast itself. from: which side of it: 1 its right, -1 its left, or the game's view:
- *  the one on which it is not hidden behind him (left out: the one he is on; the other where there is no room there). Its figure is told act.otherState(). Returns the action, or null where it is not free to, there is no room on either side, or the animal is over 60 units off. A light thing in one hand stays there: the other strokes */
+/** strokes an animal (section 32's pet): hero.pet(hound). It goes to its side, down to one that is low, and strokes it for o.time seconds (2.4), or with loop: true till the action's finish(). animal: a body whose rig is an E.Beast (or o.rig), or the beast itself. from: which side of it: 1 its right, -1 its left, or game.view: the
+ *  one on which it is not hidden behind him (left out: the one he is on; the other where there is no room there). Its figure is told act.otherState(). Returns the action, or null where it is not free to, there is no room on either side, or the animal is over 60 units off. A light thing in one hand stays there: the other strokes */
 Mover.prototype.pet = function (animal, o = {}) {
   if (!animal || this._busy() || !this.onGround || this.seated || this.lifting || !(Math.hypot(animal.x - this.x, animal.y - this.y) < 60 * this.size) || Math.abs((animal.z || 0) - this.z) > HEIGHTS.step + 4) return null; const H = this.holding; if (H && !(this._cwKind && this._cwKind(H) === 'hand')) return null;
   return this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o));
