@@ -92,7 +92,8 @@ function HNB_lane(L0, S, side) {
  *  without it and without every other that may go; of one the way needs a lane goes and a lane stays */
 function HNB_lay(L0, R) {
   const m = L0.map, W = m.w; if (!m.floorTags || L0.rec.depth < 3) return; const pads = (L0.MKB_pads || []).flatMap(p => [p, p.to]), all = HNB_spans(L0).filter(S => ![0, S.len].some(s => { const [x, y] = HNB_point(S, s, 0); return pads.some(p => p && Math.hypot(p.x - x, p.y - y) < 62); })); if (!all.length) return;   // (none where a pad sets him down: he lands there with a slam)
-  const way = HNB_way(L0), gone = [], may = c => !tryFloor(L0, gone.concat(c).map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { rooms: true }), want = clamp(Math.round(all.length * .45), 1, 3); let n = 0;
+  const own = L0.plan && L0.plan.causeway ? new Set(L0.plan.causeway.cells.map(([x, y]) => Math.floor(y) * W + Math.floor(x))) : null, long = own && all.find(S => S.C.some(i => own.has(i))), way = HNB_way(L0), gone = [], may = c => !tryFloor(L0, gone.concat(c).map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { rooms: true }), want = clamp(Math.round(all.length * .45), 1, 3); let n = 0;
+  if (long && may(long.C)) { all.splice(all.indexOf(long), 1); n++; gone.push(...long.C); HNB_rope(L0, long, long.C, 0, R).must = true; if (!all.length) return; }   // (the long one over a gulf: 52-layouts.js. It goes down behind him, HNB_behind)
   R.shuffle(all); for (const S of all) S.rank = (S.C.some(i => way.has(i)) ? 0 : 2) + (may(S.C) ? 0 : 1); all.sort((a, b) => a.rank - b.rank);
   if (all.length > 1 && all[0].rank < 2) { const rest = all.splice(1); R.shuffle(rest); rest.sort((a, b) => a.rank % 2 - b.rank % 2); all.push(...rest); }   // (past the first, wherever they lie)
   for (const S of all) {
@@ -179,7 +180,7 @@ function HNB_onIt(B) {
 /** a step of it where its rule runs */
 function HNB_bridgeStep(B, dt, L0) {
   if (B.st < 2) {
-    const load = HNB_onIt(B), S = B.S;
+    const load = HNB_onIt(B), S = B.S; if (B.must && !B.st) HNB_behind(B);
     if (!B.st) {
       const holds = TUNE.bridgeHolds * (B.side ? .7 : 1), over = load >= holds && TUNE.bridgeHolds > 0; B.strain = over ? B.strain + dt / HNB_BR.tell * Math.min(1.8, load / holds) : Math.max(0, B.strain - dt * .5);
       if (B.strain >= 1) { const F = B.on.filter(u => u.team === 'foe'); HNB_snap(B, F.reduce((a, u) => a + HNB_along(S, u.x, u.y), 0) / Math.max(1, F.length), nearestHero(B.x, B.y)); }
@@ -187,12 +188,17 @@ function HNB_bridgeStep(B, dt, L0) {
   }
   HNB_bridgeShow(B, dt);
 }
+/** a long bridge (B.must) is not run over twice: a hero a third of the way across and still going, it gives at the end he came from, with whoever is after him on it, and falls plank by plank as he runs, always just behind his heels (HNB_goes
+ *  holds it there). He has the rest of the way round if he wants to go back */
+function HNB_behind(B) {
+  const S = B.S; for (const h of ED.heroes) { if (!B.on.includes(h)) { if (B.came) B.came.delete(h); continue; } const s = HNB_along(S, h.x, h.y), C = B.came || (B.came = new Map()); if (!C.has(h)) C.set(h, s < S.len / 2 ? 0 : 1); const e = C.get(h), went = e ? S.len - s : s; if (went > S.len * .34 && went < S.len * .8 && (h.vx * S.ux + h.vy * S.uy) * (e ? -1 : 1) > 20 && !ED.heroes.some(q => q !== h && B.on.includes(q) && (e ? S.len - HNB_along(S, q.x, q.y) : HNB_along(S, q.x, q.y)) < went)) { B.back = e; HNB_snap(B, e ? S.len : 0, h); return; } }   // (of several friends the last of them has it at his heels)
+}
 /** the break runs to either end: what it has passed falls, and whoever stands there. At the heels of a hero who runs it keeps to his own pace, so the last planks go as he leaves them */
 function HNB_goes(B, dt, L0) {
   const S = B.S, K = HNB_BR; if ((B.t += dt) < K.snap) return; const gone = [];
   for (const k of [0, 1]) {
     const w = k ? 1 : -1, end = k ? S.len + 12 : -12; if ((end - B.f[k]) * w <= 0) continue; let v = K.run;
-    for (const h of ED.heroes) if (B.on.includes(h)) { const g = (HNB_along(S, h.x, h.y) - B.f[k]) * w, pace = (h.vx * S.ux + h.vy * S.uy) * w; if (g > -2 && g < 70) v = Math.min(v, clamp(pace * (g > K.heel ? 1.3 : .97), 55, K.run)); }
+    for (const h of ED.heroes) if (B.on.includes(h)) { const g = (HNB_along(S, h.x, h.y) - B.f[k]) * w, pace = (h.vx * S.ux + h.vy * S.uy) * w; if (g > -2 && g < 70) v = Math.min(v, B.must && (end - HNB_along(S, h.x, h.y)) * w > 46 ? (g > K.heel + 6 ? clamp(pace * 1.25, 30, K.run) : Math.max(0, pace * .9)) : clamp(pace * (g > K.heel ? 1.3 : .97), 55, K.run)); }   // (over a gulf it never takes him in the middle of it, where there is no rock in reach)
     B.f[k] += w * v * dt;
   }
   const passed = s => s > B.f[0] && s < B.f[1], drop = () => { for (const [i, s] of B.cells) if (passed(s) && L0.map.floorTags[i] === 'span') gone.push(i); };
@@ -637,8 +643,9 @@ function HNB_carts(L0, R) {
   for (let i = 0; i < L0._wrd.length; i++) if (L0._wrd[i]) { const n = Math.max(...[0, 1, 2, 3].map(d => HNB_railRun(L0, i, d))); if (n >= K.run) rails.push([i, n]); } if (!rails.length) return;
   const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = i => { const [x, y] = HNB_mid(W, i); return way.reduce((a, q) => Math.min(a, Math.hypot(q[0] - x, q[1] - y)), 1e9); }, taken = [], n = clamp(old.length, 1, 5);
   const free = i => { const [x, y] = HNB_mid(W, i); return !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 90) && Math.hypot(x - L0.start.x, y - L0.start.y) > 44 && !L0.things.some(t => !t.dead && !t.hidden && t.kind !== 'mapmark' && Math.hypot(t.x - x, t.y - y) < 13 + (t.r || 0)) && HNB_DIR.some(([a, b]) => [1, -1].every(k => m.walkable((i % W) + (b ? k : 0), ((i / W) | 0) + (a ? k : 0)))); };
+  const at = L0.plan && L0.plan.station, own = at ? Math.floor(at[1]) * W + Math.floor(at[0]) : -1;   // (a line with a station has a cart standing at it: 52-layouts.js)
   for (let k = 0; k < n; k++) {
-    let best = null, bs = -1e9; for (const [i, run] of rails) { if (!free(i)) continue; const s = Math.min(run, 16) * (k ? 1 : .8) - (k ? 0 : far(i) / 9) + R() * 3; if (s > bs) { bs = s; best = i; } } if (best === null) break; const [x, y] = HNB_mid(W, best); taken.push([x, y]);
+    let best = !k && own >= 0 && L0._wrd[own] && free(own) ? own : null, bs = -1e9; if (best === null) for (const [i, run] of rails) { if (!free(i)) continue; const s = Math.min(run, 16) * (k ? 1 : .8) - (k ? 0 : far(i) / 9) + R() * 3; if (s > bs) { bs = s; best = i; } } if (best === null) break; const [x, y] = HNB_mid(W, best); taken.push([x, y]);
     const d0 = HNB_railWays(L0, best, null)[0], C = addThing(L0, { kind: 'HNB_cart' /* not words */, x, y, r: 7, solid: true, hittable: false, top: 12, i: best, u: 8, d0, d1: d0, v: 0, ang: HNB_ang(d0), way: HNB_ang(d0), bend: 0, bank: 0, nose: 0, went: 0, heap: 1, rest: 0, rider: null, by: null, met: new Map(), mapColor: '#c08a50',
       wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#4a4a56'), ore: WLD_tn(L0, '#6a625a'), glow: WLD_c(L0, '#6ad8ff'), update(dt, L1) { if (this.v > 0 && !this.rider) HNB_railGoes(this, dt, L1); HNB_cartShow(this, dt); }, draw(r) { HNB_cartDraw(this, r); } });
     addUse(L0, { thing: C, id: 'ride', r: 12, fight: true, rank: 1, text: TX('edge.prompt.ride'), verb: TX('edge.verb.ride'), can: () => !C.rider && !(C.rest > 0) && C.v < 20 && [0, 1, 2, 3].some(d => HNB_railOn(L0, C.i, d) >= 0), press: h => HNB_ride(h, C), bot: () => true });

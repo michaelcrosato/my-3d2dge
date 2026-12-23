@@ -13,17 +13,17 @@ const PLAN = [
   { mech: 'powder', theme: 'crypt', layout: 'halls' },
   { mech: 'wards', theme: 'crypt', layout: 'halls' },
   { mech: 'chasm', theme: 'ruins', layout: 'islands' },
-  { mech: 'gale', theme: 'ruins', layout: 'halls' },
+  { mech: 'gale', theme: 'ruins', layout: 'galleries' },
   { mech: 'magma', theme: 'forge', layout: 'arena', boss: 'cinderking' },
   { mech: 'ice', theme: 'frost', layout: 'caves' },
   { mech: 'brood', theme: 'fungal', layout: 'caves' },
-  { mech: 'pylons', theme: 'mine', layout: 'halls' },
-  { mech: 'timewell', theme: 'clockwork', layout: 'halls' },
+  { mech: 'pylons', theme: 'mine', layout: 'line' },
+  { mech: 'timewell', theme: 'clockwork', layout: 'works' },
   { mech: 'webs', theme: 'fungal', layout: 'arena', boss: 'broodmother' },
   { mech: 'dark', theme: 'abyss', layout: 'caves' },
-  { mech: 'bloodrush', theme: 'ossuary', layout: 'halls' },
+  { mech: 'bloodrush', theme: 'ossuary', layout: 'nave' },
   { mech: 'launch', theme: 'sky', layout: 'islands' },
-  { mech: 'flood', theme: 'aqueduct', layout: 'halls' },
+  { mech: 'flood', theme: 'aqueduct', layout: 'locks' },
   { mech: 'quake', theme: 'cavern', layout: 'arena', boss: 'wyrm' }
 ];
 const PLANNED = PLAN.length - 1;
@@ -228,7 +228,7 @@ def('themes', 'crypt', { name: TX('theme.crypt.name'), nouns: [TX('theme.crypt.n
   // static). 'rubble' comes with the themes' masonry (51-themes.js); without it the tops stay plain
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#57506a', side: '#3d3750', line: '#2a2538', course: 8, roof: 'rubble' }, 2: { h: 36, top: '#6a6280', side: '#4a4360', line: '#302a40', course: 10, roof: 'slab' }, 3: { h: 12, top: '#5d566f', side: '#433d55', line: '#2e2940', course: 6, roof: 'slab' } },
   // the void under a chasm (composed depths put the crypt on islands and rings): rock hangs into it (51-themes.js)
-  floor: (L0, x, y, tag) => { const c = cryptFloor(L0, x, y, tag, L0.pal); return c === null && tag === 'pit' && typeof WLD_cliff === 'function' ? WLD_cliff(L0, x, y) : c; },
+  floor: (L0, x, y, tag) => { const own = WLD_ownFloor(L0, x, y, tag, (l, a, b) => cryptFloor(l, a, b, null, l.pal)); if (own !== undefined) return own; const c = cryptFloor(L0, x, y, tag, L0.pal); return c === null && tag === 'pit' && typeof WLD_cliff === 'function' ? WLD_cliff(L0, x, y) : c; },
   back: { sky: ['#04030a', '#0c0a18', '#16122a', '#221a30'], layers: [{ kind: 'fog', color: '#2a2440', y: .6, height: .24, parallax: .1, drift: 2 }, { kind: 'fog', color: '#2f7f82', y: .95, height: .18, parallax: .22, drift: 4 }] },
   decorate(L0, R) {
     if (typeof WLD_dress !== 'function') {   // the core alone: a prop in half the rooms, a cobweb in some corners
@@ -353,8 +353,8 @@ function levelHue(c, deg, lk = 1) {
 const levelPal = (pal, deg, lk = 1) => { const o = {}; for (const k in pal) o[k] = levelHue(pal[k], deg, lk); return o; };
 function buildLevel(rec) {
   const R = RNG(rec.seed), th = REG.themes[rec.theme] || REG.themes.crypt, lay = REG.layouts[rec.layout] || REG.layouts.halls;
-  const G0 = lay.gen(R, { w: rec.size[0], h: rec.size[1], depth: rec.depth });
-  const L0 = { kind: 'level', rec, depth: rec.depth, name: rec.name, theme: th, hue: rec.hue || 0, w: G0.w, h: G0.h, cells: G0.cells, tags: G0.tags, rooms: G0.rooms,
+  const G0 = lay.gen(R, { w: rec.size[0], h: rec.size[1], depth: rec.depth, mechs: rec.mechs, theme: th.id });
+  const L0 = { kind: 'level', rec, depth: rec.depth, name: rec.name, theme: th, hue: rec.hue || 0, w: G0.w, h: G0.h, cells: G0.cells, tags: G0.tags, rooms: G0.rooms, plan: G0.plan || {},
     things: [], props: [], torches: [], runes: [], mechs: rec.mechs.slice(), seen: new Uint8Array(G0.w * G0.h), t: 0 };
   // (a pale theme, th.pale, dims a little when it turns: its floor and walls keep their contrast with the units)
   const lk = L0.hue && th.pale ? th.pale : 1;
@@ -387,6 +387,7 @@ function buildLevel(rec) {
       }
       continue;
     }
+    if (r0.lit) { for (const [x, y] of r0.lit) torch(x * T16, y * T16); continue; }   // (a room whose shape says where its lights stand)
     const n = Math.max(1, Math.round((r0.w * r0.h) / 60 * (th.lights || 1)));
     for (let i = 0; i < n; i++) { const x = (r0.x + 1.5 + R() * (r0.w - 3)) * T16, y = (r0.y + 1.5 + R() * (r0.h - 3)) * T16; if (L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) && Math.hypot(x - L0.start.x, y - L0.start.y) > 40 && Math.hypot(x - L0.exit.x, y - L0.exit.y) > 34) torch(x, y); }
   }
@@ -403,9 +404,10 @@ function buildLevel(rec) {
   const depth = rec.depth, rooms = G0.rooms.slice(1);
   L0.packs = [];
   for (const r0 of rooms) {
-    const area = r0.w * r0.h, packs = Math.max(1, Math.round(area / 55 * DIFF.density * TUNE.packsPerRoom * (1 + Math.min(depth, 60) * .02)));   // (crowds thicken to depth 60, then the stats carry the climb)
+    if (r0.thick === 0) continue; const area = r0.w * r0.h, packs = Math.max(1, Math.round(area / 55 * (r0.thick || 1) * DIFF.density * TUNE.packsPerRoom * (1 + Math.min(depth, 60) * .02)));   // (crowds thicken to depth 60, then the stats carry the climb)
     for (let k = 0; k < packs; k++) L0.packs.push({ x: (r0.x + 1 + R() * (r0.w - 2)) * T16, y: (r0.y + 1 + R() * (r0.h - 2)) * T16, elite: 0 });
   }
+  for (const q of L0.plan.packs || []) L0.packs.push({ x: q.at[0] * T16, y: q.at[1] * T16, elite: 0, few: q.few });   // (those a shape sets down itself: on its turning floors, a few in a pocket)
   R.shuffle(L0.packs);
   for (let i = 0; i < Math.min(L0.packs.length, Math.max(0, 1 + Math.floor(depth / 4) + TUNE.championPacks)); i++) L0.packs[i].elite = 1;
   if (!rec.boss) L0.packs.push({ x: L0.exit.x + 20, y: L0.exit.y + 10, elite: 2 });
@@ -448,7 +450,7 @@ function packVariant(depth, R) {
 }
 function populate(L0) {
   const R = RNG(L0.rec.seed + 99);
-  for (const p of L0.packs) { const v = packVariant(L0.rec.depth, R); spawnPack(p.x, p.y, { pool: L0.rec.pool, elite: p.elite, rng: R, instant: true, n: p.elite === 2 ? 3 + R.int(0, 2) : undefined, el: v.el, mod: v }); }
+  for (const p of L0.packs) { const v = packVariant(L0.rec.depth, R); spawnPack(p.x, p.y, { pool: L0.rec.pool, elite: p.elite, rng: R, instant: true, n: p.elite === 2 ? 3 + R.int(0, 2) : p.few ? 3 : undefined, el: v.el, mod: v }); }
   if (L0.rec.boss) spawnBoss(L0.rec.boss, L0.exit.x, L0.exit.y - 10, { hue: L0.hue, dormant: true });
 }
 

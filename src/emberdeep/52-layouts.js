@@ -1,14 +1,35 @@
 /* =============================================================================
  * LAYOUTS: the shapes of the deep beyond the core's halls
- *   islands  floating islands over the void, joined by narrow bridges (the chasm depths, the sky spires)
- *   caves    organic caves: noisy chambers, winding tunnels with chokepoints, rock pillars, dead-end pockets
- *   arena    a round or octagonal boss arena with a pillared ring, an antechamber and two side vaults
- *   ring     a ring gallery around a central well of void, chambers off it, sometimes a bridge across
+ *   islands    floating islands over the void, joined by narrow bridges (the chasm depths, the sky spires); over a gulf one long bridge, that goes down behind whoever has run over it
+ *   caves      organic caves: noisy chambers, winding tunnels with chokepoints, rock pillars; in the middle one great cavern, their heart; pockets with something in each
+ *   arena      a round or octagonal boss arena with a pillared ring, an antechamber and two side vaults
+ *   ring       a ring gallery around a central well of void, chambers off it, sometimes a bridge across
+ * and five that are drawn round one element each, so that its verb is the way through (each has its manual at its own head, below). They are met at that element's depth, and with any other past the plan:
+ *   galleries  four long halls round a well, a wind down each (the gale, depth 4)
+ *   line       one ring of rails through every room, a station by the landing (the mine, depth 8)
+ *   works      three great gears tooth in tooth that carry whoever stands on them, dials off them (the clockworks, depth 9)
+ *   nave       a long hall that thickens toward its altar, aisles and chapels beside it, an organ at its end (the Crimson Rush, depth 12)
+ *   locks      four chambers in a line, a canal between each two (the aqueduct, depth 14)
  * Every layout returns cells (0 floor, 1 rock, 2 pillar, 3 low wall), per-cell floor tags ('pit' = void, 'bridge'),
  * rooms (the open spaces: each room rect is walkable ground, so packs, torches and mechanics can use it) and
  * start / exit. rooms[0] never gets monster packs (buildLevel skips it): the start room, or the boss arena.
- * Extra facts for themes ride on the rooms: room.kind ('island' 'chamber' 'arena' 'vault' 'ring'), island centers
- * and radii (ix, iy, ir), and rooms.extra (open spaces that are not rooms, like the arena's antechamber).
+ * Extra facts for themes ride on the rooms: room.kind ('island' 'chamber' 'arena' 'vault' 'ring', and the shapes' own 'heart' 'gallery' 'cavern' 'dial' 'bay' 'crossing' 'arm' 'chapel' 'choir'), island centers
+ * and radii (ix, iy, ir), and rooms.extra (open spaces that are not rooms, like the arena's antechamber, or a cave's pockets: kind 'pocket', holds 'camp', 'hoard' or 'den').
+ * WHAT A ROOM SAYS OF ITSELF: thick (how thick its packs lie: 1 as everywhere, 0 none), lit (where its lights stand, [[x, y]] in cells, in place of the theme's spots), whole (no hole is broken into it, and no wind but the shape's own blows there).
+ * A PLAN (L.plan, {} where a shape has none) says what a shape knows and its rooms cannot. All its places are in cells. Whoever places something asks it first, and has its own way where it says nothing:
+ *   lanes      [{ at, dir, len, late }]  the winds of a gale (46-mechanics-a.js MKA_ownLanes; late: by how much of a gust it comes after the first)
+ *   eddy       { at, r, turn }           a well the winds go round (the same)
+ *   wells      [{ at, r }]               wells of stilled time (47-mechanics-b.js), the first ones first where another element is there too
+ *   altars     [{ at }]                  the altars of a streak (the same)
+ *   basins     [{ cells, from, to }]     canals, already in the tags as 'deep' (the same, the flood; from and to: the middles of their two ends)
+ *   heart      { at, r }                 the great cavern of a cave: a lake where there is ice, the brood's nests, the dark's ring of lamps (46, 47)
+ *   causeway   { cells }                 the long bridge over a gulf (48b-hands-b.js HNB_behind)
+ *   isles      true                      a level with void all round it in place of rock
+ *   rails      [{ from, to }]            its track, straight runs; station: the point of it where the first cart stands (52a-shapes.js, 48b-hands-b.js)
+ *   gears      [{ at, r, n, turn }]      its turning floors: n teeth, turn 1 or -1 (52a-shapes.js)
+ *   posts, rose, organ                   lamps on posts, the light of a round window, an organ (52a-shapes.js)
+ *   packs      [{ at, few }]             packs besides the rooms' own (few: three of them)
+ * Floor tags of the shapes (painted in every theme, 52a-shapes.js): 'rail' the track, 'runner' the cloth down a nave, 'boards' a platform, 'gear' a floor that turns. Nothing is ever set down on a 'gear', nor on a shape's rails (WLD_bare).
  * ============================================================================= */
 /** is a cell open ground (floor and not void) */
 const WLD_open = (cells, tags, w, i) => cells[i] === 0 && tags[i] !== 'pit';
@@ -68,23 +89,28 @@ function WLD_farthest(cells, tags, w, h, nodes, ok = () => true) {
  * Everything between them is 'pit' (void): no outer walls, the void blocks walkers (monsters knocked back fly
  * over it and fall). A margin of void on every side leaves room for the rock the islands hang from. */
 def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is never shown */, gen(R, o) {
-  const w = 56, h = 56, M = 6, cells = new Array(w * h).fill(0), tags = new Array(w * h).fill('pit'), isl = [];
+  const w = 56, h = 56, M = 6, cells = new Array(w * h).fill(0), tags = new Array(w * h).fill('pit'); let isl = [], joins = [], long = null;
   const set = (x, y, v) => { if (x >= 1 && y >= 1 && x < w - 1 && y < h - 1) tags[y * w + x] = v; };
-  // islands: the first (the start) is broad enough for the landing rune; the rest spread with void gaps between
-  for (let tries = 0; tries < 900 && isl.length < 12; tries++) {
-    const r = isl.length === 0 ? R.range(5.4, 6.3) : R.range(3.7, 6.4), x = R.range(M + r, w - M - r), y = R.range(M + r, h - M - r);
-    if (isl.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + R.range(3.2, 5.6))) continue;
-    isl.push({ x, y, r, edge: WLD_blob(R, r) });
+  // islands: the first (the start) is broad enough for the landing rune; the rest spread with void gaps between; joined by a spanning tree plus a loop or two. Dealt anew until there is a gulf that the long bridge can go over
+  // (long: WLD_gulf, below), where the waystone's island (long.to) lies far round by the others
+  for (let go = 0; go < 24 && !long; go++) {
+    isl = [];
+    for (let tries = 0; tries < 900 && isl.length < 12; tries++) {
+      const r = isl.length === 0 ? R.range(5.4, 6.3) : R.range(3.7, 6.4), x = R.range(M + r, w - M - r), y = R.range(M + r, h - M - r);
+      if (isl.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + R.range(3.2, 5.6))) continue;
+      isl.push({ x, y, r, edge: WLD_blob(R, r) });
+    }
+    joins = WLD_tree(R, isl, R.int(1, 2), 7); long = WLD_gulf(isl, joins);
   }
   for (const q of isl) for (let y = Math.floor(q.y - q.r * 1.5); y <= q.y + q.r * 1.5; y++) for (let x = Math.floor(q.x - q.r * 1.5); x <= q.x + q.r * 1.5; x++) {
     const dx = x + .5 - q.x, dy = y + .5 - q.y; if (Math.hypot(dx, dy) <= q.edge(Math.atan2(dy, dx))) set(x, y, null);
   }
-  // bridges: a spanning tree plus a loop or two, two cells wide (a 2x2 brush keeps them 4-connected on diagonals)
-  const bridge = (a, b) => {
+  // bridges, two cells wide (a 2x2 brush keeps them 4-connected on diagonals)
+  const bridge = (a, b) => { const out = [];
     const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 4);
-    for (let i = 0; i <= n; i++) { const t = i / n, px0 = Math.floor(lerp(a.x, b.x, t) - .5), py0 = Math.floor(lerp(a.y, b.y, t) - .5); for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = px0 + ox, y = py0 + oy; if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && tags[y * w + x] === 'pit') tags[y * w + x] = 'bridge'; } }
+    for (let i = 0; i <= n; i++) { const t = i / n, px0 = Math.floor(lerp(a.x, b.x, t) - .5), py0 = Math.floor(lerp(a.y, b.y, t) - .5); for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = px0 + ox, y = py0 + oy; if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && tags[y * w + x] === 'pit') { tags[y * w + x] = 'bridge'; out.push([x, y]); } } } return out;
   };
-  for (const [i, j] of WLD_tree(R, isl, R.int(1, 2), 7)) bridge(isl[i], isl[j]);
+  for (const [i, j] of joins) bridge(isl[i], isl[j]); const gulf = long && bridge(isl[long.a], isl[long.b]);
   // islets: small unreachable rocks drifting in the void (scenery: they hang from the dark like the big ones)
   for (let k = 0, tries = 0; k < 7 && tries < 200; tries++) {
     const r = R.range(.9, 1.9), x = R.range(M - 2, w - M + 2), y = R.range(M - 2, h - M + 2);
@@ -113,10 +139,22 @@ def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is nev
       }
     }
   });
-  const exit = WLD_farthest(cells, tags, w, h, rooms, rm => rm.ir >= 4.3 && rm.w >= 4 && rm.h >= 4);
+  const own = long && rooms.find(rm => rm.ix === isl[long.to].x && rm.iy === isl[long.to].y && rm.w >= 4 && rm.h >= 4), exit = own || WLD_farthest(cells, tags, w, h, rooms, rm => rm.ir >= 4.3 && rm.w >= 4 && rm.h >= 4), plan = { isles: true }; if (gulf) plan.causeway = { cells: gulf.map(([x, y]) => [x + .5, y + .5]) };
   // the exit room sits last, so the rare pack that guards it is found where the path ends
-  return { w, h, cells, tags, rooms, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
+  return { w, h, cells, tags, rooms, plan, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
 } });
+/** the long bridge of an island level: between two islands with a gulf of eight to seventeen cells between them and nothing in it, on the straight way from the landing (island 0) to the waystone's, which without it lies a good deal
+ *  further, round by the rest: so it may go down behind whoever has run over it, and does (48b-hands-b.js). { a, b: its islands, a the nearer the landing; to: the waystone's }, or null where these islands have no such place */
+function WLD_gulf(isl, joins) {
+  const n = isl.length, far = (extra, s) => { const D = isl.map(() => 1e9), open = new Set([s]), E1 = extra ? joins.concat([extra]) : joins; D[s] = 0; while (open.size) { let u = -1; for (const k of open) if (u < 0 || D[k] < D[u]) u = k; open.delete(u); for (const [i, j] of E1) if (i === u || j === u) { const v = i === u ? j : i, d = D[u] + Math.hypot(isl[i].x - isl[j].x, isl[i].y - isl[j].y); if (d < D[v]) { D[v] = d; open.add(v); } } } return D; };
+  const cross = (p, q, a, b) => { const o = (s, t, u) => Math.sign((t.x - s.x) * (u.y - s.y) - (t.y - s.y) * (u.x - s.x)); return o(p, q, a) !== o(p, q, b) && o(a, b, p) !== o(a, b, q); }, D0 = far(null, 0); let best = null, bs = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const p = isl[i], q = isl[j], l = Math.hypot(p.x - q.x, p.y - q.y), gap = l - p.r - q.r; if (gap < 8 || gap > 17 || joins.some(([a, b]) => (a === i && b === j) || (a === j && b === i))) continue;
+    if (isl.some((o, k) => { if (k === i || k === j) return false; const t = clamp(((o.x - p.x) * (q.x - p.x) + (o.y - p.y) * (q.y - p.y)) / (l * l), 0, 1); return Math.hypot(p.x + (q.x - p.x) * t - o.x, p.y + (q.y - p.y) * t - o.y) < o.r * 1.2 + 2.4; }) || joins.some(([a, b]) => ![a, b].some(k => k === i || k === j) && cross(p, q, isl[a], isl[b]))) continue;
+    const D1 = far([i, j], 0); for (let k = 1; k < n; k++) { if (isl[k].r < 4.4 || D1[k] < 36 || D1[k] > 66 || D0[k] - D1[k] < 9) continue; const s = Math.min(D0[k] - D1[k], 30) + gap - Math.abs(D1[k] - 52) * .7 - (i && j ? 0 : 9); if (s > bs) { bs = s; best = D1[i] < D1[j] ? { a: i, b: j, to: k } : { a: j, b: i, to: k }; } }
+  }
+  return best;
+}
 
 /* ---------- CAVES: noisy chambers, winding tunnels (the chokepoints), pockets and rock pillars ----------
  * Chambers are wobbly blobs, tunnels are drunken walks two or three cells wide, then a cellular-automaton pass
@@ -124,10 +162,12 @@ def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is nev
 def('layouts', 'caves', { name: 'Caves' /* not words: a layout's name is never shown */, gen(R, o) {
   const w = 56, h = 56, cells = new Array(w * h).fill(1), tags = new Array(w * h).fill(null), core = new Uint8Array(w * h), ch = [];
   const carve = (x, y, keep) => { if (x >= 2 && y >= 2 && x < w - 2 && y < h - 2) { cells[y * w + x] = 0; if (keep) core[y * w + x] = 1; } };
-  for (let tries = 0; tries < 700 && ch.length < 12; tries++) {
-    const r = ch.length === 0 ? R.range(5, 5.8) : R.range(3.2, 6.6), x = R.range(3 + r, w - 3 - r), y = R.range(3 + r, h - 3 - r);
-    if (ch.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + R.range(2.5, 5))) continue;
-    ch.push({ x, y, r, edge: WLD_blob(R, r) });
+  // the heart: one great cavern about the middle of it all, the landing off to a side; the way leads through it (below)
+  const H = { x: R.range(23, 33), y: R.range(23, 33), r: R.range(7.8, 9) }; H.edge = WLD_blob(R, H.r);
+  for (let tries = 0; tries < 700 && ch.length < 11; tries++) {
+    const r = ch.length === 0 ? R.range(5, 5.8) : R.range(3.2, 6), x = R.range(3 + r, w - 3 - r), y = R.range(3 + r, h - 3 - r);
+    if (Math.hypot(H.x - x, H.y - y) < H.r + r + R.range(2.5, 4.5) || ch.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + R.range(2.5, 5))) continue;
+    ch.push({ x, y, r, edge: WLD_blob(R, r) }); if (ch.length === 1) ch.push(H);
   }
   for (const q of ch) for (let y = Math.floor(q.y - q.r * 1.4); y <= q.y + q.r * 1.4; y++) for (let x = Math.floor(q.x - q.r * 1.4); x <= q.x + q.r * 1.4; x++) {
     const dx = x + .5 - q.x, dy = y + .5 - q.y, d = Math.hypot(dx, dy), e = q.edge(Math.atan2(dy, dx)); if (d <= e) carve(x, y, d <= e * .62);
@@ -145,13 +185,14 @@ def('layouts', 'caves', { name: 'Caves' /* not words: a layout's name is never s
     }
     tunnels.push(pts);
   };
-  for (const [i, j] of WLD_tree(R, ch, R.int(2, 3), 9)) tunnel(ch[i], ch[j]);
-  // pockets: small dead-end hollows off the tunnels (loot, ambushes, somewhere to catch your breath)
-  for (let k = 0; k < 5 && tunnels.length; k++) {
-    const t = R.pick(tunnels); if (t.length < 12) continue;
-    const [x0, y0] = t[R.int(4, t.length - 5)], a = R() * TAU, d = R.range(2.2, 3.2), pr = R.range(1.5, 2.3), px0 = x0 + Math.cos(a) * d, py0 = y0 + Math.sin(a) * d;
-    for (let yy = Math.floor(py0 - pr); yy <= py0 + pr; yy++) for (let xx = Math.floor(px0 - pr); xx <= px0 + pr; xx++) if (Math.hypot(xx + .5 - px0, yy + .5 - py0) <= pr) carve(xx, yy, false);
-    for (let s = 0; s <= 6; s++) carve(Math.floor(lerp(x0, px0, s / 6)), Math.floor(lerp(y0, py0, s / 6)), true);
+  const E1 = WLD_tree(R, ch, R.int(2, 3), 9); if (!E1.some(e => e.includes(0) && e.includes(1))) E1.push([0, 1]); for (const [i, j] of E1) tunnel(ch[i], ch[j]);   // (from the landing always one to the heart)
+  // pockets: small dead-end hollows behind a tunnel's wall or a chamber's, a narrow mouth to each, and something in every one: somebody's camp, what somebody hid there (53-scenes.js), or somebody
+  const pockets = [], HOLD = R.shuffle(['camp', 'hoard', 'hoard', 'den']), rock = (x, y, r) => { for (let yy = Math.floor(y - r); yy <= y + r; yy++) for (let xx = Math.floor(x - r); xx <= x + r; xx++) if (xx < 2 || yy < 2 || xx >= w - 2 || yy >= h - 2 || (Math.hypot(xx + .5 - x, yy + .5 - y) <= r && !cells[yy * w + xx])) return false; return true; };
+  for (let k = 0; k < 160 && pockets.length < HOLD.length; k++) {
+    const t = R.chance(.6) && tunnels.length ? R.pick(tunnels) : null, q = t ? t[R.int(0, t.length - 1)] : R.pick(ch.slice(1)), x0 = t ? q[0] : q.x, y0 = t ? q[1] : q.y, a = R() * TAU, c = Math.cos(a), n = Math.sin(a), pr = R.range(2.2, 2.8); let d = 0; while (d < 14 && !rock(x0 + c * d, y0 + n * d, .8)) d += .5;
+    d += pr + .8; const px0 = x0 + c * d, py0 = y0 + n * d; if (!rock(px0, py0, pr + 1.4) || pockets.some(p => Math.hypot(p.x - px0, p.y - py0) < 11) || Math.hypot(ch[0].x - px0, ch[0].y - py0) < 9) continue;
+    for (let yy = Math.floor(py0 - pr); yy <= py0 + pr; yy++) for (let xx = Math.floor(px0 - pr); xx <= px0 + pr; xx++) { const e = Math.hypot(xx + .5 - px0, yy + .5 - py0); if (e <= pr) carve(xx, yy, e <= pr - .5); }
+    for (let e = d; e > d - pr - 4; e -= .4) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) carve(Math.floor(x0 + c * e - .5) + ox, Math.floor(y0 + n * e - .5) + oy, true); pockets.push({ x: px0, y: py0, r: pr, holds: HOLD[pockets.length] });
   }
   // roughen: nibble the walls, then two cellular-automaton passes (4-5 rule) with the cores held open
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const i = y * w + x; if (cells[i] === 1 && (cells[i - 1] === 0 || cells[i + 1] === 0 || cells[i - w] === 0 || cells[i + w] === 0) && R.chance(.3)) cells[i] = 0; }
@@ -170,19 +211,22 @@ def('layouts', 'caves', { name: 'Caves' /* not words: a layout's name is never s
   for (let i = 0; i < w * h; i++) if (cells[i] === 0 && d0[i] < 0) cells[i] = 1;
   const rooms = [];
   ch.forEach((q, i) => { const rc = WLD_rect(cells, tags, w, h, Math.floor(q.x), Math.floor(q.y), 12); if (rc && rc.w >= 3 && rc.h >= 3 && (i === 0 || rooms.length)) rooms.push(Object.assign(rc, { kind: 'chamber', ix: q.x, iy: q.y, ir: q.r })); });
-  const exit = WLD_farthest(cells, tags, w, h, rooms, rm => rm.w >= 4 && rm.h >= 4);
+  // the waystone as far off as may be, of the chambers whose way leads through the heart
+  const mid = rooms.find(rm => rm.ir === H.r), from = q => WLD_bfs(cells, tags, w, h, Math.floor(q.cy) * w + Math.floor(q.cx)), dS = from(rooms[0]), dH = mid ? from(mid) : dS, cell = rm => Math.floor(rm.cy) * w + Math.floor(rm.cx), wide = rm => rm.w >= 4 && rm.h >= 4 && rm !== mid, past = rm => wide(rm) && !!mid && dS[cell(mid)] + dH[cell(rm)] - dS[cell(rm)] < 7;
+  const exit = WLD_farthest(cells, tags, w, h, rooms, rooms.slice(1).some(past) ? past : wide), plan = {}; if (mid) { mid.kind = 'heart'; plan.heart = { at: [H.x, H.y], r: H.r }; plan.lanes = [{ at: [H.x - H.r * 1.2, H.y - 2], dir: [1, 0], len: 24, late: 0 }, { at: [H.x + 2, H.y + H.r * 1.2], dir: [0, -1], len: 24, late: .5 }]; const a0 = R() * TAU; mid.lit = [0, 1, 2, 3, 4].map(k => { const a = a0 + k * TAU / 5, c = Math.cos(a), n = Math.sin(a); let d = 3; while (d < H.r * 1.35 && cells[Math.floor(H.y + n * (d + 1.3)) * w + Math.floor(H.x + c * (d + 1.3))] === 0) d += .25; return [H.x + c * d, H.y + n * d]; }); }   // (its lights stand along its walls)
+  rooms.extra = pockets.map(q => { const rc = WLD_rect(cells, tags, w, h, Math.floor(q.x), Math.floor(q.y), 5); return rc && Object.assign(rc, { kind: 'pocket', holds: q.holds }); }).filter(Boolean); plan.packs = rooms.extra.filter(q => q.holds === 'den').map(q => ({ at: [q.cx, q.cy], few: true }));
   // rock pillars and boulders in the big chambers; each one is kept only if every room is still reachable
   const reach = () => { const d = WLD_bfs(cells, tags, w, h, s0); return rooms.every(rm => d[Math.floor(rm.cy) * w + Math.floor(rm.cx)] >= 0); };
   for (const rm of rooms) {
     if (rm.ir < 4.6) continue;
-    for (let k = R.int(1, 3); k > 0; k--) {
+    for (let k = rm === mid ? ((o.mechs || []).includes('ice') ? 0 : 3) : R.int(1, 3); k > 0; k--) {   // (a lake that is frozen lies open from shore to shore)
       const a = R() * TAU, d = rm.ir * R.range(.36, .62), x = Math.floor(rm.ix + Math.cos(a) * d), y = Math.floor(rm.iy + Math.sin(a) * d), big = R.chance(.35), put = [[x, y]].concat(big ? [[x + 1, y], [x, y + 1], [x + 1, y + 1]] : []);
       if (put.some(([px0, py0]) => cells[py0 * w + px0] !== 0 || Math.hypot(px0 + .5 - rooms[0].cx, py0 + .5 - rooms[0].cy) < 3.5 || Math.hypot(px0 + .5 - exit.cx, py0 + .5 - exit.cy) < 3.5)) continue;
       const v = R.chance(.75) ? 2 : 3; put.forEach(([px0, py0]) => { cells[py0 * w + px0] = v; });
       if (!reach()) put.forEach(([px0, py0]) => { cells[py0 * w + px0] = 0; });
     }
   }
-  return { w, h, cells, tags, rooms, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
+  return { w, h, cells, tags, rooms, plan, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
 } });
 
 /* ---------- ARENA: a boss arena (round or octagonal) behind an antechamber with two side vaults ----------
@@ -255,4 +299,164 @@ def('layouts', 'ring', { name: 'Ring' /* not words: a layout's name is never sho
   for (const c of chs) if (c !== first && c.w >= 9 && c.h >= 8 && R.chance(.6)) for (const [px0, py0] of [[c.x + 2, c.y + 2], [c.x + c.w - 3, c.y + 2], [c.x + 2, c.y + c.h - 3], [c.x + c.w - 3, c.y + c.h - 3]]) cells[py0 * w + px0] = 2;
   const exit = WLD_farthest(cells, tags, w, h, rooms, rm => rm.kind === 'chamber');
   return { w, h, cells, tags, rooms, start: [Math.floor(rooms[0].cx), Math.floor(rooms[0].cy)], exit: [Math.floor(exit.cx), Math.floor(exit.cy)], exitRoom: exit };
+} });
+
+/* ---------- A SHEET: the drawing board of the shapes that are drawn by hand ----------
+ * Each of the five below is drawn one way up, the landing to the west, and turned as it is done (WLD_turned): eight ways round, so the same shape is seldom met the same way twice. What a shape knows of
+ * itself and its rooms cannot say goes into its plan (the head of this file has the words). */
+function WLD_sheet(w, h) {
+  const S = { w, h, cells: new Array(w * h).fill(1), tags: new Array(w * h).fill(null), rooms: [], plan: {} }, at = (x, y) => (x >= 1 && y >= 1 && x < w - 1 && y < h - 1 ? Math.floor(y) * w + Math.floor(x) : -1);
+  /** one cell: what it is (0 floor, 1 rock, 2 pillar, 3 low wall) and what lies on it */
+  S.put = (x, y, v = 0, t = null) => { const i = at(x, y); if (i >= 0) { S.cells[i] = v; S.tags[i] = t; } };
+  S.is = (x, y) => { const i = at(x, y); return i < 0 ? 1 : S.cells[i]; };
+  S.box = (x, y, bw, bh, v = 0, t = null) => { for (let j = Math.floor(y); j < y + bh; j++) for (let i = Math.floor(x); i < x + bw; i++) S.put(i, j, v, t); };
+  /** what lies within r of a point (r may be a function of the angle: WLD_blob) */
+  S.round = (cx, cy, r, v = 0, t = null) => { const f = typeof r === 'function', m = f ? 14 : r; for (let j = Math.floor(cy - m); j <= cy + m; j++) for (let i = Math.floor(cx - m); i <= cx + m; i++) { const dx = i + .5 - cx, dy = j + .5 - cy; if (Math.hypot(dx, dy) <= (f ? r(Math.atan2(dy, dx)) : r)) S.put(i, j, v, t); } };
+  /** a passage wd wide between two points, straight, through rock alone */
+  S.way = (a, b, wd = 3, t = null) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3) || 1; for (let i = 0; i <= n; i++) { const x = Math.floor(lerp(a[0], b[0], i / n) - wd / 2 + .5), y = Math.floor(lerp(a[1], b[1], i / n) - wd / 2 + .5); for (let j = 0; j < wd; j++) for (let k = 0; k < wd; k++) if (S.is(x + k, y + j) === 1) S.put(x + k, y + j, 0, t); } };
+  /** an open space that packs, lights and mechanics may use: a rectangle all of it floor */
+  S.room = (x, y, bw, bh, o) => { const r = Object.assign({ x, y, w: bw, h: bh, cx: x + bw / 2, cy: y + bh / 2 }, o); S.rooms.push(r); return r; };
+  /** the same, as large as fits round a point; null where that is less than three cells or lies over another */
+  S.fits = (x, y, max = 13, o) => { const r = WLD_rect(S.cells.map((c, i) => (S.tags[i] === 'gear' ? 1 : c)), S.tags, w, h, Math.floor(x), Math.floor(y), max); return r && r.w >= 3 && r.h >= 3 && !S.rooms.some(q => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y) ? S.room(r.x, r.y, r.w, r.h, o) : null; };
+  return S;
+}
+/** a sheet turned k & 3 quarters round, mirrored first where k & 4: what buildLevel takes. In its plan and on its rooms at, from, to, station: a point (cells); dir: a way; lit, cells: a list of points; turn: which way something goes round */
+function WLD_turned(S, k) {
+  const flip = !!(k & 4), n = k & 3, dim = q => (q & 1 ? [S.h, S.w] : [S.w, S.h]), [w, h] = dim(n);
+  const pt = ([x, y]) => { if (flip) x = S.w - x; for (let i = 0; i < n; i++) [x, y] = [dim(i)[1] - y, x]; return [x, y]; }, way = ([x, y]) => { if (flip) x = -x; for (let i = 0; i < n; i++) [x, y] = [-y, x]; return [x + 0, y + 0]; };
+  const cells = new Array(w * h), tags = new Array(w * h); for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { const [a, b] = pt([x + .5, y + .5]), i = Math.floor(b) * w + Math.floor(a); cells[i] = S.cells[y * S.w + x]; tags[i] = S.tags[y * S.w + x]; }
+  const known = { at: pt, from: pt, to: pt, station: pt, dir: way, lit: l => l.map(pt), cells: l => l.map(pt), turn: v => (flip ? -v : v) };
+  const all = o => { if (Array.isArray(o)) return o.map(all); if (!o || typeof o !== 'object') return o; const q = {}; for (const key in o) q[key] = known[key] && o[key] ? known[key](o[key]) : all(o[key]); return q; };
+  const room = r => { const a = pt([r.x, r.y]), b = pt([r.x + r.w, r.y + r.h]), x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), bw = Math.abs(a[0] - b[0]), bh = Math.abs(a[1] - b[1]); return Object.assign(all(r), { x, y, w: bw, h: bh, cx: x + bw / 2, cy: y + bh / 2 }); };
+  const rooms = S.rooms.map(room), cell = p => pt(p).map(Math.floor); if (S.rooms.extra) rooms.extra = S.rooms.extra.map(room);
+  return { w, h, cells, tags, rooms, plan: all(S.plan), start: cell(S.start), exit: cell(S.exit), exitRoom: rooms[S.rooms.indexOf(S.exitRoom)] };
+}
+
+/* ---------- GALLERIES: four long halls that meet round a well, and the winds in them ----------
+ * The halls stand aslant to one another (each passes the well on its own side), so what blows down them goes round it as water does round a drain. The wind of the first carries him from where he lands to the
+ * well; that of the one the waystone lies in begins behind the well and blows him out to it; the other two blow in, against whoever goes up them to what lies at their ends, and bring him back. Out of the
+ * wind: the aisles behind the pillars, niches in the walls, and a chamber between each two halls that joins them. */
+def('layouts', 'galleries', { name: 'Galleries' /* not words: a layout's name is never shown */, gen(R, o) {
+  const C = 33, S = WLD_sheet(66, 66), hall = R.range(7.2, 7.9), well = 3.2, last = R.int(1, 3), end = [0, 1, 2, 3].map(() => R.int(27, 29)), main = k => k === 0 || k === last, mid = [];
+  // hall k's own measure: u outward from the well, v across, its wind along v = 4; a quarter turn takes one to the next
+  const turned = (k, x, y) => { for (let i = 0; i < k; i++) [x, y] = [-y, x]; return [x + 0, y + 0]; }, pt = (k, u, v) => { const [x, y] = turned(k, -u, -v); return [C + x, C + y]; };
+  const box = (k, u, v, du, dv, val) => { const a = pt(k, u, v), b = pt(k, u + du, v + dv); S.box(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), val); }, room = (k, u, v, du, dv, q) => { const a = pt(k, u, v), b = pt(k, u + du, v + dv); return S.room(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), q); };
+  S.round(C, C, hall);
+  for (let k = 0; k < 4; k++) {
+    const e = end[k], v0 = main(k) ? 0 : 1, wide = main(k) ? 8 : 6; box(k, 0, v0, e, wide);
+    for (const [u, v] of [[R.int(9, 11), v0 - 2], [R.int(17, 18), v0 + wide], [R.int(22, 23), v0 - 2]]) if (R.chance(.8)) box(k, u, v, 3, 2);
+    if (main(k)) { box(k, e - 9, 4, 9, 10); for (let u = 9; u < e - 9; u += 4) for (const v of [2, 5]) box(k, u, v, 1, 1, 2); } else box(k, e - 7, -1, 7, 11);   // (a colonnade: the wind between its pillars, an aisle behind either row)
+  }
+  S.start = pt(0, end[0] - 4.5, 10); S.exit = pt(last, end[last] - 4.5, 10); room(0, end[0] - 9, 6, 9, 8, { kind: 'chamber' });
+  // between each two halls a chamber with a door to either; between his and the waystone's with one door alone, or nobody would go by the well
+  for (let k = 0; k < 4; k++) {
+    const next = (k + 1) & 3, short = (k === 0 && next === last) || (k === last && next === 0), u = R.int(4, 5), du = R.int(8, 9), dv = R.int(8, 9), v = R.int(11, 12), door = u + R.int(1, du - 4), posts = R.chance(.5); if (short && R.chance(.3)) continue;
+    box(k, u, v, du, dv); mid.push([k, u, v, du, dv]); if (!short || k !== 0) box(k, door, 6, 3, 6); if (!short || k === 0) box(k, -1, v + 3, u + 2, 3);
+    if (posts) for (const [a, b] of [[2, 2], [du - 3, dv - 3]]) box(k, u + a, v + b, 1, 1, 2);
+  }
+  S.round(C, C, well, 0, 'pit'); let heart = null;
+  for (let k = 0; k < 4; k++) heart = S.fits(C + Math.cos(k * Math.PI / 2) * (well + hall) / 2, C + Math.sin(k * Math.PI / 2) * (well + hall) / 2, 6, { kind: 'ring', lit: [], thick: .6 }) || heart;
+  if (heart) { heart.hole = { x: C * T16, y: C * T16, r: well * T16 }; heart.lit = [0, 1, 2, 3].map(k => pt(k, hall - 1, 0)); }   // (what glows in the well: 51-themes.js; its lights out of every wind)
+  for (const q of mid) room(...q, { kind: 'chamber' });
+  for (let k = 0; k < 4; k++) { const e = end[k], m = main(k); room(k, 8, m ? 0 : 1, e - (m ? 17 : 15), m ? 8 : 6, { kind: 'gallery', whole: true, thick: .7, lit: m ? [pt(k, 11, 7.1), pt(k, 15, .9)] : [pt(k, 12, 1.9)] }); if (!m) room(k, e - 7, -1, 7, 11, { kind: 'chamber', whole: true, lit: [pt(k, e - 1.2, -.1), pt(k, e - 1.2, 9)] }); }
+  S.exitRoom = room(last, end[last] - 9, 6, 9, 8, { kind: 'chamber', whole: true });
+  // (late: by how much of a gust it comes after the first: the wind that takes him on to the waystone rises as the one that brought him to the well has set him down)
+  S.plan.lanes = [{ at: pt(last, -hall, 4), dir: turned(last, -1, 0), len: 40, late: .4 }, { at: pt(0, end[0], 4), dir: turned(0, 1, 0), len: 40, late: 0 }].concat([1, 2, 3].filter(k => k !== last).map((k, i) => ({ at: pt(k, end[k], 4), dir: turned(k, 1, 0), len: end[k] - 7, late: .62 + i * .2 })));
+  S.plan.eddy = { at: [C, C], r: well, turn: -1 };
+  return WLD_turned(S, R.int(0, 7));
+} });
+
+/* ---------- LINE: one track of rails through every room ----------
+ * A ring of track: the landing is a station on one side of it, the waystone lies on the other, so it leads there either way round. A second track cuts across the middle through a great cavern, with a turntable
+ * where it meets the ring, and two spurs run off to vaults, the end of the line in the middle of the floor. On foot there is a door more: from the station into the cavern. */
+def('layouts', 'line', { name: 'Line' /* not words */, gen(R, o) {
+  const S = WLD_sheet(58, 58), x0 = R.int(10, 11), x1 = R.int(46, 47), m = R.int(28, 29), low = [R.chance(.5), R.chance(.5)], deep = [R.int(16, 17), R.int(41, 42)], out = [R.int(10, 11), R.int(47, 48)], c = R.int(28, 30), T = S.plan.rails = [];
+  // the two long sides: each in two halves, one of them drawn in toward the middle, where a vault has room behind it
+  const side = [0, 1].map(k => { const a = low[k] ? deep[k] : out[k], b = low[k] ? out[k] : deep[k], step = m + (low[k] ? -1 : 1) * R.int(4, 6); return { a, b, step, y: x => (x < step ? a : b), in: low[k] ? -1 : 1 }; });
+  const rail = (ax, ay, bx, by) => { S.way([ax + .5, ay + .5], [bx + .5, by + .5], 3); T.push({ from: [ax + .5, ay + .5], to: [bx + .5, by + .5] }); };
+  for (const q of side) { rail(x0, q.a, q.step, q.a); rail(q.step, q.a, q.step, q.b); rail(q.step, q.b, x1, q.b); } rail(x0, side[0].a, x0, side[1].a); rail(x1, side[0].b, x1, side[1].b); rail(m, side[0].y(m), m, side[1].y(m));
+  // the station, the waystone's room, the cavern
+  S.box(x0 - 2, c - 5, 11, 10); S.start = [x0 + 6, c]; S.room(x0 + 2, c - 5, 7, 10, { kind: 'chamber' }); const st = c + R.pick([-2, 2]); S.plan.station = [x0 + .5, st + .5]; S.box(x0 + 2, st - 2, 2, 5, 0, 'boards'); S.plan.posts = [-2, 2].map(d => ({ at: [x0 + 3.6, st + .5 + d * 1.35] }));   // (its platform, a lamp at either end)
+  const cw = R.int(12, 13), ch = R.int(10, 12), cy = 29, e = R.int(27, 31); S.box(m - (cw >> 1), cy - (ch >> 1), cw, ch); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = a ? m - (cw >> 1) + cw - 1 : m - (cw >> 1), Y = b ? cy - (ch >> 1) + ch - 1 : cy - (ch >> 1); S.put(X, Y, 1); S.put(X + (a ? -2 : 2), Y + (b ? -2 : 2), 2); }
+  S.way([x0 + 8, c], [m - (cw >> 1) + 1, c], 3);
+  // a chamber on each half of either long side, and the vaults in the notches
+  const put = [], halves = side.flatMap((q, k) => [[Math.round((x0 + Math.min(q.step, m)) / 2) + R.int(0, 1), q.a, k], [Math.round((Math.max(q.step, m) + x1) / 2) - R.int(0, 1), q.b, k]]);
+  for (const [x, y, k] of halves) { const w = R.int(9, 11), h = R.int(8, 9), X = x - (w >> 1), Y = y - (h >> 1) + R.int(0, 1) - (k ? 1 : 0); S.box(X, Y, w, h); put.push([X, Y, w, h]); if (R.chance(.4)) for (const s of [2, w - 3]) S.put(X + s, k ? Y + h - 2 : Y + 1, 2); }
+  side.forEach((q, k) => { const x = q.in > 0 ? Math.round((q.step + x1) / 2) + R.int(1, 3) : Math.round((q.step + x0) / 2) - R.int(1, 3), y = q.in > 0 ? q.b : q.a, far = k ? S.h - 7 : 6, w = R.int(7, 8), X = x - (w >> 1), Y = far - 3; rail(x, y, x, far + (k ? -1 : 1)); S.box(X, Y, w, 7); S.room(X, Y, w, 7, { kind: 'vault' }); });
+  S.room(m - (cw >> 1) + 1, cy - (ch >> 1) + 1, cw - 2, ch - 2, { kind: 'cavern' }); for (const q of put) S.room(...q, { kind: 'chamber' });
+  S.box(x1 - 8, e - 5, 11, 10); S.exit = [x1 - 5, e]; S.exitRoom = S.room(x1 - 8, e - 5, 7, 10, { kind: 'chamber' });
+  return WLD_turned(S, R.int(0, 7));
+} });
+
+/* ---------- WORKS: a train of great gears let into the floor ----------
+ * Three of them, tooth in tooth, so each goes round the other way to its neighbour, and whoever stands on one is carried (WLD_wheel, below). The straight way leads over all three, and round the axles that the first and the last turn on: by the side that comes
+ * toward him he is held back, by the other he is flung on, and where one gear lets him go the next one's good side begins: an S through the whole works. The one in the middle has no axle: a floor to fight on that turns under everybody. A ring of still floor lies round each, and off it the dials:
+ * round rooms, each a well of stilled time where the depth has them. */
+def('layouts', 'works', { name: 'Works' /* not words */, gen(R, o) {
+  const S = WLD_sheet(64, 58), G = S.plan.gears = [], teeth = R.int(30, 34), r0 = R.range(6.7, 7.4), cx = 32, cy = 29, K = 2.2, clear = (x, y, r, but) => x - r > 1.5 && y - r > 1.5 && x + r < S.w - 1.5 && y + r < S.h - 1.5 && !S.put.taken.some(q => q !== but && Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 1.2); S.put.taken = [];
+  const gear = (x, y, n, turn) => { const r = r0 * n / teeth, g = { at: [x, y], r, n, turn }; G.push(g); S.put.taken.push([x, y, r + K]); return g; }, dial = (x, y, r, o1) => { S.put.taken.push([x, y, r]); S.round(x, y, r); return [x, y, r, o1]; };
+  const hub = gear(cx, cy, teeth, 1), dials = []; let first = null, end = null;
+  for (const s of [-1, 1]) { const n = R.int(Math.round(teeth * .72), Math.round(teeth * .82)), r = r0 * n / teeth, a = (s < 0 ? Math.PI : 0) + R.range(-.42, .42), g = gear(cx + Math.cos(a) * (r0 + r), cy + Math.sin(a) * (r0 + r), n, -1); g.way = a; if (s < 0) first = g; else end = g; }
+  for (const g of G) S.round(g.at[0], g.at[1], g.r + K);
+  // the landing and the waystone each in a dial of its own beyond the first gear and the last
+  const beyond = (g, r) => { for (let k = 0; k < 40; k++) { const a = g.way + (k ? R.range(-1.2, 1.2) : R.range(-.4, .4)), d = g.r + K + r - .4, x = g.at[0] + Math.cos(a) * d, y = g.at[1] + Math.sin(a) * d; if (clear(x, y, r, S.put.taken[G.indexOf(g)])) return [x, y, r, a, g]; } return null; };
+  const A = beyond(first, 4.1) || [first.at[0], first.at[1] - 3, 3, 0, first], Z = beyond(end, 4.8) || [end.at[0], end.at[1] + 3, 3, 0, end];
+  for (const [x, y, r] of [A, Z]) { S.put.taken.push([x, y, r]); S.round(x, y, r); }
+  S.start = [A[0], A[1]]; S.exit = [Z[0], Z[1]]; S.fits(A[0], A[1], 9, { kind: 'dial' });
+  // the others off the rings, a short passage to each
+  for (const [g, want] of [[hub, 2], [first, 1], [end, 1], [hub, 3], [first, 2]]) for (let k = 0, n = dials.filter(q => q[3] === g).length; k < 60 && n < want && dials.length < 5; k++) {
+    const r = R.range(3.9, 4.7), a = R() * TAU, d = g.r + K + r + R.range(.8, 2.4), x = g.at[0] + Math.cos(a) * d, y = g.at[1] + Math.sin(a) * d; if (!clear(x, y, r, null)) continue; n++; dials.push([x, y, r, g]); S.put.taken.push([x, y, r]); S.round(x, y, r); S.way([x, y], [g.at[0] + Math.cos(a) * (g.r + 1), g.at[1] + Math.sin(a) * (g.r + 1)], 3);
+  }
+  // niches in the rings' walls, for what must stand still
+  for (const g of G) for (let k = 0, n = 0; k < 24 && n < (g === hub ? 3 : 2); k++) { const a = Math.floor(R() * 4) * Math.PI / 2 + R.range(-.5, .5), x = Math.round(g.at[0] + Math.cos(a) * (g.r + K + 1.2)) - 2, y = Math.round(g.at[1] + Math.sin(a) * (g.r + K + 1.2)) - 2; let rock = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (S.is(x + i, y + j) === 1) rock++; if (rock < 7 || rock > 13 || x < 2 || y < 2 || x > S.w - 6 || y > S.h - 6) continue; n++; S.box(x, y, 4, 4); }
+  for (const g of G) S.round(g.at[0], g.at[1], g.r - .35, 0, 'gear');
+  for (const [x, y] of dials) S.fits(x, y, 9, { kind: 'dial' }); for (const g of G) for (const a of [.785, 2.356, 3.927, 5.498]) S.fits(g.at[0] + Math.cos(a) * (g.r + 1.7), g.at[1] + Math.sin(a) * (g.r + 1.7), 6, { kind: 'ring', thick: 0 });
+  S.exitRoom = S.fits(Z[0], Z[1], 10, { kind: 'dial' }) || S.rooms[S.rooms.length - 1]; S.plan.wells = [{ at: hub.at, r: 3.6 }].concat(dials.map(([x, y, r]) => ({ at: [x, y], r })));
+  S.plan.lanes = [{ at: [cx - r0 - K, cy - 3], dir: [1, 0], len: 30, late: .3 }, { at: [first.at[0] + 2.6, first.at[1] - first.r - K], dir: [0, 1], len: 20, late: 0 }, { at: [end.at[0] - 2.6, end.at[1] + end.r + K], dir: [0, -1], len: 20, late: .6 }];   // (where the winds blow in the works: one over each gear)
+  S.plan.packs = G.flatMap(g => Array.from({ length: g === hub ? 4 : 2 }, (_, k) => { const a = g.at[0] + k * TAU / (g === hub ? 4 : 2); return { at: [g.at[0] + Math.cos(a) * g.r * .6, g.at[1] + Math.sin(a) * g.r * .6] }; }));
+  return WLD_turned(S, R.int(0, 7));
+} });
+
+/* ---------- NAVE: one long hall, thicker and thicker with foes toward the altar ----------
+ * Doors in the west, five bays between two rows of pillars, a crossing with an arm to either side, the choir, and in the apse behind it the waystone: a straight run for a streak, seen from the door. Beside it the
+ * aisles, for whoever would go round the thick of it, and off them chapels behind low screens, with what is worth a streak or not. */
+def('layouts', 'nave', { name: 'Nave' /* not words */, gen(R, o) {
+  const S = WLD_sheet(62, 48), y = 24, n = R.int(3, 4), bay = 8, x0 = n > 3 ? 9 : 11, xc = x0 + n * bay, arm = R.int(8, 9), xe = xc + 9, L = R.int(7, 8), nave = [];
+  S.box(x0 - 7, y - 5, 7, 10); S.start = [x0 - 4, y]; S.room(x0 - 7, y - 5, 7, 10, { kind: 'chamber' });
+  S.box(x0, y - 8, n * bay, 16); for (const s of [-1, 1]) for (let x = x0 + 1; x < xc; x += 4) S.box(x, s < 0 ? y - 5 : y + 4, 1, 1, 2);   // (nave and aisles, and the pillars between them)
+  for (const v of [-5, 4]) S.box(x0 - 1, y + v - (v < 0 ? 2 : 0), 1, 3);   // (the doors into the aisles)
+  S.box(xc, y - 8 - arm, 9, 16 + 2 * arm); S.box(xe, y - 5, L, 10); S.round(xe + L, y, 5);   // (the crossing and its arms; the choir; the apse)
+  for (const s of [-1, 1]) for (const x of [xc - 1, xe]) S.box(x, s < 0 ? y - 5 : y + 4, 1, 1, 2); for (const s of [-1, 1]) S.put(xe + 3, s < 0 ? y - 5 : y + 4, 2); S.box(xe + L + 4, y - 2, 1, 4, 3); S.plan.organ = { at: [xe + L + 4.4, y], dir: [-1, 0] }; S.plan.rose = { at: [xc + 4.5, y], dir: [1, 0] };
+  // the chapels: behind a screen of low wall with an arch in it
+  const side = []; for (const s of [-1, 1]) for (let k = 0; k < n; k++) { if (R.chance(.18)) continue; const w = 6, d = R.int(5, 6), X = x0 + k * bay + 1, Y = s < 0 ? y - 9 - d : y + 9; S.box(X, Y, w, d); const g = R.int(1, 3), Ys = s < 0 ? y - 9 : y + 8; for (let i = 0; i < w; i++) S.put(X + i, Ys, i >= g && i < g + 2 ? 0 : 3); side.push([X, Y, w, d]); }
+  for (let k = 0; k < n; k++) nave.push(S.room(x0 + k * bay, y - 4, bay, 8, { kind: 'bay', whole: true, thick: .7 + k * .45 }));
+  nave.push(S.room(xc, y - 5, 9, 10, { kind: 'crossing', whole: true, thick: 1.8 }));
+  for (const s of [-1, 1]) S.room(xc, s < 0 ? y - 8 - arm : y + 8, 9, arm, { kind: 'arm' }); side.forEach((q, i) => S.room(...q, { kind: 'chapel', thick: i % 3 === 1 ? 0 : 1 }));
+  S.exit = [xe + L + 2, y]; S.exitRoom = S.room(xe, y - 4, L + 2, 8, { kind: 'choir', whole: true, thick: 1.7 });
+  // lights by the pillars, two and two, all the way to the altar; the cloth down the middle; the altars that keep a streak alive stand on it, a bay and a half apart
+  for (const r of nave.concat(S.exitRoom)) r.lit = r === S.exitRoom ? [[r.x + 1.5, y - 3.4], [r.x + 1.5, y + 3.4], [r.x + L, y - 3.8], [r.x + L, y + 3.8]] : [[r.x + 3.5, y - 3.6], [r.x + 3.5, y + 3.6]];
+  for (let x = x0 - 1; x < xe + L; x++) for (const v of [-1, 0]) if (S.is(x, y + v) === 0) S.put(x, y + v, 0, 'runner'); S.plan.altars = [[x0 + bay * (n - 2) + .5, y], [xc + 4.5, y], [xe + 2.5, y]].map(at => ({ at }));
+  S.plan.lanes = [{ at: [x0, y - 6], dir: [1, 0], len: 44, late: 0 }, { at: [x0, y + 7], dir: [1, 0], len: 44, late: .5 }];   // (where the winds blow in a nave: down either aisle to the arms of the crossing, past the thick of it)
+  return WLD_turned(S, R.pick([2, 3, 4, 5]));   // (of the eight ways the four that have the altar up the screen: seen from the door, and nothing before it)
+} });
+
+/* ---------- LOCKS: chambers in a line, a canal between each two ----------
+ * Three canals lie across the way, wall to wall. Each has its bridge, now at one end of it and now at the other: the dry way goes from side to side, and the straight one through the water, for whoever swims it or lets it out
+ * first (the sluice: 48a-hands-a.js). Under the south wall a dry passage joins the first chamber with the third, and what a chamber has behind it is a store of its own. */
+def('layouts', 'locks', { name: 'Locks' /* not words */, gen(R, o) {
+  const S = WLD_sheet(62, 46), wide = [9, R.int(9, 11), R.int(9, 11), 10], x = [4], Y = [], B = S.plan.basins = [], first = R.chance(.5) ? 1 : 0; let y = 22; const rooms = [];
+  for (let k = 0; k < 4; k++) { const h = k === 0 ? 11 : R.int(12, 14); y = clamp(y + (k ? R.int(-2, 2) : 0), 15 + (h >> 1) - 3, 30 - (h >> 1)); Y.push([y - (h >> 1), h]); if (k) x.push(x[k - 1] + wide[k - 1] + 3); S.box(x[k], Y[k][0], wide[k], h); }
+  for (let k = 0; k < 3; k++) {   // canal k: three cells wide, from over the higher chamber's wall to under the lower one's
+    const X = x[k] + wide[k], a = Math.min(Y[k][0], Y[k + 1][0]) - 2, b = Math.max(Y[k][0] + Y[k][1], Y[k + 1][0] + Y[k + 1][1]) + 1, lo = Math.max(Y[k][0], Y[k + 1][0]), hi = Math.min(Y[k][0] + Y[k][1], Y[k + 1][0] + Y[k + 1][1]) - 1, up = (k + first) & 1, at = up ? lo + 1 : hi - 2, cells = [];
+    for (let j = a; j <= b; j++) for (let i = 0; i < 3; i++) { const on = j >= at && j < at + 2; S.put(X + i, j, 0, on ? 'bridge' : 'deep'); if (!on) cells.push([X + i + .5, j + .5]); }
+    for (const i of [-1, 3]) for (const j of [at - 1, at + 2]) if (S.is(X + i, j) === 0) S.put(X + i, j, 3);   // (a parapet at the bridge's corners)
+    B.push({ cells, from: [X + 1.5, a], to: [X + 1.5, b + 1] });
+  }
+  S.start = [x[0] + 4, Y[0][0] + (Y[0][1] >> 1)]; S.room(x[0], Y[0][0], wide[0], Y[0][1], { kind: 'chamber' }); S.exit = [x[3] + 5, Y[3][0] + (Y[3][1] >> 1)];
+  { const lo = Math.max(...Y.map(q => q[0])) + 1, hi = Math.min(...Y.map(q => q[0] + q[1])) - 1, far = q => Math.min(Math.abs(q - S.start[1]), Math.abs(q - S.exit[1])); let at = lo + 1; for (let q = lo + 1; q < hi; q++) if (far(q) > far(at)) at = q; S.plan.lanes = [{ at: [x[0], at], dir: [1, 0], len: 60, late: 0 }]; }   // (where the wind blows through the locks: straight over all three canals)
+  // stores behind the chambers, and the passage under the south wall
+  const pass = 40; for (const [k, up] of [[1, 1], [2, R.chance(.5) ? 1 : 0], [3, 1], [0, 1], [2, 0]]) { const w = R.int(7, 8), h = R.int(6, 7), X = x[k] + R.int(0, Math.max(0, wide[k] - w)), T0 = Y[k][0], Yr = up ? T0 - h - 2 : T0 + Y[k][1] + 2; if (Yr < 2 || Yr + h > S.h - 2 || rooms.some(q => X < q[0] + q[2] + 1 && X + w + 1 > q[0] && Yr < q[1] + q[3] + 1 && Yr + h + 1 > q[1]) || R.chance(.15)) continue; S.box(X, Yr, w, h); S.box(X + 2, up ? Yr + h : Yr - 2, 3, 2); rooms.push([X, Yr, w, h]); }
+  S.way([x[0] + 3, Y[0][0] + Y[0][1] - 1], [x[0] + 3, pass], 3); S.way([x[0] + 3, pass], [x[2] + 4, pass], 3); S.way([x[2] + 4, pass], [x[2] + 4, Y[2][0] + Y[2][1] - 1], 3);
+  for (const k of [1, 2]) S.room(x[k], Y[k][0], wide[k], Y[k][1], { kind: 'chamber' }); for (const q of rooms) S.room(...q, { kind: 'vault' }); S.exitRoom = S.room(x[3], Y[3][0], wide[3], Y[3][1], { kind: 'chamber' });
+  return WLD_turned(S, R.int(0, 7));
 } });
