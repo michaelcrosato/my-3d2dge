@@ -318,7 +318,7 @@ function MKB_lantern(x, y, R, fuel) {
     onHit(hit) {
       if (game.time - this.hitT < .15) return; this.hitT = game.time;
       const a = hit.ang !== undefined ? hit.ang : 0; this.swv += (Math.cos(a - this.arm) >= 0 ? 1 : -1) * 7;
-      P.sparks(this.x + Math.cos(this.arm) * 6, this.y + Math.sin(this.arm) * 6, 24, 5, a, { color: '#ffd070' }); sfx('clang', { vol: .3, pitch: 1.3 + Math.random() * .2 });
+      P.sparks(this.x + Math.cos(this.arm) * 6, this.y + Math.sin(this.arm) * 6, 24, 5, a, { color: '#ffd070' }); sfx('clang', { vol: .3, pitch: 1.3 + Math.random() * .2 }); if (HNA_bare(this)) return;   // (its lantern is in somebody's hand: 48a-hands-a.js)
       if (this.fuel < .85) { const cold = this.fuel <= 0; this.fuel = 1; this.flare = 1; MKB_ignite(this, cold); }
     },
     update(dt) {
@@ -337,12 +337,12 @@ function MKB_lantern(x, y, R, fuel) {
 function MKB_wake(L0, m) {
   const ar = L0.rooms && L0.rooms[0] && L0.rooms[0].kind === 'arena' && L0.rooms[0].ir ? L0.rooms[0] : null;
   const cx = ar ? ar.ix * T16 : m.x, cy = ar ? ar.iy * T16 : m.y, R0 = ar ? ar.ir * T16 + 24 : 200, d = t => Math.hypot(t.x - m.x, t.y - m.y);
-  const ls = (L0.MKB_lanterns || L0.things.filter(t => t.kind === 'MKB_lantern')).filter(t => !t.dead && Math.hypot(t.x - cx, t.y - cy) < R0).sort((a, b) => d(a) - d(b));
+  const ls = (L0.MKB_lanterns || L0.things.filter(t => t.kind === 'MKB_lantern')).filter(t => !t.dead && !HNA_bare(t) && Math.hypot(t.x - cx, t.y - cy) < R0).sort((a, b) => d(a) - d(b));
   L0.MKB_wakeQ = ls.map((t, i) => ({ t, at: game.time + .3 + i * .16 }));
 }
 /** one lantern of the cascade: a gentler catch than a struck one (no flash or shake per lantern), the last one chimes */
 function MKB_flare(t, last) {
-  if (t.fuel >= .85) return;
+  if (t.fuel >= .85 || HNA_bare(t)) return;
   t.fuel = 1; t.flare = 1; t.swv += (Math.random() < .5 ? -1 : 1) * 3;
   const hx = t.x + Math.cos(t.arm) * 6, hy = t.y + Math.sin(t.arm) * 6;
   P.fire(hx, hy, 22, 4, { size: 2.4, speed: 18 }); P.glints(hx, hy, 24, 4, '#fff0b0', 10); P.ring(t.x, t.y, 4, 30, '#ffd070', .4);
@@ -358,14 +358,14 @@ function MKB_drawLantern(t, r) {
   const fl = lit ? flicker(T * 1.1 + t.ph) * (f < .12 && Math.sin(T * 31 + t.ph) > .2 ? .45 : 1) : 0;
   if (lit) L.add(hx, hy, 22, 44 + 96 * Math.sqrt(f) + 24 * t.flare, (.55 + .85 * f + .6 * t.flare) * fl, { color: '#ffb060', shadow: true });
   if (!r.visible(x, y, 0, 40, 80, 30)) return;
-  const I = MKB_DK.iron, F = MKB_DK.flame;
+  const I = MKB_DK.iron, F = MKB_DK.flame, bare = HNA_bare(t);
   r.queue(x, y, 0, g => {
     const zm = r.view.zoom || 1;
     r.box(g, x - 2.4, y - 2.4, 0, x + 2.4, y + 2.4, 2.5, '#5c5462', '#3c3444');   // the stone foot
     const [bx, by] = r.w(x, y, 2.5), [tx, ty] = r.w(x, y, 31), [ex, ey] = r.w(hx, hy, 31), [mx, my] = r.w(x + ax * 2.5, y + ay * 2.5, 26);
     px.line(g, bx, by, tx, ty, I.deep, Math.max(2, Math.round(2 * zm))); px.line(g, bx + 1, by, tx + 1, ty, I.base);   // the post, lit on one edge
     px.line(g, tx, ty, ex, ey, I.deep, Math.max(1, Math.round(1.5 * zm))); px.line(g, mx, my, (tx + ex) / 2, (ty + ey) / 2, I.sh);   // the arm and its brace
-    px.disc(g, tx, ty - zm, 1.4 * zm, I.lt); px.dot(g, tx, ty - 2 * zm, I.hi);
+    px.disc(g, tx, ty - zm, 1.4 * zm, I.lt); px.dot(g, tx, ty - 2 * zm, I.hi); if (bare) return;
     // the lantern hangs from the arm's tip and swings when struck (tilting the way the arm points on screen)
     const sw = t.sw, [cx, cy] = r.w(hx + ax * Math.sin(sw) * 3, hy + ay * Math.sin(sw) * 3, 31 - 3 * Math.cos(sw)), dirx = r.w(x + ax, y + ay, 0)[0] - r.w(x, y, 0)[0];
     px.line(g, ex, ey, cx, cy, I.sh);
@@ -382,7 +382,7 @@ function MKB_drawLantern(t, r) {
     if (!lit) px.line(g, ...Q(0, 3), ...Q(0, 9.4), I.deep);
     px.poly(g, [Q(-3.2, 9.4), Q(3.2, 9.4), Q(2, 11), Q(-2, 11)], I.sh); px.dot(g, ...Q(0, 12), I.base);
   }, { emissive: lit });
-  if (!lit) r.queue(hx, hy, 24, g => {   // a cold lantern keeps an ember: its cage shows faintly around it, so it never reads as eyes
+  if (!lit && !bare) r.queue(hx, hy, 24, g => {   // a cold lantern keeps an ember: its cage shows faintly around it, so it never reads as eyes
     const zm = r.view.zoom || 1, [cx, cy] = r.w(hx, hy, 28), p0 = .5 + .5 * Math.sin(T * 2.2 + t.ph), Q = (lx, ly) => [cx + lx * zm * 1.3, cy + ly * zm * 1.3];
     px.glow(g, 1); px.blend(g, .55, 'normal', () => { for (const [a0, b0] of [[[-3.2, 3], [3.2, 3]], [[-2.7, 3], [-2.7, 9.4]], [[2.7, 3], [2.7, 9.4]], [[-3.2, 9.4], [3.2, 9.4]], [[-1.7, .8], [1.7, .8]]]) px.line(g, ...Q(...a0), ...Q(...b0), '#6a3418'); });
     const [ex, ey] = Q(0, 7.6); r.glowDisc(g, ex, ey, 2.4 * zm, '#ff6a10', .1 + .1 * p0); px.rect(g, Math.round(ex) - (zm > 1.3 ? 1 : 0), Math.round(ey), zm > 1.3 ? 2 : 1, 1, p0 > .5 ? '#ffb040' : '#e0601a');
@@ -813,6 +813,7 @@ function MKB_floodTex(L0, orig, x, y, tag) {
   if (!o) return orig(x, y, tag);
   if (o === 1 && tag === 'water' && S.v[i] >= MKB_FL.low) return orig(x, y, null);   // the tide band bakes dry
   const tags = L0.map.floorTags, cells = L0.map.cells, lx = x - cx * T16, ly = y - cy * T16;
+  if (o === 2 && tag === 'bed') return HNA_bedTex(orig, x, y, MKB_edge(L0, cx, cy, lx, ly, j => tags[j] !== 'deep' && tags[j] !== 'bed'));   // (a canal a sluice has drained: 48a-hands-a.js)
   if (o === 2 && tag === 'deep') {
     const e = MKB_edge(L0, cx, cy, lx, ly, j => tags[j] !== 'deep');
     if (e < 2.4) { const b = orig(x, y, null) || [90, 84, 96], k = e < .9 ? 1.34 : 1.14; return [b[0] * k + 8, b[1] * k + 8, b[2] * k + 10, b[3]]; }   // the kerb stones
@@ -828,13 +829,17 @@ function MKB_floodTex(L0, orig, x, y, tag) {
 }
 /** the tide: a slow cosine between the two levels; band cells flood and drain as it passes their depth */
 function MKB_tide(L0, dt) {
-  const S = L0.MKB_fl, F = MKB_FL, tags = L0.map.floorTags; S.phase += dt;
+  const S = L0.MKB_fl, F = MKB_FL, tags = L0.map.floorTags;
+  if (S.want === undefined) S.phase += dt;
+  else {   // (a sluice has it, 48a-hands-a.js: drained, it goes out and stays out; let in again, it comes to its height at once, and goes on from there)
+    const to = S.want * F.per, d = ((to - S.phase % F.per + F.per * 1.5) % F.per) - F.per / 2, k = dt * 10; S.phase = (S.phase + clamp(d, -k, k) + F.per) % F.per; if (Math.abs(d) <= k && S.want) S.want = L0.things.some(q => q.kind === 'HNA_sluice' && q.st === 1) ? 0 : undefined;
+  }
   const lv = F.low + (F.high - F.low) * (.5 - .5 * Math.cos(S.phase / F.per * TAU)), rising = lv > S.level; S.level = lv;
   if ((S.tick -= dt) <= 0) {
     S.tick = .2;
     for (const i of S.band) { const want = S.v[i] < lv, tg = tags[i]; if (want && !tg) { tags[i] = 'water'; S.dirty = true; } else if (!want && tg === 'water') { tags[i] = null; S.wet[i] = 1; S.dirty = true; } }
   }
-  for (const i of S.band) { const on = tags[i] === 'water'; S.vis[i] = on ? Math.min(1, S.vis[i] + dt * F.surge) : Math.max(0, S.vis[i] - dt * F.surge); if (!on && S.wet[i] > 0) S.wet[i] = Math.max(0, S.wet[i] - dt / F.dry); }
+  for (const i of S.band) { const on = tags[i] === 'water' || tags[i] === 'deep'; S.vis[i] = on ? Math.min(1, S.vis[i] + dt * F.surge) : Math.max(0, S.vis[i] - dt * F.surge); if (!on && S.wet[i] > 0) S.wet[i] = Math.max(0, S.wet[i] - dt / F.dry); }
   if (rising !== S.rising) { S.rising = rising; if (rising && ED.t > 4 && (S.turns = (S.turns || 0) + 1) <= 3) { notify(CAPS(TX('mech.flood.rises')), '#8ac8ff', 2.2); sfx(MKB_SND.tide); } }
 }
 /** bodies of water: flood-fill labels over water and deep cells, rebuilt when the tide moved (at most once a second otherwise) */
@@ -927,7 +932,7 @@ function MKB_drawTide(L0, r) {
     for (const i of S.band) {
       const vis = S.vis[i], wet = S.wet[i]; if (vis < .06 && wet < .06) continue;
       const [sx, sy] = r.w((i % w + .5) * T16, (((i / w) | 0) + .5) * T16); if (sx < -30 || sy < -30 || sx > bw + 30 || sy > bh + 30) continue;
-      if (vis >= .06) { groups[Math.max(1, Math.min(7, Math.round(vis * 7)))].push(i); if (vis > .4) for (const [dx, dy, a, b] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) { const j = i + dy * w + dx; if (cells[j] === 0 && tags[j] !== 'water' && tags[j] !== 'deep') foam.push([i, a, b]); } }
+      if (vis >= .06) { groups[Math.max(1, Math.min(7, Math.round(vis * 7)))].push(i); if (vis > .4) for (const [dx, dy, a, b] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) { const j = i + dy * w + dx; if (cells[j] === 0 && tags[j] !== 'water' && tags[j] !== 'deep' && !(S.held && S.held.has(j) && S.vis[j] > .06)) foam.push([i, a, b]); } }
       else groups[8 + Math.max(1, Math.min(7, Math.round(wet * 7)))].push(i);
     }
     const alpha = E.style.trans !== 'dither', A = S.atlas;
@@ -935,7 +940,7 @@ function MKB_drawTide(L0, r) {
     if (alpha && (cv.width !== bw || cv.height !== bh)) { cv.width = bw; cv.height = bh; cg._c = null; }
     // a band cell's water tile, laid on the floor by an affine map (exact for these orthographic views), a hair
     // oversized so neighbours overlap instead of leaving seams (they overlap on the scratch canvas, never in alpha)
-    const tile = i => { const t = A && A.at.get(i); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(A.cv, t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
+    const tile = i => { const t = A && A.at.get(i); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(t[2] || A.cv, t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
     for (let k = 1; k < 16; k++) {
       const list = groups[k]; if (!list.length || k === 8) continue;
       const water = k < 8, col = water ? MKB_FL.water : MKB_FL.wet, a = water ? (A ? k / 7 * .96 : k / 7 * .72) : (k - 8) / 7 * .34;

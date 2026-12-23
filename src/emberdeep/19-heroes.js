@@ -153,7 +153,7 @@ function uiBusy(h) { return UI.modal && (!ED.net || UI_hero() === h); }
 /** set h's interact prompt: player 1's is UI's (the HUD's bar, the touch Use button: UI.prompt, promptVerb, promptFn),
  *  a seat's his own (h.prompt) */
 function heroPrompt(h, text, verb, fn) {
-  if (heroSeat(h)) { h.prompt = text ? { text, verb: verb || null, fn: fn || null } : null; return; }
+  if (heroSeat(h)) { h.prompt = text || fn ? { text, verb: verb || null, fn: fn || null } : null; return; }
   UI.prompt = text; UI.promptVerb = verb; UI.promptFn = fn;
 }
 /** every player's own input, for what each of them feels (a shake, a boss's fall, an alarm: a rumble). Alone, player

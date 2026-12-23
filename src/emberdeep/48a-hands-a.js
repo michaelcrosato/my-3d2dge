@@ -1,0 +1,670 @@
+/* =============================================================================
+ * THE BLADE, THE LIGHT, THE TIDE AND THE WIND (B4a)
+ * ============================================================================= */
+/** the colours of the rune circles (46-mechanics-a.js has them inside its own block) */
+const HNA_TEAL = { deep: '#15383f', sh: '#2f7f82', base: '#6fd6cc', lt: '#bff6ff', hi: '#ffffff' };
+const HNA_man = h => h.rig instanceof E.Humanoid;
+/** nothing but his action moves him this step */
+const HNA_still = h => { h.vx = h.vy = 0; h.traction = 0; h.drift = null; };
+/** his own copy of a shared world has shown it already (a maker the host's word plays again) */
+const HNA_mine = h => !!h && ED.net === 'client' && NET_making > 0 && h === netOwn();
+/** fn's effects, of hero h's doing, on every copy: the host's as the world's, his own copy's at once (HNA_mine passes over the host's word of it there) */
+const HNA_seen = (h, fn) => (ED.net === 'host' ? asWorld(fn) : ED.net ? netAs(h, fn) : fn());
+
+/* ---------- 1. THE BLADE DRIVEN IN ---------- */
+/** gather, leap, down: how long till he is off the floor, over it, and the blade is in (s); high: how high he springs; stay, out: on his knee over it, and up again; free: how long after the blow he is his player's again;
+ *  back: how long before he springs off what bursts under him; most: how long he can stand with it raised (s); lift: how high he springs from there; reach: how far before his feet the point goes in */
+const HNA_DRIVE = { gather: .05, leap: .2, down: .07, stay: .2, back: .14, out: .16, free: .1, high: 13, lift: 5, most: 1.2, reach: 9.5 };
+const HNA_ALL = HNA_DRIVE.gather + HNA_DRIVE.leap + HNA_DRIVE.down + HNA_DRIVE.stay + HNA_DRIVE.out;
+/** where hero h stands to have his point at (x, y): behind it on the way he comes from, else the nearest way round to that where there is floor: [x, y, facing] */
+function HNA_stand(h, x, y, reach = HNA_DRIVE.reach) {
+  const d = Math.hypot(x - h.x, y - h.y), a = d > 5 ? Math.atan2(y - h.y, x - h.x) : h.facing;
+  for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const X = x - Math.cos(a + da) * reach, Y = y - Math.sin(a + da) * reach; if (botWalkable(ED.L, X, Y) && !MOV_solidAt(ED.L, X, Y, 3)) return [X, Y, a + da]; }
+  return [h.x, h.y, a];
+}
+/**
+ * He drives his blade in: a spring, both hands on the hilt over his head, and down with all his weight; tapped it is in after .32 s. Kept down he lands with it still raised over the place and stands so while whatever
+ * it is gathers (D.wind), till he lets go or it is full. D: { u: the use, x, y: where the point goes in, z: how high he kneels by then, reach, away: how far from there he steps back to, holds: may it be held up,
+ * begin(act), wind(act, k, dt), strike(act, k), stop(act): it came to nothing }. A roll or a heavy blow breaks it off while the blade is up; coming down nothing does, and nothing reaches him
+ */
+function HNA_drive(h, D) {
+  const K = HNA_DRIVE, L0 = ED.L, x0 = h.x, y0 = h.y, z0 = h.z || 0, [X, Y, face] = HNA_stand(h, D.x, D.y, D.reach), top = D.z || 0, off = K.gather + K.leap; let part = 'leap', t = 0, k = 0, struck = false;
+  const word = s => ({ hnaDrive: clamp(s / HNA_ALL, .001, .999) }), fall = high => { const u = clamp(t / K.down, 0, 1); act.z = top + (high - top) * (1 - u * u); };
+  const act = startAction(h, { name: 'HNA_drive' /* not words */, atUse: D.u, k: 0, D, cancel: true, placed: true, quiet: true, moveK: 0, face, z: z0, holds: [], rig: word(.001),
+    update(dt) {
+      this.t += dt; t += dt; HNA_still(h); if (ED.L !== L0) return false;
+      if (part === 'leap') {   // (up and over to it in one spring)
+        const u = clamp((t - K.gather) / (off - K.gather), 0, 1); h.x = lerp(x0, X, E.ease.inOut(u)); h.y = lerp(y0, Y, E.ease.inOut(u)); this.z = lerp(z0, top, u) + (K.high - top * .4) * Math.sin(u * Math.PI * .5); this.rig = word(t);
+        if (D.wind) D.wind(this, 0, dt); if (t < off) return true;
+        t = 0; if (D.holds && HNA_down(h)) { part = 'land'; this.high = this.z; } else { part = 'down'; this.high = this.z; HNA_commit(h, this); }
+        return true;
+      }
+      if (part === 'land') { fall(this.high); this.rig = { hnaHigh: .001 }; if (D.wind) D.wind(this, 0, dt); if (t >= K.down) { part = 'high'; t = 0; P.dust(h.x, h.y, 0, 5, { speed: 30 }); h.rig.kick(-3); } return true; }
+      if (part === 'high') {   // (the blade up, and it gathers)
+        k = this.k = clamp(t / K.most, 0, 1); this.rig = { hnaHigh: Math.max(.001, k), expr: k > .5 ? 'shout' : 'angry' }; if (D.wind) D.wind(this, k, dt);
+        if (k < 1 && HNA_down(h)) return true; part = 'lift'; t = 0; HNA_commit(h, this); return true;
+      }
+      if (part === 'lift') { const u = clamp(t / .05, 0, 1); this.z = top + K.lift * E.ease.outQuad(u); this.rig = word(off - .02 + .02 * u); if (t >= .05) { part = 'down'; t = 0; this.high = this.z; } return true; }
+      if (part === 'down') {
+        h.x = X; h.y = Y; fall(this.high); this.rig = word(off + Math.min(t, K.down)); if (t < K.down) return true;
+        struck = true; part = 'stay'; t = 0; this.z = top; this.k = 0; this.holds = []; h.rig.kick(-6); D.strike(this, k); return true;
+      }
+      this.rig = word(off + K.down + t); this.cancel = true; h.inv = Math.max(h.inv, t < K.free ? .05 : 0); const wait = D.away ? K.back : K.stay, u = clamp((t - wait) / K.out, 0, 1); if (t >= (D.away ? wait + K.out : K.free)) { this.free = true; this.atUse = null; }
+      if (D.away) { const q = Math.max(0, D.away - (D.reach || K.reach)) * E.ease.outQuad(u); h.x = X - Math.cos(face) * q; h.y = Y - Math.sin(face) * q; } this.z = top * (1 - u * u) + (D.away ? 5 * Math.sin(u * Math.PI) : 0);
+      return t < K.stay + K.out;
+    },
+    end() { this.holds = []; if (!struck && D.stop) D.stop(this); }
+  });
+  if (D.begin) D.begin(act); return true;
+}
+/** from here on it comes down: nothing breaks it off, and nothing reaches him till it is in */
+function HNA_commit(h, act) { act.cancel = false; act.interrupt = false; act.noDown = true; h.inv = Math.max(h.inv, .2); }
+/** is the button he raised it with still down */
+const HNA_down = h => useDown(h);
+
+/** both hands on the hilt, the blade point down: gathered at his hip, up over his head with his knees under him, driven in before him as he comes down on one knee, held there, and out (hnaDrive: how far through) */
+E.gesture('hnaDrive', { word: v => Math.min(.9999, +v || 0), rank: 'move', legs: true, fade: .03, out: .1, beats: [['gather', .05], ['up', .15], ['hang', .05], ['down', .07], ['held', .2], ['out', .16]], poses: {
+  gather: { hips: [.02, 0, -.26], footR: [-.14, .08, 0], bend: [.46, 0, 0], handL: ['palms', .15, 0, -.5], handR: ['palms', .15, 0, -.2], blade: [.5, 0, -.8], head: [0, -.15], ease: 'outQuad' },
+  up: { hips: [.06, 0, .04], footL: [.34, .04, .46], kneeL: [1, -.25, .7], footR: [-.52, .06, .3], kneeR: [.7, .2, -.6], bend: [-.36, 0, 0], handL: ['over', .5, 0, .3], handR: ['over', .45, 0, .46], blade: [.55, 0, -.84], head: [0, -.3], face: 'shout', ease: 'outQuad' }, hang: 'up',
+  down: { hips: [.02, 0, -.34], footL: [.5, .16, 0], kneeL: [1, -.4, .6], footR: [-.46, .1, 0], kneeR: [1, .3, -.3], bend: [.6, 0, 0], handL: [.93, -.32, -.16], handR: [.93, -.3, 0], blade: [.62, 0, -.8], head: [0, -.5], face: 'angry', ease: 'inQuad' },
+  held: { hips: [0, 0, -.4], footL: [.5, .16, 0], kneeL: [1, -.4, .6], footR: [-.5, .1, 0], kneeR: [1, .3, -.3], bend: [.42, 0, 0], handL: [.92, -.32, -.2], handR: [.92, -.3, -.04], blade: [.42, 0, -.9], head: [0, -.12], face: 'angry', ease: 'outQuad' }, out: {} } });
+/** on his feet with it raised, and it draws at him (hnaHigh: how much has gathered) */
+E.gesture('hnaHigh', { word: v => ({ beat: 'gathers', u: (+v * 4) % 1, all: .5 }), rank: 'move', legs: true, fade: .06, out: .05, beats: [['raised', .1], ['gathers', .3]], poses: {
+  raised: { hips: [.1, 0, -.1], footL: [.34, .16, 0], kneeL: [1, -.3, .3], footR: [-.3, .18, 0], kneeR: [1, .3, .2], bend: [-.4, 0, 0], handL: ['over', .45, 0, .34], handR: ['over', .4, 0, .5], blade: [.55, 0, -.84], head: [0, -.35], face: 'shout' }, gathers: 'raised' },
+  sway: { gathers: { times: 2, bend: [.05, .03, 0], hips: [0, .012, .012] } } });
+
+// Codex takes its quill in both hands and falls on it shut, and bursts open as it goes in; Dan rears up and drives both scythes in crossed
+{
+  const CUP = { z: 32, tilt: [-.4, 0], shut: .95, wide: 0, R: [4.5, .6, 43], L: [4.5, .6, 48], quill: [.3, 0, -.95], palm: [.25, 0, -.97], gripL: 1, gripR: 1, nod: .35, leaves: [-6, 0, 0], halo: [-1, 4, 0], quick: 4 }, CIN = { z: 14.5, at: [1.5, 0], tilt: [.8, 0], shut: .9, wide: 0, R: [9.5, .5, 9.5], L: [9.5, .5, 14.5], quill: [0, 0, -1], palm: [0, 0, -1], gripL: 1, gripR: 1, nod: .5, leaves: [-6, 0, 0], quick: 9 };
+  const DUP = { z: 17, at: [-1, 0], tilt: [-.25, 0], R: [5, 2, 37, -62, -14], L: [5, 2, 37, -62, -14], footL: [6, 3.6, 7], footR: [-3, 4, 4], nod: -.35, jaw: .9, tail: [9, 0, .5] }, DIN = { z: 8.5, at: [1, 0], tilt: [1.02, 0], R: [9.5, 1.6, 10, -84, -10], L: [9.5, 1.6, 10, -84, -10], footL: [4, 6, 0], footR: [-3, 6.4, 0], nod: .5, jaw: 1, tail: [8, 0, 1] };
+  def('moves', 'drive_in', { word: 'hnaDrive', state: { hnaDrive: .47 }, secs: .3, rate: [40, 10], rank: 5, gives: 'all', like: { pose: 'crouch' },
+    codex: [[0, { z: 20 }], [.08, { z: 15, tilt: [.4, 0], shut: .6, R: [6, 2, 15], L: [6, 2, 20], quill: [.1, 0, -1], palm: [0, 0, -1], gripL: .8, nod: .4, quick: 4 }], [.29, CUP, E.ease.outQuad], [.37, CUP], [.47, CIN, E.ease.inQuad], [.56, { z: 17, at: [1.5, 0], tilt: [.45, 0], shut: -.42, wide: 1.1, R: [9.5, .5, 9.5], L: [9.5, .5, 14.5], quill: [0, 0, -1], palm: [0, 0, -1], gripL: 1, nod: .2, leaves: [10, 9, 3], halo: [4, 9, 0], quick: 5 }, E.ease.outQuad], [.77, { z: 17, at: [1.5, 0], tilt: [.4, 0], shut: -.2, wide: .6, R: [9.5, .5, 9.5], L: [9.5, .5, 14.5], quill: [0, 0, -1], palm: [0, 0, -1], gripL: 1, nod: .15, leaves: [5, 4, 2] }], [1, { z: 20 }]],
+    dan: [[0, { z: 13 }], [.08, { z: 8, tilt: [.9, 0], arms: [3, 4, -6, -50, 20], nod: .3, jaw: .3, tail: [2, 0, 0] }], [.29, DUP, E.ease.outQuad], [.37, DUP], [.47, DIN, E.ease.inQuad], [.77, Object.assign({}, DIN, { z: 9, jaw: .8, tail: [6, 0, .6] })], [1, { z: 13 }]] });
+  def('moves', 'blade_high', { word: 'hnaHigh', state: { hnaHigh: .5 }, secs: .4, rate: [20, 14], rank: 5, gives: 'all', much: () => 1, like: { pose: 'cheer' },
+    codex: (x, t) => Object.assign({}, CUP, { z: 23 + 1.5 * x, R: [4.5, .6, 35 + 1.5 * x], L: [4.5, .6, 40 + 1.5 * x], leaves: [-6 + 12 * x, 3 + 8 * x, 2 * x], halo: [2 * x, 4 + 8 * x, 0], shake: .15 + .35 * x, shut: .95 - .5 * x }),
+    dan: (x, t) => Object.assign({}, DUP, { z: 13.5, footL: [3.5, 5.6, 0], footR: [-3.5, 6, 0], R: [5, 2, 33.5, -62, -14], L: [5, 2, 33.5, -62, -14], shake: .15 + .35 * x, tail: [8 + 3 * x, 0, 1 + x] }) });
+}
+
+/* ---- the rune circle: whoever stands in it is held to the floor, and thrown off it ---- */
+/** how far past its rim it takes hold: a blade swung in it shoves them that far, and they are back in a moment */
+const HNA_EDGE = 13;
+/** how many it would have now: whoever stands in it or at its rim (a boss is as good as a crowd). Worked out once a step */
+function HNA_in(w) {
+  if (w.HNA_t === game.time) return w.HNA_n; let n = 0; for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !m.untargetable && !m.dormant && d2(m.x, m.y, w.x, w.y) < (w.r + HNA_EDGE) ** 2) n += m.boss ? HNA_CROWD : 1; w.HNA_t = game.time; return (w.HNA_n = n);
+}
+/** the circle takes hold of whoever is in it or at its rim, and as it winds of those further off too, up to TUNE.runePull of its own width more */
+function HNA_runeTakes(w, act, k) {
+  const h = act.D.h, R0 = w.r + HNA_EDGE + k * TUNE.runePull * w.r; if (ED.net === 'client') return;
+  for (const m of ED.foes) { if (!m.alive || m.boss || m.spawnT > 0 || m.untargetable || (m.act && (m.act.rank >= 5 || m.act.name === 'bound')) || Math.hypot(m.x - w.x, m.y - w.y) > R0 || act.holds.length >= 24) continue; act.holds.push(m); if (foeAct(m, { name: 'bound', by: h, wx: w.x, wy: w.y })) act.had = (act.had || 0) + 1; else act.holds.pop(); }
+}
+/** how far from its middle they are held: he comes down in the midst of them, and is seen */
+const HNA_HELD = 21;
+/** held to the floor by the circle's light, on both knees, those round it drawn in, those in its middle put out to its ring */
+def('foeActs', 'bound', { rank: 5, noMind: true, noPush: true, noFlinch: true, update(dt, m, a) {
+  const dx = a.wx - m.x, dy = a.wy - m.y, d = Math.hypot(dx, dy) || 1, v = d > HNA_HELD ? Math.min(110, (d - HNA_HELD) * 6) / Math.max(1, (m.mass || 1) * .7) : d < HNA_HELD - 4 ? -60 : 0; m.vx = dx / d * v; m.vy = dy / d * v; a.u = Math.min(1, a.t / .14); if (m.canFly && m.z > 0) m.z = Math.max(0, m.z - 130 * dt); return true; },
+  wear: { rig: () => ({ pose: 'kneel', hurt: true, expr: 'wince' }), near: () => ({ pose: null, hurt: false, hnaBound: 1, expr: 'wince' }), blob: () => ({ squash: -.5, squint: true, flap: 0 }), crawler: () => ({ crouch: 1, hurt: 1, rear: 0, lunge: 0 }), worm: () => ({ sway: 0, writhe: 1 }), eye: () => ({ charge: 0 }) } });
+/** borne down on both knees, the hands on the floor, straining against it (hnaBound) */
+E.gesture('hnaBound', { word: v => (v ? {} : null), rank: 'hit', legs: true, fade: .03, out: .06, loop: true, keep: 'strain', beats: [['down', .09], ['strain', .5]], poses: {
+  down: { kneel: 'both', hips: [-.05, 0, -.08], bend: [.95, 0, 0], handL: ['floor', .25, .3, 0], handR: ['floor', .3, .25, 0], head: [0, -.5], face: 'wince', ease: 'inQuad' }, strain: 'down' }, sway: { strain: { times: 2, bend: [.12, .12, 0], hips: [0, .02, .03] } } });
+
+const HNA_runeUse = w => ({ thing: w, fight: true, rank: 1, sight: false, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => HNA_in(w) >= 2,
+  near: (h, more) => { const d = Math.hypot(h.x - w.x, h.y - w.y) - w.r; return d < 6 + more ? Math.max(0, d) : null; }, first: h => HNA_in(w) >= HNA_CROWD && Math.hypot(h.x - w.x, h.y - w.y) < w.r + 4, can: h => !(w.spent > 0) && (HNA_in(w) > 0 || (!!h.act && h.act.atUse === w.use)), press: h => HNA_runeDrive(h, w) });
+/** so many in it, and it is worth more than any one of them: its sign burns, and the button is the circle's before it is a foe's (17-hands.js: first) */
+const HNA_CROWD = 3;
+function HNA_runeDrive(h, w) {
+  return HNA_drive(h, { h, u: w.use, x: w.x, y: w.y, holds: true,
+    begin(act) { HNA_runeTakes(w, act, 0); HNA_seen(h, () => HNA_runeWakes(w.x, w.y, w.r, h)); },
+    wind(act, k, dt) { w.wind = Math.max(w.wind || 0, .15 + k); w.windT = game.time; HNA_runeTakes(w, act, k); if (k > 0 && Math.floor((k - dt / HNA_DRIVE.most) * 6) !== Math.floor(k * 6)) sfxAt('charge', w, { vol: .3, pitch: .8 + k * 1.4 }); },
+    strike(act, k) { HNA_runeStrikes(h, w, k, act); }, stop() { w.wind = 0; } });
+}
+function HNA_runeStrikes(h, w, k, act) {
+  const R0 = w.r + HNA_EDGE - 4 + k * TUNE.runePull * w.r, n = Math.max(HNA_in(w), act.had || 0); w.spent = TUNE.runeRest; w.wind = 0; handsEvent('driven', { h, what: 'rune', n, thing: w });
+  HNA_seen(h, () => HNA_runeBlast(w.x, w.y, R0, k, h)); if (ED.net === 'client') return;
+  for (const m of ED.foes) if (m.act && m.act.name === 'bound' && m.act.by === h) endFoeAct(m, 'blast');
+  const all = [], mul = TUNE.runeHit * (1 + .08 * Math.min(8, Math.max(0, n - 1))) * (1 + .6 * k);
+  hitCircle('hero', w.x, w.y, R0, u => { const q = heroHit(h, mul, { tags: ['aoe', 'rune'], kb: 240, extra: { up: u.boss ? 0 : 125 + 45 * Math.random(), ang: Math.atan2(u.y - w.y, u.x - w.x), stun: .6, noNumber: !u.boss } }); if (!u.boss) all.push(q); return q; });
+  const sum = all.reduce((a, q) => a + (q.dmg || 0), 0); if (sum > 0 && OPT.numbers) P.text(w.x, w.y, 46, fmt(sum), HNA_TEAL.lt, { scale: 2, bounce: true });   // (one number for the lot: eight in a pile are none)
+}
+/** the circle has taken hold: it flares, and closes on them (a maker: 98-net.js) */
+let HNA_runeWakes = (x, y, r0, by) => { if (HNA_mine(by)) return; sfxAt('hnd_breath_in', { x, y }, { pitch: .8 }); sfxAt('chime', { x, y }, { vol: .4, pitch: .55 }); FX.visual(.26, (r, u) => { r.decal(() => { r.groundRing(x, y, r0 * (1.25 - .3 * u), HNA_TEAL.hi, .9 * (1 - u)); r.groundRing(x, y, r0 * (1.5 - .75 * u), HNA_TEAL.lt, .7 * (1 - u)); }, { emissive: 1 }); L.add(x, y, 10, r0 * 2.6, .9 * (1 - u), { color: HNA_TEAL.base }); }); };
+/** the blade is in: the floor flares, cracks of light run from the slot to the rim, a column stands up out of every glyph, and whoever knelt there is in the air (a maker) */
+let HNA_runeBlast = (x, y, R0, k, by) => {
+  if (HNA_mine(by)) return; const C = HNA_TEAL, seed = Math.floor(x * 7 + y * 13), rays = [];
+  for (let i = 0; i < 9; i++) { let a = i / 9 * TAU + E.hash2(seed, i) * .5, d = 3; const pts = [[x + Math.cos(a) * d, y + Math.sin(a) * d]]; while (d < R0 - 3) { d = Math.min(R0 - 1, d + 4 + 5 * E.hash2(seed + i, d | 0)); a += (E.hash2(seed + i * 3, (d * 2) | 0) - .5) * .5; pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } rays.push(pts); }
+  sfxAt('hnd_blade_stone', { x, y }, { pitch: .7 }); sfxAt('boom', { x, y }, { vol: .55, pitch: 1.25 }); sfxAt('chime', { x, y }, { vol: .5, pitch: .5 }); shake(5 + 3 * k); game.freeze(.02); game.after(.045, () => game.freeze(.08));   // (time stops as they leave the floor: he is seen in the midst of them)
+  if (ED.heroes.length < 2) game.flash('#bff6ff', .05, .14);
+  P.ring(x, y, 5, R0 + 24, C.lt, .4); P.ring(x, y, 3, R0 + 6, C.hi, .28); P.bits(x, y, 2, 16, ['#8a8498', '#5d566f', C.base]); P.dust(x, y, 0, 12, { speed: 90 });
+  for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * R0; P.add({ kind: 'ember', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: 1 + Math.random() * 4, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14, vz: 50 + Math.random() * 90, drag: 1.4, max: .7 + Math.random() * .5, color: Math.random() < .4 ? C.hi : C.base }); }
+  FX.visual(1.1, (r, u, f) => {
+    const t = f.t, a = clamp(1 - t / .14, 0, 1), b = clamp(1 - t / 1.1, 0, 1), zm = r.view.zoom || 1;
+    r.decal(g => {
+      if (a > 0) { r.groundDisc(x, y, R0, C.lt, .5 * a); r.groundDisc(x, y, R0 * .55, C.hi, .4 * a); } r.groundRing(x, y, R0, C.lt, .8 * b);
+      for (const pts of rays) for (let i = 1; i < pts.length; i++) { const p = r.w(...pts[i - 1], 0), q = r.w(...pts[i], 0), on = clamp(t / .1 * pts.length - i, 0, 1); if (on > 0) px.blend(g, b * on, 'normal', () => px.line(g, p[0], p[1], q[0], q[1], b > .5 ? C.hi : C.base, Math.max(1, Math.round((b > .66 ? 2 : 1) * zm)))); }
+    }, { emissive: 1 });
+    if (t < .42) for (let i = 0; i < 12; i++) { const v = clamp(t / .42 - (i % 3) * .05, 0, 1), an = i / 12 * TAU + seed; HNA_shaft(r, x + Math.cos(an) * R0 * .92, y + Math.sin(an) * R0 * .92, 50 * E.ease.outCubic(v), 1.3 * (1 - v), v > 0 ? 1 - v : 0); }
+    if (t < .2) HNA_shaft(r, x, y, 110 * E.ease.outCubic(t / .2), 2.2 * (1 - t / .2), .8 * (1 - t / .2));
+    L.add(x, y, 14, R0 * 3, .95 * b * b, { color: C.base });
+  });
+};
+/** a shaft of light standing on (x, y): h tall, w wide at its foot, a strong */
+function HNA_shaft(r, x, y, h, w, a, C = HNA_TEAL) {
+  if (a < .04 || !r.visible(x, y, 0, 20, h + 20, 20)) return;
+  r.queue(x, y, 0, g => { const zm = r.view.zoom || 1, [X, Y] = r.w(x, y, 0), [, T] = r.w(x, y, h), W = Math.max(1, w * zm); px.glow(g, 1); px.blend(g, a * .45, 'add', () => px.poly(g, [[X - W * 1.8, Y], [X - W * .7, T], [X + W * .7, T], [X + W * 1.8, Y]], C.base)); px.blend(g, a, 'add', () => px.poly(g, [[X - W * .8, Y], [X, T], [X + W * .8, Y]], C.lt)); }, { emissive: true, bias: .3 });
+}
+/** it has its light again */
+function HNA_runeBack(w) { sfxAt('chime', w, { vol: .3, pitch: .9 }); P.ring(w.x, w.y, 4, w.r + 3, HNA_TEAL.lt, .5); P.glints(w.x, w.y, 6, 6, HNA_TEAL.lt, w.r); }
+
+/** the sign: a slot in its middle, and over it a blade of light that shows what wants to be done, faint while one or two stand in it, burning once there are three */
+function HNA_slotDraw(w, r) {
+  const C = HNA_TEAL, t = game.time, zm = r.view.zoom || 1, in1 = HNA_in(w), want = w.use.who ? 0 : in1 >= HNA_CROWD ? 1 : in1 > 0 ? .45 : 0; if (viewFirst(r)) { w.sign = approach(w.sign || 0, want, 1 / 60 * 5); if (!(game.time - (w.windT || -9) < .1)) w.wind = approach(w.wind || 0, 0, 1 / 60 * 6); } const s = w.sign || 0, wd = Math.max(w.wind || 0, w.use.k > 0 ? .15 + w.use.k : 0);
+  r.decal(g => { const A = r.w(w.x - 4.4, w.y, 0), B = r.w(w.x, w.y - 1.5, 0), D = r.w(w.x + 4.4, w.y, 0), F = r.w(w.x, w.y + 1.5, 0); px.poly(g, [A, B, D, F], '#071318'); for (const [p, q] of [[A, B], [B, D], [D, F], [F, A]]) px.line(g, p[0], p[1], q[0], q[1], s > .5 ? C.hi : C.base);
+    if (wd > 0) { r.groundDisc(w.x, w.y, w.r * (1 - .25 * wd), C.lt, .16 + .3 * wd); r.groundRing(w.x, w.y, w.r * (1 + TUNE.runePull * Math.max(0, wd - .15)) + 4, C.lt, .8); } }, { emissive: .9 });
+  for (const m of ED.foes) if (m.act && m.act.name === 'bound' && Math.hypot(m.x - w.x, m.y - w.y) < w.r * 2 && r.visible(m.x, m.y, 0, 20, 40, 20)) HNA_threads(w, m, r);
+  if (s < .04) return; const c = (t / 1.2) % 1, down = c < .5 ? 0 : c < .58 ? E.ease.inQuad((c - .5) / .08) : 1, a = s * (c < .1 ? c / .1 : c > .84 ? (1 - c) / .16 : 1), z = lerp(11 + 3 * E.ease.outQuad(Math.min(1, c * 2)), -5, down);   // (it rises, comes down into the slot, and is there again)
+  HNA_ghost(r, w.x, w.y, z, a, s > .9);
+  if (down > 0 && c < .84) { const v = (c - .5) / .34; r.decal(() => { r.groundRing(w.x, w.y, 3 + 15 * v, C.hi, s * (1 - v)); r.groundRing(w.x, w.y, 2 + 13 * v, C.lt, s * .8 * (1 - v)); }, { emissive: 1 }); }
+}
+/** a blade of light, point down, its point z over the floor at (x, y); what is under the floor is not drawn */
+function HNA_ghost(r, x, y, z, a, hot, len = 17, C = HNA_TEAL) {
+  if (a < .04) return; const tl = MOV_tall(r.view);
+  r.queue(x, y, 0, g => {
+    const zm = r.view.zoom || 1, p = q => r.w(x, y, Math.max(0, q) * tl), tip = p(z), neck = p(z + len), top = p(z + len + 6), X = Math.round(tip[0]), W = Math.max(1, Math.round(1.6 * zm)), e = Math.round(4.6 * zm), T = Math.round(tip[1]), N = Math.round(neck[1]), O = Math.round(top[1]); if (N >= T) return;
+    const body = (d, blade, hilt) => { px.poly(g, [[X - W - d, N], [X + W + d, N], [X + W + d, T - 3 * zm], [X, T + d], [X - W - d, T - 3 * zm]], blade); px.rect(g, X - e - d, N - 1 - d, 2 * e + 1 + 2 * d, 2 + 2 * d, hilt); px.rect(g, X - 1 - d, O - d, 2 + 2 * d, N - O + d, hilt); };
+    px.glow(g, 1); r.glowDisc(g, X, (T + N) / 2, 11 * zm, C.base, (hot ? .34 : .16) * a); px.blend(g, a, 'normal', () => { body(1, '#0c2a30', '#0c2a30'); body(0, C.lt, '#ffe9a8'); px.line(g, X, N + 1, X, T - 2, C.hi); px.rect(g, X - 1, O - 1, 2, 2, C.hi); });
+  }, { emissive: true, bias: .6 });
+}
+/** what the circle holds a foe down by: light from its rim over the foe's back */
+function HNA_threads(w, m, r) {
+  const a0 = Math.atan2(m.y - w.y, m.x - w.x), z = (m.head || 20) * .42 * (m.scale || 1) + (m.z || 0);
+  r.queue(m.x, m.y, z, g => { px.glow(g, 1); const [X, Y] = r.w(m.x, m.y, z); for (const da of [-.45, .5]) { const [x, y] = r.w(w.x + Math.cos(a0 + da) * w.r * .92, w.y + Math.sin(a0 + da) * w.r * .92, 0); px.blend(g, .55, 'add', () => px.line(g, x, y, X, Y, HNA_TEAL.base, 2)); zig(g, x, y, X, Y, HNA_TEAL.lt, 1, 1.6, (m.x * 3 + da * 9) | 0); } }, { emissive: true, bias: .4 });
+}
+/** a spent circle: burnt lines with a few sparks in them, and its light going round it as it comes back */
+function HNA_spentDraw(w, r) {
+  const u = clamp(1 - w.spent / Math.max(.1, TUNE.runeRest), 0, 1), C = HNA_TEAL, t = game.time; w.sign = 0; w.wind = 0;
+  r.decal(() => { r.groundRing(w.x, w.y, w.r, '#1c2a30', .8); r.groundRing(w.x, w.y, w.r * .78, '#1c2a30', .6); r.groundDisc(w.x, w.y, 5, '#0a1216', .5); }, { emissive: 0 });
+  r.decal(() => { r.groundArc(w.x, w.y, w.r - 1.2, w.r + .8, -Math.PI / 2, -Math.PI / 2 + TAU * u, C.base, .3 + .4 * u); for (let i = 0; i < 12; i++) { const a = w.rot + i / 12 * TAU, on = i / 12 < u; r.groundDisc(w.x + Math.cos(a) * w.r * .89, w.y + Math.sin(a) * w.r * .89, on ? 1.3 : .8, on ? C.base : '#2f7f82', on ? .7 : .25 + .2 * Math.sin(t * 3 + i * 2)); } }, { emissive: .7 });
+  L.add(w.x, w.y, 4, w.r + 14, .12 + .3 * u, { color: C.sh });
+}
+def('placers', 'runes', { place(L0) { for (const w of L0.mkaWards || []) addUse(L0, HNA_runeUse(w)); } });
+
+/* ---- the nest: into its mouth ---- */
+/** does it gape: it bursts inward, whatever it has left; shut it only takes the blow */
+const HNA_gapes = n => n.open > .2 || n.birth > 0 || !!n.NET_o;
+const HNA_nestUse = n => ({ thing: n, fight: true, sight: false, size: n.r + 13, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => HNA_gapes(n), can: () => !n.dead, press: h => HNA_nestDrive(h, n) });
+function HNA_nestDrive(h, n) {
+  return HNA_drive(h, { h, u: n.use, x: n.x, y: n.y, z: n.H * .4, away: n.r + h.r + 1, holds: true,
+    begin() { if (ED.net !== 'client') n.cd = Math.min(n.cd, .3); },   // (it smells him over it, and opens: whoever holds the blade up has his moment)
+    wind(act, k) { n.sqV += Math.sin(game.time * 38) * (2 + 6 * k); if (k > 0 && HNA_gapes(n)) act.D.open = true; }, strike(act, k) { HNA_nestStrikes(h, n, k); } });
+}
+function HNA_nestStrikes(h, n, k) {
+  if (n.dead) return; const wide = HNA_gapes(n), kids = (n.kids || []).filter(m => m.alive), hit = (scale, o, ang) => heroHit(h, TUNE.nestHit * scale, { tags: [o.kb ? 'aoe' : 'melee', 'rune'], kb: o.kb || 0, extra: Object.assign({ ang }, o.x) }), at = Math.atan2(n.y - h.y, n.x - h.x);
+  handsEvent('driven', { h, what: 'nest', n: kids.length, thing: n }); n.sqV = wide ? -16 : -8; n.sign = 0; HNA_seen(h, () => HNA_nestTorn(n.x, n.y, n.H, wide ? kids.map(m => [netR1(m.x), netR1(m.y)]) : null, h)); if (ED.net === 'client') return;
+  if (!wide) { hitThing(n, hit(1 + .5 * k, {}, at)); n.cd = Math.max(n.cd, 3); return; }
+  n.cd = 9; n.birth = 0; game.after(HNA_DRIVE.back, () => {   // (it draws itself together about the blade, and bursts)
+    if (n.dead) return; n.hp = Math.min(n.hp, 1); hitThing(n, hit(1, {}, at));
+    hitCircle('hero', n.x, n.y, 44, u => hit(.6, { kb: 150, x: { up: 90 } }, Math.atan2(u.y - n.y, u.x - n.x)));
+    kids.forEach((m, i) => game.after(.05 + .07 * i, () => { if (m.alive && ED.foes.includes(m)) dealDamage(m, hit(1, { kb: 60, x: { amount: m.hp * 4 + 1, up: 80, noNumber: true } }, Math.atan2(m.y - n.y, m.x - n.x))); }));   // (the brood with it, one after another)
+  });
+}
+/** the blade in a nest: it draws itself together about it, and a thread of it runs out to each of its brood (kids: where they stand); null: shut, and the blade only sticks. A maker */
+let HNA_nestTorn = (x, y, H, kids, by) => {
+  if (HNA_mine(by)) return; sfxAt('hnd_blade_in', { x, y }, { pitch: .75 }); shake(3); game.freeze(.05); P.bits(x, y, H, 10, ['#9a2e4a', '#c85a6e', '#6a1a34', '#f0a0a8']); if (!kids) { sfxAt('hnd_growl', { x, y }, { pitch: 1.7, vol: .5 }); return; }
+  const T = HNA_DRIVE.back; sfxAt('hnd_breath_in', { x, y }, { pitch: 1.5 }); game.after(T, () => { sfxAt('hnd_body_soft', { x, y }, { pitch: .6 }); P.ring(x, y, 5, 52, '#f0e070', .32); });
+  FX.visual(.9, (r, u, f) => {
+    const t = f.t, v = clamp(t / T, 0, 1), a = clamp(1 - Math.max(0, t - T) / .7, 0, 1);
+    if (t < T) { r.decal(() => { for (let i = 0; i < 3; i++) { const q = clamp(1.25 - v - i * .22, 0, 1); if (q > 0 && q < 1) r.groundRing(x, y, 8 + 44 * q, i % 2 ? '#ff8a9a' : '#ffe0a0', .9 * (1 - q)); } }, { emissive: .9 }); L.add(x, y, H + 4, 60 + 40 * v, .3 + .5 * v, { color: '#f0e070' }); return; }
+    r.decal(g => { kids.forEach(([kx, ky], i) => { const s = t - T - .07 * i, q = clamp(s / .06, 0, 1), b = clamp(1 - (s - .06) / .35, 0, 1); if (q <= 0 || b <= 0) return; const [X0, Y0] = r.w(x, y, 0), [X1, Y1] = r.w(lerp(x, kx, q), lerp(y, ky, q), 0); px.blend(g, b, 'normal', () => { px.line(g, X0, Y0, X1, Y1, '#c8304a', 3); px.line(g, X0, Y0, X1, Y1, '#f0e070', 1); }); }); }, { emissive: .8 });
+    L.add(x, y, 10, 90, .8 * a * a, { color: '#ffb070' });
+  });
+};
+/** a blade of light over its mouth as it opens: now */
+function HNA_nestSign(n, r) {
+  if (!n.use || n.dead || n.use.who) return; const h = nearestHero(n.x, n.y), near = h && Math.hypot(h.x - n.x, h.y - n.y) < 70; if (viewFirst(r)) n.sign = approach(n.sign || 0, near && HNA_gapes(n) ? 1 : 0, .12);
+  if (n.sign > .04) { const c = (game.time / .5) % 1; HNA_ghost(r, n.x, n.y, n.H + 7 - 8 * E.ease.inQuad(c), n.sign * (c > .85 ? (1 - c) / .15 : 1), true); }
+}
+def('placers', 'nests', { place(L0) { for (const n of L0.mkaNests || []) addUse(L0, HNA_nestUse(n)); } });
+
+/* ---- the pylon: at its foot, and all it holds goes through the floor ---- */
+/** charged so far a blade is worth it; reach: how far its charge goes through the floor, and what each part of a whole charge adds; next: how long till a linked one goes (s); drink: how much more it takes in while the blade is held up (a second) */
+const HNA_PY = { from: .3, reach: 46, more: 54, next: .13, drink: .5 }, HNA_VOLT = { arc: '#b890ff', storm: '#ffe45a', hot: '#fff6c0' };
+const HNA_pylonUse = p => ({ thing: p, fight: true, sight: false, size: p.r + 14, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => p.charge > .5 && !!nearestEnemy('hero', p.x, p.y, 60), can: h => p.charge >= HNA_PY.from || (!!h.act && h.act.atUse === p.use), press: h => HNA_pylonDrive(h, p) });
+function HNA_pylonDrive(h, p) {
+  const a = Math.atan2(h.y - p.y, h.x - p.x), f = 8.5;
+  return HNA_drive(h, { h, u: p.use, x: p.x + Math.cos(a) * f, y: p.y + Math.sin(a) * f, holds: true,
+    wind(act, k, dt) { if (k > 0) { p.charge = Math.min(1, p.charge + HNA_PY.drink * dt); p.wob = Math.max(p.wob, k); act.D.lit = k; } }, strike() { HNA_pylonStrikes(h, p); } });
+}
+function HNA_pylonStrikes(h, p) { handsEvent('driven', { h, what: 'pylon', n: 1 + p.links.filter(q => q.charge >= HNA_PY.from).length, thing: p }); HNA_earths(h, p, new Set(), h.x, h.y); }
+/** pylon p gives up all it holds through the floor about it, and each charged one it is linked to after it (gone: those that have) */
+function HNA_earths(h, p, gone, bx, by) {
+  const k = p.charge; gone.add(p); if (k < .05) return; const R0 = HNA_PY.reach + HNA_PY.more * k, at = [];
+  if (ED.net !== 'client') {
+    const hit = u => heroHit(h, TUNE.pylonHit * (.5 + k), { el: 'storm', tags: ['aoe', 'rune'], kb: 90, extra: { up: u.boss ? 0 : 70 + 60 * k, ang: Math.atan2(u.y - p.y, u.x - p.x), stun: .5 + .5 * k, statusChance: 1 } });
+    eachEnemy('hero', p.x, p.y, R0, u => { at.push([netR1(u.x), netR1(u.y)]); dealDamage(u, hit(u)); }); eachThing(p.x, p.y, R0, t => { if (t.kind !== 'pylon') hitThing(t, hit(t)); });   // (what is in the floor charges no pylon: it would never be over)
+    p.charge = 0;
+  } else { p.NET_own = game.time + .8; p.charge = 0; }
+  p.flash = .15; p.wob = 1; p.sign = 0; HNA_seen(h, () => HNA_earthed(p.x, p.y, R0, k, at.slice(0, 24), bx, by, h));
+  for (const q of p.links) if (!gone.has(q) && q.charge >= HNA_PY.from) { gone.add(q); game.after(HNA_PY.next, () => { if (ED.L && ED.L.things.includes(q)) HNA_earths(h, q, gone, p.x, p.y); }); }
+}
+/** the charge of a pylon in the floor: roots of lightning out to R0, a bolt up through each who stood there (at), and one from the blade (bx, by) or from the pylon before it. A maker */
+let HNA_earthed = (x, y, R0, k, at, bx, by, who) => {
+  if (HNA_mine(who)) return; const V = HNA_VOLT, seed = Math.floor(x * 3 + y * 7), roots = [];
+  for (let i = 0; i < 10; i++) { let a = i / 10 * TAU + E.hash2(seed, i) * .5, d = 5; const pts = [[x, y]]; while (d < R0) { d = Math.min(R0, d + 7 + 6 * E.hash2(seed + i, d | 0)); a += (E.hash2(seed + i * 5, (d * 2) | 0) - .5) * .45; pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } roots.push(pts); }
+  sfxAt('zap', { x, y }, { vol: .8, pitch: .7 }); sfxAt('boom', { x, y }, { vol: .35 + .3 * k, pitch: 1.5 }); sfxAt('hnd_blade_stone', { x, y }, { pitch: .85, vol: .7 }); shake(3 + 3 * k); game.freeze(.03 + .05 * k); P.ring(x, y, 4, R0 + 8, V.hot, .3); P.sparks(x, y, 4, 14, null, { color: V.storm, hot: '#ffffff' });
+  FX.visual(.55, (r, u, f) => {
+    const t = f.t, go = clamp(t / .12, 0, 1), b = clamp(1 - t / .55, 0, 1), zm = r.view.zoom || 1;
+    r.decal(g => {
+      if (t < .1) r.groundDisc(x, y, R0 * go, V.arc, .3 * (1 - t / .1)); r.groundRing(x, y, R0 * go, V.storm, .8 * b);
+      roots.forEach((pts, i) => { for (let j = 1; j < pts.length * go; j++) { const [X0, Y0] = r.w(pts[j - 1][0], pts[j - 1][1], 0), [X1, Y1] = r.w(pts[j][0], pts[j][1], 0); px.blend(g, b, 'normal', () => { zig(g, X0, Y0, X1, Y1, V.arc, Math.max(2, Math.round(3 * zm * b)), 2.4, seed + i); zig(g, X0, Y0, X1, Y1, b > .5 ? '#ffffff' : V.storm, 1, 2, seed + i); }); } });
+    }, { emissive: 1 });
+    if (t < .3) for (const [ux, uy] of at) r.queue(ux, uy, 0, g => { const [X0, Y0] = r.w(ux, uy, 0), [X1, Y1] = r.w(ux, uy, 30); px.glow(g, 1); px.blend(g, 1 - t / .3, 'normal', () => { zig(g, X0, Y0, X1, Y1, V.arc, 3, 3, (ux * 5) | 0); zig(g, X0, Y0, X1, Y1, '#ffffff', 1, 3, (ux * 5) | 0); }); }, { emissive: true, bias: .6 });
+    if (t < .22) r.queue((x + bx) / 2, (y + by) / 2, 6, g => { const [X0, Y0] = r.w(bx, by, 5), [X1, Y1] = r.w(x, y, 20); px.glow(g, 1); zig(g, X0, Y0, X1, Y1, V.arc, 3, 5, seed + 1); zig(g, X0, Y0, X1, Y1, '#ffffff', 1, 4, seed + 1); }, { emissive: true, bias: .6 });
+    L.add(x, y, 16, R0 * 2, 1.1 * b * b, { color: '#d8c0ff' });
+  });
+};
+/** a charged pylon's sign: the blade of light at its foot, on the side of whoever is near */
+function HNA_pylonSign(p, r) {
+  if (!p.use || p.use.who) return; const h = nearestHero(p.x, p.y), d = h ? Math.hypot(h.x - p.x, h.y - p.y) : 999; if (viewFirst(r)) p.sign = approach(p.sign || 0, p.charge >= HNA_PY.from && d < 44 ? 1 : 0, .1);
+  if (p.sign > .04 && h) { const a = Math.atan2(h.y - p.y, h.x - p.x), c = (game.time / .9) % 1; HNA_ghost(r, p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, 9 - 13 * E.ease.inQuad(c), p.sign * (c > .85 ? (1 - c) / .15 : .9), p.charge > .6, 14); }
+}
+def('placers', 'pylons', { place(L0) { for (const p of L0.mkaPylons || []) addUse(L0, HNA_pylonUse(p)); } });
+BUS.on('draw', ({ r }) => { const L0 = ED.L; if (!L0 || MOV.off) return; for (const n of L0.mkaNests || []) if (r.visible(n.x, n.y, 0, 30, 60, 30)) HNA_nestSign(n, r); for (const p of L0.mkaPylons || []) if (r.visible(p.x, p.y, 0, 30, 60, 30)) HNA_pylonSign(p, r); }, 'global');
+
+/* ---------- 2. THE LIGHT IN HIS LEFT HAND ---------- */
+/** what may be carried: the lantern of a post in the dark, and a brand out of any warm fire. burn: how long one lasts in his hand (s); back: how long till its place has another; pool, last: the fire it breaks into, how wide and how long (s); hit: the blow of
+ *  its breaking (x TUNE.lightHit); off: what the engine has him hold (section 30); glow: [reach, and how much more of it while it is whole, strength, and how much more] */
+const HNA_LIGHTS = { lantern: { off: 'postlamp', burn: () => TUNE.lanternBurn, back: 20, pool: 27, last: 4.5, hit: 1, glow: [44, 88, .55, .78], tall: 11, color: '#ffb060' }, torch: { off: 'torch', burn: () => TUNE.brandBurn, back: 9, pool: 19, last: 2.6, hit: .7, glow: [40, 62, .5, .55], tall: 5, color: '#ff9a4a' } };
+/** grab: how long his hand is on its way to it (s); tap: a press shorter than this sets it down; still: how long he stands before he holds it up; high: how much further it reaches then; go: how long the throw's arm takes; near: how near one is to be taken; far, arc: the shortest throw, how high it flies;
+ *  heavy: the share of his life a blow takes that knocks it out of his hand; touch: how near a flame lights (a cold lantern from twice as far); said: how long the word on throwing stands (s) */
+const HNA_L = { grab: .1, tap: .17, still: .55, high: 1.16, go: .26, near: 10, far: 22, arc: 20, heavy: .11, touch: 7, said: 5 };
+/** which fires have a brand in them to be had: those of warm light in a bowl, a drum or on a stand */
+const HNA_FIRES = { brazier: 11, firedrum: 14, torch: 0 }, HNA_warm = c => { const v = parseInt((c || '#000000').slice(1), 16); return (v >> 16 & 255) > 200 && (v & 255) < 150; };
+/** a light that can be carried, at home in `home` (a post of the dark's, or a fire of the level's): st 3 at home, 1 in a hand (by), 2 in the air (fl: its flight), 0 on the floor, 4 gone, and another comes (back) */
+function HNA_light(what, home, z) {
+  return { kind: 'HNA_light', what, home, x: home.x, y: home.y, z, hz: z, r: 2, st: 3, fuel: 0, by: null, fl: null, back: 0, up: 0, cock: -1, grab: 0, t: 0, ph: (home.x * 7 + home.y * 3) % 9, mapColor: null, update(dt) { HNA_lightStep(this, dt); }, draw(r) { HNA_lightDraw(this, r); } };
+}
+const HNA_K = t => HNA_LIGHTS[t.what];
+/** may it be taken from where it is: a post's lantern while it burns, a brand any time */
+const HNA_isLit = t => t.st === 3 ? (t.what === 'lantern' ? t.home.fuel > .06 : true) : t.st === 0 && t.fuel > .02;
+/** where its flame is */
+function HNA_flameAt(t) {
+  const h = t.by; if (t.st !== 1 || !h) return [t.x, t.y, t.z + (t.what === 'lantern' ? 5 : 4)];
+  if (t.grab > 0) return HNA_homeAt(t); const f = HNA_man(h) ? h.rig.flame && h.rig.flame() : null; if (f) return f; const q = HNA_man(h) ? null : h.rig.hand('L'); return q ? [q[0], q[1], q[2] - (t.what === 'lantern' ? 5 : -6)] : [h.x, h.y, (h.z || 0) + 12];
+}
+/** where his hand finds it: at home, or where it lies */
+const HNA_homeAt = t => (t.from ? t.from : [t.x, t.y, t.z + 4]);
+/** hero h takes it, on the run: his left hand alone has to do with it */
+function HNA_takes(h, t) {
+  const home = t.st === 3; if (!HNA_isLit(t) || h.HNA_l) return false; const H0 = t.home, a = Math.atan2(h.y - H0.y, h.x - H0.x);
+  t.from = !home ? [t.x, t.y, 4] : t.what === 'lantern' ? [H0.x + Math.cos(H0.arm) * 6, H0.y + Math.sin(H0.arm) * 6, 24] : [H0.x + Math.cos(a) * 5, H0.y + Math.sin(a) * 5, t.hz + 5];
+  if (home) { t.fuel = t.what === 'lantern' ? H0.fuel : 1; if (t.what === 'lantern') { H0.fuel = 0; H0.swv += 6; } }
+  t.st = 1; t.by = h; h.HNA_l = t; t.fl = null; t.cock = -1; t.up = 0; t.grab = HNA_L.grab; t.t = 0; t.mapColor = HNA_K(t).color; sfxAt('hnd_grip', t, { pitch: 1.2 }); if (t.what === 'torch' && home) { sfxAt('hnd_fire', t, { vol: .5, pitch: 1.3 }); P.fire(t.from[0], t.from[1], t.from[2], 4, { size: 2.2, speed: 16 }); }
+}
+/** it is out of his hand: he has it no more */
+function HNA_free(t) { const h = t.by; if (h && h.HNA_l === t) h.HNA_l = null; t.by = null; t.cock = -1; t.grab = 0; t.mapColor = t.st === 4 ? null : HNA_K(t).color; }
+/** it flies from p to (x, y) (hard: thrown, it breaks where it comes down; home: back to its place) */
+function HNA_fly(t, p, x, y, o) { const d = Math.hypot(x - p[0], y - p[1]); t.fl = { x0: p[0], y0: p[1], z0: p[2], x1: x, y1: y, t: 0, T: o.T || clamp(d / 205, .22, .62), arc: o.arc === undefined ? 6 : o.arc, hard: !!o.hard, home: !!o.home, by: t.by || o.by || null, lx: p[0], ly: p[1] }; t.st = 2; t.x = p[0]; t.y = p[1]; t.z = p[2]; HNA_free(t); }
+/** where a throw toward at comes down: [x, y] */
+function HNA_landAt(h, at) { const a = Math.atan2(at[1] - h.y, at[0] - h.x), d = clamp(Math.hypot(at[0] - h.x, at[1] - h.y), HNA_L.far, Math.max(HNA_L.far, TUNE.lightThrow)); return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d]; }
+/** h lets go of what he carries: thrown toward at, or set down at his side (null), on its own bare place if he stands by that */
+function HNA_lets(h, t, at) {
+  const p = HNA_flameAt(t), L0 = ED.L; if (t.what === 'lantern') p[2] -= 4; p[2] = Math.max(2, p[2]);
+  if (at) { const [x, y] = HNA_landAt(h, at); HNA_fly(t, p, x, y, { hard: true, arc: HNA_L.arc + Math.hypot(x - h.x, y - h.y) * .12 }); h.HNA_go = HNA_L.go; sfxAt('hnd_whoosh', h, { pitch: 1.15 }); return; }
+  if (Math.hypot(t.home.x - h.x, t.home.y - h.y) < 24) { HNA_fly(t, p, t.home.x + (t.what === 'lantern' ? Math.cos(t.home.arm) * 6 : 0), t.home.y + (t.what === 'lantern' ? Math.sin(t.home.arm) * 6 : 0), { home: true, arc: 4 }); return; }
+  let x = h.x, y = h.y; for (const da of [-.9, -1.6, .9, 0, 1.6, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * 9, qy = h.y + Math.sin(a) * 9; if (botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, 3)) { x = qx; y = qy; break; } } HNA_fly(t, p, x, y, { T: .16, arc: 0 });
+}
+/** a blow has knocked it out of his hand: it comes to lie further off, still burning */
+function HNA_knocked(h, ang) {
+  const t = h.HNA_l, L0 = ED.L; if (!t || t.st !== 1) return; const p = HNA_flameAt(t); let x = h.x, y = h.y; for (const d of [34, 26, 18, 10]) for (const da of [0, .5, -.5, 1, -1]) { const qx = h.x + Math.cos(ang + da) * d, qy = h.y + Math.sin(ang + da) * d; if (x === h.x && y === h.y && botWalkable(L0, qx, qy) && L0.map.los(h.x, h.y, qx, qy)) { x = qx; y = qy; } }
+  HNA_fly(t, p, x, y, { arc: 16, T: .42 }); sfxAt('hnd_slip', h, {}); sfxAt('clang', h, { vol: .3, pitch: 1.5 });
+}
+/** how far its light reaches and how strong it is, as it burns down */
+const HNA_reach = t => { const [a, b, i, j] = HNA_K(t).glow, f = clamp(t.fuel, 0, 1), k = (1 + (HNA_L.high - 1) * t.up); return [(a + b * Math.sqrt(f)) * k, i + j * f]; };
+function HNA_lightStep(t, dt) {
+  const L0 = ED.L, K = HNA_K(t); t.t += dt; if (t.st === 3) return;
+  if (t.st === 4) { if (ED.net !== 'client' && (t.back -= dt) <= 0) HNA_home(t, 0); return; }
+  t.fuel = Math.max(0, t.fuel - dt / Math.max(1, K.burn())); if (t.fuel < .12 && Math.random() < dt * 5) { const f = HNA_flameAt(t); P.add({ kind: 'ember', x: f[0], y: f[1], z: f[2], vz: 14, max: .7, color: '#ff8a3a' }); }
+  if (t.fuel <= 0 && ED.net !== 'client') { HNA_out(t); return; }
+  if (t.st === 2) { if (t.fl || ED.net !== 'client') HNA_flies(t, dt); return; } if (t.st === 0) return;   // (another's, on a client: where its record says)
+  const h = t.by; if (!h || !h.alive || h.dead || !ED.heroes.includes(h) || h.HNA_l !== t) { if (h && h.HNA_l === t) h.HNA_l = null; t.st = 0; t.z = 0; HNA_free(t); return; }
+  t.x = h.x; t.y = h.y; t.z = h.z || 0; t.grab = Math.max(0, t.grab - dt); if (t.what === 'torch' && (h.z || 0) < 2 && MOV_deep(L0, h.x, h.y)) { if (ED.net !== 'client') HNA_out(t); return; }   // (a brand is out in the water)
+  t.up = approach(t.up, h.idleT > HNA_L.still ? 1 : 0, dt * (h.idleT > HNA_L.still ? 3 : 6)); if (t.cock >= 0) HNA_cocked(h, t, dt); if (t.st === 1 && t.grab <= 0) HNA_kindles(h, t, dt);
+}
+/** he has drawn it back: it goes where he aims as he lets go; a short press sets it down. (Another player's hero: his own copy says which it was: NET_DID, HNA_let) */
+function HNA_cocked(h, t, dt) {
+  t.cock += dt; if (ED.net === 'client' && h !== netOwn()) return; if (useDown(h) || (ED.net === 'host' && h.net && !h.bot && (t.late = (t.late || 0) + dt) < .5)) { if (useDown(h)) t.late = 0; return; }
+  const at = t.cock > HNA_L.tap ? MOV_aim(h) : null; if (ED.net === 'client') netDid('HNA_let', h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [0]); if (ED.net) netAs(null, () => HNA_lets(h, t, at)); else HNA_lets(h, t, at); t.NET_own = game.time + 1;
+}
+/** what its flame touches as he goes: a cold lantern catches, a keg's fuse, a web, and any thing with a kindle(h) of its own (a dead camp's fire); a brand burns foes too */
+function HNA_kindles(h, t, dt) {
+  if ((t.touch = (t.touch || 0) - dt) > 0) return; t.touch = .1; const f = HNA_flameAt(t), L0 = ED.L, hot = t.what === 'torch';
+  for (const q of L0.things) {
+    if (q === t || q.dead || (q.kind !== 'MKB_lantern' && q.kind !== 'keg' && !q.kindle)) continue; const d = Math.min(Math.hypot(q.x - f[0], q.y - f[1]), Math.hypot(q.x - h.x, q.y - h.y) - h.r + 4), post = q.kind === 'MKB_lantern'; if (d > HNA_L.touch * (post ? 2 : 1) + (q.r || 4)) continue;
+    if (post) { if (HNA_bare(q)) continue; if (q.fuel < .5 && ED.net !== 'client') HNA_seen(h, () => HNA_catches(q)); else if (q.fuel > .5) t.fuel = Math.min(1, t.fuel + .12); }
+    else if (ED.net !== 'client') { if (q.kindle) q.kindle(h); else if (hot && q.fuse < 0 && !q.heldBy) { q.fuse = 1.1; q.src = h; sfxAt('charge', q, { vol: .3, pitch: 2.5 }); P.sparks(q.x, q.y, 16, 6, null, { color: '#ffd36a', hot: '#ffffff' }); } }
+  }
+  if (!hot || ED.net === 'client') return; BST_ignite(f[0], f[1], h); BST_ignite(h.x, h.y, h);
+  eachEnemy('hero', f[0], f[1], 7, m => { if ((m.HNA_sg || 0) > game.time) return; m.HNA_sg = game.time + .7; dealDamage(m, heroHit(h, TUNE.lightHit * .14, { el: 'fire', tags: ['fire'], extra: { statusChance: 1, noNumber: true } })); });
+}
+/** a blow of his with a brand in his other hand sets whom it strikes alight */
+BUS.on('hit', e => { const h = e.src, t = h && h.HNA_l; if (!t || t.what !== 'torch' || !e.tgt || !e.tgt.alive || e.tgt.team !== 'foe' || !e.hit || !(e.hit.tags || []).includes('melee') || (e.tgt.HNA_sg || 0) > game.time) return; e.tgt.HNA_sg = game.time + .5; applyStatus(e.tgt, 'burn', (e.dmg || e.hit.amount || 1) * .5, h); P.fire(e.tgt.x, e.tgt.y, (e.tgt.head || 20) * .5, 3, { size: 2.2, speed: 14 }); }, 'global');
+BUS.on('hurt', e => { const h = e.tgt; if (ED.net !== 'client' && h && h.HNA_l && e.dmg > h.maxHp * HNA_L.heavy) HNA_knocked(h, e.hit && e.hit.ang !== undefined ? e.hit.ang : h.facing + Math.PI); }, 'global');
+/** a cold lantern has caught from his (a maker) */
+let HNA_catches = q => { MKB_flare(q, true); };
+/** a step of its flight: a wall, a foe it is thrown at, the floor, water, the dark under the floor */
+function HNA_flies(t, dt) {
+  const f = t.fl, L0 = ED.L; if (!f) { t.st = 0; t.z = 0; return; } f.t += dt; const u = Math.min(1, f.t / f.T), x = lerp(f.x0, f.x1, u), y = lerp(f.y0, f.y1, u), z = lerp(f.z0, f.home ? t.hz : 0, u) + 4 * f.arc * u * (1 - u); let at = null;
+  if (!f.home) { if (L0.map.heightAt(x, y) > z + 2) at = [f.lx, f.ly]; else if (f.hard && Math.hypot(x - f.x0, y - f.y0) > 14 && ED.foes.some(m => m.alive && !m.untargetable && !(m.spawnT > 0) && !(m.act && m.act.noHit) && Math.hypot(m.x - x, m.y - y) < (m.r || 5) + 4 && z < (m.z || 0) + (m.head || 20) * (m.scale || 1))) at = [x, y]; }
+  t.x = x; t.y = y; t.z = z; f.lx = x; f.ly = y; if (!at && u < 1) return; if (at) [t.x, t.y] = at; const h = f.by; t.fl = null; t.z = 0;
+  if (f.home) { HNA_home(t, t.fuel); return; }
+  if (MOV_pit(L0, t.x, t.y)) { HNA_seen(h, () => HNA_sinks(t.x, t.y, h)); HNA_gone(t); return; } if (MOV_deep(L0, t.x, t.y)) { P.ring(t.x, t.y, 2, 14, '#8fd8ff', .4); sfxAt('hnd_body_water', t, { vol: .5, pitch: 1.5 }); HNA_out(t); return; }
+  if (f.hard) HNA_breaks(t, h); else { t.st = 0; sfxAt(t.what === 'lantern' ? 'clang' : 'hnd_body_wood', t, { vol: .25, pitch: 1.5 }); P.dust(t.x, t.y, 0, 3, { speed: 14 }); }
+}
+/** it is gone: its place has another after a while */
+function HNA_gone(t) { HNA_free(t); t.st = 4; t.fuel = 0; t.fl = null; t.back = HNA_K(t).back; t.mapColor = null; }
+/** burnt down, or out in the water: a wisp of smoke */
+function HNA_out(t) { const f = HNA_flameAt(t); P.smoke(f[0], f[1], f[2], 4, { size: 2.5, color: '#4a4448', dark: '#2a2428', light: '#6a6468' }); sfxAt(MKB_SND.gutter, t, {}); HNA_gone(t); }
+/** back in its place, with so much left in it */
+function HNA_home(t, fuel) { HNA_free(t); t.st = 3; t.fl = null; t.fuel = 0; t.x = t.home.x; t.y = t.home.y; t.z = t.hz; t.mapColor = null; if (t.what === 'lantern' && fuel > 0) { t.home.fuel = fuel; t.home.flare = .6; t.home.swv += 5; sfxAt('clang', t, { vol: .3, pitch: 1.4 }); } }
+/** is it bare, the post its lantern was taken from */
+const HNA_bare = p => !!p.HNA_l && p.HNA_l.st !== 3;
+/** thrown, it breaks: a pool of fire and light, whose it is */
+function HNA_breaks(t, h) {
+  const K = HNA_K(t), x = t.x, y = t.y, who = h || ED.hero; HNA_gone(t); HNA_seen(who, () => HNA_shatters(x, y, K.pool, K.last, t.what, who)); if (ED.net === 'client' || !who) return;
+  if (t.what === 'lantern') handsEvent('broke', { what: 'bottle', of: 'glass', by: who, thing: t, x, y }); for (const q of ED.L.things) if (q.kind === 'MKB_lantern' && !q.dead && !HNA_bare(q) && q.fuel < .5 && Math.hypot(q.x - x, q.y - y) < K.pool + 8) HNA_seen(who, () => HNA_catches(q));
+  hitCircle('hero', x, y, K.pool * .85, u => heroHit(who, TUNE.lightHit * K.hit, { el: 'fire', tags: ['aoe', 'fire'], kb: 90, extra: { up: 50, ang: Math.atan2(u.y - y, u.x - x), statusChance: 1 } })); for (let i = 0; i < 9; i++) { const a = i * .7, d = i ? K.pool * .6 : 0; BST_ignite(x + Math.cos(a) * d, y + Math.sin(a) * d, who); }
+  FX.area({ team: 'hero', src: who, x, y, r: K.pool, dur: K.last, tick: .4, el: 'fire', light: false, hit: heroHit(who, TUNE.lightHit * .22 * K.hit, { el: 'fire', tags: ['aoe', 'dot'] }) });
+}
+/** the breaking of it, and the light its fire gives for as long as it burns: as wide as the lantern's own was (a maker) */
+let HNA_shatters = (x, y, R0, last, what, by) => {
+  if (HNA_mine(by)) return; if (what === 'lantern') { sfxAt('hnd_burst_glass', { x, y }, {}); P.bits(x, y, 5, 12, ['#ffe0a0', '#c8a060', '#6a5a4a']); } sfxAt('hnd_fire', { x, y }, { pitch: .9 }); shake(what === 'lantern' ? 2.5 : 1.5); game.freeze(.03); P.fire(x, y, 4, what === 'lantern' ? 16 : 10, { size: 3, speed: 46 }); P.ring(x, y, 4, R0 + 12, '#ffd070', .35); P.sparks(x, y, 6, 12, null, { color: '#ffb050', hot: '#fff4c0' });
+  const big = what === 'lantern' ? 142 : 100, ph = x + y; FX.visual(last, (r, u, f) => { const k = clamp((1 - u) * 3, 0, 1) * (1 + .5 * clamp(1 - f.t / .25, 0, 1)); L.add(x, y, 14, big * (.75 + .25 * k), 1.35 * k * flicker(game.time * 1.3 + ph), { color: '#ff9a4a', shadow: true }); if (r.visible(x, y, 0, 40, 40, 40)) HNA_tongues(r, x, y, R0 * .8, k, f.t, ph); });
+};
+/** gone over the edge: its light sinks into the dark (a maker) */
+let HNA_sinks = (x, y, by) => { if (HNA_mine(by)) return; sfxAt('hnd_whoosh', { x, y }, { vol: .5, pitch: .7 }); FX.visual(1, (r, u) => { L.add(x, y, 2, 70 * (1 - u) + 10, .8 * (1 - u) * (1 - u), { color: '#ff9a4a' }); r.queue(x, y, 0, g => { const [X, Y] = r.w(x, y, -90 * u * u); px.glow(g, 1); px.blend(g, 1 - u, 'normal', () => px.disc(g, X, Y, Math.max(1, 2.4 * (1 - u) * (r.view.zoom || 1)), '#ffb050')); }, { emissive: true, bias: -4 }); }); };
+/** flames standing all over a pool of fire */
+function HNA_tongues(r, x, y, R0, k, t, ph) {
+  for (let i = 0; i < 11; i++) { const a = i * 2.4 + ph, d = R0 * Math.sqrt((i + .5) / 11), px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d, h = k * (6 + 4 * Math.sin(t * 11 + i * 2.1) + 3 * Math.sin(t * 17 + i)) * (1.15 - .5 * d / R0); if (h > 1) r.queue(px0, py0, 0, g => { const s = r.view.scale; HNA_flame(g, ...r.w(px0, py0, .5), h * s, 2.1 * s, t * 7 + i); }, { emissive: true, bias: .1 }); }
+}
+/** a flame on the screen: its foot at (x, y), h high, w wide */
+function HNA_flame(g, x, y, h, w, t, C = ['#ff7a2a', '#ffd36a', '#fff4c0']) { const s = Math.sin(t) * w * .5; px.glow(g, 1); px.poly(g, [[x - w, y], [x + s, y - h], [x + w, y]], C[0]); px.poly(g, [[x - w * .55, y], [x + s * .6, y - h * .66], [x + w * .55, y]], C[1]); px.poly(g, [[x - w * .25, y], [x + s * .3, y - h * .36], [x + w * .25, y]], C[2]); }
+
+/* ---- how it looks: at home, on the floor, in the air, in a hand that is no Humanoid's (his own the engine draws: section 30) ---- */
+/** a lantern hanging from the point (x, y) of the screen, k: units to pixels, turned by tl (r: with its halo; null: none, inside a figure) */
+function HNA_lampDraw(g, r, x, y, k, lit, t, tl = 0) {
+  const I = MKB_DK.iron, F = MKB_DK.flame, c = Math.cos(tl), s = Math.sin(tl), Q = (a, b) => [x + (a * c - b * s) * k, y + (a * s + b * c) * k];
+  if (lit) px.glow(g, 1); px.line(g, x, y, ...Q(0, 1), I.lt); px.poly(g, [Q(-3.2, 3), Q(3.2, 3), Q(1.7, .8), Q(-1.7, .8)], I.sh); px.line(g, ...Q(-1.6, 1), ...Q(1.6, 1), I.lt); px.poly(g, [Q(-2.7, 3), Q(2.7, 3), Q(2.7, 9.4), Q(-2.7, 9.4)], lit ? F.base : '#23202e');
+  if (lit) { const q = 3 + Math.sin(t * 13) * .7; px.poly(g, [Q(-1.9, 3.6), Q(1.9, 3.6), Q(1.9, 8.8), Q(-1.9, 8.8)], F.lt); px.poly(g, [Q(-1.3, 8.4), Q(Math.sin(t * 9) * .5, 7.4 - q), Q(1.3, 8.4)], '#ff8a2a'); px.poly(g, [Q(-.6, 8.5), Q(Math.sin(t * 9) * .3, 8.2 - q * .7), Q(.6, 8.5)], '#fff4c0'); if (r) r.glowDisc(g, ...Q(0, 6), 7 * k, '#ffb050', .3); }
+  for (const b of [-2.7, 2.7]) px.line(g, ...Q(b, 3), ...Q(b, 9.4), I.deep); px.poly(g, [Q(-3.2, 9.4), Q(3.2, 9.4), Q(2, 11), Q(-2, 11)], I.sh);
+}
+/** the post's own lantern, as he has it in his hand (the engine's is half as big) */
+E.Humanoid.off('postlamp', { kind: 'light', length: 9, flame: 6, hangs: true, color: '#5c5062', rest: { hand: [.52, .46, -.16], swing: .15, run: { hand: [.46, .56, -.06] } }, back: { at: [.3, 1.05, -.1] },
+  draw(w) { const a = w.on(0), b = w.on(6), tl = Math.atan2(a[0] - b[0], Math.max(.1, b[1] - a[1])); w.push((a[2] + b[2]) / 2 + .4, () => { HNA_lampDraw(w.g, null, a[0], a[1], w.u * .92, w.flame !== false, w.rig.t, clamp(tl, -.9, .9)); px.glow(w.g, 0); }); } });
+/** a brand from its butt a to its burning end b (points of the screen), k: units to pixels */
+function HNA_brandDraw(g, a, b, k, lit, t) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = [lerp(a[0], b[0], .72), lerp(a[1], b[1], .72)], w = Math.max(1, Math.round(1.3 * k)); px.line(g, a[0], a[1], b[0], b[1], '#3a2416', w + 1); px.line(g, a[0], a[1], q[0], q[1], '#8a5a32', w); px.line(g, q[0], q[1], b[0], b[1], lit ? '#ff9a3a' : '#2a1c14', w + 1); if (lit) { px.glow(g, 1); HNA_flame(g, b[0], b[1] + k * .8, 7.5 * k, 2 * k, t * 9); px.glow(g, 0); } }
+function HNA_lightDraw(t, r) {
+  if (t.st === 4) return; if (t.st === 3) { if (t.what === 'torch' && !MOV.off) HNA_handlesDraw(t, r); return; }
+  const h = t.by, f = HNA_flameAt(t), [R0, i0] = HNA_reach(t), fl = flicker(game.time * 1.1 + t.ph) * (t.fuel < .12 && Math.sin(game.time * 31 + t.ph) > .2 ? .45 : 1), zm = r.view.zoom || 1, T = game.time; L.add(f[0], f[1], f[2] + 2, R0, i0 * fl, { color: HNA_K(t).color, shadow: true });
+  if (t.st === 1) {
+    if (t.cock > HNA_L.tap && !(h.net && ED.net === 'client') && !UI_bare()) { const [x, y] = HNA_landAt(h, MOV_aim(h)); r.decal(() => { r.groundRing(x, y, HNA_K(t).pool, '#ffb050', .7); r.groundRing(x, y, 3, '#fff0c0', .9); for (let n = 1; n < 8; n++) r.groundDisc(lerp(h.x, x, n / 8), lerp(h.y, y, n / 8), .9, '#ffd070', .5); }, { emissive: .7 }); }
+    if (HNA_man(h)) { if (t.grab > 0 && t.what === 'lantern') r.queue(f[0], f[1], f[2], g => HNA_lampDraw(g, r, ...r.w(f[0], f[1], f[2] + 5), zm * 1.2, true, T), { emissive: true, bias: .5 }); return; }
+    const q = h.rig.hand('L'); if (t.what === 'lantern') r.queue(q[0], q[1], q[2], g => HNA_lampDraw(g, r, ...r.w(q[0], q[1], q[2]), zm, true, T, Math.sin(h.rig.phase || 0) * .2), { emissive: true, bias: .8 }); else r.queue(q[0], q[1], q[2], g => HNA_brandDraw(g, r.w(q[0], q[1], q[2] - 2), r.w(q[0], q[1], q[2] + 6), zm, true, T), { emissive: true, bias: .8 }); return;
+  }
+  if (!r.visible(t.x, t.y, t.z, 30, 60, 30)) return; const tall = MOV_tall(r.view); r.shadow(t.x, t.y, 3.4, .45);
+  if (t.what === 'lantern') r.queue(t.x, t.y, t.z, g => { const [x, y] = r.w(t.x, t.y, t.z * tall), spin = t.fl ? Math.sin(t.fl.t * 14) * (t.fl.hard ? .9 : .3) : 0; HNA_lampDraw(g, r, x, y - 11 * zm, zm, true, T + t.ph, spin); }, { emissive: true, bias: .1 });
+  else r.queue(t.x, t.y, t.z, g => { const a = t.fl && t.fl.hard ? t.fl.t * 22 : .5, c = Math.cos(a) * 5, s = Math.sin(a) * 5; if (t.fl) { const [x, y] = r.w(t.x, t.y, t.z * tall + 3); HNA_brandDraw(g, [x - c * zm, y + s * zm], [x + c * zm, y - s * zm], zm, true, T); } else HNA_brandDraw(g, r.w(t.x - 3.5, t.y - 3.5, .5), r.w(t.x + 2.5, t.y + 2.5, 1), zm, true, T + t.ph); }, { emissive: true, bias: .1 });
+}
+/** the brands in a fire: their butts lean out of the bowl toward whoever looks, one always, a second while it can be taken; a spark runs along that one now and then */
+function HNA_handlesDraw(t, r) {
+  const b = t.home; if (!r.visible(b.x, b.y, 0, 20, 40, 20)) return; const v = r.view, a0 = Math.atan2(v.fy, v.fx), zm = v.zoom || 1, z = t.hz, tall = MOV_tall(v), T = game.time + t.ph, near = nearestHero(b.x, b.y), k = near && Math.hypot(near.x - b.x, near.y - b.y) < 70 ? 1 : 0;
+  r.queue(b.x, b.y, z, g => { for (const da of [-.75, .85]) { const a = a0 + da, p = r.w(b.x + Math.cos(a) * 2.5, b.y + Math.sin(a) * 2.5, z), q = r.w(b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, z + 5.5 * tall); px.line(g, p[0], p[1], q[0], q[1], '#2a1a10', Math.max(3, Math.round(3 * zm))); px.line(g, p[0], p[1], q[0], q[1], '#a8743e', Math.max(1, Math.round(1.4 * zm))); px.line(g, lerp(p[0], q[0], .7), lerp(p[1], q[1], .7), q[0], q[1], '#d8b078', Math.max(1, Math.round(1.4 * zm))); } }, { bias: .3 });
+  const c = (T / 1.7) % 1; if (k && c < .3) r.queue(b.x, b.y, z + 6, g => { const a = a0 - .75, u = c / .3, q = r.w(b.x + Math.cos(a) * lerp(3, 9, u), b.y + Math.sin(a) * lerp(3, 9, u), z + 5.5 * tall * u + 1), n = Math.round((u > .75 ? 3 : 1) * zm); px.glow(g, 1); px.line(g, q[0] - n, q[1], q[0] + n, q[1], '#fff4c0'); px.line(g, q[0], q[1] - n, q[0], q[1] + n, '#fff4c0'); }, { emissive: true, bias: .5 });
+}
+
+/* ---- his left arm, and the other bodies' ---- */
+/** hnaLamp, what his arm does with it: to 1 held up, 1 to 2 drawn back, 2 to 3 thrown. The words of his state (20-hero.js), and what the engine has him hold */
+function HNA_lampRig(h, s) {
+  const t = h.HNA_l; if (!t || t.st !== 1) { if (h.HNA_go > 0) s.hnaLamp = 2 + clamp(1 - h.HNA_go / HNA_L.go, .001, .999); return; }
+  if (t.grab > 0) { if (!s.handL && !s.attack) Object.assign(s, E.contact('handL', HNA_homeAt(t))); return; }
+  s.hnaLamp = t.cock >= 0 ? 1 + clamp(t.cock / HNA_L.tap, 0, 1) : Math.max(.001, E.ease.inOut(t.up)); if (heroLeftShare(h, 'flask') < .4) s.off = HNA_K(t).off;
+}
+def('leftArm', 'light', { rank: 30, rate: [14, 7], state: HNA_lampRig, want: (h, s) => { const x = +s.hnaLamp || 0; return s.swim || s.hang || s.hold || s.swing || h.dodgeT > 0 ? null : x > 2 ? 1 - Math.pow(x - 2, 4) : x > 1 ? 1 : x > .02 ? x : 0; },
+  pose(h, s, J, o) {
+    const x = +s.hnaLamp || 0, S = J.shL, k = o.size || 1, at = (a, b, c) => [S[0] + a * k, S[1] - b * k, S[2] + c * k]; if (x <= 1) return [at(6.2, 2.4, s.off === 'torch' ? 4.5 : 7.2), [-.2, -1, -.6]];
+    const back = at(-6.4, 5.4, 2.6), high = at(.5, 4, 8.4), out = at(9, -1.5, 1.5), u = clamp(x - 2, 0, 1); return [x <= 2 ? back : u < .3 ? E.V3.lerp(back, high, u / .3) : E.V3.lerp(high, out, E.ease.outQuad(Math.min(1, (u - .3) / .35))), x <= 2 ? [-.6, -1, .3] : [-.3, -1, -.1]];
+  } });
+{
+  const keys = (rest, high, back, over, out) => x => ({ L: x <= 1 ? rest.map((v, i) => lerp(v, high[i], x)) : x <= 2 ? high.map((v, i) => lerp(v, back[i], E.ease.outQuad(x - 1))) : x < 2.3 ? back.map((v, i) => lerp(v, over[i], (x - 2) / .3)) : over.map((v, i) => lerp(v, out[i], Math.min(1, (x - 2.3) / .35))) });
+  def('moves', 'light_up', { word: 'hnaLamp', state: { hnaLamp: .9 }, vs: { hnaLamp: .001 }, secs: .4, rate: [16, 8], rank: 2, gives: 'hand', much: () => 1, like: () => ({}), codex: keys([7, 7.5, 24], [7.5, 7, 34], [-6, 9, 33], [2, 8, 40], [12, 3, 27]), dan: keys([7, 6.5, 19, -10, 30], [8, 6, 27, 10, 25], [-5, 8, 27, 40, 60], [2, 7, 33, 10, 30], [11, 3, 20, -30, 10]) });
+}
+
+/* ---- where they are to be had ---- */
+/** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use */
+const HNA_lightUse = t => ({ thing: t, sight: false, fight: true, get rank() { return t.st === 1 ? -1 : 0; },
+  near(h, more) { if (t.st === 1) return t.by === h && t.grab <= 0 ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more ? Math.max(0, d) : null; },
+  can: h => (t.st === 1 ? t.by === h && t.cock < 0 : HNA_isLit(t) && !h.HNA_l && !(h.act && !h.act.free && h.act.holds)),
+  text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st === 1 ? 'light.verb.throw' : 'light.verb.take'),
+  press(h) { if (t.st !== 1) return HNA_takes(h, t); t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
+def('placers', 'lanterns', { place(L0) { for (const p of L0.things.filter(q => q.kind === 'MKB_lantern' && !q.dead)) { const t = addThing(L0, HNA_light('lantern', p, 17)); p.HNA_l = t; addUse(L0, HNA_lightUse(t)); } } });
+def('placers', 'brands', { proving: true, place(L0) { for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
+BUS.on('step', e => { for (const h of ED.heroes) { if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
+BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
+
+/* ---------- 3. THE GUST RIDDEN ---------- */
+/** gust: how strong it has to blow; along: how far off its way he may roll (the cosine); high: over their heads; up, down: how long he rises and comes down (s); fast: how fast it carries him; far: at the most; room: at the least; land: how wide he comes down; let: how far he still goes once the stick is let go */
+const HNA_R = { gust: .5, along: .64, high: 27, up: .17, down: .17, fast: 262, far: 236, room: 54, land: 36, let: 24 };
+/** the lane of wind hero h stands in: { ln, u: how far down it, o: how far off its middle, a: its way }, or null */
+function HNA_laneOf(h) {
+  const L0 = ED.L, G = L0 && L0.mkaWind; if (!G) return null; const cx = Math.floor(h.x / 16), cy = Math.floor(h.y / 16), l = cx < 0 || cy < 0 || cx >= L0.w || cy >= L0.h ? 0 : G.lane[cy * L0.w + cx], ln = l ? L0.mkaLanes[l - 1] : null;
+  return ln && { ln, u: (h.x - ln.x) * ln.dir[0] + (h.y - ln.y) * ln.dir[1], o: (h.x - ln.x) * ln.ax + (h.y - ln.y) * ln.ay, a: Math.atan2(ln.dir[1], ln.dir[0]) };
+}
+/** could he come down at (x, y): floor, and nothing solid on it */
+const HNA_floor = (x, y) => botWalkable(ED.L, x, y) && !MOV_solidAt(ED.L, x, y, 5);
+/** may hero h ride the gust, and where to: his roll goes the way a gives, the stick held (push). [the way he goes, x, y: where he comes down at the furthest], or null. It changes nothing and draws no number */
+function HNA_gale(h, a, push) {
+  if (!push || MOV.off || PTY.vs || !HND_plays(h) || h.HNA_noRide) return null; const w = HNA_laneOf(h); if (!w || w.ln.gust < HNA_R.gust || Math.cos(a - w.a) < HNA_R.along) return null;
+  const { ln, u } = w, o = clamp(w.o, -11, 11); for (let d = Math.min(HNA_R.far, ln.len - u - 9); d >= HNA_R.room; d -= 6) { const x = ln.x + ln.dir[0] * (u + d) + ln.ax * o, y = ln.y + ln.dir[1] * (u + d) + ln.ay * o; if (HNA_floor(x, y)) return [Math.round(w.a * 1000) / 1000, Math.round(x), Math.round(y)]; }
+  return null;
+}
+/** he rides it there, as long as the stick is held that way: over their heads, and down among them (an attack pressed brings him down at once) */
+function HNA_ride(h, [a, x1, y1]) {
+  const K = HNA_R, x0 = h.x, y0 = h.y, D = Math.max(1, Math.hypot(x1 - x0, y1 - y0)), dx = (x1 - x0) / D, dy = (y1 - y0) / D, L0 = ED.L; let went = 0, end = D, shut = false, down = 0; h.dodgeT = 0; MOV.applied = true;
+  const act = startAction(h, { name: 'HNA_ride' /* not words */, cancel: false, collide: false, placed: true, noDown: true, quiet: true, moveK: 0, face: a, z: 0, dodges: .3, through: true, rig: { hnaRide: .001 },
+    update(dt) {
+      this.t += dt; HNA_still(h); if (ED.L !== L0) return false;
+      if (down > 0) { down += dt; this.rig = { pose: 'crouch' /* not words */, expr: 'angry' }; this.free = this.cancel = true; return down < .2; }
+      h.inv = Math.max(h.inv, .12); const st = MOV_stick(h), on = st[0] * dx + st[1] * dy > .35 && !h.slotQ;
+      if (!shut && this.t > K.up && !on) { shut = true; for (let d = went + K.let; d < end; d += 5) if (HNA_floor(x0 + dx * d, y0 + dy * d)) { end = d; break; } }
+      went = Math.min(end, went + K.fast * Math.min(1, .45 + this.t * 5) * dt); h.x = x0 + dx * went; h.y = y0 + dy * went; const up = Math.min(1, this.t / K.up), left = clamp((end - went) / (K.fast * K.down), 0, 1);
+      this.z = K.high * E.ease.outQuad(up) * (1 - (1 - left) * (1 - left)); this.rig = { hnaRide: Math.max(.001, this.t % 100) }; if (Math.random() < dt * 40) P.dust(h.x - dx * 8 + (Math.random() - .5) * 14, h.y - dy * 8 + (Math.random() - .5) * 14, this.z * Math.random(), 1, { speed: 8, vx: dx * 90, vy: dy * 90, color: '#dfeaf4' });
+      if (went < end) return true; this.z = 0; down = .001; this.dodges = 0; h.vx = dx * 60; h.vy = dy * 60; HNA_landsRide(h, a); return true;
+    } });
+  sfxAt('hnd_whoosh', h, { pitch: .75 }); sfxAt('hnd_breath_in', h, { pitch: 1.3, vol: .6 }); P.dust(h.x, h.y, 0, 10, { speed: 50, color: '#dfeaf4' }); P.ring(h.x, h.y, 3, 22, '#e8f4ff', .3); return act;
+}
+function HNA_landsRide(h, a) {
+  handsEvent('landed', { h, k: .8 }); HNA_seen(h, () => HNA_touches(h.x, h.y, a, h)); if (ED.net === 'client') return;
+  hitCircle('hero', h.x, h.y, HNA_R.land, u => heroHit(h, TUNE.galeHit, { tags: ['aoe', 'wind'], kb: 190, extra: { up: u.boss ? 0 : 110, stun: .4, ang: Math.atan2(u.y - h.y + Math.sin(a) * 14, u.x - h.x + Math.cos(a) * 14) } }));
+}
+/** he comes down out of the wind, and it bursts out from under him (a maker) */
+let HNA_touches = (x, y, a, by) => { if (HNA_mine(by)) return; sfxAt('hnd_body_stone', { x, y }, { pitch: .8 }); sfxAt('hnd_whoosh', { x, y }, { pitch: .6 }); shake(4); game.freeze(.05); P.ring(x, y, 4, HNA_R.land + 8, '#e8f4ff', .35); P.ring(x, y, 3, HNA_R.land - 8, '#ffffff', .25); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU; P.dust(x + Math.cos(b) * 7, y + Math.sin(b) * 7, 0, 1, { speed: 4, vx: Math.cos(b) * 110 + Math.cos(a) * 40, vy: Math.sin(b) * 110 + Math.sin(a) * 40, color: '#dfeaf4' }); } };
+/** flat on the wind, his arms out and his legs trailing (hnaRide: the seconds of it) */
+E.gesture('hnaRide', { word: v => ({ beat: 'glide', u: +v % 1, all: 1 }), rank: 'move', legs: true, fade: .1, out: .1, beats: [['open', .1], ['glide', 1]], poses: {
+  open: { hips: [.1, 0, .05], footL: [-.55, .12, .5], kneeL: [.2, -.2, -1], footR: [-.7, .14, .62], kneeR: [.2, .2, -1], bend: [.95, 0, 0], handL: [.06, .98, .3], handR: [.06, .98, .24], blade: [-.7, .7, .1], head: [0, -.75], face: 'shout', ease: 'outQuad' }, glide: 'open' },
+  sway: { glide: { times: 2, bend: [.05, .08, 0], hips: [0, .02, .03], handL: [0, 0, .06], handR: [0, 0, .06] } } });
+def('moves', 'gust_ride', { word: 'hnaRide', state: { hnaRide: .5, z: 20 }, vs: { z: 20 }, secs: .4, rate: [12, 10], rank: 5, gives: 'all', much: () => 1, like: { air: true, flail: true },
+  codex: (x, t) => ({ z: 19 + .8 * Math.sin(t * 9), at: [2, 0], tilt: [1.05, .1 * Math.sin(t * 6)], shut: -.45, wide: 1.5, L: [2, 15 + Math.sin(t * 9), 22], R: [2, 15 - Math.sin(t * 9), 22], quill: [-.8, .5, .1], palm: [.2, 0, .98], nod: -.5, halo: [6, 9, .4], leaves: [9 + 2 * Math.sin(t * 11), 8, 4], quick: 3 }),
+  dan: (x, t) => ({ z: 14, at: [1, 0], tilt: [1.15, .1 * Math.sin(t * 6)], L: [3, 13 + Math.sin(t * 8), 18, 10, 85], R: [3, 13 - Math.sin(t * 8), 18, 10, 85], footL: [-9, 4, 12], footR: [-11, 4, 10], nod: -.5, jaw: .8, tail: [10, 0, 1.4 * Math.sin(t * 7)] }) });
+/** the cape in the wind: a sail while he rides it; and as a gust blows through where he stands it lifts and points the way: what a roll that way would do */
+const HNA_SAIL = new WeakMap();   // (a figure -> its cape as it was)
+function HNA_capes(dt) {
+  for (const h of ED.heroes) {
+    const g = h.rig; if (!HNA_man(h) || !g.o.cape || !g.capeL) continue; const rides = !!(h.rigState && h.rigState.hnaRide) && (h.z || 0) > 2, was = HNA_SAIL.get(g);
+    if (rides && !was) { HNA_SAIL.set(g, g.o.cape); g.o.cape = Object.assign({}, g.o.cape, { width: 15, seg: 3.1 }); } else if (!rides && was) { g.o.cape = was; HNA_SAIL.delete(g); }
+    if (rides) { const J = g.J, c = Math.cos(g.facing), n = Math.sin(g.facing), z = g.o.size; for (const [ch, s] of [[g.capeL, -1], [g.capeR, 1]]) { const H = s < 0 ? J.handL : J.handR, S = s < 0 ? J.shL : J.shR; for (let i = 1; i < ch.length; i++) { const q = ch[i], u = i / (ch.length - 1), p = [S[0] + (H[0] - S[0]) * u * .8 - 7 * u, S[1] + (H[1] - S[1]) * u * .85, S[2] + (H[2] - S[2]) * u + (.9 * Math.sin(game.time * 17 + i * 1.4 + s) + 1.5) * u]; HNA_pull(q, g.x + (p[0] * c - p[1] * n) * z, g.y + (p[0] * n + p[1] * c) * z, g.z + p[2] * z, .8); } } continue; }
+    if (MOV.off || h.act || h.dodgeT > 0 || (h.z || 0) > 2) continue; const w = HNA_laneOf(h); if (!w || w.ln.gust < HNA_R.gust) continue; const k = clamp((w.ln.gust - HNA_R.gust) * 2.4, 0, 1) * .5, d = w.ln.dir;
+    for (const ch of [g.capeL, g.capeR]) for (let i = 1; i < ch.length; i++) HNA_pull(ch[i], ch[0].x + d[0] * i * 2.4, ch[0].y + d[1] * i * 2.4, ch[0].z - i * .35 + Math.sin(game.time * 15 + i * 1.2) * i * .28, k);
+  }
+}
+/** a point of the cloth drawn toward (x, y, z) */
+function HNA_pull(q, x, y, z, k) { q.x += (x - q.x) * k; q.y += (y - q.y) * k; q.z += (z - q.z) * k; q.px = q.x; q.py = q.y; q.pz = q.z; }
+BUS.on('step', e => { if (ED.L && (ED.L.mkaLanes || ED.heroes.some(h => HNA_SAIL.has(h.rig)))) HNA_capes(e.dt); }, 'global');
+/** what a roll down the wind becomes: a row of the dodges' own table where the game has one (24b-step-and-blade.js); else the roll itself, as it begins */
+if (REG.dodges) def('dodges', 'gale', { rank: 35, may: (h, [, x, y]) => Math.hypot(x - h.x, y - h.y) < HNA_R.far + 60 && HNA_floor(x, y), plan: HNA_gale, go: HNA_ride });
+else BUS.on('dodge', ({ h }) => { if (h.net && !h.bot) return; const st = MOV_stick(h), p = HNA_gale(h, h.dodgeDir, Math.hypot(st[0], st[1]) > .1); if (!p) return; if (ED.net === 'client') netDid('HNA_ride', h, p[0], p); netAs(ED.net ? h : null, () => HNA_ride(h, p)); }, 'global');
+
+/* ---------- 4. THE SLUICE ---------- */
+/** least: a canal of so many cells has a wheel; rim, high, stand: the wheel's reach from its hub, how high that is, how far before it he stands (the engine's word winch, by: 'wheel', has these: section 34); rounds: how often it goes round; wave: how fast the water comes back (u/s);
+ *  sink: how long it takes to run out (s); kick: the blow at the pawl, and when it lands */
+const HNA_S = { least: 8, rim: 7, high: 15, stand: 7.6, rounds: 1.4, wave: 250, sink: 1.1, kick: [.34, .12] };
+/** the canals of a drowned level, each a list of cells (what lies in one line across a ford is one) */
+function HNA_canals(L0) {
+  const S = L0.MKB_fl, W = L0.w, left = new Set(S ? S.deep : []), out = [];
+  for (const s of [...left]) { if (!left.has(s)) continue; const q = [s]; left.delete(s); for (let k = 0; k < q.length; k++) { const c = q[k], x = c % W; for (let d = 1; d < 4; d++) for (const j of [x >= d ? c - d : -1, x < W - d ? c + d : -1, c - W * d, c + W * d]) if (left.has(j)) { left.delete(j); q.push(j); } } if (q.length >= HNA_S.least) out.push(q); }
+  return out;
+}
+/** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there, as near the canal's middle as may be, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the water is:
+ *  [x, y, the way its front looks, x, y: where its gate goes into the canal, the way that looks], or null */
+function HNA_wheelAt(L0, cells) {
+  const W = L0.w, m = L0.map, mid = i => [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16], set = new Set(cells); let mx = 0, my = 0, best = null, bs = 1e9; for (const i of cells) { const [x, y] = mid(i); mx += x / cells.length; my += y / cells.length; }
+  const free = (cx, cy) => { const tg = m.floorTags[cy * W + cx]; return cx > 0 && cy > 0 && cx < W - 1 && cy < L0.h - 1 && m.cell(cx, cy) === 0 && !m.blocked[cy * W + cx] && (!tg || tg === 'water') && !(L0.mkaWind && L0.mkaWind.lane[cy * W + cx]); };
+  for (const i of cells) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // (dx, dy: from the water to the bank)
+    const cx = i % W + dx, cy = ((i / W) | 0) + dy, face = dx + dy > 0, [fx, fy] = face ? [dx, dy] : [Math.abs(dy), Math.abs(dx)]; if (set.has(cy * W + cx)) continue; let ok = true;
+    for (let k = -1; k < 2 && ok; k++) for (let q = 0; q < (face ? 3 : 2) && ok; q++) ok = free(cx + dx * q + dy * k, cy + dy * q + dx * k); if (!ok || (!face && !free(cx + 2 * fx, cy + 2 * fy))) continue;
+    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), d = Math.hypot(x - mx, y - my) + (face ? 0 : 20); if (d >= bs || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
+    if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx)];
+  }
+  return best;
+}
+/** st: 0 the canal is full, 1 it is drained, 2 the water comes back (t: since when, by: whose doing). cells: its deep ones, all: with the shallows along them, which run dry with it (deep, was: which are which, and how early the tide has them). bed: where something lies in it, and whether it has been had (paid) */
+function HNA_sluice(L0, at, cells, bed) {
+  const S = L0.MKB_fl, W = L0.w, deep = new Set(cells), all = cells.slice(), was = new Map(); for (const i of cells) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (!was.has(j) && S.own[j] === 1 && S.v[j] < MKB_FL.low && L0.map.floorTags[j] === 'water') { was.set(j, S.v[j]); all.push(j); }
+  return { kind: 'HNA_sluice', x: at[0], y: at[1], a: at[2], gate: at.slice(3), cells, all, deep, was, bed, paid: false, r: 4, solid: true, hittable: false, keep: true, st: 0, t: 0, by: null, wash: 0, ph: (at[0] + at[1]) % 7, mapColor: '#8ac8ff', update(dt, L1) { HNA_sluiceStep(this, dt, L1 || ED.L); }, draw(r) { HNA_sluiceDraw(this, r); } };
+}
+/** how often its wheel has gone round now */
+const HNA_turned = s => (s.st === 0 ? HNA_S.rounds * Math.max((s.use && s.use.k) || 0, (s.use && s.use.at) || 0) : s.st === 1 ? HNA_S.rounds : HNA_S.rounds * Math.pow(Math.max(0, 1 - s.t / .7), 2));
+/** some of a canal's cells as they are now: drained, a bed to walk on and dry stones along it; or deep water again, and shallow */
+const HNA_floorAs = (L0, s, cells, dry) => cells.map(i => (s.deep.has(i) ? { cx: i % L0.w, cy: (i / L0.w) | 0, tag: dry ? 'bed' /* not words */ : 'deep', block: !dry } : { cx: i % L0.w, cy: (i / L0.w) | 0, tag: dry ? null : 'water', block: false }));
+/** the canal of sluice s runs dry, on every copy (the host's as it is wound, another's by its record): the floor of it at once, and its water, drawn over that by the tide's own hand, sinks away */
+function HNA_runsDry(L0, s) {
+  const S = L0.MKB_fl; if (s.st === 1) return true; HNA_waterTiles(L0, s); if (!changeFloor(L0, HNA_floorAs(L0, s, s.all, true), { force: true })) return false; s.st = 1; s.t = 0; if (!S.held) S.held = new Set();
+  for (const i of s.all) { if (!S.held.has(i)) { S.held.add(i); S.band.push(i); } S.v[i] = 9; S.vis[i] = 1; S.wet[i] = 1; } S.dirty = true; S.want = 0;
+  sfxAt('hnd_stone_grind', s, { pitch: 1.2 }); sfxAt(MKB_SND.tide, s, {}); shake(3); game.after(.15, () => sfxAt('hnd_body_water', s, { pitch: .5 })); return true;
+}
+/** the pawl is off: the water comes back, from the wheel on along the canal */
+function HNA_comesBack(L0, s, h) { if (s.st !== 1) return; s.st = 2; s.t = 0; s.by = h; s.wash = 0; s.hit = null; L0.MKB_fl.want = .5; sfxAt('hnd_windlass_back', s, {}); sfxAt('hnd_gate_land', s, { pitch: 1.2 }); game.after(.12, () => { sfxAt(MKB_SND.tide, s, { vol: 1.4 }); sfxAt('boom', s, { vol: .4, pitch: .6 }); }); shake(5); }
+/** as far as its front has come after t seconds: what it has passed is water again. The cells it has just reached */
+function HNA_washes(L0, s, t) {
+  const S = L0.MKB_fl, W = L0.w, was = s.wash, R0 = s.wash = Math.max(was, t * HNA_S.wave), now = s.all.filter(i => { const d = Math.hypot((i % W + .5) * T16 - s.x, (((i / W) | 0) + .5) * T16 - s.y); return d <= R0 && (d > was || !was); }); if (!now.length) return now;
+  changeFloor(L0, HNA_floorAs(L0, s, now, false), { paint: false, force: true }); for (const i of now) { S.vis[i] = 1; if (s.was.has(i)) S.v[i] = s.was.get(i); } S.dirty = true; return now;
+}
+function HNA_sluiceStep(s, dt, L0) {
+  const S = L0 && L0.MKB_fl; if (!S) return; s.t += dt; if (s.st === 1) { if (s.t < HNA_S.sink) for (const i of s.all) if (S.vis[i] > 0) S.vis[i] = Math.min(1, S.vis[i] + dt * (MKB_FL.surge - 1 / HNA_S.sink)); if (s.t < HNA_S.sink + .3) HNA_drainFx(L0, s, dt); return; }
+  if (s.st !== 2) return; const far = Math.max(...s.all.map(i => Math.hypot((i % L0.w + .5) * T16 - s.x, (((i / L0.w) | 0) + .5) * T16 - s.y))); if (ED.net !== 'client') for (const i of HNA_washes(L0, s, s.t)) HNA_sweeps(L0, s, i); HNA_waveFx(L0, s, dt); if (s.t * HNA_S.wave > far + 40) { s.st = 0; s.t = 0; s.by = null; if (s.use) s.use.at = s.use.k = 0; }
+}
+/** whoever stands on cell i as the water comes: struck, carried along and thrown out on the nearer bank */
+function HNA_sweeps(L0, s, i) {
+  const W = L0.w, cx = i % W, cy = (i / W) | 0, x = (cx + .5) * T16, y = (cy + .5) * T16, set = s.deep, h = s.by || ED.hero; let bx = 0, by = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 1; k < 3; k++) if (!set.has((cy + dy * k) * W + cx + dx * k) && L0.map.walkable(cx + dx * k, cy + dy * k)) { bx += dx / k; by += dy / k; break; }
+  const d = Math.hypot(x - s.x, y - s.y) || 1, ang = Math.atan2(by * 1.2 + (y - s.y) / d * .7, bx * 1.2 + (x - s.x) / d * .7);
+  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !(s.hit || (s.hit = new Set())).has(m) && Math.floor(m.x / T16) === cx && Math.floor(m.y / T16) === cy && (m.z || 0) < 12 && !m.canFly) { s.hit.add(m); dealDamage(m, heroHit(h, TUNE.sluiceHit, { tags: ['aoe', 'water'], kb: 210, extra: { up: m.boss ? 0 : 150, ang, stun: .5 } })); }
+}
+/** what lies in the bed once it is dry: a little of everything, for each hero, once */
+function HNA_bedLoot(L0, s) {
+  if (s.paid || ED.net === 'client') return; s.paid = true; const [x, y] = s.bed, d = L0.depth || ED.depth || 1; for (const h of lootHeroes()) { const gf = (h && h.stats.goldFind) || 0, mf = (h && h.stats.magicFind) || 0; for (let i = 0; i < 3; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) }, h); dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) }, h); }
+}
+/** the look of a canal's water, cell by cell, before it is ever let out: what the tide's hand draws of it then (47-mechanics-b.js MKB_tideAtlas) */
+function HNA_waterTiles(L0, s) {
+  const S = L0.MKB_fl, tex = L0.map.floorTex; if (!S.atlas) S.atlas = { cv: null, at: new Map() }; if (!tex || S.atlas.at.has(s.all[0])) return; const n = s.all.length, cols = Math.ceil(Math.sqrt(n)), cv = E.mkCanvas(cols * 16, Math.ceil(n / cols) * 16), g = E.ctx2d(cv), img = g.createImageData(cv.width, cv.height), d = img.data;
+  s.all.forEach((i, k) => { const tx = (k % cols) * 16, ty = ((k / cols) | 0) * 16, x0 = (i % L0.w) * T16, y0 = ((i / L0.w) | 0) * T16, tag = s.deep.has(i) ? 'deep' : 'water'; for (let b = 0; b < 16; b++) for (let a = 0; a < 16; a++) { const c = tex(x0 + a + .5, y0 + b + .5, tag) || [20, 40, 74], o = ((ty + b) * cv.width + tx + a) * 4; for (let q = 0; q < 3; q++) d[o + q] = clamp(c[q], 0, 255); d[o + 3] = 255; } S.atlas.at.set(i, [tx, ty, cv]); }); g.putImageData(img, 0, 0);
+}
+/** a drained canal's floor (47-mechanics-b.js MKB_floodTex asks): its kerb, the wall down from it, and the mud and puddles of its bed. e: how far the point is from the bank */
+function HNA_bedTex(orig, x, y, e) {
+  const b = orig(x, y, null) || [90, 84, 96]; if (e < 2.4) { const k = e < .9 ? 1.34 : 1.14; return [b[0] * k + 8, b[1] * k + 8, b[2] * k + 10, b[3]]; }
+  const g = E.hash2(x | 0, y | 0); if (e < 6.4) { const k = .3 + (e - 2.4) * .045, n = E.hash2((x * .35) | 0, (y * .35) | 0) * 9; return [b[0] * k + n * .3, b[1] * k * 1.12 + n, b[2] * k * 1.05 + n * .6, b[3]]; }   // (the wall down from it, green with slime)
+  const n = E.noise2(x * .11 + 5, y * .11 - 9), pool = E.noise2(x * .055 - 3, y * .055 + 8) + (n - .5) * .3, k = (.62 + .24 * n) * (.68 + .32 * Math.min(1, (e - 6.4) / 4.5));
+  if (pool > .66) return pool > .7 ? [44 + 26 * n, 84 + 34 * n, 112 + 38 * n, b[3]] : [b[0] * .4, b[1] * .46, b[2] * .5, b[3]];   // (a puddle, and its dark rim)
+  return g < .025 ? [74, 118, 66, b[3]] : g > .985 ? [214, 204, 178, b[3]] : [b[0] * k * .86 + 30, b[1] * k * .8 + 23, b[2] * k * .62 + 11, b[3]];   // (mud over the stones, weed, a shell)
+}
+/** the water runs out: it draws toward the wheel in swirls */
+function HNA_drainFx(L0, s, dt) { const u = s.t / HNA_S.sink, W = L0.w; if (Math.random() < dt * 30 * (1.2 - u)) { const i = s.all[(Math.random() * s.all.length) | 0], x = (i % W + Math.random()) * T16, y = (((i / W) | 0) + Math.random()) * T16, a = Math.atan2(s.y - y, s.x - x); P.add({ kind: 'dust', x, y, z: 1, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, vz: 4, max: .5, size: 1.8, color: Math.random() < .5 ? '#bfe4f4' : '#6aa8d0' }); } }
+/** the wave: a crest of foam and spray where its front is */
+function HNA_waveFx(L0, s, dt) {
+  const W = L0.w, R0 = s.t * HNA_S.wave; for (const i of s.all) { const x = (i % W + .5) * T16, y = (((i / W) | 0) + .5) * T16, d = Math.hypot(x - s.x, y - s.y); if (Math.abs(d - R0) > 12) continue; const c = (x - s.x) / (d || 1), n = (y - s.y) / (d || 1);
+    for (let k = 0; k < 2; k++) P.add({ kind: 'bit', x: x + (Math.random() - .5) * 15, y: y + (Math.random() - .5) * 15, z: 2 + Math.random() * 7, vx: c * (60 + Math.random() * 90), vy: n * (60 + Math.random() * 90), vz: 60 + Math.random() * 90, g: 330, max: .7, size: Math.random() < .4 ? 2 : 1, color: ['#e0f4ff', '#9fd4f0', '#5aa0d0'][(Math.random() * 3) | 0] }); if (Math.random() < .28) P.add({ kind: 'dust', x, y, z: 4, vx: c * 90, vy: n * 90, vz: 18, max: .45, size: 2.8, color: '#a8d4ea' }); }
+}
+/** how his hands are on the wheel after so many rounds: the engine's word, where it has it (section 34) and he is a man; else a hand after the other on the rim, by the points of it */
+const HNA_wheelWord = h => HNA_man(h) && !!E.ACTIONS.winch;
+function HNA_windRig(h, s, n) {
+  if (HNA_wheelWord(h)) return { winch: Math.max(.001, n), winchBy: 'wheel' /* not words */, strain: .35 + .25 * Math.sin(n * TAU * 3), stow: true, expr: 'angry' };
+  const f = s.a + Math.PI, rx = -Math.sin(f), ry = Math.cos(f), at = (q, out) => { const R0 = HNA_S.rim + 1.2 + (out > 0 ? 1.4 * out : 0); return [s.x + Math.cos(s.a) * (1.2 + 2.5 * out) + rx * Math.cos(q) * R0, s.y + Math.sin(s.a) * (1.2 + 2.5 * out) + ry * Math.cos(q) * R0, HNA_S.high + Math.sin(q) * R0]; };
+  const hand = (p, q0, q1) => { const g = .66, u = ((p % 1) + 1) % 1; return u < g ? at(lerp(q0, q1, u / g), 0) : at(lerp(q1, q0, E.ease.inOut((u - g) / (1 - g))), Math.sin((u - g) / (1 - g) * Math.PI)); };
+  return Object.assign({ expr: 'angry' }, E.contact('handR', hand(n * 3, 1.15, -.95)), E.contact('handL', hand(n * 3 + .5, Math.PI + .95, Math.PI - 1.15)));
+}
+/** what the button does at it: held, it is wound open, and what is wound stays a while; drained, a kick at the pawl lets the water in again (in a fight too, while somebody stands in the bed) */
+const HNA_sluiceUse = s => ({ thing: s, x: s.x + Math.cos(s.a) * HNA_S.stand, y: s.y + Math.sin(s.a) * HNA_S.stand, sight: false, size: 12, get fight() { return s.st === 1 && HNA_onBed(s); }, text: () => TX(s.st ? 'light.prompt.flood' : 'light.prompt.drain'), verb: () => TX(s.st ? 'light.verb.flood' : 'light.verb.drain'), can: () => s.st < 2, bot: h => (s.st ? HNA_onBed(s) : true),
+  get press() { return s.st === 1 ? h => HNA_kicks(h, s) : undefined; },
+  get hold() { return s.st === 0 ? { secs: TUNE.sluiceTime, keep: true, back: .3, ring: 0, bare: true, rig: (h, u, k) => HNA_windRig(h, s, k * HNA_S.rounds), tick(h, u, k, dt) { HNA_winds(h, s, k, dt); }, done(h) { if (ED.net !== 'client') { if (HNA_runsDry(ED.L, s)) { handsEvent('opened', { what: 'gate', how: 'windlass', by: h, thing: s }); const L0 = ED.L; game.after(HNA_S.sink * .7, () => { if (ED.L === L0) HNA_bedLoot(L0, s); }); } } } } : undefined; } });
+/** does a foe stand in its bed */
+const HNA_onBed = s => { const W = ED.L.w; if (s.HNA_t !== game.time) { s.HNA_t = game.time; s.HNA_b = ED.foes.some(m => m.alive && !(m.spawnT > 0) && s.deep.has(Math.floor(m.y / T16) * W + Math.floor(m.x / T16))); } return s.HNA_b; };
+function HNA_winds(h, s, k, dt) {
+  const x = s.x + Math.cos(s.a) * HNA_S.stand, y = s.y + Math.sin(s.a) * HNA_S.stand, d = Math.hypot(x - h.x, y - h.y); if (d > .3) { const m = Math.min(d, 60 * dt); h.x += (x - h.x) / d * m; h.y += (y - h.y) / d * m; }   // (he steps up to it)
+  if (sfxRun(s, 'hnd_crank', k * HNA_S.rounds * 44, 5, .4 + .5 * k)) handsEvent('turned', { what: 'wheel', k, thing: s, h }); if (Math.random() < dt * 12) P.add({ kind: 'dust', x: s.x - Math.cos(s.a) * 8 + (Math.random() - .5) * 12, y: s.y - Math.sin(s.a) * 8 + (Math.random() - .5) * 12, z: 1, vz: 10, max: .5, size: 1.6, color: '#bfe4f4' });
+}
+/** his boot on the pawl */
+function HNA_kicks(h, s) {
+  const [T, hit] = HNA_S.kick, L0 = ED.L, face = s.a + Math.PI, atk = new E.Attack('boot', { wind: hit, active: .06, recover: T - hit - .06 }), x0 = h.x, y0 = h.y, X = s.x + Math.cos(s.a) * 10.5, Y = s.y + Math.sin(s.a) * 10.5; let done = false; atk.start();
+  return !!startAction(h, { name: 'HNA_kick' /* not words */, atUse: s.use, cancel: 'skill', moveK: 0, face, rig: { attack: atk.state }, update(dt) {
+    this.t += dt; atk.update(dt); this.rig = atk.state ? { attack: atk.state, expr: 'angry' } : {}; const u = Math.min(1, this.t / hit); h.x = lerp(x0, X, u); h.y = lerp(y0, Y, u);
+    if (!done && this.t >= hit) { done = true; h.rig.kick(-4); sfxAt('hnd_lock', s, { pitch: .8 }); handsEvent('turned', { what: 'wheel', k: 0, thing: s }); if (ED.net !== 'client') asWorld(() => HNA_comesBack(L0, s, h)); this.atUse = null; this.free = true; } return this.t < T;
+  } });
+}
+/** the wheel on its two posts on the bank, and the gate it raises over the kerb, a chain between them */
+function HNA_sluiceDraw(s, r) {
+  const { x, y, a } = s; if (!r.visible(x, y, 0, 40, 60, 40)) return; const n = HNA_turned(s), c = Math.cos(a), q = Math.sin(a), tx = q, ty = -c, zm = r.view.zoom || 1, W = ['#2a1a12', '#5a3c26', '#8a6038', '#b88a54'], I = MKB_DK.iron, up = clamp(n / HNA_S.rounds, 0, 1), H = HNA_S.high, R0 = HNA_S.rim, [gx, gy, ga] = s.gate, ux = -Math.sin(ga), uy = Math.cos(ga), px1 = Math.max(1, Math.round(zm));
+  r.shadow(x, y, 9, .45);
+  r.queue(gx, gy, 0, g => {   // (the gate: an iron plate between two short rails, in the kerb)
+    const P1 = (k, z) => r.w(gx + ux * k, gy + uy * k, z), z0 = up * 8 - 2, b = [P1(-6.4, z0), P1(6.4, z0), P1(6.4, z0 + 9), P1(-6.4, z0 + 9)]; px.poly(g, b, I.base); for (const k of [-4.2, 0, 4.2]) { const u = P1(k, z0 + .4), v = P1(k, z0 + 8.6); px.line(g, u[0], u[1], v[0], v[1], I.deep, px1); } px.line(g, ...b[2], ...b[3], I.hi); px.line(g, ...b[0], ...b[1], I.deep);
+    for (const k of [-7.4, 7.4]) { const u = P1(k, 0), v = P1(k, 17); px.line(g, u[0], u[1], v[0], v[1], I.deep, Math.max(2, Math.round(3 * zm))); px.line(g, u[0], u[1], v[0], v[1], I.sh, px1); px.disc(g, v[0], v[1], 1.5 * zm, I.lt); }
+    const e = P1(0, z0 + 9), h = r.w(x, y, H); for (let k = 0; k < 9; k++) px.dot(g, lerp(e[0], h[0], k / 9), lerp(e[1], h[1], k / 9), k % 2 ? I.lt : I.deep);
+  });
+  r.queue(x, y, 0, g => {
+    for (const k of [-10.4, 10.4]) { const X = x + tx * k, Y = y + ty * k; r.box(g, X - 1.5, Y - 1.5, 0, X + 1.5, Y + 1.5, 18, W[2], W[1]); } const l = r.w(x - tx * 11.6, y - ty * 11.6, 18.4), m = r.w(x + tx * 11.6, y + ty * 11.6, 18.4); px.line(g, l[0], l[1], m[0], m[1], W[0], Math.max(2, Math.round(3.4 * zm))); px.line(g, l[0], l[1] - 1, m[0], m[1] - 1, W[2], Math.max(1, Math.round(1.6 * zm))); });
+  r.queue(x + c * 1.4, y + q * 1.4, H, g => {
+    const X = x + c * 1.4, Y = y + q * 1.4, P1 = (w, R1) => r.w(X + tx * Math.cos(w) * R1, Y + ty * Math.cos(w) * R1, H + Math.sin(w) * R1), ring = (R1, col, w) => { let p = null; for (let i = 0; i <= 20; i++) { const v = P1(i / 20 * TAU, R1); if (p) px.line(g, p[0], p[1], v[0], v[1], col, w); p = v; } }, w0 = -n * TAU, C = r.w(X, Y, H);
+    for (let i = 0; i < 6; i++) { const w = w0 + i * TAU / 6, e = P1(w, R0 + 2.8), f = P1(w, R0 + .4); px.line(g, C[0], C[1], f[0], f[1], W[0], Math.max(2, Math.round(2.6 * zm))); px.line(g, C[0], C[1], f[0], f[1], W[2], Math.max(1, Math.round(1.2 * zm))); px.line(g, f[0], f[1], e[0], e[1], W[0], Math.max(2, Math.round(2.8 * zm))); px.line(g, f[0], f[1], e[0], e[1], i ? W[3] : '#f0d49a', Math.max(1, Math.round(1.4 * zm))); }
+    ring(R0, W[0], Math.max(2, Math.round(3.4 * zm))); ring(R0, W[2], Math.max(1, Math.round(1.8 * zm))); ring(R0 + .3, W[3], 1); px.disc(g, C[0], C[1], 2.2 * zm, I.deep); px.disc(g, C[0], C[1], 1.4 * zm, I.lt); px.dot(g, C[0] - 1, C[1] - 1, I.hi);
+  }, { bias: .1 });
+  const h = nearestHero(x, y); if (s.st < 2 && s.use && !s.use.who && h && Math.hypot(h.x - x, h.y - y) < 80) HNA_spark(r, x + c * 1.4 + tx * 6, y + q * 1.4 + ty * 6, H + 7.5, game.time + s.ph, 1.9);
+  if (s.st === 0 && !s.paid) { const [bx, by] = s.bed, t = game.time + s.ph; if (r.visible(bx, by, 0, 10, 10, 10)) { r.decal(() => { r.groundDisc(bx, by, 4 + Math.sin(t * 2), '#ffe08a', .16); r.groundDisc(bx, by, 2.2, '#fff4c0', .18); }, { emissive: .5 }); HNA_spark(r, bx + 3 * Math.sin(Math.floor(t / 1.3) * 2.4), by + 3 * Math.cos(Math.floor(t / 1.3) * 1.7), 0, t, 1.3); } }   // (a glimmer of gold under the water)
+}
+/** a spark of light at (x, y, z), once every so many seconds: here is something for his hands */
+function HNA_spark(r, x, y, z, t, every) { const c = (t / every) % 1; if (c > .22) return; const u = c / .22, n = Math.max(1, Math.round((u < .5 ? 1 + 5 * u : 1 + 5 * (1 - u)) * (r.view.zoom || 1))); r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); px.glow(g, 1); px.line(g, X - n, Y, X + n, Y, '#fff4c0'); px.line(g, X, Y - n, X, Y + n, '#fff4c0'); px.dot(g, X, Y, '#ffffff'); }, { emissive: true, bias: 1 }); }
+def('placers', 'sluices', { dressed: true, place(L0, R) {
+  for (const cells of HNA_canals(L0)) {
+    const at = HNA_wheelAt(L0, cells), W = L0.w; if (!at) continue; const lies = cells.filter(i => Math.hypot((i % W + .5) * T16 - at[0], (((i / W) | 0) + .5) * T16 - at[1]) > 40), i = (lies.length ? lies : cells)[Math.floor(R() * (lies.length || cells.length))], s = addThing(L0, HNA_sluice(L0, at, cells, [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16])); addUse(L0, HNA_sluiceUse(s));
+  }
+} });
+
+/* ---------- 5. THE SHOW (17-hands.js, 6) ----------
+ * What an autopilot of a show does with them beside the button, which it presses by itself (each use's bot): a light it carries it throws at the thickest of them, some seconds after it took it; in a gust with the wind behind it, it rolls */
+def('shows', 'light', { step(h, I, B, dt) {
+  const t = h.HNA_l, c = t ? MOV_crowd(h) : null;
+  if (t && t.cock >= 0) { if (c) I.aimAt = [c.x, c.y]; if (t.cock < .34) I._d.interact = true; else { B.HNA_next = game.time + 14; botDid('light' /* not words */); } return true; }
+  if (t) { if (c && t.t > 2.2 && !h.act && h.dodgeT <= 0 && useOf(h) === t.use) { I.aimAt = [c.x, c.y]; I.press('interact'); I._d.interact = true; return true; } return false; }
+  const w = h.act || h.dodgeT > 0 || h.dodges < 1 || (B.HNA_blown || 0) > game.time ? null : HNA_laneOf(h); if (!w || !HNA_gale(h, w.a, true)) return false; B.HNA_blown = game.time + 5; I.worldMove = [Math.cos(w.a), Math.sin(w.a)]; I.press('dodge'); botDid('gale' /* not words */); return true;
+} });
+
+netFile({ things: {
+  // a light: where it is, whose, how much of it is left, and how far he who has it has drawn it back
+  HNA_light: { lerp: true, read: t => [netR1(t.x), netR1(t.y), t.st, netR1(t.z), Math.ceil(t.fuel * 20) / 20, t.by ? 1 + t.by.pid : 0, t.cock >= 0 ? .1 + Math.round(t.cock * 10) / 10 : 0],
+    put(t, r) {
+      const by = r[2] === 1 && r[5] ? netHero(r[5] - 1) : null; if (Math.abs(t.fuel - r[4]) > .06) t.fuel = r[4];
+      if (by) { if (t.by !== by) { if (t.by) HNA_free(t); if (by.HNA_l && by.HNA_l !== t) HNA_free(by.HNA_l); t.st = 1; t.by = by; by.HNA_l = t; t.fl = null; t.grab = 0; t.t = 0; t.up = 0; t.mapColor = HNA_K(t).color; } if (by !== netOwn()) t.cock = r[6] ? r[6] - .1 : -1; return; }
+      if (t.by) HNA_free(t); t.st = r[2] === 1 ? 0 : r[2]; t.fl = null; t.x = r[0]; t.y = r[1]; t.z = r[3]; t.mapColor = t.st > 2 ? null : HNA_K(t).color; },
+    step(t, dt) { HNA_lightStep(t, dt); } },
+  HNA_sluice: { read: s => [s.st, s.paid ? 1 : 0, s.st === 2 ? Math.round(s.t * 100) / 100 : 0], put(s, r) { const L0 = ED.L; s.paid = !!r[1]; if (r[0] === 1 && s.st === 0) HNA_runsDry(L0, s); if (r[0] === 2) { if (s.st === 0) HNA_runsDry(L0, s); if (s.st === 1) HNA_comesBack(L0, s, null); } if (s.st === 2) { HNA_washes(L0, s, r[0] === 2 ? r[2] : 99); if (r[0] === 0) { s.st = 0; s.t = 0; } } }, step(s, dt, L0) { HNA_sluiceStep(s, dt, L0); } }
+}, makers: { HNA_runeWakes: [() => HNA_runeWakes, f => { HNA_runeWakes = f; }], HNA_runeBlast: [() => HNA_runeBlast, f => { HNA_runeBlast = f; }], HNA_nestTorn: [() => HNA_nestTorn, f => { HNA_nestTorn = f; }], HNA_earthed: [() => HNA_earthed, f => { HNA_earthed = f; }],
+  HNA_catches: [() => HNA_catches, f => { HNA_catches = f; }], HNA_shatters: [() => HNA_shatters, f => { HNA_shatters = f; }], HNA_sinks: [() => HNA_sinks, f => { HNA_sinks = f; }], HNA_touches: [() => HNA_touches, f => { HNA_touches = f; }] },
+  did: { HNA_let: { go(h, g) { const t = h.HNA_l; if (!t || t.st !== 1) return false; t.cock = -1; netAs(null, () => HNA_lets(h, t, g[0] && Number.isFinite(g[1]) && Number.isFinite(g[2]) ? [g[1], g[2]] : null)); return true; } },
+    HNA_ride: { go: (h, g) => g.length > 2 && g.every(Number.isFinite) && Math.hypot(g[1] - h.x, g[2] - h.y) < HNA_R.far + 60 && HNA_floor(g[1], g[2]) && (!h.act || h.act.cancel !== false) && !!HNA_ride(h, g) } } });
+
+/** for tests and tools */
+window.__edLight = { make: HNA_light, S: HNA_S, canals: HNA_canals, runsDry: HNA_runsDry, comesBack: HNA_comesBack, R: HNA_R, gale: HNA_gale, ride: HNA_ride, laneOf: HNA_laneOf, DRIVE: HNA_DRIVE, PY: HNA_PY, CROWD: HNA_CROWD, EDGE: HNA_EDGE, drive: HNA_drive, runeDrive: HNA_runeDrive, inRune: HNA_in, gapes: HNA_gapes, LIGHTS: HNA_LIGHTS, L: HNA_L, takes: HNA_takes, lets: HNA_lets, knocked: HNA_knocked, flameAt: HNA_flameAt, lights: () => (ED.L ? ED.L.things.filter(t => t.kind === 'HNA_light') : []) };
