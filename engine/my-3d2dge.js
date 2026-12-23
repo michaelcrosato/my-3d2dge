@@ -18615,7 +18615,7 @@ const num = (v, d) => (typeof v === 'boolean' || v === null || v === '' || !Numb
 const mirrorJ = J => { const D = {}; for (const k in J) if (J[k] && J[k].length === 3) D[k.replace(/[LR]$/, c => (c === 'L' ? 'R' : 'L'))] = [J[k][0], -J[k][1], J[k][2]]; return D; };
 
 /* ---- two drawn as one ---- */
-/** two figures drawn as one, each part of either by its own depth: E.asOne(a, b), a and b E.Humanoids or bodies whose rig is one (section 36). b's own draw paints nothing from then on: a draws him. E.asOne(a, null) ends it. True where both are
+/** two figures drawn as one, each part of either by its own depth: E.asOne(a, b), a and b E.Humanoids or bodies whose rig is one (section 36). While the two are near enough to touch b's own draw paints nothing: a draws him. E.asOne(a, null) ends it. True where both are
  *  Humanoids; else nothing is changed and each draws himself. The state's oneWith does it for as long as it is said */
 E.asOne = (a, b) => {
   const A = rigOf(a), B = b ? rigOf(b) : null; if (!(A instanceof Humanoid) || (b && !(B instanceof Humanoid)) || A === B) return false;
@@ -18654,10 +18654,12 @@ HOOKS.asOne = (rig, g, ops, ox, oy, view) => {
 /* ---- somebody carried ---- */
 // k: how big the one he carries is beside him
 const sizeIn = v => { const k = Math.abs(+v); return k > .1 && k < 9 ? k : 1; };
+// how far one on his back sits up and aside of him, for being small
+const childUp = k => clamp((.9 - k) * 5, 0, 1);
 // where the one he carries is, in his own frame, by his joints as they are: his root, and how far he goes round with the chest
 const SEATS = {
   shoulder(J, o, k, side) { const [u, f, r] = trunkOf(J), S = J[side < 0 ? 'shL' : 'shR'], p = V3.add(S, V3.add(V3.mul(u, 1.05 + 1.9 * k), V3.add(V3.mul(r, side * (.35 + .5 * k)), V3.mul(f, .2)))); return [p[0], p[1], Math.max(p[2], 11.8 * k)]; },   // (11.8: no lower than the head hangs)
-  back(J, o, k, side, left) { const [u, f, r] = trunkOf(J), low = clamp((.9 - k) * 5, 0, 1); return V3.add(J.hipC, V3.add(V3.mul(u, o.torso * .34 + .6 * k + 9 * Math.max(0, 1 - k) + 1.2 * low), V3.add(V3.mul(f, -o.torsoW * .5 - 2 * k), V3.mul(r, (left ? -1.7 : 1.7) * low)))); },   // (low: a child looks past his ear, on the side it leans to: left, where it is left-handed)
+  back(J, o, k, side, left) { const [u, f, r] = trunkOf(J), low = childUp(k); return V3.add(J.hipC, V3.add(V3.mul(u, o.torso * .34 + .6 * k + 9 * Math.max(0, 1 - k) + 1.2 * low), V3.add(V3.mul(f, -o.torsoW * .5 - 2 * k), V3.mul(r, (left ? -1.7 : 1.7) * low)))); },   // (a child looks past his ear, on the side it leans to: left, where it is left-handed)
   arms(J, o, k) { return [4.2 + .8 * k, 0, J.hipC[2] + .7 + 1.7 * k]; }
 };
 const howOf = s => (s.carryShoulder ? 'shoulder' : s.carryBack ? 'back' : s.carryArms ? 'arms' : null);
@@ -18698,7 +18700,7 @@ HOOKS.bearing = function (dt, s, hung) {
   const [u, f, r] = trunkOf(D), at = (p, a, b, c) => [0, 1, 2].map(i => p[i] + f[i] * a + r[i] * b + u[i] * c), none = [0, 0, 0], bent = (i, way) => { const [p, q, e] = LIMBS[i], b = V3.norm(V3.sub(D[q], V3.lerp(D[p], D[e], .5))); return V3.lerp(b, V3.norm(way), w); };   // (the elbow goes out to it from where it was, and back)
   if (M.how === 'shoulder') {   // (round the legs of whom he has there: the hand before them, the elbow out)
     const i = d < 0 ? 0 : 1, l = LIMBS[i]; limb(D, o, i, V3.lerp(D[l[2]], at(D[l[0]], 2.6 + 2.5 * k, -d * .6, .8 - 3.4 * k), w), bent(i, at(none, .5, d, -.5))); D.head = V3.add(D.head, V3.mul(r, -d * 1.3 * w * Math.min(1, k + .2)));
-  } else for (const i of [0, 1]) { const q = i ? 1 : -1; limb(D, o, i, V3.lerp(D[LIMBS[i][2]], at(D.hipC, 1.6 * k - .2, q * (o.hipHalf + 1.2 + 1.4 * k), o.torso * .3 + 8 * Math.max(0, 1 - k)), w), bent(i, at(none, -1, q * .7, -.1))); }
+  } else for (const i of [0, 1]) { const q = i ? 1 : -1, low = childUp(k), L = this._one; limb(D, o, i, V3.lerp(D[LIMBS[i][2]], at(D.hipC, 1.6 * k - .2, q * (o.hipHalf + 1.2 + 1.4 * k) + (L && lefty(L.o) !== lefty(o) ? -1.7 : 1.7) * low, o.torso * .3 + 8 * Math.max(0, 1 - k) + 1.2 * low), w), bent(i, at(none, -1, q * .7, -.1))); }
   if (hung) clothToo(this, J, D, hung); if (!(this._bkAt && this._bkAt[0] > w)) this._bkAt = [w, D.hipC];   // (his cape lies on his back, under whom he has there)
   if (!this._hJ) { this._hJ = J; this._slS = this.spin; this._hOn = !!aiming(s); } this.J = D;
 };
