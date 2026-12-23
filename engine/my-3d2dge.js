@@ -3229,6 +3229,8 @@ class Renderer {
    *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
    *     flashes, with a ghost, x-ray or GPU lighting
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
+   * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
+   *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
    */
   actor(x, y, z, drawFn, o = {}) {
     if (BUILDING) advise('r.actor', o, Renderer); if (AHEAD.on) return;   // (nothing of an actor is kept)
@@ -3239,10 +3241,10 @@ class Renderer {
     // fast path: nothing needs the offscreen composite, so draw straight into the frame
     if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
-      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, hides: o.hides });
+      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, hides: o.hides, footprint: o.footprint });
       return;
     }
-    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, hides: o.hides, top: o.top });
+    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, hides: o.hides, top: o.top, footprint: o.footprint });
   }
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
@@ -5292,7 +5294,7 @@ class Humanoid {
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     if (hung && (s.tilt || s.roll)) (this._turns || (this._turns = [])).push(this._tilted(s));   // (and its cape and hair with it: _cloth)
     this._shS = approach(this._shS || 0, s.sheathe ? 1 : 0, dt * (s.sheathe ? 6 : 12));   // (a game's own word to put the blade away: the state's sheathe)
-    this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._kneesW || 0) : 0), 0, 1) : 0; if (s.stow || this._stw > 0) { this._sheW = Math.max(this._sheW, this._stw || 0); this._stw = approach(this._stw || 0, s.stow ? 1 : 0, dt * 12); }   // (_stw: both hands on somebody, section 26, whatever the gait. And with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
+    this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._crawlW || 0, this._kneesW || 0) : 0), 0, 1) : 0; if (s.stow || this._stw > 0) { this._sheW = Math.max(this._sheW, this._stw || 0); this._stw = approach(this._stw || 0, s.stow ? 1 : 0, dt * 12); }   // (_stw: both hands on somebody, section 26, whatever the gait. And with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
     if (this._hl && HOOKS.along) HOOKS.along.call(this, s);   // (crawling on his belly, sliding and lying he lies along the slope: section 11k)
     if (HOOKS.carry) HOOKS.carry.call(this, dt, s);   // (a leap from one move into another, eased as it is seen: section 11d)
     if (HOOKS.plant) HOOKS.plant.call(this, dt, s, hung);   // (a foot that stands stays where it stands: section 11i)
@@ -5891,9 +5893,9 @@ class Humanoid {
     this._camSide = Math.cos(camA - this.facing - Math.PI / 2) >= 0 ? 1 : -1;   // which hand the camera sees
     this._cheat = st > 0 && this.o.cheat ? clamp(angDiff(this.facing, camA), -this.o.cheat, this.o.cheat) * st : 0;
     if (this._one || this._lend) HOOKS.oneEye(this, eye);   // (two drawn as one: the ground between them as this view has it, and one that is carried turned to the eye with him who has him: section 36)
-    const J = this.J, H = view.id === 'portrait' ? null : this._ho, yaw = this.headYaw; if (H) { const t = this._cheat * H.w; H.turn = this._cheat; this._cheat -= t; this.headYaw += t; }   // (what a hand holds is seen on it: the body is turned to the eye by less, the head as much as ever: section 11j)
+    const J = this.J, H = view.id === 'portrait' ? null : this._ho, yaw = this.headYaw; if (H) { const t = this._cheat * H.w; H.turn = this._cheat; this._cheat -= t; this.headYaw += t; } if (HOOKS.grips) { const t = this._cheat * HOOKS.grips(this); this._cheat -= t; this.headYaw += t; }   // (what a hand holds is seen on it: the body is turned to the eye by less, the head as much as ever: section 11j; a bar he swings about: section 35)
     if (this._pl && HOOKS.tread) this.J = HOOKS.tread.call(this, eye, view);   // (its feet drawn where the ground under them is: section 11i)
-    if (H) { H.down = 0; if (view !== eye) { this.J = HOOKS.touch.call(this, eye, view, J); oy += H.down; } }
+    if (H) { H.down = 0; if (view !== eye) { this.J = HOOKS.touch.call(this, eye, view, J); oy += H.down; } } if (HOOKS.grips && (HOOKS.grips(this) > 0 || this._brD)) oy += this._brD = HOOKS.barred(this, eye, view, J);   // (his hands on the bar he swings about: section 35)
     try { if (this.o.style === 'classic') this._drawClassic(g, ox, oy, view); else this._drawHD(g, ox, oy, view); } finally { this.J = J; this.headYaw = yaw; }
   }
   /**
@@ -5988,7 +5990,7 @@ class Humanoid {
     } });
     // ---- cape: cloth strip with folds ----
     if (this.capeL) {
-      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z, ct = tones(C.cape), it = tones(C.capeIn), capeAway = Math.cos(an - Math.atan2(view.fy, view.fx)) < -.3;
+      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z, ct = tones(C.cape), it = tones(C.capeIn), capeAway = Math.cos(an - Math.atan2(view.fy, view.fx)) < -.3 || (this._slUp === this.t && view.pitchDeg > 5);   // (_slUp: flat on his belly, his back is to the eye whichever way he lies: section 35)
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       for (let i = 0; i < L.length - 1; i++) {
         const q = [PW(L[i]), PW(R[i]), PW(R[i + 1]), PW(L[i + 1])], last = i === L.length - 2;
@@ -6093,6 +6095,7 @@ class Humanoid {
     if (this._held && HOOKS.things) HOOKS.things(this, this._weaponDraw('hd', g, Q, Sp, u, ops, cap));   // (what its hands hold: section 29)
     if (this._slSt && this._slSt.bonds && HOOKS.bonds) HOOKS.bonds(this, g, S, u, ops);   // (what binds him: section 31)
     if (this._of) HOOKS.offDraw.call(this, 'hd', g, Q, Sp, u, ops, cap);   // (and what the left hand holds: section 30)
+    if (HOOKS.decks && HOOKS.decks.on(this)) HOOKS.decks(this, this._weaponDraw('hd', g, Q, Sp, u, ops, cap));   // (what slides under him: section 35)
     if (o.draw) this._drawHooks(g, Q, ops);
     if (this._one && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (another figure's parts among his own: section 36)
     if (this._lend) { this._lend.parts = ops.splice(0); return; }   // (his go to the one who draws them)
@@ -6156,7 +6159,7 @@ class Humanoid {
       }
     });
     if (this.capeL) {
-      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z, onB = this._bkAt && Math.cos(an - Math.atan2(view.fy, view.fx)) < -.3 ? dC + .02 : -1e9;   // (onB: over his back, where that is bent: _cape)
+      const L = this.capeL, R = this.capeR, x0 = this.x, y0 = this.y, z0 = this.z, onB = this._bkAt && (Math.cos(an - Math.atan2(view.fy, view.fx)) < -.3 || (this._slUp === this.t && view.pitchDeg > 5)) ? dC + .02 : -1e9;   // (onB: over his back, where that is bent: _cape)
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       for (let i = 0; i < L.length - 1; i++) {
         const q = [PW(L[i]), PW(R[i]), PW(R[i + 1]), PW(L[i + 1])];
@@ -6185,6 +6188,7 @@ class Humanoid {
     if (this._held && HOOKS.things) HOOKS.things(this, this._weaponDraw('classic', g, Q, Sp, sc, ops, null));
     if (this._slSt && this._slSt.bonds && HOOKS.bonds) HOOKS.bonds(this, g, S, sc, ops);
     if (this._of) HOOKS.offDraw.call(this, 'classic', g, Q, Sp, sc, ops, null);   // (section 30)
+    if (HOOKS.decks && HOOKS.decks.on(this)) HOOKS.decks(this, this._weaponDraw('classic', g, Q, Sp, sc, ops, null));   // (section 35)
     if (o.draw) this._drawHooks(g, Q, ops);
     if (this._one && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (as in the HD style: section 36)
     if (this._lend) { this._lend.parts = ops.splice(0); return; }
@@ -6211,7 +6215,7 @@ class Humanoid {
       if (hp[2] + sd[2] * Lw < lo) { const dz = clamp((lo - hp[2]) / Lw, -1, 1), h = Math.sqrt(Math.max(0, 1 - dz * dz - sd[1] * sd[1])); sd[0] = sd[0] > 0 ? h : -h; sd[2] = dz; }   // (its point is kept off the ground when it sits or kneels: the blade lies back flatter)
       J = Object.assign({}, J, { handR: at, bladeDir: V3.norm(V3.lerp(J.bladeDir, sd, e)) }); Q = Object.assign({}, Q, { handR: Sp(at) });
     }
-    if (J !== this.J && this._frN === this.t) { const S = Sp; Sp = (p, f = 0, r = 0, z = 0) => S([p[0] + f, p[1] + r, p[2] + z]); }   // (put away, on one whom a friend holds or who lies fallen: along the body as it is said here, not turned over once more with him, _offsets: section 36)
+    if ((J !== this.J && this._frN === this.t) || (sw > 0 && this._slTu === this.t)) { const S = Sp; Sp = (p, f = 0, r = 0, z = 0) => S([p[0] + f, p[1] + r, p[2] + z]); }   // (put away, on one whom a friend holds, who lies fallen (36), or whose body is turned over as one (35): it lies along him already, and is not turned with him once more, _offsets)
     const hd = J.handR, bd = J.bladeDir;
     return { style, g, rig: this, o: this.o, C: this.C, J, Q, Sp, u, ops, cap, hd, bd, hand: Q.handR, at: (t, dx = 0, dy = 0, dz = 0) => Sp(hd, bd[0] * t + dx, bd[1] * t + dy, bd[2] * t + dz), push: (d, f) => ops.push({ d: sw > .5 && HOOKS.onBack && (HUMANOID_WEAPONS[this.o.weapon] || {}).stow === 'back' ? HOOKS.onBack(this, d, Q, Sp) : d, f }) };   // (on its back it is under its trunk, but where that is turned to the eye: section 30)
   }
@@ -6293,8 +6297,10 @@ class Humanoid {
   }
   /** what its hands and feet are on (section 11j): [{ limb: 'handL', ..., x, y, z: the point in the world, w: 0 to 1, how far it has it, off: how far from it the limb is, world units }]; [] when nothing */
   get contacts() { return this._ho ? this._ho.L.flatMap((h, i) => h.p ? [{ limb: LIMBS[i][2], x: h.p[0], y: h.p[1], z: h.p[2], w: h.k, off: V3.len(V3.sub(V3.add(this._w(this.J[LIMBS[i][2]], this.spin, 0), [this.x, this.y, this.z]), h.p)) }] : []) : []; }
-  /** how far down the screen draw moved it last, pixels of that view: in a view steeper than 70 degrees, for the lip it hangs by; else 0. What a game draws on it goes as far (section 11j) */
-  get lowered() { return this._ho ? this._ho.down : 0; }
+  /** how far down the screen draw moved it last, pixels of that view: in a view steeper than 70 degrees, for the lip it hangs by, and in every one for the bar it swings about (section 35); else 0. What a game draws on it goes as far (section 11j) */
+  get lowered() { return (this._ho ? this._ho.down : 0) + (this._brD || 0); }
+  /** the ground that what slides under him takes up, a board or a sledge, or he himself flat on his belly (section 35): [x0, y0, x1, y1] in the world, else null. On a hill or up on wall blocks, hand it to r.actor({ footprint: rig.footprint }), or the next block toward the eye covers an end of it */
+  get footprint() { return HOOKS.ground ? HOOKS.ground(this) : null; }
   /** where its feet stand, with the frame's switch on: { L, R }, each [x, y, z] in the world, or null while it is in the air or a move has it (section 11i) */
   get planted() { const L = this._pl, k = this.o.size || 1, at = i => { const f = L && L.F[i]; return f && f.on ? [this.x + f.x * k, this.y + f.y * k, this.z + f.z * k] : null; }; return { L: at(0), R: at(1) }; }
   /** what poses it now, layer by layer (E.Humanoid.LAYERS): [{ name, layer, w }], each thing whose weight w is over 0 (to 1, and
@@ -7446,7 +7452,7 @@ const draw = (J, rig, P, knee = [1, .25, .35], low = 0) => {
   if (a || p) rig.mocapTilt = { body: [1, 0, 0, 0, 1, 0, 0, 0, 1], head: [ca * cp, -sa, -ca * sp, sa * cp, ca, -sa * sp, sp, 0, cp] };
 };
 // something else has its hands or its whole body: a blow, an aim, a load, a hold, a climb, the water, a trick, a pose by name
-const taken = s => !!(s.attack || s.point || s.pose || (s.hold && s.hold.length) || s.toss || s.hang || s.climb || s.pole || s.swim || s.crawl || s.push || s.pull || s.wallslide || s.flip || s.slide || s.leap || (s.dive !== undefined && s.dive !== null && s.dive !== false) || (s.swing !== undefined && s.swing !== null));
+const taken = s => !!((HOOKS.ways && HOOKS.ways(s)) || s.attack || s.point || s.pose || (s.hold && s.hold.length) || s.toss || s.hang || s.climb || s.pole || s.swim || s.crawl || s.push || s.pull || s.wallslide || s.flip || s.slide || s.leap || (s.dive !== undefined && s.dive !== null && s.dive !== false) || (s.swing !== undefined && s.swing !== null));
 const flies = s => !(taken(s) || s.slam || s.flail || s.hurt), face = (rig, f) => { rig.expr = rig.expr || f; };
 
 /* ---- hit, tripped, burnt ---- */
@@ -8794,7 +8800,7 @@ HOOKS.goes = function (dt, s, R, still) {
  *      step      foot: 'L' or 'R'; k: a step in place .2, a walk .4, a run .7, a sprint 1; crouched half; what: 'ground', 'wade' (in shallow water) or 'climb' (a rung, where the state says rungs).
  *                Told as the foot meets the ground, not by the walk's clock (rig.phase passes its half turn .07 s later at a sprint, .1 at a run, .2 at a slow walk). It is the figure's own foot that
  *                is watched, so every walk has them, with the frame's switch and without, and so do a stop's last step, the foot that brakes in a skid, stepping round on the spot, a lunge, a tapping foot and a captured clip (no
- *                mark in it is needed). None in the air, in a roll, a slide, on hands and knees, swimming, or on a wall
+ *                mark in it is needed). None in the air, in a roll, a slide, on hands and knees, swimming, or on a wall but where he runs along it or up it (what: 'wall', section 35)
  *      jump      it springs up: off the ground, a wall, a thing's top, a spring, a rope, or once more in the air; not when a hit throws it. k: by how fast, an ordinary jump .5 to .8 (in a state with no vz by how its
  *                z goes: told once it is 5 up, and one more in the air is not)
  *      land      k: the state's land, else by how fast it fell, .2 at the least. After a tenth of a second off the ground or more: a stair run down is steps. The feet it lands on are no steps
@@ -8867,6 +8873,7 @@ E.eventsOf = (rig, dt, s) => {
     }
     M.fz[i] = f[2]; if (!(k > 0)) continue; M.up[i] = false; if ((what === 'climb' || M.land > (M.both ? EV_LATE : EV_SOON)) && M.ft[i] > EV_SOON) tell('step', evAt(rig, f), k, { foot: i ? 'R' : 'L', what }); M.ft[i] = 0;   // (one that rocks as it comes down has come down once)
   }
+  if (rig._slFt && rig._slFt[0] === rig.t) { const i = rig._slFt[1]; if (M.ft[i] > EV_SOON) tell('step', evAt(rig, J[EV_LIMBS[i + 2]]), rig._slFt[2], { foot: i ? 'R' : 'L', what: 'wall' }); M.ft[i] = 0; }   // (a foot set down on a wall he runs along: section 35)
   // its hands, and a foot told a point: what has it now
   M.hold = fresh ? 1 : held === M.held ? M.hold + dt : 0; M.held = held;
   const C = rig._ho ? rig._ho.L : null; if (held || C || M.any) {
@@ -10286,7 +10293,7 @@ class TileMap {
    *  solid and slab off the floor sorts, once it has been asked), low (by map: the solids that mean anything to what is on the floor) */
   _lift(view, x, y, z, k, o, F) {
     const T = this.T, f = o && o.footprint, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
-    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }
+    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this.slopes && this.cell(cx, cy) > 0 && !this._rises(cx, cy, this.cell(cx, cy), x, y, z, HEIGHTS.step) ? Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5) : this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }   // (on a hill the next cell up it, and the level top at its head, are higher than its foot by no more than the hill is)
     else if (up) k = this._liftOrder(view, x, y, z, k);
     return this.solids && this.solids.length ? this._liftSolids(view, x, y, z, k, up, o, F) : k;
   }
@@ -12781,6 +12788,7 @@ function _movePose(dt, s) {
     }
     turn(a, pz, kind === 'crawl' ? (lift - low) * w : (this._afl ? -pz - (td > 0 ? lerp(3, TREAD.rides * o.torso - TREAD.bob(this.t), td) : 3) : o.hipZ * .35 - (pz - low) * .15) * w, fwd);   // (afloat: the surface is at its feet's height, and it lies in it)
   }
+  if (cw > 0 && !(s.attack || s.point)) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, [-.92, .36, .12], cw));   // (flat on his belly a blade in his hand lies back along his side, not across his face)
   // (the base) on hands and knees (crawl: 'knees'): the body turned level over its knees, then each hand and knee put down on the
   // ground and carried back under it at the speed it goes, a hand and the other side's knee together
   if (kw > 0) {
@@ -14235,7 +14243,10 @@ HOOKS.pairs = { PAIRS, SPOTS, STAND, MORE, LIES, PRONE, pair, touches, measure, 
  *    round it, kicks away, and from its top (perched) leaps: section 17o.
  *    RAILS (rails: [{ x, y, z, x2, y2, z2 }]): a jump up into a rail overhead takes hold of it (onRail): it goes hand
  *    over hand under it, swings off at a run and drops: monkey bars, a rope between two posts; a rail with slide:
- *    true is a line it slides down, a zip line: section 17p.
+ *    true is a line it slides down, a zip line: section 17p. One with ride: true it rides on its feet, one with bar:
+ *    true is a bar it swings right round: section 35.
+ *    WAYS (wallRun, wallSlide, climbAside, underfoot, bellyCrawl; ropeDown(), hook()): along a wall and up it, down it, round
+ *    a bar, on a board, skates or a sledge, on its belly, and by a hook on a line: section 35.
  *    LADDERS (ladders: [{ x, y, z, h, face }]): the stick held into a ladder takes hold of it (onLadder): it climbs
  *    and climbs down, slides down with sprint held, goes over its top and comes back down from it, and leaps off:
  *    section 19b.
@@ -14316,7 +14327,8 @@ class Mover extends Body {
      *  poleSlide, poleTurn: its speed down a pole and round it (80; 3 radians a second); poleLeap: its leap off a
      *  pole's top, as a share of jumpSpeed (1.2); tire.pole: stamina a second on a pole's side costs (0: none); rails:
      *  the rails it goes under hand over hand ([{ x, y, z: the height its hands hold it at, x2, y2, z2: its far end
-     *  (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p);
+     *  (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p; ride: true
+     *  for one it rides on its feet, bar: true for one it swings round: section 35);
      *  ladders: the ladders it climbs ([{ x, y: its foot, against its wall, face: the way it faces, out from the
      *  wall (an angle on the ground), z: its foot's height (0), h: its height, w: its width (10), rungs: how far
      *  apart its rungs are (8), over: false for a top that leads nowhere }], or null: section 19b); onLadder: the
@@ -14353,7 +14365,11 @@ class Mover extends Body {
      *  the stick held, the end of a move is already the run (true; section 19r); mass: how heavy it is (1; section 11m);
      *  size: how big, as its figure's (1: r 5 and h 32; where its hands reach and how low it crouches go by it, its speeds stay:
      *  section 11m); moves: the moves it has, by name (['ledge', 'swim', 'roll']), or { roll: false }, those it has not (left out:
-     *  all; can(name) asks: section 11m) */
+     *  all; can(name) asks: section 11m); wallRun: at a run it goes along a wall it jumps beside, and two steps up one it runs at (true);
+     *  wallSlide: with the stick held into a wall it falls down it no faster than this (60; 0: it falls); climbAside: on a wall it climbs, a jump
+     *  press with the stick to a side leaps that way (true); underfoot: what slides under it, set at any time ('board', 'skates', 'sledge', numbers of
+     *  the game's own over one, { on: 'board', top: 180 }, or null: its feet); bellyCrawl: under what is too low for its hands and knees it goes
+     *  flat on its belly (true); prone: it lies on its belly (true: laid down there by the game, or by bellyCrawl; section 35) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, doing: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -14680,6 +14696,7 @@ class Mover extends Body {
     if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
     if (this.poles && this._plAir && !this.onPole && !this.onRail && !this.onLadder && !this._gbIn) this._plAir(dt, map);   // (a pole in reach in the air: section 17o)
     if (this.rails && this._rlAir && !this._gbIn) this._rlAir(dt, map);   // (a rail its hands come to in the air: section 17p)
+    if ((this.wallRun || this.wallSlide || this._wyU || this._wyW || this._wyD) && this._wyAir && !this._gbIn) this._wyAir(dt, map);   // (a wall it comes to in the air: run along, run up, slid down; what takes it off one: section 35)
     if (this.ladders && this._ldAir && !this.onLadder && !this._gbIn) this._ldAir(dt, map);   // (a ladder it stands at or flies at: section 19b)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (wo0 !== null) this._woPost(wo0);
@@ -14757,6 +14774,7 @@ class Mover extends Body {
     if (this.plunging && this._pgStep && this._pgStep(dt, map)) return this;   // (going into the water: section 19c)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
+    if ((this.underfoot || this.prone || this.bellyCrawl || this._wyG || this._wyD) && this._wyStep && this._wyStep(dt, map, mx, my, jumpPressed)) return this;   // (on a board, on skates, on a sledge; on its belly: section 35)
     if (this.hillSlide && this._hsStep && map && this._hsStep(dt, map, mx, my)) return this;   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.stumbling > 0 && this._stStep && this._stStep(dt, map, mx, my)) return this;   // (catching a stumble: section 19d)
     if (this.rolling > 0 && this._roStep && this._roStep(dt, map, mx, my)) return this;   // (rolling on out of a landing: section 19o)
@@ -15000,6 +15018,7 @@ class Mover extends Body {
     if (this.operating && this._opRig) extra = Object.assign(this._opRig(), extra);   // (working a thing by hand, its eyes on it: section 24)
     if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
     if ((this._amS || this._amUp > .02) && this._amRig) extra = Object.assign(this._amRig(), extra);   // (its aim: the draw, the way up or down, and the loosing: section 19a)
+    if ((this._wyG || this._wyD || this._wyU || this._wyF || this._wyB) && this._wySays) extra = Object.assign({}, this._wySays(), extra);   // (what slides under it, its belly, the reach up a wall, the flight off a bar and up to one: section 35)
     if ((this.charging || this.blow || this._cgJ > 0) && this._skRig) extra = Object.assign(this._skRig(extra), extra);   // (its charge, and the blow it strikes: section 27)
     if (this.seized || this.seizing || this.mounted || this.ridden) { extra = this._hdRig(extra); if (this.heldBy && extra && extra.x !== undefined) return extra; }   // (held, holding, ridden, or up on another: section 31)
     if (this.action) return this.action.rigState(extra);
@@ -15014,6 +15033,7 @@ class Mover extends Body {
     if (this.onRail && this._rlRig) return this._rlRig(extra);   // (under a rail: section 17p)
     if (this.onLadder && this._ldRig) return this._ldRig(extra);   // (on a ladder: section 19b)
     if (this.swinging && !this.onGround && (this.swinging._w || this.swinging.taut) && this._sgRig) return this._sgRig(extra);   // (hung on a rope: section 17n)
+    if (this.wall && this.wall.way && this._wyRig) return this._wyRig(extra);   // (along a wall, up it, down it, on a rope: section 35)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if ((this.sliding || this._hsScr) && this._hsRig) return this._hsRig(extra);   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 * (this._su || 1) }, extra);   // under the sail
@@ -16427,7 +16447,7 @@ Object.assign(Mover.prototype, {
     if (!rs || !rs.length || z0 === undefined || this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onLadder || this.gliding || this.holding || this.heldBy || this.inHazard || this.downed || this.stun > 0 || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.exhausted && this.tire.rail > 0)) return;
     const r = this.r || 5, Z = this.swingZ === undefined ? 33 * (this._su || 1) : this.swingZ, lo = Math.min(z0, this.z) + Z, hi = Math.max(z0, this.z) + Z;
     for (const R of rs) {
-      const L = this._rlOf(R); if (!L) continue;
+      const L = R && R.ride ? null : this._rlOf(R); if (!L) continue;   // (ride: for his feet, not his hands: section 35)
       const w = (this.x - R.x) * L[1] + (this.y - R.y) * L[2]; if (w < -r * .5 || w > L[0] + r * .5) continue;   // (past its ends)
       const u = clamp(w, 0, L[0]), x = R.x + L[1] * u, y = R.y + L[2] * u, hz = lerp(L[3], L[4], u / L[0]);
       if (Math.hypot(this.x - x, this.y - y) > r + 3 || hi < hz - 3 || lo > hz + 1.5) continue;   // (not under it, or its hands did not come to it this step)
@@ -16503,6 +16523,715 @@ Object.assign(Mover.prototype, {
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, swing: L ? ((this._rlS || 0) - (sl > 0 ? .25 * (this._rlG || 0) / sl : 0)) * (Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2]) : 0, swingMove: !sl && v > 1 ? v : false }, extra);
   }
 });
+
+/* =============================================================================
+ * 35. WAYS  other ways along than on his feet: along a wall and up it, aside on a climb, down a wall's face, down it on a rope, round a bar, on a rail, a board, skates or a sledge, flat on his belly, and by a hook on a line. Each
+ *    is a word of the figure's state, so any game can show it; three are actions for any body with x, y, z; and E.Mover has a rule for each, off until it is asked for.
+ *      const hero = new E.Mover({ x: 60, y: 42, wallRun: true, wallSlide: 60, climbAny: true, climbAside: true, crawl: true, clearance: true, bellyCrawl: true, rails: [
+ *        { x: 170, y: 70, z: 52, x2: 170, y2: 130, bar: true }, { x: 210, y: 140, z: 24, x2: 380, y2: 140, z2: 8, ride: true }] });     // the rules, as many as the game wants
+ *      if (pressed) hero.hook(foe);   hero.update(dt, map, game.input);   rig.update(dt, hero.rigState());
+ *      E.drawHook(r, rig, hero.hooked);                                                                     // in draw(r): the hook he has thrown, and its line
+ *      hero.underfoot = 'board';                                                                            // on a hill; null: off it
+ *      const act = new E.Action('hook', { body: man, other: foe, map });                                    // the same for one who is no Mover
+ *      if (act.update(dt)) { rig.update(dt, act.rigState()); foeRig.update(dt, act.otherState()); }         // each step
+ *      rig.update(dt, { x, y, z, vx: 120, vy: 0, vz, facing: 0, air: true, wallRun: 1 });                   // or by the word alone
+ *
+ *    THE RULES of E.Mover. What lets go of a wall and of a rail lets go of these: a hit, an action, an ailment, hands that carry him, a hazard, a respawn, hero.wall = null, hero.onRail = null. moves may leave them out: 'wallRun',
+ *    'wallSlide', 'climbAside', 'bellyCrawl', 'hook' (section 11m).
+ *      wallRun: true     A wall 40 or more over his feet (wallRunMin), at a run or faster. ALONG it: a jump press beside it, or the air beside it, and his way within 55 degrees of its line: .9 of a second (wallRunTime) at his own
+ *                        speed, some 20 up and down again, a jump off it out and on ahead (wallRunOut: 105 out). The stick let go or pulled off it, a crouch press, its end: he falls or flies on. That face again only once he has
+ *                        stood; the one across at once, so he goes up a shaft from wall to wall. SQUARE ON, in the air: two steps up it, 18 (wallStep) higher than the jump he is in, once in a flight: with ledge or climbAny he has
+ *                        the lip then; a jump press kicks off it. Between two ledges it takes him over 64 at a run and 112 at a sprint (a jump: 32 and 48); over a pit or water in the floor, whose far edge his feet must be past
+ *                        when he comes down, over 64 and 96 (a jump: 32 and 32); build 16 less, for one who does not press at the last moment. A jump off its end goes nearly twice as far. wallRunning: 1 the wall at his
+ *                        right hand, -1 at his left, or 0
+ *      wallSlide: 60     In the air, the stick held into a wall: down it no faster than that. His fall counts from there. A jump goes up and away from it (or takes hold, with climbAny), a crouch press lets go. wallSliding
+ *      climbAside: true  With climbAny: on a wall, a jump press with the stick to a side is a leap that way, 26 (climbAsideBy), as far as his hands find wall. Without it, or with the stick up, that is the leap up it was
+ *      ropeDown(o)       Down a wall on a rope the game has tied: hero.ropeDown({ x, y, z, len: 90, out: [0, 1] }) at the edge nearest to that point, or on that side of it: backward over it, his feet on the wall. The stick down
+ *                        lets the rope run (ropeSpeed: 52), up takes it in; a jump press is a bound off the wall, 16 down (ropeBound) in half a second; a crouch press lets go; the floor sets him down. False where there is no edge
+ *                        within 40 of him, or no room. roping: the rope, or null. ropeKick(): off the wall and in again feet first; kickedIn is true for the step they strike: take the window out of the map then, and he is in
+ *      rails, ride: true A rail for his feet: come down on, it is ridden standing. Its slope speeds him (rideTop: 230; ride: 160 is that one's own), the stick back brakes, a crouch is low and faster, a jump hops, to the stick's side
+ *                        if it is held there; its end flies him on, a wall across it puts him off. onRail. A shield on his arm goes under his feet (section 30)
+ *      rails, bar: true  A bar square across his way, 40 to 64 over the floor he leaps from: he takes it, his hands up for it .16 s before, and swings, the stick with him pumps (barPump: 12), right round and round. A jump lets go: on
+ *                        his way up before it he flies the furthest, 66 to 90 to the next at that height, and up to 120 after a round. The stick let go as he comes up over it, he stands on it. A crouch press drops. Come at along its
+ *                        length it is a rail as ever (17p). barTurn: how far round he is, radians (0 under it), or null
+ *      underfoot         'board' | 'skates' | 'sledge', or numbers of your own over one: { on: 'board', top: 180 }. What a slope pulls him down it with (13c), and ice lets him keep (13d: friction); the stick turns him, held back
+ *                        brakes, a crouch is low and faster, a jump is a hop, higher out of a crouch. A board he pushes along on the flat; skates go by strokes, on ice alone (where there is none he walks on
+ *                        the blades, at 22: take them off him at the rink's edge); a sledge he runs with and leaps onto. No roll, no climb and no lip with it, and none of it with his hands full. rideHit: the speed a wall took from
+ *                        him, that step (0: none): the game's cue for a fall. The numbers, a second:
+ *                                  pull (of the slope)   top    turn, edge (radians)   drag, rough (on ground that holds)   push (up to)   kick (each)   brake
+ *                          board   .8                    250    3, 2.4                 12, 26                               78             46            190
+ *                          skates  .5                    190    3.6, 2.8               10, 320                              140            150           240
+ *                          sledge  1                     290    1.6, 1.2               12, 60                               none           none          80
+ *      bellyCrawl: true  With clearance (19h) and crawl: under what is 8 or more over the floor (bellyH) and too low for his hands and knees he goes flat, at 17 (proneSpeed), and is up again past it. hero.prone = true lays him
+ *                        down anywhere, with no option; a jump or a crouch press gets him up, and does no more
+ *      hook(at, o)       A line with a hook, no longer than 110 (hookLen): at: a body, or a point [x, y, z]. The action below, with the masses and the map minded. o: that action's. Null where he can throw none now (in the air:
+ *                        { air: true }). hooked: where the hook is, for E.drawHook, or null
+ *    tire.wallRun, tire.ropeDown: the stamina a second of each costs (0). A thing in his hands is let go of for a rope and a hook, and keeps him from the rest of these.
+ *
+ *    THE ACTIONS, for a Mover (hero.play) or any other body. They place him, and look at no wall themselves, but for the hook, which minds the map it is given. pace: how fast he, or the hook, goes, a second (speed is how fast the whole of
+ *    it is played, as in any action: 2 is twice as fast).
+ *      wallRun      { body, to, wall }   from where he stands along the wall and down at to: { x, y, z } or [x, y, z]. wall: map.wall's answer, or any { x, y, nx, ny }: a point of its face, and the way out from it; with none,
+ *                   side: 1 the wall at his right, -1 at his left. pace 130, rise 11, off: how far his middle is from the face (his r and 1). Beats: on, run, off: .86 s for 104
+ *      bars         { body, bars: [[x, y, z], ...], to }   leapt at, swung about, each into the next, and down at to; z: the bar's own height, some 46 over the floor. turns: how often right round (the last once, the others not; a
+ *                   number, or a list); pace 9.6 radians a second; barR 17: his hips from the bar. Beats: leap, bar1, fly1, bar2, ..., over, land: 1.92 s for two over 146
+ *      hook         { body, other } or { body, at: [x, y, z] }   whirled and thrown, and then, by: 'yank': one lighter than .8 of his mass is torn off its feet and lies before him; 'haul': its like, up to 1.7, comes on its feet, a pull
+ *                   at a time; 'reel': a heavier one, or a point, draws him to it, and he lands on his feet before it, or with to: [x, y, z] flies on and lands there (a ring over a gap); 'miss': it comes back. by left out: by their
+ *                   masses (11m; none told: 1). At a point 'yank' and 'haul' are a jerk and pulls on a thing of the game's: a lever, a chandelier. near: how far before him it ends, 22 yanked and 14 hauled, and before it he lands, 14 (and
+ *                   more, for one who is big). len: how far it reaches (else as far as it must), pace 420, whirl .28. lump: true (or a rig that is no Humanoid's): a thing, drawn to 9, and not turned about.
+ *                     map   what it minds; with none all is open floor. What is solid between them, a wall or a door's leaf, makes it a miss, whatever by says, and so does what comes between while it flies. Yanked, or drawn, a body goes
+ *                           through the air, over pits and over all that stands under the line, and comes down on floor: at its spot, at the first floor past it, or on the last before it. Hauled it
+ *                           comes over floor alone, to a step higher than 2, to a brink, to water. Lava or a trap that is open floor is the game's to refuse. Thrown at the floor, it draws him along that, to there
+ *                   Beats: whirl .28, throw .07, fly, bite .07; then strike .08, drag, recover .24 (yank: 1.1 s at 64); strike .17 a pull, recover .16 (haul: 1.2 s); strike, recover .14 (reel: .87 s), with over before that (1.26 s over a
+ *                   gap of 104); or back, recover. Hang the sounds on them, on: { throw, bite, strike, back }: one that this throw does not come to is not called. The other goes as it likes till the bite, and from there the action
+ *                   has it: leave its own step out. A miss leaves it alone. act.hook: where the hook is; act.by: what came of it
+ *      climbAside   { side: 1 | -1, dist: 26 }   on a wall he hangs from: coil .1, fly .16, catch .1
+ *    CUT SHORT over a gap, he is where he is: const q = E.bankOf(act); act.cancel(); then set him down at q { x, y, z }: the bank nearer to him, of the one he left and the one he was for. One who is yanked goes on to its end by
+ *    itself after act.part() (go on with act.update(dt) and act.otherState()). When a yank is over it lies: draw it with { down: 1, lie: 'face' } (section 25) until it gets up. A Mover with falls or hitSides lies on from there,
+ *    and gets up by itself, by foe.knock(hero, { down: true, onto: 'face', speed: 0, up: 0 }).
+ *
+ *    THE WORDS. 0..1 is how far through it he is (in brackets, the seconds that takes). Shown while they are said; the others run by how far he moves, or by vx, vy, vz where he is drawn on one spot.
+ *      wallRun      1 | -1: the wall at his right hand, at his left: leant out from it, a foot down on the stone and staying there. wallAt (with this, wallUp, wallDrop and ropeDown): how far its face is from his middle (6, by his
+ *                   size)
+ *      wallUp       0..1 by how high he has got: a foot on it to .27, the other from .3 to .6, then both hands up for its top (.4 s)          climbAside   -1..1: 0 to -1 a leap to his left, 0 to 1 to his right (.36 s)
+ *      wallDrop     true: down it, a hand and his feet on it          ropeDown   true, or 0..1 over the edge (.4 s): sat back over the drop, his feet on the wall. ropeBound   0..1: a bound off it and back (.5 s)
+ *      bar          radians: hung from a bar across his way: 0 under it, more as his feet go ahead and up, PI upside down over it, on and on. He is where his hips are, less 11.6 (by his size): x: bar.x + 17 * sin, z: bar.z - 17 *
+ *                   cos - 11.6. barR: 17, another length. barHold: how far he has it: 0 to 1 as he reaches for it (from bar: -.2, .15 s), 1 to 0 as he flies off (left out: 1). Let go of, bring bar back to 0 in the flight, and he comes
+ *                   upright. 0 itself is no bar: say 1e-4
+ *      hookThrow    0..1: whirled over his head, out of his left hand at .7 (.5 s)          hookPull   0..1: the line tight by .16, a jerk with his whole back .2 to .4, held to .7 (.6 s)
+ *      hookHaul     true, or the pulls so far (1.5: half way through the second; .17 s each): hand over hand, sat back on it          hookReel   true: drawn through the air, pointing along vx, vy, vz
+ *      hooked       0..1: whom it has, yanked off its feet and sprawling (.55 s); 'held': hauled in, its heels against it
+ *      skate        true: on two blades. skatePush 0..1 strokes (left out: as he goes), skateLean -1..1 into a turn (1: to his right), skateBrake 0..1. blades: true: the blades alone, under his feet as he walks
+ *      sledge       true: sat on it. sledgeLean -1..1. sledgeOn   0..1: he runs with it, and leaps on from .58 (.55 s)
+ *      board, deck  board (section 30) with deck: 'board' has a board under him, unless a shield is. The figure draws that, the sledge and the skates itself, in its colors deck, sledge, runner, rope and metal. On a slope (the state's
+ *                   grade and camber, as a Mover's says them) board, shield and sledge lie on the hill, and his feet with them
+ *      prone        true: flat on his belly, his head up, pulled along by his elbows; 'low': his chin down, no higher than 8. (crawl: true is the older, simpler picture of it, the side views' own; said beside it, this one is
+ *                   seen)
+ *    They are the whole body's: a pose, a hold, a seat, a climb, an ailment's body and the small things of a head wait under them, and what the left hand holds goes to his back where both are busy. A blow or an aim from them is
+ *    the arm's alone. A hit is seen in the place of the first four, hookThrow, hookPull, hookHaul and hookReel; on a rope, a bar, a board of his own, skates, a sledge or his belly he goes on through it, his shoulders and his head
+ *    thrown by it (hitFrom, hitK). Down, dead, getting up and thrown come before them all, and so do the pairs of section 26. A foot put down on a wall is told: { type: 'step', what: 'wall', foot, k } of rig.events (11l). An
+ *    E.Platformer has no rule for any of it, and its figure shows them: rig.update(dt, hero.rigState({ prone: true })).
+ *
+ *    THE LINES, in draw(r). E.cord(r, a, b, o): a rope, a chain or a line from a to b, each a point, a figure (its left hand) or [figure, 'L' | 'R' | 'both', z]: o: { sag, color, width, wave, t, bias }, sorted piece by piece among
+ *    what stands there. His rope down a wall, from the top through his hands to its end:
+ *      const R = hero.roping; if (R) { const h = rig.hand('R'); E.cord(r, [R.x, R.y, R.z], rig); E.cord(r, rig, [rig, 'R']); E.cord(r, [rig, 'R'], [h[0], h[1], Math.max(0, R.z - R.len)]); }
+ *    E.drawHook(r, rig, hook, { color, metal, width, z }): the whirl over his head, the line loose as it flies and tight when it has bitten, and the hook.
+ *    IN THE PICTURE  a view from high up, the three-quarter one too, draws people as from lower down (E.charView). The lines mind it, and one who has a bar is drawn with his hands on it, wherever that puts the rest of him (by barHold;
+ *    rig.lowered: how many pixels lower that is): draw him at his own z and the bar where it is. A game that draws whoever is up on his own scale from straight above (section 26, SEEN FROM ABOVE) draws the bar so too, says barTall:
+ *    true beside bar, and tells the lines z, the height it draws him at. On a hill, and up on wall blocks, the next block toward the eye covers an end of his board, or his head as he lies on his belly, unless you tell r.actor what
+ *    ground he takes up: r.actor(x, y, z, draw, { footprint: rig.footprint }).
+ *    THE GAME'S OWN: the bars, rails, rings and ropes that are there to be seen; the wall is the map's. Whether a hook may be thrown, what it does to whom, the sounds; a foe hauled in stands within reach. A picture of a ride with
+ *    no Mover: say the words, with vx and vy.
+ *    In a section of its own: a copy whose game has none of these can drop it.
+ * ============================================================================= */
+/* ---- 35 begins ---- */
+if (HOOKS.rows) {
+const { aims, sidesOf, armOf, legOf, numbersOf, mixed, along, trunk, limb, reach, face, struck } = HOOKS.rows;
+const num = (v, d) => (v === undefined || v === null || typeof v === 'boolean' || !Number.isFinite(+v) ? d : +v), part1 = x => x - Math.floor(x), col3 = (f, r, u) => [f[0], r[0], u[0], f[1], r[1], u[1], f[2], r[2], u[2]];   // (an option that is a number, else d; what is over whole rounds; a frame of three ways, as mocapTilt has it)
+// A row is section 11p's, with four more: kl, kr: the way a knee bends [ahead, out, up]; el, er: an elbow, in the trunk's own frame
+const MORE = { kl: [1, .25, .35], kr: [1, .25, .35], el: [-.4, 1, -.8], er: [-.4, 1, -.8] }, own = (J, rig) => Object.assign(numbersOf(J, rig.o), MORE);
+const headBy = (y, p) => { const ca = Math.cos(y), sa = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p); return col3([ca * cp, sa * cp, sp], [-sa, ca, 0], [-ca * sp, -sa * sp, cp]); }, UPRIGHT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+// the joints from a row. free: off the floor, a hand and a foot may be under his own level
+const lay = (J, rig, P, free) => {
+  const o = rig.o, u = aims(P.t[0], P.t[1]), [f, r] = sidesOf(u, P.t[2]), A = armOf(o), G = legOf(o), [a, p] = P.y; trunk(J, o, V3.mul(P.h, o.hipZ), u, V3.rz([0, 1, 0], P.g[0]), r, aims(P.n[0], P.n[1])); J.bladeDir = V3.norm(P.b);
+  for (const i of [0, 1]) {
+    const k = i ? 1 : -1, by = q => [0, 1, 2].map(x => f[x] * q[0] + r[x] * q[1] * k + u[x] * q[2]), e = P['lr'[i]], w = P[i ? 'kr' : 'kl'];
+    limb(J, o, i + 2, [e[0] * G, e[1] * k * G, free ? e[2] * G : Math.max(0, e[2] * G)], [w[0], w[1] * k, w[2]]); (free ? limb : reach)(J, o, i, V3.add(J[i ? 'shR' : 'shL'], V3.mul(by(P['LR'[i]]), A)), by(P[i ? 'er' : 'el']));
+  }
+  if (a || p) rig.mocapTilt = { body: UPRIGHT, head: headBy(a, p) };
+};
+// a row the other way round, and a table of them
+const TWO = [['L', 'R'], ['l', 'r'], ['kl', 'kr'], ['el', 'er']], flipped = P => { const Q = { ...P }, turn = (k, f) => { if (P[k]) Q[k] = f(P[k]); }; for (const [a, b] of TWO) { delete Q[a]; delete Q[b]; if (P[a]) Q[b] = P[a]; if (P[b]) Q[a] = P[b]; } turn('h', h => [h[0], -h[1], h[2]]); turn('t', t => [t[0], -t[1], -t[2]]); turn('g', g => [-g[0]]); turn('n', n => [n[0], -n[1]]); turn('y', y => [-y[0], y[1]]); return Q; }, keysOver = K => K.map(([t, P, e]) => [t, flipped(P), e]);
+// the whole of him, his face, his belt and his cape with it, turned over about a point C (a: his feet go ahead and up). S: his shoulders as the body's own pose has them, which the cape hangs from
+const turnAll = (J, rig, a, C, S) => {
+  const c = Math.cos(a), n = Math.sin(a), spun = v => [v[0] * c - v[2] * n, v[1], v[0] * n + v[2] * c], m = [c, 0, -n, 0, 1, 0, n, 0, c]; for (const k in J) if (J[k] && J[k].slice) J[k] = k === 'bladeDir' ? spun(J[k]) : V3.add(C, spun(V3.sub(J[k], C)));
+  rig.mocapTilt = { body: m, head: m }; rig._slTu = rig.t; if (rig.capeL || rig._hairPts) (rig._turns || (rig._turns = [])).push(q => V3.add(S, spun(V3.sub(q, S))));   // (_slTu: a blade at his hip lies along him already: _weaponDraw)
+};
+// What a figure keeps of its own from step to step in one of these, by the word (rig._slWy); neu: it has just begun. gone(): how far he has come since the last step, in his own units, over the ground and up, and the seconds: by where he is, or by his state's speed
+// where he stands still in the world (a picture on the spot)
+const kept = (rig, key) => { const W = rig._slWy || (rig._slWy = {}); let M = W[key]; if (!M || !(rig.t - M.t < .1) || rig.t < M.t) M = W[key] = { t: rig.t, x: rig.x, y: rig.y, z: rig.z, neu: true }; else M.neu = false; return M; };
+const gone = (rig, s, M) => { const dt = rig.t - M.t, sz = rig.o.size || 1, dx = rig.x - M.x, dy = rig.y - M.y, dz = rig.z - M.z, at = Math.hypot(dx, dy) + Math.abs(dz) > 1e-6; M.t = rig.t; M.x = rig.x; M.y = rig.y; M.z = rig.z; return dt > 0 && dt < .25 ? [(at ? Math.hypot(dx, dy) : Math.hypot(+s.vx || 0, +s.vy || 0) * dt) / sz, (at ? dz : (+s.vz || 0) * dt) / sz, dt] : [0, 0, 0]; };
+const eased = (M, k, x, rate, dt) => (M[k] = M.neu || M[k] === undefined ? x : M[k] + (x - M[k]) * (1 - Math.exp(-rate * dt)));
+const stows = (rig, s) => { if (!aiming(s)) rig._stw = 1; };   // (both his hands are busy: the blade is at his hip, but for a blow)
+const treads = (rig, i, k) => { rig._slFt = [rig.t, i, k]; };   // (a foot set down on a wall: a step among his events, section 11l)
+const wallOf = (s, sz) => (s.wallAt > 0 ? +s.wallAt : 6 * sz) / sz, sided = v => ({ all: Math.min(1, Math.abs(+v || 0)), side: v < 0 ? -1 : 1 }), through = v => clamp(+v || 0, 0, 1), laid = s => s.down > 0 || s.pose === 'die' || s.pose === 'down', free = f => (v, s) => (s.hurt || laid(s) ? null : f(v)), kepts = (v, s) => (laid(s) ? null : {});   // (wallOf: how far a wall's face is from the middle of him; free: a word he does not hold on to: a hit is seen in its place; kepts: one he goes on with through a hit. Down or dead he is seen so, whatever is still said)
+
+// The ground under what slides under him, as his state has it on a slope (grade, camber), over a moment: (x, y) => how high it is there, in his own frame (spin: how far that is turned from the way he goes); null on the level. tilts: his feet put on it, his trunk as upright as it was
+const tiltOf = (rig, s, spin) => {
+  const M = kept(rig, 'tilt'), dt = rig.t - M.t, g = eased(M, 'g', clamp(+s.grade || 0, -1.2, 1.2), 14, dt), c = eased(M, 'c', clamp(+s.camber || 0, -1.2, 1.2), 14, dt); M.t = rig.t; if (!s.grade && !s.camber && Math.abs(g) + Math.abs(c) < .003) M.g = M.c = 0;
+  return M.g || M.c ? slopeBy(M, spin) : null;
+}, slopeBy = (M, spin) => { const c = Math.cos(spin), n = Math.sin(spin), a = M.g * c + M.c * n, b = M.c * c - M.g * n; return (x, y) => a * x + b * y; };
+HOOKS.tilts = (J, rig, s, spin, knee) => { const up = tiltOf(rig, s, spin); if (up) for (const i of [2, 3]) { const f = J[LIMBS[i][2]]; limb(J, rig.o, i, [f[0], f[1], f[2] + up(f[0], f[1])], [knee[0], knee[1] * (i > 2 ? 1 : -1), knee[2]]); } return up; };   // (knee: the way the pose bends them)
+
+// a hit that finds him on a thing he holds on to: his shoulders and his head are thrown the way it goes, his hands and feet stay where they are
+HOOKS.flinch = (J, rig, s) => {
+  const h = clamp(rig.hurtW || 0, 0, 1) * (s.hitK > 0 ? clamp(.5 + .5 * s.hitK, 0, 1) : 1); if (!(h > .02) || laid(s)) return; const a = +s.hitFrom || 0, d = [-Math.cos(a) * 3 * h, -Math.sin(a) * 3 * h, -.6 * h], bent = [0, 1].map(i => V3.sub(J[LIMBS[i][1]], J[LIMBS[i][0]]));
+  for (const k of ['shC', 'shL', 'shR']) J[k] = V3.add(J[k], d); J.head = V3.add(J.head, [d[0] * 1.6, d[1] * 1.6, d[2] * 1.4]); for (const i of [0, 1]) limb(J, rig.o, i, J[LIMBS[i][2]], bent[i]); face(rig, 'wince');
+};
+const flinching = f => (J, w, rig, A) => { f(J, w, rig, A); HOOKS.flinch(J, rig, A.s); };
+
+/* ---- along a wall, up it, across it and down it ---- */
+const ROUND = 46, DOWN = .3;   // (how far a round of two steps takes him; the share of it a foot is on the stone)
+/** wallRun (-1: the wall at his left hand, 1: at his right): along it on his feet, leaning out from it. Played on a body it is a way from one side of a gap to the other: section 35 */
+ACTIONS.wallRun = { word: free(v => ({ beat: 'run', u: 0, side: v < 0 ? -1 : 1 })), rank: 'move', fade: .09, out: .13, beats: [['on', .1], ['run', .7], ['off', .2]], pose: struck((J, rig, A, s, o, sz) => {
+  const in1 = A.beat === 'on' ? easeW(clamp(A.u * 1.5 - .5, 0, 1)) : A.beat === 'off' ? 1 - easeW(clamp(A.u * 1.6, 0, 1)) : 1; if (!(in1 > 0)) return; const J0 = in1 < 1 ? copyJ(J) : null, k = A.side, M = kept(rig, 'wallRun'), [d, dz] = gone(rig, s, M), D = wallOf(s, sz), L = ROUND * legOf(o) / 12; if (M.neu) { M.p = k > 0 ? .5 : 0; M.f = [0, 0]; M.on = [false, false]; } M.p += d / L;
+  const v = Math.hypot(+s.vx || 0, +s.vy || 0) || 100, rise = clamp((+s.vz || 0) / Math.max(40, v), -.6, .6), w = TAU * M.p, bob = Math.cos(2 * w) * .5, a = .6, sway = .3 * Math.sin(w);   // (a: how far he leans out)
+  const up = V3.norm([.3 - .25 * rise, -k * Math.sin(a), Math.cos(a)]), hr = [0, Math.cos(a), k * Math.sin(a)]; trunk(J, o, [0, k * (D - 4.9), o.hipZ * .8 + bob], up, V3.norm([sway * k * .8, hr[1], hr[2]]), V3.norm([-sway * k, hr[1], hr[2]]), V3.norm([.35 + .2 * rise, -k * Math.sin(a * .45), Math.cos(a * .45)]));
+  const near = k > 0 ? 1 : 0, far = 1 - near, pump = Math.sin(w) * k, blade = !!o.weapon && near === 1;
+  for (const i of [0, 1]) {   // (a foot is set down on the stone ahead of him and stays on its spot while he goes over it, then comes round behind him, off the wall)
+    const q = part1(M.p + (i ? .5 : 0)), on = q < DOWN, e = on ? 0 : (q - DOWN) / (1 - DOWN), n = DOWN * L / 2; if (on && !M.on[i]) { treads(rig, i, .8); M.f[i] = 0; } M.on[i] = on; if (on) M.f[i] = clamp(M.f[i] - dz, -8, 8);   // (f: how far under him the spot it stands on has gone as he rises, or over him as he sinks)
+    const back = -L * (1 - DOWN) * .8, to = [(on ? n - q * L : lerp(-n, n, easeW(e)) + back * (2 * e ** 3 - 3 * e * e + e)) + rise * 2, k * (D - .9 - (on ? 0 : Math.sin(Math.PI * e) * 2.6)), (i === near ? 4 : 2.6) + M.f[i] * (1 - e) ** 3 + (on ? 0 : Math.sin(Math.PI * e) * 4.4 * (1 - .4 * e))], up1 = clamp((to[2] - J.hipC[2]) / 5 + 1, 0, 1);
+    limb(J, o, i + 2, to, [1 - .6 * up1, -k * (i === near ? 1.3 : .8) * (1 - .5 * up1), -.1 - 1.2 * up1]);   // (up1: how near his foot is to the height of his hip, as he sinks past the spot it stands on: the knee points down then, and never turns over)
+  }
+  // the hand by the wall runs along the stone; where that one holds the blade it trails, its point on the stone. The other arm is flung out
+  if (blade) { limb(J, o, 1, [-3.6 + pump, D - 2.8, J.shC[2] - 4.4], [-.7, -.2, -.6]); J.bladeDir = V3.norm([-.93, clamp((D - .5 - J.handR[1]) / (o.bladeLen || 11), 0, .5), -.2]); } else { limb(J, o, near, [4.6 + 1.2 * pump, k * (D - .5), J.shC[2] + .5 + .6 * bob], [-.5, k * .3, -.9]); J.bladeDir = V3.norm([-.75, .6, .05]); }
+  limb(J, o, far, V3.add(J[far ? 'shR' : 'shL'], blade ? [2.4 - 2 * pump, -7, 3 + pump] : [-3.6 - 2.6 * pump, -k * 6.4, 1.6 - pump]), [-.5, -k * .6, -.6]);
+  rig.mocapTilt = { body: col3(V3.norm([1, 0, rise * .5]), hr, V3.norm([-rise * .5, -k * Math.sin(a), Math.cos(a)])), head: UPRIGHT }; face(rig, 'angry');
+  if (J0) { for (const j in J) if (J0[j]) J[j] = V3.lerp(J0[j], J[j], in1); J.bladeDir = V3.norm(J.bladeDir); rig.mocapTilt = { body: mixTilt(null, rig.mocapTilt.body, in1), head: UPRIGHT }; }   // (played on a body: up onto it, and off it)
+}) };
+const UPWARD = [   // (the foot that is on the stone stands where it was set: below)
+  [0, { h: [-.02, 0, .84], t: [.12, 0, -.3], g: [-.15], n: [-.2, 0], R: [.1, .5, -.5], L: [.6, .1, .55], l: [-.3, .16, .02], b: [-.3, .6, -.7], y: [0, .5] }, ease.outQuad],
+  [.24, { h: [-.12, 0, 1], t: [-.05, 0, .1], g: [.1], n: [-.25, 0], R: [.45, .2, .5], L: [.35, .3, .3], l: [.3, .18, .5], b: [-.4, .6, .3], y: [0, .5] }],
+  [.32, { h: [-.12, 0, .92], t: [.02, 0, .3], g: [.15], n: [-.25, 0], R: [.5, .1, .75], L: [.1, .5, -.2], l: [.41, .15, .72], r: [-.1, .16, .04], b: [-.6, .5, .5], y: [0, .5] }],
+  [.6, { h: [-.02, 0, 1.03], t: [.06, 0, -.05], g: [0], n: [-.2, 0], R: [.4, .1, .88], L: [.42, .1, .8], r: [.05, .16, -.06], b: [-.4, .5, .7], y: [0, .5] }],
+  [1, { h: [.05, 0, 1.06], t: [.1, 0, 0], g: [0], n: [-.1, 0], R: [.42, .06, .9], L: [.45, .06, .88], r: [.2, .15, -.06], l: [-.08, .15, -.04], b: [-.5, .5, .7], y: [0, .5] }]];
+/** wallUp (0 to 1, by how high he has got of it): two quick steps straight up a wall before him, and both hands up for its top */
+ACTIONS.wallUp = { word: free(through), rank: 'move', fade: .06, out: .13, beats: [['one', .28], ['two', .32], ['reach', .4]], pose: struck((J, rig, A, s, o, sz) => {
+  const M = kept(rig, 'wallUp'), [, dz, dt] = gone(rig, s, M), D = wallOf(s, sz) - 1, u = A.all, G = legOf(o), P = along(own(J, rig), UPWARD, u), on = [u > .3 && u < .6, u < .27]; if (M.neu) { M.f = [0, 0]; M.k = [0, 0]; }
+  for (const i of [0, 1]) { if (on[i] && !(M.k[i] >= 1)) { M.f[i] = 8.6 * G / 12 + dz; M.k[i] = 1; treads(rig, i, 1); } if (!on[i]) M.k[i] = Math.max(0, M.k[i] - dt / .09); M.f[i] -= dz; if (M.k[i] > 0) P['lr'[i]] = V3.lerp(P['lr'[i]], [D / G, .15, Math.max(-.3, M.f[i] / G)], easeW(M.k[i])); } lay(J, rig, P, true); face(rig, 'angry');   // (f: the height of the spot a foot stands on; k: 1 on it, and less as it leaves it)
+}) };
+const HANGS = { h: [.1, 0, .94], t: [.13, 0, 0], g: [0], n: [-.1, 0], L: [.34, .06, .7], R: [.36, .06, .34], l: [.42, .24, .36], r: [.42, .24, .12], b: [-.2, .6, -.8], kl: [.6, .9, .5], kr: [.6, .9, .5], y: [0, .2] };
+const LEAPS = [   // (to his left)
+  [0, HANGS], [.26, { h: [.02, .24, .74], t: [.24, .1, .1], g: [0], n: [.05, -.3], L: [.42, .1, .5], R: [.42, -.2, .42], l: [.42, .1, .34], r: [.42, .36, .16], b: [-.2, .6, -.8], kl: [.6, 1, .5], kr: [.6, 1, .5], y: [-.5, .1] }, ease.outQuad],
+  [.5, { h: [-.12, -.05, .98], t: [.1, -.5, 0], g: [0], n: [.1, -.45], L: [.4, .55, .68], R: [.2, .6, -.45], l: [.08, .02, .14], r: [.2, .86, .22], b: [-.3, .6, -.75], kl: [1, .4, .4], y: [-.7, .1] }, ease.outQuad],
+  [.72, { h: [-.02, -.1, .94], t: [.14, -.4, 0], g: [0], n: [.1, -.3], L: [.44, .4, .72], R: [.42, .4, .1], l: [.34, .4, .3], r: [.24, .5, .1], b: [-.3, .6, -.75], y: [-.5, .1] }],
+  [1, HANGS]], LEAPS_R = keysOver(LEAPS);
+/** climbAside (0 to 1, below 0 to his left): on a wall he climbs, a leap aside along it: gathered to the other side, across with one hand reaching, and on again. Played on a body it goes o.dist (26) to o.side */
+ACTIONS.climbAside = { word: free(sided), rank: 'move', fade: .05, out: .1, beats: [['coil', .1], ['fly', .16], ['catch', .1]], pose: struck((J, rig, A) => { lay(J, rig, along(own(J, rig), A.side > 0 ? LEAPS_R : LEAPS, A.all), true); if (A.all < .75) face(rig, 'angry'); }) };
+/** wallDrop: down a wall's face, a hand and the edges of his feet on it, slowing his fall, his eyes on where he will land */
+ACTIONS.wallDrop = { word: free(() => ({})), rank: 'move', fade: .08, out: .1, beats: [['slide', .4]], loop: true, pose: struck((J, rig, A, s, o, sz) => {
+  const D = wallOf(s, sz) - .8, G = legOf(o), q = Math.sin(rig.t * 43) * .02; lay(J, rig, { ...own(J, rig), h: [-.06, 0, .8 + q], t: [.1, 0, .12], g: [.1], n: [.05, .1], y: [.55, -.55], L: [.5, .2, .82], R: [.3, .65, .12], l: [D / G, .16, .42 + q], r: [D / G, .26, -.02 - q], kl: [.5, .8, .7], kr: [.6, .7, .5], b: [-.2, .8, -.55] }, true);
+  limb(J, o, 0, [D + .3, J.shL[1] - .6, J.shL[2] + 6.6], [-.4, -1, -.6]); if (!o.weapon) limb(J, o, 1, [D + .3, J.shR[1] + 1.6, J.shR[2] + 2.4], [-.4, 1, -.6]); face(rig, 'grit');
+}) };
+
+/* ---- down a wall on a rope ---- */
+/** ropeDown (true, or 0 to 1 as he goes over the edge): his back to the drop, his feet on the wall before him, the rope through both hands. ropeBound (0 to 1): through a bound off the wall and back onto it */
+ACTIONS.ropeDown = { word: kepts, rank: 'move', fade: .1, out: .12, beats: [['on', 1]], pose: flinching(struck((J, rig, A, s, o, sz) => {
+  const M = kept(rig, 'ropeDown'), [, dz, dt] = gone(rig, s, M), D = wallOf(s, sz) - .8, G = legOf(o), b = through(s.ropeBound), over = typeof s.ropeDown === 'number' ? through(s.ropeDown) : 1, e = easeW(clamp((over - .35) / .65, 0, 1)), back = easeW(clamp(over / .5, 0, 1)); if (M.neu) { M.p = 0; M.way = -1; M.m = 0; }
+  if (Math.abs(dz) > 1e-5) M.way = Math.sign(dz); M.p = part1(M.p + Math.abs(dz) / 9); M.m = approach(M.m, Math.abs(dz) > 1e-5 && !b ? 1 : 0, dt * 8); if (M.b > .5 && !b) for (const i of [0, 1]) treads(rig, i, 1); M.b = b;
+  const step = i => { const q = part1(M.p + (i ? .5 : 0)); return q < .6 ? [1 - 2 * q / .6, 0] : [-1 + 2 * easeW((q - .6) / .4), Math.sin(Math.PI * (q - .6) / .4)]; }, push = Math.sin(Math.PI * clamp(b / .3, 0, 1)), tuck = easeW(clamp((b - .2) / .2, 0, 1)) * easeW(clamp((.92 - b) / .22, 0, 1));   // (step: a foot along its way, and how far off the stone it is)
+  const P = { ...own(J, rig), h: [(-.3 - .06 * push) * back, 0, lerp(.95, .8, e) + .05 * tuck], t: [(-.52 + .2 * tuck) * back, 0, .15], g: [0], n: [-.2 + .1 * tuck, 0], y: [0, -.1], L: [.66, -.05, .62], R: [.3, .32, -.62], b: [-.3, .7, -.6], kl: [.5, .5, .8], kr: [.5, .5, .8], el: [-.3, .8, -.8] };
+  for (const i of [0, 1]) { const [q, off] = step(i); P['lr'[i]] = [lerp(D / G - .22 * off * M.m, .3, tuck) * lerp(.5, 1, e), .2, lerp((i ? .44 : .66) - M.way * .1 * q * M.m, .42 + i * .1, tuck) * e]; } lay(J, rig, P, true); stows(rig, s); face(rig, 'grit');
+})) };
+
+/* ---- round a bar ---- */
+/** bar (radians): hung by both hands from a bar across his way: 0 under it, more as his feet go ahead and up, PI upside down over it, round and round. He is where his hips are, less their height standing; barR: how far those are from the bar (17). Let go
+ *  of, he flies as he hung, and comes upright as it comes back to 0 */
+ACTIONS.bar = { word: (v, s) => (typeof v === 'number' ? kepts(v, s) : null), rank: 'move', fade: .05, out: .14, beats: [['on', 1]], pose: flinching(struck((J, rig, A, s, o, sz) => {
+  const M = kept(rig, 'bar'), a = +s.bar || 0, dt = rig.t - M.t, R = s.barR > 0 ? +s.barR / sz : o.torso + armOf(o) * .97, H = [0, 0, o.hipZ], S0 = J.shC, G = legOf(o); M.w = M.neu ? 0 : dt > 0 ? lerp(M.w, clamp(angDiff(M.a, a) / dt, -14, 14), .3) : M.w; M.a = a; M.t = rig.t;
+  const c = Math.max(0, Math.cos(a)), whip = clamp(M.w / 9, -1, 1), bend = .1 - .38 * whip * c + .5 * Math.max(0, Math.sin(a)) * (M.w > 0 ? 1 : .3) * Math.max(0, Math.cos(a) + .4), arch = -.16 * whip * c - .5 * easeW(clamp((15 - R) / 6, 0, 1));   // (bend: his legs, ahead of the trunk's line: they trail as he goes through under it, and are thrown up as he rises. arch: that, less where the bar is close before his chest: his shoulders are behind it then, his arms folded)
+  trunk(J, o, H, [Math.sin(arch), 0, Math.cos(arch)], [0, 1, 0], [0, 1, 0], [.35 + .2 * c, 0, 1]);
+  for (const i of [0, 1]) { const k = i ? 1 : -1, l = bend + k * .07; limb(J, o, i, V3.add(H, [0, k * (o.shoulderHalf + .5), R]), [-.6, k, -.2]); limb(J, o, i + 2, V3.add(H, [Math.sin(l) * G * .97, k * (o.hipHalf + .15), -Math.cos(l) * G * .97]), [1, k * .1, .1]); }
+  J.bladeDir = [-.3, .6, -.7]; turnAll(J, rig, a, H, S0); stows(rig, s); if (Math.abs(M.w) > 6) face(rig, 'shout');
+})) };
+
+/* ---- a hook on a line ---- */
+const WHIRL = { h: [-.03, 0, .92], t: [.02, -.12, -.35], g: [-.2], n: [.02, .05], y: [0, .1], L: [.12, .3, .92], R: [.2, .62, -.52], r: [.34, .18, 0], l: [-.32, .22, 0], b: [.3, .75, -.55], el: [-.2, 1, .2] };
+const THROWS = [
+  [.2, WHIRL], [.5, { ...WHIRL, h: [-.08, 0, .88], t: [-.1, -.12, -.6] }], [.6, { ...WHIRL, h: [-.12, 0, .84], t: [-.2, -.1, -.95], g: [-.5], L: [-.5, .5, .72] }],
+  [.78, { h: [.2, 0, .74], t: [.42, 0, .85], g: [.5], n: [.35, 0], y: [0, .05], L: [.98, -.1, .18], R: [-.45, .75, -.1], r: [.52, .18, 0], l: [-.56, .2, .03], b: [-.6, .75, .1] }],
+  [1, { h: [.18, 0, .76], t: [.36, 0, .75], g: [.45], n: [.3, 0], y: [0, .05], L: [.96, -.08, .14], R: [-.35, .78, -.2], r: [.5, .18, 0], l: [-.52, .2, .02], b: [-.5, .8, .05] }]];
+/** hookThrow (0 to 1): a hook whirled over his head on its line and thrown with the left hand (it leaves that at .7); at 1 his arm is out after it */
+ACTIONS.hookThrow = { word: free(through), rank: 'move', fade: .05, out: .1, beats: [['whirl', .29], ['throw', .08], ['held', .11]], pose: struck((J, rig, A, s, o) => {
+  const u = A.all, w = clamp(u / .2, 0, 1) * clamp((.6 - u) / .1, 0, 1), a = -TAU * 1.5 * clamp(u / .6, 0, 1); lay(J, rig, along(own(J, rig), THROWS, u)); if (w > 0) limb(J, o, 0, V3.add(J.handL, [Math.cos(a) * 1.8 * w, Math.sin(a) * 1.8 * w, .4]), [-.2, -1, .3]); if (u > .6 && u < .85) face(rig, 'shout');
+}) };
+const TAUT = { h: [-.12, 0, .8], t: [-.12, 0, .55], g: [.35], n: [0, 0], L: [.92, -.1, .06], R: [-.2, .72, -.4], r: [-.34, .22, 0], l: [.5, .18, 0], b: [-.3, .85, -.35] };
+const YANKS = { h: [-.3, 0, .62], t: [-.42, 0, -.95], g: [-.5], n: [-.1, 0], L: [-.42, .6, .05], R: [.5, .5, .05], r: [-.52, .26, 0], l: [.56, .2, .02], b: [.6, .7, .3], el: [-1, .3, .2] };   // (el: his elbow behind him all the way down again, so it never turns over)
+/** hookPull (0 to 1): the line has bitten: it is tight by .16, and from .2 to .4 one great jerk on it with his whole back */
+ACTIONS.hookPull = { word: free(through), rank: 'move', fade: .05, out: .12, beats: [['taut', .12], ['jerk', .12], ['held', .22], ['back', .16]], pose: struck((J, rig, A) => { const u = A.all; lay(J, rig, along(own(J, rig), [[.16, TAUT, ease.outQuad], [.2, { ...TAUT, h: [-.06, 0, .76], t: [.1, 0, .65] }], [.4, YANKS, ease.outQuad], [.72, YANKS], [1, { el: YANKS.el }]], u)); if (u > .2 && u < .7) face(rig, 'shout'); }) };
+/** hookHaul (true, or how many pulls he has made: 1.5 is half way through the second): hand over hand, sat back on the line against its weight */
+ACTIONS.hookHaul = { word: free(v => (typeof v === 'number' ? { beat: 'pull', u: part1((+v || 0) / 2) } : {})), loop: true, rank: 'move', fade: .08, out: .12, beats: [['pull', .5]], pose: struck((J, rig, A, s, o) => {
+  const w = A.u, arm = i => { const q = part1(w + (i ? .5 : 0)); return q < .62 ? [q / .62, 0] : [1 - easeW((q - .62) / .38), Math.sin(Math.PI * (q - .62) / .38)]; }, d = Math.sin(TAU * w), e = Math.abs(d);   // (arm: how far a hand has drawn the line in, and how far off it it is on its way back out)
+  lay(J, rig, { ...own(J, rig), h: [-.34 - .04 * e, 0, .66 + .03 * e], t: [-.4 - .08 * e, 0, .4 * d], g: [.12 * d], n: [-.05, 0], l: [.56, .2, .02], r: [.2, .26, 0], b: [-.3, .7, -.6] });
+  for (const i of [0, 1]) { const [q, off] = arm(i), k = i ? 1 : -1; limb(J, o, i, [J.shC[0] + lerp(9.6, 1.8, q), k * (.9 + 1.6 * off + 1.2 * q), J.shC[2] + lerp(.4, -4.4, q) + 1.6 * off], [-.4, k, -.8]); } stows(rig, s); face(rig, 'grit');
+}) };
+/** hookReel: drawn through the air along the line, the left arm ahead on it, his legs trailing: he points the way he goes (vx, vy, vz) */
+ACTIONS.hookReel = { word: free(() => ({})), rank: 'move', fade: .06, out: .12, beats: [['fly', 1]], pose: struck((J, rig, A, s, o) => {
+  const M = kept(rig, 'hookReel'), v = Math.hypot(+s.vx || 0, +s.vy || 0), vz = +s.vz || 0, dt = rig.t - M.t, p = clamp(eased(M, 'p', v + Math.abs(vz) > 5 ? Math.atan2(vz, v) : .3, 14, dt), -1, 1.2), S0 = J.shC, H = [0, 0, o.hipZ], G = legOf(o), f = Math.sin(rig.t * 13) * .05; M.t = rig.t;
+  trunk(J, o, H, [-.06, .06, 1], [.12, 1, 0], [-.5, 1, .1], [-.34, .05, 1]); limb(J, o, 0, V3.add(J.shL, [1.2, .9, armOf(o) * .98]), [.4, -1, 0]); limb(J, o, 1, V3.add(J.shR, [-1.6, 3.4, -6.6]), [-.6, 1, -.2]); limb(J, o, 2, V3.add(H, [-1.4, -1.5, -G * (.95 + f)]), [1, -.2, 0]); limb(J, o, 3, V3.add(H, [-3.6, 1.8, -G * (.72 - f)]), [1, .2, .2]);
+  J.bladeDir = V3.norm([-.35, .3, -1]); turnAll(J, rig, -(Math.PI / 2 - p) * .86, H, S0); face(rig, 'shout');
+}) };
+
+/* ---- on a thing that slides ---- */
+const GLIDES = { h: [.02, 0, .8], t: [.42, 0, 0], g: [0], n: [.2, 0], y: [0, 0], L: [-.25, .6, -.62], R: [-.25, .6, -.62], l: [.1, .14, 0], r: [-.02, .14, 0], b: [-.4, .7, -.4] };
+const STROKES = { h: [.04, .08, .74], t: [.66, .16, .35], g: [.2], n: [.32, 0], R: [-.72, .55, .05], L: [.6, -.2, -.35], r: [.16, .06, 0], l: [-.62, .56, .16], b: [-.7, .7, .1] }, STROKES_L = { ...flipped(STROKES), b: GLIDES.b };   // (on his right foot, the left leg out behind)
+const EDGED = { h: [-.14, 0, .72], t: [.18, .1, -.5], g: [-1], n: [.1, 0], L: [.35, .8, -.1], R: [-.1, .85, .1], l: [.3, .3, 0], r: [-.16, .3, 0], b: [-.2, .9, .2] }, BLADES = 1.1;   // (BLADES: how high he stands on them)
+/** skate: on two blades: long strokes, a leg out behind to each side in turn and the other arm across. skatePush (0 to 1; left out: he strokes while he goes): 0 he glides on both; skateLean (-1 to 1): into a turn, + to his right; skateBrake (0 to 1): both edges across his way */
+ACTIONS.skate = { word: kepts, rank: 'move', under: true, fade: .12, out: .14, stay: true, beats: [['ride', 1]], pose(J, w, rig, A) {
+  const s = A.s, sz = rig.o.size || 1, M = kept(rig, 'skate'), [, , dt] = gone(rig, s, M), v = Math.hypot(+s.vx || 0, +s.vy || 0) / sz, armed = s.attack ? copyJ(J) : null, B = { ...own(J, rig), ...GLIDES };
+  const air = easeW(M.air = M.neu ? +!!s.air : approach(M.air || 0, s.air ? 1 : 0, dt / .13)), push = eased(M, 'push', s.skatePush === undefined ? (v > 12 ? 1 : 0) : through(s.skatePush), 7, dt) * (1 - air), lean = eased(M, 'lean', clamp(+s.skateLean || 0, -1, 1), 9, dt), brake = eased(M, 'brake', through(s.skateBrake), 10, dt); if (M.neu) M.p = 0; M.p = part1(M.p + push * dt * (.75 + clamp(v / 200, 0, .5)));
+  const c = Math.sin(TAU * M.p); let P = mixed(B, { ...B, ...(c > 0 ? STROKES : STROKES_L) }, easeW(Math.abs(c) * Math.min(1, push))); P = mixed(P, { ...P, ...EDGED }, brake); P = mixed(P, { ...P, h: [0, 0, .86], L: [.1, .8, .2], R: [.05, .85, .1], l: [.12, .2, .26], r: [-.16, .2, .14] }, air);
+  P.h = [P.h[0], P.h[1] + .14 * lean, P.h[2] - .06 * Math.abs(lean)]; P.t = [P.t[0], P.t[1] + .42 * lean, P.t[2]]; lay(J, rig, P); HOOKS.tilts(J, rig, s, 0, MORE.kr); for (const k in J) if (k !== 'bladeDir') J[k] = V3.add(J[k], [0, 0, BLADES]); armsOver(J, rig, s, armed); HOOKS.flinch(J, rig, s);
+} };
+/** sledge: sat on it, his knees up, its rope in both hands. sledgeLean (-1 to 1): into a turn, + to his right. sledgeOn (0 to 1): the run beside it and the leap onto it */
+ACTIONS.sledge = { word: kepts, rank: 'move', under: true, fade: .1, out: .14, stay: true, beats: [['ride', 1]], pose(J, w, rig, A) {
+  const s = A.s, o = rig.o, M = kept(rig, 'sledge'), dt = rig.t - M.t, on = s.sledgeOn === undefined ? 1 : through(s.sledgeOn); M.t = rig.t; const l = eased(M, 'lean', clamp(+s.sledgeLean || 0, -1, 1), 10, dt), shakes = Math.min(1, Math.hypot(+s.vx || 0, +s.vy || 0) / 40) * Math.abs(Math.sin(rig.t * 19)) * .3, armed = s.attack ? copyJ(J) : null, own0 = on < 1 ? copyJ(J) : null;
+  const up = tiltOf(rig, s, 0) || (() => 0); trunk(J, o, [-3.2, .4 * l, 5.2 + shakes + up(-3.2, .4 * l)], [-.34, .34 * l, 1], [0, 1, 0], [.2 * l, 1, -.1 * l], [.1, .2 * l, 1]); for (const i of [0, 1]) { const k = i ? 1 : -1; limb(J, o, i + 2, [6.4, k * 2.3, 4 + up(6.4, k * 2.3)], [.2, k * .35, 1]); limb(J, o, i, [4 - 1.6 * k * l, k * 1.5 + .8 * l, 9.6 + .4 * shakes + .5 * up(4, k * 1.5)], [-.6, k, -.3]); }
+  if (on < 1) {   // (he runs bent over it with both hands on its sides, and at .6 leaps)
+    const e = easeW(clamp((on - .58) / .42, 0, 1)), hop = Math.sin(Math.PI * clamp((on - .58) / .42, 0, 1)) * 4, R = copyJ(own0), lean = V3.norm([.95, 0, 1]); R.hipC = V3.add(own0.hipC, [-4.4, 0, -1.6]); R.hipL = V3.add(own0.hipL, [-4.4, 0, -1.6]); R.hipR = V3.add(own0.hipR, [-4.4, 0, -1.6]); R.shC = V3.add(R.hipC, V3.mul(lean, o.torso)); R.shL = V3.add(R.shC, [0, -o.shoulderHalf, 0]); R.shR = V3.add(R.shC, [0, o.shoulderHalf, 0]); R.head = V3.add(R.shC, V3.mul(V3.norm([.8, 0, .8]), o.neck + o.headR));
+    for (const i of [0, 1]) { const k = i ? 1 : -1, f = own0[i ? 'footR' : 'footL']; limb(R, o, i + 2, V3.add(f, [-5.4, 0, 0]), [1, k * .2, .3]); limb(R, o, i, [2.6, k * 3.4, 3.6 + up(2.6, k * 3.4)], [-.4, k, -.3]); } for (const k in J) if (k !== 'bladeDir') { J[k] = V3.lerp(R[k], J[k], e); if (hop) J[k] = V3.add(J[k], [0, 0, hop]); } for (const i of [0, 1]) { const [p, q, x] = LIMBS[i + 2]; limb(J, o, i + 2, J[x], V3.sub(J[q], J[p])); const [a, b, h] = LIMBS[i]; limb(J, o, i, J[h], V3.sub(J[b], J[a])); }
+  }
+  J.bladeDir = [-.4, .6, -.6]; stows(rig, s); armsOver(J, rig, s, armed); HOOKS.flinch(J, rig, s);
+} };
+// a blow, an aim or a cast struck from one of these: the arm goes from where the pose has the shoulder
+const armsOver = (J, rig, s, B) => { if (!B) return; const g = clamp(rig._armW || 0, 0, 1); for (const i of [0, 1]) if (rig._wants(s, MASKS[i ? 'armR' : 'armL'])) { const [p, q, e] = LIMBS[i], d = V3.sub(J[p], B[p]); limb(J, rig.o, i, V3.lerp(J[e], V3.add(B[e], d), g), V3.sub(V3.add(B[q], d), J[p])); if (i) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, B.bladeDir, g)); } };
+
+/* ---- on his belly ---- */
+/** prone (true, or 'low'): flat on his belly, and as he goes, pulled along by his elbows, a knee drawn up beside him at each pull. 'low': his chin on the ground, nothing of him higher than eight units, under what is that low */
+ACTIONS.prone = { word: kepts, rank: 'move', fade: .12, out: .12, beats: [['lie', 1]], instead: ['crawl'], pose: flinching(struck((J, rig, A, s, o) => {
+  const M = kept(rig, 'prone'), [d, , dt] = gone(rig, s, M), G = legOf(o), low = eased(M, 'low', s.prone === 'low' ? 1 : 0, 12, dt); if (M.neu) { M.p = .12; M.m = Math.hypot(+s.vx || 0, +s.vy || 0) > 1 ? 1 : 0; } else M.m = approach(M.m, d > 1e-4 ? 1 : 0, dt * 6); M.p = part1(M.p + d / (13 * G / 12));
+  const m = easeW(M.m), arm = i => { const q = part1(M.p + (i ? .5 : 0)); return q < .56 ? [1 - 2 * q / .56, 0] : [-1 + 2 * easeW((q - .56) / .44), Math.sin(Math.PI * (q - .56) / .44)]; }, E2 = [arm(0), arm(1)], tw = (E2[1][0] - E2[0][0]) * .5 * m, H = [-3.4, -.5 * tw, 2.5], rise = lerp(.34, .24, low);   // (arm: an elbow ahead, 1, and drawn back under him, -1; and how far it is off the ground)
+  trunk(J, o, H, [1, 0, rise], [.22 * tw, 1, 0], [-.34 * tw, 1, .1 * tw], V3.lerp(V3.norm([.72, .06 * tw, .8]), [Math.sqrt(1 - .09), 0, clamp((8 - o.headR - H[2] - o.torso * .233) / (o.neck + o.headR), 0, .3)], low));
+  for (const i of [0, 1]) { const k = i ? 1 : -1, [q, off] = E2[i], up = (q + 1) / 2 * m; limb(J, o, i, [J.shC[0] + lerp(4.6 + 2.6 * q * m, 6.4 + 2.4 * q * m, low), k * (lerp(2.6, 4.2, low) + .8 * off * m), .7 + 1.1 * off * m], [-.6, k * 1.1, -.9]); limb(J, o, i + 2, [H[0] + lerp(-G * .97, -G * .42, up), k * lerp(2.2, 4.6, up), .6], [.5, k * 1.4, .15]); }
+  J.bladeDir = [-.9, .3, .1]; stows(rig, s); rig.mocapTilt = { body: col3(V3.norm([rise, 0, -1]), [0, 1, 0], V3.norm([1, 0, rise])), head: headBy(0, .1 + .12 * low) }; rig._slTu = rig._slUp = rig.t; rig._bkAt = [1, J.hipC];
+})) };
+
+/* ---- the lines, and what is under his feet ---- */
+// an end of a line: [where it is in the world, where that is in the picture]. A view from high up draws people as seen from lower down (E.charView), so what comes from a hand begins where that hand is seen
+const seenFrom = (r, v, f, p, z) => { const a = r.w(f[0], f[1], num(z, f[2])), b = v.p(p[0] - f[0], p[1] - f[1], p[2] - f[2]); return [a[0] + b[0], a[1] + b[1]]; }, seenAt = (r, rig, p, z) => seenFrom(r, rig.o.charView === false ? r.view : charView(r.view), [rig.x, rig.y, rig.z], p, z);   // (f: the feet its height is seen from; z: the height those are drawn at, where a game draws them at another than their own)
+const whoseEnd = e => { const q = Array.isArray(e) ? e[0] : e; return q && q.worldOffset && q.J && q.J.hipC && q.J.shC ? q : null; }, endOf = (r, e) => { if (e && e.seen) return [e.at, e.seen]; const rig = e && e.J ? e : Array.isArray(e) && e[0] && e[0].J ? e[0] : null, w = rig === e ? 'L' : e[1]; if (!rig) { const p = Array.isArray(e) ? [e[0], e[1], e[2] || 0] : [e.x, e.y, e.z || 0]; return [p, r.w(...p)]; } const p = w === 'both' ? V3.lerp(rig.hand('L'), rig.hand('R'), .5) : rig.hand(w); return [p, seenAt(r, rig, p, rig === e ? undefined : e[2])]; };
+/**
+ * a rope, a chain or a line between two places, in draw(r): E.cord(r, a, b, o). a, b: a point [x, y, z] (or anything with x, y, z), a figure (its left hand) or [figure, 'L' | 'R' | 'both' (between its hands), z: the height it is drawn at, where that is not its own].
+ * o: { sag: how far its middle hangs under the straight way (0), color ('#e8dcc0'), width (1, pixels), wave: 0 to 1, a line that flies loose, t: the clock it ripples by, bias }. It is sorted piece by piece among what stands there (section 35)
+ */
+E.cord = (r, a, b, o = {}) => {
+  const [A, a2] = endOf(r, a), [B, b2] = endOf(r, b), L = V3.len(V3.sub(B, A)); if (!(L > .1)) return; const n = clamp(Math.ceil(L / 7), 2, 60), sag = num(o.sag, 0), wave = num(o.wave, 0), t = num(o.t, 0), C = o.color || '#e8dcc0', dark = shade(C, -.45), W = Math.max(1, Math.round(num(o.width, 1))), bias = num(o.bias, 0), v = r.view, ho = [a, b].map(whoseEnd).filter((q, i, L) => q && L.indexOf(q) === i).map(q => { const w = q.worldOffset(V3.lerp(q.J.hipC, q.J.shC, .6)); return [q, v.order(q.x + w[0], q.y + w[1], q.z + w[2]), 11 * (q.o.size || 1)]; });
+  // (a figure is sorted by his feet, and where his hands are is his trunk's to say: a piece close by him goes behind him or before him as it is further from the eye than that or nearer. So a rope he sits back on goes behind the back he turns to us)
+  const by = m => { for (const [q, at, near] of ho) if (Math.hypot(m[0] - q.x, m[1] - q.y) < near) return [q, v.order(m[0], m[1], m[2]) < at ? -.3 : .3]; return null; };
+  const at = u => { const h = 3 * wave * Math.sin(u * 9 - t * 17) * Math.sin(Math.PI * u) - 4 * sag * u * (1 - u); return [V3.add(V3.lerp(A, B, u), [0, 0, h]), [lerp(a2[0], b2[0], u), lerp(a2[1], b2[1], u) + h * r.view.bz]]; };
+  let P = at(0); for (let i = 1; i <= n; i++) { const Q = at(i / n), p = P[1], q = Q[1], m = V3.lerp(P[0], Q[0], .5), f = by(m), at0 = f ? [f[0].x, f[0].y, f[0].z] : m; r.queue(at0[0], at0[1], at0[2], g => { if (W > 1) px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, dark, W); px.line(g, p[0], p[1], q[0], q[1], C, W); }, { bias: bias + (f ? f[1] : 0) }); P = Q; }
+};
+/**
+ * a hook on its line, in draw(r): E.drawHook(r, rig, hook, o). hook: a Mover's hero.hooked or an action's act.hook, or one of the game's own: { x, y, z: where it is, state: 'whirl' (round his hand, over his head, by turn, radians, the way he faces ahead of him; tip, 0 to 1: that round
+ * stood up on its edge, over his hand, as it is thrown) | 'out' | 'bit' | 'back' | 'none', taut: 0 to 1, loose to tight, and in the whirl how far out it swings, foot: [x, y, z], the feet of whom it is at, for a view from high up, which draws people taller; left out where it is at a thing }; rig: the figure that threw it. o: { color: the line's, metal: the hook's, width, z: the height that figure is drawn at, where that is not its own } (section 35)
+ */
+E.drawHook = (r, rig, H, o = {}) => {
+  if (!rig || !H || H.state === 'none') return; const M = o.metal || '#dce8f1', dark = shade(M, -.55), head = (g, x, y) => { px.rect(g, x - 1, y - 1, 3, 3, dark); px.rect(g, x - 1, y - 1, 2, 2, M); };
+  if (H.state === 'whirl') { const h = rig.hand('L'), R = 8 * (rig.o.size || 1) * clamp(num(H.taut, 1), 0, 1), f = num(rig.facing, 0), a = (num(H.turn, f) - f) * (rig.o.lefty ? -1 : 1), tip = .8 * clamp(num(H.tip, 0), 0, 1), x = Math.cos(a) * R, y = Math.sin(a) * R * (1 - tip), P = [h[0] + Math.cos(f) * x - Math.sin(f) * y, h[1] + Math.sin(f) * x + Math.cos(f) * y, h[2] + 1.5 + Math.abs(Math.sin(a)) * R * tip], p = seenAt(r, rig, h, o.z), q = seenAt(r, rig, P, o.z); r.queue(P[0], P[1], P[2], g => { px.line(g, p[0], p[1], q[0], q[1], o.color || '#e8dcc0'); head(g, q[0], q[1]); }, { bias: .5 }); return; }
+  const k = clamp(num(H.taut, 1), 0, 1), s = rig._slSt, P = [H.x, H.y, H.z || 0], q = H.foot ? seenFrom(r, charView(r.view), H.foot, P) : r.w(...P), l = V3.len(V3.sub(P, rig.hand('L'))); E.cord(r, [rig, s && s.hookHaul ? 'both' : 'L', o.z], { at: P, seen: q }, { sag: (1 - k) * Math.min(6, l * .1), wave: (1 - k) * Math.min(1, l / 50), t: rig.t, color: o.color, width: o.width }); r.queue(P[0], P[1], P[2], g => head(g, q[0], q[1]), { bias: .6 });
+};
+// The board under him: its middle, the way it points, and across it. It hangs from the foot ahead, whatever the one behind does: half a stance behind that, the way he goes; both feet on it say how it lies (k: how much of him the one behind is in as it shoves: _bd, section 30)
+const deckOf = (rig, s, up) => { const J = rig.J, d = s.board < 0 ? -1 : 1, a = J[d < 0 ? 'footR' : 'footL'], b = J[d < 0 ? 'footL' : 'footR'], B = rig._bd || {}, k = B.push > .02 && B.push < .98 ? clamp(B.pw || 0, 0, 1) : 0, W = V3.norm(V3.lerp(V3.sub(a, b), [0, -12.7 * d, up(0, -12.7 * d)], k)); return { m: V3.add(a, V3.mul(W, -lerp(Math.min(6.4, V3.len(V3.sub(a, b)) / 2), 6.4, k))), W, n: [-W[1], W[0], 0] }; }, onHill = rig => { const M = (rig._slWy || {}).tilt; return M && (M.g || M.c) ? slopeBy(M, rig.spin) : () => 0; };
+HOOKS.ground = rig => {
+  const s = rig._slSt, J = rig.J; if (!s || laid(s)) return null; let P = s.sledge ? [[-7.4, -3.7], [-7.4, 3.7], [9.6, -3.7], [9.6, 3.7]] : s.prone ? ['head', 'handL', 'handR', 'footL', 'footR'].map(k => J[k]) : null; if (!P && s.board) { const { m, W, n } = deckOf(rig, s, onHill(rig)); P = [[-10, -2.3], [-10, 2.3], [10, -2.3], [10, 2.3]].map(([x, y]) => V3.add(m, V3.add(V3.mul(W, x), V3.mul(n, y)))); }
+  if (!P) return null; const Q = P.map(p => rig._w([p[0], p[1], 0], rig.spin, 0)), X = Q.map(q => q[0]), Y = Q.map(q => q[1]); return [rig.x + Math.min(...X), rig.y + Math.min(...Y), rig.x + Math.max(...X), rig.y + Math.max(...Y)];
+};
+// a board, a sledge, the blades of his skates: drawn by the figure among its own parts, so each is right from every side (the state's deck with board, sledge, skate; the colors deck, sledge, runner, rope and metal). w: what a thing's draw is given (section 29)
+HOOKS.decks = (rig, w) => {
+  const s = rig._slSt, { g, Sp, u } = w, J = rig.J, C = rig.C, mem = rig._slWy || {}, up = onHill(rig), line = (a, b, c, W, bias) => { const A = Sp(a), B = Sp(b); w.push((A[2] + B[2]) / 2 + bias, () => px.line(g, A[0], A[1], B[0], B[1], c, Math.max(1, Math.round(W * u)))); };
+  const plate = (P, c, bias) => { const Q = P.map(p => Sp(p)), n = Q.length, m = Q.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n, a[2] + q[2] / n], [0, 0, 0]); const ys = Q.map(q => q[1]), thin = Math.max(...ys) - Math.min(...ys) < 2.2, T = Math.max(1, Math.round(.7 * u)); w.push(m[2] + bias, () => {   // (its edge first, all round, and its top over that; seen from the side its edge is all there is of it: thin)
+    Q.forEach((q, i) => { const p = Q[(i + 1) % n]; px.poly(g, [[q[0], q[1]], [p[0], p[1]], [p[0], p[1] + T], [q[0], q[1] + T]], shade(c, thin ? -.4 : -.55)); }); if (thin) Q.forEach((q, i) => { const p = Q[(i + 1) % n]; px.line(g, q[0], q[1], p[0], p[1], c); }); else { px.poly(g, Q, shade(c, -.4)); px.poly(g, Q.map(q => [m[0] + (q[0] - m[0]) * .8, m[1] + (q[1] - m[1]) * .8 - .4]), c); }
+  }); };
+  if (s.skate || s.blades) for (const k of ['L', 'R']) { const f = J['foot' + k], b = V3.norm(V3.sub(f, J['knee' + k])), t = V3.norm([1 - b[0] * b[0], 0, -b[0] * b[2]]), z = s.skate ? -BLADES : -.4; line(V3.add(f, [-2 * t[0], 0, z - 2 * t[2]]), V3.add(f, [3.4 * t[0], 0, z + 3.4 * t[2]]), C.metal || '#dce8f1', .8, .3); }   // (square to his shin, as his foot is)
+  if (s.sledge) {
+    const l = ((mem.sledge || {}).lean || 0) * .08, P = (x, y, z) => [x, y, z + l * y + up(x, y)], q = C.runner || '#d8483a', h = V3.lerp(J.handL, J.handR, .5), rope = C.rope || '#e8dcc0', on = s.sledgeOn === undefined || s.sledgeOn > .58;
+    for (const y of [-3.3, 3.3]) { line(P(-7, y, .5), P(7.5, y, .5), q, .8, -4); line(P(7.5, y, .5), P(9.6, y * .9, 3.6), q, .8, -3); if (on) line(P(9.2, y * .8, 3.4), h, rope, .4, .6); } plate([P(-7.4, -3.7, 2.7), P(7.4, -3.7, 2.7), P(7.4, 3.7, 2.7), P(-7.4, 3.7, 2.7)], C.sledge || '#b0703a', -3);
+  }
+  if (s.deck && s.board && !(rig._of && rig._of.fk > .5)) {
+    const { m, W, n } = deckOf(rig, s, up), l = clamp(+s.boardLean || 0, -1, 1) * .25 + up(n[0], n[1]), at = (x, y, z) => V3.add(V3.add(m, V3.mul(W, x)), V3.add(V3.mul(n, y), [0, 0, z + l * y - .9]));
+    plate([at(-10, -1.4, .9), at(-7, -2.3, 0), at(7, -2.3, 0), at(10, -1.4, .9), at(10, 1.4, .9), at(7, 2.3, 0), at(-7, 2.3, 0), at(-10, 1.4, .9)], C.deck || '#d8483a', -3);
+  }
+};
+HOOKS.decks.on = rig => { const s = rig._slSt; return !!s && !laid(s) && !!(s.skate || s.blades || s.sledge || (s.deck && s.board)); };
+// How many pixels lower he is drawn on a bar, so that his hands are where that is seen: a view from high up draws people as from lower down (E.charView), and in every one he is stretched a little as he goes up and down. rig.lowered says it, as it does for a lip he hangs by (section 11j). barHold: how far he has it. barTall: how far the game draws the bar, and him, on his own scale (section 26, SEEN FROM ABOVE)
+HOOKS.grips = rig => { const s = rig._slSt; return s && typeof s.bar === 'number' && s.bar && !laid(s) ? (s.barHold === undefined ? 1 : through(s.barHold)) : 0; };
+HOOKS.barred = (rig, eye, view, J) => { const k = HOOKS.grips(rig); if (!(k > 0)) return 0; const q = rig.sq || 0, a = 1 - .4 * q, up = lerp(eye.bz, view.bz, through(rig._slSt.barTall)), [x, y, z] = rig._w(V3.lerp(J.handL, J.handR, .5)); return k * (eye.bx * x / a + eye.by * y / a + up * z / (1 + q) - view.bx * x - view.by * y - view.bz * z); };
+// The words here that have the whole of him: a blow from one is the arm's alone (section 27), nothing small shows beside them (11p), and his feet are off the ground, or on what slides (11i). HELD: he goes on with it through a hit. Those that have both his hands, or the left: what that holds is put away (30). Those with a side, for a left-handed one (30)
+const HELD = ['ropeDown', 'bar', 'skate', 'sledge', 'prone', 'hooked'], LOOSE = ['wallRun', 'wallUp', 'climbAside', 'wallDrop', 'hookReel'], HANDS = ['wallUp', 'climbAside', 'wallDrop', 'ropeDown', 'bar', 'hookThrow', 'hookPull', 'hookHaul', 'hookReel', 'sledge', 'prone'], said = (s, L) => L.some(k => { const v = s[k]; return v !== undefined && v !== null && v !== false && v !== 0 && (k !== 'bar' || typeof v === 'number'); });   // (bar: a number of radians; a bar of a game's own, in a state it hands on whole, is none)
+HOOKS.ways = s => !laid(s) && (said(s, HELD) || (!s.hurt && (said(s, LOOSE) || (!!s.act && LOOSE.includes(s.act))))); HOOKS.busy = s => !laid(s) && (said(s, HANDS) || s.act === 'climbAside'); (HOOKS.sided || (HOOKS.sided = [])).push('wallRun', 'climbAside', 'skateLean', 'sledgeLean'); FEET_OFF.push(...HELD, ...LOOSE);
+
+/* ---- for any object with x, y, z: along a wall, over bars, a hook thrown ---- */
+const spotOn = (q, z = 0) => (Array.isArray(q) ? { x: num(q[0], 0), y: num(q[1], 0), z: num(q[2], z) } : { x: num(q.x, 0), y: num(q.y, 0), z: num(q.z, z) }), between = (p, q) => Math.hypot(q.x - p.x, q.y - p.y), hop = (p, q, h, u) => ({ x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u), z: lerp(p.z, q.z, u) + 4 * h * u * (1 - u) });   // (a spot; how far apart two are, over the ground; along a hop from one to another, h over the straight way)
+// he comes round to the way he is to go, from the way he faced (k: 0 to 1 of it)
+const faced = (A, k) => { if (A.face0 === undefined) A.face0 = A.body.facing || 0; return A.face0 + angDiff(A.face0, A.facing) * easeW(clamp(k, 0, 1)); };
+/** the floor for a body whose way over a gap was cut short (section 35): act: a 'wallRun', a 'bars' or a 'hook', at any moment: { x, y, z }, of where it began and where it was to end the one nearer to where the body is now */
+E.bankOf = act => { const b = act.body, s = act.start, e = (!act.spec.hold && act.end) || s, q = between(b, s) <= between(b, e) ? s : e; return { x: q.x, y: q.y, z: q.z || 0 }; };
+// (wallRun played on a body: from where he stands, up onto the wall beside him, along it, and off it down onto the spot o.to)
+Object.assign(ACTIONS.wallRun, { cancel: ['off'],
+  setup(A) {
+    const o = A.o, k = A.body._su || 1, S = A.start, W = o.wall, T = A.end = o.to ? spotOn(o.to, S.z) : null; if (!T) throw new Error('E.Action("wallRun") needs { to }: the spot beyond, where he comes down'); const D = between(S, T), v = Math.max(20, num(o.pace, 130)), far = A.far = num(o.off, (A.body.r || 5) + 1); let c = D > .01 ? (T.x - S.x) / D : Math.cos(A.body.facing || 0), n = D > .01 ? (T.y - S.y) / D : Math.sin(A.body.facing || 0);
+    if (W) { const s = c * -W.ny + n * W.nx < 0 ? -1 : 1; c = -W.ny * s; n = W.nx * s; A.side = W.nx * n - W.ny * c > 0 ? 1 : -1; }   // (along its face, with it at his right hand or his left)
+    const on = p => { if (!W) return p; const d = (p.x - W.x) * W.nx + (p.y - W.y) * W.ny - far; return { x: p.x - W.nx * d, y: p.y - W.ny * d }; }, lead = Math.min(14 * k, D * .22), p = on({ x: S.x + c * lead, y: S.y + n * lead }), q = on({ x: T.x - c * lead * 1.3, y: T.y - n * lead * 1.3 });
+    A.facing = Math.atan2(n, c); A.p = { ...p, z: S.z + 7 * k }; A.q = { ...q, z: T.z + 8 * k }; A.rise = num(o.rise, 11 * k); A.beats = [['on', Math.max(.09, lead / v)], ['run', Math.max(.12, between(p, q) / v)], ['off', Math.max(.16, lead * 1.3 / v + .06)]];
+  },
+  at(A, beat, u) { const [p, q, h] = beat === 'on' ? [A.start, A.p, 1] : beat === 'run' ? [A.p, A.q, A.rise] : [A.q, A.end, 1.5], down = beat === 'off' && u > .92; return { ...hop(p, q, h, u), state: { facing: beat === 'on' ? faced(A, u) : A.facing, air: !down, land: down ? .4 : 0, wallAt: A.far } }; }
+});
+
+const IN = -1.05, OUT = 1.15;   // (how he hangs from a bar as he takes it, and as he lets it go, radians)
+/** over a gap from bar to bar (section 35): leapt at, swung about and flown from, each into the next, and down at o.to. bars: [[x, y, z], ...], z the height his hands take each at; turns: how many times right round (1 about the last, 0 the others; a number for all, or a list) */
+ACTIONS.bars = {
+  beats: [['leap', .3], ['bar1', .8], ['over', .4], ['land', .12]], cancel: ['land'], rise: 'land', rank: 'move',
+  setup(A) {
+    const o = A.o, k = A.body._su || 1, B = (o.bars || []).map(q => spotOn(q)), n = B.length, S = A.start, T = A.end = o.to ? spotOn(o.to, S.z) : null; if (!n || !T) throw new Error('E.Action("bars") needs { bars: [[x, y, z], ...], to }: the bars, and the spot he comes down on');
+    const R = A.R = Math.max(1, num(o.barR, 17 * k)), up = 11.6 * k, pace = Math.max(2, num(o.pace, 9.6)), a = A.facing = Math.atan2(T.y - S.y, T.x - S.x), at = (b, t) => ({ x: b.x + Math.cos(a) * R * Math.sin(t), y: b.y + Math.sin(a) * R * Math.sin(t), z: b.z - R * Math.cos(t) - up }), fly = (name, p, q, from) => { const d = Math.hypot(between(p, q), q.z - p.z); return { name, p, q, from, h: 4 * k + d * .08, t: clamp(d / 155, .16, .6) }; };
+    let p = S, from = null; A.ways = []; B.forEach((b, i) => { const t = Math.max(0, Math.round(num(Array.isArray(o.turns) ? o.turns[i] : o.turns, i === n - 1 ? 1 : 0))), to = OUT + TAU * t; A.ways.push(fly(i ? 'fly' + i : 'leap', p, at(b, IN), from), { name: 'bar' + (i + 1), b, to, t: (to - IN) / pace }); p = at(b, to); from = OUT; });
+    A.ways.push({ ...fly('over', p, T, from), last: true }); A.at0 = at; A.beats = [...A.ways.map(q => [q.name, q.t]), ['land', .12]];
+  },
+  at(A, beat, u) {
+    const q = A.ways.find(w => w.name === beat), st = { facing: beat === 'leap' ? faced(A, u * 2) : A.facing }; if (!q) return { ...A.end, state: { ...st, land: .5 } };
+    if (q.b) { const a = lerp(IN, q.to, .55 * u + .45 * easeW(u)); return { ...A.at0(q.b, a), state: { ...st, bar: a || 1e-4, barR: A.R } }; }
+    const bar = q.last ? (u < .5 ? lerp(q.from, 0, easeW(u * 2)) : 0) : q.from === null ? (u > .6 ? lerp(-.2, IN, easeW((u - .6) / .4)) : 0) : lerp(q.from, IN, easeW(u)); return { ...hop(q.p, q.q, q.h, u), state: { ...st, air: true, ...(bar ? { bar, barR: A.R, ...(q.last ? { barHold: 1 - easeW(clamp(u * 2, 0, 1)) } : q.from === null ? { barHold: easeW((u - .6) / .4) } : null) } : null) } };   // (between two he goes on as he hung: his legs go from ahead of him to behind)
+  }
+};
+
+/* ---- whom the hook has ---- */
+const PK = HOOKS.pairs, PULLED = PK && [
+  [.14, { h: [.12, 0, .95], t: [.2, 0, .1], g: [0], n: [-.55, 0], y: [0, .3], R: [-.3, .7, .2], L: [-.35, .75, .25], r: [.05, .16, 0], l: [-.4, .18, .04], b: [-.4, .8, .3] }, ease.outQuad],
+  [.42, { h: [0, 0, .9], t: [1.2, 0, .1], g: [0], n: [.7, .1], y: [0, .3], R: [.1, .6, .75], L: [.05, .65, .7], r: [-.7, .2, .5], l: [-.55, .22, .62], b: [.3, .7, .3], k: [.4, .4, -.6], f: [1], q: [.5, 0], o: [0] }],
+  [.62, PK.PRONE, ease.inQuad], [.72, { ...PK.PRONE, h: [.1, 0, .19], r: [-.7, .34, .16] }], [.85, PK.PRONE], [1, PK.PRONE]];
+/** hooked (0 to 1; or 'held'): whom a hook has bitten. Yanked: his chest torn ahead, through the air on his face, and sprawling: then he lies as { down: 1, lie: 'face' } has him. 'held': hauled in on his feet, his heels against it, a jerk at a time */
+if (PK) ACTIONS.hooked = { word: v => (typeof v === 'number' ? { beat: 'yanked', u: through(v) } : { beat: 'held' }), rank: 'hit', fade: .05, out: .14, beats: [['yanked', .6], ['held', .44]], instead: ['hurt', 'lie', 'tumble', 'land', 'crouch', 'hold', 'getUp'], pose: struck((J, rig, A, s, o) => {
+  const B = { ...PK.STAND, ...own(J, rig), ...PK.MORE }; let P = B; if (A.beat === 'yanked') P = along(B, PULLED, A.u); else { const w = TAU * rig.t / .44, d = Math.sin(w), j = Math.max(0, Math.sin(2 * w)) ** 2; P = { ...B, h: [-.1 + .14 * j, 0, .82], t: [-.08 + .3 * j, 0, .15 * d], g: [.1 * d], n: [-.1 + .5 * j, 0], y: [0, .1], R: [.62, .05, .1 - .2 * j], L: [.66, 0, -.04 - .2 * j], r: [.4 - .24 * Math.max(0, d), .22, .1 * Math.max(0, d)], l: [.4 - .24 * Math.max(0, -d), .22, .1 * Math.max(0, -d)], b: [.3, .8, .3], k: [1, .3, .3] }; }
+  PK.put(J, o, P); rig.mocapTilt = PK.frames(P); rig.downW = 0; face(rig, 'wince');
+}) };
+const massOf = b => (!b ? 1 : b._ms !== undefined ? b._ms : +b.mass > 0 ? +b.mass : 1), HEFT = [.8, 1.7], sizeOf = b => (!b ? 1 : b._su || (b.rig && b.rig.o && b.rig.o.size > 0 ? b.rig.o.size : b.h > 0 ? clamp(b.h / 32, .4, 4) : 1));   // (HEFT: of his own mass: lighter than the first it is yanked, than the second hauled; heavier, it is he who goes)
+// where the hook sits in whom it has, at q: in its chest, as its own figure has that (rig, an E.Humanoid), else by its height: up in it as it stands, ahead of it (a: the way it faces) and down as it is torn off its feet (w: its hooked, 0 to 1, or 'held'). In a thing, in its middle
+const chestOf = (v, q, a, w, lump) => {
+  const z = q.z || 0, h = num(v.h, lump ? 30 : 32), J = !lump && v.rig && v.rig.worldOffset && v.rig.J && v.rig.J.shC ? v.rig.J : null; if (lump) return { x: q.x, y: q.y, z: z + h / 2 };
+  if (J) { const p = v.rig.worldOffset(V3.lerp(J.hipC, J.shC, .75)); return { x: q.x + p[0], y: q.y + p[1], z: z + p[2] }; }
+  const n = w > 0 ? +w : 0, lean = n < .14 ? n * 1.5 : lerp(.21, 1.5, easeW(clamp((n - .14) / .3, 0, 1))), up = w === 'held' ? .33 : lerp(.41, .07, easeW(clamp((n - .46) / .18, 0, 1))), d = .21 * h * Math.sin(lean); return { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, z: z + h * (up + .21 * Math.cos(lean)) };
+};
+/* what the map has in the way (none told: all is open floor) */
+const UNDER = 27, OVER = 3, MOST = 600, mapOf = A => (A.o.map && A.o.map.collide && A.o.map.groundAt && A.o.map.standable ? A.o.map : null);   // (UNDER: how high over the straight way of his feet a wall may stand and still be under the line he is on, at size 1: he is lifted over that, by OVER. MOST: in no more places than this is a way looked at, however long)
+// is what is r wide and h high, its foot at z, in something solid there: a wall, a solid, the map's edge? (water is none)
+const inside = (map, x, y, z, r, h) => { const q = { x, y, z: Math.max(z, HEIGHTS.step + .01), r, h }; map.collide(q); return Math.abs(q.x - x) + Math.abs(q.y - y) > 1e-6; };
+// how far a hook gets from a to b, 0 to 1: to the first thing solid on its way, but for the last six units of it (but): a ring is in a wall, one it is thrown at stands before one
+const flies = (map, a, b, but = 6) => { const l = Math.hypot(between(a, b), b.z - a.z), n = map ? Math.min(MOST, Math.ceil((l - but) / 2)) : 0; for (let i = 1; i <= n; i++) { const t = (l - but) * i / n / l; if (inside(map, lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t) - 1, 1, 2)) return t; } return 1; };
+// through the air from p to q in T seconds: u => where, that far through them (0 to 1). h: its hop over the straight way; go: its pace, 0 to 1 of the time to 0 to 1 of the way. Over all that stands under the line he is lifted as far as that takes, up before he is at it and down again behind it:
+// straight up and straight down where it stands close by. lead: seconds he is lifted in before (u below 0). more: how much longer than T it should have
+const flown = (map, r, p, q, T, h, go, lead, under) => {
+  const d = between(p, q), n = map ? Math.min(MOST, Math.ceil(d / 2)) : 0, on = s => hop(p, q, h, s), fly = u => on(go(clamp(u, 0, 1))); fly.more = 0; let a = 2, b = 0, top = -1e9;
+  for (let i = 0; map && d > .01 && i <= n; i++) { const s = i / n, o = on(s), line = lerp(p.z, q.z, s), t = map.groundAt(o.x, o.y, r, line + under); if (t > line + .5 && t > o.z - 1.5) { a = Math.min(a, s); b = s; top = Math.max(top, t); } } if (a > 1) return fly;
+  const Z = top + OVER, when = s => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (go(m) < s) lo = m; else hi = m; } return hi * T; }, ta = when(a), tb = when(b), up = Math.max(.02, (Z - p.z) / 240), down = Math.max(.02, (Z - q.z) / 240);
+  const more = Math.max(0, up - lead - ta) + Math.max(0, down - T + tb), w0 = more ? Math.max(0, up - lead - ta) / Math.max(1, more / (.7 * T)) : 0, w1 = more ? Math.max(0, down - T + tb) / Math.max(1, more / (.7 * T)) : 0, k = (T - w0 - w1) / T, A = w0 + ta * k, B = w0 + tb * k, R = Math.min(lead + A, Math.max(up, A));   // (A, B: when he is at the first of it and past the last)
+  const over = u => { if (u >= 1) return on(1); const t = u * T, o = on(go(clamp((t - w0) / (T * k), 0, 1))); o.z = Math.max(o.z, t <= B ? lerp(p.z, Z, Math.sin(Math.PI / 2 * clamp((t - A) / R + 1, 0, 1))) : lerp(q.z, Z, Math.cos(Math.PI / 2 * clamp((t - B) / (T - B), 0, 1)))); return o; }; over.more = more; return over;
+};
+const underOf = A => UNDER * Math.max(A.k, A.other ? sizeOf(A.other) : 1);
+// how whom it has comes to him, from where it is now, in T seconds: { way: how far, at: u => where it is }. Hauled, on its feet: over floor alone, to a wall or a step higher than two, to a brink, to water. Yanked (or hauled out of the air): through the air, over walls and pits, down onto floor: the
+// spot before him; where that is none, the first floor past it, at his feet; else the last on its way
+const comes = (A, T, go, lead) => {
+  const S = A.start, V = A.other, M = mapOf(A), k = A.k, p = { x: V.x, y: V.y, z: V.z || 0 }, d = between(S, p), w = Math.max(0, d - A.near), r = (V.r || 5) * .7, a = Math.atan2(S.y - p.y, S.x - p.x), on = (s, z) => ({ x: p.x + Math.cos(a) * s, y: p.y + Math.sin(a) * s, z }), under = M ? M.groundAt(p.x, p.y, V.r || 5, p.z) : p.z; A.back = a;
+  if (A.by === 'haul' && p.z <= under + HEIGHTS.step) {
+    const n = Math.min(MOST, Math.ceil(w / 1.5)), Z = [p.z]; for (let i = 1; i <= n; i++) { const q = on(w * i / n), z = M ? M.groundAt(q.x, q.y, r, Z[i - 1]) : lerp(p.z, S.z, i / n); if (M && (Math.abs(z - Z[i - 1]) > HEIGHTS.step || !M.standable(q.x, q.y, z, r, HEIGHTS.step, num(V.h, 32)))) break; Z.push(z); }
+    const m = Z.length - 1; return { way: n ? w * m / n : 0, more: 0, at: u => { const c = go(clamp(u, 0, 1)) * m, i = Math.min(m, Math.floor(c)); return on(n ? w * c / n : 0, lerp(Z[i], Z[Math.min(m, i + 1)], c - i)); } };
+  }
+  let way = M ? 0 : w, z = M ? under : S.z; const last = Math.max(w, d - (V.r || 5) - (A.body.r || 5) - 1), n0 = Math.min(MOST, Math.ceil(w / 2)), n = M ? n0 + Math.ceil((last - w) / 2) : 0, high = underOf(A);
+  if (M && !(w > 0 || !M.standable(p.x, p.y, under, r))) return { way: 0, more: 0, at: flown(null, r, p, on(0, under), T, 3 * k, go, lead, 0) };   // (it is by him already)
+  for (let i = 1; i <= n; i++) { const s = i <= n0 ? w * i / n0 : Math.min(last, w + (i - n0) * 2), q = on(s), line = lerp(p.z, S.z, s / d), g = M.groundAt(q.x, q.y, r, line + high); if (inside(M, q.x, q.y, Math.max(line, g), r, 10)) break; if (g <= Math.max(p.z, S.z) + HEIGHTS.step && M.standable(q.x, q.y, g, r, HEIGHTS.step, 10)) { way = s; z = g; if (i >= n0) break; } }
+  const at = flown(M, r, p, on(way, z), T, Math.min(9, 3 + way * .06) * k, go, lead, high); return { way, more: at.more, at };
+};
+// where he is drawn to: before whom it has, on floor (nearer to it, or behind it, where there is none before it), or hung by his hand from a point, no lower than the floor there (A.stand: on that floor, on his feet); and on to o.to. A.end is where that ends
+const landsBy = A => {
+  const { o, k, other: V, start: S, P } = A, M = mapOf(A), r = A.body.r || 5, tall = num(A.body.h, 32), T = A.T = o.to ? spotOn(o.to, S.z) : null, top = T && M && M.heightAt ? M.heightAt(T.x, T.y) : -1e9; if (top > (T ? T.z : 0) && top < 1e6) T.z = top; let q = null;   // (told a spot in a wall he comes down on it)
+  if (V) {
+    const z = V.z || 0, rr = (V.r || 5) + r + 1, up = M && M.slopes ? 16 : 8, spot = (d, low, r) => { const q = { x: V.x - A.ca * d, y: V.y - A.sa * d, z }; if (!M) return q; q.z = M.groundAt(q.x, q.y, r, z + up); return q.z >= z - low && M.standable(q.x, q.y, q.z, r, HEIGHTS.step, tall) ? q : null; };   // (low: how much lower than whom he is drawn to the floor may be there)
+    for (const [low, R] of [[up, r], [1e9, r], [1e9, r / 2]]) for (const d of [A.near, rr, -A.near, -rr]) q = q || spot(d, low, R); q = q || { x: V.x, y: V.y, z: M.groundAt(V.x, V.y, r, z + up) };   // (at the last where he has room for half of him; and with no floor anywhere about it, on that under it)
+  } else { q = { x: P.x - A.ca * 7 * k, y: P.y - A.sa * 7 * k }; const low = M ? M.groundAt(q.x, q.y, r, Math.max(P.z, S.z)) : Math.min(P.z, S.z); q.z = Math.max(P.z - (T ? 27 : 24) * k, low); A.stand = q.z <= low && (!M || M.standable(q.x, q.y, low, r, HEIGHTS.step, tall)); }
+  A.q = q; A.end = T || q; return q;
+};
+const flightTo = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.start, A.q, T, Math.max(0, 5 - (A.q.z - A.start.z) * .1) * A.k, u => lerp(u, easeW(u), .35), 0, underOf(A)), flightOn = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.q, A.T, T, 7 * A.k + between(A.q, A.T) * .05, u => u, 0, 90), torn = u => 1 - (1 - u) * (1 - u);
+// a game hangs its sounds on the beats by name, and what comes of a throw it cannot know: those of another end than this one's are not asked for
+const ENDS = ['bite', 'strike', 'drag', 'over', 'back'], heard = A => { const on = A.on0 || (A.on0 = A.o.on); if (on) A.o = { ...A.o, on: Object.fromEntries(Object.entries(on).filter(([n]) => !ENDS.includes(n) || A.beats.some(b => b[0] === n))) }; };
+/** a hook on a line (section 35): whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it. at: a point; or other: a body. by: 'yank' | 'haul' | 'reel' | 'miss' (left out: by their masses; a point draws him). to: where he comes down, drawn. map: what it minds. Its beats: whirl,
+ *  throw, fly, then bite, strike (the jerk, the pulls, his flight), drag or over, recover; or back, recover. act.hook says where the hook is (E.drawHook), act.by what came of it */
+ACTIONS.hook = {
+  beats: [['whirl', .28], ['throw', .07], ['fly', .2], ['bite', .07], ['strike', .4], ['recover', .16]], cancel: ['back', 'recover'], rise: 'recover', rank: 'move',
+  setup(A) {
+    const o = A.o, b = A.body, k = A.k = b._su || 1, S = A.start, V = o.other || null, from = { x: S.x, y: S.y, z: S.z + 16 * k }; A.lump = !!V && !!(o.lump || (V.rig && !(V.rig.o && V.rig.o.hipZ))); const P0 = V ? chestOf(V, V, V.facing || 0, 0, A.lump) : o.at ? spotOn(o.at, from.z) : null; if (!P0) throw new Error('E.Action("hook") needs { at }, a point, or { other }, a body');
+    const long = Math.hypot(between(S, P0), P0.z - from.z), len = num(o.len, Infinity), t0 = len < long ? Math.max(0, len) / long : 1, t = o.by === 'miss' ? t0 : t0 * flies(mapOf(A), from, { x: lerp(from.x, P0.x, t0), y: lerp(from.y, P0.y, t0), z: lerp(from.z, P0.z, t0) }, t0 < 1 ? 0 : 6), m = massOf(V) / (massOf(b) || 1), by = A.by = o.by === 'miss' || t < 1 ? 'miss' : o.by || (!V ? 'reel' : m < HEFT[0] ? 'yank' : m < HEFT[1] ? 'haul' : 'reel');   // (t: how far it gets: as far as its line is long, to a wall)
+    A.P = { x: lerp(from.x, P0.x, t), y: lerp(from.y, P0.y, t), z: lerp(from.z, P0.z, t) }; { const f = V || P0; A.foot = { x: lerp(S.x, f.x, t), y: lerp(S.y, f.y, t), z: lerp(S.z, f.z || 0, t) }; } A.turnTo = p => { if (between(S, p) > .01) A.facing = Math.atan2(p.y - S.y, p.x - S.x); A.ca = Math.cos(A.facing); A.sa = Math.sin(A.facing); }; A.facing = b.facing || 0; A.turnTo(P0);
+    A.end = { x: S.x, y: S.y, z: S.z }; A.hook = { x: S.x, y: S.y, z: S.z + 26 * k, state: 'whirl', turn: 0, tip: 0, taut: 1 }; const z = V && !A.lump ? sizeOf(V) : k; A.near = num(o.near, A.lump ? (by === 'reel' ? (V.r || 5) + (b.r || 5) + 1 : 9 * k) : by === 'yank' ? 7 * k + 15 * z : 7 * (k + z));   // (7 from him: its head where it lies, the front of it where it stands)
+    const fly = Math.max(.08, (long * t - 19 * k) / Math.max(40, num(o.pace, 420))), head = [['whirl', Math.max(.01, num(o.whirl, .28))], ['throw', .07], ['fly', fly]];
+    if (by === 'miss') A.beats = [...head, ['back', fly * 1.3], ['recover', .1]];
+    else if (by === 'yank') { const c = V ? comes(A, .3, torn, .08) : { way: 0, more: 0 }; A.beats = [...head, ['bite', .07], ['strike', .08], ['drag', clamp(.16 + c.way / 420, .2, Math.max(.42, c.way / 360)) + Math.min(.2, c.more)], ['recover', .24]]; }
+    else if (by === 'haul') { const w = V ? comes(A, .5, u => u, 0).way : 0; A.pulls = clamp(Math.round(w / 16), 2, Math.max(5, Math.round(w / 40))); A.beats = [...head, ['bite', .07], ['strike', A.pulls * .17], ['recover', .16]]; }
+    else { const q = landsBy(A), T = A.T, l1 = Math.hypot(between(S, q), q.z - S.z), l2 = T ? between(q, T) : 0, T1 = clamp(l1 / 250, .16, Math.max(.7, l1 / 400)), T2 = T ? clamp(l2 / 150, .22, Math.max(.5, l2 / 300)) : 0; A.beats = [...head, ['bite', .07], ['strike', T1 + Math.min(.2, flightTo(A, T1).more)], ...(T ? [['over', T2 + Math.min(.2, flightOn(A, T2).more)]] : []), ['recover', .14]]; if (!T && !V && !A.stand) A.spec = { ...A.spec, hold: true }; }   // (hold: at a point with no floor told him he ends in the air)
+    heard(A);
+  },
+  at(A, beat, u) {
+    const S = A.start, H = A.hook, k = A.k, by = A.by, V = A.other, M = mapOf(A), st = {}, told = {}, T = A.beats.find(b => b[0] === beat)[1], early = beat === 'whirl' || beat === 'throw' || beat === 'fly', far = Math.min(19 * k, between(S, A.P)), hand = { x: S.x + A.ca * far, y: S.y + A.sa * far, z: S.z + 18 * k }, put = (p, f) => { H.x = p.x; H.y = p.y; H.z = p.z; H.foot = f || null; }, feet = (p, q, u) => [lerp(p.x, q.x, u), lerp(p.y, q.y, u), lerp(p.z || 0, q.z || 0, u)];   // (hand: where it leaves his hand from; feet: those the hook's height is seen from, on its way from one to another)
+    let at = { x: S.x, y: S.y, z: S.z }, other = V ? { x: V.x, y: V.y, z: V.z || 0, free: early || by === 'miss', state: told } : null;   // (free: till it bites, the other goes on as it likes)
+    if (early && V && by !== 'miss') { A.P = chestOf(V, V, V.facing || 0, 0, A.lump); A.turnTo(A.P); A.foot = { x: V.x, y: V.y, z: V.z || 0 }; }
+    st.facing = beat === 'whirl' ? faced(A, u * 1.8) : A.facing; H.tip = beat === 'throw' ? 1 : 0;
+    if (beat === 'whirl') { H.state = 'whirl'; H.turn = st.facing - TAU * 1.5 * u; H.taut = Math.min(1, u * 3); put(hand); st.hookThrow = Math.max(1e-4, .6 * u); } else if (beat === 'throw') { H.state = 'whirl'; H.turn = st.facing - TAU * (1.5 + .375 * u + .125 * u * u); H.taut = 1; put(hand); st.hookThrow = lerp(.6, .72, u); }   // (once and a half round, to behind him; and from there, no slower, over his hand and ahead)
+    else if (beat === 'fly') {
+      const p = hop(hand, A.P, 2 * k, u * (1.3 - .3 * u)); if (M && by !== 'miss' && flies(M, { x: S.x, y: S.y, z: S.z + 16 * k }, p, Math.max(0, 6 - Math.hypot(between(p, A.P), p.z - A.P.z))) < 1) {   // (all of the line, at every step: who it was for has gone round a corner, or a door has fallen shut, and it comes back)
+        const c = A.duration / wayOf(A); A.by = 'miss'; A.P = p; A.foot = { x: p.x, y: p.y, z: S.z }; A.beats = [A.beats[0], A.beats[1], ['fly', T * u], ['back', T * u * 1.3], ['recover', .1]]; A.duration = c * wayOf(A); heard(A); }
+      H.state = 'out'; H.taut = .25; put(p, feet(S, A.foot, u)); st.hookThrow = lerp(.72, 1, u);
+    } else if (by === 'miss') { H.state = beat === 'back' ? 'back' : 'none'; if (beat === 'back') put(hop(A.P, hand, 0, ease.inQuad(u)), feet(A.foot, S, ease.inQuad(u))); H.taut = .3; if (beat === 'back' && u < .7) st.hookThrow = 1; }
+    else {
+      const long = n => (A.beats.find(b => b[0] === n) || [0, 0])[1]; if (V && !A.V0) { A.V0 = { x: V.x, y: V.y, z: V.z || 0 }; A.its = V.facing === undefined ? undefined : V.facing; A.t0 = A.t; A.back = Math.atan2(S.y - V.y, S.x - V.x); if (by === 'reel') landsBy(A); else A.comes = comes(A, by === 'yank' ? long('drag') : long('strike'), by === 'yank' ? torn : x => { const n = Math.min(A.pulls - 1e-6, x * A.pulls); return (Math.floor(n) + easeW(Math.min(1, (n % 1) * 1.5))) / A.pulls; }, by === 'yank' ? long('strike') : 0); }   // (where it is as it bites, and how it comes from there; or where he comes to, before it)
+      if (by === 'reel' && !A.fly) { A.fly = flightTo(A, long('strike')); if (A.T) A.next = flightOn(A, long('over')); }
+      H.state = 'bit'; H.taut = 1; if (V && !A.lump) told.facing = A.its === undefined ? A.back : A.its + angDiff(A.its, A.back) * easeW(clamp((A.t - A.t0) / .15, 0, 1));
+      if (V) Object.assign(other, by === 'reel' || beat === 'bite' ? A.V0 : A.comes.at(by === 'haul' ? (beat === 'strike' ? u : 1) : beat === 'strike' ? (u - 1) * T / Math.max(.01, long('drag')) : beat === 'drag' ? u : 1));
+      if (by === 'yank') { st.hookPull = beat === 'bite' ? Math.max(1e-4, .16 * u) : beat === 'strike' ? .16 + .16 * u : beat === 'drag' ? .32 + .4 * u : .72 + .28 * u; if (beat !== 'bite') { const w = beat === 'strike' ? .14 * u : beat === 'drag' ? .14 + .5 * u : .64 + .36 * u; Object.assign(told, { hooked: Math.max(1e-4, w) }, w > .6 ? { down: 1, lie: 'face' } : { hurt: true, air: beat === 'drag' || (V && other.z > A.V0.z + .5) }); } }
+      else if (by === 'haul') { if (beat !== 'recover') { st.hookHaul = beat === 'bite' ? 1e-4 : Math.max(1e-4, u * A.pulls); told.hooked = 'held'; } told.hurt = true; }
+      else if (beat === 'bite') st.hookPull = Math.max(1e-4, .16 * u); else if (beat === 'strike') { at = A.fly(u); st.air = true; if ((!V && !A.stand) || A.T || (1 - u) * T > .1) st.hookReel = true; } else if (beat === 'over') { at = A.next(u); st.air = u < .95; } else { at = { ...A.end }; Object.assign(st, A.T || V || A.stand ? { land: .5 } : { hookReel: true, air: true }); }   // (for the last tenth of a second before one he is drawn to, or before the floor, he has let his legs come through, and lands on them)
+      if (beat === 'recover' || beat === 'over') { H.state = beat === 'over' && u < .35 ? 'back' : 'none'; H.taut = .3; const h = { x: at.x, y: at.y, z: at.z + 17 * k }; put(hop(A.P, h, 0, clamp(u / .35, 0, 1)), feet(A.foot, at, clamp(u / .35, 0, 1))); } else put(V ? chestOf(V, other, told.facing || 0, told.hooked, A.lump) : A.P, V ? [other.x, other.y, other.z] : null);
+      if (A.parted) H.state = 'none';   // (he has let go of the line: act.part())
+    } return { ...at, state: st, other };
+  },
+  on: { end(A) { const b = A.body; if (A.finished && A.spec.hold && b.vx !== undefined) { b.onGround = false; b.vx = A.ca * 90; b.vy = A.sa * 90; b.vz = 130; } } }   // (drawn to a point with nothing told beyond it, he goes on past it)
+};
+
+/* ---- E.Mover's rules ---- */
+const M0 = Mover.prototype, climbStep0 = M0._climbStep, parkour0 = M0._parkour, respawn0 = M0.respawn, AXES = [[1, 0], [-1, 0], [0, 1], [0, -1]], SLACK = .82;   // (SLACK: the sine of 55 degrees: nearer a wall's line than that he runs along it, else up it)
+// is that deep water, or a pit, under a floor's height z at a spot?
+const wetAt = (map, x, y, z) => { if (z > HEIGHTS.step || !map.blocked) return false; const cx = Math.floor(x / map.T), cy = Math.floor(y / map.T); return map.cell(cx, cy) === 0 && !!map.blocked[cy * map.w + cx]; };
+Object.assign(Mover.prototype, {
+  // has nothing else him in the air?
+  _wyFree() { const t = this.trick; return !(this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.gliding || this.holding || this.heldBy || this.thrown || this.seated || this.inHazard || this.downed || this.stun > 0 || this.bonking || this.underfoot || this.prone || this.exhausted || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout'); },
+  // onto a wall one of these ways (way: 'run', 'up', 'slide', 'rope'): the face he is on (wall) says which, so all that lets go of a wall lets go of these: a hit, an action, a respawn, the game's own wall = null
+  _wyTake(W, way, o) {
+    if (this.trick && this._acEnd) { this._acEnd(); this.jumpN = 0; } this.wall = Object.assign({}, W, { way, t: 0 }, o); this.onGround = this.crouch = this.sprinting = this.crawling = this._leap = false; this._jb = this._coy = this._rlFl = 0; this.riding = this._rdV = null; this._peak = this.z; this._wyU = null; this._wyW = this.wall; return true;
+  },
+  // off it with a speed, which he keeps in the air (keep). That face is not run along again before he has stood, and none is taken for cd seconds
+  _wyLet(vx, vy, vz, cd = .25, keep = 1) { const W = this.wall; if (W) this._wyL = [W.nx, W.ny, W.nx ? W.x : W.y]; this.wall = null; this.vx = vx; this.vy = vy; this.vz = vz; this.onGround = false; this._peak = this.z; this._wyCD = cd; this._rlFl = keep; this._wyW = null; },
+  // his feet are on the floor at z
+  _wyLands(map, z) { this.wall = this._wyW = this._wyL = null; this.z = this._peak = z; this.onGround = true; this.vz = 0; if (wetAt(map, this.x, this.y, z)) this.inHazard = true; },
+  // the nearest face he goes along or into, no further than reach: [it, how much of his way goes into it: 0 along it, 1 square on], or null
+  _wyFace(map, reach, vx, vy) {
+    const sp = Math.hypot(vx, vy); let best = null, least = 1e9; if (!(sp > .01) || !map || !map.wall) return null;
+    for (const d of AXES) { if (vx * d[0] + vy * d[1] < -.1 * sp) continue; const W = map.wall(this, d, { reach }); if (!W || W.top >= 1e8) continue; const into = -(vx * W.nx + vy * W.ny) / sp, gap = Math.abs((this.x - W.x) * W.nx + (this.y - W.y) * W.ny); if (into > -.1 && gap < least) { least = gap; best = [W, into]; } } return best;
+  },
+  // the same face beside (x, y) at the height z, or null: where it ends, or something stands across the way (tx, ty)
+  _wyOn(map, W, x, y, z, tx, ty) { const r = this.r || 5, q = this._wyQ || (this._wyQ = {}); q.x = x; q.y = y; q.z = z; q.r = r; if ((tx || ty) && map.wall(q, [tx, ty], { reach: r + 1 })) return null; const H = map.wall(q, [-W.nx, -W.ny], { reach: r + 10 }); return H && H.nx === W.nx && H.ny === W.ny && H.top < 1e8 ? H : null; },
+  // onto a wall he goes along at a run (press: a jump press on the ground; else in the air, as he comes to it)
+  _wyAlong(map, press) {
+    const sp = Math.hypot(this.vx, this.vy), k = this._su || 1, r = this.r || 5; if (!(sp >= .9 * this.run) || !this._wyFree()) return false; const F = this._wyFace(map, r + (press ? 8 : 1 + Math.max(2, sp * .04)), this.vx, this.vy), L = this._wyL; if (!F || F[1] > SLACK) return false;
+    const W = F[0]; if (!(W.top - this.z >= num(this.wallRunMin, 40 * k)) || (L && L[0] === W.nx && L[1] === W.ny && Math.abs(L[2] - (W.nx ? W.x : W.y)) < 1)) return false; const s = this.vx * -W.ny + this.vy * W.nx < 0 ? -1 : 1, tx = -W.ny * s, ty = W.nx * s, x0 = W.nx ? W.x + W.nx * (r + 1) : this.x, y0 = W.ny ? W.y + W.ny * (r + 1) : this.y;
+    for (const d of [7, 14, 21]) { const H = this._wyOn(map, W, x0 + tx * d, y0 + ty * d, this.z + 4, tx, ty); if (!H || H.top < this.z + 24 * k) return false; }   // (too short a face is none)
+    const T = Math.max(.1, num(this.wallRunTime, .9)), up = this.gravity * .135 * T; return this._wyTake(W, 'run', { v: Math.max(sp, this.run), tx, ty, side: W.nx * ty - W.ny * tx > 0 ? 1 : -1, slack: 0, T, vz: press ? up : clamp(this.vz, up * .5, up * 1.15) });   // (with a quarter of his weight: up, level, and down again to a little over the height he began at)
+  },
+  // two steps up a wall he runs at: as high as the jump he is in still takes him, and wallStep (18) more
+  _wyUpon(map) {
+    const sp = Math.hypot(this.vx, this.vy), k = this._su || 1, g = this.gravity; if (!(sp >= .9 * this.run) || !(this.vz > -60) || this._wyUp || !this._wyFree()) return false; const F = this._wyFace(map, (this.r || 5) + 1 + Math.max(2, sp * .045), this.vx, this.vy); if (!F || F[1] <= SLACK || !(F[0].top - this.z >= 26 * k)) return false;
+    const v = this.onGround ? this.jumpSpeed : Math.max(0, this.vz), rise = v * v / (2 * g) + num(this.wallStep, 18 * k); this._wyUp = true; const steps = Math.min(24 * k, rise * .6); this._wyTake(F[0], 'up', { z0: this.z, rise, steps, vz: Math.max(90 * k, steps / .19) }); return true;   // (two steps of a tenth of a second: quicker, all that is seen of them is the reach at the end)
+  },
+  // the end of a step (update's): what has him now takes him off a wall and up off his belly; and in the air a wall he comes to is run along, run up, or slid down
+  _wyAir(dt, map) {
+    if (this.wall && this.wall.way && (this.action || this.heldBy || this.inHazard)) this.wall = null; if (this._wyW && this.wall !== this._wyW) { const W = this._wyW; this._wyW = null; this._wyL = [W.nx, W.ny, W.nx ? W.x : W.y]; this._wyCD = .35; } if (this._wyD && (this.downed || this.action || this.heldBy || this.swimming || this.inHazard || this.seated)) this._wyUpNow();   // (_wyW: the wall he was on: let go of by something else, it is not taken again at once)
+    const T = this._wyFc; if (T) { if (this.onGround || this.wall || this.action || this.stun > 0 || !((T[1] -= dt) > 0)) this._wyFc = null; else this.facing = approachAng(this.facing, T[0], 34 * dt); }   // (off a wall he comes round the way he flies)
+    if (this._wyCD > 0) this._wyCD -= dt; if (this.onGround) { this._wyL = null; this._wyUp = false; this._wyU = null; return; } if (this._wyU && (!(this.vz > 0) || !this._wyFree())) this._wyU = null; if (!map || this.wall || this._wyCD > 0) return;
+    const mx = this._lvX, my = this._lvY; if (!(Math.hypot(mx, my) > .3) || (this.wallRun && (this._wyAlong(map, false) || this._wyUpon(map)))) return;
+    if (this.wallSlide > 0 && this.vz < -30 && this._wyFree()) { const F = this._wyFace(map, (this.r || 5) + 2, mx, my); if (F && F[1] > .5 && F[0].top - this.z >= 16 * (this._su || 1)) this._wyTake(F[0], 'slide', { vz: this.vz }); }
+  },
+  // a step on a wall he is on one of these ways
+  _wyWall(dt, map, raw, jump, crouch) {
+    const W = this.wall, r = this.r || 5, k = this._su || 1, mx = this._lvX, my = this._lvY, ml = Math.hypot(mx, my), g = this.gravity, off = () => (this.x - W.x) * W.nx + (this.y - W.y) * W.ny - r - 1; if (!(dt > 0)) return; W.t += dt; this.onGround = false;
+    if (Math.abs(off()) > r * 3 + (W.way === 'rope' ? 40 * k : 0)) { this.wall = null; this.vx = this.vy = this.vz = 0; this._peak = this.z; return; }   // (the game has moved him off it)
+    if (W.way === 'rope') return this._wyRope(dt, map, raw, jump, crouch);
+    const nears = () => { const d = off(), e = Math.sign(d) * Math.min(Math.abs(d), 110 * dt); this.x -= W.nx * e; this.y -= W.ny * e; }, full = (x, y, z) => !!this._rlIn && this._rlIn(map, x, y, z), floor = () => map.groundAt(this.x, this.y, r, this.z + HEIGHTS.step);   // (full: a beam or a shelf is where his chest would be)
+    if (W.way === 'run') {
+      const v = W.v, on = mx * W.tx + my * W.ty; W.slack = on < .1 ? W.slack + dt : 0; this.facing = approachAng(this.facing, Math.atan2(W.ty, W.tx), 18 * dt);
+      if (jump) { const out = num(this.wallRunOut, 105), vx = W.tx * v * .85 + W.nx * out, vy = W.ty * v * .85 + W.ny * out; this._wyLet(vx, vy, this.jumpSpeed); if (this.cut < 1 && this._jcGo) this._jcGo(); return; }
+      if (crouch || W.t >= W.T || W.slack > .12 || (ml > .3 && mx * W.nx + my * W.ny > .6 * ml) || (this.tire.wallRun > 0 && !this._tire('wallRun', dt))) return this._wyLet(W.tx * v, W.ty * v, Math.min(0, W.vz));   // (his time is up, the stick let go or pulled off it)
+      W.vz -= g * .25 * dt; const x = this.x + W.tx * v * dt, y = this.y + W.ty * v * dt, z = this.z + W.vz * dt, H = this._wyOn(map, W, x, y, Math.max(z, 0), W.tx, W.ty);
+      if (!H || H.top < z + 12 * k) {   // (the face ends, and he flies on; or another stands across the way: he holds on to that, or falls before it)
+        const I = map.wall({ x, y, z, r }, [W.tx, W.ty], { reach: r + 1 }); if (!I) return this._wyLet(W.tx * v, W.ty * v, W.vz); this._wyLet(0, 0, Math.max(0, W.vz), .25, 0); this.facing = I.facing; if (this.climbAny && I.top < 1e8) { this._hold(I); this.vz = 0; } return;
+      }
+      if (full(x, y, z)) return this._wyLet(0, 0, 0, .25, 0); this.x = x; this.y = y; this.z = z; W.x = H.x; W.y = H.y; W.top = H.top; nears(); this._peak = z; this.vx = W.tx * v; this.vy = W.ty * v; this.vz = W.vz; const f = floor(); if (z <= f) this._wyLands(map, f); return;
+    }
+    if (W.way === 'up') {
+      this.facing = approachAng(this.facing, W.facing, 18 * dt); if (jump) { this._wyLet(W.nx * this.run, W.ny * this.run, this.jumpSpeed); this._wyFc = [Math.atan2(W.ny, W.nx), .16]; return; }
+      if (crouch || (ml > .3 && mx * W.nx + my * W.ny > .5 * ml)) return this._wyLet(0, 0, 0, .25, 0); this.z += W.vz * dt; nears(); this.vx = this.vy = 0; this.vz = W.vz; this._peak = this.z; if (full(this.x, this.y, this.z)) return this._wyLet(0, 0, 0, .25, 0);
+      const up = this.z - W.z0; if (up >= W.steps || W.top < this.z + 6 * k) { this._wyLet(-W.nx * 12, -W.ny * 12, Math.sqrt(2 * g * Math.max(0, W.rise - up)), 0, 0); this._wyU = W; } return;   // (the rest of the way he flies, his hands up for its top: _wyU, for his figure)
+    }
+    // down it, slowing his fall
+    const top = +this.wallSlide, H = this._wyOn(map, W, this.x, this.y, this.z, 0, 0); if (jump && this.climbAny && !this.exhausted) { this._hold(W); this.wall = Object.assign({}, W, { way: null }); this.vx = this.vy = this.vz = 0; return; }   // (a body that climbs takes hold)
+    if (jump) { this._wyLet(W.nx * this.run, W.ny * this.run, this.jumpSpeed * 1.02); this._wyFc = [Math.atan2(W.ny, W.nx), .16]; return; } if (crouch || !(ml > .3 && -(mx * W.nx + my * W.ny) > .3 * ml) || !H || !(top > 0)) return this._wyLet(0, 0, W.vz, crouch ? .5 : .12, 0);
+    W.vz = W.vz < -top ? Math.min(-top, W.vz + 1400 * dt) : Math.max(-top, W.vz - g * dt); W.x = H.x; W.y = H.y; W.top = H.top; nears(); this.z += W.vz * dt; this.vx = this.vy = 0; this.vz = W.vz; this._peak = Math.min(this._peak, this.z + W.vz * W.vz / (2 * g)); this.facing = approachAng(this.facing, W.facing, 14 * dt); const f = floor(); if (this.z <= f) this._wyLands(map, f);   // (his fall is counted by the speed he has left)
+  },
+  // off the wall on his rope: as far out as there is room behind him
+  _wyBound(kick) { const W = this.wall, k = this._su || 1, most = (kick ? 15 : 12) * k; if (W.over < 1 || W.bound > 0) return false; W.out = 0; for (let i = 1; i <= 4 && !(this._rlIn && this._rlIn(this._m, W.to.x + W.nx * (most * i / 4 + 2), W.to.y + W.ny * (most * i / 4 + 2), this.z)); i++) W.out = most * i / 4; W.bound = 1e-3; W.kick = kick; W.z1 = this.z; return true; },
+  _wyRope(dt, map, raw, jump, crouch) {
+    const W = this.wall, r = this.r || 5, k = this._su || 1, up = -clamp(raw[1] || 0, -1, 1), x0 = this.x, y0 = this.y, z0 = this.z, sp = num(this.ropeSpeed, 52) * k; this.facing = approachAng(this.facing, W.facing, 12 * dt); this._peak = z0; this.vx = this.vy = this.vz = 0;
+    /** kickedIn: on a rope down a wall (ropeKick: section 35), true on the step his feet strike what is before them */
+    this.kickedIn = false; if (W.over < 1) { W.over = Math.min(1, W.over + dt / .42); const h = easeW(clamp(W.over * 1.7, 0, 1)), v = clamp((W.over - .3) / .7, 0, 1); this.x = lerp(W.from.x, W.to.x, h); this.y = lerp(W.from.y, W.to.y, h); this.z = lerp(W.from.z, W.to.z, v * v); return; }   // (backward over the edge, and down onto the face)
+    if (crouch || (this.tire.ropeDown > 0 && !this._tire('ropeDown', dt * (up || W.bound ? 1 : .25)))) return this._wyLet(0, 0, 0, .3, 0); if (jump) this._wyBound(false); let z = z0, out = 0;
+    if (W.bound > 0) {
+      const was = W.bound, b = Math.min(1, W.bound += dt / .5); out = W.out * Math.sin(Math.PI * b); if (!W.kick) z = W.z1 - num(this.ropeBound, 16 * k) * easeW(clamp((b - .1) / .75, 0, 1)); else if (was < .9 && b >= .9) this.kickedIn = true;
+      if (b >= 1) { W.bound = 0; if (W.kick && map.heightAt(W.x - W.nx * 4, W.y - W.ny * 4) <= z0 + HEIGHTS.step && !(this._rlIn && this._rlIn(map, W.x - W.nx * 2, W.y - W.ny * 2, z0))) { this.x = W.x - W.nx * 2; this.y = W.y - W.ny * 2; return this._wyLet(-W.nx * 110, -W.ny * 110, 60, .5); } }   // (the way is open: he is in)
+    } else if (Math.abs(up) > .15) { z += up * (up < 0 ? 1 : .45) * sp * dt; if (up > 0 && this._rlIn && this._rlIn(map, this.x, this.y, z)) z = z0; }
+    this.x = W.to.x + W.nx * out; this.y = W.to.y + W.ny * out; z = clamp(z, W.rope.z - W.rope.len - 6 * k, W.to.z); const f = map.groundAt(this.x, this.y, r, z0 + HEIGHTS.step); if (z <= f) return this._wyLands(map, f); this.z = z; this.vx = (this.x - x0) / dt; this.vy = (this.y - y0) / dt; this.vz = (z - z0) / dt;
+  },
+  // the figure's words for what he does on a wall one of these ways
+  _wyRig(extra) {
+    const W = this.wall, r = this.r || 5, s = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: true, wallAt: clamp(Math.abs((this.x - W.x) * W.nx + (this.y - W.y) * W.ny), r * .6, r * 1.6) };
+    if (W.way === 'run') s.wallRun = W.side; else if (W.way === 'up') s.wallUp = clamp((this.z - W.z0) / W.rise, 1e-3, 1); else if (W.way === 'slide') s.wallDrop = true; else { s.ropeDown = clamp(W.over, 1e-3, 1); s.ropeBound = clamp(W.bound, 0, 1); s.wallAt = r + 1; } return Object.assign(s, extra);
+  },
+  // on a wall he climbs (climbAny), with climbAside: a jump press with the stick to a side is a leap along it that way, as far as there is wall for his hands. True when he leaps
+  _wyAside(map, raw, view) {
+    if (!this.climbAside || this._wcC || !(Math.abs(raw[0] || 0) > .5 && Math.abs(raw[0]) >= Math.abs(raw[1] || 0))) return false; const W = this.wall, r = this.r || 5, k = this._su || 1, s0 = Math.sign(raw[0]) * ((this._wcK ? this._wcK[1] < 0 : !raw[2] && view && view.p(this.x + W.ny, this.y - W.nx, this.z)[0] < view.p(this.x, this.y, this.z)[0]) ? -1 : 1), tx = W.ny * s0, ty = -W.nx * s0; let far = 0, H = null;   // (the side as the screen has it: as in a climb's own step)
+    for (let d = 2; d <= num(this.climbAsideBy, 26 * k) + .01; d += 2) { const q = { x: this.x + tx * d, y: this.y + ty * d, z: this.z, r }; if (map.wall(q, [tx, ty], { reach: r + .5 }) || map.heightAt(q.x, q.y) > this.z + HEIGHTS.step) break; const F = map.wall(q, W.facing, { reach: r + 4 }); if (F && F.nx === W.nx && F.ny === W.ny && F.top < 1e8 && F.top >= this.z + 8 * k) { far = d; H = F; } }
+    if (far < 8 * k || (this.moves && !this.can('climbAside')) || !this._tire('climbJump', 1)) return false; this.facing = W.facing; this.play('climbAside', { side: tx * -Math.sin(W.facing) + ty * Math.cos(W.facing) > 0 ? 1 : -1, dist: far, on: { end: A => { if (A.finished && this.wall === W) this.wall = H; } } }); return true;
+  },
+  respawn() { if (this._wyD) this._wyUpNow(); this._wyG = this._wyU = this._wyF = null; return respawn0.call(this); }
+});
+/** down a wall on a rope tied at its top (section 35): ropeDown({ x, y, z, len: 90, out: [nx, ny] }): over the edge nearest to that point (or the one out from it), no further than 40 from him: he stands on the wall's face, sat back over the drop. The stick lets the rope run and takes it in, a jump press is a bound down, a crouch press
+ *  lets go. Returns true when he goes */
+Mover.prototype.ropeDown = function (o = {}) {
+  const map = this._m, k = this._su || 1, r = this.r || 5, x = num(o.x, this.x), y = num(o.y, this.y), z = num(o.z, this.z); if (!map || !map.wall || this.heldBy || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.action || this.seated || (this.wall && this.wall.way === 'rope')) return false;
+  const open = (w, i) => map.groundAt(x + w[0] * i, y + w[1] * i, 0, z + HEIGHTS.step) < z - 14 * k; let d = null, q = 27, lo = 0, hi = 0; for (const w of Array.isArray(o.out) ? [groundDir(o.out)] : AXES) { const off = open(w, 0), s = off ? -2 : 2; let i = s; while (Math.abs(i) < q && open(w, i) === off) i += s; if (Math.abs(i) < q) { q = Math.abs(i); d = w; hi = off ? i - s : i; lo = off ? i : i - s; } } if (!d) return false;   // (on the floor: out to where that ends; a point over the drop: back to where it does. With no floor there is no edge)
+  for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (open(d, m)) hi = m; else lo = m; } const ex = x + d[0] * hi, ey = y + d[1] * hi, to = { x: d[0] ? ex + d[0] * (r + 1) : clamp(this.x, x - 4, x + 4), y: d[1] ? ey + d[1] * (r + 1) : clamp(this.y, y - 4, y + 4), z: z - 12 * k };   // (the edge itself: what is under it may be a wall, or a window)
+  if (Math.hypot(this.x - ex, this.y - ey) > 40 * k || map.heightAt(to.x, to.y) >= 1e8 || (this._rlIn && this._rlIn(map, to.x, to.y, to.z))) return false; const W = { x: ex, y: ey, nx: d[0], ny: d[1], top: z, bottom: 0, facing: Math.atan2(-d[1], -d[0]) };
+  if (this.holding && this._gbLet) this._gbLet(this.holding); const from = { x: this.x, y: this.y, z: this.z }; return this._wyTake(W, 'rope', { rope: { x, y, z, len: num(o.len, 90) }, from, to, over: 0, bound: 0, kick: false });
+};
+/** on a rope down a wall: off it, and in again feet first through what is before them (section 35). Returns true when he sets off. kickedIn is true on the step they strike: open the way then (the window, the boards), and he is in */
+Mover.prototype.ropeKick = function () { return !!this.wall && this.wall.way === 'rope' && this._wyBound(true); };
+M0._climbStep = function (dt, map, raw, view, jump, crouch) {
+  if (this.wall && this.wall.way) { this._wyWall(dt, map, raw, jump, crouch); return; } if (jump && this._wyAside(map, raw, view)) return; return climbStep0.call(this, dt, map, raw, view, jump, crouch);
+};
+M0._parkour = function (map, moving) { return !!(this.wallRun && moving && this._wyAlong(map, true)) || parkour0.call(this, map, moving) || !!(this.wallRun && moving && this._wyUpon(map)); };
+Object.assign(ACTIONS.climbAside, { hold: true,
+  setup(A) { const b = A.body, d = num(A.o.dist, 26 * (b._su || 1)), a = (A.facing = b.facing || 0) + A.side * Math.PI / 2; A.end = { x: A.start.x + Math.cos(a) * d, y: A.start.y + Math.sin(a) * d, z: A.start.z }; },
+  at(A, beat, u) { const e = beat === 'coil' ? 0 : beat === 'catch' ? 1 : 1 - (1 - u) * (1 - .85 * u); return { ...hop(A.start, A.end, .75, e), state: { facing: A.facing, climb: true } }; }
+});
+
+/* ---- a rail ridden on his feet, a bar he goes round */
+const railAir0 = M0._rlAir, railStep0 = M0._rlStep, railRig0 = M0._rlRig, BAR_R = 17, HIPS = 11.6, REACH = .16, mine = b => !!(b.onRail && b._wyR && b._wyR.R === b.onRail);   // (from the bar to his hips, and those over his feet, at size 1; mine: he has a rail one of these two ways: _wyR says how)
+Object.assign(Mover.prototype, {
+  // in the air: a rail he comes down on with his feet (ride), or one square across his way in reach of his hands (bar). z0: the height of his feet before the step. True when he has it
+  _wyRail(map, z0) {
+    const k = this._su || 1, r = this.r || 5, t = this.trick; if (z0 === undefined || this.onGround || this._rlCD > 0 || t === 'slam' || t === 'dive' || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onLadder || this.gliding || this.holding || this.heldBy || this.seated || this.inHazard || this.downed || this.stun > 0) return false;
+    for (const R of this.rails) {
+      const L = R && (R.ride || R.bar) ? this._rlOf(R) : null; if (!L) continue; const w = (this.x - R.x) * L[1] + (this.y - R.y) * L[2], u = clamp(w, 0, L[0]), hz = lerp(L[3], L[4], u / L[0]), aside = (this.x - R.x) * L[2] - (this.y - R.y) * L[1], sp = Math.hypot(this.vx, this.vy); if (!R.ride) { const B = this._wyBarAt(map, L, R, this); if (!B) continue; this._wyHas(R, u, { bar: true, a: B.a, w: B.w, far: B.far, dx: B.dx, dy: B.dy }); this.facing = Math.atan2(B.dy, B.dx); return true; }   // (w: how far along it he is; aside: how far to its side)
+      if (w < -r || w > L[0] + r || Math.abs(aside) > r + 2 || this.vz > 0 || z0 < hz - 1 || this.z > hz + .5) continue; const v = this.vx * L[1] + this.vy * L[2], f = Math.abs(v) > 15 ? v : Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2], s = f < 0 ? -1 : 1;
+      this._wyHas(R, u, { ride: true, s, g: Math.abs(v) > 15 ? s * Math.max(Math.abs(v), sp * .85) : 0, lean: 0, low: 0, t: 0 }); this.x = R.x + L[1] * u; this.y = R.y + L[2] * u; this.z = this._peak = hz; this.vz = 0; return true;
+    } return false;
+  },
+  // the bar R (its numbers L) in reach of the hands of one who is at b { x, y, z, vx, vy, vz }: { a: how far round it he is then, radians, w: how fast, far: how far his hips are off it, dx, dy: his way over it }, or null
+  _wyBarAt(map, L, R, b) {
+    const k = this._su || 1, w = (b.x - R.x) * L[1] + (b.y - R.y) * L[2]; if (w < 0 || w > L[0]) return null; const hz = lerp(L[3], L[4], w / L[0]), aside = (b.x - R.x) * L[2] - (b.y - R.y) * L[1], v = b.vx * L[2] - b.vy * L[1], d = v < 0 ? -1 : 1, dx = -aside * d, dz = hz - b.z - HIPS * k, far = Math.hypot(dx, dz);
+    if (!(Math.abs(v) > 40) || Math.abs(v) < .7 * Math.hypot(b.vx, b.vy) || dz < 5 * k || dx < -5 * k || far > (dz > .85 * far ? 24.5 : BAR_R + 1.5) * k) return null;   // (dx: how far the bar is ahead of his hips; dz: over them, where his arms reach further)
+    const a = Math.atan2(-dx, dz); return this._wyFull(map, b.x + dx * L[2] * d, b.y - dx * L[1] * d, hz, L[2] * d, -L[1] * d, a) ? null : { a, w: clamp((v * d * Math.cos(a) + b.vz * Math.sin(a)) / (BAR_R * k), 4.2, 9), far, dx: L[2] * d, dy: -L[1] * d };
+  },
+  // the bar he will have within REACH seconds, as he flies now: { t: in how long, a, far }, or null. His hands are up for it as he comes to it. (For his figure alone: nothing goes by it)
+  _wySoon(map) {
+    const q = this._wyL3 || (this._wyL3 = {}), t = this.trick; if (this.onGround || this.onRail || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onLadder || this.gliding || this.holding || this.heldBy || this.seated || this.inHazard || this.downed || this.stun > 0 || t === 'slam' || t === 'dive') return null;
+    for (const R of this.rails) { const L = R && R.bar ? this._rlOf(R) : null; if (!L || Math.abs((this.x - R.x) * L[2] - (this.y - R.y) * L[1]) > 26 * (this._su || 1) + REACH * Math.hypot(this.vx, this.vy)) continue; for (let i = 1; i <= 24; i++) { const e = REACH * i / 24; if (this._rlCD > e) continue; q.x = this.x + this.vx * e; q.y = this.y + this.vy * e; q.z = this.z + this.vz * e - this.gravity * e * e / 2; q.vx = this.vx; q.vy = this.vy; q.vz = this.vz - this.gravity * e; const B = this._wyBarAt(map, L, R, q); if (B) return { t: e, a: B.a, far: B.far }; } }
+    return null;
+  },
+  // about a bar at (x, y, z), square to it (dx, dy): is there no room for his legs with him so far round it (a)? A wall, a beam, a shelf
+  _wyFull(map, x, y, z, dx, dy, a) {
+    if (!map || !map.collide) return false; const k = this._su || 1, D = (BAR_R + 7) * k, q = this._wyL2 || (this._wyL2 = {}), n = D * Math.sin(a), px = q.x = x + dx * n, py = q.y = y + dy * n; q.z = Math.max(HEIGHTS.step + .01, z - D * Math.cos(a) - 3 * k); q.r = (this.r || 5) * .5; q.h = 6 * k; map.collide(q); return Math.abs(q.x - px) + Math.abs(q.y - py) > 1e-6;
+  },
+  _wyHas(R, u, how) { this._wyR = Object.assign({ R }, how); this._wyF = null; this.onRail = R; this.caught = true; this._rlL = 1; this._rlU = u; this._rlV = this._rlFl = this._plFl = this._sgFl = 0; this._rlC = !!this.crouch; this.onGround = this.gliding = this._leap = this.crouch = this.sprinting = false; this.riding = this._rdV = null; this._jb = this._coy = 0; this._peak = this.z; if (this._acEnd) { this._acEnd(); this.jumpN = 0; } },
+  // off it, with a speed he keeps in the air; it is not taken again for cd seconds
+  _wyOff(vx, vy, vz, cd) { this._wyR = null; this._rlOff(cd); this.vx = vx; this.vy = vy; this.vz = vz; this._rlFl = 1; this.onGround = false; },
+  // what has him now, or the rail gone out of the list: it lets go
+  _wyGone(L) { if (L && !(this.action || this.wall || this.hanging || this.swimming || this.stun > 0 || this.downed || this.inHazard) && this.rails && this.rails.indexOf && this.rails.indexOf(this.onRail) >= 0) return false; const M = this._wyR; if (M && M.bar) this._wyF = { a: angDiff(0, M.a), t: 0 }; this._wyR = null; this._rlOff(.35); return true; },
+  // a step on a rail he rides. True: it had the step
+  _wyRide(dt, map, mx, my, jump) {
+    const M = this._wyR, R = M.R, L = this._rlOf(R); if (this._wyGone(L)) return false; if (!(dt > 0)) return true; const sp = (L[4] - L[3]) / L[0], along = mx * L[1] + my * L[2], side = my * L[1] - mx * L[2], top = R.ride > 1 ? +R.ride : num(this.rideTop, 230), low = !!this._acH; let g = M.g; M.t += dt; this.crouch = this.onGround = false; this._coy = 0;
+    g -= this.gravity * sp / (1 + sp * sp) * dt; g -= Math.sign(g) * Math.min(Math.abs(g), (low ? 6 : 16) * dt); if (Math.abs(along) > .3) { if (along * g < 0) g -= Math.sign(g) * Math.min(Math.abs(g), 130 * Math.abs(along) * dt); else if (Math.abs(g) < 60) g += along * 130 * dt; } g = M.g = clamp(g, -top, top); if (Math.abs(g) > 6) M.s = Math.sign(g);   // (the slope and what the rail takes; the stick held back brakes, and on from a stand he pushes himself off)
+    M.lean += (clamp(side * M.s, -1, 1) * .8 + .18 * Math.sin(M.t * 5.3) + .1 * Math.sin(M.t * 8.9) - M.lean) * (1 - Math.exp(-7 * dt)); M.low = approach(M.low, low ? 1 : 0, dt * 6); this._rlV = g; const u = this._rlU, w = u + g * dt, nu = clamp(w, 0, L[0]), at = q => [R.x + L[1] * q, R.y + L[2] * q, lerp(L[3], L[4], q / L[0])], p = at(nu);
+    if (jump) { const q = at(u); this._jb = 0; this.x = q[0]; this.y = q[1]; this.z = q[2] + .6; this._wyOff(L[1] * g - L[2] * side * 80, L[2] * g + L[1] * side * 80, this.jumpSpeed + Math.max(0, g * sp), .12); if (this.cut < 1 && this._jcGo) this._jcGo(); this._fall(dt, map); return true; }
+    if (this._rlIn(map, p[0], p[1], p[2])) { const s = side < 0 ? -1 : 1; this._wyOff(-L[2] * 45 * s, L[1] * 45 * s, 40, .3); return true; }   // (a wall across it: he is off it, to a side)
+    this._rlU = nu; this.x = p[0]; this.y = p[1]; this.z = this._peak = p[2]; this.vx = L[1] * g; this.vy = L[2] * g; this.vz = g * sp; this.facing = approachAng(this.facing, Math.atan2(L[2] * M.s, L[1] * M.s), 14 * dt); if (nu !== w) { this._wyOff(this.vx, this.vy, this.vz, .3); this._fall(dt, map); } return true;   // (past its end he flies on)
+  },
+  // a step about a bar he hangs from: a: how far round he is, w: how fast, radians
+  _wyBar(dt, map, mx, my, jump, crouch) {
+    const M = this._wyR, R = M.R, L = this._rlOf(R), k = this._su || 1, D = BAR_R * k; if (this._wyGone(L)) return false; if (!(dt > 0)) return true; const u = clamp(this._rlU, 0, L[0]), hz = lerp(L[3], L[4], u / L[0]), bx = R.x + L[1] * u, by = R.y + L[2] * u, s = clamp(mx * M.dx + my * M.dy, -1, 1); this.crouch = this.onGround = false; this._coy = 0;
+    let w = M.w; w -= (this.gravity * .32 / D * Math.sin(M.a) + w * (Math.abs(s) > .3 ? .28 : .9)) * dt; if (Math.abs(s) > .3 && (s * w > 0 || Math.abs(w) < 1)) w += s * num(this.barPump, 12) * (.4 + .6 * Math.max(0, Math.cos(M.a))) * dt; w = clamp(w, -10.5, 10.5); if (!this._wyFull(map, bx, by, hz, M.dx, M.dy, M.a + w * dt)) M.a += w * dt; else if (!this._wyFull(map, bx, by, hz, M.dx, M.dy, M.a)) w *= -.35; else { this._wyOff(0, 0, 0, .5); return true; } M.w = w; M.far = approach(M.far, D, 60 * dt);   // (the stick with the swing pumps it, most of all under the bar; his feet against a wall send him back)
+    const c = Math.cos(M.a), n = Math.sin(M.a), v = w * D, way = Math.sign(w || 1), off = (vx, vz, cd) => { const a = angDiff(0, M.a); this._wyOff(M.dx * vx, M.dy * vx, vz, cd); this._wyF = { a, t: 0 }; }; this.x = bx + M.dx * M.far * n; this.y = by + M.dy * M.far * n; this.z = this._peak = hz - M.far * c - HIPS * k; this.vx = M.dx * v * c; this.vy = M.dy * v * c; this.vz = v * n; this.facing = Math.atan2(M.dy, M.dx);
+    const press = crouch && !this._rlC; this._rlC = crouch; if (press) { off(v * c, v * n, .35); return true; }
+    if (jump) { this._jb = 0; const good = n * way > .1 && c > -.3; off(good ? way * Math.max(this.run * 1.15, Math.abs(v * c) * 1.1) : v * c * .9 + s * 40, good ? Math.max(this.jumpSpeed * .92, v * n * 1.05) : v * n * .8 + 40, .35); if (way < 0) this.facing += Math.PI; this._fall(dt, map); return true; }   // (on his way up before it he flies the furthest)
+    const f = map && map.groundAt ? map.groundAt(this.x, this.y, this.r || 5, this.z + HEIGHTS.step) : -1e9; if (c > .4 && f >= this.z + HIPS * k * (1 - c) - 1) { this._wyOff(v * c * M.dx, v * c * M.dy, 0, .3); this.z = this._peak = f; this.onGround = true; return true; }   // (the floor has his feet: those are out along the way he swings, and so higher than under his hips)
+    if (c < -.9 && Math.abs(w) < 3.6 && Math.abs(s) < .3) { this._wyHas(R, u, { ride: true, s: M.dx * L[1] + M.dy * L[2] < 0 ? -1 : 1, g: 0, lean: 0, low: 0, t: 0 }); this.caught = false; this.x = bx; this.y = by; this.z = this._peak = hz; } return true;   // (hardly moving at the top, he comes to stand on it)
+  }
+});
+M0._rlAir = function (dt, map) {
+  const z0 = this._rlZ, M = this._wyR; if (M && M.R !== this.onRail) { this._wyR = null; if (M.bar && !this.onRail) this._wyF = { a: angDiff(0, M.a), t: 0 }; }   // (knocked off a bar too he comes upright as he falls)
+  if (this._wyF && ((this._wyF.t += dt) > .34 || this.onGround || this.onRail || this.wall || this.action || this.hanging || this.heldBy || this.downed)) this._wyF = null;
+  if (!this.onRail && !(this._rlL && !(this._rlCD > 0)) && this.rails && this.rails.some && this.rails.some(R => R && (R.ride || R.bar)) && this._wyRail(map, z0)) { this._rlZ = this.z; this._wyB = null; return; } railAir0.call(this, dt, map); this._wyB = this.rails && this.rails.some && !this.onGround && this.rails.some(R => R && R.bar) ? this._wySoon(map) : null;
+};
+M0._rlStep = function (dt, map, mx, my, jump, crouch) { return !mine(this) ? railStep0.call(this, dt, map, mx, my, jump, crouch) : this._wyR.ride ? this._wyRide(dt, map, mx, my, jump) : this._wyBar(dt, map, mx, my, jump, crouch); };
+M0._rlRig = function (extra) {
+  if (!mine(this)) return railRig0.call(this, extra); const M = this._wyR, s = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !M.ride }; return Object.assign(s, M.ride ? { ...(this.underfoot ? this._wySays(true) : null), board: true, boardLean: M.lean, boardLow: M.low } : { bar: M.a || 1e-4, barR: M.far }, extra);
+};
+
+/* ---- on a board, on skates, on a sledge; and on his belly */
+// what slides under him: how much of a slope's pull it takes (pull), its top speed, how fast the stick turns it (turn) and how fast its way comes round to that on its edge (edge), radians a second; what the ground takes of it a second (drag, and rough: as much again on ground that
+// holds, none on ice); up to what speed he pushes himself on the flat (push), and what a push gives, or a second of strokes (kick); what the stick held back takes (brake)
+const CLUMP = 22, GEARS = {   // (CLUMP: how fast he gets along on his blades where there is no ice)
+  board: { pull: .8, top: 250, turn: 3, edge: 2.4, drag: 12, rough: 26, push: 78, kick: 46, brake: 190 },
+  skates: { pull: .5, top: 190, turn: 3.6, edge: 2.8, drag: 10, rough: 320, push: 140, kick: 150, brake: 240 },
+  sledge: { pull: 1, top: 290, turn: 1.6, edge: 1.2, drag: 12, rough: 60, push: 0, kick: 0, brake: 80 } };
+Object.assign(Mover.prototype, {
+  // the step of a body with something under its feet, or down on its belly (_step's). True when it had it
+  _wyStep(dt, map, mx, my, jump) {
+    if (this._wyD && this.underfoot) this._wyUpNow(); if (this.underfoot && map && !this.holding) return this._wyGear(dt, map, mx, my); if (this._wyG) this._wyG = null; return !!(this.bellyCrawl || this.prone || this._wyD) && this._wyProne(dt, map, mx, my, jump);
+  },
+  _wyGear(dt, map, mx, my) {
+    const K = typeof this.underfoot === 'object' ? this.underfoot : { on: this.underfoot }, kind = K.on, D = Object.hasOwn(GEARS, kind) ? GEARS[kind] : null, of = n => num(K[n], D[n]); if (!D) { warn('underfoot:' + kind, 'mover.underfoot "' + kind + '" is none of: ' + Object.keys(GEARS).join(', ')); return false; } if (!(dt > 0)) return true;
+    const speed = () => Math.hypot(this.vx, this.vy), G = this._wyG && this._wyG.kind === kind ? this._wyG : this._wyG = { kind, h: speed() > 20 ? Math.atan2(this.vy, this.vx) : this.facing, lean: 0, low: 0, brake: 0, stroke: 0, push: 0, vz: 0, on: kind === 'sledge' ? 1e-3 : 1 }, goes = (n, x, r) => { G[n] += (x - G[n]) * (1 - Math.exp(-r * dt)); };   // (h: the way it points; on: how far he is through getting on it)
+    const len = Math.min(1, Math.hypot(mx, my)), moving = len > .12, low = !!this._acH, grip = this._trF ? this._trF(map) : 1, ice = grip < .6, d = moving ? angDiff(G.h, Math.atan2(my, mx)) : 0, was = speed(), back = moving && Math.abs(d) > 2.2 && was > 14, turn = back ? 0 : clamp(d * 3, -1, 1) * len, quick = clamp(was / 40, 0, 1); let sp = was, way = sp > 6 ? Math.atan2(this.vy, this.vx) : G.h, stroke = 0;
+    this.crouch = this.sprinting = this.crawling = this._leap = false; if (this.trick && this._acEnd) this._acEnd(); if (G.on < 1) G.on = Math.min(1, G.on + dt / .55); else if (kind === 'sledge' && this.onGround && moving && was < 4) G.on = 1e-3;   // (a sledge that stands is run with again)
+    G.h += turn * of('turn') * (this.onGround ? 1 : .55) * lerp(1.6, Math.max(.3, 1 - .3 * was / of('top')), quick) * dt; goes('lean', turn * lerp(.35, 1, quick), 9); goes('low', low ? 1 : 0, 10); goes('brake', back && this.onGround ? 1 : 0, 10);
+    if (this.onGround) {
+      const [gx, gy] = map.slopes ? map.slopeAt(this.x, this.y) : [0, 0], q = Math.hypot(gx, gy); if (q > 1e-6) { const p = this.gravity * of('pull') / (1 + q * q) * dt, vx = this.vx - gx * p, vy = this.vy - gy * p; sp = Math.hypot(vx, vy); if (sp > 4) way = Math.atan2(vy, vx); if (sp < 14 && !moving) G.h += clamp(angDiff(G.h, way), -3 * dt, 3 * dt); }   // (the slope's share of his weight, down its fall line; from a stand he comes round to that)
+      const e = angDiff(way, G.h); if (Math.abs(e) < Math.PI / 2) way += clamp(e, -of('edge') * dt, of('edge') * dt); sp *= Math.exp(-.9 * Math.abs(Math.sin(e)) * dt); sp = Math.max(0, sp - (of('drag') * (kind === 'skates' && moving && ice ? .4 : 1) + of('rough') * clamp((grip - .2) / .8, 0, 1)) * (low ? .55 : 1) * dt); if (back) sp = Math.max(0, sp - of('brake') * len * dt);   // (his edge brings the way he goes round to the way he points, and what skids is lost)
+      G.walk = kind === 'skates' && !ice && was < CLUMP * 1.4; if (G.walk && moving && was <= CLUMP * 1.05 && !back) { sp = Math.max(sp, Math.min(CLUMP * len, was + 160 * dt)); way = G.h; }   // (off the ice he walks on his blades, slowly, and so back onto it)
+      if (kind === 'skates' && ice && moving && !back) { stroke = len; const most = of('push') * len; if (sp < 20) way = G.h; if (sp < most) sp = Math.min(most, sp + of('kick') * len * dt); }
+      if (kind === 'board') { if (!(G.push > 0) && moving && !back && !low && Math.abs(d) < .9 && sp < of('push') * .8 * len && q < .12) G.push = 1e-3; if (G.push > 0) { const p0 = G.push; G.push += dt / .5; const p = clamp((Math.min(G.push, .72) - Math.max(p0, .42)) / .3, 0, 1); if (p > 0) { sp += of('kick') * p; way = G.h; } if (G.push >= 1 || q > .3) G.push = 0; } }   // (a push of the foot behind, half a second each: it takes hold from .42 to .72 of that)
+      if (kind === 'sledge' && G.on < .6) { sp = Math.max(sp, Math.min(this.run, sp + this.accel * .6 * dt)); way = G.h; } if (sp < 2 && q < .03 && !stroke && !(G.walk && moving)) sp = 0; sp = Math.min(sp, Math.max(of('top') * (low ? 1.12 : 1), was - 40 * dt)); this.vx = Math.cos(way) * sp; this.vy = Math.sin(way) * sp;
+      if (this._jb > 0 && G.on >= 1) { this._jb = this._coy = G.push = 0; this.vz = this.jumpSpeed * (kind === 'sledge' ? .6 : lerp(.85, 1.05, G.low)) + Math.max(0, G.vz); this.onGround = false; this._peak = this.z; if (this.cut < 1 && this._jcGo) this._jcGo(); }   // (a hop, higher out of a crouch, and what it is on comes with him)
+    } else G.push = 0;
+    goes('stroke', stroke, 6); this.facing = G.h; const x0 = this.x, y0 = this.y, z0 = this.z, on0 = this.onGround, v0 = speed(), b0 = this.blow, l0 = this.ledge; this.blow = b0 || true; this.ledge = false; this._fall(dt, map); this.blow = b0; this.ledge = l0;   // (blow: a landing of his own, that no roll follows; and he catches no lip)
+    /** rideHit: with something underfoot (section 35), the speed a wall took from him on this step (0: none): the game's cue to throw him off */
+    this.rideHit = 0; if (this.hitWall) { const vx = (this.x - x0) / dt, vy = (this.y - y0) / dt, k = Math.min(1, v0 / (Math.hypot(vx, vy) || 1)); this.vx = vx * k; this.vy = vy * k; this.rideHit = v0 - speed(); }   // (never faster than he came: an edge may put him out of it by more than his step)
+    if (this.onGround && on0 && map.heightAt(this.x, this.y) < this.z - HEIGHTS.step && !(map.solids && map._under && map._under(this))) this.onGround = false; if (this.onGround) G.vz = on0 ? (this.z - z0) / dt : 0; else if (on0) { this.vz += Math.max(0, G.vz); G.vz = 0; this._peak = this.z; } return true;   // (off an edge he flies on, up where the ground threw him up)
+  },
+  // on his belly: where he is told to (prone), or where a ceiling is too low for his hands and knees (bellyCrawl, with clearance). True while it has the step
+  _wyProne(dt, map, mx, my, jump) {
+    const k = this._su || 1, low = num(this.bellyH, 8 * k), knees = num(this.crawlH, 12 * k), H0 = this._clH0 || this._wyH || this.h, r = this.r || 5, ml = Math.hypot(mx, my), room = (top, x = this.x, y = this.y) => (map && map.solids && this._clRoom ? this._clRoom(map, low, top, r, x, y) : Infinity), under = (x, y) => room(knees - .01, x, y) < knees - .02;
+    if (!this.onGround || this.gliding || this.holding || this.seated || this.trick) { if (this._wyD) this._wyUpNow(); return false; }
+    let has = this.bellyCrawl && this.clearance && under(this.x, this.y); if (this.bellyCrawl && this.clearance && !has && ml > .1) for (let i = 1; i <= 3 && !has; i++) { const d = (3 + Math.hypot(this.vx, this.vy) * .16) * i / 3; has = under(this.x + mx / ml * d, this.y + my / ml * d); }   // (what is over him, or over the way he is about to go)
+    if (has) { if (!this.prone) this._wyPF = true; this.prone = true; } else if (this._wyPF) this._wyPF = this.prone = false;   // (_wyPF: down for the ceiling alone, and up again past it)
+    const rise = this.prone && this._wyD && !this._wyPF && (jump || this.crouch !== this._wyC); if (rise) this.prone = false;   // (a press of the jump or the crouch gets him up, and does no more)
+    if (!this.prone) { if (!this._wyD) return false; const up = this.crawl ? knees : H0; if (room(up) < up - .02) this.prone = true; else { this._wyUpNow(); if (!rise) return false; this._jb = this._coy = 0; this.vx = this.vy = 0; if (dt > 0) this._fall(dt, map); return true; } } if (!(dt > 0)) return true;
+    if (!this._wyD) { this._wyD = true; this._wyH = H0; } this._wyC = this.crouch; this._wyB = has || room(H0 * .36) < H0 * .36 - .02; this._jb = this._coy = 0; this.h = low; this.sprinting = false; this.crawling = true; const top = num(this.proneSpeed, 17) * Math.min(1, ml); if (ml > .08) this.facing = approachAng(this.facing, Math.atan2(my, mx), 3.4 * dt);
+    const c = Math.cos(this.facing), n = Math.sin(this.facing), v = ml > .08 ? top * Math.max(0, (mx * c + my * n) / ml) : 0; this.vx = approach(this.vx, c * v, 260 * dt); this.vy = approach(this.vy, n * v, 260 * dt); this._fall(dt, map); return true;   // (he goes the way he lies, and comes round to the stick slowly)
+  },
+  // how far his hook reaches
+  _wyLine() { return num(this.hookLen, 110 * (this._su || 1)); },
+  _wyUpNow() { if (!this._clH0 && this._wyH) this.h = this._wyH; this.prone = this._wyPF = this._wyD = this.crawling = false; this._wyH = 0; },
+  // the figure's words for what slides under him, for his belly (_wyB: a ceiling is too low for his head), for the reach after two steps up a wall and for the way he flies to a bar and from it (what has him now shows itself, with nothing under his feet; rail: he rides one)
+  _wySays(rail) {
+    const G = this.underfoot && !(!rail && (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.seated || this.heldBy || this.holding || this.downed)) && this._wyG, U = this._wyU, F = this._wyF, B = this._wyB, on = { land: 0, crouch: false }; if (G) return G.kind === 'board' ? { ...on, board: true, deck: 'board', boardLean: G.lean, boardLow: G.low, boardPush: clamp(G.push, 0, 1) } : G.kind === 'skates' ? (G.walk && this.onGround ? { ...on, blades: true, balance: true } : { ...on, skate: true, skateLean: G.lean, skatePush: G.stroke, skateBrake: G.brake }) : { ...on, sledge: true, sledgeLean: G.lean, ...(G.on < 1 ? { sledgeOn: G.on } : null) };
+    if (this._wyD) return { crawl: true, prone: this._wyB ? 'low' : true, crouch: false }; if (F || B) { const k = B ? easeW(clamp(1 - B.t / REACH, 0, 1)) : 0, n = this._su || 1, off = F ? 1 - easeW(clamp(F.t / .34, 0, 1)) : 0; return { bar: lerp(F ? F.a * off : -.2, B ? B.a : 0, k) || 1e-4, barR: B ? lerp(BAR_R * n, B.far, k) : BAR_R * n, barHold: Math.max(off, k) }; } return U ? { wallUp: clamp((this.z - U.z0) / U.rise, 1e-3, 1), wallAt: Math.abs((this.x - U.x) * U.nx + (this.y - U.y) * U.ny) } : null;
+  }
+});
+/** throw a hook on a line (section 35): hook(at, o). at: a point [x, y, z], or a body. It is whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it, by their masses or as o.by says ('yank' | 'haul' | 'reel' | 'miss'). Further than hookLen (110), or with a wall between, it bites nothing and
+ *  comes back. o: { to: where he comes down when it draws him, on, ... } (E.ACTIONS.hook's). Returns the action, or null when he can throw none now. hooked says where the hook is */
+Mover.prototype.hook = function (at, o = {}) {
+  if (!at || !(this.onGround || o.air) || this._busy() || this.seated || this.underfoot || this._wyD) return null; const body = !Array.isArray(at) && (at.r !== undefined || at.vx !== undefined), q = body ? null : spotOn(at, this.z + 16 * (this._su || 1)); if (this.holding && this._gbLet) this._gbLet(this.holding);
+  return this.play('hook', { len: this._wyLine(), map: this._m, ...(body ? { other: at } : { at: [q.x, q.y, q.z] }), ...o });
+};
+const its = n => function (v) { Object.defineProperty(this, n, { value: v, writable: true, enumerable: true, configurable: true }); };   // (what a body tells of these ways: a game that has a field of that name for its own goes on having it)
+/** wallRunning: along a wall on his feet (wallRun: section 35): 1 with the wall at his right, -1 at his left, 0 when he is not */
+Object.defineProperty(Mover.prototype, 'wallRunning', { configurable: true, set: its('wallRunning'), get() { const W = this.wall; return W && W.way === 'run' ? W.side : 0; } });
+/** wallSliding: slowing his fall down a wall's face (wallSlide: section 35) */
+Object.defineProperty(Mover.prototype, 'wallSliding', { configurable: true, set: its('wallSliding'), get() { return !!this.wall && this.wall.way === 'slide'; } });
+/** roping: the rope he goes down a wall on (ropeDown: section 35), { x, y, z, len }, or null */
+Object.defineProperty(Mover.prototype, 'roping', { configurable: true, set: its('roping'), get() { return this.wall && this.wall.way === 'rope' ? this.wall.rope : null; } });
+/** barTurn: how far round a bar he is (a rail with bar: true: section 35), radians, 0 under it and PI over it; null when he is on none */
+Object.defineProperty(Mover.prototype, 'barTurn', { configurable: true, set: its('barTurn'), get() { return mine(this) && this._wyR.bar ? this._wyR.a : null; } });
+/** hooked: the hook he has thrown (hook: section 35), as E.drawHook takes it, { x, y, z, state, turn, tip, taut }, or null */
+Object.defineProperty(Mover.prototype, 'hooked', { configurable: true, set: its('hooked'), get() { const A = this.action; return A && A.name === 'hook' && !A.done && A.hook && A.hook.state !== 'none' ? A.hook : null; } });
+MOVER_MOVES.push('wallRun', 'wallSlide', 'climbAside', 'bellyCrawl');
+}
+/* ---- 35 ends ---- */
 
 /* =============================================================================
  * 17q. MOVER ANALOG  the ground views' body runs by the stick's push and the trigger's travel, with weight, as a
@@ -17070,7 +17799,7 @@ Object.assign(Mover.prototype, {
  * ============================================================================= */
 Object.assign(Mover.prototype, {
   // does it hold on by its hands?
-  _gsHeld() { return !!(this.wall || this.hanging || this.onPole || this.onRail || this.onLadder); },   // (a ladder: section 19b)
+  _gsHeld() { return !!((this.wall && (!this.wall.way || this.wall.way === 'rope')) || this.hanging || this.onPole || this.onRail || this.onLadder); },   // (a ladder: section 19b)
   // a miss (hit: it was hit; else it is out of breath this step): true where its grip holds. A first miss is a slip
   _gsMiss(hit) {
     if (this._gsT > 0) return !hit;   // (a hand is off: its breath is no second miss until the hand is back; a hit is)
@@ -21151,7 +21880,7 @@ HOOKS.swept = (rig, p, b, t) => {
   const v0 = V3.sub(p.t, p.b), v1 = V3.sub(T, B), l0 = V3.len(v0), l1 = V3.len(v1), n = Math.min(6, Math.ceil(far / 9)), out = [];
   for (let i = 1; i < n; i++) { const u = i / n, c = V3.lerp(p.b, B, u); out.push({ b: c, t: V3.add(c, V3.mul(V3.norm(V3.lerp(v0, v1, u)), lerp(l0, l1, u))), o: V3.lerp(p.o, [rig.x, rig.y, rig.z], u), age: p.age * (1 - u), w: p.w }); } return out;
 };
-const PHASES = ['wind', 'active', 'recover'], shuts = s => !!(s.hang || s.climb || s.pole || s.swim || s.crawl === true || s.sit || s.seat || s.slide || s.down > 0 || s.hurt || s.wallslide || (s.swing !== undefined && s.swing !== null && s.swing !== false));
+const PHASES = ['wind', 'active', 'recover'], shuts = s => !!((HOOKS.ways && HOOKS.ways(s)) || s.hang || s.climb || s.pole || s.swim || s.crawl === true || s.sit || s.seat || s.slide || s.down > 0 || s.hurt || s.wallslide || (s.swing !== undefined && s.swing !== null && s.swing !== false));
 // a blow's entry: shown by HOOKS.blow while the state's attack is one of them (in the water, on a hold, on a seat, in a flinch the older shape is seen)
 const BLOW = { beats: PHASES.map(p => [p, 1]), rank: 'move', fade: .035, out: .13, drawn: true,
   pose(J, w, rig, A) {
@@ -23029,7 +23758,7 @@ HOOKS.off = function (dt, s) {
   const bk = this._bkAt; this._bkAt = bk && bk[0] > dt / .15 ? [bk[0] - dt / .15, this.J.hipC] : null;   // (what laid the cape on his back lets go of it)
   if (!O && !W && !own && !sits) { if (M) this._of = undefined; if (up > 0) { behind(this, up); onBent(this, this.J, up); } return; }
   const fresh = !M || !(dt >= 0 && dt <= .1); if (!M) M = this._of = { id, k: 0, wk: 0, on: 1, lag: [0, 0, 0], hang: [0, 0, 0, 0], v: null };
-  const A = this._acW, H = this._ho, L = this._slL || [], hands = Math.max(this._hangW || 0, this._climbW || 0, this._poW || 0, this._swingW || 0, this._swimW || 0, this._crawlW || 0, this._kneesW || 0, A ? Math.max(A.hold, A.toss, A.push, A.pull) : 0, H ? H.L[0].k : 0);
+  const A = this._acW, H = this._ho, L = this._slL || [], hands = Math.max(HOOKS.busy && HOOKS.busy(s) ? 1 : 0, this._hangW || 0, this._climbW || 0, this._poW || 0, this._swingW || 0, this._swimW || 0, this._crawlW || 0, this._kneesW || 0, A ? Math.max(A.hold, A.toss, A.push, A.pull) : 0, H ? H.L[0].k : 0);
   const work = L.some(atWork), workL = work && L.some(a => atWork(a) && !itsBook(a, O)), takes = M.uses !== undefined && L.some(a => a.key === M.uses), says = L.some(a => a.N.rank === 0 && a.N.keys && a.N.keys.includes('handL') && !(a.N.keys.includes('handR') && a.N.keys.includes('shC'))) || (this.poseW && this.poseW.wave > .3), to = (x, on, t) => (fresh ? +on : approach(x, +on, dt / t));
   if (M.id !== id) { M.id = id; if (!fresh) M.k = 1; }   // (a new thing comes from his back)
   M.fk = to(M.fk || 0, M.foot !== undefined && this.t - M.foot < .05, .14); M.wk = to(M.wk, !!W && (hands > .3 || (!!H && H.L[1].k > .3) || work || !!s.sheathe), .17); M.k = to(M.k, hands > .3 || takes || !!s.aimBow || (!!W && (M.wk < .5 || workL)), .17); M.two = to(M.two || 0, L.some(a => itsBook(a, O)), .26); if (says) M.loose = this.t;   // (a wave, a beckoning: the left hand leaves a gun for it)
@@ -23076,7 +23805,7 @@ const frameNow = (rig, J, M, O, k0) => {
   if (dome) G = V3.add(V3.lerp(J.handL, J.elbowL, .35), V3.mul(f, 1.2));
   if (k > 0) { const B = Object.assign({}, KEPT[O.kind] || KEPT.thing, O.back), q = V3.add(J.hipC, outOf(T, [B.at[0], B.at[1], B.at[2] * o.torso])), way = 2.4 * Math.sin(Math.PI * k); G = V3.add(V3.lerp(G, q, k), outOf(T, [-.7 * way, way, way * .3])); if (!O.hangs) t = V3.norm(V3.lerp(t, outOf(T, V3.norm(B.dir)), k)); f = V3.norm(V3.add(V3.lerp(f, outOf(T, V3.norm(B.face)), k), outOf(T, [0, .6 * Math.sin(Math.PI * k), 0]))); }
   if (M.two > 0 && O.kind === 'book') { const q = sm(M.two) * (1 - k), B = bookAt(J); G = V3.lerp(G, B.G, q); f = V3.norm(V3.lerp(f, B.f, q)); t = V3.norm(V3.lerp(t, B.t, q)); }   // (read, it lies open between both his hands)
-  if (dome && M.fk > 0) { const q = sm(M.fk), [e, y] = M.footOn || ['footL', 0], a = J[e]; G = V3.lerp(G, [a[0], a[1] + y, a[2] - .7], q); f = V3.norm(V3.lerp(f, M.footN || [0, 0, -1], q)); t = V3.norm(V3.lerp(t, [0, y > 0 ? -1 : 1, 0], q)); }   // (under his feet, face down: it hangs from the one ahead, wherever the other is, that shoves)
+  if (dome && M.fk > 0) { const q = sm(M.fk), [e, y, h = 0, n = 0] = M.footOn || ['footL', 0], a = J[e]; G = V3.lerp(G, [a[0], a[1] + y, a[2] - .7 + h], q); f = V3.norm(V3.lerp(f, M.footN || [0, 0, -1], q)); t = V3.norm(V3.lerp(t, [0, y > 0 ? -1 : 1, n], q)); }   // (under his feet, face down: it hangs from the one ahead, wherever the other is, that shoves)
   f = V3.norm(V3.sub(f, V3.mul(t, V3.dot(f, t)))); return { G, t, f, c: cross(f, t), k };
 };
 // the depth d of what he has on his back: under his trunk and his thighs, but where his back is turned to the eye
@@ -23338,11 +24067,12 @@ ACTIONS.board = { beats: [['ride', .3]], stay: true, rank: 'move', under: true, 
   const o = rig.o, s = A.s, B = numbersOf(J, o), armed = s.attack ? copyJ(J) : null, d = A.side, t = rig.t, M = rig._bd || (rig._bd = { t: t - 1, lean: 0, low: 0, air: 0, sink: 0, v: 0 }), dt = t - M.t, fresh = !(dt >= 0 && dt < .1), go = (k, x, r) => { M[k] = fresh ? x : M[k] + (x - M[k]) * (1 - Math.exp(-r * dt)); return M[k]; }; M.t = t;
   const was = M.lean, lean = go('lean', clamp(+s.boardLean || 0, -1, 1), 11), low = go('low', clamp(+s.boardLow || 0, 0, 1), 9), air = go('air', s.air ? 1 : 0, s.air ? 14 : 20), sw = M.sw = fresh ? 0 : dt > 0 ? clamp((lean - was) / dt * .12, -.5, .5) : M.sw || 0, push = clamp(+s.boardPush || 0, 0, 1);
   if (!s.air && M.was) M.v = 11; M.was = !!s.air; if (fresh) M.sink = M.v = 0; else for (let i = 0; i < 3; i++) { M.v += (-300 * M.sink - 20 * M.v) * dt / 3; M.sink += M.v * dt / 3; }   // (a hop comes down into his knees)
-  const front = lean * d, on = { ...B, ...RIDE }; let P = mixed(on, { ...on, ...(front > 0 ? TOES : HEELS) }, Math.abs(front)); P = mixed(P, { ...P, ...TUCK }, low * (1 - .6 * Math.abs(lean))); if (push > 0) P = mixed(P, keyed(P, P, SHOVE, push), 1); P = mixed(P, { ...P, ...AIRED }, sm(air));
+  const front = lean * d, on = { ...B, ...RIDE }; let P = mixed(on, { ...on, ...(front > 0 ? TOES : HEELS) }, Math.abs(front)); P = mixed(P, { ...P, ...TUCK }, low * (1 - .6 * Math.abs(lean))); if (push > 0) { M.push = push; M.pw = 1; } else if (M.pw > 0) M.pw = fresh || !(M.push < .97) ? 0 : approach(M.pw, 0, dt * 9); if (M.pw > 0) P = mixed(P, keyed(P, P, SHOVE, M.push), sm(M.pw)); P = mixed(P, { ...P, ...AIRED }, sm(air));   // (pw: a push that is not gone through with, for a hop or a hill, dies away)
   const wob = Math.sin(t * 7.3) * .035 + Math.sin(t * 11.9) * .02; P.h = [P.h[0], P.h[1], P.h[2] + .02 * Math.sin(t * 9) - .3 * M.sink]; P.t = [P.t[0] + .1 * M.sink, P.t[1] + wob, P.t[2] + .3 * sw * d]; P.L = [P.L[0], P.L[1], P.L[2] + .1 * Math.sin(t * 6.1) + .25 * M.sink + sw]; P.R = [P.R[0], P.R[1], P.R[2] - .1 * Math.sin(t * 5.3) + .25 * M.sink - sw];
   P.y = [-1.25, -.05]; draw(J, rig, P, [.55, .7, .5], -2); if (d < 0) { for (const k in J) if (J[k] && J[k].slice && k !== 'bladeDir') J[k] = [J[k][0], -J[k][1], J[k][2]]; for (const [a, b] of [['hipL', 'hipR'], ['kneeL', 'kneeR'], ['footL', 'footR'], ['shL', 'shR'], ['elbowL', 'elbowR'], ['handL', 'handR']]) [J[a], J[b]] = [J[b], J[a]]; }
   if (armed) { const g = clamp(rig._armW || 0, 0, 1), back = v => V3.rz(v, -d * Math.PI / 2); turnedAt(J, J.hipC, -d * 1.05 * g); for (const i of [0, 1]) if (rig._wants(s, MASKS[i ? 'armR' : 'armL'])) { const [p, q, e] = LIMBS[i], to = V3.add(J.shC, back(V3.sub(armed[e], armed.shC))), el = V3.add(J.shC, back(V3.sub(armed[q], armed.shC))); limb(J, o, i, V3.lerp(J[e], to, g), V3.sub(el, J[p])); if (i) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, back(armed.bladeDir), g)); } }   // (a blow from there goes the way he goes)
-  onBent(rig, J); rig.spin = d * Math.PI / 2; const T = rig.mocapTilt; if (T && d < 0) { const h = T.head; h[1] = -h[1]; h[3] = -h[3]; h[5] = -h[5]; h[7] = -h[7]; } if (rig._of) { rig._of.foot = t; rig._of.footN = V3.norm([.4 * lean * d, 0, -1]); rig._of.footOn = [d < 0 ? 'footR' : 'footL', d * lerp(RIDE.l[1] + RIDE.r[1], AIRED.l[1] + AIRED.r[1], sm(air)) / 2 * legOf(o)]; }   // (footOn: the foot ahead, and how far behind it the middle of what they stand on is)
+  const up = HOOKS.tilts ? HOOKS.tilts(J, rig, s, d * Math.PI / 2, [.55, .7, .5]) : null; if (s.deck && HOOKS.flinch) HOOKS.flinch(J, rig, { ...s, hitFrom: (+s.hitFrom || 0) - d * Math.PI / 2 });   // (up: the slope under him, his feet on it; and a hit is seen on him there: section 35)
+  onBent(rig, J); rig.spin = d * Math.PI / 2; const T = rig.mocapTilt; if (T && d < 0) { const h = T.head; h[1] = -h[1]; h[3] = -h[3]; h[5] = -h[5]; h[7] = -h[7]; } if (rig._of) { const q = d * lerp(RIDE.l[1] + RIDE.r[1], AIRED.l[1] + AIRED.r[1], sm(air)) / 2 * legOf(o); rig._of.foot = t; rig._of.footN = V3.norm([.4 * lean * d + (up ? up(1, 0) : 0), up ? up(0, 1) : 0, -1]); rig._of.footOn = [d < 0 ? 'footR' : 'footL', q, up ? up(0, q) : 0, up ? up(0, q > 0 ? -1 : 1) : 0]; }   // (footOn: the foot ahead, how far behind it the middle of what they stand on is, how much higher than that foot, and how it rises the way he goes)
 } };
 
 /* ---- what a game asks ---- */
