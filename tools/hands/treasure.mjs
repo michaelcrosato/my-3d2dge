@@ -1,6 +1,7 @@
-// The chests of a depth (src/emberdeep/54-treasure.js): how many stand where and whether he gets to each; the first of the game by his landing; a tap kicks one open in .3 s, a blow, a roll, a keg or a
-// thrown body splits it; irons, which hands cannot open; a curse, and what comes out of the floor for it; what leaps out, for each hero of a party; the depth's last line; all of it as it was
-// after a trip through the town portal; none with the moves off, in a race or in a clip.
+// The chests of a depth (src/emberdeep/54-treasure.js): how many stand where, whether he gets to each and sees it on his way, its front to the eye; the first of the game by his landing, clear of the depth's title;
+// the light of each kind, which never blinks; a tap kicks one open in .3 s, a blow, a roll, a keg or a thrown body splits it; what a hand gets out of one that a blow does not; irons, which hands cannot open; a
+// curse, and what comes out of the floor for it; what leaps out, for each hero of a party; the depth's last line; all of it as it was after a trip through the town portal; none with the moves off, in a race
+// or in a clip.
 import { game, tap, check, note, done } from './lib.mjs';
 
 const T = G => G.page.window.__edTreasure, say = v => JSON.stringify(v), gold = G => G.ED.drops.filter(d => d.kind === 'gold').length, items = G => G.ED.drops.filter(d => d.kind === 'item').length;
@@ -9,14 +10,22 @@ const to = async d => { const was = ED.L; X.descend(d); await G.until(() => ED.L
 
 // ---------- where they stand ----------
 const first = T(G).of(G.L).chests[0], d0 = first && Math.hypot(first.x - G.L.start.x, first.y - G.L.start.y); check(!!first && first.what === 'plain' && d0 > 36 && d0 < 90 && G.L.map.los(G.L.start.x, G.L.start.y, first.x + Math.cos(first.facing) * 10, first.y + Math.sin(first.facing) * 10), 'the first of the game stands ajar within five cells of his landing, in sight, and is a plain one', [d0, first && first.what]);
-const counts = [], kinds = {}, faults = []; let dead = 0, trunks = 0;
+const low = ['threequarter', 'topdown', 'brawler', 'iso'].map(v => { X.game.setView(v); const y = t => X.game.view.p(t.x, t.y, 0)[1]; return Math.round(y(first) - y(G.L.start)); }); check(low.every(d => d >= 4) && T(G).eye(first.facing) > .4 && !T(G).behind(G.L, first.x, first.y), 'lower on the picture than his landing in every view (over him the depth\'s title hides what stands there for six seconds), its front to the eye', [low, T(G).eye(first.facing)]);
+const counts = [], kinds = {}, faults = [], parts = [0, 0, 0]; let dead = 0, trunks = 0, all0 = 0, seen = 0, turned = 0, hidden = 0;
 for (let d = 1; d <= 24; d++) {
   await to(d); const L = G.L, S = T(G).of(L), W = T(G).way(L); counts.push(S.chests.length); for (const t of S.chests) { kinds[t.what] = (kinds[t.what] || 0) + 1; if (t.what === 'bites' && d < 3) faults.push(['a mimic at depth', d]); if (W.off(t.x + Math.cos(t.facing) * 12, t.y + Math.sin(t.facing) * 12) < 0) faults.push(['out of reach', d]); }
   if (d < 3 && S.chests[0].what !== 'plain') faults.push(['no plain one', d]); for (const k of ['barred', 'cursed', 'bites']) if (S.chests.filter(t => t.what === k).length > 1) faults.push(['two ' + k, d]);
   for (const p of L.props) if (/trunk-(large|small)-c$/.test(p.name) && !p.hidden) { trunks++; if (!L.things.some(t => t.kind === 'TRS_break' && t.p === p)) dead++; }
-  if (X.hands.tryFloor(L, [], { rooms: true })) faults.push(['a way is shut', d]);
+  if (X.hands.tryFloor(L, [], { rooms: true })) faults.push(['a way is shut', d]); if (!S.chests.some(t => W.seen(t.x, t.y))) faults.push(['none to be seen from the way', d]);
+  for (const t of S.chests) { all0++; if (W.seen(t.x, t.y)) seen++; if (T(G).eye(t.facing) < -.45) turned++; if (T(G).behind(L, t.x, t.y)) hidden++; parts[Math.min(2, Math.floor(W.along(t.x, t.y) * 3))]++; }
 }
+check(seen / all0 > .75 && turned / all0 < .15 && hidden / all0 < .1 && parts.every(n => n > all0 * .15), 'four of five can be seen by whoever goes straight through, and one at least of every depth; few turn their back to the eye or stand behind a pillar; they are shared out over the way', { all0, seen, turned, hidden, parts });
 check(!faults.length, 'every one can be walked up to, no way is shut by one, the first of depths 1 and 2 is plain, none bites before depth 3, and no depth has two barred, cursed or biting', faults); check(Math.max(...counts) <= X.TUNE.chestMost && counts.every(n => n >= X.TUNE.chestLeast), `${X.TUNE.chestLeast} to ${X.TUNE.chestMost} a depth`, counts); check(dead === 0 && trunks > 5, 'every other trunk that is drawn breaks', [dead, trunks]); note(`24 depths: ${counts.join(' ')}; ${say(kinds)}`);
+
+// ---------- their light: a strength that comes and goes between two of the engine's twenty steps blinks ----------
+await to(2); { G.clear(); if (G.L.HND) G.L.HND.uses.length = 0; const [x, y] = G.open(5), K = T(G).KINDS, R = X.game.r, real = R.glowDisc, lit = {}, blinks = []; G.put(h, x, y + 40, 0);
+  for (const kind of ['plain', 'barred', 'cursed', 'bites']) for (const f of [1.2, -1.9]) { G.clear(); T(G).put(x, y, kind, f); await G.step(60); const got = []; R.glowDisc = function (g, a, b, r, c, k) { if (c === K[kind].light) got.push(Math.round(k * 20)); return real.apply(this, arguments); }; await G.step(kind === 'bites' ? 200 : 600); R.glowDisc = real; const w = [...new Set(got)]; if (!(got.length > 20) || (w.length > 1 && kind !== 'bites') || !(Math.min(...w) >= 1)) blinks.push([kind, f, w]); const L1 = X.game.lights.list.find(q => q.color === K[kind].light); if (f > 0) lit[kind] = L1 ? [L1.r, L1.i] : [0, 0]; }
+  check(!blinks.length, 'the light of each kind has one strength, seen from the front and from behind', blinks); check(lit.barred[0] > lit.plain[0] * .85 && lit.barred[1] > lit.plain[1] * .8, 'and one under its irons is lit like any other', lit); }
 
 // ---------- ways in ----------
 await to(2); G.clear(); if (G.L.HND) G.L.HND.uses.length = 0; const [x, y] = G.open(5), uses = () => X.party.promptOf(h) || '';
@@ -25,10 +34,17 @@ let t = await set('plain'); const line = uses(); await tap(G, h); let at = -1, f
 check(/interact/.test(line) && t.st === 1 && at / 120 < .16 && free / 120 <= .31 && say(heard[0]) === say(['opened', 'chest', 'hand', true]), 'a tap kicks it open within .16 s, and he is free again at .3', [line, t.st, at / 120, free / 120, heard]);
 await G.step(60); check(items(G) >= 1 && gold(G) + (h.gold > 0 ? 3 : 0) >= 3 && ED.drops.every(d => Math.hypot(d.x - t.x, d.y - t.y) < 90), 'and what it holds leaps out', [items(G), gold(G)]); await G.step(30); check(!uses(), 'an open one offers nothing more');
 for (const [what, how, hit] of [['a blow', 'split', t => T(G).struck(t, { src: h, amount: 5, tags: ['melee'], ang: 0 })], ['a keg', 'blast', t => X.party.blast(t.x + 8, t.y, 34, 10, { src: h })], ['a thrown body', 'split', t => T(G).struck(t, { src: h, tags: ['body'], ang: 0 })]]) for (const kind of ['plain', 'barred']) {
-  t = await set(kind, 30); hit(t); if (kind === 'barred' && what === 'a blow') { check(t.st === 0 && t.bars === 2, 'a blow takes one iron off a barred one', [t.st, t.bars]); await G.step(30); hit(t); await G.step(30); check(t.st === 0 && t.bars === 1, 'another the next'); hit(t); } await G.step(4); check(t.st === 2 && heard.some(e => e[2] === how), `${what} splits ${kind === 'plain' ? 'a plain one' : 'a barred one'}${kind === 'barred' && what === 'a blow' ? ' at the third' : ' at once'}`, [t.st, heard]);
+  t = await set(kind, 30); hit(t); if (kind === 'barred' && what === 'a blow') { check(t.st === 0 && t.bars === 2, 'a blow takes one iron off a barred one', [t.st, t.bars]); await G.step(30); hit(t); await G.step(30); check(t.st === 0 && t.bars === 1, 'another the next'); hit(t); await G.step(60); check(t.st === 1 && t.lid > 80 && heard.some(e => e[2] === how), 'and with the third off its lid springs open by itself', [t.st, t.lid, heard]); continue; }
+  await G.step(4); check(t.st === 2 && heard.some(e => e[2] === how), `${what} splits ${kind === 'plain' ? 'a plain one' : 'a barred one'} at once`, [t.st, heard]);
 }
+// (what a careful hand gets and a blow does not: the flask whole, and a pile more, near by)
+{ const K = T(G).KINDS, was = Object.keys(K).map(k => K[k].flask), got = {}; for (const k in K) K[k].flask = 1; X.TUNE.pickupRadius = 0; await G.step(150);
+  for (const [n, kind, how] of [['hand', 'plain', 'hand'], ['blow', 'plain', 'split'], ['irons', 'barred', 'sprung'], ['keg', 'barred', 'blast']]) { got[n] = [0, 0, 0]; for (let i = 0; i < 5; i++) { t = await set(kind, 30); G.put(h, x, y + 70, 0); T(G).open(t, h, how, 0); await G.step(170); const p = ED.drops.filter(d => d.kind === 'gold'); got[n][0] += ED.drops.filter(d => d.kind === 'potion').length / 5; got[n][1] += p.length / 5; got[n][2] += p.reduce((a, d) => a + Math.hypot(d.x - t.x, d.y - t.y), 0) / p.length / 5; } }
+  X.TUNE.pickupRadius = 1; Object.keys(K).forEach((k, i) => { K[k].flask = was[i]; }); check(got.hand[0] === 1 && got.irons[0] === 1 && !got.blow[0] && !got.keg[0] && got.hand[1] === K.plain.piles + X.TUNE.chestHand && got.blow[1] === K.plain.piles && got.blow[2] > got.hand[2] * 1.15, 'a lid opened gives its flask and a pile more; a chest struck to pieces breaks the flask and scatters the coins', got); }
 t = await set('barred'); const says = uses(); await tap(G, h); await G.step(30); check(says && !/interact/.test(says) && t.st === 0 && !h.act, 'his hands do nothing at a barred one: it only says so, with no key', [says, t.st]);
 t = await set('plain', 40); h.dodges = 2; h.bot.input._p.dodge = true; h.bot.input.worldMove = [1, 0]; await G.step(60); h.bot.input.worldMove = [0, 0]; check(t.st === 2, 'rolled into, it splits', t.st);
+t = await set('plain'); { const it = { kind: 'item', item: X.makeItem({ ilvl: 1, rarity: 0 }), x: h.x + 4, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, rest: true, bounces: 0 }; ED.drops.push(it); await G.step(4); const p = uses(); await tap(G, h); await G.step(30); check(/Kick/.test(p) && t.st === 1, 'an item the loot filter hides from him does not take the press from a lid', [p, t.st]); }
+t = await set('plain', -20); t.facing = Math.PI; await tap(G, h); await G.step(14); const soon = t.st; await G.step(20); check(soon === 0 && t.st === 1, 'from behind it his boot is off the lid before it flies up', [soon, t.st]);
 t = await set('plain'); G.foe('husk', x - 60, y); await G.step(3); const hot = uses(); T(G).struck(t, { src: h, tags: ['melee'], ang: 0 }); check(!hot && t.st === 2, 'with a foe on him none is offered, and blows open them still', hot);
 
 // ---------- a curse ----------

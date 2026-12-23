@@ -180,6 +180,7 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
 | **Gold growth per depth** (Economy) | Advanced | 1.08× (1× to 1.4×) | Gold per pile multiplies by this every depth. |
 | **Treasure amount** (Treasure) | Simple | 1× (0× to 10×) | How much a depth's chests, barrels and pots hold: their items and their gold. |
+| **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
 | **Chests a depth, at least** (Treasure) | Advanced | 1 (0 to 8) | The fewest chests a depth has that hold something. Every other trunk only bursts. |
 | **Chests a depth, at most** (Treasure) | Advanced | 3 (0 to 8) | The most chests a depth has that hold something. |
 | **Share barred with iron** (Treasure) | Advanced | 0.26× (0× to 1×) | How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more. |

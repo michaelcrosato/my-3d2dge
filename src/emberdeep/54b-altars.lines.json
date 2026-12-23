@@ -11,7 +11,7 @@
     "altar.burst.name": "Pyre",
     "altar.burst.offer": "the slain burst, and burn you if you stand too near",
     "altar.storm.name": "Storm",
-    "altar.storm.offer": "lightning strikes your foes, and you if you stand still among them",
+    "altar.storm.offer": "lightning strikes your foes, and you if you stand still",
     "altar.thirst.name": "Thirst",
     "altar.thirst.offer": "each one you slay heals you, your life drips away",
     "altar.toll.name": "Toll",
@@ -19,7 +19,7 @@
     "altar.wings.name": "Wings",
     "altar.wings.offer": "you roll without end, your ember comes only by blows",
     "altar.shade.name": "Shade",
-    "altar.shade.offer": "a shade of you fights beside you, a third of your life is its"
+    "altar.shade.offer": "a shade fights beside you, for a third of your life"
   },
   "notes": {
     "altar.prompt": "A prompt at the screen's bottom, after the key's name ([E] Kneel, for this depth: ...): the hero stands before an altar. {offer} is one of the altar.<id>.offer lines: a boon and its price, both, in one breath. It may take two or three rows on a phone.",
@@ -30,7 +30,7 @@
     "altar.dusk.offer": "Fills {offer}. Monsters notice him from half the usual distance; the place is darker for him.",
     "altar.burst.name": "The boon by which slain monsters explode: a pyre is a pile of wood for burning the dead.",
     "altar.burst.offer": "Fills {offer}. Slain monsters explode a moment after they die.",
-    "altar.storm.offer": "Fills {offer}.",
+    "altar.storm.offer": "Fills {offer}. It strikes him only where he stands still in a fight.",
     "altar.thirst.offer": "Fills {offer}. His life goes down slowly all the time (never to nothing).",
     "altar.toll.name": "Toll: a price to be paid (of gold).",
     "altar.toll.offer": "Fills {offer}. Each blow that hits him throws some of his gold on the floor.",

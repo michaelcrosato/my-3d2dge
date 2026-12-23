@@ -831,10 +831,10 @@ function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic 
 }
 /** what is in chest C ({ x, y, depth }) leaps out of it one thing after another, toward hero h whose it is (null: anyone's): the boss's, and every chest of a depth (54-treasure.js). o: items (how
  *  many), first (the least rarity of the first), boost (luck, for the rest), heap (times the gold), piles (it comes in so many), flask (the chance of one), wait (.12 s until the first), wide (2:
- *  how far round it goes, radians), up (150) */
+ *  how far round it goes, radians), far (1: how much farther the gold flies), up (150) */
 function BOS_spray(C, h, o) {
   const depth = C.depth, mf = (h && h.stats.magicFind) || 0, toward = h ? angTo(C, h) : Math.PI / 2, wide = o.wide || 2, up = o.up || 150, wait = o.wait === undefined ? .12 : o.wait, L0 = ED.L;
-  const toss = (kind, d, i) => game.after(wait + i * .1, () => { const a = toward + (rnd() - .5) * wide, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: up + rnd() * 70 }, d), h); if (ED.L !== L0) BOS_leftBehind(L0); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
+  const toss = (kind, d, i) => game.after(wait + i * .1, () => { const a = toward + (rnd() - .5) * wide, sp = (25 + rnd() * 45) * (kind === 'gold' && o.far ? o.far : 1); dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: up + rnd() * 70 }, d), h); if (ED.L !== L0) BOS_leftBehind(L0); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
   for (let i = 0; i < o.items; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? Math.max(o.first || 0, o.roll ? rollRarity(depth, rnd, mf, o.boost || 0) : 0) : rollRarity(depth, rnd, mf, o.boost || 0) }) }, i);
   const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (o.heap || 1)));
   for (let i = 0; i < o.piles; i++) toss('gold', { n: g0 }, o.items + i);

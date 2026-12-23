@@ -4,8 +4,8 @@
 1 deco 7 f1ed14af
 1 keg 36 c0b00121
 1 props 117 76bcba32
-1 + chests: TRS_chest 1, 1 uses  0231d945
-1 + breaks: TRS_break 59, 0 uses  e4169e55
+1 + chests: TRS_chest 1, 1 uses  c5ad3a75
+1 + breaks: TRS_break 66, 0 uses  965009ac
 1 + fires: no thing, 0 uses  5a3bfc85
 1 + altars: no thing, 0 uses, 5 props hidden  874bff95
 2 crypt halls wards - seed 1362833130 print f632108a
@@ -13,25 +13,25 @@
 2 deco 12 14b27b8d
 2 ward 6 d90d8878
 2 props 103 57ed0ea7
-2 + chests: TRS_chest 1, 1 uses, 1 props hidden  aaed6f4d
-2 + breaks: TRS_break 48, 0 uses  0aa0a873
+2 + chests: TRS_chest 1, 1 uses  fd88e069
+2 + breaks: TRS_break 51, 0 uses  b7114dad
 2 + fires: no thing, 0 uses  5a3bfc85
-2 + altars: TRS_altar 1, 1 uses, 8 props hidden  40a0e339
+2 + altars: TRS_altar 1, 1 uses, 8 props hidden  d8976e89
 3 ruins islands chasm - seed 1460901334 print 1cea5dfa
 3 foes 38 ae0b6a18: bat 7, bonethrower 5, husk 18, slime 7, warden 1
 3 deco 11 76ef3a8e
 3 props 39 d7165280
-3 + chests: TRS_chest 2, 2 uses  de9dfe1d
+3 + chests: TRS_chest 2, 2 uses  ecdcaa35
 3 + breaks: TRS_break 5, 0 uses  6e555209
 3 + fires: no thing, 0 uses  5a3bfc85
-3 + altars: TRS_altar 1, 1 uses  00b83a15
+3 + altars: TRS_altar 1, 1 uses  8222884d
 4 ruins halls gale - seed 1375102828 print dcb363f2
 4 foes 77 a71212fd: bat 7, bulwark 7, burrower 4, crawler 13, cultist 15, husk 5, monk 6, slime 2, warden 1, wisp 17
 4 deco 9 7e8d7315
 4 galevent 7 0697a352
 4 windmark 27 f4b4db47
 4 props 113 af5a3b11
-4 + chests: TRS_chest 3, 3 uses, 1 props hidden  9513a14b
+4 + chests: TRS_chest 3, 3 uses, 1 props hidden  25bcc3cf
 4 + breaks: TRS_break 15, 0 uses  91467475
 4 + fires: TRS_fire 1, 1 uses, 1 props hidden  3ec43ec5
 4 + altars: no thing, 0 uses  5a3bfc85
@@ -41,8 +41,8 @@
 5 throne 1 6de133e5
 5 vent 10 68cfe30e
 5 props 35 ccad3f35
-5 + chests: TRS_chest 2, 2 uses  046fcbf5
-5 + breaks: TRS_break 25, 0 uses  8e4f3786
+5 + chests: TRS_chest 2, 2 uses  91ce3db1
+5 + breaks: TRS_break 29, 0 uses  3cb2c308
 5 + fires: no thing, 0 uses  5a3bfc85
 5 + altars: no thing, 0 uses  5a3bfc85
 6 frost caves ice - seed 1866813400 print 7d188a29
@@ -50,8 +50,8 @@
 6 deco 21 f856ad0c
 6 rime 6 23ec9ce6
 6 props 63 384aea31
-6 + chests: TRS_chest 2, 2 uses, 2 props hidden  9302ad24
-6 + breaks: TRS_break 7, 0 uses  efc41127
+6 + chests: TRS_chest 2, 2 uses  582d9f21
+6 + breaks: TRS_break 9, 0 uses  d85ecfee
 6 + fires: no thing, 0 uses  5a3bfc85
 6 + altars: TRS_altar 1, 1 uses  0a1c2a59
 7 fungal caves brood - seed 605370412 print 1add2061
@@ -59,36 +59,36 @@
 7 deco 17 a3c2db8a
 7 nest 7 d04fd1ba
 7 props 46 ecfd0f33
-7 + chests: TRS_chest 3, 3 uses, 1 props hidden  acdcf35c
+7 + chests: TRS_chest 3, 3 uses, 1 props hidden  f0af1d5c
 7 + breaks: TRS_break 3, 0 uses  1f126141
 7 + fires: TRS_fire 2, 2 uses, 2 props hidden  a9632ee7
-7 + altars: TRS_altar 1, 1 uses  aaa8b711
+7 + altars: TRS_altar 1, 1 uses  bbf48ab5
 8 mine halls pylons - seed 1998395823 print f03bdaef
 8 foes 107 bdd062c0: bonethrower 8, brute 13, burrower 16, crawler 12, husk 13, imp 3, knight 5, skeleton 19, slime 15, warden 2, webspinner 1
 8 deco 13 643d78f5
 8 pylon 15 05751ff8
 8 props 99 c2752b53
-8 + chests: TRS_chest 2, 2 uses  b573e45d
-8 + breaks: TRS_break 56, 0 uses  55ea0ece
+8 + chests: TRS_chest 2, 2 uses  5fa7cb0d
+8 + breaks: TRS_break 64, 0 uses  b3c1e05b
 8 + fires: TRS_fire 1, 1 uses, 1 props hidden  8e8d809e
-8 + altars: TRS_altar 1, 1 uses  3f729efd
+8 + altars: TRS_altar 1, 1 uses  20ef4475
 9 clockwork halls timewell - seed 45932529 print 884bcca
 9 foes 129 20437c42: bat 7, bulwark 5, duelist 8, eye 6, husk 10, knight 20, monk 8, skeleton 16, slime 26, warden 2, wisp 21
 9 MKB_well 5 df307874
 9 deco 51 68672f4c
 9 props 74 d0a4b87d
-9 + chests: TRS_chest 3, 3 uses, 3 props hidden  005e5e53
-9 + breaks: TRS_break 60, 0 uses  6b390eb2
+9 + chests: TRS_chest 3, 3 uses, 2 props hidden  f9089fe5
+9 + breaks: TRS_break 61, 0 uses  72e743d0
 9 + fires: no thing, 0 uses  5a3bfc85
-9 + altars: TRS_altar 1, 1 uses  4ff53fc1
+9 + altars: TRS_altar 1, 1 uses  f9ca2435
 10 fungal arena webs broodmother seed 800956661 print fb52ae24
 10 foes 23 a767f85a: bloater 6, broodmother 1, burrower 3, husk 9, wisp 4
 10 bst_cocoon 1 15ae20a0
 10 bst_egg 5 b89e70ef
 10 deco 21 55a5a4d3
 10 props 55 96118564
-10 + chests: TRS_chest 1, 1 uses  c4219b55
-10 + breaks: TRS_break 16, 0 uses  d9f2dcc7
+10 + chests: TRS_chest 1, 1 uses  343c5da9
+10 + breaks: TRS_break 19, 0 uses  43e6b9be
 10 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e3db84b
 10 + altars: no thing, 0 uses  5a3bfc85
 11 abyss caves dark - seed 1181903775 print fcba63e8
@@ -96,8 +96,8 @@
 11 MKB_lantern 19 c83bc187
 11 deco 23 6dbb57bc
 11 props 67 79e4a677
-11 + chests: TRS_chest 1, 1 uses, 1 props hidden  bf0ae701
-11 + breaks: TRS_break 7, 0 uses  50fb74d1
+11 + chests: TRS_chest 1, 1 uses  cb461959
+11 + breaks: TRS_break 8, 0 uses  1e5a0b0b
 11 + fires: TRS_fire 1, 1 uses, 1 props hidden  35abe27c
 11 + altars: no thing, 0 uses, 12 props hidden  e578a4f2
 12 ossuary halls bloodrush - seed 1397332079 print 1e5d4c1d
@@ -105,7 +105,7 @@
 12 MKB_altar 3 fb37e3e7
 12 deco 31 d5820926
 12 props 99 3e48fd91
-12 + chests: TRS_chest 1, 1 uses  a253a979
+12 + chests: TRS_chest 1, 1 uses  91609f43
 12 + breaks: TRS_break 20, 0 uses  669dd805
 12 + fires: no thing, 0 uses  5a3bfc85
 12 + altars: no thing, 0 uses  5a3bfc85
@@ -114,23 +114,23 @@
 13 MKB_pad 4 87f78958
 13 deco 15 83e46bd8
 13 props 55 d4604167
-13 + chests: TRS_chest 3, 3 uses  d2d46571
+13 + chests: TRS_chest 3, 3 uses  caeea579
 13 + breaks: TRS_break 9, 0 uses  c963354a
 13 + fires: no thing, 0 uses  5a3bfc85
-13 + altars: TRS_altar 1, 1 uses  c00f4e25
+13 + altars: TRS_altar 1, 1 uses  30e16c85
 14 aqueduct halls flood - seed 649626174 print acb02b83
 14 foes 103 e0e1159f: bat 10, bloater 18, bulwark 1, duelist 1, husk 16, knight 9, mireslime 16, skeleton 20, slime 8, warden 2, wisp 2
 14 deco 7 cc255a6b
 14 props 101 c79e2f9a
-14 + chests: TRS_chest 1, 1 uses, 1 props hidden  98ed9081
-14 + breaks: TRS_break 47, 0 uses  248192bd
+14 + chests: TRS_chest 1, 1 uses  a3f735c5
+14 + breaks: TRS_break 65, 0 uses  de8af8c8
 14 + fires: no thing, 0 uses  5a3bfc85
-14 + altars: TRS_altar 1, 1 uses  a7b6fc7d
+14 + altars: TRS_altar 1, 1 uses  0b1ff561
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475
 15 props 47 ab94bb3c
-15 + chests: TRS_chest 3, 3 uses  1cba51a5
+15 + chests: TRS_chest 3, 3 uses  d369c419
 15 + breaks: TRS_break 12, 0 uses  af4b9aa2
 15 + fires: TRS_fire 2, 2 uses, 2 props hidden  e281fde2
 15 + altars: TRS_altar 1, 1 uses  30fab929

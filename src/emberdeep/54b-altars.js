@@ -1,11 +1,12 @@
 /* =============================================================================
  * ALTARS (DESIGN.md, Hands: treasure): a boon for this depth, at a price
- * From depth 2 most depths have one altar that answers: a drawn one of the scenes made real, or one of its own where they drew none (TUNE.altarOdds). Its cloth, its glowing mark and the sign
+ * From depth 2 most depths have one altar that answers: a drawn one of the scenes made real, or one of its own where they drew none by the way (TUNE.altarOdds), in the first half of it. Its cloth, its glowing mark and the sign
  * that hangs over it are of its boon's colour, so he knows from afar that it is one, and from the second time on which. The prompt says the boon and the price before he kneels. A tap: down on a
  * knee, his blade planted, the head bowed, and up again, in .8 s; the candles catch all at once. The choice is made by walking up or walking on: there is no list to choose from, and no second one.
  * What he has taken is his until the depth ends, a trip through the town portal and back included: a ring of light at his feet with its sign (seen on every screen), and an entry among the HUD's
  * buffs. In a party each may kneel once. Any other altar a scene drew stands dark: its candles are out.
- * A BOON is an entry of TRS_BOONS: { color, sign (a glyph of 60-ui-core.js), ok(L0): has this depth any use for it, take(h, b, L0), step(h, b, dt, L0) while he is in its depth, over(h, b) as it ends,
+ * A BOON is an entry of TRS_BOONS: { color, sign (a glyph of 60-ui-core.js), ok(L0, later): has this depth any use for it (later(t): does he come by the altar before he comes by thing t), left(L0): is there
+ *   any use left in it, or the altar goes dark, once: true: one for all of a party, take(h, b, L0), step(h, b, dt, L0) while he is in its depth, over(h, b) as it ends,
  *   kill(e, h, b), hurt(e, h, b): its share of what happens, stats: numbers it adds, blurb: the look of it each step on every copy (h) }. Its words are lines: altar.<id>.name and altar.<id>.offer.
  * It lives in h.buffs as 'TRS_<id>' with b.L, the level it is of. Where another part has to ask: TRS_boon(h, 'dusk') -> the entry or null; TRS_hush(h): how far foes see him (30-monsters-core.js
  * AI.aware); TRS_dry(h): his ember does not come back by itself (20-hero.js, 98-net.js). What it does is the host's to do in a shared world; how it looks, every copy's.
@@ -18,25 +19,31 @@ function TRS_boonOf(h) { for (const b of h.buffs || []) if (typeof b.id === 'str
 function TRS_hush(h) { return TRS_boon(h, 'dusk') ? .5 : 1; }
 /** does his ember stay away until he strikes for it */
 function TRS_dry(h) { return !!TRS_boon(h, 'wings'); }
+/** hero h takes up a flask: with Cinder Steps on him it goes up in fire round him (true), and is no flask any more */
+function TRS_boil(h) { if (!TRS_boon(h, 'cinder')) return false; TRS_blast(h.x, h.y, 24); sfxAt('hnd_burst_glass', h, { vol: .7 }); TRS_fires(h, h.x, h.y, 22); return true; }
+/** fire on the floor that he has left there, r wide: it burns foes */
+const TRS_fires = (h, x, y, r) => FX.area({ team: 'hero', src: h, x, y, r, dur: 2.4, tick: .4, el: 'fire', hit: TRS_blow(h, .4, 'fire', ['aoe', 'dot']) });
 /** a hit of a boon's own: a share of his weapon's, told as an effect's (proc: it sets off nothing else) */
 const TRS_blow = (h, k, el, tags = ['aoe']) => heroHit(h, k, { el, tags, extra: { proc: true, boon: true } });
 /** a wound of the bargain's: a share of his life, never his last of it */
 const TRS_toll = (h, k, el) => { const n = Math.min(h.maxHp * k, h.hp - 1); if (n >= 1) dealDamage(h, { src: null, amount: n, el, kb: 0, noNumber: false, tags: ['dot'] }); };
 const TRS_BOONS = {
-  /* his rolls burn what they pass; his flasks are gone */
+  /* his rolls burn what they pass; his flasks are gone, and any he finds burns up round him (TRS_boil) */
   cinder: { color: '#ff8a3a', sign: 'flame',
     take(h, b) { b.had = h.potions; }, over(h, b) { h.potions = Math.max(h.potions, Math.min(h.maxPotions, b.had || 0)); },
     step(h, b, dt) {
       h.potions = 0; if (!TRS_through(h)) { b.at = null; return; }
       if (b.at && Math.hypot(h.x - b.at[0], h.y - b.at[1]) < 10) return; b.at = [h.x, h.y];
-      if ((h.z || 0) < 14) FX.area({ team: 'hero', src: h, x: h.x, y: h.y, r: 12, dur: 2.4, tick: .4, el: 'fire', hit: TRS_blow(h, .4, 'fire', ['aoe', 'dot']) }); sfx('burn', { vol: .3 });
+      if ((h.z || 0) < 14) TRS_fires(h, h.x, h.y, 12); sfx('burn', { vol: .3 });
     } },
   /* every chest is cursed, and holds twice */
-  greed: { color: '#c060ff', sign: 'skull', ok: L0 => TRS_of(L0).chests.filter(t => !t.st).length > 1, once: true, take(h, b, L0) { TRS_greed(L0); } },
-  /* foes see him from half as far; the dark is thicker for him too */
-  dusk: { color: '#7a8aff', sign: 'eye', blurb(h, L0) { const S = TRS_of(L0); if (S.gloom) return; S.gloom = true; S.amb = L.ambient; L.ambient *= .3; const gp = game.gpu; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * .35); for (const b of L0.torches) if (b.TRS_i === undefined) { b.TRS_i = b.i === undefined ? null : b.i; b.i = (b.i === undefined ? 1 : b.i) * .3; } } },
+  greed: { color: '#c060ff', sign: 'skull', ok: (L0, later) => TRS_of(L0).chests.length > 1 && TRS_of(L0).chests.some(later), left: L0 => TRS_of(L0).chests.some(t => !t.st), once: true, take(h, b, L0) { TRS_greed(L0); } },
+  /* foes see him from half as far, and he sees no further: his own light shrinks to some three cells, the place's and its braziers' burn low (TRS_DUSK). Not where a depth is dark already */
+  dusk: { color: '#7a8aff', sign: 'eye', ok: L0 => !(L0.mechs || []).includes('dark'), blurb(h, L0) {
+    const S = TRS_of(L0), D = TRS_DUSK; h.lightR = D.r; h.lightI = D.i; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; const gp = game.gpu; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * D.place); for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
+  } },
   /* the slain burst; whoever stands too near burns a little with them */
-  burst: { color: '#ff5a2a', sign: 'crack',
+  burst: { color: '#ff5a2a', sign: 'burst',
     kill(e, h) { const m = e.tgt, x = m.x, y = m.y, n = (h.TRS_chain = (h.TRS_chain || 0) + 1); game.after(.2 + .03 * Math.min(6, n), () => { h.TRS_chain--; if (!h.alive || !ED.L) return; TRS_blast(x, y, 34); FX.nova({ team: 'hero', src: h, x, y, r0: 4, r1: 34, dur: .16, el: 'fire', hit: TRS_blow(h, 1.1, 'fire') }); for (const q of standing()) if (Math.hypot(q.x - x, q.y - y) < 26 && !(q.dodgeT > 0)) TRS_toll(q, .04, 'fire'); }); } },
   /* lightning strikes what comes near him, and him if he stands still in a fight */
   storm: { color: '#ffe45a', sign: 'bolt',
@@ -50,7 +57,7 @@ const TRS_BOONS = {
     step(h, b, dt) { const low = h.maxHp * .2; if (h.hp > low) h.hp = Math.max(low, h.hp - h.maxHp * .012 * dt); },
     kill(e, h) { const m = e.tgt; if (h.dead) return; h.hp = Math.min(h.maxHp, h.hp + h.maxHp * (m.boss ? .5 : m.elite ? .18 : .06)); TRS_sip(m.x, m.y, m.z || 0, h); } },
   /* foes spill twice the gold; each blow on him spills his */
-  toll: { color: '#ffd23a', sign: 'heart',
+  toll: { color: '#ffd23a', sign: 'coin',
     kill(e, h) { const m = e.tgt; if (m.noLoot) return; const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(m.level || ED.depth || 1) * (1 + (h.stats.goldFind || 0) / 100) * (m.boss ? 24 : m.elite ? 3 : .6))), k = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < k; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / k) }, h); },
     hurt(e, h, b) { if (!(e.dmg > 0) || (e.hit && e.hit.noNumber) || game.time - (b.spilt || -9) < .5 || h.gold < 4) return; b.spilt = game.time; const lost = Math.min(h.gold, Math.max(4, Math.round(h.gold * .08))), k = 5; h.gold -= lost; P.text(h.x, h.y, 34, ISO('-' + fmt(lost)), '#ff9a4a'); sfxAt('hnd_coins', h);
       for (let i = 0; i < k; i++) { const a = rnd() * TAU; dropLoot('gold', h.x, h.y, { n: Math.max(1, Math.round(lost * .7 / k)), t: -.7, z: 14, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, vz: 130 }, h); } } },   // (most of it may be caught again, if there is time for it)
@@ -62,6 +69,8 @@ const TRS_BOONS = {
     over(h) { for (const a of ED.allies) if (a.kind === 'echo' && a.owner === h && a.TRS) a.life = Math.min(a.life, a.t + .4); } }
 };
 for (const id in TRS_BOONS) TRS_BOONS[id].id = id;
+/** Dusk: how far his own light reaches (92 without it) and how bright it is (.85), and what is left of the place's */
+const TRS_DUSK = { r: 52, i: .8, place: .25 };
 /** what is said of boon id: its name, and what the prompt offers. (Asked as they are needed: a line stays a line) */
 const TRS_boonName = id => TX('altar.' + id + '.name'), TRS_boonOffer = id => TX('altar.' + id + '.offer');
 /** what the HUD's tooltip says of buff b beside its name: what he took and what it costs him, where it is an altar's */
@@ -83,7 +92,9 @@ function TRS_grant(h, id, L0) {
 function TRS_strip(h) { const q = TRS_boonOf(h); if (!q) return; const [B, b] = q; h.buffs = h.buffs.filter(x => x !== b); if (B.stats) computeStats(h); if (B.over && ED.net !== 'client') B.over(h, b); }
 BUS.on('step', ({ L: L0, dt }) => {
   for (const h of ED.heroes) {
-    const q = TRS_boonOf(h); if (!q) continue; const [B, b] = q, away = !!b.L && L0 !== b.L; if (L0 && B.blurb && !away) B.blurb(h, L0); if (ED.net === 'client') { if (B.id === 'wings') B.step(h); continue; }
+    const q = TRS_boonOf(h), away = !!q && !!q[1].L && L0 !== q[1].L, looks = !!q && !!L0 && !away && q[0].blurb;
+    if (looks) looks(h, L0); else if (h.TRS_dim) { h.TRS_dim = false; h.lightR = h.lightI = undefined; }   // (his own light is his again: in town, in the next depth)
+    if (!q) continue; const [B, b] = q; if (ED.net === 'client') { if (B.id === 'wings') B.step(h); continue; }
     if (away) { if (!ED.savedLevel || ED.savedLevel.L !== b.L) TRS_strip(h); continue; }   // (in town, with the depth kept for him behind the portal: it waits)
     if (h.alive && !h.dead && B.step) B.step(h, b, dt, L0);
   }
@@ -116,8 +127,8 @@ function TRS_altarStep(t, dt) {
   t.t += dt; t.lit = Math.max(0, t.lit - dt * .5); const B = TRS_BOONS[t.boon], open = TRS_offers(t);
   TRS_quiet(() => { if (open && Math.random() < dt * 7) P.add({ kind: 'ember', x: t.x + TRS_r(-11, 11), y: t.y + TRS_r(-6, 6), z: 11, vx: TRS_r(-3, 3), vy: TRS_r(-3, 3), vz: TRS_r(10, 22), drag: .3, max: 1.5, color: B.color }); });
 }
-/** does it still offer: not to somebody who has knelt; one that is the whole level's bargain once in all */
-const TRS_offers = t => (TRS_BOONS[t.boon].once ? !t.took.length : ED.heroes.some(h => !t.took.includes(TRS_who(h)))) && !(TRS_BOONS[t.boon].ok && !TRS_BOONS[t.boon].ok(ED.L) && !t.took.length);
+/** does it still offer: not to somebody who has knelt; one that is the whole level's bargain once in all, and as long as there is any use in it */
+const TRS_offers = t => { const B = TRS_BOONS[t.boon]; return (B.once ? !t.took.length : ED.heroes.some(h => !t.took.includes(TRS_who(h)))) && (!B.left || B.left(ED.L)); };
 function TRS_drawAltar(t, r) {
   if (!r.visible(t.x, t.y, 0, 60, 30, 60)) return; const B = TRS_BOONS[t.boon], burning = t.took.length > 0, open = TRS_offers(t), c = Math.cos(t.facing), s = Math.sin(t.facing), pulse = .75 + .25 * Math.sin(game.time * 2.2 + t.ph);
   const on = open || burning, q = t.looks || (t.looks = [null, null]), m = E.material(t.stone).q; r.shape('trsaltar:altar', t.x, t.y, 0, q[+on] || (q[+on] = { facing: t.facing, mats: { a: t.stone, b: { ...m, color: E.shade(m.color, -.18), ramp: undefined }, r: E.shade(B.color, -.55), e: (on ? B.color : E.shade(B.color, -.6)) + ' none glow=1' /* not words */ } }));
@@ -136,17 +147,18 @@ function TRS_kindle(x, y, color) { TRS_quiet(() => { P.ring(x, y, 5, 46, color, 
 
 /* ---------- on his knee ----------
  * vow, 0 to 1: the blade brought up point down (.18), a knee (.4), the head bowed (.65), up again. The Codex shuts on its quill as on a hilt; Dan crosses his scythes before him, their points in the floor */
-E.gesture('vow', { word: v => v, rank: 'work' /* not words */, beats: [['raise', .14], ['knee', .18], ['bow', .2], ['rise', .28]], poses: { raise: { hands: ['palms', .12, 0, .02], blade: [.1, 0, -1], ease: 'outQuad' }, knee: { kneel: 'R', hands: ['palms', .3, 0, -.32], blade: [.03, 0, -1], bend: [.12, 0, 0], head: [0, -.15], ease: 'inQuad' }, bow: { kneel: 'R', hands: ['palms', .3, 0, -.32], blade: [.03, 0, -1], bend: [.32, 0, 0], head: [0, -.55] } } });
+for (const [name, up, low] of [['vow', -1, -.32], ['vowStaff', 1, -.36]]) E.gesture(name, { word: v => v, rank: 'work' /* not words */, beats: [['raise', .14], ['knee', .18], ['bow', .2], ['rise', .28]],   // (vowStaff: with a staff in his hands it stands on its foot, its head over his)
+  poses: { raise: { hands: ['palms', .12, 0, .02], blade: [.1, 0, up], ease: 'outQuad' }, knee: { kneel: 'R', hands: ['palms', .3, 0, low], blade: [.03, 0, up], bend: [.12, 0, 0], head: [0, -.15], ease: 'inQuad' }, bow: { kneel: 'R', hands: ['palms', .3, 0, low], blade: [.03, 0, up], bend: [.32, 0, 0], head: [0, -.55] } } });
 def('moves', 'vow', { entry: 'vow', state: { vow: .5 }, secs: .3, gives: 'none', instead: ['hold'], much: TRS_inOut(.4, .72), rate: [26, 14], rank: 2, like: { pose: 'kneel' },
   codex: (x, t, s, rig) => ({ quick: 2, z: 12.5 + .3 * STD_sin(rig, 2), tilt: [.42, 0], shut: .3, L: [8.5, 1.4, 15], R: [8.5, 1.4, 17.5], quill: [.06, -.05, -1], palm: [.3, .7, -.6], gripL: 1, gripR: 1, nod: .75, mask: [2.5, 0, -2], halo: [2.5, .5, .5], leaves: [-1, .5, -1] }),
   dan: () => ({ z: 6.8, at: [-2, 0], tilt: [.7, 0], L: [9.5, 2.4, 13, -68, -34], R: [10.5, 2.4, 13, -68, -34], feet: [1.5, 6.4, 0], nod: .95, look: 0, jaw: 0, tail: [-1.5, 0, 0] }) });
 /** hero h kneels at altar t (the use's press); what he takes is his at .5 s, as his head is down */
 const TRS_VOW = { dur: .8, at: .5 };
 function TRS_kneel(h, t, u) {
-  MOV.applied = true; const a = angTo(h, t); let done = false; sfxAt('hnd_kneel', h, { vol: .6 });
-  return startAction(h, { name: 'TRS_vow' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { vow: .001 },
+  MOV.applied = true; const a = angTo(h, t), word = h.rig instanceof E.Humanoid && h.rig.o.weapon === 'staff' ? 'vowStaff' : 'vow' /* not words */; let done = false; sfxAt('hnd_kneel', h, { vol: .6 });
+  return startAction(h, { name: 'TRS_vow' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { [word]: .001 },
     update(dt) {
-      this.t += dt; h.vx = h.vy = 0; this.rig = { vow: Math.min(1, .001 + this.t / TRS_VOW.dur) };
+      this.t += dt; h.vx = h.vy = 0; this.rig = { [word]: Math.min(1, .001 + this.t / TRS_VOW.dur) };
       if (!done && this.t >= TRS_VOW.at) { done = true; asWorld(() => TRS_sworn(h, t), u); this.moveCancel = true; }
       if (this.t > TRS_VOW.dur - .12) this.free = true; return this.t < TRS_VOW.dur;
     } });
@@ -161,13 +173,16 @@ const TRS_altarUse = t => ({ thing: t, r: 12, many: true, can: h => !t.took.incl
 /* ---------- where it stands ---------- */
 const TRS_SHRINES = new Set(['emberdeep:altar-stone', 'emberdeep:shrine-candles']);
 def('placers', 'altars', { dressed: true, place(L0, R) {
-  if (!L0.exit) return; const S = TRS_of(L0), depth = L0.depth || 1, W = TRS_way(L0), drawn = L0.props.filter(p => TRS_SHRINES.has(p.name) && !p.hidden), want = depth > 1 && R() < TUNE.altarOdds, ids = Object.keys(TRS_BOONS).filter(id => !TRS_BOONS[id].ok || TRS_BOONS[id].ok(L0)), id = ids[Math.floor(R() * ids.length)];
+  if (!L0.exit) return; const S = TRS_of(L0), depth = L0.depth || 1, W = TRS_way(L0), drawn = L0.props.filter(p => TRS_SHRINES.has(p.name) && !p.hidden), want = depth > 1 && R() < TUNE.altarOdds, which = R();
   const dark = p => { p.hidden = true; for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = true; };   // (what stood round it as it was drawn: its own candles are its own now)
   if (want) {
-    const near = (x, y) => { const o = W.off(x, y); return o < 0 ? 0 : W.calm(x, y) / (1 + Math.abs(o - 8) * .12); }; let at = null, stone = null;
-    for (const p of drawn.slice().sort((a, b) => near(b.x, b.y) - near(a.x, a.y))) { const f = TRS_front(L0, p); dark(p); if (near(p.x, p.y) > .1 && TRS_free(L0, p.x, p.y, 10, p) && TRS_solidAt(L0, p.x, p.y)) { at = [p.x, p.y, f]; stone = p.so && p.so.mats && p.so.mats.a; break; } p.hidden = false; for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = false; }
-    if (!at) at = TRS_nook(L0, R, 13, near, 500); if (at && !TRS_solidAt(L0, at[0], at[1])) at = null;
-    if (at) { S.altar = addThing(L0, TRS_altar(at[0], at[1], at[2], id, stone || TRS_stone(L0))); addUse(L0, TRS_altarUse(S.altar)); }
+    const near = (x, y) => { const o = W.off(x, y); return o < 0 ? 0 : W.calm(x, y) / (1 + Math.abs(o - 8) * .12) * (1.25 - clamp(W.along(x, y), .25, 1)); }, worth = p => near(p.x, p.y) * TRS_shows(L0, p.x, p.y, W.seen); let at = null, stone = null;
+    for (const p of drawn.slice().sort((a, b) => worth(b) - worth(a))) { if (worth(p) < .3) break; const f = TRS_front(L0, p); dark(p); if (TRS_free(L0, p.x, p.y, 10, p) && TRS_solidAt(L0, p.x, p.y)) { at = [p.x, p.y, f]; stone = p.so && p.so.mats && p.so.mats.a; break; } p.hidden = false; for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = false; }
+    if (!at) at = TRS_nook(L0, R, 13, near, W.seen, 500); if (at && !TRS_solidAt(L0, at[0], at[1])) at = null;   // (near the way and in the first half of it, for a boon is for what is left of a depth. A drawn one far off stays dark, and one of ours stands by the way: nobody goes fifty steps for what he does not know of)
+    if (at) {
+      const foot = t => W.at(t.x + Math.cos(t.facing) * 15, t.y + Math.sin(t.facing) * 15), here = foot({ x: at[0], y: at[1], facing: at[2] }), ids = Object.keys(TRS_BOONS).filter(id => !TRS_BOONS[id].ok || TRS_BOONS[id].ok(L0, t => foot(t) > here));
+      S.altar = addThing(L0, TRS_altar(at[0], at[1], at[2], ids[Math.floor(which * ids.length)], stone || TRS_stone(L0))); addUse(L0, TRS_altarUse(S.altar));
+    }
   }
   for (const p of drawn) if (!p.hidden) for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = true;   // (no other answers, and none looks as if it did)
 }, start(L0) { TRS_of(L0).gloom = false; } });   // (its light is set anew each time he comes into it: Dusk dims it again)

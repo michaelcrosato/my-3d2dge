@@ -86,11 +86,11 @@ function pickName(s) {
   return a.join('') + '.';
 }
 /** an item at his feet that walking over won't take (hidden by the loot filter, or one he dropped) is picked up with
- *  interact: a controller and a touch screen have no label to click. The nearest within reach */
-function pickupPrompt(h) {
+ *  interact: a controller and a touch screen have no label to click. The nearest within reach. shown: only one he dropped (what the filter hides asks for the button last of all: 17-hands.js) */
+function pickupPrompt(h, shown) {
   if (!h || !h.alive || h.dead || !HND_hand(h) || HND_slip(h)) return;   // (a press meant for a foe who has just slipped out of reach picks nothing up: 17-hands.js)
   let best = null, bd = Math.max(22, pickupR(h) * 2);
-  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (!d.noAuto && (shown || labelShown(d, heroKeys(h))))) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
   HND_say(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }

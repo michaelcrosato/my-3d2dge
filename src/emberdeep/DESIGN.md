@@ -305,14 +305,16 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
 
 Whatever a depth draws that looks as if it held something answers (`54-treasure.js`, `54a-mimic.js`, `54b-altars.js`; their headers are the manuals). The scenes (53-scenes.js) lay it all out as before; its placers, `dressed`, make it real.
 
-- **Chests.** One to three a depth hold something (`chestLeast`, `chestMost`), ajar and lit from within: the scenes' own trunks that lie off the way first, else one with its back to a wall in a corner the straight way misses.
+- **Chests.** One to three a depth hold something (`chestLeast`, `chestMost`), ajar and lit from within: the scenes' own trunks that lie off the way first, else one of ours beside it.
   At depth 1 the first stands three cells from where he lands. The minimap marks one once its cell is seen, and the depth's last line says how many he opened.
   - *Two ways in*: any blow, a roll into it, a blast or a thrown body splits it at once; a tap of the use key kicks it open in .3 s. No lid is offered while a foe that knows of him is within 90; a blow opens one all the same.
-  - *Four kinds*, told apart before a hand is laid on them (`TRS_KINDS`): plain; barred with iron (his hands do nothing, three blows or one keg or body open it, and it holds more);
+    A hand gets more out of it: the flask that was in it whole, and a pile of gold more (`chestHand`). Split, the glass is broken, red on the floor, and the coins fly wide.
+  - *Four kinds*, told apart before a hand is laid on them (`TRS_KINDS`): plain; barred with iron (his hands do nothing, and it holds more: three blows take its irons, and with the last its lid springs open by itself; one keg or body splits it);
     cursed, violet in the seam, from depth 2 (it opens at once, holds more still, and champions with their own come up out of the floor round him); one that bites, from depth 3.
   - *One that bites* breathes: every four seconds its lid lifts a finger's breadth. Struck first it is dazed for two seconds and gives up all it ate; reached into, it has his boot for half a second, throws him on his back and comes hopping after him.
-    The monster is the archetype `mimic` (`noPack`: it comes of a chest alone), its body the chest's own shape with teeth.
-  - *What leaps out* is each hero's own share, by the call the boss's chest uses (`BOS_spray(C, h, { items, first, boost, heap, piles, flask })`, 36-bosses.js).
+    The monster is the archetype `mimic` (`noPack`: it comes of a chest alone), its body the chest's own shape with teeth. Its tongue hauls him in from up to 92 off, right before its jaws; a roll tears him loose, and it reels.
+  - *What leaps out* is each hero's own share, by the call the boss's chest uses (`BOS_spray(C, h, { items, first, boost, heap, piles, flask, far })`, 36-bosses.js). The depth's title goes where it would lie over it.
+  - *Its light* has one strength and breathes by its width: `r.glowDisc` has twenty strengths, and one that goes to and fro between two of them blinks.
 - **What breaks.** Every other trunk, and each barrel, crate, pot, urn, bottle, box, stack, table and stool (`TRS_BREAKS`: a prop's name, its pieces, its sound), bursts from blows, blasts, rolls, thrown bodies and anybody knocked through it faster than 118 a second.
   - The prop stays as it was drawn; the thing on it only says where it can be struck. It is never solid, and `soft: true`: a shot breaks it and goes on.
   - About one in four holds a coin, a mote of ember or (seldom) a flask (`breakLoot`). In races, clips and moments they stand too, all of them empty, and move none of the game's numbers.
@@ -320,14 +322,14 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
 - **The powder keg has a mark** no harmless barrel has: a dark red band edged with light, a skull on it, a smoking stub of fuse (`KEG_mark`, 45-mechanics-core.js), wherever one is drawn.
 - **The camp's fire.** Use: down on his heels by it, hands out; his life and his flasks come back within a second, once a fire (`fireHeal`). With the stick held he is up and on; let be, he sits, and friends beside him. Cold ashes catch from his spark first.
 - **A great find.** The first legendary or unique he takes in a depth, with no foe on him, goes up over his head in both hands, in its own light, its name under him. He may walk on beneath it, and any press ends it.
-- **Altars.** From depth 2 four depths in five have one that answers (`altarOdds`), a drawn one or one of its own; every other altar stands dark. It has one boon, in its colour, its sign over it, and the prompt says the boon and its price before he kneels (.8 s).
+- **Altars.** From depth 2 four depths in five have one that answers (`altarOdds`), near the way and mostly in the first half of it: a drawn one or one of its own; every other altar stands dark. It has one boon, in its colour, its sign over it, and the prompt says the boon and its price before he kneels (.8 s).
   It is his until the depth ends, the town portal and back included: a ring at his feet, an icon among his buffs. `TRS_BOONS` has the nine:
 
   | Boon | What it gives | What it costs |
   |---|---|---|
-  | `cinder` | his rolls leave fire | his flasks |
-  | `greed` | every chest holds twice as much | every chest is cursed |
-  | `dusk` | foes see him from half as far | the place is darker for him too |
+  | `cinder` | his rolls leave fire, and a flask he finds burns up round him | his flasks |
+  | `greed` | every chest holds twice as much | every chest is cursed (offered while one is shut) |
+  | `dusk` | foes see him from half as far | so does he: his own light and the place's shrink (`TRS_DUSK`; not in the Lightless Maw) |
   | `burst` | the slain burst | they burn him a little if he stands too near |
   | `storm` | lightning strikes what comes near him | and him, if he stands still in a fight |
   | `thirst` | each he slays heals him | his life drips away, down to a fifth |
@@ -338,6 +340,8 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
   Another part asks `TRS_boon(h, id)`; `TRS_hush(h)` (how far foes see him) is in `AI.aware`, `TRS_dry(h)` (no ember by itself) in the hero's step.
 - **To add one:** a kind of chest is a row of `TRS_KINDS` and a shape; a thing that breaks a row of `TRS_BREAKS`; a boon an entry of `TRS_BOONS` with its two lines. `window.__edTreasure` puts any of them before a test or a film.
 - **Where they stand:** clear of every lip (whoever is caught there needs the room to come up), out of the lanes people run between the rooms, out of passages under five cells wide, out of a boss's ring (`TRS_way`, `TRS_room`).
+  And where they are seen (`TRS_shows`): from the straight way, one chest of each depth at the least; not behind a pillar, a statue or a tent, for the eye of any ground view; not above the landing, where the depth's title hides them for six seconds; the front to the eye (`TRS_eye`).
+  A depth's chests are shared out over the thirds of its way.
 - **Tests:** `node tools/ed-hands-test.mjs treasure treasure-net breaks mimic altars fires`; films: `node tools/move-film.mjs chest`, `altar`. The numbers are knobs (Settings, Tuning, Loot, Treasure).
 
 ### Standard floor tags (50-levels-core.js)
