@@ -191,16 +191,17 @@ function foeLiesDraw(m, r, alpha) {
   if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false }); return; }
   const lay = foeAslant(m, view, !L0.paired); if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5));
-  r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
+  r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n, L0); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
     { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, bias: -1, every: fl ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
 }
 
 /* ---------- ice ---------- */
-/** the figure just drawn at (ox, oy) of canvas g, n pixels round it, as ice: four tones, by how light each pixel is beside the rest of it (bones are ice too): deep blue in its folds, white where the light falls */
-function FAL_iced(g, ox, oy, n) {
+/** the figure just drawn at (ox, oy) of canvas g, n pixels round it, as ice: four tones, by how light each pixel is beside the rest of it (bones are ice too): deep blue in its folds, white where the light falls. L0:
+ *  its lies, that keep how light it is in all, so that this is asked once of a body and not of every picture */
+function FAL_iced(g, ox, oy, n, L0) {
   const h = Math.round(1.6 * n); let I = null; try { I = g.getImageData(ox - n, oy - n, 2 * n, h); } catch (e) { /* (a page whose canvas may not be read) */ } if (!I || !I.data || !I.data.length) { FAL_dark(g, ox - n, oy - n, 2 * n, h, '#7cc4f0', .7); return; }
-  const D = I.data, T = FAL_TONES, light = i => D[i] * .35 + D[i + 1] * .5 + D[i + 2] * .15; let sum = 0, many = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 60) { sum += light(i); many++; } const mid = clamp(sum / (many || 1), 58, 170);
-  for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 60) { const l = light(i) / mid, c = T[l > 1.62 ? 3 : l > 1.12 ? 2 : l > .72 ? 1 : 0]; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; }
+  const D = I.data, T = FAL_TONES, light = i => D[i] * .35 + D[i + 1] * .5 + D[i + 2] * .15; if (!L0.mid) { let sum = 0, many = 0; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 60) { sum += light(i); many++; } L0.mid = clamp(sum / (many || 1), 58, 170); }
+  const a = 1.62 * L0.mid, b = 1.12 * L0.mid, d = .72 * L0.mid; for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 60) { const l = light(i), c = T[l > a ? 3 : l > b ? 2 : l > d ? 1 : 0]; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; }
   g.putImageData(I, ox - n, oy - n);
 }
 const FAL_TONES = [[58, 116, 178], [104, 178, 232], [166, 226, 255], [244, 253, 255]], FAL_BLUE = ['#3a74b2', '#68b2e8', '#a6e2ff', '#f4fdff'];
