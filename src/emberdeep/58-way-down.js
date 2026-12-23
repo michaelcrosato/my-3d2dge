@@ -503,7 +503,7 @@ function DWN_out(h, pt, o = {}) {
 function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_out(h, pt, { own: k > 0, wait: k * .16 })); if (shut) ED.L.DWN_shut = { x: pt.x, y: pt.y, t: .55 + (H.length - 1) * .16 }; }
 /** who walks into portal pt now, within d of it: the nearest standing hero whom it has not just let out (h.DWN_shy). One who has come out of it is not taken again until he has left it: out of its reach with the
  *  stick at rest, or well away; for the key that took him in is often still down */
-function DWN_taker(pt, d) { let best = null; for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && q < d) { d = q; best = h; } } return best; }
+function DWN_taker(pt, d) { let best = null; for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && !HLD_in(h) && q < d) { d = q; best = h; } } return best; }
 BUS.on('step', ({ L: L0 }) => { for (const h of ED.heroes) if (h.DWN_shy && !(h.act && h.act.pt)) { const p = L0 && L0.portal, d = p ? Math.hypot(h.x - p.x, h.y - p.y) : 99; if (d > 26 || (d > 12 && Math.hypot(...DWN_stick(h)) < .1)) h.DWN_shy = false; } }, 'global');
 /** the oval of portal pt on the picture: [the x and the y of its middle, its size: it is 12 of them high from there, 7 wide]. It hangs a little over the floor, grow (0 to 1) of its own size; round whoever steps through it opens
  *  from the floor to over his head (Codex, who floats, would come out of thin air above it), and closes again behind him */

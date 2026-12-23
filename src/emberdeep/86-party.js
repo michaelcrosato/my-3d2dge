@@ -82,6 +82,7 @@ function PTY_look() {
   if (S.length) { at.push(...S); const R = PTY_room(); for (const f of ED.heroes) if (f.dead) { const b = PTY_box(at.concat(f).map(q => [q.x, q.y])); if (b[0] <= R[0] && b[1] <= R[1]) at.push(f); } } else at.push(...ED.heroes);
   let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const put = (x, y, z) => { const q = F[n] || (F[n] = { x: 0, y: 0, z: 0 }); q.x = x; q.y = y; q.z = z; n++; };
   for (const h of at) { const D = h.act && h.act.drop, z = camUp(h) * (DWN_quick > 0 && D && !D.hurry ? DWN_K.share : 1), q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const e = at.map(RMS_eye).find(Boolean); if (e) { const k = Math.min(1, 2 * e[2]), m = i => at.reduce((s, h) => s + (i ? h.y : h.x), 0) / at.length, p = [lerp(m(0), e[0], k), lerp(m(1), e[1], k)], B = PTY_box(at.map(h => [h.x, h.y]).concat([p])), R = PTY_room(); if (B[0] <= R[0] && B[1] <= R[1]) put(p[0], p[1], 0); }   // (a wall that is about to fall by one of them: in the picture too, if there is room: 48-rooms.js)
   const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
   F.length = n;
 }

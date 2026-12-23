@@ -317,6 +317,7 @@ function netExtra() {
   const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
   const x = { m: [Math.round(m[0] * 100), Math.round(m[1] * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
+  if (h.act && h.act.says) { const q = h.act.says(); if (q) x.q = q; }   // (what he rides, and where he has it: 34a-holds.js)
   if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p'; if (h.STB_go && h.STB_go.on) x.s = 1;   // (he sprints: 24b-step-and-blade.js)
   return x;
 }
@@ -399,7 +400,7 @@ const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v
  *  own each step (embers, an orbit). A new monster with a body or a drawing of its own names them in its def(); these are the ones older than this file
  *  (tools/hub-sim.mjs --purity finds what is missing) */
 const NET_BP = ['bp.crouch', 'bp.rear', 'bp.fang', 'bp.lunge', 'bp.hurt', 'bp.curl', 'bp.dash'], NET_WORM = ['hz', 'bstJaw', 'bstSway', 'bstWrithe', 'bstLift'];
-const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK'], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
+const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK', 'HLD_n' /* not words */], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
   eye: ['ai.beam.t', 'ai.beam.warm', 'ai.beam.reach', 'ai.beam.ang', 'ai.beam.x', 'ai.beam.y', 'bstLook', 'bstCharge'],
   warden: { read: m => { const W = m.ai.wd, q = W && W.mind; return W ? [W.rung ? 1 : 0, netR1(W.ring || 0), q.state, netR1(q.level)] : [null]; }, put(m, v) { if (v[0] === null || v[0] === undefined) return; const W = WDN_state(m); if (v[0] && !W.rung) W.rungAt = game.time; W.rung = !!v[0]; W.ring = netNum(v[1]); W.mind.state = v[2]; W.mind.level = netNum(v[3]); } } };
 const NET_STEP = { wisp: (m, dt) => { m.ai.t = (m.ai.t || 0) + dt; }, cinderking: (m, dt) => BOS_kingEmbers(m, dt) };
@@ -781,8 +782,8 @@ BUS.on('heroRaise', e => { if (ED.net === 'host') NET.event('raise', { p: e.h.pi
 BUS.on('levelClear', e => { if (ED.net === 'host') NET.event('clear', { d: e.L.depth, t: netR1(e.t), k: ED.stats.kills }); });
 BUS.on('hit', e => { if (ED.net === 'host' && e.hit.crit && e.tgt.team === 'foe') e.tgt.NET_cr = !e.tgt.NET_cr; });
 BUS.on('hurt', e => {   // (his last hurt, a count in his record: netHurt shows it on the others)
-  const h = e.tgt, hit = e.hit; if (ED.net !== 'host' || !isHero(h)) return; const a = h.act, kd = a && a.felled && a.t === 0 ? (hit.knockdown === 'long' || (hit.src && hit.src.boss) ? 2 : 1) : 0;
-  const w = h.NET_hu || [0, 0, 0, 1, 0]; h.NET_hu = [(w[0] + 1) % 1000, netR2(netNum(h.hitA)), kd ? (w[2] + 1) % 1000 : w[2], kd || w[3], !kd && h.NET_a && !a ? 1 : 0, ...(h.NET_kv && h.NET_kv.t === game.time ? h.NET_kv.at : [0, 0])];
+  const h = e.tgt, hit = e.hit; if (ED.net !== 'host' || !isHero(h)) return; const a = h.act, hold = a && a.pair && a.pair.kind === 'hold' /* not words */ && a.t === 0 ? a.pair : null, kd = hold ? 3 : a && a.felled && a.t === 0 ? (hit.knockdown === 'long' || (hit.src && hit.src.boss) ? 2 : 1) : 0;
+  const w = h.NET_hu || [0, 0, 0, 1, 0]; h.NET_hu = [(w[0] + 1) % 1000, netR2(netNum(h.hitA)), kd ? (w[2] + 1) % 1000 : w[2], kd || w[3], !kd && h.NET_a && !a ? 1 : 0, ...(h.NET_kv && h.NET_kv.t === game.time ? h.NET_kv.at : [0, 0]), ...(hold ? [NET.idOf(hold.m), Object.keys(REG.holds).indexOf(hold.S.id)] : [])];   // (3: it has taken hold of him: who, and with which hold)
 });
 BUS.on('pickup', e => { if (ED.net !== 'host' || !e.h.net) return; const h = e.h, n = h.NET_pn = (h.NET_pn || 0) + 1; (h.NET_picks || (h.NET_picks = [])).push({ n, item: e.item }); NET.event('pick', { n, item: e.item }, { to: h.pid }); });
 
@@ -800,7 +801,7 @@ function netGraced(h) {
   const before = h.onBeforeHit;
   h.onBeforeHit = function (hit, amt) {
     if (hit.netLanded !== undefined) return hit.netLanded;
-    const a = before.call(this, hit, amt); const by = PTY.vs ? heroOf(hit.src) : null; if (a <= 0 || !this.net || !(TUNE.netGrace > 0) || heroDodges(this, 0) || !hit.src || (hit.src.team !== 'foe' && !by)) return a;
+    const a = before.call(this, hit, amt); const by = PTY.vs ? heroOf(hit.src) : null; if (a <= 0 || !this.net || hit.now || !(TUNE.netGrace > 0) || heroDodges(this, 0) || !hit.src || (hit.src.team !== 'foe' && !by)) return a;   // (now: one no roll could have saved him from: he is slammed down out of its arms)
     NET_X.grace.push({ h: this, hit, a, t: 0, at: HUB.now, rival: !!by }); if (by && by === netOwn()) netFlash(this, hit.ang); return 0;   // (a rival's: this copy's player sees at once whom he struck)
   };
 }
@@ -922,7 +923,7 @@ function netVitPut(h, r, dt) {
 /** this copy's hero knocked off his feet, as soon as the host is heard to say so: on his way through it already by as long as the word and his input were on theirs, so he is
  *  up again at the same press on both copies */
 function netDown(h, hu) {
-  if (!h.alive || h.dead) return; h.hitA = netNum(hu[1]); knockDown(h, hu[3] === 2 ? .9 : .45); if (h.act && h.act.felled) netInto(h, NET_X.lag);
+  if (!h.alive || h.dead) return; h.hitA = netNum(hu[1]); if (hu[3] === 3) { if (HLD_takes(h, NET.get('foe', hu[7]), Object.keys(REG.holds)[netNum(hu[8], -1)])) netInto(h, NET_X.lag); return; } knockDown(h, hu[3] === 2 ? .9 : .45); if (h.act && h.act.felled) netInto(h, NET_X.lag);   // (3: taken hold of, 34a-holds.js)
 }
 /** what the host has begun with this copy's hero (a fall, a drop-in) is s seconds old by his own clock as he hears of it: he is as far through it here, and free again at the same press */
 function netInto(h, s) { const a = h.act; if (a) a.NET_even = true; for (let t = Math.min(.8, s); t > 0 && a && h.act === a; t -= 1 / 120) if (netAs(h, () => a.update(1 / 120, h)) === false) endAction(h); }
@@ -1007,6 +1008,7 @@ const netWords = {
   ko: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (!h.dead) netFell(h); h.vs.lives = netNum(d.l); VS_fell(h, netHero(d.b)); },
   back: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (h.act) netAs(h, () => endAction(h)); h.NET_upT = 0; VS_back(h, netNum(d.x, h.x), netNum(d.y, h.y)); if (h !== netOwn()) { h.act = null; return; } if (h.act && h.act.arrives) netInto(h, NET_X.lag + .1); game.cam.snap = true; NET_X.raw = null; NET_X.spent = []; },   // (.1: an event waits for the view: the module's delay)
   over: d => { const R0 = ED.round, L0 = ED.L; if (PTY.vs) { netVersusOver(d); return; } if (!R0 || R0.done) return; R0.done = true; R0.at = R0.stop = netNum(d.at, HUB.now); for (const h of ED.heroes) h.inv = 1e9; if (L0 && L0.exit && L0.rec && L0.rec.boss) { L0.exit.open = true; L0.leaving = true; } sfx('chime'); },
+  torn: d => { const h = netHero(d.p), p = h && h === netOwn() && HLD_of(h, 'hold' /* not words */); if (p) p.friend = true; },   // (a friend's blow has broken the hold on him: 34a-holds.js)
   buffs: d => { const h = netHero(d.p); if (h && Array.isArray(d.b)) netBuffs(h, d.b); },
   pick: d => { const h = netOwn(), it = d.item; if (!h || !(d.n > NET_X.pk) || !it || !Object.hasOwn(REG.itemBases, it.base)) return; NET_X.pk = d.n; itemNamed(it); it.uid = itemUid++; if (h.bag.length >= BAG_MAX) { NET.send({ drop: it }); heroNote(h, CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); return; }
     h.bag.push(it); padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: it, h }); if (it.rarity >= 1) heroNote(h, it.name, RARITY[it.rarity].color, 2.2); },

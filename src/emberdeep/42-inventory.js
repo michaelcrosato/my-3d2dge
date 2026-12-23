@@ -1472,7 +1472,7 @@ function LOT_transmute(h, it) {
 /** give back every skill and passive point (respecHero from the skills module when it exists) */
 function LOT_respec(h) {
   if (typeof respecHero === 'function') { respecHero(h); computeStats(h); return true; }
-  let sk = 0; for (const id in h.skills) { const k = h.skills[id], keep = characterOf(h).skills.includes(id) ? 1 : 0; sk += Math.max(0, (k.rank || 0) - keep); k.rank = Math.min(k.rank || 0, keep); k.rune = null; }
+  let sk = 0; for (const id in h.skills) { const k = h.skills[id], keep = PRG_FREE(h, id); sk += Math.max(0, (k.rank || 0) - keep); k.rank = Math.min(k.rank || 0, keep); k.rune = null; }
   h.slots = h.slots.map(id => id && h.skills[id] && h.skills[id].rank > 0 ? id : null);
   h.pts.skill += sk; if (Array.isArray(h.tree)) { h.pts.passive += h.tree.length; h.tree = []; }
   computeStats(h); notify(CAPS(TX('mystic.respec.done')), '#c890ff', 2.5);
@@ -1569,7 +1569,7 @@ function LOT_altar(g, ax, ay, lw, ah, h, T, by, onImp, bx = ax, bw = lw, beside 
     if (!it) return LOT_say('mystic', 'pick'); if (it.rarity === 4) return LOT_say('mystic', 'unique'); if (it.rarity < 2) return LOT_say('mystic', 'rare'); if (LOT_MYST.ench) return;
     if (!nEss) return LOT_say('mystic', 'noess'); LOT_MYST.imp = !LOT_MYST.imp; sfx('warp', { vol: .35 }); if (onImp) onImp();
   }, { key: 'imprint', disabled: !canImp, color: '#3a2430', active: LOT_MYST.imp, tip: [{ t: TX('mystic.imprint.tip'), c: '#ffb070' }, { t: TX('mystic.imprint.desc'), c: '#c8c0d8' }] });
-  const pts = Object.entries(h.skills).reduce((a, [id, k]) => a + Math.max(0, (k.rank || 0) - (characterOf(h).skills.includes(id) ? 1 : 0)), 0) + (Array.isArray(h.tree) ? h.tree.length : 0);   // what a respec would give back (nothing: no charge)
+  const pts = Object.entries(h.skills).reduce((a, [id, k]) => a + Math.max(0, (k.rank || 0) - PRG_FREE(h, id)), 0) + (Array.isArray(h.tree) ? h.tree.length : 0);   // what a respec would give back (nothing: no charge)
   LOT_btn(g, bx, by + 2 * (BH + 3), bw, BH, CAPS(TX(LOT_MYST.respecT > 0 ? 'mystic.respec.confirm' : 'mystic.respec.all', { gold: fmt(rcost) })), () => {
     if (pts <= 0) return; if (LOT_MYST.respecT <= 0) { LOT_MYST.respecT = 3; LOT_say('mystic', 'confirm'); return; }
     if (!LOT_pay(h, rcost, 'mystic')) return; LOT_MYST.respecT = 0; LOT_respec(h); LOT_burst(ox, oy, '#ecd8ff', 20); sfx('warp', { vol: .6 }); LOT_say('mystic', 'respec');
