@@ -3735,7 +3735,7 @@ const GUESTS = [
   { home: [1268, 1105, -.35], seat: [1252, 1086], act: 'talk', to: 4, rig: LOOKS('shirt', 'bald', 'long', { skin: '#c89068', hair: '#2a2018', cloth: '#efe8dc', pants: '#5a5468', belt: '#b8483a' }, { build: 'bulky', hat: { style: 'cap', color: '#f4f0e4' } }) },
   { home: [1286, 1098, -.35 + Math.PI], seat: [1273, 1096], act: 'talk', to: 3, rig: LOOKS('coat', 'long', 'long', { skin: '#8a5a3c', hair: '#1e1814', cloth: '#c8a050', coat: '#7a3a5a', pants: '#3a3048' }) },
   { home: [1301, 1125, Math.PI], seat: [1228, 1100], act: 'wait', rig: LOOKS('coat', 'short', 'long', { skin: '#e0b088', hair: '#c8c0b0', cloth: '#8a8a94', coat: '#4a5a78', pants: '#34344a' }, { hat: { style: 'band', color: '#a83a34' } }) },
-  { home: [1244, 1127, -2.4], seat: [1298, 1084], act: 'sitDown', rig: LOOKS('tunic', 'ponytail', 'short', { skin: '#e8c8a8', hair: '#3a2a20', cloth: '#b8506a', pants: '#4a3448', belt: '#e0c070' }, { size: .94 }) },
+  { home: [1264, 1129, -2.7], seat: [1298, 1084], act: 'sitDown', rig: LOOKS('tunic', 'ponytail', 'short', { skin: '#e8c8a8', hair: '#3a2a20', cloth: '#b8506a', pants: '#4a3448', belt: '#e0c070' }, { size: .94 }) },
   { home: [1258, 1018, Math.PI / 2], seat: [1258, 1018], act: 'groove', stage: true, rig: LOOKS('robe', 'ponytail', 'short', { skin: '#e0a880', hair: '#1e1418', cloth: '#d84a3a', belt: '#ffd36a', pants: '#b83a30', boot: '#7a2420' }) }
 ];
 // what they do as he makes one of the wheel's: acts: one of these each, in turn; hear: what is heard of them; come: so many of them run to him, for so long; look: they look where he points, and not at him
