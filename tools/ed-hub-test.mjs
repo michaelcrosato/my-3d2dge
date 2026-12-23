@@ -309,6 +309,10 @@ async function controlled() {
   check('?hubtest=round&seed=7 offline builds seed 7\'s start', off === fp[0], `${off} against ${fp[0]}`);
   const seen = await until(() => pg.evaluate(() => { const { HUB, ED, game } = __ed, h = ED.hero; if (!h || ED.mode !== 'level' || !(HUB.now < -.5)) return null; const p = game.view.p(h.x, h.y, 0), z = game.zoom || 1; return [Math.round(p[0] - game.cam.x), Math.round(p[1] - game.cam.y), Math.round(game.screen.W), Math.round(game.screen.H), z]; }), 8000);
   check('through the 3-2-1 the camera is on the hero', !!seen && Math.abs(seen[0] - seen[2] / 2) < seen[2] / 6 && Math.abs(seen[1] - seen[3] / 2) < seen[3] / 4, JSON.stringify(seen));
+  // the way down is met by every racer three times and more: from the first step on the waystone to the first free step below it takes no step longer than it did before the leap (337 of 1/120 s; each theme's landing: tools/hands/descent.mjs)
+  await until(() => pg.evaluate(() => __ed.HUB.now > .3), 15000);
+  const way = await pg.evaluate(() => { const X = __ed, ED = X.ED, out = []; X.DEV.god = true; for (let k = 0; k < 3; k++) { const h = ED.hero, e = ED.L.exit, from = ED.depth; ED.foes.length = 0; e.open = true; h.act = null; Object.assign(h, { x: e.x, y: e.y, z: 0, vx: 0, vy: 0 }); let n = 0; while (n < 900 && !(ED.depth === from + 1 && ED.mode === 'level' && !ED.hero.act)) { X.game.advance(1 / 120); n++; } out.push([ED.depth, ED.L.theme.id, n]); } return out; });
+  check('in a race the leap, the fall and the landing take no step longer than the cheer and the drop they stand for', way.length === 3 && way.every((w, k) => w[0] === k + 2 && w[2] > 200 && w[2] <= 337), JSON.stringify(way));
   await pg.goto(`${BASE}${PAGE}`);
   const plain = await until(() => pg.evaluate(() => window.__ed && __ed.game.sceneName === 'title' && { tag: __ed.ED.seedTag, round: __ed.ED.round, hub: __ed.HUB.active, client: !!window.AIHub, active: window.AIHub && AIHub.active, same: __ed.recipe(1, 1).seed === __ed.RNG('emberdeep:1:1').int(1, 2e9) }), 30000);
   check('outside a session the depth\'s seed is as before (emberdeep:1:1), no round, the client there and inactive', !!plain && plain.tag === '' && !plain.round && !plain.hub && plain.client && !plain.active && plain.same, JSON.stringify(plain));
@@ -316,9 +320,9 @@ async function controlled() {
   await pg.addInitScript(() => { window.__played = []; window.addEventListener('52in1:playing', e => { const X = window.__ed, h = X.ED.hero; window.__played.push({ mode: X.ED.mode, act: h.act ? h.act.name : null, z: Math.round(h.z || 0), detail: e.detail === undefined }); }); });
   const plays = () => pg.evaluate(() => window.__played), at = async (url, ready) => { await pg.goto('about:blank'); await pg.goto(`${BASE}${PAGE}${url}`); return until(() => pg.evaluate(ready), 40000); };
   await at('', () => window.__ed && __ed.game.sceneName === 'title'); await sleep(1500); const onTitle = await plays();
-  await pg.evaluate(() => __ed.startGame(true)); await until(async () => (await plays()).length > 0, 15000); await sleep(600); const inTown = await plays();
-  await pg.evaluate(() => __ed.descend(1)); await until(() => pg.evaluate(() => __ed.ED.mode === 'level' && !__ed.ED.hero.act), 20000); await sleep(600); const below = await plays();
-  check('the start of play is told once, as the new hero has landed in town and is free to act: not on the title, nor again at depth 1', !onTitle.length && inTown.length === 1 && below.length === 1 && inTown[0].mode === 'town' && inTown[0].act === null && inTown[0].z === 0 && inTown[0].detail, JSON.stringify({ onTitle, inTown, below }));
+  await pg.evaluate(() => __ed.startGame(true)); await until(async () => (await plays()).length > 0, 15000); await sleep(600); const below = await plays();
+  await pg.evaluate(() => __ed.goTown()); await until(() => pg.evaluate(() => __ed.ED.mode === 'town' && !__ed.ED.hero.act), 20000); await sleep(600); const inTown = await plays();
+  check('the start of play is told once, as the new hero has landed in depth 1 and is free to act: not on the title, nor again in town', !onTitle.length && below.length === 1 && inTown.length === 1 && below[0].mode === 'level' && below[0].act === null && below[0].z === 0 && below[0].detail, JSON.stringify({ onTitle, below, inTown }));
   const none = [];
   for (const [url, ready] of [['?noui=1#scene/molten-throne', () => window.__ed && __ed.ED.staged && __ed.ED.staged.t > 2], ['?hubtest=round&seed=7', () => window.__ed && __ed.HUB.now > 1.5]]) { await at(url, ready); none.push((await plays()).length); }
   await at('#gallery', () => window.__ed && __ed.ED.mode === 'gallery'); await sleep(800); none.push((await plays()).length);

@@ -259,7 +259,7 @@ function MOV_capeFree(o, rs, dt, rig) {
     const fx = Math.cos(rig.facing), fy = Math.sin(rig.facing), seg = (rig.o.cape.seg || 2.4) * rig.o.size;
     for (const ch of [rig.capeL, rig.capeR]) for (let i = 1; i < ch.length; i++) { const n = ch[i], a = ch[0], s = i * seg; n.x = lerp(n.x, a.x - fx * .97 * s, k); n.y = lerp(n.y, a.y - fy * .97 * s, k); n.z = lerp(n.z, Math.max(a.z - .25 * s, rig.z + .5) + .5 * Math.sin(rig.t * 5 - i), k); }
   }
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim || rs.leapIn || rs.fallIn || rs.landIn) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },

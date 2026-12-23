@@ -47,12 +47,14 @@ async function button(p, label, touch = false) {
   if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
   await p.waitForTimeout(150);
 }
-/** CHARACTER on the title, the hero's button, PLAY AS: into town as that hero */
+/** CHARACTER on the title, the hero's button, PLAY AS: as a new hero straight down into depth 1 (58-way-down.js), and from there home; as a saved one into town */
 async function choose(p, C, touch = false) {
   const pick = p.getByRole('button', { name: C.name, exact: true }), play = p.getByRole('button', { name: 'PLAY AS ' + C.name.toUpperCase(), exact: true });
   for (let k = 0; k < 4 && !(await pick.isVisible()); k++) { await button(p, 'CHARACTER', touch); await pick.waitFor({ timeout: 8000 }).catch(() => {}); }   // (a click can fall between two slow frames of a busy machine: again)
   if (touch) { await pick.tap(); await play.tap(); } else { await pick.click(); await play.click(); }
-  await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
+  await p.waitForFunction(() => __ed.ED.mode === 'town' || (__ed.ED.mode === 'level' && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== 'dropin'), null, { timeout: WAIT });   // (on a phone he strikes at whoever is near by himself)
+  const [mode, depth, fresh] = await p.evaluate(() => [__ed.ED.mode, __ed.ED.depth, !!__ed.ED.hero.newcomer]);
+  if (mode === 'level') { if (depth !== 1 || !fresh) throw new Error(`a new hero began in depth ${depth}, newcomer ${fresh}`); await p.evaluate(() => __ed.goTown()); await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT }); }
   await settle(p, 1);
 }
 /** wait for s seconds of game time: a loaded machine draws fewer frames, each worth at most 50 ms of game, so a wait on

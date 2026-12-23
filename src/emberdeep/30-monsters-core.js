@@ -433,10 +433,12 @@ function foeTint(m) {
   return [t && t[0], t ? t[1] : 0, oc];
 }
 function drawFoe(m, r) {
-  const view = r.view, alpha = foeAlpha(m), s = m.scale || 1;
+  const thin = DWN_thinOf(m), alpha = thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view;   // (thin: drawn into a line of light as it blinks: 58-way-down.js)
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
+  if (thin > 0) DWN_line(r, m.x, m.y, m.z, thin, m.MON_bl ? m.MON_bl.color : EL(m.el).color, (m.head || 24) * s);
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
-  const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
+  let [fl, fm, oc] = foeTint(m); if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
+  const outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null;
