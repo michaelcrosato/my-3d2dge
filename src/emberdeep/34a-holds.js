@@ -121,8 +121,8 @@ function HLD_asks(p) {
 const HLD_used = p => { if (p.t - (p.useT || 0) >= HLD_K.again) p.used = true; p.useT = p.t; };
 /** the autopilot has him: it does by itself what a player would press for */
 const HLD_bot = h => !!h.bot && !h.bot.manual;
-/** has he thrown the stick to a side since the last time it counted: from rest, or over to the other side. (Where he pushed as he was taken is no throw) */
-function HLD_throws(p, m) { const on = Math.hypot(m[0], m[1]) > .5, a = on ? Math.atan2(m[1], m[0]) : null, was = p.stick; if (was === undefined) { p.stick = a; return false; } if (!on || (was !== null && Math.abs(E.angDiff(was, a)) <= 2)) return false; p.stick = a; return true; }
+/** has he thrown the stick to a side since the last time it counted: from rest (again and again the same way counts each time), or over to the other side. (Where he pushed as he was taken is no throw) */
+function HLD_throws(p, m) { const on = Math.hypot(m[0], m[1]) > .5, a = on ? Math.atan2(m[1], m[0]) : null, was = p.stick; if (was === undefined) { p.stick = a; return false; } if (!on) { p.stick = null; return false; } if (was !== null && Math.abs(E.angDiff(was, a)) <= 2) return false; p.stick = a; return true; }
 /** the words both of them say this step, and where he is */
 function HLD_told(p) {
   const { h, m, E0, act, its } = p, ride = p.kind === 'ride'; if (p.his && h.act === act) { const s = ride ? E0.riderState() : E0.heldState(); if (s) act.rig = s; act.z = h.z; act.face = h.facing; }
