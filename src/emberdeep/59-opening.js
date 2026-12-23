@@ -19,8 +19,8 @@
  *      - two kegs stand by the way into the last room, before the ring: to be picked up and thrown in
  *    DEPTH 2 (visit 470: 43 cells; the first rune circle lies across the way, four pillars stand round the waystone)
  *      - eight skeletons kneel in the circle, about its slot, till he is near (the act 'rite')
- *      - by the waystone a Brute stands where the depth's rare would, with the life the rare would have had, its court of husks on its knees about it, till he is in the room: it roars, throws one of them at him, and
- *        charges; there are four pillars and four walls to be met
+ *      - behind the waystone a Brute stands where the depth's rare would, with the life the rare would have had, its court of husks on its knees about it, till he is in the room: it roars, throws one of them at him, and
+ *        charges; there are four pillars and four walls to be met. The stone does not take a hero down while he fights there (OPN_fights)
  *    What else a depth has in it for hands and what would only stand in the way of these beats is left out there: OPN.without (rec.without, 17-hands.js).
  * 3. SIGNS, NOT WORDS. No tip is said on these two (94-tips.js tipHush: none is spent, so depth 3 says what he has not found out by then). What he needs is a key as a cap where he looks, the sign the kneeling foe, the tome
  *    and the skill bar have: over his own head his dodge, with a curled arrow, as a foe winds up at him, and over a low wall he runs at, until he has rolled; his flask's, with a flask, once he is low, until he has drunk;
@@ -52,10 +52,15 @@ def('rooms', 'first_vault', { rows: [
 
 /* ---------- laying them out ---------- */
 def('placers', 'opening', {
-  place(L0, R) { const d = L0.rec && L0.rec.stage; if (d === 1) OPN_first(L0, R); else if (d === 2) OPN_second(L0, R); },
+  place(L0, R) { const d = L0.rec && L0.rec.stage; if (!d) return; OPN_opens(L0); if (d === 1) OPN_first(L0, R); else OPN_second(L0, R); },
   start(L0) { if (L0.rec && L0.rec.stage) BUS.on('step', () => OPN_step(L0), 'level'); }
 });
 const OPN_at = (cx, cy) => [cx * T16, cy * T16];
+/** whoever holds the stick toward the waystone gets there: what the dressing has set down in the very middle of the way (a slab, a post: a thing it calls deco) is not there */
+function OPN_opens(L0) {
+  const F = new E.FlowField(L0.map), way = [], e = L0.exit; let x = L0.start.x, y = L0.start.y; F.update(e.x, e.y); for (let i = 0; i < 900 && Math.hypot(x - e.x, y - e.y) > 12; i++) { const d = F.dir(x, y, e.x, e.y); if (!d[0] && !d[1]) break; x += d[0] * 4; y += d[1] * 4; way.push([x, y]); }
+  for (let i = L0.things.length - 1; i >= 0; i--) { const t = L0.things[i]; if (t.kind === 'deco' && t.solid && way.some(p => Math.hypot(p[0] - t.x, p[1] - t.y) < t.r + 7)) { t.dead = true; L0.things.splice(i, 1); } }
+}
 /** the kegs of a level near (x, y), the nearest first */
 const OPN_kegs = (L0, x, y, r) => L0.things.filter(t => t.kind === 'keg' && !t.dead && Math.hypot(t.x - x, t.y - y) < r).sort((a, b) => d2(a.x, a.y, x, y) - d2(b.x, b.y, x, y));
 /** those kegs, moved to these places (in cells), one after another, as many as there are */
@@ -65,7 +70,7 @@ function OPN_first(L0) {
   // the first vault behind the far wall of the room of kegs, straight ahead of whoever comes in; the kegs lean on it, and the others are a trail to it from where its pack stands
   const q = RMS_cut(L0, 'first_vault', { cx: 40, cy: 10, side: 'N' }); if (q) OPN_stand(OPN_kegs(L0, ...OPN_at(40, 14), 90), [[40.35, 11.42], [41.05, 11.36], [41.7, 11.45], [40.75, 12.2], [40.1, 13.5], [40.75, 14.75], [39.7, 15.6], [40.9, 16.3]]); if (q) OPN_stand(OPN_kegs(L0, L0.start.x, L0.start.y, 1e9).reverse(), [[39.05, 17.35], [41.95, 17.3]]);   // (and one at either side of the way in, where its pack meets him: from rooms nobody goes to)
   // two more by the way into the waystone's room, and the ring before them
-  OPN_stand(OPN_kegs(L0, ...OPN_at(22.7, 11), 40), [[34.45, 13.42], [35.15, 13.38]]);
+  OPN_stand(OPN_kegs(L0, ...OPN_at(22.7, 11), 40), [[34.45, 15.66], [35.15, 15.62]]);
   for (const m of ED.foes) if (m.build === 'rig' && !m.elite && !m.boss) MON_guard(m, OPN_spares);
 }
 /** foe m's own word on a blow (10-combat.js): one of a hero's that would slay it puts it on its knees with a last spark of life, the first few times (S.left), until he knows what that is for */
@@ -96,10 +101,14 @@ function OPN_second(L0, R) {
   const w = L0.things.filter(t => t.kind === 'ward').sort((a, b) => d2(a.x, a.y, L0.start.x, L0.start.y) - d2(b.x, b.y, L0.start.x, L0.start.y)).find(t => Math.floor(t.x / T16) === 32 && Math.floor(t.y / T16) === 16);
   if (w) { OPN_gone(OPN_packs(w.x, w.y, 60)); const id = ++spawnPack.n; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, d = w.r * (i % 2 ? .66 : .74), m = OPN_foe('skeleton', w.x + Math.cos(a) * d, w.y + Math.sin(a) * d, id, a + Math.PI, { rng: R }); if (m) foeAct(m, { name: 'rite', near: 64 }); } }
   // the giant, where the depth's rare would stand and with the life it would have had, his court on its knees about him (those are what he throws)
-  OPN_gone(OPN_packs(L0.exit.x, L0.exit.y, 40)); OPN_gone(OPN_packs(...OPN_at(6.1, 13), 30)); const id = ++spawnPack.n, x = L0.exit.x - 20, y = L0.exit.y + 4, court = [];
+  OPN_gone(OPN_packs(L0.exit.x, L0.exit.y, 40)); OPN_gone(OPN_packs(...OPN_at(6.1, 13), 30)); const id = ++spawnPack.n, x = L0.exit.x - 44, y = L0.exit.y + 4, court = [];   // (behind the stone, seen from the door: who comes for him passes it)
   const B = OPN_foe('brute', x, y, id, 0, { rng: R, elite: 2, affixes: [], hpMul: REG.archetypes.skeleton.hp / REG.archetypes.brute.hp }); if (B) court.push(B);
   for (const [dx, dy] of [[-20, -24], [-28, 6], [-9, 30], [20, 31], [28, -20]]) { const m = OPN_foe('husk', x + dx, y + dy, id, Math.atan2(-dy, -dx), { rng: R }); if (m) court.push(m); } for (const m of court) foeAct(m, { name: 'rite', near: 128 });
 }
+/** is hero h, in one of the two, in the midst of a fight: at a blow or a skill, or with somebody in his hands, and a foe that knows of him near. The waystone does not take him out of that by accident (90-scenes.js): the
+ *  giant's fight is all about it. Whoever only stands there, or has run there, it takes as ever */
+function OPN_fights(h, L0) { const a = h.act; return !!(L0.rec && L0.rec.stage && a && (a.atk || a.skill || a.holds || a.pair) && ED.foes.some(m => m.alive && m.ai && m.ai.aware && Math.hypot(m.x - h.x, m.y - h.y) < 70)); }
+
 /* ---------- signs, not words ---------- */
 /** what hero h's hand could do for him now that he has not done here yet: 'dodge', 'potion', or null. It stands for OPN.sign seconds once it is wanted, long enough to be read */
 function OPN_wants(h) { const W = h.OPN_w; return W && ED.L && ED.L.rec && ED.L.rec.stage && !UI.modal && !h.dead && game.time < W.till ? W.what : null; }
