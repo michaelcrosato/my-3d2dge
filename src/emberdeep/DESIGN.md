@@ -392,7 +392,8 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 ### Hands: packs at rest
 
 One pack in four or five, from depth 1, is not waiting for him (`33a-at-rest.js`, its header the manual): round a fire, asleep on blankets about embers, at cards, slumped along a wall, in a heap, on their knees round candles, hung up under a wall's lip.
-They are packs that stood there, moved to a place of their own beside the way and given the act `rests`: as many foes, as strong. The first two depths have a fire for sure, near the first pack he meets. None of it with the moves off, in a race's round, in versus, a clip or a moment.
+They are packs that stood there, moved to a place of their own beside the way and given the act `rests`: as many foes, as strong. The first two depths have a fire for sure, near the first pack he meets.
+A pack that a cage hangs over (Hands: edges, rails and chains) has its fire right under that: a blow at the ring brings it down on all of them. None of it with the moves off, in a race's round, in versus, a clip or a moment.
 
 - **They hear and look instead of knowing:** a run within `restEar`, never a walk (keys tapped, a stick half pushed, or R, which has him creep); the one on watch sees `restEye` down the cone on the floor before it, who sits by the fire half as far.
   A pack has one mind (`P.lvl`, 0 to 1): at .3 it stirs, at 1 it is up. With nobody within 330 nothing of it is worked out.

@@ -35,6 +35,11 @@ for (const [d, v] of [[1, 3], [9, 3]]) { X.TUNE.restShare = 1; const view = X.ga
 { const told = []; for (const n of [0, 1, 2]) { X.TUNE.restShare = 0; const L = await visit(4, 1); X.TUNE.restShare = share; const was = L.rec.rest; L.rec.rest = n; X.REG.placers.rest.place(L, X.RNG('told')); told.push(said(L).length); if (was === undefined) delete L.rec.rest; } check(told.join() === '0,1,2', 'a level laid out by hand says how many (rec.rest)', told); }
 { X.TUNE.restShare = 1; const L = await visit(1, 1), n = said(L).length, m = packs(); X.TUNE.restShare = share; check(n > m * .5, `with all of them at rest ${n} of ${m} packs find a place`, [n, m]); }
 
+// ---------- a cage over their fire ----------
+{ let some = 0; for (const [d, v] of [[1, 1], [2, 1], [4, 1], [8, 2]]) { const L = await visit(d, v), h = ED.hero, P = L.RST && L.RST.packs.find(p => p.cage); if (!P) continue; some++; await G.until(() => !(h.act && h.act.name === 'dropin'), 900); h.hp = h.maxHp = 1e9; h.inv = 1e9; const C = P.cage, near = P.all.filter(m => dist(m, C) < 25), hp = near.map(m => m.hp); check(dist(P, C) < 1 && P.fire.st === 1 && near.length > 1, `depth ${d}: a cage hangs over their fire, ${near.length} sit under it`, [dist(P, C), near.length]);
+    G.hand(h); G.put(h, C.ring.x + 40, C.ring.y); const at = G.find((x, y) => X.botWalkable(L, x, y) && Math.abs(Math.hypot(x - P.x, y - P.y) - 120) < 14); if (at) G.put(h, ...at); await G.step(20); C.ring.onHit({ src: h, tags: ['melee'], ang: 0 }); await G.step(90); check(C.st > 1 && P.fire.st === 2 && near.every((m, i) => !m.alive || m.hp < hp[i]) && P.st === 2, `depth ${d}: a blow at its ring brings it down on all of them and on the fire, and whoever is left is up`, [C.st, P.fire.st, near.map((m, i) => [m.alive, m.hp, hp[i]]), P.st]); }
+  check(some > 0, 'there is such a camp among them', some); }
+
 // ---------- let be, they rest on ----------
 for (const d of [1, 3, 4, 7, 8, 9, 12, 13]) {
   const L = await visit(d, 2), Q = L.RST ? L.RST.packs : [], h = ED.hero; if (!Q.length) continue; await G.until(() => !(h.act && h.act.name === 'dropin'), 900); h.maxHp = h.hp = 1e9; h.inv = 99; for (const m of ED.foes) if (!m.RST) m.alive = false; const P = Q[0], at = G.find((x, y) => X.botWalkable(L, x, y) && Math.abs(Math.hypot(x - P.x, y - P.y) - 230) < 14) || [L.start.x, L.start.y];
