@@ -14119,7 +14119,7 @@ class Mover extends Body {
     if ((this.guarding || this._gdT !== undefined) && this._gdRig) extra = Object.assign(this._gdRig(), extra);   // (its guard, and a blow on it: section 19x)
     if ((this._amS || this._amUp > .02) && this._amRig) extra = Object.assign(this._amRig(), extra);   // (its aim: the draw, the way up or down, and the loosing: section 19a)
     if ((this.charging || this.blow || this._cgJ > 0) && this._skRig) extra = Object.assign(this._skRig(extra), extra);   // (its charge, and the blow it strikes: section 27)
-    if (this.seized || this.seizing || this.mounted || this.ridden) { extra = this._hdRig(extra); if (this.heldBy) return extra; }   // (held, holding, ridden, or up on another: section 31)
+    if (this.seized || this.seizing || this.mounted || this.ridden) { extra = this._hdRig(extra); if (this.heldBy && extra && extra.x !== undefined) return extra; }   // (held, holding, ridden, or up on another: section 31)
     if (this.action) return this.action.rigState(extra);
     if (this.doing) extra = Object.assign({}, ...this._doings.map(A => A._says(extra)), extra);   // (what it is doing, under its own motion: section 11c)
     if (this.swimming && this.swimUnder && this.underwater > 0 && this._uwRig) return this._uwRig(extra);   // (under the water: section 19i)
