@@ -438,7 +438,7 @@ function HNA_flies(t, dt) {
   t.x = x; t.y = y; t.z = z; f.lx = x; f.ly = y; if (!at && u < 1) return; if (at) [t.x, t.y] = at; const h = f.by; t.fl = null; t.z = 0;
   if (f.home) { HNA_home(t, t.fuel); return; }
   if (MOV_pit(L0, t.x, t.y)) { HNA_seen(h, () => HNA_sinks(t.x, t.y, h)); HNA_gone(t); return; } if (MOV_deep(L0, t.x, t.y)) { P.ring(t.x, t.y, 2, 14, '#8fd8ff', .4); sfxAt('hnd_body_water', t, { vol: .5, pitch: 1.5 }); HNA_out(t); return; }
-  if (f.hard) HNA_breaks(t, h); else { t.st = 0; sfxAt(t.what === 'lantern' ? 'clang' : 'hnd_body_wood', t, { vol: .25, pitch: 1.5 }); P.dust(t.x, t.y, 0, 3, { speed: 14 }); }
+  RST_noise(t.x, t.y, RST.clatter, 0); if (f.hard) HNA_breaks(t, h); else { t.st = 0; sfxAt(t.what === 'lantern' ? 'clang' : 'hnd_body_wood', t, { vol: .25, pitch: 1.5 }); P.dust(t.x, t.y, 0, 3, { speed: 14 }); }
 }
 /** it is gone: its place has another after a while */
 function HNA_gone(t) { HNA_free(t); t.st = 4; t.fuel = 0; t.fl = null; t.back = HNA_K(t).back; t.mapColor = null; }

@@ -13,6 +13,7 @@ const CONTROL_ACTIONS = [
 	["potion", TX("action.potion")],
 	["interact", TX("action.interact")],
 	["portal", TX("action.portal")],
+	["walk", TX("action.walk")],
 	["bag", TX("action.bag")],
 	["skills", TX("action.skills")],
 	["tree", TX("action.tree")],

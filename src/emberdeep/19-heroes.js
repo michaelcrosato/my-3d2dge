@@ -185,7 +185,7 @@ function PTY_flow(L0) {
 const PTY_RIGHT = {
   up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], menuUp: ['ArrowUp'], menuDown: ['ArrowDown'], menuLeft: ['ArrowLeft'], menuRight: ['ArrowRight'],
   s0: ['Period', 'Numpad1'], s1: ['Slash', 'Numpad2'], s2: ['Comma', 'Numpad3'], s3: ['KeyL', 'Numpad4'], s4: ['Semicolon', 'Numpad5'], s5: ['Quote', 'Numpad6'],
-  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'],
+  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'], walk: ['KeyN'],
   bag: ['KeyP', 'Numpad9'], skills: ['KeyO'], tree: ['KeyI'], map: ['KeyU', 'NumpadDecimal'], labels: ['KeyM'],
   start: ['Enter', 'NumpadEnter'], pause: ['Backspace'], confirm: ['Enter', 'NumpadEnter', 'Period'], cancel: ['Backspace', 'Slash'],
   alt: ['Delete', 'Comma'], pagePrev: ['BracketLeft'], pageNext: ['BracketRight'], panelPrev: [], panelNext: [], totals: ['KeyU'],
