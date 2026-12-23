@@ -93,5 +93,5 @@ function statusTint(u) {
   if (st.poison) return ['#8ae04a', (.11 + .03 * Math.sin(t * 4 + ph)) * k];
   if (st.curse) return ['#9a60e0', (.12 + .03 * Math.sin(t * 4 + ph)) * k];
   if (st.chill) return ['#9fdfff', (.07 + st.chill.n * .035) * k];
-  return null;
+  const wet = ailDrips(u); return wet > 0 ? ['#1c3c70', .38 * Math.min(1, wet / 2.4)] : null;   // (what comes out of the water is dark with it, and dries before one's eyes: lightning goes by it, 30-foe-ails.js)
 }

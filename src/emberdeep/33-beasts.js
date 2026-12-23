@@ -683,7 +683,7 @@ class BST_Serpent {
   }
   _tint(c, k) { const key = c + k, F = this._ft || (this._ft = {}); if (!F[key]) { F[key] = {}; for (const n in this.T) F[key][n] = n === 'dirt' ? this.T.dirt : E.tones(E.mix(this.C[n], c, Math.min(.55, k * 1.5))); } return F[key]; }   // the earth around it never flashes
   draw(r, m, alpha = 1, tint = null) {
-    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); };
+    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); }, iced = f => (m.st ? ailThrough(m, f) : f());
     // holes: a dark pit in churned earth, ringed with clods (the near clods cover the body where it enters the ground)
     for (const h of this.holes) {
       const a = clamp(1 - (h.age - 2) / 1.6, 0, 1); if (a <= 0 || !r.visible(h.x, h.y, 0, 60, 40, 60)) continue;
@@ -708,11 +708,11 @@ class BST_Serpent {
     for (let k = n - 1; k >= 0; k--) {
       const q = this.seg[k]; if (q.gone || q.z < -q.r * .62 || !r.visible(q.x, q.y, Math.max(0, q.z), 60, 60, 60)) continue;
       if (q.z > -q.r * .3 && q.z < 60) r.shadow(q.x, q.y, q.r * (1 - Math.min(.6, Math.max(0, q.z) * .01)), .35 * alpha);
-      r.queue(q.x, q.y, Math.max(0, q.z), g => run(g, () => k ? this._seg(g, r, k, T) : this._head(g, r, T)), { bias: (k ? -k : 1) * 1e-4, occluder: S > 1.5 });
+      r.queue(q.x, q.y, Math.max(0, q.z), g => run(g, () => iced(() => k ? this._seg(g, r, k, T) : this._head(g, r, T))), { bias: (k ? -k : 1) * 1e-4, occluder: S > 1.5 });
       if (o.magma && k && k % 2 === 0 && q.z > -q.r * .2) glow.push(k);
     }
     // glowing eyes and magma seams burn through the darkness
-    if (!this.dead || this.crumble < .5) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
+    if ((!this.dead || this.crumble < .5) && !(m.st && ailIce(m) === 1)) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
       if (this.eyes) for (const e of this.eyes) { px.glow(g, 1); if (e[2] > 1.4) r.glowDisc(g, e[0], e[1], e[2] * 2.2, this.C.eye, .25); px.disc(g, e[0], e[1], e[2], this.dead ? '#6a5a4a' : this.C.eye); if (e[2] > 1) px.dot(g, e[0] - .5, e[1] - .6, '#ffffff'); }
     }, { emissive: foeGlowSeen(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z)), bias: .02 });
     if (o.magma) for (const k of glow) { const q = this.seg[k]; if (k % 4 === 0) L.add(q.x, q.y, q.z + q.r, q.r * 4, .35, { color: this.C.glow }); }

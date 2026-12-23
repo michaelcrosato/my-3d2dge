@@ -8,11 +8,11 @@
  *                             no further it cowers. Its guard thrown open (openK): arms wide, its chest bare.
  *      dangerous as ever      whatever eats at it is worn over its walk and steps back for its blow, so that a wind-up is seen as on any other: burning it beats at itself in a mantle of fire; the venom bends it double, the
  *                             more the more there is; bleeding it holds its side, limps and leaves a trail; the chill has it hug itself, and the ice stands as high up it as there are stacks: at the shoulders the next one
- *                             freezes it; the curse sits on its neck and bows it; lightning throws it into an X as it strikes, jerks it once a second and crawls over it.
+ *                             freezes it; the curse sits on its neck and bows it; lightning throws it into an X as it strikes, jerks it once in every half second and crawls over it.
  *      what the place does    wet, it holds its arms off and shakes itself dry; in silk it wades and pulls; in steam it coughs (the dead grope); in a lantern's light, in the dark, it holds an arm before its eyes; and in the
  *                             second before the ground shakes every one of them stands braced (AIL.quake).
- *    A beast shows the same as far as it is cheap: a slime lies flat, a spider on its back with its legs going, whatever flies comes down (ailFalls). A boss is never out of it: it shows what burns, bleeds and crawls on it
- *    and its stars, and keeps its own body.
+ *    A beast shows the same as far as it is cheap: a slime lies flat, a spider on its back with its legs going, whatever flies comes down (ailFalls); burning it has a crown of fire and its face clear. A boss is never out of it: it shows
+ *    what burns, bleeds and crawls on it and its stars, and keeps its own body. Where on a body all that is, is AIL_frame's to say: by the joints of a person's, by what a beast's is drawn from (AIL_lump: a new kind of body has its line there).
  * 2. HOW IT IS MADE
  *      the row 'ails' of foeWears (rank 50, 30-foe-acts.js) says the words, by the kind of body: AIL_rig, AIL_blob, AIL_crawler, AIL_eye. The engine's own (its section 28) for most; two poses of ours for bleeding and the
  *      curse, two for the quake and the silk (E.Humanoid.pose: a sixth of the price). A new picture for a beast is its line there, or a row over this one.
@@ -24,14 +24,15 @@
  *      u.AIL           what a copy remembers of a body for its picture alone (AIL_bag). Nothing in play reads it but wet (3).
  *      What drifts off them (AIL_PUFF: embers, bubbles, sparks) has dice of its own, and takes the place of the statuses' own puffs.
  *      Less motion (game.reduceMotion): no jerks and no crawling lightning, one still thread of it; the flames and the stars go slowly.
- * 3. WET  whoever comes out of deep water is wet for AIL.wet seconds, out of the shallows for less, until it has shaken itself dry (ailWet(u): seconds left, of a foe or a hero). Lightning that strikes one that is wet always
- *    shocks it, and leaps from it to the next that is wet within AIL.reach, for TUNE.wetLeap of the blow, up to AIL.leaps of them (AIL_leap; in floodwater the water itself carries it: 47-mechanics-b.js). TUNE.wetLeap 0: neither; nor in versus.
+ * 3. WET  whoever comes out of deep water is wet for AIL.wet seconds, out of the shallows for less, until it has shaken itself dry (ailWet(u): seconds left, of a foe or a hero). It is seen on it from afar: dark with the water, the paler the
+ *    drier it is (statusTint, 05-elements.js). For lightning that strikes one that is wet always shocks it, and leaps from it to the next that is wet within AIL.reach, for TUNE.wetLeap of the blow, up to AIL.leaps of them (AIL_leap; in
+ *    floodwater the water itself carries it: 47-mechanics-b.js). TUNE.wetLeap 0: neither; nor in versus.
  * On the wire (98-net.js) a status goes with how much is left of a stun, a freeze and a fear; openK and dazeK with the kinds that have them; the rest every copy sees for itself.
  * Not with the moves off (?moves=off). Private names start with AIL_. No words.
  * ============================================================================= */
 const AIL = {
   crowd: 20, many: 0, now: 0,   // so many ailing at once are posed less often (AIL_thins); how many ailed a step ago; counted this step
-  jerk: .2, again: 1.3, twitch: 1.15,   // lightning: how long it has a body as it strikes, how soon it may again, and how often the body jerks after
+  jerk: .2, again: 1.3, twitch: .55,   // lightning: how long it has a body as it strikes, how soon it may again, and how often the body jerks after (s)
   wet: 6, damp: 2.5,   // seconds: out of deep water, out of the shallows
   reach: 56, leaps: 5,   // storm between the wet: how far it leaps, and to how many
   quake: 0,       // the second before the ground shakes: 0 to 1 through it
@@ -59,10 +60,10 @@ function AIL_reels(m) { const B = AIL_bag(m), t = m.stunT, gap = !(ED.t - B.rt <
 const ailDazed = m => Math.max(ailLeft(m, 'stun'), AIL_reels(m), m.dazeK || 0);
 /** how fast foe m gets anywhere, by the places it was in: one that runs into a corner does not */
 function AIL_goes(m) { const B = AIL_bag(m), d = ED.t - B.t; if (d > .4 || d < 0) B.v = 40; else if (d > 0) B.v = lerp(B.v, Math.hypot(m.x - B.x, m.y - B.y) / d, Math.min(1, d * 7)); if (d) { B.t = ED.t; B.x = m.x; B.y = m.y; } return B.v; }
-/** has lightning foe m's whole body this moment: as it strikes, and a jerk about once a second after (none for whoever asked for less motion) */
+/** has lightning foe m's whole body this moment: as it strikes, and a jerk once in every half second after, each foe at a pace of its own (none for whoever asked for less motion) */
 function AIL_struck(m) {
   const s = m.st.shock; if (!s) return false; const B = AIL_bag(m); if (s !== B.s) { B.s = s; if (!(ED.t - B.z < AIL.again)) B.z = ED.t; }
-  const t = ED.t - B.z; return t < AIL.jerk || (!game.reduceMotion && t > .6 && (t + (m.ph || 0) * .1) % AIL.twitch < .09);
+  const t = ED.t - B.z, q = (m.ph || 0) * 1.7 % 1, on = t - AIL.jerk - .2 - .1 * q; return t < AIL.jerk || (!game.reduceMotion && on > 0 && on % (AIL.twitch - .06 * q) < .09);
 }
 /** the ice on foe m: 1 all of it (it comes up it in a sixth of a second), less as far as a chill's stacks have it up its legs */
 function ailIce(m) { if (MOV.off || !m.alive || m.boss) return 0; const f = m.st.freeze; if (f) { ailLeft(m, 'freeze'); return f.k !== undefined ? 1 : clamp(.2 + (f.T - f.t) / .16, 0, 1); } return m.st.chill ? clamp(.08 + .17 * (m.st.chill.n || 1), 0, .94) * (1 - (m.act && m.act.thaws || 0)) : 0; }   // (thaws, 0 to 1: how far a fire has had it off him: 54c-braziers.js)
@@ -162,7 +163,7 @@ function AIL_statue(m, dt, vis) { const B = AIL_bag(m), k = ailLeft(m, 'freeze')
 function AIL_thaws(m, vis) { m.AIL.i = false; if (m.rig && !vis) m.rig.update(.2, { x: m.x, y: m.y, z: m.z, facing: m.facing }); if (vis) AIL_splinters(m, .35); }   // (one that nobody sees is out of it at once: it does not burst out of it as he comes by later)
 /** the ice flies off body u */
 function AIL_splinters(u, vol = .5) {
-  TRS_quiet(() => { const z = u.z || 0, h = (u.head || 24) * (u.scale || 1); for (let i = 0; i < 9; i++) { const a = i * 2.4 + Math.random(), v = 20 + Math.random() * 40; P.add({ kind: 'bit', x: u.x + Math.cos(a) * 3, y: u.y + Math.sin(a) * 3, z: z + Math.random() * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + Math.random() * 50, g: 380, max: .55, size: 1.3 + Math.random(), color: FAL_BLUE[1 + i % 3] }); } });
+  TRS_quiet(() => { const z = u.z || 0, h = (u.head || 24) * AIL_size(u); for (let i = 0; i < 9; i++) { const a = i * 2.4 + Math.random(), v = 20 + Math.random() * 40; P.add({ kind: 'bit', x: u.x + Math.cos(a) * 3, y: u.y + Math.sin(a) * 3, z: z + Math.random() * h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + Math.random() * 50, g: 380, max: .55, size: 1.3 + Math.random(), color: FAL_BLUE[1 + i % 3] }); } });
   sfxAt('hnd_ice_break', u, { vol, pitch: 1.2 });
 }
 /** foe m, stunned or in the ice, and off the floor: it comes down, whatever kept it up (its wings, a leap of its own), and is up again by itself after. Over the void it hangs low */
@@ -184,13 +185,26 @@ function ailPuffs(u, id, dt) { if (MOV.off || !AIL_PUFF[id]) return false; MOV.a
 
 /* ---------- what is drawn beside the body ----------
  * Points and sizes are the figure's own, as it is drawn (from straight above a person is drawn standing all the same): a frame of it, AIL_frame */
-/** unit m on the screen: at(j, h, [ahead, right, up]) -> [x, y]: joint j of a person's body and so far off it in its own frame, or h (0 to 1) of the height of any other; u: a pixel's worth of its size */
-const AIL_eighth = v => Math.max(1, Math.round(v * 8)) / 8;
+/** how many times its kind's own head and radius unit m's are, where they are asked for by those: a boss's are its own size already (35-bosses-core.js) */
+const AIL_size = m => (m.boss ? 1 : m.scale || 1), AIL_eighth = v => Math.max(1, Math.round(v * 8)) / 8;
+/** a body that is neither a person's nor a blob, as it stands there now: wide: how far it reaches to either side; at(h, j): the point h (0 to 1) of the way up it, in the world, and j (-1 its tail, 1 its face) of the way along it, for one that
+ *  is long. A spider's is its trunk and not its legs, an eye's its ball, a wisp's its light, a worm's as much of its neck as is out of the ground, up to its head: null while nothing of it is */
+function AIL_lump(m) {
+  const R = m.body && m.body.rig, z = m.z || 0, ball = (x, y, c, q) => ({ wide: q, at: h => [x, y, c + (2 * h - 1) * q] });
+  if (m.build === 'eye') return ball(R.x, R.y, R.z, R.o.R * R.o.size); if (m.build === 'wisp') return ball(m.x, m.y, z, 4);
+  if (m.build === 'crawler') { const S = R.o.size; return { wide: 5 * S, long: true, near: m.body.big ? 5 * S : 0, at(h, j) { const q = R.L(6 * j - 1.5, 0, 0); return [R.x + q[0], R.y + q[1], R.bz + S * (.6 + 3.2 * (2 * h - 1))]; } }; }
+  if (m.build === 'worm') { const N = R.seg, a = N.findIndex(q => q.z > 0 && !q.gone); if (a < 0) return null; let b = a; while (b + 1 < N.length && N[b + 1].z > 0) b++; return { wide: N[a].r, near: N[a].r, at(h) { const k = b - (b - a) * h, p = N[Math.floor(k)], q = N[Math.ceil(k)], w = k % 1; return [lerp(p.x, q.x, w), lerp(p.y, q.y, w), lerp(p.z, q.z, w) + p.r * .6 * h]; } }; }
+  const s = AIL_size(m); return { wide: (m.r || 5) * s, at: h => [m.x, m.y, z + (m.head || 14) * s * h] };
+}
+/** unit m on the screen: at(j, h, [ahead, right, up]) -> [x, y]: joint j of a person's body and so far off it in its own frame; of any other the point h (0 to 1) of the way up it, and j (-1 to 1) to its side, or along it; u: a pixel's
+ *  worth of its size; w: how wide one that is no person's is, in the world; o: where in the world it stands (far: its other end, for one that is long), near: how much nearer the eye than that its marks are drawn, and further off what is
+ *  behind it, for one whose parts are drawn each by itself. Null: nothing of it is to be seen */
 function AIL_frame(m, r) {
-  const [X, Y] = r.w(m.x, m.y, m.z || 0), s = m.scale || 1, rig = m.rig;
-  if (rig) { const v = rig.lastView || E.charView(r.view), u = AIL_eighth(v.scale * (rig.o && rig.o.size || 1) / 1.41); return { v, u, at(j, h, d) { const q = rig.J[j] || rig.J.shC || rig.J.head, w = rig.worldOffset(d ? E.V3.add(q, d) : q), p = v.p(w[0], w[1], w[2]); return [X + p[0], Y + p[1]]; } }; }
-  const v = E.charView(r.view), u = AIL_eighth(r.view.scale * s / 1.41); if (m.blob) { const f = MON_blobFrame(m.blob, X, Y, r.view); return { v, u, at: (j, h, d) => [f.cx, f.cy + f.ry * (1 - 2 * h) - (d ? d[2] * u * 1.2 : 0)] }; }
-  const H = (m.head || 14) * s; return { v, u, at: (j, h, d) => r.w(m.x, m.y, (m.z || 0) + H * h + (d ? d[2] * s : 0)) };
+  const [X, Y] = r.w(m.x, m.y, m.z || 0), o = [m.x, m.y, m.z || 0], rig = m.rig;
+  if (rig) { const v = rig.lastView || E.charView(r.view), u = AIL_eighth(v.scale * (rig.o && rig.o.size || 1) / 1.41); return { v, u, o, near: 0, at(j, h, d) { const q = rig.J[j] || rig.J.shC || rig.J.head, w = rig.worldOffset(d ? E.V3.add(q, d) : q), p = v.p(w[0], w[1], w[2]); return [X + p[0], Y + p[1]]; } }; }
+  const v = E.charView(r.view), sc = r.view.scale; if (m.blob) { const u = AIL_eighth(sc * (m.scale || 1) / 1.41), f = MON_blobFrame(m.blob, X, Y, r.view); return { v, u, o, near: 0, w: m.blob.o.R * m.blob.scale, at: (j, h, d) => [f.cx + (+j || 0) * f.rx, f.cy + f.ry * (1 - 2 * h) - (d ? d[2] * u * 1.2 : 0)] }; }
+  const Q = AIL_lump(m); if (!Q) return null; const k = m.boss ? clamp(Q.wide / 5, 1, 2.2) : m.scale || 1, ends = m.build === 'worm' ? [Q.at(0), Q.at(1)] : [o];
+  return { v, u: AIL_eighth(sc * k / 1.41), o: ends.reduce((p, q) => (r.view.order(...q) > r.view.order(...p) ? q : p)), far: ends.reduce((p, q) => (r.view.order(...q) < r.view.order(...p) ? q : p)), near: Q.near || 0, w: Q.wide, at(j, h, d) { const p = Q.at(h, +j || 0), q = r.w(p[0], p[1], p[2] + (d ? d[2] * k : 0)); return [q[0] + (Q.long ? 0 : (+j || 0) * Q.wide * sc), q[1]]; } };
 }
 /** a picture painted once and kept: id says all it depends on (it is w by h dots, its origin at ox, oy; paint(g, x, y) paints it about that point), put with its origin at (X, Y) of g. A crowd on fire is a dozen flames */
 const AIL_KEPT = new Map();
@@ -208,38 +222,44 @@ function AIL_tongue(g, x, y, h, w, lean, deep) { px.poly(g, [[x - w, y], [x - w 
 /** all that is drawn about foe m for what ails it, in three lots: behind its body, before it, and what shines */
 function AIL_seen(m, r) {
   const st = m.st, ice = !!st.freeze, d = ice || (m.act && m.team === 'foe') ? 0 : ailDazed(m), z = m.z || 0, B = m.AIL, silk = (B && ED.t - B.silk < .1) || (st.slow && m.team === 'hero' && !PTY.vs), wet = ailDrips(m) > 0 && !ice; if (!(d > 0 || ice || st.burn || st.shock || st.bleed || st.curse || silk || wet)) return;
-  const hot = d > 0 || st.burn || st.shock, F = AIL_frame(m, r), lit = hot && !AIL_far(m) && foeGlowSeen(m.x, m.y, z + 16), back = [], fore = [], glow = [];
+  const hot = d > 0 || st.burn || st.shock, F = AIL_frame(m, r), lit = hot && !AIL_far(m) && foeGlowSeen(m.x, m.y, z + 16), back = [], fore = [], glow = []; if (!F) return;
   if (ice && !m.boss) AIL_crust(m, r, F, back, fore); if (st.burn) AIL_fire(m, F, back, glow); if (st.shock && !ice) AIL_arcs(m, F, glow); if (st.bleed && !ice) AIL_wound(m, F, fore); if (st.curse && !m.boss) AIL_shade(m, F, back, fore); if (silk) AIL_strands(m, r, F, fore); if (wet) AIL_drips(m, F, fore); if (d > 0) AIL_stars(m, F, d, glow);
-  const all = (L0, o) => { if (L0.length) r.queue(m.x, m.y, z, g => { if (o.emissive) px.glow(g, 1); for (const f of L0) f(g); }, o); };
-  all(back, { bias: -.03, emissive: st.burn ? lit : false }); all(fore, { bias: .03 }); all(glow, { bias: d > 0 ? .5 : .034, emissive: lit });
+  const all = (L0, q, o) => { if (L0.length) r.queue(q[0], q[1], q[2], g => { if (o.emissive) px.glow(g, 1); for (const f of L0) f(g); }, o); };
+  all(back, F.far || F.o, { bias: -.03 - F.near, emissive: st.burn ? lit : false }); all(fore, F.o, { bias: .03 + F.near }); all(glow, F.o, { bias: (d > 0 ? .5 : .034) + F.near, emissive: lit });
 }
-/** a mantle of fire behind its shoulders, so that the body stays to be read before it, and a small tongue on each of them: eight pictures of each, one after the other, for each way it runs */
+/** where small tongues of fire stand on a burning body: on a joint, or so far to its side (or along it) and up it, as AIL_frame has it, and how tall: on a blob and a beast at its two sides, clear of its face; on a boss, which has no
+ *  mantle (its own body is the show), more of them, and along a worm's neck */
+const AIL_FLAMES = { rig: [['shL', 0, 6], ['shR', 0, 5]], blob: [[-.94, .36, 6], [.94, .36, 5]], other: [[-.8, .4, 6], [.8, .4, 5]], boss: [[-1.1, .9, 7], [-.62, 1, 9], [-.1, .75, 7], [.55, .8, 6]], worm: [[-.85, .74, 6], [.85, .54, 7], [-.85, .3, 6], [.85, .1, 5]] };
+/** a mantle of fire behind its shoulders, or on the crown of a body that has none, so that the body stays to be read before it; and AIL_FLAMES: eight pictures of each, one after the other, for each way it runs */
 function AIL_fire(m, F, back, glow) {
-  const rig = !!m.rig, u = F.u, W = rig ? 3.6 : Math.round((m.r || 5) * .75), C = F.at('shC', .5), way = 2 * Math.round(clamp(-F.v.p(m.vx || 0, m.vy || 0, 0)[0] * .0175, -1, 1)), n0 = Math.floor(((game.reduceMotion ? .35 : 1.35) * ED.t + (m.ph || 0) / TAU) * 8), n = (n0 % 8 + 8) % 8, T = i => n / 8 * TAU + i * 1.9;
+  const S = AIL_FLAMES, rig = !!m.rig, u = F.u, W = rig ? 3.6 : Math.max(2, Math.round(F.w * F.v.scale / u * .72)), C = rig ? F.at('shC') : F.at(0, m.blob ? .86 : m.build === 'worm' ? .55 : .74), way = 2 * Math.round(clamp(-F.v.p(m.vx || 0, m.vy || 0, 0)[0] * .0175, -1, 1)), n0 = Math.floor(((game.reduceMotion ? .35 : 1.35) * ED.t + (m.ph || 0) / TAU) * 8), n = (n0 % 8 + 8) % 8, T = i => n / 8 * TAU + i * 1.9;
   const tall = i => 15 + 2.6 * Math.sin(T(i)) + 1.4 * Math.sin(2 * T(i) + i);
-  const far = AIL_far(m); if (!m.boss) back.push(g => AIL_print(g, 'fire' /* not words */ + (rig ? 'p' : W) + '|' + u + '|' + n + '|' + way, (2 * W + 16) * u + 4, 38 * u + 4, (W + 8) * u + 2, 32 * u + 2, C[0], C[1], (q, x, y) => { for (const [i, dx, k] of rig ? [[0, -1, 1], [1, 1, 1.1], [2, 0, 1.5]] : [[0, -1, .8], [1, 1, .86], [2, 0, 1.1]]) AIL_tongue(q, x + dx * W * u, y + 5 * u, tall(i) * k * u, 3.9 * u, (2 * way + Math.sin(T(i)) * 2) * u, true); }));
-  if (!far) glow.push(g => { for (const [i, q, h] of rig ? [[3, F.at('shL'), 6], [4, F.at('shR'), 5]] : [[3, C, 7]]) AIL_print(g, 'tongue' /* not words */ + h + '|' + u + '|' + n + '|' + way + '|' + i, 11 * u + 4, 14 * u + 4, 5.5 * u + 2, 11 * u + 2, q[0], q[1], (c, x, y) => AIL_tongue(c, x, y + 2 * u, (h + 1.4 * Math.sin(T(i))) * u, 1.9 * u, (way + Math.sin(T(i))) * u)); });
+  if (!m.boss) back.push(g => AIL_print(g, 'fire' /* not words */ + (rig ? 'p' : W) + '|' + u + '|' + n + '|' + way, (2 * W + 16) * u + 4, 38 * u + 4, (W + 8) * u + 2, 32 * u + 2, C[0], C[1], (q, x, y) => { for (const [i, dx, k] of rig ? [[0, -1, 1], [1, 1, 1.1], [2, 0, 1.5]] : [[0, -1, .8], [1, 1, .86], [2, 0, 1.1]]) AIL_tongue(q, x + dx * W * u, y + 5 * u, tall(i) * k * u, 3.9 * u, (2 * way + Math.sin(T(i)) * 2) * u, true); }));
+  if (!AIL_far(m)) glow.push(g => (rig ? S.rig : m.blob ? S.blob : m.build === 'worm' ? S.worm : m.boss ? S.boss : S.other).forEach(([j, k, h], i) => { i += 3; const q = F.at(j, k); AIL_print(g, 'tongue' /* not words */ + h + '|' + u + '|' + n + '|' + way + '|' + i, 11 * u + 4, 14 * u + 4, 5.5 * u + 2, 11 * u + 2, q[0], q[1], (c, x, y) => AIL_tongue(c, x, y + 2 * u, (h + 1.4 * Math.sin(T(i))) * u, 1.9 * u, (way + Math.sin(T(i))) * u)); }));
 }
 /** lightning crawls over it, from one joint to another, never off and on again; it stays one still thread for whoever asked for less motion */
 const AIL_WIRES = ['head', 'handL', 'handR', 'kneeL', 'kneeR', 'shC', 'hipC'];
 function AIL_arcs(m, F, glow) {
-  const calm = game.reduceMotion, k = calm ? 0 : Math.floor(ED.t * 9 + (m.ph || 0) * 3), n = calm ? Math.floor((m.ph || 0) * 9) : k, h = i => E.hash2(i, n), u = F.u, wd = m.rig ? 0 : (m.r || 5) * u;
-  const a = m.rig ? F.at(AIL_WIRES[n * 5 % 7]) : F.at('', .2 + .6 * h(1)), b = m.rig ? F.at(AIL_WIRES[(n * 5 + 3) % 7]) : F.at('', .1 + .8 * h(2));
-  glow.push(g => { let x = a[0] - wd, y = a[1]; for (let i = 1; i <= 4; i++) { const e = i === 4, X = lerp(a[0] - wd, b[0] + wd, i / 4) + (e ? 0 : (h(i * 13) - .5) * 6 * u), Y = lerp(a[1], b[1], i / 4) + (e ? 0 : (h(i * 7 + 1) - .5) * 6 * u); px.line(g, x, y, X, Y, '#ffe45a', Math.max(1, Math.round(1.4 * u))); px.line(g, x, y, X, Y, '#ffffff'); x = X; y = Y; } });
+  const calm = game.reduceMotion, k = calm ? 0 : Math.floor(ED.t * 9 + (m.ph || 0) * 3), n = calm ? Math.floor((m.ph || 0) * 9) : k, h = i => E.hash2(i, n), u = F.u;
+  const a = m.rig ? F.at(AIL_WIRES[n * 5 % 7]) : F.at(-.95, .2 + .6 * h(1)), b = m.rig ? F.at(AIL_WIRES[(n * 5 + 3) % 7]) : F.at(.95, .1 + .8 * h(2));
+  glow.push(g => { let x = a[0], y = a[1]; for (let i = 1; i <= 4; i++) { const e = i === 4, X = lerp(a[0], b[0], i / 4) + (e ? 0 : (h(i * 13) - .5) * 6 * u), Y = lerp(a[1], b[1], i / 4) + (e ? 0 : (h(i * 7 + 1) - .5) * 6 * u); px.line(g, x, y, X, Y, '#ffe45a', Math.max(1, Math.round(1.4 * u))); px.line(g, x, y, X, Y, '#ffffff'); x = X; y = Y; } });
 }
 /** the wound under its hand, and what runs out of it */
 function AIL_wound(m, F, fore) {
-  if (m.rig && m.rig.o.skeleton) return; const [x, y] = m.rig ? F.at('handL') : F.at('', .45), c = m.blob || m.character ? AIL_blood(m) : '#c01a2c', hi = m.blob ? m.blob.C.lt : m.character ? E.shade(c, .4) : '#ff5a5a', k = clamp(Math.round(F.u), 1, 2), f = (ED.t * 1.3 + (m.ph || 0)) % 1;
+  if (m.rig && m.rig.o.skeleton) return; const [x, y] = m.rig ? F.at('handL') : F.at(0, .45), c = m.blob || m.character ? AIL_blood(m) : '#c01a2c', hi = m.blob ? m.blob.C.lt : m.character ? E.shade(c, .4) : '#ff5a5a', k = clamp(Math.round(F.u), 1, 2), f = (ED.t * 1.3 + (m.ph || 0)) % 1;
   fore.push(g => { px.rect(g, x - 2 * k, y - k, 5 * k, 3 * k, c); px.rect(g, x - k, y - 2 * k, 3 * k, k, c); px.rect(g, x - k, y + 2 * k, k, 4 * k, c); px.rect(g, x + k, y + 2 * k, k, 2 * k, c); px.rect(g, x - k, y - k, 2 * k, k, hi); if (f < .7) px.rect(g, x - k, y + (6 + 9 * f * f) * k, k, 2 * k, c); });
 }
-/** water runs off it, in drops from its hands, its chin and its coat: the fewer the drier it is */
+/** water runs off it, in drops from its hands, its chin and its coat, the fewer the drier it is, and it shines where the light falls on it: on its crown and its shoulders */
 function AIL_drips(m, F, fore) {
-  const n = Math.ceil(clamp(m.AIL.wet / AIL.wet, 0, 1) * 5), k = Math.max(1, Math.round(F.u * .8)), wd = m.rig ? 0 : (m.r || 5) * F.u * .8;
-  fore.push(g => { for (let i = 0; i < n; i++) { const T = ED.t * 1.5 + (m.ph || 0) + i * .37, f = T % 1, q = m.rig ? F.at(['handL', 'handR', 'hipL', 'head', 'hipR'][i]) : F.at('', .35), x = q[0] + (m.rig ? 0 : (i - 2) / 2 * wd), y = q[1] + (1 + (m.rig ? 13 : 5) * f * f) * F.u; px.rect(g, x, y, k, (f > .35 ? 2 : 1) * k, f > .35 ? '#8cc8f4' : '#d8f0ff'); } });
+  const w = clamp(m.AIL.wet / AIL.wet, 0, 1), n = Math.ceil(w * 5), k = Math.max(1, Math.round(F.u * .8)), top = m.rig ? ['head', 'shL', 'shR'].map((j, i) => F.at(j, 0, [0, i ? 0 : -.6, i ? .9 : 1.8])) : [F.at(-.3, .82), F.at(.1, .92)];
+  fore.push(g => {
+    if (w > .2) for (const [x, y] of top) px.rect(g, x - k, y, 2 * k, k, '#bfe4fa');
+    for (let i = 0; i < n; i++) { const T = ED.t * 1.5 + (m.ph || 0) + i * .37, f = T % 1, q = m.rig ? F.at(['handL', 'handR', 'hipL', 'head', 'hipR'][i]) : F.at((i - 2) * .4, .35); px.rect(g, q[0], q[1] + (1 + (m.rig ? 13 : 5) * f * f) * F.u, k, (f > .35 ? 3 : 1) * k, f > .35 ? '#9cd4fa' : '#e4f5ff'); }
+  });
 }
 /** the curse: a shade that sits on its neck, its claws over its shoulders, two pale eyes */
 function AIL_shade(m, F, back, fore) {
-  const f = m.facing || 0, t = ED.t, p = m.ph || 0, k = F.u, wv = Math.round(Math.sin(t * 3 + p)), up = .6 * Math.sin(t * 2.2 + p), [X, Y] = m.rig ? F.at('shC', 0, [-2.6, 0, (m.character === 'dan' ? 9 : 3.2) + up]) : F.at('', .95, [0, 0, 2 + up]);
+  const f = m.facing || 0, t = ED.t, p = m.ph || 0, k = F.u, wv = Math.round(Math.sin(t * 3 + p)), up = .6 * Math.sin(t * 2.2 + p), [X, Y] = m.rig ? F.at('shC', 0, [-2.6, 0, (m.character === 'dan' ? 9 : 3.2) + up]) : F.at(0, .95, [0, 0, 2 + up]);
   (Math.cos(f) * F.v.fx + Math.sin(f) * F.v.fy < .2 || !m.rig ? fore : back).push(g => AIL_print(g, 'shade' /* not words */ + k + '|' + wv, 11 * k + 4, 15 * k + 4, 5.5 * k + 2, 7 * k + 2, X, Y, (q, x, y) => {
     px.poly(q, [[x - 4 * k, y + k], [x - 3 * k, y - 4 * k], [x, y - 6 * k], [x + 3 * k, y - 4 * k], [x + 4 * k, y + k], [x + 2.4 * k, y + 5 * k + wv], [x, y + 2.6 * k], [x - 2.4 * k, y + 5 * k - wv]], '#1c0c30'); px.ell(q, x, y - 1.6 * k, 3 * k, 3.4 * k, '#4a2a78');
     for (const d of [-1, 1]) { px.line(q, x + d * 2.6 * k, y + k, x + d * 3.6 * k, y + 5.4 * k, '#4a2a78', Math.max(1, Math.round(1.2 * k))); px.dot(q, x + d * 3.6 * k, y + 6 * k, '#b48cf0'); }
@@ -248,7 +268,7 @@ function AIL_shade(m, F, back, fore) {
 }
 /** stars round the head of one that reels, three of them, and they go out one by one: so long yet until it has its senses */
 function AIL_stars(m, F, d, glow) {
-  const n = Math.ceil(d * 3), C = m.rig ? F.at('head', 0, [0, 0, 6]) : F.at('', 1, [0, 0, 2]), R = Math.max(5, (m.r || 5) * .95) * (m.rig ? 1 : m.scale || 1), q = Math.max(1, Math.round(F.u)), a0 = (game.reduceMotion ? 1.6 : 4) * ED.t + (m.ph || 0);
+  const n = Math.ceil(d * 3), C = m.rig ? F.at('head', 0, [0, 0, 6]) : F.at(0, 1, [0, 0, 2]), R = Math.max(5, (m.rig ? m.r || 5 : F.w) * .95), q = Math.max(1, Math.round(F.u)), a0 = (game.reduceMotion ? 1.6 : 4) * ED.t + (m.ph || 0);
   glow.push(g => { for (let i = 0; i < n; i++) { const a = a0 + i * TAU / 3, p = F.v.p(Math.cos(a) * R, Math.sin(a) * R, 0), far = Math.cos(a) * F.v.fx + Math.sin(a) * F.v.fy < -.2; AIL_print(g, 'star' /* not words */ + q + (far ? 'f' : ''), 5 * q, 5 * q, 2 * q, 2 * q, C[0] + p[0], C[1] + p[1], (c, x, y) => { const w = far ? 1 : 2, o = far ? '#c89a30' : '#ffe070'; px.rect(c, x - w * q, y, (2 * w + 1) * q, q, o); px.rect(c, x, y - w * q, q, (2 * w + 1) * q, o); if (!far) { px.rect(c, x - q, y - q, 3 * q, 3 * q, o); px.rect(c, x, y, q, q, '#ffffff'); } }); } });
 }
 /** the ice it stands in: a slab about its feet with shards of it, and the cracks that run up it as it is about to be free */
@@ -264,7 +284,7 @@ function AIL_crust(m, r, F, back, fore) {
 }
 /** threads of silk from its shins and a hand to the floor about it: they stay where they are stuck until it is past them */
 function AIL_strands(m, r, F, fore) {
-  const G = 9, cx = Math.floor(m.x / G), cy = Math.floor(m.y / G), J = m.rig ? ['kneeL', 'kneeR', 'footL', 'footR', 'handL'] : null; fore.push(g => { for (let i = 0; i < 5; i++) { const a = !J ? F.at('', .3) : m.rig.J[J[i]] ? F.at(J[i]) : F.at('hipC', 0, [0, i % 2 ? 2.4 : -2.4, i < 2 ? -5 : -9]), q = r.w((cx + E.hash2(cx + i, cy) * 2.6 - .8) * G, (cy + E.hash2(cx, cy + i * 3) * 2.6 - .8) * G, 0), mx = (a[0] + q[0]) / 2, my = (a[1] + q[1]) / 2 + 2 * F.u; px.line(g, a[0], a[1], mx, my, '#cfcbe0'); px.line(g, mx, my, q[0], q[1], '#f4f2fc'); } });
+  const G = 9, cx = Math.floor(m.x / G), cy = Math.floor(m.y / G), J = m.rig ? ['kneeL', 'kneeR', 'footL', 'footR', 'handL'] : null; fore.push(g => { for (let i = 0; i < 5; i++) { const a = !J ? F.at(0, .3) : m.rig.J[J[i]] ? F.at(J[i]) : F.at('hipC', 0, [0, i % 2 ? 2.4 : -2.4, i < 2 ? -5 : -9]), q = r.w((cx + E.hash2(cx + i, cy) * 2.6 - .8) * G, (cy + E.hash2(cx, cy + i * 3) * 2.6 - .8) * G, 0), mx = (a[0] + q[0]) / 2, my = (a[1] + q[1]) / 2 + 2 * F.u; px.line(g, a[0], a[1], mx, my, '#cfcbe0'); px.line(g, mx, my, q[0], q[1], '#f4f2fc'); } });
 }
 /** a mark on the floor where one that bleeds or drips went by: how long it lasts (s), its colour */
 function AIL_trail(m, s, c, step) {
@@ -316,4 +336,4 @@ function AIL_arcFx(x0, y0, x1, y1) {
   sfxAt('zap', { x: x1, y: y1 }, { vol: .4 }); const sd = Math.round(x0 * 3 + y1); FX.visual(.22, (r, u) => { if (!r.visible(x1, y1, 0, 60, 60, 60) || u > .85) return; r.queue(x1, y1, 30, g => { const [a, b] = r.w(x0, y0, 14), [c, d] = r.w(x1, y1, 14); px.glow(g, 1); zig(g, a, b, c, d, '#ffe45a', 2, game.reduceMotion ? 0 : 5, sd); zig(g, a, b, c, d, '#ffffff', 1, game.reduceMotion ? 0 : 5, sd); }, { emissive: true, bias: 1 }); });
 }
 netFile({ makers: { AIL_arcFx: [() => AIL_arcFx, f => { AIL_arcFx = f; }] } });
-window.__edAil = { AIL, ailLeft, ailDazed, ailIce, ailWet, ailFalls, foeOpens, bag: AIL_bag, fear: (m, t, h) => SKS_fear(m, t, h), roar: m => heroRoared(m) };   // (the tests' and the films' hand in it)
+window.__edAil = { AIL, ailLeft, ailDazed, ailIce, ailWet, ailFalls, foeOpens, bag: AIL_bag, frame: AIL_frame, fear: (m, t, h) => SKS_fear(m, t, h), roar: m => heroRoared(m) };   // (the tests' and the films' hand in it)

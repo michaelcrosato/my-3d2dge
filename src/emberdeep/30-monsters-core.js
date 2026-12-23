@@ -451,7 +451,7 @@ function drawFoe(m, r) {
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
   if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (sunk) foeRubbed(g, ox, oy, view, m); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
-  else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
+  else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => drawWisp(g, ox, oy, m, r)), { rim: false, alpha, emissive: ailIce(m) < 1 ? 1 : false, outline });   // (its light is out while it is in the ice)
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
@@ -483,7 +483,7 @@ function telegraphArc(r, m, u, reach, half = .8) {
 }
 function drawWisp(g, ox, oy, m, r) {
   const a = m.ai, e = EL(m.el === 'phys' ? 'void' : m.el), k = !m.alive ? 1 + m.deadT / POP_T * 1.8 : a.charge > 0 ? 1 + (1 - a.charge / .6) * .8 : 1, zm = r.view.zoom || 1;
-  r.glowDisc(g, ox, oy, 7 * k * zm, e.dark, .55);
+  if (ailIce(m) < 1) r.glowDisc(g, ox, oy, 7 * k * zm, e.dark, .55);
   px.disc(g, ox, oy, 3.2 * k * zm, m.flash > 0 ? '#ffffff' : e.color); px.disc(g, ox - .5, oy - .5, 1.8 * k * zm, e.light);
   for (let i = 0; i < 3; i++) { const an = (a.t || 0) * 4 + i * TAU / 3; px.dot(g, ox + Math.cos(an) * 6 * k * zm, oy + Math.sin(an) * 3 * k * zm, e.light); }
 }
