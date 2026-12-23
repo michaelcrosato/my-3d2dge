@@ -458,8 +458,12 @@ Built in: coyote time, jump buffering, a jump as high as the button is held, slo
 | `riseRunning: true` | as the Mover's: out of a slide, a climb up, a get-up | | 19r |
 | `breakfall: true` | as the Mover's: a jump or dash press as a knockdown lands is a roll back onto its feet | `breakfell`, `breakfallTime` | 16h |
 | `hitSides: true` | as the Mover's: a hit by its weight, and no turn to the blow | | 16i |
+| `crouchSlide`, `shove`, `guard`, `climbAny`, `glide`, `rails`, `forces`, `hotGround`, `stumble`, `landBySpeed`, `falls`, `ledge: { lower: true }` | the Mover's, by the same names: down at a run is the slide; `shove` moves a box of `solids` that says `pushable: true` (`pull` held drags it); `rails: [{ x, z, x2, z2, slide: true }]` is a line; `level.wind`; a tile type with `hot: true` | as the Mover's: `hipSliding`, `shoving`, `guarding`, `gliding`, `onRail`, `lying` | 37 |
 
 Calls on every Platformer: `knock(from, o)`, `stomp(thing)`, `twirl()` and `twirlHit(thing)`, `ail(name, o)` as the Mover's (16d, 16e, 16f, 28); `swingFrom(x, z)` swings it from a point (16c).
+And the Mover's hands and legs, from the side (37), a `dir` the stick's x: `play(name)`, `dodge(dir)`, `quickstep(dir)`, `operate(thing)`, `reach(at)`, `rap(door)`, `sit(seat)`, `stand()`, `kneelAt(thing)`,
+`workAt(thing)`, `leanOn(thing)`, `faceTo(thing)`, `startle(from)`, `sheathe()`; `play('goIn')` walks in at a door behind it.
+A level takes things as a map does (37), y their depth and 0 the play plane: `level.fixture('door', x, -8, z, { facing: Math.PI })`, `level.solid('chair', x, -9, z)`.
 
 ## Fighting (11, 18)
 ```

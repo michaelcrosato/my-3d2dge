@@ -107,6 +107,11 @@ export function STATES(E) {
     ['on a sledge', () => ({ sledge: true, sledgeLean: .7, vx: 140, gait: true }), 'sledge'], ['onto a sledge', i => ({ sledge: true, sledgeOn: (i % 50 + 1) / 51, vx: 80, gait: true }), 'sledge'], ['on a board of its own', () => ({ board: true, deck: 'board', boardLean: -.5, vx: 90, gait: true }), 'sledge'],
     ['on a board, downhill', () => ({ board: true, deck: 'board', grade: -.5, camber: .2, vx: 140, gait: true }), 'sledge'], ['on a sledge, downhill', () => ({ sledge: true, grade: -.5, camber: -.15, vx: 140, gait: true, frame: true }), 'sledge'], ['on skates, across a hill', () => ({ skate: true, skatePush: 0, camber: .3, vx: 90 }), 'skate'], ['a push on a board cut short', i => ({ board: true, deck: 'board', vx: 60, boardPush: i % 40 < 18 ? (i % 40 + 1) / 36 : 0, gait: true }), 'sledge'], ['the blades alone', () => ({ blades: true, vx: 22, gait: true }), 'skate'],
     ['on the belly', () => ({ prone: true, crawl: true, gait: true }), 'prone'], ['on the belly, crawling', () => ({ prone: true, crawl: true, vx: 16, gait: true, frame: true }), 'prone'], ['on a wall, hurt', () => ({ wallRun: 1, air: true, z: 12, vx: 120, hurt: true, hitFrom: 1, hitK: .6, gait: true }), 'wallRun'],
+    // from the side (section 37): the point of a blade kept over the floor in what would have it go in, on the level and on a floor told, in a blow, and in the air, where there is none; a parry, turned to be seen; a slide leant right back under a gap
+    ...[
+      at('tipUp, a knee', { tipUp: true, pose: 'kneel' }), at('tipUp, crouched', { tipUp: true, pose: 'crouch' }), ['tipUp, a roll', i => ({ tipUp: true, flip: (i % 40) / 40, crouch: true })], at('tipUp, a floor told', { tipUp: true, crouch: true, ground, gait: true }), at('tipUp, slash', { tipUp: true, crouch: true, attack: E.move('slash', .8, 'recover') }), at('tipUp, falling', { tipUp: true, air: true, z: 20, vz: -160 }), at('tipUp, a parry', { tipUp: true, pose: 'block', parry: .4 }), at('tipUp, a parry by hand, the other way', { tipUp: true, facing: Math.PI, parry: .4, parryBy: 'hands' }),
+      at('slideOn hip, low', { slideOn: 'hip', hipSlide: true, slideLow: 1, sprint: true, vx: 90, gait: true }), at('slideOn hip, half low', { slideOn: 'hip', hipSlide: true, slideLow: .5, sprint: true, vx: 90 })
+    ].map(r => [...r, 'goIn']),
   ]);
 }
 
