@@ -8215,7 +8215,7 @@ E.handOver = (giver, taker, o = {}) => {
  *                stops, and the water goes on): from rig.heldAt('mouth'), the way he faces and a little up
  *      hero.play('douse', { on: { flies: A => splash(rig.heldAt('mouth'), hero.facing) } });
  *    IN ITS HANDS  E.Humanoid.things: what a figure draws in a hand, among its own parts by their depth, in every view:
- *      lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem
+ *      lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem; and rope, to lead somebody on (section 36)
  *      Who says it: the state (heldR: 'torch', heldL: 'lantern'), the table that needs it (its thing), a play ({ thing: 'gem' }: the state's actThing), a thing a Mover carries (its held:
  *      section 19j). A play's or a table's own has its hand, or both, for as long as it shows, and what the state has in that hand is back in it after.
  *      With one in the right hand, or in both, a weapon is at the hip. It is held as the arm has it, with the arm up by carryHigh (section 19j) too: a torch stands on the hand, a lantern hangs from
@@ -8236,7 +8236,7 @@ E.handOver = (giver, taker, o = {}) => {
 /* ---- 29 begins ---- */
 /* ---- what a hand holds, drawn by the figure: E.Humanoid.things */
 const HUMANOID_THINGS = {};
-/** the things a Humanoid draws in its hands, by id: { draw(w), both, points }: the engine's (lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem) and a game's own (E.Humanoid.thing) */
+/** the things a Humanoid draws in its hands, by id: { draw(w), both, points }: the engine's (lute, pipe, drum, horn, can, bag, bucket, mug, torch, lantern, flag, umbrella, trophy, gem, and section 36's rope) and a game's own (E.Humanoid.thing) */
 Humanoid.things = HUMANOID_THINGS;
 /** a thing of the game's own for a figure's hands (section 29): E.Humanoid.thing(id, { draw(w), points, both }). The state's heldR or heldL, or a table's thing, says its id; draw(w) draws it, among the body's parts by depth */
 Humanoid.thing = (id, spec) => { HUMANOID_THINGS[id] = typeof spec === 'function' ? { draw: spec } : spec; return HUMANOID_THINGS[id]; };
@@ -18735,7 +18735,7 @@ const unbent = (J, rig, K) => {
 HOOKS.unbent = unbent;
 for (const [word, who] of [['pair', 'him'], ['paired', 'it']]) { const own = ACTIONS[word].pose; ACTIONS[word].pose = (J, w, rig, A) => {
   const n = A.s[word], L = rig._prL, P = PAIRS[n]; if (!P || !P.seen) { own(J, w, rig, A); return; }
-  if (!(L && L.who === who && rig.t - L.t < .1)) { const r = seenRow(rig); if (r) { rig._prL = { name: '', who, c: 9, t: rig.t, row: r }; rig._frK = { t: rig.t - 1 / 120, K: bends(seenJ(rig)) }; } }
+  if (!(L && L.who === who && rig.t - L.t < .1) && A.all * wayOf(P) < .3 * P.beats[0][1]) { const r = seenRow(rig); if (r) { rig._prL = { name: '', who, c: 9, t: rig.t, row: r }; rig._frK = { t: rig.t - 1 / 120, K: bends(seenJ(rig)) }; } }
   const y = P.rolls && L && L.from ? angDiff(rig._slF1 || 0, rig._slF0 || 0) : 0; if (Math.abs(y) > .3) { rig._slTn = true; rig._cy = rig._slEl = null; const T = rig._slP && rig._slP.tilt, over = m => [0, 1, 2].map(c => V3.rz([m[c], m[c + 3], m[c + 6]], y)), back = m => { const q = over(m); return [0, 1, 2].flatMap(r => q.map(v => v[r])); }; L.from = rowOf(roundAbout(put({}, rig.o, { ...STAND, ...L.from }), y), rig.o, null); if (rig._frK) rig._frK.K = rig._frK.K.map(v => V3.rz(v, y)); rig._frT = T && T.body && T.head ? { body: back(T.body), head: back(T.head) } : null; }
   own(J, w, rig, A); if (rig._frT) { if (rig._prL.c < P.rolls[1]) rig.mocapTilt = rig._frT; else rig._frT = null; }   // (rolled over where it lay: its clothes and its face go by how it lay till it is half round)
   if (who === 'it' && A.s.borneZ > 0) trails(J, rig.o, .5 - A.s.borneZ / (rig.o.size || 1)); unbent(J, rig); rig._frN = rig.t; }; }
@@ -18748,6 +18748,7 @@ const kinds = (name, all, which) => {
   return ACTIONS[name] = { ...V[''], contacts: ['handR', 'handL'].map(limb => ({ limb, on: [...on], at(A) { const f = A.flip && !A.P.own, h = (A.P.holds || []).find(q => q[0] === (f ? SWAP[limb] : limb) && A.c >= q[1] && A.c <= q[2]); return h ? h[3](A, f ? -1 : 1) : null; } })),
     setup(A) {
       const k = which ? which(A) : ''; A.flip = A.flipIt = false; V[k].setup(A); A.leap = 0; A.kind = k; const n = A.pair, l = lefty(A.me.o), i = lefty(A.it.o); A.flip = A.P.sided ? A.sd > 0 : l; A.flipIt = A.P.sided ? A.sd > 0 : i; A.names = [n + (A.flip !== l ? '.r' : ''), n + (A.flipIt !== i ? '.r' : '')]; if (typeof Mover === 'function' && A.o.other instanceof Mover) A.o.other._frA = A;   // (a Mover's own step and its words are the pair's while it runs)
+      { const q = Array.isArray(A.ways.him) && A.ways.him[1], g = typeof A.ways.it === 'function' ? A.ways.it(1) : null, I = ofIt(A, A.o.other), far = Math.max(q ? Math.hypot(q[1][0] - A.h0[0], q[1][1] - A.h0[1]) / A.me.k : 0, g ? Math.hypot(g[0] - I[0], g[1] - I[1]) / A.it.k : 0); A.beats = A.beats.map((b, i) => (i || b[0] === 'meet' ? b : [b[0], clamp(far / 80, b[1], 1)])); }   // (the first beat is as long as a run there takes)
       const W = A.ways.it, y = A.P.rolls && A.lay !== 'up' && !A.o.other.heldBy ? angDiff(W[1][1][3], W[0][1][3]) : 0; if (y) W.splice(1, 0, [A.P.rolls[0], W[0][1]], [A.P.rolls[0], W[1][1]]);   // (one that is to be rolled over where it lies: there and then its frame is turned round, by y, and its joints back, so that nothing of it is seen to move)
       if (A.P.seen) { const first = (w, r, turned) => [[0, { ...(turned ? flipRow(r) : r), ...A.P[w][0][1] }], ...A.P[w].slice(1)]; A.P = { ...A.P, him: first('him', found(A.body, A.o.rig, 'up'), A.flip !== l), it: first('it', found(A.o.other, A.o.otherRig, layOf(A), y && (i ? -y : y)), A.flipIt !== i) }; }
     },
@@ -18876,12 +18877,12 @@ const handUp = (sat, half, far, to, leans = LEANSBACK) => ({ seen: true, beats: 
 /* ---- fallen, he crawls ---- */
 const PROPPED = { h: [-.1, 0, .15], t: [1.2, 0, 0], g: [0], n: [.5, 0], y: [0, .1], R: [.5, -.05, -.4], L: [.5, -.05, -.4], r: [-.8, .2, .04], l: [-.86, .12, .05], b: [.5, .83, .05], k: [.1, 1, -.5], f: [1.22], q: [.4, 0], a: [0], o: [1] };
 /** fallen: down on his front, up on his elbows, he crawls where he faces by the state's vx and vy, one leg dragged; reaching (0 to 1): a hand held up to who comes (section 36) */
-ACTIONS.fallen = { rank: 'hit', fade: 0, out: .2, loop: true, instead: ['hurt', 'lie', 'scramble'], beats: [['reach', .4], ['drag', .4]], word: v => (v ? {} : null),
+ACTIONS.fallen = { rank: 'hit', fade: 0, out: .2, loop: true, instead: ['hurt', 'lie', 'scramble'], beats: [['reach', .4], ['drag', .4]], word: (v, s, rig, dt) => { rig._frD = dt; return v ? {} : null; },
   pose(J, w, rig, A) {
-    const s = A.s, o = rig.o, sz = o.size || 1, c = Math.cos(rig.facing), n = Math.sin(rig.facing), v = ((+s.vx || 0) * c + (+s.vy || 0) * n) / sz, arm = armOf(o), half = .27 * arm, duty = .62; let M = rig._frC; if (!M || !(rig.t - M.t < .11)) { const J0 = seenJ(rig); M = rig._frC = { p: 0, t: rig.t, k: 0, in: 0, up: 0, B: J0 && seenRow(rig) }; rig._frK = J0 ? { t: rig.t - 1 / 120, K: bends(J0) } : null; }
+    const s = A.s, o = rig.o, sz = o.size || 1, c = Math.cos(rig.facing), n = Math.sin(rig.facing), v = ((+s.vx || 0) * c + (+s.vy || 0) * n) / sz, arm = armOf(o), half = .27 * arm, duty = .62; let M = rig._frC; if (!M || !(rig.t - M.t < .11)) { const J0 = seenJ(rig), at = !(rig._frD <= .1); M = rig._frC = { p: 0, t: rig.t, k: at && Math.abs(v) > 1 ? 1 : 0, in: at || !J0 ? 1 : 0, up: at ? clamp(num(s.reaching, s.reaching ? 1 : 0), 0, 1) : 0, B: J0 && seenRow(rig) }; rig._frK = J0 && !at ? { t: rig.t - 1 / 120, K: bends(J0) } : null; }   // (at: all of it at once, in a step that long)
     const dt = Math.max(0, rig.t - M.t); M.t = rig.t; M.p += v * dt * duty / (2 * half); M.p -= Math.floor(M.p); M.k = approach(M.k, Math.min(1, Math.abs(v) / 5), dt * 5); M.in = Math.min(1, M.in + dt / .42); M.up = approach(M.up, clamp(num(s.reaching, s.reaching ? 1 : 0), 0, 1), dt * 4.5);
     const cyc = q => { q = ((q % 1) + 1) % 1; if (q < duty) return [1 - 2 * q / duty, 0]; const u = (q - duty) / (1 - duty); return [2 * easeW(u) - 1, Math.sin(PI * u)]; }, k = sm(M.k), up = sm(M.up), R = cyc(M.p), L = cyc(M.p + .5), F = cyc(M.p + .55), turn = .2 * (R[0] - L[0]) / 2 * k, breath = Math.sin(rig.t * 2.3) * (1 - k);
-    const P = { ...PROPPED }; P.t = [PROPPED.t[0] + .03 * breath - .05 * k * Math.abs(R[0]) - .04 * up, .07 * (L[1] - R[1]) * k + .1 * up, -turn - .3 * up]; P.g = [turn * .8]; P.n = [P.n[0] + .1 * k + .12 * up + .05 * breath, -.06 * (L[1] - R[1]) * k]; P.q = [P.q[0] - .1 * up, 0];
+    const P = { ...PROPPED }; P.t = [PROPPED.t[0] + .03 * breath - .05 * k * Math.abs(R[0]) - .04 * up, .07 * (L[1] - R[1]) * k + .1 * up, -turn - .3 * up]; P.g = [turn * .8]; P.n = [P.n[0] + .1 * k + .12 * up + .05 * breath, -.06 * (L[1] - R[1]) * k]; P.q = [P.q[0] - .1 * up, 0]; const hit = clamp(rig.hurtW || 0, 0, 1); if (hit > 0) { P.t = [P.t[0] - .16 * hit, P.t[1] + .1 * hit, P.t[2]]; P.n = [P.n[0] - .45 * hit, P.n[1]]; }   // (a blow taken: it jerks him up off his elbows)
     P.r = [P.r[0] + (.2 + .2 * F[0]) * k, P.r[1] + .18 * k * (.6 + .4 * F[0]), .04 + .05 * F[1] * k]; P.l = [P.l[0] + .02 * F[0] * k, P.l[1], P.l[2]]; P.h = [P.h[0], .1 * (R[0] - L[0]) / 2 * k * .5, P.h[2] + .02 * k * (R[1] + L[1])];
     if (M.in < 1 && M.B) { const e = sm(M.in); put(J, o, mixed(M.B, P, e)); rig.mocapTilt = frames(mixed(M.B, P, e)); } else { put(J, o, P); rig.mocapTilt = frames(P); }
     const e = sm(M.in), x0 = PROPPED.h[0] * o.hipZ + o.torso * Math.sin(PROPPED.t[0]) + arm * .52, planted = (i, q) => { const l = LIMBS[i], y = i ? 1 : -1, to = [x0 + arm * .27 * q[0] * k, y * (o.shoulderHalf + .5), .6 + 1.7 * q[1] * k]; reach(J, o, i, V3.lerp(J[l[2]], to, i ? e * (1 - up) : e), [-.4, y, -.2]); };   // (by where he is, not by his shoulders, which sway: a hand that draws him stays where it is)

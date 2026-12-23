@@ -16,6 +16,7 @@
 //     two hand in hand, the instruments and what a figure holds (29): dance-music; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
 //   two bodies at once (26): pairs (the takedown, the finishers, the throw, one carried over another's head, which of them fits)
+//   two who help each other (36): friends (carried over a shoulder, on the back, in both arms, taken up and set down; a hand up, the crawl; a five, a hug, a handshake, two mugs; led; up a wall)
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
