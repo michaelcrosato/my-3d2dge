@@ -51,7 +51,7 @@ const TRS_BOONS = {
     step(h, b, dt) {
       b.wait = (b.wait === undefined ? .8 : b.wait) - dt; let near = null, bd = 100 * 100, fight = false; for (const m of ED.foes) { if (!m.alive || m.untargetable || m.dormant || m.spawnT > 0) continue; const d = d2(m.x, m.y, h.x, h.y); if (m.ai && m.ai.aware && d < 170 * 170) fight = true; if (d < bd && (m.boss || (m.ai && m.ai.aware))) { bd = d; near = m; } }
       if (b.wait <= 0 && near) { b.wait = 1.1; FX.strike({ team: 'hero', src: h, x: near.x, y: near.y, r: 13, delay: .28, el: 'storm', hit: TRS_blow(h, 1.5, 'storm') }); }
-      b.still = fight && Math.hypot(h.vx, h.vy) < 12 && !(h.dodgeT > 0) ? (b.still || 0) + dt : 0; if (b.still > 1.1) { b.still = -.5; const x = h.x, y = h.y; FX.strike({ team: 'foe', src: null, x, y, r: 13, delay: .5, el: 'storm', hit: { amount: h.maxHp * .1, el: 'storm', kb: 0 } }); }
+      b.still = fight && Math.hypot(h.vx, h.vy) < 12 && !heroDodges(h, 0) ? (b.still || 0) + dt : 0; if (b.still > 1.1) { b.still = -.5; const x = h.x, y = h.y; FX.strike({ team: 'foe', src: null, x, y, r: 13, delay: .5, el: 'storm', hit: { amount: h.maxHp * .1, el: 'storm', kb: 0 } }); }
     } },
   /* each he slays mends him; his life drips away */
   thirst: { color: '#ff3a5a', sign: 'drop',

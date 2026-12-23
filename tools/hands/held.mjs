@@ -23,7 +23,7 @@ for (const q of G.hs) {
 G.clear(); away(); G.put(h, x, y, 0);
 for (const id of ['husk', 'skeleton', 'slime', 'bat', 'imp', 'crawler', 'broodling', 'webspinner', 'eye', 'knight', 'bulwark']) { const m = G.foe(id, x + 16, y), a = seize(h, m); if (!check(a, `a ${id} may be had`, F.holdNot(m, h))) continue; await G.step(10); F.letGoFoe(m); h.act = null; m.hp = 0; ED.foes.length = 0; }
 const why = (m, o) => F.holdNot(m, h, o); let m = G.foe('wisp', x + 16, y); check(why(m) === 'body' && F.holdFoe(m, h) === null, 'a wisp has no body to be had', why(m)); m = G.foe('burrower', x + 16, y); check(['body', 'under'].includes(why(m)), 'nor a burrower', why(m));
-m = G.foe('brute', x + 16, y); check(why(m) === 'heavy' && !why(m, { mass: 9 }), 'a brute is too heavy, but for who can', [why(m), m.mass]); m = X.spawnMonster('husk', x + 16, y, {}); check(why(m) === 'gone', 'one that is still coming in is not there yet', why(m)); m = G.foe('husk', x + 16, y); m.untargetable = true; check(why(m) === 'under', 'one out of reach', why(m));
+m = G.foe('brute', x + 16, y); check(why(m) === 'heavy' && !why(m, { mass: 9 }), 'a brute is too heavy, but for who can', [why(m), m.mass]); m = X.spawnMonster('husk', x + 16, y, {}); check(why(m) === 'under', 'one that is still coming in is not there yet: it is under the floor', why(m)); m = G.foe('husk', x + 16, y); m.untargetable = true; check(why(m) === 'under', 'one out of reach', why(m));
 m = X.spawnBoss('cinderking', x + 60, y, { noScars: true }) || X.spawnBoss(Object.keys(X.REG.bosses)[0], x + 60, y); check(why(m) === 'boss', 'a boss', why(m)); G.clear();
 m = G.foe('husk', x + 16, y); seize(h, m); check(F.holdNot(m, G.hs[1]) === 'taken' && F.holdFoe(m, G.hs[1]) === null, 'what one has another has not', F.holdNot(m, G.hs[1])); F.letGoFoe(m); h.act = null;
 
@@ -48,7 +48,7 @@ G.clear(); away(); G.put(h, x, y, 0); { X.REG.foeActs.t_back = { id: 't_back', r
 // his carry ends as he begins to finish it: the finisher has it, whatever the carry's end() does
 for (const lets of [true, false]) {
   G.clear(); away(); G.put(h, x - 14, y, 0); const z = G.foe('skeleton', x, y), why = []; z.hp = 5; z.facing = Math.PI; carry(h, z, { end() { if (lets) F.letGoFoe(z); } }); F.holdFoe(z, h, { end: w => why.push(w) }); await G.step(20); F.exeStart(h, z, 'finish'); const a = z.act, at = [z.x, z.y]; let off = 0, free = 0, n = 0; await G.step(400, () => { if (!z.alive || !h.act) return false; n++; off = Math.max(off, Math.hypot(z.x - at[0], z.y - at[1])); if (z.act !== a) free++; });
-  check(a && a.name === 'finished' && !free && off < .001 && n > 60 && !z.alive, `a carry whose end ${lets ? 'lets go of it' : 'does nothing'}, then the finisher: held on its mark till it falls`, [a && a.name, free, off, n, z.alive, why]); check(why.length === 1, 'the carry told once', why); check(!F.letGoFoe(z), 'nothing to let go of after'); await G.until(() => !h.act, 300);
+  check(a && a.name === 'finished' && !free && off < 40 && n > 8 && !z.alive, `a carry whose end ${lets ? 'lets go of it' : 'does nothing'}, then the finisher: his till it falls`, [a && a.name, free, off, n, z.alive, why]); check(why.length === 1, 'the carry told once', why); check(!F.letGoFoe(z), 'nothing to let go of after'); await G.until(() => !h.act, 300);
 }
 h.hp = h.maxHp;
 
@@ -60,7 +60,7 @@ m.hp = 1; m.st.burn = { t: 5, p: 900, src: h }; await G.step(5); check(!m.alive 
 
 // let go by itself
 for (const [what, end] of [['his action over', () => { h.act.on = false; }], ['he has begun another', () => { h.act = { name: 't_other', t: 0, update: () => true }; }], ['he is slain', () => { h.act = null; h.dead = true; }]]) {
-  G.clear(); h.dead = false; G.put(h, x, y, 0); ends = []; m = G.foe('husk', x + 14, y); const a = seize(h, m, { end: w => ends.push(w) }); await G.step(40, () => { a.u = 1; }); const high = m.z; end(); await G.step(2); check(ends.join() === 'lost' && !m.act, what + ': it is let go', ends); check(high > 20 && m.air, 'from up there it falls', [high, m.air]); await G.step(90); check(m.z === 0 && !m.air && m.alive && !(m.act), 'and stands on the floor', [m.z, m.air]); h.dead = false; h.act = null;
+  G.clear(); h.dead = false; G.put(h, x, y, 0); ends = []; m = G.foe('husk', x + 14, y); const a = seize(h, m, { end: w => ends.push(w) }); await G.step(40, () => { a.u = 1; }); const high = m.z; end(); await G.step(2); check(ends.join() === 'lost' && !m.act, what + ': it is let go', ends); check(high > 20 && m.air, 'from up there it falls', [high, m.air]); await G.step(90); check(m.z === 0 && !m.air && m.alive && m.act && m.act.name === 'floored' && !!m.lying, 'and lies on the floor', [m.z, m.air]); await G.step(180); check(!m.act && !m.lying, 'and is up again', m.act && m.act.name); h.dead = false; h.act = null;
 }
 G.clear(); const q2 = G.hs[2]; away(); G.put(q2, x, y, 0); m = G.foe('husk', x + 14, y); seize(q2, m); await G.step(5); ED.heroes.splice(ED.heroes.indexOf(q2), 1); await G.step(2); check(!m.act, 'he has left the game: it is let go', m.act && m.act.name); ED.heroes.push(q2); q2.act = null;
 

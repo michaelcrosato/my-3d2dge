@@ -37,7 +37,7 @@ const skillCd = (h, S) => DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1 
 function useSlot(h, i, held) {
   const id = h.slots[i]; if (!id || h.dead) return false;
   const S = REG.skills[id]; if (!skillAvailable(h, S) || skillRank(h, id) <= 0) return false;
-  if (held && (h.act ? !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
+  if (held && (h.act ? h.act.fresh || !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
   const ctx = skillCtx(h, id, i); ctx.held = !!held;
   if (h.act && h.act.skill === id && S.again) { const on = S.again(h, h.act, ctx); if (on !== 'anew' /* not words */) return on; endAction(h); }
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
@@ -70,11 +70,13 @@ BUS.on('kill', e => { const h = heroOf(e.src); if (h && e.src === h && h.stats.l
  * A melee swing action from an E.Attack or E.Combo: the rig plays the move; the hit cone lands during 'active'
  * (from the move's hitAt on), a push carries the body into the strike, and the swing sound plays on the strike.
  * o: { name, range, half, hit(u) -> hit, push, moveK, onStrike(act), onHit(u, act), sound }
+ * The action says how far each blow reaches: reach(spec) -> [range, half] (any melee action may: heroLow, 30-foe-falls.js)
  */
 /** a swing's step-in: hero h pushed at speed v along (fx, fy) */
 function swingStep(h, fx, fy, v) { h.vx += fx * v; h.vy += fy * v; }
 function swingAction(h, atk, o) {
   const act = { name: o.name || 'swing', atk, moveK: o.moveK === undefined ? .28 : o.moveK, face: h.aim, cancel: true, speed: h.atkMul, rig: { attack: null }, set: new Set(), free: false,
+    reach: spec => [o.range, o.half].map(f => (typeof f === 'function' ? f(spec) : f)),
     update(dt) {
       const began = atk.update(dt), st = atk.state;
       this.rig.attack = st;

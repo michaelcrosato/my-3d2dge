@@ -62,12 +62,16 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
+| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
+| Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
+| Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
+| What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -141,6 +145,19 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Status duration** (Statuses) | Advanced | 1× (0.1× to 5×) | How long statuses last on anyone. |
 | **Knockback strength** (Knockback) | Simple | 1× (0× to 5×) | How far hits shove whoever they land on, both ways. 0 pins everyone in place; heavy monsters (mass) still move less. |
 | **Launch height** (Knockback) | Advanced | 1× (0× to 5×) | How high uppercuts and blasts throw monsters into the air. |
+| **Blow that floors** (Falls) | Simple | 170 (0 to 600) | A blow that pushes at least this hard lays a man-sized monster flat on the floor (the basic spin pushes 180, a kick 250). Heavier ones need more, by the root of their weight; champions 1.3 times and rares 1.6 times as much. A few blows floor by themselves (Dan's Pounce, Codex's returning pages). 0 turns it off: they only stagger. |
+| **Time on the floor** (Falls) | Simple | 0.5 s (0 s to 4 s) | How long a floored monster lies there before it starts to get up (getting up takes another 0.6 s). One that was launched into the air lies for a little less. |
+| **Steady after a fall** (Falls) | Advanced | 2.5 s (0 s to 15 s) | Once it is up again a monster cannot be floored by a blow for this long, so no rhythm of heavy blows keeps it down for good. (Launched into the air it still comes down flat.) |
+| **The slain lie for** (Falls) | Advanced | 14 s (1.6 s to 120 s) | How long slain people, dead or alive before, stay where they fell. They tell how a fight was fought; the oldest go first when there are more than 160. |
+| **Shards of the frozen** (Falls) | Advanced | 0.35× (0× to 3×) | A monster killed by frost lies there as a statue of ice. Struck again it shatters: its shards do this share of your hit to whoever stands about it, and chill them. 0: it only breaks. |
+| **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
+| **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
+| **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
+| **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
+| **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with E (elites at 60% of it). 0: only one that reels. |
+| **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
+| **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
+| **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
 
 ### Monsters
 
@@ -225,6 +242,14 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Perfect-dodge slow motion** (Time) | Advanced | 1× (0× to 3×) | How long the world slows after a perfect dodge (rolling through a blow). 0 turns it off. |
 | **Hit stop** (Feel) | Simple | 1× (0× to 4×) | The tiny freeze on a solid hit that sells its weight. 0 turns it off. |
 | **Screen shake strength** (Feel) | Advanced | 1× (0× to 4×) | Scales every screen shake (the Screen shake switch in Graphics still turns it off entirely). |
+| **What a rope bridge bears** (Hands: edges and rails) | Simple | 3.5 (0 to 20) | How much weight a rope bridge holds before it gives: an ordinary monster weighs 1, a knight 2, a brute 3 (you weigh nothing here). Past it the bridge groans for half a second and falls, plank after plank. 0: weight never breaks one. |
+| **Blows to cut a rope bridge** (Hands: edges and rails) | Advanced | 3 (1 to 12) | How many blows at the posts of one end part its ropes, one a swing (a slam or a blast is all of them). Only from that end, and not while you fight somebody beside you. No blade cuts it from out on its planks. |
+| **Fingers on the edge** (Hands: edges and rails) | Simple | 0.5× (0× to 1×) | How often a monster with a person’s body that goes over the side catches the lip with its hands (a champion half as often again). It hangs there, and falls by itself, unless it is a champion or a rare: those climb back. 0: they all fall at once. |
+| **How long it holds on** (Hands: edges and rails) | Advanced | 2 s (0.3 s to 8 s) | Seconds a monster hangs from the lip before it falls, or, a champion or a rare, climbs back up. A stamp on its fingers or any blow in that time sends it down and pays you gold, a roll back and an execution’s life. |
+| **How fast an ore cart runs** (Hands: edges and rails) | Simple | 225 u/s (60 to 420) | The speed a cart gathers on its rails with you in it (your own run is about 90). In a bend it takes little more than half of it. |
+| **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
+| **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
+| **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |

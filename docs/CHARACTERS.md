@@ -58,6 +58,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `ghostFields: [names]` | The hero's own fields its body reads (Dan: `['brood']`), sent with a 52in1 ghost race's frames so its ghost on the other copies wears them; the body is otherwise posed from its rig state alone (`98-hub.js`) |
 | `clips: false` | No captured clips (a Humanoid hero plays the HERO set's moments by default) |
 | `head`, `r` | How tall it is (bars and effects sit there) and its collision radius (26 and 4.5) |
+| `aloft` | For a body of its own (no `Humanoid`): how high it holds a foe or a friend over its head, clear of all that is up there (`head` and 4 without it; Codex, with a halo, 43) |
 | `mass`, `moves: [names]` | How heavy it is (1) and the moves its body has a pose for (left out: all), where the engine's bodies wear it, in the playground's new version: the engine's section 11m. Its rig eases by `dt / Math.sqrt(s.mass \|\| 1)`. The game's own hero reads neither, so `checkRig` asks for every state whatever they say |
 | `stats(h, add)` | Flat bonuses: `add('ember', 25)` (stat names: `15-stats.js`) |
 | `prime(h)` | Fill its own resource for a cast outside real play: the gallery's demos, Tools' unlimited resources and the character test call it (Dan: a ripe brood) |
@@ -102,7 +103,7 @@ Each is one row, `def('moves', id, { ... })`, in the file of whoever made the mo
 A Humanoid wears them by itself (the engine's). For a custom body:
 
 - **It is never still.** Where it has no pose for a move, its body is told the nearest that every body has (the row's `like`: a crouch, a flinch, a sit).
-- **It gets its own as you go**: in its entry, `poses: { cold: { hands: [4, 1, 20], shake: .3 }, vault: [[0, { ... }], [1, { ... }]] }`, by the row's id (`REG.moves` has them all: struck, lie_face, cold, vault, seat ...).
+- **It gets its own as you go**: in its entry, `poses: { cold: { hands: [4, 1, 20], shake: .3 }, vault: [[0, { ... }], [1, { ... }]] }`, by the row's id (`REG.moves` has them all: struck, lie_face, cold, vault, seat ...; how it dies, by what kills it and from where: die_back, die_face, die_side, die_burnt, die_worn, die_stiff, die_heap, die_blown, and get_up_by).
   A pose says where its parts go, or in `add` what is added to where they are; numbers, keys along the move's number, or a function.
   Codex's and Dan's, in the rows themselves, are two to look at: the gallery and `npm run character:check -- codex` draw them.
 - **Its update asks for them**, as the template's does: `rowStill` (caught in ice, it is held as it was), then `rowStep`, whose state it goes by from there on; then it lays each pose over the rest,

@@ -1,0 +1,28 @@
+{
+  "lines": {
+    "edge.prompt.stamp": "Stamp on its fingers",
+    "edge.verb.stamp": "Stamp",
+    "edge.prompt.ride": "Ride the ore cart",
+    "edge.verb.ride": "Ride",
+    "edge.prompt.leap": "Leap off",
+    "edge.verb.leap": "Leap",
+    "edge.prompt.whirl": "Swing round the chain",
+    "edge.verb.whirl": "Swing"
+  },
+  "notes": {
+    "edge.prompt.stamp": "A prompt over the screen's bottom, after the key or button that does it ([E] Stamp on its fingers): a monster has gone over the edge of a chasm and hangs there by its fingers; the hero can bring his heel down on them, and it falls.",
+    "edge.verb.stamp": "The touch screen's Use button while a monster hangs by its fingers at the hero's feet (edge.prompt.stamp): a short order, on a small round button.",
+    "edge.prompt.ride": "A prompt over the screen's bottom, after the key or button that does it ([E] Ride the ore cart): beside a cart that stands on its rails in the mines. The hero jumps into it and it runs off with him.",
+    "edge.verb.ride": "The touch screen's Use button beside an ore cart (edge.prompt.ride): a short order, on a small round button.",
+    "edge.prompt.leap": "The prompt while he rides an ore cart ([E] Leap off): he jumps out of it before it reaches the end of its rails.",
+    "edge.verb.leap": "The touch screen's Use button while he rides an ore cart (edge.prompt.leap): a short order, on a small round button.",
+    "edge.prompt.whirl": "A prompt over the screen's bottom, after the key or button that does it ([E] Swing round the chain): beside a chain that hangs down out of the dark. The hero grabs it and flies round it once, boots first, kicking whoever stands near, and lets go.",
+    "edge.verb.whirl": "The touch screen's Use button beside a hanging chain (edge.prompt.whirl): a short order, on a small round button."
+  },
+  "max": {
+    "edge.verb.stamp": 10,
+    "edge.verb.ride": 10,
+    "edge.verb.leap": 10,
+    "edge.verb.whirl": 10
+  }
+}
