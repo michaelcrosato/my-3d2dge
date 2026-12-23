@@ -188,7 +188,7 @@ const AI = {
   /** a monster's own blow lands on every standing hero it reaches, its mark or not: fn(h) for each one test(h) takes;
    *  returns how many. done: a Set of the heroes this blow has struck, each once (a charge, a dive). With one hero, him
    *  while he stands, as every blow tested its mark */
-  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } return n; },
+  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } if (ED.allies.length) HOU_swept(test, SPL.at); return n; },   // (and a hound that stands there: 54c-hound.js)
   /** attack turns: a few monsters attack at once, each new wind-up a moment after the last, so every hit has a readable author */
   takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.heroes.some(h => h.alive)) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
   /** walk direction toward a point around walls (the level's flow field toward the hero; straight when close and in the
