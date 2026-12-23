@@ -1014,6 +1014,7 @@ The town's people talk with their hands and use what stands there, whoever comes
 - **A use of the town's** (`addUse`: a seat, a job at a counter) comes after its people, its stone and its stash (`townUse`), and takes `can(h)`. Somebody who offers a hand (`n.offers(h)`) comes last of all, so no merchant's prompt gives way to it.
 - **`feel(h, id)`** is what the wheel does, for anything else that wants a hero to show something; BUS `feel` `{ h, id }` says he has. The words `act` and `actN` of his state carry it to every other screen; a client's word of it is looked up in `FLS_KNOWN`.
   The wheel is the use button held with nothing to use: a fresh press, standing, out of a fight, no prompt over him nor in the last half second.
+  A use of rank -5 or under (`FLS_K.low`: what is offered whenever nothing else is, as a hound's that has sat down at his heel) has the tap alone: held on, the press is the wheel's.
 - **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
 - **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming feelings`, `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
 

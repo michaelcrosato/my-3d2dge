@@ -3,7 +3,7 @@
  *   feel(h, id)     he shows it now: one of FLS_WHEEL's ('dance': the next of them each time), or any gesture his body has (24b-feelings.js FEL_can). True where he does. It is only seen: a blow, a roll, a skill or (from one that
  *                   goes on, a dance, a seat) the stick has him out of it at once, and most of them he makes on the move. On a seat (56b) he makes it sitting. BUS 'feel' { h, id }: he has begun one (id: the gesture)
  *   the wheel       THE USE BUTTON HELD WITH NOTHING TO USE opens it (docs/CONTROLS.md): standing, out of a fight, no prompt over him and none the moment before, for FLS_K.after seconds; it is a fresh press or none, so a press that
- *                   was made for anything else never does. Let go on a picture and he makes it; let go on none and nothing is done. The mouse, or the right stick, or for who has neither (half a keyboard) the way he walks says which;
+ *                   was made for anything else never does (but for what is offered whenever nothing else is: FLS_K.low). Let go on a picture and he makes it; let go on none and nothing is done. The mouse, or the right stick, or for who has neither (half a keyboard) the way he walks says which;
  *                   the picture at its foot turns it to its other page. By touch the bar's FEEL opens it, and it stays for a tap. A foe that knows of him shuts it, and so do a panel, a blow, a roll. Every player on this screen has his own,
  *                   round his own hero
  *   how it is found nobody is told of it by a text: while the town cheers him (a homecoming, 56b), or a friend has just shown him something, and he stands there with nothing to use, his key stands over him, goes down, fills, and a hand
@@ -12,8 +12,9 @@
  *   on other copies the words of his state (act, actN) travel by themselves (98-hub.js hubFrame, 98-net.js); a player of another device says what he began by name (netFile: did.feel), and the host has it, one of FLS_KNOWN, from there
  * An autopilot has no wheel. Off with the moves (?moves=off). Private names start with FLS_; its words are lines (89-feelings.lines.json: feel.*).
  * ============================================================================= */
-/** after: how long the button is held; still: how fast he may go; near: how far a seat takes him who sits down (56b); since: how long ago the last prompt over him must have gone: a press just after it was meant for that */
-const FLS_K = { after: .3, still: 34, near: 26, since: .5 };
+/** after: how long the button is held; still: how fast he may go; near: how far a seat takes him who sits down (56b); since: how long ago the last prompt over him must have gone: a press just after it was meant for that;
+ *  low: a use of that rank or under (17-hands.js) is no matter of the moment, only what is there whenever nothing else is (a hound that has sat down at his heel): a tap is its own, and held on, the press is the wheel's */
+const FLS_K = { after: .3, still: 34, near: 26, since: .5, low: -5 };
 /** the wheel, its first picture up and the others clockwise: two pages, each with the way to the other at its foot */
 const FLS_WHEEL = [['wave', 'joy', 'beckon', 'dance', 'more', 'sit', 'bow', 'laugh'], ['nod', 'point', 'applaud', 'anger', 'more', 'grief', 'shrug', 'no']];
 const FLS_DANCES = ['groove', 'jig', 'whirl', 'hopak'], FLS_KNOWN = Object.fromEntries([...new Set(FLS_WHEEL.flat().concat(FLS_DANCES, 'sitDown'))].filter(id => id !== 'more').map(id => [id, true]));
@@ -56,8 +57,10 @@ function FLS_mark(h, x, y, c) {
 }
 
 /* ---------- the wheel ---------- */
-/** may h have it now */
-const FLS_may = h => !MOV.off && h.alive && !h.dead && h.dodgeT <= 0 && !(h.hurtT > 0) && !uiBusy(h) && !(talk.open && !heroSeat(h)) && (!h.act || h.act.free || !!h.act.feels || !!h.act.seated) && !HND_slip(h) && !inFight(h);
+/** is he at the use this press began, one of the low ones */
+const FLS_over = (h, u) => !!u && !!h.act && h.act.atUse === u;
+/** may h have it now (over: the low use this press has begun, which gives way to it) */
+const FLS_may = (h, over) => !MOV.off && h.alive && !h.dead && h.dodgeT <= 0 && !(h.hurtT > 0) && !uiBusy(h) && !(talk.open && !heroSeat(h)) && (!h.act || h.act.free || !!h.act.feels || !!h.act.seated || FLS_over(h, over)) && !HND_slip(h) && !inFight(h);
 /** how many times its pictures are drawn on h's wheel: by touch an entry is a thumb's size, and its picture fills it (its ring says how large that is) */
 function FLS_times(h) { const W = h && h.FLS && h.FLS.wheel; if (!W) return 1; const a = W.entryAt(0), b = W.entryAt(4), rd = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 * Math.sin(Math.PI / 8) - 2; return Math.max(1, Math.floor((2 * rd - 8) / 11)); }
 /** a picture of the wheel: the yard's (93-playground.js), nine pixels square */
@@ -75,7 +78,7 @@ function FLS_step(dt) {
   if (!['town', 'level', 'proving'].includes(ED.mode)) return;
   for (const h of ED.heroes) {
     const K = heroKeys(h); if (!K || h.net || h.bot) continue; const F = FLS_of(h), W = F.wheel, down = K.down('interact'), touch = K.lastDevice === 'touch';
-    const said = !!promptOf(h); if (said) F.said = game.time; F.calls = FLS_calls(h, F, said) ? (F.calls || 0) + dt : 0;
+    const u = useOf(h), low = !!u && u.rank <= FLS_K.low, said = !!promptOf(h) && !low; if (said) F.said = game.time; F.calls = FLS_calls(h, F, said) ? (F.calls || 0) + dt : 0;   // (low: a prompt that stands there whenever none else does)
     if (W.open) {
       if (!FLS_may(h)) { W.hide(); F.armed = false; continue; }
       if (!heroSeat(h) && K.lastDevice !== 'gamepad') for (const a of touch ? ['click'] : ['s0', 's1', 'click']) if (K.map[a]) K.suppress(a);   // (a click on a picture is no blow; whoever has no mouse strikes at once, and that shuts it)
@@ -86,9 +89,9 @@ function FLS_step(dt) {
       if (F.by === 'hold' && !down) { const it = W.items[W.i]; W.hide(); if (it && !it.disabled && it.id !== 'more') FLS_picked(h, F, it.id); }
       continue;
     }
-    if (K.pressed('interact')) { F.armed = FLS_may(h) && !said && !(game.time - F.said < FLS_K.since); F.t = 0; } else if (!down && !(touch && F.armed)) F.armed = false;
-    if (!F.armed) continue; if (F.next) { if (h.act && !h.act.free) continue; F.next = false; } if (!FLS_may(h) || (said && F.t > 0)) { F.armed = false; continue; } F.t += dt;
-    if (touch ? F.t > .02 : F.t >= FLS_K.after && Math.hypot(h.vx, h.vy) < FLS_K.still) { F.armed = false; F.page = 0; W.items = FLS_items(h, 0); F.by = touch ? 'tap' : 'hold'; F.was = -1; F.dwell = 0; F.calls = 0; W.show(-1); if (!FLS_knows(h)) (h.tips = h.tips || []).push('feel'); sfx('select', { vol: .5 }); K.consume('interact'); }
+    if (K.pressed('interact')) { F.armed = FLS_may(h) && !said && !(game.time - F.said < FLS_K.since); F.t = 0; F.over = low ? u : null; } else if (!down && !(touch && F.armed)) F.armed = false;
+    if (!F.armed) continue; if (F.next) { if (h.act && !h.act.free) continue; F.next = false; } if (!FLS_may(h, F.over) || (said && F.t > 0)) { F.armed = false; continue; } F.t += dt;
+    if (touch ? F.t > .02 : F.t >= FLS_K.after && Math.hypot(h.vx, h.vy) < FLS_K.still) { if (FLS_over(h, F.over)) endAction(h); F.armed = false; F.page = 0; W.items = FLS_items(h, 0); F.by = touch ? 'tap' : 'hold'; F.was = -1; F.dwell = 0; F.calls = 0; W.show(-1); if (!FLS_knows(h)) (h.tips = h.tips || []).push('feel'); sfx('select', { vol: .5 }); K.consume('interact'); }
   }
 }
 /** has he ever opened it */
