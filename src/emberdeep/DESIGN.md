@@ -35,6 +35,7 @@ The **core** files are:
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
+24b-feelings.js     how Codex and Dan make the engine's gestures and dances, a row each: FEL(), FEL_can()
 24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
 24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
@@ -53,6 +54,7 @@ The **core** files are:
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 71-hands.js         what hands do, heard and told: the sounds hnd_*, sfxAt(), sfxBody(), sfxRun(), handsEvent() (Hands: sounds and events)
+72-music.js         four instruments and a crowd for the synthesizer, a song with a part for whoever plays: musicPart(), musicFlourish(), musicCall() (Hands: the yard)
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
@@ -223,7 +225,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `dodges` (what a roll becomes where he is) | 24b-step-and-blade.js | `wall_flip vault slide step_back` (Hands: the step and the blade) |
 | `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
 | `landings` (how a theme lands who falls into it) | 58-way-down.js | a theme's own id |
-| `songs` | 70-audio.js | core: `town deep deep2 title` |
+| `songs` | 70-audio.js | core: `town deep deep2 title`; `fair` (72-music.js), the playground's |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
 
 UI panels are registered with `UI.def(id, spec)`. Contractual panel ids:
@@ -972,17 +974,28 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
 - **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (1 to 4: the sword, the bow, away, his fists) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
   or does what the thing says (`press(m)` on the press, `hold(m, s, dt)` while it is held, `let(m, s)` as it ends). It is seen as a weapon of the figure's (`weapon`), as words of his figure's state (`state`), or drawn by the page (`hand(w, k)`, at `w.rig.J`'s hands).
   `take(m)` tells it that it is his, before its first press too, and `quit(m)` that it is no more. One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
-- **A rack is a place with pegs** (`RACKS.arms`, `music`, `tools`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
+- **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
   A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
-- **The gestures' wheel, page two**, is `FEELINGS`: `[id, seconds]` for a held pose of the figure's, `[id, -1]` for an action of the body's by that name, and a picture after it if it has one.
+- **The gestures' wheel** has three pages: `GESTURES` (what he says), `FEELINGS` (what he feels) and `EASES` (dances, a seat on the grass, a knee, hands on hips). A row is `[id, seconds]` for a held pose of the figure's,
+  `[id, -1]` for an action of the body's by that name; its picture is `THING_ART`'s. Codex and Dan have the wheel too, with those they have a row for (`24b-feelings.js`; `canMake(id)`). One that goes on is ended by being picked again.
 - **The last steps**: a prompt comes up further off than his hands reach. `goDo(to, can, then)` walks him there and does it, and the stick, an action or a drop ends it;
   `canGoDo(to, can)`, for a station's `usable`, says beforehand whether that would end well, so nothing is offered through a fence or a wall. `seatsAt(list)` and `newSeat` are the hooks and the seat of a bench.
-- **The fair's tune**: `tune()` says whether it plays, on which beat it is and how far through it (game time, so a replay has it the same). It is the town's song, begun as he comes near and given back as he leaves. The stage's ten boards show its notes.
+- **The fair's tune**: `tune()` says whether it plays, on which beat it is and how far through it (game time, so a replay has it the same). It is a song of its own (`72-music.js`), begun as he comes near and given back as he leaves. The stage's ten boards show its notes, and in white the ones he plays.
+- **Whoever plays plays along** (THE INSTRUMENTS, and `72-music.js`'s head): a lute, a pipe, a drum and a horn. His notes are a part of the song, layers of it that are silent until he plays (`musicPart(id, on)`), so they are on its beat and in its key whatever the device's sound lags,
+  and what the synthesizer had of that part steps back. `instrument(id, peg, cue, o)` makes such a thing; another song takes players by a list of `parts`. With no such song on he plays his part alone (`musicSolo`).
+- **The fair's people** (THE PEOPLE) answer whatever he makes of the wheel (`ANSWERS`: a row a gesture) and come to a show: `fair.show.k`, 0 to 1, is how they like what he plays or dances. It grows slowly by itself, faster on the stage, by something new,
+  and most by a stroke on the beat (`stroke`, `BEAT_NEAR`); at 1 it is an encore. `guestPlan` says where one of them is to be and what he is at there: a later station that wants them somewhere says so there.
+  They go there on their feet (`guestStep`: round what is in the way, up the stage's front with a hop), are never put anywhere, and keep out of the line from the eye to him. While he performs on the stage the camera leans toward them (`leanTo`: `game.cam.offset`, null again after it).
+- **The dance for two** is `E.together`'s round (`danceWith`), and `danceEnds` lets go of her from any moment of it (`act.finish(true)`, the engine's section 29): a step back each and a bow, or he goes his way and she bows alone. What his hands had is out of them for as long (`handsOwn`).
+- **What is held high** (THE STAND) is `heldHigh(id, peg, thing, o)`: the attack button has it up and down. Up at the fair the lantern brings dusk (the game's `lights.ambient`), the umbrella rain, the flag a parade along his trail (`fair.sky`, `skyStep`).
+- **`seat: true` on a thing** has it held and pressed on a bench too (`atEase`, `canPress`), and **`draw(r, at)`** draws what comes of it wherever in the yard he is. What leaves his hand on its own (a drop, a seed) begins at `seenAt(p)`: in a steep view his figure is drawn from lower down than the world.
+- **The garden** (at the farm): `bedAt(x, y)` is one of thirty-six beds, `{ seed, wet, grow, dry, age }`, for whoever works the plot. Seed and water together grow; seed that lies dry is the birds'.
+- **The attack button may be a ground's** for a while (a dance's shout): its `step` takes the press (`I.suppress('attack')`), and its hook `strikes()` says the button's word.
 - **Words**: `playground.sign.<station>` (24 letters), `playground.howto.yard.<station>.1` and on, `playground.thing.<id>` (8 letters: it is the attack button's word too), `playground.prompt.<id>`, `playground.say.ready.<id>`, `playground.gesture.<id>`.
   Several packages at once: each has a line of its own at the end of its ground's section to write its stations under, and that line names the words after which its own go in `93-playground.lines.json`, so no two touch the same lines.
 - **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back;
   and by a station, a plate and a thing of its own (`PG.make`) it holds the calls to what their manuals say.
-  `tools/stations/racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
+  `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play; `racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 
 ## Several heroes

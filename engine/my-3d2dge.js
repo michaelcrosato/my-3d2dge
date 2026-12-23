@@ -6708,7 +6708,7 @@ Humanoid.prototype._offsets = function (S) {
  *      hero.play('drink')     on a body (a Mover): what the game must know about (a door, a drink, a pick-up). It runs on the
  *                             body's clock and its rigState names it, so every hero has it, whatever figure it wears. A hit
  *                             ends it; a blow the game strikes does not, though it is shown in its place: hero.doing.cancel()
- *                             lets it go at once, and hero.doing.finish() lets it come to its own end (loop, keep, stay)
+ *                             lets it go at once, and hero.doing.finish() lets it come to its own end (loop, keep, stay); finish(true): that end begins now
  *      rig.play('wave')       on the figure alone: only to be seen. Nothing of play may hang on it
  *      { bonk: 'sit' }        a word of the state: the pose of a rule that has the body already. An entry with word is shown
  *                             while the state says its name
@@ -6943,8 +6943,10 @@ class Action {
   cancel() { this.done = true; this._stop(); }
   /** let one that goes round, or stays, come to its own end (cancel() is at once, from wherever it is). One that goes round in a part of its way (keep):
    *  the beat it is in is played out, and then the beats that come after that part (he stands up again); one that goes round whole, or a phrase, plays
-   *  its round out; one that holds its last moment is over at its next step */
-  finish() {
+   *  its round out; one that holds its last moment is over at its next step. finish(true) is at once and yet its own end: what comes after that part begins
+   *  now, wherever in it he is (two who dance let go of each other and bow: section 29); one that has not come to that part yet, or has nothing after it, is over */
+  finish(now) {
+    if (now && !this.done) { const K = this._kp, on = this._kx && this.t >= this._kx[0], [s, n] = K ? this._kept(this.t) : [0, 0]; if (!on && (!K || s < K[0] || !(this.duration > K[1]))) return this.cancel(); if (!on) { this._cut = [this.beat, this._bu]; this._skip = this._i; this._kx = [this.t, n]; this._end = this.t + this.duration - K[1]; } this._go = true; return; }   // (_cut: the beat it was in, and how far through)
     if (this._go || this.done) return; this._go = true; if (!this._loop || (this._kx && this.t >= this._kx[0])) return; const K = this._kp, n = this._laps(this.t); if (!K || this.spec.phrase) { this._ends(n); return; }
     this._skip = Math.max(this._i, this._ki[0] - 1); const [s] = this._kept(this.t), k = this.duration / (wayOf(this) || 1); let e = 0; if (s < K[0]) e = K[0]; else for (const b of this.beats) { e += b[1] * k; if (e > s + 1e-9) break; }
     this._kx = [this.t + e - s, n]; this._end = this._kx[0] + this.duration - K[1];
@@ -8191,7 +8193,7 @@ E.handOver = (giver, taker, o = {}) => {
  *      hero.play('jig')                       on a Mover, under its rules; it goes on until it is let go
  *      rig.play('lute')                       on a figure alone, only to be seen
  *      act = new E.Action('groove', { body: npc })       on any { x, y, z }: act.update(dt), and rig.update(dt, act.rigState({ facing: npc.facing }))
- *      act.finish()                           plays out the round (a dance) or the beat (the music, the can) it is in, and what comes after it; cancel() ends it at once
+ *      act.finish()                           plays out the round (a dance) or the beat (the music, the can) it is in, and what comes after it; finish(true): what comes after it begins now; cancel() ends it at once
  *    THE DANCES  (beats of the music, at bpm with none playing; rank 'gesture', danced on the spot; a Mover's stick or jump ends them)
  *      groove    112   step 1: the weight to one side, the hips and an arm up with it, and to the other; two beats and he is where he began
  *      jig       126   hop .5, down .5: a hop on one leg with the other knee up, one arm high and a hand on the hip, and on the other leg
@@ -8208,14 +8210,16 @@ E.handOver = (giver, taker, o = {}) => {
  *      b twirls first, then a, and so on; where one is much smaller, that one each time. The other's figure has its words from act.otherState():
  *      const act = E.together(hero, npc);                                        // hero: a Mover, updated as ever; else each step act.update(dt)
  *      each step:  heroRig.update(dt, hero.rigState()); npcRig.update(dt, act.done ? { x: npc.x, y: npc.y, z: npc.z, facing: npc.facing } : act.otherState());
- *      to end it:  act.finish()
+ *      to end it:  act.finish(), at the end of the phrase; or act.finish(true), now, wherever in the round they are: their hands let go, they are carried on round a little as they step back, face to face, and bow.
+ *                  With act.part() after it (section 11c's) a is free at once, to go his way, and b steps back from him and bows alone: act.update(dt) and otherState() then, till act.done
  *      Options: at [x, y], the middle of their ring (half way between them); gap, how far apart they dance (14.6 for bodies 32 high); loop: 2, so many phrases; bpm, audio.
- *      They need open floor round that middle, 13 units and their own width, which is the game's to see to. A figure's state says ring (half the gap, units) and handL, handR beside act.
+ *      They need open floor round that middle, 13 units and their own width, which is the game's to see to. A figure's state says ring (half the gap, units) and handL, handR beside act; and ringAt, let go of
+ *      before the phrase is over: how many beats into their dance that was.
  *    THE MUSIC  (rank 'work'; walk .5, the horn .4: he plays as he walks, and on a chair; a jump or a crouch puts it away; the weapon is at the hip)
  *      lute      108   take .6, [down1 .5, up1 .5, down2 .5, up2 .5]: strummed down and up.  Cues: note (each of the four), beat (down1, down2)
  *      pipe      108   take .6, [right 1, rise 1, left 1, dip 1]: a long pipe out to the right, he sways with it.  Cue: note (each)
  *      drum      108   take .6, [right .5, left .5]: at the belly on a strap, a stick in each hand.  Cues: note (that stick is on the skin), beat (right)
- *      horn      s     lift .28, breath .22, [blow 1.3], lower .35: one long call to the sky; { loop: true } blows on till finish().  Cue: note (blow)
+ *      horn      s     lift .28, breath .22, [blow 1.3], lower .35: one long call to the sky, the horn out to his right, his face beside it; { loop: true } blows on till finish().  Cue: note (blow)
  *      hero.play('lute', { on: { note: A => game.audio.play('pluck', { at: hero }) } });        // the sound is the game's: with a song on, note is on its half beats
  *    WHAT FLIES  (seconds; rank 'work'; the drops and the seeds are the game's: here is when, and from where)
  *      pour      tip .35, [out .7, back .7], up .3: a can tipped and swept from side to side as he walks (walk .5).  The water runs while its beat is out or back, from
@@ -8277,9 +8281,11 @@ HOOKS.things = (rig, w) => { for (const h of rig._held) if (h.k > .5 && HUMANOID
 const thereOf = (hand, p, near, far) => easeW(clamp((far - V3.len(V3.sub(hand, p))) / (far - near), 0, 1));   // (1: the hand is at p, or within near of it; 0: it is far off it or more)
 const headOf = w => { const { J, o, rig } = w, y = rig.headYaw || 0, c = Math.cos(rig.headPitch || 0), s = Math.sin(rig.headPitch || 0), turn = (f, r, z) => V3.rz([f * c - z * s, r, f * s + z * c], y); return [turn, (f, r, z) => V3.add(J.head, V3.mul(turn(f, r, z), o.headR))]; };   // ([a direction of the head's, a place from its middle in its radii])
 const handsOn = (w, apart, way) => { const k = easeW(clamp((apart + 4 - V3.len(V3.sub(w.hand, w.other))) / 4, 0, 1)); return [V3.lerp(V3.add(w.hand, way), V3.lerp(w.hand, w.other, .5), k), k]; };   // (what both hands hold: [its place, between them; or way off the one, 1: they are no more than apart, both on it])
-// the horn: [its curve, v: 0 at its mouthpiece to 1 at its bell, the way across it]: it hangs from the hand by its middle, and as that comes to the mouth it swings up, turns with the head and its end is at the lips
+// the horn: [its curve, v: 0 at its mouthpiece to 1 at its bell, the way across it]: it hangs from the hand by its middle, and as that comes to the mouth it swings up, turns with the head and its end is at the lips. It goes
+// out to that hand's side (HORN_OUT, radians) and up over the crown: from in front the bell stands beside his head, and nowhere before his face
+const HORN_OUT = .72, HORN_HAND = [1 + .96 * Math.cos(HORN_OUT) - .2 * Math.sin(HORN_OUT), .96 * Math.sin(HORN_OUT) + .2 * Math.cos(HORN_OUT), -.54];   // (HORN_HAND: where the hand has it then, from the middle of the head in its radii: about its middle, from below)
 const hornAt = w => {
-  const R = w.o.headR, [turn, at] = headOf(w), k = thereOf(w.hand, at(2, .2 * w.side, -.62), R * .4, R * 2.6), f = V3.norm(V3.lerp(w.by(.45, 0, -.9), turn(1, 0, 0), k)), u = V3.norm(V3.lerp(w.by(.9, 0, .45), turn(0, 0, 1), k)), q = v => [R * 2.5 * v, R * (2.4 * v * v - .4 * Math.sin(v * Math.PI * .6))], to = (p, v, m) => V3.add(p, V3.add(V3.mul(f, v[0] * m), V3.mul(u, v[1] * m)));
+  const R = w.o.headR, [turn, at] = headOf(w), k = thereOf(w.hand, at(HORN_HAND[0], HORN_HAND[1] * w.side, HORN_HAND[2]), R * .4, R * 2.6), f = V3.norm(V3.lerp(w.by(.45, 0, -.9), turn(Math.cos(HORN_OUT), Math.sin(HORN_OUT) * w.side, 0), k)), u = V3.norm(V3.lerp(w.by(.9, 0, .45), turn(0, 0, 1), k)), q = v => [R * (2.6 * v - .5 * v * v), R * (3.1 * v * v - .4 * Math.sin(v * Math.PI * .6))], to = (p, v, m) => V3.add(p, V3.add(V3.mul(f, v[0] * m), V3.mul(u, v[1] * m)));
   const end = V3.lerp(to(w.hand, q(.4), -1), at(1, 0, -.55), k); return [v => to(end, q(v), 1), crossOf(u, f)];
 };
 // the pipe: [its end at the lips, the way it goes]: through the hand farther out; on the way there and back it lies in that hand by the same place, its far end ahead and down
@@ -8393,13 +8399,13 @@ E.gesture('whirl', { time: 'beat', bpm: 116, beats: [['right', 1], ['left', 1], 
     poses: { r1: kick('R'), in1: low, l1: kick('L'), in2: low, r2: kick('R'), in3: low, l2: kick('L'), deep: low, squat: low, rise: { bend: [-.08, 0, 0], hands: [.1, .95, .25], elbows: [-.2, 1, -.4], footL: [.1, .06, 0], head: [0, .25], face: 'shout' }, gather: { hips: [-.08, 0, -.28], bend: [.4, 0, 0], hands: [-.4, .45, -.6], elbows: [-1, .5, 0], feet: [0, .02, 0], knees: [1, .5, .2] },
       leap: { hop: .72, bend: [.3, 0, 0], hands: [.6, .62, .05], elbows: [0, 1, .1], feet: [.42, .5, .5], knees: [.8, .5, 1], head: [0, .2], face: 'shout', ease: 'outQuad' }, fall: { bend: [.1, 0, 0], hands: [.2, .85, .4], elbows: [-.2, 1, -.1], feet: [0, .1, 0], face: 'shout', ease: 'inQuad' } } }); }
 // the music: each instrument's way of being held is its own drawing's (Humanoid.thing, above)
-{ const lute = (x, up) => ({ hips: [0, .07 * x, -.02], bend: [.05, -.07 * x, -.1], handL: [.6, .42, .03], elbowL: [-.1, .7, -1], handR: [.53, -.06, up ? -.44 : -.72], elbowR: [-.5, 1, -.1], footL: [.12, .05, 0], footR: [-.04, .05, 0], head: [-.25, -.15] });
+{ const lute = (x, up) => ({ hips: [0, .07 * x, up ? 0 : -.06], bend: [up ? .02 : .1, -.07 * x, up ? -.04 : -.16], handL: [.6, .42, .03], elbowL: [-.1, .7, -1], handR: up ? [.55, 0, -.42] : [.57, -.2, -.8], elbowR: up ? [-.2, 1, .3] : [-.4, 1, 0], footL: [.12, .05, 0], footR: [-.04, .05, 0], head: [-.25, up ? -.06 : -.26], ease: up ? 'outQuad' : 'inQuad' });   // (the whole forearm goes over the strings, and he dips with each stroke down)
   E.gesture('lute', { thing: 'lute', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['down1', .5], ['up1', .5], ['down2', .5], ['up2', .5]], loop: true, keep: ['down1', 'up2'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['down1', 'up1', 'down2', 'up2'], beat: ['down1', 'down2'] }, poses: { take: lute(0, 1), down1: lute(.6, 0), up1: lute(1, 1), down2: lute(-.6, 0), up2: lute(-1, 1) } });
   const pipe = (x, y) => ({ fromHead: true, hips: [0, .09 * x, -.03 - .03 * Math.abs(y)], bend: [.03 + .1 * y, -.12 * x, .1 * x], handL: [1.24, -.92, -.62], elbowL: [0, 1, -.5], handR: [1.42, 2.05, -.74], elbowR: [-.3, 1, -.5], head: [.12 * x, -.08 - .15 * y] }), trill = { times: 4, handR: [0, 0, .03], handL: [0, 0, -.03] };
   E.gesture('pipe', { thing: 'pipe', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['right', 1], ['rise', 1], ['left', 1], ['dip', 1]], loop: true, keep: ['right', 'dip'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['right', 'rise', 'left', 'dip'] }, poses: { take: pipe(0, 0), right: pipe(1, .3), rise: pipe(.2, -1), left: pipe(-1, .3), dip: pipe(-.2, 1) }, sway: { right: trill, rise: trill, left: trill, dip: trill } });
   const drum = (r, l, x) => ({ hips: [-.02, .05 * x, -.03 - .02 * Math.abs(x)], bend: [.02, 0, .14 * x], handR: r ? [.42, .16, .34] : [.44, .04, -.36], handL: l ? [.42, .16, .34] : [.44, .04, -.36], elbows: [-.3, 1, -.35], footL: [.14, .06, 0], footR: [-.05, .06, 0], head: [.12 * x, -.2], ease: x ? 'inQuad' : 'inOut' });
   E.gesture('drum', { thing: 'drum', rank: 'work', time: 'beat', bpm: 108, beats: [['take', .6], ['right', .5], ['left', .5]], loop: true, keep: ['right', 'left'], walk: .5, out: .2, until: 'jump crouch', cues: { note: ['right', 'left'], beat: ['right'] }, poses: { take: drum(0, 1, 0), right: drum(1, 0, 1), left: drum(0, 1, -1) } });   // (as a beat begins that side's stick is on the skin: the pose it comes to is the other's)
-  const horn = m => ({ fromHead: true, handR: [2, .2, -.62], elbowR: [0, 1, -.5], handL: 'hip', footL: [.14, .05, 0], ...m });
+  const horn = m => ({ fromHead: true, handR: HORN_HAND, elbowR: [0, 1, -.5], handL: 'hip', footL: [.14, .05, 0], ...m });
   E.gesture('horn', { thing: 'horn', rank: 'work', beats: [['lift', .28], ['breath', .22], ['blow', 1.3], ['lower', .35]], loop: 1, keep: 'blow', walk: .4, until: 'jump crouch', cues: { note: ['blow'] }, poses: { lift: horn({ bend: [.05, 0, 0] }), breath: horn({ hips: [-.04, 0, -.05], bend: [.16, 0, 0], head: [0, -.1] }), blow: horn({ hips: [.1, 0, -.02], bend: [-.42, 0, 0], elbowR: [0, 1, -.1], head: [0, .42], ease: 'outCubic' }) }, sway: { blow: { times: 6, bend: [.015, 0, 0] } } });
 }
 // what is poured, scattered and thrown
@@ -8421,6 +8427,10 @@ const roundFoot = (p, i, r) => {
   const n = Math.floor(p - i * .5), t = p - i * .5 - n, w = clamp(t / .5, 0, 1), at = k => { const T = k + i * .5 + .75, q = r * roundGap(T) - .4; return [roundAt(T) + (i ? -1 : 1) * 1.9 / q, q]; }, A = at(n - 1), B = at(n), go = Math.abs(B[0] - A[0]) * r, a = lerp(A[0], B[0], ease.inOut(w)) - roundAt(p), q = lerp(A[1], B[1], ease.inOut(w));   // (to its left is the way they go)
   return [r * roundGap(p) - q * Math.cos(a), -q * Math.sin(a), Math.sin(Math.PI * w) * (1.1 + Math.min(1.6, .28 * go))];
 };
+// how many beats into its phrase a beat of the action is, u of the way through it
+const roundInto = (b, u) => b === 'meet' ? 0 : b === 'round' ? u * ROUND_GO : b === 'raise' ? ROUND_GO + u * .5 : ROUND_GO + .5 + u * 1.5;
+// let go of in the middle of it (p beats in), u of the way through their parting: [how much further round they are carried, slower and slower; how fast they went, 0 to 1]
+const roundOn = (p, u) => { const w = (roundAt(p + .05) - roundAt(p - .05)) / .1, x = clamp(u * 1.4 / .7, 0, 1); return [w * .35 * x * (2 - x), Math.min(1, w * 1.0001 / (ROUND_TURN / (ROUND_GO - 1)))]; };
 // how they part: a bow to each other, a hand to the heart (a table of its own beats, run through the last one)
 const PART = { beats: [['down', .5], ['held', .3], ['up', .6]], poses: { down: { hips: [-.12, 0, -.05], bend: [.6, 0, 0], handR: 'heart', handL: [-.35, .55, -.55], elbowL: [-1, .6, 0], footL: [.16, .02, 0], head: [0, -.3], face: 'smile' }, held: 'down' } }, partPose = wholePose(PART);
 const tallOf = b => b.h || 32 * ((b.o && b.o.size) || 1);
@@ -8435,19 +8445,22 @@ ACTIONS.round = {
     const ta = tallOf(a), tb = tallOf(b); A.low = Math.abs(ta - tb) > .1 * Math.max(ta, tb) ? ta < tb ? 0 : 1 : -1;   // (one much smaller than the other: it is the one that twirls, each time)
   },
   at(A, b, u) {
-    const lap = A.t > 0 ? A._laps(A.t) : 0, p = lap * ROUND_N + (b === 'meet' ? 0 : b === 'round' ? u * ROUND_GO : b === 'raise' ? ROUND_GO + u * .5 : ROUND_GO + .5 + u * 1.5), leave = b === 'part', q = leave ? lap * ROUND_N + ROUND_N : p, th = A.a0 + roundAt(q), r = A.r * (leave ? 1 + .8 * ease.outQuad(clamp(u * 1.8, 0, 1)) : b === 'meet' ? 1 : roundGap(p)), z = Math.max(A.from[0].z, A.from[1].z), meets = A.beats[0][1] * A.duration / wayOf(A) || 1;
+    const lap = A.t > 0 ? A._laps(A.t) : 0, leave = b === 'part', cut = leave ? A._cut : null, [cb, cu] = cut || [b, u], p = lap * ROUND_N + roundInto(cb, cu), q = leave && !cut ? lap * ROUND_N + ROUND_N : p, th = A.a0 + roundAt(q) + (cut ? roundOn(p, u)[0] : 0), out = leave ? ease.outQuad(clamp(u * 1.8, 0, 1)) : 0, r = A.r * (cut ? lerp(roundGap(p), 1.8, out) : leave ? 1 + .8 * out : b === 'meet' ? 1 : roundGap(p)), z = Math.max(A.from[0].z, A.from[1].z), meets = A.beats[0][1] * A.duration / wayOf(A) || 1;
     const place = i => { const a = th + i * Math.PI, X = A.mid[0] + Math.cos(a) * r, Y = A.mid[1] + Math.sin(a) * r, P = A.from[i]; return b === 'meet' ? { x: lerp(P.x, X, u), y: lerp(P.y, Y, u), z: P.z, a: lerpAng(typeof P.f === 'number' ? P.f : a + Math.PI, a + Math.PI, easeW(Math.min(1, u * 2))), vx: (X - P.x) / meets, vy: (Y - P.y) / meets } : { x: X, y: Y, z, a: angDiff(0, a + Math.PI) }; }, me = place(0), you = place(1);
     // their hands: each two on one point between them; in the twirl one pair goes up over the head of the one who turns, and the other two let go
-    const who = A.low >= 0 ? A.low : lap % 2 ? 0 : 1, up = b === 'raise' ? easeW(u) : b === 'twirl' ? 1 - easeW(clamp((u - .72) / .28, 0, 1)) : 0, free = b === 'twirl' ? easeW(clamp(u / .15, 0, 1)) * (1 - easeW(clamp((u - .75) / .25, 0, 1))) : 0, take = b === 'meet' ? easeW(clamp((u - .6) / .4, 0, 1)) : leave ? 1 - clamp(u / .16, 0, 1) : 1, c = Math.cos(th), s = Math.sin(th), T = who ? you : me, H = 18.6 * A.k + z;
-    const bob = b === 'round' ? .5 * A.k * Math.sin(p * TAU) : 0, P = d => { const f = [me.x * .5 + you.x * .5 - s * d * 4.4 * A.k, me.y * .5 + you.y * .5 + c * d * 4.4 * A.k, H + bob]; return d > 0 ? [lerp(f[0], lerp(A.mid[0], T.x, .36), up), lerp(f[1], lerp(A.mid[1], T.y, .36), up), lerp(f[2], z + 30.6 * A.k, up)] : f; };   // (d: 1, on the side of the body's left hand and the other's right)
-    const spin = i => b === 'twirl' && i === who ? -TAU * ease.inOut(clamp(u / .8, 0, 1)) : 0, say = (i, me) => { const l = i ? -1 : 1, st = { facing: me.a, ring: A.r, ...E.contact('handL', P(l), take * (l > 0 ? 1 : 1 - free)), ...E.contact('handR', P(-l), take * (l < 0 ? 1 : 1 - free)) }; const w = spin(i); if (w) st.spin = w; if (up > 0 && (A.low < 0 || A.low === i)) st[l > 0 ? 'handLUp' : 'handRUp'] = up; return st; };
+    const who = A.low >= 0 ? A.low : lap % 2 ? 0 : 1, up = cb === 'raise' ? easeW(cu) : cb === 'twirl' ? 1 - easeW(clamp((cu - .72) / .28, 0, 1)) : 0, free = cb === 'twirl' ? easeW(clamp(cu / .15, 0, 1)) * (1 - easeW(clamp((cu - .75) / .25, 0, 1))) : 0, take = b === 'meet' ? easeW(clamp((u - .6) / .4, 0, 1)) : leave ? 1 - clamp(u / (up > .3 ? .3 : .16), 0, 1) : 1, c = Math.cos(th), s = Math.sin(th), T = who ? you : me, H = 18.6 * A.k + z;
+    const bob = cb === 'round' ? .5 * A.k * Math.sin(p * TAU) : 0, P = d => { const f = [me.x * .5 + you.x * .5 - s * d * 4.4 * A.k, me.y * .5 + you.y * .5 + c * d * 4.4 * A.k, H + bob]; return d > 0 ? [lerp(f[0], lerp(A.mid[0], T.x, .36), up), lerp(f[1], lerp(A.mid[1], T.y, .36), up), lerp(f[2], z + 30.6 * A.k, up)] : f; };   // (d: 1, on the side of the body's left hand and the other's right)
+    const spin = i => { const s = cb === 'twirl' && i === who ? -TAU * ease.inOut(clamp(cu / .8, 0, 1)) : 0; return cut && s ? lerp(s, s < -Math.PI ? -TAU : 0, ease.outQuad(clamp(u / .45, 0, 1))) : s; }, say = (i, me) => { const l = i ? -1 : 1, st = { facing: me.a, ring: A.r, ...E.contact('handL', P(l), take * (l > 0 ? 1 : 1 - free)), ...E.contact('handR', P(-l), take * (l < 0 ? 1 : 1 - free)) }; const w = spin(i); if (w) st.spin = w; if (cut) st.ringAt = p; if (up > 0 && (A.low < 0 || A.low === i)) st[l > 0 ? 'handLUp' : 'handRUp'] = up; return st; };
     if (typeof A.other.facing === 'number') A.other.facing = you.a;
     return { x: me.x, y: me.y, z: me.z, state: say(0, me), other: { x: you.x, y: you.y, z: you.z, state: Object.assign(b === 'meet' ? { vx: you.vx, vy: you.vy } : {}, say(1, you)) } };
   },
   pose(J, w, rig, A) {   // (side: 1 the one who asked, -1 the other; m: how far it has come into the dance from its walk to the other)
     const o = rig.o, s = A.s || {}, ring = (s.ring > 0 ? s.ring : 7.3 * (o.size || 1)) / (o.size || 1); if (A.beat === 'part') {   // (a bow, a step back with each foot: they leave from where the dance had them)
-      const t = A.u * 1.4, i = t < .5 ? 0 : t < .8 ? 1 : 2, [n, d] = PART.beats[i], F = [0, 1].map(i => roundFoot((A.lap + 1) * ROUND_N, i, ring)), back = .8 * ease.outQuad(clamp(A.u * 1.8, 0, 1)) * ring, m = 1 - easeW(clamp(A.u * 4, 0, 1)), low = .055 * o.hipZ * m, b = bentBy([-.1 * m, 0, 0]);
-      partPose(J, w, rig, { ...A, side: 1, legs: 1, beat: n, u: Math.min(1, (t - [0, .5, .8][i]) / d), lap: 0, over: false }); const H = J.hipC, H1 = [H[0], H[1], H[2] - low]; for (const k of MASKS.upper) if (k !== 'bladeDir' && J[k]) J[k] = V3.add(H1, b(V3.sub(J[k], H)));
+      const t = A.u * 1.4, i = t < .5 ? 0 : t < .8 ? 1 : 2, [n, d] = PART.beats[i], cut = s.ringAt >= 0, out = ease.outQuad(clamp(A.u * 1.8, 0, 1)), m = 1 - easeW(clamp(A.u * 4, 0, 1)), low = .055 * o.hipZ * m, go = cut ? roundOn(s.ringAt, 0)[1] : 0, b = bentBy(cut ? [(-.1 - .1 * go) * m, -.09 * go * m, 0] : [-.1 * m, 0, 0]);
+      let F = [0, 1].map(i => roundFoot(cut ? s.ringAt : (A.lap + 1) * ROUND_N, i, ring)), back = .8 * out * ring;
+      if (cut) { const r0 = ring * roundGap(s.ringAt), a = roundOn(s.ringAt, A.u)[0], c = Math.cos(a), n = Math.sin(a); back = lerp(r0, 1.8 * ring, out) - r0; F = F.map(f => [r0 - (r0 - f[0]) * c + f[1] * n, f[1] * c + (r0 - f[0]) * n, f[2] * m]); }   // (a foot that stands stays where it is on the ground as they are carried on round, till it steps)
+      partPose(J, w, rig, { ...A, side: 1, legs: 1, beat: n, u: Math.min(1, (t - [0, .5, .8][i]) / d), lap: 0, over: false }); const H = J.hipC, H1 = cut ? V3.lerp(H, [-.6 * go, -.7 * go, o.hipZ * .945], m) : [H[0], H[1], H[2] - low]; for (const k of MASKS.upper) if (k !== 'bladeDir' && J[k]) J[k] = V3.add(H1, b(V3.sub(J[k], H)));
+      if (cut && m > 0) for (const i of [0, 1]) { const [sh, el, hd] = LIMBS[i], d = i ? 1 : -1; [J[el], J[hd]] = ik3(J[sh], V3.lerp(J[hd], V3.add(J[sh], s.spin ? [1.5, d * 5.5, 1] : [6.6, d * 1.6, -1.8]), m), o.armUpper, o.armLower, [-.3, d, -.8]); }   // (a hand the other had not, as one turns under the arm, comes down from where it was)
       for (const i of [0, 1]) { const [hp, kn, ft] = LIMBS[i + 2], w = clamp((t - i * .3) / .32, 0, 1), f = V3.lerp([F[i][0] + back, F[i][1], F[i][2]], J[ft], ease.inOut(w)); J[hp] = V3.add(H1, V3.sub(J[hp], H)); [J[kn], J[ft]] = ik3(J[hp], [f[0], f[1], f[2] + 1.5 * Math.sin(Math.PI * w)], o.legUpper, o.legLower, [1, i ? .2 : -.2, .1]); }
       J.hipC = H1; return;
     }
