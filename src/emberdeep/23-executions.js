@@ -26,6 +26,7 @@
  *      strike(x), rest(x), slays(x, v), slain(x, v)   more that happens as the blow lands, as the body has come to rest, just before v dies of it, and just after. x: { h, m, F, A (the action),
  *                 long, at, way, all: them, and more of fits' answer };  clean: true: no blood
  *      his(x, A)  words of a body of its own (Codex's codexPose, Dan's dan), laid over the pair's for him;  lies: { dieBy: 'stiff' }: how the body goes down by itself, where the pair does not lay it
+ *      goes(x)    more of it as it goes, each step of his;  late: true: it dies as he is off it, not as the blow lands;  over: true: he is drawn before it all the while
  *      sounds     [[a sound of hnd_*, its volume, its pitch], ...] at the strike (a blade goes in);  shake (4)
  *      wear       a beast's picture meanwhile, by its body: { blob: (m, u) => words }, u the share of the whole;  kinds: ['bat']: those kinds' alone
  *    Never the last one again while another fits, and those before it gladly not (h.EXE_last).
@@ -242,14 +243,14 @@ function exeStart(h, m, kind, how = null) {
   if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]);
   MOV.applied = true; const told = !!how && how[0] > 1 && how[0] >> 1 <= Object.keys(REG.finishers).length, at = EXE_about(h, m, kind, told ? how[1] : undefined), merit = EXE_merit(m); at.whole = told ? !!(how[0] & 1) : merit; const q = EXE_choose(h, m, at, told ? how : null), F = q.F, long = at.whole || !!F.place || !!F.whole, on = {};
   const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, floor: 0, speed: long ? F.speed || 1 : F.quick || 1.2, on }, at.knees ? { knees: true } : null, at.aside ? EXE_along(F, at.ang) : null, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
-  const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
+  const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net || !!F.late, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
   const T = EXE_tied(h, x.all); x.go = dt => T.go(A, dt); on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
   h.slotQ = null; h.dodgeQ = 0; m.exeBy = h; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
   const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
-      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing; if (m.boss) this.over = h.z > 5 ? 40 : 0;   // (over: up on a giant he is drawn before it, whichever way it lies. The action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
+      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing; if (m.boss) this.over = h.z > 5 || F.over ? 40 : 0;   // (over: up on a giant he is drawn before it, whichever way it lies. The action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) EXE_kicked(x);   // (off his foot: the ground's own to fly)
-      EXE_told(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
+      EXE_told(x); if (F.goes) F.goes(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
       this.cancel = this.free = this.fresh = true; if (B.indexOf(A.beat) >= cut) { this.moveCancel = undefined; this.fresh = false; } return going;
     },
     end() { EXE_leaves(x); }

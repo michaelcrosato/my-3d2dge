@@ -175,3 +175,120 @@ function BRD_armOff(m, x) { const s = x % 2 ? 1 : -1; BRD_flies('arm' /* not wor
 /** has the Reaver that arm still (s: its side, k: 0 the upper pair, 1 the lower): 36-bosses.js draws those */
 const BRD_armed = (m, s, k) => (m.BRD_x || 0) < (k ? (s > 0 ? 1 : 2) : s > 0 ? 3 : 4);
 netFile({ makers: { BRD_plate: [() => BRD_plate, f => { BRD_plate = f; }] } });
+
+/* ---------- the Brood Mother ---------- */
+/** a point of a crawler's body as it stands now, in its own frame (ahead, to its right, up), in the world */
+const BRD_onBody = (m, f, r, z) => { const R = m.body.rig, w = R.L(f, r, z); return [m.x + w[0], m.y + w[1], Math.max(0, R.bz + w[2])]; };
+/** how foe m of eight legs bucks: by the side it lashes out to on its rider's own copy, else by the clock; its legs, its fangs and its sac with it */
+function BRD_bucks(m, a) { const p = a.pair, F = p && p.fist, k = F ? F.t / F.T : 0, t = game.time * 11 + m.ph; return F ? (k < .36 ? { rear: 1, fang: 1, crouch: 0 } : k < .6 ? { crouch: 1, lunge: 1, fang: 1 } : { crouch: .4, fang: .6 }) : { fang: .6 + .4 * Math.sin(t), crouch: .35 + .3 * Math.sin(t * .7), dash: 1 }; }
+/** her sac opens, or bursts for good: her young all over the floor, and none of them alive (one of NET_MAKERS) */
+function BRD_sac(x, y, z, all) { sfxAt('bst_squelch', { x, y }, { pitch: all ? .6 : 1 }); sfxAt('bst_egg', { x, y }, {}); P.bits(x, y, z, all ? 40 : 16, ['#f0e8c8', '#dccca4', '#b8a07e', '#9ad84a']); P.ring(x, y, 4, all ? 46 : 24, '#d8f0a0', .35); if (all) { P.dust(x, y, z, 12, { color: '#d8d0a0', speed: 60 }); shake(4); } }
+netFile({ makers: { BRD_sac: [() => BRD_sac, f => { BRD_sac = f; }] } });
+// she runs with him, whirls, and is run into her own walls (that is worth two stabs); each stab opens the sac he sits before, and there is that much less of it; brought down she is on her back, her legs in the air, and he on her belly. The sac gone, she lays no more
+def('giants', 'broodmother', { end: true,
+  mount: { onto: 'astride' /* not words */, seat: m => { const R = m.body.rig, q = BRD_onBody(m, -.9, 0, 2.6); return [q[0], q[1], q[2], m.facing, clamp(R.pitch, -.5, .5), 0]; }, pace: 1.35, turn: 5, first: .8, every: .5, k: .85, heave: .8, swerve: 3.4, reach: 46, half: 1.8, crash: 60, brink: .5, rests: .5 },
+  goesOut(m) { sfxAt('bst_screech', m, { pitch: .7, vol: .6 }); P.bits(m.x, m.y, 10, 10, ['#9ad84a', '#d8f0a0']); }, pants(m, dt) { if (Math.random() < dt * 6) P.add({ kind: 'bit', x: m.x + (Math.random() - .5) * 20, y: m.y + (Math.random() - .5) * 20, z: 9, vz: 10, g: 200, max: .7, color: '#9ad84a' }); },
+  walled: () => 2,
+  wounded(m) { if (ED.net === 'client' || m.BRD_x >= 3) return; const q = BRD_onBody(m, -6, 0, 3); m.BRD_x = (m.BRD_x || 0) + 1; BRD_sac(q[0], q[1], q[2], m.BRD_x >= 3); },
+  part: { gold: 8, x: 3, pattern: () => ['broodeggs'], off(m) { if (!(m.BRD_x >= 3)) { const q = BRD_onBody(m, -6, 0, 3); BRD_sac(q[0], q[1], q[2], true); } } },
+  bare(m) { const R = m.body.rig, to = m.BRD_x >= 3 ? 0 : 1 - .24 * m.BRD_x; if (R.o.egg !== to) R.o.egg = approach(R.o.egg, to, .03); },
+  top(m) { const q = BRD_onBody(m, .6, 0, 0); return [q[0], q[1], q[2] + 2.1 * (m.scale || 1)]; }, under: m => [[m.x, m.y, m.r + 18]] });
+/* ---- her end: she goes for the dark she came down out of, up her own thread; he goes up after her and cuts it, and comes down on her with all her weight under him ---- */
+/** the thread, cut at (x, y, z): the upper end of it springs back into the dark (one of NET_MAKERS) */
+function BRD_thread(x, y, z) { sfxAt('hnd_rope_snap', { x, y }, {}); FX.visual(.8, (r, u) => r.queue(x, y, z, g => { const z0 = z + 380 * u * u, n = 9, pts = []; for (let i = 0; i <= n; i++) { const k = i / n, w = (1 - k) * 16 * (1 - u) * Math.sin(k * 7 + u * 30); pts.push(r.w(x + w, y - w, z0 + 400 * k)); } px.blend(g, 1 - u, 'normal' /* not words */, () => { for (let i = 0; i < n; i++) px.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#f0ecf8'); }); }, { bias: 2 })); }
+netFile({ makers: { BRD_thread: [() => BRD_thread, f => { BRD_thread = f; }] } });
+/** the clock (the beat's number and how far through it) of the pair that has foe m, at the share u of it: its own copy's to the hair, another's by the beats B as they are written */
+function BRD_clock(m, u, B) { const h = m.act && m.act.by, x = h && h.act && h.act.x, A = x && x.m === m && x.A, L = A ? A.beats : B, all = L.reduce((n, b) => n + b[1], 0); let t = u * all; for (let i = 0; i < L.length; i++) { if (t <= L[i][1] || i === L.length - 1) return i + clamp(t / L[i][1], 0, 1); t -= L[i][1]; } return 0; }
+const BRD_BROOD = [['gather', .44], ['leap', .3], ['fall', .3], ['strike', .12], ['hang', .26], ['recover', .42]];
+EXE_moves('brdBrood', BRD_BROOD, A => ({
+  him: c => { const s = A.other.scale || 1, top = [0, 0, 6.7 + 2.1 * s + 4, 0]; return c < 3 ? EXE_way([[0, A.from], [.9, [-19, 9, 0, 0], E.ease.outQuad], [1.05, [-19, 9, 0, 0]], [1.95, [-13, 0, 92, 0], E.ease.outQuad], [2.15, [-11, 0, 95, 0]], [3, top, E.ease.inQuad]], c) : c < 5 ? top : BRD_flips(A, top, 5, c); },
+  it: c => [0, 0, c < 2.05 ? 60 * E.ease.inOut(clamp(c / 1.5, 0, 1)) + 2 * Math.sin(c * 9) : c < 3 ? 60 * (1 - Math.pow((c - 2.05) / .95, 2)) : 0, A.f1 + .5 * Math.sin(Math.min(c, 2) * 2)] }),
+  (A, c) => [c < 1 ? { crouch: true, stance: 'guard' /* not words */, expr: 'angry' } : c < 1.7 ? { air: true, vz: 80, attack: E.move('slash', clamp((c - 1) / .7, 0, 1), 'wind'), expr: 'angry' } : c < 2.15 ? { air: true, attack: E.move('slash', clamp((c - 1.7) / .4, 0, 1), 'active'), expr: 'shout' } : c < 3 ? { air: true, attack: E.move('plunge', clamp((c - 2.15) / .7, 0, 1), 'wind'), expr: 'shout' } : c < 5 ? { attack: E.move('plunge', 1, 'active'), crouch: true, expr: 'shout' } : BRD_flipping(c, 5), {}]);
+/** how she looks in it: her legs drawn in as she is pulled up; the thread cut, over on her back she falls, her legs in the air */
+const BRD_broodDies = (m, u) => { const c = BRD_clock(m, u, BRD_BROOD), t = game.time * 13; return c < 2.05 ? { hurt: 1, fang: 1, curl: .15 + .1 * Math.sin(t), rear: .4 } : { flip: clamp((c - 2.05) / .7, 0, 1), kick: 1, hurt: 1, fang: 1 }; };
+/** she lies on her back as she dies, and stays so */
+const BRD_onBack = v => { const R = v.body && v.body.rig; if (R && R.o) { R.o.flip = true; R.over = 1; } };
+/** (late: it is dead as he leaves it, not as the blade goes in: till then its body is the pair's, held on his blade; over: he is drawn before it, in its very mouth) what is left of a beast that has had its own end: slain(x, v) and rest(x) of its finishers */
+const BRD_beastly = (S, lies) => Object.assign({ whole: true, late: true, over: true, until: 'recover' /* not words */, shake: 8, clean: true, sounds: [['hnd_blade_in', 1, .7], ['bst_squelch', 1, .7]], slays(x, v) { v.BRD.own = true; }, slain(x, v) { if (lies) lies(v, x); if (x.rested) BRD_falls(x, v); }, rest(x) { if (!x.m.alive) BRD_falls(x, x.m); } }, S);
+def('finishers', 'brood', BRD_beastly({ kinds: ['broodmother'], bodies: ['crawler'], pair: 'brdBrood' /* not words */, wear: { crawler: BRD_broodDies },
+  fits: (h, m) => (m.boss && !(m.BRD && m.BRD.from) ? { k: 200, o: { dir: angTo(h, m), land: BRD_landing(m, angTo(h, m), angTo(m, h)) } } : null),
+  goes(x) { if (!x.cut && BRD_clock(x.m, x.A.u, BRD_BROOD) >= 2.05) { x.cut = true; BRD_thread(x.m.x, x.m.y, 78); shake(3); game.freeze(.04); } } }, BRD_onBack));
+REG.giants.broodmother.falls = m => { const q = [m.x, m.y]; m.BRD_x = 3; m.body.rig.o.egg = 0; BRD_sac(q[0], q[1], 16, true); BST_ichor(m, '#9ad84a', 40); P.ring(m.x, m.y, 8, 80, '#9ad84a', .6); FX.scorch(m.x, m.y, 30, '#2a4a1a'); shake(6); };
+
+/* ---------- the Deep Wyrm ---------- */
+/** where he sits on its neck: [x, y, z, the way it goes there, nose up, over to a side] */
+function BRD_wormSeat(m) { const g = m.body.rig.seg, q = g[3], p = g[1], a = Math.atan2(p.y - q.y, p.x - q.x), flat = Math.hypot(p.x - q.x, p.y - q.y); return [q.x, q.y, Math.max(2, q.z + q.r * .92), flat > 4 ? a : m.facing, clamp(Math.atan2(p.z - q.z, Math.max(4, flat)), -.7, .7), 0]; }
+/** what its neck and its jaws do in one of this part's acts, by its name and the share u of it (a: the act itself, where its own copy has it) */
+function BRD_wormSays(m, name, u, a) {
+  const R0 = BST_R0(m), t = game.time + m.ph, c = Math.cos(m.facing), s = Math.sin(m.facing), on = (f, r, z) => [(c * f - s * r) * R0, (s * f + c * r) * R0, z * R0];
+  if (name === 'spent') return u > .9 ? { jaw: .8, sway: on(.4, 0, .4) } : { jaw: .4 + .25 * Math.sin(t * 5), sway: on(1.5, .5 * Math.sin(t * 1.6), -.25 + .12 * Math.sin(t * 5)) };
+  if (name === 'last') return { jaw: .65 + .3 * Math.sin(t * 3), sway: on(.6 + .5 * Math.sin(t * 1.3), 1.6 * Math.sin(t * 1.9), -.3), writhe: .25 };
+  if (name === 'hugs') return { jaw: .38 + .1 * Math.sin(t * 15), sway: on(1.2, 1.5 * Math.sin(t * 8), -.3) };
+  if (name === 'ridden') { const p = a && a.pair, F = p && p.fist, k = F ? F.t / F.T : 0, d = F ? F.side * (k < .36 ? -k / .36 : k < .6 ? lerp(-1, 1, (k - .36) / .24) : 1 - (k - .6) / .4) : 0; return { jaw: p && p.warned ? 1 : F ? .9 : .45 + .2 * Math.sin(t * 6), sway: on(.5, F ? 2.6 * d : .7 * Math.sin(t * 3), p && p.warned ? .5 : .2), writhe: .35 }; }
+  if (name === 'toppled') { const [r, g, l, up] = BRD_parts(u); return up > 0 ? { jaw: .9, writhe: .4 * up } : g >= 1 ? { jaw: .35 + .1 * Math.sin(t * 4), writhe: .12 } : g > 0 ? { jaw: 1, writhe: .3 } : { jaw: 1, sway: on(-1.4 * r, 0, .6 * r), writhe: .5 }; }
+  return { jaw: .5 };
+}
+/** how long it bears somebody on its neck before it goes for him itself: s; warns: for so long it rears and roars first */
+const BRD_DIVE = { after: 6.4, warns: 1.15 };
+const BRD_EARTH = ['#6a5a4a', '#8a7a64', '#4a3a2a'];
+// it runs with half of it out of the floor, and he on its neck; when it has had enough of him it rears, roars, and has him in its jaws, unless he is off it by then or has it down. Brought down its neck lies along the floor, and its horns are broken: it dives no more to come up under anybody
+def('giants', 'wyrm', { burrows: true, end: true, long: m => 5.4 * BST_R0(m),
+  mount: { onto: 'astride' /* not words */, seat: BRD_wormSeat, pace: 1.55, turn: 2.7, first: 1, every: .7, k: .8, heave: .9, swerve: 1.4, reach: 50, half: 1.7, crash: 70, brink: .5, rests: .5 },
+  goesOut(m) { sfxAt('bst_roar', m, { pitch: 1.5, vol: .5 }); P.bits(m.x, m.y, 4, 22, BRD_EARTH); }, pants(m, dt) { if (Math.random() < dt * 7) P.smoke(m.x + Math.cos(m.facing) * 14, m.y + Math.sin(m.facing) * 14, 10, 1, { size: 3, color: '#4a4048', dark: '#1a1418', light: '#6a6068' }); },
+  moves(m, a, dt) {
+    const R0 = BST_R0(m); m.vx = m.vy = 0; if (a.name === 'spent') m.hz = approach(m.hz, a.u > .9 ? R0 * 2.2 : R0 * 1.15, dt * 170); else if (a.name === 'last') m.hz = approach(m.hz, R0 * (2.3 + .25 * Math.sin(game.time * 2.6)), dt * 170);
+    else if (a.name === 'toppled') {
+      const [r, g, , up] = BRD_parts(a.u); if (g <= 0) { m.hz = lerp(m.hz, R0 * 5.2, Math.min(1, dt * 9 * (.4 + r))); a.x0 = m.x; a.y0 = m.y; a.h0 = m.hz; }
+      else if (up <= 0) { const e = g * g; if (g < 1) { const x = lerp(a.x0, a.x0 + Math.cos(a.way) * R0 * 4.6, e), y = lerp(a.y0, a.y0 + Math.sin(a.way) * R0 * 4.6, e); if (!ED.L.map.solidAt(x + Math.cos(a.way) * R0, y + Math.sin(a.way) * R0)) { m.x = x; m.y = y; } } m.hz = lerp(a.h0, R0 * .85, e * e); } else m.hz = approach(m.hz, R0 * 3.4, dt * 90);
+    }
+  },
+  rides(m, p, dt) {
+    const R0 = BST_R0(m); p.dive = (p.dive === undefined ? BRD_DIVE.after : p.dive) - dt; if (p.dive > BRD_DIVE.warns) { m.hz = approach(m.hz, R0 * (1.7 + .6 * Math.sin(p.gait * 5.2)), dt * 170); return; }
+    if (!p.warned) { p.warned = true; sfxAt('bst_roar', m, { pitch: 1.2 }); shake(4); FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: 34, dur: BRD_DIVE.warns, owner: m, follow: m, color: HLD_COLOR[0] }); }
+    m.hz = approach(m.hz, R0 * 4.2, dt * 120); p.v *= Math.exp(-4 * dt); p.brink = Math.max(p.brink, .06); p.next = Math.max(p.next, .3); if (p.dive > 0) return;
+    const h = p.h, at = [h.x, h.y, h.z]; HLD_ends(p, 'taken' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2]; if (h.act && h.act.name === 'HLD_drops') endAction(h); h.z = at[2]; if (!(TUNE.holdTime > 0) || !HLD_takes(h, m, 'jaws')) { if (h.alive) HLD_drops(h, at[2]); }
+  },
+  wounded(m) { const q = m.body.rig.seg[2]; P.bits(q.x, q.y, q.z + q.r, 10, ['#5a1410', '#ff7a2a', '#4e3c38']); },
+  part: { gold: 8, pattern: () => ['wyrmburst', 'wyrmjaws'], off(m) { const q = m.body.rig.seg[0]; for (const s of [-1, 1]) BRD_flies('horn' /* not words */, q.x, q.y, q.z + q.r, m.facing + s * (1 + Math.random() * .6), undefined, 66); } },
+  bare(m) { m.body.rig.o.horns = false; },
+  top(m) { const q = m.body.rig.seg[2]; return [q.x, q.y, Math.max(0, q.z) + q.r * .92]; },
+  under(m, a) { const R0 = BST_R0(m); return [0, 1, 2, 3, 4].map(k => [lerp(a.x0 || m.x, m.x, k / 4), lerp(a.y0 || m.y, m.y, k / 4), R0 + 7]).concat([[m.x + Math.cos(m.facing) * R0 * 1.4, m.y + Math.sin(m.facing) * R0 * 1.4, R0 + 6]]); } });
+BRD_BITS.horn = { r: 3, snd: ['hnd_bones', .8], draw(G, X, Y, sc, S) { const bt = E.tones('#e0d0b4'), c = Math.cos(S.spin), n = Math.sin(S.spin) * .55, p = (k, b) => [X + (c * k - n * b) * sc, Y + (n * k + c * b * .55) * sc], a = p(-7, 0), b = p(0, 3), d = p(8, 0); px.line(G, a[0], a[1] + 1, b[0], b[1] + 1, '#1a1210', 4); px.line(G, b[0], b[1] + 1, d[0], d[1] + 1, '#1a1210', 3); px.line(G, a[0], a[1], b[0], b[1], bt.sh, 3); px.line(G, b[0], b[1], d[0], d[1], bt.base, 2); px.line(G, a[0], a[1] - 1, b[0], b[1] - 1, bt.lt, 1); } };
+/* ---- its jaws: up under him, out of the floor, in the colour of a hold; and he is in them, high over the floor, until he has torn himself out ---- */
+def('holds', 'jaws', { kind: 'jaws' /* not words */, reach: 24, bite: .25, blow: .5, after: 1.2, wind: 1.35, lock: .5,
+  at: m => { const q = m.body.rig.seg[0], c = Math.cos(m.facing), s = Math.sin(m.facing); return [q.x + c * q.r * 1.05, q.y + s * q.r * 1.05, Math.max(0, q.z - q.r * .62), m.facing, 0, 0]; },
+  moves(m, p, dt) { const R0 = BST_R0(m); m.hz = approach(m.hz, p.out ? R0 * 1.3 : R0 * 3.3, dt * 150); m.vx = m.vy = 0; },
+  /** torn out of by force, or by a friend's blow, it is spent */
+  freed: m => BRD_on() && BRD_spends(m) });
+/** may a boss reach for hero h with a hold of its own now: where holds are, and nobody else has anybody or had just now */
+const BRD_mayHold = h => mayPlace('holds') && !PTY.vs && !MOV.off && TUNE.holdTime > 0 && !!h && HLD_free(h) && !HLD_busy() && !HLD_rests();
+def('patterns', 'wyrmjaws', { name: TX('pattern.wyrmjaws.name'), unique: true, range: [0, 999], may: b => BRD_mayHold(AI.target(b)), start(b) {
+  const S = HLD_row(REG.holds, 'jaws'), h = AI.target(b), R0 = BST_R0(b), D = R0 * 1.9, H = R0 * 3.8, tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: S.reach, dur: S.wind, owner: b, follow: h, color: HLD_COLOR[0] }), met = new Set(); sfxAt('bst_rumble', b, { vol: .7, pitch: 1.4 }); sfxAt('hnd_growl', b, { pitch: .6 });
+  return { t: 0, hold: 'jaws', hz: b.hz, jaw: 0, sway: null, update(dt) {
+    this.t += dt; const t = this.t, w = S.wind;
+    if (t < w) { if (t > w - S.lock && tel.follow) tel.follow = null; this.hz = approach(this.hz, -D, dt * 110); const dx = tel.x - b.x, dy = tel.y - b.y, d = Math.hypot(dx, dy); b.vx = d > 3 ? dx / d * Math.min(240, d * 6) : 0; b.vy = d > 3 ? dy / d * Math.min(240, d * 6) : 0; if (Math.random() < dt * 26) P.dust(tel.x + (Math.random() - .5) * 40, tel.y + (Math.random() - .5) * 40, 0, 1, { speed: 20, color: '#8a7a64' }); return true; }
+    if (!this.up) {
+      this.up = true; b.x = tel.x; b.y = tel.y; b.vx = b.vy = 0; b.facing = angTo(b, h); shake(6); sfxAt('bst_burst', b, {}); P.bits(b.x, b.y, 4, 24, BRD_EARTH); P.dust(b.x, b.y, 0, 18, { speed: 90, size: 2.2, color: '#8a7a64' }); FX.scorch(b.x, b.y, 20, '#1a1412', 5);
+      AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < S.reach + q.r - 2 && !((q.z || 0) > 14), q => { const hit = { src: b, amount: b.dmg * S.bite, el: 'phys', kb: 0, hold: 'jaws' }; if (heroDodges(q, 0) && !(q.inv > 0)) { if (q.onDodgedHit) q.onDodgedHit(hit); return; } if (!b.act && dealDamage(q, hit)) onFoeHit(b, q); }, met);
+    }
+    if (b.act) return false; const u = t - w; this.hz = u < .3 ? lerp(-D, H, E.ease.outCubic(u / .3)) : u < 1.3 ? H + Math.sin(u * 3) * 2 : approach(this.hz, -D, dt * 130); this.jaw = u < .22 ? 1 : .12; if (u >= .22 && !this.shut) { this.shut = true; sfxAt('hnd_bite', b, { pitch: .6 }); } this.sway = u < 1.3 ? [Math.cos(b.facing) * R0 * 1.6, Math.sin(b.facing) * R0 * 1.6, -R0 * .9] : null; return u < 1.9;   // (it missed: it towers there a second, its jaws shut on nothing)
+  } };
+} });
+/* ---- its end: it comes down on him with its jaws wide, and he stands; the blade goes up through the roof of its mouth, and all of that neck comes down round him ---- */
+const BRD_WORM = [['rear', .38], ['snap', .26], ['strike', .12], ['hang', .34], ['recover', .42]];
+EXE_moves('brdWyrm', BRD_WORM, A => {
+  const R0 = BST_R0(A.other), h0 = A.other.hz || 0; return {
+    him: c => (c < 4 ? EXE_way([[0, A.from], [.9, [-40, 0, 0, 0], E.ease.outQuad], [4, [-40, 0, 0, 0]]], c) : BRD_flips(A, [-40, 0, 0, 0], 4, c)),
+    it: c => { const K = [[0, [0, 0, 0, 0, h0]], [.75, [12, 0, 0, 0, R0 * 4.8], E.ease.outQuad], [1.25, [13, 0, 0, 0, R0 * 4.9]], [2, [-34, 0, 0, 0, 22], E.ease.inQuad], [3.9, [-34, 0, 0, 0, 20 + 1.5 * Math.sin(c * 40)]], [4.6, [-42, 0, 0, 0, R0 * .85], E.ease.inQuad]], q = EXE_way(K, c); q[3] = A.f1 + E.angDiff(A.f1, Math.PI) * E.ease.inOut(clamp(c, 0, 1)); return q; } };
+}, (A, c) => [c < 1.4 ? { crouch: true, stance: 'guard' /* not words */, expr: 'angry' } : c < 2 ? { crouch: c < 1.75, attack: E.move('uppercut', clamp((c - 1.4) / .6, 0, 1), 'wind'), expr: 'angry' } : c < 4 ? { attack: E.move('uppercut', clamp((c - 2) * 2.2, 0, 1), 'active'), expr: 'shout' } : BRD_flipping(c, 4), {}]);
+def('finishers', 'wyrm', BRD_beastly({ kinds: ['wyrm'], bodies: ['worm'], pair: 'brdWyrm' /* not words */, wear: { worm: (m, u) => { const c = BRD_clock(m, u, BRD_WORM); return { jaw: c < .8 ? .5 : c < 4 ? 1 : .4, writhe: c > 2 ? .5 : .2 }; } }, sounds: [['hnd_blade_in', 1, .6], ['bst_roar', .7, 1.5]],
+  fits: (h, m) => (m.boss && !(m.BRD && m.BRD.from) ? { k: 200, o: { dir: angTo(h, m), land: BRD_landing(m, angTo(h, m), angTo(m, h)) } } : null) }, v => { v.EXE_down = true; }));
+/* ---- and from up on either of them, or as it lies under him: straight down through its head ---- */
+EXE_moves('brdTop', [['rise', .3], ['strike', .12], ['hang', .3], ['recover', .42]], A => {
+  const G = BRD_row(A.other), at = () => { const q = G.crown(A.other), c = Math.cos(A.dirA), n = Math.sin(A.dirA), dx = q[0] - A.at0[0], dy = q[1] - A.at0[1]; return [dx * c + dy * n, dy * c - dx * n, q[2], 0]; }, h0 = A.other.hz;
+  return { him: c => { const T = at(); if (c < 1) return EXE_way([[0, A.from], [.6, [lerp(A.from[0], T[0], .7), lerp(A.from[1], T[1], .7), Math.max(A.from[2], T[2]) + 15, 0], E.ease.outQuad], [1, T, E.ease.inQuad]], c); if (c < 3) return A.top = T; return BRD_flips(A, A.top || T, 3, c); }, it: c => (h0 === undefined ? [0, 0, 0, A.f1] : [0, 0, 0, A.f1, c < 1 ? h0 : lerp(h0, BST_R0(A.other) * .85, E.ease.inQuad(clamp((c - 1) / 1.4, 0, 1)))]) };
+}, (A, c) => [c < 1 ? { air: true, attack: E.move('plunge', clamp(c * 1.1, 0, 1), 'wind'), expr: 'shout' } : c < 3 ? { attack: E.move('plunge', clamp((c - 1) * 1.5, 0, 1), 'active'), expr: 'shout', crouch: c > 1.6 } : BRD_flipping(c, 3), {}]);
+REG.giants.broodmother.crown = m => (m.act && m.act.name === 'finished' && m.BRD.from === 'atop' ? REG.giants.broodmother.top(m) : BRD_onBody(m, 2.6, 0, 2));
+REG.giants.wyrm.crown = m => { const q = m.body.rig.seg[0]; return [q.x, q.y, Math.max(0, q.z) + q.r * .8]; };
+for (const from of ['ride', 'atop']) def('finishers', 'beast_' + from, BRD_beastly({ kinds: ['broodmother', 'wyrm'], bodies: ['crawler', 'worm'], pair: 'brdTop' /* not words */, wear: { crawler: m => (m.BRD && m.BRD.from === 'atop' ? { flip: 1, kick: 1, hurt: 1, fang: 1 } : { splay: 1, crouch: 1, hurt: 1, fang: 1 }), worm: () => ({ jaw: 1, writhe: .4 }) },
+  fits: (h, m) => (m.boss && m.BRD && m.BRD.from === from ? { k: 200, o: { dir: m.facing, land: BRD_landing(m, m.facing, m.facing + Math.PI) } } : null) }, v => { if (v.build === 'worm') v.EXE_down = true; else if (v.BRD.from === 'atop') BRD_onBack(v); }));

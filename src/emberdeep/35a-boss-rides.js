@@ -30,7 +30,7 @@ const BRD_next = m => { const P0 = m.bossDef.phases, q = P0 && P0[m.phase + 1], 
 const BRD_meets = (m, amt) => { const at = BRD_next(m); return at !== null && m.hp > at && m.hp - amt < at ? Math.max(1, m.hp - at) : amt; };
 /** its life is down to its next phase: is it to be spent first? True: the phase waits (35-bosses-core.js bossPhase asks, each step) */
 function BRD_first(m) {
-  const B = m.BRD; if (!B) return false; if (BRD_busy(m)) return true; if (BRD_next(m) === null || m.untargetable) return false; B.had = m.phase + 1; return BRD_spends(m);
+  const B = m.BRD; if (!B) return false; if (BRD_busy(m)) return true; if (BRD_next(m) === null || (m.untargetable && !BRD_row(m).burrows)) return false; B.had = m.phase + 1; return BRD_spends(m);
 }
 /** has it only just been down: whatever phases it has gone past by now come as one (bossPhase) */
 const BRD_leaps = m => !!m.BRD && ED.t < m.BRD.still;
@@ -46,20 +46,22 @@ BUS.on('hit', ({ tgt: m, hit, dmg }) => {
 const BRD_walled = m => { const B = m.BRD; return !!B && !(ED.t < B.still) && BRD_on() && BRD_spends(m); };
 /** boss m is spent: whatever it was about is over, and it goes down on a knee, open to be climbed, for TUNE.bossSpent seconds */
 function BRD_spends(m) {
-  if (!BRD_row(m) || !m.alive || m.dormant || m.untargetable || BRD_busy(m)) return false; if (m.act) endFoeAct(m, 'spent'); if (!foeAct(m, { name: 'spent', dur: TUNE.bossSpent })) return false;
+  const G = BRD_row(m); if (!G || !m.alive || m.dormant || (m.untargetable && !G.burrows) || BRD_busy(m)) return false; if (m.act) endFoeAct(m, 'spent'); if (!foeAct(m, { name: 'spent', dur: TUNE.bossSpent })) return false;
   MOV.applied = true; m.BRD_b = 0; m.BRD_n = 0; m.BRD_h = 0; slowMo(.35, .45, 'spent' /* not words */); handsEvent('guardBroken', { m, by: heroOf(m.hitBy) || undefined }); return true;
 }
 /** its moment is over, whatever came of it: it stands as firm as ever, and for a while nothing shakes it */
 function BRD_over(m) { const B = m.BRD; if (!B) return; B.still = ED.t + BRD_K.steady; B.up = null; m.BRD_b = 1; m.BRD_h = 0; m.patT = Math.max(.3, Math.min(m.patT || 0, .6)); }
+/** a boss whose body its act has to move (the Wyrm's neck): its row's moves(m, a, dt), each step */
+function BRD_moves(dt, m, a) { const G = BRD_row(m); if (G && G.moves) G.moves(m, a, dt); }
 /** may he climb it now (its row in def('mounts')) */
 const BRD_open = m => !!m.act && m.act.name === 'spent' && m.act.u < .9;
-def('foeActs', 'spent', { rank: 3, noMind: true,
+def('foeActs', 'spent', { rank: 3, noMind: true, update: BRD_moves,
   show(dt, m, a) {
     const G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1; if (!a.told) { a.told = true; sfxAt('hnd_kneel', m, { pitch: .55, far: 2 }); sfxAt('hnd_pillar_land', m, { vol: .4, pitch: 1.2 }); shake(5); P.dust(m.x, m.y, 0, 18, { speed: 70, size: 1.8 }); P.ring(m.x, m.y, 6, 40 + 6 * S, '#fff2c4', .4); if (G && G.goesOut) G.goesOut(m); }
     if (G && G.pants) G.pants(m, dt, a.u);
   },
   end(why, m) { if (why === 'done') BRD_over(m); },
-  wear: { rig: (m, u, a) => { const G = BRD_row(m); return u < .88 ? Object.assign({ BRD_spent: 1, expr: 'wince' }, G && G.spent && G.spent(m, u, a)) : { expr: 'angry' }; }, crawler: () => ({ crouch: 1, hurt: 1, curl: .12, fang: .4 }), worm: m => ({ jaw: .5, sway: null }) } });
+  wear: { rig: (m, u, a) => { const G = BRD_row(m); return u < .88 ? Object.assign({ BRD_spent: 1, expr: 'wince' }, G && G.spent && G.spent(m, u, a)) : { expr: 'angry' }; }, crawler: (m, u) => (u > .9 ? { crouch: .6, fang: 1 } : { splay: 1, crouch: .5 + .25 * Math.sin(game.time * 5), hurt: 1, fang: .3 + .3 * Math.sin(game.time * 5) }), worm: (m, u) => BRD_wormSays(m, 'spent', u) } });
 /** a whole-body picture of this part's own, by the state's word of that name: rows as DWN_person's (58-way-down.js), by the figure's own clock */
 const BRD_pose = (name, P0, fade = .12) => { E.ACTIONS[name] = { word: v => (+v > 0 ? {} : null), rank: 'hit' /* not words */, fade, out: .16, loop: true, beats: [['on', 1]], instead: ['hurt', 'stance', 'lean', 'attack'], pose(J, w, rig, A) { DWN_person(J, rig, P0(rig, +A.s[name] || 0, A.s)); } }; };
 // spent: down on its left knee, bent over, its head hanging, and all of its weight on what it has in its hands: the blade it has driven into the floor before it, a staff set on it, or, bare-handed, its own fist. It heaves for breath
@@ -81,7 +83,7 @@ BUS.on('crashed', ({ m, into, by }) => { const p = m && m.boss && m.act && m.act
 BUS.on('thrownOff', ({ h, on: m }) => { const G = m && m.boss && BRD_row(m); if (G && G.threw && ED.net !== 'client') G.threw(m, h); }, 'global');
 /** the way it is to fall: ahead, or the nearest way to that with room for the length of it */
 function BRD_way(m, a) {
-  const M = ED.L && ED.L.map, S = (m.rig && m.rig.o.size) || m.scale || 1; if (!M) return a; const free = q => { const c = Math.cos(q), s = Math.sin(q); for (let d = 8; d <= 27 * S; d += 8) if (M.solidAt(m.x + c * d, m.y + s * d)) return d; return 99; };
+  const M = ED.L && ED.L.map, G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1, long = G.long ? G.long(m) : 27 * S; if (!M) return a; const free = q => { const c = Math.cos(q), s = Math.sin(q); for (let d = 8; d <= long; d += 8) if (M.solidAt(m.x + c * d, m.y + s * d)) return d; return 99; };
   let best = a, bd = 0; for (const q of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI]) { const d = free(a + q); if (d > bd + 12) { bd = d; best = a + q; } if (d > 90) break; } return best;
 }
 /** it goes down, all of its length, and he rides it to the floor and stands on it */
@@ -104,35 +106,35 @@ const BRD_parts = u => { const r = BRD_T.reels / (BRD_T.reels + BRD_T.falls) * .
 def('foeActs', 'toppled', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, both: true, keeps: () => true,
   update(dt, m, a, all) {
     const T0 = BRD_T.reels + BRD_T.falls, T1 = T0 + TUNE.bossDown, T2 = T1 + BRD_T.rises, was = a.s; a.s += all; const s = a.s; a.u = s < T0 ? .4 * s / T0 : s < T1 ? .4 + .4 * (s - T0) / Math.max(.01, TUNE.bossDown) : .8 + .2 * (s - T1) / BRD_T.rises; m.vx = m.vy = 0;
-    m.facing = E.approachAng(m.facing, a.way, all * 5); if (was < T0 && s >= T0) BRD_lands(m, a); if (was < T1 && s >= T1) { const h = a.pair && a.pair.his ? a.pair.h : null; if (h && h.act && h.act.BRD) h.act.BRD.shaken = true; }
+    m.facing = E.approachAng(m.facing, a.way, all * 5); BRD_moves(all, m, a); if (was < T0 && s >= T0) BRD_lands(m, a); if (was < T1 && s >= T1) { const h = a.pair && a.pair.his ? a.pair.h : null; if (h && h.act && h.act.BRD) h.act.BRD.shaken = true; }
     return s < T2;
   },
   end(why, m, a) { const Q = a.pair; if (Q) { Q.its = null; if (Q.his && Q.h.act === Q.act) Q.act.BRD.gone = true; } if (why === 'done') BRD_over(m); },
   show(dt, m, a) {
-    const [, g, l] = BRD_parts(a.u); if (g >= 1 && !a.fell) { a.fell = true; const S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing); for (let k = 0; k < 4; k++) P.dust(m.x + c * k * 6 * S, m.y + s * k * 6 * S, 0, 9, { speed: 90, size: 2 }); P.ring(m.x + c * 10 * S, m.y + s * 10 * S, 10, 34 * S, '#fff2c4', .5); sfxAt('hnd_pillar_land', m, { far: 3 }); sfxAt('boom', m, { vol: .6, pitch: .7 }); shake(9); game.freeze(.07); }
-    void l;
+    const [, g] = BRD_parts(a.u); if (g >= 1 && !a.fell) { a.fell = true; const S = m.rig ? m.rig.o.size || 1 : m.scale || 1, c = m.rig ? Math.cos(m.facing) : 0, s = m.rig ? Math.sin(m.facing) : 0; for (let k = 0; k < 4; k++) P.dust(m.x + c * k * 6 * S, m.y + s * k * 6 * S, 0, 9, { speed: 90, size: 2 }); P.ring(m.x + c * 10 * S, m.y + s * 10 * S, 10, 34 * S, '#fff2c4', .5); sfxAt('hnd_pillar_land', m, { far: 3 }); sfxAt('boom', m, { vol: .6, pitch: .7 }); shake(9); game.freeze(.07); }
   },
-  wear: { rig(m, u) { const [r, g, , up] = BRD_parts(u); return up > 0 ? { getUp: Math.max(.001, up), lie: 'face' /* not words */, expr: 'angry' } : g > 0 ? { down: g * g * g * .3 + .7 * Math.pow(g, 2.2), lie: 'face' /* not words */, expr: 'shout' } : { hurt: true, hitFrom: Math.PI, hitK: 1 - r, tottering: .4 + .6 * r, totterDir: 0, expr: 'shout' }; } } });
+  wear: { rig(m, u) { const [r, g, , up] = BRD_parts(u); return up > 0 ? { getUp: Math.max(.001, up), lie: 'face' /* not words */, expr: 'angry' } : g > 0 ? { down: g * g * g * .3 + .7 * Math.pow(g, 2.2), lie: 'face' /* not words */, expr: 'shout' } : { hurt: true, hitFrom: Math.PI, hitK: 1 - r, tottering: .4 + .6 * r, totterDir: 0, expr: 'shout' }; },
+    crawler(m, u) { const [r, g, l, up] = BRD_parts(u), t = game.time * 9 + m.ph; return up > 0 ? { flip: 1 - up, kick: up < .4 ? 1 : 0, hurt: 1, fang: 1 } : g > 0 ? { flip: E.ease.inOut(g), kick: g > .2 ? 1 : 0, hurt: 1, fang: .6 + .4 * Math.sin(t) } : { rear: r, hurt: 1, fang: 1 }; }, worm: (m, u) => BRD_wormSays(m, 'toppled', u) } });
 /** it comes down, on whoever lies in the length of it */
 function BRD_lands(m, a) {
-  if (ED.net === 'client') return; const S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing), h = (a.pair && a.pair.h) || heroOf(m.hitBy), set = new Set([m]); if (!h) return;
-  for (let k = 0; k < 5; k++) hitCircle('hero', m.x + c * k * 6 * S, m.y + s * k * 6 * S, 7 * S, u => (u.boss ? null : Object.assign(heroHit(h, TUNE.bossCrush, { el: 'phys', tags: ['aoe', 'body'] }), { kb: 190, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x) })), set); applyStatus(m, 'vuln', 0, h);
+  if (ED.net === 'client') return; const G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing), h = (a.pair && a.pair.h) || heroOf(m.hitBy), set = new Set([m]); if (!h) return;
+  const under = G.under ? G.under(m, a) : [0, 1, 2, 3, 4].map(k => [m.x + c * k * 6 * S, m.y + s * k * 6 * S, 7 * S]); for (const [x, y, r] of under) hitCircle('hero', x, y, r, u => (u.boss ? null : Object.assign(heroHit(h, TUNE.bossCrush, { el: 'phys', tags: ['aoe', 'body'] }), { kb: 190, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x) })), set); applyStatus(m, 'vuln', 0, h);
 }
 
 /* ---------- 4. on top of it ---------- */
 /** the middle of a fallen giant's back as it is posed now, k of the way from its hips to its shoulders: [x, y, z] */
-function BRD_back(m, k) { const R = m.rig, J = R && R.J; if (!J || !J.shC) return [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
+function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
 const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
 function BRD_atop(Q, at) {
-  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null, was = at, k = .8;
+  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null;
   const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
     use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { off = 'leap' /* not words */; }],
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
       this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken) { BRD_hops(Q, null); return h.act !== this; }
-      const [r, g] = BRD_parts(a.u), S = m.rig ? m.rig.o.size : 1, N = E.backOf(m, 'neck'), B = BRD_back(m, k), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N.z - 9, B[2], e); h.x = lerp(N.x, B[0], e); h.y = lerp(N.y, B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing;
-      if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; void S; void was; return true; }
+      const [r, g] = BRD_parts(a.u), G = BRD_row(m), beast = !m.rig, N = beast ? G.mount.seat(m) : (q => [q.x, q.y, q.z])(E.backOf(m, 'neck' /* not words */)), B = BRD_back(m, .8), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N[2] - 9, B[2], e) + (beast ? 24 * Math.sin(Math.PI * e) : 0); h.x = lerp(N[0], B[0], e); h.y = lerp(N[1], B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing; this.over = 40;   // (it goes over on its back under him: he goes over it, and comes down on its belly)
+      if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; return true; }
       const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; this.cancel = true; h.rig.kick && h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
       if (off || h.dodgeQ > 0) { BRD_hops(Q, MOV_stick(h)); return h.act !== this; }
       if (h.slotQ && !basic) { const i = h.slotQ.i; h.slotQ = null; BRD_hops(Q, null, true); useSlot(h, i); return h.act !== this; }
@@ -173,10 +175,10 @@ function BRD_strikes(h, I, m) { const i = m.act && m.act.t > .25 ? SLOT_ACTS.fin
 /** it is on its knees, at its last */
 function BRD_atLast(m) { if (m.act) endFoeAct(m, 'spent'); m.stunT = 0; m.st = {}; m.BRD.from = null; if (foeAct(m, { name: 'last', dur: TUNE.bossLast, noHit: true })) slowMo(.3, .5, 'last' /* not words */); else { m.hp = 0; killUnit(m, { src: m.hitBy, amount: 1, el: 'phys', tags: ['execute'] }); } }
 def('foeActs', 'last', { rank: 3, noMind: true, noPush: true, noFlinch: true,
-  update(dt, m, a) { if (a.t > BRD_K.grace) a.noHit = false; m.vx = m.vy = 0; },
+  update(dt, m, a) { if (a.t > BRD_K.grace) a.noHit = false; m.vx = m.vy = 0; BRD_moves(dt, m, a); },
   show(dt, m, a) { const G = BRD_row(m); if (!a.told) { a.told = true; sfxAt('hnd_kneel', m, { pitch: .5, far: 2 }); sfxAt('hnd_guard_break', m, { pitch: .6, far: 2 }); shake(6); P.dust(m.x, m.y, 0, 20, { speed: 80, size: 2 }); P.ring(m.x, m.y, 6, 60, '#ffb04a', .5); if (G && G.goesOut) G.goesOut(m); } if (G && G.pants) G.pants(m, dt, a.u); },
   end(why, m) { if (why === 'done' && m.alive) killUnit(m, { src: heroOf(m.hitBy) || null, amount: 1, el: m.el, tags: [] }); },
-  wear: { rig: (m, u, a) => { const G = BRD_row(m); return Object.assign({ BRD_last: 1, expr: 'wince' }, G && G.lastLook && G.lastLook(m, u, a)); }, crawler: () => ({ crouch: 1, hurt: 1, curl: .3 }), worm: () => ({ jaw: .7 }) } });
+  wear: { rig: (m, u, a) => { const G = BRD_row(m); return Object.assign({ BRD_last: 1, expr: 'wince' }, G && G.lastLook && G.lastLook(m, u, a)); }, crawler: () => ({ splay: 1, crouch: 1, hurt: 1, fang: .2 }), worm: (m, u) => BRD_wormSays(m, 'last', u) } });
 // at its last: on both its knees, upright no more than it must be, its arms hanging, its head going round as it sways: nothing in it holds it up but habit
 BRD_pose('BRD_last', rig => {
   const t = rig.t, c = Math.sin(t * 2.1), n = Math.sin(t * 1.3 + 1), W = rig.o.weapon; return { h: [-.12, .02 * n, .53], t: [.3 + .1 * c, .11 * n, .1 * c], n: [.42 + .22 * c, .2 * n], r: [-.5, .26, 0], l: [-.5, .26, 0], kr: [1, .3, -.5], kl: [1, .3, -.5], k: [1, .3, -.5], R: [.26, .16, -.93], L: [.26, .16, -.93], b: W === 'staff' ? [.8, .3, .1] : [.88, .4, -.3] };

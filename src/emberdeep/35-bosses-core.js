@@ -59,7 +59,7 @@ def('ai', 'boss', { update(m, dt) {
   m.patT -= dt; const d = Math.hypot(h.x - m.x, h.y - m.y);
   AI.face(m, angTo(m, h), dt, 4); AI.move(m, d > 40 ? AI.steer(m, h.x, h.y) : [0, 0], dt, .8);
   if (m.patT <= 0) {
-    const ids = (m.patterns && m.phase === 0 ? m.patterns : ph.patterns || m.patterns || ['slam']).filter(id => REG.patterns[id] && BRD_can(m, id));
+    const ids = (m.patterns && m.phase === 0 ? m.patterns : ph.patterns || m.patterns || ['slam']).filter(id => REG.patterns[id] && BRD_can(m, id) && !(REG.patterns[id].may && !REG.patterns[id].may(m)));   // (may(b): a pattern that has to ask first: a hold)
     const fit = ids.filter(id => { const rg = REG.patterns[id].range || [0, 999]; return d >= rg[0] && d <= rg[1]; });
     // never the same verb twice running when it has another: when the only one that suits the distance is the last one (a
     // hero hugging a boss whose leaps want room), it reaches for another anyway rather than repeat itself all fight
@@ -77,7 +77,7 @@ BUS.on('kill', e => {
   if (m.level) delete BOSS_SCARS[m.level];
   if (ED.boss === m) ED.boss = null;
   const own = !!m.BRD && !!m.BRD.own;   // (its own end, by his hand: that is what there is to see, and no flash lies over it: 35b-giants.js)
-  game.flash('#fff4d0', own ? .07 : .3); shake(8); slowMo(.3, 2, 'bossdown');
+  if (own) game.flash('#fff4d0', .1, .4); else game.flash('#fff4d0', .3); shake(8); slowMo(.3, 2, 'bossdown');
   if (!own) P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom');
   if (m.bossDef.onDie) m.bossDef.onDie(m);
   BUS.emit('bossDown', { m });
