@@ -8,8 +8,8 @@
  * one place (word, when, entry). What a blow has of each is its gives: only hands that hold on keep themselves (18-characters.js).
  * No words of a player's, no random number, nothing of play. Private names start with STD_.
  * ============================================================================= */
-/** how far a run is under it, 0 (standing) to 1 */
-const STD_go = s => clamp(Math.hypot(s.vx || 0, s.vy || 0) / 60, 0, 1);
+/** how far a run is under it, 0 (standing) to 1, as the body itself eases into one */
+const STD_go = rig => clamp((rig.W ? rig.W.run : rig.run) * 1.4, 0, 1);
 /** a swing on the body's own clock: rate radians a second, from a phase */
 const STD_sin = (rig, rate, at = 0) => Math.sin(rig.t * rate + at);
 /** 0 at the ends of u's way, 1 in its middle */
@@ -71,13 +71,13 @@ def('moves', 'held', { entry: 'held', state: { held: true }, gives: 'none', rate
 def('moves', 'dizzy', { entry: 'dizzy', of: 'ailment', not: s => STD_SENT(s) || s.hurt, state: { dizzy: 1 }, much: rowMuch, rate: [7, 5], rank: .1, like: { pant: true },
   codex(x, t, s, rig) { const a = rig.t * 5, c = Math.cos(a), n = Math.sin(a);   // (its leaves fly round its head, as stars do; the hands hang)
     return { L: [5 + 2 * Math.cos(a - 1.3), 9 + 1.5 * n, 11 + n], R: [5 + 2 * Math.cos(a - 1.3), 9 - 1.5 * n, 11 - n], quill: [.4, .3, -.85], palm: [.3, 0, -.95], gripL: .1, mask: [2 * Math.cos(a - .9), 2.6 * Math.sin(a - .9), -1.5], cock: .5 * Math.sin(a - .9), nod: .3 + .3 * Math.cos(a - .9), shut: .12, halo: [0, .5, .5 * c], leaves: [-4.5, 5.5, 14], add: { at: [1.5 * c, 2.5 * n], tilt: [.22 * c, .28 * n], z: -2 } }; },
-  dan(x, t, s, rig) { const a = rig.t * 5, c = Math.cos(a), n = Math.sin(a), g = 1 - STD_go(s);
+  dan(x, t, s, rig) { const a = rig.t * 5, c = Math.cos(a), n = Math.sin(a), g = 1 - STD_go(rig);
     return { arms: [2 + 2.5 * Math.cos(a - 1.3), 3.4 + 1.5 * Math.sin(a - 1.3), -8.4, -82, 20 + 20 * Math.cos(a - 1.3)], nod: .55 + .55 * Math.cos(a - .9), look: 1.05 * Math.sin(a - .9), jaw: .5, dark: Math.sin(a * .5) > .6 ? 1 : 0, add: { at: [1.6 * c, 3 * n], z: -1.8, tilt: [.05 + .3 * c, .45 * n], tail: [0, 4 * Math.sin(a - 1.6), 0], footL: [1.5 * c * g, 1.5 * g, 1.6 * g * Math.max(0, Math.sin(a + .9))], footR: [-1.5 * c * g, 1.5 * g, 1.6 * g * Math.max(0, -Math.sin(a + .9))] } }; } });
 // afraid: Codex hides behind itself; Dan cowers under its own scythes, the tail between its legs. Running, both look back
 def('moves', 'afraid', { entry: 'afraid', of: 'ailment', not: STD_SENT, instead: ['hurt'], state: { afraid: 1 }, much: rowMuch, rate: [10, 5], rank: .09, like: { pose: 'crouch' },
-  codex(x, t, s, rig) { const g = STD_go(s), k = STD_sin(rig, 2.1) > 0 ? 1 : -1, w = STD_sin(rig, 15);
+  codex(x, t, s, rig) { const g = STD_go(rig), k = clamp(6 * STD_sin(rig, 2.1), -1, 1), w = STD_sin(rig, 15);
     return rowMix({ z: 14, tilt: [.12, 0], shut: .92, L: [7, 3.2, 26], R: [7, 3.2, 25], quill: [.2, -.35, -.9], palm: [.2, .5, .9], gripL: .2, mask: [-2.5, 0, -8], nod: .35, look: .25 * k, cock: 0, halo: [-2.5, 0, .2], leaves: [-6, 1, -2], shake: .4 }, { z: 21, tilt: [.35, 0], shut: .5 + .3 * Math.abs(w), L: [2 + 3 * w, 9, 31], R: [2 - 3 * w, 9, 31], quill: [-.1, .5, .9], palm: [.1, 0, 1], gripL: 0, mask: [-1, 0, -1], nod: -.1, look: 1.2 * k, cock: 0, halo: [0, 3, .3], leaves: [1, 5, 1], shake: .2 }, g); },
-  dan(x, t, s, rig) { const g = STD_go(s), k = STD_sin(rig, 2.1) > 0 ? 1 : -1, w = STD_sin(rig, 15);
+  dan(x, t, s, rig) { const g = STD_go(rig), k = clamp(6 * STD_sin(rig, 2.1), -1, 1), w = STD_sin(rig, 15);
     return rowMix({ z: 6.5, at: [-2, 0], tilt: [1.05, 0], arms: [1.5, .5, 5.5, 8, -58], nod: .5, look: .15 * k, jaw: .15, tail: [-1, 7, 0], shake: .4 }, { z: 12.5, at: [-1, 0], tilt: [.7, 0], arms: [0, 7, 7, 65, 60], nod: -.1, look: 1.2 * k, jaw: .8, tail: [3, 0, 1.2], shake: .15 }, g); } });
 // deafened: the hands to the head, bent under it
 def('moves', 'deafened', { entry: 'deafened', of: 'ailment', not: STD_WORN, state: { deafened: 1 }, much: rowMuch, rate: [14, 5], rank: .08, like: { pose: 'block' },
@@ -93,7 +93,7 @@ def('moves', 'blinded', { entry: 'blinded', of: 'ailment', not: STD_WORN, state:
 def('moves', 'sick', { entry: 'sick', of: 'ailment', not: STD_WORN, state: { sick: 1 }, much: rowMuch, rate: [6, 4], rank: .05, like: { pant: true },
   codex(x, t, s, rig) { const u = (rig.t * .42) % 1, h = u > .62 ? STD_arc((u - .62) / .38) : 0, b = STD_sin(rig, 4.2);   // (it pours itself out, pages first)
     return { L: [7, 3.5, 14], R: [6, 7, 11], quill: [.3, .5, -.8], palm: [-.3, .8, -.2], gripL: .5, nod: .75 + .25 * h, mask: [3 + 2 * h, 0, -3 - 2 * h], cock: .12, shut: .3 - .55 * h, halo: [-1, 0, .5], leaves: [-3 + 5 * h, 1 + 5 * h, -3 - 7 * h], add: { z: -3 - 2.5 * h, tilt: [.5 + .55 * h + .04 * b, .08], shake: 0 } }; },
-  dan(x, t, s, rig) { const u = (rig.t * .42) % 1, h = u > .62 ? STD_arc((u - .62) / .38) : 0, g = 1 - STD_go(s);
+  dan(x, t, s, rig) { const u = (rig.t * .42) % 1, h = u > .62 ? STD_arc((u - .62) / .38) : 0, g = 1 - STD_go(rig);
     return { arms: [4.5, 4.5, -8.2, -64, 26], nod: .95 + .15 * h, look: .1, jaw: .25 + .75 * h, heave: .8, add: { z: -2.6 - 1.2 * h, at: [-1.5 - 1.5 * h, 0], tilt: [.62 + .28 * h, .06], footL: [0, 1.5 * g, 0], footR: [0, 1.5 * g, 0], tail: [2 + 4 * h, 0, 0] } }; } });
 // coughing: three of them and a breath
 def('moves', 'coughing', { entry: 'coughing', of: 'ailment', not: STD_WORN, state: { coughing: 1 }, much: rowMuch, rate: [9, 5], rank: .04, like: { pant: true },
@@ -104,7 +104,7 @@ def('moves', 'coughing', { entry: 'coughing', of: 'ailment', not: STD_WORN, stat
 // cold: Codex hugs its own covers shut; Dan its scythes to its chest, the tail about its feet
 def('moves', 'cold', { entry: 'cold', of: 'ailment', not: STD_WORN, state: { cold: 1 }, much: x => clamp(x * 2.5, 0, 1), rate: [5, 5], rank: .03, like: { pose: 'crouch' },
   codex: (x, t, s, rig) => ({ shut: .86, L: [7.5, -1.5, 22 + .8 * STD_sin(rig, 10)], R: [8, -1, 18.5 - .8 * STD_sin(rig, 10)], quill: [.1, -.5, .9], palm: [.1, .95, .1], gripL: .7, mask: [.5, 0, -3], nod: .3, halo: [-2, .1, .1], leaves: [-6.5, .4, -1], shake: .25 + .25 * x, add: { z: -2.2, tilt: [.12, 0] } }),
-  dan: (x, t, s, rig) => ({ armL: [5, -1, -2.2 + .5 * STD_sin(rig, 10), 22, -104], armR: [4, -1, -3.8 - .5 * STD_sin(rig, 10), 10, -104], nod: .5, jaw: .15 + .15 * Math.abs(STD_sin(rig, 24)), shake: .25 + .25 * x, add: { z: -2.5, tilt: [.12, 0], tail: [0, 7 * (1 - STD_go(s)), 0] } }) });
+  dan: (x, t, s, rig) => ({ armL: [5, -1, -2.2 + .5 * STD_sin(rig, 10), 22, -104], armR: [4, -1, -3.8 - .5 * STD_sin(rig, 10), 10, -104], nod: .5, jaw: .15 + .15 * Math.abs(STD_sin(rig, 24)), shake: .25 + .25 * x, add: { z: -2.5, tilt: [.12, 0], tail: [0, 7 * (1 - STD_go(rig)), 0] } }) });
 // hot: hanging open, fanned
 def('moves', 'hot', { entry: 'hot', of: 'ailment', not: STD_WORN, state: { hot: 1 }, much: rowMuch, rate: [5, 5], rank: .02, like: { pant: true },
   codex: (x, t, s, rig) => ({ shut: .12 + .22 * STD_sin(rig, 13), L: [5, 10, 13], R: [8, 3, 29 + 1.5 * STD_sin(rig, 13)], quill: [.2, .5 + .4 * STD_sin(rig, 13), .8], palm: [.4, -.2, -.9], gripL: 0, nod: -.15, mask: [-.5, 0, .5], leaves: [2, 3, 0], add: { z: -1.5, tilt: [-.12, .05 * STD_sin(rig, 2.6)] } }),
@@ -311,7 +311,7 @@ def('moves', 'scramble', { entry: 'scramble', state: { scramble: true, down: 1 }
   codex(x, t, s, rig) { const a = rig.t * 15, k = Math.sin(a);   // (half open on its back edge, rowing itself off backwards)
     return { quick: 2, z: 9, tilt: [-.75, .12 * k], shut: .35 + .12 * Math.abs(k), L: [-3 - 4 * k, 11, 2 + 3 * Math.max(0, Math.cos(a))], R: [-3 + 4 * k, 11, 2 + 3 * Math.max(0, -Math.cos(a))], quill: [.8, .5, .3], palm: [.3, -.3, -.8], gripL: .2, nod: .85, leaves: [1, 5, -1], shake: .15 }; },
   dan(x, t, s, rig) { const a = rig.t * 15, k = Math.sin(a), c = Math.cos(a);
-    return { z: 6.2, tilt: [-.5, .1 * k], armL: [-3 - 2 * k, 6.5, -5 + 1.5 * Math.max(0, c), -40, 120], armR: [-3 + 2 * k, 6.5, -5 + 1.5 * Math.max(0, -c), -40, 120], footL: [9 + 3 * k, 5.4, 2.5 * Math.max(0, -c)], footR: [9 - 3 * k, 5.4, 2.5 * Math.max(0, c)], heel: 14, nod: .75, jaw: .8, tail: [1, 5 * k, 1] }; } });
+    return { z: 6.2, tilt: [-.5, .1 * k], armL: [-3 - 2 * k, 6.5, -5 + 1.5 * Math.max(0, c), -40, 120], armR: [-3 + 2 * k, 6.5, -5 + 1.5 * Math.max(0, -c), -40, 120], footL: [9 + 3 * k, 5.4, 2.5 * Math.max(0, -c)], footR: [9 - 3 * k, 5.4, 2.5 * Math.max(0, c)], heel: 14, knees: [.3, .4, 1], nod: .75, jaw: .8, tail: [1, 5 * k, 1] }; } });
 def('moves', 'crumple', { entry: 'crumple', state: { crumple: .25 }, secs: .2, instead: ['hurt', 'land'], rate: [30, 7], rank: 6, like: { pose: 'crouch' },
   codex(x, t, s, rig) { const k = x < .15 ? x / .15 : 1 - clamp((x - .55) / .45, 0, 1), n = Math.sin(rig.t * 15) * clamp((x - .3) * 5, 0, 1) * k;
     return { quick: 4, z: 21 - 12.5 * k, tilt: [.65 * k, .05], shut: .85 * k, L: [9, 11, 21 - 18 * k], R: [8, 11, 21 - 18 * k], quill: [.7, .6, .1], palm: [.8, -.2, -.5], gripL: .2, nod: .6 * k, look: .5 * n, cock: .35 * n, mask: [1, 0, -3 * k], leaves: [5 * k, 3, -3 * k] }; },

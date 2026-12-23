@@ -242,7 +242,7 @@ function rowStep(rig, key, s, dt, blow = false, flask = '', slow = dt) {
     if (M.step) M.step(rig, s, dt);
     const v = says(M, told); let q = T.get(M); if (v === null && !q) continue;
     const P = rowPose(M, rig, key); if (!P) continue;
-    if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: 1, hr: 1, t: 0, x: 0, side: 1, on: false, s: told, m: {} });
+    if (!q) T.set(M, q = { M, P: null, w: 0, l: 0, r: 0, W: 0, hl: null, hr: null, t: 0, x: 0, side: 1, on: false, s: told, m: {} });
     if (v !== null) {
       if (!q.on) q.t = 0; q.s = told; const n = typeof v === 'number' ? v : 1; q.x = M.side ? Math.abs(n) : n; q.side = M.side && n < 0 ? -1 : 1;
       if (M.instead) { if (st === told) st = Object.assign({}, told); for (const k of typeof M.instead === 'function' ? M.instead(v, told, q.t) : M.instead) st[k] = undefined; }
@@ -253,8 +253,9 @@ function rowStep(rig, key, s, dt, blow = false, flask = '', slow = dt) {
     const plain = typeof P === 'object' && !Array.isArray(P), to = !q.on || all ? 0 : (M.much ? M.much(q.x) : plain ? clamp(q.x, 0, 1) : 1) * (taken && M.gives !== 'arms' && M.gives !== 'hand' ? .35 : 1);
     let R = M.rate; if (R && typeof R === 'object' && !Array.isArray(R)) R = R[key]; if (R === undefined) R = 8;
     q.W = approach(q.W, to, slow * (all ? 30 : Array.isArray(R) ? R[to > q.W ? 0 : 1] : R));
-    // (the flask at the pace of the drink. What goes out goes as it is: the flask takes no hand from it, and none it had lost is given back)
-    const share = (was, lifts, spared) => (taken && !(spared && M.gives === 'hand') ? approach(was, 0, dt * taken) : !q.on ? was : approach(was, lifts ? 0 : 1, dt * (lifts ? 8 : 12))), sips = holds ? '' : flask;
+    // (the flask at the pace of the drink. What comes under a blow, a load or the flask has never had the hand; what goes out goes as it is: the flask takes no hand from it, and none it had
+    // lost is given back)
+    const share = (was, lifts, spared) => { const off = taken && !(spared && M.gives === 'hand'); return was === null ? (off || lifts ? 0 : 1) : off ? approach(was, 0, dt * taken) : !q.on ? was : approach(was, lifts ? 0 : 1, dt * (lifts ? 8 : 12)); }, sips = holds ? '' : flask;
     q.hl = share(q.hl, !!sips, one === 'R'); q.hr = share(q.hr, sips === 'both', one === 'L');
     if (q.W <= 0 && !q.on) { T.delete(M); continue; }
     q.P = rowAt(P, q.x, q.t, q.s, rig, q.m); if (q.side < 0) q.P = rowOver(q.P); q.w = q.W; q.l = q.W * q.hl; q.r = q.W * q.hr;

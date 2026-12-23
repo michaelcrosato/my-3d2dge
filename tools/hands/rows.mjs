@@ -39,6 +39,17 @@ for (const id of ['codex', 'dan']) {
   const stretched = Object.entries(span).filter(([, q]) => q[1] > q[0] * 1.12).map(([k, q]) => `${k} ${q[0].toFixed(1)} (${q[2]}) to ${q[1].toFixed(1)} (${q[3]})`);
   check(!pops.length, `${id} eases into and out of all ${X.CHAR_STATES.length} states: no joint jumps in one step`, pops); check(!low.length, 'nothing of it goes under the floor', low); check(!stretched.length, 'its bones keep their length', stretched);
 }
+// one thing after another, as a fight brings them: [seconds, the state, or how it goes over them (0 to 1)] in turn
+const cut = u => ({ attack: u < .35 ? E.move('slash', u / .35, 'wind') : u < .6 ? E.move('slash', (u - .35) / .25, 'active') : E.move('slash', (u - .6) / .4, 'recover') });
+const SEQ = { 'thrown over, on its face': [[.7, u => ({ down: 1, hurt: true, air: true, lie: 'face', tumble: -Math.max(.0001, u), z: 96 * u * (1 - u) })], [.8, { down: 1, lie: 'face' }], [.6, {}]], 'thrown over, on its back, and off backward': [[.7, u => ({ down: 1, hurt: true, air: true, tumble: Math.max(.0001, u), z: 96 * u * (1 - u) })], [.4, { down: 1 }], [.6, { scramble: true, down: 1 }], [.5, {}]],
+  'struck, on its side': [[.3, {}], [.15, { hurt: true, hitK: 1, hitFrom: 1.5 }], [.8, { down: 1, lie: 'left' }], [.6, {}]], 'on a wall and down it': [[.3, { vx: -80 }], [.9, u => ({ splat: Math.max(.0001, u) })], [.5, {}]], 'cold, sick, cold again': [[.5, { cold: 1 }], [.8, { cold: 1, sick: 1 }], [.6, { cold: 1 }], [.4, {}]],
+  'afraid, off, looking back': [[.4, { afraid: 1 }], [2, u => ({ afraid: 1, vx: Math.min(84, 2000 * u) })], [.4, { afraid: 1 }]], 'a blow on its guard, thrown off, one of its own': [[.4, { pose: 'block' }], [.2, u => ({ pose: 'block', guardHit: 1 - u })], [.35, u => ({ pose: 'block', parry: Math.max(.0001, u) })], [.4, cut], [.3, {}]],
+  'back from a blow, and at it': [[.2, {}], [.16, u => ({ stepBack: Math.max(.0001, u), air: true, z: 6 * u * (1 - u) })], [.4, cut], [.3, {}]], 'up on a great back, a stab, off': [[.1, { reach: true, air: true, z: 8 }], [.5, { cling: .0001, hangZ: 28, z: 20 }], [.5, u => ({ cling: .3 * Math.sin(u * 6) || .0001, hangZ: 28, z: 20, stab: Math.max(.0001, u) })], [.2, { air: true, z: 12 }], [.3, {}]] };
+for (const id of ['codex', 'dan']) {
+  const leaps = []; for (const name in SEQ) { const rig = body(id, 2), walk = {}; let was = null; for (const [secs, st] of SEQ[name]) for (let i = 0, n = Math.round(secs * 120); i < n; i++) { rig.update(1 / 120, Object.assign({}, base, typeof st === 'function' ? st(i / n) : st)); if (was) for (const k in rig.J) if (!/^(bladeDir|dir)/.test(k)) (walk[k] || (walk[k] = [])).push(len(sub(rig.J[k], was[k]))); was = rig.J; }
+    for (const k in walk) { const d = walk[k]; for (let i = 1; i < d.length - 1; i++) if (d[i] > 9 && d[i] > 2 * Math.max(d[i - 1], d[i + 1], .5)) leaps.push(`${name}: ${k} ${d[i].toFixed(1)}`); } }
+  check(!leaps.length, `and from one to the next in ${Object.keys(SEQ).length} turns a fight may take`, leaps);
+}
 for (const id of ['codex', 'dan']) {
   const l = go(body(id), { down: 1, lie: 'left' }, 1), r = go(body(id), { down: 1, lie: 'right' }, 1), v = go(body(id), t => ({ overWall: .5, wallTop: 4, wallIn: 0, wallOut: 6, air: true, z: 16 }), .4), up = q => { const a = V3.sub(q.J.shC, q.J.hipC); return a[1]; };
   check(id === 'dan' ? l.J.shL[2] < l.J.shR[2] - 4 && r.J.shR[2] < r.J.shL[2] - 4 : up(l) < -4 && up(r) > 4, `${id} lies on the side it is told`, id === 'dan' ? [l.J.shL[2], l.J.shR[2], r.J.shL[2], r.J.shR[2]] : [up(l), up(r)]);

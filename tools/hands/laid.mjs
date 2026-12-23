@@ -10,7 +10,7 @@ const slash = (u, spec = E.MOVES.slash) => ({ attack: { spec, phase: u < .3 ? 'w
 /** where a hand is by the body's own reckoning of it: Codex's float from its feet, Dan's hang from its shoulders; and where its blade or its quill points */
 const hand = (rig, k) => (rig.J['sh' + k] ? V.sub(rig.J['hand' + k], rig.J['sh' + k]) : rig.J['hand' + k]), blade = (rig, k) => (rig.J['dir' + k] ? rig.J['dir' + k] : rig.J.bladeDir);
 /** the state of a row without what the row itself says or puts aside: its height, its run, its pose by name */
-const under = M => { const s = {}, L = typeof M.instead === 'function' ? M.instead(1, M.state, 1) : M.instead || []; for (const k of ['z', 'vx', 'pose', 'frame']) if (M.state[k] !== undefined && !L.includes(k)) s[k] = M.state[k]; return s; };
+const under = (M, t = 1) => { const s = {}, L = typeof M.instead === 'function' ? M.instead(1, M.state, t) : M.instead || []; for (const k of ['z', 'vx', 'pose', 'frame']) if (M.state[k] !== undefined && !L.includes(k)) s[k] = M.state[k]; return s; };
 /** the rows with a pose for this body that is laid on it, and does not turn it over (its hands go round with it) */
 const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side'].includes(M.id) && more(M));
 
@@ -22,6 +22,10 @@ for (const id of two) {
   for (const M of laid(id, M => M.gives !== 'none' && M.gives !== 'hand' && M.rank > 0)) {
     n++; const a = go(body(id), M.state, .5), b = go(body(id), under(M), .5); for (let i = 0; i < 16; i++) { const u = slash(i / 24); step(a, Object.assign({}, M.state, u)); step(b, Object.assign({}, under(M), u)); if (i > 8) for (const k of ['L', 'R']) { const rests = a.J['tip' + k] && a.J['tip' + k][2] < -.9, d = Math.max(len(hand(a, k), hand(b, k)), rests ? 0 : len(blade(a, k), blade(b, k))); if (d > (id === 'dan' ? .3 : 1e-3)) { off.push(`${M.id} ${k} ${d.toFixed(1)}`); break; } } }
   }
+  const came = []; for (const M of laid(id, M => M.gives !== 'none' && M.gives !== 'hand' && M.rank > 0)) for (const [what, busy] of [['a blow', i => slash(.3 + i / 60)], ['a keg', () => ({ hold: [.5, 30, 5, 12] })]]) {   // (the word comes while its hands are at something else)
+    const keg = what === 'a keg'; if (keg && (M.gives === 'arms' || (Array.isArray(M.instead) && M.instead.includes('hold')))) continue;   // (none is held up lying, or where the row is in its place)
+    const a = go(body(id), i => busy(0), .5), b = go(body(id), i => busy(0), .5); let d = 0; for (let i = 0; i < 12; i++) { const u = busy(i); step(a, Object.assign({}, M.state, u), 1 / 120); step(b, Object.assign({}, under(M, 0), u), 1 / 120); for (const k of ['L', 'R']) d = Math.max(d, keg ? len(a.J['hand' + k], b.J['hand' + k]) : len(hand(a, k), hand(b, k))); } if (d > (keg ? 2.5 : id === 'dan' ? .3 : 1e-3)) came.push(`${M.id} in ${what} ${d.toFixed(1)}`); }
+  check(!came.length, `${id}: a word that comes while its hands are at a blow or on a keg never has them`, came);
   check(!off.length && n > 30, `${id}: under each of ${n} moves a blow has its hands where it always has them${id === 'codex' ? ' (its bolts leave from them: D174)' : ' (but a blade that has come to lie on the floor)'}`, [...new Set(off.map(q => q.replace(/ [\d.]+$/, '')))]);
 }
 for (const id of two) {
