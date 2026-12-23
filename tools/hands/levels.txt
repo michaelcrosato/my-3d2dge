@@ -18,7 +18,7 @@
 1 + breaks: TRS_break 48, 0 uses  27966d61
 1 + fires: no thing, 0 uses  5a3bfc85
 1 + altars: no thing, 0 uses, 6 props hidden  61103954
-1 + rest: TRS_break 3, TRS_fire 2, deco 1, 2 uses, 21 moved, 16 props  3157762c
+1 + rest: TRS_fire 2, 2 uses, 19 moved, 11 props  e0b745ff
 1 props as played 118 f7d150f1
 2 crypt halls wards - seed 1362833130 print f632108a
 2 foes 78 94cf3e52: bat 11, bonethrower 11, cultist 11, husk 10, knight 15, skeleton 10, slime 6, wisp 4
@@ -39,7 +39,7 @@
 2 + breaks: TRS_break 46, 0 uses  268b75ed
 2 + fires: no thing, 0 uses  5a3bfc85
 2 + altars: TRS_altar 1, 1 uses, 6 props hidden  4dc4a662
-2 + rest: TRS_fire 1, 1 uses, 11 moved, 5 props  b08c9bfb
+2 + rest: TRS_break 3, TRS_fire 1, deco 1, 1 uses, 16 moved, 9 props  be0b7ff4
 2 props as played 96 2533d1a9
 3 ruins islands chasm - seed 1460901334 print 1cea5dfa
 3 foes 38 ae0b6a18: bat 7, bonethrower 5, husk 18, slime 7, warden 1
@@ -242,7 +242,7 @@
 12 + breaks: TRS_break 20, 0 uses  df8a05f8
 12 + fires: no thing, 0 uses  5a3bfc85
 12 + altars: no thing, 0 uses  5a3bfc85
-12 + rest: TRS_fire 3, 3 uses, 21 moved, 17 props  f7e54873
+12 + rest: TRS_fire 1, 1 uses, 17 moved, 3 props  44fa5b79
 12 props as played 98 c7c7c2cf
 13 sky islands launch - seed 419670526 print 6e2b547b
 13 foes 51 2100a713: bat 7, duelist 9, husk 8, knight 6, monk 7, skeleton 12, warden 2
