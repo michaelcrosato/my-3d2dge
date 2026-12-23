@@ -3624,7 +3624,7 @@ function boutWays(P) {
 /** he has hold of P: finished, as the place has it */
 function boutEnds(P) {
   const L = boutWays(P), W1 = L[0] && L[0].name === bout.last && L[1] ? L[1] : L[0] || { name: 'boot', o: {} }, and = W1.o.and, of = [P].concat(and || []); bout.last = W1.name;
-  const A1 = mover.play(W1.name, Object.assign({}, W1.o, { other: P, on: { strike: () => { bout.n++; game.shake(W1.name === 'ram' ? 3 : 2); game.freeze(.04); for (const q of of) { q.rig.kick(3); game.particles.impact(q.x, q.y, (q.z || 0) + 15, 6, '#fff2c4'); } sfx(BOUT_SOUND[W1.name] || 'hnd_body_body'); if (W1.at) setTimeoutless(.16, () => strawHit(W1.at, W1.o.dir, 1.7)); say(BOUT_SAYS[W1.name]()); } } }));
+  const A1 = mover.play(W1.name, Object.assign({}, W1.o, and ? { knees: 'and' } : null, { other: P, on: { strike: () => { bout.n++; game.shake(W1.name === 'ram' ? 3 : 2); game.freeze(.04); for (const q of of) { q.rig.kick(3); game.particles.impact(q.x, q.y, (q.z || 0) + 15, 6, '#fff2c4'); } sfx(BOUT_SOUND[W1.name] || 'hnd_body_body'); if (W1.at) setTimeoutless(.16, () => strawHit(W1.at, W1.o.dir, 1.7)); say(BOUT_SAYS[W1.name]()); } } }));
   if (!A1) { P.st = 'dizzy'; sfx('bump'); return; } for (const q of of) { q.st = 'done'; q.A = A1; q.and = q !== P; q.t = 0; } bout.has = null;
 }
 const BOUT_SAYS = { ram: () => W('say.bout.ram'), boot: () => W('say.bout.boot'), headsTogether: () => W('say.bout.heads_together'), pin: () => W('say.bout.pin'), runThrough: () => W('say.bout.run_through'), cutDown: () => W('say.bout.cut_down'), takedown: () => W('say.bout.takedown'), shoulderThrow: () => W('say.bout.shoulder_throw'), fell: () => W('say.bout.fell') };
@@ -3693,7 +3693,7 @@ station('ring', 'finish', { sign: [C(78.4), C(83.6), 40, 6 * T], spot: [C(78.4),
   usable(out, free) { if (free && !mover.holding && !bout.has) for (const P of bout.mates) if (P.st === 'dizzy' && Math.hypot(P.x - mover.x, P.y - mover.y) < 44) out.push(P); },
   use(P) {
     if (!bout.mates.includes(P) || P.st !== 'dizzy') return false; bout.has = P; P.quick = false; if (P.kind === 'mat') { P.t = 0; P.st = 'grab'; P.A = mover.play('seize', { other: P, stay: true, speed: 1.4 }); boutEnds(P); return true; }
-    P.A = mover.play('seize', { other: P, stay: true }); P.st = P.A ? 'grab' : 'dizzy'; sfx('hnd_grip'); return true;
+    P.A = mover.play('seize', { other: P, stay: true, knees: true }); P.st = P.A ? 'grab' : 'dizzy'; sfx('hnd_grip'); return true;   // (on his knees till he is hauled up)
   },
   busy: () => bout.mates.some(P => P.st === 'held' || P.st === 'up' || P.st === 'throw' || P.st === 'fly'),
   step(dt, I) { for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].fn(); for (const P of bout.mates) mateStep(P, dt, I); pinsStep(dt); for (const t of [...pots, ...carries]) if (t.thrown) for (const q of bout.pins) if (!q.a && !q.v && Math.hypot(t.x - q.x, t.y - q.y) < 6 + (t.r || 4) && t.z < 15) pinHit(q, Math.atan2(t.vy, t.vx), .9); },
@@ -3701,10 +3701,10 @@ station('ring', 'finish', { sign: [C(78.4), C(83.6), 40, 6 * T], spot: [C(78.4),
   people: () => bout.mates,
   draw(r) {
     const M = BOUT.mates[5]; r.decal(g => { const c = [[-15, -8], [13, -8], [13, 8], [-15, 8]].map(([x, y]) => r.w(M[0] + x, M[1] + y)); px.poly(g, c, '#7a5a3a'); px.poly(g, [[-14, -7], [12, -7], [12, 7], [-14, 7]].map(([x, y]) => r.w(M[0] + x, M[1] + y)), '#b8935c'); });
-    for (const P of bout.mates) { if (P.wet) continue; const tall = MOV_tall(r.view); r.shadow(P.x, P.y, 6, .4); r.actor(P.x, P.y, P.z * tall, (g, ox, oy) => P.rig.draw(g, ox, oy, r.view)); }
+    for (const P of bout.mates) { if (P.wet) continue; const tall = MOV_tall(r.view); r.shadow(P.x, P.y, 6, .4); r.actor(P.x, P.y, P.z * tall, (g, ox, oy) => P.rig.draw(g, ox, oy, r.view), P.st === 'dizzy' || P.st === 'walks' ? undefined : { top: -99 }); }   // (whom he has in his hands, and who lies, hides him from nobody: no pale ghost of his over the two)
     for (const q of bout.pins) r.shape('pgPin', q.x, q.y, 0, { params: { tip: Math.round(q.a * 180 / Math.PI / 15) * 15, dir: q.a ? Math.round(q.dir * 180 / Math.PI / 22.5) * 22.5 : 0 } });
   },
-  info: () => ({ mates: bout.mates.map(P => ({ x: P.x, y: P.y, z: P.z, st: P.st, kind: P.kind, as: P.as && P.as.paired })), pins: bout.pins.filter(q => q.a > .8).length, at: [BOUT.pins.x, BOUT.pins.y], straw: bout.straw.hits, n: bout.n, thrown: bout.thrown, last: bout.last })
+  info: () => ({ mates: bout.mates.map(P => ({ x: P.x, y: P.y, z: P.z, st: P.st, kind: P.kind, head: P.rig.head()[2], as: P.as && P.as.paired })), pins: bout.pins.filter(q => q.a > .8).length, at: [BOUT.pins.x, BOUT.pins.y], straw: bout.straw.hits, n: bout.n, thrown: bout.thrown, last: bout.last })
 });
 // ---- A3, strikes and fists: its stations and THINGS.fists under this line (its words after playground.howto.yard.arms.2) ----
 // ---- A6, arms: what hangs on the long rack, and its stations, under this line (its words after playground.say.ready.club) ----

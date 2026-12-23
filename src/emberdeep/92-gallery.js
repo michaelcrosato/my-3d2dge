@@ -314,7 +314,7 @@ const galleryScene = {
       for (let i = 1; i < ph.length; i++) if (m.alive && GAL.t > 1 + i * 7 && m.phase < i && m.hp > m.maxHp * (ph[i].at - .02)) m.hp = m.maxHp * (ph[i].at - .02);
       if (GAL.t > 8 + ph.length * 7) galReset();
     } else if (GAL.reel === 4) {   // moves: the takedowns start after a beat; each entry plays again once it is over
-      const k = galSet().k;
+      const k = galSet().k; if (k === 'finish' || k === 'hurl') EXE_reels();   // (on its knees till he has it, as in play)
       if ((k === 'finish' || k === 'silent') && !GAL.fired && GAL.t > .7 && GAL.mon && GAL.mon.alive) { GAL.fired = 1; EXE.force = GAL.how; try { exeStart(h, GAL.mon, k); } finally { EXE.force = null; } }
       if (k === 'hurl' && GAL.mon) { const S = galSet(); I.aimAt = [S.c.x + S.sr[0] * 44, S.c.y + S.sr[1] * 44]; I._d.interact = GAL.t > .7 && GAL.t < 2.1; if (!GAL.fired && GAL.t > .7 && GAL.mon.alive) { GAL.fired = 1; THR_grab(h, GAL.mon); } }
       if (!h.act && GAL.t > .8) { if (GAL.doneT === null) GAL.doneT = GAL.t; if (GAL.t - GAL.doneT > (GAL.fired ? 1.2 : 0)) galReset(); }

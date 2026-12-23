@@ -3,6 +3,7 @@
 //   1. its address, for the three heroes: his reset point, its sign, its how-to
 //   2. each partner walked up to and tapped: into the wall, into the pool (he comes out of it at his place), at the straw man, two heads together, pinned on his mat; he gets up and is
 //      back on his knees where he was; and in the open two running are not the same
+//      and he stays on his knees till a hand is on him
 //   3. the button held: up over his head he goes, he walks with him, and let go at the skittles he flies: they go down, a line says how many, and stand up again
 //   4. the stick pushed away as he has him by the collar, and a press put off: nobody is left hanging in the air
 // Usage: node tools/build.mjs, then node tools/stations/finish.mjs   (or node tools/stations-test.mjs finish). Pictures: check-output/stations/finish-wall.png, finish-throw.png
@@ -21,6 +22,9 @@ const W = await S.visits(FROM.map((d, i) => [{}, (F, [i, d]) => {
 every(W, w => w.got >= 0 && w.ended > 0 && w.back > 0, 'offered as he comes up, finished, and back on his knees in his place'); every(W, w => w.last === NAME[w.i], 'by the place: the wall, the pool, the straw man, two heads, the mat'); check(W[1] && W[1].wet && W[2] && W[2].straw > 0, 'the pool has the one, the straw man the other', W.map(w => w && [w.wet, w.straw]));
 const V = await S.visit({}, F => { const g = () => F.PG.ground('ring').finish, out = []; for (let k = 0; k < 4; k++) { const P = g().mates[2]; F.until(() => g().mates[2].st === 'dizzy', 9); F.put(P.x, P.y - 28, Math.PI / 2); F.tick(6).press('interact'); F.tick(60); out.push(g().last); } return out; });
 check(V && V.every((n, i) => !i || n !== V[i - 1]), 'with nothing behind him, never the same twice running', V);
+
+const K = await S.visits([18, 26, 33].map(d => [{}, (F, d) => { const g = () => F.PG.ground('ring').finish, P = g().mates[2], hand = () => Math.min(...['L', 'R'].map(s => { const q = F.hand(s), m = g().mates[2]; return Math.hypot(q[0] - m.x, q[1] - m.y); })); F.put(P.x, P.y - d, Math.PI / 2); F.tick(6); const low = g().mates[2].head; F.press('interact'); let up = null; for (let i = 0; i < 40 && !up; i++) { F.tick(1); if (g().mates[2].head > low + 6) up = [i, +hand().toFixed(1)]; } return { d, low, up }; }, d]));
+every(K, k => k.low < 17 && k.up && k.up[1] < 9.5, 'he stays on his knees till a hand is on him, from near and from afar');
 
 console.log('3. held, and let go');
 const T = await S.visit({}, F => {
