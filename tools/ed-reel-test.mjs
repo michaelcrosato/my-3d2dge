@@ -50,6 +50,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
+import { planned } from './ed-page.mjs';
 import { parseMoments, VERBS } from '../vendor/hub/round.js';
 
 const self = fileURLToPath(import.meta.url), root = join(dirname(self), '..');
@@ -257,12 +258,12 @@ if (opt('one')) {
 } else {
   const t0 = Date.now(), fails = [], check = (ok, what, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + what + (ok || !more ? '' : ': ' + more)); if (!ok) fails.push(what); };
   // ---------- 1. the specs ----------
-  const P = await page(), X = P.X, REG = X.REG, ids = Object.keys(REG.scene), bad1 = [];
+  const P = await page(), X = P.X, REG = X.REG, ids = Object.keys(REG.scene), bad1 = [], last = planned(X);   // (PLANNED, read off the page)
   for (const id of ids) {
     const S = REG.scene[id];
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 24) bad1.push(id + ': not an id of lower case letters, digits and single hyphens, 24 at most');
     if (!['level', 'town', 'proving'].includes(S.at)) bad1.push(id + ': at ' + S.at);
-    if (S.at === 'level' && !(S.depth >= 1 && S.depth <= 15)) bad1.push(id + ': depth ' + S.depth + ' is not a planned depth (1 to 15)');
+    if (S.at === 'level' && !(S.depth >= 1 && S.depth <= last)) bad1.push(id + ': depth ' + S.depth + ' is not a planned depth (1 to ' + last + ')');
     if (S.clip && !(S.clip.secs >= 15 && S.clip.secs <= 32)) bad1.push(id + ': a clip of ' + S.clip.secs + ' s');
     if (S.clip && !['fight', 'exit', 'path'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
     if (S.moment && S.at !== 'level') bad1.push(id + ': a moment not at a level');

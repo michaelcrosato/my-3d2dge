@@ -17,9 +17,11 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as PW from 'playwright';
 import { chromium } from './browser.mjs';
+import { asked, options } from './asked.mjs';
 import { root, CORE } from './engine-lib.mjs';
 
-const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; }, only = opt('only', ''), does = p => !only || only.split(',').includes(p);
+options(['seeds', 'only']);
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; }, PARTS = ['calls', 'frames', 'ways', 'game'], ONLY = asked('only', PARTS), does = p => { if (!PARTS.includes(p)) throw new Error(`no part "${p}": add it to PARTS`); return ONLY.includes(p); };   // (a name there is none of ends the run)
 const bad = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 const other = process.env.BROWSER, browser = other ? await PW[other].launch() : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const src = readFileSync(join(root, CORE), 'utf8');

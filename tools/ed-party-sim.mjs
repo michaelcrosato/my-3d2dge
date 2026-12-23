@@ -6,7 +6,7 @@
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
 //               Several heroes, or player 1's own pinned in its row, saying why), and a pin no line holds fails too
 //               (converted, or its line edited). Every BUS listener of a hero's event (hurt, heroDie, heroLevel,
-//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup) names its hero, or LISTEN pins it. After a rebase its
+//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup, what hands do) names its hero, or LISTEN pins it. After a rebase its
 //               failures are the lines to redo; --pins prints every row as the files stand
 //   2. alone    depths 1 to 3 with the autopilot: one hero in ED.heroes, no foe ever given a mark (m.tgt: the party's
 //               choice), PTY.actor null, UI.prompt a data property of UI, no camera frame, no split, one player, no helper
@@ -48,7 +48,7 @@
 // --fair <n> plays n rounds between bots for each pair of characters and prints who won (TUNING.md, Versus): no check
 // What needs pixels (the HUD, the plates, the frame on a real screen) or real keys and pads (who joins, plays and leaves) is
 // tools/ed-party-test.mjs.
-// Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone) [--mechs dark,launch] [--pins]
+// Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone; a name there is none of ends the run: tools/asked.mjs) [--mechs dark,launch] [--pins]
 //        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
 //   (exit code 1 on a failure)
@@ -57,10 +57,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
+import { asked, options, refuse } from './asked.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const PARTS = { census, alone, 'parties:2': () => party(2), 'parties:3': () => party(3), 'parties:4': () => party(4), rules, twins, mechs, halves, versus, split };   // (one party at a time: tools/test-run.mjs runs the suite in parts, side by side)
+options(['only', 'mechs', 'file', 'fair', 'pair', 'tune'], ['--pins', '-v']); const ONLY = asked('only', [...Object.keys(PARTS), 'parties']);   // (parties: all three)
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only') ? opt('only').split(',') : null, VERBOSE = args.includes('-v');
+const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), VERBOSE = args.includes('-v');
 const STEP = 1 / 120;
 let fails = 0;
 const ok = (c, msg) => { if (c) { if (VERBOSE) console.log('  ok   ' + msg); } else { fails++; console.log('  FAIL ' + msg); } return c; };
@@ -134,7 +137,8 @@ function match(O, P) {
 /* listeners of the BUS events about a hero: each names its hero (the event's e.h or e.tgt, a { h } it takes apart,
    heroOf, heroSeat, heroKeys, isHero, eventHeroes), or is pinned here, saying why it is about no hero in particular. A
    listener that read none treated a seat's event as player 1's (his tips, his run's report, his light bar) */
-const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup'];
+const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup',
+  'seized', 'freed', 'hurled', 'parried', 'opened', 'pulled', 'turned', 'rang', 'mounted', 'bucked', 'thrownOff', 'leaptOff', 'knelt', 'rested', 'read', 'found'];   // (what hands do: 71-hands.js)
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],
@@ -579,7 +583,7 @@ async function mechs() {
   console.log('mechs: each mechanic at depth 2, a seat taken mid-depth, then the town');
   const P = await page({ hash: '#depth-1', seed: 5 }), X = P.X, ED = X.ED, Y = X.party, t0 = Date.now(), U = updates(X), A = ED.hero;
   X.bot(true); U.watch(A);
-  const ids = Object.keys(X.REG.mechanics).filter(id => !opt('mechs') || opt('mechs').split(',').includes(id));
+  const ids = asked('mechs', Object.keys(X.REG.mechanics), 'mechanic');
   let nan = 0;
   for (const id of ids) {
     X.DEV.mechs = [id]; X.descend(2); await P.step(2);
@@ -746,6 +750,7 @@ async function fair(n) {
   const ids = opt('pair') ? null : ['wanderer', 'codex', 'dan'], pairs = ids ? ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b])) : [opt('pair').split(',')], tune = Object.fromEntries((opt('tune') || '').split(',').filter(Boolean).map(q => { const [k, v] = q.split('='); return [k, +v]; }));
   for (const [a, b] of pairs) {
     const P = await page({ seed: 100 + a.length * 7 + b.length }), X = P.X, Y = X.party, won = { [a]: 0, [b]: 0, draw: 0 }, secs = [], why = {}; let foes = 0, kos = 0, falls = 0;
+    const odd = [a, b].filter(id => !X.CHARACTERS[id]), knobs = Object.keys(tune).filter(k => !(k in X.TUNE)); if (odd.length || opt('pair') && opt('pair').split(',').length !== 2) refuse(`--pair is two of ${Object.keys(X.CHARACTERS).join(', ')}: dan,codex`); if (knobs.length) refuse(`--tune: no knob ${knobs.join(', ')} (01-tune.js)`);
     const on = e => { if (Y.isHero(e.tgt) && !Y.heroOf(e.src)) foes += e.dmg / e.tgt.maxHp; }; X.BUS.on('hit', on, 'global'); P.every = 1e9;   // (no picture: five times as fast)
     for (let k = 0; k < n; k++) {
       await duel(k % 2 ? [b, a] : [a, b], { P, waves: true, tune }); const R = Y.PTY.vs, H = X.ED.heroes.slice(); await P.step(120 * 600, () => R.over ? false : undefined);
@@ -818,14 +823,6 @@ async function split() {
 const t0 = Date.now();
 if (args.includes('--pins')) { pins(); process.exit(0); }
 if (opt('fair')) { console.log(`fair: ${opt('fair')} rounds a pair of characters${opt('tune') ? ' (' + opt('tune') + ')' : ''}`); await fair(+opt('fair')); process.exit(fails ? 1 : 0); }
-if (!ONLY || ONLY.includes('census')) census();
-if (!ONLY || ONLY.includes('alone')) await alone();
-for (const n of [2, 3, 4]) if (!ONLY || ONLY.includes('parties') || ONLY.includes('parties:' + n)) await party(n);   // (one at a time: tools/test-run.mjs runs the suite in parts, side by side)
-if (!ONLY || ONLY.includes('rules')) await rules();
-if (!ONLY || ONLY.includes('twins')) await twins();
-if (!ONLY || ONLY.includes('mechs')) await mechs();
-if (!ONLY || ONLY.includes('halves')) await halves();
-if (!ONLY || ONLY.includes('versus')) await versus();
-if (!ONLY || ONLY.includes('split')) await split();
+for (const p in PARTS) if (ONLY.includes(p) || (p.startsWith('parties:') && ONLY.includes('parties'))) await PARTS[p]();
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);
