@@ -161,8 +161,8 @@ def('moves', 'work_at', { word: 'workAt', state: { workAt: 14, work: .3 }, rate:
     return { L: [9.5 - 1.6 * c, 5, x + 1.2 + .6 * n], R: [9 + 1.6 * c, 6, x + 3.6 + 1.2 * n], quill: [.5, -.72 + .15 * n, -.2 - .08 * n], palm: [.9, .2, -.3], gripL: .4, nod: .5, mask: [1.5, 0, -1], add: { tilt: [.28, 0], z: -1 } }; },
   dan(x, t, s) { const a = (+s.work || 0) * TAU, c = Math.cos(a), n = Math.sin(a);
     return { L: [10.5 + 1.6 * c, 3.5, x + 1.5 + .8 * n, 34 + 9 * n, 152], R: [10.5 - 1.6 * c, 3.5, x + 1.5 - .8 * n, 34 - 9 * n, 152], nod: .45, add: { tilt: [.15, 0] } }; } });
-// sitting on something (seat: how high its top is over its feet; astride: a leg down each side; seatBank: leant aside; section 19z)
-def('moves', 'seat', { state: { seat: 8 }, gives: 'arms', rate: [9, 9], like: { sit: true },
+// sitting on something (seat: how high its top is over its feet; astride: a leg down each side; seatBank: leant aside; section 19z): it strikes with one hand and holds on with the other
+def('moves', 'seat', { state: { seat: 8 }, gives: 'hand', rate: [9, 9], like: { sit: true },
   codex(x, t, s, rig) { const b = +s.seatBank || 0, w = s.astride ? 1 : 0;   // (set down on its lower edge, open on its lap, or closed over the beast's neck and holding on by the covers)
     return { z: x + 7.4 + .3 * STD_sin(rig, 2.1), at: [-1 + w, 0], tilt: [w ? .22 : -.2, b], shut: w ? .42 : -.04, L: [w ? 6.5 : 3.5, w ? 4.5 : 9.5, x + (w ? 4.5 : 1.6)], R: [w ? 6.5 : 3.5, w ? 4.5 : 9.5, x + (w ? 5 : 1.6)], quill: w ? [-.2, .5, .85] : [.1, .3, .95], palm: w ? [.6, .4, -.7] : [.9, -.1, -.3], gripL: w ? 1 : .3, nod: w ? -.05 : .12, cock: -.6 * b, leaves: [0, .8, -1] }; },
   dan(x, t, s, rig) { const b = +s.seatBank || 0, w = s.astride ? 1 : 0;

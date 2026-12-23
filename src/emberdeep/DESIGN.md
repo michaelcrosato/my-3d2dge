@@ -286,7 +286,7 @@ A move is said once, `def('moves', id, { ... })`, in the file of whoever makes i
 - **The Wanderer** wears the engine's words by himself: the action's `rig` says them (`rig: { stab: .2 }`), and no row is needed for him.
 - **Codex and Dan** show what the row's `codex` and `dan` say: a pose of names and numbers, keys along the word's number, or a function. It is laid over what the body does, never through the springs its hands
   ride on, so a shot leaves from where it would have. `rate`: how fast it comes and goes; `rank`: which is laid over which; `instead`: words they are not told meanwhile; `not`: where it does not show.
-- **What a blow has of it** is `gives`: the hands and most of the body (left out), the hands alone (`'arms'`: a seat, a turn in the air), the hand that strikes alone (`'hand'`: a light in the other stays up),
+- **What a blow has of it** is `gives`: the hands and most of the body (left out), the hands alone (`'arms'`: a turn in the air, a slide), the hand that strikes alone (`'hand'`: from a seat the other holds on, a light in it stays up),
   nothing (`'none'`: hands that hold on). A thing in both hands (`hold`) and the flask have theirs by themselves.
 - **What ails him** is of a kind (`of: 'ailment'`): say all he has, and the highest shows alone, as on the Wanderer (the engine's section 28); under every move he makes, and not on one who lies, hangs, swims or sits.
 - **Look before you draw one**: `24a-stand-ins.js` has a pose for some fifty words the engine has or the hands plan brings, for both, and brings their hands to any point of the world the state tells one to be on

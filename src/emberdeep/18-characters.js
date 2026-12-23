@@ -154,8 +154,8 @@ def('characters', 'wanderer', {
  *   rank      1. A higher one is laid over a lower, a later in file order over an earlier: what it says wins, what it leaves unsaid stays (a stab from a
  *             seat says one arm). Under 1: worn over what he walks, under every move he makes (what ails him). 0: the idle's, under all else the body does
  *   gives     what a blow, an aim or a cast has of it. 'hands' (left out): the hands at once, for a skill leaves from them (D174), and the body by two thirds.
- *             'arms': the hands alone, the body stays as it is (a seat, a turn in the air). 'hand': the one that strikes, alone (a light in the left stays up
- *             through a blow of the right; a cast and a skill of its own have both). 'all': it is gone at once, for a roll, a hit and a fall too (the idle's).
+ *             'arms': the hands alone, the body stays as it is (a turn in the air, a slide). 'hand': the one that strikes, alone (from a seat the other holds on, a
+ *             light in the left stays up; a cast and a skill of its own have both). 'all': it is gone at once, for a roll, a hit and a fall too (the idle's).
  *             'none': nothing, the hands hold something and stay on it. A thing in both hands (hold) has them as a blow does; the flask has the hand that
  *             lifts it (Dan's both) at the drink's own pace
  *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place, or (v, s, t) => such a list (t: the seconds since it came)

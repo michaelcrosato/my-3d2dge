@@ -29,8 +29,10 @@ for (const id of two) {
   check(!off.length && n > 30, `${id}: under each of ${n} moves a blow has its hands where it always has them${id === 'codex' ? ' (its bolts leave from them: D174)' : ' (but a blade that has come to lie on the floor)'}`, [...new Set(off.map(q => q.replace(/ [\d.]+$/, '')))]);
 }
 for (const id of two) {
-  const r = go(body(id), { seat: 8 }, .8), sat = r.J.hipC[2], from = hand(r, 'R'); let goes = 0, rise = 0; for (let i = 0; i < 24; i++) { step(r, Object.assign({ seat: 8 }, slash(i / 24))); goes = Math.max(goes, len(hand(r, 'R'), from)); rise = Math.max(rise, Math.abs(r.J.hipC[2] - sat)); }
-  check(goes > 8 && rise < 1, `a blow struck from a seat is seen, and ${id} stays on it`, [goes, rise]);
+  for (const [what, ride] of [['a seat', { seat: 8 }], ['a saddle', { seat: 8, astride: true }]]) {
+    const r = go(body(id), ride, .8), sat = r.J.hipC[2], from = hand(r, 'R'), rests = r.J.handL; let goes = 0, rise = 0, off = 0; for (let i = 0; i < 24; i++) { step(r, Object.assign({}, ride, slash(i / 24))); goes = Math.max(goes, len(hand(r, 'R'), from)); rise = Math.max(rise, Math.abs(r.J.hipC[2] - sat)); off = Math.max(off, len(r.J.handL, rests)); }
+    check(goes > 8 && rise < 1 && off < 2, `a blow struck from ${what} is seen, and ${id} stays on it, its other hand where it was`, [goes, rise, off]);
+  }
   const f = go(body(id), { carryHigh: -1 }, .8), up = f.J.handL[2]; let low = 99, R0 = hand(f, 'R'), sweep = 0; for (let i = 0; i < 24; i++) { step(f, Object.assign({ carryHigh: -1 }, slash(i / 24))); low = Math.min(low, f.J.handL[2]); sweep = Math.max(sweep, len(hand(f, 'R'), R0)); } const held = low; go(f, { carryHigh: -1, pose: 'cast' }, .3);
   check(up - held < 3 && sweep > 8 && up - f.J.handL[2] > 5, 'a thing held high in the left stays up through a blow of the right, and a cast has that hand too', [up, held, sweep, f.J.handL[2]]);
 }
