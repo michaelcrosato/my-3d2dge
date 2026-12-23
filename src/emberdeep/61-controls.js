@@ -754,20 +754,24 @@ function touchLook() {
 	for (const b of root.querySelectorAll("[data-act]")) {
 		const a = b.dataset.act,
 			i = SLOT_ACTS.indexOf(a);
-		let text = null, hide = false, gone = false, dim = false;
+		let text = null, hide = false, gone = false, dim = false, fresh = false;   // (fresh: it glows: an art he has just read is in it, and he has not used it yet: 28a-arts.js; or what the opening shows him: 59-opening.js)
 		if (i >= 0) {
 			const id = h.slots[i], S = id && REG.skills[id];
 			hide = !S;
 			text = S ? S.name : "";
 			dim = !!S && (h.cds[id] > 0 || h.ember < skillCost(h, S));
+			fresh = !!S && !!h.ART_new && h.ART_new.slot === i;
 		} else if (a === "interact") {
 			hide = !UI.promptVerb || UI.modal;
 			text = UI.promptVerb || TX("controls.button.use");
+			fresh = !hide && OPN_uses(h);
 		} else if (a === "potion") {
 			text = TX("controls.button.potions", { n: NUM(h.potions) });
 			dim = h.potions <= 0;
-		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
-		const k = [text, hide, gone, dim].join("|");
+			fresh = OPN_wants(h) === "potion";
+		} else if (a === "dodge") fresh = OPN_wants(h) === "dodge";   // (59-opening.js, 3)
+		else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
+		const k = [text, hide, gone, dim, fresh].join("|");
 		if (was[a] === k) continue;
 		was[a] = k;
 		if (text !== null && b.textContent !== text) {
@@ -777,6 +781,7 @@ function touchLook() {
 		b.style.visibility = hide ? "hidden" : "";
 		b.style.display = gone ? "none" : "";
 		b.classList.toggle("dim", dim);
+		b.classList.toggle("fresh", fresh);
 		if ((hide || gone) && b.classList.contains("on")) {   // (gone from under a finger: let go)
 			b.classList.remove("on");
 			game.input.release("Act:" + a);

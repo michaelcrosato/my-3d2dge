@@ -134,7 +134,7 @@ function dealDamage(tgt, hit) {
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);
-  if (stId) { let ch = hit.statusChance === undefined ? (el === 'phys' ? 0 : TUNE.statusChance) : hit.statusChance; if (src && src.statusMul) ch *= src.statusMul; if (Math.random() < ch) applyStatus(tgt, stId, hit.statusPower === undefined ? amt * .4 : hit.statusPower, src); }
+  if (stId) { let ch = hit.statusChance === undefined ? (el === 'phys' ? 0 : TUNE.statusChance) : hit.statusChance; if (src && src.statusMul) ch *= src.statusMul; if (stId === 'shock' && ailWet(tgt) > 0 && TUNE.wetLeap > 0 && !PTY.vs) ch = 1; if (Math.random() < ch) applyStatus(tgt, stId, hit.statusPower === undefined ? amt * .4 : hit.statusPower, src); }
   if (hit.stun) applyStatus(tgt, 'stun', 0); if (hit.stun && tgt.st.stun) tgt.st.stun.t = Math.max(tgt.st.stun.t, hit.stun);
   if (tgt.react) tgt.react(hit);
   if (!hit.noNumber) damageNumber(tgt, amt, crit, el);
@@ -331,7 +331,11 @@ FX.area = o => {
 };
 
 /* ---- telegraph: a warning shape that fills, then fires then() (enemy attacks, meteors, strikes) ---- */
-// shape: 'circle' { r } | 'arc' { r, ang, half } | 'line' { ang, len, w } | 'ring' { r0, r1 }
+// shape: 'circle' { r } | 'arc' { r, ang, half; arms: true: two arms that close on what is before them (a hold's: 34a-holds.js); lunge: so far its owner comes on with them open } | 'line' { ang, len, w } | 'ring' { r0, r1 }
+/** how far an arc reaches da off the way it points: r; with a lunge the edge of all that it sweeps as its owner comes on, longer ahead of it and no wider. What is painted is what is taken (tools/hands/hug.mjs holds it to that) */
+function teleReach(f, da) {
+  const S = f.lunge || 0; if (!(S > 0)) return f.r; const a = Math.min(Math.abs(da), f.half), n = Math.sin(a), far = S * Math.cos(a) + Math.sqrt(Math.max(0, f.r * f.r - S * S * n * n)), side = f.r * Math.sin(Math.min(f.half, Math.PI / 2)); return far * n <= side ? far : side / n;
+}
 FX.telegraph = o => {
   const f = addFx(Object.assign({ kind: 'tele', shape: 'circle', x: 0, y: 0, r: 20, dur: .7, t: 0, color: '#ff4a3a' }, o));
   f.update = dt => {
@@ -341,6 +345,10 @@ FX.telegraph = o => {
     const u = clamp(f.t / f.dur, 0, 1), c = f.color, a = .2 + .5 * u;
     r.decal(() => {
       if (f.shape === 'circle') { r.groundDisc(f.x, f.y, f.r * u, c, a * .8); r.groundRing(f.x, f.y, f.r, c, .5 + .4 * u); }
+      else if (f.shape === 'arc' && f.arms) {
+        const q = f.half * (1 - u), band = (a0, a1, k, al) => { const n = Math.max(3, Math.ceil((a1 - a0) / .12)), out = [], back = []; for (let i = 0; i <= n; i++) { const d = lerp(a0, a1, i / n), R = teleReach(f, d), ca = Math.cos(f.ang + d), sa = Math.sin(f.ang + d); out.push(r.w(f.x + ca * R, f.y + sa * R, 0)); back.push(r.w(f.x + ca * R * k, f.y + sa * R * k, 0)); } px.polyDither(r.tgt, out.concat(back.reverse()), c, al, r.ix, r.iy); };
+        band(-f.half, f.half, 1 - 1 / f.r, .5); band(-f.half, -q, .62, a + .15); band(q, f.half, .62, a + .15);   // (how far it reaches; and the two arms, from its sides round to the middle)
+      }
       else if (f.shape === 'arc') r.groundArc(f.x, f.y, 2, 2 + (f.r - 2) * u, f.ang - f.half, f.ang + f.half, c, a);
       else if (f.shape === 'ring') { r.groundRing(f.x, f.y, f.r0, c, .6); r.groundRing(f.x, f.y, f.r1, c, .6); r.groundArc(f.x, f.y, f.r0, lerp(f.r0, f.r1, u), 0, TAU, c, a * .7); }
       else if (f.shape === 'line') {
@@ -363,7 +371,7 @@ function teleNearMiss(f) {
     const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy);
     if (f.shape === 'circle') return d - f.r;
     if (f.shape === 'ring') return Math.max(f.r0 - d, d - f.r1);
-    if (f.shape === 'arc') return Math.abs(E.angDiff(f.ang, Math.atan2(dy, dx))) <= f.half + .35 ? d - f.r : 99;
+    if (f.shape === 'arc') { const da = Math.abs(E.angDiff(f.ang, Math.atan2(dy, dx))); return da <= f.half + .35 ? d - teleReach(f, da) : 99; }
     if (f.shape === 'line') { const ca = Math.cos(f.ang), sa = Math.sin(f.ang), al = dx * ca + dy * sa, sd = Math.abs(-dx * sa + dy * ca); return al < 0 ? Math.hypot(al, Math.max(0, sd - f.w / 2)) : al > f.len ? Math.hypot(al - f.len, Math.max(0, sd - f.w / 2)) : sd - f.w / 2; }
     return 99;
   });

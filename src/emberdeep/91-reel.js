@@ -250,7 +250,7 @@ function REEL_kegPlan(c, h, I, k) {
   return true;
 }
 /** the Powder Vaults' clip throws one keg (Part G), once its bolts have done their work (two Ember Bolts cast at kegs,
- *  or from its 12th second) and until its 22nd: once he can act, a keg within 90 of him with a crowd (two foes or more)
+ *  or from its 12th second) and until its 22nd: once he can act, a keg within 120 of him with a crowd (two foes or more)
  *  40 to 110 from it and no foe within 24 of it is walked to and lifted, then thrown at them (a keg lit meanwhile, or one
  *  not reached in 3 s, gives way to the next). The clip's idea is the bolt lighting kegs as foes pass: the throw adds
  *  to it, after */
@@ -260,7 +260,7 @@ function REEL_clipToss(c, h, I, dt) {
   if (c.tossed || ((c.bolts || 0) < 2 && c.t < 12) || c.t > 22 || MOV.off) return false;
   if (c.tk && (!MOV_kegFree(c.tk) || (c.tkT = (c.tkT || 0) + dt) > 3)) c.tk = null;
   if (!c.tk) {
-    for (const k of ED.L.things) if (MOV_kegFree(k) && Math.hypot(k.x - h.x, k.y - h.y) < 90 && !ED.foes.some(m => m.alive && Math.hypot(m.x - k.x, m.y - k.y) < 24) && REEL_crowdFrom(k.x, k.y, 40, 110)) { c.tk = k; c.tkT = 0; break; }
+    for (const k of ED.L.things) if (MOV_kegFree(k) && Math.hypot(k.x - h.x, k.y - h.y) < 120 && !ED.foes.some(m => m.alive && Math.hypot(m.x - k.x, m.y - k.y) < 24) && REEL_crowdFrom(k.x, k.y, 40, 110)) { c.tk = k; c.tkT = 0; break; }
     if (!c.tk) return false;
   }
   if (REEL_kegPlan(c, h, I, c.tk)) { if (h.act && h.act.keg) { c.tossed = true; c.tk = null; } return true; }

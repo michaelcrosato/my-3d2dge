@@ -926,8 +926,9 @@ function MKB_floodStep(L0, dt) {
     const c = S.clouds[k]; c.t += dt; if (c.t >= c.life) { S.clouds.splice(k, 1); continue; }
     c.r = Math.min(c.rMax, c.r + dt * 6); c.x += c.vx * dt; c.y += c.vy * dt;
     const heat = 1 - c.t / c.life, R0 = c.r * .85;
-    GRID.each(c.x, c.y, R0, m => { if ((m.z || 0) > 18 || m.spawnT > 0) return; MKB_fade(m, .45); dot(m, dps * heat * dt, 'fire', m.MKB_sc || (m.MKB_sc = { src: h })); });
+    GRID.each(c.x, c.y, R0, m => { if ((m.z || 0) > 18 || m.spawnT > 0) return; AIL_bag(m).cough = ED.t; MKB_fade(m, .45); dot(m, dps * heat * dt, 'fire', m.MKB_sc || (m.MKB_sc = { src: h })); });
     for (const q of ED.heroes) if (q.alive && q.z < 18 && Math.hypot(q.x - c.x, q.y - c.y) < R0) {   // (each hero in it)
+      AIL_bag(q).cough = ED.t;
       dot(q, hdps * heat * dt, 'fire', q.MKB_sc || (q.MKB_sc = { src: null }));
       if ((q.MKB_scT = (q.MKB_scT || 0) - dt) <= 0) { q.MKB_scT = .7; q.flash = .05; sfx('hurt', { vol: .22, pitch: 1.5 }); P.add({ kind: 'dust', x: q.x, y: q.y, z: 14, vz: 16, g: -6, drag: 2, max: .6, size: 2, color: '#ffb0a0' }); }
     }

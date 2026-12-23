@@ -64,6 +64,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
 | When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
 | Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
+| A brute's arms, and its back (how long it squeezes, what the slam costs, how you ride it) | Combat → Holds and rides | `34a-holds.js` (its row for the Brute: `def('holds', 'hug')`, `def('mounts', 'brute')`) |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
@@ -73,6 +74,8 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Hands: light, tide and rune | `48a-hands-a.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
+| How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Hands: rooms and arts | `48-rooms.js`, `28a-arts.js` |
+| Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → Hands: what ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -160,6 +163,12 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
 | **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
 | **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
+| **Time in its arms** (Holds and rides) | Simple | 1.5 s (0 s to 5 s) | How long a brute that has you in its arms squeezes before it slams you down, unless you tear yourself out first: press anything, or throw the stick from side to side. 0: nothing takes hold of you. |
+| **What the slam costs** (Holds and rides) | Simple | 1× (0× to 10×) | Scales what it costs you to be slammed down out of a monster’s arms (1 = seven tenths of one of its own blows). 0: nothing but the time on the floor. |
+| **Grip on its back** (Holds and rides) | Simple | 1× (0× to 6×) | How well you hold on to a dazed brute you have climbed: at 1 its third lurch throws you if you never lean against one, its sixth if you always do. 0: nobody climbs anything. |
+| **How fast it runs** (Holds and rides) | Simple | 100 u/s (20 to 260) | How fast a brute runs where you lean, with you on its shoulders (your own run is about 90). |
+| **What its fists do** (Holds and rides) | Simple | 4× (0× to 20×) | How hard its fists strike its own pack while you ride it, in blows of yours; half of it for whoever it runs down, and one and a half for itself into a wall. |
+| **What a stab does** (Holds and rides) | Advanced | 1.5× (0× to 20×) | How hard you stab from its shoulders, in blows of yours. The last one, at the life that would have it on its knees, ends it. |
 
 ### Monsters
 
@@ -264,6 +273,16 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **Blows that bring down a cracked wall** (Hands: rooms and arts) | Simple | 6 (1 to 30) | A cracked wall has light behind it. A powder keg, a thrown body or a shoulder charge brings it down at once; any other blow only knocks a stone out of it, and this many do it. |
+| **Shoulder Charge: how far** (Hands: rooms and arts) | Simple | 150 (40 to 320) | How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile). |
+| **Shoulder Charge: bowled over** (Hands: rooms and arts) | Simple | 1.2× (0× to 10×) | What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up). |
+| **Shoulder Charge: into the wall** (Hands: rooms and arts) | Simple | 3× (0× to 20×) | What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet. |
+| **Lightning between the wet** (Hands: what ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
+| **Tottering at a brink** (Hands: what ails them) | Simple | 0.55 s (0 s to 2 s) | How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere. |
+| **Shaking yourself out of the ice** (Hands: what ails them) | Simple | 0.1 s (0 s to 0.6 s) | Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out. |
+| **A boss’s roar** (Hands: what ails them) | Simple | 1.2 s (0 s to 4 s) | How long you hold your ears, and walk slower, after a boss has roared near you. Rolling through the roar spares you, and any blow, skill or roll of yours ends it at once. 0: a roar is only a roar. |
+| **A brazier’s warmth** (Hands: what ails them) | Simple | 25 s (0 s to 120 s) | In the Rime Deep a blue brazier struck with fire, or lit by hand, burns red: whoever is knocked, thrown or slides through it catches fire. And where foes of frost are about, or have chilled you, kneel to it, and for so long no chill takes hold of you. 0: the braziers are only light. |
+| **A blade off a shield** (Hands: what ails them) | Advanced | 0.2 s (0 s to 1 s) | How long your blade is thrown back when a Bulwark takes it on its shield. You walk on as you like, and what you press meanwhile waits for it: then the combo goes on, and its last blow, as any heavy one, breaks the guard. 0: it swings through as if nothing had stopped it. |
 | **How fast great gears turn** (Shapes) | Simple | 60 u/s (0 to 240) | In the works (depth 9 and deeper ones shaped like it) the floor is three gears that turn and carry whoever stands on them: this is how fast their rims go, and the nearer the middle the slower (your own run is about 90). 0 stops them. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |

@@ -22,6 +22,7 @@
  *   mayPlace(id) -> may something new of that name be there now? Asked for each placer; ask it for what comes in play (fingers at a lip). Not with the
  *     moves off (?moves=off) or MOV.noPlace (?place=off: tests); not in a race's round, whose depths were measured as they are; not in a clip or a
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
+ *     A level whose recipe says rec.only, a list of such names, has those and no other (the opening's two, 59-opening.js: laid out beat by beat, so what a new part places stays out of them till it is named there)
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
@@ -91,7 +92,7 @@
  *   netFile({ things, mechs, makers, draws, allies, alone, did, local }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
  *     ({ TRS_burst: [() => TRS_burst, f => { TRS_burst = f; }] }), NET_DRAWS (pictures of a bolt), NET_ALLY, NET_ALONE and NET_DID (what a player's own copy says he
  *     began: { go(h, g) -> could he, missed(h, g) }, said by netDid(name, h, angle, [plain values])). local: { foe, hero, thing, ally: [fields] }, what each copy moves by itself for its
- *     picture alone (how far a plank sags, a lid's swing): node tools/hub-sim.mjs --page examples/emberdeep.html --purity names a field that is neither the host's nor filed so.
+ *     picture alone (how far a plank sags, a lid's swing; 'HNB_cage.z': of that kind of thing alone, where the field is a common one): node tools/hub-sim.mjs --page examples/emberdeep.html --purity names a field that is neither the host's nor filed so.
  *   A use needs nothing more than its thing's or its body's record. His own copy begins it as he presses, says which it was, and the host's hero does the same from where he
  *     stood; refused there, it is let go here. press, tick, done and stop run on both as the world's doing (asWorld): what they change of their thing shows at once on
  *     his copy (the thing's records wait .8 s), and life, loot, monsters, effects and floor do nothing there by themselves: they come with the host's word. The others see
@@ -120,7 +121,8 @@ const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: []
 
 /* ---------- 1. where new things may stand ---------- */
 function mayPlace(id) {
-  if (MOV.off || MOV.noPlace) return false; if (REG.placers[id] && REG.placers[id].anywhere) return true;
+  if (MOV.off || MOV.noPlace) return false; const only = ED.L && ED.L.rec && ED.L.rec.only; if (only && !only.includes(id)) return false;
+  if (REG.placers[id] && REG.placers[id].anywhere) return true;
   if (ED.staged) { const w = ED.staged.S && ED.staged.S.hands; return w === true || (Array.isArray(w) && w.includes(id)); }
   return !ED.round || !!ED.net;
 }
