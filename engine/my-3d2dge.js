@@ -20095,7 +20095,7 @@ HOOKS.asOne = (rig, g, ops, ox, oy, view) => {
   if (B) { const w = rig._w(B.at); d = [w[0], m * w[1], w[2]]; p = V.p(d[0], d[1], d[2]); turn = m * (rig._cheat + B.turn); }   // (where he has him on him, as he is drawn)
   else if (rig._oneLn) { d = rig._oneD; p = V.p(d[0], d[1], d[2]); if (rig._ho) p[1] -= rig._ho.down || 0; }   // (two who have hold of each other: as far apart as the view they are drawn in has them, so that a hand of the one is on the other; and where he is drawn lower for what his hand is on, section 11j, the other is not)
   else { d = rig._oneD; const q = eye.p(d[0], d[1]), z = V.p(0, 0, d[2]); p = [q[0] + z[0], q[1] + z[1]]; }
-  const lend = L._lend = { turn, parts: null }; try { L.draw(g, ox + p[0], oy + p[1], eye); } finally { L._lend = null; }
+  const lend = L._lend = { turn, parts: null }, sk = _skin; if (rig._skN) _skin = null; try { L.draw(g, ox + p[0], oy + p[1], eye); } finally { L._lend = null; _skin = sk; }   // (each in his own skin: section 28)
   const Q = lend.parts || [], a = rig.facing + rig.spin, to = Math.cos(a) * view.fx + Math.sin(a) * view.fy, z = V.depth(d[0], d[1], d[2]) + (B && B.how !== 'arms' ? 2.4 * rig.o.size * Math.max(0, -to) : 0), h = d[2] - (rig._wadeD || 0) * rig.o.size; let lo = 1e9, hi = -1e9; for (const q of Q) if (Math.abs(q.d) < 1e8) { lo = Math.min(lo, q.d); hi = Math.max(hi, q.d); }
   if (L._skF) { ops.push({ d: (lo + hi) / 2 + z, f: () => HOOKS.creeps(L, Q.sort(_byD)) }); return; }   // (a skin on its way up him: all of him at once)
   if (B && B.how === 'shoulder' && to > -.3) {   // (the arm he holds the legs with is before them, and before a robe)
