@@ -32,7 +32,7 @@ const BROWSER = [   // the browser's (the window's own names), that Emberdeep re
   'innerWidth', 'innerHeight', 'devicePixelRatio', 'getComputedStyle', 'matchMedia', 'confirm', 'prompt', 'Image', 'Audio', 'AudioContext', 'HTMLMediaElement'];
 const PAGE = [   // the page's other scripts, run before the game's (src/emberdeep.template.html: <!-- @inline ... -->)
   'My3D2dge',   // engine/my-3d2dge.js: root.My3D2dge = E (window.My3D2dge)
-  'Mocap'];     // src/mocap/mocap.js: a top-level const, and globalThis.Mocap (96-hero-clips.js drives the hero's clips with it)
+  'Mocap'];     // src/mocap/mocap.js: a top-level const, and globalThis.Mocap (the gallery's CLIPS and the playground play theirs with it: 92-gallery.js, 93-playground.js)
 const GLOBALS = new Set(Object.getOwnPropertyNames(globalThis).filter(n => !['process', 'Buffer', 'global', 'setImmediate', 'clearImmediate'].includes(n)).concat(BROWSER, PAGE));
 
 // a scope: the names it declares, and the scope around it (a name is looked up when it is met, so each scope is filled

@@ -241,7 +241,7 @@ function heroNearSwings(h) {
 // leans, while he runs, onto the foe nearest the way he runs (E.assist.aim). A mouse aims where it points
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
-  const mv = inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);
+  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
@@ -377,7 +377,8 @@ function updateHero(h, dt, o = {}) {
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
-  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
+  heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
+  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;

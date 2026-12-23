@@ -232,8 +232,7 @@ function hubFingerprint(hero = true) {
 // (h.rigState): its fields by the short names of HUB_RS (p pose, e expr, ...), a body's own by their own (Codex's
 // codexPose, Dan's dan), true as 1; m and mp an attack (its spec as an E.MOVES name, or a name and what differs, or
 // its fields; mp its swing's count x 4 + the phase (0 wind, 1 active, 2 recover) + u, so a frame read between two
-// swings never shows the old swing's strike); q, qt, qw the Wanderer's captured clip (its moment, its count x 1000 +
-// the clip's time, its weight); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
+// swings never shows the old swing's strike); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
 // frozen; fd the fade (a blink); w the weapon's look where it is not the body's own; h the hero's own fields the body
 // reads (the character's ghostFields: Dan's brood); ok 1 once his result is in; g the move his body is in, as [code,
 // its numbers] (24-moves.js MOV_ghost, from the move's row, 18-characters.js: what no single key carries, those keys not
@@ -245,7 +244,7 @@ function hubFingerprint(hero = true) {
 // strings, never a name it builds itself (HUB_OWN), and a ghost that throws is hidden, never this copy's world stopped
 const HUB_RS = { pose: 'p', expr: 'e', stance: 'st', dash: 'ds', hurt: 'hu', air: 'ai', down: 'dn', flip: 'fl', run: 'rn' };
 const HUB_SR = Object.fromEntries(Object.entries(HUB_RS).map(([k, v]) => [v, k]));
-const HUB_KEYS = new Set(['a', 'c', 'x', 'y', 'z', 'f', 'vx', 'vy', 'm', 'mp', 'q', 'qt', 'qw', 'lw', 'pt', 'ac', 'fz', 'fd', 'w', 'h', 'ok', 'g'].concat(Object.values(HUB_RS)));
+const HUB_KEYS = new Set(['a', 'c', 'x', 'y', 'z', 'f', 'vx', 'vy', 'm', 'mp', 'lw', 'pt', 'ac', 'fz', 'fd', 'w', 'h', 'ok', 'g'].concat(Object.values(HUB_RS)));
 const HUB_OWN = new Set(['x', 'y', 'z', 'vx', 'vy', 'facing', 'attack']);   // (a body's state the receiver builds itself: never a frame's field by that name)
 const HUB_SPEC = ['rel', 'a0', 'a1', 'z0', 'z1', 'reach', 'r0', 'r1', 'hand', 'plane', 'blade', 'kick', 'spin', 'lunge', 'hop', 'crouch', 'lean', 'twist', 'hold', 'danBoth'];   // (what a body reads of a move: E.MOVES' shape)
 const HUB_PHASES = ['wind', 'active', 'recover'], HUB_ECHO_COLOR = '#3b82f6';   // (?hubtest=echo's ghost: the hub's second seat's blue)
@@ -256,8 +255,8 @@ const hubName = k => !HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k);
 /** does it reach the other screens at all: by that name, by a short one, with the place he is in, or in a move's g? (checkRig asks it of every row: 18-characters.js) */
 const hubCarries = k => hubName(k) || k in HUB_RS || HUB_OWN.has(k) || MOV_ghosted(k);
 const hubWord = v => typeof v === 'string' && /^[\w.:-]{1,24}$/.test(v) ? v : null;   // (a name a frame may carry: a move, a pose, a character)
-/** the sender's memory between frames (the swing and the clip it counts, his last place) and the receiver's ghosts */
-const HUB_TX = { specs: new WeakMap(), spec: null, mp: -1, swing: 0, clip: null, clips: 0, place: 0, last: null };
+/** the sender's memory between frames (the swing it counts, his last place) and the receiver's ghosts */
+const HUB_TX = { specs: new WeakMap(), spec: null, mp: -1, swing: 0, place: 0, last: null };
 const HUB_G = { ghosts: new Map(), at: -Infinity, most: 0, draws: 0, frame: 0, faults: 0, warned: new Set(), band: 0, specs: new Map(), looks: {}, echo: null };
 /** an attack's spec as a frame carries it: its E.MOVES name when it is that move, else [the name, what differs], or
  *  ['', its fields] (once a spec object) */
@@ -305,11 +304,6 @@ function hubFrame(b, h = ED.hero) {
     if (at.spec !== T.spec || u < T.mp - 1e-6) T.swing = (T.swing + 1) % 10000;   // (a new swing: another spec, or the same one begun again)
     T.spec = at.spec; T.mp = u; f.m = hubSpec(at.spec); f.mp = hubRound(T.swing * 4 + u, 1000);
   } else { T.spec = null; T.mp = -1; }
-  const k = h.HCL;   // (96-hero-clips.js: the Wanderer's captured moment, where the page has them)
-  if (k && k.id && k.c) {
-    if (k !== T.clip) { T.clip = k; T.clips = (T.clips + 1) % 10000; }
-    f.q = k.id; f.qt = hubRound(T.clips * 1000 + Math.min(999, k.c.loop && k.c.dur ? k.t % k.c.dur : k.t), 100); f.qw = hubRound(clamp(k.w, 0, 1), 100);
-  } else T.clip = null;
   const low = h.maxHp && !h.dead ? clamp(1 - h.hp / h.maxHp / .35, 0, 1) : 0;
   if (low > .005) f.lw = hubRound(low, 100);
   if (h.potionT > 0) f.pt = hubRound(clamp(1 - h.potionT / .8, 0, 1), 100);
@@ -390,7 +384,7 @@ function hubPose(G, s, step) {
   if (s.h && typeof s.h === 'object' && G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = typeof s.h[k] === 'number' && isFinite(s.h[k]) ? s.h[k] : 0;
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
-  hubGhostClip(G, s); MOV_sheathe(gh, G, !!rs.bare);   // (both his hands on something, his blade put away: 17-hands.js holdUse, bare)
+  MOV_sheathe(gh, G, !!rs.bare);   // (both his hands on something, his blade put away: 17-hands.js holdUse, bare)
   rig.update(s.fz ? 0 : step, rs); G.rs = rs;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   heroLeftArm(gh, step, rs, rs.pose || rs.hurt ? 0 : lw);
@@ -401,17 +395,6 @@ function hubPose(G, s, step) {
 function hubGhostFault(G, e, now) {
   G.shown = false; G.rig = null; G.bad = now; HUB_G.faults++;
   if (!HUB_G.warned.has(G.id)) { HUB_G.warned.add(G.id); E.warn('ed-hub-ghost-' + G.id, '98-hub.js: a ghost could not be drawn from its frames (' + String((e && e.message) || e).slice(0, 80) + '): hidden'); }
-}
-/** a Humanoid ghost's captured moment (the Wanderer's: 96-hero-clips.js), sampled at the frame's time; none where the
- *  page has no clips or the body plays none */
-function hubGhostClip(G, s) {
-  const rig = G.rig, H = typeof HCL !== 'undefined' && HCL.lib ? HCL : null, M = H && typeof s.q === 'string' && Object.hasOwn(HCL_MOVES, s.q) ? HCL_MOVES[s.q] : null;
-  const c = M && rig instanceof E.Humanoid && G.C.clips !== false && typeof s.qt === 'number' ? H.lib.clip(M.clip) : null;
-  if (!c) { if (rig.mocap) rig.mocap = null; return; }
-  if (rig.HCL !== H.lib) { Mocap.drive(rig, H.lib); rig.HCL = H.lib; }
-  const t = clamp(s.qt - 1000 * Math.floor(s.qt / 1000), 0, c.dur || 0);
-  rig.mocap = H.lib.sample(c, t, G.pose || (G.pose = new Float32Array(H.lib.P * 3)));
-  rig.mocapW = E.ease.inOut(clamp(typeof s.qw === 'number' ? s.qw : 1, 0, 1)); rig.mocapMask = M.mask || null; rig.mocapBlade = false;
 }
 /** the ghosts in the world (BUS draw): each body see-through and tinted with its seat's colour, a faint shadow, in the
  *  world's depth order but no part of it: drawn by itself into a canvas of its own and laid into the frame (r.queue, not
