@@ -132,7 +132,8 @@ netFile({ things: { ART_tome: { read: t => [t.read, t.whirl > 0 ? 1 : 0], put(t,
  * else in his way is bowled over, to his own side. What stops him: a wall or a thing (what he carries is crushed against it, and all who stand there are shaken), and whoever is much heavier than he, with a jolt for
  * both. A keg he runs through is lit, a crate bursts, a cracked wall falls and he is in the room behind it (the hit's tag 'charge': 48-rooms.js). He stops at the brink of a drop, of deep water and of lava; what he
  * carries flies on over it. With nothing in the way he throws it off his shoulder at the end, into whoever stands there. Hardly steered; a roll breaks it off. What strikes him from ahead strikes the one he carries.
- * The Wanderer wears the engine's word charging (section 27); Codex and Dan have a pose of their own. TUNE: chargeFar, chargeHit, chargeCrash (Hands: rooms and arts).
+ * Stopped in his first step with nobody met, his shoulder to a wall as he pressed, he has not charged: ember, cooldown and the key over its slot are as they were (CHG.none).
+ * The Wanderer wears the engine's word charging (section 27); Codex and Dan have a pose of their own. He and the one on his shoulder are drawn as one (CHG_two). TUNE: chargeFar, chargeHit, chargeCrash (Hands: rooms and arts).
  * On the wire it goes as any skill does; the host alone has hold of whom he carries (the act rammed), and each copy puts that one on the shoulder by itself.
  * ============================================================================= */
 /** wind: the coil; speed; turn: radians a second; near: how far before his middle he strikes, wide: how far to either side; jolt: how long he is thrown back off what stops him, up: how long he comes up out of it; out: the brink's margin; none: stopped sooner than that he has not charged, and has not paid;
