@@ -128,7 +128,7 @@ if (opt('moment')) {
       }
       const o = X.HUB.outcome;
       Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, tosses: X.MOV ? X.MOV.tossKills : 0, throws: M.c.throws || 0, swum: +swum.toFixed(1), rides, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
-      if (id === 'drowned-aqueduct' && o && o.won && !(swum > 3)) bad('won with ' + swum.toFixed(1) + ' s afloat: its halls are crossed some other way');
+      if (id === 'drowned-aqueduct' && o && o.won && !(swum > 2.2)) bad('won with ' + swum.toFixed(1) + ' s afloat: its canals are crossed some other way');   // (three of them, three cells wide)
       if (id === 'spire-lines' && o && o.won && rides < 2) bad('won with ' + rides + ' line(s) ridden: there is another way across');
       if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
       if (full && M.results.filter(r => r[1]).length !== 1) bad('results sent: ' + JSON.stringify(M.results));

@@ -133,7 +133,7 @@ function EXE_reels() {
 const EXE_arms = h => (!(h.rig instanceof E.Humanoid) ? h.character : h.rig.o.weapon === 'staff' ? 'staff' : !h.rig.o.weapon ? 'bare' : (n => (n <= 9 ? 'short' : n >= 14 ? 'great' : 'long'))(h.rig.o.bladeLen || 11));
 /** fn() with foe m as tall as it stands: the engine measures whoever has no person's figure by his r and his h (section 26). h: the hero who has it up over his head, where his is none either (Codex, Dan): so tall that the
  *  engine's hands over a head are where his own are (EXE_OVER), or what they hold leaps from the one place to the other */
-function EXE_measured(m, fn, h = null) { const T = []; if (!(m.rig instanceof E.Humanoid)) T.push([m, (m.head || 20) * (m.scale || 1)]); if (h && !(h.rig instanceof E.Humanoid)) T.push([h, 32 * (characterOf(h).aloft || (h.head || 26) + 4) / EXE_OVER]); if (!T.length) return fn(); const was = T.map(([u]) => u.h); for (const [u, k] of T) u.h = k; try { return fn(); } finally { T.forEach(([u], i) => { if (was[i] === undefined) delete u.h; else u.h = was[i]; }); } }
+function EXE_measured(m, fn, h = null) { const T = []; if (!(m.rig instanceof E.Humanoid)) T.push([m, (m.head || 20) * (m.boss ? 1 : m.scale || 1)]); if (h && !(h.rig instanceof E.Humanoid)) T.push([h, 32 * (characterOf(h).aloft || (h.head || 26) + 4) / EXE_OVER]); if (!T.length) return fn(); const was = T.map(([u]) => u.h); for (const [u, k] of T) u.h = k; try { return fn(); } finally { T.forEach(([u], i) => { if (was[i] === undefined) delete u.h; else u.h = was[i]; }); } }
 /** how high over the floor the engine's figure of its own size (32) has both hands over its head */
 const EXE_OVER = 29;
 /** no person's body: struck, trodden on and thrown by its r and its h */
@@ -369,7 +369,7 @@ function EXE_clears(dt) {
 BUS.on('step', e => {
   const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt); for (const h of H) h.exeCur = null;
   if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
-  EXE_reels(); for (const h of H) if (!uiBusy(h)) EXE_step(h);
+  EXE_reels(); for (const h of H) if (!uiBusy(h) && !HND_first(h)) EXE_step(h);   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
 });
 /** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
 function EXE_step(h) {
@@ -381,13 +381,13 @@ function EXE_step(h) {
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
   const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
 }
-/** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js); at once where it is not to be lifted */
-function EXE_press(h, t) { if (t.kind === 'silent' || !THR_may(h, t.m)) exeStart(h, t.m, t.kind); else THR_grab(h, t.m); }
-/** the key that does it, as a cap, its middle at (x, y). hold (0 to 1): held down it does more: a bar under it that fills, and at its end the key goes up with an arrow over it. No key (s is ''): by touch, the button itself (EXE_button) */
-function EXE_key(g, x, y, s, col, hold = null) {
-  if (!s) { EXE_button(g, x, y, col, hold); return; }
+/** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js), or, where it is too big for that and has a back to climb, takes him up on it (34a-holds.js); at once where it is neither */
+function EXE_press(h, t) { if (t.kind === 'silent') exeStart(h, t.m, t.kind); else if (THR_may(h, t.m)) THR_grab(h, t.m); else if (HLD_climbs(h, t.m)) HLD_springs(h, t.m); else exeStart(h, t.m, t.kind); }
+/** the key that does it, as a cap, its middle at (x, y). hold (0 to 1): held down it does more: a bar under it that fills, and at its end the key goes up with an arrow over it, in the colour of what that is (more). No key (s is ''): by touch, the button itself (EXE_button) */
+function EXE_key(g, x, y, s, col, hold = null, more = '#ffffff') {
+  if (!s) { EXE_button(g, x, y, col, hold, 'blade' /* not words */, more); return; }
   const up = hold !== null && hold > .72, w = Math.max(9, E.font.width(s) + 4), x0 = Math.round(x - w / 2), y0 = Math.round(y - 5) - (hold === null ? 0 : up ? 5 : 3) + (hold !== null && hold > .12 && !up ? 1 : 0);
-  if (hold !== null) { const by = Math.round(y - 5) + 9; px.rect(g, x0 - 1, by, w + 2, 4, '#0c0818'); px.rect(g, x0, by + 1, w, 2, '#5a4a3a'); px.rect(g, x0, by + 1, Math.round(w * clamp((hold - .12) / .6, 0, 1)), 2, up ? '#ffffff' : col); if (up) px.poly(g, [[x - 3, y0 - 3], [x + 3, y0 - 3], [x, y0 - 7]], '#ffffff'); }
+  if (hold !== null) { const by = Math.round(y - 5) + 9; px.rect(g, x0 - 1, by, w + 2, 4, '#0c0818'); px.rect(g, x0, by + 1, w, 2, '#5a4a3a'); px.rect(g, x0, by + 1, Math.round(w * clamp((hold - .12) / .6, 0, 1)), 2, up ? more : col); if (up) px.poly(g, [[x - 3, y0 - 3], [x + 3, y0 - 3], [x, y0 - 7]], more); }
   px.rect(g, x0 - 1, y0, w + 2, 11, '#0c0818'); px.rect(g, x0, y0 - 1, w, 13, '#0c0818'); px.rect(g, x0, y0 + 1, w, 10, E.shade(col, -.4)); px.rect(g, x0, y0, w, 9, '#fff2d0'); px.rect(g, x0 + 1, y0, w - 2, 1, '#ffffff'); E.font.text(g, s, x0 + Math.round((w - E.font.width(s)) / 2), y0 + 1, '#2a1c14', null);
 }
 /** the same for whoever plays by touch, who has no key: the Use button itself in small, in the gold it glows in and at its pace, with what it does on it: a blade that goes down, or a hand (pic: 'blade', 'hand'). An empty cap
@@ -404,8 +404,8 @@ BUS.on('draw', e => {
   for (const h of ED.heroes) {
     const t = h.exeCur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) continue;   // (no marker under ?noui in a scene)
     const m = t.m, col = t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', top = m.act ? foeCrown(m, e.r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(e.r.view)), I = heroKeys(h), touch = !MOV.off && !!I && !(h.bot && !h.bot.manual) && ctlDevice(I) === 'touch', key = MOV.off || !I || (h.bot && !h.bot.manual) || touch ? '' : keyLabel('interact', true, undefined, I);
-    const hold = I && !MOV.off && t.kind === 'finish' && h.THR_goal && h.THR_lookM === m ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && !touch) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (the autopilot needs none)
-    e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, hold); });
+    const climbs = HLD_climbs(h, m), hold = I && !MOV.off && t.kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || climbs) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && !touch) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (the autopilot needs none)
+    e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, hold, climbs ? HLD_RIDE : undefined); });
   }
 });
 /* for tests and tools */

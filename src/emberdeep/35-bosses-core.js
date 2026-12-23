@@ -53,7 +53,7 @@ def('ai', 'boss', { update(m, dt) {
   if (bossPhase(m)) return;
   const ph = phases[m.phase];
   if (B.update) B.update(m, dt);
-  if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }
+  if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); if (!m.pat) return; m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }   // (none any more: it has begun an act of its body in it: a hero in his arms, 34a-holds.js)
   // between patterns: stalk the hero, then pick a pattern that suits the distance
   m.patT -= dt; const d = Math.hypot(h.x - m.x, h.y - m.y);
   AI.face(m, angTo(m, h), dt, 4); AI.move(m, d > 40 ? AI.steer(m, h.x, h.y) : [0, 0], dt, .8);
@@ -104,11 +104,11 @@ def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', rang
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
   return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang;
-    if (this.crash) { b.vx = b.vy = 0; b.stunT = Math.max(b.stunT, .1); return this.t < this.crash + CHARGE_DAZE; }
+    if (this.crash) { b.vx = b.vy = 0; b.stunT = Math.max(b.stunT, .1); if (!MOV.off) b.dazeK = clamp((this.crash + CHARGE_DAZE - this.t) / CHARGE_DAZE, 0, 1); return this.t < this.crash + CHARGE_DAZE; }
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;
   } };

@@ -35,20 +35,26 @@ The **core** files are:
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
+24b-feelings.js     how Codex and Dan make the engine's gestures and dances, a row each: FEL(), FEL_can()
 24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
 24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
+24e-hero-ails.js    what ails a hero and what the place does to him, seen on him; out of the ice, deafened, a blade off a shield (Hands: what ails them)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 28a-arts.js         arts: skills that are found and never bought, the tomes that hold them, the shoulder charge (Hands: rooms and arts)
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
+30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
+34a-holds.js        a foe that takes hold of him, and the back of a foe he climbs: the Brute's arms and shoulders, a row for whatever is next (Hands: holds and rides)
+34b-hold-bodies.js  Codex and Dan in those arms and up there
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
-54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure)
+52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
+54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
@@ -56,6 +62,7 @@ The **core** files are:
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 71-hands.js         what hands do, heard and told: the sounds hnd_*, sfxAt(), sfxBody(), sfxRun(), handsEvent() (Hands: sounds and events)
+72-music.js         four instruments and a crowd for the synthesizer, a song with a part for whoever plays: musicPart(), musicFlourish(), musicCall() (Hands: the yard)
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
@@ -99,8 +106,8 @@ Converting a core file's words is allowed: the core is closed to new content, no
   - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats;
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
-    `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -211,23 +218,24 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`; `brute` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
-| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | |
+| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
 | `themes` | 50-levels-core.js | see the PLAN below |
-| `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
+| `layouts` | 50-levels-core.js, 52-layouts.js (Shapes) | `halls` (core), `islands`, `caves`, `arena`, `ring`, `galleries line works nave locks` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
 | `characters` (playable heroes) | 18-characters.js (recipe: `docs/CHARACTERS.md`) | `wanderer` (core), `codex` (21-codex.js), `dan` (22-char-dan.js) |
 | `moves` (what a body does that is no walk, blow or cast) | 18-characters.js | (Hands: one row a move, below) |
 | `dodges` (what a roll becomes where he is) | 24b-step-and-blade.js | `wall_flip vault slide step_back` (Hands: the step and the blade) |
-| `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
+| `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound`, `light` (48a-hands-a.js) |
 | `landings` (how a theme lands who falls into it) | 58-way-down.js | a theme's own id |
-| `songs` | 70-audio.js | core: `town deep deep2 title` |
+| `songs` | 70-audio.js | core: `town deep deep2 title`; `fair` (72-music.js), the playground's |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
 
 UI panels are registered with `UI.def(id, spec)`. Contractual panel ids:
@@ -243,17 +251,17 @@ UI panels are registered with `UI.def(id, spec)`. Contractual panel ids:
 | 1 | `powder` (core) | The Powder Vaults | crypt (core) | halls | |
 | 2 | `wards` | The Warded Halls | crypt | halls | |
 | 3 | `chasm` | The Sundered Bridges | ruins | islands | |
-| 4 | `gale` | The Howling Galleries | ruins | halls | |
+| 4 | `gale` | The Howling Galleries | ruins | galleries | |
 | 5 | `magma` | The Molten Throne | forge | arena | cinderking |
 | 6 | `ice` | The Rime Deep | frost | caves | |
 | 7 | `brood` | The Brood Warrens | fungal | caves | |
-| 8 | `pylons` | The Stormglass Mines | mine | halls | |
-| 9 | `timewell` | The Stilled Clockworks | clockwork | halls | |
+| 8 | `pylons` | The Stormglass Mines | mine | line | |
+| 9 | `timewell` | The Stilled Clockworks | clockwork | works | |
 | 10 | `webs` | The Webbed Lair | fungal | arena | broodmother |
 | 11 | `dark` | The Lightless Maw | abyss | caves | |
-| 12 | `bloodrush` | The Crimson Rush | ossuary | halls | |
+| 12 | `bloodrush` | The Crimson Rush | ossuary | nave | |
 | 13 | `launch` | The Leaping Spires | sky | islands | |
-| 14 | `flood` | The Drowned Aqueduct | aqueduct | halls | |
+| 14 | `flood` | The Drowned Aqueduct | aqueduct | locks | |
 | 15 | `quake` | The Shuddering Descent | cavern | arena | wyrm |
 
 **Level names** (`levelName`, 50-levels-core.js) always name the new element.
@@ -279,6 +287,32 @@ Past depth 15, `recipe()` composes each depth:
 
 Mechanics, themes, archetypes, affixes, patterns and powers must therefore work in ANY combination: with each other, in any theme, at any depth and in any layout. Missing ids fall back gracefully.
 
+### Shapes (52-layouts.js, 52a-shapes.js)
+
+Each planned depth past the second has a shape drawn round its element, so that the element's verb is the way through; past the plan any of them meets any element.
+Halls are the first two depths' (and one draw in nine of the rest). What a shape is for, and what must stay true of it (`tools/hands/shapes.mjs` reads them off many levels, `shapes-play.mjs` plays them):
+
+| layout | what it is | the way through |
+|---|---|---|
+| `galleries` | four long halls that pass a round well, each on its own side, a chamber between each two | the first wind carries him from the landing to the well, the next, rising as that one sets him down, on to the waystone; aisles and niches lie out of it |
+| `line` | one ring of rails through every room, a second track across it through a cavern, two spurs to vaults | a cart stands at the station by the landing: once round in some twelve seconds, past the waystone at half way, and there it stands again |
+| `works` | three great gears tooth in tooth, a ring of still floor round each, dials off them | they carry whoever stands on them: round an axle one side flings him on, the other holds him back. The first has no foes on it: there he learns it |
+| `nave` | three or four bays between pillars, a crossing with two arms, choir and apse; aisles and chapels beside | a straight run for a streak, thicker with foes toward the altar; with each kill two more lamps of the hall flare up before him, and a pipe of the organ at its end |
+| `locks` | four chambers in a line, a canal with a mill wheel between each two; one of the first two has no bridge, and a walk with rooms of its own goes round it | dry-shod by the walk, past somebody and what somebody hid; or straight on, some thirty steps shorter: swimming, or once the water is out |
+| `islands` | as they were, and one long bridge over a gulf | it goes down behind whoever has run over it, with whoever is after him; the rest of the level holds together without it |
+| `caves` | as they were, one great cavern in the middle, and pockets with a camp, a hoard or somebody in each | through the heart: a frozen lake, the brood's nests, a ring of lamps that light one another |
+
+- **A plan.** `gen` may return `plan` beside its rooms: what the shape knows and its rooms cannot say (winds, wells, canals, rails, gears...). It is `L.plan` (`{}` without one). A mechanic asks it first and has its own way where it says nothing;
+  the words are in the head of 52-layouts.js. A room may say `thick` (how thick its packs lie), `lit` (where its lights stand) and `whole` (no hole is broken into it).
+- **A shape of your own:** draw it one way up on a sheet (`WLD_sheet`: `box`, `round`, `way`, `room`, `fits`) and hand it over turned (`WLD_turned(S, R.int(0, 7))`). The way on foot from the landing to the waystone is always open, no room is cut off,
+  and every theme and every element must still find room: `rooms[0]` the landing, chambers of eight cells and more, `rooms.extra` for what is no room.
+- **The landing is quiet** in the five (`plan.calm`, a dozen cells; `WLD_calm`): whoever would see him as he lands is set down elsewhere in his room. He has the depth's title over his picture for six seconds.
+- **A pocket** (`rooms.extra`, kind `pocket`, with `ix iy ir mouth holds`) always holds something: a pack (`den`), or what `SCN_pocket` (53-scenes.js) lays across from its mouth, a camp or a hoard, and the depth's chests go to a hoard first after the one that
+  must be seen from the way (54-treasure.js). It has a light of its own. A dead end is worth a look, in every shape that has one.
+- **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it. What still stands so near the rails that a cart is stopped is moved aside as the level is built (`WLD_clears`).
+- **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
+- `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
+
 ### Words a mechanic and a theme carry
 - A mechanic: `name`, `title` (its level name when introduced), `adj` + `noun` (composed names), `tip` (the rule and the exploit:
   its card and HUD icon), and for combination cards `brief` (its rule in about 40 characters), `lure` ('into a rune circle': where to bring a pack), `act` ('strike a keg':
@@ -296,6 +330,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
   One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
+  One whose `first(h)` says that it is worth more to him than any one foe (a rune circle with a crowd in it) comes before all of these. A use may have a word and no line: the press does it, and a touch screen's button says it.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
 - **Holding:** `holdUse(h, u, o)` goes on while the button is down and is over at a blow, a roll, a strike, a fall, out of reach and as the place is left; what he has done can stay on the thing (`keep`) and run back (`back`).
@@ -312,6 +347,25 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
 - **Tests:** `node tools/ed-hands-test.mjs places uses holds floor filed shows levels` (no browser).
   `tools/hands/levels.txt` is a print of the levels: what a part places shows there as lines of its own, and nothing else may move. `node tools/hands/levels.mjs --write` writes it anew.
 
+### Hands: the light, the tide and the rune
+
+What hands find in the elements of eight depths: `48a-hands-a.js`, its header the manual. In any theme, layout and pair of mechanics; none of it with the moves off, in a race's round or in versus.
+A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'brands', 'sluices', 'gale']`). Its signs are drawn in the world: a blade of light over the place that wants one (`HNA_ghost`), a spark that runs up what can be taken (`HNA_spark`).
+
+- **The blade driven in** (`HNA_drive(h, D)`: one action for all three, tapped or held up while it gathers). The sign over the place goes into his hands (`HNA_lightBlade`): a sword of light along his own blade, to the sky while he holds it up.
+  - A rune circle (`runes`): whoever stands round it (`HNA_holdsTo`: 1.2 of its width past its rim, the knob `runePull`) is on his knees from the press on (the foe act `bound`), drawn in, and a third of a second later thrown off it.
+    He may spring into it from 60 off its rim: on the stage chosen for newcomers a pack is dead a second and a half after he meets it, and the first offer has to last that long. The circle is spent (`w.spent`, seconds) and gives nobody
+    anything until its light has gone round it once. What the blade took from the lot of them stands there in one number, on every copy of a shared world (`HNA_runeSum`).
+  - A nest (`nests`) bursts if it gapes, its brood with it; shut it takes a heavy blow. A charged pylon (`pylons`) gives up all it has through the floor, and each charged one it is linked to after it.
+- **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on
+  (where one fire stands where he sets out and one where the first pack meets him, in reach of the way: `HNA_firstFires`).
+  It is no action: he runs, rolls, strikes and casts with it (`h.HNA_l`, the row `light` of his left arm). Its light is a light like any other, so what comes into it is Exposed where the dark says so.
+  A tap sets it down, held and let go it is thrown and burns where it breaks; a heavy blow knocks it from him. What a flame touches is lit: a cold lantern, a keg, a web, and any thing with a `kindle(h)` of its own.
+- **The gust ridden**: `HNA_gale(h, angle, push)` says whether a roll may be a ride and where to, `HNA_ride(h, plan)` rides it; a row of the dodges' table where the game has one, else begun by the roll itself.
+  Where it would carry him the wind lifts off the floor at his feet, in the blue the chasm has for a leap. He lands on a knee and a fist, drawn over those he comes down among (`h.drawBias`).
+- **The sluice** (`sluices`): a wheel by each canal of eight cells or more, and where none of those lies near the way, by the best of the shorter ones; of the places along a canal the one nearest the way. Wound to the end the canal and the shallows along it run dry (floor tag `bed`), the tide goes out (`MKB_fl.want`), and what lay there can be had; a kick lets the water in as a wave.
+  It stands where he who works it is before it as a player looks, on open floor, off the way and off the place where he would swim over (`HNA_crossings`). The wheel is worked by the engine's word `winch` where the engine has it (`HNA_wheelWord`), else by two hands told points on its rim.
+- **Tests:** `node tools/ed-hands-test.mjs light-rune light-order light-drive light-lantern light-brand light-gale light-sluice light-net` (no browser). To look at it: `node tools/move-film.mjs light`.
 ### Hands: treasure
 
 Whatever a depth draws that looks as if it held something answers (`54-treasure.js`, `54a-mimic.js`, `54b-altars.js`; their headers are the manuals). The scenes (53-scenes.js) lay it all out as before; its placers, `dressed`, make it real.
@@ -361,10 +415,13 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 - **Rope bridges** (`bridges`): about half of a level's bridges over the dark are of rope and plank and may fall. All that may ever fall is tried together, so the waystone and every room are always reached;
   one the way needs drops a lane and keeps a lane. A pack's weight, a slam, a blast, or three blows at a post from the rock bring one down, plank after plank, with whoever is on it, and it groans first;
   a blade swung on it does nothing, and under him alone it creaks and sheds dust. A hero whose plank goes hangs from the lip.
+  The long one over a gulf (`plan.causeway`) goes by itself once he is a third of the way over it, always just behind his heels (`HNB_behind`); of several friends it is the last who has it there.
 - **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
   It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
   For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
-- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end. For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
+- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
+  Nothing touches him on it, so one ride is one round: at the station of a ring it brakes and he steps down (`HNB_arrives`), and its brakes cool for three seconds; a push is good for once round, wherever he steers it.
+  In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
@@ -409,7 +466,8 @@ A play on 52in1 lasts four minutes and forty-eight seconds, so the first two dep
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
-blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`, `span` (a bridge whose planks are a thing's: walked as floor, painted as the void).
+blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`, `span` (a bridge whose planks are a thing's: walked as floor, painted as the void), `bed` (a canal that a sluice has drained: floor).
+A shape's own, painted alike in every theme (`WLD_ownFloor`): `rail`, `runner` (the cloth down a nave), `boards` (a platform), `gear` (a floor that turns: nothing is set down on it).
 - **Every theme's `floor(L, x, y, tag)` must start with** `const s = standardFloor(L, x, y, tag, (a, b) => <this theme's floor at a, b with no tag>); if (s !== undefined) return s;`.
   The theme may then render its own tags too.
 - Their effects are applied by the core for every unit (`floorEffects`), so mechanics that add ice, water, lava or webs get the behaviour for free. Add only what is special.
@@ -435,7 +493,7 @@ A move is said once, `def('moves', id, { ... })`, in the file of whoever makes i
 - **Checked by itself**: a row is a state of `checkRig` and of the character sheet. A body that stands still in it fails, and so does a name no body reads (as it stands, in `add`, in an idle's row) or a word that
   reaches no other screen; `tools/hands/rows.mjs` holds all of them, `tools/hands/laid.mjs` what a blow, a load, the flask and one ailment beside another have of them.
 
-**The left arm** of the Wanderer has one owner (`20-hero.js`, "whose his left arm is"). What wants it once the rig has posed him says so with `def('leftArm', id, { rank, want, rate, pose })` and bends nothing itself:
+**The left arm** of the Wanderer has one owner (`20-hero.js`, "whose his left arm is"). What wants it once the rig has posed him says so with `def('leftArm', id, { rank, want, rate, pose, state })` and bends nothing itself (`state(h, s)`: the words that go with it into what his rig is told, as `off`, the thing the engine draws in that hand):
 a wound 10, what he carries 30, a guard 60, the flask 90. The higher is laid over the lower, eased; a hand a skill has is let go of before it strikes. `heroLeftShare(h, id)` says how much of the arm is `id`'s now.
 The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and for the other screens; the checks, the sheet and the gallery pose his own arm by its owner.
 
@@ -561,8 +619,9 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | `knelt` | `h` | `what` (altar shrine grave friend), `id?`, `thing?` | he has knelt as long as it asks; `id`: the boon he took |
   | `rested` | `h` | `what` (fire seat bed), `k?`, `thing?` | he gets up from it, `k` of his life mended |
   | `read` | `h` | `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
+  | `driven` | `h` | `what` (rune nest pylon), `n`, `thing?` | his blade is in it to the hilt and it goes off; `n`: how many it had in it |
   | `found` | `h` | `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
-- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
+- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`; a last stab from its shoulders says 'ride'), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
@@ -820,10 +879,10 @@ A part plays and tells these, and makes none of its own while one here says it. 
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
   `usable()` lists the yard's things, `useHow` says how each is used), its words the prompt over the foot.
   A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body and the side course's).
-  The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim (`game.aimAngle`: he turns to it and the arrow flies there;
+  The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim, or that of the gun he sits at (`game.aimAngle`: he turns to it and the arrow flies there;
   the mouse aims it too once it moves or draws by its button, and one left lying aims nothing), else the view's turn, a step at once and on while held.
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
-  The draw is the engine's aim (`aim`, the plan's F13; `bowStep`, `arrowLoose`): he keeps his face to what he aims at as he steps aside and back, slower the further the string is drawn, and leans up or down to it; the arrow and the bow in his hand are the yard's.
+  The draw is the engine's aim (`aim`, the plan's F13; `bowStep`, `arrowLoose`): he keeps his face to what he aims at as he steps aside and back, slower the further the string is drawn, and leans up or down to it. The bow is his figure's weapon (the engine's section 30; `figureHolds`), his sword at his hip beside it; the arrow in the air is the yard's.
   F (L1), where there is no crate or block to pull, is his guard (`guard`, the plan's G6): a blow from in front is stopped and slides him back, and one met as the guard goes up is a parry. The log and the hanging weight go through it.
   With the sword put away it is his bare fists he puts up, and it stays put away.
   The keys 1 to 4 and a pad's d-pad ready a thing and use nothing (the sword, the bow, his hands free, and a slot left empty), shown top right under the hearts,
@@ -885,8 +944,9 @@ A part plays and tells these, and makes none of its own while one here says it. 
   In the street (`GROUNDS.street`): eight people walk round it (`CROWD`; `mover.bump`, the plan's G3), a cannon shoots past whoever stands on its marks (`CANNON`; `startle`, G2), a dog sleeps by its kennel and runs after who wakes it (`HOUND`; `lookBack`),
   a sparring partner strikes two light blows and a heavy one on his patch of sand (`SPAR`; the guard, the parry on his blade's flash, G6), and a lookout throws tomatoes over two walls at what he sees (`LOOKOUT`; cover, H8). None of it costs a heart, and nothing in it moves while he is far from it.
   An arrow, a ball or a pot that meets one of them is minded: the people say a word, the lookout loses sight of him a moment, the sparring partner turns it aside (`meets`).
-  Cover is on round the street's two walls alone: with it on, the stick held into any wall turns his back to it, so the rest of the yard keeps its walls to lean on and the house the switches on its walls. `coverArc` (.9) lets one key of the isometric view take it.
+  Cover is on round the street's two walls alone: with it on, the stick held into any wall turns his back to it, so the rest of the yard keeps its walls to lean on and the house the switches on its walls. `coverArc` (.9) lets one key of the isometric view take it. The range's low wall (`LOW`) is the one other place that has it.
   At the range (`GROUNDS.range`): a bank to shoot from with three marks, one over him, one level, one at his feet (`MARKS`; F13), a rack with the bow and a basket of balls to throw, and four things to sit on (`RIDES`; `mover.sit`, F14): a horse, a cart, a boat on a pond and a bench.
+  What else there is to shoot with, and to do from the saddle, is a ground of stations over it (`GROUNDS.arms`: Hands, the yard, below).
   The use button gets him on and off, the stick drives, the sprint button is faster and the walk key walks the horse; they go wherever the ground is level and free, and stop for walls, things and people.
   What a figure did in a step (the engine's `rig.events`, B10) is heard and seen in both places by one loop (`feel`): steps by the floor under them, jumps, landings, the water, a hand that takes hold, and the beats of a bonk, a bumped head and a hop off the coals; the others near him are heard by how far off they are.
   And the skeleton (the plan's B12; `toolBones`): X draws the figure's skeleton over it, in the colours of the engine's `rig.debug`, and under the place's label says his stride (the gait's phase) and what poses him, layer by layer with the weights (`rig.layers()`, the engine's own names),
@@ -1024,11 +1084,55 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 - **A Brute does it too** (31-monsters.js, `MON_heft`): a husk, a bat out of the air or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
 - **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
 - **Tests:** `node tools/ed-hands-test.mjs finish hurl pressed heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
+### Hands: what ails them
+
+A fight is read by the bodies: who is out of it, who is about to be free, who is dangerous. What a status *does* is `05-elements.js`' and is what it was; how it is *seen* is `30-foe-ails.js` for the monsters, `24e-hero-ails.js` for the heroes: their headers are the manuals.
+The pictures are the engine's (section 28) and a few poses of the game's own.
+
+- **Out of it** is a body that does not walk its walk: in the ice (a statue, as it was caught), stunned or long staggered (it reels, its arms hanging, `ailDazed(m)`), its guard thrown open (`foeOpens(m)`), afraid (it runs with its arms up, and cowers where it can run no further).
+  **About to be free** is the last third: the ice cracks and trembles, of the three stars two are out, and it gathers itself.
+  **Ill** is worn over the walk and steps back for a blow: chilled, burning, poisoned, bleeding, cursed, shocked, wet, coughing, blinded. So a wind-up is seen as it always was: whatever is about to strike looks like it.
+- **One row does it**: `def('foeWears', 'ails')`, by the kind of body. What is drawn beside a body, the slab of ice, the flames, the stars, the shade on its neck, is `AIL_seen(m, r)`, once, for a monster or a hero. A new status adds its word in `AIL_rig` and its picture there.
+  A monster with a body of its own asks `foeWears(m)`, draws itself through `ailThrough(m, fn)`, and says where it is in `AIL_lump(m)` (from its foot to its crown, how wide; a boss's `head` and `r` are its own size already): then the ice, the fire and the rest of it are on it, whatever it is and however large.
+  `node tools/move-film.mjs ails --only boss-10` shows a boss with all it can show, `beast-burn` the beasts.
+- **How much is left**: `ailLeft(u, id)`, 1 to 0, on every copy of a shared world. Who puts a daze of its own on a monster says so in one number, `m.dazeK` (1 falling to 0: the Brute's, the charger's).
+- **A crowd** of more than twenty that ail is posed seldomer, of more than forty in plainer poses but for the dozen nearest a hero; a statue is not posed at all, and its picture is kept. `node tools/bench.mjs --only frames --at crowd` is a hundred and fifty of them.
+- **Less motion** (`game.reduceMotion`): lightning is one held pose, and nothing flickers.
+- **Wet** (`ailWet(u)`): out of water a body is dark with it and drips for some seconds, or until it has shaken itself (whoever stands still does), so that he sees who is; and lightning finds it: it always shocks one that is wet, and leaps from it to the next (`TUNE.wetLeap`; not in versus).
+- **A hero** says all he has through `heroAils`, the last thing told to his body: and never anything that moves the hand a shot leaves from. What he does on purpose, a chest, a rest, goes before what he wears. A new hero shows them by the rows of `def('moves')` (24a-stand-ins.js has most).
+  He shakes himself out of the ice (`TUNE.iceShake`); a boss's roar has him hold his ears unless he rolls (`heroRoared(m)`: a new boss's roar calls it); a Bulwark's shield throws his blade back (`heroRecoils(h, m)`): that is the rest of his action, so a press meanwhile waits for it, and what ends the action ends it.
+  A blow no guard holds is `MON_heavy(hit)`: by its shove, or `heavy: true` on it, as the last of a chain has.
+- **The Rime Deep's braziers** (`54c-braziers.js`): fire has a blue one burn red, from afar, or a spark of his hands. Whoever a blow, a throw or the ice sends through it then burns; and where there is cold (`BRZ_cold(h)`: he is chilled, or a foe that chills is in the depth) he may kneel to it: no chill for `TUNE.brazierWarm` seconds (`heroWarm(h)`).
+- **Words** over a head are said the first time a save meets the thing, no more: `MON_tell(m, id, text, color)`. The body says it after that.
+- **Tests:** `node tools/hands/ails.mjs` and `braziers.mjs`.
+
+### Hands: holds and rides
+
+Two bodies that have hold of each other and move as one: a Brute has him in its arms, or he is up on its shoulders. `34a-holds.js` holds the rules, and its header is the manual, for a foe of your own too (a boss is a row of `def('holds', ...)` or `def('mounts', ...)`, which says only what is its own, the rest being the Brute's, and
+a word where its mind decides); what it does to the two bodies is the engine's (section 31, `E.Hold`, `E.Ride`), and Codex's and Dan's poses are `34b-hold-bodies.js`.
+
+- **A hold is a hit that says so**: `dealDamage(h, { src: m, amount, hold: 'hug' })`. `heroReact` begins it where it would knock him down, so whatever saves him from a blow (a roll, any other dodge, mercy, a shield's grace on another device) saves him from it. Never take hold of a hero any other way.
+- **It asks first**: `HLD_may(m, h)`. One hero at a time in a level is had, by whatever has him (`HLD_busy`: a new thing that holds heroes is added there), and then nobody for six seconds (`HLD_K.rest`: Brutes stand together); from near and in sight, never in the first
+  minute of a game, and only where nothing else has his body.
+- **Its colour is its own** (`HLD_COLOR`, pink: two arms that close on the floor, `FX.telegraph({ shape: 'arc', arms: true, lunge })`), and so is a ride's (`HLD_RIDE`, green). A finisher's is orange, a takedown's blue. What is painted is what is taken: a warning whose
+  foe comes on after it says by how much (`lunge`, `teleReach`).
+- **He gets out by force** within `TUNE.holdTime`: presses of any button, or the stick from side to side, which a hammered key and two arrows over the two of them say. A friend's blow frees him at once. Left alone he is slammed down: a scratch, and the time on the floor. Whoever is torn free of is dazed, and so can be climbed.
+- **The use button at a giant**: dazed on its feet (`HLD_dazed`), it is for climbing, at whatever life. On its knees a tap finishes it, as every foe on its knees, and a hold takes him up: a tap does it, a hold takes it in hand, and a tap may last a quarter of a second (people press a prompt so long). The key over its head has the colour of what
+  it does, and its body says it before any key: dazed it has a green line round it and an arrow over it, seen from across the room. Nothing else is written where a key hangs: a rare's name is left out meanwhile (`drawFoeBars`).
+- **Up there** it goes where he leans, and its fists, meant for him, go through its own pack. Each lurch costs him half a notch of three if he leans the way the blow goes, a whole one and more if not; no ride outlasts six. Its pack's blows do not reach him (his action's `takes(hit, amt)`).
+  Over an edge it is gone, to his name: it falls into a pit, and in deep water or fire it goes under by and by (the act `sinks`), its hand the last of it, its loot thrown out onto the bank. At the edge it teeters first, so that nobody goes over who did not mean to. The last
+  stab is an execution (BUS `execute`, `how: 'ride'`).
+- **One picture**: `HLD_one` draws the two through `E.drawTogether`, limb before limb, as one actor; `drawHero` leaves the hero out meanwhile (`HLD_joined`), and what hangs over the foe's head hangs over both (`foeCrown`). That is for a foe with a person's rig: a beast of many parts
+  paints itself as ever, and he is drawn by himself among them, on its back or in its mouth. `HLD_whom(m)` is who that hero is, on every copy.
+- **The end of either** is `HLD_ends(p, why)` alone, called by whichever of the two acts ends first, for whatever reason: a death, a phase, the level's end, a portal, a seat that is left. Both have their bodies back, he on open floor (`tools/hands/hold-ends.mjs` tries every one of them at every moment).
+- **In a shared world** his presses, his seat and where he rides it are his own copy's; what the giant does to him and to its pack is the host's. The hold goes with the blow, the ride's place with his frames (`says()` on his action), a lurch by a count in the foe's record (`HLD_n`: a boss that is to be ridden names it in its `net`).
+- **The autopilot** throws itself about in a hold and never climbs, but in a show. Off in versus, with `?moves=off`, with `TUNE.holdTime` or `TUNE.rideGrip` at 0.
+- **Tests:** `node tools/ed-hands-test.mjs hug ride hold-ends hold-pressed hold-boss hold-wire`; pictures: `node tools/move-film.mjs holds`.
 
 ## Hands: the yard
 
 The playground's four grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
-the row (what ails him, a numbered plate each) and the ring (fighting). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
+the row (what ails him, a numbered plate each) and the ring (fighting); and over the range's own cells its other arms (a crossbow, a gun, a staff, a wall to shoot over, a gun on a post, the saddle). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
 Emberdeep's own play has none of it: a move goes into the game's parts once the game takes it.
 
 - **A station is one block** (GROUNDS OF STATIONS in the file is the manual): `station('ring', 'thrower', { spot, sign, howto, ...hooks })`, in its ground's section.
@@ -1038,22 +1142,44 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   Its reset point is two steps off what the use button works there, so that whoever comes by the address reads the how-to and not a prompt in its place.
 - **A ground sleeps** while he is more than 13 cells off it: then only `draw` is called, while it is on the screen. `busy()` true keeps it awake; `sleep()` ends what goes on by itself (a sound, a thing in flight).
   In the version as in the game `still(dt)` is called in place of `step` and `after`, and `turned(v)` says which version it is.
+- **What ails him** stands beside the plates (the row's section, WHAT AILS HIM, is the table). `trap(n, id, wind, { strike(), wound(), step(dt), ... })` is a plate whose thing winds up from the foot for `wind` seconds and then strikes once: who runs over it is past it,
+  and who stays has it, for as long as the engine's section 28 says or until he does what the sign says. An ailment that leaves him no hands takes his presses (`noHands`): no cut, no roll, no prompt. `ailWords` names what he has in the band wherever he got it.
+  A trap with `cut()` is cut from anywhere on its plate and whichever way he came (`goesFor`): try each thing as he meets it, along the row, and not only from the good spot.
+  Four of the yard's own are entries of `E.AILMENTS`: `pgHung` (by the steel in his hand, which `THINGS` say they have: `steel`), `pgMired` (its strength told at every step, so the page says what frees him), `pgSpell` and `pgDoze`.
 - **At the row** `plate(n, id, { on(P), off(P), ...hooks })` is a station whose sign and reset point come from its plate; `PLATE(n).thing` is where what ails him stands. What `on` begins `off` ends: it comes however he goes from the plate,
   put at another station or out of the yard, and another hero in his place, or the other version, is an `off` and then an `on`.
 - **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (1 to 4: the sword, the bow, away, his fists) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
   or does what the thing says (`press(m)` on the press, `hold(m, s, dt)` while it is held, `let(m, s)` as it ends). It is seen as a weapon of the figure's (`weapon`), as words of his figure's state (`state`), or drawn by the page (`hand(w, k)`, at `w.rig.J`'s hands).
+  `off` puts something on his left arm beside his own sword (a shield, a second blade, a torch: the engine's; `onRack`: how it stands at its peg), `both` says that a weapon wants both his hands (a bow, a gun: his blade goes to his hip first), `shots` and `load` that it has to be loaded.
   `take(m)` tells it that it is his, before its first press too, and `quit(m)` that it is no more. One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
-- **A rack is a place with pegs** (`RACKS.arms`, `music`, `tools`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
-  A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
-- **The gestures' wheel, page two**, is `FEELINGS`: `[id, seconds]` for a held pose of the figure's, `[id, -1]` for an action of the body's by that name, and a picture after it if it has one.
+- **From behind his guard** the attack button is the blow of what he guards with (`bash`; `ARM`): the shield driven in, two blades together, the fire at a face. It opens another's guard: whoever can be opened asks `ARM.hits(list, test, fn)`, as he asks `blade.hits` for a cut.
+  In the saddle the same button is a cut leant out low on the side of the nearest of `LEANT`. The shieldman (`SHIELDMAN`) in the ring's middle is a body of the engine's (`E.Mover`) with a guard that wears: his rules are `knock`'s.
+- **Whoever stands at a sign to read it is let be.** The shieldman and the range's knaves strike only at who has a quarrel with them (`sore`: who cuts, shoots, guards, takes cover or steps up to one), and the street's lookout spares who is at the gun beside him (`byGun`).
+- **What is shot** meets the grounds' `struck(a)`: an arrow and a bolt in flight (`arrows`), a gun's shot on the instant (`rayShot`: `a.shot`), a staff's light (`orbs`: `a.spell`, 2 for the one that bursts). What he aims at is `mark(way)`'s answer, and has four corners about it.
+  It must be seen in all four views: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
+- **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow`, `balls`, `guns` and `stone`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
+  A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work), and what goes on his left arm does (`offAt`); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
+- **The gestures' wheel** has three pages: `GESTURES` (what he says), `FEELINGS` (what he feels) and `EASES` (dances, a seat on the grass, a knee, hands on hips). A row is `[id, seconds]` for a held pose of the figure's,
+  `[id, -1]` for an action of the body's by that name; its picture is `THING_ART`'s. Codex and Dan have the wheel too, with those they have a row for (`24b-feelings.js`; `canMake(id)`). One that goes on is ended by being picked again.
 - **The last steps**: a prompt comes up further off than his hands reach. `goDo(to, can, then)` walks him there and does it, and the stick, an action or a drop ends it;
   `canGoDo(to, can)`, for a station's `usable`, says beforehand whether that would end well, so nothing is offered through a fence or a wall. `seatsAt(list)` and `newSeat` are the hooks and the seat of a bench.
-- **The fair's tune**: `tune()` says whether it plays, on which beat it is and how far through it (game time, so a replay has it the same). It is the town's song, begun as he comes near and given back as he leaves. The stage's ten boards show its notes.
+- **The fair's tune**: `tune()` says whether it plays, on which beat it is and how far through it (game time, so a replay has it the same). It is a song of its own (`72-music.js`), begun as he comes near and given back as he leaves. The stage's ten boards show its notes, and in white the ones he plays.
+- **Whoever plays plays along** (THE INSTRUMENTS, and `72-music.js`'s head): a lute, a pipe, a drum and a horn. His notes are a part of the song, layers of it that are silent until he plays (`musicPart(id, on)`), so they are on its beat and in its key whatever the device's sound lags,
+  and what the synthesizer had of that part steps back. `instrument(id, peg, cue, o)` makes such a thing; another song takes players by a list of `parts`. With no such song on he plays his part alone (`musicSolo`).
+- **The fair's people** (THE PEOPLE) answer whatever he makes of the wheel (`ANSWERS`: a row a gesture) and come to a show: `fair.show.k`, 0 to 1, is how they like what he plays or dances. It grows slowly by itself, faster on the stage, by something new,
+  and most by a stroke on the beat (`stroke`, `BEAT_NEAR`); at 1 it is an encore. `guestPlan` says where one of them is to be and what he is at there: a later station that wants them somewhere says so there.
+  They go there on their feet (`guestStep`: round what is in the way, up the stage's front with a hop), are never put anywhere, and keep out of the line from the eye to him. While he performs on the stage the camera leans toward them (`leanTo`: `game.cam.offset`, null again after it).
+- **The dance for two** is `E.together`'s round (`danceWith`), and `danceEnds` lets go of her from any moment of it (`act.finish(true)`, the engine's section 29): a step back each and a bow, or he goes his way and she bows alone. What his hands had is out of them for as long (`handsOwn`).
+- **What is held high** (THE STAND) is `heldHigh(id, peg, thing, o)`: the attack button has it up and down. Up at the fair the lantern brings dusk (the game's `lights.ambient`), the umbrella rain, the flag a parade along his trail (`fair.sky`, `skyStep`).
+- **`seat: true` on a thing** has it held and pressed on a bench too (`atEase`, `canPress`), and **`draw(r, at)`** draws what comes of it wherever in the yard he is. What leaves his hand on its own (a drop, a seed) begins at `seenAt(p)`: in a steep view his figure is drawn from lower down than the world.
+- **The garden** (at the farm): `bedAt(x, y)` is one of thirty-six beds, `{ seed, wet, grow, dry, age }`, for whoever works the plot. Seed and water together grow; seed that lies dry is the birds'.
+- **The attack button may be a ground's** for a while (a dance's shout): its `step` takes the press (`I.suppress('attack')`), and its hook `strikes()` says the button's word.
 - **Words**: `playground.sign.<station>` (24 letters), `playground.howto.yard.<station>.1` and on, `playground.thing.<id>` (8 letters: it is the attack button's word too), `playground.prompt.<id>`, `playground.say.ready.<id>`, `playground.gesture.<id>`.
   Several packages at once: each has a line of its own at the end of its ground's section to write its stations under, and that line names the words after which its own go in `93-playground.lines.json`, so no two touch the same lines.
 - **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back;
   and by a station, a plate and a thing of its own (`PG.make`) it holds the calls to what their manuals say.
-  `tools/stations/racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
+  `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play;
+  `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 
 ## Several heroes
@@ -1353,7 +1479,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   the boss alone, awake at GO), `brood-warrens`, `shuddering-descent` (survive 30: standing at the end); and since Part G `keg-toss` (throw 25:
   six foes slain by the blasts of kegs he threw and of those they set off, `tosses:6`; three waves of husks from three sides, at GO, 6 s and 12 s, round the densest cluster of kegs made a compact pile of four,
   him in front of it facing the first wave with every keg of it behind him, three kegs more off the waves' way, the depth cleared within 360 of it: a scene with no clip) and `drowned-aqueduct` (reach 40:
-  the waystone, past two halls the prep floods wall to wall with deep water, `REEL_dig`, the hall between them keeping its foes: the only way is to swim twice) and `spire-lines` (reach 35:
+  the waystone, past three canals whose bridges the prep has let go under, `REEL_dig`, the second lock keeping its foes, the third empty: the only way is to swim) and `spire-lines` (reach 35:
   the waystone, two zip lines away: the prep, `REEL_spires`, lets every bridge to his island and the next one fall, takes the launch pads away and hangs the two lines, `REEL_chain`, the second island keeping its foes;
   a scene with no clip). The hub loads the page afresh for each; the welcome names it, `hubJoined` sets `ED.round` (`hubRoundState`, its `moment`),
   `ED.seedTag = ''` and starts the scene (`sceneStart(id, { moment: true })`, 91-attract.js).
@@ -1435,7 +1561,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **Whose an effect is.** A hero's own action is made by every copy for itself: his cast travels (skill, aim, rank, rune, reach) and each copy runs the skill's own code on his body (`netSayCast`, `netCast`);
   so a skill needs nothing for this, as long as what it makes comes of its `ctx`, its hero and the aim.
   Everything else is the host's: an effect a monster, a thing, a mechanic, a power or any BUS listener makes travels as its maker's name and arguments and is made again on each copy, with no hit in it (`netMaker`).
-- **What new content files**, from its own part, with `netFile` (17-hands.js: `netFile({ things: { TRS_chest: {...} } })` is an entry of `NET_THING`, and so on) (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone):
+- **What new content files**, from its own part, with `netFile` (17-hands.js: `netFile({ things: { TRS_chest: {...} } })` is an entry of `NET_THING`, and so on) (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone);
+  and a field each copy moves by itself for its picture (a plank's sag, a lid's swing) under `local`: `--purity` names one that is neither the host's nor filed so, and main runs it after each merge:
 
   | New | File |
   |---|---|
@@ -1551,6 +1678,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
 | the Humanoid's move poses (section 17g's lively reactions, holding and tossing a thing; section 17i's swim afloat; hanging and swinging; `E.ACTIONS.climbUp` and `roll`), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town, a keg lifted, carried and thrown, a swim, a lip hung from and climbed, a rope swung, a zip line ridden, a landing rolled out of; Codex and Dan in poses of their own; the gallery's POSES |
 | down, and up again (section 25: `lie`, `dieBy`, `tumble`, `splat`, `getUp`, `unearth`, `E.lieBy`) | every blow, death and fall of whatever has a person's body, and the undead out of the floor (30-foe-falls.js); the heroes' own (24d-hero-falls.js) |
+| what ails a body (section 28: `frozen`, `dizzy`, `afraid`, `shocked`, `sick`, `cold`, `wet`, `blinded`, `deafened`, `recoil`, `thrownOpen`; `E.skinned`) | every status on every monster and hero (30-foe-ails.js, 24e-hero-ails.js) |
 | perception: `E.sees`, `E.Suspicion`, `E.hears`, `r.sightCone`, `r.marker` | the Wardens, the noise an execution makes, the alarm |
 | `E.targets` | the execution and takedown target |
 | lighting (canvas and WebGPU: shadows, casters, heat), particles, `r.glowDisc` | every level; heat over braziers and the forge |

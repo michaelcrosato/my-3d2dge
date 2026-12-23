@@ -160,11 +160,40 @@ function SCN_scene(L0, R, rm, sc) {
   }
   return false;
 }
+/** What a pocket holds (52-layouts.js): a camp with its fire, cold where the depth is dark or frozen, or a hoard of trunks somebody hid there (a den is a pack's, and gets its light from us alone). Whoever looks into a dead end finds
+ *  something in every one, so nothing here is left to chance: it is laid against the wall across from the mouth, its front to whoever comes in, at the place in it where most of it fits, on whatever ground is there but what
+ *  kills. The theme's own dressing makes way for it (hidden, as a placer has it: 17-hands.js), and its light goes to one side after it. What there is no room for is left out, down to the one piece it is about: a fire and a bed, a
+ *  trunk; and where there is none for a camp, there is a trunk */
+const SCN_GROUND = new Set(['ice', 'snow', 'blood', 'water', 'web', 'boards']);   // (floors one can camp on)
+const SCN_HOARD = [[D + 'trunk-large-c', 0, 9, { r: 7 }], [D + 'box-small-decorated', 15, 10], [D + 'trunk-small-c', -16, 13, { t: .7 }], [D + 'bottle-c-green', 13, 21], ['candle', -10, 24, { prop: 1 }]];   // (as SC.hoard, set wider apart: its great trunk may be a chest, which wants a hand's breadth about it)
+function SCN_pocket(L0, R, rm) {
+  const { ix = rm.cx, iy = rm.cy, ir = Math.min(rm.w, rm.h) / 2, mouth: [fx, fy] = [0, 1] } = rm, m = L0.map, W = L0.w, X0 = ix * T16, Y0 = iy * T16, rad = (ir + .8) * T16, soft = t => t.kind === 'deco' && !t.hidden;
+  const cold = (L0.mechs || []).includes('dark') || L0.theme.id === 'frost' || L0.theme.id === 'abyss', fire = cold ? 'ed:ashes' : 'ed:campfire';
+  const lx = (rm.x + rm.w * .5) * T16, ly = (rm.y + 1.2) * T16, lamp = L0.torches.concat(L0.things.filter(t => t.kind === 'MKB_lantern' /* not words */)).find(q => Math.hypot(q.x - lx, q.y - ly) < 3);   // (its light, as WLD_setup set it, 51-themes.js, a brazier or in the dark a lantern)
+  const near = q => Math.hypot(q.x - X0, q.y - Y0) < rad + 40, runes = L0.runes.filter(near), held = L0.things.filter(t => t !== lamp && !t.dead && !t.mark && !soft(t) && (t.solid || t.kind === 'ward' /* not words: a kind */) && near(t)), known = new Map();   // (what is in its way at all: a place is asked about a thousand times)
+  const floor = (x, y, r) => { if (Math.hypot(x - X0, y - Y0) > rad) return false; for (let cy = Math.floor((y - r) / T16); cy <= Math.floor((y + r) / T16); cy++) for (let cx = Math.floor((x - r) / T16); cx <= Math.floor((x + r) / T16); cx++) { const tg = m.floorTags[cy * W + cx]; if (!m.walkable(cx, cy) || (tg && !SCN_GROUND.has(tg))) return false; } return true; };
+  const free = (x, y, r) => { const k = Math.round(x) * 4096 + Math.round(y) + r / 16; let v = known.get(k); if (v === undefined) known.set(k, v = floor(x, y, r) && !runes.some(q => Math.hypot(x - q.x, y - q.y) < q.r + r) && !held.some(t => Math.hypot(t.x - x, t.y - y) < r + (t.r || 5) + 2)); return v; };
+  const lay = (parts, must) => {   // the best place for it: as far in as all of it fits, else where the most of its parts do, the first `must` of them at the least
+    let best = null, bs = 0; for (let d = ir * T16 + 6; d > -8 && !(best && best.length === parts.length); d -= 3) for (const side of [0, 7, -7, 14, -14]) for (const turn of [0, .5, -.5]) {
+      const a = Math.atan2(fy, fx) + turn, F = [Math.cos(a), Math.sin(a)], x0 = X0 - fx * d - fy * side, y0 = Y0 - fy * d + fx * side, put = []; let ok = true;
+      for (const [k, [id, u, v, o = {}]] of parts.entries()) { const x = x0 - u * F[1] + v * F[0], y = y0 + u * F[0] + v * F[1]; if ((o.prop || E.SHAPES[id]) && free(x, y, Math.min(o.r || 6, 7))) put.push([id, x, y, a + (o.t || 0), o]); else if (k < must) { ok = false; break; } }
+      const s = put.length * 20 + d - Math.abs(side) * .3 - Math.abs(turn) * 3; if (ok && put.length && s > bs) { bs = s; best = put; }
+    } return best;
+  };
+  const camp = SC.camp.parts.map(q => (q[0] === 'ed:campfire' ? [fire].concat(q.slice(1)) : q)), bed = camp.findIndex(q => q[0] === D + 'bedroll'); camp.splice(1, 0, camp.splice(bed, 1)[0]); const put = rm.holds === 'den' ? [] : (rm.holds === 'camp' && lay(camp, 2)) || lay(SCN_HOARD, 1) || lay([[D + 'trunk-small-c', 0, 0, { r: 4 }]], 1) || [];   // (a camp's bed comes right after its fire: the two are what it is)
+  const on = (q, r) => put.some(p => Math.hypot(p[1] - q.x, p[2] - q.y) < r); for (const p of L0.props) if (!(p.z > 0) && on(p, 13)) p.hidden = true; for (const t of L0.things) if (soft(t) && !(t.z > 0) && on(t, 9 + (t.r || 4))) { t.hidden = true; t.solid = false; }
+  for (const [id, x, y, a, o] of put) SCN_put(L0, id, x, y, a + R.range(-.1, .1), o); if (put.length) (L0.scenery || (L0.scenery = [])).push({ x: put[0][1], y: put[0][2], n: put.length, pocket: rm });
+  // its light: by a wall, off to one side of the way in, nearer the mouth than what it shows
+  if (!lamp) return; let at = null, bs = -1e9;
+  for (let j = -rad; j <= rad; j += 4) for (let i = -rad; i <= rad; i += 4) { const qx = X0 + i, qy = Y0 + j; if (!free(qx, qy, 4.5) || on({ x: qx, y: qy }, 17)) continue; const ahead = i * fx + j * fy, off = Math.abs(i * fy - j * fx), wall = [[13, 0], [-13, 0], [0, 13], [0, -13]].some(([p, q]) => m.cell(Math.floor((qx + p) / T16), Math.floor((qy + q) / T16)) > 0), s = (wall ? 20 : 0) + Math.min(off, 26) - Math.abs(ahead - 6) * .4 - (off < 13 && ahead > 0 ? 30 : 0); if (s > bs) { bs = s; at = [qx, qy]; } }
+  if (at) [lamp.x, lamp.y] = at;
+}
 /** a level's scenes and scatter: a scene in most rooms (two in a big one), one to three single things */
 function SCN_dress(L0, th) {
   const S = SCENES[th.id]; if (!S || !L0.map || !L0.rooms) return;
   const R = RNG(Math.imul((L0.rec && L0.rec.seed) || 1, 2654435761) ^ 0x5ce4e5);
   for (const rm of WLD_spaces(L0)) {
+    if (rm.kind === 'pocket') { SCN_pocket(L0, R, rm); continue; }
     const area = rm.w * rm.h, n = area >= 110 ? 2 : area >= 36 ? 1 : R.chance(.4) ? 1 : 0;
     for (let k = 0; k < n; k++) SCN_scene(L0, R, rm, R.weighted(S.scenes, sc => sc.w));
     for (let k = clamp(Math.round(area / 45), 1, 3); k > 0; k--) {

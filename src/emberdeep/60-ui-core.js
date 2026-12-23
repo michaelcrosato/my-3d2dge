@@ -340,7 +340,7 @@ const UI_STATUS_GLYPH = { burn: 'flame', chill: 'flake', freeze: 'flake', shock:
 const UI_STATUS_TIP = { burn: TX('hud.status.burn'), chill: TX('hud.status.chill'), freeze: TX('hud.status.freeze'), shock: TX('hud.status.shock'), curse: TX('hud.status.curse'), poison: TX('hud.status.poison'),
   bleed: TX('hud.status.bleed'), stun: TX('hud.status.stun'), fear: TX('hud.status.fear'), slow: TX('hud.status.slow'), haste: TX('hud.status.haste'), vuln: TX('hud.status.vuln') };
 // buffs that name their own look (a legendary power's, a keystone's) and the mechanics that grant one
-const UI_BUFF_GLYPH = { overload: 'bolt', phoenix: 'flame', frenzy: 'drop', ward: 'shield', rally: 'up' }, UI_BUFF_MECH = { MKB_rush: 'bloodrush', 'mka-ward': 'wards' };
+const UI_BUFF_GLYPH = { overload: 'bolt', phoenix: 'flame', warmth: 'flame', frenzy: 'drop', ward: 'shield', rally: 'up' }, UI_BUFF_MECH = { MKB_rush: 'bloodrush', 'mka-ward': 'wards' };
 const UI_glyphCv = new Map();
 function UI_glyph(g, id, x, y, c, s = 1) {
   const G = UI_GLYPHS[id]; if (!G) return;
@@ -947,7 +947,7 @@ function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map
       const cell = L0.cells[i], tag = map.floorTags && map.floorTags[i]; let col;
       if (cell) { if (!(floorAt(cx + 1, cy) || floorAt(cx - 1, cy) || floorAt(cx, cy + 1) || floorAt(cx, cy - 1))) continue; col = cell === 1 ? '#9a8ab8' : '#7a6a98'; }   // only walls that face a floor
       else if (tag === 'pit') continue;
-      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : '#3e3458';
+      else col = tag === 'water' || tag === 'deep' ? '#3a6aa8' : tag === 'ice' ? '#8ab0d0' : tag === 'lava' ? '#b84a1a' : tag === 'rail' ? '#8c8a98' : tag === 'gear' ? '#8a6a38' : tag === 'runner' ? '#6e2c3a' : '#3e3458';   // (a line to ride, a floor that turns, a nave's cloth: 52-layouts.js)
       px.poly(cg, [P0(cx * T16, cy * T16), P0(cx * T16 + T16, cy * T16), P0(cx * T16 + T16, cy * T16 + T16), P0(cx * T16, cy * T16 + T16)], col);
     }
     Object.assign(c, { key, v: L0.seenV, t: game.real, ox: bx0 - 2, oy: by0 - 2 });
