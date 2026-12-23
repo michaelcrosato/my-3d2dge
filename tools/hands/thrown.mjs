@@ -50,8 +50,8 @@ clear(); G.put(h, x - 40, y, 0); m = bare(G.foe('husk', x - 26, y)); ends = []; 
   // anywhere, at any place he may point to
   const cells = []; for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => X1.botWalkable(L, (cx + a) * 16 + 8, (cy + b) * 16 + 8))) cells.push([cx * 16 + 8, cy * 16 + 8]);
   let rs = 5, bad = [], N1 = 0; const R = (a, b) => { rs = (rs * 1103515245 + 12345) >>> 0; return a + (b - a) * rs / 4294967296; };
-  for (let k = 0; k < 90; k++) { const q = D1.hs[k % 3], [cx, cy] = cells[Math.floor(R(0, cells.length))]; away(q); D1.put(q, cx, cy, R(0, 6.28)); const z = D1.foe(k % 5 ? 'husk' : 'crawler', cx + 5, cy); await hold(q, z); const an = R(0, 6.28), d = R(40, 110), r = await fly(z, { to: [q.x + Math.cos(an) * d, q.y + Math.sin(an) * d], up: k % 4 ? undefined : 150 }, 230); N1++; if (r.over || r.most > 6 || !z.alive || !X1.botWalkable(L, z.x, z.y) || z.act || z.z > 0) bad.push([q.character, r.over, +r.most.toFixed(1), z.act && z.act.name, z.z]); }
-  check(!bad.length, `${N1} throws from overhead, anywhere: none over the rock, none in jumps, each on open floor`, bad.slice(0, 4));
+  for (let k = 0; k < 90; k++) { const q = D1.hs[k % 3], [cx, cy] = cells[Math.floor(R(0, cells.length))]; away(q); D1.put(q, cx, cy, R(0, 6.28)); const z = D1.foe(k % 5 ? 'husk' : 'crawler', cx + 5, cy); await hold(q, z); const an = R(0, 6.28), d = R(40, 110), r = await fly(z, { to: [q.x + Math.cos(an) * d, q.y + Math.sin(an) * d], up: k % 4 ? undefined : 150 }, 230); N1++; if (r.over || r.most > 6 || !z.alive || !X1.botWalkable(L, z.x, z.y) || (z.act && !/^(floored|rising)$/.test(z.act.name)) || z.z > 0) bad.push([q.character, r.over, +r.most.toFixed(1), z.act && z.act.name, z.z]); }
+  check(!bad.length, `${N1} throws from overhead, anywhere: none over the rock, none in jumps, each on open floor (lying there yet, or up again)`, bad.slice(0, 4));
 
   // over a keg, onto a keg, onto a low wall
   const [kx, ky] = D1.open(4), tell = []; D1.hear('crashed', e => tell.push([e.into, e.who]));
