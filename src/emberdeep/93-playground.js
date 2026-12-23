@@ -4091,7 +4091,7 @@ trap(9, 'mire', .42, {
     if (this.pull) { sfx('hnd_struggle', { vol: .8, pitch: .8 }); chips(mover.x, mover.y, 1, 5, MUD_IN, { sp: 50, up: 50 }); } else if (Math.floor(this.in * 1.7) !== Math.floor((this.in - dt) * 1.7)) sfx('pg_mire', { pitch: .9 + .3 * was, vol: .35 });
     if (this.deep <= 0) { this.out(); say(W('say.out_of_mire')); } else if (this.in > MIRE.most) { this.out(); say(W('say.spat_out')); } else mover.ail('pgMired', { k: Math.max(.05, this.deep) });
   },
-  state() { return this.has ? Object.assign({ wade: this.sunk }, this.pull ? { struggled: true } : null) : null; },
+  state() { return this.has ? Object.assign({ wade: this.sunk, sheathe: true }, this.pull ? { struggled: true } : null) : null; },   // (what his right hand has he puts by meanwhile: he wants both arms, and it would hang in the mud)
   low() { return this.sunk * (PS.id === 'dan' ? .72 : .55); }, words() { if (this.has && !person(yrig)) PGH.z = mover.z - this.low(); },   // (a body that has no word for it is drawn lower by so much)
   over() { return this.pool; },   // (and the plate's light is under it)
   /** his legs on the screen, a leg each: { up: the parts of it over the mud, under: those in it, [[a point, a point, how thick], ...], at: where it goes in, R: how wide the mud stands up round it }. A body that is no person's is in one hole, as
