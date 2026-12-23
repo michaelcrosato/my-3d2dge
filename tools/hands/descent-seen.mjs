@@ -36,9 +36,11 @@ for (const id of Object.keys(X.CHARACTERS)) {
   await G.step(140, i => {
     if (ED.L !== L1 || !h.act || h.act.name !== 'leapin') return false; const x = h.rigState.leapIn, J = h.rig.J; if (i > 0) said.add(X.party.promptOf(h)); if (x > .97 && x < 1) { top = -1e9; for (const k in J) if (J[k] && J[k].length === 3 && !/dir/i.test(k)) top = Math.max(top, J[k][2] + (h.z || 0)); }
     if (i % 6) return; drawn = 0; draw(); if (h.act.t > .16 && N.feed.rect) over++;
-    if (x >= 1) { gone++; if (drawn) rubbed++; return; } if (x > .4 && x < .75) { const a = g.view.p(h.x, h.y, (h.z || 0) + 14); if (lamps.some(([lx, ly, k]) => { const q = g.view.p(lx, ly, 0); return k > .9 && Math.hypot(q[0] - a[0], q[1] - a[1]) < 2; })) lit++; else lit = -99; }
+    if (x < .5 && X.DWN.shows(h) !== 1) rubbed++;   // (shows: how much of him the ice mirrors)
+    if (x >= 1) { gone++; if (drawn || X.DWN.shows(h) > 0 || !X.DWN.gone(h)) rubbed++; return; }
+    if (x > .4 && x < .75) { const a = g.view.p(h.x, h.y, (h.z || 0) + 14); if (lamps.some(([lx, ly, k]) => { const q = g.view.p(lx, ly, 0); return k > .9 && Math.hypot(q[0] - a[0], q[1] - a[1]) < 2; })) lit++; else lit = -99; }
   }); h.rig.draw = paint;
-  check(top < 0 && top > -1e8, `${id} goes down through the ring, all of him (the highest of him ${(-top).toFixed(0)} under the floor at the end)`, top); check(lit > 1, 'lit where he turns over', lit); check(gone > 0 && !rubbed, 'and once he is gone nothing of him is drawn', [gone, rubbed]);
-  const words = [...said]; check(words.length === 1 && /CLEARED/.test(words[0] || ''), `what he has done is said at the foot of the picture from the first step to the last (${words[0]})`, words); check(!over && N.feed.top.some(n => /SOMETHING/.test(n.text) && n.t < 1), 'and no notice stands over him: they wait', [over, N.feed.top.map(n => [n.text, n.t])]); N.feed.top.length = 0;
+  check(top < 0 && top > -1e8, `${id} goes down through the ring, all of him (the highest of him ${(-top).toFixed(0)} under the floor at the end)`, top); check(lit > 1, 'lit where he turns over', lit); check(gone > 0 && !rubbed, 'and once he is gone nothing of him is drawn, his image in the ice neither', [gone, rubbed]);
+  const words = [...said]; check(words.length === 1 && /CLEARED/.test(words[0] || ''), `what he has done is said at the foot of the picture from the first step to the last (${words[0]})`, words); check(!over && N.feed.top.some(n => /SOMETHING/.test(n.text) && n.t < 1) && N.feed.top.some(n => /CLEARED/.test(n.text) && n.t < .02), 'and no notice stands over him: they wait, what is said as he leaps from its first moment', [over, N.feed.top.map(n => [n.text, n.t])]); N.feed.top.length = 0;
 }
 g.lights.add = add; done();

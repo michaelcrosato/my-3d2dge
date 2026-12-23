@@ -566,7 +566,7 @@ def('moves', 'landing', { word: 'landIn', state: { landIn: .3, landAs: 'crypt' }
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, false), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, false) });
 
 /** the page's handle for tests and tools (__ed.DWN): the numbers, the calls */
-const DWN = { K: DWN_K, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look, from: DWN_from, thinOf: DWN_thinOf, on: DWN_on };
+const DWN = { K: DWN_K, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look, from: DWN_from, thinOf: DWN_thinOf, gone: h => DWN_gone(h), shows: h => DWN_shows(h), on: DWN_on };
 
 /* ---------- how he is drawn meanwhile ---------- */
 /** what of a body is under the ring's near rim (it goes down through a ring of half width R in the floor at its own place) is rubbed out of its picture, column by column: g its own canvas, its feet at (ox, oy), z the height it is drawn at */
@@ -576,6 +576,8 @@ function DWN_under(g, ox, oy, view, z, R) {
 }
 /** is hero h gone into the light, his picture and whatever goes with it (his ring on the floor and his name, in a party): 20-hero.js, 86-party.js */
 const DWN_gone = h => { const W = DWN_look(h, game.view); return !!W && W.alpha === 0; };
+/** how much of hero h a mirror shows, 0 to 1 (the ice under him: 46-mechanics-a.js): less of one who goes into the light, none of one who is gone */
+const DWN_shows = h => { const s = DWN_on() && h.rigState; return s ? clamp(1 - Math.max(((+s.leapIn || 0) - .7) * 5, (+s.through || 0) * 1.2, (+s.thin || 0) * 1.2), 0, 1) : 1; };
 /** a small light on hero h where he is seen, k: how strong. Light falls on the floor alone: high over it he is lit by what lies at the point of the floor behind his picture */
 function DWN_lit(h, view, k) { if (!(k > 0)) return; const p = view.p(h.x, h.y, (h.z || 0) + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 38, k, { color: '#c8fff4' }); }
 /** what the way down, a portal or the line of light make of hero h's picture this frame, from what his body is told alone (its own hero's, another player's, a ghost's): null, or { view (to draw his body

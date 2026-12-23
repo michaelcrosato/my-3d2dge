@@ -801,10 +801,12 @@ function NT_route(n) {
     else { NT.top.push(e); if (NT.top.length > 12) NT.top.shift(); }
   }
 }
-/** a level card or a boss's name card is up, or a hero turns over where the notices stand (and no panel: over a panel the band shows everything) */
-const NT_held = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT || !(NT_clear() > 0));
-/** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js): they are gone by the time he is up there among them, and wait, as under a card */
-const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h ? clamp(1 - h.act.t / .15, 0, 1) : 1; };
+/** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
+const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
+/** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js), who turns over right where they stand: they are gone by the time he is up there */
+const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h && !UI.modal ? clamp(1 - h.act.t / .15, 0, .99) : 1; };
+/** do they wait, their clocks stopped: under a card, and while somebody leaps (what is said as he does is first seen when he is down) */
+const NT_held = () => NT_card() || NT_clear() < 1;
 function NT_age(dt) {
   const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
@@ -852,7 +854,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   }
   // the column at the top: between the left column (place, elements, buffs, pickups) and the minimap (in a split across
   // the views, in the middle, under what stands at their tops: SPL_feed)
-  if (!NT_held()) {
+  if (!NT_card() && NT_clear() > 0) {
     // (L0 R0: the left column's end and the minimap's width; on a phone on its side the grid of skill buttons too, on
     // the hand's side, where it reaches up beside the column: UI.frame.actL, actR, actT, HUD_layout)
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));

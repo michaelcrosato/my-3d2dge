@@ -590,9 +590,9 @@ function hubHud(g, r) {
   }
 }
 /** the band across the screen once this copy is done: its parts on one line, or a line each (clear of the minimap, where it
- *  stands beside it) */
+ *  stands beside it). Over his head, or under the ring he leaps into (58-way-down.js), where he would turn over behind it */
 function hubBanner(g, r, parts, color = '#ffd36a') {
-  const y = Math.round(r.H * .3), one = parts.join('  •  '), lh = E.font.lineHeight(), [gl, gr] = HUD_gap(r.W, y, 6), rows = E.font.width(one) <= Math.min(r.W - 12, 2 * Math.min(r.W / 2 - gl, gr - r.W / 2)) ? [one] : parts;
+  const y = Math.round(r.H * (NT_clear() < 1 ? .67 : .3)), one = parts.join('  •  '), lh = E.font.lineHeight(), [gl, gr] = HUD_gap(r.W, y, 6), rows = E.font.width(one) <= Math.min(r.W - 12, 2 * Math.min(r.W / 2 - gl, gr - r.W / 2)) ? [one] : parts;
   px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, r.W, rows.length * lh + 7, '#05040a'));
   rows.forEach((s, i) => UI_say(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
@@ -666,7 +666,7 @@ function momentHud(g, r) {
   if (R0.done) {
     const parts = [CAPS(TX(R0.won ? 'round.cleared' : 'round.failed'))].concat(HUB.players.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
     const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, bh = UI_bh(lh);
-    let by = Math.round(Math.min(H * .64, (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, over the skill bar's notices; a boss's name card shown high holds the top)
+    let by = Math.round(Math.min(H * (NT_clear() < 1 ? .7 : .64), (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, and under the ring he leaps into; over the skill bar's notices; a boss's name card shown high holds the top)
     if (low) by = Math.min(by, C.top - 4 - rows.length * bh);   // (and over one shown low)
     px.blend(g, .7, 'normal', () => px.rect(g, 0, by - 4, W, rows.length * bh + 7, '#05040a'));
     rows.forEach((s, i) => UI_say(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));
