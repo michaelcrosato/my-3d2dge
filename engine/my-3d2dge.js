@@ -15478,7 +15478,7 @@ ACTIONS.save = { on: { end: A => drops(A, A.saved && !A.parry) }, beats: DIVE, r
     A.M = F ? [F.x, F.y, F.z] : null; A.saved = A.missed = false;
   },
   at(A, b, u) {
-    const B = A.body, v = A.other, k = A.k, m = v ? midOf(v) : 0, c = cos(A.f), n = sin(A.f), i = DIVE.findIndex(q => q[0] === b), t = i + u, M = A.o.map === undefined ? B._m && B._m._dry || B._m : A.o.map, d = i < 1 ? 0 : i === 1 ? A.D * lerp(u, oq(u), .35) : i < 4 ? A.D + A.slide * oq(past(t, 2, 3.8)) : A.D + A.slide, x = A.start.x + A.way[0] * d, y = A.start.y + A.way[1] * d;
+    const B = A.body, v = A.other, k = A.k, m = v ? midOf(v) : 0, c = cos(A.f), n = sin(A.f), i = DIVE.findIndex(q => q[0] === b), t = i + u, M = A.o.map === undefined ? B._m && B._m._dry || B._m : A.o.map, d = i < 1 ? 0 : i === 1 ? A.D * lerp(u, oq(u), .35) : i < 4 ? A.D + A.slide * oq(past(t, 2, 3.8)) : A.D + A.slide, x = A.start.x + A.way[0] * d, y = lerp(A.start.y + A.way[1] * d, A.start.y, B instanceof Platformer ? io(past(t, 4, 5)) : 0);   // (a side view's body goes back to the depth it plays at)
     const z = M && M.groundAt && i > 1 ? M.groundAt(x, y, B.r || 5, A.start.z + HEIGHTS.step) : A.start.z, own = q => { const X = (q[0] - x) / k, Y = (q[1] - y) / k; return [X * c + Y * n, (Y * c - X * n) * A.sd, (q[2] - A.start.z) / k]; }, W = p => [x + (p[0] * c - p[1] * A.sd * n) * k, y + (p[0] * n + p[1] * A.sd * c) * k, z + p[2] * k];
     // where his hands are to be: at it, and with it in to his chest
     const as = lerp(1.44, .84, past(A.up, 14, 30)), R = 8 * sin(as) + 8.7 * lerp(1, .75, past(A.up, 14, 30)), meets = A.M && !A.saved ? own(A.M) : null; let held = null;
@@ -15630,12 +15630,14 @@ const spent = s => !!(s.air || s.hurt || s.down > 0 || s.sit || isSaid(s.seat) |
 // the length of his steps, eased from the one to the other (the clock asks: section 11)
 HOOKS.mood = (rig, s, dt) => { const to = (MOODS[s.mood] && !spent(s) && MOODS[s.mood].step) || 1, v = approach(rig._mdL || 1, to, dt * 2.5); rig._mdL = v === 1 && !s.mood ? undefined : v; };
 /** a walk with a mood (section 38): the state's mood, a name of E.MOODS, over the natural walk, on its clock and at any pace, and as he stands */
+// a drawn blade's point is kept off the floor: it is turned up about his hand
+const clear = (J, rig) => { const o = rig.o, W = Humanoid.weapons[o.weapon]; if (!W || rig._sheW > .5) return; const L = (typeof W.length === 'number' ? W.length : o.bladeLen) || 11, b = J.bladeDir, dz = (.6 - J.handR[2]) / L; if (b[2] >= dz) return; const z = clamp(dz, -1, 1), h = Math.hypot(b[0], b[1]) || 1, w = Math.sqrt(1 - z * z); J.bladeDir = [b[0] / h * w, b[1] / h * w, z]; };
 const handsFull = s => !!((s.hold && s.hold.length) || s.carryHand || s.carryHigh || s.carryTrophy || s.carryArms || s.carryCradle || s.heldR || s.heldL);
 ACTIONS.mood = { word: (v, s) => (typeof v === 'string' && MOODS[v] && !spent(s) ? MOODS[v].own && !handsFull(s) ? { thing: MOODS[v].own } : {} : null), loop: true, under: true, rank: 'work', fade: .22, out: .22, beats: [['goes', 1]], pose: struck((J, rig, A, s, o) => {
   const D = MOODS[s.mood] || {}, sp = Math.hypot(+s.vx || 0, +s.vy || 0) / (o.size || 1), was = rig._mdM && rig.t - rig._mdM.t < .3 ? rig._mdM : null, M = was && was.id === s.mood ? was : (rig._mdM = { id: s.mood, t: was ? was.t : rig.t, mv: was ? was.mv : clamp(sp / 9, 0, 1), from: was && was.row, in: 0 }), dt = clamp(rig.t - M.t, 0, .1); M.t = rig.t; if (M.from && (M.in += dt / .24) >= 1) M.from = null;   // (from: another mood, that this one comes out of)
   M.mv = approach(M.mv, clamp(sp / 9, 0, 1), dt * 6);
   const P = rowOf(J, o), g = { ph: rig.phase, t: rig.t, mv: easeW(M.mv), R: treadOf(rig, 1), L: treadOf(rig, -1), s, rig, o, blade: !!((Humanoid.weapons[o.weapon] || {}).blade) && !(rig._sheW > .5) && !handsFull(s) }; for (const k in P) if (Array.isArray(P[k])) P[k] = P[k].slice(); const R0 = P.R, L0 = P.L; if (D.row) D.row(P, g); const k = M.from ? io(M.in) : 1; if (M.from) { const to = {}; for (const k in M.from) if (P[k]) to[k] = P[k]; Object.assign(P, goes(M.from, [[0, {}], [1, to]], k)); } M.row = P;
-  put(J, o, P); tilts(rig, frames(P)); if (D.face && !rig.expr) rig.expr = D.face;
+  put(J, o, P); clear(J, rig); tilts(rig, frames(P)); if (D.face && !rig.expr) rig.expr = D.face;
   if (g.stick && !handsFull(s)) { const F = g.L, G = shin(o), tip = [P.l[0] * G + 6, Math.max(5.6, o.shoulderHalf + 2.3), F.on ? .2 : .2 + 2.2 * bump(F.u) * g.mv], hd = [lerp(6.4, tip[0], .4), tip[1] - .5, 11.4]; limb(J, o, 1, V3.lerp(J.handR, hd, k), [-1, .7, .1]); limb(J, o, 0, V3.lerp(J.handL, V3.add(J.hipC, [-2.1, -.4, 2.2]), k), [-.9, -1, .3]); J.bladeDir = V3.norm([-.5, .7, -.5]); rig._cane = { t: rig.t, tip: V3.lerp(V3.add(J.handR, [1, 0, -9]), tip, k) }; if (k >= 1) M.row = rowOf(J, o); }
 }) };
 
@@ -15717,7 +15719,7 @@ ACTIONS.kickIn = { beats: KICK, rank: 'move', until: 'move jump', fade: .05, out
   setup(A) {
     const B = A.body, k = A.k = sizeOf(B), T = A.o.door, f0 = A.f0 = faceOf(B) || 0; if (A.start.y === undefined) A.start.y = 0; let p = A.o.at; if (T && T.solid) { const P = T._from(B), side = P[1] < 0 ? -1 : 1, h = T._own(0); p = E.pointOn(T.solid, [h[0] - 1.6, side * (T.off || 1), Math.min(h[2], 13)]); A.sideOn = side; const s = T.solid; A.a = Math.atan2(-side * s.c, side * s.s); }
     if (!p) p = [A.start.x + cos(f0) * STANDOFF * k, A.start.y + sin(f0) * STANDOFF * k, A.start.z + 13 * k]; A.at = [p[0], p[1], num(p[2], A.start.z + 13 * k)]; if (A.a === undefined) { const x = A.at[0] - A.start.x, y = A.at[1] - A.start.y; A.a = A.o.dir !== undefined ? num(_dir(A.o.dir), f0) : Math.hypot(x, y) > .5 ? Math.atan2(y, x) : f0; }
-    const c = cos(A.a), n = sin(A.a), off = 1.6 * k; A.stand = [A.at[0] - c * STANDOFF * k + n * off, A.at[1] - n * STANDOFF * k - c * off]; const X = A.start.x - A.stand[0], Y = A.start.y - A.stand[1]; A.from = [(X * c + Y * n) / k, (Y * c - X * n) / k]; const d = Math.hypot(X, Y); A.beats = KICK.map(b => (b[0] === 'step' ? ['step', d > 1 || Math.abs(angDiff(f0, A.a)) > .2 ? clamp(d / 80, .1, .34) : .02] : b.slice()));
+    const c = cos(A.a), n = sin(A.a), off = B instanceof Platformer ? 0 : 1.6 * k; A.stand = [A.at[0] - c * STANDOFF * k + n * off, A.at[1] - n * STANDOFF * k - c * off]; const X = A.start.x - A.stand[0], Y = A.start.y - A.stand[1]; A.from = [(X * c + Y * n) / k, (Y * c - X * n) / k]; const d = Math.hypot(X, Y); A.beats = KICK.map(b => (b[0] === 'step' ? ['step', d > 1 || Math.abs(angDiff(f0, A.a)) > .2 ? clamp(d / 80, .1, .34) : .02] : b.slice()));
   },
   at(A, b, u) {
     const i = KICK.findIndex(q => q[0] === b), t = i + u, k = A.k, c = cos(A.a), n = sin(A.a), e = i ? 1 : io(u), M = groundOf(A); if (i >= 3 && A.gave === undefined) { const T = A.o.door; A.gave = T && T.kicked ? T.kicked(A.body) : A.o.gives !== false; }
@@ -15759,7 +15761,7 @@ Object.assign(Mover.prototype, {
   },
   // the step of one who writes at his desk (after his own): the seconds of it, and its end
   _wrEnd(dt) {
-    const A = this._wrA; if (A.done || !this.seated) { this._wrA = null; this.writing = null; return; } this.worked += dt; if (this._wrT > 0 && this.worked >= this._wrT - 1e-9 && !A._go) { this.workDone = true; A.finish(); }
+    const A = this._wrA; if (A.done || !this.seated) { this._wrA = null; this.writing = null; return; } this.worked += dt; if (this._wrT > 0 && this.worked >= this._wrT - 1e-9) { this.workDone = true; A.cancel(); }
   },
   // a step under it: standing, he goes to its line, as far as there is floor (before his own step)
   _ctGo(dt, map) {
@@ -15823,7 +15825,7 @@ Object.assign(Mover.prototype, {
   },
   // at a desk he sits at he writes (workAt with write), his seat's step going on: writing is the desk, worked and workDone as standing
   workAt(thing, o = {}) {
-    const W = this._wrA; if (!thing && W && !W.done) { W.finish(); return true; } if (!this.seated) return own.workAt.call(this, thing, o); if (!thing || !o || !o.write || this.seating) return false;
+    const W = this._wrA; if (!thing && W && !W.done) { W.cancel(); return true; } if (!this.seated) return own.workAt.call(this, thing, o); if (!thing || !o || !o.write || this.seating) return false;
     const A = this._do('write', ACTIONS.write, { loop: true, side: o.side }); if (!A) return false; /** writing: the desk he writes at from his seat (workAt with write, section 38), or null (not set on a body that has never) */
     this.writing = thing; this._wrA = A; this._wrT = num(o.time, 0); this._wrZ = num(o.height, thing.top !== undefined ? thing.top - this.z : 13 * (this._su || 1)); this.worked = 0; this.workDone = false; return true;
   },
@@ -15866,7 +15868,7 @@ Mover.prototype.kickIn = function (door) {
  *  hit, an action, the ground gone from under him end it: walkingTo is what he walks to, or null. Returns true when it is done or he is on his way */
 Mover.prototype.walkTo = function (at, then, o = {}) {
   this.walkingTo = null; if (!at || typeof then !== 'function') return false; if (then()) return true; if (!this.onGround || this._busy() || this.seated || this.kneeling || this.working || this.leaning) return false;
-  /** walkingTo: what he walks the last steps to (hero.approach, section 38), or null (not set on a body that has never) */
+  /** walkingTo: what he walks the last steps to (hero.walkTo, section 38), or null (not set on a body that has never) */
   this.walkingTo = at; this._apG = { then, t: num(o.time, 1.1), near: num(o.near, (this.r || 5) + 2), stick: null }; return true;
 };
 /** down off the edge he stands at, by a button (section 38): he turns his back to it, lowers himself till he hangs, and lets go: for a drop too deep to hop, 28 to 82 (climbMax). dir: which way the edge is; else the way he faces, and either side of that. canClimbDown(dir) says whether there is one: { x, y, z, to, from }, or null. Returns the action, or null */
