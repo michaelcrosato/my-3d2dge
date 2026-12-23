@@ -112,7 +112,7 @@ function musicFlourish(id, k = 1) {
 }
 
 /* The fair's song. Its first half is the town's (70-audio.js) at a walk that has become a skip, on the same four chords; the second goes up over them. Steps are sixteenths, a bar to a bar line */
-{ const CH = ['D', 'Bm', 'G', 'A', 'D', 'G', 'A', 'D'], bars = f => CH.map((c, i) => f(MUS_CHORDS[c], i)).join(' | '), beats = i => bars(C => `${C[i]} . . . ${C[i]} . . . ${C[i]} . . . ${C[i]} . . .`), halves = i => bars(C => `. . ${C[i]} . . . ${C[i]} . . . ${C[i]} . . . ${C[i]} .`);
+{ const CH = ['D', 'Bm' /* not words: a chord */, 'G', 'A', 'D', 'G', 'A', 'D'], bars = f => CH.map((c, i) => f(MUS_CHORDS[c], i)).join(' | '), beats = i => bars(C => `${C[i]} . . . ${C[i]} . . . ${C[i]} . . . ${C[i]} . . .`), halves = i => bars(C => `. . ${C[i]} . . . ${C[i]} . . . ${C[i]} . . . ${C[i]} .`);
   const tune = 'D5 - F#5 - A5 - F#5 - G5 F#5 E5 - F#5 - D5 - | D5 - B4 - D5 - F#5 - E5 D5 C#5 - B4 - - - | B4 - D5 - G5 - B5 - A5 G5 F#5 - G5 - E5 - | C#5 - E5 - A5 - G5 - F#5 E5 D5 - E5 - - - | A5 - F#5 A5 D6 - A5 - F#5 - A5 - F#5 - D5 - | B5 - G5 B5 D6 - B5 - G5 - B5 - G5 - D5 - | A5 - E5 A5 C#6 - A5 - G5 F#5 E5 - F#5 - E5 - | F#5 - E5 D5 E5 - A4 - D5 - - - D5 - . .';
   def('songs', 'fair', { bpm: 116, steps: 4, chords: CH, tracks: [
     { name: 'tune', wave: 'pulse', vol: .085, notes: tune },

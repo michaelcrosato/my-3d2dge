@@ -25,10 +25,10 @@ const FEL_beat = x => Math.abs(Math.sin(Math.PI * x));
 
 /* ---------- what is said: with a hand, with the head ---------- */
 FEL('wave', 1.5, { like: { pose: 'wave' } });   // (the two have a wave of their own by that name)
-FEL('nod', .4, { like: {}, gives: 'all',
+FEL('nod', .4, { like: {}, gives: 'all', head: true,
   codex(x) { const k = Math.sin(x * TAU * 2) ** 2; return { quick: 2, add: { nod: .9 * k, z: -1.6 * k, mask: [2.6 * k, 0, -3 * k], tilt: [.14 * k, 0] } }; },
   dan: x => ({ add: { nod: .75 * Math.sin(x * TAU * 2) ** 2, z: -.7 * Math.sin(x * TAU * 2) ** 2, tail: [2, 0, 0] } }) });
-FEL('no', .13, { like: {}, gives: 'all',
+FEL('no', .6, { like: {}, gives: 'all', head: true,
   codex: x => ({ look: .85 * Math.sin(x * TAU * 2), cock: .14 * Math.sin(x * TAU * 2 - .5), add: { turn: .16 * Math.sin(x * TAU * 2 - .7) } }),
   dan: x => ({ look: 1 * Math.sin(x * TAU * 2), add: { turn: .3 * Math.sin(x * TAU * 2 - .8), tail: [0, -4 * Math.sin(x * TAU * 2 - 1.4), 0] } }) });
 FEL('beckon', 1.3, { like: { pose: 'wave' },
@@ -118,8 +118,9 @@ FEL('jig', 2.4, { like: { pose: 'cheer' }, rate: [12, 8],   // (a hop to each ha
   codex(x, t, s, rig, m, lap) { const u = x / 2, f = lap % 2 ? -1 : 1, h = Math.sin(Math.PI * clamp(u * 1.35, 0, 1)); return { shut: .5 - .85 * h, wide: .5 * h, L: f > 0 ? [2, 10, 38] : [6, 5.5, 14], R: f > 0 ? [6, 5.5, 14] : [2, 10, 38], palm: [.2, -.3, .9], quill: f > 0 ? [.2, .7, -.4] : [0, .3, 1], gripL: .2, cock: .2 * f, nod: -.15, leaves: [4 * h, 5, 3 * h], halo: [1.5 * h, 3, 0], add: { z: 7 * h - 1.5, tilt: [0, .16 * f * h], turn: .3 * f * h } }; },
   dan(x, t, s, rig, m, lap) { const u = x / 2, f = lap % 2 ? -1 : 1, h = Math.sin(Math.PI * clamp(u * 1.35, 0, 1)); return { armL: f > 0 ? [2, 6, 10, 76, 50] : [3, 3, -7, -70, 0], armR: f > 0 ? [3, 3, -7, -70, 0] : [2, 6, 10, 76, 50], jaw: .5 + .3 * h, nod: -.2, look: .2 * f, tail: [5 * h, -6 * f, 0], add: { z: 4.5 * h - 1.2, tilt: [-.26, .12 * f], turn: .22 * f, footL: [f > 0 ? 0 : 5 * h, .5, f > 0 ? 3.4 * h : 9 * h], footR: [f > 0 ? 5 * h : 0, .5, f > 0 ? 9 * h : 3.4 * h] } }; } });
 FEL('whirl', 3.6, { like: { pose: 'cheer' }, rate: [12, 8],   // (a step to each side, wound up, and round: Codex with its pages standing out all round it, Dan after its own tail)
-  step(rig, s) {   // (the whole of it goes round: the body's own spin, which Dan's lets run out by itself)
-    const x = FEL_at(s, 'whirl'), q = x === null ? 0 : x % 5, go = q >= 3 && q < 4 ? q - 3 : 0; if (go > 0) rig.spin = TAU * (1 - (1 - go) * (1 - go)); else if (rig instanceof CodexRig) rig.spin = 0; },
+  step(rig, s, dt) {   // (the whole of it goes round: the body's own spin, which runs out by itself on both. A blow, a cast and what throws it about stop it)
+    const x = FEL_at(s, 'whirl'); if (x === null || rig.spin === undefined || s.attack || s.point || s.pose === 'cast' || s.codexPose || s.codexStroke || s.dash || s.hurt || s.down) return;
+    const q = x % 5, to = q >= 3 && q < 4 ? TAU * FEL_up(q - 3) : 0; rig.spin += clamp(E.angDiff(rig.spin, to), -42 * dt, 42 * dt); },
   codex(q) { const step = q < 1 ? -Math.cos(Math.PI * q) : q < 2 ? Math.cos(Math.PI * (q - 1)) : 0, w = q >= 2 && q < 3 ? FEL_up(q - 2) : 0, go = q < 3 ? 0 : q < 4 ? q - 3 : 1, k = q >= 3 && q < 4 ? Math.sin(Math.PI * Math.min(1, go * 1.1)) || 0 : 0;
     return { L: [3 + 4 * w, 11 + 4 * k - 5 * w, 20 + 12 * k + 5 * Math.max(0, -step)], R: [3 + 4 * w, 11 + 4 * k - 5 * w, 20 + 12 * k + 5 * Math.max(0, step)], palm: [.2, -.9, .4], quill: [.1, .9, .4], gripL: 0, shut: .5 * w - .36 * k, wide: 1.1 * k, nod: -.35 * k + .2 * w, cock: -.2 * step, leaves: [9 * k - 3 * w, 2 + 9 * k, 4 * k], halo: [4 * k, 1 + 10 * k, 0], add: { at: [0, 3 * step], tilt: [0, .2 * step], turn: -.55 * w, z: 5 * k - 2.5 * w } }; },
   dan(q) { const step = q < 1 ? -Math.cos(Math.PI * q) : q < 2 ? Math.cos(Math.PI * (q - 1)) : 0, w = q >= 2 && q < 3 ? FEL_up(q - 2) : 0, go = q < 3 ? 0 : q < 4 ? q - 3 : 1, k = q >= 3 && q < 4 ? Math.sin(Math.PI * Math.min(1, go * 1.1)) || 0 : 0;
