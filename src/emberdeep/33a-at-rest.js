@@ -88,7 +88,7 @@ E.addAssets({ set: 'rst', format: 1, shapes: {
   pole: { mats: { h: '#6a4a30', o: '#ffd36a none glow=1' }, parts: [['box', 'h', [0, 0, .2], [1, 22, .8]], ['ball', 'o', [0, 11.6, 1], 1.6]] },
   bones: { mats: { b: '#d8cfb4' }, parts: [['box', 'b', [0, 0, .2], [5, 1, .9]], ['box', 'b', [2.4, 2.4, .2], [1, 4.4, .9]], ['box', 'b', [-2.6, 1.8, .2], [3.4, .9, .8], { rot: 40 }]] },
   candle: { mats: { t: '#e8dcc0' }, parts: [['cyl', 't', [0, 0, 0], .95, 3.2], ['cyl', 't', [.5, .3, 0], 1.7, .5]] },
-  // the card table: a: how far it has gone over its far edge (degrees, by twelves), bare: what stood on it is in the air
+  // the card table: a: how far it has gone over its far edge (degrees, by fifteens), bare: what stood on it is in the air
   table: { mats: { w: '#6e4a2e planks', c: '#efe6cf', r: '#a83a3a', g: '#e6b84a metal', t: '#e8dcc0' }, params: { a: 0, bare: 0 }, make: P0 => [['group', [0, 10, 0], [-P0.a, 0, 0], [['group', [0, -10, 0], 0, [
     ['box', 'w', [0, 0, 7.6], [20, 20, 1.5]], ['mirror', 'xy', ['box', 'w', [7.6, 7.6, 0], [2, 2, 7.8]]], ['box', 'w', [0, 7.6, 3], [14, 1, 1.4]], ['box', 'w', [0, -7.6, 3], [14, 1, 1.4]]].concat(P0.bare ? [] : [
     ['box', 'c', [-1.6, 1, 9.1], [2.2, 3.2, .3], { rot: 14 }], ['box', 'c', [.8, .2, 9.2], [2.2, 3.2, .3], { rot: -20 }], ['box', 'r', [2.6, 3, 9.1], [2.2, 3.2, .3], { rot: 40 }], ['box', 'c', [-4.6, -3.4, 9.1], [2.2, 3.2, .3], { rot: 70 }],
