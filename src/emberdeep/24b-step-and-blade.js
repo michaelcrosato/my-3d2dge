@@ -107,6 +107,8 @@ function STB_act(h, o) {
   const act = startAction(h, Object.assign({ cancel: false, interrupt: false, noDown: true, quiet: true, through: true, placed: true, dodges: .27, moveK: 0, face: h.facing, z: 0, ghost: STB_BLUE, rig: {} }, o));
   h.inv = Math.max(h.inv, .2); return act;
 }
+/** what waits to begin with hero h as soon as his action lets it: 'dodge', a slot's number, or null: a press of his own, or, of another device's player, what his copy there has begun already (98-net.js, NET_do) */
+function STB_waits(h) { if (!h.net || h.bot) return h.dodgeQ > 0 ? 'dodge' : h.slotQ ? h.slotQ.i : null; const d = h.NET_do && h.NET_do[0]; return !d || d.w !== null || d.k > 6 ? null : d.k === 6 ? 'dodge' : d.k; }
 /** t seconds into a dodge that lasts till end: what its flag dodges says, fresh for its first moments as a roll's is; and nothing reaches him */
 function STB_dodging(h, act, t, end) { act.dodges = t < end ? Math.max(.05, .27 - t) : 0; if (t < end) h.inv = Math.max(h.inv, .08); }
 /** he comes down, k hard (0 to 1): dust and a thud, and whoever stands within R of it is rocked back, unhurt */
@@ -236,7 +238,7 @@ def('dodges', 'slide', { rank: 20, plan: (h, a, push) => push && STB_plays() && 
         hitCircle('hero', h.x + c * 6, h.y + s * 6, 13, u => {   // (each once, and thrown to the side it stands on: he goes between them)
           const sd = Math.sign(c * (u.y - h.y) - s * (u.x - h.x)) || (met.size & 1 ? 1 : -1), ka = a + sd * .95; SKM_impact(u, ka, 1.3, ctx.el, 'skmBowl'); v *= .985; if (u.boss || (u.mass || 1) >= 2.5) turn(a - sd * .7);   // (a great one he glances off)
           return SKM_hit(ctx, u, TUNE.slideHit, { kb: 230, up: 70, ang: ka, stun: .35, nojug: true }); }, met);
-        const q = h.slotQ; this.cancel = this.t > .2 && ((q && h.slots[q.i] !== characterOf(h).skills[0]) || h.dodgeQ > 0) ? 'skill' /* not words */ : false; return true;   // (his basic attack is what he does already: kept down or pressed again and again it does not end the slide, it goes off as he is up)
+        const q = STB_waits(h); this.cancel = this.t > .2 && q !== null && h.slots[q] !== characterOf(h).skills[0] ? 'skill' /* not words */ : false; return true;   // (his basic attack is what he does already: kept down or pressed again and again it does not end the slide, it goes off as he is up)
       } });
     STB_show(h, 'slide', h.x, h.y, a);
   } });
@@ -266,7 +268,7 @@ def('dodges', 'step_back', { rank: 10, may: (h, [, far]) => far >= 0 && far <= 9
         this.t += dt; const t = this.t, u = Math.min(1, t / T), k = E.ease.outQuad(u); STB_dodging(h, this, t, T); STB_go(h, c, s, (k - was) * far, dt); was = k;
         this.rig = lean ? { sway: clamp(t / all, .001, 1) } : { stepBack: clamp(t / all, .001, 1), air: t > .05 && t < .16, land: t >= .16 && t < .22 ? .35 : 0 };
         if (t > .16 && !this.down) { this.down = true; this.ghost = null; if (far) { P.dust(h.x, h.y, 0, 5, { speed: 34 }); sfx('step', { vol: .7 }); } }
-        if (t > .15 || (t > .06 && h.slotQ)) this.cancel = 'skill' /* not words */; this.free = t > .24; if (t >= T) { this.placed = false; h.STB_stepT = game.time; } return t < all;   // (a press goes off out of the hop; a key kept down once he is there)
+        if (t > .15 || (t > .06 && Number.isInteger(STB_waits(h)))) this.cancel = 'skill' /* not words */; this.free = t > .24; if (t >= T) { this.placed = false; h.STB_stepT = game.time; } return t < all;   // (a press goes off out of the hop; a key kept down once he is there)
       } });
   } });
 /** has he just stepped back (the blow out of it is a thrust that takes the ground again) */
