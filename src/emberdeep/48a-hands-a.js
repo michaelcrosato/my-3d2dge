@@ -130,7 +130,7 @@ def('foeActs', 'bound', { rank: 5, noMind: true, noPush: true, noFlinch: true, u
 E.gesture('hnaBound', { word: v => (v ? {} : null), rank: 'hit', legs: true, fade: .03, out: .06, loop: true, keep: 'strain', beats: [['down', .09], ['strain', .5]], poses: {
   down: { kneel: 'both', hips: [-.05, 0, -.08], bend: [.95, 0, 0], handL: ['floor', .25, .3, 0], handR: ['floor', .3, .25, 0], head: [0, -.5], face: 'wince', ease: 'inQuad' }, strain: 'down' }, sway: { strain: { times: 2, bend: [.12, .12, 0], hips: [0, .02, .03] } } });
 
-const HNA_runeUse = w => ({ thing: w, fight: true, rank: 1, sight: false, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => HNA_in(w) >= 2,
+const HNA_runeUse = w => ({ thing: w, fight: true, rank: 1, sight: false, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => HNA_in(w) >= HNA_CROWD,
   near: (h, more) => { const d = Math.hypot(h.x - w.x, h.y - w.y) - w.r; return d < 6 + more ? Math.max(0, d) : null; }, first: h => HNA_in(w) >= HNA_CROWD && Math.hypot(h.x - w.x, h.y - w.y) < w.r + 4, can: h => !(w.spent > 0) && (HNA_in(w) > 0 || (!!h.act && h.act.atUse === w.use)), press: h => HNA_runeDrive(h, w) });
 /** so many in it, and it is worth more than any one of them: its sign burns, and the button is the circle's before it is a foe's (17-hands.js: first) */
 const HNA_CROWD = 3;
@@ -672,11 +672,21 @@ def('placers', 'sluices', { dressed: true, place(L0, R) {
 } });
 
 /* ---------- 5. THE SHOW (17-hands.js, 6) ----------
- * What an autopilot of a show does with them beside the button, which it presses by itself (each use's bot): a light it carries it throws at the thickest of them, some seconds after it took it; in a gust with the wind behind it, it rolls */
+ * What an autopilot of a show does with them beside the button, which it presses by itself (each use's bot): a light it carries it throws at the thickest of them, some seconds after it took it; in a gust with the wind behind it, it rolls;
+ * with a crowd on its heels it makes for the middle of a rune circle near by, and there the button is offered */
+/** where that circle is, for two and a half seconds at the most, and not again for some time: [the way there], or null */
+function HNA_lures(h, B) {
+  const W = ED.L.mkaWards, T = game.time; if (!W || h.act || h.dodgeT > 0 || (B.HNA_lure || 0) > T) return null; let n = 0; for (const m of ED.foes) if (m.alive && m.ai && m.ai.aware && !m.untargetable && Math.hypot(m.x - h.x, m.y - h.y) < 110) n += m.boss ? HNA_CROWD : 1; if (n < HNA_CROWD) return null;
+  let best = null, bd = 120; for (const w of W) { const d = Math.hypot(w.x - h.x, w.y - h.y); if (d < bd && !(w.spent > 0) && ED.L.map.los(h.x, h.y, w.x, w.y)) { bd = d; best = w; } } if (!best || HNA_in(best) >= HNA_CROWD) return null;
+  if (!((B.HNA_luring || 0) > T - .5)) { B.HNA_lured = T; B.HNA_was = null; } B.HNA_luring = T; if (T - B.HNA_lured > 2.5) { B.HNA_lure = T + 6; return null; } if (bd < 7) return [0, 0];
+  const was = B.HNA_was || (B.HNA_was = [h.x, h.y, T, 0, 0]), a = Math.atan2(best.y - h.y, best.x - h.x); if (T - was[2] > .16) { if (Math.hypot(h.x - was[0], h.y - was[1]) < 4) { was[3] = T + .3; was[4] = was[4] > 0 ? -1.25 : 1.25; } was[0] = h.x; was[1] = h.y; was[2] = T; }   // (a pillar of the circle's stands in his way: round it)
+  const go = a + (was[3] > T ? was[4] : 0); return [Math.cos(go), Math.sin(go)];
+}
 def('shows', 'light', { step(h, I, B, dt) {
   const t = h.HNA_l, c = t ? MOV_crowd(h) : null;
   if (t && t.cock >= 0) { if (c) I.aimAt = [c.x, c.y]; if (t.cock < .34) I._d.interact = true; else B.HNA_next = game.time + 14; return true; }
   if (t) { if (c && t.t > 2.2 && !h.act && h.dodgeT <= 0 && useOf(h) === t.use) { I.aimAt = [c.x, c.y]; I.press('interact'); I._d.interact = true; return true; } return false; }
+  const to = HNA_lures(h, B); if (to) { const on = !!(to[0] || to[1]), m = on ? null : nearestEnemy('hero', h.x, h.y, 90); I.worldMove = to; I.aimAt = m ? [m.x, m.y] : [h.x + to[0] * 40, h.y + to[1] * 40]; return true; }   // (there he stands and lets them come)
   const w = h.act || h.dodgeT > 0 || h.dodges < 1 || (B.HNA_blown || 0) > game.time ? null : HNA_laneOf(h); if (!w || !HNA_gale(h, w.a, true)) return false; B.HNA_blown = game.time + 5; I.worldMove = [Math.cos(w.a), Math.sin(w.a)]; I.press('dodge'); botDid('gale' /* not words */); return true;
 } });
 

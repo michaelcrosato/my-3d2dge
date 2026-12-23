@@ -61,6 +61,13 @@ const G = await visit(), { X, ED, Q, W } = G, h = G.h, K = Q.DRIVE;
   check(casts > 60 && on > 180 && !!q.act && q.act.name === 'HNA_drive', 'and Codex, whose blows are casts', [casts, on, q.act && q.act.name]);
 }
 
+// ---------- a show's autopilot, and a plain one ----------
+{
+  for (const show of [true, false]) { const Z = await visit({ search: show ? '?show' : '' }), q = Z.h, w = Z.W, all = []; Z.X.BUS.on('driven', e => all.push(e.n), 'global'); const spot = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [w.x + Math.cos(k * .785) * 78, w.y + Math.sin(k * .785) * 78]).find(([x, y]) => Z.X.botWalkable(Z.L, x, y) && Z.L.map.los(x, y, w.x, w.y)); Z.ED.foes.length = 0; Z.put(q, spot[0], spot[1]);
+    for (let k = 0; k < 6; k++) { const m = Z.X.spawnMonster('husk', spot[0] + (spot[0] - w.x) * .3 + (k - 2.5) * 5, spot[1] + (spot[1] - w.y) * .3 + (k % 2) * 6, { instant: true }); m.ai.aware = true; m.hp = m.maxHp = 9999; } q.bot = null; Z.X.bot(true); await Z.step(700, () => { q.hp = q.maxHp; return !all.length; });
+    check(show ? all[0] >= 3 : !all.length, show ? 'a show\'s autopilot with a crowd on its heels makes for the circle, and drives the blade in once they are there' : 'a plain one does not', all); }
+}
+
 // ---------- not without the moves ----------
 { const Z = await visit({ search: '?moves=off' }); Z.ring(5, 17); Z.put(Z.h, Z.W.x - 12, Z.W.y); await Z.step(10); check(!Z.X.hands.uses().length && !Z.X.hands.useOf(Z.h), 'with the moves off there is none of it'); }
 done();

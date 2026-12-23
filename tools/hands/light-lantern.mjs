@@ -36,6 +36,10 @@ P.onHit({ src: h, amount: 5, tags: ['melee'], ang: 0 }); check(P.fuel === 0, 'a 
 {
   h.hp = h.maxHp; h.alive = true; G.put(h, t.x - 8, t.y); G.hand(h); await G.step(4); await tap(G, h); await G.step(20); check(h.HNA_l === t, 'picked up off the floor'); t.fuel = .004; await G.step(60); check(t.st === 4 && !h.HNA_l && !h.rigState.off, 'burnt out it is gone from his hand', [t.st, h.rigState.off]);
   P.fuel = 1; t.back = .01; await G.step(6); P.fuel = 1; await by(P); await tap(G, h); await G.step(20); const had = h.HNA_l === t; X.game.go('level', { depth: 11 }, { fade: 0 }); await G.step(12); check(had && !h.HNA_l, 'and with the level it is gone', [had]);
+  // home by the portal with one in his hand, and back
+  const q = X.ED.L.things.find(o => o.kind === 'HNA_light' && o.what === 'lantern' && X.botWalkable(ED.L, o.home.x + 11, o.home.y)); q.home.fuel = 1; ED.foes.length = 0; G.put(h, q.home.x + 11, q.home.y); await G.step(3); await tap(G, h); await G.step(20); const his = h.HNA_l === q, L1 = ED.L; X.saveGame();
+  L1.portal = { x: h.x, y: h.y, t: 1 }; await G.until(() => ED.mode === 'town', 400); await G.step(30); const home = ED.mode, none = !h.HNA_l && !(h.rigState || {}).off, S = ED.savedLevel; X.game.go('level', { resume: S }, { fade: 0 }); await G.step(30); ED.foes.length = 0;
+  check(his && home === 'town' && none && ED.L === L1 && q.st === 0 && q.fuel > .8, 'he goes home by the portal without it, and it burns on the floor there when he comes back', [his, home, none, ED.L === L1, q.st, q.fuel]); G.put(h, q.x - 8, q.y); await G.step(4); await tap(G, h); await G.step(20); check(h.HNA_l === q && !G.errs().length, 'and is his again by the button', [q.st, G.errs()[0]]);
 }
 { const Z = await game({ depth: 11, keep: true, draw: 0, search: '?moves=off' }); check(!Z.L.things.some(q => q.kind === 'HNA_light') && !Z.X.hands.uses().length, 'with the moves off there is none of it'); }
 done();
