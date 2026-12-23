@@ -120,7 +120,7 @@ function OPN_looks(h) {
   if (W && (did[W.what] || now >= W.till)) h.OPN_w = null; if (now < (h.OPN_rest || 0)) return;
   const say = (what, wall = null) => { const since = h.OPN_w && h.OPN_w.what === what ? h.OPN_w.since : now; if (now - since > OPN.most) { h.OPN_w = null; h.OPN_rest = now + OPN.rest; } else h.OPN_w = { what, since, till: now + OPN.sign, wall }; };   // (whoever lets it be is not nagged: it goes for a while)
   if (!did.potion && h.hp < h.maxHp * .45 && h.potions > 0 && !(h.potionT > 0)) return say('potion' /* not words */);
-  if (did.dodge || (h.act && h.act.cancel === false)) return; if (ED.foes.some(m => m.alive && m.atk && m.atk.phase === 'wind' && Math.hypot(m.x - h.x, m.y - h.y) < 52 && AI.mark(m) === h)) return say('dodge' /* not words */);
+  if (did.dodge || (h.act && h.act.cancel === false)) return; if (ED.foes.some(m => m.alive && ((m.atk && m.atk.phase === 'wind') || (m.sp && OPN_giant(m))) && Math.hypot(m.x - h.x, m.y - h.y) < (m.sp ? 130 : 52) && AI.mark(m) === h)) return say('dodge' /* not words */);   // (a giant's charge, slam, throw or arms: from as far as it is warned of)
   const go = MOV_stick(h), v = Math.hypot(go[0], go[1]), M = ED.L.map; if (v < .4) return; for (const d of [10, 18]) { const cx = Math.floor((h.x + go[0] / v * d) / T16), cy = Math.floor((h.y + go[1] / v * d) / T16), c = M.cell(cx, cy); if (c === 3) return say('dodge' /* not words */, [(cx + .5) * T16, (cy + .5) * T16]); if (c) return; }
 }
 /** the key that does `action`, as a cap over the point p of the world, z up, with what it does drawn over it: 'dodge' a curled arrow, 'potion' a flask, else a plain arrow down */
