@@ -3578,7 +3578,7 @@ station('farm', 'beds', { sign: [808, 1082, 30, 4 * T], spot: [816, 1064, 0, Mat
  *   the stand     west of the cobbled way, by the gate: RACKS.stand, three pegs, what is held high (THE STAND, below)
  * THE TUNE  While he is at the fair a tune of its own plays there (72-music.js), whatever the yard had (nothing, where the page was opened at an address), and as he leaves the yard has its own again. tune() says where it
  *   is, for who dances or plays to it: { on, beat (counted from its start), u (0 to 1 through this beat), bpm }. What the boards show is the tune's own notes, each by its height, and in white the ones he plays himself
- * OPEN for stations: the south half of the green (the people stand on it, and give way), and the ground east of the benches
+ * OPEN for stations: the south half of the green (from 1134 down: the people keep to the north half, but where they are called), and the ground east of the benches
  * ---- */
 const STAGE = { c0: 71, r0: 61, c1: 80, r1: 64, h: 12 }, GREEN = { c0: 70, r0: 67, c1: 81, r1: 73 };
 const MOWN = [{ base: '#5cb450', dark: '#4ea044', light: '#78cc64' }, { base: '#4fa246', dark: '#43903c', light: '#66b958' }];
@@ -3717,15 +3717,15 @@ function stroke(id) {
 const hear = (name, vol = 1, o) => { const k = E.clamp(1.2 - Math.hypot(mover.x - 1216, mover.y - 1100) / 240, 0, 1); if (k > .05) sfx(name, Object.assign({ vol: vol * k, vary: .05 }, o)); };
 
 const LOOKS = (outfit, hair, sleeves, colors, o) => Object.assign({ outfit, hair, sleeves, weapon: null, colors: Object.assign({ pants: '#4a4036', boot: '#3a2a20', belt: '#2a2018' }, colors) }, o);
-// home: where one stands when nothing is on, and the way he faces; seat: his place before the stage; act: what he is at there (two who talk, turn about: to); stage: up on it
+// home: where one stands when nothing is on (all of them on the green's north half: its south half is left to other stations), and the way he faces; seat: his place before the stage; act: what he is at there (two who talk, turn about: to); stage: up on it
 const GUESTS = [
-  { home: [1147, 1100, .3], seat: [1158, 1086], act: 'talk', to: 1, rig: LOOKS('shirt', 'short', 'short', { skin: '#d8a47c', hair: '#6a4a2a', cloth: '#d8c088', pants: '#5a4632' }, { size: 1.02, hat: { style: 'cap', color: '#d8b050' } }) },
-  { home: [1165, 1107, .3 + Math.PI], seat: [1181, 1098], act: 'talk', to: 0, rig: LOOKS('robe', 'long', 'long', { skin: '#e8c0a0', hair: '#8a4a28', cloth: '#5a7a4a', belt: '#e0c070' }) },
-  { home: [1207, 1146, -1.2], seat: [1203, 1080], act: 'jig', rig: LOOKS('tunic', 'spiky', 'short', { skin: '#e8b890', hair: '#d8902c', cloth: '#3f7ab8', pants: '#7a5a3a' }, { size: .76 }) },
-  { home: [1266, 1130, -.35], seat: [1252, 1086], act: 'talk', to: 4, rig: LOOKS('shirt', 'bald', 'long', { skin: '#c89068', hair: '#2a2018', cloth: '#efe8dc', pants: '#5a5468', belt: '#b8483a' }, { build: 'bulky', hat: { style: 'cap', color: '#f4f0e4' } }) },
-  { home: [1284, 1123, -.35 + Math.PI], seat: [1273, 1096], act: 'talk', to: 3, rig: LOOKS('coat', 'long', 'long', { skin: '#8a5a3c', hair: '#1e1814', cloth: '#c8a050', coat: '#7a3a5a', pants: '#3a3048' }) },
-  { home: [1298, 1163, Math.PI], seat: [1228, 1100], act: 'wait', rig: LOOKS('coat', 'short', 'long', { skin: '#e0b088', hair: '#c8c0b0', cloth: '#8a8a94', coat: '#4a5a78', pants: '#34344a' }, { hat: { style: 'band', color: '#a83a34' } }) },
-  { home: [1238, 1164, 2.3], seat: [1298, 1084], act: 'sitDown', rig: LOOKS('tunic', 'ponytail', 'short', { skin: '#e8c8a8', hair: '#3a2a20', cloth: '#b8506a', pants: '#4a3448', belt: '#e0c070' }, { size: .94 }) },
+  { home: [1140, 1093, .4], seat: [1158, 1086], act: 'talk', to: 1, rig: LOOKS('shirt', 'short', 'short', { skin: '#d8a47c', hair: '#6a4a2a', cloth: '#d8c088', pants: '#5a4632' }, { size: 1.02, hat: { style: 'cap', color: '#d8b050' } }) },
+  { home: [1158, 1101, .4 + Math.PI], seat: [1181, 1098], act: 'talk', to: 0, rig: LOOKS('robe', 'long', 'long', { skin: '#e8c0a0', hair: '#8a4a28', cloth: '#5a7a4a', belt: '#e0c070' }) },
+  { home: [1187, 1127, -.6], seat: [1203, 1080], act: 'jig', rig: LOOKS('tunic', 'spiky', 'short', { skin: '#e8b890', hair: '#d8902c', cloth: '#3f7ab8', pants: '#7a5a3a' }, { size: .76 }) },
+  { home: [1268, 1105, -.35], seat: [1252, 1086], act: 'talk', to: 4, rig: LOOKS('shirt', 'bald', 'long', { skin: '#c89068', hair: '#2a2018', cloth: '#efe8dc', pants: '#5a5468', belt: '#b8483a' }, { build: 'bulky', hat: { style: 'cap', color: '#f4f0e4' } }) },
+  { home: [1286, 1098, -.35 + Math.PI], seat: [1273, 1096], act: 'talk', to: 3, rig: LOOKS('coat', 'long', 'long', { skin: '#8a5a3c', hair: '#1e1814', cloth: '#c8a050', coat: '#7a3a5a', pants: '#3a3048' }) },
+  { home: [1301, 1125, Math.PI], seat: [1228, 1100], act: 'wait', rig: LOOKS('coat', 'short', 'long', { skin: '#e0b088', hair: '#c8c0b0', cloth: '#8a8a94', coat: '#4a5a78', pants: '#34344a' }, { hat: { style: 'band', color: '#a83a34' } }) },
+  { home: [1244, 1127, -2.4], seat: [1298, 1084], act: 'sitDown', rig: LOOKS('tunic', 'ponytail', 'short', { skin: '#e8c8a8', hair: '#3a2a20', cloth: '#b8506a', pants: '#4a3448', belt: '#e0c070' }, { size: .94 }) },
   { home: [1258, 1018, Math.PI / 2], seat: [1258, 1018], act: 'groove', stage: true, rig: LOOKS('robe', 'ponytail', 'short', { skin: '#e0a880', hair: '#1e1418', cloth: '#d84a3a', belt: '#ffd36a', pants: '#b83a30', boot: '#7a2420' }) }
 ];
 // what they do as he makes one of the wheel's: acts: one of these each, in turn; hear: what is heard of them; come: so many of them run to him, for so long; look: they look where he points, and not at him
@@ -3835,7 +3835,7 @@ const partNow = () => { const p = fair && fair.her, R = p && p.round; if (R) { p
 const FLOOR = { x: 0, y: 0, z: STAGE.h };   // (the boards under him, for the use button: after anything else that is there)
 /** may he dance: a person with his hands free, or any other on his feet with nothing on */
 const mayDance = free => (person(yrig) ? free || DANCES.some(n => mover.does(n)) : mover.onGround && !mover.action && !blade.busy && !guard) && !mover.seated && !mover.holding;
-station('fair', 'crowd', { sign: [1216, 1140, 42, 3 * T], spot: [1216, 1106, 0, Math.PI / 2], howto: 3,
+station('fair', 'crowd', { sign: [1216, 1130, 42, 3 * T], spot: [1216, 1106, 0, Math.PI / 2], howto: 3,
   enter() { peopleEnter(); useHow.set(FLOOR, { kind: 'floor', range: 40, arc: Math.PI, id: () => (DANCES.some(n => mover.does(n)) ? 'dance_next' : 'dance'), word: 'dance' }); useHow.set(fair.her, { kind: 'person', range: 15, id: () => (fair.her.round ? 'dance_part' : 'dance_with'), word: () => (fair.her.round ? 'let_go' : 'dance') }); },
   reset: partNow, turned: partNow,
   sleep() { for (const p of fair.people) { p.ans = p.busy = null; p.near = 0; } fair.show.on = 0; },
