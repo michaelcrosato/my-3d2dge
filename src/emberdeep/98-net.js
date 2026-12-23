@@ -279,10 +279,10 @@ const NET_DID = Object.assign({
 BUS.on('use', e => { if (ED.net === 'client' && e.what === 'begin' && e.h === netOwn()) { const r = netUseRef(e.u); if (r) netDid('use', e.h, e.h.aim, [r]); } });
 /** may monster m be had by hero h of another copy, which had it within `range` of him: no other has it, it is a body that can be */
 const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && !m.boss && !m.arch.bossBody && !!exeBody(m) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
-/** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places) */
+/** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
   const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!netHaves(h, m, EXE.range[kind]) || !(kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze)) return false;
+  if (!netHaves(h, m, EXE.range[kind]) || !((m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
