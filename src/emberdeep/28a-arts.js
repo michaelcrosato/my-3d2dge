@@ -103,8 +103,8 @@ function ART_read(h, t, u) {
 /** he has read it: it is his, and the light goes into him */
 function ART_taught(h, t) {
   const id = t.art, S = REG.skills[id], who = TRS_who(h); if (!t.read.includes(who)) t.read.push(who); t.whirl = 0; const slot = ART_learn(h, id); ART_shine(h, id); handsEvent('read', { h, what: 'tome', id, thing: t });
-  if (ED.net !== 'client') saveGame(); if (!S || !(h === ED.hero || heroSeat(h) === 0)) return;
-  if (slot < 0) notify(CAPS(TXS(...['art.waits', 'art.waits.pad', 'art.waits.touch'].map(k => [k, { art: S.name }]))), ART_LIGHT, 6);
+  if (ED.net !== 'client') saveGame(); if (S && slot < 0 && heroKeys(h))
+    heroNote(h, CAPS(TXS(...['art.waits', 'art.waits.pad', 'art.waits.touch'].map(k => [k, { art: S.name }]))), ART_LIGHT, 6);
 }
 /** the light goes up his arm, a ring runs out, and the art's sign stands over his head in it with its name, a second (one of NET_MAKERS: every copy sees it over that hero) */
 function ART_shine(h, id) {

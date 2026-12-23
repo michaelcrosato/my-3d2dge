@@ -82,8 +82,8 @@ function OPN_step(L0) {
   }
 }
 /** he has finished one (how: 'finish') or thrown one ('hurl') with his own hand: once he knows both no more of them are spared; the one alone leaves a few for the other */
-function OPN_learns(h, how) { const S = ED.L && ED.L.OPN; if (!S || !isHero(h) || !HND_hand(h) || S.knows[how]) return; S.knows[how] = true; S.left = S.knows.finish && S.knows.hurl ? 0 : OPN.spares; }
-BUS.on('execute', e => OPN_learns(e.h, 'finish' /* not words */), 'global'); BUS.on('hurled', e => OPN_learns(e.by, 'hurl' /* not words */), 'global');
+function OPN_learns(h, how) { const S = ED.L && ED.L.OPN; if (!S || !h || !HND_hand(h) || S.knows[how]) return; S.knows[how] = true; S.left = S.knows.finish && S.knows.hurl ? 0 : OPN.spares; }
+BUS.on('execute', e => OPN_learns(e.h, 'finish' /* not words */), 'global'); BUS.on('hurled', e => OPN_learns(heroOf(e.by), 'hurl' /* not words */), 'global');
 
 /** those foes are gone, as if they had never been put there */
 const OPN_gone = list => { const S = new Set(list); for (let i = ED.foes.length - 1; i >= 0; i--) if (S.has(ED.foes[i])) ED.foes.splice(i, 1); };
