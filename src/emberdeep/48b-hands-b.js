@@ -189,9 +189,14 @@ function HNB_bridgeStep(B, dt, L0) {
   HNB_bridgeShow(B, dt);
 }
 /** a long bridge (B.must) is not run over twice: a hero a third of the way across and still going, it gives at the end he came from, with whoever is after him on it, and falls plank by plank as he runs, always just behind his heels (HNB_goes
- *  holds it there). He has the rest of the way round if he wants to go back */
+ *  holds it there). He has the rest of the way round if he wants to go back. Of several friends it waits for the last: none behind him on it, none on the rock he came from within a screen's reach of it */
 function HNB_behind(B) {
-  const S = B.S; for (const h of ED.heroes) { if (!B.on.includes(h)) { if (B.came) B.came.delete(h); continue; } const s = HNB_along(S, h.x, h.y), C = B.came || (B.came = new Map()); if (!C.has(h)) C.set(h, s < S.len / 2 ? 0 : 1); const e = C.get(h), went = e ? S.len - s : s; if (went > S.len * .34 && went < S.len * .8 && (h.vx * S.ux + h.vy * S.uy) * (e ? -1 : 1) > 20 && !ED.heroes.some(q => q !== h && B.on.includes(q) && (e ? S.len - HNB_along(S, q.x, q.y) : HNB_along(S, q.x, q.y)) < went)) { B.back = e; HNB_snap(B, e ? S.len : 0, h); return; } }   // (of several friends the last of them has it at his heels)
+  const S = B.S, C = B.came || (B.came = new Map()), H = (PTY.all || ED.heroes).filter(h => h.alive && !h.dead), went = (h, e) => { const s = HNB_along(S, h.x, h.y); return e ? S.len - s : s; };
+  for (const h of H) {
+    if (!B.on.includes(h)) { C.delete(h); continue; } if (!C.has(h)) C.set(h, went(h, 0) < S.len / 2 ? 0 : 1); const e = C.get(h), far = went(h, e);
+    if (far < S.len * .34 || far > S.len * .8 || (h.vx * S.ux + h.vy * S.uy) * (e ? -1 : 1) < 20 || H.some(q => { if (q === h) return false; const w = went(q, e); return w < far && (B.on.includes(q) || (w > -150 && Math.hypot(q.x - S.ox - S.ux * (e ? S.len : 0), q.y - S.oy - S.uy * (e ? S.len : 0)) < 150)); })) continue;
+    HNB_snap(B, e ? S.len : 0, h); return;
+  }
 }
 /** the break runs to either end: what it has passed falls, and whoever stands there. At the heels of a hero who runs it keeps to his own pace, so the last planks go as he leaves them */
 function HNB_goes(B, dt, L0) {
