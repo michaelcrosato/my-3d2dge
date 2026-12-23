@@ -1,0 +1,399 @@
+/* =============================================================================
+ * THE HOUND: a stray in the deep, won with an open hand, that comes along for good (DESIGN.md, Hands: beasts)
+ * HOW HE MEETS IT. In depth 2, near the way and in the first half of it, somebody's dog stands over its master's grave, at bay before three of the dead: he hears it bark before he sees it. As he comes they
+ *   turn on him, and it has one of them by the leg: that is what it is for. With the last of them down it shakes itself, sits, looks at him, whines and wags, and the key stands over it from as far
+ *   as he could throw his voice (HOU.call). He holds out his hand: it comes, sniffs, is stroked, and is his: a second and a half, and whatever he does once it has sniffed changes nothing. Passed by, it trots after him a
+ *   little way off and asks again. Never won, it is there again in depth 3, and later now and then (TUNE.houndOdds), until some hero of the party has one.
+ * WHAT IT DOES (HOU_lives). It keeps at his heel, never before his feet or in his aim; no body stops at it, so it can block no door; what he can cross and it can not on foot it leaps (HOU_way), and left far behind it
+ *   comes up again from where he is not looking.
+ *   In a fight     it goes for whoever is about to hurt him: one that shoots, one that has drawn back to strike, one behind him; not the one he is at. It springs, has it by the leg and holds it there for TUNE.houndHold
+ *                  seconds (the foe act 'dogged'): its victim can do nothing but pull. Then it lets go and only barks for TUNE.houndRest. What is heavy or a champion shakes it off sooner. Its bite never takes the last
+ *                  of a life (leaves), so what falls is always his
+ *   Its nose       def('scents', id, { rank, find(L0, d, h) => [{ x, y, key, how: 'point' | 'growl' }] }): what it has the wind of. It runs a little ahead and points, a paw up, at what he has not seen (a chest), looks round at him and
+ *                  woofs once; and growls, its hackles up, at what means him harm: a chest that breathes, one that digs under the floor, a pack with a champion that has not seen him yet. A part with something hidden files a row
+ *   It is struck   by whatever strikes the place it stands on (three times: HOU.hearts), is thrown and gets up; the third time it lies there and whimpers, until his hand is on it or TUNE.houndDown seconds are over. It cannot
+ *                  die, and no slip of his loses it
+ *   At rest        it sits when he stands, lies down when he stays, sleeps by a fire he sits at; and it can be stroked wherever nothing is on him
+ * WHERE. It comes with him into every depth (falling in after him), through the portal and home: there it goes to the fire bowl by the tavern and sleeps, till he leaves. h.hound: { n: its name's number (on its collar), c: its coat's }, in his save.
+ *   Not with the moves off, in a race's round, in versus, nor in a clip that does not ask for it (mayPlace('hound')).
+ * FOR A SHARED WORLD it is an ally of the kind 'hound' (NET_ALLY), the stray a thing (HOU_stray): their minds are the host's, and every copy poses them from what they are at (mood, u). Whatever is heard and seen of them is HOU_tells.
+ * Its body is E.Beast's hound, with a collar; its voices are 34-fangs.js's. Codex's and Dan's own ways of doing it are the rows at the end. Its words are lines (54c-hound.lines.json: hound.*). Names start with HOU_.
+ * window.__edHound. tools/hands/hound.mjs, hound-net.mjs; films: tools/films/hound.mjs.
+ * ============================================================================= */
+const HOU = {
+  call: 58,        // from how near he may hold out his hand to a stray
+  heel: 21,        // how far behind him it goes
+  run: 178, trot: 78,
+  near: 150,       // a foe so near him is its business
+  spring: 34,      // from how far it springs
+  jump: 104,       // the widest gap it leaps
+  lost: 250,       // left so far behind it comes up again by itself
+  hearts: 3, mend: 7,   // the blows it takes; the seconds in which it gets over one
+  names: 12, coats: ['tan', 'black', 'grey', 'patched'], collar: '#c8323a'
+};
+const HOU_IS = ['heel', 'sit', 'lie', 'sleep', 'scratch', 'shake', 'sniff', 'point', 'growl', 'spring', 'grip', 'flung', 'down', 'bark', 'howl', 'bow', 'come', 'vault', 'cower', 'snap'];
+/** what it looks like at each: (it, how far through that it is) => E.Beast's words */
+const HOU_SAYS = {
+  heel: () => ({}), sit: d => (d.glad > 0 ? { sit: true, petted: .3, petFrom: 0, petU: 0 } : { sit: true }), lie: () => ({ lie: true }), sleep: () => ({ sleep: true }), scratch: () => ({ scratch: true }), shake: (d, u) => ({ shake: clamp(u, .001, .999) }), sniff: () => ({ sniff: 1 }), point: () => ({ alert: 1 }),
+  growl: () => ({ snarl: 1, prowl: .55 }), spring: (d, u) => ({ leap: clamp(u, .01, .99), air: true }), vault: (d, u) => ({ leap: clamp(u, .01, .99), air: true }), grip: d => ({ bite: .52, prowl: .7, snarl: 1, nose: 1, noseX: d.lx, noseY: d.ly, noseZ: 7 }), flung: () => ({ air: true, flail: true }),
+  down: d => ({ down: 1, lie: d.ph > .5 ? 'left' : 'right' }), bark: (d, u) => ({ call: clamp(u, .001, .999), snarl: d.fierce ? .8 : 0 }), howl: (d, u) => ({ howl: clamp(u, .001, .999) }), bow: (d, u) => ({ bow: clamp(u, .001, .999) }), come: () => ({ prowl: .35 }), cower: () => ({ afraid: .6 }), snap: (d, u) => ({ bite: clamp(u, .001, .999), snarl: 1 })
+};
+/** may there be a hound here now */
+const HOU_may = () => (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') && !ED.demo && !PTY.vs && mayPlace('hound');
+/** hero h's hound as his save has it, made whole, or null */
+const HOU_of = h => { const K = h && h.hound; return K && typeof K === 'object' && Number.isInteger(K.n) && K.n > 0 && K.n <= HOU.names ? { n: K.n, c: K.c > 0 && K.c < HOU.coats.length ? Math.floor(K.c) : 0 } : null; };
+/** the name on its collar */
+const HOU_name = K => TX('hound.name_' + K.n);
+/** the hound that is with hero h now, or null */
+const HOU_by = h => ED.allies.find(a => a.kind === 'hound' && a.owner === h && a.alive) || null;
+const HOU_far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* ---------- its body, a stray's and a friend's ---------- */
+function HOU_dog(x, y, facing, K) {
+  const rig = new E.Beast({ kind: 'hound', size: 1.12, coat: HOU.coats[K.c], collar: HOU.collar, seed: 11 + K.n * 31 + K.c * 7 }), d = { x, y, z: 0, vx: 0, vy: 0, vz: 0, r: 5, facing, rig, K, mood: 'heel', u: 0, mt: 0, t: 0, lx: undefined, ly: undefined, glad: 0, ph: (K.n * .37 + K.c * .21) % 1, side: K.n & 1 ? 1 : -1, at: 'heel', barkT: 1, stillT: 0, flowT: 0, lostT: 0 };
+  rig.update(0, { x, y, z: 0, facing }); return d;
+}
+/** it is at something else now (its picture; u: how far through), and it looks at (x, y), or at nobody in particular */
+function HOU_mood(d, mood, u = 0, at = null) { if (d.mood !== mood) { d.mood = mood; d.mt = 0; } d.u = u; d.lx = at ? at.x : undefined; d.ly = at ? at.y : undefined; }
+/** the hero who strokes it now, and the words its body has of that, from his own figure's (section 32): so every copy sees it alike */
+function HOU_stroked(d) {
+  for (const h of PTY.all || ED.heroes) {
+    const s = h.rigState; if (!s || s.act !== 'pet' || HOU_far(h, d) > 26) continue; const b = (s.actN || 0) % 1e6, i = Math.floor(b), u = b - i; if (i < 1) return { petted: 0 };
+    return { petted: i === 1 ? E.ease.inOut(u) : i === 2 ? 1 : 1 - E.ease.inOut(u), petU: i === 2 ? (u < .74 ? E.ease.inOut(u / .74) : 1 - E.ease.inOut((u - .74) / .26)) : i > 2 ? 1 : 0, petFrom: E.angDiff(d.facing, Math.atan2(h.y - d.y, h.x - d.x)) };
+  } return null;
+}
+/** its figure for this step, on every copy: from where it is and what it is at */
+function HOU_pose(d, dt) {
+  d.mt += dt; if (OPT.lod && !isVisible(d)) { d.owed = Math.min(.2, (d.owed || 0) + dt); return; } dt += d.owed || 0; d.owed = 0;
+  const s = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz || 0, facing: d.facing }, p = HOU_stroked(d), low = d.mood === 'grip' ? 7 : d.mood === 'point' || d.mood === 'growl' ? 3 : 20; if (d.lx !== undefined && d.lx !== null && d.mood !== 'grip') s.lookAt = { x: d.lx, y: d.ly, z: low };
+  if (d.struckT > 0) { s.hurt = true; s.hitK = .8; s.hitFrom = d.from || 0; } Object.assign(s, HOU_SAYS[d.mood] ? HOU_SAYS[d.mood](d, d.u) : null, p); d.rig.update(dt, s);
+}
+/** a hound as it is drawn: its shadow, itself, sorted as long as it is; col: its collar's, where there are several heroes */
+function HOU_draw(d, r) {
+  if (!r.visible(d.x, d.y, d.z || 0, 50, 40, 60)) return; const rig = d.rig, ol = OPT.outlines !== false; rig.x = d.x; rig.y = d.y; rig.z = d.z || 0;
+  r.shadow(d.x, d.y, rig.shadow * (d.z > 0 ? Math.max(.5, 1 - d.z * .012) : 1), .5); if (r.gpu) L.caster(d.x, d.y, 4.5, 11); rig.actor(r, { flash: d.flash > 0 ? FLASH : undefined, flashMix: .3, outline: ol, rim: ol, top: 5 });   // (top: so low a thing hides nobody: no outline of him shows through it)
+}
+/** what is heard and seen of a hound at (x, y), on every copy of a shared world (one of NET_MAKERS); k: a number of its own */
+const HOU_TELLS = {
+  bark(x, y, k) { sfxAt('fng_bark', { x, y }, { far: k > 1 ? 1.9 : 1.2, vol: k > 1 ? .9 : .75, pitch: k === 3 ? 1.12 : 1 }); }, woof(x, y) { sfxAt('fng_bark', { x, y }, { vol: .5, pitch: .8 }); }, whine(x, y) { sfxAt('fng_whine', { x, y }); }, yelp(x, y) { sfxAt('fng_yelp', { x, y }); P.dust(x, y, 0, 4, { speed: 34 }); }, growl(x, y) { sfxAt('fng_snarl', { x, y }, { vol: .7, pitch: .84 }); },
+  spring(x, y) { P.dust(x, y, 0, 4, { speed: 40 }); }, bite(x, y) { sfxAt('hnd_bite', { x, y }); sfxAt('fng_snarl', { x, y }, { vol: .8 }); P.impact(x, y, 7, 6, '#ffb08a'); }, tug(x, y) { P.dust(x, y, 0, 2, { speed: 26 }); sfxAt('hnd_struggle', { x, y }, { vol: .4, pitch: 1.2 }); }, land(x, y) { P.dust(x, y, 0, 6, { speed: 46 }); sfxAt('hnd_body_soft', { x, y }, { vol: .5, pitch: 1.3 }); }, howl(x, y) { sfxAt('fng_howl', { x, y }, { far: 1.5, pitch: 1.22 }); },
+  up(x, y) { P.glints(x, y, 9, 6, '#ffd9a0', 10); sfxAt('fng_bark', { x, y }, { vol: .6, pitch: 1.1 }); }, hearts(x, y, k) { for (let i = 0; i < k; i++) P.add({ kind: 'text', x: x + TRS_r(-6, 6), y: y + TRS_r(-3, 3), z: 15 + i * 3, vz: 16 + i * 5, g: 6, text: '♥' /* not words */, color: i & 1 ? '#ff8aa0' : '#ff5a7a', max: .9 + i * .1, scale: 1 }); }, mine(x, y) { P.ring(x, y, 4, 34, '#ffd9a0', .5); P.glints(x, y, 10, 12, '#ffd9a0', 14); sfxAt('chime', { x, y }, { vol: .8 }); sfxAt('fng_bark', { x, y }, { pitch: 1.12 }); }
+};
+function HOU_tells(what, x, y, k = 1) { if (Object.hasOwn(HOU_TELLS, what)) TRS_quiet(() => HOU_TELLS[what](x, y, k)); }
+
+/* ---------- how it gets about ---------- */
+/** the floor as a hound sees it, for E.FlowField: where it may set a paw, and what lies lower than that (a gap to leap) */
+function HOU_floor(L0) {
+  const M = L0.map, bad = (cx, cy) => !!BOT_BAD_FLOOR[M.floorTags ? M.floorTags[cy * M.w + cx] : null]; return L0.HOU_floor || (L0.HOU_floor = { w: M.w, h: M.h, T: M.T, get version() { return M.version; }, walkable: (cx, cy) => M.walkable(cx, cy) && !bad(cx, cy), height: (cx, cy) => (M.cell(cx, cy) > 0 ? 40 : M.walkable(cx, cy) && !bad(cx, cy) ? 0 : -40) });
+}
+/** may it set a paw at (x, y) */
+const HOU_open = (x, y) => { const F = HOU_floor(ED.L); return F.walkable(Math.floor(x / F.T), Math.floor(y / F.T)); };
+/** nothing but floor for it straight from one point to another */
+function HOU_clear(x0, y0, x1, y1) { const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(l / 6)); for (let i = 1; i <= n; i++) if (!HOU_open(lerp(x0, x1, i / n), lerp(y0, y1, i / n))) return false; return true; }
+/** which way it has to go to get to (x, y): [ux, uy]; null where it cannot (yet). By the floor; where that is no way, or a very long one, by leaping what lies between: it is off then (HOU_vault), and the answer is null */
+function HOU_way(d, x, y, dt) {
+  const dx = x - d.x, dy = y - d.y, l = Math.hypot(dx, dy) || 1; if (HOU_clear(d.x, d.y, x, y)) { d.lostT = 0; return [dx / l, dy / l]; }
+  const F = HOU_floor(ED.L), W = d.walk && d.walk.map === F ? d.walk : (d.walk = new E.FlowField(F)), i = Math.floor(d.y / F.T) * F.w + Math.floor(d.x / F.T); if ((d.flowT -= dt) <= 0) { d.flowT = .16; W.update(x, y); d.leapN = null; }
+  if (W.d[i] < Math.max(9, 3 * l / F.T)) { d.lostT = 0; return W.dir(d.x, d.y, x, y); }
+  if (!d.leapN) { const J = d.leaps && d.leaps.map === F ? d.leaps : (d.leaps = new E.FlowField(F, { jump: HOU.jump, step: 2 })); J.update(x, y); d.leapN = J.next(d.x, d.y) || 0; }
+  const n = d.leapN; if (!n) { if (W.d[i] < 1e9) { d.lostT = 0; return W.dir(d.x, d.y, x, y); } d.lostT += dt; return null; }
+  d.lostT = 0; if (n.kind === 'jump' && n.edge < 8) { HOU_vault(d, n.x, n.y); return null; } const q = Math.hypot(n.x - d.x, n.y - d.y) || 1; return [(n.x - d.x) / q, (n.y - d.y) / q];
+}
+/** it goes to (x, y), v at the most; true once it is no further than near from it */
+function HOU_go(d, dt, x, y, v, near = 6) {
+  const far = Math.hypot(x - d.x, y - d.y); if (far <= near) { HOU_stands(d, dt); return true; } const w = HOU_way(d, x, y, dt); if (d.at === 'vault') return false; if (!w) { HOU_stands(d, dt); return false; }
+  const sp = Math.min(v, Math.max(30, (far - near + 4) * 4.2)); d.vx = approach(d.vx, w[0] * sp, 950 * dt); d.vy = approach(d.vy, w[1] * sp, 950 * dt); if (Math.hypot(d.vx, d.vy) > 12) d.facing = E.approachAng(d.facing, Math.atan2(d.vy, d.vx), dt * 12); return false;
+}
+const HOU_stands = (d, dt) => { d.vx = approach(d.vx, 0, 700 * dt); d.vy = approach(d.vy, 0, 700 * dt); };
+const HOU_faces = (d, q, dt, k = 8) => { d.facing = E.approachAng(d.facing, Math.atan2(q.y - d.y, q.x - d.x), dt * k); };
+/** over a gap, to the middle of a cell beyond it */
+function HOU_vault(d, x, y) { const l = Math.hypot(x - d.x, y - d.y); d.at = 'vault'; d.arc = { x0: d.x, y0: d.y, x, y, t: 0, T: .2 + l / 250, up: 9 + l * .13 }; d.facing = Math.atan2(y - d.y, x - d.x); HOU_tells('spring', d.x, d.y); }
+/** a step of a leap it is in (d.arc); true as it comes down */
+function HOU_arcs(d, dt, mood) {
+  const A = d.arc; A.t += dt; const u = Math.min(1, A.t / A.T), x = d.x, y = d.y; d.x = lerp(A.x0, A.x, u); d.y = lerp(A.y0, A.y, u); d.z = Math.sin(Math.PI * u) * A.up; d.vx = (d.x - x) / dt; d.vy = (d.y - y) / dt; HOU_mood(d, mood, .12 + .86 * u); if (u < 1) return false;
+  d.z = 0; d.arc = null; HOU_tells('land', d.x, d.y); return true;
+}
+/** left behind for good (a line, a cart, a door that has shut): it comes up again from where nobody is looking, a dozen cells off by the way there is; else beside him */
+function HOU_catches(d, h) {
+  const F = HOU_floor(ED.L), W = d.walk && d.walk.map === F ? d.walk : (d.walk = new E.FlowField(F)); W.update(h.x, h.y); d.flowT = .16; d.leapN = null; let best = null, bs = -1;
+  for (let i = 0; i < W.d.length; i++) { const n = W.d[i]; if (n < 1 || n > 13) continue; const x = (i % F.w + .5) * F.T, y = (Math.floor(i / F.w) + .5) * F.T, s = (isVisible({ x, y }) ? 0 : 20) + n + E.hash2(i, 3); if (s > bs) { bs = s; best = [x, y]; } }
+  if (!best) { if (!HOU_open(h.x, h.y)) { d.farT = 0; return; } best = [h.x, h.y]; } [d.x, d.y] = best;   // (he is in the air, over the dark: it waits) d.z = 0; d.vx = d.vy = d.vz = 0; d.arc = null; d.at = 'heel'; d.lostT = 0; d.farT = 0; d.facing = Math.atan2(h.y - d.y, h.x - d.x); d.rig.update(0, { x: d.x, y: d.y, z: 0, facing: d.facing });
+}
+
+/* ---------- its nose ---------- */
+REG.scents = {};
+/** which chests it points at: shut, not under its master's eyes yet, nor on his map */
+def('scents', 'chests', { rank: 1, find: (L0, d, h) => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && t.what !== 'bites' && !L0.map.los(h.x, h.y, t.x, t.y)).map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'point' })) });
+def('scents', 'biters', { rank: 3, reach: 84, find: L0 => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && t.what === 'bites').map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'growl' })) });
+def('scents', 'diggers', { rank: 2, reach: 110, find: () => ED.foes.filter(m => m.alive && m.untargetable && (m.arch.tags || []).includes('burrower')).map(m => ({ x: m.x, y: m.y, r: m.r, key: m, how: 'growl' })) });
+def('scents', 'packs', { rank: 2, reach: 210, find: (L0, d, h) => ED.foes.filter(m => m.alive && !m.boss && (m.packLead || m.elite === 2) && (m.elite > 0 || m.arch.fngPack) && !(m.ai && m.ai.aware) && !m.dormant && !L0.map.los(h.x, h.y, m.x, m.y)).map(m => ({ x: m.x, y: m.y, r: 8, key: m.pack || m, how: 'growl', far: true })) });
+/** what it has the wind of, near its master and new to it: the highest rank, then the nearest; or null */
+function HOU_smells(d, h) {
+  const L0 = ED.L, done = d.known || (d.known = new Map()); let best = null, bs = -Infinity;
+  for (const id in REG.scents) { const S = REG.scents[id], R0 = S.reach || 125; for (const q of S.find(L0, d, h)) { const l = Math.hypot(q.x - h.x, q.y - h.y), was = done.get(q.key); if (l > R0 || (was && (was.n > 1 || d.t - was.t < 45))) continue; const s = (S.rank || 1) * 1000 - l; if (s > bs) { bs = s; best = q; } } }
+  return best;
+}
+const HOU_knows = (d, q) => { const was = d.known.get(q.key); d.known.set(q.key, { t: d.t, n: was ? was.n + 1 : 1 }); };
+
+/* ---------- its jaws ---------- */
+/** can it hold monster m: something with a leg, not much heavier than a man */
+const HOU_holds = m => !m.boss && !m.arch.bossBody && !m.canFly && (m.mass || 1) <= 2.6 && ['rig', 'beast', 'crawler'].includes(m.build);
+/** which foe it goes for: whoever is about to hurt its master, and he is not at himself; or null */
+function HOU_picks(d, h) {
+  let best = null, bs = 0; const L0 = ED.L;
+  for (const m of ED.foes) {
+    if (!m.alive || m.spawnT > 0 || m.untargetable || m.dormant || m.falling || (m.z || 0) > 9 || !HOU_holds(m) || !(m.ai && m.ai.aware) || (m.act && m.act.rank >= 3) || m.st.freeze) continue; const l = HOU_far(m, h), e = HOU_far(m, d); if (l > HOU.near || e > 200 || !L0.map.los(d.x, d.y, m.x, m.y)) continue;
+    const tags = m.arch.tags || [], off = Math.abs(E.angDiff(h.facing, Math.atan2(m.y - h.y, m.x - h.x))), s = 1.4 - l / 260 - e / 320 + (tags.includes('ranged') || tags.includes('caster') ? .9 : 0) + ((m.atk && m.atk.phase === 'wind') || m.tok || (m.sp && m.rank !== 9) ? .6 : 0) + (off > 1.9 ? .8 : off < .6 && l < 46 ? -.9 : 0) - (m.elite === 2 ? .5 : 0) - (ED.allies.some(a => a !== d && a.kind === 'hound' && (a.prey === m || a.grip === m)) ? 2 : 0);
+    if (s > bs) { bs = s; best = m; }
+  } return best;
+}
+/** a hound has it by the leg. It can do nothing but pull; whoever strikes it strikes it, and it falls, flies and dies as ever: its hound lets go then */
+def('foeActs', 'dogged', { rank: 3, noMind: true, keeps: (m, by) => by.grip === m,
+  wear: { rig: (m, u, a) => ({ seized: 'foot', gripLeft: .75 - .3 * u + .12 * Math.sin(game.time * 7 + (m.ph || 0)), wrench: Math.sin(game.time * 5.2 + (m.ph || 0)), footSide: a.n & 1 ? 1 : -1, expr: 'shout', hurt: false, attack: null }), beast: () => ({ snarl: 1, buck: .5 }), crawler: () => ({ hurt: .6, rear: .4, fang: 1 }) },
+  end(why, m) { m.cool = Math.max(m.cool || 0, .5); } });
+/** a bite of its: a share of its master's own blow, and never the last of a life */
+const HOU_bites = (d, m, k) => dealDamage(m, heroHit(d.owner, k * TUNE.houndBite, { el: 'phys', tags: ['proc'], kb: 0, extra: { proc: true, leaves: 1, statusChance: 0 } }));
+/** from which side it takes monster m: the one it comes from, of the two that every view sees from the side (its teeth in a leg must be seen). An angle, from m to it */
+function HOU_flank(d, m) { const a = -.39, w = Math.cos(Math.atan2(d.y - m.y, d.x - m.x) - a) < 0 ? a + Math.PI : a, r = (m.r || 5) + 9; return HOU_open(m.x + Math.cos(w) * r, m.y + Math.sin(w) * r) ? w : HOU_open(m.x - Math.cos(w) * r, m.y - Math.sin(w) * r) ? w + Math.PI : Math.atan2(d.y - m.y, d.x - m.x); }
+/** it has monster m by the leg */
+function HOU_grips(d, m) {
+  const heavy = (m.mass || 1) > 1.7 || m.elite === 2, a = foeAct(m, { name: 'dogged', dur: TUNE.houndHold * (heavy ? .4 : m.elite ? .7 : 1), by: d }); d.prey = null; if (!a) { d.at = 'heel'; d.rest = 1; return; }
+  d.at = 'grip'; d.grip = m; d.heavy = heavy; d.gripA = HOU_flank(d, m); d.tugT = .5; m.facing = d.gripA + Math.PI; d.rest = TUNE.houndRest; m.tok = false; foeTold('seized', { m, by: d, how: 'jaws' }); HOU_tells('bite', m.x, m.y); if (d.owner && ED.heroes.includes(d.owner)) HOU_bites(d, m, 1);
+}
+/** a step with its teeth in it: where the leg goes it goes, tugging */
+function HOU_hangs(d, dt) {
+  const m = d.grip; if (!m || !m.alive || !m.act || m.act.name !== 'dogged' || m.act.by !== d) { HOU_lets(d); return; }
+  const tug = Math.sin(d.t * 13) * 1.6, w = (m.r || 5) + 8.5 + tug, c = Math.cos(d.gripA), s = Math.sin(d.gripA), x = m.x + c * w, y = m.y + s * w; d.vx = (x - d.x) / dt * .2; d.vy = (y - d.y) / dt * .2; d.x = lerp(d.x, x, Math.min(1, dt * 22)); d.y = lerp(d.y, y, Math.min(1, dt * 22)); d.facing = E.approachAng(d.facing, d.gripA + Math.PI, dt * 14); m.vx += c * 46 * dt; m.vy += s * 46 * dt;
+  HOU_mood(d, 'grip', m.act.u, { x: m.x + c * (m.r || 5) * .7, y: m.y + s * (m.r || 5) * .7 }); if ((d.tugT -= dt) <= 0) { d.tugT = .55; HOU_tells('tug', d.x, d.y); if (d.owner && ED.heroes.includes(d.owner)) HOU_bites(d, m, .3); }
+}
+/** it lets go, or is made to: a champion, a knight kick it off; else a hop back */
+function HOU_lets(d) {
+  const m = d.grip; d.grip = null; if (m && m.act && m.act.name === 'dogged' && m.act.by === d) endFoeAct(m, 'let go' /* not words */); if (m && m.alive && d.heavy) { HOU_flung(d, d.gripA, 150); return; }
+  d.at = 'back'; d.backT = .3; const a = d.gripA; d.vx = Math.cos(a) * 120; d.vy = Math.sin(a) * 120;
+}
+/** thrown, that way */
+function HOU_flung(d, ang, v = 140) { if (d.grip) { const m = d.grip; d.grip = null; if (m.act && m.act.by === d) endFoeAct(m, 'lost'); } d.prey = null; d.arc = null; d.at = 'flung'; d.vx = Math.cos(ang) * v; d.vy = Math.sin(ang) * v; d.vz = 125; d.z = Math.max(d.z || 0, 1); d.struckT = .12; HOU_tells('yelp', d.x, d.y); }
+/** a blow has met the place it stands on (a foe's: 10-combat.js, AI.strike): hit, or whose it was */
+function HOU_struck(d, hit) {
+  if (ED.net === 'client' || !HOU_hittable(d)) return; const ang = hit && hit.ang !== undefined ? hit.ang : hit && hit.src ? Math.atan2(d.y - hit.src.y, d.x - hit.src.x) : d.facing + Math.PI; d.hp--; d.mercy = 1.1; d.mendT = HOU.mend; d.flash = .08; d.from = E.angDiff(d.facing, ang + Math.PI); HOU_flung(d, ang, clamp((hit && hit.kb || 120) * .8, 90, 190));
+}
+const HOU_hittable = d => d.alive && !(d.mercy > 0) && d.hp > 0 && !['flung', 'down', 'vault', 'falls', 'spring'].includes(d.at) && ED.mode !== 'town';
+/** what a foe's own blow does to a hound that stands where it lands (AI.strike, 30-monsters-core.js; test: does it reach that body) */
+function HOU_swept(test, by) { for (const d of ED.allies) if (d.kind === 'hound' && HOU_hittable(d) && test(d)) HOU_struck(d, { src: by }); }
+
+/* ---------- a friend's: what it does with its days ---------- */
+/** hero h's hound, here, at (o.x, o.y): an ally */
+function HOU_ally(h, o = {}) {
+  const K = HOU_of(h); if (!K) return null; const d = Object.assign(HOU_dog(o.x === undefined ? h.x : o.x, o.y === undefined ? h.y : o.y, o.facing || 0, K), { kind: 'hound' /* not words */, team: 'hero', alive: true, owner: h, hp: o.hp || HOU.hearts, st: {}, res: {}, armor: 0, head: 15, mass: .8, inv: 0, rest: 1.5, mercy: .6, prey: null, grip: null,
+    get targetable() { return HOU_hittable(this); }, onBeforeHit(hit) { HOU_struck(this, hit); return 0; }, update(dt) { return HOU_step(this, dt); }, draw(r) { HOU_draw(this, r); } });
+  if (ED.heroes.length > 1 && heroSeat(h) >= 0) d.rig.o.collar = seatColor(h) || HOU.collar; if (o.rig) d.rig = o.rig; addUse(ED.L, HOU_use(d)); ED.allies.push(d); return d;
+}
+/** each step: whoever has a hound and none with him has it come: in after him out of the air, out of the portal, at his heel */
+BUS.on('step', ({ L: L0, dt }) => {
+  if (ED.net === 'client' || !L0) return; if (!HOU_may()) { for (const a of ED.allies) if (a.kind === 'hound') a.alive = false; return; }
+  for (const h of ED.heroes) {
+    if (!HOU_of(h) || !h.alive || h.dead || HOU_by(h)) { h.HOU_wait = 0; continue; } const a = h.act, falls = !!(a && a.arrives) || (h.z || 0) > 6; if (falls && (h.z || 0) > 1) { h.HOU_wait = -.22; continue; } if ((h.HOU_wait = (h.HOU_wait || 0) + dt) < .02 && falls) continue; if (a && a.pt) { h.HOU_wait = -.25; continue; }
+    const drops = falls || ED.t < 2.5, spot = drops ? HOU_beside(h) : [h.x, h.y], d = HOU_ally(h, { x: spot[0], y: spot[1], facing: drops ? Math.atan2(h.y - spot[1], h.x - spot[0]) : h.facing }); h.HOU_wait = 0; if (!d) continue; if (drops) { d.at = 'falls'; d.z = 120; d.vz = -260; HOU_mood(d, 'vault', .8); d.rig.update(0, { x: d.x, y: d.y, z: d.z, facing: d.facing, leap: .8, air: true }); }   // (out of a portal it steps from behind him)
+  }
+}, 'global');
+/** a place beside hero h, on the side the eye sees, with floor under it */
+function HOU_beside(h) { for (const r of [19, 26, 13]) for (const a of [.6, 1.5, -.3, 2.4, 3.3, 4.2, 5.1]) { const x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r; if (HOU_open(x, y) && ED.L.map.los(h.x, h.y, x, y)) return [x, y]; } return [h.x, h.y]; }
+function HOU_step(d, dt) {
+  const h = d.owner; if (!d.alive || !h || !(PTY.all || ED.heroes).includes(h) || !HOU_of(h)) { d.alive = false; if (d.grip) HOU_lets(d); return false; }
+  d.t += dt; d.struckT = (d.struckT || 0) - dt; d.flash = (d.flash || 0) - dt; if (ED.net !== 'client') { HOU_lives(d, h, dt); if (!d.arc && d.at !== 'grip') { d.x += d.vx * dt; d.y += d.vy * dt; collideUnit(d); } } HOU_pose(d, dt); return true;
+}
+function HOU_lives(d, h, dt) {
+  const L0 = ED.L, town = ED.mode === 'town', far = HOU_far(d, h), v = Math.hypot(h.vx, h.vy); d.mercy = (d.mercy || 0) - dt; d.rest -= dt; if (d.hp < HOU.hearts && d.at !== 'down' && (d.mendT = (d.mendT || HOU.mend) - dt) <= 0) { d.hp++; d.mendT = HOU.mend; }
+  if (d.at === 'falls') { d.z += d.vz * dt; HOU_mood(d, 'vault', .8); if (d.z <= 0) { d.z = 0; d.vz = 0; HOU_tells('land', d.x, d.y); d.at = 'shakes'; d.at2 = 0; } return; }
+  if (d.at === 'flung') { d.vz -= 520 * dt; d.z = Math.max(0, d.z + d.vz * dt); HOU_mood(d, 'flung'); if (d.z <= 0 && d.vz < 0) { d.vz = 0; HOU_tells('land', d.x, d.y); d.at = d.hp > 0 ? 'shakes' : 'down'; d.at2 = 0; d.downT = 0; } return; }
+  if (d.at === 'vault') { if (HOU_arcs(d, dt, 'vault')) d.at = 'heel'; return; }
+  if (d.at === 'spring') { if (HOU_arcs(d, dt, 'spring')) { const m = d.prey; if (m && m.alive && HOU_far(m, d) < (m.r || 5) + 17 && !(m.act && m.act.rank >= 3)) HOU_grips(d, m); else { d.at = 'heel'; d.prey = null; d.rest = 1.2; HOU_tells('woof', d.x, d.y); } } return; }
+  if (d.at === 'grip') { HOU_hangs(d, dt); return; }
+  if (d.at === 'back') { d.vx *= Math.exp(-6 * dt); d.vy *= Math.exp(-6 * dt); HOU_mood(d, 'heel'); if ((d.backT -= dt) <= 0) d.at = 'heel'; return; }
+  if (d.at === 'shakes') { HOU_stands(d, dt); d.at2 += dt; HOU_mood(d, 'shake', d.at2 / .8); if (d.at2 >= .8) d.at = 'heel'; return; }
+  if (d.at === 'down') {   // it lies there, and whimpers; his hand on it (its use), or its own strength in a while, and it is up
+    HOU_stands(d, dt); d.downT += dt; HOU_mood(d, 'down', Math.min(1, d.downT / TUNE.houndDown), h); if ((d.barkT -= dt) <= 0) { d.barkT = 1.5; HOU_tells('whine', d.x, d.y); } if (d.downT > TUNE.houndDown || far > 230) HOU_rises(d); return;
+  }
+  if (d.at === 'under') {   // it turns and pushes in under his hand
+    const [x, y, f] = d.under; d.at2 += dt; const k = Math.min(1, dt * 11); d.vx = (x - d.x) * 9; d.vy = (y - d.y) * 9; d.facing = E.lerpAng(d.facing, f, k); HOU_mood(d, 'heel', 0, h); if (d.at2 > .38) { d.x = x; d.y = y; d.facing = f; d.vx = d.vy = 0; d.at = 'heel'; } return;
+  }
+  if (HOU_stroked(d)) { HOU_stands(d, dt); HOU_mood(d, 'heel', 0, null); d.stillT = 0; return; }
+  if (d.at === 'calls' || d.at === 'plays') { HOU_stands(d, dt); d.at2 += dt; const T = d.at === 'calls' ? .42 : 1.4; HOU_mood(d, d.at === 'calls' ? 'bark' : 'bow', d.at2 / T, h); if (d.at2 >= T) d.at = 'heel'; return; }   // (a bark of joy; come and play)
+  if (far > HOU.lost || d.lostT > 1.6) { if ((d.farT = (d.farT || 0) + dt) > .5) { HOU_catches(d, h); return; } } else d.farT = 0;
+  if (h.dead) { d.prey = null; if (far > 17) { HOU_go(d, dt, h.x, h.y, HOU.trot, 15); HOU_mood(d, 'heel'); } else { HOU_stands(d, dt); HOU_faces(d, h, dt); const T = (d.mourn = (d.mourn || 0) + dt); if (T < 2.6) { if (T - dt <= .1 && T > .1) HOU_tells('howl', d.x, d.y); HOU_mood(d, 'howl', T / 2.6); } else HOU_mood(d, 'lie', 0, h); } return; } d.mourn = 0;   // (he has fallen: it stands by him, and howls)
+  if (town) { if (HOU_home(d, h, dt, far, v)) return; } else {
+    // a fight: whoever is about to hurt him
+    if ((d.thinkT = (d.thinkT || 0) - dt) <= 0) { d.thinkT = .2; d.war = inFight(h) || ED.foes.some(m => m.alive && m.ai && m.ai.aware && !(m.spawnT > 0) && HOU_far(m, h) < HOU.near); if (!d.prey && d.rest <= 0 && d.war) d.prey = HOU_picks(d, h); if (!d.war && !d.scent && far < 90) { d.scent = HOU_smells(d, h); d.scentT = 0; } if (d.war && d.scent) d.scent = null; }
+    if (d.prey) {
+      const m = d.prey, l = HOU_far(m, d); if (!m.alive || m.untargetable || (m.act && m.act.rank >= 3) || HOU_far(m, h) > HOU.near + 50 || !(d.chaseT = (d.chaseT || 0) + dt, d.chaseT < 2.6)) { d.prey = null; d.chaseT = 0; d.rest = .5; } else {
+        if (l < HOU.spring + (m.r || 5) && HOU_clear(d.x, d.y, m.x, m.y)) { const a = HOU_flank(d, m), w = (m.r || 5) + 8; d.at = 'spring'; d.chaseT = 0; d.arc = { x0: d.x, y0: d.y, x: m.x + (m.vx || 0) * .16 + Math.cos(a) * w, y: m.y + (m.vy || 0) * .16 + Math.sin(a) * w, t: 0, T: .2, up: 7 }; d.facing = Math.atan2(d.arc.y - d.y, d.arc.x - d.x); HOU_tells('spring', d.x, d.y); return; }
+        HOU_go(d, dt, m.x, m.y, HOU.run, 4); HOU_mood(d, 'heel', 0, m); return;
+      }
+    }
+    if (d.war) { HOU_stands_by(d, h, dt, far, v); return; }
+    if (d.scent) { HOU_shows(d, h, dt, far); return; }
+  }
+  HOU_heels(d, h, dt, far, v);
+}
+/** up again, whole */
+function HOU_rises(d) { d.hp = HOU.hearts; d.at = 'shakes'; d.at2 = 0; d.mercy = 1.2; HOU_tells('up', d.x, d.y); }
+/** its place at his heel: behind him and to one side as he goes, beside him as he stands. [x, y] */
+function HOU_slot(d, h, v) {
+  const a = v > 20 ? Math.atan2(h.vy, h.vx) : d.wayA === undefined ? h.facing : d.wayA; if (v > 20) d.wayA = d.wayA === undefined ? a : E.approachAng(d.wayA, a, .12); const w = d.wayA === undefined ? a : d.wayA;
+  for (const s of [d.side, -d.side, 0]) { const q = v > 20 ? w + Math.PI + s * .8 : h.facing + (s ? s * 1.75 : Math.PI), x = h.x + Math.cos(q) * HOU.heel, y = h.y + Math.sin(q) * HOU.heel; if (HOU_open(x, y) && ED.L.map.los(h.x, h.y, x, y)) { if (s && s !== d.side) d.side = s; return [x, y]; } } return [h.x, h.y];
+}
+/** nothing calls: it goes where he goes, sits when he stands and lies down when he stays */
+function HOU_heels(d, h, dt, far, v) {
+  if (v > 20 || far > 46) { d.stillT = 0; const [x, y] = HOU_slot(d, h, v); HOU_go(d, dt, x, y, far > 40 || v > 60 ? HOU.run : HOU.trot, 5); HOU_mood(d, 'heel'); return; }
+  const n = d.stillT = d.stillT + dt, front = Math.abs(E.angDiff(h.aim, Math.atan2(d.y - h.y, d.x - h.x))) < .55 && far < 30; if (far > 32 || far < 10 || (front && n < .8)) { const [x, y] = HOU_slot(d, h, 0); if (!HOU_go(d, dt, x, y, HOU.trot, 5)) { HOU_mood(d, 'heel'); return; } }
+  HOU_stands(d, dt); const fire = (ED.L.TRS ? ED.L.TRS.fires : []).some(f => f.st && HOU_far(f, d) < 46), rests = !!h.act && (h.act.name === 'TRS_rest' || h.act.name === 'sit'), odd = (n + d.ph * 9) % 11;
+  if (n < 1) { HOU_mood(d, 'heel', 0, h); HOU_faces(d, h, dt, 4); } else if (n < 6 && !rests) { d.glad = 1; if (odd > 4 && odd < 5.6) HOU_mood(d, 'scratch'); else HOU_mood(d, 'sit', 0, h); } else HOU_mood(d, (fire && n > 5) || n > 26 ? 'sleep' : 'lie', 0, n % 7 < 3 ? h : null);
+}
+/** the fight is on, and it has had its bite: it stands by him, turned to the nearest of them, and lets them hear it */
+function HOU_stands_by(d, h, dt, far, v) {
+  let m = null, bd = 190; for (const q of ED.foes) if (q.alive && q.ai && q.ai.aware && !(q.spawnT > 0) && !q.untargetable) { const l = HOU_far(q, d); if (l < bd) { bd = l; m = q; } } const [x, y] = HOU_slot(d, h, v), there = HOU_go(d, dt, x, y, HOU.run, 7);
+  if (!there || !m) { HOU_mood(d, 'heel', 0, m); return; } HOU_faces(d, m, dt); d.fierce = true; if (d.callT > 0) { d.callT -= dt; HOU_mood(d, 'bark', 1 - d.callT / .38, m); } else HOU_mood(d, 'growl', 0, m); if ((d.barkT -= dt) <= 0) { d.barkT = 1.6 + Math.random() * 1.6; d.callT = .38; HOU_tells('bark', d.x, d.y, 1); }
+}
+/** it has the wind of something (d.scent): a little ahead of him it stops and points at it, and looks round for him; or it growls, and goes no nearer */
+function HOU_shows(d, h, dt, far) {
+  const q = d.scent, l = Math.hypot(q.x - h.x, q.y - h.y), own = Math.hypot(q.x - d.x, q.y - d.y), growl = q.how === 'growl', T = d.scentT += dt, gone = !HOU_still(d, h, q); if (T <= dt * 1.5) { d.near0 = l; d.woofed = 0; }
+  if (gone || T > (growl ? 7 : 9) || l > d.near0 + 60 || (!growl && l < 34)) { HOU_knows(d, q); d.scent = null; if (gone && !growl && T > 1 && far < 60) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return; }
+  const stop = growl ? (q.far ? 0 : 40) : 30, ahead = growl ? 34 : 62; if (own > stop && far < ahead && T < 3.5 && !d.stood) { const x = d.x, y = d.y; HOU_go(d, dt, q.x, q.y, growl ? HOU.trot : 130, stop); if (Math.hypot(d.vx, d.vy) > 8 || (x === d.x && y === d.y && T < .2)) { HOU_mood(d, growl ? 'growl' : 'heel', 0, q); if (HOU_far(d, h) >= ahead - 4) d.stood = true; return; } }
+  d.stood = true; HOU_stands(d, dt); HOU_faces(d, q, dt, 6); const back = !growl && T % 2.6 > 1.7; HOU_mood(d, growl ? 'growl' : 'point', 0, back ? h : q); if ((d.woofed -= dt) <= 0) { d.woofed = growl ? 1.9 : 2.6; HOU_tells(growl ? 'growl' : 'woof', d.x, d.y); if (T > 9e9) d.stood = false; }
+}
+/** is what it points at still there to be pointed at */
+function HOU_still(d, h, q) { for (const id in REG.scents) for (const p of REG.scents[id].find(ED.L, d, h)) if (p.key === q.key) { q.x = p.x; q.y = p.y; return true; } return q.key && q.key.st === 0 && Math.hypot(q.x - h.x, q.y - h.y) > 40 && !(q.how === 'growl'); }
+/** in town: a while at his heel, then the fire bowl by the tavern, where it sleeps till he goes to leave. True: it has seen to this step */
+const HOU_HEARTH = [212, 210];
+function HOU_home(d, h, dt, far, v) {
+  const L0 = ED.L; if (!L0.emberhold) return false; const [x, y] = HOU_HEARTH, W = L0.waystone, G = L0.portal, off = [W, G].some(q => q && Math.hypot(q.x - h.x, q.y - h.y) < 64) && d.t > 9; d.homeT = (d.homeT || 0) + dt; if (off) { d.homeT = Math.min(d.homeT, 2); return false; } if (d.homeT < 4.5) return false;
+  if (Math.hypot(x - d.x, y - d.y) > 7) { HOU_go(d, dt, x, y, HOU.trot, 5); HOU_mood(d, 'heel'); d.stillT = 0; return true; } HOU_stands(d, dt); d.facing = E.approachAng(d.facing, -2.3, dt * 3); d.stillT += dt; HOU_mood(d, far < 30 ? 'lie' : d.stillT < 3 ? 'sit' : d.stillT < 6 ? 'lie' : 'sleep', 0, far < 60 ? h : null); return true;
+}
+/** its use: his hand on it. Down, it is up; else, while he stands and nothing is on him, a stroke */
+function HOU_use(d) {
+  const down = () => d.mood === 'down', free = h => !['spring', 'vault', 'flung', 'grip', 'shake', 'come'].includes(d.mood) && Math.hypot(h.vx, h.vy) < 14 && Math.hypot(d.vx, d.vy) < 24;
+  return { of: d, r: 13, rank: -5, fight: true, many: true, can: h => (down() ? true : !inFight(h) && !h.act && free(h) && (ED.mode !== 'town' || ANI_nearest(h, d))), text: () => TX(down() ? 'hound.use.up' : 'hound.use.stroke', { name: HOU_name(d.K) }), verb: () => TX(down() ? 'hound.verb.up' : 'hound.verb.stroke'),
+    press: h => { if (down()) { HOU_helps(h, d); return true; } return HOU_pets(h, d, 2); }, bot: (h, u) => down() && !inFight(h) };
+}
+/** hero h goes down to it and it is up: a touch, .45 s */
+function HOU_helps(h, d) {
+  const A0 = new E.Action('coax', { body: h, speed: 2.6 }); let did = false;
+  return startAction(h, { name: 'HOU_helps' /* not words */, atUse: d.use, cancel: true, frail: true, moveK: 0, face: angTo(h, d), rig: A0.rigState(), update(dt) { this.t += dt; if (!did && this.t > .22) { did = true; asWorld(() => { if (ED.net !== 'client' && d.at === 'down') HOU_rises(d); HOU_tells('hearts', d.x, d.y, 2); }, d.use); } if (this.t > .26) A0.finish(); const on = A0.update(dt); this.rig = A0.rigState(); this.free = did; return on; } });
+}
+/** hero h strokes it: its body leans into his hand, so many strokes; the stick ends it */
+function HOU_pets(h, d, n = 2) {
+  const A0 = new E.Action('pet', { body: h, other: d, rig: d.rig, from: game.view, time: 1.15 * n - .2, map: ED.L.map, speed: 1.15 }); if (A0.far || A0.done) return false; let told = 0; const u = d.use;
+  return startAction(h, { name: 'HOU_pets' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, quiet: true, rig: A0.rigState(),
+    update(dt) { this.t += dt; const on = A0.update(dt), go = MOV_stick(h); this.rig = A0.rigState(); if (A0.beat === 'stroke' && told < 1) { told = 1; asWorld(() => { HOU_tells('hearts', d.x, d.y, 3); HOU_tells('whine', d.x, d.y); }, u); } if (A0.beat !== 'step' && Math.hypot(go[0], go[1]) > .3) { this.free = true; this.moveCancel = true; return false; } if (A0.beat === 'up') this.free = true; return on; } });
+}
+
+/* ---------- the stray ---------- */
+/** a stray at (x, y), over a grave at (gx, gy): a thing of the level. st: 0 at bay, 1 free: it waits for a hand, 2 it comes to one, 3 won */
+function HOU_stray(x, y, facing, K, gx, gy) {
+  return Object.assign(HOU_dog(x, y, facing, K), { kind: 'HOU_stray' /* not words */, solid: false, hittable: false, mapColor: '#ffd9a0', st: 0, gx, gy, home: [x, y], by: null, foes: [], update(dt) { HOU_strays(this, dt); }, draw(r) { HOU_draw(this, r); } });
+}
+/** three of the dead have it at bay: they go round it and jab, until he is there, or they are struck. One's step is a.u: over 0 it strikes at it */
+def('foeActs', 'baits', { rank: 1, noMind: true, wear: { rig: (m, u) => (u > 0 ? { attack: u < .62 ? E.move('claw', u / .62, 'wind') : u < .74 ? E.move('claw', (u - .62) / .12, 'active') : E.move('claw', (u - .74) / .26, 'recover'), expr: 'angry' } : { expr: 'angry' }) },
+  update(dt, m, a) {
+    const t = a.dog; if (!t || t.dead || t.st) return false; const h = nearestHero(m.x, m.y); if (h && HOU_far(h, m) < 92 && ED.L.map.los(h.x, h.y, m.x, m.y)) { t.roused = true; return false; } if (t.roused) return false; if (!h || HOU_far(h, t) > 420) { m.vx = m.vy = 0; return true; }
+    a.w += a.way * .55 * dt; a.next -= dt; let R0 = 27; if (a.u > 0) { a.u = Math.min(1, a.u + dt / .95); R0 = a.u < .62 ? 24 : a.u < .8 ? 18 : 31; if (a.u >= 1) { a.u = 0; a.next = 1.2 + Math.random() * 2; a.way = -a.way; } } else if (a.next <= 0 && !(t.jabT > 0)) { a.u = .001; t.jabT = .7; t.jab = m; }
+    const x = t.x + Math.cos(a.w) * R0, y = t.y + Math.sin(a.w) * R0, dx = x - m.x, dy = y - m.y, l = Math.hypot(dx, dy) || 1, v = Math.min(44, l * 5); m.vx = dx / l * v; m.vy = dy / l * v; m.facing = E.approachAng(m.facing, Math.atan2(t.y - m.y, t.x - m.x), dt * 8); return true;
+  },
+  struck(hit, m, a) { if (a.dog) a.dog.roused = true; }, end(why, m, a) { m.vx = m.vy = 0; m.cool = .5; } });
+/** a step of a stray, on every copy; its mind the host's */
+function HOU_strays(t, dt) {
+  if (t.st === 3) return; t.t += dt; t.jabT = (t.jabT || 0) - dt; if (ED.net !== 'client') { HOU_strayed(t, dt); if (!t.arc) { t.x += t.vx * dt; t.y += t.vy * dt; collideUnit(t); } } HOU_pose(t, dt);
+}
+function HOU_strayed(t, dt) {
+  const h = nearestHero(t.x, t.y), far = h ? HOU_far(h, t) : 999, live = t.foes = t.foes.filter(m => m.alive && ED.foes.includes(m)); if (t.at === 'vault') { if (HOU_arcs(t, dt, 'vault')) t.at = 'heel'; return; }
+  if (t.at === 'grip') { HOU_hangs(t, dt); if (t.at === 'back') { t.at = 'heel'; t.vx *= .5; t.vy *= .5; } return; } if (t.at === 'flung') { t.vz -= 520 * dt; t.z = Math.max(0, t.z + t.vz * dt); HOU_mood(t, 'flung'); if (t.z <= 0 && t.vz < 0) { t.vz = 0; t.at = 'heel'; HOU_tells('land', t.x, t.y); } return; }
+  if (t.st === 2) { HOU_comes(t, dt); return; }
+  if (!t.st) {   // at bay
+    if (!live.length || (t.roused && !live.some(m => HOU_far(m, t) < 150))) { t.st = 1; t.at = 'heel'; t.freeT = 0; return; } t.rest = (t.rest || 0) - dt; const m = live.reduce((a, b) => (HOU_far(a, t) < HOU_far(b, t) ? a : b)), l = HOU_far(m, t);
+    if (t.roused) {   // he is here: it has the nearest by the leg, and holds on
+      if (t.rest <= 0 && HOU_holds(m) && !(m.act && m.act.rank >= 3)) { if (l > (m.r || 5) + 13) HOU_go(t, dt, m.x, m.y, HOU.run, 6); else { HOU_grips(t, m); t.rest = 4; return; } HOU_mood(t, 'heel', 0, m); return; }
+      HOU_go(t, dt, t.home[0], t.home[1], HOU.trot, 14);
+    } else HOU_stands(t, dt);
+    const q = t.jab && t.jab.alive && t.jabT > 0 ? t.jab : m; HOU_faces(t, q, dt, 11); t.fierce = true; if (far > 430) { HOU_mood(t, 'growl', 0, q); return; }
+    if (t.jabT > 0 && t.jabT < .42) HOU_mood(t, 'snap', 1 - t.jabT / .42, q); else if (t.callT > 0) { t.callT -= dt; HOU_mood(t, 'bark', 1 - t.callT / .38, q); } else HOU_mood(t, 'growl', 0, q); if ((t.barkT -= dt) <= 0) { t.barkT = .75 + Math.random() * 1.1; t.callT = .38; HOU_tells('bark', t.x, t.y, 2); } return;
+  }
+  // free: it shakes itself, and looks at him. He goes, and it goes after him a little way off; he stands, and it sits down and asks
+  const n = t.freeT += dt; if (n < .9) { HOU_stands(t, dt); HOU_mood(t, 'shake', n / .9); return; } if (!h || h.dead) { HOU_stands(t, dt); HOU_mood(t, 'sit'); return; } t.glad = 1; t.fierce = false;
+  if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; } if (inFight(h) && far < 120) { HOU_stands(t, dt); HOU_faces(t, h, dt); HOU_mood(t, 'growl', 0, nearestEnemy('hero', t.x, t.y, 160) || h); return; }
+  if (far > (t.sat ? 60 : 42)) { t.sat = false; HOU_go(t, dt, h.x, h.y, far > 90 ? HOU.run : HOU.trot, 40); HOU_mood(t, 'heel', 0, h); return; } t.sat = true; HOU_stands(t, dt); HOU_faces(t, h, dt, 5); const w = n % 5.4; HOU_mood(t, w > 4.2 && w < 5.3 ? 'point' : 'sit', 0, h); if ((t.barkT -= dt) <= 0) { t.barkT = 2.6 + Math.random() * 1.8; HOU_tells(far < 90 ? 'whine' : 'woof', t.x, t.y); }
+}
+/** it comes to the hand that is held out to it (t.by's): the last of the way slower and lower, and sniffs */
+function HOU_comes(t, dt) {
+  const h = t.by; if (!h || !h.alive || h.dead || !h.act || h.act.name !== 'HOU_coax') { t.st = 1; t.by = null; t.sniffT = 0; return; } const a = h.facing, x = h.x + Math.cos(a) * 19, y = h.y + Math.sin(a) * 19, l = Math.hypot(x - t.x, y - t.y);
+  if (l > 3 && !(t.sniffT > 0)) { HOU_go(t, dt, x, y, l > 26 ? 120 : 52, 2.5); HOU_mood(t, l > 20 ? 'heel' : 'come', 0, h); return; } HOU_stands(t, dt); HOU_faces(t, h, dt, 10); t.sniffT = (t.sniffT || 0) + dt; HOU_mood(t, 'sniff', 0, null);
+}
+/** the stray is hero h's from now on */
+function HOU_won(t, h) {
+  if (t.st === 3) return; t.st = 3; t.dead = true; if (t.use) t.use.dead = true; if (ED.net === 'client') return; h.hound = { n: t.K.n, c: t.K.c }; const d = HOU_ally(h, { x: t.x, y: t.y, facing: t.facing, rig: t.rig }); HOU_tells('mine', t.x, t.y); BUS.emit('hound', { h, d });
+  if (!HUB.active) saveGame();
+}
+BUS.on('hound', ({ h }) => { const K = HOU_of(h); if (K && (!ED.net || h === netOwn())) notify(CAPS(TXS(['hound.collar', { name: HOU_name(K) }], ['hound.yours', { name: HOU_name(K) }])), '#ffd9a0', 5); }, 'global');
+/** where hound d has to stand, and which way, for hero h to stroke it from where he kneels: across before him, its head to the side it is on already. [x, y, facing] */
+function HOU_under(h, d) {
+  const best = [1, -1].map(side => { const f = h.facing + side * Math.PI / 2, B = d.rig, was = [B.x, B.y, B.facing]; B.x = B.y = 0; B.facing = f; const S = B.petSpot(h, side); [B.x, B.y, B.facing] = was; return [h.x - S.x, h.y - S.y, f]; }); return Math.hypot(best[0][0] - d.x, best[0][1] - d.y) <= Math.hypot(best[1][0] - d.x, best[1][1] - d.y) ? best[0] : best[1];
+}
+/** hero h goes down on his heels and holds out his hand to stray t (its use's press): it comes, sniffs, and is stroked: from then on it is his */
+function HOU_coax(h, t, u) {
+  MOV.applied = true; const A0 = new E.Action('coax', { body: h, speed: 1.5 }); let won = false, lain = 0, P0 = null, d = null; sfxAt('hnd_kneel', h, { vol: .5 });
+  return startAction(h, { name: 'HOU_coax' /* not words */, atUse: u, cancel: true, frail: false, moveK: 0, quiet: true, face: angTo(h, t), rig: A0.rigState(),
+    update(dt) {
+      this.t += dt; h.vx = h.vy = 0; const go = MOV_stick(h), called = Math.hypot(go[0], go[1]) > .3; if (!won) h.facing = E.approachAng(h.facing, angTo(h, t), dt * 6);
+      if (!won && ED.net !== 'client' && t.st === 1) { t.st = 2; t.by = h; t.sniffT = 0; } if (!won && called && this.t > .25) return false; if (this.t > 5) return false;
+      if (!won && t.sniffT > .38 && ED.net !== 'client') { won = true; asWorld(() => HOU_won(t, h), u); } if (ED.net === 'client' && !won && t.dead) won = true;
+      if (won) { d = d || HOU_by(h); if (called && this.t > .3) return false; this.free = true; if (d && !P0) { if (!lain && ED.net !== 'client') { d.at = 'under'; d.under = HOU_under(h, d); d.at2 = 0; } lain += dt; if (lain < .4) { A0.update(dt); this.rig = A0.rigState(); return true; } P0 = new E.Action('pet', { body: h, other: d, rig: d.rig, map: ED.L.map, time: 1.1, speed: 1.2 }); if (P0.far) { P0 = null; return false; } HOU_tells('hearts', d.x, d.y, 4); }
+        if (P0) { const on = P0.update(dt); this.rig = P0.rigState(); if (!on && d.alive) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return on; } if (!d) return true; return false; }
+      A0.update(dt); this.rig = A0.rigState(); return true;
+    } });
+}
+const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: 2, can: h => t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
+/** where the stray is met: open floor a little off the way, seen from it, in the first half of the depth, not under its title. [x, y], or null */
+function HOU_place(L0, R, W) {
+  const m = L0.map; let best = null, bs = 0; for (let k = 0; k < 420; k++) {
+    const cx = R.int(3, L0.w - 4), cy = R.int(3, L0.h - 4), x = (cx + .5) * T16, y = (cy + .5) * T16; if (!m.walkable(cx, cy)) continue; const off = W.off(x, y), al = W.along(x, y), from = Math.hypot(x - L0.start.x, y - L0.start.y); if (off < 0 || from < 130 || TRS_free(L0, x, y, 9) !== true || TRS_titled(L0, x, y)) continue;
+    let room = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (m.walkable(cx + i, cy + j) && !BOT_BAD_FLOOR[m.floorTags[(cy + j) * L0.w + cx + i]]) room++; if (room < 20) continue;
+    const others = Math.min(200, ...ED.foes.map(q => Math.hypot(q.x - x, q.y - y))), s = (al < .08 ? .3 : al < .5 ? 1.2 - Math.abs(al - .28) : .35) * (off < 14 ? 1 : off < 30 ? .6 : .2) * (W.lane(x, y) ? .5 : 1) * clamp(others / 90, .15, 1) * TRS_shows(L0, x, y, W.seen) * R.range(.85, 1.15); if (s > bs) { bs = s; best = [x, y]; }
+  } return best;
+}
+/** the stray, its master's grave and the three that have it at bay, at (x, y) */
+function HOU_scene(L0, R, x, y) {
+  const K = { n: R.int(1, HOU.names), c: R.int(0, HOU.coats.length - 1) }, t = addThing(L0, HOU_stray(x + 4, y + 11, R() * TAU, K, x, y)), S = L0.HOU = { stray: t }; addUse(L0, HOU_strayUse(t));
+  addThing(L0, { kind: 'HOU_grave' /* not words */, x, y, r: 6, top: 13, solid: false, hittable: false, keep: true, K, draw(r) { HOU_grave(this, r); }, looks: { facing: .5 + Math.PI / 2, scale: .62, mats: { a: '#4a4038 noise' /* not words */ } } });
+  const kinds = ['husk', 'skeleton'].filter(id => REG.archetypes[id]), pack = ++spawnPack.n; for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + R.range(-.2, .2), px0 = t.x + Math.cos(a) * 27, py0 = t.y + Math.sin(a) * 27, ok = L0.map.walkable(Math.floor(px0 / T16), Math.floor(py0 / T16)), m = spawnMonster(R.pick(kinds), ok ? px0 : t.x, ok ? py0 : t.y, { instant: true, rng: R }); if (!m) continue; m.pack = pack; m.homeX = m.x; m.homeY = m.y; m.facing = a + Math.PI; t.foes.push(m); foeAct(m, { name: 'baits', dog: t, w: a, way: i & 1 ? 1 : -1, next: .4 + i * .9 }); }
+  return S;
+}
+/** its master's: a heap of stones, his sword in it with his helm on the hilt, a rag of his cloak */
+function HOU_grave(t, r) {
+  if (!r.visible(t.x, t.y, 0, 40, 40, 30)) return; r.decal(() => { r.groundDisc(t.x, t.y, 11, '#1c141c', .35); }); r.shape('emberdeep:grave', t.x, t.y, 0, t.looks);
+  r.queue(t.x, t.y - 5, 0, g => { const s = r.view.scale || 1.5, [x, y] = r.w(t.x, t.y - 5, 2), up = z => { const [a, b] = r.w(t.x, t.y - 5, z); return [a, b]; }, [hx, hy] = up(15), [cx, cy] = up(11.5), w = Math.max(1, Math.round(1.4 * s)); px.line(g, x, y, hx, hy, '#2a2830', w + 2); px.line(g, x, y, hx, hy, '#aab2c0', w); px.line(g, cx - 3.4 * s, cy, cx + 3.4 * s, cy, '#2a2830', w + 2); px.line(g, cx - 3.2 * s, cy, cx + 3.2 * s, cy, '#b08a4a', w); px.disc(g, hx, hy - .6 * s, 3.3 * s, '#1c1a22'); px.disc(g, hx, hy - .6 * s, 2.7 * s, '#7c8698'); px.disc(g, hx - .7 * s, hy - 1.3 * s, 1.5 * s, '#a8b2c4'); px.rect(g, hx - 1.9 * s, hy - .1 * s, 3.8 * s, Math.max(1, .8 * s), '#1a1620');
+    const sw = Math.sin(game.time * 1.6) * .8 * s; px.poly(g, [[cx + 1.2 * s, cy + .6 * s], [cx + 4.4 * s, cy + 1.4 * s], [cx + 4.9 * s + sw, cy + 8 * s], [cx + 2.2 * s + sw * .6, cy + 7 * s]], '#7a2430'); px.poly(g, [[cx + 1.2 * s, cy + .6 * s], [cx + 2.8 * s, cy + 1 * s], [cx + 3.2 * s + sw * .7, cy + 7.4 * s], [cx + 2.2 * s + sw * .6, cy + 7 * s]], '#a03644'); });
+}
+def('placers', 'hound', { dressed: true, place(L0, R) {
+  const depth = L0.depth || 1; if (!L0.exit || depth < 2 || (L0.rec && L0.rec.boss) || (!ED.net && ED.heroes.some(HOU_of)) || (depth > 3 && !R.chance(TUNE.houndOdds))) return; const at = HOU_place(L0, R, TRS_way(L0)); if (at) HOU_scene(L0, R, at[0], at[1]);
+}, start(L0) { const t = L0.HOU && L0.HOU.stray; if (t && t.st < 3 && ED.net !== 'client' && ED.heroes.some(HOU_of)) { t.st = 3; t.dead = true; if (t.use) t.use.dead = true; } } });
+
+/* ---------- Codex and Dan, who have no knees and no palms ----------
+ * The Wanderer's body is the engine's (E.GESTURES.coax, E.ACTIONS.pet: section 32), and its words come from its action (act, actN: which of its beats, and how far through it). Codex sinks to the floor, opens like an offered
+ * palm and strokes with its free hand; Dan lies down before it as one dog does before another, and rubs its jaw along its back */
+/** how far down he is, 0 to 1, by the beat of the action he is in (first: which of them takes him down) */
+const HOU_low = (s, first) => { const b = (s.actN || 0) % 1e6, i = Math.floor(b) - first, u = b - Math.floor(b); return i < 0 ? 0 : i === 0 ? E.ease.inOut(u) : i === 1 ? 1 : 1 - E.ease.inOut(u); };
+def('moves', 'coax', { when: s => s.act === 'coax' && HOU_low(s, 0), state: { act: 'coax', actN: 1.5 }, secs: .5, much: x => x, rate: [14, 10], rank: 2, instead: ['hold'], like: { pose: 'crouch' },
+  codex: (x, t, s, rig) => { const n = Math.sin(rig.t * 2.6); return { z: 10.5 + .4 * n, tilt: [.5, 0], shut: -.25, wide: .4, L: [15, 2, 7 + .4 * n], R: [-4, 9, 13], palm: [.5, 0, .9], gripL: 0, gripR: 1, quill: [-.7, .5, .5], nod: .5, mask: [2.5, 0, -2.5], cock: .12 * n, halo: [.5, .3, 0], leaves: [2, .6, 0] }; },
+  dan: (x, t, s, rig) => ({ z: 5.8, at: [-4, 0], tilt: [1.2, 0], L: [10, 5, 2.6, 2, 112], R: [9, 4, 2.8, 2, 120], feet: [2, 7, 0], nod: -.22, look: .3 * Math.sin(rig.t * 2.2), jaw: .22, heave: .3, tail: [4, 5 * Math.sin(rig.t * 13), 1] }) });
+def('moves', 'pet', { when: s => s.act === 'pet' && HOU_low(s, 1), state: { act: 'pet', actN: 2.4, toolF: 11, toolR: 1, toolZ: 13 }, secs: .5, much: x => x, rate: [16, 10], rank: 2, instead: ['hold'], like: { pose: 'crouch' },
+  codex: (x, t, s) => { const f = s.toolF || 11, r = s.toolR || 0, z = s.toolZ || 13; return { z: 12, at: [-1, 0], tilt: [.42, 0], shut: 0, wide: .25, L: [f, -r, z], R: [-4, 9, 14], palm: [.4, 0, -1], gripL: 0, gripR: 1, quill: [-.7, .5, .5], nod: .55, look: clamp(r / 9, -.6, .6), mask: [2, 0, -2], halo: [.5, .3, 0], leaves: [1.5, .5, 0] }; },
+  dan: (x, t, s, rig) => { const f = s.toolF || 11, r = s.toolR || 0; return { z: 8.4, at: [f * .3 - 5, clamp(r * .5, -3, 3)], tilt: [1.02, 0], L: [2, 9, 6, -30, 60], R: [2, 9, 6, -30, 60], feet: [1, 6.5, 0], nod: .1, look: clamp(r / 7, -.9, .9), jaw: .08, tail: [3, 4.5 * Math.sin(rig.t * 13), 1] }; } });
+
+/* ---------- for another player's screen ---------- */
+netFile({ makers: { HOU_tells: [() => HOU_tells, f => { HOU_tells = f; }] },
+  allies: { hound: { born: a => ({ x: netR1(a.x), y: netR1(a.y), f: netR2(a.facing), n: a.K.n, c: a.K.c }), make(d, h) { h.hound = { n: netNum(d.n, 1), c: netNum(d.c) }; const a = HOU_ally(h, { x: netNum(d.x), y: netNum(d.y), facing: netNum(d.f) }); BUS.emit('hound', { h, d: a }); return a; },
+    read: a => [netR1(a.z || 0), HOU_IS.indexOf(a.mood), netR2(a.u), a.lx === undefined ? null : netR1(a.lx), a.ly === undefined ? null : netR1(a.ly)], put(a, v) { a.z = netNum(v[0]); HOU_mood(a, HOU_IS[v[1] | 0] || 'heel', netNum(v[2]), typeof v[3] === 'number' ? { x: v[3], y: netNum(v[4]) } : null); } } },
+  things: { HOU_grave: { still: true }, HOU_stray: { lerp: true, read: t => [netR1(t.x), netR1(t.y), netR1(t.z || 0), netR2(t.facing), t.st, HOU_IS.indexOf(t.mood), netR2(t.u), t.lx === undefined ? null : netR1(t.lx), t.ly === undefined ? null : netR1(t.ly)],
+    put(t, r, dt, rate) { t.x = r[0]; t.y = r[1]; t.vx = rate(0); t.vy = rate(1); t.z = netNum(r[2]); t.facing = E.lerpAng(t.facing, netNum(r[3]), .35); if (r[4] === 1 && t.st !== 1) t.freeT = 9; t.st = r[4] | 0; HOU_mood(t, HOU_IS[r[5] | 0] || 'heel', netNum(r[6]), typeof r[7] === 'number' ? { x: r[7], y: netNum(r[8]) } : null); }, step(t, dt) { t.t += dt; HOU_pose(t, dt); }, gone(t) { t.st = 3; t.dead = true; } } } });
+/** what a show's autopilot does with it: a stray that waits is called */
+def('shows', 'hound', { step(h, I, B) { const t = ED.L && ED.L.HOU && ED.L.HOU.stray; if (!t || t.st !== 1 || HOU_of(h) || inFight(h)) return false; if (HOU_far(h, t) > HOU.call - 6) return false; if (useOf(h) === t.use && !h.act) { I.press('interact'); return true; } return false; } });
+window.__edHound = { HOU, IS: HOU_IS, of: HOU_of, by: HOU_by, ally: HOU_ally, scene: HOU_scene, stray: HOU_stray, place: HOU_place, won: HOU_won, coax: HOU_coax, pets: HOU_pets, struck: HOU_struck, swept: HOU_swept, flung: HOU_flung, grips: HOU_grips, picks: HOU_picks, smells: HOU_smells, clear: HOU_clear, may: HOU_may, name: HOU_name, catches: HOU_catches, vault: HOU_vault };

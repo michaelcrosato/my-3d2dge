@@ -1,0 +1,21 @@
+// The hound (src/emberdeep/54c-hound.js) for tools/move-film.mjs: at bay over its master's grave, one of them by the leg, set free, the hand held out to it; and then with him: at his heel, its spring at a foe
+// behind him, struck and thrown, down and helped up, pointing at what it has the wind of, growling at a chest that bites, stroked, over a gap after him.
+// Usage: node tools/move-film.mjs hound --only coax,grip [--view iso] [--every 3]
+const H = () => window.__edHound, bare = F => { F.clear(); const L = F.ED.L; L.things = L.things.filter(t => !/^HOU/.test(t.kind)); if (L.HND) L.HND.uses.length = 0; L.TRS = null; for (const p of L.props) if (Math.hypot(p.x - F.h.x, p.y - F.h.y) < 100) p.hidden = true; };
+const scene = (F, d = 74) => { F.open(5); bare(F); F.god(); const R = F.X.RNG ? F.X.RNG('film') : F.X.rnd, S = H().scene(F.ED.L, R, F.h.x + Math.cos(F.a) * d, F.h.y + Math.sin(F.a) * d); F.s = S.stray; for (const m of F.s.foes) { m.hp = m.maxHp = 1e6; } return F.s; };
+const free = (F, d = 40) => { F.open(5); bare(F); const t = H().stray(F.h.x + Math.cos(F.a) * d, F.h.y + Math.sin(F.a) * d, F.a + Math.PI, { n: 1, c: 0 }, 0, 0); F.ED.L.things.push(t); t.st = 1; t.freeT = 2; F.s = t; F.X.hands.addUse(F.ED.L, { thing: t, r: 58, can: h => t.st === 1, text: () => '', press: h => { H().coax(h, t, t.use); return true; } }); return t; };
+const mine = (F, ahead = -20, right = 12, o = {}) => { F.open(5); bare(F); F.god(); F.h.hound = { n: 1, c: 0 }; const c = Math.cos(F.a), s = Math.sin(F.a); F.d = H().ally(F.h, Object.assign({ x: F.h.x + c * ahead - s * right, y: F.h.y + s * ahead + c * right, facing: F.a }, o)); F.d.rest = 0; F.d.mercy = 0; return F.d; };
+const mid = q => F => [(F.h.x + F[q].x) / 2, (F.h.y + F[q].y) / 2, 10], base = { at: 'depth-2', size: '190x130', hero: 'wanderer' };
+export default [
+  { ...base, name: 'bay', about: 'at bay over its master', set: F => { scene(F, 118); }, secs: 2.4, frames: 16, look: F => [F.s.home[0], F.s.home[1], 10] },
+  { ...base, name: 'roused', about: 'he comes, and it has one by the leg', set: F => { scene(F, 80); }, secs: 2.4, frames: 16, look: F => [F.s.home[0], F.s.home[1], 10] },
+  { ...base, name: 'asks', about: 'set free, it asks', set: F => { const t = free(F, 60); t.freeT = 0; }, secs: 4, frames: 18, look: mid('s') },
+  { ...base, name: 'coax', about: 'his open hand', set: F => { free(F, 48); }, press: [[.05, 'interact']], secs: 2.9, frames: 20, look: mid('s') },
+  { ...base, name: 'spring', about: 'one behind him: it has him by the leg', set: F => { mine(F, -8, 26); F.m = F.foe('husk', -46, 0, { mind: true, hp: 1e6 }); F.m.ai.aware = true; }, secs: 2.6, frames: 20, look: F => [F.h.x - 14, F.h.y, 10] },
+  { ...base, name: 'beast', about: 'it has a wolf', at: 'depth-6', set: F => { mine(F, -8, 26); F.m = F.foe('wolf', -46, 0, { mind: true, hp: 1e6 }); F.m.ai.aware = true; F.m.ai.st = 'ring'; }, secs: 2, frames: 16, look: F => [F.h.x - 14, F.h.y, 10] },
+  { ...base, name: 'struck', about: 'thrown, it gets up', set: F => { mine(F, 16, 14); }, each: (F, t) => { if (t > .1 && !F.did) { F.did = 1; H().struck(F.d, { ang: F.a, kb: 160 }); } }, secs: 1.8, frames: 16, look: F => [F.d.x, F.d.y, 8] },
+  { ...base, name: 'down', about: 'down, and his hand', set: F => { mine(F, 6, 20); F.d.hp = 1; }, each: (F, t) => { if (t > .05 && !F.did) { F.did = 1; H().struck(F.d, { ang: F.a - 2.2, kb: 60 }); } }, press: [[1.1, 'go', .4, -1], [1.35, 'go'], [1.6, 'interact']], secs: 3.4, frames: 18, look: mid('d') },
+  { ...base, name: 'points', about: 'a chest he has not seen', set: F => { mine(F, 10, 14); let a = F.a; for (let k = 0; k < 16; k++) if (H().clear(F.h.x, F.h.y, F.h.x + Math.cos(k * .393) * 104, F.h.y + Math.sin(k * .393) * 104)) { a = k * .393; break; } F.d.scent = { x: F.h.x + Math.cos(a) * 96, y: F.h.y + Math.sin(a) * 96, r: 6, key: { st: 0 }, how: 'point' }; F.d.scentT = 0; }, secs: 3.4, frames: 18, size: '230x150', look: mid('d') },
+  { ...base, name: 'stroke', about: 'stroked', set: F => { mine(F, 2, 20); F.d.stillT = 2; F.tick(70); }, press: [[.2, 'interact']], secs: 2.8, frames: 18, look: mid('d') },
+  { ...base, name: 'heel', about: 'at his heel, and as he stops', set: F => { mine(F, 4, 20); }, press: [[.1, 'go', 1, 0], [1.3, 'go'], [2.2, 'go', -1, .3], [3.2, 'go']], secs: 6, frames: 24 }
+];
