@@ -52,7 +52,7 @@ window.__ed = { PG, TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR
   net: netTools,   // a shared world (98-net.js): its state, its counts, what tests compare
   step: STB_tools,   // the dodge that answers the room, the riposte, the sprint (24b-step-and-blade.js; tools/hands/step*.mjs)
   hands: Object.assign(HND_tools, { show: BOT_SHOW }),   // what a depth holds for hands (17-hands.js), and the show autopilot's count (93-autopilot.js); tools/hands/
-  SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV,
+  SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV, DWN, dropIn,
   // one row a move (18-characters.js), what of it another screen shows (24-moves.js, 98-hub.js) and whose the left arm is (20-hero.js); tools/hands/
   rows: { def, list: ROWS, is: rowIs, step: rowStep, at: rowAt, pose: rowPose, told: hubRigState, holds: MOV_heldRow, paint: MOV_paintHeld, left: heroLeftArm, leftOf: heroLeftOf, leftShare: heroLeftShare, posed: heroPosed, ghost: { body: hubGhostBody, pose: hubPose } },
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check

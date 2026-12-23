@@ -730,13 +730,13 @@ function drawLevelCard(g, W, H, cx, c) {
       c._rows = R.rows; c._rowsW = R.ww; c.rowsAt = P; c._rowsK = key;
     }
     const P = c.rowsAt, y = P.y, sc = P.sc, d1 = P.d1, d2 = P.d2, Wc = P.wm, rx = c._rowsX;   // (Wc: the width the heading keeps to; rx: the rules' middle)
-    const hb = Math.max(E.font.width(T0, { scale: sc }), M ? c._rowsW : 0) / 2 + 8;
-    UI.cardBox = { a, x0: cx - hb, x1: Math.max(cx, rx) + hb, y0: y - 14 - UI_up(), y1: M ? y + 33 + d2 + c._rows.length * rh : y + 20 + d1 };   // (what it covers, and how solid: the names of things on the floor dim under it, drawDrops)
+    const hb = Math.max(E.font.width(T0, { scale: sc }), M ? c._rowsW : 0) / 2 + 8, late = c.after ? clamp((c.dur - UI.cardT - c.after) * 4, 0, 1) : 1;   // (late: how far its rules are there: showCard's after)
+    UI.cardBox = { a, x0: cx - hb, x1: Math.max(cx, rx) + hb, y0: y - 14 - UI_up(), y1: M ? y + 33 + d2 + (late > 0 ? c._rows.length * rh : 0) : y + 20 + d1 };   // (what it covers, and how solid: the names of things on the floor dim under it, drawDrops)
     if (!P.lo) E.font.text(g, c.sub || '', cx, y - 12 - UI_up(), '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
     E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
     if (!M) return;
     const rows = c._rows, ww = c._rowsW;
-    if (rows.length) px.blend(g, .5, 'normal', () => px.rect(g, rx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
+    if (rows.length && late > 0) px.blend(g, .5 * late, 'normal', () => px.rect(g, rx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
     let hd = CAPS(M.plain ? mn : M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
@@ -744,14 +744,14 @@ function drawLevelCard(g, W, H, cx, c) {
     const iy = y + 18 + d1 + UI_mid();
     ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
     E.font.text(g, hd, x0 + iw, y + 22 + d1, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
-    rows.forEach((l, i) => {
+    if (late > 0) px.blend(g, late, 'normal', () => rows.forEach((l, i) => {
       const yy = y + 32 + d2 + i * rh;
       if (!l.head) return E.font.text(g, l.t, rx, yy, l.c, { align: 'center', shadow: '#05040a', outline: false });
       // the head in its color, then the rest; right to left the head leads from the right
       const tw = E.font.width(l.t), lx = Math.round(rx - tw / 2), rest = l.t.slice(l.head.length), hw0 = E.font.width(l.head);
       if (E.lang.dir === 'rtl') { E.font.text(g, l.head, lx + tw, yy, l.hc, { shadow: '#05040a', outline: false, align: 'right' }); E.font.text(g, rest, lx + tw - hw0 - 1, yy, l.c, { shadow: '#05040a', outline: false, align: 'right' }); return; }
       E.font.text(g, l.head, lx, yy, l.hc, { shadow: '#05040a', outline: false }); E.font.text(g, rest, lx + hw0 + 1, yy, l.c, { shadow: '#05040a', outline: false });
-    });
+    }));
   });
 }
 /* ---------- the notice feed ----------
@@ -762,7 +762,8 @@ function drawLevelCard(g, W, H, cx, c) {
  *    eye already is when a skill fails;
  *  - everything else (level-ups, legendary drops, a boss slain, tips) is a column of at most four lines at the top,
  *    under the boss bar, well clear of the hero. It holds (its lines wait, their clocks stopped) while a level card or
- *    a boss's name card is up, so no title is ever talked over; a queue past four lines hurries the oldest out;
+ *    a boss's name card is up, so no title is ever talked over, and while a hero leaps into a waystone, who turns over
+ *    right there; a queue past four lines hurries the oldest out;
  *  - a line that repeats merges with the live one ('BAG FULL  x3'), and level-ups fold into one line;
  *  - over a panel every line moves to a band above the panel (over its title strip when there is no room), never
  *    over its body and always under its tooltips; the death screen shows none.
@@ -801,7 +802,11 @@ function NT_route(n) {
   }
 }
 /** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
-const NT_held = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
+const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
+/** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js), who turns over right where they stand: they are gone by the time he is up there */
+const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h && !UI.modal ? clamp(1 - h.act.t / .15, 0, .99) : 1; };
+/** do they wait, their clocks stopped: under a card, and while somebody leaps (what is said as he does is first seen when he is down) */
+const NT_held = () => NT_card() || NT_clear() < 1;
 function NT_age(dt) {
   const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
@@ -849,13 +854,13 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   }
   // the column at the top: between the left column (place, elements, buffs, pickups) and the minimap (in a split across
   // the views, in the middle, under what stands at their tops: SPL_feed)
-  if (!NT_held()) {
+  if (!NT_card() && NT_clear() > 0) {
     // (L0 R0: the left column's end and the minimap's width; on a phone on its side the grid of skill buttons too, on
     // the hand's side, where it reaches up beside the column: UI.frame.actL, actR, actT, HUD_layout)
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
     const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n); for (const s of L) rows.push({ s, n, a }); }
+    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
     const st = UI_lh(10), y0 = SF ? SF.y : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
@@ -997,7 +1002,8 @@ function drawPanels(r) {
     UI.hot = UI.nextHot; UI.nextHot = [];
   });
 }
-function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur }; UI.cardT = dur; }
+/** the level card for dur seconds; after: its rules come only so long after its name (a depth's: once he has landed, so that they do not lie over his fall) */
+function showCard(title, sub, mech, dur = 5, after = 0) { UI.card = { title, sub, mech, dur, after }; UI.cardT = dur; }
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
@@ -1209,14 +1215,14 @@ UI.def('waystone', { title: CAPS(TX('waystone.title')), w: W => UI_tall() ? Math
   sub.forEach((l, i) => E.font.text(g, l, x + w / 2, y + 19 + i * sl, '#9a90b0', sf));
   const top = y + 21 + sub.length * sl, rows = Math.max(1, Math.floor((y + h - 6 - top) / rs)), f = clamp(UI.focus || 0, 0, list.length - 1);
   WAY.top = clamp(f < WAY.top ? f : f > WAY.top + rows - 1 ? f - rows + 1 : WAY.top, 0, Math.max(0, list.length - rows)); const start = WAY.top; WAY.rows = rows;
-  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), l = UI_fit(TXCAPS('waystone.depth', { depth: NUM(d) }, { name: rec.name }), w - 28), go = () => { UI.closeAll(); descend(d); };   // (UI_fit: a long name cut to the button)
+  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), l = UI_fit(TXCAPS('waystone.depth', { depth: NUM(d) }, { name: rec.name }), w - 28), go = () => { const h = UI_hero(); UI.closeAll(); DWN_from(d, h); };   // (UI_fit: a long name cut to the button)
     if (button(g, x + 12, top + i * rs, w - 24, rb, l, go, { focus: f === k, active: d === hero.maxDepth }) && !UI.keyNav) UI.focus = k;
     hot(x + 12, top + i * rs, w - 24, rb, { label: l, drag: WAY_press, click: () => { sfx('confirm', { vol: .6 }); go(); } }); });   // (over the button, whatever was used last and whether the touch buttons show: a finger's press scrolls, its tap descends; a mouse's press clicks it, as the button's)
   if (list.length > rows) { const th = Math.max(6, Math.round((rows * rs - 3) * rows / list.length)), ty = top + Math.round((rows * rs - 3 - th) * start / Math.max(1, list.length - rows)); px.rect(g, x + w - 8, top, 2, rows * rs - 3, '#1c1830'); px.rect(g, x + w - 8, ty, 2, th, '#8a7aa8'); }
 }, update() {
   const list = waystoneDepths(ED.hero);
   if (WAY.press && !UI.mouse.down) WAY.press = null;   // (the finger lifted: a tap descends in the core, UI.tap)
-  menuKeys(list.length, i => { UI.closeAll(); descend(list[i]); });
+  menuKeys(list.length, i => { const h = UI_hero(); UI.closeAll(); DWN_from(list[i], h); });
 },
   wheel(d) { const n = waystoneDepths(ED.hero).length; UI.focus = clamp((UI.focus || 0) + Math.sign(d), 0, n - 1); UI.keyNav = true; } });
 function waystoneDepths(h) { const s = new Set([1]); for (let d = 5; d <= h.maxDepth; d += 5) s.add(d); s.add(h.maxDepth); if (ED.savedLevel) s.delete(0); return [...s].sort((a, b) => b - a); }

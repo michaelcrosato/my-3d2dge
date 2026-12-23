@@ -171,7 +171,7 @@ function hubFallen(h = ED.hero) {
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
   if (ED.net) { netRise(h); return; }   // (a shared world: every copy hears of it, and its songs are its own: 98-net.js)
-  dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
+  dropIn(h, 90, { way: true }); h.inv = 2; R0.falls++; game.cam.snap = true;
   const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(L0.theme.music || 'deep');
 }
 /** the finish (the King's fall, or the waystone of a goal depth with no boss): the result, the hero untouchable, and on
@@ -454,7 +454,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js)
+    const W = DWN_look({ rigState: G.rs, x: rig.x, y: rig.y, z: rig.z || 0 }, r.view); if (W && W.alpha === 0) { G.cvAt = fr; return cv; } rig.draw(c, V.ax, V.ay, W ? W.view : r.view); if (W && W.cut) W.cut(c, V.ax, V.ay, rig.z || 0); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js; on his way down, what the ring's rim does: 58-way-down.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;
@@ -590,9 +590,9 @@ function hubHud(g, r) {
   }
 }
 /** the band across the screen once this copy is done: its parts on one line, or a line each (clear of the minimap, where it
- *  stands beside it) */
+ *  stands beside it). Over his head, or under the ring he leaps into (58-way-down.js), where he would turn over behind it */
 function hubBanner(g, r, parts, color = '#ffd36a') {
-  const y = Math.round(r.H * .3), one = parts.join('  •  '), lh = E.font.lineHeight(), [gl, gr] = HUD_gap(r.W, y, 6), rows = E.font.width(one) <= Math.min(r.W - 12, 2 * Math.min(r.W / 2 - gl, gr - r.W / 2)) ? [one] : parts;
+  const y = Math.round(r.H * (NT_clear() < 1 ? .67 : .3)), one = parts.join('  •  '), lh = E.font.lineHeight(), [gl, gr] = HUD_gap(r.W, y, 6), rows = E.font.width(one) <= Math.min(r.W - 12, 2 * Math.min(r.W / 2 - gl, gr - r.W / 2)) ? [one] : parts;
   px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, r.W, rows.length * lh + 7, '#05040a'));
   rows.forEach((s, i) => UI_say(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
@@ -666,7 +666,7 @@ function momentHud(g, r) {
   if (R0.done) {
     const parts = [CAPS(TX(R0.won ? 'round.cleared' : 'round.failed'))].concat(HUB.players.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
     const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, bh = UI_bh(lh);
-    let by = Math.round(Math.min(H * .64, (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, over the skill bar's notices; a boss's name card shown high holds the top)
+    let by = Math.round(Math.min(H * (NT_clear() < 1 ? .7 : .64), (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, and under the ring he leaps into; over the skill bar's notices; a boss's name card shown high holds the top)
     if (low) by = Math.min(by, C.top - 4 - rows.length * bh);   // (and over one shown low)
     px.blend(g, .7, 'normal', () => px.rect(g, 0, by - 4, W, rows.length * bh + 7, '#05040a'));
     rows.forEach((s, i) => UI_say(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));

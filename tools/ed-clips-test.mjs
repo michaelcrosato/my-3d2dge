@@ -1,7 +1,7 @@
 // The hero's captured animations in Emberdeep (src/emberdeep/96-hero-clips.js, the HERO set in src/mocap/sets/hero.js):
 // each moment starts when it should and lets go when it should. In town: the stash opens his chest clip (he turns to
 // the chest), the waystone his hands-on clip, a talk opens with a nod and he listens; walking off takes the body back.
-// In a level: dropping in ends in a three-point landing, loot starts the upper-body reach, a heavy blow the upper-body
+// In a level: he lands as the depth's theme has it, with no clip over it (58-way-down.js); loot starts the upper-body reach, a heavy blow the upper-body
 // flinch, a level gained a fist pump, a boss down a victory jump; a plain killing blow, a tick of poison and a crushing
 // blow each play their own fall, and the YOU DIED panel waits until he is down; revived in town, he gets up off the
 // ground. The gallery plays each one. Every joint stays a number, and no page error or engine warning may appear.
@@ -65,11 +65,11 @@ if (talker) {
   check(s.id === null || s.out, 'the talk ends: he lets go (' + s.id + ')');
 } else problems.push('no townsperson without a shop to talk to');
 
-// ---- a level: the landing, loot, a heavy blow, a level, a boss down, three deaths, the get-up in town ----
+// ---- a level: loot, a heavy blow, a level, a boss down, three deaths, the get-up in town ----
 /** wait (in the page, frame by frame) until the hero plays the moment id, for up to ms; true if he did */
 const plays = (id, ms) => page.evaluate(([id, ms]) => new Promise(res => { const t0 = performance.now(); const f = () => { const k = __ed.ED.hero && __ed.ED.hero.HCL; if (k && k.id === id) return res(true); if (performance.now() - t0 > ms) return res(false); requestAnimationFrame(f); }; f(); }), [id, ms]);
 await page.goto('about:blank'); await page.goto(url + '#depth-1');
-check(await page.waitForFunction(() => window.__ed && __ed.ED.hero && __ed.ED.hero.act && __ed.ED.hero.act.name === 'dropin', null, { timeout: 15000 }).then(() => plays('land', 4000)), 'dropped into a depth: he lands on one knee and a hand (Land_Three_Point)');
+check(await page.waitForFunction(() => window.__ed && __ed.ED.hero && __ed.ED.hero.act && __ed.ED.hero.act.name === 'dropin', null, { timeout: 15000 }).then(() => page.evaluate(() => new Promise(res => { let clip = false, down = false; const t0 = performance.now(), f = () => { const h = __ed.ED.hero; if (h.HCL) clip = true; if (h.rigState && h.rigState.landIn > 0) down = true; if (!h.act || performance.now() - t0 > 8000) return res(down && !clip); requestAnimationFrame(f); }; f(); }))), 'dropped into a depth: he lands as its theme has it, no clip laid over it');
 await wait(1500);
 await page.evaluate(() => { const h = __ed.ED.hero; __ed.ED.foes.length = 0; h.act = null; __ed.BUS.emit('pickup', { item: __ed.makeItem({ base: 'longsword', rarity: 0, ilvl: 1, R: __ed.RNG('t') }), h }); });
 await wait(250);
@@ -119,8 +119,8 @@ for (const [what, hit, id, landed] of [['worn down by poison', { el: 'venom', kb
 }
 
 // ---- the gallery plays each captured moment ----
-const names = ['captured-death', 'captured-get-up', 'arms-folded', 'open-the-stash', 'use-the-waystone', 'pick-up', 'hit-in-the-chest', 'hit-in-the-head', 'worn-down', 'crushed', 'landing', 'listening', 'head-nod', 'boss-victory', 'level-up'];
-const ids = ['death', 'rise', 'wait', 'chest', 'stone', 'pickup', 'hitChest', 'hitHead', 'deathSink', 'deathBlown', 'land', 'listen', 'nod', 'victory', 'levelUp'];
+const names = ['captured-death', 'captured-get-up', 'arms-folded', 'open-the-stash', 'use-the-waystone', 'pick-up', 'hit-in-the-chest', 'hit-in-the-head', 'worn-down', 'crushed', 'listening', 'head-nod', 'boss-victory', 'level-up'];
+const ids = ['death', 'rise', 'wait', 'chest', 'stone', 'pickup', 'hitChest', 'hitHead', 'deathSink', 'deathBlown', 'listen', 'nod', 'victory', 'levelUp'];
 await open('gallery/poses/' + names[0]);
 for (let i = 0; i < names.length; i++) {
   await page.evaluate(n => { __ed.galOpen('poses', n); __ed.galReset(); }, names[i]);
@@ -139,4 +139,4 @@ check(s.id === null && !s.mocap, 'a procedural pose in the gallery has the rig b
 
 await browser.close();
 if (problems.length) { console.error('hero clips: ' + problems.length + ' problem(s)\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log('hero clips: ' + seen.length + ' checks passed: the stash, the waystone, a talk, the landing, loot, a heavy blow, a level, a boss down, three deaths, the get-up and the gallery');
+console.log('hero clips: ' + seen.length + ' checks passed: the stash, the waystone, a talk, the landing without a clip, loot, a heavy blow, a level, a boss down, three deaths, the get-up and the gallery');
