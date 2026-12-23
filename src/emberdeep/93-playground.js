@@ -3540,6 +3540,362 @@ gate('row', 'row', C(23.5), 1319);
 // the plates themselves: over the bush across from the way in
 station('row', 'plates', { sign: [C(23.5), 1441, 24, 3 * T], spot: [C(23.5), 1402, 0, Math.PI / 2], howto: 2 });
 // ---- A4, what ails him: its plates under this line, plate(n, id, { ... }) each (its words after playground.howto.yard.plates.2) ----
+/* WHAT AILS HIM (the engine's section 28: mover.ail, ails, ailing, freed, struggled)  Beside each of the fourteen plates stands a thing that does something to whoever steps on it, and its sign says how he gets out of
+ * it: trap(n, id, wind, { ... }). Each winds up first, to be seen and heard, for `wind` seconds from the foot, so that who runs over a plate is past it; then it strikes, once, and is ready again when he has left the
+ * plate, or REST seconds after it is over with him where he stays. None of it costs a heart. Codex and Dan have it too, each in its own way (24a-stand-ins.js)
+ *    1 coil         shocked, and for twice as long while he is wet (13)
+ *    2 lamp         blinded: its beam follows him, and has his eyes for as long as his face is to it. A turned back is out of it
+ *    3 magnet       lifted, by the steel in his hand: with that put away there is nothing to hold, and he drops
+ *    4 bell         deafened, by the ring as it runs out over the ground, for less the further off he has got. A cut rings it too
+ *    5 scarecrow    afraid of it, as it wakes. Cut down before its arms are up, it was only straw
+ *    6 web          held fast by eight threads: one tears at every press, and at every throw of the stick to its other side
+ *    7 whirligig    dizzy: the plate goes round under him, faster and faster, and throws him off
+ *    8 vent         frozen, on the way he had: the stick from side to side, or any button, cracks it sooner. And cold after
+ *    9 mire         sucked in: the stick from side to side rocks him out of it, and every button sinks him deeper (MIRED)
+ *   10 mushroom     sick, till he stands still and it comes up
+ *   11 gas          coughing, in the cloud. The wheel on the pipe shuts it (the engine's valve: section 24)
+ *   12 toadstools   entranced: he goes round after the light in their ring, and falls asleep in it. Every button is a step nearer to waking
+ *   13 spring       wet, and cold: shaken off where he stands still, or dried at the fire
+ *   14 fire         hot, where he stays; and the use button warms his hands at it (the engine's warm: section 11f), which takes cold and wet from him
+ *   the stone face, between 7 and 8   turned to stone (petrified), if he moves while its eyes are open (STARE)
+ *   the perch, between 14 and 1       tottering, on a stone's brink, off a sack that swings over it (PERCH)
+ * What each word of E.AILMENTS is called while he has it is the band's (ailWords), wherever he got it; what is heard and seen of him as he has it hangs on his figure's beats (CUES) */
+const REST = 1.8, whole = () => !!(mover.ailing && mover.ailing.whole), voice = () => ({ codex: 1.45, dan: .62 })[PS.id] || 1;
+// what ails him here and nowhere else: the mire, whose strength the page says at every step; the ring's spell and its sleep, which a press takes a piece of
+E.AILMENTS.pgMired = { rank: 11.4, time: Infinity, whole: true, holds: true, drops: true, state: 'stuck' };
+E.AILMENTS.pgSpell = { rank: 6.4, time: 2.7, pace: .5, turn: .8, jump: false, hands: false, goes: 1, hit: 1, struggle: .2, state: 'entranced' };
+E.AILMENTS.pgDoze = { rank: 14.4, time: 4.2, whole: true, drops: true, hit: 1, after: .5, struggle: .17, state: 'asleep' };
+/** a plate whose thing winds up under a foot and then strikes whoever is still there. S: the station's hooks (plate), and strike(); wound() as it begins to wind, if it says so. Of itself it has: P its plate, k how far it is
+ *  wound up (0 to 1), foot: is there one on it, set: is it ready, t: seconds since it struck, n: how often it has */
+const trap = (n, id, wind, S) => {
+  const { enter, step } = S; return plate(n, id, Object.assign({ howto: 2, info() { return { k: this.k, foot: this.foot, set: this.set, n: this.n, has: this.has }; } }, S, { P: PLATE(n), k: 0, foot: false, set: true, t: 9, n: 0, rest: 0, has: false, by: null,
+    enter() { Object.assign(this, { k: 0, foot: false, set: true, t: 9, n: 0, rest: 0, has: false, by: null }); if (enter) enter.call(this, this.P.thing[0], this.P.thing[1]); },
+    on() { this.foot = PS.version === 'new'; }, off() { this.foot = false; }, still() { this.k = 0; this.foot = false; },
+    step(dt) {
+      this.t += dt; if (this.by !== mover) { this.by = mover; this.has = false; }   // (another body in his place, off a reset or the other version, has none of it)
+      if (this.foot && this.set && !whole() && !mover.downed) { if (!this.k && this.wound) this.wound(); this.k = Math.min(1, this.k + dt / wind); if (this.k >= 1) { this.set = false; this.t = this.rest = 0; this.n++; this.strike(); } }
+      else { this.k = E.approach(this.k, 0, dt * 2.5); if (!this.set && (this.foot ? !mover.ailing && (this.rest += dt) > REST : this.t > .6)) this.set = true; }
+      if (step) step.call(this, dt);
+    } }));
+};
+/** a cut of his on a thing that stands there ({ px, py }: a solid), from as far as `far`: as the straw men are met by one */
+const cutAt = (s, far, fn) => blade.hits([s], () => Math.hypot(s.px - mover.x, s.py - mover.y) < (blade.step === 3 ? Math.max(far, coil.rr) : far) && (blade.step >= 2 || Math.abs(E.angDiff(mover.facing, Math.atan2(s.py - mover.y, s.px - mover.x))) < 1.3), fn);
+// drawn by the page: S, a point of the world to the screen as a shape there stands (shapeAt). A line through points; the points of a part of a circle; how far round the camera is
+const strung = (g, S, P, c, w) => { for (let i = 1; i < P.length; i++) { const a = S(P[i - 1]), b = S(P[i]); px.line(g, a[0], a[1], b[0], b[1], c, w); } };
+const arcOf = (x, y, z, R, a0 = 0, a1 = Math.PI * 2, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * R, y + Math.sin(a) * R, z]; });
+const eyeWay = r => Math.atan2(r.view.fy, r.view.fx);
+/** his chest, his head and his feet on the screen as his figure is drawn (up: how high on him, 0 to 1; a body that is no person's by its height, BODY_H) */
+const BODY_H = { codex: 41, dan: 35 }, onHim = (r, up = .6) => { const J = person(yrig) && yrig.J && yrig.J.shC ? yrig.J : null; if (J) return onHero(r, up > .8 ? J.head : up > .3 ? E.V3.lerp(J.hipC, J.shC, .7) : [(J.footL[0] + J.footR[0]) / 2, 0, 0]); const p = r.w(PGH.x, PGH.y, MOV_drawZ(PGH, r.view)); return [p[0], p[1] - (BODY_H[PS.id] || 30) * up * r.view.scale * (mover.size || 1)]; };
+/** a stroke of lightning between two points of the screen, another each thirtieth of a second (one and the same where the player asks for less motion) */
+function bolt(g, a, b, seed = 0, w = 2) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = Math.max(3, Math.round(l / 8)), q = game.reduceMotion ? 1 : Math.floor(yt * 30), P = Array.from({ length: n + 1 }, (_, i) => { const o = i % n ? (E.hash2(i * 7 + seed, q) - .5) * Math.min(13, l * .4) : 0; return [a[0] + dx * i / n - dy / l * o, a[1] + dy * i / n + dx / l * o]; });
+  px.glow(g, 1); for (const [c, k] of [['#4aa8f0', w], ['#e8fbff', Math.max(1, w - 1)]]) for (let i = 1; i <= n; i++) px.line(g, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], c, k); px.glow(g, 0);
+}
+/** puffs that drift the way (vx, vy): mist, gas, spores, steam. o: n, z, col: [their colour, the light on them], size, up: how fast they rise, wide: how far off (x, y) they begin, max: how long they last */
+function puffs(x, y, { n = 1, z = 6, col, size = 3, up = 12, wide = 4, vx = 0, vy = 0, max = .9 }) { for (let i = 0; i < n; i++) game.particles.add({ kind: 'smoke', x: x + (Math.random() - .5) * 2 * wide, y: y + (Math.random() - .5) * 2 * wide, z: z + Math.random() * 3, vx: vx + (Math.random() - .5) * 14, vy: vy + (Math.random() - .5) * 14, vz: up * (.6 + Math.random() * .8), g: -3, drag: 1.6, max: max * (.7 + Math.random() * .6), size: size * (.7 + Math.random() * .6), color: col[0], dark: col[0], light: col[1] }); }
+/** bits that fly off (x, y, z), every way or the way a: chips of ice, threads, straw, drops */
+function chips(x, y, z, n, cols, { sp = 60, up = 60, a = null, max = .6, size = 1 } = {}) { for (let i = 0; i < n; i++) { const b = a === null ? Math.random() * Math.PI * 2 : a + (Math.random() - .5) * 1.4, v = sp * (.4 + Math.random() * .8); game.particles.add({ kind: 'bit', x, y, z: z + Math.random() * 4, vx: Math.cos(b) * v, vy: Math.sin(b) * v, vz: up * (.4 + Math.random()), g: 300, drag: 1, bounce: .3, max: max * (.6 + Math.random() * .8), size: i % 4 ? size : size + 1, color: cols[i % cols.length] }); } }
+const MIST = ['#cfeefc', '#ffffff'], GAS = ['#c8c23c', '#f0ec8c'], SPORE = ['#7cae3a', '#c4e67a'], STEAM = ['#e8e2da', '#ffffff'];
+A.define('pg_hum', [{ wave: 'saw', freq: 90, to: 320, dur: .52, vol: .05, attack: .1, vib: [30, .1], hold: true }, { wave: 'square', freq: 1400, to: 3200, dur: .5, vol: .012, attack: .2, vib: [47, .3], hold: true }]);   // the coil winds up
+A.define('pg_toll', [{ wave: 'sine', freq: 196, dur: 1.9, vol: .2 }, { wave: 'triangle', freq: 392, to: 389, dur: 1.4, vol: .12 }, { wave: 'sine', freq: 587, to: 584, dur: 1.1, vol: .08 }, { wave: 'triangle', freq: 1046, dur: .4, vol: .05 }, { wave: 'noise', freq: 1800, to: 600, dur: .05, vol: .16 }]);   // the great bell
+A.define('pg_ears', { wave: 'sine', freq: 3900, to: 3700, dur: 1.5, vol: .02, attack: .05, hold: true });   // and what is left of it in his ears
+A.define('pg_caw', [{ wave: 'saw', freq: 760, to: 520, dur: .14, vol: .07, vib: [38, .2] }, { wave: 'saw', freq: 700, to: 460, dur: .18, vol: .07, delay: .17, vib: [36, .2] }]);
+A.define('pg_hiss', { wave: 'noise', freq: 4200, to: 6400, dur: .5, vol: .07, attack: .08, q: .8 });
+A.define('pg_puff', [{ wave: 'noise', freq: 900, to: 260, dur: .22, vol: .2, filter: 'lowpass' }, { wave: 'sine', freq: 180, to: 420, dur: .12, vol: .14 }]);   // the mushroom
+A.define('pg_glug', [{ wave: 'sine', freq: 130, to: 310, dur: .12, vol: .24 }, { wave: 'sine', freq: 170, to: 380, dur: .1, vol: .16, delay: .11 }]);   // the mire: he goes in, or comes out (pitch 1.6)
+A.define('pg_cough', [{ wave: 'noise', freq: 1500, to: 700, dur: .09, vol: .2, q: 1.2 }, { wave: 'saw', freq: 210, to: 130, dur: .08, vol: .05 }]);
+A.define('pg_heave', [{ wave: 'saw', freq: 150, to: 84, dur: .3, vol: .06, vib: [14, .3] }, { wave: 'noise', freq: 700, to: 300, dur: .26, vol: .14, attack: .05, q: 1.5 }]);
+A.define('pg_note', [{ wave: 'triangle', freq: 1046, dur: .5, vol: .09 }, { wave: 'sine', freq: 2093, dur: .3, vol: .05 }]);   // the toadstools' tune
+A.define('pg_snap', [{ wave: 'noise', freq: 2400, to: 4800, dur: .05, vol: .16, q: 1.4 }, { wave: 'triangle', freq: 620, to: 210, dur: .1, vol: .07 }]);   // a thread
+A.define('pg_pop', { wave: 'sine', freq: 240, to: 760, dur: .09, vol: .2 });   // something lets go
+A.define('pg_whirr', { wave: 'triangle', freq: 170, to: 620, dur: .85, vol: .05, attack: .2, vib: [19, .12], hold: true });   // the plate goes round
+// what is heard and seen of him as he has it: his figure's own beats (the engine's section 28, CUES), read by the yard's one loop (feel). What a body that tells none does is told by what ails it (ailStep)
+const breath = (e, c = MIST) => { const J = yrig.J && yrig.J.head, o = J ? yrig.worldOffset([J[0] + 4, J[1], J[2] - 1]) : [Math.cos(mover.facing) * 5, Math.sin(mover.facing) * 5, 24]; puffs(mover.x + o[0], mover.y + o[1], { z: mover.z + o[2], col: c, size: 1.5, up: 5, wide: .5, vx: Math.cos(mover.facing) * 16, vy: Math.sin(mover.facing) * 16, max: .7 }); };
+const heaved = () => { const a = mover.facing; sfx('pg_heave', { pitch: voice() }); for (let i = 0; i < 9; i++) game.particles.add({ kind: 'bit', x: mover.x + Math.cos(a) * 9, y: mover.y + Math.sin(a) * 9, z: mover.z + 11, vx: Math.cos(a) * (20 + Math.random() * 30) + (Math.random() - .5) * 18, vy: Math.sin(a) * (20 + Math.random() * 30) + (Math.random() - .5) * 18, vz: 10 + Math.random() * 25, g: 280, drag: 1, max: .5 + Math.random() * .3, size: i % 3 ? 1 : 2, color: ['#9ccc4a', '#6fa030', '#d8f08c'][i % 3] }); };
+const shaken = () => { sfx('whoosh', { vol: .7, pitch: 1.5 }); for (let i = 0; i < 3; i++) game.after(.09 + i * .2, () => { if (mover && ED.mode === 'playground') { drops(mover.x, mover.y, mover.z + 16, 7); chips(mover.x, mover.y, mover.z + 14, 6, ['#d8f6ff', '#ffffff', '#8ecff0'], { sp: 80, up: 40, max: .4 }); } }); };
+Object.assign(CUES, {
+  'cold breath': breath, 'coughing cough': () => sfx('pg_cough', { pitch: voice() }), 'coughing cough2': () => sfx('pg_cough', { pitch: .92 * voice(), vol: .9 }), 'coughing cough3': e => { sfx('pg_cough', { pitch: .8 * voice() }); breath(e, GAS); },
+  'sick heave': () => { heaved(); AILED.heaves++; }, 'sick again': () => { heaved(); AILED.heaves++; }, 'wet shake': () => { shaken(); AILED.shakes++; }, 'hot fling': () => drops(mover.x + Math.cos(mover.facing) * 8, mover.y + Math.sin(mover.facing) * 8, mover.z + 18, 4),
+  'stuck wrench': () => sfx('hnd_struggle', { vol: .7 }), 'breakOut burst': () => { sfx('hnd_ice_break'); game.shake(1); chips(mover.x, mover.y, mover.z + 6, 22, ['#ffffff', '#c0ecfb', '#7cc4ea', '#3f86c4'], { sp: 90, up: 90, max: .8 }); }, 'tearFree torn': () => sfx('pg_snap', { pitch: .7 }), 'wakeUp start': () => sfx('blip', { pitch: .7 })
+});
+const AILED = { heaves: 0, shakes: 0, had: null, stood: 0, hush: 0 };   // (what the figure's beats have told since it began: heaves, shakes; had: what ailed him in the step before; stood: how long he has stood still with it)
+const AIL_WORDS = { petrified: 'stone', frozen: 'frozen', shocked: 'shocked', lifted: 'lifted', asleep: 'asleep', pgDoze: 'asleep', tottering: 'tottering', thrownOpen: 'open', stuck: 'stuck', pgMired: 'mired', dizzy: 'dizzy', afraid: 'afraid', deafened: 'deafened', blinded: 'blinded', entranced: 'entranced', pgSpell: 'entranced', sick: 'sick', coughing: 'coughing', cold: 'cold', hot: 'hot', wet: 'wet' };
+/** what ails him, in the band and as it takes him (now.ail.<word>), wherever he got it: every one he has, the highest last */
+function ailWords(m) { const A = m.ailing, on = new Set(A ? Object.keys(AIL_WORDS).filter(n => m.ails(n) > 0).map(n => AIL_WORDS[n]) : []); for (const w of new Set(Object.values(AIL_WORDS))) if (on.has(w) || feed.last['ail_' + w]) flag(on.has(w), 'ail_' + w, W('now.ail.' + w)); }
+/** each step he has something: how long he has stood still with it, the sparks and the drops of it, and for a body that tells no beats its coughs and heaves; and a body that is no person's is drawn through the ice or the stone */
+function ailStep(dt) {
+  const m = mover, A = m.ailing, name = A && A.name, still = Math.hypot(m.vx, m.vy) < 6 && m.onGround; if (name !== AILED.had) { AILED.had = name; AILED.heaves = AILED.shakes = AILED.stood = 0; }
+  if (!person(yrig) && !yrig.pgSkin) { const own = yrig.draw, R = yrig; R.pgSkin = true; R.draw = function (...a) { const s = PGH && PGH.rig === R && PGH.rigState, k = s && s.skin; return k ? E.skinned(k, s.skinK === undefined ? 1 : s.skinK, () => own.apply(this, a)) : own.apply(this, a); }; }
+  if (!A) return; if (A.whole && RC && RC.playing) RC.stop(.05);   // (a captured clip lets go of him)
+  const was = AILED.stood, at = (a, b = 1e9) => was % b < a && was % b + dt >= a; AILED.stood = still ? was + dt : 0;
+  if (m.ails('shocked') && Math.random() < dt * 34) game.particles.sparks(m.x, m.y, m.z + 4 + Math.random() * 22, 1, null, { color: '#6ac8ff', hot: '#ffffff' });
+  if (m.ails('wet') && Math.random() < dt * 9) game.particles.add({ kind: 'bit', x: m.x + (Math.random() - .5) * 9, y: m.y + (Math.random() - .5) * 9, z: m.z + 6 + Math.random() * 12, g: 260, max: .4, size: 1, color: '#bfe8ff' });
+  if (!person(yrig)) { if (name === 'sick' && (at(1.2, 2.4) || at(1.6, 2.4))) CUES['sick heave'](); if (name === 'wet' && at(1.3, 2.4)) CUES['wet shake'](); if (name === 'coughing') { AILED.hush -= dt; if (AILED.hush <= 0) { AILED.hush = .5 + Math.random() * .3; sfx('pg_cough', { pitch: voice() }); } } }
+}
+E.SHAPES.pgCoil = { foot: [-7, -7, 7, 7], mats: { s: 'granite', w: 'walnut', c: 'copper', k: 'steel' }, parts: [['box', 'w', [0, 0, 0], [16, 16, 3]], ['box', 's', [0, 0, 3], [11.6, 11.6, 3]], ['cyl', '#2e2a34', [0, 0, 6], 3.2, 23], ['row', 7, [0, 0, 3.1], ['cyl', 'c', [0, 0, 15.6], 4.9, 1.7]], ['lathe', 'k', [0, 0, 28.4], [[1.4, 0], [1.4, 1.8], [5, 2.8], [6.3, 5], [5, 7.2], [0, 8.4]]], ['mirror', 'x', ['box', 'k', [6.6, 0, 3], [1.4, 3, 2]]]] };   // a coil of copper round a post, a steel cap on it
+trap(1, 'coil', .5, {
+  enter(x, y) { this.hot = 0; this.sol = map.solid('pgCoil', x, y, 0); }, wound() { sfx('pg_hum'); },
+  strike() { const wet = mover.ails('wet') > 0; mover.ail('shocked', wet ? 1.5 : .75); this.hot = .34; sfx('zap'); game.freeze(.05); game.shake(1.8); game.particles.sparks(mover.x, mover.y, mover.z + 16, 12, null, { color: '#6ac8ff', hot: '#ffffff' }); if (wet) drops(mover.x, mover.y, mover.z + 12, 8); },
+  step(dt) { this.hot = Math.max(0, this.hot - dt); if (this.t < 1.6 && this.t > .7 && this.n && Math.random() < dt * 9) puffs(mover.x, mover.y, { z: mover.z + 30, col: ['#6a6470', '#a49cac'], size: 1.6, up: 14, wide: 1.5, max: .6 }); },   // (and his hair smokes)
+  draw(r) {
+    const [x, y] = this.P.thing, S = shapeAt(r, x, y), n = this.hot > 0 ? 7 : Math.ceil(this.k * 7 - .01), e = eyeWay(r); if (!r.visible(x, y, 0, 60, 60, 60) || !(n > 0)) return;
+    r.queue(x, y, 0, g => { px.glow(g, 1); for (let i = 0; i < n; i++) strung(g, S, arcOf(x, y, 7.2 + 3.1 * i, 5.2, e - 1.5, e + 1.5, 8), i === n - 1 ? '#ffffff' : '#7fdcff', 1); px.glow(g, 0); const c = S([x, y, 33]); if (this.k > .35 || this.hot > 0) for (let i = 0; i < 2; i++) { const a = E.hash2(i, Math.floor(yt * 14)) * 6.28, p = S([x + Math.cos(a) * 13, y + Math.sin(a) * 13, 33 + 8 * Math.sin(a * 3)]); bolt(g, c, p, i * 31, 1); } }, { bias: .04 });
+    if (this.hot > .06) r.queue(PGH.x, PGH.y, mover.z + 30, g => { const a = S([x, y, 33]), b = onHim(r, .7), f = onHim(r, 0); bolt(g, a, b, 3, 3); bolt(g, b, f, 9, 2); }, { bias: .5, emissive: true });
+  } });
+const LAMP = { r: 96, turn: 2.6, z: 31 };
+E.SHAPES.pgBeacon = { foot: [-4, -4, 4, 4], mats: { i: 'iron', s: 'granite' }, parts: [['cyl', 's', [0, 0, 0], 5, 2.6], ['cyl', 'i', [0, 0, 2.6], 1.5, 22], ['cyl', 'i', [0, 0, 24], 3, 1.6], ['mirror', 'x', ['box', 'i', [5.8, 0, 25], [1.2, 2, 8]]], ['box', 'i', [0, 0, 24.6], [12.6, 2, 1.4]]] };   // a lamp's post, and a fork for the lamp
+E.SHAPES.pgBeaconHead = { params: { on: 0 }, mats: { i: 'iron', s: 'steel' }, make: ({ on }) => [['cyl', 'i', [0, -5.4, 0], 3, 6.4, { r2: 5.2, rot: [-90, 0, 0] }], ['cyl', 's', [0, 1, 0], 5.7, 1.6, { rot: [-90, 0, 0] }], ['cyl', on ? '#fffbe0 none glow=1' : '#6a6a5c glaze', [0, 2.4, 0], 4.6, .6, { rot: [-90, 0, 0] }]] };   // the lamp, its glass to the front: lit, or its shutter down
+trap(2, 'lamp', .28, {
+  enter(x, y) { Object.assign(this, { lit: 0, a: Math.PI / 2, left: 0 }); this.sol = map.solid('pgBeacon', x, y, 0); }, wound() { sfx('hnd_lock'); }, strike() { this.left = 6; sfx('blip', { pitch: 1.6 }); },
+  step(dt) {
+    const [x, y] = this.P.thing, dx = mover.x - x, dy = mover.y - y, d = Math.hypot(dx, dy), way = Math.atan2(dy, dx); if (this.foot && this.left > 0) this.left = 6; this.left = d < LAMP.r ? Math.max(0, this.left - dt) : 0; const on = this.left > 0;
+    if (!on && this.lit === 1) sfx('hnd_lock', { pitch: .8 }); this.lit = E.approach(this.lit, on ? 1 : 0, dt * (on ? 7 : 4)); if (on || this.k > 0) this.a = E.approachAng(this.a, way, dt * LAMP.turn);
+    this.has = this.lit > .5 && Math.abs(E.angDiff(this.a, way)) < .16 && mover.z < 30 && Math.abs(E.angDiff(mover.facing, way + Math.PI)) < 1.35; if (this.has) mover.ail('blinded', { time: .6, from: this.sol });   // (it has him, and his face is to it)
+  },
+  draw(r) {
+    const [x, y] = this.P.thing, tall = MOV_tall(r.view), a = Math.round(this.a / (Math.PI / 12)) * (Math.PI / 12), c = Math.cos(this.a), n = Math.sin(this.a), k = this.lit; if (!r.visible(x, y, 0, 110, 110, 60)) return; r.shape('pgBeaconHead', x, y, LAMP.z * tall, { facing: a, params: { on: k > .3 || this.k > 0 ? 1 : 0 }, shadow: false, bias: .03 });
+    if (k < .05) return; const S = shapeAt(r, x, y), d = Math.min(LAMP.r, Math.hypot(mover.x - x, mover.y - y)) + 16, w = 2 + d * .15, L = q => S([x + c * 5 - n * q, y + n * 5 + c * q, LAMP.z]), F = (q, e = 0) => r.w(x + c * (d + e) - n * q, y + n * (d + e) + c * q, 0), f = r.w(x + c * d, y + n * d, 0);
+    r.decal(g => px.blend(g, .22 * k, 'normal', () => px.poly(g, arcOf(x + c * (d - 6), y + n * (d - 6), 0, w * 1.1, 0, Math.PI * 2, 18).map(p => r.w(p[0], p[1], 0)), '#ffe890')), { emissive: .4 * k });
+    r.queue(x + c * d * .5, y + n * d * .5, 12, g => { px.glow(g, .6); for (const [q, o, c] of [[1, .2, '#ffe98a'], [.62, .2, '#fff0a8'], [.28, .26, '#fffbe0']]) px.blend(g, o * k, 'normal', () => px.poly(g, [L(-4 * q), L(4 * q), F(w * q), F(0, w * .7 * q), F(-w * q)], c)); px.glow(g, 0); }, { bias: .3, emissive: true });
+  } });
+E.SHAPES.pgCrane = { foot: [-5, -5, 5, 5], params: { on: 0 }, mats: { w: 'oak', d: 'walnut', s: 'granite', i: 'iron', m: '#c23a30 glaze', t: 'steel' }, make: ({ on }) => [['box', 's', [0, 0, 0], [12, 12, 4]], ['box', 'w', [0, 0, 4], [4, 4, 58]], ['box', 'w', [0, 15, 60], [3.4, 46, 3.4]], ['box', 'd', [0, 7.5, 47.5], [2, 2, 18], { rot: [-48, 0, 0] }], ['box', 'i', [0, -7, 57], [6, 7, 6]], ['cyl', 'i', [0, 36, 56], .7, 5],
+  ['mirror', 'x', ['box', 'm', [4.3, 36, 47.6], [3.6, 5.4, 6.4]]], ['mirror', 'x', ['box', on ? '#dff6ff none glow=1' : 't', [4.3, 36, 44.4], [3.8, 5.6, 3.2]]], ['box', 'm', [0, 36, 53.4], [12.2, 5.4, 3.8]]] };   // a crane, and at the end of its arm a great red magnet, over the plate
+E.SHAPES.pgShoe = { mats: { i: 'steel' }, parts: [['mirror', 'x', ['box', 'i', [2, 0, 0], [1.2, 5, 1.2]]], ['box', 'i', [0, -2.4, 0], [5.2, 1.4, 1.2]]] };   // a horseshoe, for the magnet to play with
+trap(3, 'magnet', .4, {
+  sign: [PLATE(3).thing[0], PLATE(3).thing[1] + 6, 70], howto: 3,
+  enter(x, y) { this.has = false; this.sol = map.solid('pgCrane', x, y, 0); this.iron = [[-19, 6, .4], [17, -7, 2.2], [15, 13, 1.1]].map(([a, b, f], i) => ({ x: this.P.x + a, y: this.P.y + b, x0: this.P.x + a, y0: this.P.y + b, z: 0, v: 0, up: 0, f, i })); },
+  steel: () => !person(yrig) || (!PS.away && !!(THINGS[PS.ready].cuts || THINGS[PS.ready].steel)),   // (has he steel in his hand, for it to hold? No person's body always has)
+  wound() { sfx('pg_hum', { pitch: .6 }); },
+  strike() { if (!this.steel()) { say(W('say.no_steel')); sfx('hnd_slip'); return; } this.has = mover.ail('lifted', { time: 2.8, from: this.sol }); sfx('clang', { pitch: .8 }); game.shake(1); },
+  step(dt) {
+    const P = this.P, on = this.k > .3 || this.has; if (this.has && !mover.ails('lifted')) this.has = false; if (this.has && !this.steel()) { this.has = false; mover.ail('lifted', null); say(W('say.no_steel')); sfx('hnd_slip'); }
+    if (this.has) { mover.x += (P.x - mover.x) * Math.min(1, dt * 5); mover.y += (P.y - mover.y) * Math.min(1, dt * 5); }
+    for (const q of this.iron) {                                        // (the horseshoes leap up to it and hang there, and drop as it lets go)
+      if (on) { q.v = 0; const u = q.up; q.up = Math.min(1, q.up + dt * (1.6 + q.i * .5) * (1 + 3 * u)); if (u < 1 && q.up === 1) sfx('clang', { vol: .45, pitch: 1.7 + q.i * .2 }); const e = q.up * q.up; q.x = q.x0 + (P.x + (q.i - 1) * 4.4 - q.x0) * e; q.y = q.y0 + (P.y + (q.i - 1) * .8 - q.y0) * e; q.z = 43 * e; }
+      else if (q.up > 0) { q.v += 520 * dt; q.z -= q.v * dt; q.x += (q.x0 - q.x) * Math.min(1, dt * 7); q.y += (q.y0 - q.y) * Math.min(1, dt * 7); if (q.z <= 0) { q.z = 0; q.up = 0; q.v = 0; sfx('bump', { vol: .4, pitch: 1.8 }); game.particles.dust(q.x, q.y, 1, 2, { speed: 14 }); } }
+    }
+    if (this.sol.o.params === undefined || !!this.sol.o.params.on !== on) map.moveSolid(this.sol, undefined, undefined, undefined, { params: { on: on ? 1 : 0 } });
+  },
+  draw(r) {
+    const P = this.P, k = Math.max(this.k, this.has ? 1 : 0); if (!r.visible(P.x, P.y, 0, 60, 60, 80)) return; for (const q of this.iron) if (!(q.up > 0)) r.shape('pgShoe', q.x, q.y, 0, { facing: q.f }); else r.queue(q.x, q.y, 40, g => {   // (in the air: from where it lay to the magnet as that is drawn, turning over)
+      const S = shapeAt(r, ...P.thing), e = q.z / 43, a = r.w(q.x0, q.y0, 0), b = S([P.x + (q.i - 1) * 4.6, P.y + 1, 43 - 2 * (q.i & 1)]), X = a[0] + (b[0] - a[0]) * e, Y = a[1] + (b[1] - a[1]) * e, t = q.f + 5 * e, k = r.view.scale * 2.4, c = Math.cos(t) * k, n = Math.sin(t) * k, L = (u, v) => [X + u * c - v * n, Y + u * n + v * c], Q = [L(-1, 1), L(-1, -.7), L(1, -.7), L(1, 1)]; for (const [w, l] of [[3, '#2c2e3a'], [1, '#d4dae6']]) for (let i = 1; i < 4; i++) px.line(g, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1], l, w); }, { bias: .5 });
+    if (k > .1) r.queue(P.x, P.y, 60, g => { const S = shapeAt(r, P.x, P.y); px.glow(g, .8); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = (yt * 1.9 + i / 3) % 1, z = 43 - 15 * u, w = 2.4 + 4.6 * u; px.blend(g, .9 * k * (1 - u), 'normal', () => strung(g, S, [-1, -.5, 0, .5, 1].map(q => [P.x + d * (5 + 3 * u) + q * w, P.y + 3, z - 2.6 * (1 - q * q)]), d < 0 ? '#ff8a78' : '#8ad0ff')); } px.glow(g, 0); }, { emissive: true, bias: -.4 });   // (what pulls, under either pole)
+  } });
+E.SHAPES.pgBellGate = { foot: [-19, -3, 19, 3], params: { a: 0 }, mats: { w: 'oak', d: 'walnut', b: 'bronze', i: 'iron' }, make: ({ a }) => [['mirror', 'x', ['box', 'w', [17, 0, 0], [3.6, 4, 40]]], ['mirror', 'x', ['box', 'd', [17, 0, 0], [5, 9, 2.4]]], ['box', 'w', [0, 0, 38], [42, 4.4, 3.8]], ['box', 'd', [0, 0, 41.8], [46, 6.4, 1.6]],
+  ['group', [0, 0, 37.6], [a, 0, 0], [['cyl', 'i', [0, 0, -4], 1.1, 4], ['lathe', 'b', [0, 0, -20], [[8.8, 0], [8.4, 1.4], [6.9, 4], [5.6, 9], [4.8, 13], [2.6, 15.6], [0, 16.4]]], ['ball', 'i', [0, 0, -20.6], 2]]]] };   // a great bell in a gate of its own, swung by a degrees
+trap(4, 'bell', .42, {
+  sign: [PLATE(4).thing[0], PLATE(4).thing[1] + 6, 50],
+  enter(x, y) { Object.assign(this, { a: 0, w: 0, wave: 9, hit: false, drawn: 0 }); this.sol = map.solid('pgBellGate', x, y, 0, { params: { a: 0 } }); },
+  wound() { sfx('hnd_rope', { vol: .7 }); }, strike() { this.w = 330; this.due = true; },
+  ring() { this.wave = 0; this.met = false; sfx('pg_toll'); game.shake(1.3); const [x, y] = this.P.thing; game.particles.dust(x, y, 1, 6, { speed: 40 }); },
+  step(dt) {
+    const [x, y] = this.P.thing; if (this.k > 0 && this.set) this.a = E.approach(this.a, -30 * this.k, dt * 110); else { this.w += (-this.a * 62 - this.w * 1.1) * dt; this.a += this.w * dt; if (Math.abs(this.a) < .5 && Math.abs(this.w) < 6) this.a = this.w = 0; }   // (drawn back as he stands there; let go, it swings)
+    if (this.due && this.a > 6) { this.due = false; this.ring(); } cutAt(this.sol, 30, () => { this.w = 240; this.ring(); });
+    this.wave += dt; const R = 150 * this.wave, d = Math.hypot(mover.x - x, mover.y - y); if (R < 115 && !this.met && R > d) { this.met = true; if (mover.ail('deafened', { time: 2 * (1 - d / 170), from: this.sol })) sfx('pg_ears', { vol: 1 - d / 140 }); }   // (the ring runs out over the ground, and has him as it comes to him)
+    const a = Math.round(this.a / 5) * 5; if (a !== this.drawn) { this.drawn = a; map.moveSolid(this.sol, undefined, undefined, undefined, { params: { a } }); }
+  },
+  draw(r) { const [x, y] = this.P.thing, R = 150 * this.wave; if (R < 115) r.decal(g => { for (const q of [0, 9, 17]) if (R > q + 4) r.groundRing(x, y, R - q, q ? '#ffd890' : '#fffbe0', (1 - R / 125) * (1 - q / 30), 0); }, { emissive: .5 }); } });
+E.SHAPES.pgScarecrow = { foot: [-2.4, -2.4, 2.4, 2.4], params: { up: 0 }, mats: { w: 'walnut', c: '#5a4a6a cloth fold=3', s: 'straw', p: '#d9822b noise', h: '#3a2e28 cloth', k: '#1c1210', f: '#ffd23a none glow=1' }, make: ({ up }) => {   // a scarecrow, a pumpkin for a head: hanging there, or awake; cut down, a heap (up: -1)
+  if (up < 0) return [['cyl', 'w', [0, 0, 0], 1.3, 9], ['rock', 's', [4, 3, 1], 5, { sz: .5, seed: 3 }], ['box', 'c', [2, 3, 1.6], [14, 9, 2.4], { rot: 18 }], ['ball', 'p', [-7, 6, 3.4], 3.8, { sz: .86 }], ['cyl', 'h', [-12, 2, 0], 4.6, .8]];
+  const arm = up ? [0, -46, 0] : [0, 20, 0]; return [['cyl', 'w', [0, 0, 0], 1.3, 24], ['lathe', 'c', [0, 0, 6.6], [[5.6, 0], [4.6, 5], [3.7, 11], [4.3, 15.6], [2, 17.6]]], ['ring', 9, 4.8, ['cyl', 's', [0, 0, 4], .7, 3.6]], ['cyl', 'w', [0, 0, 12.6], 4.2, 1.2],
+    ...[0, 180].map(z => ['group', [z ? -3.4 : 3.4, 0, 21.4], [0, 0, z], [['group', [0, 0, 0], arm, [['cyl', 'c', [0, 0, 0], 2.1, 10, { r2: 2.8, rot: [0, 90, 0] }], ['ring', 4, .7, ['cyl', 's', [10, 0, 0], .55, 4.6, { rot: [0, 90, 0] }]]]]]]),
+    ['group', [0, .6, 24], [up ? 6 : -34, 0, 0], [['ball', 'p', [0, 0, 4], 4.4, { sz: .9 }], ['mirror', 'x', ['box', up ? 'f' : 'k', [1.7, 3.6, 4], [1.6, 1.4, 1.7]]], ['box', up ? 'f' : 'k', [0, 3.6, 1.6], [4.4, 1.4, up ? 1.6 : .7]], ['cyl', 'h', [0, 0, 7], 6.4, .8], ['cyl', 'h', [0, 0, 7.6], 3.2, 5, { r2: 1 }]]]]; } };
+const CROW = E.sprite(['..kk...', 'ykkkk..', '..kkkkk', '..kkkk.', '...y...'], { k: '#1e1a26', y: '#e0a030' }), CROW_UP = E.sprite(['k.....k', 'kk...kk', '.kkkkk.', '..kkky.', '...k...'], { k: '#1e1a26', y: '#e0a030' }), CROW_DN = E.sprite(['.......', '..kkky.', '.kkkkk.', 'kk.k.kk', 'k.....k'], { k: '#1e1a26', y: '#e0a030' });
+trap(5, 'scarecrow', .5, {
+  sign: [PLATE(5).thing[0], PLATE(5).thing[1] + 6, 46],
+  enter(x, y) { Object.assign(this, { up: 0, down: 0, awake: 0 }); this.sol = map.solid('pgScarecrow', x, y, 0, { params: { up: 0 }, shadow: false }); this.crows = [[-11, 24], [10, 24], [2, 41]].map(([d, z], i) => ({ d, z, i, t: 0, fly: false, a: [2.6, .4, 4.9][i] })); },
+  pose(up) { if (up !== this.up) { this.up = up; map.moveSolid(this.sol, undefined, undefined, undefined, { params: { up } }); } },
+  wound() { sfx('hnd_lid_lift', { pitch: .7 }); },
+  strike() { if (this.down > 0) return; this.awake = 2.4; this.pose(1); sfx('pg_caw'); sfx('monScreech', { vol: .5 }); game.shake(1.4); for (const c of this.crows) if (!c.fly) { c.fly = true; c.t = 0; } mover.ail('afraid', { time: 2.4, from: this.sol }); },
+  fall() { const [x, y] = this.P.thing, a = Math.atan2(y - mover.y, x - mover.x), early = this.set || this.awake <= 0; this.down = 7; this.awake = 0; this.set = false; this.k = this.t = 0; this.pose(-1); sfx('thud', { pitch: 1.3 }); sfx('swing', { vol: .5 }); chips(x, y, 14, 18, ['#e8c868', '#c8a040', '#fff0b0', '#d9822b'], { a, sp: 70, up: 70 }); for (const c of this.crows) if (!c.fly) { c.fly = true; c.t = 0; } if (early || mover.ails('afraid')) { mover.ail('afraid', null); say(W('say.only_straw')); } },
+  step(dt) {
+    const [x, y] = this.P.thing; if (this.down > 0) { this.k = 0; this.set = false; if ((this.down -= dt) <= 0) { this.set = true; this.pose(0); game.particles.dust(x, y, 1, 5, { speed: 24 }); sfx('pg_pop'); } } else { this.awake = Math.max(0, this.awake - dt); if (this.awake <= 0 && this.up > 0) this.pose(0);
+      cutAt(this.sol, 31, () => this.fall()); }
+    for (const c of this.crows) if (c.fly && (c.t += dt) > 7 && !this.awake && !(this.down > 0)) c.fly = false;   // (and the crows come back to it)
+  },
+  draw(r) {
+    const [x, y] = this.P.thing, S = shapeAt(r, x, y), j = this.k > 0 && this.up === 0 ? Math.round(Math.sin(yt * 60)) : 0; if (!r.visible(x, y, 0, 130, 130, 90)) return; r.shadow(x, y, 7, .4);
+    for (const c of this.crows) { const u = c.fly ? c.t : 0; if (c.fly && u > 2.2) { if (u < 6) continue; } const v = c.fly ? (u < 3 ? u : (7 - u) * 1.4) : 0, q = c.fly ? [x + c.d + Math.cos(c.a) * 62 * v, y + Math.sin(c.a) * 62 * v, c.z + 34 * v + 3 * Math.sin(v * 9)] : [x + c.d, y, c.z];
+      r.queue(q[0], q[1] + .5, q[2], g => { const p = c.fly ? r.w(q[0], q[1], q[2] * MOV_tall(r.view)) : S(q); px.sprite(g, c.fly ? (Math.floor(yt * 11 + c.i) & 1 ? CROW_UP : CROW_DN) : CROW, Math.round(p[0]) - 3 + j, Math.round(p[1]) - 5, Math.cos(c.a) * r.view.p(1, 0, 0)[0] > 0 && c.fly); }, { bias: .1 }); }
+  } });
+
+// the web: eight threads hold him, each from a place on him to a stake or to the ground round the plate, and they go one after another (GONE: in which order)
+const THREADS = Array.from({ length: 8 }, (_, i) => { const P = PLATE(6), a = (i * 45 + 22) * Math.PI / 180; return a > Math.PI && i !== 6 ? [P.x + (Math.cos(a) < 0 ? -17 : 17), P.thing[1], 20 + 8 * (i & 1)] : [P.x + Math.cos(a) * 20, P.y + Math.sin(a) * 20, 0]; }), GONE = [3, 6, 1, 4, 7, 2, 5, 0];
+E.SHAPES.pgWebPosts = { foot: [-19, -2.4, 19, 2.4], mats: { w: 'birch', d: 'walnut' }, parts: [['cyl', 'w', [-17, 0, 0], 2, 35, { r2: 1.4 }], ['cyl', 'w', [17, 0, 0], 2, 33, { r2: 1.4 }], ['box', 'd', [0, 0, 32], [37, 1.4, 1.4], { rot: [0, 3, 0] }], ['cyl', 'w', [17, 0, 24], .9, 8, { r2: .3, rot: [0, 58, 0] }], ['cyl', 'w', [-17, 0, 27], .9, 7, { r2: .3, rot: [0, -50, 0] }]] };   // two dead stakes and a bough across, for a web to hang between
+trap(6, 'web', .44, {
+  enter(x, y) { Object.assign(this, { has: false, torn: 0, left: 8, snaps: [], fly: 9 }); this.sol = map.solid('pgWebPosts', x, y, 0); },
+  wound() { sfx('bst_skitter', { vol: .6 }); }, strike() { if (this.torn > 0 || !mover.ail('stuck', { time: 7 })) return; this.has = true; this.left = 8; this.fly = 0; sfx('hnd_whoosh', { pitch: 1.5, vol: .7 }); sfx('hnd_grip'); },
+  step(dt) {
+    this.fly += dt; if (this.torn > 0) { this.set = false; this.k = 0; if ((this.torn -= dt) <= 0) this.set = true; } for (const s of this.snaps) s.t += dt; this.snaps = this.snaps.filter(s => s.t < .3);
+    if (this.has) {
+      const q = mover.ails('stuck'), n = Math.ceil(q * 8 - .01); while (this.left > n) { const i = GONE[8 - this.left]; this.left--; this.snaps.push({ i, t: 0 }); sfx('pg_snap', { pitch: .9 + .1 * (8 - this.left) }); const p = THREADS[i]; chips((p[0] + mover.x) / 2, (p[1] + mover.y) / 2, 10, 3, ['#ffffff', '#dfe6f4'], { sp: 34, up: 30, max: .5 }); }
+      if (!(q > 0)) { this.has = false; this.torn = 2.5; if (mover.freedBy === 'struggle') say(W('say.broke_free')); }
+    } else if (!(this.torn > 0)) cutAt(this.sol, 31, () => { this.torn = 6; const [x, y] = this.P.thing; sfx('pg_snap', { pitch: .6 }); chips(x, y, 16, 14, ['#ffffff', '#dfe6f4'], { sp: 50, up: 40 }); });   // (a cut has the web down before it has him)
+  },
+  draw(r) {
+    const [x, y] = this.P.thing, S = shapeAt(r, x, y), whole = !(this.torn > 0), t = yt; if (!r.visible(x, y, 0, 60, 60, 60)) return; const at = (a, R) => [x + Math.cos(a) * R * 1.04, y + .4, 17.5 + Math.sin(a) * R * .86 + (whole ? .4 * Math.sin(t * 3 + a) : 0)];
+    r.queue(x, y, 0, g => { px.blend(g, .85, 'normal', () => {
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + .16; if (whole || i % 3 === 0) strung(g, S, [whole ? [x, y + .4, 17.5] : at(a, 9), at(a, 15.5)], '#e8eefc'); if (whole) for (const R of [4, 7.6, 11.4]) strung(g, S, [at(a, R), at(a + Math.PI / 5, R)], '#f8fbff'); }
+    }); }, { bias: .02 });
+    const sp = this.has || !whole ? [x + 9, y + 1, 30] : [x + 1.5 * Math.sin(t * 1.3), y + 1, 17.5 + (this.k > 0 ? 3 * Math.sin(t * 40) * this.k : 1.2 * Math.sin(t * .9))]; r.queue(x, y, 0, g => { const p = S(sp), X = Math.round(p[0]), Y = Math.round(p[1]); for (const d of [-1, 1]) for (const k of [-2, 0, 2]) { px.line(g, X, Y, X + d * 3, Y + k - 1, '#1c1420'); px.dot(g, X + d * 4, Y + k + 1, '#1c1420'); } px.disc(g, X, Y, 1.6, '#2c2030'); px.dot(g, X, Y - 1, '#c83a4a'); }, { bias: .06 });   // (and who made it)
+    const him = i => onHim(r, [.95, .2, .6, .1, .7, .35, .85, .5][i]), end = p => p[2] ? S(p) : r.w(p[0], p[1], 0), near = p => (p[0] - mover.x) * r.view.fx + (p[1] - mover.y) * r.view.fy > 0 ? .45 : -.45;
+    if (this.has) { for (const i of GONE.slice(8 - this.left)) { const p = THREADS[i], u = Math.min(1, this.fly / .12); r.queue(mover.x, mover.y, mover.z, g => { const a = him(i), b = end(p), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.2]; if (u < 1) { const o = S(sp); px.line(g, o[0], o[1], o[0] + (a[0] - o[0]) * u, o[1] + (a[1] - o[1]) * u, '#ffffff', 2); return; } px.line(g, a[0], a[1], m[0], m[1], '#ffffff'); px.line(g, m[0], m[1], b[0], b[1], '#dfe8f8'); if (i & 1) px.line(g, a[0], a[1] + 1, m[0], m[1] + 1, '#c4d0e8'); }, { bias: near(p) }); }
+      if (person(yrig) && yrig.J.handL) r.queue(mover.x, mover.y, mover.z, g => { const J = yrig.J, L = (a, b) => { const p = onHero(r, a), q = onHero(r, b); px.line(g, p[0], p[1], q[0], q[1], '#f4f8ff'); }; if (this.left > 5) L(J.shL, J.hipR); if (this.left > 3) L(J.shR, J.hipL); if (this.left > 1) L(J.kneeL, J.kneeR); }, { bias: .5 }); }
+    for (const s of this.snaps) r.queue(mover.x, mover.y, mover.z, g => { const p = THREADS[s.i], b = end(p), a = him(s.i), u = 1 - s.t / .3, w = Math.sin(s.t * 50) * 4 * u; px.blend(g, u, 'normal', () => { px.line(g, b[0], b[1], b[0] + (a[0] - b[0]) * .45 * u + w, b[1] + (a[1] - b[1]) * .45 * u, '#ffffff'); px.line(g, a[0], a[1], a[0] + (b[0] - a[0]) * .3 * u, a[1] + (b[1] - a[1]) * .3 * u + 3 * (1 - u), '#ffffff'); }); }, { bias: near(THREADS[s.i]) });
+  } });
+E.SHAPES.pgWhirl = { foot: [-4, -4, 4, 4], params: { a: 0 }, mats: { w: 'walnut', s: 'granite', r: '#d8403c glaze', c: '#f4ecd8 glaze', g: 'gold' }, make: ({ a }) => [['cyl', 's', [0, 0, 0], 5, 2.6], ['cyl', 'w', [0, 0, 2.6], 1.5, 26], ['group', [0, 0, 27], a, [['cyl', 'g', [0, 0, 0], 2.4, 2.4], ...[0, 1, 2, 3].flatMap(i => [['group', [0, 0, 1], i * 90, [['box', 'w', [5.6, 0, 0], [9, 1, 1]], ['ball', i & 1 ? 'r' : 'c', [11, 0, .6], 2.9]]]])]], ['ball', 'g', [0, 0, 31], 1.7]] };   // a whirligig: four cups on a post, that go round with the plate
+trap(7, 'whirl', .95, {
+  enter(x, y) { Object.assign(this, { a: 0, w: 0, drawn: 0 }); this.sol = map.solid('pgWhirl', x, y, 0, { shadow: false }); }, wound() { sfx('pg_whirr'); },
+  strike() { const a = Math.atan2(mover.y - this.P.y, mover.x - this.P.x), b = Math.hypot(mover.x - this.P.x, mover.y - this.P.y) > 3 ? a : mover.facing + Math.PI / 2; mover.ail('dizzy', { time: 2.6 }); mover.vx += Math.cos(b) * 85; mover.vy += Math.sin(b) * 85; sfx('hnd_whoosh', { pitch: 1.3 }); game.particles.dust(mover.x, mover.y, 1, 8, { speed: 40 }); },
+  step(dt) {
+    const on = this.foot && this.set && this.k > 0; this.w = on ? 1.5 + 14 * this.k * this.k : E.approach(this.w, 0, dt * 9); this.a += this.w * dt; if (on && mover.onGround && !mover.action) { const n = this.w * dt, x = mover.x - this.P.x, y = mover.y - this.P.y, c = Math.cos(n), s = Math.sin(n); mover.facing += n; mover.x = this.P.x + x * c - y * s; mover.y = this.P.y + x * s + y * c; }   // (he goes round with it, wherever on it he stands)
+    if (this.w > 9 && Math.random() < dt * 30) { const a = Math.random() * 6.28; game.particles.dust(this.P.x + Math.cos(a) * 14, this.P.y + Math.sin(a) * 14, 1, 1, { speed: 20 }); }
+    const a = Math.round(this.a * 180 / Math.PI / 15) * 15 % 90; if (a !== this.drawn) { this.drawn = a; map.moveSolid(this.sol, undefined, undefined, undefined, { params: { a } }); }
+    if (mover.freed === 'dizzy' && mover.freedBy === 'struggle') say(W('say.shook_off'));
+  },
+  draw(r) { const { x, y } = this.P; r.shadow(...this.P.thing, 6, .4); if (this.w < .2 || !r.visible(x, y, 0, 40, 40, 10)) return; const k = Math.min(1, this.w / 5); r.decal(g => px.blend(g, .9 * k, 'normal', () => { for (let i = 0; i < 12; i++) { const a = this.a + i * Math.PI / 6, P = [...arcOf(x, y, 0, 13.6, a, a + Math.PI / 6, 3), ...arcOf(x, y, 0, 9.4, a + Math.PI / 6 - .5, a - .5, 3)].map(p => r.w(p[0], p[1], 0)); px.poly(g, P, i & 1 ? '#d8403c' : '#fff6e2'); } })); } });   // (its rim, striped, going round)
+E.SHAPES.pgVent = { foot: [-10, -9, 10, 4], mats: { s: 'granite', p: 'steel', n: 'snow', c: 'ice', k: '#141c28' }, parts: [['box', 's', [0, -3, 0], [20, 13, 6]], ['box', 'n', [0, -3.4, 6], [18, 10, 1]], ['cyl', 'p', [0, -4, 6.6], 5.2, 8], ['ball', 'p', [0, -4, 15.4], 5.6], ['cyl', 'p', [0, -3, 15.6], 5, 10, { r2: 7.2, rot: [-102, 0, 0] }], ['cyl', 'n', [0, 5.6, 13.8], 7.6, 1.8, { rot: [-102, 0, 0] }], ['cyl', 'k', [0, 7.2, 13.4], 5.8, .5, { rot: [-102, 0, 0] }], ...[[-5, 5.4, 4.6], [-1.6, 6.4, 3], [2.4, 5.6, 5], [5.4, 4.8, 3.4]].map(([x, h, z]) => ['cyl', 'c', [x, 7, z], .2, h, { r2: 1.3 }])] };   // a pipe's mouth, white with frost, icicles on its lip
+trap(8, 'vent', .42, {
+  enter(x, y) { this.chill = 0; this.sol = map.solid('pgVent', x, y, 0); }, wound() { sfx('pg_hiss'); },
+  strike() { const [x, y] = this.P.thing; this.has = mover.ail('frozen', { time: 2.8 }); sfx('hnd_ice_take'); game.shake(1); puffs(x, y + 10, { n: 16, z: 11, col: MIST, size: 3.4, wide: 5, vy: 74, up: 6, max: .8 }); chips(mover.x, mover.y, mover.z + 8, 10, ['#ffffff', '#c0ecfb'], { sp: 60 }); },
+  step(dt) {
+    const [x, y] = this.P.thing; if (this.k > 0 && this.set && Math.random() < dt * 40 * (.4 + this.k)) puffs(x, y + 9, { z: 12, col: MIST, size: 1.6 + 1.6 * this.k, wide: 3, vy: 26 + 30 * this.k, up: 6, max: .5 }); else if (Math.random() < dt * 1.6) puffs(x, y + 9, { z: 10, col: MIST, size: 1.4, wide: 3, vy: 9, up: -3, max: 1.1 });
+    if (this.has && mover.struggled) { sfx('crack', { vol: .7, pitch: 1.3 }); chips(mover.x, mover.y, mover.z + 12, 6, ['#ffffff', '#c0ecfb', '#7cc4ea'], { sp: 60, up: 60 }); }
+    if (this.has && !mover.ails('frozen')) { this.has = false; if (mover.freedBy === 'struggle') say(W('say.out_of_ice')); this.chill = .8; } if (this.chill > 0 && (this.chill -= dt) <= 0 && !mover.ails('hot')) mover.ail('cold', { time: 5, k: .8 });   // (and a breath later he feels it)
+  } });
+// the mire: how deep he is in it is what the page says (deep, 0 to 1), and the figure strains by it. Each throw of the stick to its other side rocks him up by MIRE.rock; a button, and time, take him down; out of the top of it he comes with a pop
+const MIRE = { rock: .17, press: .07, sink: .035, most: 9 }, MUD_IN = ['#5a4028', '#7a5a38', '#3e2a1a'];
+E.SHAPES.pgMireLog = { foot: [-1, -1, 1, 1], mats: { b: 'bark', o: 'oak', m: 'moss' }, parts: [['cyl', 'b', [-13, 3, 1.6], 3.4, 17, { rot: [0, 78, 0], r2: 2.8 }], ['cyl', 'o', [3.6, 3, 5.1], 2.5, .4, { rot: [0, 78, 0] }], ['box', 'm', [-8, 3, 5], [8, 3, 1], { rot: [0, -12, 0] }], ['cyl', 'b', [-5, 4, 4], .9, 7, { rot: [-24, 20, 0], r2: .3 }]] };   // a drowned log
+trap(9, 'mire', .42, {
+  enter(x, y) { Object.assign(this, { has: false, deep: 0, sa: null, pull: false, in: 0, pool: 0 }); map.solid('pgMireLog', x + 4, y - 2, 0, { facing: 1.7 }); },
+  wound() { sfx('pg_glug', { pitch: 1.2, vol: .7 }); }, strike() { Object.assign(this, { has: true, deep: .8, sa: null, in: 0 }); mover.vx = mover.vy = 0; mover.ail('pgMired', { k: this.deep }); sfx('pg_glug', { pitch: .8 }); chips(mover.x, mover.y, 1, 10, MUD_IN, { sp: 46, up: 60 }); },
+  out() { this.has = false; mover.ail('pgMired', null); mover.vz = 150; mover.onGround = false; mover.vy = 46; sfx('pg_glug', { pitch: 1.7 }); sfx('pg_pop'); chips(mover.x, mover.y, 1, 18, MUD_IN, { sp: 80, up: 100, max: .8 }); this.t = 0; },
+  step(dt) {
+    const I = game.input; this.pull = false; this.pool = E.approach(this.pool, this.has ? 1 : this.k > 0 && this.set ? .7 * this.k : 0, dt * (this.has ? 5 : 2)); if (!this.has) return; if (!mover.ails('pgMired')) { this.has = false; return; } this.in += dt;
+    const m = I.move(), l = Math.hypot(m[0], m[1]), was = this.deep; if (l > .5) { const a = Math.atan2(m[1], m[0]); if (this.sa === null) this.sa = a; else if (Math.abs(E.angDiff(this.sa, a)) > 2) { this.sa = a; this.pull = true; this.deep -= MIRE.rock; } }
+    if (['jump', 'attack', 'dodge', 'interact', 'pull'].some(a => I.pressed(a))) { this.deep += MIRE.press; sfx('pg_glug', { pitch: .7, vol: .6 }); } this.deep = Math.min(1, this.deep + MIRE.sink * dt);
+    if (this.pull) { sfx('hnd_struggle', { vol: .8, pitch: .8 }); chips(mover.x, mover.y, 1, 5, MUD_IN, { sp: 50, up: 50 }); } else if (Math.floor(this.in * 1.7) !== Math.floor((this.in - dt) * 1.7)) sfx('pg_glug', { pitch: .9 + .3 * was, vol: .35 });
+    if (this.deep <= 0) { this.out(); say(W('say.out_of_mire')); } else if (this.in > MIRE.most) { this.out(); say(W('say.spat_out')); } else mover.ail('pgMired', { k: Math.max(.05, this.deep) });
+  },
+  state() { return this.has ? Object.assign({ wade: 2 + 4.6 * this.deep }, this.pull ? { struggled: true } : null) : null; },
+  draw(r) {
+    const { x, y } = this.P, [u, v] = this.P.thing, t = yt; if (!r.visible(u, v, 0, 60, 70, 20)) return; const blob = (cx, cy, R, c, sd) => arcOf(cx, cy, 0, 1, 0, Math.PI * 2, 20).slice(0, 20).map((p, i) => { const a = i * Math.PI / 10, q = R * (1 + .12 * Math.sin(a * 3 + sd) + .06 * Math.sin(a * 5 + sd * 2)); return r.w(cx + Math.cos(a) * q * 1.15, cy + Math.sin(a) * q * .8, 0); });
+    for (const [a, b, s] of [[-17, 3, 1.2], [-12, -8, 1.5], [18, -6, 1.4], [21, 4, 1.1]]) r.shape('grass', u + a, v + b, 0, { scale: s, shadow: false });
+    r.decal(g => { for (const [R, c] of [[17, '#4a3422'], [15, '#6a4c30'], [9, '#5a4028']]) px.poly(g, blob(u, v + 3, R, c, 1), c); if (this.pool > .03) { const q = this.has ? 1 : this.pool; for (const [R, c] of [[17 * q, '#4a3422'], [15 * q, '#6a4c30']]) px.poly(g, blob(this.has ? mover.x : x, this.has ? mover.y : y, R, c, 2), c); }
+      for (let i = 0; i < 5; i++) { const s = (t * .45 + i * .37) % 1, inn = this.has && i > 1, a = i * 2.4 + Math.floor(t * .45 + i * .37) * 1.7, bx = (inn ? mover.x : u) + Math.cos(a) * 9, by = (inn ? mover.y : v + 3) + Math.sin(a) * 6, p = r.w(bx, by, 0), R = 2.2 * r.view.scale / 1.5; if (s < .7) { px.ell(g, p[0], p[1], R * s * 1.4, R * s, '#8a6844'); px.dot(g, p[0] - 1, p[1] - 1, '#c8a880'); } else if (s < .8) px.dot(g, p[0], p[1] - 2, '#8a6844'); } });   // (its bubbles)
+  } });
+E.SHAPES.pgShroom = { foot: [-5, -5, 5, 5], params: { s: 0 }, mats: { t: '#efe4c8 noise', c: '#a8327a glaze', g: '#e8b8d0', d: '#fff6ee' }, make: ({ s }) => { const R = 11 + 1.1 * s, h = 17 + .9 * s, H = 9.5 + 1.5 * s; return [['lathe', 't', [0, 0, 0], [[5.4, 0], [4, 4], [3.4, 10], [4, h]]], ['cyl', 'g', [0, 0, h - 1.4], R - .8, 1.6], ['lathe', 'c', [0, 0, h], [[R, 0], [R + .4, 1.6], [R * .82, H * .6], [R * .46, H * .9], [0, H]]], ...[[.2, .74], [1.5, .8], [2.7, .7], [3.9, .82], [5.1, .72], [.9, .34], [3.3, .36], [5, .3]].map(([a, q]) => ['ball', 'd', [Math.cos(a) * R * q, Math.sin(a) * R * q, h + H * (1 - q * q) * .92 + .2], 1.7 + .12 * s])]; } };   // a toadstool as tall as his chest (s: how far it has swollen; below 0 it has let go of its breath)
+trap(10, 'mushroom', .5, {
+  enter(x, y) { Object.assign(this, { s: 0, sag: 0 }); this.sol = map.solid('pgShroom', x, y, 0, { params: { s: 0 } }); }, wound() { sfx('pg_glug', { pitch: 1.5, vol: .5 }); },
+  strike() { const [x, y] = this.P.thing; this.sag = 1.6; mover.ail('sick', { time: 7 }); sfx('pg_puff'); game.shake(.8); puffs(x, y + 6, { n: 18, z: 18, col: SPORE, size: 3.6, wide: 8, vy: 52, up: 9, max: 1.3 }); chips(x, y + 4, 22, 14, ['#d8f08c', '#9ccc4a'], { a: Math.PI / 2, sp: 60, up: 40 }); },
+  step(dt) {
+    this.sag = Math.max(0, this.sag - dt); const s = this.k > 0 && this.set ? Math.round(this.k * 4 + .5 * Math.sin(yt * 50) * this.k) : this.sag > 0 ? -Math.ceil(this.sag * 2) : 0; if (s !== this.s) { this.s = s; map.moveSolid(this.sol, undefined, undefined, undefined, { params: { s } }); }
+    if (mover.ails('sick') && AILED.heaves >= 2) { mover.ail('sick', null); say(W('say.better_out')); sfx('hnd_breath_out'); }
+  } });
+E.SHAPES.pgGasPipe = { foot: [-4, -4, 4, 4], mats: { r: 'rusted', i: 'iron', k: '#1c1a14' }, parts: [['cyl', 'i', [0, 0, 0], 4.4, 2], ['cyl', 'r', [0, 0, 2], 2.8, 9], ['ball', 'r', [0, 0, 11.6], 3.2], ['cyl', 'r', [0, 0, 11.6], 2.8, 7.4, { rot: [-90, 0, 0] }], ['cyl', 'i', [0, 6, 11.6], 3.6, 1.8, { rot: [-90, 0, 0] }], ['cyl', 'k', [0, 7.6, 11.6], 2.2, .4, { rot: [-90, 0, 0] }], ['cyl', 'r', [0, -.4, 4], 1.7, 17, { rot: [0, 90, 0] }], ['cyl', 'i', [7, -.4, 4], 2.5, 1.6, { rot: [0, 90, 0] }]] };   // a rusted pipe up out of the ground, its mouth to the plate, and a branch of it to the wheel
+trap(11, 'gas', .3, {
+  spot: [PLATE(11).x - 4, PLATE(11).y + 21, 0, -Math.PI / 2],
+  enter(x, y) { Object.assign(this, { cloud: 0, shut: 0 }); this.sol = map.solid('pgGasPipe', x - 7, y, 0); this.wheel = map.fixture('valve', x + 12, y - .4, 0, { facing: Math.PI / 2, at: 1 }); useHow.set(this.wheel, { kind: 'fixture', range: 21, id: () => (this.wheel.on ? 'shut_gas' : 'open_gas') }); },
+  reset(id) { if (id === 'gas') { this.wheel.set(1); this.cloud = 0; } },
+  to() { return [this.wheel.x, this.wheel.y]; }, usable(out, free) { const F = this.wheel; if (mover.operating === F || (free && canGoDo(() => this.to(), b => F.within(b)))) out.push(F); },
+  use(t) { const F = this.wheel; if (t !== F) return false; if (mover.operating !== F) goDo(() => this.to(), b => F.within(b), () => { blade.cancel(); if (!mover.operate(F)) sfx('bump'); }); return true; },
+  wound() { if (this.wheel.on) sfx('pg_hiss', { pitch: .8 }); }, strike() {},
+  step(dt) {
+    const F = this.wheel, [x, y] = this.P.thing, P = this.P; if (F.user && F.user !== mover) F.user = null; F.update(dt); if (F.changed) { sfx(F.on ? 'pg_hiss' : 'hnd_lock'); if (!F.on) { this.shut = 0; say(W('say.shut_off')); } } if (F.user === mover && Math.floor(F.at * 9) !== this.tick) { this.tick = Math.floor(F.at * 9); sfx('hnd_crank', { vol: .6 }); }
+    if (!F.on) { this.k = Math.min(this.k, .2); if ((this.shut += dt) > 20 && Math.hypot(mover.x - x, mover.y - y) > 110) F.work({ dir: 1 }); }   // (shut, it holds till he has gone; then the pressure has it open again)
+    this.cloud = E.approach(this.cloud, this.foot && F.on ? 1 : 0, dt * (this.foot ? 1 : .8)); if (Math.random() < dt * (F.on ? 2.5 + 26 * this.cloud : 0)) { const g = this.cloud > .1; puffs(x - 7, y + 9, { z: 10, col: GAS, size: g ? 3.4 : 1.6, wide: g ? 4 : 1, vx: g ? 5 : 0, vy: g ? 30 : 10, up: g ? 4 : 7, max: g ? 1.5 : .8 }); }
+    if (this.cloud > .5 && Math.hypot(mover.x - P.x, mover.y - P.y) < 27) mover.ail('coughing', { time: 1.4 });
+  },
+  draw(r) { const P = this.P; if (this.cloud < .05 || !r.visible(P.x, P.y, 0, 50, 50, 40)) return; for (let i = 0; i < 6; i++) { const a = i * 1.05 + yt * .35, R = 15 + 5 * Math.sin(yt * .7 + i * 2), x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R * .8; r.queue(x, y, 6, g => { const p = r.w(x, y, 7 + 3 * Math.sin(yt + i)), q = (6 + 2 * Math.sin(yt * 1.3 + i)) * r.view.scale / 1.5 * this.cloud; px.blend(g, .3 * this.cloud, 'normal', () => { px.disc(g, p[0], p[1], q * 1.5, GAS[0]); px.disc(g, p[0] - q * .3, p[1] - q * .4, q, GAS[1]); }); }); } } });   // (the cloud over the plate)
+E.SHAPES.pgToad = { params: { on: 0 }, mats: { t: '#f0e6cc', c: '#e0483a glaze', d: '#fff6ee' }, make: ({ on }) => [['cyl', 't', [0, 0, 0], .9, 3.4], ['lathe', on ? '#ffb46a none glow=1' : 'c', [0, 0, 3], [[2.8, 0], [2.6, .9], [1.4, 2.1], [0, 2.5]]], ['ball', 'd', [1, 1, 4.6], .55], ['ball', 'd', [-1.1, .6, 4.5], .5]] };
+const TOADS = Array.from({ length: 8 }, (_, i) => { const P = PLATE(12), a = -Math.PI / 2 + i * Math.PI / 4; return [P.x + Math.cos(a) * 20, P.y + Math.sin(a) * 19]; }), CHIME = [0, 4, 7, 12, 9, 7, 4, 0];
+E.SHAPES.pgStumpRing = { foot: [-6, -6, 6, 6], mats: { b: 'bark', o: 'oak', r: '#e0483a glaze', t: '#f0e6cc', m: 'moss' }, parts: [['lathe', 'b', [0, 0, 0], [[9, 0], [7, 2.4], [6.2, 8]]], ['cyl', 'o', [0, 0, 8], 5.6, .4], ['ring', 5, 7, ['cyl', 'b', [0, 0, 0], 2, 2.6, { r2: .4 }]], ['cyl', 't', [-3, 1, 8.2], 1.3, 4], ['lathe', 'r', [-3, 1, 11.8], [[4, 0], [3.6, 1.4], [1.8, 3], [0, 3.5]]], ['cyl', 't', [3, -1, 8.2], 1, 2.6], ['lathe', 'r', [3, -1, 10.4], [[2.8, 0], [2.4, 1], [0, 2.4]]], ['ball', 't', [-4.4, 3, 13.8], .7], ['ball', 't', [-1.6, 3.4, 13.4], .6], ['box', 'm', [1, 4, 6.4], [6, 3, 1.4]]] };   // an old stump they have sprung from
+trap(12, 'toadstools', .8, {
+  sign: [PLATE(12).thing[0], PLATE(12).thing[1] + 4, 30],
+  enter(x, y) { Object.assign(this, { lit: 0, w: null, a: 0, zed: 0 }); map.solid('pgStumpRing', x, y, 0); },
+  strike() { this.a = Math.atan2(mover.y - this.P.y, mover.x - this.P.x) || 0; this.w = { x: 0, y: 0, r: 1 }; this.go(0); mover.ail('pgSpell', { from: this.w }); sfx('sks_appear', { vol: .7 }); game.particles.glints(this.w.x, this.w.y, 12, 6, '#ffe0a0'); },
+  go(dt) { this.a += 2.5 * dt; const R = Math.min(1, mover.ails('pgSpell') * 4 + (dt ? 0 : 1)); this.w.x = this.P.x + Math.cos(this.a + .9) * 15 * R; this.w.y = this.P.y + Math.sin(this.a + .9) * 14 * R; },   // (round the ring, and at the last into its middle)
+  step(dt) {
+    const n = this.w ? 8 : Math.min(8, Math.ceil(this.k * 8 - .01)); if (n > this.lit && this.k > 0) sfx('pg_note', { pitch: Math.pow(2, CHIME[n - 1] / 12) }); this.lit = n; if (mover.freed === 'pgDoze' && mover.freedBy !== 'time') say(W('say.awake')); if (!this.w) return;
+    if (mover.ails('pgSpell')) { this.go(dt); if (Math.floor(this.a / .8) !== Math.floor((this.a - 2.5 * dt) / .8)) sfx('pg_note', { pitch: Math.pow(2, CHIME[Math.floor(this.a / .8) & 7] / 12) * .5, vol: .7 }); if (Math.random() < dt * 14) game.particles.add({ kind: 'ember', x: this.w.x, y: this.w.y, z: 12, vz: -6, max: .8, color: '#ffd27a' }); return; }
+    if (mover.freed === 'pgSpell') { this.w = null; if (mover.freedBy === 'time' && Math.hypot(mover.x - this.P.x, mover.y - this.P.y) < 30) { mover.ail('pgDoze'); sfx('hnd_breath_out', { vol: .7 }); } else if (mover.freedBy === 'struggle') say(W('say.broke_free')); } else this.w = null;
+  },
+  draw(r) {
+    const { x, y } = this.P, w = this.w; if (!r.visible(x, y, 0, 50, 50, 40)) return; TOADS.forEach(([u, v], i) => { r.shape('pgToad', u, v, 0, { facing: i * .8, params: { on: i < this.lit ? 1 : 0 } }); if (i < this.lit) r.decal(g => px.blend(g, .3, 'add', () => px.poly(g, arcOf(u, v, 0, 6, 0, Math.PI * 2, 12).map(p => r.w(p[0], p[1], 0)), '#ffb060')), { emissive: .5 }); });
+    if (w) r.queue(w.x, w.y, 13, g => { const p = r.w(w.x, w.y, (13 + 2 * Math.sin(yt * 5)) * MOV_tall(r.view)), k = r.view.scale / 1.5; px.glow(g, 1); px.blend(g, .3, 'add', () => px.disc(g, p[0], p[1], 6 * k, '#ffc860')); px.blend(g, .5, 'add', () => px.disc(g, p[0], p[1], 3.6 * k, '#ffe0a0')); px.disc(g, p[0], p[1], 1.7 * k, '#ffffff'); px.glow(g, 0); }, { emissive: true, bias: .1 });
+  } });
+E.SHAPES.pgSpring = { foot: [-12, -9, 12, 9], params: { j: 0 }, mats: { s: 'granite', b: 'sandstone', m: 'moss', a: '#3f94cc', k: '#22405a', z: 'bronze' }, make: ({ j }) => [['lathe', 'b', [0, 1, 0], [[11.4, 0], [12, 2], [11.6, 7], [9.8, 7.4], [9.6, 5]], { sq: .74 }], ['cyl', 'a', [0, 1, 4.4], 9.8, 1.2, { sq: .74 }], ['box', 's', [0, -7, 0], [15, 5, 25]], ['prism', 's', [0, -7, 25], [[-8, 0], [8, 0], [0, 5]], 5.4, { axis: 'y' }], ['box', 'm', [-4, -4.6, 18], [6, 1, 4]], ['box', 'm', [5, -4.6, 6], [4, 1, 6]],
+  ['ball', 'z', [0, -4, 17.4], 4, { sz: 1.05 }], ['mirror', 'x', ['ball', 'z', [3.2, -3.6, 21], 1.5]], ['mirror', 'x', ['ball', j ? '#dff6ff none glow=1' : 'k', [1.6, -.7, 18.8], .8]], ['cyl', 'k', [0, -.8, 15.8], j ? 1.9 : 1.2, .8, { rot: [-90, 0, 0] }]] };   // a cold spring: a bronze bear's head on a slab, over a basin
+trap(13, 'spring', .44, {
+  enter(x, y) { Object.assign(this, { jet: 0, wet: 0, drip: 0 }); this.sol = map.solid('pgSpring', x, y, 0, { params: { j: 0 } }); }, wound() { sfx('pg_glug', { pitch: 1.3, vol: .8 }); },
+  strike() { this.jet = .85; this.wet = 0; mover.ail('hot', null); if (mover.burning) mover.burning = 0; mover.ail('wet', { time: 9 }); mover.vy += 40; sfx('hnd_body_water'); drops(mover.x, mover.y, mover.z + 16, 16); game.shake(.8); },
+  step(dt) {
+    const j = this.jet > 0 || (this.k > .4 && this.set) ? 1 : 0; if (j !== (this.sol.o.params || {}).j) map.moveSolid(this.sol, undefined, undefined, undefined, { params: { j } }); if (this.jet > 0) { this.jet -= dt; if (Math.random() < dt * 60) drops(mover.x + (Math.random() - .5) * 8, mover.y, mover.z + 18, 2); }
+    if (!mover.ails('wet')) { this.wet = 0; return; } const was = this.wet; this.wet += dt; if (AILED.shakes >= 1 || dryBy(dt)) { mover.ail('wet', null); mover.ail('cold', null); say(W(AILED.shakes ? 'say.shaken_dry' : 'say.warm_again')); this.wet = 0; } else if (was < 3.2 && this.wet >= 3.2) mover.ail('cold', { time: 5, k: .7 });   // (run about wet, he is cold with it)
+  },
+  draw(r) {
+    const [x, y] = this.P.thing, S = shapeAt(r, x, y), t = yt; if (!r.visible(x, y, 0, 50, 60, 50)) return; r.queue(x, y, 0, g => { for (let i = 0; i < 2; i++) { const u = (t * .7 + i * .5) % 1; strung(g, S, arcOf(x, y + 1, 5.8, 1 + 7 * u, 0, Math.PI * 2, 14).map(p => [p[0], y + 1 + (p[1] - y - 1) * .74, p[2]]), u < .5 ? '#d8f4ff' : '#8ecff0'); } if (this.jet <= 0) { const a = S([x, y + 1, 15.4]), b = S([x, y + 2.4 + .4 * Math.sin(t * 9), 6]); px.line(g, a[0], a[1], b[0], b[1], '#c8ecff'); } }, { bias: .03 });
+    if (this.jet > .05) r.queue(mover.x, mover.y - 4, 14, g => { const a = S([x, y + 1, 15.8]), b = onHim(r, .7), n = 9, u1 = Math.min(1, (.85 - this.jet) / .12), P = Array.from({ length: n + 1 }, (_, i) => { const u = i / n * u1; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - 26 * u * (1 - u) + Math.sin(t * 40 + i) * .8]; }); for (const [c, w] of [['#4a9fd6', 4], ['#8fd0f4', 3], ['#f2fcff', 1]]) for (let i = 1; i <= n; i++) px.line(g, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], c, w); }, { bias: .3 });
+  } });
+/** by the fire he dries, and gets warm: true as he has stood near it (or held his hands to it) long enough */
+const dryBy = dt => { const [x, y] = PLATE(14).thing, near = Math.hypot(mover.x - x, mover.y - y) < 40, W0 = !!mover.does('warm'); AILED.dry = near ? (AILED.dry || 0) + dt * (W0 ? 1.8 : 1) : 0; if (near && Math.random() < dt * 8) puffs(mover.x, mover.y, { z: mover.z + 14, col: STEAM, size: 1.8, up: 16, wide: 4, max: .7 }); return AILED.dry > 2; };
+E.SHAPES.pgFireBasket = { foot: [-6, -6, 6, 6], mats: { i: 'iron', c: '#2a1c1a', e: '#ff7a2a none glow=1', s: 'granite' }, flames: [[0, 0, 11, 13, 17], [-3.4, 1.6, 10, 7, 10], [3.6, 1, 10, 7, 11]], parts: [['cyl', 's', [0, 0, 0], 8.4, 2], ['ring', 3, 5, ['box', 'i', [0, 0, 1.6], [1.4, 1.4, 7]]], ['lathe', 'i', [0, 0, 6], [[4.4, 0], [7, 4.6], [7.6, 5]]], ['ring', 9, 7.4, ['box', 'i', [0, 0, 9], [1, 1, 4.4]]], ['ring', 24, 7.6, ['box', 'i', [0, 0, 13], [1, 2.1, 1.1]]], ['cyl', 'c', [0, 0, 9.4], 6.2, 1.4], ['ring', 5, 3.4, ['ball', 'e', [0, 0, 11], 1.7]]] };   // a basket of coals on three legs, burning
+trap(14, 'fire', 1.25, {
+  enter(x, y) { Object.assign(this, { mine: false, snug: 0 }); this.sol = map.solid('pgFireBasket', x, y, 0); useHow.set(this.sol, { kind: 'fixture', range: 24, id: () => (mover.does('warm') ? 'stand' : 'warm_hands'), word: () => (mover.does('warm') ? 'get_up' : null) }); },
+  near(b) { return Math.hypot(this.sol.px - b.x, this.sol.py - b.y) < 11 + 7 * (b.size || 1); }, held() { return mover.does('warm') ? this.sol : null; },
+  usable(out, free) { if (free && canGoDo(() => [this.sol.px, this.sol.py], b => this.near(b))) out.push(this.sol); },
+  use(t) { if (t !== this.sol) return false; const A = mover.does('warm'); if (A) { A.cancel(); return true; } goDo(() => [t.px, t.py], b => this.near(b), () => { turnTo(t.px, t.py); blade.cancel(); if (mover.play('warm')) { this.snug = 0; sfx('hnd_fire', { vol: .5 }); } else sfx('bump'); }); return true; },
+  wound() { sfx('hnd_fire', { vol: .7 }); }, strike() { const [x, y] = this.P.thing; mover.ail('hot', { time: 6 }); mover.ail('cold', null); mover.ail('wet', null); sfx('hnd_fire'); game.particles.fire(x, y + 4, 12, 9, { speed: 30, size: 4 }); },
+  step(dt) {
+    const [x, y] = this.P.thing, on = !!mover.does('warm'); if (this.k > .15 && this.set && Math.random() < dt * 24 * this.k) game.particles.fire(x + (Math.random() - .5) * 8, y + 3, 12 + 6 * this.k, 1, { speed: 12, size: 2 + 3 * this.k }); if (Math.random() < dt * 5) game.particles.add({ kind: 'ember', x: x + (Math.random() - .5) * 8, y, z: 16, vx: (Math.random() - .5) * 8, vz: 26, g: -6, max: 1.1, color: '#ff9a40' });
+    if (on) { mover.idle = 0; this.snug += dt; if (this.snug > 1.1 && !this.mine) { this.mine = true; if (mover.ails('cold') || mover.ails('wet')) puffs(mover.x, mover.y, { n: 8, z: mover.z + 12, col: STEAM, size: 2.2, up: 18, wide: 6 }); mover.ail('cold', null); mover.ail('wet', null); say(W('say.warm_again')); } } else this.mine = false;
+  } });
+// Two more stand on the ways between the plates, for what is left of the table. The stone face, between 7 and 8: its eyes open and shut (STARE: shut, the lids on their way up, open: seconds), and what moves on the paving before it while they are
+// open is a statue for a while. Standing still he is a stone among stones. From one end of its ground to the other without being caught is past it
+const STARE = { x: 598, y: 1472, x0: 604, x1: 660, y0: 1436, y1: 1508, shut: 1.5, lift: .4, open: 1.25, time: 2.4 };
+E.SHAPES.pgStare = { foot: [-13, -7, 13, 7], params: { e: 0 }, mats: { s: 'granite', d: '#3c3a44', m: 'moss', r: '#ff5a2a none glow=1', y: '#ffe08a none glow=1', l: '#8b8692 noise' }, make: ({ e }) => [['box', 's', [0, 0, 0], [28, 16, 4]], ['prism', 's', [0, -1, 0], [[-9, 4], [9, 4], [11, 12], [10.4, 26], [8.4, 38], [-8.4, 38], [-10.4, 26], [-11, 12]], 11, { axis: 'y' }], ['mirror', 'x', ['box', 's', [11.4, -1, 14], [2.4, 6, 13]]],
+  ['box', 'd', [0, 4.9, 20.4], [18, 1, 6.6]], ['box', 'l', [0, 5.8, 26.6], [20.4, 4.6, 4.4]], ['prism', 'l', [0, 6.8, 0], [[-1.5, 27], [1.5, 27], [2.9, 14.6], [-2.9, 14.6]], 4.4, { axis: 'y' }], ['box', 'l', [0, 5.6, 4.6], [13, 3, 3.4]], ['box', 's', [0, 5.4, 11], [11, 2.4, 1.7]], ['box', e > 1 ? 'r' : 'd', [0, 5, 9.4], [9.6, 2, 1.6]], ['box', 's', [0, 5.4, 7.8], [9.6, 2.4, 1.6]],
+  ['mirror', 'x', ['box', e > 1 ? 'y' : 's', [5.7, 5.6, 20.8], [5, 1.2, 5.4]]], ...(e ? [['mirror', 'x', ['box', 'r', [5.7, 6.4, e > 1 ? 21.8 : 22], [e > 1 ? 2.2 : 5, .8, e > 1 ? 3 : 1.6]]]] : [['mirror', 'x', ['box', 'd', [5.7, 6.2, 21.4], [5, .7, 1.1]]]]), ['box', 'm', [-4, -2, 37.6], [9, 8, 1.4]], ['box', 'm', [8, 6, 4], [7, 4, 2]]] };   // a great stone head, long in the nose: its eyes shut (e 0), its lids on their way up (1), open (2)
+station('row', 'stare', { sign: [STARE.x + 26, STARE.y, 52, 4 * T], spot: [632, 1412, 0, Math.PI / 2], howto: 2, t: 0, e: 0,
+  enter() { Object.assign(this, { t: 0, e: 0, from: 0, met: false, past: 0, caught: 0, spare: 0 }); this.sol = map.solid('pgStare', STARE.x, STARE.y, 0, { facing: 0, params: { e: 0 } }); }, reset(id) { if (id === 'stare') { this.t = 0; this.from = 0; } },
+  set(e) { if (e !== this.e) { this.e = e; map.moveSolid(this.sol, undefined, undefined, undefined, { params: { e } }); } }, still() { this.set(0); },
+  on: () => mover.z < 12 && mover.x > STARE.x0 && mover.x < STARE.x1 && mover.y > STARE.y0 && mover.y < STARE.y1,
+  step(dt) {
+    const K = STARE, near = Math.hypot(mover.x - K.x, mover.y - K.y) < 130, on = this.on(), was = this.e, side = mover.x < K.x0 || mover.x > K.x1 ? 0 : mover.y <= K.y0 ? -1 : mover.y >= K.y1 ? 1 : 0; this.spare = Math.max(0, this.spare - dt);
+    if (near || this.t > 0) { this.t += dt; if (this.t > K.shut + K.lift + K.open) this.t = 0; } this.set(this.t < K.shut ? 0 : this.t < K.shut + K.lift ? 1 : 2); if (this.e !== was) sfx(this.e === 1 ? 'hnd_stone_grind' : this.e ? 'blip' : 'hnd_lock', { vol: near ? .7 : .2, pitch: this.e === 1 ? 1.5 : .6 });
+    if (this.e === 2 && on && !mover.ailing && !(this.spare > 0) && !mover.downed && (Math.hypot(mover.vx, mover.vy) > 7 || !mover.onGround || blade.busy || mover.action)) { mover.ail('petrified', { time: K.time }); this.caught++; this.met = true; this.spare = K.time + .9; sfx('hnd_stone_grind'); sfx('hnd_blade_stone'); game.shake(1.2); game.particles.dust(mover.x, mover.y, 2, 8, { speed: 22, color: '#b3afa6' }); }
+    if (mover.freed === 'petrified') { sfx('hnd_pillar_land', { vol: .4, pitch: 1.8 }); chips(mover.x, mover.y, mover.z + 10, 18, ['#b3afa6', '#85827f', '#dedad0'], { sp: 60, up: 60 }); }
+    if (side) { if (this.from && this.from !== side && !this.met) { this.past++; say(W('say.past_it')); sfx('chime', { vol: .8 }); } this.from = side; this.met = false; } else if (!on && (mover.x < K.x0 - 12 || mover.x > K.x1 + 12)) this.from = 0;   // (from one end of its ground to the other)
+  },
+  draw(r) { const K = STARE, k = this.e === 2 ? 1 : this.e ? .35 : 0; if (!k || !r.visible(632, K.y, 0, 60, 70, 10)) return; r.decal(g => { const P = [[K.x + 7, K.y - 9], [K.x1 - 8, K.y0], [K.x1 - 8, K.y1], [K.x + 7, K.y + 9]].map(p => r.w(p[0], p[1], 0)); px.blend(g, .24 * k, 'normal', () => px.poly(g, P, '#ff5a2a')); px.blend(g, .7 * k, 'normal', () => { for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; px.line(g, a[0], a[1], b[0], b[1], '#ffb08a'); } }); }, { emissive: .3 * k }); },   // (its stare, on the paving)
+  info() { return { eyes: this.e, past: this.past, caught: this.caught, at: STARE }; } });
+// And the perch, between 14 and 1: a stone to stand on, and a sack that swings over it. What it strikes it shoves to the stone's edge, and he hangs there on one foot, his arms going (the engine's totter, on only here): the stick away from the drop has him
+// back, and with none he goes over. How many swings he has stood is counted
+const PERCH = { x: 63, y: 1472, r: 14.5, h: 14, top: 82, z: 38, reach: 36, period: 3.4, post: 40 };
+E.SHAPES.pgPerch = { foot: [-14.5, -14.5, 14.5, 14.5], mats: { s: 'sandstone', d: 'granite', m: 'moss' }, parts: [['box', 'd', [0, 0, 0], [29, 29, 4]], ['box', 's', [0, 0, 4], [26, 26, 6.6]], ['box', 'd', [0, 0, 10.6], [29, 29, 3.4]], ['box', 'm', [-9, 14, 3], [8, 1.6, 5]], ['box', 'm', [14, -6, 6], [1.6, 7, 6]]] };
+E.SHAPES.pgSack = { mats: { b: '#a07a50 noise', d: '#5a3a26' }, parts: [['ball', 'b', [0, 0, 0], 6.4, { sz: 1.22 }], ['cyl', 'b', [0, 0, 6.6], 2.9, 2.6, { r2: 1.6 }], ['cyl', 'd', [0, 0, 8.4], 2, 1.4], ['cyl', 'b', [0, 0, 9.6], 1.6, 2.4, { r2: 2.8 }]] };
+E.SHAPES.pgGallows = { foot: [-3, -3, 3, 3], mats: { w: 'oak', d: 'walnut' }, parts: [['box', 'd', [0, 0, 0], [8, 8, 3]], ['box', 'w', [0, 0, 3], [4, 4, PERCH.top + 1]], ['box', 'w', [11, 0, PERCH.top], [32, 3.6, 3.6]], ['box', 'd', [6, 0, PERCH.top - 13], [2, 2, 17], { rot: [0, 45, 0] }]] };   // a post, and an arm out over the stone
+station('row', 'perch', { sign: [PERCH.post + 6, PERCH.y + 5, 60, 4 * T], spot: [72, 1428, 0, Math.PI / 2], howto: 2,
+  enter() { const K = PERCH; Object.assign(this, { t: 0, y: K.y, z: K.z, way: 1, met: false, n: 0, best: 0, hits: 0, saved: 0 }); this.sol = map.solid('pgPerch', K.x, K.y, 0); map.solid('pgGallows', K.post, K.y, 0); },
+  up: () => mover.onGround && mover.z > PERCH.h - 2 && mover.z < PERCH.h + 3 && Math.abs(mover.x - PERCH.x) < PERCH.r + 4 && Math.abs(mover.y - PERCH.y) < PERCH.r + 4,
+  still(dt) { this.swing(dt); }, swing(dt) { const K = PERCH, L = K.top - K.z, ph = (this.t += dt) * Math.PI * 2 / K.period, d = K.reach * Math.sin(ph), was = this.way; this.way = Math.cos(ph) >= 0 ? 1 : -1; this.y = K.y + d; this.z = K.top - Math.sqrt(L * L - d * d); return was !== this.way; },
+  step(dt) {
+    const K = PERCH, turned = this.swing(dt), up = this.up(), near = Math.abs(mover.x - K.x) < 60 && Math.abs(mover.y - K.y) < 60; if (!!mover.totter !== near) { mover.totter = near; mover.totterTime = .85; } if (turned) { if (near) sfx('hnd_rope', { vol: .35, pitch: .8 }); if (this.met && up) { this.n++; this.best = Math.max(this.best, this.n); say(W('say.swings', { count: this.n })); sfx('pickup', { pitch: .9 + .06 * Math.min(8, this.n) }); } this.met = false; }
+    if (!up && !mover.ails('tottering') && mover.onGround && mover.z < 4) this.n = 0;
+    const hit = Math.abs(this.y - mover.y) < 9 && Math.abs(K.x - mover.x) < 10 && mover.z + 4 < this.z + 7 && mover.z + (mover.crouch ? 15 : 27) > this.z - 7;
+    if (hit && !this.met && !mover.downed) { this.met = true; this.hits++; if (mover.knock(this.way > 0 ? Math.PI / 2 : -Math.PI / 2, { weight: 'stagger' })) { sfx('thud', { pitch: 1.2 }); game.shake(.8); mover.mercy = 0; } else if (mover.blocked) sfx('bump'); }
+    if (mover.freed === 'tottering' && mover.freedBy === 'struggle') { this.saved++; say(W('say.saved')); sfx('hnd_grip'); }
+  },
+  draw(r) { const K = PERCH; if (!r.visible(K.x, K.y, 0, 60, 60, 90)) return; const S = shapeAt(r, K.post, K.y); r.shadow(K.x, this.y, 5, .35, undefined, Math.abs(this.y - K.y) < K.r ? K.h : 0);
+    r.queue(K.x, this.y, this.z, g => { const a = S([K.x, K.y, K.top]), b = S([K.x, this.y, this.z + 11]); px.line(g, a[0] + 1, a[1], b[0] + 1, b[1], '#8a7440'); px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); }, { bias: .09 }); r.shape('pgSack', K.x, this.y, this.z * MOV_tall(r.view), { facing: Math.PI / 2, shadow: false, bias: .1 }); },
+  sleep() { mover.totter = false; }, info() { return { n: this.n, best: this.best, hits: this.hits, saved: this.saved, at: PERCH, y: this.y }; } });
+/** what is drawn on him of what he has, wherever he got it: the stars round a reeling head, a sleeper's breath, the ice about his feet */
+function ailDraw(r) {
+  const m = mover; if (PS.version !== 'new' || !m || !m.ailing) return; const k = r.view.scale / 1.5 * Math.min(1.3, m.size || 1), dz = m.ails('dizzy'), sl = Math.max(m.ails('asleep'), m.ails('pgDoze')), ice = m.ails('frozen');
+  if (dz) for (let i = 0; i < 3; i++) { const a = yt * 5 + i * Math.PI * 2 / 3, nr = Math.cos(a) * r.view.fx + Math.sin(a) * r.view.fy; r.queue(m.x, m.y, m.z, g => { const h = onHim(r, 1), X = Math.round(h[0] + Math.sin(a - eyeWay(r)) * 9 * k), Y = Math.round(h[1] - 6 * k + nr * 2.6 * k); px.rect(g, X - 1, Y, 3, 1, '#ffd84a'); px.rect(g, X, Y - 1, 1, 3, '#ffd84a'); px.dot(g, X, Y, '#ffffff'); }, { bias: nr > 0 ? .5 : -.5 }); }
+  if (sl && sl < .8) for (let i = 0; i < 3; i++) { const u = (yt * .45 + i / 3) % 1; r.overlay(g => { const h = onHim(r, person(yrig) ? 1 : .35); px.blend(g, 1 - u * u, 'normal', () => E.font.text(g, 'z', Math.round(h[0] + (6 + 11 * u + 2 * Math.sin(u * 9)) * k), Math.round(h[1] - (8 + 22 * u) * k), '#ffffff', { scale: u > .5 ? 2 : 1, outline: '#2a3450' })); }); }   // (not words: a sleeper's z)
+  if (ice) { const n = ice > .66 ? 5 : ice > .33 ? 4 : 3; for (let i = 0; i < n; i++) { const a = i * 1.26 + .4; r.shape('crystal', m.x + Math.cos(a) * 6.4, m.y + Math.sin(a) * 6.4, m.z, { scale: .34 + .1 * (i & 1), facing: Math.round(a * 4) / 4, mats: { c: 'ice', a: 'ice', b: 'ice' }, shadow: false }); } }
+}
 
 /* ---- the ring (docs/HANDOFF-HANDS.md, G2): fighting ----
  * Off the far lane, in the yard's south-east corner (SANDS: 41 cells by 20; RING is the camera's). Its gate and a short way lead to:
@@ -3724,8 +4080,10 @@ const CHOP = (() => { const side = Math.PI * .75, fc = AXE_STRIKE[0] + AXE_L * M
 const toCamera = () => { const g = game.view.screenDirToGround(0, 1); return Math.atan2(g[1], g[0]); };
 // the lift: two seconds at the foot, two going up, two at the top, two coming down
 const ease = u => u * u * (3 - 2 * u), liftZ = t => { const p = t % 8; return 94 * (p < 2 ? 0 : p < 4 ? ease((p - 2) / 2) : p < 6 ? 1 : 1 - ease((p - 6) / 2)); };
-// the sword is free when its hands are: not carrying, gliding, hanging, climbing, swimming, crawling, knocked or mid-action, nor on a seat, a knee, in cover or at a thing he works
-const bladeFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.leaning || mover.dragging || mover.seated || mover.operating || (cs && cs.broomOut));
+/** what ails him leaves him no hands (the engine's section 28): a press then tears at that, and is no cut, no roll and no reach of his */
+const noHands = () => !!mover.ailing && !mover.ailing.hands;
+// the sword is free when its hands are: not carrying, gliding, hanging, climbing, swimming, crawling, knocked or mid-action, nor on a seat, a knee, in cover or at a thing he works, and nothing ails them
+const bladeFree = () => !(noHands() || mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.swinging || mover.swimming || mover.crawling || mover.crouch || mover.action || mover.wall || mover.stun > 0 || mover.downed || mover.trick || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.leaning || mover.dragging || mover.seated || mover.operating || (cs && cs.broomOut));
 // what the use button would use from where he stands, in front of him and within his reach (null: nothing, and it is his hands or the sword)
 // what his hands can pick up: the pots and the slimes knocked dizzy
 const loose = () => [...pots.filter(p => !p.gone), ...carries.filter(c => !c.heldBy || c.heldBy === mover), ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];   // (what the villager holds, or a hand to hand has, is not lying loose)
@@ -3769,7 +4127,7 @@ function takeable() {
  *  of them; another body: what lies loose). null with his hands full, in the air, or busy with a thing */
 function usable() {
   held = south('held') || null; if (held) return [held];                    // (what he is busy with that the same button ends: the seat he is on, the book he reads)
-  if (find || handing || !mover.onGround) return null;
+  if (find || handing || !mover.onGround || noHands()) return null;
   if (mover.holding) {   // (a light thing in his hand: the villager, to give it to; and his hands full, what the grounds have that a free hand or a shoulder works: the engine's HANDS FULL)
     const out = mover.holding.carry === 'hand' && !mover.lifting && person(yrig) && handy() ? [vill] : []; if (!mover.lifting && person(yrig)) south('usable', out, false, true);
     return out.length ? out : null;
@@ -4047,7 +4405,7 @@ const yard = {
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
     if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
-    south('step', dt, I); errandStep(dt); propStep(dt);                 // the south side's things before the bodies: what moves, what is worked, what he drives; the last steps to one; and the bench's
+    south('step', dt, I); ailStep(dt); errandStep(dt); propStep(dt);                 // the south side's things before the bodies: what moves, what is worked, what he drives; the last steps to one; and the bench's
     readyStep(I);                                                       // the quick slots and their wheels: what his hands have ready
     useBtn.update(dt, mover, usable());                                 // the use button: the one thing in front of him (read below, and by the prompt)
     stickStep(I);                                                       // the right stick: a wheel's, else the bow's aim, else the view's turn
@@ -4233,7 +4591,7 @@ const yard = {
       }
     }
     else if (I.pressed('interact') && inReach() && (racksUse(inReach()) || south('use', inReach()))) { /* (a peg of a rack, or a thing of one of the south side's grounds: the ground has done it) */ }
-    else if (I.pressed('interact')) {                                   // the use button: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
+    else if (I.pressed('interact') && !noHands()) {                     // the use button: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
       const what = inReach(), hands = what === vill && (mover.holding || (vill.has && handy()));   // (the lantern in his hand or the villager's: the press is theirs, hand to hand)
       if (hands) handStart(mover.holding ? vill : mover);
       else if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say(W('say.talking')); if (RC) RC.play('Idle Listening', { fade: .3, out: .3, until: null }); }   // (he listens: captured, where the page has it. until: null: pressed at a run he is still slowing as it starts, and with the frame on a clip of the whole body lets go of a body that moves; the talk holds him for its time) (not words: captured clips' names)
@@ -4258,7 +4616,7 @@ const yard = {
         else if (D.press && bladeFree()) { pressing = { D, m: mover, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
       }
     }
-    if (!find && !mover.seated && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
+    if (!find && !mover.seated && I.pressed('dodge') && !(mover.ailing && !mover.ailing.jump)) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
       const m = I.move(), g = Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : null, way = g ? Math.atan2(g[1], g[0]) : undefined, sp = Math.hypot(mover.vx, mover.vy);
       if (!mover.onGround) { if (mover.downed) mover.dodge(way); else mover.dive(); }   // (thrown down and in the air it is the try at a breakfall, the way the stick is pushed: the plan's G7, the engine's dodge())
       else if (!(sp > mover.run * .8 && !mover.lock && !mover.holding && mover.dive(way))) mover.dodge(way, 34 + Math.max(0, sp - 50) * .4);   // (both go the way the stick is pushed. Locked onto a slime, or carrying, the button is his roll at any speed)
@@ -4419,7 +4777,7 @@ const yard = {
       if (hz !== null) h.holdZ = hz; h.holdK = E.approach(h.holdK || 0, hz !== null ? 1 : 0, dt / (hz !== null ? .12 : .2)); if (!(h.holdK > 0)) h.holdZ = undefined; h.lipZ = hz !== null ? undefined : PS.lip !== null ? PS.lip : st.air && st.shimmy !== undefined ? mover.z + st.hangZ : undefined; }   // (and from the jump that will catch one, as his figure is lowered)
     game.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6); if (TOOLS.sheet) sheetCams();
     const wet = feed.last.swimming, held = feed.last.wall;              // (afloat until this step: a climb that begins now is the climb out onto a bank; on the cliff until this step: let go with no breath left, he lost his grip)
-    watchCommon(mover);
+    watchCommon(mover, mover.downed || (mover.stun > 0 && !whole()));   // (what ails him whole holds him by a stun of its own, and is no knock)
     const m = mover, act = m.action ? m.action.name : null;
     if (act !== feed.last.act && (act === 'vault' || act === 'hopDown' || (act === 'climbUp' && wet))) say(W(act === 'vault' ? 'say.vault' : act === 'hopDown' ? 'say.hop_down' : 'say.climbed_out'));   // (an action of the body's that has a word, as it begins)
     feed.last.act = act;
@@ -4436,7 +4794,7 @@ const yard = {
     flag(m.shoving && !m.pulling, 'shoving', W('now.pushing_crate')); flag(m.pulling, 'pulling', W('now.pulling_crate'));
     flag(m.bracing > .2, 'bracing', W('now.bracing')); flag(!!m.slipHand, 'oneHand', W('now.one_hand')); flag(!!m.onLadder && !PS.rails, 'onLadder', W('now.on_ladder')); flag(!!m.onLadder && !!PS.rails, 'ladderSlide', W('now.ladder_slide')); flag(!!m.plunging, 'plunging', W('now.plunge.' + (m.plunging || 'feet'))); flag(!!m.hotFoot, 'hotFoot', W('now.hot_foot')); flag(!!m.burning, 'burning', W('now.burning')); flag(m.stumbling > 0, 'stumbling', W('now.stumble.' + (PS.stumble || 'trip'))); flag(m.sliding, 'sliding', W('now.sliding')); flag(m.onGround && m.grip === GRIP.ice && !m.sliding, 'ice', W('now.on_ice')); flag(m.slip > .3 && !(m.slipped > 0), 'slipping', W('now.slipping')); flag(m.slipped > 0, 'slipped', W('now.slipped'));
     flag(m.balancing, 'balancing', W('now.balancing')); flag(m.panting, 'panting', W('now.out_of_breath')); flag(hp.n === 1, 'limping', W('now.limping')); flag(hp.n <= 0, 'out', W('now.out_cold')); flag(!!find && find.what === tree && find.ph === 1, 'chopping', W('now.chopping')); flag(!!find && find.what === ROD && find.ph === 1, 'fishing', W('now.fishing'));
-    flag(m.crawling && Math.hypot(m.vx, m.vy) > 4, 'crawling', W('now.crawling')); flag(m.crouch && !m.crawl && m.onGround && Math.hypot(m.vx, m.vy) > 4, 'sneaking', W('now.sneaking')); flag(m.sprintK > .5 && m.onGround, 'sprinting', W('now.sprinting')); flag(!!m.lock, 'locked', W('now.locked_on')); flag(bow.nock && mover.nocked, 'aiming', W('now.bow')); south('words', m); flag(coil.on && coil.k > .15, 'coiling', W('now.winding_up'));
+    flag(m.crawling && Math.hypot(m.vx, m.vy) > 4, 'crawling', W('now.crawling')); flag(m.crouch && !m.crawl && m.onGround && Math.hypot(m.vx, m.vy) > 4, 'sneaking', W('now.sneaking')); flag(m.sprintK > .5 && m.onGround, 'sprinting', W('now.sprinting')); flag(!!m.lock, 'locked', W('now.locked_on')); flag(bow.nock && mover.nocked, 'aiming', W('now.bow')); south('words', m); ailWords(m); flag(coil.on && coil.k > .15, 'coiling', W('now.winding_up'));
     if (drill.word) { say(drill.word); drill.word = null; }   // (the drill's blow names its weight, over the words a knock and a stumble have of their own: said last)
   },
   draw(r) {
@@ -4591,7 +4949,7 @@ function yardDraw(r) {
         if (find.t > .62 && Math.sin(find.t * 16) > 0) { E.px.rect(g, x - 5, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x + 4, y - 2, 2, 1, '#fff6c0'); E.px.rect(g, x, y - 5, 1, 2, '#fff6c0'); }
       }, { bias: .02 });
     }
-    south('draw', r); racksDraw(r);                                      // the south side's grounds, and what hangs on the racks
+    south('draw', r); racksDraw(r); ailDraw(r);                          // the south side's grounds, what hangs on the racks, and what shows on him of what ails him
     if (mover.lock && !mover.lock.aim) r.marker(mover.lock.x, mover.lock.y, (mover.lock.z || 0) + 18);                 // what it is locked onto
     if (PS.version !== 'game') signs(r, find && find.what === vill && find.t > .25 && find.t < 2.9 ? YARD_SIGNS.filter(s => s[3] !== 'talk') : YARD_SIGNS, mover);   // (his line takes his sign's place while he says it; as in the game, no signs: they name what the game's hero does not do)
 }
