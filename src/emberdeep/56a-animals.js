@@ -55,7 +55,7 @@ function ANI_pip(n, dt, rs, c) {
   const h = c.by, d = Math.hypot(h.x - n.x, h.y - n.y), a = angTo(n, h); n.facing = E.approachAng(n.facing, a, dt * 9); rs.expr = 'shout';
   if (d > 24) { const w = Math.hypot(n.x - ED.L.waystone.x, n.y - ED.L.waystone.y) < 34 ? .9 : 0; n.vx = Math.cos(a + w) * 74; n.vy = Math.sin(a + w) * 74; } else { n.vx = n.vy = 0; rs.pose = 'cheer'; if (n.z <= 0) n.vz = 74; if (!n.ANI_said || n.ANI_said !== c.caught) { n.ANI_said = c.caught; say(n, TX('animals.pip.sees'), 2.4); ANI_snd('giggle', n); } } return true;
 }
-const ANI_henUse = c => ({ thing: c, r: ANI.reach, rank: -2, can: h => !c.by && c.st !== 'flee' && c.z <= 0 && Math.hypot(h.vx, h.vy) < 34 && !townUse(ED.L, h), text: () => TX('animals.use.catch'), verb: () => TX('animals.verb.catch'), press: h => { ANI_catch(h, c, c.use); return true; }, bot: () => false });
+const ANI_henUse = c => ({ thing: c, r: ANI.reach, rank: -2, fight: true, can: h => !c.by && c.st !== 'flee' && c.z <= 0 && Math.hypot(h.vx, h.vy) < 34 && !townUse(ED.L, h), text: () => TX('animals.use.catch'), verb: () => TX('animals.verb.catch'), press: h => { ANI_catch(h, c, c.use); return true; }, bot: () => false });
 
 /* ---------- the cat ---------- */
 /** a hound that has come too near the cat, or null: she makes a hoop of her back at it (it keeps its distance: it lies down at 40) */
@@ -76,7 +76,7 @@ function ANI_luck(h) {
   const b = h.buffs.find(q => q.id === 'ANI_luck'); if (b) b.t = Math.max(b.t, TUNE.catLuck); else { h.buffs.push({ id: 'ANI_luck' /* not words */, name: TX('animals.luck'), color: '#ffc86a', glyph: 'stars', t: TUNE.catLuck, stats: { magicFind: 15, goldFind: 15 } }); computeStats(h); }
   TRS_quiet(() => P.glints(h.x, h.y, 18, 10, '#ffc86a', 16)); sfx('chime', { vol: .35, pitch: 1.4 });
 }
-const ANI_catUse = t => ({ thing: t, r: 15, rank: -2, can: h => !(t.run > 0) && !ANI_dogs(t) && ANI_nearest(h, t), text: () => TX('animals.use.stroke'), verb: () => TX('animals.verb.stroke'), press: h => ANI_strokes(h, t, t.use), bot: () => false });
+const ANI_catUse = t => ({ thing: t, r: 15, rank: -2, fight: true, can: h => !(t.run > 0) && !ANI_dogs(t) && ANI_nearest(h, t), text: () => TX('animals.use.stroke'), verb: () => TX('animals.verb.stroke'), press: h => ANI_strokes(h, t, t.use), bot: () => false });
 /** Emberhold, as he comes to it: what hands may do with its two animals */
 { const built = TOWN.build; if (built) TOWN.build = o => { const L0 = built(o); if (L0.emberhold && !MOV.off) for (const t of L0.things) if (t.kind === 'chicken') addUse(L0, ANI_henUse(t)); else if (t.kind === 'cat') addUse(L0, ANI_catUse(t)); return L0; }; }
 

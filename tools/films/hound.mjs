@@ -11,6 +11,7 @@ export default [
   { ...base, name: 'roused', about: 'he comes, and it has one by the leg', set: F => { scene(F, 80); }, secs: 2.4, frames: 16, look: F => [F.s.home[0], F.s.home[1], 10] },
   { ...base, name: 'asks', about: 'set free, it asks', set: F => { const t = free(F, 60); t.freeT = 0; }, secs: 4, frames: 18, look: mid('s') },
   { ...base, name: 'coax', about: 'his open hand', set: F => { free(F, 48); }, press: [[.05, 'interact']], secs: 2.9, frames: 20, look: mid('s') },
+  { ...base, name: 'called', about: 'called as he walks on: it comes after him', set: F => { free(F, 48); }, press: [[.02, 'go', 1, 0], [.05, 'interact'], [2.2, 'go']], secs: 2.9, frames: 20, look: F => [F.h.x, F.h.y, 10] },
   { ...base, name: 'spring', about: 'one behind him: it has him by the leg', set: F => { mine(F, -8, 26); F.m = F.foe('husk', -46, 0, { mind: true, hp: 1e6 }); F.m.ai.aware = true; }, secs: 2.6, frames: 20, look: F => [F.h.x - 14, F.h.y, 10] },
   { ...base, name: 'beast', about: 'it has a wolf', at: 'depth-6', set: F => { mine(F, -8, 26); F.m = F.foe('wolf', -46, 0, { mind: true, hp: 1e6 }); F.m.ai.aware = true; F.m.ai.st = 'ring'; }, secs: 2, frames: 16, look: F => [F.h.x - 14, F.h.y, 10] },
   { ...base, name: 'struck', about: 'thrown, it gets up', set: F => { mine(F, 16, 14); }, each: (F, t) => { if (t > .1 && !F.did) { F.did = 1; H().struck(F.d, { ang: F.a, kb: 160 }); } }, secs: 1.8, frames: 16, look: F => [F.d.x, F.d.y, 8] },

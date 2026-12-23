@@ -2,7 +2,7 @@
  * THE HOUND: a stray in the deep, won with an open hand, that comes along for good (DESIGN.md, Hands: beasts)
  * HOW HE MEETS IT. In depth 2, near the way and in the first half of it, somebody's dog stands over its master's grave, at bay before three of the dead: he hears it bark before he sees it. As he comes they
  *   turn on him, and it has one of them by the leg: that is what it is for. With the last of them down it shakes itself, sits, looks at him, whines and wags, and the key stands over it from as far
- *   as he could throw his voice (HOU.call). He holds out his hand: it comes, sniffs, is stroked, and is his: a second and a half, and whatever he does once it has sniffed changes nothing. Passed by, it trots after him a
+ *   as he could throw his voice (HOU.call). He holds out his hand: it comes, sniffs, is stroked, and is his: a second and a half; and if he walks on meanwhile it comes after him and is his all the same: a call is not taken back. Passed by, it trots after him a
  *   little way off and asks again. Never won, it is there again in depth 3, and later now and then (TUNE.houndOdds), until some hero of the party has one.
  * WHAT IT DOES (HOU_lives). It keeps at his heel, never before his feet or in his aim; no body stops at it, so it can block no door; what he can cross and it can not on foot it leaps (HOU_way), and left far behind it
  *   comes up again from where he is not looking.
@@ -334,10 +334,12 @@ function HOU_strayed(t, dt) {
   if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; } if (inFight(h) && far < 120) { HOU_stands(t, dt); HOU_faces(t, h, dt); HOU_mood(t, 'growl', 0, nearestEnemy('hero', t.x, t.y, 160) || h); return; }
   if (far > (t.sat ? 60 : 42)) { t.sat = false; HOU_go(t, dt, h.x, h.y, far > 90 ? HOU.run : HOU.trot, 40); HOU_mood(t, 'heel', 0, h); return; } t.sat = true; HOU_stands(t, dt); HOU_faces(t, h, dt, 5); const w = n % 5.4; HOU_mood(t, w > 4.2 && w < 5.3 ? 'point' : 'sit', 0, h); if ((t.barkT -= dt) <= 0) { t.barkT = 2.6 + Math.random() * 1.8; HOU_tells(far < 90 ? 'asks' : 'woof', t.x, t.y); }
 }
-/** it comes to the hand that is held out to it (t.by's): the last of the way slower and lower, and sniffs */
+/** he has called it, and it comes: to the hand that is held out to it, the last of the way slower and lower, and sniffs; and where he has gone on meanwhile (the stick, a blow), after him. Either way it is his as it is there: a call is not taken back */
 function HOU_comes(t, dt) {
-  const h = t.by; if (!h || !h.alive || h.dead || !h.act || h.act.name !== 'HOU_coax') { t.st = 1; t.by = null; t.sniffT = 0; return; } const a = h.facing, x = h.x + Math.cos(a) * 19, y = h.y + Math.sin(a) * 19, l = Math.hypot(x - t.x, y - t.y);
-  if (l > 3 && !(t.sniffT > 0)) { HOU_go(t, dt, x, y, l > 26 ? 120 : 52, 2.5); HOU_mood(t, l > 20 ? 'heel' : 'come', 0, h); return; } HOU_stands(t, dt); HOU_faces(t, h, dt, 10); t.sniffT = (t.sniffT || 0) + dt; HOU_mood(t, 'sniff', 0, null);
+  const h = t.by; if (!h || !h.alive || h.dead) { t.st = 1; t.by = null; t.sniffT = 0; return; } const waits = !!h.act && h.act.name === 'HOU_coax', far = HOU_far(h, t); if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; }
+  if (!waits) { t.sniffT = 0; if (far < 26) { HOU_won(t, h); return; } HOU_go(t, dt, h.x, h.y, HOU.run * 1.15, 18); HOU_mood(t, 'heel', 0, h); return; }
+  const a = h.facing, x = h.x + Math.cos(a) * 19, y = h.y + Math.sin(a) * 19, l = Math.hypot(x - t.x, y - t.y);
+  if (l > 3 && !(t.sniffT > 0)) { HOU_go(t, dt, x, y, l > 22 ? 160 : 70, 2.5); HOU_mood(t, l > 20 ? 'heel' : 'come', 0, h); return; } HOU_stands(t, dt); HOU_faces(t, h, dt, 10); t.sniffT = (t.sniffT || 0) + dt; HOU_mood(t, 'sniff', 0, null); if (t.sniffT > .34) HOU_won(t, h);
 }
 /** the stray is hero h's from now on */
 function HOU_won(t, h) {
@@ -349,21 +351,22 @@ BUS.on('hound', ({ h }) => { const K = HOU_of(h); if (K && (!ED.net || h === net
 function HOU_under(h, d) {
   const best = [1, -1].map(side => { const f = h.facing + side * Math.PI / 2, B = d.rig, was = [B.x, B.y, B.facing]; B.x = B.y = 0; B.facing = f; const S = B.petSpot(h, side); [B.x, B.y, B.facing] = was; return [h.x - S.x, h.y - S.y, f]; }); return Math.hypot(best[0][0] - d.x, best[0][1] - d.y) <= Math.hypot(best[1][0] - d.x, best[1][1] - d.y) ? best[0] : best[1];
 }
-/** hero h goes down on his heels and holds out his hand to stray t (its use's press): it comes, sniffs, and is stroked: from then on it is his */
+/** hero h goes down on his heels and holds out his hand to stray t (its use's press): it comes, sniffs, and is stroked: from then on it is his. The stick has him up again, a push of it that began before the press only after a while: people press as they walk up */
 function HOU_coax(h, t, u) {
-  MOV.applied = true; const A0 = new E.Action('coax', { body: h, speed: 1.5 }); let won = false, lain = 0, P0 = null, d = null; sfxAt('hnd_kneel', h, { vol: .5 });
+  MOV.applied = true; const A0 = new E.Action('coax', { body: h, speed: 1.5 }), pushed = () => { const go = MOV_stick(h); return Math.hypot(go[0], go[1]) > .3; }; let lain = 0, P0 = null, held = pushed(), over = false; sfxAt('hnd_kneel', h, { vol: .5 }); if (ED.net !== 'client' && t.st === 1) { t.st = 2; t.by = h; t.sniffT = 0; }
   return startAction(h, { name: 'HOU_coax' /* not words */, atUse: u, cancel: true, frail: false, moveK: 0, quiet: true, face: angTo(h, t), rig: A0.rigState(),
     update(dt) {
-      this.t += dt; h.vx = h.vy = 0; const go = MOV_stick(h), called = Math.hypot(go[0], go[1]) > .3; if (!won) h.facing = E.approachAng(h.facing, angTo(h, t), dt * 6);
-      if (!won && ED.net !== 'client' && t.st === 1) { t.st = 2; t.by = h; t.sniffT = 0; } if (!won && called && this.t > .25) return false; if (this.t > 5) return false;
-      if (!won && t.sniffT > .38 && ED.net !== 'client') { won = true; asWorld(() => HOU_won(t, h), u); } if (ED.net === 'client' && !won && t.dead) won = true;
-      if (won) { d = d || HOU_by(h); if (called && this.t > .3) return false; this.free = true; if (d && !P0) { if (!lain && ED.net !== 'client') { d.at = 'under'; d.under = HOU_under(h, d); d.at2 = 0; } lain += dt; if (lain < .4) { A0.update(dt); this.rig = A0.rigState(); return true; } P0 = new E.Action('pet', { body: h, other: d, rig: d.rig, map: ED.L.map, time: 1.1, speed: 1.2 }); if (P0.far) { P0 = null; return false; } HOU_tells('hearts', d.x, d.y, 4); }
-        if (P0) { const on = P0.update(dt); this.rig = P0.rigState(); if (!on && d.alive) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return on; } if (!d) return true; return false; }
-      A0.update(dt); this.rig = A0.rigState(); return true;
+      this.t += dt; h.vx = h.vy = 0; const go = pushed(), d = HOU_by(h); if (!go) held = false; if (over || this.t > 6 || (go && this.t > (held ? .95 : .2))) return false;
+      if (!d) { if (t.st === 1 && this.t > .5 && ED.net !== 'client') return false; h.facing = E.approachAng(h.facing, angTo(h, t), dt * 6); A0.update(dt); this.rig = A0.rigState(); return true; }
+      this.free = true; if (!P0) {   // (it is his: it turns in under his hand, and his hand goes along it)
+        if (!lain && ED.net !== 'client') { d.at = 'under'; d.under = HOU_under(h, d); d.at2 = 0; } lain += dt; if (lain < .4) { A0.update(dt); this.rig = A0.rigState(); return true; }
+        P0 = new E.Action('pet', { body: h, other: d, rig: d.rig, map: ED.L.map, time: 1.1, speed: 1.2 }); if (P0.far) return false; HOU_tells('hearts', d.x, d.y, 4);
+      }
+      over = !P0.update(dt); this.rig = P0.rigState(); if (over && d.alive) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return !over;
     } });
 }
-/** (rank: from so far off, it is offered where nothing at hand wants the button) */
-const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: -4, can: h => t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
+/** (rank: from so far off, it is offered where nothing at hand wants the button. fight: people swing on when nobody is left: a press breaks that off, as it does by a banner) */
+const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: -4, fight: true, can: h => !inFight(h) && t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
 /** where the stray is met: open floor a little off the way, seen from it, in the first half of the depth, not under its title. [x, y], or null */
 function HOU_place(L0, R, W) {
   const m = L0.map; let best = null, bs = 0; for (let k = 0; k < 420; k++) {
