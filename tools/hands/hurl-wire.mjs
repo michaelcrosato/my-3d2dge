@@ -2,7 +2,8 @@
 // of the page in one round (tools/hub-page.mjs) and the way between them, played by a client's own key: a tap is a tap and a hold a hold
 // on both copies; the host's hero of him plays the same finisher the same way, and the foe falls on both; one held goes up over his head
 // on each copy, is there while he walks, and flies to where his own copy aimed it; it bowls over its pack on the host, and lies on both
-// where the host has it; what another has had first he lets be; a third eye sees one crash of it, not two.
+// where the host has it; what another has had first he lets be; a third eye sees one crash of it, not two. A slow tap, let go of as he has it by the collar, finishes on both; the two
+// copies have it lie at the same place, over his shoulder too, and a slime a splat on both; a kick he cuts short with a roll as it lands goes off on both.
 import { check, near, done, FILE } from './lib.mjs';
 import { pageRound } from '../hub-page.mjs';
 
@@ -22,7 +23,16 @@ for (const id of ['skeleton', 'slime']) {
   A.after = () => { if (h2.act && h2.act.name === 'execute' && !did.host) did.host = h2.act.how.slice(); }; each = () => { if (own.act && own.act.name === 'execute' && !did.own) did.own = own.act.how.slice(); if (own.act && own.act.name === 'THR_carry') did.lifted = true; }; const off = H.BUS.on('execute', e => { if (e.m === m) did.told++; }, 'global');
   check(!!own.exeCur && own.exeCur.m === q, `${id}: his copy offers it`, [!!q, own.exeCur && own.exeCur.kind, q && q.act && q.act.name]); key(true); await go(60); key(false); await go(2600); A.after = null; each = null;
   check(did.own && did.host && did.own[0] === did.host[0] && near(did.own[1], did.host[1], .02) && !did.lifted, 'tapped, both copies play the same finisher the same way', did); check(did.told === 1 && !m.alive && !C.ED.foes.includes(q), 'and it falls on both, once', [did.told, m.alive, C.ED.foes.includes(q)]); check(h2.hp > hp0, 'he has his life for it', [hp0, h2.hp]);
-  if (id === 'skeleton') { lies = q.lies; check(lies && (lies.paired || lies.dieBy), 'it lies there as it was left', lies); } check(!own.act && !h2.act, 'both are through with it', [own.act && own.act.name, h2.act && h2.act.name]); await clear();
+  if (id === 'skeleton') { lies = q.lies; check(lies && (lies.paired || lies.dieBy), 'it lies there as it was left', lies); } else check(exe[0].flat(m) > 0 && exe[1].flat(q) > 0, 'a splat on both', [m.EXE_flat, q.EXE_flat]); check(!own.act && !h2.act, 'both are through with it', [own.act && own.act.name, h2.act && h2.act.name]); await clear();
+}
+
+/* ---------- a slow tap; the way it goes; a kick cut short ---------- */
+for (const [name, force, ms, kind] of [['a slow tap', null, 215, 'husk'], ['over his shoulder', 'over', 60, 'husk'], ['the boot, and he rolls as it lands', 'boot', 60, 'husk'], ['the same with a slime', 'boot', 60, 'slime']]) {
+  await stand(); const m = born(kind, -12, 0), cut = force === 'boot'; await go(700); reels(m); await go(500); const q = there(m), did = { own: null, host: null, flew: 0, rolled: false, lay: [null, null], how: '' }; C.ED.L.EXE_seen = new Set(); if (force) exe[1].EXE.force = force;
+  A.after = () => { const a = h2.act; if (a && a.name === 'execute' && !did.host) did.host = a.how.slice(); if (a && a.part === 'hurl') did.hurled = true; if (!m.alive && !did.lay[0] && !m.EXE_x) did.lay[0] = [m.x, m.y]; }; each = () => { const a = own.act; if (a && a.name === 'execute') { if (!did.own) did.own = a.how.slice(); if (cut && a.x && a.x.struck && !did.rolled) { did.rolled = true; own.dodges = 2; pageB.key('keydown', 'Space'); } } if (q && !q.alive && !did.lay[1] && !q.EXE_x) did.lay[1] = [q.x, q.y]; };
+  H.BUS.on('hurled', e => { if (e.m === m) did.flew++; }, 'global'); H.BUS.on('kill', e => { if (e.tgt === m) did.how = ((e.hit && e.hit.tags) || []).join('+'); }, 'global'); key(true); await go(ms); key(false); await go(300); pageB.key('keyup', 'Space'); await go(2300); exe[1].EXE.force = null; A.after = null; each = null;
+  check(did.own && did.host && did.own[0] === did.host[0] && !did.hurled && !m.alive && !C.ED.foes.includes(q), `${name}: finished on both copies, by the same`, [did, m.alive, C.ED.foes.includes(q)]); if (cut) check(did.rolled && did.flew === 1 && /body|fall/.test(did.how), 'it goes off from his boot all the same, and dies of what it meets', did);
+  else check(did.lay[0] && did.lay[1] && Math.hypot(did.lay[0][0] - did.lay[1][0], did.lay[0][1] - did.lay[1][1]) < 7, 'and lies at the same place on both', did.lay); await clear();
 }
 
 /* ---------- a hold, a walk, a throw ---------- */
