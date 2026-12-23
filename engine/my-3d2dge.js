@@ -13414,8 +13414,9 @@ Object.assign(Platformer.prototype, {
  *      each frame:  for (const s of level.solids) if (!s.thing) r.shape(s.shape, s.px, s.py, s.z, s.o);  door.draw(r);  r.actor(hero.x, hero.y, hero.z, (g, x, y) => rig.draw(g, x, y, r.view));
  *    The rules are the ground body's own code, run on this body in a lane through the level, and their manuals are its sections (their numbers below: every name, option and field there is that here, but where this says otherwise). A way (dir,
  *    from) is the stick's x or a side (-1 to 1; 0 or none: the way it faces), an angle (Math.PI is left), or [dx, dy]; who strikes or is faced is anything with an x. facing stays 1 or -1.
- *    ITS DEPTH  hero.y, 0 the play plane, below 0 into the picture, over 0 toward the player. The game sets it, or leaves it; a verb takes it off there (round a chair, up to a lever on the wall behind) and it comes back by itself, while the rig's
- *      state says the way it is turned and goes; vy: how fast it goes through the depth. What is placed in the level stands in the way of a body whose depth is within 3 of its footprint: a chair at 0 has to be jumped over, at -9 it is furniture behind (and one only drawn, by r.shape, is in nobody's way: a seat needs no solid).
+ *    ITS DEPTH  hero.y, 0 the play plane, below 0 into the picture, over 0 toward the player. The game sets it, or leaves it; a verb takes it off there (round a chair, up to a lever on the wall behind) and it comes back by itself, as soon as nothing stands
+ *      there, while the rig's state says the way it is turned and goes; vy: how fast it goes through the depth. What is placed in the level stands in the way of a body whose depth is within 3 of its footprint: a chair at 0 has to be jumped over, at -9 it is
+ *      furniture behind (and one only drawn, by r.shape, is in nobody's way: a seat needs no solid). One that is moved into it as it stands takes it along.
  *    DOING THINGS
  *      play(name, o), does(name), doing, action   (11c) every entry of E.ACTIONS: a gesture, a drink, a pair ({ other }). What leaves its legs alone goes on as it runs and jumps, what stands it holds it, what moves the body (action) has it to the end, through
  *                   this level's floors and walls. A hit that lands, a hold (a lip, a rope, the water) and place() end it
@@ -13439,7 +13440,8 @@ Object.assign(Platformer.prototype, {
  *                   facing: Math.PI / 2) from before it. A DOOR across the way hangs 8 behind: level.fixture('door', x, -8, z, { facing: Math.PI }): shut, its edge is seen, and open its face; worked at a run it opens before him, and
  *                   one that is told of him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more. One in the wall behind, its middle at x: level.fixture('door', x - 8, -9, z, { facing:
  *                   Math.PI / 2 }). The heavy things (34) too, at y 0 and facing Math.PI: a pillar brought down, a table thrown over to duck behind, a gate borne up, a boulder or a cask rolled (off an edge it falls and rolls on, down a slope it
- *                   runs away), a handcart pushed and pulled (facing: its front's way): operate(it) at every step the button is held
+ *                   runs away), a handcart pushed and pulled (facing: its front's way): operate(it) at every step the button is held. These last go as the stick says: none, and he stands to it; turned back, he comes round between the cart's
+ *                   shafts and pulls it, and goes round a ball, behind it or before it, wherever there is room, to push it from its other side (it keeps to its line). A jump lets go
  *      sit(seat, o), stand(), seated, seating, seatStick   (19z) a seat as ever, its at on the play plane or behind: facing 0 or Math.PI is seen from the side, Math.PI / 2 looks out at the player; lie: true is a bed, its facing where the feet are
  *      kneelAt, workAt, leanOn, kneeling, working, leaning, workDone   (19v);  drag(thing), dragging   (19j);  startle(from), startled, lookBack(thing), lookingBack, looksBack   (19u);  sheathe, unsheathe, sheathed   (19k)
  *      faceTo(thing), facingTo, faced   (19m) turned to who speaks, from where it stands; to a point nearer the player than it is, [hero.x, 20], it looks out of the picture at him. The stick lets it go
@@ -13508,6 +13510,7 @@ const Lane = class extends TileMap {
     if (!id) { this._rp.set(k, id = L.h + 1 + this._rp.size); this.types[id] = { h: Math.max(a, b), h0: Math.min(a, b), slope: b < a ? 'w' : 'e' }; } return id;
   }
   get slopes() { const t = this.level.types; for (const k in t) if (t[k].kind === 'slope') return true; return false; }
+  get _flat() { return true; }   // (seen from the side: what goes along it keeps to its depth, section 34's ball)
   collide(b) { return this._as(b.x, b.y || 0, b.z || 0, b.h || this.tall, () => super.collide(b)); }
   groundAt(x, y, r = 0, z = 1e9, step = 2) { return this._as(x, y, z, 0, () => super.groundAt(x, y, r, z, step)); }
   standable(x, y, z, r = 5, step = HEIGHTS.step, h = 0) { return this._as(x, y, z, h || this.tall, () => super.standable(x, y, z, r, step, h)); }
@@ -13660,6 +13663,15 @@ Object.assign(Platformer.prototype, {
   },
   // would it be in a wall, or in a box, there (its feet at z, h tall)?
   _vbWall(x, z, h = this.h) { const w = this.w - .02; return _solidIn(this._gbLv, { x, z, w, h }) || this._vbRest(null).some(s => !s.oneway && s.solid !== false && Math.abs(s.x - x) * 2 < s.w + w && z < s.z + s.h - .01 && s.z < z + h - .01); },
+  // is it in what is placed there, by how much along the way: [the box, how far]; null: it is clear of that. (s: one of the solids about it)
+  _vbInOf(s, y = this.y) { const B = nearOf(s, this.x, this.w) ? boxOf(s, y) : null, d = B ? (B.w + this.w) / 2 - Math.abs(B.x - this.x) : 0; return d > .01 && this.z < B.z + B.h - .01 && B.z < this.z + this.h - .01 ? [B, d] : null; },
+  // has it come, from the depth y, into what is placed there? (back in its own depth it waits till it is past what it went behind)
+  _vbInto(y) { return (this._vbN || this._gbLv._ln.solids).some(s => this._vbInOf(s) && !this._vbInOf(s, y)); },
+  // what is placed there and comes at it as it stands, a ball that rolls, a door that shuts, takes it along, as on a tile map; not into a wall (nor what it stands on, or is as good as over)
+  _vbShoved() {
+    if (this.seated || this.hidden || this.action || this.heldBy || this._vbHeld()) return;
+    for (const s of this._vbN || this._gbLv._ln.solids) { const I = this._vbInOf(s); if (!I || (this.ground && this.ground.of === s) || this.z > I[0].z + I[0].h - 2.5) continue; const B = I[0], x = B.x + (this.x < B.x ? -1 : 1) * ((B.w + this.w) / 2 + .001); if (!_solidIn(this._gbLv, { x, z: this.z + .1, w: this.w - .02, h: this.h - .2 })) this.x = x; }
+  },
   _rlIn(map, x, y, z) { return this._vbWall(x, z); },   // (along a rail: the ground body's asks with half its width)
   // out of the slide on its hip: up, or ducked where there is no room to stand
   _vbLow() { if (!this.hipSliding) return; this.hipSliding = false; const h0 = this._h0; if (this._vbWall(this.x, this.z + h0 * .5, h0 * .5)) this.crouching = true; else this.h = h0; },
@@ -13689,7 +13701,7 @@ Object.assign(Platformer.prototype, {
     let jump = inp ? ctl.buffered('jump', this.buffer) : !!(ctl && ctl.jumpPressed), down = on('down'); const up = on('up'), fresh = down && !this._vbDn, spend = () => { if (inp && jump) ctl.consume('jump'); jump = S.jumped = false; }; this._vbDn = down;   // (spend: the press is used up on this; one press is one thing)
     this._lvX = ix; this._lvY = 0; this._lvJ = jump; this._lvB = jump || down || up; if (!(this.action && !this.action.done)) this._rrV = Math.abs(this.vx); this.jumped = this.landed = false; if (this.splatted) this.splatted = false; if (this.caught) this.caught = false;
     if (this.kneeling || this.working || this.leaning || this.workDone) { this._kwOk = false; this.workDone = false; } this._dgOk = this._ftOk = false; if (this.dragging && (this.stun > 0 || this.downed || this.action || this.heldBy || this.seated || this.holding || this.kneeling || this.working || this.leaning)) ground(this, '_dgOff');
-    if (this.heldBy) this._vbLoose(); if (this._loD) { if (!down || !this.hanging) this._loD = false; else S.down = false; }   // (_loD: it has let itself down to a lip, the button still held: that lets go of nothing)
+    if (this.heldBy) this._vbLoose(); if (pm && level._ln && level._ln.solids.length) this._vbShoved(); if (this._loD) { if (!down || !this.hanging) this._loD = false; else S.down = false; }   // (_loD: it has let itself down to a lip, the button still held: that lets go of nothing)
     // before the step: what moves it, its guard, a step that waits its turn, ground that hurts
     if (this.forces) {
       const x = this.x, y = this.y, v = this.vx, w = this.hitWall; ground(this, '_fcPre', dt, M); const d = this.x - x; this.y = y; if (d && pm) { this.x = x; level._mx(this, d, this._vbRest()); const l = x + d - this.x; if (l) { this.vx = v; this.hitWall = w; if (this.action && this.action._rd) this.action._rd[0] -= l; } }   // (blown along as far as the level lets it, whose walls it knows better than the lane does)
@@ -13726,7 +13738,7 @@ Object.assign(Platformer.prototype, {
     if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this._bpT > 0) ground(this, '_bpEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
     if (pm && g0 && !this.onGround && !this.jumped && this.vz <= 0 && down && free && Math.abs(this.vx) <= this.run * .6 && this.ledge && this.ledge.lower && !this._vbHeld()) this._vbLower(Math.sign(this.vx), z0);
     // its own depth, and its own side, once nothing has it
-    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = clamp((y0 - this.y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
+    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { const y = this.y; this.vy = clamp((y0 - y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } if (pm && this._vbInto(y)) { this.y = y; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
     if (this._yaw !== undefined && !has) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }
     if (much) { this._vbN = null; M.solids = all; } return this;
   },
@@ -18981,7 +18993,7 @@ Object.assign(Mover.prototype, {
   // the step (_step's, its buttons read): true when the drag took it. The stick away from the thing backs it off with the thing; else it stands holding it
   _dgStep(dt, map, mx, my, press) {
     const T = this.dragging;
-    if (press || T.heldBy || T.draggedBy !== this || this.stun > 0 || this.downed || !this.onGround || this.action || (T instanceof Mover && ((!T.downed && !(T.stun > 0)) || T.action))) { this._dgOff(); return false; }   // (and a body dragged that gets up is let go of)
+    if (press || T.heldBy || T.draggedBy !== this || this.stun > 0 || this.downed || !this.onGround || this.action || ((T instanceof Mover || T instanceof Platformer) && ((!T.downed && !(T.stun > 0)) || T.action))) { this._dgOff(); return false; }   // (and a body dragged that gets up is let go of)
     this._dgOk = true;
     const dx = T.x - this.x, dy = T.y - this.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, ml = Math.hypot(mx, my), back = ml > .1 ? Math.max(0, -(mx * ux + my * uy) / ml) : 0, top = (this.dragSpeed === undefined ? 26 : +this.dragSpeed) * (this._su || 1) * Math.min(1, back * 1.4);   // (the way the stick is pushed, not how far: a drag is slow at the most)
     const tv = back > .2 ? top : 0, a = this.accel * dt, cv = -(this.vx * ux + this.vy * uy), nv = approach(cv, tv, a); this.vx = -ux * nv; this.vy = -uy * nv;
@@ -20512,13 +20524,13 @@ const val = (v, d) => (typeof v === 'boolean' || v === null || v === '' || !Numb
 const howFor = t => (t && (t.carry === 'shoulder' || t.carry === 'back' || (t.carry === 'arms' && (t instanceof Mover || (t.rig && t.rig.J)))) ? t.carry : null), hasHim = b => { const C = b._frC; return C && b.holding === C.o && C.o.heldBy === b ? C : null; }, bears = (b, C) => E.bear(b, C.o, { how: C.how, side: C.side });
 HOOKS.armFree = (b, free) => { const C = hasHim(b); if (!C || C.how !== 'shoulder') return false; b.holding = null; try { return free(b); } finally { b.holding = C.o; } };   // (would he be free to strike but for whom he has over his shoulder: section 27 asks)
 if (aloft) HOOKS.aloft = (b, o, q) => { const C = hasHim(b); if (!C || C.o !== o) return aloft(b, o, q); const S = bears(b, C); return { ...S, heavy: Math.max(1, .8 / S.pace) }; };   // (where 17f has whom he holds up, and the pace he keeps with him)
-// what the end of a pair does to the bodies that are Movers: whom he took up is in his hands (holding), whom he set down is on the floor, and one that was up a wall fell from nowhere
-const lands = o => { if (o instanceof Mover) { o._peak = o.z; o.groundZ = o.z; o.stun = 0; if (o._knUp) o._knUp = null; } }, stands = o => { if (o instanceof Mover) { o.fallen = false; o.downed = false; o.stun = 0; o.lying = null; o._frF = o._frB = false; } };
+// what the end of a pair does to the bodies that are Movers (or a side view's, section 37): whom he took up is in his hands (holding), whom he set down is on the floor, and one that was up a wall fell from nowhere
+const side = o => o instanceof Platformer, lands = o => { if (o instanceof Mover || side(o)) { o._peak = o.z; o.stun = 0; if (o._knUp) o._knUp = null; if (!side(o)) o.groundZ = o.z; } }, stands = o => { if (o instanceof Mover || side(o)) { o.downed = false; o.stun = 0; o._knU = 0; if (o.lying) o.lying = null; if (!side(o)) { o.fallen = false; o.lying = null; o._frF = o._frB = false; } } };
 ACTIONS.pickUp.on = { end(A) {
   const b = A.body, o = A.other; if (!A.finished || A.parted) { if (o.onGround !== undefined && !A.parted && A.c > 1.5) o.onGround = false; return; } if (!b._gbOn || !b._gbOn() || b.holding || o.heldBy) return;
   b._frC = { o, how: A.o.how === 'back' || A.o.how === 'arms' ? A.o.how : 'shoulder', side: A.sd, up: A.lay === 'up' }; b.holding = o; b.lifting = false; b._gbL = b._gbD = 0; b._gbC = true; b._gbA = o; o.heldBy = b; o.thrown = null; if (o.onGround !== undefined) o.onGround = false; if (o.vx !== undefined) o.vx = o.vy = o.vz = 0;
 } };
-ACTIONS.layDown.on = { end(A) { const o = A.other; if (A.finished) { lands(o); if (o.fallen) o._frB = true; if (o instanceof Mover && !o.downed && !o.fallen && A.kind !== 'feet' && !/feet|back/.test(A.kind)) { o.downed = true; o.lying = 'back'; o._knL = .5; } } else if (o.onGround !== undefined && !A.parted) o.onGround = false; } };
+ACTIONS.layDown.on = { end(A) { const o = A.other; if (A.finished) { lands(o); if (o.fallen) o._frB = true; if ((o instanceof Mover || side(o)) && !o.downed && !o.fallen && A.kind !== 'feet' && !/feet|back/.test(A.kind)) { o.downed = true; o._knL = .5; if (!side(o) || o.falls) o.lying = 'back'; if (side(o)) o._knU = 0; } } else if (o.onGround !== undefined && !A.parted) o.onGround = false; } };
 ACTIONS.helpUp.on = { pull: A => stands(A.other), end: A => lands(A.other) };
 for (const n of ['legUp', 'haulUp', 'fling']) ACTIONS[n].on = { end(A) { const o = A.other; if (A.finished) lands(o); else if (o.onGround !== undefined) o.onGround = false; if (A.finished) lands(A.body); } };
 // he lets go of whom he led, or is let go of
@@ -26760,7 +26772,7 @@ Object.assign(ACTIONS, {
  *                two steps as the rope comes free and cheers: pull .4, reach .4, round and round; won .85, off .1. lead: who has it, a number or act => number, -1 to 1 (at 1 he has won, at -1 lost); left out, the heavier
  *                one. far 18 (how far it goes either way). act.lead, act.won (1, -1); the other's figure is act.otherState(), or otherRig to measure him by
  *      Who goes on his face by one of these (burst, lost) is left lying there: down: 1 with lie: 'face' is the game's to say on, till getUp (section 25) has him on his feet again; a Mover gets up by itself
- *      STICK     which way he pushes: a Mover's own; else act.stick = [x, y] each step, or stick: act => [x, y]. [0, 0]: he stands; never told, straight on
+ *      STICK     which way he pushes: a Mover's own, and a side view's body's (section 37); else act.stick = [x, y] each step, or stick: act => [x, y]. [0, 0]: he stands; never told, straight on
  *    WHOM IT STRIKES  E.crushes(thing, body): true once for each body it hits: under a post or a table as it comes down (not behind the wall it lies against), under a gate as it falls, before a cart or a ball at 25 a second
  *    and more. Damage, dust, sound and the shake are the game's: on fell, bumped and burst, each true (bumped: how fast it was) for one step: from the action's or E.settle's to the next call of either, a step of 0 too.
  *
@@ -27012,7 +27024,7 @@ const rolled = (T, n, M, dx, dy, drops) => { const q = { x: T.x, y: T.y, z: T.z 
 // a ball goes that way, by so much: one that faces a way (a map's, a barrel) is turned to it, or its back to it, whichever is nearer, and rolls over its front or over its back; one that faces none is drawn by its heading
 const over = T => (T.facing !== undefined && T.heading !== undefined && cos(angDiff(T.facing, T.heading)) < 0 ? -1 : 1), turnsIt = (T, a, dt) => { T.heading = a; if (T.facing === undefined) return; const to = T.facing + angDiff(T.facing, a), f = approachAng(T.facing, Math.abs(to - T.facing) > PI / 2 ? to + PI : to, 5.5 * dt); if (Math.abs(angDiff(T.facing, f)) > 1e-9) placed(T, T.x, T.y, undefined, f); }, spins = (T, d, r) => { T.spun = (T.spun || 0) + over(T) * d / r; };
 // how many turns of his hands it has rolled the way it goes: above 0, whatever it has rolled before
-const turnsOf = (T, spun = T.spun || 0) => 1 + (((over(T) * spun / RIDES) % 99) + 99) % 99;
+const turnsOf = (T, spun = T.spun || 0, more = 0) => 1 + (((over(T) * spun / RIDES + more) % 99) + 99) % 99;   // (more: what an action has counted besides: goesRound)
 // the rise of the ground under it the way it goes, for each unit
 const rise = (M, x, y, z, a, r) => { if (!M || !M.slopes) return 0; const g = k => M.groundAt(x + cos(a) * r * k, y + sin(a) * r * k, 0, z + 6, HEIGHTS.step), d = (g(.5) - g(-.5)) / r; return Math.abs(d) < 2 ? d : 0; };
 // what stands where it is to come down, itself left out: ask(height at a point over the floor it stands on), for points of a strip before it, by apart: from, to: how far ahead of its middle; half: how wide to either side
@@ -27078,8 +27090,10 @@ E.crushes = (T, b, r) => {
 /* ---- the one who works it ---- */
 // on to another beat now, out of the part of his way that goes round
 const onTo = (A, beat) => { const K = A._kp, k = A.duration / (wayOf(A) || 1), i = A.beats.findIndex(b => b[0] === beat); let at = 0; for (let j = 0; j < i; j++) at += A.beats[j][1] * k; A.passes = A._go = true; A._said = i - 1; A._skip = i - 1; A._kx = [A.t - (at - K[1]), A._laps(A.t)]; A._end = A._kx[0] + A.duration - K[1]; };
-// which way he pushes, [x, y] over the ground: what the game says (act.stick, or o.stick, a function too), else a Mover's own stick; null: nobody says, and he goes straight on
-const stickOf = A => { const s = A.stick !== undefined ? A.stick : typeof A.o.stick === 'function' ? A.o.stick(A) : A.o.stick, b = A.body, v = s !== undefined ? s : b instanceof Mover ? [b._lvX || 0, b._lvY || 0] : null; return Array.isArray(v) ? [+v[0] || 0, +v[1] || 0] : null; };
+// does the body read a stick and buttons of its own: a Mover, and the side views' body once it is asked for a verb (section 37)?
+const reads = b => b instanceof Mover || (b instanceof Platformer && !!b._vb);
+// which way he pushes, [x, y] over the ground: what the game says (act.stick, or o.stick, a function too), else the body's own stick; null: nobody says, and he goes straight on
+const stickOf = A => { const s = A.stick !== undefined ? A.stick : typeof A.o.stick === 'function' ? A.o.stick(A) : A.o.stick, b = A.body, v = s !== undefined ? s : reads(b) ? [b._lvX || 0, b._lvY || 0] : null; return Array.isArray(v) ? [+v[0] || 0, +v[1] || 0] : null; };
 const strong = (b, m, w) => clamp(Math.sqrt((b._ms !== undefined ? b._ms : Object.prototype.hasOwnProperty.call(b, 'mass') && +b.mass > 0 ? +b.mass : m * m) / w), .4, 1.8);
 // he goes there: no wall and no brink is walked through (the thing itself is not in his way). -> [x, y, z]
 const treads = (A, x, y, b = A.body, zz = 'zz') => { const z = A[zz] === undefined ? b.z || 0 : A[zz], q = { x: b.x, y: b.y || 0, z, r: b.r || 5, h: b.h, step: b.step }; along(A.map, q, x - q.x, y - q.y, A.T.solid); A[zz] = q.z; return [q.x, q.y, q.z]; };   // (b: whom, him or the one he pulls against; zz: where the height each stands at is kept)
@@ -27107,7 +27121,7 @@ const heaves = (name, D) => {
     },
     at(A, beat, u) {
       const b = A.body, S = A.spot, T = A.T, dt = Math.max(0, A.t - A.lt) * (A.o.speed || 1), H = handsOn(T); A.lt = A.t; if (A.no) return {}; H.idle = 0;
-      if (A.o.held && dt > 0 && b._hvA === A && --b._hvN < 0) A.finish(); if (b instanceof Mover && b._lvJ && dt > 0) A.finish();   // (a Mover's hand on the button: section 24's operate, asked at every step)
+      if (A.o.held && dt > 0 && b._hvA === A && --b._hvN < 0) A.finish(); if (reads(b) && b._lvJ && dt > 0) A.finish();   // (held: a hand on the button: section 24's operate, asked at every step. A jump press lets go)
       if (dt > 0 && leads(A) && name !== 'tug') for (const c of CUES) if (T[c]) T[c] = false;   // (a cue is one step long, E.settle's before it called or not)
       if (beat === 'set') {
         const k = io(u), p = dt > 0 ? treads(A, lerp(A.start.x, S[0], k), lerp(A.start.y || 0, S[1], k)) : [b.x, b.y || 0, b.z || 0]; if (D.sets && dt > 0 && leads(A)) D.sets(A, dt); A.hand = D.reach ? D.reach(A) : null;
@@ -27268,24 +27282,35 @@ heaves('cart', { walks: true, holds: ['go'], done: (T, n) => Math.abs(T.v || 0) 
   } });
 const D_cart = A => { const T = A.T, f = T.facing, H = at2(T.x, T.y, f, -A.n.shaft), a = A.mode > 0 ? f : f + PI; return [-1, 1].map(k => [...at2(H[0], H[1], a, A.mode > 0 ? .8 : -.4, k * A.n.grip), (T.z || 0) + A.n.high]); };
 
+// in the lane of a side view (section 37) a ball keeps to the lane: he has it from one of its two sides, and the stick turned back takes him round it to the other: behind it, his face to the player, or before it where something stands there. Where there is no way round it he only stands
+// to it, and where one shuts before him (it rolled on, to a brink) he goes back. phi: the way round, 0 to PI; to: the end of it he is at, or goes to; by: 1 behind it, -1 before it; shut: the end he could not get to, till the stick is let go. -> is he at one of the two, and pushes?
+const goesRound = (A, want, h) => {
+  const T = A.T, b = A.body, end = a => (cos(a) < 0 ? PI : 0); if (A.phi === undefined) A.phi = A.to = end(A.a); const to = want === null ? A.to : end(want); if (to !== A.shut) A.shut = undefined;
+  if (A.phi !== A.to && A.shut === undefined && A.here && Math.hypot(b.x - A.here[0], (b.y || 0) - A.here[1]) > 1.5 * A.m) { A.shut = A.to; A.to = PI - A.to; }
+  if (to !== A.to && to !== A.shut) { if (A.phi === A.to && !(A.by = [1, -1].find(k => wayRound(A, k, to)))) return false; A.to = to; }
+  if (A.phi === A.to) return to === A.to; A.phi = approach(A.phi, A.to, 6 * Math.min(1, .06 + 2 * Math.abs(A.to - A.phi)) * h); A.a = A.by * A.phi; if (A.phi !== A.to) return false;
+  const n = turnsOf(T, T.spun, A.ph); T.heading = A.a; A.ph = (A.ph || 0) + n - turnsOf(T, T.spun, A.ph); if (T.vx * cos(A.a) < 0) T.vx = 0; return to === A.to;   // (there: he stops it where it still comes at him, and his hands go on walking over it from where they are)
+};
+// is there floor for him all the way round, and nothing on it, by where it will have rolled to?
+const wayRound = (A, k, to) => { const T = A.T, b = A.body, d = A.n.r + 5 * A.m, q = { x: b.x, y: b.y || 0, z: b.z || 0, r: b.r || 5, h: b.h, step: b.step }, on = T.vx * Math.abs(T.vx) / (90 * force(A) || 90); for (let i = 1; i <= 6; i++) { const [x, y] = at2(T.x + on * i / 6, T.y, k * lerp(A.phi, to, i / 6), -d); if (along(A.map, q, x - q.x, y - q.y, T.solid) > .5) return false; } return true; };
 heaves('trundle', { walks: true, holds: ['roll'], free: ['shove'], done: (T, n) => Math.hypot(T.vx || 0, T.vy || 0) > n.pace * 1.3 || T.drops !== undefined,   // (one that runs is caught by nobody)
-  begins(A) { const T = A.T; T.spun = T.spun || 0; T.vx = T.vx || 0; T.vy = T.vy || 0; },
-  spot(A) { const T = A.T, w = said(told(A), toward(A, T)), a = A.n.wide > 0 ? wayOf2(T, w) : w, d = A.n.r + 5 * A.m; A.a = a; return [...at2(T.x, T.y, a, -d), a]; },   // (a barrel from one of its long sides)
+  begins(A) { const T = A.T; T.spun = T.spun || 0; T.vx = T.vx || 0; T.vy = T.vy || 0; A.flat = !!(A.map && A.map._flat); },
+  spot(A) { const T = A.T, w0 = said(told(A), toward(A, T)), w = A.flat ? (cos(w0) < 0 ? PI : 0) : w0, a = A.n.wide > 0 ? wayOf2(T, w) : w, d = A.n.r + 5 * A.m; A.a = a; return [...at2(T.x, T.y, a, -d), a]; },   // (a barrel from one of its long sides)
   takes(A) { A.T.heading = A.a; }, sets(A, dt) { turnsIt(A.T, A.a, dt); }, reach(A) { return D_ball(A); },
-  off(A) { onTo(A, A.T.vx || A.T.vy || A.o.shove ? 'shove' : 'off'); },
+  off(A) { const T = A.T; if (A.flat && A.phi !== A.to) { leaves(A); onTo(A, 'off'); } else onTo(A, T.vx || T.vy || A.o.shove ? 'shove' : 'off'); },   // (half way round it he only lets it go)
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, m = A.m, L = leads(A), d = n.r + 5 * m; if (beat === 'off') { return {}; } A.push = A.k;
-    if (beat === 'shove') { if (A.spin0 === undefined) A.spin0 = T.spun; if (L && !A.sent && u > .25) { A.sent = true; const v = Math.hypot(T.vx, T.vy) + (Number.isFinite(A.o.shove) ? Math.max(0, A.o.shove) : 60) * Math.min(1.4, A.k); T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; leaves(A); } else if (L && !A.sent && dt > 0) { const v = Math.hypot(T.vx, T.vy); turnsIt(T, A.a, dt); rolled(T, n, A.map, cos(A.a) * v * dt, sin(A.a) * v * dt, true); spins(T, v * dt, n.r); } return { v: turnsOf(T), a: A.a, at: A.here ? [A.here[0] + cos(A.a) * 9 * dt, A.here[1] + sin(A.a) * 9 * dt] : undefined, hands: D_ball(A), more: { trundleOff: Math.max(1e-3, u) } }; }   // (a last shove, and it is off by itself: E.settle's)
+    if (beat === 'shove') { if (A.spin0 === undefined) A.spin0 = T.spun; if (L && !A.sent && u > .25) { A.sent = true; const v = Math.hypot(T.vx, T.vy) + (Number.isFinite(A.o.shove) ? Math.max(0, A.o.shove) : 60) * Math.min(1.4, A.k); T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; leaves(A); } else if (L && !A.sent && dt > 0) { const v = Math.hypot(T.vx, T.vy); turnsIt(T, A.a, dt); rolled(T, n, A.map, cos(A.a) * v * dt, sin(A.a) * v * dt, true); spins(T, v * dt, n.r); } return { v: turnsOf(T, T.spun, A.ph), a: A.a, at: A.here ? [A.here[0] + cos(A.a) * 9 * dt, A.here[1] + sin(A.a) * 9 * dt] : undefined, hands: D_ball(A), more: { trundleOff: Math.max(1e-3, u) } }; }   // (a last shove, and it is off by itself: E.settle's)
     const s = stickOf(A), len = s ? Math.min(1, Math.hypot(s[0], s[1])) : 1, want = s ? (len > .15 ? Math.atan2(s[1], s[0]) : null) : A.a, most = n.pace * Math.min(1.25, force(A)); let top = 0;
     if (L) byIts(dt, h => {
-      const q = want === null ? 0 : angDiff(A.a, want); A.a += clamp(q * 6, -1, 1) * 2.6 * h; const g = rise(A.map, T.x, T.y, T.z || 0, A.a, n.r); top = want === null ? 0 : most * len * Math.max(0, cos(q)) * clamp(1 - 1.2 * g, .3, 1.1); let v = T.vx * cos(A.a) + T.vy * sin(A.a); v = approach(v, top, (top > v ? 46 : 45) * force(A) * h) - (Math.abs(g) > .03 ? g * (g < 0 ? 210 : 140) * h : 0);   // (uphill it is slow work; downhill it is more than he can hold)
-      const lost = rolled(T, n, A.map, cos(A.a) * v * h, sin(A.a) * v * h, true); if (lost > Math.abs(v * h) * .5 + .001) { if (v > 22) T.bumped = v; v = 0; T.stuck = true; } else T.stuck = false; T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; turnsIt(T, A.a, h); spins(T, v * h, n.r);
+      const on = !A.flat || goesRound(A, want, h), q = want === null || A.flat ? 0 : angDiff(A.a, want); A.a += clamp(q * 6, -1, 1) * 2.6 * h; const a = on ? A.a : T.heading || 0, g = rise(A.map, T.x, T.y, T.z || 0, a, n.r); top = want === null || !on ? 0 : most * len * Math.max(0, cos(q)) * clamp(1 - 1.2 * g, .3, 1.1); let v = T.vx * cos(a) + T.vy * sin(a); v = approach(v, top, (top > v ? 46 : 45) * force(A) * h) - (Math.abs(g) > .03 ? g * (g < 0 ? 210 : 140) * h : 0);   // (uphill it is slow work; downhill it is more than he can hold)
+      const lost = rolled(T, n, A.map, cos(a) * v * h, sin(a) * v * h, true); if (lost > Math.abs(v * h) * .5 + .001) { if (v > 22) T.bumped = v; v = 0; T.stuck = true; } else T.stuck = false; T.vx = cos(a) * v; T.vy = sin(a) * v; if (on) turnsIt(T, a, h); spins(T, v * h, n.r);
     });
     const v = T.vx * cos(A.a) + T.vy * sin(A.a); if (L && !A.passes && (v > n.pace * 1.3 || T.drops !== undefined)) { A.sent = true; leaves(A); onTo(A, 'off'); }   // (downhill it runs away from him; or it has gone over the edge)
-    return { v: turnsOf(T), a: A.a, at: at2(T.x, T.y, A.a, -d), hands: D_ball(A), strain: top ? clamp(1.05 - v / top, .1, 1) : .1, more: { push: 5 } };
+    return { v: turnsOf(T, T.spun, A.ph), a: A.a, at: at2(T.x, T.y, A.a, -d), hands: D_ball(A), strain: top ? clamp(1.05 - v / top, .1, 1) : .1, more: { push: 5 } };
   } });
 const D_ball = A => {
-  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy(turnsOf(T, A.spin0) + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.2 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * (w + ROUND * m * off)), (T.z || 0) + R + sin(q + k) * r]; });
+  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy(turnsOf(T, A.spin0, A.ph) + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.2 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * (w + ROUND * m * off)), (T.z || 0) + R + sin(q + k) * r]; });
 };
 
 heaves('tug', { holds: ['pull', 'reach'],
