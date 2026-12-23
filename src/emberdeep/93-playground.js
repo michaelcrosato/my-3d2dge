@@ -4272,9 +4272,9 @@ station('fair', 'crowd', { sign: [1216, 1130, 42, 3 * T], spot: [1216, 1106, 0, 
  *                     blows a horn as they march, and the rest clap over their heads
  *     the umbrella    rain: there is room under it for three, who come running, and round them stand the rest, their arms over their heads, and get wet
  *   Down again, or away from the fair, it is over: they walk home. The dance for two has both his hands: what he holds is out of them for as long, and of the three the lantern's dusk alone stays, for them to dance in */
-RACKS.stand = { at: [1052, 1004, 0], facing: 0, shape: 'pgStand', pegs: [-15, 0, 15].map(x => [x, 1.6, 2.6]) };
-E.SHAPES.pgStand = { foot: [-24, -5, 24, 5], mats: { w: 'oak', d: 'walnut' }, parts: [['box', 'w', [0, 0, 0], [46, 9, 2.6]], ['mirror', 'x', ['box', 'd', [22, -2.6, 0], [2.4, 2.4, 25]]], ['box', 'd', [0, -2.6, 21], [46, 2, 2.4]], ['box', 'd', [0, -2.6, 10], [46, 1.6, 1.8]], ['row', 4, [15, 0, 0], ['box', 'd', [0, -1.4, 21.4], [1.2, 2.6, 1.4]]]] };
-E.SHAPES.pgLantern = { mats: { i: 'iron', g: { color: '#ffc860', glow: 1 } }, parts: [['cyl', 'walnut', [0, 0, 0], .7, 19], ['box', 'walnut', [1.6, 0, 18], [4.6, 1, 1]], ['cyl', 'i', [3, 0, 15.6], 1.1, 1.9, { r2: .5 }], ['cyl', 'g', [3, 0, 12], 1.9, 3.7], ['cyl', 'i', [3, 0, 11.2], 2.2, .9]] };
+RACKS.stand = { at: [1052, 1004, 0], facing: 0, shape: 'pgPoleRack', pegs: [-15, 0, 15].map(x => [x, 1.6, 2.6]) };
+E.SHAPES.pgPoleRack = { foot: [-24, -5, 24, 5], mats: { w: 'oak', d: 'walnut' }, parts: [['box', 'w', [0, 0, 0], [46, 9, 2.6]], ['mirror', 'x', ['box', 'd', [22, -2.6, 0], [2.4, 2.4, 25]]], ['box', 'd', [0, -2.6, 21], [46, 2, 2.4]], ['box', 'd', [0, -2.6, 10], [46, 1.6, 1.8]], ['row', 4, [15, 0, 0], ['box', 'd', [0, -1.4, 21.4], [1.2, 2.6, 1.4]]]] };
+E.SHAPES.pgPoleLantern = { mats: { i: 'iron', g: { color: '#ffc860', glow: 1 } }, parts: [['cyl', 'walnut', [0, 0, 0], .7, 19], ['box', 'walnut', [1.6, 0, 18], [4.6, 1, 1]], ['cyl', 'i', [3, 0, 15.6], 1.1, 1.9, { r2: .5 }], ['cyl', 'g', [3, 0, 12], 1.9, 3.7], ['cyl', 'i', [3, 0, 11.2], 2.2, .9]] };
 E.SHAPES.pgFlagFurled = { mats: { w: 'birch', c: '#c8452f cloth fold=2', g: 'gold' }, parts: [['cyl', 'w', [0, 0, 0], .8, 25], ['cyl', 'c', [0, 0, 11], 2, 11.6, { r2: 1.2 }], ['cyl', 'g', [0, 0, 16], 1.95, .8], ['ball', 'g', [0, 0, 26], 1.3]] };
 E.SHAPES.pgUmbrellaShut = { mats: { w: 'walnut', c: '#c8404a cloth fold=2', p: '#f2e6d0' }, parts: [['cyl', 'w', [0, 0, 0], .6, 20], ['cyl', 'c', [0, 0, 4], .8, 13, { r2: 2.1 }], ['cyl', 'p', [0, 0, 8.6], 1.6, 1.4, { r2: 1.8 }], ['ball', 'gold', [0, 0, 20.4], .8]] };
 // the umbrella shut: a stick down from his hand, its cloth rolled round it
@@ -4285,7 +4285,7 @@ const heldHigh = (id, peg, held, o) => { THINGS[id] = Object.assign({ rack: 'sta
   press() { this.up = !this.up; sfx('whoosh', { vol: .7, pitch: this.up ? 1.2 : .85 }); if (this.low) sfx('pg_open', { pitch: this.up ? 1 : .8, vol: this.up ? 1 : .6 }); if (!this.up || !(fair && fair.own)) say(W(this.up ? 'say.held_high' : 'say.taken_down')); },
   state() { return inRight() ? { heldR: this.low && this.k < .35 ? this.low : held, carryHigh: this.up ? 1 : 0 } : null; } }, o); };
 A.define('pg_open', [{ wave: 'noise', freq: 900, to: 260, dur: .16, vol: .16, q: 1.2 }, { wave: 'triangle', freq: 210, to: 90, dur: .09, vol: .14, delay: .07 }]);   // the cloth as it springs open
-heldHigh('lantern', 0, 'lantern', { shape: 'pgLantern', art: E.sprite(['...www...', '..w...w..', '....i....', '...iii...', '..iyyyi..', '..iyhyi..', '..iyyyi..', '...iii...', '.........'], { w: '#a8743a', i: '#6a6a84', y: '#ffc850', h: '#fffbe0' }) });
+heldHigh('lantern', 0, 'lantern', { shape: 'pgPoleLantern', art: E.sprite(['...www...', '..w...w..', '....i....', '...iii...', '..iyyyi..', '..iyhyi..', '..iyyyi..', '...iii...', '.........'], { w: '#a8743a', i: '#6a6a84', y: '#ffc850', h: '#fffbe0' }) });
 heldHigh('flag', 1, 'flag', { shape: 'pgFlagFurled', art: E.sprite(['.g.......', '.wrrrrr..', '.wrrrrrr.', '.wrrrrr..', '.wrrrrrr.', '.w.......', '.w.......', '.w.......', '.w.......'], { g: '#f0c850', w: '#c8a878', r: '#d8503a' }) });
 heldHigh('umbrella', 2, 'umbrella', { low: 'pgUmbrellaShut', shape: 'pgUmbrellaShut', art: E.sprite(['....g....', '..rrwrr..', '.rrwwwrr.', 'rrrwwwrrr', 'r.w.k.w.r', '....k....', '....k....', '....k.k..', '....kk...'], { g: '#f0c850', r: '#d8505a', w: '#f2e6d0', k: '#8a5e34' }) });
 /** is it up, over his head: also while that hand is at something else for a moment (a second: he pulls himself up onto the stage, and the parade does not break up over it), and the lantern for as long as he has both her hands (danceWith) */
@@ -5316,7 +5316,7 @@ function courtFloor(x, y) {
   if (far && MARKS3.some(m => Math.abs(x - m) < 2.4)) return E.hex(PAINT.b); if (far && Math.abs(Math.abs(y - 1956) - 12) < 1 && x < 1152) return E.hex(PAINT.a); if (Math.abs(y - 1952) < 1 && x > 866 && x < 890) return E.hex(PAINT.a);
   return E.tex.flagstone(x, y, FLAG, 16);
 }
-E.SHAPES.pgPlinth = { mats: { s: 'sandstone', t: 'marble' }, parts: [['box', 's', [0, 0, 0], [20, 20, 18.4]], ['box', 't', [0, 0, 18.4], [21.4, 21.4, 1.6]]] };   // (twenty high: over what he vaults, so he stands on it)
+E.SHAPES.pgFlipStone = { mats: { s: 'sandstone', t: 'marble' }, parts: [['box', 's', [0, 0, 0], [20, 20, 18.4]], ['box', 't', [0, 0, 18.4], [21.4, 21.4, 1.6]]] };   // (twenty high: over what he vaults, so he stands on it)
 E.SHAPES.pgStopWall = { mats: { s: 'sandstone', t: 'marble' }, parts: [['box', 's', [0, 0, 0], [7, 30, 38]], ['box', 't', [0, 0, 38], [8.4, 31.4, 2]]] };
 E.SHAPES.pgTrellis = { params: { h: 84 }, mats: { w: 'birch', d: 'oak' }, make: ({ h }) => [...[-23, -8, 8, 23].map(y => ['box', 'd', [0, y, 0], [2, 2, h]]), ...Array.from({ length: Math.floor(h / 14) }, (_, i) => ['box', 'w', [0, 0, 7 + 14 * i], [1.4, 48, 1.4]]), ['box', 'd', [0, 0, h - 1.6], [3, 49, 1.8]]] };   // what is drawn of the shaft's near wall, as the camera looks: an open frame, so that he is seen behind it
 E.SHAPES.pgPergolaTop = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [4, 36, 4]]] };   // the low roof's two beams, and the posts they lie on
@@ -5377,7 +5377,7 @@ function chimesDraw(r) {
 for (const [i, B] of BELLS.entries()) station('gorge', B.id, Object.assign({ spot: B.spot, sign: [...(B.sign || [B.at[0], B.at[1] + 4]), B.high || B.at[2] + 26, B.id === 'three_jumps' || B.id === 'pound' ? 4 * T : 3.2 * T], howto: B.id === 'jump_up' ? 1 : 2 }, i ? null : {
   enter() {
     court = { rise: null, roof: [], bells: BELLS.map(() => ({ a: 0, w: 0, lit: 0, n: 0, hush: 0 })), all: 0, tune: -1, note: -1, puck: { p: 0, v: 0, d: 0, hard: false }, hoop: { on: true, t: 0, n: 0, boing: 0 }, chimes: { a: 0, w: 0, hush: 0, t: 0 } };
-    const own = { charView: false }; map.solid('pgPlinth', ...PLINTH, 0, own); map.solid('pgStopWall', 1063, 1912, 0, own);
+    const own = { charView: false }; map.solid('pgFlipStone', ...PLINTH, 0, own); map.solid('pgStopWall', 1063, 1912, 0, own);
   },
   step(dt) { courtStep(dt); }, busy: () => court.tune >= 0,
   draw(r) {
@@ -5542,7 +5542,7 @@ function companyNew() {
 }
 newGround('company', { c0: 2, r0: 56, c1: 41, r1: 78 }, { people: () => (co ? [co.traveller, co.cook].filter(P => !P.m.heldBy).map(P => P.m) : [])
 });
-station('company', 'hurt_road', { spot: [682, 924, 0, Math.PI], sign: [636, 904, 42, 5 * T], howto: 4,
+station('company', 'hurt_road', { spot: [682, 924, 0, Math.PI], sign: [650, 902, 42, 3.6 * T], howto: 4,
   reset(id) { const P = co.traveller, S = co.slime; co.pull = null; if (P.m.heldBy && P.m.heldBy !== mover) P.m.heldBy = null; if (id === 'hurt_road') { putAt(P, ...ROADSIDE); turnsTo(P, 'lies'); Object.assign(S, { on: false, dead: 0 }); } else if (P.st === 'borne') { P.m.heldBy = null; putAt(P, P.m.x, P.m.y, P.m.facing); turnsTo(P, 'lies'); } },
   busy: () => !!borneBy(co.traveller) || co.traveller.st === 'taken',
   usable(out, free, full) { const P = co.traveller; if (free && ['lies', 'up'].includes(P.st) && !busyWith(P) && apart(P.m, mover) < 60) out.push(P.m); if (full && borneBy(P)) { if (nearBed()) out.push(co.bed); } },
@@ -5604,24 +5604,24 @@ function slimeMeets() {
 const MUGS = [[182, 1130], [186, 1133]], mugging = () => !!(co && co.with && co.with.mugs && !co.with.A.done);
 E.SHAPES.pgMug = { mats: { c: '#8a5a34 planks bw=1', i: 'iron', f: '#f4e8c8' }, parts: [['cyl', 'c', [0, 0, 0], 1.5, 3], ['cyl', 'i', [0, 0, .5], 1.65, .5], ['cyl', 'f', [0, 0, 3], 1.3, .5], ['box', 'i', [2, 0, .9], [.9, .6, 1.6]]] };
 A.define('pg_clink', [{ wave: 'triangle', freq: 1480, dur: .16, vol: .16 }, { wave: 'sine', freq: 2210, dur: .22, vol: .08 }, { wave: 'noise', freq: 3400, to: 1500, dur: .03, vol: .1 }]);
-station('company', 'two_mugs', { spot: [176, 1092, 0, .7], sign: [196, 1106, 42, 2.6 * T], howto: 2,
+station('company', 'two_mugs', { spot: [194, 1078, 0, Math.PI / 2], sign: [196, 1106, 42, 2.6 * T], howto: 2,
   enter() { this.at = { x: 186, y: 1124, z: 0, h: 14 }; useHow.set(this.at, { kind: 'person', range: 26, id: 'mugs' }); useHow.set(co.traveller.m, { kind: 'person', range: 30, id: () => 'traveller.' + howTaken(co.traveller) }); useHow.set(co.child.m, { kind: 'person', range: 26, id: () => (mover.leading === co.child.m ? 'let_go_hand' : 'take_hand'), word: () => (mover.leading === co.child.m ? 'let_go' : null) }); useHow.set(co.lad.m, { kind: 'person', range: 30, id: () => ladWants() || 'greet_lad' }); useHow.set(co.bed, { kind: 'person', range: 34, id: 'lay_in_bed' }); this.n = 0; },
-  usable(out, free) { if (free && !busyWith(co.cook) && canGoDo(() => [178, 1112], b => Math.hypot(b.x - 180, b.y - 1112) < 20)) out.push(this.at); },
+  usable(out, free) { if (free && mover.x > 183 && !busyWith(co.cook) && canGoDo(() => [178, 1112], b => Math.hypot(b.x - 180, b.y - 1112) < 20)) out.push(this.at); },
   use(t) { if (t !== this.at) return false; goDo(() => [178, 1110], b => Math.hypot(b.x - 180, b.y - 1112) < 24, () => { if (blade.busy) blade.cancel(); gestQuit(); gest = null; bladeStep(true); const A = E.together(mover, co.cook.m, 'clink', { along: acrossView(), map, on: { clink: () => { sfx('pg_clink'); say(W('say.cheers')); told(co.cook, 'folk.cheers'); this.n++; } } }); if (!A) { sfx('bump'); return; } co.with = { A, whom: co.cook.m, mugs: true }; withHim(co.cook, A); }); return true; }, info() { return { n: this.n }; } });
 // ---- the villager with somebody: a pair he is in (a greeting, the child in his arms) says his figure's state, and after it he goes back to his place
 const VILLHOME = [C(27), C(11)], villPair = () => { const Q = co && (co.hug && !co.hug.done ? co.hug : co.with && co.with.whom === vill && !co.with.A.done ? co.with.A : null); return Q && !Q.parted ? Q : null; };
 /** his step, before the yard's own: true while a pair has him */
 function villWith(dt) {
-  const A = villPair(); if (A) { vill.rig.update(dt, A.otherState()); vill.waveT = 0; vill.met = true; return true; }
-  const dx = VILLHOME[0] - vill.x, dy = VILLHOME[1] - vill.y, d = Math.hypot(dx, dy); vill.vx = vill.vy = 0; if (d > .3) { const v = Math.min(34, d / dt); vill.vx = dx / d * v; vill.vy = dy / d * v; vill.x += vill.vx * dt; vill.y += vill.vy * dt; } return false;
+  const A = villPair(); if (A) { vill.rig.update(dt, A.otherState()); vill.waveT = 0; vill.met = true; co.villOut = true; return true; }
+  const dx = VILLHOME[0] - vill.x, dy = VILLHOME[1] - vill.y, d = Math.hypot(dx, dy); vill.vx = vill.vy = 0; if (d < .3) co.villOut = false; if (co.villOut) { const v = Math.min(34, d / dt); vill.vx = dx / d * v; vill.vy = dy / d * v; vill.x += vill.vx * dt; vill.y += vill.vy * dt; } return false;
 }
 /** two of the company brought together by themselves (nobody's button): the child and the villager */
 const embrace = (P, whom) => withHim(P, E.together(P.m, whom, 'hug', { along: acrossView(), map, on: { hold: () => { sfx('hnd_body_soft', { vol: .5, pitch: 1.4 }); hearts(P.m, whom); } } }));
 
 // ---- the lost child, at the pond's east shore
-const PONDSIDE = [260, 104, 2.4], BYHIM = [C(27) + 17, C(11) + 9];
+const PONDSIDE = [250, 98, 2.2], BYHIM = [C(27) + 17, C(11) + 9];
 station('ways', 'greet', { spot: [462, 206, 0, -2.3], sign: [478, 196, 40, 3 * T], howto: 3 });
-station('ways', 'lost_child', { spot: [294, 118, 0, Math.PI], sign: [276, 110, 34, 4.4 * T], howto: 3,
+station('ways', 'lost_child', { spot: [288, 110, 0, Math.PI], sign: [268, 104, 34, 4 * T], howto: 3,
   side: 0, sideT: 0, way: 0, wayT: 0,
   /** which hand has her: the one toward the eye, or she would walk behind him; changed when it has been the wrong one for a while */
   hand(dt) { const f = mover.facing, v = game.view, k = -Math.sin(f) * v.fx + Math.cos(f) * v.fy, want = Math.abs(k) < .3 ? this.side : k > 0 ? 1 : -1; if (want === this.side || !want) { this.sideT = 0; return; } if ((this.sideT += dt) < .28) return; this.sideT = 0; this.side = want; const m = co.child.m; mover.lead(null); mover.lead(m, this.held2(want)); },
@@ -5755,7 +5755,7 @@ let pal = null;   // { A: the action, P: who is conjured, or null; sol: the soli
 function palPlay(name) {
   const m = mover, u = Math.max(1, m.size || 1), f = m.facing, c = Math.cos(f), n = Math.sin(f), at = (d, s = 0) => [m.x + c * d - n * s, m.y + n * d + c * s], free = (...L) => L.every(d => { const [x, y] = at(d); return map.standable(x, y, m.z, 5, m.step, 0) && Math.abs(map.groundAt(x, y, 4, m.z + 4) - m.z) < 2; }), Q = { t: 0, P: null, sol: null, A: null };
   const who = (x, y, z, a) => { const P = Q.P = somebody('lad', x, y, a); P.blind = true; putAt(P, x, y, a, z); game.particles.dust(x, y, z + 2, 8, { speed: 26 }); return P.m; }, lies = o => { o.fallen = m; for (let i = 0; i < 110; i++) { o.update(1 / 120, map); Q.P.rig.update(1 / 120, o.rigState({ frame: true })); } return o; };
-  gestQuit(); gest = null; if (blade.busy) blade.cancel(); bladeStep(true); if (!person(yrig)) return 'person';
+  gestQuit(); gest = null; if (blade.busy) blade.cancel(); bladeStep(true); if (!person(yrig) && name !== 'wallRun' && name !== 'bars') return 'person';
   if (['highFive', 'hug', 'handshake', 'clink'].includes(name)) { if (!free(14, 26 * u)) return 'room'; Q.A = E.together(m, who(...at(26 * u), m.z, f + Math.PI), name, { map, along: acrossView(), on: name === 'highFive' ? { clap: () => sfx('hnd_clap') } : name === 'clink' ? { clink: () => sfx('pg_clink') } : {} }); }
   else if (name === 'helpUp') { if (!free(14, 26, 40)) return 'room'; Q.A = m.play(name, { other: lies(who(...at(24 * u), m.z, f + Math.PI)), map }); }
   else if (name === 'pickUp' || name === 'layDown') { if (!free(14, 24, 38)) return 'room'; const o = lies(who(...at(20 * u), m.z, f + Math.PI)); o.carry = 'shoulder'; Q.A = m.take(o, 40 * u) ? m.action : null; Q.lay = true; }

@@ -11,6 +11,7 @@
 // and whatever he does, a thing is told that it is his before its first press, and a plate however he goes from it.
 // What is seen, and pressed by each hero in both versions: part 29 of tools/ed-playground-test.mjs. A thing walked up to
 // from every side at three sizes, and how it looks in his hand on the way: tools/stations/racks.mjs and trough.mjs.
+import { readFileSync } from 'node:fs';
 import { game, check, near, done } from './lib.mjs';
 
 const G = await game({ at: 'playground/yard/wanderer/new/farm', keep: true, draw: 0 }), { X, E } = G, P = X.PG, I = X.game.input, T = k => { const w = E.t('playground.' + k); return w === 'playground.' + k ? '' : w; };
@@ -19,6 +20,10 @@ const at = (x, y, way = 0) => Object.assign(M(), { x, y, z: 0, vx: 0, vy: 0, vz:
 const tap = async (a, n = 40) => { I.tap(a); await G.step(n); };
 const look = () => X.game.advance(1 / 120, { draw: true });   // (a step with its frame drawn: the others go undrawn, for speed)
 const list = q => q.length ? q.slice(0, 8).join('; ') + (q.length > 8 ? ` and ${q.length - 8} more` : '') : '';
+
+// ---- a shape's name is its own: all of the page's are in one list, and of two by one name the later is drawn for both (and stands in the way as itself)
+const shapes = [...readFileSync(new URL('../../src/emberdeep/93-playground.js', import.meta.url), 'utf8').matchAll(/^E\.SHAPES\.(\w+) = /gm)].map(m => m[1]), twice = shapes.filter((n, i) => shapes.indexOf(n) !== i);
+check(shapes.length > 100 && !twice.length, `each of the page's ${shapes.length} shapes has a name to itself`, twice.join(', '));
 
 // ---- the things, by their blocks
 const things = P.things, bad = [], on = {};
