@@ -88,9 +88,10 @@
  *     goes with it is noted where the answer is true: if (changeFloor(...)) t.down = true.
  *
  * 5. A SHARED WORLD (98-net.js; DESIGN.md, A shared world)
- *   netFile({ things, mechs, makers, draws, allies, alone, did }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
+ *   netFile({ things, mechs, makers, draws, allies, alone, did, local }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
  *     ({ TRS_burst: [() => TRS_burst, f => { TRS_burst = f; }] }), NET_DRAWS (pictures of a bolt), NET_ALLY, NET_ALONE and NET_DID (what a player's own copy says he
- *     began: { go(h, g) -> could he, missed(h, g) }, said by netDid(name, h, angle, [plain values])).
+ *     began: { go(h, g) -> could he, missed(h, g) }, said by netDid(name, h, angle, [plain values])). local: { foe, hero, thing, ally: [fields] }, what each copy moves by itself for its
+ *     picture alone (how far a plank sags, a lid's swing): node tools/hub-sim.mjs --page examples/emberdeep.html --purity names a field that is neither the host's nor filed so.
  *   A use needs nothing more than its thing's or its body's record. His own copy begins it as he presses, says which it was, and the host's hero does the same from where he
  *     stood; refused there, it is let go here. press, tick, done and stop run on both as the world's doing (asWorld): what they change of their thing shows at once on
  *     his copy (the thing's records wait .8 s), and life, loot, monsters, effects and floor do nothing there by themselves: they come with the host's word. The others see
@@ -385,12 +386,12 @@ function HND_bare(L0, put) {
 }
 
 /* ---------- 5. filed for a shared world ---------- */
-const HND_FILED = { things: {}, mechs: {}, makers: {}, draws: {}, allies: {}, alone: {}, did: {} };
+const HND_FILED = { things: {}, mechs: {}, makers: {}, draws: {}, allies: {}, alone: {}, did: {}, local: { foe: [], hero: [], thing: [], ally: [] } };
 function netFile(o) {
   if (HND.shut) throw new Error('EMBERDEEP: netFile is called as a part loads (98-net.js has folded in what was filed)');
   for (const k of Object.keys(o)) {
     const F = HND_FILED[k]; if (!F) throw new Error('EMBERDEEP: netFile knows no "' + k + '" (' + Object.keys(HND_FILED).join(', ') + ')');
-    for (const id of Object.keys(o[k])) { if (Object.hasOwn(F, id)) E.warn('ed:file:' + k + id, 'EMBERDEEP: ' + k + ' "' + id + '" is filed twice for a shared world (the last one wins)'); F[id] = o[k][id]; }
+    for (const id of Object.keys(o[k])) { if (k === 'local') { if (!F[id]) throw new Error('EMBERDEEP: netFile knows no local "' + id + '" (' + Object.keys(F).join(', ') + ')'); F[id].push(...o[k][id]); continue; } if (Object.hasOwn(F, id)) E.warn('ed:file:' + k + id, 'EMBERDEEP: ' + k + ' "' + id + '" is filed twice for a shared world (the last one wins)'); F[id] = o[k][id]; }
   }
 }
 /** the tests' and tools' handle (window.__ed.hands, 99-start.js) */
