@@ -233,7 +233,7 @@ function heroNearSwings(h) {
 // leans, while he runs, onto the foe nearest the way he runs (E.assist.aim). A mouse aims where it points
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
-  const mv = inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);
+  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
