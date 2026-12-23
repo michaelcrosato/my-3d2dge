@@ -28,7 +28,7 @@
  * 3. THE ORE CART (placer 'carts'; HNB_cart, HNB_buffer; the use 'ride'). The mine's rails (51-themes.js WLD_rails: L._wrd, 1 along x, 2 along y, 3 a turntable) and its carts, set out where the ride is long, one near the
  *    way. He hops in and it runs off the way he pushes, else the longer way, to TUNE.cartSpeed; over a turntable it goes straight on, or the way he holds. Whoever is on the rails is thrown off to the side
  *    (TUNE.cartHit; heavies slow it, a boss stops it), another cart is sent on, and two that meet head on with a rider each are at the end of the line both. A press strikes to the side somebody is on.
- *    OFF IT: his roll or the use button leaps, the way he pushes, else on the way it goes and to a side, clear of the rails it runs on over alone (HNB_offCart); at the end of the line it stops on its nose and he is thrown
+ *    OFF IT: his roll, or the use button once he has sat a second, leaps, the way he pushes, else on the way it goes and to a side, clear of the rails it runs on over alone (HNB_offCart); at the end of the line it stops on its nose and he is thrown
  *    over it, flat on his back for a moment, his roll in the air or as he lies has him up from it, and nothing harms him till he stands. Where one screen is shared he leaps off by himself where it would lose him
  *    (HNB_seenBy). It stays where it came to and can be ridden from there; it is solid only once nobody stands in its place (HNB_parts), so it puts nobody into a wall.
  *
@@ -336,7 +336,7 @@ function HNB_pays(m, by, x, y) {
   by.dodges = Math.min(by.maxDodge, by.dodges + 1); by.hp = Math.min(by.maxHp, by.hp + by.maxHp * TUNE.exeHeal); if (PTY.vs) return;
   const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(m.level || ED.depth || 1) * (1 + (by.stats.goldFind || 0) / 100) * HNB_FG.pay)); for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.ceil(n / 4) }, by);
 }
-def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, wear: { rig: (m, u) => (u < 1 ? { hang: true, hurt: false, stow: true } : { hurt: false }) },   // (u 1: he comes up over it, by the climb's own words)
+def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, top: 16, wear: { rig: (m, u) => (u < 1 ? { hang: true, hurt: false, stow: true } : { hurt: false }) },   // (u 1: he comes up over it, by the climb's own words; top: his hands are on the lip, and a shot over it meets them: 10-combat.js)
   struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src) && !(hit.tags || []).includes('dot')) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him; what burns on him already looses no finger)
   /** on every copy: the floor hides what hangs under it, grit comes down, he cries out, and the use button has him */
   show(dt, m, a) {
@@ -471,8 +471,8 @@ def('moves', 'skid_down', { word: 'hnbSkid', state: { hnbSkid: .3 }, secs: .25, 
 /** hop: how long he takes to be in it (s); acc, turn: how fast it gathers way, and how fast it takes a bend at the most (u/s, a second; u/s); drag: how it slows with nobody in it; stop: how far into the last cell it comes; long, wide, low,
  *  high: half its length and width at the rim, its floor and its rim; seat: how far behind its middle he sits; feet: his soles in it; gap: between two blows from it (s); reach: how far to its side they go; fling: how fast
  *  who it hits flies off; heavy: from what mass on it only shoves them, and is slowed; thrown, leap: how far he flies off it at the most; clear: how far from its rails he comes down; flat: how long he lies where it threw him
- *  (s); run: the shortest ride one is set out for (cells) */
-const HNB_CT = { hop: .3, acc: 260, turn: 135, drag: 26, stop: 6, long: 9, wide: 5.4, low: 3.5, high: 12, seat: 2.6, feet: 5, gap: .3, reach: 30, fling: 190, heavy: 2.6, thrown: 60, leap: 62, clear: 13, flat: .2, run: 5, rest: .6 };
+ *  (s); sits: from when on the button that had him in has him out (s): a second tap of it does not; run: the shortest ride one is set out for (cells) */
+const HNB_CT = { hop: .3, acc: 260, turn: 135, drag: 26, stop: 6, long: 9, wide: 5.4, low: 3.5, high: 12, seat: 2.6, feet: 5, gap: .3, reach: 30, fling: 190, heavy: 2.6, thrown: 60, leap: 62, clear: 13, flat: .2, sits: 1, run: 5, rest: .6 };
 const HNB_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], HNB_ang = d => d * Math.PI / 2 - (d === 3 ? TAU : 0);
 /** the cell a cart in cell i comes to in direction d (0 +x, 1 +y, 2 -x, 3 -y), or -1: no rail goes on there, or something solid stands on it */
 function HNB_railOn(L0, i, d) {
@@ -550,7 +550,7 @@ function HNB_ride(h, C) {
   const x0 = h.x, y0 = h.y; let t = 0, in1 = false, gap = 0, atk = null, side = 1, got = null;
   MOV.applied = true; C.u = d === C.d0 ? C.u : ((d - C.d0) & 3) === 2 ? 16 - C.u : 8; C.d0 = C.d1 = d; C.rider = h; C.heldBy = h; C.by = h; C.solid = false; C.v = 0; C.met.clear(); HNB_railPut(C, W); C.ang = C.way; h.vx = h.vy = 0;
   startAction(h, { name: 'HNB_ride' /* not words */, cart: C, atUse: C.use, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face: C.way, z: 0, slots: true, rig: { air: true },
-    use: () => (in1 ? ['{key:interact} ' + TX('edge.prompt.leap'), TX('edge.verb.leap'), () => HNB_offCart(h, C, false)] : null),
+    use: () => (t > K.sits - (h.net ? .25 : 0) ? ['{key:interact} ' + TX('edge.prompt.leap'), TX('edge.verb.leap'), () => HNB_offCart(h, C, false)] : null),
     update(dt) {
       this.t += dt; t += dt; const at = () => [C.x - Math.cos(C.ang) * K.seat, C.y - Math.sin(C.ang) * K.seat];
       if (!in1) {   // into it, and down onto the ore

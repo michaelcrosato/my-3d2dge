@@ -22,6 +22,7 @@
  *                       noFlinch  a blow hurts it, and neither staggers nor shoves it
  *                       noTarget  no hero's aim, no autopilot and no power that looks for a foe picks it (aimable)
  *                       noHit     blows pass it by, and what eats at its life waits
+ *                       top       so high a shot still meets it, however low the rest of it is (hands on a lip: 48b-hands-b.js, fingers)
  *                       placed    its place is somebody else's to write (its holder's, an E.Action's): nothing of its own step moves it
  *                       wear      its picture, by the kind of body (2): (m, u, a) => words;  at(m, by, a) => [x, y, z, facing]: where the one who has it has it
  *                       update(dt, m, a), end(why, m, a): of every act of the kind (its own come after)

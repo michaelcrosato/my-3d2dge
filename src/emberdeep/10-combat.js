@@ -225,7 +225,7 @@ FX.bolt = o => {
     // hits: the first target it overlaps (all of them when piercing)
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
-      if (done || p.hitSet.has(u) || (p.z > (u.z || 0) + (u.head || 20) + 6 && !p.grav)) return;
+      if (done || p.hitSet.has(u) || (p.z > Math.max(u.act && u.act.spec && u.act.spec.top || 0, (u.z || 0) + (u.head || 20) + 6) && !p.grav)) return;   // (an act's own top: so high a shot meets him even if the rest of him is lower, 30-foe-acts.js)
       p.hitSet.add(u); const h = mkHit(p, { ang: Math.atan2(p.vy, p.vx), tags: (p.tags || ['proj']) });
       dealDamage(u, h); if (p.onHit) p.onHit(p, u);
       elBurst(p.x, p.y, p.z, p.el, 5, h.ang);
@@ -233,7 +233,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || t.top < p.z) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });   // (t.top: how high it stands, where it says so: a shot flies over what lies lower, a bridge's planks)
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + 6) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });   // (t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
     if (done) { end(); return false; }
     return true;
   };
