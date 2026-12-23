@@ -45,6 +45,7 @@ for (const d of [1, 3, 4, 7, 8, 9, 12, 13]) {
   const L = await visit(d, 2), Q = L.RST ? L.RST.packs : [], h = ED.hero; if (!Q.length) continue; await G.until(() => !(h.act && h.act.name === 'dropin'), 900); h.maxHp = h.hp = 1e9; h.inv = 99; for (const m of ED.foes) if (!m.RST) m.alive = false; const P = Q[0], at = G.find((x, y) => X.botWalkable(L, x, y) && Math.abs(Math.hypot(x - P.x, y - P.y) - 230) < 14) || [L.start.x, L.start.y];
   G.hand(h); G.put(h, ...at); const was = P.all.map(m => [m.x, m.y, m.z]); await G.step(720, i => { if (i % 60 === 0) h.inv = 99; }); const off = Math.max(...P.all.map((m, i) => Math.hypot(m.x - was[i][0], m.y - was[i][1]) + Math.abs(m.z - was[i][2])));
   check(P.st === 0 && P.near && P.all.every(m => R.still(m)) && off < 1, `depth ${d}, ${P.kind}: six seconds on they are where they were, and asleep to him`, [P.st, P.near, P.all.map(m => m.act && m.act.name), off]);
+  if (d === 1) { const m = P.all.find(q => q.alive), x0 = m.x; await G.step(60, () => { m.drift = [90, 0]; }); check(Math.abs(m.x - x0) < 1, 'no wind carries one off who sits or lies there', m.x - x0); }
 }
 
 // ---------- where nothing new may stand ----------

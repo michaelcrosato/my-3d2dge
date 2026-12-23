@@ -188,7 +188,8 @@ def('rests', 'hangs', { asleep: true, blob: (m, t) => ({ hang: true, squash: .06
 /* ---------- the two acts ---------- */
 const RST_t = m => game.time + (m.ph || 0) * 3;
 def('foeActs', 'rests', { rank: 1, noMind: true, noPush: true, noFall: true,
-  update(dt, m, a) { const P = m.RST && m.RST.P; if (!P || P.st > 1) return false; a.u = Math.round(clamp(P.lvl, 0, 1) * 50) / 50; if (P.near && RST_way(m).watch) RST_sweeps(m, P, dt); return true; },
+  update(dt, m, a) { const P = m.RST && m.RST.P; if (!P || P.st > 1) return false; m.drift = null;   // (no wind carries one off who sits or lies there)
+    a.u = Math.round(clamp(P.lvl, 0, 1) * 50) / 50; if (P.near && RST_way(m).watch) RST_sweeps(m, P, dt); return true; },
   end(why, m) { RST_dress(m); }, show: (dt, m) => { const q = m.RST; if (!q || !q.P.near) return; const W = RST_way(m); if (W && W.hears && !q.P.st) TRS_quiet(() => W.hears(m, q.P, q, dt)); },
   wear: {
     rig: (m, u) => { const W = RST_way(m); if (!W) return {}; const P = m.RST.P, s = W.rig(m, RST_t(m), P); RST_dress(m); if (W.asleep) return s; if (u >= RST.stir && P.at) { s.act = undefined; s.rstPlays = s.rstGnaw = undefined; s.lookAt = P.at; } else if (!W.watch) s.lookAt = [P.x, P.y, 9]; return s; },
@@ -402,8 +403,8 @@ function RST_free(L0, x, y, r) {
 function RST_near(L0, P, a, d, r = 5) {
   for (const dd of [0, 5, -4, 10]) for (const da of [0, .18, -.18, .36, -.36, .6, -.6, .9, -.9]) { const x = P.x + Math.cos(a + da) * (d + dd), y = P.y + Math.sin(a + da) * (d + dd); if (RST_free(L0, x, y, r) && !P.all.some(m => Math.hypot(m.x - x, m.y - y) < 13) && !RST_risky(L0, x, y)) return [x, y]; } return null;
 }
-/** does something of the depth's own work reach (x, y): a magma vent's fire, a well's pull, a gale's mouth, a pad that throws; or does one hang there that he swings by, or comes down on them */
-const RST_RISKS = { vent: 36, galevent: 24, MKB_pad: 16, MKB_well: 0, nest: 30, bst_cocoon: 20, HNB_chain: 40, HNB_cage: 40 }, RST_risky = (L0, x, y) => L0.RST.risks.some(t => Math.hypot(t.x - x, t.y - y) < RST_RISKS[t.kind] + (t.kind === 'MKB_well' ? (t.rad || 40) + 8 : 0));
+/** does something of the depth's own work reach (x, y): a magma vent's fire, a well's pull, a gale's mouth and its lane, a pad that throws; or does one hang there that he swings by, or comes down on them */
+const RST_RISKS = { vent: 36, galevent: 24, windmark: 20, MKB_pad: 16, MKB_well: 0, nest: 30, bst_cocoon: 20, HNB_chain: 40, HNB_cage: 40 }, RST_risky = (L0, x, y) => L0.RST.risks.some(t => Math.hypot(t.x - x, t.y - y) < RST_RISKS[t.kind] + (t.kind === 'MKB_well' ? (t.rad || 40) + 8 : 0));
 /** how open the floor is round (x, y), out to R0: the share of two dozen places about it where somebody could be, or 0 as soon as fewer than seven in ten are */
 function RST_open(L0, x, y, R0 = 31) { let n = 0, no = 0; for (const [d, k] of [[1, 10], [.72, 8], [.45, 6]]) for (let i = 0; i < k; i++) { const a = i / k * TAU + d; if (RST_free(L0, x + Math.cos(a) * d * R0, y + Math.sin(a) * d * R0, 3)) n++; else if (++no > 7) return 0; } return n / 24; }
 /** where foe m was put, and the middle of pack g: a bat hangs itself on a wall that the player's view shows, and nothing here may go by that */

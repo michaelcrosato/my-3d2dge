@@ -28,7 +28,7 @@ for (const who of ['wanderer', 'codex', 'dan']) {
   // ---------- another's light ----------
   if (who === 'wanderer') for (const gone of [false, true]) {
     W = await laid(); if (gone) { const b = await by(W); G.hold(h, 'interact', true); await G.step(40); G.push(h, Math.cos(b), Math.sin(b)); await G.until(() => Math.hypot(W.x - x, W.y - y) > 120 || !h.act, 900); G.push(h, 0, 0); G.hold(h, 'interact', false); await G.step(10); }
-    G.put(h, ...hidden(W)); let alarm = false; X.BUS.on('alarm', e => { if (!e.by) alarm = true; }, 'level'); const w0 = gone ? Math.atan2(y - W.y, x - W.x) : 0, vx = x + Math.cos(w0) * 50, vy = y + Math.sin(w0) * 50, V = X.spawnMonster('warden', vx, vy, { instant: true, level: 1 }); V.facing = w0 + Math.PI; V.ai.wd.a = { x: vx, y: vy }; V.ai.wd.b = null; await G.until(() => alarm, 120 * 14);
+    G.put(h, ...hidden(W)); let alarm = false; X.BUS.on('alarm', e => { if (!e.by) alarm = true; }, 'level'); const w0 = gone ? Math.atan2(y - W.y, x - W.x) : 0, vx = x + Math.cos(w0) * 50, vy = y + Math.sin(w0) * 50, V = X.spawnMonster('warden', vx, vy, { instant: true, level: 1 }); V.facing = V.ai.wd.sweep = w0 + Math.PI; V.ai.wd.a = { x: vx, y: vy }; V.ai.wd.b = null; await G.until(() => alarm, 120 * 14);
     check(alarm === !gone, gone ? 'one dragged out of the light is not found' : 'another Warden finds the body, and rings', [alarm, W.RST_laid.seen, V.ai.wd.mind.state, Math.round(Math.hypot(V.x - W.x, V.y - W.y))]); if (gone) note(`${Math.round(Math.hypot(W.x - x, W.y - y))} from where it fell`);
   }
 
