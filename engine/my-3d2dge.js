@@ -23519,9 +23519,10 @@ Object.assign(ACTIONS, {
  *                hand: high 15, arm 7. A round takes a second, a wheel's 1.3. Written: turn (rounds made), at, on. Let go of it spins back, but for latch and pawl, as of haul
  *      capstan   walked round by a bar, his chest to it: walk. arm 13 (how far out his chest is), high 13.4, bars 4, rounds 1.5, dir 1 or -1 (which way round; else by the side of a bar he comes to). Written: turn (radians,
  *                its first bar at 0: east), at, on: it stays where it is, and at its end he lets go
- *      cart      by its two handles, before him or after him: go. facing: the way its front points. shaft 19 (from its middle back to his hands), high 11.8, grip 3.8 (half the way between them), r 8, pace 46. It goes where he
- *                is told to: STICK, below; pull: true or false holds him to one of the two; else he pulls where that is back toward him (or, nobody saying, where he stands with his back to it), and comes round between its shafts for it. Written: x, y, z, facing, v (its speed
- *                ahead), spun (its wheels, radians, 5 their radius), stuck while something stops it, bumped as it runs into that. Let go of it rolls on a little; down a hill it goes by itself
+ *      cart      by its two handles, before him or after him: go. facing: the way its front points. shaft 19 (from its middle back to his hands), high 11.8, grip 3.8 (half the way between them), r 8, pace 46. It goes
+ *                where he is told to: STICK, below; pull: true or false holds him to one of the two; else he pulls where that is back toward him (or, nobody saying, where he stands with his back to it), and comes round
+ *                between its shafts for it. Written: x, y, z, facing, v (its speed ahead), spun (its wheels, radians, 5 their radius), stuck while something stops it, bumped as it runs into that. Let go of it rolls on a
+ *                little; down a hill it goes by itself
  *      trundle   a boulder, a barrel, a ball of snow, his hands walking over it: roll; let go it gets a last shove (shove .22, off .16) and rolls on by itself. r 9, pace 40, shove 60 (how much faster it leaves him; 0: he just
  *                lets go). It goes by STICK. Written: x, y, z, vx, vy, spun (radians), heading, stuck, bumped, fell after a drop. A steep hill takes it from him, and so does an edge
  *      tug       a rope between him and another (other: a body with a figure): both lean back from it, turn by turn, and the one who loses goes on his face: pull .4, reach .4, round and round; won .6, off .1. lead: who has it, a
@@ -23547,7 +23548,7 @@ Object.assign(ACTIONS, {
  *    a blow, an aim, a cast, a hit, a fall, a seat, a hold on a wall and a swim, and come back after it. In every view, and in the side views too (an E.Platformer's x and z; the thing's y is 0). In a robe his feet show as he digs in.
  *
  *    ON A TILE MAP  map.fixture(id, x, y, z, o) places one and answers an E.Heavy: a fixture (section 24) that is worked, moved, drawn and stood round by these rules. Its solid goes with it: a fallen pillar and an upended
- *    table are in the way where they lie, a gate that is up is not, a boulder and a cart where they are.
+ *    table are in the way where they lie, a gate that is up is not, a boulder and a cart where they are. A pillar gone over across a pit is a way over it: its top, 8.7 up, is floor to who jumps onto it.
  *      pillar  40 high, 8 by 8     trestle  a table, 24 by 14, from its long sides     portcullis  a grate, 32 wide     chain  58 of it to draw     windlass     greatwheel     capstan  four bars
  *      handcart  its shafts behind it (facing: its front)     boulder  18 across     cask  a barrel on its side, 13 across        (each a shape of E.SHAPES too, its moving part by a parameter, for a game that draws its own)
  *      const things = [map.fixture('pillar', 120, 80), map.fixture('windlass', 180, 80, 0, { latch: true }), map.fixture('boulder', 240, 80)], use = new E.Use(game);
