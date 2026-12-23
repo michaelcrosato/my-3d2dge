@@ -48,7 +48,7 @@ G.clear(); away(); G.put(h, x, y, 0); { X.REG.foeActs.t_back = { id: 't_back', r
 // his carry ends as he begins to finish it: the finisher has it, whatever the carry's end() does
 for (const lets of [true, false]) {
   G.clear(); away(); G.put(h, x - 14, y, 0); const z = G.foe('skeleton', x, y), why = []; z.hp = 5; z.facing = Math.PI; carry(h, z, { end() { if (lets) F.letGoFoe(z); } }); F.holdFoe(z, h, { end: w => why.push(w) }); await G.step(20); F.exeStart(h, z, 'finish'); const a = z.act, at = [z.x, z.y]; let off = 0, free = 0, n = 0; await G.step(400, () => { if (!z.alive || !h.act) return false; n++; off = Math.max(off, Math.hypot(z.x - at[0], z.y - at[1])); if (z.act !== a) free++; });
-  check(a && a.name === 'finished' && !free && off < .001 && n > 60 && !z.alive, `a carry whose end ${lets ? 'lets go of it' : 'does nothing'}, then the finisher: held on its mark till it falls`, [a && a.name, free, off, n, z.alive, why]); check(why.length === 1, 'the carry told once', why); check(!F.letGoFoe(z), 'nothing to let go of after'); await G.until(() => !h.act, 300);
+  check(a && a.name === 'finished' && !free && off < 40 && n > 8 && !z.alive, `a carry whose end ${lets ? 'lets go of it' : 'does nothing'}, then the finisher: his till it falls`, [a && a.name, free, off, n, z.alive, why]); check(why.length === 1, 'the carry told once', why); check(!F.letGoFoe(z), 'nothing to let go of after'); await G.until(() => !h.act, 300);
 }
 h.hp = h.maxHp;
 

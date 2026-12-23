@@ -9,8 +9,12 @@
     "execution.silent": "Silent",
     "execution.executed": "Executed",
     "tip.silent.behind": "It has not seen you: take it down from behind ({key:interact}), quietly",
-    "tip.finish.reels": "A wounded foe reels (its outline flickers)",
-    "tip.finish.execute": "Execute it ({key:interact}): life and a dodge come back"
+    "tip.finish.reels": "A foe near its end sinks to its knees",
+    "tip.finish.execute": "Finish it ({key:interact}): life and a dodge come back",
+    "execution.word.wall": "Into the wall",
+    "execution.word.edge": "Over the edge",
+    "execution.word.works": "Into the works",
+    "execution.word.heads": "Two at once"
   },
   "notes": {
     "execution.prompt.silent": "A prompt over the screen's bottom, after the key or button that does it ([E] Take down the Skeleton): the hero can kill this monster in one silent blow from behind, before it has noticed the hero. {monster} is the monster's name as its kind, sometimes with a word before it (Skeleton, Hasted Skeleton).",
@@ -20,10 +24,14 @@
     "execution.verb.silent": "The touch screen's Use button while a silent takedown is possible (execution.prompt.silent): a short order, on a small round button.",
     "execution.verb.finish": "The touch screen's Use button while an execution is possible (execution.prompt.finish): a short order, on a small round button.",
     "execution.silent": "Floats up over the hero in capitals as a monster falls to a silent takedown from behind (it died without a sound).",
-    "execution.executed": "Floats up over the hero in capitals as a reeling monster is finished off (executed) in one blow.",
+    "execution.executed": "Floats up over the hero in capitals as he finishes off a badly wounded elite monster in one blow.",
     "tip.silent.behind": "A one-time tip, in capitals in the notice feed, the first time the hero stands behind a monster that has not yet noticed the hero: one silent blow from behind (a takedown) kills it. \"It\" is the monster. {key:interact} is the key or button that does it (left out with its brackets on a touch screen).",
-    "tip.finish.reels": "A one-time tip, in capitals in the notice feed, the first time a monster reels: a badly wounded monster staggers for a moment, its outline flickering.",
-    "tip.finish.execute": "The same tip's second sentence: an order. Finishing a reeling monster ({key:interact}, the key or button that does it) gives the hero back some life and one dodge."
+    "tip.finish.reels": "A one-time tip, in capitals in the notice feed, the first time a monster reels: a badly wounded monster goes down on its knees for a moment.",
+    "tip.finish.execute": "The same tip's second sentence: an order. Finishing a monster on its knees ({key:interact}, the key or button that does it) gives the hero back some life and one dodge.",
+    "execution.word.wall": "Floats up over the hero in capitals as he finishes a badly wounded monster in this way. The hero has driven a monster into the wall behind it.",
+    "execution.word.edge": "Floats up over the hero in capitals as he finishes a badly wounded monster in this way. The hero has kicked a monster over an edge, into deep water or into lava.",
+    "execution.word.works": "Floats up over the hero in capitals as he finishes a badly wounded monster in this way. The hero has kicked a monster into something that goes off as it is struck: a powder keg, a vent, a crystal.",
+    "execution.word.heads": "Floats up over the hero in capitals as he finishes a badly wounded monster in this way. The hero has knocked the heads of two monsters together and slain both."
   },
   "max": {
     "execution.verb.silent": 10,

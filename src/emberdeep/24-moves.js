@@ -306,8 +306,8 @@ function MOV_unghost(g, head = 26, at = null) {
   const M = ROWS.find(q => q.ghost && (q.ghost.code || q.id) === g[0]); if (!M) return {};
   const v = g.slice(1, 9).map(n => (typeof n === 'number' && isFinite(n) ? n : 0)), k = M.ghost.keys[0]; return M.ghost.open ? M.ghost.open(v, head, at) : { [k]: v.length ? v : true };
 }
-/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null */
-const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null) return ROWS[i]; return null; };
+/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null. Hands up for something that is not a keg's height have a body in them (23b-throw.js), which is drawn where it is: no keg is painted there */
+const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null && !(ROWS[i].held === MOV_paintKeg && s.hold && s.hold[3] !== MOV_KEG.th)) return ROWS[i]; return null; };
 /** has it something in them that the other screens paint? */
 const MOV_holds = s => !!(MOV_heldRow(s) || {}).held;
 /** what a ghost, or another player's hero in a shared world, has in its hands (98-hub.js hubGhostPaint, 98-net.js: its own canvas, its feet at (ox, oy)), for
@@ -577,7 +577,7 @@ function MOV_flights(dt) {
 function MOV_burst(f, x, y) {
   const k = f.k; k.x = x; k.y = y; k.MOV_fly = false; k.hidden = false; k.solid = false; k.hittable = false;
   if (k.onHit && k.fuse < 0) k.onHit({ src: f.h, amount: 0, tags: ['toss'] });
-  k.fuse = .01; k.src = f.h;
+  k.fuse = .01; k.src = isHero(f.h) ? f.h : foeCredit(f.h);   // (a Brute's throw: 31-monsters.js. What it does to its own is the hero's)
 }
 /** where a held keg sits (its bottom's middle, a world point), for a body posed with state s (hold, toss): between its
  *  hands; while low on its sides (the hands at its middle), over the head on them, in the heave between them */
@@ -845,7 +845,7 @@ function MOV_hang(h, to) {
 const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
 const MOV_drawZ = (h, view) => {
   if (h.holdZ !== undefined && h.holdK > 0) { const k = h.holdK * h.holdK * (3 - 2 * h.holdK); return h.z + k * (h.holdZ - h.z) * (1 - MOV_tall(view)); }   // (his feet as far under the hold as his figure draws them)
-  return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
+  return h.z < 0 || (h.act && (h.act.collide === false || h.act.tall)) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
 };
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
  *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, a rope bridge's plank, or the

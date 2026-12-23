@@ -175,7 +175,7 @@ function netWrap() {
     knock = (u, ang, kb, up) => { if (!isHero(u)) knock0(u, ang, kb, up); };   // (a hero's shove is the host's to say: netShoved)
     PTY_raise = (f, by) => NET_making ? raise0(f, by) : false;
     const step0 = swingStep; swingStep = (h, fx, fy, v) => { step0(h, fx, fy, v); if (h === netOwn()) netDid(8, h, Math.atan2(fy, fx), [Math.round(v), 0]); };
-    const exe0 = exeStart; exeStart = (h, m, kind, how = [0, 0]) => { const a = exe0(h, m, kind, how); if (h === netOwn()) netDid(7, h, how[1], [NET.idOf(m), (kind === 'silent' ? 1 : 0) + 2 * how[0], netR1(m.x), netR1(m.y)]); return a; };
+    const exe0 = exeStart; exeStart = (h, m, kind, how) => { const x = m.x, y = m.y, a = exe0(h, m, kind, how), w = (a && a.how) || [0, h.aim]; if (h === netOwn()) netDid(7, h, w[1], [NET.idOf(m), (kind === 'silent' ? 1 : 0) + 2 * w[0], netR1(x), netR1(y)]); return a; };
     heroNearMissOf = () => {};   // (a perfect dodge is the host's word: netWords.perfect)
     const exe1 = exeStart; exeStart = (h, m, ...a) => { const q = exe1(h, m, ...a); if (q) { q.placed = true; q.holds = m; } return q; };   // (where he stands to it is the execution's own work: no correction moves him in it)
   } else {
@@ -279,10 +279,12 @@ const NET_DID = Object.assign({
   way: { go(h, g) { h.NET_way = !!g[0]; return true; } }   // (a tap or a hold: tapOrHold)
 }, HND_FILED.did);
 BUS.on('use', e => { if (ED.net === 'client' && e.what === 'begin' && e.h === netOwn()) { const r = netUseRef(e.u); if (r) netDid('use', e.h, e.h.aim, [r]); } });
+/** may monster m be had by hero h of another copy, which had it within `range` of him: no other has it, it is a body that can be */
+const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && !m.boss && !m.arch.bossBody && !!exeBody(m) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
-  const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m, has = !!m && !!m.act && m.act.by === h;
-  if (!m || !m.alive || m.exeBy || (m.act && m.act.rank >= 6 && !has) || m.boss || m.arch.bossBody || !(m.rig instanceof E.Humanoid) || Math.hypot(m.x - h.x, m.y - h.y) > EXE.range[kind] + m.r + 48 || !(has || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6))) return false;
+  const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
+  if (!netHaves(h, m, EXE.range[kind]) || !((m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
@@ -396,7 +398,7 @@ const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v
  *  own each step (embers, an orbit). A new monster with a body or a drawing of its own names them in its def(); these are the ones older than this file
  *  (tools/hub-sim.mjs --purity finds what is missing) */
 const NET_BP = ['bp.crouch', 'bp.rear', 'bp.fang', 'bp.lunge', 'bp.hurt', 'bp.curl', 'bp.dash'], NET_WORM = ['hz', 'bstJaw', 'bstSway', 'bstWrithe', 'bstLift'];
-const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind'], duelist: ['sp.kind'], monk: ['sp.kind'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
+const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v'], duelist: ['sp.kind'], monk: ['sp.kind'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
   eye: ['ai.beam.t', 'ai.beam.warm', 'ai.beam.reach', 'ai.beam.ang', 'ai.beam.x', 'ai.beam.y', 'bstLook', 'bstCharge'],
   warden: { read: m => { const W = m.ai.wd, q = W && W.mind; return W ? [W.rung ? 1 : 0, netR1(W.ring || 0), q.state, netR1(q.level)] : [null]; }, put(m, v) { if (v[0] === null || v[0] === undefined) return; const W = WDN_state(m); if (v[0] && !W.rung) W.rungAt = game.time; W.rung = !!v[0]; W.ring = netNum(v[1]); W.mind.state = v[2]; W.mind.level = netNum(v[3]); } } };
 const NET_STEP = { wisp: (m, dt) => { m.ai.t = (m.ai.t || 0) + dt; }, cinderking: (m, dt) => BOS_kingEmbers(m, dt) };
@@ -478,6 +480,7 @@ function netMissed(m) { const h = netOwn(), a = h && h.act; if (!m || !actHolds(
  *  (updateCorpses); a boss's fall as its 'kill' shows it (35-bosses-core.js) */
 function netFoeGone(m, why) {
   if (m.exeBy && m.exeBy === netOwn() && m.hp > 0 && !m.NET_felled) netMissed(m);
+  const W = m.act && m.act.rig; if (W && W.paired) m.lies = { paired: W.paired }; EXE_leftSo(m);   // (as a finisher or a throw left it: 23-executions.js)
   if (m.act && m.act.net) m.act = null; else endFoeAct(m, 'dead'); m.alive = false; m.atk = null; m.deadT = 0; m.st = {}; if (why === 'swept' || why === 'replaced' || !Array.isArray(why)) return;
   const id = m.NET_id; if (id) { NET_X.dead.set(id, { m, t: game.time }); if (NET_X.dead.size > 64) NET_X.dead.delete(NET_X.dead.keys().next().value); }
   m.hp = 0; m.vx = netNum(why[1]); m.vy = netNum(why[2]);
@@ -1158,6 +1161,7 @@ function netPurity() {
   let at = ED.L; NET.apply = dt => { if (ED.L !== at) { at = ED.L; snap(); } diff((kind, name, k) => { if (!NET_LOCAL[kind].includes(k)) bad.set(name, (bad.get(name) || 0) + 1); }); snap(); apply.call(NET, dt); diff((kind, name) => { put.add(name); }); snap(); };
   return () => [...bad].filter(([k]) => !put.has(k));
 }
+NET_LOCAL.foe.push('kbT', 'ai.rest', 'ai.cd', 'ai.s', 'ai.state', 'ai.charge', 'ai.sumCd', 'MON_roost' /* not words */, 'MON_blockT' /* not words */, 'MON_swell' /* not words */); NET_LOCAL.hero.push('hurtT', 'flash'); NET_LOCAL.thing.push('heat');   // (a body his own hero has kicked or thrown flies here at once; what its mind kept is cleared as he takes hold of it, foeStops, and the mind itself runs on the host alone; how long another hero flinches, once told; a throne whose king is dead goes cold)
 /** tools/hub-sim.mjs --census: from now on every effect the host's world makes by no maker is noted (netUnfiled); netCensus() gives them with every kind of thing, mechanic and ally met, filed or not */
 const NET_SEEN = { things: new Set(), mechs: new Set(), allies: new Set() };
 function netCensus(on) {
