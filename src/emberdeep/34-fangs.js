@@ -30,10 +30,12 @@ const FNG_NET = ['fngS', 'fngU'];
 /** monster m is at what (a word of FNG_IS), u of the way through it */
 const FNG_does = (m, what, u = 0) => { m.fngS = FNG_IS[what]; m.fngU = u; };
 const FNG_r = (a, b) => a + Math.random() * (b - a);
-/** is what stands at q on hero h's picture, in full? On his own screen, whichever view of a split it is; who plays on another device is taken to see what every view shows of the ground about him */
+/** does hero h see what stands at q? Asked of a common picture, 427 x 240 at the game's own zoom of 1.25, in the view that is on, and never of the screen there is or of where its camera stands: a fight is the same one on a split screen, in any window and as it is played
+ *  back (tools/ed-party-sim.mjs holds it to that). Its middle is where a camera would have it: toward where he aims (lookAfter, 90-scenes.js) and a little behind him as he runs. edge: so far within the picture. Who plays on another device is
+ *  taken to see what every view shows of the ground about him */
 function FNG_shown(q, h, edge = 9) {
-  if (h && ED.net && h !== netOwn()) return Math.abs(q.x - h.x) < 105 && Math.abs(q.y - h.y) < 58; const [a, b] = game.view.p(q.x, q.y, 0), on = (C, w, H) => { const x = a - C.x, y = b - C.y; return x > edge && x < w - edge && y > edge && y < H - edge; };
-  return SPL.on ? game.viewports.some(v => on(v.cam, v.w, v.h)) : on(game.cam, game.screen.W, game.screen.H);
+  const dx = q.x - h.x, dy = q.y - h.y; if (ED.net && h !== netOwn()) return Math.abs(dx) < 105 && Math.abs(dy) < 58; const k = 16 * TUNE.camLead, a = h.aim === undefined ? h.facing || 0 : h.aim;
+  const [u, v] = game.baseView.p(dx - Math.cos(a) * k + (h.vx || 0) * .18, dy - Math.sin(a) * k + (h.vy || 0) * .18, -8); return Math.abs(u) * 1.25 < 213 - edge && Math.abs(v) * 1.25 < 120 - edge;
 }
 /** the nearest to m of those heroes (H: standing()'s, without it) */
 function FNG_nearest(m, H = standing()) { let best = null, bd = 1e9; for (const h of H) { if (!h.alive || h.dead) continue; const d = Math.hypot(h.x - m.x, h.y - m.y); if (d < bd) { bd = d; best = h; } } return best; }
@@ -276,11 +278,11 @@ def('ai', 'boar', { stops: FNG_stops, update(m, dt) {
     if (a.t <= 0) { a.st = 'charge'; a.way = m.facing; a.v = 60; a.gone = 0; a.len = Math.min(K.far, d + K.over); a.hit = new Set(); a.met = new Set(); FNG_tells(m, 'charge'); } return;
   }
   // it trots off for a run, or comes for one; close by it uses its tusks
-  a.gored = (a.gored || 0) - dt; const see = AI.clear(m, h.x, h.y), ahead = Math.abs(E.angDiff(m.facing, toH)), shown = FNG_shown(m, h, 14); m.canFly = m.leaping = false;
+  a.gored = (a.gored || 0) - dt; const see = AI.clear(m, h.x, h.y), ahead = Math.abs(E.angDiff(m.facing, toH)), shown = FNG_shown(m, h, 20); m.canFly = m.leaping = false;
   if (d < K.gore.r + 4 && a.gored <= 0 && ahead < .9 && !h.dead && AI.takeTurn(m)) { a.st = 'gore'; a.t = K.gore.wind; a.hit = null; m.tok = true; a.tele = FX.telegraph({ shape: 'arc', x: m.x, y: m.y, r: K.gore.r, ang: m.facing, half: .8, dur: K.gore.wind, owner: m }); FNG_tells(m, 'snort'); return; }
   if (m.cool <= 0 && see && shown && d > K.from && d < K.far - 30 && ahead < .7 && !h.dead && FNG_run(m.x, m.y, toH, d - 8) >= d - 16 && AI.takeTurn(m)) { a.st = 'paw'; a.t = K.aim; m.tok = true; a.tele = FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: Math.min(K.far, d + K.over), w: 17 * (m.scale || 1), dur: K.aim, owner: m }); FNG_tells(m, 'snort'); return; }
   let dir = [0, 0], k = 1; if (!see || !shown || d > 130) dir = AI.steer(m, h.x, h.y); else if (d < 78 && m.cool < 1.2) {   // (room: away, by the side that is longer open)
-    if (!(a.roomT > game.time)) { a.roomT = game.time + .7; let bs = -1; for (const q of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1]) { const w = toH + Math.PI + q, l = FNG_run(m.x, m.y, w, 72) - Math.abs(q) * 9 - (FNG_shown({ x: m.x + Math.cos(w) * 44, y: m.y + Math.sin(w) * 44 }, h, 14) ? 0 : 50); if (l > bs) { bs = l; a.room = w; } } } dir = [Math.cos(a.room), Math.sin(a.room)]; k = 1.7;
+    if (!(a.roomT > game.time)) { a.roomT = game.time + .7; let bs = -1; for (const q of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1]) { const w = toH + Math.PI + q, l = FNG_run(m.x, m.y, w, 72) - Math.abs(q) * 9 - (FNG_shown({ x: m.x + Math.cos(w) * 44, y: m.y + Math.sin(w) * 44 }, h, 20) ? 0 : 50); if (l > bs) { bs = l; a.room = w; } } } dir = [Math.cos(a.room), Math.sin(a.room)]; k = 1.7;
   } else k = 0;
   AI.move(m, dir, dt, k); const v = Math.hypot(m.vx, m.vy); AI.face(m, k && v > 10 ? Math.atan2(m.vy, m.vx) : toH, dt, 4.2); FNG_does(m, 'up', 0);
 } });

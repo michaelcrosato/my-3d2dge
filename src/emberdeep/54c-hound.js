@@ -144,7 +144,7 @@ function HOU_leaves(d, h, dt) {
 /** left behind for good (a line, a cart, a door that has shut): it comes up again from where nobody is looking, a dozen cells off by the way there is; else beside him */
 function HOU_catches(d, h) {
   const F = HOU_floor(ED.L), W = d.walk && d.walk.map === F ? d.walk : (d.walk = new E.FlowField(F)); W.update(h.x, h.y); d.flowT = .16; d.leapN = null; let best = null, bs = -1;
-  for (let i = 0; i < W.d.length; i++) { const n = W.d[i]; if (n < 1 || n > 13) continue; const x = (i % F.w + .5) * F.T, y = (Math.floor(i / F.w) + .5) * F.T, s = (isVisible({ x, y }) ? 0 : 20) + n + E.hash2(i, 3); if (s > bs) { bs = s; best = [x, y]; } }
+  for (let i = 0; i < W.d.length; i++) { const n = W.d[i]; if (n < 1 || n > 13) continue; const x = (i % F.w + .5) * F.T, y = (Math.floor(i / F.w) + .5) * F.T, s = (FNG_shown({ x, y }, h, -24) ? 0 : 20) + n + E.hash2(i, 3); if (s > bs) { bs = s; best = [x, y]; } }
   if (!best) { if (!HOU_open(h.x, h.y)) { d.farT = 0; return; } best = [h.x, h.y]; }   // (he is in the air, over the dark: it waits)
   [d.x, d.y] = best; d.z = 0; d.vx = d.vy = d.vz = 0; d.arc = null; d.at = 'heel'; d.lostT = 0; d.farT = 0; d.facing = Math.atan2(h.y - d.y, h.x - d.x); d.rig.update(0, { x: d.x, y: d.y, z: 0, facing: d.facing });
 }
