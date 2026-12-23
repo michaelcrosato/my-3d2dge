@@ -60,8 +60,8 @@ const RST_of = L0 => L0.RST || (L0.RST = { packs: [], look: 0, rings: [], laid: 
 const RST_still = m => !!m.act && m.act.name === 'rests' /* not words */;
 /** the way foe m rests, its row of def('rests'), or null; does it sleep; how it is there: 'seat', 'floor', 'lies', 'wall', or null, on its feet */
 const RST_way = m => (m.RST ? REG.rests[m.RST.as] || null : null), RST_sleeps = m => RST_still(m) && !!(RST_way(m) || {}).asleep, RST_sits = m => (RST_still(m) ? (RST_way(m) || {}).on || null : null);
-/** of so many steps one poses foe m as it rests (animFoe): a strummed lute needs some twenty-four poses a second, a sleeper's breath twelve; with nobody near, where at the most the end of a phone held upright shows it, seven. 0: as ever */
-const RST_thins = m => (!RST_still(m) || !m.RST || m.RST.P.st ? 0 : !m.RST.P.near ? 16 : RST_way(m).asleep ? 10 : 5);
+/** of so many steps one poses foe m as it rests (animFoe): a strummed lute needs some twenty poses a second, a sleeper's breath ten; with nobody near, where at the most the end of a phone held upright shows it, seven. 0: as ever */
+const RST_thins = m => (!RST_still(m) || !m.RST || m.RST.P.st ? 0 : !m.RST.P.near ? 16 : RST_way(m).asleep ? 12 : 6);
 /** is foe m asleep for real: at rest, unstirred, and every hero further off than any picture shows (updateFoes leaves it out; whatever strikes it has it up, and in again). By how far they are and never by who sees
  *  it: how a foe is posed says when its foot comes down and where its bolt leaves, and the four views of a split screen have one world */
 const RST_away = m => RST_still(m) && !!m.RST && !!m.RST.P.out && !m.RST.P.st;

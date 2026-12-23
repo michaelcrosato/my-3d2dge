@@ -70,7 +70,7 @@ const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cance
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= EXE.range.finish + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= EXE.range[k] + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
   const near = E.targets(h, ED.foes, { range: EXE.range.finish, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
