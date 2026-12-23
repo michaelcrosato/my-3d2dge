@@ -65,6 +65,7 @@ export function STATES(E) {
     ...['back', 'face', 'left', 'right'].map(lie => at('lie ' + lie, { down: 1, lie })), at('lie half', { down: .5, lie: 'face' }), at('lie in the air', { down: 1, lie: 'back', air: true, z: 14 }), at('lie on a hill', { down: 1, lie: 'face', grade: -.6, camber: .3, frame: true }), ...['back', 'face', 'right', 'knees', 'stiff', 'burnt', 'wall'].map(dieBy => at('die ' + dieBy, { pose: 'die', dieBy, hitFrom: 2 })),
     ['tumble', i => ({ tumble: (i % 40 + 1) / 40, down: 1, lie: 'face', z: 16 })], ['tumble long', i => ({ tumble: -(i % 40 + 1) / 40, down: 1, lie: 'back', z: 16 })], ['splat', i => ({ splat: Math.min(1, (i + 1) / 90) })], at('splat, sat', { splat: 1 }), at('scramble', { down: 1, lie: 'back', scramble: true, vx: -26 }), ['crumple', i => ({ crumple: Math.min(1, (i + 1) / 60) })],
     at('low hit', { crawl: 'knees', hurt: true, lowHit: .6 }), ['up from the face', i => ({ getUp: Math.min(1, (i + 1) / 60), lie: 'face' })], ['up from a wall', i => ({ getUp: Math.min(1, (i + 1) / 60), lie: 'seat' })],
+    at('die heap', { pose: 'die', dieBy: 'heap', hitFrom: 2 }), ['die blown', i => ({ pose: 'die', dieBy: 'blown', hitFrom: 2, x: Math.min(i, 40), z: Math.max(0, 60 * i / 60 - 130 * i * i / 3600), air: i < 28 })], ['up out of the floor', i => ({ unearth: Math.min(1, (i + 1) / 60) })],
   ]);
 }
 
