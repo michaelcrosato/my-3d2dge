@@ -5,10 +5,12 @@
  *      def('rooms', 'first_vault', { rows: [' ..... ', ...], put: { T: (L0, x, y, q) => [...] } })
  *    rows     as it lies behind a wall to the north of whoever stands before it: the first is the furthest in, the last the wall itself with its mouth (M: the cells that fall). A room behind a wall
  *             to the west is the same turned (side: 'W'). A blank is rock left as it is (so: blanks beside the mouth, where its wall goes on), any other letter floor
- *    letters  . floor   c a candle   u an urn (it breaks)   b bones   k a skull   and the room's own, in put: a maker, given the spot and q (the room as it stands), that answers with the things and the
+ *    letters  . floor   c a candle   u an urn (it breaks)   b bones   k a skull   and what the ground itself is (RMS_GROUND): o a pillar   = a low wall   ~ a pit   , shallow water   # a bridge over a pit
+ *             and the room's own, in put: a maker, given the spot and q (the room as it stands), that answers with the things and the
  *             props it made. Whatever stands in it is hidden, and nothing strikes it, until the room is open; it is made with the level, though, so that every copy of a shared world numbers it alike
- *    RMS_cut(L0, id, { cx, cy, side: 'N' | 'W' }) -> q, or null where there is no rock for it: as the depth is built (from a placer's place). cx, cy: the cell of the wall its first M is. q: { id, cells, mouth,
- *             made, wall (the thing below), open }; it is in L0.rooms.extra from then on
+ *    RMS_cut(L0, id, { cx, cy, side: 'N' | 'W', flip }, shut) -> q, or null where there is no rock for it: as the depth is built (from a placer's place). cx, cy: the cell of the wall its first M is; flip: the room
+ *             mirrored. q: { id, cells, mouth, made, wall (the thing below), open }; it is in L0.rooms.extra from then on. shut: q => the thing that shuts it, in place of the cracked wall: a door that waits for a
+ *             deed (48d-gates.js GAT_seal), which calls RMS_opens(q) as it gives, and RMS_looks(q, dt) each step. shut null: nothing does; it is dug as the depth is built, and stands open (48c-room-book.js)
  *    RMS_fits(L0, id, at) -> may it stand there: rock under all of it and a cell round it, and open floor before its mouth
  *
  * 2. THE CRACKED WALL (the thing RMS_wall) is what shuts it. There is light behind it, and it comes out through the crack: rays with dust in them, a warm patch on the floor. That is all that says so. It gives to
@@ -25,6 +27,8 @@
 REG.rooms = {};
 /** its colours: the light (the floor's, the rays'), its heart, the stones that fly (the theme's own wall, in RMS_stone) */
 const RMS_LIGHT = '#ffc46a', RMS_HEART = '#fff3cc';
+/** the letters that are the ground itself: what changeFloor (17-hands.js) makes of their cells. (Any other letter: floor) */
+const RMS_GROUND = { o: { wall: 2 }, '=': { wall: 3 }, '~': { wall: 0, tag: 'pit' /* not words */ }, ',': { wall: 0, tag: 'water' /* not words */ }, '#': { wall: 0, tag: 'bridge' /* not words */ } }, RMS_ground = c => Object.assign({ cx: c.cx, cy: c.cy, wall: 0 }, c.tag ? { tag: c.tag } : null, RMS_GROUND[c.ch]);   // (c.tag: a floor of the room's own: 48c-room-book.js)
 /** the letters every room has, each a maker: (L0, x, y, q) -> what it made */
 const RMS_LETTERS = {
   c: (L0, x, y) => [RMS_prop(L0, 'candle', x, y, { size: 1.2 })], b: (L0, x, y) => [RMS_prop(L0, 'bones', x, y, { color: '#d8d0c0', size: 1.1 })], k: (L0, x, y) => [RMS_prop(L0, 'skull', x, y, { color: '#d8d0c0' })],
@@ -35,9 +39,9 @@ function RMS_prop(L0, name, x, y, o) { const p = { name, x, y, z: 0, o }; L0.pro
 function RMS_frail(L0, p) { const t = addThing(L0, TRS_fragile(p, 'coin' /* not words */)); TRS_of(L0).breaks.push(t); return t; }
 
 /* ---------- its place ---------- */
-/** the cells of room id with its first M at (cx, cy): [{ cx, cy, ch }], those of the mouth with ch 'M'. side: which wall it lies behind */
-function RMS_cells(id, { cx, cy, side = 'N' }) {
-  const rows = REG.rooms[id].rows, last = rows.length - 1, m0 = rows[last].indexOf('M'), out = [];
+/** the cells of room id with its first M at (cx, cy): [{ cx, cy, ch }], those of the mouth with ch 'M'. side: which wall it lies behind; flip: mirrored */
+function RMS_cells(id, { cx, cy, side = 'N', flip = false }) {
+  const R0 = REG.rooms[id], rows = !flip ? R0.rows : R0.back || (R0.back = (w => R0.rows.map(q => [...q.padEnd(w)].reverse().join('')))(Math.max(...R0.rows.map(q => q.length)))), last = rows.length - 1, m0 = rows[last].indexOf('M'), out = [];
   rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ch = row[i]; if (ch === ' ') continue; const u = i - m0, v = last - j; out.push(side === 'W' ? { cx: cx - v, cy: cy + u, ch } : { cx: cx + u, cy: cy - v, ch }); } });
   return out;
 }
@@ -50,13 +54,21 @@ function RMS_fits(L0, id, at) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!own.has((c.cx + i) + ',' + (c.cy + j)) && !rock(c.cx + i, c.cy + j)) return false; return true;
   });
 }
-function RMS_cut(L0, id, at) {
+function RMS_cut(L0, id, at, shut = RMS_wall) {
   if (!REG.rooms[id] || !RMS_fits(L0, id, at)) return null; const S = REG.rooms[id], C = RMS_cells(id, at), mouth = C.filter(c => c.ch === 'M'), xs = C.map(c => c.cx), ys = C.map(c => c.cy), x = Math.min(...xs), y = Math.min(...ys);
-  const q = { id, side: at.side || 'N', cells: C, mouth, made: [], open: false, wall: null, look: 0, eye: 0, x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }; q.cx = q.x + q.w / 2; q.cy = q.y + q.h / 2;
+  const q = { id, side: at.side || 'N', flip: !!at.flip, cells: C, mouth, made: [], open: false, wall: null, look: 0, eye: 0, x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }; q.cx = q.x + q.w / 2; q.cy = q.y + q.h / 2;
   for (const c of C) { const fn = (S.put && S.put[c.ch]) || RMS_LETTERS[c.ch]; if (fn) q.made.push(...(fn(L0, (c.cx + .5) * T16, (c.cy + .5) * T16, q) || [])); }
+  if (!shut) { q.open = true; changeFloor(L0, C.map(RMS_ground), { force: true }); return q; }   // (dug: whoever asked for it has the rest)
   for (const o of q.made) { o.RMS_was = [!!o.solid, !!o.hittable]; o.hidden = true; if (o.kind) o.solid = o.hittable = false; }
-  q.wall = addThing(L0, RMS_wall(q)); (L0.RMS || (L0.RMS = [])).push(q); (L0.rooms.extra || (L0.rooms.extra = [])).push(q); return q;
+  q.wall = addThing(L0, shut(q)); (L0.RMS || (L0.RMS = [])).push(q); (L0.rooms.extra || (L0.rooms.extra = [])).push(q); return q;
 }
+/** room q is cut into the rock, on every copy (each cuts its own: 17-hands.js, 4), and what stood hidden in it is there; the picture of whoever is near leans to it a while */
+function RMS_opens(q) {
+  if (q.open) return; q.open = true; q.look = RMS_LOOK; HND.told++; try { changeFloor(ED.L, q.cells.map(RMS_ground), { force: true }); } finally { HND.told--; }
+  for (const o of q.made) { o.hidden = false; if (o.kind && o.RMS_was) { o.solid = o.RMS_was[0]; o.hittable = o.RMS_was[1]; } }
+}
+/** each step of what shuts it: the picture leans to it while a fire comes (led), and a moment after it has given, and back */
+function RMS_looks(q, dt, led) { q.look = !q.open && led ? RMS_LOOK : Math.max(0, q.look - dt); q.eye = approach(q.eye, q.look > 0 ? 1 : 0, dt * (q.look > 0 ? 5 : 2.2)); }
 
 /* ---------- the cracked wall ---------- */
 /** the crack in the wall before room q: a thing of the level, on the floor at its foot */
@@ -88,9 +100,7 @@ function RMS_chips(t) {
 function RMS_stones(n, l) { const L0 = ED.L, w = L0 && L0.map && L0.map.types[1], c = (w && w.side) || '#4a4360', T = [E.shade(c, -.35), E.shade(c, .12), E.shade((w && w.top) || c, .2)]; return Array.from({ length: n }, (_, i) => ({ l: l * (.7 + (i % 3) * .3), w: l * (.55 + (i % 2) * .25), c: T, dx: 0 })); }
 /** it comes down, by h's doing or nobody's (how: 'blast', 'self', 'split'), on every copy: the floor, the stones, what stood hidden */
 function RMS_fall(t, h, how) {
-  if (t.st) return; t.st = 1; t.t = 0; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; const q = t.q, L0 = ED.L; q.open = true; q.look = RMS_LOOK;
-  HND.told++; try { changeFloor(L0, q.cells.map(c => ({ cx: c.cx, cy: c.cy, wall: 0 })), { force: true }); } finally { HND.told--; }   // (told: each copy cuts its own: 17-hands.js, 4)
-  for (const o of q.made) { o.hidden = false; if (o.kind && o.RMS_was) { o.solid = o.RMS_was[0]; o.hittable = o.RMS_was[1]; } }
+  if (t.st) return; t.st = 1; t.t = 0; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; RMS_opens(t.q);
   RMS_down(t, how); handsEvent('broke', { what: 'wall', of: 'stone', by: h || null, thing: t }); handsEvent('opened', { what: 'wall', how, by: h || null, thing: t });
 }
 /** the stones fly, and the light comes out over them */
@@ -104,7 +114,7 @@ function RMS_down(t, how) {
 }
 /** each step: it falls once the last of the kegs that lent on it has gone; the picture leans to it or back; its tremor dies out, and dust drifts through the light */
 function RMS_wallStep(t, dt) {
-  const q = t.q; t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); q.look = !t.st && RMS_led(t) ? RMS_LOOK : Math.max(0, q.look - dt); q.eye = approach(q.eye, q.look > 0 ? 1 : 0, dt * (q.look > 0 ? 5 : 2.2)); if (t.due && !t.st && !RMS_leans(t).length) RMS_fall(t, t.due.by, 'blast' /* not words */); if (t.st) return; const [ox, oy] = t.out;
+  const q = t.q; t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); RMS_looks(q, dt, !t.st && RMS_led(t)); if (t.due && !t.st && !RMS_leans(t).length) RMS_fall(t, t.due.by, 'blast' /* not words */); if (t.st) return; const [ox, oy] = t.out;
   TRS_quiet(() => { if (Math.random() < dt * (5 + 8 * t.hurt)) { const u = TRS_r(-9, 9), d = TRS_r(4, 26); P.add({ kind: 'ember', x: t.face[0] - oy * u + ox * d, y: t.face[1] + ox * u + oy * d, z: TRS_r(4, 26 - d * .7), vx: ox * 3 + TRS_r(-2, 2), vy: oy * 3 + TRS_r(-2, 2), vz: TRS_r(-3, 2), drag: .2, max: 1.6, color: RMS_HEART }); } });
 }
 /** how long the picture goes on looking after its fall (s) */
@@ -148,7 +158,7 @@ const RMS_RUBBLE = [[-1, -2, 5, .34, 'emberdeep:rocks'], [1, -1, 3, .3, 'emberde
 /** a show's autopilot (93-autopilot.js) opens one it comes by, once nothing is near, for twenty seconds at the most: a shot at a keg that leans on it, if it has one to shoot, else its blade on the crack */
 def('shows', 'crack', { step(h, I, B, dt) {
   const L0 = ED.L; if (!L0 || !L0.RMS || h.act && !h.act.free) return false; if (B.RMS_L !== L0) { B.RMS_L = L0; B.RMS_left = 20; } if (!(B.RMS_left > 0)) return false;
-  const q = L0.RMS.find(q => !q.open && Math.hypot(q.wall.x - h.x, q.wall.y - h.y) < 170); if (!q || ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 95 && L0.map.los(h.x, h.y, m.x, m.y))) return false;
+  const q = L0.RMS.find(q => !q.open && q.wall.kind === 'RMS_wall' && Math.hypot(q.wall.x - h.x, q.wall.y - h.y) < 170); if (!q || ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 95 && L0.map.los(h.x, h.y, m.x, m.y))) return false;
   const w = q.wall, S = REG.skills[h.slots[1]], shot = !!S && (S.tags || []).includes('proj') && h.ember >= skillCost(h, S) && !(h.cds[h.slots[1]] > 0), k = shot ? L0.things.find(t => t.kind === 'keg' && !t.dead && Math.hypot(t.x - w.x, t.y - w.y) < 26) : null, to = k || w, d = Math.hypot(to.x - h.x, to.y - h.y), see = L0.map.los(h.x, h.y, w.x + w.out[0] * 6, w.y + w.out[1] * 6);
   B.RMS_left -= dt; B.stuck = 0; B.lx = h.x; B.ly = h.y; I.aimAt = [to.x, to.y]; if (k && see && d > 46 && d < 110) { I.worldMove = [0, 0]; if (Math.random() < dt * 4) I.press('s1'); return true; } if (!k && d < 20) { I.worldMove = [0, 0]; I.press('s0'); return true; }
   if (!B.RMS_F || B.RMS_F.map !== L0.map) { B.RMS_F = new E.FlowField(L0.map); B.RMS_k = null; } if (B.RMS_k !== w) { B.RMS_k = w; B.RMS_F.update(w.x + w.out[0] * 10, w.y + w.out[1] * 10); } const go = k && see && d <= 46 ? [w.out[0], w.out[1]] : B.RMS_F.dir(h.x, h.y, w.x + w.out[0] * 10, w.y + w.out[1] * 10); if (!go[0] && !go[1]) return false; I.worldMove = go; return true;
@@ -157,4 +167,4 @@ def('shows', 'crack', { step(h, I, B, dt) {
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({ things: { RMS_wall: { read: t => [t.st, Math.round(t.hurt * 100) / 100, t.how || 0], put(t, r) { if (r[0] && !t.st) RMS_fall(t, null, ['blast', 'self', 'split'].includes(r[2]) ? r[2] : 'blast'); else if (!t.st && r[1] > t.hurt + .001) { t.hurt = clamp(+r[1] || 0, 0, .99); RMS_chips(t); } } } } });
 /* a handle for tests and tools (window.__ed is set up by 99-start.js) */
-window.__edRooms = { REG: REG.rooms, cut: RMS_cut, fits: RMS_fits, cells: RMS_cells, struck: RMS_struck, fall: RMS_fall, leans: RMS_leans, led: RMS_led, eye: RMS_eye, LETTERS: RMS_LETTERS };
+window.__edRooms = { REG: REG.rooms, cut: RMS_cut, fits: RMS_fits, cells: RMS_cells, struck: RMS_struck, fall: RMS_fall, leans: RMS_leans, led: RMS_led, eye: RMS_eye, opens: RMS_opens, LETTERS: RMS_LETTERS, GROUND: RMS_GROUND };

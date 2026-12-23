@@ -1,0 +1,49 @@
+{
+  "lines": {
+    "gate.prompt.heave": "Heave the gate up and go under",
+    "gate.verb.heave": "Heave",
+    "gate.prompt.lever": "Throw the lever",
+    "gate.verb.lever": "Throw",
+    "gate.verb.wind": "Wind",
+    "gate.deed.wards": "Sealed: slay {n} within a rune circle",
+    "gate.deed.chasm": "Sealed: send {n} over the edge",
+    "gate.deed.gale": "Sealed: slay {n} in the wind",
+    "gate.deed.magma": "Sealed: let {n} of them burn at a vent",
+    "gate.deed.quake": "Sealed: let the quake strike {n} of them",
+    "gate.deed.launch": "Sealed: let {n} of them fall from a launch rune",
+    "gate.deed.timewell": "Sealed: slay {n} in stilled time",
+    "gate.deed.ice": "Frozen shut: shatter the rime beside it",
+    "gate.deed.brood": "Sealed: burst {n} nests",
+    "gate.deed.pylons": "Sealed: charge {n} pylons at once",
+    "gate.deed.bloodrush": "Sealed: slay {streak} in one streak",
+    "gate.deed.flood": "Sealed: it opens at low water",
+    "gate.deed.webs": "Spun shut: burn it",
+    "gate.deed.dark": "It wakes in a lantern’s light"
+  },
+  "notes": {
+    "gate.prompt.heave": "A prompt over the screen's bottom, after the key or button that does it ([E] Heave the gate up and go under): an iron grate shuts a doorway. The hero lifts it over his head with both hands and slips through under it, and it falls shut behind him.",
+    "gate.verb.heave": "The touch screen's Use button at such a grate (gate.prompt.heave): a short order, on a small round button.",
+    "gate.prompt.lever": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the lever): a lever that opens or drops a gate somewhere near.",
+    "gate.verb.lever": "The touch screen's Use button at a lever (gate.prompt.lever): a short order (throw it over), on a small round button.",
+    "gate.verb.wind": "The touch screen's Use button at a windlass, a drum with a handle that is wound to haul something in (as in winding a clock, not the wind that blows): a short order, on a small round button.",
+    "gate.deed.wards": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} monsters (always a few) must be slain inside one of the glowing rune circles.",
+    "gate.deed.chasm": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} monsters must be knocked over the edge of a chasm.",
+    "gate.deed.gale": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} monsters must be slain in one of the lanes where the wind blows, while it blows.",
+    "gate.deed.magma": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: a vent that spouts fire must burn {n} monsters.",
+    "gate.deed.quake": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: the cracks that open in the floor as the ground shakes must strike {n} monsters.",
+    "gate.deed.launch": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} monsters must be thrown into the air by a launch rune (a glowing pad) and come crashing down.",
+    "gate.deed.timewell": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} monsters must be slain inside a dome in which time stands nearly still.",
+    "gate.deed.ice": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: it is covered in ice, and a crystal of rime (frost) that stands beside it bursts when struck and takes the ice off it.",
+    "gate.deed.brood": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} of the level's nests of flesh must be burst.",
+    "gate.deed.pylons": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {n} pylons (spires of glass that hold lightning) must be charged at the same time, by striking them.",
+    "gate.deed.bloodrush": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: {streak} monsters (ten) must be slain in one unbroken streak of quick kills.",
+    "gate.deed.flood": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: it opens when the water in the level is at its lowest.",
+    "gate.deed.webs": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: it is covered in spiders' silk, and any fire burns that off.",
+    "gate.deed.dark": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: nothing is seen of it until the light of a lantern falls on it, and it opens in that light."
+  },
+  "max": {
+    "gate.verb.heave": 10,
+    "gate.verb.lever": 10,
+    "gate.verb.wind": 10
+  }
+}
