@@ -39,20 +39,20 @@ const AIL = {
   drops: [], arcs: []   // on the floor where one bled or dripped: { x, y, t, r, c, s }; lightning on its way to the next that is wet
 };
 /** what this copy remembers of unit u for its picture: r, q, rt its stagger (AIL_reels); t, x, y, v how it gets on (AIL_goes); s, z lightning (AIL_struck); h, f the last blow, when and from where; i in the ice; fell off
- *  its wings; d where it last bled; wet; silk, cough: when it was last in them; n: how seldom it is posed (AIL_thins) */
-const AIL_bag = u => u.AIL || (u.AIL = { r: 0, q: 0, rt: -9, t: -9, x: 0, y: 0, v: 40, s: null, z: -9, h: -9, f: 0, i: false, fell: false, d: null, wet: 0, silk: -9, cough: -9 });
+ *  its wings; d where it last bled; wet; pool, silk, cough: when it was last in water, silk, steam; n: how seldom it is posed (AIL_thins) */
+const AIL_bag = u => u.AIL || (u.AIL = { r: 0, q: 0, rt: -9, t: -9, x: 0, y: 0, v: 40, s: null, z: -9, h: -9, f: 0, i: false, fell: false, d: null, wet: 0, pool: -9, silk: -9, cough: -9 });
 /** how much is left of status id on unit u: 1 as it comes to 0 as it goes, 0 where it has none (k: the host's word for it on another copy) */
 function ailLeft(u, id) { const s = u.st[id]; if (!s) return 0; if (s.k !== undefined) return s.k; if (!(s.T >= s.t)) s.T = s.t; return s.T > 0 ? clamp(s.t / s.T, 0, 1) : 1; }
 /** is foe m out of the fight by what ails it, stunned or in the ice: nothing its mind had it do (a wind-up, a cast) is seen meanwhile */
 const ailsOut = m => !MOV.off && !m.boss && !!(m.st.stun || m.st.freeze);
-/** how wet unit u is, in seconds until it is dry */
-const ailWet = u => (u.AIL ? u.AIL.wet : 0);
+/** how wet unit u is, in seconds until it is dry; ailDrips(u) the same once it is out of the water again: what is seen of it */
+const ailWet = u => (u.AIL ? u.AIL.wet : 0), ailDrips = u => (u.AIL && ED.t - u.AIL.pool > .12 ? u.AIL.wet : 0);
 /** may foe m's body say what ails it: nothing has hold of it (its act poses it), and it is no boss, whose own body is the show */
 const AIL_may = m => !MOV.off && m.alive && !m.act && !m.boss && !m.arch.bossBody;
 /** is foe m one of the many in a great crowd that ails, far off (over eighty at once, all of them): plainer, and posed more seldom */
 const AIL_far = m => AIL.many > 2 * AIL.crowd && m.team === 'foe' && (AIL.many > 4 * AIL.crowd || !foeNear(m));
 /** is there anything to be seen on foe m */
-function AIL_any(m) { for (const k in m.st) return true; if (m.stunT > .02 || m.openK > 0 || m.dazeK > 0 || AIL.quake > 0) return true; const B = m.AIL; return !!B && (B.wet > 0 || ED.t - B.silk < .1 || ED.t - B.cough < .3); }
+function AIL_any(m) { for (const k in m.st) return true; if (m.stunT > .02 || m.openK > 0 || m.dazeK > 0 || AIL.quake > 0) return true; const B = m.AIL; return !!B && (ailDrips(m) > 0 || ED.t - B.silk < .1 || ED.t - B.cough < .3); }
 /** how much is left of a stagger that is longer than a flinch (a guard broken, a crash), 1 to 0, once its blow is over; else 0 */
 function AIL_reels(m) { const B = AIL_bag(m), t = m.stunT, gap = !(ED.t - B.rt < .15); B.rt = ED.t; if (!(t > 0)) { B.r = 0; return 0; } if (!(B.r > 0) || gap || t > B.q + 1e-3) B.r = t; B.q = t; return B.r > .42 && B.r - t > .2 ? t / B.r : 0; }
 /** how much is left of what has foe m reel with its hands down: a stun, a long stagger, a wall it ran into (dazeK) */
@@ -85,7 +85,7 @@ function AIL_rig(m, s) {
   if (AIL_far(m)) { const p = w.shocked || w.thrownOpen ? null : w.dizzy ? 'ailReels' : w.afraid ? (w.vx === 0 ? 'ailCowers' : 'ailFlees') : busy ? null : st.poison ? 'ailSick' : st.burn ? 'ailBurns' : st.chill ? 'ailCold' : null; if (p) { w.pose = p; w.dizzy = w.afraid = w.cold = 0; } if (p || !w.shocked) return w; }   // (one of the many who are far off: the same, plainer)
   if (st.poison) w.sick = clamp(.12 + .1 * (st.poison.n || 1), 0, 1);
   if (st.vuln && m.MKB_lx >= MKB_DK.lit) w.blinded = 1; if (ED.t - B.cough < .3) { if ((m.arch.tags || []).includes('undead')) w.blinded = 1; else w.coughing = 1; }
-  if (B.wet > 0) w.wet = B.wet / AIL.wet; if (st.burn && !out) w.burning = true;
+  if (ailDrips(m) > 0) w.wet = B.wet / AIL.wet; if (st.burn && !out) w.burning = true;
   return w;
 }
 /* ---------- the others ---------- */
@@ -207,9 +207,9 @@ function AIL_painted(w, h, ox, oy, paint) {
 function AIL_tongue(g, x, y, h, w, lean, deep) { px.poly(g, [[x - w, y], [x - w * .75, y - h * .4], [x + lean, y - h], [x + w * .6, y - h * .45], [x + w, y]], deep ? '#d8481c' : '#ff7a2a'); px.poly(g, [[x - w * .6, y], [x - w * .4, y - h * .32], [x + lean * .7, y - h * .68], [x + w * .45, y - h * .3], [x + w * .6, y]], deep ? '#ff8a2e' : '#ffd36a'); if (deep) px.poly(g, [[x - w * .3, y], [x + lean * .4, y - h * .4], [x + w * .3, y]], '#ffd86a'); }
 /** all that is drawn about foe m for what ails it, in three lots: behind its body, before it, and what shines */
 function AIL_seen(m, r) {
-  const st = m.st, ice = !!st.freeze, d = ice ? 0 : ailDazed(m), z = m.z || 0, B = m.AIL, silk = (B && ED.t - B.silk < .1) || (st.slow && m.team === 'hero' && !PTY.vs); if (!(d > 0 || ice || st.burn || st.shock || st.bleed || st.curse || silk)) return;
-  const hot = d > 0 || st.burn || st.shock, F = AIL_frame(m, r), lit = hot && foeGlowSeen(m.x, m.y, z + 16), back = [], fore = [], glow = [];
-  if (ice && !m.boss) AIL_crust(m, r, F, back, fore); if (st.burn) AIL_fire(m, F, back, glow); if (st.shock && !ice) AIL_arcs(m, F, glow); if (st.bleed && !ice) AIL_wound(m, F, fore); if (st.curse && !m.boss) AIL_shade(m, F, back, fore); if (silk) AIL_strands(m, r, F, fore); if (d > 0) AIL_stars(m, F, d, glow);
+  const st = m.st, ice = !!st.freeze, d = ice || (m.act && m.team === 'foe') ? 0 : ailDazed(m), z = m.z || 0, B = m.AIL, silk = (B && ED.t - B.silk < .1) || (st.slow && m.team === 'hero' && !PTY.vs), wet = ailDrips(m) > 0 && !ice; if (!(d > 0 || ice || st.burn || st.shock || st.bleed || st.curse || silk || wet)) return;
+  const hot = d > 0 || st.burn || st.shock, F = AIL_frame(m, r), lit = hot && !AIL_far(m) && foeGlowSeen(m.x, m.y, z + 16), back = [], fore = [], glow = [];
+  if (ice && !m.boss) AIL_crust(m, r, F, back, fore); if (st.burn) AIL_fire(m, F, back, glow); if (st.shock && !ice) AIL_arcs(m, F, glow); if (st.bleed && !ice) AIL_wound(m, F, fore); if (st.curse && !m.boss) AIL_shade(m, F, back, fore); if (silk) AIL_strands(m, r, F, fore); if (wet) AIL_drips(m, F, fore); if (d > 0) AIL_stars(m, F, d, glow);
   const all = (L0, o) => { if (L0.length) r.queue(m.x, m.y, z, g => { if (o.emissive) px.glow(g, 1); for (const f of L0) f(g); }, o); };
   all(back, { bias: -.03, emissive: st.burn ? lit : false }); all(fore, { bias: .03 }); all(glow, { bias: d > 0 ? .5 : .034, emissive: lit });
 }
@@ -229,8 +229,13 @@ function AIL_arcs(m, F, glow) {
 }
 /** the wound under its hand, and what runs out of it */
 function AIL_wound(m, F, fore) {
-  if (m.rig && m.rig.o.skeleton) return; const [x, y] = m.rig ? F.at('handL') : F.at('', .45), c = m.blob || m.character ? AIL_blood(m) : '#a8182a', k = Math.max(1, Math.round(F.u)), f = (ED.t * 1.3 + (m.ph || 0)) % 1;
-  fore.push(g => { px.rect(g, x - k, y - k, 3 * k, 2 * k, c); px.rect(g, x, y + k, k, 2 * k, c); px.rect(g, x - k, y - k, k, k, m.blob ? m.blob.C.lt : m.character ? E.shade(c, .35) : '#e84a50'); if (f < .7) px.rect(g, x, y + (3 + 9 * f * f) * k, k, k, c); });
+  if (m.rig && m.rig.o.skeleton) return; const [x, y] = m.rig ? F.at('handL') : F.at('', .45), c = m.blob || m.character ? AIL_blood(m) : '#c01a2c', hi = m.blob ? m.blob.C.lt : m.character ? E.shade(c, .4) : '#ff5a5a', k = clamp(Math.round(F.u), 1, 2), f = (ED.t * 1.3 + (m.ph || 0)) % 1;
+  fore.push(g => { px.rect(g, x - 2 * k, y - k, 5 * k, 3 * k, c); px.rect(g, x - k, y - 2 * k, 3 * k, k, c); px.rect(g, x - k, y + 2 * k, k, 4 * k, c); px.rect(g, x + k, y + 2 * k, k, 2 * k, c); px.rect(g, x - k, y - k, 2 * k, k, hi); if (f < .7) px.rect(g, x - k, y + (6 + 9 * f * f) * k, k, 2 * k, c); });
+}
+/** water runs off it, in drops from its hands, its chin and its coat: the fewer the drier it is */
+function AIL_drips(m, F, fore) {
+  const n = Math.ceil(clamp(m.AIL.wet / AIL.wet, 0, 1) * 5), k = Math.max(1, Math.round(F.u * .8)), wd = m.rig ? 0 : (m.r || 5) * F.u * .8;
+  fore.push(g => { for (let i = 0; i < n; i++) { const T = ED.t * 1.5 + (m.ph || 0) + i * .37, f = T % 1, q = m.rig ? F.at(['handL', 'handR', 'hipL', 'head', 'hipR'][i]) : F.at('', .35), x = q[0] + (m.rig ? 0 : (i - 2) / 2 * wd), y = q[1] + (1 + (m.rig ? 13 : 5) * f * f) * F.u; px.rect(g, x, y, k, (f > .35 ? 2 : 1) * k, f > .35 ? '#8cc8f4' : '#d8f0ff'); } });
 }
 /** the curse: a shade that sits on its neck, its claws over its shoulders, two pale eyes */
 function AIL_shade(m, F, back, fore) {
@@ -263,13 +268,13 @@ function AIL_strands(m, r, F, fore) {
 }
 /** a mark on the floor where one that bleeds or drips went by: how long it lasts (s), its colour */
 function AIL_trail(m, s, c, step) {
-  const B = AIL_bag(m), q = B.d; if (q && Math.hypot(m.x - q[0], m.y - q[1]) < step) return; B.d = [m.x, m.y]; const h = i => E.hash2(Math.round(m.x * 7) + i, Math.round(m.y * 5)); AIL.drops.push({ x: m.x + (h(1) - .5) * 5, y: m.y + (h(2) - .5) * 5, t: ED.t, r: h(3) > .6 ? 2 : 1, c, s }); if (AIL.drops.length > 220) AIL.drops.shift();
+  const B = AIL_bag(m), q = B.d; if (q && Math.hypot(m.x - q[0], m.y - q[1]) < step) return; B.d = [m.x, m.y]; const h = i => E.hash2(Math.round(m.x * 7) + i, Math.round(m.y * 5)); AIL.drops.push({ x: m.x + (h(1) - .5) * 5, y: m.y + (h(2) - .5) * 5, t: ED.t, r: s > 3 ? (h(3) > .5 ? 3 : 2) : h(3) > .6 ? 2 : 1, c, s }); if (AIL.drops.length > 220) AIL.drops.shift();
 }
-const AIL_blood = m => (m.team === 'hero' ? { codex: '#1a2038', dan: '#7a2a8a' }[m.character] || '#a8182a' : m.rig && m.rig.o.skeleton ? '#b8ac90' : m.blob ? m.blob.C.dk : '#8a1420');   // (Codex bleeds ink)
+const AIL_blood = m => (m.team === 'hero' ? { codex: '#1a2038', dan: '#7a2a8a' }[m.character] || '#a8182a' : m.rig && m.rig.o.skeleton ? '#b8ac90' : m.blob ? m.blob.C.dk : '#a01624');   // (Codex bleeds ink)
 BUS.on('draw', ({ r }) => {
   if (MOV.off) return; for (const h of viewHeroes(r)) if (h && h.alive && !h.dead && !(h.fade < .5) && h.rig && AIL_any(h)) AIL_seen(h, r);
   for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !(m.fade < .5) && AIL_any(m) && r.visible(m.x, m.y, m.z || 0, 30, 30, 60)) AIL_seen(m, r);
-  const D = AIL.drops; if (D.length) r.decal(() => { const g = r.tgt, zm = r.view.zoom || 1; for (const q of D) { const a = Math.min(1, (q.s - (ED.t - q.t)) / 2); if (a <= 0 || !r.visible(q.x, q.y, 0, 4, 4, 4)) continue; const [x, y] = r.w(q.x, q.y, 0), w = Math.max(1, Math.round(q.r * zm)); px.blend(g, .85 * a, 'normal', () => { px.rect(g, x - (w >> 1), y, w + 1, 1, q.c); if (w > 1) px.rect(g, x - (w >> 1), y - 1, w, 1, q.c); }); } });
+  const D = AIL.drops; if (D.length) r.decal(() => { const g = r.tgt, zm = r.view.zoom || 1; for (const q of D) { const a = Math.min(1, (q.s - (ED.t - q.t)) / 2); if (a <= 0 || !r.visible(q.x, q.y, 0, 4, 4, 4)) continue; const [x, y] = r.w(q.x, q.y, 0), w = Math.max(1, Math.round(q.r * zm)); px.blend(g, .85 * a, 'normal', () => { px.rect(g, x - (w >> 1), y, w + 1, 1, q.c); if (w > 1) px.rect(g, x - (w >> 1), y - 1, w, 1, q.c); if (w > 2) px.rect(g, x - (w >> 1) + 1, y + 1, w - 1, 1, q.c); }); } });
 }, 'global');
 
 /* ---------- a step of all this ---------- */
@@ -293,7 +298,7 @@ const AIL_OPEN = .9, foeOpens = m => { m.openK = 1; };
 /** unit u, by the floor it is on: wet out of the water, drier with every second (a beast that flies stays dry), and in silk or not */
 function AIL_soaks(u, L0, dt) {
   const f = (u.z || 0) < 3 && !u.canFly ? L0.map.floorAt(u.x, u.y) : null, B = AIL_bag(u); if (f === 'web' && !(u.arch && (u.arch.tags || []).includes('spider'))) B.silk = ED.t;
-  if (f === 'deep') { B.wet = AIL.wet; return; } if (f === 'water') { B.wet = Math.max(B.wet, AIL.damp); return; } if (!(B.wet > 0)) return; B.wet = Math.max(0, B.wet - dt); if (!(u.st.bleed)) AIL_trail(u, 2.4, '#2a3c58', 7);
+  if (f === 'deep' || f === 'water') { B.pool = ED.t; B.wet = Math.max(B.wet, f === 'deep' ? AIL.wet : AIL.damp); return; } if (!(B.wet > 0)) return; B.wet = Math.max(0, B.wet - dt); if (!(u.st.bleed)) AIL_trail(u, 2.4, '#2a3c58', 7);
   if (u.rig && u.rig.events && u.rig.events.some(e => e.type === 'beat' && e.name === 'wet' && e.beat === 'settle')) { B.wet = 0; TRS_quiet(() => { for (let i = 0; i < 9; i++) { const a = i * .7; P.add({ kind: 'bit', x: u.x, y: u.y, z: 14, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, vz: 30 + Math.random() * 30, g: 300, max: .5, size: 1, color: '#a8d8f8' }); } }); }   // (shaken off)
 }
 /** lightning in a unit that is wet: on to the next one that is (h: the hit). In floodwater the water does it by itself */

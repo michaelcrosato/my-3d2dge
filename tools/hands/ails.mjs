@@ -94,11 +94,16 @@ console.log('13. a boss\'s roar');
 }
 console.log('14. no shot leaves from anywhere else');
 {
-  const Q = await hall({ heroes: 3 }), bad = [], [px, py] = Q.open(7); let shots = 0; for (const q of Q.hs) {
-    const from = async st => { Q.clear(); for (const o of Q.hs) Q.put(o, o === q ? px : px - 90, o === q ? py : py - 60 + 30 * Q.hs.indexOf(o), .4); q.st = {}; q.ember = q.maxEmber; q.cds = {}; Object.assign(A(Q).bag(q), { wet: 0, deaf: 0, cough: -9, silk: -9, z: -9 }); await Q.step(50); for (const id of st) { if (id === 'wet') A(Q).bag(q).wet = 6; else q.st[id] = { t: 9, p: 0, n: 4 }; } await Q.step(30); q.ember = q.maxEmber; q.aim = q.facing = .4; q.bot.input.aimAt = [q.x + Math.cos(.4) * 80, q.y + Math.sin(.4) * 80]; const out = [], F = Q.ED.fx.length; void F; Q.press(q, 's1'); await Q.step(60, () => { for (const f of Q.ED.fx) if (f.kind === 'bolt' && f.src === q && !f.SEEN) { f.SEEN = true; out.push([f.x - f.vx * f.t - q.x, f.y - f.vy * f.t - q.y, f.z]); } }); q.bot.input._p.s1 = false; return out; };
-    const well = await from([]); shots += well.length; for (const id of ['burn', 'poison', 'bleed', 'curse', 'chill', 'shock', 'slow', 'wet']) { const ill = await from([id]); if (ill.length !== well.length || ill.some((p, i) => Math.hypot(...p.map((v, k) => v - well[i][k])) > .6)) bad.push([q.character, id, well[0], ill[0]]); }
-  }
-  check(shots > 0 && !bad.length, 'each hero, whatever ails him, shoots from where he would', bad.slice(0, 4)); note(shots + ' shots of the three when nothing ails them');
+  const Q = await hall({ heroes: 3 }), bad = [], off = [], [px, py] = Q.open(7), ILL = ['burn', 'poison', 'bleed', 'curse', 'chill', 'shock', 'slow', 'wet'], [wan, cdx, dan] = Q.hs; let shots = 0, blows = 0; for (const q of Q.hs) q.level = 30;
+  // (press key of hero q with those statuses on him: where each of his bolts left from, and where his hand was through the blow, by how far the blow was)
+  const does = async (q, key, st) => {
+    Q.clear(); for (const o of Q.hs) Q.put(o, o === q ? px : px - 90, o === q ? py : py - 60 + 30 * Q.hs.indexOf(o), .4); q.st = {}; q.cds = {}; q.combos = {}; Object.assign(A(Q).bag(q), { wet: 0, deaf: 0, cough: -9, silk: -9, z: -9 }); await Q.step(60);
+    for (const id of st) { if (id === 'wet') A(Q).bag(q).wet = 6; else q.st[id] = { t: 9, p: 0, n: 4 }; } await Q.step(40); q.ember = q.maxEmber; q.aim = q.facing = .4; q.bot.input.aimAt = [q.x + Math.cos(.4) * 80, q.y + Math.sin(.4) * 80]; const bolts = [], hand = [], seen = new Set(); Q.press(q, key);
+    await Q.step(90, () => { const a = q.act && q.act.rig && q.act.rig.attack; if (a && a.phase === 'active') hand.push([a.u, ...q.rig.hand('R').map((v, k) => v - [q.x, q.y, q.z][k])]); for (const f of Q.ED.fx) if (f.kind === 'bolt' && f.src === q && !seen.has(f)) { seen.add(f); bolts.push([f.x - f.vx * f.t - q.x, f.y - f.vy * f.t - q.y, f.z]); } }); q.bot.input._p[key] = false; return { bolts, hand };
+  };
+  for (const [q, key] of [[wan, 's1'], [cdx, 's0'], [cdx, 's2']]) { const well = (await does(q, key, [])).bolts; shots += well.length ? 1 : 0; for (const id of ILL) { const ill = (await does(q, key, [id])).bolts; if (ill.length !== well.length || ill.some((p, i) => Math.hypot(...p.map((v, k) => v - well[i][k])) > 1.1)) bad.push([q.character, key, id, well[0], ill[0]]); } }   // (a unit: slowed in silk his cast takes longer, and Codex's quill has always left .99 from there)
+  for (const q of [wan, dan]) { const well = (await does(q, 's0', [])).hand; blows += well.length > 4 ? 1 : 0; for (const id of ILL) { const ill = (await does(q, 's0', [id])).hand, far = Math.max(...ill.map(p => { const n = well.reduce((m, w) => (Math.abs(w[0] - p[0]) < Math.abs(m[0] - p[0]) ? w : m)); return Math.hypot(p[1] - n[1], p[2] - n[2], p[3] - n[3]); })); if (!ill.length || far > (q === dan ? 6 : 3)) off.push([q.character, id, far]); } }
+  check(shots === 3 && !bad.length, 'the Wanderer\'s ember, Codex\'s quill and his fan of pages leave from where they would, whatever ails them', [shots, ...bad.slice(0, 4)]); check(blows === 2 && !off.length, 'and a blade, the Wanderer\'s or Dan\'s, goes the way it would (Dan straightens up into it)', [blows, ...off.slice(0, 6)]);
 }
 console.log('15. with the moves off');
 {

@@ -20,13 +20,13 @@ const HAI_TAKEN = ['attack', 'point', 'pose', 'hurt', 'hold', 'toss', 'dash', 'f
 const HAI_worn = n => (v, s) => (!v || s.down > 0 || (s.swing !== undefined && s.swing !== null) || HAI_TAKEN.some(k => s[k]) || Object.keys(E.AILMENTS).some(k => s[k] > 0 || s[k] === true) ? null : {});
 for (const n of ['ailBowed', 'ailBleeds', 'ailHauls']) E.ACTIONS[n] = { word: HAI_worn(n), rank: 'gesture' /* not words */, fade: .2, out: .22, loop: true, beats: [['worn', 1.4]], pose(J, w, rig) { AIL_POSE[{ ailBowed: 'ailBowed', ailBleeds: 'ailSore', ailHauls: 'ailSilk' }[n]](J, 1, rig); } };
 // the same on Codex and Dan: under all that ails them otherwise (24a-stand-ins.js), worn over what they walk
-def('moves', 'bleeds', { word: 'ailBleeds', entry: 'ailBleeds', of: 'ailment', not: STD_WORN, state: { ailBleeds: 1 }, gives: 'hand', rate: [7, 6], rank: .008, like: { pose: 'crouch' },   // (Codex holds a torn page to itself; Dan its flank)
+def('moves', 'bleeds', { word: 'ailBleeds', entry: 'ailBleeds', of: 'ailment', not: STD_WORN, state: { ailBleeds: 1 }, gives: 'hand', rate: [7, 14], rank: .008, like: { pose: 'crouch' },   // (Codex holds a torn page to itself; Dan its flank)
   codex: (x, t, s, rig) => ({ L: [6.5, -1, 15.5 + .4 * STD_sin(rig, 5)], palm: [-.2, .95, -.1], gripL: .8, nod: .4, cock: -.22, mask: [.5, -.6, -1.5], shut: .3, leaves: [-2, 1, -4], add: { z: -1.8, tilt: [.16, -.26], at: [0, -1] } }),
   dan: (x, t, s, rig) => ({ armL: [2, -3.4, -5.4 + .4 * STD_sin(rig, 5), -58, -86], nod: .45, look: -.3, jaw: .4 + .1 * STD_sin(rig, 5), add: { z: -2, tilt: [.18, -.3], tail: [-1, -3, 0], footL: [1.5, 0, 0] } }) });
-def('moves', 'bowed', { word: 'ailBowed', entry: 'ailBowed', of: 'ailment', not: STD_WORN, state: { ailBowed: 1 }, rate: [5, 6], rank: .006, like: { pose: 'crouch' },   // (Codex's folio hangs shut from its spine; Dan's scythes drag)
+def('moves', 'bowed', { word: 'ailBowed', entry: 'ailBowed', of: 'ailment', not: STD_WORN, state: { ailBowed: 1 }, rate: [5, 14], rank: .006, like: { pose: 'crouch' },   // (Codex's folio hangs shut from its spine; Dan's scythes drag)
   codex: (x, t, s, rig) => ({ L: [6, 7, 7 + .5 * STD_sin(rig, 2.2)], R: [6, 7, 7 - .5 * STD_sin(rig, 2.2)], quill: [.45, .25, -.85], palm: [.2, 0, -1], gripL: .2, nod: .8, mask: [3, 0, -4], shut: .5, halo: [-1, .3, .8], leaves: [-2, .4, -5], add: { z: -5, tilt: [.5, .05 * STD_sin(rig, 1.3)] } }),
   dan: (x, t, s, rig) => ({ arms: [3.5, 4, -9, -86, 12], nod: 1, look: .12 * STD_sin(rig, 1.3), jaw: .3, add: { z: -3.6, tilt: [.45, .05 * STD_sin(rig, 1.3)], tail: [-4, 0, -.6] } }) });
-def('moves', 'hauls', { word: 'ailHauls', entry: 'ailHauls', of: 'ailment', not: STD_WORN, state: { ailHauls: 1 }, rate: [8, 6], rank: .012, like: { pose: 'crouch' },   // (silk about the legs: hauled along against it)
+def('moves', 'hauls', { word: 'ailHauls', entry: 'ailHauls', of: 'ailment', not: STD_WORN, state: { ailHauls: 1 }, rate: [8, 14], rank: .012, like: { pose: 'crouch' },   // (silk about the legs: hauled along against it)
   codex(x, t, s, rig) { const k = STD_sin(rig, 4.4), h = Math.max(0, STD_sin(rig, 8.8)); return { L: [8 + 3 * k, 5, 11 + 3 * h], R: [8 - 3 * k, 5, 11 + 3 * h], quill: [.5, .6, .3], palm: [.4, .4, -.8], gripL: 1, nod: .4 - .5 * h, shut: .25 + .2 * h, leaves: [-1, 1, -2], add: { z: -2.5 + 2 * h, tilt: [.4 + .16 * h, .12 * k], turn: .2 * k } }; },
   dan(x, t, s, rig) { const k = STD_sin(rig, 4.4), h = Math.max(0, STD_sin(rig, 8.8)); return { armL: [5 + 4 * k, 4, -5 + 3 * h, -40, 20], armR: [5 - 4 * k, 4, -5 + 3 * h, -40, 20], nod: .3 - .5 * h, jaw: .35 + .4 * h, add: { z: -1.5, tilt: [.35 + .15 * h, .12 * k], turn: .25 * k, tail: [2 * h, 4 * k, .4] } }; } });
 
@@ -42,7 +42,7 @@ function heroAils(h, rs, dt, md, mlen) {
   if (st.chill) { rs.skin = 'ice'; rs.skinK = ailIce(h); }
   if (!act || (act.free && !(act.rig && (act.rig.fireside || act.rig.sit)))) {   // (what he does on purpose, a chest, a rest by a fire, goes before what he wears)
     if (st.poison) say('sick', clamp(.1 + .09 * (st.poison.n || 1), 0, .9)); if (st.burn) say('burning', true); if (st.curse) say('ailBowed', 1); if (st.bleed) say('ailBleeds', 1); if (st.slow || ED.t - B.silk < .1) say('ailHauls', 1);
-    if (st.chill) say('cold', clamp((st.chill.n || 1) / 5, 0, 1)); if (B.wet > 0 && !rs.swim) say('wet', Math.max(.05, B.wet / AIL.wet)); if (ED.t - B.cough < .3) say('coughing', 1);
+    if (st.chill) say('cold', clamp((st.chill.n || 1) / 5, 0, 1)); if (ailDrips(h) > 0 && !rs.swim) say('wet', Math.max(.05, B.wet / AIL.wet)); if (ED.t - B.cough < .3) say('coughing', 1);
   }
   if (st.shock) { if (st.shock !== B.s) { B.s = st.shock; if (!(ED.t - B.z < AIL.again)) B.z = ED.t; } if (free && ED.t - B.z < .12) say('shocked', 1); }   // (the moment it strikes him, where he does nothing else)
   if (B.rc > 0) { B.rc = Math.max(0, B.rc - dt); if (B.rc > 0 && !rs.attack && h.dodgeT <= 0) rs.recoil = B.rc / B.rcT; }   // (off a shield)
