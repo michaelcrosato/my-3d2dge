@@ -1185,8 +1185,10 @@ const GLYPHS = (() => {
     thread: [...Array.from({ length: 9 }, (_, i) => [-1.2 + i * .1, .3 * Math.sin(i * .7)]), ...arc(.05, .28, .34, -2, -2 + P2, 14), ...Array.from({ length: 8 }, (_, i) => [.1 + i * .16, -.12 + .25 * Math.sin(i * .8)])],
     cup: [[-.75, .1], [-.6, -.7], [.5, -.7], [.65, .1], [-.75, .1], null, ...arc(.72, -.25, .28, 1.4, -1.5, 8), null, ...Array.from({ length: 8 }, (_, i) => [-.1 + .16 * Math.sin(i * 1.3), .35 + i * .1])], letter: [[-1, .62], [-1, -.62], [1, -.62], [1, .62], [-1, .62], null, [-1, .62], [0, -.1], [1, .62]] };
 })();
+/** how far along it the finger is at each point of a picture, once for each */
+const GLYPH_WAY = Object.fromEntries(Object.entries(GLYPHS).map(([id, G]) => { let d = 0; return [id, G.map((p, i) => (d += !i ? 0 : p && G[i - 1] ? Math.hypot(p[0] - G[i - 1][0], p[1] - G[i - 1][1]) : .25))]; }));
 /** where the finger is u (0..1) of its way along a picture: [right, up], or null: lifted */
-function glyphAt(id, u) { const G = GLYPHS[id], L = []; let all = 0; for (let i = 1; i < G.length; i++) { const l = G[i] && G[i - 1] ? Math.hypot(G[i][0] - G[i - 1][0], G[i][1] - G[i - 1][1]) : .25; L.push(l); all += l; } let d = clamp(u, 0, 1) * all; for (let i = 0; i < L.length; i++) { if (d <= L[i] || i === L.length - 1) { const a = G[i], b = G[i + 1], k = Math.min(1, d / L[i]); return a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null; } d -= L[i]; } return null; }
+function glyphAt(id, u) { const G = GLYPHS[id], T = GLYPH_WAY[id], n = T.length - 1, d = clamp(u, 0, 1) * T[n]; let i = 1; while (i < n && T[i] < d) i++; const a = G[i - 1], b = G[i], k = Math.min(1, (d - T[i - 1]) / (T[i] - T[i - 1])); return a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : null; }
 const DRAW = { secs: .95, stands: .45, goes: .6, r: 7.5, side: 15.5 };   // (the seconds a picture takes her, how long it stands, how long it is in going; half its height; how far to her side its middle is)
 /** which way is up for a picture that is to stand square to whoever looks on: the height, or in a view from so high that a height is hardly seen the ground's own way up the picture */
 function upright() { const v = game.view; if (v.p(0, 0, 0)[1] - v.p(0, 0, 1)[1] > .8) return [0, 0, 1]; const U = v.screenDirToGround(0, -1), l = Math.hypot(U[0], U[1]) || 1; return [U[0] / l, U[1] / l, 0]; }
@@ -1202,7 +1204,10 @@ function serenInk(n, dt) {
 /** a picture as it stands in the air: a line of light as far as the finger has come, brightest there. D: { id, t, at: its middle, r: half its width on the ground, v: its way up (upright()), h: half its height, c: its colour, secs, stands, goes } */
 function serenPicture(D, r) {
   if (!D) return; const secs = D.secs || DRAW.secs, u = drawnTo(D), a = 1 - clamp((D.t - secs - (D.stands || DRAW.stands)) / (D.goes || DRAW.goes), 0, 1), rise = (1 - a) * (D.h ? -9 : 5), N = Math.max(2, Math.ceil(u * 36)); if (a <= 0 || !r.visible(D.at[0], D.at[1], D.at[2], 60, 60, 60)) return;
-  r.queue(D.at[0], D.at[1], 0, g => { px.glow(g, 1); const w = r.view.scale > 1.7 || D.h ? 2 : 1; for (const [dx, c, k] of [[D.h ? 2 : 1, D.c ? E.shade(D.c, -.35) : '#7a48e0', .75], [0, D.c ? E.shade(D.c, .45) : '#f6ecff', 1]]) { let was = null; px.blend(g, a * k, 'normal', () => { for (let i = 0; i <= N; i++) { const q = glyphAt(D.id, u * i / N); if (!q) { was = null; continue; } const p = drawnAt(D, q), s = r.w(p[0], p[1], p[2] + rise); if (was) px.line(g, was[0] + dx, was[1] + dx, s[0] + dx, s[1] + dx, c, w); was = s; } }); if (!dx && was && u < 1) px.disc(g, was[0], was[1], Math.max(1, 1.2 * r.view.scale), '#ffffff'); } }, { emissive: true, bias: 3 });
+  r.queue(D.at[0], D.at[1], 0, g => {
+    px.glow(g, 1); const w = r.view.scale > 1.7 || D.h ? 2 : 1, S = []; for (let i = 0; i <= N; i++) { const q = glyphAt(D.id, u * i / N), p = q && drawnAt(D, q); S.push(p && r.w(p[0], p[1], p[2] + rise)); }
+    for (const [dx, c, k] of [[D.h ? 2 : 1, D.c ? E.shade(D.c, -.35) : '#7a48e0', .75], [0, D.c ? E.shade(D.c, .45) : '#f6ecff', 1]]) px.blend(g, a * k, 'normal', () => { for (let i = 1; i <= N; i++) { const p = S[i - 1], s = S[i]; if (p && s) px.line(g, p[0] + dx, p[1] + dx, s[0] + dx, s[1] + dx, c, w); } }); if (S[N] && u < 1) px.disc(g, S[N][0], S[N][1], Math.max(1, 1.2 * r.view.scale), '#ffffff');
+  }, { emissive: true, bias: 3 });
   L.add(D.at[0], D.at[1], D.h ? 26 : D.at[2], D.h ? 58 : 40, (D.h ? .7 : .5) * a * u, { color: D.c || '#c090ff' });
 }
 /** a spark of a picture that comes down */
