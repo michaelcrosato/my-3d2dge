@@ -84,7 +84,7 @@ export async function pageRound(o) {
 }
 
 /* ---------- Emberdeep's shared world (src/emberdeep/98-net.js), measured ---------- */
-const pc = (v, p) => v.length ? v.slice().sort((a, b) => a - b)[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)] : 0;
+const pc = (v, p) => v.length ? v.slice().sort((a, b) => a - b)[Math.max(0, Math.min(v.length - 1, Math.ceil(v.length * p) - 1))] : 0;
 const most = v => { let a = 0; for (const x of v) if (x > a) a = x; return a; };
 /** watches a round of Emberdeep: what each client draws of every monster and every other hero against where the host had it at the same time of the
  *  hub's clock, how far each moves in a frame, its own hero against the host's as the module measures it, and how its drawn place moves. Returns
