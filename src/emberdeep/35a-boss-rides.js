@@ -30,7 +30,8 @@ const BRD_next = m => { const P0 = m.bossDef.phases, q = P0 && P0[m.phase + 1], 
 const BRD_meets = (m, amt) => { const at = BRD_next(m); return at !== null && m.hp > at && m.hp - amt < at ? Math.max(1, m.hp - at) : amt; };
 /** its life is down to its next phase: is it to be spent first? True: the phase waits (35-bosses-core.js bossPhase asks, each step) */
 function BRD_first(m) {
-  const B = m.BRD; if (!B) return false; if (BRD_busy(m)) return true; if (BRD_next(m) === null || (m.untargetable && !BRD_row(m).burrows)) return false; B.had = m.phase + 1; return BRD_spends(m);
+  const B = m.BRD; if (!B) return false; if (BRD_busy(m) || (m.act && m.act.name === 'hugs' && BRD_on())) return true;   // (nor does it let go of whom it has in its jaws for that)
+  if (BRD_next(m) === null || (m.untargetable && !BRD_row(m).burrows)) return false; B.had = m.phase + 1; return BRD_spends(m);
 }
 /** has it only just been down: whatever phases it has gone past by now come as one (bossPhase) */
 const BRD_leaps = m => !!m.BRD && ED.t < m.BRD.still;
@@ -165,13 +166,14 @@ function BRD_hops(Q, push, quick = false) {
 /** what would be the end of boss m, by whatever: is it to be a hero's own? True: it does not die of this, it goes down on both knees, spent for good, and waits for the last blow of it (10-combat.js killUnit asks). Not where no hero is near to
  *  give it, and once only: after that any blow kills it, and if nobody strikes it, it dies as it kneels */
 function BRD_stays(m, hit) {
-  const G = BRD_row(m), B = m.BRD; if (!G || !G.end || !B || B.last || !(TUNE.bossLast > 0) || m.dormant || !BRD_on() || (hit && hit.tags || []).includes('execute')) return false;
+  const G = BRD_row(m), B = m.BRD, own = !!hit && (hit.tags || []).includes('execute'); if (B && B.due && !own) { m.hp = 1; return true; } if (!G || !G.end || !B || B.last || !(TUNE.bossLast > 0) || m.dormant || !BRD_on() || own) return false;   // (due: he who is up on it is about to give it: no other blow takes that from him)
   const h = heroOf(hit && hit.src) || nearestHero(m.x, m.y); if (!h || !h.alive || h.dead || !h.hp || Math.hypot(h.x - m.x, h.y - m.y) > BRD_K.near) return false; B.last = true; m.hp = 1; MOV.applied = true;
   const Q = m.act && m.act.pair; if (Q && Q.his && !Q.over && Q.kind !== 'hold') { B.due = Q; B.wait = .9; return true; }   // (he is up on it, or stands on it: the last is his to give from there, at once)
   BRD_atLast(m); return true;
 }
-/** has he pressed his attack on boss m, at its last: a press of its own, begun since it went down (never a key that is held, nor the touch assist's): it was the blow that was to end it, so it does */
-function BRD_strikes(h, I, m) { const i = m.act && m.act.t > .25 ? SLOT_ACTS.findIndex((q, k) => BRD_basic(h, k) && I.pressed(q)) : -1; if (i < 0) return false; I.consume(SLOT_ACTS[i]); h.slotQ = null; return true; }
+/** he has pressed slot i (20-hero.js asks, before anything comes of it): his attack, on a boss at its last that he could end by the use button now, is that blow: it was to be the last. A press of its own, made since it went down; never a key that is held
+ *  down, nor the touch assist's. True: he is about it */
+function BRD_strikes(h, i) { const t = h.exeCur, m = t && t.m.boss && t.m; if (!m || !m.act || m.act.name !== 'last' || m.act.u * TUNE.bossLast < .25 || !BRD_basic(h, i) || (h.bot && !h.bot.manual)) return false; h.slotQ = null; h.exeCur = null; EXE_press(h, t); return true; }
 /** it is on its knees, at its last */
 function BRD_atLast(m) { if (m.act) endFoeAct(m, 'spent'); m.stunT = 0; m.st = {}; m.BRD.from = null; if (foeAct(m, { name: 'last', dur: TUNE.bossLast, noHit: true })) slowMo(.3, .5, 'last' /* not words */); else { m.hp = 0; killUnit(m, { src: m.hitBy, amount: 1, el: 'phys', tags: ['execute'] }); } }
 def('foeActs', 'last', { rank: 3, noMind: true, noPush: true, noFlinch: true,
@@ -204,6 +206,7 @@ BUS.on('step', ({ dt }) => {
     const lit = !m.act ? 1 : m.act.name === 'ridden' ? m.BRD_h : m.act.name === 'toppled' ? clamp((m.act.u - .72) / .2, 0, 1) : BRD_ACTS[m.act.name] ? (m.act.name === 'spent' ? clamp((m.act.u - .8) / .2, 0, 1) : 0) : 1; m.BRD_f = approach(m.BRD_f === undefined ? 1 : m.BRD_f, lit, dt * (lit < (m.BRD_f || 0) ? 4 : 2.4)); if (m.BRD_x && G.bare) G.bare(m);
     if (up && up.E0.phase === 'on' && G.rides) G.rides(m, up, dt); if (ED.net === 'client') continue; if (up) m.BRD_h = clamp(1.08 - up.E0.grip, 0, 1);
     else if (B.up && !BRD_busy(m)) BRD_over(m);   // (nobody is up on it any more, and it was not brought down)
+    if (BRD_open(m) && m.act.u > .12) { const h = ED.heroes.find(q => q.bot && q.bot.show && !q.bot.manual && !q.net && Math.hypot(q.x - m.x, q.y - m.y) < m.r + 30 && HLD_climbs(q, m)); if (h && !(ED.net && h !== netOwn())) HLD_ride(h, m); }   // (a show's autopilot is always in the middle of some blow: it goes up out of it)
     if (!BRD_busy(m) && m.BRD_b < 1 && ED.t - B.struck > BRD_K.rest) m.BRD_b = Math.min(1, m.BRD_b + BRD_K.back * dt);
   }
 }, 'global');

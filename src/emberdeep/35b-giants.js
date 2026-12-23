@@ -51,7 +51,7 @@ def('giants', 'cinderking', {
     BRD_throneBursts(T.x, T.y); handsEvent('broke', { what: 'pillar', of: 'stone', thing: T, by: m.act && m.act.pair ? m.act.pair.h : undefined }); return 9;
   },
   /** he has thrown him, and all of his fire comes back at once: whoever stands by has it, and the one who was up there a last lick of it */
-  threw(m, h) { BRD_kingFlares(m.x, m.y); const S = heroSide(); h.inv = 0; dealDamage(h, { src: m, amount: m.dmg * .45, el: 'fire', kb: 0, now: true, tags: ['blast'], statusChance: .8 }); h.inv = Math.max(h.inv, .5); for (const u of S) if (u !== h && Math.hypot(u.x - m.x, u.y - m.y) < 34) dealDamage(u, { src: m, amount: m.dmg * .5, el: 'fire', kb: 150, ang: angTo(m, u) }); },
+  threw(m, h) { BRD_kingFlares(m.x, m.y); const S = heroSide(), a = h.act, takes = a && a.takes; if (a) a.takes = null; h.inv = 0; dealDamage(h, { src: m, amount: m.dmg * .45, el: 'fire', kb: 0, now: true, tags: ['blast'], statusChance: .8 }); if (a) a.takes = takes; h.inv = Math.max(h.inv, .5); for (const u of S) if (u !== h && Math.hypot(u.x - m.x, u.y - m.y) < 34) dealDamage(u, { src: m, amount: m.dmg * .5, el: 'fire', kb: 150, ang: angTo(m, u) }); },
   part: { gold: 9, pattern: () => ['kingsummon'], off(m) { const H = m.rig.head(); BRD_flies('crown' /* not words */, H[0], H[1], H[2] + 6, m.facing + BRD_side() * (.5 + Math.random() * .6)); } },
   /** what is gone of him is gone from his figure, on every copy */
   bare(m) { if (m.rig.o.hat) m.rig.o.hat = null; },
@@ -160,7 +160,7 @@ def('giants', 'fleshtitan', { mount: BRD_man({ turn: 4, k: .85, reach: 40, swing
   wounded(m, n, p) { BRD_boil(p.h, m, 58, TUNE.rideHit); },
   part: { gold: 7, pattern: m => ['groundspikes', 'shockring'].concat(BRD_role(m, 'zone')), off(m) { const N = E.backOf(m, 'neck' /* not words */); for (let i = 0; i < 4; i++) BRD_flies('spike' /* not words */, N.x, N.y, N.z, m.facing + Math.PI + (i - 1.5) * .6, undefined, 40 + 14 * i); } } });
 /** the Six-Armed Reaver's own arms come up over its shoulders for him: so often, a hand from either side by turns. He goes under it who leans away from it */
-const BRD_GRABS = 2.4;
+const BRD_GRABS = 1.5;
 REG.giants.fleshtitan.falls = m => {   // (it swells where the blade went in, and there is nothing left of it)
   const el = m.el === 'phys' ? 'venom' : m.el, e = EL(el); m.gone = true; for (let k = 0; k < 4; k++) P.bits(m.x, m.y, 14 + k * 12, 18, ['#8a3a3a', '#5a2a2a', '#b8948a', '#e0d4b8', e.color]); P.explosion(m.x, m.y, 24, 1.6, { flash: false }); P.ring(m.x, m.y, 10, 70, e.color, .5); FX.scorch(m.x, m.y, 26); BOS_burstRings(m.x, m.y, el, 2, { r0: 20, step: 20 }); sfxAt('hnd_body_soft', m, { pitch: .5 }); sfxAt('boom', m, {}); shake(8);
   for (let i = 0; i < 3; i++) BRD_flies('spike' /* not words */, m.x, m.y, 34, m.facing + i * 2.1, undefined, 50 + 16 * i);

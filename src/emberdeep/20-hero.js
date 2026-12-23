@@ -320,7 +320,7 @@ function updateHero(h, dt, o = {}) {
   // a one-deep queue (the newest press wins) and goes off the moment the action is free, for up to half a second
   if (!town || o.canAct) {
     const fresh = [];
-    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
+    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (h.exeCur && BRD_strikes(h, i)) { inp.consume(SLOT_ACTS[i]); break; } if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
     // (it waits out a locked action, a leap in the air, like the dodge's queue, for up to 1.2 s; and it runs before the
     // held keys: a held attack must not starve a tapped skill. Down on the floor or in a fall it is a blow of its own: STB_press, 24b)
     if (h.slotQ && STB_press(h)) h.slotQ = null;

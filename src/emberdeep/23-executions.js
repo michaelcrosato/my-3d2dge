@@ -381,7 +381,7 @@ function EXE_step(h) {
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush()) { EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
-  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)) || (t.m.boss && BRD_strikes(h, I, t.m)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }   // (BRD_strikes: a boss at its last falls to the attack's own press as well: 35a-boss-rides.js)
+  const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
 }
 /** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js), or, where it is too big for that and has a back to climb, takes him up on it (34a-holds.js); at once where it is neither */
 function EXE_press(h, t) { if (t.kind === 'silent') exeStart(h, t.m, t.kind); else if (THR_may(h, t.m)) THR_grab(h, t.m); else if (HLD_climbs(h, t.m)) HLD_springs(h, t.m); else exeStart(h, t.m, t.kind); }
