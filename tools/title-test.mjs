@@ -8,12 +8,15 @@
 //   4. the play      the home beside the print of play (tools/ed-print-test.mjs), a depth a hero: step for step the same
 //   5. the engine    the home's beside the whole one: a figure in every state (tools/figure-states.mjs), every action on two bodies, a map walked: the same numbers, to the bit. Who makes a class it has not is told; and on a
 //                    made-up engine, shed() leaves out what it may and keeps what it must
-//   6. the door      in Chromium, from a disk and from a server that answers as 52in1's games' host does: Gallery > Playground by the keys, what is on its way said meanwhile, the same address asked for again and nothing of
-//                    the file sent twice; he is the hero that was chosen, and walks; the settings and the ?query along; Esc, the Gallery and the title from there with no load; NEW GAME there; the browser's Back (the Gallery, at the
-//                    place he went in from) and Forward; by a finger too, and back in full screen if he was
+//   6. the door      from a disk and from a server that answers as 52in1's games' host does: Gallery > Playground by the keys, what is on its way said meanwhile, the same address asked for again and nothing of the file sent
+//                    twice; he is the hero that was chosen, and walks; the settings and the ?query along; Esc, the Gallery and the title from there with no load; NEW GAME there; the browser's Back (the Gallery, at the place he
+//                    went in from) and Forward; the address his own again as he goes on, so that a page loaded again opens the title; by a finger too, and back in full screen if he was
+//                    and when the file does not come: no connection, a line that is gone, no answer at all, an answer and then nothing, a file that stops half way. Each time he is in the Gallery again, by himself, by Esc or by
+//                    the button, and the game with him
 //   7. the addresses #playground and what may follow it, the list's own (?play=emberdeep#playground/...), the page's name (?play=playground), the retired ?play=moves: each at its place, with no error
 //   8. a session, a round   recorded from the root it has the whole page, goes in and comes out in one session, and replays (tools/replay.mjs); opened by 52in1 for a round the file is its home whatever the address says
-// Usage: node tools/title-test.mjs [--only 1,6] [--file another play file]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure. What it writes is in check-output/title-test/
+// Usage: node tools/title-test.mjs [--only 1,6] [--file another play file]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser; BROWSER=firefox | webkit, where Playwright has it, for another's way with a page that
+// goes: --only 6,7 there by hand, as GitHub has Chromium alone). Exit code 1 on failure. What it writes is in check-output/title-test/
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -26,10 +29,10 @@ import { parse } from 'acorn';
 import { open } from './page.mjs';
 import { noLine } from './ed-page.mjs';
 import { shed } from './shed.mjs';
+import { homeRules, PLAYGROUND, DOOR, FEW } from './home-rules.mjs';
 import { STATES } from './figure-states.mjs';
 
 const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',').map(Number) : null, on = n => !only || only.includes(n);
-import { homeRules, PLAYGROUND, DOOR, FEW } from './home-rules.mjs';
 const at0 = resolve(args.includes('--file') ? args[args.indexOf('--file') + 1] : 'index.html'), out = resolve('check-output/title-test'), html = readFileSync(at0, 'utf8'), FILE = pathToFileURL(at0).href; mkdirSync(out, { recursive: true });
 const failures = [], check = (ok, good, bad) => { console.log((ok ? '  ok   ' : '  FAIL ') + (ok ? good : bad || good)); if (!ok) failures.push(bad || good); }, settle = () => new Promise(r => setImmediate(r));
 process.on('uncaughtException', e => { console.log('  FAIL the suite stopped there: ' + String(e && e.message || e).split('\n')[0]); for (const f of failures) console.log('  before that: ' + f); process.exit(1); });   // (a page that is gone answers nothing: said as a failure, with those before it)
@@ -38,7 +41,7 @@ const other = process.env.BROWSER, browser = other ? await (await import('playwr
 const PARTS = readdirSync('src/emberdeep').filter(f => f.endsWith('.js')).sort().map(f => [f, readFileSync('src/emberdeep/' + f, 'utf8')]);
 /** a fresh page (its own storage), its errors kept */
 async function tab(o = {}) { const ctx = await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 600 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).split('\n')[0])); if (o.init) await page.addInitScript(o.init); return { page, errors, close: () => ctx.close() }; }
-const at = (page, mode) => page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.game.time > .2 && !__ed.game._fade, mode, { timeout: 60000 }).then(() => true, () => false);
+const at = (page, mode, timeout = 60000) => page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.game.time > .2 && !__ed.game._fade, mode, { timeout }).then(() => true, () => false);
 const whole = page => page.evaluate(() => typeof __ed.PG.state === 'function'), says = page => page.evaluate(() => ({ at: location.search + location.hash, mode: __ed.ED.mode, reel: __ed.GAL.reels[__ed.GAL.reel], item: __ed.GAL.cur, pg: __ed.PG.state ? __ed.PG.state() : null }));
 
 // the two pages as the bootstrap puts them together
@@ -80,9 +83,6 @@ if (on(2) || on(3)) {
     const H = filed(await up('home.html', '')), W = filed(await up('whole.html', '')), its = Object.entries(W).flatMap(([n, L]) => L.filter(x => !H[n].includes(x)).map(x => [n, x])), more = Object.entries(H).flatMap(([n, L]) => L.filter(x => !W[n].includes(x)));
     const code = theRest(HOME), S = said(code), text = code.join('\n'), asked = its.filter(([n, x]) => (n === 'poses' ? new RegExp(`\\bpose:\\s*(?:[^,{}]*[?:]\\s*)?["']${x}["']`).test(text) : S.has(x)));   // (a pose's name may be a plain word, 'reach': there it counts where a state says it)
     check(its.length > 200 && !more.length && !asked.length, `of the ${its.length} things only the playground files (${[...new Set(its.map(q => q[0]))].join(', ')}), no other part of the home asks for one by name`, 'the playground alone files them, and the home asks for: ' + asked.map(q => q.join('.')).slice(0, 8) + (more.length ? '; only in the home: ' + more.slice(0, 5) : ''));
-  }
-}
-
     const lean = homeRules(PARTS); check(!lean.length, 'and no part leans on PG itself: each asks it in its own mode, nothing stands beside it in its part, and nothing to speak of is kept for it in another', lean.slice(0, 4).join(' | '));
     // the rules on made-up parts: what may stand, and what must be named, by its part and line
     const toy = (more, own = 'const PG = (() => ({ art() {} }))();') => homeRules([['00-core.js', "(() => {\n'use strict';\nconst ED = { mode: '' }, px = q => q, big = 1;"], ['20-more.js', more], [DOOR, 'const PG_DOOR = (() => { const to = k => { return { enter() { return k; } }; }; return { yard: to(1), side: to(2) }; })();'], [PLAYGROUND, own], ['99-start.js', 'const scenes = { a: PG.yard, b: PG.side };\nwindow.__ed = { PG, ED, scenes, big };\n})();']]);
@@ -90,6 +90,9 @@ if (on(2) || on(3)) {
     const mayNot = [["\nconst art = id => PG.art && PG.art(id);", '20-more.js:2  asks PG for art'], ["const { state } = PG;", '20-more.js:1  asks PG itself'], ["if (ED.mode === 'town' || PG.state) px();", 'asks PG for state'], ["if (ED.mode === 'playground') px(); else PG.leave();", 'asks PG for leave'], ["function f() { if (ED.mode === 'playground') return; PG.go(); }", 'asks PG for go']];
     const wrong = [...may.filter(q => toy(q).length), ...mayNot.filter(([q, says]) => { const L = toy(q); return L.length !== 1 || !L[0].includes(says); }).map(q => q[0])], split = toy("const pgTable = '" + 'x'.repeat(FEW) + "';", 'const PG = (() => ({ art: () => pgTable }))();'), next = toy('', "const PG = (() => ({}))();\nconst pgTable = [1], pgMore = 2;\nBUS.on('x', () => 1);");
     check(!wrong.length && split.length === 1 && /named by the playground alone .*pgTable, \d+, 20-more\.js:1/.test(split[0]) && next.length === 2 && /^93-playground\.js:2  beside PG: pgTable, pgMore\./.test(next[0]) && /^93-playground\.js:3  beside PG: BUS\.on/.test(next[1]), 'on made-up parts: what asks PG in its mode may, and what does not is named by part and line, as are a table beside PG and one kept for it in another part', 'the rules are wrong on: ' + JSON.stringify([wrong, split, next]));
+  }
+}
+
 if (on(4)) {
   console.log('4. the play');
   for (const [hero, depth] of [['wanderer', '1,12'], ['codex', '5'], ['dan', '15']]) { const r = spawnSync(process.execPath, ['tools/ed-print-test.mjs', '--file', join(out, 'home.html'), '--hero', hero, '--depth', depth], { encoding: 'utf8' }); check(r.status === 0, `the home, ten seconds of the autopilot (${hero}, depth ${depth.replace(',', ' and ')}): the print's, step for step`, 'the home plays otherwise than the print: ' + (r.stdout + r.stderr).trim().split('\n').slice(-4).join(' | ')); }
@@ -123,11 +126,12 @@ if (on(5)) {
 }
 
 // a server that answers as 52in1's games' host does (packed, max-age=0, must-revalidate, an ETag), and may hold a page back after the part of it that is told; also a page that opens it as the hub does, for a round
-const asked = [], zip = gzipSync(html); let hold = null;
+const asked = [], zip = gzipSync(html); let hold = null, line = 'up';   // (line: dead, it drops whoever asks; mute, it never answers; late, it says that it is there and then no more)
 const server = createServer(async (q, r) => {
   if (q.url === '/hub') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><title>a hub</title><iframe style="width:900px;height:500px" src="/g/game.html?aihub=1#playground/yard"></iframe>'); return; }
   if (!q.url.startsWith('/g/game.html')) { r.writeHead(404); r.end(); return; }
-  const same = q.headers['if-none-match'] === '"1"', h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', etag: '"1"' }; asked.push([q.url, same]);
+  const same = q.headers['if-none-match'] === '"1"', h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', etag: '"1"' }, head = q.method === 'HEAD'; asked.push([q.method, q.url, same]);
+  if (line === 'dead') { q.socket.destroy(); return; } if (line === 'mute' || (line === 'late' && !head)) return; if (head) { r.writeHead(200, h); r.end(); return; }
   const H = hold; if (same && !H) { r.writeHead(304, h); r.end(); return; } r.writeHead(200, H ? h : { ...h, 'content-encoding': 'gzip' }); if (!H) { r.end(zip); return; } r.write(html.slice(0, H.at)); await H.go; r.end(html.slice(H.at));
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r)); const SITE = `http://127.0.0.1:${server.address().port}`;
@@ -137,23 +141,52 @@ if (on(6)) for (const [where, base] of [['from the file', FILE], ['from a server
   const { page, errors, close } = await tab(), key = async (k, ms = 150) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
   await page.goto(base + '?view=threequarter&mark=1'); check(await at(page, 'title') && !(await whole(page)) && !(await page.evaluate(() => [...document.scripts].some(s => /pgBoulder/.test(s.textContent)))), 'the title, on a page without the playground');
   await page.evaluate(() => { __ed.selectCharacter('codex'); __ed.OPT.numbers = false; My3D2dge.store.set('ed:opt', __ed.OPT); __ed.game.go('gallery', { reel: 'playground', item: 'yard' }); }); await at(page, 'gallery');
-  if (base.startsWith('http')) { await page.context().setOffline(true); await key('Enter', 900); const s = await page.evaluate(() => [__ed.ED.mode, (__ed.game.shownNote || {}).text, location.hash]); await page.context().setOffline(false); await page.waitForTimeout(100); check(s[0] === 'gallery' && /PLAYGROUND/.test(s[1]) && !s[2], `with no connection he stays in the Gallery, and is told ("${s[1]}")`, 'offline: ' + JSON.stringify(s)); }
   let let_ = null; asked.length = 0; if (base.startsWith('http')) hold = { at: html.indexOf('<script type="text/plain" data-part='), go: new Promise(r => { let_ = r; }) };   // (the file held back after the root's own part: what stands there meanwhile is what a slow line shows)
   await page.evaluate(() => { window.__mark = 1; }); await key('Enter');
   if (hold) { const read = () => page.evaluate(() => ({ old: !!window.__mark, says: (document.querySelector('#e3-boot span') || {}).textContent, seen: !!(document.getElementById('e3-boot') || { getClientRects: () => [] }).getClientRects().length })).catch(() => null), want = 'The playground is on its way'; let door = false, root = false; for (let i = 0; i < 200 && !root; i++) { const s = await read(); if (s && s.says === want && s.seen) { if (s.old) door = true; else root = true; } await page.waitForTimeout(25); } check(root, `while it comes, the screen says so ("${want}"): ${door ? 'the Gallery\'s page, then ' : ''}the file\'s first paint`, 'on a slow line nothing said that the playground is on its way'); let_(); hold = null; }
   const inside = await at(page, 'playground'), s = await says(page); check(inside && await whole(page) && s.at === '?view=threequarter&mark=1#playground/yard' && s.pg.place === 'yard', 'Gallery > Playground, Enter: the yard, at its own address, the ?query kept (' + s.at + ')', 'the Gallery\'s door opened ' + JSON.stringify(s)); if (!s.pg) { await close(); continue; }
-  if (base.startsWith('http')) check(asked.length === 1 && asked[0][0] === '/g/game.html?view=threequarter&mark=1' && asked[0][1], 'the same address was asked for again, and the browser said it has it (If-None-Match): nothing to send twice', 'asked for: ' + JSON.stringify(asked));
+  if (base.startsWith('http')) check(asked.length === 2 && asked.every(q => q[1] === '/g/game.html?view=threequarter&mark=1') && asked[0][0] === 'HEAD' && asked[1][0] === 'GET' && (asked[1][2] || other), `the door asked whether it is there, then for the same address again${other ? '' : ', which the browser said it has (If-None-Match): nothing to send twice'}`, 'asked for: ' + JSON.stringify(asked));
   check(s.pg.hero === 'codex' && await page.evaluate(() => __ed.CHAR.selected === 'codex' && __ed.OPT.numbers === false && __ed.game.baseView.id === 'threequarter'), 'the hero he chose, his settings and the view came along (Codex, the damage numbers off, ?view=threequarter)', 'in the playground: ' + JSON.stringify(s));
   const x0 = await page.evaluate(() => { const M = __ed.PG.inYard.mover; return [M.x, M.y]; }); await page.keyboard.down('KeyD'); await page.waitForTimeout(900); await page.keyboard.up('KeyD'); const gone = await page.evaluate(([x, y]) => { const M = __ed.PG.inYard.mover; return Math.hypot(M.x - x, M.y - y); }, x0); check(gone > 12, `and it plays: he walks (${Math.round(gone)} units)`, 'he did not walk: ' + gone);
   await page.evaluate(() => { window.__mark = 2; }); await key('Escape', 400); await key('ArrowUp'); await key('Enter', 300); const g = await at(page, 'gallery') && await says(page); await key('Escape', 300); const t = await at(page, 'title');
+  const his = () => page.evaluate(() => location.search + location.hash), mine = '?view=threequarter&mark=1';
   check(g && g.reel === 'playground' && g.item === 'yard' && t && await page.evaluate(() => window.__mark === 2), 'its menu\'s last row leads back to the Gallery, and Esc to the title, with no load', 'the way out: ' + JSON.stringify(g) + ', the title ' + t);
-  await page.evaluate(() => __ed.startGame(true)); check(await at(page, 'level') && await page.evaluate(() => __ed.ED.depth === 1 && __ed.ED.hero.character === 'codex' && window.__mark === 2), 'NEW GAME from there: depth 1, on the same page');
-  await page.goBack().catch(() => {}); await page.waitForFunction(() => !window.__mark, null, { timeout: 60000 }).catch(() => {}); const b = await at(page, 'gallery') && await says(page); check(b && !b.pg && b.reel === 'playground' && b.item === 'yard' && b.at === '?view=threequarter&mark=1#gallery/playground/yard', 'the browser\'s Back: the home again, in the Gallery, at the place he went in from', 'Back: ' + JSON.stringify(b));
-  await page.goForward().catch(() => {}); await page.waitForFunction(() => window.__ed && __ed.PG.state, null, { timeout: 60000 }).catch(() => {}); check(await at(page, 'playground'), 'and Forward: the playground');
+  const a0 = await his(); await page.evaluate(() => __ed.startGame(true)); check(await at(page, 'level') && await page.evaluate(() => __ed.ED.depth === 1 && __ed.ED.hero.character === 'codex' && window.__mark === 2) && a0 === mine, 'NEW GAME from there: depth 1, on the same page, the playground no longer in the address', 'NEW GAME, the address ' + a0);
+  const home = () => page.waitForFunction(() => !window.__mark && window.__ed && !__ed.PG.state, null, { timeout: 60000 }).then(() => true, () => false), again = () => page.evaluate(() => { window.__mark = 3; });
+  await page.goBack().catch(() => {}); await home(); const b = await at(page, 'gallery') && await says(page); check(b && !b.pg && b.reel === 'playground' && b.item === 'yard' && b.at === mine + '#gallery/playground/yard', 'the browser\'s Back: the home again, in the Gallery, at the place he went in from', 'Back: ' + JSON.stringify(b));
+  await key('Escape', 300); const a1 = await at(page, 'title') && await his(); check(a1 === mine, 'and on to the title: the address says nothing of the Gallery either', 'at the title the address is ' + a1);
+  const enter = async () => { await page.evaluate(() => { __ed.game.go('gallery', { reel: 'playground', item: 'side' }); }); await at(page, 'gallery'); await page.waitForTimeout(200); await key('Enter'); return at(page, 'playground'); };
+  const in2 = await enter(); await again(); await page.goBack().catch(() => {}); const h2 = await home() && await at(page, 'gallery'); await page.goForward().catch(() => {}); const f2 = await page.waitForFunction(() => window.__ed && __ed.PG.state, null, { timeout: 60000 }).then(() => at(page, 'playground'), () => false); check(in2 && h2 && f2 && (await says(page)).pg.place === 'side', 'in again by the side course, Back from inside it, and Forward: the side course', 'in ' + in2 + ', Back ' + h2 + ', Forward ' + f2);
+  await page.evaluate(() => { __ed.PG.pauseRows().at(-1)[1](); }); await at(page, 'gallery'); await page.evaluate(() => __ed.startGame(true)); await at(page, 'level'); await again(); await page.reload(); const r2 = await home() && await at(page, 'title'); check(r2 && await his() === mine, 'out of it and in depth 1, the page loaded again opens the title, on the home, as it would had he never been in', 'loaded again in depth 1: ' + JSON.stringify(await says(page)));
   check(!errors.length, 'no page error on the way', errors.slice(0, 3).join(' | ')); await close();
 }
 
 if (on(6)) {
+  console.log('6. the door, when the file does not come');
+  const { page, errors, close } = await tab(), key = async (k, ms = 150) => { await page.keyboard.press(k); await page.waitForTimeout(ms); }, told = 'THE PLAYGROUND CAN\'T BE REACHED NOW';
+  /** in by the door (five seconds on: what was said of the last try is gone), and so long at it. sent: the wait is for that many requests, seen from here (a page on its way to another answers no question) */
+  const enter = async (ms, sent = 0) => { const n = await page.evaluate(() => { __ed.game.advance(5); window.__drawn.clear(); return window.__went; }); asked.length = 0; await page.keyboard.press('Enter'); if (sent) for (let i = 0; i < 400 && asked.length < sent; i++) await page.waitForTimeout(50); else await page.waitForFunction(k => window.__went > k, n, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(ms); };
+  const now = () => Promise.race([page.evaluate(says => ({ mode: __ed.ED.mode, item: __ed.GAL.cur, told: window.__drawn.has(says), at: location.hash, same: window.__mark === 1, up: !!(document.getElementById('e3-boot') || { getClientRects: () => [] }).getClientRects().length }), told).catch(e => ({ gone: e.message.split('\n')[0] })), page.waitForTimeout(5000).then(() => ({ gone: 'no answer' }), () => ({ gone: 'no page' }))]);
+  /** a press on the button, where it is (Playwright's own click waits for a frame, and WebKit draws none while a page is on its way) */
+  const press = async () => { const q = await page.evaluate(() => { const b = document.querySelector('#e3-boot button'), r = b && b.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }).catch(() => null); if (q) await page.mouse.click(...q); };
+  /** he is in the Gallery, at the side course, on the page he never left, and half a second later still is (the Esc that took him there has not taken him on) */
+  const back = async (what, word) => { await at(page, 'gallery', 15000); await page.waitForTimeout(500); const s = await now(); check(s.mode === 'gallery' && s.item === 'side' && s.same && !s.at && !s.up && s.told === !!word, what + ': he is in the Gallery, the game with him' + (word ? `, and told so ("${word}")` : ''), what + ': ' + JSON.stringify(s)); };
+  await page.goto(SITE + '/g/game.html'); await at(page, 'title'); await page.evaluate(() => { const t = My3D2dge.font.text; window.__drawn = new Set(); My3D2dge.font.text = function (g, s, ...a) { window.__drawn.add(String(s)); return t.call(this, g, s, ...a); };   // (what is written on the screen since the last press)
+    window.__went = 0; __ed.game.hook('enter', name => { if (name === 'playside') window.__went++; }); window.__mark = 1; __ed.game.go('gallery', { reel: 'playground', item: 'side' }); }); await at(page, 'gallery');
+  await page.context().setOffline(true); await enter(300); await back('no connection, and the browser knows', told); await page.context().setOffline(false); await page.waitForTimeout(100);
+  line = 'dead'; await enter(500); await back('a line that is gone, though the browser says it is there', told); line = 'mute';
+  await enter(700); const s1 = await page.evaluate(() => { const el = document.getElementById('e3-boot'), b = el && el.querySelector('button'); return el && b && [__ed.ED.mode, el.querySelector('span').textContent, b.textContent, b.getBoundingClientRect().height >= 44, location.hash]; }); check(JSON.stringify(s1) === '["door","The playground is on its way","Back to the Gallery",true,""]', 'no answer: the screen says what is on its way, with a button back', 'no answer: ' + JSON.stringify(s1));
+  await key('Escape'); await back('no answer, and Esc'); await enter(400); await press(); await back('no answer, and the button'); await enter(200); await page.evaluate(() => { __ed.game.input.tap('cancel'); }); await back('no answer, and ○'); await enter(200); await page.evaluate(() => { __ed.game.advance(10.5); }); await back('no answer for ten seconds, by himself', told);
+  line = 'late'; await enter(600, 2); await key('Escape', 400); await back('it says that it is there and then no more, and Esc'); check(asked.length === 2 && asked[1][0] === 'GET', 'the load he waited for had begun, and was ended', 'asked for: ' + JSON.stringify(asked)); line = 'up';
+  // the file, as far as the home and no further: its own splash has the way back then
+  const word = '<script>window.__play && __play.come && __play.come("emberdeep");</script>'; let let_ = null; hold = { at: html.indexOf(word) + word.length, go: new Promise(r => { let_ = r; }) }; await enter(100, 2); const up = await page.waitForFunction(() => !window.__mark && document.querySelector('#e3-boot button'), null, { timeout: 60000 }).then(() => true, () => false); await press();
+  const g = await at(page, 'gallery') && await page.evaluate(() => ({ item: __ed.GAL.cur, at: location.hash })); let_(); hold = null; check(up && g && g.item === 'side' && g.at === '#gallery/playground/side' && await page.evaluate(() => !__ed.PG.state && !__play.failed), 'a file that stops half way, once the home is in: the same button, and the home opens in the Gallery, at the place he was going to', 'half a file: ' + up + ' ' + JSON.stringify(g));
+  await key('Enter'); check(await at(page, 'playground') && (await says(page)).pg.place === 'side' && !errors.length, 'and with the line there again he goes in', 'then: ' + JSON.stringify(await says(page)) + ' ' + errors.slice(0, 2)); await close();
+  // the page loaded again while the file is still on its way: Firefox ends the first there and then, and what that opened (the list) won over the second. (more: Chromium reads the second from what is still coming for the first)
+  { const { page, close } = await tab(); let more = null; hold = { at: html.indexOf('__play.read('), go: new Promise(r => { more = r; }) }; page.goto(SITE + '/g/game.html').catch(() => {}); await page.waitForTimeout(2500); hold = null; const r = page.reload().catch(() => {}); await page.waitForTimeout(800); more(); await r; const ok = await at(page, 'title'); check(ok && await page.evaluate(() => !location.search), 'the home loaded again while it is still on its way: the title', 'loaded again half way: ' + await page.evaluate(() => location.href)); await close(); }
+}
+
+if (on(6) && !other) {   // (no phone in the others: Playwright's Firefox has none, and WebKit no full screen)
   console.log('6. the door, by a finger, in full screen');
   const { page, errors, close } = await tab({ phone: true }), full = () => page.evaluate(() => !!document.fullscreenElement), tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); }, bar = async word => { const p = await page.evaluate(w => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === w && b.getClientRects().length), r = b && b.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }, word); if (p) await tap(...p); return !!p; };
   await page.goto(FILE); await at(page, 'title'); await page.evaluate(() => { addEventListener('pointerup', () => My3D2dge.current.fullscreen.enter(true), { once: true }); }); await tap(20, 200); const f0 = await full();   // (as the title's own rows do on a phone, whichever is tapped)

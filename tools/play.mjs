@@ -150,7 +150,8 @@ let twice = null; function told(html) {
  *  root's lines and translations put in its head (D140); 'list',
  *  or a list form of the address (?list, #list, #<section id>), is the list itself, window.__play for tools (its pages,
  *  as the file carries them). Where the address names the playground (#playground/...), or a session is recorded or replayed, it is
- *  Emberdeep's page with the playground in it (THE PLAYGROUND APART, above), and the splash says what is on its way. A home that doesn't start falls back to the list (D124's runner, pointed at Emberdeep):
+ *  Emberdeep's page with the playground in it (THE PLAYGROUND APART, above), and the splash says what is on its way, with a way back
+ *  to the Gallery once the home is in. A home that doesn't start falls back to the list (D124's runner, pointed at Emberdeep):
  *  no Emberdeep once written, a step of its boot that fails, a boot that doesn't end in 30 s of the page's visible time,
  *  or no step of its game in 3 s after it, and the root reloads as the list (?list, at the section the address named);
  *  asleep in a recorded or replayed session. Opened by 52in1 for a round (its client, the file's first script, says so),
@@ -178,8 +179,8 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   const listView = !round && (q.has('list') || LISTS.includes(hash())), home = round || (!q.get('play') && HOME === 'emberdeep' && !listView), asked = home ? 'emberdeep' : q.get('play');
   // a session on tape, or being taped (E.session)
   const taped = (() => { try { return !!window.__my3d2dgeReplay || /[?&]record=1\b/.test(location.search) || localStorage.getItem('my3d2dge:record') === '1'; } catch (e) { return false; } })();
-  // which of Emberdeep's two pages: ours, it is one of them; there, the address names the playground; splash, the root's own shows while the file is read
-  const ours = asked === 'emberdeep', there = PLAYGROUND.test(hash()), id = ours && !round && (there || taped) ? 'playground' : asked, splash = home || id === 'playground';
+  // which of Emberdeep's two pages: ours, it is one of them; there, the address names the playground; splash, the root's own shows while the file is read. (there and id change once at the most: turn)
+  const ours = asked === 'emberdeep'; let there = PLAYGROUND.test(hash()), id = ours && !round && (there || taped) ? 'playground' : asked; const splash = home || id === 'playground';
   /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
   const toList = why => {
     const P = window.__play; if (P.failed) return; P.failed = true;
@@ -197,8 +198,18 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   if (splash) document.documentElement.classList.add('play-home');   // (the root's splash shows while the file is read: the template's CSS)
   document.head.appendChild(hide);
   /** the splash is in (a script right after it calls this): on the way to the playground it says so, in the words the door says it with (93-door.js), which the head has */
-  window.__play.splash = () => { const sp = there && splash && $('#e3-boot span'); if (sp) try { sp.textContent = JSON.parse(document.getElementById('game-lines').textContent).lines['door.coming'] || sp.textContent; } catch (e) { /* no lines to be read there */ } };
-  let opened = false, ran = null, read = null;
+  const word = k => { try { return JSON.parse(document.getElementById('game-lines').textContent).lines[k] || ''; } catch (e) { return ''; } };   // (no lines to be read there)
+  window.__play.splash = () => { const sp = there && splash && $('#e3-boot span'), w = sp && word('door.coming'); if (w) sp.textContent = w; };
+  /** a way back from a splash that says the playground is on its way: a button under its bar, and Esc, which this takes before the browser does (its Stop) and before the game (whose next screen Esc would leave too). The
+   *  door has it (93-door.js) for as long as it waits for an answer, and the file from the moment the home is in (come). It is there at once and still: WebKit paints
+   *  no more, and runs no animation, once the page is on its way to another. Returns what takes it away */
+  window.__play.way = (says, go) => {
+    const el = $('#e3-boot'), b = document.createElement('button'), key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); go(); } }; if (!el) return () => {};
+    b.type = 'button'; b.textContent = says; b.onclick = () => go(); b.style.cssText = 'align-self:flex-start;margin-top:6px;min-height:44px;padding:8px 16px;border:1px solid #ffffff40;border-radius:6px;background:#ffffff14;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+    el.appendChild(b); addEventListener('keydown', key, true); return () => { b.remove(); removeEventListener('keydown', key, true); };
+  };
+  let opened = false, ran = null, read = null, leaving = false; const came = {};   // (came: Emberdeep's pages that are all in)
+  addEventListener('beforeunload', () => { leaving = true; });
   /** the home's engine, run as soon as it is in (a script right after it calls this): the tenth of a second a phone takes over
    *  it passes while the rest is still coming. The home's page is written over this one later and takes every listener with
    *  it, so those the engine adds are kept (ran), and open adds them again; and it doesn't see this page's splash, which it
@@ -216,9 +227,13 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   /** the page over the root, once: Emberdeep's as soon as its own part of the file is in (come, which a script right after it
    *  calls with its id, the rest still on its way: D251), any other once the whole file is */
   const open = () => {
-    if (opened) return; opened = true;
-    const parts = {};   // (its scripts, each held here till the page comes to it: the page they are in goes)
-    let html = page(id, ours && (h => { if (ran && h === ran.h) return ''; for (const k of h.split('/')) parts[k] = part(k); return '__play.run("' + h + '")'; }));
+    if (opened) return;
+    if (HOME === 'emberdeep' && ours && !came[id]) {   // the file has ended, and this page is not all in it
+      if (leaving) return;   // (loaded again or left while it was arriving: Firefox ends the page so, and what it opened now would win over where he is going)
+      if (there && !taped && came.emberdeep) return turn(true);
+    }
+    opened = true; const parts = {};   // (its scripts, each held here till the page comes to it: the page they are in goes)
+    let html = HOME === 'emberdeep' && ours && !came[id] ? null : page(id, ours && (h => { if (ran && h === ran.h) return ''; for (const k of h.split('/')) parts[k] = part(k); return '__play.run("' + h + '")'; }));
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
     /** one of its scripts, run where the page has it: a plain script put in runs at once, as the page's own would */
@@ -254,7 +269,17 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     }
     if (home) watch();
   };
-  window.__play.come = which => { if (which === id) setTimeout(open, 0); };   // (out of the parser, which lets no script it runs open the document)
+  /** from the way to the playground back to the Gallery, at the place he was going to: the home came in before it, so it opens with no more asked for. He thinks better of it, or the file ends before the playground is in (lost: the line
+   *  is gone, and he is told so) */
+  const turn = lost => {
+    if (opened) return; const side = /^playground\/side/.test(hash()); there = false; id = 'emberdeep'; ran = read = window.__play.game = null;   // (what has run or been read of the other page is not this one's)
+    try { history.replaceState(Object.assign({}, history.state, { door: 'gallery', lost }), '', location.pathname + location.search + '#gallery/playground/' + (side ? 'side' : 'yard')); } catch (e) { /* no history */ }   // (as the door writes it, which reads it there: 93-door.js)
+    open();
+  };
+  window.__play.come = which => {
+    came[which] = true; if (which === id) setTimeout(open, 0);   // (out of the parser, which lets no script it runs open the document)
+    else if (which === 'emberdeep' && there && !taped) window.__play.way(word('door.back'), () => turn(false));
+  };
   addEventListener('DOMContentLoaded', open);
   /** the home's watchdog: Emberdeep there once written (its handle, window.__ed); its boot's steps run on its own
    *  screen, one a frame, as long as they take (game.booted: up to 30 s of the page's visible time; a step that fails,
@@ -280,6 +305,8 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
 /** the play file's parts: { boot } for its head; { body } for the end of its body: the data (the shared parts, the
  *  pages). lists: the list forms of the address (list and each section's id); home: 'emberdeep' or 'list' */
 export function pack(root, { lists = ['list'], home = 'list' } = {}) {
+  // the playground told apart is what PG holds: whatever stands beside it in its part would go to the home, unseen (tools/home-rules.mjs, which holds the other parts to the home too: node tools/ed-syntax.mjs)
+  const own = 'src/emberdeep/' + PLAYGROUND, js = read(root, own), more = beside(js).map(b => js.slice(0, b.at).split('\n').length + ': ' + b.what); if (more.length) throw new Error(`${own} holds more than PG, and the play file's home would carry it: put it inside PG (line ${more.slice(0, 5).join('; line ')}${more.length > 5 ? '; and ' + (more.length - 5) + ' more' : ''})`);
   const list = pages(root), ids = list.map(p => p[0]), texts = new Map(list.map(([id, f]) => [id, prepare(read(root, f), ids, id)]));
   // the parts: a script body of SHARE characters or more that two pages or more carry, or that is one of Emberdeep's plain scripts; one put together here is as many parts as it has pieces (apart)
   const parts = new Map(), n = new Map(), told = {}, mark = L => MARK + L.map(s => { const h = hash(s); parts.set(h, s); return h; }).join('/') + MARK;
@@ -305,8 +332,6 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
   // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
   const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
-  // the playground told apart is what PG holds: whatever stands beside it in its part would go to the home, unseen (tools/home-rules.mjs, which holds the other parts to the home too: node tools/ed-syntax.mjs)
-  const own = 'src/emberdeep/' + PLAYGROUND, js = read(root, own), more = beside(js).map(b => js.slice(0, b.at).split('\n').length + ': ' + b.what); if (more.length) throw new Error(`${own} holds more than PG, and the play file's home would carry it: put it inside PG (line ${more.slice(0, 5).join('; line ')}${more.length > 5 ? '; and ' + (more.length - 5) + ' more' : ''})`);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
   return { boot: `<script>${code}</script>`, body, pages: list, parts: parts.size };
 }

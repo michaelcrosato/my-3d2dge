@@ -759,6 +759,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **What the home goes without** (`tools/play.mjs`, THE PLAYGROUND APART; `tools/shed.mjs`; `node tools/title-test.mjs`): a visitor waits for every byte of it before the title, so what it never needs comes after it in the file.
   That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`, `E.Platformer`), with what hangs on it.
   There `PG` is the door (`PG_DOOR`, 93-door.js): going in writes the playground's address, and the play file, which opens what its address names, is read again as Emberdeep's whole page.
+  The door asks first whether the file can be had, and there is a way back for as long as he waits (Esc, ○, a button, by himself after ten seconds), so a line that is lost costs him nothing;
+  and what it wrote in the address is taken out as he goes on from there, so a page loaded again opens the game.
   A recorded or replayed session has the whole page from its start. `examples/emberdeep.html`, which most suites play, is always whole. So, for whoever writes a part:
   - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`, saying so right there (`if (ED.mode === 'playground') ...`).
     `node tools/ed-syntax.mjs` names the part and the line that do not (`tools/home-rules.mjs`), with every change;
@@ -783,7 +785,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   `tools/play.mjs`; the play file's head carries only the quarter's and the door's, `@play-lines src/emberdeep 57-quarter 93-door`).
   Its `theme-color` is the light bar's ember orange, the glow of its cabinet; outside 52in1 the page sets its bar back to the game's black (99-start.js).
   The hub's house rules hold: no browser dialogs (the tuning's copy, paste and reset are boxes of Settings' own:
-  62-developer.js `devBox`), no reload (on 52in1 Settings, Tools has no Start recording now), storage through `E.store` only (the engine's session recorder keeps and restores only the engine's keys and the page's
+  62-developer.js `devBox`), no reload but the playground's door's, which no session reaches (93-door.js; on 52in1 Settings, Tools has no Start recording now), storage through `E.store` only (the engine's session recorder keeps and restores only the engine's keys and the page's
   language), the picture to every edge at every shape (`BASE` in 00-core.js has no cap).
   A copy that stands alone (one published without the pages beside it, marked with a meta tag named `my3d2dge:standalone`: D148) opens no other page:
   `TOWN.standalone()`, an exhibit's panel says where its page is, Settings' Help names the play file.
