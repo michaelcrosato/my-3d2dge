@@ -429,8 +429,9 @@ function HOU_place(L0, W) {
     const pack = dead.filter(q => q.every(u => far(u, x, y) < 84)).sort((a, b) => a.length - b.length)[0] || null, k = clamp(.15 + (at - 14) / 26, 0, 1) * (al < .55 ? 1 : 1 - (al - .55) * 1.8) * (off < 14 ? 1 : off < 30 ? .7 : .4) * (W.lane(x, y) ? .6 : 1) * (room < 22 ? .85 : 1) * (HOU_veiled(L0, x + 4, y + 11, Math.SQRT1_2, Math.SQRT1_2) ? .15 : 1) * (HOU_veiled(L0, x + 4, y + 11, 0, 1) ? .6 : 1);
     let crowd = 0; for (const q of ED.foes) if (!pack || !pack.includes(q)) crowd += near(q, x, y); list.push({ x, y, k, at, pack, most: k * (pack ? 1.2 : 1) / (1 + crowd * .144) });
   }
+  const hung = (L0.HND ? L0.HND.uses : []).map(u => u.thing).filter(o => o && o.solid === false && !o.dead);   // (a chain to swing on: in nobody's way, and it would hang into the sword)
   let best = null, bs = 0; for (const q of list.sort((a, b) => b.most - a.most)) {
-    if (q.most <= bs) break; if (!TRS_free(L0, q.x, q.y, 9)) continue; const { x, y } = q, pack = q.pack && q.pack.every(u => m.los(u.x, u.y, x, y)) ? q.pack : null; let crowd = 0; for (const u of ED.foes) if (!pack || !pack.includes(u)) { const w = near(u, x, y); if (w > 0) crowd += w * (m.los(x + 4, y + 11, u.x, u.y) ? 1 : .4) * (W.at(u.x, u.y) < q.at - 6 ? .6 : 1.3); }   // (behind a wall it is half out of it; and those whom he has come by already are less in the way than those ahead)
+    if (q.most <= bs) break; if (!TRS_free(L0, q.x, q.y, 9) || hung.some(o => far(o, q.x, q.y) < 28)) continue; const { x, y } = q, pack = q.pack && q.pack.every(u => m.los(u.x, u.y, x, y)) ? q.pack : null; let crowd = 0; for (const u of ED.foes) if (!pack || !pack.includes(u)) { const w = near(u, x, y); if (w > 0) crowd += w * (m.los(x + 4, y + 11, u.x, u.y) ? 1 : .4) * (W.at(u.x, u.y) < q.at - 6 ? .6 : 1.3); }   // (behind a wall it is half out of it; and those whom he has come by already are less in the way than those ahead)
     let s = q.k * (pack ? 1.2 - Math.max(0, pack.length - 5) * .12 : 1) / (1 + crowd * .6); if (s <= bs) continue; s *= TRS_shows(L0, x, y, W.seen); if (s > bs) { bs = s; best = { x, y, pack }; }
   } return best;
 }

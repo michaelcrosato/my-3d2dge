@@ -111,7 +111,7 @@
 7 + breaks: TRS_break 3, 0 uses  1f126141
 7 + fires: TRS_fire 2, 2 uses, 2 props hidden  a9632ee7
 7 + altars: TRS_altar 1, 1 uses  bbf48ab5
-7 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  6b2897ea
+7 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  b7b4f42a
 7 + banner: BAN_flag 1, 1 uses  9059f357
 8 mine halls pylons - seed 1998395823 print f03bdaef
 8 foes 107 bdd062c0: bonethrower 8, brute 13, burrower 16, crawler 12, husk 13, imp 3, knight 5, skeleton 19, slime 15, warden 2, webspinner 1
