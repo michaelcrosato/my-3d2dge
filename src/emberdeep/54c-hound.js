@@ -9,8 +9,9 @@
  *   In a fight     it goes for whoever is about to hurt him: one that shoots, one that has drawn back to strike, one behind him; not the one he is at. It springs, has it by the leg and holds it there for TUNE.houndHold
  *                  seconds (the foe act 'dogged'): its victim can do nothing but pull. Then it lets go and only barks for TUNE.houndRest. What is heavy or a champion shakes it off sooner. Its bite never takes the last
  *                  of a life (leaves), so what falls is always his
- *   Its nose       def('scents', id, { rank, find(L0, d, h) => [{ x, y, key, how: 'point' | 'growl' }] }): what it has the wind of. It runs a little ahead and points, a paw up, at what he has not seen (a chest), looks round at him and
- *                  woofs once; and growls, its hackles up, at what means him harm: a chest that breathes, one that digs under the floor, a pack with a champion that has not seen him yet. A part with something hidden files a row
+ *   Its nose       def('scents', id, { rank, reach (125: from the hero), find(L0, d, h) => [{ x, y, key: the thing itself, how: 'point' | 'growl', far: true: it stays where it is }] }): what it has the wind of. It runs a little ahead and points, a
+ *                  paw up, at what he has not seen (a chest), looks round at him and woofs once; and growls, its hackles up, at what means him harm: a chest that breathes, or one whose lid calls champions up out of the floor, one that digs under it, a
+ *                  pack with a champion that has not seen him yet. A part with something hidden files a row (a wall with a crack in it, what waits behind a door)
  *   It is struck   by whatever strikes the place it stands on, is thrown and gets up; the fourth time in a row (HOU.hearts) it lies there and whimpers, until his hand is on it or TUNE.houndDown seconds are over. It cannot
  *                  die, and no slip of his loses it
  *   At rest        it sits when he stands, lies down when he stays, sleeps by a fire he sits at; and it can be stroked wherever nothing is on him
@@ -132,9 +133,11 @@ function HOU_catches(d, h) {
 
 /* ---------- its nose ---------- */
 REG.scents = {};
-/** which chests it points at: shut, not under its master's eyes yet, nor on his map */
-def('scents', 'chests', { rank: 1, find: (L0, d, h) => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && t.what !== 'bites' && !L0.map.los(h.x, h.y, t.x, t.y)).map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'point' })) });
-def('scents', 'biters', { rank: 3, reach: 84, find: L0 => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && t.what === 'bites').map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'growl' })) });
+/** the chests that do him harm: it bites; it is cursed, and champions with their own come up out of the floor round him */
+const HOU_ILL = { bites: true, cursed: true };
+/** which chests it points at: shut, and not under its master's eyes */
+def('scents', 'chests', { rank: 1, find: (L0, d, h) => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && !HOU_ILL[t.what] && !L0.map.los(h.x, h.y, t.x, t.y)).map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'point' })) });
+def('scents', 'biters', { rank: 3, reach: 84, find: L0 => (L0.TRS ? L0.TRS.chests : []).filter(t => !t.st && HOU_ILL[t.what]).map(t => ({ x: t.x, y: t.y, r: t.r, key: t, how: 'growl' })) });
 def('scents', 'diggers', { rank: 2, reach: 110, find: () => ED.foes.filter(m => m.alive && m.untargetable && (m.arch.tags || []).includes('burrower')).map(m => ({ x: m.x, y: m.y, r: m.r, key: m, how: 'growl' })) });
 def('scents', 'packs', { rank: 2, reach: 210, find: (L0, d, h) => ED.foes.filter(m => m.alive && !m.boss && (m.packLead || m.elite === 2) && (m.elite > 0 || m.arch.fngPack) && !(m.ai && m.ai.aware) && !m.dormant && !L0.map.los(h.x, h.y, m.x, m.y)).map(m => ({ x: m.x, y: m.y, r: 8, key: m.pack || m, how: 'growl', far: true })) });
 /** what it has the wind of, near its master and new to it: the highest rank, then the nearest; or null */
@@ -307,7 +310,7 @@ function HOU_stray(x, y, facing, K, gx, gy) {
 /** three of the dead have it at bay: they go round it and jab, until he is there, or they are struck. One's step is a.u: over 0 it strikes at it */
 def('foeActs', 'baits', { rank: 1, noMind: true, wear: { rig: (m, u) => (u > 0 ? { attack: u < .62 ? E.move('claw', u / .62, 'wind') : u < .74 ? E.move('claw', (u - .62) / .12, 'active') : E.move('claw', (u - .74) / .26, 'recover'), expr: 'angry' } : { expr: 'angry' }) },
   update(dt, m, a) {
-    const t = a.dog; if (!t || t.dead || t.st) return false; const h = nearestHero(m.x, m.y); if (h && HOU_far(h, m) < 92 && ED.L.map.los(h.x, h.y, m.x, m.y)) { t.roused = true; return false; } if (t.roused) return false; if (!h || HOU_far(h, t) > 420) { m.vx = m.vy = 0; return true; }
+    const t = a.dog; if (!t || t.dead || t.st) return false; const h = nearestHero(m.x, m.y); if (h && HOU_far(h, m) < 92 && ED.L.map.los(h.x, h.y, m.x, m.y)) { t.roused = true; return false; } if (t.roused) return false; if (!h || HOU_far(h, t) > 250) { m.vx = m.vy = 0; return true; }   // (further off nobody sees them; and in a shared world what stands far off is told of seldom, and would be elsewhere on another's copy)
     a.w += a.way * .55 * dt; a.next -= dt; let R0 = 27; if (a.u > 0) { a.u = Math.min(1, a.u + dt / .95); R0 = a.u < .62 ? 24 : a.u < .8 ? 18 : 31; if (a.u >= 1) { a.u = 0; a.next = 1.2 + Math.random() * 2; a.way = -a.way; } } else if (a.next <= 0 && !(t.jabT > 0)) { a.u = .001; t.jabT = .7; t.jab = m; }
     const x = t.x + Math.cos(a.w) * R0, y = t.y + Math.sin(a.w) * R0, dx = x - m.x, dy = y - m.y, l = Math.hypot(dx, dy) || 1, v = Math.min(44, l * 5); m.vx = dx / l * v; m.vy = dy / l * v; m.facing = E.approachAng(m.facing, Math.atan2(t.y - m.y, t.x - m.x), dt * 8); return true;
   },
