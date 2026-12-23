@@ -6,29 +6,40 @@
  * 1. THE DEAD  m.lies = { dieBy, lie, paired }, any of them, says how a foe dies. Whoever slays one with a picture of its own (a finisher, a throw) writes it before the blow; where it is
  *    left out foeDiesBy chooses, as the foe is slain (foeDie):
  *      paired     the name of the pair it was one of (the engine's section 26: act.otherState().paired): it lies exactly as that left it. Read off its act by itself (30-foe-acts.js)
- *      dieBy      how it goes down, a word of the engine's: 'stiff' frozen, or by frost (it lies there in the ice: 2); 'blown' by a blast; 'burnt' fire; 'heap' storm; 'knees' venom, void, blood and
- *                 whatever wears it away; else by the side it was struck on: 'back', 'face', 'left', 'right'
+ *      dieBy      how it goes down, a word of the engine's: 'stiff' frozen, or by frost (it lies there in the ice: 2); 'blown' by a blast, and by any burst that throws those round it into the air (a meteor, a
+ *                 slam); by the side it was struck on, 'back', 'face', 'left', 'right', where the blow is one that throws a man or lays him flat, whatever element is in it; else 'burnt' fire, 'heap' storm,
+ *                 'knees' venom, void, blood and whatever wears it away; and a plain blow by its side
  *      lie        alone (no dieBy): it lies there already, that side of it under it. Said before a throw that it lives through, it is laid down so, and it is forgotten as it gets up
- *    and it works out the rest: from (the side the blow came from: the engine's hitFrom), thrown (a great blow, over 200 or nearly half its life: it goes over in the air), ice, char, bones.
+ *    and it works out the rest: from (the side the blow came from: the engine's hitFrom), thrown (a great blow, over 200 or nearly half its life, or one that sends up: it goes over in the air), ice, char, bones,
+ *    sunk (slain half out of the floor: 6). Nobody a blow slays goes less far than one it leaves alive (foeSent; tools/hands/sent.mjs holds every skill of the heroes to it), but for foeDie's bound on a corpse.
  *    One that meets a wall on its way goes down the wall and sits at its foot. What lies there already dies where it lies. Bones (a skeleton struck, thrown or shocked) come apart into bones (3).
  *    The dead lie for TUNE.corpseTime, darker than the living and with no life bar, and tell how the fight was fought. Once one is still it is not posed any more and drawn from one kept picture.
- * 2. ICE  one that died of frost lies there as a statue. The next blow that reaches it breaks it (it is among what eachThing finds: FAL.ice), and the shards cut and chill whoever stands
- *    about it (TUNE.iceBurst of a hit, 26 round it): a frozen foe among its pack is a second blow.
+ *    A body that would lie with its head straight up the screen is drawn turned a little (foeAslant), or it would seem to stand: the picture alone.
+ * 2. ICE  one that died of frost lies there as a statue, drawn in four tones of ice with a dark line round it (FAL_iced; the heroes too). The next blow that reaches it breaks it (it is among what eachThing finds:
+ *    FAL.ice; a bolt breaks it and flies on), and the shards cut and chill whoever stands about it (TUNE.iceBurst of a hit, 26 round it): a frozen foe among its pack is a second blow. What was the body is lumps of
+ *    ice then, that skid, lie and melt in five seconds (FAL_lumps: bones by another name, 3).
  * 3. BONES  each bone goes its own way from where it was in the body, bounces and lies; whoever walks through them kicks them about.
  * 4. DOWN, AND UP AGAIN  a blow of TUNE.floorKb and more for one of a man's weight (a heavier one by the root of it, a champion by 1.3, a rare by 1.6) throws it off its feet, away from the blow: it lies for
- *    TUNE.floorTime and gets up by the way it fell, .6 s. The act 'floored' (rank 3) has it: no mind, no blow of its own, and whoever walks over it does not shove it. Up again it is steady for
- *    TUNE.floorRest. Whatever staggers staggers as it did. Not a boss, nor one that never staggers, nor one behind its guard or in the middle of a charge.
+ *    TUNE.floorTime and gets up by the way it fell, .6 s. The act 'floored' (rank 3) has it: no mind, no blow of its own, and whoever walks over it does not shove it (getting up it is put aside by and by). Up
+ *    again it is steady for TUNE.floorRest. Whatever staggers staggers as it did. Not a boss, nor one that never staggers, nor one behind its guard or in the middle of a charge.
+ *    A HIT MAY SAY SO ITSELF (10-combat.js): fells: true takes a man's weight off its feet however little it shoves, a number one so many times as hard to fell (1.6 a knight's); pins: true with it, where it stands,
+ *    under whoever felled it. Codex's pages coming home to him and his last word fell so, and Dan's Pounce the one he lands on.
  *      foeFloor(m, { from | lie, by, landed })   lays it down (from: where the blow came from, the engine's hitFrom); null where it can not
  *      foeWalled(m, ang)      it meets a wall that way, flat on it, slides down and sits; and gets up from there
  *      m.lying                how it lies ('back', 'face', 'left', 'right', 'seat'), null once it gets up: the engine's own word for a body that does (E.pairFor reads it)
- *    WHAT REACHES ONE THAT LIES  all that comes from above or goes low (a slam, a spin, a burst, a bolt, what burns). A cut at the height of a chest passes over it while somebody stands in its way; with
- *    nobody standing there it is meant for the one on the floor, and he strikes down at it (foeOverIt; heroLow bends his cut). Struck there it is jolted; launched, it flies.
+ *      foeStands(m)           how much of its height it has now, 1 standing, a third as it lies: its life bar, a mark over its head and whoever steps over it go by that (foeTop, 30-foe-acts.js)
+ *    WHAT REACHES ONE THAT LIES  all that comes from above or goes low (a slam, a spin, a burst, a bolt, what burns). A cut at the height of a chest passes over it where that very cut strikes somebody who stands;
+ *    where it would find nobody on his feet it is meant for the one on the floor, and he strikes down at it (foeOverIt; heroLow bends his cut, by how far his blow reaches: the action's reach). Struck there it is
+ *    jolted; launched, it flies.
  * 5. IN THE AIR  up at 75 or faster it turns over (half a second of flight and more; less, it only goes flat) and comes down flat, floored, for less long: it has been out of the fight already.
  * 6. UP OUT OF THE FLOOR  whatever comes in the middle of a depth (a boss's call, a wave of the Proving Grounds, the dead a cultist raises) no longer fades in (foeComesBy): the undead climb out of the earth
  *    by their hands (TUNE.riseTime), spiders come down on a thread, imps step out of a flame, slimes well up, men step out of smoke; what flies fades in as it did. The act 'rising' (rank 2). Half out it
- *    can be struck: it is a moment to strike first. (A pack that is there as the level begins stands there.)
+ *    can be struck: it is a moment to strike first. Slain while the earth has hold of it still, it goes back where it came from, the hole shuts over it and no body lies there (FAL_sinks); a skeleton's bones fly out;
+ *    and nothing lays it flat till it is out. (A pack that is there as the level begins stands there.)
  *      foeRises(m, { dur })   m, just made, comes so (dur: the seconds it takes, where its way's own will not do); null where it only fades in
- * On the wire (98-net.js): a floored or a rising foe is an act (its kind, how far, its word lie), a death goes with the foe's going (foeLiesSay, foeLiesPut), broken ice is one of the makers.
+ * On the wire (98-net.js): a floored or a rising foe is an act (its kind, how far, its word lie), and one that is born rising says so with its birth, so that no copy sees it stand there first; a death goes with the
+ * foe's going (foeLiesSay, foeLiesPut), broken ice is one of the makers. The holes in the floor, the lumps and the bones every copy works out by itself.
+ * Time here is the step's (dt) or the world's own clock (ED.t): game.time runs on while a panel holds the world still, and is good only for when something may be again (floorT).
  * Private names start with FAL_. No words.
  * ============================================================================= */
 const FAL = {
@@ -202,7 +213,7 @@ function foeShatter(m, hit = {}) {
   if (m.gone || !m.lies || !m.lies.ice) return; foeShatterFx(m.x, m.y, m.rig ? m.rig.C.cloth : '#7fd8ff', hit.ang !== undefined ? hit.ang : hit.src && hit.src.x !== undefined ? angTo(hit.src, m) : null); const by = heroOf(hit.src) || foeCredit(m); if (!(TUNE.iceBurst > 0)) return;
   eachEnemy('hero', m.x, m.y, 26, u => dealDamage(u, { src: by, amount: flungHit(by, TUNE.iceBurst), el: 'frost', kb: 70, ang: Math.atan2(u.y - m.y, u.x - m.x), statusChance: 1, statusPower: 1, tags: ['aoe', 'shatter'] }));
 }
-/** the picture of it, for every copy (NET_MAKERS): the body that lay there is lumps of ice now (2b: FAL_lumps); ang: the way the blow went, or null */
+/** the picture of it, for every copy (NET_MAKERS): the body that lay there is lumps of ice now (FAL_lumps); ang: the way the blow went, or null */
 function foeShatterFx(x, y, cloth, ang = null) {
   for (const m of ED.corpses) if (m.lies && m.lies.ice && Math.hypot(m.x - x, m.y - y) < 5) FAL_lumps(m, ang);
   for (let i = 0; i < 11; i++) { const a = i * 2.4 + Math.random(), v = 30 + Math.random() * 70; P.add({ kind: 'bit', x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, z: 2 + Math.random() * 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 50 + Math.random() * 90, g: 420, max: .7 + Math.random() * .5, size: 1.8 + Math.random() * 1.6, color: ['#dff8ff', '#9fdfff', '#6ab8e8', cloth][i % 4] }); }

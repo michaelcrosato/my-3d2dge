@@ -59,7 +59,8 @@ The bookmarks are two chains dragged through the world.
   on a rope or a zip line both hold it over the halo and the folio swings under them by the rope's angle, the ribbons streaming.
   The grip is laid over the gauntlets' springs, as a keg's is (D174).
   Its launch and its line end in its foldstep's fold, rolling on.
-- **How it dies** (`24d-hero-falls.js`) goes by what kills it: struck, it falls open on its back and its pages go up out of it; in the fire it claps itself shut on the flames; worn away it closes, its hands folded on the cover, and tips over;
+- **How it dies** (`24d-hero-falls.js`) goes by what kills it: struck, it falls open on its back and its pages go up out of it; struck from behind it claps shut, tips over, slams on its face and bursts open there;
+  struck from a side it is slapped open and over, and falls shut on its cover; in the fire it claps itself shut on the flames; worn away it closes, its hands folded on the cover, and tips over;
   frozen it goes over like a slab; lightning cuts what holds it together. Up again, it pushes itself onto its spine and beats its covers once.
 - **Everything else a body can be told** (`24a-stand-ins.js`, one row a move) it shows as a book would: afraid or held it is shut, its hands over the mask or prying at its covers; reeling, its leaves fly round its head like stars;
   cold, it hugs its covers to; blinded, it feels ahead with the quill; struck by lightning it is snapped open past flat; at work it leans down over the thing as over a page;

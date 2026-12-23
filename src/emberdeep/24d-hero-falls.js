@@ -6,12 +6,15 @@
  *                          long he lies (t) and gets up, when he may roll out of it and that nothing hurts him meanwhile are as they were. Shoved into a wall he goes down that, and sits
  *   heroDiesBy(h, hit, st) as he is slain (heroDie): h.lies = { dieBy, from, el, thrown, ice, char, paired }, by the foes' rule (FAL_word): fire burnt, frost stiff, storm a heap, venom, void, blood
  *                          and whatever wears him down to his knees, a blast blown away, else by the side; a great blow (over 200, a boss's, half his life) sends him over in the air. Whoever kills him with
- *                          a picture of its own has said h.lies before the blow, as for a foe
- *   heroLies(h, dt)        one step of him as he lies slain: his way over the floor and the words his body is told. heroDies: what is seen on him meanwhile (it burns, sparks, his pages go)
+ *                          a picture of its own has said h.lies before the blow, as for a foe. Each word is a row of moves for Codex and Dan (die_back, die_face, die_side, die_burnt, die_worn, die_stiff,
+ *                          die_heap, die_blown), as long as the Wanderer's falls are: a fall is seconds, or nobody sees it under the flash of the blow
+ *   heroLies(h, dt)        one step of him as he lies slain: his way over the floor and the words his body is told. heroDies: what is seen on him meanwhile (it burns, sparks, his pages go). In the ice he is drawn
+ *                          as ice (FAL_iced), and with his head straight up the screen turned a little, as a foe is (foeAslant, 30-foe-falls.js)
  *   heroLay(h)             the side of him that is under him now: 'back', 'face', 'left', 'right', 'seat' (heroUp and a friend who raises him, 86-party.js, have him get up from there)
  *   heroUp(h, lie)         he gets up off the floor where he lies: revived where he fell, or back in town. A step takes his body back
  *   heroStruck(h, rs)      a blow that leaves him on his feet shows the side it came from, and its weight (the engine's hitFrom and hitK)
- * The panel that says he is dead stops the world: it waits until he lies (deathPanelDue). In a shared world how he died goes with his numbers (netVitPack), so every screen shows the same death.
+ * The panel that says he is dead stops the world: it waits until he lies (deathPanelDue; h.lies.lay is when he did: at once where a pair or somebody's word has laid him, and in deep water nothing waits). In a shared
+ * world how he died goes with his numbers (netVitPack), so every screen shows the same death.
  * Private names start with HFL_. No words.
  * ============================================================================= */
 /** he is knocked down for t seconds and gets up again (knockDown, 20-hero.js: the moves on) */
