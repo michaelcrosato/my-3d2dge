@@ -39943,7 +39943,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 24a-stand-ins.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -39972,11 +39972,13 @@ A.sfxVolume=OPT.sfx
 A.applyVolume()}
 applyAudioOpts()
 P.max=[500,1e3,1600][OPT.fx===undefined?2:OPT.fx]
-const REG={elements:{},statuses:{},skills:{},archetypes:{},ai:{},affixes:{},bosses:{},patterns:{},itemBases:{},itemAffixes:{},powers:{},uniques:{},mechanics:{},themes:{},layouts:{},npcs:{},passives:{},songs:{},characters:{},scene:{}}
+const REG={elements:{},statuses:{},skills:{},archetypes:{},ai:{},affixes:{},bosses:{},patterns:{},itemBases:{},itemAffixes:{},powers:{},uniques:{},mechanics:{},themes:{},layouts:{},npcs:{},passives:{},songs:{},characters:{},moves:{},leftArm:{},scene:{}}
+const REG_ON={}
 function def(kind,id,spec){if(!REG[kind])throw new Error('EMBERDEEP: unknown registry "'+kind+'"')
 if(REG[kind][id])E.warn("ed:dup:"+kind+id,"EMBERDEEP: "+kind+' "'+id+'" registered twice (the last one wins)')
 spec.id=id
 REG[kind][id]=spec
+if(REG_ON[kind])REG_ON[kind](spec)
 return spec}const BUS={L:{},on(ev,fn,scope="global"){(this.L[ev]||(this.L[ev]=[])).push({fn:fn,scope:scope})
 return fn},off(ev,fn){const l=this.L[ev]
 if(l)this.L[ev]=l.filter(x=>x.fn!==fn)},emit(ev,d){const l=this.L[ev]
@@ -41022,18 +41024,117 @@ if(C.stats)C.stats(h,add)})
 function charRig(h,look=h.look,over=null){const C=characterOf(h)
 over=over||{colors:Object.assign({},look.colors)}
 return C.rig?C.rig(h,look,over):new E.Humanoid(Object.assign({},look,over))}def("characters","wanderer",{name:TX("character.wanderer.name"),title:TX("character.wanderer.title"),color:"#6fd6cc",desc:TX("character.wanderer.desc"),style:TX("character.wanderer.style"),skills:["blade","ember"],speed:84,acceleration:1e3,dodgeTime:.27,dodgeSpeed:255,saveKey:"ed:save"})
-const CHAR_STATES=[["idle",{},.6],["run",{vx:84,run:1},.6],["dodge",{dash:true,vx:220},.15],["jump",{air:true,z:10},.3],["wind-up",{attack:E.move("slash",.8,"wind")},.2],["strike",{attack:E.move("slash",.5,"active")},.2],["follow-through",{attack:E.move("slash",.5,"recover")},.2],["cast",{pose:"cast"},.5],["guard",{stance:"guard"},.5],["hurt",{hurt:true,expr:"wince"},.2],["knocked down",{down:1},1],["death",{pose:"die",expr:"wince"},2.2],["cheer",{pose:"cheer",expr:"shout"},.6],["wave",{pose:"wave"},.6],["look about",{lookAt:{yaw:.9,pitch:0}},.6,{look:true}],["stretch",{stretch:1},.6,{move:true}],["tap",{pose:"hips",tap:true},.6,{move:true,vs:{pose:"hips"}}],["sit",{sit:true},1,{move:true}],["doze",{sit:true,doze:true},1.5,{move:true,vs:{sit:true}}],["teeter",{teeter:1,expr:"shout"},.6,{move:true}],["balance",{balance:true,vx:30},.6,{move:true,vs:{vx:30}}],["out of breath",{pant:true},.8,{move:true}],["thrown",{down:1,hurt:true,z:8},.3,{move:true}],["carry",{hold:[.5,30,5,12]},.6,{move:true}],["throw",{hold:[.5,30,5,12],toss:.6},.3,{move:true,vs:{hold:[.5,30,5,12]}}],["swim",{swim:true,afloat:true,stroke:.6,vx:40},.6,{move:true,below:true}],["hang",{hang:true,hangZ:26},.5,{move:true}],["rope swing",{swing:.8},.5,{move:true}],["zip line",{swing:-.3,swingMove:false,vx:120},.5,{move:true,vs:{vx:120}}]]
+const ROWS=[]
+const ROW_FIELDS=new Set("id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move".split(" "))
+REG_ON.moves=M=>{const was=ROWS.findIndex(q=>q.id===M.id),st=CHAR_STATES.findIndex(q=>q[3]&&q[3].id===M.id)
+if(was>=0)ROWS.splice(was,1)
+if(st>=0)CHAR_STATES.splice(st,1)
+if(M.rank===undefined)M.rank=1
+M.move=!M.look
+let i=ROWS.length
+while(i>0&&ROWS[i-1].rank>M.rank)i--
+ROWS.splice(i,0,M)
+if(M.state)CHAR_STATES.push([M.id.replace(/_/g," "),M.state,M.secs||.6,M])}
+const rowMuch=x=>{const u=clamp(x/.35,0,1)
+return u*u*(3-2*u)}
+const rowSaid=(M,s)=>{const v=M.when?M.when(s):s[M.word||M.id]
+return v===undefined||v===null||v===false||v===0||v===""?null:v}
+const rowIs=(M,s)=>M.not&&M.not(s)?null:rowSaid(M,s)
+const rowPose=(M,rig,key=rig.rowKey)=>{const C=rig.hero&&CHARACTERS[rig.hero.character]
+return C&&C.poses&&C.poses[M.id]||(key?M[key]:undefined)}
+const ROW_PAIR={L:"R",R:"L",armL:"armR",armR:"armL",footL:"footR",footR:"footL",gripL:"gripR",gripR:"gripL"},ROW_ASIDE=new Set(["at","tilt","quill","palm","mask","tail"]),ROW_ROUND=new Set(["turn","roll","look","cock"])
+function rowOver(P){const Q={}
+for(const k in P){const v=P[k]
+Q[ROW_PAIR[k]||k]=k==="add"?rowOver(v):ROW_ASIDE.has(k)?v.map((x,i)=>i===1?-x:x):ROW_ROUND.has(k)?-v:v}return Q}function rowMix(A,B,w){if(w>=1)return Object.assign({},A,B)
+const Q=Object.assign({},A)
+for(const k in B)Q[k]=!(k in A)?B[k]:k==="add"?rowMix(A.add,B.add,w):Array.isArray(B[k])?B[k].map((v,i)=>lerp(A[k][i],v,w)):lerp(A[k],B[k],w)
+return Q}const rowLess=(M,s)=>{const L=typeof M.like==="function"?M.like(1,s):M.like,o={}
+for(const k in M.vs||{})if(!(k in L))o[k]=M.vs[k]
+return o}
+function rowAt(P,x,t,s,rig,m){if(typeof P==="function")P=P(x,t,s,rig,m)
+if(!Array.isArray(P))return P
+let i=0
+while(i<P.length-1&&x>P[i+1][0])i++
+const[a,A]=P[i],K=P[i+1]
+return!K||x<=a?A:rowMix(A,K[1],(K[2]||E.ease.inOut)((x-a)/(K[0]-a)))}function rowStep(rig,key,s,dt,blow=false,flask="",slow=dt){const T=rig.rowT||(rig.rowT=new Map),out=rig.rows||(rig.rows={s:s,under:[],over:[]}),aims=blow||!!(s.attack||s.point||s.pose==="cast"),busy=aims||!!(s.dash||s.hurt||s.down),top={}
+let st=s
+const S=s.attack&&s.attack.spec,one=!S||S.hand==="both"||S.danBoth||S.spin?"":S.hand==="L"?"L":"R"
+rig.rowKey=key
+out.under.length=out.over.length=0
+for(const M of ROWS)if(M.of&&rowSaid(M,s)!==null)top[M.of]=M
+const says=(M,q)=>M.of&&top[M.of]!==M?null:rowIs(M,q)
+for(const M of ROWS)if(M.like&&!rowPose(M,rig,key)){const v=says(M,s)
+if(v!==null)st=Object.assign(st===s?Object.assign({},s):st,typeof M.like==="function"?M.like(v,s):M.like)}const told=st
+for(const M of ROWS){if(M.step)M.step(rig,s,dt)
+const v=says(M,told)
+let q=T.get(M)
+if(v===null&&!q)continue
+const P=rowPose(M,rig,key)
+if(!P)continue
+if(!q)T.set(M,q={M:M,P:null,w:0,l:0,r:0,W:0,hl:null,hr:null,t:0,x:0,side:1,on:false,s:told,m:{}})
+if(v!==null){if(!q.on)q.t=0
+q.s=told
+const n=typeof v==="number"?v:1
+q.x=M.side?Math.abs(n):n
+q.side=M.side&&n<0?-1:1
+if(M.instead){if(st===told)st=Object.assign({},told)
+for(const k of typeof M.instead==="function"?M.instead(v,told,q.t):M.instead)st[k]=undefined}}q.on=v!==null
+q.t+=dt
+const all=M.gives==="all"&&busy,holds=M.gives==="none",taken=holds||all?0:aims?30:M.rank>0&&st.hold&&st.hold.length?14:0
+const plain=typeof P==="object"&&!Array.isArray(P),to=!q.on||all?0:(M.much?M.much(q.x):plain?clamp(q.x,0,1):1)*(taken&&M.gives!=="arms"&&M.gives!=="hand"?.35:1)
+let R=M.rate
+if(R&&typeof R==="object"&&!Array.isArray(R))R=R[key]
+if(R===undefined)R=8
+q.W=approach(q.W,to,slow*(all?30:Array.isArray(R)?R[to>q.W?0:1]:R))
+const share=(was,lifts,spared)=>{const off=taken&&!(spared&&M.gives==="hand")
+return was===null?off||lifts?0:1:off?approach(was,0,dt*taken):!q.on?was:approach(was,lifts?0:1,dt*(lifts?8:12))},sips=holds?"":flask
+q.hl=share(q.hl,!!sips,one==="R")
+q.hr=share(q.hr,sips==="both",one==="L")
+if(q.W<=0&&!q.on){T.delete(M)
+continue}q.P=rowAt(P,q.x,q.t,q.s,rig,q.m)
+if(q.side<0)q.P=rowOver(q.P)
+q.w=q.W
+q.l=q.W*q.hl
+q.r=q.W*q.hr;(M.rank>0?out.over:out.under).push(q)}out.s=st
+return out}function rowStill(rig,s,dt,chains=[]){let v=null
+for(const M of ROWS)if(M.still){const q=rowIs(M,s)
+if(q!==null)v=q===true?1:+q||1}const F=rig.rowF
+if(v===null||s.down||s.pose==="die"){if(F){rig.J=F.J
+rig.rowF=rig.quake=null}return false}const f=F||(rig.rowF={J:rig.J,v:v,t:0,k:0}),x=s.x||0,y=s.y||0,z=s.z||0,a=E.angDiff(rig.facing,s.facing||0),c=Math.cos(a),n=Math.sin(a)
+for(const l of chains)for(const p of l||[]){const dx=p[0]-rig.x,dy=p[1]-rig.y
+p[0]=x+dx*c-dy*n
+p[1]=y+dx*n+dy*c
+p[2]+=z-rig.z}rig.x=x
+rig.y=y
+rig.z=z
+rig.facing=s.facing||0
+rig.state=s
+rig.events=[]
+f.t+=dt
+if(f.v-v>1.5*dt+.003||s.hurt)f.k=.16
+f.k=Math.max(0,f.k-dt)
+f.v=v
+const q=Math.max(f.k>0?.6:0,.5*clamp(1-v/.3,0,1))*(game.reduceMotion?.4:1)
+if(!(q>0)){rig.J=f.J
+rig.quake=null
+return true}const J=rig.J={},dy=q*Math.sin(f.t*74),dx=q*.5*Math.sin(f.t*61+1)
+rig.quake=[dx,dy]
+for(const k in f.J){const p=f.J[k]
+J[k]=!Array.isArray(p)||/^(dir|bladeDir|foot)/.test(k)?p:[p[0]+dx,p[1]+dy,p[2]]}return true}const CHAR_STATES=[["idle",{},.6],["run",{vx:84,run:1},.6],["dodge",{dash:true,vx:220},.15],["jump",{air:true,z:10},.3],["wind-up",{attack:E.move("slash",.8,"wind")},.2],["strike",{attack:E.move("slash",.5,"active")},.2],["follow-through",{attack:E.move("slash",.5,"recover")},.2],["cast",{pose:"cast"},.5],["guard",{stance:"guard"},.5],["hurt",{hurt:true,expr:"wince"},.2],["knocked down",{down:1},1],["death",{pose:"die",expr:"wince"},2.2],["cheer",{pose:"cheer",expr:"shout"},.6],["wave",{pose:"wave"},.6]]
 const CHAR_MOVED=["hipC","shC","head","handL","handR"],CHAR_FEET=["footL","footR"]
 const CHAR_VIEWS=["iso","threequarter","topdown","brawler","side"]
 const CHAR_JOINTS=["hipC","shC","head","handL","handR","bladeDir"]
-function checkRig(make,o={}){let head=o.head||26
+const CHAR_TRY={hands:[9,9,30,40,60],L:[9,9,30,40,60],R:[9,9,30,40,60],arms:[8,6,6,60,60],armL:[8,6,6,60,60],armR:[8,6,6,60,60],feet:[6,8,6],footL:[6,8,6],footR:[6,8,6],z:28,at:[5,5],tilt:[1,.6],turn:.8,roll:.8,over:1,nod:.9,look:.9,shake:2,dark:1,shut:.8,wide:.9,quill:[-.5,.8,-.3],palm:[-.5,.8,-.3],gripL:1,gripR:-.8,mask:[3,3,3],cock:.8,halo:[4,5,1],leaves:[6,6,6],shed:1,quick:5,knees:[-1,1,0],heel:80,jaw:1,tail:[8,8,2],heave:1,idle:1}
+function checkRig(make,o={}){let head=o.head||26,own=false
 const problems=[],seen=new Set,say=(key,text)=>{if(!seen.has(key)){seen.add(key)
 problems.push(text)}}
 if(typeof make==="string"){const id=make
 if(!CHARACTERS[id])return{ok:false,problems:['no character "'+id+'" (registered: '+Object.keys(CHARACTERS).join(", ")+")"]}
 const h=newHero(id)
 head=h.head
-make=()=>charRig(h)}const fin=p=>Array.isArray(p)&&p.length>=3&&p.every(Number.isFinite)
+own=!!CHARACTERS[id].ownLayers
+make=()=>charRig(h)}const pose=(b,dt,s)=>heroPosed(b,dt,s,own)
+const fin=p=>Array.isArray(p)&&p.length>=3&&p.every(Number.isFinite)
 const tryIt=(what,fn)=>{try{return fn()}catch(e){say(what,what+" threw: "+(e&&e.message||e))
 return undefined}}
 let rig=tryIt("building the body",make)
@@ -41041,24 +41142,37 @@ if(!rig)return{ok:false,problems:problems}
 for(const m of["update","draw","drawSmear","drawPortrait","kick","hand","head","tip","worldOffset"])if(typeof rig[m]!=="function")say("m:"+m,"it has no "+m+"() (see the BODY CONTRACT in 18-characters.js)")
 if(problems.length)return{ok:false,problems:problems}
 const base={x:0,y:0,z:0,vx:0,vy:0}
-tryIt("update",()=>rig.update(0,Object.assign({facing:0},base)))
+tryIt("update",()=>pose(rig,0,Object.assign({facing:0},base)))
 for(const k of CHAR_JOINTS)if(!fin(rig.J&&rig.J[k]))say("j:"+k,"J."+k+" is missing or not three numbers after update()")
-if(!(rig.o&&rig.o.size>0))say("size","o.size is missing (the body's scale, 1 for a hero)")
-const states=o.states||CHAR_STATES
+for(const M of ROWS)for(const k in M)if(!ROW_FIELDS.has(k)&&!CHARACTERS[k])say("row:"+M.id+k,"def('moves', '"+M.id+"') says \""+k+'", which nobody reads (18-characters.js, one row a move)')
+for(const M of ROWS)if(M.state&&rowIs(M,M.state)===null)say("mute:"+M.id,"def('moves', '"+M.id+"') has a state that does not say it ("+(M.when?"when":M.word||M.id)+": 18-characters.js, one row a move)")
+for(const M of ROWS)for(const k of new Set([...M.word?[M.word]:[],...Object.keys(M.state||{})])){if(!hubCarries(k))say("word:"+M.id+k,"def('moves', '"+M.id+"') goes by \""+k+'", which reaches no other screen: letters and digits, a small letter first, three of them to 24 (18-characters.js, one row a move: word)')
+else if(Array.isArray((M.state||{})[k])&&!MOV_ghosted(k))say("list:"+M.id+k,"def('moves', '"+M.id+"') goes by a list, \""+k+"\", which reaches no other screen unless the row carries it: ghost: { keys: ['"+k+"'] } (18-characters.js, one row a move: ghost)")}if(!(rig.o&&rig.o.size>0))say("size","o.size is missing (the body's scale, 1 for a hero)")
+const states=o.states||CHAR_STATES,custom=!(rig instanceof E.Humanoid)
 for(const[label,st,hold,mv]of states)for(const facing of[0,2.2]){rig=tryIt("building the body",make)
 if(!rig)break
-const s=Object.assign({facing:facing},base,st),steps=Math.max(1,Math.round((hold||.5)*60))
-const ref=mv&&(mv.move||mv.look)?tryIt("building the body",make):null,rs=ref&&Object.assign({facing:facing},base,mv.move?mv.vs||{}:Object.assign({},st,{lookAt:null}))
+if(mv&&!custom&&(mv.still||mv.entry&&!(E.ACTIONS[mv.entry]&&E.ACTIONS[mv.entry].word)))continue
+const s=Object.assign({facing:facing},base,st),steps=Math.max(1,Math.round((hold||.5)*60)),own=mv&&custom?rowPose(mv,rig):null
+if(own)for(const x of[0,.25,.5,.75,1]){const P=tryIt(label+": its pose",()=>rowAt(own,x,.3,s,rig,{}))
+if(!P)continue
+for(const Q of[P,P.add||{}])for(const k in Q)if(k!=="add"&&!(rig.names&&rig.names.has(k)))say("name:"+label+k,label+': its pose says "'+k+'", which this body does not know (it knows '+[...rig.names||[]].join(", ")+")")
+else if(k!=="add"&&![].concat(Q[k]).every(Number.isFinite))say("num:"+label+k,label+": its pose's "+k+" is not a number or a list of numbers")}const ref=mv&&(mv.move||mv.look)?tryIt("building the body",make):null,rs=ref&&Object.assign({facing:facing},base,mv.move?custom&&mv.like&&!own?rowLess(mv,st):mv.vs||{}:Object.assign({},st,{lookAt:null}))
 if(ref&&typeof rig.t==="number"&&typeof ref.t==="number")ref.t=rig.t
-for(let i=0;i<steps;i++){tryIt("update("+label+")",()=>rig.update(1/60,s))
-if(ref)tryIt("update("+label+")",()=>ref.update(1/60,rs))}if(!Array.isArray(rig.events))say("events","rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)")
+if(mv&&mv.still&&custom){const go=Object.assign({},s,{vx:60,run:1})
+for(const k in st)go[k]=undefined
+for(let i=0;i<25;i++)tryIt("update("+label+")",()=>pose(rig,1/60,go))
+const J0=JSON.stringify(rig.J)
+for(let i=0;i<20;i++)tryIt("update("+label+")",()=>pose(rig,1/60,s))
+if(JSON.stringify(rig.J)!==J0)say("still:"+label,label+": its joints move: it is held as it was caught (still: rowStill in 18-characters.js)")
+continue}for(let i=0;i<steps;i++){tryIt("update("+label+")",()=>pose(rig,1/60,s))
+if(ref)tryIt("update("+label+")",()=>pose(ref,1/60,rs))}if(!Array.isArray(rig.events))say("events","rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)")
 const near=k=>E.V3.len(E.V3.sub(rig.J[k],ref.J[k]))<1
-if(mv&&mv.move&&ref&&ref.J&&rig.J&&CHAR_MOVED.every(k=>fin(rig.J[k])&&fin(ref.J[k])&&near(k))&&CHAR_FEET.every(k=>!(fin(rig.J[k])&&fin(ref.J[k]))||near(k)))say("move:"+label,label+": the body stands as it does "+(mv.vs?"without the move":"at idle")+": a move it ignores ("+Object.keys(st).filter(k=>!(mv.vs&&k in mv.vs)).join(", ")+": see the BODY CONTRACT in 18-characters.js)")
-if(mv&&mv.move&&st.swim&&ref&&fin(rig.J&&rig.J.hipC)&&fin(ref.J&&ref.J.hipC)){const z1=rig.worldOffset(rig.J.hipC)[2],z0=ref.worldOffset(ref.J.hipC)[2]
-if(z1>z0-3)say("sunk:"+label,label+": its hips are at "+z1.toFixed(1)+", standing at "+z0.toFixed(1)+": in deep water they sink 3 at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)")}if(mv&&(st.hang||st.swing!==undefined)){const lip=st.hang?st.hangZ:MOV_gripOf(rig,head),L=tryIt("hand('L')",()=>rig.hand("L")),R=tryIt("hand('R')",()=>rig.hand("R")),hz=fin(rig.J&&rig.J.hipC)?rig.worldOffset(rig.J.hipC)[2]:0
-if(fin(L)&&fin(R)){const off=Math.max(Math.abs(L[2]-lip),Math.abs(R[2]-lip)),out=st.hang?0:Math.max(Math.hypot(L[0],L[1]),Math.hypot(R[0],R[1]))
-if(off>3||out>4)say("grip:"+label,label+": its hands are "+Math.max(off,out).toFixed(1)+" off the "+(st.hang?"lip it hangs from (hangZ "+lip+")":"rope (over its place, "+lip+" up: gripZ)")+": see the BODY CONTRACT in 18-characters.js")
-if(Math.min(L[2],R[2])-hz<8)say("under:"+label,label+": its hips are at "+hz.toFixed(1)+", its hands at "+Math.min(L[2],R[2]).toFixed(1)+": it hangs under them, 8 at least (see the BODY CONTRACT in 18-characters.js)")}}if(mv&&mv.look&&!(Math.abs(rig.headYaw||0)>=.3))say("look:"+label,label+": the head does not turn (headYaw "+(+(rig.headYaw||0)).toFixed(2)+" for a lookAt of "+JSON.stringify(st.lookAt)+": see the BODY CONTRACT in 18-characters.js)")
+if(mv&&mv.move&&ref&&ref.J&&rig.J&&CHAR_MOVED.every(k=>fin(rig.J[k])&&fin(ref.J[k])&&near(k))&&CHAR_FEET.every(k=>!(fin(rig.J[k])&&fin(ref.J[k]))||near(k)))say("move:"+label,label+": the body stands as it does "+(mv.vs?"without the move":"at idle")+": a move it ignores ("+Object.keys(st).filter(k=>!(mv.vs&&k in mv.vs)).join(", ")+": see the BODY CONTRACT in 18-characters.js"+(custom&&!own?"; a pose of its own goes into its entry's poses, the nearest it has into the row's like":"")+")")
+if(mv&&mv.sunk&&ref&&fin(rig.J&&rig.J.hipC)&&fin(ref.J&&ref.J.hipC)){const z1=rig.worldOffset(rig.J.hipC)[2],z0=ref.worldOffset(ref.J.hipC)[2]
+if(z1>z0-mv.sunk)say("sunk:"+label,label+": its hips are at "+z1.toFixed(1)+", standing at "+z0.toFixed(1)+": in deep water they sink "+mv.sunk+" at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)")}if(mv&&mv.grip){const G=mv.grip(st,rig,head),L=tryIt("hand('L')",()=>rig.hand("L")),R=tryIt("hand('R')",()=>rig.hand("R")),hz=fin(rig.J&&rig.J.hipC)?rig.worldOffset(rig.J.hipC)[2]:0
+if(G&&fin(L)&&fin(R)){const off=Math.max(Math.abs(L[2]-G.up),Math.abs(R[2]-G.up)),out=G.on?Math.max(Math.hypot(L[0],L[1]),Math.hypot(R[0],R[1])):0
+if(off>3||out>4)say("grip:"+label,label+": its hands are "+Math.max(off,out).toFixed(1)+" off the "+G.what+": see the BODY CONTRACT in 18-characters.js")
+if(G.under&&Math.min(L[2],R[2])-hz<G.under)say("under:"+label,label+": its hips are at "+hz.toFixed(1)+", its hands at "+Math.min(L[2],R[2]).toFixed(1)+": it hangs under them, "+G.under+" at least (see the BODY CONTRACT in 18-characters.js)")}}if(mv&&mv.look&&!(Math.abs(rig.headYaw||0)>=.3))say("look:"+label,label+": the head does not turn (headYaw "+(+(rig.headYaw||0)).toFixed(2)+" for a lookAt of "+JSON.stringify(st.lookAt)+": see the BODY CONTRACT in 18-characters.js)")
 if(mv&&mv.look&&ref&&ref.J&&rig.J)for(const[name,fn]of[["hand('L')",b=>b.hand("L")],["hand('R')",b=>b.hand("R")],["tip()",b=>b.tip()]]){const a=tryIt(name,()=>fn(rig)),b=tryIt(name,()=>fn(ref)),d=fin(a)&&fin(b)?E.V3.len(E.V3.sub(a,b)):0
 if(d>.01){say("look-hand:"+label,label+": "+name+" moves with the head ("+d.toFixed(2)+" units): skills fire from it, so a look would move a shot (see the BODY CONTRACT in 18-characters.js)")
 break}}for(const k in rig.J)if(rig.J[k]&&!fin(rig.J[k]))say("nan:"+label+k,label+": J."+k+" is not a number")
@@ -41069,17 +41183,17 @@ for(const[name,fn]of[["hand('L')",()=>rig.hand("L")],["hand('R')",()=>rig.hand("
 if(p===undefined)continue
 if(!fin(p))say("pt:"+label+name,label+": "+name+" is not a world point [x, y, z]")
 else if(Math.hypot(p[0],p[1])>reach||p[2]<floor||p[2]>reach)say("far:"+label+name,label+": "+name+" is "+Math.round(Math.hypot(p[0],p[1],p[2]))+" units from its feet (a world point, not a local one?)")}tryIt("kick",()=>{rig.kick(3)
-rig.update(1/60,s)})
-for(const k of CHAR_JOINTS)if(rig.J[k]&&!fin(rig.J[k]))say("kick:"+k,"after kick(): J."+k+" is not a number")}const cv=E.mkCanvas(200,200),g=cv.getContext("2d",{willReadFrequently:true}),pixels={}
+pose(rig,1/60,s)})
+for(const k of CHAR_JOINTS)if(rig.J[k]&&!fin(rig.J[k]))say("kick:"+k,"after kick(): J."+k+" is not a number")}const cv=o.canvas?o.canvas(200,200):E.mkCanvas(200,200),g=cv.getContext("2d",{willReadFrequently:true}),pixels={}
 g.imageSmoothingEnabled=false
-const count=()=>{const d=g.getImageData(0,0,200,200).data
+const pixelsOf=()=>g.getImageData(0,0,200,200).data,count=()=>{const d=pixelsOf()
 let n=0
 for(let i=3;i<d.length;i+=4)if(d[i])n++
 return n}
 for(const vid of CHAR_VIEWS)for(const[label,st]of[["idle",{}],["strike",{attack:E.move("slash",.5,"active")}]]){rig=tryIt("building the body",make)
 if(!rig)break
 const s=Object.assign({facing:.6},base,st),view=E.VIEWS[vid]
-for(let i=0;i<20;i++)tryIt("update("+label+")",()=>rig.update(1/60,s))
+for(let i=0;i<20;i++)tryIt("update("+label+")",()=>pose(rig,1/60,s))
 g.clearRect(0,0,200,200)
 tryIt("draw ("+vid+")",()=>rig.draw(g,100,150,view))
 const n=count()
@@ -41090,7 +41204,16 @@ return[100+p[0],150+p[1]]},queue:(x,y,z,fn)=>tryIt("drawSmear's queued drawing",
 tryIt("drawSmear",()=>rig.drawSmear(r,["#ffffff","#dff8ff","#8fe0f2","#4bb1d4"]))}g.clearRect(0,0,200,200)
 tryIt("drawPortrait",()=>rig.drawPortrait(g,10,10,40))
 if(!count())say("portrait","drawPortrait() put nothing on screen")
-return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],wide:0,actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
+if(custom&&rig.names&&pixels.iso){const key=rig.rowKey,view=E.VIEWS.iso,face=Math.atan2(view.fy,view.fx)+.3,far=Object.assign({facing:face,rowTry:1},base)
+const shown=(rank,P)=>{const M={id:"row_try",word:"rowTry",rank:rank,much:()=>1,rate:60,[key]:P},b=make()
+if(typeof b.t==="number")b.t=3
+ROWS.push(M)
+try{for(let i=0;i<26;i++)b.update(1/60,far)}finally{ROWS.pop()}g.clearRect(0,0,200,200)
+b.draw(g,100,150,view)
+return[JSON.stringify(b.J,(k,v)=>typeof v==="number"?Math.round(v*1e4):v),pixelsOf().slice()]}
+for(const rank of[1,0])for(const how of[""," in add"]){const wrap=P=>how?{add:P}:P,still=tryIt("its names",()=>shown(rank,wrap({})))
+if(still)for(const k of rig.names)if(k in CHAR_TRY){const r=tryIt("the name "+k+how,()=>shown(rank,wrap({[k]:CHAR_TRY[k]})))
+if(r&&r[0]===still[0]&&r[1].every((v,i)=>v===still[1][i]))say("deaf:"+rank+how+k,'it says it knows the name "'+k+'" and passes it over'+how+(rank?"":", in an idle's row (rank 0)")+" (names, 18-characters.js, one row a move)")}}}return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],wide:0,actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
 const SPL={on:false,n:0,layout:null,at:null,quake:[0,0,0,0],flash:[null,null,null,null],who:[],late:[],rand:null,loose:E.rng(22807),frame:0,nameW:110,inView:false}
 const PTY_NONE=Object.freeze({aimSource:null,aimAt:null,worldMove:Object.freeze([0,0]),padAim:null,lastDevice:null,assist:false,move:()=>[0,0],buffered:()=>false,consume(){},consumeAll(){},pressed:()=>false,released:()=>false,down:()=>false,repeat:()=>false,press(){},clear(){},rumble(){}})
 function heroSeat(h){const H=ED.heroes
@@ -41499,8 +41622,7 @@ if(h.dodgeT>0&&!profile.ownLayers)rs.flip=1-h.dodgeT/dodgeTime
 h.rigState=rs
 if(sp===0){if(!h.st.freeze)h.rig.update(dt,rs)}else h.rig.update(dt*(h.st.chill?.8:1),rs)
 if(profile.ownLayers)return
-if(h.dodgeT<=0&&h.potionT>0)heroDrinkPose(h,1-h.potionT/.8)
-if(!(sp===0&&h.st.freeze))heroWoundPose(h,dt,rs.pose||h.hurtT>0?0:low)
+if(!(sp===0&&h.st.freeze))heroLeftArm(h,dt,rs,rs.pose||h.hurtT>0?0:low)
 const ph=Math.floor(h.rig.phase/Math.PI)
 if(ph!==h.stepPh){h.stepPh=ph
 if(Math.hypot(h.vx,h.vy)>30&&h.z<1&&!(act&&act.quiet))sfx("step",{vol:.35})}if(MOV_capeFree(h,rs,dt,h.rig)&&h.dodgeT<=0&&!(act&&act.rig&&act.rig.attack&&act.rig.attack.phase==="active"))settleCape(h.rig,dt,h.hurtT>0?1:clamp(1-Math.hypot(h.vx,h.vy)/60,0,1))}const _probe={x:0,y:0,r:0,z:0,step:2}
@@ -41524,25 +41646,43 @@ n.y=lerp(n.y,ch[0].y-fy*i*.5,k)
 n.z=lerp(n.z,ch[0].z-i*seg*rig.o.size,k)
 n.px=lerp(n.px,n.x,k)
 n.py=lerp(n.py,n.y,k)
-n.pz=lerp(n.pz,n.z,k)})}function heroDrinkPose(h,u){const J=h.rig.J,o=h.rig.o
-if(!J.shL||!J.head||h.act&&h.act.rig&&h.act.rig.attack&&h.act.rig.attack.spec.hand==="L")return
-const k=u<.25?E.ease.outQuad(u/.25):u>.8?1-E.ease.inQuad((u-.8)/.2):1
-const mouth=[J.head[0]+o.headR*.9,J.head[1]-.6,J.head[2]-o.headR*.45],tgt=E.V3.lerp(J.handL,mouth,k)
-const[el,hd]=E.ik3(J.shL,tgt,o.armUpper,o.armLower,[-.2,-1,-.4])
-J.elbowL=el
-J.handL=hd
-h.drinkK=k}const HERO_HEAVE={shL:1,shR:1,shC:1,head:1.2,elbowR:.8,handR:.6}
-function heroWoundPose(h,dt,low){const want=!h.act&&h.dodgeT<=0&&!(h.potionT>0)&&!h.dead&&low>.1?1:0
-h.woundK=approach(h.woundK||0,want,dt*(want?2.5:6))
-const k=E.ease.inOut(h.woundK)
-const J=h.rig.J,o=h.rig.o
-if(k<.01||!J.shL||!J.hipC||h.act||h.dodgeT>0||h.potionT>0)return
-const heave=Math.sin(game.time*(5+2*low))*(.25+.35*low)*k
+n.pz=lerp(n.pz,n.z,k)})}const HERO_LEFT=[]
+REG_ON.leftArm=M=>{const was=HERO_LEFT.findIndex(q=>q.id===M.id)
+if(was>=0)HERO_LEFT.splice(was,1)
+let i=HERO_LEFT.length
+while(i>0&&HERO_LEFT[i-1].rank>M.rank)i--
+HERO_LEFT.splice(i,0,M)}
+function heroLeftArm(h,dt,s,low){const{J:J,o:o}=h.rig,A=h.leftArm||(h.leftArm={w:{},k:{},skill:false}),at=s.attack
+if(!J.shL||!J.head)return
+A.skill=s.pose==="cast"||!!(at&&at.spec&&(at.spec.hand==="L"||at.spec.hand==="both"))
+let hand=null,way=null
+for(const M of HERO_LEFT){const to=A.skill?null:M.want(h,s,low),was=A.w[M.id]||0,R=M.rate,w=A.w[M.id]=A.skill&&at&&at.phase==="active"?0:approach(was,to||0,dt*(to===null?30:R.length?R[to>was?0:1]:R)),k=A.k[M.id]=(M.ease||E.ease.inOut)(w)
+if(k<.01)continue
+if(!hand){hand=J.handL
+way=E.V3.norm(E.V3.sub(J.elbowL,E.V3.lerp(J.shL,hand,.5)))}const[p,e]=M.pose(h,s,J,o,k,low)
+hand=E.V3.lerp(hand,p,k)
+way=E.V3.lerp(way,e,Math.min(1,3*k))}if(hand)[J.elbowL,J.handL]=E.ik3(J.shL,hand,o.armUpper,o.armLower,way)
+h.drinkK=A.k.flask}const HERO_POSED=new WeakMap
+function heroPosed(rig,dt,s,own=false){rig.update(dt,s)
+if(own||!(rig instanceof E.Humanoid))return
+let h=HERO_POSED.get(rig)
+if(!h)HERO_POSED.set(rig,h={rig:rig,potionT:0,dodgeT:0,act:null,dead:false})
+heroLeftArm(h,dt,s,0)}function heroLeftShare(h,id){const A=h.leftArm
+let n=0
+if(A&&!A.skill)for(const M of HERO_LEFT){n*=1-(A.k[M.id]||0)
+if(M.id===id)n=A.k[id]||0}return n}function heroLeftOf(h){if(h.leftArm&&h.leftArm.skill)return"skill"
+let who=null,n=.5
+for(const M of HERO_LEFT){const k=heroLeftShare(h,M.id)
+if(k>=n){n=k
+who=M.id}}return who}def("leftArm","flask",{rank:90,rate:16,ease:k=>k,want(h){if(h.dodgeT>0)return null
+if(!(h.potionT>0))return 0
+const u=1-h.potionT/.8
+return u<.25?E.ease.outQuad(u/.25):u>.8?1-E.ease.inQuad((u-.8)/.2):1},pose:(h,s,J,o)=>[[J.head[0]+o.headR*.9,J.head[1]-.6,J.head[2]-o.headR*.45],[-.2,-1,-.4]]})
+const HERO_HEAVE={shL:1,shR:1,shC:1,head:1.2,elbowR:.8,handR:.6}
+def("leftArm","wound",{rank:10,rate:[2.5,6],want:(h,s,low)=>h.act||h.dodgeT>0?null:!(h.potionT>0)&&!h.dead&&low>.1&&!h.rig.o.off?1:0,pose(h,s,J,o,k,low){const heave=Math.sin(game.time*(5+2*low))*(.25+.35*low)*k
 for(const n in HERO_HEAVE)if(J[n])J[n]=[J[n][0],J[n][1],J[n][2]+heave*HERO_HEAVE[n]]
-const side=[J.hipC[0]+.9,J.hipC[1]-o.hipHalf*1.3,J.hipC[2]+o.torso*.36],tgt=E.V3.lerp(J.handL,side,k)
-const[el,hd]=E.ik3(J.shL,tgt,o.armUpper,o.armLower,[-.5,-1,-.3])
-J.elbowL=el
-J.handL=hd}function drawFlask(h,g,ox,oy,view){if(characterOf(h).ownLayers)return
+return[[J.hipC[0]+.9,J.hipC[1]-o.hipHalf*1.3,J.hipC[2]+o.torso*.36],[-.5,-1,-.3]]}})
+function drawFlask(h,g,ox,oy,view){if(characterOf(h).ownLayers)return
 if(!(h.potionT>0)||!h.drinkK)return
 const[x,y,dep]=rigScreen(h.rig,h.rig.J.handL,ox,oy,view),hd=rigScreen(h.rig,h.rig.J.head,ox,oy,view)[2],z=view.zoom||1,tilt=h.drinkK
 if(dep<hd-.5&&Math.hypot(x-rigScreen(h.rig,h.rig.J.head,ox,oy,view)[0],0)<4*z)return
@@ -41579,7 +41719,10 @@ if(r.gpu){L.add(h.x,h.y,18,h.lightR||84,h.lightI===undefined?.6:h.lightI*.7,{col
 if(!flat)L.caster(h.x,h.y,3.2,24)}else L.add(h.x,h.y,10,h.lightR||92,h.lightI===undefined?.85:h.lightI,{color:"#fff0d8"})}const codexMix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]
 const codexTurn=(p,yaw,pitch,roll)=>{let[f,r,z]=p
 if(roll){const c=Math.cos(roll),s=Math.sin(roll);[r,z]=[r*c+z*s,z*c-r*s]}if(pitch){const c=Math.cos(pitch),s=Math.sin(pitch);[f,z]=[f*c+z*s,z*c-f*s]}if(yaw){const c=Math.cos(yaw),s=Math.sin(yaw);[f,r]=[f*c-r*s,f*s+r*c]}return[f,r,z]}
+const CODEX_NUM={tilt:["pitch","roll"],turn:"yaw",shut:"shut",wide:"flare",nod:"nod",look:"look",cock:"tilt",gripL:"gripL",gripR:"gripR",halo:["halo","haloSpin","haloTilt"],leaves:["leaf","leafSpin","leafZ"],palm:"palm",mask:"mask"}
+const CODEX_NAMES=new Set([...Object.keys(CODEX_NUM),"hands","L","R","quill","z","at","over","shake","shed","dark","quick"])
 class CodexRig{constructor(hero){this.hero=hero
+this.names=CODEX_NAMES
 this.o={size:1,weapon:"staff",bladeLen:13,hunch:0,lean:0}
 this.C={metal:"#eee2b9",metalDk:"#bdae88",hilt:"#d2a353",cloth:"#30263f",skin:"#fff5da"}
 this.t=0
@@ -41600,6 +41743,7 @@ this.rib=[null,null]
 this.J={}
 this.state={}
 this.trail=[]
+this.quake=null
 this.update(0,{})}kick(v){this.recoil=clamp(this.recoil+v*.15,-2,2)
 if(this.S.pitch)this.S.pitch[1]-=v*.5}worldOffset(p){const c=Math.cos(this.facing),s=Math.sin(this.facing),k=this.o.size
 return[(p[0]*c-p[1]*s)*k,(p[0]*s+p[1]*c)*k,p[2]*k]}hand(side="R"){const p=this.worldOffset(this.J["hand"+side])
@@ -41609,13 +41753,24 @@ return[this.x+p[0],this.y+p[1],this.z+p[2]]}spring(key,to,w=14,d=.8){const a=thi
 if(!a||dt>.25)return(this.S[key]=[to,0])[0]
 for(let n=Math.max(1,Math.ceil(dt*w*2.5)),step=dt/n,i=0;i<n;i++){a[1]+=(w*w*(to-a[0])-2*d*w*a[1])*step
 a[0]+=a[1]*step}return a[0]}spring3(key,to,w,d){return[this.spring(key+"f",to[0],w,d),this.spring(key+"r",to[1],w,d),this.spring(key+"z",to[2],w,d)]}_book(p){const B=this.B,a=codexTurn(p,B.yaw,B.pitch,B.roll)
-return[a[0]+(B.f||0),a[1],a[2]+B.z]}_place(p){const k=this.fold
+return this._quaked([a[0]+(B.f||0),a[1]+(B.r||0),a[2]+B.z])}_quaked(p){const q=this.quake
+return q?[p[0]+q[0],p[1]+q[1],p[2]]:p}_lay(P,m){const w=m.w,to=m.P,add=to.add||{}
+for(const k in CODEX_NUM){const at=CODEX_NUM[k],v=to[k],a=add[k]
+if(v===undefined&&a===undefined)continue
+if(Array.isArray(at))at.forEach((n,i)=>{if(v)P[n]=lerp(P[n],v[i],w)
+if(a)P[n]+=a[i]*w})
+else if(Array.isArray(P[at])){if(v)P[at]=codexMix(P[at],v,w)
+if(a)P[at]=E.V3.add(P[at],E.V3.mul(a,w))}else{if(v!==undefined)P[at]=lerp(P[at],v,w)
+if(a!==undefined)P[at]+=a*w}}}_place(p,low=0){const k=this.fold
 let[f,r,z]=p
 if(k>0){f*=1-k*.35
 r*=1-k*.65
-z=lerp(z,12+(z-18)*.24,k)}return[f,r,Math.max(.6,z)]}update(dt,s={}){const t=this.t+=dt,was=this.facing
+z=lerp(z,12+(z-18)*.24,k)}return[f,r,Math.max(.6-low,z)]}update(dt,s={}){if(rowStill(this,s,dt,this.rib))return
+const t=this.t+=dt,was=this.facing,told=s
 this.phase=t
 this.state=s
+const own=rowStep(this,"codex",s,dt,!!(s.attack||s.codexPose||s.codexStroke),this.hero.potionT>0?"L":"")
+s=own.s
 this.dt=dt/Math.sqrt(s.mass||1)
 this.x=s.x||0
 this.y=s.y||0
@@ -41638,10 +41793,8 @@ if(stroke<0&&this.stroke>=0)this.side=-this.side
 this.stroke=stroke
 const wind=stroke<0?Math.min(1,-stroke*2):0,out=stroke>0?Math.min(1,stroke):0,held=!!s.codexPose&&!st&&!stroke
 this.recoil*=Math.exp(-dt*10)
-const lv=this.lv||(this.lv={stretch:0,tap:0,sit:0,doze:0,teeter:0,balance:0,pant:0,swim:0,hang:0,swing:0,reach:0}),busy=!!(st||s.codexPose||s.codexStroke||s.dash||s.hurt||s.down||s.pose==="cast")
-for(const[k,on,rate]of[["stretch",clamp(+s.stretch||0,0,1),6],["tap",s.tap?1:0,6],["sit",s.sit?1:0,2.2],["doze",s.sit&&s.doze?1:0,1.2],["teeter",s.teeter?1:0,7],["balance",s.balance?1:0,6],["pant",s.pant?1:0,4],["swim",s.swim?1:0,5],["hang",s.hang?1:0,12],["swing",s.swing!==undefined&&s.swing!==null?1:0,14],["reach",s.reach?1:0,12]])lv[k]=approach(lv[k],on,dt*(busy&&on<lv[k]?30:rate))
-if(s.teeter)this.lvDrop=approach(this.lvDrop||1,s.teeter<0?-1:1,dt*6)
-this.lvWheel=(this.lvWheel||0)+dt*9*(this.lvDrop||1)
+const lv=this.lv||(this.lv={sit:0,doze:0,swim:0,hang:0,swing:0,reach:0}),busy=!!(st||s.codexPose||s.codexStroke||s.dash||s.hurt||s.down||s.pose==="cast")
+for(const[k,on,rate]of[["sit",s.sit?1:0,2.2],["doze",s.sit&&s.doze?1:0,1.2],["swim",s.swim?1:0,5],["hang",s.hang?1:0,12],["swing",s.swing!==undefined&&s.swing!==null?1:0,14],["reach",s.reach?1:0,12]])lv[k]=approach(lv[k],on,dt*(busy&&on<lv[k]?30:rate))
 this.swimPh=(this.swimPh||0)+dt*(2.4+6*clamp(+s.stroke||0,0,1))
 const hover0=(4+Math.sin(t*2.8)*.7+this.run*1.2+this.recoil)*(1-this.fall)
 this.hover=hover0*(1-.85*lv.sit)
@@ -41747,7 +41900,7 @@ P.gripL=0
 P.tilt=-.22
 P.look=-.3
 P.roll=-.06
-P.quick=26}else if(cast==="block"||s.stance==="guard"){P.L=[7,-3.6,19]
+P.quick=26}else if(cast==="block"||cast==="guard"||s.stance==="guard"){P.L=[7,-3.6,19]
 P.R=[7,3.6,19]
 P.q=[.2,.1,1]
 P.palm=[.5,.6,.6]
@@ -41761,46 +41914,21 @@ P.mask=[1,0,-.5]
 P.R=[3,9.5,15.5]
 P.q=[.15,.1,1]
 P.L=[5.5,-6.5,16+Math.sin(t*1.3)*.4]
-P.pitch=-.06}const base={L:P.L,R:P.R,q:P.q,lift:P.lift,quick:P.quick}
-if(lv.stretch>0){const w=lv.stretch
-P.L=codexMix(P.L,[0,-10.5,28.5],w)
-P.R=codexMix(P.R,[0,10.5,28.5],w)
-P.q=codexMix(P.q,[.1,.3,1],w)
-P.palm=codexMix(P.palm,[.1,-.3,1],w)
-P.gripL*=1-w
-P.flare+=.7*w
-P.shut-=.25*w
-P.lift+=1.2*w
-P.nod-=.3*w
-P.leafSpin+=1.5*w}if(lv.tap>0){const w=lv.tap
-P.R=codexMix(P.R,[3.2,6.6,15.4+1.4*Math.max(0,Math.sin(t*8.5))],w)
-P.q=codexMix(P.q,[.6,.1,-.8],w)
-P.quick=Math.max(P.quick,26)}if(lv.teeter>0){const w=lv.teeter,d=this.lvDrop||1,a=this.lvWheel
-P.pitch+=d*(.3+.08*Math.sin(t*10))*w
-P.roll+=.1*Math.sin(t*7)*w
-P.L=codexMix(P.L,[4+5*Math.cos(a),-12.5,21+5*Math.sin(a)],w)
-P.R=codexMix(P.R,[4+5*Math.cos(a+2.5),12.5,21+5*Math.sin(a+2.5)],w)
-P.palm=codexMix(P.palm,[.2,-.6,.7],w)
-P.gripL*=1-w
-P.flare+=.25*w
-P.quick=Math.max(P.quick,24)}if(lv.balance>0){const w=lv.balance,k=Math.sin(t*1.3)*.2+Math.sin(t*2.9)*.06
-P.L=codexMix(P.L,[2,-16.5,21+k*10],w)
-P.R=codexMix(P.R,[2,16.5,21-k*10],w)
-P.palm=codexMix(P.palm,[.2,-.6,.7],w)
-P.gripL*=1-w
-P.roll+=k*.5*w}if(lv.pant>0){const w=lv.pant,b=Math.sin(t*5)
-P.L=codexMix(P.L,[5.5,-7.5,12+.6*b],w)
-P.R=codexMix(P.R,[5.5,7.5,12+.6*Math.sin(t*5+.4)],w)
-P.lift+=(-3+.7*b)*w
-P.pitch+=.28*w
-P.nod+=.35*w
-P.shut+=(.12+.1*Math.sin(t*16))*w
-P.leafSpin+=2*w}const mv={L:E.V3.sub(P.L,base.L),R:E.V3.sub(P.R,base.R),q:E.V3.sub(P.q,base.q),lift:P.lift-base.lift}
+P.pitch=-.06}const base={L:P.L,R:P.R,q:P.q,lift:P.lift}
+for(const m of own.under){const o=m.P,A=o.add||{},L=o.L||o.hands,R=o.R||o.hands,AL=A.L||A.hands,AR=A.R||A.hands
+this._lay(P,m)
+if(A.z)P.lift+=A.z*m.w
+const ride=o.z===undefined?4:this.hover+P.lift*.7
+if(L)P.L=codexMix(P.L,[L[0],-L[1],L[2]-ride],m.l)
+if(R)P.R=codexMix(P.R,[R[0],R[1],R[2]-ride],m.r)
+if(AL)P.L=E.V3.add(P.L,[AL[0]*m.l,-AL[1]*m.l,AL[2]*m.l])
+if(AR)P.R=E.V3.add(P.R,E.V3.mul(AR,m.r))
+if(o.quill)P.q=codexMix(P.q,o.quill,m.r)
+if(A.quill)P.q=E.V3.add(P.q,E.V3.mul(A.quill,m.r))}const mv={L:E.V3.sub(P.L,base.L),R:E.V3.sub(P.R,base.R),q:E.V3.sub(P.q,base.q),lift:P.lift-base.lift}
 P.L=base.L.slice()
 P.R=base.R.slice()
 P.q=base.q
 P.lift=base.lift
-P.quick=base.quick
 const g=this.glide
 P.pitch+=clamp(g*.2+this.push*.035,-.35,.42)
 P.roll+=this.bank*.2
@@ -41921,17 +42049,37 @@ P.tilt=lerp(P.tilt,.5*this.reel,fallen)
 P.halo=lerp(P.halo,.5,fallen)
 P.haloTilt=lerp(P.haloTilt,-1.5,fallen)
 P.haloSpin*=1-fallen
-P.leafSpin*=1-fallen}const down=fallen>.02,snap=out>0?.6:.85
-const B=this.B={pitch:this.spring("pitch",P.pitch,11,.55),roll:this.spring("roll",P.roll,11,.6),yaw:this.spring("yaw",P.yaw,13,.6),shut:this.spring("shut",P.shut,24,.5),f:this.spring("bf",(18*Math.sin(ropeA)*lv.swing+.6*lv.hang)*(1-fallen),20,.8),z:0}
+P.leafSpin*=1-fallen}const ground=4.2
+let rest=16+this.hover+(P.lift+mv.lift)
+for(const m of own.under)if(m.P.z!==undefined)rest=lerp(rest,m.P.z,m.w)
+let high=lerp(lerp(lerp(lerp(lerp(rest,8.6,lv.sit),9.6+.6*Math.sin(t*2.2),lv.swim),14+.4*Math.sin(t*2.1),lv.hang),this.gripZ-18*Math.cos(ropeA),lv.swing),ground,fallen),ahead=(18*Math.sin(ropeA)*lv.swing+.6*lv.hang)*(1-fallen),aside=0,heels=0,shake=0,shakeL=0,shakeR=0,quick=1
+this.shed=fallen>.6?1:0
+this.dark=0
+for(const m of own.under.concat(own.over)){const over=m.M.rank>0,o=m.P,w=over?m.w:m.w*(1-fallen),A=o.add||{},k=(v,n)=>(o[n]===undefined?v:lerp(v,o[n],w))+(A[n]||0)*w
+if(over){this._lay(P,m)
+high=k(high,"z")}if(o.at){ahead=lerp(ahead,o.at[0],w)
+aside=lerp(aside,o.at[1],w)}if(A.at){ahead+=A.at[0]*w
+aside+=A.at[1]*w}this.shed=k(this.shed,"shed")
+this.dark=k(this.dark,"dark")
+heels+=E.angDiff(0,(o.over||0)+(A.over||0))*w
+shake=k(shake,"shake")
+shakeL=lerp(shakeL,shake,m.l)
+shakeR=lerp(shakeR,shake,m.r)
+quick=Math.max(quick,1+((o.quick||1)-1+(A.quick||0))*w)}const down=fallen>.02,snap=out>0?.6:.85
+const B=this.B={pitch:this.spring("pitch",P.pitch,11*quick,.55),roll:this.spring("roll",P.roll,11*quick,.6),yaw:this.spring("yaw",P.yaw,13*quick,.6),shut:this.spring("shut",P.shut,24,.5),f:this.spring("bf",ahead,20,.8),r:this.spring("br",aside,20,.8),z:0}
 this.flare=Math.max(-.2,this.spring("flare",P.flare,16,.6))
-const ground=4.2
-B.z=this.spring("z",lerp(lerp(lerp(lerp(lerp(16+this.hover+(P.lift+mv.lift),8.6,lv.sit),9.6+.6*Math.sin(t*2.2),lv.swim),14+.4*Math.sin(t*2.1),lv.hang),this.gripZ-18*Math.cos(ropeA),lv.swing),ground,fallen),14,down?.4:.75)
+B.z=this.spring("z",high,14*quick,down?.4:.75)
 if(B.z<ground){this.S.z[0]=B.z=ground
 this.S.z[1]=Math.abs(this.S.z[1])*.45}let handL=E.V3.add(this.spring3("L",codexTurn(P.L,-trail,0,0),down?10:P.quick,snap),codexTurn(mv.L,-trail,0,0)),handR=E.V3.add(this.spring3("R",codexTurn(P.R,-trail,0,0),down?10:P.quick,snap),codexTurn(mv.R,-trail,0,0))
 if(keg.w>0){handL=codexMix(handL,codexTurn(keg.L,-trail,0,0),keg.w)
 handR=codexMix(handR,codexTurn(keg.R,-trail,0,0),keg.w)}if(keg.tw>0){handL=codexMix(handL,codexTurn(keg.tL,-trail,0,0),keg.tw)
 handR=codexMix(handR,codexTurn(keg.tR,-trail,0,0),keg.tw)}if(grab.w>0){handL=codexMix(handL,codexTurn(grab.L,-trail,0,0),grab.w)
-handR=codexMix(handR,codexTurn(grab.R,-trail,0,0),grab.w)}this.palm=E.V3.norm(this.spring3("palm",P.palm,14,.8))
+handR=codexMix(handR,codexTurn(grab.R,-trail,0,0),grab.w)}let lowL=0,lowR=0
+for(const m of own.over){const o=m.P,A=o.add||{},ride=o.z===undefined?this.hover-4:0,to=(h,sd)=>codexTurn([h[0],sd*h[1],h[2]+ride],-trail,0,0),more=(h,sd,w)=>[h[0]*w,sd*h[1]*w,h[2]*w]
+if(o.L||o.hands){handL=codexMix(handL,to(o.L||o.hands,-1),m.l)
+lowL=lerp(lowL,Math.max(0,this.z),m.l)}if(o.R||o.hands){handR=codexMix(handR,to(o.R||o.hands,1),m.r)
+lowR=lerp(lowR,Math.max(0,this.z),m.r)}if(A.L||A.hands)handL=E.V3.add(handL,more(A.L||A.hands,-1,m.l))
+if(A.R||A.hands)handR=E.V3.add(handR,more(A.R||A.hands,1,m.r))}this.palm=E.V3.norm(this.spring3("palm",P.palm,14,.8))
 this.gripL=this.spring("gripL",P.gripL,18,.8)
 this.gripR=this.spring("gripR",P.gripR,18,.8)
 const seat=this._book([1+P.mask[0],P.mask[1],13+P.mask[2]]),mask=this.spring3("mask",codexMix(seat,[-13,3.5*this.reel,2.7],fallen),down?9:20,down?.5:.7)
@@ -41945,14 +42093,29 @@ this.leafR=this.spring("leaf",12+this.flare*6+P.leaf,9,.55)
 this.leafA+=this.spring("leafSpin",P.leafSpin,7,1)*dt
 this.leafZ=this.spring("leafZ",P.leafZ,8,.7)
 this.leafBack=this.spring("leafBack",g*3+7*lv.swim,5,.8)
-this.leafDown=this.spring("leafDown",fallen>.6?1:0,3.2,1)
-this.J={hipC:this._place(this._book([0,0,-7])),shC:this._place(this._book([0,0,4])),head:this._place(mask),handL:this._place(handL),handR:this._place(handR),bladeDir:E.V3.norm(E.V3.add(this.spring3("q",P.q,down?10:P.quick,.7),mv.q))}
-const quiet=(!cast||cast==="hips")&&!s.hurt&&!down&&fold<.1
+this.leafDown=this.spring("leafDown",this.shed,3.2,1)
+let quill=E.V3.norm(E.V3.add(this.spring3("q",P.q,down?10:P.quick,.7),mv.q))
+for(const m of own.over){const to=m.P.quill,A=m.P.add&&m.P.add.quill
+if(to)quill=E.V3.norm(codexMix(quill,E.V3.norm(to),m.r))
+if(A)quill=E.V3.norm(E.V3.add(quill,E.V3.mul(A,m.r)))}this.over=heels
+if(heels||shake>0){const c=[B.f,B.r,B.z],turn=p=>E.V3.add(c,codexTurn(E.V3.sub(p,c),0,heels,0)),sh=a=>shake*Math.sin(t*74+a)
+handL=turn(handL)
+handR=turn(handR)
+this.maskAt=codexMix(turn(mask),mask,fallen)
+B.pitch+=heels
+this.M.nod+=heels
+this.palm=codexTurn(this.palm,0,heels,0)
+quill=codexTurn(quill,0,heels,0)
+handL[1]+=shakeL*Math.sin(t*74+1)
+handR[1]+=shakeR*Math.sin(t*74+2)
+this.maskAt[1]+=sh(.6)
+B.r+=sh(0)}this.J={hipC:this._place(this._book([0,0,-7])),shC:this._place(this._book([0,0,4])),head:this._place(this.maskAt),handL:this._place(handL,lowL),handR:this._place(handR,lowR),bladeDir:quill}
+const quiet=(!cast||cast==="hips")&&!s.hurt&&!down&&fold<.1&&!own.over.length
 this.pageT+=dt
 if(quiet&&this.flip<0&&this.pageT>(cast==="hips"?2.6:6.4)){this.flip=0
 this.pageT=0}if(this.flip>=0){this.flip+=dt/.75
 if(this.flip>=1||!quiet)this.flip=-1}this._bookmarks(dt,speed)
-this.events=E.eventsOf(this,dt,s)}_bookmarks(dt,speed){const link=2.7,cf=Math.cos(this.facing),sf=Math.sin(this.facing)
+this.events=E.eventsOf(this,dt,told)}_bookmarks(dt,speed){const link=2.7,cf=Math.cos(this.facing),sf=Math.sin(this.facing)
 for(const i of[0,1]){const side=i?1:-1,w=this.worldOffset(this._place(this._book([-2.6,side*2,-5.2]))),root=[this.x+w[0],this.y+w[1],this.z+w[2]]
 let c=this.rib[i]
 if(!c||Math.hypot(root[0]-c[0][0],root[1]-c[0][1],root[2]-c[0][2])>40)c=this.rib[i]=[0,1,2,3,4].map(n=>[root[0],root[1],root[2]-n*link])
@@ -41968,7 +42131,7 @@ p[2]=Math.max(this.z+.6,a[2]+dz*k)}}}draw(g,ox,oy,sourceView){const view=E.charV
 this.lastView=view
 const q=[],h=this.hero,t=this.t,fold=this.fold,fall=this.fall,B=this.B,M=this.M,V=E.V3
 const C={ink:"#181629",shade:"#353048",paper:"#eee2b9",page:"#bdae88",text:"#706453",light:"#fff5da",gold:"#d2a353",darkGold:"#765235",mint:"#83f4df",purple:"#bc9bea"}
-const pages=h.manuscript||0,glow=pages>=3?"#ffe08b":C.mint,live=fall>.7?C.darkGold:glow
+const pages=h.manuscript||0,glow=pages>=3?"#ffe08b":C.mint,live=fall>.7||this.dark>.6?C.darkGold:glow
 const weapon=h.gear&&h.gear.weapon,accent=weapon&&weapon.el&&weapon.el!=="phys"?EL(weapon.el).light:glow
 const armor=h.gear&&h.gear.chest,edging=armor&&armor.rarity>=2?"#f2cd79":C.gold
 const project=p=>{const w=this.worldOffset(p),a=view.p(...w)
@@ -41992,7 +42155,7 @@ const mark=(ps,u0,v0,u1,v1,color)=>px.line(g,...spot(ps,u0,v0),...spot(ps,u1,v1)
 const book=(f,r,z)=>this._place(this._book([f,r,z]))
 const cf=Math.cos(this.facing),sf=Math.sin(this.facing),size=this.o.size
 this.rib.forEach((chain,i)=>{const pts=chain.map(p=>{const dx=p[0]-this.x,dy=p[1]-this.y
-return this._place([(dx*cf+dy*sf)/size,(-dx*sf+dy*cf)/size,(p[2]-this.z)/size])})
+return this._place(this._quaked([(dx*cf+dy*sf)/size,(-dx*sf+dy*cf)/size,(p[2]-this.z)/size]))})
 const silk=i?C.mint:C.purple,hem=E.shade(silk,-.4)
 let wide=null
 for(let n=0;n<pts.length-1;n++){const a=pts[n],b=pts[n+1],d=V.norm(V.sub(b,a)),up=d[2]*d[2],across=V.norm([d[1]*(1-up),d[2]*up-d[0]*(1-up),-d[1]*up])
@@ -42030,7 +42193,7 @@ mark(ps,1,.02,1,.98,edging)}:null)}}if(this.flip>=0&&B.shut<.35&&fold<.3){const 
 face([at(.7,7),at(far,5.7),at(far,-4.5),at(.7,-5.5)],C.light,C.page)}const heart=1-.55*clamp(B.shut,0,1)
 gem([3.3,0,2],2.3*heart,live,3.4*heart,inBook)
 for(const side of[-1,1])line(book(3.3,side*2.3*heart,2),book(1.4,side*3.3*heart,2),edging)
-const head=this.maskAt,turned=(p,k)=>codexTurn(p,M.look*k,M.nod*k,M.tilt*k),masked=(f,r,z)=>this._place(V.add(head,turned([f,r,z],1))),rim=(a,R)=>this._place(V.add(head,V.add(turned([-3,0,0],1),codexTurn([0,Math.cos(a)*R,Math.sin(a)*R],M.look*.6,this.haloTilt+M.nod*.3,M.tilt*.6))))
+const head=this._quaked(this.maskAt),turned=(p,k)=>codexTurn(p,M.look*k,M.nod*k,M.tilt*k),masked=(f,r,z)=>this._place(V.add(head,turned([f,r,z],1))),rim=(a,R)=>this._place(V.add(head,V.add(turned([-3,0,0],1),codexTurn([0,Math.cos(a)*R,Math.sin(a)*R],M.look*.6,this.haloTilt+(M.nod-this.over)*.3+this.over,M.tilt*.6))))
 for(let i=0;i<12;i++){const a=i/12*TAU+this.haloA,R=this.haloR
 line(rim(a,R),rim(a+.32,R),i%3?C.gold:live)
 if(i%3===0)line(rim(a+.16,R),rim(a+.16,R+1.7),C.gold)}const bead=rim(-this.haloA*2.3+1,this.haloR)
@@ -42043,7 +42206,7 @@ const gaze=this.facing+M.look
 if(fall>.5||Math.cos(gaze)*view.fx+Math.sin(gaze)*view.fy>0){const wide=Math.max(1,Math.round(view.scale*.4))
 for(const side of[-1,1]){const a=masked(3.8,side*3,.8),b=masked(5.2,side*.7,0)
 line(a,b,C.ink,wide+2,2)
-if(fall<.7&&!(this.lv&&this.lv.doze>.6))line(a,b,glow,wide,2.1)}line(masked(5.1,0,-1.3),masked(5.1,0,-3.3),C.darkGold,1,2)
+if(fall<.7&&!(this.lv&&this.lv.doze>.6)&&!(this.dark>.6))line(a,b,glow,wide,2.1)}line(masked(5.1,0,-1.3),masked(5.1,0,-3.3),C.darkGold,1,2)
 line(masked(4.4,-.4,4.4),masked(3,-3.1,2.6),C.gold,1,2)
 line(masked(4.3,2,-.9),masked(4.1,2.5,-2.5),C.purple,1,2)}gem([3.6,0,6.3],.9,edging,1.5,p=>masked(...p))
 for(const side of[-1,1])line(masked(-.6,side*.9,.5),masked(-2.8-this.run*2,side*(1.7+Math.sin(t*3.3+side)*.4)-this.turn*.25,-3.6),side<0?C.purple:C.mint)
@@ -42059,7 +42222,7 @@ line(on(10.8),b,C.darkGold,2,.08)
 face([on(-1.2),vane(-3,3.6),vane(-7.6,2.8),back],C.light,C.darkGold)
 face([on(-1.6),vane(-3.2,-1.6),vane(-7,-1.3),back],C.page,C.darkGold)
 line(on(-4.4),vane(-5.2,3),C.darkGold,1,.12)
-gem(b,.9,accent,1.6)}for(let i=0;i<3;i++){const a=this.leafA+i*TAU/3,R=this.leafR,down=this.leafDown,sway=Math.sin(t*5+i*2)*down*(1-down)*5,at=this._place([Math.cos(a)*R-this.leafBack+sway,Math.sin(a)*R*(1-Math.abs(this.leafBack)*.04),lerp(B.z+1+this.leafZ+Math.sin(a*1.5+i)*3,.9+i*.15,down)]),roll=Math.sin(t*2.3+i*2.1)*.7*(1-down)+Math.PI/2*down,wide=[Math.cos(a)*1.8,Math.sin(a)*1.8,0],tall=[-Math.sin(a)*Math.sin(roll)*2.4,Math.cos(a)*Math.sin(roll)*2.4,Math.cos(roll)*2.4],inked=i<pages,corner=(u,v)=>this._place(V.add(at,V.add(V.mul(wide,u),V.mul(tall,v))))
+gem(b,.9,accent,1.6)}for(let i=0;i<3;i++){const a=this.leafA+i*TAU/3,R=this.leafR,down=this.leafDown,sway=Math.sin(t*5+i*2)*down*(1-down)*5,at=this._place(this._quaked([Math.cos(a)*R-this.leafBack+sway,Math.sin(a)*R*(1-Math.abs(this.leafBack)*.04),lerp(B.z+1+this.leafZ+Math.sin(a*1.5+i)*3,.9+i*.15,down)])),roll=Math.sin(t*2.3+i*2.1)*.7*(1-down)+Math.PI/2*down,wide=[Math.cos(a)*1.8,Math.sin(a)*1.8,0],tall=[-Math.sin(a)*Math.sin(roll)*2.4,Math.cos(a)*Math.sin(roll)*2.4,Math.cos(roll)*2.4],inked=i<pages,corner=(u,v)=>this._place(V.add(at,V.add(V.mul(wide,u),V.mul(tall,v))))
 face([corner(-1,1),corner(1,1),corner(1,-1),corner(-1,-1)],inked?"#ffe5a0":C.paper,C.darkGold,ps=>{const ink=inked?"#a06535":C.shade
 mark(ps,.22,.3,.8,.3,ink)
 mark(ps,.22,.58,.62,.58,ink)})}if(h.potionT>0){const p=V.add(this.J.handL,V.mul(this.palm,2.2))
@@ -42102,7 +42265,9 @@ const DAN_SACS=6
 const DAN_BONES=[["hipL","kneeL"],["kneeL","hockL"],["hockL","footL"],["hipR","kneeR"],["kneeR","hockR"],["hockR","footR"],["shL","elbowL"],["elbowL","handL"],["shR","elbowR"],["elbowR","handR"],["handL","tipL"],["handR","tipR"],["hipC","shC"]]
 const DAN_CUT=[[[-2.5,6,6.5],62,122],[[6.8,5.2,.5],2,28],[[7,-3.2,-4.6],-28,-62]]
 const DAN_SCISSOR=[[[-1.5,5,9],78,70],[[6,4.5,5],24,12],[[8,-1.8,-4.5],-42,-38]]
+const DAN_NAMES=new Set(["hands","L","R","arms","armL","armR","feet","footL","footR","knees","heel","z","at","tilt","turn","roll","over","nod","look","jaw","tail","heave","shake","dark","idle"])
 class DanRig{constructor(hero){this.hero=hero
+this.names=DAN_NAMES
 this.o={size:1,weapon:"scythe",bladeLen:15,hunch:0,lean:0}
 this.C={metal:DAN_COL.bone,metalDk:"#8f8472",hilt:DAN_COL.vein,chitin:DAN_COL.chitin}
 this.t=Math.random()*10
@@ -42110,14 +42275,13 @@ this.phase=0
 this.facing=0
 this.spin=0
 this.x=this.y=this.z=0
-this.W={run:0,low:0,fall:0,die:0,rear:0,cheer:0,hatch:0,guard:0,wave:0,hurt:0,air:0,impale:0,whirl:0,drink:0,wound:0,ready:0,both:0,cutR:0,cutL:0,stab:0,stretch:0,tap:0,sit:0,doze:0,teeter:0,balance:0,pant:0,hold:0,toss:0,swim:0,hang:0,swing:0,reach:0}
+this.W={run:0,low:0,fall:0,die:0,rear:0,cheer:0,hatch:0,guard:0,wave:0,hurt:0,air:0,impale:0,whirl:0,drink:0,wound:0,ready:0,both:0,cutR:0,cutL:0,stab:0,sit:0,doze:0,hold:0,toss:0,swim:0,hang:0,swing:0,reach:0}
 this.gripZ=36
 this.lipZ=34
 this.ropeA=0
-this.drop=1
-this.wheel=0
 this.lookY=this.lookVY=this.lookP=this.lookVP=0
 this.headYaw=0
+this.jaw=this.heave=this.dark=0
 this.swimPh=0
 this.swimBk=0
 this.hold=[8,0,5,12]
@@ -42139,14 +42303,16 @@ this.state={}
 this.trail=[]
 this.update(0,{})}kick(v){this.recoil=clamp(this.recoil+v*.2,-2.5,2.5)}worldOffset(p){const a=this.facing+this.spin,c=Math.cos(a),s=Math.sin(a),k=this.o.size
 return[(p[0]*c-p[1]*s)*k,(p[0]*s+p[1]*c)*k,p[2]*k]}_at(p){const w=this.worldOffset(p)
-return[this.x+w[0],this.y+w[1],this.z+w[2]]}hand(side="R"){return this._at(this.J["hand"+side]||this.J.handR)}head(){return this._at(this.J.head)}tip(side="R"){return this._at(side==="L"?this.J.tipL:this.J.tipR)}update(dt,s={}){this.t+=dt
+return[this.x+w[0],this.y+w[1],this.z+w[2]]}hand(side="R"){return this._at(this.J["hand"+side]||this.J.handR)}head(){return this._at(this.J.head)}tip(side="R"){return this._at(side==="L"?this.J.tipL:this.J.tipR)}update(dt,s={}){if(rowStill(this,s,dt))return
+this.t+=dt
 this.state=s
 this.x=s.x||0
 this.y=s.y||0
 this.z=s.z||0
 this.facing=s.facing||0
-const h=this.hero,W=this.W,st=s.attack,spec=st&&st.spec,hw=s.dan||null
-const sp=Math.max(Math.hypot(s.vx||0,s.vy||0),(s.run||0)*84),slow=dt/Math.sqrt(s.mass||1),go=(w,to,rate)=>{W[w]=approach(W[w],to,slow*rate)}
+const h=this.hero,W=this.W,told=s,st=s.attack,spec=st&&st.spec,hw=s.dan||null,slow=dt/Math.sqrt(s.mass||1)
+s=rowStep(this,"dan",s,dt,!!(st||hw),h&&h.potionT>0?"both":"",slow).s
+const sp=Math.max(Math.hypot(s.vx||0,s.vy||0),(s.run||0)*84),go=(w,to,rate)=>{W[w]=approach(W[w],to,slow*rate)}
 if(hw!==this.own){this.own=hw
 this.ownT=0}else this.ownT+=dt
 const curl=hw==="burst"&&this.ownT<.2,blast=hw==="burst"&&!curl
@@ -42168,25 +42334,18 @@ ease("whirl",spec&&spec.spin&&st.phase!=="recover"?1:0,14,6)
 ease("drink",h&&h.potionT>0?1:0,8,5)
 ease("wound",h&&h.maxHp&&!h.dead?clamp(1-h.hp/h.maxHp/.35,0,1):0,2,4)
 const busy=!!(st||hw||s.dash||s.hurt||s.down||s.pose==="cast"),mv=(k,to,up,down)=>ease(k,to,up,busy?30:down)
-mv("stretch",clamp(+s.stretch||0,0,1),6,6)
-mv("tap",s.tap?1:0,6,6)
 mv("sit",s.sit?1:0,2.2,3)
 mv("doze",s.sit&&s.doze?1:0,1.2,3)
-mv("teeter",s.teeter?1:0,7,6)
-mv("balance",s.balance?1:0,6,6)
-mv("pant",s.pant?1:0,4,4)
 mv("swim",s.swim?1:0,6,6)
 mv("hang",s.hang?1:0,12,8)
 mv("swing",s.swing!==undefined&&s.swing!==null?1:0,14,8)
 mv("reach",s.reach?1:0,12,10)
 if(s.hang)this.lipZ=+s.hangZ||0
 if(s.swing!==undefined&&s.swing!==null)this.ropeA=+s.swing
-if(s.teeter)this.drop=approach(this.drop,s.teeter<0?-1:1,dt*6)
 mv("hold",s.hold&&s.hold.length?1:0,14,9)
 mv("toss",s.toss>0?1:0,W.hold>.95?60:20,7)
 if(s.hold&&s.hold.length)this.hold=s.hold
 if(s.toss>0)this.tossP=+s.toss
-this.wheel+=dt*8*this.drop
 this.swimPh+=dt*(3+7*clamp(+s.stroke||0,0,1))
 {const R=s.swim&&s.room,nA=R&&R[0]!==undefined?15-R[0]:-99,nB=R&&R[1]!==undefined?12-R[1]:-99
 this.swimBk=approach(this.swimBk,nA>0?-nA:nB>0?Math.min(nB,-nA):0,dt*60)}{const k=13,e=Math.exp(-k*dt),turn=(x,v,to)=>{const d=x-to,c=v+k*d
@@ -42212,26 +42371,56 @@ this.recoil*=Math.exp(-dt*9)
 this.ripe=approach(this.ripe,h?h.brood||0:0,dt*4)
 this.phase+=dt*(1.2+sp/6.5)*(W.run>.05?1:.35)
 this._pose()
-this.events=E.eventsOf(this,dt,s)}_pose(){const W=this.W,t=this.t,V=E.V3,run=W.run,low=W.low,fall=W.fall,live=1-fall,rear=W.rear*live,roar=W.cheer*live,ph=this.phase
+this.events=E.eventsOf(this,dt,told)}_pose(){const W=this.W,t=this.t,V=E.V3,run=W.run,low=W.low,fall=W.fall,live=1-fall,rear=W.rear*live,roar=W.cheer*live,ph=this.phase
 const sR=clamp(this.swR,-1.15,1.15),sL=clamp(this.swL,-1.15,1.15),whirl=W.whirl,air=W.air,hatch=W.hatch,stand=(1-run)*live
 const breath=Math.sin(t*2.1)*(.35+W.wound*.5)*(1-run),bob=Math.abs(Math.cos(ph))*.9*run
 const drive=(sR+sL)*(1-whirl)*live
 const shake=Math.sin(t*41)*roar+Math.sin(t*53)*hatch*.7,flex=Math.sin(t*10)*roar
 const down=clamp(.5-this.rise/90,0,1)
-const st=W.stretch*live,sit=W.sit*live,dz=W.doze*sit,te=W.teeter*live,ba=W.balance*live,pa=W.pant*live,tap=W.tap*live,drop=this.drop,heave=Math.sin(t*6)*pa
+const sit=W.sit*live,dz=W.doze*sit
+const{under:U,over:O}=this.rows,more=(k,i)=>{let n=0
+for(const m of U){const a=m.P.add&&m.P.add[k]
+if(a)n+=(i===undefined?a:a[i])*m.w}return n*live}
+const said=(v,k,i,by=1)=>{for(const m of U){const a=m.P[k]
+if(a!==undefined)v=lerp(v,by*(i===undefined?a:a[i]),m.w*live)}return v},sways=P=>P.idle||P.add&&P.add.idle
+let posed=0
+for(const m of U)if(!sways(m.P))posed+=m.w*live
+for(const m of O)if(!sways(m.P))posed+=m.w
+const hv=said(0,"heave")+more("heave"),heave=Math.sin(t*6)*hv
 const kh=this.hold,kup=kh[1]/((this.hero&&this.hero.head||34)+4),ov=clamp((kup-.55)/.2,0,1),hold=W.hold*live,bend=hold*(1-ov)*clamp(1-(kh[1]+kh[3]*.5)/20,0,1)
 const tp=this.tossP,te2=1-(1-tp)*(1-tp),toss=W.toss*live,swim=W.swim*live,kick=this.swimPh,tw2=Math.sin(Math.min(1,te2*1.15)*Math.PI*.5)*toss
 const hang=W.hang*live,swing=W.swing*live,lipSh=Math.max(13,Math.min(this.lipZ-1.5,24.5)),ra=this.ropeA,rs=Math.sin(ra),rc=Math.cos(ra),dangle=Math.max(hang,swing)
-const calm=stand*(1-clamp(rear+Math.abs(drive)+low+W.guard+W.hurt+W.drink+air+hatch+whirl+st+sit+te+ba+pa+hold+swim+dangle,0,1))
-const tw=((sR-sL)*.5*(1-whirl)+Math.sin(ph)*.2*run+Math.sin(t*.6)*.06*calm+W.hurt*.32*this.flinch)*live
-const hipZ0=(13-5*low+1.5*rear+bob+breath*.4-W.hurt*.8-W.wound*1.2+this.recoil*.4-.7*Math.max(0,drive)+.5*Math.max(0,-drive)-.8*whirl-1.6*hatch+st+1.2*te-1.4*pa+.5*heave-5.5*bend+.6*hold*ov-1.2*tw2)*live+4.2*fall
-const hipZ=lerp(lerp(lerp(lerp(hipZ0,5.2+breath*.3-.5*dz,sit),1.4+.5*Math.sin(t*2.6),swim),lipSh-9.2,hang),this.gripZ-19*rc,swing)
-const J={}
-J.hipC=[lerp(lerp(-1-low+.8*drive+1.4*W.impale*live-1.5*sit-1.5*drop*te+(this.swimBk-1)*swim,-1.6+.4*Math.sin(t*2.1),hang),19*rs,swing),(Math.sin(ph)*.45*run+Math.sin(t*.6+1)*.35*calm+shake*.3*hatch+Math.sin(t*6)*.8*te)*live,hipZ]
-const tilt=((lerp(lerp(29+9*run+40*low-27*rear-9*roar-10*W.hurt+9*W.wound+8*W.drink+7*drive+30*W.impale+air*(16-24*down)+10*hatch+shake*1.1-30*st-22*te+6*Math.sin(t*7)*te+15*pa+42*bend-14*hold*ov*(1-tw2)+34*tw2,6+10*dz,sit),72,swim)*(1-dangle)+9*hang*(1-swing)-ra/E.DEG*swing)*live+84*fall)*E.DEG
-J.shC=[J.hipC[0]+9.4*Math.sin(tilt),-J.hipC[1]*.4,hipZ+9.4*Math.cos(tilt)+breath*.5+.35*heave]
-const pitch=(-.35*low+.55*rear*lerp(.6,1,W.cheer)+.3*roar+.45*W.hurt-.5*W.drink-.25*W.wound-.2*Math.max(0,drive)+.15*Math.max(0,-drive)-.4*W.impale+air*(.3-.55*down)+.45*st+.1*tap-.7*dz-.5*pa+.25*swim+.35*dangle+this.lookP)*live-.55*fall
-const yaw=(clamp(this.turn*.05,-.5,.5)+Math.sin(t*.45+2)*Math.sin(t*.17)*.3*calm+this.lookY)*live+.5*W.die*fall
+const calm=stand*(1-clamp(rear+Math.abs(drive)+low+W.guard+W.hurt+W.drink+air+hatch+whirl+posed+sit+hold+swim+dangle,0,1))
+let tw=said(((sR-sL)*.5*(1-whirl)+Math.sin(ph)*.2*run+Math.sin(t*.6)*.06*calm+W.hurt*.32*this.flinch)*live,"turn")+more("turn")
+const hipZ0=(said(13-5*low+1.5*rear+bob+breath*.4-W.hurt*.8-W.wound*1.2+this.recoil*.4-.7*Math.max(0,drive)+.5*Math.max(0,-drive)-.8*whirl-1.6*hatch,"z")+more("z")+.5*heave-5.5*bend+.6*hold*ov-1.2*tw2)*live+4.2*fall
+let hipZ=lerp(lerp(lerp(lerp(hipZ0,5.2+breath*.3-.5*dz,sit),1.4+.5*Math.sin(t*2.6),swim),lipSh-9.2,hang),this.gripZ-19*rc,swing)
+let hipF=lerp(lerp(said(-1-low+.8*drive+1.4*W.impale*live,"at",0)-1.5*sit+more("at",0)+(this.swimBk-1)*swim,-1.6+.4*Math.sin(t*2.1),hang),19*rs,swing)
+const sway0=(Math.sin(ph)*.45*run+Math.sin(t*.6+1)*.35*calm+shake*.3*hatch+more("at",1))*live
+let tilt=((lerp(lerp(said(29+9*run+40*low-27*rear-9*roar-10*W.hurt+9*W.wound+8*W.drink+7*drive+30*W.impale+air*(16-24*down)+10*hatch+shake*1.1,"tilt",0,1/E.DEG)+more("tilt",0)/E.DEG+42*bend-14*hold*ov*(1-tw2)+34*tw2,6+10*dz,sit),72,swim)*(1-dangle)+9*hang*(1-swing)-ra/E.DEG*swing)*live+84*fall)*E.DEG
+let pitch=(said(-.35*low+.55*rear*lerp(.6,1,W.cheer)+.3*roar+.45*W.hurt-.5*W.drink-.25*W.wound-.2*Math.max(0,drive)+.15*Math.max(0,-drive)-.4*W.impale+air*(.3-.55*down),"nod",undefined,-1)-more("nod")-.7*dz+.25*swim+.35*dangle+this.lookP)*live-.55*fall
+let yaw=(said(clamp(this.turn*.05,-.5,.5)+Math.sin(t*.45+2)*Math.sin(t*.17)*.3*calm,"look")+more("look")+this.lookY)*live+.5*W.die*fall
+let aside=said(0,"at",1),lean=said(0,"tilt",1)+more("tilt",1),roll=0,heels=0,quiver=0,blow=0,knees=[1-.7*fall-swim,.25+fall+.5*swim,.3-.25*fall-1.3*swim+.4*dangle]
+this.jaw=said(0,"jaw")+more("jaw")
+this.dark=0
+for(const m of U.concat(O)){const over=m.M.rank>0,o=m.P,w=over?m.w:m.w*live,A=o.add||{},n=(q,i)=>q===undefined?undefined:i===undefined?q:q[i],put=(v,k,i,sg=1)=>{const to=n(o[k],i),by=n(A[k],i)
+return(to===undefined?v:lerp(v,sg*to,w))+(by===undefined?0:sg*by*w)}
+if(over){hipZ=put(hipZ,"z")
+hipF=put(hipF,"at",0)
+aside=put(aside,"at",1)
+tilt=put(tilt,"tilt",0)
+lean=put(lean,"tilt",1)
+tw=put(tw,"turn")
+pitch=put(pitch,"nod",undefined,-1)
+yaw=put(yaw,"look")
+this.jaw=put(this.jaw,"jaw")
+blow=put(blow,"heave")}roll=put(roll,"roll")
+heels+=E.angDiff(0,(o.over||0)+(A.over||0))*w
+quiver=put(quiver,"shake")
+this.dark=put(this.dark,"dark")
+if(o.knees)knees=V.lerp(knees,o.knees,w)
+if(A.knees)knees=V.add(knees,V.mul(A.knees,w))}const pant=Math.sin(t*6)*blow,J={hipC:[hipF,sway0+aside,hipZ+.5*pant]}
+this.heave=Math.max(hv,blow)
+J.shC=[J.hipC[0]+9.4*Math.sin(tilt)*Math.cos(lean),aside-sway0*.4+9.4*Math.sin(lean),J.hipC[2]+9.4*Math.cos(tilt)*Math.cos(lean)+breath*.5+.35*(heave+pant)]
 this.headYaw=yaw
 J.neck=V.add(J.shC,[2.2,0,2+2*swim])
 const hd=[Math.cos(pitch)*Math.cos(yaw),Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch)],up=[-Math.sin(pitch)*Math.cos(yaw),-Math.sin(pitch)*Math.sin(yaw),Math.cos(pitch)]
@@ -42242,7 +42431,12 @@ this.hd=hd
 this.up=up
 this.hs=[-Math.sin(yaw),Math.cos(yaw),0]
 for(const sd of[-1,1]){const k=sd<0?"L":"R",p=ph+(sd>0?Math.PI:0),stride=6*run,spread=4.4+1.2*low+.9*rear+1.2*W.impale+.6*whirl+.5*hatch
-let foot=[.5+Math.sin(p)*stride-low*.8+3*sit+(sd>0?.8*tap:0),sd*(spread+.6*sit),Math.max(0,Math.cos(p))*3.2*run+(sd>0?Math.max(0,Math.sin(t*8.5))*1.6*tap:0)]
+let foot=[.5+Math.sin(p)*stride-low*.8+3*sit+more("foot"+k,0),sd*(spread+.6*sit+more("foot"+k,1)),Math.max(0,Math.cos(p))*3.2*run+more("foot"+k,2)]
+const stood=(m,w)=>{const o=m.P,f=o["foot"+k]||o.feet
+if(f)foot=V.lerp(foot,[f[0],sd*f[1],f[2]],w)
+if(o.add)for(const a of[m.M.rank>0?o.add["foot"+k]:null,o.add.feet])if(a)foot=V.add(foot,[a[0]*w,sd*a[1]*w,a[2]*w])
+if(this.z>=0)foot[2]=Math.max(foot[2],-this.z)}
+for(const m of U)stood(m,m.w*live)
 const hip=[J.hipC[0]-sd*3.2*Math.sin(tw*.3),J.hipC[1]+sd*3.2,J.hipC[2]]
 foot=V.lerp(foot,[lerp(-5.5,3.5,down),sd*lerp(3,4.2,down),hipZ-lerp(10.5,7.5,down)],air)
 foot=V.lerp(foot,[J.hipC[0]-1.5-sd*1.6*W.die,sd*(8-(sd<0?2.5*W.die:0)),0],fall)
@@ -42250,8 +42444,13 @@ const beat=Math.sin(kick+(sd>0?Math.PI:0))
 foot=V.lerp(foot,[J.hipC[0]-14.5+1.8*beat,sd*3.8,-2.6+1.5*beat],swim)
 if(dangle>0){const g=t*4.2+(sd>0?Math.PI:0),dn=[-1.8+1.5*Math.sin(g),sd*3.4,-14.2+1.1*Math.cos(g)],sn=rs*swing,cs=1-(1-rc)*swing
 foot=V.lerp(foot,[J.hipC[0]+dn[0]*cs-dn[2]*sn,dn[1],J.hipC[2]+dn[2]*cs+dn[0]*sn],dangle)
-if(this.z>=0)foot[2]=Math.max(foot[2],0)}const ma=lerp(lerp(33+22*low+12*run*Math.sin(p)-8*rear-6*W.impale+54*sit,-76+12*beat,swim),12-30*ra*swing,dangle)*E.DEG,hockT=V.add(foot,[-5.5*Math.sin(ma),sd*.2,5.5*Math.cos(ma)])
-const[knee,hock]=E.ik3(hip,hockT,6.8,6.4,[1-.7*fall-swim,sd*(.25+fall+.5*swim),.3-.25*fall-1.3*swim+.4*dangle])
+if(this.z>=0)foot[2]=Math.max(foot[2],0)}for(const m of O)stood(m,m.w)
+let ma=lerp(lerp(said(33+22*low+12*run*Math.sin(p)-8*rear-6*W.impale,"heel")+more("heel")+54*sit,-76+12*beat,swim),12-30*ra*swing,dangle)
+for(const m of O){const o=m.P,A=o.add
+if(o.heel!==undefined)ma=lerp(ma,o.heel,m.w)
+if(A&&A.heel)ma+=A.heel*m.w}ma*=E.DEG
+const hockT=V.add(foot,[-5.5*Math.sin(ma),sd*.2,5.5*Math.cos(ma)])
+const[knee,hock]=E.ik3(hip,hockT,6.8,6.4,[knees[0],sd*knees[1],knees[2]])
 J["hip"+k]=hip
 J["knee"+k]=knee
 J["hock"+k]=hock
@@ -42262,6 +42461,15 @@ const pose=(w,p,y,k2)=>{if(k2<=0)return
 wr=V.lerp(wr,[w[0],sd*w[1],w[2]],k2)
 pi=lerp(pi,p,k2)
 ya=lerp(ya,y,k2)}
+const fromSh=p=>[p[0]-sh[0],sd*(p[1]-sh[1]),p[2]-sh[2]]
+let mid=0
+const row=(m,live)=>{const o=m.P,w=(sd<0?m.l:m.r)*live,a=o["arm"+k]||o.arms,h=o[k]||o.hands,A=o.add
+if(a)pose(a,a[3],a[4],w*(a[5]===undefined?1:a[5]))
+if(h)pose(fromSh([h[0],sd*h[1],h[2]]),h[3]===undefined?pi:h[3],h[4]===undefined?ya:h[4],w)
+if(a||h)mid=Math.max(mid*(1-w),4*w*(1-w))
+if(A)for(const b of[A["arm"+k]||A.arms,A[k]||A.hands])if(b){wr=V.add(wr,[b[0]*w,sd*b[1]*w,b[2]*w])
+pi+=(b[3]||0)*w
+ya+=(b[4]||0)*w}}
 pose([1.2,4.4,-6.2],-50,34,run*.55)
 pose([4,3.2,-5.5],-37,18,W.ready*.7)
 pose([1,8.5,3.5+sd*.8],36+sd*5,50,rear)
@@ -42276,15 +42484,10 @@ pose([1.5,10.5,-1.5+sd*1.3],-6+sd*7,87,whirl)
 pose([4.5,1.5,-3.5],-51,10,W.drink*.8)
 pose([2.2,4.6,-3.2],-28,44,W.hurt*.7)
 if(sd>0)pose([2.5,5.5,9.5],60,70+15*Math.sin(t*7),W.wave)
-pose([.5,7,9.5],72,55,st)
-pose([5,-1.2,-1.5],38,-62,tap*.9)
-const bk=Math.sin(t*1.3)*.2+Math.sin(t*2.9)*.06
-pose([.5,10.5,sd*bk*8],-8+sd*bk*30,92,ba)
-{const a=this.wheel+(sd>0?0:2.5)
-pose([1+3*Math.cos(a),8,3+3*Math.sin(a)],30+25*Math.sin(a),70,te)}pose([3,3.2,-8.5],-80,12,pa)
+for(const m of U)row(m,live)
+mid=0
 pose([5.5,3.6,-7.5],-70,12,sit)
 pose([5+.8*Math.sin(kick+(sd>0?Math.PI:0)),4.2,1.6],-14,163,swim)
-const fromSh=p=>[p[0]-sh[0],sd*(p[1]-sh[1]),p[2]-sh[2]]
 if(hold>0){const fx=kh[0],uz=kh[1],kw=Math.min(kh[2]+.6,5.4),wrist=V.lerp([fx,sd*kw,uz+kh[3]*.45],[fx+.4,sd*2.2,uz-.3],ov)
 pose(fromSh(wrist),lerp(-62,4,ov),lerp(12,-74,ov),hold)}if(toss>0){const a=lerp(1.6,-.45,te2),top=fromSh([kh[0]+.4,sd*2.2,kh[1]-.3]),arc=[.5+Math.cos(a)*11,2.6,Math.sin(a)*11],arc0=[.5+Math.cos(1.6)*11,2.6,Math.sin(1.6)*11]
 pose(V.add(arc,V.mul(V.sub(top,arc0),1-te2)),lerp(4,-34,te2),lerp(-74,14,te2),toss)}if(W.reach>0)pose(fromSh([1.5,sd*3.2,this.gripZ-2]),62,8,W.reach*live)
@@ -42294,8 +42497,10 @@ const a=Math.max(sd>0?W.cutR:W.cutL,Math.min(1,Math.abs(sw)*1.4))*(1-whirl)
 if(a>0){const q=[sw*(sw-1)/2,1-sw*sw,sw*(sw+1)/2],at=f=>lerp(q[0]*f(DAN_CUT[0])+q[1]*f(DAN_CUT[1])+q[2]*f(DAN_CUT[2]),q[0]*f(DAN_SCISSOR[0])+q[1]*f(DAN_SCISSOR[1])+q[2]*f(DAN_SCISSOR[2]),W.both)
 pose([at(c=>c[0][0]),at(c=>c[0][1]),at(c=>c[0][2])],at(c=>c[1]),at(c=>c[2]),a)}pose([3.5,8.6,-3],-3,78,fall)
 if(sd<0)pose([6.5,1.5,-2.5],-4,-34,fall*W.die)
+for(const m of O)row(m,1)
 const near=Math.hypot(wr[0],wr[1],wr[2])
 if(dangle>0&&near<2)wr=near>.01?V.mul(wr,2/near):[2,0,0]
+else if(mid>0&&near<4)wr=[wr[0]+Math.sqrt(16-near*near)*mid,wr[1],wr[2]]
 const[el,hand]=E.ik3(sh,V.add(sh,wr),6.4,5.6,[-.6,sd*.8,-.25])
 let P=pi*E.DEG
 const Y=ya*E.DEG,L=this.o.bladeLen,lo=-1-this.z
@@ -42308,11 +42513,29 @@ J["dir"+k]=d
 J["tip"+k]=V.add(hand,V.mul(d,L))}J.bladeDir=J.dirR
 const sway=(1+run)*live,root=V.add(J.hipC,[-3,0,-.5]),drag=clamp(this.turn*.07+this.spinV*.05,-1.1,1.1)*live
 J.tail0=root
-for(let i=1;i<=5;i++){const lat=Math.sin(t*1.9-i*.7+ph*.5)*.38*i*sway+drag*i*i*.2-tw*i*.5+Math.sin(t*9-i*.8)*i*.6*te+.42*i*i*sit+Math.sin(kick*.8-i*.9)*i*.95*swim,drop=i*(1.9-.9*low-.2*rear-1.5*W.impale*live-.5*roar-.7*air*(1-down))
+const lash=more("tail",2)
+for(let i=1;i<=5;i++){const lat=Math.sin(t*1.9-i*.7+ph*.5)*.38*i*sway+drag*i*i*.2-tw*i*.5+Math.sin(t*9-i*.8)*i*.6*lash+.42*i*i*sit+Math.sin(kick*.8-i*.9)*i*.95*swim,drop=i*(1.9-.9*low-.2*rear-1.5*W.impale*live-.5*roar-.7*air*(1-down))
 const p=[root[0]-i*(3.1+.5*low)*(1-.3*sit),root[1]+lat,lerp(Math.max(1,root[2]-drop),root[2]-.3-i*.7,swim)]
 if(dangle>0){const dn=[-.8*i+.5*Math.sin(t*2.4-i*.6)*i*.5,0,-3*i],sn=rs*swing,cs=1-(1-rc)*swing,q=[root[0]+dn[0]*cs-dn[2]*sn*.8,root[1]+lat*.5,root[2]+dn[2]*cs+dn[0]*sn]
 if(this.z>=0)q[2]=Math.max(q[2],.6)
-for(let k=0;k<3;k++)p[k]=lerp(p[k],q[k],dangle)}J["tail"+i]=p}if(fall>0)for(const k in J)if(!/^dir|^bladeDir/.test(k)&&J[k][2]<0)J[k]=[J[k][0],J[k][1],0]
+for(let k=0;k<3;k++)p[k]=lerp(p[k],q[k],dangle)}for(const m of U.concat(O)){const over=m.M.rank>0,w=over?m.w:m.w*live,A=m.P.add&&m.P.add.tail
+for(const T of[m.P.tail,A])if(T){if(T[0])p[2]=Math.max(1-this.z,p[2]+T[0]*Math.pow(i/5,1.3)*w)
+p[1]+=(T[1]*i*i/25+(over||T!==A?Math.sin(t*9-i*.8)*i*.6*T[2]:0))*w}}J["tail"+i]=p}if(roll||heels){const c=J.hipC,co=Math.cos(heels),so=Math.sin(heels),cr=Math.cos(roll),sr=Math.sin(roll),turn=q=>{const f=q[0]*co+q[2]*so,z=q[2]*co-q[0]*so
+return[f,q[1]*cr+z*sr,z*cr-q[1]*sr]},low=.4-this.z
+let up=0
+for(const k in J)if(/^(dir|bladeDir)/.test(k))J[k]=turn(J[k])
+else{J[k]=V.add(c,turn(V.sub(J[k],c)))
+if(!/^t(ail|ip)/.test(k))up=Math.max(up,low-J[k][2])}for(const k in J)if(!/^(dir|bladeDir)/.test(k))J[k]=[J[k][0],J[k][1],J[k][2]+up]
+for(const k in J)if(/^tail/.test(k))J[k][2]=Math.max(J[k][2],low)
+for(const k of["L","R"]){const h=J["hand"+k],q=J["tip"+k],n=Math.hypot(q[0]-h[0],q[1]-h[1])
+if(q[2]<low&&n>.01){const L=this.o.bladeLen,d=Math.sqrt(Math.max(0,L*L-(low-h[2])**2))/n
+J["tip"+k]=[h[0]+(q[0]-h[0])*d,h[1]+(q[1]-h[1])*d,low]
+J["dir"+k]=V.mul(V.sub(J["tip"+k],h),1/L)}}J.bladeDir=J.dirR
+this.hd=turn(this.hd)
+this.up=turn(this.up)
+this.hs=turn(this.hs)}if(quiver>0){let i=0
+for(const k in J)if(!/^(dir|bladeDir|foot)/.test(k))J[k]=[J[k][0],J[k][1]+quiver*Math.sin(t*74+i++*.4),J[k][2]]}const floor=(roll||heels)&&this.z>0?-this.z:0
+if(fall>0)for(const k in J)if(!/^dir|^bladeDir/.test(k)&&J[k][2]<floor)J[k]=[J[k][0],J[k][1],floor]
 this.bones=DAN_BONES
 this.J=J}draw(g,ox,oy,sourceView){const view=E.charView?E.charView(sourceView):sourceView,J=this.J,k=this.o.size*(view.scale||1)
 this.lastView=view
@@ -42358,7 +42581,7 @@ px.line(g,H[0],H[1],sp[0],sp[1],bn.sh,W1)},wet)}const hipC=J.hipC,shC=J.shC
 cap(V.add(hipC,[-1.8,0,-.5]),V.add(hipC,[.9,0,.5]),3.2,3.5,un)
 const ripe=this.ripe
 for(let i=0;i<DAN_SACS;i++){const sd=i%2?1:-1,j=i>>1,c=V.add(hipC,[-1.2+j*1.5,sd*(4.4+(j===1?.9:0)),-1.6+(j===1?1.4:0)-j*.3])
-const P=S(c),full=clamp(ripe-i,0,1),r=(1.25+.55*full)*k*(1+.14*Math.sin(this.t*6+i)*this.W.pant),pulse=full>0?.5+.5*Math.sin(this.t*3+i):0
+const P=S(c),full=clamp(ripe-i,0,1),r=(1.25+.55*full)*k*(1+.14*Math.sin(this.t*6+i)*this.heave),pulse=full>0?.5+.5*Math.sin(this.t*3+i):0
 add(P[2]+.03,()=>{if(full>.5)px.disc(g,P[0],P[1],r+O,LN)
 px.disc(g,P[0],P[1],r,full>.5?E.mix(C.sac,C.ripe,full):C.sac)
 if(full>.5)px.disc(g,P[0]-r*.3,P[1]-r*.35,r*.45,C.glow)
@@ -42390,7 +42613,7 @@ px.poly(g,out.concat(inn.slice().reverse()),bn.base)
 for(let i=1;i<out.length;i++)px.line(g,out[i-1][0],out[i-1][1],out[i][0],out[i][1],bn.sh)
 for(let i=1;i<inn.length;i++)px.line(g,inn[i-1][0],inn[i-1][1],inn[i][0],inn[i][1],bn.hi)
 px.disc(g,Wp[0],Wp[1],1.3*k,T.base)
-px.dot(g,Wp[0]-1,Wp[1]-1,T.lt)})}const Hh=S(J.head),hd=this.hd,up=this.up,hs=this.hs,roar=this.W.cheer,open=.15+.85*Math.max(roar,this.W.rear*.5,this.W.hurt*.6,this.W.pant*(.45+.25*Math.sin(this.t*6)))
+px.dot(g,Wp[0]-1,Wp[1]-1,T.lt)})}const Hh=S(J.head),hd=this.hd,up=this.up,hs=this.hs,roar=this.W.cheer,open=.15+.85*Math.max(roar,this.W.rear*.5,this.W.hurt*.6,this.jaw)
 const at=(f,v,s=0)=>V.add(J.head,[hd[0]*f+up[0]*v+hs[0]*s,hd[1]*f+up[1]*v+hs[1]*s,hd[2]*f+up[2]*v])
 const dH=Hh[2]
 {const a=S(at(.6,-.6)),b=S(at(4.4,-1)),c=S(at(3.6,-1.6-open*1.9))
@@ -42402,7 +42625,7 @@ spike(at(.3,1.5,sd*.75),at(-1.7,1.3,sd*.75),top,sd?hn:bn,dH+(sd?.03:.04)+(S(at(-
 if(e[2]<dH-.25)continue
 const r=Math.max(1,Math.round(k*.6))
 px.rect(g,e[0]-(r>>1)-1,e[1]-(r>>1),r+2+(k>1.5?1:0),r,C.vein)
-if(!(this.W.doze>.6))px.rect(g,e[0]-(r>>1),e[1]-(r>>1),r+(k>1.5?1:0),r,C.eye)}const wig=this.t*6,fan=.5+.6*roar+.5*this.W.rear
+if(!(this.W.doze>.6||this.dark>.6))px.rect(g,e[0]-(r>>1),e[1]-(r>>1),r+(k>1.5?1:0),r,C.eye)}const wig=this.t*6,fan=.5+.6*roar+.5*this.W.rear
 for(let i=-1;i<=1;i++){const a=S(at(3,-1.7-open,i*.6)),b=S(at(3.4+Math.sin(wig+i)*.4,-3.7-open-fan*1.4,i*(.9+fan)))
 px.line(g,a[0],a[1],b[0],b[1],this.W.drink>.3?C.blood:C.tendril)}})
 parts.sort((a,b)=>a.d-b.d)
@@ -42741,97 +42964,16 @@ const m=t.m
 e.r.marker(m.x,m.y,(m.z||0)+(m.head||28)*(m.scale||1)+4,{color:t.kind==="silent"?"#8fe3ff":"#ff8a4a",offscreen:false})}})
 const MOV={off:qs.get("moves")==="off",applied:false,flying:[],dropped:null,tossing:false,tossKills:0,refused:0,alpha:h=>MOV_alpha(h),lift:(h,k)=>MOV_lift(h,k),canals:()=>MOV_canals(ED.L),swim:h=>MOV_swim(h),ropes:()=>(ED.L&&ED.L.MOV||{}).ropes||[],cables:()=>(ED.L&&ED.L.MOV||{}).cables||[],swing:(h,R0)=>MOV_swing(h,R0),ride:(h,C)=>MOV_ride(h,C),noPlace:qs.get("place")==="off",stage(name,way){const h=ED.hero,L0=ED.L
 if(!h||!h.alive||h.dead||!L0||!L0.map)return false
-if(name==="pant"){if(h.act)endAction(h)
-h.dodges=0
-h.dodgeRe=Math.max(h.dodgeRe,TUNE.dodgeRecharge)
-h.vx=h.vy=0
-return true}if(name==="teeter"){const e=MOV_edge(L0,h.x,h.y)
-if(!e)return false
-if(h.act)endAction(h)
-h.x=e[0]
-h.y=e[1]
-h.vx=h.vy=0
-h.facing=h.aim=e[2]
-h.idleT=0
-game.cam.snap=true
-return true}if(name==="knock"){if(h.act)endAction(h)
-h.inv=0
-h.vx=h.vy=0
-h.react({src:{x:h.x+Math.cos(h.facing)*12,y:h.y+Math.sin(h.facing)*12,team:"foe"},kb:200,dmg:0,amount:0,knockdown:true})
-return!!(h.act&&h.act.name==="down")}if(name==="carry"||name==="throw"){if(MOV.off)return false
-let k=null,bd=1e9
-for(const t of L0.things)if(MOV_kegFree(t)){const d=Math.hypot(t.x-h.x,t.y-h.y)
-if(d<bd){bd=d
-k=t}}if(!k)return false
-if(h.act)endAction(h)
+const S=MOV_stages().find(q=>q.name===name)
+return!!S&&!!S.begin(h,L0,way)},stages:()=>MOV_stages()}
+const MOV_stages=()=>ROWS.flatMap(M=>(M.stage?[].concat(M.stage):[]).map(q=>Object.assign({name:M.id,on:s=>!!s&&rowIs(M,s)!==null},q)))
+function MOV_put(h,x,y,a){if(h.act)endAction(h)
 h.dodgeT=0
-const a0=Math.atan2(h.y-k.y,h.x-k.x),d0=h.r+k.r+2
-let spot=null
-for(const da of[0,.8,-.8,1.6,-1.6,2.4,-2.4,Math.PI]){const a=a0+da,x=k.x+Math.cos(a)*d0,y=k.y+Math.sin(a)*d0
-if(botWalkable(L0,x,y)&&!MOV_solidAt(L0,x,y,h.r,k)){spot=[x,y]
-break}}if(!spot)return false
-h.x=spot[0]
-h.y=spot[1]
+h.x=x
+h.y=y
 h.vx=h.vy=0
-h.facing=h.aim=Math.atan2(k.y-h.y,k.x-h.x)
-game.cam.snap=true
-if(!MOV_lift(h,k))return false
-if(name==="throw"){const c=MOV_crowd(h)
-h.act.throwAt=c?[c.x,c.y]:[h.x+Math.cos(h.facing)*70,h.y+Math.sin(h.facing)*70]}return true}if(name==="swim"){const c=MOV.off?null:MOV_canals(L0)[0]
-if(!c)return false
-if(h.act)endAction(h)
-h.dodgeT=0
-h.x=c.near[0]
-h.y=c.near[1]
-h.MOV_safe=[h.x,h.y]
-h.MOV_safeL=L0
-h.vx=h.vy=0
-h.facing=h.aim=Math.atan2(c.far[1]-h.y,c.far[0]-h.x)
-game.cam.snap=true
-h.x=c.water[0]
-h.y=c.water[1]
-return MOV_swim(h)}if(name==="ledge"||name==="letgo"){const e=MOV.off?null:MOV_edge(L0,h.x,h.y,way)
-if(!e)return false
-if(h.act)endAction(h)
-h.dodgeT=0
-h.slotQ=null
-h.dodgeQ=0
-const c=Math.cos(e[2]),s=Math.sin(e[2]),d=h.r+6.5
-h.MOV_safe=[e[0],e[1]]
-h.MOV_safeL=L0
-h.x=e[0]+c*d
-h.y=e[1]+s*d
-h.z=0
-h.vx=h.vy=0
-h.facing=h.aim=e[2]
-game.cam.snap=true
-if(!MOV_catch(h)){h.x=e[0]
-h.y=e[1]
-return false}if(name==="letgo")h.act.letgo=true
-return true}if(name==="rope"||name==="cable"){const V=MOV.off?null:MOV_place(L0),P=V&&(name==="rope"?V.ropes:V.cables)[way||0]
-if(!P)return false
-const p=name==="rope"?P.a:[P.a[0]-P.ux*9,P.a[1]-P.uy*9]
-if(h.act)endAction(h)
-h.dodgeT=0
-P.rest=P.at=0
-h.x=p[0]
-h.y=p[1]
-h.vx=h.vy=0
-h.facing=h.aim=P.ang
-game.cam.snap=true
-return name==="rope"?MOV_swing(h,P):MOV_ride(h,P)}if(name==="roll"){let p=null,D=0
-for(const t of L0.MKB_pads||[]){const q=t.to,A=MKB_arc(t,q)
-if(A.T>=MOV_LONG&&A.D>D&&MOV_rollOk(L0,q.x,q.y,Math.atan2(q.y-t.y,q.x-t.x))){D=A.D
-p=t}}if(MOV.off||!p)return false
-if(h.act)endAction(h)
-h.dodgeT=0
-h.x=p.x
-h.y=p.y
-h.vx=h.vy=0
-game.cam.snap=true
-MKB_launchHero(h,p)
-return true}return false}}
-function MOV_pit(L0,x,y){const m=L0.map,T=m.T||16,cx=Math.floor(x/T),cy=Math.floor(y/T)
+if(a!==undefined)h.facing=h.aim=a
+game.cam.snap=true}function MOV_pit(L0,x,y){const m=L0.map,T=m.T||16,cx=Math.floor(x/T),cy=Math.floor(y/T)
 if(cx<0||cy<0||cx>=m.w||cy>=m.h||!m.floorTags)return false
 const i=cy*m.w+cx
 return m.floorTags[i]==="pit"&&m.cells[i]===0}function MOV_edge(L0,x,y,way=null){const m=L0.map,T=m.T||16,h=ED.hero,r=h&&h.r||4.5
@@ -42934,23 +43076,114 @@ if(!Array.isArray(L)&&(L.yaw!==undefined||L.pitch!==undefined))return clamp(+L.p
 const tz=Array.isArray(L)?L.length>2?+L[2]:null:+L.z||0
 if(tz===null||!isFinite(tz))return 0
 const p=MOV_head(rig),tx=Array.isArray(L)?+L[0]:+L.x,ty=Array.isArray(L)?+L[1]:+L.y,d=Math.hypot(tx-p[0],ty-p[1])
-return isFinite(d)?clamp(Math.atan2(tz-p[2],Math.max(d,2)),-.6,.7):0}function MOV_ghost(rs,head=26){if(!rs||MOV.off)return 0
-if(rs.swim)return[1,Math.round(clamp(+rs.stroke||0,0,1)*100)/100]
-if(rs.hang)return[2,Math.round(clamp(+rs.hangZ||0,0,60)*10)/10]
-if(rs.swing!==undefined&&rs.swing!==null){const a=Math.round(clamp(+rs.swing||0,-1.6,1.6)*100)/100
-return rs.swingMove===false?[3,a,1]:[3,a]}if(rs.hold&&rs.hold.length)return[4,rs.toss>0?Math.round(clamp(rs.toss,0,1)*100)/100:Math.round((clamp(rs.hold[1]/(head+4),0,1)-1)*100)/100]
-if(rs.teeter)return[5,rs.teeter<0?-1:1]
-if(rs.balance)return[8]
-if(rs.pant)return[6]
-if(rs.sit)return rs.doze?[7,1]:[7]
-return 0}const MOV_GHOSTED=new Set(["teeter","balance","pant","sit","doze","hold","toss","swim","afloat","stroke","room","hang","hangZ","swing","swingMove"])
-function MOV_unghost(g,head=26,at=null){if(MOV.off||!Array.isArray(g)||!Number.isInteger(g[0]))return{}
-const v=typeof g[1]==="number"&&isFinite(g[1])?g[1]:0
-if(g[0]===4){const e=v<0?clamp(1+v,0,1):1,up=(+head>0?+head:26)+4
-return v>0?{hold:[.5,up,MOV_KEG.hw,MOV_KEG.th],toss:clamp(v,0,1)}:{hold:[lerp(8,.5,e),up*e,MOV_KEG.hw,MOV_KEG.th]}}if(g[0]===2)return{hang:true,hangZ:clamp(v,0,60)}
-if(g[0]===3)return g[2]===1?{swing:clamp(v,-1.6,1.6),swingMove:false}:{swing:clamp(v,-1.6,1.6)}
-if(g[0]===1)return{swim:true,afloat:true,stroke:clamp(v,0,1),room:at?MOV_room(ED.L,at.x,at.y,at.facing):undefined}
-return g[0]===5?{teeter:v<0?-1:1,expr:"shout"}:g[0]===6?{pant:true}:g[0]===7?{sit:true,doze:v===1}:g[0]===8?{balance:true}:{}}function MOV_hop(h){if(MOV.off||!(TUNE.knockHop>0))return 0
+return isFinite(d)?clamp(Math.atan2(tz-p[2],Math.max(d,2)),-.6,.7):0}function MOV_ghost(rs,head=26){if(!rs||MOV.off)return null
+for(let i=ROWS.length-1;i>=0;i--){const M=ROWS[i],G=M.ghost
+if(!G||rowIs(M,rs)===null)continue
+const l=rs[G.keys[0]],v=G.pack?G.pack(rs,head):Array.isArray(l)?l.slice(0,8).map(n=>Math.round((+n||0)*100)/100):[]
+if(v)return{g:[G.code||M.id,...v],keys:G.keys}}return null}const MOV_ghosted=k=>{if(MOV_ghosted.n!==ROWS.length){MOV_ghosted.n=ROWS.length
+MOV_ghosted.keys=new Set(ROWS.flatMap(M=>M.ghost?M.ghost.keys:[]))}return MOV_ghosted.keys.has(k)}
+function MOV_unghost(g,head=26,at=null){if(MOV.off||!Array.isArray(g))return{}
+const M=ROWS.find(q=>q.ghost&&(q.ghost.code||q.id)===g[0])
+if(!M)return{}
+const v=g.slice(1,9).map(n=>typeof n==="number"&&isFinite(n)?n:0),k=M.ghost.keys[0]
+return M.ghost.open?M.ghost.open(v,head,at):{[k]:v.length?v:true}}const MOV_heldRow=s=>{for(let i=ROWS.length-1;i>=0;i--)if(ROWS[i].held!==undefined&&rowIs(ROWS[i],s)!==null)return ROWS[i]
+return null}
+const MOV_holds=s=>!!(MOV_heldRow(s)||{}).held
+function MOV_paintHeld(g,rig,ox,oy,view,s,head=26){const M=MOV.off||!s?null:MOV_heldRow(s)
+if(!M||!M.held)return null
+const to=p=>{const q=view.p(p[0]-rig.x,p[1]-rig.y,p[2]-(rig.z||0))
+return[ox+q[0],oy+q[1]]},[x,y]=to(s.hold?MOV_kegAt(rig,s,head):rig.hand("R"))
+return M.held(g,x,y,{rig:rig,s:s,view:view,zoom:view.zoom||1,head:head,v:rowIs(M,s),race:!ED.net,to:to})||null}def("moves","look_about",{word:"lookAt",look:true,state:{lookAt:{yaw:.9,pitch:0}},gallery:t=>({lookAt:{yaw:1.1*Math.sin(t*1.2),pitch:.15*Math.sin(t*.7)}})})
+def("moves","stretch",{rank:0,gives:"all",rate:6,state:{stretch:1},gallery:t=>({stretch:E.ease.inOut(clamp(1.5-1.5*Math.cos(t*1.4),0,1))}),codex:{hands:[0,10.5,32.5],quill:[.1,.3,1],palm:[.1,-.3,1],gripL:0,add:{z:1.2,wide:.7,shut:-.25,nod:-.3,leaves:[0,1.5,0]}},dan:{arms:[.5,7,9.5,72,55],add:{z:1,tilt:[-30*E.DEG,0],nod:-.45}}})
+def("moves","foot_tap",{word:"tap",rank:0,gives:"all",rate:6,state:{pose:"hips",tap:true},vs:{pose:"hips"},gallery:{pose:"hips",tap:true},codex:(x,t,s,rig)=>({R:[3.2,6.6,19.4+1.4*Math.max(0,Math.sin(rig.t*8.5))],quill:[.6,.1,-.8]}),dan:(x,t,s,rig)=>({idle:1,arms:[5,-1.2,-1.5,38,-62,.9],add:{nod:-.1,footR:[.8,0,Math.max(0,Math.sin(rig.t*8.5))*1.6]}})})
+def("moves","sit",{rank:0,state:{sit:true},secs:1,gallery:{sit:true},ghost:{code:7,keys:["sit","doze"],pack:s=>s.doze?[1]:[],open:v=>({sit:true,doze:v[0]===1})}})
+def("moves","doze",{rank:0,state:{sit:true,doze:true},secs:1.5,vs:{sit:true},gallery:{sit:true,doze:true}})
+def("moves","teeter",{rank:0,gives:"all",rate:{codex:7,dan:[7,6]},state:{teeter:1,expr:"shout"},gallery:{teeter:1,expr:"shout",lookAt:{yaw:0,pitch:-.55}},step(rig,s,dt){rig.drop=s.teeter?approach(rig.drop||1,s.teeter<0?-1:1,dt*6):rig.drop||1
+rig.wheel=(rig.wheel||0)+dt*rig.drop},codex(x,t,s,rig){const d=rig.drop,a=rig.wheel*9,k=rig.t
+return{L:[4+5*Math.cos(a),12.5,25+5*Math.sin(a)],R:[4+5*Math.cos(a+2.5),12.5,25+5*Math.sin(a+2.5)],palm:[.2,-.6,.7],gripL:0,add:{tilt:[d*(.3+.08*Math.sin(k*10)),.1*Math.sin(k*7)],wide:.25}}},dan(x,t,s,rig){const d=rig.drop,k=rig.t,arm=a=>[1+3*Math.cos(a),8,3+3*Math.sin(a),30+25*Math.sin(a),70]
+return{armR:arm(rig.wheel*8),armL:arm(rig.wheel*8+2.5),add:{z:1.2,at:[-1.5*d,Math.sin(k*6)*.8],tilt:[(-22+6*Math.sin(k*7))*E.DEG,0],tail:[0,0,1]}}},ghost:{code:5,keys:["teeter"],pack:s=>[s.teeter<0?-1:1],open:v=>({teeter:v[0]<0?-1:1,expr:"shout"})},stage:{depth:3,secs:1.2,begin(h,L0){const e=MOV_edge(L0,h.x,h.y)
+if(!e)return false
+MOV_put(h,e[0],e[1],e[2])
+h.idleT=0
+return true}}})
+def("moves","balance",{rank:0,gives:"all",rate:6,state:{balance:true,vx:30},vs:{vx:30},gallery:{balance:true,run:.45,lookAt:{yaw:0,pitch:-.32}},codex(x,t,s,rig){const k=Math.sin(rig.t*1.3)*.2+Math.sin(rig.t*2.9)*.06
+return{L:[2,16.5,25+k*10],R:[2,16.5,25-k*10],palm:[.2,-.6,.7],gripL:0,add:{tilt:[0,k*.5]}}},dan(x,t,s,rig){const k=Math.sin(rig.t*1.3)*.2+Math.sin(rig.t*2.9)*.06
+return{armL:[.5,10.5,-k*8,-8-k*30,92],armR:[.5,10.5,k*8,-8+k*30,92]}},ghost:{code:8,keys:["balance"],open:()=>({balance:true})}})
+def("moves","out_of_breath",{word:"pant",rank:0,gives:"all",rate:4,state:{pant:true},secs:.8,gallery:{pant:true},codex(x,t,s,rig){const k=rig.t,b=Math.sin(k*5)
+return{L:[5.5,7.5,16+.6*b],R:[5.5,7.5,16+.6*Math.sin(k*5+.4)],add:{z:-3+.7*b,tilt:[.28,0],nod:.35,shut:.12+.1*Math.sin(k*16),leaves:[0,2,0]}}},dan:(x,t,s,rig)=>({arms:[3,3.2,-8.5,-80,12],add:{z:-1.4,tilt:[15*E.DEG,0],nod:.5,heave:1,jaw:.45+.25*Math.sin(rig.t*6)}}),ghost:{code:6,keys:["pant"],open:()=>({pant:true})},stage:{name:"pant",depth:1,secs:1.4,begin(h){if(h.act)endAction(h)
+h.dodges=0
+h.dodgeRe=Math.max(h.dodgeRe,TUNE.dodgeRecharge)
+h.vx=h.vy=0
+return true}}})
+def("moves","thrown",{when:s=>s.down&&s.hurt&&s.z>0,state:{down:1,hurt:true,z:8},secs:.3,gallery:t=>{const c=t%2.6,z=c<.27?70*c-260*c*c:0
+return{down:c<1.9?1:0,hurt:z>0,z:Math.max(0,z),expr:z>0?"wince":null}},stage:{name:"knock",depth:1,act:"down",secs:1.6,begin(h){if(h.act)endAction(h)
+h.inv=0
+h.vx=h.vy=0
+h.react({src:{x:h.x+Math.cos(h.facing)*12,y:h.y+Math.sin(h.facing)*12,team:"foe"},kb:200,dmg:0,amount:0,knockdown:true})
+return!!(h.act&&h.act.name==="down")}}})
+def("moves","carry",{word:"hold",state:{hold:[.5,30,5,12]},gallery:()=>({hold:[.5,GAL_up(),5,12],run:.45}),held:MOV_paintKeg,ghost:{code:4,keys:["hold","toss"],pack(s,head){const H=s.hold,v=s.toss>0?Math.round(clamp(s.toss,0,1)*100)/100:Math.round((clamp(H[1]/(head+4),0,1)-1)*100)/100
+return H[2]===MOV_KEG.hw&&H[3]===MOV_KEG.th?[v]:[v,hubRound(H[2]),hubRound(H[3])]},open([v,hw,th],head){const e=v<0?clamp(1+v,0,1):1,up=(+head>0?+head:26)+4,w=[hw>0?Math.min(hw,20):MOV_KEG.hw,th>0?Math.min(th,60):MOV_KEG.th]
+return v>0?{hold:[.5,up,...w],toss:clamp(v,0,1)}:{hold:[lerp(8,.5,e),up*e,...w]}}},stage:{begin(h,L0){if(MOV.off)return false
+let k=null,bd=1e9
+for(const t of L0.things)if(MOV_kegFree(t)){const d=Math.hypot(t.x-h.x,t.y-h.y)
+if(d<bd){bd=d
+k=t}}if(!k)return false
+const a0=Math.atan2(h.y-k.y,h.x-k.x),d0=h.r+k.r+2
+let spot=null
+if(h.act)endAction(h)
+h.dodgeT=0
+for(const da of[0,.8,-.8,1.6,-1.6,2.4,-2.4,Math.PI]){const a=a0+da,x=k.x+Math.cos(a)*d0,y=k.y+Math.sin(a)*d0
+if(botWalkable(L0,x,y)&&!MOV_solidAt(L0,x,y,h.r,k)){spot=[x,y]
+break}}if(!spot)return false
+MOV_put(h,spot[0],spot[1],Math.atan2(k.y-spot[1],k.x-spot[0]))
+return MOV_lift(h,k)}}})
+def("moves","throw",{word:"toss",state:{hold:[.5,30,5,12],toss:.6},secs:.3,vs:{hold:[.5,30,5,12]},gallery:t=>{const c=t%2.4,e=E.ease.inOut(clamp((c-.1)/.3,0,1))
+return c<1.1?{hold:[lerp(9,.5,e),GAL_up()*e,5,12]}:c<1.34?{hold:[.5,GAL_up(),5,12],toss:(c-1.1)/.24}:{}},stage:{depth:1,act:"MOV_carry",secs:1.4,begin(h){if(!MOV.stage("carry"))return false
+const c=MOV_crowd(h)
+h.act.throwAt=c?[c.x,c.y]:[h.x+Math.cos(h.facing)*70,h.y+Math.sin(h.facing)*70]
+return true}}})
+def("moves","swim",{state:{swim:true,afloat:true,stroke:.6,vx:40},below:true,sunk:3,gallery:t=>({swim:true,afloat:true,stroke:.5+.4*Math.sin(t*.9)}),ghost:{code:1,keys:["swim","afloat","stroke","room"],pack:s=>[Math.round(clamp(+s.stroke||0,0,1)*100)/100],open:(v,head,at)=>({swim:true,afloat:true,stroke:clamp(v[0],0,1),room:at?MOV_room(ED.L,at.x,at.y,at.facing):undefined})},stage:{begin(h,L0){const c=MOV.off?null:MOV_canals(L0)[0]
+if(!c)return false
+MOV_put(h,c.near[0],c.near[1],Math.atan2(c.far[1]-c.near[1],c.far[0]-c.near[0]))
+h.MOV_safe=[h.x,h.y]
+h.MOV_safeL=L0
+h.x=c.water[0]
+h.y=c.water[1]
+return MOV_swim(h)}}})
+{const over=(h,L0,way)=>{const e=MOV.off?null:MOV_edge(L0,h.x,h.y,way)
+if(!e)return false
+if(h.act)endAction(h)
+h.dodgeT=0
+h.slotQ=null
+h.dodgeQ=0
+const c=Math.cos(e[2]),n=Math.sin(e[2]),d=h.r+6.5
+h.MOV_safe=[e[0],e[1]]
+h.MOV_safeL=L0
+MOV_put(h,e[0]+c*d,e[1]+n*d,e[2])
+h.z=0
+if(!MOV_catch(h)){h.x=e[0]
+h.y=e[1]
+return false}return true}
+const line=(kind,begin)=>(h,L0,way)=>{const V=MOV.off?null:MOV_place(L0),P0=V&&V[kind][way||0]
+if(!P0)return false
+const p=kind==="ropes"?P0.a:[P0.a[0]-P0.ux*9,P0.a[1]-P0.uy*9]
+MOV_put(h,p[0],p[1],P0.ang)
+P0.rest=P0.at=0
+return begin(h,P0)}
+const rope=(s,rig,head)=>({up:MOV_gripOf(rig,head),on:true,under:8,what:"rope (over its place, "+MOV_gripOf(rig,head)+" up: gripZ)"})
+def("moves","hang",{state:{hang:true,hangZ:26},secs:.5,grip:s=>({up:s.hangZ,under:8,what:"lip it hangs from (hangZ "+s.hangZ+")"}),gallery:t=>({hang:true,hangZ:GAL_up()-4,z:6,expr:"wince",facing:Math.atan2(-game.view.fy,-game.view.fx)+.5*Math.sin(t*.6)}),ghost:{code:2,keys:["hang","hangZ"],pack:s=>[Math.round(clamp(+s.hangZ||0,0,60)*10)/10],open:v=>({hang:true,hangZ:clamp(v[0],0,60)})},stage:[{name:"ledge",depth:3,act:"MOV_hang",holds:(h,a)=>a.part==="hang"?0:null,begin:over},{name:"letgo",depth:3,act:"MOV_hang",holds:(h,a)=>a.part==="hang"?0:null,begin(h,L0,way){if(!over(h,L0,way))return false
+h.act.letgo=true
+return true}}]})
+def("moves","rope_swing",{when:s=>s.swing!==undefined&&s.swing!==null,state:{swing:.8},secs:.5,grip:rope,gallery:t=>({swing:.55*Math.sin(t*2.4),z:8}),ghost:{code:3,keys:["swing","swingMove"],pack(s){const a=Math.round(clamp(+s.swing||0,-1.6,1.6)*100)/100
+return s.swingMove===false?[a,1]:[a]},open:v=>v[1]===1?{swing:clamp(v[0],-1.6,1.6),swingMove:false}:{swing:clamp(v[0],-1.6,1.6)}},stage:{name:"rope",depth:3,act:"MOV_rope",holds:(h,a)=>a.part==="swing"?a.rope.H-(a.rope.H-2-a.grip)*Math.cos(a.rope.th):null,begin:line("ropes",(h,R0)=>MOV_swing(h,R0))}})
+def("moves","zip_line",{when:s=>s.swing!==undefined&&s.swing!==null&&s.swingMove===false,state:{swing:-.3,swingMove:false,vx:120},secs:.5,vs:{vx:120},grip:rope,gallery:t=>({swing:-.3+.04*Math.sin(t*5),swingMove:false,z:8,expr:"shout"}),stage:{name:"cable",depth:13,act:"MOV_cable",holds:(h,a)=>a.part==="slide"?h.z+a.grip:null,begin:line("cables",(h,C)=>MOV_ride(h,C))}})
+def("moves","landing_roll",{stage:{name:"roll",depth:13,act:"MOV_roll",secs:3.2,steps:15,begin(h,L0){let p=null,D=0
+for(const t of L0.MKB_pads||[]){const q=t.to,A=MKB_arc(t,q)
+if(A.T>=MOV_LONG&&A.D>D&&MOV_rollOk(L0,q.x,q.y,Math.atan2(q.y-t.y,q.x-t.x))){D=A.D
+p=t}}if(MOV.off||!p)return false
+MOV_put(h,p.x,p.y)
+MKB_launchHero(h,p)
+return true}}})}function MOV_hop(h){if(MOV.off||!(TUNE.knockHop>0))return 0
 const L0=ED.L,m=L0&&L0.map&&MOV_wet(L0)
 if(h&&m){const sp=Math.hypot(h.vx||0,h.vy||0),a=sp>1?Math.atan2(h.vy,h.vx):(h.hitA!==undefined?h.hitA:h.facing||0)+Math.PI,T=m.T||16
 const step=E.HEIGHTS.step,top=TUNE.knockHop*TUNE.knockHop/(1040*(TUNE.gravity||1))+step
@@ -43091,13 +43324,11 @@ px.dot(g,px0,py0-1,"#e8d8a0")
 px.dot(g,px0+1,py0-2,"#e8d8a0")},{bias:.01})}function MOV_drawHeld(r,h,a){const k=a.keg
 if(!k||k.dead)return
 const g=clamp((a.t-MOV_KEG.grab+.04)/.08,0,1),p=MOV_kegAt(h.rig,a.rig,h.head)
-MOV_drawKeg(r,lerp(a.kx,p[0],g),lerp(a.ky,p[1],g),Math.max(0,p[2]*g),k.v)}function MOV_paintHeld(g,rig,ox,oy,view,s,head=26){if(MOV.off||!s||!s.hold||s.toss>=MOV_KEG.out)return null
-const p=MOV_kegAt(rig,s,head),o=[p[0]-rig.x,p[1]-rig.y,p[2]-(rig.z||0)],v=view.p(o[0],o[1],o[2]),zm=view.zoom||1
-const pr=E.prop("barrel",{color:MOV_KEG_COL[2],size:1.1*zm})
+MOV_drawKeg(r,lerp(a.kx,p[0],g),lerp(a.ky,p[1],g),Math.max(0,p[2]*g),k.v)}function MOV_paintKeg(g,x,y,o){const pr=o.s.toss>=MOV_KEG.out?null:E.prop("barrel",{color:MOV_KEG_COL[2],size:1.1*o.zoom})
 if(!pr)return null
-const spr=pr.frames[0],x=Math.round(ox+v[0])-Math.floor(spr.w/2),y=Math.round(oy+v[1])-spr.h
-px.sprite(g,spr,x,y,false)
-return[x,y,spr.w,spr.h]}function MOV_deep(L0,x,y){const m=L0&&L0.map
+const spr=pr.frames[0],x0=Math.round(x)-Math.floor(spr.w/2),y0=Math.round(y)-spr.h
+px.sprite(g,spr,x0,y0,false)
+return[x0,y0,spr.w,spr.h]}function MOV_deep(L0,x,y){const m=L0&&L0.map
 if(!m||!m.floorTags)return false
 const T=m.T||16,cx=Math.floor(x/T),cy=Math.floor(y/T)
 if(cx<0||cy<0||cx>=m.w||cy>=m.h)return false
@@ -43606,7 +43837,7 @@ const d=h=>Math.min(Math.hypot(h.x-P.a[0],h.y-P.a[1]),Math.hypot(h.x-P.b[0],h.y-
 return H.reduce((b,h)=>d(h)<d(b)?h:b)}function MOV_heroDraw(h,r){const a=h&&h.act
 if(a&&a.keg&&!h.bot&&!h.dead&&ED.mode==="level"&&a.toss<0&&a.t>=MOV_KEG.lift&&!UI.hideHud){const[x,y]=MOV_landAt(h,a.throwAt||MOV_aim(h)),p=game.reduceMotion?1:1+.15*Math.sin(game.time*6)
 r.decal(()=>{r.groundRing(x,y,7*p,"#ffd36a",.75)
-r.groundRing(x,y,2.5,"#ffd36a",.55)},{emissive:.5})}if(h&&ED.mode==="gallery"&&h.rigState&&h.rigState.hold&&!(h.rigState.toss>=MOV_KEG.out)&&h.rig){const s=h.rigState,p=MOV_kegAt(h.rig,s,h.head),g=clamp(s.hold[1]/((h.head||26)+4)/.15,0,1),f=s.facing||0
+r.groundRing(x,y,2.5,"#ffd36a",.55)},{emissive:.5})}if(h&&ED.mode==="gallery"&&h.rigState&&h.rigState.hold&&(MOV_heldRow(h.rigState)||{}).held===MOV_paintKeg&&!(h.rigState.toss>=MOV_KEG.out)&&h.rig){const s=h.rigState,p=MOV_kegAt(h.rig,s,h.head),g=clamp(s.hold[1]/((h.head||26)+4)/.15,0,1),f=s.facing||0
 MOV_drawKeg(r,lerp(h.x+Math.cos(f)*s.hold[0],p[0],g),lerp(h.y+Math.sin(f)*s.hold[0],p[1],g),Math.max(0,p[2]*g),2)}}const MOV_DROP_FUSE=.25
 BUS.on("hurt",e=>{const d=MOV.dropped
 if(!d||e.tgt!==d.h)return
@@ -43634,6 +43865,137 @@ k.y=q.y}}const V=L0.MOV,on=p=>L0.map.walkable(Math.floor(p[0]/T16),Math.floor(p[
 if(!V)return
 for(const q of V.ropes.concat(V.cables))if(!q.dead&&!(on(q.a)&&on(q.b))){q.dead=true
 for(const t of L0.things)if((t.kind==="MOV_rope"||t.kind==="MOV_post")&&[q.a,q.b].some(p=>p[0]===t.x&&p[1]===t.y))t.dead=true}},"global")
+const STD_go=rig=>clamp((rig.W?rig.W.run:rig.run)*1.4,0,1)
+const STD_sin=(rig,rate,at=0)=>Math.sin(rig.t*rate+at)
+const STD_arc=u=>Math.sin(Math.PI*clamp(u,0,1))
+def("moves","struck",{when:s=>s.hurt&&s.hitK,state:{hurt:true,hitK:.8,hitFrom:1.2},secs:.2,vs:{hurt:true},instead:["hurt"],rate:[30,7],rank:8,much:()=>1,like:{hurt:true},codex(x,t,s){const a=s.hitFrom||0,c=Math.cos(a),n=Math.sin(a),k=.1+1.1*x
+return{quick:3,L:[2-6*c*k,9+6*n*k,21+6*k],R:[2-6*c*k,9-6*n*k,21+5*k],gripL:.3,mask:[3*c*k,3*n*k,-2.5*k],cock:-.5*n*k,shut:.55*k,halo:[1,6,.5*k],leaves:[7*k,5,2],add:{at:[-7*c*k,-7*n*k],tilt:[-.8*c*k,-.85*n*k],nod:.3*c*k,z:-1.5*k}}},dan(x,t,s){const a=s.hitFrom||0,c=Math.cos(a),n=Math.sin(a),k=.1+1.1*x,j=clamp(k*1.2,0,1)
+return{armL:[1-5*c*k,6+3*n*k,-4+9*k,30,70,j],armR:[1-5*c*k,6-3*n*k,-4+9*k,30,70,j],jaw:.8*k,add:{at:[-4*c*k,-4*n*k],z:-1.5*k,tilt:[-.75*c*k,-.7*n*k],turn:.5*n*k,nod:-.6*c*k,look:.7*n*k,tail:[3*k,5*n*k,0],footL:[-3*c*k,2.5*Math.max(0,n)*k,0],footR:[-3*c*k,2.5*Math.max(0,-n)*k,0]}}}})
+def("moves","lie_face",{when:s=>s.down>0&&s.lie==="face",entry:"lie",state:{down:1,lie:"face"},secs:1,vs:{down:1},instead:["down","hurt"],gives:"arms",rate:[9,5],rank:9,like:{down:1},codex:{quick:1.6,z:5.6,at:[2,0],tilt:[1.57,.08],turn:.1,shut:.42,wide:.1,L:[12,11,1.4],R:[-6,12,1.4],quill:[-.5,.85,.03],palm:[.9,-.4,-.05],gripL:.3,gripR:.3,mask:[-1,1.5,2],nod:.5,look:.5,cock:.5,halo:[.5,0,1.1],leaves:[2,0,-3],shed:1,dark:1},dan:{z:3.6,tilt:[1.5,0],turn:0,armL:[8,3.5,-1,-3,14],armR:[7,5.5,-1,-3,40],feet:[-13,5,0],knees:[.2,1,.1],heel:84,nod:.25,look:.7,jaw:.3,tail:[0,3,0],dark:1}})
+def("moves","lie_side",{when:s=>s.down>0&&(s.lie==="left"?-1:s.lie==="right"?1:0),side:true,entry:"lie",state:{down:1,lie:"right"},secs:1,vs:{down:1},instead:["down","hurt"],gives:"arms",rate:[9,5],rank:9,like:{down:1},codex:{quick:1.6,z:3.4,at:[0,0],tilt:[.12,1.57],turn:0,shut:.95,wide:0,L:[7,-5,1.4],R:[6,15,1.4],quill:[.9,.4,.03],palm:[.7,.7,-.05],gripL:.3,gripR:.3,mask:[1.5,2,-1],nod:.2,look:-.2,cock:.2,halo:[.5,0,.4],leaves:[2,0,-3],shed:1,dark:1},dan:{z:4.4,tilt:[.5,0],turn:.2,roll:1.42,armL:[6,-1,-4,-30,-20],armR:[7,-1,-3,-6,-4],footL:[5,3,3],footR:[-3,2,1],heel:60,knees:[1,0,.2],nod:.35,look:-.2,jaw:.35,tail:[4,5,0],dark:1}})
+def("moves","tumble",{entry:"tumble",state:{tumble:-.45,down:1,hurt:true,air:true,z:20},secs:.3,vs:{down:1,hurt:true,air:true,z:20},instead:v=>Math.abs(v)<.45?["down","hurt","air"]:["hurt","air"],gives:"arms",rate:[30,6],rank:10,like:{hurt:true},codex(x,t,s,rig){const u=Math.abs(x),way=(s.lie==="face"?1:-1)*(x<0?2.5:-1.5)*Math.PI,e=u<.12?u*u/.24:(u-.06)/.94,b=Math.abs(Math.sin(u*9))
+return{quick:6,over:way*e,z:20,tilt:[0,0],shut:.8-.9*b,wide:.5*b,L:[-3-3*b,9+6*b,22+5*b],R:[2+3*b,9+6*b,18-5*b],gripL:0,nod:-.3,leaves:[4+6*u,9,0],halo:[-1,8,.6]}},dan(x,t,s){const u=Math.abs(x),way=(s.lie==="face"===x<0?2.5:-1.5)*Math.PI,e=u<.12?u*u/.24:(u-.06)/.94,b=STD_arc(u)
+return{over:way*e,z:12,tilt:[1.1*b+.3,0],armL:[2,8,4*b,30,80],armR:[4,6,-3*b,-20,60],footL:[4*b,5,5*b],footR:[-3+2*b,6,3+4*b],heel:10,nod:.6*b,jaw:.7,tail:[6*b,0,1]}}})
+const STD_ELSE=s=>s.down>0||s.pose==="die"||!!(s.sit||s.seat||s.swim||s.hang||s.cling||s.held||s.hipSlide||s.slideOn)||s.swing!==undefined&&s.swing!==null
+const STD_SENT=s=>STD_ELSE(s)||!!(s.dash||s.reach)
+const STD_WORN=s=>STD_SENT(s)||!!(s.hurt||s.pose)
+def("moves","frozen",{still:true,of:"ailment",entry:"shocked",state:{frozen:1},codex:{},dan:{},rank:7})
+def("moves","shocked",{entry:"shocked",of:"ailment",not:STD_ELSE,state:{shocked:1},secs:.3,instead:["hurt"],much:rowMuch,rate:[40,7],rank:6.16,like:{hurt:true},codex(x,t,s,rig){const j=game.reduceMotion?.5:.5+.5*clamp(1.7*STD_sin(rig,42),-1,1),q=j*2-1,k=clamp(x/.25,0,1)
+return{quick:4,z:21+1.5*j,tilt:[-.3+.25*j,.22*q],shut:-.38*k,wide:(1.1-.3*j)*k,L:[2+3*j,15-2*j,28-6*j],R:[4-3*j,15-3*j,21+8*j],quill:[.2,.4*q,1],palm:[.1,-.8,.8],gripL:0,gripR:.4,mask:[-1.5,1.2*q,1.5],nod:-.45,cock:.3*q,halo:[3.5-2*j,14,.4*q],leaves:[7-5*j,9,3],shake:.35*k}},dan(x,t,s,rig){const j=game.reduceMotion?.5:.5+.5*clamp(1.7*STD_sin(rig,42),-1,1),q=j*2-1,k=clamp(x/.25,0,1)
+return{z:15-1.5*j,tilt:[-.1+.3*j,.2*q],turn:.25*q,armL:[1,9,5-4*j,52-28*j,75],armR:[1,9,1+4*j,24+28*j,75],feet:[.5-1.5*j,7.5,0],nod:-.75+.3*j,look:.35*q,jaw:.9,tail:[9,3*q,1],shake:.35*k}}})
+def("moves","stuck",{entry:"stuck",of:"ailment",not:STD_ELSE,state:{stuck:1},much:rowMuch,rate:[9,7],rank:6.11,like:{pose:"crouch"},codex(x,t,s,rig){const a=rig.t*6.2,k=Math.sin(a),h=Math.max(0,Math.sin(a*2)),n=Math.sign(k)||1
+return{z:14.5+3.5*h,tilt:[.35+.3*h,.45*k],turn:.3*k,shut:.3+.25*h,L:[8,3.5+2*k,7+5*h],R:[8,3.5-2*k,7+5*h],quill:[.3,.8,.5],palm:[.4,.5,-.8],gripL:1,nod:.5-.9*h,cock:.3*k,mask:[1,0,-1],leaves:[-2,2,0],halo:[0,1,.15],shake:.3*h}},dan(x,t,s,rig){const a=rig.t*6.2,k=Math.sin(a),h=Math.max(0,Math.sin(a*2)),n=Math.sign(k)||1,L=n<0?h:0,R=n>0?h:0
+return{z:9+2.5*h,at:[-3.5*h,1.5*k],tilt:[1-.7*h,.3*k],turn:.5*k,feet:[1.5,6.5,0],armL:[5-4*L,4+4*L,-5+9*L,-50+90*L,10+50*L],armR:[5-4*R,4+4*R,-5+9*R,-50+90*R,10+50*R],nod:.5-.9*h,look:.3*k,jaw:.3+.5*h,tail:[4*h,5*k,.6]}}})
+def("moves","held",{entry:"held",state:{held:true},gives:"none",rate:[14,9],rank:6.5,instead:["hurt"],like:{hurt:true},codex(x,t,s,rig){const h=Math.max(0,STD_sin(rig,9)),k=STD_sin(rig,4.5)
+return{z:21.5,tilt:[-.15,.16*k],shut:.95-.4*h,wide:0,L:[6,4.5+3*h,21],R:[6,4.5+3*h,21],quill:[.2,.2,1],palm:[.3,-.9,.3],gripL:.2,mask:[-1,0,1],nod:-.55+.2*h,cock:.25*k,halo:[-1.5,3,-.3],leaves:[-6,5,0],shake:.3*h}},dan(x,t,s,rig){const k=STD_sin(rig,9),n=STD_sin(rig,9,2)
+return{z:14.5,tilt:[.05,.1*k],turn:.2*k,arms:[1.5,2.2,-8,-84,10],footL:[1+3*k,3.4,2.5+2*n],footR:[1-3*k,3.4,2.5-2*n],heel:10,nod:-.7,look:.3*n,jaw:.7,tail:[3,4*n,1.2]}}})
+def("moves","dizzy",{entry:"dizzy",of:"ailment",not:s=>STD_SENT(s)||s.hurt,state:{dizzy:1},much:rowMuch,rate:[7,5],rank:.1,like:{pant:true},codex(x,t,s,rig){const a=rig.t*5,c=Math.cos(a),n=Math.sin(a)
+return{L:[5+2*Math.cos(a-1.3),9+1.5*n,11+n],R:[5+2*Math.cos(a-1.3),9-1.5*n,11-n],quill:[.4,.3,-.85],palm:[.3,0,-.95],gripL:.1,mask:[2*Math.cos(a-.9),2.6*Math.sin(a-.9),-1.5],cock:.5*Math.sin(a-.9),nod:.3+.3*Math.cos(a-.9),shut:.12,halo:[0,.5,.5*c],leaves:[-4.5,5.5,14],add:{at:[1.5*c,2.5*n],tilt:[.22*c,.28*n],z:-2}}},dan(x,t,s,rig){const a=rig.t*5,c=Math.cos(a),n=Math.sin(a),g=1-STD_go(rig)
+return{arms:[2+2.5*Math.cos(a-1.3),3.4+1.5*Math.sin(a-1.3),-8.4,-82,20+20*Math.cos(a-1.3)],nod:.55+.55*Math.cos(a-.9),look:1.05*Math.sin(a-.9),jaw:.5,dark:Math.sin(a*.5)>.6?1:0,add:{at:[1.6*c,3*n],z:-1.8,tilt:[.05+.3*c,.45*n],tail:[0,4*Math.sin(a-1.6),0],footL:[1.5*c*g,1.5*g,1.6*g*Math.max(0,Math.sin(a+.9))],footR:[-1.5*c*g,1.5*g,1.6*g*Math.max(0,-Math.sin(a+.9))]}}}})
+def("moves","afraid",{entry:"afraid",of:"ailment",not:STD_SENT,instead:["hurt"],state:{afraid:1},much:rowMuch,rate:[10,5],rank:.09,like:{pose:"crouch"},codex(x,t,s,rig){const g=STD_go(rig),k=clamp(6*STD_sin(rig,2.1),-1,1),w=STD_sin(rig,15)
+return rowMix({z:14,tilt:[.12,0],shut:.92,L:[7,3.2,26],R:[7,3.2,25],quill:[.2,-.35,-.9],palm:[.2,.5,.9],gripL:.2,mask:[-2.5,0,-8],nod:.35,look:.25*k,cock:0,halo:[-2.5,0,.2],leaves:[-6,1,-2],shake:.4},{z:21,tilt:[.35,0],shut:.5+.3*Math.abs(w),L:[2+3*w,9,31],R:[2-3*w,9,31],quill:[-.1,.5,.9],palm:[.1,0,1],gripL:0,mask:[-1,0,-1],nod:-.1,look:1.2*k,cock:0,halo:[0,3,.3],leaves:[1,5,1],shake:.2},g)},dan(x,t,s,rig){const g=STD_go(rig),k=clamp(6*STD_sin(rig,2.1),-1,1),w=STD_sin(rig,15)
+return rowMix({z:6.5,at:[-2,0],tilt:[1.05,0],arms:[1.5,.5,5.5,8,-58],nod:.5,look:.15*k,jaw:.15,tail:[-1,7,0],shake:.4},{z:12.5,at:[-1,0],tilt:[.7,0],arms:[0,7,7,65,60],nod:-.1,look:1.2*k,jaw:.8,tail:[3,0,1.2],shake:.15},g)}})
+def("moves","deafened",{entry:"deafened",of:"ailment",not:STD_WORN,state:{deafened:1},much:rowMuch,rate:[14,5],rank:.08,like:{pose:"block"},codex:(x,t,s,rig)=>({L:[2,6.5,33],R:[2,6.5,33],quill:[-.5,.3,-.85],palm:[0,.9,.4],gripL:0,nod:.5,mask:[0,0,-1.5],cock:.15*STD_sin(rig,5),shut:.55,halo:[-2,0,.3],leaves:[3,7,2],shake:.2,add:{z:-2.5,tilt:[.25,.1*STD_sin(rig,5)]}}),dan:(x,t,s,rig)=>({arms:[2.6,1.4,4.2,24,158],nod:.85,look:.15*STD_sin(rig,5),jaw:.6,shake:.2,add:{z:-3,tilt:[.35,.1*STD_sin(rig,5)],tail:[0,0,.8]}})})
+def("moves","blinded",{entry:"blinded",of:"ailment",not:STD_WORN,state:{blinded:1},much:rowMuch,rate:[12,5],rank:.07,like:{pose:"block"},codex(x,t,s,rig){const a=rig.t*3.7,n=Math.sin(a)
+return{L:[6.5,1,33],palm:[.1,.95,.2],gripL:.2,R:[11,5+6*n,18+1.5*Math.cos(a)],quill:[.9,.5*n,-.35],nod:-.2,look:-.25,cock:-.2,dark:1,add:{tilt:[-.2,.06*n],turn:.2*n}}},dan(x,t,s,rig){const a=rig.t*3.7,n=Math.sin(a)
+return{armL:[6.5,-1.5,4,20,-75],armR:[8,2+4.5*n,-3.5+Math.cos(a),-16,10+40*n],nod:-.1,look:-.55,jaw:.35,dark:1,add:{z:-1,tilt:[-.12,.05*n],turn:.25*n,tail:[2,-3*n,0]}}}})
+def("moves","sick",{entry:"sick",of:"ailment",not:STD_WORN,state:{sick:1},much:rowMuch,rate:[6,4],rank:.05,like:{pant:true},codex(x,t,s,rig){const u=rig.t*.42%1,h=u>.62?STD_arc((u-.62)/.38):0,b=STD_sin(rig,4.2)
+return{L:[7,3.5,14],R:[6,7,11],quill:[.3,.5,-.8],palm:[-.3,.8,-.2],gripL:.5,nod:.75+.25*h,mask:[3+2*h,0,-3-2*h],cock:.12,shut:.3-.55*h,halo:[-1,0,.5],leaves:[-3+5*h,1+5*h,-3-7*h],add:{z:-3-2.5*h,tilt:[.5+.55*h+.04*b,.08],shake:0}}},dan(x,t,s,rig){const u=rig.t*.42%1,h=u>.62?STD_arc((u-.62)/.38):0,g=1-STD_go(rig)
+return{arms:[4.5,4.5,-8.2,-64,26],nod:.95+.15*h,look:.1,jaw:.25+.75*h,heave:.8,add:{z:-2.6-1.2*h,at:[-1.5-1.5*h,0],tilt:[.62+.28*h,.06],footL:[0,1.5*g,0],footR:[0,1.5*g,0],tail:[2+4*h,0,0]}}}})
+def("moves","coughing",{entry:"coughing",of:"ailment",not:STD_WORN,state:{coughing:1},much:rowMuch,rate:[9,5],rank:.04,like:{pant:true},codex(x,t,s,rig){const u=rig.t/1.56%1*1.56,v=u%.22,k=u>=.66?0:v<.05?v/.05:Math.max(0,1-(v-.05)/.15)
+return{L:[7.5,1.5,29],palm:[-.2,.8,.5],gripL:.8,nod:.25+.5*k,shut:.15+.45*k,leaves:[5*k,3+4*k,0],add:{z:-1-2*k,tilt:[.12+.4*k,0]}}},dan(x,t,s,rig){const u=rig.t/1.56%1*1.56,v=u%.22,k=u>=.66?0:v<.05?v/.05:Math.max(0,1-(v-.05)/.15)
+return{armL:[6,0,2,40,-70],nod:.35+.5*k,jaw:.3+.65*k,add:{z:-.8-1.2*k,tilt:[.12+.4*k,0],tail:[2*k,0,0]}}}})
+def("moves","cold",{entry:"cold",of:"ailment",not:STD_WORN,state:{cold:1},much:x=>clamp(x*2.5,0,1),rate:[5,5],rank:.03,like:{pose:"crouch"},codex:(x,t,s,rig)=>({shut:.86,L:[7.5,-1.5,22+.8*STD_sin(rig,10)],R:[8,-1,18.5-.8*STD_sin(rig,10)],quill:[.1,-.5,.9],palm:[.1,.95,.1],gripL:.7,mask:[.5,0,-3],nod:.3,halo:[-2,.1,.1],leaves:[-6.5,.4,-1],shake:.25+.25*x,add:{z:-2.2,tilt:[.12,0]}}),dan:(x,t,s,rig)=>({armL:[5,-1,-2.2+.5*STD_sin(rig,10),22,-104],armR:[4,-1,-3.8-.5*STD_sin(rig,10),10,-104],nod:.5,jaw:.15+.15*Math.abs(STD_sin(rig,24)),shake:.25+.25*x,add:{z:-2.5,tilt:[.12,0],tail:[0,7*(1-STD_go(rig)),0]}})})
+def("moves","hot",{entry:"hot",of:"ailment",not:STD_WORN,state:{hot:1},much:rowMuch,rate:[5,5],rank:.02,like:{pant:true},codex:(x,t,s,rig)=>({shut:.12+.22*STD_sin(rig,13),L:[5,10,13],R:[8,3,29+1.5*STD_sin(rig,13)],quill:[.2,.5+.4*STD_sin(rig,13),.8],palm:[.4,-.2,-.9],gripL:0,nod:-.15,mask:[-.5,0,.5],leaves:[2,3,0],add:{z:-1.5,tilt:[-.12,.05*STD_sin(rig,2.6)]}}),dan:(x,t,s,rig)=>({arms:[.5,6.5,-7.4,-68,62],nod:-.35+.1*STD_sin(rig,1.9),look:.2*STD_sin(rig,1.3),jaw:.8+.2*STD_sin(rig,9),heave:1,add:{z:-1.4,tilt:[-.3,.05*STD_sin(rig,1.3)],tail:[0,0,.5]}})})
+def("moves","wet",{entry:"wet",of:"ailment",not:STD_WORN,state:{wet:1},much:rowMuch,rate:[6,6],rank:.01,like:{pose:"crouch"},codex(x,t,s,rig){const u=rig.t/2.4%1,k=u>.66&&u<.94?Math.sin((u-.66)/.28*Math.PI):0,w=STD_sin(rig,40)*k
+return{shut:-.1+.5*Math.abs(w),wide:.5*k,L:[5,11+2*k,13+6*k],R:[5,11+2*k,13+6*k],quill:[.4,.4,-.6+.8*k],palm:[.3,-.3,-.9+k],gripL:0,nod:.35-.3*k,cock:.35*w,leaves:[2+5*k,1+8*k,-3+3*k],add:{z:-2,turn:.5*w,tilt:[.08,.3*w]}}},dan(x,t,s,rig){const u=rig.t/2.4%1,k=u>.66&&u<.94?Math.sin((u-.66)/.28*Math.PI):0,w=STD_sin(rig,40)*k,v=Math.sin(rig.t*40-1.2)*k
+return{arms:[2.5,5+3*k,-7.6+2*k,-76+30*k,26+30*k],nod:.4-.2*k,look:.9*w,jaw:.2,add:{z:-1.2-1.5*k,tilt:[.1+.15*k,.22*v],turn:.7*v,tail:[2*k,7*Math.sin(rig.t*40-2.6)*k,0]}}}})
+def("moves","burning",{entry:"burning",of:"ailment",not:STD_WORN,state:{burning:true},rate:[10,6],rank:.085,like:{hurt:true},codex(x,t,s,rig){const a=rig.t*17,k=Math.sin(a),n=Math.sin(rig.t*9)
+return{shut:.45+.5*k,L:[6.5,4+4*Math.max(0,k),24+6*k],R:[6.5,4+4*Math.max(0,-k),24-6*k],quill:[0,.4,1],palm:[.2,.6,.8],gripL:0,nod:-.3,cock:.25*n,look:.5*n,mask:[0,n,.5],leaves:[4+2*k,8,3],halo:[1,6,.2*n],shake:.15,add:{turn:.45*n,tilt:[.1*k,.2*n],z:.8*k}}},dan(x,t,s,rig){const a=rig.t*17,k=Math.sin(a),n=Math.sin(rig.t*9),L=.5+.5*k,R=1-L
+return{armL:[3+2*R,6.5-6*R,6-6*R,70-40*R,60-110*R],armR:[3+2*L,6.5-6*L,6-6*L,70-40*L,60-110*L],nod:-.4,look:.6*n,jaw:.85,add:{turn:.5*n,tilt:[-.1+.12*k,.15*n],z:.6*k,tail:[4,4*n,1.2]}}}})
+def("moves","lifted",{entry:"lifted",of:"ailment",not:STD_ELSE,state:{lifted:1,z:12},vs:{z:12},gives:"arms",much:rowMuch,rate:[6,5],rank:6.15,instead:["hurt","air"],like:{air:true},codex(x,t,s,rig){const a=rig.t*1.7,n=Math.sin(a)
+return{z:20+n,tilt:[-.35+.1*Math.cos(a),.22*n],turn:.25*n,shut:.22+.08*Math.sin(a*2.3),L:[1+2*n,8.5,8+n],R:[1-2*n,8.5,8-n],quill:[-.1,.25,-.95],palm:[-.1,0,-1],gripL:.15,gripR:.5,nod:-.55,cock:.2*n,mask:[-1,.6*n,.5],halo:[1,-.4,-.35],leaves:[3,.5,-8]}},dan(x,t,s,rig){const a=rig.t*1.7,n=Math.sin(a),k=Math.sin(rig.t*7)*(.5+.5*n)
+return{z:13,at:[1,0],tilt:[-.2+.06*n,.14*n],arms:[-1.5,4.5,-8.6,-86,40],footL:[-1+3*k,3.4,-1.6],footR:[-1-3*k,3.4,-1.6],heel:8,nod:-.75,look:.3*n,jaw:.5,tail:[-6,5*n,0]}}})
+def("moves","tottering",{entry:"tottering",of:"ailment",not:STD_ELSE,state:{tottering:.8,totterDir:0},much:()=>1,rate:[20,8],rank:6.13,instead:["hurt"],like:(v,s)=>({teeter:Math.cos(s.totterDir||0)<0?-1:1}),codex(x,t,s,rig){const a=+s.totterDir||0,c=Math.cos(a),n=Math.sin(a),k=1.1-.6*x,p=rig.t*15
+return{quick:2,tilt:[(.35+.7*k+.08*Math.sin(rig.t*11))*c,(.35+.7*k)*n],shut:-.15,wide:.4,L:[5*Math.cos(p),13,23+6*Math.sin(p)],R:[5*Math.cos(p+2.5),13,23+6*Math.sin(p+2.5)],palm:[.2,-.6,.7],gripL:0,nod:c>0?.4:-.4,leaves:[3,5,1],add:{at:[-2.5*c,-2.5*n],z:-1.5*k}}},dan(x,t,s,rig){const a=+s.totterDir||0,c=Math.cos(a),n=Math.sin(a),k=1.1-.6*x,p=rig.t*15,arm=q=>[4*Math.cos(q),7.5,1.5+5*Math.sin(q),25+30*Math.sin(q),72]
+return{tilt:[.5+(.2+.6*k)*c+(c<0?-.35:0),(.25+.5*k)*n],armL:arm(p),armR:arm(p+2.5),nod:c>0?.3:-.4,jaw:.8,tail:[7*k,-7*n*k,1.2],add:{at:[-2*c,-2*n],z:1,footL:[-6*c*k,1-3*Math.min(0,-n)*k,4*k*(n>.3?0:1)],footR:[0,1,4*k*(n>.3?1:0)]}}}})
+def("moves","thrown_open",{word:"thrownOpen",entry:"thrownOpen",of:"ailment",not:STD_ELSE,state:{thrownOpen:1},secs:.3,much:x=>clamp(x/.14,0,1),rate:[30,6],rank:6.12,instead:["hurt"],like:{hurt:true},codex(x,t,s,rig){const u=clamp(t/.24,0,1),k=1-u,b=STD_sin(rig,6.5)
+return{quick:3,z:19+3*k,tilt:[-.2-.5*k+.06*b,.08],shut:-.35-.1*k,wide:.4+.8*k,L:[-1-3*k,14+2*k,13+17*k],R:[-1-3*k,14+2*k,12+17*k],quill:[-.4,.8,.4*k-.5],palm:[-.2,-.7,.6*k-.4],gripL:0,nod:.35-.9*k+.1*b,cock:.15,mask:[-1-k,0,-1],leaves:[3+7*k,2+8*k,0],halo:[2*k,1+8*k,-.3]}},dan(x,t,s,rig){const u=clamp(t/.24,0,1),k=1-u,b=STD_sin(rig,6.5)
+return{z:12+2*k,at:[-2-2*k,0],tilt:[.25-.6*k+.06*b,.05],arms:[-2-2*k,8,-5+12*k,-30+80*k,95],nod:.35-1.1*k,jaw:.9-.3*u,heave:.6,tail:[5*k,0,.4],add:{footL:[-4,1.5,0],footR:[2.5,1.5,0]}}}})
+def("moves","recoil",{entry:"recoil",side:true,state:{recoil:.8},secs:.12,much:()=>1,rate:[26,9],rank:6,instead:["hurt"],like:{hurt:true},codex:x=>({quick:3,R:[-3*x+3,12,22+9*x],quill:[-.8*x,.5,.7],gripR:1,nod:-.3*x,leaves:[4*x,4,1],add:{at:[-3*x,0],tilt:[-.45*x,0],turn:.7*x}}),dan:x=>({armR:[-3*x,7,7*x-2,40+30*x,90],jaw:.5*x,add:{at:[-3*x,0],tilt:[-.4*x,0],turn:.7*x,nod:-.4*x,footL:[-3*x,1,0]}})})
+def("moves","asleep",{entry:"asleep",of:"ailment",not:STD_ELSE,state:{asleep:1},secs:1.4,rate:[1.6,6],rank:6.14,instead:["hurt"],like:{sit:true,doze:true},codex:(x,t,s,rig)=>({z:6.4+.5*STD_sin(rig,1.7),tilt:[-1.35,.1],shut:.93-.05*STD_sin(rig,1.7),L:[4,7.5,2],R:[1,9.5,2],quill:[.85,.5,.02],palm:[.9,.2,-.1],gripL:.4,gripR:.3,mask:[2,0,-2.5],nod:.6,cock:.35,halo:[-1,.1,-1.1],leaves:[-1,0,-3],shed:1,dark:1}),dan:(x,t,s,rig)=>({z:4+.35*STD_sin(rig,1.7),tilt:[1.32,.3],turn:.5,armL:[4.5,2,-1.5,-8,-40],armR:[4,3,-1.5,-8,-20],footL:[2,5,0],footR:[2,5.5,0],heel:80,nod:.3,look:1.15,jaw:.1,tail:[0,15,0],dark:1})})
+def("moves","entranced",{entry:"entranced",of:"ailment",not:STD_WORN,state:{entranced:1},much:rowMuch,rate:[3,5],rank:.06,like:{reach:true},codex:(x,t,s,rig)=>({L:[12,4,24+.7*STD_sin(rig,3)],R:[12,4,23-.7*STD_sin(rig,3)],quill:[.8,.1,.3],palm:[1,0,.1],gripL:0,nod:-.2,cock:.4+.06*STD_sin(rig,1.3),shut:-.1,halo:[2,.8,0],leaves:[0,-1.2,2],add:{z:1.5,tilt:[-.1,.06*STD_sin(rig,2.2)]}}),dan:(x,t,s,rig)=>({arms:[8.5,2.6,.5+.5*STD_sin(rig,3),6,8],nod:-.25,look:.25*STD_sin(rig,1.3),jaw:.25,add:{tilt:[-.2,.06*STD_sin(rig,2.2)],tail:[3,3*STD_sin(rig,1.6),0]}})})
+def("moves","work",{when:s=>s.pose==="kneel"&&s.work,state:{pose:"kneel",work:.3},vs:{pose:"kneel"},rate:[7,7],instead:(v,s,t)=>t>.14?["pose"]:[],like:{pose:"kneel"},codex(x){const a=x*TAU,c=Math.cos(a),n=Math.sin(a)
+return{quick:2,z:12.5,tilt:[.55+.05*n,0],shut:-.05,L:[9-1.5*c,4.5,5.5-.8*n],R:[9+1.8*c,5+.8*n,10+1.6*n],quill:[.5,-.55+.25*n,-.42-.1*n],palm:[.8,.2,-.6],gripL:.6,nod:.55,look:.06*c,mask:[2,0,-1.5],halo:[-1,.4,.3],leaves:[-1,.6,1]}},dan(x){const a=x*TAU,c=Math.cos(a),n=Math.sin(a)
+return{z:6.5,at:[-2.5,0],tilt:[.95,0],L:[11+1.6*c,3+.6*n,5+1.2*n,34+9*n,152],R:[11-1.6*c,3-.6*n,5-1.2*n,34-9*n,152],feet:[1.5,6.4,0],nod:.6,look:.12*c,jaw:.1,tail:[0,4,0]}}})
+def("moves","work_at",{word:"workAt",state:{workAt:14,work:.3},rate:[7,7],like:{pose:"block"},codex(x,t,s){const a=(+s.work||0)*TAU,c=Math.cos(a),n=Math.sin(a)
+return{L:[9.5-1.6*c,5,x+1.2+.6*n],R:[9+1.6*c,6,x+3.6+1.2*n],quill:[.5,-.72+.15*n,-.2-.08*n],palm:[.9,.2,-.3],gripL:.4,nod:.5,mask:[1.5,0,-1],add:{tilt:[.28,0],z:-1}}},dan(x,t,s){const a=(+s.work||0)*TAU,c=Math.cos(a),n=Math.sin(a)
+return{L:[10.5+1.6*c,3.5,x+1.5+.8*n,34+9*n,152],R:[10.5-1.6*c,3.5,x+1.5-.8*n,34-9*n,152],nod:.45,add:{tilt:[.15,0]}}}})
+def("moves","seat",{state:{seat:8},gives:"hand",rate:[9,9],like:{sit:true},codex(x,t,s,rig){const b=+s.seatBank||0,w=s.astride?1:0
+return{z:x+7.4+.3*STD_sin(rig,2.1),at:[-1+w,0],tilt:[w?.22:-.2,b],shut:w?.42:-.04,L:[w?6.5:3.5,w?4.5:9.5,x+(w?4.5:1.6)],R:[w?6.5:3.5,w?4.5:9.5,x+(w?5:1.6)],quill:w?[-.2,.5,.85]:[.1,.3,.95],palm:w?[.6,.4,-.7]:[.9,-.1,-.3],gripL:w?1:.3,nod:w?-.05:.12,cock:-.6*b,leaves:[0,.8,-1]}},dan(x,t,s,rig){const b=+s.seatBank||0,w=s.astride?1:0
+return{z:x+2.6+.25*STD_sin(rig,2.1),at:[-1.5,0],tilt:[w?.55:.12,b],feet:w?[1,7.4,Math.max(0,x-6)]:[8,4.6,0],heel:w?20:18,knees:w?[.7,.9,.5]:[1,.2,.6],L:w?[8,3.5,x+6.5,-30,40]:[7,4.6,x+3.4,-58,26],R:w?[8,3.5,x+6.5,-30,40]:[7,4.6,x+3.4,-58,26],nod:w?-.1:.05,jaw:.1,tail:[w?2:-1,w?0:6,w?.6:0]}}})
+def("moves","cling",{entry:"cling",state:{cling:.5,hangZ:28},gives:"none",rate:[14,9],rank:2,instead:["hang","air","hurt"],like:{hang:true},codex(x,t,s,rig){const h=+s.hangZ||28,b=x===1?0:clamp(x,-1,1),k=STD_sin(rig,11)
+return{quick:1.6,z:h-11.5,at:[.5,-6.5*b],tilt:[-.1+.12*Math.abs(b),-.55*b],turn:-.25*b,shut:.34+.04*k,L:[6.5,5,h+.5],R:[6.5,5,h+.5],quill:[.55,.75,.35],palm:[.7,.3,.5],gripL:1,nod:-.15,look:.5*b,cock:.3*b,mask:[1.5,.8*b,-2.5],halo:[-1,2,-.1],leaves:[-3,3,-2],shake:.12}},dan(x,t,s){const h=+s.hangZ||28,b=x===1?0:clamp(x,-1,1)
+return{z:h-13.5,at:[-1.5,-5.5*b],tilt:[.32,-.4*b],L:[7,4.6,h-1,30,-8],R:[7,4.6,h-1,30,-8],footL:[5.5-Math.max(0,-b)*4,6+5*Math.max(0,-b),h-18],footR:[5.5-Math.max(0,b)*4,6+5*Math.max(0,b),h-18],heel:-30,knees:[.2,1,.4],nod:-.35,look:.4*b,jaw:.55,tail:[3,6*b,1.1]}}})
+def("moves","stab",{entry:"stab",state:{cling:.001,hangZ:28,stab:.2},vs:{cling:.001,hangZ:28},gives:"none",rate:[12,10],rank:3,like:{hurt:true},codex(x,t,s){const h=s.cling||s.hang?(+s.hangZ||28)-8:(+s.seat||5)+8,up={R:[4,8,h+16],quill:[.45,-.25,-.85],add:{tilt:[-.22,0],nod:-.2}},in1={R:[9.5,3,h+5],quill:[.5,-.2,-.85],add:{tilt:[.3,0],nod:.35}}
+return rowAt([[0,{R:[5,7,h+9],quill:[.4,.3,.3],add:{tilt:[0,0],nod:0}}],[.32,up,E.ease.outQuad],[.45,in1,E.ease.inQuad],[.66,in1],[1,{R:[5,7,h+9],quill:[.4,.3,.3],add:{tilt:[0,0],nod:0}}]],x)},dan(x,t,s){const h=s.cling||s.hang?(+s.hangZ||28)-6:(+s.seat||5)+8,rest={R:[6,6,h+6,20,30],jaw:.4,add:{tilt:[0,0],nod:0}},up={R:[1.5,7.5,h+15,-10,20],jaw:.9,add:{tilt:[-.3,0],nod:-.3}},in1={R:[9.5,2.5,h+6,-74,-8],jaw:.9,add:{tilt:[.3,0],nod:.4}}
+return rowAt([[0,rest],[.32,up,E.ease.outQuad],[.45,in1,E.ease.inQuad],[.66,in1],[1,rest]],x)}})
+def("moves","aloft",{entry:"carryTrophy",when:s=>s.carryTrophy||s.aloft,state:{carryTrophy:1},much:x=>clamp(x,0,1),rate:[7,7],rank:2,instead:["hold"],like:{pose:"cheer"},codex:(x,t,s,rig)=>({L:[2.5,2.6,41+.5*STD_sin(rig,2.4)],R:[2.5,2.6,41+.5*STD_sin(rig,2.4)],quill:[-.4,.85,.1],palm:[.1,.7,.7],gripL:.3,gripR:.6,nod:-.55,shut:-.2,wide:.55,halo:[1.5,1.4,-.2],leaves:[3,2.4,2],add:{z:1.4,tilt:[-.16,0]}}),dan:(x,t,s,rig)=>({L:[4.5,2.4,36.2+.4*STD_sin(rig,2.4),24,62],R:[4.5,2.4,36.2+.4*STD_sin(rig,2.4),24,62],nod:-.6,jaw:.35,add:{z:2.4,tilt:[-.42,0],tail:[2,0,.3]}})})
+def("moves","carry_high",{word:"carryHigh",entry:"carryHigh",state:{carryHigh:1},much:x=>clamp(Math.abs(x),0,1),gives:"hand",rate:[8,6],rank:2,instead:["hold"],like:{pose:"wave"},codex(x,t,s,rig){const n=x<0?-1:1,H=[2,9.5,41+.5*STD_sin(rig,2.4)]
+return Object.assign({[n<0?"L":"R"]:H,nod:-.14,look:.22*n,halo:[.6,.6,-.1],add:{z:.5,tilt:[-.04,.09*n]}},n<0?{palm:[.15,.25,.95],gripL:.8}:{quill:[-.4,.25,-.88],gripR:.9})},dan(x,t,s,rig){const n=x<0?"L":"R",g=n==="L"?-1:1
+return{[n]:[4.5,4.8,36.5+.5*STD_sin(rig,2.4),34,40],nod:-.2,look:.2*g,add:{z:1.2,tilt:[-.2,.1*g]}}}})
+function STD_told(s,k,size=1){const q="hand"+k,dx=(+s[q+"X"]||0)-(s.x||0),dy=(+s[q+"Y"]||0)-(s.y||0),c=Math.cos(s.facing||0),n=Math.sin(s.facing||0)
+return s[q]>0?[(dx*c+dy*n)/size,(k==="L"?-1:1)*(dy*c-dx*n)/size,((+s[q+"Z"]||0)-(s.z||0))/size]:null}const STD_reach=(v,s)=>{const on=["L","R"].map(k=>STD_told(s,k)).filter(Boolean)
+return on.length?on.reduce((n,p)=>n+p[0],0)/on.length:typeof v==="number"&&v>1?v:9}
+def("moves","push",{state:{push:9},gives:"none",much:()=>1,rate:[8,8],like:{pose:"crouch"},codex(x,t,s,rig){const f=STD_reach(x,s),k=STD_sin(rig,5)
+return{z:17.5,at:[-3.5-.5*k,0],tilt:[.62+.04*k,0],shut:-.36,wide:0,L:[f,5.5,20+.5*k],R:[f,5.5,16.5+.5*k],quill:[-.35,.75,.55],palm:[.25,0,.95],gripL:0,gripR:.5,nod:.3,mask:[-1,0,-3],halo:[-1.5,.6,.5],leaves:[-1,2,-1]}},dan(x,t,s,rig){const f=STD_reach(x,s),k=STD_sin(rig,5)
+return{z:9.5+.4*k,at:[f-17.5,0],tilt:[1.02,0],L:[f-.5,5,15+.4*k,72,24],R:[f-.5,5,15+.4*k,72,24],nod:.75,jaw:.25,heave:.4,tail:[1.5,0,.3]}}})
+def("moves","pull",{state:{pull:9},gives:"none",much:()=>1,rate:[8,8],like:{reach:true},codex(x,t,s,rig){const f=STD_reach(x,s),k=STD_sin(rig,5)
+return{z:16.5,at:[-4.5,0],tilt:[-.62-.05*k,0],shut:.3,L:[f-.5,5,16.5],R:[f-.5,5,16.5],quill:[.1,.9,.4],palm:[.9,.3,.1],gripL:1,nod:-.35,mask:[0,0,-1],halo:[0,.6,-.3],leaves:[-1,2,0]}},dan(x,t,s,rig){const f=STD_reach(x,s),k=STD_sin(rig,5)
+return{z:7.6+.3*k,at:[f-7.4,0],tilt:[-.27-.05*k,0],L:[f-1,4.6,14,8,10],R:[f-1,4.6,14,8,10],feet:[f-4,5.8,0],heel:12,nod:-.05,jaw:.6,tail:[2,0,.5]}}})
+for(const[id,k,j,side]of[["left_hand_on","L","R",-1],["right_hand_on","R","L",1]])def("moves",id,{word:"hand"+k,vs:{frame:true},state:{["hand"+k]:1,["hand"+k+"X"]:0,["hand"+k+"Y"]:0,["hand"+k+"Z"]:33,frame:true},gives:"hand",much:x=>clamp(x,0,1),rate:[14,10],rank:2.6,like(v,s){const[f,,z]=STD_told(s,k)
+return{hold:[f,z-5,3,12]}},codex(x,t,s,rig){const p=STD_told(s,k,rig.o.size),one=1-clamp(+s["hand"+j]||0,0,1),d=E.V3.sub(p,[2,6,22]),l=E.V3.len(d),low=clamp((16-p[2])/16,-.6,1),h=l>18?E.V3.add([2,6,22],E.V3.mul(d,18/l)):p
+return Object.assign({[k]:[h[0],h[1],h[2]+4-rig.hover],look:side*one*clamp(Math.atan2(p[1],Math.max(p[0],4))*.5,-.5,.8),add:{nod:.3*low,tilt:[.16*low,0]}},k==="L"?{palm:[.9,.1,.2],gripL:.8}:{quill:[.1,.75,.6],gripR:1})},dan(x,t,s,rig){const p=STD_told(s,k,rig.o.size),one=1-clamp(+s["hand"+j]||0,0,1),far=clamp(E.V3.len(E.V3.sub(p,[3,4.8,21.5]))-10.5,0,8)*(.5+.5*one),down=p[2]<21?1:-.6
+return{[k]:[...p,24,60],look:side*.2*one,add:{tilt:[.1*far*down,0],z:-.5*far*down,nod:.06*far*down}}}})
+def("moves","haul",{entry:"haul",state:{haul:.3},gives:"none",rate:[10,8],rank:2,like:{reach:true},codex(x){const a=x*TAU,k=Math.cos(a),at=c=>[5.5-.5*c,1.6,27+10*c]
+return{z:19.5-1.5*Math.abs(Math.sin(a)),tilt:[-.12+.2*Math.abs(Math.sin(a)),.16*Math.sin(a)],shut:.3+.12*Math.abs(Math.sin(a)),L:at(k),R:at(-k),quill:[.1,.85,.45],palm:[.2,.2,.95],gripL:1,nod:-.35,look:.15*Math.sin(a),leaves:[-1,1.5,0]}},dan(x){const a=x*TAU,k=Math.cos(a),at=c=>[7,1.6,22.5+8.5*c,12+18*c,-30]
+return{z:11.5-1.8*Math.abs(Math.sin(a)),tilt:[.12+.2*Math.abs(Math.sin(a)),.14*Math.sin(a)],turn:.3*Math.sin(a),L:at(k),R:at(-k),feet:[1.5,6,0],nod:-.35,jaw:.4,tail:[1,-3*Math.sin(a),0]}}})
+def("moves","step_back",{word:"stepBack",entry:"stepBack",state:{stepBack:.4,air:true,z:4},vs:{air:true,z:4},secs:.2,instead:["air","dash"],rate:[30,9],rank:2,like:{dash:true},codex:x=>rowAt([[0,{quick:3,shut:.3,tilt:[.35,0],L:[6,8,20],R:[6,8,20],quill:[.8,.3,.2],palm:[.9,0,.1],nod:.1,leaves:[-2,2,0],add:{z:-3}}],[.4,{quick:3,shut:.72,tilt:[.6,0],L:[11,11,24],R:[10,10,21],quill:[.95,.2,.1],palm:[.9,-.2,.2],nod:-.25,leaves:[6,3,0],add:{z:1}}],[1,{quick:3,shut:-.05,tilt:[.12,0],L:[6,11,21],R:[6,10,20],quill:[.8,.3,.4],palm:[.8,-.1,.1],nod:0,leaves:[1,2,0],add:{z:-1}}]],x),dan:x=>rowAt([[0,{z:8,at:[1,0],tilt:[1,0],arms:[3,4,-5.5,-50,30],footL:[2.5,5,0],footR:[1.5,5,0],nod:-.35,jaw:.3,tail:[2,0,0]}],[.35,{z:12.5,at:[1.5,0],tilt:[.85,0],arms:[5.5,6.5,1,6,58],footL:[6,4.6,4],footR:[8,4.6,6],nod:-.4,jaw:.5,tail:[7,0,.4]}],[.62,{z:8.5,at:[-1,0],tilt:[1,0],arms:[4,7,-2,-12,60],footL:[2,6.2,0],footR:[3.5,6.2,0],nod:-.45,jaw:.5,tail:[6,0,.3]}],[1,{z:11,at:[-1,0],tilt:[.7,0],arms:[4,4.5,-5,-34,30],footL:[.5,5,0],footR:[.5,5,0],nod:-.2,jaw:.1,tail:[1.5,0,0]}]],x)})
+def("moves","step_aside",{word:"stepAside",entry:"stepAside",side:true,state:{stepAside:.4},secs:.2,instead:["air","dash"],rate:[30,9],rank:2,like:{dash:true},codex(x){const k=STD_arc(x)
+return{quick:3,shut:.55*k,L:[5-2*k,9+5*k,21+3*k],R:[4+3*k,9-3*k,21-4*k],quill:[.6,.5,.3],cock:-.2*k,look:-.35*k,leaves:[4*k,3,0],add:{tilt:[.05,.75*k],z:-2*k}}},dan(x){const k=STD_arc(x)
+return{armL:[2,5+4*k,-6+5*k,-40+40*k,60],armR:[3.5,4+2*k,-7,-62,40],look:-.3*k,jaw:.3*k,add:{z:-4*k,tilt:[.2*k,.5*k],footR:[1.5*k,4*k,0],footL:[-1*k,3*k,2.5*STD_arc(x*1.4)],tail:[3*k,-6*k,0]}}}})
+def("moves","step_in",{word:"stepIn",entry:"stepIn",state:{stepIn:.4},secs:.2,instead:["air","dash"],rate:[30,9],rank:2,like:{dash:true},codex(x){const k=STD_arc(x)
+return{quick:3,shut:.35*k,L:[4-7*k,10+2*k,20],R:[4-6*k,10+3*k,19+3*k],quill:[-.4+.8*(1-k),.6,.5],nod:-.2*k,leaves:[3*k,3,0],add:{tilt:[.6*k,0],z:-3*k}}},dan(x){const k=STD_arc(x)
+return{arms:[-2.5*k+2,5,-4.5-k,-10-40*(1-k),150*k+20],nod:-.35*k,jaw:.4*k,add:{z:-4.5*k,tilt:[.55*k,0],footL:[5*k,0,0],footR:[-5*k,0,0],tail:[3*k,0,0]}}}})
+def("moves","vault",{word:"overWall",side:true,state:{overWall:.5,wallTop:-4,wallIn:-3,wallOut:3,air:true,z:14},vs:{air:true,z:14},secs:.2,instead:["air","dash"],gives:"arms",rate:[14,9],rank:2,like:{dash:true,air:true},codex(x,t,s){const f=((+s.wallIn||0)+(+s.wallOut||0))/2,top=+s.wallTop||0,k=STD_arc(x),on=clamp(Math.min(x/.2,(.85-x)/.25),0,1)
+return rowMix({quick:3,shut:.9*k,wide:.5*(x>.75?(x-.75)*4:0),z:18+1.5*k,tilt:[.35-.5*x,-1.15*k],L:[2-3*k,9+4*k,24+5*k],R:[6,7,16],quill:[.3,.7,.5],palm:[.2,-.7,.6],gripL:.2,gripR:.5,nod:-.1,cock:.5*k,leaves:[-3*k,5,2],halo:[-1,5,0]},{R:[clamp(f,-9,11),4.5,top+1],quill:[-.3,.5,.8]},on)},dan(x,t,s,rig){const f=((+s.wallIn||0)+(+s.wallOut||0))/2,top=+s.wallTop||0,k=STD_arc(x),on=clamp(Math.min(x/.2,(.8-x)/.25),0,1),u=clamp((x-.15)/.7,0,1)
+const z=lerp(13,clamp(top+5,4-Math.max(0,rig.z),13),k)
+return rowMix({z:z,tilt:[.75+.55*Math.cos(x*Math.PI),.35*k],armL:[5+3*k,5+2*k,-2+4*k,10,60],R:[8,4.5,z+1,-20,50],footL:[-7+13*u,4.6,z-7+4*k-4*u],footR:[-9+14*u,4.6,z-8.5+5*k-3*u],heel:40,knees:[1,.3,.5],nod:-.35,jaw:.4,tail:[6*k,0,.3]},{R:[clamp(f,-6,12),3.6,top+1.4,-8,74]},on)}})
+def("moves","wall_flip",{word:"wallFlip",entry:"wallFlip",state:{wallFlip:.5,air:true,z:20},vs:{air:true,z:20},secs:.3,instead:["air","dash","down"],gives:"arms",rate:[24,9],rank:3,like:{dash:true,air:true},codex(x){const g=clamp(x/.24,0,1),u=clamp((x-.22)/.57,0,1),e=u*u*(3-2*u),l=clamp((x-.79)/.21,0,1),k=STD_arc(u)
+return{quick:3,over:-TAU*e,z:20-1.5*STD_arc(l),tilt:[-.3*g*(1-u)+.15*l,0],shut:u>0?.9*Math.min(1,k*1.6)-.15*l:-.3*g,wide:.6*g*(1-u)+.3*STD_arc(l),L:[9*g*(1-u)+3*u,8-4*k+4*l,26*(1-u)+20*u],R:[9*g*(1-u)+3*u,8-4*k+4*l,25*(1-u)+18*u],palm:[.2,0,1],quill:[.2,.5,.8],gripL:.3*u,nod:-.2,leaves:[-4*k+3*l,5,0],halo:[-1.5*k,6,0]}},dan(x){const g=clamp(x/.24,0,1),u=clamp((x-.22)/.57,0,1),e=u*u*(3-2*u),l=clamp((x-.79)/.21,0,1),k=STD_arc(u)
+return{over:-TAU*e,z:13-4.5*STD_arc(l)+1.5*k,at:[-2*g*(1-u),0],tilt:[.5-.45*g*(1-u)+.35*k+.35*l,0],arms:[1+2*k,7-2*k,3-6*k-4*l,20-60*k,60],footL:[8*g*(1-u)+3*u-2.5*l,4.6,9*g*(1-u)+6*k],footR:[3*g*(1-u)+3*u-2.5*l,4.8,4*g*(1-u)+5*k],heel:20+14*l,nod:-.3+.5*k,jaw:.5,tail:[6*k,0,.4]}}})
+def("moves","kick_off",{word:"kickOff",state:{kickOff:.9,air:true,z:14},vs:{air:true,z:14},secs:.12,instead:["air"],rate:[30,7],rank:2,much:x=>clamp(x*3,0,1),like:{air:true},codex:x=>({quick:3,shut:.9*x,wide:.6*(1-x),tilt:[.45-.9*x,0],L:[1-8*x,6+7*(1-x),20+5*(1-x)],R:[1-8*x,6+7*(1-x),19+5*(1-x)],quill:[.4-.8*x,.6,.5],palm:[-.6*x,-.4,.5],nod:-.2,leaves:[5*(1-x)-2,4,0],halo:[0,4,0]}),dan:x=>({tilt:[.9+.2*x,0],arms:[5-6*x,7,2,12,60+40*x],footL:[-10+5*x,4,4+4*x],footR:[-7+3*x,4.4,2.5+4*x],heel:60,nod:-.35,jaw:.5,tail:[4,0,.2]})})
+def("moves","slide",{when:s=>s.hipSlide||s.slideOn,state:{slideOn:"hip",hipSlide:true,vx:110},vs:{vx:110},instead:["run","dash"],gives:"arms",rate:[16,9],rank:2,like:{dash:true},codex:(x,t,s,rig)=>({quick:2,z:7.4+.3*STD_sin(rig,23),at:[-2,0],tilt:[-1.02,.16],shut:.1,wide:.15,L:[-9,10.5,9],R:[-7.5,9.5,1.5],quill:[-.95,.25,.05],palm:[-.8,-.4,.3],gripL:.2,nod:.75,mask:[2,0,-1.5],halo:[-.5,2,.6],leaves:[-3,2,4]}),dan:(x,t,s,rig)=>({z:4.4+.2*STD_sin(rig,23),at:[-3,0],tilt:[-.42,-.3],turn:.35,footL:[10,4.4,2.6],footR:[6.5,6.4,.6],heel:8,knees:[.6,.5,1],armR:[-4,5,-6,-26,150],armL:[4,7.5,3,24,66],nod:.35,jaw:.45,tail:[2,0,.5]})})
+def("moves","parry",{state:{pose:"block",parry:.3},vs:{pose:"block"},secs:.2,rate:[40,8],rank:3,like:{pose:"cheer"},codex:x=>rowAt([[0,{quick:4,shut:.75,wide:.2,tilt:[-.05,0],L:[8,6,21],R:[8,6,21],quill:[.4,.5,.8],palm:[.6,.3,.7],gripL:.6,nod:.1,mask:[0,0,-1],halo:[1,5,0],leaves:[-2,6,0]}],[.16,{quick:4,shut:-.42,wide:1.1,tilt:[-.26,0],L:[5,17,27],R:[6,17,25],quill:[.2,.95,.35],palm:[.3,-.9,.4],gripL:0,nod:-.35,mask:[0,0,1],halo:[4,9,0],leaves:[9,8,2]},E.ease.outQuad],[.5,{quick:4,shut:-.34,wide:.8,tilt:[-.16,0],L:[4,16,24],R:[5,16,23],quill:[.3,.9,.4],palm:[.3,-.8,.5],gripL:0,nod:-.25,mask:[0,0,.5],halo:[2.5,5,0],leaves:[7,5,1]}],[1,{quick:4,shut:.3,wide:.2,tilt:[-.08,0],L:[6,9,20],R:[6,9,20],quill:[.4,.5,.8],palm:[.5,.2,.6],gripL:.4,nod:0,mask:[0,0,0],halo:[.5,2,0],leaves:[0,2,0]}]],x),dan:x=>rowAt([[0,{z:11,tilt:[.6,0],arms:[6.5,-.5,-1,41,-70],nod:.1,jaw:.3,tail:[1,0,0]}],[.16,{z:14,tilt:[.12,0],arms:[3,9.5,3.5,18,78],nod:-.55,jaw:1,tail:[6,0,.6]},E.ease.outQuad],[.5,{z:13.4,tilt:[.2,0],arms:[3,9.2,2,6,82],nod:-.4,jaw:.8,tail:[4,0,.5]}],[1,{z:12.4,tilt:[.45,0],arms:[4,5,-3,-8,30],nod:-.1,jaw:.2,tail:[1,0,0]}]],x)})
+def("moves","guard_hit",{word:"guardHit",state:{pose:"block",guardHit:.8,frame:true},vs:{pose:"block",frame:true},secs:.15,much:()=>1,rate:[40,8],rank:2,like:{hurt:true},codex:x=>({quick:3,mask:[-1.5*x-.5,0,-2-1.5*x],leaves:[3*x-4,5,0],shake:.5*x,add:{at:[-3*x,0],tilt:[-.28*x,0],z:-2*x}}),dan:x=>({jaw:.5*x,shake:.4*x,add:{z:-3*x,at:[-3*x,0],tilt:[-.12*x,0],nod:.3*x,footL:[-2*x,1.2*x,0],footR:[1*x,1.2*x,0],tail:[2*x,0,0]}})})
+def("moves","slip",{state:{slip:.5},secs:.2,instead:["sit"],rate:[20,8],rank:3,like:{teeter:-1},codex(x,t,s,rig){const k=clamp(x/.5,0,1),d=clamp((x-.7)/.3,0,1),a=rig.t*15
+return{quick:2,tilt:[-.55*k-.3*d,.15*Math.sin(a*.5)],shut:-.12,wide:.3*k,L:[4*Math.cos(a),12,23+5*Math.sin(a)-15*d],R:[4*Math.cos(a+2.4),12,23+5*Math.sin(a+2.4)-15*d],palm:[.2,-.6,.7],gripL:0,nod:.4,leaves:[3,5,1],add:{at:[3*k,0],z:-3*k-7.5*d}}},dan(x,t,s,rig){const k=clamp(x/.5,0,1),d=clamp((x-.7)/.3,0,1),a=rig.t*15,arm=q=>[3*Math.cos(q),7.5,2+4*Math.sin(q)-5*d,20+28*Math.sin(q),72]
+return{z:12-2*k-5.4*d,tilt:[.35-.6*k+.2*d,.12*Math.sin(a*.5)],armL:arm(a),armR:arm(a+2.4),footR:[7*k,4.4,3.2*k*(1-d)],footL:[-1+6*d,5,0],nod:.35,jaw:.7,tail:[6*k,4*Math.sin(a*.5),.8]}}})
+def("moves","stumble",{state:{stumble:.3,vx:60},vs:{vx:60},secs:.2,rate:[24,8],rank:3,like:{hurt:true},codex(x,t,s,rig){const k=x<.35?x/.35:1-clamp((x-.45)/.55,0,1),a=rig.t*14
+return{quick:3,tilt:[.95*k,.12*k],shut:.1,L:[12,8,21-15*k],R:[1-6*k,12,21+6*k*Math.abs(Math.sin(a))],quill:[-.4,.5,.7],palm:[.8,0,-.5],gripL:0,nod:-.3*k,leaves:[3*k,5,2*k],add:{at:[4*k,0],z:-5*k}}},dan(x,t,s,rig){const k=x<.35?x/.35:1-clamp((x-.45)/.55,0,1)
+return{armL:[6.5,4,-7+k,-62+20*k,24],armR:[1-5*k,7,-4+8*k,-20+60*k,84],nod:-.4*k,jaw:.7*k,add:{z:-4.5*k,at:[3*k,0],tilt:[.6*k,.1*k],tail:[6*k,0,.6*k]}}}})
+def("moves","hot_foot",{word:"hotFoot",side:true,state:{hotFoot:1},much:()=>1,rate:[14,10],rank:2,like:{pose:"crouch"},codex:(x,t,s,rig)=>({quick:2,L:[3,11,28],R:[7,5,10],quill:[.3,.7,.6],gripR:.8,palm:[.1,-.6,.8],gripL:0,nod:.35,cock:.25,leaves:[2,5,2],add:{z:3.5+1.5*Math.abs(STD_sin(rig,12.5)),tilt:[.12,.3]}}),dan:(x,t,s,rig)=>({footR:[2.5,4.6,7],arms:[2,7,4,40,74],nod:.3,look:.3,jaw:.7,add:{z:1.5+1.2*Math.abs(STD_sin(rig,12.5)),at:[0,-2],tilt:[-.2,-.22],tail:[5,4,.6]}})})
+def("moves","face_arm",{word:"faceArm",state:{faceArm:1},rate:[7,6],rank:1,like:{pose:"block"},codex:(x,t,s,rig)=>({L:[7.5,1.5,33+.4*STD_sin(rig,9)],palm:[.1,.95,.3],gripL:.4,nod:.25,look:.1,shut:.35+.06*STD_sin(rig,14),halo:[-1,1,.35],leaves:[-3,2,0],add:{tilt:[.3,0],z:-1.5}}),dan:(x,t,s,rig)=>({armL:[6,-1.6,3.4+.3*STD_sin(rig,9),26,-72],nod:.35,look:.12,jaw:.1,add:{z:-2,tilt:[.28,0],tail:[0,0,.5]}})})
+def("moves","brace",{state:{brace:1,braceDir:.5,frame:true},vs:{frame:true},rate:[12,6],rank:1,like:{pose:"crouch"},codex(x,t,s){const way=Number.isFinite(s.braceDir),c=way?Math.cos(s.braceDir):0,n=way?Math.sin(s.braceDir):0
+return{quick:1.6,hands:[3,13,15],palm:[.4,-.5,-.6],gripL:0,nod:.2,shut:.3,leaves:[-3,1,-1],shake:.12,add:{z:-4,tilt:[.12-.3*c,-.3*n]}}},dan(x,t,s){const way=Number.isFinite(s.braceDir),c=way?Math.cos(s.braceDir):0,n=way?Math.sin(s.braceDir):0
+return{arms:[3.5,6.5,-6.5,-48,56],nod:-.1,jaw:.35,shake:.1,add:{z:-4.5,tilt:[.35-.3*c,-.3*n],footL:[2.5,2.6,0],footR:[-2.5,2.6,0],tail:[1,0,.3]}}}})
+def("moves","splat",{entry:"splat",state:{splat:.15},secs:.2,instead:["hurt","sit","lie","down","air"],gives:"arms",rate:[24,7],rank:10,like:{hurt:true},codex:x=>rowAt([[0,{quick:5,z:21,at:[-6,0],tilt:[-.06,.12],shut:-.4,wide:.9,L:[-5,15,28],R:[-5,15,22],quill:[.05,.7,.7],palm:[-.1,-.8,.6],gripL:0,nod:-.35,cock:.3,halo:[3,0,0],leaves:[8,1,4],shed:0,dark:0}],[.27,{quick:5,z:21,at:[-6,0],tilt:[-.04,.16],shut:-.36,wide:.7,L:[-5,15,27],R:[-5,15,21],quill:[.05,.7,.7],palm:[-.1,-.8,.6],gripL:0,nod:-.1,cock:.35,halo:[2,0,0],leaves:[7,1,1],shed:0,dark:0}],[.67,{quick:5,z:8.8,at:[-5.5,0],tilt:[-.16,.22],shut:.05,wide:.1,L:[-2,12,5],R:[0,12,4],quill:[.8,.5,.05],palm:[.6,-.3,-.4],gripL:.2,nod:.4,cock:.4,halo:[0,.3,.2],leaves:[3,.5,-6],shed:.6,dark:.4},E.ease.inQuad],[1,{quick:5,z:8.4,at:[-5,0],tilt:[-.2,.24],shut:.16,wide:0,L:[3,11.5,1.6],R:[4,12,1.6],quill:[.85,.5,.03],palm:[.9,-.1,-.2],gripL:.2,nod:.7,cock:.45,halo:[-.5,.1,.4],leaves:[2,.2,-6],shed:1,dark:.8}]],x),dan:x=>rowAt([[0,{z:14,at:[-5,0],tilt:[-.12,.06],arms:[-3,9.5,4,30,88],feet:[-1.5,6.5,2],heel:12,nod:-.6,look:.2,jaw:1,tail:[2,8,0],dark:0}],[.27,{z:13.6,at:[-5,0],tilt:[-.08,.08],arms:[-3,9.5,2.5,20,90],feet:[-1.5,6.5,1],heel:12,nod:-.2,look:.3,jaw:.8,tail:[1,8,0],dark:0}],[.67,{z:5,at:[-5,0],tilt:[.02,.14],arms:[1,7,-6,-30,60],feet:[6,5.5,0],heel:22,nod:.5,look:.3,jaw:.5,tail:[0,9,0],dark:.4},E.ease.inQuad],[1,{z:4.6,at:[-4.5,0],tilt:[.12,.16],arms:[2.5,6.5,-7.5,-34,50],feet:[7,5.8,0],heel:20,nod:.75,look:.35,jaw:.3,tail:[0,9,0],dark:.7}]],x)})
+def("moves","scramble",{entry:"scramble",state:{scramble:true,down:1},vs:{down:1},instead:["down","hurt"],gives:"arms",rate:[10,7],rank:10,like:{down:1},codex(x,t,s,rig){const a=rig.t*15,k=Math.sin(a)
+return{quick:2,z:9,tilt:[-.75,.12*k],shut:.35+.12*Math.abs(k),L:[-3-4*k,11,2+3*Math.max(0,Math.cos(a))],R:[-3+4*k,11,2+3*Math.max(0,-Math.cos(a))],quill:[.8,.5,.3],palm:[.3,-.3,-.8],gripL:.2,nod:.85,leaves:[1,5,-1],shake:.15}},dan(x,t,s,rig){const a=rig.t*15,k=Math.sin(a),c=Math.cos(a)
+return{z:6.2,tilt:[-.5,.1*k],armL:[-3-2*k,6.5,-5+1.5*Math.max(0,c),-40,120],armR:[-3+2*k,6.5,-5+1.5*Math.max(0,-c),-40,120],footL:[9+3*k,5.4,2.5*Math.max(0,-c)],footR:[9-3*k,5.4,2.5*Math.max(0,c)],heel:14,knees:[.3,.4,1],nod:.75,jaw:.8,tail:[1,5*k,1]}}})
+def("moves","crumple",{entry:"crumple",state:{crumple:.25},secs:.2,instead:["hurt","land"],rate:[30,7],rank:6,like:{pose:"crouch"},codex(x,t,s,rig){const k=x<.15?x/.15:1-clamp((x-.55)/.45,0,1),n=Math.sin(rig.t*15)*clamp((x-.3)*5,0,1)*k
+return{quick:4,z:21-12.5*k,tilt:[.65*k,.05],shut:.85*k,L:[9,11,21-18*k],R:[8,11,21-18*k],quill:[.7,.6,.1],palm:[.8,-.2,-.5],gripL:.2,nod:.6*k,look:.5*n,cock:.35*n,mask:[1,0,-3*k],leaves:[5*k,3,-3*k]}},dan(x,t,s,rig){const k=x<.15?x/.15:1-clamp((x-.55)/.45,0,1),n=Math.sin(rig.t*15)*clamp((x-.3)*5,0,1)*k
+return{z:13-8.6*k,tilt:[.5+.75*k,0],arms:[4.5,6,-7.2+1.5*k,-65+35*k,17+30*k],feet:[1,5+2.5*k,0],nod:.75*k,look:.8*n,jaw:.5*k,tail:[5*k*(x<.3?1:.2),0,0]}}})
 function skillCtx(h,id,slot){const S=REG.skills[id],s=h.stats,k=h.skills[id]||{}
 const w=h.gear&&h.gear.weapon,wel=S.el==="phys"&&(S.tags||[]).includes("attack")&&w&&w.el&&w.el!=="phys"?w.el:null,el=wel||S.el
 return{id:id,S:S,slot:slot,h:h,el:el,rank:skillRank(h,id),rune:k.rune||null,aim:h.aim,tx:h.tx,ty:h.ty,hit:(scale,o={})=>{const x=heroHit(h,scale,Object.assign({el:el,tags:S.tags,skill:id},o))
@@ -64121,9 +64483,7 @@ P.add({kind:"bit",x:m.x,y:m.y,z:16,vx:(Math.random()-.5)*60,vy:(Math.random()-.5
 const GAL={reel:0,i:0,t:0,slow:false,cur:null,key:null,reels:["skills","bestiary","bosses","poses","moves","objects","playground","clips"],cam:null}
 const GAL_list=a=>a.length?E.lang.list(a,{type:"unit",style:"short"}):""
 const GAL_pose=(id,st)=>[TX("gallery.pose."+id+".name"),st,TX("gallery.pose."+id+".desc"),id.replace(/_/g,"-")]
-const GAL_POSES=[GAL_pose("idle",{}),GAL_pose("walk",{run:.55}),GAL_pose("run",{run:1.1}),GAL_pose("guard",{pose:"guard"}),GAL_pose("block",{pose:"block"}),GAL_pose("ready",{stance:"ready"}),GAL_pose("cast",{pose:"cast"}),GAL_pose("cheer",{pose:"cheer",expr:"shout"}),GAL_pose("wave",{pose:"wave",expr:"smile"}),GAL_pose("hands_on_hips",{pose:"hips",expr:"smile"}),GAL_pose("kneel",{pose:"kneel"}),GAL_pose("crouch",{pose:"crouch"}),GAL_pose("airborne",{air:true}),GAL_pose("dash",{dash:true}),GAL_pose("hurt",{hurt:true,expr:"wince"}),GAL_pose("knocked_down",{down:1}),GAL_pose("fall",{pose:"die"}),GAL_pose("climb",{climb:true,vz:30}),...[["look_about",t=>({lookAt:{yaw:1.1*Math.sin(t*1.2),pitch:.15*Math.sin(t*.7)}})],["stretch",t=>({stretch:E.ease.inOut(clamp(1.5-1.5*Math.cos(t*1.4),0,1))})],["foot_tap",{pose:"hips",tap:true}],["sit",{sit:true}],["doze",{sit:true,doze:true}],["teeter",{teeter:1,expr:"shout",lookAt:{yaw:0,pitch:-.55}}],["balance",{balance:true,run:.45,lookAt:{yaw:0,pitch:-.32}}],["out_of_breath",{pant:true}],["thrown",t=>{const c=t%2.6,z=c<.27?70*c-260*c*c:0
-return{down:c<1.9?1:0,hurt:z>0,z:Math.max(0,z),expr:z>0?"wince":null}}],["carry",()=>({hold:[.5,GAL_up(),5,12],run:.45})],["throw",t=>{const c=t%2.4,e=E.ease.inOut(clamp((c-.1)/.3,0,1))
-return c<1.1?{hold:[lerp(9,.5,e),GAL_up()*e,5,12]}:c<1.34?{hold:[.5,GAL_up(),5,12],toss:(c-1.1)/.24}:{}}],["swim",t=>({swim:true,afloat:true,stroke:.5+.4*Math.sin(t*.9)})],["hang",t=>({hang:true,hangZ:GAL_up()-4,z:6,expr:"wince",facing:Math.atan2(-game.view.fy,-game.view.fx)+.5*Math.sin(t*.6)})],["rope_swing",t=>({swing:.55*Math.sin(t*2.4),z:8})],["zip_line",t=>({swing:-.3+.04*Math.sin(t*5),swingMove:false,z:8,expr:"shout"})]].map(([id,st])=>GAL_pose(id,st).concat(true))]
+function GAL_held(g,ox,oy,view){MOV_paintHeld(g,this.rig,ox,oy,view,this.rigState,this.head)}const GAL_POSES=[GAL_pose("idle",{}),GAL_pose("walk",{run:.55}),GAL_pose("run",{run:1.1}),GAL_pose("guard",{pose:"guard"}),GAL_pose("block",{pose:"block"}),GAL_pose("ready",{stance:"ready"}),GAL_pose("cast",{pose:"cast"}),GAL_pose("cheer",{pose:"cheer",expr:"shout"}),GAL_pose("wave",{pose:"wave",expr:"smile"}),GAL_pose("hands_on_hips",{pose:"hips",expr:"smile"}),GAL_pose("kneel",{pose:"kneel"}),GAL_pose("crouch",{pose:"crouch"}),GAL_pose("airborne",{air:true}),GAL_pose("dash",{dash:true}),GAL_pose("hurt",{hurt:true,expr:"wince"}),GAL_pose("knocked_down",{down:1}),GAL_pose("fall",{pose:"die"}),GAL_pose("climb",{climb:true,vz:30}),...Object.values(REG.moves).filter(M=>M.gallery).map(M=>GAL_pose(M.id,M.gallery).concat(true))]
 function GAL_up(){return(ED.hero&&ED.hero.head||26)+4}const GAL_move=(id,k,code)=>[TX("gallery.move."+id+".name"),TX("gallery.move."+id+".desc",{code:code}),k,id.replace(/_/g,"-")]
 const GAL_act=a=>"E.ACTIONS."+a
 const GAL_MOVES=[GAL_move("execution","finish",GAL_act("takedown")+", aerial"),GAL_move("takedown","silent"),GAL_move("get_up","getUp",GAL_act("getUp")),GAL_move("climb_up","climbUp",GAL_act("climbUp")),GAL_move("climb_down","climbDown","reverse: true"),GAL_move("hop_down","hopDown",GAL_act("hopDown")),GAL_move("vault","vault",GAL_act("vault")),GAL_move("roll","roll",GAL_act("roll"))]
@@ -64362,6 +64722,7 @@ return}if(GAL.cur==="LAB:mocap-lab"){const at=TOWN.pageHref("mocap-lab")
 if(at){TOWN.open(at)
 return}}galReset()}}GAL.t+=dt
 h.speedK=0
+if(h.drawExtra===GAL_held)h.drawExtra=undefined
 h.inv=99
 h.hp=h.maxHp
 h.ember=h.maxEmber
@@ -64381,12 +64742,13 @@ if(GAL.t-GAL.doneT>(GAL.fired?1.2:0))galReset()}}if(GAL.reel===3){const p=GAL_PO
 if(ps.down&&typeof p[1]!=="function")st.down=GAL.t%4<2.2?1:0
 if(ps.pose==="die"&&GAL.t>3.5)galReset()
 MOV_sheathe(h,GAL,st.swing!==undefined||!!st.hang)
-h.rig.update(dt,st)
+heroPosed(h.rig,dt,st,characterOf(h).ownLayers)
 h.rigState=st
 h.z=st.z||0
 h.facing=st.facing
 if(MOV_capeFree(GAL,st,dt,h.rig))settleCape(h.rig,dt,.3)
-for(const b of ED.L.torches)b.t+=dt}else if(GAL.reel>=6){const st={x:h.x,y:h.y,z:0,vx:0,vy:0,facing:Math.PI/2+Math.sin(GAL.t*.5)*(GAL.reel===7?.35:.8)},K=h.rig.clips
+{const M=MOV_heldRow(st)
+if(M&&M.held&&M.held!==MOV_paintKeg&&!h.drawExtra)h.drawExtra=GAL_held}for(const b of ED.L.torches)b.t+=dt}else if(GAL.reel>=6){const st={x:h.x,y:h.y,z:0,vx:0,vy:0,facing:Math.PI/2+Math.sin(GAL.t*.5)*(GAL.reel===7?.35:.8)},K=h.rig.clips
 if(GAL.reel===7&&K&&GAL_clipOf(GAL.cur)[0]!=="LAB"){if(K.name||!K.playing)GAL.rest=K.name?0:(GAL.rest||0)+dt
 if(GAL.rest>.7){GAL.rest=0
 K.play(GAL_clipOf(GAL.cur)[1],{fade:.15})}}h.rig.update(dt,st)
@@ -68973,7 +69335,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)HUB_K.press
 function hubCardHero(p){return ED.net&&(netHero(p.id)||NET_X.seats.find(h=>h.pid===p.id))||ED.hero}function hubCardBody(p){const K=HUB_K
 let B=K.bodies.get(p.id)
 if(B)return B
-const h=hubCardHero(p),look=heroLook(h),st={character:h.character,gear:h.gear,potionT:0,hp:1,maxHp:1,dead:false,act:null,dodgeT:0,woundK:0,drinkK:0},was=Math.random
+const h=hubCardHero(p),look=heroLook(h),st={character:h.character,gear:h.gear,potionT:0,hp:1,maxHp:1,dead:false,act:null,dodgeT:0},was=Math.random
 Math.random=HUB.rng("card:body:"+p.id)
 try{st.rig=charRig(st,look,{colors:Object.assign({},look.colors),seed:HUB.seedOf("card:body:"+p.id)})}finally{Math.random=was}st.look=look
 K.bodies.set(p.id,B={st:st,rig:st.rig,C:characterOf(h),view:new E.View("portrait","Card",0,16,1,1),cv:null})
@@ -69231,6 +69593,8 @@ const HUB_SPEC=["rel","a0","a1","z0","z1","reach","r0","r1","hand","plane","blad
 const HUB_PHASES=["wind","active","recover"],HUB_ECHO_COLOR="#3b82f6"
 const HUB_ECHO=HUB_TEST.has("echo")&&!HUB_WAIT
 const hubRound=(v,k=10)=>Math.round(v*k)/k,hubDepth=a=>Math.max(0,parseInt(a,10)||0)
+const hubName=k=>!HUB_KEYS.has(k)&&/^[a-z][A-Za-z0-9]{0,23}$/.test(k)
+const hubCarries=k=>hubName(k)||k in HUB_RS||HUB_OWN.has(k)||MOV_ghosted(k)
 const hubWord=v=>typeof v==="string"&&/^[\w.:-]{1,24}$/.test(v)?v:null
 const HUB_TX={specs:new WeakMap,spec:null,mp:-1,swing:0,clip:null,clips:0,place:0,last:null}
 const HUB_G={ghosts:new Map,at:-Infinity,most:0,draws:0,frame:0,faults:0,warned:new Set,band:0,specs:new Map,looks:{},echo:null}
@@ -69259,11 +69623,12 @@ const T=!ED.net?HUB_TX:h.HUB_tx||(h.HUB_tx=Object.assign({},HUB_TX,{last:null}))
 if(was&&was.depth===depth&&Math.hypot(h.x-was.x,h.y-was.y,z-was.z)>48)T.place++
 T.last={depth:depth,x:h.x,y:h.y,z:z}
 const f={a:depth+(T.place?":"+T.place:""),c:h.character,x:hubRound(h.x),y:hubRound(h.y),z:hubRound(z),f:hubRound(s.facing||0,100),vx:Math.round(s.vx||0),vy:Math.round(s.vy||0)}
-for(const k in s){if(HUB_OWN.has(k)||MOV_GHOSTED.has(k))continue
-const v=s[k],n=HUB_RS[k]||(!HUB_KEYS.has(k)&&/^[a-z][A-Za-z0-9]{0,23}$/.test(k)?k:null)
+const G=MOV_ghost(s,h.head)
+for(const k in s){if(HUB_OWN.has(k)||G&&G.keys.includes(k))continue
+const v=s[k],n=HUB_RS[k]||(hubName(k)?k:null)
 if(!n||v==null||v===false)continue
 if(v===true)f[n]=1
-else if(typeof v==="number"){if(isFinite(v)&&v)f[n]=hubRound(v,100)}else if(typeof v==="string")f[n]=v.slice(0,24)}const at=s.attack,i=at&&at.spec?HUB_PHASES.indexOf(at.phase):-1
+else if(typeof v==="number"){if(isFinite(v)&&v)f[n]=hubRound(v,100)||Math.sign(v)/100}else if(typeof v==="string")f[n]=v.slice(0,24)}const at=s.attack,i=at&&at.spec?HUB_PHASES.indexOf(at.phase):-1
 if(i>=0){const u=i+clamp(at.u||0,0,.999)
 if(at.spec!==T.spec||u<T.mp-1e-6)T.swing=(T.swing+1)%1e4
 T.spec=at.spec
@@ -69286,16 +69651,15 @@ if(!C.rig&&typeof lw==="string"&&lw!==hubPlainLook(C.id).weapon)f.w=lw
 if(C.ghostFields)for(const key of C.ghostFields){const v=h[key]
 if(typeof v==="number"&&isFinite(v)&&v)(f.h||(f.h={}))[key]=hubRound(v,100)}const R0=ED.round
 if(R0&&R0.done&&!R0.timeUp)f.ok=1
-const g=MOV_ghost(s,h.head)
-if(g)f.g=g
+if(G)f.g=G.g
 if(b&&b.bytes>0&&JSON.stringify(f).length>b.bytes)return{a:f.a,c:f.c,x:f.x,y:f.y,z:f.z,f:f.f,ok:f.ok}
 return f}function hubRigState(s){const num=v=>typeof v==="number"&&isFinite(v)?v:0,rs={x:s.x,y:s.y,z:s.z,vx:num(s.vx),vy:num(s.vy),facing:num(s.f)}
 for(const k in s){if(k==="a"||k==="c"||k==="x"||k==="y"||k==="z"||k==="f"||k==="vx"||k==="vy")continue
-const n=HUB_SR[k]||(!HUB_KEYS.has(k)&&!HUB_OWN.has(k)&&/^[a-z][A-Za-z0-9]{0,23}$/.test(k)?k:null),v=s[k]
+const n=HUB_SR[k]||(hubName(k)&&!HUB_OWN.has(k)?k:null),v=s[k]
 if(!n||!(typeof v==="number"&&isFinite(v)||typeof v==="string"&&v.length<=24))continue
 rs[n]=v===1&&(n==="dash"||n==="hurt"||n==="air")?true:v}if(s.g!==undefined)Object.assign(rs,MOV_unghost(s.g,hubWord(s.c)?CHARACTERS[characterId(s.c)].head:26,rs))
 if(s.m!==undefined&&typeof s.mp==="number"&&isFinite(s.mp)&&s.mp>=0){const r=s.mp-4*Math.floor(s.mp/4),i=Math.min(2,Math.floor(r))
-rs.attack={spec:hubUnspec(s.m),phase:HUB_PHASES[i],u:r>=3?1:clamp(r-i,0,1)}}return rs}function hubGhostBody(G,id,c,w){const C=CHARACTERS[characterId(c)],gh={character:C.id,gear:{},potionT:0,hp:1,maxHp:1,dead:false,act:null,dodgeT:0,woundK:0,drinkK:0},look=hubPlainLook(C.id,w),was=Math.random
+rs.attack={spec:hubUnspec(s.m),phase:HUB_PHASES[i],u:r>=3?1:clamp(r-i,0,1)}}return rs}function hubGhostBody(G,id,c,w){const C=CHARACTERS[characterId(c)],gh={character:C.id,gear:{},potionT:0,hp:1,maxHp:1,dead:false,act:null,dodgeT:0},look=hubPlainLook(C.id,w),was=Math.random
 Math.random=E.rng(7919+(id|0))
 try{gh.rig=charRig(gh,look,{colors:Object.assign({},look.colors),seed:7919+(id|0)})}finally{Math.random=was}gh.look=look
 Object.assign(G,{gh:gh,rig:gh.rig,c:c,w:w,C:C,fresh:true})}function hubGhosts(dt){const X=HUB_G.echo,now=X?X.t:HUB.now
@@ -69339,9 +69703,7 @@ MOV_sheathe(gh,G,!!rs.bare)
 rig.update(s.fz?0:step,rs)
 G.rs=rs
 if(G.C.ownLayers||s.fz)return
-if(gh.dodgeT<=0&&gh.potionT>0)heroDrinkPose(gh,pt)
-else gh.drinkK=0
-heroWoundPose(gh,step,rs.pose||rs.hurt?0:lw)
+heroLeftArm(gh,step,rs,rs.pose||rs.hurt?0:lw)
 if(MOV_capeFree(G,rs,step,rig)&&gh.dodgeT<=0&&!(rs.attack&&rs.attack.phase==="active"))settleCape(rig,step,rs.hurt?1:clamp(1-Math.hypot(rs.vx,rs.vy)/60,0,1))}function hubGhostFault(G,e,now){G.shown=false
 G.rig=null
 G.bad=now
@@ -69899,7 +70261,7 @@ if(!s)return 0
 let o=0
 for(const k in s){const v=s[k],n=HUB_RS[k]||k
 if(HUB_OWN.has(k)||v===null||v===undefined||v===false)continue
-const w=v===true?1:typeof v==="number"&&isFinite(v)?netR2(v):typeof v==="string"?v.slice(0,16):undefined
+const w=v===true?1:typeof v==="number"&&isFinite(v)?netR2(v)||Math.sign(v)/100:typeof v==="string"?v.slice(0,16):undefined
 if(w!==undefined)(o||(o={}))[n]=w}if(s.attack&&s.attack.spec)(o||(o={})).m=hubSpec(s.attack.spec)
 return o}function netFoeBorn(m){const d={k:m.kind,x:netR1(m.x),y:netR1(m.y),l:m.level,h:m.maxHp,p:m.pal}
 if(m.el!==(m.arch.el||"phys"))d.e=m.el
@@ -70591,7 +70953,8 @@ h.act.noShadow=!!rs.swim||(!!rs.hang||rs.swing!==undefined)&&MOV_pit(ED.L,h.x,h.
 h.act.collide=rs.hang||rs.swing!==undefined?false:undefined
 if(h.act.atUse){h.act.k=clamp(netNum(r.uk),0,1)
 if(h.act.keep)h.act.atUse.at=h.act.k}}h.drawExtra=rs.hold||rs.hang||rs.swing!==undefined?(g,ox,oy,view)=>{MOV_paintHeld(g,h.rig,ox,oy,view,rs,G.C.head)
-MOV_paintVoid(g,h.rig,ox,oy,view,rs)}:undefined}function netCast(h,d){const S=Object.hasOwn(REG.skills,d.i)?REG.skills[d.i]:null
+MOV_paintVoid(g,h.rig,ox,oy,view,rs)}:undefined
+if(!h.drawExtra&&MOV_holds(rs))h.drawExtra=(g,ox,oy,view)=>MOV_paintHeld(g,h.rig,ox,oy,view,rs,G.C.head)}function netCast(h,d){const S=Object.hasOwn(REG.skills,d.i)?REG.skills[d.i]:null
 if(!S||h===netOwn()||h.dead||S.character&&S.character!==h.character)return
 const g=Array.isArray(d.g)?d.g:[],slot=clamp(d.s|0,0,5)
 h.skills[d.i]={rank:clamp(d.r|0,1,99),rune:typeof d.u==="string"?d.u:null}
@@ -70846,7 +71209,7 @@ for(const a of ED.allies)NET_SEEN.allies.add(a.kind)})
 return null}return{effects:[...NET_X.census||[]].map(([k,n])=>[k,n,NET_ALONE[k.split(" ")[0]]||Object.keys(NET_ALONE).filter(a=>k.includes(a)).map(a=>NET_ALONE[a])[0]||null]),things:[...NET_SEEN.things].map(k=>[k,Object.hasOwn(NET_THING,k)]),mechs:[...NET_SEEN.mechs].map(k=>[k,Object.hasOwn(NET_MECH,k)]),allies:[...NET_SEEN.allies].map(k=>[k,Object.hasOwn(NET_ALLY,k)]),makers:[...NET_X.uses]}}const NET_ALONE={levelUpFx:true,MKA_soul:true,onDie:true}
 Object.assign(NET_ALONE,HND_FILED.alone)
 HND.shut=true
-const netTools={X:NET_X,W:NET,THING:NET_THING,MECH:NET_MECH,MAKERS:NET_MAKERS,ALLY:NET_ALLY,DID:NET_DID,use:netUseRef,useOf:netUseOf,print:netPrint,hash:netHash,replays:netReplays,purity:netPurity,census:netCensus,own:netOwn,hero:netHero,finish:netFinish,sayCast:netSayCast,fair:netKitFair,lend:NET_LEND,get epoch(){return NET.epoch},get stats(){return NET.stats},get now(){return NET.now},get what(){return ED.net},get log(){return NET_X.log}}
+const netTools={X:NET_X,W:NET,THING:NET_THING,MECH:NET_MECH,MAKERS:NET_MAKERS,ALLY:NET_ALLY,DID:NET_DID,use:netUseRef,useOf:netUseOf,print:netPrint,hash:netHash,replays:netReplays,purity:netPurity,census:netCensus,own:netOwn,hero:netHero,foePose:netPose,finish:netFinish,sayCast:netSayCast,fair:netKitFair,lend:NET_LEND,get epoch(){return NET.epoch},get stats(){return NET.stats},get now(){return NET.now},get what(){return ED.net},get log(){return NET_X.log}}
 if(!window.AIHubSettings&&typeof document!=="undefined"&&typeof document.querySelector==="function"){const tc=document.querySelector('meta[name="theme-color"]')
 if(tc)tc.setAttribute("content","#05040a")}installPowers()
 const scenes={title:titleScene,town:townScene,level:HUB.active?netScene(hubLevel(levelScene)):levelScene,proving:HUB.active?netScene(hubLevel(VS_scene(provingScene),"proving"),"proving"):VS_scene(provingScene),gallery:galleryScene,playground:PG.yard,playside:PG.side,hub:hubScene,scene:sceneScene}
@@ -70871,7 +71234,7 @@ h.x=x
 h.y=y
 h.vx=h.vy=0
 game.cam.snap=true}}
-window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,hands:Object.assign(HND_tools,{show:BOT_SHOW}),SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
+window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,hands:Object.assign(HND_tools,{show:BOT_SHOW}),SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,rows:{def:def,list:ROWS,is:rowIs,step:rowStep,at:rowAt,pose:rowPose,told:hubRigState,holds:MOV_heldRow,paint:MOV_paintHeld,left:heroLeftArm,leftOf:heroLeftOf,leftShare:heroLeftShare,posed:heroPosed,ghost:{body:hubGhostBody,pose:hubPose}},party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
 if(h&&h.alive)killUnit(h,{src:null,amount:h.hp,el:"phys",tags:["test"]})
 return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
 PTY_camera()
