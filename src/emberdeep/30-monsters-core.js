@@ -341,9 +341,9 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head, and higher than a roll takes him, 5.1), and where its act says no hand shoves it.
+    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head, and higher than a roll takes him, 5.1), one who goes between them (through: 20-hero.js), and where its act says no hand shoves it.
     // One he comes down on, or that comes down on him, is put aside in some steps, not in one (easeT)
-    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive) {
+    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && !(h.act && h.act.through)) {
       const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
       const dd = Math.sqrt(dx * dx + dy * dy); if (!(dd < R && dd > .01) || m.canFly) continue; if ((h.z || 0) >= Math.max(foeTop(m) - 5, 6)) { m.easeT = game.time + .12; continue; }
       const k = m.easeT > game.time ? Math.min(R, dd + 240 * dt0) : R; m.x = h.x + dx / dd * k; m.y = h.y + dy / dd * k;

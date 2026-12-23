@@ -191,7 +191,7 @@ const GROUPS = {
       // when it fell and when he rolled (at, NET_rollAt)
       let seen = []; for (let n = 0; n < 9 && !seen.some(q => q.told); n++) {
         await played(C, 2.2); const life = await ed(C, () => { window.__rolled = new Promise(r => { __ed.BUS.on('dodge', () => r(__ed.HUB.now)); }); return __ed.ED.heroes[0].hp; }); await key(C, 'Space'); const t = await Promise.race([ed(C, () => window.__rolled), sleep(4000)]); if (!t) continue;
-        const fell = await ed(H, ([t, n]) => new Promise(r => { const g0 = __ed.net.X.graces, go = () => { const [a, b] = __ed.ED.heroes, at = __ed.HUB.now; if (b.dodgeT > 0) return r(null); if (at < t + .02 + n % 3 * .03) return requestAnimationFrame(go); b.inv = 0; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); r({ at, g0 }); }; go(); }), [t, n]);
+        const fell = await ed(H, ([t, n]) => new Promise(r => { const g0 = __ed.net.X.graces, go = () => { const [a, b] = __ed.ED.heroes, at = __ed.HUB.now; if (b.dodgeT > 0 || (b.act && b.act.dodges > 0)) return r(null); if (at < t + .02 + n % 3 * .03) return requestAnimationFrame(go); b.inv = 0; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); r({ at, g0 }); }; go(); }), [t, n]);
         await played(C, 1); if (!fell) continue; const [g, rolled] = await ed(H, () => [__ed.net.X.graces, __ed.ED.heroes[1].NET_rollAt || 0]), hp = await ed(C, () => __ed.ED.heroes[0].hp);
         seen.push({ told: g > fell.g0 || (hp < life - 1 && rolled <= fell.at + .02), saved: hp >= life - 1, late: +(fell.at - rolled).toFixed(3) });
       }

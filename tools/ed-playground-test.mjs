@@ -345,7 +345,7 @@ await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.ED.hero.act, null, 'a skill'), 'J (his first slot) uses his skill');
 await until(() => !__ed.ED.hero.act, null, 'the skill ending'); await page.waitForTimeout(200);
 await page.keyboard.press('Space');
-check(await until(() => __ed.ED.hero.dodgeT > 0, null, 'a dodge'), 'Space dodges, as in the game');
+check(await until(() => __ed.ED.hero.dodgeT > 0 || (__ed.ED.hero.act && __ed.ED.hero.act.dodges > 0), null, 'a dodge'), 'Space dodges, as in the game (with no way held it is a step back)');
 await page.waitForTimeout(500); await shot('2-game');
 const pot = await ev(() => __ed.ED.hero.potions); await page.keyboard.press('KeyQ');
 check(await until(p => __ed.ED.hero.potions < p, pot, 'a potion'), 'Q drinks a potion, as in the game');
@@ -1807,7 +1807,7 @@ if (await part('12')) {
 console.log('\n12. one readied thing, the quick slots and the two wheels (Part F: F1, F2)');
 await open('playground');
 const yard = () => ev(() => { const Y = __ed.PG.inYard, m = Y.mover; return { ready: Y.ready, gesture: Y.gesture, things: Y.wheels.things.open, lit: Y.wheels.things.i, gestures: Y.wheels.gestures.open, x: m.x, y: m.y, blade: !!Y.blade.state, bow: Y.bow.st, arrows: Y.arrows.length, said: __ed.PG.said, hero: __ed.PG.state().hero }; });
-const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.slot_empty', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
+const W12 = {}; for (const id of ['say.ready.sword', 'say.ready.bow', 'say.ready.away', 'say.ready.fists', 'gesture.wave', 'say.stow.back', 'say.stow.hip']) W12[id] = await word(id);
 const says = (id, what) => until(w => __ed.PG.said === w, W12[id], what);
 let y = await yard();
 check(y.ready === 'sword' && !y.things && !y.gestures, `a visit begins with the sword in his hand (${y.ready})`);
@@ -1854,7 +1854,9 @@ await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.PG.inYard.blade.state && __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword drawn by the press'), 'and J draws the sword and cuts on the same press, the blade in his hand at once');
 await quiet();
 await page.keyboard.press('Digit4');
-check(await says('say.slot_empty', 'the empty slot\'s word') && (await yard()).ready === 'sword', '4, an empty slot, says so and changes nothing');
+check(await says('say.ready.fists', 'his fists\' word') && await until(() => __ed.PG.inYard.ready === 'fists' && __ed.PG.inYard.mover.sheathed === true, null, 'his blade at his hip'), '4 has his fists, his blade put away');
+await page.keyboard.press('KeyJ'); check(await until(() => !!__ed.PG.inYard.mover.blow && /^(lead|straight|swing)$/.test(__ed.PG.inYard.mover.blow.spec.name), null, 'a blow of his fist') && await ev(() => __ed.PG.inYard.mover.sheathed === true), 'and J strikes with them');
+await quiet(); await page.keyboard.press('Digit1'); await until(() => __ed.PG.inYard.ready === 'sword' && !__ed.PG.inYard.mover.sheathed, null, 'the sword again'); await quiet();
 // a pad's d-pad: the slots' own (the hero and the version are the sticks' clicks now), and it walks nobody
 y = await yard();
 await ev(() => __ed.game.input.press('Pad15')); await page.waitForTimeout(120); await ev(() => __ed.game.input.release('Pad15'));
@@ -3574,7 +3576,7 @@ const [rk] = await films([() => film('playground/yard/wanderer/new/arms', say =>
   const S = __see, K = __kit, P = __ed.PG, I = __ed.game.input, m = P.inYard.mover, Y = () => P.inYard, J = () => Y().rig.J, his = () => Object.values(P.racks).flatMap(T => T.things).filter(t => t.his).map(t => t.id).join(), R = {}, weapon = () => Y().rig.o.weapon;
   const take = (rack, i = 0) => { const t = P.racks[rack].things[i]; K.at(t.x + 1, t.y + 15, -Math.PI / 2); S.tick(20); K.key('KeyE'); S.tick(45); };
   R.first = [Y().ready, weapon()]; K.fresh(); take('arms'); R.club = { ready: Y().ready, weapon: weapon(), said: P.said, sheathed: m.sheathed, his: his(), ask: P.prompt }; K.fresh(); S.tick(2); R.name = K.words.filter(w => w.includes(say['thing.club'])).length;
-  K.at(866, 1472, 0); I.press('KeyJ'); S.tick(3); I.release('KeyJ'); S.tick(4); R.cut = [!!Y().blade.state, Y().ready]; S.tick(60); I.press('KeyK'); S.tick(20); R.guard = [!!m.guarding, !!m.sheathed]; I.release('KeyK'); S.tick(20);
+  K.at(866, 1472, 0); I.press('KeyJ'); S.tick(3); I.release('KeyJ'); S.tick(4); R.cut = [!!Y().blade.state || !!m.blow, Y().ready]; S.tick(60); I.press('KeyK'); S.tick(20); R.guard = [!!m.guarding, !!m.sheathed]; I.release('KeyK'); S.tick(20);
   take('arms'); R.back = { ready: Y().ready, his: his(), said: P.said, weapon: weapon() };   // (the same button at its peg)
   take('arms'); K.key('Digit1'); S.tick(30); R.slot1 = [Y().ready, his(), weapon(), m.sheathed]; take('arms'); K.key('Digit3'); S.tick(40); R.slot3 = [Y().ready, his()]; K.key('KeyJ'); S.tick(30); R.after3 = [Y().ready, m.sheathed];   // (put away, and the next press draws the sword)
   take('arms'); take('music'); R.other = [his(), Y().ready, weapon(), m.sheathed]; S.tick(40);

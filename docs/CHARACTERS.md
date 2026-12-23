@@ -144,6 +144,10 @@ The templates show the two common shapes: a melee swing (`swingAction` with an `
 Give the autopilot what it needs: `tags` (melee, proj, aoe, channel, movement), `kind` (basic, core, mobility, ultimate) and, for a heal, `bot: { heal: .65 }`;
 a skill that spends a resource of the hero's own says when it is worth casting with `bot: { ready: h => h.brood > 1 }`.
 
+The basic attack has two lines more (`src/emberdeep/24b-step-and-blade.js`, DESIGN.md's Hands: the step and the blade). Its cast begins with `const own = STB_basic(h, ctx); if (own) return own;`: the lunge after a perfect dodge
+and the cut out of a sprint (`STB_LUNGES`, `STB_FALLS`: how his body shows the lunge and the blow he comes down with; without an entry the Wanderer's lunge, and a skill that goes off as he lands).
+A chain of three asks `STB_third(h, combo, WAYS)` before each press, `WAYS` his last blow toward the foe and away from it, and goes on by `again: (h, act, ctx) => STB_again(h, act, WAYS, ctx.held)`; one that has no chain counts its strokes (`STB_count`); either way its spec says `third: true`.
+
 ## 6. Reading the checks
 
 **The character test** (`tools/ed-character-test.mjs`) fails with the reason in one line. It checks that:

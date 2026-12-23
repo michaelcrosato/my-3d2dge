@@ -179,6 +179,8 @@ try {
 			await key(page, "KeyD", 350);
 			const after = await page.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
 			assert.ok(Math.hypot(after[0] - before[0], after[1] - before[1]) > 10);
+			await page.keyboard.down("KeyA");
+			await page.waitForTimeout(40);
 			await page.keyboard.down("Space");
 			await page.waitForTimeout(100);
 			assert.ok(
@@ -188,6 +190,7 @@ try {
 			);
 			await page.screenshot({ path: out + "/foldstep.png" });
 			await page.keyboard.up("Space");
+			await page.keyboard.up("KeyA");
 			await page.waitForTimeout(550);
 			assert.ok(await page.evaluate(() => __ed.ED.hero.rig.fold < 0.05));
 			await key(page, "KeyI");
