@@ -35,7 +35,7 @@ const HOU = {
   lost: 250,       // left so far behind it comes up again by itself
   hearts: 3, mend: 9, mercy: 1.6,   // the blows it takes; the seconds in which it gets over one; and for how long after one none has it
   round: .56,      // the seconds in which it comes round to stand along him
-  quiet: 5,        // the seconds from one yelp of its to the next
+  quiet: 5,        // the seconds from one yelp of its to the next, and from one bark as it goes for somebody
   turns: 37, minds: .9,   // how near one that has the stray at bay he comes before it turns on him; and for how long after the first of them has the others still mind the dog
   leads: 64, trail: 28,   // how far ahead of him it goes to what he has not seen; how many cells off by the floor that may be
   names: 12, coats: ['tan', 'black', 'grey', 'patched'], collar: '#c8323a'
@@ -272,7 +272,7 @@ function HOU_lives(d, h, dt) {
   if (h.dead) { d.prey = null; if (far > 17) { HOU_go(d, dt, h.x, h.y, HOU.trot, 15); HOU_mood(d, 'heel'); } else { HOU_stands(d, dt); HOU_faces(d, h, dt); const T = (d.mourn = (d.mourn || 0) + dt); if (T < 2.6) { if (T - dt <= .1 && T > .1) HOU_tells('howl', d.x, d.y); HOU_mood(d, 'howl', T / 2.6); } else HOU_mood(d, 'lie', 0, h); } return; } d.mourn = 0;   // (he has fallen: it stands by him, and howls)
   if (town) { if (HOU_home(d, h, dt, far, v)) return; } else {
     // a fight: whoever is about to hurt him
-    if ((d.thinkT = (d.thinkT || 0) - dt) <= 0) { d.thinkT = .2; d.war = inFight(h) || ED.foes.some(m => m.alive && m.ai && m.ai.aware && !(m.spawnT > 0) && HOU_far(m, h) < HOU.near); if (!d.prey && d.rest <= 0 && d.war && (d.prey = HOU_picks(d, h))) { d.barkT = Math.max(d.barkT, 3); HOU_tells('bark', d.x, d.y, 1); } HOU_has(d, h); if (!d.war && !d.scent && far < 90) { d.scent = HOU_smells(d, h); d.scentT = 0; } if (d.war && d.scent) d.scent = null; }
+    if ((d.thinkT = (d.thinkT || 0) - dt) <= 0) { d.thinkT = .2; d.war = inFight(h) || ED.foes.some(m => m.alive && m.ai && m.ai.aware && !(m.spawnT > 0) && HOU_far(m, h) < HOU.near); if (!d.prey && d.rest <= 0 && d.war && (d.prey = HOU_picks(d, h))) { d.barkT = Math.max(d.barkT, 6); if (!(d.t - d.saidT < HOU.quiet)) { d.saidT = d.t; HOU_tells('bark', d.x, d.y, 1); } } HOU_has(d, h); if (!d.war && !d.scent && far < 90) { d.scent = HOU_smells(d, h); d.scentT = 0; } if (d.war && d.scent) d.scent = null; }
     if (d.prey) {
       const m = d.prey, l = HOU_far(m, d); if (!m.alive || m.untargetable || (m.act && m.act.rank >= 3) || HOU_far(m, h) > HOU.near + 50 || !(d.chaseT = (d.chaseT || 0) + dt, d.chaseT < 2.6)) { d.prey = null; d.chaseT = 0; d.rest = .5; } else {
         if (l < HOU.spring + (m.r || 5) && HOU_clear(d.x, d.y, m.x, m.y)) { const a = HOU_flank(d, m), w = (m.r || 5) + 8; d.at = 'spring'; d.chaseT = 0; d.arc = { x0: d.x, y0: d.y, x: m.x + (m.vx || 0) * .16 + Math.cos(a) * w, y: m.y + (m.vy || 0) * .16 + Math.sin(a) * w, t: 0, T: .2, up: 7 }; d.facing = Math.atan2(d.arc.y - d.y, d.arc.x - d.x); HOU_tells('spring', d.x, d.y); return; }
@@ -298,10 +298,10 @@ function HOU_heels(d, h, dt, far, v) {
   HOU_stands(d, dt); const fire = (ED.L.TRS ? ED.L.TRS.fires : []).some(f => f.st && HOU_far(f, d) < 46), rests = !!h.act && (h.act.name === 'TRS_rest' || h.act.name === 'sit'), odd = (n + d.ph * 9) % 11;
   if (n < 1) { HOU_mood(d, 'heel', 0, h); HOU_faces(d, h, dt, 4); } else if (n < 6 && !rests) { d.glad = 1; if (odd > 4 && odd < 5.6) HOU_mood(d, 'scratch'); else HOU_mood(d, 'sit', 0, h); } else HOU_mood(d, (fire && n > 5) || n > 26 ? 'sleep' : 'lie', 0, n % 7 < 3 ? h : null);
 }
-/** the fight is on, and it has had its bite: it stays by him, turned to the nearest of them, and lets them hear it, on the run too */
+/** the fight is on, and it has had its bite: it stays by him, turned to the nearest of them, and lets them hear it now and then, on the run too (mostly it barks as it goes for somebody: that is the one to be heard) */
 function HOU_stands_by(d, h, dt, far, v) {
   let m = null, bd = 190; for (const q of ED.foes) if (q.alive && q.ai && q.ai.aware && !(q.spawnT > 0) && !q.untargetable) { const l = HOU_far(q, d); if (l < bd) { bd = l; m = q; } } const [x, y] = HOU_slot(d, h, v), there = HOU_go(d, dt, x, y, HOU.run, 7); if (d.at !== 'heel') return;
-  if (m && (d.barkT -= dt) <= 0) { d.barkT = 4 + Math.random() * 4; d.callT = .38; HOU_tells('bark', d.x, d.y, 1); } d.fierce = true; if (there && m) HOU_faces(d, m, dt); if (d.callT > 0) { d.callT -= dt; HOU_mood(d, 'bark', 1 - d.callT / .38, m); } else HOU_mood(d, there && m ? 'growl' : 'heel', 0, m);
+  if (m && (d.barkT -= dt) <= 0) { d.barkT = 8 + Math.random() * 5; d.callT = .38; HOU_tells('bark', d.x, d.y, 1); } d.fierce = true; if (there && m) HOU_faces(d, m, dt); if (d.callT > 0) { d.callT -= dt; HOU_mood(d, 'bark', 1 - d.callT / .38, m); } else HOU_mood(d, there && m ? 'growl' : 'heel', 0, m);
 }
 /** it has the wind of something (d.scent). What means him harm it growls at, and goes no nearer. To what he has not seen it leads him: it runs ahead by the way there is, stands, points at it and looks round for him; as he comes it runs on, till he is by it. It leaves off where he does not come
  *  (d.hopes: the seconds it goes on hoping; each cell he comes nearer they begin anew) or goes away */
