@@ -169,7 +169,8 @@ def('characters', 'wanderer', {
  *   nod, look     its head down, and to its right; shake: a tremble, units (.3 shows); dark: 1, its eyes shut (Codex: its light out too)
  *   Codex: shut (0 open, 1 closed, below 0 bent back), wide (its covers and its leaves), quill [ahead, right, up] and palm (the left hand's fingers), directions;
  *          gripL, gripR (0 open, 1 a fist); mask [ahead, right, up] off its place, cock: tipped to its right; halo [wider, how fast it turns, tipped back];
- *          leaves [wider, how fast, higher], shed (1: they lie on the floor); quick: how many times quicker its folio follows (1; a blow 3)
+ *          leaves [wider, how fast, higher], shed (1: they lie on the floor); quick: how many times quicker its folio follows (1; a blow 3); bound: 1, the
+ *          mask goes with it wherever that is (else it trails behind)
  *   Dan:   arms, armL, armR: the wrist from its shoulder [ahead, out, up] and the blade's two angles, as hands (a sixth number: how far it goes there, 1);
  *          feet, footL, footR [ahead, out, up], knees: the way they bend, heel: how far its long foot leans back, degrees (33 standing, 90 flat);
  *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
@@ -297,7 +298,7 @@ const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
 /** something to say by each name a pose may be made of, for a body to answer: checkRig's trial of the names a body says it knows */
 const CHAR_TRY = { hands: [9, 9, 30, 40, 60], L: [9, 9, 30, 40, 60], R: [9, 9, 30, 40, 60], arms: [8, 6, 6, 60, 60], armL: [8, 6, 6, 60, 60], armR: [8, 6, 6, 60, 60], feet: [6, 8, 6], footL: [6, 8, 6], footR: [6, 8, 6], z: 28, at: [5, 5], tilt: [1, .6], turn: .8, roll: .8, over: 1,
-  nod: .9, look: .9, shake: 2, dark: 1, shut: .8, wide: .9, quill: [-.5, .8, -.3], palm: [-.5, .8, -.3], gripL: 1, gripR: -.8, mask: [3, 3, 3], cock: .8, halo: [4, 5, 1], leaves: [6, 6, 6], shed: 1, quick: 5, knees: [-1, 1, 0], heel: 80, jaw: 1, tail: [8, 8, 2], heave: 1, idle: 1 };
+  nod: .9, look: .9, shake: 2, dark: 1, shut: .8, wide: .9, quill: [-.5, .8, -.3], palm: [-.5, .8, -.3], gripL: 1, gripR: -.8, mask: [3, 3, 3], cock: .8, halo: [4, 5, 1], leaves: [6, 6, 6], shed: 1, quick: 5, bound: 1, knees: [-1, 1, 0], heel: 80, jaw: 1, tail: [8, 8, 2], heave: 1, idle: 1 };
 /**
  * Does a body keep the contract? checkRig('codex') (or a function that builds a fresh body) drives it through every state
  * of CHAR_STATES at two facings, as the game poses it (the Wanderer's left arm by its owner: 20-hero.js), tries on a body of its
