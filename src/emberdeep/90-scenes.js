@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer'];
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -95,8 +95,8 @@ function pickupPrompt(h) {
   HND_say(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
 /** interact does what h's prompt offers, on his player's interact (a source that handles its own press, an execution,
- *  sets no promptFn; NET_usedT: this very press has begun something on his own copy, which told it: 98-net.js) */
-function promptUse(h) { const fn = h.NET_usedT === game.time ? null : promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
+ *  sets no promptFn; NET_usedT: this very press has begun something on his own copy, which told it: 98-net.js). Not on his way down, nor through a portal: there a press hurries him (58-way-down.js) */
+function promptUse(h) { if (h.act && (h.act.name === 'leapin' || h.act.pt)) return; const fn = h.NET_usedT === game.time ? null : promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
 function worldDraw(r) {
   L.enabled = !OPT.fullLight; if (gpu) gpu.enabled = OPT.gpu && L.enabled;
   const L0 = ED.L; if (r.viewport) SPL_begin(r);
@@ -186,7 +186,12 @@ function chooseLanguage(code) {
 }
 UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
 function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
-function startGame(fresh) { if (fresh) { E.store.remove(characterSaveKey()); ED.hero = newHero(); ED.hero.visits = {}; saveGame(); } else ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown({ arrive: fresh ? 'intro' : 'waystone' }); }
+/** play: a new hero (fresh, or there is none saved), or the one saved. A new one falls straight into depth 1 (58-way-down.js), and the town waits for his first homecoming, when he has gold and a find in hand: until
+ *  then he is a newcomer (h.newcomer, in his save too: a tab closed on the way takes him back down) */
+function startGame(fresh) {
+  const none = fresh || !characterSave(); if (fresh) E.store.remove(characterSaveKey()); const h = ED.hero = none ? newHero() : loadHeroOrNew(); ED.savedLevel = null; if (none) { h.visits = {}; h.newcomer = 1; saveGame(); }
+  if (h.newcomer) descend(Math.max(1, h.maxDepth || 1)); else goTown({ arrive: 'waystone' });
+}
 /** the title's head, as it is drawn and as the menu keeps clear of it: the logo (its scale sc, 3 where small, as on a
  *  short screen; its y, where the letters are taller drawn higher by about what they sink in their taller row, UI_px:
  *  clear of the line under it, a pixel or two under their English place) and that line, the hero's name and title (sub,
@@ -291,13 +296,20 @@ function titleKata(t) {
 const TOWN_AHEAD = { at: 1.3, parts: null, x: 0, y: 0, z: 0 };
 function townAhead(r) {
   const A = TOWN_AHEAD, G = A.parts; if (!G || UI.stack.length) return;
-  try { if (r.ahead(G[0], { x: A.x, y: A.y, z: A.z, zoom: OPT.zoom || 1.25 })) G.shift(); } catch (e) { E.warn('town:ahead', 'the town could not be made ready on the title: ' + (e && e.message)); G.length = 0; }
+  try { if (r.ahead(G[0], { x: A.x, y: A.y, z: G[0].z || A.z, zoom: OPT.zoom || 1.25 })) G.shift(); } catch (e) { E.warn('town:ahead', 'the town could not be made ready on the title: ' + (e && e.message)); G.length = 0; }
   if (!G.length) A.parts = null;
 }
 function townAheadPlan() {
+  const save = characterSave(); if (!save || save.newcomer) { depthAheadPlan(Math.max(1, (save && save.maxDepth) || 1)); return; }
   const A = TOWN_AHEAD, L0 = (TOWN.build || TOWN.fallback)({}), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
-  const a = ED.titleHero.aim, k = 16 * TUNE.camLead; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8 + (characterSave() ? 90 : 180) * .7;   // (where the camera first looks: at him as he drops in, lookAfter and townScene.enter)
+  const a = ED.titleHero.aim, k = 16 * TUNE.camLead; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8 + 90 * .7;   // (where the camera first looks: at him as he drops in, lookAfter and townScene.enter)
   A.parts = [r => L0.map.drawFloor(r), r => { if (L0.drawBack) L0.drawBack(r); if (L0.drawUnder) L0.drawUnder(r); }, r => L0.map.queueWalls(r)].concat(cut(L0.props, 60, (props, r) => drawProps({ props }, r)), cut(L0.things, 12, (things, r) => drawThings({ things }, r)));
+}
+/** the same for a new hero, who falls straight into a depth (startGame): what is seen as he comes down, high over his place and at it */
+function depthAheadPlan(depth) {
+  const A = TOWN_AHEAD, L0 = buildLevel(recipe(depth, 1)), cut = (list, n, draw) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => { const some = list.slice(i * n, i * n + n); return r => draw(some, r); });
+  const a = Math.PI / 4, k = 16 * TUNE.camLead, near = (q, d) => Math.hypot(q.x - L0.start.x, q.y - L0.start.y) < d; A.at = Infinity; A.x = L0.start.x + Math.cos(a) * k; A.y = L0.start.y + Math.sin(a) * k; A.z = 8;
+  const high = fn => Object.assign(fn, { z: 8 + 195 * .7 }); A.parts = [high(r => L0.map.drawFloor(r)), high(r => L0.map.queueWalls(r)), r => L0.map.drawFloor(r), r => L0.map.queueWalls(r)].concat(cut(L0.props.filter(q => near(q, 420)), 40, (props, r) => drawProps({ props }, r)), cut(L0.things.filter(q => near(q, 420)), 12, (things, r) => drawThings({ things }, r)));
 }
 const titleScene = {
   enter() {
@@ -376,13 +388,13 @@ const townScene = {
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
-    const from = o.arrive === 'intro' ? 180 : o.arrive === 'waystone' ? 90 : 0; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
+    const from = o.arrive === 'waystone' ? 90 : 0, first = !!(h.newcomer && L0.emberhold); if (first) h.newcomer = undefined; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
     if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
     if (from) dropIn(h, from);
     if (o.arrive === 'portal' && L0.portalSpot && DWN_on()) DWN_partyOut(L0.portalSpot, false);   // (he steps out of it, a hand first: 58-way-down.js)
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
-    if (o.arrive === 'intro') { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
+    if (first) { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {

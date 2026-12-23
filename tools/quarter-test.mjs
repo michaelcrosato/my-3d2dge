@@ -228,15 +228,19 @@ for (const id of ['museum', 'workshop']) {
   check(s.inside === id && (await page.evaluate(() => __ed.ED.hero.gold)) === 777, `#${id}: with a save, that hero continued, inside`, `#${id}: with a save: inside ${s.inside}`);
   await close('#' + id);
 }
-// a new game's intro: the card, the waystone's line, then where the quarter is
+// a new hero's first homecoming (he begins in depth 1): the card, the waystone's line, then where the quarter is; and not a second time
 {
   const { page, close } = await open('');
   await page.evaluate(() => __ed.startGame(true));
+  await page.waitForFunction(() => __ed.ED.mode === 'level', null, { timeout: 8000 }).catch(() => {}); const began = await page.evaluate(() => [__ed.ED.mode, __ed.ED.depth, __ed.ED.hero.newcomer]);
+  check(began.join() === 'level,1,1', 'a new game falls straight into depth 1', 'a new game began in ' + began.join()); await page.evaluate(() => __ed.goTown());
   await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.L.emberhold, null, { timeout: 8000 }).catch(() => {});
   await page.evaluate(() => __ed.game.advance(5.5));   // (the card, then at 4.5 s the two lines)
   const seen = new Set(); for (let i = 0; i < 4; i++) for (const w of await drawn(page)) seen.add(w);
   const text = [...seen].join(' '), way = text.indexOf('THE WAYSTONE IN THE SQUARE'), quarter = text.indexOf('THE LANTERN QUARTER');
-  check(way >= 0 && quarter >= 0 && /EAST OF THE SQUARE/.test(text) && /KEEPS THE TOWN'S HISTORY/.test(text), 'a new game\'s intro says where the quarter is ("THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY") with the waystone\'s line', 'the intro drew ' + JSON.stringify([...seen].filter(w => w.length > 12)));
+  check(way >= 0 && quarter >= 0 && /EAST OF THE SQUARE/.test(text) && /KEEPS THE TOWN'S HISTORY/.test(text), 'the first homecoming says where the quarter is ("THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY") with the waystone\'s line', 'the intro drew ' + JSON.stringify([...seen].filter(w => w.length > 12)));
+  await page.evaluate(() => __ed.goTown()); await page.evaluate(() => __ed.game.advance(6)); const again = (await drawn(page)).join(' ');
+  check(!(await page.evaluate(() => __ed.ED.hero.newcomer)) && !/THE WAYSTONE IN THE SQUARE/.test(again), 'the next homecoming says nothing of it', 'the next homecoming drew ' + again.slice(0, 200));
   await close('the intro');
 }
 

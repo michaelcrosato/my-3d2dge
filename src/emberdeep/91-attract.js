@@ -156,7 +156,7 @@ function SCN_fingerprint() {
   return hashStr(JSON.stringify(o)).toString(16);
 }
 /** the hero leaves through the waystone: the leap of 58-way-down.js, .7 s of it (a staged hero never goes down: he is gone, and the clip or the moment is over) */
-function SCN_ascend(h) { DWN_allIn([h], ED.L.exit, () => {}); }
+function SCN_ascend(h) { ED.L.leaving = true; DWN_allIn([h], ED.L.exit, () => {}); }
 /** the wall cap: a clip ends 'time' once secs + 4 wall seconds have passed, whatever the frame rate. sceneScene.update
  *  checks it each step, on the frame's time (a recorded session's: its replay ends the clip on the same frame); this
  *  timer only where no step has run for a second (a hidden tab, a stall), and never in a recording or a replay */

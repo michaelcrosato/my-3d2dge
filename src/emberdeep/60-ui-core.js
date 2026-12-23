@@ -1209,14 +1209,14 @@ UI.def('waystone', { title: CAPS(TX('waystone.title')), w: W => UI_tall() ? Math
   sub.forEach((l, i) => E.font.text(g, l, x + w / 2, y + 19 + i * sl, '#9a90b0', sf));
   const top = y + 21 + sub.length * sl, rows = Math.max(1, Math.floor((y + h - 6 - top) / rs)), f = clamp(UI.focus || 0, 0, list.length - 1);
   WAY.top = clamp(f < WAY.top ? f : f > WAY.top + rows - 1 ? f - rows + 1 : WAY.top, 0, Math.max(0, list.length - rows)); const start = WAY.top; WAY.rows = rows;
-  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), l = UI_fit(TXCAPS('waystone.depth', { depth: NUM(d) }, { name: rec.name }), w - 28), go = () => { UI.closeAll(); descend(d); };   // (UI_fit: a long name cut to the button)
+  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), l = UI_fit(TXCAPS('waystone.depth', { depth: NUM(d) }, { name: rec.name }), w - 28), go = () => { const h = UI_hero(); UI.closeAll(); DWN_from(d, h); };   // (UI_fit: a long name cut to the button)
     if (button(g, x + 12, top + i * rs, w - 24, rb, l, go, { focus: f === k, active: d === hero.maxDepth }) && !UI.keyNav) UI.focus = k;
     hot(x + 12, top + i * rs, w - 24, rb, { label: l, drag: WAY_press, click: () => { sfx('confirm', { vol: .6 }); go(); } }); });   // (over the button, whatever was used last and whether the touch buttons show: a finger's press scrolls, its tap descends; a mouse's press clicks it, as the button's)
   if (list.length > rows) { const th = Math.max(6, Math.round((rows * rs - 3) * rows / list.length)), ty = top + Math.round((rows * rs - 3 - th) * start / Math.max(1, list.length - rows)); px.rect(g, x + w - 8, top, 2, rows * rs - 3, '#1c1830'); px.rect(g, x + w - 8, ty, 2, th, '#8a7aa8'); }
 }, update() {
   const list = waystoneDepths(ED.hero);
   if (WAY.press && !UI.mouse.down) WAY.press = null;   // (the finger lifted: a tap descends in the core, UI.tap)
-  menuKeys(list.length, i => { UI.closeAll(); descend(list[i]); });
+  menuKeys(list.length, i => { const h = UI_hero(); UI.closeAll(); DWN_from(list[i], h); });
 },
   wheel(d) { const n = waystoneDepths(ED.hero).length; UI.focus = clamp((UI.focus || 0) + Math.sign(d), 0, n - 1); UI.keyNav = true; } });
 function waystoneDepths(h) { const s = new Set([1]); for (let d = 5; d <= h.maxDepth; d += 5) s.add(d); s.add(h.maxDepth); if (ED.savedLevel) s.delete(0); return [...s].sort((a, b) => b - a); }

@@ -42,8 +42,8 @@ REG.landings = {};
 /** leap: the leap's seconds, for one or a whole party; gap: how much later the next of a party goes, at the most; rim: how far from the ring's middle he leaps from; hole: the ring's
  *  own half width; up: how high his middle comes over the floor; high: how much further than its height the fall begins, for it goes on at the speed he went in with; rest: the crouch the drop-in ended
  *  with (the landing's share is taken from both); hold: how much of a landing is seen before the stick ends it; press: how much faster a press makes it; back: how long after he went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself; step, out: a portal's step
- *  in or out, and the blinking after; line: a rival's way back by the line of light */
-const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62 };
+ *  in or out, and the blinking after; line: a rival's way back by the line of light; town: the leap from the town's stone */
+const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
 const DWN_LIGHT = '#6fd6cc', DWN_WHITE = '#e4fffa';
 const DWN_on = () => !MOV.off;
 
@@ -114,25 +114,33 @@ function DWN_leap(h, at, o = {}) {
     dropIn(h, 120, { way: true }); return true;   // (and where nothing does he is back: out of the light he went into)
   }, end() { h.z = this.z = 0; } });
 }
-/** the heroes `on` the stone at `at` go in, one after another, and then() once, as the last is in: no later than DWN_K.leap after the first began. at: the ring, L.exit */
-function DWN_allIn(on, at, then) {
+/** the heroes `on` the stone at `at` go in, one after another, and then() once, as the last is in: no later than secs after the first began. at: the ring, L.exit */
+function DWN_allIn(on, at, then, secs = DWN_K.leap) {
   const n = on.length, K = DWN_K, L0 = ED.L; let left = n, went = false; const go = () => { if (went || ED.L !== L0) return; went = true; then(); };
-  if (!DWN_on()) { for (const h of on) startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt) { this.t += dt; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); game.after(.7, go); return; }
-  const gap = n > 1 ? Math.min(K.gap, .36 / (n - 1)) : 0;
-  on.forEach((h, k) => DWN_leap(h, at, { wait: gap * k, secs: K.leap - gap * (n - 1), seat: k, of: n, done: () => { if (--left <= 0) go(); } })); game.after(K.leap, go);
+  if (!DWN_on() || !at) { for (const h of on) startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt) { this.t += dt; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); game.after(.7, go); return; }
+  const gap = n > 1 ? Math.min(K.gap, secs * .5 / (n - 1)) : 0;
+  on.forEach((h, k) => DWN_leap(h, at, { wait: gap * k, secs: secs - gap * (n - 1), seat: k, of: n, done: () => { if (--left <= 0) go(); } })); game.after(secs, go);
 }
 
 /* ---------- the ring, open ---------- */
-/** each step: how far the stone's ring is open (e.way), who stands on it (e.on: their share of those who stand), the flash as somebody goes in (e.flare); and the burst of a stone a boss's fall
+/** each step (DWN_ring): how far the stone's ring is open (e.way), who stands on it (e.on: their share of those who stand), the flash as somebody goes in (e.flare); and the burst of a stone a boss's fall
  *  has woken (e.burst). Every copy of a shared world works it out for itself */
-BUS.on('step', ({ dt, L: L0 }) => {
-  const e = L0 && L0.exit; if (!e || !DWN_on()) return;
+BUS.on('step', ({ dt, L: L0 }) => { if (!L0 || !DWN_on()) return; if (L0.exit) DWN_ring(L0, L0.exit, dt); if (L0.DWN_way) DWN_ring(L0, L0.DWN_way, dt); }, 'global');
+function DWN_ring(L0, e, dt) {
   const S = standing(), on = e.open ? S.filter(h => Math.hypot(e.x - h.x, e.y - h.y) < 12 || (h.act && h.act.name === 'leapin')).length : 0;
   if (e.open && e.wokeShut && !(ED.round && ED.round.done)) { e.burst = DWN_K.burst; DWN_burst(e); } e.wokeShut = !e.open; e.burst = Math.max(0, (e.burst || 0) - dt);
-  e.way = approach(e.way || 0, L0.leaving && on ? 1 : e.burst > 0 ? 1 : on ? (on >= S.length ? 1 : .45) : 0, dt * (e.burst > 0 ? 7 : on ? 3.2 : 1.6)); if (e.burst > DWN_K.burst - .5) e.flare = 1.5; e.flare = Math.max(0, (e.flare || 0) - dt * 2.6); e.sink = approach(e.sink || 0, S.some(h => h.act && h.act.name === 'leapin' && h.rigState && h.rigState.leapIn > .2) ? .94 : 0, dt * 6);
+  e.way = approach(e.way || 0, (L0.leaving && on) || e === L0.DWN_way ? 1 : e.burst > 0 ? 1 : on ? (on >= S.length ? 1 : .45) : 0, dt * (e.burst > 0 || e === L0.DWN_way ? 7 : on ? 3.2 : 1.6)); if (e.burst > DWN_K.burst - .5) e.flare = 1.5;
+  e.flare = Math.max(0, (e.flare || 0) - dt * 2.6); e.sink = approach(e.sink || 0, S.some(h => h.act && h.act.name === 'leapin' && h.rigState && h.rigState.leapIn > .2) ? .94 : 0, dt * 6);
   if (on && !e.wasOn) sfxAt('hnd_stone_grind', e, { vol: .5, pitch: 1.25 }); e.wasOn = !!on;
   if (e.way > .05 && Math.random() < dt * 34 * e.way) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * DWN_K.hole * e.way; P.add({ kind: 'ember', x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, z: 0, vz: 40 + Math.random() * 60, drag: .8, max: .9, color: Math.random() < .4 ? DWN_WHITE : DWN_LIGHT }); }
-}, 'global');
+}
+/** from the town's stone down to a depth, h having chosen it (60-ui-core.js, its panel): the ring opens in the paving beside him and he leaps in as at any waystone, a little quicker; whoever of his party stands near goes
+ *  in with him. With no open floor for it, the plain way */
+function DWN_from(depth, h) {
+  const L0 = ED.L, W = L0 && L0.waystone, K = DWN_K; if (!DWN_on() || ED.mode !== 'town' || !h || !h.alive || h.dead || !W || L0.DWN_way || standing().some(q => q.act && q.act.pt)) { descend(depth); return; }
+  let best = null, bd = 9; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = h.x + Math.cos(a) * K.rim, y = h.y + Math.sin(a) * K.rim, d = Math.abs(E.angDiff(h.facing, a)); if (d < bd && Math.hypot(x - W.x, y - W.y) > 27 && [0, 1, 2, 3, 4, 5, 6, 7].every(j => botWalkable(L0, x + Math.cos(j * .785) * 11, y + Math.sin(j * .785) * 11)) && !MOV_solidAt(L0, x, y, 9)) { bd = d; best = { x, y, open: true, way: .2 }; } }
+  if (!best) { descend(depth); return; } L0.DWN_way = best; sfx('portal'); DWN_allIn(standing().filter(q => q === h || Math.hypot(q.x - best.x, q.y - best.y) < 34), best, () => descend(depth), K.town);
+}
 /** a boss has fallen and its ring breaks open: the floor heaves, slabs of it fly, and the light stands up out of it as high as the picture before it settles */
 function DWN_burst(e) {
   shake(6); sfxAt('hnd_pillar_go', e, { vol: .8, pitch: .8 }); sfxAt('hnd_stone_grind', e, { vol: .9, pitch: .8 }); sfxAt('warp', e, { vol: .5, pitch: .7 }); P.ring(e.x, e.y, 6, 70, '#bff6ff', .6); P.ring(e.x, e.y, 3, 40, '#6fd6cc', .45);
@@ -179,17 +187,19 @@ const DWN_FALL = {
 /** the drop's seconds from a height: what the fall and the crouch it stands for took (90-scenes.js dropIn0) */
 const DWN_secs = from => Math.sqrt(2 * from / 520) + DWN_K.rest;
 const DWN_landing = L0 => REG.landings[(L0 && L0.theme && L0.theme.id) || 'crypt'] || REG.landings.crypt;
+/** the words that say where he comes down, for whoever draws him: which landing, his place, the way he faces there, and how far he slides or runs to it (so another player's screen stands the same set piece there) */
+const DWN_place = D => ({ landAs: D.S.id, dropX: D.x, dropY: D.y, dropA: D.a, dropR: D.run || 0 });
 /** hero h comes down into a depth from `from` units up as its theme lands him, on the spot he stands on. o.as: another theme's landing */
 function DWN_drop(h, from = 150, o = {}) {
-  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, x0: h.x, y0: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0 }, ut = D.ut;
+  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, x0: h.x, y0: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut;
   if (S.way) S.way(D); h.facing = h.aim = D.a; h.inv = 1.4; sfxAt('whoosh', h, { vol: .35, pitch: .7 });
-  const act = startAction(h, { name: 'dropin', drop: D, cancel: false, interrupt: false, moveK: 0, face: D.a, z: from * DWN_K.high, rig: { fallIn: .001, landAs: S.id, air: true }, update(dt) {
+  const act = startAction(h, { name: 'dropin', drop: D, cancel: false, interrupt: false, moveK: 0, face: D.a, z: from * DWN_K.high, rig: Object.assign({ fallIn: .001, air: true }, DWN_place(D)), update(dt) {
     this.t += dt; h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .2); if (!D.hurry && DWN_pressed(h, t0)) D.hurry = true;
     D.t += dt * (D.hurry ? DWN_K.press : 1); const u = D.u = Math.min(1, D.t / T), x = Math.min(1, u / ut), k = clamp((u - ut) / (1 - ut), 0, 1), q = u < 1 && S.at ? S.at(D, u, x, k) : null;
     h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; this.z = q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x);
     if (S.step) S.step(D, dt, u, x, k);
     if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
-    this.rig = Object.assign(k > 0 ? { landIn: Math.max(k, .001), landAs: S.id } : { fallIn: Math.max(x, .001), landAs: S.id, air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, flip: S.rolls(k), crouch: true } : null); if (S.turns) this.face = D.a + S.turns(k);
+    this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, flip: S.rolls(k), crouch: true } : null); if (S.turns) this.face = D.a + S.turns(k);
     if (k >= DWN_K.hold && !h.bot || (D.hurry && k > .3)) this.free = this.cancel = true;   // (seen: the stick, a skill or a roll has him now. The autopilot stays for the whole of it, as it did)
     return u < 1;
   }, end() { h.z = this.z = 0; if (!D.touched || ED.L !== L0) return; h.x = D.x; h.y = D.y; } });
@@ -200,6 +210,13 @@ const DWN_over = x => { const a = DWN_row(DWN_TURN, x); return a > TAU - .01 ? 0
 /** a landing's set piece from his touching down on, until it has faded (S.stays): L.DWN_left, pictures alone. One picture (S.draw) for the fall, the landing and after; what it is drawn from: */
 const DWN_seed = (x, y) => { const s = (Math.floor(x) * 31 + Math.floor(y) * 17) % 9973; return i => E.hash2(i, s); };
 function DWN_left(D) { const l = D.L.DWN_left || (D.L.DWN_left = []); l.push({ S: D.S, x: D.x, y: D.y, a: D.a, run: D.run, land: D.T * (1 - D.ut), t: 0, R: DWN_seed(D.x, D.y) }); if (l.length > 8) l.shift(); }
+/** another player's hero on this screen: his landing's dust, sounds and set piece, from what his body is told (his action there is a name alone: 98-net.js) */
+BUS.on('step', ({ dt, L: L0 }) => { if (L0 && ED.net) for (const h of ED.heroes) {
+  const s = h.rigState, a = h.act; if ((a && a.drop) || !s || !(s.fallIn > 0 || s.landIn > 0) || s.dropX === undefined) { h.DWN_d = null; continue; }
+  const S = REG.landings[s.landAs] || REG.landings.crypt, T = DWN_secs(90), D = h.DWN_d || (h.DWN_d = { h, S, x: s.dropX, y: s.dropY, x0: s.dropX, y0: s.dropY, a: s.dropA || 0, run: s.dropR || 0, from: 90, T, ut: S.touch === undefined ? .58 : S.touch, touched: false, L: L0, own: false }), k = +s.landIn || 0, x = k > 0 ? 1 : +s.fallIn || 0;
+  if (S.step) S.step(D, dt, k > 0 ? D.ut + (1 - D.ut) * k : D.ut * x, x, k); if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
+} }, 'global');
+const DWN_shake = (D, n) => { if (D.own) shake(n); };
 BUS.on('step', ({ dt, L: L0 }) => { const l = L0 && L0.DWN_left; if (l) for (let i = l.length - 1; i >= 0; i--) if ((l[i].t += dt) > (l[i].S.stays || 1)) l.splice(i, 1); }, 'global');
 BUS.on('draw', ({ r, L: L0 }) => { for (const m of (L0 && L0.DWN_left) || []) if (r.visible(m.x, m.y, 0, 110, 110, 110)) m.S.draw(r, { x: m.x, y: m.y, a: m.a, run: m.run, land: m.land, x01: 1, k: clamp(m.t / m.land, .001, 1), t: m.t, fade: clamp(m.t / (m.S.stays || 1), 0, 1), R: m.R, z: 0 }); }, 'global');
 /** the light he falls in: a shaft of it from over the picture down to the floor under him, going out once he is down (q: DWN_look's) */
@@ -225,7 +242,7 @@ const DWN_DN = { z: 13, at: [0, 0], tilt: [.5, 0], arms: [4, 4.5, -6, -40, 30], 
 
 /* ---------- the twelve, by theme ---------- */
 def('landings', 'crypt', {   // on one knee and a hand, the stone cracked under him
-  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 12, 96); P.bits(x, y, 1, 9, ['#8a8298', '#5a5468', '#3a3448']); P.ring(x, y, 4, 36, '#bff6ff', .35); shake(5); h.rig.kick(-7); sfxAt('thud', h, { vol: .8 }); sfxAt('hnd_body_stone', h); sfxAt('hnd_blade_stone', h, { vol: .5, pitch: .9 }); },
+  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 12, 96); P.bits(x, y, 1, 9, ['#8a8298', '#5a5468', '#3a3448']); P.ring(x, y, 4, 36, '#bff6ff', .35); DWN_shake(D, 5); h.rig.kick(-7); sfxAt('thud', h, { vol: .8 }); sfxAt('hnd_body_stone', h); sfxAt('hnd_blade_stone', h, { vol: .5, pitch: .9 }); },
   stays: 1.5, draw(r, q) {   // (cracks run out from under his hand, lit from below for a moment)
     if (!q.k) return; const u = q.fade, hot = clamp(1 - u * 3.4, 0, 1), grow = Math.min(1, q.t * 14);
     r.decal(g => { for (let i = 0; i < 7; i++) { let a = q.a + (i + q.R(i) * .7) / 7 * TAU, x = q.x, y = q.y; const n = 3 + Math.floor(q.R(i + 9) * 2); for (let j = 0; j < n; j++) { const l = (4 + 4 * q.R(i * 5 + j)) * grow, x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l, p = r.w(x, y), w = r.w(x1, y1); px.blend(g, (1 - u) * .85, 'normal', () => px.line(g, p[0], p[1], w[0], w[1], '#17121f')); if (hot > 0) px.blend(g, hot, 'add', () => px.line(g, p[0], p[1], w[0], w[1], j ? '#2f7f82' : '#8ff0e6')); x = x1; y = y1; a += (q.R(i * 3 + j + 40) - .5) * 1.3; } } }, { emissive: .7 * (1 - u) });
@@ -238,8 +255,8 @@ def('landings', 'crypt', {   // on one knee and a hand, the stone cracked under 
 const DWN_TIP = [[0, .05], [.12, .3, E.ease.outQuad], [.36, -.2, E.ease.inOut], [.56, .1, E.ease.inOut], [.74, 0, E.ease.inQuad], [1, 0]], DWN_LIE = [[0, 3.8], [.56, 3.4], [.74, .3, E.ease.inQuad], [1, 0]];
 def('landings', 'ruins', {   // on the end of a loose slab, that tips under him and claps down flat
   touch: .56, way(D) { DWN_clear(D, 14); }, at: (D, u, x, k) => k > 0 ? { z: Math.max(0, DWN_row(DWN_LIE, k) - 5 * Math.sin(DWN_row(DWN_TIP, k)) + 1.2 * (1 - k)) } : { z: 4 + (D.from * DWN_K.high - 4) * (1 - .4 * x - .6 * x * x) },
-  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 7, 80, { color: '#bfae8c', size: 1.2 }); shake(3); h.rig.kick(-5); sfxAt('hnd_stone_grind', h, { vol: .8, pitch: 1.5 }); sfxAt('hnd_body_stone', h, { vol: .7 }); D.clap = false; },
-  step(D, dt, u, x, k) { if (k > .72 && !D.clap) { D.clap = true; const [cx, cy] = DWN_off(D, 5); shake(4); sfxAt('hnd_body_stone', D.h, { pitch: .8 }); sfxAt('thud', D.h, { vol: .6 }); for (let i = 0; i < 14; i++) { const s = (i / 14 - .5) * 30, e = i % 2 ? 13 : -13, [px0, py0] = DWN_off(D, 5 + (i % 4 < 2 ? s : e), i % 4 < 2 ? e : s); const a = Math.atan2(py0 - cy, px0 - cx); P.add({ kind: 'dust', x: px0, y: py0, z: 1, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, vz: 14, drag: 4, max: .3 + Math.random() * .2, size: 1.2, color: '#bfae8c' }); } } },
+  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 7, 80, { color: '#bfae8c', size: 1.2 }); DWN_shake(D, 3); h.rig.kick(-5); sfxAt('hnd_stone_grind', h, { vol: .8, pitch: 1.5 }); sfxAt('hnd_body_stone', h, { vol: .7 }); D.clap = false; },
+  step(D, dt, u, x, k) { if (k > .72 && !D.clap) { D.clap = true; const [cx, cy] = DWN_off(D, 5); DWN_shake(D, 4); sfxAt('hnd_body_stone', D.h, { pitch: .8 }); sfxAt('thud', D.h, { vol: .6 }); for (let i = 0; i < 14; i++) { const s = (i / 14 - .5) * 30, e = i % 2 ? 13 : -13, [px0, py0] = DWN_off(D, 5 + (i % 4 < 2 ? s : e), i % 4 < 2 ? e : s); const a = Math.atan2(py0 - cy, px0 - cx); P.add({ kind: 'dust', x: px0, y: py0, z: 1, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, vz: 14, drag: 4, max: .3 + Math.random() * .2, size: 1.2, color: '#bfae8c' }); } } },
   stays: 1.8, draw(r, q) {
     const W = DWN_frame(r, q), tip = q.k ? DWN_row(DWN_TIP, q.k) : .05, lie = q.k ? DWN_row(DWN_LIE, q.k) : 3.8, c = WLD_tn(ED.L, '#a89a7c'), H = 13, B = 12, th = 3 * (1 - .8 * clamp((q.k - .7) * 4, 0, 1)), al = 1 - clamp((q.fade - .45) / .55, 0, 1), z = f => lie + (f - 5) * Math.sin(tip);
     const P0 = [[5 - H, -B], [5 + H - 2, -B + 1], [5 + H, B - 2], [5 - H + 3, B]], top = P0.map(([f, s]) => W(f, s, z(f) + .4)), low = P0.map(([f, s]) => W(f, s, Math.max(0, z(f) - th))); if (al <= 0) return;
@@ -257,7 +274,7 @@ def('landings', 'ruins', {   // on the end of a loose slab, that tips under him 
 // the blade's way round him: how far of a whole turn at k
 const DWN_ROUND = [[0, 0], [.08, .03], [.55, .92, E.ease.inOut], [.7, 1, E.ease.outQuad], [1, 1]];
 def('landings', 'forge', {   // low, his blade drawn round him through the iron: a ring of sparks
-  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 7, 80, { color: '#5a5058' }); shake(4); h.rig.kick(-5); sfxAt('hnd_body_wall', h, { vol: .7 }); sfxAt('hnd_blade_stone', h, { vol: .9 }); sfxAt('hnd_fire', h, { vol: .6, pitch: 1.2 }); D.sung = 0; },
+  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 7, 80, { color: '#5a5058' }); DWN_shake(D, 4); h.rig.kick(-5); sfxAt('hnd_body_wall', h, { vol: .7 }); sfxAt('hnd_blade_stone', h, { vol: .9 }); sfxAt('hnd_fire', h, { vol: .6, pitch: 1.2 }); D.sung = 0; },
   step(D, dt, u, x, k) { if (k <= 0 || k > .72) return; const h = D.h, a = D.a + 1.3 - DWN_row(DWN_ROUND, k) * TAU, R = 17, sx = D.x + Math.cos(a) * R, sy = D.y + Math.sin(a) * R; for (let i = 0; i < 3; i++) if (Math.random() < dt * 90) P.add({ kind: 'spark', x: sx, y: sy, z: 1, vx: Math.cos(a - .5 - Math.random()) * (60 + Math.random() * 110), vy: Math.sin(a - .5 - Math.random()) * (60 + Math.random() * 110), vz: 40 + Math.random() * 110, g: 340, bounce: .3, max: .3 + Math.random() * .3, color: '#ff9a3a', size: Math.random() < .3 ? 2 : 1 }); L.add(sx, sy, 4, 54, 1.1, { color: '#ff9a4a' }); if (k > .3 && !D.sung) { D.sung = 1; sfxAt('hnd_slide', h, { vol: .8, pitch: 1.6 }); } },
   stays: 1.3, draw(r, q) {
     if (!q.k) return; const n = 44, R = 17, done = DWN_row(DWN_ROUND, q.k), land = q.land;
@@ -272,7 +289,7 @@ def('landings', 'forge', {   // low, his blade drawn round him through the iron:
 });
 def('landings', 'frost', {   // down at a run on the ice, and into a skid that ends where he stands
   touch: .5, way(D) { DWN_clear(D, 36); D.run = Math.min(34, D.room); }, at(D, u, x, k) { const s = k > 0 ? D.run * (1 - E.ease.outQuad(Math.min(1, k / .86))) : D.run + 26 * (1 - x), [px0, py0] = DWN_off(D, -s); return { x: px0, y: py0 }; },
-  touches(D) { const h = D.h; shake(3); h.rig.kick(-5); sfxAt('hnd_body_stone', h, { vol: .6, pitch: 1.3 }); sfxAt('hnd_slide', h, { pitch: 1.35 }); sfxAt('hnd_ice_break', h, { vol: .45, pitch: 1.3 }); for (let i = 0; i < 12; i++) { const a = D.a + (Math.random() - .5) * 2.6; P.add({ kind: 'bit', x: h.x + Math.cos(a) * 5, y: h.y + Math.sin(a) * 5, z: 1, vx: Math.cos(a) * (40 + Math.random() * 90), vy: Math.sin(a) * (40 + Math.random() * 90), vz: 50 + Math.random() * 90, g: 380, bounce: .3, max: .5 + Math.random() * .2, size: 1 + Math.round(Math.random()), color: Math.random() < .5 ? '#ffffff' : '#a8dcf8' }); } },
+  touches(D) { const h = D.h; DWN_shake(D, 3); h.rig.kick(-5); sfxAt('hnd_body_stone', h, { vol: .6, pitch: 1.3 }); sfxAt('hnd_slide', h, { pitch: 1.35 }); sfxAt('hnd_ice_break', h, { vol: .45, pitch: 1.3 }); for (let i = 0; i < 12; i++) { const a = D.a + (Math.random() - .5) * 2.6; P.add({ kind: 'bit', x: h.x + Math.cos(a) * 5, y: h.y + Math.sin(a) * 5, z: 1, vx: Math.cos(a) * (40 + Math.random() * 90), vy: Math.sin(a) * (40 + Math.random() * 90), vz: 50 + Math.random() * 90, g: 380, bounce: .3, max: .5 + Math.random() * .2, size: 1 + Math.round(Math.random()), color: Math.random() < .5 ? '#ffffff' : '#a8dcf8' }); } },
   step(D, dt, u, x, k) { if (k <= 0 || k > .8) return; const h = D.h, v = 1 - k / .86; for (const side of [-1, 1]) if (Math.random() < dt * 95 * v) { const a = D.a + side * (.5 + Math.random() * .7), s = 60 + Math.random() * 90 * v, puff = Math.random() < .3; P.add({ kind: puff ? 'dust' : 'bit', x: h.x + Math.cos(D.a) * 6 - Math.sin(D.a) * side * 5, y: h.y + Math.sin(D.a) * 6 + Math.cos(D.a) * side * 5, z: 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: puff ? 12 : 30 + Math.random() * 60 * v, g: puff ? 10 : 260, drag: 1.5, max: .36 + Math.random() * .2, size: 1 + (puff ? 0 : Math.round(Math.random())), color: Math.random() < .6 ? '#ffffff' : '#bfe4f8' }); } },   // (a bow wave of it, to either side)
   stays: 1.6, draw(r, q) {
     if (!q.k || !q.run) return; const to = q.run * E.ease.outQuad(Math.min(1, q.k / .86)), W = DWN_frame(r, q), al = 1 - clamp((q.fade - .4) / .6, 0, 1);
@@ -289,14 +306,14 @@ def('landings', 'fungal', {   // into a puffball as wide as he is tall: it gives
   touch: .5, at: (D, u, x, k) => { const top = 19; return k <= 0 ? { z: top + (D.from * DWN_K.high - top) * (1 - .4 * x - .6 * x * x) } : k < .3 ? { z: top * DWN_row(DWN_PUFF, k) } : { z: Math.max(0, 15 * (1 - Math.pow((k - .3) / .26, 2)) + 9 * DWN_bump((k - .3) / .26)) }; },
   touches(D) { const h = D.h; h.rig.kick(-6); sfxAt('hnd_body_soft', h); sfxAt('bloop', h, { vol: .6, pitch: .7 }); D.burst = D.down = false; },
   step(D, dt, u, x, k) {
-    const h = D.h; if (k >= .3 && !D.burst) { D.burst = true; shake(3); h.rig.kick(6); sfxAt('hnd_breath_out', h, { pitch: .7 }); sfxAt('hnd_body_soft', h, { pitch: 1.5 }); P.ring(D.x, D.y, 6, 38, '#d8f0a0', .45); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 74; P.add({ kind: Math.random() < .35 ? 'smoke' : 'ember', x: D.x + Math.cos(a) * 7, y: D.y + Math.sin(a) * 7, z: 3 + Math.random() * 12, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 10 + Math.random() * 40, g: 22, drag: 2.4, max: .7 + Math.random() * .7, size: 2.4, color: Math.random() < .5 ? '#c8e070' : '#e8d8a0', dark: '#6a7a3a', light: '#f0ffc0' }); } }
+    const h = D.h; if (k >= .3 && !D.burst) { D.burst = true; DWN_shake(D, 3); h.rig.kick(6); sfxAt('hnd_breath_out', h, { pitch: .7 }); sfxAt('hnd_body_soft', h, { pitch: 1.5 }); P.ring(D.x, D.y, 6, 38, '#d8f0a0', .45); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 20 + Math.random() * 74; P.add({ kind: Math.random() < .35 ? 'smoke' : 'ember', x: D.x + Math.cos(a) * 7, y: D.y + Math.sin(a) * 7, z: 3 + Math.random() * 12, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 10 + Math.random() * 40, g: 22, drag: 2.4, max: .7 + Math.random() * .7, size: 2.4, color: Math.random() < .5 ? '#c8e070' : '#e8d8a0', dark: '#6a7a3a', light: '#f0ffc0' }); } }
     if (k > .56 && !D.down) { D.down = true; h.rig.kick(-3); sfxAt('hnd_body_soft', h, { vol: .5 }); DWN_dust(D.x, D.y, 6, 46, { color: '#c8d890' }); }
   },
   stays: 1.4, draw(r, q) {
     const c = WLD_tn(ED.L, '#c8b088'), sp = WLD_c(ED.L, '#a8e060'), h = q.k ? DWN_row(DWN_PUFF, q.k) : 1, gone = q.k >= .3, al = 1 - clamp((q.fade - .5) / .5, 0, 1), zm = r.view.zoom || 1;
     r.queue(q.x, q.y, 0, g => { const [x, y] = r.w(q.x, q.y, 0), s = r.view.scale;
       if (gone) { px.blend(g, al, 'normal', () => { px.ell(g, x, y, 13 * s, 6.4 * s, c.deep); px.ell(g, x, y - s, 11 * s, 5 * s, c.sh); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + q.R(i), l = 13 + 4 * q.R(i + 20), p = r.w(q.x + Math.cos(a) * l, q.y + Math.sin(a) * l, 3 + 3 * q.R(i + 9)), u0 = r.w(q.x + Math.cos(a - .28) * 11, q.y + Math.sin(a - .28) * 11), u1 = r.w(q.x + Math.cos(a + .28) * 11, q.y + Math.sin(a + .28) * 11); px.poly(g, [u0, p, u1], i % 2 ? c.base : c.lt); } }); return; }
-      const [, yt] = r.w(q.x, q.y, 20 * h), rx = 12.5 * s * (1 + (1 - h) * .5), ry = Math.max(4 * s, (y - yt) / 2 + 3 * s), cy = (y + yt) / 2; px.ell(g, x, y, rx * .8, 5 * s, c.deep); px.ell(g, x, cy, rx, ry, c.sh); px.ell(g, x - rx * .1, cy - ry * .08, rx * .88, ry * .88, c.base); px.ell(g, x - rx * .28, cy - ry * .34, rx * .5, ry * .42, c.lt);
+      const [, yt] = r.w(q.x, q.y, 20 * h), rx = 12.5 * s * (1 + (1 - h) * .5), ry = Math.hypot(12.5 * s * Math.sin(r.view.pitch) * (1 + (1 - h) * .3), (y - yt) / 2), cy = (y + yt) / 2; px.ell(g, x, y, rx * .8, 5 * s, c.deep); px.ell(g, x, cy, rx, ry, c.sh); px.ell(g, x - rx * .1, cy - ry * .08, rx * .88, ry * .88, c.base); px.ell(g, x - rx * .28, cy - ry * .34, rx * .5, ry * .42, c.lt);
       for (let i = 0; i < 8; i++) { const a = q.R(i) * TAU, d = .25 + .6 * q.R(i + 30); px.disc(g, x + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d * .9, Math.max(1, (1 + 1.2 * q.R(i + 60)) * zm), i % 3 ? c.sh : sp); }
     }, { bias: q.k ? -2 : -1 }); if (!gone) r.shadow(q.x, q.y, 13, .5);
   },
@@ -306,8 +323,8 @@ def('landings', 'fungal', {   // into a puffball as wide as he is tall: it gives
 });
 def('landings', 'mine', {   // down a rope out of the shaft above, one hand on it and his blade out, the last bit let go
   touch: .8, turn: x => DWN_row([[0, Math.PI], [.14, 3.3], [.34, TAU, E.ease.inOut], [1, TAU]], x) % TAU, at: (D, u, x, k) => k > 0 ? null : { z: x < .3 ? lerp(D.from * DWN_K.high, 116, x / .3) : x < .93 ? 116 - 104 * E.ease.outQuad((x - .3) / .63) * .985 - 1.6 : Math.max(0, 12 * (1 - Math.pow((x - .93) / .07, 2))) },
-  step(D, dt, u, x, k) { const h = D.h; if (x > .3 && !D.took) { D.took = true; h.rig.kick(5); shake(2); sfxAt('hnd_rope', h); } if (x > .34 && x < .93 && k <= 0) { if (Math.random() < dt * 30) P.add({ kind: 'dust', x: h.x + Math.cos(D.a) * 3, y: h.y + Math.sin(D.a) * 3, z: h.z + 24, vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10, vz: 20, drag: 1, max: .4, size: .9, color: '#c8b890' }); if (!D.runs) { D.runs = true; sfxAt('hnd_slide', h, { vol: .7, pitch: 1.2 }); } } },
-  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 9, 74, { color: '#8a7560' }); shake(3); h.rig.kick(-5); sfxAt('hnd_body_wood', h, { vol: .8 }); },
+  step(D, dt, u, x, k) { const h = D.h; if (x > .3 && !D.took) { D.took = true; h.rig.kick(5); DWN_shake(D, 2); sfxAt('hnd_rope', h); } if (x > .34 && x < .93 && k <= 0) { if (Math.random() < dt * 30) P.add({ kind: 'dust', x: h.x + Math.cos(D.a) * 3, y: h.y + Math.sin(D.a) * 3, z: h.z + 24, vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10, vz: 20, drag: 1, max: .4, size: .9, color: '#c8b890' }); if (!D.runs) { D.runs = true; sfxAt('hnd_slide', h, { vol: .7, pitch: 1.2 }); } } },
+  touches(D) { const { h, x, y } = D; DWN_dust(x, y, 9, 74, { color: '#8a7560' }); DWN_shake(D, 3); h.rig.kick(-5); sfxAt('hnd_body_wood', h, { vol: .8 }); },
   stays: 1.3, shaft: '#c8a060', draw(r, q) {
     const up = q.k ? E.ease.inQuad(clamp(q.fade * 1.15, 0, 1)) * 150 : 0, sway = q.k ? Math.sin(q.t * 9) * 5 * (1 - q.fade) : 0, tl = MOV_tall(r.view), zm = r.view.zoom || 1, on = !q.k && q.x01 > .3 ? q.z + 24 : 0, c = Math.cos(q.a) * 3, n = Math.sin(q.a) * 3;
     r.queue(q.x + c, q.y + n, 0, g => { let p = null; for (let z = up; z <= 260; z += 6) { const s = sway * Math.sin(Math.min(1, (260 - z) / 260) * 2.2) + (on ? 0 : 0), w = r.w(q.x + c - n / 3 * s, q.y + n + c / 3 * s, z * (z < 60 ? 1 + (tl - 1) * Math.min(1, z / 60) : tl)); if (w[1] < -8 && p && p[1] < -8) break; if (p) { px.line(g, p[0], p[1], w[0], w[1], '#4a3420', Math.max(1, Math.round(1.7 * zm))); if ((z / 6) % 2) px.line(g, p[0], p[1], w[0], w[1], '#d8b880'); else px.line(g, p[0], p[1], w[0], w[1], '#a88050'); } p = w; } }, { bias: -.4 });
@@ -325,7 +342,7 @@ const DWN_GEAR = { R: 21, r: 13, z: 12, a: 1.9, off: 25 };
 def('landings', 'clockwork', {   // on the rim of a gear that turns, and off it with the turn, a step down
   touch: .46, way(D) { DWN_clear(D, 40); const G = DWN_GEAR; D.gx = D.x - Math.cos(D.a) * G.off; D.gy = D.y - Math.sin(D.a) * G.off; }, at(D, u, x, k) { const G = DWN_GEAR, on = Math.min(1, k / .56), w = D.a + G.a * (1 - on), gx = D.gx + Math.cos(w) * G.r, gy = D.gy + Math.sin(w) * G.r; if (k <= 0) return { x: gx, y: gy, z: G.z + (D.from * DWN_K.high - G.z) * (1 - .4 * x - .6 * x * x) }; if (k < .56) return { x: gx, y: gy, z: G.z }; const s = clamp((k - .56) / .26, 0, 1); return { x: lerp(gx, D.x, s), y: lerp(gy, D.y, s), z: Math.max(0, G.z * (1 - s * s) + 3 * DWN_bump(s)) }; },
   turns: k => k < .56 ? DWN_GEAR.a * (1 - Math.min(1, k / .56)) : 0,   // (the way he faces goes round with it)
-  touches(D) { const h = D.h; shake(3); h.rig.kick(-5); sfxAt('clang', h, { vol: .7, pitch: .7 }); sfxAt('hnd_crank', h); P.sparks(h.x, h.y, 12, 5, null, { color: '#ffcf6a' }); D.tick = 0; D.down = false; },
+  touches(D) { const h = D.h; DWN_shake(D, 3); h.rig.kick(-5); sfxAt('clang', h, { vol: .7, pitch: .7 }); sfxAt('hnd_crank', h); P.sparks(h.x, h.y, 12, 5, null, { color: '#ffcf6a' }); D.tick = 0; D.down = false; },
   step(D, dt, u, x, k) { if (k <= 0) return; if (k < .6 && k > (D.tick + 1) * .11) { D.tick++; sfxAt('hnd_crank', D.h, { vol: .7, pitch: 1 + D.tick * .05 }); } if (k > .82 && !D.down) { D.down = true; D.h.rig.kick(-3); sfxAt('hnd_body_wall', D.h, { vol: .6 }); DWN_dust(D.x, D.y, 6, 50, { color: '#a08a6a' }); } },
   stays: 1.5, draw(r, q) {
     const G = DWN_GEAR, br = WLD_tn(ED.L, '#c89a48'), ir = WLD_tn(ED.L, '#6a5a44'), gx = q.x - Math.cos(q.a) * G.off, gy = q.y - Math.sin(q.a) * G.off, turn = q.k ? -(G.a / .56) * q.t / q.land : -(q.x01 - 1) * 1.4, sink = q.k ? E.ease.inQuad(clamp((q.fade - .3) / .5, 0, 1)) * (G.z + 4) : 0, z = G.z - .5 - sink, n = 14; if (z < -3) return;
@@ -360,7 +377,7 @@ function DWN_bone(g, x, y, a, l, i, c) {
 const DWN_BONES = 26;
 def('landings', 'ossuary', {   // through a heap of bones, that scatters
   touch: .54, at: (D, u, x, k) => k <= 0 || k > .16 ? null : { z: 0 },
-  touches(D) { const { h, x, y } = D; shake(5); h.rig.kick(-7); sfxAt('hnd_bones', h); sfxAt('hnd_bones', h, { pitch: .8, vol: .9 }); sfxAt('thud', h, { vol: .6 }); sfxAt('hnd_burst_clay', h, { vol: .5 }); DWN_dust(x, y, 10, 84, { color: '#cfc4a4' }); P.ring(x, y, 4, 32, '#e8dcc0', .3); D.last = false; }, step(D, dt, u, x, k) { if (k > .5 && !D.last) { D.last = true; sfxAt('hnd_bones', D.h, { vol: .5, pitch: 1.25 }); } },
+  touches(D) { const { h, x, y } = D; DWN_shake(D, 5); h.rig.kick(-7); sfxAt('hnd_bones', h); sfxAt('hnd_bones', h, { pitch: .8, vol: .9 }); sfxAt('thud', h, { vol: .6 }); sfxAt('hnd_burst_clay', h, { vol: .5 }); DWN_dust(x, y, 10, 84, { color: '#cfc4a4' }); P.ring(x, y, 4, 32, '#e8dcc0', .3); D.last = false; }, step(D, dt, u, x, k) { if (k > .5 && !D.last) { D.last = true; sfxAt('hnd_bones', D.h, { vol: .5, pitch: 1.25 }); } },
   stays: 1.6, draw(r, q) {
     const c = WLD_tn(ED.L, '#d8ceb4'), zm = r.view.zoom || 1, t = q.k ? q.t : 0, al = 1 - clamp((q.fade - .55) / .45, 0, 1); if (!q.k) r.shadow(q.x, q.y, 14, .5);
     for (let i = 0; i < DWN_BONES; i++) {   // (each on a way of its own from where it lay in the heap: up, down, one bounce, and still)
@@ -378,7 +395,7 @@ def('landings', 'sky', {   // feet first out of the bottom of a cloud, his cape 
   touches(D) { const { h, x, y } = D; h.rig.kick(-3); sfxAt('hnd_body_soft', h, { vol: .5, pitch: 1.2 }); sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.2 }); P.ring(x, y, 5, 44, '#ffffff', .5); DWN_dust(x, y, 12, 110, { color: '#f0f6ff', drag: 4 }); },
   step(D, dt, u, x, k) { const h = D.h; if (x > .3 && !D.out) { D.out = true; sfxAt('hnd_whoosh', h, { vol: .8 }); for (let i = 0; i < 12; i++) { const a = Math.random() * TAU; P.add({ kind: 'dust', x: h.x + Math.cos(a) * 8, y: h.y + Math.sin(a) * 8, z: 84 + Math.random() * 10, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30, vz: -50 * Math.random(), drag: 2, max: .6, size: 2.2, color: '#ffffff' }); } } if (x > .34 && k <= 0 && Math.random() < dt * 40) P.add({ kind: 'dust', x: h.x + (Math.random() - .5) * 8, y: h.y + (Math.random() - .5) * 8, z: h.z + 16 + Math.random() * 14, vz: 26, drag: 1.4, max: .5, size: 1.6, color: '#f4faff' }); },
   stays: 1.2, shaft: '#fff0c0', draw(r, q) {
-    const tl = MOV_tall(r.view), s = r.view.scale, open = q.k ? q.fade : 0, al = q.k ? 1 - q.fade : clamp(q.x01 * 6, 0, 1), z = 88 + (q.k ? 0 : 4 * Math.sin(q.x01 * 5)); if (al <= 0) return;
+    const tl = MOV_tall(r.view), s = r.view.scale, open = q.k ? .5 + q.fade : clamp((q.x01 - .4) * .8, 0, .5), al = (q.k ? .4 * (1 - q.fade) : clamp(q.x01 * 6, 0, 1) * (1 - 1.2 * open)), z = 88 + (q.k ? 0 : 4 * Math.sin(q.x01 * 5)); if (al <= 0) return;
     r.queue(q.x, q.y, 0, g => px.blend(g, .92 * al, 'normal', () => { for (const [dx, dz, w, h, c] of [[-13, 0, 13, 6, '#b8cbe8'], [13, 1, 14, 6, '#b8cbe8'], [0, 3, 17, 8, '#c8d8f0'], [-9, 6, 12, 7, '#e4eefc'], [10, 7, 12, 7, '#e4eefc'], [0, 10, 14, 8, '#ffffff'], [-19, 5, 8, 4, '#e4eefc'], [20, 6, 7, 4, '#ffffff']]) { const [x, y] = r.w(q.x, q.y, (z + dz) * tl), k = dx * (1 + open * 1.4); px.ell(g, x + k * s, y, w * s * (1 - open * .4), h * s * (1 - open * .3), c); } }), { emissive: true, bias: 30 });   // (before him: he drops out of its belly)
   },
   fall: { wanderer: [[0, { h: [0, 0, 1.04], t: [0, 0, 0], n: [.2, 0], R: [0, .3, .95], L: [0, .3, .95], r: [.03, .06, 0], l: [-.03, .06, 0], b: [0, .2, 1] }], [.5, { h: [0, 0, 1.04], t: [.02, 0, 0], n: [.35, 0], R: [-.05, .72, .72], L: [-.05, .72, .72], r: [.03, .06, 0], l: [-.03, .06, 0], b: [-.05, .6, .8] }], [1, { h: [0, 0, 1], t: [.08, 0, 0], n: [.45, 0], R: [-.05, .92, .42], L: [-.05, .92, .42], r: [.1, .1, .02], l: [-.06, .1, 0], b: [-.05, .9, .5] }]],
@@ -389,7 +406,7 @@ def('landings', 'sky', {   // feet first out of the bottom of a cloud, his cape 
   dan: [[0, { z: 12, at: [0, 0], tilt: [.5, 0], arms: [2, 10, 4, 24, 82], footL: [3, 6, 0], footR: [-2, 6, 0], heel: 42, nod: .3, jaw: .4, tail: [8, 0, .4] }], [.3, { z: 7.4, at: [0, 0], tilt: [.85, 0], arms: [2, 10, -3, -14, 86], footL: [4, 7, 0], footR: [-3, 7, 0], heel: 50, nod: 0, jaw: .2, tail: [4, 0, .2] }], [1, DWN_DN]]
 });
 def('landings', 'aqueduct', {   // into standing water: a crown of it thrown up round him, and shaken off
-  touches(D) { const { h, x, y } = D; shake(4); h.rig.kick(-7); sfxAt('hnd_body_water', h); sfxAt('hnd_body_water', h, { pitch: .7, vol: .7 }); sfxAt('thud', h, { vol: .4 }); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 80; P.add({ kind: 'bit', x: x + Math.cos(a) * 8, y: y + Math.sin(a) * 8, z: 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 130, g: 440, max: .6 + Math.random() * .3, size: Math.random() < .4 ? 2 : 1, color: Math.random() < .5 ? '#dff4ff' : '#7fc4ee', hot: '#ffffff' }); } D.shook = 0; },
+  touches(D) { const { h, x, y } = D; DWN_shake(D, 4); h.rig.kick(-7); sfxAt('hnd_body_water', h); sfxAt('hnd_body_water', h, { pitch: .7, vol: .7 }); sfxAt('thud', h, { vol: .4 }); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 80; P.add({ kind: 'bit', x: x + Math.cos(a) * 8, y: y + Math.sin(a) * 8, z: 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 130, g: 440, max: .6 + Math.random() * .3, size: Math.random() < .4 ? 2 : 1, color: Math.random() < .5 ? '#dff4ff' : '#7fc4ee', hot: '#ffffff' }); } D.shook = 0; },
   step(D, dt, u, x, k) { if (k > .5 && k < .86 && Math.random() < dt * 90) { const h = D.h, a = Math.random() * TAU; P.add({ kind: 'bit', x: h.x, y: h.y, z: 14 + Math.random() * 10, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 30 + Math.random() * 40, g: 380, max: .35, size: 1, color: '#cfeeff' }); if (!D.shook) { D.shook = 1; sfxAt('hnd_struggle', h, { vol: .4, pitch: 1.4 }); } } },
   stays: 1.8, draw(r, q) {
     const c = WLD_tn(ED.L, '#4a8ac0'), al = 1 - clamp((q.fade - .45) / .55, 0, 1), n = 18, H = q.k ? DWN_bump(.12 + q.t / .4) : 0;
@@ -406,8 +423,8 @@ def('landings', 'aqueduct', {   // into standing water: a crown of it thrown up 
 const DWN_ROCKS = 6;
 def('landings', 'cavern', {   // out from under a fall of rock: down, over his shoulder and up, and it comes down where he was
   touch: .5, way(D) { DWN_clear(D, 40); D.run = Math.min(34, D.room); }, at(D, u, x, k) { const s = k > 0 ? D.run * (1 - E.ease.outQuad(Math.min(1, k / .66))) : D.run, [px0, py0] = DWN_off(D, -s); return { x: px0, y: py0 }; },
-  touches(D) { const h = D.h; shake(3); h.rig.kick(-5); sfxAt('hnd_body_stone', h, { vol: .8 }); sfxAt('hnd_pillar_go', h, { vol: .6 }); DWN_dust(h.x, h.y, 6, 80, { color: '#8a7c6c' }); D.hit = 0; },
-  step(D, dt, u, x, k) { if (k <= 0) return; const t = D.since = (D.since || 0) + dt; for (let i = D.hit; i < DWN_ROCKS; i++) { if (t < .1 + i * .055) break; D.hit = i + 1; const [rx, ry] = DWN_off(D, -D.run + (E.hash2(i, 5) - .5) * 20, (E.hash2(i, 11) - .5) * 22); shake(i ? 3 : 6); sfxAt(i % 2 ? 'hnd_earth' : 'hnd_pillar_land', { x: rx, y: ry }, { vol: i ? .5 : .6, pitch: 1 + .1 * i }); if (i % 2 === 0) DWN_dust(rx, ry, 5, 90, { color: '#8a7c6c', size: 1.5, max: .36 }); P.bits(rx, ry, 2, 6, ['#8a7c6c', '#5e5448', '#a89a86']); } },
+  touches(D) { const h = D.h; DWN_shake(D, 3); h.rig.kick(-5); sfxAt('hnd_body_stone', h, { vol: .8 }); sfxAt('hnd_pillar_go', h, { vol: .6 }); DWN_dust(h.x, h.y, 6, 80, { color: '#8a7c6c' }); D.hit = 0; },
+  step(D, dt, u, x, k) { if (k <= 0) return; const t = D.since = (D.since || 0) + dt; for (let i = D.hit; i < DWN_ROCKS; i++) { if (t < .1 + i * .055) break; D.hit = i + 1; const [rx, ry] = DWN_off(D, -D.run + (E.hash2(i, 5) - .5) * 20, (E.hash2(i, 11) - .5) * 22); DWN_shake(D, i ? 3 : 6); sfxAt(i % 2 ? 'hnd_earth' : 'hnd_pillar_land', { x: rx, y: ry }, { vol: i ? .5 : .6, pitch: 1 + .1 * i }); if (i % 2 === 0) DWN_dust(rx, ry, 5, 90, { color: '#8a7c6c', size: 1.5, max: .36 }); P.bits(rx, ry, 2, 6, ['#8a7c6c', '#5e5448', '#a89a86']); } },
   stays: 2.2, shaft: '#d8b890', draw(r, q) {
     const c = WLD_tn(ED.L, '#7e7264'), run = q.run === undefined ? 34 : q.run, al = 1 - clamp((q.fade - .6) / .4, 0, 1), zm = r.view.zoom || 1, W = (f, s) => [q.x + Math.cos(q.a) * f - Math.sin(q.a) * s, q.y + Math.sin(q.a) * f + Math.cos(q.a) * s]; if (al <= 0) return;
     for (let i = 0; i < DWN_ROCKS; i++) { const T = .1 + i * .055, t = q.k ? q.t : (q.x01 - 1) * .5, [rx, ry] = W(-run + (E.hash2(i, 5) - .5) * 20, (E.hash2(i, 11) - .5) * 22), z = t >= T ? 0 : Math.min(400, 150 * (T - t) + 700 * (T - t) * (T - t)), R = (5.4 + 3.6 * E.hash2(i, 3)) * zm; if (z > 180) continue; r.shadow(rx, ry, R / zm, .5 * clamp(1 - z / 180, 0, 1) * al);
@@ -449,6 +466,7 @@ function DWN_out(h, pt, o = {}) {
 function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_out(h, pt, { own: k > 0, wait: k * .16 })); if (shut) ED.L.DWN_shut = { x: pt.x, y: pt.y, t: .55 + (H.length - 1) * .16 }; }
 /** a portal that has done its work draws in and is gone: L.DWN_shut */
 BUS.on('step', ({ dt, L: L0 }) => { const q = L0 && L0.DWN_shut; if (q && (q.t -= dt) <= 0) L0.DWN_shut = null; }, 'global');
+BUS.on('draw', ({ r, L: L0 }) => { const e = L0 && L0.DWN_way; if (e) DWN_shaft(r, e, E.ease.inOut(e.way)); }, 'global');
 BUS.on('draw', ({ r, L: L0 }) => { const q = L0 && L0.DWN_shut; if (q) drawPortal({ x: q.x, y: q.y, t: q.t }, r, false); }, 'global');
 
 /* ---------- 5. the line of light ---------- */
@@ -491,7 +509,7 @@ const DWN_EMERGE = {
 E.ACTIONS.through = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['through', 1]], rank: 'move', fade: .07, out: .08, pose(J, w, rig, A) { DWN_person(J, rig, DWN_key(DWN_THRU.wanderer, A.all)); } };
 E.ACTIONS.emerges = { word: v => ({ all: clamp(v, 1e-4, .9999) }), beats: [['blinks', 1]], rank: 'move', fade: .08, out: .12, pose(J, w, rig, A) { DWN_person(J, rig, DWN_EMERGE.wanderer(A.all)); } };
 const DWN_as = (s, key, x, t, rig, fall) => { const S = REG.landings[s.landAs] || REG.landings.crypt, K = fall ? (S.fall && S.fall[key]) || DWN_FALL[key] : S[key]; return typeof K === 'function' ? K(x, t, s, rig) : K; };
-def('moves', 'leap_in', { word: 'leapIn', state: { leapIn: .5, air: true, z: 20 }, vs: { air: true, z: 20 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [24, 30], rank: 12, like: { dash: true, air: true },
+def('moves', 'leap_in', { word: 'leapIn', state: { leapIn: .3, air: true, z: 20 }, vs: { air: true, z: 20 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [24, 30], rank: 12, like: { dash: true, air: true },
   codex: x => Object.assign({ over: DWN_row(DWN_OVER, x) }, rowAt(DWN_LEAP.codex, x)), dan: x => Object.assign({ over: DWN_row(DWN_OVER, x) }, rowAt(DWN_LEAP.dan, x)) });
 def('moves', 'fall_in', { word: 'fallIn', state: { fallIn: .9, landAs: 'crypt', air: true, z: 30 }, vs: { air: true, z: 30 }, secs: .2, instead: ['air'], gives: 'none', much: () => 1, rate: [60, 30], rank: 12, like: { air: true },
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, true), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, true) });
@@ -501,7 +519,7 @@ def('moves', 'landing', { word: 'landIn', state: { landIn: .3, landAs: 'crypt' }
   codex: (x, t, s, rig) => DWN_as(s, 'codex', x, t, rig, false), dan: (x, t, s, rig) => DWN_as(s, 'dan', x, t, rig, false) });
 
 /** the page's handle for tests and tools (__ed.DWN): the numbers, the poses' tables, the calls */
-const DWN = { K: DWN_K, LEAP: DWN_LEAP, FALL: DWN_FALL, OVER: DWN_OVER, RISE: DWN_RISE, IN: DWN_IN, TURN: DWN_TURN, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look };
+const DWN = { K: DWN_K, LEAP: DWN_LEAP, FALL: DWN_FALL, OVER: DWN_OVER, RISE: DWN_RISE, IN: DWN_IN, TURN: DWN_TURN, leap: DWN_leap, allIn: DWN_allIn, drop: DWN_drop, secs: DWN_secs, through: DWN_through, partyOut: DWN_partyOut, appear: DWN_appear, look: DWN_look, from: DWN_from };
 
 /* ---------- how he is drawn meanwhile ---------- */
 /** what of a body is under the ring's near rim (it goes down through a ring of half width R in the floor at its own place) is rubbed out of its picture, column by column: g its own canvas, its feet at (ox, oy), z the height it is drawn at */
@@ -517,10 +535,11 @@ function DWN_look(h, view, r = null) {
   if (thin > 0) { const c = (h.act && h.act.lineC) || DWN_LIGHT; if (r) DWN_line(r, h.x, h.y, h.z || 0, Math.min(1, thin), c); return { view: DWN_thin(view, Math.min(1, thin)), cut: null, mix: clamp(thin * 1.7 - .15, 0, 1), color: E.mix(c, '#ffffff', .75), alpha: thin > .93 ? 0 : 1 }; }
   if (at && s.through) { if (r) r.queue(at.x, at.y, 0, g => { const tl = MOV_tall(r.view), [px0, p0] = r.w(at.x, at.y, 1), [, p1] = r.w(at.x, at.y, 31 * tl); px.glow(g, 1); px.blend(g, .8, 'normal', () => { px.rect(g, px0 - 1, p1 + 4, 3, p0 - p1 - 8, '#bcd8ff'); px.rect(g, px0, p1, 1, p0 - p1, '#ffffff'); }); }, { emissive: true, bias: 12 });   // (the edge of the light he crosses)
     const d = Math.round(view.p(at.x - h.x, at.y - h.y, 0)[0]), sg = h.act.side; return { view, cut: (g, ox, oy) => { const X = Math.round(ox) + d; if (sg > 0) g.clearRect(X - 200, 0, 200, 600); else g.clearRect(X + 1, 0, 600, 600); }, mix: .16, color: '#bcd4ff', alpha: 1 }; }   // (what is past the middle of it is in the light)
+  if (x >= 1) return { view, cut: null, mix: 0, color: DWN_WHITE, alpha: 0 };
   if (x > .6) return { view, cut: (g, ox, oy, z) => DWN_under(g, ox, oy, view, z, DWN_K.hole), mix: clamp((x - .74) * 2.6, 0, .6), color: DWN_WHITE, alpha: 1 };
   if (r && (f || k)) {
-    const S = REG.landings[s.landAs] || REG.landings.crypt, D = h.act && h.act.drop, q = { x: D ? D.x : h.x, y: D ? D.y : h.y, a: D ? D.a : h.facing, run: D ? D.run : 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(D ? D.x : h.x, D ? D.y : h.y) };
-    if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && (f || !D)) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left; on another player's screen it is drawn from what his body is told, and goes with it)
+    const S = REG.landings[s.landAs] || REG.landings.crypt, at0 = s.dropX !== undefined, q = { x: at0 ? s.dropX : h.x, y: at0 ? s.dropY : h.y, a: at0 ? s.dropA : h.facing, run: +s.dropR || 0, x01: f || 1, k, land: .46, t: k * .46, fade: 0, z: h.z || 0, hx: h.x, hy: h.y, R: DWN_seed(at0 ? s.dropX : h.x, at0 ? s.dropY : h.y) };
+    if (S.shaft !== null) DWN_beam(r, q, S.shaft || DWN_LIGHT); if (S.draw && f) S.draw(r, q);   // (from his touching down on it is the level's, which outlives the landing: DWN_left)
     if (!f) return null; const p = view.p(h.x, h.y, h.z + 14), g = view.toGround(p[0], p[1]); if (g) L.add(g[0], g[1], 10, 64, .95, { color: '#c8fff4' });   // (light falls on the floor alone: where he is seen, high over it, is lit for him)
     return { view, cut: null, mix: .3 * clamp(1 - f * 2.2, 0, 1), color: DWN_WHITE, alpha: 1 };
   }

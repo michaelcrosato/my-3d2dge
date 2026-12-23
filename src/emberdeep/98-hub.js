@@ -454,7 +454,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js)
+    const W = DWN_look({ rigState: G.rs, x: rig.x, y: rig.y, z: rig.z || 0 }, r.view); if (W && W.alpha === 0) { G.cvAt = fr; return cv; } rig.draw(c, V.ax, V.ay, W ? W.view : r.view); if (W && W.cut) W.cut(c, V.ax, V.ay, rig.z || 0); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js; on his way down, what the ring's rim does: 58-way-down.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;

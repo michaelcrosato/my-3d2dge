@@ -617,6 +617,9 @@ try {
 			await p.waitForFunction(() => __ed.ED.mode === "title");
 			assert.deepEqual(await p.evaluate(() => __ed.game.errors), []);
 			await canvasButton(p, "NEW GAME", true);
+			await p.waitForFunction(() => __ed.ED.mode === "level" && !__ed.ED.hero.act); // (a new hero falls straight into depth 1; the town is his first homecoming)
+			assert.equal(await p.evaluate(() => __ed.ED.depth), 1);
+			await p.evaluate(() => __ed.goTown());
 			await p.waitForFunction(() => __ed.ED.mode === "town");
 			await p.waitForTimeout(1200);
 			assert.equal(await p.locator(".ed-touch-actions button").count(), 9);
@@ -839,7 +842,7 @@ try {
 			await T("touchStart", [[1, qx, qy]]);
 			await p.waitForTimeout(100);
 			await T("touchEnd", []);
-			await p.waitForTimeout(600);
+			await p.waitForFunction(() => __ed.ED.mode === "level", null, { timeout: 8000 }).catch(() => {}); // (he leaps into the ring first: 58-way-down.js)
 			assert.deepEqual(await p.evaluate(() => [__ed.ED.mode, __ed.ED.depth]), ["level", 60], "a tap on DEPTH 60 descends to it");
 			assert.deepEqual(await p.evaluate(() => __ed.game.errors), []);
 			await small.close();

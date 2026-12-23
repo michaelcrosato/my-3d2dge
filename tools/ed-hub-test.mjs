@@ -316,9 +316,9 @@ async function controlled() {
   await pg.addInitScript(() => { window.__played = []; window.addEventListener('52in1:playing', e => { const X = window.__ed, h = X.ED.hero; window.__played.push({ mode: X.ED.mode, act: h.act ? h.act.name : null, z: Math.round(h.z || 0), detail: e.detail === undefined }); }); });
   const plays = () => pg.evaluate(() => window.__played), at = async (url, ready) => { await pg.goto('about:blank'); await pg.goto(`${BASE}${PAGE}${url}`); return until(() => pg.evaluate(ready), 40000); };
   await at('', () => window.__ed && __ed.game.sceneName === 'title'); await sleep(1500); const onTitle = await plays();
-  await pg.evaluate(() => __ed.startGame(true)); await until(async () => (await plays()).length > 0, 15000); await sleep(600); const inTown = await plays();
-  await pg.evaluate(() => __ed.descend(1)); await until(() => pg.evaluate(() => __ed.ED.mode === 'level' && !__ed.ED.hero.act), 20000); await sleep(600); const below = await plays();
-  check('the start of play is told once, as the new hero has landed in town and is free to act: not on the title, nor again at depth 1', !onTitle.length && inTown.length === 1 && below.length === 1 && inTown[0].mode === 'town' && inTown[0].act === null && inTown[0].z === 0 && inTown[0].detail, JSON.stringify({ onTitle, inTown, below }));
+  await pg.evaluate(() => __ed.startGame(true)); await until(async () => (await plays()).length > 0, 15000); await sleep(600); const below = await plays();
+  await pg.evaluate(() => __ed.goTown()); await until(() => pg.evaluate(() => __ed.ED.mode === 'town' && !__ed.ED.hero.act), 20000); await sleep(600); const inTown = await plays();
+  check('the start of play is told once, as the new hero has landed in depth 1 and is free to act: not on the title, nor again in town', !onTitle.length && below.length === 1 && inTown.length === 1 && below[0].mode === 'level' && below[0].act === null && below[0].z === 0 && below[0].detail, JSON.stringify({ onTitle, below, inTown }));
   const none = [];
   for (const [url, ready] of [['?noui=1#scene/molten-throne', () => window.__ed && __ed.ED.staged && __ed.ED.staged.t > 2], ['?hubtest=round&seed=7', () => window.__ed && __ed.HUB.now > 1.5]]) { await at(url, ready); none.push((await plays()).length); }
   await at('#gallery', () => window.__ed && __ed.ED.mode === 'gallery'); await sleep(800); none.push((await plays()).length);

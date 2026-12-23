@@ -468,8 +468,7 @@ function drawHero(h, r) {
   if (!h.rig) return;
   const t = game.time, view = r.view, gz = ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0, flat = !!(h.act ? h.act.noShadow : h.rigState && h.rigState.swim) || ((h.holdK > .5 ? h.holdZ : h.lipZ) > gz + 1 && MOV_tall(view) > 1.01);   // (flat: no shadow under him, lying in deep water: 24-moves.js, and the gallery's swim; nor hanging from a lip in a steep view, his figure drawn down from it: MOV_drawZ)
   const lean = h.rigState && (h.rigState.push || h.rigState.pull) && h.rig.J && h.rig.J.hipC ? h.rig.worldOffset([h.rig.J.hipC[0], h.rig.J.hipC[1], 0]) : null, sx = h.x + (lean ? lean[0] : 0), sy = h.y + (lean ? lean[1] : 0);   // (leaning into a block or back from it, his shadow under his hips: the playground's crates)
-  if (h.rigState && h.rigState.leapIn >= 1 && !h.dead) return;   // (gone down: 58-way-down.js)
-  if (!h.dead && !flat) r.shadow(sx, sy, 5.5, .55, undefined, gz);
+  if (!h.dead && !flat && !(h.rigState && h.rigState.leapIn > .7)) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
   const W = DWN_look(h, view, r);
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : statusTint(h);   // (W: half in the light, or gone into it: the way down, a portal, the line whoever blinks goes by: 58-way-down.js)
