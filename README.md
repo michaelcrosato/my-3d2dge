@@ -21,7 +21,7 @@ Give it one of these. Each opens with its own manual, then says which line each 
 
 ## What is in it
 
-- **Characters that move well.** Procedural skeletons with a gait, weapons, capes and hair that swing, 24 attacks that wind up and follow through, faces, and a head that looks at things; 329 captured clips for what code can't do.
+- **Characters that move well.** Procedural skeletons with a gait, weapons, capes and hair that swing, 42 attacks that wind up and follow through, faces, and a head that looks at things; 329 captured clips for what code can't do.
 - **A hero who can go anywhere.** Run, sprint, sneak, climb any wall, glide, swim, catch ledges, swing on a rope, climb poles, slide down a zip line or a hill, pick up, carry and throw, push blocks, wall-kick, ground-pound, take a hit and get up. Each move is an option of the body, in a ground view (`E.Mover`) or from the side (`E.Platformer`).
 - **Levels as text**: rows of letters and a legend, with heights, slopes, water, ice, materials, props and lights.
 - **What players expect, with no code**: a pause menu, settings, rebinding, full screen, gamepads (a DualSense on a TV first), touch, two to four players, split screen, saves, every word ready for translation.
