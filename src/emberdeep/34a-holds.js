@@ -64,6 +64,8 @@ const HLD_PLAIN = Object.freeze({}), HLD_body = u => (u.rig instanceof E.Humanoi
 const HLD_free = h => h.alive && !h.dead && !actPlaced(h.act) && !(h.act && h.act.noDown);
 /** does something in this level have hold of a hero, or reach for one, now: one at a time does (a mimic's tongue: 54a-mimic.js) */
 const HLD_busy = () => HLD.pairs.size > 0 || ED.foes.some(m => m.alive && ((m.sp && REG.holds[m.sp.hold]) || (m.pat && REG.holds[m.pat.hold]) || (m.ai && m.ai.got) || m.trsLash > 0));
+/** is hero h in somebody's arms, or up on somebody: what stands on the floor there is none of his (the waystone, a portal) */
+const HLD_in = h => !!(h.act && h.act.pair);
 /** may foe m reach for hero h now */
 function HLD_may(m, h) {
   if (!mayPlace('holds') || PTY.vs || !(TUNE.holdTime > 0) || !h || !HLD_free(h) || (ED.mode === 'level' && ED.depth <= 1 && (ED.L.t || 0) < HLD_K.first)) return false;
@@ -84,12 +86,12 @@ function HLD_ends(p, why) {
   if (E0 && !E0.over) { const was = [[h, h.act === act && why !== 'sunk'], [m, !!its && why !== 'sunk']].map(([q, on]) => (on ? null : [q, q.x, q.y, q.z])); HLD_sized(p, () => E0.end('let' /* not words */)); for (const w of was) if (w) [, w[0].x, w[0].y, w[0].z] = w; }   // (the engine puts both on open floor: not one whom something else has by now, nor where there is none under them)
   if (its && m.act === its) endFoeAct(m, 'let go' /* not words */); h.z = z; if (his && h.act === act) { endAction(h); if (h.alive && z > 2) HLD_drops(h, z); else h.z = 0; } return true;   // (slain up there, or gone on to something else, he is where he was)
 }
-/** is there nothing under u that would bear it: the dark, deep water, fire */
-const HLD_sunk = u => { const M = ED.L && ED.L.map; return !!M && !!M.floorTags && !!EXE_FALLS[M.floorAt(u.x, u.y)]; };
+/** is there nothing under u that would bear it: the dark, or deep water (in fire anybody stands, and burns) */
+const HLD_sunk = u => { const M = ED.L && ED.L.map, t = M && M.floorTags ? M.floorAt(u.x, u.y) : null; return t === 'pit' || t === 'deep'; };
 /** he is let go of in the air, z over the floor: down, and on his feet (or into what is there now, as anybody) */
 function HLD_drops(h, z) {
   let vz = 0; h.z = z; h.inv = Math.max(h.inv, .4);
-  startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; if (HLD_sunk(h)) return false; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
+  startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, collide: HLD_sunk(h) ? false : undefined, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; if (HLD_sunk(h)) return false; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
 }
 /** ice, or a blow that stuns, does not have him while somebody has him, or he somebody: his clock would stand still, and the two of them with it. Up there it loosens his hold by a notch */
 function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; delete s.freeze; delete s.stun; if (p.kind === 'ride' && p.E0.phase === 'on') p.E0.grip = Math.max(0, p.E0.grip - p.S.notch); }
@@ -301,6 +303,8 @@ function HLD_bowls(p) {
   const { h, m } = p; if (p.v < 40) return;
   eachEnemy('hero', m.x, m.y, m.r + 6, u => { if (u === m || u.boss || (u.act && u.act.rank >= 5) || p.t - (p.hits.has(u) ? p.hits.get(u) : -9) < 1) return; p.hits.set(u, p.t); const side = E.angDiff(p.way, angTo(m, u)) > 0 ? 1 : -1; dealDamage(u, Object.assign(heroHit(h, TUNE.rideHit * .5, { tags: ['aoe', 'ride' /* not words */] }), { kb: 190, up: 80, ang: p.way + side * .9, stun: .4 })); P.impact(u.x, u.y, 12, 6, '#fff2c4'); sfx('punch', { vol: .4 }); });
 }
+/** is there floor to come down on that way from foe m, as far as it throws anybody */
+const HLD_soft = (m, a) => [20, 34].every(d => botWalkable(ED.L, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d));
 /** its fists: it lashes out for him by itself every so often, at once when he has stabbed it, on the side where there are more of its own; he sees by the dip which way it will throw him. The blow goes through everybody on that side. In a shared world the host says when (m.HLD_n) */
 function HLD_lashes(p, dt) {
   const { h, m, S, E0: R } = p, F = p.fist;
@@ -311,7 +315,7 @@ function HLD_lashes(p, dt) {
     if (u >= 1) { p.fist = null; p.next = S.every; } return;
   }
   if (ED.net === 'client') { if (m.HLD_n && m.HLD_n !== p.heard && HLD_lash(p, Math.sign(m.HLD_n))) p.heard = m.HLD_n; return; }
-  if (p.brink > 0 || (p.next -= dt) > 0) return; let n = 0; eachEnemy('hero', m.x, m.y, S.reach + 6, q => { if (q !== m) n += E.angDiff(p.way, angTo(m, q)) > 0 ? 1 : -1; }); const side = n ? Math.sign(n) : p.swings % 2 ? -1 : 1;
+  if (p.brink > 0 || (p.next -= dt) > 0) return; let n = 0; eachEnemy('hero', m.x, m.y, S.reach + 6, q => { if (q !== m) n += E.angDiff(p.way, angTo(m, q)) > 0 ? 1 : -1; }); let side = n ? Math.sign(n) : p.swings % 2 ? -1 : 1; if (!HLD_soft(m, p.way - side * Math.PI / 2) && HLD_soft(m, p.way + side * Math.PI / 2)) side = -side;   // (it throws him the other way: never into the fire where it can be helped)
   if (HLD_lash(p, side)) m.HLD_n = side * (Math.abs(m.HLD_n || 0) % 9 + 1);
 }
 /** one of them, to that side (1: its right), each harder: it throws him square over its other side, so he leans the way the blow goes, and keeps his seat. False: it is at something */
