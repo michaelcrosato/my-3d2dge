@@ -122,7 +122,7 @@ const Y9 = await Promise.all(Object.entries(AGAIN).map(([name, [id, begin, whole
 every(Y9, r => r && !r.bad.length, 'pressed at four moments of each of the seven, the station can be played as before');
 
 console.log('10. on every device');
-const SAYS = await S.greet.visit({}, (F, ids) => { const n = dev => { F.I.lastDevice = dev; return ids.map(id => F.PG.howto(id).length); }, k = n('keyboard'), t = n('touch'), p = n('gamepad'); return ids.map((id, i) => ({ id, keys: k[i], touch: t[i], pad: p[i] })); }, [...ID, 'wall_run', 'two_steps', 'rail', 'far_bars', 'high_bars', 'rope', 'runners', 'hook', 'jump_up', 'long_jump', 'back_flip', 'side_flip', 'three_jumps', 'wall_kick', 'pound', 'hoop', 'beams', 'cliff']);
+const SAYS = await S.greet.visit({}, (F, ids) => { const n = dev => { F.I.lastDevice = dev; return ids.map(id => F.PG.howto(id).length); }, k = n('keyboard'), t = n('touch'), p = n('gamepad'); return ids.map((id, i) => ({ id, keys: k[i], touch: t[i], pad: p[i] })); }, [...ID, 'wall_run', 'two_steps', 'rail', 'far_bars', 'high_bars', 'tower_rope', 'runners', 'hook', 'jump_up', 'long_jump', 'back_flip', 'side_flip', 'three_jumps', 'wall_kick', 'pound', 'hoop', 'beams', 'cliff']);
 every(SAYS || [], l => l.keys > 0 && l.touch >= l.keys && l.pad >= l.keys, 'none of these stations, nor of the ways\' and the court\'s, says less by touch or on a pad than at the keys');
 
 await S.hurt_road.visit({ into: .5 }, F => { F.quiet(); const p = F.PG.ground('company').hurt_road; F.put(p.x + 30, p.y, Math.PI).tick(20); F.hold('interact'); F.strip('shoulder', 2.2, { n: 9, w: 100, h: 90 }); });

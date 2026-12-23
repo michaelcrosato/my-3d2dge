@@ -22,8 +22,12 @@ const look = () => X.game.advance(1 / 120, { draw: true });   // (a step with it
 const list = q => q.length ? q.slice(0, 8).join('; ') + (q.length > 8 ? ` and ${q.length - 8} more` : '') : '';
 
 // ---- a shape's name is its own: all of the page's are in one list, and of two by one name the later is drawn for both (and stands in the way as itself)
-const shapes = [...readFileSync(new URL('../../src/emberdeep/93-playground.js', import.meta.url), 'utf8').matchAll(/^E\.SHAPES\.(\w+) = /gm)].map(m => m[1]), twice = shapes.filter((n, i) => shapes.indexOf(n) !== i);
+const page = file => readFileSync(new URL('../../src/emberdeep/93-playground.' + file, import.meta.url), 'utf8'), again = l => l.filter((n, i) => l.indexOf(n) !== i);
+const shapes = [...page('js').matchAll(/^E\.SHAPES\.(\w+) = /gm)].map(m => m[1]), twice = again(shapes);
 check(shapes.length > 100 && !twice.length, `each of the page's ${shapes.length} shapes has a name to itself`, twice.join(', '));
+// ---- and so is a station's (its address, its sign, its how-to) and a line's id: of two by one name in the words' file the later is read, and nothing says so. (Two pieces of work that each make a station "rope" merge without a word)
+const made = P.stations.map(q => q.id), words = page('lines.json').split(/^ {2}"(?=\w+": \{$)/m).slice(1).map(q => [q.slice(0, q.indexOf('"')), [...q.matchAll(/^ {4}"([^"]+)":/gm)].map(m => m[1])]), both = [...again(made), ...words.flatMap(([k, l]) => again(l).map(id => k + ' ' + id))];
+check(made.length > 60 && words[0][0] === 'lines' && words[0][1].length > 700 && !both.length, `and so has each of its ${made.length} stations and of its ${words[0][1].length} lines`, both.join(', '));
 
 // ---- the things, by their blocks
 const things = P.things, bad = [], on = {};

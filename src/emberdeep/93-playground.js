@@ -5092,7 +5092,7 @@ LEANT.push(() => (foe && !foeDown() ? [foe] : []), () => ring.straw);
  *   the gorge     a river from the west, its cliffs to the north, a stone jetty across it. It is one way round, and each part of it leads into the next: along the bluff over the pool, off that wall onto the one round the corner and down on the south bank
  *                 (wall_run); from the point over the river by three bars and onto the jetty (far_bars); back along the north bank, two steps up the bluff's low end (two_steps), west along its top, and down the long rail (rail) to the court. East of the
  *                 jetty the river is crossed by the hook (hook); before the two rocks waits a friend (THE COMPANY). South of it all is the court (THE COURT)
- *   the old yard  two bars over the pond, from the ledge's top (high_bars); the rope down the tower's south face and the shutters on the way (rope: THE TOWER'S ROOM); a rack by the rink with a board, a sledge and a pair of skates (THE RUNNERS); the
+ *   the old yard  two bars over the pond, from the ledge's top (high_bars); the rope down the tower's south face and the shutters on the way (tower_rope: THE TOWER'S ROOM); a rack by the rink with a board, a sledge and a pair of skates (THE RUNNERS); the
  *                 last beam, eight high, which he goes under on his belly; and on the cliff a leap aside
  * WHERE EACH IS HIS  A rule of the engine's changes what a jump at a wall is, so each is on by place, where its station stands, and off in the rest of the yard: waysHere says so at every step, before his body's
  * HE IS LED  A bar, a rail, a wall and a low roof are narrow, and a hand is not exact: in the turned view a pair of keys runs eighteen degrees off the yard's own lines, and a thumb is seldom nearer than ten to what it means. So on the run up to one
@@ -5230,13 +5230,13 @@ E.SHAPES.pgTieRing = { mats: { i: 'iron', w: 'oak' }, parts: [['box', 'i', [0, 0
 E.SHAPES.pgBellPull = { params: { t: 0 }, mats: { r: '#d8b050 cloth', k: 'wool' }, make: ({ t }) => [['cyl', 'r', [0, 0, 19 - 5 * t], .5, 26 + 5 * t], ['ball', 'k', [0, 0, 18 - 5 * t], 1.5], ['cyl', 'k', [0, 0, 13.6 - 5 * t], 1.1, 3.4, { r2: .5 }]] };   // the bell's rope, a tassel at its end
 newGround('ways', { c0: 1, r0: 1, c1: 84, r1: 36 }, { rows(fill) { fill(28, 6, 29, 6, '{'); }, enter() { LIT = []; companyNew(); } });   // (the first of these grounds: the lights and the company are made with it)
 // down the tower on a rope, and in through its loading door
-station('ways', 'rope', { spot: [464, 64, 100, Math.PI / 2], sign: [464, 100, 128, 3 * T], howto: 3,
+station('ways', 'tower_rope', { spot: [464, 64, 100, Math.PI / 2], sign: [464, 100, 128, 3 * T], howto: 3,
   enter() {
     const K = LOFT, put = (id, x, y, z, params) => map.solid(id, x, y, z, Object.assign({ hides: false }, params ? { params } : null)); this.slab = put('pgLoftSlab', 464, 104, 94, { on: 1 }); this.lintel = put('pgLoftLintel', 464, 110, K.top, { on: 1 }); this.jambs = [451, 477].map(x => put('pgLoftJamb', x, 110, K.z, { h: 44 }));
     this.leaves = put('pgLeaves', 464, 110, K.z); this.shut = true; this.go = false; this.t = 0; this.in = 0; this.kicks = 0; this.rung = 0; this.pull = 0; this.low = false; this.ring = map.solid('pgTieRing', ...ROPE2.ring, 100); this.bell = { x: 473, y: 101, z: K.z, h: 20 };
     useHow.set(this.ring, { kind: 'fixture', range: 20, id: 'rope_down' }); useHow.set(this.bell, { kind: 'fixture', range: 18, id: 'ring_tower' });
   },
-  reset(id) { if (id === 'rope') { this.leaf(true); this.t = 0; } },
+  reset(id) { if (id === 'tower_rope') { this.leaf(true); this.t = 0; } },
   /** the leaves in their place, or gone from it */
   leaf(on) { if (on === this.shut) return; this.shut = on; const i = map.solids.indexOf(this.leaves); if (on && i < 0) map.solids.push(this.leaves); else if (!on && i >= 0) map.solids.splice(i, 1); map.version++; },
   usable(out, free) { if (!free) return; if (mover.z > 98 && Math.abs(mover.x - 464) < 40 && mover.y > 60 && mover.y < 112) out.push(this.ring); if (inLoft(mover)) out.push(this.bell); },
@@ -5444,7 +5444,7 @@ const markOf = (b, make) => { let q = marks2.get(b); if (!q) marks2.set(b, q = m
 /** all that the hook can bite just now */
 function hookMarks() {
   const out = southAll('hooks'), own = m => m && !m.heldBy;
-  for (const p of [...pots, ...carries, ...southAll('goods')]) if (own(p) && !(p.gone > 0) && !(p.mass > 1.5)) out.push(markOf(p, () => fetched(p, { late: true, end() { if (p.heldBy === HELD) p.heldBy = null; p.vx = p.vy = p.vz = 0; if (mover.take(p, 16)) say(W('say.fetched')); else p.onGround = false; } })));
+  for (const p of [...pots, ...carries, ...southAll('goods')]) if (own(p) && !(p.gone > 0) && !(p.mass > 1.5)) out.push(markOf(p, () => fetched(p, { late: true, end() { if (p.heldBy === HELD) p.heldBy = null; p.vx = p.vy = p.vz = 0; if (mover.take(p, 16)) say(W('say.hooked_in')); else p.onGround = false; } })));
   for (const s of slimes) if (own(s) && !(s.dead > 0)) out.push(markOf(s, () => fetched(s, { strike() { s.dizzy = 3; sfx('hit'); }, end() { if (s.heldBy === HELD) s.heldBy = null; s.vx = s.vy = 0; s.vz = 0; s.onGround = false; s.dizzy = 3; sfx('hnd_body_soft'); say(W('say.come_here')); } })));
   for (const S of ring.straw) out.push(markOf(S, () => ({ other: S, lump: true, by: 'reel', get x() { return S.x; }, get y() { return S.y; }, z: 16, end() { strawHit(S, mover.facing, 2.2); game.shake(1.6); sfx('hnd_body_soft'); } })));
   if (foe && !(foe.bare > 0) && !foeDown()) out.push(markOf(foe, () => ({ by: 'yank', get x() { return foe.m.x + Math.cos(foe.m.facing) * 6; }, get y() { return foe.m.y + Math.sin(foe.m.facing) * 6; }, z: 17, strike() { shieldTorn(); } })));
@@ -5503,7 +5503,7 @@ station('gorge', 'hook', { spot: [1318, 1766, 0, .1], sign: [1346, 1752, 46, 4.5
  *                  arms, and once he is on his feet, on the back. Then home: in at the cottage's back way and through the bedroom's door, which his shoulder opens, to the bed. Over a shoulder his sword arm is free, and the road has a slime on it that will not let them
  *                  by; with both his arms full he hops over it, or onto it. While he is carried lights show the way (HOMEWARD), and he lies over the shoulder away from the eye (farShoulder). The traveller sleeps, and while nobody sees is out on the road again
  *   THE CHILD      lost, at the pond's east shore (lost_child). The use button takes her hand; she trots along beside him, he at a walk's ease; a jump or a blow lets go of her. In sight of the villager she lets go by herself, and runs to him
- *                  Either of the two, let go of on the way, is where that was: there to be seen, heard and taken up again, and where they began only once neither place is in the picture (strays, forgotten). They are drawn by friendsDraw: their ground's cells may be off the screen
+ *                  Either of the two, let go of on the way, is where that was: there to be seen, heard and taken up again, and where they began only once neither place is in the picture (leftAway, forgotten). They are drawn by friendsDraw: their ground's cells may be off the screen
  *   THE LAD        before the two rocks in the gorge (leg_up). A leg up from him, and from the top a hand down to him; there he is thrown on over his friend's head to the other rock (throw_on), a man's height higher and too far for any jump, where he winds down the bridge, plank by plank (SPAN), and goes home once the hero has. And he comes running to whoever lies
  *                  out of hearts, anywhere in the yard (fallen: THE BRIAR): he stops an arm's length and a little off, a hand held out; the hero crawls to it on his elbows, by the stick or by himself, or is come for, and is pulled up and whole again. A jump press gets him up sooner, by himself;
  *                  and where a fence, a table or a wall is between them (wayTo) he gets up by himself. While the two are at it nothing is written over their hands (ladBusy), and the picture reaches as far as the lad does (ladAt)
@@ -5565,7 +5565,7 @@ const HEART = E.sprite(['.rr.rr.', 'rppprrr', 'rprrrrr', '.rrrrr.', '..rrr..', '
 const ROADSIDE = [624, 922, Math.PI], BEDSIDE = { x: 518, y: 1006, z: 8, foot: [518, 1031], side: [497, 1007] };
 const HOMEWARD = [[540, 924], [460, 925], [380, 927], [312, 934], [276, 960], [270, 1002], [278, 1046], [336, 1063], [408, 1052], [472, 1040]];   // (from the road round by the cottage's back way to the bed: the lights that are there while somebody is carried)
 /** is somebody away from where he belongs (or still on his way down from where he was let go of): let go of on the way, wherever that was. He is there to be seen and helped as long as anybody sees him, and only when neither place is in the picture is he where he belongs again (his ground stays awake till then: busy) */
-const strays = (P, at) => !P.m.onGround || Math.hypot(P.m.x - at[0], P.m.y - at[1]) > 60, forgotten = (P, at) => P.t > 4 && strays(P, at) && unseen(P.m.x, P.m.y) && unseen(at[0], at[1]);
+const leftAway = (P, at) => !P.m.onGround || Math.hypot(P.m.x - at[0], P.m.y - at[1]) > 60, forgotten = (P, at) => P.t > 4 && leftAway(P, at) && unseen(P.m.x, P.m.y) && unseen(at[0], at[1]);
 /** he is put where he belongs, lying: down on his face already, and not falling there */
 function layAt(P, x, y, facing) { putAt(P, x, y, facing); turnsTo(P, 'lies'); const m = P.m; m.fallen = mover; for (let i = 0; i < 90; i++) m.update(1 / 60, map, { move: [0, 0] }); Object.assign(m, { x, y, facing }); if (P.rig.snap) P.rig.snap(m.rigState()); }
 /** which of his shoulders (the engine's shoulderSide): the one away from the eye on the way to the bed, or he would be behind whom he carries, his face, his arm and his blade with him */
@@ -5590,7 +5590,7 @@ newGround('company', { c0: 2, r0: 56, c1: 41, r1: 78 }, { people: () => (co ? [c
 station('company', 'hurt_road', { spot: [682, 924, 0, Math.PI], sign: [650, 902, 42, 3.6 * T], howto: 4,
   enter() { lights('home', HOMEWARD.map(([x, y]) => [x, y, 1]), { when: () => !!borneBy(co.traveller), back: 99, wide: 24, tall: 24 }); },
   reset(id) { co.pull = null; if (id === 'hurt_road') { layAt(co.traveller, ...ROADSIDE); Object.assign(co.slime, { on: false, dead: 0 }); } },
-  busy: () => { const P = co.traveller; return !!borneBy(P) || !['lies', 'asleep'].includes(P.st) || (P.st === 'lies' && strays(P, ROADSIDE)); },
+  busy: () => { const P = co.traveller; return !!borneBy(P) || !['lies', 'asleep'].includes(P.st) || (P.st === 'lies' && leftAway(P, ROADSIDE)); },
   how() { const how = borneBy(co.traveller); return !how || nearBed() ? null : 'howto.yard.hurt_road.' + (how === 'shoulder' && mover.y < 956 && Math.floor((game.time || 0) / 3.2) % 2 ? 3 : 4); },   // (over the prompt that would set him down, which is there all the while: where to with him, and on the road what his free arm is for)
   usable(out, free, full) { const P = co.traveller; if (free && ['lies', 'up'].includes(P.st) && !busyWith(P) && apart(P.m, mover) < 60) out.push(P.m); if (full && borneBy(P)) { if (nearBed()) out.push(co.bed); } },
   use(t) {
@@ -5682,7 +5682,7 @@ station('ways', 'lost_child', { spot: [288, 110, 0, Math.PI], sign: [268, 104, 3
   },
   reset(id) { if (id === 'lost_child') { mover.lead(null); putAt(co.child, ...PONDSIDE); turnsTo(co.child, 'lost'); co.hug = null; } },
   sleep() { putAt(co.child, ...PONDSIDE); turnsTo(co.child, 'lost'); co.hug = null; },
-  held: () => (mover.leading === co.child.m ? co.child.m : null), busy: () => mover.leading === co.child.m || co.child.st === 'runs' || (co.child.st === 'lost' && strays(co.child, PONDSIDE)),
+  held: () => (mover.leading === co.child.m ? co.child.m : null), busy: () => mover.leading === co.child.m || co.child.st === 'runs' || (co.child.st === 'lost' && leftAway(co.child, PONDSIDE)),
   usable(out, free) { const P = co.child; if (free && ['lost', 'home'].includes(P.st) && !busyWith(P)) out.push(P.m); },
   use(t) {
     const P = co.child; if (t !== P.m) return false; if (mover.leading === P.m) { mover.lead(null); sfx('select'); return true; } if (P.st === 'home') { goDo(() => [t.x, t.y], b => apart(b, t) < 30, () => greet('five', t)); return true; }
