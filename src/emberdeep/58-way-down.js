@@ -46,9 +46,9 @@ REG.landings = {};
 /** leap: the leap's seconds, for one or a whole party; gap: how much later the next of a party goes, at the most; rim: how far from the ring's middle he leaps from; hole: the ring's
  *  own half width; up: how high his middle comes over the floor; high: how much further than its height the fall begins, for it goes on at the speed he went in with; rest: the crouch the
  *  drop-in ended with (the landing's share is taken from both); hold: how much of a landing is seen before the stick ends it; press: how much faster a press makes it; seen: the seconds of a
- *  landing that keep their own pace all the same, so that what he comes down in is seen before the skill goes off; lead: how far ahead of him the camera looks as he comes down, seconds; share: how much of that
- *  height one of a party who does not hurry keeps, while a friend does; back: how long after he went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself; step, out: a portal's step in or out, and the blinking after; line: a rival's way back
- *  by the line of light; town: the leap from the town's stone */
+ *  landing that keep their own pace all the same, so that what he comes down in is seen before the skill goes off; lead: how many seconds ahead of him the camera looks at the end of a fall; share: how much of
+ *  its lift one of a party who does not hurry leaves the view, while a friend does; back: how long after he went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself;
+ *  step, out: a portal's step in or out, and the blinking after; line: a rival's way back by the line of light; town: the leap from the town's stone */
 const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, seen: .13, lead: .1, share: .5, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
 const DWN_LIGHT = '#6fd6cc', DWN_WHITE = '#e4fffa';
 const DWN_on = () => !MOV.off, DWN_all = () => PTY.all || ED.heroes;   // (DWN_all: a client's step has its own hero alone in the world: 98-net.js netClient)
