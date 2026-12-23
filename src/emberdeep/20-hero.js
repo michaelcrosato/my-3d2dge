@@ -480,15 +480,16 @@ function drawHero(h, r) {
   if (!h.rig) return;
   const t = game.time, view = r.view, gz = ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0, flat = !!(h.act ? h.act.noShadow : h.rigState && h.rigState.swim) || ((h.holdK > .5 ? h.holdZ : h.lipZ) > gz + 1 && MOV_tall(view) > 1.01);   // (flat: no shadow under him, lying in deep water: 24-moves.js, and the gallery's swim; nor hanging from a lip in a steep view, his figure drawn down from it: MOV_drawZ)
   const lean = h.rigState && (h.rigState.push || h.rigState.pull) && h.rig.J && h.rig.J.hipC ? h.rig.worldOffset([h.rig.J.hipC[0], h.rig.J.hipC[1], 0]) : null, sx = h.x + (lean ? lean[0] : 0), sy = h.y + (lean ? lean[1] : 0);   // (leaning into a block or back from it, his shadow under his hips: the playground's crates)
-  if (!h.dead && !flat) r.shadow(sx, sy, 5.5, .55, undefined, gz);
+  const W = DWN_look(h, view, r);   // (half in the light, or gone into it: the way down, a portal, the line whoever blinks goes by: 58-way-down.js)
+  if (!h.dead && !flat && !(W && W.bare)) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
-  const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
-  r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
+  const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : statusTint(h);
+  if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { h.rig.draw(g, ox, oy, V); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
+    { xray: HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
-  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
-  // high up (a leap, a flip, an arc) his pixels lie over floor or a wall's top that his light at his feet does not reach (lights are measured on the ground under each pixel): a small one goes with him
-  if (h.z > 12 && seen && !r.gpu) { const p = view.p(h.x, h.y, h.z + 13), q = view.inv ? view.toGround(p[0], p[1]) : [h.x, h.y]; L.add(q[0], q[1], 0, 58, .55 * clamp((h.z - 12) / 14, 0, 1) * (h.lightI === undefined ? 1 : Math.min(1, h.lightI)), { color: '#fff0d8' }); }
+  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat && !(W && W.bare)) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
+  // high up (a leap, a flip, an arc) his pixels lie over floor or a wall's top that his light at his feet does not reach (lights are measured on the ground under each pixel): a small one goes with him (on the way down that has one of its own: DWN_lit)
+  if (h.z > 12 && seen && !r.gpu && !W) { const p = view.p(h.x, h.y, h.z + 13), q = view.inv ? view.toGround(p[0], p[1]) : [h.x, h.y]; L.add(q[0], q[1], 0, 58, .55 * clamp((h.z - 12) / 14, 0, 1) * (h.lightI === undefined ? 1 : Math.min(1, h.lightI)), { color: '#fff0d8' }); }
 }

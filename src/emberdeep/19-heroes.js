@@ -267,12 +267,12 @@ function PTY_unseat(h) {
   PTY_camera(true); BUS.emit('partyLeave', { h }); return true;
 }
 /** each place that stands player 1 somewhere (an enter, the portal's return) stands the seats round him there; from: how
- *  high each drops in from, where he does (the same drop as his, one after another). Alone, nothing */
-function PTY_place(lead, from = 0) {
+ *  high each drops in from, where he does (the same drop as his, one after another; o: dropIn's). Alone, nothing */
+function PTY_place(lead, from = 0, o = null) {
   const H = ED.heroes; if (H.length < 2 || !lead || !ED.L || !ED.L.map) return;
   PTY.stats.branches++;
   for (let k = 1; k < H.length; k++) PTY_stand(H[k], lead, k);
-  if (from) for (let k = 1; k < H.length; k++) dropIn(H[k], from + 14 * k);
+  if (from) for (let k = 1; k < H.length; k++) dropIn(H[k], from + 14 * k, o);
   if (SPL.on) SPL_cams(true); else PTY_look();
 }
 /** seat k's hero on the first open floor round `at`, facing as he does: 24 away at the seat's angle (k * 2pi / n), then
