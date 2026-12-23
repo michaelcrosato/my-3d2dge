@@ -87,8 +87,8 @@ const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
 function HCL_auto(h) {
   const k = h.HCL;
   if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1 && !MOV_drowned(h)) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }   // (slain in deep water: none, he lies in it, 24-moves.js)
-  if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.name === 'dropin') && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
-  const a = h.act; if (a && a.name === 'dropin' && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
+  if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.arrives) && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
+  const a = h.act; if (a && a.arrives && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
   // a boss down or a level gained: celebrated once he stands still and nothing else is playing, if that is within 3 s
   const w = h.HCL_wish;
   if (w && (game.time > w.until)) h.HCL_wish = null;
@@ -99,7 +99,7 @@ function HCL_wishFor(h, id, rank) { if (!h.HCL_wish || h.HCL_wish.rank <= rank) 
 /** what takes the body back: a roll or an action at once; moving or a flinch (unless the clip walks with him) */
 function HCL_cancel(h) {
   const k = h.HCL; if (!k || k.out || k.gal || h.dead) return;
-  if (h.dodgeT > 0 || (h.act && !(k.id === 'land' && h.act.name === 'dropin'))) return HCL_stop(h, .07);   // (the landing plays out under the drop-in)
+  if (h.dodgeT > 0 || (h.act && !(k.id === 'land' && h.act.arrives))) return HCL_stop(h, .07);   // (the landing plays out under the drop-in)
   if (!k.walk && (Math.hypot(h.vx, h.vy) > 20 || h.hurtT > 0)) return HCL_stop(h, HCL_MOVES[k.id].out || .15);
   if ((k.id === 'wait' || k.id === 'nod' || k.id === 'listen') && !HCL_waiting()) HCL_stop(h, .3);
 }

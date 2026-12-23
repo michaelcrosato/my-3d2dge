@@ -24,7 +24,7 @@
  * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
  * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
  * Test flags (D158, D160, D169): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the
- * autopilot on at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
+ * autopilot on at GO (bot,show: one that plays all there is, 93-autopilot.js), echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
  * Descent at depth N (a depth with no boss finishes at its waystone); ?moment=ID[&seed=S][&limit=L] plays one moment
  * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named); ?hubplayers=N gives either
  * N seats, and card (?hubtest=round,card; ?moment=ID&hubtest=card) the game's own card before it (98-hub-card.js).
@@ -236,7 +236,8 @@ function hubFingerprint(hero = true) {
 // the clip's time, its weight); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
 // frozen; fd the fade (a blink); w the weapon's look where it is not the body's own; h the hero's own fields the body
 // reads (the character's ghostFields: Dan's brood); ok 1 once his result is in; g the move his body is in, as [code,
-// value] (24-moves.js MOV_ghost: a lively pose's teeter, pant, sit or balance, its keys not sent by their own names) }.
+// its numbers] (24-moves.js MOV_ghost, from the move's row, 18-characters.js: what no single key carries, those keys not
+// sent by their own names) }.
 // Numbers to a tenth (angles and shares to a hundredth), so E.Hub's Track lerps them; everything else holds until the
 // next frame's time. About 75 bytes while he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a
 // skill's own spec: ['', its fields]).
@@ -250,6 +251,10 @@ const HUB_SPEC = ['rel', 'a0', 'a1', 'z0', 'z1', 'reach', 'r0', 'r1', 'hand', 'p
 const HUB_PHASES = ['wind', 'active', 'recover'], HUB_ECHO_COLOR = '#3b82f6';   // (?hubtest=echo's ghost: the hub's second seat's blue)
 const HUB_ECHO = HUB_TEST.has('echo') && !HUB_WAIT;
 const hubRound = (v, k = 10) => Math.round(v * k) / k, hubDepth = a => Math.max(0, parseInt(a, 10) || 0);
+/** does a key of the rig's state go in a frame by its own name? Letters and digits, a small letter first, 24 at the most, and none of a frame's own */
+const hubName = k => !HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k);
+/** does it reach the other screens at all: by that name, by a short one, with the place he is in, or in a move's g? (checkRig asks it of every row: 18-characters.js) */
+const hubCarries = k => hubName(k) || k in HUB_RS || HUB_OWN.has(k) || MOV_ghosted(k);
 const hubWord = v => typeof v === 'string' && /^[\w.:-]{1,24}$/.test(v) ? v : null;   // (a name a frame may carry: a move, a pose, a character)
 /** the sender's memory between frames (the swing and the clip it counts, his last place) and the receiver's ghosts */
 const HUB_TX = { specs: new WeakMap(), spec: null, mp: -1, swing: 0, clip: null, clips: 0, place: 0, last: null };
@@ -287,11 +292,12 @@ function hubFrame(b, h = ED.hero) {
   if (was && was.depth === depth && Math.hypot(h.x - was.x, h.y - was.y, z - was.z) > 48) T.place++;   // (no step moves him 48 in a 30th of a second)
   T.last = { depth, x: h.x, y: h.y, z };
   const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
+  const G = MOV_ghost(s, h.head);   // (the move his body is in: 24-moves.js)
   for (const k in s) {
-    if (HUB_OWN.has(k) || MOV_GHOSTED.has(k)) continue;   // (a move's keys travel as g)
-    const v = s[k], n = HUB_RS[k] || (!HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null);
+    if (HUB_OWN.has(k) || (G && G.keys.includes(k))) continue;   // (its keys travel as g; the same key said by another move goes by its name: hangZ, how high over his feet he clings)
+    const v = s[k], n = HUB_RS[k] || (hubName(k) ? k : null);
     if (!n || v == null || v === false) continue;
-    if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100); } else if (typeof v === 'string') f[n] = v.slice(0, 24);
+    if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100) || Math.sign(v) / 100; } else if (typeof v === 'string') f[n] = v.slice(0, 24);   // (a word just begun is on: never rounded to 0, which is off)
   }
   const at = s.attack, i = at && at.spec ? HUB_PHASES.indexOf(at.phase) : -1;
   if (i >= 0) {
@@ -314,7 +320,7 @@ function hubFrame(b, h = ED.hero) {
   if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
   if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
   const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
-  const g = MOV_ghost(s, h.head); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
+  if (G) f.g = G.g;
   if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
   return f;
 }
@@ -325,7 +331,7 @@ function hubRigState(s) {
   const num = v => typeof v === 'number' && isFinite(v) ? v : 0, rs = { x: s.x, y: s.y, z: s.z, vx: num(s.vx), vy: num(s.vy), facing: num(s.f) };
   for (const k in s) {
     if (k === 'a' || k === 'c' || k === 'x' || k === 'y' || k === 'z' || k === 'f' || k === 'vx' || k === 'vy') continue;
-    const n = HUB_SR[k] || (!HUB_KEYS.has(k) && !HUB_OWN.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null), v = s[k];
+    const n = HUB_SR[k] || (hubName(k) && !HUB_OWN.has(k) ? k : null), v = s[k];
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
@@ -339,7 +345,7 @@ function hubRigState(s) {
 /** a seat's ghost body: its character's own rig (a Humanoid in the plain look, CodexRig, DanRig) on a stand-in hero
  *  that carries only what a body reads of him; built from its own numbers (a body's constructor may draw Math.random) */
 function hubGhostBody(G, id, c, w) {
-  const C = CHARACTERS[characterId(c)], gh = { character: C.id, gear: {}, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0, woundK: 0, drinkK: 0 }, look = hubPlainLook(C.id, w), was = Math.random;
+  const C = CHARACTERS[characterId(c)], gh = { character: C.id, gear: {}, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0 }, look = hubPlainLook(C.id, w), was = Math.random;
   Math.random = E.rng(7919 + (id | 0));
   try { gh.rig = charRig(gh, look, { colors: Object.assign({}, look.colors), seed: 7919 + (id | 0) }); } finally { Math.random = was; }
   gh.look = look; Object.assign(G, { gh, rig: gh.rig, c, w, C, fresh: true });
@@ -384,11 +390,10 @@ function hubPose(G, s, step) {
   if (s.h && typeof s.h === 'object' && G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = typeof s.h[k] === 'number' && isFinite(s.h[k]) ? s.h[k] : 0;
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
-  hubGhostClip(G, s);
+  hubGhostClip(G, s); MOV_sheathe(gh, G, !!rs.bare);   // (both his hands on something, his blade put away: 17-hands.js holdUse, bare)
   rig.update(s.fz ? 0 : step, rs); G.rs = rs;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
-  if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
-  heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
+  heroLeftArm(gh, step, rs, rs.pose || rs.hurt ? 0 : lw);
   if (MOV_capeFree(G, rs, step, rig) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
 }
 /** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from

@@ -36,8 +36,9 @@
 //                     At 2 (--quick: that alone, a minute for both), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
 //                     the same. Versus at 4 too, the hub's time running out, another leaving at 3 and at 2;
 //                     and at its end the hub's record, the host's table and every client's one and the same
-//   --page ... --census [--secs 10]   every effect, kind of thing and mechanic the world makes at depths 1 to 15 and from each monster
-//                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH), or said to show on the host's alone
+//   --page ... --show   with any of these: the autopilots play all there is (what hands find in a depth, kegs, ropes: src/emberdeep/93-autopilot.js), and what they did is said
+//   --page ... --census [--secs 10]   every effect, kind of thing, mechanic and ally the world makes at each planned depth and from each monster
+//                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH, NET_ALLY; a part files its own: 17-hands.js netFile), or said to show on the host's alone
 //   --page ... --purity    what a client's own step changes of the host's world that the host's word never writes
 //   --page ... --replay [--play versus] [--players 2] [--goal 2]   a round as its host kept it (?hubtest=netlog) plays again to the same world
 //   --page ... --measure [--play versus] [--players 4] [--goal 5] [--rounds 1]   whole rounds at 2, 3 and 4: how long, what is sent, how near (rounds: of versus)
@@ -49,9 +50,11 @@ import { join } from 'node:path';
 import { createBridge, createLocalNetwork } from '../vendor/hub/bridge.js';
 import { createRound, createMoments, parseMoments, pickMoments, momentSeed, SELF_REPORTED, TIMINGS } from '../vendor/hub/round.js';
 import { engineSource, root } from './engine-lib.mjs';
+import { asked, options, refuse } from './asked.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 if (args.includes('--page')) process.exit(await (await import('./hub-page.mjs')).main(args));
+options(['hz', 'mode', 'players', 'seed'], ['-v']);   // (a mode, an option or a way to play there is none of ends the run: tools/asked.mjs)
 const VERBOSE = args.includes('-v'), SEED = Number(opt('seed', 7)) >>> 0, PLAY_MS = 8000;   // (hub-check plays play=8000)
 const HZ = (opt('hz') || '20,60,144').split(',').map(Number);
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -325,9 +328,10 @@ async function round({ mode, play = null, n, scenario, hz }) {
 }
 
 // the matrix: hub-check's plan for the fixture's head (its counts and host-leave rule; the server once, at 2)
-const PLAN = [['parallel', 1], ['parallel', 2], ['parallel', 2, 'host-leave'], ['ghost', 2], ['ghost', 3], ['ghost', 4], ['ghost', 3, 'host-leave'],
-  ['moments', 1], ['moments', 2], ['moments', 2, 'host-leave'], ...['co-op', 'versus'].flatMap(play => [[2], [3], [4], [3, 'host-leave'], [2, 'server']].map(r => ['shared-world', ...r, ...(r.length < 2 ? ['standard'] : []), play]))]
-  .filter(([m, n]) => (!opt('mode') || m === opt('mode')) && (!opt('players') || n === Number(opt('players'))));
+const CELLS = [['parallel', 1], ['parallel', 2], ['parallel', 2, 'host-leave'], ['ghost', 2], ['ghost', 3], ['ghost', 4], ['ghost', 3, 'host-leave'],
+  ['moments', 1], ['moments', 2], ['moments', 2, 'host-leave'], ...['co-op', 'versus'].flatMap(play => [[2], [3], [4], [3, 'host-leave'], [2, 'server']].map(r => ['shared-world', ...r, ...(r.length < 2 ? ['standard'] : []), play]))];
+const MODES = asked('mode', [...new Set(CELLS.map(c => c[0]))], 'mode'), PLAN = CELLS.filter(([m, n]) => MODES.includes(m) && (!opt('players') || n === Number(opt('players'))));
+if (!PLAN.length || !HZ.every(h => h >= 1)) refuse(`no round of it: ${MODES.map(m => `${m} is played by ${[...new Set(CELLS.filter(c => c[0] === m).map(c => c[1]))].join(', ')}`).join('; ')}; --hz is frames a second`);
 const t0 = Date.now(), bad = []; let runs = 0, again = false;
 for (const hz of HZ) for (const [mode, n, scenario = 'standard', play = null] of PLAN) {
   const t = Date.now(), { fails, notes } = await round({ mode, play, n, scenario, hz }); runs++;

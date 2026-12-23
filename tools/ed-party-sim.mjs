@@ -6,7 +6,7 @@
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
 //               Several heroes, or player 1's own pinned in its row, saying why), and a pin no line holds fails too
 //               (converted, or its line edited). Every BUS listener of a hero's event (hurt, heroDie, heroLevel,
-//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup) names its hero, or LISTEN pins it. After a rebase its
+//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup, what hands do) names its hero, or LISTEN pins it. After a rebase its
 //               failures are the lines to redo; --pins prints every row as the files stand
 //   2. alone    depths 1 to 3 with the autopilot: one hero in ED.heroes, no foe ever given a mark (m.tgt: the party's
 //               choice), PTY.actor null, UI.prompt a data property of UI, no camera frame, no split, one player, no helper
@@ -48,19 +48,23 @@
 // --fair <n> plays n rounds between bots for each pair of characters and prints who won (TUNING.md, Versus): no check
 // What needs pixels (the HUD, the plates, the frame on a real screen) or real keys and pads (who joins, plays and leaves) is
 // tools/ed-party-test.mjs.
-// Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone) [--mechs dark,launch] [--pins]
+// Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone; a name there is none of ends the run: tools/asked.mjs) [--mechs dark,launch] [--pins]
 //        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
+//        --show: with any of these, the autopilots play all there is (what hands find in a depth, kegs, ropes: src/emberdeep/93-autopilot.js), and what they did is said
 //   (exit code 1 on a failure)
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
+import { asked, options, refuse } from './asked.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const PARTS = { census, alone, 'parties:2': () => party(2), 'parties:3': () => party(3), 'parties:4': () => party(4), rules, twins, mechs, halves, versus, split };   // (one party at a time: tools/test-run.mjs runs the suite in parts, side by side)
+options(['only', 'mechs', 'file', 'fair', 'pair', 'tune'], ['--pins', '--show', '-v']); const ONLY = asked('only', [...Object.keys(PARTS), 'parties']);   // (parties: all three)
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only') ? opt('only').split(',') : null, VERBOSE = args.includes('-v');
+const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), VERBOSE = args.includes('-v'), SHOW = args.includes('--show'), PAGES = [];
 const STEP = 1 / 120;
 let fails = 0;
 const ok = (c, msg) => { if (c) { if (VERBOSE) console.log('  ok   ' + msg); } else { fails++; console.log('  FAIL ' + msg); } return c; };
@@ -135,7 +139,8 @@ function match(O, P) {
 /* listeners of the BUS events about a hero: each names its hero (the event's e.h or e.tgt, a { h } it takes apart,
    heroOf, heroSeat, heroKeys, isHero, eventHeroes), or is pinned here, saying why it is about no hero in particular. A
    listener that read none treated a seat's event as player 1's (his tips, his run's report, his light bar) */
-const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup'];
+const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup',
+  'seized', 'freed', 'hurled', 'parried', 'opened', 'pulled', 'turned', 'rang', 'mounted', 'bucked', 'thrownOff', 'leaptOff', 'knelt', 'rested', 'read', 'found'];   // (what hands do: 71-hands.js)
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],
@@ -216,7 +221,7 @@ async function page(o = {}) {
   if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
   await settle();
-  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0, every: 8 });
+  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0, every: 8 }); if (SHOW) { X.hands.show.on = true; PAGES.push(X); }
   X.BUS.on('step', () => { P.steps++; }, 'global');
   /** k game steps; each(i) after every one (false stops); a frame is drawn every 8th, or P.every-th (the draw runs for every hero) */
   P.step = async (k = 1, each) => {
@@ -408,30 +413,30 @@ async function rules() {
 
   // a fall: no drama while a friend stands; the raise, and what breaks it
   const ev = []; for (const k of ['heroFall', 'heroDie', 'heroRaise']) X.BUS.on(k, e => ev.push([k, e.h, e.by]), 'global');
-  const E0 = h => h.input._d, reach = () => { put(A, ox, oy); B.x = ox + 10; B.y = oy; };
+  const E0 = (h, on) => { h.input._d.interact = on; if (on) h.input._p.interact = true; }, reach = () => { put(A, ox, oy); B.x = ox + 10; B.y = oy; };
   reach(); Y.kill(0); await P.step(3);
   ok(A.dead && !A.deathZ && X.game.timeScale === scale && ev.filter(e => e[0] === 'heroFall').length === 1 && !X.UI.isOpen('death') && Y.down() === null, 'player 1 falls: no slow motion, no push-in, no panel while a friend stands');
   ok(/Raise P1/.test(Y.promptOf(B) || ''), `his friend beside him reads "${Y.promptOf(B)}"`);
-  A.potions = 2; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const mid = B.act && B.act.name === 'PTY_raise' && A.dead; E0(B).interact = false; await P.step(4); const off = !B.act; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const over = A.dead;
+  A.potions = 2; B.input._d.interact = true; await P.step(20); ok(!B.act && A.dead, 'a key that was down before his prompt came raises nobody'); E0(B, false); await P.step(2); E0(B, true); await P.step(Math.round(120 * T.coopRaise * .6)); const mid = B.act && B.act.name === 'PTY_raise' && A.dead; E0(B, false); await P.step(4); const off = !B.act; E0(B, true); await P.step(Math.round(120 * T.coopRaise * .6)); const over = A.dead;
   ok(mid && off && over, 'let go, the raise starts over');
   B.inv = 0; B.hp = B.maxHp; for (let i = 0; i < 8 && B.hp === B.maxHp; i++) { B.inv = 0; X.dealDamage(B, { src: { x: B.x + 10, y: B.y, team: 'foe' }, amount: 1, var: 0, crit: false, el: 'phys', kb: 1 }); } const broke = !B.act || B.act.name !== 'PTY_raise'; B.x = ox + 10; B.y = oy; B.vx = B.vy = 0; await P.step(Math.round(120 * T.coopRaise * .7)); const late = A.dead;
   ok(broke && late, 'a hit on him who raises breaks it, and it starts over');
   B.x = ox + 10; await P.step(Math.round(120 * T.coopRaise) + 60, () => A.alive ? false : undefined);
   ok(A.alive && !A.dead && Math.abs(A.hp / A.maxHp - T.coopRaiseLife) < .05 && A.potions === 2 && A.inv > 1 && ev.some(e => e[0] === 'heroRaise' && e[1] === A && e[2] === B), `held whole, player 1 is up with ${Math.round(A.hp / A.maxHp * 100)}% of his life and the potions he had`);
   // the one who raises falls, or leaves: the raise ends, and the last one's fall is the wipe (once, with the world's slow motion)
-  calm(); E0(B).interact = false; reach(); await P.step(90); A.act = null; Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const was = B.act && B.act.name; Y.kill(1);
+  calm(); E0(B, false); reach(); await P.step(90); A.act = null; Y.kill(0); await P.step(3); E0(B, true); await P.step(30); const was = B.act && B.act.name; Y.kill(1);
   ok(was === 'PTY_raise' && !B.act && X.game.timeScale < scale && !B.deathZ && Y.down() === B, 'the last to stand falls as he raises his friend: the raise ends, the world slows, the camera holds still');
   const gold = [A.gold = 100, B.gold = 50]; let opened = 0; await P.step(120 * 6, () => X.UI.isOpen('death') ? (opened++, false) : undefined);
   ok(opened === 1 && X.UI.isOpen('death'), 'the death panel opens once for the party'); X.UI.panels.death.update(1 / 60); X.game.input.clear(); X.party.leave(false); await P.step(120, () => ED.mode === 'town' ? false : undefined); await P.step(60);
   ok(ED.mode === 'town' && A.alive && B.alive && A.gold === Math.floor(gold[0] * .9) && B.gold === Math.floor(gold[1] * .9), `back to town, both up, each a tenth of his gold poorer (${A.gold} and ${B.gold})`);
-  X.descend(2); await P.step(240); calm(); [ox, oy] = open(); reach(); Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const r0 = B.act && B.act.name; Y.remove(1); await P.step(10);
+  X.descend(2); await P.step(240); calm(); [ox, oy] = open(); reach(); Y.kill(0); await P.step(3); E0(B, true); await P.step(30); const r0 = B.act && B.act.name; Y.remove(1); await P.step(10);
   ok(r0 === 'PTY_raise' && ED.heroes.length === 1 && A.dead && Y.down() === A && Y.PTY.frame.length === 0, 'a seat who leaves as he raises: the fallen one is alone, the camera his again');
   X.SLOW.list.length = 0; X.reviveHero(A);
   // a fall in the middle of something ends it
   const D = hands(Y.add({ character: 'wanderer' })), E2 = hands(Y.add({ character: 'wanderer' })); calm(); put(A, ox, oy); put(D, ox + 20, oy); put(E2, ox - 20, oy); X.useSlot(D, 0); const doing = !!D.act; Y.kill(1); Y.kill(2); await P.step(2);
   ok(doing && D.dead && !D.act && E2.dead && Y.down() === null && !X.UI.isOpen('death'), 'two fall in one step, one in the middle of a swing: player 1 plays on');
   // the fallen one leaves as player 1 raises him: nothing left to raise (and the raise itself is the autopilot's keys too)
-  calm(); put(A, ox, oy); put(D, ox + 60, oy); put(E2, ox + 10, oy); A.bot = { input: Y.makeInput(), manual: true }; Y.kill(2); await P.step(2); A.bot.input._d.interact = true; await P.step(40); const on3 = A.act && A.act.name; Y.remove(2); await P.step(4); A.bot = null;
+  calm(); put(A, ox, oy); put(D, ox + 60, oy); put(E2, ox + 10, oy); A.bot = { input: Y.makeInput(), manual: true }; Y.kill(2); await P.step(2); A.bot.input._d.interact = true; A.bot.input.press('interact'); await P.step(40); const on3 = A.act && A.act.name; Y.remove(2); await P.step(4); A.bot = null;
   ok(on3 === 'PTY_raise' && !A.act && ED.heroes.length === 2, 'the fallen one leaves as he is raised: the raise ends'); const E3 = hands(Y.add({ character: 'wanderer' }));
   // the waystone takes them down together: the fallen come along
   X.reviveHero(D); calm(); Y.kill(2); clear(); const ex = ED.L.exit; ex.open = true; put(A, ex.x, ex.y); put(D, ex.x + 60, ex.y); await P.step(120);
@@ -464,7 +469,7 @@ async function rules() {
   X.game.setView('iso'); calm(); [ox, oy] = open(7); const keep = Y.PTY.zoom[0]; Y.PTY.zoom[0] = 2.4;   // (a closer limit: the widest room is smaller than the screen holds)
   const R2 = Y.room(), side = X.game.view.toGround(R2[0] / 2 * X.game.zoom / 2.4 - 1, 0); put(A, ox - side[0], oy - side[1]); put(D, ox + side[0], oy + side[1]); await P.step(1); const d1 = X.game.view.p(D.x, D.y, 0), dir = X.game.view.screenDirToGround(1, 1); D.input.worldMove = dir; await P.step(40); const d2 = X.game.view.p(D.x, D.y, 0); D.input.worldMove = [0, 0];
   ok(Y.box()[0] <= R2[0] + .01 && d2[1] - d1[1] > 4 && d2[0] - d1[0] < (d2[1] - d1[1]) / 3, `pressed against the screen's edge he slides along it (${(d2[0] - d1[0]).toFixed(1)} across, ${(d2[1] - d1[1]).toFixed(1)} down)`);
-  put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
+  put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', placed: true, arrives: true, update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
   ok(still > away - 8 && Math.hypot(D.x - A.x, D.y - A.y) < 60, `one thrown off the screen is gathered to player 1 after a moment (${away.toFixed(0)} away, then ${Math.hypot(D.x - A.x, D.y - A.y).toFixed(0)})`); Y.PTY.zoom[0] = keep;
   // the title ends the party, player 1's hero stays
   X.game.go('title'); await P.step(120, () => ED.mode === 'title' ? false : undefined); await P.step(5);
@@ -530,7 +535,7 @@ async function twins() {
   ok(!!p1 && !!p2 && p1.h === D1 && p2.h === D2 && S > 0 && Math.abs(p1.t - (.5 - S)) < 1e-6 && Math.abs(p2.t - (.5 - S)) < 1e-6, `two heroes wearing Ninepins each tick their own bowled foe once a step (${p1 ? (.5 - p1.t).toFixed(4) : '-'} and ${p2 ? (.5 - p2.t).toFixed(4) : '-'} gone of ${S.toFixed(4)} s)`);
   // a keg each (24-moves.js)
   clear(); Y.remove(2); Y.remove(1);
-  const K1 = ED.hero, K2 = Y.add({ character: 'wanderer' }); K1.bot = K2.bot = null;
+  const K1 = ED.hero, K2 = Y.add({ character: 'wanderer' }); K1.bot = K2.bot = null; await P.step(60);   // (a foe who reeled beside him a moment ago is no longer what his press is for: HND_K.slip)
   const kegs = ED.L.things.filter(t => t.kind === 'keg' && !t.dead && !(t.fuse >= 0)), line = h => Y.promptOf(h) || '';
   const by = (h, k) => { k.x = h.x + h.r + k.r + 3; k.y = h.y; }, lift = h => { const f = h === K1 ? X.UI.promptFn : h.prompt && h.prompt.fn; if (f) f(); };
   // (open floor: player 1 at S, the seat 70 to his right, 90 above them both open for a throw)
@@ -545,7 +550,7 @@ async function twins() {
     lift(K1); await P.step(60);
     ok(k1.heldBy === K1 && k2.heldBy === K2 && /Throw the keg/.test(line(K1)) && /Throw the keg/.test(line(K2)), `each holds his own, offered his own throw ("${line(K1)}", "${line(K2)}")`);
     // a blow on the seat lights the keg he drops, in his name; player 1's, set down that very moment, only a blow on him
-    const blow = (h, k) => { for (let t = 0; t < 8 && (k ? !(k.fuse >= 0) : !t); t++) { h.inv = 0; h.hp = h.maxHp; h.act && h.act.name === 'down' && (h.act = null); X.dealDamage(h, { amount: h.maxHp * .5, var: 0, crit: false, el: 'phys', kb: 120, src: { x: h.x - 10, y: h.y, team: 'foe' } }); } };   // (his evasion may sidestep one)
+    const blow = (h, k) => { for (let t = 0; t < 8 && (k ? !(k.fuse >= 0) : !t); t++) { h.inv = 0; h.hp = h.maxHp; h.act && h.act.felled && (h.act = null); X.dealDamage(h, { amount: h.maxHp * .5, var: 0, crit: false, el: 'phys', kb: 120, src: { x: h.x - 10, y: h.y, team: 'foe' } }); } };   // (his evasion may sidestep one)
     blow(K2, k2); ok(!k2.heldBy && k2.fuse >= 0 && k2.src === K2, `a blow on the seat lights the keg he drops, in his name (fuse ${k2.fuse.toFixed(2)})`);
     K1.act.end(false); K1.act = null; let hurt2 = 0; const onH = e => { if (e.tgt === K2) hurt2++; }; X.BUS.on('hurt', onH, 'global');
     for (let t = 0; t < 8 && !hurt2; t++) blow(K2); X.BUS.off('hurt', onH);
@@ -580,7 +585,7 @@ async function mechs() {
   console.log('mechs: each mechanic at depth 2, a seat taken mid-depth, then the town');
   const P = await page({ hash: '#depth-1', seed: 5 }), X = P.X, ED = X.ED, Y = X.party, t0 = Date.now(), U = updates(X), A = ED.hero;
   X.bot(true); U.watch(A);
-  const ids = Object.keys(X.REG.mechanics).filter(id => !opt('mechs') || opt('mechs').split(',').includes(id));
+  const ids = asked('mechs', Object.keys(X.REG.mechanics), 'mechanic');
   let nan = 0;
   for (const id of ids) {
     X.DEV.mechs = [id]; X.descend(2); await P.step(2);
@@ -693,7 +698,7 @@ async function versus() {
   P.every = 8;
   // the cry slows a rival and never drives him; a pull leaves one who is dropping in
   await duel(['wanderer', 'dan', 'codex'], { P }); let C; [A, B, C] = ED.heroes; calm(); face(30); stand(C, c.x, c.y + 150); A.skills.warcry = { rank: 1 }; A.slots[1] = 'warcry'; A.bot.input._p.s1 = true; await P.step(60); ok(!!B.st.slow && !B.st.fear && Number.isFinite(B.x) && Math.abs(B.x - (c.x + 15)) < 1, 'a war cry slows a rival, who runs from nobody');
-  calm(); face(30); B.act = { name: 'dropin', cancel: false, moveK: 0, t: 0, update: () => true }; const bx0 = B.x; V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); const still = B.x === bx0; B.act = null; stand(B, c.x + 15, c.y); V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); ok(still && B.x < bx0 - 5, 'a pull drags a rival, but none who is dropping in');
+  calm(); face(30); B.act = { name: 'dropin', placed: true, arrives: true, cancel: false, moveK: 0, t: 0, update: () => true }; const bx0 = B.x; V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); const still = B.x === bx0; B.act = null; stand(B, c.x + 15, c.y); V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); ok(still && B.x < bx0 - 5, 'a pull drags a rival, but none who is dropping in');
   // hazards: each hero once, its lighter's knock-out
   calm(); face(20); const keg = V.makeKeg(c.x, c.y + 12); ED.L.things.push(keg); keg.onHit({ src: A, amount: 1 }); const k1 = await hurts(60); ok(keg.dead && k1.get(A) === 1 && k1.get(B) === 1 && B.vs.by && B.vs.by.h === A && !A.vs.by, 'a keg A lit hurts each hero in reach once, and the next fall of B is A\'s doing');
   calm(); face(80); X.MOV.lift(A, (() => { const k = V.makeKeg(A.x + A.r + 8, A.y); ED.L.things.push(k); return k; })()); await P.step(60); const hk = A.act && A.act.keg; if (A.act) A.act.throwAt = [B.x + 30, B.y]; const k2 = await hurts(120); ok(hk && hk.dead && k2.get(B) === 1 && B.vs.by && B.vs.by.h === A, 'a keg A throws bursts on the rival it meets');
@@ -747,6 +752,7 @@ async function fair(n) {
   const ids = opt('pair') ? null : ['wanderer', 'codex', 'dan'], pairs = ids ? ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b])) : [opt('pair').split(',')], tune = Object.fromEntries((opt('tune') || '').split(',').filter(Boolean).map(q => { const [k, v] = q.split('='); return [k, +v]; }));
   for (const [a, b] of pairs) {
     const P = await page({ seed: 100 + a.length * 7 + b.length }), X = P.X, Y = X.party, won = { [a]: 0, [b]: 0, draw: 0 }, secs = [], why = {}; let foes = 0, kos = 0, falls = 0;
+    const odd = [a, b].filter(id => !X.CHARACTERS[id]), knobs = Object.keys(tune).filter(k => !(k in X.TUNE)); if (odd.length || opt('pair') && opt('pair').split(',').length !== 2) refuse(`--pair is two of ${Object.keys(X.CHARACTERS).join(', ')}: dan,codex`); if (knobs.length) refuse(`--tune: no knob ${knobs.join(', ')} (01-tune.js)`);
     const on = e => { if (Y.isHero(e.tgt) && !Y.heroOf(e.src)) foes += e.dmg / e.tgt.maxHp; }; X.BUS.on('hit', on, 'global'); P.every = 1e9;   // (no picture: five times as fast)
     for (let k = 0; k < n; k++) {
       await duel(k % 2 ? [b, a] : [a, b], { P, waves: true, tune }); const R = Y.PTY.vs, H = X.ED.heroes.slice(); await P.step(120 * 600, () => R.over ? false : undefined);
@@ -819,14 +825,7 @@ async function split() {
 const t0 = Date.now();
 if (args.includes('--pins')) { pins(); process.exit(0); }
 if (opt('fair')) { console.log(`fair: ${opt('fair')} rounds a pair of characters${opt('tune') ? ' (' + opt('tune') + ')' : ''}`); await fair(+opt('fair')); process.exit(fails ? 1 : 0); }
-if (!ONLY || ONLY.includes('census')) census();
-if (!ONLY || ONLY.includes('alone')) await alone();
-for (const n of [2, 3, 4]) if (!ONLY || ONLY.includes('parties') || ONLY.includes('parties:' + n)) await party(n);   // (one at a time: tools/test-run.mjs runs the suite in parts, side by side)
-if (!ONLY || ONLY.includes('rules')) await rules();
-if (!ONLY || ONLY.includes('twins')) await twins();
-if (!ONLY || ONLY.includes('mechs')) await mechs();
-if (!ONLY || ONLY.includes('halves')) await halves();
-if (!ONLY || ONLY.includes('versus')) await versus();
-if (!ONLY || ONLY.includes('split')) await split();
+for (const p in PARTS) if (ONLY.includes(p) || (p.startsWith('parties:') && ONLY.includes('parties'))) await PARTS[p]();
+if (SHOW) { const n = {}; for (const X of PAGES) for (const [k, v] of Object.entries(X.hands.show.did)) n[k] = (n[k] || 0) + v; console.log('the shows did: ' + (Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') || 'nothing')); }
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);

@@ -3,7 +3,20 @@
  * One action at a time (a skill's swing, a leap, a cast, a stagger). An ACTION is
  *   { name, t, update(dt) -> keep going?, rig: { fields merged into rig.update }, moveK (movement while busy, 0..1),
  *     cancel: true (a dodge may cut it short), face: angle | null (hold this facing), z (lift for leaps), ghost,
- *     free: true in the follow-through (a skill may start; moving ends it unless moveCancel: false), hold (a channel) }
+ *     free: true in the follow-through (a skill may start; moving ends it unless moveCancel: false), hold (a channel),
+ *     end(swapped): puts back what the action took (a keg, a blade, a rope); called however it ends, and for every hero as a place is left }
+ * What others need to know of an action it says itself, by a flag, so that nobody goes by its name (a new action works with the leash, the
+ * water, a shared world, the clips and the autopilot as it stands):
+ *   collide: false  he is held over the void or on a way of his own: no wall and no lip moves him, no portal is opened from it
+ *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
+ *                   water and a shared world's correction let him be
+ *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
+ *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
+ *                   even that, only one that knocks him off his feet
+ *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
+ *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
+ *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
  * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).
@@ -57,6 +70,8 @@ function startAction(h, act) {
   act.t = 0; h.act = act; return act;
 }
 function endAction(h) { if (h.act && h.act.end) h.act.end(false); h.act = null; }
+/** is his place the work of his action a (flags collide, placed) */
+const actPlaced = a => !!a && (a.collide === false || !!a.placed);
 
 /* ---------- xp, levels, gold ---------- */
 function gainXp(h, n) {
@@ -135,7 +150,7 @@ function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
   let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
-  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
+  startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
     if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
     if (this.t < t) return true;
@@ -348,8 +363,7 @@ function updateHero(h, dt, o = {}) {
   if (sp === 0) { if (!h.st.freeze) h.rig.update(dt, rs); }
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
   if (profile.ownLayers) return;   // a body that animates its own dodge, potion and wounds (Codex) gets none of the layers below
-  if (h.dodgeT <= 0 && h.potionT > 0) heroDrinkPose(h, 1 - h.potionT / .8);
-  if (!(sp === 0 && h.st.freeze)) heroWoundPose(h, dt, rs.pose || h.hurtT > 0 ? 0 : low);   // (a pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
+  if (!(sp === 0 && h.st.freeze)) heroLeftArm(h, dt, rs, rs.pose || h.hurtT > 0 ? 0 : low);   // (the flask, a wound: whose his left arm is, below. A pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
   // footsteps on the gait: one soft step each time a foot comes down
   const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1 && !(act && act.quiet)) sfx('step', { vol: .35 }); }   // (none afloat: quiet, 24-moves.js)
   if (MOV_capeFree(h, rs, dt, h.rig) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him; afloat it lies along his back: 24-moves.js)
@@ -375,32 +389,55 @@ function settleCape(rig, dt, w) {
     n.px = lerp(n.px, n.x, k); n.py = lerp(n.py, n.y, k); n.pz = lerp(n.pz, n.z, k);
   });
 }
-/**
- * Drinking, layered on any other animation: the free (left) arm is re-solved with the engine's two-bone IK so the
- * hand brings a flask up to the mouth, holds it while he drinks, and lowers it; he can keep moving and fighting.
- */
-function heroDrinkPose(h, u) {
-  const J = h.rig.J, o = h.rig.o; if (!J.shL || !J.head || (h.act && h.act.rig && h.act.rig.attack && h.act.rig.attack.spec.hand === 'L')) return;
-  const k = u < .25 ? E.ease.outQuad(u / .25) : u > .8 ? 1 - E.ease.inQuad((u - .8) / .2) : 1;
-  const mouth = [J.head[0] + o.headR * .9, J.head[1] - .6, J.head[2] - o.headR * .45], tgt = E.V3.lerp(J.handL, mouth, k);
-  const [el, hd] = E.ik3(J.shL, tgt, o.armUpper, o.armLower, [-.2, -1, -.4]); J.elbowL = el; J.handL = hd;
-  h.drinkK = k;
+/* ---------- whose his left arm is ----------
+ * The Wanderer fights with his right; his left is free, and once the rig has posed him several things want it: the flask, the pain of a wound, whatever he carries in
+ * it. They have one owner. What wants the arm says so and bends nothing itself:
+ *     def('leftArm', 'lantern', { rank: 30, rate: [8, 6], want: (h, s) => (s.hang || s.hold ? null : s.lantern ? 1 : 0), pose: (h, s, J, o) => [[J.shL[0] + 5, J.shL[1] - 3, J.shL[2] - 2], [-.4, -1, -.2]] });
+ *   rank    who has it where two want it: the higher, laid over the lower as it comes and off it as it goes (a wound 10, what he carries 30, a guard 60, the flask 90)
+ *   want    (h, s, low) => how much of it, 0 to 1; null: none, and it is gone in .03 s (his hands are needed: a roll, a lip, a keg). s: the state his rig was
+ *           told, a ghost's and another player's too, so what it goes by stands there (a key of its own); low: how badly hurt he is
+ *   rate    how fast it comes and goes, by the second: [in, out] or one number; ease: the curve of it (E.ease.inOut)
+ *   pose    (h, s, J, o, k, low) => [where his hand goes, the way his elbow points], in his own frame (ahead, to his right, up). J: his joints, which it may move
+ *           first; o: his rig's options; k: how much of it shows
+ * A hand a skill has is let go of (a blow of the left or of both, pose 'cast'): in .03 s, and by the blow's strike to the last bit, so what leaves it leaves from
+ * where it would have.
+ *   heroLeftOf(h)          whose it is now: an id, 'skill', or null (his own)
+ *   heroLeftShare(h, id)   how much of it is id's, 0 to 1: a lantern hangs at his belt while the flask has the hand
+ * The bodies of their own move their own arms: the same key of the state is the word of a row (def('moves', 'lantern', { state: { lantern: 1 }, gives: 'hand', codex, dan, held }):
+ * 18-characters.js, one row a move), which also shows it on the other screens, in the checks and in the gallery, his arm by this. What the engine has him hold in that
+ * hand goes where the arm goes. Called once a step after the rig's, for him, a ghost (98-hub.js hubPose) and another player's hero; heroPosed: outside play. */
+const HERO_LEFT = [];   // what may want it, the lowest rank first
+REG_ON.leftArm = M => { const was = HERO_LEFT.findIndex(q => q.id === M.id); if (was >= 0) HERO_LEFT.splice(was, 1); let i = HERO_LEFT.length; while (i > 0 && HERO_LEFT[i - 1].rank > M.rank) i--; HERO_LEFT.splice(i, 0, M); };
+function heroLeftArm(h, dt, s, low) {
+  const { J, o } = h.rig, A = h.leftArm || (h.leftArm = { w: {}, k: {}, skill: false }), at = s.attack; if (!J.shL || !J.head) return;
+  A.skill = s.pose === 'cast' || !!(at && at.spec && (at.spec.hand === 'L' || at.spec.hand === 'both')); let hand = null, way = null;
+  for (const M of HERO_LEFT) {
+    const to = A.skill ? null : M.want(h, s, low), was = A.w[M.id] || 0, R = M.rate, w = A.w[M.id] = A.skill && at && at.phase === 'active' ? 0 : approach(was, to || 0, dt * (to === null ? 30 : R.length ? R[to > was ? 0 : 1] : R)), k = A.k[M.id] = (M.ease || E.ease.inOut)(w);
+    if (k < .01) continue; if (!hand) { hand = J.handL; way = E.V3.norm(E.V3.sub(J.elbowL, E.V3.lerp(J.shL, hand, .5))); }   // (his own: what the rig has it do)
+    const [p, e] = M.pose(h, s, J, o, k, low); hand = E.V3.lerp(hand, p, k); way = E.V3.lerp(way, e, Math.min(1, 3 * k));
+  }
+  if (hand) [J.elbowL, J.handL] = E.ik3(J.shL, hand, o.armUpper, o.armLower, way);
+  h.drinkK = A.k.flask;
 }
-/**
- * Wounded, layered on the rig like the drink: below about a third of his life his free hand presses his side (two-bone
- * IK to the left flank) and his shoulders and head heave with quick, ragged breaths, deeper the closer he is to death.
- * It eases in and out; any action, the roll or the flask takes the hand back (the layer runs while he walks or stands).
- */
+/** one step of a hero's body in state s outside play (checkRig, the character sheet, the gallery's POSES reel): the body's own, then whose his left arm is, as updateHero and hubPose have
+ *  them; own: his character has layers of his own (ownLayers) */
+const HERO_POSED = new WeakMap();   // (body -> the stand-in hero his left arm's owner reads: nothing drunk, no wound)
+function heroPosed(rig, dt, s, own = false) { rig.update(dt, s); if (own || !(rig instanceof E.Humanoid)) return; let h = HERO_POSED.get(rig); if (!h) HERO_POSED.set(rig, h = { rig, potionT: 0, dodgeT: 0, act: null, dead: false }); heroLeftArm(h, dt, s, 0); }
+function heroLeftShare(h, id) { const A = h.leftArm; let n = 0; if (A && !A.skill) for (const M of HERO_LEFT) { n *= 1 - (A.k[M.id] || 0); if (M.id === id) n = A.k[id] || 0; } return n; }
+function heroLeftOf(h) { if (h.leftArm && h.leftArm.skill) return 'skill'; let who = null, n = .5; for (const M of HERO_LEFT) { const k = heroLeftShare(h, M.id); if (k >= n) { n = k; who = M.id; } } return who; }
+// the flask, over any other animation: up to his mouth, held there while he drinks, and down (he can keep moving and fighting; its curve is the drink's own, so it follows that)
+def('leftArm', 'flask', { rank: 90, rate: 16, ease: k => k,
+  want(h) { if (h.dodgeT > 0) return null; if (!(h.potionT > 0)) return 0; const u = 1 - h.potionT / .8; return u < .25 ? E.ease.outQuad(u / .25) : u > .8 ? 1 - E.ease.inQuad((u - .8) / .2) : 1; },
+  pose: (h, s, J, o) => [[J.head[0] + o.headR * .9, J.head[1] - .6, J.head[2] - o.headR * .45], [-.2, -1, -.4]] });
+// a wound: below about a third of his life his free hand presses his left side, and his shoulders and head heave with quick, ragged breaths, deeper the closer he is to death. Any
+// action, the roll and the flask take the hand back, and so does whatever is in it
 const HERO_HEAVE = { shL: 1, shR: 1, shC: 1, head: 1.2, elbowR: .8, handR: .6 };
-function heroWoundPose(h, dt, low) {
-  const want = !h.act && h.dodgeT <= 0 && !(h.potionT > 0) && !h.dead && low > .1 ? 1 : 0;
-  h.woundK = approach(h.woundK || 0, want, dt * (want ? 2.5 : 6)); const k = E.ease.inOut(h.woundK);
-  const J = h.rig.J, o = h.rig.o; if (k < .01 || !J.shL || !J.hipC || h.act || h.dodgeT > 0 || h.potionT > 0) return;
-  const heave = Math.sin(game.time * (5 + 2 * low)) * (.25 + .35 * low) * k;   // ragged breathing: the upper body rises and sinks
-  for (const n in HERO_HEAVE) if (J[n]) J[n] = [J[n][0], J[n][1], J[n][2] + heave * HERO_HEAVE[n]];
-  const side = [J.hipC[0] + .9, J.hipC[1] - o.hipHalf * 1.3, J.hipC[2] + o.torso * .36], tgt = E.V3.lerp(J.handL, side, k);
-  const [el, hd] = E.ik3(J.shL, tgt, o.armUpper, o.armLower, [-.5, -1, -.3]); J.elbowL = el; J.handL = hd;
-}
+def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off ? 1 : 0),
+  pose(h, s, J, o, k, low) {
+    const heave = Math.sin(game.time * (5 + 2 * low)) * (.25 + .35 * low) * k;   // ragged breathing: the upper body rises and sinks
+    for (const n in HERO_HEAVE) if (J[n]) J[n] = [J[n][0], J[n][1], J[n][2] + heave * HERO_HEAVE[n]];
+    return [[J.hipC[0] + .9, J.hipC[1] - o.hipHalf * 1.3, J.hipC[2] + o.torso * .36], [-.5, -1, -.3]];
+  } });
 function drawFlask(h, g, ox, oy, view) {
   if (characterOf(h).ownLayers) return;   // (its own body shows the drink)
   if (!(h.potionT > 0) || !h.drinkK) return;

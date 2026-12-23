@@ -2,23 +2,26 @@
 // second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
 //   E.Platformer, the side views (section 16): acrobatics, footing, grab, knock, lively
 //   E.Mover, the ground views (section 17): ladder, mover-acrobatics, mover-aim, mover-air, mover-analog, mover-bed,
-//     mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb, mover-cover,
-//     mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab, mover-grip,
-//     mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-hot, mover-jump, mover-kneel, mover-knock,
-//     mover-land, mover-ledge, mover-light, mover-lively, mover-operate, mover-pump, mover-rap, mover-reach,
+//     mover-blade, mover-bonk, mover-brace, mover-bump, mover-carry, mover-chair-table, mover-clearance, mover-climb,
+//     mover-cover, mover-crouchslide, mover-doors, mover-drag, mover-edge, mover-faceto, mover-forces, mover-grab,
+//     mover-grip, mover-guard, mover-hands-full, mover-hatch, mover-hide, mover-high, mover-hot, mover-jump, mover-kneel, mover-knock,
+//     mover-land, mover-ledge, mover-light, mover-lively, mover-off-hand, mover-operate, mover-pump, mover-rap, mover-reach,
 //     mover-roll, mover-seat, mover-seat-arms, mover-seat-front, mover-setdown, mover-sheathe, mover-sidle,
 //     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-vault,
 //     mover-window,
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
-//   both bodies: breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
-//     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
+//   both bodies: ailments (what ails them, section 28, and its pictures and skins), breakfall, falls (down by the side he was struck, dying, thrown over, down a wall, and up again: 25), grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
+//     (11b): lookat, lively-head; its gestures (11f): gestures; those of the whole body, the feelings and signs, and the music's beat: whole-body; the dances,
+//     two hand in hand, the instruments and what a figure holds (29): dance-music; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
+//   two bodies at once (26): pairs (the takedown, the finishers, the throw, one carried over another's head, which of them fits)
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
 //     a stop (11k): walk; under the water, up over a lip, a lip reached for and a duck (11p, 11e, 17b, 17j): over-under
 //   what a figure did in a step, both bodies (11l): events
+//   what its other hand holds, a weapon in both, a board (30): off-hand (the figure), mover-off-hand (the body's rules)
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)
@@ -32,11 +35,12 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { refuse, share } from './asked.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'moves'), all = readdirSync(dir).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
-const args = process.argv.slice(2), at = args.indexOf('--part'), [part, of] = at >= 0 ? args.splice(at, 2)[1].split('/').map(Number) : [1, 1];
-const names = (args.length ? args : all).filter((n, i) => i % of === part - 1), unknown = names.filter(n => !all.includes(n));
-if (unknown.length) { console.error(`moves: no suite ${unknown.join(', ')} in tools/moves/ (${all.join(', ')})`); process.exit(2); }
+const args = process.argv.slice(2), at = args.indexOf('--part'), part = at < 0 ? [] : args.splice(at, 2), odd = args.filter(n => !all.includes(n));
+if (odd.length) refuse(`no suite ${odd.map(n => `"${n}"`).join(', ')} in tools/moves/. There are ${all.join(', ')}`);
+const names = share(args.length ? args : all, part);
 
 // a suite ends with process.exit(code) (or simply ends, passed): here that ends its turn, not the run
 const exit = process.exit, t0 = Date.now(), done = [];

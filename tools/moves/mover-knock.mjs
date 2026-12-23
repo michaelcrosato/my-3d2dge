@@ -169,7 +169,7 @@ console.log('5. a hit ends what it was doing');
   const act = sim({ rows: ROOF, o: { x: 150, y: 40 }, steps: 500, go: (i, h, R) => { if (h.action && h.action.name === 'climbUp' && h.action.beat === 'pull' && !R.at) { R.at = i; R.ok = h.knock([1, 0]); } return R.at ? {} : { move: [-1, 0], jumpPressed: i > 40 && i % 15 === 0 }; } });
   check('out of a climb up a ledge: the action ends and it drops back', act.ok === true && act.log[act.at].act === null && act.log[act.at].stun > 0 && settle(act) && act.hero.z === 0 && act.hero.x > 112, `at x ${f1(act.hero.x)}`);
   const sneak = sim({ steps: 300, go: () => ({ move: [1, 0], crouch: true }), hits: { 60: [Math.PI, {}] } }), ss = span(sneak, l => l.stun > 0);
-  check('sneaking: it is upright through the flinch, and sneaks on after', sneak.log[59].rs.crouch === true && ss.every(l => !l.rs.crouch) && sneak.hero.crouch === true && near(sneak.log[299].vx, 32, .5));
+  check('sneaking: it stays down through the flinch, and sneaks on after', sneak.log[59].rs.crouch === true && ss.every(l => l.rs.crouch === true) && sneak.hero.crouch === true && near(sneak.log[299].vx, 32, .5));
 }
 
 console.log('6. where it lands');

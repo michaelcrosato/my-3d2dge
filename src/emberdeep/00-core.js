@@ -107,13 +107,16 @@ const REG = {
   itemBases: {}, itemAffixes: {}, powers: {}, uniques: {}, mechanics: {}, themes: {}, layouts: {}, npcs: {}, passives: {}, songs: {},
   foeActs: {}, foeWears: {},   // what has hold of a foe's body, and what it wears (30-foe-acts.js)
   characters: {},  // playable heroes (18-characters.js)
+  moves: {},       // what a body does that is no walk, blow or cast: one row a move (18-characters.js)
+  leftArm: {},     // what may want the Wanderer's left arm: the flask, a wound, what he carries in it (20-hero.js)
   scene: {}        // scenes: what the attract mode's clips and the moments open into (91-attract.js, 91-reel.js)
 };
+const REG_ON = {};   // a registry that keeps lists of its own hears of each part as it is registered: REG_ON.moves = spec => { ... } (18-characters.js)
 /** register a part: def('archetypes', 'husk', { ... }). Returns the spec (with .id set) */
 function def(kind, id, spec) {
   if (!REG[kind]) throw new Error('EMBERDEEP: unknown registry "' + kind + '"');
   if (REG[kind][id]) E.warn('ed:dup:' + kind + id, 'EMBERDEEP: ' + kind + ' "' + id + '" registered twice (the last one wins)');
-  spec.id = id; REG[kind][id] = spec; return spec;
+  spec.id = id; REG[kind][id] = spec; if (REG_ON[kind]) REG_ON[kind](spec); return spec;
 }
 
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */
@@ -122,7 +125,8 @@ function def(kind, id, spec) {
 // perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
 // heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
 // partyLeave {h} (a seat taken or left: 19-heroes.js), heroFall {h, hit} (a hero down while a friend still stands; heroDie {h, hit} fires at
-// every fall), heroRaise {h, by} (raised by a friend: 86-party.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
+// every fall), heroRaise {h, by} (raised by a friend: 86-party.js), use {h, u, what} (his hands at a use of the depth's) and
+// floor {L, cells} (floor changed in play: both 17-hands.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -138,6 +142,8 @@ function RNG(seed) {
   const R = () => f();
   /** start the stream again from another seed (a 52in1 round reseeds the combat rolls at each start: 98-hub.js) */
   R.reseed = s => { f = E.rng((typeof s === 'string' ? hashStr(s) : s) >>> 0 || 7); return R; };
+  /** fn() with the stream begun from seed s, and gone on with after it from where it was: what fn draws moves nothing of what comes later, nor the other way about (a placer's turn: 17-hands.js) */
+  R.apart = (s, fn) => { const was = f; R.reseed(s); try { return fn(); } finally { f = was; } };
   R.range = (a, b) => a + f() * (b - a);
   R.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   R.pick = l => l[Math.floor(f() * l.length)];
