@@ -1,0 +1,42 @@
+{
+  "lines": {
+    "gallery.pose.get_up_by.name": "Up again",
+    "gallery.pose.get_up_by.desc": "From his back, his face, one side and the other.",
+    "gallery.pose.die_back.name": "Struck down",
+    "gallery.pose.die_back.desc": "A blow from in front, and he is down for good.",
+    "gallery.pose.die_face.name": "Struck from behind",
+    "gallery.pose.die_face.desc": "Thrown forward, and down on his face.",
+    "gallery.pose.die_side.name": "Struck from the side",
+    "gallery.pose.die_side.desc": "Knocked off his feet, and over on his side.",
+    "gallery.pose.die_burnt.name": "Burnt",
+    "gallery.pose.die_burnt.desc": "He beats at the flames, and they win.",
+    "gallery.pose.die_worn.name": "Worn away",
+    "gallery.pose.die_worn.desc": "Venom, a wound: to his knees, and over.",
+    "gallery.pose.die_stiff.name": "Frozen stiff",
+    "gallery.pose.die_stiff.desc": "Frozen as he stood, and over like a statue.",
+    "gallery.pose.die_heap.name": "Struck by lightning",
+    "gallery.pose.die_heap.desc": "Every string is cut at once.",
+    "gallery.pose.die_blown.name": "Blown away",
+    "gallery.pose.die_blown.desc": "A blast takes him, over and over."
+  },
+  "notes": {
+    "gallery.pose.get_up_by.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he gets up off the floor, from however he lies.",
+    "gallery.pose.get_up_by.desc": "The caption of \"Up again\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_back.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies of a blow from in front and falls on his back.",
+    "gallery.pose.die_back.desc": "The caption of \"Struck down\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_face.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies of a blow from behind and falls on his face.",
+    "gallery.pose.die_face.desc": "The caption of \"Struck from behind\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_side.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies of a blow from one side and falls on the other.",
+    "gallery.pose.die_side.desc": "The caption of \"Struck from the side\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_burnt.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies in the flames.",
+    "gallery.pose.die_burnt.desc": "The caption of \"Burnt\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_worn.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies slowly of venom or a wound that bleeds: he sinks to his knees and tips over.",
+    "gallery.pose.die_worn.desc": "The caption of \"Worn away\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_stiff.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies frozen: he falls over without moving a joint.",
+    "gallery.pose.die_stiff.desc": "The caption of \"Frozen stiff\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_heap.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies of lightning: he drops in a heap.",
+    "gallery.pose.die_heap.desc": "The caption of \"Struck by lightning\" (Gallery, Poses reel). He: the hero.",
+    "gallery.pose.die_blown.name": "The name of an animation in the Gallery's Poses reel, in capitals over its caption: he dies in a blast that throws him away, turning over.",
+    "gallery.pose.die_blown.desc": "The caption of \"Blown away\" (Gallery, Poses reel). He: the hero."
+  }
+}

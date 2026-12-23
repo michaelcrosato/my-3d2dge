@@ -38,8 +38,10 @@ The **core** files are:
 24b-feelings.js     how Codex and Dan make the engine's gestures and dances, a row each: FEL(), FEL_can()
 24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
+24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
+30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
@@ -208,7 +210,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched`; `stagger blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js); `stagger launched_up blow own act` |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
@@ -291,7 +293,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
-  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`.
+  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
 - **Holding:** `holdUse(h, u, o)` goes on while the button is down and is over at a blow, a roll, a strike, a fall, out of reach and as the place is left; what he has done can stay on the thing (`keep`) and run back (`back`).
@@ -350,6 +352,19 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
   And where they are seen (`TRS_shows`): from the straight way, one chest of each depth at the least; not behind a pillar, a statue or a tent, for the eye of any ground view; not above the landing, where the depth's title hides them for six seconds; the front to the eye (`TRS_eye`).
   A depth's chests are shared out over the thirds of its way.
 - **Tests:** `node tools/ed-hands-test.mjs treasure treasure-net breaks mimic altars fires`; films: `node tools/move-film.mjs chest`, `altar`. The numbers are knobs (Settings, Tuning, Loot, Treasure).
+### Hands: edges, rails and chains
+
+What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, its header the manual. None of it with the moves off, in a race's round or in versus; a clip asks for it by name (`hands: ['bridges', 'fingers', 'carts', 'chains']`).
+
+- **Rope bridges** (`bridges`): about half of a level's bridges over the dark are of rope and plank and may fall. All that may ever fall is tried together, so the waystone and every room are always reached;
+  one the way needs drops a lane and keeps a lane. A pack's weight, a slam, a blast, or three blows at a post from the rock bring one down, plank after plank, with whoever is on it, and it groans first;
+  a blade swung on it does nothing, and under him alone it creaks and sheds dust. A hero whose plank goes hangs from the lip.
+- **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
+  It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
+  For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
+- **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end. For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
+- **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
+- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
@@ -918,6 +933,29 @@ Nothing of it is taught by a text: he comes on it by doing what he does anyway. 
 - **Seen**: `MOV.stage('step_back')`, `over_wall`, `wall_flip`, `slide`, `third_on`, `third_off`, `dash_cut`, `riposte`, `rise_sweep`, `dive`, `plunge`; `node tools/move-film.mjs step` has each among whom it is made for. **Tests:** `node tools/ed-hands-test.mjs step blade step-wire`; the yard's `tools/stations/strikes.mjs`.
 - **Knobs**: `stepBack slideHit openTime openHit openElite riseHit diveHit sprint sprintAfter dashHit` (Hero, Step and blade). A dodge at a low wall or on ice in the town is the roll: its low walls are gardens.
 
+### Hands: falls
+
+Every blow shows: what struck a body, from where and how hard says how it goes down, how it lies and how it gets up. The pictures are the engine's (section 25) and, for Codex and Dan, rows of `24d-hero-falls.js`;
+the rules are `30-foe-falls.js` for whatever has a person's body among the monsters, `24d-hero-falls.js` for the heroes; their headers are the manuals.
+
+- **How a foe dies** is `m.lies` (`{ dieBy, lie, paired }`, any of them). Whoever kills or fells one with a picture of its own (a finisher, a throw) writes it before the blow; where it is not said, `foeDiesBy` chooses: by the side a blow came from,
+  by the element, a blast (or any burst that throws) blows it away, a great blow turns it over in the air, a wall it meets it goes down, a skeleton comes apart into bones,
+  frost leaves a statue that the next blow shatters over whoever stands about it, into lumps that lie and melt. Nobody a blow slays goes less far than one it leaves alive.
+  The slain lie for `TUNE.corpseTime` (160 at the most, the oldest go), darkened, one kept picture each, worked out no more: what lies about after a fight tells how it was fought. A corpse is looked for as before (`ED.corpses`), only longer: what counts the freshly slain asks `deadT < DEAD_T`.
+- **Laid flat**: a blow of `TUNE.floorKb` for a man's weight (more by the root of a heavier one's, for a champion, for a rare) puts a foe on the floor in the act `floored`, for `TUNE.floorTime`, and it gets up by the way it fell. Steady for `TUNE.floorRest` after.
+  A new skill needs nothing for it: its `kb` says it. One that shoves little and lays its man flat all the same says so on its hit: `fells: true`, or how many times as hard to fell, and `pins` where he goes down on the spot (10-combat.js).
+  `foeFloor(m, { from | lie, by })` lays one down from code (a trip, a slam), `foeWalled(m, ang)` flat on a wall and down it, `m.lying` says how it lies.
+- **What reaches one that lies there**: whatever comes from above or goes low, bursts, bolts, what burns. A cut at the height of a chest (`FAL.high`, by the blow's name) goes over it where that very cut strikes somebody who stands; where it would find nobody on his feet he strikes down at it.
+  A new blow at that height adds its name, and an action that swings without `swingAction` says how far it reaches (`reach: spec => [range, half]`).
+- **Over its head**: what is drawn there and whoever steps over it goes by `foeTop(m)`, which is low while it lies.
+- **Out of the floor**: `spawnMonster` in the middle of a depth, without `instant`, has the undead climb out of the earth, spiders come down on a thread, imps step out of a flame, slimes well up, men step out of smoke (`foeComesBy`); half out they can be struck, and slain there they go back into the hole.
+  It is posed as it is made, on every copy, so that nobody sees it stand there first: who makes one some other way calls `foeRises(m)` in the same step.
+  A pack that is there as the level begins is `instant`, and stands there.
+- **In the picture** a body that lies is drawn through `foeAslant(m, view)`: with its head straight up the screen it would seem to stand. Nothing in play goes by that turn.
+- **A hero** falls away from the blow, whichever way he faces (he no longer turns to it), in the time it always took, and gets up on his hands; he dies by the same rule as a foe (`h.lies`), and the panel waits until he lies. A new hero's body has `pose: 'die'` and `down` until it brings poses of its own: `poses: { die_burnt: ... }` (`HFL_row`'s ids).
+- **BUS**: `felled`, `risen`. **On the wire** a death goes with the foe's going and with a hero's numbers (`foeLiesSay`, `foeLiesPut`), so every screen shows the same one.
+- **Tests:** `node tools/hands/falls.mjs` and `sent.mjs` (every heavy blow of every skill, at one that lives and one that dies); the yard's thrower and straw knight, `node tools/stations-test.mjs thrower straw_knight`. Films: `node tools/move-film.mjs falls` (or `hero-falls`, `thrower`).
+
 ## Hands: the yard
 
 The playground's four grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
@@ -1454,6 +1492,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `Mocap` clips | the hero's captured moments (96-hero-clips.js) |
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
 | the Humanoid's move poses (section 17g's lively reactions, holding and tossing a thing; section 17i's swim afloat; hanging and swinging; `E.ACTIONS.climbUp` and `roll`), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town, a keg lifted, carried and thrown, a swim, a lip hung from and climbed, a rope swung, a zip line ridden, a landing rolled out of; Codex and Dan in poses of their own; the gallery's POSES |
+| down, and up again (section 25: `lie`, `dieBy`, `tumble`, `splat`, `getUp`, `unearth`, `E.lieBy`) | every blow, death and fall of whatever has a person's body, and the undead out of the floor (30-foe-falls.js); the heroes' own (24d-hero-falls.js) |
 | perception: `E.sees`, `E.Suspicion`, `E.hears`, `r.sightCone`, `r.marker` | the Wardens, the noise an execution makes, the alarm |
 | `E.targets` | the execution and takedown target |
 | lighting (canvas and WebGPU: shadows, casters, heat), particles, `r.glowDisc` | every level; heat over braziers and the forge |

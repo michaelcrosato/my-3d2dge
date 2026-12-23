@@ -680,7 +680,7 @@ async function swim() {
 async function ledge() {
   console.log('ledge: rolls, thrown knockdowns and a leap over the void');
   for (const c of HEROES) for (const d of [3, 13]) {
-    const P = await open('depth-' + d, { query: '&character=' + c });
+    const P = await open('depth-' + d, { query: '&place=off&character=' + c });   // (the lips as the level has them: no hands come up over them and no bridge falls under him, tools/hands/edge-*.mjs)
     const r = await P.page.evaluate(([d]) => {
       const { ED, MOV, DEV, TUNE, game } = __ed, h = ED.hero, L0 = ED.L, m = L0.map, T = m.T || 16, out = {}; __step(120); ED.foes.splice(0);
       const walk = (x, y) => m.walkable(Math.floor(x / T), Math.floor(y / T)), pit = (x, y) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); return cx >= 0 && cy >= 0 && cx < m.w && cy < m.h && m.cells[cy * m.w + cx] === 0 && m.floorTags[cy * m.w + cx] === 'pit'; };

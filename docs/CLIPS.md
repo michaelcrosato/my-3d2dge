@@ -83,7 +83,7 @@ node tools/anim-find.mjs --set HERO              a whole set
 | set | file | clips | what |
 |---|---|---|---|
 | HERO | `src/mocap/sets/hero.js` | 15 | a small set to start with: cheers, a nod, hits, deaths, getting up, reaching, a chest, listening |
-| YARD | `src/mocap/sets/yard.js` | 20 | what Emberdeep's playground plays: a wave, a nod, talking, sitting down and getting up, a chest, a bow drawn and loosed, chopping, fishing, a landing, deaths |
+| YARD | `src/mocap/sets/yard.js` | 17 | what Emberdeep's playground plays: a wave, a nod, talking, sitting down and getting up, a chest, a bow drawn and loosed, chopping, fishing, a landing |
 | QUATERNIUS | `src/mocap/sets/quaternius.js` | 88 | a game's everyday moves: idles, walks, sitting, sword and pistol, rolls, dances, emotes, farming |
 | MESH2MOTION | `src/mocap/sets/mesh2motion.js` | 177 | the same and more: ladders, ledges, crawling, a bow, backflips, dodges, flying, fishing, golf |
 | CMU | `src/mocap/sets/cmu.js` | 64 | motion capture of people: gaits, kicks and punches, falls, chores (sweeping, digging, carrying), dances |
