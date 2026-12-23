@@ -691,7 +691,8 @@ async function versus() {
         await P.step(120 * 3, i => { I.aimAt = m ? [m.x, m.y] : [B.x, B.y]; if (i < 4) I._p.s1 = true; I._d = i < 90 ? { s1: true } : {}; if (m) { m.air = false; m.z = 0; m.vx = m.vy = 0; m.x = bx; m.y = by; } else { if (i > 2) B.hp = B.maxHp; } if (hit && i > 30) return false; });
         X.BUS.off('hit', on); Y.PTY.vs = was; return [hit, self];
       };
-      const [foe, s1] = await run('foe', true), [rival, s2] = await run('rival', true); cast++; if (foe) struck++;
+      let [foe, s1] = await run('foe', true), [rival, s2] = await run('rival', true); for (let k = 0; k < 3 && foe !== rival; k++) { if (!foe) [foe] = await run('foe', true); else [rival] = await run('rival', true); }   // (a shower falls where chance has it: who was missed stands there again)
+      cast++; if (foe) struck++;
       const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival) bad.push(`${name} (monster ${foe}, rival ${rival})`); if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
     }
   }

@@ -617,7 +617,7 @@ try {
 			await p.waitForFunction(() => __ed.ED.mode === "title");
 			assert.deepEqual(await p.evaluate(() => __ed.game.errors), []);
 			await canvasButton(p, "NEW GAME", true);
-			await p.waitForFunction(() => __ed.ED.mode === "level" && !__ed.ED.hero.act); // (a new hero falls straight into depth 1; the town is his first homecoming)
+			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== "dropin"); // (a new hero falls straight into depth 1; the town is his first homecoming)
 			assert.equal(await p.evaluate(() => __ed.ED.depth), 1);
 			await p.evaluate(() => __ed.goTown());
 			await p.waitForFunction(() => __ed.ED.mode === "town");
@@ -1086,7 +1086,7 @@ try {
 			await p.waitForTimeout(400);
 			await p.evaluate(() => __ed.UI.open("join"));
 			for (const c of ["Digit2", "Enter", "Space"]) await key(p, c);
-			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.heroes.length === 2 && __ed.ED.heroes.every((h) => !h.act)); // (new heroes: depth 1 first)
+			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.heroes.length === 2 && __ed.ED.heroes.every((h) => h.z === 0 && h.act?.name !== "dropin")); // (new heroes: depth 1 first)
 			await p.evaluate(() => __ed.goTown());
 			await p.waitForFunction(() => __ed.ED.mode === "town" && __ed.ED.heroes.length === 2);
 			await p.waitForTimeout(900);

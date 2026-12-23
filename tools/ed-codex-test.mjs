@@ -77,9 +77,10 @@ async function check(name, fn) {
 	checks.push(name);
 	console.log("ok", name);
 }
-// a new hero falls straight into depth 1 (90-scenes.js startGame): home from there, as the rest has it; a saved one is in town
+// a new hero falls straight into depth 1 (90-scenes.js startGame): home from there, as the rest has it, once he has landed (on a phone he
+// strikes at whoever is near by himself: an action of his may never end); a saved one is in town
 async function home(p) {
-	await p.waitForFunction(() => __ed.ED.mode === "town" || (__ed.ED.mode === "level" && !__ed.ED.hero.act));
+	await p.waitForFunction(() => __ed.ED.mode === "town" || (__ed.ED.mode === "level" && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== "dropin"));
 	if (await p.evaluate(() => __ed.ED.mode === "level")) await p.evaluate(() => __ed.goTown());
 	await p.waitForFunction(() => __ed.ED.mode === "town");
 }
