@@ -2526,7 +2526,7 @@ Object.assign(GROUNDS.house, {
 // ry: how far each side is from the middle). Bumped (mover.bump), one stops, says a word and looks after him; where he stands in somebody's way, he is walked round.
 // Each has a walk of his own (WALKS: a mood of the engine's E.MOODS and a pace, who is quicker goes by on the inside) and a few words to it, said to whoever is near, now and then. And what happens to them shows: one who is run into again
 // and again, or hit by what he throws, goes on in a sulk; one he has greeted (a wave, a bow, a salute, a nod: GREETED) skips, for a while
-const CROWD = { x: 43 * T, y: 44 * T, hw: 150, ry: 18, pace: 27, says: 4 };
+const CROWD = { x: 43 * T, y: 44 * T, hw: 150, ry: 18, says: 4 };
 const WALKS = [[null, 27], ['march', 33], ['cane', 19], ['skip', 40], ['tiptoe', 23], ['stagger', 21], ['sulk', 20], [null, 29]], GREETED = ['wave', 'bow', 'salute', 'nod', 'applaud'];
 /** how one of them walks now: his own way, or what has come over him (over: [mood, pace, how long yet]) */
 const walkOf = (p, i) => (p.over ? p.over : WALKS[i % WALKS.length]);
@@ -3126,6 +3126,7 @@ function shotsDraw(r) {
   for (const s of shots) r.queue(s.b[0], s.b[1], s.b[2], g => { const a = shownAt(r, s.a[0], s.a[1], s.a[2]), b = shownAt(r, s.b[0], s.b[1], s.b[2]), u = s.t / .09, m = [a[0] + (b[0] - a[0]) * u * .8, a[1] + (b[1] - a[1]) * u * .8]; px.glow(g, 1); px.blend(g, 1 - u, 'normal', () => { if (s.k > .5) px.line(g, m[0], m[1], b[0], b[1], '#ffd070', 2); px.line(g, m[0], m[1], b[0], b[1], '#fffbe0'); }); px.glow(g, 0); }, { bias: .4, emissive: true });
   if (CAST.k > .02 && isHis('staff') && yrig.tip) { const p = yrig.tip(); r.queue(mover.x, mover.y, mover.z, g => { const q = onHero(r, [0, 0, 0]), v = (yrig.o.charView !== false ? E.charView(r.view) : r.view).p(p[0] - yrig.x, p[1] - yrig.y, p[2] - yrig.z); orbDraw(g, [q[0] + v[0], q[1] + v[1]], (1 + 4.4 * CAST.k) * r.view.scale / 1.5); }, { bias: .5, emissive: true }); }   // (at the head of his staff, as it grows)
   for (const o of orbs) { r.shadow(o.x, o.y, o.big ? 5 : 3, .3); r.queue(o.x, o.y, o.z, g => orbDraw(g, shownAt(r, o.x, o.y, o.z), (o.big ? 5.2 : 2.6) * r.view.scale / 1.5, o.w, r), { bias: .3, emissive: true }); }
+  { const Q = south('looks'); if (Q) AIMED = Q.reduce((b, p) => grown(b, shownAt(r, ...p)), [Infinity, Infinity, -Infinity, -Infinity]); }   // (and what a ground wants in the picture beside him, a game's other player, is left free by the words as well)
 }
 /** a staff's light: at its head as it grows, and on its way (w: the way it goes, for its tail) */
 function orbDraw(g, p, R, w, r) {
@@ -3198,13 +3199,12 @@ const saddleArmed = () => { const R = onRide(); return !!R && R.id === 'horse' &
  * already it does not move. The words that rise leave what he shoots at free, as they do him (AIMED). shootsAt: that, as points of the world, their heights a shape's */
 const LEAN = { top: 10, foot: 57, side: 26, x: 0, y: 0 };
 const shootsAt = () => {
-  { const Q = south('looks'); if (Q) return Q; }   // (what a ground wants in the picture beside him: a game's other player, its pins)
   if (PS.version !== 'new' || !mover || mover.downed) return null; if (inCells(LOW, mover) || manning()) return [-39, 39].flatMap(x => [[GALLERY.x + x, GALLERY.y + 4, 0], [GALLERY.x + x, GALLERY.y, 21]]);
   const T = onRide() && (mover.aiming || riderLine() === 'ride.saddle_aim') ? mover.aimAt : null; return T && T.x !== undefined ? [-10, 10].flatMap(x => [[T.x + x, T.y, (T.z || 0) - 4], [T.x + x, T.y, (T.z || 0) + (T.h || 8) + 5]]) : null;
 };
 /** each step: how far it leans now, [x, y] on the ground from him */
 function pictureLean(dt) {
-  const K = LEAN, P = TOOLS.sheet ? null : shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6), z = mover.size || 1, half = [game.W / 2, game.H / 2];
+  const K = LEAN, P = TOOLS.sheet ? null : south('looks') || shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6), z = mover.size || 1, half = [game.W / 2, game.H / 2];
   if (P) {   // (all of it from the picture's middle)
     const Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), him = [[-12, 12], [(mover.seated ? 48 : 34) * z * up - c[1], 5 - c[1]]], edge = [[K.side, K.side], [Math.max(K.top, TOUCH.el ? UI.frame.barB + 4 : 0), K.foot - (mover.seated ? 0 : 11)]];   // (by touch a row of buttons lies over its top; on a seat there are two lines at its foot)
     for (const i of [0, 1]) { const a = Math.min(...Q.map(q => q[i])), b = Math.max(...Q.map(q => q[i])), lo = edge[i][0] - half[i], hi = half[i] - edge[i][1], most = him[i][0] - lo, least = him[i][1] - hi; to[i] = E.clamp(a < lo ? a - lo : b > hi ? b - hi : 0, Math.min(least, 0), Math.max(most, 0)); }
@@ -4840,9 +4840,9 @@ function tossHers(L) {
 }
 /** one more that was not dropped */
 function tossKept() {
-  const U = lawn.up, L = lawn.lads.wren; U.n++; U.idle = 0; TALLY.caught = Math.max(TALLY.caught || 0, U.n); ladSays(L, 'count', 1.3); L.says = W('green.wren.count', { count: U.n }); sfx('hnd_catch_ball', { pitch: 1 + .03 * Math.min(12, U.n) }); if (U.n % 10 === 0) { say(W('say.kept_up', { count: U.n })); paper(L.m.x, L.m.y, 24, 24); sfx('powerup'); }
+  const U = lawn.up, L = lawn.lads.wren; U.n++; U.idle = 0; TALLY.caught = Math.max(TALLY.caught || 0, U.n); ladSays(L, 'count', 1.3); L.says = W('green.wren.count', { count: U.n }); sfx('pg_catch_ball', { pitch: 1 + .03 * Math.min(12, U.n) }); if (U.n % 10 === 0) { say(W('say.kept_up', { count: U.n })); paper(L.m.x, L.m.y, 24, 24); sfx('powerup'); }
 }
-A.define('hnd_catch_ball', [{ wave: 'noise', freq: 900, to: 340, dur: .05, vol: .3, q: .9 }, { wave: 'triangle', freq: 330, to: 220, dur: .07, vol: .22 }]);
+A.define('pg_catch_ball', [{ wave: 'noise', freq: 900, to: 340, dur: .05, vol: .3, q: .9 }, { wave: 'triangle', freq: 330, to: 220, dur: .07, vol: .22 }]);
 station('green', 'catch', { sign: [LADS.wren.at[0] + 56, LADS.wren.at[1] + 26, 22, 5 * T], spot: [LADS.wren.at[0] + 92, LADS.wren.at[1] + 2, 0, Math.PI], howto: 3,
   enter() { lawn.up = upNew(); }, reset() { this.lets(); const W0 = lawn.lads.wren; if (W0.m.holding) W0.m.holding = null; Object.assign(W0.m, { x: W0.D.at[0], y: W0.D.at[1], vx: 0, vy: 0 }); lawn.up = upNew(); },
   /** what of it is his is put by */
@@ -4876,7 +4876,7 @@ station('green', 'catch', { sign: [LADS.wren.at[0] + 56, LADS.wren.at[1] + 26, 2
     else if (U.st === 'gives') { if (!b.heldBy) { U.st = 'back'; U.t = 0; } else if (mover.holding !== b) U.st = 'loose'; }
     else if (U.st === 'back') {
       const q = E.comesBy(b, m, { map, within: 1.4 }); if (q && q.d > 5 && q.t > .1) ladGoes(L, q.x, q.y, 96); else L.go = null; if (q && q.t < .27 && q.d < 15 && !m.catching && !m.holding) m.catch(b, { map, window: .34, reach: 16 });
-      if (m.snatched || m.holding === b) { U.st = 'hers'; U.t = 0; sfx('hnd_catch_ball', { vol: .6, pitch: .9 }); } else if (U.t > .3 && !b.heldBy && b.onGround && Math.hypot(b.vx, b.vy) < 70) { U.st = 'loose'; U.t = 0; }
+      if (m.snatched || m.holding === b) { U.st = 'hers'; U.t = 0; sfx('pg_catch_ball', { vol: .6, pitch: .9 }); } else if (U.t > .3 && !b.heldBy && b.onGround && Math.hypot(b.vx, b.vy) < 70) { U.st = 'loose'; U.t = 0; }
     } else if (U.st === 'loose') {   // (on the grass: whoever is there first)
       U.met = false; const d = Math.hypot(b.x - m.x, b.y - m.y), far = Math.hypot(mover.x - b.x, mover.y - b.y); if (U.t > .5 && ladGoes(L, b.x, b.y, 78, U.t > .9 ? 'skip' : null) === false && d < 11 && !(far < 10 && mover.does && mover.does('reach')) && m.take(b, 30)) { U.st = 'hers'; U.t = -.35; L.go = null; }
     }
@@ -4910,13 +4910,13 @@ function goalShot() {
 }
 /** stopped: caught, fisted away, or only stood in the way of */
 function goalSaved(how) {
-  const P = lawn.goal, L = lawn.lads.toby; P.st = 'saved'; P.t = 0; P.run++; P.n++; bettered('saves', P.run); TALLY.saved = (TALLY.saved || 0) + 1; say(P.run > 1 && how !== 'blocked' ? W('say.saves', { count: P.run }) : W('say.shot_' + how)); sfx(how === 'saved' ? 'hnd_catch_ball' : 'hnd_body_soft'); if (P.run % 5 === 0) { sfx('pg_nine'); paper(mover.x, mover.y, 20, 30); sfx('ppl_cheer', { vol: .4 }); } game.shake(1.4); game.freeze(.05); L.mood = 'sulk'; ladSays(L, 'saved_' + (P.n % 3 + 1), 1.6); P.sad = 1;
+  const P = lawn.goal, L = lawn.lads.toby; P.st = 'saved'; P.t = 0; P.run++; P.n++; bettered('saves', P.run); TALLY.saved = (TALLY.saved || 0) + 1; say(P.run > 1 && how !== 'blocked' ? W('say.saves', { count: P.run }) : W('say.shot_' + how)); sfx(how === 'saved' ? 'pg_catch_ball' : 'hnd_body_soft'); if (P.run % 5 === 0) { sfx('pg_nine'); paper(mover.x, mover.y, 20, 30); sfx('ppl_cheer', { vol: .4 }); } game.shake(1.4); game.freeze(.05); L.mood = 'sulk'; ladSays(L, 'saved_' + (P.n % 3 + 1), 1.6); P.sad = 1;
 }
 /** in the net */
 function goalIn() {
-  const P = lawn.goal, b = P.ball, L = lawn.lads.toby; P.st = 'in'; P.t = 0; P.n++; if (P.run > 1) say(W('say.goal_after', { count: P.run })); else say(W('say.goal_in')); P.run = 0; sfx('hnd_net_ball'); sfx('ppl_aww', { vol: .35 }); P.bulge = 1; L.mood = 'skip'; ladSays(L, 'goal_' + (P.n % 3 + 1), 1.8); ladDoes(L, ['kneeSlide', 'cartwheel', 'joy', 'whirl'][P.n % 4], P.n % 4 === 1 ? { dir: Math.random() < .5 ? 0 : Math.PI } : {}); P.sad = 0; P.got = { x: b.x, y: b.y, z: b.z, vx: b.vx * .1, vy: b.vy * .3, vz: 0 };
+  const P = lawn.goal, b = P.ball, L = lawn.lads.toby; P.st = 'in'; P.t = 0; P.n++; if (P.run > 1) say(W('say.goal_after', { count: P.run })); else say(W('say.goal_in')); P.run = 0; sfx('pg_net_ball'); sfx('ppl_aww', { vol: .35 }); P.bulge = 1; L.mood = 'skip'; ladSays(L, 'goal_' + (P.n % 3 + 1), 1.8); ladDoes(L, ['kneeSlide', 'cartwheel', 'joy', 'whirl'][P.n % 4], P.n % 4 === 1 ? { dir: Math.random() < .5 ? 0 : Math.PI } : {}); P.sad = 0; P.got = { x: b.x, y: b.y, z: b.z, vx: b.vx * .1, vy: b.vy * .3, vz: 0 };
 }
-A.define('hnd_net_ball', [{ wave: 'noise', freq: 2400, to: 900, dur: .16, vol: .2, q: .7 }, { wave: 'triangle', freq: 190, to: 120, dur: .12, vol: .2 }]);
+A.define('pg_net_ball', [{ wave: 'noise', freq: 3000, to: 1500, dur: .2, attack: .03, vol: .13, q: .6 }, { wave: 'noise', freq: 1500, to: 800, dur: .22, attack: .05, vol: .08, delay: .09, q: .8 }, { wave: 'triangle', freq: 150, to: 110, dur: .1, vol: .12 }]);   // (a net takes it: a swish, and the cords after it)
 station('green', 'keeper', { sign: [GOAL.x + 56, GOAL.y + 4, 27, 5 * T], spot: [GOAL.x + 62, GOAL.y + 30, 0, Math.PI], howto: 3,
   enter() { const { x, y, w, deep } = GOAL; lawn.goal = goalNew(); map.solid('pgGoalNet', x, y - deep, 0); for (const s of [-1, 1]) map.solid('pgGoalSide', x + s * w / 2, y - deep / 2, 0); },
   lets() { const b = lawn.goal.ball; if (mover && mover.holding === b) { mover.holding = null; mover.lifting = false; } b.heldBy = null; }, reset() { this.lets(); lawn.goal = goalNew(); const L = lawn.lads.toby; Object.assign(L.m, { x: L.D.at[0], y: L.D.at[1], vx: 0, vy: 0 }); if (L.m.doing) L.m.doing.cancel(); L.go = null; L.mood = null; }, turned() { if (lawn.goal) this.lets(); }, sleep() { this.reset(); },
@@ -4979,7 +4979,7 @@ const BOUTS = [['jab', 'cross', 'hook'], ['uppercut'], ['kick', 'roundhouse'], [
 LADS.bran = { at: [MAT.x, MAT.y - 6], way: 0, size: 1.32, r: 7, rig: LOOKS('tunic', 'bald', 'none', { skin: '#d89a72', hair: '#7a4a2a', cloth: '#8a3f34', pants: '#4a3a34', boot: '#2e2420', belt: '#e0b84a', metal: '#cfd6e2', hilt: '#6a4a2a' }, { build: 'bulky' }) };
 LADS.nan = { at: [MAT.x + 62, MAT.y + 12], way: Math.PI, size: .86, rig: LOOKS('robe', 'long', 'long', { skin: '#e6c2a0', hair: '#eceae4', cloth: '#4f6a86', pants: '#3a3a46', boot: '#3a2c24', belt: '#c8b080' }, { hat: { style: 'band', color: '#a84a58' }, off: 'book' }) };   // (she has her book by her: a few of the words in it wake the dead)
 const branNew = () => ({ st: 'idle', t: 0, turn: 0, bout: 0, i: 0, att: null, met: false, h: null, r: null, hits: 0, hitT: 0, had: 0, tug: false, k: 0, sword: false, flash: 0, beaten: 0, nan: 0, broke: 0, falls: 0, cool: 1.2, dash: null, rideT: 0, grabs: 0, offT: 0 });
-A.define('pg_round', [{ wave: 'triangle', freq: 1320, dur: .7, vol: .16 }, { wave: 'sine', freq: 2640, dur: .4, vol: .06 }, { wave: 'sine', freq: 660, dur: .8, vol: .08 }]);
+A.define('pg_round', [{ wave: 'triangle', freq: 1320, dur: .7, vol: .13 }, { wave: 'sine', freq: 2640, dur: .4, vol: .05 }, { wave: 'sine', freq: 660, dur: .8, vol: .08 }]);
 /** Bran falls to another thing */
 const branTo = (st, more) => Object.assign(lawn.bran, { st, t: 0, k: 0 }, more);
 /** he has had enough: a point, and his second is on her way */
@@ -5007,10 +5007,11 @@ station('green', 'strong_man', { sign: [MAT.x - 6, MAT.y + 38, 24, 4.6 * T], spo
     L.extra = null; L.look = on || d < 120 ? mover : null; const near = d < 30 && Math.abs(E.angDiff(m.facing, to)) < 1, home = () => ladGoes(L, ...L.D.at, 46), face = () => { L.face = to; };
     B.offT = on ? 0 : (B.offT || 0) + dt; if (!on && !B.h && !B.r && !['idle', 'begs', 'lies', 'wakes'].includes(B.st) && (B.offT > 2.4 || d > 130 || PS.version !== 'new')) { this.over(); branTo('idle'); }   // (thrown off the sand he has a moment to come back onto it)
     if (B.st === 'idle') {   // (nobody on his sand: he waits, and before a bout he asks for luck)
-      const there = home(); if (on && able) { branTo('squares', { cool: .8 }); sfx('pg_round'); ladSays(L, 'come', 1.6); L.go = null; } else if (there) { if (d < 95 && mover.y > MAT.y - 60 && freeOfGames()) { face(); if (B.t % 9 < 3.4) { L.extra = { taunt: true }; if (B.t % 9 < dt * 2) ladSays(L, 'call', 2.2); } } else { L.face = Math.PI / 2; L.extra = B.t % 16 > 10 ? { praying: true } : null; } }
+      const there = home(); B.onT = on && able ? (B.onT || 0) + dt : 0; if (B.onT > .5) {   // (who only goes over it is let go)
+        branTo('squares', { cool: .8 }); sfx('pg_round'); ladSays(L, 'come', 1.6); L.go = null; } else if (there) { if (d < 95 && mover.y > MAT.y - 60 && freeOfGames()) { face(); if (B.t % 9 < 3.4) { L.extra = { taunt: true }; if (B.t % 9 < dt * 2) ladSays(L, 'call', 2.2); } } else { L.face = Math.PI / 2; L.extra = B.t % 16 > 10 ? { praying: true } : null; } }
     } else if (B.st === 'squares') {
       face(); const keep = B.sword ? 30 : 25; if (d > keep + 3 && onMat({ x: mover.x - dx / d * keep, y: mover.y - dy / d * keep }, 1.2)) ladGoes(L, mover.x - dx / d * keep, mover.y - dy / d * keep, 56); else if (d < keep - 9) ladGoes(L, m.x - dx / d * 12, m.y - dy / d * 12, 50); else L.go = null; B.cool -= dt; L.extra = { stance: 'ready' };
-      if (B.cool <= 0 && able) {
+      if (B.cool <= 0 && able && onMat(mover, 1.15)) {   // (and nobody is struck who has stepped off it)
         const n = B.turn; if (n % 6 === 5 && !B.sword) { branSword(true); branTo('kindles'); L.go = null; ladSays(L, 'sword', 1.6); sfx('hnd_blade_out', { vol: .7 }); } else if (hands && n % 2 === 1 && !B.sword) { branTo('reaches'); L.go = null; ladSays(L, 'reach', 1); sfx('blip', { pitch: .7 }); B.flash = .5; } else if (d < 46) { branTo('strikes', { bout: B.bout + 1, i: 0 }); L.go = null; this.blow(BOUTS[(B.bout - 1) % BOUTS.length][0]); } if (B.st !== 'squares') B.turn++;
       }
     } else if (B.st === 'strikes') {
@@ -5264,7 +5265,7 @@ const WILD = { x: 796, y: 2182, wood: [942, 2092], spot: [686, 2202] };
 const wildNew = () => { const deer = { x: WILD.x, y: WILD.y, z: 0, vx: 0, vy: 0, facing: 2.6, r: 6, h: 22 }, wolf = { x: WILD.wood[0], y: WILD.wood[1], z: 0, vx: 0, vy: 0, facing: Math.PI, r: 6, h: 14 }; return { deer, wolf, dr: new E.Beast({ kind: 'deer', antlers: true, coat: 'spotted', seed: 41 }), wr: new E.Beast({ kind: 'wolf', coat: 'grey', eyeGlow: '#ffe070', seed: 43 }), st: 'calm', t: 0, wait: 5, A: null, warned: 0, d: 'graze', dt: 0 }; };
 /** one of the two goes to a point at a pace. -> is it there */
 const wildGoes = (b, x, y, v, dt) => { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy); if (d < 4) { b.vx = b.vy = 0; return true; } const a = Math.atan2(dy, dx); b.facing = E.approachAng(b.facing, a, dt * 5); b.vx = Math.cos(b.facing) * v; b.vy = Math.sin(b.facing) * v; b.x += b.vx * dt; b.y += b.vy * dt; return false; };
-A.define('pg_wolf_growl', [{ wave: 'sawtooth', freq: 92, to: 74, dur: .7, attack: .12, vol: .16, q: 1 }, { wave: 'noise', freq: 320, to: 220, dur: .6, attack: .1, vol: .1, q: .8 }]); A.define('pg_wolf_howl', [{ wave: 'triangle', freq: 330, to: 520, dur: .5, attack: .1, vol: .14 }, { wave: 'triangle', freq: 520, to: 400, dur: 1.1, attack: .05, vol: .14, delay: .5 }]);
+A.define('pg_wolf_growl', [{ wave: 'sawtooth', freq: 92, to: 74, dur: .7, attack: .12, vol: .11, q: 1 }, { wave: 'noise', freq: 320, to: 220, dur: .6, attack: .1, vol: .07, q: .8 }]); A.define('pg_wolf_howl', [{ wave: 'triangle', freq: 330, to: 520, dur: .5, attack: .1, vol: .14 }, { wave: 'triangle', freq: 520, to: 400, dur: 1.1, attack: .05, vol: .14, delay: .5 }]);
 station('green', 'over_wall', { sign: [WILD.spot[0] - 8, WILD.spot[1] + 20, 27, 4.4 * T], spot: [WILD.spot[0] - 14, WILD.spot[1] + 4, 0, 0], howto: 2,
   enter() { lawn.wild = wildNew(); for (const [x, y, h, s] of [[906, 2042, 50, 3], [962, 2070, 56, 6], [914, 2128, 48, 8], [974, 2142, 54, 11], [928, 2222, 52, 4], [984, 2232, 50, 7], [890, 2262, 46, 13], [856, 2034, 44, 9]]) map.solid('tree', x, y, 0, { params: { h, seed: s } }); for (const [x, y, k] of [[744, 2060, 7], [762, 2252, 8], [838, 2256, 6], [880, 2096, 7], [882, 2190, 6]]) map.solid('bush', x, y, 0, { params: { r: k } }); },   // (the wood) reset() { lawn.wild = Object.assign(wildNew(), { wait: 2.5 }); },
   at: () => PS.version === 'new' && mover.x > WILD.spot[0] - 34 && Math.abs(mover.y - WILD.spot[1]) < 42 && mover.onGround && !mover.downed && !mover.holding && freeOfGames(), strikes() { return this.at() ? 'shout' : undefined; }, looks() { const W0 = lawn.wild; return this.at() ? [[W0.deer.x, W0.deer.y, 0], [W0.deer.x, W0.deer.y, 26], ...(W0.st === 'stalks' || W0.st === 'springs' ? [[W0.wolf.x, W0.wolf.y, 0]] : [])] : null; }, state() { const W0 = lawn.wild; return this.at() ? { lookAt: W0.st === 'calm' ? W0.deer : W0.wolf } : null; },
@@ -5315,7 +5316,7 @@ station('mark', 'sail', { sign: [MARK.x - 52, 100, 128, 3.4 * T], spot: [MARK.x 
 /* THE SHORE  Under water he has so long to live (breathMax), and in the last quarter of it he shows it: the bubbles over him run out, his stroke goes to pieces. Out of breath he hangs limp and comes up, and the water has him ashore, at the nearest bank that is dry (bankBy): on his face, he coughs the water out on his hands and knees, gets up and looks about him
  *   (hero.washUp). Somebody saw it: old Abel, who is on the pond's east bank with his stick every day, calls out as he goes under for good, hobbles round to where he lies as far as there is a way (E.MOODS.cane), and has something to say to it, each time something else; and to one who comes up with a gasp, in time, that too */
 const ABEL = { at: [240, 134], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 11, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
-A.define('pg_washed', [{ wave: 'noise', freq: 1400, to: 300, dur: .5, attack: .03, vol: .26, q: .6 }, { wave: 'noise', freq: 700, to: 1600, dur: .4, vol: .1, delay: .3, q: .7 }]);
+A.define('pg_washed', [{ wave: 'noise', freq: 1400, to: 300, dur: .5, attack: .03, vol: .19, q: .6 }, { wave: 'noise', freq: 700, to: 1600, dur: .4, vol: .1, delay: .3, q: .7 }]);
 /** the nearest dry spot to a point in the water, with room to lie on the way inland: [x, y, the way inland], or null */
 function bankBy(x, y) {
   const dry = (X, Y) => map.heightAt(X, Y) < 3 && map.standable(X, Y, 0, 6) && !WET.test(map.floorAt(X, Y) || ''); let best = null, far = 1e9;

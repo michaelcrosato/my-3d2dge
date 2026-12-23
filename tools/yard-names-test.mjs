@@ -60,7 +60,7 @@ const spots = new Set([...keys(P.spots), ...keys(P.howto && P.howto.yard)]), has
 const at = {}, put = (k, n, where) => (at[k + ' ' + n] = at[k + ' ' + n] || []).push(where), odd = [], gone = [], late = [];
 const lay = (T, whose) => { for (const [id, K] of Object.entries(T)) { const there = has(id); if (!there && !whose) gone.push(id); for (const [k, list] of Object.entries(K)) for (const n of list.split(' ')) { if (!NAMES[k] || !NAMES[k].includes(n)) odd.push(`${id}: ${KIND[k]} ${n}`); else if (there) put(k, n, '#' + id); else if (whose) late.push([k, n, whose, id]); } } };
 lay(YARD); lay(SIDE); for (const [whose, T] of Object.entries(COMES)) lay(T, whose);
-for (const W of P.wheel) for (const id of W) if (NAMES.a.includes(id)) put('a', id, 'the wheel');
+for (const W of P.wheel || []) for (const id of W) if (NAMES.a.includes(id)) put('a', id, 'the wheel');
 for (const [id, D] of Object.entries(P.make.THINGS)) { if (D.weapon) put('w', String(D.weapon), 'ready: ' + id); if (D.off) put('w', String(D.off), 'ready: ' + id); for (const n of D.does || []) if (NAMES.a.includes(n)) put('a', n, 'ready: ' + id); if (NAMES.w.includes(id)) put('w', id, 'ready: ' + id); }
 for (const n of NAMES.l) if (at['a ' + n]) put('l', n, at['a ' + n][0]);   // (an ailment is the action of its name)
 for (const n of NAMES.d) put('d', n, 'START AS, and the street');
