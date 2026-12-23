@@ -58,10 +58,11 @@
  *    letGoFoe(m, o)     he lets go: in the air it falls, on the floor it stands, staggered o.stun (.3 s), on open floor beside him where it would be in a wall or over a pit
  *                       (o.drop: over the pit he meant). o.vx, vy, vz: with a push. False where he has nothing to let go of: a carry's end() may always call it, even as the one it had
  *                       is being finished (exeStart, 23-executions.js)
- *    flingFoe(m, o)     it flies: { by, ang, speed 240, up 60 } or { by, to: [x, y], up }, from where it is, the act 'thrown' (o.act), o's end, rig, spin (11 a second) and flags on it.
- *                       Whoever it meets it strikes, by the numbers o.hits (FOE_FLING), in the name of by; it ends at a wall ('wall'), at a thing that stops it ('thing'), at rest on
- *                       the floor ('floor') or in the dark ('fell'), for by too. Null where it is not to be had. The level's rock stops it however high it is (FOE_ROCK); over a low wall or a
- *                       thing it passes if it is higher, and where it comes down on one it breaks on it and hops off its side
+ *    flingFoe(m, o)     it flies: { by, ang, speed 240, up 60 } or { by, to: [x, y], up }, from where it is, the act 'thrown', o's end, rig, spin (11 a second) and flags on it (o.act: another
+ *                       kind, that flies as it does: Object.assign({}, REG.foeActs.thrown, { wear })). Whoever it meets it strikes, by the numbers o.hits (FOE_FLING), in the name of by, and
+ *                       falls before one that does not give way; it ends at a wall ('wall'), at a thing that stops it ('thing'), at rest on the floor ('floor') or in the dark ('fell'), for
+ *                       by too. Null where it is not to be had. The level's rock stops it however high it is (FOE_ROCK); over a low wall or a thing it passes if it is higher, and where it
+ *                       comes down on one it breaks on it and hops off its side; in water it splashes, and is out on the bank
  *    BUS                'seized' { m, by }, 'freed' { m, by, why }, 'hurled' { m, by, ang, speed }, each with x, y and h: the hero whose doing it is (by, or whose by is), or null
  *
  * 4. THE CRASH. Whatever flies or slides, thrown, off a pad, over ice or kicked, meets the world in one place, and each brings its own numbers.
@@ -215,8 +216,9 @@ def('foeActs', 'held', { rank: 6, noMind: true, noPush: true, noFall: true, noFl
 
 /* ---------- in the air ---------- */
 /** what a body does where it lands or strikes, by what it met: own, life, stun: so many of its thrower's hits and that share of its own life, dazed so long; hit, kb, up, daze: what the other
- *  takes; most: so many foes; round: on the floor, who stands so near; keep: the share of its speed left. (The numbers of the three crashes there were: a pad's, the kick's. A caller brings his own) */
-const FOE_FLING = { wall: { own: 1.4, life: .12, stun: .9, keep: -.25 }, thing: { own: .6, stun: .5, hit: .9, kb: 60, keep: -.2 }, foe: { own: .3, hit: .9, kb: 215, up: 85, daze: .5, most: 3, keep: .72 },
+ *  takes; most: so many foes; round: on the floor, who stands so near; keep: the share of its speed left; heavy: the same off a foe that does not give way (a boss, one more than twice and a half
+ *  its weight). (The numbers of the three crashes there were: a pad's, the kick's. A caller brings his own) */
+const FOE_FLING = { wall: { own: 1.4, life: .12, stun: .9, keep: -.25 }, thing: { own: .6, stun: .5, hit: .9, kb: 60, keep: -.2 }, foe: { own: .3, hit: .9, kb: 215, up: 85, daze: .5, most: 3, keep: .72, heavy: -.25 },
   floor: { own: 1.4, life: .12, stun: .6, round: 20, hit: .8, kb: 150, up: 60, keep: .25 }, hero: { hit: 1.2, kb: 220, keep: .4 } };
 function flingFoe(m, o = {}) {
   const by = o.by || (m.act && m.act.by) || foeCredit(m), had = !!m.act && !!m.act.by && m.act.by === by; if (had) endFoeAct(m, 'flung');
@@ -265,8 +267,8 @@ function foeFlight(m, a, dt) {
   const t = N.thing && foeThing(m, ux, uy); if (t && !a.met.has(t)) { thing(t); return; }
   if (N.thing) eachThing(m.x, m.y, m.r, q => { if (q.solid || a.met.has(q) || foeOver(m, q)) return; a.met.add(q); hitThing(q, bodyHit({ src: by, amount: flungHit(by, N.thing.hit), el: 'phys', kb: N.thing.kb, ang })); });   // (an egg, a vent: it goes through them)
   if (N.foe) eachEnemy('hero', m.x, m.y, m.r + 2, u => {
-    if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || Math.abs((u.z || 0) - z) > 22) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
-    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: N.foe.keep });
+    const over = z - (u.z || 0); if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || over < -22 || over > Math.max(22, foeTop(u) - (u.z || 0) - 6)) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
+    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: N.foe.heavy !== undefined && (u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? N.foe.heavy : N.foe.keep });
   });
   if (N.hero && by && by.team === 'foe' && m.act === a) AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3 && z < (h.z || 0) + (h.head || 26), h => foeCrash(m, { into: 'hero', who: h, by, shown: by, ang, hit: { src: by, amount: by.dmg * N.hero.hit, el: 'phys', kb: N.hero.kb, ang, knockdown: true }, keep: N.hero.keep }), a.met);
 }
@@ -306,10 +308,13 @@ function foeCrash(m, o) {
   if (o.keep !== undefined) { m.vx *= o.keep; m.vy *= o.keep; }
   foeTold('crashed', { m, by: o.by || null, into: o.into, who: o.who || null, x, y, ang: a, speed });
 }
+/** is there water at (x, y): a pool, a canal (what comes down there splashes) */
+const foeInWater = (x, y) => { const M = ED.L && ED.L.map, f = M && M.floorTags ? M.floorAt(x, y) : null; return f === 'water' || f === 'deep'; };
 /** how a crash looks, sounds and shakes: on the floor, into a wall or a thing, into a foe or a hero, into anything on ice (one of NET_MAKERS, 98-net.js: every copy sees it; shown: the hero
  *  whose own copy has had it as it happened there) */
 function foeCrashFx(look, x, y, z, shown = null) {
   if (shown && ED.net === 'client' && NET_making && shown === netOwn()) return;
+  if (look === 'floor' && foeInWater(x, y)) { P.ring(x, y, 3, 30, MOV_WATER[0], .45); P.ring(x, y, 2, 18, MOV_WATER[1], .3); P.bits(x, y, 2, 16, MOV_WATER); shake(1.5); game.freeze(.03); sfx('bloop', { pitch: .7 }); sfx('thud', { vol: .3 }); return; }
   if (look === 'floor') { P.dust(x, y, 0, 12, { speed: 70 }); P.ring(x, y, 3, 26, '#e8dcc8', .3); FX.scorch(x, y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 }); return; }
   if (look === 'ice') { P.impact(x, y, z, 10, '#ffffff'); P.bits(x, y, z, 10, ['#dff8ff', '#9fdfff', '#ffffff']); P.dust(x, y, 2, 6, { speed: 40 }); game.freeze(.05); shake(3); sfx('thud', { vol: .9 }); sfx('crack', { vol: .45 }); return; }
   if (look === 'foe' || look === 'hero') { P.impact(x, y, z, 6, '#ffe070'); P.dust(x, y, 4, 6, { speed: 40 }); game.freeze(.045); shake(2.2); sfx('skmBowl', { vol: .8 }); sfx('punch', { vol: .5 }); return; }

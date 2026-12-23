@@ -368,7 +368,7 @@ function foeLands(m) {
   if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
   if (a && m.canFly && foeOverVoid(m)) { endFoeAct(m, 'flew'); return; }
   if (v < -140) { m.vz = -v * .25; m.air = true; }
-  P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
+  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */

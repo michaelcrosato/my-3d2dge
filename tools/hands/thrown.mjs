@@ -16,10 +16,17 @@ let top = 0, down = 0; const at = await G.until(() => { top = Math.max(top, m.z)
 check(hits.length === 1 && near(hits[0][1], mine(N.floor.own) + 1000 * N.floor.life, .01) && near(m.st.stun.t, stun(N.floor.stun), .02) && hits[0][2] === h, 'the floor: its own numbers, in its thrower\'s name', [hits.map(q => q[1]), mine(N.floor.own) + 1000 * N.floor.life, m.st.stun && m.st.stun.t]);
 await G.step(80); check(ends.join() === 'floor' && !m.act && !m.air && m.z === 0 && told.filter(t => t[1] === 'floor').length === 1 && !m.flungBy, 'at rest it is over: one crash, and nobody\'s any more', [ends, told.length, m.air]);
 
+// a flight of another kind, made of this one with a picture of its own
+clear(); X.REG.foeActs.t_ball = Object.assign({}, X.REG.foeActs.thrown, { id: 't_ball', wear: { rig: () => ({ down: .5 }) } }); m = bare(G.foe('husk', x - 40, y)); ends = []; a = F.flingFoe(m, { by: h, act: 't_ball', ang: 0, speed: 150, end: w => ends.push(w) }); check(a && m.act.name === 't_ball' && F.foeWears(m).down === .5, 'another kind of flight has its own picture', m.act && m.act.name); await G.step(200); check(ends.join() === 'floor' && told.filter(t => t[1] === 'floor').length === 1 && !m.act, 'and goes as this one does', [ends, told.map(t => t[1])]); delete X.REG.foeActs.t_ball;
+
 // into its pack
 clear(); m = bare(G.foe('husk', x - 40, y)); const pack = [0, 1, 2, 3, 4].map(i => bare(G.foe('skeleton', x - 14 + i * 15, y + (i % 2) * 2))); F.flingFoe(m, { by: h, ang: 0, speed: 300, up: 60 }); await G.step(1); const seen = new Set(); await G.step(90, () => pack.forEach(p => { if (p.air) seen.add(p); }));
 const struck = told.filter(t => t[1] === 'foe').map(t => t[2]); check(struck.length === N.foe.most && new Set(struck).size === N.foe.most && struck.every(p => pack.includes(p)) && seen.size >= N.foe.most, 'it bowls over the first three, each once', [struck.length, seen.size]);
 const one = hits.find(q => q[0] === struck[0]), self = hits.find(q => q[0] === m); check(near(one[1], mine(N.foe.hit), .01) && one[3].kb === N.foe.kb && near(self[1], mine(N.foe.own), .01), 'by its numbers, them and itself', [one[1], mine(N.foe.hit), self[1]]); check(struck[0] === pack[0] && pack[0].x > x - 14 + 5, 'the way it flew', pack[0].x - x);
+
+// one that does not give way: it is struck, and what was thrown at it falls before it
+for (const id of ['brute', 'boss']) { clear(); const b = id === 'boss' ? X.spawnBoss('cinderking', x + 30, y, { noScars: true }) : bare(G.foe('brute', x + 30, y)); if (id === 'boss') { b.arch = Object.assign(Object.create(b.arch), { ai: G.idle, update: undefined }); b.dormant = false; b.introT = 0; b.hp = b.maxHp = 1e6; G.put(b, x + 30, y, Math.PI); await G.step(2); hits.length = told.length = 0; } m = bare(G.foe('husk', x - 40, y)); m.z = 30; F.flingFoe(m, { by: h, ang: 0, speed: 240, up: 60 }); let past = -99; await G.step(120, () => { past = Math.max(past, m.x - b.x); }); check(told.filter(t => t[1] === 'foe' && t[2] === b).length === 1 && hits.some(q => q[0] === b) && past < 0 && m.alive && m.z === 0, `thrown at a ${id}: it strikes it, and falls before it`, [told.map(t => t[1]), past, m.z]); }
+G.clear(); ED.boss = null;
 
 // a wall
 clear(); const M = G.L.map, w = G.find((wx, wy) => [0, -16, -32, -48].every(d => X.botWalkable(G.L, wx + d, wy)) && M.heightAt(wx + 16, wy) > 30); m = bare(G.foe('husk', w[0] - 40, w[1])); ends = []; F.flingFoe(m, { by: h, ang: 0, speed: 260, up: 60, end: q => ends.push(q) }); await G.until(() => ends.length, 200);
@@ -71,4 +78,11 @@ for (const up of [70, 260]) { m = V.foe('husk', lip[0] - 8, lip[1]); m.hp = 40; 
   const W = V.L.w * 16, z = V.foe('husk', lip[0], lip[1]); let by = null; V.hear('kill', e => { if (e.tgt === z) by = e.src; }); z.hp = 40; z.x = W - 30; z.y = lip[1]; V.page.window.__edFoe.flingFoe(z, { by: P, ang: 0, speed: 700, up: 90 }); let out = 0; await V.step(500, () => { if (z.x > W) out++; }); check(!out && !z.alive && by === P, 'thrown over the edge of the map it falls inside it', [out, z.alive, z.x - W]); V.clear();
 }
 for (const id of ['bat', 'eye']) { m = V.foe(id, lip[0] - 8, lip[1], { mind: true }); ends = []; let hit = 0; V.hear('crashed', () => { hit++; }); V.page.window.__edFoe.flingFoe(m, { by: P, to: [lip[0] + 44, lip[1]], up: 80, end: q => ends.push(q) }); const z = []; await V.step(300, () => { z.push(m.z); }); const jump = Math.max(...z.map((q, i) => i ? Math.abs(q - z[i - 1]) : 0)); check(m.alive && m.hp === m.maxHp && !hit && ends.join() === 'flew' && m.z > 8 && jump < 4, `a ${id} thrown out over the void meets no floor there, and its wings have it again`, [m.alive, hit, ends, m.z, jump]); V.clear(); }
+
+// into deep water: it wades out by itself, to a bank, and is not put there in one step
+{
+  const D = await game({ depth: 14, draw: 0 }), L = D.L, deep = []; for (let cy = 2; cy < L.h - 2; cy++) for (let cx = 6; cx < L.w - 6; cx++) if (D.floor(cx * 16 + 8, cy * 16 + 8) === 'deep') for (const [i, j] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) if ([2, 3, 4].every(d => D.X.botWalkable(L, (cx + i * d) * 16 + 8, (cy + j * d) * 16 + 8))) deep.push([cx * 16 + 8, cy * 16 + 8, i, j]);
+  const got = []; for (const k of [0, .3, .6, .9]) { const [wx, wy, i, j] = deep[Math.floor(k * deep.length)]; D.clear(); D.put(D.h, wx + i * 46, wy + j * 46, 0); D.h.inv = 9; const z = D.foe('husk', wx + i * 34, wy + j * 34); z.z = 30; D.page.window.__edFoe.flingFoe(z, { by: D.h, to: [wx, wy], up: 60 }); let most = 0, was = [z.x, z.y], wet = 0; await D.step(260, () => { most = Math.max(most, Math.hypot(z.x - was[0], z.y - was[1])); was = [z.x, z.y]; if (z.z <= 0 && D.floor(z.x, z.y) === 'deep') wet++; }); got.push([wet, +most.toFixed(1), D.X.botWalkable(L, z.x, z.y), z.alive]); }
+  check(deep.length && got.every(q => q[0] > 0 && q[1] < 5 && q[2] && q[3]), 'thrown into a canal it is out on a bank a moment later, and never in a jump', got);
+}
 done();
