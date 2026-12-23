@@ -5,7 +5,8 @@ import { game, check, note, done } from './lib.mjs';
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), HO = G => G.page.window.__edHound;
 
 // ---------- its nose ----------
-{ const G = await game({ depth: 4, keep: true }), { X, ED, E } = G, h = G.h, H = HO(G), L = G.L, T = G.page.window.__edTreasure; await G.until(() => !h.act && !h.z, 1200); ED.foes.length = 0; h.maxHp = h.hp = 1e6; h.hound = { n: 1, c: 0 }; await G.step(20); const d = H.by(h); L.TRS.chests.length = 0;
+{ const G = await game({ depth: 3, keep: true }), { X, ED, E } = G, h = G.h, H = HO(G); X.REG.layouts.galleries = X.REG.layouts.halls; { const was = ED.L; X.descend(4); await G.until(() => ED.L !== was, 400); }   // (depth 4 as plain halls: its own wind would carry him off the way)
+  const L = G.L, T = G.page.window.__edTreasure; await G.until(() => !h.act && !h.z, 1200); ED.foes.length = 0; h.maxHp = h.hp = 1e6; h.hound = { n: 1, c: 0 }; await G.step(20); const d = H.by(h); L.TRS.chests.length = 0;
   // a place, and a chest some two hundred units off by a way of a dozen cells and more, and nothing solid on it
   const way = new E.FlowField(L.map); let c = null, at = null, from = []; G.find((cx, cy) => { if (c || !X.botWalkable(L, cx, cy) || T.free(L, cx, cy, 8) !== true) return false; way.update(cx, cy); from = []; G.find((a, b, i, j) => { const l = Math.hypot(a - cx, b - cy), n = way.d[j * L.w + i]; if (l > 185 && l < 235 && n > 11 && n < 21 && X.botWalkable(L, a, b)) from.push([a, b]); return false; }); if (from.length) { at = from[from.length >> 1]; c = T.put(cx, cy, 'plain', 0); } return !!c; });
   if (!c) note('no such way here'); else {
