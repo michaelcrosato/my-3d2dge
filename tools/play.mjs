@@ -201,8 +201,8 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   const word = k => { try { return JSON.parse(document.getElementById('game-lines').textContent).lines[k] || ''; } catch (e) { return ''; } };   // (no lines to be read there)
   window.__play.splash = () => { const sp = there && splash && $('#e3-boot span'), w = sp && word('door.coming'); if (w) sp.textContent = w; };
   /** a way back from a splash that says the playground is on its way: a button under its bar, and Esc, which this takes before the browser does (its Stop) and before the game (whose next screen Esc would leave too). The
-   *  door has it (93-door.js) for as long as it waits for an answer, and the file from the moment the home is in (come). It is there at once and still: WebKit paints
-   *  no more, and runs no animation, once the page is on its way to another. Returns what takes it away */
+   *  door has it (93-door.js) for as long as it waits for an answer, and the file from the moment the home is in (come). It is there at once and still: once a page is on
+   *  its way to another, WebKit asks it for no more frames and moves no animation of its. Returns what takes it away */
   window.__play.way = (says, go) => {
     const el = $('#e3-boot'), b = document.createElement('button'), key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); go(); } }; if (!el) return () => {};
     b.type = 'button'; b.textContent = says; b.onclick = () => go(); b.style.cssText = 'align-self:flex-start;margin-top:6px;min-height:44px;padding:8px 16px;border:1px solid #ffffff40;border-radius:6px;background:#ffffff14;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
