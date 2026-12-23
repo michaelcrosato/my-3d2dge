@@ -68,6 +68,8 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
+| When a boss is spent and can be climbed, what bringing it down gives, its last blow | Bosses → Brought down | `35a-boss-rides.js` (`BRD_K`, `BRD_T`), a boss's own row in `35b-giants.js` |
+| Crawlers that end on your back | Monsters → Crawlers | `35a-boss-rides.js` (`BRD_CLING`) |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
@@ -187,6 +189,8 @@ Use the inspector at the bottom to change one monster type.
 | **Sight range** (Aggression) | Simple | 1× (0.2× to 4×) | How far away a monster notices you (150 units, about 9 tiles, for most; it also needs a clear line unless you are very close). When one sees you, its whole pack wakes. |
 | **Gap between attacks** (Aggression) | Advanced | 1× (0× to 5×) | Minimum pause between one monster starting an attack and the next one starting (0.22 s, a little random). Lower is relentless. |
 | **Attack wind-up** (Aggression) | Advanced | 1× (0.2× to 4×) | How long monsters telegraph a melee swing before it lands (never under 0.36 s by default). Longer is easier to read and dodge. |
+| **Pounces that cling** (Crawlers) | Simple | 0.3× (0× to 1×) | How many of a crawler’s pounces end on your back instead of a bite (its lane on the floor is pink then): it clings there and bites until you roll on it, shake it off by throwing the stick from side to side, or a friend strikes it. One at a time. 0: none. |
+| **How long it clings** (Crawlers) | Advanced | 3.2 s (0.3 s to 20 s) | How long a crawler stays on your back if you let it. It bites twice a second, for a fifth of its own blow. |
 | **Pack size** (Packs) | Simple | 1× (0.2× to 5×) | Monsters per pack (4 to 8 before Difficulty’s "Monster density"). |
 | **Packs per room** (Packs) | Advanced | 1× (0.1× to 5×) | How many packs each room of a level holds. Takes hold from the next level. |
 | **Champion packs** (Packs) | Advanced | 0 (-5 to +20) | Extra champion packs per level (1, plus 1 every 4 depths, by default). |
@@ -203,6 +207,15 @@ The boss at the end of every fifth depth: life, damage and how fast its attack p
 |---|---|---|---|
 | **Boss life** (Strength) | Simple | 1× (0.05× to 20×) | Multiplies every boss’s life (on top of the Monster life slider and depth). |
 | **Boss damage** (Strength) | Simple | 1× (0.05× to 20×) | Multiplies every boss’s damage. |
+| **Time on its knee** (Brought down) | Simple | 3.4 s (0 s to 12 s) | How long a boss kneels, spent, before it gets up again: it can be struck, and climbed (the use button). It is spent as each of its phases ends, when it has run into a wall, and when heavy blows, blasts, vents and bodies thrown at it have worn its balance down (the thin bar under its life). 0: bosses are never spent, and nobody gets up on one. |
+| **How easily it loses its balance** (Brought down) | Simple | 1× (0× to 10×) | How fast blows wear a boss’s balance down. 0: only the end of a phase and a wall bring it to its knee. |
+| **A stab from its back** (Brought down) | Simple | 3× (0× to 40×) | How hard you stab a boss you are riding, in blows of yours. |
+| **Stabs that bring it down** (Brought down) | Advanced | 3 (1 to 9) | How many stabs from its back bring a boss down, all its length. A wall you ride it into and a vent you ride it over count as one. |
+| **How long it lies** (Brought down) | Simple | 3.6 s (0.2 s to 15 s) | How long a boss that has been brought down lies there with you on top of it, before it gets up and shakes you off. |
+| **A blow while it lies** (Brought down) | Advanced | 1.5× (0× to 40×) | How hard you strike down into a boss that lies under you, in blows of yours (it is Exposed as well meanwhile: a quarter more). |
+| **Whoever it falls on** (Brought down) | Advanced | 6× (0× to 40×) | What a falling boss does to whoever of its own lies under the length of it, in blows of yours. |
+| **Time at its last** (Brought down) | Simple | 4 s (0 s to 12 s) | A boss whose life is gone goes down on its knees and waits this long for the last blow, which is yours to give (the use button). For the first second and a bit nothing else reaches it; after that any blow kills it, and at the end it dies by itself. 0: bosses just die. |
+| **What comes off a boss** (Brought down) | Advanced | 1× (0× to 20×) | How much gold is in what comes off a boss as it is brought down for the first time (a king’s crown, an egg sac, a shield). |
 | **Boss pattern speed** (Tempo) | Advanced | 1× (0.25× to 4×) | How fast bosses think and chain their patterns (slams, charges, novas...). Higher is a faster fight with less rest between attacks. |
 
 ### Loot & gold

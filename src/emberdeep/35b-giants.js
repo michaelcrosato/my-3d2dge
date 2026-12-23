@@ -1,5 +1,16 @@
 /* =============================================================================
- * THE GIANTS (draft header)
+ * THE GIANTS: the bosses that can be brought down, a row of def('giants') each (35a-boss-rides.js, 5, is the manual): why one stays up there, what is off it once it has been down, and the blow each of them dies by.
+ *   the Cinder King   his fire goes out as he is spent, and comes back as his rider's grip goes: by it one sees how long there is. He calls his dead to have him off, and his own greatsword goes through them; a vent he strides over goes off under him, and is a wound; run into
+ *                     his throne he is down at once, and the throne is gone. Thrown, one has a lick of all that fire. His crown is off: he calls nobody any more. His end: up the blade of his own greatsword, and down through the crown
+ *   the Brood Mother  each stab opens her sac; she runs, whirls, and is run into her walls (worth two). On her back, her legs in the air, he stands on her belly. No sac, no eggs. Her end: she goes up her own thread; he leaps after her, cuts it, and comes down on her
+ *   the Deep Wyrm     a neck to ride, half of it out of the floor; when it has had enough it rears, roars for a second, and takes him off it in its jaws. Its horns are off: it comes up under nobody. Its end: in its open jaws, the blade up through the roof of its mouth
+ *   the composed ones, by their bodies: the Bone King's three souls, one a stab, are life; the Colossus loses a plate of its armour a stab, for good, and its shield; the Flesh Titan's boils burst over its own, its spikes break off; the Reaver's own arms come for him
+ *                     over its shoulders, and each stab takes one off. They go to pieces, are ridden down like a tree, burst, or close on their own blades
+ * And the Wyrm's jaws, a hold like the Brute's arms (def('holds', 'jaws'), its pattern 'wyrmjaws'): up under him out of the floor, high over it, and out of them by force; torn out of, it is spent.
+ *
+ * THE LAST BLOWS are finishers (def('finishers'), 23-executions.js) for these kinds alone, one for each place he may give it from (m.BRD.from): up on it, on top of it, and from the floor. A person's body plays a word of its own by the pair's clock (BRD_end), and stays so as a
+ * corpse (m.lies { own }); a beast's is the pair's until he is off it (late). What comes off one flies, rolls and lies there: BRD_flies(what, ...), its pictures BRD_BITS.
+ * Private names start with BRD_. Its words are lines (35b-giants.lines.json: the pattern's name).
  * ============================================================================= */
 /* ---------- the Cinder King ---------- */
 /** what comes off a giant, by its name: how big it is round (r), what it sounds like as it lands (snd, its pitch), and its picture: draw(G, X, Y, sc, S): S: { tip: how edge-on it is, spin, lit: how much of a fire is in it still, col, still } */
@@ -207,7 +218,7 @@ EXE_moves('brdBrood', BRD_BROOD, A => ({
 /** how she looks in it: her legs drawn in as she is pulled up; the thread cut, over on her back she falls, her legs in the air */
 const BRD_broodDies = (m, u) => { const c = BRD_clock(m, u, BRD_BROOD), t = game.time * 13; return c < 2.05 ? { hurt: 1, fang: 1, curl: .15 + .1 * Math.sin(t), rear: .4 } : { flip: clamp((c - 2.05) / .7, 0, 1), kick: 1, hurt: 1, fang: 1 }; };
 /** she lies on her back as she dies, and stays so */
-const BRD_onBack = v => { const R = v.body && v.body.rig; if (R && R.o) { R.o.flip = true; R.over = 1; } };
+const BRD_onBack = v => { const R = v.body && v.body.rig; if (R && R.o) { R.o.flip = true; R.over = 1; R.W.curl = Math.max(R.W.curl, .8); } };   // (its legs folded over it as they were: a giant's draw in slowly)
 /** (late: it is dead as he leaves it, not as the blade goes in: till then its body is the pair's, held on his blade; over: he is drawn before it, in its very mouth) what is left of a beast that has had its own end: slain(x, v) and rest(x) of its finishers */
 const BRD_beastly = (S, lies) => Object.assign({ whole: true, late: true, over: true, until: 'recover' /* not words */, shake: 8, clean: true, sounds: [['hnd_blade_in', 1, .7], ['bst_squelch', 1, .7]], slays(x, v) { v.BRD.own = true; }, slain(x, v) { if (lies) lies(v, x); if (x.rested) BRD_falls(x, v); }, rest(x) { if (!x.m.alive) BRD_falls(x, x.m); } }, S);
 def('finishers', 'brood', BRD_beastly({ kinds: ['broodmother'], bodies: ['crawler'], pair: 'brdBrood' /* not words */, wear: { crawler: BRD_broodDies },
