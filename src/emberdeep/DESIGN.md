@@ -309,7 +309,7 @@ A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'br
 - **The blade driven in** (`HNA_drive(h, D)`: one action for all three, tapped or held up while it gathers). The sign over the place goes into his hands (`HNA_lightBlade`): a sword of light along his own blade, to the sky while he holds it up.
   - A rune circle (`runes`): whoever stands round it (`HNA_holdsTo`: 1.2 of its width past its rim, the knob `runePull`) is on his knees from the press on (the foe act `bound`), drawn in, and a third of a second later thrown off it.
     He may spring into it from 60 off its rim: on the stage chosen for newcomers a pack is dead a second and a half after he meets it, and the first offer has to last that long. The circle is spent (`w.spent`, seconds) and gives nobody
-    anything until its light has gone round it once.
+    anything until its light has gone round it once. What the blade took from the lot of them stands there in one number, on every copy of a shared world (`HNA_runeSum`).
   - A nest (`nests`) bursts if it gapes, its brood with it; shut it takes a heavy blow. A charged pylon (`pylons`) gives up all it has through the floor, and each charged one it is linked to after it.
 - **The light in his left hand** (`HNA_light`, a thing with its home: a lantern's post or a fire): `lanterns` in the dark, `brands` in every brazier, drum and torch of warm light, from the first depth on
   (where one fire stands where he sets out and one where the first pack meets him, in reach of the way: `HNA_firstFires`).
@@ -318,7 +318,7 @@ A clip asks for it by name (`hands: ['runes', 'nests', 'pylons', 'lanterns', 'br
 - **The gust ridden**: `HNA_gale(h, angle, push)` says whether a roll may be a ride and where to, `HNA_ride(h, plan)` rides it; a row of the dodges' table where the game has one, else begun by the roll itself.
   Where it would carry him the wind lifts off the floor at his feet, in the blue the chasm has for a leap. He lands on a knee and a fist, drawn over those he comes down among (`h.drawBias`).
 - **The sluice** (`sluices`): a wheel by each canal of eight cells or more, and where none of those lies near the way, by the best of the shorter ones; of the places along a canal the one nearest the way. Wound to the end the canal and the shallows along it run dry (floor tag `bed`), the tide goes out (`MKB_fl.want`), and what lay there can be had; a kick lets the water in as a wave.
-  It stands where he who works it is before it as a player looks, on open floor, in nobody's way. The wheel is worked by the engine's word `winch` where the engine has it (`HNA_wheelWord`), else by two hands told points on its rim.
+  It stands where he who works it is before it as a player looks, on open floor, off the way and off the place where he would swim over (`HNA_crossings`). The wheel is worked by the engine's word `winch` where the engine has it (`HNA_wheelWord`), else by two hands told points on its rim.
 - **Tests:** `node tools/ed-hands-test.mjs light-rune light-order light-drive light-lantern light-brand light-gale light-sluice light-net` (no browser). To look at it: `node tools/move-film.mjs light`.
 
 ### Standard floor tags (50-levels-core.js)
