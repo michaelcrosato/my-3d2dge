@@ -334,7 +334,7 @@ function STB_skids(h, act) {
 function STB_opens(h, m) { if (MOV.off || !(TUNE.openTime > 0) || !m || !m.alive || m.team !== 'foe' || !(STB_on(h) || (h.net && !h.bot))) return; h.STB_open = { m, t: TUNE.openTime }; h.STB_opened = [m, game.time]; }
 BUS.on('perfectDodge', e => { if (ED.net !== 'client') STB_opens(e.h, e.hit && e.hit.src); }, 'global');   // (on a client it is the host's word: 98-net.js)
 /** can he get at m from where he is: near enough, nothing but floor and air between, and floor before it to stand on */
-function STB_reaches(h, m) { const D = Math.hypot(m.x - h.x, m.y - h.y), d = STB_short(h, m, D), a = angTo(h, m); return D < STB.reach + (m.r || 5) && ED.L.map.los(h.x, h.y, m.x, m.y) && aimable(m) && (d < 6 || STB_floor(h, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, 3)); }
+function STB_reaches(h, m) { const D = Math.hypot(m.x - h.x, m.y - h.y), d = STB_short(h, m, D), a = angTo(h, m); return D < STB.reach + (m.r || 5) && ED.L.map.los(h.x, h.y, m.x, m.y) && aimable(m) && ((d < 6 && botWalkable(ED.L, h.x, h.y)) || STB_floor(h, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, 3)); }
 /** how far he goes to be at m, D away: a blade's length off it */
 const STB_short = (h, m, D) => Math.max(0, D - (m.r || 5) - (h.r || 5) - 5);
 /** m's stance is broken: its arms fly wide, and one with a man's body reels, to be finished; an elite only at or under TUNE.openElite of its life; a boss not at all */
@@ -346,13 +346,13 @@ function STB_breaks(h, m) {
 def('foeWears', 'flung_wide', { rank: 45, when: m => m.STB_wide > game.time, rig: () => ({ hurt: true, expr: 'shout' }), near: m => ({ thrownOpen: clamp((m.STB_wide - game.time) / .5, .01, 1), hurt: false }), blob: () => ({ squash: -.35, squint: true }) });
 /** the lunge at m: coiled, then flat out to it, through whoever stands between, and the blow (STB_LUNGES: what it looks like, a hero each). One who strikes from afar is out again with the blow: it throws him back the way he came */
 function STB_lunge(h, ctx, m) {
-  h.STB_open = null; h.dodgeT = 0; const me = STB_LUNGES[h.character] || STB_LUNGES.wanderer, met = new Set([m]), WIND = .07, BACK = .22, afar = STB_afar(h); let part = 'wind', t = 0, T = .1, x1 = 0, a = angTo(h, m), was = 0, out = 0; h.facing = a;
-  const act = STB_act(h, { name: 'STB_lunge' /* not words */, face: a, z: botWalkable(ED.L, h.x, h.y) ? 0 : 2.2, dodges: undefined, chains: true, rig: me.rig('wind', 0),   // (pressed in a roll over a drop he winds up in the air, and flies from there)
+  h.STB_open = null; h.dodgeT = 0; const me = STB_LUNGES[h.character] || STB_LUNGES.wanderer, met = new Set([m]), WIND = .07, BACK = .22, afar = STB_afar(h), up = botWalkable(ED.L, h.x, h.y) ? 0 : 2.2; let part = 'wind', t = 0, T = .1, x1 = 0, a = angTo(h, m), was = 0, out = 0; h.facing = a;
+  const act = STB_act(h, { name: 'STB_lunge' /* not words */, face: a, z: up, dodges: undefined, chains: true, rig: me.rig('wind', 0),   // (up: pressed in a roll over a drop he winds up in the air, and flies from there)
     update(dt) {
       this.t += dt; t += dt; const c = Math.cos(a), s = Math.sin(a);
       if (part === 'wind') {
         STB_still(h); h.inv = Math.max(h.inv, .1); a = this.face = angTo(h, m); this.rig = me.rig('wind', Math.min(1, t / WIND)); if (t < WIND) return true;
-        x1 = STB_short(h, m, Math.hypot(m.x - h.x, m.y - h.y)); T = clamp(x1 / 620, .04, .26); part = 'go'; t = 0; this.z = x1 > 24 ? 2.2 : 0; sfx('skmDash'); h.rig.kick(3); P.dust(h.x, h.y, 0, 8, { speed: 60 }); return true;   // (over a gap as a roll goes)
+        x1 = STB_short(h, m, Math.hypot(m.x - h.x, m.y - h.y)); T = clamp(x1 / 620, .04, .26); part = 'go'; t = 0; this.z = x1 > 24 ? 2.2 : up; sfx('skmDash'); h.rig.kick(3); P.dust(h.x, h.y, 0, 8, { speed: 60 }); return true;   // (over a gap as a roll goes)
       }
       if (part === 'go') {
         const u = Math.min(1, t / T); STB_go(h, c, s, (u - was) * x1, dt); was = u; h.inv = Math.max(h.inv, .1); this.rig = me.rig('go', u); SKM_streak(h.x, h.y, 11, a, 2, STB_BLUE);

@@ -81,6 +81,16 @@ for (const c of HEROES) {
   }
 }
 
+/* ---------- a lunge out of a roll over a drop ---------- */
+{
+  const G = await game({ depth: 3, keep: true }), { X, ED } = G, h = G.h, L = ED.L, M = L.map; ED.foes.length = 0; h.maxHp = h.hp = 1e5; await G.step(10); const pit = (x, y) => M.floorAt(x, y) === 'pit' && !M.solidAt(x, y), ok = (x, y) => X.botWalkable(L, x, y), spots = [];
+  G.find((x, y) => { for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let n = 0; while (n < 5 && pit(x + dx * 16 * (n + 1), y + dy * 16 * (n + 1))) n++; if (ok(x, y) && n >= 2 && n <= 4 && [1, 2, 3].every(k => ok(x + dx * 16 * (n + k), y + dy * 16 * (n + k)))) spots.push([x, y, dx, dy, n]); } return false; });
+  let most = 0, tried = 0, off = 0; for (const [x, y, dx, dy, n] of spots.slice(0, 24)) for (const late of [9, 16, 22]) {   // (a foe a step beyond the drop, close by as he comes over it, and the press at three moments of the roll)
+    ED.foes.length = 0; h.act = null; h.dodgeT = 0; h.slotQ = null; h.combos = undefined; h.dodges = 2; h.cds = {}; G.put(h, x + dx * 5, y + dy * 5, Math.atan2(dy, dx)); const m = G.foe('husk', x + dx * 16 * (n + 2), y + dy * 16 * (n + 2)); await G.step(2); aim(h, m); G.push(h, dx, dy); G.press(h, 'dodge'); await G.step(late); if (!pit(h.x, h.y)) continue; X.step.opens(h, m); G.press(h, 's0'); let last = [h.x, h.y], did = false;
+    await G.step(90, () => { if (h.act && h.act.name === 'STB_lunge') { did = true; const d = Math.hypot(h.x - last[0], h.y - last[1]); most = Math.max(most, d); } last = [h.x, h.y]; }); G.push(h, 0, 0); if (did) { tried++; if (!ok(h.x, h.y)) off++; } }
+  check(tried > 5 && most < 8 && !off, 'pressed in a roll over a drop, a lunge flies on from there: never set back to the brink in a step, long or short', [tried, most, off]);
+}
+
 /* ---------- a dive ---------- */
 for (const [mech, depth, begin] of [['a pad\'s arc', 13, (G, h) => { const p = G.L.MKB_pads.find(q => q.to); G.put(h, p.x, p.y, 0); }], ['a rope', 3, (G, h) => { const R0 = G.L.MOV.ropes[0]; G.put(h, R0.a[0], R0.a[1], 0); G.press(h, 'interact'); }], ['a line', 13, (G, h) => { const C = G.L.MOV.cables[0]; G.put(h, C.a[0], C.a[1], 0); G.press(h, 'interact'); }]]) {
   const G = await game({ depth, keep: true }), { X, ED } = G, h = G.h; ED.foes.length = 0; h.maxHp = h.hp = 1e4; await G.step(10);
