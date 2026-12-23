@@ -103,7 +103,7 @@ function foeActStep(m, dt) {
 }
 BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'level'); }, 'global');
 /** a BUS event about foe m: with where it was, and h, the hero whose doing it is (e.by, or whose e.by is), or null */
-const foeTold = (ev, e) => BUS.emit(ev, Object.assign({ h: heroOf(e.by), x: e.m.x, y: e.m.y }, e));
+const foeTold = (ev, e) => handsEvent(ev, Object.assign({ h: heroOf(e.by), x: e.m.x, y: e.m.y }, e));   // (71-hands.js: held to its table)
 /** may a hero's aim, the autopilot or a power that looks for a foe pick m */
 const aimable = m => m.alive && !m.untargetable && !(m.spawnT > 0) && !(m.act && m.act.noTarget);
 /** how high the top of its head is over the floor (a boss's head is its own size already) */
