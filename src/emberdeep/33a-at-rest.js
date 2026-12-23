@@ -5,7 +5,7 @@
  *
  * 1. WHO AND WHERE (the placer 'rest', the last of its lot)
  *   TUNE.restShare of a depth's packs, by all its packs: foes that stand there already, laid down near where they stood: none more, none fewer, as strong and as full of loot as they were. Depths 1 and 2 have one for sure, a
- *   fire, where the first pack is met (early: along the way, and where the title does not cover it). Never a rare's pack nor a boss, never one a part has given something to do (m.act) or whose kind says noPack, and none that stands by
+ *   fire, where the first pack is met (early: along the way, and where the title does not cover it), on the picture of whoever goes straight through (g.must: where no pack stands so, one from further off). Never a rare's pack nor a boss, never one a part has given something to do (m.act) or whose kind says noPack, and none that stands by
  *   a rune circle: that crowd is there to be led into it. A pack that a cage hangs over (48b-hands-b.js) has its fire right under it: a blow at the ring, off to a side, brings it down on all who sit there. Each has a place of its own, open, beside the way and seen from it (RST_worth), off the landing and the waystone, no watch's light on the landing.
  *   How many: about four in a depth of seventeen packs, or as many as the level's recipe says (rec.rest: a level laid out by hand has one, where its first pack is met, or none). None with the moves off, in a race's round, in versus, a clip or a moment (mayPlace)
  *
@@ -420,18 +420,20 @@ function RST_worth(L0, g, W, x, y, least = 0) {
 function RST_shown(W, x, y) {
   let n = 0, t = 0; for (let i = 0; i < Math.min(32, W.path.length); i++) { const dx = x - W.path[i][0], dy = y - W.path[i][1], d = Math.hypot(dx, dy); if (d < 70 || d > 190) continue; n++; if ((dx + dy > -190 && dx + dy < -32 && Math.abs(dx - dy) < 150) || (dy > -100 && dy < -16 && Math.abs(dx) < 90)) t++; } return n ? 1 - .7 * t / n : 1;
 }
-/** a place for pack g's camp near where it stood, open R0 round: [x, y], or null */
-function RST_spot(L0, R, g, W, R0 = 31, far = 90) {
+/** is (x, y) where he who goes straight to the waystone has it well on his picture: a line to it from a cell of his way within 105 (a desktop's half picture is some 120 wide) */
+const RST_met = (L0, W, x, y) => W.off(x, y) < 11 && W.path.some(([a, b]) => Math.hypot(a - x, b - y) < 105 && L0.map.los(a, b, x, y));
+/** a place for pack g's camp near where it stood, open R0 round: [x, y], or null. g.must: one that is met on the straight way, and it may be so far from where they stood */
+function RST_spot(L0, R, g, W, R0 = 31, far = g.must || 90) {
   const [gx, gy] = RST_mid(g); let best = null, bs = 0;
   for (let k = 0; k < 240; k++) {
     const a = R() * TAU, d = Math.sqrt(R()) * far, x = gx + Math.cos(a) * d, y = gy + Math.sin(a) * d; if (!RST_free(L0, x, y, 9)) continue; let s = RST_worth(L0, g, W, x, y, bs); if (s <= bs) continue; const o = RST_open(L0, x, y, R0); s *= o; if (s <= bs) continue;
-    if (RST_risky(L0, x, y) || TRS_room(L0, x, y, 9) !== true || L0.RST.kegs.some(t => Math.hypot(t.x - x, t.y - y) < 30)) continue; bs = s; best = [x, y];
+    if (RST_risky(L0, x, y) || TRS_room(L0, x, y, 9) !== true || L0.RST.kegs.some(t => Math.hypot(t.x - x, t.y - y) < 30) || (g.must && !RST_met(L0, W, x, y))) continue; bs = s; best = [x, y];
   }
   return best;
 }
 /** right under cage C, for a pack it hangs over: a blow at its ring, off to a side, and it comes down on their fire and on all who sit there. [x, y], or null where there is no room, or another pack has it */
-function RST_under(L0, C) {
-  if (L0.RST.packs.some(P => P.cage === C || Math.hypot(P.x - C.x, P.y - C.y) < 110) || Math.hypot(C.x - L0.start.x, C.y - L0.start.y) < RST.off || !RST_free(L0, C.x, C.y, 9) || !RST_open(L0, C.x, C.y, 27)) return null; L0.RST.risks = L0.RST.risks.filter(t => t !== C); return [C.x, C.y];
+function RST_under(L0, C, must, W) {
+  if ((must && !RST_met(L0, W, C.x, C.y)) || L0.RST.packs.some(P => P.cage === C || Math.hypot(P.x - C.x, P.y - C.y) < 110) || Math.hypot(C.x - L0.start.x, C.y - L0.start.y) < RST.off || !RST_free(L0, C.x, C.y, 9) || !RST_open(L0, C.x, C.y, 27)) return null; L0.RST.risks = L0.RST.risks.filter(t => t !== C); return [C.x, C.y];
 }
 /** how high the wall in cell (x, y) stands whatever the view, 0 where one of them cuts it down for the floor behind it (50-levels-core.js, deepCutaway). By no view in particular: every copy of a shared world lays them the same */
 function RST_stands(m, x, y) { const t = m.types[m.cell(x, y)]; if (!t || !(t.h > 0)) return 0; for (let k = 1; k < 5; k++) if (m.cell(x - k, y) === 0 || m.cell(x, y - k) === 0 || m.cell(x - k, y - k) === 0) return 0; return t.h; }
@@ -482,7 +484,7 @@ const RST_EVENINGS = [['tells', 'hears', 'sleeps', 'plays', 'watch', 'drinks', '
 const RST_as = (m, list) => (m.build !== 'rig' ? 'puddles' : m.kind === 'brute' ? 'gnaws' : list.shift() || 'dozes');
 /** def('camps', id, { share: how often it is dealt, by weight; may(g): is it one for this pack; lay(L0, R, g, W): lays it, true or false; first(P): [who, how] has something to do as they wake }) */
 def('camps', 'fire', { share: 5, may: g => g.filter(m => m.build === 'rig').length > 2, lay(L0, R, g, W) {
-  const at = g.cage ? RST_under(L0, g.cage) : RST_spot(L0, R, g, W); if (!at) return false; const [x, y] = at, P = RST_pack(L0, g, 'fire', x, y, { fire: TRS_putFire(x, y), cage: g.cage || null }), seats = RST_SEATS.slice(), beds = RST_BEDS.slice(), as0 = RST_EVENINGS[(L0.depth || 1) < 3 && L0.RST.packs.length < 2 ? 0 : Math.floor(R() * RST_EVENINGS.length)].slice();
+  const at = g.cage ? RST_under(L0, g.cage, g.must, W) : RST_spot(L0, R, g, W); if (!at) return false; const [x, y] = at, P = RST_pack(L0, g, 'fire', x, y, { fire: TRS_putFire(x, y), cage: g.cage || null }), seats = RST_SEATS.slice(), beds = RST_BEDS.slice(), as0 = RST_EVENINGS[(L0.depth || 1) < 3 && L0.RST.packs.length < 2 ? 0 : Math.floor(R() * RST_EVENINGS.length)].slice();
   { const u = P.fire.use, can = u.can; u.can = (h, q) => !P.all.some(m => m.alive && (RST_still(m) || Math.hypot(m.x - x, m.y - y) < 70)) && can(h, q); }   // (it is theirs, as long as one of them is there)
   for (const m of g.slice().sort((a, b) => (a.build === 'rig' ? 0 : 1) - (b.build === 'rig' ? 0 : 1))) {
     let as = RST_as(m, as0), post = as === 'watch' ? RST_post(L0, W, x, y) : null; if (as === 'watch' && !post) as = as0.shift() || 'dozes'; const S = REG.rests[as];
@@ -528,7 +530,7 @@ function RST_lays(L0, R, g, W, only) { RST_obstacles(L0); if (g.cage) only = 'fi
 def('placers', 'rest', { dressed: true, last: true, place(L0, R) {
   if (!L0.exit || !(TUNE.restShare > 0)) return; const W = TRS_way(L0), all = RST_groups(), depth = L0.depth || 1, told = L0.rec && L0.rec.rest; let n = Math.floor(new Set(ED.foes.map(m => m.pack).filter(Boolean)).size * TUNE.restShare + R()); if (depth < 3) n = Math.max(1, n); if (told !== undefined) n = told;
   const early = g => { const [x, y] = RST_mid(g), o = W.off(x, y); return o < 0 ? 9 : W.along(x, y) + (o > 16 ? 1 : o * .01) + .35 * (1 - RST_shown(W, x, y)); };
-  if (depth < 3 && n > 0) for (const g of all.slice().sort((a, b) => early(a) - early(b))) if (g.length > 3 && RST_lays(L0, R, g, W, 'fire')) { all.splice(all.indexOf(g), 1); n--; break; }   // (the depths that most people see have one where the first pack is met, and that is a fire)
+  if (depth < 3 && n > 0) { const L = all.filter(g => g.length > 3).sort((a, b) => early(a) - early(b)); let first = null; for (const must of [90, 220, 0]) for (const g of L) if (!first) { g.must = must; if (RST_lays(L0, R, g, W, 'fire')) first = g; g.must = 0; } if (first) { all.splice(all.indexOf(first), 1); n--; } }   // (the depths that most people see have one where the first pack is met, a fire, on the picture of whoever goes straight through; a pack further off comes there, if none stands so)
   for (const g of all.map(g => [R() * (g[0].build === 'rig' ? 1 : 1.8), g]).sort((a, b) => a[0] - b[0]).map(q => q[1])) { if (n <= 0) break; if (RST_lays(L0, R, g, W)) n--; }   // (people before beasts: there is more to see in them)
 }, start(L0, back) {   // (he has been home: a depth that is left ends every act of its foes', 30-foe-acts.js. Who slept as he went sleeps as he comes)
   if (back && L0.RST) for (const P of L0.RST.packs) if (P.st < 2) { P.st = P.lvl = 0; P.settled = false; P.sat = 0; for (const m of P.all) if (m.alive && !m.act) { m.ai.aware = false; foeAct(m, { name: 'rests' }); } }
