@@ -24,7 +24,7 @@
 //               chest its opener's; every kind of blow (a swing, a pounce, a charge, a dive, a bite, a burst, a sweep) on each
 //               hero in its reach; whose slow motion slows the world; a fall, the raise and all that breaks it; the wipe; the
 //               waystone, the portal, the doors and the boss's waking for any seat; a guest's use in town; the leash, its
-//               slide and the gathering after a launch pad; where each enter stands the seats
+//               slide, the gathering after a launch pad, and one who hangs by a lip; where each enter stands the seats
 //   5. twins    one character twice: two Wanderers' Blade Dance chains each their own (h.combos), two Codexes' pages,
 //               two Dans' brood, two heroes each seeing their own execution target (h.exeCur), and a power two heroes
 //               wear each his own (Thunderstruck's every fourth hit, Ninepins' bowled foes), and a powder keg each
@@ -472,7 +472,10 @@ async function rules() {
   const R2 = Y.room(), side = X.game.view.toGround(R2[0] / 2 * X.game.zoom / 2.4 - 1, 0); put(A, ox - side[0], oy - side[1]); put(D, ox + side[0], oy + side[1]); await P.step(1); const d1 = X.game.view.p(D.x, D.y, 0), dir = X.game.view.screenDirToGround(1, 1); D.input.worldMove = dir; await P.step(40); const d2 = X.game.view.p(D.x, D.y, 0); D.input.worldMove = [0, 0];
   ok(Y.box()[0] <= R2[0] + .01 && d2[1] - d1[1] > 4 && d2[0] - d1[0] < (d2[1] - d1[1]) / 3, `pressed against the screen's edge he slides along it (${(d2[0] - d1[0]).toFixed(1)} across, ${(d2[1] - d1[1]).toFixed(1)} down)`);
   put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', placed: true, arrives: true, update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
-  ok(still > away - 8 && Math.hypot(D.x - A.x, D.y - A.y) < 60, `one thrown off the screen is gathered to player 1 after a moment (${away.toFixed(0)} away, then ${Math.hypot(D.x - A.x, D.y - A.y).toFixed(0)})`); Y.PTY.zoom[0] = keep;
+  ok(still > away - 8 && Math.hypot(D.x - A.x, D.y - A.y) < 60, `one thrown off the screen is gathered to player 1 after a moment (${away.toFixed(0)} away, then ${Math.hypot(D.x - A.x, D.y - A.y).toFixed(0)})`);
+  calm(); D.act = null; put(A, ox - side[0], oy - side[1]); put(D, ox + side[0], oy + side[1]); await P.step(1); D.act = { name: 'hangs', placed: true, arrives: true, update: () => true }; hands(D); A.bot = { input: Y.makeInput(), manual: true }; let lost = 0; const from = [A.x, A.y], wide = Math.max(Y.box()[0], R2[0]);
+  A.bot.input.worldMove = X.game.view.screenDirToGround(-1, 0); await P.step(120, () => { clear(); if (Y.box()[0] > wide + .01) lost++; }); const out3 = Math.hypot(A.x - from[0], A.y - from[1]); A.bot.input.worldMove = X.game.view.screenDirToGround(1, 0); await P.step(30); const back = Math.hypot(A.x - from[0], A.y - from[1]); A.bot.input.worldMove = [0, 0]; D.act = null; await P.step(2);
+  ok(!lost && back > 5, `one whom an action keeps in his place (he hangs by a lip) holds the others to him: his friend walks no farther off than the screen holds, and back as he likes (${lost} steps out, ${out3.toFixed(1)} away, ${back.toFixed(1)} back)`); Y.PTY.zoom[0] = keep;
   // the title ends the party, player 1's hero stays
   X.game.go('title'); await P.step(120, () => ED.mode === 'title' ? false : undefined); await P.step(5);
   ok(ED.mode === 'title' && ED.heroes.length === 1 && ED.hero === A && Y.PTY.mode === null && Y.PTY.frame.length === 0, 'the title ends the party');
@@ -813,7 +816,8 @@ async function split() {
   ok(Y.split(true) === 0 && !g.viewports.length, 'one hero: a split asked for has no views'); Y.add({ character: 'codex' }); await P.step(360);
   const mid = () => V().every((v, i) => { const h = ED.heroes[v.seat], [x, y] = Y.inView(i, h.x, h.y, 12 + (h.z || 0) * .7); return x > v.w * .2 && x < v.w * .8 && y > v.h * .2 && y < v.h * .8; });
   ok(V().map(v => v.seat).join() === '0,1' && mid() && !Y.PTY.frame.length, 'a seat taken: two views, each on its own hero, no frame');
-  const still = () => { for (const m of ED.foes) m.alive = false; ED.foes.length = 0; for (const h of ED.heroes) { h.bot = null; if (h.act) h.act = null; } }; still(); const B = ED.heroes[1], R = ED.L.rooms[ED.L.rooms.length - 1]; B.x = B.PTY_x = R.cx * 16; B.y = B.PTY_y = R.cy * 16; await P.step(240); ok(mid() && Math.hypot(B.x - R.cx * 16, B.y - R.cy * 16) < 60, 'a hero far from the others stays where he went (no leash), his view with him');
+  const still = () => { for (const m of ED.foes) m.alive = false; ED.foes.length = 0; for (const h of ED.heroes) { h.bot = null; if (h.act && h.act.end) h.act.end(true); h.act = null; } };   // (what a show's autopilot is at has his place: a chain, a cart, an execution)
+  still(); const B = ED.heroes[1], R = ED.L.rooms[ED.L.rooms.length - 1]; B.x = B.PTY_x = R.cx * 16; B.y = B.PTY_y = R.cy * 16; await P.step(240); ok(mid() && Math.hypot(B.x - R.cx * 16, B.y - R.cy * 16) < 60, 'a hero far from the others stays where he went (no leash), his view with him');
   const z = [X.OPT.zoom, g.zoom]; Y.add({ character: 'dan' }); still(); await P.step(4); const z3 = g.zoom; X.OPT.zoom = 2; await P.step(2); const z2 = g.zoom; X.OPT.zoom = 1.25; await P.step(2);
   ok(z[0] === 1.25 && z[1] === 1.25 && z3 === 1 && z2 === 1.5 && V().length === 3 && mid(), `three views stand a step further out than the player's zoom (${z3} at 1.25, ${z2} at 2)`);
   const D = ED.heroes[2]; Y.remove(1); await P.step(2); ok(V().length === 2 && ED.heroes[V()[1].seat] === D && mid() && g.zoom === 1.25, 'P2 gone: two views, P3\'s hero in the second at once');

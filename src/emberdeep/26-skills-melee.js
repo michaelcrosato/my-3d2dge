@@ -432,7 +432,7 @@ def('skills', 'uppercut', {
   cast(h, ctx) {
     const thunder = ctx.rune === 'thunder', el = thunder ? 'storm' : ctx.el, atk = new E.Attack(SKM_RISE), set = new Set(); atk.start(); h.facing = h.aim;
     const wel = thunder ? 'storm' : h.look && h.look.el || 'phys', cols = wel === 'phys' ? SKM_LIGHT : EL(wel).smear;   // a plain blade looses white sword-light
-    const act = SKM_act(h, { name: 'uppercut', moveK: .1, face: h.aim, speed: h.atkMul, rig: { attack: null, expr: 'angry' },
+    const act = SKM_act(h, { name: 'uppercut', moveK: .1, face: h.aim, speed: h.atkMul, rig: { attack: null, expr: 'angry' }, reach: () => [30, .85],
       update(dt) {
         const began = atk.update(dt), st = atk.state; this.rig.attack = st; this.t += dt;
         if (thunder) SKM_smear(h, 'storm');
@@ -495,7 +495,7 @@ function SKM_bowl(h, ctx, m, o) {
   const f = addFx({ kind: 'skmBowl', update(dt) {
     t += dt; const sp = Math.hypot(m.vx || 0, m.vy || 0), fa = Math.atan2(m.vy || 0, m.vx || 0), air = SKM_air(m);
     if (t > 1.3 || (t > .12 && sp < 55 && !air)) { m.skmBowl = null; return false; }
-    if (air) m.facing += dt * 13;   // tumbling
+    if (air) { if (!foeTumbles(m)) m.facing += dt * 13; }   // tumbling (a person's body goes over by itself: 30-foe-falls.js)
     else { const k = Math.exp(-6 * dt); m.vx *= k; m.vy *= k; if (sp > 60 && Math.random() < dt * 40) P.dust(m.x, m.y, 0, 1, { speed: 20 }); }
     if (o.blaze && Math.random() < dt * 30) P.fire(m.x, m.y, (m.z || 0) + 8, 1, { size: 2.6, speed: 10 });
     // a wall in the way (or a thing as high as it flies): the body is slammed against it
@@ -539,7 +539,7 @@ def('skills', 'kick', {
   },
   cast(h, ctx) {
     const blaze = ctx.rune === 'blaze', el = blaze ? 'fire' : ctx.el, atk = new E.Attack(SKM_KICK), set = new Set(); atk.start(); h.facing = h.aim;
-    const act = SKM_act(h, { name: 'kick', moveK: .15, face: h.aim, speed: h.atkMul, rig: { attack: null, facing: h.facing, expr: 'angry' },
+    const act = SKM_act(h, { name: 'kick', moveK: .15, face: h.aim, speed: h.atkMul, rig: { attack: null, facing: h.facing, expr: 'angry' }, reach: () => [26 * ctx.area, 1.25],
       update(dt) {
         const began = atk.update(dt), st = atk.state; this.rig.attack = st; this.t += dt;
         if (blaze) SKM_smear(h, 'fire');
@@ -615,7 +615,7 @@ def('skills', 'flurry', {
     const iron = ctx.rune === 'iron', thunder = ctx.rune === 'thunder', el = thunder ? 'storm' : ctx.el, set = new Set();
     const specs = SKM_FLURRY.slice(); if (iron) specs[3] = SKM_HAYMAKER; if (thunder) specs[3] = SKM_AXE;
     const self = this, combo = comboResume(self, ctx.rune || '', () => new E.Combo(specs, { window: .32 }), h); combo.press(); h.facing = h.aim;   // (moving out of a blow keeps the string: the next press throws the next one)
-    const act = SKM_act(h, { name: 'flurry', moveK: .35, face: h.aim, speed: h.atkMul, combo, rig: { attack: null }, end() { comboLeft(self, h); },
+    const act = SKM_act(h, { name: 'flurry', moveK: .35, face: h.aim, speed: h.atkMul, combo, rig: { attack: null }, end() { comboLeft(self, h); }, reach: () => { const H = SKM_FLURRY_HIT[combo.step] || SKM_FLURRY_HIT[0]; return [H.r, H.half]; },
       update(dt) {
         const began = combo.update(dt), st = combo.state, i = combo.step, fin = i === 3, axe = fin && thunder, H = axe ? SKM_AXE_HIT : SKM_FLURRY_HIT[i] || SKM_FLURRY_HIT[0]; this.rig.attack = st; this.t += dt;
         if (thunder) SKM_smear(h, 'storm');

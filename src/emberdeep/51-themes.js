@@ -439,7 +439,7 @@ function WLD_glowPillars(L0, R, p, o = {}) { WLD_pillars(L0, R, p, (L1, R1, x, y
 function WLD_holes(L0, R, p, rmin = 1.4, rmax = 2.6) {
   const m = L0.map, w = L0.w; let n = 0;
   for (const rm of L0.rooms) {
-    if (rm.w < 8 || rm.h < 8 || !R.chance(p) || rm === L0.rooms[0]) continue;
+    if (rm.w < 8 || rm.h < 8 || rm.whole || !R.chance(p) || rm === L0.rooms[0]) continue;
     const cx = rm.x + rm.w / 2 + R.range(-1, 1), cy = rm.y + rm.h / 2 + R.range(-1, 1), rad = Math.min(R.range(rmin, rmax), rm.w / 2 - 2.5, rm.h / 2 - 2.5), edge = WLD_blob(R, rad);
     if (rad < 1.1 || Math.hypot((cx - L0.start.x / T16), (cy - L0.start.y / T16)) < 5 || Math.hypot((cx - L0.exit.x / T16), (cy - L0.exit.y / T16)) < 5) continue;
     for (let y = Math.floor(cy - rad - 1); y <= cy + rad + 1; y++) for (let x = Math.floor(cx - rad - 1); x <= cx + rad + 1; x++) {
@@ -453,11 +453,11 @@ function WLD_holes(L0, R, p, rmin = 1.4, rmax = 2.6) {
 }
 /** the look every theme shares: the masonry, the backdrop behind the void, the sky */
 function WLD_setup(L0, th) {
-  const m = L0.map; WLD_patterns(m);
+  const m = L0.map; WLD_patterns(m); if (L0.plan) WLD_furnish(L0);   // (what the shape of it brings: 52a-shapes.js)
   // a boss arena gets a great sigil in the middle of the floor
   const ar = L0.rooms[0]; if (ar && ar.kind === 'arena' && !L0._wsig) { L0._wsig = true; L0.runes.push({ x: ar.ix * T16, y: ar.iy * T16, r: 46 }); }
   // open spaces that are not rooms (an arena's antechamber) get their light too: a pair flanking the way on
-  for (const sp of L0.rooms.extra || []) for (const fx of [.2, .8]) { const x = (sp.x + sp.w * fx) * T16, y = (sp.y + 1.2) * T16; if (m.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.torches.push({ x, y, t: Math.random() * 9, kind: th.torch || 'brazier', color: th.light || '#ff9a4a', r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); }
+  for (const sp of L0.rooms.extra || []) for (const [lx, ly] of sp.lit || (sp.kind === 'pocket' ? [.5] : [.2, .8]).map(fx => [sp.x + sp.w * fx, sp.y + 1.2])) { const x = lx * T16, y = ly * T16; if (m.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.torches.push({ x, y, t: Math.random() * 9, kind: th.torch || 'brazier', color: th.light || '#ff9a4a', r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); }
   if (th.sky) L0.sky = th.sky.map(c => WLD_c(L0, c));
   // the backdrop shows through the void: drawn before the floor through the core's L.drawBack hook (the abyss under
   // chasms, 46-mechanics-a.js, wraps drawFloor and so still lands between the two), and only while there is a void
@@ -875,7 +875,7 @@ const WLD_DECO = {
 
 /* ---------- THE FLOORS: crafted patterns (slabs, straps, plates, setts, columns), cheap per pixel ----------
  * A theme's floor(): the standard tags first (DESIGN.md), the rock hanging into the void, then its own pattern. */
-const WLD_floor = fn => (L0, x, y, tag) => { if (!tag) return fn(L0, x, y, tag); const s = standardFloor(L0, x, y, tag, (a, b) => fn(L0, a, b, null)); if (s !== undefined) return s === null ? WLD_cliff(L0, x, y) : s; return fn(L0, x, y, tag); };
+const WLD_floor = fn => (L0, x, y, tag) => { const own = WLD_ownFloor(L0, x, y, tag, fn); if (own !== undefined) return own; if (!tag) return fn(L0, x, y, tag); const s = standardFloor(L0, x, y, tag, (a, b) => fn(L0, a, b, null)); if (s !== undefined) return s === null ? WLD_cliff(L0, x, y) : s; return fn(L0, x, y, tag); };
 /** ruins: flagstones of three widths in staggered rows, bevelled, some cracked or sunk; moss in the joints, lichen,
  *  grass creeping over the rims of the islands */
 function WLD_fRuins(L0, x, y, tag) {
@@ -960,12 +960,19 @@ function WLD_fFungal(L0, x, y, tag) {
   const n = WLD_n(x * .05, y * .05);
   return n < .3 ? C.loam_s : V.id < .4 ? C.loam : V.id < .8 ? C.loam2 : C.loam_s;
 }
+/** where two tracks cross: an iron plate that turns on its middle, both pairs of rails let into it, so a cart leaves it any way there is (48b-hands-b.js, the ore cart) */
+function WLD_turntable(C, x, y) {
+  const lx = Math.abs(((x % 16) + 16) % 16 - 8), ly = Math.abs(((y % 16) + 16) % 16 - 8), d = Math.hypot(lx, ly), rail = Math.abs(lx - 3.5) < .8 || Math.abs(ly - 3.5) < .8;
+  if (d > 8.4) return rail ? C.rail_s : E.hash2(Math.floor(x / 2), Math.floor(y / 2)) < .5 ? C.dirt_s : C.stone_s; if (d > 7.5) return C.sleeper_d;
+  return rail ? (Math.min(lx, ly) < 3 ? C.rail_l : C.rail) : d > 6.7 ? C.rail_s : C.rail_d;
+}
 /** mine: packed earth with flat stones set in it (their shadows on the dirt), stormglass glints; rails where tagged */
 function WLD_fMine(L0, x, y, tag) {
   const C = WLD_P(L0), rn = WLD_rune(L0, x, y, C); if (rn) return rn;
   if (tag === 'bridge') return WLD_bridge(L0, x, y, C, false);
   if (tag === 'rail') {   // sleepers across, two steel rails along, gravel between
-    const along = L0._wrd && L0._wrd[WLD_i(L0, x, y)] === 2, a = along ? y : x, b = along ? x : y, lb = ((b % 16) + 16) % 16, la = ((a % 7) + 7) % 7;
+    const way = L0._wrd ? L0._wrd[WLD_i(L0, x, y)] : 1; if (way === 3) return WLD_turntable(C, x, y);
+    const along = way === 2, a = along ? y : x, b = along ? x : y, lb = ((b % 16) + 16) % 16, la = ((a % 7) + 7) % 7;
     if (Math.abs(lb - 4.5) < .9 || Math.abs(lb - 11.5) < .9) return (lb % 1) < .45 ? C.rail_h : C.rail_s;
     if (la < 2.6 && lb > 1.5 && lb < 14.5) return la < .6 ? C.sleeper_l : la > 2 ? C.sleeper_d : C.sleeper;
     return E.hash2(Math.floor(x / 2), Math.floor(y / 2)) < .5 ? C.dirt_s : C.stone_s;
@@ -1104,6 +1111,7 @@ function WLD_rails(L0, R) {
     }
     if (cells.length > 4 && R.chance(.7)) { const i = cells[R.int(1, cells.length - 2)], x = (i % w + .5) * T16, y = (Math.floor(i / w) + .5) * T16; WLD_deco(L0, 'cart', x, y, { solid: true, alongY }); (L0._wtk || (L0._wtk = [])).push([x, y]); }
   }
+  const at = (i, ax) => m.floorTags[i] === 'rail' && dir[i] === ax, cross = []; for (let i = w; i < dir.length - w; i++) if (dir[i] && (at(i - 1, 1) || at(i + 1, 1)) && (at(i - w, 2) || at(i + w, 2))) cross.push(i); for (const i of cross) dir[i] = 3;   // (1 along x, 2 along y, 3 both: a turntable)
 }
 /** a shallow water channel down the long axis of the bigger rooms (aqueduct), with a curb mask for the floor */
 function WLD_channels(L0, R) {
@@ -1307,7 +1315,7 @@ def('themes', 'mine', { name: TX('theme.mine.name'), nouns: [TX('theme.mine.noun
   back: { sky: ['#050404', '#0e0a08', '#1a1410'], layers: [{ kind: 'stalactites', color: '#140f0c', y: 0, height: .22, parallax: .06 }, { kind: 'fog', color: '#3a4a5a', y: .85, height: .2, parallax: .2, drift: 2 }] },
   floor: WLD_floor(WLD_fMine),
   decorate(L0, R) {
-    WLD_setup(L0, this); WLD_rails(L0, R);
+    WLD_setup(L0, this); if (!L0._wrd) WLD_rails(L0, R);   // (a shape with a track of its own has it laid already)
     WLD_dress(L0, R, [
       { w: 2.5, edge: 1, inset: 3.5, f: WLD_dd('post', { solid: true }) },
       { w: 2, edge: 1, f: WLD_ps('crate', R => ({ color: '#8a6a3a', size: R.range(1, 1.3) })) },
@@ -1451,7 +1459,7 @@ def('themes', 'aqueduct', { name: TX('theme.aqueduct.name'), nouns: [TX('theme.a
   back: { sky: ['#030608', '#081418', '#0e2228'], layers: [{ kind: 'stalactites', color: '#0a1416', y: 0, height: .2, parallax: .06 }, { kind: 'fog', color: '#3a6a7a', y: .82, height: .22, parallax: .18, drift: 3 }] },
   floor: WLD_floor(WLD_fAqua),
   decorate(L0, R) {
-    WLD_setup(L0, this); WLD_channels(L0, R);
+    WLD_setup(L0, this); if (!L0.plan.basins) WLD_channels(L0, R);   // (between canals the floor stays dry)
     WLD_dress(L0, R, [
       { w: 1.6, edge: 1, back: 1, inset: 3, gap: 30, startGap: 64, f: WLD_dd('waterfall') },
       { w: 2, f: WLD_ps('pot', { color: '#8a6a5a' }) }, { w: 2, gap: 8, f: WLD_pp('grass', { color: '#4a8a5a' }) },

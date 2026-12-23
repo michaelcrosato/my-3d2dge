@@ -398,13 +398,13 @@ async function knock() {
     const r = await P.page.evaluate(what => {
       const { ED, DEV } = __ed, h = ED.hero, m = ED.L.map, T = m.T || 16; __step(120); ED.foes.splice(0);
       const tag = (x, y) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) return 'W'; const i = cy * m.w + cx; return m.cells[i] !== 0 ? 'W' : m.blocked[i] ? 'B' : m.floorTags && m.floorTags[i] ? 't' : '.'; };
-      const out = [];
+      const out = [], bank = (x, y) => tag(x, y) === '.' || (what === 'deep' && m.floorAt(x, y) === 'water');   // (the bank of a canal lies in the shallows)
       for (let cy = 2; cy < m.h - 3 && out.length < 3; cy++) for (let cx = 2; cx < m.w - 3 && out.length < 3; cx++) {
-        if (tag((cx + .5) * T, (cy + .5) * T) !== '.') continue;
+        if (!bank((cx + .5) * T, (cy + .5) * T)) continue;
         for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
           if (out.length >= 3) break;
           const i1 = (cy + dy) * m.w + cx + dx;
-          if (![1, 2].every(k => tag((cx + .5 + dx * k) * T, (cy + .5 + dy * k) * T) === 'B') || (m.floorTags[i1] || '') !== what || tag((cx + .5 - dx) * T, (cy + .5 - dy) * T) !== '.') continue;
+          if (![1, 2].every(k => tag((cx + .5 + dx * k) * T, (cy + .5 + dy * k) * T) === 'B') || (m.floorTags[i1] || '') !== what || !bank((cx + .5 - dx) * T, (cy + .5 - dy) * T)) continue;
           const f = Math.atan2(dy, dx), lx = (cx + .5 + dx * .5) * T, ly = (cy + .5 + dy * .5) * T;
           h.x = lx - Math.cos(f) * (h.r + 8); h.y = ly - Math.sin(f) * (h.r + 8); h.vx = h.vy = 0; if (h.act) h.act = null; __step(10);
           DEV.god = false; h.hp = h.maxHp; h.inv = 0; h.facing = f + Math.PI;
@@ -680,7 +680,7 @@ async function swim() {
 async function ledge() {
   console.log('ledge: rolls, thrown knockdowns and a leap over the void');
   for (const c of HEROES) for (const d of [3, 13]) {
-    const P = await open('depth-' + d, { query: '&character=' + c });
+    const P = await open('depth-' + d, { query: '&place=off&character=' + c });   // (the lips as the level has them: no hands come up over them and no bridge falls under him, tools/hands/edge-*.mjs)
     const r = await P.page.evaluate(([d]) => {
       const { ED, MOV, DEV, TUNE, game } = __ed, h = ED.hero, L0 = ED.L, m = L0.map, T = m.T || 16, out = {}; __step(120); ED.foes.splice(0);
       const walk = (x, y) => m.walkable(Math.floor(x / T), Math.floor(y / T)), pit = (x, y) => { const cx = Math.floor(x / T), cy = Math.floor(y / T); return cx >= 0 && cy >= 0 && cx < m.w && cy < m.h && m.cells[cy * m.w + cx] === 0 && m.floorTags[cy * m.w + cx] === 'pit'; };

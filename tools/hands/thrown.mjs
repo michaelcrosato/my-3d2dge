@@ -5,7 +5,7 @@
 // (What stands about, and the numbers of the pads, the ice and the kick: crash.mjs)
 import { game, check, near, done } from './lib.mjs';
 
-const G = await game({ depth: 6 }), { X, ED, h } = G, F = G.page.window.__edFoe, [x, y] = G.open(4), N = F.FOE_FLING; X.TUNE.dmgVariance = 0; h.critChance = 0;
+const G = await game({ depth: 7 }), { X, ED, h } = G, F = G.page.window.__edFoe, [x, y] = G.open(4), N = F.FOE_FLING; X.TUNE.dmgVariance = 0; h.critChance = 0;   // (depth 7: the widest floor of depth 6 is a frozen lake, where whoever is bowled over slides into the next)
 const told = []; for (const ev of ['hurled', 'crashed']) G.hear(ev, e => told.push([ev, e.into || '', e.who, e.by, e]));
 const hits = []; G.hear('hit', e => hits.push([e.tgt, e.dmg, e.src, e.hit])); const mine = k => X.heroHit(h, k, { el: 'phys', tags: ['aoe'] }).amount, stun = k => Math.max(X.REG.statuses.stun.dur, k), clear = () => { G.clear(); told.length = hits.length = 0; h.act = null; G.put(h, x - 60, y, 0); };
 const bare = (m, hp = 1000) => { m.armor = 0; m.res = {}; m.hp = m.maxHp = hp; return m; };
@@ -14,7 +14,7 @@ const bare = (m, hp = 1000) => { m.armor = 0; m.res = {}; m.hp = m.maxHp = hp; r
 clear(); let m = bare(G.foe('husk', x - 40, y)), ends = [], a = F.flingFoe(m, { by: h, to: [x + 20, y], up: 90, end: w => ends.push(w) }); check(a && m.act === a && m.air && told[0][0] === 'hurled', 'it flies', told.map(t => t[0]));
 let top = 0, down = 0; const at = await G.until(() => { top = Math.max(top, m.z); down = Math.max(down, m.act ? F.foeWears(m).down || 0 : 0); return told.some(t => t[1] === 'floor'); }, 300); check(at > 0 && near(m.x, x + 20, 4) && near(m.y, y, 2) && top > 6 && down === 1, 'to where it was thrown, laid flat', [m.x - x, m.y - y, top, down]);
 check(hits.length === 1 && near(hits[0][1], mine(N.floor.own) + 1000 * N.floor.life, .01) && near(m.st.stun.t, stun(N.floor.stun), .02) && hits[0][2] === h, 'the floor: its own numbers, in its thrower\'s name', [hits.map(q => q[1]), mine(N.floor.own) + 1000 * N.floor.life, m.st.stun && m.st.stun.t]);
-await G.step(80); check(ends.join() === 'floor' && !m.act && !m.air && m.z === 0 && told.filter(t => t[1] === 'floor').length === 1 && !m.flungBy, 'at rest it is over: one crash, and nobody\'s any more', [ends, told.length, m.air]);
+await G.step(80); check(ends.join() === 'floor' && m.act && m.act.name === 'floored' && !m.air && m.z === 0 && told.filter(t => t[1] === 'floor').length === 1 && !m.flungBy, 'at rest it is over: one crash, and nobody\'s any more; it lies there (30-foe-falls.js)', [ends, told.length, m.air]);
 
 // a flight of another kind, made of this one with a picture of its own
 clear(); X.REG.foeActs.t_ball = Object.assign({}, X.REG.foeActs.thrown, { id: 't_ball', wear: { rig: () => ({ down: .5 }) } }); m = bare(G.foe('husk', x - 40, y)); ends = []; a = F.flingFoe(m, { by: h, act: 't_ball', ang: 0, speed: 150, end: w => ends.push(w) }); check(a && m.act.name === 't_ball' && F.foeWears(m).down === .5, 'another kind of flight has its own picture', m.act && m.act.name); await G.step(200); check(ends.join() === 'floor' && told.filter(t => t[1] === 'floor').length === 1 && !m.act, 'and goes as this one does', [ends, told.map(t => t[1])]); delete X.REG.foeActs.t_ball;
@@ -30,11 +30,11 @@ G.clear(); ED.boss = null;
 
 // a wall
 clear(); const M = G.L.map, w = G.find((wx, wy) => [0, -16, -32, -48].every(d => X.botWalkable(G.L, wx + d, wy)) && M.heightAt(wx + 16, wy) > 30); m = bare(G.foe('husk', w[0] - 40, w[1])); ends = []; F.flingFoe(m, { by: h, ang: 0, speed: 260, up: 60, end: q => ends.push(q) }); await G.until(() => ends.length, 200);
-check(ends.join() === 'wall' && told.at(-1)[1] === 'wall' && near(hits[0][1], mine(N.wall.own) + 1000 * N.wall.life, .01) && near(m.st.stun.t, stun(N.wall.stun), .02) && m.vx < 0, 'a wall: broken on it, thrown back', [ends, hits.map(q => q[1]), m.vx]); await G.step(120); check(m.alive && m.z === 0 && X.botWalkable(G.L, m.x, m.y) && told.length === 2, 'and it falls at its foot', [m.z, told.length]);
+check(ends.join() === 'wall' && told.at(-1)[1] === 'wall' && near(hits[0][1], mine(N.wall.own) + 1000 * N.wall.life, .01) && near(m.st.stun.t, stun(N.wall.stun), .02) && m.lying === 'seat', 'a wall: broken on it, and down it', [ends, hits.map(q => q[1]), m.vx]); await G.step(120); check(m.alive && m.z === 0 && X.botWalkable(G.L, m.x, m.y) && told.length === 2, 'and it falls at its foot', [m.z, told.length]);
 
 // a flyer, a ball, and one thrown out of his hands
 for (const id of ['bat', 'slime', 'crawler', 'eye']) { clear(); m = bare(G.foe(id, x - 40, y)); F.flingFoe(m, { by: h, ang: 0, speed: 200, up: 80 }); await G.step(150); check(m.alive && !m.act && told.some(t => t[1] === 'floor'), `a ${id} thrown comes down`, [m.act && m.act.name, told.map(t => t[1])]); }
-clear(); G.put(h, x - 40, y, 0); m = bare(G.foe('husk', x - 26, y)); ends = []; h.act = { name: 't_carry', holds: m, t: 0, moveK: 0, update: () => true, rig: { hold: [0, 36, 5, 8] } }; const c = F.holdFoe(m, h, { end: q => ends.push(q) }); c.u = 1; await G.step(20); c.u = 1; const z0 = m.z; F.flingFoe(m, { ang: 0, speed: 200 }); h.act = null; check(ends.join() === 'flung' && m.act.name === 'thrown' && m.z >= z0 - .01 && m.flungBy === h, 'out of his hands it starts where they are, in his name', [ends, m.z, z0]); await G.step(120); check(!m.act && hits.every(q => q[2] === h), 'and all it does is his');
+clear(); G.put(h, x - 40, y, 0); m = bare(G.foe('husk', x - 26, y)); ends = []; h.act = { name: 't_carry', holds: m, t: 0, moveK: 0, update: () => true, rig: { hold: [0, 36, 5, 8] } }; const c = F.holdFoe(m, h, { end: q => ends.push(q) }); c.u = 1; await G.step(20); c.u = 1; const z0 = m.z; F.flingFoe(m, { ang: 0, speed: 200 }); h.act = null; check(ends.join() === 'flung' && m.act.name === 'thrown' && m.z >= z0 - .01 && m.flungBy === h, 'out of his hands it starts where they are, in his name', [ends, m.z, z0]); await G.step(120); check((!m.act || m.act.name === 'floored') && hits.every(q => q[2] === h), 'and all it does is his');
 
 // from over his head, by each hero, at the rock: it ends there however he throws it, and never gets over
 {
@@ -50,8 +50,8 @@ clear(); G.put(h, x - 40, y, 0); m = bare(G.foe('husk', x - 26, y)); ends = []; 
   // anywhere, at any place he may point to
   const cells = []; for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => X1.botWalkable(L, (cx + a) * 16 + 8, (cy + b) * 16 + 8))) cells.push([cx * 16 + 8, cy * 16 + 8]);
   let rs = 5, bad = [], N1 = 0; const R = (a, b) => { rs = (rs * 1103515245 + 12345) >>> 0; return a + (b - a) * rs / 4294967296; };
-  for (let k = 0; k < 90; k++) { const q = D1.hs[k % 3], [cx, cy] = cells[Math.floor(R(0, cells.length))]; away(q); D1.put(q, cx, cy, R(0, 6.28)); const z = D1.foe(k % 5 ? 'husk' : 'crawler', cx + 5, cy); await hold(q, z); const an = R(0, 6.28), d = R(40, 110), r = await fly(z, { to: [q.x + Math.cos(an) * d, q.y + Math.sin(an) * d], up: k % 4 ? undefined : 150 }, 230); N1++; if (r.over || r.most > 6 || !z.alive || !X1.botWalkable(L, z.x, z.y) || z.act || z.z > 0) bad.push([q.character, r.over, +r.most.toFixed(1), z.act && z.act.name, z.z]); }
-  check(!bad.length, `${N1} throws from overhead, anywhere: none over the rock, none in jumps, each on open floor`, bad.slice(0, 4));
+  for (let k = 0; k < 90; k++) { const q = D1.hs[k % 3], [cx, cy] = cells[Math.floor(R(0, cells.length))]; away(q); D1.put(q, cx, cy, R(0, 6.28)); const z = D1.foe(k % 5 ? 'husk' : 'crawler', cx + 5, cy); await hold(q, z); const an = R(0, 6.28), d = R(40, 110), r = await fly(z, { to: [q.x + Math.cos(an) * d, q.y + Math.sin(an) * d], up: k % 4 ? undefined : 150 }, 230); N1++; if (r.over || r.most > 6 || !z.alive || !X1.botWalkable(L, z.x, z.y) || (z.act && !/^(floored|rising)$/.test(z.act.name)) || z.z > 0) bad.push([q.character, r.over, +r.most.toFixed(1), z.act && z.act.name, z.z]); }
+  check(!bad.length, `${N1} throws from overhead, anywhere: none over the rock, none in jumps, each on open floor (lying there yet, or up again)`, bad.slice(0, 4));
 
   // over a keg, onto a keg, onto a low wall
   const [kx, ky] = D1.open(4), tell = []; D1.hear('crashed', e => tell.push([e.into, e.who]));

@@ -36,11 +36,12 @@ function PTY_use(f) {
  *  (where he fell in a pit or deep water: beside whoever raised him) */
 function PTY_raise(f, by) {
   if (!f || !f.dead) return false;
-  const potions = f.potions; reviveHero(f); f.potions = potions; f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
+  const potions = f.potions, lie = !MOV.off && f.lies ? heroLay(f) : undefined; reviveHero(f); f.potions = potions;   // (lie: he gets up from however he lay, 24d-hero-falls.js)
+  f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
   if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
   f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
-  const up = new E.Action('getUp', { body: f, speed: 1.6 });   // (as a knockdown ends: he sits up, comes to a knee and stands)
-  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1 }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  const up = new E.Action('getUp', { body: f, speed: 1.6, lie });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1, lie }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
   P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
   notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
   BUS.emit('heroRaise', { h: f, by }); return true;
@@ -90,19 +91,21 @@ function PTY_lookAt(x, y, z) { if (SPL.on) { game.viewports[SPL_viewOf(ED.heroes
 /** each hero's place before the step moves him (worldStep) */
 function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
 const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
-/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced) */
-const PTY_rides = h => actPlaced(h.act);
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his place (20-hero.js actPlaced), but for one that says it may be held (its leash: a finisher) */
+const PTY_rides = h => actPlaced(h.act) && !h.act.leash;
 /** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
  *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
  *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
  *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
- *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  a pit he fell in, he blinks through a wall) he is let go. One on a way of his own is not held, but while that keeps him in one place (he hangs by a lip, he finishes a foe) the
+ *  others are not let go farther from him either. h.PTY_held: seconds he has been held, running down once he is
  *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
 function PTY_leash(dt) {
   if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
   const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
-  if (S.length > 1) {
-    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+  const stay = standing().filter(h => PTY_rides(h) && Math.hypot(h.x - h.PTY_x, h.y - h.PTY_y) < .5).map(h => [h.x, h.y]);
+  if (S.length + stay.length > 1 && S.length) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at.concat(stay)), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l.concat(stay)); return b[0] <= max[0] && b[1] <= max[1]; };
     if (!fits(to)) {
       const cur = at.slice(), left = new Set(S.keys());
       for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)
@@ -114,7 +117,7 @@ function PTY_leash(dt) {
           if (fits(cur) && (!long || PTY_open(L0, x, y)) && !M.solidAt(x + Math.sign(g[0]) * h.r, y) && !M.solidAt(x, y + Math.sign(g[1]) * h.r) && !MOV_solidAt(L0, x, y, h.r)) { way = [kx, ky]; break; }
           cur[i] = at[i];
         }
-        [h.x, h.y] = cur[i];
+        [h.x, h.y] = cur[i]; if (h.act && h.act.leash) h.act.leash(h.x - to[i][0], h.y - to[i][1]);   // (whom he has hold of comes with him)
         const s = way && way[0] !== way[1] ? v.p(h.vx, h.vy, 0) : null, g = s ? v.toGround(s[0] * way[0], s[1] * way[1]) : [0, 0]; h.vx = g[0]; h.vy = g[1];   // (the speed that pushed outward goes)
       }
     }

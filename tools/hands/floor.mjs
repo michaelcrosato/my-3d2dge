@@ -6,7 +6,7 @@
 // what stands on them with them.
 import { game, check, note, done } from './lib.mjs';
 
-const T = 16, G = await game({ depth: 3, keep: true }), { X, ED, h } = G, H = X.hands, L = G.L, m = L.map, W = m.w, N = W * m.h, view = X.game.view;
+const T = 16, G = await game({ depth: 3, keep: true, search: '?place=off' }), { X, ED, h } = G, H = X.hands, L = G.L, m = L.map, W = m.w, N = W * m.h, view = X.game.view;
 ED.foes.length = 0; await G.step(30);
 const at = p => Math.floor(p.y / T) * W + Math.floor(p.x / T), cell = i => ({ cx: i % W, cy: (i / W) | 0 }), mid = i => [(i % W + .5) * T, (((i / W) | 0) + .5) * T], as = (list, o) => list.map(i => Object.assign(cell(i), o)), pit = list => as(list, { tag: 'pit' });
 const unpainted = () => { m.floors = { [view.id]: { view, chunks: new Map(), x0: 0, y0: 0 } }; }; unpainted();   // (this view's floor, as if painted: which cells are painted again is asked for)

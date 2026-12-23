@@ -265,7 +265,7 @@ function TRS_burst(t, ang, k = 1) {
   TRS_quiet(() => { sfxAt(TRS_SOUND[of], t); if (t.hold === 'coin') sfxAt('hnd_coins', t, { vol: .6 }); shake(.8); }); if (B.more) for (let i = 1; i <= B.more; i++) game.after(.07 * i, () => TRS_quiet(() => sfxAt(TRS_SOUND[of], t, { vol: .7, pitch: 1 + .1 * i })));
 }
 /** is hero h going through what stands in his way: his roll, or an action of his that says it is a dodge (dodges: for so many seconds more) */
-const TRS_through = h => h.dodgeT > 0 || (!!h.act && h.act.dodges > 0);
+const TRS_through = h => heroDodges(h, 0);
 /** whoever goes fast enough bursts what he meets: a hero in his roll, a foe thrown, knocked or charging (one off a pad or out of a hand strikes things by itself: 30-foe-acts.js) */
 const TRS_FAST = 118;
 function TRS_sweep(L0) {
@@ -393,12 +393,13 @@ const TRS_solidAt = (L0, x, y) => !tryFloor(L0, [{ cx: Math.floor(x / T16), cy: 
 function TRS_deal(R, depth, had) { const q = R(); let n = 0; if (!had.length && depth < 3) return 'plain'; for (const id in TRS_KINDS) { const K = TRS_KINDS[id]; if (!K.share || depth < (K.from || 1)) continue; n += K.share(); if (q < n) return had.some(t => t.what === id) ? 'plain' : id; } return 'plain'; }
 def('placers', 'chests', { dressed: true, place(L0, R) {
   if (!L0.exit) return; const S = TRS_of(L0), depth = L0.depth || 1, W = TRS_way(L0), lo = Math.round(Math.min(TUNE.chestLeast, TUNE.chestMost)), n = R.int(lo, Math.round(Math.max(lo, TUNE.chestMost))), put = [], far = (x, y) => put.every(q => Math.hypot(q[0] - x, q[1] - y) > 90);
-  // (a detour of some ten cells out and ten back is what a chest is for, off the way and seen from it; and a depth's are shared out over the thirds of its way, so that there is one more ahead)
-  const part = R.shuffle([0, 1, 2]), third = (x, y) => Math.min(2, Math.floor(W.along(x, y) * 3)), like = (x, y) => { const off = W.off(x, y); return off < 0 ? 0 : (off < 6 ? .15 + off * .03 : off < 40 ? 1 - Math.abs(off - 20) / 60 : .25) * (third(x, y) === part[S.chests.length % 3] ? 1 : .12); };
+  // (a detour of some ten cells out and ten back is what a chest is for, off the way and seen from it; and a depth's are shared out over the thirds of its way, so that there is one more ahead. hid: what somebody hid in a
+  // pocket of the rock, 52-layouts.js, is the next choice after the one that must be seen: a dead end is worth a look)
+  const part = R.shuffle([0, 1, 2]), third = (x, y) => Math.min(2, Math.floor(W.along(x, y) * 3)), hid = (x, y) => (L0.rooms.extra || []).some(r => r.holds === 'hoard' && Math.hypot(x / T16 - r.ix, y / T16 - r.iy) < r.ir + 1), like = (x, y) => { const off = W.off(x, y); return off < 0 ? 0 : hid(x, y) ? 1 : (off < 6 ? .15 + off * .03 : off < 40 ? 1 - Math.abs(off - 20) / 60 : .25) * (third(x, y) === part[S.chests.length % 3] ? 1 : .12); };
   const add = (x, y, f, size, p) => { if (p) p.hidden = true; const t = addThing(L0, TRS_chest(x, y, TRS_deal(R, depth, S.chests), f, size)); S.chests.push(t); put.push([x, y]); addUse(L0, TRS_lidUse(t)); return t; };
   if (depth < 3) part.sort((a, b) => a - b);   // (the two depths that most people see give what they have early)
   if (depth === 1) { const at = TRS_first(L0, R, W); if (at) add(at[0], at[1], at[2], 1); }
-  const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [W.calm(p.x, p.y) * TRS_shows(L0, p.x, p.y, W.seen) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]);
+  const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [(hid(p.x, p.y) ? 3 : W.calm(p.x, p.y) * TRS_shows(L0, p.x, p.y, W.seen)) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]);
   const shown = (x, y) => W.seen(x, y) && !TRS_behind(L0, x, y) && !TRS_titled(L0, x, y), drawn = must => trunks.map(([s, p]) => [s * like(p.x, p.y), p]).sort((a, b) => b[0] - a[0]).some(([s, p]) => {
     if (s <= .3 || p.hidden || !far(p.x, p.y) || (must && !shown(p.x, p.y))) return false; const f = TRS_front(L0, p, true), [x, y] = TRS_clear(L0, p.x, p.y, f);
     return TRS_eye(f) > -.45 && TRS_free(L0, x, y, 6, p) && TRS_solidAt(L0, x, y) && !!add(x, y, f, 1, p);
@@ -499,6 +500,7 @@ def('shows', 'chests', { step(h, I, B, dt) {
 
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({
+  local: { thing: ['lid', 'lidV'] },   // (the lid's swing)
   things: {
     TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, t.st === 2 && t.blown ? 1 : 0], put(t, r) {
       const h = ED.heroes.find(q => TRS_who(q) === r[2]) || (PTY.all || []).find(q => TRS_who(q) === r[2]) || null; if (r[1] < t.bars && !t.st && !r[0]) { t.bars = r[1]; TRS_ironed(t, r[3] || 0); }

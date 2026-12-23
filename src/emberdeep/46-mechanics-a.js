@@ -12,6 +12,8 @@
  * false turns the abyss off by hand. Falling itself is the chasm mechanic's (the core fades fallers out elsewhere).
  * Test mixes: ?mechs=chasm,gale in the URL, or eval window.__mkaMechs = 'ice,pylons' and then __ed.descend(4).
  * ============================================================================= */
+/** a frozen foe flies apart, on any depth: shatterFoe(L, m) (MKA_shatter, below; a finisher's too: 23a-finishers.js) */
+let shatterFoe = null;
 {
 const MKA = { falls: [], motes: [], chips: [] };   // falling monsters, motes in the dark, pebbles tumbling after a fall
 const MKA_D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -26,10 +28,10 @@ const MKA_cc = c => (c + .5) * 16;   // a cell's world center
 const MKA_mass = u => Math.pow(Math.max(1, u.mass || 1), .8);
 /** a hit from the hero's side: mechanics credit him with what they kill */
 const MKA_hit = (amount, el, o) => Object.assign({ src: ED.hero, amount, el, kb: 0, tags: ['mechanic'] }, o || {});
-/** can a mechanic take this cell: open floor (untagged unless tagOk; never a rail, a bridge or lava), clear of the start, exit, torches, props, things, runes */
+/** can a mechanic take this cell: open floor (untagged unless tagOk; never a rail, a bridge, a turning floor or lava), clear of the start, exit, torches, props, things, runes */
 function MKA_free(L0, cx, cy, o = {}) {
   const tg = MKA_tag(L0, cx, cy);
-  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'span' || tg === 'lava'))) return false;
+  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'span' || tg === 'lava' || tg === 'gear'))) return false;
   const x = MKA_cc(cx), y = MKA_cc(cy), near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
   if (Math.hypot(x - L0.start.x, y - L0.start.y) < (o.start === undefined ? 64 : o.start)) return false;
   if (Math.hypot(x - L0.exit.x, y - L0.exit.y) < (o.exit === undefined ? 48 : o.exit)) return false;
@@ -175,12 +177,12 @@ function MKA_fallCheck(L0) {
     if (m.air || m.z > 2) { m.kbT = Math.max(m.kbT || 0, .03); continue; }   // over the void in the air: let it come down IN it (the core would set it back on the edge)
     (out || (out = [])).push(m);
   }
-  if (out) for (const m of out) MKA_fall(L0, m);
+  if (out) for (const m of out) if (!HNB_catches(L0, m)) MKA_fall(L0, m);   // (one with hands may catch the lip: 48b-hands-b.js)
 }
 function MKA_fall(L0, m) {
   if (m.act) endFoeAct(m, 'fell'); const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1);
-  m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
-  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9;
+  m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, z0: Math.min(0, m.HNB_dark || 0), size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
+  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9; if (m.arch.draw && m.rig) HNB_sinks(m);   // (one who paints himself falls in the normal pass, below: gone behind what lies before him too, 48b-hands-b.js)
   MKA.falls.push(m);
   const rock = E.tones((L0.map.types[1] && L0.map.types[1].side) || '#3d3750'), f = m.falling;
   P.dust(f.ex, f.ey, 0, 4, { speed: 26, size: .9 });
@@ -194,7 +196,7 @@ function MKA_fallStep(L0, dt) {
   for (let i = MKA.falls.length - 1; i >= 0; i--) {
     const m = MKA.falls[i], f = m.falling; f.t += dt;
     const k = Math.exp(-1.6 * dt); f.vx *= k; f.vy *= k; m.x += f.vx * dt; m.y += f.vy * dt;   // the blow carries it out over the dark
-    m.z = -(f.t * f.t) * 90 - f.t * 6; m.facing += f.spin * dt * Math.min(1, f.t * 3);
+    m.z = f.z0 - (f.t * f.t) * 90 - f.t * 6; m.facing += f.spin * dt * Math.min(1, f.t * 3);
     if (m.rig) m.rig.update(dt, { x: m.x, y: m.y, z: m.z, vx: 0, vy: 0, facing: m.facing, air: true, hurt: true, pose: Math.floor(f.t * 7) % 2 ? 'cheer' : 'wave', expr: 'shout' });   // arms flail between two poses
     else if (m.blob) m.blob.update(dt, { squash: Math.sin(f.t * 34) * .3, squint: true, flap: 1, look: [Math.cos(m.facing), Math.sin(m.facing)] });
     else if (m.body && m.body.update) m.body.update(dt, m);
@@ -220,8 +222,8 @@ function MKA_drawFall(r, m, queued) {
   else if (m.blob) fn = (g, ox, oy) => { const s0 = m.blob.scale; m.blob.scale = f.bs * k; try { m.blob.draw(g, ox, oy, r.view); } finally { m.blob.scale = s0; } };
   else if (m.body && m.body.draw) fn = (g, ox, oy) => m.body.draw(g, ox, oy, r.view, m);
   if (!fn || o.alpha <= 0) return;
-  const z = (queued ? m.z * .3 : m.z) + f.hh * (1 - k) * .5;   // it shrinks about its middle, not its feet (and sinks less where nothing hides it)
-  if (queued) r.actor(m.x, m.y, z, fn, o);   // over a theme's own painted void: in the normal pass, shrinking and fading
+  const z = (queued ? (f.z0 - f.t * f.t * 240 - f.t * 10) * MOV_tall(r.view) : m.z) + f.hh * (1 - k) * .5;   // it shrinks about its middle, not its feet
+  if (queued) r.actor(m.x, m.y, z, (g, ox, oy) => { fn(g, ox, oy); HNB_clip(g, ox, oy, r.view, m.x, m.y, z); }, o);   // over a theme's own painted void: in the normal pass, as fast as a body falls, gone behind the rock in front of it (48b-hands-b.js)
   else if (r.actorNow) r.actorNow(m.x, m.y, z, fn, o);
   else { const [ox, oy] = r.w(m.x, m.y, z); fn(r.ctx, Math.round(ox), Math.round(oy)); }
 }
@@ -234,7 +236,7 @@ BUS.on('draw', e => {
   for (const h of viewHeroes(r)) { let n = 0;   // embers far below: a faint warm glow in the widest dark (round each hero the view shows)
   if (h && L0.mkaGlows && MKA_under(L0)) for (const q of L0.mkaGlows) { if (n > 4 || Math.abs(q.x - h.x) > 220 || Math.abs(q.y - h.y) > 180) continue; n++; L.add(q.x, q.y, 0, 44, .22 + .08 * Math.sin(game.time * 1.7 + q.ph), { color: '#ff6a2a' }); } }
   for (const m of MKA.falls) {   // custom-drawn bodies, and every faller over a painted void, fall in the normal pass
-    if (m.arch.draw && m.falling) m.arch.draw(m, r, clamp((1 - m.falling.t / m.falling.dur) * 3, 0, 1));
+    if (m.arch.draw && m.falling) { const f = m.falling, z = m.z; if (m.rig) m.z = f.z0 - f.t * f.t * 240 - f.t * 10; m.arch.draw(m, r, clamp((1 - f.t / f.dur) * 3, 0, 1)); m.z = z; }   // (a person who paints himself falls as fast as the others: MKA_drawFall)
     else if (!MKA_under(L0)) MKA_drawFall(r, m, true);
   }
 }, 'global');
@@ -292,17 +294,20 @@ def('mechanics', 'wards', { name: TX('mech.wards.name'), title: TX('mech.wards.t
     // a foe that dies in a lit circle gives up its spark: it flies to the hero as ember
     BUS.on('kill', e => {
       const m = e.tgt, h = nearestHero(m.x, m.y); if (m.team !== 'foe' || !h || !h.alive) return;
-      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3); if (w) MKA_soul(m.x, m.y, (m.head || 20) * .5 * (m.scale || 1), h);
+      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3), soul = () => MKA_soul(m.x, m.y, (m.z || 0) + (m.head || 20) * .5 * (m.scale || 1), h); if (!w) return;
+      if (e.hit && e.hit.tags && e.hit.tags.includes('rune')) game.after(.25 + .4 * Math.random(), () => { if (ED.L === L0) soul(); }); else soul();   // (a whole crowd slain by the blade in the circle, 48a-hands-a.js: they come to him one after another, once it is seen what he did)
     }, 'level');
   },
   update(L0, dt) {
     const W0 = L0.mkaWards; if (!ED.heroes.length || !W0) return;
-    const inW = (h, w) => h.alive && !h.dead && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
-    for (const w of W0) {
+    const inW = (h, w) => h.alive && !h.dead && !(w.spent > 0) && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
+    for (const w of W0) {   // (spent: a blade was driven into it, and it gives nobody anything for so many seconds: 48a-hands-a.js)
+      if (w.spent > 0 && (w.spent -= dt) <= 0) { w.spent = 0; HNA_runeBack(w); }
       const inside = ED.heroes.some(h => inW(h, w));   // (any hero in it lights it)
-      w.on = approach(w.on, inside ? 1 : 0, dt * (inside ? 5 : 2)); w.rot += dt * (.25 + 1.4 * w.on);
+      w.on = approach(w.on, inside ? 1 : 0, dt * (inside ? 5 : 2)); if (!(w.spent > 0)) w.rot += dt * (.25 + 1.4 * w.on);
       w.n = 0;
       eachEnemy('hero', w.x, w.y, w.r - 3, m => {   // foes in the circle: bound (slowed) and exposed
+        if (w.spent > 0) { w.n++; return; }
         if (!m.st.vuln || m.st.vuln.t < .3) m.st.vuln = { t: .3 };
         m.speedK = (m.speedK === undefined ? 1 : m.speedK) * .75; m._mkaW = game.time; w.n++;
       });
@@ -343,7 +348,7 @@ function MKA_wardLook(h, on) {
   h.smear = h.look ? EL(h.look.el).smear : h.smear;
 }
 function MKA_wardDraw(w, r) {
-  if (!r.visible(w.x, w.y, 0, 90, 150, 70)) return;
+  if (!r.visible(w.x, w.y, 0, 90, 150, 70)) return; if (w.spent > 0) { HNA_spentDraw(w, r); return; } if (w.use) HNA_slotDraw(w, r);   // (its slot, and the blade that wants to go into it: 48a-hands-a.js)
   const t = game.time, on = w.on, C = MKA_WC, pul = .5 + .5 * Math.sin(t * 2.2 + w.ph), R0 = w.r;
   r.decal(g => {
     r.groundDisc(w.x, w.y, R0, C.sh, .08 + .14 * on);
@@ -366,7 +371,7 @@ function MKA_wardDraw(w, r) {
   // circle waits, it thins to a veil while the hero fights in it (the power is in him now, and the foes inside must
   // read). Only the part above head height glows through the dark (emissive items are drawn again after lighting,
   // over whatever stood in front of them: a glowing trunk would bleach every body in the circle)
-  const view = r.view, fa0 = Math.atan2(view.fy, view.fx), top = 60 + 30 * on, st = 9, flow = (t * (.35 + .5 * on) + w.ph) % 1, veil = 1 - .55 * on, HEAD = 4;   // bands below HEAD are the trunk
+  const view = r.view, fa0 = Math.atan2(view.fy, view.fx), top = 60 + 30 * on, st = 9, flow = (t * (.35 + .5 * on) + w.ph) % 1, veil = (1 - .55 * on) * (1 - .8 * Math.min(1, w.wind || 0)) * (1 - .85 * (w.sign || 0)), HEAD = 4;   // bands below HEAD are the trunk
   const arc = (rad, z) => { const pts = []; for (let i = 0; i <= 10; i++) { const a = fa0 - Math.PI / 2 + i / 10 * Math.PI; pts.push(r.w(w.x + Math.cos(a) * rad, w.y + Math.sin(a) * rad, z)); } return pts; };
   const shells = [[.46, .06 * on, C.sh], [.34, (.1 + .04 * pul) * veil, C.base], [.21, .13 * veil, C.lt], [.07, .15 * veil, C.hi]];   // (alpha steps are eighths)
   const pillar = (k0, k1) => g => {
@@ -526,33 +531,75 @@ def('mechanics', 'chasm', { name: TX('mech.chasm.name'), title: TX('mech.chasm.t
  * smoke and embers bend. Ride a lane to cross a room in a blink; knock packs down one into a wall or a chasm.
  * ============================================================================= */
 const MKA_gust = (t, ph) => { const c = ((t / 4.6 + ph) % 1 + 1) % 1; return c < .68 ? .28 + .72 * Math.pow(Math.sin(c / .68 * Math.PI), .6) : .28; };
-const MKA_LEAF = ['#c89a4a', '#a8743a', '#8a9a4a', '#d8b060', '#9a5a2a'];
+const MKA_LEAF = ['#c89a4a', '#a8743a', '#8a9a4a', '#d8b060', '#9a5a2a'], MKA_WHIRL = ['#f0c050', '#e08a3a', '#c8d060', '#f4dc90', '#d0602a', '#e8a840'];
 /** the wind at a point: [wx, wy] (full gust = length 1) or null */
 function MKA_wind(L0, x, y) {
   const G = L0.mkaWind; if (!G) return null;
   const cx = Math.floor(x / 16), cy = Math.floor(y / 16); if (!MKA_in(L0, cx, cy)) return null;
-  const i = cy * L0.w + cx, l = G.lane[i]; if (!l) return null;
+  const i = cy * L0.w + cx, l = G.lane[i]; if (!l) return L0.mkaEddy ? MKA_round(L0.mkaEddy, x, y) : null;
   const k = L0.mkaLanes[l - 1].gust; return [G.x[i] * k, G.y[i] * k];
 }
+/** the eddy where a shape's halls meet (L.plan.eddy: { at, r: of the well it goes round, turn }): between the lanes the winds go round it, as water goes round a drain, and what is light goes up in it, a column of leaves over the well seen from every hall.
+ *  Its strength is the strongest of the gusts that blow in. The wind at a point of it, as MKA_wind's: along the round, none at its rim */
+function MKA_round(q, x, y) { const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy); if (d > q.r1 || d < 1) return null; const k = q.gust * .6 * Math.min(1, (q.r1 - d) / 24) * q.turn / d; return [-dy * k, dx * k]; }
+function MKA_eddy(L0, R) {
+  const q = L0.plan.eddy, r0 = q.r * T16, e = L0.mkaEddy = { x: q.at[0] * T16, y: q.at[1] * T16, r0, r1: r0 + 58, turn: q.turn, gust: 0, leaves: [], arcs: [] };
+  for (let i = 0; i < 54; i++) e.leaves.push({ a: R() * TAU, u: R(), k: R.range(.75, 1.3), w: R.range(.5, 1), ph: R() * 9, c: MKA_WHIRL[R.int(0, MKA_WHIRL.length - 1)] }); for (let i = 0; i < 18; i++) e.arcs.push({ a: R() * TAU, u: R(), l: R.range(.7, 1.5), k: R.range(.8, 1.25) });
+}
+/** its step: the leaves climb as they go round, wider the higher, and begin again in the well */
+function MKA_eddyStep(L0, e, dt) {
+  let g = 0; for (const ln of L0.mkaLanes) g = Math.max(g, ln.gust); e.gust = approach(e.gust, g, dt * 1.6); const sp = (1.1 + 2.5 * e.gust) * e.turn;
+  for (const f of e.leaves) { f.a += sp * f.k * dt; f.u += dt * (.1 + .24 * e.gust) * f.k; if (f.u > 1) f.u -= 1; } for (const s of e.arcs) s.a += sp * 1.25 * s.k * dt;
+}
+function MKA_eddyDraw(e, r) {
+  if (!r.visible(e.x, e.y, 0, e.r1 + 20, 110, e.r1)) return; const zm = Math.max(1, Math.round(r.view.zoom || 1)), G = e.gust;
+  for (const s of e.arcs) {
+    const z = 4 + s.u * 70, d = MKA_funnel(e, s.u), a = (.16 + .6 * G) * (1 - s.u * .6), n = 7, p = []; for (let i = 0; i <= n; i++) { const b = s.a - e.turn * s.l * i / n; p.push([e.x + Math.cos(b) * d, e.y + Math.sin(b) * d]); }
+    r.queue(p[1][0], p[1][1], z, g => { const q = p.map(([x, y], i) => r.w(x, y, z - i * 1.2)); px.blend(g, a, 'normal', () => { for (let i = 0; i < n; i++) px.line(g, q[i][0], q[i][1], q[i + 1][0], q[i + 1][1], i < 2 ? '#f0f8ff' : '#bcd4e8'); }); px.blend(g, a, 'add', () => px.line(g, q[0][0], q[0][1], q[1][0], q[1][1], '#ffffff', 2)); }, { emissive: true, bias: .2 });
+  }
+  for (const f of e.leaves) {
+    const d = MKA_funnel(e, f.u) * f.w, x = e.x + Math.cos(f.a) * d, y = e.y + Math.sin(f.a) * d, z = f.u * 84 + Math.sin(f.ph + f.a * 3) * 3, a = Math.min(1, f.u * 6, (1 - f.u) * 5);
+    r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z), fl = Math.sin(f.ph + f.a * 5), sw = (1.4 + 2.2 * Math.abs(fl)) * zm, sh = (2.6 - 1.7 * Math.abs(fl)) * zm, c = E.shade(f.c, fl * .22), tl = Math.cos(f.ph + f.a * 3) * 1.4 * zm; px.blend(g, a, 'normal', () => { px.poly(g, [[X - sw, Y + tl], [X, Y - sh], [X + sw, Y - tl], [X, Y + sh]], c); px.line(g, X - sw, Y + tl, X + sw, Y - tl, E.shade(f.c, -.35)); }); }, { emissive: .3 });
+  }
+}
+/** how wide the whirl is at u of its height: a narrow waist over the well's mouth, open above */
+const MKA_funnel = (e, u) => e.r0 * (.62 + .75 * u * u) + 6 * Math.sin(u * 9);
 /** a vent against the wall at (cx, cy) blowing along (dx, dy): its lane runs two cells wide until a wall stops it */
 function MKA_lane(L0, c, R) {
   const { cx, cy, dx, dy } = c, ox = dy ? 1 : 0, oy = dx ? 1 : 0, W = L0.w, G = L0.mkaWind, m = L0.map;
   const lane2 = k => [[cx + dx * k, cy + dy * k], [cx + ox + dx * k, cy + oy + dy * k]];
-  for (const [x, y] of lane2(0)) if (!MKA_free(L0, x, y, { tagOk: true, start: 70, exit: 40, thing: 10 }) || m.cell(x - dx, y - dy) === 0) return false;
+  for (const [x, y] of lane2(0)) if (!MKA_free(L0, x, y, { tagOk: true, start: 70, exit: 40, thing: 10 }) || (m.cell(x - dx, y - dy) === 0 && !((L0.plan || {}).isles && HND_void(MKA_tag(L0, x - dx, y - dy))))) return false;   // (on islands, where there is no wall, its back to the void)
   let len = 0; while (len < 14 && lane2(len).every(([x, y]) => MKA_in(L0, x, y) && m.cell(x, y) === 0)) len++;
   if (len < 5) return false;
   for (let k = 0; k < len; k++) for (const [x, y] of lane2(k)) if (G.lane[y * W + x] || Math.hypot(MKA_cc(x) - L0.start.x, MKA_cc(y) - L0.start.y) < 36) return false;
   const id = L0.mkaLanes.length + 1;
   for (let k = 0; k < len; k++) { const f = 1 - .45 * k / len; for (const [x, y] of lane2(k)) { const i = y * W + x; G.lane[i] = id; G.x[i] = dx * f; G.y[i] = dy * f; } }
-  // the vent sits against the wall between the two lane cells; the lane starts at its mouth
-  const midX = MKA_cc(cx) + ox * 8, midY = MKA_cc(cy) + oy * 8, wx = dx ? cx * 16 + (dx > 0 ? 0 : 16) : midX, wy = dy ? cy * 16 + (dy > 0 ? 0 : 16) : midY;
+  MKA_vent(L0, { cx, cy, dx, dy, len }, R); return true;
+}
+/** a lane's vent, against the wall between the two cells its lane begins in, the wind it makes and its marks on the minimap */
+function MKA_vent(L0, { cx, cy, dx, dy, len }, R) {
+  const ox = dy ? 1 : 0, oy = dx ? 1 : 0, midX = MKA_cc(cx) + ox * 8, midY = MKA_cc(cy) + oy * 8, wx = dx ? cx * 16 + (dx > 0 ? 0 : 16) : midX, wy = dy ? cy * 16 + (dy > 0 ? 0 : 16) : midY;
   const ln = { dir: [dx, dy], ax: -dy, ay: dx, x: wx + dx * 13, y: wy + dy * 13, len: len * 16 - 13, gust: 0, ph: R(), spin: R() * TAU, howl: false, streaks: [] };
-  for (let i = 0; i < 12; i++) ln.streaks.push({ u: R() * ln.len, o: R.range(-1, 1), z: R.range(3, 24), l: R.range(8, 20), k: R.range(.8, 1.3), ph: R() * 9 });
+  for (let i = 0; i < Math.max(12, len - 2); i++) ln.streaks.push({ u: R() * ln.len, o: R.range(-1, 1), z: R.range(3, 24), l: R.range(8, 20), k: R.range(.8, 1.3), ph: R() * 9 });
   L0.mkaLanes.push(ln);
   // (kind 'galevent', never 'vent': the Cinder King wakes every 'vent' thing, meaning the magma vents)
-  addThing(L0, { kind: 'galevent', x: wx + dx * 7, y: wy + dy * 7, r: 6, solid: true, lane: ln, mapColor: '#dff0ff', draw(r) { MKA_ventDraw(this, r); } });
+  const V = addThing(L0, { kind: 'galevent', x: wx + dx * 7, y: wy + dy * 7, r: 6, solid: true, lane: ln, mapColor: '#dff0ff', draw(r) { MKA_ventDraw(this, r); } });
   for (let k = 2; k < len; k += 2) addThing(L0, { kind: 'windmark', mark: true, hidden: true, x: midX + dx * k * 16, y: midY + dy * k * 16, mapColor: '#3a5a6a' });   // the lane on the minimap
-  return true;
+  return V;
+}
+/** the winds of a shape that has its own (L.plan.lanes: { at: the middle of the wall it comes out of, or a point before it; dir; len, cells }): its vent wherever that wall is, and on to the next wall, over a well, and past where another has the
+ *  floor already: there the other one blows. What stood in the way of the vent goes */
+function MKA_ownLanes(L0, R) {
+  const L1 = (L0.plan || {}).lanes; if (!L1) return false; const m = L0.map, W = L0.w, G = L0.mkaWind, ph = 1 - 1.9 / 4.6; if (L0.plan.eddy) MKA_eddy(L0, R);   // (ph: the first gust rises as he who has just landed gets to its lane)
+  for (const q of L1) {
+    const [dx, dy] = q.dir, two = (x, y) => [[x, y], [x + (dy ? 1 : 0), y + (dx ? 1 : 0)]], open = (x, y) => two(x, y).every(([a, b]) => MKA_in(L0, a, b) && m.cell(a, b) === 0); let cx = dx ? Math.floor(q.at[0] - (dx < 0 ? 1 : 0)) : Math.round(q.at[0]) - 1, cy = dy ? Math.floor(q.at[1] - (dy < 0 ? 1 : 0)) : Math.round(q.at[1]) - 1;
+    for (let k = 0; k < 6 && !open(cx, cy); k++) { cx += dx; cy += dy; } for (let k = 0; k < 9 && open(cx - dx, cy - dy); k++) { cx -= dx; cy -= dy; } if (!open(cx, cy)) continue;
+    let len = 0; while (len < q.len && open(cx + dx * len, cy + dy * len)) len++; if (len < 5) continue; const id = L0.mkaLanes.length + 1;
+    for (let k = 0; k < len; k++) { const f = 1 - .45 * k / len; for (const [x, y] of two(cx + dx * k, cy + dy * k)) { const i = y * W + x; if (G.lane[i]) continue; G.lane[i] = id; G.x[i] = dx * f; G.y[i] = dy * f; } }
+    for (const [x, y] of two(cx, cy)) if (L0._wrd && m.floorTags[y * W + x] === 'rail') { m.floorTags[y * W + x] = null; L0._wrd[y * W + x] = 0; }   // (a mine's rails end before it)
+    const V = MKA_vent(L0, { cx, cy, dx, dy, len }, R); V.lane.ph = ph - (q.late || 0); const off = o => Math.hypot(o.x - V.x, o.y - V.y) > 22; L0.torches = L0.torches.filter(off); L0.props = L0.props.filter(off); for (const t of L0.things) if (t.kind === 'deco' && t !== V && !off(t)) t.dead = true;
+  }
+  L0.things = L0.things.filter(t => !t.dead); return true;
 }
 def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.title'), adj: TX('mech.gale.adj'), noun: TX('mech.gale.noun'), color: '#cfe8b0', depth: 4, weight: 10,
   tip: TX('mech.gale.tip'),
@@ -566,8 +613,8 @@ def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.titl
   place(L0, R) {
     L0.mkaLanes = L0.mkaLanes || []; const n = L0.w * L0.h;
     L0.mkaWind = L0.mkaWind || { x: new Float32Array(n), y: new Float32Array(n), lane: new Uint8Array(n) };
-    const want = L0.mkaLanes.length + Math.max(3, Math.round(L0.rooms.length * .8)), cands = [];
-    for (const r0 of L0.rooms) for (let k = 0; k < 16; k++) {
+    const own = MKA_ownLanes(L0, R), want = L0.mkaLanes.length + (own ? 3 : Math.max(3, Math.round(L0.rooms.length * .8))), cands = [];
+    for (const r0 of own ? L0.rooms.filter(q => !q.whole && q !== L0.rooms[0]) : L0.rooms) for (let k = 0; k < 16; k++) {
       const [dx, dy] = R.pick(MKA_D4); let cx, cy;
       if (dx) { cx = dx > 0 ? r0.x : r0.x + r0.w - 1; cy = r0.y + R.int(1, Math.max(1, r0.h - 3)); } else { cy = dy > 0 ? r0.y : r0.y + r0.h - 1; cx = r0.x + R.int(1, Math.max(1, r0.w - 3)); }
       cands.push({ cx, cy, dx, dy });
@@ -589,6 +636,7 @@ def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.titl
   update(L0, dt) {
     const lanes = L0.mkaLanes; if (!lanes || !lanes.length) return;
     const t = L0.t || 0, S = 58;   // full-gust drift in world units per second for a body of mass 1
+    if (L0.mkaEddy) MKA_eddyStep(L0, L0.mkaEddy, dt);
     for (const ln of lanes) {
       const was = ln.gust; ln.gust = MKA_gust(t, ln.ph); ln.spin += dt * (3 + 24 * ln.gust);
       for (const s of ln.streaks) { s.u += (40 + 160 * ln.gust) * s.k * dt; if (s.u - s.l > ln.len) { s.u = -Math.random() * 30; s.o = Math.random() * 2 - 1; s.z = 3 + Math.random() * 21; } }
@@ -620,7 +668,7 @@ def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.titl
     }
   },
   draw(L0, r) {
-    const lanes = L0.mkaLanes; if (!lanes) return;
+    const lanes = L0.mkaLanes; if (!lanes) return; if (L0.mkaEddy) MKA_eddyDraw(L0.mkaEddy, r);
     const t = game.time;
     for (const ln of lanes) {
       const ex = ln.x + ln.dir[0] * ln.len, ey = ln.y + ln.dir[1] * ln.len;
@@ -710,7 +758,8 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
   place(L0, R) {
     const m = L0.map, W = L0.w, seeds = [], n = Math.max(3, Math.round(L0.rooms.length * .9));
     for (let k = 0; k < n * 4 && seeds.length < n; k++) { const [x, y] = L0.randomFloor(R, { minStart: 64 }); if (!seeds.some(s => Math.hypot(s.x - x, s.y - y) < 80)) seeds.push({ x, y, r: R.range(3.2, 5.8) * 16, s: R() * 99 }); }
-    let ice = 0;
+    let ice = 0; const lake = (L0.plan || {}).heart;   // (a cave's great cavern: a lake, frozen from shore to shore)
+    if (lake) for (let y = 1; y < L0.h - 1; y++) for (let x = 1; x < W - 1; x++) if (Math.hypot(x + .5 - lake.at[0], y + .5 - lake.at[1]) < lake.r * 1.12 && MKA_open(L0, x, y) && !MKA_tag(L0, x, y) && !MKA_D4.some(([dx, dy]) => m.cell(x + dx, y + dy) === 1)) { m.floorTags[y * W + x] = 'ice'; ice++; }
     for (const s of seeds) {
       const c0x = Math.floor(s.x / 16), c0y = Math.floor(s.y / 16), k = Math.ceil(s.r / 16) + 1;
       for (let y = c0y - k; y <= c0y + k; y++) for (let x = c0x - k; x <= c0x + k; x++) {
@@ -881,6 +930,7 @@ function MKA_shatter(L0, m) {
     if (brittle && n < 40) game.after(.05 + d / 400, hit); else hit();
   });
 }
+shatterFoe = MKA_shatter;
 
 /* =============================================================================
  * BROOD (depth 7): pulsing flesh nests, veined to each other across the floor. While the hero is near, each births a
@@ -904,7 +954,10 @@ def('mechanics', 'brood', { name: TX('mech.brood.name'), title: TX('mech.brood.t
   place(L0, R) {
     const nests = L0.mkaNests || (L0.mkaNests = []), want = nests.length + Math.max(3, Math.round(L0.rooms.length * .8)), m = L0.map;
     const rooms = R.shuffle(L0.rooms.filter(r0 => !(L0.start.x >= r0.x * 16 && L0.start.x < (r0.x + r0.w) * 16 && L0.start.y >= r0.y * 16 && L0.start.y < (r0.y + r0.h) * 16)));
-    for (const r0 of rooms) for (let j = 0; j < (r0.w * r0.h > 90 ? 2 : 1) && nests.length < want; j++) for (let k = 0; k < 16; k++) {
+    const H = (L0.plan || {}).heart, a0 = H ? R() * TAU : 0; if (H) for (let j = 0; j < 3; j++) for (const [f, da] of [[.55, 0], [.45, .3], [.65, -.3], [.5, .6], [.6, -.6], [.35, 0], [.4, .8]]) {   // (the heart of a cave is the heart of the brood: three about its middle, veined to each other)
+      const cx = Math.floor(H.at[0] + Math.cos(a0 + da + j * TAU / 3) * H.r * f), cy = Math.floor(H.at[1] + Math.sin(a0 + da + j * TAU / 3) * H.r * f); if (!MKA_room(L0, cx, cy, 1) || !MKA_free(L0, cx, cy, { tagOk: true, start: 110, exit: 70, thing: 14 })) continue; nests.push(addThing(L0, MKA_nest(L0, MKA_cc(cx), MKA_cc(cy), R))); break;
+    }
+    for (const r0 of rooms) for (let j = 0; j < (H && r0.kind === 'heart' ? 0 : r0.w * r0.h > 90 ? 2 : 1) && nests.length < want; j++) for (let k = 0; k < 16; k++) {
       const cx = r0.x + 1 + R.int(0, Math.max(0, r0.w - 3)), cy = r0.y + 1 + R.int(0, Math.max(0, r0.h - 3)), x = MKA_cc(cx), y = MKA_cc(cy);
       if (!MKA_room(L0, cx, cy, 1) || !MKA_free(L0, cx, cy, { tagOk: true, start: 110, exit: 70, thing: 14 }) || nests.some(n => Math.hypot(n.x - x, n.y - y) < 64)) continue;
       nests.push(addThing(L0, MKA_nest(L0, x + R.range(-3, 3), y + R.range(-3, 3), R))); break;

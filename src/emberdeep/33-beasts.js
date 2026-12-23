@@ -108,10 +108,10 @@ class BST_Crawler {
     // the abdomen lags behind turns and bounces with the steps (a damped spring)
     this.abdV += (-this.turn * .05 - this.abdY * 70 - this.abdV * 9) * dt; this.abdY = clamp(this.abdY + this.abdV * dt, -.5, .5);
     // attitude: the nose dips at speed and into a bite, rears for threats, rolls into turns; small ones die on their backs
-    const flipU = dead && o.flip ? E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1)) : 0;
+    const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : clamp(P.flip || 0, 0, 1);   // (P.flip: turned over alive, 0 to 1: a finisher's)
     const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt;
-    this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = dead && o.flip ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
-    this.hop = dead && o.flip ? Math.sin(flipU * Math.PI) * 4 * S : 0;
+    this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = flipU > 0 ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
+    this.hop = Math.sin(flipU * Math.PI) * 4 * S;
     const cp = Math.cos(this.pitch), spn = Math.sin(this.pitch), cr = Math.cos(this.roll), sr = Math.sin(this.roll), ct = Math.cos(this.facing), st = Math.sin(this.facing);
     this.cfv = [cp * ct, cp * st, spn]; this.crv = [-sr * spn * ct - cr * st, -sr * spn * st + cr * ct, sr * cp]; this.czv = [-cr * spn * ct + sr * st, -cr * spn * st - sr * ct, cr * cp];
     // ride height: breathing when still, a dip while legs are in the air, low in a crouch, flat when it dies
@@ -262,7 +262,7 @@ function BST_drawBeast(m, r, alpha) {
   else if (big) rig.draw(null, 0, 0, view, { r, alpha, flash: tint && tint[0], mix: tint ? tint[1] : 0 });
   else {   // the outline and rim passes are most of an actor's cost: like drawFoe, the governor drops them from ordinary beasts when frames run long
     const ol = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);
-    r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view), { flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol });
+    r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view), { flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol, top: foeVeils(m) });
   }
   if (m.alive && rig.drawGlow && alpha > .3) r.queue(m.x, m.y, m.z, g => rig.drawGlow(g, r), { emissive: foeGlowSeen(m.x, m.y, (m.z || 0) + 3), bias: .02 });   // (a wall in front hides it: then it is drawn in depth order)
   else if (m.alive && !B.drawWith && rig.glow && rig.glow.length && alpha > .3) {
@@ -799,7 +799,7 @@ function BST_serpentBody(opts) {
         if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
-          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; }
+          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.EXE_down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
           st.dead = true; st.jaw = 1; st.writhe = t < 2.1 ? Math.min(1, t * 2) : Math.max(0, 1 - (t - 2.1) * 2);
           st.z = t < .6 ? lerp(st.dz0, H, E.ease.outCubic(t / .6)) : t < 2.1 ? H + Math.sin(t * 7) * R0 * .4 : Math.max(R0 * .75, lerp(H, R0 * .75, E.ease.inQuad(clamp((t - 2.1) / .45, 0, 1))));
           st.x = m2.x + (t > 2.1 ? Math.cos(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.cos(t * 2.4) * R0 * .5); st.y = m2.y + (t > 2.1 ? Math.sin(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.sin(t * 2.4) * R0 * .5);
@@ -1392,10 +1392,10 @@ def('mechanics', 'webs', { name: TX('mech.webs.name'), title: TX('mech.webs.titl
       for (let k = 0; k < n; k++) {
         const [x, y] = L0.randomFloor(R, { room: rm, minStart: 70 }), rad = 16 + R() * 22; BST_webPatch(x, y, rad, true, L0);
         // eggs keep apart (each its own pop), and away from the landing and the exit (no hatchling ambush on arrival)
-        const eggOk = (ex, ey) => Math.hypot(ex - L0.start.x, ey - L0.start.y) > 40 && (!L0.exit || Math.hypot(ex - L0.exit.x, ey - L0.exit.y) > 40) && L0.map.walkable(Math.floor(ex / 16), Math.floor(ey / 16))
+        const eggOk = (ex, ey) => Math.hypot(ex - L0.start.x, ey - L0.start.y) > 40 && (!L0.exit || Math.hypot(ex - L0.exit.x, ey - L0.exit.y) > 40) && L0.map.walkable(Math.floor(ex / 16), Math.floor(ey / 16)) && !WLD_bare(L0, ex, ey)
           && !L0.things.some(t => t.kind === 'bst_egg' && Math.hypot(t.x - ex, t.y - ey) < 8);
         if (R.chance(.45)) for (let e = 0, ne = R.int(1, 3); e < ne; e++) { const ex = x + (R() - .5) * 14, ey = y + (R() - .5) * 14; if (eggOk(ex, ey)) BST_egg(ex, ey, { L: L0, n: 2 + R.int(0, 1), size: .9 + R() * .3 }); }
-        else if (R.chance(.35)) BST_cocoon(L0, x + (R() - .5) * rad, y + (R() - .5) * rad, R);
+        else if (R.chance(.35)) { const cx = x + (R() - .5) * rad, cy = y + (R() - .5) * rad; if (!WLD_bare(L0, cx, cy) && Math.hypot(cx - L0.start.x, cy - L0.start.y) > 40 && (!L0.exit || Math.hypot(cx - L0.exit.x, cy - L0.exit.y) > 30)) BST_cocoon(L0, cx, cy, R); }
       }
     }
   },

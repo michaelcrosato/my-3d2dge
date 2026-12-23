@@ -1,0 +1,35 @@
+{
+  "lines": {
+    "light.prompt.drive": "Drive the blade in",
+    "light.verb.drive": "Drive",
+    "light.prompt.lantern": "Take the lantern",
+    "light.prompt.brand": "Take a burning brand",
+    "light.verb.take": "Take",
+    "light.prompt.throw": "Hold to throw it, tap to set it down",
+    "light.verb.throw": "Throw",
+    "light.prompt.drain": "Wind the sluice open",
+    "light.verb.drain": "Wind",
+    "light.prompt.flood": "Let the water in",
+    "light.verb.flood": "Kick"
+  },
+  "notes": {
+    "light.prompt.drive": "A prompt over the screen's bottom, after the key or button that does it ([E] Drive the blade in): the hero stands in a glowing rune circle with monsters in it, by a flesh nest or by a crackling pylon. He leaps up and drives his blade into its middle with both hands, and it goes off.",
+    "light.verb.drive": "The touch screen's Use button where he can drive his blade in (light.prompt.drive): a short order, on a small round button.",
+    "light.prompt.lantern": "A prompt over the screen's bottom, after the key or button that does it ([E] Take the lantern): beside an iron lantern that burns on a post in a very dark depth. The hero takes it off its hook and carries it in his left hand; whatever comes into its light can be seen, and hit harder.",
+    "light.prompt.brand": "The same beside a brazier ([E] Take a burning brand): he draws a burning piece of wood out of it and carries it in his left hand; it sets alight what it touches, and it can be thrown.",
+    "light.verb.take": "The touch screen's Use button beside a lantern or a brazier (light.prompt.lantern, light.prompt.brand): a short order, on a small round button.",
+    "light.prompt.throw": "The prompt for a few seconds after he has taken a lantern or a brand, after the key or button that does it ([E] Hold to throw it, tap to set it down): the button held draws his arm back and he throws it as the button is let go; a short press puts it on the floor.",
+    "light.verb.throw": "The touch screen's Use button while he has a lantern or a brand in his hand (light.prompt.throw): a short order, on a small round button.",
+    "light.prompt.drain": "A prompt over the screen's bottom, after the key or button that does it ([E] Wind the sluice open): beside a big wooden wheel on the bank of a canal. The button is held while the hero turns it hand over hand; the canal's water runs out and its bed can be walked on.",
+    "light.verb.drain": "The touch screen's Use button beside that wheel (light.prompt.drain): a short order, on a small round button; wind as in winding a wheel.",
+    "light.prompt.flood": "The prompt beside the same wheel once the canal is dry ([E] Let the water in): he kicks the catch loose, the wheel spins back and a wave runs down the canal and sweeps away whoever stands in it.",
+    "light.verb.flood": "The touch screen's Use button there (light.prompt.flood): a short order, on a small round button."
+  },
+  "max": {
+    "light.verb.drive": 10,
+    "light.verb.take": 10,
+    "light.verb.throw": 10,
+    "light.verb.drain": 10,
+    "light.verb.flood": 10
+  }
+}

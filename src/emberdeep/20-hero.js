@@ -10,12 +10,18 @@
  *   collide: false  he is held over the void or on a way of his own: no wall and no lip moves him, no portal is opened from it
  *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
  *                   water and a shared world's correction let him be
+ *   leash(dx, dy)   placed as he is, the party's leash holds him all the same (86-party.js: one screen has them all) and says here by how much it has put him back: whom he has hold of comes with him (EXE_tied, 23-executions.js)
  *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
  *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
  *                   even that, only one that knocks him off his feet
  *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
+ *   tall: true      he is on or over another body: in a steep view he is drawn as high off the floor as figures are tall there (MOV_drawZ; foeTall is a monster's)
+ *   clear: true     whoever stands before him and what he holds, as the screen has it, is seen through meanwhile (a finisher, a throw: EXE_clears, 23-executions.js)
+ *   fresh: true     while it is free a key pressed now starts a skill, one that is only held down does not (a finisher from its blow on: 23-executions.js)
+ *   unsaid: true    its prompt is for the touch Use button alone, and no line stands at the foot of the screen (the foe itself, a ring on the floor say it)
  *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
  *   dodges: s       it is a dodge, as a roll is, for so many seconds more (24b-step-and-blade.js; heroDodges): over .1 a blow it carries him through is a perfect
  *                   one, over 0 what a roll breaks as it goes through, it breaks. A roll itself is no action: h.dodgeT says the same of it
@@ -134,7 +140,7 @@ function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n, h }); }
 // every hit shows: a flash, a wince and a stagger; big hits (kb >= 200 or a slam) knock him down for a moment
 function heroReact(hit) {
   const h = this;
-  h.hurtT = .22; h.flash = .06; h.inv = Math.max(h.inv, TUNE.hurtInv);
+  h.hurtT = .22; h.flash = .06; h.inv = Math.max(h.inv, TUNE.hurtInv); h.hitN = clamp(.35 + 4 * (hit.dmg || 0) / (h.maxHp || 1), .35, 1); h.hitT = .3;
   const ang = hit.ang !== undefined ? hit.ang : (hit.src ? angTo(hit.src, h) : 0);
   h.hitA = ang + Math.PI;
   if (hit.ang !== undefined || hit.src) knock(h, ang, hit.kb === 0 ? 0 : Math.min(260, (hit.kb || 60) + 60), 0);   // a sourceless hit (lava, a trap tick) has no direction to shove him in
@@ -153,6 +159,7 @@ function heroReact(hit) {
  *  (MOV_mercy); a move that keeps him off the floor takes the blow as a flinch (noDown). With ?moves=off: as before */
 function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
+  if (!MOV.off) { heroKnocked(h, t); return; }   // (by the side he was struck on: 24d-hero-falls.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
   let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
   startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
@@ -167,9 +174,9 @@ function knockDown(h, t = .45) {
  *  second) while the camera pushes in on him as he staggers, his knees give and he topples. The body stays in view
  *  (drawHero no longer fades it) under the YOU DIED panel. In a party only the last hero's fall stops the world (and the
  *  camera, which holds everyone, never pushes in): DESIGN.md, Several heroes */
-function heroDie(hit) {
-  const h = this;
-  if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
+function heroDie(hit, st) {
+  const h = this; heroDiesBy(h, hit || {}, st);   // (how he goes down, and lies: 24d-hero-falls.js)
+  if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = h.lies && h.lies.thrown ? h.vz : Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
   P.bits(h.x, h.y, 8, 20, [h.look.colors.cloth, h.look.colors.cape, h.look.colors.skin]);
   P.sparks(h.x, h.y, 14, 18, h.hitA !== undefined ? h.hitA + Math.PI : null, { color: '#ff6a5a', hot: '#fff0d0' }); P.ring(h.x, h.y, 3, 30, '#ff6a5a', .45);
   sfx('die'); sfx('thud', { vol: .7, pitch: .6 });
@@ -187,6 +194,7 @@ function heroDie(hit) {
 const heroDodges = (h, fresh = .1) => h.dodgeT > fresh || (!!h.act && h.act.dodges > fresh);
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
+  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0;
   const ev = (this.stats.dodge || 0) / 100;
   if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;
@@ -271,7 +279,7 @@ function updateHero(h, dt, o = {}) {
   if (h.perfectT > 0 && (h.perfectT -= dt / Math.max(.2, game.timeScale)) <= 0) h.perfectT = 0;
   // witch time: after a perfect dodge the world crawls but he keeps close to his own pace (his clock runs fast)
   if (h.perfectT > 0 && game.timeScale < 1 && !h.dead) dt *= Math.min(3, .85 / Math.max(.2, game.timeScale));
-  h.inv -= dt; h.hurtT -= dt; h.flash -= dt; h.cheerT -= dt; h.potionT -= dt;
+  h.inv -= dt; h.hurtT -= dt; h.hitT -= dt; h.flash -= dt; h.cheerT -= dt; h.potionT -= dt;
   for (const k in h.cds) if ((h.cds[k] -= dt) <= 0) delete h.cds[k];
   for (let i = h.buffs.length - 1; i >= 0; i--) if ((h.buffs[i].t -= dt) <= 0) { h.buffs.splice(i, 1); computeStats(h); }
   tickStatus(h, dt);
@@ -279,9 +287,10 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
-    const w = MOV_drowned(h);   // (slain in deep water he lies in it: 24-moves.js)
-    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, w && w.rig)); return;
+    const w = MOV_drowned(h), D = w ? null : heroLies(h, dt);   // (slain in deep water he lies in it: 24-moves.js; D: as what slew him has him go down, 24d-hero-falls.js)
+    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, D, w && w.rig)); return;
   }
+  heroRises(h);
   // regeneration, heal over time (potions)
   const s = h.stats;
   h.hp = Math.min(h.maxHp, h.hp + (s.lifeRegen || 0) * dt + (h.healT > 0 ? h.healRate * dt : 0)); h.healT -= dt;
@@ -345,7 +354,7 @@ function updateHero(h, dt, o = {}) {
   // facing: an action may hold it; otherwise turn toward the aim (a quick turn toward a hit when staggered)
   if (act && act.face !== undefined && act.face !== null) h.facing = E.approachAng(h.facing, act.face, dt * 30);
   else if (h.dodgeT > 0) h.facing = h.dodgeDir;
-  else if (h.hurtT > 0 && !act) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);
+  else if (h.hurtT > 0 && !act && !heroFronts(h)) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);
   else h.facing = E.approachAng(h.facing, h.aim, dt * (act ? 10 : 16));
   const wasX = h.x, wasY = h.y;
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
@@ -361,6 +370,7 @@ function updateHero(h, dt, o = {}) {
   const low = clamp(1 - h.hp / h.maxHp / .35, 0, 1);   // how badly hurt he is (0 above a third of his life)
   const rs = { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing, dash: h.dodgeT > 0, hurt: h.hurtT > 0 && !(act && act.rig && act.rig.attack), expr: h.hurtT > 0 ? 'wince' : h.cheerT > 0 ? 'shout' : low > .4 && (game.time + h.x * .01) % 2.8 < .5 ? 'wince' : null };
   if (act && act.rig) Object.assign(rs, act.rig); else if (STB_fast(h) && h.dodgeT <= 0) rs.sprint = rs.gait = true;   // (24b: a sprint in the engine's natural gait, both arms in it)
+  heroStruck(h, rs); heroCuts(h, rs);   // (the side a blow came from: 24d-hero-falls.js; at one that lies on the floor he strikes down: 30-foe-falls.js)
   if (!act && h.cheerT > .3 && mlen < .1) rs.pose = 'cheer';
   else if (!act && town && h.idleT > 6) rs.pose = 'hips';   // waiting in town: hands on hips
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
@@ -369,6 +379,7 @@ function updateHero(h, dt, o = {}) {
   MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
+  for (const M of HERO_LEFT) if (M.state) M.state(h, rs);   // (what he carries in his left hand says so of itself: its row, below)
   h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)
   if (sp === 0) { if (!h.st.freeze) h.rig.update(dt, rs); }
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
@@ -407,6 +418,7 @@ function settleCape(rig, dt, w) {
  *   want    (h, s, low) => how much of it, 0 to 1; null: none, and it is gone in .03 s (his hands are needed: a roll, a lip, a keg). s: the state his rig was
  *           told, a ghost's and another player's too, so what it goes by stands there (a key of its own); low: how badly hurt he is
  *   rate    how fast it comes and goes, by the second: [in, out] or one number; ease: the curve of it (E.ease.inOut)
+ *   state   (h, s): what goes with it in the state his rig is told, written into s before he is posed (the thing the engine draws in that hand: s.off = 'lantern'); left out: whoever has it says it
  *   pose    (h, s, J, o, k, low) => [where his hand goes, the way his elbow points], in his own frame (ahead, to his right, up). J: his joints, which it may move
  *           first; o: his rig's options; k: how much of it shows
  * A hand a skill has is let go of (a blow of the left or of both, pose 'cast'): in .03 s, and by the blow's strike to the last bit, so what leaves it leaves from
@@ -442,7 +454,7 @@ def('leftArm', 'flask', { rank: 90, rate: 16, ease: k => k,
 // a wound: below about a third of his life his free hand presses his left side, and his shoulders and head heave with quick, ragged breaths, deeper the closer he is to death. Any
 // action, the roll and the flask take the hand back, and so does whatever is in it
 const HERO_HEAVE = { shL: 1, shR: 1, shC: 1, head: 1.2, elbowR: .8, handR: .6 };
-def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off ? 1 : 0),
+def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off && !s.off ? 1 : 0),
   pose(h, s, J, o, k, low) {
     const heave = Math.sin(game.time * (5 + 2 * low)) * (.25 + .35 * low) * k;   // ragged breathing: the upper body rises and sinks
     for (const n in HERO_HEAVE) if (J[n]) J[n] = [J[n][0], J[n][1], J[n][2] + heave * HERO_HEAVE[n]];
@@ -469,6 +481,8 @@ const heroFree = h => h.alive && !h.act && h.dodgeT <= 0;
 /** his x-ray: behind a wall, a pillar, a statue, a brazier or a body in the crowd, a checkered cyan silhouette with a solid
  *  pale outline shows where he is (the checker alone read as a faint dither on busy timber and in packs) */
 const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };
+/** while he has somebody in his hands (clear, above): his outline alone, so that the one before him is not painted over with him */
+const HERO_XLINE = { color: 'rgba(0,0,0,0)', outline: '#e8fdff', actors: true };
 /** afterimages: the dodge leaves blue ones; an action with a ghost color (a lunge, a leap) leaves its own. owner: h keeps
  *  every copy sorted behind the live body (a roll away from the camera left its trail in front of him: a cyan blob) */
 function actGhost(h, dodging) {
@@ -483,9 +497,10 @@ function drawHero(h, r) {
   const W = DWN_look(h, view, r);   // (half in the light, or gone into it: the way down, a portal, the line whoever blinks goes by: 58-way-down.js)
   if (!h.dead && !flat && !(W && W.bare)) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
-  const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : statusTint(h);
-  if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { h.rig.draw(g, ox, oy, V); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
+  const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || statusTint(h);
+  const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
+  if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { h.rig.draw(g, ox, oy, lay); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
+    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
