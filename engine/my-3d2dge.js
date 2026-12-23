@@ -6453,7 +6453,7 @@ class Attack {
   hits(targets, test, fn) {
     if (this.phase !== 'active' || this.u < (this.spec.hitAt || 0)) return 0;   // hitAt: share of the swing before it can connect
     let n = 0;
-    for (const t of targets) { if (!t || t.dead || this.hit.has(t) || !test(t)) continue; this.hit.add(t); n++; fn(t); }
+    for (const t of targets) { if (!t || t.dead || this.hit.has(t) || !test(t)) continue; this.hit.add(t); n++; fn(t); if (this._rc > 0) break; }   // (thrown back by the one it met: nobody behind that one is struck)
     return n;
   }
   /** stop the swing at once (hurt, dodged into) */
@@ -15848,7 +15848,7 @@ const through = (name, k) => {
   return P[q] = c => {
     let o = M.get(c); if (o !== undefined) return o; if (typeof c !== 'string' || c[0] !== '#') return c;   // (a colour with its own see-through, and a pattern: as they are)
     const a = hex(c), l = clamp((a[0] * .34 + a[1] * .5 + a[2] * .16) / 255, 0, 1); let i = 0; while (i < R.length - 2 && l > R[i + 1][0]) i++;
-    const A = R[i], B = R[i + 1] || A, u = B === A ? 0 : clamp((l - A[0]) / (B[0] - A[0]), 0, 1); o = toHex(a.map((v, j) => lerp(v, lerp(A[1][j], B[1][j], u), w)));
+    const A = R[i], B = R[i + 1] || A, u = B === A ? 0 : clamp((l - A[0]) / (B[0] - A[0]), 0, 1); o = toHex(a.map((v, j) => lerp(v, lerp(A[1][j], B[1][j], u), w))) + (c.length === 9 ? c.slice(7) : c.length === 5 ? c[4] + c[4] : '');   // (#rrggbbaa and #rgba keep their last)
     if (M.size > 3000) M.clear(); M.set(c, o); return o;
   };
 };
@@ -15922,7 +15922,7 @@ Object.assign(Mover.prototype, {
   // a step of an ailing body: what it is told, cut down to what they leave it; its own step; and what is left of them then
   _alStep(step, dt, map, ctl, more) {
     /** struggled: true on the step a press, or the stick thrown to its other side, took something off what holds it (section 28): a thread tears. The press is spent on that */
-    this.freed = this.freedBy = null; this.struggled = false; const side = !this._letGo, S0 = this._alS;
+    this.freed = this.freedBy = null; this.struggled = false; const side = !this._letGo; if (side) { this._alMap = map; this._alSol = Array.isArray(more) ? more : null; }
     const told = this._alRead(ctl, more, side, dt); if (this._al) for (const A of [...this._al.values()]) if (told.n && A.e.struggle) { const q = A.e.struggle * told.n / Math.max(.2, A.k); A.left -= q; A.off += q; A.torn += q; this.struggled = true; if (A.left <= 1e-6) this._alOff(A.name, 'struggle'); }
     if (this.struggled && told.P.length) { told.spent = true; if (told.inp && ctl.consume) for (const a of told.P) ctl.consume(a); }   // (a press that tears at it is spent on that: the last one frees him, and he does not leap with it)
     const S = this._alS, f0 = this.facing, keep = {}; if (!S) { if (this._al && !this._al.size && !this.freed) this._al = null; const c = told.spent ? this._alCtl(ctl, told, FREE, side) : ctl; this._alIn = true; try { step.call(this, dt, map, c, more); } finally { this._alIn = false; } return this; }
@@ -15930,7 +15930,7 @@ Object.assign(Mover.prototype, {
     if (S.whole) { c = NOTHING; if (this.downed && this.onGround) this._knL = Math.max(this._knL || 0, dt * 2); this._alM = mine; if (mine) { this.stun = dt + HOLD;   // (so it is there all through the step: he catches no lip as he falls)
       if (side) this._knS = false; else if (this.mercy > 0 && !this.downed) this.mercy = Math.max(0, this.mercy - dt); } } else c = this._alCtl(ctl, told, S, side);
     if (this._alPin) { this.vx = 0; if (!side) this.vy = 0; if (this.vz > 0) this.vz = 0; }   // (held to the spot, whatever has pushed him)
-    if (pc < 1 && pc > 0) for (const k of LEGS) if (this[k]) { keep[k] = this[k]; this[k] *= pc; }
+    if (pc < 1 && pc > 0) for (const k of LEGS) if (this[k] && !(side && k === 'crawlSpeed')) { keep[k] = this[k]; this[k] *= pc; }   // (a side body's crawlSpeed is a share of its run)
     if (up !== null) { for (const k of ['gravity', 'fallGravity']) if (this[k]) { keep[k] = this[k]; this[k] = 0; } const q = Math.exp(-6 * dt); this.vz = clamp((up - this.z) * 6, -90, 70); this.onGround = false; this.vx *= q; if (!side) this.vy *= q; }   // (nothing under him to slow him: a blow sets him swinging, and he hangs again)
     this._alIn = true; try { step.call(this, dt, map, c, more); } finally { this._alIn = false; Object.assign(this, keep); }
     if (up !== null && this._peak !== undefined) this._peak = this.z;
@@ -15966,9 +15966,13 @@ Object.assign(Mover.prototype, {
   },
   // the way its legs take it, whatever the stick says: to what it is from, or from that by the first way that is open; null: it stands (it cowers)
   _alGoes(A, side) {
-    const sgn = A.e.goes, F = A.from, map = this._m || this._alMap; if (F === null) return null; if (typeof F === 'object' && !Array.isArray(F) && sgn > 0 && Math.hypot(F.x - this.x, side ? 0 : (F.y || 0) - this.y) < (F.r || 4) + (this.r || 4) + 3) return null;   // (there)
+    const sgn = A.e.goes, F = A.from, map = this._m; if (F === null) return null; if (typeof F === 'object' && !Array.isArray(F) && sgn > 0 && Math.hypot(F.x - this.x, side ? 0 : (F.y || 0) - this.y) < (F.r || 4) + (this.r || 4) + 3) return null;   // (there)
     if (A.hide > A.age) return null; const a = this._alWay(A, sgn);
-    if (side) { const d = Math.cos(a) < 0 ? -1 : 1; if (this.hitWall === d) { A.hide = A.age + .8; return null; } return [d, 0]; }
+    if (side) {   // (against a wall it stands; and at the end of its floor: map.groundBelow, and the solids it was given)
+      const d = Math.cos(a) < 0 ? -1 : 1, out = (this.w || 8) / 2 + 5, x = this.x + d * out, G = this._alMap; let ends = this.hitWall === d;
+      if (!ends && this.onGround && G && G.groundBelow) { const g = G.groundBelow(x, this.z + out), deep = out + 4; ends = (g === null || this.z - g > deep) && !(this._alSol || []).some(q => q && q.solid !== false && q !== this && Math.abs(x - q.x) * 2 < q.w && Math.abs(q.z + q.h - this.z) < deep); }
+      if (ends) { A.hide = A.age + .8; return null; } return [d, 0];
+    }
     if (!map || !map.standable) return [Math.cos(a), Math.sin(a)];
     const r = this.r || 5, free = b => { for (const q of [r + 3, r + 11]) { const x = this.x + Math.cos(b) * q, y = this.y + Math.sin(b) * q, g = map.groundAt(x, y, r * .7, this.z, this.step); if (g > this.z + (this.step || 2) + .01 || this.z - g > Math.max(this.stepDown || 0, this.dropMin === undefined ? 8 : this.dropMin) || !map.standable(x, y, g, r * .7) || (map.heightAt && map.heightAt(x, y) > this.z + (this.step || 2) + .01)) return false; } return true; };
     const s = A.side || 1; for (const d of [0, .5, 1, 1.5, 2]) for (const k of d ? [s, -s] : [1]) if (free(a + d * k)) { if (d) A.side = k; return [Math.cos(a + d * k), Math.sin(a + d * k)]; }
