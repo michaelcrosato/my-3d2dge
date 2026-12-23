@@ -589,7 +589,7 @@ def('mechanics', 'launch', { name: TX('mech.launch.name'), title: TX('mech.launc
     for (let i = L0.MKB_fly.length - 1; i >= 0; i--) {
       const f = L0.MKB_fly[i], m = f.m; f.t += dt;
       if (!m.alive) { L0.MKB_fly.splice(i, 1); continue; }
-      if (f.t > .12 && (m.z || 0) <= .01) { L0.MKB_fly.splice(i, 1); MKB_crash(m, f); }
+      if (f.t > .12 && (m.z || 0) <= .01) { L0.MKB_fly.splice(i, 1); MKB_crash(m); }
     }
   },
   draw(L0, r) {
@@ -660,21 +660,17 @@ function MKB_padLand(q, h) {
   FX.scorch(q.x, q.y, 13); shake(6); game.freeze(.07); sfx('thud', { vol: .9 }); sfx('explode', { vol: .35, pitch: .7 });
 }
 function MKB_launchFoe(m, p, L0) {
-  const q = p.to, T = clamp(.5 + Math.hypot(q.x - m.x, q.y - m.y) / 460, .7, 1.5);
-  m.vx = (q.x - m.x) / T; m.vy = (q.y - m.y) / T; m.vz = 260 * T; m.air = true; m.z = Math.max(m.z || 0, .5); m.atk = null; m.kbT = T; m.stunT = Math.max(m.stunT || 0, T + .3); m.MKB_lt = game.time + 3;
-  if (m.ai && m.ai.state) { m.ai.state = 'idle'; m.ai.t = .6; } m.tok = false;   // a slime's hop state resets, its attack turn is freed
+  const q = p.to, T = clamp(.5 + Math.hypot(q.x - m.x, q.y - m.y) / 460, .7, 1.5); if (!foeAct(m, { name: 'launched', dur: T })) return;   // (what it was about is over, whatever mind it has; not one that somebody has in hand)
+  m.vx = (q.x - m.x) / T; m.vy = (q.y - m.y) / T; m.vz = 260 * T; m.air = true; m.z = Math.max(m.z || 0, .5); m.kbT = T; m.stunT = Math.max(m.stunT || 0, T + .3); m.MKB_lt = game.time + 3;
   L0.MKB_fly.push({ m, t: 0, T, to: q });
   p.flash = Math.max(p.flash, .7); P.ring(p.x, p.y, 3, 24, p.col, .3); sfx('jump', { vol: .25, pitch: .7 });
   FX.telegraph({ shape: 'circle', x: q.x, y: q.y, r: 16, dur: T / Math.max(.3, m.timeK === undefined ? 1 : m.timeK), color: '#ff8a3a' });   // where it will come down
 }
-/** a thrown monster hits the floor: it takes a share of the hero's hit and its own life, and bowls over its neighbours */
-function MKB_crash(m, f) {
-  const h = ED.hero;
-  dealDamage(m, { src: h, amount: MKB_hit(1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] });
-  hitCircle('hero', m.x, m.y, 20, u => u === m ? null : { src: h, amount: MKB_hit(.8), el: 'phys', kb: 150, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'MKB_crash' /* not words */] });
-  for (const q of ED.heroes) if (q.alive && Math.hypot(q.x - m.x, q.y - m.y) < 11) dealDamage(q, { src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: Math.atan2(q.y - m.y, q.x - m.x) });   // (each knocked away from it)
-  P.dust(m.x, m.y, 0, 12, { speed: 70 }); P.ring(m.x, m.y, 3, 26, '#e8dcc8', .3); FX.scorch(m.x, m.y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 });
-  m.vx *= .25; m.vy *= .25; void f;
+/** a thrown monster hits the floor (foeCrash, 30-foe-acts.js): it takes a share of the hero's hit and its own life, and bowls over its neighbours; a hero under it is knocked away from it */
+function MKB_crash(m) {
+  const by = foeCredit(m), away = u => Math.atan2(u.y - m.y, u.x - m.x);
+  foeCrash(m, { into: 'floor', by, keep: .25, own: { src: by, amount: flungHit(by, 1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] },
+    round: [20, u => ({ src: by, amount: flungHit(by, .8), el: 'phys', kb: 150, up: 60, ang: away(u), tags: ['aoe', 'MKB_crash' /* not words */] })], heroes: [11, q => ({ src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: away(q) })] });
 }
 function MKB_drawPad(p, r) {
   const t = game.time, c = p.col, T0 = p.T, fl = p.flash, ang = Math.atan2(p.to.y - p.y, p.to.x - p.x), ca = Math.cos(ang), sa = Math.sin(ang);

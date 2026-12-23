@@ -36,6 +36,7 @@ The **core** files are:
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
+30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
@@ -201,6 +202,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched`; `stagger blow own act` |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
@@ -577,7 +579,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
   and BUS `'foeStrike' { src, x, y, r }` for custom attacks), short knockdowns with a tech roll (he gets up through the engine's `E.ACTIONS.getUp`:
   sits up, one knee, stands), and a death with weight (hard stop, slow motion, camera push-in).
 - **Executions and takedowns** (23-executions.js): a humanoid monster your hit staggers or crits at or under `TUNE.exeLife` of its life reels (`m.reelT`, its outline flickers) and E executes it:
-  the hero leaps onto it and the engine's paired `E.ACTIONS.takedown` moves both bodies (the victim is held with a stun and posed through `m.rigState`).
+  the hero leaps onto it and the engine's paired `E.ACTIONS.takedown` moves both bodies (the victim is his from the press on: the act `finished`, its words the action's, its place too).
+  `exeStart(h, m, kind, how)`: `how`, `[which finisher, which way]`, reaches the other copies of a shared world and stays on the action (`act.how`).
   An archetype with `takedown: true` (the Warden) can be taken down from behind, silently, while `m.alarmed` is false.
   Every one gives back `TUNE.exeHeal` of his life and a dodge charge.
   `makeNoise({ x, y, z, loud }, except)` lets every monster in earshot hear something (`E.hears`): one with a mind of its own gets `m.hear(k, noise)`, any other wakes with its pack.
@@ -788,6 +791,25 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.HERO`, `MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
   Its last entry opens the Mocap Lab, which carries every library: about 2 MB that Emberdeep's page leaves out, so its title comes up as soon as it did (D251, D259).
+
+### Hands: a foe's body
+
+One thing at a time has a monster's body, and one place says what it wears. `30-foe-acts.js` holds both, with hands, throws and the crash; its header is the manual.
+
+- **An act** (`m.act`) is for a monster what `startAction` is for a hero: `foeAct(m, { name, dur, update, end(why, m) })`, the kind filed once with `def('foeActs', id, { rank, flags, wear })`.
+  It begins by stopping what the monster was about, warnings on the floor included, and lets go through `end(why)` alone: its length, a higher act, a death, a pit, a boss's next phase, the level's end.
+  Never a new field of the monster that `updateFoes` has to look at: an act and its flags (`noMind noPush noFall noFlinch noTarget noHit placed`).
+- **What it wears** is `foeWears(m)`: rows laid one over the other by rank, `def('foeWears', id, { rank, when(m), rig, blob, crawler, worm, eye })`. A status, a stagger, a new picture is a row, never a branch in `animFoe` nor a word put into `m.rigState` from outside its mind.
+  A crowd wears held poses; a word that an entry of `E.ACTIONS` answers costs two to three of them and goes under `near`, for the dozen nearest a hero.
+- **Held**: `holdFoe(m, by, o)`, `holdNot(m, by, o)` (why not), `letGoFoe(m, o)`. By's own action says `holds: m` for as long as he has it; the first step it does not, the foe is let go by itself.
+- **Thrown**: `flingFoe(m, { by, ang, speed, up, hits, end })`, or `to: [x, y]`. What it does where it lands is its thrower's, and so is a fall into the dark (`foeCredit(m)`).
+- **One crash**: whatever flies or slides meets the world in `foeCrash(m, o)`, with its own numbers: a pad's, the ice's, the Spinning Kick's, a throw's. What stands in its way answers with its own `onHit`, the hit's tags with `body` among them;
+  a new kind of thing says how high it stands (`top`), so that what flies over it misses.
+- **A new monster** whose mind keeps more of what it is about than `m.atk`, `m.sp`, `m.plan` and `m.tok` (a rite, a swelling, a state) clears that in `stops(m)`, beside its `update`: an act has begun, and its mind starts afresh after. A body of its own asks `foeWears(m)` for its pose and says its `kind`.
+- **BUS**: `seized`, `freed`, `hurled`, `crashed`.
+- **The print** (`node tools/ed-print-test.mjs`): ten seconds of the autopilot in each planned depth with each hero, the moves off, held to `tools/fixtures/ed-print.json`.
+  A change that is not meant to touch play leaves it alone; one that is writes it anew (`--write`) and says in its commit why each run differs: `--against <the page before>` names the first step where they part and what happened there.
+- **Tests:** `node tools/ed-hands-test.mjs acts held thrown crash mends wire` (no browser).
 
 ## Several heroes
 
@@ -1177,7 +1199,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   | a kind of ally in `ED.allies` | an entry of `NET_ALLY`: `born(a)` and `make(d, h)`; `read` and `put` where it shows more than its place |
   | something a hero does by the use button | nothing for a use (Hands: what a depth holds); an action begun another way, an entry of `NET_DID`: `go(h, g)` and `missed(h, g)`, said by `netDid(name, h, angle, [values])` |
   | a mechanic | an entry of `NET_MECH`: `{}` where its `update` only moves a hero and draws; `read` and `write` for a state of its own; `sees`, `idle` |
-  | a monster whose drawing reads more than its place, life, swing and `rigState` | `net` in its `def()`: the paths (`['ai.charge']`) or `{ read, put }`, and `netStep(m, dt)` for what moves by itself |
+  | an act of a monster's body (Hands: a foe's body) | nothing: its kind, how far it is, whose hands it is in and its own words travel, and each copy works out picture and place from its `wear` and `at` (which read no field of the host's own) and runs its `show` (dust, sparks). What this copy's own hero takes or throws is his at once (`netMine`) |
+  | a monster whose drawing reads more than its place, life, swing, act and `rigState` | `net` in its `def()`: the paths (`['ai.charge']`) or `{ read, put }`, and `netStep(m, dt)` for what moves by itself |
   | a rule that stops the world for one player (a pause, slow motion, hit stop, a modal window) | nothing: online none of them does. A panel takes its own hero's keys and no more (`uiBusy(h)`) |
 
 - **The kit is its player's.** Gear, bag, ranks, slots and passives change in his windows, on his copy, and go to the host as a whole (`netKitSend`);

@@ -485,6 +485,7 @@ function BOS_cloneAI(m, dt) {
   m.rigState = charging ? { pose: 'cast', expr: 'angry' } : null;
   if (m.bosCloneT <= 0 || !m.bosCloneOf || !m.bosCloneOf.alive) BOS_cloneVanish(m);
 }
+BOS_cloneAI.stops = m => { m.bosTele = null; m.shotT = Math.max(m.shotT, 1.1); };
 function BOS_clonePop(m) { elBurst(m.x, m.y, (m.head || 28) * .5, m.el, 12); P.smoke(m.x, m.y, 8, 5, { size: 4, color: '#6a6078', dark: '#2a2436', light: '#9a90a8' }); sfx('bos_blink', { vol: .6, pitch: 1.4 }); m.gone = true; }
 function BOS_cloneVanish(m) { if (!m.alive) return; m.alive = false; m.hp = 0; BOS_clonePop(m); }
 /** an illusion of boss b at (x, y): the same body and palette, one hit bursts it, no loot, no experience */

@@ -11,14 +11,15 @@
  *   the noise  an execution carries 110 units, a takedown 40: monsters that hear it (E.hears, halved through a wall)
  *              wake with their packs; a mind of its own (o.hear(k, noise): the Warden's) is told instead
  * The one E would take (the nearest the hero can see, E.targets) gets a marker over its head and the prompt
- * '[E] Execute the Skeleton'. BUS 'execute' { h, m, kind: 'finish' | 'silent' } when it drops. The autopilot takes
+ * '[E] Execute the Skeleton'. From the press on the monster is his: the act 'finished' has its body (30-foe-acts.js), so nothing moves it off its mark, no blow staggers it and what
+ * it was about is over; its place and its words are the paired action's. BUS 'execute' { h, m, kind: 'finish' | 'silent' } when it drops. The autopilot takes
  * every one it can, so the title's demo shows them off. Private names start with EXE_. Its words are lines
  * (23-executions.lines.json: execution.*, and its two tips' tip.silent.* and tip.finish.*; DESIGN.md, Words).
  * ============================================================================= */
 const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {} };   // (the one E would take now is each hero's own: h.exeCur)
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
 function exeKind(h, m) {
-  if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.canFly || m.air || (m.z || 0) > 2 || m.st.freeze || !(m.rig instanceof E.Humanoid)) return null;
+  if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.canFly || m.air || (m.act && m.act.rank >= 4) || (m.z || 0) > 2 || m.st.freeze || !(m.rig instanceof E.Humanoid)) return null;
   if (m.arch.takedown && !m.alarmed && Math.abs(E.angDiff(m.facing, angTo(m, h))) > 1.9) return 'silent';   // from its back (more than ~110 degrees off its facing)
   return m.reelT > game.time ? 'finish' : null;
 }
@@ -54,25 +55,26 @@ BUS.on('hit', e => {
 });
 
 /* ---------- the action: both bodies, one E.Action ---------- */
-/** start an execution ('finish': the aerial takedown) or a takedown ('silent': from its back) of monster m */
-function exeStart(h, m, kind) {
+def('foeActs', 'finished', { rank: 7, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true });
+/** start an execution ('finish': the aerial takedown) or a takedown ('silent': from its back) of monster m. how: [which finisher (0: the plain one), which way (an angle)], for the other copies
+ *  of a shared world, which are told it as he begins (98-net.js: netDid's 7, netExecute); the action keeps it (act.how) */
+function exeStart(h, m, kind, how = [0, 0]) {
   const aerial = kind === 'finish', A = new E.Action('takedown', { body: h, other: m, aerial, speed: aerial ? 1.2 : 1 });
-  m.exeBy = h; m.atk = null; m.vx = m.vy = 0; m.reelT = 0;
-  m.st.stun = { t: A.duration + .5, p: 0 };   // held: the monster loop gives a stunned monster no mind and no walk
+  m.exeBy = h; m.vx = m.vy = 0; m.reelT = 0; const held = foeAct(m, { name: 'finished', by: h, dur: A.duration, rig: {} });
   h.inv = Math.max(h.inv, A.duration + .05); h.slotQ = null; h.dodgeQ = 0;
   if (aerial) { sfx('whoosh', { vol: .7 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
   let struck = false, felled = false;
   const fell = () => { if (felled) return; felled = true; EXE_fell(h, m, kind); };
-  return startAction(h, { name: 'execute', moveK: 0, cancel: false, interrupt: false, face: A.facing, z: h.z, rig: A.rigState(),
+  return startAction(h, { name: 'execute', holds: m, how, moveK: 0, cancel: false, interrupt: false, face: A.facing, z: h.z, rig: A.rigState(),
     update(dt) {
       const going = A.update(dt);
       this.rig = A.rigState(); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing)
-      if (m.alive && !felled) { const s = A.otherState({ expr: 'wince' }); delete s.x; delete s.y; delete s.z; m.rigState = s; if (m.st.stun) m.st.stun.t = Math.max(m.st.stun.t, .3); }
+      if (held && m.act === held && !felled) { const s = held.rig = A.otherState({ expr: 'wince' }); delete s.x; delete s.y; delete s.z; }
       if (!struck && A.beat === 'strike') { struck = true; EXE_strike(h, m, kind); }
       if (A.beat === 'recover' || !going) fell();
       return going;
     },
-    end() { fell(); m.exeBy = null; m.rigState = null; }
+    end() { fell(); if (held && m.act === held) endFoeAct(m, 'let go' /* not words */); m.exeBy = null; }
   });
 }
 function EXE_strike(h, m, kind) {

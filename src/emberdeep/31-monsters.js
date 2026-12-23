@@ -278,7 +278,7 @@ def('archetypes', 'bonethrower', { name: TX('monster.bonethrower.name'), tags: [
  * ============================================================================= */
 const MON_CAST = MON_spec('cast', { reach: 8, hold: .35 }, 2.5);
 const MON_minions = m => (m.MON_minions = (m.MON_minions || []).filter(s => s.alive)).length;
-def('ai', 'cultist', { update(m, dt) {
+def('ai', 'cultist', { stops(m) { if (m.ai.rite) { m.ai.rite = null; m.ai.sumCd = 3; } }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
   if (a.blinkCd === undefined) { a.blinkCd = 1.5; a.sumCd = 1.5 + Math.random() * 2.5; }
   a.blinkCd -= dt; a.sumCd -= dt; m.cool -= dt;
@@ -601,7 +601,7 @@ def('archetypes', 'duelist', { name: TX('monster.duelist.name'), tags: ['undead'
  * ASHEN MONK: bare fists in a boxer's guard. Jab, cross, hook, uppercut and roundhouse strings; blocks what comes
  * at it from the front (its guard breaks after a few blocks, or to heavy hits), and counters fast after a block
  * ============================================================================= */
-def('ai', 'monk', { update(m, dt) {
+def('ai', 'monk', { stops(m) { m.MON_blockT = 0; }, update(m, dt) {
   const a = m.ai; a.guard = Math.min(3, (a.guard === undefined ? 3 : a.guard) + dt / 1.6);
   m.MON_blockT = (m.MON_blockT || 0) - dt;
   m.rigState = m.MON_blockT > 0 && !m.atk ? { pose: 'guard', expr: 'angry' } : null;
@@ -610,7 +610,7 @@ def('ai', 'monk', { update(m, dt) {
 } });
 function MON_monkBlock(hit, amt) {
   const m = this;
-  if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.st.freeze || m.st.stun || (m.atk && m.atk.phase !== 'wind') || m.MON_bl) return amt;
+  if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase !== 'wind') || m.MON_bl) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area', 'aoe', 'blast', 'beam', 'chain') || !MON_front(m, hit, 1.15)) return amt;
   const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - ((hit.kb || 0) >= 200 ? 2 : 1);
   if (a.guard <= 0) {   // the guard gives: a stagger, and this hit lands harder
@@ -656,7 +656,7 @@ def('ai', 'bulwark', { update(m, dt) {
 function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.cos(m.facing) * 2, y + Math.sin(m.facing) * 2, z]; }
 function MON_shieldBlock(hit, amt) {
   const m = this;
-  if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.atk && m.atk.phase === 'active')) return amt;
+  if (ED.mode === 'gallery' || !m.alive || m.stunT > 0 || m.MON_brokeT > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active')) return amt;
   if (MON_tag(hit, 'dot', 'floor', 'area') || !MON_front(m, hit, 1.25)) return amt;
   const [sx, sy, sz] = MON_shieldPt(m), back = m.facing;
   if ((hit.kb || 0) >= 200 || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
@@ -728,7 +728,7 @@ function MON_roost(m) {
 }
 /** is a wall cell drawn cut down to a stub in this view (a wall in front of the floor)? A bat can't hang from one */
 const MON_cutWall = (map, c) => !!(map.cutaway && map.isFront && map.isFront(c[0], c[1], game.view));
-def('ai', 'bat', { update(m, dt) {
+def('ai', 'bat', { stops(m) { const a = m.ai; m.MON_roost = false; a.aware = true; if (a.s !== 'fly' || !(a.cd > 1.2)) { a.s = 'fly'; a.cd = 1.2; } }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
   a.t = (a.t || Math.random() * 9) + dt;
   if (!a.s) a.s = m.MON_roost ? 'roost' : 'fly';
@@ -796,7 +796,7 @@ def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying
  * IMP: horns, a tail, fangs, feet. Hops about at range, lobs fireballs that land on a warned circle and leave fire,
  * and blinks out of reach in a puff when you get close
  * ============================================================================= */
-def('ai', 'imp', { update(m, dt) {
+def('ai', 'imp', { stops(m) { m.ai.cast = null; m.ai.rest = .3; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
   a.t = (a.t || 0) + dt; a.blinkCd = (a.blinkCd === undefined ? 1.5 : a.blinkCd) - dt; m.cool -= dt;
   if (MON_blinkStep(m, dt)) { m.blobState = { squash: .3, squint: true, look: [dx, dy] }; return; }
@@ -855,7 +855,7 @@ def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged
  * ============================================================================= */
 const MON_BURST_R = 42;
 const MON_PUS = [[-.62, .32, .18], [.6, .36, .16], [.08, .64, .13], [-.3, -.64, .12], [.38, -.62, .11], [-.8, -.1, .09], [.82, -.04, .1]];
-def('ai', 'bloater', { update(m, dt) {
+def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   a.t = (a.t || 0) + dt;
   if (a.swell !== undefined) {

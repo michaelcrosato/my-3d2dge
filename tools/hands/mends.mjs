@@ -1,0 +1,41 @@
+// The faults of a foe's body that went with one owner of it (src/emberdeep/30-foe-acts.js, 23-executions.js, 30-monsters-core.js,
+// 35-bosses-core.js): an execution's victim is on its mark in every step, whoever stands about, and nothing it was about goes on;
+// a hero over a foe's head does not shove it, one on the floor does; a foe launched over the void falls there, for whoever sent
+// it; a boss that charges into a wall is dazed as long as the Brood Mother after her scuttle.
+import { game, check, near, done } from './lib.mjs';
+
+const G = await game({ depth: 1 }), { h, X, ED } = G, [x, y] = G.open(5);
+
+/* ---------- the victim ---------- */
+for (const kind of ['finish', 'silent']) {
+  G.clear(); h.act = null; G.put(h, x - (kind === 'silent' ? 16 : 22), y, 0); const id = kind === 'silent' ? 'warden' : 'skeleton', m = G.foe(id, x, y, kind === 'silent' ? { mind: true } : {}); for (let i = 0; i < 4; i++) G.foe('husk', x + Math.cos(i * 1.6) * 7, y + Math.sin(i * 1.6) * 7); m.facing = kind === 'silent' ? 0 : Math.PI; if (kind === 'silent') { m.ai.aware = false; m.alarmed = false; } m.hp = 5;
+  if (kind === 'finish') { m.reelT = 1e9; m.atk = null; X.FX.telegraph({ shape: 'circle', x, y, r: 20, dur: 5, owner: m }); m.tok = true; }
+  let took = null, off = 0, n = 0, shed = 0; G.hear('execute', e => { if (e.m === m) took = e.kind; }); await G.step(2); X.game.input.press('KeyE');
+  const began = await G.until(() => h.act && h.act.name === 'execute', 60); X.game.input.release('KeyE'); if (!check(began >= 0 && m.exeBy === h, `${kind}: he has it`, [h.act && h.act.name, h.exeCur && h.exeCur.kind])) continue; check(m.act && m.act.name === 'finished', 'its act: finished', m.act && m.act.name);
+  check(!m.tok && !ED.fx.some(f => f.kind === 'tele' && f.owner === m && !f.cancelled), 'its warning is taken back, its turn given back', [m.tok, ED.fx.length]); const at = [m.x, m.y];
+  X.dealDamage(m, { src: h, amount: 1, kb: 300, up: 200, ang: 1 }); await G.step(400, () => { if (!m.alive) return false; n++; off = Math.max(off, Math.hypot(m.x - at[0], m.y - at[1])); if (m.st.stun) shed++; });
+  check(n > 30 && off < .001, 'it is on its mark in every step', [n, off]); check(!shed, 'held by its act, not by a stun', shed); await G.until(() => !h.act, 300); check(took === kind && !m.alive && !m.exeBy, 'and it falls to him', [took, m.alive]);
+}
+
+/* ---------- a hero over its head ---------- */
+for (const [id, top] of [['skeleton', true], ['slime', true], ['husk', false]]) {
+  G.clear(); h.act = null; const m = G.foe(id, x, y), hd = m.head * m.scale; G.put(h, x - 30, y, 0); await G.step(2); const fly = z => { h.act = { name: 't_over', t: 0, z, moveK: 0, cancel: false, update() { this.t += 1 / 120; h.x = x - 3; h.y = y; h.vx = h.vy = 0; return this.t < .5; } }; };
+  fly(top ? hd + 2 : 0); h.z = top ? hd + 2 : 0; await G.step(50); const d = Math.hypot(m.x - x, m.y - y); check(top ? d < .01 : d > 3, top ? `over a ${id}'s head he shoves it nowhere` : 'at its feet he does', d);
+}
+G.clear(); h.act = null; h.z = 0;
+
+/* ---------- a charge into a wall ---------- */
+{
+  const M = G.L.map, w = G.find((wx, wy) => [0, -16, -32, -48, -64].every(d => [-16, 0, 16].every(e => X.botWalkable(G.L, wx + d, wy + e))) && M.solidAt(wx + 24, wy) && M.solidAt(wx + 40, wy)), id = Object.keys(X.REG.bosses).find(k => { const B = X.REG.bosses[k]; return X.REG.archetypes[B.arch || 'knight'].body === undefined || X.REG.archetypes[B.arch || 'knight'].body === 'humanoid'; });
+  const b = X.spawnBoss(id, w[0] - 60, w[1], { noScars: true }); G.put(h, w[0], w[1], Math.PI); await G.step(420, () => { h.hp = h.maxHp; h.inv = 1; G.put(b, w[0] - 60, w[1], 0); }); G.put(h, w[0] + 6, w[1], Math.PI); b.pat = X.REG.patterns.charge.start(b, {}); G.put(h, x, y, 0); const P = b.pat; let t0 = -1, dazed = 0, moved = 0, pose = null, hurt = 0;
+  await G.step(480, i => { h.hp = h.maxHp; h.inv = 1; if (P.crash === undefined) return; if (t0 < 0) { t0 = i; return; } if (b.pat !== P) return false; dazed++; moved = Math.max(moved, Math.hypot(b.vx, b.vy)); pose = b.rigState && b.rigState.pose; if (G.page.window.__edFoe.foeWears(b).hurt) hurt++; });
+  check(t0 >= 0, 'a boss charges into a wall', [b.x - w[0], P.t]); const T = dazed / 120 * X.TUNE.bossTempo; check(near(T, 1.4, .08) && moved === 0 && pose === 'kneel' && hurt >= dazed - 1, 'and is dazed there, down on a knee, for 1.4 s', [T, moved, pose, hurt, dazed]); await G.step(300, () => { h.inv = 1; }); check(b.alive && b.pat !== P, 'then it fights on', b.lastPat);
+}
+
+/* ---------- launched over the void ---------- */
+for (const depth of [13, 3]) {
+  const V = await game({ depth }), L = V.L, lip = V.find((wx, wy) => [0, -16].every(d => V.X.botWalkable(L, wx + d, wy)) && [16, 32, 48, 64, 80, 96].every(d => L.map.floorAt(wx + d, wy) === 'pit' && L.map.heightAt(wx + d, wy) === 0)), P = V.X.party.add({ character: 'codex' }); V.hand(P); V.put(P, lip[0] - 20, lip[1], 0);
+  const m = V.foe('husk', lip[0] - 2, lip[1]); m.hp = 60; let by = null; V.hear('kill', e => { if (e.tgt === m) by = e.src; }); V.X.dealDamage(m, { src: P, amount: 1, kb: 150, up: 180, ang: 0, stun: .1 }); await V.step(2); check(m.air, `depth ${depth}: a blow sends it up and out over the void`, m.z); await V.step(420);
+  check(!m.alive && by === P, 'it falls there, and it is his who struck it', [m.alive, by && by.character, V.floor(m.x, m.y)]);
+}
+done();

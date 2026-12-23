@@ -38,14 +38,19 @@ function wakeBoss(m, quiet) {
 }
 /** its music starts once, however it woke (walked up to, struck, spawned awake) */
 function bossMusic(m) { if (m.woke) return; m.woke = true; A.music((m.bossDef && m.bossDef.music) || 'boss'); }
+/** boss m's next phase, once its life is down to it: a roar, a flash, new patterns, and whatever has hold of its body lets go. True as it comes. Its mind asks each step, and updateFoes while an
+ *  act has the mind (30-foe-acts.js) */
+function bossPhase(m) {
+  const B = m.bossDef || {}, next = B.phases && B.phases[m.phase + 1]; if (!next || m.hp / m.maxHp > next.at) return false;
+  endFoeAct(m, 'phase'); m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); if (B.onPhase) B.onPhase(m, m.phase); notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2); return true;
+}
 def('ai', 'boss', { update(m, dt) {
   const B = m.bossDef, h = AI.target(m); if (!h || m.dormant) { if (m.dormant) { AI.move(m, [0, 0], dt); m.rigState = m.pat && m.pat.rig || m.rigState; } return; }   // asleep on its throne until the hero comes
   bossMusic(m);
   if (m.introT > 0) { m.introT -= dt; AI.face(m, angTo(m, h), dt, 3); m.rigState = { pose: m.introT > .8 ? 'cheer' : null, expr: 'shout' }; if (m.introT > 1 && Math.random() < .2) shake(1); return; }
   // phases at health thresholds: a roar, a flash, new patterns
   const phases = B.phases || [{ at: 1, patterns: m.patterns || ['slam', 'charge'] }];
-  const next = phases[m.phase + 1];
-  if (next && m.hp / m.maxHp <= next.at) { m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); if (B.onPhase) B.onPhase(m, m.phase); notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2); return; }
+  if (bossPhase(m)) return;
   const ph = phases[m.phase];
   if (B.update) B.update(m, dt);
   if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }
@@ -91,16 +96,19 @@ def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [
   } };
   return P0;
 } });
-// charge: lines up, a red lane on the floor, then a rush that bowls the hero over
+// charge: lines up, a red lane on the floor, then a rush that bowls the hero over. A wall in its way dazes it: down on a knee and open for CHARGE_DAZE seconds, as long as the Brood Mother
+// after her scuttle (33-beasts.js). (Its stunT, which nothing in a boss's mind reads, held it for not one step)
+const CHARGE_DAZE = 1.4;
 def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', range: [50, 260], start(b) {
   const h = AI.target(b), ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
   return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang;
+    if (this.crash) { b.vx = b.vy = 0; b.stunT = Math.max(b.stunT, .1); return this.t < this.crash + CHARGE_DAZE; }
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { shake(5); sfx('boom'); b.stunT = 1; P.dust(b.x, b.y, 10, 10); return false; }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;
   } };

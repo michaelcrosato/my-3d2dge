@@ -52,7 +52,7 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
   } });
 
 /* ---------- its mind ---------- */
-def('ai', 'warden', { update(m, dt) {
+def('ai', 'warden', { stops(m) { WDN_state(m).ring = 0; }, update(m, dt) {
   const W = WDN_state(m), h = AI.target(m), L0 = ED.L;
   m.rigState = null;
   if (W.rung) { REG.ai.melee.update(m, dt); return; }   // the alarm is out: it fights with its staff

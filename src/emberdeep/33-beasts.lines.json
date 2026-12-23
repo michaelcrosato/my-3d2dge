@@ -54,7 +54,7 @@
     "monster.broodmother.name": "The body of a boss, a giant mother spider, as the gallery names it. Her name as a boss, with its article, is boss.broodmother.name.",
     "monster.wyrm.name": "The body of a boss, a giant serpent (a wyrm: an old word for a dragon or serpent) that tunnels through the ground, as the gallery names it. Its name as a boss is boss.wyrm.name.",
     "beast.squish": "A word that floats up, in capitals, when the hero bursts a spider's egg sac. A comic sound word, the sound of it bursting.",
-    "beast.dazed": "A word that floats up over a boss, in capitals, when it runs into a wall in its scuttling charge (pattern.scuttle.name) and is stunned.",
+    "beast.dazed": "A word that floats up over a boss, in capitals, when it runs into a wall in a charge (pattern.scuttle.name, pattern.charge.name) and is stunned.",
     "boss.broodmother.name": "A boss of the deep: a giant mother spider whose eggs hatch her brood (her young). Her name, with its article, on her name card in capitals, on the death screen and in notices (bosses.scars: {boss} still bears your wounds). A name made of ordinary words: translate it.",
     "boss.broodmother.title": "The Brood Mother's title, under her name on her name card: queen of the spiders' nests.",
     "boss.broodmother.level_name": "The name of the depth where the Brood Mother is fought (her lair), in big letters on the level card when the depth starts.",
