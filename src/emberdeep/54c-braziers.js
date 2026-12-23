@@ -9,7 +9,7 @@
  * added is a thing where it stands that a blow finds, and a use. A shot flies on past it, and once it burns no blow knows of it any more.
  * In a shared world its record is whether it burns red; each copy lights its own, and the host says who is set alight. Its words are lines (54c-braziers.lines.json). Private names start with BRZ_. Tests: tools/hands/braziers.mjs.
  * ============================================================================= */
-const BRZ = { red: '#ff9a4a', radius: 132, i: 1.35, down: .2, spark: .3, hold: .6, up: .24, fast: 95 };   // (the light it gives once it burns red; the seconds he is at it: down to it, a spark struck into a blue one, his hands out to it, up again; how fast a body has to come to be set alight, as the ice's slam has it)
+const BRZ = { red: '#ff9a4a', radius: 132, i: 1.35, down: .2, spark: .3, hold: .6, up: .24, fast: 95, tall: 10 };   // (the light it gives once it burns red; the seconds he is at it: down to it, a spark struck into a blue one, his hands out to it, up again; how fast a body has to come to be set alight, as the ice's slam has it; how far its flames stand over the bowl)
 /** is hero h warm yet: he has knelt to one a while ago, and no chill takes hold of him */
 const heroWarm = h => !!h.buffs && h.buffs.some(b => b.id === 'warmth');
 /** is there cold here for hero h to warm himself of: it has hold of him, or a foe that chills is in the depth and he is not warm yet */
@@ -23,10 +23,10 @@ function BRZ_make(b) {
       if (this.lit && Math.random() < dt * (2 + 20 * this.flare)) TRS_quiet(() => P.add({ kind: 'ember', x: this.x + TRS_r(-3, 3), y: this.y + TRS_r(-3, 3), z: 14, vx: TRS_r(-6, 6), vy: TRS_r(-6, 6), vz: TRS_r(18, 40), drag: .6, max: 1.1, color: '#ffa04a' })); },
     draw(r) { if (!this.lit || !r.visible(this.x, this.y, 0, 40, 40, 40)) return; r.decal(() => { r.groundDisc(this.x, this.y, 22, '#3c5468', .34); r.groundDisc(this.x, this.y, 30 + Math.sin(ED.t * 2) * 1.5, BRZ.red, .1 + .2 * this.flare); }, { emissive: .25 }); } };   // (the snow about it is gone to water)
 }
-/** foe m, knocked, thrown or sliding through red brazier t, is set alight: a blow of fire in the name of whoever sent it, as strong as the ice's slam, that does not stop it */
+/** foe m, knocked, thrown or sliding through red brazier t, is set alight: a blow of fire in the name of whoever sent it, as strong as the ice's slam, that does not stop it. (What a body in flight comes through hurts it, though no blow reaches it there: its act's noHit) */
 function BRZ_sears(t, m) {
-  const sp = Math.hypot(m.vx, m.vy); if (sp < BRZ.fast || !(m.kbT > 0 || m.air || m._mkaSlide > 0) || (m.z || 0) > t.top || m.spawnT > 0 || ED.t - (m.BRZ_t === undefined ? -9 : m.BRZ_t) < 1) return;
-  m.BRZ_t = ED.t; MOV.applied = true; const by = foeCredit(m); BRZ_burst(t.x, t.y, Math.atan2(m.vy, m.vx)); dealDamage(m, { src: by, amount: flungHit(by, 1.1) * clamp(sp / 170, .6, 1.8), el: 'fire', kb: 0, statusChance: 1, tags: ['slam', 'mechanic'] });
+  const sp = Math.hypot(m.vx, m.vy), a = m.act, out = !!a && a.noHit; if (sp < BRZ.fast || !(m.kbT > 0 || m.air || m._mkaSlide > 0) || (m.z || 0) > t.top + BRZ.tall || m.spawnT > 0 || ED.t - (m.BRZ_t === undefined ? -9 : m.BRZ_t) < 1) return;
+  m.BRZ_t = ED.t; MOV.applied = true; const by = foeCredit(m); BRZ_burst(t.x, t.y, Math.atan2(m.vy, m.vx)); if (out) a.noHit = false; dealDamage(m, { src: by, amount: flungHit(by, 1.1) * clamp(sp / 170, .6, 1.8), el: 'fire', kb: 0, statusChance: 1, tags: ['slam', 'mechanic'] }); if (out) a.noHit = out;
 }
 /** the fire that goes with it out of the bowl at (x, y), the way it went (a), for every copy (NET_MAKERS) */
 function BRZ_burst(x, y, a) {
