@@ -1,0 +1,23 @@
+{
+  "lines": {
+    "rest.ambush": "Ambush",
+    "rest.spoils": "They never woke",
+    "rest.prompt.bell": "Ring its bell. Hold to drag it off",
+    "rest.prompt.drag": "Hold to drag it off",
+    "rest.verb.bell": "Ring",
+    "rest.verb.drag": "Drag"
+  },
+  "notes": {
+    "rest.ambush": "A word that floats up over a monster, in capitals, when the hero's blow is the first it knows of him: it sat by its fire or slept, and the blow does more. A noun: an attack out of nowhere.",
+    "rest.spoils": "A notice, in capitals, when the last of a pack that sat or slept is slain before any of them got on its feet: the hero gets what they had, some gold and an item. \"They\" are the monsters.",
+    "rest.prompt.bell": "A prompt over the screen's bottom, after the key's name ([E] Ring its bell. Hold to drag it off): the hero stands at a slain Warden, a hooded keeper with a bell and a lantern. A press rings its bell, and monsters come to see; the key held down drags the body away, out of another Warden's light.",
+    "rest.prompt.drag": "The same once its bell has been rung: only the dragging is left.",
+    "rest.verb.bell": "The one word on the touch screen's Use button at a slain Warden whose bell can still be rung: an order.",
+    "rest.verb.drag": "The same once the bell has been rung: drag the body away, an order."
+  },
+  "max": {
+    "rest.ambush": 12,
+    "rest.verb.bell": 10,
+    "rest.verb.drag": 10
+  }
+}

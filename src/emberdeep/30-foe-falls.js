@@ -105,6 +105,7 @@ function foeSent(m, hit) {
 function corpseLife(m) { if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
 /** what a slain body is told of its death L0 (m.lies, a hero's h.lies); air: it is in it */
 function FAL_words(L0, air) {
+  if (L0.says) return L0.says();   // (somebody has it by the heels: 33a-at-rest.js)
   if (L0.paired) return { paired: L0.paired, pairedU: 1 }; if (!L0.dieBy) return { down: 1, lie: L0.lie || 'back' };
   const s = { pose: 'die', dieBy: L0.dieBy, hitFrom: L0.from, hitK: L0.thrown ? 1 : .7 }; if (air || L0.t < .1) s.hurt = true; if (air) s.air = true;
   if (L0.wall !== undefined) s.splat = clamp(L0.wall / .8, .001, 1); else if (L0.T && air) { s.down = 1; s.lie = L0.over; s.tumble = clamp(L0.t / L0.T, .001, 1); } else if (L0.T) s.dieBy = L0.over; return s;   // (come down out of a tumble it lies as that has laid it)

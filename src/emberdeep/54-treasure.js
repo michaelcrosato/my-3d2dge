@@ -234,6 +234,7 @@ const TRS_BREAKS = {
   'emberdeep:bucket': { what: 'barrel', r: 4.5, top: 8, bits: c => [...TRS_BITS.wood(5, c, 6, 1.8), ...TRS_BITS.hoops(1)], wet: '#2a4a6a' },
   'emberdeep:trunk-small-c': { what: 'crate', r: 5, top: 7, bits: c => [...TRS_BITS.wood(6, c, 7, 2.2), { k: 'bar', l: 6, w: 1.4, c: TRS_GREY }] }, 'emberdeep:trunk-large-c': { what: 'crate', r: 6.5, top: 11, bits: c => [...TRS_BITS.wood(8, c, 10, 2.6), { k: 'bar', l: 8, w: 1.4, c: TRS_GREY }, { k: 'bar', l: 8, w: 1.4, c: TRS_GREY }] },
   'emberdeep:table-medium-decorated-a': { what: 'table', r: 7.5, top: 12, bits: c => [...TRS_BITS.wood(8, c, 11, 2.6), ...TRS_BITS.clay(5, TRS_GREY), ...TRS_BITS.glass(2, TRS_GREEN)] }, 'emberdeep:table-long-broken': { what: 'table', r: 9, top: 10, bits: c => TRS_BITS.wood(11, c, 11, 2.6) },
+  'rst:stool': { what: 'table', r: 4, top: 6, bits: c => TRS_BITS.wood(5, c, 6, 1.6) },
   'emberdeep:chair': { what: 'table', r: 4.5, top: 11, bits: c => TRS_BITS.wood(6, c, 8, 1.6) }, 'emberdeep:stool': { what: 'table', r: 4, top: 6, bits: c => TRS_BITS.wood(5, c, 6, 1.6) }
 };
 const TRS_SOUND = { wood: 'hnd_burst_wood', clay: 'hnd_burst_clay', glass: 'hnd_burst_glass' };

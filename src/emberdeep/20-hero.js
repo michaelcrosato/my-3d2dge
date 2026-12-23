@@ -270,7 +270,7 @@ function heroAutoBasic(h, md, mlen) {
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {
@@ -376,6 +376,7 @@ function updateHero(h, dt, o = {}) {
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
+  RST_creeps(h, rs);   // (near a pack at rest that has not heard him he goes low: 33a-at-rest.js)
   MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
