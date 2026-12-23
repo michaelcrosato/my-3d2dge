@@ -13,11 +13,12 @@
  *   (beast: (m, s) => ({ dizzy: true })). It may be held and thrown (rows under held and thrown). Its colours are m.pal (coat, back, under, ear ... over its coat's), so the deep's hues and elements dye it.
  * THE PACK (FNG_pack(m)) has one mind: { all, prey, next, go }: who goes next is chosen there, never by a wolf. FNG_lone: whom they go round.
  * ITS SOUNDS are fng_howl bark yelp whine snarl snort squeal, below; the hound's too (54c-hound.js).
- * FOR THE THROW AND THE FINISHERS (23a-finishers.js, 23b-throw.js), where they are there: the rows at the end.
+ * HAD BY HIM (23a-finishers.js, 23b-throw.js, where they are there: the rows at the end). Near its end a wolf goes down on its haunches, a boar reels as a wall has it. A wolf is taken by the scruff, swung round and sent into its pack, or
+ *   has one more spring in it, over him and along his blade; a boar is had by the tusks and wrenched over, and the floor shakes. Lifted and hurled go both, the boar half as far.
  * Its words are lines (34-fangs.lines.json: monster.wolf.*, monster.boar.*). Names start with FNG_. window.__edFangs. tools/hands/fangs.mjs; films: tools/films/fangs.mjs.
  * ============================================================================= */
 const FNG = {
-  wolf: { ring: 50, lead: .3, warn: .56, lock: .22, reach: 78, past: 20, near: 96, beat: [.8, 1.7], swat: 1.5, open: .8, rest: .34, nip: { wind: .4, r: 21 } },   // (ring: how far off they go round him; lead: so many seconds ahead of him it leaps; warn: the seconds of its warning, lock: the last of them, in which its line stands; open: how long one that has missed stands there)
+  wolf: { ring: 50, lead: .3, warn: .56, lock: .3, reach: 78, past: 20, near: 96, beat: [.8, 1.7], swat: 1.5, open: .8, rest: .34, nip: { wind: .4, r: 21 } },   // (ring: how far off they go round him; lead: so many seconds ahead of him it leaps; warn: the seconds of its warning, lock: the last of them, in which its line stands and the engine's leap gathers; open: how long one that has missed stands there)
   boar: { aim: .8, lock: .2, run: 262, from: 46, far: 215, over: 58, slide: 470, ice: 38, reel: 2.4, gore: { wind: .36, r: 25 } }   // (run: its speed; over: how far past where he stood it runs; slide, ice: what slows it, by the second, on stone and on ice)
 };
 /** what one of them is at, by the number that travels: m.fngS */
@@ -62,15 +63,15 @@ const FNG_SAYS = [
   (m, u) => ({ crash: clamp(u, .001, .999) }),
   (m, u) => ({ gore: clamp(u, .001, .999) }),
   () => ({ dizzy: 1 }),
-  m => ({ down: 1, lie: (m.ph || 0) > Math.PI ? 'left' : 'right' })
+  m => ({ down: 1, lie: FNG_side(m) })
 ];
 /** a beast's body for a monster: { kind: E.Beast's, and any other of its options, fat ... } */
 function FNG_body(m, o) {
   const rig = new E.Beast(Object.assign({ colors: m.pal, eyeGlow: m.pal && m.pal.eyeGlow, mass: m.mass || 1, seed: 1 + ((m.ph || 0) * 1e4 | 0) }, o, { size: (o.size || 1) * (m.scale || 1) })), B = { rig, kind: 'beast' /* not words */, shadow: rig.shadow, bare: FNG_bare, kick(v) { rig.kick(v); }, head: () => rig.head(), draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); },
     update(dt, q) {
-      if (q.alive) { rig.update(dt * (q.st.chill ? .75 : 1), foeWears(q)); FNG_trails(q, dt); return; }
+      if (q.alive) { q.fngAct = q.act ? q.act.name : null; rig.update(dt * (q.st.chill ? .75 : 1), foeWears(q)); FNG_trails(q, dt); return; }
       if (q.fngLain) return; const air = q.z > 0, sp = Math.hypot(q.vx, q.vy);   // (dead: it goes over away from the blow, slides, and lies; once it is still nothing of it is worked out again)
-      rig.update(dt, { x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, facing: q.facing, pose: 'die', hurt: q.deadT < .12, hitFrom: q.fngFrom || 0, hitK: 1, air, flail: air }); if (!air && sp < 1 && q.deadT > 1.7) q.fngLain = {};
+      rig.update(dt, { x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, facing: q.facing, pose: q.fngLies ? null : 'die', down: q.fngLies && !air ? 1 : 0, lie: q.fngLies || undefined, hurt: q.deadT < .12 && !q.fngLies, hitFrom: q.fngFrom || 0, hitK: 1, air, flail: air }); if (!air && sp < 1 && q.deadT > 1.7) q.fngLain = {};
     } };
   rig.update(0, { x: m.x, y: m.y, z: 0, facing: m.facing }); return B;
 }
@@ -87,11 +88,19 @@ function FNG_draw(m, r, alpha) {
 }
 /** three small stars that go round a reeling head */
 function FNG_stars(m, r) { const h = m.body.rig.head(), t = game.time * 5; for (let i = 0; i < 3; i++) { const a = t + i * TAU / 3, x = h[0] + Math.cos(a) * 6.5, y = h[1] + Math.sin(a) * 6.5; r.queue(x, y, h[2] + 6, g => { const [sx, sy] = r.w(x, y, h[2] + 6 + Math.sin(a * 2)); px.glow(g, 1); px.rect(g, sx - 1, sy, 3, 1, '#fff2a0'); px.rect(g, sx, sy - 1, 1, 3, '#fff2a0'); }, { emissive: true, bias: .1 }); } }
-for (const [id, wear] of [['held', (m, u) => (u > .4 ? { borne: 'over', snarl: 1 } : { down: .5, hurt: true })], ['thrown', () => ({ air: true, flail: true })]]) if (REG.foeActs[id] && REG.foeActs[id].wear) REG.foeActs[id].wear.beast = wear;
+/** what it wears in the acts of other parts: act: (m, u) => words */
+const FNG_WEARS = { held: (m, u) => (u > .4 ? { borne: 'over', snarl: 1 } : { down: .5, hurt: true }), thrown: () => ({ air: true, flail: true }), rising: (m, u) => ({ dig: u < .7 ? 1 : 0, snarl: u }), caged: (m, u) => ({ prowl: .5, snarl: 1, lookAt: { yaw: .7 * Math.sin(u * 40), pitch: 0 } }) };
+const FNG_wear = W => { for (const id in W) if (REG.foeActs[id]) REG.foeActs[id].wear = Object.assign(REG.foeActs[id].wear || {}, { beast: W[id] }); }; FNG_wear(FNG_WEARS);
+/** out of these it comes down on its side: alive it lies there a moment, slain it stays so */
+const FNG_FLUNG = new Set(['held', 'thrown', 'launched', 'hurled', 'finished', 'aloft', 'grabbed', 'collared']);
 /** over the void in a leap or a run it has no step left in which it would let go of it: stunned, frozen or afraid in the air it falls */
-BUS.on('step', () => { if (ED.net !== 'client') for (const m of ED.foes) if (m.leaping && m.fngS !== undefined && (m.st.stun || m.st.freeze || m.st.fear)) { FNG_stops(m); if (m.z > 0) m.air = true; } }, 'global');
+BUS.on('step', () => {
+  if (ED.net !== 'client') for (const m of ED.foes) if (m.fngS !== undefined) {
+    if (m.st.stun || m.st.freeze || m.st.fear) { m.rams = false; if (m.leaping) { FNG_stops(m); if (m.z > 0) m.air = true; } } const had = m.fngHad; m.fngHad = m.act ? m.act.name : null; if (had && !m.act && m.alive && FNG_FLUNG.has(had)) { m.ai.flat = true; m.stunT = Math.max(m.stunT || 0, .95); FNG_does(m, 'down', 0); }
+  }
+}, 'global');
 /** whatever it was at is over (its mind's stops): a leap, a run, a warning */
-function FNG_stops(m) { const a = m.ai; if (a.tele) { a.tele.cancelled = true; a.tele = null; } a.A = null; a.hit = null; m.canFly = false; m.leaping = false; m.tok = false; if (a.st && a.st !== 'rest' && a.st !== 'root') { a.st = 'ring'; a.t = .25; } FNG_does(m, 'up', 0); }
+function FNG_stops(m) { const a = m.ai; if (a.tele) { a.tele.cancelled = true; a.tele = null; } a.A = null; a.hit = null; m.canFly = m.leaping = m.rams = m.tok = false; if (a.st && a.st !== 'rest' && a.st !== 'root') { a.st = 'ring'; a.t = .25; } FNG_does(m, 'up', 0); }
 
 /* ---------- the pack ---------- */
 /** the mind of the pack wolf m is one of: { all: those alive, prey, next: seconds until the next of them goes, go: { w, t }: who does, when, way: which way round, woke }. It goes on by one step as the first of them comes by again */
@@ -124,7 +133,7 @@ function FNG_think(P, m, dt) {
 }
 /** wolf w runs in at hero h and snaps before his face: it means nothing, but that he looks */
 function FNG_feint(w, h) { const a = w.ai; a.st = 'feint'; a.t = .62; FNG_tells(w, 'feint'); FNG_does(w, 'up', 1); }
-/** wolf w goes down for its leap at hero h: a line on the floor to where he will be, that goes with him until the last FNG.wolf.lock seconds of it */
+/** wolf w goes down for its leap at hero h: a line on the floor to where he will be, that goes with him until the last FNG.wolf.lock seconds */
 function FNG_coil(w, h) {
   const a = w.ai, K = FNG.wolf; a.st = 'coil'; a.t = K.warn; a.to = { x: h.x, y: h.y, z: 0, r: h.r || 5, h: 26 }; a.on = h; a.A = null; w.tok = true; w.facing = Math.atan2(h.y - w.y, h.x - w.x); FNG_does(w, 'coil', 0);
   a.tele = FX.telegraph({ shape: 'line', x: w.x, y: w.y, ang: w.facing, len: Math.min(K.reach, Math.hypot(h.x - w.x, h.y - w.y)) + 10, w: 13, dur: K.warn, owner: w }); FNG_tells(w, 'coil');
@@ -146,7 +155,7 @@ def('ai', 'wolf', { stops: FNG_stops, update(m, dt) {
   if (a.st === 'coil') {
     AI.move(m, [0, 0], dt); if (m.stunT > 0) { FNG_stops(m); m.cool = .8; return; } a.state = 'wind' /* not words */; const u = 1 - a.t / K.warn, q = a.on && a.on.alive && !a.on.dead ? a.on : h;
     if (a.t > K.lock) { const lx = clamp(q.vx || 0, -130, 130) * K.lead, ly = clamp(q.vy || 0, -130, 130) * K.lead; a.to.x = q.x + lx; a.to.y = q.y + ly; const w = Math.atan2(a.to.y - m.y, a.to.x - m.x); m.facing = E.approachAng(m.facing, w, dt * 9); if (a.tele) { a.tele.ang = w; a.tele.len = Math.min(K.reach, Math.hypot(a.to.x - m.x, a.to.y - m.y)) + 10; } }
-    FNG_does(m, 'coil', u); if (a.t > .3) return;
+    FNG_does(m, 'coil', u); if (a.t > K.lock) return;
     a.A = new E.Action('pounce', { body: m, to: a.to, rig: m.body.rig, map: ED.L.map, reach: K.reach, past: K.past, side: Math.random() < .5 ? 1 : -1 }); a.st = 'leap'; a.hit = 0; a.sprung = false; return;
   }
   if (a.st === 'land') { m.vx *= Math.exp(-5 * dt); m.vy *= Math.exp(-5 * dt); FNG_does(m, a.t > (a.hit === 2 ? K.rest : K.open) - .34 ? 'slide' : 'up', .3); if (a.t <= 0) { a.st = 'ring'; a.t = 0; } return; }
@@ -211,14 +220,16 @@ const FNG_coat = theme => (theme === 'frost' ? 3 : ['abyss', 'ossuary', 'crypt']
 def('archetypes', 'wolf', { name: TX('monster.wolf.name'), tags: ['beast', 'melee'], minDepth: 4, weight: 6, noPack: true, fngPack: true, hp: 25, dmg: 11, speed: 62, r: 6, xp: 14, head: 19, mass: .9, get corpseT() { return TUNE.corpseTime; },
   body: m => FNG_body(m, { kind: 'wolf' }), palettes: FNG_WOLVES, elKeys: ['back', 'tip', 'eye'], ai: 'wolf', net: FNG_NET, draw: FNG_draw,
   onSpawn(m) { m.noGore = true; FNG_does(m, 'rest', 0); m.onBeforeHit = (hit, amt) => (m.leaping && heroOf(hit.src) ? amt * FNG.wolf.swat : amt); }, react: FNG_swat, onDie(m, hit) { FNG_felt(m, hit || {}); FNG_falls(m); }, netDie(m) { FNG_falls(m); } });
+/** the side it lies on, once it is thrown over */
+const FNG_side = m => ((m.ph || 0) > Math.PI ? 'left' : 'right');
 /** one dies, on every copy */
-function FNG_falls(m) { const wolf = m.kind === 'wolf', C = m.body.rig.C; m.leaping = false; m.canFly = false; TRS_quiet(() => { P.bits(m.x, m.y, 8, 7, [C.coat, C.back || C.coat, '#7a1a24']); P.dust(m.x, m.y, 0, 4, { speed: 30 }); }); sfxAt(wolf ? 'fng_yelp' : 'fng_squeal', m, { pitch: wolf ? .72 : .8 }); }
+function FNG_falls(m) { const wolf = m.kind === 'wolf', C = m.body.rig.C; m.leaping = false; m.canFly = false; if (FNG_FLUNG.has(m.fngAct)) m.fngLies = FNG_side(m); TRS_quiet(() => { P.bits(m.x, m.y, 8, 7, [C.coat, C.back || C.coat, '#7a1a24']); P.dust(m.x, m.y, 0, 4, { speed: 30 }); }); sfxAt(wolf ? 'fng_yelp' : 'fng_squeal', m, { pitch: wolf ? .72 : .8 }); }
 
 /* ---------- the boar ---------- */
 /** is there floor to run on from (x, y) that way, so far: nothing but floor (over: a pit counts as an end) */
 function FNG_run(x, y, ang, far) { const M = ED.L.map, c = Math.cos(ang), s = Math.sin(ang); for (let d = 8; d <= far; d += 8) if (!M.walkable(Math.floor((x + c * d) / T16), Math.floor((y + s * d) / T16))) return d - 8; return far; }
 def('ai', 'boar', { stops: FNG_stops, update(m, dt) {
-  const a = m.ai, K = FNG.boar, h = AI.target(m), dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx); m.cool -= dt; if (!a.st) { a.st = 'root'; a.t = FNG_r(1, 4); a.nose = 0; } if (a.st === 'ring') a.st = 'trot'; a.t -= dt; a.state = null;   // (ring: FNG_stops's word for up and about)
+  m.rams = false; const a = m.ai, K = FNG.boar, h = AI.target(m), dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx); m.cool -= dt; if (!a.st) { a.st = 'root'; a.t = FNG_r(1, 4); a.nose = 0; } if (a.st === 'ring') a.st = 'trot'; a.t -= dt; a.state = null;   // (ring: FNG_stops's word for up and about)
   if (!AI.aware(m, 135)) {
     if (a.st !== 'root') { a.st = 'root'; a.t = 1; } if (a.t <= 0) { a.nose = (a.nose + 1 + (Math.random() * 2 | 0)) % 3; a.t = FNG_r(2, 4.5); if (a.nose === 0) FNG_tells(m, 'root'); }
     if (a.nose === 2) { AI.idle(m, dt); FNG_does(m, 'up', 0); } else { AI.move(m, [0, 0], dt); FNG_does(m, 'root', a.nose); } return;
@@ -228,7 +239,7 @@ def('ai', 'boar', { stops: FNG_stops, update(m, dt) {
   if (a.st === 'crash') {   // its skull has met the wall: it sits, gets up, and reels
     m.vx *= Math.exp(-7 * dt); m.vy *= Math.exp(-7 * dt); const t = K.reel - a.t; if (t < .85) FNG_does(m, 'crash', t / 1.1); else FNG_does(m, 'reel', 0); if (a.t <= 0) { a.st = 'trot'; m.tok = false; m.cool = .9; } return;
   }
-  if (m.stunT > 0 && a.st !== 'paw') { AI.move(m, [0, 0], dt); FNG_does(m, 'up', 0); return; }
+  if (m.stunT > 0 && a.st !== 'paw') { AI.move(m, [0, 0], dt); if (a.flat && m.stunT > .32) FNG_does(m, 'down', 0); else { a.flat = false; FNG_does(m, 'up', 0); } return; }
   if (a.st === 'gore') {
     AI.move(m, [0, 0], dt); const G = K.gore, t = -a.t; if (a.t > 0) { a.state = 'wind'; AI.face(m, toH, dt, 2.5); FNG_does(m, 'gore', (1 - a.t / G.wind) * .283); return; } FNG_does(m, 'gore', Math.min(.999, .283 + t / .43 * .717));
     if (!a.hit) { a.hit = new Set(); m.vx += Math.cos(m.facing) * 80; m.vy += Math.sin(m.facing) * 80; FNG_tells(m, 'tusks'); AI.strike(q => E.inArc(m, m.facing, q, G.r - q.r + 3, .85), q => FNG_tosses(m, q, 1.1, m.facing, 120)); }
@@ -250,8 +261,8 @@ def('ai', 'boar', { stops: FNG_stops, update(m, dt) {
 } });
 /** a boar runs, or slides on once it would stop: at a hero, through its own side, into walls and things, over the edge */
 function FNG_runs(m, a, K, dt) {
-  const M = ED.L.map, c = Math.cos(a.way), s = Math.sin(a.way), slides = a.st === 'skid', ice = M.floorAt(m.x, m.y) === 'ice'; a.v = slides ? Math.max(0, a.v - (ice ? K.ice : K.slide) * dt) : Math.min(K.run, a.v + 1100 * dt); const v = a.v * statusSpeed(m); a.gone += v * dt; m.facing = a.way; m.vx = c * v; m.vy = s * v; m.traction = 1;
-  FNG_does(m, slides ? 'skid' : 'charge', 0); if (v > 60) m.kbT = Math.max(m.kbT, .06);   // (kbT: it goes over a lip as whatever is thrown does, and does not stop at it)
+  const M = ED.L.map, c = Math.cos(a.way), s = Math.sin(a.way), slides = a.st === 'skid', ice = M.floorAt(m.x, m.y) === 'ice'; m.rams = true; m.easeT = game.time + .3; a.v = slides ? Math.max(0, a.v - (ice ? K.ice : K.slide) * dt) : Math.min(K.run, a.v + 1100 * dt); const v = a.v * statusSpeed(m); a.gone += v * dt; m.facing = a.way; m.vx = c * v; m.vy = s * v; m.traction = 1;
+  FNG_does(m, slides ? 'skid' : 'charge', 0); if (v > 60) m.kbT = Math.max(m.kbT, .06);   // (kbT: it goes over a lip as whatever is thrown does, and does not stop at it. rams: one it cannot hurt now is no post to it: it goes by him, and as it stops they are eased apart)
   if (v > 80) {
     AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 4 && (q.z || 0) < 13, q => { const side = E.angDiff(a.way, angTo(m, q)) > 0 ? 1 : -1; FNG_tosses(m, q, slides ? 1 : 1.55, a.way + side * .5, 135); }, a.hit);
     eachEnemy('hero', m.x, m.y, m.r + 5, u => { if (u === m || a.met.has(u) || u.boss) return; a.met.add(u); const side = E.angDiff(a.way, angTo(m, u)) > 0 ? 1 : -1; knock(u, a.way + side * 1.1, 200, 90); u.kbT = .3; u.stunT = Math.max(u.stunT || 0, .5); FNG_tells(m, 'bowl', u.x, u.y); });
@@ -298,5 +309,32 @@ def('placers', 'fangs', { place(L0, R) {
   if (!L0.exit || (L0.rec && L0.rec.boss)) return; const depth = L0.depth || 1, W = TRS_way(L0); let dens = FNG_DENS[depth]; if (depth > PLANNED) { dens = []; if (R.chance(TUNE.fangOdds)) dens.push(['wolf', R.int(3, 5)]); if (R.chance(TUNE.fangOdds * .8)) dens.push(['boar', R.int(1, 2)]); } if (!dens) return;
   for (const [kind, n] of dens) { const at = FNG_den(L0, R, kind, W); if (at) FNG_settle(L0, R, kind, n, at[0], at[1], depth > 7 && R.chance(.3)); }
 } });
+/* ---------- had by him: for the finishers and the throw (23-executions.js), where they are there ---------- */
+if (REG.finishers && typeof EXE_BEASTS !== 'undefined' && typeof EXE_moves === 'function' && typeof EXE_sends === 'function' && typeof EXE_round === 'function' && typeof EXE_worn === 'function') {
+  const over = m => FNG_side(m), wolfish = m => (m.mass || 1) < 1.5; EXE_BEASTS.beast = true; for (const id of ['edge', 'works', 'shatter']) if (REG.finishers[id]) REG.finishers[id].bodies = REG.finishers[id].bodies.concat('beast');
+  for (const id of ['edge', 'works']) if (REG.finishers[id]) REG.finishers[id].wear = Object.assign({}, REG.finishers[id].wear, { beast: () => ({ air: true, flail: true }) });
+  FNG_wear({ reeling: (m, u) => (u > .9 ? { snarl: 1 } : wolfish(m) ? { sit: 1, dizzy: .8 } : { dizzy: 1 }), collared: (m, u) => ({ hurt: true, hitK: .4, hitFrom: 0, dizzy: 1 - u }), grabbed: m => (m.z < 7 ? { hurt: true, hitK: .5, dizzy: .4 } : { borne: 'over', facing: m.facing + Math.PI / 2 * clamp((m.z - 7) / 10, 0, 1) }), aloft: m => ({ borne: 'over', snarl: .6, facing: m.facing + Math.PI / 2 }),   // (across his two hands)
+    hurled: () => ({ air: true, flail: true }), finished: (m, u) => EXE_worn(m, 'beast', u) });
+  // the scruff: it is turned to him by the skin of its neck, and goes round him once, further out and higher the faster it goes; let go of, it is on its way
+  EXE_moves('fngScruff', [['grip', .2], ['swing', .4], ['strike', .1], ['recover', .2]], A => {
+    const at = -A.big - 8, turn = u => TAU * Math.pow(u, 1.55) - .5 * Math.sin(Math.PI * Math.min(1, u * 2.2)) * (u < .46 ? 1 : 0);
+    return { him: c => { const g = E.ease.outQuad(clamp(c / .8, 0, 1)), F = A.from; return c < 1 ? [lerp(F[0], at, g), lerp(F[1], 0, g), lerp(F[2], 0, g), F[3] * (1 - g)] : [at, 0, 0, c < 2 ? turn(c - 1) : .25 * E.ease.outQuad(clamp(c - 2, 0, 1))]; },
+      it: c => { if (c < 1) { const g = E.ease.inOut(clamp(c * 1.3 - .2, 0, 1)); return [0, 0, 0, A.f1 + E.angDiff(A.f1, Math.PI) * g]; } const u = Math.min(1, c - 1), a = turn(u), R0 = lerp(-at, -at + 5, u); return [at + Math.cos(a) * R0, Math.sin(a) * R0, 9 * E.ease.outQuad(Math.min(1, u * 1.5)), a + Math.PI]; } };
+  }, (A, c) => [{ hold: c > .35 && c < 2.05 ? [c < 1 ? lerp(7, 11, c) : 11, c < 1 ? 11 : lerp(12, 16, Math.min(1, c - 1)), 1.6, 3] : null, crouch: c > .2 && c < 1.35, twoHand: true, expr: c < 1.4 ? 'angry' : 'shout', attack: c >= 2.05 ? E.move('slash', clamp((c - 2.05) / 1.9, 0, .999), 'recover') : null }, {}], 2);
+  def('finishers', 'scruff', { pair: 'fngScruff', kicks: true, bodies: ['beast'], kinds: ['wolf'], quick: 1.2, sounds: [['hnd_whoosh', 1], ['fng_yelp', .9]], fits(h, m, at) { const q = at.frozen ? null : EXE_sends(h, m, at); return at.frozen ? null : { k: 6 + (q ? q.n : 0), o: { dir: q ? q.a : at.ang }, far: 92 }; },
+    wear: { beast: (m, u) => (u < .2 ? { hurt: true, hitK: .4, dizzy: .5 } : { air: true, buck: .8, snarl: 1 }) } });
+  // one more spring in it, over him as he ducks, and his blade goes along the length of its belly
+  EXE_moves('fngUnder', [['gather', .22], ['spring', .18], ['strike', .12], ['falls', .22], ['recover', .2]], A => ({ him: [[0, null], [1, [-A.big - 15, 0, 0, 0], E.ease.outQuad], [2, [-A.big - 13, 0, 0, 0]], [3, [-A.big - 8, 0, 0, 0]], [5, [-A.big - 7, 0, 0, 0]]],
+    it: c => { const f = A.f1 + E.angDiff(A.f1, Math.PI) * E.ease.outQuad(clamp(c / .7, 0, 1)); if (c < 1) return [2 * c, 0, 0, f]; const u = clamp((c - 1) / 2.7, 0, 1); return [lerp(2, -A.big - 36, u), 3 * u, 21 * Math.sin(Math.PI * Math.pow(u, .82)), Math.PI + .5 * Math.max(0, u - .5)]; } }),
+  (A, c) => [{ attack: c < 1.6 ? E.move('rising', clamp((c - .4) / 1.2, 0, 1), 'wind') : c < 2.6 ? E.move('rising', clamp(c - 1.6, 0, 1)) : E.move('rising', clamp((c - 2.6) / 2, 0, 1), 'recover'), crouch: c > .5 && c < 2.5, expr: c < 1.6 ? 'angry' : 'shout' }, {}]);
+  def('finishers', 'under', { not: ['codex'], pair: 'fngUnder', bodies: ['beast'], kinds: ['wolf'], quick: 1.2, until: 'recover', sounds: [['slash2', 1], ['hnd_blade_out', .7], ['fng_yelp', 1, .85]], fits: (h, m, at) => (at.frozen || at.arms === 'bare' ? null : { k: at.whole ? 8 : 6.5 }),
+    wear: { beast: (m, u) => (u < .23 ? { gather: 1, snarl: 1 } : u < .56 ? { leap: clamp((u - .23) * 1.7, .02, .6), air: true } : { air: true, flail: true }) } });
+  // by the tusks: he has its head, goes round with it, and over it goes
+  EXE_moves('fngTusks', [['grip', .2], ['wrench', .34], ['strike', .1], ['recover', .24]], A => { const s = (A.other.ph || 0) > Math.PI ? 1 : -1, at = -A.big - 12, w = c => E.ease.inOut(clamp((c - 1.1) / .9, 0, 1)); A.sd = s;
+    return { him: c => { const g = E.ease.outQuad(clamp(c / .8, 0, 1)), F = A.from, k = w(c); return c < 1 ? [lerp(F[0], at, g), lerp(F[1], 0, g), lerp(F[2], 0, g), F[3] * (1 - g)] : [lerp(at, at + 5, k), 9 * s * k, 0, -.75 * s * k]; }, it: c => { const g = E.ease.outQuad(clamp(c * 1.2, 0, 1)), k = w(c); return [2 * k, -3 * s * k, 8 * Math.sin(Math.PI * Math.pow(k, 1.3)), A.f1 + E.angDiff(A.f1, Math.PI) * g + .5 * s * k]; } }; },
+  (A, c) => { const k = E.ease.inOut(clamp((c - 1.1) / .9, 0, 1)), strain = c > .7 && c < 1.9 ? Math.sin(c * 40) * .4 : 0; return [{ hold: c > .3 && c < 3.2 ? [lerp(9, 10, k) + strain, lerp(10, 3.5, k) + 9 * Math.sin(Math.PI * k), 4.4, 5] : null, crouch: (c > .25 && c < 1.35) || (c > 1.75 && c < 3.4), expr: c < 1 ? 'angry' : 'shout' }, {}]; });
+  def('finishers', 'tusks', { pair: 'fngTusks', bodies: ['beast'], kinds: ['boar'], quick: 1.15, until: 'recover', shake: 6, clean: true, sounds: [['hnd_body_stone', 1, .8], ['fng_squeal', 1, .9]], fits: (h, m, at) => (at.frozen ? null : { k: 7 }), strike(x) { P.dust(x.m.x, x.m.y, 0, 14, { speed: 80 }); P.ring(x.m.x, x.m.y, 6, 38, '#e8d8b0', .35); EXE_round(x, 38, .6, { kb: 170, up: 60, tags: ['aoe', 'body'] }); },
+    wear: { beast: (m, u) => (u < .24 ? { snarl: 1, charge: .8 } : { down: clamp((u - .28) / .3, 0, 1), lie: over(m), hurt: false }) } });
+}
 netFile({ makers: { FNG_tells: [() => FNG_tells, f => { FNG_tells = f; }] } });
 window.__edFangs = { FNG, IS: FNG_IS, body: FNG_body, does: FNG_does, pack: FNG_pack, lone: FNG_lone, coil: FNG_coil, feint: FNG_feint, settle: FNG_settle, den: FNG_den, DENS: FNG_DENS, WOLVES: FNG_WOLVES };

@@ -125,7 +125,7 @@ const aimable = m => m.alive && !m.untargetable && !(m.spawnT > 0) && !(m.act &&
 /** how high the top of its head is over the floor now, as it stands or lies there (foeStands: 30-foe-falls.js. A boss's head is its own size already) */
 const foeTop = m => (m.z || 0) + (m.head || 28) * (m.boss ? 1 : m.scale || 1) * foeStands(m);
 /** how much of its room foe m takes: 1, or what its act says (room) */
-const foeRoom = m => (m.act && m.act.room !== undefined ? m.act.room : 1);
+const foeRoom = m => (m.act && m.act.room !== undefined ? m.act.room : m.rams ? 0 : 1);   // (rams: it runs, and nobody's body stops it: 34-fangs.js, the boar)
 /** who has what becomes of m now to his name: whoever threw it, else the hero who struck it last, else player 1 */
 const foeCredit = m => m.flungBy || (m.hitBy && m.hitBy.team === 'hero' ? m.hitBy : ED.hero);
 
