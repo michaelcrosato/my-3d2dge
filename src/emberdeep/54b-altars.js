@@ -34,7 +34,7 @@ const TRS_BOONS = {
   /* every chest is cursed, and holds twice */
   greed: { color: '#c060ff', sign: 'skull', ok: L0 => TRS_of(L0).chests.filter(t => !t.st).length > 1, once: true, take(h, b, L0) { TRS_greed(L0); } },
   /* foes see him from half as far; the dark is thicker for him too */
-  dusk: { color: '#7a8aff', sign: 'eye', blurb(h, L0) { const S = TRS_of(L0); if (S.gloom) return; S.gloom = true; S.amb = L.ambient; L.ambient *= .3; for (const b of L0.torches) if (b.TRS_i === undefined) { b.TRS_i = b.i === undefined ? null : b.i; b.i = (b.i === undefined ? 1 : b.i) * .3; } } },
+  dusk: { color: '#7a8aff', sign: 'eye', blurb(h, L0) { const S = TRS_of(L0); if (S.gloom) return; S.gloom = true; S.amb = L.ambient; L.ambient *= .3; const gp = game.gpu; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * .35); for (const b of L0.torches) if (b.TRS_i === undefined) { b.TRS_i = b.i === undefined ? null : b.i; b.i = (b.i === undefined ? 1 : b.i) * .3; } } },
   /* the slain burst; whoever stands too near burns a little with them */
   burst: { color: '#ff5a2a', sign: 'crack',
     kill(e, h) { const m = e.tgt, x = m.x, y = m.y, n = (h.TRS_chain = (h.TRS_chain || 0) + 1); game.after(.2 + .03 * Math.min(6, n), () => { h.TRS_chain--; if (!h.alive || !ED.L) return; TRS_blast(x, y, 34); FX.nova({ team: 'hero', src: h, x, y, r0: 4, r1: 34, dur: .16, el: 'fire', hit: TRS_blow(h, 1.1, 'fire') }); for (const q of standing()) if (Math.hypot(q.x - x, q.y - y) < 26 && !(q.dodgeT > 0)) TRS_toll(q, .04, 'fire'); }); } },
@@ -76,7 +76,7 @@ function TRS_sip(x, y, z, h) { TRS_quiet(() => { for (let i = 0; i < 7; i++) { c
 /* ---------- it begins, lasts and ends ---------- */
 /** hero h has boon id for level L0 */
 function TRS_grant(h, id, L0) {
-  const B = TRS_BOONS[id]; TRS_strip(h); const b = { id: 'TRS_' + id /* not words */, name: TRS_boonName(id), color: B.color, glyph: B.sign, t: 1e9, L: L0 }; if (B.stats) b.stats = Object.assign({}, B.stats); h.buffs.push(b); if (B.take) B.take(h, b, L0);
+  const B = TRS_BOONS[id]; TRS_strip(h); const b = { id: 'TRS_' /* not words */ + id, name: TRS_boonName(id), color: B.color, glyph: B.sign, t: 1e9, L: L0 }; if (B.stats) b.stats = Object.assign({}, B.stats); h.buffs.push(b); if (B.take) B.take(h, b, L0);
   if (B.stats) { const k = h.hp / h.maxHp; computeStats(h); h.hp = Math.max(1, h.maxHp * k); } return b;
 }
 /** whatever boon he has ends */
@@ -164,13 +164,13 @@ def('placers', 'altars', { dressed: true, place(L0, R) {
   if (!L0.exit) return; const S = TRS_of(L0), depth = L0.depth || 1, W = TRS_way(L0), drawn = L0.props.filter(p => TRS_SHRINES.has(p.name) && !p.hidden), want = depth > 1 && R() < TUNE.altarOdds, ids = Object.keys(TRS_BOONS).filter(id => !TRS_BOONS[id].ok || TRS_BOONS[id].ok(L0)), id = ids[Math.floor(R() * ids.length)];
   const dark = p => { p.hidden = true; for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = true; };   // (what stood round it as it was drawn: its own candles are its own now)
   if (want) {
-    const near = (x, y) => { const o = W.off(x, y); return o < 0 ? 0 : 1 / (1 + Math.abs(o - 8) * .12); }; let at = null, stone = null;
+    const near = (x, y) => { const o = W.off(x, y); return o < 0 ? 0 : W.calm(x, y) / (1 + Math.abs(o - 8) * .12); }; let at = null, stone = null;
     for (const p of drawn.slice().sort((a, b) => near(b.x, b.y) - near(a.x, a.y))) { const f = TRS_front(L0, p); dark(p); if (near(p.x, p.y) > .1 && TRS_free(L0, p.x, p.y, 10, p) && TRS_solidAt(L0, p.x, p.y)) { at = [p.x, p.y, f]; stone = p.so && p.so.mats && p.so.mats.a; break; } p.hidden = false; for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = false; }
     if (!at) at = TRS_nook(L0, R, 13, near, 500); if (at && !TRS_solidAt(L0, at[0], at[1])) at = null;
     if (at) { S.altar = addThing(L0, TRS_altar(at[0], at[1], at[2], id, stone || TRS_stone(L0))); addUse(L0, TRS_altarUse(S.altar)); }
   }
   for (const p of drawn) if (!p.hidden) for (const q of L0.props) if (q.name === 'candle' && Math.hypot(q.x - p.x, q.y - p.y) < 22) q.hidden = true;   // (no other answers, and none looks as if it did)
-} });
+}, start(L0) { TRS_of(L0).gloom = false; } });   // (its light is set anew each time he comes into it: Dusk dims it again)
 /** the stone of the depth, for an altar of ours: its wall's colour */
 function TRS_stone(L0) { const th = L0.theme || {}, c = th.wallTop || th.wall || '#6a6280'; return { color: typeof c === 'string' && c[0] === '#' ? E.shade(levelHue(c, L0.hue || 0), .06) : '#6a6280', pattern: 'speck' /* not words */, amount: .1 }; }
 /** an altar of ours put into the level in play: for the tests, a film, the Gallery */

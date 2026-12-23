@@ -71,7 +71,7 @@ function TRS_chest(x, y, what, facing, size = 1) {
 }
 /** a blow on chest t: it splits; with irons on it each blow takes one off, a keg, a blast, a body all of them; and one that bites is awake (54a-mimic.js), dazed by it */
 function TRS_struck(t, hit) {
-  if (t.st || !hit) return; const K = TRS_kind(t), h = heroOf(hit.src) || null, tags = hit.tags || [], hard = tags.includes('blast') || tags.includes('body'), ang = hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, t) : 0;
+  if (t.st === 1 && hit && t.t > .6) { TRS_smash(t, hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, t) : 0); return; } if (t.st || !hit) return; const K = TRS_kind(t), h = heroOf(hit.src) || null, tags = hit.tags || [], hard = tags.includes('blast') || tags.includes('body'), ang = hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, t) : 0;
   MOV.applied = true; if (K === TRS_KINDS.bites) { TRS_wake(t, h, 'struck' /* not words */, ang); return; }
   if (K.bars && t.bars > 0 && !hard) {
     if (game.time - t.struckT < .12) return; t.struckT = game.time; t.bars--; if (t.bars > 0) { TRS_ironed(t, ang); return; }
@@ -86,10 +86,12 @@ function TRS_ironed(t, ang) {
 }
 /** chest t is opened by h (or by nobody): how: 'hand' kicked open, 'split' or 'blast' in pieces. What it looks like is every copy's; what leaps out is the host's to say */
 function TRS_open(t, h, how, ang = 0) {
-  if (t.st) return; const K = TRS_kind(t), S = TRS_of(ED.L); t.st = how === 'hand' ? 1 : 2; t.by = h; t.ang = ang; t.t = 0; t.hittable = false; t.mapColor = null; t.bars = 0; t.blown = how === 'blast'; if (t.st === 2) t.solid = false; S.open++;
+  if (t.st) return; const K = TRS_kind(t), S = TRS_of(ED.L); t.st = how === 'hand' ? 1 : 2; t.by = h; t.ang = ang; t.t = 0; t.hittable = t.st === 1; t.mapColor = null; t.bars = 0; t.blown = how === 'blast'; if (t.st === 2) t.solid = false; S.open++;
   TRS_opened(t, K, how, ang); handsEvent('opened', { what: 'chest', how, by: h || null, thing: t }); if (ED.net === 'client') return;
   MOV.applied = true; TRS_pay(t, K, h); if (K === TRS_KINDS.cursed) t.wake = .16;
 }
+/** an empty one that stands open goes the way of all crates, on every copy */
+function TRS_smash(t, ang) { t.st = 2; t.solid = t.hittable = false; const K = TRS_kind(t); TRS_quiet(() => { TRS_pieces(t.x, t.y, 6, TRS_BITS.chest(K), ang, 95); P.dust(t.x, t.y, 2, 6, { speed: 40 }); }); sfxAt('hnd_burst_wood', t); shake(1.5); handsEvent('broke', { what: 'crate', of: 'wood', thing: t }); }
 /** what it holds, thrown up out of it: each hero of a party has his own share (his luck, his alone to take), as a slain foe's */
 function TRS_pay(t, K, h, o = {}) {
   const C = { x: t.x, y: t.y, depth: ED.depth || 1 }, k = TUNE.chestLoot * (ED.L.TRS.greed ? 2 : 1);
@@ -109,7 +111,7 @@ function TRS_opened(t, K, how, ang) {
 function TRS_answer(t, dt) {
   if (t.wake > 0) {
     if ((t.wake -= dt) > 0) return; const h = t.by && t.by.alive && !t.by.dead ? t.by : nearestHero(t.x, t.y), at = h && Math.hypot(h.x - t.x, h.y - t.y) < 90 ? h : t, M = ED.L.map, n = Math.round(6 * Math.min(2, DIFF.density)); t.spots = [];
-    for (let k = 0; k < 60 && t.spots.length < n; k++) { const a = k * 2.4 + rnd() * .5, d = 38 + rnd() * 28, x = at.x + Math.cos(a) * d, y = at.y + Math.sin(a) * d; if (M.walkable(Math.floor(x / T16), Math.floor(y / T16)) && M.los(at.x, at.y, x, y) && M.floorAt(x, y) !== 'pit' && t.spots.every(p => Math.hypot(p[0] - x, p[1] - y) > 15)) t.spots.push([x, y]); }
+    for (let k = 0; k < 60 && t.spots.length < n; k++) { const a = k * 2.4 + rnd() * .5, d = (k < 30 ? 38 : 20) + rnd() * 28, x = at.x + Math.cos(a) * d, y = at.y + Math.sin(a) * d; if (M.walkable(Math.floor(x / T16), Math.floor(y / T16)) && (k > 44 || M.los(at.x, at.y, x, y)) && M.floorAt(x, y) !== 'pit' && t.spots.every(p => Math.hypot(p[0] - x, p[1] - y) > 15)) t.spots.push([x, y]); }
     for (const [x, y] of t.spots) TRS_cracks(x, y, .55); t.come = .55; return;
   }
   if (!(t.come > 0) || (t.come -= dt) > 0) return; const depth = ED.depth || 1, pool = (ED.L.rec && ED.L.rec.pool) || ['husk'], id = ++spawnPack.n, main = pickArch(pool, rnd, depth), aff = rnd.shuffle(Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth && (!a.ok || a.ok(REG.archetypes[main])))).slice(0, 1).map(a => a.id);
@@ -172,7 +174,7 @@ function TRS_pieces(x, y, z, L1, ang = null, speed = 90, life = 1.5) {
       p.vz -= 430 * dt; const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt; if (M && M.heightAt(nx, ny) > p.z + 1) { p.vx *= -.4; p.vy *= -.4; } else { p.x = nx; p.y = ny; } p.z += p.vz * dt; p.a += p.va * dt; p.b += p.vb * dt;
       if (p.z > .4 || p.vz > 0) continue; p.z = .4; const v = -p.vz;
       if (p.k === 'hoop') { p.vz = v > 60 ? v * .3 : 0; p.b = p.vb = p.va = 0; p.roll = true; const k = Math.exp(-1.5 * dt), sp = Math.hypot(p.vx, p.vy); p.vx *= k; p.vy *= k; p.a = Math.atan2(p.vy, p.vx); p.fall = sp < 26 ? Math.min(1, (p.fall || 0) + dt * 4) : 0; if (p.fall >= 1) p.rest = true; continue; }
-      if (v > 45 && p.n++ < 2) { p.vz = v * .34; p.vx *= .6; p.vy *= .6; p.va *= .6; p.vb *= .5; if (p.k === 'bar') sfxAt('hnd_blade_stone', p, { vol: .25, pitch: 1.5 }); } else { p.rest = true; p.b = 0; }
+      if (v > 45 && p.n++ < 2) { p.vz = v * .34; p.vx *= .6; p.vy *= .6; p.va *= .6; p.vb *= .5; if (p.k === 'bar') TRS_quiet(() => sfxAt('hnd_blade_stone', p, { vol: .25, pitch: 1.5 })); } else { p.rest = true; p.b = 0; }
     }
   });
   f.NET_l = true; f.TRS_n = list.length; return f;   // (NET_l: each copy's own: 98-net.js)
@@ -229,35 +231,34 @@ function TRS_breaks(t, hit) {
 }
 /** a mote of ember flies from (x, y) to hero h and is his: TUNE.moteEmber of what his spells burn (one of NET_MAKERS: what he has is the host's to say) */
 function TRS_mote(h, x, y) {
-  let p = [x, y, 9], v = [0, 0, 60], on = true; const trail = [];
-  FX.visual(1.4, r => { if (!on) return; r.queue(p[0], p[1], p[2], g => { px.glow(g, 1); const [a, b] = r.w(...p), zm = r.view.zoom || 1; r.glowDisc(g, a, b, 5 * zm, '#ff8a3a', .5); px.disc(g, a, b, 1.6 * zm, '#ffd070'); px.dot(g, a, b, '#ffffff'); }, { emissive: true }); L.add(p[0], p[1], p[2], 26, .7, { color: '#ff9a4a' }); }, (f, dt) => {
+  let p = [x, y, 9], v = [0, 0, 60], on = true;
+  FX.visual(1.4, r => { if (!on) return; r.queue(p[0], p[1], p[2], g => { px.glow(g, 1); const [a, b] = r.w(...p), zm = r.view.zoom || 1; r.glowDisc(g, a, b, 4 * zm, '#ff8a3a', .25); px.disc(g, a, b, 1.6 * zm, '#ffd070'); px.dot(g, a, b, '#ffffff'); }, { emissive: true }); L.add(p[0], p[1], p[2], 26, .7, { color: '#ff9a4a' }); }, (f, dt) => {
     if (!on || !h) return; const to = [h.x, h.y, (h.z || 0) + 14], k = f.t < .28 ? 0 : 1; if (!k) { v[2] -= 130 * dt; } else { const d = Math.hypot(to[0] - p[0], to[1] - p[1], to[2] - p[2]) || 1, s = 90 + f.t * 320; v = to.map((q, i) => lerp(v[i], (q - p[i]) / d * s, Math.min(1, dt * 14))); if (d < 7) { on = false; f.t = 9; if (ED.net !== 'client') h.ember = Math.min(h.maxEmber, h.ember + TUNE.moteEmber); TRS_quiet(() => { P.glints(h.x, h.y, 12, 4, '#ffb060', 10); }); sfxAt('coin', h, { vol: .25, pitch: .7 }); return; } }
-    p = p.map((q, i) => q + v[i] * dt); TRS_quiet(() => { if (Math.random() < dt * 40) P.add({ kind: 'ember', x: p[0], y: p[1], z: p[2], vz: 8, drag: 2, max: .4, color: '#ff9a3a' }); }); void trail;
+    p = p.map((q, i) => q + v[i] * dt); TRS_quiet(() => { if (Math.random() < dt * 40) P.add({ kind: 'ember', x: p[0], y: p[1], z: p[2], vz: 8, drag: 2, max: .4, color: '#ff9a3a' }); });
   });
 }
 /** how one goes, on every copy: its pieces the way the blow went, its dust, its sound; a stack goes one after another */
 function TRS_burst(t, ang, k = 1) {
   const B = t.B, of = B.of || 'wood', p = t.p, col = B.own || (p.o && p.o.color && !p.so ? [E.shade(p.o.color, -.4), p.o.color, E.shade(p.o.color, .3)] : TRS_OAK), c = ED.L && ED.L.hue ? col.map(q => levelHue(q, ED.L.hue)) : col;
   TRS_quiet(() => { TRS_pieces(t.x, t.y, 5, B.bits(c), ang, 85 * k); P.dust(t.x, t.y, 2, of === 'wood' ? 4 : 2, { speed: 32 }); if (B.ash) P.smoke(t.x, t.y, 5, 3, { size: 2.6, color: B.ash, dark: E.shade(B.ash, -.3), light: E.shade(B.ash, .25) }); if (B.wet) TRS_stain(t.x, t.y, of === 'glass' ? 5 : 11, B.wet, 9, E.shade(B.wet, .3)); });
-  sfxAt(TRS_SOUND[of], t); if (B.more) for (let i = 1; i <= B.more; i++) game.after(.07 * i, () => sfxAt(TRS_SOUND[of], t, { vol: .7, pitch: 1 + .1 * i })); if (t.hold === 'coin') sfxAt('hnd_coins', t, { vol: .6 }); if (heroOf({ owner: nearestHero(t.x, t.y) })) shake(.8);
+  TRS_quiet(() => { sfxAt(TRS_SOUND[of], t); if (t.hold === 'coin') sfxAt('hnd_coins', t, { vol: .6 }); shake(.8); }); if (B.more) for (let i = 1; i <= B.more; i++) game.after(.07 * i, () => TRS_quiet(() => sfxAt(TRS_SOUND[of], t, { vol: .7, pitch: 1 + .1 * i })));
 }
-/** is hero h going through what stands in his way: his roll, or any other move of his that is told as a dodge (over a wall, down the ice: 24-moves.js) while it carries him */
-const TRS_through = h => h.dodgeT > 0 || (!!h.act && h.TRS_dodge > game.time - 1.4 && h.TRS_v > 95);
-BUS.on('dodge', e => { if (e.h) e.h.TRS_dodge = game.time; }, 'global');
+/** is hero h going through what stands in his way: his roll, or an action of his that says it is a dodge (dodges: for so many seconds more) */
+const TRS_through = h => h.dodgeT > 0 || (!!h.act && h.act.dodges > 0);
 /** whoever goes fast enough bursts what he meets: a hero in his roll, a foe thrown, knocked or charging (one off a pad or out of a hand strikes things by itself: 30-foe-acts.js) */
 const TRS_FAST = 118;
-function TRS_sweep(L0, dt) {
+function TRS_sweep(L0) {
   const S = L0.TRS, own = ED.net === 'client'; if (!S) return;
   for (const h of ED.heroes) {
-    const v = dt > 0 && h.TRS_x !== undefined ? Math.hypot(h.x - h.TRS_x, h.y - h.TRS_y) / dt : 0; h.TRS_v = v; h.TRS_x = h.x; h.TRS_y = h.y; if (own || !h.alive || h.dead || !TRS_through(h)) continue; const ang = Math.atan2(h.vy, h.vx);
+    if (own || !h.alive || h.dead || !TRS_through(h)) continue; const ang = Math.atan2(h.vy, h.vx);
     for (const t of S.breaks) if (!t.dead && Math.abs(t.x - h.x) < 24 && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 1.5 && (h.z || 0) < t.top) hitThing(t, { src: h, amount: 0, el: 'phys', kb: 0, ang, tags: ['roll'] });
-    for (const t of S.chests) if (!t.st && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 2.5 && (h.z || 0) < t.top) hitThing(t, { src: h, amount: 0, el: 'phys', kb: 0, ang, tags: ['roll'] });
+    for (const t of S.chests) if ((!t.st || (t.st === 1 && t.t > .6)) && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 2.5 && (h.z || 0) < t.top) hitThing(t, { src: h, amount: 0, el: 'phys', kb: 0, ang, tags: ['roll'] });
   }
   if (own || !S.breaks.length) return;
   for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && m.vx * m.vx + m.vy * m.vy > TRS_FAST * TRS_FAST) for (const t of S.breaks) if (!t.dead && Math.abs(t.x - m.x) < 26 && Math.hypot(t.x - m.x, t.y - m.y) < t.r + m.r && (m.z || 0) < t.top) hitThing(t, { src: foeCredit(m), amount: 0, el: 'phys', kb: 0, ang: Math.atan2(m.vy, m.vx), tags: ['body'] });
   for (let i = S.breaks.length - 1; i >= 0; i--) if (S.breaks[i].dead) S.breaks.splice(i, 1);
 }
-BUS.on('step', e => { if (e.L && e.L.TRS) TRS_sweep(e.L, e.dt); }, 'global');
+BUS.on('step', e => { if (e.L && e.L.TRS) TRS_sweep(e.L); }, 'global');
 BUS.on('floor', ({ L: L0 }) => { if (L0 && L0.TRS) for (const t of L0.TRS.breaks) if (t.p.hidden && !t.dead) t.dead = true; }, 'global');   // (its floor went from under it: 17-hands.js)
 
 /* ---------- how it looks on them ----------
@@ -268,13 +269,13 @@ E.gesture('bitten', { word: v => v, beats: [['caught', .12], ['shaken', .88]], p
 E.gesture('fireside', { word: v => v, stow: true, beats: [['down', .2], ['held', .6], ['up', .2]], poses: { down: { hips: [-.12, 0, -.46], hands: [.74, .02, -.26], bend: [.32, 0, 0], head: [0, -.05], knees: [1, .45, .1], ease: 'outQuad' }, held: 'down' }, sway: { held: { times: 1.5, hands: [.05, .1, .05] } } });
 /** in by `a` of the whole, out from `b` on: how much of a pose shows at x */
 const TRS_inOut = (a, b) => x => E.ease.inOut(clamp(Math.min(x / a, (1 - x) / (1 - b)), 0, 1));
-def('moves', 'lid_kick', { word: 'lidKick', state: { lidKick: .24 }, secs: .2, gives: 'none', instead: ['attack'], rate: [40, 9], rank: 2, like: { pose: 'cast' },
+def('moves', 'lid_kick', { word: 'lidKick', state: { lidKick: .24, attack: E.move('boot', .5, 'active') }, secs: .2, gives: 'none', instead: ['attack'], rate: [40, 9], rank: 2, like: { pose: 'cast' },
   codex: [[0, { L: [2, 8, 11], R: [3, 9, 19], palm: [.5, .1, .8], gripL: 0, quill: [-.3, .5, .8], tilt: [.35, 0], shut: .25, wide: 0, nod: .3, leaves: [0, 1, 0] }], [.24, { L: [14, 1, 21], R: [-2, 13, 23], palm: [.2, 0, 1], gripL: 0, quill: [-.8, .5, .4], tilt: [-.1, 0], shut: -.3, wide: .5, nod: .1, leaves: [5, 5, 3] }, E.ease.outQuad],   // (a palm thrown up under it: it flies open as if a wind had it)
     [.5, { L: [10, 3, 29], R: [0, 12, 22], palm: [-.2, .1, 1], gripL: .1, quill: [-.6, .6, .5], tilt: [-.2, 0], shut: -.35, wide: .6, nod: .2, leaves: [4, 4, 3] }], [1, { L: [4, 9, 21], R: [4, 9, 21], palm: [.5, 0, .8], gripL: .2, quill: [0, .4, .9], tilt: [0, 0], shut: 0, wide: 0, nod: .1, leaves: [0, 1, 0] }]],
   dan: [[0, { L: [4, 6, 11, 0, 40], R: [4, 5, 5, -10, 10], tilt: [.8, 0], nod: .5, jaw: .1 }], [.24, { L: [2, 7, 13, 10, 50], R: [12, 2, 12, 35, 0], tilt: [.6, 0], nod: .3, jaw: .3 }, E.ease.outQuad], [.45, { L: [1, 8, 14, 10, 60], R: [8, 3, 30, 75, 10], tilt: [.2, 0], nod: 0, jaw: .6 }], [1, { L: [4, 6, 12, 0, 40], R: [5, 5, 14, 10, 30], tilt: [.5, 0], nod: .2, jaw: .1 }]] });   // (a scythe hooked in under it and ripped up)
 def('moves', 'bitten', { entry: 'bitten', state: { bitten: .5 }, secs: .3, gives: 'none', instead: ['attack', 'hurt'], rate: [40, 12], rank: 3, like: { hurt: true },
   codex(x) { const a = x * 26, n = Math.sin(a), c = Math.cos(a * 1.3); return { quick: 3, z: 17 + 1.5 * c, at: [-3 + 1.5 * n, 2 * c], tilt: [-.5 + .2 * n, .25 * c], turn: .25 * n, shut: .5 + .4 * n, wide: .2, L: [13, 0, 9], R: [-4 + 4 * n, 13, 26 + 6 * c], palm: [1, 0, -.1], gripL: 1, gripR: .2, quill: [-.3, .5 * n, .9], nod: -.4, mask: [0, 2 * n, 2 * c], halo: [3, 5, .3 * n], leaves: [6, 6, 3 + 2 * n] }; },
-  dan(x) { const a = x * 26, n = Math.sin(a), c = Math.cos(a * 1.3); return { z: 11 + c, at: [-4 + 1.5 * n, 0], tilt: [-.1 + .2 * n, .2 * c], turn: .2 * n, L: [1, 10, 24 + 6 * c, 40, 80], R: [12.5, 1, 8, -6, 0], feet: [2, 6, 0], nod: -.5, look: .3 * n, jaw: .9, tail: [6, 5 * n, 1] }; } });
+  dan(x) { const a = x * 26, n = Math.sin(a), c = Math.cos(a * 1.3); return { z: 9.5 + .6 * c, at: [-3 + n, 0], tilt: [.5 + .16 * n, .16 * c], turn: .16 * n, L: [1, 10, 23 + 4 * c, 40, 80], R: [9, 3, 10, -14, -6], feet: [2, 6, 0], nod: -.5, look: .3 * n, jaw: .9, tail: [6, 5 * n, 1] }; } });
 def('moves', 'fireside', { entry: 'fireside', state: { fireside: .5 }, secs: .4, gives: 'hand', instead: ['hold'], much: TRS_inOut(.2, .8), rate: [16, 10], rank: 2, like: { pose: 'crouch' },
   codex: (x, t, s, rig) => { const n = Math.sin(rig.t * 3); return { z: 11 + .4 * n, tilt: [.3, 0], shut: -.35, wide: .3, L: [11 + .5 * n, 4.5, 11 + .5 * n], R: [11 - .5 * n, 4.5, 11 - .4 * n], palm: [.9, -.2, .3], gripL: 0, gripR: .1, quill: [.5, .8, .3], nod: .3, mask: [2, 0, -2], halo: [1, .4, .3], leaves: [2, .8, 1 + n] }; },   // (sunk low, its pages held open to the warmth)
   dan: (x, t, s, rig) => { const n = Math.sin(rig.t * 3); return { z: 5.4, at: [-3, 0], tilt: [1.15, 0], L: [11, 4, 3.4, 4, 118], R: [10, 3, 3.6, 4, 124], feet: [2, 7, 0], nod: .1 + .05 * n, jaw: .12, heave: .2, tail: [-1, 7, .1] }; } });   // (laid down before it like a hound, its scythes folded under its chin)
@@ -295,10 +296,10 @@ function TRS_boot(h, t, u) {
 
 /* ---------- where they stand ---------- */
 const TRS_TRUNKS = new Set(['emberdeep:trunk-large-c', 'emberdeep:trunk-small-c']);
-/** how far out of the way each cell of a level is: { off(x, y): the steps a detour there adds to the straight way from the landing to the waystone (-1: nobody gets there), at(x, y): the steps from the landing } */
+/** how far out of the way each cell of a level is: { off(x, y): the steps a detour there adds to the straight way from the landing to the waystone (-1: nobody gets there), at(x, y): the steps from the landing, calm(x, y): 1, or next to nothing where a boss is fought: only where there is no other place } */
 function TRS_way(L0) {
   const a = MKB_bfs(L0, L0.start.x, L0.start.y), b = MKB_bfs(L0, L0.exit.x, L0.exit.y), i = (x, y) => Math.floor(y / T16) * L0.w + Math.floor(x / T16), whole = a[i(L0.exit.x, L0.exit.y)];
-  return { off: (x, y) => { const k = i(x, y); return a[k] < 0 || b[k] < 0 ? -1 : a[k] + b[k] - whole; }, at: (x, y) => a[i(x, y)] };
+  return { off: (x, y) => { const k = i(x, y); return a[k] < 0 || b[k] < 0 ? -1 : a[k] + b[k] - whole; }, at: (x, y) => a[i(x, y)], calm: (x, y) => (L0.rooms.some(r => r.kind === 'arena' && r.ir && Math.hypot(x / T16 - r.ix, y / T16 - r.iy) < r.ir + 1) ? .03 : 1) };
 }
 /** may something of ours, r wide, stand at (x, y): true, or a word that says why not. Open floor under it and on five sides of it at the least (ring 2: on all, two cells round), off the circles, clear of
  *  what is there (but the prop it takes the place of) and of the others' things; what only dresses the floor may lie under it */
@@ -331,9 +332,9 @@ def('placers', 'chests', { dressed: true, place(L0, R) {
   const add = (x, y, f, size, p) => { if (p) p.hidden = true; const t = addThing(L0, TRS_chest(x, y, TRS_deal(R, depth, S.chests), f, size)); S.chests.push(t); put.push([x, y]); addUse(L0, TRS_lidUse(t)); return t; };
   // the first of the game: three cells or four from where he lands, on his way out, so that the first blow of all pays
   if (depth === 1) { const at = TRS_nook(L0, R, 7, (x, y) => { const d = W.at(x, y), o = W.off(x, y); return d < 3 || d > 7 || o < 0 ? 0 : 1 / (1 + o * .35 + Math.abs(d - 4) * .5); }, 1400) || TRS_open3(L0, W); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); }
-  const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [like(W.off(p.x, p.y)) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]).sort((a, b) => b[0] - a[0]);
+  const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [like(W.off(p.x, p.y)) * W.calm(p.x, p.y) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]).sort((a, b) => b[0] - a[0]);
   for (const [s, p] of trunks) { if (put.length >= n) break; if (s <= .12 || !far(p.x, p.y) || !TRS_free(L0, p.x, p.y, 6, p) || !TRS_solidAt(L0, p.x, p.y)) continue; add(p.x, p.y, TRS_front(L0, p), 1, p); }
-  for (let k = 0; put.length < n && k < 4; k++) { const at = TRS_nook(L0, R, 7, (x, y) => (far(x, y) ? like(W.off(x, y)) : 0)); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); }
+  for (let k = 0; put.length < n && k < 4; k++) { const at = TRS_nook(L0, R, 7, (x, y) => (far(x, y) ? like(W.off(x, y)) * W.calm(x, y) : 0)); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); }
   S.all = S.chests.length;
 } });
 /** open floor three cells or four from the landing, where no wall is near enough to stand by: [x, y, facing the landing] or null */
@@ -359,12 +360,12 @@ function TRS_embers(t, r) { const u = .6 + .4 * Math.sin(game.time * 1.9 + t.x);
 /** a cold one catches */
 function TRS_light(t) { if (t.st) return; t.st = 1; t.flare = 1; TRS_quiet(() => { P.fire(t.x, t.y, 4, 6, { size: 3, speed: 24 }); P.ring(t.x, t.y, 3, 26, '#ffa04a', .4); P.sparks(t.x, t.y, 6, 10); }); sfxAt('hnd_fire', t); }
 /** hero h has had his rest at it */
-function TRS_fed(h, t, gave) { const w = TRS_who(h); if (t.fed.includes(w)) return; handsEvent('rested', { h, what: 'fire', k: 1, thing: t }); if (gave) t.fed.push(w); }
+function TRS_fed(h, t, gave) { const w = TRS_who(h); if (gave && !t.fed.includes(w)) t.fed.push(w); }
 /** hero h goes down by fire t (the use's press): on his heels, hands out; a cold one catches from his spark first; his life and his flasks come back within a second, once a fire; and if nothing calls
  *  him he sits there till something does */
 const TRS_REST = { down: .2, spark: .5, fill: 1, up: .24 };
 function TRS_rest(h, t, u) {
-  MOV.applied = true; const a = angTo(h, t), S = TRS_REST, hp0 = h.hp, po0 = h.potions, dry = !!TRS_boon(h, 'cinder'), lacks = h.hp < h.maxHp - .5 || (!dry && h.potions < h.maxPotions), full = h.hp + (h.maxHp - h.hp) * TUNE.fireHeal, flasks = dry ? h.potions : h.potions + Math.round((h.maxPotions - h.potions) * TUNE.fireHeal); let beat = 'down', q = 0, struck = 0; sfxAt('hnd_kneel', h, { vol: .5 });
+  MOV.applied = true; const a = angTo(h, t), S = TRS_REST, hp0 = h.hp, po0 = h.potions, dry = !!TRS_boon(h, 'cinder'), lacks = h.hp < h.maxHp - .5 || (!dry && h.potions < h.maxPotions), full = h.hp + (h.maxHp - h.hp) * TUNE.fireHeal, flasks = dry ? h.potions : h.potions + Math.round((h.maxPotions - h.potions) * TUNE.fireHeal); let beat = 'down', q = 0, struck = 0, rested = false, mended = 0; sfxAt('hnd_kneel', h, { vol: .5 });
   return startAction(h, { name: 'TRS_rest' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { fireside: .001 },
     update(dt) {
       this.t += dt; q += dt; h.vx = h.vy = 0; const go = MOV_stick(h), called = Math.hypot(go[0], go[1]) > .3;
@@ -374,11 +375,11 @@ function TRS_rest(h, t, u) {
         const k = Math.min(1, q / S.fill); this.rig = { fireside: .3 + .48 * k }; t.flare = Math.max(t.flare, .45 + .2 * Math.sin(q * 20));
         if (lacks && ED.net !== 'client') { const e = E.ease.inOut(k); h.hp = Math.max(h.hp, Math.min(h.maxHp, hp0 + (full - hp0) * e)); const n = po0 + Math.floor((flasks - po0) * k + 1e-6); if (n > h.potions) { h.potions = n; sfxAt('pickup', h, { vol: .5 }); } }
         if (lacks) TRS_quiet(() => { if (Math.random() < dt * 34) P.add({ kind: 'ember', x: t.x, y: t.y, z: 8, vx: (h.x - t.x) * 1.5 + TRS_r(-6, 6), vy: (h.y - t.y) * 1.5 + TRS_r(-6, 6), vz: TRS_r(10, 34), drag: .4, max: .6, color: Math.random() < .5 ? '#ffb060' : '#ff6a7a' }); });
-        if (k >= 1) { asWorld(() => TRS_fed(h, t, lacks), u); if (lacks) { padSfx('heal'); TRS_quiet(() => { P.ring(h.x, h.y, 2, 22, '#ffb060', .4); P.glints(h.x, h.y, 14, 8, '#ffd090', 14); }); } beat = called ? 'up' : 'sit'; q = 0; }
+        if (k >= 1) { mended = lacks ? clamp((h.hp - hp0) / h.maxHp, 0, 1) : 0; asWorld(() => TRS_fed(h, t, lacks), u); rested = true; if (lacks) { padSfx('heal'); TRS_quiet(() => { P.ring(h.x, h.y, 2, 22, '#ffb060', .4); P.glints(h.x, h.y, 14, 8, '#ffd090', 14); }); } beat = called ? 'up' : 'sit'; q = 0; }
       } else if (beat === 'sit') { this.rig = { sit: true, fireside: .54 + .2 * Math.sin(q * 1.1) }; this.free = true; this.moveCancel = false; t.flare = Math.max(t.flare, .25); if (called) { beat = 'up'; q = 0; } }
       else { this.rig = { fireside: Math.min(1, .8 + q / S.up * .2) }; this.free = true; this.moveCancel = q > .1; return q < S.up; }
       return true;
-    } });
+    }, end() { if (rested) handsEvent('rested', { h, what: 'fire', k: mended, thing: t }); } });
 }
 const TRS_fireUse = t => ({ thing: t, r: 11, many: true, can: h => t.st < 2 && !t.fed.includes(TRS_who(h)), text: () => TX(t.st ? 'treasure.prompt.fire' : 'treasure.prompt.ashes'), verb: () => TX('treasure.verb.rest'), press: h => { TRS_rest(h, t, t.use); return true; } });
 def('placers', 'fires', { dressed: true, place(L0) { const S = TRS_of(L0); for (const p of L0.props) { if ((p.name !== 'ed:campfire' && p.name !== 'ed:ashes') || p.hidden || p.z > 0) continue; p.hidden = true; const t = addThing(L0, TRS_fire(p, p.name === 'ed:campfire')); S.fires.push(t); addUse(L0, TRS_fireUse(t)); } } });
@@ -406,17 +407,25 @@ function TRS_glory(h, it) {
 
 /** how many of a depth's chests were found, for the line at its end: '' where it had none */
 function TRS_tally(L0) { const S = L0 && L0.TRS; return S && S.all ? '  •  ' + CAPS(TX('treasure.tally', { found: NUM(S.open), all: NUM(S.all) })) : ''; }
+/** a show's autopilot (93-autopilot.js) walks up to one with irons on it, when nobody is about, and strikes them off: every use it is offered it presses by itself */
+def('shows', 'chests', { step(h, I, B, dt) {
+  const L0 = ED.L, S = L0 && L0.TRS; if (!S || (h.act && !h.act.free && !(h.act.cancel === 'skill')) || h.dodgeT > 0 || ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 60)) return false;
+  let t = null, bd = 90; for (const q of S.chests) { const d = Math.hypot(q.x - h.x, q.y - h.y); if (!q.st && q.bars > 0 && TRS_kind(q).bars && !(q.TRS_tired > 8) && d < bd && L0.map.los(h.x, h.y, q.x, q.y)) { bd = d; t = q; } } if (!t) return false;
+  t.TRS_tired = (t.TRS_tired || 0) + dt; const a = angTo(h, t); I.aimAt = [t.x, t.y]; I.worldMove = bd > t.r + 13 ? [Math.cos(a), Math.sin(a)] : [0, 0]; if (bd < t.r + 20) I.press('s0'); B.stuck = 0; return true;
+} });
+
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({
   things: {
     TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, t.st === 2 && t.blown ? 1 : 0], put(t, r) {
       const h = ED.heroes.find(q => TRS_who(q) === r[2]) || (PTY.all || []).find(q => TRS_who(q) === r[2]) || null; if (r[1] < t.bars && !t.st && !r[0]) { t.bars = r[1]; TRS_ironed(t, r[3] || 0); }
-      if (r[0] === t.st) return; if (!t.st && (r[0] === 1 || r[0] === 2)) TRS_open(t, h, r[0] === 1 ? 'hand' : r[4] ? 'blast' : 'split', r[3] || 0); else if (!t.st && r[0] === 3) { t.st = 3; t.by = h; t.hittable = false; t.mapColor = null; t.chew = 0; TRS_of(ED.L).open++; } else if (r[0] === 4) { if (!t.st) TRS_of(ED.L).open++; t.st = 4; t.solid = t.hittable = false; t.mapColor = null; }
+      if (r[0] === t.st) return; if (t.st === 1 && r[0] === 2) TRS_smash(t, r[3] || 0); else if (!t.st && (r[0] === 1 || r[0] === 2)) TRS_open(t, h, r[0] === 1 ? 'hand' : r[4] ? 'blast' : 'split', r[3] || 0); else if (!t.st && r[0] === 3) { t.st = 3; t.by = h; t.hittable = false; t.mapColor = null; t.chew = 0; TRS_of(ED.L).open++; } else if (r[0] === 4) { if (!t.st) TRS_of(ED.L).open++; t.st = 4; t.solid = t.hittable = false; t.mapColor = null; }
     } },
     TRS_break: { read: () => 0, put() {}, gone(t) { if (!t.p.hidden) { t.dead = t.p.hidden = true; TRS_burst(t, null); } } },
     TRS_fire: { read: t => [t.st, t.fed], put(t, r) { if (r[0] === 1 && !t.st) TRS_light(t); t.st = r[0]; t.fed = Array.isArray(r[1]) ? r[1] : []; } },
     TRS_altar: { read: t => [t.took], put(t, r) { const n = Array.isArray(r[0]) ? r[0] : []; if (n.length > t.took.length) { t.lit = 1; if (TRS_BOONS[t.boon].once) TRS_BOONS[t.boon].take(null, null, ED.L); } t.took = n; } }
   },
+  alone: { TRS_pieces: true, TRS_stain: true },   // (each copy makes its own as it hears of what burst: TRS_opened, TRS_burst, TRS_ironed, TRS_smash, TRS_mawBursts)
   makers: { TRS_cracks: [() => TRS_cracks, f => { TRS_cracks = f; }], TRS_upFrom: [() => TRS_upFrom, f => { TRS_upFrom = f; }], TRS_startled: [() => TRS_startled, f => { TRS_startled = f; }], TRS_mote: [() => TRS_mote, f => { TRS_mote = f; }], TRS_glory: [() => TRS_glory, f => { TRS_glory = f; }],
     TRS_blast: [() => TRS_blast, f => { TRS_blast = f; }], TRS_sip: [() => TRS_sip, f => { TRS_sip = f; }], TRS_kindle: [() => TRS_kindle, f => { TRS_kindle = f; }] }
 });

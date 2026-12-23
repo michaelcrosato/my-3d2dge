@@ -42,6 +42,7 @@ The **core** files are:
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
+54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
@@ -91,7 +92,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth;
-    `53-scenes` room; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -299,6 +300,44 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   Its `end()` puts back what it took (a blade, a keg, a rope), however it ends, and is called for every hero as a place is left.
 - **Tests:** `node tools/ed-hands-test.mjs places uses holds floor filed shows levels` (no browser).
   `tools/hands/levels.txt` is a print of the levels: what a part places shows there as lines of its own, and nothing else may move. `node tools/hands/levels.mjs --write` writes it anew.
+
+### Hands: treasure
+
+Whatever a depth draws that looks as if it held something answers (`54-treasure.js`, `54a-mimic.js`, `54b-altars.js`; their headers are the manuals). The scenes (53-scenes.js) lay it all out as before; its placers, `dressed`, make it real.
+
+- **Chests.** One to three a depth hold something (`chestLeast`, `chestMost`), ajar and lit from within: the scenes' own trunks that lie off the way first, else one with its back to a wall in a corner the straight way misses.
+  At depth 1 the first stands three cells from where he lands. The minimap marks one once its cell is seen, and the depth's last line says how many he opened.
+  - *Two ways in*: any blow, a roll into it, a blast or a thrown body splits it at once; a tap of the use key kicks it open in .3 s. No lid is offered while a foe that knows of him is within 90; a blow opens one all the same.
+  - *Four kinds*, told apart before a hand is laid on them (`TRS_KINDS`): plain; barred with iron (his hands do nothing, three blows or one keg or body open it, and it holds more);
+    cursed, violet in the seam, from depth 2 (it opens at once, holds more still, and champions with their own come up out of the floor round him); one that bites, from depth 3.
+  - *One that bites* breathes: every four seconds its lid lifts a finger's breadth. Struck first it is dazed for two seconds and gives up all it ate; reached into, it has his boot for half a second, throws him on his back and comes hopping after him.
+    The monster is the archetype `mimic` (`noPack`: it comes of a chest alone), its body the chest's own shape with teeth.
+  - *What leaps out* is each hero's own share, by the call the boss's chest uses (`BOS_spray(C, h, { items, first, boost, heap, piles, flask })`, 36-bosses.js).
+- **What breaks.** Every other trunk, and each barrel, crate, pot, urn, bottle, box, stack, table and stool (`TRS_BREAKS`: a prop's name, its pieces, its sound), bursts from blows, blasts, rolls, thrown bodies and anybody knocked through it faster than 118 a second.
+  - The prop stays as it was drawn; the thing on it only says where it can be struck. It is never solid, and `soft: true`: a shot breaks it and goes on.
+  - About one in four holds a coin, a mote of ember or (seldom) a flask (`breakLoot`). In races, clips and moments they stand too, all of them empty, and move none of the game's numbers.
+  - Its pieces are one effect a burst, at most 110 of them at a time whatever goes to pieces at once.
+- **The powder keg has a mark** no harmless barrel has: a dark red band edged with light, a skull on it, a smoking stub of fuse (`KEG_mark`, 45-mechanics-core.js), wherever one is drawn.
+- **The camp's fire.** Use: down on his heels by it, hands out; his life and his flasks come back within a second, once a fire (`fireHeal`). With the stick held he is up and on; let be, he sits, and friends beside him. Cold ashes catch from his spark first.
+- **A great find.** The first legendary or unique he takes in a depth, with no foe on him, goes up over his head in both hands, in its own light, its name under him. He may walk on beneath it, and any press ends it.
+- **Altars.** From depth 2 four depths in five have one that answers (`altarOdds`), a drawn one or one of its own; every other altar stands dark. It has one boon, in its colour, its sign over it, and the prompt says the boon and its price before he kneels (.8 s).
+  It is his until the depth ends, the town portal and back included: a ring at his feet, an icon among his buffs. `TRS_BOONS` has the nine:
+
+  | Boon | What it gives | What it costs |
+  |---|---|---|
+  | `cinder` | his rolls leave fire | his flasks |
+  | `greed` | every chest holds twice as much | every chest is cursed |
+  | `dusk` | foes see him from half as far | the place is darker for him too |
+  | `burst` | the slain burst | they burn him a little if he stands too near |
+  | `storm` | lightning strikes what comes near him | and him, if he stands still in a fight |
+  | `thirst` | each he slays heals him | his life drips away, down to a fifth |
+  | `toll` | foes spill twice the gold | each blow on him spills his (most of it can be caught again) |
+  | `wings` | he rolls without end | his ember comes only by blows |
+  | `shade` | a shade of him fights beside him | a third of his life |
+
+  Another part asks `TRS_boon(h, id)`; `TRS_hush(h)` (how far foes see him) is in `AI.aware`, `TRS_dry(h)` (no ember by itself) in the hero's step.
+- **To add one:** a kind of chest is a row of `TRS_KINDS` and a shape; a thing that breaks a row of `TRS_BREAKS`; a boon an entry of `TRS_BOONS` with its two lines. `window.__edTreasure` puts any of them before a test or a film.
+- **Tests:** `node tools/ed-hands-test.mjs treasure breaks mimic altars fires`; films: `node tools/move-film.mjs chest`, `altar`. The numbers are knobs (Settings, Tuning, Loot, Treasure).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:

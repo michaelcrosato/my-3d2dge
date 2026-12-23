@@ -833,13 +833,15 @@ function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic 
  *  many), first (the least rarity of the first), boost (luck, for the rest), heap (times the gold), piles (it comes in so many), flask (the chance of one), wait (.12 s until the first), wide (2:
  *  how far round it goes, radians), up (150) */
 function BOS_spray(C, h, o) {
-  const depth = C.depth, mf = (h && h.stats.magicFind) || 0, toward = h ? angTo(C, h) : Math.PI / 2, wide = o.wide || 2, up = o.up || 150, wait = o.wait === undefined ? .12 : o.wait;
-  const toss = (kind, d, i) => game.after(wait + i * .1, () => { const a = toward + (rnd() - .5) * wide, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: up + rnd() * 70 }, d), h); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
+  const depth = C.depth, mf = (h && h.stats.magicFind) || 0, toward = h ? angTo(C, h) : Math.PI / 2, wide = o.wide || 2, up = o.up || 150, wait = o.wait === undefined ? .12 : o.wait, L0 = ED.L;
+  const toss = (kind, d, i) => game.after(wait + i * .1, () => { const a = toward + (rnd() - .5) * wide, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: up + rnd() * 70 }, d), h); if (ED.L !== L0) BOS_leftBehind(L0); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
   for (let i = 0; i < o.items; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? Math.max(o.first || 0, o.roll ? rollRarity(depth, rnd, mf, o.boost || 0) : 0) : rollRarity(depth, rnd, mf, o.boost || 0) }) }, i);
   const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (o.heap || 1)));
   for (let i = 0; i < o.piles; i++) toss('gold', { n: g0 }, o.items + i);
   if (o.flask && rnd.chance(o.flask)) toss('potion', {}, o.items + o.piles);
 }
+/** the last drop is of level L0, which he has left meanwhile: into the one kept for him behind the portal, or gone with it */
+function BOS_leftBehind(L0) { const d = ED.drops.pop(), S = ED.savedLevel; if (S && S.L === L0 && S.drops) S.drops.push(d); }
 function BOS_drawChest(r, C) {
   const x = C.x, y = C.y, z = Math.max(0, C.z), v = r.view; if (!r.visible(x, y, z, 50, 60, 40)) return;
   const k = C.big ? 1.3 : 1.05, W = 8 * k, D = 5.5 * k, H = 7.5 * k, x0 = x - W, x1 = x + W, y0 = y - D, y1 = y + D, zm = v.zoom || 1;

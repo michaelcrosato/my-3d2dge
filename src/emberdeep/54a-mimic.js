@@ -64,7 +64,7 @@ for (const [id, wear] of [['held', (m, u) => ({ lid: 40 + 30 * Math.abs(Math.sin
 
 /* ---------- its mind: hops, a snap, a tongue ---------- */
 const TRS_MAW = { hop: 124, snap: { wind: .44, bite: .12, rest: .5, r: 27 }, lash: { wind: .52, out: .1, held: .1, back: .26, r: 92, w: 8 } };
-def('ai', 'trs_maw', { stops(m) { const a = m.ai; if (a.state && a.state !== 'wait') { a.state = 'wait'; a.t = .5; m.cool = Math.max(m.cool, .8); } m.trsLash = 0; m.trsLean = 0; m.trsLid = 16; m.trsSq = 0; m.tok = false; },
+def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; if (a.state && a.state !== 'wait') { a.state = 'wait'; a.t = .5; m.cool = Math.max(m.cool, .8); } m.trsLash = 0; m.trsLean = 0; m.trsLid = 16; m.trsSq = 0; m.tok = false; },
   update(m, dt) {
     const h = AI.target(m), a = m.ai, K = TRS_MAW, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx); if (!a.state) { a.state = 'wait'; a.t = .4; } a.t -= dt; m.cool -= dt; a.aware = true; m.trsLean = 0; m.trsSq = 0;
     if (a.state === 'snap') {   // it rears, gapes, and the lid comes down
@@ -75,10 +75,10 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; if (a.state && a.state !== 'wa
     }
     if (a.state === 'lash') {   // the tongue: along the line on the floor and back; whom it has touched comes with it
       AI.move(m, [0, 0], dt); const S = K.lash, u = S.wind - a.t; if (u < S.wind) { m.trsLid = 20 + 44 * Math.min(1, u * 4); m.trsTng = 4; m.trsLean = -3 * u / S.wind; m.trsSq = .08 + .04 * Math.sin(u * 40); m.facing = a.way; return; }
-      const q = u - S.wind; m.trsTng = 4; m.trsLid = 66; m.trsWay = a.way; m.trsLash = S.r * (q < S.out ? q / S.out : q < S.out + S.held ? 1 : Math.max(0, 1 - (q - S.out - S.held) / S.back)); m.trsLean = q < S.out + S.held ? 4 : -2;
+      const q = u - S.wind; m.trsTng = 4; m.trsLid = 66; m.trsWay = a.way; m.trsLash = S.r * (q < S.out ? q / S.out : q < S.out + S.held ? 1 : Math.max(0, 1 - (q - S.out - S.held) / S.back)); m.trsLean = q < S.out + S.held ? 4 : -2; if (a.bit && a.got) m.trsLash = Math.min(m.trsLash, Math.max(3, Math.hypot(a.got.x - m.x, a.got.y - m.y) - 2));   // (it has stuck to him: it is as long as he is far)
       if (!a.shot) { a.shot = true; sfxAt('hnd_whoosh', m, { vol: .6, pitch: 1.5 }); sfxAt('bst_spit', m, { vol: .6, pitch: .8 }); }
-      if (!a.bit && q < S.out + S.held) AI.strike(o => { const ox = o.x - m.x, oy = o.y - m.y, f = ox * Math.cos(a.way) + oy * Math.sin(a.way), s = Math.abs(-ox * Math.sin(a.way) + oy * Math.cos(a.way)); return f > 0 && f < m.trsLash + o.r && s < S.w / 2 + o.r; }, o => { if (dealDamage(o, { src: m, amount: m.dmg * .6, el: m.el, kb: 135, ang: angTo(o, m) })) { a.bit = true; onFoeHit(m, o); sfxAt('hnd_slip', o); } });
-      if (q > S.out + S.held + S.back) { m.trsLash = 0; const near = a.bit && Math.hypot(h.x - m.x, h.y - m.y) < K.snap.r + 6; a.bit = a.shot = false; if (near) TRS_mawSnap(m, .3); else { a.state = 'wait'; a.t = .15; m.tok = false; m.cool = 1.4 + Math.random(); } } return;
+      if (!a.bit && q < S.out + S.held) AI.strike(o => { const ox = o.x - m.x, oy = o.y - m.y, f = ox * Math.cos(a.way) + oy * Math.sin(a.way), s = Math.abs(-ox * Math.sin(a.way) + oy * Math.cos(a.way)); return f > 0 && f < m.trsLash + o.r && s < S.w / 2 + o.r; }, o => { if (dealDamage(o, { src: m, amount: m.dmg * .6, el: m.el, kb: 135, ang: angTo(o, m) })) { a.bit = true; a.got = o; onFoeHit(m, o); sfxAt('hnd_slip', o); } });
+      if (q > S.out + S.held + S.back) { m.trsLash = 0; a.got = null; const near = a.bit && Math.hypot(h.x - m.x, h.y - m.y) < K.snap.r + 6; a.bit = a.shot = false; if (near) TRS_mawSnap(m, .3); else { a.state = 'wait'; a.t = .15; m.tok = false; m.cool = 1.4 + Math.random(); } } return;
     }
     if (m.stunT > 0) { AI.move(m, [0, 0], dt); m.trsLid = 24; m.trsTng = 1; return; }   // (the moment after a landing, or a blow)
     AI.move(m, [0, 0], dt); if (a.state === 'wait') { AI.face(m, toH, dt, 9); m.trsLid = 18 + 9 * Math.abs(Math.sin(game.time * 7 + m.ph)); m.trsTng = Math.sin(game.time * 3 + m.ph) > 0 ? 1 : 2; }   // (it chews, and its tongue goes from one side to the other)
@@ -108,7 +108,7 @@ function TRS_drawBeast(m, r, alpha) {
   r.shadow(m.x, m.y, 9 * s * (m.z > 0 ? Math.max(.5, 1 - m.z * .02) : 1), .5 * alpha); if (m.alive && m.elite) r.decal(() => r.groundRing(m.x, m.y, m.r * s + 4, m.elite === 2 ? '#ffc040' : '#6a9aff', .6 + .3 * Math.sin(game.time * 5)), { emissive: .6 }); if (r.gpu) L.caster(m.x, m.y, 5 * s, 14 * s);
   r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view), { flash: fl, flashMix: fm, alpha, outline: ol || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: ol });
   for (const id of m.affixes) { const A0 = REG.affixes[id]; if (A0 && A0.draw && m.alive) A0.draw(m, r); } if (!m.alive) return;
-  if (rig.lid > 12 && alpha > .3 && Math.cos(m.facing) * view.fx + Math.sin(m.facing) * view.fy > -.35) for (const [x, y, z] of rig.eyes()) r.queue(m.x + x, m.y + y, m.z + z, g => { const [a, b] = r.w(m.x + x, m.y + y, m.z + z), zm = view.zoom || 1; px.glow(g, 1); r.glowDisc(g, a, b, 3.4 * zm, '#ffb030', .35); px.disc(g, a, b, .9 * zm, '#ffe870'); }, { emissive: foeGlowSeen(m.x + x, m.y + y, m.z + z), bias: .05 });
+  if (rig.lid > 12 && alpha > .3 && Math.cos(m.facing) * view.fx + Math.sin(m.facing) * view.fy > .1) { const v = view.pitchDeg >= 70 ? E.charView(view) : view, zm = view.zoom || 1; for (const [x, y, z] of rig.eyes()) r.queue(m.x + x, m.y + y, m.z + z, g => { const [a0, b0] = r.w(m.x, m.y, m.z), [dx, dy] = v.p(x, y, z), a = a0 + dx, b = b0 + dy; px.glow(g, 1); r.glowDisc(g, a, b, 2.4 * zm, '#ffb030', .3); px.dot(g, a, b, '#fff0a0'); }, { emissive: foeGlowSeen(m.x + x, m.y + y, m.z + z), bias: .05 }); }   // (from the lower eye its body is drawn from in a steep view)
   if (m.trsLash > 2) TRS_drawTongue(m, r, m.trsLash, m.trsWay || 0);
 }
 /** the tongue, len out along the way it went, a piece at a time so that whoever stands beside it is before it or behind it */
@@ -126,7 +126,7 @@ function TRS_wake(t, h, how, ang = 0) {
   TRS_startled(t.x, t.y); TRS_pay(t, TRS_KINDS.bites, h, { wide: 3.4, up: 170 });   // (all it ever ate, there and then)
 }
 /** the monster in the chest's place, awake */
-function TRS_rouse(t, h) { const m = spawnMonster('mimic', t.x, t.y, { instant: true, scale: t.size }); if (!m) return null; m.trsFed = true; m.ai.aware = true; m.facing = t.facing; m.cool = .5; m.body.update(0, m); if (h) m.tgt = h; return m; }
+function TRS_rouse(t, h) { const m = spawnMonster('mimic', t.x, t.y, { instant: true, scale: t.size }); if (!m) return null; m.trsFed = true; m.ai.aware = true; m.facing = t.facing; m.cool = .5; m.body.update(0, m); if (h && ED.heroes.length > 1) { m.tgt = h; m.tgtT = game.time + .5; } return m; }
 /** it shrieks, and splinters and coins fly (one of NET_MAKERS) */
 function TRS_startled(x, y) { TRS_quiet(() => { P.impact(x, y, 10, 9, '#ffe070'); P.bits(x, y, 8, 12, ['#8a5230', '#b07a4a', '#ffd36a']); P.ring(x, y, 3, 34, '#ff8a6a', .35); P.dust(x, y, 0, 7, { speed: 50 }); }); sfxAt('bst_screech', { x, y }, { vol: .5, pitch: 1.7 }); sfxAt('hnd_coins', { x, y }); shake(3); game.freeze(.05); }
 /** hero h has his boot in it: it worries him for half a second (he hops on the other leg, held fast), then throws him off on his back. Nothing else reaches him meanwhile */
