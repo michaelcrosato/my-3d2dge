@@ -340,7 +340,7 @@ def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, n
   struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src) && !(hit.tags || []).includes('dot')) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him; what burns on him already looses no finger)
   /** on every copy: the floor hides what hangs under it, grit comes down, he cries out, and the use button has him */
   show(dt, m, a) {
-    if (!m.HNB_x) { m.HNB_x = (g, ox, oy, view) => { if (m.z < 0 && m.act && m.act.name === 'fingers') MOV_hideUnder(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view), -Math.cos(m.facing), -Math.sin(m.facing)); }; }
+    if (!m.HNB_x) { const own = m.drawExtra; m.HNB_x = (g, ox, oy, view) => { if (!m.act || m.act.name !== 'fingers') { if (own) own(g, ox, oy, view); } else if (m.z < 0) MOV_hideUnder(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view), -Math.cos(m.facing), -Math.sin(m.facing)); }; }   // (own: his shield, his quiver; both his hands are on the lip, he has it again when he stands)
     m.drawExtra = m.HNB_x; if (!HNB_there(m)) return; if (!a.HNB_in) { a.HNB_in = true; a.HNB_t = 0; sfxAt('hnd_grip', m, { far: 1.4 }); P.dust(m.x + Math.cos(m.facing) * 5, m.y + Math.sin(m.facing) * 5, 0, 5, { speed: 26 }); }
     const was = a.HNB_t; a.HNB_t += dt; if (Math.floor(was / .7) !== Math.floor(a.HNB_t / .7)) { sfxAt('hnd_struggle', m, { vol: .5 }); const c = Math.cos(m.facing), s = Math.sin(m.facing); for (let i = 0; i < 3; i++) P.add({ kind: 'bit', x: m.x + c * 3 - s * (i - 1) * 3, y: m.y + s * 3 + c * (i - 1) * 3, z: -2, vx: -c * 8, vy: -s * 8, g: 260, floor: -90, max: .7, size: 1, color: '#8a8272' }); }
     if (!m.HNB_use || m.HNB_use.dead) m.HNB_use = addUse(ED.L, { of: m, id: 'stamp', foe: true, fight: true, sight: false, text: TX('edge.prompt.stamp'), verb: TX('edge.verb.stamp'), near: (h, more) => HNB_toFingers(h, m, more), can: () => !!m.act && m.act.name === 'fingers' && m.act.u < .98 && HNB_there(m), press: h => HNB_stamp(h, m) });
@@ -386,8 +386,8 @@ function HNB_planked(L0, x, y) {
 }
 /** the lip E0 (24-moves.js MOV_lip) by open floor at `to`, where that floor is a rope bridge's: the edge of its planks, which runs straight where its cells are ragged */
 function HNB_edge(L0, to, E0) {
-  const i = Math.floor(to.y / T16) * L0.map.w + Math.floor(to.x / T16), B = (L0.HNB_ropes || []).find(b => b.st < 2 && b.cells.has(i)); if (!B) return E0; const S = B.S; if (Math.abs(E0.nx * S.ux + E0.ny * S.uy) > .8) return E0;   // (off its end: the rock's own lip)
-  const s = HNB_along(S, E0.x, E0.y), a = HNB_across(S, E0.x, E0.y); let p = null; for (const q of B.planks) if (q.gone < 0 && (!p || Math.abs(q.s - s) < Math.abs(p.s - s))) p = q; if (!p || Math.abs(p.s - s) > 12) return E0;
+  const i = Math.floor(to.y / T16) * L0.map.w + Math.floor(to.x / T16), B = (L0.HNB_ropes || []).find(b => b.st < 2 && b.cells.has(i)); if (!B) return E0; const S = B.S, s = HNB_along(S, E0.x, E0.y), a = HNB_across(S, E0.x, E0.y); if ((B.st || s < 0 || s > S.len) && Math.abs(E0.nx * S.ux + E0.ny * S.uy) > .8) return E0;   // (off its end, or where it has broken: the lip as its cells have it)
+  let p = null; for (const q of B.planks) if (q.gone < 0 && (!p || Math.abs(q.s - s) < Math.abs(p.s - s))) p = q; if (!p || Math.abs(p.s - s) > 12) return E0;
   const d = a > (p.L + p.H) / 2 ? 1 : -1, [x, y] = HNB_point(S, s, d > 0 ? p.H : p.L); return { x, y, nx: -S.uy * d, ny: S.ux * d };
 }
 /** is there nothing at the floor's level there: neither a floor nor a plank */
@@ -398,7 +398,7 @@ function HNB_clip(g, ox, oy, view, x, y, z) {
   for (let X = -w; X < w; X += 4) for (let Y = Math.floor(y0); Y < low; Y += 3) { const dy = Y + 1 - y0; if (!HNB_open(L0, x + i[0] * (X + 2) + i[1] * dy, y + i[2] * (X + 2) + i[3] * dy)) { g.clearRect(Math.round(ox) + X, Y, 4, low - Y); break; } }
 }
 /** the same for foe m, who begins to fall and is painted as he stands (30-monsters-core.js drawFoe): one who paints himself, or in a depth where the chasm's own fall is not staged */
-const HNB_sinks = m => { m.drawExtra = (g, ox, oy, view) => { if (m.z < 0) HNB_clip(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view)); }; };
+const HNB_sinks = m => { const own = m.drawExtra; m.drawExtra = (g, ox, oy, view) => { if (own) own(g, ox, oy, view); if (m.z < 0) HNB_clip(g, ox, oy, view, m.x, m.y, m.z * MOV_tall(view)); }; };
 
 /* ---- hands come up over the edge ---- */
 /** where they wait: under a bridge that stands, on the way first. As a hero comes to its middle fingers hook over both its sides, one after another, and what they belong to comes up: the first over is the
@@ -852,4 +852,4 @@ function HNB_drops(B, L0) {
   const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), i = h ? Math.floor(h.y / T16) * W + Math.floor(h.x / T16) : -1, to = h && gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false) ? HNB_ashore(B, h, L0) : null;
   changeFloor(L0, gone.map(j => ({ cx: j % W, cy: (j / W) | 0, tag: 'pit' })), { paint: false, force: true }); if (to && !h.dead) MOV_hang(h, to);
 }
-window.__edEdge = { CH: HNB_CH, CG: HNB_CG, chains: () => ED.L.things.filter(t => t.kind === 'HNB_chain'), cages: () => ED.L.things.filter(t => t.kind === 'HNB_cage'), whirl: HNB_whirl, ring: HNB_ringStruck, BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, touches: HNB_touches, down: HNB_down, ahead: HNB_railAhead, worth: HNB_worth, toFingers: HNB_toFingers, seenBy: HNB_seenBy, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, open: HNB_open, along: HNB_along, across: HNB_across, point: HNB_point };
+window.__edEdge = { CH: HNB_CH, CG: HNB_CG, chains: () => ED.L.things.filter(t => t.kind === 'HNB_chain'), cages: () => ED.L.things.filter(t => t.kind === 'HNB_cage'), whirl: HNB_whirl, ring: HNB_ringStruck, BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };
