@@ -19,10 +19,10 @@ console.log('2. on his left arm');
 const T = await R.visits(ARMS.map(id => [{}, (F, id) => {
   const P = F.PG, t = P.racks.arms.things.find(t => t.id === id), D = P.make.THINGS[id]; F.put(t.x + 2, t.y + 15, -Math.PI / 2).tick(10).press('interact'); const got = F.until(() => P.inYard.ready === id, 3); F.until(() => !F.act, 2); F.tick(20);
   const word = () => (F.h.rigState(), F.rig.tip && F.rig.tip('L')), out = { id, got, on: !!word(), sword: !F.h.sheathed && F.rig.o.weapon === 'swordbow' }; F.go(1, .4).tick(40); out.run = !!word(); F.go().tick(20);
-  F.hold('pull').tick(20); out.guard = F.h.guarding; F.hold('pull', false).tick(12); const steps = new Set(), off = F.watch(() => { const b = P.inYard.blade; if (b.busy) steps.add(b.current.spec.name); }); for (let i = 0; i < 3; i++) F.press('attack').tick(24); off(); out.cuts = [...steps].join(); F.tick(40); F.press('slot1').tick(20); out.gone = !word(); out.back = P.inYard.ready; return out;
+  F.hold('pull').tick(20); out.guard = F.h.guarding; F.hold('pull', false).tick(12); const steps = new Set(), off = F.watch(() => { const b = P.inYard.blade, B = F.h.blow; if (b.busy) steps.add(b.current.spec.name); else if (B && B.busy) steps.add(B.spec.name); }); for (let i = 0; i < 3; i++) F.press('attack').tick(24); off(); out.cuts = [...steps].join(); F.tick(40); F.press('slot1').tick(20); out.gone = !word(); out.back = P.inYard.ready; return out;
 }, id]));
 every(T, t => t && t.got > 0 && t.got < 1 && t.on && t.run && t.sword && t.guard, 'taken, it is on his left arm at a stand and at a run, his sword is in his right hand, and he guards with it');
-check(T[1] && T[1].cuts === 'slash,offslash,scissor' && T[2] && T[2].cuts === 'slash,torchthrust,torchsweep' && T[0] && T[0].cuts === 'slash,backslash,spin', 'two blades and a torch have cuts of their own, a shield leaves him the sword\'s', T.map(t => t && t.cuts));
+check(T[1] && T[1].cuts === 'slash,offslash,scissor' && T[2] && T[2].cuts === 'slash,torchthrust,torchsweep' && T[0] && T[0].cuts.split(',').length === 3 && !/off|scissor|torch|bash/.test(T[0].cuts), 'two blades and a torch have cuts of their own, a shield leaves him the sword\'s three (the yard\'s, or on the ring\'s ground the engine\'s)', T.map(t => t && t.cuts));
 every(T, t => t && t.gone && t.back === 'sword', 'and with the sword readied his left hand is empty again');
 
 /** in the page: him before the shieldman, who has just stepped up; helpers: s(), the state of the fight; near(), a step nearer */
@@ -30,7 +30,7 @@ const FIGHT = `const s = () => F.PG.ground('ring').shieldman, near = far => { co
 const fight = (o, body, ...ids) => S.visits(ids.map(id => [o, (F, [id, pre, body]) => (0, eval)('(function (F, id) { ' + pre + body + ' })')(F, id), [id, FIGHT, body]]));
 
 console.log('3. cuts on his shield');
-const C = (await fight({}, `const out = { glanced: 0 }; let was = 0, back = 0; const off = F.watch(() => { const b = F.PG.inYard.blade; if (b.recoiling > 0) back++; }); let c = 0, n = 0; out.worn = F.until(() => { const g = s(); if (g.blocked > was) { was = g.blocked; out.glanced++; } if (g.open) return true; if (!g.phase && near(24) && --c <= 0) { F.press('attack'); c = 20; n++; } return false; }, 14); off(); return Object.assign(out, { back, n }, s());`, 'sword'))[0];
+const C = (await fight({}, `const out = { glanced: 0 }; let was = 0, back = 0; const off = F.watch(() => { const b = F.PG.inYard.blade, B = F.h.blow; if (b.recoiling > 0 || (B && B.recoiling > 0)) back++; }); let c = 0, n = 0; out.worn = F.until(() => { const g = s(); if (g.blocked > was) { was = g.blocked; out.glanced++; } if (g.open) return true; if (!g.phase && near(24) && --c <= 0) { F.press('attack'); c = 20; n++; } return false; }, 14); off(); return Object.assign(out, { back, n }, s());`, 'sword'))[0];
 check(C && C.glanced >= 2 && C.back > 10, 'a cut glances off his shield, and the blade is thrown back', C); check(C && C.worn > 1 && C.opened >= 1, `cuts one on another open him in the end (${secs(C && C.worn)})`, C);
 
 console.log('4. from behind his own guard');
@@ -62,8 +62,8 @@ const K = await G.visits(['shield', 'blades', 'torch'].map(id => [{}, (F, id) =>
 every(K, k => k && k.reels >= 0, `he reels off a blow from behind the guard, and is run down: ${K.map(k => k && k.id).join(', ')}`);
 
 console.log('8. fire');
-const A = await W.visits(['torch', 'sword'].map(id => [{}, (F, id) => { F.PG.ready(id); F.put(886, 1438, Math.PI).tick(24); F.press('attack').tick(20).press('attack').tick(24); const st = () => F.PG.ground('ring').straw_fire, sol = () => F.map.solids.filter(s => /^pgStraw/.test(s.shape)).map(s => s.shape).sort().join(), out = { id, alight: st().alight, at: sol() }; F.go(1, 0).tick(30).go(); F.tick(150); out.post = sol(); F.tick(330); out.then = sol(); return out; }, id]));
-check(A[0] && A[0].alight === 1 && /Alight/.test(A[0].at) && /Burnt/.test(A[0].post) && A[0].then === 'pgStraw,pgStraw', 'the torch has a straw man alight; he is a black post, and then a new one stands there', A[0]); check(A[1] && !A[1].alight && A[1].post === 'pgStraw,pgStraw', 'the sword does not', A[1]);
+const A = await W.visits(['torch', 'sword'].map(id => [{}, (F, id) => { const st = () => F.PG.ground('ring').straw_fire, sol = () => F.map.solids.filter(s => /^pgStraw/.test(s.shape)).map(s => s.shape).sort().join(), was = sol(); F.PG.ready(id); F.put(886, 1438, Math.PI).tick(24); F.press('attack').tick(20).press('attack').tick(24); const out = { id, was, alight: st().alight, at: sol() }; F.go(1, 0).tick(30).go(); F.tick(150); out.post = sol(); F.tick(330); out.then = sol(); return out; }, id]));
+check(A[0] && A[0].alight === 1 && /Alight/.test(A[0].at) && /Burnt/.test(A[0].post) && A[0].then === A[0].was, 'the torch has a straw man alight; he is a black post, and then a new one stands there', A[0]); check(A[1] && !A[1].alight && A[1].post === A[1].was, 'the sword does not', A[1]);
 
 console.log('9. Codex and Dan, and the straw men\'s half');
 const N = await R.visits(['codex', 'dan'].map(hero => [{ hero }, F => { const seen = new Set(), off = F.watch(() => seen.add(F.prompt)); for (const t of F.PG.racks.arms.things) F.put(t.x + 2, t.y + 15, -Math.PI / 2).tick(12); off(); return [...seen].filter(Boolean); }])); every(N, n => n && !n.length, 'Codex and Dan are offered nothing off the rack');
