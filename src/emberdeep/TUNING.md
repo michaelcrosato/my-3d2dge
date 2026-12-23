@@ -62,6 +62,8 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
+| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
+| Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
@@ -149,6 +151,13 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **The slain lie for** (Falls) | Advanced | 14 s (1.6 s to 120 s) | How long slain people, dead or alive before, stay where they fell. They tell how a fight was fought; the oldest go first when there are more than 160. |
 | **Shards of the frozen** (Falls) | Advanced | 0.35× (0× to 3×) | A monster killed by frost lies there as a statue of ice. Struck again it shatters: its shards do this share of your hit to whoever stands about it, and chill them. 0: it only breaks. |
 | **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
+| **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
+| **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
+| **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
+| **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with E (elites at 60% of it). 0: only one that reels. |
+| **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
+| **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
+| **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
 
 ### Monsters
 

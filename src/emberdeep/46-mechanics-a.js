@@ -12,6 +12,8 @@
  * false turns the abyss off by hand. Falling itself is the chasm mechanic's (the core fades fallers out elsewhere).
  * Test mixes: ?mechs=chasm,gale in the URL, or eval window.__mkaMechs = 'ice,pylons' and then __ed.descend(4).
  * ============================================================================= */
+/** a frozen foe flies apart, on any depth: shatterFoe(L, m) (MKA_shatter, below; a finisher's too: 23a-finishers.js) */
+let shatterFoe = null;
 {
 const MKA = { falls: [], motes: [], chips: [] };   // falling monsters, motes in the dark, pebbles tumbling after a fall
 const MKA_D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -881,6 +883,7 @@ function MKA_shatter(L0, m) {
     if (brittle && n < 40) game.after(.05 + d / 400, hit); else hit();
   });
 }
+shatterFoe = MKA_shatter;
 
 /* =============================================================================
  * BROOD (depth 7): pulsing flesh nests, veined to each other across the floor. While the hero is near, each births a

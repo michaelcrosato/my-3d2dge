@@ -96,7 +96,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `mech.gale.title` (a planned depth's name is its mechanic's title), `mech.gale.adj`; `theme.forge.noun_1`, `layout.islands.name`; `character.codex.name`;
     `town.harrow.title`, `town.harrow.line_1` (its talk), `town.harrow.hi_1`, `town.harrow.bye_1`; `element.fire.name`, `status.burn.name`, `stat.life.name`, `song.town.name`.
   - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats;
-    `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
+    `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth;
     `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
@@ -210,7 +210,8 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js); `stagger launched_up blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act` |
+| `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
@@ -459,7 +460,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
   - an event about a hero names him (`h`, the hurt `tgt`, a hit's or a kill's `src`, `heroOf(src)` for an echo's): a listener reads him there, never player 1's hero (Several heroes);
   - hands: `use {h, u, what: 'begin' | 'hold' | 'done' | 'stop'}` (he is at a use of the depth's), `floor {L, cells}` (floor changed in play);
-  - stealth: `execute {h, m, kind: 'finish' | 'silent'}` (an execution or a takedown dropped m), `alarm {m, n}` (a Warden rang: n monsters heard it);
+  - stealth: `execute {h, m, kind: 'finish' | 'silent', how}` (an execution or a takedown dropped m; how: the finisher's id, none with the moves off), `friendThrown {h, f}` (hero h has thrown his friend f), `alarm {m, n}` (a Warden rang: n monsters heard it);
   - hands: a hold, a throw, a lid, a crank, a ride and the rest of what hands do, told by `handsEvent(name, e)` (Hands: sounds and events, below);
   - frame: `step {dt, L}`, `draw {r, L}`, `minimap {g, at(x, y), inside([sx, sy]), big}` (the HUD's minimap as it is drawn: a dot of one's own goes in over the map and under the hero's;
     at(x, y) is a world point's place in it).
@@ -664,13 +665,13 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **Hero**: a one-deep skill queue (`h.slotQ`), moving cancels an action's follow-through (opt out with `moveCancel: false`), near-miss perfect dodges (`heroNearMiss`,
   and BUS `'foeStrike' { src, x, y, r }` for custom attacks), short knockdowns with a tech roll (he gets up through the engine's `E.ACTIONS.getUp`:
   sits up, one knee, stands), and a death with weight (hard stop, slow motion, camera push-in).
-- **Executions and takedowns** (23-executions.js): a humanoid monster your hit staggers or crits at or under `TUNE.exeLife` of its life reels (`m.reelT`, its outline flickers) and E executes it:
-  the hero leaps onto it and the engine's paired `E.ACTIONS.takedown` moves both bodies (the victim is his from the press on: the act `finished`, its words the action's, its place too).
-  `exeStart(h, m, kind, how)`: `how`, `[which finisher, which way]`, reaches the other copies of a shared world and stays on the action (`act.how`).
+- **Executions and takedowns** (23-executions.js): a monster your hit staggers or crits at or under `TUNE.exeLife` of its life reels (`m.reelT`, the act `reeling`: on its knees, a beast sagging) with the key over its head,
+  and E finishes it, by the place, the foe and the weapon, or, held, lifts it (Hands: finishers and the throw). The victim is his from the press on: the act `finished`, its words the action's, its place too.
+  `exeStart(h, m, kind, how)`: `how`, `[twice the finisher's number, and 1 where it is played whole; which way]`, reaches the other copies of a shared world and stays on the action (`act.how`).
   An archetype with `takedown: true` (the Warden) can be taken down from behind, silently, while `m.alarmed` is false.
   Every one gives back `TUNE.exeHeal` of his life and a dodge charge.
   `makeNoise({ x, y, z, loud }, except)` lets every monster in earshot hear something (`E.hears`): one with a mind of its own gets `m.hear(k, noise)`, any other wakes with its pack.
-  The autopilot executes whatever it can.
+  The autopilot executes every person that reels; the beasts, the ice and the throw are for a show (`h.bot.show`).
 - **Wardens** (32-wardens.js): the `warden` archetype (no packs: one to three walk a beat on each level from depth 3 that has no boss, placed on their own seeded stream at `levelStart`).
   Its mind is an `E.Suspicion` fed by `E.sees` down its lantern cone (`TUNE.wardenSight`, cut by walls); `r.sightCone` draws exactly that cone, colored by its state.
   Alert, it rings for `TUNE.wardenRing` (a stagger restarts it; `r.marker` points to it, on or off screen), and the alarm wakes every monster that hears it (`TUNE.wardenAlarm`).
@@ -955,6 +956,34 @@ the rules are `30-foe-falls.js` for whatever has a person's body among the monst
 - **A hero** falls away from the blow, whichever way he faces (he no longer turns to it), in the time it always took, and gets up on his hands; he dies by the same rule as a foe (`h.lies`), and the panel waits until he lies. A new hero's body has `pose: 'die'` and `down` until it brings poses of its own: `poses: { die_burnt: ... }` (`HFL_row`'s ids).
 - **BUS**: `felled`, `risen`. **On the wire** a death goes with the foe's going and with a hero's numbers (`foeLiesSay`, `foeLiesPut`), so every screen shows the same one.
 - **Tests:** `node tools/hands/falls.mjs` and `sent.mjs` (every heavy blow of every skill, at one that lives and one that dies); the yard's thrower and straw knight, `node tools/stations-test.mjs thrower straw_knight`. Films: `node tools/move-film.mjs falls` (or `hero-falls`, `thrower`).
+
+### Hands: finishers and the throw
+
+The moment a player sees every few seconds. `23-executions.js` (the reel, the choice, the action) is the manual; `23a-finishers.js` has every finisher, `23b-throw.js` the lift and the throw.
+
+- **The offer is in its body.** On its knees, swaying, the key as a cap over the head of the one the button would take. No line at the foot of the screen (an action or an offer that says itself where it is has `unsaid: true`, or is `h.exeCur`);
+  the touch Use button has the word.
+- **One grab, two ends.** The press begins it (`THR_grab`, a `tapOrHold`): let go by its end he finishes it, still down it goes up over his head; let go of in the first beat of that, with only its collar in his hand, it was a slow tap and he finishes it too. A bar under the key that fills
+  says so without a word, where there is something to throw it at; a tip, once, from the third depth. It stays on its knees till his hand has it, and comes up with that (`knees: true`, the engine's section 26; a beast sags till then: the act `collared`).
+- **A finisher is a row**: `def('finishers', id, { pair, fits(h, m, at), place, kicks, who, bodies, strike, ... })`. `fits` answers how well it goes here (`k`) by what is about the two (`at`: the wall, the edge, the thing, the other that reels, its back, his blade); never the last one again.
+  Its picture is an entry of `E.ACTIONS` for two bodies: the engine's (section 26) or one made with `EXE_moves`. Add rows at the end: another copy knows one by its number.
+- **Short by rule, long by merit.** A plain one ends as the blow has landed, half a second in all, and the body falls by itself (`EXE_falls`). An elite, the last of a pack, the first of its kind in a depth and one that uses the place are played whole;
+  from the blow on a roll or a pressed skill cuts it (`fresh: true` on the action: a key held down does not). The share of time inside one is measured, not guessed: it was two fifths of a fight, it is an eighth.
+  The press on a foe on its knees cuts a swing short, as a roll does (`EXE_cuts`): with the attack button held down he is always in one.
+- **He goes on fighting.** People click, roll and hold the attack as the blow lands and as a body leaves his hands. So a kick that is cut short sends its foe off at once, and no blow but what it meets reaches one that is being finished, kicked or thrown (`noHit`): try whatever you add with
+  the attack held, eight clicks a second, a roll at the blow and the touch assists (`tools/hands/pressed.mjs`). A Brute's throw alone may be struck, and goes back at it.
+- **The two are seen.** Where one of them would stand right before the other for whoever looks on, he steps round it as he takes it (`EXE_aside`); if there is no room, his outline alone shows through (`HERO_XLINE`), and what lies dead hides him from nobody.
+  Whoever stands before them on the screen is seen through as long as it lasts (`clear: true` on the action, `EXE_clears`: a picture, nothing in play), and one played whole shoves off who stands on top of them.
+  At the edge of what one screen holds a party's leash holds him, and his foe comes with him (`leash(dx, dy)` on the action, `EXE_tied`). What hangs over a monster's head (its life bar, the key) hangs where the head is now, on its knees or across his hands: `foeCrown`. The name of what falls out of it waits till that lies there.
+- **It dies as the blow lands**, and lies as it was left: `m.lies`, `{ paired }` (the pair's last picture), `{ dieBy }` or `{ lie }`. Whoever fells a monster with a picture of its own sets it before the blow; the corpse reads it. In a shared world it dies as it comes to rest.
+  A slime trodden on, or thrown to its death, is a splat on the floor (`m.EXE_flat`, `EXE_splat`); what Codex's folio draws in goes small and to paper (`EXE_paged`), by its act alone, so on every copy.
+- **Up over his head** it stops what is shot at him (`takes(hit, amt)` on the action, asked by `heroBeforeHit`), for `TUNE.foeGrip` seconds; he walks. Let go, or a skill's press, and it flies where he aims (`THR_aim`): the ring on the floor says where, and whoever and whatever would answer has a ring of its own.
+  `THR_fling(by, m, o)` is the ground's flight with a finisher's numbers: through its pack like pins, dead where it comes down. A thing a body may be sent at says so itself: `takes: 3` (how gladly), beside the kinds `EXE_TAKES` knows.
+- **A friend** of this device who stands by him, doing nothing, may be lifted and thrown as well (`THR_friend`: a use of each hero for the others, the last of all that asks for the button), and comes down as off a launch pad. Any press of his own lets him down.
+- **How high he holds it** is the same for the lift, the walk and the throw (`EXE_measured`, `E.aloft`): a character whose body is no Humanoid says it as `aloft` (18-characters.js), or it is over his head by 4.
+- **A Brute does it too** (31-monsters.js, `MON_heft`): a husk, a bat out of the air or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
+- **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
+- **Tests:** `node tools/ed-hands-test.mjs finish hurl pressed heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
 
 ## Hands: the yard
 
