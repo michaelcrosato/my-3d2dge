@@ -53,9 +53,9 @@ function MON_front(m, hit, half) {
 }
 /** a word over a monster, at most every so often (BLOCK, ABSORB) */
 function MON_say(m, text, color) { if (game.time - (m.MON_sayT || 0) < .5) return; m.MON_sayT = game.time; P.text(m.x, m.y, (m.head || 20) * (m.scale || 1) + 4, text, color); }
-/** a word for what a monster's body shows by itself (a guard broken, a blow blocked, dazed): only until a player has met it n times (his save keeps that: h.tips, 94-tips.js), then the body says it (30-foe-ails.js) */
-function MON_tell(m, id, text, color, n = 1) {
-  const h = ED.hero, key = 'word:' + id, T = h && (h.tips || (h.tips = [])); if (MOV.off || !T || ED.demo) return MON_say(m, text, color); if (T.includes(key) || game.time - (m.MON_sayT || 0) < .5) return;
+/** a word for what a monster's body shows by itself (a guard broken, a blow blocked, dazed): only until a player has met it n times (his save keeps that: h.tips, 94-tips.js), then the body says it (30-foe-ails.js). z: so high over the floor (with the moves off: as it always was) */
+function MON_tell(m, id, text, color, n = 1, z = 0) {
+  const h = ED.hero, key = 'word:' + id, T = h && (h.tips || (h.tips = [])); if (MOV.off || !T || ED.demo) return MOV.off && z ? P.text(m.x, m.y, z, text, color) : MON_say(m, text, color); if (T.includes(key) || game.time - (m.MON_sayT || 0) < .5) return;
   if ((MON_told[id] = (MON_told[id] || 0) + 1) >= n && !(h.bot && BOT_RUN.on)) T.push(key); MON_say(m, text, color);
 }
 const MON_told = {};

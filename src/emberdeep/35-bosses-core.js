@@ -108,7 +108,7 @@ def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', rang
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4'); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;
   } };

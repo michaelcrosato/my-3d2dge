@@ -9,14 +9,14 @@
  *    ground shakes he stands braced, as all do; in the cold of the Rime Deep his breath shows, and he hugs himself where he stands about; by a forge he wipes his brow.
  *    NEVER where a shot leaves from: whatever moves his hands is said only while he does nothing with them (no action, no roll), and a cast or a blow begins from where it would have (tools/hands/ails.mjs holds every one to it).
  * 2. OUT OF THE ICE  frozen, each time the stick is thrown to its other side, and each press, takes TUNE.iceShake seconds off it: shaken from side to side he is out in half the time. The ice cracks at each, and bursts.
- * 3. DEAFENED  a boss's roar (heroRoared, called where it roars: 36-bosses.js, 33-beasts.js) has whoever stands within AIL_ROAR of it hold his ears for TUNE.roarDeaf seconds, slower on his feet, the world dull in his player's
+ * 3. DEAFENED  a boss's roar (heroRoared, called where it roars as it wakes, comes or changes: 36-bosses.js BOS_intro) has whoever stands within AIL_ROAR of it hold his ears for TUNE.roarDeaf seconds, slower on his feet, the world dull in his player's
  *    own ears: but not one who rolls through it. Whatever he does with his hands ends it: it costs him nothing he asks for.
  * 4. A BLADE OFF A SHIELD  heroRecoils(h, m): the swing is over where it met it, and his arm is thrown back for TUNE.bladeRecoil seconds, over his walk too; his next blow waits for that, and then his combo goes on from there: a
  *    heavy blow still breaks the guard. (31-monsters.js MON_shieldBlock; his own copy of a shared world works it out by itself: MON_rebounds, asked by netEcho, 98-net.js.)
  * Not with the moves off. Private names start with AIL_ and HAI_. Its words are lines (24e-hero-ails.lines.json: a tip).
  * ============================================================================= */
 /** the engine's ailments, and what has his hands or his whole body: nothing of ours is worn over any of them */
-const HAI_TAKEN = ['attack', 'point', 'pose', 'hurt', 'hold', 'toss', 'dash', 'flip', 'swim', 'hang', 'sit', 'climb', 'pole', 'slide', 'hipSlide', 'slideOn', 'push', 'pull', 'seat', 'cling', 'work', 'workAt'];
+const HAI_TAKEN = ['attack', 'point', 'pose', 'hurt', 'hold', 'held', 'toss', 'dash', 'flip', 'swim', 'hang', 'sit', 'climb', 'pole', 'slide', 'hipSlide', 'slideOn', 'push', 'pull', 'seat', 'cling', 'work', 'workAt'];
 const HAI_worn = n => (v, s) => (!v || s.down > 0 || (s.swing !== undefined && s.swing !== null) || HAI_TAKEN.some(k => s[k]) || Object.keys(E.AILMENTS).some(k => s[k] > 0 || s[k] === true) ? null : {});
 for (const n of ['ailBowed', 'ailBleeds', 'ailHauls']) E.ACTIONS[n] = { word: HAI_worn(n), rank: 'gesture' /* not words */, fade: .2, out: .22, loop: true, beats: [['worn', 1.4]], pose(J, w, rig) { AIL_POSE[{ ailBowed: 'ailBowed', ailBleeds: 'ailSore', ailHauls: 'ailSilk' }[n]](J, 1, rig); } };
 // the same on Codex and Dan: under all that ails them otherwise (24a-stand-ins.js), worn over what they walk

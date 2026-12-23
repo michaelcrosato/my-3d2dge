@@ -213,9 +213,9 @@ function AIL_seen(m, r) {
   const all = (L0, o) => { if (L0.length) r.queue(m.x, m.y, z, g => { if (o.emissive) px.glow(g, 1); for (const f of L0) f(g); }, o); };
   all(back, { bias: -.03, emissive: st.burn ? lit : false }); all(fore, { bias: .03 }); all(glow, { bias: d > 0 ? .5 : .034, emissive: lit });
 }
-/** a mantle of fire behind its shoulders, so that the body stays to be read before it, and a small tongue on each of them: twelve pictures of each, one after the other */
+/** a mantle of fire behind its shoulders, so that the body stays to be read before it, and a small tongue on each of them: eight pictures of each, one after the other, for each way it runs */
 function AIL_fire(m, F, back, glow) {
-  const rig = !!m.rig, u = F.u, W = rig ? 3.6 : Math.round((m.r || 5) * .75), C = F.at('shC', .5), way = Math.round(clamp(-F.v.p(m.vx || 0, m.vy || 0, 0)[0] * .035, -2, 2)), n0 = Math.floor(((game.reduceMotion ? .35 : 1.35) * ED.t + (m.ph || 0) / TAU) * 12), n = (n0 % 12 + 12) % 12, T = i => n / 12 * TAU + i * 1.9;
+  const rig = !!m.rig, u = F.u, W = rig ? 3.6 : Math.round((m.r || 5) * .75), C = F.at('shC', .5), way = 2 * Math.round(clamp(-F.v.p(m.vx || 0, m.vy || 0, 0)[0] * .0175, -1, 1)), n0 = Math.floor(((game.reduceMotion ? .35 : 1.35) * ED.t + (m.ph || 0) / TAU) * 8), n = (n0 % 8 + 8) % 8, T = i => n / 8 * TAU + i * 1.9;
   const tall = i => 15 + 2.6 * Math.sin(T(i)) + 1.4 * Math.sin(2 * T(i) + i);
   const far = AIL_far(m); if (!m.boss) back.push(g => AIL_print(g, 'fire' /* not words */ + (rig ? 'p' : W) + '|' + u + '|' + n + '|' + way, (2 * W + 16) * u + 4, 38 * u + 4, (W + 8) * u + 2, 32 * u + 2, C[0], C[1], (q, x, y) => { for (const [i, dx, k] of rig ? [[0, -1, 1], [1, 1, 1.1], [2, 0, 1.5]] : [[0, -1, .8], [1, 1, .86], [2, 0, 1.1]]) AIL_tongue(q, x + dx * W * u, y + 5 * u, tall(i) * k * u, 3.9 * u, (2 * way + Math.sin(T(i)) * 2) * u, true); }));
   if (!far) glow.push(g => { for (const [i, q, h] of rig ? [[3, F.at('shL'), 6], [4, F.at('shR'), 5]] : [[3, C, 7]]) AIL_print(g, 'tongue' /* not words */ + h + '|' + u + '|' + n + '|' + way + '|' + i, 11 * u + 4, 14 * u + 4, 5.5 * u + 2, 11 * u + 2, q[0], q[1], (c, x, y) => AIL_tongue(c, x, y + 2 * u, (h + 1.4 * Math.sin(T(i))) * u, 1.9 * u, (way + Math.sin(T(i))) * u)); });
