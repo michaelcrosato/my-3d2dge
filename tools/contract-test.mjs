@@ -267,6 +267,11 @@ function matrixHeadless(E) {
     dg.advance(.05); dg.advance(.05); dg.advance(.05); dg.advance(.05);
     check('new E.Game({ headless: true, draw: true }) draws each advance on a stand-in renderer, a draw error in game.errors', draws === 4 && !!dg.r && dg.errors.some(e => e.where === 'draw' && /drawn wrong/.test(e.message)), `draws ${draws}, errors ${JSON.stringify(dg.errors.map(e => e.where + ': ' + e.message))}`);
   }
+  { // on a block's top two at one place go by their bias, as on the floor: an afterimage (r.actor's ghost, a little behind) never over the body it is left by
+    let order = []; const bg = new E.Game({ headless: true, draw: true, view: 'iso' }), bm = new E.TileMap({ rows: ['.....', '.....', '..#..', '.....', '.....'], legend: { '#': 1 }, types: { 1: { h: 12 } } });
+    bg.start({ update() {}, draw(r) { bm.drawFloor(r); bm.queueWalls(r); order = []; r.queue(34, 34, 12, () => order.push('body')); r.queue(34, 34, 12, () => order.push('left behind'), { bias: -.05 }); r.queue(8, 40, 0, () => order.push('floor')); r.queue(8, 40, 0, () => order.push('behind on it'), { bias: -.05 }); } });
+    bg.advance(.02, { draw: true }); check('what is queued a little behind (bias) at one place sorts behind on the far half of a wall block\'s top as on the floor', order.indexOf('left behind') >= 0 && order.indexOf('left behind') < order.indexOf('body') && order.indexOf('behind on it') < order.indexOf('floor') && !bg.errors.length, JSON.stringify(order));
+  }
   // timers made before the first scene live into it
   const tg = new E.Game({ headless: true }), fired = []; tg.after(.1, () => fired.push('before'));
   tg.start({ scenes: { a: { update() {} } }, scene: 'a' }); tg.advance(.2);
