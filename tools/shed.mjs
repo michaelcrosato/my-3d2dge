@@ -8,6 +8,7 @@
 //     E.ACTIONS); and what code that stays asks such a class for by name, to run it on something else (Mover.prototype._alRead.call(S, ctl)): that is kept, and what it asks for in its turn. A name worked out as it runs
 //     (P[k]) finds what is there: the engine's own such places say what they do when nothing is.
 //     A class handed on as a thing, or its prototype (an argument, a list, E.Mover asked for), counts as made: what is done with it there cannot be told.
+//     What is laid on a class is taken to be only made there: a function called to make it does nothing else.
 //   Stays, here: a statement that does something as the engine loads, and what one that stays names, on and on; a declaration that nobody names does not count. Names are taken without their scopes, so where two are alike
 //     too much stays, never too little.
 // tools/title-test.mjs holds the engine without them to the whole one: figures, actions and maps, to the bit.
@@ -20,6 +21,8 @@ const named = n => (!n ? null : n.name !== undefined ? n.name : n.value !== unde
 /** does an expression only say what something is (it does nothing as it is read)? */
 const idle = n => !n || /Function|^(ClassExpression|Literal|Identifier|TemplateElement|ThisExpression)$/.test(n.type) || (n.type === 'NewExpression' ? MADE.test(n.callee.name) : /^(MemberExpression|TemplateLiteral|UnaryExpression|BinaryExpression|LogicalExpression|ConditionalExpression|ArrayExpression|ObjectExpression|Property|SpreadElement|ChainExpression)$/.test(n.type) && n.operator !== 'delete') && (() => { let ok = true; each(n, q => { ok = ok && idle(q); }); return ok; })();
 
+/** does an expression set something as it is read? */
+const sets = n => /^(AssignmentExpression|UpdateExpression)$/.test(n.type) || (!/Function/.test(n.type) && (() => { let does = false; each(n, q => { does = does || sets(q); }); return does; })());
 /** is a thing only asked about, where it stands in par? (x instanceof it, k in it, typeof it, !it, it && ..., it ? ... : ..., if (it)) */
 const asks = (par, key) => !!par && ((par.type === 'BinaryExpression' && /^(instanceof|in)$/.test(par.operator) && key === 'right') || (par.type === 'UnaryExpression' && /^(typeof|!)$/.test(par.operator)) || (par.type === 'LogicalExpression' && par.operator === '&&' && key === 'left') || (/^(ConditionalExpression|IfStatement)$/.test(par.type) && key === 'test'));
 /** every name a script says: in its code, or a string that is just that */
@@ -38,7 +41,7 @@ export function shed(js, others, names = [...js.matchAll(/^E\.([A-Z]\w*) = \1;/g
       for (const s of list) {
         if (s.type === 'ClassDeclaration' && gone.has(s.id.name)) { cuts.push({ s, C: s.id.name, head: `class ${s.id.name} { constructor() { throw new Error('my-3D2dge: this page has no E.${s.id.name} (the play file\\'s home leaves it out: tools/shed.mjs)'); } `, tail: ' }', sep: ' ', bits: s.body.body.filter(m => key_(m) !== 'constructor').map(m => ({ n: m, name: key_(m), way, C: s.id.name })) }); continue; }
         const e = s.type === 'ExpressionStatement' && s.expression, to = e && (e.type === 'AssignmentExpression' ? e.left : e.type === 'UnaryExpression' && e.operator === 'delete' ? e.argument : e.type === 'CallExpression' && e.callee.type === 'MemberExpression' && e.callee.object.name === 'Object' && /^(assign|definePropert)/.test(e.callee.property.name) ? e.arguments[0] : null), C = to && on(to, way);
-        if (C) {
+        if (C && !(e.type === 'AssignmentExpression' && sets(e.right))) {   // (one that lays the same thing on another as well, Platformer.prototype.x = Mover.prototype.x = ..., stays as it is)
           const lit = e.type === 'CallExpression' && e.callee.property.name === 'assign' && e.arguments.length === 2 && e.arguments[1].type === 'ObjectExpression' ? e.arguments[1].properties : null;
           cuts.push(lit ? { s: e, C, head: js.slice(e.start, e.arguments[1].start) + '{ ', tail: ' })', sep: ', ', bits: lit.map(m => ({ n: m, name: key_(m), way })) }
             : { s: e, C, head: '', tail: '', sep: '', bits: [{ n: e, name: e.type !== 'CallExpression' ? laid(to, way) : e.callee.property.name === 'defineProperty' && e.arguments[1].type === 'Literal' ? named(e.arguments[1]) : null, way }] });

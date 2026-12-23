@@ -91,6 +91,9 @@
  * PG.version(v), PG.station, PG.prompt, PG.said, PG.spots and PG.spot(id) (a station's reset point, and him put there: the
  * stations of the place he is in), PG.circuit (its arrows), PG.ready(what), and in the yard PG.inYard.mover, PG.inYard.rig, PG.inYard.ready, on
  * the side course PG.onSide.hero.
+ * The play file's home goes without this part, so that nobody waits for it before the title (tools/play.mjs, THE PLAYGROUND APART; there PG is
+ * 93-door.js's, and going in opens the page that has it). So the other parts ask PG for something only while ED.mode is 'playground', and lean on
+ * nothing this one files (a shape, a pose, a sound): tools/title-test.mjs names what does.
  * ============================================================================= */
 const PG = (() => {
 const T = 16;

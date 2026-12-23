@@ -1826,12 +1826,12 @@ go round it as the Wanderer does, by the same body at the same pace; their figur
 (`tools/ed-playground-test.mjs 26`) steers each hero by the arrows themselves, by keys, and says each leg's time: a station put in the way fails it
 there. The page is some 22,000 bytes larger for #486: 2,700 of them the yard's, the rest the engine's (0.28 to 0.30).
 
-What growing it touches: the yard is one Emberdeep world in one file, on the page that is the play file's home, and
-the play file opens once its home's part has arrived (D251; D259 kept the clip libraries off that page for it), so
-each pull request that adds to the page says how much (a size is known, never a limit: D252). Every station gets an
-address (`#playground/yard/<hero>/<version>/<station>`): the reset point beside it, what a filmstrip and
-`tools/check.mjs` open, and what `ed-playground` walks. And each station's lines, keys and counts are pinned
-([What every part stands on](#what-every-part-stands-on), 6).
+What growing it touches: the yard is one Emberdeep world in one file. The play file's home goes without it
+(`tools/play.mjs`, THE PLAYGROUND APART), so it holds up nobody's title there, only who goes in (D259 kept the clip
+libraries off the page for that): each pull request that adds to it says how much (a size is known, never a limit:
+D252). Every station gets an address (`#playground/yard/<hero>/<version>/<station>`): the reset point beside it, what a
+filmstrip and `tools/check.mjs` open, and what `ed-playground` walks. And each station's lines, keys and counts are
+pinned ([What every part stands on](#what-every-part-stands-on), 6).
 
 *Built with Part A's stations:* the address has its fourth part (`99-start.js` reads it; the version stays optional
 before it, the hero does not: the first name after the place is the hero's. A name that is no station opens the yard
