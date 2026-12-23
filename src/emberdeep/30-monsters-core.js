@@ -421,7 +421,7 @@ function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.de
  *  blow flares only its outline, so its own colors always show. Custom bodies (33-beasts) draw with it too */
 function foeTint(m) {
   const t = m.flash > 0 ? [FLASH, m.boss ? .26 : .3] : m.alive ? statusTint(m) : null;
-  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
+  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
   return [t && t[0], t ? t[1] : 0, oc];
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */

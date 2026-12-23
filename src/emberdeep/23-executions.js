@@ -237,7 +237,7 @@ function EXE_strike(x) {
   const { h, m, F, long, kind, el } = x, z = ((m.z || 0) + (m.head || 28) * (m.scale || 1) * .55) * MOV_tall(game.view); x.struck = true;   // (at its chest, as high as it is drawn)
   for (const v of x.all) { v.flash = .05; const B = v.rig || v.blob || v.body; if (B && B.kick) B.kick(v.blob ? 5 : 3); }
   game.freeze(long ? .05 : .025); shake(long ? F.shake || 4 : 2); if (long && kind !== 'silent') slowMo(.4, .22, 'execute');   // (hit stop runs on the slowed clock: keep it short)
-  const w = kind === 'silent' || F.clean ? 0 : long ? 5 : 4; if (w) P.impact(m.x, m.y, z, w, '#ffe6a0'); P.sparks(m.x, m.y, z, long ? 12 : 7, x.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(m.x, m.y, z, el, 8);   // (a small star: the blow itself is what is to be seen)
+  const w = kind === 'silent' || F.clean ? 0 : long ? 5 : 4; if (w) P.impact(m.x, m.y, z, w, '#ffe6a0'); if (kind !== 'silent') P.sparks(m.x, m.y, z, long ? 12 : 7, x.way, { color: '#ffd36a' }); if (el !== 'phys' && kind !== 'silent') elBurst(m.x, m.y, z, el, 8);   // (a small star: the blow itself is what is to be seen. None for the silent one)
   for (const [n, v, p] of F.sounds || EXE_BLADE) sfxAt(n, m, { vol: (v || 1) * (kind === 'silent' ? .6 : 1), pitch: p || 1 });
   const K = heroKeys(h); if (K) K.rumble(long ? .8 : .45, long ? .18 : .1);   // (his player's pad: a seat's autopilot has none)
   if (F.strike) F.strike(x); EXE_gives(x); if (!x.late && !F.kicks) for (const v of x.all) EXE_slay(x, v);
