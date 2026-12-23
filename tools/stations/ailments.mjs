@@ -5,7 +5,7 @@
 //   3. who runs across a plate that winds up is past it
 //   4. how he gets out, plate by plate, each beside the same plate with nothing done: the sword put away, a turned back, presses, the stick from side to side, the wheel, a cut, standing still, the fire
 //   5. the stone face has whoever moves while its eyes are open and nobody who stands; the perch's sack has him tottering, the stick away from the drop saves him and none lets him fall; ducked, it goes over him
-//   6. while a thing has his hands he cuts nothing, rolls nowhere and is offered nothing; a reset takes all of it off him, and none of it is there in the version as it is in the game
+//   6. while a thing has his hands, or a spell, he cuts nothing, rolls nowhere and is offered nothing; a reset takes all of it off him, and none of it is there in the version as it is in the game
 // Usage: node tools/build.mjs, then node tools/stations/ailments.mjs   (or node tools/stations-test.mjs ailments)
 import { station, check, every, done, HEROES, secs } from './lib.mjs';
 
@@ -74,6 +74,9 @@ console.log('6. his hands, a reset, and as in the game');
 {
   const H = await S.web.visits([[{}, F => { const p = F.PG.ground('row').plates[5]; F.put(p.x, p.y, -Math.PI / 2); F.until(() => F.h.ails('stuck') > 0, 3); const seen = new Set(), x = [F.h.x, F.h.y]; const off = F.watch(() => { if (F.PG.inYard.blade && F.PG.inYard.blade.busy) seen.add('cut'); if (F.h.rolling) seen.add('roll'); if (F.prompt) seen.add(F.prompt); }); F.press('attack').tick(12).press('dodge').tick(12).press('interact').tick(12); off(); return { seen: [...seen], off: F.off(x, F.h) }; }], [{}, F => { const p = F.PG.ground('row').plates[5]; F.put(p.x, p.y, -Math.PI / 2); F.until(() => F.h.ails('stuck') > 0, 3); F.spot('web').tick(3); return { ail: F.h.ailing, has: F.PG.ground('row').web.has }; }]]);
   check(H[0] && !H[0].seen.length && H[0].off < 2, 'held fast, his presses tear at the web: no cut, no roll, no prompt', H[0]); check(H[1] && !H[1].ail && !H[1].has, 'a reset has none of it on him', H[1]);
+  // (what holds him has his presses spent on it by the engine; under a spell nothing holds him, and there it is the page that must refuse them)
+  const HELD = [['coil', 0], ['magnet', 2], ['web', 5], ['vent', 7], ['mire', 8], ['toadstools', 11]], N = await Promise.all(HELD.map(([id, k]) => S[id].visit({}, (F, [id, k]) => { const p = F.PG.ground('row').plates[k], B = F.PG.inYard.blade; F.put(p.x, p.y, -Math.PI / 2); const on = F.until(() => F.h.ailing && !F.h.ailing.hands, 3); let cut = 0, roll = 0, went = 0; const off = F.watch(() => { if (!F.h.ailing || F.h.ailing.hands) return; if (B.busy) cut++; if (F.h.rolling) roll++; if (F.prompt) went++; }); F.press('attack').tick(10).press('dodge').tick(10).press('interact').tick(6); off(); return { id, on, cut, roll, went }; }, [id, k])));
+  every(N, q => q && q.on >= 0 && !q.cut && !q.roll && !q.went, `with no hands of his own he cuts nothing, rolls nowhere and is offered nothing: ${HELD.map(q => q[0]).join(', ')}`);
   const V = await S.vent.visit({ version: 'game' }, F => { const P = F.PG.ground('row').plates, h = F.ED ? F.ED.hero : F.h; let n = 0; for (const p of P) { h.x = p.x; h.y = p.y; F.tick(100); if (F.h.ailing || (F.PG.ground('row')[['coil', 'lamp', 'magnet', 'bell', 'scarecrow', 'web', 'whirl', 'vent', 'mire', 'mushroom', 'gas', 'toadstools', 'spring', 'fire'][p.n - 1]] || {}).n) n++; } return n; }); check(V === 0, 'as in the game the things only stand there', V);
 }
 done();
