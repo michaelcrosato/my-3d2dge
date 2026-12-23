@@ -18959,7 +18959,7 @@ ACTIONS.fallen = { rank: 'hit', fade: 0, out: .2, stay: true, instead: ['hurt', 
     P.r = [P.r[0] + (.2 + .2 * F[0]) * k, P.r[1] + .18 * k * (.6 + .4 * F[0]), .04 + .05 * F[1] * k]; P.l = [P.l[0] + .02 * F[0] * k, P.l[1], P.l[2]]; P.h = [P.h[0], .1 * (R[0] - L[0]) / 2 * k * .5, P.h[2] + .02 * k * (R[1] + L[1])];
     if (M.in < 1 && M.B) { const e = sm(M.in); put(J, o, mixed(M.B, P, e)); rig.mocapTilt = frames(mixed(M.B, P, e)); } else { put(J, o, P); rig.mocapTilt = frames(P); }
     const e = sm(M.in), x0 = PROPPED.h[0] * o.hipZ + o.torso * Math.sin(PROPPED.t[0]) + arm * .52, planted = (i, q) => { const l = LIMBS[i], y = i ? 1 : -1, to = [x0 + arm * .27 * q[0] * k, y * (o.shoulderHalf + .5), .6 + 1.7 * q[1] * k]; reach(J, o, i, V3.lerp(J[l[2]], to, i ? e * (1 - up) : e), [-.4, y, -.2]); };   // (by where he is, not by his shoulders, which sway: a hand that draws him stays where it is)
-    planted(0, L); planted(1, R); if (up > 0) reach(J, o, 1, V3.lerp(J.handR, V3.add(J.shR, [arm * (.3 + .03 * Math.sin(rig.t * 3.1)), arm * (.2 + .05 * Math.sin(rig.t * 2.3)), arm * .88]), up * e), [-.3, 1, -.6]);
+    planted(0, L); planted(1, R); if (up > 0) reach(J, o, 1, V3.lerp(J.handR, V3.add(J.shR, [arm * (-.1 + .03 * Math.sin(rig.t * 3.1)), arm * (.28 + .05 * Math.sin(rig.t * 2.3)), arm * .93]), up * e), [-.3, 1, -.6]);   // (straight up and a little out, clear of his own head from every side; it sways, as a call does)
     unbent(J, rig); if (up > 0) rig._stw = Math.max(rig._stw || 0, up); rig.downW = 0; rig._frN = rig.t; rig._prL = null;   // (the hand he holds up is empty)
   } };
 
