@@ -39,10 +39,11 @@ function FLS_what(h, id) {
 }
 /** what the engine's action says of his body (section 11c), but where that is */
 const FLS_words = A0 => { const o = Object.assign({}, A0.rigState()); if (A0.shown) o.shown = 1; for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'facing']) delete o[k]; return o; };
+A.define('fls_flutter', [0, .05, .1, .15].map(q => ({ wave: 'noise', freq: 1400, to: 700, dur: .045, vol: .1 - q * .3, delay: q, q: 1 })));
 /** what is heard of it, by the beat: a person's, the book's, the beast's: [sound, how loud, how high] (nobody's voice: they have none; Dan has his roar, small) */
 const FLS_HEARD = {
-  joy: { leap: [null, ['pg_flutter', .9], ['roar', .2, 1.9]], land: [['stomp', .2, 1.3], null, ['stomp', .35]] }, laugh: { ha: [null, ['pg_flutter', .7, .9], ['roar', .1, 2.4]] },
-  applaud: { claps: [['hnd_clap', .6], ['pg_flutter', .6, 1.3], ['stomp', .3, 1.1]] }, anger: { slam: [['thud', .35, 1.2], ['thud', .4, 1.6], ['roar', .3, 1.4]], down: [['thud', .35, 1.1], ['thud', .3, 1.5], ['stomp', .4]] }
+  joy: { leap: [null, ['fls_flutter', .9], ['roar', .2, 1.9]], land: [['stomp', .2, 1.3], null, ['stomp', .35]] }, laugh: { ha: [null, ['fls_flutter', .7, .9], ['roar', .1, 2.4]] },
+  applaud: { claps: [['hnd_clap', .6], ['fls_flutter', .6, 1.3], ['stomp', .3, 1.1]] }, anger: { slam: [['thud', .35, 1.2], ['thud', .4, 1.6], ['roar', .3, 1.4]], down: [['thud', .35, 1.1], ['thud', .3, 1.5], ['stomp', .4]] }
 };
 function FLS_hears(h, name) { const R = FLS_HEARD[name], k = h.character === 'codex' ? 1 : h.character === 'dan' ? 2 : 0; return R ? Object.fromEntries(Object.keys(R).map(b => [b, () => { const s = R[b][k]; if (s) sfxAt(s[0], h, { vol: s[1], pitch: s[2] || 1 }); }])) : null; }
 function feel(h, id, o = {}) {
@@ -76,8 +77,24 @@ const FLS_over = (h, u) => !!u && !!h.act && h.act.atUse === u;
 const FLS_may = (h, over) => !MOV.off && h.alive && !h.dead && h.dodgeT <= 0 && !(h.hurtT > 0) && !uiBusy(h) && !(talk.open && !heroSeat(h)) && (!h.act || h.act.free || !!h.act.feels || !!h.act.seated || FLS_over(h, over)) && !HND_slip(h) && !inFight(h);
 /** how many times its pictures are drawn on h's wheel: by touch an entry is a thumb's size, and its picture fills it (its ring says how large that is) */
 function FLS_times(h) { const W = h && h.FLS && h.FLS.wheel; if (!W) return 1; const a = W.entryAt(0), b = W.entryAt(4), rd = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 * Math.sin(Math.PI / 8) - 2; return Math.max(1, Math.floor((2 * rd - 8) / 11)); }
-/** a picture of the wheel: the yard's (93-playground.js), nine pixels square */
-const FLS_art = (id, h) => { const S = PG.art && PG.art({ dance: 'jig', sit: 'sitDown' }[id] || id); return S ? (g, x, y) => { const k = FLS_times(h); if (k < 2) return px.sprite(g, S, x - 4, y - 4); g.save(); g.translate(Math.round(x - 4.5 * k), Math.round(y - 4.5 * k)); g.scale(k, k); px.sprite(g, S, 0, 0); g.restore(); } : null; };
+/** the gestures' pictures, nine pixels square: on the wheel, over whoever shows one, and on the playground's own wheels (93-playground.js takes them from here: the play file's home goes without that part). o skin, c cloth, s a spark or a sound, b a tear */
+const FLS_ART = Object.fromEntries(Object.entries({
+  wave: ['....o..c.', '....o.c..', '...ccc...', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  point: ['....o....', '....o....', '...cccccc', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  shrug: ['....o....', '....o....', '..ccccc..', '.c..c..c.', 'c...c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  no: ['.c.ooo.c.', 'c..ooo..c', '.c.ooo.c.', '....c....', '..ccccc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  nod: ['...ooo...', '...ooo...', '....o....', '...ccc...', '..c.c.c..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  beckon: ['....o....', '....o....', '...ccc...', '..c.c.ccc', '..c.c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  bowing: ['.........', '.oo......', '.oocc....', '...ccc...', '...c.c...', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  joy: ['c...o...c', '.c..o..c.', '..ccccc..', '....c....', '....c....', '..cc.cc..', '.........', '.........', '..sssss..'],
+  laugh: ['s...o...s', '.s..o..s.', '..ccccc..', '.c.ccc.c.', '..cc.cc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  applaud: ['.s..c..s.', '...c.c...', '..c.o.c..', '..c.o.c..', '...ccc...', '....c....', '...c.c...', '...c.c...', '..cc.cc..'],
+  anger: ['s...o...s', '.s..o..s.', '..ccccc..', '.c..c..c.', 'c...c...c', '....c....', '...c.c...', '..c...c..', '.cc...cc.'],
+  grief: ['.........', '...oo....', '...oocc..', '..ccc.b..', '..c.c....', '....c.b..', '...c.c...', '...c.c...', '..cc.cc..'],
+  sitDown: ['.........', '.........', '....o....', '....o....', '..ccccc..', '.c..c..c.', '.c..c..c.', '..ccccc..', '.ccc.ccc.'],
+  jig: ['...o...c.', '...o..c..', '.ccccc...', 'c..c.....', '.c.c.....', '...ccc...', '..c...c..', '..c..c...', '.cc......']
+}).map(([id, rows]) => [id, E.sprite(rows, { o: '#e8b890', c: '#e8e0f8', s: '#ffd36a', b: '#7ac0f0' })]));
+const FLS_art = (id, h) => { const S = FLS_ART[{ dance: 'jig', sit: 'sitDown', bow: 'bowing' }[id] || id]; return S ? (g, x, y) => { const k = FLS_times(h); if (k < 2) return px.sprite(g, S, x - 4, y - 4); g.save(); g.translate(Math.round(x - 4.5 * k), Math.round(y - 4.5 * k)); g.scale(k, k); px.sprite(g, S, 0, 0); g.restore(); } : null; };
 const FLS_dots = h => (g, x, y, lit) => { const s = FLS_times(h); for (const k of [-3, 0, 3]) px.rect(g, x + k * s - .5 * s, y - .5 * s, 2 * s, 2 * s, lit ? '#2a1a10' : '#e8e0f8'); };
 function FLS_items(h, page) { return FLS_WHEEL[page].map(id => ({ id, label: CAPS(TX('feel.' + id)), icon: id === 'more' ? FLS_dots(h) : FLS_art(id, h), disabled: id !== 'more' && !FEL_can({ dance: 'groove', sit: 'sitDown' }[id] || id, h.rig) })); }
 /** h's own: { wheel, page, armed: this press may open it, by: 'hold' | 'tap' } */
