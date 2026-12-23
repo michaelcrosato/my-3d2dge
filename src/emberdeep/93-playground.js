@@ -5632,6 +5632,8 @@ const hooking = () => (mover && mover.action && !mover.action.done && mover.acti
 const HELD = { x: 0, y: 0, z: 0 };   // (what the hook has bitten is held by the line: nothing else picks it up, and its own step leaves it alone)
 /** a thing that comes to him, and into his hands or before his feet: a body of the yard's (o.b) */
 const fetched = (b, o) => Object.assign({ b, other: b, lump: true, by: 'yank', get x() { return b.x; }, get y() { return b.y; }, get z() { return b.z + (b.h || 10) / 2; }, bite() { b.heldBy = HELD; b.thrown = null; HELD.z = map.groundAt(b.x, b.y, 0, b.z); }, end() { if (b.heldBy === HELD) b.heldBy = null; b.vx = b.vy = b.vz = 0; if (b.onGround !== undefined) b.onGround = false; } }, o);
+/** nothing hangs on a line that is no more: a throw cut short (he is struck, or falls in the river), or the hook put away in the middle of one, lets go of what it had, where that is */
+const hookFrees = () => { for (const b of [...pots, ...carries, ...southAll('goods'), ...slimes]) if (b.heldBy === HELD) { b.heldBy = null; b.vx = b.vy = b.vz = 0; if (b.onGround !== undefined) b.onGround = false; } };
 let marks2 = new Map();   // (the hook's marks of the yard's own things, each made once)
 const markOf = (b, make) => { let q = marks2.get(b); if (!q) marks2.set(b, q = make()); return q; };
 /** all that the hook can bite just now */
@@ -5653,16 +5655,16 @@ function kiteStep(dt) {
   const k = F.kite; if (!k) return; k.t += dt; if (k.z > 0 || k.vz > 0) { k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt; k.vz -= 380 * dt; k.a += k.w * dt; if (k.z <= 0) { k.z = 0; if (k.vz < -60) { k.vz *= -.3; k.vx *= .4; k.vy *= .4; k.w *= .5; sfx('hnd_blade_shield', { pitch: 1.3, vol: .7 }); } else { k.vz = k.vx = k.vy = k.w = 0; } } }
 }
 THINGS.hook = { rack: 'hooks', peg: 0, shape: 'pgHookHung', grip: 16, side: -1, does: ['hook'], aim2: null, tried: 0,
-  then: null, take(m) { m.hookLen = HOOKLEN * Math.max(1, m.size || 1); }, quit() { this.aim2 = null; if (this.then) { const q = this.then; this.then = null; q.end(); } },
+  then: null, take(m) { m.hookLen = HOOKLEN * Math.max(1, m.size || 1); }, quit() { this.aim2 = null; if (this.then) { const q = this.then; this.then = null; q.end(); } hookFrees(); this.out = false; },
   /** what a throw would go for now: the nearest of what lies the way he aims */
   best(m) { const I = this.keys, way = I ? game.aimAngle(m, { since: I.clock - 2, input: I }) : null, a = way === null ? m.facing : way, k = Math.max(1, m.size || 1); let b = null, bd = 1e9; for (const q of hookMarks()) { const dx = q.x - m.x, dy = q.y - m.y, dz = q.z - m.z - 16, d = Math.hypot(dx, dy), off = Math.abs(E.angDiff(a, Math.atan2(dy, dx))); if (d < 20 * k || off > .75 || Math.hypot(d, dz) > HOOKLEN * k - 3) continue; const c = d * .5 + 70 * off; if (c < bd) { bd = c; b = q; } } return b; },
   press(m) {
     const q = this.best(m); this.tried++; blade.cancel(); gest = null; const at = q ? q.other || [q.x, q.y, q.z] : [m.x + Math.cos(m.facing) * 92, m.y + Math.sin(m.facing) * 92, m.z + 15], on = { throw: () => sfx('hnd_whoosh', { pitch: 1.25 }), back: () => { if (q) { sfx('bump'); if (q.away) q.away(false); } } };
     if (q) Object.assign(on, { bite: A => { sfx('hnd_blade_stone', { pitch: 1.5, vol: .6 }); if (q.bite) q.bite(A); }, strike: A => { sfx(q.by === 'reel' ? 'hnd_rope' : 'hnd_heave'); if (q.strike) q.strike(A); }, recover: A => { if (A.by === 'miss' || !q.end) return; if (q.late) this.then = q; else q.end(A); } });
     if (q && q.away) q.away(true);
-    const A = m.hook(at, Object.assign({ by: q ? q.by : 'miss', on }, q && q.lump ? { lump: true } : null, q && q.to ? { to: q.to } : null)); if (!A) { sfx('bump'); return; } this.had = q; sfx('hnd_rope', { vol: .5, pitch: 1.3 });
+    const A = m.hook(at, Object.assign({ by: q ? q.by : 'miss', on }, q && q.lump ? { lump: true } : null, q && q.to ? { to: q.to } : null)); if (!A) { sfx('bump'); return; } this.had = q; this.out = true; sfx('hnd_rope', { vol: .5, pitch: 1.3 });
   },
-  keys: null, step(m, dt, I) { this.keys = I; if (this.then && !hooking()) { const q = this.then; this.then = null; q.end(); }   // (into his hands, once they have let go of the line)
+  keys: null, step(m, dt, I) { this.keys = I; if (this.out && !hooking()) { this.out = false; if (this.then) { const q = this.then; this.then = null; q.end(); } hookFrees(); }   // (into his hands, once they have let go of the line)
     this.aim2 = hooking() || m.action || !m.onGround ? null : this.best(m); },
   hand(w, k) { const J = w.rig.J, g = w.g, V = E.V3, h = J.handL, hip = V.lerp(J.hipL, J.hipC, -.35), P = (p, a, b, c) => w.Sp([p[0] + a, p[1] + b, p[2] + c]); if (w.rig.x !== undefined && hooking()) return;
     const c = P(hip, .6, -1.2, -1.4); w.push(c[2] + .3, () => { for (const [R, col] of [[3.2, '#8a7448'], [2.6, '#e0cc9c']]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283; px.line(g, c[0] + Math.cos(a) * R * .8 * w.u, c[1] + Math.sin(a) * R * w.u, c[0] + Math.cos(b) * R * .8 * w.u, c[1] + Math.sin(b) * R * w.u, col); } });
