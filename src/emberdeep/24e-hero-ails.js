@@ -37,7 +37,8 @@ const AIL_ROAR = 120;
 /** all that ails hero h, and what the place does to him, said into the state his body is told (rs). md, mlen: the way he is steered on the ground, and how far */
 function heroAils(h, rs, dt, md, mlen) {
   const L0 = ED.L; if (MOV.off || !L0 || !L0.map || ED.mode === 'gallery') return; const st = h.st, B = AIL_bag(h), act = h.act, free = !act && h.dodgeT <= 0; let worn = false; const say = (k, v) => { rs[k] = v; worn = true; };
-  if (st.freeze) { HAI_iced(h, rs, B); return; } if (B.i) { B.i = false; B.sw = undefined; AIL_splinters(h, .6); }
+  if (st.freeze) { HAI_iced(h, rs, B); return; } if (B.i) { B.i = false; B.sw = undefined; B.out = ED.t; AIL_splinters(h, .6); }
+  if (ED.t - B.out < .24 && free && h.alive && !(h.rig instanceof E.Humanoid)) say('thrownOpen', 1);   // (he bursts out of it: a person's body does that by itself)
   if (st.stun) say('dizzy', Math.max(.01, ailLeft(h, 'stun')));
   if (st.chill) { rs.skin = 'ice'; rs.skinK = ailIce(h); }
   if (!act || (act.free && !(act.rig && (act.rig.fireside || act.rig.sit)))) {   // (what he does on purpose, a chest, a rest by a fire, goes before what he wears)
@@ -68,11 +69,11 @@ function HAI_breath(h, B, dt) {
 }
 /** he is in the ice: held as he was caught; and he shakes himself out of it (2) */
 function HAI_iced(h, rs, B) {
-  const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', CAPS(TXS('tip.ice.shake')), '#bff6ff'); }
+  const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; B.face = h.facing; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', CAPS(TXS('tip.ice.shake')), '#bff6ff'); }
   let n = 0; if (Math.hypot(m[0], m[1]) > .5) { const a = Math.atan2(m[1], m[0]); if (B.sw === undefined || Math.abs(E.angDiff(B.sw, a)) > 2) { if (B.sw !== undefined) n++; B.sw = a; } }
   for (const a of HAI_TUGS) if (inp.pressed(a)) n++; if (h.dodgeQT === game.time) n++; ailLeft(h, 'freeze');   // (a roll pressed in the ice has been taken up to go off as he is free: updateHero)
   if (n && TUNE.iceShake > 0 && ED.t - (B.tug || -9) > .04) { B.tug = ED.t; MOV.applied = true; f.t -= n * TUNE.iceShake; if (f.k !== undefined) f.k = Math.max(.02, f.k - .2 * n); rs.struggled = true; sfxAt('hnd_ice_take', h, { vol: .5, pitch: 1.35 }); TRS_quiet(() => P.bits(h.x, h.y, 14, 4, FAL_BLUE)); }
-  rs.frozen = Math.max(.01, ailLeft(h, 'freeze')); rs.skin = 'ice'; rs.skinK = ailIce(h);
+  rs.frozen = Math.max(.01, ailLeft(h, 'freeze')); rs.skin = 'ice'; rs.skinK = ailIce(h); h.facing = rs.facing = B.face;   // (he looks where he looked, whichever way he throws the stick)
 }
 const HAI_TUGS = ['interact'].concat(SLOT_ACTS);
 /** boss m roars: whoever stands near and does not roll holds his ears (on another copy of a shared world its own hero alone: every copy hears it by itself) */

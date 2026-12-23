@@ -67,7 +67,7 @@ const frees = async (g, q, how, n = 0) => { q.st = {}; q.act = null; q.dodgeT = 
 {
   const D = {}; for (const how of ['still', 'held', 'shaken', 'pressed']) D[how] = await frees(G, h, how); check(near(D.still, .6, .03) && near(D.held, .6, .03) && D.shaken < .4 && D.pressed < .4, 'waiting takes what it took; from side to side he is out in half of it, and so by pressing', D);
   X.TUNE.iceShake = 0; const off = await frees(G, h, 'shaken'); X.TUNE.iceShake = X.TUNE_KNOBS.find(k => k.id === 'iceShake').def; check(near(off, .6, .03), 'its knob at 0: he waits it out', off);
-  h.st.freeze = { t: .6 }; await G.step(4); const s = h.rigState; check(s.frozen > .5 && s.skin === 'ice', 'he stands in it as he was caught', [s.frozen, s.skin]); h.st = {}; await G.step(60);
+  G.push(h, 1, 0); await G.step(20); G.push(h, 0, 0); h.st.freeze = { t: .6 }; await G.step(4); const s = h.rigState, f0 = s.facing; G.push(h, -1, 0); await G.step(4); check(s.frozen > .5 && s.skin === 'ice' && h.rigState.facing === f0, 'he stands in it as he was caught, and looks where he looked', [s.frozen, s.skin, f0, h.rigState.facing]); G.push(h, 0, 0); h.st = {}; await G.step(60);
 }
 console.log('11. a blade off a shield; a guard thrown open');
 {
