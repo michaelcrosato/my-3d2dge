@@ -2,7 +2,7 @@
 // Every page runs on a clock that moves only with the test's steps (1/60 s each, no frames drawn but the boot's) with
 // Math.random seeded and counted, so a run is the same every time. A depth's visit is chosen by
 // h.visits[d] = k - 1 before __ed.descend(d) (90-scenes.js).
-//   1. inert: the autopilot plays 600 steps at each of depths 1 to 15 twice from the same seed, once with every move's
+//   1. inert: the autopilot plays 600 steps at each planned depth twice from the same seed, once with every move's
 //      hook off (MOV.off, as ?moves=off) and once on, for each hero: the Math.random calls of every step and the hero's
 //      and every foe's place agree at every step until MOV.applied turns true (never, in G-1: its moves are poses). The
 //      run with the moves on shows them (the steps whose rig state carries a move's key are counted); with them off none.
@@ -64,16 +64,20 @@
 //   8. roll (G-4), for each hero: every launch of depth 13's pads (a hundred of the first) lands on open floor, the long ones
 //      (240 and more) rolled out of where there is room, the short ones not
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
-// Usage: node tools/ed-moves-test.mjs [--page examples/emberdeep.html] [--only inert|casts|lively|knock|carry|swim|ledge|lines|roll]
-//          [--depths 1-15] [--heroes wanderer,codex,dan] [-v]   (run node tools/build.mjs first)
+// Usage: node tools/ed-moves-test.mjs [--page examples/emberdeep.html] [--only inert,casts,lively,knock,carry,swim,ledge,lines,roll]
+//          [--depths 1-3] [--heroes wanderer,codex,dan] [-v]   (run node tools/build.mjs first; --depths: inert's, every planned one
+//          without it; a name or a depth there is none of ends the run: tools/asked.mjs)
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from './browser.mjs';
+import { asked, options, refuse } from './asked.mjs';
+import { planned } from './ed-page.mjs';
 
+const PARTS = { inert, casts, lively, knock, carry, swim, ledge, lines, roll };
+options(['page', 'only', 'depths', 'heroes'], ['-v']); const ONLY = asked('only', Object.keys(PARTS));
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), VERBOSE = args.includes('-v');
-const [d0, d1] = opt('depths', '1-15').split('-').map(Number), DEPTHS = Array.from({ length: (d1 || d0) - d0 + 1 }, (_, i) => d0 + i);
-const HEROES = opt('heroes', 'wanderer,codex,dan').split(',');
+const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, VERBOSE = args.includes('-v');
+const run0 = opt('depths', null), [d0, d1 = d0] = (run0 || '').split('-').map(Number); if (run0 !== null && !(/^\d+(-\d+)?$/.test(run0) && d0 >= 1 && d1 >= d0)) refuse(`--depths is one or a run of them, 3 or 1-3, not "${run0}"`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log('  ok', name); else { failed++; console.log('  FAIL', name + (why ? ': ' + why : '')); } };
@@ -98,6 +102,9 @@ async function open(hash, { seed = 1, query = '' } = {}) {
   await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 0));
   return { page, log, close: () => page.context().close() };
 }
+// what the page has: its heroes, and how far its plan goes (every planned depth is inert's)
+const PAGE0 = await open(''), has = await PAGE0.page.evaluate(() => Object.keys(__ed.CHARACTERS)), last = await PAGE0.page.evaluate(planned); await PAGE0.close();
+const HEROES = args.includes('--heroes') ? asked('heroes', has, 'hero') : ['wanderer', 'codex', 'dan'], DEPTHS = run0 === null ? Array.from({ length: last }, (_, i) => i + 1) : Array.from({ length: d1 - d0 + 1 }, (_, i) => d0 + i);
 const clean = (log, what) => check(what + ': no page error and no engine warning', !log.errors.length && !log.warnings.length, [...log.errors, ...log.warnings].slice(0, 3).join(' | '));
 const KEYS = ['teeter', 'balance', 'pant', 'stretch', 'tap', 'sit', 'doze', 'lookAt'];
 
@@ -861,15 +868,7 @@ async function roll() {
   }
 }
 
-if (!only || only === 'inert') await inert();
-if (!only || only === 'casts') await casts();
-if (!only || only === 'lively') await lively();
-if (!only || only === 'knock') await knock();
-if (!only || only === 'carry') await carry();
-if (!only || only === 'swim') await swim();
-if (!only || only === 'ledge') await ledge();
-if (!only || only === 'lines') await lines();
-if (!only || only === 'roll') await roll();
+for (const p of ONLY) await PARTS[p]();
 await browser.close();
 console.log(failed ? `ed-moves: ${failed} FAILED` : 'ed-moves: all passed');
 process.exit(failed ? 1 : 0);
