@@ -251,4 +251,4 @@ function TWL_lay(L0) {
 }
 { const base = TOWN.build; TOWN.build = (o = {}) => { const L0 = base(o); if (!MOV.off) TWL_lay(L0); return L0; }; }
 /* a handle for tests and tools (window.__ed is set up by 99-start.js) */
-window.__edTown = { K: TWL_K, SEATS: TWL_SEATS, bright: TWL_bright, welcome: TWL_welcome, deeds: TWL_deeds, answer: TWL_answer, five: TWL_five, sit: TWL_sit, npc: TWL_npc, dancing: TWL_dancing, from: v => { TWL_from = v; } };
+window.__edTown = { K: TWL_K, SEATS: TWL_SEATS, bright: TWL_bright, welcome: TWL_welcome, deeds: TWL_deeds, answer: TWL_answer, five: TWL_five, sit: TWL_sit, npc: TWL_npc, dancing: TWL_dancing, from: v => { TWL_from = v; }, talkTo: n => talkTo(n) };

@@ -10,8 +10,8 @@
  *   on other copies the words of his state (act, actN) travel by themselves (98-hub.js hubFrame, 98-net.js); a player of another device says what he began by name (netFile: did.feel), and the host has it, one of FLS_KNOWN, from there
  * An autopilot has no wheel. Off with the moves (?moves=off). Private names start with FLS_; its words are lines (89-feelings.lines.json: feel.*).
  * ============================================================================= */
-/** after: how long the button is held; still: how fast he may go; near: how far a seat takes him who sits down (56b) */
-const FLS_K = { after: .3, still: 34, near: 26 };
+/** after: how long the button is held; still: how fast he may go; near: how far a seat takes him who sits down (56b); since: how long ago the last prompt over him must have gone: a press just after it was meant for that */
+const FLS_K = { after: .3, still: 34, near: 26, since: .5 };
 /** the wheel, its first picture up and the others clockwise: two pages, each with the way to the other at its foot */
 const FLS_WHEEL = [['wave', 'joy', 'beckon', 'dance', 'more', 'sit', 'bow', 'laugh'], ['nod', 'point', 'applaud', 'anger', 'more', 'grief', 'shrug', 'no']];
 const FLS_DANCES = ['groove', 'jig', 'whirl', 'hopak'], FLS_KNOWN = Object.fromEntries([...new Set(FLS_WHEEL.flat().concat(FLS_DANCES, 'sitDown'))].filter(id => id !== 'more').map(id => [id, true]));
@@ -65,9 +65,10 @@ function FLS_step(dt) {
   if (!['town', 'level', 'proving'].includes(ED.mode)) return;
   for (const h of ED.heroes) {
     const K = heroKeys(h); if (!K || h.net || h.bot) continue; const F = FLS_of(h), W = F.wheel, down = K.down('interact'), touch = K.lastDevice === 'touch';
+    const said = !!promptOf(h); if (said) F.said = game.time;
     if (W.open) {
       if (!FLS_may(h)) { W.hide(); F.armed = false; continue; }
-      for (const a of ['s0', 's1', 'click']) if (K.map[a]) K.suppress(a);   // (a click on a picture is no blow)
+      for (const a of ['s0', 's1', 'click']) if (K.map[a]) (K.suppress ? K.suppress(a) : K.consume(a));   // (a click on a picture is no blow)
       if (!touch && !K.padAim) { const m = K.move(), l = Math.hypot(m[0], m[1]); if (l > .5 && !FLS_points(K)) W.i = Math.round((Math.atan2(m[1], m[0]) + Math.PI / 2) / (Math.PI / 4) + 8) % 8; }
       const lit = W.i, on = lit >= 0 && W.items[lit].id === 'more', got = W.update(); if (W.i !== F.was) { F.was = W.i; F.dwell = 0; F.turned = false; if (W.i >= 0) sfx('select', { vol: .35 }); }
       if (got) { if (got.id === 'more') { W.show(-1); FLS_turn(h, F, 1 - F.page); } else FLS_picked(h, F, got.id); continue; }
@@ -75,8 +76,8 @@ function FLS_step(dt) {
       if (F.by === 'hold' && !down) { const it = W.items[W.i]; W.hide(); if (it && !it.disabled && it.id !== 'more') FLS_picked(h, F, it.id); }
       continue;
     }
-    if (K.pressed('interact')) { F.armed = FLS_may(h) && !promptOf(h); F.t = 0; } else if (!down && !(touch && F.armed)) F.armed = false;
-    if (!F.armed) continue; if (F.next) { if (h.act && !h.act.free) continue; F.next = false; } if (!FLS_may(h) || (promptOf(h) && F.t > 0)) { F.armed = false; continue; } F.t += dt;
+    if (K.pressed('interact')) { F.armed = FLS_may(h) && !said && !(game.time - F.said < FLS_K.since); F.t = 0; } else if (!down && !(touch && F.armed)) F.armed = false;
+    if (!F.armed) continue; if (F.next) { if (h.act && !h.act.free) continue; F.next = false; } if (!FLS_may(h) || (said && F.t > 0)) { F.armed = false; continue; } F.t += dt;
     if (touch ? F.t > .02 : F.t >= FLS_K.after && Math.hypot(h.vx, h.vy) < FLS_K.still) { F.armed = false; F.page = 0; W.items = FLS_items(h, 0); F.by = touch ? 'tap' : 'hold'; F.was = -1; F.dwell = 0; W.show(-1); sfx('select', { vol: .5 }); K.consume('interact'); }
   }
 }

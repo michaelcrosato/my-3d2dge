@@ -1553,8 +1553,8 @@ function supper(f, bram) {
   f.busy = (n, dt, rs) => {
     n.supT += dt; const over = !n.supper || n.talking; setIK(n, n.sign ? null : { L: [3.4, -3.6, -7.6, 'sh'], R: [4, 3.2, -8, 'sh'] }, dt);
     if (!over && k <= 0 && !stepTo(n, by[0], by[1], 34, dt)) { setIK(n, luteIK(n, 0), dt); return; }
-    n.vx = n.vy = 0; k = clamp(k + (over ? -dt : dt) / .3, 0, 1); const e = E.ease.inOut(k); n.x = lerp(by[0], seat[0], e); n.y = lerp(by[1], seat[1], e); n.facing = E.approachAng(n.facing, 1.75, dt * 8); if (k > .35) rs.seat = seat[2]; rs.expr = 'smile'; if (!n.sign) rs.lookAt = { x: bram.x, y: bram.y, z: 22 };
-    if (over && k <= 0) { n.busy = null; n.supper = false; n.k = 0; n.sT = undefined; hush(n, true); if (!n.talking) signs(n, 'courtly'); }
+    n.vx = n.vy = 0; k = clamp(k + (over ? -dt : dt) / .3, 0, 1); const e = E.ease.inOut(k); n.x = lerp(by[0], seat[0], e); n.y = lerp(by[1], seat[1], e); n.facing = E.approachAng(n.facing, 1.75, dt * 8); n.seat = k > .35 ? seat[2] : 0; rs.expr = 'smile'; if (!n.sign) rs.lookAt = { x: bram.x, y: bram.y, z: 22 };
+    if (over && k <= 0) { n.busy = null; n.supper = false; n.seat = 0; n.k = 0; n.sT = undefined; hush(n, true); if (!n.talking) signs(n, 'courtly'); }
   };
 }
 /** his kettle hat (a wide iron brim, a riveted dome with a ridge) and a walrus moustache, painted over the head */
@@ -2159,5 +2159,5 @@ TOWN.build = buildTown;
  * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
-  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
+  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
 }
