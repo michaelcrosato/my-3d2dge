@@ -99,7 +99,7 @@ function AIL_blob(m, s) {
   w.squash = clamp(q, -.42, .4); return w;
 }
 function AIL_crawler(m) {
-  const st = m.st, d = ailDazed(m), t = ED.t; if (d > 0) return { flip: d > .22 ? 1 : 0, curl: .5, crouch: 0, rear: 0, fang: .4, lunge: 0, hurt: 0, dash: 0 };   // (over it goes, and back as it comes to)
+  const st = m.st, d = ailDazed(m), t = ED.t; if (d > 0) return { over: d > .22 ? 1 : 0, curl: .5, crouch: 0, rear: 0, fang: .4, lunge: 0, hurt: 0, dash: 0 };   // (over it goes, and back as it comes to)
   const w = {}; if (st.fear) { w.crouch = .8; w.rear = w.fang = 0; } if (AIL_struck(m)) w.rear = w.hurt = 1; if (st.poison) w.crouch = .5 + .2 * Math.sin(t * 3 + m.ph); if (st.chill) w.crouch = .12 * (st.chill.n || 1); if (st.curse || AIL.quake > 0) w.crouch = .8; return w;
 }
 function AIL_eye(m) { const d = ailDazed(m), a = ED.t * 5; return d > 0 ? { look: [m.x + Math.cos(a) * 20, m.y + Math.sin(a) * 20, (m.z || 0) + 8 * Math.sin(a * .7)], charge: 0 } : null; }

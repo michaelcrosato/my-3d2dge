@@ -82,7 +82,7 @@ A.define('bst_roar', [{ wave: 'saw', freq: 90, to: 55, dur: 1.3, vol: .26, vib: 
 const BST_LEG = [   // hip angle (from forward) on the cephalothorax, rest-spot angle and distance, femur and tibia length
   { ha: .5, ra: .62, D: 13.6, L1: 7.6, L2: 9.2 }, { ha: 1.15, ra: 1.3, D: 12.4, L1: 6.8, L2: 8 },
   { ha: 1.9, ra: 2.0, D: 12.2, L1: 6.8, L2: 7.8 }, { ha: 2.55, ra: 2.6, D: 13.4, L1: 7.6, L2: 9 }];
-const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, flip: 4.5 };
+const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5 };
 class BST_Crawler {
   constructor(o = {}) {
     this.o = Object.assign({ size: 1, H: 3.8, ceph: 1.1, abd: 1.15, egg: 0, long: 1, thick: 1, pattern: 'chevron', flip: true, palps: true }, o);
@@ -90,7 +90,7 @@ class BST_Crawler {
     this.T = {}; for (const k of ['base', 'leg', 'belly', 'mark', 'fang', 'sac', 'joint']) this.T[k] = E.tones(C[k]);
     this.legs = []; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; this.legs.push({ s, k, grp: (k + (s > 0 ? 1 : 0)) % 2, d: BST_LEG[k], foot: [0, 0, 0], from: [0, 0, 0], u: -1, dur: .12, seed: Math.random() }); }
     this.x = 0; this.y = 0; this.rootZ = 0; this.facing = 0; this.t = Math.random() * 9; this.init = false; this.wasAir = false;
-    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, flip: 0 };
+    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0 };
     this.pitch = 0; this.roll = 0; this.sq = 0; this.sqV = 0; this.abdY = 0; this.abdV = 0; this.turn = 0; this.spd = 0; this.bz = 0; this.hop = 0; this.glow = [];
     this.cfv = [1, 0, 0]; this.crv = [0, 1, 0]; this.czv = [0, 0, 1];
   }
@@ -108,10 +108,10 @@ class BST_Crawler {
     // the abdomen lags behind turns and bounces with the steps (a damped spring)
     this.abdV += (-this.turn * .05 - this.abdY * 70 - this.abdV * 9) * dt; this.abdY = clamp(this.abdY + this.abdV * dt, -.5, .5);
     // attitude: the nose dips at speed and into a bite, rears for threats, rolls into turns; small ones die on their backs
-    const over = W.flip > 0 && !dead, flipU = dead && o.flip ? E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1)) : over ? E.ease.inOut(W.flip) : 0;
+    const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : Math.max(clamp(P.flip || 0, 0, 1), dead ? 0 : E.ease.inOut(W.over));   // (P.flip: turned over alive, 0 to 1, as a finisher has it; over: on its back, and back up, at its own pace: 30-foe-ails.js)
     const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt;
-    this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = over || (dead && o.flip) ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
-    this.hop = over || (dead && o.flip) ? Math.sin(flipU * Math.PI) * 4 * S : 0;
+    this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = flipU > 0 ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
+    this.hop = Math.sin(flipU * Math.PI) * 4 * S;
     const cp = Math.cos(this.pitch), spn = Math.sin(this.pitch), cr = Math.cos(this.roll), sr = Math.sin(this.roll), ct = Math.cos(this.facing), st = Math.sin(this.facing);
     this.cfv = [cp * ct, cp * st, spn]; this.crv = [-sr * spn * ct - cr * st, -sr * spn * st + cr * ct, sr * cp]; this.czv = [-cr * spn * ct + sr * st, -cr * spn * st - sr * ct, cr * cp];
     // ride height: breathing when still, a dip while legs are in the air, low in a crouch, flat when it dies
@@ -262,7 +262,7 @@ function BST_drawBeast(m, r, alpha) {
   else if (big) rig.draw(null, 0, 0, view, { r, alpha, flash: tint && tint[0], mix: tint ? tint[1] : 0 });
   else {   // the outline and rim passes are most of an actor's cost: like drawFoe, the governor drops them from ordinary beasts when frames run long
     const ol = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);
-    r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => rig.draw(g, ox, oy, view)), { every: tint ? 1 : ailKept(m), key: m, flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol });
+    r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => rig.draw(g, ox, oy, view)), { every: tint ? 1 : ailKept(m), key: m, flash: tint && tint[0], flashMix: tint ? tint[1] : 0, alpha, outline: ol || !!(tint && tint[0]) || oc === FLASH_LINE, outlineColor: oc, rim: ol, top: foeVeils(m) });
   }
   const lit = m.alive && ailIce(m) < 1;   // (no eye burns in the ice)
   if (lit && rig.drawGlow && alpha > .3) r.queue(m.x, m.y, m.z, g => rig.drawGlow(g, r), { emissive: foeGlowSeen(m.x, m.y, (m.z || 0) + 3), bias: .02 });   // (a wall in front hides it: then it is drawn in depth order)
@@ -800,7 +800,7 @@ function BST_serpentBody(opts) {
         if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
-          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; }
+          if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.EXE_down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
           st.dead = true; st.jaw = 1; st.writhe = t < 2.1 ? Math.min(1, t * 2) : Math.max(0, 1 - (t - 2.1) * 2);
           st.z = t < .6 ? lerp(st.dz0, H, E.ease.outCubic(t / .6)) : t < 2.1 ? H + Math.sin(t * 7) * R0 * .4 : Math.max(R0 * .75, lerp(H, R0 * .75, E.ease.inQuad(clamp((t - 2.1) / .45, 0, 1))));
           st.x = m2.x + (t > 2.1 ? Math.cos(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.cos(t * 2.4) * R0 * .5); st.y = m2.y + (t > 2.1 ? Math.sin(m2.facing) * R0 * 3 * clamp((t - 2.1) / .45, 0, 1) : Math.sin(t * 2.4) * R0 * .5);

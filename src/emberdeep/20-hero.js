@@ -10,12 +10,18 @@
  *   collide: false  he is held over the void or on a way of his own: no wall and no lip moves him, no portal is opened from it
  *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
  *                   water and a shared world's correction let him be
+ *   leash(dx, dy)   placed as he is, the party's leash holds him all the same (86-party.js: one screen has them all) and says here by how much it has put him back: whom he has hold of comes with him (EXE_tied, 23-executions.js)
  *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
  *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
  *                   even that, only one that knocks him off his feet
  *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
+ *   tall: true      he is on or over another body: in a steep view he is drawn as high off the floor as figures are tall there (MOV_drawZ; foeTall is a monster's)
+ *   clear: true     whoever stands before him and what he holds, as the screen has it, is seen through meanwhile (a finisher, a throw: EXE_clears, 23-executions.js)
+ *   fresh: true     while it is free a key pressed now starts a skill, one that is only held down does not (a finisher from its blow on: 23-executions.js)
+ *   unsaid: true    its prompt is for the touch Use button alone, and no line stands at the foot of the screen (the foe itself, a ring on the floor say it)
  *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
  *   dodges: s       it is a dodge, as a roll is, for so many seconds more (24b-step-and-blade.js; heroDodges): over .1 a blow it carries him through is a perfect
  *                   one, over 0 what a roll breaks as it goes through, it breaks. A roll itself is no action: h.dodgeT says the same of it
@@ -188,6 +194,7 @@ function heroDie(hit, st) {
 const heroDodges = (h, fresh = .1) => h.dodgeT > fresh || (!!h.act && h.act.dodges > fresh);
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
+  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0;
   const ev = (this.stats.dodge || 0) / 100;
   if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;
@@ -373,6 +380,7 @@ function updateHero(h, dt, o = {}) {
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
+  for (const M of HERO_LEFT) if (M.state) M.state(h, rs);   // (what he carries in his left hand says so of itself: its row, below)
   h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)
   if (sp === 0) { if (!h.st.freeze || !MOV.off) h.rig.update(dt, rs); }   // (in the ice his body is held as it was caught by a word of its own)
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
@@ -411,6 +419,7 @@ function settleCape(rig, dt, w) {
  *   want    (h, s, low) => how much of it, 0 to 1; null: none, and it is gone in .03 s (his hands are needed: a roll, a lip, a keg). s: the state his rig was
  *           told, a ghost's and another player's too, so what it goes by stands there (a key of its own); low: how badly hurt he is
  *   rate    how fast it comes and goes, by the second: [in, out] or one number; ease: the curve of it (E.ease.inOut)
+ *   state   (h, s): what goes with it in the state his rig is told, written into s before he is posed (the thing the engine draws in that hand: s.off = 'lantern'); left out: whoever has it says it
  *   pose    (h, s, J, o, k, low) => [where his hand goes, the way his elbow points], in his own frame (ahead, to his right, up). J: his joints, which it may move
  *           first; o: his rig's options; k: how much of it shows
  * A hand a skill has is let go of (a blow of the left or of both, pose 'cast'): in .03 s, and by the blow's strike to the last bit, so what leaves it leaves from
@@ -446,7 +455,7 @@ def('leftArm', 'flask', { rank: 90, rate: 16, ease: k => k,
 // a wound: below about a third of his life his free hand presses his left side, and his shoulders and head heave with quick, ragged breaths, deeper the closer he is to death. Any
 // action, the roll and the flask take the hand back, and so does whatever is in it
 const HERO_HEAVE = { shL: 1, shR: 1, shC: 1, head: 1.2, elbowR: .8, handR: .6 };
-def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off ? 1 : 0),
+def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off && !s.off ? 1 : 0),
   pose(h, s, J, o, k, low) {
     const heave = Math.sin(game.time * (5 + 2 * low)) * (.25 + .35 * low) * k;   // ragged breathing: the upper body rises and sinks
     for (const n in HERO_HEAVE) if (J[n]) J[n] = [J[n][0], J[n][1], J[n][2] + heave * HERO_HEAVE[n]];
@@ -473,6 +482,8 @@ const heroFree = h => h.alive && !h.act && h.dodgeT <= 0;
 /** his x-ray: behind a wall, a pillar, a statue, a brazier or a body in the crowd, a checkered cyan silhouette with a solid
  *  pale outline shows where he is (the checker alone read as a faint dither on busy timber and in packs) */
 const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };
+/** while he has somebody in his hands (clear, above): his outline alone, so that the one before him is not painted over with him */
+const HERO_XLINE = { color: 'rgba(0,0,0,0)', outline: '#e8fdff', actors: true };
 /** afterimages: the dodge leaves blue ones; an action with a ghost color (a lunge, a leap) leaves its own. owner: h keeps
  *  every copy sorted behind the live body (a roll away from the camera left its trail in front of him: a cyan blob) */
 function actGhost(h, dodging) {
@@ -490,7 +501,7 @@ function drawHero(h, r) {
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || (ailIce(h) > 0 ? null : statusTint(h));
   const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
   if (!(W && W.alpha === 0)) r.actor(h.x, h.y, dz, (g, ox, oy) => { ailThrough(h, () => h.rig.draw(g, ox, oy, lay)); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
-    { xray: HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
+    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
