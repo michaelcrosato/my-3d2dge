@@ -8164,6 +8164,7 @@ E.handOver = (giver, taker, o = {}) => {
  *      section 19j). A play's or a table's own has its hand, or both, for as long as it shows, and what the state has in that hand is back in it after.
  *      With one in the right hand, or in both, a weapon is at the hip. It is held as the arm has it, with the arm up by carryHigh (section 19j) too: a torch stands on the hand, a lantern hangs from
  *      it, and up there from a crook that grows out of the fist, clear of his head from every side. What is played at the mouth or held by both hands is in the one hand on its way there and back.
+ *      The mug tips over the mouth of whoever drinks from it: toast, and hero.play('drink', { thing: 'mug' }) (section 11n).
  *      The figure's colors say flag (else the cape's), umbrella and gem. The light of a torch is the game's, at rig.heldAt('flame').
  *      rig.heldAt(point): where a point of what it holds is, in the world: can spout, bucket mouth, torch and lantern flame, horn bell; null when it holds none that has it
  *      ONE OF YOUR OWN  E.Humanoid.thing(id, { draw(w), both, points }): both: true, it takes both hands. points: { name: w => a point in the figure's own frame }. draw is told
@@ -8222,6 +8223,8 @@ const canAt = w => { const m = w.m, tip = !m || m.name !== 'pour' ? 0 : m.beat =
 const bucketAt = w => {
   const m = w.m, b = m && m.name === 'douse' ? m.beat : '', [M, k] = handsOn(w, 5.5, [0, 0, -5.4]), out = V3.norm(V3.sub(M, V3.lerp(w.J.shL, w.J.shR, .5))), go = b === 'heave' ? .35 * easeW(m.u) : b === 'throw' ? .35 + .65 * easeW(m.u) : b === 'held' ? 1 : b === 'back' ? 1 - easeW(m.u) : 0, n = V3.norm(V3.lerp([0, 0, 1], V3.add(out, [0, 0, .25]), go * .95 + .001)); return [V3.add(M, V3.mul(n, .4)), n, b === 'held' || b === 'back', k];
 };
+// the mug: [how far it is tipped, 0 to 1, is there anything in it]: over the mouth as the hand comes there and the head goes back, whoever drinks from it (toast, section 11n's drink with { thing: 'mug' }, a game's own), and empty from the swig on
+const mugAt = w => { const R = w.o.headR, k = thereOf(w.hand, headOf(w)[1](1.05, .1 * w.side, -.48), R * .45, R * 1.5); return [k * clamp(.45 + 1.4 * (w.rig.headPitch || 0), 0, 1), !w.m || (w.m.beat !== 'swig' && w.m.beat !== 'lower')]; };
 // the lantern: [the ring it hangs by, the way it hangs, the crook's bend, its foot]: at the side from the hand itself; as the arm goes up over the head a crook grows out of the fist and it hangs from that, over his crown, seen from every side
 const lanternAt = w => {
   const { rig, J, o } = w, up = easeW(clamp((w.hand[2] - J[w.side < 0 ? 'shL' : 'shR'][2]) / (.7 * (o.armUpper + o.armLower)), 0, 1)), sw = Math.sin(rig._gaitW > .5 ? rig.phase : w.t * 2.1) * (.12 + .3 * Math.min(1, rig._spW || 0)), top = V3.add(w.hand, [0, w.side * .4 * up, 11 * up]);
@@ -8274,9 +8277,9 @@ Humanoid.thing('bucket', { both: true, draw(w) {   // a pail held by its rim and
   if (both < .5) for (const s of [-3, 3]) w.rod(V3.add(C, V3.add(V3.mul(n, 2.4), V3.mul(b, s))), w.hand, .4, '#8a94a4', 1);
 }, points: { mouth: w => { const [C, n] = bucketAt(w); return V3.add(C, V3.mul(n, 2.5)); } } });
 Humanoid.thing('mug', { draw(w) {   // a wooden tankard with foam on it; tipped to the mouth it lies over
-  const h = w.hand, m = w.m, t = !m || m.name !== 'toast' ? 0 : m.beat === 'drink' ? easeW(m.u) * .5 : m.beat === 'swig' ? .5 + .5 * easeW(Math.min(1, m.u * 3)) : m.beat === 'lower' ? 1 - easeW(Math.min(1, m.u * 1.7)) : 0, y = w.rig.headYaw || 0, f = V3.rz([-1, 0, 0], y), n = V3.norm(V3.lerp([0, 0, 1], f, t * .72)), a = V3.norm(crossOf(n, V3.norm(w.by(.02, 1, 0)))), b = crossOf(n, a), C = V3.add(h, V3.add(V3.mul(n, .5), w.by(.5, -w.side * .7, 0)));
+  const h = w.hand, [t, full] = mugAt(w), y = w.rig.headYaw || 0, f = V3.rz([-1, 0, 0], y), n = V3.norm(V3.lerp([0, 0, 1], f, t * .72)), a = V3.norm(crossOf(n, V3.norm(w.by(.02, 1, 0)))), b = crossOf(n, a), C = V3.add(h, V3.add(V3.mul(n, .5), w.by(.5, -w.side * .7, 0)));
   const top = w.ring(V3.add(C, V3.mul(n, 1.9)), V3.mul(a, 1.55), V3.mul(b, 1.55), 10), low = w.ring(V3.add(C, V3.mul(n, -1.7)), V3.mul(a, 1.75), V3.mul(b, 1.75), 10); w.body(top.concat(low), '#a8743c', .4); w.rod(V3.add(C, V3.mul(a, 0)), V3.add(C, V3.mul(n, .1)), .5, '#8a94a4', .5);
-  const full = !m || m.name !== 'toast' || (m.beat !== 'swig' && m.beat !== 'lower'); if (w.faces(n, C) > 0) w.plate(top, full ? '#fff3d6' : '#4a2e18', .6, '#7a5028'); if (full && t < .3) w.dot(V3.add(C, V3.mul(n, 2.3)), 1.15, '#fffaf0', .8);
+  if (w.faces(n, C) > 0) w.plate(top, full ? '#fff3d6' : '#4a2e18', .6, '#7a5028'); if (full && t < .3) w.dot(V3.add(C, V3.mul(n, 2.3)), 1.15, '#fffaf0', .8);
 } });
 // what is held up: an upright thing stands on the hand, one that hangs hangs from it, whichever way the arm goes
 Humanoid.thing('torch', { draw(w) {
@@ -8946,8 +8949,8 @@ HOOKS.only = (b, list) => {
  *    head are theirs; the other arm goes on as the body has it), their rank 'work', and a body walks on under them.
  *    A crouch ends either (until). Played again while it goes on, it begins again, as any action of its own rank takes
  *    its place (section 11c): a game that would have the first one finished asks hero.does('drink') before it plays.
- *    The engine draws no flask and no bread, and takes none from a bag: what is in the hand, and whose it was, are the
- *    game's. The hand is placed from the head (a pose's fromHead), so it meets the mouth on a build of any shape, and
+ *    The engine draws no bread, and no flask but a mug, { thing: 'mug' } (section 29), and takes none from a bag: what is
+ *    in the hand, and whose it was, are the game's. The hand is placed from the head (a pose's fromHead), so it meets the mouth on a build of any shape, and
  *    stays at it as the head tips.
  *    In a section of its own: a copy whose game plays neither can drop it.
  * ============================================================================= */
