@@ -8857,7 +8857,7 @@ E.eventsOf = (rig, dt, s) => {
     }
     M.fz[i] = f[2]; if (!(k > 0)) continue; M.up[i] = false; if ((what === 'climb' || M.land > (M.both ? EV_LATE : EV_SOON)) && M.ft[i] > EV_SOON) tell('step', evAt(rig, f), k, { foot: i ? 'R' : 'L', what }); M.ft[i] = 0;   // (one that rocks as it comes down has come down once)
   }
-  if (rig._slFt && rig._slFt[0] === rig.t) tell('step', evAt(rig, J[EV_LIMBS[rig._slFt[1] + 2]]), rig._slFt[2], { foot: rig._slFt[1] ? 'R' : 'L', what: 'wall' });   // (a foot set down on a wall he runs along: section 35)
+  if (rig._slFt && rig._slFt[0] === rig.t) { const i = rig._slFt[1]; if (M.ft[i] > EV_SOON) tell('step', evAt(rig, J[EV_LIMBS[i + 2]]), rig._slFt[2], { foot: i ? 'R' : 'L', what: 'wall' }); M.ft[i] = 0; }   // (a foot set down on a wall he runs along: section 35)
   // its hands, and a foot told a point: what has it now
   M.hold = fresh ? 1 : held === M.held ? M.hold + dt : 0; M.held = held;
   const C = rig._ho ? rig._ho.L : null; if (held || C || M.any) {
@@ -15635,84 +15635,88 @@ Object.assign(Mover.prototype, {
 });
 
 /* =============================================================================
- * 35. WAYS  other ways along than on his feet: along a wall and up it, aside on a climb, down a wall's face, down it on a rope, round a bar, on a rail, a board, skates or a sledge, flat on his belly, and by a hook on a
- *    line. Each is a word of the figure's state, so any game can show it; three are actions for any body with x, y, z; and E.Mover has a rule for each, off until it is asked for.
+ * 35. WAYS  other ways along than on his feet: along a wall and up it, aside on a climb, down a wall's face, down it on a rope, round a bar, on a rail, a board, skates or a sledge, flat on his belly, and by a hook on a line. Each
+ *    is a word of the figure's state, so any game can show it; three are actions for any body with x, y, z; and E.Mover has a rule for each, off until it is asked for.
  *      const hero = new E.Mover({ x: 60, y: 42, wallRun: true, wallSlide: 60, climbAny: true, climbAside: true, crawl: true, clearance: true, bellyCrawl: true, rails: [
  *        { x: 170, y: 70, z: 52, x2: 170, y2: 130, bar: true }, { x: 210, y: 140, z: 24, x2: 380, y2: 140, z2: 8, ride: true }] });     // the rules, as many as the game wants
  *      if (pressed) hero.hook(foe);   hero.update(dt, map, game.input);   rig.update(dt, hero.rigState());
  *      E.drawHook(r, rig, hero.hooked);                                                                     // in draw(r): the hook he has thrown, and its line
- *      hero.underfoot = 'board';                                                                                 // on a hill; null: off it
+ *      hero.underfoot = 'board';                                                                            // on a hill; null: off it
  *      const act = new E.Action('hook', { body: man, other: foe });                                         // the same for one who is no Mover
  *      if (act.update(dt)) { rig.update(dt, act.rigState()); foeRig.update(dt, act.otherState()); }         // each step
  *      rig.update(dt, { x, y, z, vx: 120, vy: 0, vz, facing: 0, air: true, wallRun: 1 });                   // or by the word alone
  *
  *    THE RULES of E.Mover. What lets go of a wall and of a rail lets go of these: a hit, an action, an ailment, hands that carry him, a hazard, a respawn, hero.wall = null, hero.onRail = null. moves may leave them out: 'wallRun',
  *    'wallSlide', 'climbAside', 'bellyCrawl', 'hook' (section 11m).
- *      wallRun: true     A wall 40 or more over his feet (wallRunMin), at a run or faster. ALONG it: a jump press beside it, or the air beside it, and his way within 55 degrees of its line: .9 of a second (wallRunTime) at his own speed,
- *                        some 20 up and down again, a jump off it out and on ahead (wallRunOut: 105 out). The stick let go or pulled off it, a crouch press, its end: he falls or flies on. That face again only once he has stood; the one
- *                        across at once, so he goes up a shaft from wall to wall. SQUARE ON, in the air: two steps up it, 18 (wallStep) higher than the jump he is in, once in a flight: with ledge or climbAny he has the lip then; a jump
- *                        press kicks off it. It takes him over a gap of 64 at a run and 112 at a sprint (a jump: 32 and 48), nearly twice that with a jump off its end. wallRunning: 1 the wall at his right hand, -1 at his left, or 0
+ *      wallRun: true     A wall 40 or more over his feet (wallRunMin), at a run or faster. ALONG it: a jump press beside it, or the air beside it, and his way within 55 degrees of its line: .9 of a second (wallRunTime) at his own
+ *                        speed, some 20 up and down again, a jump off it out and on ahead (wallRunOut: 105 out). The stick let go or pulled off it, a crouch press, its end: he falls or flies on. That face again only once he has
+ *                        stood; the one across at once, so he goes up a shaft from wall to wall. SQUARE ON, in the air: two steps up it, 18 (wallStep) higher than the jump he is in, once in a flight: with ledge or climbAny he has
+ *                        the lip then; a jump press kicks off it. It takes him over a gap of 64 at a run and 112 at a sprint (a jump: 32 and 48), nearly twice that with a jump off its end. wallRunning: 1 the wall at his right
+ *                        hand, -1 at his left, or 0
  *      wallSlide: 60     In the air, the stick held into a wall: down it no faster than that. His fall counts from there. A jump goes up and away from it (or takes hold, with climbAny), a crouch press lets go. wallSliding
  *      climbAside: true  With climbAny: on a wall, a jump press with the stick to a side is a leap that way, 26 (climbAsideBy), as far as his hands find wall. Without it, or with the stick up, that is the leap up it was
- *      ropeDown(o)       Down a wall on a rope the game has tied: hero.ropeDown({ x, y, z, len: 90, out: [0, 1] }) at the edge nearest to that point, or on that side of it: backward over it, his feet on the wall. The stick down lets
- *                        the rope run (ropeSpeed: 52), up takes it in; a jump press is a bound off the wall, 16 down (ropeBound) in half a second; a crouch press lets go; the floor sets him down. False where there is no edge within 40 of him, or no room.
- *                        roping: the rope, or null. ropeKick(): off the wall and in again feet first; kickedIn is true for the step they strike: take the window out of the map then, and he is in
+ *      ropeDown(o)       Down a wall on a rope the game has tied: hero.ropeDown({ x, y, z, len: 90, out: [0, 1] }) at the edge nearest to that point, or on that side of it: backward over it, his feet on the wall. The stick down
+ *                        lets the rope run (ropeSpeed: 52), up takes it in; a jump press is a bound off the wall, 16 down (ropeBound) in half a second; a crouch press lets go; the floor sets him down. False where there is no edge
+ *                        within 40 of him, or no room. roping: the rope, or null. ropeKick(): off the wall and in again feet first; kickedIn is true for the step they strike: take the window out of the map then, and he is in
  *      rails, ride: true A rail for his feet: come down on, it is ridden standing. Its slope speeds him (rideTop: 230; ride: 160 is that one's own), the stick back brakes, a crouch is low and faster, a jump hops, to the stick's side
  *                        if it is held there; its end flies him on, a wall across it puts him off. onRail. A shield on his arm goes under his feet (section 30)
- *      rails, bar: true  A bar square across his way, 40 to 64 over the floor he leaps from: he takes it and swings, the stick with him pumps (barPump: 12), right round and round. A jump lets go: on his way up before it he flies the
- *                        furthest, 66 to 90 to the next at that height, and up to 120 after a round. The stick let go as he comes up over it, he stands on it. A crouch press drops. Come at along its length it is a rail as ever (17p).
- *                        barTurn: how far round he is, radians (0 under it), or null
- *      underfoot         'board' | 'skates' | 'sledge', or numbers of your own over one: { on: 'board', top: 180 }. What a slope pulls him down it with (13c), and ice lets him keep (13d: friction); the stick turns him, held back brakes, a
- *                        crouch is low and faster, a jump is a hop, higher out of a crouch. A board he pushes along on the flat; skates go by strokes, on ice alone; a sledge he runs with and leaps onto. No roll, no climb and no lip
- *                        with it, and none of it with his hands full. rideHit: the speed a wall took from him, that step (0: none): the game's cue for a fall. The numbers, a second:
+ *      rails, bar: true  A bar square across his way, 40 to 64 over the floor he leaps from: he takes it and swings, the stick with him pumps (barPump: 12), right round and round. A jump lets go: on his way up before it he flies
+ *                        the furthest, 66 to 90 to the next at that height, and up to 120 after a round. The stick let go as he comes up over it, he stands on it. A crouch press drops. Come at along its length it is a rail as
+ *                        ever (17p). barTurn: how far round he is, radians (0 under it), or null
+ *      underfoot         'board' | 'skates' | 'sledge', or numbers of your own over one: { on: 'board', top: 180 }. What a slope pulls him down it with (13c), and ice lets him keep (13d: friction); the stick turns him, held back
+ *                        brakes, a crouch is low and faster, a jump is a hop, higher out of a crouch. A board he pushes along on the flat; skates go by strokes, on ice alone; a sledge he runs with and leaps onto. No roll, no
+ *                        climb and no lip with it, and none of it with his hands full. rideHit: the speed a wall took from him, that step (0: none): the game's cue for a fall. The numbers, a second:
  *                                  pull (of the slope)   top    turn, edge (radians)   drag, rough (on ground that holds)   push (up to)   kick (each)   brake
  *                          board   .8                    250    3, 2.4                 12, 26                               78             46            190
  *                          skates  .5                    190    3.6, 2.8               10, 320                              140            150           240
  *                          sledge  1                     290    1.6, 1.2               12, 60                               none           none          80
- *      bellyCrawl: true  With clearance (19h) and crawl: under what is 8 or more over the floor (bellyH) and too low for his hands and knees he goes flat, at 17 (proneSpeed), and is up again past it.
- *                        hero.prone = true lays him down anywhere, with no option; a jump or a crouch press gets him up, and does no more
- *      hook(at, o)       A line with a hook, no longer than 110 (hookLen): at: a body, or a point [x, y, z]. The action below, with the masses and the map minded: a wall between stops it, and what it drags stops at a wall or at the
- *                        brink. o: that action's. Null where he can throw none now (in the air: { air: true }). hooked: where the hook is, for E.drawHook, or null
+ *      bellyCrawl: true  With clearance (19h) and crawl: under what is 8 or more over the floor (bellyH) and too low for his hands and knees he goes flat, at 17 (proneSpeed), and is up again past it. hero.prone = true lays him
+ *                        down anywhere, with no option; a jump or a crouch press gets him up, and does no more
+ *      hook(at, o)       A line with a hook, no longer than 110 (hookLen): at: a body, or a point [x, y, z]. The action below, with the masses and the map minded: a wall between stops it, and what it drags stops at a wall or at
+ *                        the brink. o: that action's. Null where he can throw none now (in the air: { air: true }). hooked: where the hook is, for E.drawHook, or null
  *    tire.wallRun, tire.ropeDown: the stamina a second of each costs (0).
  *
  *    THE ACTIONS, for a Mover (hero.play) or any other body. They place him, and look at no wall themselves.
- *      wallRun      { body, to, wall }   from where he stands along the wall and down at to: { x, y, z } or [x, y, z]. wall: map.wall's answer, or any { x, y, nx, ny }: a point of its face, and the way out from it; with none, side: 1
- *                   the wall at his right, -1 at his left. speed 130, rise 11, off: how far his middle is from the face (his r and 1). Beats: on, run, off: .86 s for 104
- *      bars         { body, bars: [[x, y, z], ...], to }   leapt at, swung about, each into the next, and down at to; z: the bar's own height, some 46 over the floor. turns: how often right round (the last once, the others not; a number,
- *                   or a list); pace 9.6 radians a second; barR 17: his hips from the bar. Beats: leap, bar1, fly1, bar2, ..., over, land: 1.92 s for two over 146
- *      hook         { body, other } or { body, at: [x, y, z] }   whirled once and thrown, and then, by: 'yank': one lighter than .8 of his mass is torn off its feet to 22 before him (near); 'haul': its like, up to 1.7, comes on its feet, a pull at
- *                   a time, to 14; 'reel': a heavier one, or a point, draws him to it, and with to: [x, y, z] he flies on and lands there (a ring over a gap); 'miss': it comes back. by left out: by their masses (11m; none told: 1). len: how
- *                   far it reaches (else as far as it must), speed 420, whirl .28, map: what is dragged minds its walls, water and brinks. lump: true (or a rig that is no Humanoid's): a thing, drawn to 9, and not turned about.
- *                   Beats: whirl .28, throw .07, fly, bite .07: hang the sounds on these; then strike .08, drag, recover .24 (yank: 1.15 s at 64); strike .17 a pull, recover .16 (haul: 1.24 s); strike, over, recover .14 (reel: 1.3 s
- *                   over a gap of 104); or back, recover. The other goes as it likes till the bite, and from there the action has it: leave its own step out. act.hook: where the hook is
+ *      wallRun      { body, to, wall }   from where he stands along the wall and down at to: { x, y, z } or [x, y, z]. wall: map.wall's answer, or any { x, y, nx, ny }: a point of its face, and the way out from it; with none,
+ *                   side: 1 the wall at his right, -1 at his left. speed 130, rise 11, off: how far his middle is from the face (his r and 1). Beats: on, run, off: .86 s for 104
+ *      bars         { body, bars: [[x, y, z], ...], to }   leapt at, swung about, each into the next, and down at to; z: the bar's own height, some 46 over the floor. turns: how often right round (the last once, the others not; a
+ *                   number, or a list); pace 9.6 radians a second; barR 17: his hips from the bar. Beats: leap, bar1, fly1, bar2, ..., over, land: 1.92 s for two over 146
+ *      hook         { body, other } or { body, at: [x, y, z] }   whirled once and thrown, and then, by: 'yank': one lighter than .8 of his mass is torn off its feet to 22 before him (near); 'haul': its like, up to 1.7, comes on
+ *                   its feet, a pull at a time, to 14; 'reel': a heavier one, or a point, draws him to it, and with to: [x, y, z] he flies on and lands there (a ring over a gap); 'miss': it comes back. by left out: by their
+ *                   masses (11m; none told: 1). len: how far it reaches (else as far as it must), speed 420, whirl .28, map: what is dragged minds its walls, water and brinks. lump: true (or a rig that is no Humanoid's): a thing,
+ *                   drawn to 9, and not turned about. Beats: whirl .28, throw .07, fly, bite .07: hang the sounds on these; then strike .08, drag, recover .24 (yank: 1.15 s at 64); strike .17 a pull, recover .16 (haul: 1.24 s);
+ *                   strike, over, recover .14 (reel: 1.3 s over a gap of 104); or back, recover. The other goes as it likes till the bite, and from there the action has it: leave its own step out. act.hook: where the hook is
  *      climbAside   { side: 1 | -1, dist: 26 }   on a wall he hangs from: coil .1, fly .16, catch .1
- *    CUT SHORT over a gap, he is where he is: const q = E.bankOf(act); act.cancel(); then set him down at q { x, y, z }: the bank nearer to him, of the one he left and the one he was for. One who is yanked goes on to its end by itself after
- *    act.part() (go on with act.update(dt) and act.otherState()). When a yank is over it lies: draw it with { down: 1, lie: 'face' } (section 25) until it gets up. A Mover with falls or hitSides
- *    lies on from there, and gets up by itself, by foe.knock(hero, { down: true, onto: 'face', speed: 0, up: 0 }).
+ *    CUT SHORT over a gap, he is where he is: const q = E.bankOf(act); act.cancel(); then set him down at q { x, y, z }: the bank nearer to him, of the one he left and the one he was for. One who is yanked goes on to its end by
+ *    itself after act.part() (go on with act.update(dt) and act.otherState()). When a yank is over it lies: draw it with { down: 1, lie: 'face' } (section 25) until it gets up. A Mover with falls or hitSides lies on from there,
+ *    and gets up by itself, by foe.knock(hero, { down: true, onto: 'face', speed: 0, up: 0 }).
  *
  *    THE WORDS. 0..1 is how far through it he is (in brackets, the seconds that takes). Shown while they are said; the others run by how far he moves, or by vx, vy, vz where he is drawn on one spot.
- *      wallRun      1 | -1: the wall at his right hand, at his left: leant out from it, a foot down on the stone and staying there. wallAt (with this, wallUp, wallDrop and ropeDown): how far its face is from his middle (6, by his size)
+ *      wallRun      1 | -1: the wall at his right hand, at his left: leant out from it, a foot down on the stone and staying there. wallAt (with this, wallUp, wallDrop and ropeDown): how far its face is from his middle (6, by his
+ *                   size)
  *      wallUp       0..1 by how high he has got: a foot on it to .27, the other from .3 to .6, then both hands up for its top (.4 s)          climbAside   -1..1: 0 to -1 a leap to his left, 0 to 1 to his right (.36 s)
  *      wallDrop     true: down it, a hand and his feet on it          ropeDown   true, or 0..1 over the edge (.4 s): sat back over the drop, his feet on the wall. ropeBound   0..1: a bound off it and back (.5 s)
- *      bar          radians: hung from a bar across his way: 0 under it, more as his feet go ahead and up, PI upside down over it, on and on. He is where his hips are, less 11.6 (by his size): x: bar.x + 17 * sin, z: bar.z - 17 * cos -
- *                   11.6. barR: 17, another length. Let go of, bring it back to 0 in the flight, and he comes upright. 0 itself is no bar: say 1e-4
- *      hookThrow    0..1: whirled over his head, out of his left hand at .7 (.45 s)          hookPull   0..1: the line tight by .16, a jerk with his whole back .2 to .4, held to .7 (.6 s)
+ *      bar          radians: hung from a bar across his way: 0 under it, more as his feet go ahead and up, PI upside down over it, on and on. He is where his hips are, less 11.6 (by his size): x: bar.x + 17 * sin, z: bar.z - 17 *
+ *                   cos - 11.6. barR: 17, another length. Let go of, bring it back to 0 in the flight, and he comes upright. 0 itself is no bar: say 1e-4
+ *      hookThrow    0..1: whirled over his head, out of his left hand at .7 (.5 s)          hookPull   0..1: the line tight by .16, a jerk with his whole back .2 to .4, held to .7 (.6 s)
  *      hookHaul     true, or the pulls so far (1.5: half way through the second; .17 s each): hand over hand, sat back on it          hookReel   true: drawn through the air, pointing along vx, vy, vz
  *      hooked       0..1: whom it has, yanked off its feet and sprawling (.55 s); 'held': hauled in, its heels against it
  *      skate        true: on two blades. skatePush 0..1 strokes (left out: as he goes), skateLean -1..1 into a turn (1: to his right), skateBrake 0..1
  *      sledge       true: sat on it. sledgeLean -1..1. sledgeOn   0..1: he runs with it, and leaps on from .58 (.55 s)
  *      board, deck  board (section 30) with deck: 'board' has a board under him, unless a shield is. The figure draws that, the sledge and the skates itself, in its colors deck, sledge, runner, rope and metal
- *      prone        true: flat on his belly, his head up, pulled along by his elbows; 'low': his chin down, no higher than 8. (crawl: true is the older, simpler picture of it, the side views' own; said beside it, this one is seen)
- *    They are the whole body's: a pose, a hold, a seat, a climb, an ailment's body and the small things of a head wait under them, and what the left hand holds goes to his back where both are busy. A blow or an aim from them is the arm's alone.
- *    A hit is seen in the place of the first four, hookThrow, hookPull, hookHaul and hookReel; on a rope, a bar, a board of his own, skates, a sledge or his belly he goes on through it, his shoulders and his head thrown by it (hitFrom, hitK). Down, dead, getting up and thrown come before them all, and so do the pairs of
- *    section 26. A foot put down on a wall is told: { type: 'step', what: 'wall', foot, k } of rig.events (11l). An E.Platformer has no rule for any of it, and its figure shows them: rig.update(dt, hero.rigState({ prone: true })).
+ *      prone        true: flat on his belly, his head up, pulled along by his elbows; 'low': his chin down, no higher than 8. (crawl: true is the older, simpler picture of it, the side views' own; said beside it, this one is
+ *                   seen)
+ *    They are the whole body's: a pose, a hold, a seat, a climb, an ailment's body and the small things of a head wait under them, and what the left hand holds goes to his back where both are busy. A blow or an aim from them is
+ *    the arm's alone. A hit is seen in the place of the first four, hookThrow, hookPull, hookHaul and hookReel; on a rope, a bar, a board of his own, skates, a sledge or his belly he goes on through it, his shoulders and his head
+ *    thrown by it (hitFrom, hitK). Down, dead, getting up and thrown come before them all, and so do the pairs of section 26. A foot put down on a wall is told: { type: 'step', what: 'wall', foot, k } of rig.events (11l). An
+ *    E.Platformer has no rule for any of it, and its figure shows them: rig.update(dt, hero.rigState({ prone: true })).
  *
- *    THE LINES, in draw(r). E.cord(r, a, b, o): a rope, a chain or a line from a to b, each a point, a figure (its left hand) or [figure, 'R' | 'both']: o: { sag, color, width, wave, t, bias }, sorted piece by piece among what stands there. His
- *    rope down a wall, from the top through his hands to its end:
+ *    THE LINES, in draw(r). E.cord(r, a, b, o): a rope, a chain or a line from a to b, each a point, a figure (its left hand) or [figure, 'R' | 'both']: o: { sag, color, width, wave, t, bias }, sorted piece by piece among what
+ *    stands there. His rope down a wall, from the top through his hands to its end:
  *      const R = hero.roping; if (R) { const h = rig.hand('R'); E.cord(r, [R.x, R.y, R.z], rig); E.cord(r, rig, [rig, 'R']); E.cord(r, [rig, 'R'], [h[0], h[1], Math.max(0, R.z - R.len)]); }
  *    E.drawHook(r, rig, hook, { color, metal, width }): the whirl over his head, the line loose as it flies and tight when it has bitten, and the hook.
- *    THE GAME'S OWN: the bars, rails, rings and ropes that are there to be seen; the wall is the map's. Whether a hook may be thrown, what it does to whom, the sounds; a foe hauled in stands within reach. A picture of a ride with no Mover: say the
- *    words, with vx and vy.
+ *    THE GAME'S OWN: the bars, rails, rings and ropes that are there to be seen; the wall is the map's. Whether a hook may be thrown, what it does to whom, the sounds; a foe hauled in stands within reach. A picture of a ride with
+ *    no Mover: say the words, with vx and vy.
  *    In a section of its own: a copy whose game has none of these can drop it.
  * ============================================================================= */
 /* ---- 35 begins ---- */
@@ -15975,7 +15979,7 @@ ACTIONS.hook = {
     A.P = by === 'miss' && long > len ? { x: lerp(from.x, P.x, len / long), y: lerp(from.y, P.y, len / long), z: lerp(from.z, P.z, len / long) } : P; A.turnTo = p => { if (between(S, p) > .01) A.facing = Math.atan2(p.y - S.y, p.x - S.x); A.ca = Math.cos(A.facing); A.sa = Math.sin(A.facing); }; A.facing = b.facing || 0; A.turnTo(P); A.end = { x: S.x, y: S.y, z: S.z }; A.hook = { x: S.x, y: S.y, z: S.z + 26 * k, state: 'whirl', turn: 0, taut: 1 };
     A.lump = V && (o.lump || (V.rig && !(V.rig.o && V.rig.o.hipZ))); A.near = num(o.near, (A.lump ? 9 : by === 'yank' ? 22 : 14) * k); const head = [['whirl', Math.max(.01, num(o.whirl, .28))], ['throw', .07], ['fly', fly]], w = Math.max(0, between(S, P) - A.near);
     if (by === 'miss') A.beats = [...head, ['back', fly * 1.3], ['recover', .1]]; else if (by === 'yank') A.beats = [...head, ['bite', .07], ['strike', .08], ['drag', clamp(.16 + w / 420, .2, .42)], ['recover', .24]]; else if (by === 'haul') { A.pulls = clamp(Math.round(w / 16), 2, 5); A.beats = [...head, ['bite', .07], ['strike', A.pulls * .17], ['recover', .16]]; }
-    else { const T = A.T = o.to ? spotOn(o.to, S.z) : null, q = A.q = V ? { x: P.x - A.ca * A.near, y: P.y - A.sa * A.near, z: V.z || 0 } : { x: P.x - A.ca * 7 * k, y: P.y - A.sa * 7 * k, z: P.z - (T ? 27 : 24) * k }; A.end = T || q; A.beats = [...head, ['bite', .07], ['strike', clamp(Math.hypot(between(S, q), q.z - S.z) / 250, .16, .7)], ...(T ? [['over', clamp(between(q, T) / 150, .22, .5)]] : []), ['recover', .14]]; if (!T && !V) A.spec = { ...A.spec, hold: true }; }   // (hold: at a point with no floor told him he ends in the air)
+    else { const T = A.T = o.to ? spotOn(o.to, S.z) : null, M = o.map, by1 = d => ({ x: P.x - A.ca * d, y: P.y - A.sa * d, z: V.z || 0 }), stands = d => { const w = by1(d); return M.standable(w.x, w.y, w.z, b.r || 5); }, q = A.q = V ? by1((M && M.standable && [A.near, (V.r || 5) + (b.r || 5) + 1, -A.near].find(stands)) || A.near) : { x: P.x - A.ca * 7 * k, y: P.y - A.sa * 7 * k, z: P.z - (T ? 27 : 24) * k }; A.end = T || q; A.beats = [...head, ['bite', .07], ['strike', clamp(Math.hypot(between(S, q), q.z - S.z) / 250, .16, .7)], ...(T ? [['over', clamp(between(q, T) / 150, .22, .5)]] : []), ['recover', .14]]; if (!T && !V) A.spec = { ...A.spec, hold: true }; }   // (hold: at a point with no floor told him he ends in the air)
   },
   at(A, beat, u) {
     const S = A.start, H = A.hook, k = A.k, by = A.by, V = A.other, st = { facing: A.facing }, i = A.beats.findIndex(b => b[0] === beat), told = {}, hand = { x: S.x + A.ca * 11 * k, y: S.y + A.sa * 11 * k, z: S.z + 17 * k }, put = p => { H.x = p.x; H.y = p.y; H.z = p.z; }; let at = { x: S.x, y: S.y, z: S.z }, other = V ? { x: V.x, y: V.y, z: V.z || 0, free: i < 3, state: told } : null;   // (free: till it bites, the other goes on as it likes)
