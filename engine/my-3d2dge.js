@@ -13775,6 +13775,11 @@ Object.assign(Platformer.prototype, {
     if (!took && this.hidden && !this.seated && !this.heldBy) took = true;
     if (!took && this.hotGround && this.onGround && !jump && free && !this._vbHeld()) { ground(this, '_htHop', M); this._cut = true; }
     if (took) this._vbOwn(dt, down); else this._vbLeave(dt, level, ctl, solids, inp, ix, x0, S, jump, spend);
+    // a ball, or somebody ducked, that catches a lip in the air or takes a ladder or a rope: there it has its whole length; where there is no room to hang at that it lets go. In water it swims, a ball no more
+    if (this.swimming && this.rolling) this.rolling = false;
+    if (this.h < this._h0 && (this.rolling || this.crouching) && (this.hanging || this.climbing || this.onRope || this.onBars)) {
+      const z = this.hanging ? this.hanging.top - this._h0 : this.z; if (!this._vbWall(this.x, z, this._h0)) { this.rolling = this.crouching = false; this.charge = 0; this.h = this._h0; this.z = z; } else if (this.hanging) { this.hanging = null; this._ledgeCD = .35; }
+    }
     // after it
     const R = this._vbR; if (R && ((R[0] += R[1] * dt * (this.onGround ? 1.6 : 1)) >= 1 || this._vbHeld() || this.action || this.gliding)) this._vbR = null;   // (a roll that went out over an edge: round once, and on its feet)
     this._vbLand(z0, g0); if (this._shL && this._shL.length && pm) this._vbFalls(dt); if (this._doings.length) ground(this, '_doStep', dt); if (this._opA) ground(this, '_opStep', dt);
@@ -13783,7 +13788,7 @@ Object.assign(Platformer.prototype, {
     if (pm && g0 && !this.onGround && !this.jumped && this.vz <= 0 && down && free && Math.abs(this.vx) <= this.run * .6 && this.ledge && this.ledge.lower && !this._vbHeld()) this._vbLower(Math.sign(this.vx), z0);
     // its own depth, and its own side, once nothing has it
     const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { const y = this.y; this.vy = clamp((y0 - y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } if (pm && this._vbInto(y)) { this.y = y; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
-    if (this._yaw !== undefined && !has) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }
+    if (this._yaw !== undefined && (!has || (this.onRail && (this._rlSl(this.onRail) > 0 ? !(Math.abs(this._rlG) > 5) : !ix)))) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }   // (a tap back on a rail, and at a line's end: it does not hang there half turned)
     if (much) { this._vbN = null; M.solids = all; } return this;
   },
   // a step that one of the verbs took: what the body's own step counts meanwhile
