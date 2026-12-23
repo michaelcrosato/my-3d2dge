@@ -49,6 +49,7 @@ The **core** files are:
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
+56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
@@ -59,7 +60,9 @@ The **core** files are:
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
+89-feelings.js      feel(): what a hero shows with his hands, and the wheel it is picked on (Hands: Emberhold)
 90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
+96-hero-manners.js  what a hero does by himself: a nod, his arms folded, loot put away, a fist for a level (Hands: Emberhold)
 98-hub-card.js      the card before a 52in1 round (Part K): the seats lined up, ready and more time (Sessions (52in1))
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
 98-net.js           a shared world on 52in1: one descent for two to four players, each on their own device, run by the host's copy (A shared world (52in1))
@@ -1549,7 +1552,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   - *Prompts* name the device used last, from the engine's `input.label` (`61-controls.js` keyLabel, keyText, `{key:action}` in any line the game draws):
     ✕ ○ □ △ by default, A B X Y with Settings > Controls > Controller > Button symbols; keys and mouse buttons on a keyboard; a touch button's name, or nothing, on touch.
   - *Touch*: a floating stick, the action grid (each skill button names its skill; Use pops up only where there is something to use and says what:
-    Trade, Talk, Travel, Stash, Execute, Take down, Pick up), Menu, Bag, Map and Portal (in a depth) at the top.
+    Trade, Talk, Travel, Stash, Execute, Take down, Pick up), Menu, Bag, Map, Portal (in a depth) and Emote (the wheel of feelings: in town and in company, while there is nothing to use) at the top.
     Touch assists (Settings > Controls > Touch, on at first, `input.assist`): the basic attack swings by itself at a monster in reach, the aim leans onto the monster nearest the way he runs.
     A flick sideways takes away a panel or a Settings window (a panel in pages turns the page first), a flick sweeps away the notices and the level or boss card;
     under a finger every button, row, tab, parcel and the skill-point line acts on a tap, as the finger lifts where it pressed (`60-ui-core.js` UI.tap, and the loot panels' presses),
