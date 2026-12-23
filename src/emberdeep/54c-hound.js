@@ -472,7 +472,7 @@ def('moves', 'pet', { when: s => s.act === 'pet' && HOU_low(s, 1), state: { act:
   dan: (x, t, s, rig) => { const f = s.toolF || 11, r = s.toolR || 0; return { z: 8.4, at: [f * .3 - 5, clamp(r * .5, -3, 3)], tilt: [1.02, 0], L: [2, 9, 6, -30, 60], R: [2, 9, 6, -30, 60], feet: [1, 6.5, 0], nod: .1, look: clamp(r / 7, -.9, .9), jaw: .08, tail: [3, 4.5 * Math.sin(rig.t * 13), 1] }; } });
 
 /* ---------- for another player's screen ---------- */
-netFile({ makers: { HOU_tells: [() => HOU_tells, f => { HOU_tells = f; }] },
+netFile({ local: { thing: ['HOU_stray.jabT' /* not words */] }, makers: { HOU_tells: [() => HOU_tells, f => { HOU_tells = f; }] },
   allies: { hound: { born: a => ({ x: netR1(a.x), y: netR1(a.y), f: netR2(a.facing), n: a.K.n, c: a.K.c }), make(d, h) { h.hound = { n: netNum(d.n, 1), c: netNum(d.c) }; const a = HOU_ally(h, { x: netNum(d.x), y: netNum(d.y), facing: netNum(d.f) }); BUS.emit('hound', { h, d: a }); return a; },
     read: a => [netR1(a.z || 0), HOU_IS.indexOf(a.mood), netR2(a.u), a.lx === undefined ? null : netR1(a.lx), a.ly === undefined ? null : netR1(a.ly)], put(a, v) { a.z = netNum(v[0]); HOU_mood(a, HOU_IS[v[1] | 0] || 'heel', netNum(v[2]), typeof v[3] === 'number' ? { x: v[3], y: netNum(v[4]) } : null); } } },
   things: { HOU_grave: { still: true }, HOU_stray: { lerp: true, read: t => [netR1(t.x), netR1(t.y), netR1(t.z || 0), netR2(t.facing), t.st, HOU_IS.indexOf(t.mood), netR2(t.u), t.lx === undefined ? null : netR1(t.lx), t.ly === undefined ? null : netR1(t.ly)],
