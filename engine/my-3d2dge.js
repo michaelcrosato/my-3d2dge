@@ -12759,7 +12759,10 @@ Object.assign(ACTIONS, {
  *                             it falls like a tree
  *      headsTogether  1.09 s  reach .24, strike .13, reel .24, fall .3, recover .18: two who stand by each other (and: the second; act.andState() for its figure): by the scruff, together, and both go down
  *    With a sword, a staff or bare hands (his figure's weapon says which): the staff's end does what a point would, and so do his fists. What it holds falls from its hand and lies by it.
- *    dir: another way for it than straight ahead of him (an angle or [dx, dy]; he steps round it first): runThrough, boot, ram, cutDown, fell, seize, heave. A number that is none (NaN) counts as left out.
+ *    dir: another way for it than straight ahead of him (an angle or [dx, dy]; he steps round it first): runThrough, boot, ram, cutDown, fell, seize, heave. floor: how high the two stand, for an other that is
+ *    off its feet (in a jump; section 31's holds say it): it is brought down to that, and nobody goes up to it. A number that is none (NaN) counts as left out.
+ *    knees: true: it is on its knees already, sat back on its heels, spent: it stays there till he has hold of it or the blow has it, his hands go down to where it is, and it comes up with them (seize, takedown,
+ *    runThrough, boot, ram, shoulderThrow, cutDown, headsTogether; there 'and' says it of the second one alone). Without it the other stands up to meet him.
  *    THE THROW  is three, one into the next, each from where the last left the two: let go of at any of them, or all in a row:
  *      seize           .25 s  step .13, strike .06, recover .06: a hand at its collar; { stay: true } holds it there till the next one is played. Any finisher goes on from it: the same press, let go or held
  *      heave           .76 s  seize .16, strike .22, press .24, recover .14: by belt and collar, it leaves the floor kicking, and over his head. strike and press take longer the heavier it is
@@ -12885,8 +12888,8 @@ const world = (A, p) => [A.at0[0] + A.ca * p[0] - A.sa * p[1], A.at0[1] + A.sa *
 const meet = (A, name) => {
   const v = A.o.other; if (!v) throw new Error('E.Action("' + A.name + '") needs { other }: the one it is done to');
   const P = PAIRS[name], b = A.body, x = v.x - A.start.x, y = (v.y || 0) - (A.start.y || 0), to = Math.hypot(x, y) > .01 ? Math.atan2(y, x) : faceOf(b) || 0, a = P.axis ? P.axis(A, to) : wayOr(A.o.dir, to), ca = Math.cos(a), sa = Math.sin(a), T = P.turn === undefined ? PI : P.turn, f = num(faceOf(v), to + PI), f0 = num(faceOf(b), a);
-  const O = P.origin ? P.origin(A) : [v.x, v.y || 0, v.z || 0], sx = A.start.x - O[0], sy = (A.start.y || 0) - O[1], me = measure(b, A.o.rig), it = measure(v, A.o.otherRig, A.o.lump);
-  Object.assign(A, { pair: name, P, a, ca, sa, at0: O, me, it, arms: armed(me.o), heavy: heavyOf(b, v, me, it), h0: [sx * ca + sy * sa, sy * ca - sx * sa, A.start.z - O[2], angDiff(a, f0)], v0: [0, 0, 0, T + angDiff(T, f - a)], _jc: null });
+  const z0 = P.origin ? 0 : num(A.o.floor, v.z || 0), O = P.origin ? P.origin(A) : [v.x, v.y || 0, z0], sx = A.start.x - O[0], sy = (A.start.y || 0) - O[1], me = measure(b, A.o.rig), it = measure(v, A.o.otherRig, A.o.lump);
+  Object.assign(A, { pair: name, P, a, ca, sa, at0: O, me, it, arms: armed(me.o), heavy: heavyOf(b, v, me, it), h0: [sx * ca + sy * sa, sy * ca - sx * sa, A.start.z - O[2], angDiff(a, f0)], v0: [0, 0, P.origin ? 0 : (v.z || 0) - z0, T + angDiff(T, f - a)], _jc: null });   // (floor: how high the two stand, where the other is off its feet: in a jump, in his arms)
   A.ways = P.way(A); const q = A.ways.him[1]; if (q) A.h0[3] = q[1][3] + angDiff(q[1][3], A.h0[3]); A.facing = a + (q ? q[1][3] : 0); A.beats = P.times ? P.times(A) : P.beats;
   if (!q) return; const m = me.k, d = Math.hypot(q[1][0] - A.h0[0], q[1][1] - A.h0[1]), k = clamp(.7 + d / 50, .7, 1.35); if (!P.fixed) A.beats = A.beats.map((b, i) => i ? b : [b[0], b[1] * k]);   // (quick where he is on it already, longer from afar)
   const pace = P.oneLeg ? 3 : 9; if (d > pace * m) { const e = 2 - .8 * clamp((d / m - 9) / 12, 0, 1); A.leap = Math.min(5, (d / m - pace) * .25) * m; A.lands = q[0]; A.ways.him[1] = [q[0], q[1], u => 1 - Math.pow(1 - u, e)]; }   // (from farther than a step he leaps in, evenly, so that no foot of his slides under him; with one knee up already it is a short one: oneLeg)
@@ -12895,7 +12898,7 @@ const step = (A, b, u) => {
   if (A.told !== undefined) { A._said = A.told; A.told = undefined; }
   const P = A.P, i = A.beats.findIndex(q => q[0] === b), c = A.c = i + u, W = A.ways, o = A.other, h = track(W.him, c, P.past ? 'past' : true), v = track(W.it, c), all = allOf(P, i, u), S = P.say(A, c), H = world(A, h), leaps = A.leap > 0 && c < A.lands, free = A.freed !== undefined && c >= A.freed, V = free ? [o.x, o.y, o.z || 0] : world(A, v), told = { facing: A.a + v[3], ...S[1], paired: A.pair, pairedU: all };
   if (free && !A.left) P.free(A, A.left = true); else if (!free) { if (o.facing !== undefined) faceTo(o, A.a + v[3]); if (o.vz !== undefined) o.vz = 0; }
-  if (W.and) { const w = track(W.and, c), Q = world(A, w), q = A.o.and; q.x = Q[0]; q.y = Q[1]; q.z = Q[2]; if (q.facing !== undefined) faceTo(q, A.a + w[3]); if (q.vx !== undefined) q.vx = q.vy = q.vz = 0; if (q.onGround !== undefined) q.onGround = true; A._and = { facing: A.a + w[3], ...S[1], paired: A.pair, pairedU: all }; }
+  if (W.and) { const w = track(W.and, c), Q = world(A, w), q = A.o.and; q.x = Q[0]; q.y = Q[1]; q.z = Q[2]; if (q.facing !== undefined) faceTo(q, A.a + w[3]); if (q.vx !== undefined) q.vx = q.vy = q.vz = 0; if (q.onGround !== undefined) q.onGround = true; A._and = { facing: A.a + w[3], ...S[1], paired: A.andPair || A.pair, pairedU: all }; }
   if (A.body instanceof Platformer && i === A.beats.length - 1) H[1] = lerp(H[1], A.start.y || 0, easeW(u));   // (a side view's body goes back to the depth it plays at)
   if (leaps) H[2] += A.leap * 4 * (c / A.lands) * (1 - c / A.lands);
   return { x: H[0], y: H[1], z: H[2], state: { facing: A.a + h[3], ...S[0], ...(leaps ? { air: true } : null), pair: A.pair, pairU: all }, other: { x: V[0], y: V[1], z: V[2], free, up: !free && v[2] > 1, state: told } };
@@ -12925,7 +12928,8 @@ const outOf = (A, n) => Math.max(0, num(A.o.out, n)), dropOf = A => num(A.o.drop
 const flight = (p, out, drop, u, up) => { const V = (4 * (up + Math.max(0, -drop) * .35) - p[2]) * lasts(drop), h = lerp(u, u * (2 - u), clamp(drop / 20, 0, 1)); return [lerp(p[0], out, h), lerp(p[1], 0, h), p[2] + V * u - (V + p[2] + drop) * u * u]; };
 // the contacts of an entry (section 11j): each limb on its spot while it has one (holds: [[limb, from, to, A => the point], ...] by the clock); the figure's own easing brings it there and lets it go
 const touches = (on, holds) => [...new Set((holds || []).map(h => h[0]))].map(limb => ({ limb, on, at: A => { const h = (A.P.holds || []).find(q => q[0] === limb && A.c >= q[1] && A.c <= q[2]); return h ? h[3](A) : null; } }));
-const pair = (name, P) => { PAIRS[name] = P; return ACTIONS[name] = { beats: P.beats, cancel: ['recover'], rise: 'recover', contacts: touches(P.beats.map(b => b[0]), P.holds), setup(A) { meet(A, name); }, at: step }; };
+const pair = (name, P) => { PAIRS[name] = P; return ACTIONS[name] = { beats: P.beats, cancel: ['recover'], rise: 'recover', contacts: touches(P.beats.map(b => b[0]), P.holds), setup(A) { meet(A, onKnees(A, name)); }, at: step }; };
+const onKnees = (A, name) => (A.o.knees === true && PAIRS[name + '.k'] ? name + '.k' : name);   // (one that is on its knees already goes by a row of its own: below, after the last of them)
 const mix3 = (a, b, w) => V3.lerp(a, b, clamp(w, 0, 1)), off = (A, p, k, z = 0) => [p[0] - A.ca * k, p[1] - A.sa * k, p[2] + z];   // (off: that far short of a point, and so much higher)
 
 // let go of: the game's own from here, with a speed of its own (thrown says whose it is, as after toss)
@@ -12938,6 +12942,7 @@ const letFly = (A, ahead, high) => {
 const LIES = { h: [-.155, 0, .15], t: [-1.52, 0, .08], g: [.08], n: [-1.46, .12], y: [0, 0], R: [-.12, .66, .6], L: [-.14, .8, -.36], r: [.84, .24, .04], l: [.6, .36, .04], b: [-.55, .83, .05], k: [.2, .65, .85], f: [-1.5], q: [-1.45, .6], a: [0], o: [1] };   // (flung on its back, and on its face, as section 25 has those who lie: it goes on from here with lie: 'back' or 'face')
 const PRONE = { h: [.1, 0, .15], t: [1.52, 0, .14], g: [-.12], n: [1.4, .12], y: [0, 0], R: [.16, .66, .5], L: [.18, .56, -.66], r: [-.7, .34, .06], l: [-.84, .13, .06], b: [.55, .83, .05], k: [.4, .7, -.6], f: [1.5], q: [1.4, 1.15], a: [0], o: [1] };
 const KNEES = both([.08, .14, -.92], { h: [-.08, 0, .52], t: [.14, 0, 0], g: [0], n: [.6, 0], y: [0, -.4], r: [-.42, .2, .04], l: [-.42, .2, .04], b: [.4, .6, -.7], k: [1, .2, -.5], f: [0], o: [1] });
+const KNELT = { h: [-.37, 0, .34], t: [.24, 0, 0], g: [0], n: [.39, 0], y: [0, 0], R: [.46, .13, -.83], L: [.43, .2, -.83], r: [-.46, .2, .06], l: [-.46, .2, .06], b: [.89, .43, -.16], k: [1, .4, -.4], f: [0], o: [1] };   // (on both knees, sat back on its heels, spent)
 const RECOIL = { h: [-.06, 0, .97], t: [-.2, 0, .15], g: [0], n: [-.28, 0], y: [0, 0], R: [.5, .12, .35], L: [.6, 0, .2], r: [.12, .2, 0], l: [-.26, .2, 0], b: [.3, .5, .8] };   // (it sees him come)
 const DOWNFOOT = { h: [.12, 0, .9], t: [.12, 0, -.1], g: [0], n: [.15, 0], y: [0, 0], R: [.05, .7, -.5], L: [.2, .6, -.4], r: [.42, .17, 0], l: [-.32, .17, 0], b: [.2, .75, -.6] };
 const FLUNG = { h: [0, 0, .8], t: [-.8, 0, 0], g: [0], n: [-.1, 0], y: [0, .1], R: [.8, .3, .4], L: [.75, .4, .25], r: [.82, .18, .72], l: [.72, .22, .5], b: [.6, .6, .5], k: [.3, .2, 1], f: [-.6], o: [0] };
@@ -13170,7 +13175,7 @@ ACTIONS.runThrough.parts = A => {
 };
 ACTIONS.takedown.contacts = touches(['strike', 'drop', 'recover'], PAIRS.takedown.holds); const taken = ACTIONS.takedown.setup; ACTIONS.takedown.setup = A => {
   const v = A.o.other, n = !A.o.aerial || !v ? 'takedown' : v.facing !== undefined && Math.abs(angDiff(faceOf(v), Math.atan2((v.y || 0) - (A.start.y || 0), v.x - A.start.x))) < PI / 2 ? 'takedown.back' : 'takedown.above';
-  if (n === 'takedown') taken(A); else meet(A, n);
+  if (n === 'takedown') taken(A); else meet(A, onKnees(A, n));
 };
 
 /* ---- a big one, up off its knee ---- */
@@ -13215,8 +13220,21 @@ pair('headsTogether', { beats: [['reach', .24], ['strike', .13], ['reel', .24], 
   },
   say: (A, c) => [{ hold: c > .5 && c < 1.7 ? [7 * A.me.k, 18 * A.it.k, c < 1 ? 9 : 3, 6] : null, expr: c > .8 && c < 2 ? 'shout' : null }, { hurt: c > 1 && c < 3.3, down: iq(clamp((c - 3) / .75, 0, 1)), lie: 'back', expr: 'wince' }],
   stir: { it(P, c) { const k = .16 * clamp((c - 1.6) * 2, 0, 1) * clamp((3.1 - c) * 3, 0, 1); P.t = [P.t[0], P.t[1] + k * Math.sin(c * 5), P.t[2]]; P.n = [P.n[0], P.n[1] + k * 1.5 * Math.sin(c * 5 - .8)]; } },
-  holds: [['handL', -1], ['handR', 1]].map(([l, s]) => [l, .62, 1.5, A => A.S === s ? spot(A, 'nape') : inWorld(A.o.and, A._and.facing, A.wo.k, spotOf(A.wo, put({}, A.wo.o, rowAt(A.P, 'it', A.c)), 'nape', 0, HAND * A.me.k))])
+  holds: [['handL', -1], ['handR', 1]].map(([l, s]) => [l, .62, 1.5, A => A.S === s ? spot(A, 'nape') : inWorld(A.o.and, A._and.facing, A.wo.k, spotOf(A.wo, put({}, A.wo.o, rowAt(PAIRS[A.andPair] || A.P, 'it', A.c)), 'nape', 0, HAND * A.me.k))])
 });
+const bothMeet = ACTIONS.headsTogether.setup; ACTIONS.headsTogether.setup = A => { bothMeet(A); A.andPair = A.o.knees ? 'headsTogether.k' : A.pair; };   // (knees: 'and': the second one alone is on its knees still)
+
+/* ---- the same, done to one that is on its knees ---- */
+// (knees: true: it stays down there till he has hold of it or the blow has it, so his hands go down to where it is, and then it comes up with them: never up by itself to meet him)
+const GRIPLOW = { ...GRIP, h: [.1, 0, .78], t: [.72, 0, .35], n: [.28, 0], L: [.62, -.1, -.6], r: [-.46, .18, 0], l: [.38, .18, 0] };
+const LOWCAVED = { ...CAVED, h: [-.3, 0, .56], t: [.3, 0, 0], r: [-.3, .2, .05], l: [-.42, .2, .06] };
+const LOWSLIT = { ...KNEES, h: [-.16, 0, .5], t: [-.3, .1, .4], n: [-.45, .1], y: [0, .3], R: [.2, .75, -.3], L: [.3, .6, -.2] }, SPILT = { ...KNEES, h: [-.14, 0, .5], t: [.04, .04, 0], n: [.3, .1], R: [.05, .2, -.9], L: [.05, .16, -.9] };
+const kneels = (name, it, more) => { const P = PAIRS[name], t0 = it[it.length - 1][0]; PAIRS[name + '.k'] = { ...P, ...more, it: [[0, {}], [.4, KNELT, oq], ...it, ...P.it.filter(k => k[0] > t0)] }; };
+kneels('seize', [[.92, KNELT], [1.95, CAUGHT]], { him: [[0, {}], [.8, GRIPLOW, oq], [1, GRIPLOW], [1.95, GRIP], [3, GRIP]], say(A, c) { const S = PAIRS.seize.say(A, c), H = S[0].hold; if (H) H[1] *= lerp(.55, 1, clamp(c - 1, 0, 1)); return S; } });
+kneels('takedown', [[.7, KNELT]]); kneels('takedown.back', [[1, KNELT]]); kneels('takedown.above', [[1, KNELT]]);
+kneels('runThrough', [[.98, KNELT], [1.75, RUN, oq]]); kneels('boot', [[.98, KNELT], [1.25, LOWCAVED, oq], [1.6, LOWCAVED]]); kneels('ram', [[.6, KNELT], [1, CAUGHT]]); kneels('shoulderThrow', [[.55, KNELT], [1, CAUGHT]]);
+kneels('cutDown', [[1, KNELT], [1.4, LOWSLIT, oq], [1.9, LOWSLIT], [2.4, SPILT], [3.3, SPILT]]);   // (cut where it kneels: up it comes with the blow, stays so a moment longer, and goes on its face)
+kneels('headsTogether', [[.55, KNELT], [.88, SCRUFF]]);
 
 /* ---- and carried ---- */
 const LIMP = { ...ALOFT, R: [-.5, .5, .35], L: [-.55, .55, .2], r: [.66, .2, -.12], l: [.7, .2, -.2] };
@@ -13274,7 +13292,7 @@ const lieOf = (it, r) => { const J = put({}, it.o, { ...STAND, ...LIES }); retur
 /** which of section 26's pairs fits these two, where and as they stand: { name, o } for hero.play(name, o) or new E.Action(name, { body, ...o }) (tight: true: it is too tight here for any better); null where none does. o: map (a TileMap: it
  *  looks for the wall, the edge, the water and the room by itself, and offers what leaves both on floor), or what the game knows better: wall (how far beyond the other, or false), out and drop (over an edge, or false), down, behind, above
  *  (true or false); and (a second one beside it); view (no wall that would stand before them, seen so); not (a name, or a list of the last ones, the newest last: the best that is none of them, and where all are, the one that was longest
- *  ago); all (true: a list of every one that fits, the best first); reach (44: no farther off than this); rig, otherRig, lump */
+ *  ago); all (true: a list of every one that fits, the best first); reach (44: no farther off than this); rig, otherRig, lump, knees */
 E.pairFor = (body, other, o = {}) => {
   const x = other.x - body.x, y = (other.y || 0) - (body.y || 0), d = Math.hypot(x, y), dz = (body.z || 0) - (other.z || 0), a = d > .01 ? Math.atan2(y, x) : faceOf(body) || 0, me = measure(body, o.rig), it = measure(other, o.otherRig, o.lump), arms = armed(me.o), M = o.map && o.map.standable && o.map.collide ? o.map : null, is = (k, v) => (o[k] === undefined ? v : !!o[k]);
   const lies = is('down', !!other.downed), high = is('above', dz > 14), none = o.all ? [] : null; if (d > (o.reach === undefined ? 44 : o.reach) || (!high && Math.abs(dz) > HEIGHTS.step * 2)) return none;
@@ -13301,7 +13319,7 @@ E.pairFor = (body, other, o = {}) => {
       if (!w) continue; const P = { name: q.name, o: { other, ...w, ...known } }, T = g === 2 ? good : tight; if (g < 2) P.tight = true; if (!T.some(t => t.name === q.name)) T.push(P); if (g === 2 && !o.all) return;
     }
   };
-  for (const k of ['rig', 'otherRig', 'lump']) if (o[k] !== undefined) known[k] = o[k];   // (the action is told of the two what this was)
+  for (const k of ['rig', 'otherRig', 'lump', 'knees']) if (o[k] !== undefined) known[k] = o[k];   // (the action is told of the two what this was)
   judge(L); if (!good.length && M && !lies && !high && !it.lump) { L.length = 0; for (const t of [.9, -.9, 1.7, -1.7]) for (const n of big ? ['fell', ...plain] : plain) fit(n, { dir: a + t }); judge(L); }   // (no room that way: he steps round it, and it goes another)
   const Q = good.concat(tight.filter(t => !good.some(q => q.name === t.name))); return o.all ? Q : Q[0] || null;
 };
