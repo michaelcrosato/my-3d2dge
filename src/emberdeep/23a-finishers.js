@@ -39,7 +39,7 @@ def('finishers', 'edge', { pair: 'boot', kicks: true, place: true, quick: 1.15, 
 def('finishers', 'works', { pair: 'boot', kicks: true, place: true, quick: 1.15, sounds: [['kick', .9], ['hnd_whoosh', .6]],
   fits(h, m, at) { const q = at.frozen || at.lies || at.big ? null : at.thing; return q && { k: 8 + q.v * .6, o: { dir: q.a }, to: [q.t.x, q.t.y] }; } });
 /** two that reel by each other: their heads together */
-def('finishers', 'heads', { pair: 'headsTogether', place: true, quick: 1.2, until: 'reel', shake: 5, sounds: [['hnd_body_body', 1], ['hnd_clap', .8, .7]],
+def('finishers', 'heads', { pair: 'headsTogether', two: true, place: true, quick: 1.2, until: 'reel', shake: 5, sounds: [['hnd_body_body', 1], ['hnd_clap', .8, .7]],
   fits(h, m, at) { const p = at.two && at.pair('headsTogether'); return p && { k: 15, o: p.o, and: [p.o.and] }; } });
 
 /* ---------- by how it is ---------- */

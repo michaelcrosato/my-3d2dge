@@ -16,6 +16,7 @@
  *                 about the two (EXE_about), each thing looked up once: ang, d, arms ('short', 'long', 'great', 'staff', 'bare', or the hero's id), lies, frozen, big, two
  *                 (another that reels, beside it), behind (its back is to him), pair(name) (the engine's answer for that one here, every step of it tried on the level's map), edge, thing, whole (it is
  *                 to be played whole for the foe's own sake: 4)
+ *      two        true: it needs the second one that reels (at.two), its o.and
  *      place      true: it uses the place, so it is played whole, and its word stands over him (execution.word.<id>);  whole: true: that alone
  *      kicks      true: its body is let go of as it leaves his foot, and flies as any thrown one does (23b-throw.js THR_fling: to, far, hits, of fits' answer): it dies on what it meets
  *      speed (1), quick (1.2)   how fast it is played whole, and short;  until: the beat from which a stick that is held ends one played whole (left out: the one after the strike)
@@ -183,7 +184,7 @@ const EXE_on = (p, q, o, r) => { const dx = q.x - p.x, dy = q.y - p.y, l = Math.
 function EXE_choose(h, m, at, how) {
   const all = Object.values(REG.finishers), want = EXE.force ? REG.finishers[EXE.force] : how ? all[(how[0] >> 1) - 1] : null, last = h.EXE_last || (h.EXE_last = []);
   const can = F => (F.kind || 'finish') === at.kind && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.bodies || EXE_RIG).includes(at.body) && (!F.kinds || F.kinds.includes(m.kind)), fit = F => { const q = F.fits(h, m, at); return q ? Object.assign({ k: 1 }, q, { F }) : null; };
-  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, { dir: at.way }) }) : q; if (how) return { F: want, k: 0, o: { dir: at.way } }; }
+  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, { dir: at.way }) }) : q; if (how && !want.two) return { F: want, k: 0, o: { dir: at.way } }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
   let best = null, bv = -Infinity; for (const F of all) { const q = can(F) ? fit(F) : null; if (!q) continue; const i = last.lastIndexOf(F.id), v = q.k - (i < 0 ? 0 : [100, 9, 4][last.length - 1 - i] || 0); if (v > bv) { bv = v; best = q; } }
   if (!best) return { F: REG.finishers[at.kind === 'silent' ? 'silent' : at.body === 'rig' ? 'leap' : 'tread'], k: 0, o: null };   // (nowhere to do anything better: the one that asks for no room)
   last.push(best.F.id); if (last.length > EXE.kept) last.shift(); return best;
