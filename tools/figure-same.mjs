@@ -89,8 +89,8 @@ if (isMainThread) {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
   // (words the other engine has not yet, a row that says the word it needs where that is a blow's, an action or a blow that is new: its figure cannot show them, so there is nothing to compare)
   const words = E => ['mass' in E.Mover.prototype && ['mass', 'size'], E.SKINS && ['skin'], E.Humanoid.offs && ['off', 'parryBy', 'guardN', 'aimGun', 'fights', 'leanOut', 'leanUp', 'board'], E.Humanoid.things && ['carryHigh', 'carryTrophy', 'heldR', 'heldL', 'actThing'], Object.keys(E.AILMENTS || {}), Object.keys(E.ACTIONS || {})].flat().filter(Boolean), had = new Set(words(O.E)), since = words(N.E).filter(k => !had.has(k)), none = (kind, id) => !!id && !!N.E[kind][id] && !O.E[kind][id];
-  const BELLY = !!N.E.cord && !O.E.cord;   // (against an engine from before section 35: crawling on his belly a blade lies along him on purpose, where it lay across his face)
-  const fresh = s => since.some(k => k in s) || none('ACTIONS', s.act) || none('MOVES', s.attack && s.attack.spec && s.attack.spec.name) || (BELLY && s.crawl === true), told = E => STATES(E).filter(([, st, word]) => (!word || !!O.E.ACTIONS[word] || !!O.E.MOVES[word]) && !fresh(st(0))), SO = told(O.E), SN = told(N.E).filter(([n]) => SO.some(([m]) => m === n));
+  const WAYS = !!N.E.cord && !O.E.cord, onLevel = s => (WAYS && s.board && (s.grade || s.camber) ? { ...s, grade: 0, camber: 0 } : s);   // (against an engine from before section 35 three pictures are others on purpose: crawling on his belly a blade lies along him, where it lay across his face; a push on a board that is cut short dies away, where he leapt out of it; and a board on a hill lies on the hill, and his feet with it, where they stood level: there the two are given no hill)
+  const fresh = s => since.some(k => k in s) || none('ACTIONS', s.act) || none('MOVES', s.attack && s.attack.spec && s.attack.spec.name) || (WAYS && (s.crawl === true || s.boardPush > 0)), told = E => STATES(E).filter(([, st, word]) => (!word || !!O.E.ACTIONS[word] || !!O.E.MOVES[word]) && !fresh(st(0))), SO = told(O.E), SN = told(N.E).filter(([n]) => SO.some(([m]) => m === n));
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
@@ -126,7 +126,7 @@ if (isMainThread) {
       const dt = r() < .9 ? (r() < .5 ? 1 / 120 : 1 / 60) : [0, 1 / 240, 1 / 10, 1 / 480, 1 / 144, big++ < 6 ? .25 : 1 / 60, big < 6 ? 1 : 1 / 90][r() * 7 | 0];
       if (r() < .004) { x += 400; } else { x += r() - .3; y += r() - .5; } if (r() < .01) z = r() < .5 ? 0 : r() * 12; fa += (r() - .5) * .3;
       if (r() < .01) { const v = r() * 3 - 1.5; P.forEach(q => q.kick(v)); } if (r() < .01) { const v = r() * 1.6; P.forEach(q => q.land(v)); }
-      const mix = L => j => Object.assign({}, ...on.map(q => L[q][1](j))), where = `${fn}, run ${run}, step ${i} (${on.map(q => SN[q][0]).join(' + ')})`;
+      const mix = L => j => onLevel(Object.assign({}, ...on.map(q => L[q][1](j)))), where = `${fn}, run ${run}, step ${i} (${on.map(q => SN[q][0]).join(' + ')})`;
       step(P, dt, i, mix(SN), mix(SO), { x, y, z, facing: fa }, where);
       if (!gone && r() < .03) draw(P, VIEWS[r() * 5 | 0], where); if (!gone && r() < .01) portrait(P, where);
       if (!gone && r() < .01) { P.forEach(q => q.solvePose()); same(P, where + ', solved again', true); }
