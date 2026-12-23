@@ -13438,7 +13438,8 @@ Object.assign(Platformer.prototype, {
  *      operate(thing, o), canOperate, reach(at, o), rap(door, o), operating   (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate... In the way itself (y 0) it is worked from its side, on the wall behind (y -8 or so,
  *                   facing: Math.PI / 2) from before it. A DOOR across the way hangs 8 behind: level.fixture('door', x, -8, z, { facing: Math.PI }): shut, its edge is seen, and open its face; worked at a run it opens before him, and
  *                   one that is told of him, door.update(dt, [hero]), flies open before his shoulder (barged) where he runs into it at his full run (sprinting) and at 100 or more. One in the wall behind, its middle at x: level.fixture('door', x - 8, -9, z, { facing:
- *                   Math.PI / 2 }). The heavy things (34) too, at y 0 and facing Math.PI: a pillar brought down, a table thrown over to duck behind, a gate borne up, a boulder rolled: operate(it) at every step the button is held
+ *                   Math.PI / 2 }). The heavy things (34) too, at y 0 and facing Math.PI: a pillar brought down, a table thrown over to duck behind, a gate borne up, a boulder or a cask rolled (off an edge it falls and rolls on, down a slope it
+ *                   runs away), a handcart pushed and pulled (facing: its front's way): operate(it) at every step the button is held
  *      sit(seat, o), stand(), seated, seating, seatStick   (19z) a seat as ever, its at on the play plane or behind: facing 0 or Math.PI is seen from the side, Math.PI / 2 looks out at the player; lie: true is a bed, its facing where the feet are
  *      kneelAt, workAt, leanOn, kneeling, working, leaning, workDone   (19v);  drag(thing), dragging   (19j);  startle(from), startled, lookBack(thing), lookingBack, looksBack   (19u);  sheathe, unsheathe, sheathed   (19k)
  *      faceTo(thing), facingTo, faced   (19m) turned to who speaks, from where it stands; to a point nearer the player than it is, [hero.x, 20], it looks out of the picture at him. The stick lets it go
@@ -13560,8 +13561,9 @@ const lend = () => { if (lent) return; lent = true; const P = Mover.prototype, Q
 // a thing of the side views' (a foe, a point { x, z }) as those rules look at one: with a depth, the play plane's where it says none (FACES: what the body keeps of such things, that a game reads: there it is the game's own again)
 const SEEN = new WeakMap(), FACES = ['lock', 'blocked', 'facingTo', 'kneeling', 'working', 'leaning', 'lookingBack'];
 const deep = t => { if (!t || typeof t !== 'object' || Array.isArray(t) || t.x === undefined || t.y !== undefined) return t; let d = SEEN.get(t); if (!d) SEEN.set(t, d = Object.create(t, { y: { value: 0, writable: true }, _of: { value: t } })); return d; };
+const laneIn = b => { const L = b._gbLv; if (!b._m && L && L.cell && L.types) b._m = laneOf(b, L, b._gbSo); return b._m; };   // (asked for a verb before a step of this section's: the level it stands in is the one its last step had)
 const into = b => {
-  lend(); if (!b._doings) b._doings = []; if (b.vy === undefined) b.vy = 0; const y = b.y = b.y || 0; if (b._yL === undefined) b._y0 = b._yL = y;
+  lend(); laneIn(b); if (!b._doings) b._doings = []; if (b.vy === undefined) b.vy = 0; const y = b.y = b.y || 0; if (b._yL === undefined) b._y0 = b._yL = y;
   b._gK = [{ crouch: b.crouch, charge: b.charge, wall: b.wall, r: b.r, walk: b.walk, sprintSpeed: b.sprintSpeed, turn: b.turn, jumpSpeed: b.jumpSpeed, tire: b.tire, swingZ: b.swingZ, _letGo: undefined }, y, b.facing];
   b.wall = b.climbing || b.onRope || b.onBars || b.clinging || b.climbUp || b.rolling || b._lo ? b : null; b.facing = faceOf(b); b._gnd = true; b.crouch = !!b.crouching; b.charge = 0; b.r = b.w / 2; b.walk = b.run * .55; b.sprintSpeed = b.run; b.turn = 14; b.jumpSpeed = b.jump; if (!b.tire) b.tire = MOVER_TIRE;
   if (b.swingZ === undefined) b.swingZ = 30.5 * (b._su || 1); b._letGo = Mover.prototype._letGo; for (const k of FACES) if (b[k]) b[k] = deep(b[k]); if (b._m) { b._m.z = b.z; b._m.tall = b.h; }   // (wall: it holds on to something. swingZ: seen from the side it shows whether its fists are about a line, or under it)
@@ -13579,7 +13581,7 @@ const wayOf = d => d === undefined || d === null || typeof d !== 'number' ? d ==
 /** do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it
  *  until it ends (action), through this level's floors and walls. Returns the E.Action, or null where the ground body's play would */
 Platformer.prototype.play = function (name, o = {}) {
-  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (e && e.at && (o.map === undefined ? this._m : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
+  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (e && e.at && (o.map === undefined ? laneIn(this) : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
   const A = ground(this, 'play', name, o); if (A && this.action === A) this._vbHands(name === 'climbJump'); return A;
 };
 /** what it is doing by that name, or null (section 11c) */
