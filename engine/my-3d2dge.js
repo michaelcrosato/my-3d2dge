@@ -13415,7 +13415,7 @@ Object.assign(Platformer.prototype, {
  *    The rules are the ground body's own code, run on this body in a lane through the level, and their manuals are its sections (their numbers below: every name, option and field there is that here, but where this says otherwise). A way (dir,
  *    from) is the stick's x or a side (-1 to 1; 0 or none: the way it faces), an angle (Math.PI is left), or [dx, dy]; who strikes or is faced is anything with an x. facing stays 1 or -1.
  *    ITS DEPTH  hero.y, 0 the play plane, below 0 into the picture, over 0 toward the player. The game sets it, or leaves it; a verb takes it off there (round a chair, up to a lever on the wall behind) and it comes back by itself, while the rig's
- *      state says the way it is turned and goes. What is placed in the level stands in the way of a body whose depth is within 3 of its footprint: a chair at 0 has to be jumped over, at -9 it is furniture behind (and one only drawn, by r.shape, is in nobody's way: a seat needs no solid).
+ *      state says the way it is turned and goes; vy: how fast it goes through the depth. What is placed in the level stands in the way of a body whose depth is within 3 of its footprint: a chair at 0 has to be jumped over, at -9 it is furniture behind (and one only drawn, by r.shape, is in nobody's way: a seat needs no solid).
  *    DOING THINGS
  *      play(name, o), does(name), doing, action   (11c) every entry of E.ACTIONS: a gesture, a drink, a pair ({ other }). What leaves its legs alone goes on as it runs and jumps, what stands it holds it, what moves the body (action) has it to the end, through
  *                   this level's floors and walls. A hit that lands, a hold (a lip, a rope, the water) and place() end it
@@ -13426,7 +13426,7 @@ Object.assign(Platformer.prototype, {
  *      dodge(dir, dist)   a roll (17b), .6 s and 34 far (times its size), hits missing in its middle; null where it is not on its feet and free. A wall stops it, a slope takes it up or down, a belt along; off an edge it goes out over it and turns over
  *                   once in the air, onto its feet. With riseRunning the stick held runs on out of it. Thrown down, in the air, it is the try at a breakfall (16h); lying (falls) it rolls from there up onto its feet, and with no way turns over where it is
  *      quickstep(dir, o)  (27) back (26), in, or with no way a sway on the spot; it goes on facing what it faced, or its lock (hero.lock = foe). stepping: 'back', 'in', 'sway'
- *      crouchSlide: true  (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall. slideDrag (90 a second, each second; less on a floor with friction) slows it, as long as down is held, for
+ *      crouchSlide: true  (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall. slideDrag (90 a second, each second; on ice so much less: a tile type's friction) slows it, as long as down is held, for
  *                   slideMin (.3 s) at the least, until it is slower than slideEnd (half its run). Under what is too low to stand under it slides on, leant right back (the state's slideLow, 0 to 1: a game may say it beside hipSlide); a tap well before a low gap takes it there; down a hill it gathers speed, and off an edge
  *                   it flies on. A jump in its first .3 s is the acrobatics' long jump, a later one a plain one. Not with momentum, whose down is its roll. Stopped where there is no room to squat, any of these bodies stays on its belly
  *    HANDS ON THE WORLD
@@ -13546,13 +13546,11 @@ PlatformMap.prototype.solid = function (id, x, y, z = 0, o) { return this.lane.s
 PlatformMap.prototype.moveSolid = function (sol, x, y, z, o) { return this.lane.moveSolid(sol, x, y, z, o); };
 /** place a thing worked by hand, as map.fixture does (section 24): level.fixture('switch', x, -6, z, { facing: 0 }), level.fixture('door', x, -8, z, { facing: Math.PI }). -> its E.Fixture: update(dt, [hero]) each step before the bodies, draw(r) each frame, hero.operate(it) */
 PlatformMap.prototype.fixture = function (id, x, y, z = 0, o) { const F = this.lane.fixture(id, x, y, z, o); if (F && F.solid) F.solid.thing = F; return F; };
-Object.assign(PlatformMap.prototype, {
-  // the boxes a body's step is given, and what is placed in the level where it stands in the way (move's); one that has been moved under its feet takes it along
-  _boxes(b, more, dt) {
-    const L = more ? more.slice() : [], y = b.y || 0, d = b.w + 16 + Math.abs(b.vx || 0) * dt, on = b.ground && b.ground.of ? b.ground : null; for (const s of b._vbN || this._ln.solids) { const B = nearOf(s, b.x, d) && boxOf(s, y); if (B) L.push(B); }
-    if (on && b._onAt && L.includes(on)) { b.x += on.x - b._onAt[0]; b.z += on.z + on.h - b._onAt[1]; } return L;
-  }
-});
+// the boxes a body's step is given, and what is placed in the level where it stands in the way (move's); one that has been moved under its feet takes it along
+PlatformMap.prototype._boxes = function (b, more, dt) {
+  const L = more ? more.slice() : [], y = b.y || 0, d = b.w + 16 + Math.abs(b.vx || 0) * dt, on = b.ground && b.ground.of ? b.ground : null; for (const s of b._vbN || this._ln.solids) { const B = nearOf(s, b.x, d) && boxOf(s, y); if (B) L.push(B); }
+  if (on && b._onAt && L.includes(on)) { b.x += on.x - b._onAt[0]; b.z += on.z + on.h - b._onAt[1]; } return L;
+};
 /* ---- the ground body's rules, on this one ---- */
 // Its verbs are the ground body's own code (section 17 to 24), run on this body. What the two keep under one name and read each its own way (facing: an angle there, a side here; crouch: a stance there, a switch here) is said the ground's way for as long as such a
 // rule runs, with what that body has a number for and this one none; and whoever listens (an action's on) hears this body as it is (section 11c's _emit)
