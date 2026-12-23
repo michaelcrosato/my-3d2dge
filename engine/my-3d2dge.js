@@ -23705,7 +23705,8 @@ HEFT('bear', { beats: [['set', .2], ['grip', .16], ['heave', .34], ['press', .36
 const BACKED = { h: [-.02, 0, .7], t: [-.3, 0, 0], g: [0], n: [.1, .1], y: [.5, 0], r: [.5, .24, 0], l: [.62, .2, 0], k: [1, .3, .3], R: [-.45, .56, -.6], L: [-.45, .56, -.6] };
 const SHOVED = { h: [.3, 0, .74], t: [.32, 0, .1], g: [.1], n: [.6, 0], y: [0, .3], r: [.5, .24, 0], l: [.62, .2, 0], k: [1, .3, .3], R: [-.3, .85, -.1], L: [-.3, .85, .05] };
 /** holdShut (0 to 1, how far it has been forced open against him; 0 is none: say .001 or true): his back to a door, his heels dug in; rammed (1, dying away): a blow on it throws him off it (section 34) */
-HEFT('holdShut', { beats: [['set', .25], ['hold', 1], ['flung', .5], ['off', .2]], keep: 'hold', word: () => ({ beat: 'hold', u: 0 }), row(v, s, rig, own, M) { if (s.holdShut === true) v = 0; v = M.v = M.v === undefined ? v : approach(M.v, v, M.d * 10); const j = M.j = Math.min(clamp(+s.rammed || 0, 0, 1), (M.j || 0) + M.d * 12), P = mixRow({ ...own, ...BACKED }, { ...own, ...SHOVED }, clamp(v * .7 + j * .85, 0, 1)); P.y = [P.y[0] * cos(rig.t * .9), P.y[1]]; P.h = [P.h[0] - 4.8 * (1 - v) / rig.o.hipZ, P.h[1], P.h[2]]; for (const q of ['r', 'l']) P[q] = [P[q][0] - 4.8 / legOf(rig.o), P[q][1], P[q][2]]; return { P, face: j > .3 ? 'shout' : 'angry' }; } });   // (his heels stay where he dug them in, and he is where they are: so a door that is seen from without hides all of him)
+HEFT('holdShut', { beats: [['set', .25], ['hold', 1], ['flung', .5], ['off', .2]], keep: 'hold', word: () => ({ beat: 'hold', u: 0 }), row(v, s, rig, own, M) { if (s.holdShut === true) v = 0; v = M.v = M.v === undefined ? v : approach(M.v, v, M.d * 10); const j = M.j = Math.min(clamp(+s.rammed || 0, 0, 1), (M.j || 0) + M.d * 12), P = mixRow({ ...own, ...BACKED }, { ...own, ...SHOVED }, clamp(v * .7 + j * .85, 0, 1)); P.y = [P.y[0] * cos(rig.t * .9), P.y[1]]; P.h = [P.h[0] - 4.8 * (1 - v) / rig.o.hipZ, P.h[1], P.h[2]]; for (const q of ['r', 'l']) P[q] = [P[q][0] - 4.8 / legOf(rig.o), P[q][1], P[q][2]];
+  return { P, hands: (J, o) => { for (const i of [0, 1]) { const h = J[i ? 'handR' : 'handL'], q = clamp(1 - v * 2 - j * 2, 0, 1); if (q > 0) limb(J, o, i, V3.lerp(h, [Math.max(h[0], -8.5), clamp(h[1], -7.8, 7.8), h[2]], q), V3.lerp([-.4, i ? 1 : -1, -.8], [.5, i ? 1 : -1, -.1], q)); } }, face: j > .3 ? 'shout' : 'angry' }; } });   // (his heels stay where he dug them in, and he is where they are: so a door that is seen from without hides all of him)
 
 /* ---- wound: a crank under both hands, a great wheel by its rim ---- */
 /** winch (rounds, and how far through this one: 2.4): wound with both hands on its handle, over the top away from him and back under; winchBy: 'wheel', a great wheel that faces him, by its rim, hand over hand (section 34) */
@@ -23733,14 +23734,14 @@ HEFT('capstan', { beats: [['set', .25], ['walk', 1], ['off', .2]], keep: 'walk',
 HEFT('cart', { beats: [['set', .25], ['go', 1], ['off', .2]], keep: 'go', word: () => ({ beat: 'go', u: 0 }), row: (v, s, rig, own, M) => { const e = clamp(+s.strain || 0, 0, 1), low = lower(s, rig, v < 0 ? [11.4, 11.4] : [11.8, 11.8]); return v < 0
   ? { walks: true, P: bends(strides(own, s, { h: [-.06, own.h[1], .88 - .08 * e], t: [.55 + .2 * e, 0, own.t[2] * .4], n: [.3 + .2 * e, 0], y: [0, 0] }, .16, rig, M), low * .8), hands: both2(k => [-2.6, k * 4.8, 11.4 - low]) }
   : { walks: true, P: bends(strides(own, s, { h: [-.1, own.h[1], .9 - .08 * e], t: [.38 + .26 * e, 0, own.t[2] * .3], n: [.35 + .3 * e, 0], y: [0, 0] }, .14, rig, M), low), hands: both2(k => [7.8, k * 3.8, 11.8 - low]) }; } });
-// a hand on a ball that rolls on: q: 0 to 1 of its round, on it for .62 of that and back over it for the rest: [the angle on the ball, how far off it]
-const RIDES = 1.6, rollsBy = q => { q -= Math.floor(q); return q < .62 ? [lerp(2.7, 1.72, q / .62), 0] : [lerp(1.72, 2.7, io((q - .62) / .38)), sin(PI * (q - .62) / .38)]; };
+// a hand on a ball that rolls on: q: 0 to 1 of its round, on it for .62 of that and back for the rest, out round his shoulder and not under it: [the angle on the ball, how far on his way back he is: 1.2 of that off it, ROUND aside]
+const RIDES = 1.6, ROUND = 3, rollsBy = q => { q -= Math.floor(q); return q < .62 ? [lerp(2.7, 1.72, q / .62), 0] : [lerp(1.72, 2.7, io((q - .62) / .38)), sin(PI * (q - .62) / .38)]; };
 /** trundle (how far it has rolled, in turns of his hands: 1.6 radians of the ball to each): a ball, a barrel, a boulder rolled on before him, his hands walking over it; trundleOff: 0 to 1, the shove that sends it off (section 34) */
 HEFT('trundle', { beats: [['set', .25], ['roll', 1], ['shove', .22], ['off', .16]], keep: 'roll', word: (v, s) => (s.trundleOff > 0 ? { beat: 'shove', u: Math.min(1, +s.trundleOff) } : { beat: 'roll', u: v - Math.floor(v) }), row(v, s, rig, own, M) {
   const e = clamp(+s.strain || 0, 0, 1), w = clamp(+s.trundleOff || 0, 0, 1), P = strides(own, s, { h: [-.12, own.h[1], .86 - .08 * e], t: [.62 + .12 * e, 0, .2 * sin(v * TAU)], n: [.6, 0], y: [0, 0] }, .2, rig, M);
   if (w > 0) { const Q = { ...P, h: [.12, 0, .8], t: [.75, 0, 0], n: [.45, 0], y: [0, .2], R: [.75, .1, .55], L: [.75, .1, .55] }; const F = M.sh || (M.sh = M.P ? { R: M.P.R, L: M.P.L } : { R: [.5, .05, .3], L: [.5, .05, .3] }); return { walks: true, P: mixRow({ ...P, ...F }, Q, io(w)), face: 'shout' }; }
   M.sh = null;
-  return { walks: true, P, hands: both2((k, i) => { const [a, off] = rollsBy(v + (i ? .5 : 0)), r = 9 + 1.8 * off; return [14 + cos(a) * r, k * 3.2, 9 + sin(a) * r]; }) };
+  return { walks: true, P, hands: both2((k, i) => { const [a, off] = rollsBy(v + (i ? .5 : 0)), r = 9 + 1.2 * off; return [14 + cos(a) * r, k * (3.2 + ROUND * off), 9 + sin(a) * r]; }) };
 } });
 
 /* ---- the thing: what it is, what it does by itself, whom it strikes ---- */
@@ -24056,7 +24057,7 @@ heaves('trundle', { walks: true, holds: ['roll'], free: ['shove'], done: (T, n) 
     return { v: turnsOf(T), a: A.a, at: at2(T.x, T.y, A.a, -d), hands: D_ball(A), strain: top ? clamp(1.05 - v / top, .1, 1) : .1, more: { push: 5 } };
   } });
 const D_ball = A => {
-  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy(turnsOf(T, A.spin0) + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.8 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * w), (T.z || 0) + R + sin(q + k) * r]; });
+  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy(turnsOf(T, A.spin0) + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.2 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * (w + ROUND * m * off)), (T.z || 0) + R + sin(q + k) * r]; });
 };
 
 heaves('tug', { holds: ['pull', 'reach'],
