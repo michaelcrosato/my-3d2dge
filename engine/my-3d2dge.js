@@ -13428,7 +13428,8 @@ Object.assign(Platformer.prototype, {
  *    OUT OF THE WAY
  *      dodge(dir, dist)   a roll (17b), .6 s and 34 far (times its size), hits missing in its middle; null where it is not on its feet and free. A wall stops it, a slope takes it up or down, a belt along; off an edge it goes out over it and turns over
  *                   once in the air, onto its feet. With riseRunning the stick held runs on out of it. Thrown down, in the air, it is the try at a breakfall (16h); lying (falls) it rolls from there up onto its feet, and with no way turns over where it is
- *      quickstep(dir, o)  (27) back (26), in, or with no way a sway on the spot; it goes on facing what it faced, or its lock (hero.lock = foe). stepping: 'back', 'in', 'sway'
+ *      quickstep(dir, o)  (27) back (26), in, or with no way a sway on the spot; it goes on facing what it faced, or its lock (hero.lock = foe). stepping: 'back', 'in', 'sway'. A step stops short of a wall or a brink by the length of the foot it puts
+ *                   down there (9), and where there is no room for one back it is the sway
  *      crouchSlide: true  (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall. slideDrag (90 a second, each second; on ice so much less: a tile type's friction) slows it, as long as down is held, for
  *                   slideMin (.3 s) at the least, until it is slower than slideEnd (half its run). Under what is too low to stand under it slides on, leant right back (the state's slideLow, 0 to 1: a game may say it beside hipSlide); a tap well before a low gap takes it there; down a hill it gathers speed, and off an edge
  *                   it flies on. A jump in its first .3 s is the acrobatics' long jump, a later one a plain one. Not with momentum, whose down is its roll. Stopped where there is no room to squat, any of these bodies stays on its belly
@@ -13591,7 +13592,9 @@ const wayOf = d => d === undefined || d === null || typeof d !== 'number' ? d ==
 /** do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it
  *  until it ends (action), through this level's floors and walls. Returns the E.Action, or null where the ground body's play would */
 Platformer.prototype.play = function (name, o = {}) {
-  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (this._vbGone() && !(e === ACTIONS.goIn && o.out)) return null; if (e === ACTIONS.goIn && !o.out) { const h0 = this._h0 || this.h, at = this._vbFree() && !this.seated && !(this.h < h0 && this._vbWall(this.x, this.z + this.h, h0 - this.h)) ? this._vbDoor(o.at) : null; if (at === null) return null; this.crouching = false; this.h = h0; o = Object.assign({}, o, { at }); } if (e && e.at && (o.map === undefined ? laneIn(this) : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
+  const e = typeof name === 'string' ? ACTIONS[name] : name; this._vb = true; if (this._vbGone() && !(e === ACTIONS.goIn && o.out)) return null; if (e === ACTIONS.goIn && !o.out) { const h0 = this._h0 || this.h, at = this._vbFree() && !this.seated && !(this.h < h0 && this._vbWall(this.x, this.z + this.h, h0 - this.h)) ? this._vbDoor(o.at) : null; if (at === null) return null; this.crouching = false; this.h = h0; o = Object.assign({}, o, { at }); }
+  if (e && (e === ACTIONS.stepBack || e === ACTIONS.stepIn) && laneIn(this) && this.onGround) { const w = wayOf(o.dir), k = w === undefined || !Number.isFinite(+w) ? faceOf(this) + (e === ACTIONS.stepBack ? PI : 0) : +w; o = Object.assign({}, o, { dist: this._vbFoot(Math.cos(k) < 0 ? -1 : 1, o.dist === undefined ? 26 * this.size : +o.dist) }); }
+  if (e && e.at && (o.map === undefined ? laneIn(this) : o.map instanceof PlatformMap)) o = Object.assign({}, o, { map: o.map ? laneOf(this, o.map, this._gbSo) : this._m });
   const A = ground(this, 'play', name, o); if (A && this.action === A) this._vbHands(name === 'climbJump'); return A;
 };
 /** what it is doing by that name, or null (section 11c) */
@@ -13605,8 +13608,12 @@ Platformer.prototype.dodge = function (dir, dist = 34 * this.size) {
   }
   if (!this._vbFree()) return null; return this.play('roll', { dir: d === undefined ? faceOf(this) : d, dist });
 };
-/** a quick step (section 27), its face kept where it is or to its lock (hero.lock = foe): back, in, or with no way a sway on the spot. dir: the stick's x, a side, an angle. Returns the action; true: the press is taken, and the step comes as soon as it may; null */
-Platformer.prototype.quickstep = function (dir, o) { this._vb = true; return (this.onGround && this._vbHeld()) || this._vbGone() ? null : ground(this, 'quickstep', wayOf(dir), o); };
+/** a quick step (section 27), its face kept where it is or to its lock (hero.lock = foe): back, in, or with no way a sway on the spot, and so where there is no room behind it to step back. dir: the stick's x, a side, an angle. Returns the action; true: the press is taken, and the
+ *  step comes as soon as it may; null */
+Platformer.prototype.quickstep = function (dir, o) {
+  this._vb = true; if ((this.onGround && this._vbHeld()) || this._vbGone()) return null; let d = wayOf(dir); if (d !== undefined && this.onGround && laneIn(this)) { const L = this.lock, k = Math.cos(_dir(d)) < 0 ? -1 : 1, f = L ? (L.x === undefined ? L[0] : L.x) < this.x ? -1 : 1 : Math.cos(faceOf(this)) < 0 ? -1 : 1; if (k !== f && this._vbFoot(k, 26 * this.size) < 4 * this.size) d = undefined; }
+  return ground(this, 'quickstep', d, o);
+};
 /** turn to face a thing from where it stands, for a talk (section 19m): facingTo, faced. A point nearer the player than it is ([x, 20]) turns it out of the picture, to him. null lets it go */
 Platformer.prototype.faceTo = function (thing) { this._vb = true; return this._vbGone() ? null : ground(this, 'faceTo', deep(thing)); };
 /** start at a near miss or a bang (section 19u). from: a thing, a side (1 or -1), or nothing */
@@ -13676,6 +13683,11 @@ Object.assign(Platformer.prototype, {
   // gone in at a door (not into what it hides in, a seat's)? And: is it on its feet, nothing has it and nothing is in its hands, so that it may set out: a roll, in at a door
   _vbGone() { return !!this.hidden && !this.seated; },
   _vbFree() { return this.onGround && !(this.stun > 0) && !this.downed && !this.heldBy && !this.holding && !this._vbHeld() && !this._vbGone() && !(this._alS && !this._alS.jump) && !(this.action && !this.action.done); },
+  // how far of a step that way (k: -1 or 1, far) there is room for, for the foot it puts down ahead of itself there, 9 off (by its size): short of a brink by that, and of a wall. (Down a hill and up one it goes on)
+  _vbFoot(k, far) {
+    const M = this._m, y = this.y || 0, foot = 9 * (this._su || 1), rest = this._vbRest(null), hit = (x, z) => _solidIn(this._gbLv, { x, z: z + 3, w: .4, h: 5 }) || rest.some(s => !s.oneway && s.solid !== false && Math.abs(s.x - x) * 2 < s.w && s.z < z + 8 && s.z + s.h > z + 3); let z = this.z, q = 0;
+    for (; q < far + foot; q++) { const x = this.x + k * (q + 1), g = M.groundAt(x, y, 0, z, 2.5); if (g < z - 6 || hit(x, z)) return clamp(q - foot, 0, far); z = g; } return far;
+  },
   // the doorway it goes in at (goIn), the x of its middle: the door it is told, which stands open, or a thing with an x, or an x; else the nearest open door in the wall behind, no more than 40 off; else straight in from where it stands. null: that door is shut, or it can't get before it
   _vbDoor(at) {
     const y = this._y0 || 0, z = this.z, open = F => F.on && F.to > .5, mid = F => { const s = F.solid, P = F._p0; return E.shapeBox(s.shape, P[0], P[1], s.z, Object.assign({}, s.o, { facing: P[2] })); }; let x = this.x, d = 40 * Math.max(1, this.size); if (at && at.solid && at._p0) { if (!open(at)) return null; x = mid(at).x; } else if (at !== undefined && at !== null) x = +(typeof at === 'number' ? at : Array.isArray(at) ? at[0] : at.x);
@@ -13929,7 +13941,9 @@ Object.assign(Platformer.prototype, {
   _vbStance() { return this._knU > .52 ? null : ground(this, '_flLow'); },   // (past sitting up it is on its way to its feet)
   _vbFell(from, d, hard, o, low) { this._knUp = null; ground(this, '_flSet', deep(from), d > 0 ? PI : 0, hard, o, low); },
   _vbDown(dt, c) { if (this._knU > 0) return false; const jump = c.jumpPressed, took = ground(this, '_flStep', dt, this._m, jump); if (took && jump) c.consume('jump'); return took; },
-  _vbMet(dt, vx, g) { return ground(this, '_flMet', dt, this._m, [vx, 0, g]); },
+  _vbMet(dt, vx, g) {
+    const d = this.hitWall, met = ground(this, '_flMet', dt, this._m, [vx, 0, g]), x = this.x - d * (5 * (this._su || 1) - this.w / 2); if (this.splatted && (x - this.x) * d < 0 && !this._vbWall(x, this.z)) this.x = x; return met;   // (flat against a wall: the picture is for a back 5 off it, and this body is narrower than the ground's)
+  },
   // the rig's words of all this, under what the game says itself (rigState's)
   _vbRig(extra) {
     extra = Object.assign({ tipUp: true }, extra); const under = w => { if (w) extra = Object.assign({}, w, extra); }, g = (k, ...a) => under(ground(this, k, ...a)), z = this._su || 1, f = this._yaw === undefined ? this.facing > 0 ? 0 : PI : this._yaw, up = !(this.stun > 0) && !this.downed;
