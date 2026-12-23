@@ -39,16 +39,19 @@ The **core** files are:
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
 24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
+28a-arts.js         arts: skills that are found and never bought, the tomes that hold them, the shoulder charge (Hands: rooms and arts)
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
+48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
+59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
@@ -365,6 +368,37 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
+### Hands: rooms and arts
+
+What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can buy (`28a-arts.js`); their headers are the manuals.
+
+- **A room** is `def('rooms', id, { rows, put })`: rows of letters, the first the furthest in, the last the wall itself with its mouth (`M`); a letter of its own is a maker in `put`, given the spot, that answers with what it made.
+  A placer cuts it with `RMS_cut(L, id, { cx, cy, side: 'N' | 'W' })`, or asks `RMS_fits` first: rock under all of it, floor before its mouth. Of the planned depths all but the islands (3, 13) have dozens of places for one five cells wide.
+  It is rock until its wall falls, so no wall is cut away to look into it, and nothing in it is seen, struck or walked to; what stands in it is made with the level, so that every copy of a shared world numbers it alike. It is in `L.rooms.extra`.
+- **The cracked wall** says by its light alone that something is behind it. It falls to a keg, a blast, a body flung at it or a shoulder (a hit's tags `blast`, `body`, `charge`), or to `wallBlows` blows of any other kind, a stone more out with each: so nobody is left before one with nothing to open it.
+  BUS `broke` and `opened` tell of it (`what: 'wall'`). Nothing he needs lies behind one: every bot finishes every depth without.
+- **An art** is a skill with `art: { lies }`, a line that says where it is said to lie, and `noAuto`, `noRank`: no autopilot and no gear knows it, or every seeded hero (versus, 52in1, the clips) would be dealt another hand.
+  `ART_learn(h, id)` gives it: `h.arts`, saved, rank 1 for nothing, in his first empty slot from the third on. From then on points buy its ranks as any skill's, and a respec leaves him the first. The panel lists arts under a heading of their own from the start.
+- **A tome** (`ART_tome(L, x, y, id, facing)`) gives one with a tap, in .7 s, each hero for himself; `ART_lies` puts a chest there where everybody has it already.
+  Its sign flies into the slot, and the key bounces over it until he has used it once (`h.ART_new`); with six full slots (Codex, Dan) one notice says that it waits in the panel.
+- **The Shoulder Charge** (`charge`): down behind the shoulder, `chargeFar` units, on a press and never on a key kept down. The first he meets with a person's body, up to a knight's weight, goes along on his shoulder (the foe act `rammed`) and is crushed against what stops him, or flies off at the end;
+  the others are bowled over, each once, to their own side. A wall and whoever is heavier stop him with a jolt; a cracked wall does not; at a brink he stops, and what he carries does not. While he runs, a blow from ahead finds half of him, or the one he carries.
+- **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
+- **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
+
+### Hands: the opening
+
+A play on 52in1 lasts four minutes and forty-eight seconds, so the first two depths are the only ones most people see. `59-opening.js` chooses them and lays them out; its header says beat by beat what stands where and why.
+
+- **Which:** a first visit of depth 1 is visit 89 of it, one of depth 2 visit 470 (`OPN.visits`), begun from the title. `recipe()` knows nothing of it. `L.rec.stage` says that a level is one of the two.
+  A newcomer who falls there or closes the page has not had his first visit: he gets the same again until he leaves the depth by its stone. A second visit is as ever.
+- **Who does not get them:** rounds, races, clips, moments, versus, and a shared world (its depths come of the round's seed: four who meet there have not come to begin); `?moves=off`, `?place=off`; an address (`#depth-1`), which is a tool's and shows a depth as anybody finds it. `?opening=on` or `off` says so whatever the address.
+- **What is laid out:** the first foes a blow would slay kneel instead, until he has finished one and thrown one; kegs lead from the second pack to a cracked wall, the first vault and the first art behind it; two more stand by the ring about the waystone.
+  In depth 2 eight skeletons kneel in the first rune circle, and a giant stands among his court by the waystone: he roars, throws one of them, charges.
+- **No words:** the card has the name alone, no tip is said. His keys come as caps where he looks (`OPN_wants`, `OPN_cap`; on a phone the button glows): over a foe that kneels, a tome, a keg, over his own head his dodge as a foe winds up at him and his flask once he is low, each until he has done it once.
+  What he has not found out by depth 3 is said there.
+- **To change a beat:** `rec.without` names the placers these two do without. `node tools/ed-hands-test.mjs opening` holds the seeds and that each beat has its place, and names the one that is gone.
+
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
 blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`, `span` (a bridge whose planks are a thing's: walked as floor, painted as the void).
@@ -413,7 +447,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
 - **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.
 - **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
   `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
-- **A new game** falls straight into depth 1 (`startGame`); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
+- **A new game** falls straight into depth 1 (`startGame`; the level is chosen for him: Hands: the opening); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
 - With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
 - **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
 
@@ -540,7 +574,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - The bot reads `S.kind`, `S.tags` ('aoe') and `S.range` to decide when to use a skill.
   - It spends passive points through `autoAllocatePassives(h)` when that function exists.
 - `91-attract.js`, `91-reel.js`: scenes and the attract mode (the section below), and the moments built on them (Sessions (52in1)).
-- `94-tips.js`: `tip(id, text, color)` shows a one-time hint per save. Tips wait for the level card to fade.
+- `94-tips.js`: `tip(id, text, color)` shows a one-time hint per save. Tips wait for the level card to fade. None is said, and none spent, in the two depths that open the game (`tipHush()`; Hands: the opening).
 - Composed depths (after 15) each introduce a NEW combination (`comboAt(depth)`, pace above). The level card says "NEW COMBINATION".
 - **The level card** comes from `levelCardInfo(L)` (50-levels-core.js): `{ title, sub: 'DEPTH n', mech }`.
   On a planned depth `mech` is the mechanic (its `tip` is the card's text).

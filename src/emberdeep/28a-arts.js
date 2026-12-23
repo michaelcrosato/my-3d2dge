@@ -55,7 +55,7 @@ E.addAssets({ set: 'art', format: 1, shapes: { stand: { params: { lit: 1 }, mats
 const ART_READ = { near: 12, lay: .16, take: .72, all: .96 };
 function ART_tome(L0, x, y, id, facing = Math.PI / 2) {
   const t = addThing(L0, { kind: 'ART_tome' /* not words */, x, y, r: 6.5, top: 15, solid: true, hittable: false, keep: true, opens: 'art' /* not words */, art: id, facing, read: [], glow: 1, sign: 1, whirl: 0, t: 0, ph: (x * .3 + y * .7) % TAU, mapColor: ART_LIGHT, update(dt) { ART_tomeStep(this, dt); }, draw(r) { ART_drawTome(this, r); } });
-  addUse(L0, { thing: t, r: 12, many: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;
+  addUse(L0, { thing: t, r: 12, many: true, fight: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
 }
 function ART_lies(L0, x, y, id, facing = Math.PI / 2) {
   if (!ED.heroes.length || !ED.heroes.every(h => ART_knows(h, id))) return [ART_tome(L0, x, y, id, facing)];

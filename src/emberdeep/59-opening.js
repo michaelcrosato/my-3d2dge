@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE OPENING: the first two depths, chosen and staged (docs/HANDOFF-HANDS.md, B3a; DESIGN.md, The opening)
+ * THE OPENING: the first two depths, chosen and staged (docs/HANDOFF-HANDS.md, B3a; DESIGN.md, Hands: the opening)
  * A visit to 52in1 lasts four minutes and forty-eight seconds, so the first two depths are the only ones most people ever see. A level is its depth and its visit, so every newcomer gets the same two; here those two are
  * picked, and what is met in them is laid out, beat by beat. Nothing is said in words: the depth's card has its name alone, and what is new shows how it is used.
  *
@@ -14,7 +14,7 @@
  *      - a chest stands ajar and lit three cells from where he lands (54-treasure.js)
  *      - the first three husks a blow of his would slay go to their knees instead, and stay there for OPN.kneel seconds with the key over them, whatever he goes on doing (his blows pass over them to the others): so he
  *        meets the finisher in his first fight, though he never lets go of the attack. Once he has finished one, three more, till he has thrown one too (the bar under the key says: held)
- *      - the kegs of the next room lean on a cracked wall with light behind it, and a trail of them leads there from the middle of its pack: whichever of them goes off first in that fight, the wall is down
+ *      - the kegs of the next room lean on a cracked wall with light behind it, and a trail of them leads there from either side of the way in, where its pack meets him: whichever goes off first in that fight, the wall is down
  *        (48-rooms.js: the first vault). In it, the first art (28a-arts.js), or a chest for him who has it
  *      - two kegs stand by the way into the last room, before the ring: to be picked up and thrown in
  *    DEPTH 2 (visit 470: 43 cells; the first rune circle lies across the way, four pillars stand round the waystone)
@@ -26,7 +26,8 @@
  *    and the skill bar have: over his own head his dodge, with a curled arrow, as a foe winds up at him, and over a low wall he runs at, until he has rolled; his flask's, with a flask, once he is low, until he has drunk;
  *    over a keg the use key, and over the ring where it would land, until he has thrown one. On a phone the button itself glows (OPN_wants; 61-controls.js touchLook).
  * 4. TO CHANGE IT. The levels are only what they are for as long as the layout 'halls' and the packs are: tools/hands/opening.mjs holds the seeds and that each beat has its place, and says which one is gone.
- *    m2-style search for another visit: every beat's needs are written there too.
+ *    They were found by building 660 visits of each depth and counting: cells from the landing to the stone (as few as there are), foes with a person's body (as many), nobody in sight of the landing, a low wall by the first
+ *    pack, rock behind the second room; for depth 2 a rune circle by the way, pillars about the stone, bodies a giant can throw. Depth 2's first choice, visit 147, was half as long again, with ten packs on the way.
  * Private names start with OPN_. No words.
  * ============================================================================= */
 const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, card: 2.6, sign: 1.3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
