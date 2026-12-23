@@ -284,10 +284,10 @@ Halls are the first two depths' (and one draw in nine of the rest). What a shape
 | layout | what it is | the way through |
 |---|---|---|
 | `galleries` | four long halls that pass a round well, each on its own side, a chamber between each two | the first wind carries him from the landing to the well, the next, rising as that one sets him down, on to the waystone; aisles and niches lie out of it |
-| `line` | one ring of rails through every room, a second track across it through a cavern, two spurs to vaults | a cart stands at the station by the landing: round in some twelve seconds, past the waystone at half way |
-| `works` | three great gears tooth in tooth, a ring of still floor round each, dials off them | they carry whoever stands on them: round an axle one side flings him on, the other holds him back |
-| `nave` | bays between pillars, a crossing with two arms, choir and apse; aisles and chapels beside | a straight run for a streak, thicker with foes toward the altar; the organ at its end lights a pipe a kill |
-| `locks` | four chambers in a line, a canal with a mill wheel between each two, a dry passage round the first two | from side to side over the bridges, or straight on: swimming, or once the water is out |
+| `line` | one ring of rails through every room, a second track across it through a cavern, two spurs to vaults | a cart stands at the station by the landing: once round in some twelve seconds, past the waystone at half way, and there it stands again |
+| `works` | three great gears tooth in tooth, a ring of still floor round each, dials off them | they carry whoever stands on them: round an axle one side flings him on, the other holds him back. The first has no foes on it: there he learns it |
+| `nave` | three or four bays between pillars, a crossing with two arms, choir and apse; aisles and chapels beside | a straight run for a streak, thicker with foes toward the altar; with each kill two more lamps of the hall flare up before him, and a pipe of the organ at its end |
+| `locks` | four chambers in a line, a canal with a mill wheel between each two; one of the first two has no bridge, and a walk with rooms of its own goes round it | dry-shod by the walk, past somebody and what somebody hid; or straight on, some thirty steps shorter: swimming, or once the water is out |
 | `islands` | as they were, and one long bridge over a gulf | it goes down behind whoever has run over it, with whoever is after him; the rest of the level holds together without it |
 | `caves` | as they were, one great cavern in the middle, and pockets with a camp, a hoard or somebody in each | through the heart: a frozen lake, the brood's nests, a ring of lamps that light one another |
 
@@ -295,7 +295,10 @@ Halls are the first two depths' (and one draw in nine of the rest). What a shape
   the words are in the head of 52-layouts.js. A room may say `thick` (how thick its packs lie), `lit` (where its lights stand) and `whole` (no hole is broken into it).
 - **A shape of your own:** draw it one way up on a sheet (`WLD_sheet`: `box`, `round`, `way`, `room`, `fits`) and hand it over turned (`WLD_turned(S, R.int(0, 7))`). The way on foot from the landing to the waystone is always open, no room is cut off,
   and every theme and every element must still find room: `rooms[0]` the landing, chambers of eight cells and more, `rooms.extra` for what is no room.
-- **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it.
+- **The landing is quiet** in the five (`plan.calm`, a dozen cells; `WLD_calm`): whoever would see him as he lands is set down elsewhere in his room. He has the depth's title over his picture for six seconds.
+- **A pocket** (`rooms.extra`, kind `pocket`, with `ix iy ir mouth holds`) always holds something: a pack (`den`), or what `SCN_pocket` (53-scenes.js) lays across from its mouth, a camp or a hoard, and the depth's chests go to a hoard first after the one that
+  must be seen from the way (54-treasure.js). It has a light of its own. A dead end is worth a look, in every shape that has one.
+- **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it. What still stands so near the rails that a cart is stopped is moved aside as the level is built (`WLD_clears`).
 - **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
 - `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
 
@@ -386,6 +389,7 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
   It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
   For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
 - **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
+  Nothing touches him on it, so one ride is one round: at the station of a ring it brakes and he steps down (`HNB_arrives`), and its brakes cool for three seconds; a push is good for once round, wherever he steers it.
   In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).

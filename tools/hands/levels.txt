@@ -38,8 +38,8 @@
 3 + breaks: TRS_break 7, 0 uses  40aa3c9b
 3 + fires: TRS_fire 1, 1 uses, 1 props hidden  d802857b
 3 + altars: TRS_altar 1, 1 uses  7dd0c705
-4 ruins galleries gale - seed 1375102828 print 7f3568c8
-4 foes 103 26451cf0: bat 18, bonethrower 4, bulwark 6, crawler 17, husk 22, knight 8, monk 2, skeleton 19, warden 1, wisp 6
+4 ruins galleries gale - seed 1375102828 print 8f7883d0
+4 foes 103 d747e421: bat 18, bonethrower 4, bulwark 6, crawler 17, husk 22, knight 8, monk 2, skeleton 19, warden 1, wisp 6
 4 deco 19 af211663
 4 galevent 7 523b49dd
 4 windmark 58 36333885
@@ -70,30 +70,30 @@
 6 foes 84 52d5f7f6: bat 9, burrower 6, husk 15, knight 7, skeleton 35, slime 11, warden 1
 6 deco 43 6c740374
 6 rime 6 588d6bd4
-6 props 67 8d023ee3
+6 props 77 987a9a9e
 6 + bridges: no thing, 0 uses  5a3bfc85
 6 + fingers: no thing, 0 uses  5a3bfc85
 6 + carts: no thing, 0 uses  5a3bfc85
 6 + chains: no thing, 0 uses  5a3bfc85
-6 + chests: TRS_chest 2, 2 uses, 1 props hidden  56eb4859
-6 + breaks: TRS_break 9, 0 uses  258f79be
-6 + fires: TRS_fire 1, 1 uses, 1 props hidden  791261cc
+6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
+6 + breaks: TRS_break 17, 0 uses  07bb542a
+6 + fires: TRS_fire 1, 1 uses, 1 props hidden  19506dba
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 7 fungal caves brood - seed 605370412 print 2cd5c0a
 7 foes 88 73e5fd5b: bat 17, bloater 7, burrower 1, crawler 9, eye 6, husk 21, mireslime 6, slime 9, warden 1, wisp 11
 7 deco 30 63605509
 7 nest 8 6c9e03d7
-7 props 75 4a8672b2
+7 props 85 5c9cf03c
 7 + bridges: no thing, 0 uses  5a3bfc85
 7 + fingers: no thing, 0 uses  5a3bfc85
 7 + carts: no thing, 0 uses  5a3bfc85
 7 + chains: no thing, 0 uses  5a3bfc85
-7 + chests: TRS_chest 3, 3 uses  7727d8b5
-7 + breaks: TRS_break 11, 0 uses  f9113d79
-7 + fires: TRS_fire 2, 2 uses, 2 props hidden  b1b826c6
+7 + chests: TRS_chest 3, 3 uses, 2 props hidden  be8b3edc
+7 + breaks: TRS_break 16, 0 uses  47328b41
+7 + fires: TRS_fire 3, 3 uses, 3 props hidden  880411e5
 7 + altars: TRS_altar 1, 1 uses  72134e1d
-8 mine line pylons - seed 1998395823 print 7034f368
-8 foes 96 984732f5: bat 22, burrower 4, crawler 10, husk 22, imp 4, slime 12, warden 2, webspinner 8, wisp 12
+8 mine line pylons - seed 1998395823 print 869cb990
+8 foes 96 f8503c0b: bat 22, burrower 4, crawler 10, husk 22, imp 4, slime 12, warden 2, webspinner 8, wisp 12
 8 deco 18 2684fc0a
 8 pylon 14 7dd0c3e4
 8 props 81 59526b50
@@ -105,8 +105,8 @@
 8 + breaks: TRS_break 48, 0 uses  261770f3
 8 + fires: TRS_fire 2, 2 uses, 2 props hidden  65a0b985
 8 + altars: TRS_altar 1, 1 uses  08d88491
-9 clockwork works timewell - seed 45932529 print 93601c97
-9 foes 96 8a716e10: bat 7, duelist 8, husk 8, knight 14, monk 2, skeleton 15, slime 22, warden 2, wisp 18
+9 clockwork works timewell - seed 45932529 print 18fbfdb7
+9 foes 96 589ea9f5: bat 7, duelist 8, husk 8, knight 14, monk 2, skeleton 15, slime 22, warden 2, wisp 18
 9 MKB_well 6 0f754798
 9 WLD_axle 2 9d7dd5ec
 9 WLD_wheel 3 6f9d93b1
@@ -136,33 +136,32 @@
 10 + altars: no thing, 0 uses  5a3bfc85
 11 abyss caves dark - seed 1181903775 print 4c92b421
 11 foes 79 625c7162: bat 10, bloater 1, burrower 4, crawler 5, cultist 3, eye 5, husk 6, imp 4, knight 4, skeleton 10, slime 17, warden 2, webspinner 6, wisp 2
-11 MKB_lantern 30 b9df6ed5
+11 MKB_lantern 30 24aa6833
 11 deco 25 df4a4f4a
-11 props 84 41caafd3
+11 props 91 33859d60
 11 + bridges: no thing, 0 uses  5a3bfc85
 11 + fingers: no thing, 0 uses  5a3bfc85
 11 + carts: no thing, 0 uses  5a3bfc85
 11 + chains: no thing, 0 uses  5a3bfc85
 11 + chests: TRS_chest 1, 1 uses  e9eeeab1
-11 + breaks: TRS_break 12, 0 uses  0e2ddf35
-11 + fires: TRS_fire 5, 5 uses, 5 props hidden  d5a52ac0
+11 + breaks: TRS_break 18, 0 uses  5ddf26be
+11 + fires: TRS_fire 5, 5 uses, 5 props hidden  82301071
 11 + altars: no thing, 0 uses, 8 props hidden  e8e93248
-12 ossuary nave bloodrush - seed 1397332079 print 7ec5fd7f
-12 foes 149 176f511e: bat 9, bloater 8, bonethrower 16, brute 7, cultist 5, duelist 4, eye 25, husk 11, imp 9, knight 6, skeleton 29, slime 11, warden 2, wisp 7
-12 MKB_altar 4 1ef7a70b
-12 WLD_organ 1 031a76de
-12 WLD_rose 1 9cf62203
-12 deco 21 0d89bb98
-12 props 108 ea274e49
+12 ossuary nave bloodrush - seed 1397332079 print d0e5f2ac
+12 foes 141 636086dc: bat 9, bloater 8, bonethrower 16, brute 7, duelist 5, eye 25, husk 11, imp 9, knight 7, skeleton 24, slime 11, warden 2, wisp 7
+12 MKB_altar 4 61db2b50
+12 WLD_organ 1 2a6b2774
+12 WLD_rose 1 be310fa4
+12 deco 21 e0309895
+12 props 108 5cdfe9cf
 12 + bridges: no thing, 0 uses  5a3bfc85
 12 + fingers: no thing, 0 uses  5a3bfc85
 12 + carts: no thing, 0 uses  5a3bfc85
-12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  c8109a63
-12 + chests: TRS_chest 1, 1 uses  0b96e205
-12 + breaks: TRS_break 20, 0 uses  a452ead0
+12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  8b0161d9
+12 + chests: TRS_chest 1, 1 uses  43e0609d
+12 + breaks: TRS_break 19, 0 uses  3894abc5
 12 + fires: no thing, 0 uses  5a3bfc85
 12 + altars: no thing, 0 uses  5a3bfc85
-12 props as played 117 d16c80a9
 13 sky islands launch - seed 419670526 print 1d0eccfc
 13 foes 43 3a2cb70c: bat 8, duelist 13, knight 6, skeleton 6, slime 8, warden 2
 13 MKB_pad 4 6362c1b6
@@ -176,19 +175,19 @@
 13 + breaks: TRS_break 3, 0 uses  83f168e1
 13 + fires: no thing, 0 uses  5a3bfc85
 13 + altars: TRS_altar 1, 1 uses  30e16c85
-14 aqueduct locks flood - seed 649626174 print 11de6bc5
-14 foes 89 d634497a: bat 14, bloater 7, bulwark 18, duelist 11, husk 8, knight 6, mireslime 11, skeleton 6, slime 2, warden 2, wisp 4
+14 aqueduct locks flood - seed 649626174 print eba80a2b
+14 foes 94 1c4abe64: bat 19, bulwark 8, duelist 5, husk 9, knight 18, skeleton 10, slime 13, warden 2, wisp 10
 14 WLD_mill 3 642fbbcd
-14 deco 6 11c94ecd
-14 props 84 5b1ade53
+14 deco 11 e181fedb
+14 props 102 2dd7e8c4
 14 + bridges: no thing, 0 uses  5a3bfc85
 14 + fingers: no thing, 0 uses  5a3bfc85
 14 + carts: no thing, 0 uses  5a3bfc85
 14 + chains: no thing, 0 uses  5a3bfc85
-14 + chests: TRS_chest 1, 1 uses  5d9af937
-14 + breaks: TRS_break 55, 0 uses  fb324e17
+14 + chests: TRS_chest 1, 1 uses, 1 props hidden  6db6c779
+14 + breaks: TRS_break 67, 0 uses  9de42f99
 14 + fires: no thing, 0 uses  5a3bfc85
-14 + altars: TRS_altar 1, 1 uses  82a01669
+14 + altars: TRS_altar 1, 1 uses  1e334fbf
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475
@@ -202,47 +201,47 @@
 15 + fires: TRS_fire 2, 2 uses, 2 props hidden  e281fde2
 15 + altars: TRS_altar 1, 1 uses  30fab929
 16 cavern ring quake+webs - seed 268029550 print e1c014db
-17 ruins locks flood+gale - seed 1862270431 print eacfa988
-18 abyss nave brood+powder - seed 594932313 print bea14cb5
-19 aqueduct nave dark+timewell - seed 954292210 print e0811a07
+17 ruins locks flood+gale - seed 1862270431 print 93957132
+18 abyss nave brood+powder - seed 594932313 print e69fca42
+19 aqueduct nave dark+timewell - seed 954292210 print da69cd21
 20 sky arena bloodrush+ice composed20 seed 1976975477 print a67c3d05
 21 cavern caves pylons+chasm - seed 26324886 print 46d1f0b
-22 frost nave magma+wards - seed 1527770230 print 6ff77820
-23 fungal galleries quake+launch - seed 297728187 print 2111d26d
+22 frost nave magma+wards - seed 1527770230 print a2878e85
+23 fungal galleries quake+launch - seed 297728187 print c0906b7c
 24 ruins halls webs+gale - seed 1772329752 print c60230e3
 25 abyss arena flood+brood composed25 seed 1158442732 print 8c248d70
-26 clockwork locks dark+powder - seed 1550210713 print a697e1b5
-27 abyss galleries bloodrush+timewell - seed 1274030173 print 17325dd0
-28 aqueduct nave pylons+ice - seed 1606722618 print ed241fc7
+26 clockwork locks dark+powder - seed 1550210713 print 8edc81c3
+27 abyss galleries bloodrush+timewell - seed 1274030173 print d2674316
+28 aqueduct nave pylons+ice - seed 1606722618 print c9578927
 29 ruins line chasm+wards - seed 270262860 print 5e67208d
 30 ruins arena quake+magma composed30 seed 1296672144 print 7a4bcf59
-31 mine galleries launch+gale - seed 1253576651 print 4f2c8915
-32 ossuary galleries webs+brood - seed 1026376394 print 957b27f4
+31 mine galleries launch+gale - seed 1253576651 print 557bd8c9
+32 ossuary galleries webs+brood - seed 1026376394 print dd0a1ff9
 33 crypt halls flood+dark+powder - seed 1008773070 print 27e2a15c
-34 ossuary galleries timewell+ice - seed 1247870361 print 41f0a3c6
+34 ossuary galleries timewell+ice - seed 1247870361 print 73a85715
 35 ossuary arena bloodrush+pylons composed35 seed 1262250966 print 94208fda
 36 frost ring magma+chasm+wards - seed 1091297813 print 8766db1b
-37 forge works quake+gale - seed 1513770605 print 6ff25820
-38 frost locks launch+brood - seed 607272202 print f794b888
-39 forge line flood+webs+powder - seed 1388749000 print ec50ab27
+37 forge works quake+gale - seed 1513770605 print 20098941
+38 frost locks launch+brood - seed 607272202 print 6873d0f6
+39 forge line flood+webs+powder - seed 1388749000 print 964f700c
 40 mine arena dark+ice composed40 seed 1974866622 print ea0475e5
 41 sky islands timewell+pylons - seed 1423198296 print d1060aaf
-42 abyss line bloodrush+magma+wards - seed 430325756 print 743c0344
-43 sky galleries quake+chasm - seed 744283042 print be8629fa
-44 crypt line brood+gale - seed 1649946144 print 761779b
+42 abyss line bloodrush+magma+wards - seed 430325756 print 3d184fb5
+43 sky galleries quake+chasm - seed 744283042 print 889856a0
+44 crypt line brood+gale - seed 1649946144 print 325c9607
 45 ossuary arena flood+launch composed45 seed 1968780770 print 919fc691
-46 sky galleries webs+powder - seed 1078198250 print b110ba30
+46 sky galleries webs+powder - seed 1078198250 print ce2c8681
 47 crypt halls dark+pylons - seed 293818778 print 74d88165
-48 forge works timewell+ice+magma - seed 71639020 print e2f00d47
-49 fungal galleries bloodrush+wards - seed 1674283844 print 85c0b4c0
+48 forge works timewell+ice+magma - seed 71639020 print c8e1d29a
+49 fungal galleries bloodrush+wards - seed 1674283844 print 375d4749
 50 ossuary arena quake+brood composed50 seed 1080662244 print 267f9ec0
-51 cavern locks flood+gale+chasm - seed 1784209289 print 617ca5d3
-52 mine locks launch+webs - seed 1915421339 print 2b2edc93
+51 cavern locks flood+gale+chasm - seed 1784209289 print b6d6286a
+52 mine locks launch+webs - seed 1915421339 print 6f3b1e0c
 53 mine halls pylons+powder - seed 808400054 print 9ee3cd7a
 54 frost caves dark+timewell+magma - seed 1837844977 print 71e042e1
 55 sky arena ice+wards composed55 seed 1614153185 print ca1b6229
-56 fungal line quake+bloodrush - seed 497425204 print 61aac85d
-57 ossuary locks flood+brood+gale - seed 1868751868 print d35bd422
+56 fungal line quake+bloodrush - seed 497425204 print 78d0526f
+57 ossuary locks flood+brood+gale - seed 1868751868 print 741f934e
 58 fungal halls webs+chasm - seed 1111390132 print a0aa2b45
 59 ruins ring launch+powder - seed 1374614378 print 2b455558
 60 forge arena pylons+magma composed60 seed 1338065054 print 347b8285

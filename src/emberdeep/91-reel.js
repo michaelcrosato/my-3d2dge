@@ -564,13 +564,13 @@ function REEL_longSwim(L0) {
   }
   return best && Object.assign(best, { n: Math.round(best.l / T16) + 1 });
 }
-/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer, in, the canal's length
+/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer on foot, in, the canal's length
  *  across to the other bank, and out; then the autopilot fights on. No blow is struck on the way (a foe in it is walked
  *  round: the cheats keep him whole), and a swim that has not ended by the 20th second is let go */
 function REEL_clipSwim(c, h, I) {
   const L0 = ED.L, go = (x, y) => { const d = Math.hypot(x - h.x, y - h.y); for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false; return d; };
   if (c.swum || c.t < 11 || MOV.off) return;
-  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const far = Math.hypot(s.b[0] - h.x, s.b[1] - h.y) < Math.hypot(s.a[0] - h.x, s.a[1] - h.y); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
+  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const steps = q => { const F = new E.FlowField(L0.map); F.update(q[0], q[1]); return F.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)]; }, far = steps(s.b) < steps(s.a); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
   const S = c.sw, [x, y] = S.way[S.k], d = go(x, y); c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
   if (c.t > 20 || (S.k === 3 && d < 5 && !MOV_deep(L0, h.x, h.y))) { c.swum = true; return; }
   if (d < 5 && S.k < 3) { S.k++; return REEL_clipSwim(c, h, I); }

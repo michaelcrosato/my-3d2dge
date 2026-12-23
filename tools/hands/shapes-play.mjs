@@ -1,18 +1,30 @@
-// What each shape does (src/emberdeep/52-layouts.js, 52a-shapes.js), played: the cart at the station goes round the whole mine; a great gear carries whoever stands on it, its neighbour the other way, and with
-// its turn he is quicker than against it; the long bridge goes down behind him and takes who is after him, not him, and the level still holds together; the first wind rises as he gets to it, the next as that one
-// sets him down, and round the well he is borne along, not in; a lamp struck in the ring of them lights the rest; the organ lights with every kill of a run; a mill stands still when its canal is let out; and the
-// autopilot, thrown into a canal between rock and rock, finds its way out.
+// What each shape does (src/emberdeep/52-layouts.js, 52a-shapes.js), played: he can read the depth's title before anybody knows of him; the cart at the station goes once round the whole mine and no further, whatever he
+// holds, and he steps down from it on his feet; a great gear carries whoever stands on it, its neighbour the other way, and with its turn he is quicker than against it; the long bridge goes down behind him and takes who is
+// after him, not him, and the level still holds together; the first wind rises as he gets to it, the next as that one sets him down, and round the well he is borne along, not in; there is something in every pocket of a cave,
+// and a chest at the last bend of the locks' walk; a lamp struck in the ring of them lights the rest; the organ lights with every kill of a run, and the lamps of its hall before him; a mill stands still when its canal is let
+// out; and the autopilot, thrown into a canal between rock and rock, finds its way out.
 import { game, check, note, done, tap } from './lib.mjs';
 
 const T = 16, G = await game({ depth: 8, keep: true, draw: 0 }), { X, ED, E } = G, D = G.page.window.__edEdge; let got = null; X.BUS.on('levelStart', ({ L }) => { got = L; }, 'global');
 const visit = async (d, v = 1, foes = false) => { ED.hero.visits = { [d]: v - 1 }; got = null; X.game.go('level', { depth: d }, { fade: 0 }); await G.until(() => got, 60); await G.until(() => !ED.hero.act, 600); if (!foes) ED.foes.length = 0; G.hand(G.h); G.h.inv = 0; X.DEV.god = false; return ED.L; }, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+{ // ---------- the landing ----------
+  const off = []; for (const d of [4, 8, 9, 12, 14]) { await visit(d, 1, true); const h = G.h; let at = null; h.hp = h.maxHp; await G.step(120 * 6, i => { if (ED.foes.some(m => m.alive && m.ai && m.ai.aware) || h.hp < h.maxHp) { at = +(i / 120).toFixed(1); return false; } }); if (at !== null) off.push([d, at]); }
+  check(!off.length, 'on the first visit of each of the five he stands where he landed for the six seconds the title takes, with all its foes there, and nobody knows of him', off);
+}
+
 { // ---------- the line ----------
-  const L = await visit(8), h = G.h, S = L.plan.station, C = D.carts().find(c => Math.hypot(c.x / T - S[0], c.y / T - S[1]) < 1.2); check(!!C && far(C, L.start) < 9 * T, 'a cart stands at the station, a few steps from the landing', C && far(C, L.start) / T);
-  for (const k of [1, -1]) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][C.d0]; if (X.botWalkable(L, C.x - b * 15 * k, C.y + a * 15 * k)) { G.put(h, C.x - b * 15 * k, C.y + a * 15 * k); break; } }
-  await G.step(3); const i0 = C.i; await tap(G, h); await G.until(() => h.act && h.act.name === 'HNB_ride', 200); let gone = 0, near = 1e9, x = C.x, y = C.y, n = 0; const rooms = new Set();
-  await G.until(() => { n++; gone += Math.hypot(C.x - x, C.y - y); x = C.x; y = C.y; near = Math.min(near, far(h, L.exit)); for (const [i, r] of L.rooms.entries()) if (h.x > r.x * T && h.x < (r.x + r.w) * T && h.y > r.y * T && h.y < (r.y + r.h) * T) rooms.add(i); return (gone > 300 && C.i === i0) || !h.act; }, 120 * 20);
+  const cart = L => { const S = L.plan.station; return D.carts().find(c => Math.hypot(c.x / T - S[0], c.y / T - S[1]) < 1.2); }, beside = (L, h, C) => { for (const k of [1, -1]) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][C.d0]; if (X.botWalkable(L, C.x - b * 15 * k, C.y + a * 15 * k)) { G.put(h, C.x - b * 15 * k, C.y + a * 15 * k); return; } } }, rides = h => !!h.act && h.act.name === 'HNB_ride';
+  let L = await visit(8), h = G.h, C = cart(L); check(!!C && far(C, L.start) < 9 * T, 'a cart stands at the station, a few steps from the landing', C && far(C, L.start) / T);
+  beside(L, h, C); await G.step(3); const i0 = C.i; await tap(G, h); await G.until(() => rides(h), 200); let gone = 0, near = 1e9, x = C.x, y = C.y, n = 0; const rooms = new Set();
+  await G.until(() => { n++; gone += Math.hypot(C.x - x, C.y - y); x = C.x; y = C.y; near = Math.min(near, far(h, L.exit)); for (const [i, r] of L.rooms.entries()) if (h.x > r.x * T && h.x < (r.x + r.w) * T && h.y > r.y * T && h.y < (r.y + r.h) * T) rooms.add(i); return !rides(h); }, 120 * 30);
   check(C.i === i0 && gone > 110 * T && n < 120 * 15, 'nothing pushed, it takes him round the whole ring and back', [gone / T, n / 120]); check(near < 8 * T && rooms.size >= 4, 'past the waystone, and through four rooms and more', [near / T, rooms.size]); note(`${(gone / T).toFixed(0)} cells in ${(n / 120).toFixed(1)} s, ${near / T | 0} cells from the waystone`);
+  // (one ride is one round: nothing can touch him on it, so it may not go on for ever)
+  const how = h.act && h.act.name; let bent = false; await G.step(60, () => { if (h.act && h.act.name !== 'HNB_steps') bent = true; }); check(how === 'HNB_steps' && !bent && !h.act && !h.z && G.floor(h.x, h.y) === 'boards' && C.v === 0, 'there it brakes, and he steps down onto the platform on his feet', [how, bent, G.floor(h.x, h.y), C.v]);
+  beside(L, h, C); await G.step(2); await tap(G, h); await G.step(30); const soon = rides(h); await G.step(120 * 3); beside(L, h, C); await G.step(2); await tap(G, h); await G.until(() => rides(h), 60); check(!soon && rides(h), 'its brakes hot it takes nobody, three seconds later it does', [soon, rides(h)]);
+  const long = []; for (const [what, v, foes, hold] of [['the attack held', 2, true, 's0'], ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['the stick held ' + k * 45, 1 + (k & 1), false, k])]) {
+    L = await visit(8, v, foes); h = G.h; C = cart(L); h.hp = h.maxHp = 1e6; beside(L, h, C); await G.step(3); await tap(G, h); await G.until(() => rides(h), 60); if (typeof hold === 'number') G.push(h, Math.cos(hold * Math.PI / 4), Math.sin(hold * Math.PI / 4)); let k = 0; const t = await G.until(() => { if (hold === 's0' && ++k % 15 === 0) G.hold(h, 's0'); return !rides(h); }, 120 * 60); G.push(h, 0, 0); await G.step(150); if (t < 0 || t > 120 * 21 || !X.botWalkable(L, h.x, h.y) || rides(h)) long.push([what, t / 120]); }
+  check(!long.length, 'the attack held with its foes about, or the stick any of eight ways, he is out of it inside of twenty-one seconds, and on open floor', long);
 }
 
 { // ---------- the gears ----------
@@ -45,13 +57,20 @@ const visit = async (d, v = 1, foes = false) => { ED.hero.visits = { [d]: v - 1 
   check(went > 10 && deep > r - 8, 'by the well he is borne along round it, not into it', [went, deep, r]);
 }
 
+{ // ---------- what the pockets hold ----------
+  const bare = [], dark = [], n = {}; for (const [d, vs] of [[6, 10], [7, 10], [11, 10], [14, 8]]) for (let v = 1; v <= vs; v++) { ED.hero.visits = { [d]: v - 1 }; got = null; X.game.go('level', { depth: d }, { fade: 0 }); await G.until(() => got, 60); await G.step(2); const L = ED.L, at = (r, o, more = 1) => Math.hypot(o.x / T - r.ix, o.y / T - r.iy) < r.ir + more; for (const r of L.rooms.extra || []) { if (r.kind !== 'pocket') continue; const has = { scene: (L.scenery || []).some(q => q.pocket === r && at(r, q)), chest: L.things.some(t => t.kind === 'TRS_chest' && at(r, t)), pack: L.packs.some(p => p.few && at(r, p)) }; for (const k in has) if (has[k]) n[k] = (n[k] || 0) + 1; if (!has.scene && !has.chest && !has.pack) bare.push([d, v, r.holds]); if (d === 14 && !has.chest) bare.push([d, v, 'no chest']); if (!L.torches.concat(L.things.filter(t => t.kind === 'MKB_lantern')).some(q => at(r, q))) dark.push([d, v, r.holds]); } }
+  check(!bare.length, 'every pocket of thirty caves holds something, a camp, a hoard or a pack, and the last bend of the locks\' walk a chest', bare); check(!dark.length, 'and has a light in it', dark); note('pockets with ' + Object.entries(n).map(q => q.reverse().join(' ')).join(', '));
+}
+
 { // ---------- the ring of lamps ----------
   const L = await visit(11), ring = L.things.filter(t => t.kind === 'MKB_lantern' && t.ring); for (const t of ring) t.fuel = 0; await G.step(2); ring[0].onHit({ ang: 0, src: G.h }); await G.step(20); const soon = ring.filter(t => t.fuel > 0).length; await G.step(240); check(ring.length >= 4 && soon < ring.length && ring.every(t => t.fuel > .5), 'a blow at one lamp of the ring, and the others catch after it, one by one', [ring.length, soon, ring.map(t => t.fuel)]);
 }
 
-{ // ---------- the organ ----------
-  const L = await visit(12), O = L.things.find(t => t.kind === 'WLD_organ'), h = G.h, lit = () => O.lit.filter(v => v > .3).length, slay = n => { for (let k = 0; k < n; k++) { const m = G.foe('husk', h.x + 14 + k, h.y, { hp: 1 }); X.dealDamage(m, { src: h, amount: 99, el: 'phys', kb: 0 }); } };
-  await G.step(2); const none = lit(); for (let k = 0; k < 5; k++) { slay(1); await G.step(12); } await G.step(30); const five = lit(); await G.step(120 * 5); check(none === 0 && five === 5 && lit() === 0, 'five kills in a run light five pipes, and with the run they go out', [none, five, lit()]);
+{ // ---------- the organ, and the lamps before it ----------
+  const L = await visit(12), O = L.things.find(t => t.kind === 'WLD_organ'), h = G.h, lit = () => O.lit.filter(v => v > .3).length, up = () => (O.lamps || []).map(q => (q.k > .5 ? 1 : 0)).join(''), slay = n => { for (let k = 0; k < n; k++) { const m = G.foe('husk', h.x + 14 + k, h.y, { hp: 1 }); X.dealDamage(m, { src: h, amount: 99, el: 'phys', kb: 0 }); } };
+  await G.step(2); const N = O.lamps.length, q = O.lamps[1]; G.put(h, q.x, q.y); const none = lit(), i0 = O.lamps[1].b[0].i || 1.25; for (let k = 0; k < 3; k++) { slay(1); await G.step(24); } const three = up(), bright = O.lamps[1].b[0].i; for (let k = 0; k < 2; k++) { slay(1); await G.step(12); } await G.step(30); const five = lit(); for (let k = 0; k < 8; k++) { slay(1); await G.step(8); } await G.step(20); const all = up(); await G.step(120 * 5);
+  check(none === 0 && five === 5 && lit() === 0, 'five kills in a run light five pipes, and with the run they go out', [none, five, lit()]);
+  check(N >= 6 && O.lamps.every(p => p.b.length === 2) && three === '0111' + '0'.repeat(N - 4) && all === '1'.repeat(N) && up() === '0'.repeat(N) && bright > i0 * 1.15 && Math.abs((O.lamps[1].b[0].i || 1.25) - i0) < .02, 'and with every kill two more lamps of the hall flare up, from where he fights on toward the altar, and then behind him; with the run they go down to what they were', [N, three, all, up(), i0, bright, O.lamps[1].b[0].i]);
 }
 
 { // ---------- a mill, and the autopilot in the water ----------
