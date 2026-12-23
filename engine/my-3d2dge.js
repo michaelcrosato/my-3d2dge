@@ -13427,7 +13427,7 @@ Object.assign(Platformer.prototype, {
  *                   once in the air, onto its feet. With riseRunning the stick held runs on out of it. Thrown down, in the air, it is the try at a breakfall (16h); lying (falls) it rolls from there up onto its feet, and with no way turns over where it is
  *      quickstep(dir, o)  (27) back (26), in, or with no way a sway on the spot; it goes on facing what it faced, or its lock (hero.lock = foe). stepping: 'back', 'in', 'sway'
  *      crouchSlide: true  (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall. slideDrag (90 a second, each second; less on a floor with friction) slows it, as long as down is held, for
- *                   slideMin (.3 s) at the least, until it is slower than slideEnd (half its run). Under what is too low to stand under it slides on; a tap well before a low gap takes it there; down a hill it gathers speed, and off an edge
+ *                   slideMin (.3 s) at the least, until it is slower than slideEnd (half its run). Under what is too low to stand under it slides on, leant right back (the state's slideLow, 0 to 1: a game may say it beside hipSlide); a tap well before a low gap takes it there; down a hill it gathers speed, and off an edge
  *                   it flies on. A jump in its first .3 s is the acrobatics' long jump, a later one a plain one. Not with momentum, whose down is its roll
  *    HANDS ON THE WORLD
  *      shove: true  (17m) a block says pushable: true, or its share of the speed (.5: a heavy one): a box of update's solids, or a shape placed in the level (level.solid(...).pushable = true). Run head-on at it, on the floor it stands on, and after
@@ -13803,12 +13803,13 @@ Object.assign(Platformer.prototype, {
     const L = this._gbLv, h0 = this._h0, v = Math.abs(this.vx), d = Math.sign(this.vx), low = x => this._vbWall(x, this.z + h0 * .5, h0 * .5), under = low(this.x);
     if (!this.hipSliding) {
       if (!this.crouchSlide || !fresh || jump || !this.onGround || this.momentum || this.holding || this._vbAt() || this._vbHeld() || this.dashing > 0 || v < val(this.slideFrom, this.run * .8) || ix * d < 0) return false;
-      this.hipSliding = true; this._csT = 0; this.crouching = false; this.h = h0 * .5; this.facing = d;
+      this.hipSliding = true; this._csT = this._csL = 0; this.crouching = false; this.h = h0 * .5; this.facing = d;
     }
     this._csT += dt; if (jump && !under) { const long = this._csT <= .3 && this.acrobatics && this._ac('long'); this._vbLow(); return { down: !!long }; }   // (soon after the press it is the acrobatics' long jump, as down and jump at a run always was; else a jump like any other)
     const end = val(this.slideEnd, this.run * .5), u = this.onGround ? _underfoot(this, L) : null, fr = u ? u.t.friction || 1 : 1, drag = val(this.slideDrag, 90) * fr, on = () => { for (let q = 1; q <= 1 + (v * v - end * end) / (2 * drag); q += this.w / 3) if (low(this.x + d * q)) return !this._vbWall(this.x + d * q, this.z + .1, h0 * .5 - .2); return false; };
     if (!this.onGround || v < 6 || (!under && (v < end || (!down && this._csT >= val(this.slideMin, .3) && !on())))) { this._vbLow(); if (!this.onGround) this._fling = true; return false; }   // (up on its feet with the speed it has; not short of a gap it is sliding to. Off an edge it flies on)
-    const s = _slopeUnder(L, this), g = -s / Math.sqrt(1 + s * s) * this.gravity * .5; this.vx = clamp(approach(this.vx + g * dt, 0, drag * dt), -this.run * 2, this.run * 2); if (Math.abs(this.vx) > 1) this.facing = Math.sign(this.vx); this._fall(dt); return true;   // (down a hill it gathers speed)
+    this._csL = approach(this._csL, under || low(this.x + d * v * .09) ? 1 : 0, dt * 11); const s = _slopeUnder(L, this), g = -s / Math.sqrt(1 + s * s) * this.gravity * .5;   // (_csL: leant back as low as it goes, for what it slides under)
+    this.vx = clamp(approach(this.vx + g * dt, 0, drag * dt), -this.run * 2, this.run * 2); if (Math.abs(this.vx) > 1) this.facing = Math.sign(this.vx); this._fall(dt); return true;   // (down a hill it gathers speed)
   },
   // the sail opens on a jump press high enough in the air that nothing else wants, and closes on the next (glide). true while it is open
   _vbGlide(dt, jump, spend) {
@@ -13868,7 +13869,7 @@ Object.assign(Platformer.prototype, {
   // the rig's words of all this, under what the game says itself (rigState's)
   _vbRig(extra) {
     extra = Object.assign({ tipUp: true }, extra); const under = w => { if (w) extra = Object.assign({}, w, extra); }, g = (k, ...a) => under(ground(this, k, ...a)), z = this._su || 1, f = this._yaw === undefined ? this.facing > 0 ? 0 : PI : this._yaw, up = !(this.stun > 0) && !this.downed;
-    if (this.downed && this.falls && this.lying) { if (this._knU > 0) under({ lie: this.lying }); else g('_flRig'); } if (this.stumbling > 0) g('_stRig'); if (this._flR > 0 || this._flD > 0) g('_flRise'); if (this.hotGround && (this.hotFoot || this.burning)) g('_htRig'); if (this.forces && this.force > .02) g('_fcRig'); if (this.sheathed) under({ sheathe: true }); if (this.hipSliding && this.onGround && up) g('_csRig'); if (this.facingTo) g('_ftRig'); if (this._bpT > 0) g('_bpRig');
+    if (this.downed && this.falls && this.lying) { if (this._knU > 0) under({ lie: this.lying }); else g('_flRig'); } if (this.stumbling > 0) g('_stRig'); if (this._flR > 0 || this._flD > 0) g('_flRise'); if (this.hotGround && (this.hotFoot || this.burning)) g('_htRig'); if (this.forces && this.force > .02) g('_fcRig'); if (this.sheathed) under({ sheathe: true }); if (this.hipSliding && this.onGround && up) { g('_csRig'); if (this._csL > 0) under({ slideLow: this._csL }); } if (this.facingTo) g('_ftRig'); if (this._bpT > 0) g('_bpRig');
     if (this.startled > 0 || this.looksBack) g('_slRig'); if (this.kneeling || this.working || this.leaning) g('_kwRig'); if (this.dragging) g('_dgRig', extra); if (this.seated) g('_seRig', extra); if (this.operating) g('_opRig'); if (this.guarding || this._gdT !== undefined) { g('_gdRig'); if (this.crouching && this.guarding) under({ crouch: true }); }
     if (this.gliding) under({ hang: true, hangZ: 36 * z, air: false, vz: 0 }); if (this._land > 0) under({ land: this._land }); if (this.clinging && this.climbAny && !this.action) { const n = 8 * z; under({ vz: this._clV || 0, rungs: n, rungZ: ((this.z % n) + n) % n, ladder: this.w / 2 - .8 }); }   // (hand over hand, each hand and each foot where it has found a hold: the ground body's ladder, on the wall's face)
     if (this.shoving && this._shA) under(this._vbShoves(extra)); if (this._lo) under(this._vbLowRig(extra));
@@ -19179,7 +19180,7 @@ ACTIONS.hipSlide = { beats: [['drop', .14], ['slide', .4]], stay: true, fade: .0
   pose(J, w, rig, A) {
     const o = rig.o, L1 = o.legUpper, L2 = o.legLower, e = A.beat === 'drop' ? A.u * A.u * (3 - 2 * A.u) : 1, k = A.beat === 'slide' ? Math.sin(A.u * Math.PI) * .25 : 0;
     if (!J.hipC || !J.shC || !J.footL) return;
-    const hip = [-1 + k, .6, 3.4], lean = .84 - k * .3, u = [-Math.sin(lean), .08, Math.cos(lean)], sh = V3.add(hip, V3.mul(u, o.torso)), T = {};
+    const hip = [-1 + k, .6, 3.4], lean = .84 - k * .3 + .5 * clamp(+A.s.slideLow || 0, 0, 1), u = [-Math.sin(lean), .08, Math.cos(lean)], sh = V3.add(hip, V3.mul(u, o.torso)), T = {};
     T.hipC = hip; T.hipL = [hip[0] + .2, hip[1] - o.hipHalf, hip[2] + .4]; T.hipR = [hip[0] - .2, hip[1] + o.hipHalf, hip[2] - .5];
     T.shC = sh; T.shL = [sh[0] + .9, sh[1] - o.shoulderHalf, sh[2] + .4]; T.shR = [sh[0] - .9, sh[1] + o.shoulderHalf, sh[2] - .6];
     T.head = [sh[0] + 1.6, sh[1], sh[2] + o.neck + o.headR * .85];

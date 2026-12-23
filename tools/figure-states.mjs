@@ -97,9 +97,10 @@ export function STATES(E) {
       ...(E.Humanoid.things && E.Humanoid.things.rope ? [at('leads on a rope', { heldL: 'rope', rope: [[-4, -6, 10], [-12, -6, 4], [-22, -4, 11]], handL: 1, handLX: -4, handLY: -6, handLZ: 10, vx: 40 })] : []),
       ...['pickUp', 'pickUp.face', 'pickUp.back', 'layDown', 'layDown.feet', 'helpUp', 'helpUp.face', 'highFive', 'hug', 'handshake', 'clink', 'legUp', 'haulUp', 'fling'].flatMap((n, k) => [['friends: ' + n, i => ({ pair: n, pairU: .45 + (i % 60) / 111, ...(k % 2 ? { gait: true } : null) })], ['friends, the other: ' + n, i => ({ paired: n, pairedU: .45 + (i % 60) / 111, ...(k % 3 ? null : { gait: true }) })]]),
     ].map(r => [...r, 'fallen']) : []),
-    // from the side (section 37): the point of a blade kept over the floor in what would have it go in, on the level and on a floor told, in a blow, and in the air, where there is none
+    // from the side (section 37): the point of a blade kept over the floor in what would have it go in, on the level and on a floor told, in a blow, and in the air, where there is none; a slide leant right back under a gap
     ...[
-      at('tipUp, a knee', { tipUp: true, pose: 'kneel' }), at('tipUp, crouched', { tipUp: true, pose: 'crouch' }), ['tipUp, a roll', i => ({ tipUp: true, flip: (i % 40) / 40, crouch: true })], at('tipUp, a floor told', { tipUp: true, crouch: true, ground, gait: true }), at('tipUp, slash', { tipUp: true, crouch: true, attack: E.move('slash', .8, 'recover') }), at('tipUp, falling', { tipUp: true, air: true, z: 20, vz: -160 })
+      at('tipUp, a knee', { tipUp: true, pose: 'kneel' }), at('tipUp, crouched', { tipUp: true, pose: 'crouch' }), ['tipUp, a roll', i => ({ tipUp: true, flip: (i % 40) / 40, crouch: true })], at('tipUp, a floor told', { tipUp: true, crouch: true, ground, gait: true }), at('tipUp, slash', { tipUp: true, crouch: true, attack: E.move('slash', .8, 'recover') }), at('tipUp, falling', { tipUp: true, air: true, z: 20, vz: -160 }),
+      at('slides low', { slideOn: 'hip', hipSlide: true, slideLow: 1, sprint: true, vx: 90, gait: true }), at('slides half low', { slideOn: 'hip', hipSlide: true, slideLow: .5, sprint: true, vx: 90 })
     ].map(r => [...r, 'goIn']),
   ]);
 }
