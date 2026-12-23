@@ -129,6 +129,7 @@ console.log('11. bars played');
   const q = act('bars', { bars: B, to: [146, 0, 0] }, { stop: 1 }); q.A.cancel(); check('let go of over the gap, the nearer bank is told', [0, 146].includes(E.bankOf(q.A).x) && E.bankOf(q.A).z === 0);
 }
 
+const V3mid = J => J.hipC.map((v, i) => (v + J.shC[i]) / 2);
 console.log('12. a hook played');
 const foe = (o = {}) => ({ x: 64, y: 0, z: 0, r: 5, h: 32, facing: Math.PI, vx: 0, vy: 0, vz: 0, ...o });
 {
@@ -152,6 +153,10 @@ console.log('13. a cord and a hook drawn');
 {
   const Q = [], r = { view: E.VIEWS.threequarter, w(x, y, z = 0) { return this.view.p(x, y, z); }, queue(x, y, z, fn, o) { Q.push([x, y, z, fn, o]); } }, rig = show({}, .3, () => ({ hookThrow: 1 })), lines = [], g = { fillStyle: '', globalAlpha: 1, globalCompositeOperation: 'source-over', fillRect(x, y) { lines.push([x, y]); } };
   rig.draw({ ...g, fillRect() {}, drawImage() {}, canvas: { width: 64, height: 64 } }, 32, 50, r.view); E.cord(r, rig, [60, 0, 30], { sag: 4 }); const n = Q.length; Q.forEach(q => q[3](g)); const h = rig.hand('L'), cv = E.charView(r.view), a = r.w(0, 0, 0), b = cv.p(h[0], h[1], h[2]), first = lines[0], mid = Q[Math.floor(n / 2)]; check('in pieces, each where it hangs, from the hand as it is seen', n >= 6 && n < 12 && Math.hypot(first[0] - a[0] - b[0], first[1] - a[1] - b[1]) < 1.6 && mid[2] < (h[2] + 30) / 2 - 2 && Q.every(q => q.slice(0, 3).every(Number.isFinite)), `${n} pieces`);
+  {   // from straight above people are drawn taller than the world: the hook sits where the chest it has is seen, and at a ring where the ring is
+    const top = { view: E.VIEWS.topdown, w(x, y, z = 0) { return this.view.p(x, y, z); }, queue(x, y, z, fn) { Q.push(fn); } }, end = o => { const A = new E.Action('hook', { body: { x: 0, y: 0, z: 0 }, ...o }), his = new E.Humanoid({ seed: 2 }), V = o.other, its = V && new E.Humanoid({ seed: 4 }); while (A.beat !== 'strike') { A.update(DT); his.update(DT, A.rigState()); if (its) its.update(DT, { x: V.x, y: V.y, z: 0, facing: Math.PI, ...A.otherState() }); } Q.length = 0; lines.length = 0; E.drawHook(top, his, A.hook); Q[Q.length - 1](g); return [lines[lines.length - 1], its]; }, V = foe(), [p, its] = end({ other: V }), c = its.worldOffset(V3mid(its.J)), cw = E.charView(top.view), f = top.w(V.x, V.y, 0), s = cw.p(c[0], c[1], c[2]), [q] = end({ at: [60, 0, 40] }), ring = top.w(60, 0, 40);
+    check('from straight above it is at the chest as that is drawn, and at a ring where the ring is', Math.hypot(p[0] - f[0] - s[0], p[1] - f[1] - s[1]) < 6 && Math.abs(p[1] - f[1]) > 9 && Math.hypot(q[0] - ring[0], q[1] - ring[1]) < 2.5, `${f2(Math.hypot(p[0] - f[0] - s[0], p[1] - f[1] - s[1]))} from it, ${f2(Math.abs(p[1] - f[1]))} up from its feet; ${f2(Math.hypot(q[0] - ring[0], q[1] - ring[1]))} from the ring`);
+  }
   Q.length = 0; for (const s of ['whirl', 'out', 'bit', 'back']) E.drawHook(r, rig, { x: 60, y: 0, z: 20, state: s, turn: 2, taut: .4 }); const k = Q.length; E.drawHook(r, rig, null); E.drawHook(r, rig, { state: 'none' }); E.cord(r, [0, 0, 0], [0, 0, 0]); E.cord(r, { x: 0, y: 0 }, [rig, 'both']); check('the hook too, and nothing for none', k > 20 && Q.length > k && Q.length < k + 12, `${k} pieces, ${Q.length - k} more`); let bad = 0; for (const q of Q) { try { q[3](g); } catch (e) { bad++; } } check('and all of it draws', bad === 0 && lines.every(p => p.every(Number.isFinite)));
 }
 
