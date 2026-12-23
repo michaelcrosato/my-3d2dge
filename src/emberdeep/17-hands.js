@@ -22,7 +22,7 @@
  *   mayPlace(id) -> may something new of that name be there now? Asked for each placer; ask it for what comes in play (fingers at a lip). Not with the
  *     moves off (?moves=off) or MOV.noPlace (?place=off: tests); not in a race's round, whose depths were measured as they are; not in a clip or a
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
- *   rec.without: the names of those a level does without, said in its recipe (the opening's two: 59-opening.js)
+ *     A level whose recipe says rec.only, a list of such names, has those and no other (the opening's two, 59-opening.js: laid out beat by beat, so what a new part places stays out of them till it is named there)
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
@@ -119,7 +119,8 @@ const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: []
 
 /* ---------- 1. where new things may stand ---------- */
 function mayPlace(id) {
-  if (MOV.off || MOV.noPlace) return false; if (REG.placers[id] && REG.placers[id].anywhere) return true;
+  if (MOV.off || MOV.noPlace) return false; const only = ED.L && ED.L.rec && ED.L.rec.only; if (only && !only.includes(id)) return false;
+  if (REG.placers[id] && REG.placers[id].anywhere) return true;
   if (ED.staged) { const w = ED.staged.S && ED.staged.S.hands; return w === true || (Array.isArray(w) && w.includes(id)); }
   return !ED.round || !!ED.net;
 }
@@ -128,7 +129,7 @@ function HND_place(L0, dressed) {
   if (!L0 || !L0.map || (L0.kind !== 'level' && L0.kind !== 'proving')) return;
   const own = HND_of(L0), seed = (L0.rec && L0.rec.seed) || 1;
   for (const id in REG.placers) {
-    const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.rec && L0.rec.without && L0.rec.without.includes(id)) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
+    const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
     try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));

@@ -28,7 +28,7 @@
  *      - behind the waystone a Brute stands where the depth's rare would, with the life the rare would have had, its court of husks on its knees about it, till he is in the room: it roars, throws one of them at him, and
  *        charges; there are four pillars and four walls to be met. The blow that would take it under half its life stops there, and it reels on its feet for OPN.reels seconds: whoever fights it can get up on it once, whatever
  *        else has happened (the act 'dazed' and the climb are 34a-holds.js's: without them it only fights). The stone does not take a hero down while he fights there (OPN_fights)
- *    What else a depth has in it for hands and what would only stand in the way of these beats is left out there: OPN.without (rec.without, 17-hands.js).
+ *    What else a depth has in it for hands would only stand in the way of these beats, and what is new to him comes one thing at a time: nothing is there but what OPN.only names (rec.only, 17-hands.js), a later part's neither.
  * 3. SIGNS, NOT WORDS. No tip is said on these two (94-tips.js tipHush: none is spent, so depth 3 says what he has not found out by then). What he needs is a key as a cap where he looks, the sign the kneeling foe, the tome
  *    and the skill bar have: over his own head his dodge, with a curled arrow, as a foe winds up at him (not while he holds somebody up there), and over a low wall he runs at, until he has rolled; his flask's, with a flask,
  *    once he is low, until he has drunk; over a keg the use key, and over the ring where it would land, until he has thrown one. Let be, the two over his head go after three seconds, for five.
@@ -41,7 +41,7 @@
  *    MEASURE it with somebody who does not know the way: whoever is told where the stone is walks past every fault of this kind.
  * Private names start with OPN_. No words.
  * ============================================================================= */
-const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, chest: { 1: [34.4, 27.8], 2: [29.3, 26.7] }, card: 2.6, sign: 1.3, most: 3, rest: 5, dazed: 1.2, reels: 3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
+const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, only: ['opening', 'chests', 'breaks', 'trophy', 'fires', 'runes', 'holds'], chest: { 1: [34.4, 27.8], 2: [29.3, 26.7] }, card: 2.6, sign: 1.3, most: 3, rest: 5, dazed: 1.2, reels: 3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
 /** has depth d a level chosen for whoever comes to it first */
 const OPN_on = d => OPN.on && !!OPN.visits[d] && !ED.round && !PTY.vs && mayPlace('opening');
 /** is the level chosen for depth d the one hero h finds there now: as he comes the first time, for as long as he has not left it by its stone, and depth 1's till everybody here has what lies behind its cracked wall (the skills
@@ -50,7 +50,7 @@ const OPN_due = (h, d) => OPN_on(d) && (!(h.visits && h.visits[d]) || (h.maxDept
 /** hero h goes down to depth d: which visit of his it is, counted in h.visits. The chosen level is his first, however often he comes to it; what he had been to before stays counted */
 function OPN_counts(h, d) { const V = h.visits || (h.visits = {}); if (OPN_due(h, d)) { V[d] = V[d] || 1; return 1; } return (V[d] = (V[d] || 0) + 1); }
 function OPN_recipe(d, visit) {
-  if (visit !== 1 || !OPN_on(d)) return recipe(d, visit); const rec = recipe(d, OPN.visits[d]); rec.stage = d; rec.without = OPN.without[d]; rec.chest = OPN.chest[d]; return rec;
+  if (visit !== 1 || !OPN_on(d)) return recipe(d, visit); const rec = recipe(d, OPN.visits[d]); rec.stage = d; rec.only = OPN.only; rec.chest = OPN.chest[d]; return rec;
 }
 
 /* ---------- the first vault ----------

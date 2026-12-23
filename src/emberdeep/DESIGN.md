@@ -403,7 +403,7 @@ A play on 52in1 lasts four minutes and forty-eight seconds, so the first two dep
   Nothing solid of the dressing stands in the very middle of the way, and the waystone takes nobody out of a fight (`OPN_fights`).
 - **No words:** the card has the name alone, no tip is said. His keys come as caps where he looks (`OPN_wants`, `OPN_cap`): over a foe that kneels, a tome, a keg, over his own head his dodge as a foe winds up at him and his flask once he is low, each until he has done it once.
   By touch the button glows instead, the Use button first, for each kind of thing it does till he has done it (`OPN_uses`), and what it is for wears it in small (`EXE_button`, in every depth: a cap needs a key). What he has not found out by depth 3 is said there.
-- **To change a beat:** `rec.without` names the placers these two do without. `node tools/ed-hands-test.mjs opening opening-seen opening-beats` hold the seeds and that each beat has its place, and names the one that is gone; what he sees of it by the game's own camera; and the beats, played.
+- **To change a beat:** `rec.only` (`OPN.only`) names all that is placed in these two: what a new part places stays out of them until it is named there. `node tools/ed-hands-test.mjs opening opening-seen opening-beats` hold the seeds and that each beat has its place, and names the one that is gone; what he sees of it by the game's own camera; and the beats, played.
   Measure it with somebody who does not know the way: whoever is told where the stone is walks past every fault of this kind.
 
 ### Standard floor tags (50-levels-core.js)
