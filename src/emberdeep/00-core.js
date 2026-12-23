@@ -124,7 +124,8 @@ function def(kind, id, spec) {
 // perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
 // heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
 // partyLeave {h} (a seat taken or left: 19-heroes.js), heroFall {h, hit} (a hero down while a friend still stands; heroDie {h, hit} fires at
-// every fall), heroRaise {h, by} (raised by a friend: 86-party.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
+// every fall), heroRaise {h, by} (raised by a friend: 86-party.js), use {h, u, what} (his hands at a use of the depth's) and
+// floor {L, cells} (floor changed in play: both 17-hands.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -140,6 +141,8 @@ function RNG(seed) {
   const R = () => f();
   /** start the stream again from another seed (a 52in1 round reseeds the combat rolls at each start: 98-hub.js) */
   R.reseed = s => { f = E.rng((typeof s === 'string' ? hashStr(s) : s) >>> 0 || 7); return R; };
+  /** fn() with the stream begun from seed s, and gone on with after it from where it was: what fn draws moves nothing of what comes later, nor the other way about (a placer's turn: 17-hands.js) */
+  R.apart = (s, fn) => { const was = f; R.reseed(s); try { return fn(); } finally { f = was; } };
   R.range = (a, b) => a + f() * (b - a);
   R.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   R.pick = l => l[Math.floor(f() * l.length)];

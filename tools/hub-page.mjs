@@ -8,6 +8,8 @@ import vm from 'node:vm';
 import { open } from './page.mjs';
 import { createBridge, createLocalNetwork } from '../vendor/hub/bridge.js';
 import { createRound } from '../vendor/hub/round.js';
+import { asked, options } from './asked.mjs';
+import { planned } from './ed-page.mjs';
 
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'];
 export const rngOf = s => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -115,7 +117,10 @@ export function watch(R) {
 }
 
 /* ---------- what is asked of it: node tools/hub-sim.mjs --page <file> ... ---------- */
+let SHOW = '';   // (--show: ',show', the autopilots play all there is: src/emberdeep/93-autopilot.js)
 const wide = v => Math.round(v * 10) / 10, secs = t0 => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
+/** what the shows of these copies did, by name (93-autopilot.js BOT_SHOW.did) */
+const said = list => { const n = {}; for (const X of list) for (const [k, v] of Object.entries(X.hands.show.did)) n[k] = (n[k] || 0) + v; return Object.entries(n).map(([k, v]) => k + ' ' + v).join(', ') || 'nothing'; };
 const bare = s => [...new Set(s)].map(x => String(x).replace(/\s+/g, ' ').slice(0, 260));
 /** a round of it to its end (or for o.secs of play): its failures and its figures. o.leave: the host leaves after so many seconds of play; o.goes: [a player's number, when]: he does */
 async function play(o) {
@@ -137,7 +142,7 @@ async function play(o) {
     if (S.faults || S.bad) fail(`${c.key}: ${S.faults} faults, ${S.bad} bad messages`); if (X.HUB.stats.refused) fail(`${c.key}: ${X.HUB.stats.refused} messages refused`);
   }
   const issues = bare(R.problems()).filter(i => !(left && i.startsWith(left.key))); if (issues.length && !left) fail('protocol problems: ' + issues.slice(0, 4).join('; '));
-  if (W) notes.seen = W.report(); notes.took = secs(t0); return { R, W, fails, notes, epochs };
+  if (W) notes.seen = W.report(); if (SHOW) notes.did = said(R.cells.map(c => c.copy.ed())); notes.took = secs(t0); return { R, W, fails, notes, epochs };
 }
 const MOST = { foe: 6, own: 40, jumps: 5 };   // (a monster's place on a client against the host's then, px at p95; its own hero's error, px at p99, but for the second after a blow: that is twenty looks of a round's two thousand, and one execution, for which his copy has moved him to the monster and the host then says no, is as many; monsters moved further in a frame than they had)
 function judge(r, name) { for (const [k, m] of Object.entries(r.notes.seen || {})) { if (!(m.foe95 < MOST.foe)) r.fails.push(`${name} ${k}: monsters ${m.foe95} px from the host's at p95`); if (!(m.free99 < MOST.own)) r.fails.push(`${name} ${k}: its own hero ${m.free99} px from the host's at p99`); if (m.jumps > MOST.jumps) r.fails.push(`${name} ${k}: ${m.jumps} jumps`); } return r; }
@@ -153,16 +158,17 @@ function sameEnd(r, name, gone = []) {
   if (o.why === 'last' && o.rank.filter(q => q.lives > 0).length > 1) bad('several had lives left'); if (!(rec.awards || []).length === !!o.won) bad(`awards ${JSON.stringify(rec.awards)}`);
   r.notes.end = `${o.why === 'last' ? 'to the last life' : 'on time'}, ${o.won ? 'player ' + (o.won.pid + 1) + ' won' : 'a draw'}, knock-outs ${ids.map(i => o.rank.find(q => q.h.pid === i).ko).join(' ')}`; return r;
 }
-const line = (name, r) => console.log(`${r.fails.length ? 'FAIL ' : 'ok   '} ${name.padEnd(26)} ${r.notes.ended}${r.notes.end ? ' ' + r.notes.end : ''}, ${r.notes.places} place${r.notes.places > 1 ? 's' : ''}, ${r.notes.at} s of play in ${r.notes.took}${r.notes.seen ? '; ' + Object.entries(r.notes.seen).map(([k, m]) => `${k}: monsters ${m.foe95}/${m.foe99} px, heroes ${m.hero95}/${m.hero99}, its own ${m.free95}/${m.free99} (with blows ${m.own99}), ${m.fixes} corrections, ${m.snaps} snaps, ${m.jumps} jumps`).join('; ') : ''}${r.fails.map(f => '\n        ' + f).join('')}`);
+const line = (name, r) => console.log(`${r.fails.length ? 'FAIL ' : 'ok   '} ${name.padEnd(26)} ${r.notes.ended}${r.notes.end ? ' ' + r.notes.end : ''}, ${r.notes.places} place${r.notes.places > 1 ? 's' : ''}, ${r.notes.at} s of play in ${r.notes.took}${r.notes.seen ? '; ' + Object.entries(r.notes.seen).map(([k, m]) => `${k}: monsters ${m.foe95}/${m.foe99} px, heroes ${m.hero95}/${m.hero99}, its own ${m.free95}/${m.free99} (with blows ${m.own99}), ${m.fixes} corrections, ${m.snaps} snaps, ${m.jumps} jumps`).join('; ') : ''}${r.notes.did ? '; its shows: ' + r.notes.did : ''}${r.fails.map(f => '\n        ' + f).join('')}`);
 
 /** hub-sim's --page: the exit code */
 export async function main(args) {
+  options(['page', 'seed', 'players', 'play', 'secs', 'goal', 'fair', 'react', 'net', 'rounds'], ['--quick', '--census', '--purity', '--replay', '--measure', '--show', '-v']);
   const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; }, has = k => args.includes('--' + k), file = opt('page'), seed = Number(opt('seed', 7)), t0 = Date.now(), only = opt('players') ? [Number(opt('players'))] : null; let bad = 0;
-  const how = opt('play', 'both'), vs = how !== 'co-op', co = how !== 'versus';
-  const run = async (name, o, test = judge) => { const r = test(await play({ file, hz: 60, seed, search: '&hubtest=bot&hubgoal=2', scenario: 'standard', ...o }), name) || null; line(name, r); bad += r.fails.length ? 1 : 0; return r; };
+  const how = asked('play', ['co-op', 'versus'], 'way to play'), vs = how.includes('versus'), co = how.includes('co-op'); SHOW = has('show') ? ',show' : '';   // (both, unless one is asked for)
+  const run = async (name, o, test = judge) => { const r = test(await play({ file, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', ...o }), name) || null; line(name, r); bad += r.fails.length ? 1 : 0; return r; };
   if (has('census')) { if (co) bad += await census(file, seed, Number(opt('secs', 10))); if (vs) bad += await censusVersus(file, seed, Number(opt('secs', 5))); }
   else if (has('purity')) { if (co) bad += await purity(file, seed); if (vs) bad += await purityVersus(file, seed); }
-  else if (has('replay')) bad += await replay(file, seed, only ? only[0] : 2, opt('goal', 2), how === 'versus' ? 'versus' : 'co-op');
+  else if (has('replay')) bad += await replay(file, seed, only ? only[0] : 2, opt('goal', 2), co ? 'co-op' : 'versus');
   else if (has('fair')) bad += await fair(file, seed, Number(opt('fair', 10)), only ? only[0] : 2, Number(opt('react', .25)), opt('net', '150,50,.05').split(',').map(Number));
   else if (has('measure')) { if (co) bad += await measure(file, seed, only || [2, 3, 4], opt('goal', '5')); if (vs) bad += await measureVersus(file, seed, only || [2, 3, 4], Number(opt('rounds', 1))); }
   else {
@@ -173,7 +179,7 @@ export async function main(args) {
       await run('co-op at 3', { n: 3 }, done); await run('a server at 2', { n: 2, scenario: 'server' }, done);
       for (const hz of [30, 144]) await run(`co-op at 2, ${hz} Hz`, { n: 2, hz, secs: 40 });
       await run('the host leaves at 3', { n: 3, leave: 8, secs: 20 }, (r, name) => { if (!/host-left/.test(r.notes.ended)) r.fails.push(`${name}: ${r.notes.ended}`); delete r.notes.seen; return r; });
-      const a = await play({ file, n: 2, hz: 60, seed, search: '&hubtest=bot&hubgoal=2', scenario: 'standard', secs: 15 }), b = await play({ file, n: 2, hz: 60, seed, search: '&hubtest=bot&hubgoal=2', scenario: 'standard', secs: 15 });
+      const a = await play({ file, n: 2, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', secs: 15 }), b = await play({ file, n: 2, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', secs: 15 });
       const same = JSON.stringify(a.notes.seen) === JSON.stringify(b.notes.seen); console.log(`${same ? 'ok   ' : 'FAIL '} the same seed gives the same round twice`); bad += same ? 0 : 1;
     }
   }
@@ -182,7 +188,7 @@ export async function main(args) {
 
 /** versus: whole rounds at 2, 3 and 4 with every hero the autopilot's, hosted by a server with no player at 2, at 30 and 144 frames a second, cut short by the hub, a player leaving and the host leaving */
 async function versus(file, seed, quick, run) {
-  const V = { play: 'versus', search: '&hubtest=bot' }, whole = gone => (r, name) => sameEnd(judgeVersus(r, name), name, gone);
+  const V = { play: 'versus', search: '&hubtest=bot' + SHOW }, whole = gone => (r, name) => sameEnd(judgeVersus(r, name), name, gone);
   await run('versus at 2', { ...V, n: 2 }, whole()); if (quick) return;
   await run('versus at 3', { ...V, n: 3 }, whole()); await run('versus at 4', { ...V, n: 4 }, whole()); await run('versus, a server at 2', { ...V, n: 2, scenario: 'server' }, whole());
   for (const hz of [30, 144]) await run(`versus at 2, ${hz} Hz`, { ...V, n: 2, hz, secs: 40 }, judgeVersus);
@@ -202,32 +208,32 @@ async function alone(file, search, seed) {
 
 /** every effect, thing, mechanic, monster, affix and legendary power of the game met once: each is filed (98-net.js), or is named here */
 async function census(file, seed, play) {
-  const effects = new Map(), things = new Map(), mechs = new Map(), makers = new Set(), errors = new Set(); let bad = 0;
+  const effects = new Map(), things = new Map(), mechs = new Map(), allies = new Map(), makers = new Set(), errors = new Set(), shown = []; let bad = 0;
   for (const sd of [seed, seed + 1]) {
-    const { page, X, run } = await alone(file, '?hubtest=round,world,bot&hubplayers=3&hubgoal=99&seed=' + sd, sd); X.net.census(true); const { ED, REG, game } = X;
+    const { page, X, run } = await alone(file, `?hubtest=round,world,bot${SHOW}&hubplayers=3&hubgoal=99&seed=${sd}`, sd); X.net.census(true); const { ED, REG, game } = X;
     const god = () => { for (const h of ED.heroes) { h.inv = Math.max(h.inv, .5); h.ember = h.maxEmber; } };
-    for (let d = 1; d <= 15; d++) { game.go('level', { depth: d, round: true }, { fade: 0 }); await run(.5); await run(play, god); }
+    for (let d = 1, last = planned(X); d <= last; d++) { game.go('level', { depth: d, round: true }, { fade: 0 }); await run(.5); await run(play, god); }
     // the bestiary: every kind near the heroes, each affix on one, each boss
     game.go('level', { depth: 8, round: true }, { fade: 0 }); await run(.5); const foes = Object.keys(REG.archetypes).filter(k => k !== 'dummy'), affixes = Object.keys(REG.affixes);
     for (let i = 0; i < foes.length; i += 3) { const h = ED.hero; for (const [k, id] of foes.slice(i, i + 3).entries()) if (!REG.archetypes[id].bossBody) X.spawnMonster(id, h.x + 40 * Math.cos(k * 2), h.y + 40 * Math.sin(k * 2), { elite: 2, affixes: [affixes[(i + k) % affixes.length]] }); await run(play / 2, god); for (const m of ED.foes) if (m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 300) m.hp = 1; await run(1, god); }
     // every legendary power on one of them, four each at a time, at a third of his life, among monsters nearly slain
     const powers = Object.keys(REG.powers), low = () => { for (const h of ED.heroes) { h.hp = h.maxHp * .34; h.ember = h.maxEmber; } for (const m of ED.foes) if (!m.boss && m.alive && m.hp > 1) { m.maxHp = 1e4; m.hp = Math.min(m.hp, 1400); } };
     for (let i = 0; i < powers.length; i += 12) { game.go('level', { depth: 2 + i / 12, round: true }, { fade: 0 }); await run(.5); ED.heroes.forEach((h, k) => { h.powers = powers.slice(i + k * 4, i + k * 4 + 4); }); await run(play, low); }
-    const r = X.net.census(); for (const [k, n, why] of r.effects) { const e = effects.get(k) || [0, why]; e[0] += n; effects.set(k, e); } for (const [k, ok] of r.things) things.set(k, ok); for (const [k, ok] of r.mechs) mechs.set(k, ok); for (const k of r.makers) makers.add(k); for (const e of [...page.errors, ...game.errors.map(q => q.where + ': ' + q.message)]) errors.add(String(e).slice(0, 300));
+    const r = X.net.census(); for (const [k, n, why] of r.effects) { const e = effects.get(k) || [0, why]; e[0] += n; effects.set(k, e); } for (const [k, ok] of r.things) things.set(k, ok); for (const [k, ok] of r.mechs) mechs.set(k, ok); for (const [k, ok] of r.allies) allies.set(k, ok); if (SHOW) shown.push(X); for (const k of r.makers) makers.add(k); for (const e of [...page.errors, ...game.errors.map(q => q.where + ': ' + q.message)]) errors.add(String(e).slice(0, 300));
   }
   const list = (what, L) => { if (!L.length) return; bad++; console.log(`FAIL  ${what}:\n        ${L.join('\n        ')}`); };
-  list('things with no entry in NET_THING', [...things].filter(([, ok]) => !ok).map(([k]) => k)); list('mechanics with no entry in NET_MECH', [...mechs].filter(([, ok]) => !ok).map(([k]) => k));
+  list('things with no entry in NET_THING', [...things].filter(([, ok]) => !ok).map(([k]) => k)); list('mechanics with no entry in NET_MECH', [...mechs].filter(([, ok]) => !ok).map(([k]) => k)); list('allies with no entry in NET_ALLY', [...allies].filter(([, ok]) => !ok).map(([k]) => k));
   list('effects no maker makes (a maker in NET_MAKERS, or a reason in NET_ALONE)', [...effects].filter(([, [, why]]) => !why).sort((a, b) => b[1][0] - a[1][0]).map(([k, [n]]) => `${n} x ${k}`)); list('page errors', [...errors]);
-  console.log(`census: ${things.size} kinds of thing, ${mechs.size} mechanics, ${makers.size} makers, ${effects.size} effects on the host alone: ${[...effects].filter(([, [, why]]) => why).map(([k]) => k).join(', ') || 'none'}`); return bad;
+  console.log(`census${SHOW ? ', its shows: ' + said(shown) : ''}: ${things.size} kinds of thing, ${mechs.size} mechanics, ${allies.size} of ally, ${makers.size} makers, ${effects.size} effects on the host alone: ${[...effects].filter(([, [, why]]) => why).map(([k]) => k).join(', ') || 'none'}`); return bad;
 }
 
 /** versus: waves 1 to 20 of the Proving Grounds (two composed bosses among them) with three heroes at each other: every effect filed */
 async function censusVersus(file, seed, play) {
-  let bad = 0; const { page, X, run } = await alone(file, '?hubtest=round,world,bot&hubplay=versus&hubplayers=3&seed=' + seed, seed); X.net.census(true); const { ED, game, PROVE } = X, waves = new Set(), bosses = new Set();
+  let bad = 0; const { page, X, run } = await alone(file, `?hubtest=round,world,bot${SHOW}&hubplay=versus&hubplayers=3&seed=${seed}`, seed); X.net.census(true); const { ED, game, PROVE } = X, waves = new Set(), bosses = new Set();
   const god = () => { for (const h of ED.heroes) { if (h.hp < h.maxHp * .3) h.hp = h.maxHp; h.ember = h.maxEmber; } X.party.PTY.vs.t = 0; waves.add(PROVE.wave); if (ED.boss) bosses.add(ED.boss.name); };
   for (let w = 1; w <= 20; w++) { for (const m of ED.foes) if (m.alive) X.dealDamage(m, { amount: 1e9, src: null }); await run(.2, god); PROVE.wave = w - 1; PROVE.next = 0; await run(play, god); }
   const r = X.net.census(), loose = r.effects.filter(([, , why]) => !why); if (loose.length) { bad++; console.log(`FAIL  versus, effects no maker makes:\n        ${loose.map(([k, n]) => `${n} x ${k}`).join('\n        ')}`); }
-  for (const [what, L] of [['things', r.things], ['mechanics', r.mechs]]) { const q = L.filter(([, ok]) => !ok); if (q.length) { bad++; console.log(`FAIL  versus, ${what} not filed: ${q.map(([k]) => k)}`); } }
+  for (const [what, L] of [['things', r.things], ['mechanics', r.mechs], ['allies', r.allies]]) { const q = L.filter(([, ok]) => !ok); if (q.length) { bad++; console.log(`FAIL  versus, ${what} not filed: ${q.map(([k]) => k)}`); } }
   const errors = [...page.errors, ...game.errors.map(q => q.where + ': ' + q.message)]; if (errors.length) { bad++; console.log('FAIL  versus: ' + errors.slice(0, 3).join(' | ')); } if (waves.size < 20 || bosses.size < 2) { bad++; console.log(`FAIL  versus: only ${waves.size} waves and ${bosses.size} bosses came`); }
   console.log(`census, versus: ${waves.size} waves, ${bosses.size} composed bosses (${[...bosses].join(', ')}), ${r.makers.length} makers, ${r.effects.length} effects on the host alone: ${r.effects.map(([k]) => k).join(', ') || 'none'}`); return bad;
 }
@@ -236,7 +242,7 @@ async function censusVersus(file, seed, play) {
 async function purity(file, seed) {
   let bad = 0;
   for (const [depth, boss] of [[1], [3], [5, true]]) {
-    const R = await pageRound({ file, n: 2, hz: 60, seed, search: '&hubtest=bot&hubgoal=9', scenario: 'standard' }); await R.start(); const H = R.host().copy.ed(); if (depth > 1) { H.game.go('level', { depth, round: true }, { fade: .1 }); }
+    const R = await pageRound({ file, n: 2, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=9`, scenario: 'standard' }); await R.start(); const H = R.host().copy.ed(); if (depth > 1) { H.game.go('level', { depth, round: true }, { fade: .1 }); }
     await R.C.advance(3000); const X = R.cells[1].copy.ed(), done = X.net.purity(); await R.C.advance(boss ? 60000 : 25000); if (boss && !(H.ED.boss && H.ED.boss.hp < H.ED.boss.maxHp)) console.log('note: the boss was not fought'); const L = done();
     if (L.length) { bad++; console.log(`FAIL  depth ${depth}: changed here and never by the host's word (a field of NET_FOE or NET_THING, or this copy's own: NET_LOCAL):\n        ${L.map(([k, n]) => `${k} (${n})`).join('\n        ')}`); } else console.log(`ok    depth ${depth}: a client's step changes nothing of the host's`);
   }
@@ -245,15 +251,15 @@ async function purity(file, seed) {
 
 /** the same in versus: the first waves, rivals at each other, and a wave's boss */
 async function purityVersus(file, seed) {
-  const R = await pageRound({ file, n: 3, hz: 60, seed, play: 'versus', search: '&hubtest=bot', scenario: 'standard' }); await R.start(); const H = R.host().copy.ed(); await R.C.advance(3000);
+  const R = await pageRound({ file, n: 3, hz: 60, seed, play: 'versus', search: '&hubtest=bot' + SHOW, scenario: 'standard' }); await R.start(); const H = R.host().copy.ed(); await R.C.advance(3000);
   const X = R.cells[1].copy.ed(), done = X.net.purity(); await R.C.advance(40000); for (const m of H.ED.foes) if (m.alive) H.dealDamage(m, { amount: 1e9, src: null }); H.PROVE.wave = 9; H.PROVE.next = 0; await R.C.advance(20000); const L = done();
   if (!X.ED.boss) console.log('note: no boss on the client'); if (L.length) console.log(`FAIL  versus: changed here and never by the host's word:\n        ${L.map(([k, n]) => `${k} (${n})`).join('\n        ')}`); else console.log('ok    versus: a client\'s step changes nothing of the host\'s'); return L.length ? 1 : 0;
 }
 
 /** a round kept by its host, played again on a page of its own: the same world, number for number */
 async function replay(file, seed, n, goal, how = 'co-op') {
-  const r = await play({ file, n, hz: 60, seed, play: how, search: `&hubtest=bot,netlog&hubgoal=${goal}`, scenario: 'standard', secs: 90, watch: false }), log = JSON.parse(JSON.stringify(r.R.host().copy.ed().net.log)), S0 = r.R.host().copy.ed().HUB.seed; line(`the round kept, ${n} players`, r); let bad = r.fails.length ? 1 : 0, at = 0, seen = 0;
-  const P = await alone(file, `?hubtest=round,world,netlog,replay&hubplay=${how}&hubplayers=${n}&hubgoal=${goal}&seed=${S0}`, seed + 999), T = P.X.net.replays, step = 1 / 120, L2 = () => P.X.net.log;
+  const r = await play({ file, n, hz: 60, seed, play: how, search: `&hubtest=bot,netlog${SHOW}&hubgoal=${goal}`, scenario: 'standard', secs: 90, watch: false }), log = JSON.parse(JSON.stringify(r.R.host().copy.ed().net.log)), S0 = r.R.host().copy.ed().HUB.seed; line(`the round kept, ${n} players`, r); let bad = r.fails.length ? 1 : 0, at = 0, seen = 0;
+  const P = await alone(file, `?hubtest=round,world,netlog,replay${SHOW}&hubplay=${how}&hubplayers=${n}&hubgoal=${goal}&seed=${S0}`, seed + 999), T = P.X.net.replays, step = 1 / 120, L2 = () => P.X.net.log;
   T.begin(log[0].steps[0]); L2().length = 0; let gone = null;
   for (let e = 0; e < log.length && !gone; e++) for (let k = 0; k < log[e].steps.length && !gone; k++) {
     const s = log[e].steps[k]; T.step(s); let guard = 0; while (!(L2().length > e && L2()[e].steps.length > k) && guard++ < 400) { P.C.T += step * 1000; P.X.game.advance(step); } at++; if (guard >= 400) { gone = `the world stood still at ${log[e].place}, step ${k}`; break; }
@@ -268,7 +274,7 @@ async function measure(file, seed, counts, goal) {
   for (const n of counts) {
     const D = new Map(); let d0 = 0, t0 = 0;
     const each = R => { const c = R.host(), X = c.copy.ed(), d = X.ED.depth; if (d !== d0) { d0 = d; t0 = X.HUB.now; } const q = D.get(d) || D.set(d, { from: t0, to: 0, frames: [], words: 0, n: 0, foes: 0 }).get(d); q.to = X.HUB.now; q.foes = Math.max(q.foes, X.ED.foes.length); for (const [, len, rel] of c.copy.sent.splice(0)) { q.n++; if (rel) q.words += len; else q.frames.push(len); } };
-    const r = await play({ file, n, hz: 60, seed, search: `&hubtest=bot&hubgoal=${goal}`, scenario: 'standard', each }); line(`co-op at ${n} to depth ${goal}`, r); if (r.fails.length) bad++;
+    const r = await play({ file, n, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=${goal}`, scenario: 'standard', each }); line(`co-op at ${n} to depth ${goal}`, r); if (r.fails.length) bad++;
     for (const [d, q] of D) { const s = Math.max(1, q.to - q.from), sum = q.frames.reduce((a, b) => a + b, 0); console.log(`      depth ${d}: ${wide(s)} s, up to ${q.foes} monsters; frames ${pc(q.frames, .5)} bytes (p99 ${pc(q.frames, .99)}), ${wide(sum / s / 1024)} KB/s, births and words ${wide(q.words / s / 1024)} KB/s, ${wide(q.n / s)} messages a second`); }
     const cl = r.R.cells.find(c => c !== r.R.host() && !c.server); if (cl) { const L = cl.copy.sent, s = r.notes.at; console.log(`      a client: ${pc(L.filter(x => !x[2]).map(x => x[1]), .5)} bytes a frame, ${wide(L.reduce((a, b) => a + b[1], 0) / s / 1024)} KB/s, ${wide(L.length / s)} messages a second; ${cl.copy.ed().HUB.stats.late} frames late of ${cl.copy.ed().net.stats.frames}`); }
   }
@@ -282,7 +288,7 @@ async function measureVersus(file, seed, counts, rounds) {
     const at = [];
     for (let k = 0; k < rounds; k++) {
       const q = { frames: [], words: 0, n: 0, foes: 0, most: 0, looks: 0, sec: [] }, each = R => { const c = R.host(), X = c.copy.ed(), L = c.copy.sent.splice(0); q.foes = Math.max(q.foes, X.ED.foes.length); for (const [, len, rel] of L) { q.n++; if (rel) q.words += len; else q.frames.push(len); } if (q.looks++) q.sec.push(L.length); if (q.sec.length > 4) q.sec.shift(); if (q.sec.length === 4) q.most = Math.max(q.most, q.sec.reduce((a, b) => a + b, 0)); };
-      const r = sameEnd(await play({ file, n, hz: 60, seed: seed + k, play: 'versus', search: '&hubtest=bot', scenario: 'standard', each }), `versus at ${n}`); line(`versus at ${n}, seed ${seed + k}`, r); if (r.fails.length) bad++; at.push(r.notes.at);
+      const r = sameEnd(await play({ file, n, hz: 60, seed: seed + k, play: 'versus', search: '&hubtest=bot' + SHOW, scenario: 'standard', each }), `versus at ${n}`); line(`versus at ${n}, seed ${seed + k}`, r); if (r.fails.length) bad++; at.push(r.notes.at);
       const s = Math.max(1, r.notes.at), H = r.R.host().copy.ed(), A = H.net.X.ahead, sum = q.frames.reduce((a, b) => a + b, 0), lent = L => { const v = L.filter(x => x > 0); return `${v.length} of ${L.length} (p95 ${pc(v, .95).toFixed(2)}, most ${most(v).toFixed(2)})`; };
       console.log(`      wave ${H.PROVE.wave}, up to ${q.foes} monsters; frames ${pc(q.frames, .5)} bytes (p99 ${pc(q.frames, .99)}), ${wide(sum / s / 1024)} KB/s, births and words ${wide(q.words / s / 1024)} KB/s, ${wide(q.n / s)} messages a second (${q.most} in the fullest)`);
       console.log(`      lent: cooldowns ${lent(A.cd)}, rolls ${lent(A.roll)}, ember ${lent(A.ember)}; ${A.no.length} refused; ${H.net.X.graces} blows dodged by a roll on its way`);
@@ -297,7 +303,7 @@ async function measureVersus(file, seed, counts, rounds) {
 async function fair(file, seed, rounds, n, react, [latency, jitter, loss]) {
   const T = new Map(), won = new Map(); let bad = 0;
   for (let k = 0; k < rounds; k++) {
-    const R = await pageRound({ file, n, hz: 60, seed: seed + k, play: 'versus', search: '&hubtest=bot', scenario: 'standard', latency, jitter, loss }); await R.start(); const H = R.host().copy.ed(), of = h => T.get(h.pid) || T.set(h.pid, { ko: 0, falls: 0, dmg: 0, hits: 0 }).get(h.pid);
+    const R = await pageRound({ file, n, hz: 60, seed: seed + k, play: 'versus', search: '&hubtest=bot' + SHOW, scenario: 'standard', latency, jitter, loss }); await R.start(); const H = R.host().copy.ed(), of = h => T.get(h.pid) || T.set(h.pid, { ko: 0, falls: 0, dmg: 0, hits: 0 }).get(h.pid);
     await R.C.advance(1500); for (const c of R.cells) for (const h of c.copy.ed().ED.heroes) if (h.bot) h.bot.react = react;   // (each copy's autopilot is there from its own GO)
     H.BUS.on('hit', e => { const s = e.src && (e.src.pid !== undefined ? e.src : e.src.owner); if (e.tgt.pid !== undefined && s && s.pid !== undefined) { of(s).hits++; of(s).dmg += e.dmg; } });
     await R.until(() => R.record, 400000, 500); const o = H.party.PTY.vs.over; if (!o) { bad++; console.log(`FAIL  seed ${seed + k}: no end`); continue; }

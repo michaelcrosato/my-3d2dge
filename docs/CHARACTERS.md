@@ -19,6 +19,7 @@ npm run test:changed                          # optional: the suites GitHub will
 3. Play it: `examples/emberdeep.html?character=<id>#town`, or one gallery entry: `#gallery/poses/fall`, `#gallery/skills/<skill id>` (add `?view=topdown` to change the view).
    The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero).
    For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
+   A move of the game's beside the other heroes', in the four views on one sheet, at the size a player sees it: `node tools/move-film.mjs ledge --hero wanderer,<id>` (its header has the rest; `--list` the names).
 
 ## 1. The brief, first
 
@@ -155,6 +156,8 @@ a skill that spends a resource of the hero's own says when it is worth casting w
 - it takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum, and every move whose row has a stage (`MOV.stages()`), its hands where they hold;
 - it plays in every view, on the title and in the gallery, and on a phone held upright;
 - the game throws no error and the engine prints no warning.
+
+`--only moves,void` does the checks named and what they stand on, in seconds (its header has their names).
 
 **The sheet** (`tools/ed-sheet.mjs`) is one image: every state in every view, a turnaround, and game scale on each theme's floor. Its numbers and what to do about each:
 

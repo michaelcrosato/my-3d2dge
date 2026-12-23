@@ -6,17 +6,23 @@
 // then every move whose row has a stage in some depth, whoever made it: src/emberdeep/18-characters.js, one row a move: begun
 // there, played to its end, his hands where they hold); it shows
 // on the paper doll, the title and in the gallery; it plays in every view and on a phone held upright.
-// Usage: node tools/ed-character-test.mjs [--character codex | --all] [--page examples/emberdeep.html] [--out dir] [--quick]
-//   --all (the default) tests every registered character; --quick skips the shared skills and the phone.
+// Usage: node tools/ed-character-test.mjs [--character codex,dan | --all] [--only moves,void] [--page examples/emberdeep.html] [--out dir] [--quick]
+//   --all (the default) tests every registered character; --quick skips the shared skills and the phone; --only does the checks named,
+//   and what they stand on (seconds, for a move being made): entry, menu, walk, skills, shared, doll, depth, moves, void, views, title, phone.
+//   A name there is none of ends the run (tools/asked.mjs).
 // Run node tools/build.mjs first (npm test does). Screenshots and results.json go to check-output/character-<id>.
 // Exit code 1 on any failure, each with the reason in one line. Codex's own rules (its pages) stay in ed-codex-test.mjs.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from './browser.mjs';
+import { asked, options, refuse } from './asked.mjs';
 
+const PARTS = ['entry', 'menu', 'walk', 'skills', 'shared', 'doll', 'depth', 'moves', 'void', 'views', 'title', 'phone'];
+options(['character', 'only', 'page', 'out'], ['--all', '--quick']); const ONLY = asked('only', PARTS), on = (...ps) => ps.some(p => ONLY.includes(p));
 const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d; };
 const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, quick = process.argv.includes('--quick');
+if (quick && !on(...PARTS.filter(p => !/shared|phone/.test(p)))) refuse('--quick leaves out shared and phone: nothing is left of --only ' + ONLY.join(','));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
 const WAIT = 60000;   // (how long a moment may take on a busy machine: the wait ends as it comes, and only what never comes waits it out)
@@ -59,22 +65,21 @@ const finiteRig = p => p.evaluate(() => { const J = __ed.ED.hero.rig.J; return O
 const probe = await open(await browser.newContext(), url);
 const all = await probe.p.evaluate(() => Object.values(__ed.CHARACTERS).map(C => ({ id: C.id, name: C.name, skills: C.skills })));
 await probe.p.context().close();
-const want = opt('character', null), list = want ? all.filter(C => C.id === want) : all;
-if (!list.length) { console.error('no character "' + want + '" (registered: ' + all.map(C => C.id).join(', ') + ')'); await browser.close(); process.exit(1); }
+const want = asked('character', all.map(C => C.id), 'character'), list = all.filter(C => want.includes(C.id));
 
 const results = {}; let failed = 0;
 for (const C of list) {
   const out = resolve(opt('out', 'check-output/character-' + C.id)); mkdirSync(out, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), passed = [], info = {};
   let page = null, log = null;
-  const check = async (name, fn) => { await fn(); passed.push(name); console.log('  ok', name); };
+  const check = async (part, name, fn) => { if (!PARTS.includes(part)) throw new Error('no part "' + part + '": add it to PARTS'); if (!on(part)) return; await fn(); passed.push(name); console.log('  ok', name); };
   const must = (ok, why) => { if (!ok) throw new Error(why); };
   console.log(C.id + ':');
   try {
     ({ p: page, log } = await open(ctx, url + '?test=character'));
     await page.waitForFunction(() => __ed.ED.mode === 'title');
 
-    await check('its entry is complete and its body keeps the contract', async () => {
+    await check('entry', 'its entry is complete and its body keeps the contract', async () => {
       const r = await page.evaluate(id => {
         const C = __ed.CHARACTERS[id], W = __ed.CHARACTERS.wanderer, bad = [];
         for (const k of ['name', 'title', 'desc', 'style']) if (typeof C[k] !== 'string' || !C[k]) bad.push(k + ' is missing (a line of text)');
@@ -92,7 +97,7 @@ for (const C of list) {
       must(r.rig.ok, 'its body breaks the contract: ' + (r.rig.problems || []).join('; '));
     });
 
-    await check('picked in the character menu, with a save of its own', async () => {
+    await check('menu', 'picked in the character menu, with a save of its own', async () => {
       await page.screenshot({ path: out + '/title-before.png' });
       await choose(page, C);
       await page.screenshot({ path: out + '/town.png' });
@@ -107,7 +112,9 @@ for (const C of list) {
       await choose(page, C);
     });
 
-    await check('moves and dodges', async () => {
+    if (!on('menu') && on(...PARTS.slice(2, -1))) await choose(page, C);   // (into town, which the rest stands on)
+
+    await check('walk', 'moves and dodges', async () => {
       const a = await page.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
       await page.keyboard.down('KeyD'); await settle(page, .35); await page.keyboard.up('KeyD'); await page.waitForTimeout(90);
       const b = await page.evaluate(() => [__ed.ED.hero.x, __ed.ED.hero.y]);
@@ -164,9 +171,8 @@ for (const C of list) {
       return { out, errors: game.errors.slice() };
     }, [ids, dist, frames]);
 
-    await check('every starting skill casts, and its attacks hurt', async () => {
-      await keepHero(); await page.waitForTimeout(800);
-      await sandbox();
+    const casts = on('skills') || (on('shared') && !quick); if (casts) { await keepHero(); await page.waitForTimeout(800); await sandbox(); }
+    await check('skills', 'every starting skill casts, and its attacks hurt', async () => {
       const r = await castAll(C.skills, 34, 110);
       info.skills = r.out;
       must(!r.errors.length, 'the game threw: ' + r.errors.join('; '));
@@ -174,16 +180,16 @@ for (const C of list) {
       must(C.skills.some(id => r.out[id].hit), 'none of its starting skills hurt a dummy in front of it');
     });
 
-    if (!quick) await check('every shared skill works with its body, and its Echo keeps that body', async () => {
+    if (!quick) await check('shared', 'every shared skill works with its body, and its Echo keeps that body', async () => {
       const ids = await page.evaluate(() => Object.keys(__ed.REG.skills).filter(id => !__ed.REG.skills[id].character));
       const r = await castAll(ids, 30, 150);
       must(!r.errors.length, 'the game threw: ' + r.errors.join('; '));
       const dud = ids.filter(id => !r.out[id].cast); must(!dud.length, 'these shared skills did not cast: ' + dud.join(', '));
       if (r.out.echo) must(r.out.echo.echo === true, 'its Echo (the shared skill) does not have its body');
     });
-    await restoreHero(); await page.waitForTimeout(900);
+    if (casts) { await restoreHero(); await page.waitForTimeout(900); }
 
-    await check('shows on the paper doll in its own body', async () => {
+    await check('doll', 'shows on the paper doll in its own body', async () => {
       await key(page, 'KeyI'); await page.waitForTimeout(300);
       const r = await page.evaluate(() => ({ top: __ed.UI.top() && __ed.UI.top().id, same: __ed.LOT_dollRig(__ed.ED.hero).rig.constructor === __ed.ED.hero.rig.constructor }));
       await page.screenshot({ path: out + '/bag.png' });
@@ -191,7 +197,7 @@ for (const C of list) {
       await key(page, 'Escape');
     });
 
-    await check('arrives in a depth, drinks, is knocked down, dies and is revived', async () => {
+    await check('depth', 'arrives in a depth, drinks, is knocked down, dies and is revived', async () => {
       await page.evaluate(() => __ed.descend(1));
       await page.waitForFunction(() => __ed.ED.mode === 'level', null, { timeout: WAIT });
       const a = await page.evaluate(() => ({ act: __ed.ED.hero.act && __ed.ED.hero.act.name, z: __ed.ED.hero.z }));
@@ -221,7 +227,7 @@ for (const C of list) {
 
     // the hero's moves (src/emberdeep/24-moves.js; G-2, G-3): MOV.stage at depth 1, then the swim at depth 14, its body
     // finite all through, no error
-    await check('takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum', async () => {
+    await check('moves', 'takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum', async () => {
       await page.evaluate(() => __ed.descend(1));
       await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: WAIT });
       const r = await page.evaluate(() => {
@@ -261,7 +267,7 @@ for (const C of list) {
     // Each begins, goes on for as many steps as its row asks, and ends on open floor, on his feet, solid, his blade in his hand,
     // his hands where the row says they hold all the while, every joint a number, nothing thrown
     const stages = await page.evaluate(() => __ed.MOV.stages().filter(S => S.depth).map(S => [S.depth, S.name]));
-    await check('takes the moves that have a stage: ' + stages.map(S => S[1]).join(', '), async () => {
+    await check('void', 'takes the moves that have a stage: ' + stages.map(S => S[1]).join(', '), async () => {
       for (const d of [...new Set(stages.map(S => S[0]))].sort((a, b) => a - b)) {
         const names = stages.filter(S => S[0] === d).map(S => S[1]);
         await page.evaluate(d => __ed.descend(d), d);
@@ -286,7 +292,8 @@ for (const C of list) {
       await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
     });
 
-    await check('plays in every view', async () => {
+    if (on('views', 'title') && await page.evaluate(() => __ed.ED.mode !== 'town')) { await page.evaluate(() => __ed.goTown()); await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT }); }
+    await check('views', 'plays in every view', async () => {
       for (const v of VIEWS) {
         await page.evaluate(v => { __ed.game.setView(v); __ed.game.setZoom(2); __ed.UI.cardT = 0; }, v);
         await run(page, .4);
@@ -297,7 +304,7 @@ for (const C of list) {
       await page.evaluate(() => { __ed.game.setView('iso'); __ed.game.setZoom(1.25); });
     });
 
-    await check('stars on the title and in the gallery', async () => {
+    await check('title', 'stars on the title and in the gallery', async () => {
       await key(page, 'Escape'); await button(page, 'SAVE AND QUIT');
       await page.waitForFunction(() => __ed.ED.mode === 'title');
       must(await page.evaluate(() => __ed.ED.titleHero.character) === C.id, 'the title shows another hero');
@@ -314,7 +321,7 @@ for (const C of list) {
       await page.screenshot({ path: out + '/gallery-pose.png' });
     });
 
-    if (!quick) await check('plays on a phone held upright', async () => {
+    if (!quick) await check('phone', 'plays on a phone held upright', async () => {
       const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const { p, log: mlog } = await open(mob, url);
       await p.waitForTimeout(500);

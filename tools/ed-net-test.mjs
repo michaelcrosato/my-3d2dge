@@ -20,15 +20,17 @@
 //  11. eight moments of a client's fight, a tenth of a second apart (a filmstrip to look at)
 //   Pictures: check-output/ed-net/*.png, to be looked at.
 //   A wait that means the game's time runs on a copy's own clock, never the test's: a busy machine runs the same checks late.
-//   node tools/ed-net-test.mjs [--only 1,3] [--page examples/emberdeep.html] [-v]   (run node tools/build.mjs first)
+//   node tools/ed-net-test.mjs [--only 1,3] [--page examples/emberdeep.html] [-v]   (run node tools/build.mjs first; a number there is no group of ends the run)
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
+import { asked, options } from './asked.mjs';
 
+options(['only', 'page'], ['-v']);
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const PAGE = '/' + opt('page', 'examples/emberdeep.html'), ONLY = opt('only') ? new Set(opt('only').split(',').map(Number)) : null, VERBOSE = args.includes('-v'), OUT = join(root, 'check-output/ed-net');
+const PAGE = '/' + opt('page', 'examples/emberdeep.html'), VERBOSE = args.includes('-v'), OUT = join(root, 'check-output/ed-net');
 if (!existsSync(join(root, PAGE))) { console.error(PAGE + ' is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -245,7 +247,7 @@ const GROUPS = {
     const el = (await A.tab.$$('iframe'))[1]; for (let k = 0; k < 8; k++) { await el.screenshot({ path: join(OUT, `fight-${k + 1}.png`) }); await played(C, .1); } await A.shot('three'); await A.done('a fight at three');
   }
 };
-for (const g of Object.keys(GROUPS).map(Number)) if (!ONLY || ONLY.has(g)) { const t = Date.now(); await GROUPS[g]().catch(e => check(`group ${g} ran`, false, String(e && e.stack || e).slice(0, 500))); if (VERBOSE) console.log(`       (${((Date.now() - t) / 1000).toFixed(0)} s)`); }
+for (const g of asked('only', Object.keys(GROUPS), 'group')) { const t = Date.now(); await GROUPS[g]().catch(e => check(`group ${g} ran`, false, String(e && e.stack || e).slice(0, 500))); if (VERBOSE) console.log(`       (${((Date.now() - t) / 1000).toFixed(0)} s)`); }
 await browser.close(); server.close();
 console.log(problems.length ? `\ned-net-test: ${problems.length} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `\ned-net-test: all passed (${((Date.now() - t0) / 1000).toFixed(0)} s); pictures in check-output/ed-net/`);
 process.exit(problems.length ? 1 : 0);

@@ -5,6 +5,7 @@
 // Usage: node tools/ed-scenes-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from './browser.mjs';
+import { planned } from './ed-page.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -19,8 +20,8 @@ await page.waitForFunction(() => window.__ed && window.__ed.ED.L && window.__ed.
 await page.waitForTimeout(800);
 const town = await page.evaluate(() => window.__ed.ED.L.things.filter(t => t.kind === 'detail').length);
 if (town < 20) fail(`the town: ${town} details from the store (the garden's crops, graves, the yards' pieces), not 20 or more`);
-const rows = [];
-for (let d = 1; d <= 15; d++) {
+const rows = [], last = await page.evaluate(planned);   // (how many depths the plan has, read off the page: a sixteenth is looked at too)
+for (let d = 1; d <= last; d++) {
   const r = await page.evaluate(async d => {
     const e = window.__ed, E = window.My3D2dge; e.descend(d);
     for (let k = 0; k < 40 && !(e.ED.L && e.ED.L.depth === d && e.ED.L._scn); k++) await new Promise(f => setTimeout(f, 50));

@@ -48,9 +48,12 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from './browser.mjs';
+import { asked, options } from './asked.mjs';
 
+const PARTS = { alone, pads, lobby, halves, rules, screen, split, coming, versus, touch, session };
+options(['page', 'only', 'secs', 'rates', 'at'], ['--perf']); const ONLY = asked('only', Object.keys(PARTS));   // (a name there is none of ends the run: tools/asked.mjs)
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), does = part => !only || only.split(',').includes(part), OUT = resolve('check-output/ed-party'); for (const d of [OUT, resolve('check-output/ed-split')]) mkdirSync(d, { recursive: true });
+const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, OUT = resolve('check-output/ed-party'); for (const d of [OUT, resolve('check-output/ed-split')]) mkdirSync(d, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log('  ok', name); else { failed++; console.log('  FAIL', name + (why ? ': ' + why : '')); } };
@@ -582,17 +585,7 @@ async function perf() {
 }
 
 if (args.includes('--perf')) { await perf(); await browser.close(); process.exit(0); }
-if (does('alone')) await alone();
-if (does('pads')) await pads();
-if (does('lobby')) await lobby();
-if (does('halves')) await halves();
-if (does('rules')) await rules();
-if (does('screen')) await screen();
-if (does('split')) await split();
-if (does('coming')) await coming();
-if (does('versus')) await versus();
-if (does('touch')) await touch();
-if (does('session')) await session();
+for (const p of ONLY) await PARTS[p]();
 await browser.close();
 console.log(failed ? `ed-party-test: ${failed} failed` : 'ed-party-test: ok');
 process.exit(failed ? 1 : 0);

@@ -29,7 +29,7 @@ const MKA_hit = (amount, el, o) => Object.assign({ src: ED.hero, amount, el, kb:
 /** can a mechanic take this cell: open floor (untagged unless tagOk; never a rail, a bridge or lava), clear of the start, exit, torches, props, things, runes */
 function MKA_free(L0, cx, cy, o = {}) {
   const tg = MKA_tag(L0, cx, cy);
-  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'lava'))) return false;
+  if (!MKA_open(L0, cx, cy) || (tg && (!o.tagOk || tg === 'rail' || tg === 'bridge' || tg === 'span' || tg === 'lava'))) return false;
   const x = MKA_cc(cx), y = MKA_cc(cy), near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
   if (Math.hypot(x - L0.start.x, y - L0.start.y) < (o.start === undefined ? 64 : o.start)) return false;
   if (Math.hypot(x - L0.exit.x, y - L0.exit.y) < (o.exit === undefined ? 48 : o.exit)) return false;
@@ -66,12 +66,13 @@ const MKA_ir = (g, x, y, s) => (a, b, w, h, c) => px.rect(g, x + a * s, y + b * 
  * THE ABYSS (any level with pits): cliff faces baked once per view and drawn UNDER the floor, so the floor's own
  * edge hides what sinks below it; motes and embers drift in the dark; loot that lands in the void hops back out
  * ============================================================================= */
-function MKA_prepPits(L0) {
+function MKA_prepPits(L0, some) {   // (some: a few cells changed in play, 17-hands.js: the glows that are left stay as they are)
   const m = L0.map; if (!m || !m.floorTags) return;
   const T = m.floorTags, W = L0.w; let n = 0, sig = 0;
   for (let i = 0; i < T.length; i++) if (T[i] === 'pit' && m.cells[i] === 0) { n++; sig = (sig * 31 + i) % 1000000007; }
   if (n === (L0.mkaPit || 0) && sig === (L0._mkaSig || 0)) return;
-  L0.mkaPit = n; L0._mkaSig = sig; L0.mkaPitVer = (L0.mkaPitVer || 0) + 1; L0.mkaOwnVoid = n ? MKA_ownVoid(L0) : false;
+  const was = L0.mkaPit; L0.mkaPit = n; L0._mkaSig = sig; L0.mkaPitVer = (L0.mkaPitVer || 0) + 1; if (some && was && n) { L0.mkaGlows = L0.mkaGlows.filter(q => MKA_pitAt(L0, q.x, q.y)); return; }
+  L0.mkaOwnVoid = n ? MKA_ownVoid(L0) : false;
   // embers glow far below the widest parts of the dark
   L0.mkaGlows = [];
   for (let i = 0; i < T.length; i++) {
@@ -107,7 +108,7 @@ function MKA_bake(L0, view) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!MKA_pit(L0, x, y)) continue;
     for (const [nx, ny] of MKA_D4) {
-      if (MKA_pit(L0, x + nx, y + ny) || -(nx * view.fx + ny * view.fy) <= .02) continue;   // the face looks into the pit: only those turned to us show
+      if (MKA_pit(L0, x + nx, y + ny) || MKA_tag(L0, x + nx, y + ny) === 'span' || -(nx * view.fx + ny * view.fy) <= .02) continue;   // the face looks into the pit: only those turned to us show
       const x0 = x * 16, y0 = y * 16, A = nx ? [nx < 0 ? x0 : x0 + 16, y0] : [x0, ny < 0 ? y0 : y0 + 16], B = nx ? [A[0], y0 + 16] : [x0 + 16, A[1]];
       faces.push({ A, B, x, y, nx, ny, lit: -nx * .6 - ny * .8, k: view.order((A[0] + B[0]) / 2, (A[1] + B[1]) / 2) });
     }
@@ -146,7 +147,7 @@ function MKA_abyss(L0, r) {
 }
 /** the global step for pit levels: motes, pebbles, loot rescue, and a rescan when something tears the floor */
 function MKA_pitStep(L0, dt) {
-  if ((L0._mkaScan = (L0._mkaScan || 0) - dt) <= 0) { L0._mkaScan = .5; MKA_prepPits(L0); }
+  if ((L0._mkaScan = (L0._mkaScan || 0) - dt) <= 0) { L0._mkaScan = .5; MKA_prepPits(L0); if (L0._mkaOld) { L0._mkaOld = false; L0.mkaLeaps = MKA_leaps(L0); } }
   if (!L0.mkaPit) return;
   const h = ambientHero();
   if (h && MKA_under(L0) && MKA.motes.length < 40 && Math.random() < dt * 24) {
@@ -252,6 +253,7 @@ BUS.on('levelStart', e => {
   MKA_prepPits(L0);
 }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) MKA_wardLook(h, false); }, 'global');
+BUS.on('floor', ({ L: L0 }) => { MKA_prepPits(L0, true); L0._mkaOld = !!L0.mkaLeaps; }, 'global');   // (floor changed in play, 17-hands.js: the dark under it is read at once, where a roll carries him over at the next scan)
 
 /* =============================================================================
  * WARDS (depth 2): rune circles in the rooms. Standing inside empowers the hero (damage, attack and cast speed, ember),
