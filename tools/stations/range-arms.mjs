@@ -43,6 +43,7 @@ const wall = (F, [id, secs]) => { const g = () => F.PG.ground('arms').low_wall; 
 const L = await S.low_wall.visits([['sword', 9], ['bow', 9], ['crossbow', 9], ['longgun', 9]].map(a => [{}, wall, a]));
 every(L, l => l && l.cover >= 0 && l.hits === 0, 'behind the wall nothing hits him'); every(L.slice(1), l => l && l.made >= 2 && l.downs >= Math.min(l.made, 2) && l.downs >= l.made - 1 && !l.wrong && !l.blue, `and from there each has knaves down: ${L.slice(1).map(l => l && `the ${l.id} ${l.downs} of ${l.made}`).join(', ')}`);
 const O = await S.low_wall.visit({}, F => { F.put(925, 700, -Math.PI / 2); F.tick(540); const { boards, ...o } = F.PG.ground('arms').low_wall; return o; }); check(O && O.hits >= 2, 'in the open they hit him', O);
+const PEACE = await Promise.all(['low_wall', 'post_gun'].map(s => S[s].visit({}, F => { let flew = 0, up = 0; const off = F.watch(() => { const w = F.PG.ground('arms').low_wall; flew = Math.max(flew, w.corks); up = Math.max(up, w.boards.filter(b => b.on).length); }); F.tick(600); off(); return { flew, up }; }))); every(PEACE, q => q && q.up > 0 && !q.flew, 'who stands at either sign to read it is shot at by none of them, though they spring up');
 const far = await S.aim.visit({}, F => { F.tick(300); return F.PG.ground('arms').low_wall.boards.filter(b => b.on).length; }); check(far === 0, 'and to who stands at the bow\'s marks they are nothing', far);
 
 console.log('7. the gun on its post');
