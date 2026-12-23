@@ -7,9 +7,9 @@ const swing = F => F.ED.foes.find(m => m.atk && m.atk.phase === 'wind' && m.atk.
 const onIce = F => { F.clear(); F.stage('slide'); const h = F.h, a = h.act.face, x = h.x, y = h.y; F.a = a; F.put(x, y, a); F.ED.fx.length = 0; };
 export default [
   { name: 'flip_over', about: 'at a tall wall with four at his back, a roll into it', at: 'depth-1', secs: 1.15, size: '150x130',
-    set(F) { F.clear().before('wall', 22); for (const [d, r] of [[-20, -9], [-26, 10], [-40, 0], [-46, 16]]) F.foe('husk', d, r); F.tick(12); }, press: [[.05, 'go', 1, 0], [.06, 'dodge'], [.4, 'go']] },
+    set(F) { F.clear().before('wall', 14); for (const [d, r] of [[-20, -9], [-26, 10], [-40, 0], [-46, 16]]) F.foe('husk', d, r); F.tick(12); }, press: [[.05, 'go', 1, 0], [.06, 'dodge'], [.4, 'go']] },
   { name: 'flip_cut', about: 'the same, and his attack pressed in the air', at: 'depth-1', secs: 1.3, size: '150x130',
-    set(F) { F.clear().before('wall', 22); for (const [d, r] of [[-20, -9], [-26, 10], [-40, 0], [-46, 16]]) F.foe('husk', d, r); F.tick(12); }, press: [[.05, 'go', 1, 0], [.06, 'dodge'], [.3, 's0'], [.4, 'go']] },
+    set(F) { F.clear().before('wall', 14); for (const [d, r] of [[-20, -9], [-26, 10], [-40, 0], [-46, 16]]) F.foe('husk', d, r); F.tick(12); }, press: [[.05, 'go', 1, 0], [.06, 'dodge'], [.3, 's0'], [.4, 'go']] },
   { name: 'pins', about: 'a roll on the ice, five in his way', at: 'depth-6', secs: 1.1, size: '190x140',
     set(F) { onIce(F); for (let i = 0; i < 5; i++) F.foe('husk', 34 + i * 20, i % 2 ? 6 : -6); F.tick(12); }, press: [[.05, 'go', 1, 0], [.06, 'dodge'], [.5, 'go']] },
   { name: 'vault_away', about: 'over a low wall from three behind him', at: 'depth-1', secs: .85, size: '150x120',
