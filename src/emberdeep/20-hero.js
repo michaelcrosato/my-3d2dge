@@ -129,7 +129,7 @@ function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n, h }); }
 // every hit shows: a flash, a wince and a stagger; big hits (kb >= 200 or a slam) knock him down for a moment
 function heroReact(hit) {
   const h = this;
-  h.hurtT = .22; h.flash = .06; h.inv = Math.max(h.inv, TUNE.hurtInv);
+  h.hurtT = .22; h.flash = .06; h.inv = Math.max(h.inv, TUNE.hurtInv); h.hitN = clamp(.35 + 4 * (hit.dmg || 0) / (h.maxHp || 1), .35, 1); h.hitT = .3;
   const ang = hit.ang !== undefined ? hit.ang : (hit.src ? angTo(hit.src, h) : 0);
   h.hitA = ang + Math.PI;
   if (hit.ang !== undefined || hit.src) knock(h, ang, hit.kb === 0 ? 0 : Math.min(260, (hit.kb || 60) + 60), 0);   // a sourceless hit (lava, a trap tick) has no direction to shove him in
@@ -148,6 +148,7 @@ function heroReact(hit) {
  *  (MOV_mercy); a move that keeps him off the floor takes the blow as a flinch (noDown). With ?moves=off: as before */
 function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
+  if (!MOV.off) { heroKnocked(h, t); return; }   // (by the side he was struck on: 24d-hero-falls.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
   let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
   startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
@@ -162,9 +163,9 @@ function knockDown(h, t = .45) {
  *  second) while the camera pushes in on him as he staggers, his knees give and he topples. The body stays in view
  *  (drawHero no longer fades it) under the YOU DIED panel. In a party only the last hero's fall stops the world (and the
  *  camera, which holds everyone, never pushes in): DESIGN.md, Several heroes */
-function heroDie(hit) {
-  const h = this;
-  if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
+function heroDie(hit, st) {
+  const h = this; heroDiesBy(h, hit || {}, st);   // (how he goes down, and lies: 24d-hero-falls.js)
+  if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = h.lies && h.lies.thrown ? h.vz : Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
   P.bits(h.x, h.y, 8, 20, [h.look.colors.cloth, h.look.colors.cape, h.look.colors.skin]);
   P.sparks(h.x, h.y, 14, 18, h.hitA !== undefined ? h.hitA + Math.PI : null, { color: '#ff6a5a', hot: '#fff0d0' }); P.ring(h.x, h.y, 3, 30, '#ff6a5a', .45);
   sfx('die'); sfx('thud', { vol: .7, pitch: .6 });
@@ -264,7 +265,7 @@ function updateHero(h, dt, o = {}) {
   if (h.perfectT > 0 && (h.perfectT -= dt / Math.max(.2, game.timeScale)) <= 0) h.perfectT = 0;
   // witch time: after a perfect dodge the world crawls but he keeps close to his own pace (his clock runs fast)
   if (h.perfectT > 0 && game.timeScale < 1 && !h.dead) dt *= Math.min(3, .85 / Math.max(.2, game.timeScale));
-  h.inv -= dt; h.hurtT -= dt; h.flash -= dt; h.cheerT -= dt; h.potionT -= dt;
+  h.inv -= dt; h.hurtT -= dt; h.hitT -= dt; h.flash -= dt; h.cheerT -= dt; h.potionT -= dt;
   for (const k in h.cds) if ((h.cds[k] -= dt) <= 0) delete h.cds[k];
   for (let i = h.buffs.length - 1; i >= 0; i--) if ((h.buffs[i].t -= dt) <= 0) { h.buffs.splice(i, 1); computeStats(h); }
   tickStatus(h, dt);
@@ -272,9 +273,10 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
-    const w = MOV_drowned(h);   // (slain in deep water he lies in it: 24-moves.js)
-    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, w && w.rig)); return;
+    const w = MOV_drowned(h), D = w ? null : heroLies(h, dt);   // (slain in deep water he lies in it: 24-moves.js; D: as what slew him has him go down, 24d-hero-falls.js)
+    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, D, w && w.rig)); return;
   }
+  heroRises(h);
   // regeneration, heal over time (potions)
   const s = h.stats;
   h.hp = Math.min(h.maxHp, h.hp + (s.lifeRegen || 0) * dt + (h.healT > 0 ? h.healRate * dt : 0)); h.healT -= dt;
@@ -335,7 +337,7 @@ function updateHero(h, dt, o = {}) {
   // facing: an action may hold it; otherwise turn toward the aim (a quick turn toward a hit when staggered)
   if (act && act.face !== undefined && act.face !== null) h.facing = E.approachAng(h.facing, act.face, dt * 30);
   else if (h.dodgeT > 0) h.facing = h.dodgeDir;
-  else if (h.hurtT > 0 && !act) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);
+  else if (h.hurtT > 0 && !act && MOV.off) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);   // (with the moves he keeps his front where it is: the blow shows from its own side, heroStruck)
   else h.facing = E.approachAng(h.facing, h.aim, dt * (act ? 10 : 16));
   const wasX = h.x, wasY = h.y;
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
@@ -351,7 +353,7 @@ function updateHero(h, dt, o = {}) {
   const low = clamp(1 - h.hp / h.maxHp / .35, 0, 1);   // how badly hurt he is (0 above a third of his life)
   const rs = { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing, dash: h.dodgeT > 0, hurt: h.hurtT > 0 && !(act && act.rig && act.rig.attack), expr: h.hurtT > 0 ? 'wince' : h.cheerT > 0 ? 'shout' : low > .4 && (game.time + h.x * .01) % 2.8 < .5 ? 'wince' : null };
   if (act && act.rig) Object.assign(rs, act.rig);
-  heroCuts(h, rs);   // (at one that lies on the floor he strikes down: 30-foe-falls.js)
+  heroStruck(h, rs); heroCuts(h, rs);   // (the side a blow came from: 24d-hero-falls.js; at one that lies on the floor he strikes down: 30-foe-falls.js)
   if (!act && h.cheerT > .3 && mlen < .1) rs.pose = 'cheer';
   else if (!act && town && h.idleT > 6) rs.pose = 'hips';   // waiting in town: hands on hips
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
@@ -471,7 +473,7 @@ function drawHero(h, r) {
   const lean = h.rigState && (h.rigState.push || h.rigState.pull) && h.rig.J && h.rig.J.hipC ? h.rig.worldOffset([h.rig.J.hipC[0], h.rig.J.hipC[1], 0]) : null, sx = h.x + (lean ? lean[0] : 0), sy = h.y + (lean ? lean[1] : 0);   // (leaning into a block or back from it, his shadow under his hips: the playground's crates)
   if (!h.dead && !flat) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
-  const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
+  const tint = heroCharred(h) || statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint; if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1);
   r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
     { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);

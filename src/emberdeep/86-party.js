@@ -36,11 +36,12 @@ function PTY_use(f) {
  *  (where he fell in a pit or deep water: beside whoever raised him) */
 function PTY_raise(f, by) {
   if (!f || !f.dead) return false;
-  const potions = f.potions; reviveHero(f); f.potions = potions; f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
+  const potions = f.potions, lie = !MOV.off && f.lies ? heroLay(f) : undefined; reviveHero(f); f.potions = potions;   // (lie: he gets up from however he lay, 24d-hero-falls.js)
+  f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
   if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
   f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
-  const up = new E.Action('getUp', { body: f, speed: 1.6 });   // (as a knockdown ends: he sits up, comes to a knee and stands)
-  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1 }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  const up = new E.Action('getUp', { body: f, speed: 1.6, lie });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1, lie }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
   P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
   notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
   BUS.emit('heroRaise', { h: f, by }); return true;

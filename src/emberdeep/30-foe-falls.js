@@ -39,7 +39,7 @@ const FAL = {
   half: .35,      // how far out of the floor it can be struck
   ice: [],        // the dead that lie in ice: things a blow finds (eachThing, 10-combat.js)
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
-dark: { burnt: ['#1c100c', .66], ice: ['#c4eeff', .46], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
+  dark: { burnt: ['#1c100c', .66], ice: ['#c4eeff', .46], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
   other: { back: 'face', face: 'back', left: 'right', right: 'left' }
 };
 const FAL_man = m => m.build === 'rig' && !MOV.off;
@@ -47,12 +47,16 @@ const FAL_man = m => m.build === 'rig' && !MOV.off;
 function foeFrom(m, hit) { const a = hit.ang !== undefined ? hit.ang + Math.PI : hit.src && hit.src.x !== undefined ? angTo(m, hit.src) : m.facing; return E.angDiff(m.facing, a); }
 
 /* ---------- the dead ---------- */
+/** the word (the engine's dieBy) for how a body of that mass goes down, slain by hit from there; st: what ailed it. For foes and heroes */
+function FAL_word(hit, st, from, mass) {
+  const el = hit.el || 'phys', T = hit.tags || [], dot = T.includes('dot'); return st.freeze || (el === 'frost' && !dot) ? 'stiff' : T.includes('blast') && mass < 3 ? 'blown' : el === 'fire' ? 'burnt' : el === 'storm' ? 'heap' : el !== 'phys' || dot ? 'knees' : E.lieBy(from);
+}
 /** how foe m dies of hit, st: what ailed it as it did (killUnit): m.lies, where nobody has said so; null for a body that has a death of its own */
 function foeDiesBy(m, hit = {}, st = {}) {
   if (!FAL_man(m) || m.bosOwnDeath) return null;
-  const pair = m.act && m.act.rig && m.act.rig.paired, L0 = m.lies || (pair ? { paired: pair } : {}), el = hit.el || 'phys', T = hit.tags || [], has = t => T.includes(t), mass = m.mass || 1, kb = hit.kb || 0, big = kb >= 200 || (hit.dmg || 0) > m.maxHp * .45;
+  const pair = m.act && m.act.rig && m.act.rig.paired, L0 = m.lies || (pair ? { paired: pair } : {}), el = hit.el || 'phys', mass = m.mass || 1, kb = hit.kb || 0, big = kb >= 200 || (hit.dmg || 0) > m.maxHp * .45;
   L0.from = foeFrom(m, hit); if (L0.paired || L0.dieBy || L0.lie) return L0; MOV.applied = true;
-  const by = st.freeze || (el === 'frost' && !has('dot')) ? 'stiff' : has('blast') && mass < 3 ? 'blown' : el === 'fire' ? 'burnt' : el === 'storm' ? 'heap' : el !== 'phys' || has('dot') ? 'knees' : E.lieBy(L0.from), struck = by === E.lieBy(L0.from);
+  const by = FAL_word(hit, st, L0.from, mass), struck = by === E.lieBy(L0.from);
   L0.dieBy = by; L0.el = el; if (by === 'stiff') L0.ice = true; if (el === 'fire') L0.char = true; if (struck && big && mass < 4 && !m.boss && hit.ang !== undefined) L0.thrown = true;
   if (m.rig.o.skeleton && !m.boss && (struck || by === 'blown' || by === 'heap')) L0.bones = true;
   if (m.boss && struck) L0.dieBy = 'knees';   // (a giant goes down on its knees first)
@@ -67,18 +71,19 @@ function foeSent(m, hit) {
 }
 /** how long it lies there (seconds): a person's body for TUNE.corpseTime, any other as its kind says */
 function corpseLife(m) { const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
+/** what a slain body is told of its death L0 (m.lies, a hero's h.lies); air: it is in it */
+function FAL_words(L0, air) {
+  if (L0.paired) return { paired: L0.paired, pairedU: 1 }; if (!L0.dieBy) return { down: 1, lie: L0.lie || 'back' };
+  const s = { pose: 'die', dieBy: L0.dieBy, hitFrom: L0.from, hitK: L0.thrown ? 1 : .7 }; if (air || L0.t < .1) s.hurt = true; if (air) s.air = true;
+  if (L0.wall !== undefined) s.splat = clamp(L0.wall / .8, .001, 1); else if (L0.T && air) { s.down = 1; s.lie = L0.over; s.tumble = clamp(L0.t / L0.T, .001, 1); } else if (L0.T) s.dieBy = L0.over; return s;   // (come down out of a tumble it lies as that has laid it)
+}
 /** one step of a slain person's body, once it has moved: how it goes down, by m.lies; still, nothing of it is worked out again. Not for bones */
 function foeLiesStep(m, dt) {
   const L0 = m.lies, rig = m.rig, air = m.z > 0, sp = Math.hypot(m.vx, m.vy); if (L0.still && !air && sp < 1) return; L0.still = false;
   if (L0.t === undefined) { L0.t = 0; const g = 520, z = m.z || 0, vz = m.vz || 0, T = air ? (vz + Math.sqrt(vz * vz + 2 * g * z)) / g : 0; if (L0.thrown && T >= .42) { L0.T = T; L0.over = FAL.other[L0.dieBy]; } }
   if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) L0.wall += dt; else if (sp > 90 && !L0.paired && !L0.ice && L0.t < 1.2) FAL_atWall(m, sp);
   m.owed = (m.owed || 0) + dt; if (!air && (m.rest = !m.rest)) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (each other step, as the living who only stand. One nobody sees goes down as he comes to see it)
-  const s = { x: m.x, y: m.y, z: m.z, facing: m.facing }, slow = 1 / Math.sqrt(Math.max(1, rig.o.size || 1));   // (a big one goes over slower)
-  if (L0.paired) { s.paired = L0.paired; s.pairedU = 1; }
-  else if (L0.dieBy) {
-    s.pose = 'die'; s.dieBy = L0.dieBy; s.hitFrom = L0.from; if (air || L0.t < .1) s.hurt = true; if (air) s.air = true; s.hitK = L0.thrown ? 1 : .7;
-    if (L0.wall !== undefined) s.splat = clamp(L0.wall / .8, .001, 1); else if (L0.T && air) { s.down = 1; s.lie = L0.over; s.tumble = clamp(L0.t / L0.T, .001, 1); }
-  } else { s.down = 1; s.lie = L0.lie || 'back'; }
+  const s = Object.assign(FAL_words(L0, air), { x: m.x, y: m.y, z: m.z, facing: m.facing }), slow = 1 / Math.sqrt(Math.max(1, rig.o.size || 1));   // (a big one goes over slower)
   while (m.owed > 1e-6) {
     const d = Math.min(m.owed, .1); m.owed -= d; rig.update(d * slow, s);
     for (const e of rig.events) if (e.type === 'beat') { if (e.beat === 'lands') { sfxBody(m, { hard: L0.thrown || L0.dieBy === 'blown' ? .8 : .45 }); if (L0.dieBy !== 'heap') P.dust(m.x, m.y, 0, 3, { speed: 34, size: 1.1 }); } else if (e.beat === 'lies') L0.lay = m.deadT; }
@@ -108,8 +113,8 @@ function FAL_wall(m, ux, uy) {
 }
 /** the dead for a shared world, with their going (netFoeWhy): the word, where it came from, what else is to be seen of it; and on the other copy */
 const foeLiesSay = m => { const q = m.lies; return q ? [q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0), ELEMENT_IDS.indexOf(q.el || 'phys')] : []; };
-function foeLiesPut(m, v) {
-  if (!FAL_man(m) || typeof v[0] !== 'string' || !v[0]) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
+function foeLiesPut(m, v, hero) {
+  if (!(hero || FAL_man(m)) || typeof v[0] !== 'string' || !v[0]) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
   m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8) }, w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w });
 }
 

@@ -342,11 +342,11 @@ for (const k of ['an', 'us', 'uk']) HUB_KEYS.add(k);
 function netHeroPack(h) { const f = hubFrame(null, h), a = h.act; if (f && a && !a.skill && a.name) { f.an = a.name; const r = a.atUse && !a.over ? netUseRef(a.atUse) : null; if (r) { f.us = r; f.uk = netR2(a.k || 0); } } return f; }
 const NET_HERO = { x: 0, y: 0, z: 0 };
 /** his numbers: [life, most, ember, most, potions, rolls, level, xp, gold, flags (1 fallen), kills, pages or brood, the last kit heard,
- *  his last hurt ([count, angle, how many times knocked down, the last of them (1, or 2 for long), his action broken, how far it shoves him x, y]), statuses, cooldowns ([id, the hub's time it ends]), 0 (who raises
- *  him is in that one's own record: us), the number of the first thing his own copy says he began that still waits to begin here (0: none), and in versus his lives, knock-outs, falls and the seconds until he is back ([4])] */
+ *  his last hurt ([count, angle, how many times knocked down, the last of them (1, or 2 for long), his action broken, how far it shoves him x, y]), statuses, cooldowns ([id, the hub's time it ends]), how he fell (foeLiesSay's 4, 30-foe-falls.js; 0: he
+ *  stands. Who raises him is in that one's own record: us), the number of the first thing his own copy says he began that still waits to begin here (0: none), and in versus his lives, knock-outs, falls and the seconds until he is back ([4])] */
 function netVitPack(h) {
   const cd = []; for (const id in h.cds) if (h.cds[id] > .05) cd.push(id, netR1(HUB.now + h.cds[id]));
-    const r = [Math.ceil(h.hp), Math.round(h.maxHp), Math.floor(h.ember), Math.round(h.maxEmber), h.potions, h.dodges, h.level, Math.round(h.xp), h.gold, h.dead ? 1 : 0, h.kills || 0, h.manuscript || h.brood || 0, h.NET_kq || 0, h.NET_hu || 0, netSt(h), cd.length ? cd : 0, 0, h.NET_do && h.NET_do.length ? h.NET_do[0].n : 0];
+    const r = [Math.ceil(h.hp), Math.round(h.maxHp), Math.floor(h.ember), Math.round(h.maxEmber), h.potions, h.dodges, h.level, Math.round(h.xp), h.gold, h.dead ? 1 : 0, h.kills || 0, h.manuscript || h.brood || 0, h.NET_kq || 0, h.NET_hu || 0, netSt(h), cd.length ? cd : 0, h.dead && h.lies ? foeLiesSay(h) : 0, h.NET_do && h.NET_do.length ? h.NET_do[0].n : 0];
   if (h.vs) r.push([h.vs.lives, h.vs.ko, h.vs.falls, Math.ceil(Math.max(0, h.vs.rise))]); return r;
 }
 /** a monster's record: [x, y, z, facing, life, flags, swing, what it swings (its attack's index, or null where its state says), statuses, its
@@ -883,7 +883,7 @@ function netHeard(s, from, t) {
 function netEarly(h) {
   const X = NET_X, r = X.raw; if (!r) return; const neu = X.rawNew; X.rawNew = false;
   if (neu) {
-    const hu = r[13]; if (r[9] === 1) { if (Array.isArray(hu)) { h.NET_hb = hu[0]; h.NET_hk = hu[2]; } if (!h.dead) netFell(h); return; }   // (the blow that felled him is none to the hero who rises)
+    const hu = r[13]; if (r[9] === 1) { if (Array.isArray(hu)) { h.NET_hb = hu[0]; h.NET_hk = hu[2]; } if (!h.dead) netFell(h, r[16]); return; }   // (the blow that felled him is none to the hero who rises)
     if (!h.dead) { netStPut(h, r[14]); if (Array.isArray(hu) && hu[0] !== h.NET_hb) { h.NET_hb = hu[0]; if (hu[4] === 1 && h.act && h.act.cancel !== false && h.act.interrupt !== false) endAction(h);
       if (PTY.vs) { netHurt(h, hu); netShoved(h, hu, X.lag); if (h.hp - r[0] >= 1) damageNumber(h, h.hp - r[0], false, 'phys'); } }   // (versus: a blow on him has waited for what he did before it fell, netGraced, so its word comes as the blow is drawn: now, not when his view comes to it)
     if (Array.isArray(hu) && hu[2] !== (h.NET_hk || 0)) { h.NET_hk = hu[2]; netDown(h, hu); } }
@@ -902,7 +902,7 @@ function netEarly(h) {
 function netVitPut(h, r, dt) {
   const own = h === netOwn(), hu = r[13], dead = r[9] === 1, was = h.hp; h.kills = r[10]; if (h.vs && Array.isArray(r[18])) { const v = r[18].map(x => netNum(x)); h.vs.lives = v[0]; h.vs.ko = v[1]; h.vs.falls = v[2]; h.vs.rise = v[3]; } h.NET_kq = r[12];
   if (Array.isArray(hu) && hu[0] !== h.NET_hn && !(own && PTY.vs)) { h.NET_hn = hu[0]; if (!dead) { netHurt(h, hu); if (own) netShoved(h, hu, NET_X.lag + .1); } if (PTY.vs && was - r[0] >= 1) damageNumber(h, was - r[0], false, 'phys'); }   // (versus: what a blow took shows on whoever it struck, as on the host's copy)
-  if (dead && !h.dead && !own) netFell(h);
+  if (dead && !h.dead && !own) netFell(h, r[16]);
   h.NET_upT = !dead && h.dead ? (h.NET_upT || 0) + dt : 0; if (h.NET_upT > (own ? 1.2 : .5)) { reviveHero(h); h.NET_upT = 0; }   // (his rise's own word never came)
   if (!h.dead) h.hp = clamp(own && PTY.vs && NET_X.raw ? NET_X.raw[0] : r[0], 1, h.maxHp || 1);
   if (r[6] > h.level) netLevel(h, r[6] - h.level);
@@ -927,12 +927,12 @@ function netPush(h, vx, vy) {
 function netShoved(h, hu, age) { const x = netNum(hu[5]), y = netNum(hu[6]); if (Math.hypot(x, y) > 1 && Math.hypot(x, y) < 200) NET.moved(x, y, age); }
 /** a hero struck, as heroReact shows it (the host's: his shove is in his place, another's fall in his pose): the flash, the wince, a spark */
 function netHurt(h, hu) {
-  const own = h === netOwn(), ang = netNum(hu[1]); h.hurtT = own ? .22 : 0; h.hitA = ang; if (own || !(h.NET_echoT > game.time - .7)) { h.flash = .06; P.sparks(h.x, h.y, 12, 10, ang, { color: '#ff7a6a' }); } sfx('hurt', { vol: own ? .6 : .3 });   // (a rival this copy's own blow has shown struck already: netEcho)
+  const own = h === netOwn(), ang = netNum(hu[1]); h.hurtT = own ? .22 : 0; h.hitT = own ? .3 : 0; h.hitA = ang; if (own || !(h.NET_echoT > game.time - .7)) { h.flash = .06; P.sparks(h.x, h.y, 12, 10, ang, { color: '#ff7a6a' }); } sfx('hurt', { vol: own ? .6 : .3 });   // (a rival this copy's own blow has shown struck already: netEcho)
   if (!own) { if (PTY.vs) h.inv = Math.max(h.inv, TUNE.hurtInv); return; } shake(3); h.inv = Math.max(h.inv, TUNE.hurtInv);
   BUS.emit('hurt', { tgt: h, hit: { ang: ang + Math.PI, el: 'phys', dmg: h.maxHp * .05 }, dmg: h.maxHp * .05 });
 }
 /** a hero's fall here (heroDie's picture: 20-hero.js) */
-function netFell(h) { if (h.dead) return; if (h === netOwn() && UI.stack.length) UI.closeAll(); h.alive = false; h.hp = 0; h.st = {}; heroDie.call(h, {}); }
+function netFell(h, how) { if (h.dead) return; if (h === netOwn() && UI.stack.length) UI.closeAll(); h.alive = false; h.hp = 0; h.st = {}; h.lies = null; heroDie.call(h, Array.isArray(how) ? { lies: how } : {}); }
 /** up levels gained: the points and the burst gainXp gives (20-hero.js) */
 function netLevel(h, up) {
   up = Math.min(50, up); const own = h === netOwn();
@@ -944,7 +944,7 @@ function netLevel(h, up) {
 /** another player's hero, a step (before the host's word on him is in): his timers, his statuses' sparks, the skill he casts (its own code, as his: netCast) */
 function netReplica(h, dt) {
   h.hurtT -= dt; h.flash -= dt; h.cheerT -= dt; if (PTY.vs) h.inv -= dt; for (let i = h.buffs.length - 1; i >= 0; i--) if ((h.buffs[i].t -= dt) <= 0) h.buffs.splice(i, 1);
-  if (h.dead) { h.deadT += dt; return; }
+  if (h.dead) { h.deadT += dt; heroDies(h, dt); return; }
   tickStatus(h, dt); if (h.NET_more) netAgain(h, dt); const a = h.act; if (!a || a.NET_stub) return;
   netAs(h, () => { if (!a.update(dt * (a.speed || 1) * statusSpeed(h), h)) { endAction(h); return; } const s2 = a.rig && a.rig.attack, p2 = s2 ? s2.phase : null; if (p2 === 'active' && a._strikePh !== 'active') BUS.emit('strike', { h, act: a, spec: s2.spec }); a._strikePh = p2; });
 }

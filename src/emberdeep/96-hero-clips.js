@@ -86,6 +86,7 @@ const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
 /** the moments that start from his state: dying, getting up after a revive, landing, a celebration he has earned */
 function HCL_auto(h) {
   const k = h.HCL;
+  if (h.dead && h.lies) return;   // (what slew him has him go down its own way: 24d-hero-falls.js)
   if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1 && !MOV_drowned(h)) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }   // (slain in deep water: none, he lies in it, 24-moves.js)
   if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.arrives) && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
   const a = h.act; if (a && a.arrives && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
@@ -132,7 +133,7 @@ function HCL_cancel(h) {
     if (!HCL_fit(h)) return;
     if (h.HCL && HCL_DEATHS.has(h.HCL.id)) h.HCL = null;
     h.HCL_cause = null; h.HCL_wish = null;
-    if (fell) h.HCL_rise = true;   // he gets up on his next step (unless he drops in from above)
+    if (fell && !h.HFL_up) h.HCL_rise = true;   // he gets up on his next step (unless he drops in from above)
   };
 }
 // the YOU DIED panel stops the world: it waits until he is down, so it never freezes him mid-fall
