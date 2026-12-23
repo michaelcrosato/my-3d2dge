@@ -1314,7 +1314,7 @@ townNPC('ilsa', {
  * of feathers), catches his breath hands on knees, laughs and bounces, and goes again
  * ============================================================================= */
 function chickenThing() {
-  const b = new E.Beast({ kind: 'hen', coat: 'white', size: 1.15, seed: 5 });
+  const b = new E.Beast({ kind: 'hen', coat: 'white', size: 1.15, seed: 5, colors: { coat: '#cdc3b2', under: '#a89c88', wing: '#b8ac99', tip: '#a89c88', head: '#f2ece0' } });   // (white in the town's light, and yet with a wing and a head to be seen on her)
   const c = { kind: 'chicken', x: 356, y: 380, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, st: 'peck', t: 1, vx: 0, vy: 0, face: 0, flap: 0, by: null,   // (by: in whose arms she is: 56a-animals.js)
     onHit(hit) { this.flee(hit.src || ED.hero, 1.4); this.vz = 70; P.bits(this.x, this.y, 6, 5, ['#ffffff', '#f4efe4', '#e8e0d0']); tsfx(TWN_SFX.squawk, this.x, this.y, { pitch: 1.2 }); },
     flee(from, k = 1) { const a = Math.atan2(this.y - from.y, this.x - from.x) + (Math.random() - .5) * 1.2; this.st = 'flee'; this.t = .9 + Math.random() * .5; this.vx = Math.cos(a) * 64 * k; this.vy = Math.sin(a) * 64 * k; this.flap = 1; if (this.z <= 0) this.vz = 30 + Math.random() * 20; },

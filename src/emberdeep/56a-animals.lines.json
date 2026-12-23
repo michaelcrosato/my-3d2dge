@@ -9,10 +9,10 @@
     "animals.use.stroke": "Stroke the cat",
     "animals.verb.stroke": "Stroke",
     "animals.luck": "A cat's luck",
-    "animals.pip.sees": "You've got her! You've GOT her!",
-    "animals.pip.thanks_1": "Duchess! I never even got a feather. Here, it's all I have.",
+    "animals.pip.sees": "You've GOT her!",
+    "animals.pip.thanks_1": "Duchess! Here, all I have!",
     "animals.pip.thanks_2": "Again! How do you DO that?",
-    "animals.pip.thanks_3": "She likes you better. That's not fair.",
+    "animals.pip.thanks_3": "She likes you better!",
     "animals.pip.gone": "No! Duchess! Come BACK!"
   },
   "notes": {
@@ -26,7 +26,7 @@
     "animals.verb.stroke": "One short word on the touch button for the same. A verb: to pet an animal.",
     "animals.luck": "The name of a buff: he has stroked the cat, and finds a little more gold and magic for a while. It shows in the tooltip of the icon.",
     "animals.pip.sees": "Pip, a small boy, to the hero, who has caught his hen; he hops up and down. A bubble. Words in capitals are shouted.",
-    "animals.pip.thanks_1": "Pip to the hero as he is given the hen, the first time; he gives him the coins in his pocket. A bubble.",
+    "animals.pip.thanks_1": "Pip to the hero as he is given the hen, the first time; he gives him the coins in his pocket. A bubble: one line of it, some 26 letters, for a longer one covers the hero's head. So with the others.",
     "animals.pip.thanks_2": "The same, the second time.",
     "animals.pip.thanks_3": "The same, the third time.",
     "animals.pip.gone": "Pip, as the hen has struggled out of his arms and runs. A bubble."

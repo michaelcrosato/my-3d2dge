@@ -9,6 +9,9 @@
  * ============================================================================= */
 A.define('ani_purr', [{ wave: 'saw', freq: 27, to: 25, dur: 1.1, vol: .05, attack: .15, vib: [2.1, .1], hold: true }, { wave: 'triangle', freq: 214, to: 198, dur: 1.1, vol: .05, attack: .15, vib: [26, .3], hold: true }, { wave: 'noise', freq: 620, to: 540, dur: 1.05, vol: .06, attack: .2, q: 2.2 }]);   // a cat, content
 const ANI = { reach: 18, creep: 46, keeps: 9 };   // (reach: past his edge and hers; keeps: the seconds Pip has her before she is off again)
+/** in the crook of his arm she looks out past his elbow (so much from the way he goes), her head up, and turns it this way and that: seen from most sides there is a comb and a beak to her, and not a white egg on his arm (an act of our own over the engine's `held`: section 33) */
+E.BEAST_ACTS.peers = { beats: [['peers', 1]], loop: true, much: true, fade: .25, out: .15, rows: [[0, { z: [.28, .45], dn: [.1, 0], o: 1 }]] };
+const ANI_OUT = .55;
 const ANI_snd = (id, at, o) => { const K = TOWN.kit; if (K) K.tsfx(K.snd[id], at.x, at.y, o); };
 /** is animal t, who lies where a person stands (the cat, by the bard), nearer to hero h than whatever else in town asks for the use button (townUse, 90-scenes.js: a person, a door, a chest; by the waystone it is always the waystone's). Who runs about (the hen, a hound at his heel)
  *  has it where nobody else wants it: !townUse */
@@ -19,7 +22,7 @@ const ANI_feathers = (c, n) => TRS_quiet(() => { for (let i = 0; i < n; i++) P.a
 /** she lies in somebody's arm: where that has her, and how she looks there (56-town.js, her update) */
 function ANI_held(c, dt) {
   const b = c.by, q = E.cradled({ x: b.x, y: b.y, z: b.z || 0, facing: b.facing, size: b.rig && b.rig.o && b.rig.o.size || 1 }, c); if (!ED.heroes.includes(b) && !(ED.L.npcs || []).includes(b)) { ANI_loose(c, b); return; }
-  const k = 1 - Math.exp(-dt * (c.heldT < .5 ? 11 : 60)); c.heldT += dt; c.x = lerp(c.x, q.x, k); c.y = lerp(c.y, q.y, k); c.z = lerp(c.z, q.z, k); c.vx = c.vy = c.vz = 0; c.face = E.lerpAng(c.face, q.facing, k); c.flap = Math.max(0, c.flap - dt * 2.5); c.rig.update(dt, Object.assign(q.its, { x: c.x, y: c.y, z: c.z, facing: c.face }, c.flap > .3 ? { flap: 1 } : null)); if (Math.random() < dt * .35) ANI_snd('cluck', c, { vol: .5 });
+  const k = 1 - Math.exp(-dt * (c.heldT < .5 ? 11 : 60)); c.heldT += dt; c.x = lerp(c.x, q.x, k); c.y = lerp(c.y, q.y, k); c.z = lerp(c.z, q.z, k); c.vx = c.vy = c.vz = 0; c.face = E.lerpAng(c.face, b.facing + ANI_OUT, k); c.flap = Math.max(0, c.flap - dt * 2.5); c.rig.update(dt, Object.assign(q.its, { x: c.x, y: c.y, z: c.z, facing: c.face, peers: 1, lookAt: { yaw: .6 * Math.sin(c.heldT * 1.1) + .25 * Math.sin(c.heldT * 2.7), pitch: .1 } }, c.flap > .3 ? { flap: 1 } : null)); if (Math.random() < dt * .35) ANI_snd('cluck', c, { vol: .5 });
 }
 /** she is on her own feet again; from: away from whom (left out: she is set down, and stays) */
 function ANI_loose(c, from) { c.by = null; c.z = Math.max(0, Math.min(c.z, 12)); if (from) { c.flee(from, 1.2); c.vz = 60; ANI_snd('squawk', c); ANI_feathers(c, 9); } else { c.st = 'peck'; c.t = 2; c.vz = 0; ANI_snd('cluck', c); } collideUnit(c); }
