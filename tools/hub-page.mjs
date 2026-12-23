@@ -8,6 +8,8 @@ import vm from 'node:vm';
 import { open } from './page.mjs';
 import { createBridge, createLocalNetwork } from '../vendor/hub/bridge.js';
 import { createRound } from '../vendor/hub/round.js';
+import { asked, options } from './asked.mjs';
+import { planned } from './ed-page.mjs';
 
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'];
 export const rngOf = s => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -160,12 +162,13 @@ const line = (name, r) => console.log(`${r.fails.length ? 'FAIL ' : 'ok   '} ${n
 
 /** hub-sim's --page: the exit code */
 export async function main(args) {
+  options(['page', 'seed', 'players', 'play', 'secs', 'goal', 'fair', 'react', 'net', 'rounds'], ['--quick', '--census', '--purity', '--replay', '--measure', '--show', '-v']);
   const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; }, has = k => args.includes('--' + k), file = opt('page'), seed = Number(opt('seed', 7)), t0 = Date.now(), only = opt('players') ? [Number(opt('players'))] : null; let bad = 0;
-  const how = opt('play', 'both'), vs = how !== 'co-op', co = how !== 'versus'; SHOW = has('show') ? ',show' : '';
+  const how = asked('play', ['co-op', 'versus'], 'way to play'), vs = how.includes('versus'), co = how.includes('co-op'); SHOW = has('show') ? ',show' : '';   // (both, unless one is asked for)
   const run = async (name, o, test = judge) => { const r = test(await play({ file, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', ...o }), name) || null; line(name, r); bad += r.fails.length ? 1 : 0; return r; };
   if (has('census')) { if (co) bad += await census(file, seed, Number(opt('secs', 10))); if (vs) bad += await censusVersus(file, seed, Number(opt('secs', 5))); }
   else if (has('purity')) { if (co) bad += await purity(file, seed); if (vs) bad += await purityVersus(file, seed); }
-  else if (has('replay')) bad += await replay(file, seed, only ? only[0] : 2, opt('goal', 2), how === 'versus' ? 'versus' : 'co-op');
+  else if (has('replay')) bad += await replay(file, seed, only ? only[0] : 2, opt('goal', 2), co ? 'co-op' : 'versus');
   else if (has('fair')) bad += await fair(file, seed, Number(opt('fair', 10)), only ? only[0] : 2, Number(opt('react', .25)), opt('net', '150,50,.05').split(',').map(Number));
   else if (has('measure')) { if (co) bad += await measure(file, seed, only || [2, 3, 4], opt('goal', '5')); if (vs) bad += await measureVersus(file, seed, only || [2, 3, 4], Number(opt('rounds', 1))); }
   else {
@@ -209,7 +212,7 @@ async function census(file, seed, play) {
   for (const sd of [seed, seed + 1]) {
     const { page, X, run } = await alone(file, `?hubtest=round,world,bot${SHOW}&hubplayers=3&hubgoal=99&seed=${sd}`, sd); X.net.census(true); const { ED, REG, game } = X;
     const god = () => { for (const h of ED.heroes) { h.inv = Math.max(h.inv, .5); h.ember = h.maxEmber; } };
-    for (let d = 1; d <= 15; d++) { game.go('level', { depth: d, round: true }, { fade: 0 }); await run(.5); await run(play, god); }
+    for (let d = 1, last = planned(X); d <= last; d++) { game.go('level', { depth: d, round: true }, { fade: 0 }); await run(.5); await run(play, god); }
     // the bestiary: every kind near the heroes, each affix on one, each boss
     game.go('level', { depth: 8, round: true }, { fade: 0 }); await run(.5); const foes = Object.keys(REG.archetypes).filter(k => k !== 'dummy'), affixes = Object.keys(REG.affixes);
     for (let i = 0; i < foes.length; i += 3) { const h = ED.hero; for (const [k, id] of foes.slice(i, i + 3).entries()) if (!REG.archetypes[id].bossBody) X.spawnMonster(id, h.x + 40 * Math.cos(k * 2), h.y + 40 * Math.sin(k * 2), { elite: 2, affixes: [affixes[(i + k) % affixes.length]] }); await run(play / 2, god); for (const m of ED.foes) if (m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 300) m.hp = 1; await run(1, god); }

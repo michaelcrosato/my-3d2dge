@@ -50,55 +50,56 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 103 The engine object (E = My3D2dge)
-- 114 Math
-- 186 Pixel primitives
-- 205 Sprite frames, turns and swaps
-- 210 Views (projections); E.View: view
-- 238 Screen; game.screen
-- 261 Input; E.Input: input
-- 363 Pixel fonts
-- 375 Languages
-- 409 Lighting; game.lights
-- 428 Particles; E.Particles: game.particles
-- 449 Renderer; r
-- 499 Game; E.Game: game
-- 626 Standard features; settings, fullscreen
-- 643 10c. Boot
-- 648 10e. Paths; E.Path: path
-- 658 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 752 11c. Actions; E.Action: action
-- 780 11e. Reactions
-- 794 11f. Gestures
-- 799 11h. Hand to hand
-- 803 11j. Contacts
-- 808 11l. Events
-- 812 Blob rig; E.Blob: blob
-- 832 Tile map; E.TileMap: map
-- 913 Materials
-- 934 Flow field; E.FlowField: flow
-- 952 Texture helpers for floortex functions
-- 963 Platform map; E.PlatformMap: level
-- 997 Platformer; E.Platformer: hero
-- 1113 Body; E.Body: body
-- 1137 17c. Mover; E.Mover: mover
-- 1462 17d. Perception; E.Suspicion: suspicion
-- 1479 19z. Mover a seat to ride
-- 1483 Bullets; E.Bullets: shots
-- 1503 Audio; game.audio
-- 1537 Backdrops; E.Backdrop: backdrop
-- 1545 21c. Props
-- 1550 21e. Shapes
-- 1562 21g. Solid shapes
-- 1566 Things worked by hand; E.Fixture: fixture
-- 1595 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 1701 21d. Shell; E.Shell: shell
-- 1730 Gpu lighting (webgpu); game.gpu
-- 1751 Sessions
-- 1761 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1796 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1802 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1811 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 104 The engine object (E = My3D2dge)
+- 115 Math
+- 187 Pixel primitives
+- 206 Sprite frames, turns and swaps
+- 211 Views (projections); E.View: view
+- 239 Screen; game.screen
+- 262 Input; E.Input: input
+- 364 Pixel fonts
+- 376 Languages
+- 410 Lighting; game.lights
+- 429 Particles; E.Particles: game.particles
+- 450 Renderer; r
+- 500 Game; E.Game: game
+- 627 Standard features; settings, fullscreen
+- 644 10c. Boot
+- 649 10e. Paths; E.Path: path
+- 659 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 757 11c. Actions; E.Action: action
+- 785 11e. Reactions
+- 799 11f. Gestures
+- 804 11h. Hand to hand
+- 808 11j. Contacts
+- 813 11l. Events
+- 817 Blob rig; E.Blob: blob
+- 837 Tile map; E.TileMap: map
+- 918 Materials
+- 939 Flow field; E.FlowField: flow
+- 957 Texture helpers for floortex functions
+- 968 Platform map; E.PlatformMap: level
+- 1002 Platformer; E.Platformer: hero
+- 1121 Body; E.Body: body
+- 1145 17c. Mover; E.Mover: mover
+- 1481 Ailments
+- 1487 17d. Perception; E.Suspicion: suspicion
+- 1504 19z. Mover a seat to ride
+- 1508 Bullets; E.Bullets: shots
+- 1528 Audio; game.audio
+- 1562 Backdrops; E.Backdrop: backdrop
+- 1570 21c. Props
+- 1575 21e. Shapes
+- 1587 21g. Solid shapes
+- 1591 Things worked by hand; E.Fixture: fixture
+- 1620 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 1726 21d. Shell; E.Shell: shell
+- 1755 Gpu lighting (webgpu); game.gpu
+- 1776 Sessions
+- 1786 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1821 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1827 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1836 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -187,7 +188,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `E.px`: the pixel primitives: px.rect, px.line, px.dot, px.disc, px.poly, px.sprite, ... (each snaps to whole pixels)
 - `px.blend(g, a, mode, fn)`: draw fn() at alpha a (stepped, like PS1 hardware) with a blend mode: 'normal', 'add', 'multiply', 'screen' (E.style.trans = 'dither' dithers instead)
-- `px.col(g, c)`: set the fill color (px.* do it themselves)
+- `px.col(g, c)`: c: any CSS colour, or E.hex's [r, g, b]
 - `px.ddisc(g, cx, cy, r, c, a, wx = 0, wy = 0)`: soft disc that fades toward its edge (glows, smoke, dust): stepped alpha rings, or dithering in 'dither' style
 - `px.disc(g, cx, cy, r, c)`: a filled circle
 - `px.dot(g, x, y, c)`: one pixel
@@ -659,9 +660,11 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Attack(spec = {}, over) → slash`: new E.Attack(spec) or new E.Attack('slash', { reach: 9 }): a name from E.MOVES plus overrides
 - `slash.active`: true while the strike can connect
-- `slash.busy`: true from the wind-up to the end of the recovery
+- `slash.busy`: true from the wind-up to the end of the recovery (thrown back off something hard, until that is over: recoil)
 - `slash.cancel()`: stop the swing at once (hurt, dodged into)
 - `slash.hits(targets, test, fn)`: during 'active', call fn(target) once per swing for each target where test(target) is true. Returns how many were hit
+- `slash.recoil(s = .28)`: the blade has met stone, or a shield: the swing is over and his arm is thrown back for s seconds (.28). It stays busy, hits nothing and starts nothing until then. False where no swing was on
+- `slash.recoiling`: 1 as it is thrown back, dying away to 0: rig.update(dt, { ..., recoil: slash.recoiling }) shows it (section 28)
 - `slash.start(canCancel = false)`: begin a swing if idle (or when canCancel and already recovering). Returns true if it started
 - `slash.state`: what Humanoid.update wants as `attack` (null when idle)
 - `slash.u`: 0..1 progress through the current phase
@@ -677,13 +680,15 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `combo.current`: the Attack of the current hit
 - `combo.hits(targets, test, fn)`: the current hit's hits(targets, test, fn): fn(target) once per swing where test(target) is true
 - `combo.press()`: start or continue the chain. Returns true if a hit started
+- `combo.recoil(s)`: the current hit has met stone, or a shield: Attack.recoil, and the chain is broken: the next press starts it over
+- `combo.recoiling`: 1 as it is thrown back, dying away to 0, for the rig's recoil
 - `combo.state`: what Humanoid.update wants as `attack` (null when idle)
 - `combo.update(dt)`: advance the current hit; returns the phase that began, as Attack.update
 - `combo.idle = 99`: seconds since the last hit ended
 - `combo.moves`: the Attacks
 - `combo.step = -1`: the index of the current hit (-1 before the first)
 - `combo.window`: seconds after a hit ends that a press still chains
-- `new E.Humanoid(o = {}) → rig`: new E.Humanoid({ size: 1.3, build, weapon, outfit, hair, hat, sleeves, armor, hood, cape, colors, ... }): a character rig posed from math every step (API.md, "Characters", lists the options); update(dt, state) each step, draw(g, ox, oy, view) inside r.actor. hat: 'cap' | 'band' | 'crown' | 'helmet' | 'pointed' (or { style, color }; E.Humanoid.hat adds one); weapon: 'sword' | 'gun' | 'staff' (E.Humanoid.weapon adds one); hood: true (drawn in colors.hair); draw: { under(g, Q, rig), over(g, Q, rig) } the game's own drawing before and after the body (Q: the joints on screen, [x, y, depth]: outfits, accessories); seed: its own random stream (blinks, its clock); mass: how heavy it is, 1 as ever (section 11m), where its state says none
+- `new E.Humanoid(o = {}) → rig`: new E.Humanoid({ size: 1.3, build, weapon, outfit, hair, hat, sleeves, armor, hood, cape, colors, ... }): a character rig posed from math every step (API.md, "Characters", lists the options); update(dt, state) each step, draw(g, ox, oy, view) inside r.actor. hat: 'cap' | 'band' | 'crown' | 'helmet' | 'pointed' (or { style, color }; E.Humanoid.hat adds one); weapon: 'sword' | 'gun' | 'staff' (E.Humanoid.weapon adds one); hood: true (drawn in colors.hair); draw: { under(g, Q, rig), over(g, Q, rig) } the game's own drawing before and after the body (Q: the joints on screen, [x, y, depth]: outfits, accessories); seed: its own random stream (blinks, its clock); mass: how heavy it is, 1 as ever (section 11m), where its state says none; skin: the material it is drawn through, a statue's 'stone' or 'gold' (E.SKINS: section 28), where its state says none
 - `E.Humanoid.LAYERS`: the layers of what poses a Humanoid, in the order rig.layers() lists them (they are laid on in an order of their own): 'base' (what the body is doing: it walks, climbs, swims, sits), 'action' (a blow, a held pose, a dive, a clip), 'reaction' (a flinch, a landing, a teeter), 'contact' (feet on their ground, arms and legs at their lengths) and 'secondary' (the head's look, the cape, the hair, the weapon's trail). rig.layers() says what is on in each now
 - `E.Humanoid.hat(id, draw)`: a hat of the game's own: draw(h) with h.at(forward, right, up) a point round the head on screen, h.r its radius there, h.c its color (o.hat.color), h.dk a darker one, h.g, h.rig
 - `E.Humanoid.hats`: the hats a Humanoid may wear, by id: the built-ins (cap, band, crown, helmet, pointed) and a game's own
@@ -751,7 +756,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (82)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (104)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp, takedown) are section 17b's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
 - `action.cancel()`: stop now: the bodies stay where they are
@@ -997,6 +1002,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 16b. Platformer
 
 - `new E.Platformer(o = {}) → hero`: a side-scroller character body with modern, forgiving controls (coyote time, jump buffering, variable jump height, optional double jump, wall jump, dash, ladders, knockback). const hero = new E.Platformer({ x, z, w: 8, h: 22 }); update: hero.update(dt, level, game.input) (or an intent object for enemies: { x: -1..1, jump, jumpPressed, up, down, dash }) then read hero.onGround, hero.jumped, hero.landed, hero.facing (1 or -1), hero.climbing, hero.air draw a Humanoid with rig.update(dt, hero.rigState()) Units: world units per second. One tile = 16. A 285 jump with gravity 800 clears about 3 tiles.
+- `hero.ail(name, o)`: something ails it, a word of E.AILMENTS (section 28): hero.ail('stuck'), hero.ail('afraid', { time: 2, from: ghost, k: .8 }), hero.ail('stuck', null): over with it, hero.ail(null): with all of them. time: its seconds (the entry's own; Infinity: until it is let go); from: what it is from (a thing with an x, or -1 or 1, the way it drives him); k: how strong, 0 to 1. True when it took
+- `hero.ailing`: what ails it, or null: { name: the one that shows, whole: it has no control at all, hands, jump: does it leave them (a swing of the game's waits for hands), pace, turn: the share of its speeds, sway }
+- `hero.ails(name)`: how much of an ailment is left, 1 as it takes it and 0 when it has none: if (hero.ails('frozen')) ...
 - `hero.can(name)`: would it do that move, where the world lets it? hero.can('ledge'), hero.can('dive'): false for one its moves leave out, and for one whose switch is off (section 11m). Ask it for a sign, a prompt or an AI; where a ladder is, is the map's to say
 - `hero.invulnerable`: true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after: if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); }
 - `hero.knock(dir, speed = 130, up = 170, stun = .3)`: a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or 1); o: { speed, up, stun, down: true (a hard hit: it is thrown down, lies there and gets up by itself), lie: the seconds it lies (.35), mercy: the seconds hits miss after it (.6), turn: false (it keeps its facing), force: true (it lands even while hits miss) }. Either way it lets go of a ledge, a rope, bars, a wall and a swing, and a roll, a charge and a trick end. Returns true when the hit landed
@@ -1138,6 +1146,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Mover(o = {}) → mover`: new E.Mover({ x, y, z, r: 5, ... }): any of its fields, below, as options. An E.Body: it has body.jump, push and the body's fields too
 - `E.Mover.STEER`: E.Mover.STEER: with airSteer (section 17t), the share of its air control each acrobatic move leaves a body, by the move's name (mover.trick): { triple, turnflip, rollout, backflip, wallkick, long, dive, slam }. A move it does not name leaves all of it (1)
+- `mover.ail(name, o)`: something ails it, a word of E.AILMENTS (section 28): hero.ail('stuck'), hero.ail('afraid', { time: 2, from: ghost, k: .8 }), hero.ail('stuck', null): over with it, hero.ail(null): with all of them. time: its seconds (the entry's own; Infinity: until it is let go); from: what it is from ({ x, y }), or the way it drives him (an angle or [dx, dy]); k: how strong, 0 to 1. True when it took
+- `mover.ailing`: what ails it, or null: { name: the one that shows, whole: it has no control at all, hands, jump: does it leave them (a swing of the game's waits for hands), pace, turn: the share of its speeds, sway: how far the stick wanders }
+- `mover.ails(name)`: how much of an ailment is left, 1 as it takes it and 0 when it has none: if (hero.ails('frozen')) ...
 - `mover.bump(thing, o)`: bump into someone on its way, and past them (section 19t). Call it for each person near, each step, after the body's update: thing is anything with x, y and r (z, its feet, 0; h, its height, 28). Where they touch, it is moved out of them, its speed is turned along their side so its walk goes on, and it turns a shoulder in: bumping is 1 (they are to its right) or -1 until bumpTime (.2 s) after the last touch. Returns true on the step it first touches them, the game's cue for what they do, and bumped is them until its next step. o: { keep: the share of its speed it keeps (bumpKeep, .85) }
 - `mover.can(name)`: would it do that move, where the world lets it? hero.can('poles'), hero.can('roll'), hero.can('backflip'): false for one its moves leave out, and for one whose switch is off (section 11m). Ask it for a sign, a prompt or an AI; where a ladder is, is the map's to say
 - `mover.canOperate(thing, o)`: would operate(thing, o) take it now, its hands as they are (section 24)? It does nothing: for a prompt, or E.Use's list
@@ -1337,15 +1348,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.force`: { force: true } lands all the same (never on a carried body) (section 17h)
 - `mover.forceBy`, `mover.forceDir`: forceBy is 'wind', 'water' or 'belt', the hardest of them (null: none), and forceDir the way it pushes, an angle on the ground (section 19n)
 - `mover.forces`: the ground views' body is moved by what moves round it, and braces against it: the wind, a current, a floor that carries what stands on it (section 19n)
+- `mover.freed`: the name of the one that ended in this step, or null (section 28)
+- `mover.freedBy`: 'time', 'struggle' (most of it was), 'hit' or 'let go' (section 28)
 - `mover.glanceEvery`, `mover.glanceTime`, `mover.lookBackNear`: While it is on its feet, moving away from the thing faster than 20, the thing behind it and within lookBackNear (300), it glances back: the first glance at once, each glanceTime (.7 s) long, glanceEvery (1.3 s) between them (section 19u)
 - `mover.grip`, `mover.traction`: slippery ground under the ground views' body: ice, mud, oil, wet stone (a tile map's grip: section 13d) (section 17y)
 - `mover.gripRest`: hit, any hit while a hand is off or within gripRest seconds (3) of the last slip (section 19)
 - `mover.gripSlip`: the ground views' body, holding on by its hands (a wall's face, a lip, a pole, a rail, a ladder), does not let go at the first miss (section 19)
 - `mover.guard`: the ground views' body holds a guard, and a blow that meets it from in front is stopped: the guard holds, its knees give and it slides back on its feet (section 19x)
 - `mover.guardArc`: a blow knock(from, o) on its guard, from within guardArc (1.25 radians) of the way it faces: it does not land (section 19x)
+- `mover.guardBroken`, `mover.guardOpen`: The blow that takes the last of it breaks it: guardBroken is true beside blocked, its arms fly wide, it goes back a foot and stands open for guardOpen (1.1 s): the ailment thrownOpen (section 28), in which every blow lands (section 19x)
 - `mover.guardButton`: guardButton names another button ('pull') (section 19x)
 - `mover.guardFor`, `mover.guarding`: } the guard held on its feet and free (not in the air, an action, knocked, afloat, on a hold, crouched, in cover, on a knee, its hands full), guarding is true, and guardFor is the seconds the button has been down (section 19x)
 - `mover.guardGrip`, `mover.guardSlide`: It slides back the way of the blow, on its feet: at guardSlide (60) times the blow's weight (knock's weight, section 19g: .6 where none is said, 1 for { down: true }), stopping by guardGrip (240 a second each second (section 19x)
+- `mover.guardLeft`, `mover.guardMend`, `mover.guardWait`: a parry nothing), guardLeft is what is left, and it mends by guardMend (1 a second) once none has come for guardWait (.8 s) (section 19x)
+- `mover.guardMax`: THROWN OPEN a guard that has only so much in it: guardMax (section 19x) (section 28)
 - `mover.guardPace`: Behind it the body keeps the way it faces (an analog body locked on: its lock) and goes the way the stick points at guardPace (.5) of its speeds, with no sprint: it steps back, aside and in, its guard to what it faced (section 19x)
 - `mover.guardPose`: The rig's state says pose: guardPose ('block', the figure's own: the weapon upright across it (section 19x)
 - `mover.guardShow`: The rig's state says guardHit, the blow's weight, for guardShow (.3 s), and guardHitFrom, where it came from: E.REACTIONS.guardHit, the knees giving (section 19x)
@@ -1432,6 +1448,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.startled`, `mover.startledBy`: startled is the seconds of it left (0 when none) and startledBy what it was (section 19u)
 - `mover.steep`: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stompBounce`: hero.stompBounce sets it for good (section 17k)
+- `mover.struggled`: true on the step a press, or the stick thrown over, takes a piece of one (section 28)
 - `mover.stumble`: true has it stumble and catch itself (a curb met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt, curb, stumbleLand, stumbleTurn: section 19d) (section 19d)
 - `mover.stumbleLand`: a landing on the move, harder than stumbleLand (.7 of the rig's land) and short of the roll's (1): a drop too long to run through and too short to roll out of (section 19d)
 - `mover.stumbleTurn`: ... went: its speed dips to a little over half and is back by seven tenths through, the stick turns it only slowly (stumbleTurn: 1 radian a second), and it neither sprints, crouches nor jumps (a jump pressed in its last moments is kept for its end) (section 19d)
@@ -1449,15 +1466,23 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.swingReel`: how fast the rope shortens or pays out to len (60) (section 17n)
 - `mover.swingZ`: how high over its feet its hands hold the rope (33: the default rig's reach at size 1; heroic 38, bulky 35, skeleton 36, each times the rig's size) (section 17n)
 - `mover.tossSpeed`, `mover.tossUp`: a throw's speed along the ground and upward (run * 2.1, jumpSpeed * .4) (section 17f)
+- `mover.totter`, `mover.totterTime`: TOTTERING totter (true, an option of E.Mover): a light knock that would take him over a brink deeper than dropMin (8) leaves him hanging over it for totterTime (.55 s) (section 28)
 - `mover.tremor`: Null when the push is all up or down (a lift), or a tremor tremor the game's to set, 0 to 1: the ground shakes under it wherever it stands (bracing is that at the least, with no way to it) The rig's state says brace (bracing), braceBy: 'floor' .. (section 17z)
 - `mover.twirlReach`: z: its feet) whose edge is within reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 17l)
 - `mover.underwater`: underwater is how far under the surface it is (0: at it), and hero.z is that far below the water's level (section 19i)
+- `mover.w`: if (S) r.queue(hero.x, hero.y, hero.z, g => { const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z) (section 17n)
 - `mover.walkOff`: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
 - `mover.windAir`: In the air it is carried at windAir (.5) of the wind, and gliding at all of it (section 19n)
 - `mover.windGive`: a faster one carries it at windGive (.3) of what is over (section 19n)
 - `mover.windHold`: On its feet a wind slower than windHold (60 (section 19n)
 - `mover.workTurn`: a turn is workTurn, .9 s) and lookAt: down at its hands (a game's own lookAt wins) (section 19v)
 - `mover.working`: working is the thing (kneeling stays null), worked and workDone the same, and it crouches not (section 19v)
+
+## 28. Ailments
+
+- `E.AILMENTS: petrified, frozen, shocked, lifted, asleep, tottering, thrownOpen, stuck, dizzy, afraid, deafened, blinded, entranced, sick, ... (18)`: what can ail a body, by name: hero.ail(name). An entry of your own is one more: E.AILMENTS.webbed = { rank: 11.5, whole: true, time: 6, struggle: .1, state: 'stuck' } (its fields: section 28's THE TABLE)
+- `E.SKINS: ice, stone, gold, soot, ghost`: what a whole figure can be drawn through, by name: rig.update(dt, { ..., skin: 'stone' }). ramp: the material's colours from its darkest to its lightest, evenly, or [how light, colour] pairs; k: how much of his own colours goes (1: all); eyes: the colour of his eyes. E.SKINS.jade = { ramp: ['#0c2a20', '#2f8a60', '#d8ffe4'], k: .9 }
+- `E.skinned(name, k, fn)`: draw something through a skin: E.skinned('ice', 1, () => blob.draw(g, x, y, view)). name: a word of E.SKINS; k: how much of it, 0 to 1. A figure takes it as a word of its state (skin, skinK); this is for all else that is drawn with the engine's own colours: a beast, a shape, a thing
 
 ## 17d. Perception
 

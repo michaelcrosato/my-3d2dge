@@ -85,7 +85,8 @@ if (isMainThread) {
   process.exit(bad ? 1 : 0);
 } else {
   const { job: [part, share, of], here, before, mocap } = workerData, N = engine(here, 'now'), O = engine(before, 'before', mocap), figs = FIGURES;
-  const told = E => STATES(E).filter(([, st]) => 'mass' in O.E.Mover.prototype || !['mass', 'size'].some(k => k in st(0))), SN = told(N.E), SO = told(O.E);   // (an engine from before section 11m has not those two words)
+  const words = E => ['mass' in E.Mover.prototype && ['mass', 'size'], E.SKINS && ['skin'], Object.keys(E.AILMENTS || {}), Object.keys(E.ACTIONS || {})].flat().filter(Boolean), had = new Set(words(O.E)), since = words(N.E).filter(k => !had.has(k));   // (words the other engine has not yet: its figure cannot show them, so there is nothing to compare)
+  const told = E => STATES(E).filter(([, st]) => !since.some(k => k in st(0))), SN = told(N.E), SO = told(O.E);
   const bad = []; let steps = 0, pics = 0, gone = false;
   const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };

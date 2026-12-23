@@ -2,11 +2,12 @@
 // tools/filmstrip.mjs --seed (a virtual clock of exact 1/60 s frames, a seeded Math.random, no sound, controller or GPU)
 // and the two runs must match pixel for pixel. A difference means the game read time or randomness the harness doesn't
 // control (crypto, a real-time clock outside the loop, an event from outside the page): find it before it costs an agent
-// a bug that won't reproduce. Usage: node tools/determinism-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH
-// picks a browser). Exit code 1 on a difference. The strips: check-output/determinism/<case>.png (run A, run B, and A
+// a bug that won't reproduce. Usage: node tools/determinism-test.mjs [--only emberdeep-moves,emberdeep-void]   (run node tools/build.mjs
+// first; CHROMIUM_PATH picks a browser; a case there is none of ends the run). Exit code 1 on a difference. The strips: check-output/determinism/<case>.png (run A, run B, and A
 // dimmed with the differing pixels in magenta).
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { asked, options } from './asked.mjs';
 
 const ed = code => `eval:{ const e = window.__ed, h = e.ED.hero; ${code} }`;
 const CASES = [   // [name, page, steps (' | ' between them), seed]
@@ -31,9 +32,10 @@ const CASES = [   // [name, page, steps (' | ' between them), seed]
     'press:KeyF', 'wait:200', 'press:Period', 'wait:200', 'press:KeyF', 'wait:900', 'down:KeyW', 'down:ArrowDown', 'wait:600', 'up:KeyW', 'up:ArrowDown', 'wait:600'], 3]
 ];
 
+options(['only']); const ONLY = asked('only', CASES.map(c => c[0]), 'case');
 mkdirSync('check-output/determinism', { recursive: true });
 const failed = [];
-for (const [name, page, steps, seed] of CASES) {
+for (const [name, page, steps, seed] of CASES.filter(c => ONLY.includes(c[0]))) {
   console.log(`\n${name}: ${page}, seed ${seed}, recorded twice`);
   const r = spawnSync('node', ['tools/filmstrip.mjs', page, '--seed', String(seed), '--steps', steps.join(' | '), '--compare', page,
     '--out', `check-output/determinism/${name}.png`, '--scale', '1', '--expect-same'], { stdio: 'inherit' });
