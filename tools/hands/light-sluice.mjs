@@ -32,6 +32,17 @@ check(s.cells.every(i => tag(i) === 'bed' && !L.map.blocked[i]) && s.all.filter(
   }
   check(levels > 14 && n >= canals * .7 && !bad.length, 'in every drowned level the wheels stand by their water, in nobody\'s way, and all may run dry', [levels, n, canals, bad.slice(0, 5)]); note(`${n} wheels for ${canals} canals in ${levels} levels`);
 }
+// ---------- in his hands ----------
+{
+  // (on the frame, in each view: a hand of his, as his figure is drawn, from the rim as that is drawn; one at the least is on it at any moment)
+  const far = []; for (const who of ['wanderer', 'codex', 'dan']) {
+    const Z = await visit({ search: '?character=' + who }), t = Z.wheels[0], q = Z.h; for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) {
+      Z.X.game.setView(view); t.use.at = 0; await stand(Z, t, q); Z.hold(q, 'interact'); await Z.step(24); const v = Z.X.game.view, on = p => { const g = q.rig, a = v.p(q.x, q.y, q.z || 0), b = Z.E.charView(v).p(p[0] - g.x, p[1] - g.y, p[2] - g.z); return [a[0] + b[0], a[1] + b[1]]; }, rim = Array.from({ length: 48 }, (_, k) => Z.Q.rimAt(t, k / 48 * Math.PI * 2, Z.Q.S.rim + 1.2, { view: v, w: (x, y, z) => v.p(x, y, z) })); let worst = 0;
+      await Z.step(90, i => { if (i % 6) return; worst = Math.max(worst, Math.min(...['L', 'R'].map(k => { const [x, y] = on(q.rig.hand(k)); return Math.min(...rim.map(p => Math.hypot(p[0] - x, p[1] - y))); }))); }); Z.hold(q, 'interact', false); await Z.step(10); far.push([who, view, +worst.toFixed(1)]);
+    }
+  }
+  check(far.every(f => f[2] < 4), 'in every view there is a hand of his on the rim, as both are drawn', far); note('at the worst, in pixels: ' + Math.max(...far.map(f => f[2])));
+}
 // ---------- the others, and none ----------
 { const bad = []; for (const who of ['codex', 'dan']) { const Z = await visit({ search: '?character=' + who }), t = Z.wheels[0]; await stand(Z, t, Z.h); await tap(Z, Z.h, 'interact', 400, () => t.st === 0); await Z.step(20); if (t.st !== 1) bad.push([who, t.st]); await stand(Z, t, Z.h); await tap(Z, Z.h); await Z.step(300); if (t.st !== 0) bad.push([who, 'kick', t.st]); if (Z.errs().length) bad.push(Z.errs()[0]); } check(!bad.length, 'Codex and Dan work it too', bad); const O = await visit({ search: '?moves=off' }); check(!O.wheels.length, 'with the moves off there is none'); }
 done();
