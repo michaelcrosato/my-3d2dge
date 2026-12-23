@@ -305,11 +305,12 @@ function netInput(h) {
     consumeAll() { const q = I(); if (q) q.consumeAll(); }, clear() { const q = I(); if (q) q.clear(); }, label: () => '', rumble() {}, stopRumble() {} };
 }
 /** what this copy's player sends with his presses: his move on the ground x 100, the point he aims at (a carried keg's: where it would
- *  be thrown), the angle, the device, and what he has just begun here. While he still comes down here his stick says nothing: the host's copy
- *  of him, half a second ahead, is on its feet by then and would run off with it, and he be thrown after it once he is free (60 and more) */
+ *  be thrown), the angle, the device, and what he has just begun here. While he still falls into a place here his stick says nothing: the
+ *  host's copy of him fell half a second sooner, is on its feet by then and would run off with it, and he be thrown after it once he is free
+ *  (60 and more). One who comes back at the host's word is level with it (netInto) and says what he does */
 function netExtra() {
   const h = netOwn(); if (!h || !h.alive) return {};
-  const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), down = h.act && h.act.arrives && !h.act.free, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
+  const I = h.bot ? h.bot.input : heroInput(h), mv = I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
   const x = { m: [Math.round(m[0] * 100), Math.round(m[1] * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
   if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p';
@@ -917,7 +918,7 @@ function netDown(h, hu) {
   if (!h.alive || h.dead) return; h.hitA = netNum(hu[1]); knockDown(h, hu[3] === 2 ? .9 : .45); if (h.act && h.act.felled) netInto(h, NET_X.lag);
 }
 /** what the host has begun with this copy's hero (a fall, a drop-in) is s seconds old by his own clock as he hears of it: he is as far through it here, and free again at the same press */
-function netInto(h, s) { const a = h.act; for (let t = Math.min(.8, s); t > 0 && a && h.act === a; t -= 1 / 120) if (netAs(h, () => a.update(1 / 120, h)) === false) endAction(h); }
+function netInto(h, s) { const a = h.act; if (a) a.NET_even = true; for (let t = Math.min(.8, s); t > 0 && a && h.act === a; t -= 1 / 120) if (netAs(h, () => a.update(1 / 120, h)) === false) endAction(h); }
 /** how far a shove at (vx, vy) takes hero h, by the rules of his step (20-hero.js): it wears off at 300 a second while the blow loosens his step (.22 s), then as fast as he starts and
  *  stops; nowhere while he is held */
 function netPush(h, vx, vy) {
