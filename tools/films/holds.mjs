@@ -47,7 +47,7 @@ export default [
   ride('walled', 'he leaps, and it goes into the wall alone: dazed', { at: 'depth-5', before: ['wall', 92], pack: [], press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.42, 'go', 0, 1], [1.45, 'dodge'], [1.7, 'go']], secs: 3.4 }),
   ride('keg', 'into powder kegs: he is off it before they go', { at: 'depth-1', keg: 92, pack: [[96, 14], [104, -12]], press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.6, 'go', -1, 0], [1.62, 'dodge'], [1.9, 'go']], secs: 3.4 }),
   ride('leap', 'he leaps off it to the side, and it runs on', { press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.75, 'go', 0, 1], [1.8, 'dodge'], [2.1, 'go']], pack: [], secs: 3.6 }),
-  ride('stabbed', 'three stabs, and the last one fells it', { press: [[.1, 'interact'], [1.3, 's0'], [3, 's0'], [4.7, 's0']], pack: [[60, 20], [66, -16]], hp: 60, secs: 7, frames: 28 }),
+  ride('stabbed', 'three stabs, and the last one fells it', { at: 'depth-1', press: [[.1, 'interact'], [1.2, 's0'], [2.75, 's0'], [4.1, 's0']], pack: [[60, 20], [66, -16]], hp: 26, secs: 6, frames: 24 }),
   ride('knees', 'on its knees: the key says a tap ends it, and held on it takes him up', { at: 'depth-1', knees: true, pack: [], press: [[1.35, 'interact', .5]], secs: 2.8, frames: 28, size: '110x120' }),
   ride('felled', 'and a tap', { at: 'depth-1', knees: true, pack: [], press: [[.4, 'interact']], secs: 2.4, frames: 24, size: '120x120' }),
   hug('hug', 'a Brute takes him in its arms, and slams him down'),

@@ -343,7 +343,8 @@ function HLD_whom(m) {
   const a = m.act; if (!a || !m.alive || (a.name !== 'hugs' && a.name !== 'ridden')) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
 }
 /** foe m and that hero as one picture: each limb of either before or behind the other's by where it is, a dark line between them. False: there is nobody, and it is drawn alone.
- *  (The engine joins two such bodies by itself once A12e is in, its section 36: then this function, HLD_joined and the lines that call them, foeFigure's and drawHero's, go) */
+ *  (From A12e on the engine joins two Humanoids that have hold of each other by itself, its section 36, but without what they wear, drawExtra: a Brute's collar and stitches. This draws them once there too, dress and all.
+ *  To leave a pair to the engine: false here, and in HLD_joined, where h.rig is a Humanoid) */
 function HLD_one(m, g, ox, oy, view) {
   const h = m.act ? HLD_whom(m) : undefined; if (!h) return false; const part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw }), cv = E.charView(view), deep = j => (m.rig && m.rig.J && m.rig.J[j] ? cv.depth(...m.rig.worldOffset(m.rig.J[j])) : 0);
   const X = m.drawExtra, own = !X ? [] : X.length < 5 ? [part(m, deep('head') + 1, X)] : [part(m, deep('head') + 1, (c, x, y, v) => X(c, x, y, v, 'head')), part(m, Math.max(deep('handL'), deep('handR'), deep('elbowL'), deep('elbowR')) + 1, (c, x, y, v) => X(c, x, y, v, 'arms'))];   // (what it wears goes with the part of it that wears it)
