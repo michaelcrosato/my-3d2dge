@@ -337,7 +337,7 @@ function updateHero(h, dt, o = {}) {
   // facing: an action may hold it; otherwise turn toward the aim (a quick turn toward a hit when staggered)
   if (act && act.face !== undefined && act.face !== null) h.facing = E.approachAng(h.facing, act.face, dt * 30);
   else if (h.dodgeT > 0) h.facing = h.dodgeDir;
-  else if (h.hurtT > 0 && !act && MOV.off) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);   // (with the moves he keeps his front where it is: the blow shows from its own side, heroStruck)
+  else if (h.hurtT > 0 && !act && !heroFronts(h)) h.facing = E.approachAng(h.facing, h.hitA, dt * 30);
   else h.facing = E.approachAng(h.facing, h.aim, dt * (act ? 10 : 16));
   const wasX = h.x, wasY = h.y;
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);

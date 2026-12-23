@@ -253,7 +253,7 @@ function foeFelled(m, hit) {
   if (!(TUNE.floorKb > 0) || !foeMay(m) || m.air || m.z > 2 || m.sp || game.time < (m.floorT || 0) || m.MON_blockedAt === game.time) return;
   const w = Math.sqrt(m.mass || 1); if ((hit.kb || 0) < TUNE.floorKb * w * [1, 1.3, 1.6, 9][m.elite || 0]) return;
   if (!foeFloor(m, { from: foeFrom(m, hit), by: hit.src }) || FAL_on(m.x, m.y) === 'ice') return;   // (on ice its feet go from under it, and it slides on, into whoever stands there)
-  if (!FAL_drop(m)) { m.vx *= .68; m.vy *= .68; } m.vz = 62 / w; m.z = Math.max(m.z, .5); m.air = true;   // (off its feet: a short hop, and it comes down near by. With a drop ahead it has all of the shove)
+  if (!FAL_drop(m)) { const k = Math.min(.68, 185 / w / (Math.hypot(m.vx, m.vy) || 1)); m.vx *= k; m.vy *= k; } m.vz = 62 / w; m.z = Math.max(m.z, .5); m.air = true;   // (off its feet: a short hop, and it comes down near by. With a drop ahead it has all of the shove)
 }
 const FAL_on = (x, y) => ED.L && ED.L.map && ED.L.map.floorAt ? ED.L.map.floorAt(x, y) : null;
 /** does the way foe m is thrown lead over a drop, as far as a shove goes */

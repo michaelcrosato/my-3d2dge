@@ -66,6 +66,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
+| Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -129,6 +130,12 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Status duration** (Statuses) | Advanced | 1× (0.1× to 5×) | How long statuses last on anyone. |
 | **Knockback strength** (Knockback) | Simple | 1× (0× to 5×) | How far hits shove whoever they land on, both ways. 0 pins everyone in place; heavy monsters (mass) still move less. |
 | **Launch height** (Knockback) | Advanced | 1× (0× to 5×) | How high uppercuts and blasts throw monsters into the air. |
+| **Blow that floors** (Falls) | Simple | 170 (0 to 600) | A blow that pushes at least this hard lays a man-sized monster flat on the floor (the basic spin pushes 180, a kick 250). Heavier ones need more, by the root of their weight; champions 1.3 times and rares 1.6 times as much. 0 turns it off: they only stagger. |
+| **Time on the floor** (Falls) | Simple | 0.5 s (0 s to 4 s) | How long a floored monster lies there before it starts to get up (getting up takes another 0.6 s). One that was launched into the air lies for a little less. |
+| **Steady after a fall** (Falls) | Advanced | 2.5 s (0 s to 15 s) | Once it is up again a monster cannot be floored by a blow for this long, so no rhythm of heavy blows keeps it down for good. (Launched into the air it still comes down flat.) |
+| **The slain lie for** (Falls) | Advanced | 14 s (1.6 s to 120 s) | How long slain people, dead or alive before, stay where they fell. They tell how a fight was fought; the oldest go first when there are more than 160. |
+| **Shards of the frozen** (Falls) | Advanced | 0.35× (0× to 3×) | A monster killed by frost lies there as a statue of ice. Struck again it shatters: its shards do this share of your hit to whoever stands about it, and chill them. 0: it only breaks. |
+| **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
 
 ### Monsters
 

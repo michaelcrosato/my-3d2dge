@@ -24,9 +24,9 @@ It is organised in **sets**:
   and swimming (the breaststroke).
   Every clip records its take and the seconds it came from.
   Every take of the database is converted, measured and listed in the ledger, `src/mocap/catalogs/cmu-takes.tsv`, with the next ones to import marked `pick` (see [Importing from CMU](#importing-from-cmu-step-by-step)).
-- **HERO** (`src/mocap/sets/hero.js`): the 15 clips Emberdeep's hero, the Wanderer, has adopted (see [The hero's clips](#the-heros-clips-in-emberdeep)):
+- **HERO** (`src/mocap/sets/hero.js`): 15 clips, nine of which Emberdeep's hero, the Wanderer, plays (see [The hero's clips](#the-heros-clips-in-emberdeep)):
   8 from QUATERNIUS and 7 from MESH2MOTION, picked with `tools/anim-set.mjs`.
-  The game ships it and **YARD** (`src/mocap/sets/yard.js`), the 20 clips its playground plays.
+  The game ships it and **YARD** (`src/mocap/sets/yard.js`), the 17 clips its playground plays.
 
 `examples/mocap-lab.html` plays any of the sets (**G** switches) on two figures:
 

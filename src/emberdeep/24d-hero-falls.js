@@ -86,6 +86,8 @@ function heroRises(h) { const lie = h.HFL_up; if (!lie) return; h.HFL_up = null;
 { const base = deathPanelDue; deathPanelDue = h => base(h) && !(h.lies && h.lies.lay === undefined && h.deadT < 3.4); }
 
 /* ---------- struck, and still on his feet ---------- */
+/** does he keep his front where it is as he is struck, so that the blow shows from its own side (with the moves off he turns to it) */
+function heroFronts(h) { if (MOV.off || h.hitA === undefined) return false; MOV.applied = true; return true; }
 /** the side a blow came from and its weight, while he flinches: a scratch turns his shoulder, a heavy one throws his trunk over (rs: what his body is told) */
 function heroStruck(h, rs) { if (MOV.off || !rs.hurt || (h.act && h.act.rig) || h.hitA === undefined) return; rs.hitFrom = E.angDiff(h.facing, h.hitA); rs.hitK = clamp((h.hitN || .4) * clamp(h.hitT / .3, 0, 1), .05, 1); }
 

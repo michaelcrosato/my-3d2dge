@@ -35,8 +35,10 @@ The **core** files are:
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
+24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
+30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
@@ -202,7 +204,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched`; `stagger blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`; `stagger launched_up blow own act` |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
@@ -814,6 +816,22 @@ One thing at a time has a monster's body, and one place says what it wears. `30-
 - **The print** (`node tools/ed-print-test.mjs`): ten seconds of the autopilot in each planned depth with each hero, the moves off, held to `tools/fixtures/ed-print.json`.
   A change that is not meant to touch play leaves it alone; one that is writes it anew (`--write`) and says in its commit why each run differs: `--against <the page before>` names the first step where they part and what happened there.
 - **Tests:** `node tools/ed-hands-test.mjs acts held thrown crash mends wire` (no browser).
+
+### Hands: falls
+
+Every blow shows: what struck a body, from where and how hard says how it goes down, how it lies and how it gets up. The pictures are the engine's (section 25) and, for Codex and Dan, rows of `24d-hero-falls.js`;
+the rules are `30-foe-falls.js` for whatever has a person's body among the monsters, `24d-hero-falls.js` for the heroes; their headers are the manuals.
+
+- **How a foe dies** is `m.lies` (`{ dieBy, lie, paired }`, any of them). Whoever kills or fells one with a picture of its own (a finisher, a throw) writes it before the blow; where it is not said, `foeDiesBy` chooses: by the side a blow came from,
+  by the element, a blast blows it away, a great blow turns it over in the air, a wall it meets it goes down, a skeleton comes apart into bones, frost leaves a statue that the next blow shatters over whoever stands about it.
+  The slain lie for `TUNE.corpseTime` (160 at the most, the oldest go), darkened, one kept picture each, worked out no more: what lies about after a fight tells how it was fought. A corpse is looked for as before (`ED.corpses`), only longer: what counts the freshly slain asks `deadT < DEAD_T`.
+- **Laid flat**: a blow of `TUNE.floorKb` for a man's weight (more by the root of a heavier one's, for a champion, for a rare) puts a foe on the floor in the act `floored`, for `TUNE.floorTime`, and it gets up by the way it fell. Steady for `TUNE.floorRest` after.
+  A new skill needs nothing for it: its `kb` says it. `foeFloor(m, { from | lie, by })` lays one down from code (a trip, a slam), `foeWalled(m, ang)` flat on a wall and down it, `m.lying` says how it lies.
+- **What reaches one that lies there**: whatever comes from above or goes low, bursts, bolts, what burns. A cut at the height of a chest (`FAL.high`, by the blow's name) goes over it while somebody stands in its way; with nobody standing there he strikes down at it. A new blow at that height adds its name.
+- **Out of the floor**: `spawnMonster` in the middle of a depth, without `instant`, has the undead climb out of the earth, spiders come down on a thread, imps step out of a flame, slimes well up, men step out of smoke (`foeComesBy`); half out they can be struck. A pack that is there as the level begins is `instant`, and stands there.
+- **A hero** falls away from the blow, whichever way he faces (he no longer turns to it), in the time it always took, and gets up on his hands; he dies by the same rule as a foe (`h.lies`), and the panel waits until he lies. A new hero's body has `pose: 'die'` and `down` until it brings poses of its own: `poses: { die_burnt: ... }` (`HFL_row`'s ids).
+- **BUS**: `felled`, `risen`. **On the wire** a death goes with the foe's going and with a hero's numbers (`foeLiesSay`, `foeLiesPut`), so every screen shows the same one.
+- **Tests:** `node tools/hands/falls.mjs`; the yard's thrower and straw knight, `node tools/stations-test.mjs thrower straw_knight`. Films: `node tools/move-film.mjs falls` (or `hero-falls`, `thrower`).
 
 ## Hands: the yard
 
