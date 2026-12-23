@@ -60,22 +60,22 @@ def('foeActs', 'finished', { rank: 7, noMind: true, noPush: true, noFall: true, 
  *  of a shared world, which are told it as he begins (98-net.js: netDid's 7, netExecute); the action keeps it (act.how) */
 function exeStart(h, m, kind, how = [0, 0]) {
   const aerial = kind === 'finish', A = new E.Action('takedown', { body: h, other: m, aerial, speed: aerial ? 1.2 : 1 });
-  m.exeBy = h; m.vx = m.vy = 0; m.reelT = 0; const held = foeAct(m, { name: 'finished', by: h, dur: A.duration, rig: {} });
   h.inv = Math.max(h.inv, A.duration + .05); h.slotQ = null; h.dodgeQ = 0;
   if (aerial) { sfx('whoosh', { vol: .7 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
-  let struck = false, felled = false;
+  let struck = false, felled = false, held = null;
   const fell = () => { if (felled) return; felled = true; EXE_fell(h, m, kind); };
-  return startAction(h, { name: 'execute', holds: m, how, moveK: 0, cancel: false, interrupt: false, face: A.facing, z: h.z, rig: A.rigState(),
+  const act = startAction(h, { name: 'execute', holds: m, how, moveK: 0, cancel: false, interrupt: false, face: A.facing, z: h.z, rig: A.rigState(),
     update(dt) {
-      const going = A.update(dt);
+      const going = A.update(dt); h.inv = Math.max(h.inv, .03);   // (untouchable to its end, however slowly he goes: his timer runs on when he is chilled)
       this.rig = A.rigState(); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing)
-      if (held && m.act === held && !felled) { const s = held.rig = A.otherState({ expr: 'wince' }); delete s.x; delete s.y; delete s.z; }
+      if (held && m.act === held && !felled) { const s = held.rig = A.otherState({ expr: 'wince' }); delete s.x; delete s.y; delete s.z; held.u = A.u; }   // (how far it is goes by his clock: chilled he is slower, and the monster's may run faster or slower than either)
       if (!struck && A.beat === 'strike') { struck = true; EXE_strike(h, m, kind); }
       if (A.beat === 'recover' || !going) fell();
       return going;
     },
     end() { fell(); if (held && m.act === held) endFoeAct(m, 'let go' /* not words */); m.exeBy = null; }
   });
+  m.exeBy = h; m.vx = m.vy = 0; m.reelT = 0; held = foeAct(m, { name: 'finished', by: h, rig: {} }); return act;   // (after his action has begun: the one before it, a carry, ends with that and lets go of what it had. It lasts until his ends it)
 }
 function EXE_strike(h, m, kind) {
   const z = (m.z || 0) + (m.head || 28) * (m.scale || 1) * .55, el = (h.look && h.look.el) || 'phys';
