@@ -401,7 +401,7 @@ netFile({ makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }] }, 
   HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
   HLD_stab: { go(h, g) { const p = HLD_of(h, 'ride' /* not words */); if (p && p.its && p.E0.phase === 'on' && NET.get('foe', g[0]) === p.m) { p.E0.stab(); netAs(h, () => HLD_stabs(p)); } return true; } },
   HLD_off: { go(h, g) {
-    const p = HLD_there(h, g), R = p && p.E0; if (!p || R.phase === 'out') return true; if (R.phase !== 'on') return false; if (g[0] === 'over') { if (EXE_FALLS[g[5]]) netAs(h, () => HLD_over(p, g[5])); return true; }
+    const p = HLD_there(h, g), R = p && p.E0; if (!p || R.phase === 'out') return true; if (R.phase !== 'on') return false; if (g[0] === 'over') { if (typeof g[5] === 'string' && Object.hasOwn(EXE_FALLS, g[5])) netAs(h, () => HLD_over(p, g[5])); return true; }
     const dir = netNum(g[5]), d = clamp(netNum(g[6]), 0, 60); if (g[0] === 'off') { p.lands = { dir, d, roll: !!g[7] }; HLD_sized(p, () => R.off(dir, { dist: d || 30 })); } else HLD_sized(p, () => R.throws(dir)); return true;
   } }
 } });

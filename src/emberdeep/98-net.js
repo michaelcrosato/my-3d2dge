@@ -801,7 +801,6 @@ function netGraced(h) {
   h.onBeforeHit = function (hit, amt) {
     if (hit.netLanded !== undefined) return hit.netLanded;
     const a = before.call(this, hit, amt); const by = PTY.vs ? heroOf(hit.src) : null; if (a <= 0 || !this.net || hit.now || !(TUNE.netGrace > 0) || heroDodges(this, 0) || !hit.src || (hit.src.team !== 'foe' && !by)) return a;   // (now: one no roll could have saved him from: he is slammed down out of its arms)
-   
     NET_X.grace.push({ h: this, hit, a, t: 0, at: HUB.now, rival: !!by }); if (by && by === netOwn()) netFlash(this, hit.ang); return 0;   // (a rival's: this copy's player sees at once whom he struck)
   };
 }

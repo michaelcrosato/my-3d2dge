@@ -64,7 +64,6 @@ function BOS_spike(g, x, y, h, w, c) {
 /** wrap one rig's draw with extras drawn from its own joints: under() before the body, over() after it (per instance) */
 function BOS_wrapRig(m, under, over) {
   const rig = m.rig; if (!rig || rig.bosWrapped) return; rig.bosWrapped = true; rig.bosWorn = [under, over];   // (bosWorn: for a picture of two, 34a-holds.js HLD_one)
- 
   const base = rig.draw;
   rig.draw = function (g, ox, oy, view) { if (under) under(g, ox, oy, view); base.call(this, g, ox, oy, view); if (over) over(g, ox, oy, view); };
 }
