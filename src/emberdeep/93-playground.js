@@ -1307,12 +1307,12 @@ function pgHud(r, hp0) {
       if (C.top === undefined) C.top = covered(box(y0), him) > covered(box(y1), him) ? y1 : y0; else if (covered(box(C.top), him) || (feed.t > 0 && !feed.quiet)) UI.cardT = Math.min(UI.cardT, 1 / 3);
       drawLevelCard(g, W0, H, Math.round(W0 / 2), C); title = box(C.top); }
     const wr = PS.place === 'yard' && wheelRoom(), wb = wr ? [[wr.box[0] - UI.frame.l, wr.box[1] - UI.frame.t, wr.box[2] - UI.frame.l, wr.box[3] - UI.frame.t]] : [];   // (nor over an open wheel)
-    wordDraw(g, W0, H, UI.overBar, [...him, ...(title ? [title] : []), ...wb]);
+    wordDraw(g, W0, H, UI.overBar, [...him, ...(AIMED ? [[AIMED[0] - UI.frame.l, AIMED[1] - UI.frame.t, AIMED[2] - UI.frame.l, AIMED[3] - UI.frame.t]] : []), ...(title ? [title] : []), ...wb]);
   } finally { HUD_out(g); } });
 }
 /* ---- what a move is called, big, where it covers nothing of the move: HIM, where he is in each view of this frame, [x0, y0, x1, y1] on the screen: his figure joint by joint as it is drawn (a
  * body that is no person's: about), and his sail ---- */
-let HIM = [];
+let HIM = [], AIMED = null;   // (AIMED: what he shoots at from a place of his (shootsAt), one more box that is kept free; null for none)
 const grown = (b, p, m = 0) => { b[0] = Math.min(b[0], p[0] - m); b[1] = Math.min(b[1], p[1] - m); b[2] = Math.max(b[2], p[0] + m); b[3] = Math.max(b[3], p[1] + m); return b; };
 /** his box in this view: b: his body, rig: its figure; at: a joint of his to the screen; o: the point of the screen under his feet; k: pixels to a unit of his own */
 function himBox(b, rig, at, o, k) {
@@ -1328,6 +1328,7 @@ function wordDraw(g, W0, H, low, off) {
   const F = UI.frame, side = TOUCH.el && F.actL > 0, lw = side ? F.actL - 4 : W0, ww = E.font.width(feed.word), up = Math.round((1.3 - feed.t) * 8);   // (lw: by touch, the room left of the buttons at the foot)
   const at = (cx, y, room) => { const big = !feed.quiet && ww * 2 <= room, w = ww * (big ? 2 : 1) / 2 + 3, h = (big ? 14 : 7) + UI_up(); return { cx, y, big, box: [cx - w, y - 12, cx + w, y + h + 2] }; };   // (box: over all of its rise)
   const P = { top: at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16) }; const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
+  if (AIMED && HIM[0] && !TOOLS.sheet) { const [a, b] = [HIM[0], AIMED].sort((p, q) => p[1] - q[1]), y0 = a[3] - F.t, y1 = b[1] - F.t; if (y1 - y0 > 30) P.gap = at(W0 / 2, Math.round((y0 + y1) / 2) - 3, W0 - 16); }   // (from above he and it are at the picture's two ends, and the room is between them)
   if (low && TOOLS.sheet) mid(); if (low && ww <= lw - 12) P.low = at(lw / 2, low - 18 - UI_up(), lw - 12); if (low && !P.mid) mid();
   const n = k => covered(P[k].box, off), best = Object.keys(P).reduce((a, b) => (n(b) < n(a) ? b : a));
   if (!P[feed.at]) feed.at = best; else if (!feed.moved && n(feed.at) > 0 && !n(best)) { feed.at = best; feed.moved = true; }
@@ -3063,7 +3064,7 @@ function orbEnds(o) {
   for (const S of ring.straw) { const d = Math.hypot(S.x - o.x, S.y - o.y); if (d < 34 && d > 5) strawHit(S, Math.atan2(S.y - o.y, S.x - o.x), 1.8 * (1 - d / 50)); }
 }
 function shotsDraw(r) {
-  if (PS.version !== 'new' || !mover) return; const A = mover.aimAt, k = r.view.scale / 1.5, P = shootsAt(); if (P) { const B = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of P) grown(B, seenAt(r, ...p)); HIM.push(B); }
+  AIMED = null; if (PS.version !== 'new' || !mover) return; const A = mover.aimAt, k = r.view.scale / 1.5, P = shootsAt(); AIMED = P && P.reduce((b, p) => grown(b, seenAt(r, ...p)), [Infinity, Infinity, -Infinity, -Infinity]);
   if ((mover.aiming || manning()) && A && typeof A === 'object' && !Array.isArray(A) && A !== mover.lock) { const q = shapeAt(r, A.x, A.y)([A.x, A.y + 2, (A.z || 0) + (A.h || 8) * .5]), R = Math.round((A.r || 6) * k * (1.15 + .25 * (1 - (mover.drawn || 0)))), l = Math.max(2, Math.round(2.4 * k)); r.overlay(g => { for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = q[0] + i * R, y = q[1] + j * R; for (const [c, d] of [['#1c1420', 1], ['#ffe49a', 0]]) { px.line(g, x + d, y + d, x - i * l + d, y + d, c); px.line(g, x + d, y + d, x + d, y - j * l + d, c); } } }); }   // (what he aims at: four corners about it, that close as he draws)
   { const D = person(yrig) && !PS.away ? THINGS[PS.ready] : null; if (D && D.shots > 1 && (mover.aiming || loadT > 0 || mover.does(D.load) || shots.length)) { const h = onHim(r, 1); r.overlay(g => { for (let i = 0; i < D.shots; i++) { const x = Math.round(h[0] + (i - (D.shots - 1) / 2) * 4 * k), y = Math.round(h[1] - 15 * k); px.rect(g, x - 1, y - 1, 4, 6, '#1c1420'); px.rect(g, x, y, 2, 4, i < D.n ? '#ffd070' : '#5a4a3a'); } }); } }   // (how many he has in it)
   for (const s of shots) r.queue(s.b[0], s.b[1], s.b[2], g => { const a = seenAt(r, s.a[0], s.a[1], s.a[2]), b = seenAt(r, s.b[0], s.b[1], s.b[2]), u = s.t / .09, m = [a[0] + (b[0] - a[0]) * u * .8, a[1] + (b[1] - a[1]) * u * .8]; px.glow(g, 1); px.blend(g, 1 - u, 'normal', () => { if (s.k > .5) px.line(g, m[0], m[1], b[0], b[1], '#ffd070', 2); px.line(g, m[0], m[1], b[0], b[1], '#fffbe0'); }); px.glow(g, 0); }, { bias: .4, emissive: true });
@@ -3138,7 +3139,7 @@ const riderLine = () => { const D = person(yrig) && !PS.away ? THINGS[PS.ready] 
 const saddleArmed = () => { const R = onRide(); return !!R && R.id === 'horse' && !mover.seating && (mover.aiming || !!armState() || ARM.warm > 0 || mover.guarding); };
 /* THE PICTURE LEANS  He stands in its middle, and it reaches some sixty units up and down from there in the steep view: not as far as what he shoots at from the low wall's lawn, at the gun or out of the saddle. There it goes over to
  * that side, no further than brings that whole into it and keeps him whole in it too (LEAN: how near its edges the two may come, in pixels: under the lines at its foot nothing is seen), and eases back after. Where a view has both in it
- * already it does not move. The words that rise leave what he shoots at free, as they do him (HIM). shootsAt: that, as points of the world, their heights a shape's */
+ * already it does not move. The words that rise leave what he shoots at free, as they do him (AIMED). shootsAt: that, as points of the world, their heights a shape's */
 const LEAN = { top: 10, foot: 57, side: 26, x: 0, y: 0 };
 const shootsAt = () => {
   if (PS.version !== 'new' || !mover || mover.downed) return null; if (inCells(LOW, mover) || manning()) return [-39, 39].flatMap(x => [[GALLERY.x + x, GALLERY.y + 4, 0], [GALLERY.x + x, GALLERY.y, 21]]);
@@ -3148,10 +3149,10 @@ const shootsAt = () => {
 function leanStep(dt) {
   const K = LEAN, P = TOOLS.sheet ? null : shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6), z = mover.size || 1, half = [game.W / 2, game.H / 2];
   if (P) {   // (all of it from the picture's middle)
-    const Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), him = [[-12, 12], [(mover.seated ? 48 : 34) * z * up - c[1], 5 - c[1]]], edge = [[K.side, K.side], [K.top, K.foot - (mover.seated ? 0 : 11)]];   // (on a seat there are two lines at its foot)
+    const Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), him = [[-12, 12], [(mover.seated ? 48 : 34) * z * up - c[1], 5 - c[1]]], edge = [[K.side, K.side], [Math.max(K.top, TOUCH.el ? UI.frame.barB + 4 : 0), K.foot - (mover.seated ? 0 : 11)]];   // (by touch a row of buttons lies over its top; on a seat there are two lines at its foot)
     for (const i of [0, 1]) { const a = Math.min(...Q.map(q => q[i])), b = Math.max(...Q.map(q => q[i])), lo = edge[i][0] - half[i], hi = half[i] - edge[i][1], most = him[i][0] - lo, least = him[i][1] - hi; to[i] = E.clamp(a < lo ? a - lo : b > hi ? b - hi : 0, Math.min(least, 0), Math.max(most, 0)); }
   }
-  K.x += (to[0] - K.x) * Math.min(1, dt * 5); K.y += (to[1] - K.y) * Math.min(1, dt * 5); if (!P && Math.abs(K.x) + Math.abs(K.y) < .3) K.x = K.y = 0;
+  const e = game.cam.snap ? 1 : Math.min(1, dt * 5); K.x += (to[0] - K.x) * e; K.y += (to[1] - K.y) * e; if (!P && Math.abs(K.x) + Math.abs(K.y) < .3) K.x = K.y = 0;
   const a = v.p(1, 0, 0), b = v.p(0, 1, 0), d = a[0] * b[1] - b[0] * a[1] || 1; return [(K.x * b[1] - K.y * b[0]) / d, (K.y * a[0] - K.x * a[1]) / d];
 }
 GROUNDS.arms = {}; const LEANT = [];   // (LEANT: what a rider may lean out to with a blade: () => a list each)
@@ -3972,7 +3973,7 @@ trap(3, 'magnet', .4, {
   steel: () => !person(yrig) || (!PS.away && !!THINGS[PS.ready].steel),   // (has he steel in his hand, for it to hold? No person's body always has)
   ail: () => (person(yrig) ? 'pgHung' : 'lifted'),   // (Codex and Dan are lifted, each in its own way)
   bias(r) {   // (asked before he is drawn, in every view: from above a shape stands taller and further up the screen than its place on the ground, the magnet with it, and he is drawn up there, his blade's end between its poles)
-    const T = MOV_tall(r.view), U = yrig && yrig.hung; if (!this.has || !person(yrig) || !U || !(T > 1.01) || !(PGH.holdK > 0)) return 0; const z0 = PGH.holdZ = map.groundAt(mover.x, mover.y, mover.r, mover.z), to = shapeAt(r, ...this.P.thing)([this.P.x, this.P.y, 46.5]), v = E.charView(r.view), o = r.w(this.P.x, this.P.y, z0 + E.AILMENTS.pgHung.floats * T)[1] + v.p(0, 0, (U.h + U.l) * (mover.size || 1))[1];
+    const T = MOV_tall(r.view), U = yrig && yrig.hung; if (!this.has || !person(yrig) || !U || !(T > 1.01) || !(PGH.holdK > 0)) return 0; const z0 = PGH.holdZ = map.groundAt(mover.x, mover.y, mover.r, mover.z), to = shapeAt(r, ...this.P.thing)([this.P.x, this.P.y, 46.5]), v = E.charView(r.view), o = r.w(this.P.x, this.P.y, z0 + E.AILMENTS.pgHung.floats * (mover.size || 1) * T)[1] + v.p(0, 0, (U.h + U.l) * (mover.size || 1))[1];
     PGH.holdZ = z0 + (o - to[1]) / (r.view.bz * (T - 1)); return 0;
   },
   wound() { sfx('pg_hum', { pitch: .6 }); },
@@ -3988,7 +3989,8 @@ trap(3, 'magnet', .4, {
     if (this.sol.o.params === undefined || !!this.sol.o.params.on !== on) map.moveSolid(this.sol, undefined, undefined, undefined, { params: { on: on ? 1 : 0 } });
   },
   draw(r) {
-    const P = this.P, k = Math.max(this.k, this.has ? 1 : 0); if (!r.visible(P.x, P.y, 0, 60, 60, 80)) return; for (const q of this.iron) if (!(q.up > 0)) r.shape('pgShoe', q.x, q.y, 0, { facing: q.f }); else r.queue(q.x, q.y, 40, g => {   // (in the air: from where it lay to the magnet as that is drawn, turning over)
+    const P = this.P, k = Math.max(this.k, this.has ? 1 : 0); if (!r.visible(P.x, P.y, 0, 60, 60, 80)) return; if (this.has) { const c = shapeAt(r, ...P.thing)([P.x, P.y, 46]), u = r.view.scale; HIM.push([c[0] - 11 * u, c[1] - 11 * u, c[0] + 11 * u, c[1] + 16 * u]); }   // (no word over what holds him)
+    for (const q of this.iron) if (!(q.up > 0)) r.shape('pgShoe', q.x, q.y, 0, { facing: q.f }); else r.queue(q.x, q.y, 40, g => {   // (in the air: from where it lay to the magnet as that is drawn, turning over)
       const S = shapeAt(r, ...P.thing), e = q.z / 43, a = r.w(q.x0, q.y0, 0), b = S([P.x + q.to[0], P.y + q.to[1], q.to[2]]), X = a[0] + (b[0] - a[0]) * e, Y = a[1] + (b[1] - a[1]) * e, t = q.f + 5 * e, k = r.view.scale * 2.4, c = Math.cos(t) * k, n = Math.sin(t) * k, L = (u, v) => [X + u * c - v * n, Y + u * n + v * c], Q = [L(-1, 1), L(-1, -.7), L(1, -.7), L(1, 1)]; for (const [w, l] of [[3, '#2c2e3a'], [1, '#d4dae6']]) for (let i = 1; i < 4; i++) px.line(g, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1], l, w); }, { bias: q.to[1] < -3 ? -.5 : .5 });
     if (k > .1) r.queue(P.x, P.y, 60, g => { const S = shapeAt(r, ...P.thing); px.glow(g, .8); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const u = (yt * 1.9 + i / 3) % 1, z = 43 - 15 * u, w = 2.4 + 4.6 * u; px.blend(g, .9 * k * (1 - u), 'normal', () => strung(g, S, [-1, -.5, 0, .5, 1].map(q => [P.x + d * (5 + 3 * u) + q * w, P.y + 3, z - 2.6 * (1 - q * q)]), d < 0 ? '#ff8a78' : '#8ad0ff')); } px.glow(g, 0); }, { emissive: true, bias: -.4 });   // (what pulls, under either pole)
   } });
