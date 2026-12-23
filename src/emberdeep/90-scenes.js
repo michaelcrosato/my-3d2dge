@@ -76,8 +76,9 @@ function worldStep(dt, o = {}) {
   lookAfter(h);
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
-/** the camera on hero h, a little ahead of him where he aims, and as high as he has it (camUp) */
-function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + camUp(h)); }
+/** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
+function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]; }
+function lookAfter(h) { game.focus(...lookFor(h)); }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
 function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }

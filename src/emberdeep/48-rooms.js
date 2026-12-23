@@ -14,7 +14,9 @@
  * 2. THE CRACKED WALL (the thing RMS_wall) is what shuts it. There is light behind it, and it comes out through the crack: rays with dust in them, a warm patch on the floor. That is all that says so. It gives to
  *    one keg, one blast, one body thrown at it, a shoulder (the hit's tags: blast, body, charge), or to TUNE.wallBlows blows of any other kind, each of which knocks a stone out and lets more light through: so
  *    nobody stands before one with nothing left to open it with, and whoever tries his blade on it is told that he is right. What aims a body (a kick, a throw: takes) aims for it.
+ *    Where kegs lean on it, a blast that reaches it lights them and it stands till the last of them has gone off: it goes in the great burst, not before it, and no smoke is laid over what it opens after that.
  *    Then the stones fly, the room is cut into the rock (changeFloor), its light floods the floor, and the rubble lies at the mouth's sides. BUS 'broke' { what: 'wall' } and 'opened' { what: 'wall' }.
+ *    That is seen: while a fire runs toward it from keg to keg, and for a moment after its fall, the picture of whoever is near leans to it (RMS_eye: 90-scenes.js lookFor), less where he has a foe on him.
  *    Only its south and east faces are ever seen, so a room lies to the north or to the west of the one it opens on.
  *
  * On the wire (98-net.js) a wall is how far it has come (hurt) and whether it is open: each copy cuts the floor and throws the stones by itself. Nothing he needs goes behind one: the way to the waystone never
@@ -60,12 +62,20 @@ function RMS_cut(L0, id, at) {
 /** the crack in the wall before room q: a thing of the level, on the floor at its foot */
 function RMS_wall(q) {
   const [ox, oy] = RMS_OUT[q.side], M = q.mouth, mx = M.reduce((s, c) => s + c.cx + .5, 0) / M.length * T16, my = M.reduce((s, c) => s + c.cy + .5, 0) / M.length * T16, fx = mx + ox * 8, fy = my + oy * 8;
-  return { kind: 'RMS_wall' /* not words */, x: fx + ox * 3, y: fy + oy * 3, r: 6 * M.length, top: 34, solid: false, hittable: true, keep: true, takes: 4.5, q, st: 0, hurt: 0, wob: 0, ang: 0, t: 0, face: [fx, fy], out: [ox, oy], half: M.length * 8, mapColor: '#ffd36a', struckT: -9,
+  return { kind: 'RMS_wall' /* not words */, x: fx + ox * 3, y: fy + oy * 3, r: 6 * M.length, top: 34, solid: false, hittable: true, keep: true, takes: 4.5, q, st: 0, hurt: 0, wob: 0, ang: 0, t: 0, due: null, look: 0, eye: 0, face: [fx, fy], out: [ox, oy], half: M.length * 8, mapColor: '#ffd36a', struckT: -9,
     onHit(hit) { RMS_struck(this, hit); }, update(dt) { RMS_wallStep(this, dt); }, draw(r) { RMS_drawWall(this, r); } };
+}
+/** the kegs that lean on it, and a keg's own burst (45-mechanics-core.js makeKeg) */
+const RMS_leans = t => ED.L.things.filter(k => k.kind === 'keg' && !k.dead && Math.hypot(k.x - t.x, k.y - t.y) < 26), RMS_KEG = 34;
+/** does a fuse burn from which the fire will come to it, from keg to keg */
+function RMS_led(t) {
+  const K = ED.L.things.filter(k => k.kind === 'keg' && !k.dead && Math.hypot(k.x - t.x, k.y - t.y) < 170); if (!K.some(k => k.fuse >= 0)) return false; const on = K.filter(k => Math.hypot(k.x - t.x, k.y - t.y) < RMS_KEG + t.r);
+  for (const q of on) { if (q.fuse >= 0) return true; for (const k of K) if (!on.includes(k) && Math.hypot(k.x - q.x, k.y - q.y) < RMS_KEG + (k.r || 5)) on.push(k); } return false;   // (on grows as it is gone through)
 }
 /** a hit on the crack: what comes in one lump brings it down, any other blow knocks a stone out of it */
 function RMS_struck(t, hit) {
   if (t.st || !hit) return; const tags = hit.tags || [], by = heroOf(hit.src) || null, whole = tags.includes('blast') || tags.includes('body') || tags.includes('charge'); MOV.applied = true;
+  if (tags.includes('blast')) { const lean = RMS_leans(t); if (lean.length) { t.due = { by }; for (const k of lean) k.onHit(hit); return; } }   // (it falls as the last of them has gone off: RMS_wallStep)
   if (!whole) { if (game.time - t.struckT < .12) return; t.struckT = game.time; const n = Math.max(1, Math.round(TUNE.wallBlows)); t.hurt = Math.min(1, t.hurt + 1 / n); if (t.hurt < 1 - 1e-6) { RMS_chips(t); return; } }
   RMS_fall(t, by, tags.includes('blast') ? 'blast' : whole ? 'self' : 'split' /* not words */);
 }
@@ -78,7 +88,7 @@ function RMS_chips(t) {
 function RMS_stones(n, l) { const L0 = ED.L, w = L0 && L0.map && L0.map.types[1], c = (w && w.side) || '#4a4360', T = [E.shade(c, -.35), E.shade(c, .12), E.shade((w && w.top) || c, .2)]; return Array.from({ length: n }, (_, i) => ({ l: l * (.7 + (i % 3) * .3), w: l * (.55 + (i % 2) * .25), c: T, dx: 0 })); }
 /** it comes down, by h's doing or nobody's (how: 'blast', 'self', 'split'), on every copy: the floor, the stones, what stood hidden */
 function RMS_fall(t, h, how) {
-  if (t.st) return; t.st = 1; t.t = 0; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; const q = t.q, L0 = ED.L; q.open = true;
+  if (t.st) return; t.st = 1; t.t = 0; t.look = RMS_LOOK; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; const q = t.q, L0 = ED.L; q.open = true;
   HND.told++; try { changeFloor(L0, q.cells.map(c => ({ cx: c.cx, cy: c.cy, wall: 0 })), { force: true }); } finally { HND.told--; }   // (told: each copy cuts its own: 17-hands.js, 4)
   for (const o of q.made) { o.hidden = false; if (o.kind && o.RMS_was) { o.solid = o.RMS_was[0]; o.hittable = o.RMS_was[1]; } }
   RMS_down(t, how); handsEvent('broke', { what: 'wall', of: 'stone', by: h || null, thing: t }); handsEvent('opened', { what: 'wall', how, by: h || null, thing: t });
@@ -92,10 +102,17 @@ function RMS_down(t, how) {
   });
   sfxAt('hnd_pillar_land', t, { far: 2 }); sfxAt('hnd_burst_clay', t, { pitch: .5 }); sfx('secret', { vol: .5, vary: 0 }); shake(6.5); game.freeze(.07); if (!ED.net && !PTY_quiet('perfect')) slowMo(.4, .3, 'finisher');   // (a heartbeat, as for the last of a pack)
 }
-/** each step: the wall's tremor dies out, and dust drifts through the light */
+/** each step: it falls once the last of the kegs that lent on it has gone; the picture leans to it or back; its tremor dies out, and dust drifts through the light */
 function RMS_wallStep(t, dt) {
-  t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); if (t.st) return; const [ox, oy] = t.out;
+  t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); t.look = !t.st && RMS_led(t) ? RMS_LOOK : Math.max(0, t.look - dt); t.eye = approach(t.eye, t.look > 0 ? 1 : 0, dt * (t.look > 0 ? 5 : 2.2)); if (t.due && !t.st && !RMS_leans(t).length) RMS_fall(t, t.due.by, 'blast' /* not words */); if (t.st) return; const [ox, oy] = t.out;
   TRS_quiet(() => { if (Math.random() < dt * (5 + 8 * t.hurt)) { const u = TRS_r(-9, 9), d = TRS_r(4, 26); P.add({ kind: 'ember', x: t.face[0] - oy * u + ox * d, y: t.face[1] + ox * u + oy * d, z: TRS_r(4, 26 - d * .7), vx: ox * 3 + TRS_r(-2, 2), vy: oy * 3 + TRS_r(-2, 2), vz: TRS_r(-3, 2), drag: .2, max: 1.6, color: RMS_HEART }); } });
+}
+/** how long the picture goes on looking after its fall (s) */
+const RMS_LOOK = 1.3;
+/** where the picture of hero h leans to, and how far: [x, y, 0 to 1], a wall near him that is about to fall or has just, a little into the room behind it; null: nowhere */
+function RMS_eye(h) {
+  const Q = ED.L && ED.L.RMS; if (!Q || game.reduceMotion) return null; const q = Q.find(q => q.wall.eye > .01 && Math.hypot(q.wall.x - h.x, q.wall.y - h.y) < 260); if (!q) return null;
+  const w = q.wall, u = E.ease.inOutQuad(w.eye); return [w.face[0] - w.out[0] * 14, w.face[1] - w.out[1] * 14, u * (inFight(h) ? .34 : .52)];
 }
 /* the crack, on the wall's face: [how far along it from its middle, how high], as it runs; and its branches, each seen from so much of hurt on */
 const RMS_CRACK = [[-2, 0], [1.5, 4], [-2.5, 9], [2, 14], [-1.5, 19], [3, 24], [.5, 29], [2.5, 33]], RMS_BRANCH = [[0, [[-2.5, 9], [-7, 11], [-9.5, 16], [-14, 17]]], [0, [[2, 14], [7.5, 15], [10, 20], [14.5, 21.5]]], [.15, [[1.5, 4], [7, 6.5], [12, 4.5]]], [.3, [[-1.5, 19], [-7, 22.5], [-8, 28]]], [.5, [[3, 24], [9, 27], [12, 31]]], [.6, [[-7, 11], [-11, 7.5], [-14, 8]]]],
@@ -140,4 +157,4 @@ def('shows', 'crack', { step(h, I, B, dt) {
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({ things: { RMS_wall: { read: t => [t.st, Math.round(t.hurt * 100) / 100, t.how || 0], put(t, r) { if (r[0] && !t.st) RMS_fall(t, null, ['blast', 'self', 'split'].includes(r[2]) ? r[2] : 'blast'); else if (!t.st && r[1] > t.hurt + .001) { t.hurt = clamp(+r[1] || 0, 0, .99); RMS_chips(t); } } } } });
 /* a handle for tests and tools (window.__ed is set up by 99-start.js) */
-window.__edRooms = { REG: REG.rooms, cut: RMS_cut, fits: RMS_fits, cells: RMS_cells, struck: RMS_struck, fall: RMS_fall, LETTERS: RMS_LETTERS };
+window.__edRooms = { REG: REG.rooms, cut: RMS_cut, fits: RMS_fits, cells: RMS_cells, struck: RMS_struck, fall: RMS_fall, leans: RMS_leans, led: RMS_led, eye: RMS_eye, LETTERS: RMS_LETTERS };
