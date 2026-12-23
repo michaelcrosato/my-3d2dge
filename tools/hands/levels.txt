@@ -154,7 +154,7 @@
 14 + pylons: no thing, 0 uses  5a3bfc85
 14 + lanterns: no thing, 0 uses  5a3bfc85
 14 + brands: HNA_light 13, 13 uses  45af1d53
-14 + sluices: HNA_sluice 2, 2 uses  42d431ad
+14 + sluices: HNA_sluice 2, 2 uses  bd292539
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475

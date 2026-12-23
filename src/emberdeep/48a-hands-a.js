@@ -652,15 +652,20 @@ function HNA_canals(L0, least = HNA_S.least) {
   for (const s of [...left]) { if (!left.has(s)) continue; const q = [s]; left.delete(s); for (let k = 0; k < q.length; k++) { const c = q[k], x = c % W; for (let d = 1; d < 4; d++) for (const j of [x >= d ? c - d : -1, x < W - d ? c + d : -1, c - W * d, c + W * d]) if (left.has(j)) { left.delete(j); q.push(j); } } if (q.length >= least) out.push(q); }
   return out;
 }
-/** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there, as near the way (HNA_wayOf) as may be and not on it, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the
+/** does (x, y) lie where he would swim over: on a canal's best crossing (24-moves.js, MOV_canals), or a step and a half before either bank of it? */
+function HNA_crossings(L0) {
+  const S = MOV_canals(L0).map(({ near: a, far: b }) => { const w = a[0] === b[0] ? [12, 24] : [24, 12]; return [Math.min(a[0], b[0]) - w[0], Math.min(a[1], b[1]) - w[1], Math.max(a[0], b[0]) + w[0], Math.max(a[1], b[1]) + w[1]]; });
+  return (x, y) => S.some(q => x > q[0] && y > q[1] && x < q[2] && y < q[3]);
+}
+/** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there and off every crossing (over: HNA_crossings), as near the way (HNA_wayOf) as may be and not on it, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the
  *  water is: [x, y, the way its front looks, x, y: where its gate goes into the canal, the way that looks, how far from the way it is], or null */
-function HNA_wheelAt(L0, cells, way) {
+function HNA_wheelAt(L0, cells, way, over) {
   const W = L0.w, m = L0.map, mid = i => [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16], set = new Set(cells); let best = null, bs = 1e9;
   const free = (cx, cy) => { const tg = m.floorTags[cy * W + cx]; return cx > 0 && cy > 0 && cx < W - 1 && cy < L0.h - 1 && m.cell(cx, cy) === 0 && !m.blocked[cy * W + cx] && (!tg || tg === 'water') && !(L0.mkaWind && L0.mkaWind.lane[cy * W + cx]); };
   for (const i of cells) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // (dx, dy: from the water to the bank)
     const cx = i % W + dx, cy = ((i / W) | 0) + dy, face = dx + dy > 0, [fx, fy] = face ? [dx, dy] : [Math.abs(dy), Math.abs(dx)]; if (set.has(cy * W + cx)) continue; let ok = true;
     for (let k = -1; k < 2 && ok; k++) for (let q = 0; q < (face ? 3 : 2) && ok; q++) ok = free(cx + dx * q + dy * k, cy + dy * q + dx * k); if (!ok || (!face && !free(cx + 2 * fx, cy + 2 * fy))) continue;
-    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? Math.min(...way.map(p => Math.hypot(p[0] - x, p[1] - y))) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
+    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? Math.min(...way.map(p => Math.hypot(p[0] - x, p[1] - y))) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || over(x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
     if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
   }
   return best;
@@ -771,7 +776,7 @@ const HNA_rimAt = (s, w, R1, r) => { const c = Math.cos(s.a), q = Math.sin(s.a),
 /** a spark of light at (x, y, z), once every so many seconds: here is something for his hands */
 function HNA_spark(r, x, y, z, t, every) { const c = (t / every) % 1; if (c > .22) return; const u = c / .22, n = Math.max(1, Math.round((u < .5 ? 1 + 5 * u : 1 + 5 * (1 - u)) * (r.view.zoom || 1))); r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); px.glow(g, 1); px.line(g, X - n, Y, X + n, Y, '#fff4c0'); px.line(g, X, Y - n, X, Y + n, '#fff4c0'); px.dot(g, X, Y, '#ffffff'); }, { emissive: true, bias: 1 }); }
 def('placers', 'sluices', { dressed: true, place(L0, R) {
-  const all = HNA_canals(L0, HNA_S.some); if (!all.length) return; const way = HNA_wayOf(L0), W = L0.w, at = all.map(cells => [cells, HNA_wheelAt(L0, cells, way)]).filter(q => q[1]), put = at.filter(q => q[0].length >= HNA_S.least), cost = q => Math.max(0, q[1][6] - HNA_S.near / 2) - 9 * q[0].length;
+  const all = HNA_canals(L0, HNA_S.some); if (!all.length) return; const way = HNA_wayOf(L0), over = HNA_crossings(L0), W = L0.w, at = all.map(cells => [cells, HNA_wheelAt(L0, cells, way, over)]).filter(q => q[1]), put = at.filter(q => q[0].length >= HNA_S.least), cost = q => Math.max(0, q[1][6] - HNA_S.near / 2) - 9 * q[0].length;
   if (!put.some(q => q[1][6] < HNA_S.near)) { const more = at.filter(q => q[0].length < HNA_S.least).sort((a, b) => cost(a) - cost(b))[0]; if (more && (!put.length || more[1][6] < HNA_S.near)) put.push(more); }
   for (const [cells, spot] of put) {
     const lies = cells.filter(i => Math.hypot((i % W + .5) * T16 - spot[0], (((i / W) | 0) + .5) * T16 - spot[1]) > 40), i = (lies.length ? lies : cells)[Math.floor(R() * (lies.length || cells.length))], s = addThing(L0, HNA_sluice(L0, spot, cells, [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16])); addUse(L0, HNA_sluiceUse(s));
