@@ -696,10 +696,11 @@ class CodexRig {
 		if (keg.w > 0) { handL = codexMix(handL, codexTurn(keg.L, -trail, 0, 0), keg.w); handR = codexMix(handR, codexTurn(keg.R, -trail, 0, 0), keg.w); }   // (a keg's grip, then its heave: over the springs)
 		if (keg.tw > 0) { handL = codexMix(handL, codexTurn(keg.tL, -trail, 0, 0), keg.tw); handR = codexMix(handR, codexTurn(keg.tR, -trail, 0, 0), keg.tw); }
 		if (grab.w > 0) { handL = codexMix(handL, codexTurn(grab.L, -trail, 0, 0), grab.w); handR = codexMix(handR, codexTurn(grab.R, -trail, 0, 0), grab.w); }   // (the lip, or the rope)
+		let lowL = 0, lowR = 0; // (how far under its feet a row's hand may go: onto the wall it goes over)
 		for (const m of own.over) {   // (a row's: where it says, riding on the hover as the folio does, but where it says how high that is)
 			const o = m.P, A = o.add || {}, ride = o.z === undefined ? this.hover - 4 : 0, to = (h, sd) => codexTurn([h[0], sd * h[1], h[2] + ride], -trail, 0, 0), more = (h, sd, w) => [h[0] * w, sd * h[1] * w, h[2] * w];
-			if (o.L || o.hands) handL = codexMix(handL, to(o.L || o.hands, -1), m.l);
-			if (o.R || o.hands) handR = codexMix(handR, to(o.R || o.hands, 1), m.r);
+			if (o.L || o.hands) { handL = codexMix(handL, to(o.L || o.hands, -1), m.l); lowL = lerp(lowL, Math.max(0, this.z), m.l); }
+			if (o.R || o.hands) { handR = codexMix(handR, to(o.R || o.hands, 1), m.r); lowR = lerp(lowR, Math.max(0, this.z), m.r); }
 			if (A.L || A.hands) handL = E.V3.add(handL, more(A.L || A.hands, -1, m.l));
 			if (A.R || A.hands) handR = E.V3.add(handR, more(A.R || A.hands, 1, m.r));
 		}
@@ -748,8 +749,8 @@ class CodexRig {
 			hipC: this._place(this._book([0, 0, -7])),
 			shC: this._place(this._book([0, 0, 4])),
 			head: this._place(this.maskAt),
-			handL: this._place(handL, Math.max(0, this.z)),
-			handR: this._place(handR, Math.max(0, this.z)),
+			handL: this._place(handL, lowL),
+			handR: this._place(handR, lowR),
 			bladeDir: quill,
 		};
 		// standing quiet, a page turns itself now and then

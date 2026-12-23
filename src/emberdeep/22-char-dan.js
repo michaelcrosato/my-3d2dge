@@ -211,9 +211,10 @@ class DanRig {
       let wr = [3.2 + 1.6 * gait, sd * 3, -7.2 + .35 * breath - .5 * Math.abs(gait)], pi = -65 + 7 * gait + Math.sin(t * 1.3 + sd) * 2.5 * calm, ya = 17;   // at rest the blades hang forward, their tips near the floor
       const pose = (w, p, y, k2) => { if (k2 <= 0) return; wr = V.lerp(wr, [w[0], sd * w[1], w[2]], k2); pi = lerp(pi, p, k2); ya = lerp(ya, y, k2); };
       const fromSh = p => [p[0] - sh[0], sd * (p[1] - sh[1]), p[2] - sh[2]];   // (a point of the frame's own, from its feet: as pose() takes it)
+      let mid = 0;   // (how far a wrist is on its way into a row's place or out of it: 1 in the middle)
       const row = (m, live) => {   // a row's: from the shoulder (arms), or where a hand holds something, from the feet (hands); a blow of its own takes them back (l, r)
         const o = m.P, w = (sd < 0 ? m.l : m.r) * live, a = o['arm' + k] || o.arms, h = o[k] || o.hands, A = o.add;
-        if (a) pose(a, a[3], a[4], w * (a[5] === undefined ? 1 : a[5])); if (h) pose(fromSh([h[0], sd * h[1], h[2]]), h[3] === undefined ? pi : h[3], h[4] === undefined ? ya : h[4], w);
+        if (a) pose(a, a[3], a[4], w * (a[5] === undefined ? 1 : a[5])); if (h) pose(fromSh([h[0], sd * h[1], h[2]]), h[3] === undefined ? pi : h[3], h[4] === undefined ? ya : h[4], w); if (a || h) mid = Math.max(mid * (1 - w), 4 * w * (1 - w));
         if (A) for (const b of [A['arm' + k] || A.arms, A[k] || A.hands]) if (b) { wr = V.add(wr, [b[0] * w, sd * b[1] * w, b[2] * w]); pi += (b[3] || 0) * w; ya += (b[4] || 0) * w; }
       };
       pose([1.2, 4.4, -6.2], -50, 34, run * .55);                        // running: carried lower and wider, clear of the legs
@@ -231,7 +232,7 @@ class DanRig {
       pose([2.2, 4.6, -3.2], -28, 44, W.hurt * .7);                      // a flinch: jerked up to cover
       if (sd > 0) pose([2.5, 5.5, 9.5], 60, 70 + 15 * Math.sin(t * 7), W.wave);   // a slow wave of one scythe
       // the hero's moves (24-moves.js): the idle's rows, then those no row's names can tell
-      for (const m of U) row(m, live);
+      for (const m of U) row(m, live); mid = 0;
       pose([5.5, 3.6, -7.5], -70, 12, sit);                              // sitting: rested on the floor before it
       pose([5 + .8 * Math.sin(kick + (sd > 0 ? Math.PI : 0)), 4.2, 1.6], -14, 163, swim);   // afloat: folded, mantis-wise, the wrists up by the jaw, the blades back along its flanks
       // a keg: low, the wrists at its sides, the blades down along them; up, the forearms raised and the blades crossed
@@ -259,7 +260,8 @@ class DanRig {
       pose([3.5, 8.6, -3], -3, 78, fall);                                // fallen: the scythes splayed on the floor
       if (sd < 0) pose([6.5, 1.5, -2.5], -4, -34, fall * W.die);         // dead: one folded under it
       for (const m of O) row(m, 1);                                      // its moves' rows, last
-      const near = Math.hypot(wr[0], wr[1], wr[2]); if (near < 4) wr = [wr[0] + Math.sqrt(16 - near * near), wr[1], wr[2]];   // (on its way over its head, or up to what it holds, a wrist goes round the shoulder, ahead of it: through it, where no elbow fits, the elbow leapt from under the arm to over it)
+      const near = Math.hypot(wr[0], wr[1], wr[2]); if (dangle > 0 && near < 2) wr = near > .01 ? V.mul(wr, 2 / near) : [2, 0, 0];   // (swinging up to what it holds, a wrist may pass by the shoulder itself, where no elbow fits)
+      else if (mid > 0 && near < 4) wr = [wr[0] + Math.sqrt(16 - near * near) * mid, wr[1], wr[2]];   // (a row's, brought up over its head, goes round it, ahead: the elbow would leap from under the arm to over it)
       const [el, hand] = E.ik3(sh, V.add(sh, wr), 6.4, 5.6, [-.6, sd * .8, -.25]);
       let P = pi * E.DEG; const Y = ya * E.DEG, L = this.o.bladeLen, lo = -1 - this.z;
       if (hand[2] + L * Math.sin(P) < lo) P = Math.asin(clamp((lo - hand[2]) / L, -1, 1));   // a tip stops in the floor, a little way in
@@ -276,7 +278,7 @@ class DanRig {
       const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * lash + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
       const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
       if (dangle > 0) { const dn = [-.8 * i + .5 * Math.sin(t * 2.4 - i * .6) * i * .5, 0, -3 * i], sn = rs * swing, cs = 1 - (1 - rc) * swing, q = [root[0] + dn[0] * cs - dn[2] * sn * .8, root[1] + lat * .5, root[2] + dn[2] * cs + dn[0] * sn]; if (this.z >= 0) q[2] = Math.max(q[2], .6); for (let k = 0; k < 3; k++) p[k] = lerp(p[k], q[k], dangle); }   // (hanging: the tail straight down under it)
-      for (const m of U.concat(O)) { const over = m.M.rank > 0, w = over ? m.w : m.w * live, A = m.P.add && m.P.add.tail; for (const T of [m.P.tail, A]) if (T) { p[2] = Math.max(1 - this.z, p[2] + T[0] * Math.pow(i / 5, 1.3) * w); p[1] += (T[1] * i * i / 25 + (over || T !== A ? Math.sin(t * 9 - i * .8) * i * .6 * T[2] : 0)) * w; } }   // (what the idle's add of a lash is in the sway above)
+      for (const m of U.concat(O)) { const over = m.M.rank > 0, w = over ? m.w : m.w * live, A = m.P.add && m.P.add.tail; for (const T of [m.P.tail, A]) if (T) { if (T[0]) p[2] = Math.max(1 - this.z, p[2] + T[0] * Math.pow(i / 5, 1.3) * w); p[1] += (T[1] * i * i / 25 + (over || T !== A ? Math.sin(t * 9 - i * .8) * i * .6 * T[2] : 0)) * w; } }   // (what the idle's add of a lash is in the sway above)
       J['tail' + i] = p;
     }
     if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces. Where a limb would go into the floor all of it rests on that limb, its bones as long as they are; the tail and the blades' tips lie along it
