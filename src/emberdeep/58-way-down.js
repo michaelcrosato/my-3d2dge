@@ -36,7 +36,7 @@
  * them. On those screens the ring's rim and the portal's edge hide what is past them there too (DWN_look: his own drawing's, 98-hub.js's).
  * With ?moves=off he cheers on the stone and drops in as before (90-scenes.js dropIn0). MOV.applied stays as it is: the way in is no move of a fight, and a test that compares a run with
  * the moves on and off begins once he is down (tools/ed-moves-test.mjs, inert).
- * Private names start with DWN_. Its words are lines (58-way-down.lines.json: two entries of the gallery's POSES reel); its tests are tools/hands/descent, portal, vanish and newgame.
+ * Private names start with DWN_. Its words are lines (58-way-down.lines.json: two entries of the gallery's POSES reel); its tests are tools/hands/descent, descent-wire, portal, vanish and newgame.
  * ============================================================================= */
 REG.landings = {};
 /** leap: the leap's seconds, for one or a whole party; gap: how much later the next of a party goes, at the most; rim: how far from the ring's middle he leaps from; hole: the ring's
