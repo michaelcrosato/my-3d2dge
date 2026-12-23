@@ -19429,12 +19429,13 @@ const STEPS = { stepBack: () => 'back', stepIn: () => 'in', stepAside: A => A.si
 // its feet, its hands and its legs its own, on the ground; and in the air
 const held = b => !!(b.inHazard || b.stun > 0 || b.downed || b.bonking || b.heldBy || b.holding || b.lifting || b.swimming || b.plunging || b.wall || b.hanging || b.onPole || b.onRail || b.onLadder || b.seated || b.gliding || b.dragging);
 const onFeet = b => b.onGround && !held(b) && !(b.sliding || b.slipped > 0 || b.hipSliding || b.sidling || b.squeezing || b.inCover || b.kneeling || b.working || b.leaning || b.trick || b.stumbling > 0 || b.shoving || b.pulling || (b.rolling > 0 && b.rolling < .7) || (b.clearance && b._clF)), inAir = b => !b.onGround && !held(b) && !b.action && !(b.swinging && b.swinging.taut) && b.trick !== 'dive';
+const lacks = (b, what) => !!b._alS && !b._alS[what];   // (what ails it leaves it no hands, or no spring: section 28)
 const cuts = A => !A || A.done || (A.canCancel && A.name !== 'climbUp');   // (what it plays may be cut short here: hung from a lip, it has no footing)
 const level = (b, q, down = 0) => { const z = q.z || 0; return z < b.z + b.h && z + (q.h === undefined ? 16 : q.h) > b.z - down; }, wide = q => q.r === undefined ? 5 : q.r;
 /** a quick step (section 27), its face kept where it is, or to its lock. dir: the way (an angle or [dx, dy]): back, aside or in by how that lies to the way it faces; left out, or a stick at rest, a sway on the spot. o: { dist: 26 times its size, cartwheel: false: a second one aside is a
  *  plain step }. Returns the action; true: the press is taken, and the step comes as soon as it may, within .3 s (another step or the rest after two lasts, or its blow strikes); null: it is not on its feet and free */
 Mover.prototype.quickstep = function (dir, o = {}) {
-  this._skOn = true; const d = wayIn(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name], free = (on || cuts(A)) && onFeet(this);
+  this._skOn = true; const d = wayIn(dir), A = this.action, on = !!A && !A.done && !!STEPS[A.name], free = (on || cuts(A)) && onFeet(this) && !lacks(this, 'jump');
   if (on ? !A.canCancel || A.beat === 'land' || this._qsW > 0 : free && (this._qsW > 0 || (this.blow && this.blow.phase === 'active'))) { this._qsQ = [d, o, .3]; return true; }   // (taken, for as soon as it may)
   if (!free || (this.tire.quickstep > 0 && !this._tire('quickstep', 1))) return null;
   const L = this.lock, f = L ? Math.atan2((L.y === undefined ? L[1] : L.y) - this.y, (L.x === undefined ? L[0] : L.x) - this.x) : this.facing, q = d === null ? 0 : angDiff(f, d), n = (this._qsN || 0) + 1, aside = Math.abs(q) >= .8 && Math.abs(q) <= 2.3;
@@ -19444,7 +19445,7 @@ Mover.prototype.quickstep = function (dir, o = {}) {
 /** which quick step it is in: 'back' | 'in' | 'left' | 'right' | 'sway' | 'cartwheel', or null (section 27) */
 Object.defineProperty(Mover.prototype, 'stepping', { get() { const A = this.action; return A && !A.done && STEPS[A.name] ? STEPS[A.name](A) : null; } });
 /** a dash that strikes (section 27): four cells low along the ground toward dir (an angle or [dx, dy]; the way it faces), through whatever it passes, and up out of it at a skid; dashHit says what it met. o: { dist: 64 times its size }. Returns the action, or null: it is not on its feet and free */
-Mover.prototype.dashCut = function (dir, o = {}) { if (!cuts(this.action) || !onFeet(this) || (this.blow && this.blow.phase === 'active')) return null; this._skOn = true; this._dcS = new Set(); this.crouch = false; return this.play('dashCut', { dir, dist: o.dist, map: this._m }); };
+Mover.prototype.dashCut = function (dir, o = {}) { if (!cuts(this.action) || !onFeet(this) || lacks(this, 'hands') || (this.blow && (this.blow.phase === 'active' || this.blow.recoiling > 0))) return null; this._skOn = true; this._dcS = new Set(); this.crouch = false; return this.play('dashCut', { dir, dist: o.dist, map: this._m }); };
 /** true once a dash (dashCut) for each thing it goes through or its blade passes: if (hero.dashHit(foe)) hurt(foe). thing: { x, y, r, h } (z: its feet, 0); reach: how far past its own edge the blade goes (9 times its size) */
 Mover.prototype.dashHit = function (thing, reach = 9 * (this._su || 1)) {
   const A = this.action, S = this._dcS; if (!A || A.name !== 'dashCut' || A.beat !== 'dash' || !thing || thing === this || S.has(thing) || !level(this, thing)) return false;
@@ -19456,9 +19457,9 @@ Mover.prototype.charged = function (thing, reach = 4 * (this._su || 1)) {
   this._cgS.add(thing); if (this._cgStops(thing)) { this.charging = false; this._cgJ = .22; this.vx = -Math.cos(this.facing) * 40; this.vy = -Math.sin(this.facing) * 40; } return true;
 };
 /** strike, by how it stands (section 27): E.strikeFor's blow begun, its body given what goes with it. o: E.strikeFor's ({ armed, held, close, crouch, move: a move's name in its place }). blow is then the E.Attack that runs, rigState says it, and strikes() what it hits. Returns it; true: the press is taken, and waits for the
- *  charge (charge: true, at a sprint); or null: a blow is still going, or something else has the body (a step, a roll and a dash may be cut short by one once they have landed): keep the press and ask again */
+ *  charge (charge: true, at a sprint); or null: a blow is still going or was thrown back (blow.recoil(), until that is over), what ails it leaves it no hands, or something else has the body (a step, a roll and a dash may be cut short by one once they have landed): keep the press and ask again */
 Mover.prototype.strike = function (o = {}) {
-  const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (B && B.phase && B.phase !== 'recover') return null; if (!down && (A ? !cuts(A) : !(onFeet(this) || inAir(this)))) return null;
+  const B = this.blow, A = this.action, down = this.downed && this.onGround; this._skOn = true; if (lacks(this, 'hands') || (B && ((B.phase && B.phase !== 'recover') || B.recoiling > 0))) return null; if (!down && (A ? !cuts(A) : !(onFeet(this) || inAir(this)))) return null;
   if (this.charge && !this._cgN && !down && this.onGround && this.sprinting && !A && !B) { if (!this.charging) this._cgO = [o, .3]; return true; }   // (at a sprint, with the charge: held, the button is that; let go, it is the thrust)
   const S = o.move ? Object.assign(E.strikeFor(this, o), { move: o.move, far: 20, arc: 1, falls: false }, GIVES[o.move], E.MOVES[o.move] && { far: E.MOVES[o.move].far || 20, arc: E.MOVES[o.move].arc || 1, falls: !!E.MOVES[o.move].falls }) : E.strikeFor(this, o);
   if (down) { if (A) A.cancel(); this.action = this._knUp = null; this.downed = false; this.stun = 0; this.mercy = Math.max(this.mercy, .45); this.vx = this.vy = 0; } else this._letGo(); if (this.trick && this._acEnd) this._acEnd(); this._skN = S.by === 'stand' ? S.n + 1 : S.by === 'run' ? 1 : 12; this._skT = 9; this.crouch = this.sprinting = this.guarding = this.charging = false; this.rolling = 0;
@@ -19482,7 +19483,7 @@ Object.assign(Mover.prototype, {
     const Q = this._qsQ; if (Q) { this._qsQ = null; this.quickstep(Q[0], Q[1]); if (this._qsQ && !((this._qsQ[2] = Q[2] - dt) > 0)) this._qsQ = null; }   // (a press that was taken: asked again at each step until it may be, for as long as it is kept)
     if (!this.charge) { if (this.charging) this.charging = false; this._cgO = null; return; }
     const b = this.chargeButton || 'attack', inp = !!ctl && typeof ctl.move === 'function', H = !!ctl && (inp ? !!ctl.map[b] && ctl.down(b) : !!ctl.charge), press = inp ? !!ctl.map[b] && ctl.pressed(b) : H && !this._cgH; this._cgH = H; const O = this._cgO;
-    if (this.charging) { if ((this.action && !this.action.done) || !onFeet(this)) this.charging = false; return; }   // (something else has the body)
+    if (this.charging) { if ((this.action && !this.action.done) || !onFeet(this) || lacks(this, 'hands')) this.charging = false; return; }   // (something else has the body)
     if (press) this._cgP = 0; if (!H) this._cgP = undefined; if (O && (!H || !this.sprinting || this.action || !onFeet(this))) { this._cgN = true; if (this.strike(O[0]) || !((O[1] -= dt) > 0)) this._cgO = null; this._cgN = false; } if (!H) return;   // (let go, or its sprint is over before the charge began: what was asked for at the press, by how it stands now)
     if (this._cgP === undefined || !this.sprinting || this.action || this.blow || !onFeet(this) || this.exhausted) { if (this._cgP !== undefined && !this.sprinting) this._cgP = 0; return; } if ((this._cgP += dt) < val(this.chargeAfter, .12)) return;
     /** charging: with charge (section 27), true while it runs behind its shoulder */
@@ -19503,7 +19504,8 @@ Object.assign(Mover.prototype, {
   },
   // after its step: the blow it strikes
   _skPost(dt) {
-    const B = this.blow, S = this._skS, jumps = !this.onGround && this.vz > 0 && !S.hop && S.by !== 'air' && S.by !== 'drop' && B.phase !== 'active'; if (held(this) || (this.action && !this.action.done) || jumps) { B.cancel(); this.blow = null; this._skT = held(this) ? 0 : val(this.chainWait, .3); return; }   // (a hit, an action, a jump before it strikes or after; its chain goes on past a step, not past a hit)
+    const B = this.blow, S = this._skS, back = B.recoiling > 0, jumps = !this.onGround && this.vz > 0 && !S.hop && S.by !== 'air' && S.by !== 'drop' && B.phase !== 'active' && !back, hit = held(this) || lacks(this, 'hands'); if (hit || (this.action && !this.action.done) || jumps) { B.cancel(); this.blow = null; this._skT = hit ? 0 : val(this.chainWait, .3); return; }   // (a hit, an ailment that takes its hands, an action, a jump before it strikes or after; its chain goes on past a step, not past a hit)
+    if (back) { B.update(dt); if (!B.busy) { this.blow = null; this._skT = 0; } return; }   // (thrown back off something hard: it is busy until that is over, and its chain is broken)
     if (S.falls) { if (!this.onGround) B.hold('active'); else { B.hold(); if (B.phase === 'wind') B.t = Math.max(B.t, B.spec.wind); else if (B.phase === 'active' && B.u >= (B.spec.hitAt || 0)) B.follow(); } }
     if (B.phase === 'active' && !this.lock) this.facing = this._skF;   // (it strikes the way it was aimed)
     if (B.update(dt) === 'active') {   // (its strike begins: what goes with it)
@@ -19514,8 +19516,8 @@ Object.assign(Mover.prototype, {
     if (!B.phase) { this.blow = null; this._skT = val(this.chainWait, .3); }
   },
   // the share of its speeds a blow leaves it (update's), and what its rig is told
-  _skShare() { const p = this.blow.phase, S = this._skS; return p === 'recover' ? .5 : !this.onGround || (p === 'wind' && S.by === 'run') ? 1 : S.pace; },
-  _skRig(extra) { return Object.assign(this.charging ? { charging: true, sprint: true, crouch: false } : {}, this._cgJ > 0 && { jolt: 1, joltFrom: 0 }, this.blow && this.blow.phase && !(extra && extra.attack) && { attack: this.blow.state }); },
+  _skShare() { const p = this.blow.phase, S = this._skS; return p === 'recover' || !p ? .5 : !this.onGround || (p === 'wind' && S.by === 'run') ? 1 : S.pace; },
+  _skRig(extra) { return Object.assign(this.charging ? { charging: true, sprint: true, crouch: false } : {}, this._cgJ > 0 && { jolt: 1, joltFrom: 0 }, this.blow && this.blow.phase && !(extra && extra.attack) && { attack: this.blow.state }, this.blow && this.blow.recoiling > 0 && !(extra && (extra.attack || extra.recoil !== undefined)) && { recoil: this.blow.recoiling }); },
   // nothing left of it (respawn's)
   _skEnd() { this.blow = null; this.charging = false; this._cgO = this._qsQ = null; this._qsN = 0; this._qsW = this._qsT = this._skT = this._cgJ = 0; }
 });
@@ -20961,12 +20963,14 @@ const play = (J, rig, keys, B, x, lag = {}, cape, steps) => { const memo = {}, n
 const still = (M, done, J, rig, cape, pose) => {
   const S = done && M.still; if (!S) { const q = pose(); M.calm = done ? (M.calm || 0) + 1 : 0; M.still = M.calm > 15 ? { J: copyJ(J), T: rig.mocapTilt, q } : null; return; }
   const J0 = cape ? { shC: J.shC, hipC: J.hipC, shL: J.shL, shR: J.shR } : null; for (const k in S.J) J[k] = S.J[k].slice(); rig.mocapTilt = { body: S.T.body.slice(), head: S.T.head.slice() }; rig._slHk = 1; rig._slLo = 1; if (J0) drape(rig, J0, S.q, 1);
-  const s = rig._slSt, o = rig.o; if (!rig._cy && !o.cape && !rig._hairPts && Object.values(s).every(v => v === null || (typeof v !== 'object' && typeof v !== 'function'))) rig._slRs = { M, s: Object.assign({}, s), n: Object.keys(s).length, dieT: rig.dieT, down: rig.downW };
+  const s = rig._slSt, o = rig.o; if (!rig._cy && !o.cape && !rig._hairPts && Object.values(s).every(v => v === null || (typeof v !== 'object' && typeof v !== 'function'))) rig._slRs = { M, s: Object.assign({}, s), n: Object.keys(s).length, dieT: rig.dieT, down: rig.downW, o: options(o) };
 };
-// and told the very same at the next step it is not reckoned at all: its clocks go on, no more (update's first line). Anything else wakes it: another word or place, a kick, something it is made to play, its dieT or downW set. (Not one with a cape or long hair, which have a life of their own, nor with the frame's switch on)
+// (what a game may change on a figure while it lives, and a step has to see)
+const options = o => [o.off, o.lit, o.weapon, o.skin, o.size, o.cape, o.hair, o.frame];
+// and told the very same at the next step it is not reckoned at all: its clocks go on, no more (update's first line). Anything else wakes it: another word or place, a kick, something it is made to play, its dieT or downW set, a thing put into its hand or taken out of it. (Not one with a cape or long hair, which have a life of their own, nor with the frame's switch on)
 HOOKS.rests = function (dt, s) {
   const R = this._slRs, M = R.M; this._slRs = null; let n = 0; for (const k in s) { if (s[k] !== R.s[k]) return false; n++; }
-  if (n !== R.n || this.dieT !== R.dieT || this.downW !== R.down || Math.abs(this.sq) > .002 || Math.abs(this.sqV) > .02 || (this._acts && this._acts.length)) return false;
+  if (n !== R.n || this.dieT !== R.dieT || this.downW !== R.down || Math.abs(this.sq) > .002 || Math.abs(this.sqV) > .02 || (this._acts && this._acts.length) || options(this.o).some((v, i) => v !== R.o[i])) return false;
   this.t += dt; if (this.dieT > 0) R.dieT = this.dieT += dt; if (M.t !== undefined) M.t += dt; if (M.at !== undefined) M.at += dt; if (this.events.length) this.events = []; this._slRs = R; return true;
 };
 const face = (rig, f, shut) => { rig.expr = f; if (shut) rig.blink = -.05; };
