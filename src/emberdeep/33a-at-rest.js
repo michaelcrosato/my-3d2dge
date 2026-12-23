@@ -304,9 +304,10 @@ function RST_caught(hit, amt) { const q = this.RST, a = this.act; if (!q || !a |
 BUS.on('step', ({ dt, L: L0 }) => {
   const S = L0 && L0.RST; if (!S || !S.packs.length) return; const H = standing(), look = (S.look -= dt) <= 0; if (look) S.look = RST.look; for (const h of H) { RST_paces(h, dt); RST_treads(S, h); }
   for (let i = S.rings.length; i-- > 0;) if ((S.rings[i].t += dt / .5) >= 1) S.rings.splice(i, 1);
+  { const due = P => P.out === false && !P.settled, P = S.packs.find(q => q.near && due(q)) || S.packs.find(due); if (P) TRS_quiet(() => RST_settles(P)); }
   for (const P of S.packs) {
     if (P.table && P.table.t !== undefined && !P.table.gone && (P.table.t += dt) >= .3) TRS_quiet(() => RST_lands(P.table)); if (P.cage && P.cage.st > 1 && P.fire.st === 1) TRS_quiet(() => RST_crushed(P));
-    if (look) { if (P.st < 2 && P.all.some(m => m.alive && !ED.foes.includes(m))) P.all = P.all.filter(m => !m.alive || ED.foes.includes(m)); if (H.length) { const d = Math.min(...H.map(h => Math.hypot(h.x - P.x, h.y - P.y))); P.near = d < RST.near; P.out = d > RST.out; if (!P.out && !P.settled) TRS_quiet(() => RST_settles(P)); } if (P.near && !P.st && !S.taught && (L0.depth || 1) > 2) S.taught = RST_taught(P); } const theirs = ED.net === 'client'; if (theirs && !P.over) RST_mirror(P, dt);
+    if (look) { if (P.st < 2 && P.all.some(m => m.alive && !ED.foes.includes(m))) P.all = P.all.filter(m => !m.alive || ED.foes.includes(m)); if (H.length) { const d = Math.min(...H.map(h => Math.hypot(h.x - P.x, h.y - P.y))); P.near = d < RST.near; P.out = d > RST.out; } if (P.near && !P.st && !S.taught && (L0.depth || 1) > 2) S.taught = RST_taught(P); } const theirs = ED.net === 'client'; if (theirs && !P.over) RST_mirror(P, dt);
     if (P.st > 1) { if (!P.over && !(theirs && P.up < .5)) RST_ends(P); continue; } if (P.near && !theirs) { if (look) RST_burns(P); RST_minds(P, H, dt); }
   }
 }, 'global');
@@ -453,12 +454,12 @@ function RST_put(P, m, as, x, y, f, z = 0) {
 }
 /** pack P has been laid: whoever lies a little into a wall or a log is out of it now, and not in its first step, when he comes near (RST_away) */
 function RST_stills(P) { for (const m of P.all) { for (let k = 0; k < 6; k++) collideUnit(m); const q = m.RST; q.x = m.homeX = m.x; q.y = m.homeY = m.y; } }
-/** he comes so near to a pack for the first time that it might be on his picture: they have been down since long ago, each at a moment of its own (nothing of a figure goes on while nobody sees it: without this he would see them sit down) */
+/** he comes so near to a pack for the first time that it might be on his picture: they have been down since long ago, each at a moment of its own (nothing of a figure goes on while nobody is near: without this he would see
+ *  them sit down). One of them a step, the nearest pack's first: thirty in the first frame of a depth would be felt */
 function RST_settles(P) {
-  P.settled = true; for (const m of P.all) {
-    if (!m.alive || !RST_still(m)) continue; const W = RST_way(m), s = { x: m.x, y: m.y, z: m.z, facing: m.facing }, n = 9 + 12 * ((m.ph * 7) % 1); if (m.rig) { Object.assign(s, W.rig(m, 0, P)); m.rig.snap(s); for (let i = 0; i < n; i++) m.rig.update(.1, s); }
-    else if (m.build === 'crawler' && m.body) { Object.assign(s, { vx: 0, vy: 0, pose: {} }); m.body.init = false; m.body.update(.02, s); s.pose = W.crawler(m, 0, P); for (let i = 0; i < 8; i++) m.body.update(.1, s); }   // (its feet are planted anew, and then drawn in under it)
-  }
+  const k = P.sat = P.sat || 0, m = P.all[k]; if (++P.sat >= P.all.length) P.settled = true; if (!m || !m.alive || !RST_still(m)) return;
+  const W = RST_way(m), s = { x: m.x, y: m.y, z: m.z, facing: m.facing }, n = 7 + 9 * ((m.ph * 7) % 1); if (m.rig) { Object.assign(s, W.rig(m, 0, P)); m.rig.snap(s); for (let i = 0; i < n; i++) m.rig.update(.13, s); }
+  else if (m.build === 'crawler' && m.body) { Object.assign(s, { vx: 0, vy: 0, pose: {} }); m.body.init = false; m.body.update(.02, s); s.pose = W.crawler(m, 0, P); for (let i = 0; i < 8; i++) m.body.update(.1, s); }   // (its feet are planted anew, and then drawn in under it)
 }
 /** a blanket under one that lies at (x, y), each of its own dye */
 const RST_DYES = [['#4a3438', '#6a4644'], ['#3a4038', '#5a5e4c'], ['#3c3a4c', '#5a566a'], ['#4e4232', '#6e5c42']];
@@ -530,7 +531,7 @@ def('placers', 'rest', { dressed: true, last: true, place(L0, R) {
   if (depth < 3 && n > 0) for (const g of all.slice().sort((a, b) => early(a) - early(b))) if (g.length > 3 && RST_lays(L0, R, g, W, 'fire')) { all.splice(all.indexOf(g), 1); n--; break; }   // (the depths that most people see have one where the first pack is met, and that is a fire)
   for (const g of all.map(g => [R() * (g[0].build === 'rig' ? 1 : 1.8), g]).sort((a, b) => a[0] - b[0]).map(q => q[1])) { if (n <= 0) break; if (RST_lays(L0, R, g, W)) n--; }   // (people before beasts: there is more to see in them)
 }, start(L0, back) {   // (he has been home: a depth that is left ends every act of its foes', 30-foe-acts.js. Who slept as he went sleeps as he comes)
-  if (back && L0.RST) for (const P of L0.RST.packs) if (P.st < 2) { P.st = P.lvl = 0; P.settled = false; for (const m of P.all) if (m.alive && !m.act) { m.ai.aware = false; foeAct(m, { name: 'rests' }); } }
+  if (back && L0.RST) for (const P of L0.RST.packs) if (P.st < 2) { P.st = P.lvl = 0; P.settled = false; P.sat = 0; for (const m of P.all) if (m.alive && !m.act) { m.ai.aware = false; foeAct(m, { name: 'rests' }); } }
 } });
 
 /* ---------- a Warden laid down ----------
