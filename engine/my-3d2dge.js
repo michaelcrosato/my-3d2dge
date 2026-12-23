@@ -8448,7 +8448,7 @@ ACTIONS.round = {
     rig.expr = rig.expr || 'smile';
   }
 };
-/** E.together(a, b, name, o): two do a thing together that moves them both: 'round' (a dance, hand in hand and round one another), or an action of a game's own whose at() returns other (section 17b). a is a Mover (it plays it, as hero.play(name, { other: b })) or any { x, y, z, facing }; b any such. Returns the E.Action, or null when a can't
+/** E.together(a, b, name, o): two do a thing together that moves them both: 'round' (a dance, hand in hand and round one another), a greeting ('highFive', 'hug', 'handshake', 'clink': section 36), or an action of a game's own whose at() returns other (section 17b). a is a Mover (it plays it, as hero.play(name, { other: b })) or any { x, y, z, facing }; b any such. Returns the E.Action, or null when a can't
  *  now. Each step, for a that is no Mover, act.update(dt); act.rigState() is a's figure's state and act.otherState() b's; act.finish() ends the dance at the end of its phrase, act.cancel() at once (section 29) */
 E.together = (a, b, name = 'round', o = {}) => { const q = Object.assign({}, o, { other: b }); return typeof a.play === 'function' && a.rigState ? a.play(name, q) : new Action(name, Object.assign(q, { body: a })); };
 /* ---- 29 ends ---- */
@@ -18536,7 +18536,7 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
 
 /* =============================================================================
  * 36. FRIENDS  what two do for each other: one carried over a shoulder (his sword arm goes on fighting), on the back or in both arms, taken up and set down gently; a hand up off the floor; the fallen one who
- *    crawls on his elbows to who comes; a high five, a hug, a handshake, two mugs touched; led by the hand or on a rope; a leg up a wall, and a hand down after. Sizes .6 to 1.6, either of them the bigger.
+ *    crawls on his elbows to who comes; a high five, a hug, a handshake, two mugs touched; led by the hand or on a rope; a leg up a wall, and a hand down after; one thrown on by the other. Sizes .6 to 1.6, either of them the bigger.
  *    Two figures that hold each other are drawn as one: each part of either by its own depth, so an arm goes round a neck and a head hangs behind a back. A game goes on drawing both as ever.
  *      hero.rig = heroRig; friend.rig = friendRig;                                   // each body's E.Humanoid, so that the hands go where the figures have them, and the two can be drawn as one
  *      act = new E.Action('pickUp', { body: hero, other: friend, lie: 'back' });     // he goes down to it, sits it up, gets under it, and stands with it over his shoulder. (lie: how it lies; left out, and it is no Mover: it stands)
@@ -18555,7 +18555,7 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      THE WORDS         his: carryShoulder (-1 the left, 1 the right, times how big the other is beside him: -.6 for a child), carryBack (how big), and stow with the last two (both hands are full); its: borne: 'shoulder' |
  *                        'back' | 'arms', borneZ (how high its root is over the floor he stands on: one bigger than he trails its hands and feet along it), down: 1 for a figure that has no such pose, and oneWith (his figure)
  *    TAKEN UP, SET DOWN  entries of E.ACTIONS for any two bodies; recover begins as he stands with it, or as he lets go.
- *      pickUp    1.1 s   step .24, take .3, lift .34, recover .22. how, side, as above; lie: how it is: 'back', 'face', 'left', 'right', 'seat' or 'up' (a Mover's own lying is read). He may stand 8 to 40 off: he comes to its
+ *      pickUp    1.1 s   step .24 (longer from farther off), take .3, lift .34, recover .22. how, side, as above; lie: how it is: 'back', 'face', 'left', 'right', 'seat' or 'up' (a Mover's own lying is read). He may stand 8 to 40 off: he comes to its
  *                        feet where it lies on its back, to its head on its face. On his back: step .3, take .26, lift .32, recover .2: he turns it and goes down, and it climbs on. In his arms: from beside it
  *      layDown   1.1 s   bend .28, lower .3, leave .3, recover .22: down on a knee, its seat first and then its shoulders, a hand under its neck, and a step back. onto: 'feet' (.98 s): stood up and steadied; off his back always so (.84 s).
  *                        how, side: as he has it. Where there is no floor for it ahead he turns to where there is (o.map, a Mover's own)
@@ -18580,7 +18580,9 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      far (0 to 1), taut; lost: it is too far off, too high, or a wall is between (map.sight): the game lets go. move: [x, y] for a body that walks by its own step. hands, rope: the points
  *    A WALL TOO HIGH  o.to: a ledge, as map.ledge(friend, dir, { rise: 96 }) gives it; left out, the one there is on o.map, up to rise (96). (Alone, climbMax is 82.)
  *      legUp     2 s     set .36, step .3, heave .36, catch .16, climb .62, recover .2: the body stands with its back to the wall and its hands cupped; the other steps in, is thrown up, hangs by the edge and climbs on top
- *      haulUp    1.8 s   down .4, jump .3, haul .5, over .34, recover .26: the body, on top, lies down with an arm over the edge; the other runs up the wall and takes it, and is hauled up beside him
+ *      haulUp    1.8 s   down .4, jump .3, haul .5, over .34, recover .26: the body, on top, lies down with an arm over the edge; the other runs up the wall and takes it, or hangs there by its hands already, and is hauled up beside him
+ *      fling     1.8 s   set .36, step .3, heave .34, fly .45 to .95 by the way, recover .24: on open floor the same hands throw the other on, over his head in a somersault and down on its feet: at: the spot (a body, { x, y } or [x, y]),
+ *                        or out (60) ahead of him, or by dir, as far as there is floor; up: how high the throw goes (14 and an eighth of the way). fly begins as it leaves his hands, recover as it comes down
  *      new E.Action('legUp', { body: friend, other: hero, to }), and then new E.Action('haulUp', { body: hero, other: friend, to })      (the edge is a contact, so the hands are on it: section 11j)
  *    TWO E.MOVERS  All of it off until it is asked for. With grab: true (section 17f), and by the word the other says of itself, as a thing does (section 19j):
  *      friend.carry = 'shoulder' | 'back' | 'arms'     hero.take(friend) plays pickUp, and it is in his hands (holding) as soon as he stands; hero.putDown(), or a crouch, plays layDown: on its back if it lay when he took it, else on
@@ -18590,7 +18592,7 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *                      reachOut (30). hero.play('helpUp', { other: friend }) ends it, or fallen = false: it gets up by itself. Carried and laid down it stays on its back till it is told to go
  *      hero.lead(friend, { by, len, side })     leading, and its ledBy; it walks after him by its own legs, he goes at .85 of his pace (leadSpeed) and does not sprint. lead(null), a jump, a hit, an action, or too far (a wall between) lets go.
  *                      Anything else with x and y is moved by his step (a mule)
- *      hero.play('legUp', { other: friend }), 'haulUp': the ledge ahead on the map it steps on.
+ *      hero.play('legUp', { other: friend }), 'haulUp': the ledge ahead on the map it steps on; 'fling' with { other, at }.
  *    DRAWN AS ONE  E.asOne(a, b): figures, or bodies whose rig is one: a's draw paints b's parts among his own, b's own paints nothing; E.asOne(a, null) ends it. The state's oneWith (a figure) does it for as long as it is
  *      said: E.bear and the actions here say it. Both must be E.Humanoids: with any other figure each draws himself, and nothing is changed. One that is carried is drawn on his joints as they are, whatever he does. b's effects of
  *      its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a snap of either ends it (the word begins it again).
@@ -18728,8 +18730,8 @@ const seenRow = rig => { const P = rig._slP, J = seenJ(rig); return J && rowOf(J
 // which way an elbow or a knee is bent: off the line from its shoulder or its hip to its end. A pair (and the crawl) has those of its rows; none turns about that line faster than BENDS radians a second, from where it was seen on, so none ever flips over (_frK: how they were a step ago)
 const BENDS = 26, bends = J => LIMBS.map(([p, q, e]) => { const a = V3.sub(J[e], J[p]), l = V3.dot(a, a) || 1, b = V3.sub(J[q], J[p]); return V3.sub(b, V3.mul(a, V3.dot(a, b) / l)); });
 const unbent = (J, rig, K) => {
-  const was = K || rig._frK, dt = was ? rig.t - was.t : 1; if (was && dt >= 0 && dt < .1) { const now = bends(J), most = BENDS * dt; LIMBS.forEach(([p, , e], i) => {
-    const x = V3.norm(V3.sub(J[e], J[p])), a0 = V3.sub(was.K[i], V3.mul(x, V3.dot(was.K[i], x))), l = V3.len(a0), b = V3.norm(now[i]); if (l < .3 || V3.len(now[i]) < .3) return; const a = V3.mul(a0, 1 / l), t = Math.atan2(V3.dot(crossOf(a, b), x), V3.dot(a, b)); if (Math.abs(t) > most) limb(J, rig.o, i, J[e], turnBy(a, x, Math.sign(t) * most)); }); }
+  const was = K || rig._frK, dt = was ? rig.t - was.t : 1; if (was && dt >= 0 && dt < .1) { const now = bends(J), most = BENDS * dt; LIMBS.forEach(([p, q, e], i) => {
+    const x = V3.norm(V3.sub(J[e], J[p])), a0 = V3.sub(was.K[i], V3.mul(x, V3.dot(was.K[i], x))), l = V3.len(a0), b = V3.norm(now[i]); if (l < .3 || V3.len(now[i]) < .3) return; const a = V3.mul(a0, 1 / l), t = Math.atan2(V3.dot(crossOf(a, b), x), V3.dot(a, b)); if (Math.abs(t) > most) { const own = [J[q], J[e]]; limb(J, rig.o, i, J[e], turnBy(a, x, Math.sign(t) * most)); if (J[q][2] < .3 && own[0][2] > J[q][2]) [J[q], J[e]] = own; } }); }   // (nor does it go through the floor for that)
   rig._frK = { t: rig.t, K: bends(J) };
 };
 HOOKS.unbent = unbent;
@@ -18985,6 +18987,11 @@ const climbsOn = (A, c, c0, c1, r) => {
   const U = A.up, D = ACTIONS.climbUp.beats, q = clamp((c - c0) / (c1 - c0), 0, 1), T = D[1][1] + D[2][1], t = q * T, [b, u] = c < c0 ? ['hang', clamp(1 - (c0 - c), 0, 1)] : t < D[1][1] ? ['pull', t / D[1][1]] : ['stand', (t - D[1][1]) / D[2][1]], S = c < c0 ? { ...A.up.hang, state: { facing: A.up.facing, hang: true, hangZ: A.up.top - A.up.hang.z } } : ACTIONS.climbUp.at(U, b, u);
   r.other = { x: S.x, y: S.y, z: S.z, free: false, up: false, state: { ...S.state, ...(E.style.frame ? S.framed : null), stow: true } }; if (typeof A.other.facing === 'number') A.other.facing = U.facing;
 };
+// what both say while the one steps into the other's hands: a foot in them, its hands on his shoulders
+const stepsIn = (A, c) => {
+  const foot = between(c, 1.05, 2.62, .25, .05), on = between(c, 1.05, 2.35, .25, .2), J = jointsOf(A, 'him', c), w = seated(A, 'him', c), palm = w(V3.add(V3.lerp(J.handL, J.handR, .5), [0, 0, .7])), its = { stow: c > .2, air: c > 2.5, look: undefined };
+  if (foot > 0) Object.assign(its, E.contact(A.flipIt ? 'footL' : 'footR', palm, foot)); if (on > 0) Object.assign(its, E.contact('handR', w(V3.add(J.shL, [0, 0, .8])), on), E.contact('handL', w(V3.add(J.shR, [0, 0, .8])), on)); return [{ crouch: c > .5 && c < 2.3 }, its];
+};
 /** a leg up a wall (section 36): he stands with his back to it and his hands cupped, the other steps into them, is thrown up, catches the edge and climbs on top. other; to: the ledge (map.ledge's), or the one there is on o.map up to o.rise (96) */
 kinds('legUp', { '': { seen: true, beats: [['set', .36], ['step', .3], ['heave', .36], ['catch', .16], ['climb', .62], ['recover', .2]], times: A => A.P.beats.map(([n, t]) => [n, n === 'heave' ? t * clamp(A.fly / 34, 1, 1.7) : t]), stows: [.3, .8, 5.2, 6], turn: 0,
   axis: A => (A.ledge = ledgeOf(A, A.o.other, true)).facing, origin(A) { const v = A.o.other, e = edgeOf(A.ledge, v.r || 5); return [e[0], e[1], Math.min(A.start.z, v.z || 0)]; },
@@ -18997,10 +19004,7 @@ kinds('legUp', { '': { seen: true, beats: [['set', .36], ['step', .3], ['heave',
       if (c <= 2) return [feet, 0, 0, 0]; if (c <= 2.6) { const h = hands(c), w = sm((c - 2) / .5); return [lerp(feet, h[0], w), 0, lerp(0, h[2], w), 0]; }
       const w = clamp((c - 2.6) / .4, 0, 1), k = 1 - (1 - w) * (1 - w); return [lerp(last[0], H[0], w), lerp(0, H[1], w), lerp(last[2], H[2], k), 0]; } };
   },
-  say(A, c) {
-    const foot = between(c, 1.05, 2.62, .25, .05), on = between(c, 1.05, 2.35, .25, .2), J = jointsOf(A, 'him', c), w = seated(A, 'him', c), palm = w(V3.add(V3.lerp(J.handL, J.handR, .5), [0, 0, .7])), its = { stow: c > .2, air: c > 2.5, look: undefined };
-    if (foot > 0) Object.assign(its, E.contact(A.flipIt ? 'footL' : 'footR', palm, foot)); if (on > 0) Object.assign(its, E.contact('handR', w(V3.add(J.shL, [0, 0, .8])), on), E.contact('handL', w(V3.add(J.shR, [0, 0, .8])), on)); return [{ crouch: c > .5 && c < 2.3 }, its];
-  },
+  say: stepsIn,
   after(A, r, c) { if (c >= 3) climbsOn(A, c, 4, 5, r); } } });
 // down on his belly at the edge, an arm over it; up on a knee with the other in his hand; and leant back, it is over
 const LIESOVER = { h: [-.72, 0, .16], t: [1.5, .08, -.5], g: [-.1], n: [.9, 0], y: [0, -.5], R: [.98, -.05, -.1], L: [.2, .7, -.3], r: [-1.5, .3, .05], l: [-1.56, .2, .05], b: [.3, .9, -.1], k: [.2, .9, -.4], f: [1.5], q: [.7, 0], o: [0] };
@@ -19011,19 +19015,40 @@ const RUNSUP = { h: [-.02, 0, .9], t: [.1, 0, 0], g: [0], n: [-.4, 0], y: [0, .4
 const HANGSBY = { h: [0, 0, 1], t: [.08, .1, -.3], g: [0], n: [-.4, .1], y: [0, .4], R: [.18, .02, .97], L: [.4, .2, .5], r: [.12, .12, .26], l: [-.1, .16, .08], b: [.4, .7, -.5], k: [1, .2, .1], f: [0], o: [0] };
 const KNEEOVER = { h: [.05, 0, .62], t: [.7, 0, -.2], g: [0], n: [.1, 0], y: [0, .2], R: [.9, 0, .1], L: [.6, .3, -.75], r: [.3, .24, .3], l: [-.5, .2, -.3], b: [.4, .7, -.5], k: [1, .4, .1], f: [0], o: [0] };
 const STANDSUP = { h: [.02, 0, .95], t: [.16, 0, 0], g: [0], n: [.1, 0], y: [0, 0], R: [.76, -.1, -.05], L: [.2, .4, -.7], r: [.14, .2, 0], l: [-.12, .2, 0], b: [.4, .7, -.5], f: [0], o: [1] };
-/** a hand down a wall (section 36): he lies down at its edge with an arm over it, the other runs up and takes it, and he hauls it up beside him. other; to: the ledge (map.ledge(other, dir)'s), or the one there is on o.map below him */
-kinds('haulUp', { '': { seen: true, beats: [['down', .4], ['jump', .3], ['haul', .5], ['over', .34], ['recover', .26]], times: A => A.P.beats.map(([n, t]) => [n, n === 'jump' ? t * clamp(A.fly / 46, .8, 1.8) : t]), stows: [.3, .8, 4.2, 5], turn: PI,
+const hangsThere = A => { const v = A.o.other, L = ledgeOf(A, v, false), e = edgeOf(L, v.r || 5), k = measure(v, A.o.otherRig).k; return L.z - (v.z || 0) < 34 * k && Math.hypot(v.x - e[0], (v.y || 0) - e[1]) < (v.r || 5) + 6 * k; };
+const BYHANDS = { ...HANGSBY, t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, .97] };
+/** a hand down a wall (section 36): he lies down at its edge with an arm over it, the other runs up and takes it, or hangs there by its hands already, and he hauls it up beside him. other; to: the ledge (map.ledge(other, dir)'s), or the one there is on o.map below him */
+const HAUL = { seen: true, beats: [['down', .4], ['jump', .3], ['haul', .5], ['over', .34], ['recover', .26]], times: A => A.P.beats.map(([n, t]) => [n, n === 'jump' ? t * clamp(A.fly / 46, .8, 1.8) : t]), stows: [.3, .8, 4.2, 5], turn: PI,
   axis: A => (A.ledge = ledgeOf(A, A.o.other, false)).facing + PI, origin(A) { const e = edgeOf(A.ledge, A.o.other.r || 5); return [e[0], e[1], A.ledge.z]; },
   him: [[0, {}], [.85, LIESOVER], [1.9, LIESOVER], [2.6, HAULSONKNEE], [3.3, HAULEDBACK], [4, HAULEDBACK], [5, {}]], it: [[0, {}], [.5, {}], [1, GATHERS], [1.6, RUNSUP], [1.95, HANGSBY], [2.6, HANGSBY], [3.1, KNEEOVER], [3.9, STANDSUP], [5, {}]],
   way(A) {
     const m = A.me.k, v = A.it.k, I = ofIt(A, A.o.other), low = I[2], tr = A.o.other.r || 5, back = -Math.min(tr + 6.5 * v + 5 * m + 1, 6 * m + roomFor(A, -6 * m, 0, PI, 20)), arm = c => { const J = put({}, A.me.o, goes(STAND, A.P.him, c)); return J.handR; }, x = 1.4 * m, wall = tr * .8 + 1, own = c => { const J = put({}, A.it.o, goes(STAND, A.P.it, c)); return J.handR; };
     const his = [[0, A.h0], [.7, [x - 1 * m, 0, 0, 0]], [2, [x - 1 * m, 0, 0, 0]], [3.4, [(x + back) / 2, 0, 0, 0]], [4.2, [back, 0, 0, 0]], [5, [back, 0, 0, 0]]], top = [-tr - 1.5 * v, 0, 0, PI];
     const hung = q => { const p = trk(his, q), h = arm(q), o = own(q); return [wall, 0, Math.max(low, p[2] + h[2] * m - o[2] * v), PI]; }; A.fly = (hung(1.95)[2] - low) / v; return { him: his, it: c => {
+      if (I[2] > -34 * v && Math.abs(I[0]) < tr + 6 * v && c <= 1.95) { const g = hung(1.95), w = sm(clamp((c - 1.2) / .75, 0, 1)), a = sm(Math.min(1, c * 2)); return [lerp(I[0], wall, a), lerp(I[1], 0, a), lerp(low, g[2], w), PI + angDiff(PI, A.v0[3]) * (1 - a)]; }   // (it hangs there by its hands)
       if (c <= 1) { const w = sm(c); return [lerp(I[0], wall + 11 * v, w), lerp(I[1], 0, w), low, PI + angDiff(PI, A.v0[3]) * (1 - sm(Math.min(1, c * 2)))]; }
       const g = hung(1.95); if (c <= 1.95) { const w = (c - 1) / .95; return [lerp(wall + 11 * v, wall, sm(Math.min(1, w * 1.5))), 0, lerp(low, g[2], w < .35 ? 0 : 1 - Math.pow(1 - (w - .35) / .65, 2)), PI]; }
       if (c <= 2.6) return hung(c); const q = hung(2.6), w = clamp((c - 2.6) / .75, 0, 1); return [lerp(q[0], top[0], ease.inQuad(clamp(w * 1.15 - .15, 0, 1))), 0, lerp(q[2], 0, oq(Math.min(1, w * 1.4))), PI]; } };
   },
-  say(A, c) { const apart = V3.len(V3.sub(seated(A, 'him', c)(jointsOf(A, 'him', c)[lr('handR', A.flip)]), seated(A, 'it', c)(jointsOf(A, 'it', c)[lr('handR', A.flipIt)]))), [mine, its] = clasp(A, c, 'handR', 'handR', between(c, 1.5, 4.1, .4, .4) * (c < 2 ? clamp(1.7 - apart / (7 * A.it.k), 0, 1) : 1), c < 2.7 ? .35 : .5); return [{ crouch: c > .4 && c < 3, ...mine }, { air: c > 1.35 && c < 3.4, stow: c > .3 && c < 4.4, ...its }]; } } });
+  say(A, c) { const apart = V3.len(V3.sub(seated(A, 'him', c)(jointsOf(A, 'him', c)[lr('handR', A.flip)]), seated(A, 'it', c)(jointsOf(A, 'it', c)[lr('handR', A.flipIt)]))), [mine, its] = clasp(A, c, 'handR', 'handR', between(c, 1.5, 4.1, .4, .4) * (c < 2 ? clamp(1.7 - apart / (7 * A.it.k), 0, 1) : 1), c < 2.7 ? .35 : .5); return [{ crouch: c > .4 && c < 3, ...mine }, { air: (c > 1.35 || A.kind === 'hung') && c < 3.4, stow: c > .3 && c < 4.4, ...its }]; } };
+kinds('haulUp', { '': HAUL, hung: { ...HAUL, it: [[0, {}], [.4, {}], [1, BYHANDS], [1.3, BYHANDS], [1.95, HANGSBY], ...HAUL.it.slice(5)] } }, A => (hangsThere(A) ? 'hung' : ''));
+
+/* ---- a friend thrown ---- */
+const spotFor = A => {   // (where it comes down: at, or as far that way as there is floor: out, dir)
+  const b = A.start, q = A.o.at, X = q ? num(q.x === undefined ? q[0] : q.x, NaN) : NaN, Y = q ? num(q.y === undefined ? q[1] : q.y, NaN) : NaN; if (X === X && Y === Y) return [X, Y];
+  const w = A.o.dir, a = w === undefined || w === null ? num(faceOf(A.body), 0) : num(Array.isArray(w) ? Math.atan2(w[1], w[0]) : w, 0); let d = Math.max(24, num(A.o.out, 60)); while (d > 24 && !floorAt(A, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, b.z, A.o.other)) d -= 4; return [b.x + Math.cos(a) * d, b.y + Math.sin(a) * d];
+};
+/** one friend thrown on by the other (section 36): he turns his back to where it is to go and cups his hands, it steps in, goes up over his head in a somersault and comes down on its feet there. other; at: the spot, or out (60) ahead of him, or by dir; up: how much higher than straight (by the way: 14 and an eighth of it) */
+kinds('fling', { '': { seen: true, beats: [['set', .36], ['step', .3], ['heave', .34], ['fly', .6], ['recover', .24]], times: A => A.P.beats.map(([n, t]) => [n, n === 'fly' ? clamp(A.wide / 105, .45, .95) : t]), stows: [.3, .8, 4.1, 4.8], turn: 0,
+  axis(A) { A.to = spotFor(A); return Math.atan2(A.to[1] - A.start.y, A.to[0] - A.start.x); }, origin: A => [A.start.x, A.start.y || 0, A.start.z],
+  him: [[0, {}], [.9, CUPS], [1.5, CUPS], [2, DIPS], [2.6, THROWSUP, iq], [3.2, THROWSUP], [3.8, LOOKSUP], [5, {}]], it: [[0, {}], [.6, {}], [1.3, STEPSIN], [2, STEPSIN], [2.5, STANDSIN], [3, REACHESUP], [5, REACHESUP]],
+  way(A) {
+    const m = A.me.k, v = A.it.k, I = ofIt(A, A.o.other), feet = -4.8 * m - 6.4 * v, M = mapOf(A); A.wide = Math.hypot(A.to[0] - A.start.x, A.to[1] - (A.start.y || 0)); A.gz = (M && M.groundAt ? M.groundAt(A.to[0], A.to[1], (A.o.other.r || 5) * .8, A.start.z + 40) : A.start.z) - A.start.z;
+    const hands = c => { const J = put({}, A.me.o, goes(STAND, A.P.him, c)), p = V3.lerp(J.handL, J.handR, .5); return [-p[0] * m, 0, p[2] * m + .9]; }, last = hands(2.7), up = Math.max(0, num(A.o.up, 14 + A.wide / 8)); A.arc = u => [lerp(last[0], A.wide, u), 0, lerp(last[2], A.gz, u) + 4 * up * u * (1 - u), 0];
+    return { him: [[0, A.h0], [.7, [0, 0, 0, PI]], [5, [0, 0, 0, PI]]], it: c => { if (c <= .95) { const w = sm(c / .95); return [lerp(I[0], feet, w), lerp(I[1], 0, w), I[2] * (1 - w), angDiff(0, A.v0[3]) * (1 - sm(Math.min(1, c * 2)))]; } if (c <= 2) return [feet, 0, 0, 0]; if (c <= 2.7) { const h = hands(c), w = sm((c - 2) / .55); return [lerp(feet, h[0], w), 0, lerp(0, h[2], w), 0]; } return A.arc(clamp((c - 2.7) / 1.3, 0, 1)); } };
+  },
+  say: stepsIn,
+  after(A, r, c) { const u = (c - 3) / 1; if (c < 3) return; const o = r.other, f = clamp(u, 0, 1); o.state = { facing: A.a, stow: c < 4, air: c < 4, vz: c < 4 ? 60 * (1 - 2 * f) : 0, ...(f > .08 && f < .92 ? { flip: (f - .08) / .84, tuck: .8 } : null), ...(c >= 4 ? { land: .9 * (1 - (c - 4)) } : null) }; } } });
 }
 /* ---- the ground views' body ---- */
 if (HOOKS.pairs && HOOKS.rows && typeof Mover === 'function') {
@@ -19040,7 +19065,7 @@ ACTIONS.pickUp.on = { end(A) {
 } };
 ACTIONS.layDown.on = { end(A) { const o = A.other; if (A.finished) { lands(o); if (o.fallen) o._frB = true; if (o instanceof Mover && !o.downed && !o.fallen && A.kind !== 'feet' && !/feet|back/.test(A.kind)) { o.downed = true; o.lying = 'back'; o._knL = .5; } } else if (o.onGround !== undefined && !A.parted) o.onGround = false; } };
 ACTIONS.helpUp.on = { pull: A => stands(A.other), end: A => lands(A.other) };
-for (const n of ['legUp', 'haulUp']) ACTIONS[n].on = { end(A) { const o = A.other; if (A.finished) lands(o); else if (o.onGround !== undefined) o.onGround = false; if (A.finished) lands(A.body); } };
+for (const n of ['legUp', 'haulUp', 'fling']) ACTIONS[n].on = { end(A) { const o = A.other; if (A.finished) lands(o); else if (o.onGround !== undefined) o.onGround = false; if (A.finished) lands(A.body); } };
 // he lets go of whom he led, or is let go of
 const parts = b => { const o = b.leading; b.leading = null; b._frL = null; if (o && o.ledBy === b) o.ledBy = null; };
 const leadsSo = (b, o, more) => E.lead(b, o, { by: b._frL.by, len: b._frL.len, side: b._frL.side, ...more });
