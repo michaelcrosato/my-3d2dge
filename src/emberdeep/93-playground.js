@@ -4915,12 +4915,12 @@ station('ring', 'charge', { sign: [PLACES.lane.x0 + 60, PLACES.lane.y - 20, 38, 
  *   parried, he stands open; struck first, as he winds up, he is open too. He strikes at who has a quarrel with him: who cuts, raises a guard, runs behind his shield or steps up to him (near), and for `sore` seconds after; whoever stands off to
  *   read his sign he only watches from behind his shield. The hero's own guard has an end here as well (guardMax): the longest behind the shield. He is a body of the engine's (E.Mover) with a guard, a stagger and a fall of
  *   its own: what is said above is its rules. Codex and Dan open him by a parry, or by a cut as he winds up */
-const ARM = { A: null, on: false, kind: '', side: 1, warm: 0, next: false, moves: {},
+const ARM = { A: null, on: false, kind: '', side: 1, warm: 0, next: false, of: '', moves: {},
   /** a blow is begun: id, one of E.MOVES; kind: 'bash' from behind his guard, 'saddle' from a seat; side: which way he leans out for that (1 to his right). One from behind his guard is done before the next. At a gallop the turnips come
    *  one every quarter of a second, and a cut lasts .4: from the saddle a press while his arm comes back begins the next at once, and one sooner than that as soon as this one has struck (next: armStep) */
   go(id, kind, side = 0) {
     const B = this.on ? this.A : null, A = this.moves[id] || (this.moves[id] = new E.Attack(id)); if (B && B.busy) { if (kind !== 'saddle' || this.kind !== kind) return true; if (B.phase !== 'recover') return this.next = true; B.cancel(); }
-    if (!A.start()) return false; Object.assign(this, { A, on: true, kind, side, warm: 1.4, next: false }); return true;
+    if (!A.start()) return false; Object.assign(this, { A, on: true, kind, side, warm: 1.4, next: false, of: readied() }); return true;
   },
   /** who of a list it strikes: test(it), fn(it), each once a blow */
   hits(list, test, fn) { return this.on && this.A ? this.A.hits(list, test, fn) : 0; },
@@ -4939,9 +4939,9 @@ function armPress() {
 }
 /** the nearest to him of a list, no further than far, or null */
 const nearestTo = (list, far) => { let b = null, bd = far; for (const q of list) { const d = Math.hypot(q.x - mover.x, q.y - mover.y); if (d < bd) { bd = d; b = q; } } return b; };
-/** each step, after his body's: the blow goes on, and a step goes with it as it is driven home; and the rush behind his shield is heard */
+/** each step, after his body's: the blow goes on, and a step goes with it as it is driven home; and the rush behind his shield is heard. A blow half made with a thing (of) that he has put away, or changed for another, is over before it strikes */
 function armStep(dt) {
-  ARM.warm = Math.max(0, ARM.warm - dt); if (mover.rushing > 0 !== !!ARM.rush) { ARM.rush = mover.rushing > 0; if (ARM.rush) { sfx('hnd_whoosh', { pitch: .8 }); game.particles.dust(mover.x, mover.y, 1, 6, { speed: 34 }); say(W('say.rush')); } } if (mover.rushed) { sfx('hnd_blade_shield', { pitch: .6 }); sfx('thud'); game.shake(3); game.particles.dust(mover.x + Math.cos(mover.facing) * 10, mover.y + Math.sin(mover.facing) * 10, 4, 10, { speed: 40 }); }
+  if (ARM.on && ARM.of !== readied()) ARM.stop(); ARM.warm = Math.max(0, ARM.warm - dt); if (mover.rushing > 0 !== !!ARM.rush) { ARM.rush = mover.rushing > 0; if (ARM.rush) { sfx('hnd_whoosh', { pitch: .8 }); game.particles.dust(mover.x, mover.y, 1, 6, { speed: 34 }); say(W('say.rush')); } } if (mover.rushed) { sfx('hnd_blade_shield', { pitch: .6 }); sfx('thud'); game.shake(3); game.particles.dust(mover.x + Math.cos(mover.facing) * 10, mover.y + Math.sin(mover.facing) * 10, 4, 10, { speed: 40 }); }
   { const D = person(yrig) && !PS.away ? THINGS[PS.ready] : null, G = D && D.held; mover.guardPose = !G ? undefined : ARM.on && G !== 'shield' ? 'block' : G; }   // (his guard is his thing's own; a blow out of it goes by the engine's, which gives way to one)
   if (ARM.on || mover.rushing > .1) { const S = road.spar, a = mover.facing, at = (q, far) => ARM.at(q, far), fly = (s, v) => { s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.jump(170); s.dizzy = 3; sfx('hit'); game.shake(1); };
     ARM.hits([S], () => !S.lie && !S.up && at(S, 29), () => { S.att.cancel(); S.dizzy = SPAR.reel; S.thrown = .28; S.push = 90; road.word = 'say.opened'; sfx('hnd_guard_break'); game.shake(1.6); game.freeze(.05); game.particles.sparks((S.x + mover.x) / 2, (S.y + mover.y) / 2, 18, 12, a); });   // (the street's partner too, who has only his sword: he reels as from a parry)
