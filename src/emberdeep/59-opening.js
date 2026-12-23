@@ -32,8 +32,9 @@
  * 3. SIGNS, NOT WORDS. No tip is said on these two (94-tips.js tipHush: none is spent, so depth 3 says what he has not found out by then). What he needs is a key as a cap where he looks, the sign the kneeling foe, the tome
  *    and the skill bar have: over his own head his dodge, with a curled arrow, as a foe winds up at him (not while he holds somebody up there), and over a low wall he runs at, until he has rolled; his flask's, with a flask,
  *    once he is low, until he has drunk; over a keg the use key, and over the ring where it would land, until he has thrown one. Let be, the two over his head go after three seconds, for five.
- *    On a phone there are no keys: the button itself glows, for his dodge and his flask (OPN_wants), and before them the Use button, for each kind of thing it does till he has done it once (OPN_uses; 61-controls.js touchLook); what
- *    it is for wears that same button in small (23-executions.js EXE_button). Whoever has been deeper is shown none of it.
+ *    One at a time: his dodge's gives way to what the use key would do for the first time.
+ *    On a phone there are no keys: the button itself glows, for his dodge and his flask (OPN_wants) and for each kind of thing the Use button does till he has done it once (OPN_uses; 61-controls.js touchLook); what it is for
+ *    wears that same button in small (23-executions.js EXE_button). Whoever has been deeper is shown none of it.
  * 4. TO CHANGE IT. The levels are only what they are for as long as the layout 'halls' and the packs are: tools/hands/opening.mjs holds the seeds and that each beat has its place, and says which one is gone; opening-seen.mjs
  *    what he sees of it, on a desktop and a phone; opening-beats.mjs plays them.
  *    They were found by building 660 visits of each depth and counting: cells from the landing to the stone (as few as there are), foes with a person's body (as many), nobody in sight of the landing, a low wall by the first
@@ -151,18 +152,19 @@ function OPN_reels(B) {
 function OPN_fights(h, L0) { const a = h.act; return !!(L0.rec && L0.rec.stage && a && (a.atk || a.skill || a.holds || a.pair) && ED.foes.some(m => m.alive && m.ai && m.ai.aware && Math.hypot(m.x - h.x, m.y - h.y) < 70)); }
 
 /* ---------- signs, not words ---------- */
-/** what hero h's hand could do for him now that he has not done here yet: 'dodge', 'potion', or null. It stands for OPN.sign seconds once it is wanted, long enough to be read */
-function OPN_wants(h) { const W = h.OPN_w; return W && ED.L && ED.L.rec && ED.L.rec.stage && !UI.modal && !h.dead && game.time < W.till ? W.what : null; }
+/** what hero h's hand could do for him now that he has not done here yet: 'dodge', 'potion', or null. It stands for OPN.sign seconds once it is wanted, long enough to be read. One sign at a time: his dodge's gives way to what
+ *  the use button would do for the first time (OPN_uses) */
+function OPN_wants(h) { const W = h.OPN_w; return W && ED.L && ED.L.rec && ED.L.rec.stage && !UI.modal && !h.dead && game.time < W.till && !(W.what === 'dodge' && OPN_uses(h)) ? W.what : null; }
 const OPN_does = (h, what) => { if (h && ED.L && ED.L.rec && ED.L.rec.stage) (h.OPN_did || (h.OPN_did = {}))[what] = true; };
 BUS.on('dodge', e => OPN_does(e.h, 'dodge'), 'global'); BUS.on('potion', e => OPN_does(e.h, 'potion'), 'global');
-/** does the use button do something for hero h now that he has not done here yet: a phone's glows then (61-controls.js), and his dodge's does not beside it. Each kind of use is one: a foe on its knees, a tome, a chest, a keg */
+/** does the use button do something for hero h now that he has not done here yet: a phone's glows then (61-controls.js). Each kind of use is one: a foe on its knees, a tome, a chest, a keg */
 const OPN_kind = u => 'use ' /* not words */ + (u.id || (u.thing && u.thing.kind) || 'body' /* not words */);
 function OPN_uses(h) { if (!h || !ED.L || !ED.L.rec || !ED.L.rec.stage || UI.modal || h.dead || !OPN_new(h)) return false; const u = useOf(h), did = h.OPN_did || {}; return h.exeCur ? !did.finish : !!u && useDoes(u) && !did[OPN_kind(u)]; }
 BUS.on('execute', e => OPN_does(e.h, 'finish' /* not words */), 'global'); BUS.on('use', e => { if (e.what === 'begin') OPN_does(e.h, OPN_kind(e.u)); }, 'global');
 /** each step: does a sign want to be over hero h's head, or over the low wall he runs at */
 function OPN_looks(h) {
   if (h.act && h.act.keg && h.act.toss >= 0) OPN_does(h, 'keg' /* not words */); if (!HND_hand(h) || !h.alive || h.dead || !OPN_new(h)) return; const did = h.OPN_did || (h.OPN_did = {}), now = game.time, W = h.OPN_w;
-  if (W && (did[W.what] || now >= W.till)) h.OPN_w = null; if (now < (h.OPN_rest || 0)) return;
+  if (W && (did[W.what] || now >= W.till || (W.what === 'dodge' && h.act && h.act.holds))) h.OPN_w = null; if (now < (h.OPN_rest || 0)) return;
   const say = (what, wall = null) => { const since = h.OPN_w && h.OPN_w.what === what ? h.OPN_w.since : now; if (now - since > OPN.most) { h.OPN_w = null; h.OPN_rest = now + OPN.rest; } else h.OPN_w = { what, since, till: now + OPN.sign, wall }; };   // (whoever lets it be is not nagged: it goes for a while)
   if (!did.potion && h.hp < h.maxHp * .45 && h.potions > 0 && !(h.potionT > 0)) return say('potion' /* not words */);
   if (did.dodge || (h.act && (h.act.cancel === false || h.act.holds))) return; if (ED.foes.some(m => m.alive && ((m.atk && m.atk.phase === 'wind') || (m.sp && OPN_giant(m))) && Math.hypot(m.x - h.x, m.y - h.y) < (m.sp ? 130 : 52) && AI.mark(m) === h)) return say('dodge' /* not words */);   // (a giant's charge, slam, throw or arms: from as far as it is warned of)

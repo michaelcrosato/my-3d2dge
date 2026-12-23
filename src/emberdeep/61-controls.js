@@ -769,7 +769,7 @@ function touchLook() {
 			text = TX("controls.button.potions", { n: NUM(h.potions) });
 			dim = h.potions <= 0;
 			fresh = OPN_wants(h) === "potion";
-		} else if (a === "dodge") fresh = OPN_wants(h) === "dodge" && !OPN_uses(h);   // (59-opening.js, 3)
+		} else if (a === "dodge") fresh = OPN_wants(h) === "dodge";   // (59-opening.js, 3)
 		else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
 		const k = [text, hide, gone, dim, fresh].join("|");
 		if (was[a] === k) continue;
