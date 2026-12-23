@@ -118,14 +118,14 @@ const TWL_faces = (n, h, dt) => { n.facing = E.approachAng(n.facing, angTo(n, h)
 function TWL_goes(n, way, x, y, sp, dt) { const K = TOWN.kit, L = way.concat([[x, y]]); while (n.gone < L.length) { if (!K.stepTo(n, L[n.gone][0], L[n.gone][1], sp, dt)) return false; n.gone++; } return true; }
 /** (x, y) pixels of the picture, to the right and down, as a step on the ground, whatever the view */
 function TWL_px(x, y) { const v = game.view, R = v.screenDirToGround(1, 0), D = v.screenDirToGround(0, 1), o = v.p(0, 0, 0), kr = Math.abs(v.p(R[0], R[1], 0)[0] - o[0]) || 1, kd = Math.abs(v.p(D[0], D[1], 0)[1] - o[1]) || 1; return [R[0] * x / kr + D[0] * y / kd, R[1] * x / kr + D[1] * y / kd]; }
-/** a place by h for somebody who has come up to him: at his side on the picture, so that neither hides the other (spots: where, in its pixels, tried on his left too); open ground, nobody there, not on his way, and the
- *  nearest to where he is now */
+/** a place by h for somebody who has come up to him: at his side on the picture, so that neither hides the other (spots: where, in its pixels, tried on his left too); open ground, nobody there, not behind the
+ *  waystone, not on his way, and the nearest to where he is now */
 const TWL_SPOTS = { pip: [[31, 5], [34, -9], [29, 15]], finch: [[60, -17], [68, 4], [52, -30], [80, -8]] };
 function TWL_beside(n, h) {
-  const L0 = ED.L, sp = Math.hypot(h.vx, h.vy); let best = null, bs = 1e9;
+  const L0 = ED.L, sp = Math.hypot(h.vx, h.vy), W = L0.waystone, v = game.view, q0 = v.p(W.x, W.y, 0); let best = null, bs = 1e9;
   for (const [sx, sy] of TWL_SPOTS[n.id] || TWL_SPOTS.pip) for (const side of [1, -1]) {
     const [dx, dy] = TWL_px(sx * side * (h.rig instanceof E.Humanoid ? 1 : 1.35), sy), x = h.x + dx, y = h.y + dy; if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 5) || L0.npcs.some(q => q !== n && Math.hypot(q.x - x, q.y - y) < 15)) continue;
-    const l = Math.hypot(dx, dy) || 1, cost = Math.hypot(x - n.x, y - n.y) + (L0.npcs.some(q => q !== n && q.TWL_crowd && (q.x - h.x) * dx + (q.y - h.y) * dy > 0 && Math.hypot(q.x - h.x, q.y - h.y) < 60) ? 45 : 0) + (sp > 20 ? Math.max(0, (dx * h.vx + dy * h.vy) / sp / l) * 80 : 0); if (cost < bs) { bs = cost; best = [x, y]; }
+    const l = Math.hypot(dx, dy) || 1, p0 = v.p(x, y, 0), cost = Math.hypot(x - n.x, y - n.y) + (Math.abs(p0[0] - q0[0]) < 12 && q0[1] > p0[1] && q0[1] < p0[1] + 80 ? 200 : 0) + (L0.npcs.some(q => q !== n && q.TWL_crowd && (q.x - h.x) * dx + (q.y - h.y) * dy > 0 && Math.hypot(q.x - h.x, q.y - h.y) < 60) ? 45 : 0) + (sp > 20 ? Math.max(0, (dx * h.vx + dy * h.vy) / sp / l) * 80 : 0); if (cost < bs) { bs = cost; best = [x, y]; }
   }
   return best;
 }

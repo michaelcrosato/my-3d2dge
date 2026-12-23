@@ -79,7 +79,7 @@ function FLS_step(dt) {
     const said = !!promptOf(h); if (said) F.said = game.time; F.calls = FLS_calls(h, F, said) ? (F.calls || 0) + dt : 0;
     if (W.open) {
       if (!FLS_may(h)) { W.hide(); F.armed = false; continue; }
-      for (const a of ['s0', 's1', 'click']) if (K.map[a]) (K.suppress ? K.suppress(a) : K.consume(a));   // (a click on a picture is no blow)
+      if (!heroSeat(h) && K.lastDevice !== 'gamepad') for (const a of touch ? ['click'] : ['s0', 's1', 'click']) if (K.map[a]) K.suppress(a);   // (a click on a picture is no blow; whoever has no mouse strikes at once, and that shuts it)
       if (!touch && !K.padAim) { const m = K.move(), l = Math.hypot(m[0], m[1]); if (l > .5 && !FLS_points(h, K)) W.i = Math.round((Math.atan2(m[1], m[0]) + Math.PI / 2) / (Math.PI / 4) + 8) % 8; }
       const lit = W.i, on = lit >= 0 && W.items[lit].id === 'more', got = W.update(); if (W.i !== F.was) { F.was = W.i; F.dwell = 0; F.turned = false; if (W.i >= 0) sfx('select', { vol: .35 }); }
       if (got) { if (got.id === 'more') { W.show(-1); FLS_turn(h, F, 1 - F.page); } else FLS_picked(h, F, got.id); continue; }
