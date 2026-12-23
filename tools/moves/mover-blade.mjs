@@ -206,6 +206,15 @@ console.log('11. the figure');
   const p = new E.Platformer({ x: 100, z: 0 }), ps = p.rigState({ attack: E.move('cut', .4), taunt: true }), pr = fig({ weapon: 'sword' }); for (let i = 0; i < 30; i++) pr.update(DT, ps); check('and the side views\' figure has them for the asking', Object.values(pr.J).every(q => q.every(Number.isFinite)) && ps.attack.spec.body === 'cut');
 }
 
+console.log('11b. beside what ails him, and thrown back off stone');
+{
+  const open = ground(() => ''), go = (m, n, c = {}, each) => { for (let i = 0; i < n; i++) { m.update(DT, open, { move: [0, 0], ...c }); if (each) each(i); } return m; }, at = o => go(new E.Mover({ x: 200, y: 200, r: 5, charge: true, ...o }), 10);
+  const D = at(); D.ail('dizzy', { time: 3 }); const none = [D.strike(), D.dashCut(0), D.quickstep(0)]; go(D, 400); check('reeling he has no hands to strike with and no spring for a step or a dash; after it he has', none.every(q => q === null) && !!D.strike(), none.map(q => typeof q).join());
+  const L = at(), foe = { x: 212, y: 200, r: 5, h: 24 }; L.facing = 0; L.strike(); let struck = 0; L.ail('dizzy', { time: 3 }); go(L, 60, {}, () => { if (L.strikes(foe)) struck++; }); check('one that takes his hands in the middle of a blow ends it: it strikes nobody', struck === 0 && !L.blow);
+  const R = at(); R.facing = 0; R.strike(); for (let i = 0; i < 60 && R.blow.phase !== 'active'; i++) go(R, 1); R.blow.recoil(); const said = R.rigState().recoil, tries = []; let t = 0; for (; t < 1 && tries.at(-1) !== true; t += DT) { tries.push(R.strike() !== null); if (tries.at(-1) !== true) go(R, 1); }
+  check('its blade thrown back off stone it strikes nothing new until that is over, shows it, and then begins its chain again', said > .9 && Math.abs(t - .28) < .03 && R.blow.phase === 'wind' && R._skN === 1, `${t.toFixed(3)} s, recoil ${said}`);
+}
+
 console.log('12. random input');
 {
   const map = ground((r, c) => r < 2 || r > 21 || c < 2 || c > 57 ? '#' : (r * 7 + c * 13) % 41 === 0 ? '#' : (r * 5 + c * 3) % 53 === 0 ? 'l' : (r + c * 11) % 61 === 0 ? 's' : ''), play = seed => { let q = seed; const rnd = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648, m = body({ charge: true, guard: true, acrobatics: true, riseRunning: seed % 2 === 0, analog: seed % 3 === 0, hitSides: true }, [480, 200]), foe = { x: 520, y: 200, r: 5, h: 30 }, rig = new E.Humanoid({ seed: 1, weapon: 'sword', cape: true }), out = [], did = {}; let c = {}, bad = 0, wall = 0, hung = -9;
