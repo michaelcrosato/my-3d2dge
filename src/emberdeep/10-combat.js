@@ -23,17 +23,20 @@ const GRID = {
   },
   near(x, y, rad) { const out = []; this.each(x, y, rad, u => out.push(u)); return out; }
 };
-/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid, the hero side from its short list; in
+/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid (but those whose act no blow reaches: noHit, 30-foe-acts.js), the hero side from its short list; in
  *  versus the rivals of the hero whose doing this is come after the monsters (PTY.actor: asHero, 19-heroes.js) */
 function eachEnemy(team, x, y, rad, fn) {
   let n = 0;
-  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
+  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable || (u.act && u.act.noHit)) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
   for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
-/** nearest enemy of team to (x, y) within rad, skipping a set */
+/** every enemy of `team` within rad of (x, y) that a blow may be aimed at: those of eachEnemy but a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js: it is in somebody's hands). For
+ *  whatever chooses among them: a leap of lightning, bolts from above, the nearest one; what strikes all it covers asks eachEnemy */
+function eachAimed(team, x, y, rad, fn) { eachEnemy(team, x, y, rad, u => { if (!(u.act && u.act.noTarget)) fn(u); }); }
+/** nearest enemy of team to (x, y) within rad that may be aimed at (eachAimed), skipping a set */
 function nearestEnemy(team, x, y, rad, skip) {
   let best = null, bd = rad * rad;
-  eachEnemy(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
+  eachAimed(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
   return best;
 }
 /** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them */
@@ -104,7 +107,7 @@ function damageNumber(u, amt, crit, el) {
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
   if (ED.net === 'client') return netEcho(tgt, hit);   // (the host's copy decides every hit; a client's own only flashes what it struck: 98-net.js)
-  if (!tgt || !tgt.alive || tgt.spawnT > 0) return 0;
+  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && tgt.act.noHit)) return 0;
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
   const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
@@ -147,9 +150,9 @@ function killUnit(u, hit) {
     if (n >= 4) slowMo(.4, .3, 'finisher');
   }
 }
-/** push a unit away from (x, y) (or along ang) with speed kb; heavy units (mass) move less. up launches it */
+/** push a unit away from (x, y) (or along ang) with speed kb; heavy units (mass) move less, one whose act says so (noPush) not at all. up launches it */
 function knock(u, ang, kb, up = 0) {
-  const m = u.mass || 1; if (m >= 99) return;
+  const m = u.mass || 1; if (m >= 99 || (u.act && u.act.noPush)) return;
   kb *= TUNE.knockback; up *= TUNE.knockUp;
   u.vx += Math.cos(ang) * kb / m; u.vy += Math.sin(ang) * kb / m;
   if (up && u.canFly !== true) { u.vz = Math.max(u.vz || 0, up / Math.sqrt(m)); u.air = true; }

@@ -101,7 +101,7 @@ function botManage(h) {
 }
 /** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge). h: in versus his
  *  rivals count too */
-function botCrowd(x, y, r, h) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } for (const m of rivalsOf(h)) if (Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
+function botCrowd(x, y, r, h) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.act && m.act.noTarget) && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } for (const m of rivalsOf(h)) if (Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
 /** one bot decision per step: returns nothing, fills h.bot.input */
 function botThink(h, dt) {
   const B = h.bot, I = B.input, L0 = ED.L; I.clear(); I._d = {};
@@ -140,7 +140,7 @@ function botThink(h, dt) {
   for (const m of PTY.vs ? ED.foes.concat(rivalsOf(h)) : ED.foes) {   // (versus: his rivals among them, and sooner than a monster as near)
     if (!m.alive) continue; alive++;
     const e = Math.hypot(m.x - h.x, m.y - h.y);
-    if (m.spawnT > 0 || m.untargetable || (m.fade !== undefined && m.fade < .2 && !m.boss && e > 30) || (B.ignore.get(m) || 0) > B.t) continue;   // unseen in the dark, unless it is at arm's length
+    if (m.spawnT > 0 || m.untargetable || (m.act && m.act.noTarget) || (m.fade !== undefined && m.fade < .2 && !m.boss && e > 30) || (B.ignore.get(m) || 0) > B.t) continue;   // unseen in the dark, unless it is at arm's length
     const p = pathD(m), d = (p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9) * (m.team === 'hero' ? .6 : 1);
     if (d < fp) { fp = d; foe = m; }
   }

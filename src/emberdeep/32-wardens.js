@@ -37,10 +37,7 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
     m.drawExtra = (g, ox, oy, view) => WDN_lantern(g, m, ox, oy, view);
     m.hear = (k, at) => { const W = WDN_state(m); if (!W.rung) W.mind.hear(k, at); };   // (23-executions.js: makeNoise)
   },
-  react(m, hit) {   // struck from anywhere: it knows where you are
-    const W = WDN_state(m), s = hit.src; if (W.rung) return;
-    W.mind.level = Math.max(W.mind.level, W.mind.alert); if (s && s.x !== undefined) W.mind.last = { x: s.x, y: s.y, z: s.z || 0 };
-  },
+  react(m, hit) { WDN_told(m, hit.src); },   // struck from anywhere: it knows where you are
   onDie(m) {   // it never rang: its tithe
     const W = m.ai.wd; if (m.noLoot || (W && W.rung)) return;
     const d = m.level || ED.depth || 1;
@@ -52,7 +49,9 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
   } });
 
 /* ---------- its mind ---------- */
-def('ai', 'warden', { update(m, dt) {
+/** it is sure of whoever that is, and where he stands (s: a unit) */
+function WDN_told(m, s) { const W = WDN_state(m); if (W.rung) return; W.mind.level = Math.max(W.mind.level, W.mind.alert); if (s && s.x !== undefined) W.mind.last = { x: s.x, y: s.y, z: s.z || 0 }; }
+def('ai', 'warden', { stops(m, a) { WDN_state(m).ring = 0; if (a && a.rank >= 4) WDN_told(m, heroOf(a.by || a.thrower) || AI.target(m)); }, update(m, dt) {   // (taken hold of, thrown or launched, it knows of him as if he had struck it)
   const W = WDN_state(m), h = AI.target(m), L0 = ED.L;
   m.rigState = null;
   if (W.rung) { REG.ai.melee.update(m, dt); return; }   // the alarm is out: it fights with its staff
@@ -128,7 +127,7 @@ BUS.on('draw', e => {
     const W = m.ai.wd; if (!r.visible(m.x, m.y, 0, 220, 220, 220)) continue;
     const [lx, ly, lz] = WDN_lamp(m);
     L.add(lx, ly, lz, 84, 1.05 * (.93 + .07 * Math.sin(game.time * 11 + m.ph)), { color: '#ffc860', shadow: true });
-    if (!W.rung && !m.exeBy) r.sightCone(m, { map: L0.map, range: TUNE.wardenSight, fov: WDN_FOV, color: WDN_COLOR[W.mind.state], alpha: .36 + .24 * Math.min(1, W.mind.level) });
+    if (!W.rung && !m.exeBy && !(m.act && m.act.noMind)) r.sightCone(m, { map: L0.map, range: TUNE.wardenSight, fov: WDN_FOV, color: WDN_COLOR[W.mind.state], alpha: .36 + .24 * Math.min(1, W.mind.level) });
   }
   if (!UI_bare()) for (const m of ED.foes) {   // the one ringing (or that just rang), on screen or at its edge: go and silence it (no marker under ?noui in a scene)
     const W = m.ai && m.ai.wd; if (!W || !m.alive || !(W.ring > 0 || (W.rung && game.time - W.rungAt < 4))) continue;

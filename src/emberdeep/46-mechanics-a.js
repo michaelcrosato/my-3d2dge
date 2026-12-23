@@ -169,7 +169,7 @@ function MKA_pitStep(L0, dt) {
 function MKA_fallCheck(L0) {
   const W = L0.w, H = L0.h, tags = L0.map.floorTags, cells = L0.map.cells; let out = null;
   for (const m of ED.foes) {
-    if (!m.alive || m.spawnT > 0 || m.canFly || m.boss || m.noFall || m.elite === 3 || (m.mass || 1) >= 20) continue;
+    if (!m.alive || m.spawnT > 0 || m.canFly || m.boss || m.noFall || m.elite === 3 || (m.mass || 1) >= 20 || (m.act && m.act.noFall)) continue;   // (a foe in somebody's hands hangs over it: 30-foe-acts.js)
     const cx = Math.floor(m.x / 16), cy = Math.floor(m.y / 16), i = cy * W + cx;
     if (cx < 0 || cy < 0 || cx >= W || cy >= H || tags[i] !== 'pit' || cells[i] !== 0) { m._mkaSx = m.x; m._mkaSy = m.y; continue; }
     if (m.air || m.z > 2) { m.kbT = Math.max(m.kbT || 0, .03); continue; }   // over the void in the air: let it come down IN it (the core would set it back on the edge)
@@ -178,7 +178,7 @@ function MKA_fallCheck(L0) {
   if (out) for (const m of out) MKA_fall(L0, m);
 }
 function MKA_fall(L0, m) {
-  const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1);
+  if (m.act) endFoeAct(m, 'fell'); const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1);
   m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
   m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9;
   MKA.falls.push(m);
@@ -202,7 +202,7 @@ function MKA_fallStep(L0, dt) {
   }
 }
 function MKA_fallDone(L0, m) {
-  const f = m.falling, h = ED.hero, [ex, ey] = MKA_safe(L0, f.ex, f.ey, 3);
+  const f = m.falling, h = foeCredit(m), [ex, ey] = MKA_safe(L0, f.ex, f.ey, 3);   // (h: whoever sent it over)
   m.x = ex; m.y = ey; m.z = 0; m.falling = null; m._mkaFrz = -9;
   const n0 = P.list.length;
   killUnit(m, { src: h, amount: m.hp, el: 'phys', tags: ['fall'], noNumber: true });
@@ -758,9 +758,8 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
       if (hitT || (!map.walkable(cx, cy) && !MKA_pit(L0, cx, cy))) { MKA_slam(L0, m, sp, ux, uy, hitT); continue; }
       if (sp > 110) GRID.each(m.x, m.y, m.r + 3, o => {   // bowling: a sliding body bowls the next one over
         if (o === m || !o.alive || o.boss || o._mkaBowl === m || m._mkaBowl === o || (o.x - m.x) * ux + (o.y - m.y) * uy <= 0) return;   // only what lies ahead, once
-        const a = Math.atan2(o.y - m.y, o.x - m.x); o._mkaBowl = m; m._mkaBowl = o; knock(o, a, sp * .75, 0); o._mkaSlide = 1.4; o.kbT = Math.max(o.kbT || 0, .3);
-        dealDamage(o, MKA_hit(heroHitAmount(.45), 'phys', { ang: a })); m.vx *= .45; m.vy *= .45;
-        P.impact((m.x + o.x) / 2, (m.y + o.y) / 2, 10, 7, '#dff8ff'); sfx('punch', { vol: .5 }); shake(1.5);
+        const a = Math.atan2(o.y - m.y, o.x - m.x), by = foeCredit(m); o._mkaBowl = m; m._mkaBowl = o; knock(o, a, sp * .75, 0); o._mkaSlide = 1.4; o.kbT = Math.max(o.kbT || 0, .3);
+        foeCrash(m, { into: 'foe', who: o, by, ang: a, speed: sp, hit: MKA_hit(heroHitAmount(.45), 'phys', { src: by, ang: a }), keep: .45, look() { P.impact((m.x + o.x) / 2, (m.y + o.y) / 2, 10, 7, '#dff8ff'); sfx('punch', { vol: .5 }); shake(1.5); } });
       });
     }
     // frost breath: every living thing puffs a little cloud now and then (the undead do not breathe)
@@ -860,15 +859,10 @@ function MKA_chunks(L0, x, y, n) {
   if (!L0) return; const A = L0.mkaChunks || (L0.mkaChunks = []);
   for (let i = 0; i < n && A.length < 70; i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * 100; A.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * TAU, vr: (Math.random() - .5) * 14, s: 1.1 + Math.random() * 1.5, t: 0, max: 1.6 + Math.random() * 1.6 }); }
 }
-/** a sliding body meets a wall (or a pylon, a keg, a crystal): a crunch, damage by speed, a stun */
+/** a sliding body meets a wall (or a pylon, a keg, a crystal): the crash of every flying body (foeCrash, 30-foe-acts.js) with the ice's own numbers, by its speed */
 function MKA_slam(L0, m, sp, ux, uy, thing) {
-  const k = clamp(sp / 170, .6, 1.8);
-  m.vx = -ux * sp * .22; m.vy = -uy * sp * .22; m._mkaSlide = 0;
-  dealDamage(m, MKA_hit(heroHitAmount(1.1) * k + m.maxHp * .05, 'phys', { stun: .8 * k, ang: Math.atan2(-uy, -ux), tags: ['slam', 'mechanic'] }));
-  if (thing && thing.hittable) hitThing(thing, MKA_hit(heroHitAmount(.6), 'phys', { ang: Math.atan2(uy, ux), kb: 60 }));
-  const cx = m.x + ux * m.r, cy = m.y + uy * m.r, z = (m.head || 20) * .4 * (m.scale || 1);
-  P.impact(cx, cy, z, 10, '#ffffff'); P.bits(cx, cy, z, 10, ['#dff8ff', '#9fdfff', '#ffffff']); P.dust(cx, cy, 2, 6, { speed: 40 });
-  game.freeze(.05); shake(3); sfx('thud', { vol: .9 }); sfx('crack', { vol: .45 });
+  const k = clamp(sp / 170, .6, 1.8), ang = Math.atan2(uy, ux), src = foeCredit(m); m.vx = -ux * sp * .22; m.vy = -uy * sp * .22; m._mkaSlide = 0;
+  foeCrash(m, { into: thing ? 'thing' : 'wall', who: thing, by: src, ang, speed: sp, look: 'ice', own: MKA_hit(heroHitAmount(1.1) * k + m.maxHp * .05, 'phys', { src, stun: .8 * k, ang: Math.atan2(-uy, -ux), tags: ['slam', 'mechanic'] }), hit: MKA_hit(heroHitAmount(.6), 'phys', { src, ang, kb: 60 }) });
   if (m.rig) m.rig.kick(4); else if (m.blob) m.blob.kick(7);
 }
 /** a frozen foe breaks apart: shards fly, the body is gone, and the burst chills (and hurts) its neighbours. Frozen

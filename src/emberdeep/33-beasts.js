@@ -272,17 +272,21 @@ function BST_drawBeast(m, r, alpha) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
   if (m.glow && m.alive) L.add(m.x, m.y, m.z + 10, m.glow[1] || 50, .7, { color: m.glow[0] });
 }
-/** a crawler body for an archetype: the rig, fed from the monster every step */
+/** what each of the three wears with nothing laid over it: what its own mind says of it (still: an act has the mind): foeWears, 30-foe-acts.js */
+const BST_bare = {
+  crawler: (m, still) => { const p = m.bp || (m.bp = {}); p.hurt = m.alive && (m.stunT > 0 || m.kbT > 0) ? 1 : 0; return still ? { hurt: p.hurt } : p; },
+  worm: m => ({ hz: m.hz, jaw: m.bstJaw || 0, sway: m.bstSway || null, writhe: m.bstWrithe || 0 }), eye: m => ({ look: m.bstLook, charge: m.bstCharge || 0 })
+};
+/** a crawler body for an archetype: the rig, fed from the monster every step (its pose what it wears: foeWears, 30-foe-acts.js) */
 function BST_crawlerBody(opts) {
   return m => {
     const pal = m.pal || {}, rig = new BST_Crawler(Object.assign({}, opts, { size: (opts.size || 1) * (m.scale || 1), colors: Object.assign({}, pal, pal.eyeGlow ? { eye: pal.eyeGlow } : {}) }));
     m.bp = m.bp || {};
     const st = { x: m.x, y: m.y, facing: m.facing, pose: m.bp };
     rig.update(0, st);
-    return { rig, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); },
+    return { rig, kind: 'crawler', bare: BST_bare.crawler, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); },
       update(dt, m2) {
-        const p = m2.bp || (m2.bp = {}); p.hurt = m2.alive && (m2.stunT > 0 || m2.kbT > 0) ? 1 : 0;
-        st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive ? undefined : m2.deadT; st.pose = p;
+        st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive ? undefined : m2.deadT; st.pose = foeWears(m2);
         rig.update(dt, st);
       },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
@@ -352,6 +356,7 @@ function BST_crawlerAI(m, dt) {
     if (a.t <= 0) { a.state = 'roam'; a.side = Math.random() < .5 ? 1 : -1; }
   }
 }
+BST_crawlerAI.stops = m => { const a = m.ai; m.bstPounce = false; if (a.state && a.state !== 'roam') { a.state = 'recover'; a.t = .5; m.cool = Math.max(m.cool, .9); } };   // (what it lets go of when something takes its body: foeStops, 30-foe-acts.js)
 const BST_CRAWLER_PALS = [
   { base: '#4a3a4e', leg: '#3e3242', belly: '#2a2230', mark: '#d8a840', eye: '#ff5a3a', fang: '#e0d0b8', joint: '#7a6a7e' },   // cave spider, amber chevrons
   { base: '#2e2632', leg: '#28222c', belly: '#1e1a22', mark: '#d8303a', eye: '#ff4a4a', fang: '#e8d8c0', joint: '#5a4a5e' },   // widow, red hourglass
@@ -567,6 +572,7 @@ function BST_spinnerAI(m, dt) {
   AI.move(m, a.go ? [mv[0] / ml, mv[1] / ml] : [0, 0], dt, .9); AI.face(m, a.go && want !== 0 ? Math.atan2(mv[1], mv[0]) : toH, dt, 8);
   if ((a.fire -= dt) <= 0 && d < 170 && ED.L.map.los(m.x, m.y, h.x, h.y) && AI.takeTurn(m)) { a.spit = .6; m.tok = true; sfx('bst_hiss', { vol: .3, pitch: 1.1 }); }
 }
+BST_spinnerAI.stops = m => { const a = m.ai; a.spit = 0; a.state = null; a.bit = false; if (a.fire !== undefined) a.fire = Math.max(a.fire, 1.2); };
 def('archetypes', 'webspinner', { name: TX('monster.webspinner.name'), tags: ['beast', 'spider', 'ranged'], themes: ['fungal', 'cavern', 'abyss', 'mine'], minDepth: 6, weight: 7,
   hp: 20, dmg: 8, speed: 40, r: 5, xp: 11, head: 15, mass: 1, el: 'phys', corpseT: 2.4,
   body: BST_crawlerBody({ pattern: 'bands', abd: 1.55, ceph: 1, long: 1.08, size: 1.05 }), elKeys: ['mark', 'eye'],
@@ -787,10 +793,10 @@ function BST_serpentBody(opts) {
     if (m.hz === undefined) m.hz = -rig.o.headR * rig.o.size * 2;
     rig.reset(m.x, m.y, m.hz, m.facing, 'column');
     const st = { x: m.x, y: m.y, z: m.hz, jaw: 0 };
-    return { rig, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); },
+    return { rig, kind: 'worm', bare: BST_bare.worm, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.facing = m2.facing;
-        if (m2.alive) { st.z = m2.hz; st.jaw = m2.bstJaw || 0; st.sway = m2.bstSway || null; st.writhe = m2.bstWrithe || 0; st.dead = false; st.crumble = 0; }
+        if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
           if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; }
@@ -848,6 +854,7 @@ function BST_burrowAI(m, dt) {
       break; }
   }
 }
+BST_burrowAI.stops = m => { const a = m.ai; if (a.state) { a.state = 'up'; a.t = 1; a.snap = 0; a.tel = null; m.untargetable = false; } };   // (it comes out of the ground where it is: its mind knows no state but its own)
 def('archetypes', 'burrower', { name: TX('monster.burrower.name'), tags: ['beast', 'burrower', 'melee'], themes: ['cavern', 'mine', 'ruins', 'frost', 'fungal', 'abyss'], minDepth: 5, weight: 6,
   hp: 26, dmg: 9, speed: 52, r: 4.5, xp: 12, head: 16, mass: 1.2, el: 'phys', corpseT: 2.4, stagger: true,
   body: BST_serpentBody({ n: 10, gap: 3, headR: 4.1, bodyR: 3.3, tailR: 1.1, fins: 3, horns: false }),
@@ -947,8 +954,8 @@ function BST_eyeBody(opts) {
   return m => {
     const pal = m.pal || {}, rig = new BST_Eye(Object.assign({}, opts, { size: (opts.size || 1) * (m.scale || 1), colors: Object.assign({}, pal, pal.eyeGlow ? { iris: pal.eyeGlow } : {}) }));
     const st = { x: m.x, y: m.y, z: m.z };
-    return { rig, kick(v) { rig.kick(v); }, shadow: 5.5,
-      update(dt, m2) { st.x = m2.x; st.y = m2.y; st.z = m2.z; st.look = m2.bstLook; st.charge = m2.bstCharge || 0; st.dead = !m2.alive; rig.update(dt, st);
+    return { rig, kind: 'eye', bare: BST_bare.eye, kick(v) { rig.kick(v); }, shadow: 5.5,
+      update(dt, m2) { const w = foeWears(m2); st.x = m2.x; st.y = m2.y; st.z = m2.z; st.look = w.look; st.charge = w.charge; st.dead = !m2.alive; rig.update(dt, st);
         if (!m2.alive && m2.z <= .5 && !m2.bstSplat) { m2.bstSplat = true; BST_ichor(m2, '#c84a6a', 12); P.ring(m2.x, m2.y, 2, 16, '#c84a6a', .3); } },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
   };
@@ -989,6 +996,7 @@ function BST_eyeAI(m, dt) {
   if (Math.random() < dt * .3) a.orbit *= -1;
   if ((a.fire -= dt) <= 0 && d < 165 && !(m.stunT > 0) && ED.L.map.los(m.x, m.y, h.x, h.y) && AI.takeTurn(m)) { a.charge = .001; m.tok = true; sfx('bst_charge', { vol: .5 }); }
 }
+BST_eyeAI.stops = m => { const a = m.ai; m.bstCharge = 0; if (a.beam) { a.beam.dur = 0; a.beam = null; a.fire = 1.5; } if (a.charge > 0) { a.charge = 0; a.fire = 1.5; } };
 def('archetypes', 'eye', { name: TX('monster.eye.name'), tags: ['aberration', 'ranged', 'flying'], themes: ['abyss', 'cavern', 'clockwork', 'crypt', 'ossuary', 'fungal'], minDepth: 8, weight: 6,
   hp: 24, dmg: 11, speed: 30, r: 5.5, xp: 14, head: 12, mass: .9, el: 'fire', flies: true, hover: 22, corpseT: 2, stagger: true,   // head: the orb's top above its hover height (bars, numbers and auras sit on it)
   body: BST_eyeBody({}), elKeys: ['iris'],
@@ -1185,7 +1193,9 @@ function BST_wyrmTick(m, dt) {
   if (m.hz === undefined) m.hz = -D;
   const pat = m.pat, toH = h ? angTo(m, h) : m.facing;
   m.bstSway = null; m.bstWrithe = 0;
-  if (m.dormant) { m.hz = -D * 1.8; m.vx = m.vy = 0; b.intro = -1; if (Math.random() < dt * 1.5) { P.dust(m.x + (Math.random() - .5) * 30, m.y + (Math.random() - .5) * 30, 0, 2, { color: '#8a7a64' }); } }
+  const had = !!m.act && m.act.noMind;   // (an act has its mind: its height, m.hz, and its place are the act's to write, and stay as they were where it does not)
+  if (had) m.bstJaw = approach(m.bstJaw || 0, 0, dt * 4);
+  else if (m.dormant) { m.hz = -D * 1.8; m.vx = m.vy = 0; b.intro = -1; if (Math.random() < dt * 1.5) { P.dust(m.x + (Math.random() - .5) * 30, m.y + (Math.random() - .5) * 30, 0, 2, { color: '#8a7a64' }); } }
   else if (m.introT > 0 && m.boss) {   // the entrance (and, shorter, each enrage): the floor shakes, it erupts, roars at the top, dives
     if (b.intro < 0) { b.intro = 0; b.introLen = m.introT; b.roared = b.burst = false; sfx('bst_rumble', { vol: .8 }); }
     b.intro += dt; const long = b.introLen > 1.8, t = b.intro, e0 = long ? .6 : .1, e1 = e0 + (long ? .45 : .3), e2 = long ? 1.85 : .95; m.vx = m.vy = 0;
@@ -1205,7 +1215,7 @@ function BST_wyrmTick(m, dt) {
       m.vx = approach(m.vx, dir[0] * sp, 300 * dt); m.vy = approach(m.vy, dir[1] * sp, 300 * dt); m.facing = E.approachAng(m.facing, Math.atan2(m.vy, m.vx), dt * 5); if (Math.random() < dt * .4) b.orbit = -b.orbit; }
   }
   const rise = dt > 0 ? (m.hz - (b.lastHz === undefined ? m.hz : b.lastHz)) / dt : 0; b.lastHz = m.hz;
-  if (rise > 60 && m.hz > -R0) { const k = Math.sin(m.hz * .07 + b.t) * 75, x = -Math.sin(m.facing) * k, y = Math.cos(m.facing) * k; m.vx += x; m.vy += y; b.nudge = [x, y, m.vx, m.vy]; }   // rising fast: the column curves instead of standing like a post (a nudge a step: rearing for a sweep, which sets no speed of its own, it was added up step after step, and the wyrm skidded away from the hero at a thousand a second and more)
+  if (rise > 60 && m.hz > -R0 && !had) { const k = Math.sin(m.hz * .07 + b.t) * 75, x = -Math.sin(m.facing) * k, y = Math.cos(m.facing) * k; m.vx += x; m.vy += y; b.nudge = [x, y, m.vx, m.vy]; }   // rising fast: the column curves instead of standing like a post (a nudge a step: rearing for a sweep, which sets no speed of its own, it was added up step after step, and the wyrm skidded away from the hero at a thousand a second and more)
   m.untargetable = m.hz < -R0 * .5 || !!m.dormant;
   BST_coils(m);
 }
@@ -1356,7 +1366,7 @@ def('patterns', 'cavein', { name: TX('pattern.cavein.name'), role: 'zone', range
  * ============================================================================= */
 function BST_cocoon(L0, x, y, R) {
   return addThing(L0, { kind: 'bst_cocoon', x, y, r: 5, solid: true, hittable: true, hp: 2, ph: R() * 9, lean: (R() - .5) * .6, mapColor: '#d8d4e4',
-    onHit(hit) { if (this.dead) return; this.hp -= hit.el === 'fire' ? 2 : 1; this.shake = .25; P.bits(this.x, this.y, 8, 4, ['#f0eef8', '#c8c4d8']); sfx('slash2', { vol: .4 });
+    onHit(hit) { if (this.dead) return; this.hp -= hit.el === 'fire' || (hit.tags || []).includes('body') ? 2 : 1; this.shake = .25; P.bits(this.x, this.y, 8, 4, ['#f0eef8', '#c8c4d8']); sfx('slash2', { vol: .4 });
       if (this.hp <= 0) { this.dead = true; P.bits(this.x, this.y, 8, 14, ['#f0eef8', '#c8c4d8', '#e8d8b0']); P.dust(this.x, this.y, 4, 6, { color: '#e8e4f0' }); sfx('bst_squelch', { vol: .4, pitch: 1.5 });
         const d = ED.depth || 1; for (let i = 0; i < 2; i++) dropLoot('gold', this.x, this.y, { n: Math.max(1, Math.round((4 + Math.random() * 6) * SCALE.gold(d))) }); if (Math.random() < .25) dropLoot('potion', this.x, this.y); } },
     update(dt) { if (this.shake > 0) this.shake -= dt; },
