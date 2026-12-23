@@ -90,7 +90,7 @@ function OPN_first(L0, R) {
   // the first vault behind the far wall of the room of kegs, straight ahead of whoever comes in; the kegs lean on it, and the others are a trail to it from where its pack stands
   const q = RMS_cut(L0, 'first_vault', { cx: 38, cy: 10, side: 'N' }); if (q) OPN_stand(OPN_kegs(L0, ...OPN_at(40, 14), 90), [[38.35, 11.42], [39.05, 11.36], [39.7, 11.45], [38.75, 12.2], [39.5, 13.4], [40.2, 14.6], [39.7, 15.6], [40.9, 16.3]]); if (q) OPN_stand(OPN_kegs(L0, L0.start.x, L0.start.y, 1e9).reverse(), [[39.05, 17.35], [41.95, 17.3]]);   // (and one at either side of the way in, where its pack meets him: from rooms nobody goes to)
   // its pack on its knees before the light in the wall, till he is at the door: so he sees where it is, and has them among the kegs (they saw him from the room before, and came out to him)
-  OPN_moves(L0, OPN_fires(L0, 40.7, 13.1, 2), [[42.6, 12.7]]); OPN_gone(OPN_packs(...OPN_at(39.4, 16.3), 24)); const id = ++spawnPack.n; for (const [cx, cy] of [[37.8, 12.8], [38.1, 14.2], [40.6, 12.5], [41.2, 13.7]]) { const [x, y] = OPN_at(cx, cy), m = OPN_foe('husk', x, y, id, Math.atan2(10.6 - cy, 39 - cx), { rng: R }); if (m) foeAct(m, { name: 'rite', near: 60 }); }
+  OPN_moves(L0, OPN_fires(L0, 40.7, 13.1, 2), [[42.6, 12.7]]); OPN_gone(OPN_packs(...OPN_at(39.4, 16.3), 24)); const id = ++spawnPack.n; for (const [cx, cy] of [[37.8, 12.8], [38.1, 14.2], [40.6, 12.5], [41.2, 13.7]]) { const [x, y] = OPN_at(cx, cy), m = OPN_foe('husk', x, y, id, Math.atan2(10.6 - cy, 39 - cx), { rng: R }); if (m) OPN_rests(m, 60); }
   OPN_stand(OPN_kegs(L0, ...OPN_at(42.5, 25.1), 16), [[44.7, 24.4], [45.3, 24.9]]);   // (the two beside the low wall: one of the six stood shut in behind them)
   // two more by the way into the waystone's room, and before them the ring: at rest round the stone, so that there is a crowd to throw one into and nobody comes out of there while he is about the vault
   OPN_stand(OPN_kegs(L0, ...OPN_at(22.7, 11), 40), [[34.45, 15.66], [35.15, 15.62]]); OPN_ring(L0, OPN_packs(L0.exit.x, L0.exit.y, 64), 56);
@@ -124,7 +124,7 @@ function OPN_foe(id, x, y, pack, a, o = {}) { const m = spawnMonster(id, x, y, O
 /** these foes in two rings about the waystone, one pack from now on, on their knees till a hero is `near` one of them; a rare among them stands behind the stone, his arms up */
 function OPN_ring(L0, foes, near) {
   const id = ++spawnPack.n, e = L0.exit, lead = foes.find(m => m.elite === 2), rest = foes.filter(m => m !== lead), n1 = Math.round(rest.length * .38), free = (x, y) => botWalkable(L0, x, y) && !L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7) && !L0.torches.some(t => Math.hypot(t.x - x, t.y - y) < 13);
-  const put = (m, x, y) => { m.x = m.homeX = x; m.y = m.homeY = y; m.pack = id; m.facing = angTo(m, e); foeAct(m, { name: 'rite', near }); }; if (lead) put(lead, e.x - 13, e.y - 13);
+  const put = (m, x, y) => { m.x = m.homeX = x; m.y = m.homeY = y; m.pack = id; m.facing = angTo(m, e); OPN_rests(m, near); }; if (lead) put(lead, e.x - 13, e.y - 13);
   rest.forEach((m, i) => { const [k, n, r] = i < n1 ? [i, n1, 31] : [i - n1, rest.length - n1, 52], a = (k + .5) / n * TAU; let p = null; for (let j = 0; j < 40 && !p; j++) { const b = a + (j % 2 ? 1 : -1) * (j >> 1) * .06, q = [e.x + Math.cos(b) * (r + (j >> 3) * 3), e.y + Math.sin(b) * (r + (j >> 3) * 3)]; if (free(...q)) p = q; } put(m, ...(p || [m.x, m.y])); });
 }
 function OPN_second(L0, R) {
@@ -133,11 +133,11 @@ function OPN_second(L0, R) {
   OPN_moves(L0, OPN_fires(L0, 33.6, 28.4, 2), [[33.7, 26.5]]); OPN_moves(L0, OPN_fires(L0, 40.7, 11.3, 4), [[30.5, 10.2]]); OPN_moves(L0, OPN_fires(L0, 45.9, 43.3, 2), []); const K = OPN_packs(...OPN_at(38.4, 7.8), 30); K.forEach((m, i) => { [m.x, m.y] = [m.homeX, m.homeY] = OPN_at(22.6 + (i % 3) * 1.1, 7.5 + (i > 2 ? 1.1 : 0)); m.facing = 0; });
   // the circle across his way: eight skeletons on their knees about its slot
   const w = L0.things.filter(t => t.kind === 'ward').sort((a, b) => d2(a.x, a.y, L0.start.x, L0.start.y) - d2(b.x, b.y, L0.start.x, L0.start.y)).find(t => Math.floor(t.x / T16) === 32 && Math.floor(t.y / T16) === 16);
-  if (w) { OPN_gone(OPN_packs(w.x, w.y, 60)); const id = ++spawnPack.n; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, d = w.r * (i % 2 ? .66 : .74), m = OPN_foe('skeleton', w.x + Math.cos(a) * d, w.y + Math.sin(a) * d, id, a + Math.PI, { rng: R }); if (m) foeAct(m, { name: 'rite', near: 64 }); } }
+  if (w) { OPN_gone(OPN_packs(w.x, w.y, 60)); const id = ++spawnPack.n; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, d = w.r * (i % 2 ? .66 : .74), m = OPN_foe('skeleton', w.x + Math.cos(a) * d, w.y + Math.sin(a) * d, id, a + Math.PI, { rng: R }); if (m) OPN_rests(m, 64); } }
   // the giant, where the depth's rare would stand and with the life it would have had, his court on its knees about him (those are what he throws)
   OPN_gone(OPN_packs(L0.exit.x, L0.exit.y, 40)); OPN_gone(OPN_packs(...OPN_at(6.1, 13), 30)); const id = ++spawnPack.n, x = L0.exit.x - 44, y = L0.exit.y + 4, court = [];   // (behind the stone, seen from the door: who comes for him passes it)
   const B = OPN_foe('brute', x, y, id, 0, { rng: R, elite: 2, affixes: [], hpMul: REG.archetypes.skeleton.hp / REG.archetypes.brute.hp }); if (B) { court.push(B); L0.OPN_B = B; MON_guard(B, OPN_half); }
-  for (const [dx, dy] of [[-20, -24], [-28, 6], [-9, 30], [20, 31], [28, -20]]) { const m = OPN_foe('husk', x + dx, y + dy, id, Math.atan2(-dy, -dx), { rng: R }); if (m) court.push(m); } for (const m of court) foeAct(m, { name: 'rite', near: 128 });
+  for (const [dx, dy] of [[-20, -24], [-28, 6], [-9, 30], [20, 31], [28, -20]]) { const m = OPN_foe('husk', x + dx, y + dy, id, Math.atan2(-dy, -dx), { rng: R }); if (m) court.push(m); } for (const m of court) OPN_rests(m, 128);
 }
 /** the giant's own word on a blow: the first that would leave it less than half its life leaves it that, and it reels on its feet as soon as it stands on them (OPN_reels), long enough to be climbed (34a-holds.js, where there is one: the
  *  act 'dazed'). A wall that dazes it is a matter of luck, and half of those who fight it have it down before it has run into one. Not once somebody has been up on it */
@@ -189,10 +189,12 @@ BUS.on('draw', ({ r, L: L0 }) => {
 
 /* A pack at rest: on its knees about a rune, a light in a wall, a waystone, or about its giant, who stands; till a hero is `near` and in sight, or one of them is struck. Then they are all up at once. A giant roars before he does anything else, and
  * meanwhile the one of his court that is nearest to him stays down, for him to take and throw (31-monsters.js MON_heft); and as it flies he charges (OPN_then). (Rank 1: whatever wants the body has it) */
-const OPN_giant = m => (m.mass || 1) > 2.5, OPN_hurt = m => m.hp < m.maxHp || m.stunT > 0;
+const OPN_giant = m => (m.mass || 1) > 2.5, OPN_hurt = m => m.hp < m.maxHp || m.stunT > 0, OPN_deaf = () => {};
+/** foe m is at rest till a hero is `near`. It hears nothing meanwhile (hear: 23-executions.js): the noise of a finisher in the room before would have them all on their feet */
+function OPN_rests(m, near) { if (foeAct(m, { name: 'rite', near })) m.hear = OPN_deaf; }
 def('foeActs', 'rite', { rank: 1, noMind: true,
   update(dt, m, a) { if (a.till) return ED.t < a.till && !OPN_hurt(m); if (!m.ai.aware && !OPN_hurt(m) && !standing().some(h => Math.hypot(h.x - m.x, h.y - m.y) < a.near && ED.L.map.los(m.x, m.y, h.x, h.y))) return true; OPN_wakes(m); return !!a.till; },
-  end(why, m) { if (why === 'dead') OPN_wakes(m); if (OPN_giant(m) && m.alive && why !== 'act') { Object.assign(m.ai, { heftCd: 0, chargeCd: 1.3, slamCd: 3 }); foeAct(m, { name: 'roars' }); } },
+  end(why, m) { if (m.hear === OPN_deaf) m.hear = undefined; if (why === 'dead') OPN_wakes(m); if (OPN_giant(m) && m.alive && why !== 'act') { Object.assign(m.ai, { heftCd: 0, chargeCd: 1.3, slamCd: 3 }); foeAct(m, { name: 'roars' }); } },
   wear: { rig: m => (OPN_giant(m) ? { expr: 'angry' } : m.elite === 2 ? { pose: 'cheer', expr: null, lookAt: null } : { pose: 'kneel', expr: null, lookAt: null }), near: m => (m.elite === 2 ? null : { pose: null, praying: 1 }) } });   // (on both knees, their hands before their faces: the engine's section 28)
 /** the pack of m, whose rest is over: all but the one its giant takes first */
 function OPN_wakes(m) {
