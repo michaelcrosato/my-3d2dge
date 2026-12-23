@@ -500,6 +500,7 @@ def('shows', 'chests', { step(h, I, B, dt) {
 
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({
+  local: { thing: ['lid', 'lidV'] },   // (the lid's swing)
   things: {
     TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, t.st === 2 && t.blown ? 1 : 0], put(t, r) {
       const h = ED.heroes.find(q => TRS_who(q) === r[2]) || (PTY.all || []).find(q => TRS_who(q) === r[2]) || null; if (r[1] < t.bars && !t.st && !r[0]) { t.bars = r[1]; TRS_ironed(t, r[3] || 0); }

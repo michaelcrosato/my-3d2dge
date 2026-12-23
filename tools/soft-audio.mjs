@@ -100,7 +100,9 @@ class Source extends Node {
 }
 class BufferSource extends Source {
   constructor(c) { super(c); this.buffer = null; this.loop = false; this.playbackRate = new Param(c, 1); }
-  draw(n) { const [a, l] = this.span(n); if (!l || !this.buffer) return NIL; const B = this.buffer.getChannelData(0), k0 = Math.round(this.off * this.buffer.sampleRate), len = this.loop ? l : Math.min(l, B.length - k0), d = new Float64Array(Math.max(0, len)); for (let i = 0; i < d.length; i++) d[i] = B[(k0 + i) % B.length]; return { a, d }; }
+  draw(n) { const [a, l] = this.span(n); if (!l || !this.buffer) return NIL; const B = this.buffer.getChannelData(0), k0 = Math.round(this.off * this.buffer.sampleRate), by = this.playbackRate.v;
+    if (by === 1) { const len = this.loop ? l : Math.min(l, B.length - k0), d = new Float64Array(Math.max(0, len)); for (let i = 0; i < d.length; i++) d[i] = B[(k0 + i) % B.length]; return { a, d }; }
+    const len = this.loop ? l : Math.min(l, Math.floor((B.length - 1 - k0) / by)), d = new Float64Array(Math.max(0, len)); for (let i = 0; i < d.length; i++) { const p = k0 + i * by, j = Math.floor(p), u = p - j; d[i] = B[j % B.length] * (1 - u) + B[(j + 1) % B.length] * u; } return { a, d }; }   // (played quicker or slower, evenly: a rate that changes as it goes is not looked at)
 }
 /* a wave is a table of one turn, made of no more overtones than fit under half the rate at the pitch it is played at (a
  * table for each third of an octave), brought to a height of 1 by its fullest one, as browsers do */

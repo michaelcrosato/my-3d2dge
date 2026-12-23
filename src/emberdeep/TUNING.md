@@ -62,12 +62,15 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
+| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
+| Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
+| What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Hands: light, tide and rune | `48a-hands-a.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
@@ -150,6 +153,13 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **The slain lie for** (Falls) | Advanced | 14 s (1.6 s to 120 s) | How long slain people, dead or alive before, stay where they fell. They tell how a fight was fought; the oldest go first when there are more than 160. |
 | **Shards of the frozen** (Falls) | Advanced | 0.35× (0× to 3×) | A monster killed by frost lies there as a statue of ice. Struck again it shatters: its shards do this share of your hit to whoever stands about it, and chill them. 0: it only breaks. |
 | **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
+| **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
+| **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
+| **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
+| **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with E (elites at 60% of it). 0: only one that reels. |
+| **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
+| **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
+| **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
 
 ### Monsters
 
@@ -234,6 +244,18 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Perfect-dodge slow motion** (Time) | Advanced | 1× (0× to 3×) | How long the world slows after a perfect dodge (rolling through a blow). 0 turns it off. |
 | **Hit stop** (Feel) | Simple | 1× (0× to 4×) | The tiny freeze on a solid hit that sells its weight. 0 turns it off. |
 | **Screen shake strength** (Feel) | Advanced | 1× (0× to 4×) | Scales every screen shake (the Screen shake switch in Graphics still turns it off entirely). |
+| **The blade in a rune circle** (Hands: light, tide and rune) | Simple | 3.2× (0× to 15×) | What driving your blade into a rune circle does to everyone in it, in blows of your weapon (and a twelfth more for each one there past the first). Held up it gathers, up to 1.6 times as much. |
+| **A spent rune circle** (Hands: light, tide and rune) | Simple | 14 s (1 s to 90 s) | How long a rune circle is dark after a blade was driven into it: until then it gives you nothing. |
+| **How far a rune circle draws** (Hands: light, tide and rune) | Advanced | 1.2× (0× to 3×) | With the blade driven in, the circle draws in whoever stands round it: how much further than its own width it reaches (1.2 = 120%), and half as far again by the end if you hold the blade up. |
+| **The blade in a nest** (Hands: light, tide and rune) | Simple | 3× (0× to 15×) | What driving your blade into a flesh nest does to it while it is shut, in blows of your weapon. As it gapes to give birth it bursts whatever it has left, and its brood with it. |
+| **The blade at a pylon** (Hands: light, tide and rune) | Simple | 2.2× (0× to 15×) | What a full pylon does when your blade earths it, in blows of your weapon, to everyone its charge reaches; one that is half charged does two thirds of it. The charged pylons it is linked to go off after it. |
+| **A light thrown** (Hands: light, tide and rune) | Simple | 2× (0× to 15×) | What a lantern does where it breaks, in blows of your weapon (a burning brand two thirds of it), to everyone within its fire; the pool it leaves burns on, and gives light, for 4.5 seconds (2.6). |
+| **How far a light is thrown** (Hands: light, tide and rune) | Advanced | 125 (30 to 260) | How far you can throw a lantern or a brand (world units; 16 = one tile): where you aim, at most this far. |
+| **A lantern in your hand** (Hands: light, tide and rune) | Advanced | 32 s (3 s to 300 s) | How long a lantern burns once you have taken it from its post. By a post that is lit it fills up again. |
+| **A brand in your hand** (Hands: light, tide and rune) | Advanced | 22 s (3 s to 300 s) | How long a brand out of a brazier burns. |
+| **Down out of the wind** (Hands: light, tide and rune) | Simple | 1.6× (0× to 10×) | A roll with the wind behind you, in a gust, carries you down its lane over everybody’s head: what your landing does to those you come down among, in blows of your weapon. |
+| **Winding a sluice** (Hands: light, tide and rune) | Advanced | 1.6 s (0.2 s to 8 s) | How long you hold the wheel by a canal until its water has run out. Let go of it before that and it runs back, slowly. |
+| **The water let in** (Hands: light, tide and rune) | Simple | 4× (0× to 20×) | What the wave does to whoever stands in a drained canal as you let the water in again, in blows of your weapon. It carries them along and throws them out on the bank. |
 | **What a rope bridge bears** (Hands: edges and rails) | Simple | 3.5 (0 to 20) | How much weight a rope bridge holds before it gives: an ordinary monster weighs 1, a knight 2, a brute 3 (you weigh nothing here). Past it the bridge groans for half a second and falls, plank after plank. 0: weight never breaks one. |
 | **Blows to cut a rope bridge** (Hands: edges and rails) | Advanced | 3 (1 to 12) | How many blows at the posts of one end part its ropes, one a swing (a slam or a blast is all of them). Only from that end, and not while you fight somebody beside you. No blade cuts it from out on its planks. |
 | **Fingers on the edge** (Hands: edges and rails) | Simple | 0.5× (0× to 1×) | How often a monster with a person’s body that goes over the side catches the lip with its hands (a champion half as often again). It hangs there, and falls by itself, unless it is a champion or a rare: those climb back. 0: they all fall at once. |

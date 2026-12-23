@@ -188,11 +188,11 @@ function foeLiesShadow(m, r, alpha, lay = foeAslant(m, r.view)) {
 /** a slain person's body: darkened, sorted under whoever stands, with no light of its own; kept as one picture once it is still */
 function foeLiesDraw(m, r, alpha) {
   const L0 = m.lies, view = r.view, S = m.rig.o.size || 1, fl = m.flash > 0; if (L0.bones) { FAL_drawBones(m, r, alpha); return; }
-  if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false }); return; }
+  if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, top: -99 }); return; }
   const lay = foeAslant(m, view, !L0.paired); if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5));
   r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n, L0); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
-    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, bias: -1, every: fl ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
+    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, top: foeVeils(m), bias: m.EXE_x ? 0 : -1, every: fl || m.EXE_x ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
 }
 
 /* ---------- ice ---------- */

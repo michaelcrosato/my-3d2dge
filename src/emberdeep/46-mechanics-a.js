@@ -12,6 +12,8 @@
  * false turns the abyss off by hand. Falling itself is the chasm mechanic's (the core fades fallers out elsewhere).
  * Test mixes: ?mechs=chasm,gale in the URL, or eval window.__mkaMechs = 'ice,pylons' and then __ed.descend(4).
  * ============================================================================= */
+/** a frozen foe flies apart, on any depth: shatterFoe(L, m) (MKA_shatter, below; a finisher's too: 23a-finishers.js) */
+let shatterFoe = null;
 {
 const MKA = { falls: [], motes: [], chips: [] };   // falling monsters, motes in the dark, pebbles tumbling after a fall
 const MKA_D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -292,17 +294,20 @@ def('mechanics', 'wards', { name: TX('mech.wards.name'), title: TX('mech.wards.t
     // a foe that dies in a lit circle gives up its spark: it flies to the hero as ember
     BUS.on('kill', e => {
       const m = e.tgt, h = nearestHero(m.x, m.y); if (m.team !== 'foe' || !h || !h.alive) return;
-      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3); if (w) MKA_soul(m.x, m.y, (m.head || 20) * .5 * (m.scale || 1), h);
+      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3), soul = () => MKA_soul(m.x, m.y, (m.z || 0) + (m.head || 20) * .5 * (m.scale || 1), h); if (!w) return;
+      if (e.hit && e.hit.tags && e.hit.tags.includes('rune')) game.after(.25 + .4 * Math.random(), () => { if (ED.L === L0) soul(); }); else soul();   // (a whole crowd slain by the blade in the circle, 48a-hands-a.js: they come to him one after another, once it is seen what he did)
     }, 'level');
   },
   update(L0, dt) {
     const W0 = L0.mkaWards; if (!ED.heroes.length || !W0) return;
-    const inW = (h, w) => h.alive && !h.dead && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
-    for (const w of W0) {
+    const inW = (h, w) => h.alive && !h.dead && !(w.spent > 0) && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
+    for (const w of W0) {   // (spent: a blade was driven into it, and it gives nobody anything for so many seconds: 48a-hands-a.js)
+      if (w.spent > 0 && (w.spent -= dt) <= 0) { w.spent = 0; HNA_runeBack(w); }
       const inside = ED.heroes.some(h => inW(h, w));   // (any hero in it lights it)
-      w.on = approach(w.on, inside ? 1 : 0, dt * (inside ? 5 : 2)); w.rot += dt * (.25 + 1.4 * w.on);
+      w.on = approach(w.on, inside ? 1 : 0, dt * (inside ? 5 : 2)); if (!(w.spent > 0)) w.rot += dt * (.25 + 1.4 * w.on);
       w.n = 0;
       eachEnemy('hero', w.x, w.y, w.r - 3, m => {   // foes in the circle: bound (slowed) and exposed
+        if (w.spent > 0) { w.n++; return; }
         if (!m.st.vuln || m.st.vuln.t < .3) m.st.vuln = { t: .3 };
         m.speedK = (m.speedK === undefined ? 1 : m.speedK) * .75; m._mkaW = game.time; w.n++;
       });
@@ -343,7 +348,7 @@ function MKA_wardLook(h, on) {
   h.smear = h.look ? EL(h.look.el).smear : h.smear;
 }
 function MKA_wardDraw(w, r) {
-  if (!r.visible(w.x, w.y, 0, 90, 150, 70)) return;
+  if (!r.visible(w.x, w.y, 0, 90, 150, 70)) return; if (w.spent > 0) { HNA_spentDraw(w, r); return; } if (w.use) HNA_slotDraw(w, r);   // (its slot, and the blade that wants to go into it: 48a-hands-a.js)
   const t = game.time, on = w.on, C = MKA_WC, pul = .5 + .5 * Math.sin(t * 2.2 + w.ph), R0 = w.r;
   r.decal(g => {
     r.groundDisc(w.x, w.y, R0, C.sh, .08 + .14 * on);
@@ -366,7 +371,7 @@ function MKA_wardDraw(w, r) {
   // circle waits, it thins to a veil while the hero fights in it (the power is in him now, and the foes inside must
   // read). Only the part above head height glows through the dark (emissive items are drawn again after lighting,
   // over whatever stood in front of them: a glowing trunk would bleach every body in the circle)
-  const view = r.view, fa0 = Math.atan2(view.fy, view.fx), top = 60 + 30 * on, st = 9, flow = (t * (.35 + .5 * on) + w.ph) % 1, veil = 1 - .55 * on, HEAD = 4;   // bands below HEAD are the trunk
+  const view = r.view, fa0 = Math.atan2(view.fy, view.fx), top = 60 + 30 * on, st = 9, flow = (t * (.35 + .5 * on) + w.ph) % 1, veil = (1 - .55 * on) * (1 - .8 * Math.min(1, w.wind || 0)) * (1 - .85 * (w.sign || 0)), HEAD = 4;   // bands below HEAD are the trunk
   const arc = (rad, z) => { const pts = []; for (let i = 0; i <= 10; i++) { const a = fa0 - Math.PI / 2 + i / 10 * Math.PI; pts.push(r.w(w.x + Math.cos(a) * rad, w.y + Math.sin(a) * rad, z)); } return pts; };
   const shells = [[.46, .06 * on, C.sh], [.34, (.1 + .04 * pul) * veil, C.base], [.21, .13 * veil, C.lt], [.07, .15 * veil, C.hi]];   // (alpha steps are eighths)
   const pillar = (k0, k1) => g => {
@@ -925,6 +930,7 @@ function MKA_shatter(L0, m) {
     if (brittle && n < 40) game.after(.05 + d / 400, hit); else hit();
   });
 }
+shatterFoe = MKA_shatter;
 
 /* =============================================================================
  * BROOD (depth 7): pulsing flesh nests, veined to each other across the floor. While the hero is near, each births a
