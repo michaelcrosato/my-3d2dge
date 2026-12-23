@@ -41,6 +41,7 @@ def('skills', '${id}_strike', {
   desc: (rank, rune) => 'A quick strike at the enemy in front. Generates Ember.' + (rune === 'heavy' ? ' An overhead blow that hits harder.' : rune === 'rend' ? ' Hits cause bleeding.' : ''),
   icon: (g, x, y, s) => ICON.sword(g, x, y, s),
   cast(h, ctx) {
+    const own = STB_basic(h, ctx); if (own) return own;   // (at one who lies open after a perfect dodge a lunge, out of a sprint the running cut: 24b-step-and-blade.js)
     h.facing = h.aim;
     const heavy = ctx.rune === 'heavy', atk = new E.Attack(heavy ? 'overhead' : 'slash'); atk.start();   // any move of E.MOVES, or your own spec
     return swingAction(h, atk, { name: '${id}_strike', range: 28, half: 1.25, push: heavy ? 90 : 60,
