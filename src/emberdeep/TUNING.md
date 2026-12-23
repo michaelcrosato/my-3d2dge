@@ -60,6 +60,8 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Dodge distance, speed or recharge | Hero → Dodge roll | `18-characters.js`, `20-hero.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
+| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
+| Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
@@ -129,6 +131,13 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Status duration** (Statuses) | Advanced | 1× (0.1× to 5×) | How long statuses last on anyone. |
 | **Knockback strength** (Knockback) | Simple | 1× (0× to 5×) | How far hits shove whoever they land on, both ways. 0 pins everyone in place; heavy monsters (mass) still move less. |
 | **Launch height** (Knockback) | Advanced | 1× (0× to 5×) | How high uppercuts and blasts throw monsters into the air. |
+| **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
+| **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
+| **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
+| **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with E (elites at 60% of it). 0: only one that reels. |
+| **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
+| **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
+| **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
 
 ### Monsters
 
