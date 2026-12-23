@@ -18,6 +18,8 @@
 const ART_all = () => Object.values(REG.skills).filter(S => S.art), ART_LIGHT = '#ffc46a', ART_PALE = '#fff3cc';
 /** is art id hero h's */
 const ART_knows = (h, id) => !!h && ((!!h.arts && h.arts.includes(id)) || !!(h.skills && h.skills[id] && h.skills[id].rank));
+/** is it told of in his skills panel: it is his, or it lies where he may go: not in a round of 52in1, a world shared over it or versus, where no depth has it (59-opening.js) */
+const ART_found = (h, id) => ART_knows(h, id) || !(ED.round || ED.net || PTY.vs);
 /** hero h has it from now on: in the first slot that is empty, the third before the others. Returns that slot, or -1: it waits in the panel */
 function ART_learn(h, id) {
   if (!h.arts) h.arts = []; if (!h.arts.includes(id)) h.arts.push(id); if (!PRG_base(h, id)) h.skills[id] = { rank: 1 };
@@ -80,8 +82,8 @@ function ART_drawTome(t, r) {
       if (S && S.icon && hv > .05) { const s = zm >= 1.7 ? 2 : 1; r.glowDisc(g, x, y2, 12 * zm, ART_LIGHT, .13 * k); px.blend(g, Math.min(1, k * 1.2) * hv, 'normal', () => S.icon(g, Math.round(x - 8 * s), Math.round(y2 - 8 * s), s)); }
     }, { emissive: seen, bias: .06 });
   }
-  if (UI_bare()) return; const h = ED.heroes.find(q => useOf(q) === t.use); if (!h) return; const I = heroKeys(h), s = !I || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I); if (!s) return;
-  r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); EXE_key(g, x, y - 8 - d, s, ART_LIGHT); });
+  if (UI_bare()) return; const h = ED.heroes.find(q => useOf(q) === t.use); if (!h) return; const I = heroKeys(h), touch = !!I && ctlDevice(I) === 'touch', s = !I || touch ? '' : keyLabel('interact', true, undefined, I); if (!s && !touch) return;
+  r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); if (s) EXE_key(g, x, y - 8 - d, s, ART_LIGHT); else EXE_button(g, x, y - 8 - d, ART_LIGHT, null, 'hand' /* not words */); });
 }
 // how he reads it: a hand laid on the page and the head down to it, then the light goes up his arm and he is flung open by it, his chest and his face up, both arms wide. For Codex and Dan a pose of their own
 E.gesture('artRead', { word: v => v, rank: 'work' /* not words */, beats: [['lay', .17], ['held', .4], ['take', .16], ['home', .27]], poses: {
@@ -133,18 +135,28 @@ netFile({ things: { ART_tome: { read: t => [t.read, t.whirl > 0 ? 1 : 0], put(t,
  * The Wanderer wears the engine's word charging (section 27); Codex and Dan have a pose of their own. TUNE: chargeFar, chargeHit, chargeCrash (Hands: rooms and arts).
  * On the wire it goes as any skill does; the host alone has hold of whom he carries (the act rammed), and each copy puts that one on the shoulder by itself.
  * ============================================================================= */
-/** wind: the coil; speed; turn: radians a second; near: how far before his middle he strikes, wide: how far to either side; jolt: how long he is thrown back off what stops him, up: how long he comes up out of it; out: the brink's margin;
+/** wind: the coil; speed; turn: radians a second; near: how far before his middle he strikes, wide: how far to either side; jolt: how long he is thrown back off what stops him, up: how long he comes up out of it; out: the brink's margin; none: stopped sooner than that he has not charged, and has not paid;
  *  mass: the heaviest that rides on his shoulder */
-const CHG = { wind: .1, speed: 300, turn: 1.5, near: 9, wide: 8, jolt: .24, up: .2, out: 11, mass: 2.5, el: '#ffe0a0' };
+const CHG = { wind: .1, speed: 300, turn: 1.5, near: 9, wide: 8, jolt: .24, up: .2, out: 11, none: 12, mass: 2.5, el: '#ffe0a0' };
 // folded over his shoulder: its belly on it, its trunk hanging down his back, its legs kicking before him (a held pose; it faces him)
 E.Humanoid.pose('artRammed' /* not words */, (J, w, rig) => {
   const o = rig.o, sh = o.shoulderHalf, hb = o.hipHalf, a = rig.t * 17, k1 = Math.sin(a), k2 = Math.sin(a + 2.1), hz = 12.6 + .5 * k1, L1 = o.legUpper, L2 = o.legLower || L1;
   const T = { hipC: [-1.2, 0, hz], hipL: [-1.2, -hb, hz], hipR: [-1.2, hb, hz], shC: [-1.2 + o.torso * .86, 0, hz + o.torso * .38], shL: [-1.2 + o.torso * .86, -sh, hz + o.torso * .34], shR: [-1.2 + o.torso * .86, sh, hz + o.torso * .34], head: [-1.2 + o.torso * .86 + o.headR * 1.25, .6 * k2, hz + o.torso * .3 - .6] };
-  for (const [s, y, k] of [['L', -hb, k1], ['R', hb, k2]]) { T['knee' + s] = [-1.2 - L1 * .72, y - (s === 'L' ? .8 : -.8), hz - L1 * .66 + 1.6 * k]; T['foot' + s] = [T['knee' + s][0] - L2 * (.55 - .25 * k), y, T['knee' + s][2] - L2 * (.72 + .12 * k)]; const S = T['sh' + s]; T['hand' + s] = [S[0] + 3.4, S[1] + (s === 'L' ? -1 : 1) * (1.6 + 1.2 * k), S[2] - 5.6 + 2 * k]; T['elbow' + s] = [S[0] + 2.4, S[1] + (s === 'L' ? -1.8 : 1.8), S[2] - 2.4]; }
+  for (const [s, y, k] of [['L', -hb, k1], ['R', hb, k2]]) { const th = .85 + .4 * k, sh1 = -.35 + 1.05 * k; T['knee' + s] = [-1.2 - L1 * Math.sin(th), y - (s === 'L' ? .8 : -.8), hz - L1 * Math.cos(th)]; T['foot' + s] = [T['knee' + s][0] - L2 * Math.sin(sh1), y - (s === 'L' ? 1.2 : -1.2), T['knee' + s][2] - L2 * Math.cos(sh1)]; const S = T['sh' + s]; T['hand' + s] = [S[0] + 3.4, S[1] + (s === 'L' ? -1 : 1) * (1.6 + 1.2 * k), S[2] - 5.6 + 2 * k]; T['elbow' + s] = [S[0] + 2.4, S[1] + (s === 'L' ? -1.8 : 1.8), S[2] - 2.4]; }
   for (const q in T) if (J[q]) J[q] = E.V3.lerp(J[q], T[q], w); if (J.bladeDir) J.bladeDir = E.V3.norm(E.V3.lerp(J.bladeDir, [.5, .5, -.7], w));
 });
 /** where the one on his shoulder is: a little to the left of the way he runs, its belly before it */
 const CHG_at = (m, by) => { const f = by.facing || 0, c = Math.cos(f), s = Math.sin(f), d = (by.r || 5) + 5.5 * ((m.rig && m.rig.o.size) || m.scale || 1), rig = by.rig && by.rig.J && by.rig.J.shL && by.rig instanceof E.Humanoid ? by.rig.J.shL[2] - 12 : by.character === 'codex' ? 3 : 0; return [by.x + c * d + s * 2, by.y + s * d - c * 2, Math.max(0, (by.z || 0) + rig), f + Math.PI]; };
+/** the foe on hero h's shoulder now, on this copy or another's (rigState: what his body was told), or null */
+const CHG_on = h => (h && h.rig && h.rigState && h.rigState.charging && ED.foes.find(m => m.alive && m.rig && m.act && m.act.name === 'rammed' && m.act.by === h)) || null;
+/** is foe m in the picture of the hero who has it on his shoulder: then it is not drawn by itself (30-monsters-core.js drawFoe) */
+const CHG_shown = m => !!m.act && m.act.name === 'rammed' && CHG_on(m.act.by) === m;
+/** hero h and the one on his shoulder as one picture (20-hero.js drawHero), each limb before or behind the other's by where it is: from before his face is under the load, from behind its head and arms hang down his back.
+ *  Two pictures were one before the other, whole: from half the sides he carried nobody, from the rest nobody carried it. False: there is nobody there */
+function CHG_two(h, g, ox, oy, view) {
+  const m = CHG_on(h); if (!m) return false; const J = m.rig.J, X = m.drawExtra, part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw });
+  E.drawTogether(g, ox, oy, view, [h.rig instanceof E.Humanoid ? h.rig : part(h, 0, (c, x, y, v) => h.rig.draw(c, x, y, v)), m.rig, X && part(m, J && J.shC ? E.charView(view).depth(...m.rig.worldOffset(J.shC)) + 1 : 1, X)]); return true;   // (X: what it wears on its back, over its back)
+}
 def('foeActs', 'rammed', { rank: 6, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, at: CHG_at, wear: { rig: () => ({ pose: 'artRammed', expr: 'wince', hurt: false, air: false }) } });
 def('moves', 'charging', { entry: 'charging', state: { charging: true, vx: 200 }, vs: { vx: 200 }, secs: .3, gives: 'none', instead: ['attack', 'hurt', 'dash'], rate: [22, 9], rank: 3, like: { dash: true },
   gallery: t => (t % 2.4 < 1.7 ? { charging: true, vx: 200 } : {}), stage: { name: 'shoulder' /* not words */, depth: 1, act: 'ART_charge' /* not words */, secs: 1.6, begin(h, L0) { if (MOV.off || !STB_open4(h, L0, 8, 90)) return false; const x = Object.assign(skillCtx(h, 'charge', 2), { rank: 1 }); h.aim = h.facing; startAction(h, CHG_cast(h, x)); return true; } },
@@ -164,7 +176,7 @@ def('skills', 'charge', {
 });
 /** the action. st: 'coil', 'run', 'jolt' (he has been stopped), 'up' (out of it) */
 function CHG_cast(h, ctx) {
-  const cinder = ctx.rune === 'cinder', slide = ctx.rune === 'landslide', el = cinder ? 'fire' : ctx.el, col = cinder ? '#ffb050' : CHG.el, met = new Set(), far = TUNE.chargeFar, host = ED.net !== 'client'; let st = 'coil' /* not words */, q = 0, gone = 0, ang = h.aim, had = null, lx = 0, ly = 0, slow = 0, trail = 0; h.facing = ang;
+  const cinder = ctx.rune === 'cinder', slide = ctx.rune === 'landslide', el = cinder ? 'fire' : ctx.el, col = cinder ? '#ffb050' : CHG.el, met = new Set(), far = TUNE.chargeFar, host = ED.net !== 'client'; let st = 'coil' /* not words */, q = 0, gone = 0, ang = h.aim, had = null, lx = 0, ly = 0, slow = 0, trail = 0; const unused = h.ART_new; h.facing = ang;
   const hit = (u, k, o) => SKM_hit(ctx, u, k, Object.assign({ el, nojug: true, lift: false }, o)), to = s => { st = s; q = 0; };
   const act = SKM_act(h, { name: 'ART_charge' /* not words */, moveK: 0, face: ang, through: true, clear: true, interrupt: false, rig: { charging: true, run: .5 }, holds: null, far: 0,
     /** what comes from ahead meets the one on his shoulder first, or the shoulder: half of it */
@@ -206,6 +218,7 @@ function CHG_cast(h, ctx) {
   function CHG_stops(A, c, s, W) {
     const t = W && W.thing; if (t && t.hittable && !met.has(t)) { met.add(t); hitThing(t, Object.assign(hit(t, TUNE.chargeHit, { kb: 60, ang }), { tags: ['melee', 'charge'] })); if (t.dead || !t.solid) return; }
     if (had) CHG_crush(A, c, s, null, t); else { const x = h.x + c * (h.r + 3), y = h.y + s * (h.r + 3); P.dust(x, y, 6, 9, { speed: 50 }); P.bits(x, y, 12, 6, SKM_ROCK); sfxBody(h, { hard: .8, into: 'wall' }); shake(3); game.freeze(.035); }
+    if (gone < CHG.none && !met.size && !ED.net) { h.cds.charge = CHG.jolt; h.ember = Math.min(h.maxEmber, h.ember + skillCost(h, REG.skills.charge)); h.ART_new = unused; }   // (he stood against it as he pressed, and has met nobody: that was none)
     h.vx = -c * 90; h.vy = -s * 90; to('jolt');
   }
   /** what he carries is crushed between his shoulder and what does not give way, and whoever stands there is shaken off his feet */

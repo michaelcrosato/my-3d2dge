@@ -994,7 +994,7 @@ const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate', 'art'];
 const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
-  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id])) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
+  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
   for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;

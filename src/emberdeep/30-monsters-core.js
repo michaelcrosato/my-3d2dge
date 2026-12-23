@@ -452,6 +452,7 @@ function foeVeils(m) {
   const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && !((m.z || 0) > 8) && foeTop(m) > (h.head || 26) - 3) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
 }
 function drawFoe(m, r) {
+  if (CHG_shown(m)) return;   // (in his picture who has it on his shoulder: 28a-arts.js)
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
 }
 /** foe m's figure, as small as Codex's folio has made it (pg: 23a-finishers.js) */
