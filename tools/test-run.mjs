@@ -39,8 +39,8 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 // quick form leaves out could break) or --whole asks }]
 const MOVES = readdirSync('tools/moves').filter(f => f.endsWith('.mjs')).length, MOVES_IN = Math.ceil(MOVES / 10);   // (a suite a move, more of them every day: counted, so their minutes and their parts keep up)
 const HANDS = readdirSync('tools/hands').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length;   // (Emberdeep's, the same way)
-const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
 const HEROES = ['wanderer', 'codex', 'dan'];
+const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)

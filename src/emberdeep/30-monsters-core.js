@@ -2,7 +2,7 @@
  * MONSTERS: the runtime, the shared AI, elite affixes, packs, and the stress test's crowd
  * An ARCHETYPE is def('archetypes', id, {
  *   name, tags, minDepth, weight, el (natural element), hp, dmg, speed, r, xp, head, mass, armor, res: { fire: .5 },
- *   body: 'humanoid' | 'blob' | 'wisp' | (m) => custom body { update(dt, s), draw(g, ox, oy, view) },
+ *   body: 'humanoid' | 'blob' | 'wisp' | (m) => custom body { update(dt, m), draw(g, ox, oy, view), kind, bare(m, still) } (its pose what it asks foeWears for: 30-foe-acts.js, 2),
  *   rig: Humanoid options, blob: Blob options, palettes: [colors, ...] (one is picked and hue-shifted per depth),
  *   ai: an id in REG.ai ('melee', 'pouncer', 'orb', ...) or (m, dt) => {},
  *   attacks: [{ move: 'claw', over: { ... }, dmg: 1, wind: 2 (x the move's wind), kind: 'melee' }]  (melee AI),
@@ -11,7 +11,7 @@
  * A MONSTER is a unit (see 10-combat.js) plus { arch, kind, level, elite: 0 | 1 champion | 2 rare | 3 boss, affixes,
  * pal, rig | blob | body, build: the kind of its body ('rig', 'blob', 'crawler', 'worm', 'eye', 'wisp'), ai: {}, atk, cool, spawnT, name,
  * act: what has hold of its body (30-foe-acts.js) }.
- * A MIND is def('ai', id, { update(m, dt), stops(m): whatever it keeps of what it was about, cleared (foeStops) }), or the update itself with a stops of its own.
+ * A MIND is def('ai', id, { update(m, dt), stops(m, a): whatever it keeps of what it was about, cleared as an act takes it (a: foeStops) }), or the update itself with a stops of its own.
  * An ELITE AFFIX is def('affixes', id, { name, color, minDepth, apply(m), update(m, dt), onHit(m, tgt, hit), onDie(m), draw(m, r) }).
  * Names are lines (30-monsters-core.lines.json; DESIGN.md, Words): a kind's monster.<id>.name, an affix's affix.<id>.name,
  * and the patterns that join them (a champion's, a rare's, a deep pack's).
@@ -280,7 +280,7 @@ def('ai', 'pouncer', { stops(m) { const a = m.ai; if (a.state) { a.state = 'idle
 } });
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
-def('ai', 'orb', { stops(m) { m.ai.charge = 0; }, update(m, dt) {
+def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
   let ax = 0, ay = 0;
@@ -291,7 +291,7 @@ def('ai', 'orb', { stops(m) { m.ai.charge = 0; }, update(m, dt) {
   }
   const k = statusSpeed(m) * m.speed / 30;
   m.vx += (ax * k - m.vx * 1.6) * dt; m.vy += (ay * k - m.vy * 1.6) * dt;
-  m.z = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3;
+  const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3; if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
   if (m.ai.aware && h.alive && m.stunT <= 0 && d < 180 && statusSpeed(m) > 0 && (see || a.charge > 0)) {
     if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; } }
     else { a.fire -= dt; if (a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
@@ -317,9 +317,9 @@ function updateFoes(dt) {
     tickStatus(m, dt0 * tk); if (!m.alive) continue;
     // what has hold of its body (30-foe-acts.js) has its step first, and says what of the rest of this one is left it
     if (m.act) { if (m.boss && m.act.noMind && !m.dormant) bossPhase(m); if (m.act) foeActStep(m, dt); if (!m.alive) continue; }
-    const a = m.act; if (a && a.placed) { held = true; continue; }   // (its place is another's: below, once everybody has moved)
-    // launched into the air (uppercuts, explosions): a ballistic arc, no thinking until it lands
-    if (!(a && a.noFall) && (m.air || (m.z > 0 && !m.canFly && m.arch.ai !== 'pouncer' && !(m.boss && m.pat) && !m.leaping))) {
+    const a = m.act, still = !!a && a.noMind; if (a && a.placed) { held = true; continue; }   // (its place is another's: below, once everybody has moved. still: something has hold of it, and its speed was seen to there)
+    // launched into the air (uppercuts, explosions): a ballistic arc, no thinking until it lands. A slime's hop and what has wings are their own mind's to carry, for as long as an act leaves them one
+    if (!(a && a.noFall) && (m.air || (m.z > 0 && (still || (!m.canFly && m.arch.ai !== 'pouncer')) && !(m.boss && m.pat) && !m.leaping))) {
       foeFlies(m, dt); continue;
     }
     // over a pit with nothing under the feet: it falls (the chasm mechanic stages its own fall when it runs the level)
@@ -329,7 +329,7 @@ function updateFoes(dt) {
       if (m.fallT > .5) { m.noLoot = false; killUnit(m, { src: foeCredit(m), amount: m.hp, el: 'phys', tags: ['fall'] }); m.gone = true; }
       continue;
     }
-    const frozen = m.st.freeze || m.st.stun, still = !!a && a.noMind;   // (still: something has hold of it, and its speed was seen to there)
+    const frozen = m.st.freeze || m.st.stun;
     if (still) { if (m.boss && m.arch.update) m.arch.update(m, dt); }   // (a boss's own body and its arena go on)
     else if (!frozen) {
       if (m.st.fear) { const h = AI.target(m), a = Math.atan2(m.y - h.y, m.x - h.x); AI.move(m, [Math.cos(a), Math.sin(a)], dt, .8); AI.face(m, a, dt, 8); }
@@ -341,34 +341,45 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head), one who goes between them (through: 20-hero.js) and where its act says no hand shoves it
-    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && !(h.act && h.act.through) && (h.z || 0) < foeTop(m) - 5) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head, and higher than a roll takes him, 5.1), one who goes between them (through: 20-hero.js), and where its act says no hand shoves it.
+    // One he comes down on, or that comes down on him, is put aside in some steps, not in one (easeT)
+    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && !(h.act && h.act.through)) {
+      const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
+      const dd = Math.sqrt(dx * dx + dy * dy); if (!(dd < R && dd > .01) || m.canFly) continue; if ((h.z || 0) >= Math.max(foeTop(m) - 5, 6)) { m.easeT = game.time + .12; continue; }
+      const k = m.easeT > game.time ? Math.min(R, dd + 240 * dt0) : R; m.x = h.x + dx / dd * k; m.y = h.y + dy / dd * k;
+    }
     animFoe(m, dt);
   }
   if (held) foesInHands(list, dt0);
   separate(list, dt0);
 }
-/** is there nothing but the void under foe m (one that walks: a flyer and a boss mind no pit) */
-const foeOverPit = m => !m.canFly && !m.boss && !!ED.L && !!ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit';
-/** a step of a foe in the air: an arc, walls, its body */
-function foeFlies(m, dt) { m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.z <= 0) foeLands(m); collideUnit(m); animFoe(m, dt); }
+/** is there nothing but the void under foe m; foeOverPit: and it falls in (a flyer and a boss mind no pit) */
+const foeOverVoid = m => !!ED.L && !!ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit', foeOverPit = m => !m.canFly && !m.boss && foeOverVoid(m);
+/** a step of a foe in the air: an arc, what it comes down on (a low wall, a keg: it hops off, foeOffTop), the floor, walls, its body */
+function foeFlies(m, dt) {
+  const on = foeFallsOn(m, dt), M = ED.L && ED.L.map; m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+  if (M) { m.x = clamp(m.x, 1, M.w * M.T - 1); m.y = clamp(m.y, 1, M.h * M.T - 1); }   // (at the map's edge there is the void, and it comes down in that)
+  if (on) foeOffTop(m, on); if (m.z <= 0) foeLands(m); collideUnit(m); animFoe(m, dt);
+}
 /** a foe in the air comes down: on its feet, staggered, a hard fall with a hop, and what has hold of it hears of it (land). Over the void there is nothing to come down on: it falls on, whoever
- *  sent it there credited (the shove that would set it back on the edge had run out by then, so a foe launched over the void came back from it) */
+ *  sent it there credited (the shove that would set it back on the edge had run out by then, so a foe launched over the void came back from it), and one with wings has them again */
 function foeLands(m) {
-  const a = m.act, v = m.vz, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0;
+  const a = m.act, v = m.vz, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0; m.easeT = game.time + .12; m.hops = 0;
   if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
+  if (a && m.canFly && foeOverVoid(m)) { endFoeAct(m, 'flew'); return; }
   if (v < -140) { m.vz = -v * .25; m.air = true; }
-  P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
+  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a);
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
 const foeClock = u => u && u.team === 'foe' ? (u.timeK === undefined ? 1 : u.timeK) * DIFF.foeSpeed : 1;
-/** pose the body in what it wears (foeWears, 30-foe-acts.js; skipped while frozen solid). A figure that only stands or walks is posed every other
+/** pose the body in what it wears (foeWears, 30-foe-acts.js). A figure that only stands or walks is posed every other
  *  step, for both (half of a crowd each step): sixty poses a second is what a screen shows, and nothing in play reads one. In a
- *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves */
+ *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves.
+ *  Frozen solid it keeps the pose it was caught in, whatever it would wear; what an act does with it tips it over as it is, as stiff as a board (its word down: lifted overhead it lies across) */
 function animFoe(m, dt) {
-  if (m.st.freeze) return;
   const vis = !OPT.lod || isVisible(m);
+  if (m.st.freeze) { if (m.act && m.rig && vis) { const w = foeWears(m); m.rig.downW = approach(m.rig.downW || 0, w.down || 0, dt * 6); m.rig.update(0, w); } return; }
   if (m.rig) {
     if (!vis) return;
     const a = m.act, calm = !m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other)
@@ -477,7 +488,8 @@ function drawFoeBars(r) {
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp)) continue;
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
-      const [x, y] = r.w(m.x, m.y, m.z + (m.head || 28) * (m.scale || 1) + 4), w = m.elite ? 26 : 16;
+      const hi = m.act && m.rig ? Math.max(m.z, m.rig.head()[2]) + 5 : m.z + (m.head || 28) * (m.scale || 1);   // (one in somebody's hands or flung lies: over it as it is, not where it would stand)
+      const [x, y] = r.w(m.x, m.y, hi + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
       if (m.elite === 2) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight)
     }

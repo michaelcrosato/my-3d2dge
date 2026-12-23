@@ -126,9 +126,13 @@ async function strip(O) {
   const play = LIST.filter(S => !O.only || O.only.includes(S.name));
   for (const S of play) if (!E.ACTIONS[S.name] && !S.state && !S.run && !S.mover) { slips.push(`no action "${S.name}"${near(S.name).length ? ' (near it: ' + near(S.name).join(', ') + ')' : ''}, and nothing else that says what he does (state, run or mover)`); S.bad = true; }
 
+  const bodyOfItsOwn = () => !!window.__ed.CHARACTERS[O.hero].rig, odd = O.page && bodyOfItsOwn() ? Object.keys(O.rig).filter(k => k !== 'size') : [];
+  if (odd.length) { slips.push(`${odd.map(k => '--' + k).join(', ')}: ${O.hero} has a body of its own, which takes --size and nothing else`); return out; }
   const DRESS = { wanderer: O.look, plain: {}, husk: { build: 'skeleton', weapon: null, outfit: 'shirt' }, guard: { outfit: 'tunic', sleeves: 'long', armor: true, weapon: 'staff', hat: 'helmet', colors: { skin: '#d8a880', hair: '#3a2a20', cloth: '#6a4a8a', pants: '#3a3448', boot: '#2a2420', belt: '#c8a040' } } };
   const copy = o => JSON.parse(JSON.stringify(o)), dressed = (seed, id, ...over) => { const o = Object.assign({ seed }, copy(DRESS[id])); for (const q of over) for (const k in q || {}) if (k === 'colors') o.colors = Object.assign({}, o.colors, q.colors); else o[k] = q[k]; return o; };
-  const his = S => { if (!O.page) return new E.Humanoid(dressed(5, O.hero, S.hero, O.rig)); const R = window.__ed.charRig(window.__ed.newHero(O.hero)); if (O.rig.size) R.o.size = O.rig.size; return R; };
+  const his = S => { if (!O.page) return new E.Humanoid(dressed(5, O.hero, S.hero, O.rig)); const h = window.__ed.newHero(O.hero), over = Object.assign({}, S.hero, O.rig);
+    if (!bodyOfItsOwn()) return window.__ed.charRig(h, h.look, Object.assign(over, { colors: Object.assign({}, h.look.colors, (S.hero || {}).colors, O.rig.colors) }));   // (a hero with the engine's figure, dressed another way)
+    const R = window.__ed.charRig(h); if (over.size) R.o.size = over.size; return R; };
   const joint = (R, k) => { const j = R.J && R.J[k]; if (!j) return null; const w = R.worldOffset(j); return [R.x + w[0], R.y + w[1], R.z + w[2]]; }, off = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - (q[2] || 0));
 
   /** one entry at one facing, from its first step to its last: each(i, e) after every step. -> { a, n, secs, beats } */
@@ -329,7 +333,8 @@ async function selftest() {
     ok(N.rows[2] && N.rows[2].steps.some(s => s.m.R && s.m.R[1] >= .999 || s.m.L && s.m.L[1] >= .999), 'a hand is on the drawers it pulls');
     const said = manual().split('\n'), from = said.findIndex(l => /E\.ACTIONS\.poke =/.test(l)); writeFileSync(spec, said.slice(from, said.findIndex(l => /^\s+LAB = /.test(l)) + 1).join('\n')); const X = await run(browser, O('--sides', '1', '--frames', '2'));
     ok(from > 0 && !X.errors.length && X.rows.length === 1 && X.rows[0].steps.some(s => s.m.R), 'the example in the manual plays as it is written: ' + X.errors.join(' | '));
-    const page = join(root, 'examples/emberdeep.html'); if (existsSync(page)) { const C = await run(browser, options(['wave', '--hero', 'codex', '--sides', '1', '--frames', '2', '--out', join(dir, 'selftest-codex.png')])); ok(!C.errors.length && C.pages.length === 1, 'Codex\'s own body, out of the built page: ' + C.errors.join(' | ')); }
+    const page = join(root, 'examples/emberdeep.html'); if (existsSync(page)) { const C = await run(browser, options(['wave', '--hero', 'codex', '--sides', '1', '--frames', '2', '--out', join(dir, 'selftest-codex.png')])); ok(!C.errors.length && C.pages.length === 1, 'Codex\'s own body, out of the built page: ' + C.errors.join(' | '));
+      const D = await run(browser, options(['wave', '--hero', 'codex', '--weapon', 'none'])); ok(D.errors.length === 1 && /--weapon: codex has a body of its own/.test(D.errors[0]) && !D.pages.length, 'what a body of its own can not wear is said: ' + D.errors.join(' | ')); }
     const B = await run(browser, options(['waev'])); ok(B.errors.length === 1 && /no action "waev"/.test(B.errors[0]) && !B.pages.length, 'a name that is no action is an error: ' + B.errors.join(' | '));
     writeFileSync(spec, 'LAB = [{ name: "x", run() { throw new Error("its own slip"); } }];'); const T = spawnSync(process.execPath, [fileURLToPath(import.meta.url), spec], { encoding: 'utf8', cwd: root }), U = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'wave', '--veiw', 'iso'], { encoding: 'utf8', cwd: root });
     ok(T.status === 1 && /its own slip/.test(T.stderr), `a spec that throws ends with code 1 and says why (${T.status})`); ok(U.status === 2 && /no option --veiw/.test(U.stderr), `an option there is not ends with code 2 (${U.status})`);
