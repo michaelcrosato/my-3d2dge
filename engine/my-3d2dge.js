@@ -12757,7 +12757,8 @@ Object.assign(ACTIONS, {
  *                             it falls like a tree
  *      headsTogether  1.09 s  reach .24, strike .13, reel .24, fall .3, recover .18: two who stand by each other (and: the second; act.andState() for its figure): by the scruff, together, and both go down
  *    With a sword, a staff or bare hands (his figure's weapon says which): the staff's end does what a point would, and so do his fists. What it holds falls from its hand and lies by it.
- *    dir: another way for it than straight ahead of him (an angle or [dx, dy]; he steps round it first): runThrough, boot, ram, cutDown, fell, seize, heave. A number that is none (NaN) counts as left out.
+ *    dir: another way for it than straight ahead of him (an angle or [dx, dy]; he steps round it first): runThrough, boot, ram, cutDown, fell, seize, heave. floor: how high the two stand, for an other that is
+ *    off its feet (in a jump; section 31's holds say it): it is brought down to that, and nobody goes up to it. A number that is none (NaN) counts as left out.
  *    THE THROW  is three, one into the next, each from where the last left the two: let go of at any of them, or all in a row:
  *      seize           .25 s  step .13, strike .06, recover .06: a hand at its collar; { stay: true } holds it there till the next one is played. Any finisher goes on from it: the same press, let go or held
  *      heave           .76 s  seize .16, strike .22, press .24, recover .14: by belt and collar, it leaves the floor kicking, and over his head. strike and press take longer the heavier it is
@@ -20040,8 +20041,8 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *                catches him. It shows: both hands from .75, down its side from .68, by one hand under .36; on the side the last one threw him to, and up over its back to the other when the next throws him there (.4 s). At 0 he is off it, turning over, the way
  *                the last one threw him: out at the end of his arm, and that torn loose (over: 'thrown')
  *      it        lurches by itself every (1.2) seconds, by turns to either side, each harder; every third time a hand comes for him instead (swats: false: none; every: 0: the game calls). buck(k, { side, dir, time }): .85 s times the root of its size, he sees by the
- *                dip which way; swat(side): .9 s, he goes under it who leans away from that hand, or flat ahead. A Mover stands meanwhile; between, it goes where he leans, steers (.75) of the way, its own mind the rest. What it is at as he goes it goes
- *                through with: mountState() has words till then, so ask it each step for as long as over is null
+ *                dip which way; swat(side): .9 s, he goes under it who leans away from that hand, or flat ahead. A Mover stands meanwhile; between, it goes where he leans, steers (.75) of the way, its own mind the rest. What threw
+ *                him, or what it was at as he leapt, it goes through with after him: mountState() has the words of that, so ask it each step for as long as over is null
  *      he        stab(): attack; .5 s, not in a lurch; from where he hangs too. off(dir): jump or dodge, the way the stick points, else behind it (by one hand: off its ribs, to that side): a leap, over once, and down low (dismount .75 s and longer from
  *                high up). throws(dir): it heaves, and he is off; end(why) as a hold's: any other word, and he is off it now. A light blow on him costs him grip (.22 of it by its weight), one that throws him down has him off; r.hit(who, from, { down }) says one for a body that is no Mover
  *      read      grip, time, lean, push (-1 to 1), steer ([x, y]), phase ('leap', 'on', 'out', 'over'), over ('off', 'thrown', ...); for one step: landed, bucked, stabbed, swatted, ducked, threw. A Mover's: mounted, and of the beast ridden. stabTime (.5),
@@ -20056,8 +20057,8 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      lock       his share, .5 even (never 0), with lockX, lockY, lockZ: where the steel crosses
  *      bonds      'rope', 'net', 'web', 'vine', 'chain' or a colour: turns of it round him, fewer and looser as gripLeft goes (any figure, in any pose)
  *      They are the whole body's, a hit's rank, and hold while a blow lands on him: it jolts him in them (hurt with hitFrom and hitK). pose: 'die' ends them. Beside them they say the older words for a figure that has no such pose: hurt, air, flail, down, hang, seat.
- *    THE ACTIONS  play by themselves too, on any two (new E.Action(name, { body, other, map })); map: none of them goes, or throws the other, into a wall, over an edge or into lava; floor: how high the two stand, where
- *      the other is off his feet (in a jump, in his arms: a hold says it): he is brought down to it, and not who takes him up to him. Any of section 26's has that. dismount and thrownOff, hangs: he hangs down its side. Beats:
+ *    THE ACTIONS  play by themselves too, on any two (new E.Action(name, { body, other, map })); map: none of them goes, or throws the other, into a wall, over an edge or into lava. floor as section
+ *      26's have it: one in a jump is brought down to it, and who takes him does not go up to him. dismount and thrownOff, hangs: he hangs down its side (dismount: 1 its right, -1 its left). Beats:
  *      hug reach .2, strike .12, lift .22, recover .06      pounce coil .16, leap .2, strike .26, recover .12      choke reach .18, strike .12, drag .2, recover .06      clash wind .17, strike .12, recover .08
  *      slam raise .4, strike .2, recover .34      lull sags .36, strike .26, recover .34      overpower heave .13, strike .2, recover .32
  *      breakFree gather, strike, recover (kind: the hold; no other: a trap, a net)      mount gather .1, leap .3, strike .14, climb .28, recover .06      dismount gather .13, strike .4, recover .22      thrownOff whip .11 (hangs: .15), strike .5, recover .3
@@ -20090,7 +20091,7 @@ const { limb, face, numbersOf, armOf, legOf } = HOOKS.rows, { PAIRS, SPOTS, STAN
 const arms = (q, P) => ({ ...P, R: q, L: q });   // (both of them so)
 const mix = (P, Q, w) => (w <= 0 ? { ...P } : w >= 1 ? { ...P, ...Q } : goes(P, [[0, P], [1, { ...P, ...Q }, lin]], w));
 const flip = P => ({ ...P, R: P.L, L: P.R, r: P.l, l: P.r, h: [P.h[0], -P.h[1], P.h[2]], t: [P.t[0], -P.t[1], -P.t[2]], g: [-P.g[0]], n: [P.n[0], -P.n[1]], y: [-P.y[0], P.y[1]], q: [P.q[0], -P.q[1]] });
-const lay = (J, rig, P) => { put(J, rig.o, P); rig.mocapTilt = frames(P); rig.downW = 0; if (P.o[0] > .5) rig._rowT = rig.t; rig._hgRow = { row: P, t: rig.t }; };   // (_rowT: a blade that would go into the floor is seen as far as that, section 27. _hgRow: what goes on from a hold begins with him as he was in it: a pair with goesOn, section 26)
+const lay = (J, rig, P) => { put(J, rig.o, P); rig.mocapTilt = frames(P); rig.downW = 0; if (P.o[0] > .5) rig._rowT = rig.t; rig._hgRow = { row: P, t: rig.t }; };   // (_rowT: a blade that would go into the floor is seen as far as that, section 27. _hgRow: what goes on from a hold begins with him as he was in it: section 26's pairs read it)
 // what he wears goes where he is, in a pose that has him beside where he stands: his cape lies on his back there (as section 30 has it for a bent one), his long hair grows from his head, and neither stops at a floor that is not under him (under: how far below his feet they may hang, by his size; it comes back up in .3 s once he is told none)
 const clad = (J, rig, under = 0) => { const w = clamp((Math.hypot(J.hipC[0], J.hipC[1]) - 1.5) / 2.5, 0, 1); if (w > 0 && HOOKS.off && !(rig._bkAt && rig._bkAt[0] > w)) rig._bkAt = [w, J.hipC]; if (Math.abs(J.head[1]) > 1) rig._slHk = 1; if (under > 0) rig._hgLow = [under, rig.t]; };
 HOOKS.low = rig => { const M = rig._hgLow; return M ? -M[0] * (rig.o.size || 1) * clamp(1 - (rig.t - M[1]) / .3, 0, 1) : 0; };
@@ -20293,11 +20294,13 @@ ACTIONS.seizing = { word: (v, s) => (HOLDS[v] && !GONE(s) && !(s.attack && s.fig
   clad(J, rig, RIDES[K] && K !== 'back' ? 16 : 0);  face(rig, M.c > .3 ? 'shout' : 'angry');
 } };
 FEET_OFF.push('seized', 'seizing', 'lock', 'bucks', 'swats'); (HOOKS.sided || (HOOKS.sided = [])).push('wrench', 'rideLean', 'buckDir', 'backBank', 'bucks', 'swats', 'lockY', 'footSide');   // (those that have a side: a left-handed figure's go through its mirror, section 30)
+// a figure's trunk and head as they stand in the world: a left-handed one's own joints are behind his mirror (section 30)
+const trunkNow = r => { const J = r.J, o = p => [p[0], -p[1], p[2]]; return !r.o.lefty || !HOOKS.lefty ? J : { hipC: o(J.hipC), shC: o(J.shC), head: o(J.head), shL: o(J.shR), shR: o(J.shL) }; };
 // a spot of a figure as it is drawn now: k up its spine, f ahead of that by its thickness, r aside: a point of the world
-const jointsNow = (b, M, rig) => { const r = rig || b.rig; return r && r.J && r.J.shC && !M.lump ? r.J : put({}, M.o, STAND); }, spunNow = (b, rig) => faceOf(b) + (((rig || b.rig) || 0).spin || 0);
+const jointsNow = (b, M, rig) => { const r = rig || b.rig; return r && r.J && r.J.shC && !M.lump ? trunkNow(r) : put({}, M.o, STAND); }, spunNow = (b, rig) => faceOf(b) + (((rig || b.rig) || 0).spin || 0);
 const ribs = (b, M, k, f, r, rig) => { const J = jointsNow(b, M, rig), u = V3.norm(V3.sub(J.shC, J.hipC)), rt = V3.norm(V3.sub(J.shR, J.shL)), fw = crossOf(rt, u), p = V3.lerp(J.hipC, J.shC, k), q = [0, 1, 2].map(i => p[i] + fw[i] * f * M.o.torsoW + rt[i] * r); return inWorld(b, spunNow(b, rig), M.k, q); };
 // how a figure's trunk is tipped now: nose up, to its right
-const tiltOf = (b, rig) => { const J = ((rig || b.rig) || 0).J; if (!J || !J.shC) return [0, 0]; const u = V3.norm(V3.sub(J.shC, J.hipC)); return [-Math.atan2(u[0], u[2]), Math.asin(clamp(u[1], -1, 1))]; };
+const tiltOf = (b, rig) => { const r = rig || b.rig; if (!r || !r.J || !r.J.shC) return [0, 0]; const J = trunkNow(r), u = V3.norm(V3.sub(J.shC, J.hipC)); return [-Math.atan2(u[0], u[2]), Math.asin(clamp(u[1], -1, 1))]; };
 // how far before one who hugs him he hangs, and how high: his chest on its, his waist in its hands; as it bends to him with its hands on him (low), its trunk in that row
 const chestOf = (M, J, k = .55, f = .55) => (V3.lerp(J.hipC, J.shC, k)[0] + M.o.torsoW * f) * M.k;
 const hugAt = (me, it) => { const J = put({}, me.o, CLAMPS), K = put({}, it.o, SQUEEZED); return [chestOf(me, J) + (K.hipC[0] + it.o.torsoW * .5) * it.k, Math.max(3.5 * it.k, (J.handL[2] + J.handR[2]) / 2 * me.k - V3.lerp(K.hipC, K.shC, .25)[2] * it.k)]; };
@@ -20331,7 +20334,7 @@ const nearBehind = (me, it) => { const J = put({}, me.o, CHOKES), K = put({}, it
 // on a back: his seat, or his hands, where that is; his left hand on its crown (a neck), in what grows there before him (a back); and his right one too when he needs both
 const rides = (kind, by, held, me, S, o, P) => {
   const m = me.k, cling = kind === 'back', legs = UPTO[kind] * me.o.hipZ * m, f1 = S.facing, cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), cb = Math.cos(S.bank), sb = Math.sin(S.bank), pt = (x, y, z) => { const X = x * cp - z * sp, Z = x * sp + z * cp, Y = y * cb + Z * sb, U = Z * cb - y * sb; return [S.x + X * Math.cos(f1) - Y * Math.sin(f1), S.y + X * Math.sin(f1) + Y * Math.cos(f1), S.z + U]; };
-  const it = measure(held, o.otherRig, o.lump), r = o.otherRig || held.rig, J = r && r.J && r.J.head && !it.lump && !o.seat ? r.J : null, v = share(o.left, 1), buck = share(o.buck, 0), stabs = share(o.stabs, 0);
+  const it = measure(held, o.otherRig, o.lump), r = o.otherRig || held.rig, J = r && r.J && r.J.head && !it.lump && !o.seat ? trunkNow(r) : null, v = share(o.left, 1), buck = share(o.buck, 0), stabs = share(o.stabs, 0);
   const side = +o.wrench < 0 ? -1 : 1, slid = cling ? 0 : sm((.68 - v) / .3), last = cling ? 0 : sm((.4 - v) / .2), hz = me.o.hipZ / 11.6 * m, toWorld = p => inWorld(held, spunNow(held, r), it.k, p);   // (side: of it, that he was thrown to: he slides down there, and at the last hangs there by one hand)
   // a hand (s: -1 his left) on its head: on the crown, to its own side of it, at the last on the side he hangs down; and where his arm is not that long from where he sits, slides or hangs (his shoulder), as near to that as he reaches. Always on its skin
   const onHead = s => {
