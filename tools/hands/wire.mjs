@@ -58,6 +58,9 @@ const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true
 
 /* ---------- what the host did not let him have ---------- */
 { const m = born('husk', 14, 20); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; await go(600); check(q.act && !why, 'one the host knows nothing of is his for a moment', why); await go(1200); check(why === 'lost' && !q.act, 'and then no more', why); own.act = null; m.alive = false; await go(600); }
+{ // two reach for one foe at the same moment: on the host it is the host's hero's, and soon on both
+  const m = born('husk', 0, 0); await go(900); const q = there(m); let why = null; carry(own, q, F[1]); q.act.end = w => { why = w; }; carry(h1, m, F[0]); await go(260); const first = q.act && q.act.by; await go(2200); check(first === own && why === 'lost' && q.act && q.act.net && q.act.by === ghost && m.act.by === h1, 'one that is in another\'s hands on the host is his only for that moment, and then there too', [first === own, why, q.act && q.act.by && q.act.by.pid]); check(Math.hypot(q.x - m.x, q.y - m.y) < 6, 'and is seen where the host has it', [q.x - m.x, q.y - m.y]);
+  own.act = null; h1.act.on = false; await go(1200); m.alive = false; await go(600); }
 
 /* ---------- an execution: which finisher, which way ---------- */
 {

@@ -373,14 +373,14 @@ function netActPack(m) {
 }
 const NET_KINDS = () => NET_X.acts || (NET_X.acts = Object.keys(REG.foeActs));
 /** the same on a client: a stand-in for the host's act, with its kind's flags, picture and place, so that whoever asks m.act reads what he would on the host's copy; it runs nothing (net: true). What this
- *  copy's own hero began (no stand-in: he takes hold of it, he throws it) stays as it is here until the host has had the time to begin it too, and is his no more where the host does not say so then
- *  ('lost') */
+ *  copy's own hero began (no stand-in: he takes hold of it, he throws it) stays as it is here until the host has had the time to begin it too, and is his no more where the host does not say so then,
+ *  or says that it is in somebody else's hands ('lost') */
 function netActPut(m, code, v, by) {
-  const S = code > 0 ? REG.foeActs[NET_KINDS()[Math.floor(code / 10) - 1]] : null, was = m.act;
-  if (was && !was.net) { if (was.NET_till === undefined) was.NET_till = game.time + netBehind() + .3; if ((S && was.spec === S) || game.time < was.NET_till) return; endFoeAct(m, 'lost'); } else if (netMine(m)) return;
+  const S = code > 0 ? REG.foeActs[NET_KINDS()[Math.floor(code / 10) - 1]] : null, was = m.act, whose = by < 0 ? netHero(-1 - by) : by > 0 ? NET.get('foe', by - 1) || null : null;
+  if (was && !was.net) { if (was.NET_till === undefined) was.NET_till = game.time + netBehind() + .3; if ((S && was.spec === S && !(was.by && whose && was.by !== whose)) || game.time < was.NET_till) return; endFoeAct(m, 'lost'); } else if (netMine(m)) return;
   if (!S) { m.act = null; return; } const d = code % 10, n = d + 10 * Math.round((v / 2 - d) / 10); let a = m.act;   // (n: its count, the one that ends in that digit)
   if (!a || a.spec !== S || a.n !== n) { a = m.act = { net: true, name: S.id, spec: S, rank: S.rank || 1, n, t: 0 }; for (const k of FOE_FLAGS) a[k] = !!S[k]; }
-  a.u = clamp(v - 2 * n, 0, 1); a.by = by < 0 ? netHero(-1 - by) : by > 0 ? NET.get('foe', by - 1) || null : null;
+  a.u = clamp(v - 2 * n, 0, 1); a.by = whose;
 }
 /** how long it is until what this copy's own hero begins now shows here in the host's word (s): his word's way there, and how far behind the hub's clock this copy shows the world */
 const netBehind = () => NET_X.lag / 2 + clamp(netNum(HUB.now - NET.now), 0, 1) + .1;
