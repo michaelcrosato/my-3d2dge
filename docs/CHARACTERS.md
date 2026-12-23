@@ -19,6 +19,7 @@ npm run test:changed                          # optional: the suites GitHub will
 3. Play it: `examples/emberdeep.html?character=<id>#town`, or one gallery entry: `#gallery/poses/fall`, `#gallery/skills/<skill id>` (add `?view=topdown` to change the view).
    The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero).
    For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
+   To judge one move, by its hands and feet and from every side, before it is in the game: `node tools/pose-strip.mjs <action or spec.js> --hero <id>` (its header is the manual).
    A move of the game's beside the other heroes', in the four views on one sheet, at the size a player sees it: `node tools/move-film.mjs ledge --hero wanderer,<id>` (its header has the rest; `--list` the names).
 
 ## 1. The brief, first
