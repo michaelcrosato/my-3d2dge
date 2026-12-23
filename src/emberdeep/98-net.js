@@ -888,7 +888,7 @@ function netEarly(h) {
       if (PTY.vs) { netHurt(h, hu); netShoved(h, hu, X.lag); if (h.hp - r[0] >= 1) damageNumber(h, h.hp - r[0], false, 'phys'); } }   // (versus: a blow on him has waited for what he did before it fell, netGraced, so its word comes as the blow is drawn: now, not when his view comes to it)
     if (Array.isArray(hu) && hu[2] !== (h.NET_hk || 0)) { h.NET_hk = hu[2]; netDown(h, hu); } }
   }
-  if (h.dead) return; const wait = r[17] | 0, S = X.spent = X.spent.filter(q => q.n > X.rawAck || (wait && q.did && (q.did - wait + 10000) % 10000 < 5000)), sum = k => S.reduce((n, q) => n + (q[k] || 0), 0), off = X.off, dt = game.o.step || 1 / 120, regen = (h.stats.emberRegen || 0) * X.lag;
+  if (h.dead) return; const wait = r[17] | 0, S = X.spent = X.spent.filter(q => q.n > X.rawAck || (wait && q.did && (q.did - wait + 10000) % 10000 < 5000)), sum = k => S.reduce((n, q) => n + (q[k] || 0), 0), off = X.off, dt = game.o.step || 1 / 120, regen = (TRS_dry(h) ? 0 : h.stats.emberRegen || 0) * X.lag;
   // (what the host had, less what it has not heard him spend; a difference that stays is taken up, a small or a passing one is not: a roll or a drop of ember come back here a moment before its word of it)
   const lease = (k, now, want, near, slow) => { if (Math.abs(now - want) <= near) { off[k] = 0; return false; } off[k] = (off[k] || 0) + dt; return off[k] > slow && ((off[k] = 0), true); };
   const em = clamp(netNum(r[2]) + regen - sum('e'), 0, h.maxEmber), po = Math.max(0, netNum(r[4]) - sum('p')), ro = Math.max(0, netNum(r[5]) - sum('d'));
@@ -994,7 +994,7 @@ const netWords = {
   perfect: d => { const h = netHero(d.p); if (!h) return; h.perfectT = 1.1 * TUNE.perfectSlow; sfx('warp', { vol: h === netOwn() ? .6 : .25 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5); P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (h === netOwn()) heroKeys(h).rumble(.35, .1); },
   rise: d => { const h = netHero(d.p); if (!h) return; const n = h.potions; if (h.act) endAction(h); reviveHero(h); h.potions = Math.min(n, h.maxPotions); h.x = netNum(d.x, h.x); h.y = netNum(d.y, h.y); h.vx = h.vy = 0; h.NET_upT = 0; if (h === netOwn()) { netRises(h); NET_X.raw = null; } else h.act = null; },
   raise: d => { const f = netHero(d.p), by = netHero(d.b); if (!f) return; if (!f.dead) netFell(f); const x = f.x, y = f.y; netMake(() => PTY_raise(f, by)); f.x = x; f.y = y; f.NET_upT = 0; if (f === netOwn()) NET_X.raw = null; else f.act = null; },
-  clear: d => { ED.stats.kills = netNum(d.k); const h = netOwn(), L0 = ED.L; if (L0) { L0.leaving = true; sfx('portal'); notify(CAPS(TX('scene.cleared', { depth: NUM(netNum(d.d)), time: clockTime(netNum(d.t)) }) + '  •  ' + TX('scene.cleared.kills', { count: netNum(d.k) })), '#c8c0d8', 4); } if (h && h.alive && !h.dead) SCN_ascend(h); },
+  clear: d => { ED.stats.kills = netNum(d.k); const h = netOwn(), L0 = ED.L; if (L0) { L0.leaving = true; sfx('portal'); notify(CAPS(TX('scene.cleared', { depth: NUM(netNum(d.d)), time: clockTime(netNum(d.t)) }) + '  •  ' + TX('scene.cleared.kills', { count: netNum(d.k) })) + TRS_tally(L0), '#c8c0d8', 4); } if (h && h.alive && !h.dead) SCN_ascend(h); },
   ko: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (!h.dead) netFell(h); h.vs.lives = netNum(d.l); VS_fell(h, netHero(d.b)); },
   back: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (h.act) netAs(h, () => endAction(h)); h.NET_upT = 0; VS_back(h, netNum(d.x, h.x), netNum(d.y, h.y)); if (h !== netOwn()) { h.act = null; return; } if (h.act && h.act.arrives) netInto(h, NET_X.lag + .1); game.cam.snap = true; NET_X.raw = null; NET_X.spent = []; },   // (.1: an event waits for the view: the module's delay)
   over: d => { const R0 = ED.round, L0 = ED.L; if (PTY.vs) { netVersusOver(d); return; } if (!R0 || R0.done) return; R0.done = true; R0.at = R0.stop = netNum(d.at, HUB.now); for (const h of ED.heroes) h.inv = 1e9; if (L0 && L0.exit && L0.rec && L0.rec.boss) { L0.exit.open = true; L0.leaving = true; } sfx('chime'); },
@@ -1016,7 +1016,7 @@ function netBuffs(h, L) {
 }
 
 /** a buff's name in this copy's language where it is a skill's, a power's or a passive's, else as the host's has it */
-const netBuffName = b => { const S = (Object.hasOwn(REG.skills, b.i) && REG.skills[b.i]) || (Object.hasOwn(REG.powers, b.i) && REG.powers[b.i]) || (Object.hasOwn(REG.passives, b.i) && REG.passives[b.i]); return (S && S.name) || String(b.w || ''); };
+const netBuffName = b => { const S = (Object.hasOwn(REG.skills, b.i) && REG.skills[b.i]) || (Object.hasOwn(REG.powers, b.i) && REG.powers[b.i]) || (Object.hasOwn(REG.passives, b.i) && REG.passives[b.i]); return (S && S.name) || (b.i.startsWith('TRS_') && Object.hasOwn(TRS_BOONS, b.i.slice(4)) ? TRS_boonName(b.i.slice(4)) : String(b.w || '')); };
 
 /* ---------- the kit is the player's ---------- */
 const netKit = h => ({ gear: h.gear, skills: h.skills, slots: h.slots, tree: h.tree, pts: h.pts });

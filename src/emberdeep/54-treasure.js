@@ -1,0 +1,426 @@
+/* =============================================================================
+ * TREASURE: what a depth keeps for whoever looks (docs/HANDOFF-HANDS.md, B2; DESIGN.md, Treasure)
+ * The scenes (53-scenes.js) have drawn trunks, barrels, urns, altars and camps from the first. Here each of them answers.
+ *   chests     one to three a depth hold something. They stand ajar and lit from within, so they are seen from afar: the scenes' own trunks first, else one of ours in a corner the straight way
+ *              misses. Any blow, a roll into it, a keg, a body thrown at it splits it at once; a tap of the use key kicks it open in .3 s (never offered in a fight: 17-hands.js). Four kinds, told
+ *              apart before a hand is laid on them (TRS_KINDS): plain; barred with iron (hands do nothing: three blows, or one keg or body); cursed (a violet seam: it holds more, and the
+ *              room answers with a champion's pack out of the floor); and one that bites (its lid breathes: 54a-mimic.js)
+ *   what breaks   every other trunk, and each barrel, pot, urn, crate, bottle, box, table and stool a depth has (TRS_BREAKS), bursts from blows, rolls, blasts and whatever is thrown or knocked
+ *              through it, in its own pieces and with its own sound. Nothing of them is solid and no bolt stops at one (soft): they are in nobody's way. Now and then one holds a coin, a mote
+ *              of ember, seldom a flask. They stand in races, clips and moments too, empty there
+ *   the camp's fire   (TRS_fire) use drops him down by it, hands out: life and flasks back in a second, once; a dead one catches from his spark first. Let be, he sits, and so do his friends
+ *   a great find   (TRS_raise) the first legendary or unique a hero takes in a depth goes up over his head in its own light, its name under him: .9 s, and he may walk on under it
+ *   altars     54b-altars.js
+ * THE MAP shows a chest once its cell is seen, until it is open; the line at a depth's end says how many of them he found (TRS_tally). How many, how good and how often are knobs (01-tune.js,
+ * Treasure). WHERE THEY STAND: def('placers', 'chests' | 'breaks' | ...), after the scenes: a prop is hidden and a thing put in its place, or (what breaks) the prop stays as it is, and the thing
+ * is only where it can be struck. A CHEST'S STATE is on it (t.st: 0 shut, 1 kicked open, 2 split, 3 its jaws are shut on somebody, 4 it has got up), so a trip through the town portal finds it as it was.
+ * A SHARED WORLD: the host decides, each copy shows: whatever here only looks or sounds (TRS_opened, TRS_burst, TRS_pieces) is called by the change of state on every copy and is filed as each copy's
+ * own; loot, foes and numbers are behind a check of ED.net. RANDOM NUMBERS: where things stand comes from the placers' own streams; pieces, glints and sounds have dice of their own (TRS_quiet), so
+ * that a pot broken in a race or a clip moves no other number there.
+ * Its words are lines (54-treasure.lines.json: treasure.*). Private names start with TRS_. tools/hands/treasure.mjs, breaks.mjs, fires.mjs.
+ * ============================================================================= */
+const TRS_DICE = E.rng(0x7ea5);
+/** fn() with random numbers of its own: what only looks and sounds takes none of the world's */
+function TRS_quiet(fn) { const was = Math.random; Math.random = TRS_DICE; try { return fn(); } finally { Math.random = was; } }
+const TRS_r = (a, b) => a + Math.random() * (b - a), TRS_pick = l => l[(Math.random() * l.length) | 0];
+/** a level's treasure: { chests, breaks, fires, altar, all (how many chests it has), open (how many of them are), greed: an altar's bargain (54b-altars.js) } */
+const TRS_of = L0 => L0.TRS || (L0.TRS = { chests: [], breaks: [], fires: [], altar: null, all: 0, open: 0, greed: false });
+
+/* ---------- the chests' shapes ----------
+ * Entries of the engine's kind (docs/ASSETS.md): a box with a lid on a hinge at its back (lid: degrees open), written facing south. full: gold in it, and the light that comes off it (its last slab
+ * glows, so it is what is seen through the gap). bars: how many of its irons still hold. The same box and lid are the monster's jaws (54a-mimic.js) */
+const TRS_ARCH = [[-5, 0], [-5.1, 2], [-4.2, 3.8], [-2.2, 5], [0, 5.4], [2.2, 5], [4.2, 3.8], [5.1, 2], [5, 0]];
+const TRS_arch = (k, down = 0) => TRS_ARCH.map(([a, b]) => [a * k, Math.max(0, b * k - down)]), TRS_shell = (k, in1, down = .3) => TRS_arch(k).concat(TRS_arch(in1, down).reverse());
+/** parts on the lid, their z from the box's rim: the whole turned back about its hinge */
+const TRS_hinge = (lid, parts) => ['group', [0, -5, 7.7], [lid, 0, 0], [['group', [0, 5, 0], 0, parts]]];
+const TRS_box = [['box', 'd', [0, 0, 0], [15, 9, .8]], ['box', 'w', [0, 4.6, 0], [16, 1, 7.6]], ['box', 'w', [0, -4.6, 0], [16, 1, 7.6]], ['mirror', 'x', ['box', 'w', [7.6, 0, 0], [1, 8.6, 7.6]]],
+  ['mirror', 'x', ['box', 'b', [5.2, 0, 0], [1.7, 10.7, 7.9]]], ['mirror', 'x', ['box', 'b', [7.9, 0, 0], [.7, 10.8, 1.4]]], ['box', 'b', [0, 5.1, 6.6], [16.4, .7, 1]]];
+const TRS_lid = [['prism', 'l', [0, 0, 0], TRS_shell(1, .8), 15.6, { axis: 'x' }], ['mirror', 'x', ['prism', 'l', [7.6, 0, 0], TRS_arch(1), .9, { axis: 'x' }]], ['mirror', 'x', ['prism', 'b', [5.2, 0, 0], TRS_shell(1.07, .86), 1.7, { axis: 'x' }]]];
+const TRS_gold = full => (full ? [['lathe', 'g', [0, 0, 3.6], [[0, 0], [6.4, 0], [4.6, 2.4], [2, 3.4], [0, 3.8]], { sq: .56 }], ['box', 's', [0, .2, 6.7], [13.6, 7.6, .4]]] : []);
+E.addAssets({ set: 'trs', format: 1, shapes: {
+  chest: { params: { lid: 0, full: 1 }, mats: { w: '#8a5230 planks bw=2.6', l: '#96603a planks bw=2.6', b: '#8e96a6 metal', d: '#2a1810', g: '#e8b23a speck amount=.4', k: '#d8a038 metal', s: '#ffe9a0 none glow=1' },
+    make: ({ lid, full }) => [...TRS_box, ...TRS_gold(full), TRS_hinge(lid, [...TRS_lid, ['box', 'k', [0, 5.3, -2.2], [3, 1, 3.4]]])] },
+  barred: { params: { lid: 0, full: 1, bars: 3 }, mats: { w: '#6e4a32 planks bw=2.6', l: '#785238 planks bw=2.6', b: '#4a4e5c metal', d: '#2a1810', g: '#e8b23a speck amount=.4', k: '#34384a metal', i: '#6c7284 metal rivet=3', s: '#ffe9a0 none glow=1' },
+    make: ({ lid, full, bars }) => [...TRS_box, ...TRS_gold(full), TRS_hinge(lid, [...TRS_lid, ['box', 'k', [0, 5.4, -4.4], [4.4, 1.6, 4]], ['box', 'd', [0, 6.2, -3.4], [1, .5, 1.6]]]),
+      ...(bars > 0 ? [['prism', 'i', [0, 0, 0], [[-6, 0], [-6.3, 10], [-5, 12.7], [-2.4, 14], [2.4, 14], [5, 12.7], [6.3, 10], [6, 0], [5.4, 0], [5.6, 9.6], [4.4, 12], [2, 13], [-2, 13], [-4.4, 12], [-5.6, 9.6], [-5.4, 0]], 2.6, { axis: 'x' }]] : []),
+      ...(bars > 1 ? [['box', 'i', [0, 6, 4.6], [18, 1, 2]], ['box', 'i', [0, -6, 4.6], [18, 1, 2]], ['mirror', 'x', ['box', 'i', [8.8, 0, 4.6], [1, 12.6, 2]]]] : []), ...(bars > 2 ? [['mirror', 'x', ['box', 'i', [4.4, 6.4, 1.2], [1.2, .8, 8]]]] : [])] },
+  cursed: { params: { lid: 0, full: 1 }, mats: { w: '#3a3048 planks bw=2.6', l: '#443856 planks bw=2.6', b: '#7a6a9a metal', d: '#160e20', g: '#b070ff speck amount=.4', k: '#d8ceb4 noise', e: '#e060ff none glow=1', s: '#d070ff none glow=1' },
+    make: ({ lid, full }) => [...TRS_box, ...TRS_gold(full), ['mirror', 'x', ['box', 'e', [2.4, 5.15, 2.4], [.7, .3, 2.6]]],
+      TRS_hinge(lid, [...TRS_lid, ['ball', 'k', [0, 5.6, -.6], 2.1, { sz: 1.05 }], ['box', 'k', [0, 6, -3], [2.4, 1.6, 1.4]], ['mirror', 'x', ['box', 'e', [.9, 7.4, -.9], [.9, .5, 1]]]])] }
+} });
+
+/* ---------- the four kinds ----------
+ * shape, ajar: how far its lid stands open while it waits; light, glow: of what is in it; wood, iron: its pieces; items: [so many, the chance of one more], first: the least rarity of the first, boost:
+ * luck, heap: times a boss's gold, piles, flask: the chance of one; bars: how many blows its irons take; from: the first depth it is met at, share: how often (01-tune.js) */
+const TRS_PLAIN = { shape: 'trs:chest', ajar: 16, light: '#ffc860', glow: '#ffe9a0', wood: ['#5e3620', '#8a5230', '#b07a4a'], iron: ['#5c6474', '#8e96a6', '#c8d0e0'] };
+const TRS_KINDS = {
+  plain: Object.assign({ items: [1, .35], first: 1, boost: .25, heap: .5, piles: 3, flask: .3 }, TRS_PLAIN),
+  barred: { shape: 'trs:barred', ajar: 0, light: '#ffb850', glow: '#ffe9a0', wood: ['#4a3020', '#6e4a32', '#94704e'], iron: ['#3c404e', '#5c6070', '#8a90a2'], items: [2, .35], first: 2, boost: .4, heap: .8, piles: 4, flask: .4, bars: 3, from: 1, share: () => TUNE.chestBarred },
+  cursed: { shape: 'trs:cursed', ajar: 12, light: '#b050ff', glow: '#e070ff', wood: ['#241c32', '#3a3048', '#5e5078'], iron: ['#54487a', '#7a6a9a', '#b0a0d8'], items: [3, .4], first: 2, boost: .6, heap: 1.2, piles: 5, flask: .5, from: 2, share: () => TUNE.chestCursed },
+  bites: Object.assign({ items: [2, .4], first: 2, boost: .4, heap: .9, piles: 4, flask: .4, from: 3, share: () => TUNE.chestBites }, TRS_PLAIN)
+};
+/** what chest t is to look at and to open: its kind, or cursed, every one of them, by an altar's bargain */
+const TRS_kind = t => TRS_KINDS[ED.L && ED.L.TRS && ED.L.TRS.greed ? 'cursed' : t.what];
+
+/* ---------- a chest ---------- */
+/** a chest at (x, y), its front toward facing: a thing of the level (45-mechanics-core.js) */
+function TRS_chest(x, y, what, facing, size = 1) {
+  const K = TRS_KINDS[what], t = { kind: 'TRS_chest' /* not words */, x, y, r: 6.5 * size, top: 12, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', what, facing, size, st: 0, bars: K.bars || 0, struckT: -9, wake: 0, t: 0, lid: K.ajar, lidV: 0, wob: 0, by: null, ang: 0, ph: (x * .37 + y * .61) % TAU,
+    onHit(hit) { TRS_struck(this, hit); }, update(dt) { TRS_chestStep(this, dt); }, draw(r) { TRS_drawChest(this, r); } };
+  return t;
+}
+/** a blow on chest t: it splits; with irons on it each blow takes one off, a keg, a blast, a body all of them; and one that bites is awake (54a-mimic.js), dazed by it */
+function TRS_struck(t, hit) {
+  if (t.st || !hit) return; const K = TRS_kind(t), h = heroOf(hit.src) || null, tags = hit.tags || [], hard = tags.includes('blast') || tags.includes('body'), ang = hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, t) : 0;
+  MOV.applied = true; if (K === TRS_KINDS.bites) { TRS_wake(t, h, 'struck' /* not words */, ang); return; }
+  if (K.bars && t.bars > 0 && !hard) {
+    if (game.time - t.struckT < .12) return; t.struckT = game.time; t.bars--; if (t.bars > 0) { TRS_ironed(t, ang); return; }
+  }
+  TRS_open(t, h, tags.includes('blast') ? 'blast' : 'split' /* not words */, ang);
+}
+/** one of its irons is struck off, on every copy: a clang, sparks, the bar itself spinning away */
+function TRS_ironed(t, ang) {
+  t.wob = 1; t.ang = ang; const c = TRS_KINDS.barred.iron, x = t.x + Math.cos(ang) * 4, y = t.y + Math.sin(ang) * 4;
+  TRS_quiet(() => { P.sparks(t.x - Math.cos(ang) * 5, t.y - Math.sin(ang) * 5, 9, 10, ang + Math.PI, { color: '#ffd36a' }); TRS_pieces(x, y, 8, [{ k: 'bar', l: 11, w: 1.8, c }], ang, 110); });
+  sfxAt('hnd_blade_shield', t, { pitch: 1.15 }); sfxAt('hnd_chain', t, { vol: .5 }); shake(1.5); game.freeze(.03);
+}
+/** chest t is opened by h (or by nobody): how: 'hand' kicked open, 'split' or 'blast' in pieces. What it looks like is every copy's; what leaps out is the host's to say */
+function TRS_open(t, h, how, ang = 0) {
+  if (t.st) return; const K = TRS_kind(t), S = TRS_of(ED.L); t.st = how === 'hand' ? 1 : 2; t.by = h; t.ang = ang; t.t = 0; t.hittable = false; t.mapColor = null; t.bars = 0; t.blown = how === 'blast'; if (t.st === 2) t.solid = false; S.open++;
+  TRS_opened(t, K, how, ang); handsEvent('opened', { what: 'chest', how, by: h || null, thing: t }); if (ED.net === 'client') return;
+  MOV.applied = true; TRS_pay(t, K, h); if (K === TRS_KINDS.cursed) t.wake = .16;
+}
+/** what it holds, thrown up out of it: each hero of a party has his own share (his luck, his alone to take), as a slain foe's */
+function TRS_pay(t, K, h, o = {}) {
+  const C = { x: t.x, y: t.y, depth: ED.depth || 1 }, k = TUNE.chestLoot * (ED.L.TRS.greed ? 2 : 1);
+  for (const q of ED.heroes.length > 1 ? lootHeroes() : [h || nearestHero(t.x, t.y)]) BOS_spray(C, q, Object.assign({ items: Math.max(1, Math.round((K.items[0] + (rnd.chance(K.items[1]) ? 1 : 0)) * k)), first: K.first, roll: true, boost: K.boost, heap: K.heap * k, piles: K.piles, flask: K.flask, wait: .05, wide: t.st === 2 ? 3.4 : 2, up: 130 }, o));
+}
+/** a chest flies open or apart, seen and heard on every copy */
+function TRS_opened(t, K, how, ang) {
+  const x = t.x, y = t.y, cursed = K === TRS_KINDS.cursed, hand = how === 'hand'; t.lidV = hand ? 1500 : 0; t.wob = hand ? 1 : 0;
+  TRS_quiet(() => {
+    if (!hand) { TRS_pieces(x, y, 6, TRS_BITS.chest(K), ang, how === 'blast' ? 150 : 95); P.dust(x, y, 2, 8, { speed: 45 }); TRS_stain(x, y, 8, '#1a1016', 9); }
+    P.glints(x, y, 10, 12, K.glow, 16); P.ring(x, y, 3, 30, K.glow, .4); if (cursed) { P.ring(x, y, 6, 90, '#b050ff', .6); P.smoke(x, y, 8, 6, { size: 4, color: '#4a2a6a', dark: '#1a1028', light: '#8a5ac0' }); game.flash('#8a30e0', .1, .3); }
+  });
+  sfxAt(hand ? 'hnd_lid_open' : 'hnd_burst_wood', t); sfxAt('hnd_coins', t, { vol: .8 }); if (hand) sfxAt('hnd_body_wood', t, { vol: .6 }); sfx('secret', { vol: .28, vary: 0 });
+  if (cursed) { sfxAt('hnd_growl', t, { pitch: .55 }); sfxAt('bos_rumble', t, { vol: .5 }); } shake(hand ? 2 : 3); game.freeze(hand ? .025 : .04);
+}
+/** the floor cracks round whoever opened a cursed one, and half a second later they come up through it: a champion and his own (the host's) */
+function TRS_answer(t, dt) {
+  if (t.wake > 0) {
+    if ((t.wake -= dt) > 0) return; const h = t.by && t.by.alive && !t.by.dead ? t.by : nearestHero(t.x, t.y), at = h && Math.hypot(h.x - t.x, h.y - t.y) < 90 ? h : t, M = ED.L.map, n = Math.round(6 * Math.min(2, DIFF.density)); t.spots = [];
+    for (let k = 0; k < 60 && t.spots.length < n; k++) { const a = k * 2.4 + rnd() * .5, d = 38 + rnd() * 28, x = at.x + Math.cos(a) * d, y = at.y + Math.sin(a) * d; if (M.walkable(Math.floor(x / T16), Math.floor(y / T16)) && M.los(at.x, at.y, x, y) && M.floorAt(x, y) !== 'pit' && t.spots.every(p => Math.hypot(p[0] - x, p[1] - y) > 15)) t.spots.push([x, y]); }
+    for (const [x, y] of t.spots) TRS_cracks(x, y, .55); t.come = .55; return;
+  }
+  if (!(t.come > 0) || (t.come -= dt) > 0) return; const depth = ED.depth || 1, pool = (ED.L.rec && ED.L.rec.pool) || ['husk'], id = ++spawnPack.n, main = pickArch(pool, rnd, depth), aff = rnd.shuffle(Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth && (!a.ok || a.ok(REG.archetypes[main])))).slice(0, 1).map(a => a.id);
+  t.spots.forEach(([x, y], i) => {
+    const champ = i % 2 === 0, m = spawnMonster(main, x, y, { elite: champ && aff.length ? 1 : 0, affixes: champ && aff.length ? aff : null, instant: true }); if (!m) return; m.pack = id; if (!i) m.packLead = true; m.homeX = x; m.homeY = y; m.ai.aware = true; m.cool = .7 + rnd() * .8; m.facing = angTo(m, nearestHero(x, y) || t);
+    if (!m.canFly) { m.z = .5; m.vz = 150 + rnd() * 25; m.air = true; } TRS_upFrom(x, y); handsEvent('risen', { m, how: 'earth' });
+  });
+  t.spots = null; shake(5);
+}
+/** the floor splits at (x, y) and glows for dur seconds, wider and wider: something is coming up (one of NET_MAKERS) */
+function TRS_cracks(x, y, dur) {
+  const n = 6, arms = Array.from({ length: n }, (_, i) => { const a = i / n * TAU + E.hash2(x, i) * .8, L1 = [[x, y]]; let px0 = x, py0 = y, b = a; for (let k = 1; k <= 3; k++) { b = a + (E.hash2(i * 7 + k, y) - .5) * 1.2; px0 += Math.cos(b) * 3.6; py0 += Math.sin(b) * 3.6; L1.push([px0, py0]); } return L1; });
+  sfxAt('hnd_stone_grind', { x, y }, { vol: .4, pitch: 1.3 });
+  FX.visual(dur + .5, (r, u) => {
+    if (!r.visible(x, y, 0)) return; const t = u * (dur + .5), g1 = clamp(t / dur, 0, 1), a = t > dur ? 1 - (t - dur) / .5 : 1;
+    r.decal(() => { r.groundDisc(x, y, 11 * g1, '#5a1a8a', .35 * a); for (const L1 of arms) for (let k = 1; k < L1.length; k++) { if (g1 * 3 < k - 1) break; const e = clamp(g1 * 3 - (k - 1), 0, 1), p = r.w(...L1[k - 1]), q = r.w(lerp(L1[k - 1][0], L1[k][0], e), lerp(L1[k - 1][1], L1[k][1], e)); px.blend(r.tgt, a, 'normal', () => { px.line(r.tgt, p[0], p[1], q[0], q[1], '#1a0826', 3); px.line(r.tgt, p[0], p[1], q[0], q[1], '#e080ff'); }); } }, { emissive: .9 });
+    L.add(x, y, 4, 34 * g1, .9 * a, { color: '#b050ff' });
+  }, (f, dt) => TRS_quiet(() => { if (f.t < dur && Math.random() < dt * 26) P.bits(x, y, 1, 1, ['#6a5a7a', '#3a3048', '#b070ff']); }));
+}
+/** and up through it one comes: earth, dust, a breath of violet (one of NET_MAKERS) */
+function TRS_upFrom(x, y) {
+  TRS_quiet(() => { P.dust(x, y, 0, 9, { speed: 60, color: '#6a5a6a' }); P.bits(x, y, 2, 9, ['#4a3a4a', '#6a5a6a', '#2a2030', '#b070ff']); P.ring(x, y, 3, 20, '#c080ff', .35); }); sfxAt('hnd_earth', { x, y });
+}
+/** a step of a chest: its lid on its spring, one that bites breathing, a glint now and then, and what a curse still owes */
+function TRS_chestStep(t, dt) {
+  const K = TRS_kind(t); t.t += dt; t.wob = Math.max(0, t.wob - dt * 4); if (t.st > 1) { if (t.wake > 0 || t.come > 0) TRS_answer(t, ED.net === 'client' ? 0 : dt); if (t.st === 3) TRS_jaws(t, dt); return; }
+  let to = K.ajar; if (t.st === 1) to = 106; else if (K === TRS_KINDS.bites) to += TRS_breath(t);
+  t.lidV += ((to - t.lid) * (t.st ? 190 : 60) - t.lidV * (t.st ? 13 : 12)) * dt; t.lid += t.lidV * dt; if (t.lid > 124) { t.lid = 124; t.lidV *= -.35; } if (t.lid < 0) { t.lid = 0; t.lidV = 0; }
+  if (t.wake > 0 || t.come > 0) TRS_answer(t, ED.net === 'client' ? 0 : dt);
+  if (!t.st && !K.bars) TRS_quiet(() => { if (Math.random() < dt * 1.7) P.glints(t.x + Math.cos(t.facing) * 5, t.y + Math.sin(t.facing) * 5, 7 + Math.random() * 7, 1, K.glow, 7); if (K === TRS_KINDS.cursed && Math.random() < dt * 4) P.add({ kind: 'ember', x: t.x + TRS_r(-6, 6), y: t.y + TRS_r(-4, 4), z: 9, vz: 14, vx: TRS_r(-4, 4), drag: .6, max: 1.1, color: '#c070ff' }); });
+}
+/** drawn: the box, its lid as far as it is open, the light that comes out through the gap (over the lighting, so it is seen across a dark room) and lies on the floor before it */
+function TRS_drawChest(t, r) {
+  if (t.st === 2 || t.st === 4 || !r.visible(t.x, t.y, 0, 90, 60, 70)) return; const K = TRS_kind(t), c = Math.cos(t.facing), s = Math.sin(t.facing), w = t.wob > 0 ? Math.sin(t.wob * 22) * t.wob * 1.1 : 0, x = t.x + Math.cos(t.ang) * w, y = t.y + Math.sin(t.ang) * w;
+  if (t.st === 3) { TRS_drawMaw(t, r, x, y); return; }
+  const full = t.st ? 0 : 1, lid = Math.round(t.lid / 7) * 7; r.shape(K.shape, x, y, 0, { facing: t.facing, scale: t.size, params: K.bars ? { lid, full, bars: t.bars } : { lid, full } });
+  const pulse = .82 + .18 * Math.sin(game.time * 2.3 + t.ph), gone = t.st ? Math.max(0, 1 - t.t * 1.1) : K.bars ? .5 : 1, gap = clamp(t.lid / 16, K.bars ? .5 : 0, t.st ? 2.4 : 1.5), a = pulse * gone * gap; if (a <= .02) return;
+  const z = t.size, fx = x + c * 9 * z, fy = y + s * 9 * z; L.add(fx, fy, 10, 38 + 24 * Math.min(1.6, a), .3 + .34 * Math.min(1.6, a), { color: K.light });
+  r.decal(() => { r.groundDisc(fx + c * 3, fy + s * 3, 6 + 4 * a, K.light, .1 * a); r.groundDisc(fx + c * 1.5, fy + s * 1.5, 4 + 2 * a, K.light, .12 * a); }, { emissive: .5 });
+  const v = r.view, front = c * v.fx + s * v.fy, k = Math.min(1, a) * (front < -.2 ? .1 : .2), seen = foeGlowSeen(fx, fy, 8);   // (front: is its front toward the eye; the light of one seen from behind is only a rim over the lid)
+  r.queue(x, y, 0, g => { const zm = v.zoom || 1, at = q => r.w(x + (c * 4.8 - s * q) * z, y + (s * 4.8 + c * q) * z, 7.8 * z); px.glow(g, 1); for (const q of [-4.4, 0, 4.4]) { const [gx, gy] = at(q); r.glowDisc(g, gx, gy, (3.4 + 1.6 * a) * zm, K.light, k); }
+    if (t.st) { const [gx, gy] = at(0), h1 = 56 * zm * E.ease.outCubic(clamp(t.t * 7, 0, 1)); px.blend(g, .34 * gone, 'add', () => { px.rect(g, gx - 2 * zm, gy - h1, 4 * zm, h1, K.light); px.rect(g, gx - .5 * zm, gy - h1, Math.max(1, zm), h1, '#ffffff'); }); } }, { emissive: seen, bias: .03 });
+}
+
+/* ---------- pieces: what is left of a thing that bursts ----------
+ * One effect for all of a burst: slabs that turn over in the air, bounce, slide and lie, then fade. k: 'slab' (l long, w wide), 'shard' (three corners: clay, glass), 'bar' (iron: rings as it lands), 'hoop' (a
+ * barrel's iron: it lands on its edge, rolls off and falls over). c: its colours, dark to light, picked by how the light falls on it as it turns. There are never more than TRS_MOST in the air
+ * and on the floor: a whirl through ten crates makes smaller bursts, not a slower frame */
+const TRS_MOST = 110, TRS_live = () => ED.fx.reduce((n, f) => n + (f.TRS_n || 0), 0);
+function TRS_pieces(x, y, z, L1, ang = null, speed = 90, life = 1.5) {
+  const live = TRS_live(), room = Math.max(.25, 1 - live / TRS_MOST), list = [], n = live > TRS_MOST ? 1 : Math.max(1, Math.round(L1.length * room));
+  for (let i = 0; i < n; i++) {
+    const q = L1[Math.floor(i / n * L1.length)], a = ang === null ? Math.random() * TAU : ang + (Math.random() - .5) * (q.k === 'hoop' ? 1 : 2.3), v = speed * (.35 + Math.random() * .85) * (q.k === 'hoop' ? .8 : 1);
+    list.push({ k: q.k || 'slab', l: (q.l || 6) * TRS_r(.8, 1.2), w: q.w || 1.8, c: q.c, x: x + TRS_r(-3, 3) + (q.dx || 0), y: y + TRS_r(-3, 3) + (q.dy || 0), z: Math.max(1, z + TRS_r(-3, 5)), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: TRS_r(70, 170), a: Math.random() * TAU, va: TRS_r(-14, 14), b: Math.random() * TAU, vb: TRS_r(-16, 16), t: Math.random(), rest: false, last: life * TRS_r(.75, 1.3), n: 0 });
+  }
+  const M = ED.L && ED.L.map;
+  const f = FX.visual(life * 1.35, r => { for (const p of list) if (p.last > 0) TRS_drawPiece(p, r); }, (F, dt) => {
+    for (const p of list) {
+      if (p.last <= 0) continue; if ((p.last -= dt) <= 0) { F.TRS_n--; continue; } if (p.rest) continue;
+      p.vz -= 430 * dt; const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt; if (M && M.heightAt(nx, ny) > p.z + 1) { p.vx *= -.4; p.vy *= -.4; } else { p.x = nx; p.y = ny; } p.z += p.vz * dt; p.a += p.va * dt; p.b += p.vb * dt;
+      if (p.z > .4 || p.vz > 0) continue; p.z = .4; const v = -p.vz;
+      if (p.k === 'hoop') { p.vz = v > 60 ? v * .3 : 0; p.b = p.vb = p.va = 0; p.roll = true; const k = Math.exp(-1.5 * dt), sp = Math.hypot(p.vx, p.vy); p.vx *= k; p.vy *= k; p.a = Math.atan2(p.vy, p.vx); p.fall = sp < 26 ? Math.min(1, (p.fall || 0) + dt * 4) : 0; if (p.fall >= 1) p.rest = true; continue; }
+      if (v > 45 && p.n++ < 2) { p.vz = v * .34; p.vx *= .6; p.vy *= .6; p.va *= .6; p.vb *= .5; if (p.k === 'bar') sfxAt('hnd_blade_stone', p, { vol: .25, pitch: 1.5 }); } else { p.rest = true; p.b = 0; }
+    }
+  });
+  f.NET_l = true; f.TRS_n = list.length; return f;   // (NET_l: each copy's own: 98-net.js)
+}
+function TRS_drawPiece(p, r) {
+  if (!r.visible(p.x, p.y, p.z, 10, 10, 10)) return; const al = clamp(p.last * 2.5, 0, 1), ca = Math.cos(p.a), sa = Math.sin(p.a), cb = Math.cos(p.b), sb = Math.sin(p.b), T = p.c, put = fn => r.queue(p.x, p.y, p.z, g => (al < 1 ? px.blend(g, al, 'normal', () => fn(g)) : fn(g)));
+  if (p.k === 'hoop') {   // (a ring on its edge as it rolls, tipping over at last)
+    const R0 = p.l / 2, lay = p.fall || 0, up = Math.cos(lay * Math.PI / 2), out = Math.sin(lay * Math.PI / 2);
+    put(g => { let a0 = null; for (let i = 0; i <= 10; i++) { const u = i / 10 * TAU, f0 = Math.cos(u) * R0, u1 = Math.sin(u) * R0, side = p.roll ? u1 * out : u1 * sb, w = r.w(p.x + ca * f0 - sa * side, p.y + sa * f0 + ca * side, p.z + (p.roll ? (R0 + u1) * up + .2 : u1 * cb)); if (a0) px.line(g, a0[0], a0[1], w[0], w[1], u < Math.PI ? T[2] : T[0]); a0 = w; } }); return;
+  }
+  const dx = ca * cb * p.l / 2, dy = sa * cb * p.l / 2, dz = sb * p.l / 2, ex = -sa * p.w / 2, ey = ca * p.w / 2, lit = Math.abs(cb) * .8 + ca * .3 + p.t * .4, c = lit > 1 ? T[2] : lit > .5 ? T[1] : T[0], W = (a, b) => r.w(p.x + dx * a + ex * b, p.y + dy * a + ey * b, p.z + dz * a);
+  put(g => { const P4 = p.k === 'shard' ? [W(-1, -1), W(1, 0), W(-.4, 1.6)] : [W(-1, -1), W(1, -1), W(1, 1), W(-1, 1)]; px.poly(g, P4, c); if (p.w > 1.2) px.line(g, P4[0][0], P4[0][1], P4[1][0], P4[1][1], T[p.k === 'bar' ? 2 : 0]); });
+}
+/** what was spilt or burnt, a while on the floor (each copy's own) */
+function TRS_stain(x, y, r0, color, dur = 6, wet = 0) {
+  FX.visual(dur, (r, u) => { if (!r.visible(x, y, 0)) return; const a = .5 * clamp((1 - u) * 4, 0, 1), k = E.ease.outCubic(clamp(u * dur * 5, 0, 1)); r.decal(() => { r.groundDisc(x, y, r0 * k, color, a); r.groundDisc(x + 3, y - 2, r0 * .55 * k, color, a); if (wet) r.groundDisc(x - 1, y - 1, r0 * .5 * k, wet, a * .5); }); }).NET_l = true;
+}
+/** what a whole thing comes apart into: { k, l, w, c } a piece */
+const TRS_BITS = {
+  wood: (n, c, l = 8, w = 2.2) => Array.from({ length: n }, () => ({ l, w, c })), clay: (n, c) => Array.from({ length: n }, (_, i) => ({ k: 'shard', l: 4 + i % 3, w: 2.4, c })), glass: (n, c) => Array.from({ length: n }, () => ({ k: 'shard', l: 3, w: 1.6, c })),
+  hoops: n => Array.from({ length: n }, () => ({ k: 'hoop', l: 8, c: ['#4a4c5a', '#6a6a78', '#a0a4b4'] })),
+  chest: K => [...TRS_BITS.wood(6, K.wood, 11, 2.6), ...TRS_BITS.wood(4, K.wood, 6, 2.2), ...Array.from({ length: 3 }, () => ({ k: 'bar', l: 7, w: 1.4, c: K.iron }))]
+};
+
+/* ---------- what breaks ----------
+ * A prop's name, and how it goes: what and of (its event's words), r, top (how high it stands: what flies over that misses it), sound, bits(c: its three wood or clay tones) -> its pieces, wet: what
+ * runs out of it, ash: what puffs out, coins: it has some, whatever the dice say (a box drawn heaped with them), n: so many blows of its own kind one after another (a stack) */
+const TRS_OAK = ['#5a3a22', '#8a5a36', '#b88454'], TRS_CLAY = ['#6a3a24', '#a8623a', '#d89a6a'], TRS_GREY = ['#3a3a48', '#62647a', '#9a9cb4'], TRS_GREEN = ['#1e5a4a', '#3a9a80', '#a0f0d8'], TRS_RED = ['#4a1420', '#8a2434', '#e08a9a'];
+const TRS_BREAKS = {
+  barrel: { what: 'barrel', r: 5.5, top: 15, bits: c => [...TRS_BITS.wood(7, c, 10, 2.4), ...TRS_BITS.hoops(1)] }, crate: { what: 'crate', r: 5.5, top: 13, bits: c => [...TRS_BITS.wood(6, c, 9, 2.6), ...TRS_BITS.wood(3, c, 5, 2)] },
+  pot: { what: 'pot', of: 'clay', r: 4.5, top: 9, own: TRS_CLAY, bits: c => TRS_BITS.clay(8, c) }, 'emberdeep:pot': { what: 'pot', of: 'clay', r: 4.5, top: 9, own: TRS_CLAY, bits: c => TRS_BITS.clay(8, c) },
+  'emberdeep:urn-round': { what: 'pot', of: 'clay', r: 4.5, top: 13, own: TRS_GREY, bits: c => TRS_BITS.clay(9, c), ash: '#8a8694' },
+  'emberdeep:bottle-c-green': { what: 'bottle', of: 'glass', r: 3.5, top: 6, own: TRS_GREEN, bits: c => TRS_BITS.glass(6, c), wet: '#3a9a80' }, 'emberdeep:wine-red': { what: 'bottle', of: 'glass', r: 3.5, top: 7, own: TRS_GREEN, bits: c => TRS_BITS.glass(6, c), wet: '#7a1a2c' },
+  'emberdeep:box-small-decorated': { what: 'crate', r: 5, top: 8, coins: true, bits: c => TRS_BITS.wood(6, c, 7, 2) }, 'emberdeep:box-open': { what: 'crate', r: 5.5, top: 8, bits: c => TRS_BITS.wood(7, c, 8, 2.2) },
+  'emberdeep:barrel-small-stack': { what: 'barrel', r: 7, top: 14, bits: c => [...TRS_BITS.wood(11, c, 7, 2), ...TRS_BITS.hoops(3)], more: 2 }, 'emberdeep:keg': { what: 'barrel', r: 6.5, top: 12, bits: c => [...TRS_BITS.wood(8, c, 9, 2.4), ...TRS_BITS.hoops(2)], wet: '#8a5a20' },
+  'emberdeep:keg-decorated': { what: 'barrel', r: 8, top: 12, bits: c => [...TRS_BITS.wood(9, c, 9, 2.4), ...TRS_BITS.hoops(2), ...TRS_BITS.glass(4, TRS_GREEN)], wet: '#8a5a20' },
+  'emberdeep:trunk-small-c': { what: 'crate', r: 5, top: 7, bits: c => [...TRS_BITS.wood(6, c, 7, 2.2), { k: 'bar', l: 6, w: 1.4, c: TRS_GREY }] }, 'emberdeep:trunk-large-c': { what: 'crate', r: 6.5, top: 11, bits: c => [...TRS_BITS.wood(8, c, 10, 2.6), { k: 'bar', l: 8, w: 1.4, c: TRS_GREY }, { k: 'bar', l: 8, w: 1.4, c: TRS_GREY }] },
+  'emberdeep:table-medium-decorated-a': { what: 'table', r: 7.5, top: 12, bits: c => [...TRS_BITS.wood(8, c, 11, 2.6), ...TRS_BITS.clay(5, TRS_GREY), ...TRS_BITS.glass(2, TRS_GREEN)] }, 'emberdeep:table-long-broken': { what: 'table', r: 9, top: 10, bits: c => TRS_BITS.wood(11, c, 11, 2.6) },
+  'emberdeep:chair': { what: 'table', r: 4.5, top: 11, bits: c => TRS_BITS.wood(6, c, 8, 1.6) }, 'emberdeep:stool': { what: 'table', r: 4, top: 6, bits: c => TRS_BITS.wood(5, c, 6, 1.6) }
+};
+const TRS_SOUND = { wood: 'hnd_burst_wood', clay: 'hnd_burst_clay', glass: 'hnd_burst_glass' };
+/** prop p of a level can be struck: a thing with no picture of its own (the prop is drawn as it was) that nothing runs into. hold: what is in it: 'coin', 'mote', 'flask' or null */
+function TRS_fragile(p, hold) {
+  const B = TRS_BREAKS[p.name], k = p.so ? 1 : (p.o && p.o.size) || 1;
+  return { kind: 'TRS_break' /* not words */, x: p.x, y: p.y, r: B.r * k, top: B.top * k, solid: false, hittable: true, soft: true, p, B, hold, onHit(hit) { TRS_breaks(this, hit); } };
+}
+/** it bursts: the host's (or anyone's alone) to say; what was in it is his who broke it */
+function TRS_breaks(t, hit) {
+  if (t.dead || t.p.hidden) { t.dead = true; return; } const h = heroOf(hit && hit.src) || null, ang = !hit ? null : hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, t) : null;
+  t.dead = true; t.p.hidden = true; TRS_burst(t, ang, hit && hit.tags && hit.tags.includes('blast') ? 1.5 : 1); handsEvent('broke', { what: t.B.what, of: t.B.of || 'wood', by: h, thing: t }); if (ED.net === 'client' || !t.hold) return;
+  MOV.applied = true; const q = h || nearestHero(t.x, t.y), out = o => Object.assign({ z: 8, vz: 120 + rnd() * 40 }, o);
+  if (t.hold === 'coin') { const n = t.B.coins ? 4 : 1 + rnd.int(0, 1), g = Math.max(1, Math.round((1 + rnd() * 2.5) * SCALE.gold(ED.depth || 1) * TUNE.chestLoot)); for (let i = 0; i < n; i++) dropLoot('gold', t.x, t.y, out({ n: g }), q); }
+  else if (t.hold === 'flask') dropLoot('potion', t.x, t.y, out({}), q); else if (q) TRS_mote(q, t.x, t.y);
+}
+/** a mote of ember flies from (x, y) to hero h and is his: TUNE.moteEmber of what his spells burn (one of NET_MAKERS: what he has is the host's to say) */
+function TRS_mote(h, x, y) {
+  let p = [x, y, 9], v = [0, 0, 60], on = true; const trail = [];
+  FX.visual(1.4, r => { if (!on) return; r.queue(p[0], p[1], p[2], g => { px.glow(g, 1); const [a, b] = r.w(...p), zm = r.view.zoom || 1; r.glowDisc(g, a, b, 5 * zm, '#ff8a3a', .5); px.disc(g, a, b, 1.6 * zm, '#ffd070'); px.dot(g, a, b, '#ffffff'); }, { emissive: true }); L.add(p[0], p[1], p[2], 26, .7, { color: '#ff9a4a' }); }, (f, dt) => {
+    if (!on || !h) return; const to = [h.x, h.y, (h.z || 0) + 14], k = f.t < .28 ? 0 : 1; if (!k) { v[2] -= 130 * dt; } else { const d = Math.hypot(to[0] - p[0], to[1] - p[1], to[2] - p[2]) || 1, s = 90 + f.t * 320; v = to.map((q, i) => lerp(v[i], (q - p[i]) / d * s, Math.min(1, dt * 14))); if (d < 7) { on = false; f.t = 9; if (ED.net !== 'client') h.ember = Math.min(h.maxEmber, h.ember + TUNE.moteEmber); TRS_quiet(() => { P.glints(h.x, h.y, 12, 4, '#ffb060', 10); }); sfxAt('coin', h, { vol: .25, pitch: .7 }); return; } }
+    p = p.map((q, i) => q + v[i] * dt); TRS_quiet(() => { if (Math.random() < dt * 40) P.add({ kind: 'ember', x: p[0], y: p[1], z: p[2], vz: 8, drag: 2, max: .4, color: '#ff9a3a' }); }); void trail;
+  });
+}
+/** how one goes, on every copy: its pieces the way the blow went, its dust, its sound; a stack goes one after another */
+function TRS_burst(t, ang, k = 1) {
+  const B = t.B, of = B.of || 'wood', p = t.p, col = B.own || (p.o && p.o.color && !p.so ? [E.shade(p.o.color, -.4), p.o.color, E.shade(p.o.color, .3)] : TRS_OAK), c = ED.L && ED.L.hue ? col.map(q => levelHue(q, ED.L.hue)) : col;
+  TRS_quiet(() => { TRS_pieces(t.x, t.y, 5, B.bits(c), ang, 85 * k); P.dust(t.x, t.y, 2, of === 'wood' ? 4 : 2, { speed: 32 }); if (B.ash) P.smoke(t.x, t.y, 5, 3, { size: 2.6, color: B.ash, dark: E.shade(B.ash, -.3), light: E.shade(B.ash, .25) }); if (B.wet) TRS_stain(t.x, t.y, of === 'glass' ? 5 : 11, B.wet, 9, E.shade(B.wet, .3)); });
+  sfxAt(TRS_SOUND[of], t); if (B.more) for (let i = 1; i <= B.more; i++) game.after(.07 * i, () => sfxAt(TRS_SOUND[of], t, { vol: .7, pitch: 1 + .1 * i })); if (t.hold === 'coin') sfxAt('hnd_coins', t, { vol: .6 }); if (heroOf({ owner: nearestHero(t.x, t.y) })) shake(.8);
+}
+/** is hero h going through what stands in his way: his roll, or any other move of his that is told as a dodge (over a wall, down the ice: 24-moves.js) while it carries him */
+const TRS_through = h => h.dodgeT > 0 || (!!h.act && h.TRS_dodge > game.time - 1.4 && h.TRS_v > 95);
+BUS.on('dodge', e => { if (e.h) e.h.TRS_dodge = game.time; }, 'global');
+/** whoever goes fast enough bursts what he meets: a hero in his roll, a foe thrown, knocked or charging (one off a pad or out of a hand strikes things by itself: 30-foe-acts.js) */
+const TRS_FAST = 118;
+function TRS_sweep(L0, dt) {
+  const S = L0.TRS, own = ED.net === 'client'; if (!S) return;
+  for (const h of ED.heroes) {
+    const v = dt > 0 && h.TRS_x !== undefined ? Math.hypot(h.x - h.TRS_x, h.y - h.TRS_y) / dt : 0; h.TRS_v = v; h.TRS_x = h.x; h.TRS_y = h.y; if (own || !h.alive || h.dead || !TRS_through(h)) continue; const ang = Math.atan2(h.vy, h.vx);
+    for (const t of S.breaks) if (!t.dead && Math.abs(t.x - h.x) < 24 && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 1.5 && (h.z || 0) < t.top) hitThing(t, { src: h, amount: 0, el: 'phys', kb: 0, ang, tags: ['roll'] });
+    for (const t of S.chests) if (!t.st && Math.hypot(t.x - h.x, t.y - h.y) < t.r + h.r + 2.5 && (h.z || 0) < t.top) hitThing(t, { src: h, amount: 0, el: 'phys', kb: 0, ang, tags: ['roll'] });
+  }
+  if (own || !S.breaks.length) return;
+  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && m.vx * m.vx + m.vy * m.vy > TRS_FAST * TRS_FAST) for (const t of S.breaks) if (!t.dead && Math.abs(t.x - m.x) < 26 && Math.hypot(t.x - m.x, t.y - m.y) < t.r + m.r && (m.z || 0) < t.top) hitThing(t, { src: foeCredit(m), amount: 0, el: 'phys', kb: 0, ang: Math.atan2(m.vy, m.vx), tags: ['body'] });
+  for (let i = S.breaks.length - 1; i >= 0; i--) if (S.breaks[i].dead) S.breaks.splice(i, 1);
+}
+BUS.on('step', e => { if (e.L && e.L.TRS) TRS_sweep(e.L, e.dt); }, 'global');
+BUS.on('floor', ({ L: L0 }) => { if (L0 && L0.TRS) for (const t of L0.TRS.breaks) if (t.p.hidden && !t.dead) t.dead = true; }, 'global');   // (its floor went from under it: 17-hands.js)
+
+/* ---------- how it looks on them ----------
+ * Three words of the state, each 0 to 1 through the whole of it: lidKick (a lid kicked open: the Wanderer's is the engine's boot, a blow), bitten (54a-mimic.js) and fireside (.2: down, .8: up again).
+ * The Wanderer's are gestures' tables (the engine's section 11f), the Codex's and Dan's the rows' poses (18-characters.js); altars have a fourth, vow (54b-altars.js) */
+E.gesture('bitten', { word: v => v, beats: [['caught', .12], ['shaken', .88]], poses: { caught: { footR: [.66, -.05, .58], hips: [-.12, 0, -.05], bend: [-.42, 0, 0], hands: [-.1, .85, .45], elbows: [-.3, 1, -.2], blade: [-.4, .5, .8], head: [0, -.35], face: 'shout', ease: 'outQuad' }, shaken: 'caught' },
+  sway: { shaken: { times: 4, hands: [.35, .1, .5], bend: [.16, .22, .3], hop: .16 } } });
+E.gesture('fireside', { word: v => v, stow: true, beats: [['down', .2], ['held', .6], ['up', .2]], poses: { down: { hips: [-.12, 0, -.46], hands: [.74, .02, -.26], bend: [.32, 0, 0], head: [0, -.05], knees: [1, .45, .1], ease: 'outQuad' }, held: 'down' }, sway: { held: { times: 1.5, hands: [.05, .1, .05] } } });
+/** in by `a` of the whole, out from `b` on: how much of a pose shows at x */
+const TRS_inOut = (a, b) => x => E.ease.inOut(clamp(Math.min(x / a, (1 - x) / (1 - b)), 0, 1));
+def('moves', 'lid_kick', { word: 'lidKick', state: { lidKick: .24 }, secs: .2, gives: 'none', instead: ['attack'], rate: [40, 9], rank: 2, like: { pose: 'cast' },
+  codex: [[0, { L: [2, 8, 11], R: [3, 9, 19], palm: [.5, .1, .8], gripL: 0, quill: [-.3, .5, .8], tilt: [.35, 0], shut: .25, wide: 0, nod: .3, leaves: [0, 1, 0] }], [.24, { L: [14, 1, 21], R: [-2, 13, 23], palm: [.2, 0, 1], gripL: 0, quill: [-.8, .5, .4], tilt: [-.1, 0], shut: -.3, wide: .5, nod: .1, leaves: [5, 5, 3] }, E.ease.outQuad],   // (a palm thrown up under it: it flies open as if a wind had it)
+    [.5, { L: [10, 3, 29], R: [0, 12, 22], palm: [-.2, .1, 1], gripL: .1, quill: [-.6, .6, .5], tilt: [-.2, 0], shut: -.35, wide: .6, nod: .2, leaves: [4, 4, 3] }], [1, { L: [4, 9, 21], R: [4, 9, 21], palm: [.5, 0, .8], gripL: .2, quill: [0, .4, .9], tilt: [0, 0], shut: 0, wide: 0, nod: .1, leaves: [0, 1, 0] }]],
+  dan: [[0, { L: [4, 6, 11, 0, 40], R: [4, 5, 5, -10, 10], tilt: [.8, 0], nod: .5, jaw: .1 }], [.24, { L: [2, 7, 13, 10, 50], R: [12, 2, 12, 35, 0], tilt: [.6, 0], nod: .3, jaw: .3 }, E.ease.outQuad], [.45, { L: [1, 8, 14, 10, 60], R: [8, 3, 30, 75, 10], tilt: [.2, 0], nod: 0, jaw: .6 }], [1, { L: [4, 6, 12, 0, 40], R: [5, 5, 14, 10, 30], tilt: [.5, 0], nod: .2, jaw: .1 }]] });   // (a scythe hooked in under it and ripped up)
+def('moves', 'bitten', { entry: 'bitten', state: { bitten: .5 }, secs: .3, gives: 'none', instead: ['attack', 'hurt'], rate: [40, 12], rank: 3, like: { hurt: true },
+  codex(x) { const a = x * 26, n = Math.sin(a), c = Math.cos(a * 1.3); return { quick: 3, z: 17 + 1.5 * c, at: [-3 + 1.5 * n, 2 * c], tilt: [-.5 + .2 * n, .25 * c], turn: .25 * n, shut: .5 + .4 * n, wide: .2, L: [13, 0, 9], R: [-4 + 4 * n, 13, 26 + 6 * c], palm: [1, 0, -.1], gripL: 1, gripR: .2, quill: [-.3, .5 * n, .9], nod: -.4, mask: [0, 2 * n, 2 * c], halo: [3, 5, .3 * n], leaves: [6, 6, 3 + 2 * n] }; },
+  dan(x) { const a = x * 26, n = Math.sin(a), c = Math.cos(a * 1.3); return { z: 11 + c, at: [-4 + 1.5 * n, 0], tilt: [-.1 + .2 * n, .2 * c], turn: .2 * n, L: [1, 10, 24 + 6 * c, 40, 80], R: [12.5, 1, 8, -6, 0], feet: [2, 6, 0], nod: -.5, look: .3 * n, jaw: .9, tail: [6, 5 * n, 1] }; } });
+def('moves', 'fireside', { entry: 'fireside', state: { fireside: .5 }, secs: .4, gives: 'hand', instead: ['hold'], much: TRS_inOut(.2, .8), rate: [16, 10], rank: 2, like: { pose: 'crouch' },
+  codex: (x, t, s, rig) => { const n = Math.sin(rig.t * 3); return { z: 11 + .4 * n, tilt: [.3, 0], shut: -.35, wide: .3, L: [11 + .5 * n, 4.5, 11 + .5 * n], R: [11 - .5 * n, 4.5, 11 - .4 * n], palm: [.9, -.2, .3], gripL: 0, gripR: .1, quill: [.5, .8, .3], nod: .3, mask: [2, 0, -2], halo: [1, .4, .3], leaves: [2, .8, 1 + n] }; },   // (sunk low, its pages held open to the warmth)
+  dan: (x, t, s, rig) => { const n = Math.sin(rig.t * 3); return { z: 5.4, at: [-3, 0], tilt: [1.15, 0], L: [11, 4, 3.4, 4, 118], R: [10, 3, 3.6, 4, 124], feet: [2, 7, 0], nod: .1 + .05 * n, jaw: .12, heave: .2, tail: [-1, 7, .1] }; } });   // (laid down before it like a hound, its scythes folded under its chin)
+
+/* ---------- his boot against the lid ---------- */
+/** hero h kicks chest t open (the use's press): a step in, the boot at .1 s, and he is free again at .3. One that bites shuts on it (54a-mimic.js) */
+const TRS_KICK = { at: .1, free: .27, dur: .42 };   // (and the beat it stops for as the lid goes: .3 in all)
+function TRS_boot(h, t, u) {
+  MOV.applied = true; const a = angTo(h, t), on = E.MOVES.boot.active; let done = false;
+  return startAction(h, { name: 'TRS_boot' /* not words */, atUse: u, cancel: 'skill', moveK: 0, face: a, _strikePh: 'active' /* not words */, rig: { attack: E.move('boot', 0, 'wind'), lidKick: .001 },
+    update(dt) {
+      this.t += dt; const q = this.t, d = Math.hypot(t.x - h.x, t.y - h.y) - t.r - h.r; if (!done && d > 2) { h.vx = Math.cos(a) * 110; h.vy = Math.sin(a) * 110; } else if (!done) h.vx = h.vy = 0;
+      this.rig = { lidKick: Math.min(1, .001 + q / TRS_KICK.dur), attack: q < TRS_KICK.at ? E.move('boot', q / TRS_KICK.at, 'wind') : q < TRS_KICK.at + on ? E.move('boot', (q - TRS_KICK.at) / on, 'active') : E.move('boot', Math.min(1, (q - TRS_KICK.at - on) / (TRS_KICK.dur - TRS_KICK.at - on)), 'recover') };
+      if (!done && q >= TRS_KICK.at) { done = true; h.vx *= .2; h.vy *= .2; if (!t.st) asWorld(() => { if (TRS_kind(t) === TRS_KINDS.bites) TRS_wake(t, h, 'hand', a); else TRS_open(t, h, 'hand', a); }, u); if (h.act !== this) return true; }
+      if (q >= TRS_KICK.free) this.free = true; return q < TRS_KICK.dur;
+    } });
+}
+
+/* ---------- where they stand ---------- */
+const TRS_TRUNKS = new Set(['emberdeep:trunk-large-c', 'emberdeep:trunk-small-c']);
+/** how far out of the way each cell of a level is: { off(x, y): the steps a detour there adds to the straight way from the landing to the waystone (-1: nobody gets there), at(x, y): the steps from the landing } */
+function TRS_way(L0) {
+  const a = MKB_bfs(L0, L0.start.x, L0.start.y), b = MKB_bfs(L0, L0.exit.x, L0.exit.y), i = (x, y) => Math.floor(y / T16) * L0.w + Math.floor(x / T16), whole = a[i(L0.exit.x, L0.exit.y)];
+  return { off: (x, y) => { const k = i(x, y); return a[k] < 0 || b[k] < 0 ? -1 : a[k] + b[k] - whole; }, at: (x, y) => a[i(x, y)] };
+}
+/** may something of ours, r wide, stand at (x, y): true, or a word that says why not. Open floor under it and on five sides of it at the least (ring 2: on all, two cells round), off the circles, clear of
+ *  what is there (but the prop it takes the place of) and of the others' things; what only dresses the floor may lie under it */
+function TRS_room(L0, x, y, r, but = null, ring = 1) {
+  const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16), near = (q, d) => Math.hypot(q.x - x, q.y - y) < d;
+  let open = 0; for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i++) if (m.walkable(cx + i, cy + j)) open++; if (!m.walkable(cx, cy) || open < (ring < 2 ? 6 : 25)) return 'edge';
+  if (m.floorTags[cy * L0.w + cx]) return 'floor'; if (near(L0.start, 36 + r) || near(L0.exit, 40 + r) || L0.runes.some(q => near(q, q.r + 3 + r))) return 'circle';
+  if (L0.props.some(p => p !== but && !p.hidden && !(p.z > 0) && near(p, r + 6))) return 'prop'; if (L0.torches.some(b => near(b, r + 9))) return 'light';
+  return L0.things.some(t => !t.dead && !(t.kind === 'TRS_break' && t.p === but) && !(t.kind === 'deco' && !t.solid && !(t.r > 6)) && near(t, r + (t.MKB_big ? 8 : Math.min(t.r || 5, 30)) + 3)) ? 'thing' : true;
+}
+const TRS_free = (L0, x, y, r, but, ring) => TRS_room(L0, x, y, r, but, ring) === true;
+/** a place for one of ours with its back to a wall, or to the drop where a depth has no walls: [x, y, facing], the likeliest of `tries` by score(x, y); null where there is none */
+function TRS_nook(L0, R, r, score, tries = 260) {
+  let best = null, bs = 0; const m = L0.map;
+  for (let k = 0; k < tries; k++) {
+    const cx = R.int(2, L0.w - 3), cy = R.int(2, L0.h - 3), side = R.int(0, 3), turn = R(), [nx, ny] = [[0, -1], [-1, 0], [1, 0], [0, 1]][side]; if (!m.walkable(cx, cy) || m.walkable(cx + nx, cy + ny) || !m.walkable(cx - nx, cy - ny)) continue;
+    const wall = m.cell(cx + nx, cy + ny) > 0, x = (cx + .5) * T16 + nx * (wall ? 1.5 : -1.5), y = (cy + .5) * T16 + ny * (wall ? 1.5 : -1.5), s = score(x, y) * (ny > 0 || nx > 0 ? .7 : 1) * (wall ? 1 : .8); if (s <= bs || !TRS_free(L0, x, y, r)) continue; bs = s; best = [x, y, Math.atan2(-ny, -nx) + (turn - .5) * .5];
+  }
+  return best;
+}
+/** the way a drawn trunk or altar p faces, turned to where somebody can stand before it */
+function TRS_front(L0, p) { const f = (p.so && p.so.facing) || 0; for (const d of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) if (L0.map.walkable(Math.floor((p.x + Math.cos(f + d) * 14) / T16), Math.floor((p.y + Math.sin(f + d) * 14) / T16))) return f + d; return f; }
+/** may a solid thing stand on (x, y) and leave the way to everywhere open */
+const TRS_solidAt = (L0, x, y) => !tryFloor(L0, [{ cx: Math.floor(x / T16), cy: Math.floor(y / T16), block: true }], { rooms: true });
+/** the kind of a depth's next chest, after those it has (had): plain first at depths 1 and 2, and never two of a depth that are the same but plain ones */
+function TRS_deal(R, depth, had) { const q = R(); let n = 0; if (!had.length && depth < 3) return 'plain'; for (const id in TRS_KINDS) { const K = TRS_KINDS[id]; if (!K.share || depth < (K.from || 1)) continue; n += K.share(); if (q < n) return had.some(t => t.what === id) ? 'plain' : id; } return 'plain'; }
+def('placers', 'chests', { dressed: true, place(L0, R) {
+  if (!L0.exit) return; const S = TRS_of(L0), depth = L0.depth || 1, W = TRS_way(L0), lo = Math.round(Math.min(TUNE.chestLeast, TUNE.chestMost)), n = R.int(lo, Math.round(Math.max(lo, TUNE.chestMost))), put = [], far = (x, y) => put.every(q => Math.hypot(q[0] - x, q[1] - y) > 90);
+  const like = off => off < 0 ? 0 : off < 6 ? .15 + off * .03 : off < 40 ? 1 - Math.abs(off - 20) / 60 : .25;   // (a detour of some ten cells out and ten back is what a chest is for: seen from the way, off it)
+  const add = (x, y, f, size, p) => { if (p) p.hidden = true; const t = addThing(L0, TRS_chest(x, y, TRS_deal(R, depth, S.chests), f, size)); S.chests.push(t); put.push([x, y]); addUse(L0, TRS_lidUse(t)); return t; };
+  // the first of the game: three cells or four from where he lands, on his way out, so that the first blow of all pays
+  if (depth === 1) { const at = TRS_nook(L0, R, 7, (x, y) => { const d = W.at(x, y), o = W.off(x, y); return d < 3 || d > 7 || o < 0 ? 0 : 1 / (1 + o * .35 + Math.abs(d - 4) * .5); }, 1400) || TRS_open3(L0, W); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); }
+  const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [like(W.off(p.x, p.y)) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]).sort((a, b) => b[0] - a[0]);
+  for (const [s, p] of trunks) { if (put.length >= n) break; if (s <= .12 || !far(p.x, p.y) || !TRS_free(L0, p.x, p.y, 6, p) || !TRS_solidAt(L0, p.x, p.y)) continue; add(p.x, p.y, TRS_front(L0, p), 1, p); }
+  for (let k = 0; put.length < n && k < 4; k++) { const at = TRS_nook(L0, R, 7, (x, y) => (far(x, y) ? like(W.off(x, y)) : 0)); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); }
+  S.all = S.chests.length;
+} });
+/** open floor three cells or four from the landing, where no wall is near enough to stand by: [x, y, facing the landing] or null */
+function TRS_open3(L0, W) { let best = null, bs = 9; for (let a = 0; a < 32; a++) for (const d of [52, 60, 70]) { const x = L0.start.x + Math.cos(a / 32 * TAU) * d, y = L0.start.y + Math.sin(a / 32 * TAU) * d, o = W.off(x, y); if (o < 0 || !TRS_free(L0, x, y, 7)) continue; const s = Math.abs(o - 4) * .1 + d * .01; if (s < bs) { bs = s; best = [x, y, Math.atan2(L0.start.y - y, L0.start.x - x)]; } } return best; }
+/** what the use key does at chest t: a tap kicks it open. One with irons on it only says so, with no key before it (it has no press) */
+function TRS_lidUse(t) {
+  const iron = () => t.bars > 0 && !!TRS_kind(t).bars, kick = h => { TRS_boot(h, t, t.use); return true; };
+  return { thing: t, r: 11, can: () => !t.st, text: () => TX(TRS_kind(t) === TRS_KINDS.cursed ? 'treasure.prompt.cursed' : iron() ? 'treasure.prompt.barred' : 'treasure.prompt.open'), verb: () => TX('treasure.verb.open'), get press() { return iron() ? undefined : kick; } };
+}
+def('placers', 'breaks', { dressed: true, anywhere: true, place(L0, R) {
+  const S = TRS_of(L0), rich = mayPlace('chests');   // (in a race, a clip or a moment they break and are empty: nothing of the game's numbers moves)
+  for (const p of L0.props) { const B = TRS_BREAKS[p.name], q = R(); if (!B || p.hidden || p.z > 0) continue; const o = TUNE.breakLoot; S.breaks.push(addThing(L0, TRS_fragile(p, !rich ? null : B.coins || q < o * .62 ? 'coin' /* not words */ : q < o * .94 ? 'mote' /* not words */ : q < o ? 'flask' /* not words */ : null))); }
+} });
+
+/* ---------- the camp's fire ----------
+ * st: 0 cold ashes, 1 it burns, 2 burnt low, once everybody has had his rest and nobody sits by it. fed: who has (TRS_who) */
+function TRS_fire(p, lit) {
+  return { kind: 'TRS_fire' /* not words */, x: p.x, y: p.y, r: 6, top: 8, solid: false, hittable: false, keep: true, p, st: lit ? 1 : 0, fed: [], t: 0, flare: 0, update(dt) { this.t += dt; this.flare = Math.max(0, this.flare - dt * .7); if (this.st === 1 && ED.net !== 'client' && this.fed.length && ED.heroes.every(q => q.dead || this.fed.includes(TRS_who(q))) && !ED.heroes.some(q => q.act && q.act.atUse === this.use)) this.st = 2; if (this.st) TRS_quiet(() => { if (Math.random() < dt * (this.st === 1 ? 3 + 26 * this.flare : 1)) P.add({ kind: 'ember', x: this.x + TRS_r(-3, 3), y: this.y + TRS_r(-3, 3), z: 5, vx: TRS_r(-6, 6), vy: TRS_r(-6, 6), vz: TRS_r(16, 40), drag: .6, max: 1.2, color: '#ffa04a' }); }); },
+    draw(r) { const o = this.p.so || {}, f = this.flare; r.shape(this.st === 1 ? 'ed:campfire' : 'ed:ashes', this.x, this.y, 0, { facing: o.facing, scale: o.scale, mats: o.mats, light: true }); if (this.st === 2) TRS_embers(this, r); if (f > 0) { L.add(this.x, this.y, 12, 90, .9 * f, { color: '#ffa04a' }); r.queue(this.x, this.y, 3, g => { const [x, y] = r.w(this.x, this.y, 5), zm = r.view.zoom || 1; px.glow(g, 1); r.glowDisc(g, x, y, (9 + 2 * Math.sin(game.time * 13)) * zm, '#ffa03a', .16 * f); }, { emissive: foeGlowSeen(this.x, this.y, 6), bias: .04 }); } } };
+}
+/** a fire burnt low: a small flame over what glows */
+function TRS_embers(t, r) { const u = .6 + .4 * Math.sin(game.time * 1.9 + t.x); L.add(t.x, t.y, 5, 30, .4 * u, { color: '#ff6a2a' }); r.queue(t.x, t.y, 1, g => { const [x, y] = r.w(t.x, t.y, 2.5), zm = r.view.zoom || 1; px.glow(g, 1); r.glowDisc(g, x, y, 5 * zm, '#ff5a1a', .2 * u); px.rect(g, x - 2, y, 2, 1, '#ff9a4a'); px.rect(g, x + 1, y - 1, 1, 1, '#ffd070'); const T = game.real * 8 + t.x, tip = x + Math.sin(T) * zm * .6, H = (4 + 1.2 * Math.sin(T * 1.7)) * zm; px.poly(g, [[x - 1.8 * zm, y], [tip, y - H], [x + 1.8 * zm, y]], '#ff7a2a'); px.poly(g, [[x - zm, y], [tip, y - H * .55], [x + zm, y]], '#ffd060'); }, { emissive: foeGlowSeen(t.x, t.y, 4), bias: .04 }); }
+/** a cold one catches */
+function TRS_light(t) { if (t.st) return; t.st = 1; t.flare = 1; TRS_quiet(() => { P.fire(t.x, t.y, 4, 6, { size: 3, speed: 24 }); P.ring(t.x, t.y, 3, 26, '#ffa04a', .4); P.sparks(t.x, t.y, 6, 10); }); sfxAt('hnd_fire', t); }
+/** hero h has had his rest at it */
+function TRS_fed(h, t, gave) { const w = TRS_who(h); if (t.fed.includes(w)) return; handsEvent('rested', { h, what: 'fire', k: 1, thing: t }); if (gave) t.fed.push(w); }
+/** hero h goes down by fire t (the use's press): on his heels, hands out; a cold one catches from his spark first; his life and his flasks come back within a second, once a fire; and if nothing calls
+ *  him he sits there till something does */
+const TRS_REST = { down: .2, spark: .5, fill: 1, up: .24 };
+function TRS_rest(h, t, u) {
+  MOV.applied = true; const a = angTo(h, t), S = TRS_REST, hp0 = h.hp, po0 = h.potions, dry = !!TRS_boon(h, 'cinder'), lacks = h.hp < h.maxHp - .5 || (!dry && h.potions < h.maxPotions), full = h.hp + (h.maxHp - h.hp) * TUNE.fireHeal, flasks = dry ? h.potions : h.potions + Math.round((h.maxPotions - h.potions) * TUNE.fireHeal); let beat = 'down', q = 0, struck = 0; sfxAt('hnd_kneel', h, { vol: .5 });
+  return startAction(h, { name: 'TRS_rest' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { fireside: .001 },
+    update(dt) {
+      this.t += dt; q += dt; h.vx = h.vy = 0; const go = MOV_stick(h), called = Math.hypot(go[0], go[1]) > .3;
+      if (beat === 'down') { this.rig = { fireside: Math.min(.2, .001 + q / S.down * .2) }; if (q >= S.down) { beat = t.st ? 'fill' : 'spark'; q = 0; } }
+      else if (beat === 'spark') { this.rig = { fireside: .2 + .1 * Math.abs(Math.sin(q * 12)) }; if (q > .12 + struck * .16 && struck < 2) { struck++; asWorld(() => { TRS_quiet(() => P.sparks(t.x, t.y, 5, 6, null, { color: '#ffd36a' })); sfxAt('hnd_blade_stone', t, { vol: .4, pitch: 1.6 }); }, u); } if (q >= S.spark) { asWorld(() => TRS_light(t), u); beat = 'fill'; q = 0; } }
+      else if (beat === 'fill') {
+        const k = Math.min(1, q / S.fill); this.rig = { fireside: .3 + .48 * k }; t.flare = Math.max(t.flare, .45 + .2 * Math.sin(q * 20));
+        if (lacks && ED.net !== 'client') { const e = E.ease.inOut(k); h.hp = Math.max(h.hp, Math.min(h.maxHp, hp0 + (full - hp0) * e)); const n = po0 + Math.floor((flasks - po0) * k + 1e-6); if (n > h.potions) { h.potions = n; sfxAt('pickup', h, { vol: .5 }); } }
+        if (lacks) TRS_quiet(() => { if (Math.random() < dt * 34) P.add({ kind: 'ember', x: t.x, y: t.y, z: 8, vx: (h.x - t.x) * 1.5 + TRS_r(-6, 6), vy: (h.y - t.y) * 1.5 + TRS_r(-6, 6), vz: TRS_r(10, 34), drag: .4, max: .6, color: Math.random() < .5 ? '#ffb060' : '#ff6a7a' }); });
+        if (k >= 1) { asWorld(() => TRS_fed(h, t, lacks), u); if (lacks) { padSfx('heal'); TRS_quiet(() => { P.ring(h.x, h.y, 2, 22, '#ffb060', .4); P.glints(h.x, h.y, 14, 8, '#ffd090', 14); }); } beat = called ? 'up' : 'sit'; q = 0; }
+      } else if (beat === 'sit') { this.rig = { sit: true, fireside: .54 + .2 * Math.sin(q * 1.1) }; this.free = true; this.moveCancel = false; t.flare = Math.max(t.flare, .25); if (called) { beat = 'up'; q = 0; } }
+      else { this.rig = { fireside: Math.min(1, .8 + q / S.up * .2) }; this.free = true; this.moveCancel = q > .1; return q < S.up; }
+      return true;
+    } });
+}
+const TRS_fireUse = t => ({ thing: t, r: 11, many: true, can: h => t.st < 2 && !t.fed.includes(TRS_who(h)), text: () => TX(t.st ? 'treasure.prompt.fire' : 'treasure.prompt.ashes'), verb: () => TX('treasure.verb.rest'), press: h => { TRS_rest(h, t, t.use); return true; } });
+def('placers', 'fires', { dressed: true, place(L0) { const S = TRS_of(L0); for (const p of L0.props) { if ((p.name !== 'ed:campfire' && p.name !== 'ed:ashes') || p.hidden || p.z > 0) continue; p.hidden = true; const t = addThing(L0, TRS_fire(p, p.name === 'ed:campfire')); S.fires.push(t); addUse(L0, TRS_fireUse(t)); } } });
+
+/* ---------- a great find ----------
+ * The first legendary or unique he takes in a depth, with no foe on him, goes up over his head in both hands. He may walk on under it, and whatever he presses ends it */
+const TRS_FIND = { up: .15, held: .9, down: .16 };
+BUS.on('pickup', ({ item, h }) => {
+  if (!item || item.rarity < 3 || !h || h.dead || h.act || !ED.L || ED.mode !== 'level' || !mayPlace('trophy') || !(HND_hand(h) || h.bot.show) || inFight(h)) return; const S = TRS_of(ED.L), who = S.raised || (S.raised = []); if (who.includes(TRS_who(h))) return; who.push(TRS_who(h)); TRS_raise(h, item);
+}, 'global');
+function TRS_raise(h, item) {
+  const F = TRS_FIND, all = F.up + F.held + F.down; MOV.applied = true; if (ED.net !== 'client') TRS_glory(h, { name: item.name, rarity: item.rarity, base: item.base, slot: item.slot, el: item.el, look: item.look, icon: item.icon, uid: item.uid });
+  return startAction(h, { name: 'TRS_find' /* not words */, cancel: true, free: true, moveCancel: false, moveK: 1, face: null, rig: { carryTrophy: .01, expr: 'happy' },
+    update(dt) { this.t += dt; const t = this.t, k = Math.min(1, t / F.up, (all - t) / F.down); h.TRS_up = t; this.rig = { carryTrophy: clamp(k, .01, 1), expr: 'happy' }; return t < all; }, end() { h.TRS_up = null; } });
+}
+/** the thing over his head in its own light, and its name (one of NET_MAKERS: every copy draws it over that hero, for as long as his arms are up) */
+function TRS_glory(h, it) {
+  const c = RARITY[it.rarity].color, all = TRS_FIND.up + TRS_FIND.held; let off = 0; sfxAt('chime', h, { pitch: it.rarity === 4 ? .75 : 1, vol: .6 }); TRS_quiet(() => { P.ring(h.x, h.y, 4, 30, c, .45); P.glints(h.x, h.y, 34, 9, c, 18); });
+  FX.visual(all + .3, (r, u, f) => {
+    const k = E.ease.outBack(clamp(f.t / .2, 0, 1)) * (1 - clamp(off / .16, 0, 1)); if (k <= .02 || h.dead) return; const H = h.rig && h.rig.hand ? ['L', 'R'].map(q => h.rig.hand(q)) : null, hi = H && H.every(q => q && isFinite(q[2])) ? (H[0][2] + H[1][2]) / 2 : (h.z || 0) + (h.head || 26) + 4, x = h.x, y = h.y, z = hi + 8; L.add(x, y, z, 70, .8 * k, { color: c });
+    r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), zm = r.view.zoom || 1; px.glow(g, 1); for (let i = 0; i < 10; i++) { const w = i / 10 * TAU + game.time * .6, l = (i % 2 ? 13 : 20) * zm * k, W = .075, l0 = 7 * zm; px.blend(g, (i % 2 ? .22 : .34) * k, 'add', () => px.poly(g, [[a + Math.cos(w - .05) * l0, b + Math.sin(w - .05) * l0], [a + Math.cos(w - W) * l, b + Math.sin(w - W) * l], [a + Math.cos(w + W) * l, b + Math.sin(w + W) * l], [a + Math.cos(w + .05) * l0, b + Math.sin(w + .05) * l0]], c)); } r.glowDisc(g, a, b, 8 * zm * k, c, .16); if (k > .35) drawItemIconEx(g, it, Math.round(a - 8), Math.round(b - 8), 1, { anim: false }); }, { emissive: true, bias: 1.2 });
+    r.overlay(g => { const [a, b] = r.w(x, y, h.z || 0); E.font.text(g, it.name, a, b + 5, c, { align: 'center', outline: '#0b0814', alpha: k }); });
+  }, (f, dt) => { const up = h.rigState && (h.rigState.carryTrophy > .05); if (f.t > .3 && !up) off += dt; });
+}
+
+/** how many of a depth's chests were found, for the line at its end: '' where it had none */
+function TRS_tally(L0) { const S = L0 && L0.TRS; return S && S.all ? '  •  ' + CAPS(TX('treasure.tally', { found: NUM(S.open), all: NUM(S.all) })) : ''; }
+/* ---------- for a shared world (17-hands.js, 5) ---------- */
+netFile({
+  things: {
+    TRS_chest: { read: t => [t.st, t.bars, t.by ? TRS_who(t.by) : -1, Math.round((t.ang || 0) * 10) / 10, t.st === 2 && t.blown ? 1 : 0], put(t, r) {
+      const h = ED.heroes.find(q => TRS_who(q) === r[2]) || (PTY.all || []).find(q => TRS_who(q) === r[2]) || null; if (r[1] < t.bars && !t.st && !r[0]) { t.bars = r[1]; TRS_ironed(t, r[3] || 0); }
+      if (r[0] === t.st) return; if (!t.st && (r[0] === 1 || r[0] === 2)) TRS_open(t, h, r[0] === 1 ? 'hand' : r[4] ? 'blast' : 'split', r[3] || 0); else if (!t.st && r[0] === 3) { t.st = 3; t.by = h; t.hittable = false; t.mapColor = null; t.chew = 0; TRS_of(ED.L).open++; } else if (r[0] === 4) { if (!t.st) TRS_of(ED.L).open++; t.st = 4; t.solid = t.hittable = false; t.mapColor = null; }
+    } },
+    TRS_break: { read: () => 0, put() {}, gone(t) { if (!t.p.hidden) { t.dead = t.p.hidden = true; TRS_burst(t, null); } } },
+    TRS_fire: { read: t => [t.st, t.fed], put(t, r) { if (r[0] === 1 && !t.st) TRS_light(t); t.st = r[0]; t.fed = Array.isArray(r[1]) ? r[1] : []; } },
+    TRS_altar: { read: t => [t.took], put(t, r) { const n = Array.isArray(r[0]) ? r[0] : []; if (n.length > t.took.length) { t.lit = 1; if (TRS_BOONS[t.boon].once) TRS_BOONS[t.boon].take(null, null, ED.L); } t.took = n; } }
+  },
+  makers: { TRS_cracks: [() => TRS_cracks, f => { TRS_cracks = f; }], TRS_upFrom: [() => TRS_upFrom, f => { TRS_upFrom = f; }], TRS_startled: [() => TRS_startled, f => { TRS_startled = f; }], TRS_mote: [() => TRS_mote, f => { TRS_mote = f; }], TRS_glory: [() => TRS_glory, f => { TRS_glory = f; }],
+    TRS_blast: [() => TRS_blast, f => { TRS_blast = f; }], TRS_sip: [() => TRS_sip, f => { TRS_sip = f; }], TRS_kindle: [() => TRS_kindle, f => { TRS_kindle = f; }] }
+});
+/** a chest of ours put into the level in play: for the tests, a scene, the Gallery */
+function TRS_putChest(x, y, what = 'plain', facing = Math.PI / 2, size = 1) { const L0 = ED.L, S = TRS_of(L0), t = addThing(L0, TRS_chest(x, y, what, facing, size)); S.chests.push(t); S.all++; addUse(L0, TRS_lidUse(t)); return t; }
+/* a handle for tests and tools (window.__ed is set up by 99-start.js) */
+window.__edTreasure = { KINDS: TRS_KINDS, BREAKS: TRS_BREAKS, of: TRS_of, put: TRS_putChest, struck: TRS_struck, open: TRS_open, way: TRS_way, tally: TRS_tally, pieces: TRS_pieces, live: TRS_live, quiet: TRS_quiet, through: TRS_through, fragile: TRS_fragile, burst: TRS_burst, free: TRS_room };

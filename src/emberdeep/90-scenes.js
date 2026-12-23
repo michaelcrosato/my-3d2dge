@@ -570,7 +570,7 @@ const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v %
 function levelCleared(h, L0) {
   const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && ED.heroes.length < 2 && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing; a party's time is no one hero's)
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
-  notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
+  notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })) + TRS_tally(L0), pb ? '#8fe3ff' : '#c8c0d8', 4);
   BUS.emit('levelClear', { L: L0, h, t: tm });
 }
 

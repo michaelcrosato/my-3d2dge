@@ -278,7 +278,7 @@ function updateHero(h, dt, o = {}) {
   // regeneration, heal over time (potions)
   const s = h.stats;
   h.hp = Math.min(h.maxHp, h.hp + (s.lifeRegen || 0) * dt + (h.healT > 0 ? h.healRate * dt : 0)); h.healT -= dt;
-  h.ember = Math.min(h.maxEmber, h.ember + (s.emberRegen || 0) * dt);
+  h.ember = Math.min(h.maxEmber, h.ember + (TRS_dry(h) ? 0 : s.emberRegen || 0) * dt);
   if (h.dodges < h.maxDodge && (h.dodgeRe -= dt * (1 + (s.dodgeCd || 0) / 100)) <= 0) { h.dodges++; h.dodgeRe = TUNE.dodgeRecharge; }
   const { md, mlen } = heroAim(h, dt), sp = statusSpeed(h);
   // dodge: a quick low dash with invulnerability; it carries him over chasms (he is briefly airborne). A press he cannot

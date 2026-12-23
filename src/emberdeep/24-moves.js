@@ -588,7 +588,7 @@ function MOV_kegAt(rig, s, head = 26) {
 /** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
 function MOV_drawKeg(r, x, y, z, v) {
   r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
-  r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z + 16 * (E.style.propSize || 1) * (r.view.zoom || 1) / Math.max(.5, r.view.scale)); px.dot(g, px0, py0 - 1, '#e8d8a0'); px.dot(g, px0 + 1, py0 - 2, '#e8d8a0'); }, { bias: .01 });
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, false); }, { bias: .01 });
 }
 /** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
 function MOV_drawHeld(r, h, a) {
@@ -599,8 +599,8 @@ function MOV_drawHeld(r, h, a) {
 /** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
 function MOV_paintKeg(g, x, y, o) {
   const pr = o.s.toss >= MOV_KEG.out ? null : E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * o.zoom }); if (!pr) return null;
-  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false);
-  return [x0, y0, spr.w, spr.h];
+  const spr = pr.frames[0], x0 = Math.round(x) - Math.floor(spr.w / 2), y0 = Math.round(y) - spr.h; px.sprite(g, spr, x0, y0, false); KEG_mark(g, Math.round(x), Math.round(y), spr.w, spr.h, false);
+  return [x0, y0 - 4, spr.w, spr.h + 4];
 }
 
 /* ---------- G-3: swimming ---------- */

@@ -1,0 +1,13 @@
+// The chests of a depth (src/emberdeep/54-treasure.js, 54a-mimic.js) for tools/move-film.mjs, him two steps before one, its front to him: kicked open by the use key; split by his
+// blade; its irons struck off, three blows of the chain; a cursed one and what comes up out of the floor; one that bites, reached into, and the same struck first.
+// Usage: node tools/move-film.mjs chest --only kick,bitten [--sides 4] [--measure]
+const put = (F, what, d = 21) => { const L = F.ED.L; L.things.length = 0; if (L.HND) L.HND.uses.length = 0; L.TRS = null; for (const p of L.props) if (Math.hypot(p.x - F.h.x, p.y - F.h.y) < 110) p.hidden = true; return (F.box = window.__edTreasure.put(F.h.x + Math.cos(F.a) * d, F.h.y + Math.sin(F.a) * d, what, F.a + Math.PI + .3)); };
+const lid = F => ({ foot: F.off(F.foot('R') || F.hand('R'), [F.box.x, F.box.y, 9]) - 6 }), base = { at: 'depth-1', size: '150x124', still: true, look: F => [(F.h.x + F.box.x) / 2, (F.h.y + F.box.y) / 2, 14] };
+export default [
+  Object.assign({ name: 'kick', about: 'the use key: his boot under the lid', set: F => put(F, 'plain'), press: [[.1, 'interact']], secs: 1, frames: 14, numbers: lid }, base),
+  Object.assign({ name: 'split', about: 'a blow splits it', set: F => put(F, 'plain', 22), press: [[.1, 's0']], secs: 1, frames: 14 }, base),
+  Object.assign({ name: 'irons', about: 'irons: a blow takes one off', set: F => put(F, 'barred', 21), press: [[.05, 's0'], [.4, 's0'], [.8, 's0'], [1.2, 's0']], secs: 2, frames: 16 }, base),
+  Object.assign({ name: 'curse', about: 'a cursed one is answered', set: F => put(F, 'cursed'), press: [[.1, 'interact']], secs: 2, frames: 16 }, base, { size: '200x160', hero: 'wanderer' }),
+  Object.assign({ name: 'bitten', about: 'reached into, it bites', set: F => put(F, 'bites'), press: [[.1, 'interact']], secs: 1.7, frames: 16 }, base),
+  Object.assign({ name: 'struck', about: 'struck first, it is dazed', set: F => put(F, 'bites', 22), press: [[.1, 's0']], secs: 1.6, frames: 14 }, base)
+];

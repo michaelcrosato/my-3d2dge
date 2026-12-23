@@ -233,7 +233,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || (t.soft && p.z > t.top + 6)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); if (!t.soft) done = !p.pierce; });   // (soft: a pot, a barrel: it bursts, and the shot goes on)
     if (done) { end(); return false; }
     return true;
   };

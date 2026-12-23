@@ -201,7 +201,7 @@ const AI = {
     for (const h of H) {   // (each standing hero: the first it sees is its mark)
       if (!one && (!h.alive || h.dead)) continue;
       const d = Math.hypot(h.x - m.x, h.y - m.y);
-      if (d < rad && (d < 60 || !ED.L || !ED.L.map || ED.L.map.los(m.x, m.y, h.x, h.y))) {   // it sees him: the whole pack wakes, and says so
+      if (d < rad * TRS_hush(h) && (d < 60 || !ED.L || !ED.L.map || ED.L.map.los(m.x, m.y, h.x, h.y))) {   // it sees him: the whole pack wakes, and says so
         m.ai.aware = true; if (!one) { m.tgt = h; m.tgtT = game.time + .5; } for (const o of ED.foes) if (o.pack === m.pack && m.pack) o.ai.aware = true;
         if (game.time - (AI.alertT || -9) > .6) { AI.alertT = game.time; P.text(m.x, m.y, (m.z || 0) + (m.head || 24) * (m.scale || 1) + 8, '!', m.elite ? '#ffd36a' : '#ff6a5a', { scale: 2 }); sfx('blip', { vol: .5, pitch: .7 }); }
         break;

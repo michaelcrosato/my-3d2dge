@@ -58,6 +58,16 @@ function kegRoom(L0, x, y) {
   for (const p of L0.props) if (Math.hypot(p.x - x, p.y - y) < ((p.o && p.o.size) || 1) * 8) return false;
   return true;
 }
+/** the mark of a barrel that kills, over one w by h whose foot's middle is at (x, y) on the picture g: a broad dark red band edged with light and a skull on it, which reads in grey too, and a stub of
+ *  fuse that smokes (lit: it burns). Every powder keg has it wherever it is drawn (24-moves.js: in his hands, in the air, a ghost's), and no harmless barrel */
+function KEG_mark(g, x, y, w, h, lit) {
+  const X = x - Math.floor(w / 2), Y = y - h, B = Math.max(5, Math.round(h * .38)), b = Y + Math.round(h * .32), m = X + Math.floor(w / 2), t = game.real, e = Math.max(1, Math.round(w * .2));
+  px.rect(g, X, b, w, B, '#8e1016'); px.rect(g, X, b, e, B, '#c02a26'); px.rect(g, X + w - e, b, e, B, '#5a0810'); px.rect(g, X, b - 1, w, 1, '#fff2cc'); px.rect(g, X, b + B, w, 1, '#ecd49c');
+  const sy = b + Math.floor((B - 5) / 2); for (const [dx, dy, l] of [[-1, 0, 3], [-2, 1, 5], [-2, 2, 1], [0, 2, 1], [2, 2, 1], [-1, 3, 3], [-1, 4, 1], [1, 4, 1]]) px.rect(g, m + dx, sy + dy, l, 1, '#fff4d8');
+  px.dot(g, m, Y - 1, '#e8d8a0'); px.dot(g, m + 1, Y - 2, '#e8d8a0'); px.dot(g, m + 1, Y - 3, lit ? '#ffffff' : '#ff9a3a'); if (lit) px.dot(g, m + 2, Y - 4, '#ffd36a'); else for (let i = 0; i < 2; i++) { const u = (t * .7 + i / 2) % 1; if (u < .85) px.dot(g, m + 1 + Math.round(Math.sin(u * 5 + i) * 1.4), Y - 4 - Math.round(u * 6), u < .5 ? '#b8b0bc' : '#7a7480'); }
+}
+/** a powder barrel's width and height on the picture of view v (the engine's barrel, 1.1 of its size) */
+const KEG_size = v => { const k = 1.1 * (E.style.propSize || 1) * (v.zoom || 1); return [Math.max(3, Math.round(12 * k)), Math.max(3, Math.round(15 * k))]; };
 function makeKeg(x, y) {
   const k = { kind: 'keg', x, y, r: 5, solid: true, hittable: true, fuse: -1, v: (Math.random() * 3) | 0, src: null,
     onHit(hit) { if (this.fuse < 0) { this.fuse = hit.tags && hit.tags.includes('blast') ? .12 + Math.random() * .12 : .35; this.src = hit.src && hit.src.team === 'hero' ? hit.src : ED.hero; sfx('charge', { vol: .25, pitch: 2.5 }); } },
@@ -69,7 +79,7 @@ function makeKeg(x, y) {
     draw(r) {
       const lit = this.fuse >= 0, fl = lit && Math.sin(game.time * 50) > 0;
       r.prop('barrel', this.x, this.y, 0, { color: fl ? '#ff6a3a' : ['#8a3a2a', '#7a4a2a', '#8a5a32'][this.v], size: 1.1 });
-      r.queue(this.x, this.y, 0, g => { const [x, y] = r.w(this.x, this.y, 16 * (E.style.propSize || 1) * (r.view.zoom || 1) / Math.max(.5, r.view.scale)); px.dot(g, x, y - 1, '#e8d8a0'); px.dot(g, x + 1, y - 2, lit ? '#ffffff' : '#e8d8a0'); if (lit) { px.glow(g, 1); px.dot(g, x + 1, y - 3, '#ffd36a'); } }, { emissive: lit, bias: .01 });
+      r.queue(this.x, this.y, 0, g => { const [x, y] = r.w(this.x, this.y, 0), [w, h] = KEG_size(r.view); if (lit) px.glow(g, .6); KEG_mark(g, Math.round(x), Math.round(y), w, h, lit); }, { emissive: fl, bias: .01 });
       if (lit) L.add(this.x, this.y, 16, 30, .8, { color: '#ffb050' });
     } };
   return k;
