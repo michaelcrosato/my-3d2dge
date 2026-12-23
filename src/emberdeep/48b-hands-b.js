@@ -524,6 +524,132 @@ function HNB_bufferDraw(t, r) {
 }
 def('placers', 'carts', { place: HNB_carts });
 
+/* ---------- 4. CHAINS, AND THE CAGES THEY HOLD ---------- */
+/** top: how high it is made fast, in the dark; grip: where his hands have it; out: how far they are from its middle at full swing; tilt: how flat he lies on the air (rad); turn: a turn round it (s); sole: how far out his boots go;
+ *  fling: how far it lets him fly; room: clear floor it wants about it; rest: before anyone takes it again (s) */
+const HNB_CH = { top: 118, grip: 41, out: 15, tilt: 1.05, turn: .62, reach: .17, sole: 40, fling: 58, room: 44, rest: .8 };
+/** hang: how high its floor hangs; rad, high: its size; fall: how it falls (u/s²); blast: who its fall reaches; hold: how long it has whoever is in it (s); room: clear floor under it; near, far: how far off its ring stands */
+const HNB_CG = { hang: 50, rad: 12, high: 25, fall: 950, blast: 25, hold: 3, room: 27, near: 34, far: 66 };
+/** hero h takes hold of chain C and is off his feet: round it, boots out, through everyone, one turn and as much of the next as it takes to let go the way he pushes (else on past it, the way he came), and out of
+ *  the flight in a roll. Nothing reaches him on it */
+function HNB_whirl(h, C) {
+  const L0 = ED.L, K = HNB_CH; if (MOV.off || C.rider || C.rest > 0 || !h || !h.alive || h.dead) return false; const G = MOV_grip(h), x0 = h.x, y0 = h.y, a0 = Math.atan2(y0 - C.y, x0 - C.x), at0 = Math.hypot(x0 - C.x, y0 - C.y) > 2 ? a0 : h.facing + Math.PI, s0 = MOV_stick(h);
+  const spin = (Math.cos(at0) * s0[1] - Math.sin(at0) * s0[0]) < -.2 ? -1 : 1, want = () => { const s = MOV_stick(h); return Math.hypot(s[0], s[1]) > .3 ? Math.atan2(s[1], s[0]) : null; }; let t = 0, a = at0, exit = at0 + Math.PI, total = 0, got = new Set(), half = 0, on = false;
+  const plan = () => { const w = want(); if (w !== null) exit = w; let d = (exit - spin * Math.PI / 2 - at0) * spin; d = ((d % TAU) + TAU) % TAU; total = TAU + (d > TAU * .8 ? d - TAU : d); };   // (how far round he goes: he leaves along the circle)
+  MOV.applied = true; C.rider = h; C.heldBy = h; h.vx = h.vy = 0; plan();
+  startAction(h, { name: 'HNB_whirl' /* not words */, chain: C, atUse: C.use, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: at0 + Math.PI, z: 0, rig: { reach: true },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); const zg = K.grip - G;
+      if (!on) { const u = Math.min(1, t / K.reach); h.x = lerp(x0, C.x + Math.cos(at0) * 5, u); h.y = lerp(y0, C.y + Math.sin(at0) * 5, u); this.z = zg * u * u; this.rig = { reach: true, air: u > .5 }; if (u >= 1) { on = true; t = 0; this.atUse = null; MOV_sheathe(h, this, true); C.hung = h; sfxAt('hnd_chain', C, { far: 1.6 }); sfxAt('hnd_grip', h); handsEvent('mounted', { h, on: C }); } return true; }
+      const T = K.turn * total / TAU, u = Math.min(1, t / T); if (u < .55) plan(); const e = u + .06 * Math.sin(TAU * u) * (u < .5 ? -1 : 0), q = E.ease.outQuad(Math.min(1, u * 3)), r1 = lerp(5, K.out, q); a = at0 + spin * total * e;
+      h.x = C.x + Math.cos(a) * r1; h.y = C.y + Math.sin(a) * r1; this.z = zg + 2 * q; this.face = a + spin * .62 * q; this.rig = { swing: Math.max(.05, K.tilt * q), expr: 'shout' }; C.way = a; C.lean = r1;
+      if (u > .1 && ED.net !== 'client') HNB_boots(h, C, a, spin, got);
+      if (Math.floor(total * e / Math.PI) > half) { half++; got = new Set(); sfx('whoosh', { vol: .6, pitch: .85 + .08 * half }); P.dust(C.x + Math.cos(a) * 30, C.y + Math.sin(a) * 30, 0, 2, { speed: 26 }); sfxAt('hnd_chain', C, { vol: .5, pitch: 1.1 }); }
+      if (u < 1) return true; HNB_letFly(h, C, exit); return true;
+    },
+    end() { MOV_sheathe(h, this, false); if (C.rider === h) { C.rider = null; C.heldBy = null; C.hung = null; C.rest = K.rest; C.kick = 1; } h.z = this.z = 0; }
+  });
+  return true;
+}
+/** his boots on their way round chain C: whoever they meet flies out and on the way they go, each once in half a turn */
+function HNB_boots(h, C, a, spin, got) {
+  const K = HNB_CH, hit = u => { if (u === C || u.of === C) return null; const b = Math.atan2(u.y - C.y, u.x - C.x) + spin * .7; return Object.assign(heroHit(h, TUNE.chainHit, { tags: ['melee', 'body'], kb: 235 }), { ang: b, up: 75, stun: .35 }); };
+  let n = 0; for (const s of [16, 27, K.sole - 5]) n += hitCircle('hero', C.x + Math.cos(a) * s, C.y + Math.sin(a) * s, 8, hit, got); if (n) { HNB_bump(C.x + Math.cos(a) * 32, C.y + Math.sin(a) * 32, n > 1); C.kick = 1; }
+}
+/** he lets go: on through the air along ang, over low walls, and down into a roll */
+function HNB_letFly(h, C, ang) {
+  const L0 = ED.L, K = HNB_CH, x0 = h.x, y0 = h.y, z0 = h.z; let to = null, dir = ang; for (const w of [0, .35, -.35, .8, -.8, 1.4, -1.4, 2.2, -2.2, Math.PI]) { to = HNB_spot(L0, x0, y0, ang + w, K.fling, 18); if (to) { dir = ang + w; break; } } if (!to) { const q = MOV_ashore(L0, x0, y0, h.r); to = [q ? q.x : x0, q ? q.y : y0, 6]; }
+  const T = .2 + to[2] / 260; endAction(h); handsEvent('leaptOff', { h, on: C }); sfx('whoosh', { vol: .7, pitch: 1.2 });
+  startAction(h, { name: 'HNB_leap' /* not words */, cancel: false, interrupt: false, noDown: true, quiet: true, collide: false, moveK: 0, face: dir, z: z0, rig: { swing: K.tilt * .6 },
+    update(dt) {
+      this.t += dt; const u = Math.min(1, this.t / T); h.inv = Math.max(h.inv, .1); h.x = lerp(x0, to[0], u); h.y = lerp(y0, to[1], u); this.z = z0 * (1 - u) + 34 * u * (1 - u); this.rig = u < .3 ? { swing: K.tilt * .6 * (1 - u / .3) } : { air: true, vz: 90 * (1 - 2 * u) }; if (u < 1) return true;
+      this.z = h.z = 0; this.collide = true; h.dodgeQ = 0; if (MOV_rollOk(L0, h.x, h.y, dir) && MOV_roll(h, dir)) return true; if (h.rig.land) h.rig.land(.6); P.dust(h.x, h.y, 0, 7, { speed: 40 }); sfxBody(h, { hard: .3 }); return false;
+    } });
+}
+/** the ring that holds cage C has been struck: the chain runs out, and down it comes */
+function HNB_ringStruck(C, by) { if (C.st) return; MOV.applied = true; C.by = by || nearestHero(C.x, C.y); HNB_cageOff(C); }
+/** (every copy: C.st in its record) */
+function HNB_cageOff(C) { C.st = 1; C.t = 0; C.vz = 0; C.ran = 0; const o = C.ring; sfxAt('hnd_rope_snap', o, { far: 1.6, pitch: .8 }); sfxAt('hnd_chain', C, { far: 2, pitch: .8 }); P.sparks(o.x, o.y, 12, 10, null, { color: '#ffd080', hot: '#ffffff' }); shake(1.5); }
+/** a step of it: it falls, it is down on whoever stood there, it holds them, and it comes apart */
+function HNB_cageStep(C, dt, L0) {
+  const K = HNB_CG; if (C.st === 1) { C.vz -= K.fall * dt; C.z = Math.max(0, C.z + C.vz * dt); C.ran += dt * 5; if (!C.z) HNB_cageDown(C, L0); } else if (C.st === 2 && (C.t += dt) > (C.full ? K.hold : .5)) HNB_cageBreaks(C);
+}
+function HNB_cageDown(C, L0) {
+  const K = HNB_CG, by = C.by; C.st = 2; C.t = 0; C.full = 0; HNB_cageLands(C); if (ED.net === 'client' || !by) return; const inn = [];
+  hitCircle('hero', C.x, C.y, K.blast, u => { if (u === C || u === C.ring) return null; const d = Math.hypot(u.x - C.x, u.y - C.y), a = d > 1 ? Math.atan2(u.y - C.y, u.x - C.x) : 0, under = d < K.rad - 1; if (under && u.team === 'foe') inn.push(u); return Object.assign(heroHit(by, TUNE.cageHit * (under ? 1 : .6), { tags: ['aoe', 'body'], kb: under ? 0 : 210 }), { ang: a, up: under ? 0 : 70, stun: .8 }); });
+  for (const m of inn) if (m.alive && !m.boss && (m.mass || 1) < 8 && foeAct(m, { name: 'caged', cage: C, dur: K.hold + .1 })) { C.full++; const d = Math.hypot(m.x - C.x, m.y - C.y), k = Math.min(1, Math.max(0, K.rad - 1 - m.r) / (d || 1)); m.x = C.x + (m.x - C.x) * k; m.y = C.y + (m.y - C.y) * k; m.vx = m.vy = 0; } handsEvent('crashed', { thing: C, into: inn.length ? 'foe' : 'floor', by, k: 1 });
+}
+function HNB_cageLands(C) { C.z = 0; C.squash = 1; C.solid = true; P.dust(C.x, C.y, 0, 18, { speed: 80 }); P.ring(C.x, C.y, 6, HNB_CG.blast + 8, '#ffe0a0', .3); P.sparks(C.x, C.y, 2, 12, null, { color: '#ffc070', hot: '#fff6d0' }); sfxAt('hnd_gate_land', C, { far: 2.4 }); sfxAt('hnd_chain', C, { vol: .7, pitch: .7 }); shake(6); game.freeze(.07); }
+/** its bars give: whoever is in it is out, and a heap of iron stays on the floor */
+function HNB_cageBreaks(C) {
+  if (C.st > 2) return; C.st = 3; const c = C.iron; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, v = 40 + 70 * E.hash2(i, 5); P.add({ kind: 'bit', x: C.x + Math.cos(a) * 10, y: C.y + Math.sin(a) * 10, z: 6 + 14 * E.hash2(i, 9), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + 70 * E.hash2(9, i), g: 420, bounce: .3, max: 1.2, size: 2, color: i % 3 ? c.base : c.lt }); }
+  sfxAt('hnd_gate_land', C, { pitch: 1.5, vol: .7 }); sfxAt('hnd_chain', C, { pitch: 1.3 }); C.solid = false; if (ED.net !== 'client') for (const m of ED.foes) if (m.act && m.act.name === 'caged' && m.act.cage === C) endFoeAct(m, 'done');
+}
+def('foeActs', 'caged', { rank: 3, noMind: true, noPush: true, placed: true, update(dt, m, a) { return !a.cage || a.cage.st === 2; }, end(why, m) { if (why === 'done') { m.stunT = .2; m.ai.aware = true; } },
+  wear: { rig: (m, u) => ({ hold: [7, 17 + 1.5 * Math.sin(u * 60), 4, 4], look: .3 * Math.sin(u * 40), expr: 'angry' }), blob: (m, u) => ({ squash: .12 + .1 * Math.sin(u * 60), squint: true }), crawler: () => ({ crouch: 1 }) },
+  show(dt, m, a) { a.HNB_t = (a.HNB_t || 0) + dt; if (a.HNB_t > .45) { a.HNB_t = 0; sfxAt('hnd_chain', m, { vol: .4, pitch: 1.4 }); } } });
+/** set out: of the chains that hang about a level (forge, clockworks, ossuary) some come down to where he can reach them, over open floor, and some of the cages hang from a ring he can strike; one of either near the way */
+function HNB_hangs(L0, R) {
+  const m = L0.map, W = m.w, old = L0.things.filter(t => t.kind === 'deco' && t.deco === 'chain' && !t.dead); if (!old.length) return; const caged = old.filter(t => t.cage).length, plain = old.length - caged;
+  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = (x, y) => way.reduce((a, q) => Math.min(a, Math.hypot(q[0] - x, q[1] - y)), 1e9), put = [];
+  const clear = (x, y, r1, r2) => { for (let d = 8; d <= r1; d += 9) for (let k = 0; k < 12; k++) { const X = x + Math.cos(k * TAU / 12) * d, Y = y + Math.sin(k * TAU / 12) * d, i = Math.floor(Y / T16) * W + Math.floor(X / T16); if (!m.walkable(Math.floor(X / T16), Math.floor(Y / T16)) || (m.floorTags[i] && m.floorTags[i] !== 'rune')) return false; }
+    return !L0.things.some(t => !t.dead && t.kind !== 'mapmark' && !(t.kind === 'deco' && !t.solid) && Math.hypot(t.x - x, t.y - y) < r2 + (t.r || 0)) && !L0.props.some(p => p.r > 0 && Math.hypot(p.x - x, p.y - y) < r2 + p.r) && !(L0.torches || []).some(p => Math.hypot(p.x - x, p.y - y) < r2 + 4) && !put.some(p => Math.hypot(p[0] - x, p[1] - y) < 80) && Math.hypot(x - L0.start.x, y - L0.start.y) > 70 && (!L0.exit || Math.hypot(x - L0.exit.x, y - L0.exit.y) > 60); };
+  const spots = []; for (let cy = 2; cy < m.h - 2; cy++) for (let cx = 2; cx < W - 2; cx++) if (m.walkable(cx, cy) && (cx + cy) % 2 === 0) spots.push([(cx + .5) * T16, (cy + .5) * T16]); R.shuffle(spots); for (const p of spots) p.push(far(p[0], p[1]));
+  const next = (near, r1, r2) => { let best = null, n = 0; const L1 = near ? spots.slice().sort((a, b) => a[2] - b[2]) : spots; for (const p of L1) { if (!clear(p[0], p[1], r1, r2)) continue; if (!near) return p; if (!best || Math.abs(p[2] - 40) < Math.abs(best[2] - 40)) best = p; if (++n > 40) break; } return best; };
+  const gone = t => { const i = L0.things.indexOf(t); if (i >= 0) L0.things.splice(i, 1); }, tint = t => (t && t.color) || '#5a5866';
+  for (let k = 0; k < Math.min(3, Math.max(plain ? 1 : 0, Math.round(plain * .4))); k++) { const p = next(!k, HNB_CH.room, 30); if (!p) break; const o = old.filter(t => !t.cage && !t.HNB_gone).sort((a, b) => Math.hypot(a.x - p[0], a.y - p[1]) - Math.hypot(b.x - p[0], b.y - p[1]))[0]; if (o) { o.HNB_gone = true; gone(o); } put.push(p); HNB_chainAt(L0, p[0], p[1], tint(o)); }
+  for (let k = 0; k < Math.min(3, Math.max(caged ? 1 : 0, Math.round(caged * .5))); k++) {
+    let made = false; for (let q = 0; q < 6 && !made; q++) { const p = next(!k && !q, HNB_CG.room, HNB_CG.room); if (!p) break; const ring = HNB_ringSpot(L0, p[0], p[1], R); spots.splice(spots.indexOf(p), 1); if (!ring) continue; made = true;
+      const o = old.filter(t => t.cage && !t.HNB_gone).sort((a, b) => Math.hypot(a.x - p[0], a.y - p[1]) - Math.hypot(b.x - p[0], b.y - p[1]))[0]; if (o) { o.HNB_gone = true; gone(o); } put.push(p); HNB_cageHang(L0, p[0], p[1], ring, tint(o)); } if (!made) break; }
+}
+/** where the ring of a cage at (x, y) can stand: on open floor, with nothing between them, off to a side */
+function HNB_ringSpot(L0, x, y, R) {
+  const K = HNB_CG, m = L0.map, a0 = R() * TAU; for (let d = K.far; d >= K.near; d -= 8) for (let k = 0; k < 12; k++) { const a = a0 + k * TAU / 12, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (![[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(o => botWalkable(L0, X + o[0], Y + o[1]) && !m.floorTags[Math.floor((Y + o[1]) / T16) * m.w + Math.floor((X + o[0]) / T16)]) || !m.los(x, y, X, Y)) continue;
+    if (L0.things.some(t => !t.dead && t.kind !== 'mapmark' && Math.hypot(t.x - X, t.y - Y) < 14 + (t.r || 0)) || L0.props.some(p => p.r > 0 && Math.hypot(p.x - X, p.y - Y) < 10 + p.r)) continue; return [X, Y]; } return null;
+}
+function HNB_chainAt(L0, x, y, color) {
+  const C = addThing(L0, { kind: 'HNB_chain', x, y, r: 3, solid: false, hittable: false, iron: WLD_tn(L0, E.mix(color, '#9a96a8', .35)), t: 0, rest: 0, rider: null, hung: null, way: 0, lean: 0, kick: 0, mapColor: '#a8a4b8', update(dt) { HNB_chainShow(this, dt); }, draw(r) { HNB_chainDraw(this, r); } });
+  addUse(L0, { thing: C, id: 'whirl', r: 17, fight: true, rank: 1, text: TX('edge.prompt.whirl'), verb: TX('edge.verb.whirl'), can: () => !C.rider && !(C.rest > 0), press: h => HNB_whirl(h, C) }); return C;
+}
+function HNB_cageHang(L0, x, y, ring, color) {
+  const iron = WLD_tn(L0, E.mix(color, '#9a96a8', .25)), C = addThing(L0, { kind: 'HNB_cage', x, y, r: 11, z: HNB_CG.hang, solid: false, hittable: false, iron, bone: WLD_tn(L0, '#d8ceb4'), st: 0, t: 0, vz: 0, ran: 0, full: 0, squash: 0, ph: x * .1, by: null, mapColor: '#c8b070', update(dt, L1) { HNB_cageStep(this, dt, L1); HNB_cageShow(this, dt); }, draw(r) { HNB_cageDraw(this, r); } });
+  C.ring = addThing(L0, { kind: 'HNB_ring', of: C, x: ring[0], y: ring[1], r: 6, top: 14, solid: true, hittable: true, iron, hitT: -9, update(dt) { this.hitT -= dt; }, onHit(hit) { if (C.st) return; HNB_ringStruck(C, heroOf(hit.src)); }, draw(r) { HNB_ringDraw(this, r); } }); return C;
+}
+/* ---- their picture ---- */
+function HNB_chainShow(C, dt) { C.t += dt; C.rest = Math.max(0, C.rest - dt); C.kick = Math.max(0, C.kick - dt * .8); }
+/** one run of links from a to b on the screen */
+function HNB_links(g, a, b, z, c, from = 0) { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (3.4 * z))); for (let i = from; i < n; i++) { const u = (i + .5) / n, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u); if (i & 1) { px.rect(g, x - .5 * z, y - 1.6 * z, Math.max(1, z), 3.4 * z, c.sh); px.dot(g, x, y - z, c.lt); } else { px.ell(g, x, y, 1.6 * z, 2.1 * z, c.deep); px.ell(g, x, y, 1.1 * z, 1.6 * z, c.base); px.dot(g, x, y, c.deep); px.dot(g, x - .8 * z, y - z, c.hi); } } }
+/** the way up into the dark, link by link fainter */
+function HNB_upLinks(g, a, b, z, c) { const n = 4, dark = [E.mix(c.sh, '#0a0812', .75), E.mix(c.sh, '#0a0812', .5), E.mix(c.base, '#0a0812', .25)]; for (let i = 0; i < n; i++) { const p = [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)], q = [lerp(a[0], b[0], (i + 1) / n), lerp(a[1], b[1], (i + 1) / n)]; if (i < 3) HNB_links(g, p, q, z, { deep: dark[0], sh: dark[Math.max(0, i - 1)], base: dark[i], lt: dark[i], hi: dark[i] }); else HNB_links(g, p, q, z, c); } }
+function HNB_chainDraw(C, r) {
+  if (!r.visible(C.x, C.y, 0, 60, 150, 40)) return; const K = HNB_CH, h = C.hung, sw = .04 + .3 * C.kick, dx = Math.sin(C.t * 1.7 + C.x) * sw * 14, dy = Math.sin(C.t * 1.3 + C.y) * sw * 9, end = h && h.act && h.act.chain === C ? [h.x, h.y, MOV_drawZ(h, r.view) + MOV_grip(h) * MOV_tall(r.view)] : [C.x + dx, C.y + dy, 27];
+  r.shadow(C.x + dx * .8, C.y + dy * .8, 4, .5);
+  r.queue(end[0], end[1], h ? end[2] : 0, g => {
+    const z = r.view.zoom || 1, a = r.w(C.x, C.y, K.top), b = r.w(end[0], end[1], end[2]); HNB_upLinks(g, a, b, z, C.iron);
+    if (h) { const w = C.way + .5, t = r.w(end[0] + Math.cos(w) * 7, end[1] + Math.sin(w) * 7, end[2] - 9); HNB_links(g, b, t, z, C.iron); return; }
+    const o = r.w(end[0], end[1], 22); for (const [c, q] of [['#15121c', 1.2], [C.iron.base, 0]]) { px.ell(g, o[0], o[1], 3.6 * z + q, 4.4 * z + q, c); } px.ell(g, o[0], o[1], 2.2 * z, 3 * z, '#15121c'); px.line(g, o[0] - 3 * z, o[1] - 2 * z, o[0] - 2 * z, o[1] - 4 * z, C.iron.hi); px.line(g, o[0] - 2 * z, o[1] + 4 * z, o[0] + 2 * z, o[1] + 4 * z, C.iron.lt);
+  }, { bias: h ? -2 : 0 });
+}
+function HNB_cageShow(C, dt) { C.squash = Math.max(0, C.squash - dt * 5); C.ph += dt; }
+/** a cage: its floor, its bars, those behind who is in it before him and those before him after; hung from its chain, which runs over a wheel in the dark and down to its ring */
+function HNB_cageDraw(C, r) {
+  if (!r.visible(C.x, C.y, 0, 90, 150, 60)) return; const K = HNB_CG, c = C.iron, R1 = K.rad, shook = C.st === 2 && C.full ? Math.pow(Math.max(0, 1 - (C.t * 1.5 % 1) * 1.6), 2) : 0, sway = C.st ? 1.6 * shook * Math.sin(C.ph * 46) : Math.sin(C.ph * 1.1) * .8, X = C.x + sway, Y = C.y + Math.sin(C.ph * .8) * .5 * (C.st ? 0 : 1), Z = C.z;   // (shook: whoever is in it throws himself against the bars)
+  if (C.st > 2) { r.decal(g => { for (let i = 0; i < 9; i++) { const a = E.hash2(i, 3) * TAU, d = 3 + 9 * E.hash2(i, 7), b = a + 1.2 + E.hash2(i, 5), p = r.w(C.x + Math.cos(a) * d, C.y + Math.sin(a) * d, 0), q = r.w(C.x + Math.cos(a) * d + Math.cos(b) * 9, C.y + Math.sin(a) * d + Math.sin(b) * 9, .5); px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, '#0e0c14'); px.line(g, p[0], p[1], q[0], q[1], i % 3 ? c.sh : c.base); } }); return; }
+  r.decal(g => px.polyDither(g, r.groundPts(C.x, C.y, R1 + 1 - Z * .05, 16), '#07050c', clamp(.62 - Z * .004, .3, .7), r.ix, r.iy)); if (!C.st) r.decal(g => { const p = r.groundPts(C.x, C.y, R1 + 4, 24); for (let i = 0; i < 24; i += 2) px.line(g, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], c.sh); });   // (its shadow, and a ring worn into the floor under it)
+  const N = 12, H = K.high * (1 - .1 * C.squash), P1 = i => { const a = i / N * TAU + .13; return [X + Math.cos(a) * R1, Y + Math.sin(a) * R1, a]; }, back = a => Math.cos(a) * r.view.fx + Math.sin(a) * r.view.fy <= 0;
+  const bars = (g, far) => { const z = r.view.zoom || 1, top = r.w(X, Y, Z + H + 7); for (let i = 0; i < N; i++) { const p = P1(i); if (back(p[2]) !== far) continue; const a = r.w(p[0], p[1], Z), b = r.w(p[0], p[1], Z + H), m = r.w(lerp(p[0], X, .55), lerp(p[1], Y, .55), Z + H + 5), k = far ? c.sh : i & 1 ? c.base : c.lt; for (const [q, w] of [[a, b], [b, m], [m, top]]) { px.line(g, q[0] + 1, q[1], w[0] + 1, w[1], c.deep); px.line(g, q[0], q[1], w[0], w[1], k); } } for (const h of [0, H * .5, H]) { const L1 = []; for (let i = 0; i <= N * 2; i++) { const a = i / N * Math.PI + .13; if (back(a) !== far) { L1.push(null); continue; } L1.push(r.w(X + Math.cos(a) * (R1 + .4), Y + Math.sin(a) * (R1 + .4), Z + h)); } for (let i = 1; i < L1.length; i++) if (L1[i] && L1[i - 1]) { px.line(g, L1[i - 1][0], L1[i - 1][1] + 1, L1[i][0], L1[i][1] + 1, c.deep); px.line(g, L1[i - 1][0], L1[i - 1][1], L1[i][0], L1[i][1], far ? c.sh : c.lt); } } void z; };
+  r.queue(X, Y, 0, g => { px.poly(g, r.groundPts(X, Y, R1, 18, Z), E.mix(c.deep, '#0a0812', .4)); const z = r.view.zoom || 1, s = r.w(X - 2, Y + 3, Z + 2.5); px.disc(g, s[0], s[1], 2.6 * z, C.bone.sh); px.disc(g, s[0] - .4, s[1] - .5, 2 * z, C.bone.base); px.dot(g, s[0] - z, s[1], '#15121c'); px.dot(g, s[0] + z, s[1], '#15121c'); const a = r.w(X + 4, Y - 1, Z + 1), b = r.w(X + 8, Y + 4, Z + 1.5); px.line(g, a[0], a[1], b[0], b[1], C.bone.base); bars(g, true); }, { bias: -R1 - 1 });
+  r.queue(X, Y, 0, g => bars(g, false), { bias: R1 + 1 });
+  r.queue(X, Y, Z + H, g => { const z = r.view.zoom || 1, a = r.w(C.x, C.y, HNB_CH.top), b = r.w(X, Y, Z + H + 7); if (C.st < 2) HNB_upLinks(g, a, b, z, c); else if (C.t < .5) { const e = r.w(X + 8, Y + 6, 1); HNB_links(g, b, e, z, c); } }, { bias: .5 });
+}
+/** its ring: an iron eye on a stone, a taut chain from it up into the dark over the cage */
+function HNB_ringDraw(t, r) {
+  const C = t.of; if (!r.visible(t.x, t.y, 0, 90, 150, 40)) return; r.shadow(t.x, t.y, 6, .5); const c = t.iron, up = C.st ? Math.min(1, C.ran) : 0;
+  r.queue(t.x, t.y, 0, g => { const z = r.view.zoom || 1; r.box(g, t.x - 4.5, t.y - 4.5, 0, t.x + 4.5, t.y + 4.5, 7, E.mix(c.base, '#8a8478', .5), E.mix(c.sh, '#6a6458', .5)); const o = r.w(t.x, t.y, 12); px.ell(g, o[0], o[1], 4.4 * z, 4.8 * z, '#15121c'); px.ell(g, o[0], o[1], 3.6 * z, 4 * z, C.st ? c.sh : c.lt); px.ell(g, o[0], o[1], 2 * z, 2.4 * z, '#15121c'); if (!C.st) { px.line(g, o[0] - 3 * z, o[1] - 1.5 * z, o[0] - 1.6 * z, o[1] - 3.4 * z, '#ffffff'); if ((C.ph % 2.6) < .16) px.glow(g, 1); } });
+  if (up < 1) r.queue(t.x, t.y, 13, g => { const z = r.view.zoom || 1, a = r.w(C.x, C.y, HNB_CH.top), b = r.w(t.x, t.y, 15), b1 = [lerp(b[0], a[0], up), lerp(b[1], a[1], up)]; HNB_upLinks(g, a, b1, z, c); }, { bias: .2 });
+}
+def('placers', 'chains', { place: HNB_hangs });
+
 /* ---------- filed for a shared world (98-net.js) ---------- */
 netFile({ things: {
   HNB_bridge: { read: t => [t.st, Math.round(t.f[0]), Math.round(t.f[1]), Math.round(t.s0), Math.round(t.strain * 10), ...t.harm],
@@ -532,7 +658,9 @@ netFile({ things: {
       if (r[0] && !was) { t.st = 1; t.s0 = r[3]; t.f = [r[3], r[3]]; HNB_snapped(t, r[3]); } if (!t.st || t.st === 2) return; t.f = [r[1], r[2]]; HNB_drops(t, ED.L); if (r[0] === 2) HNB_over(t);
     },
     step(t, dt) { if (t.st < 2) HNB_onIt(t); HNB_bridgeShow(t, dt); } },
-  HNB_post: { still: true }, HNB_deck: { still: true }, HNB_lurk: { still: true }, HNB_buffer: { still: true },
+  HNB_post: { still: true }, HNB_deck: { still: true }, HNB_lurk: { still: true }, HNB_buffer: { still: true }, HNB_ring: { still: true },
+  HNB_chain: { read: t => [t.rider && t.hung ? 1 + t.rider.pid : 0, t.rest > 0 ? 1 : 0, Math.round(t.kick * 10)], put(t, r) { t.hung = t.rider = r[0] ? netHero(r[0] - 1) : null; if (r[1] && !(t.rest > 0)) t.rest = HNB_CH.rest; if (r[2] / 10 > t.kick + .15) t.kick = r[2] / 10; if (t.hung) t.way = Math.atan2(t.hung.y - t.y, t.hung.x - t.x); }, step(t, dt) { HNB_chainShow(t, dt); } },
+  HNB_cage: { read: t => [t.st, t.full], put(t, r) { t.full = r[1]; if (r[0] && !t.st) HNB_cageOff(t); if (r[0] > 1 && t.st === 1) { t.st = 2; t.t = 0; HNB_cageLands(t); } if (r[0] > 2) HNB_cageBreaks(t); }, step(t, dt) { if (t.st === 1) { t.vz -= HNB_CG.fall * dt; t.z = Math.max(0, t.z + t.vz * dt); t.ran += dt * 5; } else t.t += dt; HNB_cageShow(t, dt); } },
   HNB_cart: { lerp: true, read: t => [Math.round(t.x * 4) / 4, Math.round(t.y * 4) / 4, Math.round(t.way * 50) / 50, Math.round(t.v), t.bend, t.bang || 0, Math.round((t.noseK || 0) * 10), t.rider ? 1 + t.rider.pid : 0, t.i, t.d0, Math.round(t.u)],
     put(t, r) { t.way = r[2]; t.v = r[3]; t.bend = r[4]; if (r[5] !== (t.bang || 0)) { HNB_banged(t, r[6] / 10); t.bang = r[5]; } t.rider = r[7] ? netHero(r[7] - 1) : null; t.i = r[8]; t.d0 = r[9]; t.d1 = r[9]; t.u = r[10]; }, step(t, dt) { HNB_cartShow(t, dt); } }
 }, makers: { HNB_slips: [() => HNB_slips, f => { HNB_slips = f; }], HNB_trod: [() => HNB_trod, f => { HNB_trod = f; }] } });
@@ -541,4 +669,4 @@ function HNB_drops(B, L0) {
   const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), i = h ? Math.floor(h.y / T16) * W + Math.floor(h.x / T16) : -1, to = h && gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false) ? HNB_ashore(B, h, L0) : null;
   changeFloor(L0, gone.map(j => ({ cx: j % W, cy: (j / W) | 0, tag: 'pit' })), { paint: false, force: true }); if (to && !h.dead) MOV_hang(h, to);
 }
-window.__edEdge = { BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };
+window.__edEdge = { CH: HNB_CH, CG: HNB_CG, chains: () => ED.L.things.filter(t => t.kind === 'HNB_chain'), cages: () => ED.L.things.filter(t => t.kind === 'HNB_cage'), whirl: HNB_whirl, ring: HNB_ringStruck, BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };
