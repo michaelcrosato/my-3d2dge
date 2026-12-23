@@ -15324,10 +15324,10 @@ Object.assign(Mover.prototype, {
  *    desk, a spyglass, a sail; a door kicked in; the last steps to a thing, and the way down. Each is a rule of E.Mover, an entry of E.ACTIONS for any two objects with x, y, z (new E.Action), or a word of the figure's state.
  *      const ball = new E.Body({ x: 60, y: 90, z: 20, r: 3, h: 6, carry: 'hand' }), hero = new E.Mover({ x: 160, y: 90, grab: true });       // (carry: 'hand': once he has it, it is in one hand: section 19j)
  *      if (pressed) hero.holding ? hero.toss({ at: hero.caughtFrom }) : hero.catch(ball);                            // the one button: caught at the right moment, and at the next press thrown back
- *      each step:  hero.update(dt, map, game.input); ball.update(dt, map); if (hero.caught) cheer(); else if (!ball.heldBy && ball.thrown && ball.thrown !== hero && E.overlap(ball, hero)) hurt();   // too soon or too late, it hits him
+ *      each step:  hero.update(dt, map, game.input); ball.update(dt, map); if (hero.snatched) cheer(); else if (!ball.heldBy && ball.thrown && ball.thrown !== hero && E.overlap(ball, hero)) hurt();   // too soon or too late, it hits him
  *
  *    CAUGHT  hero.catch(ball, { window, reach }): grab: true, his hands empty, the ball coming and not from behind him; else null. His hands go to where it comes by, high, low or wide, and standing he takes a step under it (up to 14 aside, where there is floor). It
- *      is in them if it comes within reach of his body's line, from his knees to his brow, while they wait: window .3 s, reach 10.4 and its radius. They give with it, he folds round it and comes up with it at his chest (.42 s), and it is holding, as if he had taken it. caught is true for that step, caughtFrom who threw
+ *      is in them if it comes within reach of his body's line, from his knees to his brow, while they wait: window .3 s, reach 10.4 and its radius. They give with it, he folds round it and comes up with it at his chest (.42 s), and it is holding, as if he had taken it. snatched is true for that step, caughtFrom who threw
  *      it (its thrown). Nothing came: fumbled is true for a step, and for .3 s they catch nothing: so a button hammered on catches no better than one press
  *      THROWN BACK  toss({ at: hero.caughtFrom }), at any moment of it: it leaves him overarm, .175 s after its turn has come (.2 s after the catch at the soonest). So does any light thing in his hand, told arm: true. Heavier things go from over his head as ever (17f)
  *      E.comesBy(ball, body, { within, reach, map }) is what they foresee: { t, x, y, z, d, ahead, right, up, side, near }, or null. For a keeper, a friend who throws back:  const q = E.comesBy(ball, pal); if (q && q.t < .25 && q.d < 12) pal.catch(ball);
@@ -15354,9 +15354,9 @@ Object.assign(Mover.prototype, {
  *    A SAIL  sail: true, for a body that glides: jerked up by his arms as it opens, his legs trailing by his speed, swung out in a turn, and out ahead of him as the ground comes
  *
  *    A DOOR KICKED IN  hero.kickIn(door) (24: a door, a gate, shut; locked or not): from up to 24 off before its face, square to it, his knee to his chest, his foot flat at the latch: .85 s, struck at .36. It flies open, and he is through: door.barged, for the step after, and its lock is broken. kicks: 3, on the door: it shakes in its
- *      frame twice (door.jarred) and throws him back a step. One that opens toward him alone always does. A thing of the game's own: new E.Action('kickIn', { body, at: [x, y, z], gives: true, on: { struck } })
+ *      frame twice (door.shook) and throws him back a step. One that opens toward him alone always does. A thing of the game's own: new E.Action('kickIn', { body, at: [x, y, z], gives: true, on: { struck } })
  *    A CHEST  map.fixture('chest', x, y, 0, { facing }) (24): hero.operate(chest): both hands under the front of its lid, and up; chest.on. locked and { key: true } as any; chest.inside() is where hero.reach goes
- *    THE LAST STEPS  hero.approach(thing, then, { time: 1.1, near }): he walks straight to it, and does it as soon as he can: then is asked at every step till it is true. hero.approach(door, () => hero.operate(door)); hero.approach(crate, () => hero.take(crate)). approaching: the thing, or null. The stick pushed anew has him back
+ *    THE LAST STEPS  hero.walkTo(thing, then, { time: 1.1, near }): he walks straight to it, and does it as soon as he can: then is asked at every step till it is true. hero.walkTo(door, () => hero.operate(door)); hero.walkTo(crate, () => hero.take(crate)). walkingTo: the thing, or null. The stick pushed anew has him back
  *    THE WAY DOWN  hero.climbDown(): from the top of a drop of 28 to climbMax (82), at its edge: his back to it, let down by his hands, and off. canClimbDown() is where, for a prompt, or null
  *
  *    THE WORDS  of a figure's state, for a game with a body of its own. The actions above are told by theirs (act, actN: rigState()).
@@ -15769,13 +15769,13 @@ Object.assign(Mover.prototype, {
   },
   // after the step: what came of it
   _ctEnd(dt) {
-    /** caught: true for the step a thing it went to catch is in its hands; fumbled: true for the step they closed on nothing (hero.catch, section 38; not set on a body that has never tried) */
-    this.caught = this.fumbled = false;
+    /** snatched: true for the step a thing it went to catch is in its hands (hero.catch, section 38); fumbled: true for the step they closed on nothing (hero.catch, section 38; not set on a body that has never tried) */
+    this.snatched = this.fumbled = false;
     /** caughtFrom: who threw what it caught last (the thing's thrown), or null (hero.catch, section 38) */
     if (this.caughtFrom === undefined) this.caughtFrom = null;
     if (this._ctNo > 0) this._ctNo -= dt; if (this._ctOv > 0) this._ctOv -= dt; const A = this._ctA; if (!A) return;
     if (A.caught && !A.had) {
-      A.had = true; const v = A.other; if (v.heldBy !== this) return caughtEnds(this); this.caught = true;
+      A.had = true; const v = A.other; if (v.heldBy !== this) return caughtEnds(this); this.snatched = true;
       hasIt(this, v, A.from);
     }
     if (A.missed && !A.had) { A.had = this.fumbled = true; this._ctNo = AGAIN; }
@@ -15790,7 +15790,7 @@ Object.assign(Mover.prototype, {
     const low = this.drowns && this.underwater > 0 && this.breathMax > 0 && this.breathLeft < .25 * this.breathMax; if (this.gasped) this.gasped = false;
     const r = own.update.call(this, dt, map, ctl, view); if (low && !this.drowned && !(this.underwater > 0) && !this.inHazard) this.gasped = true;
     if (this.drowned || (this.drowns && this.inHazard)) this._drGo(dt); if (T && T.name === 'save' && T.done && T.saved && !T.parry && this.grab && !this.holding && T.other.heldBy === this && !(this.stun > 0) && !this.downed) hasIt(this, T.other, T.from);   // (a keeper with grab has it in his hands from there on)
-    if (this._wrA) this._wrEnd(dt); if (this.sail) this._saGo(dt, map); if (this._ctA || this._ctNo > 0 || this._ctOv > 0 || this.caught || this.fumbled) this._ctEnd(dt); return r;
+    if (this._wrA) this._wrEnd(dt); if (this.sail) this._saGo(dt, map); if (this._ctA || this._ctNo > 0 || this._ctOv > 0 || this.snatched || this.fumbled) this._ctEnd(dt); return r;
   },
   // while the catch has it, it is where his hands are, and not on its way up; and in his hand as that goes over to throw it
   _gbPre(dt, map, ctl, view) {
@@ -15837,7 +15837,7 @@ Object.assign(Mover.prototype, {
   respawn() { this.drowned = false; this._drT = 0; return own.respawn.call(this); },
   // its step: what he is told in place of the stick; null: it is over, or the stick has it
   _apGo(dt, ctl, view) {
-    const G = this._apG, at = this.approaching, end = () => { this.approaching = null; this._apG = null; return null; }; if (!at || (G.t -= dt) < 0 || !this.onGround || this._busy() || this.seated) return end();
+    const G = this._apG, at = this.walkingTo, end = () => { this.walkingTo = null; this._apG = null; return null; }; if (!at || (G.t -= dt) < 0 || !this.onGround || this._busy() || this.seated) return end();
     const { m, l, jump } = asked(ctl, view);
     if (G.stick === null) G.stick = l > .3 ? [m[0] / l, m[1] / l] : false; else if (G.stick && (l <= .3 || (m[0] * G.stick[0] + m[1] * G.stick[1]) / l < .5)) G.stick = false; if (jump || (l > .3 && !G.stick)) return end();
     if (G.then()) return end(); const x = num(at.x === undefined ? at[0] : at.x, NaN) - this.x, y = num(at.y === undefined ? at[1] : at.y, NaN) - this.y, d = Math.hypot(x, y); if (!(d < 400)) return end(); const go = d > G.near ? .62 : 0; return { move: go ? [x / d * go, y / d * go] : [0, 0] };
@@ -15848,7 +15848,7 @@ Object.assign(Mover.prototype, {
     return own.play.call(this, name, o);
   }
 });
-/** catch a thing out of the air (grab: true; section 38): hero.catch(ball, { window: .3, reach }) is the press. His hands go out to where it comes by, and wait for it so long; it is in them if it comes within reach of the line of his body meanwhile (10.4 and its radius). Then holding is the ball, as if he had taken it, caught is
+/** catch a thing out of the air (grab: true; section 38): hero.catch(ball, { window: .3, reach }) is the press. His hands go out to where it comes by, and wait for it so long; it is in them if it comes within reach of the line of his body meanwhile (10.4 and its radius). Then holding is the ball, as if he had taken it, snatched is
  *  true for that step and caughtFrom is who threw it; toss({ at: hero.caughtFrom }) sends it back, out of the very catch if it is asked for so soon. Closed on nothing, fumbled is true for a step, and for .3 s they catch nothing. Returns the action, or null: he is busy, or his hands are, or it is not coming, or from behind him */
 Mover.prototype.catch = function (ball, o = {}) {
   if (!ball || !this.grab || !this._gbOn() || this.holding || this.heldBy || ball.heldBy || this._ctNo > 0 || this._ctA || (this.moves && !this.can('catch'))) return null;
@@ -15857,17 +15857,17 @@ Mover.prototype.catch = function (ball, o = {}) {
 };
 /** washed ashore (section 38): put down at at ([x, y, z], or a thing with them; left out: his last safe spot), on his face, he coughs the water out on his hands and knees and gets up. Returns the action (E.ACTIONS.ashore, its cue coughed) */
 Mover.prototype.washUp = function (at) { this.respawn(); if (at) { const x = num(at.x === undefined ? at[0] : at.x, this.x), y = num(at.y === undefined ? at[1] : at.y, this.y); this.place(x, y, num(at.z === undefined ? at[2] : at.z, 0)); } return this.play('ashore', {}); };
-/** kick a shut door in (section 38; a fixture of section 24: door, gate): from before its face, 24 off at the most, locked or not. It flies open under his foot and he is through on the next step (door.barged), or it stands and throws him back one (door.jarred: it wants more kicks, or opens toward him alone). Returns the action, or null */
+/** kick a shut door in (section 38; a fixture of section 24: door, gate): from before its face, 24 off at the most, locked or not. It flies open under his foot and he is through on the next step (door.barged), or it stands and throws him back one (door.shook: it wants more kicks, or opens toward him alone). Returns the action, or null */
 Mover.prototype.kickIn = function (door) {
   if (!door || typeof door.kicked !== 'function' || door.way !== 'swing' || door.light || door.to > 0 || door.at > .05 || !this.onGround || this.seated || this.kneeling || this.holding || this._busy() || (this.moves && !this.can('kickIn'))) return null; const q = door._from(this), k = door._k(), z = E.pointOn(door.solid, door._own(0))[2] - this.z, u = this._su || 1;
   return Math.abs(q[1]) * k > 24 * u || q[0] < -4 || q[0] > 22 || z < 4 * u || z > 26 * u ? null : this.play('kickIn', { door, map: groundOf({ o: {}, body: this }) });
 };
-/** walk the last steps to a thing, and then do it (section 38): hero.approach(door, () => hero.operate(door)). then is asked at once, and at every step of the way, until it answers true; he walks straight to at (a thing with x, y, or [x, y]) for time (1.1) seconds at the most, no nearer than near (his r and 2). The stick pushed anew, a jump, a
- *  hit, an action, the ground gone from under him end it: approaching is what he walks to, or null. Returns true when it is done or he is on his way */
-Mover.prototype.approach = function (at, then, o = {}) {
-  this.approaching = null; if (!at || typeof then !== 'function') return false; if (then()) return true; if (!this.onGround || this._busy() || this.seated || this.kneeling || this.working || this.leaning) return false;
-  /** approaching: what he walks the last steps to (hero.approach, section 38), or null (not set on a body that has never) */
-  this.approaching = at; this._apG = { then, t: num(o.time, 1.1), near: num(o.near, (this.r || 5) + 2), stick: null }; return true;
+/** walk the last steps to a thing, and then do it (section 38): hero.walkTo(door, () => hero.operate(door)). then is asked at once, and at every step of the way, until it answers true; he walks straight to at (a thing with x, y, or [x, y]) for time (1.1) seconds at the most, no nearer than near (his r and 2). The stick pushed anew, a jump, a
+ *  hit, an action, the ground gone from under him end it: walkingTo is what he walks to, or null. Returns true when it is done or he is on his way */
+Mover.prototype.walkTo = function (at, then, o = {}) {
+  this.walkingTo = null; if (!at || typeof then !== 'function') return false; if (then()) return true; if (!this.onGround || this._busy() || this.seated || this.kneeling || this.working || this.leaning) return false;
+  /** walkingTo: what he walks the last steps to (hero.approach, section 38), or null (not set on a body that has never) */
+  this.walkingTo = at; this._apG = { then, t: num(o.time, 1.1), near: num(o.near, (this.r || 5) + 2), stick: null }; return true;
 };
 /** down off the edge he stands at, by a button (section 38): he turns his back to it, lowers himself till he hangs, and lets go: for a drop too deep to hop, 28 to 82 (climbMax). dir: which way the edge is; else the way he faces, and either side of that. canClimbDown(dir) says whether there is one: { x, y, z, to, from }, or null. Returns the action, or null */
 Mover.prototype.climbDown = function (dir) { const D = this.canClimbDown(dir); return D ? this.play('climbUp', { to: D.to, from: D.from, reverse: true }) : null; };
@@ -26343,7 +26343,7 @@ crystal: { about: 'cluster of glowing crystals, h tall (18)', tags: 'cave magic'
  *      for the game's sounds and its answer (o.on). A point of the world in place of a door raps there. null when he is not before it
  *    A FIXTURE'S STATE  at: where its part is, 0 to 1, and to: where it is going; on: past the half of its way. worked: true for the step after a hand began to work
  *      it (a click, a creak: the game's); changed: true on the step on changed (open the gate); refused: true for the step after a hand tried it locked; barged: true
- *      for the step a shoulder burst a door, or after a foot did (hero.kickIn: section 38; jarred: it shook, and stood); swung: the way a door stands open, 1 toward its front, -1 away (o.swung, with at: 1, places one open). locked: the
+ *      for the step a shoulder burst a door, or after a foot did (hero.kickIn: section 38; shook: it stood it); swung: the way a door stands open, 1 toward its front, -1 away (o.swung, with at: 1, places one open). locked: the
  *      game's to set on any of them: it does not move, and a hand that tries it rattles it; one with a keyhole (the drawers have one) is opened by operate(thing,
  *      { key: true }). user: the body at it now (one at a time); by: who worked it last. fixture.work(o) works it with no hand (a trap, a clock; on another
  *      screen send at and to, or call work there too), fixture.set(at) puts it at once, fixture.within(body) says whether a body could work it from where it is
@@ -26516,8 +26516,8 @@ class Fixture {
      *  the step its on changed; user: the body working it now, or null; by: the body that worked it last, null for work() */
     this.worked = false; this.refused = false; this.changed = false; this.user = null; this.by = null;
     /** swung: the way a door stands open, or last stood: 1 toward its front, -1 away from it (o.swung: for one placed open); barged: true for the step after a
-     *  shoulder, or a foot, burst it open; jarred: for the step after a foot shook it and it stood (kicked) */
-    this.swung = o.swung < 0 ? -1 : 1; this.barged = this.jarred = false;
+     *  shoulder, or a foot, burst it open; shook: for the step after a foot shook it and it stood (kicked) */
+    this.swung = o.swung < 0 ? -1 : 1; this.barged = this.shook = false;
     this._rate = 0; this._cue = 0; this._hold = 0; this._key = ''; this._v = 0; this._p0 = [sol.px, sol.py, sol.o && sol.o.facing !== undefined ? sol.o.facing : Math.PI / 2];   // (_p0: where it was placed, and how it faced: a door's own turn and a slider's way are counted from there)
     if (this.hole && this.flush > 0) { sol.o = sol.o || {}; sol.o.height = this.flush; Object.assign(sol, E.shapeBox(sol.shape, sol.px, sol.py, sol.z, sol.o)); if (this.map) this.map.version++; }   // (a hatch with hole: shut it is floor, its solid's top its lid's and not its handle's, wherever map.moveSolid takes it)
     if (this.hole) this._hole();   // (placed open, a hatch with hole: its way down open at once)
@@ -26660,7 +26660,7 @@ class Fixture {
    *  who may stand on it, for a plate ([hero, ...]): it is down while one of them stands on it; and who may burst it with a shoulder, for a door: one of
    *  them at a sprint into its face, shut and not locked, throws it open. Returns the fixture */
   update(dt, bodies) {
-    this.worked = !!(this._cue & 1); this.refused = !!(this._cue & 2); this.barged = !!(this._cue & 4); this.jarred = !!(this._cue & 8); this._cue = 0;
+    this.worked = !!(this._cue & 1); this.refused = !!(this._cue & 2); this.barged = !!(this._cue & 16); this.shook = !!(this._cue & 32); this._cue = 0;
     if (this.way === 'swing' && bodies && !this.locked && !this.light && this.to === 0 && this.at < .05) for (const b of bodies) {   // (a shoulder at a sprint bursts one that is shut and not locked)
       if (!b || !b.onGround || !b.sprinting) continue;
       const sp = Math.hypot(b.vx || 0, b.vy || 0), q = this._from(b), s = this.solid, face = q[1] < 0 ? -1 : 1, len = (typeof this.hand === 'function' ? this.hand(0) : this.hand || [16])[0] + 2;
@@ -26700,11 +26700,11 @@ class Fixture {
   work(o = {}) { const P = this._plan(null, o); if (!P) return false; this._go(P); return !P.no; }
   /** a point inside it as it is now, in the world, where a hand goes in (hero.reach): a drawer's middle as far out as it is. null for one with no into */
   inside() { return typeof this.into === 'function' ? E.pointOn(this.solid, this.into(this.at, this)) : null; }
-  /** a foot against it, from the face body stands at (hero.kickIn: section 38): a shut door or gate that swings away from him flies open, locked or not, at the first kick, or at the one its kicks says (3: it shakes in its frame twice). barged is true for the step after it has, and its lock is broken; jarred for the step
+  /** a foot against it, from the face body stands at (hero.kickIn: section 38): a shut door or gate that swings away from him flies open, locked or not, at the first kick, or at the one its kicks says (3: it shakes in its frame twice). barged is true for the step after it has, and its lock is broken; shook for the step
    *  after one it stood. One that opens toward him alone stands them all. Returns whether it gave */
   kicked(body) {
     if (this.way !== 'swing' || this.light || this.to > 0 || this.at > .05) return false; const face = this._from(body)[1] < 0 ? -1 : 1, sw = this.opens ? (this.opens < 0 ? -1 : 1) : -face; this._kn = (this._kn || 0) + 1; this.by = body;
-    if (sw === face || this._kn < (this.kicks || 1)) { this._cue |= 8; if (sw !== face) { this.swung = sw; this._v = Math.max(this._v, 1.6); } return false; } this.swung = sw; this.locked = false; this.to = 1; this._v = OP_BURST * 1.2; this._kn = 0; this._cue |= 5; return true;
+    if (sw === face || this._kn < (this.kicks || 1)) { this._cue |= 32; if (sw !== face) { this.swung = sw; this._v = Math.max(this._v, 1.6); } return false; } this.swung = sw; this.locked = false; this.to = 1; this._v = OP_BURST * 1.2; this._kn = 0; this._cue |= 17; return true;
   }
   /** put its part at once: fixture.set(1) a drawer that is out as the game loads. Nothing is said. Returns the fixture */
   set(at) { this.at = this.to = clamp(+at || 0, 0, 1); this.on = this.at > .5; this._hold = 0; this._v = 0; if (this.hole) this._hole(); this._show(); return this; }
