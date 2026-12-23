@@ -20021,10 +20021,10 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      'slain', 'gone') lets both go in the same step: on open floor, whatever stood in the way, his blade in his hand. A Mover's own events do it for you: whoever strikes the one who holds breaks it ('hurt'); a hit that throws him down tears him
  *      out ('hit'), a lighter one he takes where he hangs; respawn() and place() end it ('gone'). A death, a level left, a friend's blow on a body that is no Mover are the game's to say: h.end('slain'); h.hit(who, from, { down }) for a blow.
  *    ALL ITS NUMBERS  E.Hold(kind, { held, by, map, ... }) and foe.seize(hero, kind, { ... }): tug (hug, pin .13, behind .09, foot, back .17, bound .12, jaws .1, blades .07), creep a second (.1, .1, .12, .05, .06, .04, .08), left: to begin with (1), time: at
- *      most (none), then: how it ends at that ('time'), shove: how far the other is thrown (15 to 22), open: seconds it reels after (dizzy, .9), mercy: no hit lands on him after (.6), grab: false begins it held, map (a Mover's own), byRig and heldRig (their
+ *      most (none), then: how it ends at that ('time'), shove: how far the other is thrown (13 to 22, less for a heavy one), open: seconds it reels after (dizzy, .9), mercy: no hit lands on him after (.6), grab: false begins it held, map (a Mover's own), byRig and heldRig (their
  *      figures, where not their rig), lump (section 26), reach (seize: how far off it takes: hug 18, pin 36, blades 28, behind 22 and how thick they are), force: true (seize: a roll does not save him), bonds, at, foot: -1 (his left), floor (no map: how high).
  *      read: kind, by, held, left, wrench, time, faint, phase ('grab', 'held', 'out', 'over'), over, action (the E.Action that plays, or null); for one step: struck (the grab closes; the slam lands), struggled, brokeFree, covered. Of a Mover: seized (the
- *      hold that has it), seizing (the one it has), brokeFree, struggled; heldBy while it has no step of its own, so nothing else picks it up.
+ *      hold that has it), seizing (the one it has), brokeFree, struggled; heldBy while it has no step of its own, so nothing else picks it up. One who is no Mover, held by one that is, says what he asks for by h.ctl, each step (a rider by r.ctl)
  *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
  *      goes 0 to 1, its arms fall, its tugs with them; then it is let down without a sound and sleeps (over: 'asleep'; a Mover by section 28's, sleep: seconds). Let go of before, it comes to. h.end('cutDown'), h.end('takedown') from there
  *    BLADE ON BLADE  hero.seize(foe, 'blades', { press: 0, heldPress: .15 }): left is by's share of it, .5 even. A press of either takes tug, the stick held against the other .22 a second, press and heldPress what one with nobody at his buttons leans on it
@@ -20036,7 +20036,8 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *                catches him. It shows: both hands from .75, down its side from .68, by one hand under .36; at 0 he is off it, turning over, the way the last one threw him (over: 'thrown')
  *      it        lurches by itself every (1.2) seconds, by turns to either side, each harder; every third time a hand comes for him instead (swats: false: none; every: 0: the game calls). buck(k, { side, dir, time }): .85 s times the root of its size, he sees by the
  *                dip which way; swat(side): .9 s, he goes under it who leans away from that hand, or flat ahead. A Mover stands meanwhile; between, it goes where he leans, steers (.75) of the way, its own mind the rest
- *      he        stab(): attack; .5 s, not in a lurch. off(dir): jump or dodge, the way the stick points, else behind it: a leap, over once, and down low (dismount .75 s and longer from high up). throws(dir); end(why) as a hold's: any other word, and he is off it now
+ *      he        stab(): attack; .5 s, not in a lurch. off(dir): jump or dodge, the way the stick points, else behind it: a leap, over once, and down low (dismount .75 s and longer from high up). throws(dir); end(why) as a hold's: any other word, and he
+ *                is off it now. A light blow on him costs him grip (.22 of it by its weight), one that throws him down has him off; r.hit(who, from, { down }) says one for a body that is no Mover
  *      read      grip, time, lean, push (-1 to 1), steer ([x, y]), phase ('leap', 'on', 'out', 'over'), over ('off', 'thrown', ...); for one step: landed, bucked, stabbed, swatted, ducked, threw. A Mover's: mounted, and of the beast ridden. stabTime (.5),
  *                stabButton (['attack', 'fire']), offButton (['jump', 'dodge', 'dash']), leap: false (he is up there already), rig and mountRig, lump, mercy as a hold's
  *    THE WORDS  all of it in the figures' states, numbers and words, so another screen shows it too; E.held(kind, by, held, { left, wrench, ... }) answers where the two are to be this step, { held, by }, each { x, y, z, facing, state }, for one who has rules of his own:
@@ -20064,13 +20065,13 @@ let at = null;   // (the figure whose parts are being taken down: its place in t
 /** several figures drawn as one */
 E.together = (g, ox, oy, view, figs, o = {}) => {
   const F = figs.filter(Boolean), A = F[0]; if (!A) return; const cv = charView(view), L = [], was = HOOKS.group, sk = _skin, line = o.line === undefined ? '#0c0818' : o.line;
-  HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: op.f, k: at.k, s: _skin }); };
-  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else L.push({ d: at.d + (r.near || 0), f: () => r.draw(g, X, Y, view), k, s: _skin }); }); } finally { HOOKS.group = was; }
+  HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
+  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
   L.sort(_byD);
   try {
     for (let i = 0; i < L.length;) {
       let j = i; while (j < L.length && L[j].k === L[i].k) j++;
-      if (i && line && !g._info) { const op = g.globalCompositeOperation; _skin = () => line; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(x, y); for (let n = i; n < j; n++) L[n].f(); g.restore(); } g.globalCompositeOperation = op; g._c = null; }
+      if (i && line && !g._info) { const op = g.globalCompositeOperation; _skin = () => line; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(x, y); for (let n = i; n < j; n++) L[n].e(); g.restore(); } g.globalCompositeOperation = op; g._c = null; }
       for (; i < j; i++) { _skin = L[i].s; L[i].f(); }
     }
   } finally { _skin = sk; g._c = null; }
@@ -20093,12 +20094,11 @@ const tippedAt = (J, rig, p, b, z) => { const by = d => { for (const k in J) if 
 const overAbout = (J, rig, a) => { const H = J.hipC, z = H[2] + 1.5; for (const k in J) if (J[k] && J[k].slice && k !== 'bladeDir') J[k] = [J[k][0] - H[0], J[k][1], J[k][2] - z]; tipped(J, rig, -a, 0); for (const k in J) if (J[k] && J[k].slice && k !== 'bladeDir') J[k] = [J[k][0] + H[0], J[k][1], J[k][2] + z]; };
 // how one who is held throws himself about (v: what is left of the hold as it is seen, which goes after what is told of it: a piece gone at once is a slip, no jump; q: since the last pull, k: to which side, c: how far into it, d: that eased, w: how strong), and how the one who holds him is thrown: by each piece of the hold that goes, the way the state's wrench says, else by turns; and by himself every .8 s
 const EVERY = .8, pulls = (rig, way, s, v) => {
-  let M = rig._slHp; const dt = M ? rig.t - M.t : -1, n = Math.floor(rig.t / EVERY), side = () => (way ? Math.sign(way) : n % 2 ? -1 : 1); if (!(dt >= 0 && dt < .25)) {   // (as it stands in its own round: by the figure's clock, so one who is put into it is as one who has been in it)
-    const q = rig.t - n * EVERY, k = side(); M = rig._slHp = { t: 0, q, k, n, w: .55, v, c: q < .1 ? Math.min(.55, 12 * q) : Math.max(0, .55 - 4.6 * (q - .1)), d: way ? k : k * clamp(12 * q - 1, -1, 1), s: q < .2 ? Math.min(1, 6 * q) : clamp(1 - 6 * (q - .2), 0, 1) };
-  } else {
-    M.q += dt; if ((HOOKS.piece && HOOKS.piece(M, v, rig.t)) || s.struggled) { if (M.q > .07) { M.q = 0; M.k = way ? Math.sign(way) : -M.k; M.w = 1; } } else if (M.n !== n && M.q > .5) { M.q = rig.t - n * EVERY; M.k = side(); M.w = .55; } M.n = n;
-    M.c = approach(M.c, M.q < .1 ? M.w : 0, dt * (M.q < .1 ? 12 : 4.6)); M.d = approach(M.d, M.k, dt * 12); M.s = approach(M.s, M.q < .2 ? 1 : 0, dt * 6); M.v = approach(M.v, v, dt * 2.5);
-  } M.t = rig.t; return M;
+  let M = rig._slHp; const dt = M ? rig.t - M.t : -1, n = Math.floor(rig.t / EVERY), since = rig.t - n * EVERY, k = way ? Math.sign(way) : n % 2 ? -1 : 1, from = (q, side, w) => { M.c0 = M.c; M.d0 = M.d; M.s0 = M.s; M.q = q; M.k = side; M.w = w; };
+  if (!(dt >= 0 && dt < .25)) { M = rig._slHp = { t: 0, v, c: 0, d: way ? k : -k, s: 0 }; from(since, k, .55); }   // (as it stands in its own round, by the figure's clock: one who is put into it is as one who has been in it)
+  else { M.q += dt; M.v = approach(M.v, v, dt * 2.5); if ((HOOKS.piece && HOOKS.piece(M, v, rig.t)) || s.struggled) { if (M.q > .07) from(0, way ? Math.sign(way) : -M.k, 1); } else if (M.n !== n && M.q > .5) from(since, k, .55); }
+  // (into it in a tenth of a second and out again in two, whatever the steps are: from how he was as it began)
+  const q = M.q, up = (x, r, t, fall, top) => (q < t ? Math.min(top, x + r * q) : Math.max(0, Math.min(top, x + r * t) - fall * (q - t))); M.c = up(M.c0, 12, .1, 4.6, Math.max(M.w, M.c0)); M.s = up(M.s0, 6, .2, 6, 1); M.d = approach(M.d0, M.k, 12 * q); M.n = n; M.t = rig.t; return M;
 };
 // a blow in the middle of it: his whole trunk and his head go with it, and come back (section 28 knows how far: it is told by hitK, and hurt alone, which a hold says all the time, is none)
 const jolted = (rig, P) => { const H = rig._alBl; if (!H || !(H.t < .7)) return P; const u = H.t - .05, q = H.m * (u < 0 ? Math.sin(H.t / .05 * PI / 2) : Math.exp(-9 * u) * Math.cos(8 * u)), c = q * Math.cos(H.a), n = q * Math.sin(H.a); return { ...P, h: [P.h[0] - .1 * c, P.h[1] - .1 * n, P.h[2] - .05 * Math.abs(q)], t: [P.t[0] - .5 * c, P.t[1] - .5 * n, P.t[2] + (n < 0 ? -.35 : .35) * q], n: [P.n[0] - .85 * c, P.n[1] - .85 * n] }; };
@@ -20562,10 +20562,11 @@ class Hold {
     this.phase = 'held'; this.over = null; this.action = null; this.why = null;
     /** struggled: true on the step a press, or the stick thrown over, tore at it; struck: on the step the grab closes on him, and that on which the blow of its end lands; brokeFree: on the step he has torn himself out; covered: on the step a blow met the one held before him */
     this.struggled = this.struck = this.brokeFree = this.covered = false;
-    this._S = {}; this._T = {}; this._since = 9; this._j = null; this._at = null; this._dir = 0; const h = this.held, b = this.by; this._z0 = h.z || 0;
+    /** ctl: what the one who is held asks for, where he is no Mover and the one who holds is: set it each step (the game's input, or an intent) */
+    this.ctl = null; this._S = {}; this._T = {}; this._since = 9; this._j = null; this._at = null; this._dir = 0; const h = this.held, b = this.by; this._z0 = h.z || 0;
     /** map: the ground it is on (o.map, or a Mover's own): where he is set down again, and how far the other can be thrown */
     this.map = o.map || (b && b._m) || h._m || null;
-    loosened(h); loosened(b); this._bind(); if (kind === 'blades') { this._dir = Math.atan2((h.y || 0) - (b.y || 0), h.x - b.x); this._at = [(b.x + h.x) / 2, ((b.y || 0) + (h.y || 0)) / 2]; }
+    for (const q of [h, b]) if (isMover(q)) for (const w of q === h ? [q.seized, q.seizing, q.mounted] : [q.seized, q.seizing]) if (w) w.end('let'); loosened(h); loosened(b); this._bind(); if (kind === 'blades') { this._dir = Math.atan2((h.y || 0) - (b.y || 0), h.x - b.x); this._at = [(b.x + h.x) / 2, ((b.y || 0) + (h.y || 0)) / 2]; }   // (one thing at a time has him, and he has one)
     if (kind === 'blades' && o.grab === false) this._meets(); if (K.grab && o.grab !== false) { this.phase = 'grab'; this._play(K.grab, b, h, { stay: false }); } else this._place(0);
   }
   /** a step of it (dt in seconds), from what the one who is held asks for (ctl: the game's input, or an intent { move: [x, y], struggle: true }) and, with the blades locked, from what the one who holds does (byCtl). False once it is over. A Mover among the two steps it by itself */
@@ -20596,7 +20597,9 @@ class Hold {
   _go(dt, ctl, byCtl, view) {
     if (this.over) return false; dt = num(dt, 0); if (!(dt > 0)) return true; const h = this.held, b = this.by, K = this._k; this.struggled = this.struck = this.brokeFree = this.covered = false; const t = asked(this._S, ctl, view, dt, h); if (this._j && (this._j.t -= dt) <= 0) this._j = null;
     if (this.action) {
-      const A = this.action, on = A.update(dt), late = this.phase === 'out' && (A.beat === 'recover' || !on), lets = late && !this._loose; if (lets) this._let(A);
+      const A = this.action, up = this.phase === 'out' && !ENDS[this.why] && A._other && A._other.up; if (up && isMover(h)) h.heldBy = null; const on = A.update(dt); if (up && isMover(h) && !h.heldBy) h.heldBy = b;   // (heaved overhead he goes over, as the action ends, into hands that carry: they take nobody who is held)
+      const late = this.phase === 'out' && (A.beat === 'recover' || !on), lets = late && !this._loose && !(on && !ENDS[this.why] && A._other && A._other.up);   // (up: he ends in its hands, and hangs there to the end of it: heave, section 26)
+      if (lets) this._let(A);
       if (this.phase === 'grab' && this._caught && t.n) { this.left = Math.max(.02, this.left - t.n * num(this.o.tug, K.tug)); this.struggled = true; spend(t, ctl); }   // (his arms close: from there on he fights it)
       if (on && !(late && A.body === h && (t.l > .3 || t.n > 0))) return true; if (on) A.cancel(); if (this.phase === 'out') { this._done(this.why); return false; } this.action = null; this.phase = 'held'; if (this.kind === 'blades') this._meets(); this._own(); this._place(dt); return true;
     }
@@ -20641,11 +20644,12 @@ class Hold {
   _sleeps(b) { if (!b.ail || !b.ail('asleep', this.o.sleep === undefined ? undefined : { time: +this.o.sleep })) return; const A = b._al && b._al.get('asleep'); if (A) A.e = { ...A.e, state: () => ({ asleep: 'sleeps' }) }; }
   // on open floor, or, a body of the engine's, in the air over it, to come down by itself
   _free(b) {
+    if (b.heldBy && b.heldBy.holding === b) return b.z || 0;   // (in the hands of one who carries him from now on: section 17f)
     const M = this.map, z = b.z || 0, g0 = this._floor(b, z), q = M ? (M.standable && M.standable(b.x, b.y || 0, g0, b.r || 5, HEIGHTS.step, b.h || 32) ? [b.x, b.y || 0, g0] : openFloor(M, b, b.x, b.y || 0, Math.max(g0, this.by && this.by !== b ? this.by.z || 0 : g0))) : [b.x, b.y || 0, g0]; if (!q) return g0; b.x = q[0]; b.y = q[1]; const falls = (b instanceof Mover || b instanceof Platformer || b instanceof Body) && z - q[2] > .5;
     if (falls) { b.vx = b.vy = b.vz = 0; if (b.onGround !== undefined) b.onGround = false; if (b._peak !== undefined) b._peak = z; } else { b.z = q[2]; stands(b, q[2]); } return q[2];
   }
   _stands(b) { const M = this.map; return !M || !M.standable || M.standable(b.x, b.y || 0, this._floor(b, b.z || 0), b.r || 5, HEIGHTS.step, b.h || 32); }
-  _unbind(b) { if (!isMover(b)) return; b.heldBy = null; b.struggled = false; if (b.seized === this) { b.seized = null; b.mercy = Math.max(b.mercy || 0, num(this.o.mercy, .6)); } if (b.seizing === this) b.seizing = null; }
+  _unbind(b) { if (!isMover(b)) return; if (!(b.heldBy && b.heldBy.holding === b)) b.heldBy = null; b.struggled = false; if (b.seized === this) { b.seized = null; b.mercy = Math.max(b.mercy || 0, num(this.o.mercy, .6)); } if (b.seizing === this) b.seizing = null; }
   // over: both have their own step back, on their feet, on open floor
   _done(why) { if (this.over) return this; const A = this.action, h = this.held, b = this.by; if (A && !A.done) A.cancel(); for (const q of [h, b]) if (q && this._loose !== q && ((q === h ? this._k.walks === undefined : this._k.pace === undefined) || A || !this._stands(q))) this._free(q); this.over = why || 'let'; this.phase = 'over'; this.action = null; this.struggled = false; for (const q of [h, b]) if (this._loose !== q) this._unbind(q); return this; }
   // a blow on one of the two (a Mover's knock; the game's own: hold.hit(who, from, o)). True: it is met here (he flinches where he is held); false: it goes on, and the hold is over
@@ -20670,10 +20674,12 @@ class Ride {
     this.grip = clamp(num(o.grip, 1), 0, 1); this.time = 0; this.lean = this.push = 0; this.steer = [0, 0];
     /** phase: 'leap', 'on', 'out' (his leap off it, or his fall) or 'over'; over: why, null while it lasts: 'off', 'thrown' or the word end() was given; action: the E.Action that plays now, or null; why: which end it is */
     this.phase = 'leap'; this.over = null; this.action = null; this.why = null;
+    /** ctl: what the rider asks for, where he is no Mover and the mount is: set it each step (the game's input, or an intent) */
+    this.ctl = null;
     /** landed: true on the one step his hands have it, as the rest are on theirs; bucked: a lurch throws him up; stabbed: his blade goes in; swatted: its hand has caught him; ducked: it went over him; threw: he is off it, and flying */
     this.landed = this.bucked = this.stabbed = this.swatted = this.ducked = this.threw = false; this._lurch = this._sw = null; this._st = 0; this._n = 0; this._S = {}; this._j = null; this._bd = 0; this._w = 0;
     /** map: the ground it is on (o.map, or a Mover's own): where he comes down */
-    const M = this.map = o.map || h._m || m._m || null; this._next = num(o.every, 1.2) * .7; loosened(h); if (isMover(h)) { h.mounted = this; h.heldBy = m; } if (isMover(m)) m.ridden = this;
+    const M = this.map = o.map || h._m || m._m || null; if (isMover(h)) for (const w of [h.seized, h.seizing, h.mounted]) if (w) w.end('let'); this._next = num(o.every, 1.2) * .7; loosened(h); if (isMover(h)) { h.mounted = this; h.heldBy = m; } if (isMover(m)) m.ridden = this;
     if (o.leap !== false) this.action = new Action('mount', { body: h, other: m, onto: this.onto, seat: o.seat, map: M, rig: o.rig, otherRig: o.mountRig, lump: o.lump, on: { strike: () => { this.landed = true; } } }); else { this.phase = 'on'; this._place(0); }
   }
   /** a step of it, from what the rider asks for (ctl: the game's input, or an intent { move: [x, y], attack: true, jumpPressed }): the stick is his weight, attack stabs, jump leaps off that way. False once it is over. A Mover among the two steps it by itself */
@@ -20758,12 +20764,12 @@ Object.defineProperty(Mover.prototype, 'mounted', { value: null, writable: true,
 Object.defineProperty(Mover.prototype, 'ridden', { value: null, writable: true, configurable: true });
 /** take hold of another: from in front ('hug'), by a leap ('pin'), from behind ('behind'), blade on blade ('blades'), by the 'foot', by the 'back', bound ('bound'), in 'jaws'. The E.Hold, or null where it can not: one of the two is held or down already, a hit would miss him now (o.force: it takes hold all the same), or he is farther off than o.reach. o: E.Hold's options (section 31) */
 Mover.prototype.seize = function (who, kind = 'hug', o = {}) {
-  if (!who || who === this || this.heldBy || this.seizing || this.mounted || this.downed || this.stun > 0 || this.inHazard || who.seized || who.heldBy || who.mounted || who.inHazard || (who.downed && kind !== 'pin')) return null; if (!o.force && who.invulnerable) return null;
+  if (!who || who === this || this.heldBy || this.seizing || this.mounted || this.downed || this.stun > 0 || this.inHazard || who.seized || who.heldBy || who.mounted || who.inHazard || (who.downed && kind !== 'pin')) return null; if ((!o.force && who.invulnerable) || (this.moves && !this.can((KINDS[kind] || 0).grab || 'seize'))) return null;
   const far = Math.hypot(who.x - this.x, (who.y || 0) - this.y); if (far > num(o.reach, ((KINDS[kind] || 0).far || 18) * (this._su || 1) + (this.r || 5) + (who.r || 5)) || Math.abs((who.z || 0) - this.z) > 14 * (this._su || 1)) return null; return new Hold(kind, { map: this._m, ...o, held: who, by: this });
 };
 /** up onto the back of a mount that will fight for it: the E.Ride, or null where it can not: it is held, down or up on one already, somebody is up there, or that is farther off than o.reach (46). o: E.Ride's options (section 31) */
 Mover.prototype.mount = function (beast, o = {}) {
-  if (!beast || beast === this || this.heldBy || this.seizing || this.mounted || this.downed || this.stun > 0 || this.inHazard || this.swimming || beast.ridden) return null; const S = E.backOf(beast, 'back', o), far = Math.hypot(S.x - this.x, S.y - this.y); if (far > num(o.reach, 46 * (this._su || 1) + (beast.r || 5))) return null; return new Ride(this, beast, { map: this._m, ...o });
+  if (!beast || beast === this || this.heldBy || this.seizing || this.mounted || this.downed || this.stun > 0 || this.inHazard || this.swimming || beast.ridden || (this.moves && !this.can('mount'))) return null; const S = E.backOf(beast, 'back', o), far = Math.hypot(S.x - this.x, S.y - this.y); if (far > num(o.reach, 46 * (this._su || 1) + (beast.r || 5))) return null; return new Ride(this, beast, { map: this._m, ...o });
 };
 Object.assign(Mover.prototype, {
   // a step of one that a hold or a ride has to do with (update's, before all else): what has him whole moves him; one that holds, or is ridden, goes on by its own legs, as far as that lets it, and takes the other along
@@ -20775,7 +20781,7 @@ Object.assign(Mover.prototype, {
         if (G || H) { const t = this._alRead.call({}, ctl, view, false, dt); c = this._alCtl(ctl, t, { pace: 1, jump: false, hands: false, sway: 0 }, false); } else if (D && D.phase === 'on') { const s = D.steer, k = still ? 0 : Math.min(1, Math.hypot(s[0], s[1])) * clamp(num(D.o.steers, .75), 0, 1), own = ctl && typeof ctl.move !== 'function' && ctl.move || [0, 0]; if (!(ctl && typeof ctl.move === 'function')) c = Object.assign({}, ctl, { move: still ? [0, 0] : [own[0] * (1 - k) + s[0] * k, own[1] * (1 - k) + s[1] * k], jumpPressed: false, jump: false }); }
         if (keep) for (const k of MOVER_PACE) if (this[k]) this[k] *= pace; try { this.update(dt, map, c, view); } finally { if (keep) MOVER_PACE.forEach((k, i) => { this[k] = keep[i]; }); }
       }
-      const mine = [H, G, R, D].filter(Boolean); for (const q of mine) { q.map = q.map || map; if (q instanceof Hold && q.by === this && q.held !== this) q._byCtl = ctl; if (q._auto() === this) { if (q instanceof Hold) q._go(dt, q.held === this ? ctl : null, q._byCtl, view); else q._go(dt, q.rider === this ? ctl : null, view); } else if (!q.over && q.phase !== 'grab' && q.phase !== 'leap' && !q.action) q._place(0); }   // (the other has stepped it already, or will: he goes along with this one's own step)
+      const mine = [H, G, R, D].filter(Boolean); for (const q of mine) { q.map = q.map || map; if (q instanceof Hold && q.by === this && q.held !== this) q._byCtl = ctl; if (q._auto() === this) { if (q instanceof Hold) q._go(dt, q.held === this ? ctl : q.ctl, q._byCtl, view); else q._go(dt, q.rider === this ? ctl : q.ctl, view); } else if (!q.over && q.phase !== 'grab' && q.phase !== 'leap' && !q.action) q._place(0); }   // (the other has stepped it already, or will: he goes along with this one's own step)
     } finally { this._hdGo = false; } return this;
   },
   // a hit on it (_knHit's, before all else): undefined: it lands as ever, and what had them is over; true, it was met where he is held; false, it missed
