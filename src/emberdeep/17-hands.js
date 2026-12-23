@@ -127,8 +127,8 @@ function mayPlace(id) {
 function HND_place(L0, dressed) {
   if (!L0 || !L0.map || (L0.kind !== 'level' && L0.kind !== 'proving')) return;
   const own = HND_of(L0), seed = (L0.rec && L0.rec.seed) || 1;
-  for (const id in REG.placers) {
-    const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
+  for (const last of [false, true]) for (const id in REG.placers) {
+    const S = REG.placers[id]; if (!!S.last !== last || !!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
     try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));
@@ -137,10 +137,10 @@ function HND_place(L0, dressed) {
 /** the depth begins: each that stands in it puts its listeners on. back: he has come back to it through the portal */
 function HND_start(L0, back) { if (L0 && L0.HND) for (const id of L0.HND.placed) { const S = REG.placers[id]; if (S && S.start) try { S.start(L0, back); } catch (e) { game.fail('placer ' + id, e); } } }
 /** what a level holds before a placer, and what is new after it (HND.keep: tools/hands/levels.mjs prints it) */
-const HND_look = L0 => ({ all: new Set([...L0.things, ...L0.props, ...ED.foes, ...ED.drops, ...L0.HND.uses]), hid: new Set(L0.props.filter(p => p.hidden)), cells: Array.from(L0.map.cells), tags: (L0.map.floorTags || []).slice(), blocked: Array.from(L0.map.blocked) });
+const HND_look = L0 => ({ at: new Map(ED.foes.map(m => [m, [m.x, m.y]])), all: new Set([...L0.things, ...L0.props, ...ED.foes, ...ED.drops, ...L0.HND.uses]), hid: new Set(L0.props.filter(p => p.hidden)), cells: Array.from(L0.map.cells), tags: (L0.map.floorTags || []).slice(), blocked: Array.from(L0.map.blocked) });
 function HND_noted(id, L0, was) {
   const fresh = l => l.filter(o => !was.all.has(o)), m = L0.map, cells = []; for (let i = 0; i < was.cells.length; i++) if (was.cells[i] !== m.cells[i] || was.tags[i] !== (m.floorTags || [])[i] || was.blocked[i] !== m.blocked[i]) cells.push(i);
-  return { id, things: fresh(L0.things), props: fresh(L0.props), hid: L0.props.filter(p => p.hidden && !was.hid.has(p)), foes: fresh(ED.foes), drops: fresh(ED.drops), uses: fresh(L0.HND.uses), cells };
+  return { id, things: fresh(L0.things), props: fresh(L0.props), hid: L0.props.filter(p => p.hidden && !was.hid.has(p)), foes: fresh(ED.foes), moved: ED.foes.filter(m => was.at.has(m) && (was.at.get(m)[0] !== m.x || was.at.get(m)[1] !== m.y)).map(m => [m, ...was.at.get(m)]), drops: fresh(ED.drops), uses: fresh(L0.HND.uses), cells };   // (moved: [a foe that stood there, where]: a pack laid to rest)
 }
 
 /* ---------- 2. uses ---------- */
