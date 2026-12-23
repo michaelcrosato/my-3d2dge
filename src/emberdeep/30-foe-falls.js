@@ -38,7 +38,7 @@ const FAL = {
   slide: .62,     // the seconds it takes down a wall
   half: .35,      // how far out of the floor it can be struck
   ice: [],        // the dead that lie in ice: things a blow finds (eachThing, 10-combat.js)
-  crowd: 20,      // so many going down, up or over at once are posed thirty times a second and drawn every other picture (many: how many there were a step ago; now: counted this step)
+  crowd: 20,      // so many going down, up or over at once are posed thirty times a second and drawn every other picture, twice as many twenty times and every third (many: how many there were a step ago; now: counted this step)
   many: 0, now: 0,
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
   dark: { burnt: ['#1c100c', .66], ice: ['#c4eeff', .46], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
@@ -47,7 +47,8 @@ const FAL = {
 const FAL_man = m => m.build === 'rig' && !MOV.off;
 /** is foe m on its way down, up or over: in a pose of this part's. FAL_thins: then of how many steps its body is posed at one (0: it is not) */
 const FAL_falls = m => (m.act ? m.act.name === 'floored' || m.act.name === 'rising' : !!m.flew && m.air);
-function FAL_thins(m) { if (!FAL_falls(m)) return 0; FAL.now++; return FAL.many > FAL.crowd ? 4 : 2; }
+const FAL_every = () => (FAL.many > 2 * FAL.crowd ? 6 : FAL.many > FAL.crowd ? 4 : 2);
+function FAL_thins(m) { if (!FAL_falls(m)) return 0; FAL.now++; return FAL_every(); }
 /** where hit came from, by the way unit m faces: 0 from in front, + from its right, pi from behind (the engine's hitFrom) */
 function foeFrom(m, hit) { const a = hit.ang !== undefined ? hit.ang + Math.PI : hit.src && hit.src.x !== undefined ? angTo(m, hit.src) : m.facing; return E.angDiff(m.facing, a); }
 
@@ -87,7 +88,7 @@ function foeLiesStep(m, dt) {
   const L0 = m.lies, rig = m.rig, air = m.z > 0, sp = Math.hypot(m.vx, m.vy); if (L0.still && !air && sp < 1) return; L0.still = false;
   if (L0.t === undefined) { L0.t = 0; const g = 520, z = m.z || 0, vz = m.vz || 0, T = air ? (vz + Math.sqrt(vz * vz + 2 * g * z)) / g : 0; if (L0.thrown && T >= .42) { L0.T = T; L0.over = FAL.other[L0.dieBy]; } }
   if (L0.dieBy) FAL_dies(m, L0, dt); L0.t += dt; if (L0.wall !== undefined) { L0.wall += dt; if (L0.wall > .9 && L0.lay === undefined) L0.lay = m.deadT; } else if (sp > 90 && !L0.paired && !L0.ice && (air || L0.t < .34)) FAL_atWall(m, sp);
-  FAL.now++; m.owed = (m.owed || 0) + dt; if ((m.rest = ((m.rest | 0) + 1) % (FAL.many > FAL.crowd ? 4 : 2))) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (every other step, as the living who only stand, in a crowd every fourth. One nobody sees goes down as he comes to see it)
+  FAL.now++; m.owed = (m.owed || 0) + dt; if ((m.rest = ((m.rest | 0) + 1) % FAL_every())) return; if (OPT.lod && !isVisible(m)) { m.owed = Math.min(m.owed, 3); return; }   // (every other step, as the living who only stand, in a crowd every fourth. One nobody sees goes down as he comes to see it)
   const s = Object.assign(FAL_words(L0, air), { x: m.x, y: m.y, z: m.z, facing: m.facing }), slow = 1 / Math.sqrt(Math.max(1, rig.o.size || 1));   // (a big one goes over slower)
   while (m.owed > 1e-6) {
     const d = Math.min(m.owed, .1); m.owed -= d; rig.update(d * slow, s);
@@ -141,7 +142,7 @@ function foeLiesDraw(m, r, alpha) {
   if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5)), fl = m.flash > 0;
   r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
-    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? '#3a6a96' : undefined, rim: L0.ice, bias: -1, every: fl ? 1 : L0.still ? 1e9 : FAL.many > FAL.crowd ? 2 : 1, key: L0.key || m });
+    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? '#3a6a96' : undefined, rim: L0.ice, bias: -1, every: fl ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
 }
 
 /* ---------- ice ---------- */
@@ -245,7 +246,8 @@ const foeMay = m => FAL_man(m) && m.alive && m.hp > 0 && !m.boss && !m.arch.boss
 /** foe m is laid flat, by the side it was struck on (from) or so (lie); landed: it has come down so out of the air. Its act, or null */
 function foeFloor(m, o = {}) {
   if (!foeMay(m)) return null; const lie = o.lie || E.lieBy(o.from), a = foeAct(m, { name: 'floored', rig: { lie }, c: o.landed ? .2 : 0, len: FAL_len(lie, o.landed) }); if (!a) return null;
-  if (o.landed) a.len += .2; a.at = game.time; m.lying = lie; MOV.applied = true; foeTold('felled', Object.assign({ m, by: o.by || m.hitBy || foeCredit(m) }, lie === 'back' || lie === 'seat' ? null : { lie })); return a;
+  if (o.landed) a.len += .2; a.len += TUNE.floorTime * (Math.random() - .5) * .6; a.at = game.time; m.lying = lie;   // (each a little longer or shorter: a crowd does not get up as one)
+  MOV.applied = true; foeTold('felled', Object.assign({ m, by: o.by || m.hitBy || foeCredit(m) }, lie === 'back' || lie === 'seat' ? null : { lie })); return a;
 }
 /** foe m, on its way that way (ang), meets a wall: flat on it, down it, sat at its foot */
 function foeWalled(m, ang) {
