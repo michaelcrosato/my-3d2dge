@@ -676,10 +676,10 @@ def('placers', 'sluices', { dressed: true, place(L0, R) {
 /* ---------- 5. THE SHOW (17-hands.js, 6) ----------
  * What an autopilot of a show does with them beside the button, which it presses by itself (each use's bot): a light it carries it throws at the thickest of them, some seconds after it took it; in a gust with the wind behind it, it rolls;
  * with a crowd on its heels it makes for the middle of a rune circle near by, and there the button is offered */
-/** where that circle is, for two and a half seconds at the most, and not again for some time: [the way there], or null */
+/** where that circle is (one that has its use: a staged clip's may have none), for two and a half seconds at the most, and not again for some time: [the way there], or null */
 function HNA_lures(h, B) {
   const W = ED.L.mkaWards, T = game.time; if (!W || h.act || h.dodgeT > 0 || (B.HNA_lure || 0) > T) return null; let n = 0; for (const m of ED.foes) if (m.alive && m.ai && m.ai.aware && !m.untargetable && Math.hypot(m.x - h.x, m.y - h.y) < 110) n += m.boss ? HNA_CROWD : 1; if (n < HNA_CROWD) return null;
-  let best = null, bd = 120; for (const w of W) { const d = Math.hypot(w.x - h.x, w.y - h.y); if (d < bd && !(w.spent > 0) && ED.L.map.los(h.x, h.y, w.x, w.y)) { bd = d; best = w; } } if (!best || HNA_in(best) >= HNA_CROWD) return null;
+  let best = null, bd = 120; for (const w of W) { const d = Math.hypot(w.x - h.x, w.y - h.y); if (d < bd && w.use && !(w.spent > 0) && ED.L.map.los(h.x, h.y, w.x, w.y)) { bd = d; best = w; } } if (!best || HNA_in(best) >= HNA_CROWD) return null;
   if (!((B.HNA_luring || 0) > T - .5)) { B.HNA_lured = T; B.HNA_was = null; } B.HNA_luring = T; if (T - B.HNA_lured > 2.5) { B.HNA_lure = T + 6; return null; } if (bd < 7) return [0, 0];
   const was = B.HNA_was || (B.HNA_was = [h.x, h.y, T, 0, 0]), a = Math.atan2(best.y - h.y, best.x - h.x); if (T - was[2] > .16) { if (Math.hypot(h.x - was[0], h.y - was[1]) < 4) { was[3] = T + .3; was[4] = was[4] > 0 ? -1.25 : 1.25; } was[0] = h.x; was[1] = h.y; was[2] = T; }   // (a pillar of the circle's stands in his way: round it)
   const go = a + (was[3] > T ? was[4] : 0); return [Math.cos(go), Math.sin(go)];
