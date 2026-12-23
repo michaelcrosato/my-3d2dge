@@ -3117,7 +3117,7 @@ function orbEnds(o) {
   for (const S of ring.straw) { const d = Math.hypot(S.x - o.x, S.y - o.y); if (d < 34 && d > 5) strawHit(S, Math.atan2(S.y - o.y, S.x - o.x), 1.8 * (1 - d / 50)); }
 }
 function shotsDraw(r) {
-  AIMED = null; if (PS.version !== 'new' || !mover) return; const A = mover.aimAt, k = r.view.scale / 1.5, P = south('looks') || shootsAt(); AIMED = P && P.reduce((b, p) => grown(b, shownAt(r, ...p)), [Infinity, Infinity, -Infinity, -Infinity]);
+  AIMED = null; if (PS.version !== 'new' || !mover) return; const A = mover.aimAt, k = r.view.scale / 1.5, P = shootsAt(); AIMED = P && P.reduce((b, p) => grown(b, shownAt(r, ...p)), [Infinity, Infinity, -Infinity, -Infinity]);
   if ((mover.aiming || manning()) && A && typeof A === 'object' && !Array.isArray(A) && A !== mover.lock) { const q = shapeAt(r, A.x, A.y)([A.x, A.y + 2, (A.z || 0) + (A.h || 8) * .5]), R = Math.round((A.r || 6) * k * (1.15 + .25 * (1 - (mover.drawn || 0)))), l = Math.max(2, Math.round(2.4 * k)); r.overlay(g => { for (const i of [-1, 1]) for (const j of [-1, 1]) { const x = q[0] + i * R, y = q[1] + j * R; for (const [c, d] of [['#1c1420', 1], ['#ffe49a', 0]]) { px.line(g, x + d, y + d, x - i * l + d, y + d, c); px.line(g, x + d, y + d, x + d, y - j * l + d, c); } } }); }   // (what he aims at: four corners about it, that close as he draws)
   { const D = person(yrig) && !PS.away ? THINGS[PS.ready] : null; if (D && D.shots > 1 && (mover.aiming || loadT > 0 || mover.does(D.load) || shots.length)) { const h = onHim(r, 1); r.overlay(g => { for (let i = 0; i < D.shots; i++) { const x = Math.round(h[0] + (i - (D.shots - 1) / 2) * 4 * k), y = Math.round(h[1] - 15 * k); px.rect(g, x - 1, y - 1, 4, 6, '#1c1420'); px.rect(g, x, y, 2, 4, i < D.n ? '#ffd070' : '#5a4a3a'); } }); } }   // (how many he has in it)
   for (const s of shots) r.queue(s.b[0], s.b[1], s.b[2], g => { const a = shownAt(r, s.a[0], s.a[1], s.a[2]), b = shownAt(r, s.b[0], s.b[1], s.b[2]), u = s.t / .09, m = [a[0] + (b[0] - a[0]) * u * .8, a[1] + (b[1] - a[1]) * u * .8]; px.glow(g, 1); px.blend(g, 1 - u, 'normal', () => { if (s.k > .5) px.line(g, m[0], m[1], b[0], b[1], '#ffd070', 2); px.line(g, m[0], m[1], b[0], b[1], '#fffbe0'); }); px.glow(g, 0); }, { bias: .4, emissive: true });
@@ -3195,18 +3195,19 @@ const saddleArmed = () => { const R = onRide(); return !!R && R.id === 'horse' &
  * already it does not move. The words that rise leave what he shoots at free, as they do him (AIMED). shootsAt: that, as points of the world, their heights a shape's */
 const LEAN = { top: 10, foot: 57, side: 26, x: 0, y: 0 };
 const shootsAt = () => {
+  { const Q = south('looks'); if (Q) return Q; }   // (what a ground wants in the picture beside him: a game's other player, its pins)
   if (PS.version !== 'new' || !mover || mover.downed) return null; if (inCells(LOW, mover) || manning()) return [-39, 39].flatMap(x => [[GALLERY.x + x, GALLERY.y + 4, 0], [GALLERY.x + x, GALLERY.y, 21]]);
   const T = onRide() && (mover.aiming || riderLine() === 'ride.saddle_aim') ? mover.aimAt : null; return T && T.x !== undefined ? [-10, 10].flatMap(x => [[T.x + x, T.y, (T.z || 0) - 4], [T.x + x, T.y, (T.z || 0) + (T.h || 8) + 5]]) : null;
 };
 /** each step: how far it leans now, [x, y] on the ground from him */
 function pictureLean(dt) {
-  { const W = TOOLS.sheet ? null : south('eye'); if (W) { LEAN.x = LEAN.y = 0; return [W.x - mover.x, W.y - mover.y]; } }   // (of something else altogether, for as long as a ground says so)
-  const K = LEAN, P = TOOLS.sheet ? null : south('looks') || shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6), z = mover.size || 1, half = [game.W / 2, game.H / 2];
+  const K = LEAN, P = TOOLS.sheet ? null : shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6), z = mover.size || 1, half = [game.W / 2, game.H / 2];
   if (P) {   // (all of it from the picture's middle)
     const Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), him = [[-12, 12], [(mover.seated ? 48 : 34) * z * up - c[1], 5 - c[1]]], edge = [[K.side, K.side], [Math.max(K.top, TOUCH.el ? UI.frame.barB + 4 : 0), K.foot - (mover.seated ? 0 : 11)]];   // (by touch a row of buttons lies over its top; on a seat there are two lines at its foot)
     for (const i of [0, 1]) { const a = Math.min(...Q.map(q => q[i])), b = Math.max(...Q.map(q => q[i])), lo = edge[i][0] - half[i], hi = half[i] - edge[i][1], most = him[i][0] - lo, least = him[i][1] - hi; to[i] = E.clamp(a < lo ? a - lo : b > hi ? b - hi : 0, Math.min(least, 0), Math.max(most, 0)); }
   }
   const e = game.cam.snap ? 1 : Math.min(1, dt * 5); K.x += (to[0] - K.x) * e; K.y += (to[1] - K.y) * e; if (!P && Math.abs(K.x) + Math.abs(K.y) < .3) K.x = K.y = 0;
+  { const W = TOOLS.sheet ? null : south('eye'); if (W) { K.x = K.y = 0; return [W.x - mover.x, W.y - mover.y]; } }   // (or it is of something else altogether, for as long as a ground says so)
   const a = v.p(1, 0, 0), b = v.p(0, 1, 0), d = a[0] * b[1] - b[0] * a[1] || 1; return [(K.x * b[1] - K.y * b[0]) / d, (K.y * a[0] - K.x * a[1]) / d];
 }
 GROUNDS.arms = {}; const LEANT = [];   // (LEANT: what a rider may lean out to with a blade: () => a list each)
@@ -4400,7 +4401,7 @@ newGround('green', LAWN, {
   enter() {
     lawn = { t: 0, wind: [0, 0] }; map.outside = BEYOND;
     for (const x of [172, 252]) map.solid('lamppost', x, 2008, 0);
-    for (const [x, y, h, s] of [[688, 2042, 52, 2], [24, 2258, 46, 5]]) map.solid('tree', x, y, 0, { params: { h, seed: s } });
+    for (const [x, y, h, s] of [[698, 2030, 50, 2], [24, 2258, 46, 5]]) map.solid('tree', x, y, 0, { params: { h, seed: s } });
     for (let i = 0; i < 15; i++) map.solid('bush', 110 + i * 38 + 7 * (E.hash2(i, 5) - .5), 2267, 0, { params: { r: 4.6 + 1.6 * E.hash2(i, 9) } });
     { const front = map.isFront.bind(map), c = LAWN.c1 + 3, r = LAWN.r1 + 1; map.isFront = (cx, cy, view) => (cx === c && cy === r && !view.isTop ? true : front(cx, cy, view)); }   // (the wall's corner is low as the walls it joins are)
   },
@@ -4685,7 +4686,7 @@ station('green', 'hole', { sign: [LINKS_HOLES[0].tee[0] + 6, LINKS_HOLES[0].tee[
   draw(r) {
     const G = lawn.golf, b = G.ball, tall = MOV_tall(r.view), live = PS.version === 'new' && clubsHis();
     LINKS_HOLES.forEach((H, i) => { const [x, y] = H.cup; if (r.visible(x, y, 10, 60, 40, 40)) { r.decal(g => { const p = r.w(x, y, 0), k = r.view.scale; const q = r.w(x, y + 3.4, 0), h = Math.max(1.5, Math.abs(q[1] - p[1])); px.ell(g, p[0], p[1], 3.6 * k * .9, h + 1, '#eef6e0'); px.ell(g, p[0], p[1], 3.1 * k * .9, h, '#14100c'); }); pennantDraw(r, x + 1.5, y - 2, 34 + (G.wave > 0 && G.hole === i ? 2 * Math.sin(G.wave * 30) : 0), i ? '#e0443a' : '#3f7ad0', i ? '#8a1f24' : '#1f3f86', i * 2); }
-      const [tx, ty] = H.tee; pennantDraw(r, tx + (i ? -6 : 16), ty - 22, 26, '#f0c040', '#9a6a14', 4 + i); slateDraw(r, tx + (i ? -44 : 58), ty - 22, [['strokes', G.hole === i ? G.strokes : 0], ['best', TALLY['hole' + i] || '-']]); });
+      const [tx, ty] = H.tee; pennantDraw(r, tx + (i ? -6 : 16), ty - 22, 26, '#f0c040', '#9a6a14', 4 + i); slateDraw(r, tx + (i ? 6 : 58), ty + (i ? 24 : -22), [['strokes', G.hole === i ? G.strokes : 0], ['best', TALLY['hole' + i] || '-']]); });
     if (b.st !== 'in' || G.t < .12) { const h = Math.max(0, b.z), k = r.view.scale; if (b.st === 'air') { r.shadow(b.x, b.y, 2, .5); const v = Math.hypot(b.vx, b.vy, b.vz) || 1; for (let i = 1; i < 6; i++) { const t = i * .022, q = [b.x - b.vx * t, b.y - b.vy * t, b.z - b.vz * t]; if (q[2] > 0) r.queue(q[0], q[1], q[2], g => { const p = r.w(q[0], q[1], (q[2] + CLUB.r) * tall); px.blend(g, .6 - .1 * i, 'normal', () => px.rect(g, Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2, '#ffffff')); }); } }
       r.queue(b.x, b.y, h, g => { const p = r.w(b.x, b.y, (h + CLUB.r) * tall); ballAt(g, p[0], p[1], CLUB.r * k * .82, ['#33303a', '#d4d8e4', '#ffffff', '#ffffff']); if (b.st === 'lies' && !live && G.t > 1) px.dot(g, p[0], p[1] - 6 - 1.5 * Math.sin(yt * 5), '#ffffff'); }, { bias: .05 }); }
     if (!live || (G.ph !== 'stand' && G.ph !== 'wind' && G.ph !== 'swing')) return; const a = G.aim, putt = G.club === 'putter', L = putt ? Math.min(G.far, 90) : 96;
@@ -4840,7 +4841,7 @@ function tossKept() {
   const U = lawn.up, L = lawn.lads.wren; U.n++; U.idle = 0; TALLY.caught = Math.max(TALLY.caught || 0, U.n); ladSays(L, 'count', 1.3); L.says = W('green.wren.count', { count: U.n }); sfx('hnd_catch_ball', { pitch: 1 + .03 * Math.min(12, U.n) }); if (U.n % 10 === 0) { say(W('say.kept_up', { count: U.n })); paper(L.m.x, L.m.y, 24, 24); sfx('powerup'); }
 }
 A.define('hnd_catch_ball', [{ wave: 'noise', freq: 900, to: 340, dur: .05, vol: .3, q: .9 }, { wave: 'triangle', freq: 330, to: 220, dur: .07, vol: .22 }]);
-station('green', 'catch', { sign: [LADS.wren.at[0] + 52, LADS.wren.at[1] - 28, 27, 5 * T], spot: [LADS.wren.at[0] + 92, LADS.wren.at[1] + 2, 0, Math.PI], howto: 3,
+station('green', 'catch', { sign: [LADS.wren.at[0] + 56, LADS.wren.at[1] + 26, 22, 5 * T], spot: [LADS.wren.at[0] + 92, LADS.wren.at[1] + 2, 0, Math.PI], howto: 3,
   enter() { lawn.up = upNew(); }, reset() { this.lets(); const W0 = lawn.lads.wren; if (W0.m.holding) W0.m.holding = null; Object.assign(W0.m, { x: W0.D.at[0], y: W0.D.at[1], vx: 0, vy: 0 }); lawn.up = upNew(); },
   /** what of it is his is put by */
   lets() { const b = lawn.up.ball; if (mover && mover.holding === b) { mover.holding = null; mover.lifting = false; } if (b.heldBy === mover) b.heldBy = null; }, turned() { if (lawn.up) this.lets(); }, sleep() { this.lets(); const W0 = lawn.lads.wren; if (W0.m.holding) W0.m.holding = null; lawn.up = upNew(); },
@@ -4884,7 +4885,7 @@ station('green', 'catch', { sign: [LADS.wren.at[0] + 52, LADS.wren.at[1] - 28, 2
   after() { const U = lawn.up, b = U.ball, m = lawn.lads.wren.m; if (mover.holding === b) feed.last.carryHand = feed.last.holding = true; if (U.st === 'gives' || U.st === 'back') mover.threw = false; if (person(yrig) || b.heldBy || (U.st !== 'flies' && U.st !== 'loose')) return; b.px = b.x; b.py = b.y; cutAt(b, 30, () => { const T1 = .85, dx = m.x - b.x, dy = m.y - b.y; Object.assign(b, { vx: dx / T1, vy: dy / T1, vz: (13 - b.z + TOSS.g * T1 * T1 / 2) / T1, onGround: false, z: b.z + .5, friction: 0 }); if (U.st === 'flies') tossKept(); U.st = 'back'; U.t = 0; sfx('hnd_body_soft'); game.shake(.8); }); },   // (a body with no hands for it)
   still(dt) { const U = lawn.up, m = lawn.lads.wren.m; if (U.st !== 'hers' || m.holding !== U.ball) { U.st = 'hers'; U.ball.heldBy = null; U.ball.x = m.x; U.ball.y = m.y; m.take(U.ball, 400); } },
   draw(r) {
-    const U = lawn.up, b = U.ball, m = lawn.lads.wren.m, col = ['#5a1a2a', '#c8443c', '#f0705a', '#ffd8c8']; slateDraw(r, LADS.wren.at[0] - 26, LADS.wren.at[1] - 22, [['kept', U.n], ['best', TALLY.caught || 0]]);
+    const U = lawn.up, b = U.ball, m = lawn.lads.wren.m, col = ['#5a1a2a', '#c8443c', '#f0705a', '#ffd8c8']; slateDraw(r, LADS.wren.at[0] - 28, LADS.wren.at[1] + 22, [['kept', U.n], ['best', TALLY.caught || 0]]);
     if (b.heldBy === mover) r.queue(PGH.x, PGH.y, PGH.z, g => { const p = onHero(r, inFrame([b.x, b.y, b.z + b.r])); ballAt(g, p[0], p[1], b.r * r.view.scale * .8, col, 0, .4, 'seam'); }, { bias: .07 });
     else if (b.heldBy === m) r.queue(m.x, m.y, m.z, g => { const p = onLad(r, m, [b.x, b.y, b.z + b.r]); ballAt(g, p[0], p[1], b.r * r.view.scale * .8, col, 0, .4, 'seam'); }, { bias: .07 }); else flyDraw(r, b, b.r, col, 'seam');
   },
@@ -5117,12 +5118,12 @@ const pageLong = L => L.reduce((s, q) => s + q[0].length + q[1].length + 2, 0);
 A.define('pg_pen', [{ wave: 'noise', freq: 5200, to: 4200, dur: .06, vol: .05, q: 2 }, { wave: 'noise', freq: 4300, to: 5000, dur: .05, vol: .04, delay: .09, q: 2 }]);
 const deskSeats = seatsAt(() => (lawn && lawn.chair ? [lawn.chair] : []));
 station('green', 'desk', Object.assign({}, deskSeats, { sign: [DESK.x + 12, DESK.y + 24, 24, 4.4 * T], spot: [DESK.x - 30, DESK.y + 22, 0, 0], howto: 2,
-  enter() { const S = Math.PI / 2; lawn.desk = map.solid('table', DESK.x, DESK.y, 0, { facing: S }); lawn.chair = newSeat(map.solid('chair', DESK.x, DESK.y - 19, 0, { facing: S }), { at: [0, 0, 8.5], legs: 8.5, out: [12, 0], tuck: true, front: false }, 'write');   // (pulled out by its back, and in under him)
-    map.solid('lamppost', DESK.x + 22, DESK.y - 6, 0); lawn.pens = 0; },
-  reset() { lawn.pens = 0; if (lawn.chair.rider !== mover) map.moveSolid(lawn.chair.on, DESK.x, DESK.y - 19); },
+  enter() { const S = Math.PI / 2; lawn.desk = map.solid('table', DESK.x, DESK.y, 0, { facing: S }); lawn.chair = newSeat(map.solid('chair', DESK.x, DESK.y - 14.5, 0, { facing: S }), { at: [0, 0, 8.5], legs: 8.5, out: [-13, 0], front: false }, 'write');   // (from its side, which is free for him at any size)
+    map.solid('lamppost', DESK.x + 25, DESK.y - 24, 0); lawn.pens = 0; },
+  reset() { lawn.pens = 0; },
   /** sat down: he takes the pen */
   after(dt, I) {
-    deskSeats.after.call(this, dt, I); const on = sitsOn(lawn.chair); if (!on) { lawn.pens = 0; return; } if (lawn.pens === 0 && !mover.seating) { lawn.pens = 1; SHEET.L = pageOf(); SHEET.u = 0; mover.workAt(lawn.desk, { write: true, time: 60 }); }
+    deskSeats.after.call(this, dt, I); const on = sitsOn(lawn.chair); if (!on) { if (lawn.pens) { const A1 = mover.does('write'); if (A1 && A1.cancel) A1.cancel(); } lawn.pens = 0; return; } if (lawn.pens === 0 && !mover.seating) { lawn.pens = 1; SHEET.L = pageOf(); SHEET.u = 0; mover.workAt(lawn.desk, { write: true, time: 60 }); }
     if (lawn.pens === 1) { const was = Math.floor(SHEET.u / 5); SHEET.u += dt * 21; if (Math.floor(SHEET.u / 5) !== was) sfx('pg_pen', { vary: .1 }); if (I.pressed('attack')) { SHEET.u = pageLong(SHEET.L); I.suppress('attack'); } if (SHEET.u >= pageLong(SHEET.L)) { lawn.pens = 2; if (mover.doing) mover.doing.cancel(); say(W('say.written')); sfx('hnd_page'); } }
   },
   how: () => (lawn.pens === 1 ? 'ride.writes' : null), looks: () => (sitsOn(lawn.chair) ? [[DESK.x + 40, DESK.y, 0]] : null), words() { deskSeats.words.call(this); flag(lawn.pens === 1, 'writes', W('now.writing')); },
@@ -5136,7 +5137,7 @@ station('green', 'desk', Object.assign({}, deskSeats, { sign: [DESK.x + 12, DESK
       for (let i = 0; i < L.length && u > 0; i++) { const [a, b] = L[i], Y = y + 6 + 9 * i, last = i === L.length - 1, s = a.slice(0, Math.max(0, Math.floor(u))); E.font.text(g, s, x + 7, Y, i && !last ? '#3a3450' : '#8a2f2a', tf); u -= a.length + 1; if (u > 0 && b) E.font.text(g, b.slice(0, Math.floor(u) + 1), x + w - 7, Y, '#2f4f8a', Object.assign({ align: 'right' }, tf)); u -= b.length + 1; }
     });
   },
-  info: () => ({ pens: lawn.pens, page: SHEET.L, u: SHEET.u, seat: [DESK.x - 12, DESK.y - 19], desk: [DESK.x, DESK.y], sits: !!(mover && sitsOn(lawn.chair)) }) }));
+  info: () => ({ pens: lawn.pens, page: SHEET.L, u: SHEET.u, seat: [DESK.x - 13, DESK.y - 14], desk: [DESK.x, DESK.y], sits: !!(mover && sitsOn(lawn.chair)) }) }));
 
 /* THE GLASS  a spyglass on a post on the mound (GLASS), toward the cliff and all the yard before it. The use button takes it to his eye (E.ACTIONS.spyglass, looped), and what he sees is seen: the picture goes with it (eye), round, and the stick turns it, wherever he likes. And a thing to find: somewhere up there a magpie sits on something high (PERCHES) with a
  *   thing that glints in its beak, and calls now and then, louder the nearer the glass is to it, with a glint at the rim on that side: held in the middle of the glass for a moment it is found, counted, and off to sit somewhere else. The use button, or a jump, puts the glass back */
@@ -5180,13 +5181,15 @@ const SPYING = station('green', 'spyglass', { sign: [GLASS.x + 26, GLASS.y + 26,
 const ODO = { at: [104, 2048], way: Math.PI / 2, size: 1, rig: Object.assign(LOOKS('tunic', 'bald', 'none', { cloth: '#5a4a6a', pants: '#4a3f4a', boot: '#3a3040', belt: '#c8a860' }, { hat: { style: 'crown', color: '#c8a860' } }), { build: 'skeleton' }) };
 E.SHAPES.pgHeadstone = { foot: [-6, -2, 6, 2], parts: [['box', 'stone', [0, 0, 0], [11, 3, 11]], ['cyl', 'stone', [0, 1.5, 11], 5.5, 3, { axis: 'y' }], ['box', '#4a4a56', [0, 1.7, 8], [5, .4, 1]], ['box', '#4a4a56', [0, 1.7, 5.4], [3.4, .4, 1]]] };
 E.SHAPES.pgOldWall = { params: { l: 40, h: 26, seed: 1 }, foot: ({ l }) => [-l / 2, -2.6, l / 2, 2.6], make: ({ l, h, seed }) => { const n = Math.max(1, Math.round(l / 8)), w = l / n, P = []; for (let i = 0; i < n; i++) { const a = E.hash2(i, seed), H = Math.max(9, h - 7 * a - (i === 0 || i === n - 1 ? 0 : 3 * E.hash2(i, seed + 9))); P.push(['box', i % 2 ? 'stone' : 'cobble', [-l / 2 + w * (i + .5), 0, 0], [w, 5.2, Math.round(H)]]); if (a > .45) P.push(['box', 'leaves', [-l / 2 + w * (i + .5), 2.9, H - 10 * a], [w * .8, 1, 10 * a]]); if (a < .3) P.push(['rock', 'stone', [-l / 2 + w * (i + .3), 4.6, 0], 1.8 + 2 * a, i]); } return P; } };
-E.SHAPES.pgOldPost = { foot: [-3.4, -3.4, 3.4, 3.4], parts: [['box', 'stone', [0, 0, 0], [6.8, 6.8, 33]], ['box', 'cobble', [0, 0, 33], [8.4, 8.4, 2.4]]] };
-const OLD = { x: WALLED.door, y: WALLED.y1, wide: 16, chest: [64, 2022] };
+E.SHAPES.pgOldPost = { foot: [-3.4, -3.4, 3.4, 3.4], parts: [['box', 'stone', [0, 0, 0], [6.8, 6.8, 41]], ['box', 'cobble', [0, 0, 41], [8.4, 8.4, 2.4]]] };
+E.SHAPES.pgGardenDoor = { foot: [0, -1, 22.4, 1], parts: [['row', 5, [4.4, 0, 0], ['box', 'walnut', [2.3, 0, 0], [4.2, 1.6, 34]]], ['mirror', 'y', ['row', 2, [0, 0, 21], ['box', 'iron', [11, 1, 5], [21, .7, 2.6]]]], ['mirror', 'y', ['box', 'iron', [19.4, 1.3, 14.4], [2.4, 1.2, 3.4]]], ['mirror', 'y', ['box', '#15121c', [19.4, 1.9, 12], [1, .4, 1.8]]]] };   // the garden's door: five boards on two bands of iron, hinged at its west
+E.FIXTURES.pgGardenDoor = Object.assign({}, E.FIXTURES.door, { hand: [19.4, 0, 16], keyhole: [19.4, 0, 12.6] });
+const OLD = { x: WALLED.door, y: WALLED.y1, wide: 22.4, chest: [64, 2022] };
 const oldTo = b => [OLD.x, OLD.y + 13 * Math.max(1, b.size || 1)], oldNear = b => Math.abs(b.x - OLD.x) < 5 && b.y > OLD.y + 4 && b.y < OLD.y + 19 * Math.max(1, b.size || 1);
 station('green', 'old_door', { sign: [OLD.x + 40, OLD.y + 9, 30, 4.4 * T], spot: [OLD.x + 12, OLD.y + 34, 0, -Math.PI / 2], howto: 2,
   enter() {
     const { x0, x1, y0, y1, door } = WALLED, S = Math.PI / 2, w = OLD.wide / 2 + 3; for (const d of [-1, 1]) map.solid('pgOldPost', door + d * w, y1, 0); for (const [a, b, s] of [[x0, door - w - 3, 3], [door + w + 3, x1, 5]]) map.solid('pgOldWall', (a + b) / 2, y1, 0, { params: { l: b - a, h: 27, seed: s } });
-    for (const [a, b, s, h] of [[y0 - 1, y0 + 44, 7, 24], [y0 + 44, y1 - 2, 11, 17]]) map.solid('pgOldWall', x1, (a + b) / 2, 0, { facing: 0, params: { l: b - a, h, seed: s } }); this.door = map.fixture('door', door, y1, 0, { facing: S, locked: true }); this.door.kicks = 3; useHow.set(this.door, { kind: 'fixture', range: 26, id: () => 'kick_in' });
+    for (const [a, b, s, h] of [[y0 - 1, y0 + 44, 7, 24], [y0 + 44, y1 - 2, 11, 17]]) map.solid('pgOldWall', x1, (a + b) / 2, 0, { facing: 0, params: { l: b - a, h, seed: s } }); this.door = map.fixture('pgGardenDoor', door - 11.2, y1, 0, { facing: S, locked: true }); this.door.kicks = 3; useHow.set(this.door, { kind: 'fixture', range: 26, id: () => 'kick_in' });
     this.chest = map.fixture('chest', ...OLD.chest, 0, { facing: S }); useHow.set(this.chest, { kind: 'fixture', range: 24, id: () => (this.chest.on ? 'cup' : 'lid_up') }); Object.assign(this, { n: 0, away: 0, cup: 'in', dust: 0, T: null }); this.cupB = new E.Body({ x: OLD.chest[0], y: OLD.chest[1], z: 6, r: 3, h: 8, carry: 'trophy', gravity: 420, bounce: .35, friction: 2, onGround: false });
     map.solid('pgHeadstone', ODO.at[0], ODO.at[1] - 12, 0, { facing: S }); const m = new E.Mover({ x: ODO.at[0], y: ODO.at[1], r: 4.4, h: 31, analog: true }); this.odo = { id: 'odo', i: 6, D: ODO, m, rig: new E.Humanoid(Object.assign({ seed: 977, size: 1 }, ODO.rig)), face: ODO.way, go: null, pace: 40, look: null, mood: null, says: '', saysT: 0, t: 0, due: 0, extra: null, st: 'under' }; m.rig = this.odo.rig; useHow.set(m, { kind: 'pickup', range: 26, id: 'give_cup', word: 'give' }); for (const [x, y, k] of [[34, 2066, 7], [126, 2022, 8], [32, 2020, 6]]) map.solid('bush', x, y, 0, { params: { r: k } });
   },
@@ -5196,16 +5199,18 @@ station('green', 'old_door', { sign: [OLD.x + 40, OLD.y + 9, 30, 4.4 * T], spot:
   inside: () => mover.x > WALLED.x0 - 4 && mover.x < WALLED.x1 && mover.y > WALLED.y0 - 4 && mover.y < WALLED.y1,
   usable(out, free) { const D = this.door; if (!free) return; if (!D.on && mover.y > OLD.y && canGoDo(oldTo, oldNear)) out.push(D); if (this.cup !== 'gone' && !(this.chest.on && this.cup !== 'in') && (this.chest.within(mover) || canGoDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => this.chest.within(b)))) out.push(this.chest); },
   use(t) {
-    if (t === this.odo.m) { this.gives(); return true; } const D = this.door, C = this.chest; if (t === D) { goDo(oldTo, oldNear, () => { gest = null; blade.cancel(); mover.facing = -Math.PI / 2; if (!mover.kickIn(D)) sfx('bump'); else sfx('whoosh', { pitch: .8, vol: .5 }); }); return true; } if (t !== C) return false;
+    if (t === this.odo.m) { this.gives(); return true; } const D = this.door, C = this.chest; if (t === D) { goDo(oldTo, oldNear, () => { gest = null; blade.cancel(); mover.facing = -Math.PI / 2; const low = !mover.kickIn(D) && mover.play('kickIn', { at: [OLD.x, OLD.y + 1.6, 11 * (mover.size || 1)], gives: this.n >= 2, map, on: { struck: () => this.struck() } }); if (!mover.action && !low) sfx('bump'); else sfx('whoosh', { pitch: .8, vol: .5 }); }); return true; }   // (who is too small for its latch kicks it lower down) if (t !== C) return false;
     if (!C.on) goDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => C.within(b), () => { if (mover.operate(C)) { gest = null; blade.cancel(); sfx('hnd_lid_open'); } else sfx('bump'); });
     else goDo(() => [OLD.chest[0], OLD.chest[1] + 13], b => Math.hypot(b.x - OLD.chest[0], b.y - OLD.chest[1]) < 17 * Math.max(1, b.size || 1), () => { const at = C.inside(); turnTo(...at); if (mover.reach(at, { on: { take: () => { if (this.cup !== 'in') return; const b = this.cupB; Object.assign(b, { x: at[0], y: at[1], z: at[2] || 6, vx: 0, vy: 0, vz: 0, heldBy: null }); if (!mover.take(b, 60)) return; this.cup = 'out'; this.odo.t = 0; TALLY.cups = (TALLY.cups || 0) + 1; sfx('pg_nine'); say(W('say.cup')); glints(mover.x, mover.y, 40, 16, ['#fff3a8', '#ffd24a', '#ffffff']); paper(mover.x, mover.y, 26, 26); } } })) gest = null; else sfx('bump'); });
     return true;
   },
   held() { return this.cup === 'out' && mover.holding === this.cupB && this.odo.st === 'begs' && Math.hypot(this.odo.m.x - mover.x, this.odo.m.y - mover.y) < 30 ? this.odo.m : null; },
   /** the foot, the frame, and what comes down of it */
+  /** struck by somebody the engine's own rule has no place for: too small for the latch, or with no boot */
+  struck() { const D = this.door; this.n++; this.dust = .4; game.shake(2.4); sfx('hnd_body_wood'); game.particles.bits(OLD.x, OLD.y + 3, 16, 8, ['#8a6038', '#5a3c22', '#b08050']); if (this.n >= 3) { D.locked = false; D.swung = -1; D.set(1); sfx('hnd_burst_wood'); say(W('say.kicked_in')); TALLY.doors = (TALLY.doors || 0) + 1; } else say(W('say.door_holds_' + Math.min(2, this.n))); },
   after(dt) {
     const D = this.door; for (const F of [D, this.chest]) { if (F.user && F.user !== mover) F.user = null; F.update(dt, [mover]); } if (D.shook || D.barged) { this.n++; this.dust = .5; game.shake(D.barged ? 4 : 2.2); game.freeze(D.barged ? .07 : .04); sfx('hnd_body_wood', { vol: 1, pitch: D.barged ? .8 : 1 }); game.particles.dust(OLD.x, OLD.y + 3, 26, 10); game.particles.bits(OLD.x, OLD.y + 3, 16, D.barged ? 16 : 6, ['#8a6038', '#5a3c22', '#b08050']); if (D.barged) { sfx('door', { pitch: .7 }); sfx('hnd_burst_wood'); say(W('say.kicked_in')); TALLY.doors = (TALLY.doors || 0) + 1; } else say(W('say.door_holds_' + Math.min(2, this.n))); }
-    if (!person(yrig) && !D.on) { this.hitT = Math.max(0, (this.hitT || 0) - dt); const near = Math.abs(mover.x - OLD.x) < 15 && mover.y > OLD.y && mover.y < OLD.y + 34; if (near && blade.active && this.hitT <= 0) blade.hits([D.solid], () => true, () => { this.hitT = .3; this.n++; this.dust = .4; game.shake(2.4); sfx('hnd_body_wood'); game.particles.bits(OLD.x, OLD.y + 3, 16, 8, ['#8a6038', '#5a3c22', '#b08050']); if (this.n >= 3) { D.locked = false; D.set(1); sfx('hnd_burst_wood'); say(W('say.kicked_in')); } else say(W('say.door_holds_' + Math.min(2, this.n))); }); }
+    if (!person(yrig) && !D.on) { this.hitT = Math.max(0, (this.hitT || 0) - dt); const near = Math.abs(mover.x - OLD.x) < 15 && mover.y > OLD.y && mover.y < OLD.y + 34; if (near && blade.active && this.hitT <= 0) blade.hits([D.solid], () => true, () => { this.hitT = .3; this.struck(); }); }
   },
   /** the cup back to whose it is, from both his arms into both of his */
   gives() {
@@ -5258,7 +5263,7 @@ const wildNew = () => { const deer = { x: WILD.x, y: WILD.y, z: 0, vx: 0, vy: 0,
 const wildGoes = (b, x, y, v, dt) => { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy); if (d < 4) { b.vx = b.vy = 0; return true; } const a = Math.atan2(dy, dx); b.facing = E.approachAng(b.facing, a, dt * 5); b.vx = Math.cos(b.facing) * v; b.vy = Math.sin(b.facing) * v; b.x += b.vx * dt; b.y += b.vy * dt; return false; };
 A.define('pg_wolf_growl', [{ wave: 'sawtooth', freq: 92, to: 74, dur: .7, attack: .12, vol: .16, q: 1 }, { wave: 'noise', freq: 320, to: 220, dur: .6, attack: .1, vol: .1, q: .8 }]); A.define('pg_wolf_howl', [{ wave: 'triangle', freq: 330, to: 520, dur: .5, attack: .1, vol: .14 }, { wave: 'triangle', freq: 520, to: 400, dur: 1.1, attack: .05, vol: .14, delay: .5 }]);
 station('green', 'over_wall', { sign: [WILD.spot[0] - 8, WILD.spot[1] + 20, 27, 4.4 * T], spot: [WILD.spot[0] - 14, WILD.spot[1] + 4, 0, 0], howto: 2,
-  enter() { lawn.wild = wildNew(); }, reset() { lawn.wild = Object.assign(wildNew(), { wait: 2.5 }); },
+  enter() { lawn.wild = wildNew(); for (const [x, y, h, s] of [[906, 2042, 50, 3], [962, 2070, 56, 6], [914, 2128, 48, 8], [974, 2142, 54, 11], [928, 2222, 52, 4], [984, 2232, 50, 7], [890, 2262, 46, 13], [856, 2034, 44, 9]]) map.solid('tree', x, y, 0, { params: { h, seed: s } }); for (const [x, y, k] of [[744, 2060, 7], [762, 2252, 8], [838, 2256, 6], [880, 2096, 7], [882, 2190, 6]]) map.solid('bush', x, y, 0, { params: { r: k } }); },   // (the wood) reset() { lawn.wild = Object.assign(wildNew(), { wait: 2.5 }); },
   at: () => PS.version === 'new' && mover.x > WILD.spot[0] - 34 && Math.abs(mover.y - WILD.spot[1]) < 42 && mover.onGround && !mover.downed && !mover.holding && freeOfGames(), strikes() { return this.at() ? 'shout' : undefined; }, looks() { const W0 = lawn.wild; return this.at() ? [[W0.deer.x, W0.deer.y, 0], [W0.deer.x, W0.deer.y, 26], ...(W0.st === 'stalks' || W0.st === 'springs' ? [[W0.wolf.x, W0.wolf.y, 0]] : [])] : null; }, state() { const W0 = lawn.wild; return this.at() ? { lookAt: W0.st === 'calm' ? W0.deer : W0.wolf } : null; },
   step(dt, I) {
     const W0 = lawn.wild, D = W0.deer, O = W0.wolf, d = Math.hypot(O.x - D.x, O.y - D.y), near = Math.hypot(mover.x - D.x, mover.y - D.y) < 240; W0.t += dt; W0.dt -= dt; let ds = {}, ws = {}, shout = false;
@@ -5280,7 +5285,7 @@ station('green', 'over_wall', { sign: [WILD.spot[0] - 8, WILD.spot[1] + 20, 27, 
     W0.dr.update(dt, Object.assign({}, D, ds)); if (W0.st !== 'calm' && W0.st !== 'back') W0.wr.update(dt, Object.assign({}, O, ws));
   },
   still(dt) { const W0 = lawn.wild; Object.assign(W0, { st: 'calm', A: null, wait: 5 }); W0.deer.vx = W0.deer.vy = 0; W0.dr.update(dt, Object.assign({}, W0.deer, { graze: true })); },
-  draw(r) { const W0 = lawn.wild; slateDraw(r, WILD.spot[0] - 24, WILD.spot[1] - 34, [['warned', W0.warned], ['best', TALLY.warned || 0]]); if (!r.visible(W0.deer.x, W0.deer.y, 0, 60, 60, 60) && !r.visible(W0.wolf.x, W0.wolf.y, 0, 60, 60, 60)) return; r.shadow(W0.deer.x, W0.deer.y, W0.dr.shadow, .4); W0.dr.actor(r); if (W0.st !== 'calm' && W0.st !== 'back') { r.shadow(W0.wolf.x, W0.wolf.y, W0.wr.shadow, .4); W0.wr.actor(r); } },
+  draw(r) { const W0 = lawn.wild; slateDraw(r, WILD.spot[0] - 30, WILD.spot[1] + 40, [['warned', W0.warned], ['best', TALLY.warned || 0]]); if (!r.visible(W0.deer.x, W0.deer.y, 0, 60, 60, 60) && !r.visible(W0.wolf.x, W0.wolf.y, 0, 60, 60, 60)) return; r.shadow(W0.deer.x, W0.deer.y, W0.dr.shadow, .4); W0.dr.actor(r); if (W0.st !== 'calm' && W0.st !== 'back') { r.shadow(W0.wolf.x, W0.wolf.y, W0.wr.shadow, .4); W0.wr.actor(r); } },
   info: () => { const W0 = lawn.wild; return { st: W0.st, t: W0.t, warned: W0.warned, d: Math.hypot(W0.wolf.x - W0.deer.x, W0.wolf.y - W0.deer.y), deer: [W0.deer.x, W0.deer.y], wolf: [W0.wolf.x, W0.wolf.y], wait: W0.wait, at: WILD.spot, act: W0.A ? 'pounce' : '' }; } });
 /** the hero himself says something, over his head (green.he.<what>) */
 let heSays = null; const ladShouts = what => { heSays = { t: 1.1, line: W('green.he.' + what) }; };
@@ -5306,12 +5311,12 @@ station('mark', 'sail', { sign: [MARK.x - 52, 100, 128, 3.4 * T], spot: [MARK.x 
 
 /* THE SHORE  Under water he has so long to live (breathMax), and in the last quarter of it he shows it: the bubbles over him run out, his stroke goes to pieces. Out of breath he hangs limp and comes up, and the water has him ashore, at the nearest bank that is dry (bankBy): on his face, he coughs the water out on his hands and knees, gets up and looks about him
  *   (hero.washUp). Somebody saw it: old Abel, who is on the pond's east bank with his stick every day, calls out as he goes under for good, hobbles round to where he lies as far as there is a way (E.MOODS.cane), and has something to say to it, each time something else; and to one who comes up with a gasp, in time, that too */
-const ABEL = { at: [238, 74], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 10, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
+const ABEL = { at: [240, 134], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 10, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
 A.define('pg_washed', [{ wave: 'noise', freq: 1400, to: 300, dur: .5, attack: .03, vol: .26, q: .6 }, { wave: 'noise', freq: 700, to: 1600, dur: .4, vol: .1, delay: .3, q: .7 }]);
 /** the nearest dry spot to a point in the water, with room to lie on the way inland: [x, y, the way inland], or null */
 function bankBy(x, y) {
   const dry = (X, Y) => map.heightAt(X, Y) < 3 && map.standable(X, Y, 0, 6) && !WET.test(map.floorAt(X, Y) || ''); let best = null, far = 1e9;
-  for (let d = 6; d < 190 && d < far + 12; d += 6) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (!dry(X, Y) || !dry(X + Math.cos(a) * 11, Y + Math.sin(a) * 11) || !dry(X + Math.cos(a) * 20, Y + Math.sin(a) * 20)) continue; const w = d - (Math.cos(a) + Math.sin(a) > 0 ? 9 : 0); if (w < far) { far = w; best = [X, Y, a]; } } return best;   // (on the side toward the cameras where the two are as near)
+  for (let d = 6; d < 190 && d < far + 12; d += 6) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (!dry(X, Y) || !dry(X + Math.cos(a) * 11, Y + Math.sin(a) * 11) || !dry(X + Math.cos(a) * 20, Y + Math.sin(a) * 20)) continue; const w = d - (Math.cos(a) + Math.sin(a) > 0 ? 9 : 0) + (Math.hypot(X - RAILS[0].x, Y - RAILS[0].y) < 27 ? 40 : 0); if (w < far) { far = w; best = [X, Y, a]; } } return best;   // (on the side toward the cameras where the two are as near, and not behind the bars' post)
 }
 GROUNDS.shore = {}; newGround('shore', { c0: 0, r0: 0, c1: 18, r1: 20 }, { enter() { const L = { id: 'abel', i: 3, D: ABEL, face: ABEL.way, go: null, pace: 24, look: null, mood: 'cane', says: '', saysT: 0, t: 0, due: 0, extra: null }; L.m = new E.Mover({ x: ABEL.at[0], y: ABEL.at[1], r: 4.4, h: 31, analog: true }); L.rig = new E.Humanoid(Object.assign({ seed: 921, size: ABEL.size }, ABEL.rig)); L.m.rig = L.rig; L.m.facing = ABEL.way; bank = { L, st: 'idle', t: 0, n: 0, at: null, near: false, saw: false, wet: 0, gasp: 0 }; } });
 /** out of the water, and not by himself: the yard's step asks this of one whom the water has had. -> was it that */
@@ -5319,7 +5324,7 @@ function ashoreNow() {
   const B = bank; if (!B || !(B.lost > 0)) return false; const p = bankBy(mover.x, mover.y); B.lost = 0; if (!p) return false; mover.facing = p[2]; const A1 = mover.washUp([p[0], p[1], 0], { on: { coughed: () => { sfx('pg_cough', { pitch: 1 }); splash(mover.x + Math.cos(mover.facing) * 9, mover.y + Math.sin(mover.facing) * 9, 2, 3); } } }); if (!A1) return false;
   mover.facing = p[2]; B.st = 'comes'; B.t = 0; B.n++; B.at = p; B.wet = 6; TALLY.ashore = (TALLY.ashore || 0) + 1; say(W('say.ashore')); splash(p[0] - Math.cos(p[2]) * 10, p[1] - Math.sin(p[2]) * 10, 0, 14); sfx('pg_washed'); return true;
 }
-station('shore', 'breath', { sign: [C(13.4), C(5.4), 30, 4.4 * T], spot: [C(13), C(6.3), 0, Math.PI], howto: 3,
+station('shore', 'breath', { sign: [C(14.6), C(4), 30, 4.4 * T], spot: [C(13.4), C(4.2), 0, Math.PI], howto: 3,
   reset() { const L = bank.L; Object.assign(bank, { st: 'idle', t: 0, wet: 0, lost: 0 }); L.go = null; Object.assign(L.m, { x: ABEL.at[0], y: ABEL.at[1], vx: 0, vy: 0 }); },
   step(dt) {
     const B = bank, L = B.L, m = L.m, near = Math.hypot(mover.x - m.x, mover.y - m.y); B.t += dt; if (B.wet > 0) { B.wet -= dt; if (B.st !== 'idle' && mover.onGround && Math.random() < dt * 7) game.particles.add({ kind: 'bit', x: mover.x + (Math.random() - .5) * 8, y: mover.y + (Math.random() - .5) * 8, z: mover.z + 10 + Math.random() * 14, vx: 0, vy: 0, vz: -10, g: 200, max: .6, size: 1, color: '#9ad8ff' }); }
