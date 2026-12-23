@@ -7,7 +7,8 @@
 //                  pressed() and released() once, on the first step after it (a click and player 2's press too)
 //   the mouse      a second button pressed or let go while one is held (Chromium sends a pointermove, not a down or
 //                  up), by real mouse input: right held to aim, a left click fires; either let go first, the other holds
-//   flow fields    a FlowField follows map.block() and map.set() at its next update
+//   flow fields    a FlowField follows map.block() and map.set() at its next update; a cell blocked or freed has no wall drawn
+//                  anew, a wall put or opened, and map.version++, have
 //   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.targets
 //                  and FlowField over heights, on small maps (a roof edge, a kerb, a gap, a planter, a guard above)
 //   the pointer    its gestures (a finger's drag and a middle button's a pan, a left drag none, a
@@ -567,6 +568,11 @@ function matrixFixes(E) {
   for (let i = 1; i <= 30; i++) { zg.setZoom(1 + i * .01); zg.advance(1 / 60); }
   const moving = bakes - b0; zg.advance(.5); const settled = bakes - b0 - moving;
   check('the floor follows a smooth zoom without a bake a frame (drawn scaled; crisp once it holds)', b0 === 1 && moving <= 2 && settled === 1, JSON.stringify({ b0, moving, settled }));
+  // a bridge that falls plank by plank (map.block) has none of the walls in view drawn anew; what changes a wall has, and so has a change a game tells of itself (map.version++)
+  const wg = new E.Game({ headless: true, draw: true, view: 'iso' }), wm = new E.TileMap({ rows: ['########', '#......#', '#......#', '#......#', '########'], legend: { '#': 1 }, types: { 1: { h: 24 } } }); let boxes = 0; const box = wm._box.bind(wm); wm._box = (...a) => { boxes++; return box(...a); };
+  wg.start({ update() {}, draw(r) { wm.drawFloor(r); wm.queueWalls(r); } }); wg.focus(64, 40); wg.cam.snap = true; wg.advance(.1); const all = boxes, after = f => { const n = boxes, v = wm.version; f(); wg.advance(1 / 30); return wm.version === v ? 'no change' : boxes - n; };
+  const did = [after(() => wm.block(3, 2)), after(() => wm.block(3, 2, false)), after(() => wm.set(3, 2, 1)), after(() => wm.set(3, 2, 0)), after(() => { wm.version++; })];
+  check('map.block() has no wall drawn anew; map.set() and map.version++ have', all >= 20 && did[0] === 0 && did[1] === 0 && did[2] === all + 1 && did[3] === all && did[4] === all, JSON.stringify({ all, did }));
 }
 
 // every fenced example in API.md and API-INDEX.md runs: a snippet in Node, in a headless game when it uses one it

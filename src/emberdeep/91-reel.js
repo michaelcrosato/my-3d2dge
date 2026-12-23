@@ -10,6 +10,7 @@
  *     prep: (L, h, c) => {} after he stands (packs made aware, a wave number),
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
+ *     hands: ['chests'] or true: what hands find in a depth stands here too, by its name or all of it (17-hands.js mayPlace; left out: none),
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip), visit (the clip's own, its moment at the scene's) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
@@ -101,7 +102,7 @@ function REEL_run(c, h, I, dt, map = ED.L.map) {
   if (!c.run || c.run.map !== map) { c.run = new E.FlowField(map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
   const R = c.rr, d = Math.hypot(e.x - h.x, e.y - h.y), pd = c.run.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)];
   if (pd < R.best) { R.best = pd; R.t = 0; } else if (d > 12) R.t += dt || 0;
-  const afloat = !!(h.act && h.act.name === 'MOV_swim');
+  const afloat = !!(h.act && h.act.swims);
   if (!afloat && (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill')))) return;
   let mv = d < 22 ? [(e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)] : c.run.dir(h.x, h.y, e.x, e.y); const k = d < 16 ? Math.max(.25, d / 16) : 1;
   if (!(mv[0] || mv[1])) return;
@@ -225,7 +226,7 @@ function REEL_crowdFrom(x, y, lo, hi) {
  *  length) and lifted. -> true while it has him (the autopilot's presses held) */
 function REEL_kegPlan(c, h, I, k) {
   const L0 = ED.L, a = h.act, stop = () => { for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I._p.dodge = false; };
-  if (a && a.name === 'MOV_carry') {
+  if (a && a.keg) {
     stop(); I.worldMove = [0, 0];
     if (a.toss >= 0 || a.t < MOV_KEG.lift) return true;
     const close = ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 34);
@@ -255,14 +256,14 @@ function REEL_kegPlan(c, h, I, k) {
  *  to it, after */
 function REEL_clipToss(c, h, I, dt) {
   const a = h.act;
-  if (a && a.name === 'MOV_carry') return REEL_kegPlan(c, h, I, null);
+  if (a && a.keg) return REEL_kegPlan(c, h, I, null);
   if (c.tossed || ((c.bolts || 0) < 2 && c.t < 12) || c.t > 22 || MOV.off) return false;
   if (c.tk && (!MOV_kegFree(c.tk) || (c.tkT = (c.tkT || 0) + dt) > 3)) c.tk = null;
   if (!c.tk) {
     for (const k of ED.L.things) if (MOV_kegFree(k) && Math.hypot(k.x - h.x, k.y - h.y) < 90 && !ED.foes.some(m => m.alive && Math.hypot(m.x - k.x, m.y - k.y) < 24) && REEL_crowdFrom(k.x, k.y, 40, 110)) { c.tk = k; c.tkT = 0; break; }
     if (!c.tk) return false;
   }
-  if (REEL_kegPlan(c, h, I, c.tk)) { if (h.act && h.act.name === 'MOV_carry') { c.tossed = true; c.tk = null; } return true; }
+  if (REEL_kegPlan(c, h, I, c.tk)) { if (h.act && h.act.keg) { c.tossed = true; c.tk = null; } return true; }
   return false;
 }
 // 1. THE POWDER VAULTS (depth 1): kegs, and the hero lighting them with an Ember Bolt as foes pass by one
@@ -589,7 +590,7 @@ function REEL_clipSwim(c, h, I) {
   const S = c.sw, [x, y] = S.way[S.k], d = go(x, y); c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
   if (c.t > 20 || (S.k === 3 && d < 5 && !MOV_deep(L0, h.x, h.y))) { c.swum = true; return; }
   if (d < 5 && S.k < 3) { S.k++; return REEL_clipSwim(c, h, I); }
-  if (h.act && !(h.act.free || h.act.name === 'MOV_swim' || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return; }   // (the blow he is in ends first)
+  if (h.act && !(h.act.free || h.act.swims || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return; }   // (the blow he is in ends first)
   let mv = d > .1 ? [(x - h.x) / d, (y - h.y) / d] : [0, 0];
   if (S.k === 0 && d > 22) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); c.kf.update(x, y); mv = c.kf.dir(h.x, h.y, x, y); }
   I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];

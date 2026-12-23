@@ -16,7 +16,8 @@
  * of the part that def()s it (45-mechanics-core.lines.json's brief says how the card and the names join them).
  * A THING is anything in L.things: { kind, x, y, r, solid, hittable, dead, onHit(hit), update(dt, L), draw(r) }.
  * The hero side strikes hittable things with every attack (see hitCircle / hitCone), so kegs, pylons and nests
- * need no special input. BUS events (hit, kill, dodge, skill, step...) are the other way in.
+ * need no special input. BUS events (hit, kill, dodge, skill, step...) are the other way in. What his hands work (the use
+ * button), where a new thing may stand and floor that changes in play: 17-hands.js.
  * ============================================================================= */
 function addThing(L0, t) { t.dead = false; (L0 || ED.L).things.push(t); return t; }
 function updateThings(L0, dt) { const T = L0.things; for (let i = T.length - 1; i >= 0; i--) { const t = SPL.at = T[i]; if (t.update) t.update(dt, L0); if (t.dead && !t.keep) T.splice(i, 1); } }

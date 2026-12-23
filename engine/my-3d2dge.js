@@ -8656,10 +8656,11 @@ class TileMap {
     this.shimmer = o.shimmer !== false;
     /** light: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the
      *  other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from; version:
-     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild;
+     *  counts every change to cells and blocked cells (set, block), so caches and flow fields know to rebuild (map.version++
+     *  tells them of a change of your own; the walls' pictures too, which let a cell that is only blocked or freed go by);
      *  outside: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening
      *  into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty */
-    this.light = o.light || null; this.version = 0; this.outside = o.outside;
+    this.light = o.light || null; this.version = 0; this._unseen = 0; this.outside = o.outside;   // (_unseen: _drawn)
     /** chunks: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU
      *  lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first
      *  picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True,
@@ -8710,8 +8711,10 @@ class TileMap {
       for (const [key, ch] of f.chunks) if (ch.x < c && ch.x + ch.w > a && ch.y < d && ch.y + ch.h > b) f.chunks.delete(key);
     }
   }
-  /** mark a cell blocked or free at runtime (a bridge appears, lava cools) */
-  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; } }
+  /** mark a cell blocked or free at runtime (a bridge appears, lava cools). The cheap change: paths and bodies follow it, nothing is drawn anew */
+  block(cx, cy, on = true) { const i = cy * this.w + cx, v = on ? 1 : 0; if (cx >= 0 && cy >= 0 && cx < this.w && cy < this.h && this.blocked[i] !== v) { this.blocked[i] = v; this.version++; this._unseen++; } }
+  /* what the wall blocks' images and the light's height map go by: version, less the changes that only blocked a cell or freed it, which show in neither */
+  _drawn() { return this.version - this._unseen; }
   /** solidCell at a world point */
   solidAt(x, y) { return this.solidCell(Math.floor(x / this.T), Math.floor(y / this.T)); }
   /** a cell's top: its wall's h, 0 on the floor, 1e9 outside the map (the height rules: E.HEIGHTS) */
@@ -9188,14 +9191,14 @@ class TileMap {
   // while the zoom glides (Game._gliding): the view the wall blocks' images are for, drawn scaled, the same for every block (images for two zooms side by side leave cracks between them); and the next, whose images are made
   // an eighth of the screen's a frame behind it, begun once the one in use is ZOOM_TURN off or the zoom has held still
   _wallTurn(r) {
-    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this.version + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
+    const G = r.game._gl, v = r.view, key = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, is = this._drawn() + ':' + (this.light || ''); if (!this._wt || this._wt.G !== G) this._wt = { G, of: new Map() };
     let W = this._wt.of.get(key);
     if (!W) { if (this._wt.of.size >= 16) this._wt.of.clear(); const v0 = r.game._viewOf(v._base || v, G.z0); this._wt.of.set(key, W = { view: this._wcs && this._wcs.has(this._wallKey(v0)) ? v0 : v, next: null, n: 64, is }); }
     const far = Math.abs(Math.log(v.scale / W.view.scale)); if (far > 1.4 * ZOOM_FAR || W.is !== is) { W.view = v; W.next = null; W.is = is; } else if (W.next === null && far > 1e-9 && (far > ZOOM_TURN || G.still)) W.next = v;   // (is: a map that has changed bakes them all again anyway: for the zoom there is now)
     if (W.next !== null) G.busy = true; return W;
   }
   // the images of the wall blocks for a view, by cell: kept for the last four views (a zoom or turn and back is drawn from them), and for as many as are drawn in a frame (at: when it was last asked for)
-  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this.version + ':' + (this.light || ''); }
+  _wallKey(view) { return view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + this._drawn() + ':' + (this.light || ''); }
   _wallSet(view) {
     const key = this._wallKey(view), wc = this._wcs || (this._wcs = new Map()); let c = wc.get(key);
     if (!c) { if (wc.size >= 4) for (const [k, q] of wc) { if (wc.size < 4) break; if (_passes - q.at > 1) wc.delete(k); } wc.set(key, c = new Map()); }
@@ -22046,7 +22049,7 @@ class GPULighting {
   }
   /** heightmap of the level (1 texel per world unit): walls from the map plus this frame's casters */
   _heightmap(view) {
-    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m.version : 0);
+    const m = this.map, W = this._hmW, H = this._hmH, key = view.id + ':' + (m ? m._drawn() : 0);
     if (this._hmKey !== key) {
       this._hmStatic = new Uint8Array(W * H);
       if (m) for (let cy = 0; cy < m.h; cy++) for (let cx = 0; cx < m.w; cx++) {

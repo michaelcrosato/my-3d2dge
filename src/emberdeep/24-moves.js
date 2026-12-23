@@ -124,8 +124,8 @@ const MOV = {
   /** this level's canals, the best crossing first (MOV_canals); swim(h): start h swimming where he is (MOV_swim) */
   canals: () => MOV_canals(ED.L), swim: h => MOV_swim(h),
   /** this level's ropes and zip lines (MOV_place: L.MOV); swing(h, rope), ride(h, line): h takes one from where he is;
-   *  noPlace true: a level entered from now on has neither (a test) */
-  ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: false,
+   *  noPlace true (?place=off): a level entered from now on has neither, nor anything new for hands to find (17-hands.js): tests */
+  ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: qs.get('place') === 'off',
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
    *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
    *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
@@ -457,8 +457,8 @@ function MOV_lift(h, k) {
   MOV.applied = true; MOV_wrap(k);
   k.heldBy = h; k.solid = false; k.hittable = false; k.hidden = true;
   const K = MOV_KEG, ang = Math.atan2(k.y - h.y, k.x - h.x), d0 = clamp(Math.hypot(k.x - h.x, k.y - h.y), h.r + 2, 16), up = (h.head || 26) + 4;
-  return !!startAction(h, { name: 'MOV_carry' /* not words */, keg: k, kx: k.x, ky: k.y, cancel: true, moveK: 0, face: ang, toss: -1, lift: 0, out: false, throwAt: null,
-    rig: { hold: [d0, 0, K.hw, K.th] },
+  return !!startAction(h, { name: 'MOV_carry' /* not words */, keg: k, holds: k, slots: true, aims: () => MOV_aim(h), kx: k.x, ky: k.y, cancel: true, moveK: 0, face: ang, toss: -1, lift: 0, out: false, throwAt: null,
+    rig: { hold: [d0, 0, K.hw, K.th] }, use() { return this.toss < 0 && this.t >= K.lift && !this.throwAt ? ['{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { this.throwAt = MOV_aim(h); }] : null; },
     update(dt) {
       this.t += dt;
       if (h.potionT > 0 && this.toss < 0) return false;   // (the flask needs a hand: he sets it down)
@@ -475,13 +475,13 @@ function MOV_lift(h, k) {
       if (this.toss >= 0) {
         this.toss = Math.min(1, this.toss + dt / K.toss);
         this.rig = { hold: [.5, up, K.hw, K.th], toss: this.toss };
-        if (!this.out && this.toss >= K.out) { this.out = true; MOV_fly(h, this.keg, this.at); this.keg = null; }
+        if (!this.out && this.toss >= K.out) { this.out = true; MOV_fly(h, this.keg, this.at); this.keg = this.holds = null; }
         if (this.toss >= 1) return false;
       }
       if (this.keg) { const p = this.t < K.grab ? [this.kx, this.ky] : MOV_kegAt(h.rig, this.rig, h.head); this.keg.x = p[0]; this.keg.y = p[1]; }   // (its place: his hands')
       return true;
     },
-    end() { if (this.keg) MOV_setDown(h, this.keg); this.keg = null; },
+    end() { if (this.keg) MOV_setDown(h, this.keg); this.keg = this.holds = null; },
     draw(r) { if (this.keg) MOV_drawHeld(r, h, this); }
   });
 }
@@ -617,8 +617,6 @@ function MOV_room(L0, x, y, f) {
   const c = Math.cos(f), s = Math.sin(f), near = k => { for (let d = 4; d <= 26; d++) if (!MOV_deep(L0, x + c * d * k, y + s * d * k)) return d; return undefined; };
   return [near(1), near(-1)];
 }
-/** the actions that hold him in the water or over the void: none of them gives way to the swim */
-const MOV_OWN = new Set(['MOV_swim' /* not words */, 'MOV_hang' /* not words */, 'MOV_rope' /* not words */, 'MOV_cable' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
 const MOV_WATER = ['#bfe8ff', '#e0f4ff', '#5ab0e8'];   // (drops and rings: the Drowned Aqueduct's own water, 47-mechanics-b.js)
 let MOV_noT = -9, MOV_inT = -9;   // (game.time of the last refusal told, and of the last splash)
 /** a ring, drops and a splash where he goes in (k 1) or climbs out (k under 1); one that follows at once is quiet */
@@ -636,9 +634,9 @@ function MOV_splash(h, k) {
 function MOV_swim(h) {
   if (MOV.off || !h || !h.alive || h.dead || !MOV_deep(ED.L, h.x, h.y)) return false;
   MOV.applied = true;
-  const thrown = !!(h.act && h.act.name === 'down'), wake = !(h.rig instanceof E.Humanoid);   // (the Humanoid's afloat drawing has rings of its own)
+  const thrown = !!(h.act && h.act.felled), wake = !(h.rig instanceof E.Humanoid);   // (the Humanoid's afloat drawing has rings of its own)
   h.vx *= .6; h.vy *= .6;
-  const act = startAction(h, { name: 'MOV_swim' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, moveK: 1, face: h.facing, stroke: 0, wakeT: 0,
+  const act = startAction(h, { name: 'MOV_swim' /* not words */, swims: true, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, moveK: 1, face: h.facing, stroke: 0, wakeT: 0,
     rig: { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) },
     update(dt) {
       this.t += dt;
@@ -681,7 +679,7 @@ function MOV_waters(h) {
   if (MOV_wet(L0) === m) return;
   if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
   const a = h.act;
-  if (h.z < 1 && h.dodgeT <= 0 && !(a && (MOV_OWN.has(a.name) || MOV_FLY.has(a.name))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot && !heroSeat(h)) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
+  if (h.z < 1 && h.dodgeT <= 0 && !(a && (a.swims || actPlaced(a))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot && !heroSeat(h)) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
 }
 /**
  * The level's canals (connected deep cells), each with its best crossing, the one that saves the most walking first:
@@ -741,7 +739,7 @@ function MOV_ashore(L0, x, y, r) {
 function MOV_catch(h) {
   const L0 = ED.L, a = h.act;
   if (MOV.off || !h.alive || h.dead || h.dodgeT > 0 || h.z > 2.2 || !L0 || !L0.mkaPit || !MOV_pit(L0, h.x, h.y) || (ED.mode !== 'level' && ED.mode !== 'proving')) return false;
-  if (a && a.cancel === false && a.name !== 'down') return false;
+  if (a && a.cancel === false && !a.felled) return false;
   const to = MOV_ashore(L0, h.x, h.y, h.r || 4.5); return !!to && MOV_hang(h, to);
 }
 /** the lip between open floor at `to` and (x, y) over the void: { x, y (on the edge), nx, ny (the way out over the drop,
@@ -774,7 +772,7 @@ function MOV_hang(h, to) {
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
   MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
-  startAction(h, { name: 'MOV_hang' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
+  const act = startAction(h, { name: 'MOV_hang' /* not words */, slots: true, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
     rig: { air: true, hang: false, hangZ: 0 },
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
@@ -809,7 +807,7 @@ function MOV_hang(h, to) {
     },
     end() { if (!this.done) { this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; } h.drawExtra = undefined; MOV_sheathe(h, this, false); }
   });
-  h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act && h.act.name === 'MOV_hang') MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
+  h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act === act) MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
   if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
   return true;
 }
@@ -888,7 +886,7 @@ function MOV_read(L0) {
  *  and the things about (46-mechanics-a.js's own test, MKA_free, which its block keeps to itself), R0 from every rune */
 function MOV_clear(L0, cx, cy, R0) {
   const m = L0.map, T = m.T || 16; if (!m.walkable(cx, cy)) return false;
-  const tag = m.floorTags ? m.floorTags[cy * m.w + cx] : null; if (tag === 'rail' || tag === 'bridge' || tag === 'lava') return false;
+  const tag = m.floorTags ? m.floorTags[cy * m.w + cx] : null; if (tag === 'rail' || tag === 'bridge' || tag === 'span' || tag === 'lava') return false;
   const x = (cx + .5) * T, y = (cy + .5) * T, near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
   return !(L0.torches || []).some(b => near(b, 20)) && !L0.things.some(t => !t.dead && !t.mark && near(t, (t.kind === 'ward' ? 6 : t.r || 5) + 12)) && !(L0.props || []).some(p => near(p, 10))
     && !(L0.runes || []).some(q => Math.hypot(q.x - x, q.y - y) < Math.max(R0, q.r + 6));
@@ -907,7 +905,7 @@ function MOV_place(L0) {
 /** the cells at the edge of the void that can be walked to (dS: the steps there from the start): [[x, y, its index]], never a bridge's */
 function MOV_rims(L0, dS) {
   const m = L0.map, W = m.w, T = m.T || 16, out = [], M = MOV_read(L0), pit = (x, y) => M.pit((x + .5) * T, (y + .5) * T);
-  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (dS[i] >= 0 && m.floorTags[i] !== 'bridge' && (pit(x + 1, y) || pit(x - 1, y) || pit(x, y + 1) || pit(x, y - 1))) out.push([x, y, i]); }
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (dS[i] >= 0 && m.floorTags[i] !== 'bridge' && m.floorTags[i] !== 'span' && (pit(x + 1, y) || pit(x - 1, y) || pit(x, y + 1) || pit(x, y - 1))) out.push([x, y, i]); }
   return out;
 }
 /** ropes over the gaps a roll cannot cross: 44 to 100 units of void (3 to 6 cells) straight from rim to rim, at any angle
@@ -955,7 +953,7 @@ const MOV_held = (L0, p) => { const q = { x: p[0], y: p[1], r: 5, z: 0 }; L0.map
  *  already goes. Those that lead toward the waystone first, by the way there */
 function MOV_cables(L0, R, out) {
   const m = L0.map, W = m.w, H = m.h, T = m.T || 16, K = MOV_CABLE, dS = MKB_bfs(L0, L0.start.x, L0.start.y), dE = MKB_bfs(L0, L0.exit.x, L0.exit.y), isle = new Int32Array(W * H), rims = MOV_rims(L0, dS), list = [];
-  const land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge', all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)]; let n = 0;
+  const land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge' && m.floorTags[i] !== 'span', all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)]; let n = 0;
   for (let s = 0; s < W * H; s++) { if (isle[s] || !land(s)) continue; const q = [s]; isle[s] = ++n; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < W * H && !isle[j] && land(j)) { isle[j] = n; q.push(j); } }
   for (const a of rims) for (const b of rims) {
     if (isle[a[2]] === isle[b[2]] || dS[a[2]] >= dS[b[2]]) continue;   // (a: the rim nearer the start: the line carries him on)
@@ -1110,9 +1108,24 @@ const MOV_ropeTh = R0 => R0.th + (R0.busy ? 0 : 3 / (R0.H - MOV_ROPE.end) * Math
 function MOV_near(h) {
   const V = ED.L && ED.L.MOV; if (!V || MOV.off) return null;
   const d = p => Math.hypot(p[0] - h.x, p[1] - h.y);
-  for (const R0 of V.ropes) if (!R0.busy && !(R0.rest > 0) && Math.min(d(R0.a), d(R0.b)) < MOV_ROPE.near) return { rope: R0 };
-  for (const C of V.cables) if (!C.busy && !(C.at > 0) && d(C.a) < MOV_CABLE.near) return { line: C };
+  for (const R0 of V.ropes) if (MOV_ropeFree(R0) && Math.min(d(R0.a), d(R0.b)) < MOV_ROPE.near) return { rope: R0 };
+  for (const C of V.cables) if (MOV_lineFree(C) && d(C.a) < MOV_CABLE.near) return { line: C };
   return null;
+}
+const MOV_ropeFree = R0 => !R0.busy && !(R0.rest > 0) && !R0.dead, MOV_lineFree = C => !C.busy && !(C.at > 0) && !C.dead;
+/** the keg, the rope or the line in his reach, a keg first, as a use (17-hands.js: each keeps its own; ref: what another copy of a shared world calls a rope or a line, 98-net.js netUseOf) */
+function MOV_useNear(h) { const k = heroFree(h) ? MOV_kegNear(h) : null, n = k || !heroFree(h) ? null : MOV_near(h); return k ? MOV_kegUse(k) : n ? (n.rope ? MOV_ropeUse(n.rope) : MOV_lineUse(n.line)) : null; }
+function MOV_kegUse(k) {
+  return k.MOV_use || (k.MOV_use = HND_use({ id: 'lift', thing: k, fight: true, text: TX('move.prompt.lift'), verb: TX('move.verb.lift'), tip: ['keg', TX('tip.keg.carry'), '#ffd36a'], can: () => MOV_kegFree(k), press: h => MOV_lift(h, k),
+    near: (h, more) => { const d = Math.hypot(k.x - h.x, k.y - h.y); return d < h.r + k.r + 8 + more ? d : null; } }));
+}
+function MOV_ropeUse(R0) {
+  return R0.use || (R0.use = HND_use({ ref: 'r' + ED.L.MOV.ropes.indexOf(R0), x: R0.a[0], y: R0.a[1], fight: true, text: TX('move.prompt.swing'), verb: TX('move.verb.swing'), tip: ['rope', TX('tip.rope.swing')], can: () => MOV_ropeFree(R0), press: h => MOV_swing(h, R0),
+    near: (h, more) => { const d = Math.min(Math.hypot(R0.a[0] - h.x, R0.a[1] - h.y), Math.hypot(R0.b[0] - h.x, R0.b[1] - h.y)); return d < MOV_ROPE.near + more ? d : null; } }));
+}
+function MOV_lineUse(C) {
+  return C.use || (C.use = HND_use({ ref: 'l' + ED.L.MOV.cables.indexOf(C), x: C.a[0], y: C.a[1], fight: true, text: TX('move.prompt.ride'), verb: TX('move.verb.ride'), tip: ['cable', TX('tip.cable.ride')], can: () => MOV_lineFree(C), press: h => MOV_ride(h, C),
+    near: (h, more) => { const d = Math.hypot(C.a[0] - h.x, C.a[1] - h.y); return d < MOV_CABLE.near + more ? d : null; } }));
 }
 /** a one-time tip of the moves, player 1's alone, asked for once a level until the save has it (a tip that waits out a card
  *  is one call, not one a step) */
@@ -1172,47 +1185,22 @@ function MOV_drawPost(t, r) {
   if (high) L.add(t.x - c * 4, t.y - s * 4, t.top - 14, 46, .65 + .06 * Math.sin(game.time * 5 + t.x), { color: '#ffc070' });
 }
 
-// the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
-// prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
-// only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
-// a step). What is the level's (the flights, the ropes' sway) runs once a step, here; what is a hero's own is MOV_heroStep's,
-// called for each hero of the world in turn (DESIGN.md, Several heroes): his prompt his own (heroPrompt, promptOf), the
-// tips player 1's (MOV_tip)
+// the thrown kegs' flight, the ropes' sway and the uses' own step (17-hands.js), once a step, here; what is a hero's own is
+// MOV_heroStep's, called for each hero of the world in turn (DESIGN.md, Several heroes): the lip a roll of his ends over,
+// the water he stands by or is in, then what the use button does for him now (useOffer: a keg, a rope and a line are uses
+// among the others). An execution's prompt, set in its own earlier 'step', comes first
 BUS.on('step', e => {
-  if (MOV.off) return;
-  MOV_flights(e.dt); MOV_voidStep(ED.L, e.dt);
-  for (const h of ED.heroes) MOV_heroStep(h);
+  if (!MOV.off) { MOV_flights(e.dt); MOV_voidStep(ED.L, e.dt); }
+  useStep(ED.L, e.dt); for (const h of ED.heroes) MOV_heroStep(h);
 }, 'global');
-/** hero h's own part of a step: the lip a roll of his ends over, the water he stands by or is in, then what interact
- *  offers him here */
-function MOV_heroStep(h) {
-  if (!h.alive || h.dead) return;
-  MOV_rolledOff(h); MOV_waters(h);
-  if (ED.mode !== 'level' || promptOf(h) || uiBusy(h)) return;
-  if (h.bot) { botKeg(h); botRope(h); return; }   // (the autopilot's show: 93-autopilot.js)
-  const a = h.act;
-  if (a && a.name === 'MOV_carry') {
-    if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) heroPrompt(h, '{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { a.throwAt = MOV_aim(h); });
-    return;
-  }
-  if (!heroFree(h)) return;
-  const k = MOV_kegNear(h), n = k ? null : MOV_near(h); if (!k && !n) return;
-  pickupPrompt(h); if (promptOf(h)) return;   // (an item by it: its prompt, and interact picks it up first)
-  if (n) {
-    if (n.rope) { MOV_tip(h, 'rope', TX('tip.rope.swing')); heroPrompt(h, '{key:interact} ' + TX('move.prompt.swing'), TX('move.verb.swing'), () => MOV_swing(h, n.rope)); }
-    else { MOV_tip(h, 'cable', TX('tip.cable.ride')); heroPrompt(h, '{key:interact} ' + TX('move.prompt.ride'), TX('move.verb.ride'), () => MOV_ride(h, n.line)); }
-    return;
-  }
-  MOV_tip(h, 'keg', TX('tip.keg.carry'), '#ffd36a');   // (once: the save keeps it)
-  heroPrompt(h, '{key:interact} ' + TX('move.prompt.lift'), TX('move.verb.lift'), () => MOV_lift(h, k));
-}
+function MOV_heroStep(h) { if (!MOV.off && h.alive && !h.dead) { MOV_rolledOff(h); MOV_waters(h); } useOffer(h); }
 // the gallery's keg in his hands, the kegs in flight, and where the keg he holds up would land (a ring on the floor, for
 // the player: on a pad or a touch screen nothing else shows it, and a throw past its range falls short)
 BUS.on('draw', e => {
   if (MOV.off) return;
   const r = e.r; for (const h of viewHeroes(r)) MOV_heroDraw(h, r);
   for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
-  const V = ED.L && ED.L.MOV, H = viewHeroes(r); if (V) { for (const R0 of V.ropes) MOV_drawRope(R0, r, MOV_byEnd(H, R0)); for (const C of V.cables) MOV_drawCable(C, r, MOV_byEnd(H, C)); }
+  const V = ED.L && ED.L.MOV, H = viewHeroes(r); if (V) { for (const R0 of V.ropes) if (!R0.dead || R0.busy) MOV_drawRope(R0, r, MOV_byEnd(H, R0)); for (const C of V.cables) if (!C.dead || C.busy) MOV_drawCable(C, r, MOV_byEnd(H, C)); }
 }, 'global');
 /** whose nearness lights a rope's or a line's rings: of the heroes a view shows, the one nearest an end of it */
 function MOV_byEnd(H, P) {
@@ -1223,7 +1211,7 @@ function MOV_byEnd(H, P) {
 /** hero h's own part of it (the keg he carries draws with him: the action's draw, called by drawHero) */
 function MOV_heroDraw(h, r) {
   const a = h && h.act;
-  if (a && a.name === 'MOV_carry' && !h.bot && !h.dead && ED.mode === 'level' && a.keg && a.toss < 0 && a.t >= MOV_KEG.lift && !UI.hideHud) {
+  if (a && a.keg && !h.bot && !h.dead && ED.mode === 'level' && a.toss < 0 && a.t >= MOV_KEG.lift && !UI.hideHud) {
     const [x, y] = MOV_landAt(h, a.throwAt || MOV_aim(h)), p = game.reduceMotion ? 1 : 1 + .15 * Math.sin(game.time * 6);   // (a keg's width, breathing; still where the player asks for less motion)
     r.decal(() => { r.groundRing(x, y, 7 * p, '#ffd36a', .75); r.groundRing(x, y, 2.5, '#ffd36a', .55); }, { emissive: .5 });
   }
@@ -1239,11 +1227,19 @@ const MOV_DROP_FUSE = .25;
 BUS.on('hurt', e => { const d = MOV.dropped; if (!d || e.tgt !== d.h) return; MOV.dropped = null; if (d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = d.h; } }, 'global');   // (a blow on another hero leaves his keg be)
 BUS.on('kill', e => { if (MOV.tossing && e.tgt && e.tgt.team === 'foe') MOV.tossKills++; }, 'global');
 BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told.clear(); }, 'global');
-// leaving a level (the town portal, the waystone, a descent) with a keg in his hands or in the air: it is set down where
-// he stands, or where it flew, unlit, in the level that is kept (90-scenes.js levelScene's exit; the town scene drops his
-// action without its end)
-BUS.on('levelEnd', () => {
-  for (const h of ED.heroes) if (h.act && (h.act.name === 'MOV_carry' || h.act.collide === false)) endAction(h);   // (on a rope, a line, at a lip: he is put on firm floor, the rope let go)
-  const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }   // (over a pit, water or a wall: gone)
+/** a place is left (a depth says so, 'levelEnd'; the town and the Proving Grounds call it: 90-scenes.js): every hero's action ends as
+ *  it says (a keg is set down where he stands, a blade put away is in his fist again, on a rope or at a lip he is put on firm floor),
+ *  and a keg in the air comes down where it flew, unlit, in the level that is kept (over a pit, water or a wall: gone) */
+function MOV_leave() {
+  for (const h of ED.heroes) { if (h.act) endAction(h); h.HND_u = h.HND_key = null; }
+  const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }
   MOV.flying.length = 0; MOV.dropped = null;
+}
+BUS.on('levelEnd', MOV_leave, 'global');
+// floor that is gone (17-hands.js changeFloor) from under a rope's lip or a line's post takes the rope, the line with it; a keg that stood there falls into the dark, and one where a wall
+// comes down is pushed aside by it, as a body is
+BUS.on('floor', ({ L: L0 }) => {
+  for (const k of L0.things) if (MOV_kegFree(k)) { if (MOV_pit(L0, k.x, k.y)) k.dead = true; else if (L0.map.solidAt(k.x, k.y)) { const q = { x: k.x, y: k.y, r: k.r, z: 0 }; L0.map.collide(q); k.x = q.x; k.y = q.y; } }
+  const V = L0.MOV, on = p => L0.map.walkable(Math.floor(p[0] / T16), Math.floor(p[1] / T16)); if (!V) return;
+  for (const q of V.ropes.concat(V.cables)) if (!q.dead && !(on(q.a) && on(q.b))) { q.dead = true; for (const t of L0.things) if ((t.kind === 'MOV_rope' /* not words */ || t.kind === 'MOV_post' /* not words */) && [q.a, q.b].some(p => p[0] === t.x && p[1] === t.y)) t.dead = true; }
 }, 'global');
