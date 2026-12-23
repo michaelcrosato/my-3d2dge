@@ -1021,121 +1021,121 @@ The line each starts on; the comment there is its manual.
   5971 10j. PLAYERS AND SPLIT SCREEN
   6139 10l. MORE INPUT
   6201 11. HUMANOID RIG
-  7745 11b. HEAD TURN
-  7835 11c. ACTIONS
-  8280 11d. CARRY
-  8369 11e. REACTIONS
-  8496 11p. THE MOVES' POSES
-  8853 11f. GESTURES
-  9229 11g. THE FIRST STEP
-  9274 11h. HAND TO HAND
-  9320 29. DANCE AND MUSIC
-  9612 11i. FEET THAT STAY PUT
-  9719 11j. CONTACTS
-  9850 11k. THE WALK'S WEIGHT
-  9924 11l. EVENTS
- 10039 11m. WHAT A BODY IS
- 10150 11n. EATING AND DRINKING
- 10177 12. BLOB RIG
- 10277 33. BEASTS
- 11144 13. TILE MAP
- 11967 13c. SLOPES
- 12094 13d. GRIP
- 12111 13e. WATER WITH DEPTH
- 12142 13f. CARRY AND WIND
- 12177 13b. MATERIALS
- 12443 14. FLOW FIELD
- 12588 15. TEXTURE HELPERS for floorTex functions
- 12653 16. PLATFORM MAP
- 13095 16b. PLATFORMER
- 13332 16c. TRAVERSAL
- 14162 16d. PLATFORMER HITS
- 14247 16e. PLATFORMER STOMPS
- 14302 16f. PLATFORMER TWIRL
- 14439 16g. PLATFORMER SLIPPING GRIP
- 14478 16h. PLATFORMER BREAKFALL
- 14527 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 14555 37. PLATFORMER VERBS
- 15125 17. BODY
- 15193 17b. ACTIONS
- 15346 26. TWO BODIES
- 15939 17c. MOVER
- 16791 17e. MOVER ACROBATICS
- 16957 17f. MOVER HANDS
- 17083 38. CATCHING
- 17698 17g. MOVER REACTIONS
- 17816 17h. MOVER HITS
- 17897 17i. MOVER SWIMMING
- 18007 17j. MOVER LEDGES
- 18174 17k. MOVER STOMPS
- 18238 17l. MOVER TWIRL
- 18296 17m. MOVER SHOVES
- 18411 17n. MOVER SWING
- 18555 17o. MOVER POLES
- 18733 17p. MOVER RAILS
- 18887 35. WAYS
- 19596 17q. MOVER ANALOG
- 19738 17r. MOVER JUMP BY THE BUTTON
- 19768 17s. MOVER BONK
- 19837 17t. MOVER AIR STEERING
- 19891 17u. MOVER LANDING BY SPEED
- 19926 17v. MOVER OFF AN EDGE
- 19949 17w. MOVER ON A SLOPE
- 19965 17x. MOVER DOWNHILL SLIDE
- 20049 17y. MOVER TRACTION
- 20103 17z. MOVER BRACING
- 20143 19. MOVER SLIPPING GRIP
- 20188 19b. MOVER LADDERS
- 20379 19c. PLUNGE
- 20448 19d. MOVER STUMBLE
- 20528 19e. MOVER HOT GROUND
- 20594 28. AILMENTS
- 21185 19f. MOVER BREAKFALL
- 21219 19g. MOVER HITS BY SIDE AND WEIGHT
- 21272 19h. MOVER CLEARANCE
- 21357 19i. MOVER UNDER THE WATER
- 21463 19j. MOVER CARRYING BY WEIGHT
- 21626 19k. MOVER BLADE DRAWN AND PUT AWAY
- 21699 19l. MOVER CROUCH SLIDE
- 21792 19m. MOVER TURNING TO FACE
- 21857 19n. MOVER FORCES
- 21960 17d. PERCEPTION
- 22026 19o. MOVER ROLLING ON
- 22077 19p. MOVER SWING DIVE
- 22110 19q. MOVER SIDLING AND SQUEEZING
- 22260 19s. MOVER COVER
- 22435 19t. MOVER BUMPING INTO PEOPLE
- 22507 36. FRIENDS
- 23181 19u. MOVER STARTLED, AND LOOKING BACK
- 23273 19v. MOVER KNEELING TO WORK
- 23431 19w. READING AND EXAMINING
- 23466 32. TOOLS
- 23761 19x. MOVER GUARD
- 23888 27. THE STEP AND THE BLADE
- 24474 19y. MOVER SETTING DOWN
- 24548 19z. MOVER A SEAT TO RIDE
- 24943 31. HOLDS
- 25818 19a. MOVER AIMING
- 25953 30. THE OTHER HAND
- 26569 19r. RISE INTO STRIDE
- 26604 25. DOWN, AND UP AGAIN
- 27218 18. BULLETS
- 27298 20. AUDIO
- 27702 21b. BACKDROPS
- 27859 21c. PROPS
- 27995 21e. SHAPES
- 28583 21g. SOLID SHAPES
- 28767 21f. THE CORE LIBRARY
- 28839 24. THINGS WORKED BY HAND
- 29380 34. HEAVY THINGS
- 30129 21. UI
- 30697 21d. SHELL
- 31437 22. GPU LIGHTING (WebGPU)
- 31787 23. SESSIONS
- 32235 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 32475 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 32789 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 33401 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  7747 11b. HEAD TURN
+  7837 11c. ACTIONS
+  8282 11d. CARRY
+  8371 11e. REACTIONS
+  8498 11p. THE MOVES' POSES
+  8855 11f. GESTURES
+  9231 11g. THE FIRST STEP
+  9276 11h. HAND TO HAND
+  9322 29. DANCE AND MUSIC
+  9614 11i. FEET THAT STAY PUT
+  9721 11j. CONTACTS
+  9852 11k. THE WALK'S WEIGHT
+  9926 11l. EVENTS
+ 10041 11m. WHAT A BODY IS
+ 10152 11n. EATING AND DRINKING
+ 10179 12. BLOB RIG
+ 10279 33. BEASTS
+ 11146 13. TILE MAP
+ 11969 13c. SLOPES
+ 12096 13d. GRIP
+ 12113 13e. WATER WITH DEPTH
+ 12144 13f. CARRY AND WIND
+ 12179 13b. MATERIALS
+ 12445 14. FLOW FIELD
+ 12590 15. TEXTURE HELPERS for floorTex functions
+ 12655 16. PLATFORM MAP
+ 13097 16b. PLATFORMER
+ 13334 16c. TRAVERSAL
+ 14164 16d. PLATFORMER HITS
+ 14249 16e. PLATFORMER STOMPS
+ 14304 16f. PLATFORMER TWIRL
+ 14441 16g. PLATFORMER SLIPPING GRIP
+ 14480 16h. PLATFORMER BREAKFALL
+ 14529 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 14557 37. PLATFORMER VERBS
+ 15127 17. BODY
+ 15195 17b. ACTIONS
+ 15348 26. TWO BODIES
+ 15941 17c. MOVER
+ 16793 17e. MOVER ACROBATICS
+ 16959 17f. MOVER HANDS
+ 17085 38. CATCHING
+ 17700 17g. MOVER REACTIONS
+ 17818 17h. MOVER HITS
+ 17899 17i. MOVER SWIMMING
+ 18009 17j. MOVER LEDGES
+ 18176 17k. MOVER STOMPS
+ 18240 17l. MOVER TWIRL
+ 18298 17m. MOVER SHOVES
+ 18413 17n. MOVER SWING
+ 18557 17o. MOVER POLES
+ 18735 17p. MOVER RAILS
+ 18889 35. WAYS
+ 19598 17q. MOVER ANALOG
+ 19740 17r. MOVER JUMP BY THE BUTTON
+ 19770 17s. MOVER BONK
+ 19839 17t. MOVER AIR STEERING
+ 19893 17u. MOVER LANDING BY SPEED
+ 19928 17v. MOVER OFF AN EDGE
+ 19951 17w. MOVER ON A SLOPE
+ 19967 17x. MOVER DOWNHILL SLIDE
+ 20051 17y. MOVER TRACTION
+ 20105 17z. MOVER BRACING
+ 20145 19. MOVER SLIPPING GRIP
+ 20190 19b. MOVER LADDERS
+ 20381 19c. PLUNGE
+ 20450 19d. MOVER STUMBLE
+ 20530 19e. MOVER HOT GROUND
+ 20596 28. AILMENTS
+ 21190 19f. MOVER BREAKFALL
+ 21224 19g. MOVER HITS BY SIDE AND WEIGHT
+ 21277 19h. MOVER CLEARANCE
+ 21362 19i. MOVER UNDER THE WATER
+ 21468 19j. MOVER CARRYING BY WEIGHT
+ 21631 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 21704 19l. MOVER CROUCH SLIDE
+ 21797 19m. MOVER TURNING TO FACE
+ 21862 19n. MOVER FORCES
+ 21965 17d. PERCEPTION
+ 22031 19o. MOVER ROLLING ON
+ 22082 19p. MOVER SWING DIVE
+ 22115 19q. MOVER SIDLING AND SQUEEZING
+ 22265 19s. MOVER COVER
+ 22440 19t. MOVER BUMPING INTO PEOPLE
+ 22512 36. FRIENDS
+ 23186 19u. MOVER STARTLED, AND LOOKING BACK
+ 23278 19v. MOVER KNEELING TO WORK
+ 23436 19w. READING AND EXAMINING
+ 23471 32. TOOLS
+ 23766 19x. MOVER GUARD
+ 23893 27. THE STEP AND THE BLADE
+ 24479 19y. MOVER SETTING DOWN
+ 24553 19z. MOVER A SEAT TO RIDE
+ 24948 31. HOLDS
+ 25823 19a. MOVER AIMING
+ 25958 30. THE OTHER HAND
+ 26574 19r. RISE INTO STRIDE
+ 26609 25. DOWN, AND UP AGAIN
+ 27223 18. BULLETS
+ 27303 20. AUDIO
+ 27707 21b. BACKDROPS
+ 27864 21c. PROPS
+ 28000 21e. SHAPES
+ 28588 21g. SOLID SHAPES
+ 28772 21f. THE CORE LIBRARY
+ 28844 24. THINGS WORKED BY HAND
+ 29385 34. HEAVY THINGS
+ 30134 21. UI
+ 30702 21d. SHELL
+ 31442 22. GPU LIGHTING (WebGPU)
+ 31792 23. SESSIONS
+ 32240 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 32480 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 32794 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 33406 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -4395,7 +4395,7 @@ class Renderer {
     let K = keep && keep.get(o.key);
     if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = null; return;
+      const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = g === this.ctx ? { cv: K.cv, x0: 0, y0: 0, w: K.w, h: K.h, bx: X, by: Y, ol: false, all: false } : null; return;   // (its shape for the masks below is that image's, its outline with it: the body is not drawn again for them)
     }
     const aG = this._aG, bb = this._bb, P = this._R;
     if (this._mem) { aG._fresh(); aG._pix.fill(0, P[1] * AS, (P[1] + P[3]) * AS); } else aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;   // (nothing else is on those rows)
@@ -4493,7 +4493,7 @@ class Renderer {
   /** add a solid item's shape to the cut mask: a body from its composite (with its outline), a wall by drawing it again */
   _emCut(eG, it) {
     const c = this._comp;
-    if (c) { const body = _shown(eG, this._aCv), cut = (dx, dy) => eG.drawImage(body, c.x0, c.y0, c.w, c.h, c.bx + c.x0 + dx, c.by + c.y0 + dy, c.w, c.h); cut(0, 0); if (c.ol) { cut(-1, 0); cut(1, 0); cut(0, -1); cut(0, 1); } }
+    if (c) { const body = _shown(eG, c.cv || this._aCv), cut = (dx, dy) => eG.drawImage(body, c.x0, c.y0, c.w, c.h, c.bx + c.x0 + dx, c.by + c.y0 + dy, c.w, c.h); cut(0, 0); if (c.ol) { cut(-1, 0); cut(1, 0); cut(0, -1); cut(0, 1); } }
     else if (it.occ) { this._tg = eG; try { it.fn(eG); } finally { this._tg = null; } eG.globalAlpha = 1; }
     else {   // anything else solid (a body drawn straight into the frame): drawn again on a scratch layer, in a body-sized box
       const [sx, sy] = this.w(it.x, it.y, it.z), x0 = Math.max(0, Math.round(sx) - AOX), y0 = Math.max(0, Math.round(sy) - AOY), w = Math.min(this.bw, x0 + AS) - x0, h = Math.min(this.bh, y0 + AS) - y0;
@@ -4570,7 +4570,7 @@ class Renderer {
       else if (xr && (it.occ || it.hides || (xa && it.actor)) && !(it.top !== undefined && it.top < xz + HEIGHTS.level)) {   // (a top under the knees hides nothing: the roof he stands on, a cut-down wall)   // x-ray occluders go into the mask: walls and props drawn again, bodies from their composite
         const c = this._comp;   // (props and bodies only where they overlap a silhouette: a crowd redrawn in full cost a third of the frame)
         if (it.actor && !it.occ) {
-          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + AS, c.by + AS) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
+          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + AS, c.by + AS) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, c.cv || this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; if (xRe < 4 && xOver(sx - 12 * s, sy - 30 * s, sx + 12 * s, sy + 4 * s)) { xRe++; this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; } }   // a body drawn straight to the frame is drawn again: only the few right in front
         } else if (it.box ? xOver(it.box[0], it.box[1], it.box[2], it.box[3]) : !it.occ || (() => { const [sx, sy] = this.w(it.x, it.y, 0), s = this.view.scale || 1; return xOver(sx - 24 * s, sy - 120 * s, sx + 24 * s, sy + 20 * s); })()) { this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; }   // (a wall block far from every silhouette is skipped: a generous box, a block is 16 wide and rarely 70 tall)
       }
@@ -6221,6 +6221,7 @@ const HUMAN_COLORS = {
 /** every color a rig reads, the ones it makes of others too */
 const COLOR_NAMES = Object.keys(HUMAN_COLORS).concat('bone', 'bootDk', 'clothDk', 'clothLt', 'coat', 'eyeWhite', 'flag', 'gem', 'glove', 'iris', 'orb', 'pantsDk', 'plate', 'ripple', 'skinDk', 'staff', 'trim', 'umbrella', 'field', 'flame', 'leather', 'page', 'steel', 'wood');
 const JOINT_KEYS = ['hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'hipC', 'shC', 'shL', 'shR', 'head', 'elbowL', 'elbowR', 'handL', 'handR'];
+const _NO_UP = {};   // (what a figure's parts say of their place up him where no skin is on its way: nothing)
 /** body proportions: 'chibi' (default, big head, Secret of Mana), 'heroic' (tall, Symphony of the Night), 'bulky' (brawlers, bosses) */
 const BUILDS = {
   chibi: {},
@@ -7043,6 +7044,7 @@ class Humanoid {
     for (const key of JOINT_KEYS) Q[key] = Sp(J[key]);
     const lq = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t];
     const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc, lw = o.limbW / 2;   // u: screen pixels per world unit, lw: limb thickness from the build
+    const UP = this._skF ? HOOKS.heights(o) : _NO_UP;   // (how far up him each part belongs, however he stands: for a skin on its way up him, section 28)
     // a capsule between projected points A and B with screen radii ra, rb (dx, dy shift it)
     const cap = (A, B, ra, rb, col, dx = 0, dy = 0, G = g) => {   // (G: another surface to draw on)
       const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.sqrt(vx * vx + vy * vy);
@@ -7051,10 +7053,10 @@ class Humanoid {
       px.disc(G, ax, ay, Math.max(0, ra - .35), col); px.disc(G, bx, by, Math.max(0, rb - .35), col);
     };
     // shaded capsule: dark silhouette, base shifted toward the light, highlight along the lit edge
-    const limb = (A, B, ra, rb, c, far, bias = 0, uw) => {
-      if (wd > 0 && uw === undefined && A[3] * B[3] < 0) { const t = A[3] / (A[3] - B[3]), M = lq(A, B, t), rm = ra + (rb - ra) * t; wet.push(M); limb(A, M, ra, rm, c, far, bias, A[3] < 0); limb(M, B, rm, rb, c, far, bias, B[3] < 0); return; }   // (wading: a limb that crosses the surface is cut there, the part under it drawn as a swimmer's is)
+    const limb = (A, B, ra, rb, c, far, bias, up, uw) => {
+      if (wd > 0 && uw === undefined && A[3] * B[3] < 0) { const t = A[3] / (A[3] - B[3]), M = lq(A, B, t), rm = ra + (rb - ra) * t; wet.push(M); limb(A, M, ra, rm, c, far, bias, up, A[3] < 0); limb(M, B, rm, rb, c, far, bias, up, B[3] < 0); return; }   // (wading: a limb that crosses the surface is cut there, the part under it drawn as a swimmer's is)
       const t = tones(c), dk = far ? t.deep : t.sh, base = far ? t.sh : t.base, lt = far ? t.base : t.lt;
-      ops.push({ d: (A[2] + B[2]) * .5 + bias, h: (A[3] + B[3]) * .5, u: uw !== undefined ? uw : A[3] < 0 && B[3] < 0, o: A[3] >= 0 && B[3] >= 0, f: (G = g) => {   // (u: wholly under the rig's feet, o: wholly over them; G: another surface to draw on. For a swimmer, section 17i)
+      ops.push({ d: (A[2] + B[2]) * .5 + bias, h: (A[3] + B[3]) * .5, up, u: uw !== undefined ? uw : A[3] < 0 && B[3] < 0, o: A[3] >= 0 && B[3] >= 0, f: (G = g) => {   // (u: wholly under the rig's feet, o: wholly over them; G: another surface to draw on. For a swimmer, section 17i)
         cap(A, B, ra, rb, dk, 0, 0, G);
         cap(A, B, Math.max(.45, ra - .7), Math.max(.45, rb - .7), base, -.6, -.6, G);
         if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.sqrt(vx * vx + vy * vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
@@ -7067,10 +7069,10 @@ class Humanoid {
     for (const s of [-1, 1]) {
       const hip = s > 0 ? Q.hipR : Q.hipL, knee = s > 0 ? Q.kneeR : Q.kneeL, foot = s > 0 ? Q.footR : Q.footL, far = knee[2] < dC;
       const ank = lq(knee, foot, .62), toe = Sp(s > 0 ? J.footR : J.footL, 1.9, 0, .3);
-      limb(hip, knee, 1.45 * u * lw, 1.2 * u * lw, C.pants, far);
-      limb(knee, ank, 1.2 * u * lw, 1.05 * u * lw, C.pants, far, .001);
-      limb(ank, foot, 1.15 * u * lw, 1.05 * u * lw, C.boot, far, .002);
-      limb(foot, toe, 1.0 * u * lw, .85 * u * lw, C.boot, far, .003);
+      limb(hip, knee, 1.45 * u * lw, 1.2 * u * lw, C.pants, far, 0, UP.thigh);
+      limb(knee, ank, 1.2 * u * lw, 1.05 * u * lw, C.pants, far, .001, UP.shin);
+      limb(ank, foot, 1.15 * u * lw, 1.05 * u * lw, C.boot, far, .002, UP.boot);
+      limb(foot, toe, 1.0 * u * lw, .85 * u * lw, C.boot, far, .003, UP.toe);
     }
     // ---- outfit below the belt: tunic / robe / coat ----
     const lies = this._slTl && this.mocapTilt && (this.mocapTilt.body[2] || this.mocapTilt.body[6]) ? this.mocapTilt.body : null;   // (turned over by a pose of its own, section 25: its clothes lie along it, as far as its legs go, and which side of it is up is the trunk's to say)
@@ -7137,12 +7139,12 @@ class Humanoid {
       const P = this._hairPts, x0 = this.x, y0 = this.y, z0 = this.z, ht = tones(C.hair), w0 = (this.o.hair.style === 'ponytail' ? .9 : 1.5) * u;
       const PW = n => { const wx = n.x - x0, wy = n.y - y0, wz = n.z - z0; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz]; };
       const pts = P.map(PW);
-      for (let i = 0; i < pts.length - 1; i++) { const r0 = w0 * (1 - i / pts.length * .75), r1 = w0 * (1 - (i + 1) / pts.length * .75); ops.push({ d: (pts[i][2] + pts[i + 1][2]) / 2 - .4, f: () => { cap(pts[i], pts[i + 1], r0, r1, ht.sh); cap(pts[i], pts[i + 1], Math.max(.4, r0 - .8), Math.max(.4, r1 - .8), i % 2 ? ht.base : ht.lt, -.5, -.5); } }); }
+      for (let i = 0; i < pts.length - 1; i++) { const r0 = w0 * (1 - i / pts.length * .75), r1 = w0 * (1 - (i + 1) / pts.length * .75); ops.push({ d: (pts[i][2] + pts[i + 1][2]) / 2 - .4, up: UP.head, f: () => { cap(pts[i], pts[i + 1], r0, r1, ht.sh); cap(pts[i], pts[i + 1], Math.max(.4, r0 - .8), Math.max(.4, r1 - .8), i % 2 ? ht.base : ht.lt, -.5, -.5); } }); }
     }
     // ---- head: face, hair, eyes, hats ----
     const neck0 = Sp(J.shC, 0, 0, -.2), neck1 = Sp(J.head, 0, 0, -o.headR * .6);
-    limb(neck0, neck1, .75 * u, .75 * u, C.skin, false, -.01);
-    ops.push({ d: Q.head[2], h: Q.head[3], o: true, f: () => {
+    limb(neck0, neck1, .75 * u, .75 * u, C.skin, false, -.01, UP.head);
+    ops.push({ d: Q.head[2], h: Q.head[3], up: UP.head, o: true, f: () => {
       // head in layers: hair mass behind, a face set slightly forward, a hair cap with bangs, then eyes, brows and mouth
       const R = o.headR, r = R * u * .93, st = tones(C.skin), ht = tones(C.hair), hs = o.hair.style;
       const H = Sp(J.head, R * .1, 0, -R * .05), back = Sp(J.head, -R * .42, 0, R * .18), cap = Sp(J.head, -R * .2, 0, R * .74);
@@ -7213,11 +7215,11 @@ class Humanoid {
     for (const s of [-1, 1]) {
       const sh = s > 0 ? Q.shR : Q.shL, el = s > 0 ? Q.elbowR : Q.elbowL, hd = s > 0 ? Q.handR : Q.handL, far = el[2] < dC;
       const upper = o.sleeves === 'none' ? C.skin : C.cloth, lower = o.sleeves === 'long' ? C.cloth : C.skin;
-      limb(sh, el, 1.15 * u * lw, 1.0 * u * lw, upper, far);
-      limb(el, hd, 1.0 * u * lw, .9 * u * lw, lower, far, .001);
+      limb(sh, el, 1.15 * u * lw, 1.0 * u * lw, upper, far, 0, UP.arm);
+      limb(el, hd, 1.0 * u * lw, .9 * u * lw, lower, far, .001, UP.fore);
       const hc = C.glove || C.skin, ht = tones(hc);
-      ops.push({ d: hd[2] + .02, h: hd[3], o: hd[3] >= 0, f: () => { px.disc(g, hd[0], hd[1], Math.max(.6, .82 * u * lw - .35), far ? ht.deep : ht.sh); px.disc(g, hd[0] - .5, hd[1] - .5, Math.max(.4, .58 * u * lw - .35), far ? ht.sh : ht.base); } });
-      if (o.armor) { const pad = Sp(s > 0 ? J.shR : J.shL, -.1, s * .3, .5), m = tones(C.plate || C.metal); ops.push({ d: sh[2] + .03, f: () => { px.disc(g, pad[0], pad[1], 1.55 * u, far ? m.deep : m.sh); px.disc(g, pad[0] - .6, pad[1] - .6, Math.max(.5, 1.55 * u - 1), far ? m.sh : m.base); px.dot(g, pad[0] - u * .8, pad[1] - u * .8, m.hi); } }); }
+      ops.push({ d: hd[2] + .02, h: hd[3], up: UP.hand, o: hd[3] >= 0, f: () => { px.disc(g, hd[0], hd[1], Math.max(.6, .82 * u * lw - .35), far ? ht.deep : ht.sh); px.disc(g, hd[0] - .5, hd[1] - .5, Math.max(.4, .58 * u * lw - .35), far ? ht.sh : ht.base); } });
+      if (o.armor) { const pad = Sp(s > 0 ? J.shR : J.shL, -.1, s * .3, .5), m = tones(C.plate || C.metal); ops.push({ d: sh[2] + .03, up: UP.arm, f: () => { px.disc(g, pad[0], pad[1], 1.55 * u, far ? m.deep : m.sh); px.disc(g, pad[0] - .6, pad[1] - .6, Math.max(.5, 1.55 * u - 1), far ? m.sh : m.base); px.dot(g, pad[0] - u * .8, pad[1] - u * .8, m.hi); } }); }
     }
     // ---- the weapon (E.Humanoid.weapons), and the game's own drawing under and over the body ----
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('hd', g, Q, Sp, u, ops, cap)); }
@@ -7270,13 +7272,13 @@ class Humanoid {
     for (const key of JOINT_KEYS) Q[key] = Sp(J[key]);
     const lq = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t];
     const lw = Math.max(1, Math.round(o.limbW * sc * .75)), tw = Math.max(2, Math.round(o.torsoW * sc * .9));
-    const dC = (Q.hipC[2] + Q.shC[2]) * .5;
-    const seg = (A, B, c, w) => ops.push({ d: (A[2] + B[2]) * .5, h: (A[3] + B[3]) * .5, f: () => px.line(g, A[0], A[1], B[0], B[1], c, w) });
+    const dC = (Q.hipC[2] + Q.shC[2]) * .5, UP = this._skF ? HOOKS.heights(o) : _NO_UP;   // (as in the HD style)
+    const seg = (A, B, c, w, up) => ops.push({ d: (A[2] + B[2]) * .5, h: (A[3] + B[3]) * .5, up, f: () => px.line(g, A[0], A[1], B[0], B[1], c, w) });
     for (const s of [-1, 1]) {
       const hip = s > 0 ? Q.hipR : Q.hipL, knee = s > 0 ? Q.kneeR : Q.kneeL, foot = s > 0 ? Q.footR : Q.footL;
       const far = knee[2] < dC, pc = far ? C.pantsDk : C.pants, bc = far ? C.bootDk : C.boot, ank = lq(knee, foot, .55), toe = Sp(s > 0 ? J.footR : J.footL, .8, 0, 0);
-      seg(hip, knee, pc, lw); seg(knee, ank, pc, lw); seg(ank, foot, bc, lw);
-      ops.push({ d: foot[2] + .01, h: foot[3], f: () => px.rect(g, toe[0] - 1, toe[1] - 1, 2, 2, bc) });
+      seg(hip, knee, pc, lw, UP.thigh); seg(knee, ank, pc, lw, UP.shin); seg(ank, foot, bc, lw, UP.boot);
+      ops.push({ d: foot[2] + .01, h: foot[3], up: UP.toe, f: () => px.rect(g, toe[0] - 1, toe[1] - 1, 2, 2, bc) });
     }
     ops.push({
       d: dC, f: () => {
@@ -7297,7 +7299,7 @@ class Humanoid {
       }
     }
     ops.push({
-      d: Q.head[2], h: Q.head[3], f: () => {
+      d: Q.head[2], h: Q.head[3], up: UP.head, f: () => {
         const H = Q.head, r = o.headR * sc * .9;
         px.disc(g, H[0], H[1], r, C.skin);
         const hc = Sp(J.head, -.95, 0, .95); px.disc(g, hc[0], hc[1], r * (o.hood ? 1.05 : .95), C.hair);
@@ -7311,8 +7313,8 @@ class Humanoid {
     });
     for (const s of [-1, 1]) {
       const sh = s > 0 ? Q.shR : Q.shL, el = s > 0 ? Q.elbowR : Q.elbowL, hd = s > 0 ? Q.handR : Q.handL, far = el[2] < dC;
-      seg(sh, el, far ? C.clothDk : C.cloth, lw); seg(el, hd, far ? C.skinDk : C.skin, lw);
-      ops.push({ d: hd[2] + .02, h: hd[3], f: () => px.rect(g, hd[0] - 1, hd[1] - 1, 2, 2, far ? C.skinDk : C.skin) });
+      seg(sh, el, far ? C.clothDk : C.cloth, lw, UP.arm); seg(el, hd, far ? C.skinDk : C.skin, lw, UP.fore);
+      ops.push({ d: hd[2] + .02, h: hd[3], up: UP.hand, f: () => px.rect(g, hd[0] - 1, hd[1] - 1, 2, 2, far ? C.skinDk : C.skin) });
     }
     { const W = HUMANOID_WEAPONS[o.weapon]; if (W && W.draw) W.draw(this._weaponDraw('classic', g, Q, Sp, sc, ops, null)); }   // (E.Humanoid.weapons)
     if (this._held && HOOKS.things) HOOKS.things(this, this._weaponDraw('classic', g, Q, Sp, sc, ops, null));
@@ -20673,7 +20675,8 @@ Object.assign(Mover.prototype, {
  *    the entry.
  *    from is a thing ({ x, y }, followed as it moves), or a way it drives him (an angle, [dx, dy]; from the side -1 or 1). With none, one afraid cowers where he is.
  *    A SKIN  skin: 'ice' draws him through that material: each of his colours by how light it is, so his folds, his face and his outline stay. skinK, 0 to 1: how far up him it has come,
- *    from the feet, a part at a time (1). As an option of E.Humanoid it is for good: a statue. E.SKINS: ice, stone, gold, soot, ghost, and your own ({ ramp, k, eyes }). A petrified guard:
+ *    from the feet, a part at a time (1): to the knees at .25, his hips and his hands .43, his chest .6, his neck .76, and his head by .9. A part is in it or out of it however he moves
+ *    it. As an option of E.Humanoid it is for good: a statue. E.SKINS: ice, stone, gold, soot, ghost, and your own ({ ramp, k, eyes }). A petrified guard:
  *    { frozen: true, skin: 'stone' }; that a ghost is seen through is its actor's alpha. E.skinned(name, k, fn): anything else, drawn so.
  *    THROWN BACK  sword.recoil() (E.Attack, E.Combo) as a swing meets stone or a shield: the swing is over and he is busy for .28 s; sword.recoiling, 1 to 0, is the state's recoil.
  *    THROWN OPEN  a guard that has only so much in it: guardMax (section 19x). Or hero.ail('thrownOpen') by a rule of yours.
@@ -21040,7 +21043,9 @@ for (const m of ['_drawHD', '_drawClassic']) {
     this._skF = f; try { return own.call(this, g, ox, oy, view); } finally { this._skF = null; _skin = was; }
   };
 }
-HOOKS.creeps = (rig, ops) => { const top = (rig.o.hipZ + rig.o.torso + rig.o.headR * 2) * (rig.o.size || 1), h = rig._skK * top * 1.05; for (const op of ops) { _skin = (op.h === undefined ? top * .55 : op.h) <= h ? rig._skF : null; op.f(); } _skin = null; };   // (a part that says no height: his trunk's)
+// how far up him each part belongs, 0 the sole to 1 the crown: by his build and not by where it is now, so that no part goes in and out of the skin as he walks, bends or swings it
+HOOKS.heights = o => { const sh = o.hipZ + o.torso, all = sh + o.headR * 2, at = z => Math.max(0, z / all); return { toe: .02, boot: at(.1 * o.hipZ), shin: at(.35 * o.hipZ), thigh: at(.75 * o.hipZ), hand: at(sh - o.armUpper - o.armLower), fore: at(sh - o.armUpper - o.armLower / 2), arm: at(sh - o.armUpper / 2), head: at(sh + o.headR) }; };
+HOOKS.creeps = (rig, ops) => { const k = rig._skK * 1.05; for (const op of ops) { _skin = (op.up === undefined ? .55 : op.up) <= k ? rig._skF : null; op.f(); } _skin = null; };   // (a part that does not say, his clothes, what is in his hand: his trunk's)
 }
 
 /* the rule */
