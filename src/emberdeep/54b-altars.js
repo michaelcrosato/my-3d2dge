@@ -26,7 +26,7 @@ const TRS_fires = (h, x, y, r) => FX.area({ team: 'hero', src: h, x, y, r, dur: 
 /** a hit of a boon's own: a share of his weapon's, told as an effect's (proc: it sets off nothing else) */
 const TRS_blow = (h, k, el, tags = ['aoe']) => heroHit(h, k, { el, tags, extra: { proc: true, boon: true } });
 /** a wound of the bargain's: a share of his life, never his last of it */
-const TRS_toll = (h, k, el) => { const n = Math.min(h.maxHp * k, h.hp - 1); if (n >= 1) dealDamage(h, { src: null, amount: n, el, kb: 0, noNumber: false, tags: ['dot'] }); };
+const TRS_toll = (h, k, el) => { if (h.hp > 1) dealDamage(h, { src: null, amount: h.maxHp * k, leaves: 1, el, statusChance: 0, kb: 0, noNumber: false, tags: ['dot'] }); };   // (nor does it set him alight, which might)
 const TRS_BOONS = {
   /* his rolls burn what they pass; his flasks are gone, and any he finds burns up round him (TRS_boil) */
   cinder: { color: '#ff8a3a', sign: 'flame',

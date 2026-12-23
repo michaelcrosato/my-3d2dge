@@ -3,7 +3,7 @@
  * A UNIT is any object with { team: 'hero' | 'foe', x, y, z, vx, vy, r, hp, maxHp, alive, st: {}, res: {}, armor,
  * head (height for numbers), mass (knockback resistance, 1 = normal) } and optional react(hit), onDie(hit),
  * onBeforeHit(hit, amount) -> amount (blocks, shields). The hero, monsters, allies and bosses all qualify.
- * A HIT is { src, amount, el, var, crit, critMul, kb, ang, up, stun, status, statusChance, statusPower, tags: [],
+ * A HIT is { src, amount, el, var, crit, critMul, leaves (life it never takes), kb, ang, up, stun, status, statusChance, statusPower, tags: [],
  * skill, proc, noNumber }. dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
  * ============================================================================= */
 /** the units a team fights: the hero side hits monsters, monsters hit the hero and his allies */
@@ -127,7 +127,7 @@ function dealDamage(tgt, hit) {
   amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
   if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
-  amt = Math.max(1, amt);
+  amt = Math.max(1, amt); if (hit.leaves) { amt = Math.min(amt, tgt.hp - hit.leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);

@@ -389,7 +389,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - One tile is 16 world units (`T16`). The floor tag at a world point is `L.map.floorAt(x, y)`.
   - To change floor tags at runtime: `changeFloor(L, [{ cx, cy, tag }])` (17-hands.js), which paints again only what looks another way.
 - **Units and hits** (10-combat.js):
-  - `dealDamage(unit, hit)` with hit fields `{ src, amount, el, kb, ang, up, stun, status, statusChance, statusPower, tags, knockdown }`.
+  - `dealDamage(unit, hit)` with hit fields `{ src, amount, el, kb, ang, up, stun, status, statusChance, statusPower, tags, knockdown, leaves }` (`leaves: 1`: it never takes the last of a life).
   - Enemy queries: `eachEnemy(team, x, y, r, fn)` for what strikes all it covers; `eachAimed(...)`, the same, and `nearestEnemy(team, x, y, r, skipSet)` for what chooses among them (a monster in somebody's hands is not chosen: `noTarget`).
   - Monsters stagger on hits with `kb > 20` or a `stun`, at most 3 times a second (2 for elites): poise, so light multi-hits can't pin them. An archetype with `stagger: false` never staggers.
   - Archetype flag `ownEntrance`: a boss body that stages its own waking (the Brood Mother's drop, the Wyrm's eruption) keeps it; the generic boss intro only adds the card and the music.
