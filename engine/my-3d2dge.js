@@ -12418,7 +12418,7 @@ Object.assign(Platformer.prototype, {
   // the ledge it will catch within .24 s, as it flies now (_ledgeBy's), or null: its flight step by step, and at each the catch's own test. Asked by its rigState alone, and it changes nothing
   _lgSoon() {
     const level = this._gbLv; if (!level || !level.types || this.onGround || this._ledgeCD > 0 || this.stun > 0 || this.climbing || this.holding || this.dashing > 0 || this.downed || this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging) return null;
-    const b = { x: this.x, z: this.z, w: this.w, h: this.h, vx: this.vx, vz: this.vz }, d = this.facing;
+    const b = { x: this.x, z: this.z, w: this.w, h: this.h, vx: this.vx, vz: this.vz }, d = this.facing; if (level._ln) b._vbN = HOOKS.near(level, b);
     for (let n = 0, dt = 1 / 120; n < 29; n++) {
       const H = b.vz <= 0 && _ledgeBy(level, b, d); if (H) return H;
       b.vz = Math.max(-this.maxFall, b.vz - (b.vz > 0 ? this.gravity : this.fallGravity) * dt); if (this.wallJump && b.hitWall && b.vz < -this.wallSlide) b.vz = -this.wallSlide; b.vx = this.vx; level.move(b, dt); if (b.onGround || (this.wallCling && (b.hitWall || this.hitWall) && b.vz <= 60)) return null;   // (it clings to a wall it meets, and never comes down to the lip)
@@ -13432,7 +13432,7 @@ Object.assign(Platformer.prototype, {
  *    HANDS ON THE WORLD
  *      shove: true  (17m) a block says pushable: true, or its share of the speed (.5: a heavy one): a box of update's solids, or a shape placed in the level (level.solid(...).pushable = true). Run head-on at it, on the floor it stands on, and after
  *                   shoveDelay (.25 s) it goes ahead at shoveSpeed (30); with pull held (an action named pull; an intent's pull: true) it takes hold at once, and the stick away drags it along at the length of its arms. { pull: false } leaves that
- *                   out. A wall, another box and a ledge stop it; what stands on it rides it. Pushed off an edge it falls, and the stick held on, the body stops at the brink. A box that has a vz is the game's to drop, each step, as any crate:
+ *                   out. A wall and another box stop it; what stands on it rides it. Pushed off an edge it falls, and the stick held on, the body stops at the brink. A box that has a vz is the game's to drop, each step, as any crate:
  *                   crate.vz -= 900 * dt; level.move(crate, dt); one that has none falls by itself (landed: true on the step it comes down hard). shoving: the box its hands are on (its of: the placed shape), or null; pulling; shoveStep: how far it went
  *                   this step (dust, a scrape)
  *      operate(thing, o), canOperate, reach(at, o), rap(door, o), operating   (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate... In the way itself (y 0) it is worked from its side, on the wall behind (y -8 or so,
@@ -13451,8 +13451,8 @@ Object.assign(Platformer.prototype, {
  *                   catches a lip and lets it down from none, as it did)
  *      glide: true  a jump press in the air that nothing else has a use for (no coyote time, no wall to jump off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the
  *                   stick; the next press, a floor, a wall, a hold or a dash closes it. lift: a number, or hero => one: up that fast instead (a draught). The sail is the game's to draw
- *      rails: [{ x, z, x2, z2, slide }]   (17p) hand over hand under a rail, or down a line (slide: true, or its top speed): onRail, caught, railSpeed (34), railSlide (150). It hangs with its feet 30.5 under it. One that starts past an edge is stepped onto; at its
- *                   end, and by a jump, it is let go of with its speed
+ *      rails: [{ x, z, x2, z2, slide }]   (17p) hand over hand under a rail, or down a line (slide: true, or its top speed): onRail, caught, railSpeed (34), railSlide (150). It hangs with its feet swingZ under it (30.5 times
+ *                   its size: a heroic rig's fists are 36.5 over its feet, a bulky one's 33.5). One that starts past an edge is stepped onto; at its end, and by a jump, it is let go of with its speed
  *    WHAT BEFALLS IT
  *      forces: true   (19n) level.wind: a number (over 0: to the right), or [wx, 0]. On its feet it is moved by what is over windHold (60), crouched over twice that; in the air by half of it, gliding by all; in the lee of a wall by none.
  *                   force, forceBy, forceDir, lee. (A floor that carries does so with no switch: section 16c)
@@ -13470,7 +13470,8 @@ Object.assign(Platformer.prototype, {
  *    WHO WINS  one verb has the step at a time: a seat, a rail, an action, the wall, the edge, the block, in that order; then a stumble, a knee, a drag, the slide; what is left is the body's own step, with as much of its run as a guard, a
  *      gesture or a door leaves it. A hit that lands ends every one of them, and so do an ailment that takes the whole of it and place(). With both hands full it plays, works and holds what the ground body would. moves (11m) names them
  *      too: roll, crouchSlide, shove, guard, glide, climbAny, rails, stumble, hotGround, operate, seat, kneel.
- *    LEFT OUT  no aim, no cover, no step aside, no wall met flat out (bonk), and the blows are E.Attack's and E.Combo's by rigState({ attack }), as before.
+ *    LEFT OUT  no aim, no cover, no step aside, no wall met flat out (bonk), no shoulder into a crowd (bump), no grid to shove by; nobody is led on a rope, seized or ridden; and it has no blows of its own (strike, dashCut): they are E.Attack's and
+ *      E.Combo's by rigState({ attack }), as before.
  *    The rig's state says the ground body's words, and tipUp: true: the point of a blade in its hand is kept over the floor, which this view shows from the side (a game may say it itself, for a figure that is no such body).
  *    In a section of its own: a copy whose game asks for none of it can drop it.
  * ============================================================================= */
@@ -13522,6 +13523,7 @@ const laneOf = (b, level, boxes) => {
 };
 // is a solid within d of x, whichever way it is turned?
 const nearOf = (s, x, d) => Math.abs(s.x - x) < s.hx + s.hy + d;
+HOOKS.near = (level, b) => level._ln.solids.filter(s => nearOf(s, b.x, 48 + Math.abs(b.vx) * .25));   // (what is placed about a body, for a look ahead a quarter of a second long)
 // what of a solid stands in the way of a body at the depth y: a box as level.move takes them, or null. A door on its way open lets by who opened it
 const boxOf = (s, y) => {
   const F = s.thing; if (F && F.way === 'swing' && F.to > .5 && F.at > .2) return null; let a = 1e9, e = -1e9, p = null;
@@ -13546,7 +13548,7 @@ PlatformMap.prototype.fixture = function (id, x, y, z = 0, o) { const F = this.l
 Object.assign(PlatformMap.prototype, {
   // the boxes a body's step is given, and what is placed in the level where it stands in the way (move's); one that has been moved under its feet takes it along
   _boxes(b, more, dt) {
-    const L = more ? more.slice() : [], y = b.y || 0, d = b.w + 16 + Math.abs(b.vx || 0) * dt, on = b.ground && b.ground.of ? b.ground : null; for (const s of this._ln.solids) { const B = nearOf(s, b.x, d) && boxOf(s, y); if (B) L.push(B); }
+    const L = more ? more.slice() : [], y = b.y || 0, d = b.w + 16 + Math.abs(b.vx || 0) * dt, on = b.ground && b.ground.of ? b.ground : null; for (const s of b._vbN || this._ln.solids) { const B = nearOf(s, b.x, d) && boxOf(s, y); if (B) L.push(B); }
     if (on && b._onAt && L.includes(on)) { b.x += on.x - b._onAt[0]; b.z += on.z + on.h - b._onAt[1]; } return L;
   }
 });
@@ -13680,7 +13682,8 @@ Object.assign(Platformer.prototype, {
   // a step with a verb asked for, or at work (update's): what comes before it, whoever has the step, and what comes after
   _vbStep(dt, level, ctl, solids) {
     if (!(dt > 0)) dt = 1e-9; lend(); this._vb = true; if (this.vy === undefined) this.vy = 0; if ((this.moves || this._mvS) && HOOKS.only) HOOKS.only(this, PLAT_MOVES); if (!this._doings) this._doings = [];
-    const pm = !!(level && level.cell && level.types), inp = !!ctl && typeof ctl.move === 'function', g0 = this.onGround, v0 = this.vx, z0 = this.z; this._gbLv = level; this._gbSo = solids; const M = this._m = pm ? laneOf(this, level, solids) : null;
+    const pm = !!(level && level.cell && level.types), inp = !!ctl && typeof ctl.move === 'function', g0 = this.onGround, v0 = this.vx, z0 = this.z; this._gbLv = level; this._gbSo = solids; const M = this._m = pm ? laneOf(this, level, solids) : null, all = M && M.solids, much = pm && level.lane.solids.length > 3, far = 96 + Math.abs(v0) * dt * 2;
+    if (much) { this._vbN = level.lane.solids.filter(s => nearOf(s, this.x, far)); M.solids = all.filter(s => s.box || nearOf(s, this.x, far)); }   // (of a room full of things, those within reach of this step are asked about)
     if (this.staminaMax && this.stamina === undefined) this.stamina = this.staminaMax; if (this._h0 === undefined) this._h0 = this.h; if ((this.y || 0) !== this._yL) this._y0 = this._yL = this.y = this.y || 0;   // (_y0: its own depth, where the game last put it; _yL: where this section left it)
     let ix = inp ? ctl.move()[0] : (ctl && ctl.x) || 0; if (Math.abs(ix) < .25) ix = 0; const x0 = ix, S = {}, on = a => inp ? !!ctl.map[a] && ctl.down(a) : !!(ctl && ctl[a]);
     let jump = inp ? ctl.buffered('jump', this.buffer) : !!(ctl && ctl.jumpPressed), down = on('down'); const up = on('up'), fresh = down && !this._vbDn, spend = () => { if (inp && jump) ctl.consume('jump'); jump = S.jumped = false; }; this._vbDn = down;   // (spend: the press is used up on this; one press is one thing)
@@ -13725,7 +13728,7 @@ Object.assign(Platformer.prototype, {
     // its own depth, and its own side, once nothing has it
     const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = clamp((y0 - this.y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
     if (this._yaw !== undefined && !has) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }
-    return this;
+    if (much) { this._vbN = null; M.solids = all; } return this;
   },
   // a step that one of the verbs took: what the body's own step counts meanwhile
   _vbOwn(dt, down) {
@@ -13820,10 +13823,10 @@ Object.assign(Platformer.prototype, {
   // the block its hands could have where it stands: [the block, the side it is on (1: its right), the gap], or null. A box of its step's solids or a shape placed in the level, on its own floor, too high to step onto, that says pushable
   _vbBlock(reach) {
     let best = null; const y = this.y || 0, at = B => { const s = B.of || B, k = Math.sign(B.x - this.x) || 1, gap = Math.abs(B.x - this.x) - (B.w + this.w) / 2; if (!s.pushable || s.heldBy || s.solid === false || gap < -2 || gap > reach || Math.abs(B.z - this.z) > 2.5 || B.h < 6 || (best && best[2] <= gap)) return; best = [B, k, gap]; };
-    for (const s of this._gbSo || []) if (s) at(s); for (const s of this._gbLv.lane.solids) { const B = s.pushable && nearOf(s, this.x, 24) && boxOf(s, y); if (B) at(B); } return best;
+    for (const s of this._gbSo || []) if (s) at(s); for (const s of this._vbN || this._gbLv.lane.solids) { const B = s.pushable && nearOf(s, this.x, 24) && boxOf(s, y); if (B) at(B); } return best;
   },
   // what else is solid to a block, or (none) to the body: the boxes of its step, and the shapes placed in the level
-  _vbRest(B) { const y = this.y || 0, x = this.x, of = B && B.of, L = (this._gbSo || []).filter(s => s && s !== B && s !== this); for (const s of this._gbLv.lane.solids) { const q = s !== of && nearOf(s, x, 80) && boxOf(s, y); if (q) L.push(q); } return L; },
+  _vbRest(B) { const y = this.y || 0, x = this.x, of = B && B.of, L = (this._gbSo || []).filter(s => s && s !== B && s !== this); for (const s of this._vbN || this._gbLv.lane.solids) { const q = s !== of && nearOf(s, x, 80) && boxOf(s, y); if (q) L.push(q); } return L; },
   // a block put so much further along, and so much higher
   _vbPut(B, dx, dz) { const s = B.of; if (!s) { B.x += dx; B.z += dz; return; } this._gbLv.moveSolid(s, s.px + dx, undefined, s.z + dz); boxOf(s, this.y || 0); },
   // pushed along by d, as far as a wall or what else stands there lets it: how far it went
