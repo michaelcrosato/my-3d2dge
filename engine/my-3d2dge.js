@@ -9152,7 +9152,8 @@ E.Blob = Blob;
  *      it is made from; its lengths, trunk, head, tail and paces are the numbers beside them, in units at size 1 (E.BEASTS.wolf says them all)
  *    AN ACT OF YOUR OWN  E.BEAST_ACTS.stretch = { beats: [['down', .4], ['holds', .7], ['up', .3]], still: true, fade: .1, out: .2, rows: [[0, {}], [1, { z: [1, .6], ff: [.5, .05, 0], n: [.3, 0], j: .8 }], [2, { z: [1, .6], ff: [.5, .05, 0], n: [.4, 0], j: 1 }], [3, {}]] };
  *      beast.play('stretch'), or stretch: true. rows: [when, a row]: when is the beat's place in the list and how far through it, the row's numbers as the note above E.BEAST_ACTS has them. It lies over all the engine's own
- *    WHAT IT COSTS  a hundred walking cost what a hundred Humanoids do: some .4 ms to pose and 2 to 4 ms to draw a frame on a desktop (a wolf's ruff a third more than a man, a horse's mane and size twice).
+ *    WHAT IT COSTS  a hundred on the move, all on the screen, cost about what a hundred Humanoids with a sword do (.4 ms to pose them and 3.3 to draw them, a frame on a desktop): .3 to .8 ms to pose, and to draw a hound 2.3, a wolf 4.3 (its ruff),
+ *      a boar 3.4, a cow 4.8, a horse 7.5 (its size, its mane), a hen 1.3. One that lies still and is dead need not be updated
  *    It does not swim, climb or wade: where the water is deep is the game's to say. In a section of its own: a copy whose game has no animals can drop it (and section 32's pet, coax and cradle go by it).
  * ============================================================================= */
 /* ---- 33 begins ---- */
@@ -9434,7 +9435,7 @@ class Beast {
   constructor(o = {}) {
     if (typeof o.kind === 'string') oneOf('Beast kind', o.kind, Object.keys(BEASTS));
     /** o: its options, with the defaults filled in */
-    this.o = Object.assign({ kind: 'hound', size: 1, coat: null, young: false, legs: 1, long: 1, fat: 1, head: 1, antlers: false, collar: null, tack: null, lively: true }, o);
+    this.o = Object.assign({ kind: 'hound', size: 1, coat: null, colors: null, young: false, legs: 1, long: 1, fat: 1, head: 1, antlers: false, collar: null, tack: null, eyeGlow: null, mass: 1, skin: null, lively: true, draw: null }, o);
     /** K: the kind it is made of, to its own measure (E.BEASTS' fields) */
     const K = this.K = bsMade(this.o), all = K.coats || {}; if (typeof o.coat === 'string') oneOf('Beast coat', o.coat, Object.keys(all));
     /** C: its colours (coat, under, back, ear, paw, muzzle, nose, eye, tail's tip, ...): its coat's with o.colors over them; change one and it shows at the next draw */
@@ -9463,11 +9464,11 @@ class Beast {
   }
   /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
   kick(v) { this.sqV += v; }
-  /** one of its acts, played by itself over whatever its state says: beast.play('howl'), 'shake', 'bite', a game's own (E.BEAST_ACTS). o: speed (1), side (1 or -1), loop: true (goes on until finish()), on: { beat: () => ..., end } called as its beats begin.
+  /** one of its acts, played by itself over whatever its state says: beast.play('howl'), 'shake', 'bite', a game's own (E.BEAST_ACTS). how: speed (1), side (1 or -1), loop: true (goes on until finish()), on: { beat: () => ..., end } called as its beats begin.
    *  Returns { name, beat, u, done, finish(), cancel() }, or null for no such act */
-  play(name, o = {}) {
+  play(name, how = {}) {
     const e = BEAST_ACTS[name]; if (!e) { oneOf('Beast act', name, Object.keys(BEAST_ACTS)); return null; } for (const A of this._own.slice()) if (A.name === name) A.cancel();
-    const me = this, A = { name, o, beat: e.beats[0][0], u: 0, done: false, _go: false, finish() { A._go = true; }, cancel() { if (A.done) return; A.done = true; const i = me._own.indexOf(A); if (i >= 0) me._own.splice(i, 1); me.action = me._own[me._own.length - 1] || null; if (o.on && o.on.end) o.on.end(A); } };
+    const me = this, A = { name, o: how, beat: e.beats[0][0], u: 0, done: false, _go: false, finish() { A._go = true; }, cancel() { if (A.done) return; A.done = true; const i = me._own.indexOf(A); if (i >= 0) me._own.splice(i, 1); me.action = me._own[me._own.length - 1] || null; if (how.on && how.on.end) how.on.end(A); } };
     delete this._W[name]; this._own.push(A); return this.action = A;
   }
   /** the act it plays by that name now, or null */
@@ -19633,6 +19634,7 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
 /** E.TOOLS: the tools a man works with, by name: hoe, pick, spade, axe, hammer, scythe, net, and a game's own (E.tool). Each is one stroke's table: how long it is, how far before him its head comes down, its beats and its poses (section 32) */
 const TOOLS = {};
 E.TOOLS = TOOLS;
+const flatOf = (x, y) => Math.sqrt(x * x + y * y);
 // the figure's own numbers beside a stroke's table: where the shaft is at the end of a beat. at: the hand nearer the head, from the middle between the shoulders, in arm lengths, [ahead, right, up]; way: the way the shaft goes from there to the head; near: how far apart the hands are on it, in
 // arm lengths; or, in place of way and near, on: where its head is, off the spot it is told, [ahead, right, up] in units, and round: that spot gone round him, radians to his right
 const SHAFT = { at: [.36, .24, -.62], way: [.4, -.3, .87], near: .55 }, RIGHT = [0, 1, 0];
@@ -19680,7 +19682,7 @@ E.tool = (name, T) => {
   const B = T.beats.map(b => b[0]), loops = T.keep || [B[1], B[B.length - 2]]; T.keep = loops;
   ACTIONS[name] = Object.assign({ rank: 'work', whole: true, mask: 'upper' }, { beats: T.beats, keep: loops, phrase: true, cues: Object.assign({ struck: ['stick'] }, T.cues), cancel: T.cancel || ['step', 'back'], rise: 'back', thing: name, tool: true }, {
     setup(A) { spotFor(A, T.reach * (T.min || .84), T.reach * (T.max || 1.12), T.reach, T.high || 0); },
-    at(A, b, u) { const p = spotStep(A, b === 'step' ? u : 1); return { x: p[0], y: p[1], z: p[2], state: { facing: p[3], toolF: Math.max(.5, bsLen(A.spot[0] - p[0], A.spot[1] - p[1], 0)), toolZ: A.spot[2] - p[2], crouch: false, sprint: false } }; },
+    at(A, b, u) { const p = spotStep(A, b === 'step' ? u : 1); return { x: p[0], y: p[1], z: p[2], state: { facing: p[3], toolF: Math.max(.5, flatOf(A.spot[0] - p[0], A.spot[1] - p[1])), toolZ: A.spot[2] - p[2], crouch: false, sprint: false } }; },
     pose: strokePose(T)
   }); return T;
 };
@@ -19764,7 +19766,7 @@ ACTIONS.pullUp = {
   },
   at(A, b, u) {
     const k = A.body.size > 0 ? +A.body.size : 1, c = Math.cos(A.facing), n = Math.sin(A.facing), i = UP.findIndex(q => q[0] === b), deep = given(A.o.deep, 4), num = +b.slice(-1), done = num ? 3 - A._pn : 0, step = 1 / (A._pn + 1), out = A.out = i < 2 ? 0 : i >= 7 ? 1 : b.startsWith('pull') ? step * (num - done - 1 + ease.outQuad(u)) - (num - done > 1 ? step * .35 * (1 - u) : 0) : step * (num - done) - step * .35 * easeW(u);
-    const p = spotStep(A, b === 'step' ? u : 1), go = b === 'give' ? .3 * ease.outQuad(u) : b === 'reel' ? .3 + .7 * ease.outQuad(u) : i > 8 ? 1 : 0; const x = p[0] - c * A._back * go, y = p[1] - n * A._back * go, D = bsLen(A.spot[0] - p[0], A.spot[1] - p[1], 0), up = [6.4 * k, 19 * k], lo = [5.4 * k, 12.5 * k]; let F, Z; const z0 = A.spot[2] - p[2] + deep * out, jerk = b.startsWith('pull') ? .4 * Math.sin(A.t * 70) * (1 - u) : 0;
+    const p = spotStep(A, b === 'step' ? u : 1), go = b === 'give' ? .3 * ease.outQuad(u) : b === 'reel' ? .3 + .7 * ease.outQuad(u) : i > 8 ? 1 : 0; const x = p[0] - c * A._back * go, y = p[1] - n * A._back * go, D = flatOf(A.spot[0] - p[0], A.spot[1] - p[1]), up = [6.4 * k, 19 * k], lo = [5.4 * k, 12.5 * k]; let F, Z; const z0 = A.spot[2] - p[2] + deep * out, jerk = b.startsWith('pull') ? .4 * Math.sin(A.t * 70) * (1 - u) : 0;
     if (i < 7) { F = D; Z = z0 + jerk; } else if (b === 'give') { F = lerp(D, 6.6 * k, easeW(u)) + A._back * go * .3; Z = lerp(z0, 13 * k, ease.outQuad(u)); } else if (b === 'reel') { F = lerp(6.6 * k + A._back * .09, up[0], u); Z = lerp(13 * k, up[1], easeW(u)); } else if (b === 'show') { F = up[0]; Z = up[1]; } else { F = lerp(up[0], lo[0], easeW(u)); Z = lerp(up[1], lo[1], easeW(u)); }
     const q = { x, y, z: p[2], state: { facing: p[3], toolF: F, toolZ: Z, gripW: given(A.o.wide, 1), pullZ: Math.max(.01, A.spot[2] - p[2]), crouch: false, sprint: false } }; if (A.other) q.other = i < 1 ? { x: A.other.x, y: A.other.y, z: A.other.z } : { x: x + c * F, y: y + n * F, z: p[2] + Z - A._top, state: {} }; return q;
   },
@@ -19775,7 +19777,7 @@ ACTIONS.pullUp = {
 ACTIONS.shakeIt = {
   beats: [['step', 0], ['grip', .22], ['shake1', .26], ['shake2', .26], ['shake3', .26], ['let', .24]], keep: ['shake1', 'shake3'], phrase: true, rank: 'work', whole: true, mask: 'upper', cues: { shook: ['shake1', 'shake2', 'shake3'] }, cancel: ['step', 'let'], rise: 'let', stow: true,
   setup(A) { const w = given(A.o.wide, 3), k = A.body.size > 0 ? +A.body.size : 1; spotFor(A, 6 + w, 9 + w, 7.6 + w, 0); A.spot[2] += given(A.o.high, 15) * k; A.sway = 0; A._w = w; },
-  at(A, b, u) { const p = spotStep(A, b === 'step' ? u : 1), n = +b.slice(-1), s = A.sway = n ? Math.sin(u * TAU) : 0; return { x: p[0], y: p[1], z: p[2], state: { facing: p[3], toolF: bsLen(A.spot[0] - p[0], A.spot[1] - p[1], 0) - A._w * .35 + s * 1.5, toolZ: A.spot[2] - p[2], gripW: Math.max(1, A._w * .95), crouch: false, sprint: false } }; },
+  at(A, b, u) { const p = spotStep(A, b === 'step' ? u : 1), n = +b.slice(-1), s = A.sway = n ? Math.sin(u * TAU) : 0; return { x: p[0], y: p[1], z: p[2], state: { facing: p[3], toolF: flatOf(A.spot[0] - p[0], A.spot[1] - p[1]) - A._w * .35 + s * 1.5, toolZ: A.spot[2] - p[2], gripW: Math.max(1, A._w * .95), crouch: false, sprint: false } }; },
   pose: gripPose({ beats: [['step', 0], ['grip', .22], ['shake1', .26], ['shake2', .26], ['shake3', .26], ['let', .24]], keep: ['shake1', 'shake3'], poses: { grip: { hips: [-.06, 0, -.1], bend: [.16, 0, 0], footL: [.2, .08, 0], footR: [-.18, .1, 0], head: [0, .2] }, shake1: 'grip', shake2: 'grip', shake3: 'grip' }, sway: Object.fromEntries(['shake1', 'shake2', 'shake3'].map(b => [b, { times: 1, hips: [.09, 0, 0], bend: [.2, 0, 0], shrug: .4 }])) })
 };
 /* ---- animals: stroked, coaxed, held in the crook of an arm */
@@ -19786,7 +19788,7 @@ const TALL_T = { beats: PETS, keep: 'stroke', poses: { down: { hips: [.02, 0, -.
 ACTIONS.pet = {
   beats: PETS, keep: 'stroke', loop: true, rank: 'work', whole: true, mask: 'upper', cues: { stroked: ['stroke'] }, cancel: ['step', 'up'], rise: 'up', stow: true,
   setup(A) {
-    const v = A.other, b = A.body; if (A.start.y === undefined) A.start.y = 0; if (!v) throw new Error('E.Action("pet") needs { other }: the animal, a body with x, y, z (and rig, its E.Beast), or the beast itself'); const B = A._bst = [A.o.rig, v.rig, v].find(q => q instanceof Beast) || null, k = b.size > 0 ? +b.size : 1; if (B && B !== v) { B.x = v.x; B.y = v.y; B.z = v.z || 0; if (Number.isFinite(+v.facing)) B.facing = +v.facing; }
+    const v = A.other, b = A.body; if (A.start.y === undefined) A.start.y = 0; if (!v) throw new Error('E.Action("pet") needs { other }: the animal, a body with x, y, z (and rig, its E.Beast), or the beast itself'); const B = A._bst = [A.o.rig, v.rig, v].find(q => E.Beast && q instanceof E.Beast) || null, k = b.size > 0 ? +b.size : 1; if (B && B !== v) { B.x = v.x; B.y = v.y; B.z = v.z || 0; if (Number.isFinite(+v.facing)) B.facing = +v.facing; }
     const f = Number.isFinite(+v.facing) ? +v.facing : 0, a = Math.atan2(b.y - v.y, b.x - v.x), S = B ? B.petSpot(b) : { x: v.x + Math.cos(a) * ((v.r || 5) + 6 * k), y: v.y + Math.sin(a) * ((v.r || 5) + 6 * k), facing: a + Math.PI, side: Math.sin(angDiff(f, a)) < 0 ? -1 : 1, tall: (v.h || 10) > 15 * k };
     /** tall: of pet (section 32), the animal is as tall as he and is stroked standing */
     A.tall = S.tall; A._sd = S.side; if (A.o.side === undefined) A.side = -S.side; const M = A.o.map === undefined ? b._m && b._m._dry || b._m : A.o.map, dx = S.x - A.start.x, dy = S.y - A.start.y, D = Math.sqrt(dx * dx + dy * dy); let t = D > 60 * k ? 60 * k / D : 1; if (M && M.standable) { let ok = 0; for (let q = 0; q <= 10; q++) { if (!M.standable(A.start.x + dx * t * q / 10, A.start.y + dy * t * q / 10, A.start.z, b.r || 5, HEIGHTS.step, 0)) break; ok = q / 10; } t *= ok; }
