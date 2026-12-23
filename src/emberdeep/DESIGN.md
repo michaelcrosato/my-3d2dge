@@ -84,7 +84,7 @@ the engine's side is section 6b of `engine/my-3d2dge.js` and `docs/LANGUAGES.md`
 Converting a core file's words is allowed: the core is closed to new content, not to its words.
 
 - **Where lines live.** A part's lines are in `src/emberdeep/<part>.lines.json` beside it (`94-tips.lines.json`): `{ "lines", "notes", "max", "names", "brief" }`.
-  The build puts every part's file in the page's block by itself, and so does `new-character.mjs --test` in its test pages; the play file's head carries only the parts its `<!-- @play-lines -->` names (the quarter's).
+  The build puts every part's file in the page's block by itself, and so does `new-character.mjs --test` in its test pages; the play file's head carries only the parts its `<!-- @play-lines -->` names (the quarter's and the door's).
   Edit only your own parts' lines files.
   A line lives in one file: what another part owns (a skill's name, a monster's), read from its data (`S.name`), not by its id.
 - **Ids** say where a line shows: lower case letters, digits and `_`, in parts joined by dots (`^[a-z0-9_]+(\.[a-z0-9_]+)*$`).
@@ -102,7 +102,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
-    `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
+    `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
     `99-start` start.
   - A tip, wherever it is: `tip.<its id>.<what it says>` (its own id is a save key: `'lot:bag'` is `tip.lot_bag.*`).
   - A list's items: `<field>_<n>`, from 1 (`town.pip.line_3`, as the quarter's `quarter.wren.hi_1`). A sentence for one device ends `.mouse`, `.pad` or `.touch` (`tip.points.touch`).
@@ -754,7 +754,15 @@ A part plays and tells these, and makes none of its own while one here says it. 
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);
   there the title adds Every page and To check, and Settings' Every page opens `?list`.
   A boot that fails (no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the page's visible time, or no step of the game in 3 s after it) falls back to the list.
-  Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251); the engine, its first part, has run by then (`__play.first`).
+  Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251);
+  the engine, its first part, has run by then (`__play.first`), and the game's script has been read (`__play.read`).
+- **What the home goes without** (`tools/play.mjs`, THE PLAYGROUND APART; `tools/shed.mjs`; `node tools/title-test.mjs`): a visitor waits for every byte of it before the title, so what it never needs comes after it in the file.
+  That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`, `E.Platformer`), with what hangs on it.
+  There `PG` is the door (`PG_DOOR`, 93-door.js): going in writes the playground's address, and the play file, which opens what its address names, is read again as Emberdeep's whole page.
+  A recorded or replayed session has the whole page from its start. `examples/emberdeep.html`, which most suites play, is always whole. So, for whoever writes a part:
+  - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`;
+  - they never lean on what the playground files (a shape, a pose, a sound, an ailment): put it in a part of its own, or in the engine. title-test names what leans;
+  - a class of the engine's (`new E.Mover(...)`) can be used anywhere: the home has it from the build on that finds it said.
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows.
   Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words,
@@ -770,7 +778,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   `examples/emberdeep.html` is the same game in a page of its own.
   Emberdeep's head opens with the catalogue's tags (AI Hub Catalogue v1: `src/emberdeep.template.html`, its emblem `src/emberdeep/icon.svg`), then its `game-lines` block:
   every `src/emberdeep/<part>.lines.json`, with the names and the translator's brief in `00-core.lines.json`, and the engine's lines (in the play file the root's, the quarter's and the list's, are written into it, and what only a translator reads, its notes, names and brief, is left out:
-  `tools/play.mjs`; the play file's head carries only the quarter's, `@play-lines src/emberdeep 57-quarter`).
+  `tools/play.mjs`; the play file's head carries only the quarter's and the door's, `@play-lines src/emberdeep 57-quarter 93-door`).
   Its `theme-color` is the light bar's ember orange, the glow of its cabinet; outside 52in1 the page sets its bar back to the game's black (99-start.js).
   The hub's house rules hold: no browser dialogs (the tuning's copy, paste and reset are boxes of Settings' own:
   62-developer.js `devBox`), no reload (on 52in1 Settings, Tools has no Start recording now), storage through `E.store` only (the engine's session recorder keeps and restores only the engine's keys and the page's

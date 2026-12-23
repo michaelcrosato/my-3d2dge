@@ -237,10 +237,10 @@ const hubHead = (o, part) => {
 //                                       theme-color: PLAY_HUB), 52in1's card for the file
 //   <!-- @play-boot emberdeep|list -->  the bootstrap (head): the home it opens, Emberdeep's page (D139) or the Labs list
 //   <!-- @play-lines <dir> <part>... --> the game-lines block (head), which the bootstrap merges into the home's: the lines files
-//                                       of the home's parts it names (57-quarter: the Lantern Quarter's, call 8 of
+//                                       of the home's parts it names (93-door: what the splash says; 57-quarter: the Lantern Quarter's, call 8 of
 //                                       git show c90d6af:docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
 //                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
-//   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read)
+//   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read; on the way to the playground it says so)
 //   <!-- @play-data -->                 the pages and the shared parts
 const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash|head|client)\b.*? -->\n?/gm;
 const kb = n => n.toLocaleString('en-US');
