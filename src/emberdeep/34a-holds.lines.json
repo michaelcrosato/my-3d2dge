@@ -6,7 +6,9 @@
     "holds.verb.leap": "Leap",
     "holds.prompt.ride": "Climb the {monster}",
     "holds.verb.ride": "Climb",
-    "holds.prompt.ride_named": "Climb {monster}"
+    "holds.prompt.ride_named": "Climb {monster}",
+    "tip.holds.free": "It has you: press anything, over and over, or throw the stick from side to side",
+    "tip.holds.ride": "A dazed giant can be climbed: {key:interact}"
   },
   "notes": {
     "holds.prompt.free": "The prompt while a monster has the hero in its arms: he gets out by pressing any of his buttons over and over, or by throwing the stick from side to side. Not drawn on most screens.",
@@ -15,7 +17,9 @@
     "holds.verb.leap": "The touch screen's Use button while the hero rides on a monster's shoulders: he leaps off. A short order, on a small round button.",
     "holds.prompt.ride": "What the use button does beside a giant that stands there dazed: the hero climbs onto its shoulders, to ride it. Follows the key: [E] Climb the Grave Brute. {monster} is the monster's name as its kind. Not drawn on most screens.",
     "holds.verb.ride": "The touch screen's Use button beside a giant that stands there dazed: the hero climbs onto its shoulders. A short order, on a small round button.",
-    "holds.prompt.ride_named": "The same of a rare monster with a name of its own, which takes no article: [E] Climb Gorm the Vile. {monster} is that name."
+    "holds.prompt.ride_named": "The same of a rare monster with a name of its own, which takes no article: [E] Climb Gorm the Vile. {monster} is that name.",
+    "tip.holds.free": "A one-time tip, in capitals in the notice feed: a big monster has the hero in its arms; the player gets him out by pressing any of his buttons over and over, or by moving the stick (or the direction keys) left and right.",
+    "tip.holds.ride": "A one-time tip, in capitals in the notice feed: a giant stands there dazed; the use key ({key:interact}) takes the hero up onto its shoulders, to ride it."
   },
   "max": {
     "holds.verb.free": 10,

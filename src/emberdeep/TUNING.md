@@ -64,6 +64,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
 | When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
 | Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
+| A brute's arms, and its back (how long it squeezes, what the slam costs, how you ride it) | Combat → Holds and rides | `34a-holds.js` (its row for the Brute: `def('holds', 'hug')`, `def('mounts', 'brute')`) |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
@@ -158,6 +159,12 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
 | **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
 | **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding E finishes it. |
+| **Time in its arms** (Holds and rides) | Simple | 1.5 s (0 s to 5 s) | How long a brute that has you in its arms squeezes before it slams you down, unless you tear yourself out first: press anything, or throw the stick from side to side. 0: nothing takes hold of you. |
+| **What the slam costs** (Holds and rides) | Simple | 1× (0× to 10×) | Scales what it costs you to be slammed down out of a monster’s arms (1 = seven tenths of one of its own blows). 0: nothing but the time on the floor. |
+| **Grip on its back** (Holds and rides) | Simple | 1× (0× to 6×) | How well you hold on to a dazed brute you have climbed: at 1 its third lurch throws you, if you never lean against one. 0: nobody climbs anything. |
+| **How fast it runs** (Holds and rides) | Simple | 100 u/s (20 to 260) | How fast a brute runs where you lean, with you on its shoulders (your own run is about 90). |
+| **What its fists do** (Holds and rides) | Simple | 1.6× (0× to 20×) | How hard its fists strike its own pack while you ride it, in blows of yours; half of it for whoever it runs down, and one and a half for itself into a wall. |
+| **What a stab does** (Holds and rides) | Advanced | 1.5× (0× to 20×) | How hard you stab from its shoulders, in blows of yours. The last one, at the life that would have it on its knees, ends it. |
 
 ### Monsters
 

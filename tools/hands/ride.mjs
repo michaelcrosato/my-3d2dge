@@ -39,5 +39,5 @@ console.log('3. off it');
 
 console.log('4. a friend below');
 { await on(); friend.inv = 0; G.put(friend, m.x + 26, m.y, Math.PI); const hp = m.hp; X.dealDamage(m, { src: friend, amount: 30, el: 'phys', kb: 100, ang: Math.PI }); await G.step(20); check(m.hp < hp && act(h) === 'HLD_rides', 'strikes it, and he sits where he sat', [hp - m.hp, act(h)]); const fh = friend.hp; await G.until(() => !!pair() && !!pair().fist && pair().fist.t / pair().fist.T > .7, 400); check(friend.hp === fh, 'its fists pass him by', fh - friend.hp); X.dealDamage(m, { src: friend, amount: 1e7, el: 'phys', kb: 0 }); await off(); check(h.alive && h.z === 0 && !m.alive, 'he may be the one who slays it'); }
-{ const was = X.TUNE.rideTime; X.TUNE.rideTime = 0; fresh(); H.dazed(m, 9); await G.step(3); check(!h.HND_u && !H.climbs(h, m), 'with rideTime 0 nobody climbs anything'); X.TUNE.rideTime = was; }
+{ const was = X.TUNE.rideGrip; X.TUNE.rideGrip = 0; fresh(); H.dazed(m, 9); await G.step(3); check(!h.HND_u && !H.climbs(h, m), 'with rideGrip 0 nobody climbs anything'); X.TUNE.rideGrip = was; }
 done();

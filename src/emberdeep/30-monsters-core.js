@@ -464,7 +464,7 @@ function drawFoeAt(m, r) {
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const flat = EXE_flatNow(m); if (flat !== null) { EXE_splat(m, r, alpha, flat); return; }
   const pg = MOV.off ? 0 : EXE_paged(m);
-  let [fl, fm, oc] = foeTint(m); if (fl && HLD.pairs.size && HLD_with(m)) fm *= .4;   // (the hero who is drawn with it is not the one who was struck)
+  let [fl, fm, oc] = foeTint(m); if (fl && m.act && HLD_whom(m)) fm *= .4;   // (the hero who is drawn with it is not the one who was struck)
   if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
   const outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   const sunk = foeSunk(m), lay = m.rig ? foeAslant(m, view, !!m.act && m.act.name === 'floored') : view; if (sunk || m.z < 0) { /* (it stands in a hole, not on the floor: FAL_holes, 30-foe-falls.js; or hangs under a lip) */ } else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
@@ -472,7 +472,7 @@ function drawFoeAt(m, r) {
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : 1;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: HLD.pairs.size && HLD_with(m) ? HERO_XLINE : undefined });
+  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: m.act && HLD_whom(m) ? HERO_XLINE : undefined });
   else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
