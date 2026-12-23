@@ -397,7 +397,7 @@ def('placers', 'chests', { dressed: true, place(L0, R) {
   const part = R.shuffle([0, 1, 2]), third = (x, y) => Math.min(2, Math.floor(W.along(x, y) * 3)), like = (x, y) => { const off = W.off(x, y); return off < 0 ? 0 : (off < 6 ? .15 + off * .03 : off < 40 ? 1 - Math.abs(off - 20) / 60 : .25) * (third(x, y) === part[S.chests.length % 3] ? 1 : .12); };
   const add = (x, y, f, size, p) => { if (p) p.hidden = true; const t = addThing(L0, TRS_chest(x, y, TRS_deal(R, depth, S.chests), f, size)); S.chests.push(t); put.push([x, y]); addUse(L0, TRS_lidUse(t)); return t; };
   if (depth < 3) part.sort((a, b) => a - b);   // (the two depths that most people see give what they have early)
-  if (depth === 1) { const at = TRS_first(L0, R, W); if (at) add(at[0], at[1], at[2], 1); }
+  if (depth === 1 || (L0.rec && L0.rec.chest)) { const at = TRS_first(L0, R, W); if (at) add(at[0], at[1], at[2], 1); }
   const trunks = L0.props.filter(p => TRS_TRUNKS.has(p.name) && !p.hidden && p.so).map(p => [W.calm(p.x, p.y) * TRS_shows(L0, p.x, p.y, W.seen) * (p.name.endsWith('large-c') ? 1.6 : 1) * R.range(.6, 1.2), p]);
   const shown = (x, y) => W.seen(x, y) && !TRS_behind(L0, x, y) && !TRS_titled(L0, x, y), drawn = must => trunks.map(([s, p]) => [s * like(p.x, p.y), p]).sort((a, b) => b[0] - a[0]).some(([s, p]) => {
     if (s <= .3 || p.hidden || !far(p.x, p.y) || (must && !shown(p.x, p.y))) return false; const f = TRS_front(L0, p, true), [x, y] = TRS_clear(L0, p.x, p.y, f);
@@ -407,9 +407,9 @@ def('placers', 'chests', { dressed: true, place(L0, R) {
   S.all = S.chests.length;
 } });
 /** the first of the game: three cells or four from where he lands, so that the first blow of all pays; beside the way he goes, its front to the eye, and lower on the picture than he is, whatever the view: above him
- *  the depth's title hides whatever stands there for his first six seconds. [x, y, facing]; where there is no such place, whichever is as near; or null */
+ *  the depth's title hides whatever stands there for his first six seconds. [x, y, facing]; where there is no such place, whichever is as near; or null. A recipe may name its cell itself (rec.chest: 59-opening.js) */
 function TRS_first(L0, R, W) {
-  let best = null, bs = 1e9; const q = L0.start, f = 1.05 + (R() - .5) * .5;
+  let best = null, bs = 1e9; const q = L0.start, f = 1.05 + (R() - .5) * .5, own = L0.rec && L0.rec.chest, at = own && [own[0] * T16, own[1] * T16]; if (at && TRS_free(L0, at[0], at[1], 7) && TRS_solidAt(L0, at[0], at[1])) return [at[0], at[1], f];
   for (const low of [true, false]) {
     for (const d of [46, 52, 58, 66, 74]) for (let i = 0; i < 48; i++) {
       const dx = Math.cos(i / 48 * TAU) * d, dy = Math.sin(i / 48 * TAU) * d, x = q.x + dx, y = q.y + dy, o = W.off(x, y); if ((low && Math.min(dy, (dx + dy) * Math.SQRT1_2) < 8) || o < 0 || W.lane(x, y)) continue;

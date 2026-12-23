@@ -23,9 +23,9 @@ BUS.on('bossWake', () => { TIP_hold = game.real + 4.2; });
 BUS.on('bossDown', () => { TIP_hold = Math.max(TIP_hold, game.real + 3); });   // the kill, the column and the chest read first
 BUS.on('kill', e => { if (e.tgt && e.tgt.boss && !e.tgt._tipFellAt) e.tgt._tipFellAt = game.real; });   // (the hold above counts from the fall itself)
 BUS.on('levelStart', e => {
-  const d = e.L.depth, first = d === 1 || d === 3;   // (3: whoever came by the opening's two, where none is said)
-  if (first) game.after(6.5, () => tip('roll', CAPS(TXS(...['tip.roll.dodge', 'tip.roll.time'].slice(0, ED.heroes.length > 1 ? 1 : 2)))));   // (in a party a perfect dodge slows nobody: PTY_quiet)
-  if (first) game.after(14, () => tip('exit', CAPS(TXS('tip.exit.waystone', 'tip.exit.portal'))));
+  const d = e.L.depth, first = d === 1 || d === 3, did = (ED.heroes[0] || {}).OPN_did || {};   // (3: whoever came by the opening's two, where none is said: what he has found out there by himself is left out)
+  if (first && !did.dodge) game.after(6.5, () => tip('roll', CAPS(TXS(...['tip.roll.dodge', 'tip.roll.time'].slice(0, ED.heroes.length > 1 ? 1 : 2)))));   // (in a party a perfect dodge slows nobody: PTY_quiet)
+  if (first) game.after(14, () => tip('exit', CAPS(TXS(...['tip.exit.waystone', 'tip.exit.portal'].slice(d > 1 ? 1 : 0)))));   // (at the third he has taken two)
   if ((d === 2 || d === 3) && OPT.labels > 0) game.after(20, () => tip('filter', CAPS(TXS('tip.filter.hidden', 'tip.filter.hold', 'tip.filter.touch', 'tip.filter.settings')), '#d8d0c0'));
 });
 BUS.on('hurt', e => { const h = ED.hero; if (heroSeat(e.tgt)) return; if (h && h.alive && !h.dead && h.hp > 0 && h.hp < h.maxHp * .45 && h.potions > 0) tip('potion', () => CAPS(TXS('tip.potion.drink', 'tip.potion.refill')), '#ff9aa8'); });   // (made when it shows: every hit is heard)
