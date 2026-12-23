@@ -139,7 +139,7 @@ def('characters', 'wanderer', {
  *             'ailment' (the engine's rule, section 28), or a kind of your own
  *   side      true: the number's sign is a side. The poses are written for + (to its right) and turned over for -
  *   state     the state it is tried and drawn in: its line of CHAR_STATES. secs (.6): held so long first; vs: the same state without it ({}: idle)
- *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below)
+ *   look, sunk, below, grip      what checkRig asks of it beside a joint that stirs (CHAR_STATES, below); head: true: it is the head's alone, and may stir no joint: its turn (headYaw, headPitch) is asked for
  *   entry     a word on its way: the entry of E.ACTIONS that draws it on the Wanderer, who is asked for it once the engine has it (and it answers a word)
  * HOW IT SHOWS on a body of its own (codex, dan, or another character's id: a pose; a new hero may bring his own for any row: poses, his entry)
  *   a pose    names and numbers, { hands: [7, 4, 21], nod: .3, add: { z: -2 } }: where each part goes, whatever it was doing; what stands in add is
@@ -193,7 +193,7 @@ def('characters', 'wanderer', {
  *             number; holds(h, act) => how high over the ground what his hands hold is, or null
  * ------------------------------------------------------------------------------------------------ */
 const ROWS = [];   // every row, the lowest rank first: as they are laid
-const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move'.split(' '));
+const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move head'.split(' '));
 REG_ON.moves = M => {
   const was = ROWS.findIndex(q => q.id === M.id), st = CHAR_STATES.findIndex(q => q[3] && q[3].id === M.id); if (was >= 0) ROWS.splice(was, 1); if (st >= 0) CHAR_STATES.splice(st, 1);   // (registered again: the last one is the row)
   if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
@@ -348,7 +348,7 @@ function checkRig(make, o = {}) {
     for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => pose(rig, 1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => pose(ref, 1 / 60, rs)); }
     if (!Array.isArray(rig.events)) say('events', 'rig.events is not a list: its update ends in this.events = E.eventsOf(this, dt, s) (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
-    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k)) && !(mv.head && ['headYaw', 'headPitch'].some(k => Math.abs((rig[k] || 0) - (ref[k] || 0)) > .1))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js' + (custom && !own ? '; a pose of its own goes into its entry\'s poses, the nearest it has into the row\'s like' : '') + ')');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.sunk && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
       const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
       if (z1 > z0 - mv.sunk) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink ' + mv.sunk + ' at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)

@@ -63,6 +63,9 @@ The bookmarks are two chains dragged through the world.
   cold, it hugs its covers to; blinded, it feels ahead with the quill; struck by lightning it is snapped open past flat; at work it leans down over the thing as over a page;
   over a low wall it plants a gauntlet, claps shut and lies along the air; lying on its face it is a book dropped open. Laid over its springs like its other moves; a bolt leaves from where it always does in all of them,
   from a seat too, and only a hand that holds on (a great back, a rope, a block) is not a spell's. In ice it trembles whole as it gives: its folio, its mask and its leaves with the hands.
+- **What it feels** (`24b-feelings.js`, a row a gesture) it says as a book too: for joy its leaves fly up and it opens past flat, it claps by its covers and its pages applaud, it laughs with the whole folio flapping, in anger it slams itself shut,
+  in grief it sinks with its leaves hanging; it nods, bows, salutes with the quill, and dances the groove, the jig and the whirl, round on its own axis (`spin`) with its pages out. What wants a hand for a mug, a prayer or a squat's kicks it has not.
+  In the dance for two it has its partner by both hands, the quill held up and away from her.
 - **Blows**: struck, it reels back, the covers flinch and the mask is knocked askew.
   Knocked down or killed it comes unbound: the folio drops open on its back, the mask and the halo come to rest behind it, the hands and the quill fall beside it and the leaves flutter down last.
   It gathers itself the same way to rise.
