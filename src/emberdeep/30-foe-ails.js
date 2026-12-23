@@ -220,10 +220,10 @@ function AIL_fire(m, F, back, glow) {
   const far = AIL_far(m); if (!m.boss) back.push(g => AIL_print(g, 'fire' /* not words */ + (rig ? 'p' : W) + '|' + u + '|' + n + '|' + way, (2 * W + 16) * u + 4, 38 * u + 4, (W + 8) * u + 2, 32 * u + 2, C[0], C[1], (q, x, y) => { for (const [i, dx, k] of rig ? [[0, -1, 1], [1, 1, 1.1], [2, 0, 1.5]] : [[0, -1, .8], [1, 1, .86], [2, 0, 1.1]]) AIL_tongue(q, x + dx * W * u, y + 5 * u, tall(i) * k * u, 3.9 * u, (2 * way + Math.sin(T(i)) * 2) * u, true); }));
   if (!far) glow.push(g => { for (const [i, q, h] of rig ? [[3, F.at('shL'), 6], [4, F.at('shR'), 5]] : [[3, C, 7]]) AIL_print(g, 'tongue' /* not words */ + h + '|' + u + '|' + n + '|' + way + '|' + i, 11 * u + 4, 14 * u + 4, 5.5 * u + 2, 11 * u + 2, q[0], q[1], (c, x, y) => AIL_tongue(c, x, y + 2 * u, (h + 1.4 * Math.sin(T(i))) * u, 1.9 * u, (way + Math.sin(T(i))) * u)); });
 }
-/** lightning crawls over it, from one joint to another; it stays one still thread for whoever asked for less motion */
+/** lightning crawls over it, from one joint to another, never off and on again; it stays one still thread for whoever asked for less motion */
 const AIL_WIRES = ['head', 'handL', 'handR', 'kneeL', 'kneeR', 'shC', 'hipC'];
 function AIL_arcs(m, F, glow) {
-  const calm = game.reduceMotion, k = calm ? 0 : Math.floor(ED.t * 11 + (m.ph || 0) * 3); if (!calm && k % 3 === 0) return; const n = calm ? Math.floor((m.ph || 0) * 9) : k, h = i => E.hash2(i, n), u = F.u, wd = m.rig ? 0 : (m.r || 5) * u;
+  const calm = game.reduceMotion, k = calm ? 0 : Math.floor(ED.t * 9 + (m.ph || 0) * 3), n = calm ? Math.floor((m.ph || 0) * 9) : k, h = i => E.hash2(i, n), u = F.u, wd = m.rig ? 0 : (m.r || 5) * u;
   const a = m.rig ? F.at(AIL_WIRES[n * 5 % 7]) : F.at('', .2 + .6 * h(1)), b = m.rig ? F.at(AIL_WIRES[(n * 5 + 3) % 7]) : F.at('', .1 + .8 * h(2));
   glow.push(g => { let x = a[0] - wd, y = a[1]; for (let i = 1; i <= 4; i++) { const e = i === 4, X = lerp(a[0] - wd, b[0] + wd, i / 4) + (e ? 0 : (h(i * 13) - .5) * 6 * u), Y = lerp(a[1], b[1], i / 4) + (e ? 0 : (h(i * 7 + 1) - .5) * 6 * u); px.line(g, x, y, X, Y, '#ffe45a', Math.max(1, Math.round(1.4 * u))); px.line(g, x, y, X, Y, '#ffffff'); x = X; y = Y; } });
 }
