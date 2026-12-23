@@ -11,9 +11,10 @@
 //     mover-window,
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
-//   both bodies: breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
+//   both bodies: ailments (what ails them, section 28, and its pictures and skins), breakfall, grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
 //     (11b): lookat, lively-head; its gestures (11f): gestures; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
+//   two bodies at once (26): pairs (the takedown, the finishers, the throw, one carried over another's head, which of them fits)
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
@@ -32,11 +33,12 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { refuse, share } from './asked.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'moves'), all = readdirSync(dir).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
-const args = process.argv.slice(2), at = args.indexOf('--part'), [part, of] = at >= 0 ? args.splice(at, 2)[1].split('/').map(Number) : [1, 1];
-const names = (args.length ? args : all).filter((n, i) => i % of === part - 1), unknown = names.filter(n => !all.includes(n));
-if (unknown.length) { console.error(`moves: no suite ${unknown.join(', ')} in tools/moves/ (${all.join(', ')})`); process.exit(2); }
+const args = process.argv.slice(2), at = args.indexOf('--part'), part = at < 0 ? [] : args.splice(at, 2), odd = args.filter(n => !all.includes(n));
+if (odd.length) refuse(`no suite ${odd.map(n => `"${n}"`).join(', ')} in tools/moves/. There are ${all.join(', ')}`);
+const names = share(args.length ? args : all, part);
 
 // a suite ends with process.exit(code) (or simply ends, passed): here that ends its turn, not the run
 const exit = process.exit, t0 = Date.now(), done = [];
