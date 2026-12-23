@@ -376,7 +376,7 @@ function EXE_step(h) {
   const t = h.exeCur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   THR_offer(h, t.m); const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
-  if (!EXE.told[t.kind] && !PTY.vs) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
+  if (!EXE.told[t.kind] && !PTY.vs && !tipHush()) { EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
   const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }

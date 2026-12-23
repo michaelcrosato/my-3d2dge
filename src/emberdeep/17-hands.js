@@ -22,6 +22,7 @@
  *   mayPlace(id) -> may something new of that name be there now? Asked for each placer; ask it for what comes in play (fingers at a lip). Not with the
  *     moves off (?moves=off) or MOV.noPlace (?place=off: tests); not in a race's round, whose depths were measured as they are; not in a clip or a
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
+ *   rec.without: the names of those a level does without, said in its recipe (the opening's two: 59-opening.js)
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
@@ -127,7 +128,7 @@ function HND_place(L0, dressed) {
   if (!L0 || !L0.map || (L0.kind !== 'level' && L0.kind !== 'proving')) return;
   const own = HND_of(L0), seed = (L0.rec && L0.rec.seed) || 1;
   for (const id in REG.placers) {
-    const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
+    const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.rec && L0.rec.without && L0.rec.without.includes(id)) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
     try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));
