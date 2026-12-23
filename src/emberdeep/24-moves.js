@@ -305,8 +305,8 @@ function MOV_unghost(g, head = 26, at = null) {
   const M = ROWS.find(q => q.ghost && (q.ghost.code || q.id) === g[0]); if (!M) return {};
   const v = g.slice(1, 9).map(n => (typeof n === 'number' && isFinite(n) ? n : 0)), k = M.ghost.keys[0]; return M.ghost.open ? M.ghost.open(v, head, at) : { [k]: v.length ? v : true };
 }
-/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null */
-const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null) return ROWS[i]; return null; };
+/** the row that says what a body in state s has in its hands (held: the highest rank's that is on), or null. Hands up for something that is not a keg's height have a body in them (23b-throw.js), which is drawn where it is: no keg is painted there */
+const MOV_heldRow = s => { for (let i = ROWS.length - 1; i >= 0; i--) if (ROWS[i].held !== undefined && rowIs(ROWS[i], s) !== null && !(ROWS[i].held === MOV_paintKeg && s.hold && s.hold[3] !== MOV_KEG.th)) return ROWS[i]; return null; };
 /** has it something in them that the other screens paint? */
 const MOV_holds = s => !!(MOV_heldRow(s) || {}).held;
 /** what a ghost, or another player's hero in a shared world, has in its hands (98-hub.js hubGhostPaint, 98-net.js: its own canvas, its feet at (ox, oy)), for

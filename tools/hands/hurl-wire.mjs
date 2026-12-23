@@ -35,6 +35,12 @@ for (const id of ['skeleton', 'slime']) {
   check(!C.ED.foes.includes(q) && !own.act && !h2.act, 'nobody has anything in hand after', [own.act && own.act.name, h2.act && h2.act.name]); A.after = null; each = null; await clear();
 }
 
+/* ---------- the host's own hero, as the other copy sees him ---------- */
+{
+  await stand(); const m = born('husk', -6, 0); await go(700); h1.x = x - 30; h1.y = y; h1.facing = h1.aim = 0; reels(m); await go(300); h1.bot = { manual: true, input: Object.assign(H.party.makeInput(), { down: a => a === 'interact' }) }; A.copy.page.window.__edThrow.grab(h1, m); await go(1000); const him = C.ED.heroes.find(h => h !== own), q = there(m), s = him.rigState || {}, over = q && Math.hypot(q.x - him.x, q.y - him.y);
+  check(s.hold && !C.rows.holds(s) && q && q.act && q.act.rank === 6 && q.z > 18 && over < 8, 'over his head on this copy too, and no keg painted in his hands', [!!s.hold, s.hold, !!C.rows.holds(s), q && q.act && q.act.name, q && q.z, over]); h1.bot = null; h1.act = null; m.alive = false; await go(900); await clear();
+}
+
 /* ---------- another was first ---------- */
 {
   await stand(); const m = born('husk', -12, 0); await go(700); reels(m); await go(500); const q = there(m); H.ED.foes.length; const F0 = A.copy.page.window.__edFoe; h1.x = x - 12; h1.y = y - 14; h1.act = { name: 't_carry', t: 0, holds: m, on: true, moveK: 0, cancel: false, rig: {}, update() { return this.on; } }; F0.holdFoe(m, h1); own.exeCur = null; key(true); await go(30); await go(1400); key(false); await go(900);
