@@ -46,6 +46,7 @@ const SUITES = [
   ['quick', 'node tools/quick-check.mjs', ['*']],
   ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
+  ['pose-strip', 'node tools/pose-strip.mjs --selftest', ['tools/pose-strip.mjs', 'tools/filmstrip.mjs', 'src/emberdeep/20-hero.js'], { mins: .3 }],   // (a move drawn from several sides: whole in every view, its hands and feet measured, its slips; 20-hero.js has the dress)
   ['asked', 'node tools/asked.mjs --selftest', ['tools/asked.mjs', 'tools/ed-moves-test.mjs', 'tools/ed-party-sim.mjs', 'tools/ed-party-test.mjs', 'tools/ed-net-test.mjs', 'tools/ed-character-test.mjs', 'tools/determinism-test.mjs', 'tools/memory-test.mjs', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/stations-test.mjs', 'tools/moves-test.mjs']],   // (no browser: a second; a suite asked for a part it has not says so, and does not pass)
   ['ed-words', 'node tools/ed-words.mjs --check', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 0.3, cores: 1 }],   // (no browser: Emberdeep's lines files and its code agree, no English is left in the code, and the built page asks for no line that is none: DESIGN.md Words)
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true }],
@@ -61,7 +62,7 @@ const SUITES = [
   // the playground (src/emberdeep/93-playground.js, under the Gallery): every hero in both versions, the side course, the
   // Clips reel and its addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
-    { mins: 22, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28', 3.5]] }],
+    { mins: 23.4, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['29', 1.4], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28 29', 3.5]] }],
   // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part
   ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], { mins: STATIONS * .3, parts: Array.from({ length: STATIONS_IN }, (_, i) => [`--part ${i + 1}/${STATIONS_IN}`]) }],
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'tools/ed-character-test.mjs'], { mins: 1.5 }],

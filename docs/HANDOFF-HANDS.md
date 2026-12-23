@@ -1,0 +1,119 @@
+# Handoff: hands
+
+> **Status (2026-12-22): begun.** What the hero does alone is built (`docs/HANDOFF-MOVES.md`, `docs/HANDOFF-EVERYDAY.md`). This is the rest: what bodies do
+> to each other, what is done to a body, and what hands find to do in Emberdeep's deep. [Progress](#progress) says what is on main.
+
+**What the owner asked** (2026-12-22, word for word): "1) make sure there are no additional animations needed for the playground, if there are implement them
+2) determine when which animations can be added to emberdeep and implement them, make the additions to the gameplay feel meaningful and cool, we can add depth
+the gameplay mechanics, add new level designs, mechanics, nothing off the table, including animations that are specific to emberdeep (that may not have a place
+in the playgrounds scope)".
+
+## What was found
+
+Nine readers went over the engine, the playground and Emberdeep on 2026-12-22, each on a part of its own: four looked for what the hero cannot do (one name by name against
+the engine, one by 110 action games, one by 19 everyday ones, one by what is done to a body), five for how Emberdeep is made and tested and where a move would matter in play. They
+drew some 200 trial pictures and tried what they proposed on a running page. Then three critics read the plan: a player, an engineer, and one who looked for what was missing. All
+twelve reports (550 KB, with line numbers) are on the machine that made them, in `check-output/hands-2026-12-22/maps/` (never committed); what a builder needs of them is said here
+and in each package's pull request.
+
+- **Alone he can do nearly everything. With another body, almost nothing.** Of the engine's 82 actions one moves two bodies: the takedown.
+- **What is done to him hardly shows.** He falls one way (on his back, whatever struck him), dies one way, gets up like a plank; one status has a body (burning). In Emberdeep a stunned foe
+  stands and breathes, a frightened one runs as it always runs, and every foe with a person's body dies by one pose.
+- **The playground's movement is whole and its fighting is not there:** 18 of the engine's 24 blows have no station, nor has a spell, a fist, or a dodge that is not a roll. Out of doors
+  there is no tool, no animal to touch, no dance, no music, no cart; and the side view's body has every jump and not one verb.
+- **Emberdeep's levels are full of fights and empty of anything else.** Half of every level's rooms lie off the way to the waystone, with nothing in them but more foes. Some 23 props a level
+  look as if they held something, and none can be touched: the treasure is drawn already and does not open.
+- **The one execution is the most seen moment of the game** (the autopilot, which takes every one: 10 to 13 a minute at depth 1, a quarter of all play), always the same, and its two bodies never touch.
+- **Every boss with a person's body can be ridden, brought to its knees and thrown down with words the engine has today** (filmed; the Wyrm can be ridden and pinned, the Brood Mother folds her legs),
+  and none is: the only answer to a boss is where to stand.
+- **A play on 52in1 lasts 4.8 minutes.** The first two depths are the only ones most people see; every newcomer gets the same two levels there, and they are a poor stage.
+
+## How a package lands
+
+As a move of `docs/HANDOFF-MOVES.md` does (its [How a move lands](HANDOFF-MOVES.md#how-a-move-lands), [What every part stands on](HANDOFF-MOVES.md#what-every-part-stands-on) and
+[The rules of feel](HANDOFF-MOVES.md#the-rules-of-feel)), with these differences:
+
+1. **Three places:** the engine's part (behind its switch, in a section of its own), its station in the yard, and what Emberdeep does with it. The engine's half goes first, in a pull request of its own, so that
+   others can stand on it; the yard's and Emberdeep's half follows, by whoever will have looked at the move in the game it is for.
+2. **Emberdeep takes them** (the owner's word above): a move no longer waits for a word of its own. What it keeps: `?moves=off` plays the game as before Part G; the balance is the players'
+   (no old number is tuned; a new one is a knob in `01-tune.js` with its row in `TUNING.md`); no new button; a new blow is a skill in a slot.
+3. **One rule for the use button:** a tap does it, a hold takes it in hand, letting go throws it (at the cursor with a mouse, where the stick points on a pad). In a fight it offers only bodies, kegs and ways out.
+4. **It is met by itself, and costs no delay.** A wordless sign in the world for each new thing (a foe on its knees with the key over its head, a trunk ajar and lit, light behind a cracked wall, a bridge that creaks), no new tip
+   in depths 1 and 2, foes do it first where they can. No kneeling at lids, no waiting, no slow walks with something in his arms, no errands.
+5. **Three heroes.** Codex and Dan have a pose of their own for each word, one row a move (`def('moves', ...)`, 18-characters.js).
+6. **Everywhere it can be met:** a party, a split screen, versus (off where it would be unfair, and said so), a shared world, another's ghost, the Proving Grounds, a phone. The autopilot takes nothing new but in a show, and gets
+   itself out of whatever takes hold of it; the suites play the show.
+7. **Levels stay the levels they are:** what is new in one is placed after it is built, from a random stream of its own; not in a race's round, nor in a clip or a moment that does not ask for it by name.
+
+## The packages
+
+G: the ground. A: the engine, the yard and Emberdeep. B: Emberdeep alone.
+
+**G1a. One owner of a foe's body:** `foeAct`, a foe held, a foe thrown, one crash that strikes what it meets, the faults mended (an execution's victim shoved off its mark, a foe launched over the void that comes back, a boss that charges a wall unhurt). **G1b. One door for what a depth
+holds:** where new things may stand, uses, held uses, a floor that changes, the show autopilot in the suites. **G1c. One row a move for three heroes.** **G2. The yard's new grounds** (the ring, the row, the fair, the farm), racks, `tools/pose-strip.mjs`. **G3.** `tools/move-film.mjs`,
+`tools/stations/`, test filters that cannot run nothing. **G4.** One set of sounds, events and rumbles for hands.
+
+**A1. Falls.** Down by the way he was struck and up again from each; deaths that tell what killed (on the face, to the knees, stiff, burnt, a heap, blown away, down a wall); thrown through the air he turns over; against a wall he slides down it. *Emberdeep:* foes and heroes fall, tumble and die by what struck them; heavy blows lay a foe flat
+and it gets up again; packs rise out of the floor. The Wanderer's captured clips that lie over exactly this go, where the new is better.
+
+**A2. Finishers and the throw.** Paired actions: the heave and the hurl, a boot, into the wall, run through, a blade through one that lies, the cut whose foe stands a moment longer; the takedown done with hands on. *Emberdeep:* a tap finishes, by the place, the foe and the blade, never the same twice, short by rule and long by merit; a hold seizes the foe and letting go
+hurls it: into its pack, the wall, the pit, the keg, and what it meets answers. Beasts too. A Brute does it to him.
+
+**A3. The step and the blade.** A dodge that is a step; the blade's cut by how he stands; a dash that strikes, the shoulder charge, fists and kicks, a gathered burst. *Emberdeep:* the roll answers the room (over a low wall, off a tall one in a backflip, through a pack on ice); the chain's third blow goes where the stick says; a perfect dodge opens the one who struck; up off the floor
+swinging; a dive off a launch arc or a rope.
+
+**A4. What ails him.** One table of ailments with a body for each: shocked, frozen, held fast, reeling, afraid, deafened, sick, coughing, cold, hot, wet, blinded, lifted, asleep; a skin of ice, stone or gold. *Emberdeep:* every status on every body, so that a fight reads without colours.
+
+**A5. The whole body speaks.** Gestures with hips, feet, a hop, a turn and the music's beat: feelings, talk, prayer, dances, four instruments, pouring, a thing held high. *Emberdeep:* the town's people talk with their hands and use the place; a homecoming; feelings for a party (use held with no prompt up).
+
+**A6. The other hand.** A shield, a second blade, a torch, the bow drawn, a long gun; a guard that breaks; blows and shots from a saddle and out of cover; a spell cast at a station. *Emberdeep:* arts, skills nobody can buy with a level, found and read: a guard that parries, the shield ridden, the flat of the blade; a Bulwark's shield taken from it.
+
+**A7. Tools and beasts.** A tool's stroke, a thing strained out of the ground, an animal petted and held, a four-legged figure (`E.Beast`). *Emberdeep:* a pack's banner pulled out, the cat stroked, Duchess caught, a hound that comes along; wolves and a boar.
+
+**A8. Heavy things.** Loads that push back: toppled, hauled, held up overhead, held shut, walked round; a cart by its handles, a boulder rolled. *Emberdeep:* in B3 and B4. **A9. Ways.** A run along a wall, a board and a rail ridden standing, a sledge, a bar swung round, a hook, a rope down a wall, a belly crawl. *Emberdeep:* the hook as an art; bars over the void.
+**A10. Friends.** Over the shoulder, on the back, helped up, a high five, led by the hand, a leg up; fallen, he crawls. *Emberdeep:* lost delvers brought home, who then live there; a fallen friend pulled up by the hand; a friend thrown. **A11. The side view's verbs.** **A12. What flies, and loose ends**, with the closing check that every name the engine has can be met in the yard.
+
+**B1a. The Brute:** his hug and slam, and the hero up on his shoulders, his fists through his own pack. **B1b. The bosses** ridden, worn down, brought down, each with an end of its own; the crawler on his back, the Wyrm's jaws.
+
+**B2. Treasure.** Every trunk that is drawn answers a blow; one to three a depth hold a prize, one bites, one is cursed; barrels and crates burst; a great find held up; altars, a boon for a price; a camp's fire that fills him once.
+
+**B3a. The first two depths,** chosen and staged, with a cracked wall, the first vault and the first art behind it. **B3b. Rooms made by hand:** vaults shut by what the depth is about, a ring where the doors shut and three waves come, a cell with somebody in it, more low walls.
+
+**B4. One thing to do in every depth:** a) the light carried through the dark (11), the blade driven into a rune, a nest, a pylon (2, 7, 8), the sluice (14), the gale ridden (4); b) bridges that fall and fingers on the edge (3), the ore cart (8), chains and cages (9, 12); c) the pillar as bait, the Brood Mother's thread (10), the gear walked round (9).
+
+**B5. Down, and in.** He leaps into the waystone and lands in the next depth, each theme its own way; a new game falls straight into depth 1; packs at rest that a careful player can take. **B6. Emberhold:** the tavern and its true talk, trophies, the iron struck by hand. **B7. A depth's own shape:** new layouts for the planned depths that share the halls today.
+**B8. New verbs in a build:** triggers, powers, a keystone. **B9. Beasts by hand.** **B10. The show:** clips, moments, the gallery, the covers.
+
+## The order
+
+1. **The ground:** G1a, G1b, G1c, G2, G3, G4.
+2. **The first wave, what most people will see:** A1, A2, A3 whole, B1a, B2, B5's way down, B4's bridges and the blade in the rune, then B3a on top of them. Beside it the yard's halves of A4, A5 and A6. Then a release for the owner to play and to decide on 52in1.
+3. **The second:** A4 to A7, B1b, B3b, the rest of B4, B5's packs at rest, B9, B10.
+4. **The third:** A8 to A12, B6, B7, B8.
+
+One package at a time on a foe's body (A1, A2, A4, B1), one on the hero's (A3, A6, A9, A10), a few side by side on the levels, the yard and the town.
+
+## Decided
+
+The owner has handed design calls to the agent before (2026-12-20: "just make those decisions for me you know best"). Each has its reason:
+
+1. **No jump and no guard button in Emberdeep.** No pad button is free, its floor is flat, and what a jump would be for the roll does (A3). A guard is an art in a slot (A6).
+2. **Height stays out of Emberdeep's rules,** and a raised picture over flat rules too: a man below would still hit the man above.
+3. **The throw is a hold and not a push of the stick:** whoever runs at a foe has the stick pushed already (measured).
+4. **A finisher is short by rule** (.6 s) **and long by merit** (an elite, the last of a pack, the place used).
+5. **Three holds and no more:** held until you shake free is one trick, however it is dressed. Never the common husk, never in the first minute.
+6. **Left out of Emberdeep** though the reports asked for them: a windlass that calls a room (it is awake already), lids knelt at, a strongbox carried home, ore and digging, a cask rolled, five depths past the fifteenth (almost nobody would see them: B7 puts the new shapes where people walk).
+7. **Left out altogether,** because it cannot be seen at a figure's size: a clap before the chest, a hand at the chin, a stamp, a safe's dial, sadness, hunger.
+8. **The 3D engine and the starter kits get nothing of their own:** the 3D engine draws the same figure, so new poses reach it for nothing; a shield, a tool or a skin drawn in 2D does not.
+
+## Progress
+
+Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
+
+- **G3, tools** (#526). `tools/move-film.mjs` (a moment of the game, three heroes, four views, one sheet, with numbers), `tools/stations/` (a file a station, pressed on the first frame its prompt shows, at three sizes), test filters that refuse a name that is none, `ed-words --check`. Found and left for A12: the hearth's prompt
+  at half size along the wall does nothing when pressed, at double size he lights it out of reach; the pump has no prompt at half size.
+- **G4, sounds and events** (#527). 52 sounds (`hnd_...`), `sfxAt`, `sfxBody`, `sfxRun`; 23 events through one checked call, `handsEvent`; the pad's rumble. Judged by measuring (`tools/ed-sounds.mjs`), heard by nobody yet.
+- **A4, the engine's half** (#528, section 28). `E.AILMENTS`, `hero.ail`, a word a state from 0 to 1, `E.SKINS`; `guardMax`, `totter`, `recoil`.
+- **G1b, one door for what a depth holds** (#530). `17-hands.js`: placers, uses, held uses, `changeFloor`, the show, the print of the levels, `tools/ed-hands-test.mjs`. Switches: `?place=off`, `?show`.
+- **G2, the yard's new grounds** (with this file). The farm, the fair, the row (fourteen numbered plates) and the ring (`#playground/yard/<hero>/new/farm`, `fair`, `row`, `sand_ring`), stations as blocks, racks and the things on them, the second page of the gestures' wheel, `tools/pose-strip.mjs`. Decided: the ring's address is `sand_ring`,
+  since `ring` is the camera ring's; a thing says itself which peg it hangs on, so no two packages share a list; Codex and Dan do there what they have hands for.
