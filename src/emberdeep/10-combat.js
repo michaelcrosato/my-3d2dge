@@ -41,6 +41,8 @@ function eachThing(x, y, rad, fn) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
   for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
 }
+/** a pot, a barrel (t.soft: 54-treasure.js) in the way of a blow from (x, y): it bursts, and the blow knows nothing of it, no spark, no sound, no stop of its own: so it moves no number of the game's */
+const softHit = (t, x, y) => { hitThing(t, { src: null, amount: 0, ang: Math.atan2(t.y - y, t.x - x), tags: [] }); };
 function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
 
 /* ---------- the hit-stop and impact governors ----------
@@ -158,7 +160,7 @@ function knock(u, ang, kb, up = 0) {
 function hitCircle(team, x, y, rad, mk, set) {
   let n = 0;
   eachEnemy(team, x, y, rad, u => { if (set) { if (set.has(u)) return; set.add(u); } const h = mk(u); if (h) { dealDamage(u, h); n++; } });
-  if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } const h = mk(t); if (h) hitThing(t, h); });
+  if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } if (t.soft) { softHit(t, x, y); return; } const h = mk(t); if (h) hitThing(t, h); });
   return n;
 }
 /** melee cone: enemies within range of (x, y) and within half of facing */
@@ -166,7 +168,7 @@ function hitCone(team, x, y, facing, range, half, mk, set) {
   let n = 0;
   const test = u => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
   eachEnemy(team, x, y, range, u => { if (set && set.has(u)) return; if (!test(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
-  if (team === 'hero') eachThing(x, y, range, t => { if (set && set.has(t)) return; if (!test(t)) return; if (set) set.add(t); hitThing(t, mk(t)); });
+  if (team === 'hero') eachThing(x, y, range, t => { if (set && set.has(t)) return; if (!test(t)) return; if (set) set.add(t); if (t.soft) { softHit(t, x, y); return; } hitThing(t, mk(t)); });
   return n;
 }
 
@@ -233,7 +235,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || (t.soft && p.z > t.top + 6)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); if (!t.soft) done = !p.pierce; });   // (soft: a pot, a barrel: it bursts, and the shot goes on)
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || (t.soft && p.z > t.top + 6)) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });   // (soft: a pot, a barrel: it bursts, and the shot goes on)
     if (done) { end(); return false; }
     return true;
   };

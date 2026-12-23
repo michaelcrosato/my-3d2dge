@@ -120,11 +120,11 @@ function TRS_altarStep(t, dt) {
 const TRS_offers = t => (TRS_BOONS[t.boon].once ? !t.took.length : ED.heroes.some(h => !t.took.includes(TRS_who(h)))) && !(TRS_BOONS[t.boon].ok && !TRS_BOONS[t.boon].ok(ED.L) && !t.took.length);
 function TRS_drawAltar(t, r) {
   if (!r.visible(t.x, t.y, 0, 60, 30, 60)) return; const B = TRS_BOONS[t.boon], burning = t.took.length > 0, open = TRS_offers(t), c = Math.cos(t.facing), s = Math.sin(t.facing), pulse = .75 + .25 * Math.sin(game.time * 2.2 + t.ph);
-  r.shape('trsaltar:altar', t.x, t.y, 0, { facing: t.facing, mats: { a: t.stone, b: { ...E.material(t.stone).q, color: E.shade(E.material(t.stone).q.color, -.18), ramp: undefined }, r: E.shade(B.color, -.55), e: (open || burning ? B.color : E.shade(B.color, -.6)) + ' none glow=1' /* not words */ } });
+  const on = open || burning, q = t.looks || (t.looks = [null, null]), m = E.material(t.stone).q; r.shape('trsaltar:altar', t.x, t.y, 0, q[+on] || (q[+on] = { facing: t.facing, mats: { a: t.stone, b: { ...m, color: E.shade(m.color, -.18), ramp: undefined }, r: E.shade(B.color, -.55), e: (on ? B.color : E.shade(B.color, -.6)) + ' none glow=1' /* not words */ } }));
   const P3 = (x, y, z) => [t.x - s * x + c * y, t.y + c * x + s * y, z], seen = foeGlowSeen(t.x, t.y, 14), zm = r.view.zoom || 1, k = burning ? 1 + t.lit : .7 * pulse; if (!open && !burning) return;
   L.add(t.x + c * 7, t.y + s * 7, 14, 44 + 26 * k, .35 + .4 * k, { color: B.color }); r.decal(() => r.groundDisc(t.x + c * 13, t.y + s * 13, 11 + 3 * k, B.color, .1 * k), { emissive: .5 });
-  if (burning) for (const [x, y, h] of TRS_CANDLES) { const p = P3(x, y, TRS_SLAB + h); r.queue(p[0], p[1], p[2], g => { const [a, b] = r.w(...p), T = game.real * 9 + x, u = (1 + t.lit * 1.3) * zm, w = 2.3 * u, H = 5.2 * u, tip = a + Math.sin(T * 1.7) * w * .2; px.glow(g, 1); r.glowDisc(g, a, b - H * .35, 2.6 * u, B.color, .16); px.poly(g, [[a - w / 2, b], [tip, b - H * (.9 + .1 * Math.sin(T * 2.3))], [a + w / 2, b]], B.color); px.disc(g, a, b - H * .2, w * .42, B.color); px.poly(g, [[a - w * .24, b], [tip * .5 + a * .5, b - H * .55], [a + w * .24, b]], '#fff6d8'); }, { emissive: seen, bias: .05 }); }
-  if (open) { const z = 31 + Math.sin(game.time * 1.7 + t.ph) * 1.6; r.queue(t.x, t.y, z, g => { const [a, b] = r.w(t.x, t.y, z), u = Math.max(1, Math.round(zm)); TRS_sign(g, Math.round(a), Math.round(b), B, u, pulse); }, { emissive: seen, bias: .4 }); }
+  if (burning) for (const [x, y, h] of TRS_CANDLES) { const p = P3(x, y, TRS_SLAB + h); r.queue(t.x, t.y, 0, g => { const [a, b] = TRS_pt(r, t.x, t.y, p[0] - t.x, p[1] - t.y, p[2]), T = game.real * 9 + x, u = (1 + t.lit * 1.3) * zm, w = 2.3 * u, H = 5.2 * u, tip = a + Math.sin(T * 1.7) * w * .2; px.glow(g, 1); r.glowDisc(g, a, b - H * .35, 2.6 * u, B.color, .16); px.poly(g, [[a - w / 2, b], [tip, b - H * (.9 + .1 * Math.sin(T * 2.3))], [a + w / 2, b]], B.color); px.disc(g, a, b - H * .2, w * .42, B.color); px.poly(g, [[a - w * .24, b], [tip * .5 + a * .5, b - H * .55], [a + w * .24, b]], '#fff6d8'); }, { emissive: seen, bias: .05 }); }
+  if (open) { const z = 31 + Math.sin(game.time * 1.7 + t.ph) * 1.6; r.queue(t.x, t.y, z, g => { const [a, b] = TRS_pt(r, t.x, t.y, 0, 0, z), u = Math.max(1, Math.round(zm)); TRS_sign(g, Math.round(a), Math.round(b), B, u, pulse); }, { emissive: seen, bias: .4 }); }
 }
 /** a boon's sign as it hangs over its altar: a dark medal with a rim of its colour, turning a spark round it */
 function TRS_sign(g, x, y, B, u, pulse) {
@@ -140,7 +140,7 @@ E.gesture('vow', { word: v => v, beats: [['raise', .14], ['knee', .18], ['bow', 
 def('moves', 'vow', { entry: 'vow', state: { vow: .5 }, secs: .3, gives: 'none', instead: ['hold'], much: TRS_inOut(.4, .72), rate: [26, 14], rank: 2, like: { pose: 'kneel' },
   codex: (x, t, s, rig) => ({ quick: 2, z: 12.5 + .3 * STD_sin(rig, 2), tilt: [.42, 0], shut: .3, L: [8.5, 1.4, 15], R: [8.5, 1.4, 17.5], quill: [.06, -.05, -1], palm: [.3, .7, -.6], gripL: 1, gripR: 1, nod: .75, mask: [2.5, 0, -2], halo: [2.5, .5, .5], leaves: [-1, .5, -1] }),
   dan: () => ({ z: 6.8, at: [-2, 0], tilt: [.7, 0], L: [9.5, 2.4, 13, -68, -34], R: [10.5, 2.4, 13, -68, -34], feet: [1.5, 6.4, 0], nod: .95, look: 0, jaw: 0, tail: [-1.5, 0, 0] }) });
-/** hero h kneels at altar t (the use's press); what he takes is his from .4 of the way on */
+/** hero h kneels at altar t (the use's press); what he takes is his at .5 s, as his head is down */
 const TRS_VOW = { dur: .8, at: .5 };
 function TRS_kneel(h, t, u) {
   MOV.applied = true; const a = angTo(h, t); let done = false; sfxAt('hnd_kneel', h, { vol: .6 });

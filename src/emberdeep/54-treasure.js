@@ -143,6 +143,8 @@ function TRS_chestStep(t, dt) {
   if (t.wake > 0 || t.come > 0) TRS_answer(t, ED.net === 'client' ? 0 : dt);
   if (!t.st && !K.bars) TRS_quiet(() => { if (Math.random() < dt * 1.7) P.glints(t.x + Math.cos(t.facing) * 5, t.y + Math.sin(t.facing) * 5, 7 + Math.random() * 7, 1, K.glow, 7); if (K === TRS_KINDS.cursed && Math.random() < dt * 4) P.add({ kind: 'ember', x: t.x + TRS_r(-6, 6), y: t.y + TRS_r(-4, 4), z: 9, vz: 14, vx: TRS_r(-4, 4), drag: .6, max: 1.1, color: '#c070ff' }); });
 }
+/** a point of a shape on the picture, (dx, dy, z) from its foot at (x, y): from the lower eye that shapes and bodies are drawn from in a steep view */
+const TRS_pt = (r, x, y, dx, dy, z) => { const [a, b] = r.w(x, y, 0), v = r.view.pitchDeg >= 70 ? E.charView(r.view) : r.view, q = v.p(dx, dy, z); return [a + q[0], b + q[1]]; };
 /** drawn: the box, its lid as far as it is open, the light that comes out through the gap (over the lighting, so it is seen across a dark room) and lies on the floor before it */
 function TRS_drawChest(t, r) {
   if (t.st === 2 || t.st === 4 || !r.visible(t.x, t.y, 0, 90, 60, 70)) return; const K = TRS_kind(t), c = Math.cos(t.facing), s = Math.sin(t.facing), w = t.wob > 0 ? Math.sin(t.wob * 22) * t.wob * 1.1 : 0, x = t.x + Math.cos(t.ang) * w, y = t.y + Math.sin(t.ang) * w;
@@ -152,7 +154,7 @@ function TRS_drawChest(t, r) {
   const z = t.size, fx = x + c * 9 * z, fy = y + s * 9 * z; L.add(fx, fy, 10, 38 + 24 * Math.min(1.6, a), .3 + .34 * Math.min(1.6, a), { color: K.light });
   r.decal(() => { r.groundDisc(fx + c * 3, fy + s * 3, 6 + 4 * a, K.light, .1 * a); r.groundDisc(fx + c * 1.5, fy + s * 1.5, 4 + 2 * a, K.light, .12 * a); }, { emissive: .5 });
   const v = r.view, front = c * v.fx + s * v.fy, k = Math.min(1, a) * (front < -.2 ? .1 : .2), seen = foeGlowSeen(fx, fy, 8);   // (front: is its front toward the eye; the light of one seen from behind is only a rim over the lid)
-  r.queue(x, y, 0, g => { const zm = v.zoom || 1, at = q => r.w(x + (c * 4.8 - s * q) * z, y + (s * 4.8 + c * q) * z, 7.8 * z); px.glow(g, 1); for (const q of [-4.4, 0, 4.4]) { const [gx, gy] = at(q); r.glowDisc(g, gx, gy, (3.4 + 1.6 * a) * zm, K.light, k); }
+  r.queue(x, y, 0, g => { const zm = v.zoom || 1, at = q => TRS_pt(r, x, y, (c * 4.8 - s * q) * z, (s * 4.8 + c * q) * z, 7.8 * z); px.glow(g, 1); for (const q of [-4.4, 0, 4.4]) { const [gx, gy] = at(q); r.glowDisc(g, gx, gy, (3.4 + 1.6 * a) * zm, K.light, k); }
     if (t.st) { const [gx, gy] = at(0), h1 = 56 * zm * E.ease.outCubic(clamp(t.t * 7, 0, 1)); px.blend(g, .34 * gone, 'add', () => { px.rect(g, gx - 2 * zm, gy - h1, 4 * zm, h1, K.light); px.rect(g, gx - .5 * zm, gy - h1, Math.max(1, zm), h1, '#ffffff'); }); } }, { emissive: seen, bias: .03 });
 }
 
