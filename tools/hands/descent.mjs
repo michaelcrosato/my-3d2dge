@@ -16,8 +16,8 @@ for (const id of Object.keys(X.CHARACTERS)) {
     // left alone: the whole of it, step by step
     G.hand(h); G.put(h, ox, oy, .7); D.drop(h, 150, { as: t }); const act = h.act; act.arrives = act.placed = true; let n = 0, thru = 0, seen = 0, z0 = 1e9, up = 0; h.bot.manual = false; const was = h.bot; h.bot = { input: was.input, manual: true };
     await G.step(400, () => {
-      n++; const s = h.rigState || {}; if (h.act !== act) { n--; return false; } if (!X.botWalkable(ED.L, h.x, h.y)) thru++; if (h.act.name !== 'dropin') lost.push([id, t, h.act.name]); if (s.landIn > 0) { seen++; if (s.landAs !== t || !near(s.dropX, ox, 1e-6)) mute.push([id, t]); }
-      if (!(s.landIn > 0) && h.z > z0 + 4) up++; z0 = h.z; if (h.rig.mocap) held.push([id, t]); if (id === 'wanderer' && n % 12 === 6) X.game.advance(0, { draw: true }); for (const k in h.rig.J || {}) if (h.rig.J[k] && Array.from(h.rig.J[k]).some && !Array.from(h.rig.J[k]).every(Number.isFinite)) bent.push([id, t, k]);
+      n++; const s = h.rigState || {}; if (h.act !== act) { n--; return false; } if (!X.botWalkable(ED.L, h.x, h.y)) thru++; if (h.act.name !== 'dropin') lost.push([id, t, h.act.name]); if (s.landIn > 0 || s.dropK > 0) { seen++; if (s.landAs !== t || !near(s.dropX, ox, 1e-6)) mute.push([id, t]); }
+      if (s.fallIn > 0 && h.z > z0 + 4) up++; if (!(s.fallIn > 0 || s.landIn > 0 || s.dropK > 0)) mute.push([id, t, 'no word']); z0 = h.z; if (h.rig.mocap) held.push([id, t]); if (id === 'wanderer' && n % 12 === 6) X.game.advance(0, { draw: true }); for (const k in h.rig.J || {}) if (h.rig.J[k] && Array.from(h.rig.J[k]).some && !Array.from(h.rig.J[k]).every(Number.isFinite)) bent.push([id, t, k]);
     });
     worst = Math.max(worst, n); if (n > FALL) late.push([id, t, n]); if (!near(h.x, ox, 1e-6) || !near(h.y, oy, 1e-6) || h.z !== 0) off.push([id, t, h.x - ox, h.y - oy, h.z]); if (thru) wall.push([id, t, thru]); if (!seen || up) mute.push([id, t, 'seen ' + seen, 'up ' + up]);
     if (id !== 'wanderer' && !['crypt', 'frost', 'mine', 'clockwork'].includes(t)) continue;
