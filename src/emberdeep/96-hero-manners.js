@@ -9,8 +9,8 @@
  *   levelUp      a level gained: the fist
  * Each is a gesture of the engine's (E.GESTURES: its section 11f) or one of three of the game's own, below; Codex and Dan have theirs by their rows (24b-feelings.js), and by the words of a use (work_at) where a gesture has none. The two
  * celebrations wait, for up to 3 s, till he stands still with nothing in hand, so that they never cut into a fight.
- * (There were eight captured clips for these, laid over the Wanderer. Beside the engine's gestures they were the weaker in every one: a nod nobody saw, a blade that stood out of his chest as he listened, a leap that hung in the air; and
- * they knew one body of the three.)
+ * (There were eight captured clips for these, laid over the Wanderer. Filmed beside the gestures they were the weaker: a blade that stood out of his chest as he listened, a leap that hung in the air, a nod nobody saw at this size (nor the
+ * engine's, of the head alone: a person's here is Bram's, with all of him, 56-town.js); and they knew one body of the three.)
  * MAN_play(h, id) begins one; heroManner(h, rs, dt, busy) is asked each step he plays (20-hero.js), heroWaits(h, dt) each step a talk or a panel has the town (90-scenes.js townLife). Off with the moves (?moves=off).
  * Private names start with MAN_. The gallery's POSES reel shows each: its words are lines (96-hero-manners.lines.json: manners.*).
  * ============================================================================= */
@@ -18,14 +18,16 @@ E.gesture('stoops', { beats: [['down', .26], ['grip', .08], ['lift', .3], ['look
   lift: { hips: [-.04, .03, -.07], bend: [.4, -.05, .1], handL: [.72, .35, .28], elbowL: [-.1, 1, -.4], handR: [.5, .1, -.7], head: [.1, -.5], ease: 'outQuad' }, look: 'lift', shut: { hips: [-.08, 0, -.14], bend: [.62, 0, 0], hands: [.6, .28, -.5], head: [0, -.35] } }, sway: { look: { times: 1.5, handR: [.1, .22, .1], head: [.22, .05] } } });
 E.gesture('lays', { beats: [['reach', .26], ['held', 2], ['off', .24]], keep: 'held', loop: true, stow: true, poses: { reach: { hips: [.05, 0, -.01], bend: [.16, 0, -.1], handR: [.82, .12, .5], elbowR: [-.3, 1, -.7], handL: [.74, .25, -.12], elbowL: [-.3, 1, -.5], head: [0, .32], footL: [.14, 0, 0], ease: 'outQuad' }, held: 'reach' }, sway: { held: { times: 1, handR: [0, .04, .07], handL: [0, .05, -.05], bend: [.03, 0, .04] } } });
 E.gesture('stows', { beats: [['down', .13], ['take', .06], ['pouch', .17], ['home', .14]], poses: { down: { hips: [-.03, 0, -.07], bend: [.5, -.12, .22], handL: [.62, .22, -.72], head: [-.12, -.4], ease: 'outQuad' }, take: 'down', pouch: { bend: [.14, -.05, .05], handL: ['hip', .3, -.1, .1], head: [-.2, -.35] } } });
-/** act: the gesture; next: what follows it; stays: it goes on till the moment is over; walk: made on the move; for a body with no such gesture of its own, words: what its state says in its place, by the seconds */
+/** act: the gesture; or: another, for a body that has none of that name; next: what follows it; stays: it goes on till the moment is over; walk: made on the move; for a body with no such gesture of its own, words: what its state says in its place, by the seconds */
 const MAN_SET = {
-  nod: { act: 'nod', next: 'listen' }, listen: { act: 'attend', stays: true }, wait: { act: 'wait', stays: true }, chest: { act: 'stoops', stays: true, words: t => ({ workAt: 7, work: (t * .6) % 1 || .001 }) }, stone: { act: 'lays', stays: true, words: t => ({ workAt: 18, work: (t * .35) % 1 || .001 }) },
+  nod: { act: 'dips', or: 'nod', next: 'listen' }, listen: { act: 'attend', stays: true }, wait: { act: 'wait', stays: true }, chest: { act: 'stoops', stays: true, words: t => ({ workAt: 7, work: (t * .6) % 1 || .001 }) }, stone: { act: 'lays', stays: true, words: t => ({ workAt: 18, work: (t * .35) % 1 || .001 }) },
   pickup: { act: 'stows', walk: true }, victory: { act: 'joy', next: 'fist' }, fist: { act: 'pump' }, levelUp: { act: 'pump' }
 };
+/** the gesture his body shows for it, or null: it has none */
+const MAN_act = (M, rig) => [M.act, M.or].find(a => a && FEL_can(a, rig)) || null;
 /** has his body something to show for it */
-const MAN_can = (h, id) => { const M = MAN_SET[id]; return !!M && !MOV.off && !!h.rig && (FEL_can(M.act, h.rig) || !!M.words); };
-function MAN_play(h, id) { if (!MAN_can(h, id)) return null; const M = MAN_SET[id], own = FEL_can(M.act, h.rig); return (h.MAN = { id, t: 0, A: own ? new E.Action(M.act, { body: h }) : null, words: own ? null : M.words, over: false }); }
+const MAN_can = (h, id) => { const M = MAN_SET[id]; return !!M && !MOV.off && !!h.rig && (!!MAN_act(M, h.rig) || !!M.words); };
+function MAN_play(h, id) { if (!MAN_can(h, id)) return null; const M = MAN_SET[id], own = MAN_act(M, h.rig); return (h.MAN = { id, t: 0, A: own ? new E.Action(own, { body: h }) : null, words: own ? null : M.words, over: false }); }
 /** it comes to its own end */
 function MAN_end(h) { const m = h.MAN; if (!m || m.over) return; m.over = true; if (m.A) m.A.finish(true); else h.MAN = null; }
 /** a step of it: the words his state has by it, or null: none, or it is done */
@@ -51,6 +53,7 @@ BUS.on('pickup', ({ h }) => { if (h && h.alive && !h.dead && !h.act && !(h.dodge
 /* ---- the gallery's POSES reel: each of them, played whole on the spot, and again. Its address the id with dashes (#gallery/poses/open-the-stash) ---- */
 /** one of them as the gallery shows a pose: by the seconds, the words of a state that is making it (or what stands for it on the body on stage); it goes round after a rest */
 function MAN_shows(k) {
-  const id = MAN_SET[k].act, W = MAN_SET[k].words, T = E.ACTIONS[id], B = T.beats, n = B.length, all = B.reduce((a, b) => a + b[1], 0); return t => { const u = ED.heroes[0]; if (W && u && u.rig && !FEL_can(id, u.rig)) return W(t); const lap = Math.floor(t / (all + .7)); let q = t - lap * (all + .7); if (q >= all) return {}; let i = 0; while (i < n - 1 && q > B[i][1]) q -= B[i++][1]; return { act: id, actN: (lap + 1) * 1e6 + i + clamp(q / B[i][1], 0, 1) * .999 }; };
+  const M = MAN_SET[k]; return t => {
+    const u = ED.heroes[0], id = (u && u.rig && MAN_act(M, u.rig)) || M.act; if (M.words && u && u.rig && !MAN_act(M, u.rig)) return M.words(t); const B = E.ACTIONS[id].beats, n = B.length, all = B.reduce((a, b) => a + b[1], 0), lap = Math.floor(t / (all + .7)); let q = t - lap * (all + .7); if (q >= all) return {}; let i = 0; while (i < n - 1 && q > B[i][1]) q -= B[i++][1]; return { act: id, actN: (lap + 1) * 1e6 + i + clamp(q / B[i][1], 0, 1) * .999 }; };
 }
 for (const [k, id] of [['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'], ['pick_up', 'pickup'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']]) GAL_POSES.push([TX('manners.' + k + '.name'), MAN_shows(id), TX('manners.' + k + '.desc'), k.replace(/_/g, '-')]);

@@ -128,7 +128,7 @@ for (const [what, hit, word] of [['a crushing blow', { kb: 320 }, 'back'], ['fir
 }
 
 // ---- the gallery shows each: its gesture is said of his body, whole, and again ----
-const shows = { 'arms-folded': 'wait', 'open-the-stash': 'stoops', 'use-the-waystone': 'lays', 'pick-up': 'stows', listening: 'attend', 'head-nod': 'nod', 'boss-victory': 'joy', 'level-up': 'pump' };
+const shows = { 'arms-folded': 'wait', 'open-the-stash': 'stoops', 'use-the-waystone': 'lays', 'pick-up': 'stows', listening: 'attend', 'head-nod': 'dips', 'boss-victory': 'joy', 'level-up': 'pump' };
 await open('gallery/poses/arms-folded');
 for (const [name, act] of Object.entries(shows)) {
   const r = await page.evaluate(([n, act]) => { __ed.galOpen('poses', n); __ed.galReset(); const h = __ed.ED.hero, up = h.rig.update, seen = []; let fine = true; h.rig.update = function (dt, s) { up.call(this, dt, s); seen.push(s.act === act ? s.actN : 0); if (!Object.values(this.J).every(v => !Array.isArray(v) || v.every(Number.isFinite))) fine = false; }; try { for (let i = 0; i < 700; i++) __ed.game.advance(1 / 60); } finally { h.rig.update = up; } return { laps: new Set(seen.filter(Boolean).map(v => Math.floor(v / 1e6))).size, rests: seen.includes(0), fine }; }, [name, act]);
