@@ -17846,7 +17846,7 @@ const atWork = a => a.N.rank === 1 && !SHOWN.has(a.N.name) && (!a.N.keys || a.N.
 HOOKS.off = function (dt, s) {
   const o = this.o, id = s.off !== undefined ? s.off : o.off, O = id ? HUMANOID_OFFS[id] : null, W0 = HUMANOID_WEAPONS[o.weapon], W = W0 && (W0.both || W0.left) ? W0 : null, at = s.attack, own = at && BLOWS[at.spec.name]; let M = this._of;
   if (id && !O) warn('off:' + id, 'nothing called "' + id + '" is on E.Humanoid.offs (' + Object.keys(HUMANOID_OFFS).join(', ') + ', a game\'s own by E.Humanoid.off(id, spec)): the left hand is empty');
-  const sits = !!at && !!s.fights && s.seat > 0 && !!sat, up = HUMANOID_POSES.shield === HELD ? approach((this._ownW && this._ownW.shield) || 0, s.pose === 'shield' ? 1 : 0, dt * 9) : 0;   // (up: how far his guard is up in this step, as update has it for every held pose)
+  const sits = !!at && !!s.fights && s.seat > 0 && !!sat, up = HUMANOID_POSES.shield === HELD ? approach((this._ownW && this._ownW.shield) || 0, s.pose === 'shield' ? 1 : 0, dt * 9) * (1 - Math.min(1, this.downW || 0)) : 0;   // (up: how far his guard is up in this step, as update has it for every held pose; none for one who lies)
   const bk = this._bkAt; this._bkAt = bk && bk[0] > dt / .15 ? [bk[0] - dt / .15, this.J.hipC] : null;   // (what laid the cape on his back lets go of it)
   if (!O && !W && !own && !sits) { if (M) this._of = undefined; if (up > 0) { behind(this, up); onBent(this, this.J, up); } return; }
   const fresh = !M || !(dt >= 0 && dt <= .1); if (!M) M = this._of = { id, k: 0, wk: 0, on: 1, lag: [0, 0, 0], hang: [0, 0, 0, 0], v: null };

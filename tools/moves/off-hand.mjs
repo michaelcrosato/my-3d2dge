@@ -91,6 +91,7 @@ console.log('4. behind the shield');
   { const over = []; for (const style of ['hd', 'classic']) { const C = { ...CAPE, style, off: null }, sum = f => BACK.reduce((n, a) => n + loud(f(a * Math.PI)), 0), rest = sum(a => made(C, {}, 60, a));
       over.push(sum(a => { const q = made({ ...C, off: 'torch' }, {}, 60, a), at = new E.Attack('torchsweep'); at.start(); for (let i = 0; i < 18; i++) { step(q, { attack: at.state }, 0, a); at.update(DT); } return q; }) / rest, sum(a => made({ ...C, weapon: 'crossbow' }, { act: 'span', actBeat: 'hook', actU: .9 }, 60, a)) / rest); }
     check('and lies over that where it is bent low, by a blow or by a crossbow, in both styles of drawing', over[0] > .87 && over[1] > .95 && over[2] > .87 && over[3] > .95, over.map(v => Math.round(v * 100) + '%').join(', ')); }
+  { const J = made({ off: 'shield' }, { ...G, down: 1 }).J, K = made({ off: 'shield' }, { down: 1 }).J; check('told both, a man who is down lies, and does not stand up behind it', Math.max(...['hipC', 'shC', 'head', 'footL', 'footR'].map(k => gap(J[k], K[k]))) < .01, f1(J.head[2])); }
   const r = made({ off: 'shield' }, G), peaks = []; let was = 0, up = false; for (let i = 0; i < 60; i++) { step(r, { ...G, guardHit: .8, guardN: i < 24 ? 1 : 2 }); const j = r._of.j || 0; if (j > was) up = true; else if (up && j < was && was > .3) { peaks.push(i); up = false; } was = j; }
   check('two blows of the same weight, one after the other, are two', peaks.length === 2 && peaks[1] > 24, peaks.join());
 }
