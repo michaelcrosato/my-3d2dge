@@ -6089,7 +6089,7 @@ class Humanoid {
     if (this._slSt && this._slSt.bonds && HOOKS.bonds) HOOKS.bonds(this, g, S, u, ops);   // (what binds him: section 31)
     if (this._of) HOOKS.offDraw.call(this, 'hd', g, Q, Sp, u, ops, cap);   // (and what the left hand holds: section 30)
     if (o.draw) this._drawHooks(g, Q, ops);
-    ops.sort(_byD); if (HOOKS.group) { HOOKS.group(this, ops); return; }   // (one of several drawn as one: E.together, section 31)
+    ops.sort(_byD); if (HOOKS.group) { HOOKS.group(this, ops); return; }   // (one of several drawn as one: E.drawTogether, section 31)
     if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else if (this._skF) HOOKS.creeps(this, ops);   // (a skin on its way up him: section 28)
@@ -21224,8 +21224,8 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      hug reach .2, strike .12, lift .22, recover .06      tackle coil .16, leap .2, strike .26, recover .12      choke reach .18, strike .12, drag .2, recover .06      clash wind .17, strike .12, recover .08
  *      slam raise .4, strike .2, recover .34      lull sags .36, strike .26, recover .34      overpower heave .13, strike .2, recover .32
  *      breakFree gather, strike, recover (kind: the hold; foot: -1 his left; no other: a trap, a net)      mount gather .1, leap .3, strike .14, climb .28, recover .06      dismount gather .13, strike .4, recover .22      thrownOff whip .11 (hangs: .15), strike .5, recover .3
- *    SEEN  E.together(g, ox, oy, view, [foe.rig, hero.rig]) draws them as one, each limb before or behind the other's by where it is, a dark line between: arms go round, legs hang either side of a neck. ox, oy: where the first one stands:
- *      r.actor(foe.x, foe.y, foe.z, (g, ox, oy) => E.together(g, ox, oy, r.view, [foe.rig, hero.rig]));      in place of two actors for as long as h.over or r.over is null. A beast with no figure: { x, y, z, draw(g, x, y, view), near } in the list
+ *    SEEN  E.drawTogether(g, ox, oy, view, [foe.rig, hero.rig]) draws them as one, each limb before or behind the other's by where it is, a dark line between: arms go round, legs hang either side of a neck. ox, oy: where the first one stands:
+ *      r.actor(foe.x, foe.y, foe.z, (g, ox, oy) => E.drawTogether(g, ox, oy, r.view, [foe.rig, hero.rig]));      in place of two actors for as long as h.over or r.over is null. A beast with no figure: { x, y, z, draw(g, x, y, view), near } in the list
  *      (near: how much nearer the eye all of it counts). line: null, no line. Drawn apart they are whole too, one before the other.
  *    THE GAME'S  When it may (a warning first: seizing: 'reach' .4 s, a colour, a sound), what it costs him, sounds, the camera, who else may strike meanwhile. A blow that ignores height finds one up on a mount: ask r.over. In a section of its own: a copy
  *    whose game holds and rides nobody can drop it.
@@ -21234,7 +21234,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
 {
 let at = null;   // (the figure whose parts are being taken down: its place in the list, how near the eye it is)
 /** several figures drawn as one */
-E.together = (g, ox, oy, view, figs, o = {}) => {
+E.drawTogether = (g, ox, oy, view, figs, o = {}) => {
   const F = figs.filter(Boolean), A = F[0]; if (!A) return; const cv = charView(view), L = [], was = HOOKS.group, sk = _skin, line = o.line === undefined ? '#0c0818' : o.line;
   HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
   try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
