@@ -23079,9 +23079,10 @@ const ONNECK = fromFeet(SITSNECK, UPTO.neck), ONBACK1 = fromFeet(SITSBACK, UPTO.
 PAIRS.mount = { beats: [['gather', .1], ['leap', .3], ['strike', .14], ['climb', .28], ['recover', .06]], him: [[0, {}], [.85, SPRINGS, oq], [1.42, LEAPSUP], [1.8, LEAPSUP], [2.15, fromFeet(MEETS, UPTO.back), iq], [2.45, HANGS1, oq], [3, HANGS1], [3.6, fromFeet(HAULSUP, 1.1)], [4.2, ONNECK], [5, ONNECK]], it: [[0, {}], [5, {}]] };
 PAIRS['mount.cling'] = { beats: [['gather', .1], ['leap', .3], ['strike', .16], ['recover', .08]], him: PAIRS.mount.him.filter(k => k[0] <= 2.5).concat([[4, HANGS1]]), it: [[0, {}], [4, {}]] };
 PAIRS['mount.astride'] = { ...PAIRS.mount, him: PAIRS.mount.him.filter(k => k[0] < 4).concat([[4.2, ONBACK1], [5, ONBACK1]]) };
-const paired = ACTIONS.pair.pose; ACTIONS.pair.pose = (J, w, rig, A) => {
-  const s = A.s, z = (+s.hangZ || +s.seat || 0) / (rig.o.size || 1), F = PAIRS[s.pair]; if (F && F.flung) { const R = F.rows(F.flung(s)); F.him = R[0][0] ? [F.him[0], ...R] : R; }   // (flung: its rows go by the way he is thrown, the side he hangs on, the foot he is held by, and are made for whoever is drawn now)
-  paired(J, w, rig, A); if (s.pairOver) overAbout(J, rig, +s.pairOver || 0); if (s.backPitch || s.backBank) tippedAt(J, rig, +s.backPitch || 0, +s.backBank || 0, z); if (z) clad(J, rig, 16);
+const paired = ACTIONS.pair.pose, ABOARD = /^(mount|dismount|thrownOff)(\.|$)/; ACTIONS.pair.pose = (J, w, rig, A) => {
+  const s = A.s, F = PAIRS[s.pair]; if (F && F.flung) { const R = F.rows(F.flung(s)); F.him = R[0][0] ? [F.him[0], ...R] : R; }   // (flung: its rows go by the way he is thrown, the side he hangs on, the foot he is held by, and are made for whoever is drawn now)
+  paired(J, w, rig, A); if (!ABOARD.test(s.pair)) return;   // (every other pair as section 26 has it, though he hangs or sits meanwhile)
+  const z = (+s.hangZ || +s.seat || 0) / (rig.o.size || 1); if (s.pairOver) overAbout(J, rig, +s.pairOver || 0); if (s.backPitch || s.backBank) tippedAt(J, rig, +s.backPitch || 0, +s.backBank || 0, z); if (z) clad(J, rig, 16);
 };   // (on a back that is tipped)
 /** up onto the back of a mount, wherever it goes meanwhile (section 31). other: the mount; onto: 'neck', 'astride' or 'back' (he stays clinging); seat: where that is */
 ACTIONS.mount = { beats: PAIRS.mount.beats, hold: true, cancel: ['recover'], setup(A) {
