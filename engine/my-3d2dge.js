@@ -15646,7 +15646,7 @@ Object.assign(Mover.prototype, {
  *      if (pressed) hero.hook(foe);   hero.update(dt, map, game.input);   rig.update(dt, hero.rigState());
  *      E.drawHook(r, rig, hero.hooked);                                                                     // in draw(r): the hook he has thrown, and its line
  *      hero.underfoot = 'board';                                                                            // on a hill; null: off it
- *      const act = new E.Action('hook', { body: man, other: foe });                                         // the same for one who is no Mover
+ *      const act = new E.Action('hook', { body: man, other: foe, map });                                    // the same for one who is no Mover
  *      if (act.update(dt)) { rig.update(dt, act.rigState()); foeRig.update(dt, act.otherState()); }         // each step
  *      rig.update(dt, { x, y, z, vx: 120, vy: 0, vz, facing: 0, air: true, wallRun: 1 });                   // or by the word alone
  *
@@ -15693,7 +15693,7 @@ Object.assign(Mover.prototype, {
  *                   masses (11m; none told: 1). At a point 'yank' and 'haul' are a jerk and pulls on a thing of the game's: a lever, a chandelier. near: how far before him it ends, 22 yanked and 14 hauled, and before it he lands, 14 (and
  *                   more, for one who is big). len: how far it reaches (else as far as it must), pace 420, whirl .28. lump: true (or a rig that is no Humanoid's): a thing, drawn to 9, and not turned about.
  *                     map   what it minds; with none all is open floor. What is solid between them, a wall or a door's leaf, makes it a miss, whatever by says, and so does what comes between while it flies. Yanked, or drawn, a body goes
- *                           through the air, over pits and over all that stands under the line, 20 over its feet at the most, and comes down on floor: at its spot, at the first floor past it, or on the last before it. Hauled it
+ *                           through the air, over pits and over all that stands under the line, and comes down on floor: at its spot, at the first floor past it, or on the last before it. Hauled it
  *                           comes over floor alone, to a step higher than 2, to a brink, to water. Lava or a trap that is open floor is the game's to refuse. Thrown at the floor, it draws him along that, to there
  *                   Beats: whirl .28, throw .07, fly, bite .07; then strike .08, drag, recover .24 (yank: 1.1 s at 64); strike .17 a pull, recover .16 (haul: 1.2 s); strike, recover .14 (reel: .87 s), with over before that (1.26 s over a
  *                   gap of 104); or back, recover. Hang the sounds on them, on: { throw, bite, strike, back }: one that this throw does not come to is not called. The other goes as it likes till the bite, and from there the action
@@ -15917,9 +15917,9 @@ const whoseEnd = e => { const q = Array.isArray(e) ? e[0] : e; return q && q.wor
  * o: { sag: how far its middle hangs under the straight way (0), color ('#e8dcc0'), width (1, pixels), wave: 0 to 1, a line that flies loose, t: the clock it ripples by, bias }. It is sorted piece by piece among what stands there (section 35)
  */
 E.cord = (r, a, b, o = {}) => {
-  const [A, a2] = endOf(r, a), [B, b2] = endOf(r, b), L = V3.len(V3.sub(B, A)); if (!(L > .1)) return; const n = clamp(Math.ceil(L / 7), 2, 60), sag = num(o.sag, 0), wave = num(o.wave, 0), t = num(o.t, 0), C = o.color || '#e8dcc0', dark = shade(C, -.45), W = Math.max(1, Math.round(num(o.width, 1))), bias = num(o.bias, 0), v = r.view, ho = [a, b].map(whoseEnd).filter((q, i, L) => q && L.indexOf(q) === i);
+  const [A, a2] = endOf(r, a), [B, b2] = endOf(r, b), L = V3.len(V3.sub(B, A)); if (!(L > .1)) return; const n = clamp(Math.ceil(L / 7), 2, 60), sag = num(o.sag, 0), wave = num(o.wave, 0), t = num(o.t, 0), C = o.color || '#e8dcc0', dark = shade(C, -.45), W = Math.max(1, Math.round(num(o.width, 1))), bias = num(o.bias, 0), v = r.view, ho = [a, b].map(whoseEnd).filter((q, i, L) => q && L.indexOf(q) === i).map(q => { const w = q.worldOffset(V3.lerp(q.J.hipC, q.J.shC, .6)); return [q, v.order(q.x + w[0], q.y + w[1], q.z + w[2]), 11 * (q.o.size || 1)]; });
   // (a figure is sorted by his feet, and where his hands are is his trunk's to say: a piece close by him goes behind him or before him as it is further from the eye than that or nearer. So a rope he sits back on goes behind the back he turns to us)
-  const by = m => { for (const q of ho) if (Math.hypot(m[0] - q.x, m[1] - q.y) < 11 * (q.o.size || 1)) { const w = q.worldOffset(V3.lerp(q.J.hipC, q.J.shC, .6)); return [q, v.order(m[0], m[1], m[2]) < v.order(q.x + w[0], q.y + w[1], q.z + w[2]) ? -.3 : .3]; } return null; };
+  const by = m => { for (const [q, at, near] of ho) if (Math.hypot(m[0] - q.x, m[1] - q.y) < near) return [q, v.order(m[0], m[1], m[2]) < at ? -.3 : .3]; return null; };
   const at = u => { const h = 3 * wave * Math.sin(u * 9 - t * 17) * Math.sin(Math.PI * u) - 4 * sag * u * (1 - u); return [V3.add(V3.lerp(A, B, u), [0, 0, h]), [lerp(a2[0], b2[0], u), lerp(a2[1], b2[1], u) + h * r.view.bz]]; };
   let P = at(0); for (let i = 1; i <= n; i++) { const Q = at(i / n), p = P[1], q = Q[1], m = V3.lerp(P[0], Q[0], .5), f = by(m), at0 = f ? [f[0].x, f[0].y, f[0].z] : m; r.queue(at0[0], at0[1], at0[2], g => { if (W > 1) px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, dark, W); px.line(g, p[0], p[1], q[0], q[1], C, W); }, { bias: bias + (f ? f[1] : 0) }); P = Q; }
 };
@@ -16014,32 +16014,33 @@ const chestOf = (v, q, a, w, lump) => {
   const n = w > 0 ? +w : 0, lean = n < .14 ? n * 1.5 : lerp(.21, 1.5, easeW(clamp((n - .14) / .3, 0, 1))), up = w === 'held' ? .33 : lerp(.41, .07, easeW(clamp((n - .46) / .18, 0, 1))), d = .21 * h * Math.sin(lean); return { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, z: z + h * (up + .21 * Math.cos(lean)) };
 };
 /* what the map has in the way (none told: all is open floor) */
-const UNDER = 20, OVER = 3, mapOf = A => (A.o.map && A.o.map.collide && A.o.map.groundAt && A.o.map.standable ? A.o.map : null);   // (UNDER: how high over the straight way of his feet a wall may stand and still be under the line he is on: he is lifted over that, by OVER)
+const UNDER = 27, OVER = 3, MOST = 600, mapOf = A => (A.o.map && A.o.map.collide && A.o.map.groundAt && A.o.map.standable ? A.o.map : null);   // (UNDER: how high over the straight way of his feet a wall may stand and still be under the line he is on, at size 1: he is lifted over that, by OVER. MOST: in no more places than this is a way looked at, however long)
 // is what is r wide and h high, its foot at z, in something solid there: a wall, a solid, the map's edge? (water is none)
 const inside = (map, x, y, z, r, h) => { const q = { x, y, z: Math.max(z, HEIGHTS.step + .01), r, h }; map.collide(q); return Math.abs(q.x - x) + Math.abs(q.y - y) > 1e-6; };
 // how far a hook gets from a to b, 0 to 1: to the first thing solid on its way, but for the last six units of it (but): a ring is in a wall, one it is thrown at stands before one
-const flies = (map, a, b, but = 6) => { const l = Math.hypot(between(a, b), b.z - a.z), n = map ? Math.ceil((l - but) / 2) : 0; for (let i = 1; i <= n; i++) { const t = (l - but) * i / n / l; if (inside(map, lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t) - 1, 1, 2)) return t; } return 1; };
+const flies = (map, a, b, but = 6) => { const l = Math.hypot(between(a, b), b.z - a.z), n = map ? Math.min(MOST, Math.ceil((l - but) / 2)) : 0; for (let i = 1; i <= n; i++) { const t = (l - but) * i / n / l; if (inside(map, lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t) - 1, 1, 2)) return t; } return 1; };
 // through the air from p to q in T seconds: u => where, that far through them (0 to 1). h: its hop over the straight way; go: its pace, 0 to 1 of the time to 0 to 1 of the way. Over all that stands under the line he is lifted as far as that takes, up before he is at it and down again behind it:
 // straight up and straight down where it stands close by. lead: seconds he is lifted in before (u below 0). more: how much longer than T it should have
-const flown = (map, r, p, q, T, h, go, lead = 0, under = UNDER) => {
-  const d = between(p, q), n = map ? Math.ceil(d / 2) : 0, on = s => hop(p, q, h, s), fly = u => on(go(clamp(u, 0, 1))); fly.more = 0; let a = 2, b = 0, top = -1e9;
+const flown = (map, r, p, q, T, h, go, lead, under) => {
+  const d = between(p, q), n = map ? Math.min(MOST, Math.ceil(d / 2)) : 0, on = s => hop(p, q, h, s), fly = u => on(go(clamp(u, 0, 1))); fly.more = 0; let a = 2, b = 0, top = -1e9;
   for (let i = 0; map && d > .01 && i <= n; i++) { const s = i / n, o = on(s), line = lerp(p.z, q.z, s), t = map.groundAt(o.x, o.y, r, line + under); if (t > line + .5 && t > o.z - 1.5) { a = Math.min(a, s); b = s; top = Math.max(top, t); } } if (a > 1) return fly;
   const Z = top + OVER, when = s => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (go(m) < s) lo = m; else hi = m; } return hi * T; }, ta = when(a), tb = when(b), up = Math.max(.02, (Z - p.z) / 240), down = Math.max(.02, (Z - q.z) / 240);
   const more = Math.max(0, up - lead - ta) + Math.max(0, down - T + tb), w0 = more ? Math.max(0, up - lead - ta) / Math.max(1, more / (.7 * T)) : 0, w1 = more ? Math.max(0, down - T + tb) / Math.max(1, more / (.7 * T)) : 0, k = (T - w0 - w1) / T, A = w0 + ta * k, B = w0 + tb * k, R = Math.min(lead + A, Math.max(up, A));   // (A, B: when he is at the first of it and past the last)
   const over = u => { if (u >= 1) return on(1); const t = u * T, o = on(go(clamp((t - w0) / (T * k), 0, 1))); o.z = Math.max(o.z, t <= B ? lerp(p.z, Z, Math.sin(Math.PI / 2 * clamp((t - A) / R + 1, 0, 1))) : lerp(q.z, Z, Math.cos(Math.PI / 2 * clamp((t - B) / (T - B), 0, 1)))); return o; }; over.more = more; return over;
 };
+const underOf = A => UNDER * Math.max(A.k, A.other ? sizeOf(A.other) : 1);
 // how whom it has comes to him, from where it is now, in T seconds: { way: how far, at: u => where it is }. Hauled, on its feet: over floor alone, to a wall or a step higher than two, to a brink, to water. Yanked (or hauled out of the air): through the air, over walls and pits, down onto floor: the
 // spot before him; where that is none, the first floor past it, at his feet; else the last on its way
 const comes = (A, T, go, lead) => {
   const S = A.start, V = A.other, M = mapOf(A), k = A.k, p = { x: V.x, y: V.y, z: V.z || 0 }, d = between(S, p), w = Math.max(0, d - A.near), r = (V.r || 5) * .7, a = Math.atan2(S.y - p.y, S.x - p.x), on = (s, z) => ({ x: p.x + Math.cos(a) * s, y: p.y + Math.sin(a) * s, z }), under = M ? M.groundAt(p.x, p.y, V.r || 5, p.z) : p.z; A.back = a;
   if (A.by === 'haul' && p.z <= under + HEIGHTS.step) {
-    const n = Math.ceil(w / 1.5), Z = [p.z]; for (let i = 1; i <= n; i++) { const q = on(w * i / n), z = M ? M.groundAt(q.x, q.y, r, Z[i - 1]) : lerp(p.z, S.z, i / n); if (M && (Math.abs(z - Z[i - 1]) > HEIGHTS.step || !M.standable(q.x, q.y, z, r, HEIGHTS.step, num(V.h, 32)))) break; Z.push(z); }
+    const n = Math.min(MOST, Math.ceil(w / 1.5)), Z = [p.z]; for (let i = 1; i <= n; i++) { const q = on(w * i / n), z = M ? M.groundAt(q.x, q.y, r, Z[i - 1]) : lerp(p.z, S.z, i / n); if (M && (Math.abs(z - Z[i - 1]) > HEIGHTS.step || !M.standable(q.x, q.y, z, r, HEIGHTS.step, num(V.h, 32)))) break; Z.push(z); }
     const m = Z.length - 1; return { way: n ? w * m / n : 0, more: 0, at: u => { const c = go(clamp(u, 0, 1)) * m, i = Math.min(m, Math.floor(c)); return on(n ? w * c / n : 0, lerp(Z[i], Z[Math.min(m, i + 1)], c - i)); } };
   }
-  let way = M ? 0 : w, z = M ? under : S.z; const last = Math.max(w, d - (V.r || 5) - (A.body.r || 5) - 1), n0 = Math.ceil(w / 2), n = M ? n0 + Math.ceil((last - w) / 2) : 0;
-  if (M && !(w > 0 || !M.standable(p.x, p.y, under, r))) return { way: 0, more: 0, at: flown(null, r, p, on(0, under), T, 3 * k, go, lead) };   // (it is by him already)
-  for (let i = 1; i <= n; i++) { const s = i <= n0 ? w * i / n0 : Math.min(last, w + (i - n0) * 2), q = on(s), line = lerp(p.z, S.z, s / d), g = M.groundAt(q.x, q.y, r, line + UNDER); if (inside(M, q.x, q.y, Math.max(line, g), r, 10)) break; if (g <= Math.max(p.z, S.z) + HEIGHTS.step && M.standable(q.x, q.y, g, r, HEIGHTS.step, 10)) { way = s; z = g; if (i >= n0) break; } }
-  const at = flown(M, r, p, on(way, z), T, Math.min(9, 3 + way * .06) * k, go, lead); return { way, more: at.more, at };
+  let way = M ? 0 : w, z = M ? under : S.z; const last = Math.max(w, d - (V.r || 5) - (A.body.r || 5) - 1), n0 = Math.min(MOST, Math.ceil(w / 2)), n = M ? n0 + Math.ceil((last - w) / 2) : 0, high = underOf(A);
+  if (M && !(w > 0 || !M.standable(p.x, p.y, under, r))) return { way: 0, more: 0, at: flown(null, r, p, on(0, under), T, 3 * k, go, lead, 0) };   // (it is by him already)
+  for (let i = 1; i <= n; i++) { const s = i <= n0 ? w * i / n0 : Math.min(last, w + (i - n0) * 2), q = on(s), line = lerp(p.z, S.z, s / d), g = M.groundAt(q.x, q.y, r, line + high); if (inside(M, q.x, q.y, Math.max(line, g), r, 10)) break; if (g <= Math.max(p.z, S.z) + HEIGHTS.step && M.standable(q.x, q.y, g, r, HEIGHTS.step, 10)) { way = s; z = g; if (i >= n0) break; } }
+  const at = flown(M, r, p, on(way, z), T, Math.min(9, 3 + way * .06) * k, go, lead, high); return { way, more: at.more, at };
 };
 // where he is drawn to: before whom it has, on floor (nearer to it, or behind it, where there is none before it), or hung by his hand from a point, no lower than the floor there (A.stand: on that floor, on his feet); and on to o.to. A.end is where that ends
 const landsBy = A => {
@@ -16050,7 +16051,7 @@ const landsBy = A => {
   } else { q = { x: P.x - A.ca * 7 * k, y: P.y - A.sa * 7 * k }; const low = M ? M.groundAt(q.x, q.y, r, Math.max(P.z, S.z)) : Math.min(P.z, S.z); q.z = Math.max(P.z - (T ? 27 : 24) * k, low); A.stand = q.z <= low && (!M || M.standable(q.x, q.y, low, r, HEIGHTS.step, tall)); }
   A.q = q; A.end = T || q; return q;
 };
-const flightTo = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.start, A.q, T, Math.max(0, 5 - (A.q.z - A.start.z) * .1) * A.k, u => lerp(u, easeW(u), .35)), flightOn = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.q, A.T, T, 7 * A.k + between(A.q, A.T) * .05, u => u, 0, 90), torn = u => 1 - (1 - u) * (1 - u);
+const flightTo = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.start, A.q, T, Math.max(0, 5 - (A.q.z - A.start.z) * .1) * A.k, u => lerp(u, easeW(u), .35), 0, underOf(A)), flightOn = (A, T) => flown(mapOf(A), (A.body.r || 5) * .7, A.q, A.T, T, 7 * A.k + between(A.q, A.T) * .05, u => u, 0, 90), torn = u => 1 - (1 - u) * (1 - u);
 // a game hangs its sounds on the beats by name, and what comes of a throw it cannot know: those of another end than this one's are not asked for
 const ENDS = ['bite', 'strike', 'drag', 'over', 'back'], heard = A => { const on = A.on0 || (A.on0 = A.o.on); if (on) A.o = { ...A.o, on: Object.fromEntries(Object.entries(on).filter(([n]) => !ENDS.includes(n) || A.beats.some(b => b[0] === n))) }; };
 /** a hook on a line (section 35): whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it. at: a point; or other: a body. by: 'yank' | 'haul' | 'reel' | 'miss' (left out: by their masses; a point draws him). to: where he comes down, drawn. map: what it minds. Its beats: whirl,
@@ -16059,14 +16060,14 @@ ACTIONS.hook = {
   beats: [['whirl', .28], ['throw', .07], ['fly', .2], ['bite', .07], ['strike', .4], ['recover', .16]], cancel: ['back', 'recover'], rise: 'recover', rank: 'move',
   setup(A) {
     const o = A.o, b = A.body, k = A.k = b._su || 1, S = A.start, V = o.other || null, from = { x: S.x, y: S.y, z: S.z + 16 * k }; A.lump = !!V && !!(o.lump || (V.rig && !(V.rig.o && V.rig.o.hipZ))); const P0 = V ? chestOf(V, V, V.facing || 0, 0, A.lump) : o.at ? spotOn(o.at, from.z) : null; if (!P0) throw new Error('E.Action("hook") needs { at }, a point, or { other }, a body');
-    const long = Math.hypot(between(S, P0), P0.z - from.z), len = num(o.len, Infinity), t = Math.min(len < long ? Math.max(0, len) / long : 1, o.by === 'miss' ? 1 : flies(mapOf(A), from, P0)), m = massOf(V) / (massOf(b) || 1), by = A.by = o.by === 'miss' || t < 1 ? 'miss' : o.by || (!V ? 'reel' : m < HEFT[0] ? 'yank' : m < HEFT[1] ? 'haul' : 'reel');   // (t: how far it gets: as far as its line is long, to a wall)
+    const long = Math.hypot(between(S, P0), P0.z - from.z), len = num(o.len, Infinity), t0 = len < long ? Math.max(0, len) / long : 1, t = o.by === 'miss' ? t0 : t0 * flies(mapOf(A), from, { x: lerp(from.x, P0.x, t0), y: lerp(from.y, P0.y, t0), z: lerp(from.z, P0.z, t0) }, t0 < 1 ? 0 : 6), m = massOf(V) / (massOf(b) || 1), by = A.by = o.by === 'miss' || t < 1 ? 'miss' : o.by || (!V ? 'reel' : m < HEFT[0] ? 'yank' : m < HEFT[1] ? 'haul' : 'reel');   // (t: how far it gets: as far as its line is long, to a wall)
     A.P = { x: lerp(from.x, P0.x, t), y: lerp(from.y, P0.y, t), z: lerp(from.z, P0.z, t) }; { const f = V || P0; A.foot = { x: lerp(S.x, f.x, t), y: lerp(S.y, f.y, t), z: lerp(S.z, f.z || 0, t) }; } A.turnTo = p => { if (between(S, p) > .01) A.facing = Math.atan2(p.y - S.y, p.x - S.x); A.ca = Math.cos(A.facing); A.sa = Math.sin(A.facing); }; A.facing = b.facing || 0; A.turnTo(P0);
     A.end = { x: S.x, y: S.y, z: S.z }; A.hook = { x: S.x, y: S.y, z: S.z + 26 * k, state: 'whirl', turn: 0, tip: 0, taut: 1 }; const z = V && !A.lump ? sizeOf(V) : k; A.near = num(o.near, A.lump ? (by === 'reel' ? (V.r || 5) + (b.r || 5) + 1 : 9 * k) : by === 'yank' ? 7 * k + 15 * z : 7 * (k + z));   // (7 from him: its head where it lies, the front of it where it stands)
     const fly = Math.max(.08, (long * t - 19 * k) / Math.max(40, num(o.pace, 420))), head = [['whirl', Math.max(.01, num(o.whirl, .28))], ['throw', .07], ['fly', fly]];
     if (by === 'miss') A.beats = [...head, ['back', fly * 1.3], ['recover', .1]];
-    else if (by === 'yank') { const c = V ? comes(A, .3, torn, .08) : { way: 0, more: 0 }; A.beats = [...head, ['bite', .07], ['strike', .08], ['drag', clamp(.16 + c.way / 420, .2, .42) + Math.min(.2, c.more)], ['recover', .24]]; }
-    else if (by === 'haul') { A.pulls = clamp(Math.round((V ? comes(A, .5, u => u, 0).way : 0) / 16), 2, 5); A.beats = [...head, ['bite', .07], ['strike', A.pulls * .17], ['recover', .16]]; }
-    else { const q = landsBy(A), T = A.T, T1 = clamp(Math.hypot(between(S, q), q.z - S.z) / 250, .16, .7), T2 = T ? clamp(between(q, T) / 150, .22, .5) : 0; A.beats = [...head, ['bite', .07], ['strike', T1 + Math.min(.2, flightTo(A, T1).more)], ...(T ? [['over', T2 + Math.min(.2, flightOn(A, T2).more)]] : []), ['recover', .14]]; if (!T && !V && !A.stand) A.spec = { ...A.spec, hold: true }; }   // (hold: at a point with no floor told him he ends in the air)
+    else if (by === 'yank') { const c = V ? comes(A, .3, torn, .08) : { way: 0, more: 0 }; A.beats = [...head, ['bite', .07], ['strike', .08], ['drag', clamp(.16 + c.way / 420, .2, Math.max(.42, c.way / 360)) + Math.min(.2, c.more)], ['recover', .24]]; }
+    else if (by === 'haul') { const w = V ? comes(A, .5, u => u, 0).way : 0; A.pulls = clamp(Math.round(w / 16), 2, Math.max(5, Math.round(w / 40))); A.beats = [...head, ['bite', .07], ['strike', A.pulls * .17], ['recover', .16]]; }
+    else { const q = landsBy(A), T = A.T, l1 = Math.hypot(between(S, q), q.z - S.z), l2 = T ? between(q, T) : 0, T1 = clamp(l1 / 250, .16, Math.max(.7, l1 / 400)), T2 = T ? clamp(l2 / 150, .22, Math.max(.5, l2 / 300)) : 0; A.beats = [...head, ['bite', .07], ['strike', T1 + Math.min(.2, flightTo(A, T1).more)], ...(T ? [['over', T2 + Math.min(.2, flightOn(A, T2).more)]] : []), ['recover', .14]]; if (!T && !V && !A.stand) A.spec = { ...A.spec, hold: true }; }   // (hold: at a point with no floor told him he ends in the air)
     heard(A);
   },
   at(A, beat, u) {
@@ -16076,7 +16077,7 @@ ACTIONS.hook = {
     st.facing = beat === 'whirl' ? faced(A, u * 1.8) : A.facing; H.tip = beat === 'throw' ? 1 : 0;
     if (beat === 'whirl') { H.state = 'whirl'; H.turn = st.facing - TAU * 1.5 * u; H.taut = Math.min(1, u * 3); put(hand); st.hookThrow = Math.max(1e-4, .6 * u); } else if (beat === 'throw') { H.state = 'whirl'; H.turn = st.facing - TAU * (1.5 + .375 * u + .125 * u * u); H.taut = 1; put(hand); st.hookThrow = lerp(.6, .72, u); }   // (once and a half round, to behind him; and from there, no slower, over his hand and ahead)
     else if (beat === 'fly') {
-      const p = hop(hand, A.P, 2 * k, u * (1.3 - .3 * u)); if (M && by !== 'miss' && H.state === 'out' && Math.hypot(between(p, A.P), p.z - A.P.z) > 6 && flies(M, H, p, 0) < 1) {   // (who it was for has gone round a corner, or a door has fallen shut: it strikes that and comes back)
+      const p = hop(hand, A.P, 2 * k, u * (1.3 - .3 * u)); if (M && by !== 'miss' && flies(M, { x: S.x, y: S.y, z: S.z + 16 * k }, p, Math.max(0, 6 - Math.hypot(between(p, A.P), p.z - A.P.z))) < 1) {   // (all of the line, at every step: who it was for has gone round a corner, or a door has fallen shut, and it comes back)
         const c = A.duration / wayOf(A); A.by = 'miss'; A.P = p; A.foot = { x: p.x, y: p.y, z: S.z }; A.beats = [A.beats[0], A.beats[1], ['fly', T * u], ['back', T * u * 1.3], ['recover', .1]]; A.duration = c * wayOf(A); heard(A); }
       H.state = 'out'; H.taut = .25; put(p, feet(S, A.foot, u)); st.hookThrow = lerp(.72, 1, u);
     } else if (by === 'miss') { H.state = beat === 'back' ? 'back' : 'none'; if (beat === 'back') put(hop(A.P, hand, 0, ease.inQuad(u)), feet(A.foot, S, ease.inQuad(u))); H.taut = .3; if (beat === 'back' && u < .7) st.hookThrow = 1; }
@@ -16339,7 +16340,7 @@ Object.defineProperty(Mover.prototype, 'wallSliding', { configurable: true, set:
 Object.defineProperty(Mover.prototype, 'roping', { configurable: true, set: its('roping'), get() { return this.wall && this.wall.way === 'rope' ? this.wall.rope : null; } });
 /** barTurn: how far round a bar he is (a rail with bar: true: section 35), radians, 0 under it and PI over it; null when he is on none */
 Object.defineProperty(Mover.prototype, 'barTurn', { configurable: true, set: its('barTurn'), get() { return mine(this) && this._wyR.bar ? this._wyR.a : null; } });
-/** hooked: the hook he has thrown (hook: section 35), as E.drawHook takes it, { x, y, z, state, turn, taut }, or null */
+/** hooked: the hook he has thrown (hook: section 35), as E.drawHook takes it, { x, y, z, state, turn, tip, taut }, or null */
 Object.defineProperty(Mover.prototype, 'hooked', { configurable: true, set: its('hooked'), get() { const A = this.action; return A && A.name === 'hook' && !A.done && A.hook && A.hook.state !== 'none' ? A.hook : null; } });
 MOVER_MOVES.push('wallRun', 'wallSlide', 'climbAside', 'bellyCrawl');
 }
