@@ -22465,7 +22465,7 @@ function shapeGeom(S, o = {}) {
   if (b[0] > b[3]) b.fill(0);
   b[2] = Math.max(0, b[2]);
   if (c.size >= 64) c.delete(c.keys().next().value);
-  c.set(key, G = { eighth: _eighths++ & 7, bounds: b, foot: S.foot || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
+  c.set(key, G = { eighth: _eighths++ & 7, bounds: b, foot: (typeof S.foot === 'function' ? S.foot(Object.assign({}, S.params, o.params)) : S.foot) || [b[0], b[1], b[3], b[4]], hull: hull2(all), contact: contact.filter(q => q.length >= 3) }); return G;
 }
 /** the convex hull of 2D points (monotone chain) */
 function hull2(P) {
@@ -23582,8 +23582,10 @@ const grasp = (J, o, i, p) => {
 const both2 = f => (J, o) => { for (const i of [0, 1]) grasp(J, o, i, f(i ? 1 : -1, i)); };
 // a foot's way over the floor while the body goes on over it: from x it steps by L: [[from, till, where it comes down], ...], by the word's own time; body: where that is then. -> what a row says of it
 const footfall = (o, x, L, v, body, side) => { let up = 0; for (const [a, b, to] of L) { if (v <= a) break; const u = Math.min(1, (v - a) / (b - a)); x = lerp(x, to, io(u)); up = u < 1 ? .17 * sin(PI * u) : 0; if (u < 1) break; } return [(x - body) / legOf(o), side, up]; };
-// the strain (0 to 1): it trembles in his legs, his back and his neck
-const shakes = (P, t, k) => { if (!(k > 0)) return; P.h = [P.h[0], P.h[1] + .008 * k * sin(t * 31), P.h[2] + .012 * k * sin(t * 43)]; P.t = [P.t[0] + .022 * k * sin(t * 37), P.t[1] + .02 * k * sin(t * 29), P.t[2]]; P.n = [P.n[0] + .05 * k * sin(t * 41), P.n[1]]; };
+// the strain (0 to 1): it trembles in his legs, his back and his neck, and past the half of it his knees knock
+const shakes = (P, t, k) => { if (!(k > 0)) return; k *= k; P.h = [P.h[0], P.h[1] + .034 * k * sin(t * 31), P.h[2] + .03 * k * sin(t * 43)]; P.t = [P.t[0] + .05 * k * sin(t * 37), P.t[1] + .04 * k * sin(t * 29), P.t[2]]; P.n = [P.n[0] + .09 * k * sin(t * 41), P.n[1]]; P.k = [P.k[0], P.k[1] + .4 * k * sin(t * 35), P.k[2]]; };
+// how much taller he stands than the figure these numbers were written for, in his own units (heroic 4.3, skeleton 2.8, bulky 2): what he has over his head and what he reaches up for is that much higher
+const tallOf = o => o.hipZ + o.torso - 19.6;
 // how much lower his hands are to be than a pose has them, in his own units, by the point they are told (a small one at a big one's cart, a giant at a child's): he bends to it, or stands up
 const lower = (s, rig, [zl, zr]) => { const L = s.handL >= 1 && Number.isFinite(s.handLZ), R = s.handR >= 1 && Number.isFinite(s.handRZ), f = (z, at) => at - (z - (s.z || 0)) / rig.o.size; return L || R ? clamp(((L ? f(s.handLZ, zl) : 0) + (R ? f(s.handRZ, zr) : 0)) / ((L ? 1 : 0) + (R ? 1 : 0)), -5, 8) : 0; };
 const bends = (P, low) => { P.h = [P.h[0] - .012 * Math.max(0, low), P.h[1], P.h[2] - .034 * low]; P.t = [P.t[0] + .055 * low, P.t[1], P.t[2]]; return P; };
@@ -23613,11 +23615,11 @@ const LEANS = { ...DRIVEN, h: [.12, 0, .76], t: [.82, 0, -.1], n: [.4, 0], y: [.
 const LURCH = { h: [.12, 0, .74], t: [.96, .08, -.35], g: [-.2], n: [.5, 0], y: [0, .3], R: [.55, .45, .25], L: [.5, .6, .05] };
 const CATCHES = { h: [-.02, 0, .72], t: [.55, -.05, .1], g: [0], n: [.35, 0], y: [0, .4], R: [.3, .85, .1], L: [.35, .85, -.05] };
 const LOOKS = { h: [0, 0, .96], t: [.07, 0, .1], g: [0], n: [.05, 0], y: [0, .1], R: [.12, .4, -.78], L: [.16, .4, -.76] };
-const lurches = w => 6 * io(clamp((w - .24) / .5, 0, 1));   // (how far he goes after it, by the time: no faster than it goes from under his hands)
+const lurches = (w, far = 6) => far * io(clamp((w - .24) / .5, 0, 1));   // (how far he goes after it, by the time: no faster than it goes from under his hands)
 /** topple (0 to 1 through a heave at what stands before him, 1 to 2 as it goes and he stumbles after it: section 34) */
 HEFT('topple', { beats: [['set', .2], ['gather', .2], ['heave', .26], ['ease', .12], ['goes', .34], ['after', .28], ['off', .2]], keep: ['gather', 'ease'], word: v => (v <= 1 ? { beat: 'heave', u: clamp(v, 0, 1) } : v < 1.55 ? { beat: 'goes', u: (v - 1) / .55 } : { beat: 'after', u: Math.min(1, (v - 1.55) / .45) }), row(v, s, rig, own) {
   if (v <= 1) return { P: mixRow({ ...own, ...LOAD }, { ...own, ...DRIVEN }, Math.max(0, v)), hands: both2(k => [lerp(8.2, 11, v), k * 2.7, 15.6 + .6 * k]) };
-  const w = clamp(v - 1, 0, 1), go = lurches(w), G = legOf(rig.o), a = past(w, .24, .64), b = past(w, .74, .97), P = goes({ ...own, ...DRIVEN, R: [.55, 0, .4], L: [.6, 0, .35] }, [[0, {}], [.24, LEANS], [.6, LURCH], [.8, CATCHES, oq], [1, LOOKS]], w);
+  const w = clamp(v - 1, 0, 1), go = lurches(w, s.toppleFar >= 0 ? Math.min(6, +s.toppleFar) : 6), G = legOf(rig.o), a = past(w, .24, .64), b = past(w, .74, .97), P = goes({ ...own, ...DRIVEN, R: [.55, 0, .4], L: [.6, 0, .35] }, [[0, {}], [.24, LEANS], [.6, LURCH], [.8, CATCHES, oq], [1, LOOKS]], w);
   P.r = [lerp(-7.4 - go, 9.6 - go, io(a)) / G, .16, .2 * sin(PI * a)]; P.l = [lerp(.7 - go, .2, io(b)) / G, .18, .1 * sin(PI * b)]; return { P, face: w < .5 ? 'shout' : null };   // (one foot swings past the other and stands, and he goes on over it)
 } });
 
@@ -23644,12 +23646,18 @@ const climbs = (u, top) => (u <= .5 ? [(top ? UP : UP - UNDER) - DRAW * io(u * 2
 // the same along a level rope: how far ahead of him, and how far it is lifted off it
 const draws = (u, mine) => (mine ? [lerp(10, 1.4, io(clamp(u / .55, 0, 1))), 0] : u < .25 ? [1.4, 0] : [lerp(1.4, 10, io(past(u, .25, 1))), sin(PI * past(u, .25, 1))]);
 const SETBACK = { h: [-.2, 0, .8], t: [-.16, 0, 0], g: [0], n: [.1, 0], y: [0, 0], r: [.16, .22, 0], l: [.36, .22, 0], k: [1, .3, .3] }, LEANT = { ...SETBACK, h: [-.44, 0, .7], t: [-.54, 0, 0], n: [-.2, 0] };
+// the rope has come free of what held it: he goes back on two long steps, his arms flung up, and stands
+const FREED = 8, FLUNG = { h: [-.2, 0, .84], t: [-.46, 0, .1], g: [0], n: [-.25, 0], y: [0, .3], R: [.1, .6, .78], L: [-.05, .75, .62], k: [1, .3, .3] }, STANDS = { h: [-.03, 0, .9], t: [-.02, 0, 0], g: [0], n: [-.1, 0], y: [0, .2], R: [.1, .34, .9], L: [.1, .34, .9], k: [1, .3, .3] };
 /** haul (the pulls he has made, and how far he is through this one: 2.4): hand over hand, down with his whole weight; haulFrom: 'ahead', leant back from a level rope (section 34) */
 HEFT('haul', { beats: [['set', .2], ['pull', .42], ['reach', .4], ['off', .2]], keep: ['pull', 'reach'], word: v => { const u = v - Math.floor(v); return u < .5 ? { beat: 'pull', u: u * 2 } : { beat: 'reach', u: u * 2 - 1 }; }, row(v, s, rig, own, M) {
   const n = Math.floor(v), u = v - n, d = n % 2 ? -1 : 1;
+  if (s.haulFree > 0) {
+    const w = Math.min(1, +s.haulFree), body = -FREED * oq(w), o = rig.o, P = goes({ ...own, ...LEANT, R: [.95, -.1, -.1], L: [.95, -.1, -.1] }, [[0, {}], [.34, FLUNG, oq], [.68, { ...FLUNG, t: [-.3, 0, -.1] }], [1, STANDS]], w);
+    P.r = footfall(o, 1.9, [[0, .42, -7.2], [.74, 1, -FREED + own.r[0] * legOf(o)]], w, body, own.r[1] + .06); P.l = footfall(o, 4.3, [[.3, .76, -FREED - 1.6]], w, body, own.l[1] + .06); return { P, face: w > .5 ? 'smile' : 'shout' };
+  }
   if (s.haulFrom !== 'ahead') {
     const k = u < .5 ? io(u * 2) : 1 - io(past(u, .5, .84)), P = mixRow({ ...own, ...TALL }, { ...own, ...SAT }, k); P.t = [P.t[0], P.t[1] + d * lerp(-.1, .1, io(u)) * (1 - k), d * lerp(.3, -.3, io(u))]; P.h = [P.h[0], P.h[1] - d * .03 * k, P.h[2]];
-    return { P, hands: both2(side => { const [z, on] = climbs(u, side === d); return [CHAIN + 1.4 * (1 - on), side * (.5 + 2.6 * (1 - on)), z]; }) };
+    return { P, hands: both2(side => { const [z, on] = climbs(u, side === d); return [CHAIN + 1.4 * (1 - on), side * (.5 + 2.6 * (1 - on)), z + tallOf(rig.o)]; }) };
   }
   const k = u < .55 ? io(u / .55) : 1 - io(past(u, .55, 1)), g = clamp(+s.dragged || 0, 0, 1), P = mixRow({ ...own, ...SETBACK }, { ...own, ...LEANT }, Math.max(k, g)); P.t = [P.t[0], P.t[1], d * lerp(.5, -.5, io(u))]; P.g = [d * lerp(.12, -.12, io(u))];
   const back = -((+s.vx || 0) * cos(rig.facing) + (+s.vy || 0) * sin(rig.facing)) / rig.o.size, w = M.back = approach(M.back || 0, clamp(back / 4, 0, 1), M.d * 7); M.went = (M.went || 0) + Math.max(0, back) * M.d; if (w > 0) for (const [q, i] of [['r', 0], ['l', .5]]) { let c = M.went / 8 + i; c -= Math.floor(c); const [x, up] = c < .6 ? [lerp(-2.4, 2.4, c / .6), 0] : [lerp(2.4, -2.4, io((c - .6) / .4)), .12 * sin(PI * (c - .6) / .4)]; P[q] = [P[q][0] + w * x / legOf(rig.o), P[q][1], P[q][2] + w * up]; }   // (as he gains he goes back with it, foot by foot)
@@ -23657,23 +23665,24 @@ HEFT('haul', { beats: [['set', .2], ['pull', .42], ['reach', .4], ['off', .2]], 
 } });
 
 /** tug: a rope between two who pull against each other (section 34): no pose of its own, both of them say haul from ahead */
-ACTIONS.tug = { beats: [['set', .2], ['pull', .4], ['reach', .4], ['won', .6], ['off', .1]], loop: true, keep: ['pull', 'reach'], rank: 'move' };
+ACTIONS.tug = { beats: [['set', .2], ['pull', .4], ['reach', .4], ['won', .85], ['off', .1]], loop: true, keep: ['pull', 'reach'], rank: 'move' };
 
 /* ---- a gate, up ---- */
 const LOW = { h: [-.2, 0, .4], t: [.62, 0, 0], g: [0], n: [.3, 0], y: [0, .2], k: [1, .9, .3] };
 const CHEST = { h: [-.06, 0, .82], t: [-.12, 0, 0], g: [0], n: [.12, 0], y: [0, .1], k: [1, .7, .3] };
 const DIP = { h: [-.04, 0, .62], t: [-.08, 0, 0], g: [0], n: [.02, 0], y: [0, .25], k: [1, .8, .3] };
 const OVER = { h: [0, 0, .94], t: [.05, 0, 0], g: [0], n: [.42, 0], y: [0, -.1], k: [1, .5, .3] };
-const LETS = { h: [-.1, 0, .84], t: [-.2, 0, 0], g: [0], n: [-.05, 0], y: [0, .4], R: [.4, .45, .75], L: [.4, .45, .75], k: [1, .4, .3] }, SCUTTLES = { h: [.06, 0, .5], t: [.95, 0, 0], g: [0], n: [.6, 0], y: [0, 0], R: [.2, .4, .5], L: [.2, .4, .5], k: [1, .3, .3] };
+const LETS = { h: [-.1, 0, .84], t: [-.2, 0, 0], g: [0], n: [-.05, 0], y: [0, .4], R: [.4, .45, .75], L: [.4, .45, .75], k: [1, .4, .3] }, WARDS = { ...LETS, h: [-.08, 0, .9], t: [-.1, 0, 0], n: [.1, 0], y: [0, .2], R: [.72, .34, .05], L: [.72, .34, .05] }, SCUTTLES = { h: [.06, 0, .5], t: [.95, 0, 0], g: [0], n: [.6, 0], y: [0, 0], R: [.2, .4, .5], L: [.2, .4, .5], k: [1, .3, .3] };
 // how high his hands are and how far ahead of his feet, by how far up it is, at size 1; and how far he has stepped in under it
 // how far he goes as he lets go, by the word's 1 to 2 (w): out ahead under it, or back; from where he set out
 const outBy = (w, on) => 4.3 + (on ? 17 * io(Math.min(1, w * 1.15)) : -10 * oq(Math.min(1, w * 1.5)));
-const heldAt = v => [v < .12 ? lerp(3, 3.6, v / .12) : v < .45 ? lerp(3.6, 15.4, io(past(v, .12, .45))) : v < .58 ? lerp(15.4, 17.2, past(v, .45, .58)) : lerp(17.2, 27.4, io(past(v, .58, .94))), v < .45 ? lerp(5.5, 4.4, v / .45) : lerp(4.4, 1.1, io(past(v, .45, .94)))], steps = v => 4.3 * io(past(v, .45, .9));
+// tall: tallOf; k: the strain, which has it sink on him, as much as SINKS
+const SINKS = 5.4, sunk = (v, k) => SINKS * k * k * io(past(v, .58, .94)), heldAt = (v, tall = 0, k = 0) => [(v < .12 ? lerp(3, 3.6, v / .12) : v < .45 ? lerp(3.6, 15.4 + .8 * tall, io(past(v, .12, .45))) : v < .58 ? lerp(15.4, 17.2, past(v, .45, .58)) + .8 * tall : lerp(17.2 + .8 * tall, 27.4 + tall, io(past(v, .58, .94)))) - sunk(v, k), v < .45 ? lerp(5.5, 4.4, v / .45) : lerp(4.4, 1.1, io(past(v, .45, .94)))], steps = v => 4.3 * io(past(v, .45, .9));
 /** bear (0 to 1): a weight taken up from the floor: at his shins at 0, his chest at .45, over his head at 1; 1 to 2, let go of and he is out from under it backward; bearOut: 1, through and out ahead (section 34) */
 HEFT('bear', { beats: [['set', .2], ['grip', .16], ['heave', .34], ['press', .36], ['hold', 1], ['off', .3]], keep: 'hold', word: v => (v < .12 ? { beat: 'grip', u: Math.max(0, v / .12) } : v < .45 ? { beat: 'heave', u: past(v, .12, .45) } : v < 1 ? { beat: 'press', u: past(v, .45, 1) } : v > 1 ? { beat: 'off', u: Math.min(1, v - 1) } : { beat: 'hold', u: 0 }), row(v, s, rig, own) {
-  const G = legOf(rig.o); if (v > 1) { const w = Math.min(1, v - 1), P = goes({ ...own, ...OVER, R: [0, .2, 1], L: [0, .2, 1] }, [[0, {}], [.35, s.bearOut > 0 ? SCUTTLES : LETS, oq], [1, s.bearOut > 0 ? { ...SCUTTLES, h: [0, 0, .7], t: [.5, 0, 0] } : {}]], w); const on = s.bearOut > 0, body = outBy(w, on), side = q => lerp(.35, own[q][1], w); return { P: { ...P, r: footfall(rig.o, 2, on ? [[0, .45, 14.5], [.72, 1, 21.3 + own.r[0] * G]] : [[0, .3, -5]], w, body, side('r')), l: footfall(rig.o, 6.4, on ? [[.35, .8, 21.3 + own.l[0] * G]] : [[.12, .6, -5.7 + own.l[0] * G]], w, body, side('l')) }, face: 'shout' }; }
-  const P = goes(own, [[0, LOW], [.12, LOW], [.45, CHEST], [.58, DIP], [.94, OVER], [1, OVER]], clamp(v, 0, 1)), [z, x] = heldAt(clamp(v, 0, 1)), go = steps(v), a = past(v, .47, .68), b = past(v, .7, .9);
-  P.l = [lerp(.9 - go, 6.4 - go, io(a)) / G, .35, .14 * sin(PI * a)]; P.r = [lerp(-.8 - go, 2 - go, io(b)) / G, .36, .12 * sin(PI * b)];   // (he steps in under it, one foot and then the other)
+  const G = legOf(rig.o); if (v > 1) { const w = Math.min(1, v - 1), P = goes({ ...own, ...OVER, R: [0, .2, 1], L: [0, .2, 1] }, [[0, {}], ...(s.bearOut > 0 ? [[.35, SCUTTLES, oq], [.7, { ...SCUTTLES, R: [.55, .4, -.1], L: [.55, .4, -.1] }], [1, { ...SCUTTLES, h: [0, 0, .7], t: [.5, 0, 0], R: own.R, L: own.L }]] : [[.3, LETS, oq], [.62, WARDS], [1, { h: own.h, t: own.t, n: own.n, R: own.R, L: own.L }]])], w); const on = s.bearOut > 0, body = outBy(w, on), side = q => lerp(.35, own[q][1], w); return { P: { ...P, r: footfall(rig.o, 2, on ? [[0, .45, 14.5], [.72, 1, 21.3 + own.r[0] * G]] : [[0, .3, -5]], w, body, side('r')), l: footfall(rig.o, 6.4, on ? [[.35, .8, 21.3 + own.l[0] * G]] : [[.12, .6, -5.7 + own.l[0] * G]], w, body, side('l')) }, face: 'shout' }; }
+  const P = goes(own, [[0, LOW], [.12, LOW], [.45, CHEST], [.58, DIP], [.94, OVER], [1, OVER]], clamp(v, 0, 1)), e = clamp(+s.strain || 0, 0, 1), sink = sunk(v, e), [z, x] = heldAt(clamp(v, 0, 1), tallOf(rig.o), e), go = steps(v), a = past(v, .47, .68), b = past(v, .7, .9);
+  P.l = [lerp(.9 - go, 6.4 - go, io(a)) / G, .35, .14 * sin(PI * a)]; P.r = [lerp(-.8 - go, 2 - go, io(b)) / G, .36, .12 * sin(PI * b)]; P.h = [P.h[0], P.h[1], P.h[2] - .92 * sink / rig.o.hipZ]; P.n = [P.n[0] + .1 * sink, 0];   // (he steps in under it, one foot and then the other; and as it sinks he goes down with it, his head bowed)
   return { P, hands: both2(k => [x, k * lerp(4.6, 5.4, v), z]), face: v > .1 && v < .9 ? 'angry' : null };
 } });
 
@@ -23687,28 +23696,33 @@ HEFT('holdShut', { beats: [['set', .25], ['hold', 1], ['flung', .5], ['off', .2]
 /** winch (rounds, and how far through this one: 2.4): wound with both hands on its handle, over the top away from him and back under; winchBy: 'wheel', a great wheel that faces him, by its rim, hand over hand (section 34) */
 HEFT('winch', { beats: [['set', .2], ['wind', .95], ['off', .2]], keep: 'wind', word: v => ({ beat: 'wind', u: v - Math.floor(v) }), row(v, s, rig, own) {
   if (s.winchBy === 'wheel') {
-    const c = v * 1.5, n = Math.floor(c), u = c - n, d = n % 2 ? -1 : 1, k = sin(PI * u), at = [-1, 1].map(side => rimAt(u, side, side === d, 7.6, 15, 7)), low = lower(s, rig, [at[0][2], at[1][2]]), P = { ...own, h: [-.1, d * .07 * k, .9 - .13 * u], t: [.2, d * lerp(-.2, .2, io(u)), d * lerp(.32, -.32, io(u))], g: [d * lerp(.1, -.1, io(u))], n: [.25, d * lerp(-.1, .1, io(u))], y: [0, 0], r: [-.12, .3, 0], l: [.14, .3, 0], k: [1, .5, .3] };
-    return { P: bends(P, low), hands: both2((side, i) => [at[i][0], at[i][1], at[i][2] - low]) };
+    const way = v < 0 ? -1 : 1, c = Math.abs(v) * RIMS, d = Math.floor(c) % 2 ? -way : way, k = sin(PI * (c % 1)), dn = (1 - cos(PI * c)) / 2, at = [-1, 1].map(side => rimAt(c, side * way, 7.6, 15, 7)), low = lower(s, rig, [at[0][2], at[1][2]]);
+    return { P: bends({ ...own, h: [-.12 + .04 * dn, d * .08 * k, .97 - .27 * dn], t: [.1 + .3 * dn, d * .12 * k, -d * .16 * k], g: [d * .06 * k], n: [.12 + .22 * dn, 0], y: [0, 0], r: [-.14, .3, 0], l: [.16, .3, 0], k: [1, .5, .3] }, low), hands: both2((side, i) => [at[i][0], side * at[i][1], at[i][2] - low]) };   // (down with his weight on the one side, and up from his knees on the other)
   }
   const a = v * TAU, dn = (1 - cos(a)) / 2, fw = sin(a), z = 14 + 4.2 * cos(a), low = lower(s, rig, [z, z]); return { P: bends({ ...own, h: [-.12 + .08 * fw, 0, .93 - .19 * dn], t: [.3 + .18 * fw + .18 * dn, 0, 0], g: [0], n: [.35 + .2 * dn, 0], y: [0, 0], r: [-.3, .24, 0], l: [.22, .24, 0], k: [1, .4, .3] }, low), hands: both2(k => [8.4 + 4.2 * fw, k * 1.9, z - low]) };
 } });
-// a hand on a wheel that faces him, x ahead, its hub at z, R out: the one that has it rides its own side down, the other comes back up off it. side: -1 the left
-const rimAt = (u, side, rides, x, z, R) => { const a = rides ? lerp(1.35, -.55, u) : lerp(-.55, 1.35, io(u)), off = rides ? 0 : 1.6 * sin(PI * u); return [x - off, side * R * cos(a), z + R * sin(a)]; };
+// a hand on a wheel that faces him, x ahead, its hub at z, R out: [ahead, out to its own side, up]. The rim goes down on the one side and up on the other: the hand that goes with it down (side: 1) has it for the first
+// of two grips, pulls, and comes back up off it; the other pushes up through the second, and has come down off it in the first. c: the grips made, a third of a round each: a hand goes as the rim goes under it
+const RIMS = 3, rimAt = (c, side, x, z, R) => { const u = c % 1, rides = (Math.floor(c) % 2 ? -1 : 1) === side, a = 1.4 - TAU / RIMS * (side > 0 ? (rides ? u : 1 - io(u)) : rides ? 1 - u : io(u)); return [x - (rides ? 0 : 1.7 * sin(PI * u)), R * cos(a), z + R * sin(a)]; };
 
 /* ---- on the go: a bar before his chest, a cart by its handles, a ball under his hands ---- */
 // his legs are the walk's, set back under the lean; at a stand, straining, he digs in
-const strides = (own, s, P, back) => { const k = clamp(Math.hypot(+s.vx || 0, +s.vy || 0) / 12, 0, 1), f = (q, x) => [lerp(x, own[q][0] - back, k), lerp(.2, own[q][1], k), lerp(0, own[q][2], k)]; return { ...own, ...P, r: f('r', -.6), l: f('l', .04), k: [1, .25, .35] }; };
+// (and where he goes round, a capstan or a cart that swings, each foot takes the way round that is its own: the inner one a shorter step, and both along the bend, so that they stay where they stand)
+const strides = (own, s, P, back, rig, M) => {
+  const v = Math.hypot(+s.vx || 0, +s.vy || 0), k = clamp(v / 12, 0, 1), G = legOf(rig.o), w = M.face === undefined || !(M.d > 0) ? 0 : angDiff(M.face, rig.facing) / M.d, bend = M.bend = lerp(M.bend || 0, v > 6 ? clamp(w * rig.o.size / v, -.12, .12) : 0, Math.min(1, M.d * 20)); M.face = rig.facing;
+  const f = (q, x) => { const d = q === 'r' ? 1 : -1, y = own[q][1] * G * d, a = own[q][0] * G * (1 - bend * y) - back * G, R = Math.abs(bend) > .004 ? 1 / bend : 0, r = R - y, F = R ? [r * sin(a / r), R - r * cos(a / r)] : [a, y]; return [lerp(x, F[0] / G, k), lerp(.2, F[1] * d / G, k), lerp(0, own[q][2], k)]; }; return { ...own, ...P, r: f('r', -.6), l: f('l', .04), k: [1, .25, .35] };
+};
 /** capstan (true): walked round by its bar, his chest to it and his hands on it (section 34) */
-HEFT('capstan', { beats: [['set', .25], ['walk', 1], ['off', .2]], keep: 'walk', word: () => ({ beat: 'walk', u: 0 }), row: (v, s, rig, own) => { const e = clamp(s.strain === undefined ? .4 : +s.strain || 0, 0, 1), low = lower(s, rig, [13.4, 13.4]); return { walks: true, P: bends(strides(own, s, { h: [-.12 - .06 * e, own.h[1], .87 - .09 * e], t: [.5 + .24 * e, 0, 0], g: own.g, n: [.6 + .3 * e, 0], y: [0, 0] }, .22), low), hands: both2(k => [7.6, k * 4.2, 13.4 - low]) }; } });
+HEFT('capstan', { beats: [['set', .25], ['walk', 1], ['off', .2]], keep: 'walk', word: () => ({ beat: 'walk', u: 0 }), row: (v, s, rig, own, M) => { const e = clamp(s.strain === undefined ? .4 : +s.strain || 0, 0, 1), low = lower(s, rig, [13.4, 13.4]); return { walks: true, P: bends(strides(own, s, { h: [-.12 - .06 * e, own.h[1], .87 - .09 * e], t: [.5 + .24 * e, 0, 0], g: own.g, n: [.6 + .3 * e, 0], y: [0, 0] }, .22, rig, M), low), hands: both2(k => [7.6, k * 4.2, 13.4 - low]) }; } });
 /** cart (1: pushed before him by its two handles; -1: pulled after him, between its shafts: section 34) */
-HEFT('cart', { beats: [['set', .25], ['go', 1], ['off', .2]], keep: 'go', word: () => ({ beat: 'go', u: 0 }), row: (v, s, rig, own) => { const e = clamp(+s.strain || 0, 0, 1), low = lower(s, rig, v < 0 ? [11.4, 11.4] : [11.8, 11.8]); return v < 0
-  ? { walks: true, P: bends(strides(own, s, { h: [-.06, own.h[1], .88 - .08 * e], t: [.55 + .2 * e, 0, own.t[2] * .4], n: [.3 + .2 * e, 0], y: [0, 0] }, .16), low * .8), hands: both2(k => [-2.6, k * 4.8, 11.4 - low]) }
-  : { walks: true, P: bends(strides(own, s, { h: [-.1, own.h[1], .9 - .08 * e], t: [.38 + .26 * e, 0, own.t[2] * .3], n: [.35 + .3 * e, 0], y: [0, 0] }, .14), low), hands: both2(k => [7.8, k * 3.8, 11.8 - low]) }; } });
+HEFT('cart', { beats: [['set', .25], ['go', 1], ['off', .2]], keep: 'go', word: () => ({ beat: 'go', u: 0 }), row: (v, s, rig, own, M) => { const e = clamp(+s.strain || 0, 0, 1), low = lower(s, rig, v < 0 ? [11.4, 11.4] : [11.8, 11.8]); return v < 0
+  ? { walks: true, P: bends(strides(own, s, { h: [-.06, own.h[1], .88 - .08 * e], t: [.55 + .2 * e, 0, own.t[2] * .4], n: [.3 + .2 * e, 0], y: [0, 0] }, .16, rig, M), low * .8), hands: both2(k => [-2.6, k * 4.8, 11.4 - low]) }
+  : { walks: true, P: bends(strides(own, s, { h: [-.1, own.h[1], .9 - .08 * e], t: [.38 + .26 * e, 0, own.t[2] * .3], n: [.35 + .3 * e, 0], y: [0, 0] }, .14, rig, M), low), hands: both2(k => [7.8, k * 3.8, 11.8 - low]) }; } });
 // a hand on a ball that rolls on: q: 0 to 1 of its round, on it for .62 of that and back over it for the rest: [the angle on the ball, how far off it]
 const RIDES = 1.6, rollsBy = q => { q -= Math.floor(q); return q < .62 ? [lerp(2.7, 1.72, q / .62), 0] : [lerp(1.72, 2.7, io((q - .62) / .38)), sin(PI * (q - .62) / .38)]; };
 /** trundle (how far it has rolled, in turns of his hands: 1.6 radians of the ball to each): a ball, a barrel, a boulder rolled on before him, his hands walking over it; trundleOff: 0 to 1, the shove that sends it off (section 34) */
 HEFT('trundle', { beats: [['set', .25], ['roll', 1], ['shove', .22], ['off', .16]], keep: 'roll', word: (v, s) => (s.trundleOff > 0 ? { beat: 'shove', u: Math.min(1, +s.trundleOff) } : { beat: 'roll', u: v - Math.floor(v) }), row(v, s, rig, own, M) {
-  const e = clamp(+s.strain || 0, 0, 1), w = clamp(+s.trundleOff || 0, 0, 1), P = strides(own, s, { h: [-.12, own.h[1], .86 - .08 * e], t: [.62 + .12 * e, 0, .2 * sin(v * TAU)], n: [.6, 0], y: [0, 0] }, .2);
+  const e = clamp(+s.strain || 0, 0, 1), w = clamp(+s.trundleOff || 0, 0, 1), P = strides(own, s, { h: [-.12, own.h[1], .86 - .08 * e], t: [.62 + .12 * e, 0, .2 * sin(v * TAU)], n: [.6, 0], y: [0, 0] }, .2, rig, M);
   if (w > 0) { const Q = { ...P, h: [.12, 0, .8], t: [.75, 0, 0], n: [.45, 0], y: [0, .2], R: [.75, .1, .55], L: [.75, .1, .55] }; const F = M.sh || (M.sh = M.P ? { R: M.P.R, L: M.P.L } : { R: [.5, .05, .3], L: [.5, .05, .3] }); return { walks: true, P: mixRow({ ...P, ...F }, Q, io(w)), face: 'shout' }; }
   M.sh = null;
   return { walks: true, P, hands: both2((k, i) => { const [a, off] = rollsBy(v + (i ? .5 : 0)), r = 9 + 1.8 * off; return [14 + cos(a) * r, k * 3.2, 9 + sin(a) * r]; }) };
@@ -23719,13 +23733,13 @@ HEFT('trundle', { beats: [['set', .25], ['roll', 1], ['shove', .22], ['off', .16
 const KINDS = {
   topple: { tall: [40, 4, 1], half: [4, .5, 1], high: [0, 0, 1], balance: [.2, .02], most: [PI / 2, .1], heaves: [3, 1], falls: [0, 0], weight: [1, .05] },
   upend: { tall: [12, 4, 1], deep: [14, 4, 1], wide: [24, 4, 1], weight: [1, .05] },
-  haul: { drop: [58, 1, 1], high: [14.2, 2, 1], near: [18, 2, 1], weight: [1, .05] },
+  haul: { drop: [58, 1, 1], high: [14.2, 2, 1], near: [18, 2, 1], long: [70, 10, 1], weight: [1, .05] },
   bear: { bar: [3, 0, 1], wide: [32, 4, 1], lasts: [8, .1], weight: [1, .05] },
   holdShut: { weight: [1, .05] },
   winch: { high: [0, 0, 1], arm: [0, 0, 1], rounds: [4, .1], weight: [1, .05] },
   capstan: { arm: [13, 4, 1], high: [13.4, 3, 1], bars: [4, 1], rounds: [1.5, .02], weight: [1, .05] },
   cart: { shaft: [19, 4, 1], high: [11.8, 3, 1], grip: [3.8, .5, 1], r: [8, 1, 1], pace: [46, 1], weight: [1, .05] },
-  trundle: { r: [9, 2, 1], pace: [40, 1], weight: [1, .05] },
+  trundle: { r: [9, 2, 1], wide: [0, 0, 1], pace: [40, 1], weight: [1, .05] },
   tug: { far: [18, 2], near: [30, 8], weight: [1, .05] }
 };
 // the numbers of one: what the action was told, what the thing says itself, its entry in E.FIXTURES, the way's own. One that is no number is left out, and none is less than it can be
@@ -23738,7 +23752,8 @@ const sizeUp = (T, way, o = {}) => {
 const handsOn = T => T._hv || (T._hv = { L: [], n: null, way: null, idle: 0 });
 const leads = A => handsOn(A.T).L[0] === A, force = A => handsOn(A.T).L.reduce((s, q) => s + (q.push || 0), 0);
 const joins = A => { const H = handsOn(A.T); H.L = H.L.filter(q => q !== A && !q.done); H.L.push(A); H.n = A.n; H.way = A.way; H.idle = 0; if (A.way !== 'tug') A.T.user = H.L[0].body; };   // (one who pulls against him is no thing: nothing is written on him)
-const leaves = A => { const T = A.T, H = T && T._hv, b = A.body; if (b._hvA === A && A.done) { b._hvA = null; if (b.operating === T) b.operating = null; } if (!H) return; H.L = H.L.filter(q => q !== A); if (H.way !== 'tug') T.user = H.L.length ? H.L[0].body : null; if (H.way === 'holdShut' && !H.L.length) { if (T.way === 'swing' && !T.burst && !T.locked) T.to = T.jarred > 6 ? 1 : 0; T.jarred = T.rammed = 0; if (!T.burst) T.ajar = 0; } };   // (a door nobody holds any more: shut, or, on a blow, open)
+const leaves = A => { const T = A.T, H = T && T._hv, b = A.body; if (b._hvA === A && A.done) { b._hvA = null; if (b.operating === T) b.operating = null; } if (!H) return; H.L = H.L.filter(q => q !== A); if (H.way !== 'tug') T.user = H.L.length ? H.L[0].body : null; if (!H.L.length) freed(T, H); };
+const freed = (T, H) => { if (H.way !== 'holdShut') return; if (T.way === 'swing' && !T.burst && !T.locked) T.to = T.jarred > 6 ? 1 : 0; T.jarred = T.rammed = 0; if (!T.burst) T.ajar = 0; };   // (a door nobody holds any more: shut, or, on a blow, open)
 const setTo = (T, at) => { const was = T.on; T.at = clamp(at, 0, 1); T.on = T.at > .5; if (T.to !== undefined) T.to = T.at; if (was !== undefined && was !== T.on) T._cue = (T._cue | 0) | 4; };
 // a way along the floor for what is r wide: q ({ x, y, z }) goes by dx, dy: walls stop it, it slides along them, and a brink it would go over stops it (drops: it goes over). skip: the solid that is itself, or in its hands. -> how much of the way it did not get
 const along = (M, q, dx, dy, skip, drops) => {
@@ -23755,15 +23770,30 @@ const along = (M, q, dx, dy, skip, drops) => {
 // it is put there, and turned that way: a thing of a map with its solid
 const placed = (T, x, y, z, a) => { T.x = x; T.y = y; if (z !== undefined) T.z = z; if (a !== undefined) T.facing = a; if (T._moved) T._moved(); };
 const rolled = (T, n, M, dx, dy, drops) => { const q = { x: T.x, y: T.y, z: T.z || 0, r: n.r, h: n.r * 1.8 }, lost = along(M, q, dx, dy, T.solid, drops); placed(T, q.x, q.y, q.off === undefined ? q.z : T.z); if (q.off !== undefined) T.drops = q.off; return lost; };
+// a ball goes that way, by so much: one that faces a way (a map's, a barrel) is turned to it, or its back to it, whichever is nearer, and rolls over its front or over its back; one that faces none is drawn by its heading
+const over = T => (T.facing !== undefined && T.heading !== undefined && cos(angDiff(T.facing, T.heading)) < 0 ? -1 : 1), turnsIt = (T, a, dt) => { T.heading = a; if (T.facing === undefined) return; const to = T.facing + angDiff(T.facing, a), f = approachAng(T.facing, Math.abs(to - T.facing) > PI / 2 ? to + PI : to, 5.5 * dt); if (Math.abs(angDiff(T.facing, f)) > 1e-9) placed(T, T.x, T.y, undefined, f); }, spins = (T, d, r) => { T.spun = (T.spun || 0) + over(T) * d / r; };
+// how many turns of his hands it has rolled the way it goes: above 0, whatever it has rolled before
+const turnsOf = (T, spun = T.spun || 0) => 1 + (((over(T) * spun / RIDES) % 99) + 99) % 99;
 // the rise of the ground under it the way it goes, for each unit
 const rise = (M, x, y, z, a, r) => { if (!M || !M.slopes) return 0; const g = k => M.groundAt(x + cos(a) * r * k, y + sin(a) * r * k, 0, z + 6, HEIGHTS.step), d = (g(.5) - g(-.5)) / r; return Math.abs(d) < 2 ? d : 0; };
-// a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little
-const toppled = (n, t) => (t < n.falls ? lerp(n.balance, n.most, Math.pow(t / n.falls, 2.4)) : n.most - .06 * Math.exp(-9 * (t - n.falls)) * Math.abs(sin(16 * (t - n.falls))));
+// what stands where it is to come down, itself left out: ask(height at a point over the floor it stands on), for points of a strip before it: from, to: how far ahead of its middle; half: how wide to either side
+const before = (T, M, a, from, to, half, ask) => {
+  const L = M.solids, i = T.solid && L ? L.indexOf(T.solid) : -1, c = cos(a), q = sin(a), z = T.floor === undefined ? T.z || 0 : T.floor, e = half + 1, X = [from, to].flatMap(f => [T.x + c * f - e, T.x + c * f + e]), Y = [from, to].flatMap(f => [T.y + q * f - e, T.y + q * f + e]); if (i >= 0) L.splice(i, 1);
+  try { const H = M._heights(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)), N = Math.max(1, Math.ceil(half / 2)); for (let k = -N; k <= N; k++) for (let f = from; f <= to; f++) { const r = half * k / N, x = T.x + c * f - q * r, y = T.y + q * f + c * r; if (ask(H(x, y) - z, f, x, y) === false) return false; } return true; } finally { if (i >= 0) L.splice(i, 0, T.solid); }
+};
+// how far over a post can go that way: as far as it goes, or till it lies against what stands there: its far face on an edge, or its end against a side it is too short to get over
+const overTo = (T, n, a, M) => { let most = n.most; if (M && M._heights) before(T, M, a, n.half + 1, n.half + n.tall, n.half * .8, (h, f) => { const d = f - n.half - .7; if (h > 2.5) most = Math.min(most, d * d + h * h < n.tall * n.tall ? Math.atan2(d, h) : Math.asin(d / n.tall)); }); return most; };
+// is there room for it to go over that way: for a post, to be past its balance by something; for a table the floor it comes down on, its own, with nothing on it
+const ROOM = { topple: (T, n, a, M) => overTo(T, n, a, M) > n.balance + .12, upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => { const cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return Math.abs(h) < 2.5 && !(h < 1 && M.blocked && M.cell(cx, cy) === 0 && M.blocked[cy * M.w + cx]); }) };
+// a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little. rest: how far over it comes to lie, where something stops it; downAt: when that is
+const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), downAt = (T, n) => n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / Math.max(.01, n.most - n.balance), 0, 1), 1 / 2.4);
+const toppled = (T, n, t) => { const e = downAt(T, n), most = restOf(T, n); return t < e ? lerp(n.balance, n.most, Math.pow(t / n.falls, 2.4)) : most - Math.min(.06, most * .1) * Math.exp(-9 * (t - e)) * Math.abs(sin(16 * (t - e))); };
+const goesOver = (T, n, M) => { T.gone = 0; T.lean = 1; T.tilt = n.balance; T.rest = overTo(T, n, T.dir || 0, M); };
 const byIts = (dt, f) => { for (let left = Math.min(dt, 6), h; left > 1e-9; left -= h) f(h = Math.min(left, 1 / 120)); };
 // what each does by itself, nobody's hand on it (or what is left of it to its weight, while there is)
 const RESTS = {
   topple(T, n, dt, M, held) {
-    if (T.gone !== undefined) { const was = T.gone; T.gone += dt; T.tilt = toppled(n, T.gone); if (was < n.falls && T.gone >= n.falls) { T.fell = true; setTo(T, 1); } return; }
+    if (T.gone !== undefined) { const was = T.gone, e = downAt(T, n); T.gone += dt; T.tilt = toppled(T, n, T.gone); if (was < e && T.gone >= e) { T.fell = true; setTo(T, 1); } return; }
     byIts(dt, h => { if (!held) T.share = Math.max(0, (T.share || 0) - .22 * h); if (!(T.lean > 0) && !(T.v < 0)) return; T.v = (T.v || 0) - 8 * (1.15 - (T.lean || 0)) * h; T.lean = (T.lean || 0) + T.v * h; if (T.lean <= 0) { T.lean = 0; T.v = T.v < -1.2 ? -.22 * T.v : 0; } }); T.tilt = n.balance * (T.lean || 0); setTo(T, .5 * (T.lean || 0));   // (it rocks back onto its foot)
   },
   upend(T, n, dt) {
@@ -23778,23 +23808,27 @@ const RESTS = {
   trundle(T, n, dt, M) {
     byIts(dt, h => {
       if (T.drops !== undefined) { T.vz = (T.vz || 0) - 620 * h; T.z += T.vz * h; if (T.z <= T.drops) { T.z = T.drops; if (T.vz < -60) T.fell = true; T.vz = 0; T.drops = undefined; } }
-      const v = Math.hypot(T.vx || 0, T.vy || 0), a = v > .5 ? Math.atan2(T.vy, T.vx) : T.heading || 0; let ax = 0, ay = 0; if (M && M.slopes && T.drops === undefined) { ax = -rise(M, T.x, T.y, T.z || 0, 0, n.r) * 210; ay = -rise(M, T.x, T.y, T.z || 0, PI / 2, n.r) * 210; }
-      if (!v && Math.hypot(ax, ay) < 12) { T.vx = T.vy = 0; return; } const slow = Math.max(0, v - 7 * h) / (v || 1); T.vx = (T.vx || 0) * slow + ax * h; T.vy = (T.vy || 0) * slow + ay * h; const w = Math.hypot(T.vx, T.vy); if (!w) return;
-      T.heading = Math.atan2(T.vy, T.vx); const lost = rolled(T, n, M, T.vx * h, T.vy * h, true); T.spun = (T.spun || 0) + w * h / n.r; if (lost > w * h * .5) { T.bumped = w; T.vx *= -.2; T.vy *= -.2; } });
+      let ax = 0, ay = 0; if (M && M.slopes && T.drops === undefined) { ax = -rise(M, T.x, T.y, T.z || 0, 0, n.r) * 210; ay = -rise(M, T.x, T.y, T.z || 0, PI / 2, n.r) * 210; }
+      if (n.wide > 0 && T.facing !== undefined) { const c = cos(T.facing), q = sin(T.facing), u = (T.vx || 0) * c + (T.vy || 0) * q, g = ax * c + ay * q; T.vx = u * c; T.vy = u * q; ax = g * c; ay = g * q; }   // (a barrel rolls over its front or its back, and no other way)
+      const v = Math.hypot(T.vx || 0, T.vy || 0); if (!v && Math.hypot(ax, ay) < 12) { T.vx = T.vy = 0; return; } const slow = Math.max(0, v - 7 * h) / (v || 1); T.vx = (T.vx || 0) * slow + ax * h; T.vy = (T.vy || 0) * slow + ay * h; const w = Math.hypot(T.vx, T.vy); if (!w) return;
+      turnsIt(T, Math.atan2(T.vy, T.vx), h); const lost = rolled(T, n, M, T.vx * h, T.vy * h, true); spins(T, w * h, n.r); if (lost > w * h * .5) { T.bumped = w; T.vx *= -.2; T.vy *= -.2; } });
   },
-  holdShut(T, n, dt) { if (T.ajar > 0 && !T.burst) T.ajar = Math.max(0, T.ajar - dt); }
+  holdShut(T) { T.ajar = T.jarred = T.rammed = 0; }   // (a burst door's too, once its burst is told)
 };
 const CUES = ['fell', 'bumped', 'burst'];
 /** a step of a heavy thing (section 34) by itself: E.settle(thing, dt, map). What nobody has hold of rocks back onto its foot, runs back, comes down, rolls on; what somebody works is left to him. thing.fell is true
  *  for the step it lands, thing.bumped how fast it was as it ran into something. Before the actions' steps, at every step; an E.Heavy's own update does it. Returns the thing */
-E.settle = (T, dt, map) => { const H = T && T._hv; if (!H || !H.n || !(dt > 0)) return T; H.idle++; if (H.L.length && H.idle > 3) { H.L = []; T.user = null; } if (H.L.length || H.way === 'tug') return T; for (const c of CUES) if (T[c]) T[c] = false; if (T.stuck) T.stuck = false; RESTS[H.way](T, H.n, dt, map === undefined ? T.map : map); return T; };   // (one whose worker is stepped no more, dropped by a level's end, is let go of)
+E.settle = (T, dt, map) => { const H = T && T._hv; if (!H || !H.n) return T; if (H.way !== 'tug') for (const c of CUES) if (T[c]) T[c] = false; if (!(dt > 0)) return T; H.idle++; if (H.L.length && H.idle > 3) { H.L = []; T.user = null; freed(T, H); } if (H.L.length || H.way === 'tug') return T; if (T.stuck) T.stuck = false; RESTS[H.way](T, H.n, dt, map === undefined ? T.map : map); return T; };   // (one whose worker is stepped no more, dropped by a level's end, is let go of)
+// a door somebody holds shut is a thing of section 24's: its own update settles it too
+const fixtureStep = Fixture.prototype.update; Fixture.prototype.update = function (dt, bodies) { if (this._hv && this._hv.way === 'holdShut') E.settle(this, dt, this.map); return fixtureStep.call(this, dt, bodies); };
 /** has a heavy thing struck this one, in this step (section 34): E.crushes(thing, body): true once for each: what a post or a table comes down on, who is under a gate as it falls, what a cart or a ball runs into at 25 a second and
  *  more. body: { x, y, r }. Not whoever has his hands on it */
 E.crushes = (T, b, r) => {
   const H = T && T._hv, n = H && H.n; if (!n || H.L.some(q => q.body === b)) return false; const R = r === undefined ? b.r || 5 : r, x = b.x - T.x, y = b.y - T.y, W = H.way, S = H.hit || (H.hit = new Set());
   if (W === 'cart' || W === 'trundle') { const v = W === 'cart' ? Math.abs(T.v || 0) : Math.hypot(T.vx || 0, T.vy || 0); if (v < 25) { S.clear(); return false; } if (Math.hypot(x, y) > n.r + R || Math.abs((b.z || 0) - (T.z || 0)) > n.r * 2) { S.delete(b); return false; } if (S.has(b)) return false; S.add(b); return true; }
   if (!T.fell) return false; const a = W === 'bear' ? (T.facing || 0) : T.dir || 0, f = x * cos(a) + y * sin(a), s = Math.abs(y * cos(a) - x * sin(a));
-  return W === 'topple' ? T.on === true && f > -R && f < n.half + n.tall + R && s < n.half + R : W === 'upend' ? T.on === true && f > 0 && f < n.deep / 2 + n.tall + R && s < n.wide / 2 + R : W === 'bear' ? Math.abs(f) < 3 + R && s < n.wide / 2 + R : false;
+  if (W === 'topple') { const t = restOf(T, n), d = Math.max(0, f - n.half - R), z = (b.z || 0) - (T.z || 0); return T.on === true && f > -R && d < n.tall * sin(t) && s < n.half + R && z + (b.h || 28) > d * cos(t) / sin(t) && z < n.tall; }   // (along it, as far as it lies: not who stands behind the wall it lies against)
+  return W === 'upend' ? T.on === true && f > 0 && f < n.deep / 2 + n.tall + R && s < n.wide / 2 + R : W === 'bear' ? Math.abs(f) < 3 + R && s < n.wide / 2 + R : false;
 };
 
 /* ---- the one who works it ---- */
@@ -23804,12 +23838,16 @@ const onTo = (A, beat) => { const K = A._kp, k = A.duration / (wayOf(A) || 1), i
 const stickOf = A => { const s = A.stick !== undefined ? A.stick : typeof A.o.stick === 'function' ? A.o.stick(A) : A.o.stick, b = A.body, v = s !== undefined ? s : b instanceof Mover ? [b._lvX || 0, b._lvY || 0] : null; return Array.isArray(v) ? [+v[0] || 0, +v[1] || 0] : null; };
 const strong = (b, m, w) => clamp(Math.sqrt((b._ms !== undefined ? b._ms : Object.prototype.hasOwnProperty.call(b, 'mass') && +b.mass > 0 ? +b.mass : m * m) / w), .4, 1.8);
 // he goes there: no wall and no brink is walked through (the thing itself is not in his way). -> [x, y, z]
-const treads = (A, x, y) => { const b = A.body, z = A.zz === undefined ? b.z || 0 : A.zz, q = { x: b.x, y: b.y || 0, z, r: b.r || 5, h: b.h, step: b.step }; along(A.map, q, x - q.x, y - q.y, A.T.solid); A.zz = q.z; return [q.x, q.y, q.z]; };
+const treads = (A, x, y, b = A.body, zz = 'zz') => { const z = A[zz] === undefined ? b.z || 0 : A[zz], q = { x: b.x, y: b.y || 0, z, r: b.r || 5, h: b.h, step: b.step }; along(A.map, q, x - q.x, y - q.y, A.T.solid); A[zz] = q.z; return [q.x, q.y, q.z]; };   // (b: whom, him or the one he pulls against; zz: where the height each stands at is kept)
 const at2 = (x, y, a, f, r = 0) => [x + cos(a) * f - sin(a) * r, y + sin(a) * f + cos(a) * r], toward = (A, T) => { const x = T.x - A.start.x, y = (T.y || 0) - (A.start.y || 0); return Math.hypot(x, y) > .01 ? Math.atan2(y, x) : faceOf(A.body) || 0; };
 const wayOf4 = (T, a) => (T.solid ? (T.facing || 0) + Math.round(angDiff(T.facing || 0, a) / (PI / 2)) * PI / 2 : a), wayOf2 = (T, a) => (T.facing === undefined ? a : Math.abs(angDiff(T.facing, a)) > PI / 2 ? T.facing + PI : T.facing);   // (square to one of a solid's four sides; to one of the two faces of what has a facing)
 const said = (d, a) => (d === undefined || d === null || !Number.isFinite(_dir(d)) ? a : _dir(d));
 const told = A => (A.o.dir !== undefined ? A.o.dir : A.T._only);   // (which way: the action's word, or a map's thing's own)
-const faces = A => { const T = A.T; T.dir = A.spot[2]; if (T.solid) placed(T, T.x, T.y, undefined, T.dir); };   // (the way it goes over: a solid is turned to it, on its own square)
+// who is at it already, besides him; and of the places along it the nearest to where he would be (want) that is a gap from each of theirs (taken), between lo and hi. undefined: there is none
+const mates = A => handsOn(A.T).L.filter(q => q !== A && !q.done), clearOf = (want, taken, gap, lo, hi) => [want, ...taken.flatMap(t => [t - gap, t + gap])].filter(v => v >= lo - .01 && v <= hi + .01 && taken.every(t => Math.abs(v - t) > gap - .1)).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
+const nearestOf = (list, want, taken) => list.filter(v => !taken.includes(v)).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
+const faces = A => { const T = A.T; T.dir = A.way0 === undefined ? A.spot[2] : A.way0; if (T.solid) placed(T, T.x, T.y, undefined, T.dir); };   // (the way it goes over: a solid is turned to it, on its own square)
+const latched = A => { for (const k of ['latch', 'pawl']) if (A.o[k] !== undefined) A.T[k] = A.o[k]; };
 const DOES = {}, HANDS = [['handL', 0], ['handR', 1]];
 // An entry's part of the body: D: { spot(A): where he stands to it, [x, y, the way he faces]; step(A, beat, u, dt): { v: the word, at, a, hands: [left, right], strain, more: other words }, holds: the beats with his hands on it, least: those a hand that lets go waits out, off(A): what letting go is }
 const heaves = (name, D) => {
@@ -23819,41 +23857,44 @@ const heaves = (name, D) => {
     setup(A) {
       const T = A.o.other, b = A.body; if (!T || T.x === undefined) throw new Error('E.Action("' + name + '") needs { other }: the thing, { x, y, z }' + (name === 'tug' ? ', or who pulls against him' : ''));
       // (finish: let go of within .25 s of being asked, a tap: the heave it asked for is made, and he waits its round out for the next)
-      A.T = T; A.way = name; const me = measure(b, A.o.rig); A.m = me.k; A.hand1 = me.o.lefty ? -1 : 1; A.map = A.o.map !== undefined ? A.o.map : b._m || null; A.n = sizeUp(T, name, A.o); for (const q of ['high', 'grip']) if (A.n[q] && !T.solid && T[q] === undefined && A.o[q] === undefined && !FIXTURES[T.shape]) A.n[q] *= A.m; A.k = strong(b, A.m, A.n.weight); A.lt = 0; A.push = 0; A.f0 = faceOf(b) || 0; A.finish = () => { if (A.ends) return; A.ends = true; A.tap = A.t - (A.ask || 0) < .25; A.till = A._laps(A.t) + (D.least && A.beat !== 'set' && !D.least.includes(A.beat) ? 1 : 0); }; if (D.begins) D.begins(A);
-      A.spot = D.spot(A); if (D.takes) D.takes(A); const dx = A.spot[0] - A.start.x, dy = A.spot[1] - (A.start.y || 0), far = Math.hypot(dx, dy); A.via = D.turns && far > 8 ? Math.atan2(dy, dx) : null; const turn = A.via === null ? Math.abs(angDiff(A.f0, A.spot[2])) : Math.abs(angDiff(A.f0, A.via)) + Math.abs(angDiff(A.via, A.spot[2]));
-      A.beats = A.spec.beats.map((q, i) => (i ? q.slice() : [q[0], clamp(Math.max(far / (80 * A.m), turn / 13), .08, .7)])); if (D.times) D.times(A); joins(A);
+      A.T = T; A.way = name; const me = measure(b, A.o.rig); A.m = me.k; A.fig = me.o; A.hand1 = me.o.lefty ? -1 : 1; A.map = A.o.map !== undefined ? A.o.map : b._m || null; A.n = sizeUp(T, name, A.o); for (const q of ['high', 'grip']) if (A.n[q] && !T.solid && T[q] === undefined && A.o[q] === undefined && !FIXTURES[T.shape]) A.n[q] *= A.m; A.k = strong(b, A.m, A.n.weight); A.lt = 0; A.push = 0; A.f0 = faceOf(b) || 0; A.finish = () => { if (A.ends) return; A.ends = true; A.tap = A.t - (A.ask || 0) < .25; A.till = A._laps(A.t) + (D.least && A.beat !== 'set' && !D.least.includes(A.beat) ? 1 : 0); }; if (D.begins) D.begins(A);
+      if (name !== 'tug' && !D.many && mates(A).length) A.no = true; A.spot = D.spot(A); if (A.no) A.cancel(); else if (D.takes && !mates(A).length) D.takes(A); const dx = A.spot[0] - A.start.x, dy = A.spot[1] - (A.start.y || 0), far = Math.hypot(dx, dy); A.via = D.turns && far > 8 ? Math.atan2(dy, dx) : null; const turn = A.via === null ? Math.abs(angDiff(A.f0, A.spot[2])) : Math.abs(angDiff(A.f0, A.via)) + Math.abs(angDiff(A.via, A.spot[2]));
+      A.beats = A.spec.beats.map((q, i) => (i ? q.slice() : [q[0], clamp(Math.max(far / (80 * A.m), turn / 13), .08, .7)])); if (D.times) D.times(A); if (!A.no) joins(A);   // (no: there is no place for him at it: he does not begin)
     },
     at(A, beat, u) {
-      const b = A.body, S = A.spot, T = A.T, dt = Math.max(0, A.t - A.lt) * (A.o.speed || 1), H = handsOn(T); A.lt = A.t; H.idle = 0;
+      const b = A.body, S = A.spot, T = A.T, dt = Math.max(0, A.t - A.lt) * (A.o.speed || 1), H = handsOn(T); A.lt = A.t; if (A.no) return {}; H.idle = 0;
       if (A.o.held && dt > 0 && b._hvA === A && --b._hvN < 0) A.finish(); if (b instanceof Mover && b._lvJ && dt > 0) A.finish();   // (a Mover's hand on the button: section 24's operate, asked at every step)
-      if (dt > 0 && leads(A) && name !== 'tug') for (const c of CUES) if (T[c]) T[c] = false;
+      if (dt > 0 && leads(A) && name !== 'tug') for (const c of CUES) if (T[c]) T[c] = false;   // (a cue is one step long, E.settle's before it called or not)
       if (beat === 'set') {
-        const k = io(u), p = dt > 0 ? treads(A, lerp(A.start.x, S[0], k), lerp(A.start.y || 0, S[1], k)) : [b.x, b.y || 0, b.z || 0]; A.hand = D.reach ? D.reach(A) : null;
+        const k = io(u), p = dt > 0 ? treads(A, lerp(A.start.x, S[0], k), lerp(A.start.y || 0, S[1], k)) : [b.x, b.y || 0, b.z || 0]; if (D.sets && dt > 0 && leads(A)) D.sets(A, dt); A.hand = D.reach ? D.reach(A) : null;
         const q = io(Math.min(1, u * 1.1)), fa = A.via === null ? A.f0 + angDiff(A.f0, S[2]) * q : q < .45 ? A.f0 + angDiff(A.f0, A.via) * q / .45 : A.via + angDiff(A.via, S[2]) * (q - .45) / .55; return { x: p[0], y: p[1], z: p[2], state: { facing: fa } };
       }
-      if (!A.there && dt > 0) { A.there = true; const p = treads(A, S[0], S[1]); if (Math.hypot(p[0] - S[0], p[1] - S[1]) > 4 * A.m) { A.cancel(); return { x: p[0], y: p[1], z: p[2] }; } }   // (something stood in his way: he did not get to it)
+      if (!A.there && dt > 0) { A.there = true; const p = treads(A, S[0], S[1]); if (Math.hypot(p[0] - S[0], p[1] - S[1]) > 4 * A.m || (ROOM[name] && T.gone === undefined && leads(A) && !ROOM[name](T, A.n, T.dir === undefined ? S[2] : T.dir, A.map))) { A.cancel(); return { x: p[0], y: p[1], z: p[2] }; } }   // (something stood in his way: he did not get to it. Or what stands behind it leaves it no room to go over)
       if (A._loop && !A.passes && (A.ends ? !D.least || (A.tap ? A._laps(A.t) > A.till : !D.least.includes(beat)) : A._i > A._ki[1])) { A.passes = true; if (D.off) D.off(A, beat, u); else onTo(A, 'off'); }   // (let go of, or its rounds are over)
       const R = D.step(A, beat, u, dt), q = R.at ? (A.here = R.at) : A.here || S, p = dt > 0 ? treads(A, q[0], q[1]) : [b.x, b.y || 0, b.z || 0]; if (R.met) R.met(p); A.hand = R.hands || null;
-      return { x: p[0], y: p[1], z: R.z === undefined ? p[2] : R.z, state: Object.assign({ facing: R.a === undefined ? A.way1 === undefined ? S[2] : A.way1 : (A.way1 = R.a) }, R.v === undefined ? null : { [name]: R.v, stow: true, strain: R.strain || 0 }, R.more), other: R.other };
+      return { x: p[0], y: p[1], z: R.z === undefined ? p[2] : R.z, state: Object.assign({ facing: R.a === undefined ? A.way1 === undefined ? S[2] : A.way1 : (A.way1 = R.a) }, R.v === undefined ? null : { [name]: R.v, stow: true, strain: R.strain || 0 }, R.v !== undefined && D.walks ? { gait: true } : null, R.more), other: R.other };   // (walks: his feet stay where they push, whatever walk the game's figure has)
     } }); };
 
-heaves('topple', { holds: ['gather', 'heave', 'ease'], least: ['gather', 'heave'], free: ['after'],
-  spot(A) { const T = A.T, a = wayOf4(T, said(told(A), T.gone === undefined && T.lean > 0 && T.dir !== undefined ? T.dir : toward(A, T))), d = A.n.half + 8.4 * A.m; return [T.x - cos(a) * d, T.y - sin(a) * d, a]; },
+heaves('topple', { many: true, holds: ['gather', 'heave', 'ease'], least: ['gather', 'heave'], free: ['after'],
+  spot(A) {   // (while it leans, or another is at it, it goes the way it was begun: whoever comes from the far side of it does not begin. A second and a third have it by its two corners)
+    const T = A.T, M = mates(A), to = toward(A, T), set = T.gone === undefined && T.dir !== undefined && (M.length || T.lean > 0), a = A.way0 = set ? T.dir : wayOf4(T, said(told(A), to)), round = angDiff(a, to), d = A.n.half + 8.4 * A.m; A.off0 = M.length ? nearestOf([0, .76, -.76], round, M.map(q => q.off0)) : 0; if ((set && Math.abs(round) > 1.9) || A.off0 === undefined) { A.no = true; A.off0 = 0; }
+    return [T.x - cos(a + A.off0) * d, T.y - sin(a + A.off0) * d, a + A.off0];
+  },
   done: T => T.gone !== undefined, takes: faces, reach: A => D_post(A), begins(A) { A.e0 = .3; A.e = .3; },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, S = A.spot, L = leads(A); A.push = A.k;
     if (T.gone === undefined && beat !== 'off') {
       if (beat === 'gather') A.e = lerp(A.e0, 0, io(u)); else if (beat === 'heave') A.e = oq(u); else { A.e = 1 - .3 * io(u); A.e0 = .7; }
       const w = A._laps(A.t) + (beat === 'gather' ? 0 : beat === 'heave' ? oq(u) : 1), more = Math.max(0, w - (A.w0 || 0)); A.w0 = w;   // (heaves made, and how much of this one: by the clock, for a step may be longer than a heave)
-      if (L && more > 0) { if (A.now !== 'heave') A.r0 = T.lean || 0; T.share = (T.share || 0) + more * force(A) / n.heaves; T.lean = clamp(lerp(A.r0, T.share, beat === 'heave' ? oq(u) : 1), 0, .99); T.v = 0; T.tilt = n.balance * T.lean; setTo(T, .5 * T.lean); if (T.lean >= .95 && (beat !== 'heave' || u > .5)) { T.gone = 0; T.lean = 1; T.tilt = n.balance; } }
+      if (L && more > 0) { if (A.now !== 'heave') A.r0 = T.lean || 0; T.share = (T.share || 0) + more * force(A) / n.heaves; T.lean = clamp(lerp(A.r0, T.share, beat === 'heave' ? oq(u) : 1), 0, .99); T.v = 0; T.tilt = n.balance * T.lean; setTo(T, .5 * T.lean); if (T.lean >= .95 && (beat !== 'heave' || u > .5)) goesOver(T, n, A.map); }
       if (L && dt > 0 && beat !== 'heave' && T.gone === undefined) RESTS.topple(T, n, dt, A.map, true);
       A.now = beat; if (T.gone !== undefined) { onTo(A, 'goes'); A.went = A.t; }
     } else if (L && dt > 0) RESTS.topple(T, n, dt, A.map, true);
     if (T.gone !== undefined && !A.passes && beat !== 'off') { onTo(A, 'goes'); A.went = A.t; }   // (another's heave took it over)
     if (A.went === undefined || beat === 'off') return beat === 'off' ? {} : { v: Math.max(1e-3, A.e), hands: D_post(A), strain: beat === 'heave' ? .7 : .25, more: { push: 5 } };
-    const w = clamp((A.t - A.went) / (A.beats[4][1] + A.beats[5][1]), 0, 1), d = lurches(w) * A.m; return { v: 1 + w, at: at2(S[0], S[1], S[2], d) };
+    const w = clamp((A.t - A.went) / (A.beats[4][1] + A.beats[5][1]), 0, 1), far = 6 * clamp((restOf(T, n) - .35) / .6, 0, 1); return { v: 1 + w, at: at2(S[0], S[1], S[2], lurches(w, far) * A.m), more: far < 6 ? { toppleFar: far } : null };   // (one that comes to lie against a wall stands over him still: he goes no further than there is room under it)
   } });
-const D_post = A => { const T = A.T, n = A.n, m = A.m, h = n.high > 0 ? n.high : Math.min(15.6 * m, n.tall * .78), t = T.tilt || 0, x = n.half - 2 * n.half * cos(t) + h * sin(t) - .9, z = (T.z || 0) + 2 * n.half * sin(t) + h * cos(t); return [-1, 1].map(k => [...at2(T.x, T.y, A.spot[2], x, k * 2.7 * m), z + .6 * k * m]); };
+const D_post = A => { const T = A.T, n = A.n, m = A.m, h = n.high > 0 ? n.high : Math.min(15.6 * m, n.tall * .78), t = T.tilt || 0, x = 2 * n.half * (1 - cos(t)) + h * sin(t), z = (T.z || 0) + 2 * n.half * sin(t) + h * cos(t); return [-1, 1].map(k => { const p = at2(T.x, T.y, A.spot[2], -n.half - .9, k * 2.7 * m); return [p[0] + cos(A.way0) * x, p[1] + sin(A.way0) * x, z + .6 * k * m]; }); };   // (x, z: how far they have gone with it, by its lean)
 
 heaves('upend', { holds: ['grip', 'heave'], free: ['duck'],
   spot(A) { const T = A.T, a = wayOf2(T, said(told(A), toward(A, T))), d = A.n.deep / 2 + 8.2 * A.m, x = A.start.x - T.x, y = (A.start.y || 0) - T.y, r = clamp(y * cos(a) - x * sin(a), -A.n.wide / 2 + 6 * A.m, A.n.wide / 2 - 6 * A.m); A.side0 = A.n.wide > 12 * A.m ? r : 0; return [...at2(T.x, T.y, a, -d, A.side0), a]; },   // (anywhere along its edge, where he comes to it)
@@ -23867,7 +23908,7 @@ heaves('upend', { holds: ['grip', 'heave'], free: ['duck'],
 const D_edge = A => { const T = A.T, n = A.n, t = T.tilt || 0, x = n.deep / 2 - n.deep * cos(t) + (n.tall - 1.4) * sin(t), z = (T.z || 0) + n.deep * sin(t) + (n.tall - 1.4) * cos(t), w = Math.min(4.6 * A.m, n.wide / 2 - 1); return [-1, 1].map(k => [...at2(T.x, T.y, A.spot[2], x, A.side0 + k * w), z]); };   // (his hands under its edge)
 
 heaves('haul', { holds: ['pull', 'reach'], least: ['pull'],
-  begins(A) { const T = A.T; A.ahead = (A.o.from || T.from) === 'ahead'; A.comes = !!(A.o.comes !== undefined ? A.o.comes : T.comes); A.pulls = 0; T.out = T.out || 0; if (A.o.latch !== undefined) T.latch = A.o.latch; },
+  begins(A) { const T = A.T; A.ahead = (A.o.from || T.from) === 'ahead'; A.comes = !!(A.o.comes !== undefined ? A.o.comes : T.comes); A.pulls = 0; T.out = T.out || 0; }, takes: latched,
   times(A) { const k = clamp(1 / Math.sqrt(A.k), .75, 1.35); A.beats[1][1] *= k; A.beats[2][1] *= k; },   // (against more weight he goes slower; and less of it comes to a pull)
   spot(A) { const T = A.T, a = toward(A, T); return A.ahead ? [A.start.x, A.start.y || 0, a] : [T.x - cos(a) * CHAIN * A.m, T.y - sin(a) * CHAIN * A.m, a]; },
   reach(A) { return D_haul(A, 0); },
@@ -23883,14 +23924,17 @@ heaves('haul', { holds: ['pull', 'reach'], least: ['pull'],
   } });
 // where his hands are, u of the way through a pull: on it, and on their way up it (a point told all the while: a hand that is let go of and told again would come late)
 const D_haul = (A, u) => {
-  const T = A.T, m = A.m, S = A.spot, d = A.pulls % 2 ? -A.hand1 : A.hand1; if (!A.ahead) return [-1, 1].map(k => { const [z, on] = climbs(u, k === d); return [...at2(T.x, T.y, S[2], 1.4 * m * (1 - on), k * (.5 + 2.6 * (1 - on)) * m), (T.z || 0) + z * m]; });
+  const T = A.T, m = A.m, S = A.spot, d = A.pulls % 2 ? -A.hand1 : A.hand1; if (!A.ahead) return [-1, 1].map(k => { const [z, on] = climbs(u, k === d); return [...at2(T.x, T.y, S[2], 1.4 * m * (1 - on), k * (.5 + 2.6 * (1 - on)) * m), (T.z || 0) + (z + tallOf(A.fig)) * m]; });
   const x0 = A.here ? A.here : S, far = Math.max(1, Math.hypot(T.x - x0[0], T.y - x0[1])), b = u < .55 ? io(u / .55) : 1 - io(past(u, .55, 1)); return [-1, 1].map(k => { const [x, up] = draws(u, k === d), f = (x - 1.5 * b) * m; return [...at2(x0[0], x0[1], S[2], f, k * (x < 4 ? 1.8 : .5) * m), (A.body.z || 0) + lerp(14.2 * m, A.n.high, clamp(f / far, 0, 1)) + 2.4 * up * m]; });
 };
 
-heaves('bear', { holds: ['grip', 'heave', 'press', 'hold'], free: ['grip', 'heave', 'press'],
-  spot(A) { const T = A.T, a = wayOf2(T, said(told(A), toward(A, T))), x = A.start.x - T.x, y = (A.start.y || 0) - T.y, r = clamp(y * cos(a) - x * sin(a), -A.n.wide / 2 + 6 * A.m, A.n.wide / 2 - 6 * A.m); A.side0 = A.n.wide > 12 * A.m ? r : 0; return [...at2(T.x, T.y, a, -5.5 * A.m, A.side0), a]; },
+heaves('bear', { many: true, holds: ['grip', 'heave', 'press', 'hold'], free: ['grip', 'heave', 'press'],
+  spot(A) {   // (where he comes to it along its bar, 10 from whoever has it already, from either side of it)
+    const T = A.T, M = mates(A), a = wayOf2(T, said(told(A), toward(A, T))), x = A.start.x - T.x, y = (A.start.y || 0) - T.y, most = Math.max(0, A.n.wide / 2 - 6 * A.m), r = clearOf(clamp(y * cos(a) - x * sin(a), -most, most), M.map(q => q.side0 * (cos(angDiff(q.spot[2], a)) < 0 ? -1 : 1)), 10 * A.m, -most, most);
+    A.up0 = (T.z || 0) - (T.floor === undefined ? T.z || 0 : T.floor); if (r === undefined || (A.up0 > 4 && (T.z || 0) + A.n.bar - A.start.z > (29 + tallOf(A.fig || measure(A.body, A.o.rig).o)) * A.m)) A.no = true; A.side0 = r || 0; return [...at2(T.x, T.y, a, -5.5 * A.m, A.side0), a];   // (nor can he help with one held higher than he reaches)
+  },
   begins(A) { if (A.T.floor === undefined) A.T.floor = A.T.z || 0; }, reach: A => D_bar(A, 0),
-  times(A) { const k = clamp(1 / A.k, .7, 1.9); A.beats[2][1] *= k; A.beats[3][1] *= k; },
+  times(A) { const k = clamp(1 / A.k, .7, 1.9); A.beats[2][1] *= k; A.beats[3][1] *= k; if (A.up0 > 4) { A.beats[1][1] = A.beats[2][1] = .01; A.beats[3][1] = .3; } },   // (one that is up already he steps in under, his hands going up to it)
   off(A) { A.v1 = A.v || 0; A.out = (A.o.through !== undefined ? A.o.through : A.T.through) ? 1 : -1; if (A.v1 > .9 && A.out > 0 && leads(A)) A.T.v = 46; onTo(A, 'off'); },   // (going under it he gives it a last heave up)
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, S = A.spot, m = A.m, L = leads(A);
@@ -23898,16 +23942,17 @@ heaves('bear', { holds: ['grip', 'heave', 'press', 'hold'], free: ['grip', 'heav
       if (dt > 0) leaves(A); if (!(A.v1 > .9)) return { at: at2(S[0], S[1], S[2], steps(A.v1) * m - 6 * m * oq(u)) };
       return { v: 1 + Math.max(1e-3, u), at: at2(S[0], S[1], S[2], outBy(u, A.out > 0) * m), more: A.out > 0 ? { bearOut: 1, crouch: true } : null };
     }
-    let v = beat === 'grip' ? .12 * u : beat === 'heave' ? lerp(.12, .45, u) : beat === 'press' ? lerp(.45, 1, u) : 1, strain = beat === 'grip' ? .5 : .35;
-    if (beat === 'hold') { const H = handsOn(T); H.left = Math.max(0, (H.left === undefined ? 1 : H.left) - dt / (n.lasts * Math.max(.5, A.k) * H.L.length * H.L.length)); strain = lerp(.2, 1, Math.pow(1 - H.left, 1.4)); v = 1 - .05 * strain * (.6 + .4 * sin(A.t * 5)); if (H.left <= 0 && !A.passes) { A.passes = true; DOES.bear.off(A); } }   // (his strength runs out, and it comes down)
-    A.v = v; const [z, x] = heldAt(v), go = steps(v) * m; A.up = Math.max(0, z * m - n.bar + (A.body.z || 0) - T.floor);
-    if (L && dt > 0) { const top = handsOn(T).L.reduce((s, q) => Math.max(s, q.up || 0), 0), w = beat === 'grip' ? T.z || 0 : T.floor + top; placed(T, T.x, T.y, Math.max(T.z || 0, w, T.floor)); if (beat === 'hold') placed(T, T.x, T.y, T.floor + top); T.v = 0; setTo(T, ((T.z || 0) - T.floor) / 24); }
+    const v = A.up0 > 4 && (beat === 'grip' || beat === 'heave') ? .45 : beat === 'grip' ? .12 * u : beat === 'heave' ? lerp(.12, .45, u) : beat === 'press' ? lerp(.45, 1, u) : 1; let strain = beat === 'grip' ? lerp(.5, .35, u) : beat === 'press' ? lerp(.35, .2, u) : .35;
+    if (beat === 'hold') { const H = handsOn(T); H.left = Math.max(0, (H.left === undefined ? 1 : H.left) - dt / (n.lasts * Math.max(.5, A.k) * H.L.length * H.L.length)); const q = 1 - H.left; strain = Math.min(1, lerp(.2, .93, Math.pow(q, 1.3)) + .075 * past(q, .55, .85) * (.6 * sin(A.t * 38) + .4 * sin(A.t * 25 + 1))); if (H.left <= 0 && !A.passes) { A.passes = true; DOES.bear.off(A); } }   // (his strength runs out: it sinks on him, by jolts at the last, and it comes down)
+    A.v = v; const [z, x] = heldAt(v, tallOf(A.fig), strain), go = steps(v) * m; A.up = Math.max(0, z * m - n.bar + (A.body.z || 0) - T.floor);
+    if (L && dt > 0) { const top = handsOn(T).L.reduce((s, q) => Math.max(s, q.up || 0), 0), w = beat === 'grip' ? T.z || 0 : T.floor + top; placed(T, T.x, T.y, Math.max(T.z || 0, w, T.floor)); if (beat === 'hold') placed(T, T.x, T.y, approach(T.z || 0, T.floor + top, 110 * dt)); T.v = 0; setTo(T, ((T.z || 0) - T.floor) / 24); }
     return { v: Math.max(1e-3, v), at: at2(S[0], S[1], S[2], go), hands: D_bar(A, v), strain, more: { hold: [x * m, z * m, 5 * m, 4] } };
   } });
 const D_bar = (A, v) => [-1, 1].map(k => [...at2(A.T.x, A.T.y, A.spot[2], -.4, A.side0 + k * lerp(4.6, 5.4, v) * A.m), (A.T.z || 0) + A.n.bar - .6]);
 
-heaves('holdShut', { holds: [], turns: true,
-  spot(A) { const T = A.T, D = T.solid && T.way === 'swing' ? doorOf(A, T) : null; A.door = D; const a = D ? D.a : T.facing === undefined ? toward(A, T) + PI : wayOf2(T, toward(A, T) + PI), p = D ? D.p : [T.x, T.y]; if (T.ajar === undefined) T.ajar = 0; A.foot = [p[0], p[1], a]; return [...at2(p[0], p[1], a, 8.2 * A.m), a]; },
+heaves('holdShut', { many: true, holds: [], turns: true,
+  spot(A) {   // (a second and a third to either side of the first, 7 along it)
+    const T = A.T, M = mates(A).map(q => q.off0), D = T.solid && T.way === 'swing' ? doorOf(A, T, M) : null; A.door = D; const a = D ? D.a : T.facing === undefined ? toward(A, T) + PI : wayOf2(T, toward(A, T) + PI); if (!D) A.off0 = nearestOf([0, 7, -7], M.length ? (A.start.y - T.y) * cos(a) - (A.start.x - T.x) * sin(a) : 0, M); if (A.off0 === undefined) { A.no = true; A.off0 = 0; } const p = D ? D.p : at2(T.x, T.y, a, 0, A.off0); if (T.ajar === undefined) T.ajar = 0; A.foot = [p[0], p[1], a]; return [...at2(p[0], p[1], a, 8.2 * A.m), a]; },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, F = A.foot, L = leads(A); if (beat === 'off' && !A.thrown) return {}; A.push = A.k;
     if (beat === 'flung' || beat === 'off') { A.thrown = true; if (beat === 'off') u = 1; const d = 24 * A.m * oq(Math.min(1, u * 1.4)), up = u < .7; return { at: at2(F[0], F[1], F[2], 8.2 * A.m + d), z: undefined, more: { down: 1, lie: 'face', hurt: true, hitFrom: PI, hitK: 1, expr: 'wince', air: up && u < .5 } }; }
@@ -23918,29 +23963,28 @@ heaves('holdShut', { holds: [], turns: true,
     const j = T.rammed > 0 ? T.rammed : 0; if (L && dt > 0 && j) T.rammed = Math.max(0, j - dt / .34); return { v: Math.max(1e-3, Math.min(1, T.ajar)), strain: .3 + .5 * Math.min(1, T.ajar * 2), more: { pose: 'block', ...(j ? { rammed: j } : null) } };
   } });
 // a door's fixture (section 24): the middle of its leaf on the face he is at, and the way out from it; and its leaf, as far open as it is forced
-const doorOf = (A, T) => { const s = T.solid, b = A.body, f = T._from(b)[1] < 0 ? -1 : 1, len = ((typeof T.hand === 'function' ? T.hand(0) : T.hand || [14])[0] + 2) * .55, p = E.pointOn(s, [len, f * (T.off || 1.4), 0]), q = E.pointOn(s, [len, 0, 0]); return { p, a: Math.atan2(p[1] - q[1], p[0] - q[0]), f }; };
+const doorOf = (A, T, M) => { const s = T.solid, b = A.body, q0 = T._from(b), f = q0[1] < 0 ? -1 : 1, mid = ((typeof T.hand === 'function' ? T.hand(0) : T.hand || [14])[0] + 2) * .55; A.off0 = nearestOf([0, 7, -7], M.length ? q0[0] - mid : 0, M); const len = mid + (A.off0 || 0), p = E.pointOn(s, [len, f * (T.off || 1.4), 0]), q = E.pointOn(s, [len, 0, 0]); return { p, a: Math.atan2(p[1] - q[1], p[0] - q[0]), f }; };
 const swings = (T, A) => { const D = A && A.door; if (!D || !T._show) return; T.swung = D.f; T.at = T.to = clamp(T.ajar, 0, 1) * .2; T._v = 0; T._show(); if (T.burst) { T.to = 1; T._v = 9; } };
 /** a blow on a door somebody holds shut (section 34): E.ram(thing, k): k, 0 to 1 and more, how hard (.6). It is forced open against him by so much, and he is thrown off it and back; where that is more than he can hold (thing.ajar
  *  comes to 1) it bursts open and he goes on his face. With nobody at it, a door of section 24's that is not locked flies open. Returns whether somebody held it */
 E.ram = (T, k = .6) => { const H = T && T._hv, on = !!H && H.L.length > 0 && H.way === 'holdShut'; k = Number.isFinite(+k) ? Math.max(0, +k) : .6; if (!T) return false; if (!on) { if (T.way === 'swing' && !T.locked && k > .3) { T.to = 1; T._v = 6 * k; } return false; } T.jarred = (T.jarred || 0) + 18 * k; T.rammed = Math.min(1, Math.max(T.rammed || 0, .35 + .65 * k)); return true; };
 
 heaves('winch', { holds: ['wind'],
-  begins(A) { const T = A.T; A.wheel = (A.o.by || T.by) === 'wheel'; T.turn = T.turn || 0; A.n.high = A.n.high || (A.wheel ? 15 : 14) * (T.solid ? 1 : A.m); A.n.arm = A.n.arm || (A.wheel ? 7 : 4.2) * (T.solid ? 1 : A.m); A.w = 0; if (A.o.latch !== undefined) T.latch = A.o.latch; },
-  spot(A) { const T = A.T, a = wayOf2(T, toward(A, T)), d = ((A.wheel ? 7.6 : 8.4) - clamp((A.n.high / A.m - 15) * .3, 0, 2.6)) * A.m; return [T.x - cos(a) * d, T.y - sin(a) * d, a]; },   // (nearer to one that is high for him)
+  takes: latched, begins(A) { const T = A.T; A.wheel = (A.o.by || (T.solid ? T._by : T.by) || (FIXTURES[T.shape] || {}).by) === 'wheel'; T.turn = T.turn || 0; A.n.high = A.n.high || (A.wheel ? 15 : 14) * (T.solid ? 1 : A.m); A.n.arm = A.n.arm || (A.wheel ? 7 : 4.2) * (T.solid ? 1 : A.m); A.w = 0; },
+  spot(A) { const T = A.T, a = wayOf2(T, toward(A, T)), d = ((A.wheel ? 7.6 : 8.4) - clamp((A.n.high / A.m - 15) * .3, 0, 2.6)) * A.m; A.round = T.facing !== undefined && cos(angDiff(a, T.facing)) > 0 ? -1 : 1; return [T.x - cos(a) * d, T.y - sin(a) * d, a]; },   // (nearer to one that is high for him. round: which way it goes round as he sees it: from behind it, the other way)
   reach(A) { return D_winch(A); },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, L = leads(A); if (beat === 'off') return {}; const over = T.at >= 1; A.push = over ? 0 : A.k;
     if (L && dt > 0) { const a = T.turn * TAU, top = over ? 0 : 1.05 * force(A) * (A.wheel ? .75 : 1 - .32 * cos(a - .5)); T.v = approach(Math.max(0, T.v || 0), top, 4.5 * dt); T.turn = Math.min(n.rounds, T.turn + T.v * dt); setTo(T, T.turn / n.rounds); }   // (heavy as it comes up toward him and over, quick on its way down)
     if (T.at >= 1 && T.latch && !A.passes) onTo(A, 'off');
-    return { v: Math.max(1e-3, T.turn), hands: D_winch(A), strain: over ? .7 : clamp(1.1 - (T.v || 0) / 1.1, .12, .8), more: { ...(A.wheel ? { winchBy: 'wheel' } : null), push: 6 } };
+    return { v: A.round * (A.wheel ? A.hand1 : 1) * Math.max(1e-3, T.turn), hands: D_winch(A), strain: over ? .7 : clamp(1.1 - (T.v || 0) / 1.1, .12, .8), more: { ...(A.wheel ? { winchBy: 'wheel' } : null), push: 6 } };
   } });
 const D_winch = A => {
-  const T = A.T, m = A.m, S = A.spot, n = A.n; if (!A.wheel) { const a = (T.turn || 0) * TAU; return [-1, 1].map(k => [...at2(T.x, T.y, S[2], n.arm * sin(a), k * 1.9 * m), (T.z || 0) + n.high + n.arm * cos(a)]); }
-  const c = (T.turn || 0) * 1.5, i = Math.floor(c), d = i % 2 ? -A.hand1 : A.hand1, R = Math.min(n.arm, Math.max(2 * m, 27 * m - n.high)); return [-1, 1].map(k => { const [x, y, z] = rimAt(c - i, k, k === d, 0, 0, R);   // (a small one has it by its spokes, as high as he reaches)
-     return [...at2(T.x, T.y, S[2], x - .8, y), (T.z || 0) + n.high + z]; });
+  const T = A.T, m = A.m, S = A.spot, n = A.n; if (!A.wheel) { const a = A.round * (T.turn || 0) * TAU; return [-1, 1].map(k => [...at2(T.x, T.y, S[2], n.arm * sin(a), k * 1.9 * m), (T.z || 0) + n.high + n.arm * cos(a)]); }
+  const R = Math.min(n.arm, Math.max(2 * m, 27 * m - n.high)); return [-1, 1].map(k => { const [x, y, z] = rimAt((T.turn || 0) * RIMS, k * A.round, 0, 0, R); return [...at2(T.x, T.y, S[2], x - .8, k * y), (T.z || 0) + n.high + z]; });   // (a small one has it by its spokes, as high as he reaches)
 };
 
-heaves('capstan', { holds: ['walk'],
+heaves('capstan', { many: true, walks: true, holds: ['walk'],
   begins(A) { const T = A.T; T.turn = T.turn || 0; if (T.turn0 === undefined) T.turn0 = T.turn; },
   spot(A) {   // (behind the bar he comes to first, on the side of it he is on: that is the way it goes round)
     const T = A.T, n = A.n, x = A.start.x - T.x, y = (A.start.y || 0) - T.y, d = 7.6 * A.m, N = Math.round(n.bars), taken = handsOn(T).L.filter(q => q !== A).map(q => q.bar); let best = null, least = 1e9; A.dir = 0; const way = told(A) ? told(A) : taken.length ? handsOn(T).L[0].dir : T.v ? Math.sign(T.v) : 0;
@@ -23958,7 +24002,7 @@ heaves('capstan', { holds: ['walk'],
 const barAt = (T, n, i, w, d) => { const a = (T.turn || 0) + i * TAU / Math.round(n.bars), t = a + w * PI / 2, x = T.x + cos(a) * n.arm, y = T.y + sin(a) * n.arm; return [x - cos(t) * d, y - sin(t) * d, t]; };
 const D_capstan = A => { const T = A.T, a = (T.turn || 0) + A.bar * TAU / Math.round(A.n.bars), t = a + A.dir * PI / 2; return [-1, 1].map(k => { const r = A.n.arm + k * -A.dir * 4.2 * A.m; return [T.x + cos(a) * r - cos(t) * .8, T.y + sin(a) * r - sin(t) * .8, (T.z || 0) + A.n.high]; }); };
 
-heaves('cart', { holds: ['go'], done: T => Math.abs(T.v || 0) > T._hv.n.pace * 1.3,
+heaves('cart', { walks: true, holds: ['go'], done: T => Math.abs(T.v || 0) > T._hv.n.pace * 1.3,
   begins(A) { const T = A.T; if (!T.v) T.v = 0; if (T.facing === undefined) T.facing = toward(A, T); T.spun = T.spun || 0; },
   spot(A) { const T = A.T, n = A.n, f = T.facing, H = at2(T.x, T.y, f, -n.shaft), s = stickOf(A), pull = A.o.pull !== undefined ? !!A.o.pull : s && Math.hypot(s[0], s[1]) > .15 ? s[0] * cos(f) + s[1] * sin(f) < -.35 : cos(angDiff(f, A.f0)) < -.5; A.mode = pull ? -1 : 1; A.off0 = (pull ? 2.6 : 7.8) * A.m; return [...at2(H[0], H[1], f, -A.off0), pull ? f + PI : f]; },
   reach(A) { return D_cart(A); },
@@ -23980,24 +24024,24 @@ heaves('cart', { holds: ['go'], done: T => Math.abs(T.v || 0) > T._hv.n.pace * 1
   } });
 const D_cart = A => { const T = A.T, f = T.facing, H = at2(T.x, T.y, f, -A.n.shaft), a = A.mode > 0 ? f : f + PI; return [-1, 1].map(k => [...at2(H[0], H[1], a, A.mode > 0 ? .8 : -.4, k * A.n.grip), (T.z || 0) + A.n.high]); };
 
-heaves('trundle', { holds: ['roll'], free: ['shove'], done: T => Math.hypot(T.vx || 0, T.vy || 0) > T._hv.n.pace * 1.3 || T.drops !== undefined,   // (one that runs is caught by nobody)
+heaves('trundle', { walks: true, holds: ['roll'], free: ['shove'], done: T => Math.hypot(T.vx || 0, T.vy || 0) > T._hv.n.pace * 1.3 || T.drops !== undefined,   // (one that runs is caught by nobody)
   begins(A) { const T = A.T; T.spun = T.spun || 0; T.vx = T.vx || 0; T.vy = T.vy || 0; },
-  spot(A) { const T = A.T, a = said(told(A), toward(A, T)), d = A.n.r + 5 * A.m; T.heading = a; A.a = a; return [...at2(T.x, T.y, a, -d), a]; },
-  reach(A) { return D_ball(A); },
+  spot(A) { const T = A.T, w = said(told(A), toward(A, T)), a = A.n.wide > 0 ? wayOf2(T, w) : w, d = A.n.r + 5 * A.m; A.a = a; return [...at2(T.x, T.y, a, -d), a]; },   // (a barrel from one of its long sides)
+  takes(A) { A.T.heading = A.a; }, sets(A, dt) { turnsIt(A.T, A.a, dt); }, reach(A) { return D_ball(A); },
   off(A) { onTo(A, A.T.vx || A.T.vy || A.o.shove ? 'shove' : 'off'); },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, m = A.m, L = leads(A), d = n.r + 5 * m; if (beat === 'off') { return {}; } A.push = A.k;
-    if (beat === 'shove') { if (A.spin0 === undefined) A.spin0 = T.spun; if (L && !A.sent && u > .25) { A.sent = true; const v = Math.hypot(T.vx, T.vy) + (Number.isFinite(A.o.shove) ? Math.max(0, A.o.shove) : 60) * Math.min(1.4, A.k); T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; leaves(A); } else if (L && !A.sent && dt > 0) { const v = Math.hypot(T.vx, T.vy); rolled(T, n, A.map, cos(A.a) * v * dt, sin(A.a) * v * dt, true); T.spun += v * dt / n.r; } return { v: Math.max(1e-3, T.spun / RIDES), a: A.a, at: A.here ? [A.here[0] + cos(A.a) * 9 * dt, A.here[1] + sin(A.a) * 9 * dt] : undefined, hands: D_ball(A), more: { trundleOff: Math.max(1e-3, u) } }; }   // (a last shove, and it is off by itself: E.settle's)
+    if (beat === 'shove') { if (A.spin0 === undefined) A.spin0 = T.spun; if (L && !A.sent && u > .25) { A.sent = true; const v = Math.hypot(T.vx, T.vy) + (Number.isFinite(A.o.shove) ? Math.max(0, A.o.shove) : 60) * Math.min(1.4, A.k); T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; leaves(A); } else if (L && !A.sent && dt > 0) { const v = Math.hypot(T.vx, T.vy); turnsIt(T, A.a, dt); rolled(T, n, A.map, cos(A.a) * v * dt, sin(A.a) * v * dt, true); spins(T, v * dt, n.r); } return { v: turnsOf(T), a: A.a, at: A.here ? [A.here[0] + cos(A.a) * 9 * dt, A.here[1] + sin(A.a) * 9 * dt] : undefined, hands: D_ball(A), more: { trundleOff: Math.max(1e-3, u) } }; }   // (a last shove, and it is off by itself: E.settle's)
     const s = stickOf(A), len = s ? Math.min(1, Math.hypot(s[0], s[1])) : 1, want = s ? (len > .15 ? Math.atan2(s[1], s[0]) : null) : A.a, most = n.pace * Math.min(1.25, force(A)); let top = 0;
     if (L) byIts(dt, h => {
       const q = want === null ? 0 : angDiff(A.a, want); A.a += clamp(q * 6, -1, 1) * 2.6 * h; const g = rise(A.map, T.x, T.y, T.z || 0, A.a, n.r); top = want === null ? 0 : most * len * Math.max(0, cos(q)) * clamp(1 - 1.2 * g, .3, 1.1); let v = T.vx * cos(A.a) + T.vy * sin(A.a); v = approach(v, top, (top > v ? 46 : 45) * force(A) * h) - (Math.abs(g) > .03 ? g * (g < 0 ? 210 : 140) * h : 0);   // (uphill it is slow work; downhill it is more than he can hold)
-      const lost = rolled(T, n, A.map, cos(A.a) * v * h, sin(A.a) * v * h, true); if (lost > Math.abs(v * h) * .5 + .001) { if (v > 22) T.bumped = v; v = 0; T.stuck = true; } else T.stuck = false; T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; T.heading = A.a; T.spun += v * h / n.r;
+      const lost = rolled(T, n, A.map, cos(A.a) * v * h, sin(A.a) * v * h, true); if (lost > Math.abs(v * h) * .5 + .001) { if (v > 22) T.bumped = v; v = 0; T.stuck = true; } else T.stuck = false; T.vx = cos(A.a) * v; T.vy = sin(A.a) * v; turnsIt(T, A.a, h); spins(T, v * h, n.r);
     });
     const v = T.vx * cos(A.a) + T.vy * sin(A.a); if (L && !A.passes && (v > n.pace * 1.3 || T.drops !== undefined)) { A.sent = true; leaves(A); onTo(A, 'off'); }   // (downhill it runs away from him; or it has gone over the edge)
-    return { v: Math.max(1e-3, T.spun / RIDES + 60), a: A.a, at: at2(T.x, T.y, A.a, -d), hands: D_ball(A), strain: top ? clamp(1.05 - v / top, .1, 1) : .1, more: { push: 5 } };
+    return { v: turnsOf(T), a: A.a, at: at2(T.x, T.y, A.a, -d), hands: D_ball(A), strain: top ? clamp(1.05 - v / top, .1, 1) : .1, more: { push: 5 } };
   } });
 const D_ball = A => {
-  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy((A.spin0 === undefined ? T.spun || 0 : A.spin0) / RIDES + 60 + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.8 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * w), (T.z || 0) + R + sin(q + k) * r]; });
+  const T = A.T, m = A.m, R = A.n.r, a2 = Math.max(1.72, PI - Math.asin(clamp((21 * m - R) / R, -1, 1))), k = a2 - 1.72, a = A.a, w = Math.min(3.2 * m, R * .6), R2 = Math.sqrt(R * R - w * w); return [-1, 1].map((d, i) => { const [q, off] = rollsBy(turnsOf(T, A.spin0) + (i === (A.hand1 > 0 ? 1 : 0) ? .5 : 0)); const r = R2 + .6 + 1.8 * m * off; return [...at2(T.x, T.y, a, cos(q + k) * r, d * w), (T.z || 0) + R + sin(q + k) * r]; });
 };
 
 heaves('tug', { holds: ['pull', 'reach'],
@@ -24006,10 +24050,12 @@ heaves('tug', { holds: ['pull', 'reach'],
   step(A, beat, u, dt) {
     const v = A.T, S = A.spot, a = S[2], n = A.n; A.pulls = A._laps(A.t); const w = beat === 'pull' ? u * .5 : beat === 'reach' ? .5 + u * .5 : 0, was = A.lead;
     if (dt > 0 && !A.won) { const x = typeof A.o.lead === 'function' ? +A.o.lead(A) : A.o.lead !== undefined ? +A.o.lead : undefined, own = A.k * A.k, its = Math.pow(strong(v, A.it, n.weight), 2); A.lead = clamp(x === undefined || x !== x ? A.lead + .5 * (own - its) / (own + its) * dt : approach(A.lead, clamp(x, -1, 1), 2.2 * dt), -1, 1); if (Math.abs(A.lead) >= 1) { A.won = A.lead > 0 ? 1 : -1; if (!A.passes) onTo(A, 'won'); } }
-    const rate = dt > 0 ? (A.lead - was) * n.far / dt : 0, o = -A.lead * n.far; A.rate = lerp(A.rate || 0, rate, Math.min(1, dt * 12)); const end = beat === 'won' ? u : beat === 'off' ? 1 : 0, mine = A.won > 0, fall = clamp(end * 1.6, 0, 1), back = 6 * oq(fall), on = 13 * oq(fall), hisAt = o - (A.won ? (mine ? back : -on) : 0) * A.m, itsAt = o - (A.won ? (mine ? on : -back) : 0) * A.it, down = q => ({ down: q > .1 ? 1 : 0, lie: 'face', hurt: true, hitFrom: PI, expr: 'wince', air: q < .3 }), glad = { expr: 'smile' };
+    const rate = dt > 0 ? (A.lead - was) * n.far / dt : 0, o = -A.lead * n.far; A.rate = lerp(A.rate || 0, rate, Math.min(1, dt * 12)); const end = beat === 'won' ? u : beat === 'off' ? 1 : 0, mine = A.won > 0, fall = clamp(end * 2.2, 0, 1), free = clamp(end * 1.9, 0, 1), back = FREED * oq(free), on = 13 * oq(fall), hisAt = o - (A.won ? (mine ? back : -on) : 0) * A.m, itsAt = o - (A.won ? (mine ? on : -back) : 0) * A.it, down = q => ({ down: q > .1 ? 1 : 0, lie: 'face', hurt: true, hitFrom: PI, expr: 'wince', air: q < .3 }), glad = free < 1 ? { haul: 1, haulFrom: 'ahead', haulFree: Math.max(1e-3, free), stow: true, expr: 'smile' } : { pose: 'cheer', expr: 'smile' };
     const word = (p, drag) => ({ haul: p, haulFrom: 'ahead', stow: true, strain: .55, dragged: clamp(drag / 14, 0, 1), pull: 6 });
-    const hisHands = A.won ? null : tugHands([A.start.x + cos(a) * hisAt, (A.start.y || 0) + sin(a) * hisAt, A.body.z || 0], a, w, A.pulls % 2 ? -A.hand1 : A.hand1, A.m), w2 = (w + .5) % 1, p2 = A.pulls + (w >= .5 ? 1 : 0), O = [A.v0[0] + cos(a) * itsAt, A.v0[1] + sin(a) * itsAt, A.v0[2]], itsHands = A.won ? null : tugHands(O, a + PI, w2, p2 % 2 ? -A.hand2 : A.hand2, A.it), told = itsHands && E.contact ? Object.assign({}, itsHands[0] && E.contact('handL', itsHands[0]), itsHands[1] && E.contact('handR', itsHands[1])) : null;
-    return { v: undefined, at: at2(A.start.x, A.start.y || 0, a, hisAt), hands: hisHands, more: A.won ? (mine ? glad : down(fall)) : word(A.pulls + Math.max(1e-3, w), A.rate < 0 ? -A.rate : 0), other: { x: O[0], y: O[1], z: O[2], state: { facing: a + PI, vx: -cos(a) * rate, vy: -sin(a) * rate, ...(A.won ? (mine ? down(fall) : glad) : word(p2 + Math.max(1e-3, w2), A.rate > 0 ? A.rate : 0)), ...told } } };
+    // where each of them is: no wall is backed into, and who is drawn to the brink of a pit lies down at it
+    const me = at2(A.start.x, A.start.y || 0, a, hisAt), it = at2(A.v0[0], A.v0[1], a, itsAt), P = dt > 0 ? treads(A, me[0], me[1]) : [A.body.x, A.body.y || 0, A.body.z || 0], O = dt > 0 ? treads(A, it[0], it[1], v, 'zv') : [v.x, v.y || 0, v.z || 0];
+    const hisHands = A.won ? null : tugHands(P, a, w, A.pulls % 2 ? -A.hand1 : A.hand1, A.m), w2 = (w + .5) % 1, p2 = A.pulls + (w >= .5 ? 1 : 0), itsHands = A.won ? null : tugHands(O, a + PI, w2, p2 % 2 ? -A.hand2 : A.hand2, A.it), told = itsHands && E.contact ? Object.assign({}, itsHands[0] && E.contact('handL', itsHands[0]), itsHands[1] && E.contact('handR', itsHands[1])) : null;
+    return { v: undefined, at: P, hands: hisHands, more: A.won ? (mine ? glad : down(fall)) : word(A.pulls + Math.max(1e-3, w), A.rate < 0 ? -A.rate : 0), other: { x: O[0], y: O[1], z: O[2], state: { facing: a + PI, vx: -cos(a) * rate, vy: -sin(a) * rate, ...(A.won ? (mine ? down(fall) : glad) : word(p2 + Math.max(1e-3, w2), A.rate > 0 ? A.rate : 0)), ...told } } };
   } });
 // two on one rope: where a hand of the one who stands at p is on it
 const tugHands = (p, a, u, d, m) => { const b = u < .55 ? io(u / .55) : 1 - io(past(u, .55, 1)); return [-1, 1].map(k => { const [x, up] = draws(u, k === d); return [...at2(p[0], p[1], a, (x - 1.5 * b) * m, k * (x < 4 ? 1.8 : .5) * m), (p[2] || 0) + (14.2 + 2.4 * up) * m]; }); };
@@ -24023,36 +24069,46 @@ Object.assign(FIXTURES, {
   portcullis: { way: 'bear', bar: 3, wide: 32, range: 12, r: 14, arc: Math.PI },
   chain: { way: 'haul', drop: 58, range: 14 },
   windlass: { way: 'winch', high: 14, arm: 4.2, range: 17 },
-  greatwheel: { way: 'winch', by: 'wheel', high: 15, arm: 7, range: 16 },
+  greatwheel: { way: 'winch', by: 'wheel', high: 15, arm: 7, range: 16, front: 1.3 },   // (its post is behind it)
   capstan: { way: 'capstan', arm: 13, high: 13.4, bars: 4, range: 13, r: 13, arc: Math.PI },
   handcart: { way: 'cart', shaft: 19, high: 11.8, grip: 3.8, range: 28, r: 8, arc: Math.PI },
   boulder: { way: 'trundle', r: 9, range: 14 },
-  cask: { way: 'trundle', r: 6.5, range: 14 }
+  cask: { way: 'trundle', r: 6.5, wide: 16, range: 14 }
 });
-const LINKS = o => Array.from({ length: 19 }, (_, i) => ['box', i % 2 ? 'i' : 'l', [0, 0, 3 + o + i * 3], i % 2 ? [1.7, .5, 2.6] : [.5, 1.7, 2.6]]), AROUND = (n, a, f) => Array.from({ length: n }, (_, i) => f(i, a + i * 360 / n));
+const LINKS = o => Array.from({ length: 19 }, (_, i) => ['box', i % 2 ? 'i' : 'l', [0, 0, (i % 2 ? 2.8 : 3.2) + o + i * 3], i % 2 ? [1, 1, 3.4] : [1.8, 1.8, 2.6]]), AROUND = (n, a, f) => Array.from({ length: n }, (_, i) => f(i, a + i * 360 / n));
 Object.assign(SHAPES, {
 pillar: { about: 'a stone pillar, 8 by 8 and 40 high, gone over toward its front by a (degrees)', tags: 'fixture heavy ruin', mats: { s: 'stone', c: 'granite' }, params: { a: 0 },
   make: ({ a }) => [['group',[0,4,0],[-a,0,0],[['box','c',[0,-4,0],[9.4,9.4,3]], ['box','s',[0,-4,3],[8,8,33.5]], ['box','c',[0,-4,36.5],[9.4,9.4,3.5]]]]] },
-trestle: { about: 'a plank table, 24 by 14, thrown over toward its front by a (degrees): at 90 it stands on its edge, its top away from where it was', tags: 'fixture heavy furniture tavern', params: { a: 0 },
+trestle: { about: 'a plank table, 24 by 14, thrown over toward its front by a (degrees): at 90 it stands on its edge, its top away from where it was', tags: 'fixture heavy furniture tavern', params: { a: 0 }, foot: ({ a }) => { const c = cos(a * DEG), n = sin(a * DEG); return [-12, 7 - 14 * c + 10 * n, 12, 7 + 12 * n]; },   // (the floor under its top: who is down behind it is behind that, among its legs)
   make: ({ a }) => [['group',[0,7,0],[-a,0,0],[['use','table',[0,-7,0]]]]] },
 portcullis: { about: 'an iron grate, 32 wide and 29 high, lifted by its lowest bar, u up', tags: 'fixture heavy door', mats: { i: 'iron', s: 'steel' }, params: { u: 0 }, foot: [-16, -1, 16, 1],
   make: ({ u }) => [['group',[0,0,u],0,[['row',8,[4.4,0,0],['box','i',[0,0,0],[1.3,1.3,29]]], ['box','s',[0,0,2.2],[32,2,1.7]], ['row',2,[0,0,10.5],['box','i',[0,0,18],[32,1.8,1.5]]]]]] },
 chain: { about: 'a chain that hangs from the dark, its links o up of where they hang (0 to 6)', tags: 'fixture heavy', mats: { i: 'iron', l: 'steel' }, params: { o: 0 }, foot: [-1, -1, 1, 1],
   make: ({ o }) => LINKS(o % 6 - 3) },
 windlass: { about: 'a windlass: a drum between two posts, its long handle before it turned by a (degrees)', tags: 'fixture heavy winch', mats: { w: 'oak', d: 'walnut', i: 'iron', r: 'burlap' }, params: { a: 0 }, foot: [-10, -2, 10, 2],
-  make: ({ a }) => [['mirror','x',['box','w',[8.4,0,0],[1.6,2.6,15.2]]], ['mirror','x',['box','d',[8.4,0,0],[2.2,7,1.6]]], ['cyl','i',[-8,0,14],.8,16,{rot:[0,90,0]}], ['mirror','x',['cyl','r',[5.6,0,14],2.2,1.8,{rot:[0,90,0]}]], ['group',[0,0,14],[-a,0,0],[['mirror','x',['box','i',[4.4,0,-.6],[.9,.9,4.9]]], ['box','d',[0,0,3.6],[9,1.3,1.3]]]]] },
+  make: ({ a }) => [['mirror','x',['box','w',[8.4,0,0],[1.6,2.6,15.2]]], ['mirror','x',['box','d',[8.4,0,0],[2.2,7,1.6]]], ['cyl','i',[-8,0,14],.8,16,{rot:[0,90,0]}], ['mirror','x',['cyl','r',[5.6,0,14],2.2,1.8,{rot:[0,90,0]}]], ['group',[0,0,14],[a,0,0],[['mirror','x',['box','i',[4.4,0,-.6],[.9,.9,4.9]]], ['box','d',[0,0,3.6],[9,1.3,1.3]]]]] },
 greatwheel: { about: 'a great spoked wheel on a post, facing its front, turned by a (degrees)', tags: 'fixture heavy winch ship', mats: { w: 'oak', d: 'walnut', i: 'iron' }, params: { a: 0 }, foot: [-3, -4, 3, 1.4],
   make: ({ a }) => [['box','d',[0,-2.4,0],[4,3,16]], ['cyl','i',[0,-1,15],1.6,3,{rot:[-90,0,0]}], ['group',[0,0,15],[0,a,0],[...AROUND(12, 0, (i, q) => ['group',[0,0,0],[0,q,0],[['box','w',[0,0,6.2],[4,1.4,1.6]]]]), ...AROUND(6, 15, (i, q) => ['group',[0,0,0],[0,q,0],[['box','d',[0,0,.6],[1,1,8.6]]]])]]] },
 capstan: { about: 'a capstan: a drum on the floor with four bars at the height of a chest, turned by a (degrees)', tags: 'fixture heavy winch ship', mats: { w: 'oak', d: 'walnut', i: 'iron' }, params: { a: 0 }, foot: [-4.5, -4.5, 4.5, 4.5],
   make: ({ a }) => [['cyl','i',[0,0,0],5.6,1.4], ['group',[0,0,0],a,[['lathe','d',[0,0,1.4],[[4.6,0],[3.2,3],[3.2,7],[4.6,10],[0,10]],{seg:10}], ['cyl','w',[0,0,11.4],5,4,{seg:10}], ['cyl','i',[0,0,15.4],3,1], ...AROUND(4, 0, (i, q) => ['group',[0,0,0],q,[['box','w',[12,0,12.6],[16,1.7,1.7]]]])]]] },
 handcart: { about: 'a two-wheeled cart to be pushed or pulled by its two shafts, behind it, its wheels turned by a (degrees)', tags: 'fixture heavy vehicle farm', mats: { w: 'birch', d: 'walnut', i: '#4a3426', l: '#c89a5c' }, params: { a: 0 }, foot: [-9, -9.5, 9, 9.5],
-  make: ({ a }) => [['box','w',[0,0,5.6],[12,18,1.4]], ['mirror','x',['box','w',[5.6,0,7],[1,18,5]]], ['mirror','y',['box','w',[0,8.6,7],[12,1,5]]], ['mirror','x',['group',[3.8,-8,8.4],[17,0,0],[['box','d',[0,-5.4,0],[1.1,12,1.1]]]]], ['mirror','x',['group',[7.6,0,5.4],[-a,0,0],[['cyl','i',[-.8,0,0],5.4,1.4,{rot:[0,90,0],seg:12}], ['cyl','l',[.2,0,0],4.2,.6,{rot:[0,90,0],seg:12}], ['box','i',[.6,0,-4.2],[.9,1,8.4]], ['box','i',[.6,0,-.5],[.9,8.4,1]]]]]] },
+  make: ({ a }) => [['box','w',[0,0,5.6],[12,18,1.4]], ['mirror','x',['box','w',[5.6,0,7],[1,18,5]]], ['mirror','y',['box','w',[0,8.6,7],[12,1,5]]], ['mirror','x',['group',[3.8,-8,8.4],[-17,0,0],[['box','d',[0,-5.4,0],[1.1,12,1.1]]]]], ['mirror','x',['group',[7.6,0,5.4],[-a,0,0],[['cyl','i',[-.8,0,0],5.4,1.4,{rot:[0,90,0],seg:12}], ['cyl','l',[.2,0,0],4.2,.6,{rot:[0,90,0],seg:12}], ['box','i',[.6,0,-4.2],[.9,1,8.4]], ['box','i',[.6,0,-.5],[.9,8.4,1]]]]]] },
 boulder: { about: 'a round boulder, 18 across, rolled toward its front by a (degrees)', tags: 'fixture heavy nature cave', mats: { s: 'rock', d: 'granite' }, params: { a: 0 }, foot: [-7, -7, 7, 7],
   make: ({ a }) => [['group',[0,0,9],[-a,0,0],[['rock','s',[0,0,0],9.2,{seed:4,rough:.05}], ...[[3.4,6.6,3.2],[-4.4,-4.8,5.2],[1,-7.4,-3],[-3.6,3.6,-6.4],[5.6,-2,5.4],[-6.2,4.4,2.6],[4.6,1.4,-6.6]].map(q => ['ball','d',q.map(v => v * .86),2.5])]]] },
 cask: { about: 'a barrel on its side, rolled toward its front by a (degrees)', tags: 'fixture heavy container', params: { a: 0 }, foot: [-8, -5, 8, 5],
   make: ({ a }) => [['group',[0,0,6.5],[-a,0,0],[['group',[-8,0,0],[0,90,0],[['use','barrel',[0,0,0]], ['box','iron',[0,6.2,6.2],[2.4,1.6,3.4]]]]]]] }
 });
-const STEPS = { topple: 3, upend: 5, winch: 15, capstan: 6, cart: 15, trundle: 15 };   // (how fine its part's turn is drawn, degrees)
+// its shape's own number for how it stands now: a, how far it is over or has turned, degrees (STEPS: how fine that is drawn, for each is a picture that is kept); o, a chain's links; u, how far up a gate is
+const STEPS = { topple: 3, upend: 5, winch: 15, capstan: 6, cart: 15, trundle: 15 }, picOf = (T, w, n, size = 1) => {
+  const k = STEPS[w], a = w === 'topple' || w === 'upend' ? T.tilt || 0 : w === 'winch' ? (T.turn || 0) * TAU : w === 'capstan' ? (T.turn || 0) - ((T.facing === undefined ? PI / 2 : T.facing) - PI / 2) : T.spun || 0, round = w === 'topple' || w === 'upend' ? 1e9 : w === 'capstan' ? 360 / Math.round(n && n.bars || 4) : 360;
+  return k ? { a: ((Math.round(a / DEG / k) * k) % round + round) % round } : w === 'haul' ? { o: (6 - Math.floor(T.out || 0) % 6) % 6 } : w === 'bear' ? { u: Math.round(((T.z || 0) - (T.floor === undefined ? T.z || 0 : T.floor)) / size) } : {};
+};
+/** draw a heavy thing of the game's own as it stands (section 34), by what its action and E.settle wrote on it: E.drawHeavy(r, id, thing, o): id: 'pillar', 'trestle', 'windlass', ... (E.SHAPES), or a shape of your own with an entry in
+ *  E.FIXTURES whose part goes by the same number (the manual's end); o: r.shape's options. It is turned, tipped, raised and rolled as a map's is, and sorted by the floor it covers: a table on its edge by its top. An E.Heavy draws itself */
+E.drawHeavy = (r, id, T, o = {}) => {
+  const w = T._hv && T._hv.way !== 'holdShut' && T._hv.way || (FIXTURES[id] || {}).way, f = w === 'topple' || w === 'upend' ? (T.dir === undefined ? T.facing : T.dir) : w === 'trundle' && T.facing === undefined ? T.heading : T.facing, q = Object.assign({ [SOLID]: { shape: id } }, f === undefined ? null : { facing: f }, w === 'capstan' ? { shadow: false } : null, o);
+  q.params = Object.assign({}, o.params, picOf(T, w, T._hv && T._hv.n, scaleOf(shapeOf(id), o))); if (w === 'capstan' && o.shadow !== false) r.shadow(T.x, T.y, 7 * (o.scale || 1)); return r.shape(id, T.x, T.y, w === 'bear' && T.floor !== undefined ? T.floor : T.z || 0, q);
+};
 /**
  * A HEAVY THING of a tile map (section 34), an E.Fixture (section 24) whose way is 'topple', 'upend', 'haul', 'bear', 'winch', 'capstan', 'cart' or 'trundle': map.fixture('pillar', x, y, z, o) places one, new E.Heavy(solid, { map, way })
  * makes one of a solid already placed. update(dt) each step before the bodies' (E.settle is in it), hero.operate(thing) at every step while the button is held, draw(r) each frame
@@ -24065,7 +24121,7 @@ class Heavy extends Fixture {
      *  winch, radians of a capstan; turn0: where a capstan's turn began; spun: how far a cart's wheels or a ball have rolled, radians; v: the speed of what goes by itself, a cart's ahead, a capstan's turn, a gate's fall; vx, vy: a ball's */
     this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = undefined; this.tilt = this.lean = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
     /** fell: true for the step it lands; bumped: how fast it was, for the step it runs into something, else false; stuck: something stops who works it */
-    this.fell = this.bumped = this.stuck = false; this._only = o.dir;   // (_only: the one way it goes over, or round)
+    const F = FIXTURES[sol.shape] || {}; this.fell = this.bumped = this.stuck = false; this._only = o.dir !== undefined ? o.dir : F.dir; this._by = o.by !== undefined ? o.by : F.by;   // (_only: the one way it goes over, or round; _by: 'wheel', what the entry or the placement says of it: by, of a fixture, is who worked it last)
     this._here = true; this._hv = { L: [], n: sizeUp(this, this.way), way: this.way, idle: 0 }; if (this.way === 'haul' && this.map && this.map.solids) { const i = this.map.solids.indexOf(sol); if (i >= 0) this.map.solids.splice(i, 1); }   // (a chain that hangs there stops nobody)
     if (o.at > 0) this.set(o.at); else this._show();
   }
@@ -24073,15 +24129,16 @@ class Heavy extends Fixture {
   _moved() { if (!this._here) return; const s = this.solid; if (this.map && this.map.moveSolid) this.map.moveSolid(s, this.x, this.y, this.z, this.facing === (s.o && s.o.facing) ? undefined : { facing: this.facing }); this._show(); }
   // its picture's own numbers, and its solid's: what goes over is its standing self until it is down, and a gate that is up is in nobody's way
   _show() {
-    if (!this._here) return; const w = this.way, s = this.solid, k = STEPS[w], a = w === 'topple' || w === 'upend' ? (this.tilt || 0) / DEG : w === 'winch' ? (this.turn || 0) * 360 : w === 'capstan' ? ((this.turn || 0) - (this.facing - PI / 2)) / DEG : w === 'cart' || w === 'trundle' ? (this.spun || 0) / DEG : 0, round = w === 'topple' || w === 'upend' ? 1e9 : w === 'capstan' ? 360 / Math.round(this._hv ? this._hv.n.bars : 4) : 360;
-    const P = this._pic = k ? { a: ((Math.round(a / k) * k) % round + round) % round } : w === 'haul' ? { o: (6 - Math.floor(this.out || 0) % 6) % 6 } : w === 'bear' ? { u: Math.round((this.z - (this.floor === undefined ? this.z : this.floor)) / this._k()) } : {}; if (w === 'upend' || w === 'topple') { const down = this.on || (this.gone !== undefined && this.gone >= this._hv.n.falls), at = down ? 90 : 0; if (this._down !== at) { this._down = at; if (this.map && this.map.moveSolid) { this.map.moveSolid(s, undefined, undefined, undefined, { params: { a: at } }); if (at && w === 'upend') { const n = this._hv.n, q = n.deep / 2 + n.tall - 1; s.x = this.x + cos(this.dir) * q; s.y = this.y + sin(this.dir) * q; s.hy = 1.2; } this.map.version++; } } }   // (on its edge a table is its top: nobody is stopped by its legs)
+    if (!this._here) return; const w = this.way, s = this.solid, k = STEPS[w]; this._pic = picOf(this, w, this._hv && this._hv.n, this._k());
+    if (w === 'upend' || w === 'topple') { const at = !(this.on || (this.gone !== undefined && this.gone >= downAt(this, this._hv.n))) ? 0 : w === 'upend' ? 90 : Math.round(restOf(this, this._hv.n) / DEG / k) * k; if (this._down !== at) { this._down = at; if (this.map && this.map.moveSolid) { this.map.moveSolid(s, undefined, undefined, undefined, { params: { a: at } }); this.map.version++; } } }   // (it is in the way as it lies, once it lies. On its edge a table is its top: nobody is stopped by its legs)
     if (w === 'bear' && this.map) { const L = this.map.solids || (this.map.solids = []), i = L.indexOf(s), up = this.z - (this.floor === undefined ? this.z : this.floor) > 14; if (up && i >= 0) { L.splice(i, 1); this.map.version++; } else if (!up && i < 0) { L.push(s); this.map.version++; } }
   }
   /** where he would stand to it, and which way he would face: [x, y, angle], or null: there is nothing to do with it, or he is not near it (within 12 of that place, less than a step up or down) */
   _spotFor(b, o = {}) {
-    const D = DOES[this.way], H = this._hv; if (!D || !b || this.locked || (D.done && D.done(this)) || (H.L.length && this.way !== 'capstan' && this.way !== 'bear' && this.way !== 'topple' && !H.L.some(q => q.body === b))) return null;
-    const A = { T: this, o, body: b, m: b._su || (b.rig && b.rig.o && b.rig.o.size) || 1, map: this.map, n: sizeUp(this, this.way, o), start: { x: b.x, y: b.y, z: b.z || 0 }, f0: b.facing || 0, probe: true }; if (D.begins) D.begins(A); const S = D.spot(A); if (!S || (this.way === 'capstan' && !A.dir)) return null;
-    const dx = S[0] - b.x, dy = S[1] - b.y, d = Math.hypot(dx, dy), v = ((b.vx || 0) * dx + (b.vy || 0) * dy) / (d || 1); if (d > 12 * A.m + .16 * Math.max(0, v) || Math.abs((b.z || 0) - (this.way === 'bear' || this.way === 'haul' ? b.z || 0 : this.z)) > 8) return null;
+    const D = DOES[this.way], H = this._hv; if (this.front < PI && b) { const q = this._from(b); if (Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(PI / 2, Math.atan2(q[1], q[0]))) > this.front) return null; } if (!D || !b || this.locked || (D.done && D.done(this)) || (H.L.length && !D.many && !H.L.some(q => q.body === b))) return null;
+    const A = { T: this, o, body: b, m: b._su || (b.rig && b.rig.o && b.rig.o.size) || 1, map: this.map, n: sizeUp(this, this.way, o), start: { x: b.x, y: b.y, z: b.z || 0 }, f0: b.facing || 0, probe: true }; if (D.begins) D.begins(A); const S = D.spot(A); if (!S || A.no || (this.way === 'capstan' && !A.dir)) return null;
+    const dx = S[0] - b.x, dy = S[1] - b.y, d = Math.hypot(dx, dy), v = ((b.vx || 0) * dx + (b.vy || 0) * dy) / (d || 1); if (d > 12 * A.m + .16 * Math.max(0, v) || Math.abs((b.z || 0) - (this.way === 'bear' || this.way === 'haul' ? b.z || 0 : this.z)) > 8) return null; if (ROOM[this.way] && this.gone === undefined && !ROOM[this.way](this, A.n, A.way0 === undefined ? S[2] : A.way0, this.map)) return null;   // (no room for it to go over that way)
+    if (A.ahead && (Math.hypot(this.x - b.x, this.y - b.y) > A.n.long || (this.map && this.map.ray && !this.map.ray(b, this, { eye: 14, target: 14 }).clear))) return null;   // (a level rope is taken from where he stands: no farther off than it is long, and not through a wall)
     const M = this.map, L = M && M.solids, i = L ? L.indexOf(this.solid) : -1; if (i >= 0) L.splice(i, 1); try { return !M || !M.standable || M.standable(S[0], S[1], b.z || 0, (b.r || 5) * .8, HEIGHTS.step, b.h || 0) ? S : null; } finally { if (i >= 0) L.splice(i, 0, this.solid); }
   }
   /** could a body work it from where it is: some 12 from where he would stand to it, on its own floor, nothing in that place, and there is something to do with it (E.Use's list: things.filter(t => t.within(hero))) */
@@ -24092,12 +24149,12 @@ class Heavy extends Fixture {
   /** worked with nobody at it: a post and a table go over (o.dir: which way, an angle or [dx, dy]), a cart and a ball are sent off (o.speed), the rest are at their other end at once (o.to: 1 or 0). false: there was nothing to do */
   work(o = {}) {
     const w = this.way, n = this._hv.n, d = said(o.dir !== undefined ? o.dir : this._only, this.dir === undefined ? this.facing : this.dir); if (this.locked || (DOES[w].done && DOES[w].done(this))) return false; this._cue |= 1;
-    if (w === 'topple' || w === 'upend') { this.dir = w === 'topple' ? wayOf4(this, d) : wayOf2(this, d); this.facing = this.dir; this._moved(); if (w === 'topple') { this.gone = 0; this.lean = 1; } else { this.tilt = .75; this.v = 5; } } else if (w === 'trundle') { const v = o.speed === undefined ? 70 : +o.speed || 0; this.vx = cos(d) * v; this.vy = sin(d) * v; } else if (w === 'cart') this.v = o.speed === undefined ? 50 : +o.speed || 0; else return this.set(o.to === undefined ? (this.at > .5 ? 0 : 1) : o.to), true;
+    if (w === 'topple' || w === 'upend') { const a = w === 'topple' ? wayOf4(this, d) : wayOf2(this, d); if (!ROOM[w](this, n, a, this.map)) return false; this.facing = this.dir = a; this._moved(); if (w === 'topple') goesOver(this, n, this.map); else { this.tilt = .75; this.v = 5; } } else if (w === 'trundle') { const v = o.speed === undefined ? 70 : +o.speed || 0, a = n.wide > 0 ? wayOf2(this, d) : d; this.vx = cos(a) * v; this.vy = sin(a) * v; } else if (w === 'cart') this.v = o.speed === undefined ? 50 : +o.speed || 0; else return this.set(o.to === undefined ? (this.at > .5 ? 0 : 1) : o.to), true;
     return true;
   }
   /** there at once, at its end (1) or as it was (0), with nothing told of it: a room come back to, a saved game. A chain and a winch by any share of their way */
   set(at) {
-    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if (w === 'topple') { this.gone = q >= 1 ? n.falls + 9 : undefined; this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? n.most : 0; if (this.dir === undefined) this.dir = this.facing; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; if (this.dir === undefined) this.dir = this.facing; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
+    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if (w === 'topple') { if (this.dir === undefined) this.dir = this.facing; this.gone = this.rest = undefined; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; if (this.dir === undefined) this.dir = this.facing; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
     this.at = this.to = q; this.on = q > .5; this._moved(); return this;
   }
   /** draw it as it is now: its shape, by its solid's place and its own parameter (o goes over its solid's options: { alpha, bias, light, ... }) */
@@ -24123,7 +24180,7 @@ Object.assign(Mover.prototype, {
   _hvGo(th, way, o) {
     const A0 = this._hvA; if (A0 && !A0.done) { if (A0.other !== th || A0.name !== way || A0.passes) return A0.other === th; this._hvN = 2; if (A0.ends) { A0.ends = false; A0.ask = A0.t; } return true; }   // (asked again before he has let go: he goes on)
     if (!th || (way !== 'holdShut' && !this._opCan(th, o)) || !this._hvFree()) return false;
-    const A = this.play(way, Object.assign({ map: this._m }, o, { other: th, held: true })); if (!A) return false; this._hvA = A; this._hvN = 2; this.operating = th; th._cue = (th._cue | 0) | 1; th.by = this; return true;
+    const A = this.play(way, Object.assign({ map: this._m }, o, { other: th, held: true })); if (!A) return false; if (A.done) { if (this.action === A) this.action = null; return false; } this._hvA = A; this._hvN = 2; this.operating = th; th._cue = (th._cue | 0) | 1; th.by = this; return true;
   }
 });
 /** put its back to a door and hold it shut (section 34): door: a door's or a gate's E.Fixture (section 24), or any { x, y, facing }: the middle of its face and the way out from it. Asked at every step for as long as it is to hold it,
