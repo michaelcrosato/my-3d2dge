@@ -24,7 +24,7 @@
  *                  nothing: only what flies and what bursts reaches him, half of it, and it shakes him.
  *    IT LASHES OUT every S.every, and at once when he has stabbed it: a dip that shows to which side, and its fist goes through everybody there (TUNE.rideHit), which is the point of being up there: a ride through ten husks of the first depths
  *                  slays most of them, as his blade would in the time. It throws him to the other side: he leans the way the blow goes, where an arrow says so, and it costs him half a notch of the three over his head; let be, one and more: the
- *                  third throws him, and nobody stays up there for more than six.
+ *                  third throws him, and nobody stays up there for more than six. It throws him the way it lurched, or the nearest way to that which ends on floor (HLD_flings): never into the fire, wherever there is some.
  *    HE            any skill's button stabs (TUNE.rideStab). The one that finds it at the life that has a foe on its knees is the end of it: an execution (BUS 'execute', how 'ride'), and it goes down like a tree.
  *    OFF IT        his roll or the use button (not a press that is one of a run which began on the floor: HLD_used): a leap, the way he pushes, to where there is floor (HNB_down), into a roll; and it runs on without him (S.bolt), a blow it was at
  *                  goes on to its end. Into a wall: hurt, and dazed again. Over an edge it is gone, to his name: down into the dark, or under in deep water or fire by and by (the act 'sinks'), its hand the last of it, and what it leaves flies out onto
