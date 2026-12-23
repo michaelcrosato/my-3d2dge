@@ -243,7 +243,7 @@ function MON_drawJavelin(g, x, y, p, r) {
 /** a javelin that missed: it sticks in the floor, quivers and sinks away, or in the wall, for longer, till it works loose and drops */
 function MON_stuck(p) {
   if (p.z > 1.5 && MOV.off) { P.bits(p.x, p.y, p.z, 6, MON_BONE); sfx('crack', { vol: .25, pitch: 1.6 }); return; }
-  if (p.z > 1.5) { MON_stuckIn(p); return; }
+  if (p.z > 1.5) { MOV.applied = true; MON_stuckIn(p); return; }
   const a = Math.atan2(p.vy, p.vx), x = p.x, y = p.y, b = E.tones('#d8cfb4'); P.dust(x, y, 0, 4); P.bits(x, y, 1, 3, ['#4a4050', '#2a2430']); sfx('thud', { vol: .2, pitch: 2.2 });
   FX.visual(1.8, (r, u) => {
     if (!r.visible(x, y, 0)) return;

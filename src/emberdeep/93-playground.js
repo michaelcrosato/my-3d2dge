@@ -3608,8 +3608,8 @@ THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts
 /* What ends a fight: six partners in padding, dizzy on their knees, each with something by him: a wall, the pool, a straw man, one another; and one who lies on his mat. The use button takes hold of one:
  * let go at once, and he is finished by the place (the engine's E.pairFor: section 26), not the same way twice running while another goes; held, he goes up overhead, he is carried, and let go he flies: at the
  * skittles. What is done to him is done, he gets up again and walks back to his place. BOUT.kind says what a partner has by him, so another place is a row more */
-const BOUT = { wall: { c0: 75, c1: 77, r0: 85, r1: 85 }, pool: { c0: 81, r0: 88, c1: 83, r1: 90 }, straw: [C(76) + 27, C(93)], pins: { x: C(70.5), y: C(90.5), gap: 11.5 }, lie: 1.5, reach: 60, walk: 38,
-  mates: [[C(76), 86 * T + 14, Math.PI / 2, 'wall'], [81 * T - 8, C(89), Math.PI, 'pool'], [C(76), C(93), Math.PI, 'straw'], [C(80.5), C(93) - 9, Math.PI, 'two'], [C(80.5), C(93) + 9, Math.PI, 'two'], [C(77), C(96), 0, 'mat']] };
+const BOUT = { floor: [73, 83, 84, 87], wall: { c0: 74, c1: 76, r0: 82, r1: 82 }, pool: { c0: 82, r0: 82, c1: 84, r1: 84 }, straw: [C(80) + 27, C(86.2)], pins: { x: C(71), y: C(84.6), gap: 11.5 }, lie: 1.5, reach: 60, walk: 38,   // (along the north edge, east of the ring: the middle of its east half is other stations')
+  mates: [[C(75), 83 * T + 14, Math.PI / 2, 'wall'], [82 * T - 8, C(83), Math.PI, 'pool'], [C(80), C(86.2), Math.PI, 'straw'], [C(76.9), C(86.2) - 9, Math.PI, 'two'], [C(76.9), C(86.2) + 9, Math.PI, 'two'], [C(73.4), C(86.4), 0, 'mat']] };
 const BOUT_RIG = { outfit: 'tunic', hair: 'short', sleeves: 'long', armor: true, weapon: null, hat: { style: 'band', color: '#3f6a9a' }, colors: { skin: '#d8a880', hair: '#4a3424', cloth: '#d8c49a', pants: '#6a5844', boot: '#3a2a20', belt: '#3f6a9a', metal: '#b89a6a' } };
 E.SHAPES.pgPin = { foot: [-2, -2, 2, 2], params: { tip: 0, dir: 0 }, mats: { b: 'burlap', s: 'straw', r: '#a82f3c', c: 'linen', k: '#2a1c14' }, make: ({ tip, dir }) => [['group', [0, 0, 0], [0, 0, dir], [['group', [0, 0, 0], [0, tip, 0], [['group', [0, 0, 0], [0, 0, -dir], [
   ['lathe', 'b', [0, 0, 0], [[2.4, 0], [3.2, 1.5], [3.3, 6], [2, 9.4], [1.5, 10.6]]], ['ring', 6, 2.6, ['cyl', 's', [0, 0, 0], .7, 2, { r2: .9 }]], ['cyl', 'r', [0, 0, 5], 3.5, 1.4], ['ball', 'c', [0, 0, 12.6], 2.3], ['cyl', 'r', [0, 0, 10.2], 1.9, .8], ['mirror', 'x', ['box', 'k', [.9, 2, 12.6], [.6, .5, .8]]]]]]]]]] };   // a skittle: a little straw man with no arms; tip: how far it has gone over, toward dir (degrees)
@@ -3618,7 +3618,7 @@ const mateAt = P => (P.kind === 'mat' ? { down: 1, lie: 'back' } : { pose: 'exeR
 /** what the hero may do to partner P where the two are: the engine's answers, the best first, and the boot at the straw man behind him */
 function boutWays(P) {
   const two = bout.mates.find(q => q !== P && q.st === 'dizzy' && q.kind !== 'mat' && Math.hypot(q.x - P.x, q.y - P.y) < 26), L = E.pairFor(mover, P, Object.assign({ map, view: game.view, all: true, reach: BOUT.reach }, two ? { and: two } : null, P.kind === 'mat' ? { down: true, lie: 'back' } : null)).filter(q => !q.tight);
-  if (P.kind === 'straw' && ring.straw[2]) { const S = ring.straw[2], a = Math.atan2(S.y - P.y, S.x - P.x), d = Math.hypot(S.x - P.x, S.y - P.y); if (Math.abs(E.angDiff(a, Math.atan2(P.y - mover.y, P.x - mover.x))) < 1.1) L.unshift({ name: 'boot', o: { dir: a, out: Math.max(8, d - 8) }, at: S }); }
+  if (P.kind === 'straw') { const S = bout.straw, a = Math.atan2(S.y - P.y, S.x - P.x), d = Math.hypot(S.x - P.x, S.y - P.y); if (Math.abs(E.angDiff(a, Math.atan2(P.y - mover.y, P.x - mover.x))) < 1.1) L.unshift({ name: 'boot', o: { dir: a, out: Math.max(8, d - 8) }, at: S }); }
   return L;
 }
 /** he has hold of P: finished, as the place has it */
@@ -3683,10 +3683,10 @@ function pinsStep(dt) {
   if (bout.calm > .35 && !bout.told) { bout.told = true; bout.down = down; say(down === L.length ? W('say.bout.all') : W('say.bout.pins', { n: down })); sfx(down === L.length ? 'powerup' : 'pickup'); }
   if (bout.calm > 3.2) for (const q of L) { const k = Math.min(1, (bout.calm - 3.2) / .9); if (q.a > 0) { q.a = Math.min(q.a, Math.PI / 2 * (1 - k)); q.x = lerp(q.x, q.home[0], k); q.y = lerp(q.y, q.home[1], k); if (k >= 1) { q.a = q.v = q.t = 0; q.x = q.home[0]; q.y = q.home[1]; } } }
 }
-station('ring', 'finish', { sign: [C(78.5), C(90.5), 40, 6 * T], spot: [C(77), C(90), 0, -Math.PI / 2], howto: 2,
-  rows(fill) { const A1 = BOUT.wall, B = BOUT.pool; fill(74, 86, 83, 96, '='); fill(A1.c0, A1.r0, A1.c1, A1.r1, 'T'); fill(B.c0, B.r0, B.c1, B.r1, '~'); fill(68, 88, 72, 93, '*'); },
+station('ring', 'finish', { sign: [C(78.4), C(83.6), 40, 6 * T], spot: [C(78.4), C(84), 0, 0], howto: 2,
+  rows(fill) { const A1 = BOUT.wall, B = BOUT.pool; fill(...BOUT.floor, '='); fill(A1.c0, A1.r0, A1.c1, A1.r1, 'T'); fill(B.c0, B.r0, B.c1, B.r1, '~'); fill(69, 83, 72, 87, '*'); },
   enter() {
-    strawMan(...BOUT.straw, Math.PI); bout = { mates: [], pins: [], last: null, has: null, n: 0, thrown: 0, calm: 0, told: false, down: 0 }; later.length = 0;
+    bout = { straw: strawMan(...BOUT.straw, Math.PI), mates: [], pins: [], last: null, has: null, n: 0, thrown: 0, calm: 0, told: false, down: 0 }; later.length = 0;
     BOUT.mates.forEach(([x, y, f, kind], i) => { const P = new E.Body({ x, y, z: 0, r: 5, h: 26, friction: 0, bounce: .1 }); Object.assign(P, { facing: f, home: [x, y, f], kind, st: 'dizzy', rig: new E.Humanoid(Object.assign({}, BOUT_RIG, { size: 1 + .03 * (i % 3), hair: ['short', 'spiky', 'bald'][i % 3] })) }); useHow.set(P, { kind: 'person', range: 34, id: 'finish' }); bout.mates.push(P); });
     const K = BOUT.pins; for (const [i, j] of [[0, 0], [1, -.5], [1, .5], [2, -1], [2, 0], [2, 1]]) { const x = K.x - i * K.gap * .87, y = K.y + j * K.gap; bout.pins.push({ x, y, home: [x, y], a: 0, v: 0, dir: Math.PI, t: 0 }); }
   },
@@ -3704,7 +3704,7 @@ station('ring', 'finish', { sign: [C(78.5), C(90.5), 40, 6 * T], spot: [C(77), C
     for (const P of bout.mates) { if (P.wet) continue; const tall = MOV_tall(r.view); r.shadow(P.x, P.y, 6, .4); r.actor(P.x, P.y, P.z * tall, (g, ox, oy) => P.rig.draw(g, ox, oy, r.view)); }
     for (const q of bout.pins) r.shape('pgPin', q.x, q.y, 0, { params: { tip: Math.round(q.a * 180 / Math.PI / 15) * 15, dir: q.a ? Math.round(q.dir * 180 / Math.PI / 22.5) * 22.5 : 0 } });
   },
-  info: () => ({ mates: bout.mates.map(P => ({ x: P.x, y: P.y, z: P.z, st: P.st, kind: P.kind, as: P.as && P.as.paired })), pins: bout.pins.filter(q => q.a > .8).length, n: bout.n, thrown: bout.thrown, last: bout.last })
+  info: () => ({ mates: bout.mates.map(P => ({ x: P.x, y: P.y, z: P.z, st: P.st, kind: P.kind, as: P.as && P.as.paired })), pins: bout.pins.filter(q => q.a > .8).length, at: [BOUT.pins.x, BOUT.pins.y], straw: bout.straw.hits, n: bout.n, thrown: bout.thrown, last: bout.last })
 });
 // ---- A3, strikes and fists: its stations and THINGS.fists under this line (its words after playground.howto.yard.arms.2) ----
 // ---- A6, arms: what hangs on the long rack, and its stations, under this line (its words after playground.say.ready.club) ----
