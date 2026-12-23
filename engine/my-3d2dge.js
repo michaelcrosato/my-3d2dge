@@ -12590,17 +12590,17 @@ const cast = ACTIONS.hurl.setup; ACTIONS.hurl.setup = A => {   // (what he holds
 /* ---- which of them ---- */
 // what is at a spot for a body so wide and so tall with its feet at z: 0 floor, 1 something solid (a wall, a crate, the map's end), 2 nothing to stand on (an edge, water, lava, a pit)
 const footing = (M, x, y, z, r, h) => (M.standable(x, y, z, r, HEIGHTS.step, h) ? 0 : M.collide({ x, y, z: z + HEIGHTS.step + .01, r, h, step: -.01 }) ? 1 : 2);
-// what lies beyond a body, that way, as wide as it is: room (how far there is floor, up and down slopes; ground(d): how much lower it is there), wall and into (how far the face is of a wall it can be driven against, floor all the way, and the way
+// what lies beyond a body, that way, nearly as wide as it is (SLIM: along a wall it may brush it): room (how far there is floor, up and down slopes; ground(d): how much lower it is there), wall and into (how far the face is of a wall it can be driven against, floor all the way, and the way
 // square into it), or out and drop (where one that is sent over the edge or into the water comes down, and how far below)
-const beyond = (M, p, a, most) => {
-  const c = Math.cos(a), n = Math.sin(a), r = p.r, z0 = p.z || 0, at = (d, z, q = r) => footing(M, p.x + c * d, p.y + n * d, z, q, p.h), under = (d, z) => M.groundAt(p.x + c * d, p.y + n * d, r, z, HEIGHTS.step), Z = [z0], B = { room: 0, wall: 0, into: a, out: 0, drop: 0, ground: d => z0 - Z[Math.min(Z.length - 1, Math.round(d / 2))] }; let w = 0, z = z0;
+const SLIM = .6, beyond = (M, p, a, most) => {
+  const c = Math.cos(a), n = Math.sin(a), r = p.r, z0 = p.z || 0, at = (d, z, q = r * SLIM) => footing(M, p.x + c * d, p.y + n * d, z, q, p.h), under = (d, z) => M.groundAt(p.x + c * d, p.y + n * d, r, z, HEIGHTS.step), Z = [z0], B = { room: 0, wall: 0, into: a, out: 0, drop: 0, ground: d => z0 - Z[Math.min(Z.length - 1, Math.round(d / 2))] }; let w = 0, z = z0;
   for (let d = 2; d <= most; d += 2) { const g = under(d, z), q = Math.abs(g - z) <= HEIGHTS.step ? g : z; if (w = at(d, q)) break; B.room = d; Z.push(z = q); }
   if (w === 1) {   // (square into it, where he comes at it aslant; and it is behind both its shoulders. The map's end is no wall to be seen)
     const W = M.wall(p, a, { reach: B.room + r * 2 + 3 }), k = W ? -(W.nx * c + W.ny * n) : 0, D = W ? (p.x - W.x) * W.nx + (p.y - W.y) * W.ny : 0, high = s => M.heightAt(p.x - W.nx * (D + 1.5) - W.ny * s, p.y - W.ny * (D + 1.5) + W.nx * s) - z > 20;
     if (k > .55 && D < 46 && W.top < 1e6 && high(-r * .7) && high(r * .7)) { B.wall = D; B.into = Math.atan2(-W.ny, -W.nx); }
   }
   if (w === 2) for (let e = B.room + 1; e < B.room + 2 * r + 4; e++) {   // (its middle is past the edge there, not a shoulder over a corner of it; and what it comes down on is no wall, nor floor again)
-    if (at(e, z) === 1) break; if (at(e, z, .01) !== 2) continue; const o = e + r + 2, g = under(o, z); if (at(o, z, r * .5) === 2 && at(o, g) !== 1) { B.out = o; B.drop = z0 - g; B.far = o + Math.min(12, B.drop * .2); } break;
+    if (at(e, z) === 1) break; if (at(e, z, .01) !== 2) continue; const o = e + r + 2, g = under(o, z); if (at(o, z, r * .5) === 2 && at(o, g, r) !== 1) { B.out = o; B.drop = z0 - g; B.far = o + Math.min(12, B.drop * .2); } break;
   }
   return B;
 };
@@ -12610,8 +12610,8 @@ const letsThem = (M, body, other, name, o, over) => {
   const A = { name, body, other, o, start: { x: body.x, y: body.y || 0, z: body.z || 0 } }; ACTIONS[name].setup(A); const P = A.P, W = A.ways, n = P.beats.length, high = A.h0[2] > 14, ends = [[W.it, A.it, other], ...(W.and ? [[W.and, A.wo, o.and]] : [])]; let fits = 2;
   const wide = (b, k, less) => Math.max(1.5, (b.r || 5 * k) * (1 - less)), tall = (b, k) => b.h || 32 * k, off = ([x, y, z], r, h, up) => { if (M.slopes) { const g = M.groundAt(x, y, r, z + 3, HEIGHTS.step); if (Math.abs(g - z) < 5) z = g; } const w = footing(M, x, y, z, r, h); return w === 1 || (w === 2 && !up); };   // (on a slope the ground takes each of them up or down a little)
   for (let i = 1; i <= n * 4; i++) {
-    const c = i / 4, h = track(W.him, c, P.past ? 'past' : true); if (off(world(A, h), wide(body, A.me.k, c < n ? .4 : .01), tall(body, A.me.k), h[2] > 1.5 || (high && c < 1))) return 0;   // (near a wall he may brush it on the way; in the end he stands clear of it)
-    for (const [T, q, b] of ends) { const v = track(T, c), p = world(A, v), H = tall(b, q.k), up = v[2] > 1.5 || over || (c < n && dropOf(A) !== 0); if (off(p, 1.5, H, up)) return 0; if (fits > 1 && (!over || c === n) && off(p, wide(b, q.k, c < n ? .4 : .1), H, up)) fits = 1; }
+    const c = i / 4, h = track(W.him, c, P.past ? 'past' : true); if (off(world(A, h), wide(body, A.me.k, c < n ? .4 : .25), tall(body, A.me.k), h[2] > 1.5 || (high && c < 1))) return 0;   // (along a wall he may brush it on the way, and ends no nearer than it shoulders him out of by a hair)
+    for (const [T, q, b] of ends) { const v = track(T, c), p = world(A, v), H = tall(b, q.k), up = v[2] > 1.5 || over || (c < n && dropOf(A) !== 0); if (off(p, 1.5, H, up)) return 0; if (fits > 1 && (!over || c === n) && off(p, wide(b, q.k, c < n ? .4 : .3), H, up)) fits = 1; }
   }
   if (fits > 1 && !over && !A.it.lump) for (const [T, q] of ends) { const v = track(T, n), J = put({}, q.o, rowAt(P, 'it', n)), [x, y, z] = world(A, v), bad = (j, r, up) => { const s = inWorld({ x, y, z }, A.a + v[3], q.k, j); return off([s[0], s[1], z], r * q.k, 6, up); }; if (bad(J.head, 2, true) || bad(V3.lerp(J.hipC, J.shC, .8), 1.4, false)) fits = 1; }
   return fits;
@@ -12628,7 +12628,7 @@ E.pairFor = (body, other, o = {}) => {
   const r = other.r || 5 * it.k, B = M && !lies && !high ? beyond(M, { x: other.x, y: other.y, z: other.z, r, h: other.h || 32 * it.k }, a, 64) : { room: 64, wall: 0, into: a, out: 0, drop: 0, ground: () => 0 }, L = [], fit = (name, q, over) => L.push({ name, Q: [].concat(q || {}), over });
   const big = it.k / me.k >= 1.3, hides = o.view && o.view.fx * Math.cos(B.into) + o.view.fy * Math.sin(B.into) > .35, own = num(o.wall, 0) > 0 || o.wall === true, wall = own ? num(o.wall, B.wall || 30) : o.wall === false || hides ? 0 : B.wall, heavy = heavyOf(body, other, me, it), edge = o.out === undefined ? o.drop !== false && B.out > 0 && B.out <= 34 / heavy + 16 : num(o.out, 0) > 0;   // (an edge he can send it over)
   // sent off, by itself: as far as its weight lets it go, less where there is less room for it to lie: a few lengths to try
-  const lie = B.room - (it.lump ? 0 : lieOf(it, r)), sent = (name, far, least) => { const T = []; for (let out = Math.min(far / heavy, lie); out >= least && T.length < 4; out -= 6) { const drop = B.ground(out); T.push({ ...(out < far / heavy ? { out } : null), ...(Math.abs(drop) > .5 ? { drop } : null) }); } if (T.length) fit(name, T); };
+  const lie = B.room - (it.lump ? 0 : lieOf(it, r * SLIM)), sent = (name, far, least) => { const T = []; for (let out = Math.min(far / heavy, lie); out >= least && T.length < 4; out -= 6) { const drop = B.ground(out); T.push({ ...(out < far / heavy ? { out } : null), ...(Math.abs(drop) > .5 ? { drop } : null) }); } if (T.length) fit(name, T); };
   const ram = () => fit('ram', { wall, ...(!own && Math.abs(angDiff(a, B.into)) > .05 ? { dir: B.into } : null) }), plain = { blade: ['runThrough', 'cutDown', 'boot', 'shoulderThrow'], staff: ['cutDown', 'boot', 'shoulderThrow', 'runThrough'], bare: ['shoulderThrow', 'boot', 'cutDown'] }[arms].filter(n => !big || n === 'cutDown' || n === 'boot');
   const overIt = () => { const drop = num(o.drop, o.out === undefined ? B.drop : 0), D = drop ? { drop } : null; fit('boot', o.out === undefined ? [{ out: B.far, ...D }, { out: B.out, ...D }] : { out: num(o.out, B.out), ...D }, true); };   // (over a deep edge further out, where there is room)
   if (it.lump) { if (edge && !big) overIt(); if (it.lump.h < 16 || lies) fit('pin'); if (!edge) sent('boot', 34, 12); }   // (no person: trodden on, or kicked away)
