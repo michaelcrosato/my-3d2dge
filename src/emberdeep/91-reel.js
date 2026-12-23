@@ -389,13 +389,13 @@ def('scene', 'webbed-lair', { at: 'level', depth: 10, hero: REEL_W(24, 12, [2, 3
 def('scene', 'howling-galleries', { at: 'level', depth: 4, hero: REEL_W(10, 5), shot: 10,
   stand: L0 => { const v = REEL_near(L0, 'galevent', L0.start.x, L0.start.y); return v ? REEL_band(L0, v.x, v.y, 2, 3) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 1); },
-  clip: { secs: 26, plan: 'fight' },
+  clip: { secs: 26, plan: 'fight', visit: 4 },   // (a landing in the light, a rune circle by the vent; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(8, 4), prep: REEL_way, botStep: REEL_run,
     stand: L0 => REEL_ways(L0, 40, 50) } });
 // 11. DAN in the Crimson Rush (depth 12): from the depth's start, the nearest packs coming
 def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 22, ilvl: 11, rarity: [1, 2] }, shot: 12,
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
-  clip: { secs: 28, plan: 'fight' } });
+  clip: { secs: 28, plan: 'fight', visit: 9 } });   // (from the mouth of the nave, the cloth running off ahead of him)
 // 12. THE SHUDDERING DESCENT (depth 15): the Deep Wyrm
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
