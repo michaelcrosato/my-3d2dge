@@ -1243,7 +1243,7 @@ function usePrompt() {
   const T = useBtn && useBtn.thing; return T ? (T === vill && vill.has && handy() ? 'take_back' : howOf(T, 'id')) : null;   // (the one thing the button has: E.Use; the villager with the lantern in his hand, and near enough: it is taken back)
 }
 // the stations whose move a line teaches (howto.<place>.<id>, and .1, .2... where it has several, shown in turn)
-const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 2, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 4, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, circuit: 1, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 4, drill: 3, beams: 5, dive: 3, carry: 4, wind: 3, belt: 2, current: 2, sidle: 3, squeeze: 2,
+const HOWTO = { yard: { monkey_bars: 1, raft: 1, rope_swing: 3, ledge_jump: 1, lift: 1, zip_line: 1, poles: 1, beam: 1, crates: 1, slimes: 5, shallows: 1, steps: 1, vault: 1, terrace: 1, roof: 3, bank: 3, cliff: 3, glide: 2, fan: 1, bonk: 4, grass: 1, drops: 4, hills: 3, slide: 5, lip: 1, rink: 3, icehill: 1, mud: 1, oil: 1, gap: 1, climbdown: 1, takedown: 2, blocks: 1, grip: 4, ladders: 3, measure: 3, ring: 3, circuit: 1, kerb: 2, wire: 2, coals: 3, log: 3, gestures: 4, drill: 3, beams: 6, dive: 3, carry: 4, wind: 3, belt: 2, current: 2, sidle: 3, squeeze: 2,
   // the house
   handwork: 3, door: 2, pull: 2, slider: 1, locked: 2, gate: 1, hatch: 2, read: 2, setdown: 3, kneel: 2,
   // the street
@@ -2206,7 +2206,7 @@ const seatsAt = list => {
  *             foot or on its top (as the engine sorts it: one within the foot, lower than the top, goes behind the rack)
  *   At a peg the use button takes its thing (offered where he can get to it, canGoDo: not through a shed): his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
  *   his hands the same button at its peg hangs it back, and his hands are free; so does any slot, wherever he is. As in the game, and for a hero who is no person, all of it hangs there and nothing is offered.
- *   Taken pegs: arms 0 the club, 1 the second blade, 2 the shield, 3 the torch; guns 0 the crossbow, 1 the long gun; stone 0 the staff; music all five (0 a lute, 1 a pipe, 2 the bell, 3 a drum, 4 a horn); stand all three (a lantern, a flag, an umbrella); garden both (a can, a bag of seed); tools 0 the rake; bow 0 and balls 0 the range's
+ *   Taken pegs: arms 0 the club, 1 the second blade, 2 the shield, 3 the torch; guns 0 the crossbow, 1 the long gun; stone 0 the staff; music all five (0 a lute, 1 a pipe, 2 the bell, 3 a drum, 4 a horn); stand all three (a lantern, a flag, an umbrella); garden both (a can, a bag of seed); tools 0 the rake; bow 0 and balls 0 the range's; runners all three (0 a board, 1 a sledge, 2 skates); hooks 0 the hook
  * ---- */
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
@@ -5139,10 +5139,10 @@ function railDraw(r, R) {
  *                  underfoot: hero.underfoot). Met with a wall flat out he is off it and on the ground, the water has him off it too, and a thing he works or sits on
  *   skates         round his neck; on his feet by themselves as he comes onto the ice, and off as he leaves it. The attack button on them is a spin on the spot, faster as he draws his arms in
  * worn (a THINGS' field): it is on his back and not in his hands: they stay his own, and it is seen whatever they do, but for while it is under his feet (gone) */
-const onSlide = m => !!m.underfoot, NOOK = [1116, 128], HILLADDER = { x: 1108, y: 40, h: 96, face: 0, own: true };
+const onSlide = m => !!m.underfoot, NOOK = [1116, 128], HILLADDER = { x: 1108, y: 40, h: 96, face: 0 };
 LADDERS.push(HILLADDER); ladderMade(HILLADDER.h);
 RACKS.runners = { at: [...NOOK, 0], shape: 'pgRunnerRack', pegs: [[-11, 3.2, 1.6], [1, 3.2, 1.6], [12, 3, 13.4]] };
-E.SHAPES.pgRunnerRack = { foot: [-18, -3, 18, 2.6], mats: { w: 'oak', d: 'walnut', i: 'iron' }, parts: [['mirror', 'x', ['box', 'd', [16.4, -.6, 0], [2.8, 3, 27]]], ['box', 'w', [0, -.6, 23.4], [35, 2, 2.6]], ['box', 'w', [0, .6, 0], [35, 5, 1.6]], ['box', 'i', [12, 1.4, 21], [6, 2.4, 1]]] };   // a rack: a sill to stand things on, a rail to lean them at, an iron to hang a pair by
+E.SHAPES.pgRunnerRack = { foot: [-20, -3, 20, 2.6], mats: { w: 'oak', d: 'walnut', i: 'iron' }, parts: [['mirror', 'x', ['box', 'd', [18.4, -.6, 0], [2.8, 3, 27]]], ['box', 'w', [0, -.6, 23.4], [39, 2, 2.6]], ['box', 'w', [0, .6, 0], [39, 5, 1.6]], ['box', 'i', [12, 1.4, 21], [6, 2.4, 1]]] };   // a rack: a sill to stand things on, a rail to lean them at, an iron to hang a pair by
 E.SHAPES.pgBoardUp = { mats: { w: '#c8743a planks bw=3', d: '#5e3c26', s: 'gold' }, parts: [['prism', 'w', [0, 0, 0], [[-2.6, 2], [-1.6, .5], [1.6, .5], [2.6, 2], [2.6, 19], [1.6, 20.6], [-1.6, 20.6], [-2.6, 19]], 1.2, { axis: 'y' }], ['box', 'd', [0, .8, 5], [4.6, .6, 1.4]], ['box', 'd', [0, .8, 15], [4.6, .6, 1.4]], ['box', 's', [0, .9, 9.6], [2, .5, 2]]] };   // a board stood on its tail
 E.SHAPES.pgSledgeUp = { mats: { w: 'birch', r: '#8a3a30', i: 'steel' }, parts: [['mirror', 'x', ['box', 'r', [3.4, .6, 0], [1.2, 2.4, 18.6]]], ['mirror', 'x', ['box', 'i', [3.4, 2, 0], [.8, .6, 19.4]]], ['row', 3, [0, 0, 5.4], ['box', 'w', [0, -.6, 1.6], [7.8, 1, 3.6]]], ['box', 'r', [0, -.2, 18], [7.8, 1.4, 1.2]]] };   // a sledge on its end, its runners to the front
 E.SHAPES.pgSkates = { mats: { l: 'leather', i: 'steel', s: 'linen' }, parts: [['mirror', 'x', ['group', [2, .4, 0], [0, 0, 0], [['box', 'l', [0, 0, 2], [2.4, 3.6, 2]], ['box', 'l', [0, -.8, 4], [2.2, 2, 2.6]], ['box', 'i', [0, .4, .2], [.7, 5, 1.8]]]]], ['mirror', 'x', ['box', 's', [1.2, 0, 6.2], [.6, .6, 3], { rot: [0, -28, 0] }]]] };   // a pair of skates hung by their laces
@@ -5181,7 +5181,7 @@ runner('skates', 2, { using: onSlide, shape: 'pgSkates', grip: 16, free: m => m.
  * takes him down it, backward over the edge; the stick lets it run and takes it in, a jump press is a bound off the wall; and one made with the leaves before his feet is the kick that has him in through them (the engine's ropeKick, its kickedIn the step they
  * burst). In there hangs the rope of the tower's bell. The leaves hang in their place again a while after he has gone.
  *   What stands in for the wall and the roof there is solid shapes (the roof's slab is his floor up there, as good as the tower's own); with him inside, the slab, the lintel and the wall before him are drawn low, as a house's front is */
-const ROPE2 = { x: 464, y: 112, z: 100, len: 91, ring: [464, 103] }, LOFT = { x: 464, x0: 448, x1: 480, y0: 96, y1: 112, z: 50, top: 88 }, STONE2 = '#4a3a5a bricks bw=8 bh=6', LEDGE2 = '#5f516e speck';
+const ROPE2 = { x: 464, y: 112, z: 100, len: 99, ring: [464, 103] }, LOFT = { x: 464, x0: 448, x1: 480, y0: 96, y1: 112, z: 50, top: 88 }, STONE2 = '#4a3a5a bricks bw=8 bh=6', LEDGE2 = '#5f516e speck';
 const inLoft = b => b.x > LOFT.x0 - 2 && b.x < LOFT.x1 + 2 && b.y > LOFT.y0 - 2 && b.y < LOFT.y1 + 1 && b.z > LOFT.z - 6 && b.z < 92;
 E.SHAPES.pgLoftSlab = { params: { on: 1 }, mats: { t: LEDGE2, s: STONE2 }, make: ({ on }) => on ? [['box', 's', [0, 0, 0], [32, 16, 5.4]], ['box', 't', [0, 0, 5.4], [32, 16, .6]]] : [['box', 's', [0, -7.6, 0], [32, .8, 1]]] };   // the piece of the roof over the room
 E.SHAPES.pgLoftJamb = { params: { h: 44 }, mats: { s: STONE2 }, make: ({ h }) => [['box', 's', [0, 0, 0], [6, 4, h]]] };
@@ -5203,7 +5203,7 @@ station('ways', 'rope', { spot: [464, 64, 100, Math.PI / 2], sign: [464, 100, 12
   leaf(on) { if (on === this.shut) return; this.shut = on; const i = map.solids.indexOf(this.leaves); if (on && i < 0) map.solids.push(this.leaves); else if (!on && i >= 0) map.solids.splice(i, 1); map.version++; },
   usable(out, free) { if (!free) return; if (mover.z > 98 && Math.abs(mover.x - 464) < 40 && mover.y > 60 && mover.y < 112) out.push(this.ring); if (inLoft(mover)) out.push(this.bell); },
   use(t) {
-    if (t === this.ring) { goDo(() => [464, 100], b => Math.hypot(b.x - 464, b.y - 100) < 9, () => { bladeStep(true); if (mover.ropeDown({ x: 464, y: 110, z: 100, len: ROPE2.len, out: [0, 1] })) { say(W('say.over_the_edge')); sfx('hnd_rope'); } else sfx('bump'); }); return true; }
+    if (t === this.ring) { goDo(() => [464, 99], b => Math.abs(b.x - 464) < 7 && 112 - b.y < 14 + 5.2 * (b.size || 1), () => { bladeStep(true); if (mover.ropeDown({ x: 464, y: 110, z: 100, len: ROPE2.len, out: [0, 1] })) { say(W('say.over_the_edge')); sfx('hnd_rope'); } else sfx('bump'); }); return true; }
     if (t !== this.bell) return false; const b = this.bell, at = () => [b.x, b.y, b.z + 19 - 5 * this.pull]; goDo(() => [b.x, b.y], q => Math.hypot(q.x - b.x, q.y - b.y) < 9 + 4 * (q.size || 1), () => { turnTo(b.x, b.y); if (!mover.reach(at, { on: { take: () => { this.pull = 1; this.rung++; this.dong = 2.4; sfx('pg_toll'); say(W('say.tower_bell')); game.shake(1.6); for (let i = 0; i < 3; i++) game.after(.02 + i * .34, () => game.particles.ring(464, 96, 6, 90 + 30 * i, '#fff0c0', .8, 106)); } } })) sfx('bump'); }); return true;
   },
   /** is the loading door before his feet, as he hangs on the rope */
@@ -5217,9 +5217,10 @@ station('ways', 'rope', { spot: [464, 64, 100, Math.PI / 2], sign: [464, 100, 12
   },
   after() {
     const m = mover; if (m.roping && !this.on) this.on = true; if (this.on && !m.roping) { this.on = false; if (m.onGround && m.z < 4) say(W('say.down_the_rope')); }
-    if (!m.kickedIn || !m.roping || !this.shut) return; m.wall = null; Object.assign(m, { x: 464, vx: 0, vy: -130, vz: 26 }); this.fly = .4; this.leaf(false); this.kicks++; sfx('hnd_burst_wood'); game.shake(3); game.freeze(.05); const tall = MOV_tall(game.view);
+    if (!m.kickedIn || !m.roping || !this.shut) return; const fits = (m.size || 1) < 1.3; if (fits) { m.wall = null; Object.assign(m, { x: 464, vx: 0, vy: -130, vz: 26 }); this.fly = .4; }   // (one half as big again as he, and more, bursts it open and is still outside)
+    this.leaf(false); this.kicks++; sfx('hnd_burst_wood'); game.shake(3); game.freeze(.05); const tall = MOV_tall(game.view);
     for (let i = 0; i < 18; i++) game.particles.add({ kind: 'bit', x: 455 + Math.random() * 18, y: 110, z: LOFT.z + 4 + Math.random() * 30, vx: (Math.random() - .5) * 90, vy: (i % 3 ? -1 : 1) * (20 + Math.random() * 90), vz: 10 + Math.random() * 70, g: 320, bounce: .3, drag: 1, max: .6 + Math.random() * .5, size: i % 4 ? 1 : 2, color: ['#8a5a36', '#c89c64', '#5e3c26'][i % 3] });
-    game.particles.dust(464, 106, LOFT.z + 10, 8, { speed: 40 }); say(W('say.through_the_door')); if (tall) game.particles.ring(464, 112, 3, 20, '#ffe0a0', .25, LOFT.z + 16);
+    game.particles.dust(464, 106, LOFT.z + 10, 8, { speed: 40 }); say(W(fits ? 'say.through_the_door' : 'say.too_big')); if (tall) game.particles.ring(464, 112, 3, 20, '#ffe0a0', .25, LOFT.z + 16);
   },
   words(m) { flag(!!m.roping, 'roping', W('now.on_rope')); },
   draw(r) {
@@ -5238,7 +5239,7 @@ station('ways', 'high_bars', { spot: [336, 56, 52, Math.PI], sign: [300, 58, 92,
 /** how far a bar gives under him, by how fast he goes round it, at its middle */
 const barBend = R => (PS.version === 'new' && mover && mover.onRail === R && mover.barTurn !== null ? -2.2 * Math.max(0, Math.cos(mover.barTurn)) - .6 : 0);
 // the runners' corner
-station('ways', 'runners', { spot: [NOOK[0], NOOK[1] + 38, 0, -Math.PI / 2], sign: [NOOK[0], NOOK[1] + 3, 40, 3 * T], howto: 3 });
+station('ways', 'runners', { spot: [NOOK[0], NOOK[1] + 26, 0, -Math.PI / 2], sign: [NOOK[0], NOOK[1] + 3, 40, 3.6 * T], howto: 3 });
 /* ---- the gorge ---- */
 /** a post of the long rail, so far along it (u: 0 to 1): [x, y, the floor there, how tall] */
 const railFootAt = (u, R = LONGRAIL) => { const x = R.x + (R.x2 - R.x) * u, y = R.y + (R.y2 - R.y) * u, g = map.heightAt(x, y); return [x, y, g, Math.round(R.z + (R.z2 - R.z) * u - g - .6)]; };
@@ -5307,20 +5308,23 @@ E.SHAPES.pgPlinth = { mats: { s: 'sandstone', t: 'marble' }, parts: [['box', 's'
 E.SHAPES.pgStopWall = { mats: { s: 'sandstone', t: 'marble' }, parts: [['box', 's', [0, 0, 0], [7, 30, 38]], ['box', 't', [0, 0, 38], [8.4, 31.4, 2]]] };
 E.SHAPES.pgTrellis = { params: { h: 84 }, mats: { w: 'birch', d: 'oak' }, make: ({ h }) => [...[-23, -8, 8, 23].map(y => ['box', 'd', [0, y, 0], [2, 2, h]]), ...Array.from({ length: Math.floor(h / 14) }, (_, i) => ['box', 'w', [0, 0, 7 + 14 * i], [1.4, 48, 1.4]]), ['box', 'd', [0, 0, h - 1.6], [3, 49, 1.8]]] };   // what is drawn of the shaft's near wall, as the camera looks: an open frame, so that he is seen behind it
 E.SHAPES.pgPergolaTop = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [4, 36, 4]]] };   // the low roof's two beams, and the posts they lie on
-E.SHAPES.pgPergolaPost = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [3, 3, 55]]] };
+E.SHAPES.pgPergolaPost = { params: { h: 55 }, mats: { w: 'oak' }, make: ({ h }) => [['box', 'w', [0, 0, 0], [3, 3, h]]] };
 E.SHAPES.pgStriker = { params: { p: 0, lit: 0 }, mats: { w: 'walnut', b: '#c8583a', g: 'gold', c: 'linen', i: 'iron' }, make: ({ p, lit }) => [['box', 'i', [0, 0, 0], [14, 6, 3]], ['box', 'w', [0, 0, 3], [9, 3, 92]], ['box', 'c', [0, 1.6, 6], [3.4, .6, 86]], ...[22, 44, 66].map((z, i) => ['box', i > 1 ? 'b' : 'g', [3, 1.8, z], [2, .5, 1.6]]), ['box', 'b', [0, 2.2, 7 + p * 80], [6.4, 1.4, 4]], ['box', lit ? 'g' : 'w', [0, 0, 95], [11, 4, 1.8]]] };   // the high striker: a mast with a slot, and the block that is driven up it (p: how far up, 0 to 1)
 E.SHAPES.pgPad = { params: { d: 0 }, mats: { b: '#c8583a planks bw=2', i: 'iron' }, make: ({ d }) => [['cyl', 'i', [0, 0, 0], 11, 1.4], ['cyl', 'b', [0, 0, 1.4], 9.4, 2.4 - 1.8 * d]] };
+/** how much higher all of it hangs than for one of his own size: by as much as he is taller, so that each is still that jump's and no other's (the pad, the hoop and the chimes are for all). hung: a bell's place now */
+const hung = i => { const [x, y, z] = BELLS[i].at; return [x, y, z + (BELLS[i].free ? 0 : court.rise)]; };
+function courtFits() { const up = Math.round(32 * ((mover.size || 1) - 1)); if (up === court.rise) return; court.rise = up; for (const s of court.roof) { const i = map.solids.indexOf(s); if (i >= 0) map.solids.splice(i, 1); } court.roof = LOWROOF.map(x => map.solid('pgPergolaTop', x, 1952, 54 + up, { hides: false, charView: false })); map.version++; }   // (the low roof's two beams, on the ground's own scale from straight above, as he is in the air)
 /** a bell struck: it swings, it sounds its own note, and it is lit; the ninth has the court play */
 function courtRing(i, k = 1, way = 0) {
-  const K = court, B = K.bells[i], S = BELLS[i], fresh = !B.lit; B.w += 7 * k * (way < 0 ? -1 : 1); B.n++; B.hush = .45; B.lit = 1; sfx('pg_bell', { pitch: COURT_UP[i] * .75 }); { const t = MOV_tall(game.view), [x, y, z] = S.at; game.particles.ring(x, y, 3, 18, '#ffe49a', .35, z - 30 + 30 * t); }
+  const K = court, B = K.bells[i], S = BELLS[i], fresh = !B.lit; B.w += 7 * k * (way < 0 ? -1 : 1); B.n++; B.hush = .45; B.lit = 1; sfx('pg_bell', { pitch: COURT_UP[i] * .75 }); { const t = MOV_tall(game.view), [x, y, z] = hung(i); game.particles.ring(x, y, 3, 18, '#ffe49a', .35, z - 30 + 30 * t); }
   const lit = K.bells.filter(b => b.lit).length; if (fresh && lit === BELLS.length) { K.all++; K.tune = 0; K.note = -1; } else if (fresh) say(W('say.bells', { n: lit, of: BELLS.length }));
 }
 /** is he at a bell: his head and his hands reach it as he goes by */
 const atBell = (m, [x, y, z]) => { const s = m.size || 1; return Math.hypot(m.x - x, m.y - y) < 5 + 5.5 * s && z > m.z + 4 * s && z < m.z + 34 * s; };
 function courtStep(dt) {
-  const K = court, m = mover; K.bells.forEach((b, i) => {
+  courtFits(); const K = court, m = mover; K.bells.forEach((b, i) => {
     b.hush = Math.max(0, b.hush - dt); b.w += (-b.a * 70 - b.w * 1.5) * dt; b.a = E.clamp(b.a + b.w * dt, -1, 1); if (Math.abs(b.a) < .01 && Math.abs(b.w) < .05) b.a = b.w = 0;
-    if (!BELLS[i].free && !b.hush && atBell(m, BELLS[i].at) && !m.swimming) courtRing(i, 1, m.vx || m.vy);
+    if (!BELLS[i].free && !b.hush && atBell(m, hung(i)) && !m.swimming) courtRing(i, 1, m.vx || m.vy);
   });
   if (K.tune >= 0) { K.tune += dt; const n = Math.floor(K.tune / .17); if (n !== K.note && n < COURT_TUNE.length) { K.note = n; const i = COURT_TUNE[n]; sfx('pg_bell', { pitch: COURT_UP[i] * .75 }); K.bells[i].w += 5; K.bells[i].hop = 1; if (!n) { say(W('say.all_bells')); sfx('powerup', { vol: .5 }); } } if (K.tune > 3.6) { K.tune = -1; for (const b of K.bells) b.lit = 0; } }
   // the pad and its mast: what comes down on it drives the block up, a slam all the way
@@ -5338,7 +5342,7 @@ function courtStep(dt) {
 }
 /** a bell on its gallows, drawn by hand: the post and the arm from the ground up to where the bell is seen, which is over the head of whoever stands there as his figure is drawn, in every view */
 function bellDraw(r, S, b) {
-  const [x, y, z] = S.at; if (!r.visible(x, y, 0, 40, 40, z + 40)) return; const cv = E.charView(r.view), u = r.view.scale / 1.5, up = cv.p(0, 0, 30), seen = (dx, dy) => { const o = r.w(x + dx, y + dy, z - 30); return [o[0] + up[0], o[1] + up[1]]; }, [px0, py0] = S.post || [0, -13], foot = r.w(x + px0, y + py0, 0), top = seen(px0, py0), arm = seen(0, 1);
+  const [x, y, z0] = S.at, z = z0 + (S.up || 0); if (!r.visible(x, y, 0, 40, 40, z + 40)) return; const cv = E.charView(r.view), u = r.view.scale / 1.5, up = cv.p(0, 0, 30), seen = (dx, dy) => { const o = r.w(x + dx, y + dy, z - 30); return [o[0] + up[0], o[1] + up[1]]; }, [px0, py0] = S.post || [0, -13], foot = r.w(x + px0, y + py0, 0), top = seen(px0, py0), arm = seen(0, 1);
   if (S.id !== 'wall_kick' && S.id !== 'long_jump') r.queue(x + px0, y + py0, 0, g => { const X = Math.round(foot[0]), Y = Math.round(foot[1]), T0 = Math.round(top[1] - 11 * u); px.rect(g, X - 2, T0, 5, Y - T0, '#2a1c14'); px.rect(g, X - 1, T0, 3, Y - T0, '#7a5230'); px.rect(g, X - 1, T0, 1, Y - T0, '#a87844'); px.rect(g, X - 3, Y - 3, 7, 4, '#4a4a56'); px.line(g, X, T0 + 1, Math.round(arm[0]), Math.round(arm[1] - 10 * u), '#2a1c14', 4); px.line(g, X, T0 + 1, Math.round(arm[0]), Math.round(arm[1] - 10 * u), '#8a5e36', 2); });
   r.queue(x, y, z - 30, g => { const p = seen(0, 0), a = b.a, c = Math.cos(a), n = Math.sin(a), hx = p[0], hy = p[1] - 9 * u, P = (i, j) => [hx + (i * c - j * n) * u, hy + (i * n + j * c) * u], lit = b.lit, hi = lit ? '#fff2b8' : '#e8c878', mid = lit ? '#ffce54' : '#b88a3c', lo = lit ? '#d8923a' : '#7a5a2c';
     if (lit) r.glowDisc(g, hx, hy + 6 * u, 15 * u, '#ffd060', .28); const q = [[-1.6, 1], [1.6, 1], [3.4, 5], [4, 9.4], [5.6, 12], [-5.6, 12], [-4, 9.4], [-3.4, 5]].map(v => P(...v)); px.poly(g, q.map((v, i) => [v[0] + (i < 2 ? 0 : i < 5 ? 1 : i < 7 ? -1 : -1), v[1] + (i === 4 || i === 5 ? 1 : 0)]), '#2a1c14'); px.poly(g, q, mid); px.poly(g, [[-1.4, 1.4], [0, 1.4], [-1.2, 9.6], [-3.6, 9.6], [-3, 5]].map(v => P(...v)), hi); px.poly(g, [[1.8, 3], [3, 5.4], [3.8, 9.6], [2, 9.6]].map(v => P(...v)), lo);
@@ -5360,12 +5364,12 @@ function chimesDraw(r) {
 }
 for (const [i, B] of BELLS.entries()) station('gorge', B.id, Object.assign({ spot: B.spot, sign: [...(B.sign || [B.at[0], B.at[1] + 4]), B.high || B.at[2] + 26, B.id === 'three_jumps' ? 4 * T : 3.2 * T], howto: B.id === 'jump_up' ? 1 : 2 }, i ? null : {
   enter() {
-    court = { bells: BELLS.map(() => ({ a: 0, w: 0, lit: 0, n: 0, hush: 0 })), all: 0, tune: -1, note: -1, puck: { p: 0, v: 0, d: 0, hard: false }, hoop: { on: true, t: 0, n: 0, boing: 0 }, chimes: { a: 0, w: 0, hush: 0, t: 0 } };
-    const own = { charView: false }; map.solid('pgPlinth', ...PLINTH, 0, own); map.solid('pgStopWall', 1063, 1912, 0, own); for (const x of LOWROOF) map.solid('pgPergolaTop', x, 1952, 54, { hides: false, charView: false });   // (all of it on the ground's own scale from straight above, as he is in the air)
+    court = { rise: null, roof: [], bells: BELLS.map(() => ({ a: 0, w: 0, lit: 0, n: 0, hush: 0 })), all: 0, tune: -1, note: -1, puck: { p: 0, v: 0, d: 0, hard: false }, hoop: { on: true, t: 0, n: 0, boing: 0 }, chimes: { a: 0, w: 0, hush: 0, t: 0 } };
+    const own = { charView: false }; map.solid('pgPlinth', ...PLINTH, 0, own); map.solid('pgStopWall', 1063, 1912, 0, own);
   },
   step(dt) { courtStep(dt); }, busy: () => court.tune >= 0,
   draw(r) {
-    BELLS.forEach((B, k) => { if (B.id !== 'hoop' && B.id !== 'spin_jump') bellDraw(r, B, court.bells[k]); }); hoopDraw(r); chimesDraw(r); for (const x of LOWROOF) for (const s of [-1, 1]) r.shape('pgPergolaPost', x, 1952 + s * 17.5, 0, { charView: false });
+    BELLS.forEach((B, k) => { if (B.id !== 'hoop' && B.id !== 'spin_jump') bellDraw(r, Object.assign({ up: B.free ? 0 : court.rise }, B), court.bells[k]); }); hoopDraw(r); chimesDraw(r); for (const x of LOWROOF) for (const s of [-1, 1]) r.shape('pgPergolaPost', x, 1952 + s * 17.5, 0, { params: { h: 55 + (court.rise || 0) }, charView: false });
     for (const s of [-1, 1]) if (shaftNear(s, r.view)) r.shape('pgTrellis', 1120 + s * 17, 1912, 0, { charView: false, hides: false, shadow: false });
     r.shape('pgStriker', PAD.x, PAD.y - 22, 0, { params: { p: Math.round(court.puck.p * 40) / 40, lit: court.bells[6].lit }, charView: false }); r.shape('pgPad', PAD.x, PAD.y, 0, { params: { d: Math.round(court.puck.d * 3) / 3 }, shadow: false });
   },
@@ -5410,7 +5414,7 @@ function kiteStep(dt) {
   const F = foe; if (!F) return; if (F.bare > 0 && (F.bare -= dt) <= 0) { F.bare = 0; F.rig.o.off = 'kite'; if (F.kite) game.particles.dust(F.kite.x, F.kite.y, 2, 6, { speed: 20 }); F.kite = null; sfx('hnd_blade_shield', { vol: .5 }); }
   const k = F.kite; if (!k) return; k.t += dt; if (k.z > 0 || k.vz > 0) { k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt; k.vz -= 380 * dt; k.a += k.w * dt; if (k.z <= 0) { k.z = 0; if (k.vz < -60) { k.vz *= -.3; k.vx *= .4; k.vy *= .4; k.w *= .5; sfx('hnd_blade_shield', { pitch: 1.3, vol: .7 }); } else { k.vz = k.vx = k.vy = k.w = 0; } } }
 }
-THINGS.hook = { rack: 'hooks', peg: 0, shape: 'pgHookHung', grip: 18, side: -1, does: ['hook'], aim2: null, tried: 0,
+THINGS.hook = { rack: 'hooks', peg: 0, shape: 'pgHookHung', grip: 16, side: -1, does: ['hook'], aim2: null, tried: 0,
   then: null, take(m) { m.hookLen = HOOKLEN * Math.max(1, m.size || 1); }, quit() { this.aim2 = null; if (this.then) { const q = this.then; this.then = null; q.end(); } },
   /** what a throw would go for now: the nearest of what lies the way he aims */
   best(m) { const way = game.aimAngle(m, { since: game.input.clock - 2 }), a = way === null ? m.facing : way, k = Math.max(1, m.size || 1); let b = null, bd = 1e9; for (const q of hookMarks()) { const dx = q.x - m.x, dy = q.y - m.y, dz = q.z - m.z - 16, d = Math.hypot(dx, dy), off = Math.abs(E.angDiff(a, Math.atan2(dy, dx))); if (d < 20 * k || off > .75 || Math.hypot(d, dz) > HOOKLEN * k - 3) continue; const c = d * .5 + 70 * off; if (c < bd) { bd = c; b = q; } } return b; },
@@ -6840,7 +6844,7 @@ return {
   /** the calls a station is made with (their manuals stand over them), for a test that builds one of its own and holds them to their word: tools/hands/yard.mjs */
   get make() { return { station, plate, newSeat, seatsAt, goDo, canGoDo, THINGS, RACKS }; },
   /** what the wheels hold: the things of the quick slots, and the gestures' three pages, by their names; and what of a rack's thing is in his hands ({ id, k }): for a test */
-  get hands() { return { slots: slotThings(), ...Object.fromEntries(['says', 'feels', 'eases'].map((k, i) => [k, PAGES[i].map(q => q[0]).filter(id => !yrig || canMake(id))])), page: wheels ? wheels.gestures.page : 0, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
+  get hands() { return { slots: slotThings(), ...Object.fromEntries(['says', 'feels', 'eases'].map((k, i) => [k, PAGES[i].map(q => q[0]).filter(id => !yrig || canMake(id))])), page: wheels ? wheels.gestures.page : 0, line: PS.place ? keysIn(stationLine() || '') : null, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
   /** make a gesture of the wheel's, as a pick on it does (a test's and a tool's): 'wave', 'cheer', 'hips', 'kneel', 'point', 'shrug', 'no', 'handsUp'. Hands up picked again lets go. Returns what he is then making, or null */
   gesture: id => { if (ED.mode !== 'playground' || PS.place !== 'yard' || PS.version !== 'new' || !ALL_MADE.some(q => q[0] === id) || !canMake(id)) return null; startGesture(id); return gest ? gest.id : gestOn(); },
   get onSide() { return { hero, rig, level, crates, goons, hook }; }
