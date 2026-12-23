@@ -217,7 +217,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | |
-| `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests biters diggers packs` |
+| `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
 | `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
@@ -377,7 +377,8 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
   - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
   - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
     A foe's blow of your own reaches it by `AI.strike` or `eachEnemy`; a swing that asks `standing()` by itself says `HOU_swept(test, m)` too.
-  - *Its nose* is a registry: `def('scents', id, { rank, reach, find: (L, d, h) => [{ x, y, r, key, how: 'point' | 'growl' }] })`. It leads him to a chest he has never had on his picture (`how: 'point'`: it runs ahead, points, waits for him, runs on), up to 28 cells off, and growls at one that bites or is cursed, at what digs, at a pack asleep. A part that hides something files a row.
+  - *Its nose* is a registry: `def('scents', id, { rank, reach, find: (L, d, h) => [{ x, y, r, key, how: 'point' | 'growl' }] })`.
+    It leads him to a chest he has never had on his picture (`how: 'point'`: it runs ahead, points, waits for him, runs on), up to 28 cells off, and to a cracked wall (`L0.RMS`), and growls at one that bites or is cursed, at what digs, at a pack asleep. A part that hides something files a row.
   - *Everywhere with him*: into the stone's light after him, down after him, through a portal; at home it sleeps by the fire bowl till he goes to leave. BUS `hound` `{ h, d }`: somebody has won one.
 - **Wolves** (`34-fangs.js`, archetype `wolf`): one mind for the pack (`FNG_pack`). They ring him, or whoever of a party is alone; one snaps before him, which hurts nobody, and the one furthest behind him leaps at where he will be in .3 s, a line on the floor for half a second.
   A blow that meets one in the air is worth half as much again and throws it down. **A boar** rakes the floor for .8 s and runs its lane through him and its own side; it can not stop on ice, goes over a lip, and a wall dazes it for 2.4 s, soft.
