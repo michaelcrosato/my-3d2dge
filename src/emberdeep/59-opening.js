@@ -86,8 +86,9 @@ function OPN_moves(L0, fires, places) { fires.forEach((t, i) => { if (places[i])
 function OPN_stand(kegs, places) { places.forEach(([cx, cy], i) => { if (kegs[i]) [kegs[i].x, kegs[i].y] = OPN_at(cx, cy); }); }
 function OPN_first(L0, R) {
   const S = L0.OPN = { left: ED.heroes.some(OPN_new) ? OPN.spares : 0, spared: [], knows: {} };
-  // what draws his eye as he lands is the way he goes: the chest at the mouth toward the husks and a fire beside it. The room below, a dead end that fills a phone's screen, has neither fire nor wisps
-  OPN_moves(L0, OPN_fires(L0, 38, 40.4, 4), [[36.4, 28.5]]); OPN_gone(OPN_packs(...OPN_at(39.3, 37.3), 24));
+  // what draws his eye as he lands is the way he goes: the chest at the mouth toward the husks and a fire beside it; and from the husks' room a fire in the passage to the kegs, which are out of a desktop's picture there. The room
+  // below, a dead end that fills a phone's screen, has neither fire nor wisps
+  OPN_moves(L0, OPN_fires(L0, 38, 40.4, 4), [[36.4, 28.5]]); OPN_moves(L0, OPN_fires(L0, 8.7, 25.6, 2), [[41.45, 20.4]]); OPN_gone(OPN_packs(...OPN_at(39.3, 37.3), 24));
   // the first vault behind the far wall of the room of kegs, straight ahead of whoever comes in; the kegs lean on it, and the others are a trail to it from where its pack stands
   const q = RMS_cut(L0, 'first_vault', { cx: 38, cy: 10, side: 'N' }); if (q) OPN_stand(OPN_kegs(L0, ...OPN_at(40, 14), 90), [[38.35, 11.42], [39.05, 11.36], [39.7, 11.45], [38.75, 12.2], [39.5, 13.4], [40.2, 14.6], [39.7, 15.6], [40.9, 16.3]]); if (q) OPN_stand(OPN_kegs(L0, L0.start.x, L0.start.y, 1e9).reverse(), [[39.05, 17.35], [41.95, 17.3]]);   // (and one at either side of the way in, where its pack meets him: from rooms nobody goes to)
   // its pack on its knees before the light in the wall, till he is at the door: so he sees where it is, and has them among the kegs (they saw him from the room before, and came out to him)
@@ -129,9 +130,9 @@ function OPN_ring(L0, foes, near) {
   rest.forEach((m, i) => { const [k, n, r] = i < n1 ? [i, n1, 31] : [i - n1, rest.length - n1, 52], a = (k + .5) / n * TAU; let p = null; for (let j = 0; j < 40 && !p; j++) { const b = a + (j % 2 ? 1 : -1) * (j >> 1) * .06, q = [e.x + Math.cos(b) * (r + (j >> 3) * 3), e.y + Math.sin(b) * (r + (j >> 3) * 3)]; if (free(...q)) p = q; } put(m, ...(p || [m.x, m.y])); });
 }
 function OPN_second(L0, R) {
-  // his way goes on between a chest and a fire here too, and past the circle by the next fire, where a pack comes to meet him: the rooms beside it (the end of a way at the foot of a phone's picture, the one to the right as he
-  // lands, with its wisps, and the one to the right of the circle, whose husks those are) lie in the dark
-  OPN_moves(L0, OPN_fires(L0, 33.6, 28.4, 2), [[33.7, 26.5]]); OPN_moves(L0, OPN_fires(L0, 40.7, 11.3, 4), [[30.5, 10.2]]); for (const [cx, cy, r] of [[45.9, 43.3, 2], [44.4, 28.4, 3]]) OPN_moves(L0, OPN_fires(L0, cx, cy, r), []); OPN_gone(OPN_packs(...OPN_at(42, 24.9), 24)); const K = OPN_packs(...OPN_at(38.4, 7.8), 30); K.forEach((m, i) => { [m.x, m.y] = [m.homeX, m.homeY] = OPN_at(22.6 + (i % 3) * 1.1, 7.5 + (i > 2 ? 1.1 : 0)); m.facing = 0; });
+  // his way goes on between a chest and a fire here too, by a fire in the passage to the circle, and past that by the next, where a pack comes to meet him: the rooms beside it (the end of a way at the foot of a phone's picture, the
+  // one to the right as he lands, with its wisps, and the one to the right of the circle, whose husks those are) lie in the dark
+  OPN_moves(L0, OPN_fires(L0, 33.6, 28.4, 2), [[33.7, 26.5]]); OPN_moves(L0, OPN_fires(L0, 45.9, 43.3, 2), [[32.6, 23.8]]); OPN_moves(L0, OPN_fires(L0, 40.7, 11.3, 4), [[30.5, 10.2]]); OPN_moves(L0, OPN_fires(L0, 44.4, 28.4, 3), []); OPN_gone(OPN_packs(...OPN_at(42, 24.9), 24)); const K = OPN_packs(...OPN_at(38.4, 7.8), 30); K.forEach((m, i) => { [m.x, m.y] = [m.homeX, m.homeY] = OPN_at(22.6 + (i % 3) * 1.1, 7.5 + (i > 2 ? 1.1 : 0)); m.facing = 0; });
   // the circle across his way: eight skeletons on their knees about its slot
   const w = L0.things.filter(t => t.kind === 'ward').sort((a, b) => d2(a.x, a.y, L0.start.x, L0.start.y) - d2(b.x, b.y, L0.start.x, L0.start.y)).find(t => Math.floor(t.x / T16) === 32 && Math.floor(t.y / T16) === 16);
   if (w) { OPN_gone(OPN_packs(w.x, w.y, 60)); const id = ++spawnPack.n; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, d = w.r * (i % 2 ? .66 : .74), m = OPN_foe('skeleton', w.x + Math.cos(a) * d, w.y + Math.sin(a) * d, id, a + Math.PI, { rng: R }); if (m) OPN_rests(m, 64); } }
