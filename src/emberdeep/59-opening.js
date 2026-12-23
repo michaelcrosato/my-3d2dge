@@ -24,13 +24,13 @@
  *    What else a depth has in it for hands and what would only stand in the way of these beats is left out there: OPN.without (rec.without, 17-hands.js).
  * 3. SIGNS, NOT WORDS. No tip is said on these two (94-tips.js tipHush: none is spent, so depth 3 says what he has not found out by then). What he needs is a key as a cap where he looks, the sign the kneeling foe, the tome
  *    and the skill bar have: over his own head his dodge, with a curled arrow, as a foe winds up at him, and over a low wall he runs at, until he has rolled; his flask's, with a flask, once he is low, until he has drunk;
- *    over a keg the use key, and over the ring where it would land, until he has thrown one. On a phone the button itself glows (OPN_wants; 61-controls.js touchLook).
+ *    over a keg the use key, and over the ring where it would land, until he has thrown one. Let be, the two over his head go after three seconds, for five. On a phone the button itself glows (OPN_wants; 61-controls.js touchLook).
  * 4. TO CHANGE IT. The levels are only what they are for as long as the layout 'halls' and the packs are: tools/hands/opening.mjs holds the seeds and that each beat has its place, and says which one is gone.
  *    They were found by building 660 visits of each depth and counting: cells from the landing to the stone (as few as there are), foes with a person's body (as many), nobody in sight of the landing, a low wall by the first
  *    pack, rock behind the second room; for depth 2 a rune circle by the way, pillars about the stone, bodies a giant can throw. Depth 2's first choice, visit 147, was half as long again, with ten packs on the way.
  * Private names start with OPN_. No words.
  * ============================================================================= */
-const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, card: 2.6, sign: 1.3, dazed: 1.2, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
+const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, without: { 1: ['chains', 'altars'], 2: ['altars'] }, card: 2.6, sign: 1.3, most: 3, rest: 5, dazed: 1.2, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
 /** has depth d a level chosen for whoever comes to it first */
 const OPN_on = d => OPN.on && !!OPN.visits[d] && !ED.round && !PTY.vs && mayPlace('opening');
 /** hero h goes down to depth d: which visit of his it is, counted in h.visits */
@@ -116,8 +116,9 @@ const OPN_does = (h, what) => { if (h && ED.L && ED.L.rec && ED.L.rec.stage) (h.
 BUS.on('dodge', e => OPN_does(e.h, 'dodge'), 'global'); BUS.on('potion', e => OPN_does(e.h, 'potion'), 'global');
 /** each step: does a sign want to be over hero h's head, or over the low wall he runs at */
 function OPN_looks(h) {
-  if (h.act && h.act.keg && h.act.toss >= 0) OPN_does(h, 'keg' /* not words */); if (!HND_hand(h) || !h.alive || h.dead) return; const did = h.OPN_did || (h.OPN_did = {}), say = (what, wall = null) => { h.OPN_w = { what, till: game.time + OPN.sign, wall }; };
-  if (h.OPN_w && did[h.OPN_w.what]) h.OPN_w = null;
+  if (h.act && h.act.keg && h.act.toss >= 0) OPN_does(h, 'keg' /* not words */); if (!HND_hand(h) || !h.alive || h.dead) return; const did = h.OPN_did || (h.OPN_did = {}), now = game.time, W = h.OPN_w;
+  if (W && (did[W.what] || now >= W.till)) h.OPN_w = null; if (now < (h.OPN_rest || 0)) return;
+  const say = (what, wall = null) => { const since = h.OPN_w && h.OPN_w.what === what ? h.OPN_w.since : now; if (now - since > OPN.most) { h.OPN_w = null; h.OPN_rest = now + OPN.rest; } else h.OPN_w = { what, since, till: now + OPN.sign, wall }; };   // (whoever lets it be is not nagged: it goes for a while)
   if (!did.potion && h.hp < h.maxHp * .45 && h.potions > 0 && !(h.potionT > 0)) return say('potion' /* not words */);
   if (did.dodge || (h.act && h.act.cancel === false)) return; if (ED.foes.some(m => m.alive && m.atk && m.atk.phase === 'wind' && Math.hypot(m.x - h.x, m.y - h.y) < 52 && AI.mark(m) === h)) return say('dodge' /* not words */);
   const go = MOV_stick(h), v = Math.hypot(go[0], go[1]), M = ED.L.map; if (v < .4) return; for (const d of [10, 18]) { const cx = Math.floor((h.x + go[0] / v * d) / T16), cy = Math.floor((h.y + go[1] / v * d) / T16), c = M.cell(cx, cy); if (c === 3) return say('dodge' /* not words */, [(cx + .5) * T16, (cy + .5) * T16]); if (c) return; }
