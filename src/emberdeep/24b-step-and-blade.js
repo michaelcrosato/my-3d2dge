@@ -24,10 +24,11 @@
  *   dodge is a monster's blow passed) and that nobody sprints where a rival may see him. With ?moves=off nobody has any of it.
  *
  * A DODGE OF YOUR OWN (the wind that carries him, a table slid over) is a row, asked in the order of rank as the button is pressed:
- *     def('dodges', 'gale', { rank: 25, plan: (h, a, push) => [a, x, y] or null, go(h, [a, x, y]) { STB_act(h, { name, update(dt) { ... } }); } });
+ *     def('dodges', 'gale', { rank: 25, n: 3, plan: (h, a, push) => [a, x, y] or null, go(h, [a, x, y]) { STB_act(h, { name, update(dt) { ... } }); } });
  *   plan   is it this one, now? a: the way the stick goes (push false: let go, and a is where he aims). It changes nothing and draws no number, and answers plain
  *          numbers, eight at most, the first of them the way he will go (an angle): they are what the other copies of a shared world are told, and go() has to do the
  *          same from them on each
+ *   n      how many numbers those are: a plan off the wire with one too few is none.  may(h, plan)  could he be doing that where he stands: asked of what another copy says
  *   go     begins it, best by STB_act, whose action is a dodge for the rest of the game by its flags (20-hero.js): dodges (how many seconds it still is one: over .1 a
  *          blow passed is a perfect dodge, over 0 what a roll breaks breaks) and through (no foe is shoved by him: he goes between them)
  *
@@ -93,7 +94,7 @@ REG_ON.dodges = D => { const was = STB_ROWS.findIndex(q => q.id === D.id); if (w
  *  another device's player says it was there (98-net.js); was: the action he breaks off for it, if he was in one */
 function STB_dodge(h, a, push, told, was) {
   h.STB_plan = null; let D = null, p = null;
-  if (h.net && !h.bot) { const g = told && told.g; D = g && Object.hasOwn(REG.dodges, g[0]) && !MOV.off ? REG.dodges[g[0]] : null; p = D ? g.slice(1).filter(v => v !== null) : null; if (p && !(p.length && p.every(Number.isFinite) && (!D.may || D.may(h, p)))) D = null; }
+  if (h.net && !h.bot) { const g = told && told.g; D = g && Object.hasOwn(REG.dodges, g[0]) && !MOV.off ? REG.dodges[g[0]] : null; p = D && g.slice(1); if (D) { while (p.length > D.n && p[p.length - 1] === null) p.pop(); if (p.length !== D.n || !p.every(Number.isFinite) || (D.may && !D.may(h, p))) D = null; } }   // (all its numbers and no more: one left out would put him nowhere)
   else if (STB_on(h)) for (const q of STB_ROWS) { p = q.plan(h, a, push, was); if (p) { D = q; break; } }
   if (!D) return null;
   MOV.applied = true; h.STB_plan = [D.id, ...p]; STB_did(h, D.id); D.go(h, p); return p[0];
@@ -158,7 +159,7 @@ function STB_over(h, a) {
   return null;
 }
 const STB_far = (h, x, y, n) => Math.hypot(x - h.x, y - h.y) < n;   // (what another device says is held to what could be)
-def('dodges', 'vault', { rank: 30, may: (h, [, x, y, top]) => STB_far(h, x, y, 130) && top <= STB.low && STB_floor(h, x, y),
+def('dodges', 'vault', { rank: 30, n: 5, may: (h, [, x, y, top, d]) => STB_far(h, x, y, 130) && top > 0 && top <= STB.low && d >= 0 && d <= 130 && STB_floor(h, x, y),
   plan(h, a, push) { const w = push && STB_plays() ? STB_over(h, a) : null; return w && [STB_r(a), STB_r(w.x), STB_r(w.y), w.top, STB_r(Math.max(0, w.d - (h.r || 4.5) - 6))]; },
   go(h, [a, x, y, top, d]) {   // (d: how far he runs at it first)
     const c = Math.cos(a), s = Math.sin(a), x0 = h.x, y0 = h.y, T = d / STB.run, run = profileRun(h); let A = null, done = false;
@@ -181,7 +182,7 @@ const profileRun = h => characterOf(h).speed * TUNE.heroRun * (h.speedMul || 1);
 const STB_plays = () => ED.mode === 'level' || ED.mode === 'proving';
 
 // into a tall wall that leaves him no room to roll, with somebody close at his back: up it by a foot, and over them
-def('dodges', 'wall_flip', { rank: 40, may: (h, [, x, y, , , top, d]) => STB_far(h, x, y, 60) && top >= 20 && d > 0 && d <= 110,
+def('dodges', 'wall_flip', { rank: 40, n: 7, may: (h, [, x, y, nx, ny, top, d]) => STB_far(h, x, y, 60) && Math.abs(Math.hypot(nx, ny) - 1) < .1 && top >= 20 && top <= 1e3 && d > 0 && d <= 110,
   plan(h, a, push) {
     if (!push || !STB_plays()) return null; const r = h.r || 4.5, c = Math.cos(a), s = Math.sin(a), W = ED.L.map.wall(h, a, { reach: r + STB.tall }); if (!W || W.top < 24 || -(c * W.nx + s * W.ny) < .7) return null;
     let far = 0, near = 1e9; const see = u => {   // (whoever stands on the way back from the wall: how far out the last of them is, and how near him the first)
@@ -218,7 +219,7 @@ function STB_met(h, a) {
   const x = h.x + Math.cos(a) * 5, y = h.y + Math.sin(a) * 5; for (const t of ED.L.things) if (t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < r + (t.r || 5) + 3) return { thing: t }; return { edge: true };
 }
 // along ice: down on one hip, the blade out, through whoever stands there, as far as the ice goes
-def('dodges', 'slide', { rank: 20, plan: (h, a, push) => push && STB_plays() && STB_ice(h, a) >= STB.ice ? [STB_r(a)] : null,
+def('dodges', 'slide', { rank: 20, n: 1, plan: (h, a, push) => push && STB_plays() && STB_ice(h, a) >= STB.ice ? [STB_r(a)] : null,
   go(h, [a0]) {
     let a = a0, c = Math.cos(a), s = Math.sin(a), v = STB.slide, want = 0, went = 0, x0 = h.x, y0 = h.y, iced = false, heel = false; const ctx = STB_ctx(h), met = new Set(), turn = na => { a = na; c = Math.cos(a); s = Math.sin(a); }, man = STB_man(h), stops = () => { STB_jolt(h, 1); STB_show(h, 'sole', h.x, h.y, a); STB_still(h); return false; };   // (stops: his feet to the stone ahead, and he is up: no more than a roll that ends there. Only a long slide throws him back)
     STB_act(h, { name: 'STB_slide' /* not words */, placed: false, face: a, rig: { slideOn: 'hip', hipSlide: true },
@@ -259,7 +260,7 @@ function STB_bonk(h, a, v) {
 
 // with the stick let go: a hop back from what he faces, his face to it, that a blow may leave at once (off the floor he rolls, as ever). He does not see where he goes: it is no longer than the floor behind
 // him, and with none there (a drop, lava) he leans out of it where he stands
-def('dodges', 'step_back', { rank: 10, may: (h, [, far]) => far >= 0 && far <= 90,
+def('dodges', 'step_back', { rank: 10, n: 2, may: (h, [, far]) => far >= 0 && far <= 90,
   plan(h, a, push, was) { if (push || (was && was.felled)) return null; const d = STB_r(E.angDiff(0, a + Math.PI)), far = STB_free(h, Math.cos(d), Math.sin(d), TUNE.stepBack); return [d, far < 8 ? 0 : STB_r(far)]; },
   go(h, [d, far]) {
     const c = Math.cos(d), s = Math.sin(d), T = .21, all = .34, lean = !far && STB_man(h); let was = 0;

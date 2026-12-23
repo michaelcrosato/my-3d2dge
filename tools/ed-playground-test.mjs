@@ -345,7 +345,7 @@ await page.keyboard.press('KeyJ');
 check(await until(() => !!__ed.ED.hero.act, null, 'a skill'), 'J (his first slot) uses his skill');
 await until(() => !__ed.ED.hero.act, null, 'the skill ending'); await page.waitForTimeout(200);
 await page.keyboard.press('Space');
-check(await until(() => __ed.ED.hero.dodgeT > 0, null, 'a dodge'), 'Space dodges, as in the game');
+check(await until(() => __ed.ED.hero.dodgeT > 0 || (__ed.ED.hero.act && __ed.ED.hero.act.dodges > 0), null, 'a dodge'), 'Space dodges, as in the game (with no way held it is a step back)');
 await page.waitForTimeout(500); await shot('2-game');
 const pot = await ev(() => __ed.ED.hero.potions); await page.keyboard.press('KeyQ');
 check(await until(p => __ed.ED.hero.potions < p, pot, 'a potion'), 'Q drinks a potion, as in the game');
