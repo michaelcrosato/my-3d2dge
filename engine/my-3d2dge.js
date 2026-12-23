@@ -6099,8 +6099,8 @@ class Humanoid {
     if (o.draw) this._drawHooks(g, Q, ops);
     if (this._one && view.id !== 'portrait') HOOKS.asOne(this, g, ops, ox, oy, view);   // (another figure's parts among his own: section 36)
     if (this._lend) { this._lend.parts = ops.splice(0); return; }   // (his go to the one who draws them)
-    ops.sort(_byD); if (HOOKS.group) { HOOKS.group(this, ops); return; }   // (one of several drawn as one: E.drawTogether, section 31)
-    if ((this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && HOOKS.afloat) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
+    ops.sort(_byD); const sea = (this._deep === this.t || (this._afl && this._swimW > .5)) && (this._afl || this.z < 0) && !!HOOKS.afloat; if (HOOKS.group) { HOOKS.group(this, ops, sea || wd > 0); return; }   // (one of several drawn as one: E.drawTogether, section 31)
+    if (sea) HOOKS.afloat(this, g, ops, S, view);   // (afloat, on its way in or under: drawn in the water, section 17i)
     else if (wd > 0) this._drawWade(g, ops, wet, view);
     else if (this._skF) HOOKS.creeps(this, ops);   // (a skin on its way up him: section 28)
     else for (const op of ops) op.f();
@@ -9508,7 +9508,7 @@ class Beast {
   /** the act it plays by that name now, or null */
   does(name) { return this._own.find(A => A.name === name) || null; }
   /** it exactly in that state now, as if it had been so for long (a cut, a first frame): no act on its way in, no foot on its way */
-  snap(state = {}) { const own = this._own; this._rest(); this._own = own; this.t = Math.round(this.t * 60) / 60; this.update(0, state); this.events = []; return this; }
+  snap(state = {}) { const own = this._own; this._rest(); this._own = own; this.action = own[own.length - 1] || null; this.t = Math.round(this.t * 60) / 60; this.update(0, state); this.events = []; return this; }
   /**
    * s: { x, y, z, vx, vy, facing } and, each left out when it is not so:
    *   air: true off the ground (vz: its speed up), ground: (x, y) => the height of the ground there, or grade and camber (its slope ahead and toward its right), size, mass, gait: 'walk' | 'trot' | 'canter' | 'gallop' | 'bound' (left out: by its speed)
@@ -17200,16 +17200,16 @@ Object.assign(Mover.prototype, {
     if (has) { if (!this.prone) this._wyPF = true; this.prone = true; } else if (this._wyPF) this._wyPF = this.prone = false;   // (_wyPF: down for the ceiling alone, and up again past it)
     const rise = this.prone && this._wyD && !this._wyPF && (jump || this.crouch !== this._wyC); if (rise) this.prone = false;   // (a press of the jump or the crouch gets him up, and does no more)
     if (!this.prone) { if (!this._wyD) return false; const up = this.crawl ? knees : H0; if (room(up) < up - .02) this.prone = true; else { this._wyUpNow(); if (!rise) return false; this._jb = this._coy = 0; this.vx = this.vy = 0; if (dt > 0) this._fall(dt, map); return true; } } if (!(dt > 0)) return true;
-    if (!this._wyD) { this._wyD = true; this._wyH = H0; } this._wyC = this.crouch; this._wyB = has || room(H0 * .36) < H0 * .36 - .02; this._jb = this._coy = 0; this.h = low; this.sprinting = false; this.crawling = true; const top = num(this.proneSpeed, 17) * Math.min(1, ml); if (ml > .08) this.facing = approachAng(this.facing, Math.atan2(my, mx), 3.4 * dt);
+    if (!this._wyD) { this._wyD = true; this._wyH = H0; } this._wyC = this.crouch; this._wyLo = has || room(H0 * .36) < H0 * .36 - .02; this._jb = this._coy = 0; this.h = low; this.sprinting = false; this.crawling = true; const top = num(this.proneSpeed, 17) * Math.min(1, ml); if (ml > .08) this.facing = approachAng(this.facing, Math.atan2(my, mx), 3.4 * dt);
     const c = Math.cos(this.facing), n = Math.sin(this.facing), v = ml > .08 ? top * Math.max(0, (mx * c + my * n) / ml) : 0; this.vx = approach(this.vx, c * v, 260 * dt); this.vy = approach(this.vy, n * v, 260 * dt); this._fall(dt, map); return true;   // (he goes the way he lies, and comes round to the stick slowly)
   },
   // how far his hook reaches
   _wyLine() { return num(this.hookLen, 110 * (this._su || 1)); },
   _wyUpNow() { if (!this._clH0 && this._wyH) this.h = this._wyH; this.prone = this._wyPF = this._wyD = this.crawling = false; this._wyH = 0; },
-  // the figure's words for what slides under him, for his belly (_wyB: a ceiling is too low for his head), for the reach after two steps up a wall and for the way he flies to a bar and from it (what has him now shows itself, with nothing under his feet; rail: he rides one)
+  // the figure's words for what slides under him, for his belly (_wyLo: a ceiling is too low for his head), for the reach after two steps up a wall and for the way he flies to a bar and from it (what has him now shows itself, with nothing under his feet; rail: he rides one)
   _wySays(rail) {
     const G = this.underfoot && !(!rail && (this.action || this.wall || this.hanging || this.swimming || this.swinging || this.onPole || this.onRail || this.onLadder || this.seated || this.heldBy || this.holding || this.downed)) && this._wyG, U = this._wyU, F = this._wyF, B = this._wyB, on = { land: 0, crouch: false }; if (G) return G.kind === 'board' ? { ...on, board: true, deck: 'board', boardLean: G.lean, boardLow: G.low, boardPush: clamp(G.push, 0, 1) } : G.kind === 'skates' ? (G.walk && this.onGround ? { ...on, blades: true, balance: true } : { ...on, skate: true, skateLean: G.lean, skatePush: G.stroke, skateBrake: G.brake }) : { ...on, sledge: true, sledgeLean: G.lean, ...(G.on < 1 ? { sledgeOn: G.on } : null) };
-    if (this._wyD) return { crawl: true, prone: this._wyB ? 'low' : true, crouch: false }; if (F || B) { const k = B ? easeW(clamp(1 - B.t / REACH, 0, 1)) : 0, n = this._su || 1, off = F ? 1 - easeW(clamp(F.t / .34, 0, 1)) : 0; return { bar: lerp(F ? F.a * off : -.2, B ? B.a : 0, k) || 1e-4, barR: B ? lerp(BAR_R * n, B.far, k) : BAR_R * n, barHold: Math.max(off, k) }; } return U ? { wallUp: clamp((this.z - U.z0) / U.rise, 1e-3, 1), wallAt: Math.abs((this.x - U.x) * U.nx + (this.y - U.y) * U.ny) } : null;
+    if (this._wyD) return { crawl: true, prone: this._wyLo ? 'low' : true, crouch: false }; if (F || B) { const k = B ? easeW(clamp(1 - B.t / REACH, 0, 1)) : 0, n = this._su || 1, off = F ? 1 - easeW(clamp(F.t / .34, 0, 1)) : 0; return { bar: lerp(F ? F.a * off : -.2, B ? B.a : 0, k) || 1e-4, barR: B ? lerp(BAR_R * n, B.far, k) : BAR_R * n, barHold: Math.max(off, k) }; } return U ? { wallUp: clamp((this.z - U.z0) / U.rise, 1e-3, 1), wallAt: Math.abs((this.x - U.x) * U.nx + (this.y - U.y) * U.ny) } : null;
   }
 });
 /** throw a hook on a line (section 35): hook(at, o). at: a point [x, y, z], or a body. It is whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it, by their masses or as o.by says ('yank' | 'haul' | 'reel' | 'miss'). Further than hookLen (110), or with a wall between, it bites nothing and
@@ -22647,8 +22647,10 @@ let at = null;   // (the figure whose parts are being taken down: its place in t
 /** several figures drawn as one */
 E.drawTogether = (g, ox, oy, view, figs, o = {}) => {
   const F = figs.filter(Boolean), A = F[0]; if (!A) return; const cv = charView(view), L = [], was = HOOKS.group, sk = _skin, line = o.line === undefined ? '#0c0818' : o.line;
-  HOOKS.group = (rig, ops) => { for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
-  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z) }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
+  HOOKS.group = (rig, ops, wet) => {
+    if (wet) { const { X, Y } = at, D = ops.map(q => q.d).filter(d => Math.abs(d) < 1e8), whole = () => { const G = HOOKS.group; HOOKS.group = null; try { rig.draw(g, X, Y, view); } finally { HOOKS.group = G; } }; L.push({ d: at.d + (Math.min(...D) + Math.max(...D)) / 2, f: whole, e: whole, k: at.k, s: _skin }); return; }   // (who stands or swims in water is one part, drawn whole as the water has him)
+    for (const op of ops) L.push({ d: op.d + at.d, f: rig._skF && HOOKS.creeps ? () => HOOKS.creeps(rig, [op]) : op.f, e: op.f, k: at.k, s: _skin }); };   // (e: the part itself, for the line; a skin on its way up him is laid on each part by its height, section 28)
+  try { F.forEach((r, k) => { const x = r.x - A.x, y = r.y - A.y, z = (r.z || 0) - (A.z || 0), q = cv.p(x, y, z), X = Math.round(ox + q[0]), Y = Math.round(oy + q[1]); at = { k, d: cv.depth(x, y, z), X, Y }; if (r instanceof Humanoid) r.draw(g, X, Y, view); else { const f = () => r.draw(g, X, Y, view); L.push({ d: at.d + (r.near || 0), f, e: f, k, s: _skin }); } }); } finally { HOOKS.group = was; }
   L.sort(_byD);
   try {
     for (let i = 0; i < L.length;) {
@@ -22859,9 +22861,9 @@ ACTIONS.lock = { word: (v, s) => (GONE(s) || !(+v > 0) ? null : {}), rank: 'hit'
 const GONE = s => s.pose === 'die' || s.pose === 'down';
 const INSTEAD = ['hold', 'toss', 'crouch', 'run', 'stance', 'lean', 'bank', 'tilt', 'roll', 'flip', 'land', 'hurt', 'flail', 'hang', 'lie', 'tumble', 'splat', 'scramble', 'crumple', 'lowHit', 'getUp', 'seat'];
 const left = s => s.gripLeft === undefined ? 1 : clamp(+s.gripLeft || 0, 0, 1), FACES = { hug: 1, pin: 1 }, RIDES = { neck: 1, astride: 1, back: 1 };
-ACTIONS.seized = { word: (v, s) => (HELD[v] && !GONE(s) && !(s.attack && (v === 'back' || v === 'neck')) ? {} : null), rank: 'hit', fade: .07, out: .12, loop: true, instead: INSTEAD, beats: [['held', 1]], pose(J, w, rig, A) { const M = pulls(rig, +A.s.wrench || 0, A.s, left(A.s)); lay(J, rig, jolted(rig, HELD[A.s.seized](rig, A.s, M, M.v, J))); if (A.s.seized === 'jaws') tipped(J, rig, +A.s.backPitch || 0, +A.s.backBank || 0); clad(J, rig, A.s.seized === 'jaws' ? 24 : 0); face(rig, M.c > .3 ? 'shout' : 'wince'); } };
+ACTIONS.seized = { word: (v, s) => (HELD[v] && !GONE(s) && !(s.attack && (v === 'back' || v === 'neck')) ? {} : null), rank: 'hit', fade: .07, out: .12, loop: true, instead: INSTEAD, beats: [['held', 1]], pose(J, w, rig, A) { const M = pulls(rig, +A.s.wrench || 0, A.s, left(A.s)); lay(J, rig, jolted(rig, (HELD[A.s.seized] || HELD.hug)(rig, A.s, M, M.v, J))); if (A.s.seized === 'jaws') tipped(J, rig, +A.s.backPitch || 0, +A.s.backBank || 0); clad(J, rig, A.s.seized === 'jaws' ? 24 : 0); face(rig, M.c > .3 ? 'shout' : 'wince'); } };
 ACTIONS.seizing = { word: (v, s) => (HOLDS[v] && !GONE(s) && !(s.attack && s.fights) ? {} : null), rank: 'move', fade: .07, out: .12, loop: true, instead: INSTEAD, beats: [['holds', 1]], pose(J, w, rig, A) {
-  const K = A.s.seizing, M = pulls(rig, +A.s.wrench || 0, A.s, left(A.s)), v = M.v; if (!M.f) { M.f = true; M.k = FACES[K] ? -1 : 1; } if (K === 'hug' || K === 'pin') rig._stw = 1;   // (both its hands are on him: its blade is at its hip meanwhile, section 26)
+  const K = HOLDS[A.s.seizing] ? A.s.seizing : 'hug', M = pulls(rig, +A.s.wrench || 0, A.s, left(A.s)), v = M.v; if (!M.f) { M.f = true; M.k = FACES[K] ? -1 : 1; } if (K === 'hug' || K === 'pin') rig._stw = 1;   // (both its hands are on him: its blade is at its hip meanwhile, section 26)
   lay(J, rig, jolted(rig, HOLDS[K](rig, A.s, M, v, J))); if (RIDES[K]) { if (A.s.stabs > .46 && A.s.stabs < .9 && rig.o.weapon) { const W = HUMANOID_WEAPONS[rig.o.weapon] || {}, L = typeof W.length === 'number' ? W.length : rig.o.bladeLen, d = J.bladeDir, side = K !== 'back' && (rig._hgSide || 0).h > .4; if (W.blade && side) J.bladeDir = V3.mul(d, clamp(1 - (A.s.stabs - .47) * 8, .4, 1)); else if (W.blade && (K === 'back' ? d[0] > .6 : d[2] < -.4)) J.bladeDir = V3.mul(d, clamp(K === 'back' ? (.4 - J.handR[0]) / (d[0] * L) : (J.handR[2] - 2.2) / (-d[2] * L), .16, 1)); }   // (in as far as the hand has come)
     const G = rig._hgBack, w = K === 'back' ? 1.25 - .5 * v : 0; tipped(J, rig, (+A.s.backPitch || 0) + w * Math.min(.1, G.l[0] - G.u * .09), (+A.s.backBank || 0) - w * G.l[1]); const z = (+(K === 'back' ? A.s.hangZ : A.s.seat) || 0) / (rig.o.size || 1); if (z) for (const k in J) if (J[k] && J[k].slice && k !== 'bladeDir') J[k] = [J[k][0], J[k][1], J[k][2] + z]; rig._hgRow.row = fromFeet(rig._hgRow.row, z / rig.o.hipZ); }   // (his feet are his origin: what he sits on is that much over them)
   clad(J, rig, RIDES[K] && K !== 'back' ? 16 : 0); face(rig, M.c > .3 ? 'shout' : 'angry');
@@ -27301,6 +27303,7 @@ E.crushes = (T, b, r) => {
   if (W === 'cart' || W === 'trundle') { const v = W === 'cart' ? Math.abs(T.v || 0) : Math.hypot(T.vx || 0, T.vy || 0); if (v < 25) { S.clear(); return false; } if (Math.hypot(x, y) > n.r + R || Math.abs((b.z || 0) - (T.z || 0)) > n.r * 2) { S.delete(b); return false; } if (S.has(b)) return false; S.add(b); return true; }
   if (!T.fell) return false; const a = W === 'bear' ? (T.facing || 0) : T.dir || 0, f = x * cos(a) + y * sin(a), s = Math.abs(y * cos(a) - x * sin(a));
   if (W === 'topple') { const t = restOf(T, n), d = Math.max(0, f - n.half - R), z = (b.z || 0) - (T.z || 0); return T.on === true && f > -R && d < n.tall * sin(t) && s < n.half + R && z + (b.h || 28) > d * cos(t) / sin(t) && z < n.tall; }   // (along it, as far as it lies: not who stands behind the wall it lies against)
+  const z = (b.z || 0) - (T.z || 0); if (z + (b.h || 28) <= 0 || z >= (W === 'upend' ? Math.max(n.tall, n.deep) : n.bar + 28)) return false;   // (nor who is over it, or on another floor: a table comes down from as high as it is, a gate from over his head)
   return W === 'upend' ? T.on === true && f > 0 && f < n.deep / 2 + n.tall + R && s < n.wide / 2 + R : W === 'bear' ? Math.abs(f) < 3 + R && s < n.wide / 2 + R : false;
 };
 
