@@ -4,15 +4,15 @@
 // (42-inventory.js in v0.108.0: `cols * CS` and `x + pad` threw every frame in the bag once the hero wore a legendary
 // power, and in Harrow's forge on a TV).
 //   node tools/ed-syntax.mjs [--dir <path>: another copy of src/emberdeep, an old commit's]
+// The parts are held here, too, to what the play file's home asks of them, which goes without the playground: what leans on it
+// is named by its file and line, and fails (tools/home-rules.mjs).
 // The files are one classic script (tools/build.mjs joins them), so every file's top-level declarations are seen by
 // every file. Past those a name is declared by a scope around it: var and function hoisted to their function (a function
 // in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict'; to both in sloppy code), let,
 // const and class to their block, parameters (defaults, destructuring, rest), a catch's, a named function or class
 // expression's own name, a function's `arguments`; or it is a global (GLOBALS). Property keys, members and labels are not
 // names; `{ a }` reads a; `typeof x` is a guard, not a read; a name assigned is reported too.
-// And the parts are held to what the play file's home asks of them, which goes without the playground (tools/home-rules.mjs):
-// what leans on it is named by its file and line.
-// Exit code 1 on a syntax error, an undeclared name (each one's file and line) or a part that leans on the playground.
+// Exit code 1 on a syntax error or an undeclared name (each one's file and line).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
