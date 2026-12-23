@@ -23793,19 +23793,19 @@ const over = T => (T.facing !== undefined && T.heading !== undefined && cos(angD
 const turnsOf = (T, spun = T.spun || 0) => 1 + (((over(T) * spun / RIDES) % 99) + 99) % 99;
 // the rise of the ground under it the way it goes, for each unit
 const rise = (M, x, y, z, a, r) => { if (!M || !M.slopes) return 0; const g = k => M.groundAt(x + cos(a) * r * k, y + sin(a) * r * k, 0, z + 6, HEIGHTS.step), d = (g(.5) - g(-.5)) / r; return Math.abs(d) < 2 ? d : 0; };
-// what stands where it is to come down, itself left out: ask(height at a point over the floor it stands on), for points of a strip before it: from, to: how far ahead of its middle; half: how wide to either side
-const before = (T, M, a, from, to, half, ask) => {
+// what stands where it is to come down, itself left out: ask(height at a point over the floor it stands on), for points of a strip before it, by apart: from, to: how far ahead of its middle; half: how wide to either side
+const before = (T, M, a, from, to, half, ask, by = 1) => {
   const L = M.solids, i = T.solid && L ? L.indexOf(T.solid) : -1, c = cos(a), q = sin(a), z = T.floor === undefined ? T.z || 0 : T.floor, e = half + 1, X = [from, to].flatMap(f => [T.x + c * f - e, T.x + c * f + e]), Y = [from, to].flatMap(f => [T.y + q * f - e, T.y + q * f + e]); if (i >= 0) L.splice(i, 1);
-  try { const H = M._heights(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)), N = Math.max(1, Math.ceil(half / 2)); for (let k = -N; k <= N; k++) for (let f = from; f <= to; f++) { const r = half * k / N, x = T.x + c * f - q * r, y = T.y + q * f + c * r; if (ask(H(x, y) - z, f, x, y) === false) return false; } return true; } finally { if (i >= 0) L.splice(i, 0, T.solid); }
+  try { const H = M._heights(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)), N = Math.max(1, Math.ceil(half / 2 / by)); for (let k = -N; k <= N; k++) for (let f = from; f <= to; f += by) { const r = half * k / N, x = T.x + c * f - q * r, y = T.y + q * f + c * r; if (ask(H(x, y) - z, f, x, y) === false) return false; } return true; } finally { if (i >= 0) L.splice(i, 0, T.solid); }
 };
 // how far over a post can go that way: as far as it goes, or till it lies against what stands there: its far face on an edge, or its end against a side it is too short to get over
-const overTo = (T, n, a, M) => { let most = n.most; if (M && M._heights) before(T, M, a, n.half + 1, n.half + n.tall, n.half * .8, (h, f) => { const d = f - n.half - .7; if (h > 2.5) most = Math.min(most, d * d + h * h < n.tall * n.tall ? Math.atan2(d, h) : Math.asin(d / n.tall)); }); return most; };
+const overTo = (T, n, a, M, by) => { let most = n.most; if (M && M._heights) before(T, M, a, n.half + 1, n.half + n.tall, n.half * .8, (h, f) => { const d = f - n.half - .7; if (h > 2.5) most = Math.min(most, d * d + h * h < n.tall * n.tall ? Math.atan2(d, h) : Math.asin(d / n.tall)); }, by); return most; };
 // is there room for it to go over that way: for a post, to be past its balance by something, and if it goes all the way something to lie on past its middle (over a gap it is a bridge; off a cliff, or over one wider than that, it
-// would go down); for a table the floor it comes down on, its own, with nothing on it. floorAt: the floor at a point that is h over the thing's own: none where it is a pit or water, or lower
+// would go down); for a table the floor it comes down on, its own, with nothing on it. (Asked at every step he is near it: by looks 2 apart.) floorAt: the floor at a point that is h over the thing's own: none where it is a pit or water, or lower
 const floorAt = (M, h, x, y, low) => { const cx = Math.floor(x / M.T), cy = Math.floor(y / M.T); return h > -low && !(h < 1 && M.blocked && M.cell(cx, cy) === 0 && M.blocked[cy * M.w + cx]); };
 const ROOM = {
-  topple(T, n, a, M) { const most = overTo(T, n, a, M); return most > n.balance + .12 && (!M || !M._heights || most < 1.3 || !before(T, M, a, n.half + n.tall / 2, n.half + n.tall, n.half * .5, (h, f, x, y) => !floorAt(M, h, x, y, 4) && !(M.slopes && M._slope && M._slope(Math.floor(x / M.T), Math.floor(y / M.T))))); },   // (down a hill it goes)
-  upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => h < 2.5 && floorAt(M, h, x, y, 2.5))
+  topple(T, n, a, M) { const most = overTo(T, n, a, M, 2); return most > n.balance + .12 && (!M || !M._heights || most < 1.3 || !before(T, M, a, n.half + n.tall / 2, n.half + n.tall, n.half * .5, (h, f, x, y) => !floorAt(M, h, x, y, 4) && !(M.slopes && M._slope && M._slope(Math.floor(x / M.T), Math.floor(y / M.T))), 2)); },   // (down a hill it goes)
+  upend: (T, n, a, M) => !M || !M._heights || before(T, M, a, n.deep / 2 + 1, n.deep / 2 + n.tall, n.wide / 2 - .5, (h, f, x, y) => h < 2.5 && floorAt(M, h, x, y, 2.5), 2)
 };
 // a post past its balance, t seconds since: it goes slowly at first, comes down, and rebounds a little. rest: how far over it comes to lie, where something stops it; downAt: when that is, sooner than flat on the floor
 const restOf = (T, n) => (T.rest > 0 ? Math.min(T.rest, n.most) : n.most), flatOf = n => Math.max(PI / 2, n.most), downAt = (T, n) => Math.max(1e-3, n.falls * Math.pow(clamp((restOf(T, n) - n.balance) / (flatOf(n) - n.balance || 1), 0, 1), 1 / 2.4));
