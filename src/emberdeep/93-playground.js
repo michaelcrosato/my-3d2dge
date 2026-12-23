@@ -2081,19 +2081,20 @@ let turning = null;
 /** he turns to a point as his hand goes to it (called with the reach): over a fifth of a second, not in one step */
 const turnTo = (x, y) => { turning = { x, y, t: .3 }; };
 function errandStep(dt) {
-  if (turning) { mover.facing = E.approachAng(mover.facing, Math.atan2(turning.y - mover.y, turning.x - mover.x), dt * 9); if ((turning.t -= dt) <= 0) turning = null; }
+  if (turning) { mover.facing = E.approachAng(mover.facing, Math.atan2(turning.y - mover.y, turning.x - mover.x), dt * 9); if ((turning.t -= dt) <= 0 || mover.action || !mover.onGround) turning = null; }
   const w = errand; if (!w) return; w.t -= dt; if (!pushed()) w.stick = false;
   if (mover.action || mover.seated || !mover.onGround || (pushed() && !w.stick)) errand = null;
   else if (w.can(mover)) { errand = null; w.then(); } else if (w.t <= 0 || !stepTo(w.to(mover))) { errand = null; sfx('bump'); }
 }
 /** would goDo end well from where he stands? The same walk gone through ahead of him, by the map alone, in steps shorter than he is wide: straight at it, along what is in his way where that lets him by, until he is
- *  near enough (true), or stopped, before a drop, or out of time */
+ *  near enough (true), or stopped, before a drop, or out of time. What is further off than the use button reaches, by his size and his speed, is not looked into (each look is a tenth of a step's work) */
 function canGoDo(to, can, time = 1.4) {
-  if (can(mover)) return true; const q = to(mover); if (Math.hypot(q[0] - mover.x, q[1] - mover.y) > 1.5 * wantFar()) return false;   // (further than any prompt shows)
-  const b = Object.create(mover, { x: { value: mover.x, writable: true }, y: { value: mover.y, writable: true } }), l = Math.min(3, mover.r);
+  if (can(mover)) return true; const q = to(mover), m = mover; if (Math.hypot(q[0] - m.x, q[1] - m.y) > 24 * Math.max(1, m.size || 1) + .2 * Math.hypot(m.vx, m.vy)) return false;
+  const b = Object.create(m, { x: { value: m.x, writable: true }, y: { value: m.y, writable: true } }), c = { x: m.x, y: m.y, z: m.z, r: m.r, step: m.step, h: m.h }, l = Math.min(3, m.r);   // (b: him, further on, for whoever asks; c: his round body, for the map)
   for (let left = STEP_V * time; left > 0; left -= l) {
-    const [x, y] = to(b), dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), x0 = b.x, y0 = b.y; if (d < .5 || noWay(b, dx / d, dy / d)) return false;
-    b.x += dx / d * Math.min(l, d); b.y += dy / d * Math.min(l, d); map.collide(b); if (can(b)) return true; if (Math.hypot(b.x - x0, b.y - y0) < l * .15) return false;
+    const [x, y] = to(b), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d < .5 || noWay(c, dx / d, dy / d)) return false;
+    c.x += dx / d * Math.min(l, d); c.y += dy / d * Math.min(l, d); map.collide(c); if (Math.hypot(c.x - b.x, c.y - b.y) < l * .15) return false;
+    b.x = c.x; b.y = c.y; if (can(b)) return true;
   }
   return false;
 }
