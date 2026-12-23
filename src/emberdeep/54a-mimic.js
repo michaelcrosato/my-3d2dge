@@ -86,7 +86,7 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; a.slack = m.trsG
     if (a.state === 'lash') {   // the tongue: along the line on the floor and back
       AI.move(m, [0, 0], dt); const S = K.lash, u = S.wind - a.t; if (u < S.wind) { m.trsLid = 20 + 44 * Math.min(1, u * 4); m.trsTng = 4; m.trsLean = -3 * u / S.wind; m.trsSq = .08 + .04 * Math.sin(u * 40); m.facing = a.way; return; }
       const q = u - S.wind; m.trsTng = 4; m.trsLid = 66; m.trsWay = a.way; m.trsLash = S.r * (q < S.out ? q / S.out : q < S.out + S.held ? 1 : Math.max(0, 1 - (q - S.out - S.held) / S.back)); m.trsLean = q < S.out + S.held ? 4 : -2;
-      if (!a.shot) { a.shot = true; a.tried = []; TRS_OUT.add(m); sfxAt('hnd_whoosh', m, { vol: .6, pitch: 1.5 }); sfxAt('bst_spit', m, { vol: .6, pitch: .8 }); }
+      if (!a.shot) { a.shot = true; a.tried = []; sfxAt('hnd_whoosh', m, { vol: .6, pitch: 1.5 }); sfxAt('bst_spit', m, { vol: .6, pitch: .8 }); }
       if (q < S.out + S.held) AI.strike(o => { const ox = o.x - m.x, oy = o.y - m.y, f = ox * Math.cos(a.way) + oy * Math.sin(a.way), s = Math.abs(-ox * Math.sin(a.way) + oy * Math.cos(a.way)); return f > 0 && f < m.trsLash + o.r && s < S.w / 2 + o.r; }, o => { if (a.got || a.tried.includes(o)) return; a.tried.push(o); if (dealDamage(o, { src: m, amount: m.dmg * .6, el: m.el, kb: 0, ang: angTo(m, o) })) onFoeHit(m, o); });   // (once each: whoever rolls through it is through. It sticks where the blow lands, TRS_sticks: on a player of another device a moment later)
       if (q > S.out + S.held + S.back) { m.trsLash = 0; a.shot = false; a.state = 'wait'; a.t = .15; m.tok = false; m.cool = 1.4 + Math.random(); } return;
     }
@@ -105,9 +105,8 @@ def('ai', 'trs_maw', { stops(m) { const a = m.ai; a.got = null; a.slack = m.trsG
   } });
 /** a blow of m's has landed on hero o: its tongue's sticks to him */
 function TRS_sticks(m, o) { const a = m.ai; if (a.state !== 'lash' || a.got || !a.shot || o.dead || !o.alive) return; a.got = o; a.stuck = 0; m.trsGot = 1; sfxAt('hnd_grip', o); sfxAt('hnd_slide', o, { vol: .8 }); }
-/** those whose tongue is out. Stunned, frozen or in fear its mind has no step in which it would let go of him, so it is asked here */
-const TRS_OUT = new Set();
-BUS.on('step', () => { for (const m of TRS_OUT) if (!m.alive || (m.ai.state !== 'lash' && !(m.trsLash > 0))) TRS_OUT.delete(m); else if (m.st.stun || m.st.freeze || m.st.fear) { REG.ai.trs_maw.stops(m); TRS_OUT.delete(m); } }, 'global');
+/** stunned, frozen or in fear its mind has no step in which it would let go of him, so each whose tongue is out is asked here */
+BUS.on('step', () => { if (ED.net !== 'client') for (const m of ED.foes) if (m.trsLash > 0 && (m.st.stun || m.st.freeze || m.st.fear)) REG.ai.trs_maw.stops(m); }, 'global');
 function TRS_mawSnap(m, wind = TRS_MAW.snap.wind) { const a = m.ai, h = AI.target(m); a.state = 'snap'; a.t = wind; a.bit = false; m.tok = true; m.facing = angTo(m, h); FX.telegraph({ shape: 'arc', x: m.x, y: m.y, r: TRS_MAW.snap.r, ang: m.facing, half: .85, dur: wind, owner: m }); sfxAt('hnd_lid_lift', m, { vol: .8, pitch: 1.7 }); }
 def('archetypes', 'mimic', { name: TX('monster.mimic.name'), tags: ['aberration', 'melee'], minDepth: 3, weight: 1, noPack: true, hp: 66, dmg: 15, speed: 50, r: 7, xp: 36, head: 19, mass: 2, armor: 8, body: TRS_mawBody, ai: 'trs_maw',
   net: ['trsLid', 'trsTng', 'trsLash', 'trsWay', 'trsLean', 'trsSq', 'trsGot'], onSpawn(m) { m.noGore = true; m.trsLid = 16; }, onHit(m, o) { TRS_sticks(m, o); }, onDie(m) { TRS_mawDies(m); }, netDie(m) { TRS_mawBursts(m); }, draw: (m, r, alpha) => TRS_drawBeast(m, r, alpha) });

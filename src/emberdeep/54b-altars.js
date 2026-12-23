@@ -7,7 +7,7 @@
  * buffs. In a party each may kneel once. Any other altar a scene drew stands dark: its candles are out.
  * A BOON is an entry of TRS_BOONS: { color, sign (a glyph of 60-ui-core.js), ok(L0, later): has this depth any use for it (later(t): does he come by the altar before he comes by thing t), left(L0): is there
  *   any use left in it, or the altar goes dark, once: true: one for all of a party, take(h, b, L0), step(h, b, dt, L0) while he is in its depth, over(h, b) as it ends,
- *   kill(e, h, b), hurt(e, h, b): its share of what happens, stats: numbers it adds, blurb: the look of it each step on every copy (h) }. Its words are lines: altar.<id>.name and altar.<id>.offer.
+ *   kill(e, h, b), hurt(e, h, b): its share of what happens, stats: numbers it adds, blurb(h, L0): the look of it, each step, on his own copy of a shared world and on the host's }. Its words are lines: altar.<id>.name and altar.<id>.offer.
  * It lives in h.buffs as 'TRS_<id>' with b.L, the level it is of. Where another part has to ask: TRS_boon(h, 'dusk') -> the entry or null; TRS_hush(h): how far foes see him (30-monsters-core.js
  * AI.aware); TRS_dry(h): his ember does not come back by itself (20-hero.js, 98-net.js). What it does is the host's to do in a shared world; how it looks, every copy's.
  * Words: 54b-altars.lines.json. Names start with TRS_. tools/hands/altars.mjs.
@@ -40,7 +40,8 @@ const TRS_BOONS = {
   greed: { color: '#c060ff', sign: 'skull', ok: (L0, later) => TRS_of(L0).chests.length > 1 && TRS_of(L0).chests.some(later), left: L0 => TRS_of(L0).chests.some(t => !t.st), once: true, take(h, b, L0) { TRS_greed(L0); } },
   /* foes see him from half as far, and he sees no further: his own light shrinks to some three cells, the place's and its braziers' burn low (TRS_DUSK). Not where a depth is dark already */
   dusk: { color: '#7a8aff', sign: 'eye', ok: L0 => !(L0.mechs || []).includes('dark'), blurb(h, L0) {
-    const S = TRS_of(L0), D = TRS_DUSK, gp = game.gpu, own = gp && gp.ready && gp.enabled ? D.card : D.own; h.lightR = own[0]; h.lightI = own[1]; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; if (gp && gp.ambient) { TRS_dusk.card = TRS_dusk.card || gp.ambient; gp.ambient = TRS_dusk.card.map(v => v * D.place); } for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
+    const S = TRS_of(L0), D = TRS_DUSK, gp = game.gpu, own = gp && gp.ready && gp.enabled ? D.card : D.own; h.lightR = own[0]; h.lightI = own[1]; h.TRS_dim = true; if (S.gloom || (ED.net && h !== netOwn())) return; S.gloom = true;   // (a friend's on another device darkens his own screen, not this one)
+    L.ambient *= D.place; if (gp && gp.ambient) { TRS_dusk.card = TRS_dusk.card || gp.ambient; gp.ambient = TRS_dusk.card.map(v => v * D.place); } for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
   } },
   /* the slain burst; whoever stands too near burns a little with them */
   burst: { color: '#ff5a2a', sign: 'burst',

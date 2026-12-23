@@ -123,7 +123,7 @@ function TRS_opened(t, K, how, ang) {
 }
 /** the depth's title goes as soon as it would lie over what happens at (x, y): what leaps out of a chest, a find held up, the candles that catch. It does so for a boss that wakes (36-bosses.js) */
 function TRS_cardOff(x, y) {
-  const B = UI.card && UI.cardT > .35 ? UI.cardBox : null; if (!B) return; const [a, b] = game.view.p(x, y, 40), px0 = a - game.cam.x; if (SPL.on || (px0 > B.x0 - 24 && px0 < B.x1 + 24 && b - game.cam.y < B.y1)) UI.cardT = .35;
+  const B = UI.card && UI.cardT > .35 ? UI.cardBox : null; if (!B) return; const [a, b] = game.view.p(x, y, 0), px0 = a - game.cam.x; if (SPL.on || (px0 > B.x0 - 24 && px0 < B.x1 + 24 && b - game.cam.y - 56 * (game.view.zoom || 1) < B.y1)) UI.cardT = .35;   // (56: how high on the picture the light out of a chest stands, in every view)
 }
 /** the floor cracks round whoever opened a cursed one, and half a second later they come up through it: a champion and his own (the host's) */
 function TRS_answer(t, dt) {
