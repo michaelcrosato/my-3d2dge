@@ -748,20 +748,27 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
 
 - **A station is one block** (GROUNDS OF STATIONS in the file is the manual): `station('ring', 'thrower', { spot, sign, howto, ...hooks })`, in its ground's section.
   Its reset point, its plate over it and how many how-to lines it has are in the block, so no shared list is touched, and its address is its name: `#playground/yard/<hero>/new/thrower`.
-  Any hook of THE SOUTH SIDE may be in it: `enter`, `reset`, `step`, `after`, `usable`, `use`, `state`, `people`, `targets`, `struck`, `draw`, `info` and the rest. Those that do answer nothing; those that are asked stop at the first that answers.
+  Any hook of THE SOUTH SIDE may be in it: `enter`, `reset`, `step`, `after`, `usable`, `use`, `state`, `people`, `targets`, `struck`, `draw`, `info` and the rest. Those that do answer nothing; those that are asked stop at the first that answers;
+  the words of `state()` are laid together, every ground's, whether he stands, sits or kneels.
+  Its reset point is two steps off what the use button works there, so that whoever comes by the address reads the how-to and not a prompt in its place.
 - **A ground sleeps** while he is more than 13 cells off it: then only `draw` is called, while it is on the screen. `busy()` true keeps it awake; `sleep()` ends what goes on by itself (a sound, a thing in flight).
   In the version as in the game `still(dt)` is called in place of `step` and `after`, and `turned(v)` says which version it is.
-- **At the row** `plate(n, id, { on(P), off(P), ...hooks })` is a station whose sign and reset point come from its plate; `PLATE(n).thing` is where what ails him stands.
+- **At the row** `plate(n, id, { on(P), off(P), ...hooks })` is a station whose sign and reset point come from its plate; `PLATE(n).thing` is where what ails him stands. What `on` begins `off` ends: it comes however he goes from the plate,
+  put at another station or out of the yard, and another hero in his place, or the other version, is an `off` and then an `on`.
 - **What he can have ready is `THINGS`** (its head is the manual): a thing has a quick `slot` (the fourth is free) or a `rack` and a `peg`; the attack button with it cuts (`cuts`), aims and lets fly (`aim`, `fly`),
   or does what the thing says (`press(m)` on the press, `hold(m, s, dt)` while it is held, `let(m, s)` as it ends). It is seen as a weapon of the figure's (`weapon`), as words of his figure's state (`state`), or drawn by the page (`hand(w, k)`, at `w.rig.J`'s hands).
-  One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
+  `take(m)` tells it that it is his, before its first press too, and `quit(m)` that it is no more. One is his at a time, until another is, a slot is pressed, or he hangs it back. `isHis(id)` asks; `setReady(id)` readies from code; `PG.ready(id)` does it for a test.
 - **A rack is a place with pegs** (`RACKS.arms`, `music`, `tools`, and the range's `bow` and `balls`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
+  A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
 - **The gestures' wheel, page two**, is `FEELINGS`: `[id, seconds]` for a held pose of the figure's, `[id, -1]` for an action of the body's by that name, and a picture after it if it has one.
-- **The last steps**: a prompt comes up further off than his hands reach. `goDo(to, can, then)` walks him there and does it, and the stick, an action or a drop ends it. `seatsAt(list)` and `newSeat` are the hooks and the seat of a bench.
+- **The last steps**: a prompt comes up further off than his hands reach. `goDo(to, can, then)` walks him there and does it, and the stick, an action or a drop ends it;
+  `canGoDo(to, can)`, for a station's `usable`, says beforehand whether that would end well, so nothing is offered through a fence or a wall. `seatsAt(list)` and `newSeat` are the hooks and the seat of a bench.
 - **The fair's tune**: `tune()` says whether it plays, on which beat it is and how far through it (game time, so a replay has it the same). It is the town's song, begun as he comes near and given back as he leaves. The stage's ten boards show its notes.
 - **Words**: `playground.sign.<station>` (24 letters), `playground.howto.yard.<station>.1` and on, `playground.thing.<id>` (8 letters: it is the attack button's word too), `playground.prompt.<id>`, `playground.say.ready.<id>`, `playground.gesture.<id>`.
   Several packages at once: each has a line of its own at the end of its ground's section to write its stations under, and that line names the words after which its own go in `93-playground.lines.json`, so no two touch the same lines.
-- **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back.
+- **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back;
+  and by a station, a plate and a thing of its own (`PG.make`) it holds the calls to what their manuals say.
+  `tools/stations/racks.mjs` and `trough.mjs` have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 
 ## Several heroes

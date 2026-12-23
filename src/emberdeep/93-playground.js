@@ -192,8 +192,16 @@ const inHands = w => {
     if (B.nock) { E.px.line(g, nn[0], nn[1], tp[0], tp[1], '#e6d6a8'); E.px.line(g, nn[0], nn[1], fl[0], fl[1], '#c8453a'); E.px.dot(g, tp[0], tp[1], '#ffffff'); }   // the arrow: shaft, feathers, head
   });
 };
-/** a weapon of the figure's (E.Humanoid.weapons) as the yard has it: with what else may be in his hands drawn beside it. Made the first time it is asked for. -> its name */
-const yardWeapon = id => { const name = id === 'swordbow' ? id : 'yard:' + id, B = E.Humanoid.weapons[id]; if (!E.Humanoid.weapons[name]) E.Humanoid.weapon(name, Object.assign({}, B, { draw(w) { B.draw.call(this, w); inHands(w); } })); return name; };
+/** a weapon of the figure's (E.Humanoid.weapons) as the yard has it: at a rack's peg in the hand that takes it (atPeg), and with what else may be in his hands drawn beside it. Made the first time it is asked for. -> its name */
+const yardWeapon = id => { const name = id === 'swordbow' ? id : 'yard:' + id, B = E.Humanoid.weapons[id]; if (!E.Humanoid.weapons[name]) E.Humanoid.weapon(name, Object.assign({}, B, { draw(w) { B.draw.call(this, atPeg(w)); inHands(w); } })); return name; };
+/** what a weapon off a rack is drawn with (w: what its draw is given) while he takes it or hangs it back (rig.peg: pegStep). The engine puts a weapon by, at his hip, while his hand is at other work; this work is the
+ *  weapon's own, so it stays in the hand, and by k (0 to 1) it is as it stands on its peg: upright, the hand where it has hold of it there, low over its grip. As he brings it away it slides to its grip and comes round
+ *  to how he carries it, at an even pace (o: how far round that is) */
+const atPeg = w => {
+  const P = w.rig.peg; if (!P) return w;
+  const V = E.V3, J0 = w.rig.J, a = J0.bladeDir, o = Math.acos(E.clamp(a[2], -1, 1)), n = Math.sin(o), d = n < .05 ? [0, 0, 1] : V.add(V.mul(a, Math.sin((1 - P.k) * o) / n), [0, 0, Math.sin(P.k * o) / n]), at = V.sub(J0.handR, V.mul(d, P.low * P.k)), J = Object.assign({}, w.J, { handR: at, bladeDir: d }), Q = Object.assign({}, w.Q, { handR: w.Sp(at) });
+  return Object.assign({}, w, { J, Q, hd: at, bd: d, hand: Q.handR, at: (t, x = 0, y = 0, z = 0) => w.Sp(at, d[0] * t + x, d[1] * t + y, d[2] * t + z) });
+};
 // and 'chop': an axe swung at a tree: wound up beside his head, chest turned to that side, then down in front at chest
 // height (what he does when the page has no captured chopping to play; rig.chopS 0..1: how far into the blow, 0 wound up,
 // 1 struck; rig.chopK its weight; rig.chopW 0..1: how far he has gathered himself for the next blow, the axe drawn that
@@ -773,8 +781,10 @@ function sheetNames(r) {
  *                 on the picture, its third number the depth, w.push(depth, fn), w.g, w.u the pixels to a unit); k 0 to 1, how far it is in his hands at all. It only draws: what the game goes by is read in the steps, off yrig.J. side: the hand that has it (1 the right, where it is left out; -1 the left; 0 both): while that hand is at
  *                 other work the thing is out of it. does: the actions that are its own work, by name (['sweep']), under which it stays. gone(m): true while it is not there to be seen (the ball he has just thrown)
  *   On its rack: shape (an E.SHAPES id, its foot at the peg; turn: radians round from the way the rack faces) or hung(r, x, y, z, tall), which draws it there; grip: how high over the rack's foot his hand
- *     goes to it (6 over the peg); heap: true, there are more where it came from (the balls)
- *   guard: true, the block button is a guard with it, as with the sword. take(m), quit(m): it is his; it is his no more. step(m, dt, I): each step while it is his
+ *     goes to it (6 over the peg); hilt, for one with a weapon: how far up its shape he has it as he carries it (0), so that it goes from its peg into his hand and back with no leap; heap: true, there are more
+ *     where it came from (the balls)
+ *   guard: true, the block button is a guard with it, as with the sword. take(m), quit(m): it is his; it is his no more (take before anything else it is told, its first press too; both again as his body is another: a
+ *     reset point, the other version). step(m, dt, I): each step while it is his
  *   art: its picture, nine pixels square (E.sprite), on the slots and the wheel
  *   Its words: playground.thing.<id>, its name, which the attack button shows by touch and the band by the keys: 8 letters at the most; playground.prompt.<id>, 'Take the club';
  *     playground.say.ready.<id>, what rises as it becomes his ---- */
@@ -1593,7 +1603,7 @@ const LANE = { r0: 38, r1: 39 }, HOUSE = { c0: 2, r0: 41, c1: 27, r1: 55, wall: 
  *  the rooms' floor alone ('boards') that counts, beside the cell or past its corner, so the two walls at the back stand */
 const indoors = (cx, cy, view) => { const bx = -Math.round(view.fx), by = -Math.round(view.fy); return [[bx, 0], [0, by], [bx, by]].some(([i, j]) => (i || j) && map.floorAt(C(cx + i), C(cy + j)) === 'boards'); };
 /** a hook of the grounds' (THE SOUTH SIDE, below, lists them) called on each that has it, in turn, until one answers something; -> that answer, or
- *  undefined. southAll: every ground's list of it, joined */
+ *  undefined. southAll: what each of them answers, in one list: their lists of it joined, or their words of state */
 const south = (hook, ...a) => { for (const k in GROUNDS) { const f = GROUNDS[k][hook], v = f && f(...a); if (v) return v; } return undefined; };
 const southAll = (hook, ...a) => Object.keys(GROUNDS).flatMap(k => GROUNDS[k][hook] && GROUNDS[k][hook](...a) || []);
 const GRIP = { ice: .15, mud: .6, oil: .05 };   // how well the yard's slippery floors hold a foot, by their tag (the map's friction table, the plan's D4: 1 holds as ground does)
@@ -2005,7 +2015,8 @@ function wayDraw(r) {
  *   parked()            what stands there for people to walk round, though it is driven about ({ x, y, a, v, sol: its solid })
  *   goods()             what it has to carry and to throw (E.Body)
  *   notice()            what his head turns to as he comes by
- *   state()             words of his figure's state, over the body's own ({ lookAt }), or null
+ *   state()             words of his figure's state, over the body's own ({ lookAt }), or null. Every ground is asked, wherever he is, and their words are laid together, a later ground's over
+ *                       an earlier's (their order: GROUNDS), so on a seat a station's own hold over the range's { sheathe: true }
  *   how()               while he is busy with a thing the use button ends: the line that says how it is worked (its id), kept over the prompt, or null
  *   bias(r)             how much nearer the camera he is drawn than where he stands (he sits in the middle of what he rides), or 0
  *   words(mover)        the band's words and the risen ones (flag, say)
@@ -2017,7 +2028,8 @@ function wayDraw(r) {
 
 /* ---- grounds of stations: the farm, the fair, the row and the ring (docs/HANDOFF-HANDS.md, G2). Whoever builds there writes one block a station and touches no list:
  *   station('ring', 'thrower', {      a station of the ring's, in the ring's section, under the line that names your package
- *     spot: [x, y, z, way],           its reset point: where its address (#playground/yard/<hero>/new/thrower), Y and PG.spot stand him, facing it
+ *     spot: [x, y, z, way],           its reset point: where its address (#playground/yard/<hero>/new/thrower), Y and PG.spot stand him, facing it, two steps off what the use button works there (some 34): its
+ *                                     prompt would stand in the place of the how-to he comes to read
  *     sign: [x, y, high, reach],      its plate, and how near he is when its how-to lines show (3.5 cells where reach is left out). The row is S.plate: write to it and the plate goes with a thing that moves
  *     howto: 2,                       how many how-to lines it has
  *     enter() { }, reset(id) { }, step(dt, I) { }, usable(out, free, full) { }, use(t) { }, draw(r) { }, info() { } ...   any hook of the list above, for this station alone
@@ -2026,7 +2038,7 @@ function wayDraw(r) {
  * it says and asks (say.*, now.*, prompt.*). Two builders at once: each package has a line of its own at the end of its ground's section, to write under, and it names the line of the words after
  * which its own go, in each of that file's three lists (where that one is not in max, after the last before it that is)
  * WHAT A HOOK ANSWERS  Those that do (enter, reset, step, after, still, usable, words, draw) are called on the ground and on every station, whatever they give back. Those that are asked
- *   (held, use, mark, struck, how, bias) go on to the first that answers. state()'s answers are laid together, the lists (targets, people, parked, goods, notice) joined, and
+ *   (held, use, mark, struck, how, bias) go on to the first that answers. state()'s answers are laid together (with the other grounds' too: on foot, on a seat, on a knee), the lists (targets, people, parked, goods, notice) joined, and
  *   info() stands under the station's name: PG.ground('ring').thrower
  * ASLEEP  Further than NEAR from its cells a ground sleeps: rows, enter and reset are called, and draw while it is on the screen, and nothing else, so what is in it is not stepped,
  *   posed or asked. busy() true keeps it awake: a thing of it in his hands, a ride of it under him. sleep() is called once as it falls asleep (a sound that goes on, a thing in flight)
@@ -2056,15 +2068,34 @@ function onScreen(r, K) {
   return Math.min(...X) < v.x + v.w + 30 && Math.max(...X) > v.x - 30 && Math.min(...Y) < v.y + v.h + 90 && Math.max(...Y) > v.y - 30;
 }
 /* WALKED UP TO  The last steps (THE LAST STEPS, below), for whatever a station has. A prompt comes up further off than his hands reach, and a press on it is never lost: goDo takes him
- * the rest of the way at a walk and does it there. In a station's use(t):   goDo(() => [t.x, t.y], () => t.within(mover), () => mover.operate(t)); return true;
- * It ends as its time is up, in an action, off his feet, on a seat, before a drop, or with the stick pushed anew (one held since before the press waits). One at a time: the last asked */
+ * the rest of the way at a walk, straight at it, and does it there. Whether that would end well canGoDo says beforehand, for the station's usable: what is on the far side of a fence, a wall or a table is near him
+ * and out of his reach (the trough, a step beyond the paddock's fence), and a prompt for it is a press for nothing. Both are given the same two, each asked of a body b: his, or his as it would stand further on
+ *   const to = () => [t.x, t.y], near = b => t.within(b);                                        // where he goes, and is he near enough to do it
+ *   usable(out, free) { if (free && canGoDo(to, near)) out.push(t); },
+ *   use(q) { if (q !== t) return false; goDo(to, near, () => mover.operate(t)); return true; }   // (a reach of his hand: turnTo(x, y) with it)
+ * It ends as its time is up or before a drop (a bump says so), in an action, off his feet, on a seat, or with the stick pushed anew (one held since before the press waits). One at a time: the last asked */
 let errand = null;
-/** to: () => [x, y], where he goes; can: () => is he near enough (asked at once, and then at every step); then: what he does there; time: how long it may take him */
-function goDo(to, can, then, time = 1.4) { errand = null; if (can()) then(); else errand = { to, can, then, t: time, stick: pushed() }; }
+/** to: b => [x, y], where he goes; can: b => is he near enough (asked at once, and then at every step); then: what he does there; time: how long it may take him */
+function goDo(to, can, then, time = 1.4) { errand = null; if (can(mover)) then(); else errand = { to, can, then, t: time, stick: pushed() }; }
+let turning = null;
+/** he turns to a point as his hand goes to it (called with the reach): over a fifth of a second, not in one step */
+const turnTo = (x, y) => { turning = { x, y, t: .3 }; };
 function errandStep(dt) {
+  if (turning) { mover.facing = E.approachAng(mover.facing, Math.atan2(turning.y - mover.y, turning.x - mover.x), dt * 9); if ((turning.t -= dt) <= 0) turning = null; }
   const w = errand; if (!w) return; w.t -= dt; if (!pushed()) w.stick = false;
-  if (w.t <= 0 || mover.action || mover.seated || !mover.onGround || (pushed() && !w.stick)) errand = null;
-  else if (w.can()) { errand = null; w.then(); } else if (!stepTo(w.to())) errand = null;
+  if (mover.action || mover.seated || !mover.onGround || (pushed() && !w.stick)) errand = null;
+  else if (w.can(mover)) { errand = null; w.then(); } else if (w.t <= 0 || !stepTo(w.to(mover))) { errand = null; sfx('bump'); }
+}
+/** would goDo end well from where he stands? The same walk gone through ahead of him, by the map alone, in steps shorter than he is wide: straight at it, along what is in his way where that lets him by, until he is
+ *  near enough (true), or stopped, before a drop, or out of time */
+function canGoDo(to, can, time = 1.4) {
+  if (can(mover)) return true; const q = to(mover); if (Math.hypot(q[0] - mover.x, q[1] - mover.y) > 1.5 * wantFar()) return false;   // (further than any prompt shows)
+  const b = Object.create(mover, { x: { value: mover.x, writable: true }, y: { value: mover.y, writable: true } }), l = Math.min(3, mover.r);
+  for (let left = STEP_V * time; left > 0; left -= l) {
+    const [x, y] = to(b), dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), x0 = b.x, y0 = b.y; if (d < .5 || noWay(b, dx / d, dy / d)) return false;
+    b.x += dx / d * Math.min(l, d); b.y += dy / d * Math.min(l, d); map.collide(b); if (can(b)) return true; if (Math.hypot(b.x - x0, b.y - y0) < l * .15) return false;
+  }
+  return false;
 }
 /* A PLACE TO SIT  seatsAt(() => list) is the hooks of a set of seats, for a station to be made of: station('fair', 'benches', Object.assign(seatsAt(() => benches), { sign, spot, howto, enter() { ... } })).
  * Each is an E.seat that newSeat has made (in enter): walked up to and sat on by the use button, and got up from by it, by a jump, and by a push of the stick once he sits */
@@ -2089,33 +2120,39 @@ const seatsAt = list => {
  *     shape   the rack itself, an E.SHAPES, a solid of the map's: it faces the way of facing (radians; south where it is left out)
  *     pegs    where a thing's shape stands on it or hangs from it, points of the shape's own place: along it (to its left hand, as one stands before it: +x as the shape is written), out toward him, up. A thing is outside the rack's
  *             foot or on its top (as the engine sorts it: one within the foot, lower than the top, goes behind the rack)
- *   At a peg the use button takes its thing: his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
+ *   At a peg the use button takes its thing (offered where he can get to it, canGoDo: not through a shed): his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
  *   his hands the same button at its peg hangs it back, and his hands are free; so does any slot, wherever he is. As in the game, and for a hero who is no person, all of it hangs there and nothing is offered.
  *   Taken pegs: arms 0 the club; music 2 the bell; tools 0 the rake; bow 0 and balls 0 the range's
  * ---- */
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
 const isHis = id => PS.version === 'new' && person(yrig) && !PS.away && PS.ready === id;
-let taking = null;   // (his hand at a peg: the engine's reach, for as long as it lasts)
+let taking = null, owed = false;   // (his hand at a peg: the engine's reach, for as long as it lasts; owed: the attack was pressed on the way to a thing, and the thing is his now: its press comes on the next step)
+/** his hand is wanted for a blow or a guard: it leaves the peg, with what is his by then. awaits: it is still on its way to a thing, and an attack pressed now is that thing's, the moment it is his */
+const leavePeg = () => { if (taking && !taking.done) taking.cancel(); }, awaits = () => !!taking && !taking.done && taking.beat === 'in' && !taking.o.back;
 /** the racks and what hangs on them, as the yard opens */
 function racksEnter() {
   taking = null; for (const id in RACKS) { const K = RACKS[id]; K.sol = map.solid(K.shape, K.at[0], K.at[1], K.at[2] || 0, { facing: K.facing === undefined ? Math.PI / 2 : K.facing, params: K.params }); }
   for (const id in THINGS) { const D = THINGS[id], K = RACKS[D.rack]; if (!K) continue;
     const p = E.pointOn(K.sol, K.pegs[D.peg || 0]); D.at = { x: p[0], y: p[1], z: K.sol.z, up: p[2] - K.sol.z, thing: id }; useHow.set(D.at, { kind: 'pickup', range: 17, id: () => (isHis(id) ? 'hang_back' : id), word: () => (isHis(id) ? 'put_down' : null) }); }
 }
-/** the peg nearest him of each rack near him, for the use button (free: a person's hands, nothing in them): a heap is offered while it is not his, and nothing asks him to put one of it back */
+/** how high over its rack's foot a thing is taken by */
+const gripOf = D => (D.grip === undefined ? D.at.up + 6 : D.grip);
+/** is a body near enough to a thing on its peg for its hand to be on it: its arm's length by its size, and no nearer than a table or a basket's corner lets it come; and not from under a bank too high for it */
+const byPeg = D => b => Math.hypot(D.at.x - b.x, D.at.y - b.y) < 6.8 + 6.5 * (b.size || 1) && D.at.z + gripOf(D) - b.z < 8 + 20 * (b.size || 1);
+/** the peg nearest him of each rack near him, of those he can get to, for the use button (free: a person's hands, nothing in them): a heap is offered while it is not his, and nothing asks him to put one of it back */
 function racksUsable(out, free) {
-  if (!free || (taking && !taking.done)) return; const near = {};
-  for (const id in THINGS) { const D = THINGS[id]; if (!D.at || (D.heap && isHis(id))) continue; const d = Math.hypot(D.at.x - mover.x, D.at.y - mover.y); if (d < 60 && !(near[D.rack] && near[D.rack].d <= d)) near[D.rack] = { d, at: D.at }; }
+  if (!free || (taking && !taking.done && taking.beat !== 'out')) return; const near = {};   // (his hand coming away from one peg may go to the next)
+  for (const id in THINGS) { const D = THINGS[id], t = D.at; if (!t || (D.heap && isHis(id))) continue; const d = Math.hypot(t.x - mover.x, t.y - mover.y); if (!(near[D.rack] && near[D.rack].d <= d) && canGoDo(() => [t.x, t.y], byPeg(D))) near[D.rack] = { d, at: t }; }
   for (const k in near) out.push(near[k].at);
 }
 /** the use button at a peg: true when it was one, and done */
 function racksUse(t) {
   const id = t && t.thing, D = id && THINGS[id]; if (!D || D.at !== t) return false;
-  const back = isHis(id), at = () => [t.x, t.y, t.z + (D.grip === undefined ? t.up + 6 : D.grip)], near = () => Math.hypot(t.x - mover.x, t.y - mover.y) < 12 + 4 * (mover.size || 1);
-  goDo(() => [t.x, t.y], near, () => {
-    if (blade.busy) blade.cancel(); gestQuit(); gest = null; mover.facing = Math.atan2(t.y - mover.y, t.x - mover.x);
-    taking = mover.reach(at, { side: D.side < 0 ? -1 : 1, on: { take: () => { if (back) { PS.ready = 'sword'; setReady('away', true, 'say.put_back'); } else setReady(id, true); } } }); if (!taking) sfx('bump');
+  const back = isHis(id), at = () => [t.x, t.y, t.z + gripOf(D)];
+  goDo(() => [t.x, t.y], byPeg(D), () => {
+    if (blade.busy) blade.cancel(); gestQuit(); gest = null; leavePeg(); turnTo(t.x, t.y);
+    taking = mover.reach(at, { thing: id, back, side: D.side < 0 ? -1 : 1, on: { take: A => { if (back) { PS.ready = 'sword'; setReady('away', true, 'say.put_back'); } else { setReady(id, true); owed = !!A.o.press; } } } }); if (!taking) sfx('bump');
   }); return true;
 }
 /** what hangs on the racks: each thing at its peg while it is nobody's, on the figures' scale in a steep view, as the rack is drawn */
@@ -2182,14 +2219,16 @@ const doorPulls = F => { const f = doorFace(F), opens = F.to < .5, way = !opens 
  * k.want in its kitchen, rideWant at the range, reachFor for a loose thing; each ends as its time is up, in an action, or with the stick pushed anew */
 /** how far off he sets out for a thing at all: as far as any prompt shows at a sprint, by his size */
 const wantFar = () => 44 * Math.max(1, mover.size || 1);
-/** one step of the way there: false, and none taken, with a drop of `most` or deep water before him */
+/** is there no going on that way (c, n: its cosine and sine) for a body b: a drop of `most` or deep water before it */
+const noWay = (b, c, n, most = 8) => { const x = b.x + c * (b.r + 2), y = b.y + n * (b.r + 2), g = map.groundAt(x, y, 0, b.z); return b.z - g >= most || (g < 1 && map.floorAt(x, y) === 'deep'); };
+const STEP_V = 55;   // (how fast he goes: a walk)
+/** one step of the way there: false, and none taken, with no going on that way */
 function stepTo([x, y], most = 8) {
-  const dx = x - mover.x, dy = y - mover.y, d = Math.hypot(dx, dy) || 1, a = mover.r + 2, ax = mover.x + dx / d * a, ay = mover.y + dy / d * a, g = map.groundAt(ax, ay, 0, mover.z);
-  if (mover.z - g >= most || (g < 1 && map.floorAt(ax, ay) === 'deep')) return false;
-  mover.vx = dx / d * 55; mover.vy = dy / d * 55; return true;
+  const dx = x - mover.x, dy = y - mover.y, d = Math.hypot(dx, dy) || 1; if (noWay(mover, dx / d, dy / d, most)) return false;
+  mover.vx = dx / d * STEP_V; mover.vy = dy / d * STEP_V; return true;
 }
 /** he is on his way to nothing, and the bench's thing and its aim are gone: put back at a station, another hero, the other version */
-const dropWants = () => { propOff(); showOff(); reachFor = rideWant = errand = taking = null; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
+const dropWants = () => { propOff(); showOff(); reachFor = rideWant = errand = turning = taking = null; owed = false; if (hs) hs.want = null; if (cs) { cs.want = null; if (cs.k) cs.k.want = null; } };
 /** can he work it: from where he stands (the engine's within), or from a step or two nearer (he takes them: hs.want). The prompt comes up as he walks at a thing, for his speed adds to his reach, and must not go out again as he stops */
 const standIn = (F, up = 0) => {                                          // (up: as if he stood that much higher: overHead)
   const m = up ? Object.create(mover, { z: { value: mover.z + up } }) : mover; if (F.within(m)) return true;
@@ -3274,8 +3313,8 @@ E.SHAPES.pgAppleTree = { foot: [-3.6, -3.4, 3.6, 3.4], mats: { b: 'bark', r: '#d
 E.SHAPES.pgGatePost = { params: { of: '' }, mats: { w: 'oak', s: 'granite', g: 'gold', r: 'wool', t: 'straw', i: 'steel' }, make: ({ of }) => [['box', 's', [0, 0, 0], [6, 6, 4]], ['box', 'w', [0, 0, 4], [3.6, 3.6, 42]], ['box', 'w', [0, 0, 46], [5, 5, 1.6]],
   ...(of === 'farm' ? [['lathe', 't', [0, 0, 47.6], [[1.8, 0], [1.2, 3], [2.8, 8], [.6, 9]]], ['cyl', 'r', [0, 0, 50.4], 1.7, 1]] : of === 'fair' ? [['ball', 'g', [0, 0, 50], 2.6]] : of === 'ring' ? [['cyl', 'i', [0, 2.6, 33.5], 4.4, 1.4, { rot: [-90, 0, 0] }], ['ball', 'g', [0, 4, 33.5], 1.4], ['ball', 'g', [0, 0, 49.4], 1.9]] : [['box', 'i', [0, 0, 47.6], [4.4, 4.4, 1]], ['box', 'flame', [0, 0, 48.6], [3, 3, 4]], ['cyl', 'i', [0, 0, 52.6], 3.2, 2, { r2: .4 }]])] };   // a post of a ground's gate, with something of the ground's own at its top: a sheaf, a gilt ball, a shield, a lamp
 E.SHAPES.pgGateBeam = { params: { w: 44 }, mats: { w: 'oak' }, make: ({ w }) => [['box', 'w', [0, 0, 0], [w, 3, 3.4]], ['mirror', 'x', ['box', 'w', [w / 2 - 5, 0, -5], [1.8, 2, 9], { rot: [0, 45, 0] }]], ['mirror', 'x', ['box', 'iron', [10, 1.6, -3], [.8, .8, 4]]]] };
-/** the gate over the way into a ground of stations: two posts, a beam, and its name on a board under it (a plate with no how-to). Its address stands him in it, his face to the ground. of: what is on its posts */
-const gate = (ground, id, x, y, wide = 44) => station(ground, id, { spot: [x, y + 22, 0, Math.PI / 2], sign: [x, y + 3, 33, T],
+/** the gate over the way into a ground of stations: two posts, a beam, its name on a board under it, and in one line what is to be found there. Its address stands him in it, his face to the ground. of: what is on its posts */
+const gate = (ground, id, x, y, wide = 44) => station(ground, id, { spot: [x, y + 22, 0, Math.PI / 2], sign: [x, y + 3, 33, 1.5 * T], howto: 1,
   enter() { for (const d of [-1, 1]) map.solid('pgGatePost', x + d * wide / 2, y, 0, { params: { of: ground } }); }, draw(r) { r.shape('pgGateBeam', x, y, 42 * MOV_tall(r.view), { params: { w: wide }, shadow: false, bias: .01 }); } });
 RACKS.tools = { at: [SHED.x + 10, SHED.y + 1.6, 0], shape: 'pgToolRack', pegs: [-48, -36, -24, -12, 0, 12, 24, 36, 48].map(x => [x, 1.8, 1.4]) };
 let farm = null;   // the farm as it stands: { rings: on the trough's water, [{ x, y, t }], drip: seconds to the next drop, dips, knocks: how often a hand has been in it, and a body against it }
@@ -3299,13 +3338,14 @@ newGround('farm', FARM, {
 gate('farm', 'farm', C(53.5), 955);
 // the trough: the use button dips a hand in it, wherever along it he stands, and rings run over the water and lap back off its sides; whoever comes up against it, any hero in both versions, sets it slopping.
 // A drip off its spout keeps it from lying still
-station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y + 18, 0, -Math.PI / 2], howto: 2,
+station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [TROUGH.x, TROUGH.y - 36, 0, Math.PI / 2], howto: 2,   // (from the north: between it and the paddock's fence there is a step and no more)
   enter() { this.sol = map.solid('pgTrough', TROUGH.x, TROUGH.y, 0); this.by = false; useHow.set(this.sol, { kind: 'pickup', range: 14, id: 'dip' }); },
-  usable(out, free) { if (free) out.push(this.sol); },
+  to(b) { const K = TROUGH; return [E.clamp(b.x, K.x - K.hx + 3, K.x + K.hx - 3), K.y + E.clamp(b.y - K.y, -3, 3)]; }, near(b) { const K = TROUGH; return Math.max(Math.abs(b.y - K.y) - 6.6, Math.abs(b.x - K.x) - 19) < 3 + 4.5 * (b.size || 1); },   // (the water nearest a body; and is it so near the rim that its hand is in it)
+  usable(out, free) { if (free && canGoDo(this.to, this.near)) out.push(this.sol); },
   use(t) {
-    if (t !== this.sol) return false; const K = TROUGH, m = mover, u = m.size || 1, x = () => E.clamp(m.x, K.x - K.hx + 3, K.x + K.hx - 3), y = () => K.y + E.clamp(m.y - K.y, -3, 3), off = () => Math.max(Math.abs(m.y - K.y) - 6.6, Math.abs(m.x - K.x) - 19);   // (off: how far his middle is from its rim)
-    goDo(() => [x(), y()], () => off() < 6 + 5 * u, () => {
-      m.facing = Math.atan2(y() - m.y, x() - m.x); const at = [x(), y(), K.top]; if (!m.reach(at, { on: { take: () => { farm.dips++; ripple(at[0], at[1], 6); sfx('whoosh', { vol: .6, pitch: 1.3 }); say(W('say.dip')); } } })) sfx('bump');
+    if (t !== this.sol) return false; const m = mover;
+    goDo(this.to, this.near, () => {
+      const [x, y] = this.to(m), at = [x, y, TROUGH.top]; turnTo(x, y); if (!m.reach(at, { on: { take: () => { farm.dips++; ripple(at[0], at[1], 6); sfx('whoosh', { vol: .6, pitch: 1.3 }); say(W('say.dip')); } } })) sfx('bump');
     }); return true;
   },
   step(dt) { this.still(dt); },
@@ -3322,7 +3362,7 @@ station('farm', 'trough', { sign: [TROUGH.x, TROUGH.y + 4, 28, 3.5 * T], spot: [
     }, { bias: .02 });
   } });
 // the rack for tools on the shed's front: a sign of its own, before the rake's peg
-station('farm', 'tools', { sign: [SHED.x - 34, SHED.y + 4, 46, 3.5 * T], spot: [SHED.x - 38, SHED.y + 17, 0, -Math.PI / 2], howto: 2 });
+station('farm', 'tools', { sign: [SHED.x - 34, SHED.y + 4, 46, 3.5 * T], spot: [SHED.x - 38, SHED.y + 36, 0, -Math.PI / 2], howto: 2 });
 // the rake, off the shed: held, the attack button rakes as he walks, side to side (the engine's sweep), and the earth of the plot comes up behind it
 /** where the rake is, in his figure's own frame: [its end, its head]. on: raking, down the line of both hands to the ground before him; else upright beside him, its head up, his right hand round it */
 const rakeAt = (J, on) => {
@@ -3414,10 +3454,10 @@ gate('fair', 'fair', C(67.5), 955);
 // the stage: nothing to press yet. He walks up its ramp, and its boards light under the tune
 station('fair', 'stage', { sign: [(STAGE.c0 + 5) * T, STAGE.r0 * T + 24, 52, 6.5 * T], spot: [(STAGE.c0 + 5) * T, C(68), 0, -Math.PI / 2], howto: 2, info: () => ({ tune: tune() }) });
 // the benches: he sits and looks at the stage
-station('fair', 'fair_bench', Object.assign(seatsAt(() => fair.seats), { sign: [1216, 1216, 24, 4 * T], spot: [1168, 1190, 0, Math.PI / 2], howto: 1,
+station('fair', 'fair_bench', Object.assign(seatsAt(() => fair.seats), { sign: [1216, 1216, 24, 4 * T], spot: [1168, 1181, 0, Math.PI / 2], howto: 1,
   enter() { fair.seats = [1168, 1264].map(x => newSeat(map.solid('bench', x, 1212, 0, { facing: -Math.PI / 2 }), { at: [0, 0, 8.5] })); } }));
 // the rack for instruments: the red table's sign
-station('fair', 'music', { sign: [RACKS.music.at[0], RACKS.music.at[1] + 2, 26, 3.5 * T], spot: [RACKS.music.at[0], RACKS.music.at[1] + 16, 0, -Math.PI / 2], howto: 2 });
+station('fair', 'music', { sign: [RACKS.music.at[0], RACKS.music.at[1] + 2, 26, 3.5 * T], spot: [RACKS.music.at[0], RACKS.music.at[1] + 34, 0, -Math.PI / 2], howto: 2 });
 // the bell, off the red table: a press rings it over his head (his arm's wave), held it rings on
 THINGS.bell = { rack: 'music', peg: 2, shape: 'pgHandBell', grip: 15,
   press(m) { m.play('pgWave'); this.n = -1; }, hold(m, s) { if (!m.does('pgWave')) { m.play('pgWave'); this.n = -1; } },
@@ -3453,14 +3493,18 @@ function rowFloor(x, y) {
   if (![[3, 0], [-3, 0], [0, 3], [0, -3]].every(([i, j]) => inside(x + i, y + j)) && y > (FAR.r1 + 1) * T + 3) return E.hex((Math.floor((x + y) / 8) & 1) ? '#857e70' : '#918a7b');
   return E.tex.flagstone(x, y, SLABS, 16);
 }
-let row = null;   // the row as it stands: { k: how bright each plate is, on: the plate he is on, or null }
+let row = null;   // the row as it stands: { k: how bright each plate is, on: the plate he is on, or null, by, hero: the body, and whose, it has seen last }
 /** what plate n does: a station of the row's (station), its reset point and its sign where the row has them, and two hooks more: on(P) as a foot comes onto the plate, whoever's and in both versions, and
- *  off(P) as it leaves. While he is on it row.on is P. The other hooks are any station's: enter() to put its thing at P.thing, step(dt), state() for what it does to his figure, usable and use to get out of it */
-const plate = (n, id, S) => { const P = PLATE(n); return P.S = station('row', id, Object.assign({ sign: [P.thing[0], P.thing[1] + 6, 40, 4 * T], spot: [P.x, P.y + 20, 0, -Math.PI / 2] }, S)); };
+ *  off(P) as it leaves, by whatever way: on his feet, put somewhere else, out of the yard. Another hero in his place, or the other version, is an off and then an on. So what on begins off ends. While he is on it row.on is P. The other hooks are any station's: enter() to put its thing at P.thing, step(dt), state() for what it does to his figure, usable and use to get out of it.
+ *  (Its sign reaches as far as any, 3.5 cells: with 4 it would take the gate's how-to and the plates' own from who comes in between two of them) */
+const plate = (n, id, S) => { const P = PLATE(n); return P.S = station('row', id, Object.assign({ sign: [P.thing[0], P.thing[1] + 6, 40], spot: [P.x, P.y + 20, 0, -Math.PI / 2] }, S)); };
+/** he is off the plate he was on, if he was on one, and it is told */
+const plateLeft = () => { const P = row.on; row.on = null; if (P && P.S && P.S.off) P.S.off(P); };
 /** the plate under him lights, with a note of its own, higher from each to the next, and the last one goes dark after him */
 function platesStep(dt) {
-  const q = plateBy(mover.x, mover.y), P = mover.z < 3 && !mover.swimming && inPlate(q, mover.x, mover.y) > -1.5 ? q : null, was = row.on;
-  if (P !== was) { row.on = P; if (was && was.S && was.S.off) was.S.off(was); if (P) { sfx('pg_plate', { pitch: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31][P.n - 1] / 12) }); if (P.S && P.S.on) P.S.on(P); } }
+  if (row.by !== mover || row.hero !== PS.id) { plateLeft(); row.by = mover; row.hero = PS.id; }   // (another body stands where he stood)
+  const q = plateBy(mover.x, mover.y), P = mover.z < 3 && !mover.swimming && inPlate(q, mover.x, mover.y) > -1.5 ? q : null;
+  if (P !== row.on) { plateLeft(); row.on = P; if (P) { sfx('pg_plate', { pitch: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31][P.n - 1] / 12) }); if (P.S && P.S.on) P.S.on(P); } }
   row.k = row.k.map((k, i) => E.approach(k, P && P.n === i + 1 ? 1 : 0, dt * (P && P.n === i + 1 ? 8 : 1.8)));
 }
 A.define('pg_plate', [{ wave: 'triangle', freq: 330, dur: .34, vol: .2 }, { wave: 'sine', freq: 660, dur: .5, vol: .1 }]);
@@ -3470,7 +3514,7 @@ newGround('row', ROW, {
     row = { k: PLATES.map(() => 0), on: null }; for (let i = 0; i < 6; i++) map.solid('bush', C(8.5 + 5 * i), 1437, 0, { params: { r: 6.5 } });
     for (const x of [36, 668]) for (const y of [1382, 1562]) map.solid('lamppost', x, y, 0);
   },
-  step(dt) { platesStep(dt); }, still(dt) { platesStep(dt); }, sleep() { row.on = null; row.k = row.k.map(() => 0); },
+  step(dt) { platesStep(dt); }, still(dt) { platesStep(dt); }, sleep() { plateLeft(); row.k = row.k.map(() => 0); },
   draw(r) {
     row.k.forEach((k, i) => { if (k < .02) return; const P = PLATES[i], at = (R, c, z = 0) => [[-R, -c], [-c, -R], [c, -R], [R, -c], [R, c], [c, R], [-c, R], [-R, c]].map(([x, y]) => r.w(P.x + x, P.y + y, z)), e = k * k * (3 - 2 * k), tall = MOV_tall(r.view);   // (lit: its face warm, its number dark in it, its rim white, and light standing up off the rim a little way)
       r.decal(g => { px.blend(g, .62 * e, 'normal', () => px.poly(g, at(11.4, 5.4), '#ffe08a')); const O = at(13, 7.6); px.blend(g, e, 'normal', () => O.forEach((p, j) => { const q = O[(j + 1) % 8]; px.line(g, p[0], p[1], q[0], q[1], '#fffbe0', 2); })); }, { emissive: .7 * e });
@@ -3549,12 +3593,12 @@ station('ring', 'straw', { sign: [STRAW[0][0], STRAW[0][1] - 2, 38, 5 * T], spot
   struck(a) { if (a.met || a.ball === 2) return false; const S = ring.straw.find(S => Math.hypot(a.x - S.x, a.y - S.y) < 5 && a.z > 2 && a.z < 30); if (!S) return false; strawHit(S, Math.atan2(a.vy, a.vx), a.ball ? .9 : .5 + .4 * a.pw); if (a.ball) { a.ball = 2; a.vx *= -.18; a.vy *= -.18; a.vz = 20; } else { a.stuck = 1; a.life = 3; } return true; }
 });
 // the long rack: the sign of the rack itself, and on its first peg a club: his three cuts and the spin, and the guard, with a stick in place of the blade
-station('ring', 'arms', { sign: [C(49), 1354, 38, 4 * T], spot: [C(49) - 42, 1366, 0, -Math.PI / 2], howto: 2 });
+station('ring', 'arms', { sign: [C(49), 1354, 38, 4 * T], spot: [C(49) - 42, 1386, 0, -Math.PI / 2], howto: 2 });
 E.Humanoid.weapon('pgClub', { length: 12, rest: [.5, .3, -.8], blade: true, draw(w) {
   const { g, J, Q, Sp, u } = w, H = J.handR, d = J.bladeDir, at = q => Sp(H, d[0] * q, d[1] * q, d[2] * q), P = [-2.4, 0, 3, 7, 11, 13].map(at), R = [.55, .6, .8, 1.35, 1.75, 1.2], n = (P[5][1] - P[0][1]) || .001, m = P[5][0] - P[0][0], l = Math.hypot(n, m) || 1, nx = -n / l, ny = m / l;
   w.push((Q.handR[2] + P[4][2]) / 2, () => { const side = (k, e = 0) => P.map((p, i) => [p[0] + nx * k * (R[i] * u + e), p[1] + ny * k * (R[i] * u + e)]); px.poly(g, [...side(1), ...side(-1).reverse()], '#5e3a20'); px.poly(g, [...side(.9, -.5), ...side(-.1).reverse()], '#9a6a3c'); px.disc(g, P[4][0], P[4][1], R[4] * u, '#7d5230'); px.disc(g, P[4][0] - .5 * u, P[4][1] - .5 * u, u, '#b08050'); for (const i of [3, 4]) px.dot(g, P[i][0], P[i][1], '#c8ccd8'); });
 } });
-THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, cuts: true, guard: true, weapon: 'pgClub',
+THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts: true, guard: true, weapon: 'pgClub',
   art: E.sprite(['......bb.', '.....blbb', '....blbdb', '....bbdb.', '...bbdb..', '..bbb....', '..bb.....', '.gg......', 'gg.......'], { b: '#8a5a34', l: '#c08a54', d: '#5e3a20', g: '#4a2e1c' }) };
 // ---- A1, grabs and throws: its stations under this line (its words after playground.sign.sand_ring) ----
 // ---- A2, finishing blows: its stations under this line (its words after playground.howto.yard.straw.2) ----
@@ -3754,13 +3798,27 @@ const touchWords = () => {
 };
 /** are his hands his own: nothing he holds, hangs from, climbs, sits on, works or uses has them */
 const handsOwn = () => { const m = mover; return !(m.holding || m.lifting || m.gliding || m.hanging || m.onPole || m.onRail || m.onLadder || m.swinging || m.swimming || m.crawling || m.wall || m.downed || m.seated || m.operating || m.kneeling || m.does('read') || m.does('examine') || (cs && cs.broomOut) || find); };
+let pressing = null, hadReady = null, hadBy = null;   // (pressing: { D, m, s }: the button held on since D's press by the body m, s seconds of it; hadReady, hadBy: the thing last told that it is his, and the body it was told of)
+const letGo = () => { const P = pressing; pressing = null; if (P && P.D.let) P.D.let(P.m, P.s); };
+/** what is his now told so, and what was his before told that it is no more. Asked for at each step and on the attack button's own press, which takes out what was put away and uses it at once: it is told of
+ *  before that press, and the press is not let go for it. A new body of his (a reset point) is told of anew: what take() set on the old one went with it */
+function tellReady() {
+  const id = readied(), D = id ? THINGS[id] : null; if (D === hadReady && (!D || hadBy === mover)) return;
+  letGo(); if (hadReady && hadReady.quit) hadReady.quit(hadBy); hadReady = D; hadBy = mover; if (D && D.take) D.take(mover);
+}
+/** a rack's weapon on its way from its peg into his hand, or back (yrig.peg, which atPeg draws it by; else null): k as his hand goes to the peg, is there and comes away (the engine's reach, by its beats), all of it on the
+ *  step it becomes his, and soon none where a blow or a guard breaks the reach off; low: how far over its grip his hand has it there; t: how long yet it is drawn so, for the engine's own way to his hip dies out in a few
+ *  steps after the reach has ended */
+function pegStep(id, D, dt) {
+  const A = D && D.weapon && taking && !taking.done && taking.o.thing === id ? taking : null, P = yrig.peg && yrig.peg.id === id ? yrig.peg : null, t = A ? .2 : P ? P.t - dt : 0; if (!A && !P) { yrig.peg = null; return; }
+  const [a, b, c] = A ? A.beats.map(q => q[1]) : [], want = A ? ease(E.clamp(Math.min(A.t / a, (a + b + c - A.t) / c), 0, 1)) : 0, k = P ? E.approach(P.k, want, dt * (A ? 8 : 20)) : want;
+  yrig.peg = k > 0 || t > 0 ? { id, k, t, low: gripOf(D) - D.at.up - (D.hilt || 0) } : null;
+}
 /** what the attack button does with what he has ready, where that is no cut and no aim (THINGS: press, hold, let), and how much of it is in his hands (yrig.ready, which inHands draws). Each step, after his body's */
-let pressing = null, hadReady = null;   // (pressing: { D, s }: the button held on since D's press, s seconds of it; hadReady: the thing as the last step had it, to be told when it is no more his)
 function thingStep(dt, I) {
-  const id = readied(), D = id ? THINGS[id] : null, let0 = () => { const P = pressing; pressing = null; if (P && P.D.let) P.D.let(mover, P.s); };
-  if (D !== hadReady) { let0(); if (hadReady && hadReady.quit) hadReady.quit(mover); hadReady = D; if (D && D.take) D.take(mover); }
-  if (pressing) { if (!I.down('attack') || !bladeFree()) let0(); else { pressing.s += dt; if (D.hold) D.hold(mover, pressing.s, dt); } }
-  if (D && D.step) D.step(mover, dt, I);
+  tellReady(); const id = readied(), D = id ? THINGS[id] : null;
+  if (pressing) { if (!I.down('attack') || !bladeFree()) letGo(); else { pressing.s += dt; if (D.hold) D.hold(mover, pressing.s, dt); } }
+  if (D && D.step) D.step(mover, dt, I); pegStep(id, D, dt);
   const R = yrig.ready || (yrig.ready = { id: null, k: 0, D: null }), busy = s => handWork(s).some(A => A !== taking && !(D.does && D.does.includes(A.name))), on = D && D.hand && handsOwn() && !(D.gone && D.gone(mover)) && !(D.side >= 0 || D.side === undefined ? busy(1) : false) && !(D.side <= 0 ? busy(-1) : false);
   if (D && D.hand && R.id !== id) Object.assign(R, { id, D, k: taking && !taking.done ? 1 : 0 });   // (off its peg it is in his hand at once: his hand is there)
   R.k = R.D && R.id === id ? E.approach(R.k, on ? 1 : 0, dt * 9) : 0;
@@ -3768,7 +3826,7 @@ function thingStep(dt, I) {
 /** the words of his figure's state that what he has ready brings (THINGS: state), or null */
 function thingState() { const D = THINGS[readied()]; return !D || !D.state ? null : typeof D.state === 'function' ? D.state(mover) : D.state; }
 /** no more his at once: another hero, another version, the yard left */
-function thingOff() { if (pressing && pressing.D.let) pressing.D.let(mover, pressing.s); pressing = null; if (hadReady && hadReady.quit) hadReady.quit(mover); hadReady = null; if (yrig) yrig.ready = null; }
+function thingOff() { letGo(); if (hadReady && hadReady.quit) hadReady.quit(hadBy); hadReady = hadBy = null; if (yrig) yrig.ready = yrig.peg = null; }
 /** what he does that has a hand of his (side -1: the left): work that takes that arm (its mask), or any action that puts that hand to something (its contacts: the wall he vaults, a lever). What he
  *  had in it is away until that is done or broken off. A gesture asks nothing of his hands: he shrugs, and waves, with what is in them */
 const handWork = side => actsOn().filter(A => { const e = A.spec, h = side < 0 ? 'handL' : 'handR', m = e.mask === 'arm' ? A.side < 0 ? 'armL' : 'armR' : e.mask;
@@ -4177,12 +4235,13 @@ const yard = {
         if (!got && useBtn && useBtn.thing && near[0] === useBtn.thing) reachFor = { what: near[0], t: .8, stick: pushed() };   // (at a run the prompt leads him by a moment, the engine's E.Use: a press on it is kept until his hands reach the thing, he taking the last step to it)
       }
     }
-    else if (I.pressed('attack')) {                                     // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
-      if (mover.holding) { mover.toss(); sfx('whoosh'); }
+    else if (I.pressed('attack') || owed) {                             // the attack button: what he carries, thrown; else what his hands have ready, drawn again on this press if it was put away
+      owed = false; if (mover.holding) { mover.toss(); sfx('whoosh'); }
+      else if (awaits()) taking.o.press = true;                         // (three tenths of a second at the most: owed)
       else {
-        PS.away = false; gest = null; bladeStep(true); const D = THINGS[thing()];
+        leavePeg(); PS.away = false; gest = null; bladeStep(true); tellReady(); const D = THINGS[thing()];
         if (D.cuts && bladeFree()) { if (blade.step >= 2 && (!blade.busy || blade.current.phase === 'recover')) blade.cancel(); if (blade.press()) coil.armed = true; }   // (a cut: the next of three, the first again after the third; held, it winds up a spin. The bow's press is read with the bow, below)
-        else if (D.press && bladeFree()) { pressing = { D, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
+        else if (D.press && bladeFree()) { pressing = { D, m: mover, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
       }
     }
     if (!find && !mover.seated && I.pressed('dodge')) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
@@ -4268,6 +4327,7 @@ const yard = {
     cheerP = Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || blade.busy || find ? 0 : Math.max(0, cheerP - dt);
     if (mover.inHazard) mover.respawn();
     if (blade.busy && !bladeFree()) blade.cancel();
+    if (mover.guarding && !guard) leavePeg();                            // (a guard that goes up while his hand is at a peg has the hand)
     guard = mover.guarding;                                              // the sword held up across him; put away, it stays there, and his bare fists are up
     if (guard) gest = null;
     bladeStep(guard);
@@ -4318,7 +4378,7 @@ const yard = {
       }
     }
     touchWords();
-    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, (find && find.what === vill) || handing ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() || handing || (taking && !taking.done && PS.ready === 'sword') ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState(), thingState(), south('state'))); yrig.update(dt, st); handStep(dt); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign({ frame: true }, mover.riding ? null : { ground: yardGround }, (find && find.what === vill) || handing ? { lookAt: vill } : mover.lock && !mover.lock.aim ? { lookAt: mover.lock } : mover.does('point') ? { lookAt: pointAt() } : {}, blade.state ? { attack: blade.state } : null, coil.on && !blade.state ? { pose: 'coil' } : null, gest ? { pose: gest.id } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 || gest || gestOn() || handing || (taking && !taking.done && PS.ready === 'sword') ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null, mover.doing ? null : actState(), thingState(), ...southAll('state'))); yrig.update(dt, st); handStep(dt); if (st.kickOff > .5 && !PS.kicked) say(W('say.kick_off')); PS.kicked = st.kickOff > 0; PS.rails = !!st.climbSlide; if (mover.flopped) { sfx('stomp'); game.shake(1.5); }   // (a belly flop's slap: the engine says the step, the plan's E5)   // (the kick off a hang, as the body says it: the plan's E3)   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (mover.landed) landing = { land: st.land || 0, roll: mover.rolling > 0 || !!(mover.action && mover.action.name === 'roll'), hurt: !!mover.hurt };   // (how he landed last, for a tool: how hard, 0 to 1.5, and whether he rolled out of it or it hurt)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
@@ -4634,6 +4694,8 @@ return {
   /** what can be ready (THINGS) and the stations of the grounds made of them (station), as their blocks say: for a test. does: what the attack button does with it */
   get things() { return Object.fromEntries(Object.entries(THINGS).map(([id, D]) => [id, { slot: D.slot || 0, rack: D.rack || null, peg: D.peg || 0, pegs: D.rack && RACKS[D.rack] ? RACKS[D.rack].pegs.length : 0, shape: D.shape || null, drawn: !D.rack || !!(D.hung || D.heap || E.SHAPES[D.shape]), art: !!artOf(id), does: D.cuts ? 'cuts' : D.aim ? 'aim' : D.press ? 'press' : '' }])); },
   get stations() { return STATIONS.map(S => ({ id: S.id, ground: S.ground, spot: S.spot || null, sign: S.sign || null, howto: S.howto || 0 })); },
+  /** the calls a station is made with (their manuals stand over them), for a test that builds one of its own and holds them to their word: tools/hands/yard.mjs */
+  get make() { return { station, plate, newSeat, seatsAt, goDo, canGoDo, THINGS, RACKS }; },
   /** what the wheels hold: the things of the quick slots, and the gestures' two pages, by their names; and what of a rack's thing is in his hands ({ id, k }): for a test */
   get hands() { return { slots: slotThings(), says: GESTURES.map(q => q[0]), feels: FEELINGS.map(q => q[0]), page: wheels ? wheels.gestures.page : 0, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
   /** make a gesture of the wheel's, as a pick on it does (a test's and a tool's): 'wave', 'cheer', 'hips', 'kneel', 'point', 'shrug', 'no', 'handsUp'. Hands up picked again lets go. Returns what he is then making, or null */
