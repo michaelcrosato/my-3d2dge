@@ -892,7 +892,7 @@ function netEarly(h) {
       if (PTY.vs) { netHurt(h, hu); netShoved(h, hu, X.lag); if (h.hp - r[0] >= 1) damageNumber(h, h.hp - r[0], false, 'phys'); } }   // (versus: a blow on him has waited for what he did before it fell, netGraced, so its word comes as the blow is drawn: now, not when his view comes to it)
     if (Array.isArray(hu) && hu[2] !== (h.NET_hk || 0)) { h.NET_hk = hu[2]; netDown(h, hu); } }
   }
-  if (h.dead) return; const wait = r[17] | 0, S = X.spent = X.spent.filter(q => q.n > X.rawAck || (wait && q.did && (q.did - wait + 10000) % 10000 < 5000)), sum = k => S.reduce((n, q) => n + (q[k] || 0), 0), off = X.off, dt = game.o.step || 1 / 120, regen = (h.stats.emberRegen || 0) * X.lag;
+  if (h.dead) return; const wait = r[17] | 0, S = X.spent = X.spent.filter(q => q.n > X.rawAck || (wait && q.did && (q.did - wait + 10000) % 10000 < 5000)), sum = k => S.reduce((n, q) => n + (q[k] || 0), 0), off = X.off, dt = game.o.step || 1 / 120, regen = (TRS_dry(h) ? 0 : h.stats.emberRegen || 0) * X.lag;
   // (what the host had, less what it has not heard him spend; a difference that stays is taken up, a small or a passing one is not: a roll or a drop of ember come back here a moment before its word of it)
   const lease = (k, now, want, near, slow) => { if (Math.abs(now - want) <= near) { off[k] = 0; return false; } off[k] = (off[k] || 0) + dt; return off[k] > slow && ((off[k] = 0), true); };
   const em = clamp(netNum(r[2]) + regen - sum('e'), 0, h.maxEmber), po = Math.max(0, netNum(r[4]) - sum('p')), ro = Math.max(0, netNum(r[5]) - sum('d'));
@@ -1020,7 +1020,7 @@ function netBuffs(h, L) {
 }
 
 /** a buff's name in this copy's language where it is a skill's, a power's or a passive's, else as the host's has it */
-const netBuffName = b => { const S = (Object.hasOwn(REG.skills, b.i) && REG.skills[b.i]) || (Object.hasOwn(REG.powers, b.i) && REG.powers[b.i]) || (Object.hasOwn(REG.passives, b.i) && REG.passives[b.i]); return (S && S.name) || String(b.w || ''); };
+const netBuffName = b => { const S = (Object.hasOwn(REG.skills, b.i) && REG.skills[b.i]) || (Object.hasOwn(REG.powers, b.i) && REG.powers[b.i]) || (Object.hasOwn(REG.passives, b.i) && REG.passives[b.i]); return (S && S.name) || (b.i.startsWith('TRS_') && Object.hasOwn(TRS_BOONS, b.i.slice(4)) ? TRS_boonName(b.i.slice(4)) : String(b.w || '')); };
 
 /* ---------- the kit is the player's ---------- */
 const netKit = h => ({ gear: h.gear, skills: h.skills, slots: h.slots, tree: h.tree, pts: h.pts });

@@ -600,6 +600,7 @@ function updateDrops(dt) {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
       if (d.t > .4 && dd < pickupR(h)) {
         if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, ISO('+' + fmt(d.n)), '#ffd23a'); sfx('coin', { vol: .35 }); }
+        else if (TRS_boil(h)) { /* it goes up in fire: 54b-altars.js */ }
         else if (h.potions < h.maxPotions) { h.potions++; sfx('pickup'); P.text(h.x, h.y, 30, CAPS(TX('loot.potion')), '#ff8a9a'); } else continue;
         ED.drops.splice(i, 1);
       }
