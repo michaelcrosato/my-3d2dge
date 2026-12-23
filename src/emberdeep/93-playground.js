@@ -3,7 +3,7 @@
  * to try in the hands. It answers two questions. For Emberdeep: does a new animation beat the one the game plays now?
  * The same hero is here as the game plays him and as the new moves would. For a builder of another game on the engine:
  * what can a character do, and what captured movement is there to play? (The Gallery's CLIPS reel plays every clip.)
- *   TWO PLACES   the top-down yard (scene 'playground': 86 x 103 cells, an Emberdeep world, enterWorld) and the side
+ *   TWO PLACES   the top-down yard (scene 'playground': 86 x 125 cells, an Emberdeep world, enterWorld) and the side
  *                course (scene 'playside': E.Platformer on a PlatformMap). #playground, #playground/side; a hero and a
  *                version after the place: #playground/yard/codex/game; and after those a station of the yard, to stand
  *                at its reset point, facing it: #playground/yard/wanderer/new/vault (YARD_SPOTS); a station of the
@@ -30,8 +30,8 @@
  *                (src/mocap/sets/yard.js); and south of a lane three grounds: a house with things worked by hand and doors,
  *                a street with people in it, a range with marks to shoot at and things to ride (THE SOUTH SIDE, below);
  *                and south of a back lane a cottage, where the everyday moves have their stations (docs/HANDOFF-EVERYDAY.md),
- *                and beside it a farm and a fair, and off a far lane a row of numbered plates and a ring, for the moves of
- *                hands (docs/HANDOFF-HANDS.md): grounds made of stations, a block each (GROUNDS OF STATIONS, below), and so are
+ *                and beside it a farm, whose beasts live there and know him, and a fair, and off a far lane a row of numbered plates and a ring,
+ *                and off a last one the works, where everything is heavy, for the moves of hands (docs/HANDOFF-HANDS.md): grounds made of stations, a block each (GROUNDS OF STATIONS, below), and so are
  *                the range's other arms, a fifth of them over the range's own cells
  *                The side course is the new version only: Emberdeep is not played from the side.
  *                Its body has every move E.Platformer has; those that would take a move from its older stations the
@@ -611,24 +611,26 @@ const ACT_NEEDS = { climbUp: 'ledge', hopDown: 'edge', vault: 'wall', climbJump:
 // stands before him (a door's latch, a crank's handle); how he works it, where that is not hero.operate; what it is placed with; how far clear of it his body stands (.5; a plate is stamped on
 // from its edge)]
 const ACT_PROP = { opPress: ['button'], opFlip: ['switch'], opPull: ['drawers'], opTurn: ['valve'], opCrank: ['crank', 8], opKey: ['lock', 0, F => mover.operate(F, { key: true })], opRattle: ['lock'], opStamp: ['plate', 0, null, null, -3.5],
+  // (the heavy ones of section 34: held for so many seconds, as the button would be)
+  topple: ['pillar', 0, null, null, .5, 2.6], upend: ['trestle', 0, null, null, .5, 1], haul: ['chain', 0, null, null, .5, 2.6], bear: ['portcullis', 0, null, null, .5, 2.8], winch: ['windlass', 0, null, null, .5, 2.6], capstan: ['capstan', 0, null, null, .5, 2.6], cart: ['handcart', 0, null, { turn: Math.PI }, .5, 1.6], trundle: ['boulder', 0, null, null, .5, 1.6], holdShut: ['door', 8, F => mover.holdShut(F), { back: true }, .5, 2],
   opPush: ['door', 11], opDraw: ['door', 11, null, { opens: 1 }], opSlide: ['slider', 11], opLift: ['hatch'], opPart: ['curtains'], opRoll: ['blind'], rap: ['door', 8, F => mover.rap(F)], reach: ['drawers', 0, F => mover.reach(F.set(1).inside())] };
 let prop = null;   // (the thing conjured: { F: the engine's fixture, A: the action on it, t: how long he has been done with it }, or null)
 /** a thing for the action name put before him, as big as he is and its front to him, as near as his body leaves room for, and worked. -> the E.Action, or null: no level, free ground
  *  there for it */
 function propPlay(name) {
-  propOff(); const [id, along = 0, work, own, clear = .5] = ACT_PROP[name], u = mover.size || 1, f = mover.facing, c = Math.cos(f), n = Math.sin(f), o = { facing: f + Math.PI, scale: u };   // (its own length runs to his right)
+  propOff(); const [id, along = 0, work, own, clear = .5, hold = 0] = ACT_PROP[name], u = mover.size || 1, f = mover.facing + (own && own.back ? Math.PI : 0), c = Math.cos(f), n = Math.sin(f), o = { facing: f + Math.PI + (own && own.turn || 0), scale: u };   // (its own length runs to his right)
   for (let d = 6; d < 20; d++) {
     const x = mover.x + (c * d + n * along) * u, y = mover.y + (n * d - c * along) * u, b = E.shapeBox(id, x, y, mover.z, o), dx = mover.x - b.x, dy = mover.y - b.y;
     if (Math.abs(dx * b.c + dy * b.s) < b.hx + mover.r && Math.abs(dy * b.c - dx * b.s) < b.hy + mover.r + clear * u) continue;   // (he stands in it: a little further off)
     if (!map.solidFits({ shape: id, px: x, py: y, z: mover.z, o })) return null;
-    const F = map.fixture(id, x, y, mover.z, Object.assign({}, own, o)), did = F.within(mover) && (work ? work(F) : mover.operate(F)), A = did && (mover.action && mover.action.name === name ? mover.action : mover.does(name)); prop = { F, A, t: 0 }; map.version++;
+    const F = map.fixture(id, x, y, mover.z, Object.assign({}, own, o)), did = F.within(mover) && (work ? work(F) : mover.operate(F)), A = did && (mover.action && mover.action.name === name ? mover.action : mover.does(name)); prop = { F, A, t: 0, hold, work }; if (F instanceof E.Heavy) F.solid.unseen = true; map.version++;
     if (!A) { propOff(); return null; } puff(F); return A;
   }
   return null;
 }
 const puff = F => game.particles.dust(F.solid.x, F.solid.y, F.solid.z + 2, 8, { speed: 26 });
 /** a step of the thing, before his body's: his hand is on what moves. He is done with it: a moment more, and it is gone */
-function propStep(dt) { if (!prop) return; prop.F.update(dt, [mover]); if (prop.A.done && (prop.t += dt) > .6) { puff(prop.F); propOff(); } }
+function propStep(dt) { if (!prop) return; prop.F.update(dt, [mover]); if (prop.hold > 0 && !prop.A.done) { prop.hold -= dt; if (prop.work) prop.work(prop.F); else mover.operate(prop.F); } if (prop.A.done && (prop.t += dt) > .6) { puff(prop.F); propOff(); } }
 /** and gone at once (another action, a reset point, another hero or version, the yard left) */
 function propOff() { if (!prop) return; const i = map.solids.indexOf(prop.F.solid); if (i >= 0) map.solids.splice(i, 1); map.version++; if (!prop.A || prop.A.done) { /* (his hand is off it) */ } else prop.A.cancel(); if (mover && mover.riding === prop.F.solid) mover.riding = null; prop = null; }
 // three more are a button's or the stick's to show, so the bench gives them what those would: an aim is the real one, the bow or the ball in his hand, drawn for as long as a full draw
@@ -1662,7 +1664,8 @@ const YW = 86, YH = 125;
 // signs. Over the lane, at the head of each ground, hangs a board with its name (YARD_SIGNS: no station, so no how-to and no address)
 // South of them, where the yard's south wall stood, a back lane runs from wall to wall (BACK) and south of it is the cottage (COTTAGE), a fourth ground
 // East of the cottage, along the same lane, are the farm (FARM) and the fair (FAIR); south of all three a far lane runs from wall to wall (FAR), and off it are the row (ROW) and
-// the ring (SANDS: RING is the camera's). These four are grounds of stations (newGround and station, under THE SOUTH SIDE). A path joins the two lanes between the cottage and the farm (PATH)
+// the ring (SANDS: RING is the camera's). South of those a last lane runs from wall to wall (LAST), and off it, south of the row, are the works (MILL). These five are grounds of stations (newGround and station, under THE SOUTH SIDE). A path joins the lanes between the cottage and
+// the farm, and on (PATH). GROUNDS.beasts has no cells: it is what is the same wherever a beast stands, on the farm, in the street, at the range (THE BEASTS)
 const LANE = { r0: 38, r1: 39 }, HOUSE = { c0: 2, r0: 41, c1: 27, r1: 55, wall: 50 }, STREET = { c0: 30, r0: 41, c1: 55, r1: 55 }, RANGE = { c0: 58, r0: 41, c1: 83, r1: 55 }, BACK = { r0: 57, r1: 58 }, COTTAGE = { c0: 2, r0: 59, c1: 41, r1: 78 }, FAR = { r0: 80, r1: 81 }, LAST = { r0: 102, r1: 103 }, PATH = { c0: 42, c1: 43 },
   FARM = { c0: 45, r0: 59, c1: 64, r1: 78 }, FAIR = { c0: 67, r0: 59, c1: 84, r1: 78 }, ROW = { c0: 2, r0: 82, c1: 41, r1: 101 }, SANDS = { c0: 44, r0: 82, c1: 84, r1: 101 }, MILL = { c0: 2, r0: 104, c1: 41, r1: 123 }, GROUNDS = { house: {}, street: {}, range: {}, cottage: {}, farm: {}, fair: {}, row: {}, ring: {}, works: {}, beasts: {} };
 /** is a wall of the house (its type: HOUSE.wall) before one of its rooms as the camera looks, so that it is drawn low? A cutaway wall is cut where any
@@ -2199,7 +2202,7 @@ const seatsAt = list => {
  *             foot or on its top (as the engine sorts it: one within the foot, lower than the top, goes behind the rack)
  *   At a peg the use button takes its thing (offered where he can get to it, canGoDo: not through a shed): his sword goes to its place, a hand to the peg, and it is his (his own reach, the engine's). What he had off a rack before goes back to its own. With it in
  *   his hands the same button at its peg hangs it back, and his hands are free; so does any slot, wherever he is. As in the game, and for a hero who is no person, all of it hangs there and nothing is offered.
- *   Taken pegs: arms 0 the club, 1 the second blade, 2 the shield, 3 the torch; guns 0 the crossbow, 1 the long gun; stone 0 the staff; music all five (0 a lute, 1 a pipe, 2 the bell, 3 a drum, 4 a horn); stand all three (a lantern, a flag, an umbrella); garden both (a can, a bag of seed); tools 0 the rake; bow 0 and balls 0 the range's
+ *   Taken pegs: arms 0 the club, 1 the second blade, 2 the shield, 3 the torch; guns 0 the crossbow, 1 the long gun; stone 0 the staff; music all five (0 a lute, 1 a pipe, 2 the bell, 3 a drum, 4 a horn); stand all three (a lantern, a flag, an umbrella); garden both (a can, a bag of seed); tools all nine (0 the rake, 1 to 7 a hoe, a spade, a pick, an axe, a hammer, a scythe and a net, 8 a pail of oats); king 0 the sword in the stone; bow 0 and balls 0 the range's
  * ---- */
 const RACKS = {};
 /** is a thing his now: taken off its rack, or out of its slot, and not put away */
@@ -2998,7 +3001,7 @@ Object.assign(GROUNDS.range, {
     }
     for (const a of arrows) if (a.ball) r.queue(a.x, a.y, a.z, g => { const gz = map.groundAt(a.x, a.y, 0, a.z), p = r.w(a.x, a.y, gz + (a.z - gz) * MOV_tall(r.view)); ballDraw(g, p[0], p[1], r.view.scale / 1.5); });
   },
-  info() { return { put: (id, x, y, a) => { const R = rides.find(R => R.id === id); Object.assign(R, { x, y, a, v: 0 }); ridePut(R); }, marks: marks.map(m => ({ x: m.x, y: m.y, mid: m.mid, hits: m.hits })), all: hitAll, aimed: aimed && aimed.mid, bank: BANK, rack: RACKS.bow.sol, basket: RACKS.balls.sol, rides: Object.fromEntries(rides.map(R => [R.id, { x: R.x, y: R.y, a: R.a, v: R.v, g: R.g, u: R.u, home: R.home, seat: R.seat, sol: R.sol }])), on: onRide() ? onRide().id : null }; }
+  info() { return { put: (id, x, y, a) => { const R = rides.find(R => R.id === id); Object.assign(R, { x, y, a, v: 0 }); ridePut(R); }, marks: marks.map(m => ({ x: m.x, y: m.y, mid: m.mid, hits: m.hits })), all: hitAll, aimed: aimed && aimed.mid, bank: BANK, rack: RACKS.bow.sol, basket: RACKS.balls.sol, rides: Object.fromEntries(rides.map(R => [R.id, { x: R.x, y: R.y, a: R.a, v: R.v, g: R.g, u: R.u, home: R.home, seat: R.seat, sol: R.sol, rig: R.rig || null }])), on: onRide() ? onRide().id : null }; }
 });
 // the rack and the basket, on the bank's south edge at either end, where he has the length of it between them
 RACKS.bow = { at: [C(BANK.c0) + 2, (BANK.r1 + 1) * T - 4, BANK.h], shape: 'pgBowRack', pegs: [[0, 1.4, 0]] };
@@ -3596,14 +3599,16 @@ Object.assign(GROUNDS.cottage, {
 
 /* ---- the farm (docs/HANDOFF-HANDS.md, G2): tools, beasts and what grows ----
  * East of the cottage, off the back lane (FARM: 20 cells by 20). Its gate and a path lead south into a yard of trodden earth. What stands there, and stays:
- *   the shed      along the north, its long front to the south (SHED: the middle of its front). On it hangs the rack for tools: RACKS.tools, nine pegs a foot apart, the rake on the first
+ *   the shed      along the north, its long front to the south (SHED: the middle of its front). On it hangs the rack for tools: RACKS.tools, nine pegs a foot apart, a tool on each and a pail of oats on the last (THE TOOLS AT WORK, below). Before it
+ *                 the block and the woodpile (LOGS), Bramble's kennel, and the rock (ROCK)
  *   the plot      tilled earth, eight cells by six (PLOT), a furrow a cell running east and west. Its two west columns are planted, the other six are bare: thirty-six beds that are sown and watered (THE GARDEN, below), and
  *                 for whoever else works them
  *   the shelf     north of the trough: RACKS.garden, two pegs, a can and a bag of seed
- *   the paddock   grass in a fence, nine cells by ten (PADDOCK), its way in two cells wide in the west side. Nothing is in it
+ *   the paddock   grass in a fence, nine cells by ten (PADDOCK), its way in two cells wide in the west side: the cow, her calf, the sheep and the lamb
  *   the trough    of water, before the paddock's north fence (TROUGH): a drip falls in it, and whatever touches the water sends rings over it (ripple(x, y))
- *   the tree      in the north-east (APPLE): only its trunk is solid; its crown begins 24 up, its apples are in it
- * OPEN for stations: the trodden yard between shed and plot (cells 46 to 56 by 63 to 66), the grass south of the plot (46 to 54 by 75 to 78), the paddock, and the ground round the tree but for the shelf's (57 to 60 by 61 to 63)
+ *   the tree      in the north-east (APPLE): only its trunk is solid; its crown begins 24 up, its apples hang there by themselves (pgAppleCrown). North of it a dry wall, the cat's (CATWALL)
+ *   the south     a row of turnips under the plot (ROOTS), the sty with its three stakes and the pig (STAKES), the meadow (MEADOW), and under the paddock the great turnip (GREAT); by the way in, a sword in a stone (KING)
+ * OPEN for stations: the middle of the trodden yard (cells 48 to 54 by 65 to 66; the hens are about there), the paddock, and the grass between the trough and the tree
  * ---- */
 const SHED = { x: 783, y: 1008, w: 128, d: 34 }, PLOT = { c0: 46, r0: 68, c1: 53, r1: 73 }, PADDOCK = { c0: 56, r0: 68, c1: 64, r1: 77, way: [72, 73] }, TROUGH = { x: 968, y: 1062, hx: 16, hy: 4.6, top: 7.4 }, APPLE = { x: 1010, y: 1000 };
 const EARTH = { ridge: ['#8a6040', '#94694a', '#7f5638'], lit: '#b08058', furrow: '#573a26', crumb: '#6b4830' };
@@ -3936,7 +3941,7 @@ function giveTo(b) { const m = mover, H = m.holding; m.putDown(); H.gone = 1e9; 
 function fromPalm(b, dt, d) {
   const m = mover, G = farm.giving, C = m.does('coax'); if (!C || d > 120 || (G ? G.b !== b : !MANNERS[b.m].eats.includes(fullHand()))) return null; if (!farm.palm || !(farm.palm.palmT > 0)) farm.palm = b; if (farm.palm !== b) return null;
   const K = MANNERS[b.m], H = yrig.hand ? yrig.hand('R') : [m.x, m.y, 8], reach = b.rig.K.birds ? b.r + 5 : b.r + b.rig.tall * .42, at = [H[0] + Math.cos(m.facing) * reach, H[1] + Math.sin(m.facing) * reach], off = b.ride ? 0 : Math.hypot(at[0] - b.x, at[1] - b.y); b.palmT = .4; if (off > 3) return { to: at, v: off > 40 ? K.go[1] * 1.2 : K.go[0] * 1.6, near: 2, say: {}, look: m };
-  b.ate += dt; if (b.ate > .8) { b.ate = 0; beastHeard('pg_munch', b, .8, b.rig.K.birds ? 1.7 : 1); chips(H[0], H[1], H[2], 3, FEED[G ? G.kind : 'oats'].bits, { sp: 24, up: 24 }); farm.fromHand++; trusts(b, .2); if (G && --G.left <= 0) { farm.giving = null; C.finish(); say(W('say.given', { name: beastName(b) })); } }
+  b.ate += dt; if (b.ate > .8) { b.ate = 0; beastHeard('pg_munch', b, .8, b.rig.K.birds ? 1.7 : 1); chips(H[0], H[1], H[2], 3, FEED[G ? G.kind : 'oats'].bits, { sp: 24, up: 24 }); farm.fromHand++; if (b.m === 'hen') b.fed = (b.fed || 0) + .5; trusts(b, .2); if (G && --G.left <= 0) { farm.giving = null; C.finish(); say(W('say.given', { name: beastName(b) })); } }
   return { to: null, face: Math.atan2(H[1] - b.y, H[0] - b.x), say: { nose: 1, noseX: H[0], noseY: H[1], noseZ: H[2] + 1 }, look: null };
 }
 /** the beast he strokes now, and the engine's action it is done by, or null */
@@ -3966,7 +3971,7 @@ const beastName = b => W('beast.' + b.id.replace(/\d/, ''));
 const farmSky = k => (fair && inCells(FARM, mover) ? fair.sky[k] : 0);
 /** what it is at now: { to: [x, y] to be there, v: at what speed, near: how near is there, face: the way it looks once there, say: words of its figure's state, look: what its head turns to } */
 function beastPlan(b, dt, still) {
-  const K = MANNERS[b.m], m = mover, dx = m.x - b.x, dy = m.y - b.y, d = Math.hypot(dx, dy) || 1, big = Math.max(1, m.size || 1), sp = Math.hypot(m.vx, m.vy), R = RANGES[b.range], own = b.of ? farm.of[b.of] : null, bird = b.rig.K.birds;
+  const K = MANNERS[b.m], m = mover, dx = m.x - b.x, dy = m.y - b.y, d = Math.hypot(dx, dy) || 1, big = Math.max(1, m.size || 1), sp = Math.hypot(m.vx, m.vy), R = RANGES[b.range], own = b.his && !still && inCells(FARM, m) && d < 260 ? m : b.of ? farm.of[b.of] : null, bird = b.rig.K.birds;
   if (b.awe > 0) { b.awe -= dt; b.does = null; b.fright = 0; if (!b.bowed) { b.bowed = true; b.rig.play(bird ? 'flap' : 'bow'); } return { to: null, face: Math.atan2(dy, dx), say: bird ? { alert: 1 } : {}, look: m }; } b.bowed = false;   // (the sword in the stone is out of it)
   if (b.netted > 0) { b.netted -= dt; if (b.netted <= 0) { scare(b, m, 1.6); if (!still) hensCry(b); } return { to: null, say: { flap: 1 }, look: null }; }
   if (b.m === 'cat' && b.z > 6 && (b.lead || b.called > 0) && !still) return hopTo(b, [b.x + 6, CATWALL.y + 13], 0, dt);   // (down off its wall)
@@ -4001,7 +4006,8 @@ function beastPlan(b, dt, still) {
   b.lain = 0; if (b.night) { b.night = false; if (b.m === 'cock') { b.does = 'crow'; b.left = 2.6; } }
   if (b.mind) { const P = b.mind(b, dt, still, d); if (P) return P; }
   // after whose it is: a chick after its mother (and after him, when he has her on his arm), the calf after the cow
-  if (own) { const O = own.heldBy ? m : own, ox = O.x - b.x, oy = O.y - b.y, o = Math.hypot(ox, oy), far = own.heldBy ? 20 : b.m === 'chick' ? 13 : 34; if (o > far + (b.does ? 14 : 0)) { b.does = null; const i = farm.herd.indexOf(b); return { to: [O.x + 7 * Math.cos(i * 2.1), O.y + 7 * Math.sin(i * 2.1)], v: o > 60 ? K.go[2] : own.heldBy ? Math.max(K.go[1], Math.min(K.go[2], sp + 8)) : K.go[1], near: far - 4, say: {}, look: null }; } }
+  if (own) { const O = own.heldBy ? m : own, ox = O.x - b.x, oy = O.y - b.y, o = Math.hypot(ox, oy), far = own === m ? 15 + 4 * big : own.heldBy ? 20 : b.m === 'chick' ? 13 : 34; if (o > far + (b.does ? 14 : 0)) { b.does = null; const i = farm.herd.indexOf(b); return { to: [O.x + 7 * Math.cos(i * 2.1), O.y + 7 * Math.sin(i * 2.1)], v: o > 60 ? K.go[2] : own.heldBy ? Math.max(K.go[1], Math.min(K.go[2], sp + 8)) : K.go[1], near: far - 4, say: {}, look: null }; } }
+  if (b.m === 'hen' && (b.fed || 0) >= 3 && !still) { if ((b.lays = (b.lays || 0) + dt) > 3.2) { b.fed = b.lays = 0; layEgg(b); b.does = 'flap'; b.left = .5; } return { to: null, say: { sit: 1 }, look: null }; }   // (she has eaten well: she sits a moment, and there is an egg)
   if (b.rubs > 0) { b.rubs -= dt; const p = farm.stakes[1], l = Math.hypot(p.x - b.x, p.y + 9 - b.y); return l > 4 ? { to: [p.x, p.y + 9], v: K.go[1], near: 3, say: {}, look: null } : { to: null, face: 0, say: { scratch: 1 }, look: null }; }   // (the pig, at a stake of its sty)
   if (b.range === 'paddock' && !inPaddock(b)) return { to: roadTo(b, b.home), v: K.go[1], near: 3, say: {}, look: null };   // (out after the hay: home again)
   // its own day
@@ -4134,7 +4140,7 @@ const CATWALL = { x: 1012, y: 958, long: 40, high: 12 };   // (the dry wall nort
 E.SHAPES.pgDryWall = { params: { n: 4 }, foot: [-20, -4, 20, 4], mats: { s: 'rock', d: 'granite', m: 'moss' }, parts: [...[0, 1, 2].flatMap(k => Array.from({ length: 5 }, (_, i) => ['box', (i + k) % 3 ? 's' : 'd', [-16 + i * 8 + (k & 1 ? 2.2 : 0) - (k & 1 && i === 4 ? 2 : 0), (i * 7 + k * 3) % 3 * .3 - .3, k * 3.4], [7.6 - (k & 1 && i === 4 ? 3 : 0), 7 - k * .5, 3.3]])), ['box', 'd', [0, 0, 10.2], [38, 7, 1.8]], ['box', 'm', [-9, 2.4, 11.4], [7, 2.6, .8]], ['box', 'm', [13, -2, 11.4], [5, 2, .8]]] };   // a dry wall of field stones, flat on top
 /** the herd as it is at home, each at its place, and nothing between them and him */
 function herdHome() { farm.herd = []; farm.of = {}; for (const [id, m, look, at, range, of] of HERD) { const b = newBeast(id, m, look, at, { range, of }); farm.herd.push(b); farm.of[id] = b; if (m === 'hound') b.mind = houndMind; if (m === 'cat') { b.mind = catMind; b.z = CATWALL.high; b.x = b.home[0] = CATWALL.x - 4; b.y = b.home[1] = CATWALL.y; b.facing = 1.2; } } }
-station('farm', 'beasts', { sign: [880, 1152, 30, 3 * T], spot: [880, 1128, 0, 1.1], howto: 4,
+station('farm', 'beasts', { sign: [880, 1152, 30, 3 * T], spot: [880, 1128, 0, 1.1], howto: 5,
   enter() {
     Object.assign(farm, { giving: null, herd: [], of: {}, feed: [], hearts: [], by: [], strokes: 0, fromHand: 0, fetched: 0, petted: null, carried: null, palm: null, piped: false, stick: null, buried: null });
     map.solid('pgDryWall', CATWALL.x, CATWALL.y, 0); herdHome(); farm.stick = Object.assign(new E.Body({ x: 860, y: 1066, r: 3, h: 3, gravity: 700, friction: 5, bounce: .25 }), { carry: 'hand', id: 'stick', shape: 'pgStick', home: [860, 1066], t: 0 }); for (const b of farm.herd) useHow.set(b, beastHow(b)); useHow.set(farm.stick, Object.assign({}, LOOSE, { range: 14, id: 'stick' }));
@@ -4179,13 +4185,40 @@ function feedDraw(r, f) {
   else if (f.kind === 'bone') r.shape('pgBone', f.x, f.y, 0, { facing: f.x % 6 });
 }
 E.SHAPES.pgBone = { mats: { b: 'bone' }, parts: [['cyl', 'b', [-4, 0, 1.3], .9, 8, { rot: [0, 90, 0] }], ['mirror', 'x', ['mirror', 'y', ['ball', 'b', [4.2, 1.1, 1.3], 1.3]]]] };
+/* EGGS  A hen that has eaten well sits down a moment, and there is an egg under her. Left on the grass it rocks after a while, and a chick comes out of it. The first it sees is its mother for good: that is him, if he stands by (b.his), and it runs after him
+ * over the whole farm. Taken up, an egg waits as long as he likes; thrown, it is no more than an egg */
+const EGG = { secs: 15, most: 9, by: 46 };
+function layEgg(b) {
+  const a = b.facing + Math.PI, e = Object.assign(new E.Body({ x: b.x + Math.cos(a) * 5, y: b.y + Math.sin(a) * 5, r: 1.6, h: 3, gravity: 600, friction: 2.4, bounce: .1 }), { carry: 'hand', id: 'egg', hen: b.id, t: 0 }); farm.eggs.push(e); useHow.set(e, Object.assign({}, LOOSE, { range: 12, id: 'egg' })); beastHeard('pg_squawk', b, .8, 1.25); farm.laid++; if (Math.hypot(b.x - mover.x, b.y - mover.y) < 130) say(W('say.egg'));
+}
+station('farm', 'eggs', { enter() { Object.assign(farm, { eggs: [], splats: [], laid: 0, hatched: 0 }); }, reset(id) { if (id === 'beasts') farm.eggs = []; },
+  step(dt) {
+    const m = mover; for (const e of farm.eggs) {
+      if (e.heldBy && e.heldBy !== m) e.heldBy = null; if (e.heldBy) continue; const flew = e.thrown || e.flying; e.flying = !!flew && !e.onGround; e.update(dt, map); if (flew && (e.landed || e.bounced || e.onGround)) { e.gone = true; farm.splats.push({ x: e.x, y: e.y, t: 0 }); if (farm.splats.length > 8) farm.splats.shift(); beastHeard('pg_pop', e, 1, .55); chips(e.x, e.y, 2, 9, ['#f4ead8', '#ffffff', '#ffd84a'], { sp: 44, up: 50 }); continue; }
+      const was = e.t; e.t += dt; if (e.t > EGG.secs - 4 && Math.floor(was * 1.4) !== Math.floor(e.t * 1.4)) beastHeard('pg_peep', e, .5, 1.3); if (e.t < EGG.secs) continue; e.gone = true; chips(e.x, e.y, 2, 9, ['#f4ead8', '#ffffff'], { sp: 34, up: 50 }); const n = farm.herd.filter(b => b.m === 'chick').length; if (n >= EGG.most) continue;
+      const his = Math.hypot(e.x - m.x, e.y - m.y) < EGG.by * Math.max(1, m.size || 1), id = 'chick' + (n + 1), b = newBeast(id, 'chick', { kind: 'hen', young: true, coat: 'chick' }, [e.x, e.y], { range: his ? 'farm' : 'yard', of: farm.of.dot ? 'dot' : e.hen, his, trust: his ? 1 : 0, quiet: .4 }); farm.herd.push(b); farm.of[id] = b; useHow.set(b, beastHow(b)); farm.hatched++; if (his) farm.hearts.push({ b, t: 0, x: 0, big: true }); if (Math.hypot(e.x - m.x, e.y - m.y) < 130) { say(W(his ? 'say.mother' : 'say.hatched')); sfx('hnd_secret', { vol: .7, pitch: 1.4 }); }
+    }
+    if (farm.eggs.some(e => e.gone)) farm.eggs = farm.eggs.filter(e => !e.gone); for (const q of farm.splats) q.t += dt; if (farm.splats.length && farm.splats[0].t > 30) farm.splats.shift();
+  },
+  usable(out, free) { if (free) for (const e of farm.eggs) if (!e.heldBy && !e.thrown) out.push(e); },
+  use(t) { if (!farm.eggs.includes(t)) return false; const m = mover; if (m.take(t)) sfx('pickup'); else goDo(() => [t.x, t.y], b => Math.hypot(t.x - b.x, t.y - b.y) < 11 * Math.max(1, b.size || 1), () => { if (m.take(t)) sfx('pickup'); else sfx('bump'); }); return true; },
+  busy: () => !!farm.eggs && farm.eggs.some(e => e.heldBy === mover), goods: () => farm.eggs,
+  draw(r) {
+    const tall = MOV_tall(r.view); for (const q of farm.splats) if (r.visible(q.x, q.y, 0, 10, 10, 4)) r.decal(g => { const p = r.w(q.x, q.y, .1), k = Math.min(1, (30 - q.t) / 4); px.blend(g, k, 'normal', () => { px.ell(g, p[0], p[1], 5, 2.6, '#f4f0e4'); px.ell(g, p[0] - 1, p[1] - .5, 2, 1.3, '#ffc83a'); }); });
+    for (const e of farm.eggs) if (e.heldBy || r.visible(e.x, e.y, e.z, 10, 10, 20)) { const k = e.t > EGG.secs - 4 && !e.heldBy ? Math.round(1.6 * Math.sin(e.t * 22) * (Math.sin(e.t * 3) > 0 ? 1 : 0)) : 0, g0 = e.heldBy ? e.heldBy.z : map.groundAt(e.x, e.y, 0, e.z); r.shape('pgEgg', e.x + k * .5, e.y, g0 + (e.z - g0) * tall, { params: { a: k * 12, c: e.t > EGG.secs - 2.2 ? 1 : 0 }, shadow: !e.heldBy }); }
+  },
+  info: () => ({ eggs: farm.eggs.map(e => ({ x: e.x, y: e.y, t: e.t, held: !!e.heldBy })), laid: farm.laid, hatched: farm.hatched }) });
+E.SHAPES.pgEgg = { params: { a: 0, c: 0 }, mats: { w: '#f8eedc glaze', k: '#8a7458' }, make: ({ a, c }) => [['group', [0, 0, 1.6], [0, a, 0], [['ball', 'w', [0, 0, 0], 1.7, { sz: 1.25 }], ...(c ? [['box', 'k', [0, 1.5, .2], [2.4, .4, .5]], ['box', 'k', [.8, 1.4, .8], [.5, .4, 1]]] : [])]]] };
+// the bench's: a hound conjured for him to stroke, and gone after
+let benchDog = null, benchMate = null;   // (and somebody at the other end of a rope: ACT_PLACE.tug)
+ACT_PLACE.pet = () => { if (!mover.onGround) return null; const a = mover.facing, k = Math.max(1, mover.size || 1), b = newBeast('biscuit', 'hound', { kind: 'hound', coat: 'tan', collar: '#c83a30' }, [mover.x + Math.cos(a) * 20 * k, mover.y + Math.sin(a) * 20 * k], { facing: a + Math.PI / 2, z: mover.z }); benchDog = { b, t: 0 }; game.particles.dust(b.x, b.y, b.z + 2, 8, { speed: 26 }); return { other: b, map }; };
 // what is the same wherever a beast stands: the farm's, the street's dog, the horse of the range. A ground of no cells, always awake
 const strays = () => [road.dog, ...rides.filter(R => R.body && atNeck(R)).map(R => R.body)].filter(b => b.ride || ['sleep', 'play', 'with'].includes(b.st));   // (the dog of the street as it sleeps, plays and goes along; the horse from its neck)
 Object.assign(GROUNDS.beasts, {
   usable(out, free) { if (roadNear() || rides.some(R => R.body && atNeck(R))) beastsUsable(strays(), out, free); }, use(t) { if (mover.seated && t === mover.seated && t.beastOf) { if (!mover.seating) mover.stand(); return true; } return beastsUse([road.dog, ...rides.filter(R => R.body).map(R => R.body)], t); },
   held: () => (mover && mover.seated && mover.seated.beastOf && mover.seating !== 'out' ? mover.seated : null), how: () => (mover.seated && mover.seated.beastOf && !mover.seating ? 'ride.' + mover.seated.beastOf.m : null),
-  after(dt, I) { farm.fresh = Math.max(0, (farm.fresh || 0) - dt); strokeStep(dt, I); for (const q of farm.hearts) q.t += dt; if (farm.hearts.length && farm.hearts[0].t > 1.2) farm.hearts = farm.hearts.filter(q => q.t < 1.2); },
-  state: () => { const b = mover.seated && mover.seated.beastOf; return stroking() || (mover.holding && mover.holding.beast) || b ? { sheathe: true } : null; }, draw: r => heartsDraw(r), info: () => ({ stroking: stroking() ? stroking().other.id : null, hearts: farm.hearts.length }) });
+  after(dt, I) { if (benchDog) { const S = stroking(); if (!(S && S.other === benchDog.b) && (benchDog.t += dt) > .7) { game.particles.dust(benchDog.b.x, benchDog.b.y, benchDog.b.z + 2, 8, { speed: 26 }); benchDog = null; } else beastPose(benchDog.b, dt); } if (benchMate) { const b = benchMate.b, A = mover.action && mover.action.name === 'tug' && !mover.action.done ? mover.action : null; if (A) b.rig.update(dt, A.otherState({ gait: true, frame: true })); else { b.rig.update(dt, { x: b.x, y: b.y, z: b.z, facing: b.facing }); if ((benchMate.t += dt) > .7) { game.particles.dust(b.x, b.y, b.z + 2, 8, { speed: 26 }); benchMate = null; } } } farm.fresh = Math.max(0, (farm.fresh || 0) - dt); strokeStep(dt, I); for (const q of farm.hearts) q.t += dt; if (farm.hearts.length && farm.hearts[0].t > 1.2) farm.hearts = farm.hearts.filter(q => q.t < 1.2); },
+  state: () => { const b = mover.seated && mover.seated.beastOf; return stroking() || (mover.holding && mover.holding.beast) || b ? { sheathe: true } : null; }, draw: r => { if (benchDog) beastsDraw(r, [benchDog.b]); if (benchMate) { const b = benchMate.b, A = mover.action && mover.action.name === 'tug' ? mover.action : null; r.shadow(b.x, b.y, 5, .4); r.actor(b.x, b.y, b.z, (g, x, y) => b.rig.draw(g, x, y, E.charView(r.view)), { h: 32 }); if (A && !A.done && !A.won) ropeDraw(r, b); } if (prop && prop.F instanceof E.Heavy) prop.F.draw(r); heartsDraw(r); }, info: () => ({ stroking: stroking() ? stroking().other.id : null, hearts: farm.hearts.length }) });
 /* ---- the tools at work ----
  * Seven tools on the shed's pegs beside the rake, each the engine's own (its section 32: E.TOOLS), carried over his shoulder. The attack button is a stroke of one, held stroke after stroke, at what the tool is for where that is before him, else
  * at the ground at his feet; and each stroke does something to it (workTool: aim, struck):
@@ -5957,7 +5990,7 @@ station('works', 'coal', { sign: [FORGE.cart[0] - 6, FORGE.cart[1] + 14, 28, 3 *
   info() { return { cart: { x: this.t.x, y: this.t.y, facing: this.t.facing, v: this.t.v }, load: this.load, loads: this.loads, heat: this.heat, tip: this.tip, forging: this.forging, made: this.made }; } });
 E.SHAPES.pgMade = { params: { of: 'cock' }, foot: [-4, -4, 4, 4], mats: { w: 'oak', i: 'iron', g: 'gold', b: 'bronze' }, make: ({ of }) => [['cyl', 'w', [0, 0, 0], 4.4, 6], ...(of === 'cock' ? [['box', 'i', [0, 0, 6], [1, 1, 10]], ['ball', 'g', [0, 0, 18], 3, { sy: .5 }], ['ball', 'g', [2.8, 0, 21], 1.7, { sy: .6 }], ['prism', 'g', [-3.4, 0, 18], [[0, -1.4], [0, 1.4], [-4, 4.4], [-4.6, 1]], 1, { axis: 'y' }], ['box', 'g', [2.6, 0, 22.4], [1.8, .6, 1.4]]] : of === 'key' ? [['ring', 8, 2.4, ['ball', 'g', [0, 0, 15], .8], { rot: [90, 0, 0] }], ['box', 'g', [0, 0, 6.4], [1.4, 1.2, 8]], ['box', 'g', [1.8, 0, 7], [2.8, 1, 1.2]], ['box', 'g', [1.6, 0, 9.4], [2.2, 1, 1.2]]] : [['lathe', 'b', [0, 0, 6], [[4, 0], [3.4, 2], [2.8, 5], [1.2, 6.6], [0, 7]]], ['ball', 'b', [0, 0, 13.4], .9]])] };
 /** Hob's hammer: his own act, over his head and down on the iron */
-E.ACTIONS.hammerAnvil = { beats: [['lift', .34], ['strike', .12], ['rest', .16]], loop: true, mask: 'upper', stow: 'side', poses: { lift: { hips: [-.04, 0, -.03], bend: [-.12, .1, .1], handR: [.1, .3, 1.02], handL: [.5, -.2, .1], head: [0, -.2] }, strike: { hips: [.05, 0, -.12], bend: [.42, -.1, -.1], handR: [.62, .1, -.28], handL: [.5, -.2, .1], head: [0, -.35] }, rest: { hips: [.04, 0, -.1], bend: [.36, -.1, -.1], handR: [.6, .1, -.2], handL: [.5, -.2, .1], head: [0, -.35] } }, thing: 'pgSmithHammer' };
+E.gesture('hammerAnvil', { beats: [['lift', .34], ['strike', .12], ['rest', .16]], loop: true, walk: 0, until: 'move jump', stow: 'side', thing: 'pgSmithHammer', poses: { lift: { hips: [-.04, 0, -.03], bend: [-.12, .1, .1], handR: [.1, .3, 1.02], handL: [.5, -.2, .1], head: [0, -.2] }, strike: { hips: [.05, 0, -.12], bend: [.42, -.1, -.1], handR: [.62, .1, -.28], handL: [.5, -.2, .1], head: [0, -.35] }, rest: { hips: [.04, 0, -.1], bend: [.36, -.1, -.1], handR: [.6, .1, -.2], handL: [.5, -.2, .1], head: [0, -.35] } } });
 E.Humanoid.thing('pgSmithHammer', { draw(w) { const J = w.J, H = J.handR, E0 = J.elbowR, V = E.V3, d = V.norm(V.add(V.mul(V.norm(V.sub(H, E0)), .8), [.5, 0, .4])), at = l => V.add(H, V.mul(d, l)); w.rod(at(-1.6), at(5.4), .6, '#9a6a3a', .1); w.rod(V.add(at(5.6), [0, -1.8, 0]), V.add(at(5.6), [0, 1.8, 0]), 1.5, '#8a92a0', .12); } });
 // ---- the alley: a boulder, a cask, and nine skittles
 const ALLEY9 = { y: 1952, x0: 64, x1: 252, ball: [92, 1954], cask: [92, 1932], pins: [222, 1944] };
@@ -5986,10 +6019,16 @@ station('works', 'alley', { sign: [ALLEY9.ball[0] - 8, ALLEY9.y + 20, 26, 3 * T]
   info() { return { st: this.st, down: this.pins.filter(p => p.down).length, n: this.n, best: this.best, nines: this.nines, ball: [this.ball.x, this.ball.y], cask: [this.cask.x, this.cask.y] }; } });
 // ---- the rope over the mire: he at one end, Nell at the other
 const TUG = { c0: 20, r0: 120, c1: 22, r1: 122, x: 344, y: 1944 };
+/** the rope between his hands and those of who pulls against him (a rig), a red rag in the middle of it */
+function ropeDraw(r, N) {
+  const tall = MOV_tall(r.view), line = (a, b) => r.queue((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#d8b888'); }, { bias: .12 });
+  const h = yrig.hand ? yrig.hand('R') : [mover.x, mover.y, 14], k = N.rig.hand('R'), up = p => [p[0], p[1], mover.z + (p[2] - mover.z) * tall], a = up(h), b = up(k), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - .6]; line(a, m); line(m, b); r.queue(m[0], m[1], m[2], g => { const p = r.w(...m), s = Math.round(1.5 * Math.sin(yt * 5)); px.rect(g, p[0] - 1, p[1], 3, 5, '#d83a4a'); px.rect(g, p[0] - 1 + s, p[1] + 5, 3, 2, '#a82838'); }, { bias: .14 });
+}
+const NELL = () => LOOKS('tunic', 'ponytail', 'short', { skin: '#c88a60', hair: '#7a2a1c', cloth: '#a83a4a', pants: '#3e3a4a', belt: '#e0c070' }, { build: 'heroic', size: 1.06 });
 station('works', 'rope', { sign: [TUG.x - 26, TUG.y + 20, 24, 3 * T], spot: [TUG.x - 60, TUG.y, 0, 0], howto: 2,
   enter() {
     const S = this; Object.assign(this, { A: null, lead: 0, n: 0, won: 0, lost: 0, heavesOn: 0, rest: 0, mud: 0 });
-    this.nell = mate('nell', LOOKS('tunic', 'ponytail', 'short', { skin: '#c88a60', hair: '#7a2a1c', cloth: '#a83a4a', pants: '#3e3a4a', belt: '#e0c070' }, { build: 'heroic', size: 1.06 }), [TUG.x + 38, TUG.y, Math.PI], (p, dt) => (S.A ? null : S.cheer > 0 ? { does: 'joy' } : { does: Math.hypot(mover.x - TUG.x, mover.y - TUG.y) < 90 ? 'beckon' : 'wait' }));
+    this.nell = mate('nell', NELL(), [TUG.x + 38, TUG.y, Math.PI], (p, dt) => (S.A ? null : S.cheer > 0 ? { does: 'joy' } : { does: Math.hypot(mover.x - TUG.x, mover.y - TUG.y) < 90 ? 'beckon' : 'wait' }));
     const at = { way: 'rope', x: TUG.x - 34, y: TUG.y, z: 0, at: 0, on: false, solid: { shape: 'rope' }, update() { }, draw() { }, P: { id: 'take_rope', word: 'pull', reach: m => !S.A && !(S.rest > 0) && Math.hypot(m.x - TUG.x + 34, m.y - TUG.y) < 15 * Math.max(1, m.size || 1), goes: dt => S.pulls(dt) } }; works.things.push(at); useHow.set(at, { kind: 'fixture', range: 26, arc: Math.PI, id: 'take_rope', word: 'pull' });
   },
   reset(id) { if (id === 'rope') { if (this.A) this.A.cancel(); this.A = null; this.lead = 0; Object.assign(this.nell, { x: TUG.x + 38, y: TUG.y, work: null }); } },
@@ -6005,11 +6044,15 @@ station('works', 'rope', { sign: [TUG.x - 26, TUG.y + 20, 24, 3 * T], spot: [TUG
   },
   after(dt) { const A = this.A, N = this.nell; if (A && !A.done) { N.act = null; N.rig.update(dt, A.otherState({ gait: true, frame: true })); } },
   draw(r) {
-    const A = this.A, N = this.nell, tall = MOV_tall(r.view), line = (a, b) => r.queue((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#d8b888'); }, { bias: .12 });
-    if (A && !A.done && !A.won) { const h = yrig.hand ? yrig.hand('R') : [mover.x, mover.y, 14], k = N.rig.hand ? N.rig.hand('R') : [N.x, N.y, 14], up = p => [p[0], p[1], p[2] * tall], a = up(h), b = up(k), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - .6]; line(a, m); line(m, b); r.queue(m[0], m[1], m[2], g => { const p = r.w(...m), s = Math.round(1.5 * Math.sin(yt * 5)); px.rect(g, p[0] - 1, p[1], 3, 5, '#d83a4a'); px.rect(g, p[0] - 1 + s, p[1] + 5, 3, 2, '#a82838'); }, { bias: .14 }); }
+    const A = this.A; if (A && !A.done && !A.won) ropeDraw(r, this.nell);
     else r.decal(g => { let q = null; for (let i = 0; i <= 14; i++) { const p = r.w(TUG.x - 34 + i * 5, TUG.y + 3 * Math.sin(i * 1.3), .3); if (q) { px.line(g, q[0], q[1] + 1, p[0], p[1] + 1, '#2a1f16'); px.line(g, q[0], q[1], p[0], p[1], '#c8a878'); } q = p; } });
   },
   info() { return { on: !!this.A, lead: this.lead, won: this.won, lost: this.lost, n: this.n, nell: [this.nell.x, this.nell.y], beat: this.A ? this.A.beat : null }; } });
+// ---- the bench's (ACT_PLACE): somebody to pull against
+ACT_PLACE.tug = () => {
+  const k = Math.max(1, mover.size || 1), a = mover.facing, x = mover.x + Math.cos(a) * 44 * k, y = mover.y + Math.sin(a) * 44 * k; if (!mover.onGround || !map.standable(x, y, mover.z, 5, 3)) return null; const b = { x, y, z: mover.z, r: 5, h: 32, facing: a + Math.PI, rig: new E.Humanoid(Object.assign({ seed: 921 }, NELL())) }; benchMate = { b, t: 0 }; game.particles.dust(x, y, b.z + 2, 8, { speed: 26 });
+  return { other: b, otherRig: b.rig, far: 12 * k, map, lead: A => Math.min(1, A.t / 4) };
+};
 
 const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing', 5 * T], [C(19), C(6), 64, 'ledge_jump'],
   [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],

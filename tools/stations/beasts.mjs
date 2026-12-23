@@ -4,6 +4,7 @@
 //   3. pressed again while he strokes it: a hen on his arm (and set down, and thrown, on her feet), the cow and the pig sat on, the hound rolled over; with a hen on it he comes down slowly from a jump
 //   4. shy: a hen and a sheep keep off a drawn sword and off who runs at them, and not off who has put it away; a friend minds neither. A cut frightens, and nobody is hurt; the cock comes for who made a hen cry
 //   5. fed: a handful of oats is run for and eaten, so is what lies on his palm; an apple is given; a worm is dug up for the hens
+//      a hen that has eaten well lays an egg: he takes it up; left by him it hatches, and the chick follows him; thrown it is broken
 //   6. they live: over two minutes with nobody by, each does three things or more, keeps to its ground, and none walks through a fence; the chicks stay by their mother
 //   7. they know him: the cat comes to who stands still, and not to who goes to her; the hound brings back the stick; those who know him come to a beckon, and lie down by him on the grass
 //   8. at dusk (the fair's lantern) each goes home and sleeps, and the cock crows as it is light
@@ -58,6 +59,12 @@ const E5 = await S.visit({}, with_(F => {
   F.PG.ready('hoe'); F.put(800, 1128, 0).tick(20); let worm = 0; for (let i = 0; i < 6 && !worm; i++) { F.press('attack').tick(90); worm = fm.feed.some(f => f.kind === 'worm') ? 1 : 0; } o.worm = worm; o.hen = F.until(() => !fm.feed.some(f => f.kind === 'worm'), 14); return o;
 }));
 check(E5 && E5.lie >= 0 && E5.eaten >= 3, 'a handful of oats is eaten off the ground', E5); check(E5 && E5.down >= 0 && E5.palm > 0 && E5.up === '', 'and held out low, off his palm', E5); check(E5 && E5.worm && E5.hen > 0, 'the hoe turns up a worm, and a hen has it', E5);
+
+const EG = await S.visit({}, with_(F => {
+  const set = SET, fm = F.PG.make.farm, o = {}, b = set('nutmeg', 850, 1050, { alone: true, fed: 3 }); F.PG.ready('away'); F.put(820, 1056, 0).tick(10); o.laid = F.until(() => fm.eggs.length > 0, 8); b.x = 1000; b.y = 1200; b.lead = () => ({ to: null, say: {} }); const e = fm.eggs[0], n = fm.herd.length; F.walk(() => [e.x, e.y], () => F.prompt === 'egg', 4); F.press('interact'); o.has = F.until(() => F.h.holding === e, 3); F.tick(60 * 20); o.keeps = fm.herd.length === n; F.press('interact').tick(30); o.hatch = F.until(() => fm.hatched > 0, 20); o.said = F.words.slice(-1); const c = fm.herd[fm.herd.length - 1]; o.his = c.his; F.go(0, 1).tick(80).go().tick(90); o.near = Math.hypot(c.x - F.h.x, c.y - F.h.y); o.walked = F.h.y;
+  Object.assign(b, { lead: null, fed: 3, x: F.h.x + 20, y: F.h.y, does: null }); F.until(() => fm.eggs.length > 0, 9); const q = fm.eggs[0]; F.walk(() => [q.x, q.y], () => F.prompt === 'egg', 4); F.press('interact'); F.until(() => F.h.holding === q, 3); F.tick(20).press('attack'); o.broke = F.until(() => fm.splats.length > 0, 3); o.eggs = fm.eggs.length; return o;
+}));
+check(EG && EG.laid > 2 && EG.has >= 0 && EG.keeps, 'a hen that has eaten well lays an egg, and in his hand it keeps', EG); check(EG && EG.hatch > 5 && EG.his && EG.near < 60, 'left on the grass beside him it hatches, and the chick goes after him', EG); check(EG && EG.broke >= 0 && EG.eggs === 0, 'thrown, it is broken', EG);
 
 console.log('6. two minutes of their own');
 const L = await S.visit({}, F => {
