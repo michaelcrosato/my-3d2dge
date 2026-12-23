@@ -426,13 +426,14 @@ function foeTint(m) {
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
 const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.rank >= 6 || m.act.name === 'hurled' || m.act.name === 'thrown')));
-/** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody. The two are one picture, and his silhouette over it (HERO_XRAY) spoils that */
-const foeVeils = m => (!MOV.off && (m.EXE_x || (m.act && m.act.rank >= 6)) ? -99 : undefined);
+/** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), nor
+ *  does one that is seen through meanwhile (EXE_clears: he shows as he is) */
+const foeVeils = m => (!MOV.off && (m.EXE_x || (m.act && m.act.rank >= 6) || EXE_veils.has(m)) ? -99 : undefined);
 function drawFoe(m, r) {
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
 }
 function drawFoeAt(m, r) {
-  const view = r.view, alpha = foeAlpha(m), s = m.scale || 1;
+  const view = r.view, alpha = foeAlpha(m) * EXE_veil(m), s = m.scale || 1;
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long

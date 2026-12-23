@@ -32,6 +32,7 @@
  *    own; a person's body alone: a slime trodden on says EXE_flat, a burrower thrown down EXE_down). In a shared world it dies as it comes to rest, so that every copy sees the fall by its record.
  *    He is untouchable while it lasts. From the press on the foe is his: the act 'finished' has its body, so nothing moves it off its mark, no blow staggers it, and
  *    what it was about is over.
+ *    A pack that stands before the two is seen through as long as it lasts (EXE_clears), and what stands on top of one played whole is shoved off.
  * 5. THE NOISE. An execution carries 110 units, a takedown 40: monsters that hear it (E.hears, halved through a wall) wake with their packs; a mind of its own
  *    (o.hear(k, noise): the Warden's) is told instead.
  * BUS 'execute' { h, m, kind, how: the finisher's id }. The autopilot takes every one it can, by any of them. exeStart(h, m, kind, how): how [twice the finisher's number, and 1 where it is
@@ -215,7 +216,7 @@ function exeStart(h, m, kind, how = null) {
   const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
   const T = EXE_tied(h, x.all); x.go = dt => T.go(A, dt); on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
   h.slotQ = null; h.dodgeQ = 0; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
-  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
+  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
       const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) { x.flung = true; EXE_kicked(x); }   // (off his foot: the ground's own to fly)
@@ -318,9 +319,19 @@ function EXE_felled(h, m, kind) {
   BUS.emit('execute', { h, m, kind });
 }
 
+/* ---------- who stands before the two ---------- */
+/** foe -> how far it is seen through (0 to 1), and what is left of it then: whoever stands before a hero whose action asks for it (clear: 20-hero.js), or before the one he holds, as the screen has it. A pack about them hid the
+ *  best second of the fight. A picture alone: it stands where it stood, and does what it did. Never a boss */
+const EXE_veils = new Map(), EXE_VEIL = .24, EXE_veil = m => (EXE_veils.size && EXE_veils.has(m) ? 1 - (1 - EXE_VEIL) * EXE_veils.get(m) : 1);
+function EXE_clears(dt) {
+  const v = game.view, z = v.zoom || 1, two = MOV.off ? [] : ED.heroes.filter(h => h.act && h.act.clear && h.alive).flatMap(h => [h, h.act.holds]).filter(Boolean), before = m => two.some(b => { if (Math.abs(m.x - b.x) > 60 || Math.abs(m.y - b.y) > 60) return false; const p = v.p(m.x - b.x, m.y - b.y, 0), s = m.scale || 1; return p[1] > z && p[1] < 38 * s * z && Math.abs(p[0]) < (9 + (m.r || 5) * s) * z; });
+  if (two.length) for (const m of ED.foes) if (m.alive && !m.boss && !two.includes(m) && !(m.act && m.act.rank >= 6) && !EXE_veils.has(m) && before(m)) EXE_veils.set(m, 0);
+  for (const [m, k] of EXE_veils) { const q = approach(k, m.alive && two.length && !two.includes(m) && before(m) ? 1 : 0, dt * (two.length ? 9 : 5)); if (q > 0 && ED.foes.includes(m)) EXE_veils.set(m, q); else EXE_veils.delete(m); }
+}
+
 /* ---------- each step: the reel, the press, the autopilot, the key over its head ---------- */
-BUS.on('step', () => {
-  const H = ED.heroes; for (const h of H) h.exeCur = null;
+BUS.on('step', e => {
+  const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt); for (const h of H) h.exeCur = null;
   if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
   EXE_reels(); for (const h of H) if (!uiBusy(h)) EXE_step(h);
 });
@@ -351,4 +362,4 @@ BUS.on('draw', e => {
   }
 });
 /* for tests and tools */
-window.__edExe = { EXE, get F() { return REG.finishers; }, kind: exeKind, target: exeTarget, about: EXE_about, choose: EXE_choose, get start() { return exeStart; }, press: EXE_press, body: exeBody };
+window.__edExe = { EXE, veils: EXE_veils, get F() { return REG.finishers; }, kind: exeKind, target: exeTarget, about: EXE_about, choose: EXE_choose, get start() { return exeStart; }, press: EXE_press, body: exeBody };
