@@ -4,7 +4,7 @@
  *   BESTIARY every monster walks in, attacks, flinches and falls, one at a time
  *   POSES    the hero's whole pose vocabulary, and his reactions
  *   BOSSES   the bosses wake on the stage and run their patterns (the hero cannot be hurt here)
- *   MOVES    the engine's actions (E.ACTIONS) on the hero: an execution and a takedown on real monsters, getting up,
+ *   MOVES    the engine's actions (E.ACTIONS) on the hero: every finisher that asks for no place in turn, a throw and a takedown on real monsters, getting up,
  *            climbing up and down a stone block, hopping down, vaulting a low wall, a roll
  *   OBJECTS  the engine's core shapes (docs/ASSETS.md), turning beside the hero; the Asset Lab (/asset-lab) has the store
  *   PLAYGROUND  the playground's two places (93-playground.js): Enter goes in to play, with every hero, as the game plays
@@ -80,9 +80,12 @@ function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
 const GAL_move = (id, k, code) => [TX('gallery.move.' + id + '.name'), TX('gallery.move.' + id + '.desc', { code }), k, id.replace(/_/g, '-')];   // (code: the engine's, filled into the caption as written)
 const GAL_act = a => 'E.ACTIONS.' /* not words: the engine's code */ + a;
 const GAL_MOVES = [
-  GAL_move('execution', 'finish', GAL_act('takedown') + ', aerial' /* not words: the action's kind, as the code writes it */), GAL_move('takedown', 'silent'), GAL_move('get_up', 'getUp', GAL_act('getUp')), GAL_move('climb_up', 'climbUp', GAL_act('climbUp')),
+  GAL_move('execution', 'finish', 'E.pairFor' /* not words: the engine's code */), GAL_move('hurl', 'hurl', GAL_act('hurl')), GAL_move('takedown', 'silent'), GAL_move('get_up', 'getUp', GAL_act('getUp')), GAL_move('climb_up', 'climbUp', GAL_act('climbUp')),
   GAL_move('climb_down', 'climbDown', 'reverse: true' /* not words: an option */), GAL_move('hop_down', 'hopDown', GAL_act('hopDown')), GAL_move('vault', 'vault', GAL_act('vault')), GAL_move('roll', 'roll', GAL_act('roll'))
 ];
+/** the finishers the first of them plays one after another (23a-finishers.js): this hero's, but for those that need a wall, an edge, a thing or a body on the floor; each on whom it is made for */
+const GAL_FOE = { fell: 'brute', tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower' }, GAL_PLACED = ['wall', 'edge', 'works', 'pin', 'silent'];
+const galFinishers = h => Object.values(REG.finishers).filter(F => !GAL_PLACED.includes(F.id) && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.id !== 'leap' || !EXE_OWN[EXE_arms(h)])).map(F => F.id);
 /** the set, built for the view so it faces the camera: d is the ground axis toward the camera (he climbs away from it,
  *  up the face it sees), sr the screen's right on the ground. The block (a half width of 13, top 24) and the low wall
  *  (3.5 deep, 15 wide, top 10) stand round c; at(k, j) is the point k along d and j along its side from c */
@@ -228,10 +231,13 @@ function galReset() {
     const m = spawnBoss(GAL.boss, cx + 30, cy, { level: 3 }); if (m) { m.noLoot = true; m.facing = Math.PI; GAL.mon = m; ED.boss = m; if (typeof wakeBoss === 'function') wakeBoss(m); }
   } else if (GAL.reel === 4) {   // moves: the set, and a monster for the takedowns (across the screen from him)
     const S = galSet(), put = p => { h.x = p.x; h.y = p.y; }; GAL.doneT = null; h.z = 0;
-    if (S.k === 'finish' || S.k === 'silent') {
-      const far = S.k === 'finish' ? 10 : -4, m = spawnMonster(S.k === 'finish' ? 'skeleton' : 'warden', S.c.x + S.sr[0] * far, S.c.y + S.sr[1] * far, { instant: true, level: 3 });
-      const back = S.k === 'finish' ? 28 : 22; h.x = S.c.x - S.sr[0] * back; h.y = S.c.y - S.sr[1] * back; h.facing = h.aim = Math.atan2(S.sr[1], S.sr[0]);
-      if (m) { m.noLoot = true; m.facing = h.facing; m.cool = 99; GAL.mon = m; if (S.k === 'finish') { m.hp = m.maxHp * .2; m.reelT = game.time + 99; } else { m.ai.wd.wait = 99; m.ai.wd.sweep = m.facing; } }
+    if (S.k === 'finish' || S.k === 'silent' || S.k === 'hurl') {
+      const silent = S.k === 'silent', L1 = galFinishers(h), id = S.k === 'finish' ? L1[(GAL.fin = (GAL.fin === undefined ? -1 : GAL.fin) + 1) % L1.length] : null, face = Math.atan2(S.sr[1], S.sr[0]), on = (kind, k, j = 0) => {
+        const m = spawnMonster(kind, S.c.x + S.sr[0] * k - S.sr[1] * j, S.c.y + S.sr[1] * k + S.sr[0] * j, { instant: true, level: 3 }); if (m) { m.noLoot = true; m.cool = 99; m.facing = face + Math.PI; m.arch = Object.assign(Object.create(m.arch), { ai: silent ? m.arch.ai : q => { q.vx *= .8; q.vy *= .8; } }); } return m; };   // (but for the Warden they have no mind here: it is his show)
+      const reels = m => { if (m) { m.hp = m.maxHp * .2; m.reelT = game.time + 99; } return m; }, back = silent ? 22 : S.k === 'hurl' ? 46 : 28; h.x = S.c.x - S.sr[0] * back; h.y = S.c.y - S.sr[1] * back; h.facing = h.aim = face; GAL.how = id; h.EXE_last = null;
+      const m = GAL.mon = on(silent ? 'warden' : S.k === 'hurl' ? 'husk' : GAL_FOE[id] || 'skeleton', silent ? -4 : S.k === 'hurl' ? -20 : 10); if (!m) return; if (silent || id === 'back') m.facing = face;
+      if (silent) { m.ai.wd.wait = 99; m.ai.wd.sweep = m.facing; } else reels(m); if (id === 'heads') reels(on('husk', 10, 18)); if (id === 'shatter') { m.reelT = 0; m.st.freeze = { t: 99, p: 0 }; }
+      if (S.k === 'hurl') for (const [k, j] of [[38, 0], [48, 9], [48, -9]]) on('skeleton', k, j);
     } else {
       put(S.k === 'climbUp' ? S.at(21) : S.k === 'climbDown' ? S.at(4) : S.k === 'hopDown' ? S.at(7) : S.k === 'vault' ? S.at(-16) : S.c);
       h.facing = h.aim = S.k === 'climbUp' || S.k === 'climbDown' ? S.away : S.k === 'roll' ? Math.atan2(S.sr[1], S.sr[0]) : S.toward;
@@ -308,8 +314,9 @@ const galleryScene = {
       for (let i = 1; i < ph.length; i++) if (m.alive && GAL.t > 1 + i * 7 && m.phase < i && m.hp > m.maxHp * (ph[i].at - .02)) m.hp = m.maxHp * (ph[i].at - .02);
       if (GAL.t > 8 + ph.length * 7) galReset();
     } else if (GAL.reel === 4) {   // moves: the takedowns start after a beat; each entry plays again once it is over
-      const k = galSet().k;
-      if ((k === 'finish' || k === 'silent') && !GAL.fired && GAL.t > .7 && GAL.mon && GAL.mon.alive) { GAL.fired = 1; exeStart(h, GAL.mon, k); }
+      const k = galSet().k; if (k === 'finish' || k === 'hurl') EXE_reels();   // (on its knees till he has it, as in play)
+      if ((k === 'finish' || k === 'silent') && !GAL.fired && GAL.t > .7 && GAL.mon && GAL.mon.alive) { GAL.fired = 1; EXE.force = GAL.how; try { exeStart(h, GAL.mon, k); } finally { EXE.force = null; } }
+      if (k === 'hurl' && GAL.mon) { const S = galSet(); I.aimAt = [S.c.x + S.sr[0] * 44, S.c.y + S.sr[1] * 44]; I._d.interact = GAL.t > .7 && GAL.t < 2.1; if (!GAL.fired && GAL.t > .7 && GAL.mon.alive) { GAL.fired = 1; THR_grab(h, GAL.mon); } }
       if (!h.act && GAL.t > .8) { if (GAL.doneT === null) GAL.doneT = GAL.t; if (GAL.t - GAL.doneT > (GAL.fired ? 1.2 : 0)) galReset(); }
     }
     if (GAL.reel === 3) {   // poses: the rig alone

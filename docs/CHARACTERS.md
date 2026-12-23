@@ -58,6 +58,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `ghostFields: [names]` | The hero's own fields its body reads (Dan: `['brood']`), sent with a 52in1 ghost race's frames so its ghost on the other copies wears them; the body is otherwise posed from its rig state alone (`98-hub.js`) |
 | `clips: false` | No captured clips (a Humanoid hero plays the HERO set's moments by default) |
 | `head`, `r` | How tall it is (bars and effects sit there) and its collision radius (26 and 4.5) |
+| `aloft` | For a body of its own (no `Humanoid`): how high it holds a foe or a friend over its head, clear of all that is up there (`head` and 4 without it; Codex, with a halo, 43) |
 | `mass`, `moves: [names]` | How heavy it is (1) and the moves its body has a pose for (left out: all), where the engine's bodies wear it, in the playground's new version: the engine's section 11m. Its rig eases by `dt / Math.sqrt(s.mass \|\| 1)`. The game's own hero reads neither, so `checkRig` asks for every state whatever they say |
 | `stats(h, add)` | Flat bonuses: `add('ember', 25)` (stat names: `15-stats.js`) |
 | `prime(h)` | Fill its own resource for a cast outside real play: the gallery's demos, Tools' unlimited resources and the character test call it (Dan: a ripe brood) |
