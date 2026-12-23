@@ -336,9 +336,9 @@ function REEL_clipBridges(c, h, I) {
 def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 1.5,
   stand: L0 => { const P = REEL_rope(L0); return P ? REEL_band(L0, P.a[0], P.a[1], 3, 6) : L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : []; },
   botStep: REEL_clipBridges,
-  clip: { secs: 28, plan: 'exit', visit: 8 },   // (a lit island with a pack by its rope; the moment keeps the first visit)
+  clip: { secs: 28, plan: 'exit', visit: 3 },   // (a lit island with a pack by its rope; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(7, 4), prep: REEL_way, botStep: REEL_run,
-    stand: L0 => REEL_ways(L0, 52, 64) } });   // (no cell of the depth is further than 63 steps from it)
+    stand: L0 => REEL_ways(L0, 38, 52) } });   // (the way there is some 45 steps, over the long bridge; round by the other islands it is further)
 // 4. THE MOLTEN THRONE (depth 5): the Cinder King
 def('scene', 'molten-throne', { at: 'level', depth: 5, hero: REEL_W(16, 8, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
@@ -389,13 +389,16 @@ def('scene', 'webbed-lair', { at: 'level', depth: 10, hero: REEL_W(24, 12, [2, 3
 def('scene', 'howling-galleries', { at: 'level', depth: 4, hero: REEL_W(10, 5), shot: 10,
   stand: L0 => { const v = REEL_near(L0, 'galevent', L0.start.x, L0.start.y); return v ? REEL_band(L0, v.x, v.y, 2, 3) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 1); },
-  clip: { secs: 26, plan: 'fight' },
+  clip: { secs: 26, plan: 'fight', visit: 4 },   // (a landing in the light, a rune circle by the vent; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(8, 4), prep: REEL_way, botStep: REEL_run,
     stand: L0 => REEL_ways(L0, 40, 50) } });
-// 11. DAN in the Crimson Rush (depth 12): from the depth's start, the nearest packs coming
+// 11. DAN in the Crimson Rush (depth 12): on the nave's cloth, between the pair of lamps nearest its mouth (they flare up as he kills: 52a-shapes.js), the nearest packs coming
+/** the middle between each two lamps of a nave (WLD_organ's spots), the nearest to the depth's start first */
+const REEL_lamps = L0 => { const o = L0.things.find(t => t.kind === 'WLD_organ' /* not words */), q = o ? o.spots : [], out = []; for (let i = 0; i + 1 < q.length; i += 2) out.push([(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2]); return out.sort((a, b) => Math.hypot(a[0] - L0.start.x, a[1] - L0.start.y) - Math.hypot(b[0] - L0.start.x, b[1] - L0.start.y)); };
 def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 22, ilvl: 11, rarity: [1, 2] }, shot: 12,
+  stand: L0 => { const [q] = REEL_lamps(L0); return q ? REEL_band(L0, q[0], q[1], 0, 2) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
-  clip: { secs: 28, plan: 'fight' } });
+  clip: { secs: 28, plan: 'fight', visit: 9 } });   // (a visit whose first packs stand near)
 // 12. THE SHUDDERING DESCENT (depth 15): the Deep Wyrm
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
@@ -507,29 +510,12 @@ def('scene', 'keg-toss', { at: 'level', depth: 1,
       BUS.on('step', () => { if (ED.staged !== c || !ED.round || ED.round.done) return; while (n <= due.length && c.t >= due[n - 1]) { REEL_tossWave(W[n % W.length], n + 1, true); n++; } }, 'level');   // (the moment's clock runs from GO)
     } } });
 
-// 14. THE DROWNED AQUEDUCT (depth 14; Part G, 24-moves.js): swimming. The depth's eleventh visit: its longest canal lies
-//     across a wide hall in the open, a pool and two packs at its bank (the clip), and the way from its start to the
-//     waystone runs through three halls (the moment)
-/** the rooms on the shortest way from the depth's start to its waystone, in order, but the first and the last */
-function REEL_halls(L0) {
-  const M = L0.map, W = M.w, F = new E.FlowField(M), out = []; F.update(L0.exit.x, L0.exit.y);
-  let j = Math.floor(L0.start.y / T16) * W + Math.floor(L0.start.x / T16);
-  for (let n = 0; n < W * M.h && F.d[j] > 0 && F.d[j] < 1e9; n++) {
-    const cx = j % W, cy = j / W | 0, r = L0.rooms.find(q => cx >= q.x && cx < q.x + q.w && cy >= q.y && cy < q.y + q.h);
-    if (r && !out.includes(r)) out.push(r);
-    let nx = -1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + dx, y = cy + dy, q = y * W + x; if (x >= 0 && x < W && y >= 0 && y < M.h && F.d[q] < F.d[j] && (nx < 0 || F.d[q] < F.d[nx])) nx = q; }
-    if (nx < 0) break; j = nx;
-  }
-  return out.slice(1, -1);
-}
-/** the moment's flood: the cells of every other hall on the way (the first, the third), wall to wall, that deep water
- *  fills (but under a brazier or a solid thing: an islet), so the only way to the waystone is to swim, twice, with a
- *  hall to cross on foot between. Read before it is dug (the stands) and by the prep that digs it */
-function REEL_flood(L0) {
-  const M = L0.map, W = M.w, cell = o => Math.floor(o.y / T16) * W + Math.floor(o.x / T16), keep = new Set(L0.torches.concat(L0.things.filter(t => t.solid && !t.dead)).map(cell)), out = [];
-  REEL_halls(L0).forEach((r, k) => { if (k % 2 === 0) for (let cy = r.y; cy < r.y + r.h; cy++) for (let cx = r.x; cx < r.x + r.w; cx++) { const i = cy * W + cx; if (M.cells[i] === 0 && !keep.has(i)) out.push(i); } });
-  return out;
-}
+// 14. THE DROWNED AQUEDUCT (depth 14; Part G, 24-moves.js): swimming. Four locks in a line and a canal between each two
+//     (52-layouts.js): the clip fights at the bank of the one that has no bridge and swims the length of it; in the moment
+//     the bridges have gone under, and the way to the waystone is through the water
+/** the moment's flood: the cells of every bridge over a canal, deep as the rest of it, so the only way on is to swim. Read
+ *  before it is dug (the stands) and by the prep that digs it */
+function REEL_flood(L0) { const out = []; L0.map.floorTags.forEach((t, i) => { if (t === 'bridge') out.push(i); }); return out; }
 /** dig it: the cells deep water (the flood's own, 47-mechanics-b.js: its canals' kerb and colour, no tide over them),
  *  what stood or lay on them gone */
 function REEL_dig(L0, cells) {
@@ -541,19 +527,20 @@ function REEL_dig(L0, cells) {
   for (const t of L0.things) if (on(t)) t.dead = true;
   for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i])) ED.foes.splice(i, 1);
 }
-/** the foes of the halls on the way that stay dry (the moment's between its two swims: they keep them) */
-const REEL_between = L0 => { const R = REEL_halls(L0).filter((r, k) => k % 2 === 1); return ED.foes.filter(m => m.alive && R.some(r => m.x >= r.x * T16 && m.x < (r.x + r.w) * T16 && m.y >= r.y * T16 && m.y < (r.y + r.h) * T16)); };
-/** the moment's stands: cells with no dry way to the waystone once the halls are flooded, lo to hi steps from it through
- *  the water, on ground the autopilot walks, clear of solid things and REEL_QUIET at least from every foe of the hall
- *  between (REEL_between: the prep clears no one there): k of them six cells apart or more (closer only where too few
- *  are), the nearest first, each facing the way he goes */
-function REEL_banks(L0, lo, hi, k = 6) {
+/** the foes that stand in the n-th lock on the way (0: his own). The moment's second lock keeps them, its third has none: one
+ *  to fight through between two swims, and one to run */
+const REEL_lock = (L0, n) => { const r = L0.rooms.filter(q => q.kind === 'chamber')[n]; return r ? ED.foes.filter(m => m.alive && m.x >= r.x * T16 && m.x < (r.x + r.w) * T16 && m.y >= r.y * T16 && m.y < (r.y + r.h) * T16) : []; };
+/** the moment's stands: cells of a room (the first lock) with no dry way to the waystone once the bridges are under, on
+ *  ground the autopilot walks, clear of solid things and REEL_QUIET at least from every foe of the second lock (REEL_lock:
+ *  the prep clears no one there): k of them six cells apart or more (closer only where too few are), the nearest first, each
+ *  facing the way he goes */
+function REEL_banks(L0, room, k = 6) {
   const e = L0.exit, M = L0.map, W = M.w; if (!e) return [];
   const cells = REEL_flood(L0), b = Uint8Array.from(M.blocked), w = Uint8Array.from(MOV_wet(L0).blocked); for (const i of cells) { b[i] = 1; w[i] = 0; }
   const A = new E.FlowField(Object.assign(Object.create(M), { blocked: b })), B = new E.FlowField(Object.assign(Object.create(M), { blocked: w })); A.update(e.x, e.y); B.update(e.x, e.y);
-  const out = [], pick = [], held = REEL_between(L0);
+  const out = [], pick = [], held = REEL_lock(L0, 1);
   for (let i = 0; i < W * M.h; i++) {
-    const d = B.d[i], x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (b[i] || A.d[i] < 1e9 || d < lo || d > hi || !botWalkable(L0, x, y)) continue;
+    const d = B.d[i], x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (b[i] || A.d[i] < 1e9 || d >= 1e9 || x < room.x * T16 || y < room.y * T16 || x > (room.x + room.w) * T16 || y > (room.y + room.h) * T16 || !botWalkable(L0, x, y)) continue;
     if (L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7) || held.some(m => Math.hypot(m.x - x, m.y - y) < REEL_QUIET)) continue;
     const f = B.dir(x, y, e.x, e.y); out.push({ d, i, x, y, facing: Math.atan2(f[1], f[0]) });
   }
@@ -580,13 +567,13 @@ function REEL_longSwim(L0) {
   }
   return best && Object.assign(best, { n: Math.round(best.l / T16) + 1 });
 }
-/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer, in, the canal's length
+/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer on foot, in, the canal's length
  *  across to the other bank, and out; then the autopilot fights on. No blow is struck on the way (a foe in it is walked
  *  round: the cheats keep him whole), and a swim that has not ended by the 20th second is let go */
 function REEL_clipSwim(c, h, I) {
   const L0 = ED.L, go = (x, y) => { const d = Math.hypot(x - h.x, y - h.y); for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false; return d; };
   if (c.swum || c.t < 11 || MOV.off) return;
-  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const far = Math.hypot(s.b[0] - h.x, s.b[1] - h.y) < Math.hypot(s.a[0] - h.x, s.a[1] - h.y); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
+  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const steps = q => { const F = new E.FlowField(L0.map); F.update(q[0], q[1]); return F.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)]; }, far = steps(s.b) < steps(s.a); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
   const S = c.sw, [x, y] = S.way[S.k], d = go(x, y); c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
   if (c.t > 20 || (S.k === 3 && d < 5 && !MOV_deep(L0, h.x, h.y))) { c.swum = true; return; }
   if (d < 5 && S.k < 3) { S.k++; return REEL_clipSwim(c, h, I); }
@@ -595,15 +582,15 @@ function REEL_clipSwim(c, h, I) {
   if (S.k === 0 && d > 22) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); c.kf.update(x, y); mv = c.kf.dir(h.x, h.y, x, y); }
   I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
 }
-def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, visit: 11, shot: 13,
+def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, shot: 14,
   hero: REEL_W(18, 9, [1, 2], { skills: ['blade', 'chainlightning', 'cleave', 'frostnova', 'uppercut', 'whirlwind'] }),
-  stand: L0 => { const s = REEL_longSwim(L0); return s ? REEL_band(L0, s.a[0], s.a[1], 1, 3) : []; },
+  stand: L0 => { const s = REEL_longSwim(L0), foes = p => ED.foes.filter(m => m.alive && Math.hypot(m.x - p[0], m.y - p[1]) < 220).length, at = s && (foes(s.b) > foes(s.a) ? s.b : s.a); return s ? REEL_band(L0, at[0], at[1], 1, 3) : []; },   // (on the bank where the fight is)
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
   botStep: REEL_clipSwim,
-  clip: { secs: 25, plan: 'fight' },
+  clip: { secs: 25, plan: 'fight', visit: 3 },   // (the canal without a bridge lies between the second lock and the third, a pack on either bank of it)
   moment: { verb: 'reach', secs: 40, win: 'waystone', hero: REEL_W(18, 9), botStep: REEL_swim,
-    stand: L0 => REEL_banks(L0, 46, 60),
-    prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the halls stay dry)
+    stand: L0 => REEL_banks(L0, L0.rooms[0]),
+    prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); const out = new Set(REEL_lock(L0, 2)); ED.foes = ED.foes.filter(m => !out.has(m)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the bridges stand)
 
 // 15. THE LEAPING SPIRES (depth 13; Part G, 24-moves.js): a launch pad's long arc and the roll out of its landing, a fight
 //     where it lands, then down a zip line and into the next (the clip); and from island to island by the lines alone,
@@ -718,8 +705,8 @@ def('scene', 'leaping-spires', { at: 'level', depth: 13, shot: 1.3,
   stand: L0 => { const F = REEL_flight(L0); return F ? REEL_band(L0, F.p.x, F.p.y, 1, 3) : []; },
   prep(L0, h) { const F = REEL_flight(L0); if (F) REEL_aware(L0, F.p.to.x, F.p.to.y, 2); },
   botStep: REEL_clipSpires,
-  clip: { secs: 28, plan: 'fight' } });
-def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 19,
+  clip: { secs: 28, plan: 'fight', visit: 7 } });   // (a pad, a roll, a line and a pack at the end of each)
+def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 5,
   moment: { verb: 'reach', secs: 35, win: 'waystone', hero: REEL_W(17, 9), botStep: REEL_lines,
     stand: L0 => REEL_isle(L0),
     prep(L0, h, c) { if (!MOV.off) REEL_spires(L0); REEL_way(L0, h, c); } } });   // (?moves=off: no line, the bridges stand)

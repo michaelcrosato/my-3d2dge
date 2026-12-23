@@ -76,7 +76,8 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
-| A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `45`–`47-mechanics-*.js` |
+| How fast the great gears of the works carry you | Physics & world → Shapes: How fast great gears turn | `52a-shapes.js` (`WLD_carries`) |
+| A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `52a-shapes.js`, `45`–`47-mechanics-*.js` |
 
 Some things are behavior rather than numbers, such as a new attack, a different way to move, or a new item power. For those, describe what you want and name the part. The table shows the file where each part lives.
 
@@ -263,6 +264,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **How fast great gears turn** (Shapes) | Simple | 60 u/s (0 to 240) | In the works (depth 9 and deeper ones shaped like it) the floor is three gears that turn and carry whoever stands on them: this is how fast their rims go, and the nearer the middle the slower (your own run is about 90). 0 stops them. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |
@@ -505,18 +507,18 @@ ends any clip at its secs + 4. Every take opens on the hero at his place, the de
 |---|---|---|---|---|---|---|
 | 1 | `powder-vaults` | depth 1, 3-4 cells from the densest kegs, two packs aware | 6, 3, 1-2 | fight; an Ember Bolt at a keg a foe stands by (in sight within 160, no foe between) | 26 | time; 2,364 units, 49 kills, 4 kegs lit by his bolt |
 | 2 | `lantern-quarter` | the town, from the forge past the waystone, Cobb's stall and Seren's tower, through the archway, up the lane to the two doors | 20, 12, 2-3 | path (2 s at the anvil, 1.5 s at the stall, the tower and each door; the last held) | 26 | time; 1,383 units, 5 townsfolk passed within 140 |
-| 3 | `sundered-bridges` | depth 3's eighth visit (the clip's own), 3-6 cells from its first rope's near lip, a pack about him (Part G) | 10, 5, 1-2 | the rope swung, then exit; from its 8th second the first quiet lip rolled over, caught and climbed | 28 | stairs at 22.9 s; 1,226 units, 30 kills, 1.5 s on the rope, 1.4 s at a lip |
+| 3 | `sundered-bridges` | depth 3's third visit (the clip's own), 3-6 cells from its first rope's near lip, a pack about him (Part G) | 10, 5, 1-2 | the rope swung, then exit; from its 8th second the first quiet lip rolled over, caught and climbed | 28 | stairs at 26.4 s; 1,890 units, 27 kills, 1.3 s on the rope, 3.8 s at a lip |
 | 4 | `molten-throne` | depth 5, 7-8 cells from the Cinder King | 16, 8, 2-3 | fight; paced | 32 | boss at 24.4 s; 6 kills |
 | 5 | `proving-grounds` | the Proving Grounds from wave 3 (42 foes), loot x4, a wave as the last foe falls | 20, 10, 2-3; blade, meteor, blink, frost nova, void rift, bladestorm; depth 8 | fight | 30 | time; 60 kills, each skill cast twice or more |
-| 6 | `brood-warrens` | depth 7, 3-4 cells from the nest nearest the middle, packs within 240 aware | 14, 7, 1-2; blade, whirlwind, cleave, leap, uppercut, kick | fight | 26 | time; 57 kills |
-| 7 | `codex` | depth 9, inside the time well nearest the start, two packs aware | Codex 16, 8, 1-2 | fight | 26 | time; 69 kills |
-| 8 | `rime-deep` | depth 6, 2-3 cells from the rime crystal with a pack nearest, its pack aware | 12, 6, 1-2 | fight; strikes the crystal when three foes are in its burst | 24 | time; 25 kills |
+| 6 | `brood-warrens` | depth 7, 3-4 cells from the nest nearest the middle, packs within 240 aware | 14, 7, 1-2; blade, whirlwind, cleave, leap, uppercut, kick | fight | 26 | time; 45 kills |
+| 7 | `codex` | depth 9, inside the time well nearest the start, two packs aware | Codex 16, 8, 1-2 | fight | 26 | time; 65 kills |
+| 8 | `rime-deep` | depth 6, 2-3 cells from the rime crystal with a pack nearest, its pack aware | 12, 6, 1-2 | fight; strikes the crystal when three foes are in its burst | 24 | time; 38 kills |
 | 9 | `webbed-lair` | depth 10, 7-8 cells from the Brood Mother | 24, 12, 2-3; blade, blade throw, leap, frost nova, war cry, echo | fight; paced | 32 | boss at 30.1 s; 18 kills |
-| 10 | `howling-galleries` | depth 4, 2-3 cells from the gale vent nearest the start, its pack aware | 10, 5, 1-2 | fight | 26 | time; 44 kills |
-| 11 | `dan` | depth 12 from its start, two packs aware | Dan 22, 11, 1-2 | fight | 28 | time; 63 kills |
+| 10 | `howling-galleries` | depth 4, 2-3 cells from the gale vent nearest the start, its pack aware | 10, 5, 1-2 | fight | 26 | time; 62 kills |
+| 11 | `dan` | depth 12 from its start, two packs aware | Dan 22, 11, 1-2 | fight | 28 | time; 75 kills |
 | 12 | `shuddering-descent` | depth 15, 7-8 cells from the Deep Wyrm | 30, 16, 2-3 | fight; paced | 32 | boss at 29.5 s |
-| 13 | `drowned-aqueduct` | depth 14's eleventh visit, 1-3 cells from its longest canal, in a pool, two packs aware (Part G) | 18, 9, 1-2; blade, chain lightning, cleave, frost nova, uppercut, whirlwind | fight; from its 11th second the canal's length swum, then the fight again | 25 | time; 990 units, 43 kills, 3.1 s swum, 148 storm arcs through the water |
-| 14 | `leaping-spires` | depth 13, 1-3 cells from a launch pad whose long flight ends in a roll near a zip line's high post (`REEL_flight`), the landing's packs aware (Part G) | 18, 9, 1-2 | onto the pad; fight where it lands; from its 12th second to the line and down it, then fight | 28 | time; 2,289 units, 23 kills, 1.6 s thrown, .8 s of rolls, 1.7 s down the line |
+| 13 | `drowned-aqueduct` | depth 14's third visit (the clip's own), 1-3 cells from the canal without a bridge, on the bank with more foes, two packs aware (Part G) | 18, 9, 1-2; blade, chain lightning, cleave, frost nova, uppercut, whirlwind | fight; from its 11th second the canal's length swum, then the fight again | 25 | time; 1,193 units, 26 kills, 5.4 s swum, 34 storm arcs through the water |
+| 14 | `leaping-spires` | depth 13's seventh visit (the clip's own), 1-3 cells from a launch pad whose long flight ends in a roll near a zip line's high post (`REEL_flight`), the landing's packs aware (Part G) | 18, 9, 1-2 | onto the pad; fight where it lands; from its 12th second to the line and down it, then fight | 28 | time; 1,647 units, 45 kills, 1.4 s thrown, .9 s of rolls, 2.1 s down the line |
 
 The two fungal depths (the Brood Warrens, the Webbed Lair) are three clips apart, so the loop never shows one cave twice
 in a row. **The pace** (a boss clip, `pace: [[4, 1], [24, 0]]`): the boss's share of life is kept within .12 of the line
@@ -540,16 +542,16 @@ autopilot spends them).
 | Moment | Verb, s | Place, stand | Hero | Autopilot clears | Its time (median, slowest) | Its lowest life (median) | Left alone |
 |---|---|---|---|---|---|---|---|
 | `powder-vaults` | destroy, 30 | depth 1; 2-3 cells from one of the three densest keg clusters, none of the three with a foe within 70 at the start; the three nearest packs coming; the depth's card kept (its tip: lure them to the kegs) | 3 (starting kit) | 11 of 12, 10 within 22.5 s | 5.8 s, 28.3 s | 88.5% | 12 of 12 fail (fall at 13-18 s) |
-| `sundered-bridges` | reach, 30 | depth 3; 52-64 steps from the waystone (none is further), the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 12.2 s, 14.1 s | 100% | 12 of 12 fail |
+| `sundered-bridges` | reach, 30 | depth 3; 38-52 steps from the waystone, over the long bridge, the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 10.4 s, 14.2 s | 100% | 12 of 12 fail |
 | `molten-throne` | defeat, 60 | depth 5; 7-8 cells from the Cinder King (he wakes at GO), every other foe gone | 7, ilvl 4, rarity 1-2 | 12 of 12 | 20.6 s, 25.3 s | 46.5% | 12 of 12 fail (fall at 11-18 s) |
-| `brood-warrens` | survive, 30 | depth 7; 2-3 cells from the nest nearest the middle, every pack within 240 coming | 9 (starting kit), 2 potions | 12 of 12 survive | | 44% | 12 of 12 fall (13-16 s) |
-| `rime-deep` | reach, 25 | depth 6; 26-34 steps from the waystone, the quietest ways; its circle clear within 90 | 12, ilvl 6 | 12 of 12 | 6.6 s, 6.9 s | 100% | 12 of 12 fail |
+| `brood-warrens` | survive, 30 | depth 7; 2-3 cells from the nest nearest the middle, every pack within 240 coming | 9 (starting kit), 2 potions | 12 of 12 survive | | 54% | 12 of 12 fall |
+| `rime-deep` | reach, 25 | depth 6; 26-34 steps from the waystone, the quietest ways; its circle clear within 90 | 12, ilvl 6 | 12 of 12 | 6.4 s, 7.0 s | 100% | 12 of 12 fail |
 | `webbed-lair` | defeat, 60 | depth 10; 7-8 cells from the Brood Mother (awake at GO), every other foe gone | 14, ilvl 11, rarity 2 | 12 of 12, all within 45 s | 40.5 s, 43.7 s | 83% | 12 of 12 fall (27-54 s) |
-| `howling-galleries` | reach, 30 | depth 4; 40-50 steps from the waystone, the quietest ways; its circle clear within 90 | 8, ilvl 4 | 12 of 12 | 7.2 s, 7.7 s | 100% | 12 of 12 fail |
+| `howling-galleries` | reach, 30 | depth 4; 40-50 steps from the waystone, the quietest ways; its circle clear within 90 | 8, ilvl 4 | 12 of 12, 12 within 22.5 s | 15.2 s, 19.9 s | 100% | 12 of 12 fail |
 | `shuddering-descent` | survive, 30 | depth 15; 7-8 cells from the Deep Wyrm (awake at GO) | 17, ilvl 9 | 12 of 12 survive | | 83.5% | 12 of 12 fall (13-27 s) |
 | `keg-toss` | throw, 25 | depth 1; the densest keg cluster made a compact pile of four, him in front of it facing the first wave (every keg of it behind him), in reach of a keg (its prompt at GO), three kegs more off the waves' way, the depth cleared within 360; three waves of four husks from three sides 80-115 from the pile in sight of the kegs, coming, at GO, 6 s and 12 s (Part G) | 3 (starting kit) | 12 of 12, 12 within 18.8 s | 7.0 s, 7.0 s | 100% | 12 of 12 fail (9 fall at 15-22 s) |
-| `drowned-aqueduct` | reach, 40 | depth 14, its eleventh visit; the first and the third hall on the way to the waystone flooded wall to wall with deep water; 46-60 steps from the waystone by water (there is no dry way), 190 at least from the foes of the hall between, which keeps them; its circle clear within 90 (Part G) | 18, ilvl 9 | 12 of 12, 12 within 30 s | 18.7 s, 24.8 s | 90% | 12 of 12 fail |
-| `spire-lines` | reach, 35 | depth 13, its nineteenth visit; the bridges of his island and of the next fallen, no launch pad, two zip lines in a row the only way to the waystone's island; on his own, which is quiet, 4 cells at least from the first line's post, facing it, 190 at least from the foes of the other two, who keep them; its circle clear within 90 (Part G) | 17, ilvl 9 | 12 of 12, 12 within 26.3 s | 14.0 s, 19.5 s | 85% | 12 of 12 fail |
+| `drowned-aqueduct` | reach, 40 | depth 14; its bridges gone under, so that there is no dry way over any of its three canals; in the first lock, 190 at least from the foes of the second, which keeps them, while the third has none; its circle clear within 90 (Part G) | 18, ilvl 9 | 12 of 12, 12 within 30 s | 18.6 s, 29.3 s | 89.5% | 12 of 12 fail |
+| `spire-lines` | reach, 35 | depth 13, its fifth visit; the bridges of his island and of the next fallen, no launch pad, two zip lines in a row the only way to the waystone's island; on his own, which is quiet, 4 cells at least from the first line's post, facing it, 190 at least from the foes of the other two, who keep them; its circle clear within 90 (Part G) | 17, ilvl 9 | 12 of 12, 12 within 26.3 s | 12.7 s, 14.2 s | 100% | 12 of 12 fail |
 
 At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
 Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
