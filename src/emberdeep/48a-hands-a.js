@@ -20,7 +20,8 @@
  *    The button: a tap sets it down (he bends to it), held it is drawn back (a ring shows where it would burst), let go it flies, from the top of his arm's way over. While he has it that use comes after everything else he could use (rank -1), and its line stands for five seconds only.
  *    What a flame touches as he goes (HNA_kindles): a cold lantern, a keg's fuse, a web, and any thing with a kindle(h) of its own; a brand burns foes, by itself and with his blade.
  * 3. THE GUST RIDDEN: HNA_gale(h, a, push) -> [the way, x, y] or null: may a roll the way a, the stick held, be a ride, and where would he come down. It changes nothing and draws no number. HNA_ride(h, plan) rides it, over their heads, as long
- *    as the stick is held that way. Where the game has a table of what a dodge becomes (def('dodges'), 24b-step-and-blade.js) it is a row of that; else the roll itself begins it.
+ *    as the stick is held that way, and comes down on a knee and a fist (hnaLand), which he has for an eighth of a second whatever his player holds. Where it would carry him the wind lifts off the floor at his feet (HNA_liftDraw), for everybody
+ *    and on every screen. Where the game has a table of what a dodge becomes (def('dodges'), 24b-step-and-blade.js) it is a row of that; else the roll itself begins it.
  * 4. THE SLUICE: a wheel by each canal of a drowned depth (HNA_sluice), st 0 full, 1 drained, 2 the water comes back. HNA_runsDry(L, s) and HNA_washes(L, s, t) change the floor on every copy, by the same lines; the water that sinks and comes is drawn
  *    by the tide's own hand (47-mechanics-b.js: S.held are the cells it has from here, S.want where the tide goes: 0 out and held, .5 to its height). His hands: HNA_windRig, by the engine's word winch where it has one.
  * 5. THE SHOW and 6. A SHARED WORLD: at the end. A show's autopilot with a crowd on its heels makes for a rune circle, throws the light it has, and rolls into a gust. His own copy does each at once (a use's begin tells itself; a throw and a ride have words of their own: netFile did); blows, floor, loot and what a flame lights are the host's.
@@ -542,8 +543,9 @@ BUS.on('step', e => { for (const h of ED.heroes) { if (h.HNA_go > 0) h.HNA_go = 
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
 
 /* ---------- 3. THE GUST RIDDEN ---------- */
-/** gust: how strong it has to blow; along: how far off its way he may roll (the cosine); high: over their heads; up, down: how long he rises and comes down (s); fast: how fast it carries him; far: at the most; room: at the least; land: how wide he comes down; let: how far he still goes once the stick is let go */
-const HNA_R = { gust: .5, along: .64, high: 27, up: .17, down: .17, fast: 262, far: 236, room: 54, land: 36, let: 24 };
+/** gust: how strong it has to blow; along: how far off its way he may roll (the cosine); high: over their heads; up, down: how long he rises and comes down (s); fast: how fast it carries him; far: at the most; room: at the least; land: how wide he comes down; let: how far he still goes once the stick is let go;
+ *  slide: how fast he slides as he touches, and for how long; free: how long after the touch he is his player's again; all: the whole of the landing (hnaLand: its last .17 s in the air, the knee and the fist, and up) */
+const HNA_R = { gust: .5, along: .64, high: 27, up: .17, down: .17, fast: 262, far: 236, room: 54, land: 36, let: 30, slide: [74, .16], free: .15, all: .49 };
 /** the lane of wind hero h stands in: { ln, u: how far down it, o: how far off its middle, a: its way }, or null */
 function HNA_laneOf(h) {
   const L0 = ED.L, G = L0 && L0.mkaWind; if (!G) return null; const cx = Math.floor(h.x / 16), cy = Math.floor(h.y / 16), l = cx < 0 || cy < 0 || cx >= L0.w || cy >= L0.h ? 0 : G.lane[cy * L0.w + cx], ln = l ? L0.mkaLanes[l - 1] : null;
@@ -557,18 +559,19 @@ function HNA_gale(h, a, push) {
   const { ln, u } = w, o = clamp(w.o, -11, 11); for (let d = Math.min(HNA_R.far, ln.len - u - 9); d >= HNA_R.room; d -= 6) { const x = ln.x + ln.dir[0] * (u + d) + ln.ax * o, y = ln.y + ln.dir[1] * (u + d) + ln.ay * o; if (HNA_floor(x, y)) return [Math.round(w.a * 1000) / 1000, Math.round(x), Math.round(y)]; }
   return null;
 }
-/** he rides it there, as long as the stick is held that way: over their heads, and down among them (an attack pressed brings him down at once) */
+/** he rides it there, as long as the stick is held that way: over their heads, and down among them (an attack pressed brings him down at once). He comes down boots first, onto a knee and a fist, slides a little, and is off again: the stick held all the while gets
+ *  him up, but no sooner than he has landed */
 function HNA_ride(h, [a, x1, y1]) {
-  const K = HNA_R, x0 = h.x, y0 = h.y, D = Math.max(1, Math.hypot(x1 - x0, y1 - y0)), dx = (x1 - x0) / D, dy = (y1 - y0) / D, L0 = ED.L; let went = 0, end = D, shut = false, down = 0; h.dodgeT = 0; MOV.applied = true;
+  const K = HNA_R, x0 = h.x, y0 = h.y, D = Math.max(1, Math.hypot(x1 - x0, y1 - y0)), dx = (x1 - x0) / D, dy = (y1 - y0) / D, L0 = ED.L, land = t => ({ hnaLand: clamp(t / K.all, .001, .999) }); let went = 0, end = D, shut = false, down = 0, low = 0; h.dodgeT = 0; MOV.applied = true;
   const act = startAction(h, { name: 'HNA_ride' /* not words */, cancel: false, collide: false, placed: true, noDown: true, quiet: true, moveK: 0, face: a, z: 0, dodges: .3, through: true, rig: { hnaRide: .001 },
     update(dt) {
       this.t += dt; HNA_still(h); if (ED.L !== L0) return false;
-      if (down > 0) { down += dt; this.rig = { pose: 'crouch' /* not words */, expr: 'angry' }; this.free = this.cancel = true; return down < .2; }
+      if (down > 0) { down += dt; this.rig = land(K.down + down); const v = K.slide[0] * Math.max(0, 1 - down / K.slide[1]) * dt; if (v && HNA_floor(h.x + dx * v, h.y + dy * v)) { h.x += dx * v; h.y += dy * v; if (Math.random() < dt * 30) P.dust(h.x, h.y, 0, 1, { speed: 14, color: '#dfeaf4' }); } if (down > K.free) this.free = this.cancel = true; return down < K.all - K.down; }
       h.inv = Math.max(h.inv, .12); const st = MOV_stick(h), on = st[0] * dx + st[1] * dy > .35 && !h.slotQ;
       if (!shut && this.t > K.up && !on) { shut = true; for (let d = went + K.let; d < end; d += 5) if (HNA_floor(x0 + dx * d, y0 + dy * d)) { end = d; break; } }
-      went = Math.min(end, went + K.fast * Math.min(1, .45 + this.t * 5) * dt); h.x = x0 + dx * went; h.y = y0 + dy * went; const up = Math.min(1, this.t / K.up), left = clamp((end - went) / (K.fast * K.down), 0, 1);
-      this.z = K.high * E.ease.outQuad(up) * (1 - (1 - left) * (1 - left)); this.rig = { hnaRide: Math.max(.001, this.t % 100) }; if (Math.random() < dt * 40) P.dust(h.x - dx * 8 + (Math.random() - .5) * 14, h.y - dy * 8 + (Math.random() - .5) * 14, this.z * Math.random(), 1, { speed: 8, vx: dx * 90, vy: dy * 90, color: '#dfeaf4' });
-      if (went < end) return true; this.z = 0; down = .001; this.dodges = 0; h.vx = dx * 60; h.vy = dy * 60; HNA_landsRide(h, a); return true;
+      went = Math.min(end, went + K.fast * Math.min(1, .45 + this.t * 5) * dt); h.x = x0 + dx * went; h.y = y0 + dy * went; const up = Math.min(1, this.t / K.up); low = approach(low, 1 - clamp((end - went) / (K.fast * K.down), 0, 1), dt / (.55 * K.down));   // (low: how far he has come down, never in a leap, however soon the stick was let go)
+      this.z = K.high * E.ease.outQuad(up) * (1 - low * low); this.rig = low > 0 ? land(low * K.down) : { hnaRide: Math.max(.001, this.t % 100) }; if (Math.random() < dt * 40) P.dust(h.x - dx * 8 + (Math.random() - .5) * 14, h.y - dy * 8 + (Math.random() - .5) * 14, this.z * Math.random(), 1, { speed: 8, vx: dx * 90, vy: dy * 90, color: '#dfeaf4' });
+      if (went < end || low < 1) return true; this.z = 0; this.collide = undefined; down = .001; this.dodges = 0; h.rig.kick(-7); HNA_landsRide(h, a); return true;
     } });
   sfxAt('hnd_whoosh', h, { pitch: .75 }); sfxAt('hnd_breath_in', h, { pitch: 1.3, vol: .6 }); P.dust(h.x, h.y, 0, 10, { speed: 50, color: '#dfeaf4' }); P.ring(h.x, h.y, 3, 22, '#e8f4ff', .3); return act;
 }
@@ -576,30 +579,54 @@ function HNA_landsRide(h, a) {
   handsEvent('landed', { h, k: .8 }); HNA_seen(h, () => HNA_touches(h.x, h.y, a, h)); if (ED.net === 'client') return;
   hitCircle('hero', h.x, h.y, HNA_R.land, u => heroHit(h, TUNE.galeHit, { tags: ['aoe', 'wind'], kb: 190, extra: { up: u.boss ? 0 : 110, stun: .4, ang: Math.atan2(u.y - h.y + Math.sin(a) * 14, u.x - h.x + Math.cos(a) * 14) } }));
 }
-/** he comes down out of the wind, and it bursts out from under him (a maker) */
-let HNA_touches = (x, y, a, by) => { if (HNA_mine(by)) return; sfxAt('hnd_body_stone', { x, y }, { pitch: .8 }); sfxAt('hnd_whoosh', { x, y }, { pitch: .6 }); shake(4); game.freeze(.05); P.ring(x, y, 4, HNA_R.land + 8, '#e8f4ff', .35); P.ring(x, y, 3, HNA_R.land - 8, '#ffffff', .25); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU; P.dust(x + Math.cos(b) * 7, y + Math.sin(b) * 7, 0, 1, { speed: 4, vx: Math.cos(b) * 110 + Math.cos(a) * 40, vy: Math.sin(b) * 110 + Math.sin(a) * 40, color: '#dfeaf4' }); } };
+/** he comes down out of the wind, and it bursts out from under him (time stops as his fist is down, not as he touches). A maker */
+let HNA_touches = (x, y, a, by) => { if (HNA_mine(by)) return; sfxAt('hnd_body_stone', { x, y }, { pitch: .8 }); sfxAt('hnd_whoosh', { x, y }, { pitch: .6 }); shake(4); game.after(.035, () => game.freeze(.055)); P.ring(x, y, 4, HNA_R.land + 8, '#e8f4ff', .35); P.ring(x, y, 3, HNA_R.land - 8, '#ffffff', .25); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU; P.dust(x + Math.cos(b) * 7, y + Math.sin(b) * 7, 0, 1, { speed: 4, vx: Math.cos(b) * 110 + Math.cos(a) * 40, vy: Math.sin(b) * 110 + Math.sin(a) * 40, color: '#dfeaf4' }); } };
 /** flat on the wind, his arms out and his legs trailing (hnaRide: the seconds of it) */
-E.gesture('hnaRide', { word: v => ({ beat: 'glide', u: +v % 1, all: 1 }), rank: 'move', legs: true, fade: .1, out: .1, beats: [['open', .1], ['glide', 1]], poses: {
-  open: { hips: [.1, 0, .05], footL: [-.55, .12, .5], kneeL: [.2, -.2, -1], footR: [-.7, .14, .62], kneeR: [.2, .2, -1], bend: [.95, 0, 0], handL: [.06, .98, .3], handR: [.06, .98, .24], blade: [-.7, .7, .1], head: [0, -.75], face: 'shout', ease: 'outQuad' }, glide: 'open' },
+const HNA_GLIDE = { hips: [.1, 0, .05], footL: [-.55, .12, .5], kneeL: [.2, -.2, -1], footR: [-.7, .14, .62], kneeR: [.2, .2, -1], bend: [.95, 0, 0], handL: [.06, .98, .3], handR: [.06, .98, .24], blade: [-.7, .7, .1], head: [0, -.75], face: 'shout', ease: 'outQuad' };
+E.gesture('hnaRide', { word: v => ({ beat: 'glide', u: +v % 1, all: 1 }), rank: 'move', legs: true, fade: .1, out: .1, beats: [['open', .1], ['glide', 1]], poses: { open: HNA_GLIDE, glide: 'open' },
   sway: { glide: { times: 2, bend: [.05, .08, 0], hips: [0, .02, .03], handL: [0, 0, .06], handR: [0, 0, .06] } } });
 def('moves', 'gust_ride', { word: 'hnaRide', state: { hnaRide: .5, z: 20 }, vs: { z: 20 }, secs: .4, rate: [12, 10], rank: 5, gives: 'all', much: () => 1, like: { air: true, flail: true },
   codex: (x, t) => ({ z: 19 + .8 * Math.sin(t * 9), at: [2, 0], tilt: [1.05, .1 * Math.sin(t * 6)], shut: -.45, wide: 1.5, L: [2, 15 + Math.sin(t * 9), 22], R: [2, 15 - Math.sin(t * 9), 22], quill: [-.8, .5, .1], palm: [.2, 0, .98], nod: -.5, halo: [6, 9, .4], leaves: [9 + 2 * Math.sin(t * 11), 8, 4], quick: 3 }),
   dan: (x, t) => ({ z: 14, at: [1, 0], tilt: [1.15, .1 * Math.sin(t * 6)], L: [3, 13 + Math.sin(t * 8), 18, 10, 85], R: [3, 13 - Math.sin(t * 8), 18, 10, 85], footL: [-9, 4, 12], footR: [-11, 4, 10], nod: -.5, jaw: .8, tail: [10, 0, 1.4 * Math.sin(t * 7)] }) });
-/** the cape in the wind: a sail between his hands while he rides it; and wherever he stands in a gust that would carry him it fills and lifts to either side of him: what a roll that way would do */
+/** down off the wind (hnaLand: how far through; .17 s in he touches): out of the glide his legs swing under him and his arms fling wide, onto one knee and a fist with the blade out behind him, held there a moment, and up */
+E.gesture('hnaLand', { word: v => Math.min(.9999, +v || 0), rank: 'move', legs: true, fade: .02, out: .08, beats: [['glide', .01], ['swing', .13], ['hit', .07], ['held', .15], ['up', .13]], poses: { glide: HNA_GLIDE,
+  swing: { hips: [-.06, 0, -.04], footL: [.42, .12, .1], kneeL: [1, -.2, .5], footR: [.18, .16, .2], kneeR: [1, .25, .5], bend: [-.12, 0, 0], handL: [-.3, .86, .5], handR: [-.3, .86, .46], blade: [-.4, .8, .45], head: [0, -.25], face: 'shout', ease: 'inOut' },
+  hit: { hips: [.06, 0, -.52], footL: [.42, .14, 0], kneeL: [1, -.45, .8], footR: [-.5, .16, 0], kneeR: [1, .25, -.4], bend: [.62, 0, 0], handL: ['floor', .62, .02, 0], handR: [-.6, .62, .36], blade: [-.58, .5, .64], head: [0, .3], face: 'angry', ease: 'inQuad' },
+  held: { hips: [.05, 0, -.48], footL: [.42, .14, 0], kneeL: [1, -.45, .8], footR: [-.5, .16, 0], kneeR: [1, .25, -.4], bend: [.55, 0, 0], handL: ['floor', .62, .02, 0], handR: [-.64, .6, .48], blade: [-.52, .46, .72], head: [0, .42], face: 'angry', ease: 'outQuad' }, up: {} } });
+// Codex stands up on its pages, slams shut on the floor with both hands flat on it, and falls open; Dan comes down on all fours, both scythes in the ground and his tail over him
+def('moves', 'gust_land', { word: 'hnaLand', state: { hnaLand: .5 }, secs: .3, rate: [30, 10], rank: 5, gives: 'all', like: { pose: 'crouch' },
+  codex: [[0, { z: 19, at: [2, 0], tilt: [1.05, 0], shut: -.45, wide: 1.5, L: [2, 15, 22], R: [2, 15, 22], quill: [-.8, .5, .1], palm: [.2, 0, .98], nod: -.5, leaves: [9, 8, 4], quick: 3 }], [.33, { z: 21, at: [-1, 0], tilt: [-.35, 0], shut: -.7, wide: 1.7, L: [-2, 15, 30], R: [-2, 15, 30], quill: [-.4, .5, .75], palm: [.5, 0, .8], nod: -.2, leaves: [14, 12, 5], halo: [5, 9, .4], quick: 4 }, E.ease.outQuad],
+    [.43, { z: 7, at: [1.5, 0], tilt: [1, 0], shut: 1, wide: 0, L: [9.5, 8, 2], R: [9.5, 8, 2], quill: [-.6, .5, .6], palm: [.1, 0, -1], nod: .5, leaves: [-7, 0, 0], halo: [-2, 3, 0], quick: 9 }, E.ease.inQuad], [.74, { z: 8.5, at: [1.5, 0], tilt: [.9, 0], shut: .5, wide: .3, L: [9.5, 8, 2.5], R: [9.5, 8, 2.5], quill: [-.6, .5, .6], palm: [.1, 0, -1], nod: .1, leaves: [4, 6, 3], quick: 4 }], [1, { z: 20 }]],
+  dan: [[0, { z: 14, at: [1, 0], tilt: [1.15, 0], L: [3, 13, 18, 10, 85], R: [3, 13, 18, 10, 85], footL: [-9, 4, 12], footR: [-11, 4, 10], nod: -.5, jaw: .8, tail: [10, 0, 0] }], [.33, { z: 16, at: [-1, 0], tilt: [-.1, 0], L: [-1, 11, 27, 40, 60], R: [-1, 11, 27, 40, 60], footL: [6, 5, 5], footR: [3, 5, 7], nod: -.2, jaw: 1, tail: [12, 0, .4] }, E.ease.outQuad],
+    [.43, { z: 7.6, at: [1.5, 0], tilt: [.95, 0], L: [9.5, 6.5, 6, -82, -12], R: [9.5, 6.5, 6, -82, -12], footL: [2, 7.2, 0], footR: [-3.5, 7.2, 0], nod: .1, jaw: 1, tail: [13, 0, .6] }, E.ease.inQuad], [.74, { z: 8.4, at: [1.5, 0], tilt: [.85, 0], L: [9.5, 6.5, 6.5, -82, -12], R: [9.5, 6.5, 6.5, -82, -12], footL: [2, 7.2, 0], footR: [-3.5, 7.2, 0], nod: -.2, jaw: .8, tail: [10, 0, .3] }], [1, { z: 13 }]] });
+/** wherever he stands in a gust that would carry him he is shown it, whoever he is and on every screen: the wind lifts off the floor at his feet and arcs up and away down the lane (HNA_liftDraw), as the chasm shows a leap. A cape fills besides, and is a sail between his hands
+ *  while he rides */
 const HNA_SAIL = new WeakMap();   // (a figure -> its cape as it was)
 function HNA_capes(dt) {
-  for (const h of ED.heroes) {
-    const g = h.rig; if (!HNA_man(h) || !g.o.cape || !g.capeL) continue; const rides = !!(h.rigState && h.rigState.hnaRide) && (h.z || 0) > 2, w = rides || MOV.off || h.act || h.dodgeT > 0 || (h.z || 0) > 2 ? null : HNA_laneOf(h), was = HNA_SAIL.get(g), full = h.HNA_full = approach(h.HNA_full || 0, rides ? 1 : w && w.ln.gust >= HNA_R.gust && w.ln.len - w.u > HNA_R.room ? .3 + .5 * (w.ln.gust - HNA_R.gust) : 0, dt * (rides ? 9 : 3));
+  for (const h of PTY.all || ED.heroes) {
+    const may = MOV.off || !h.alive || h.act || h.dodgeT > 0 || (h.z || 0) > 2 ? null : HNA_laneOf(h), go = may && HNA_gale(h, may.a, true); if (go) h.HNA_way = may.a; h.HNA_lift = approach(h.HNA_lift || 0, go ? 1 : 0, dt * 5);
+    const g = h.rig; if (!HNA_man(h) || !g.o.cape || !g.capeL) continue; const rides = !!(h.rigState && (h.rigState.hnaRide || h.rigState.hnaLand)) && (h.z || 0) > 2, was = HNA_SAIL.get(g), full = h.HNA_full = approach(h.HNA_full || 0, rides ? 1 : go ? .3 + .5 * (may.ln.gust - HNA_R.gust) : 0, dt * (rides ? 9 : 3));
     if (full <= 0) { if (was) { g.o.cape = was; HNA_SAIL.delete(g); } continue; } const O = was || g.o.cape; if (!was) HNA_SAIL.set(g, O); g.o.cape = Object.assign({}, O, { width: O.width + 10 * full, seg: O.seg + .6 * full });
     const J = g.J, c = Math.cos(g.facing), n = Math.sin(g.facing), z = g.o.size, T = game.time * 17; for (const [ch, s] of [[g.capeL, -1], [g.capeR, 1]]) {
       const S = s < 0 ? J.shL : J.shR, H = rides ? (s < 0 ? J.handL : J.handR) : null; for (let i = 1; i < ch.length; i++) { const u = i / (ch.length - 1), f = Math.sin(T + i * 1.4 + s) * u, p = H ? [S[0] + (H[0] - S[0]) * u * .8 - 7 * u, S[1] + (H[1] - S[1]) * u * .85, S[2] + (H[2] - S[2]) * u + .9 * f + 1.5 * u] : [S[0] - 3.4 - 3 * u, S[1] + s * (1 + 9 * u + f), S[2] - 1 - 4.5 * u + 1.6 * f]; HNA_pull(ch[i], g.x + (p[0] * c - p[1] * n) * z, g.y + (p[0] * n + p[1] * c) * z, g.z + p[2] * z, rides ? .8 : Math.min(.75, full * 1.7)); } }
   }
 }
+/** the wind that would carry him: three streaks of it that leave the floor by his feet, one after another, and rise ahead of him to where he would fly */
+function HNA_liftDraw(h, r) {
+  const k = h.HNA_lift, c = Math.cos(h.HNA_way), n = Math.sin(h.HNA_way), tl = MOV_tall(r.view), w = Math.max(1, Math.round(1.6 * (r.view.zoom || 1))), at = (u, o) => r.w(h.x + c * (4 + u) - n * o, h.y + n * (4 + u) + c * o, (1 + HNA_R.high * Math.pow(Math.min(1, u / 46), 1.5)) * tl); if (!r.visible(h.x + c * 26, h.y + n * 26, 0, 50, 80, 50)) return;
+  for (const [i, o] of [[0, 0], [1, -8], [2, 8], [3, 0]]) {   // (in the chasm's own blue for a leap: 46-mechanics-a.js)
+    const u = ((game.time * 1.6 + i * .5) % 1) * 74, a = k * Math.min(1, Math.sin(clamp(u / 74, 0, 1) * Math.PI) * 1.8); if (a < .06) continue;
+    r.queue(h.x + c * u - n * o, h.y + n * u + c * o, 6, g => { px.glow(g, 1); for (let q = 0; q < 5; q++) { const e = Math.max(0, u - q * 5), f = Math.max(0, u - (q + 1) * 5), b = a * (1 - q * .17); if (e <= f) continue; const A = at(e, o), B = at(f, o); px.blend(g, b * .75, 'normal', () => px.line(g, A[0], A[1] + w, B[0], B[1] + w, '#10202a', w)); px.blend(g, b, 'normal', () => px.line(g, A[0], A[1], B[0], B[1], q > 1 ? '#8fdcea' : q ? '#bff6ff' : '#ffffff', q ? w : w + 1)); } }, { emissive: true, bias: .4 });
+  }
+}
+BUS.on('draw', ({ r }) => { if (ED.L && ED.L.mkaLanes) for (const h of ED.heroes) if (h.HNA_lift > .05 && !h.dead) HNA_liftDraw(h, r); }, 'global');
 /** a point of the cloth drawn toward (x, y, z) */
 function HNA_pull(q, x, y, z, k) { q.x += (x - q.x) * k; q.y += (y - q.y) * k; q.z += (z - q.z) * k; q.px = q.x; q.py = q.y; q.pz = q.z; }
-BUS.on('step', e => { if (ED.L && (ED.L.mkaLanes || ED.heroes.some(h => HNA_SAIL.has(h.rig)))) HNA_capes(e.dt); }, 'global');
-/** what a roll down the wind becomes: a row of the dodges' own table where the game has one (24b-step-and-blade.js); else the roll itself, as it begins */
-if (REG.dodges) def('dodges', 'gale', { rank: 35, may: (h, [, x, y]) => Math.hypot(x - h.x, y - h.y) < HNA_R.far + 60 && HNA_floor(x, y), plan: HNA_gale, go: HNA_ride });
+BUS.on('step', e => { if (ED.L && (ED.L.mkaLanes || (PTY.all || ED.heroes).some(h => h.HNA_lift > 0 || HNA_SAIL.has(h.rig)))) HNA_capes(e.dt); }, 'global');
+/** he comes down in the midst of them, and is seen: on his knee he is drawn over whoever stands between him and the eye */
+BUS.on('step', () => { for (const h of PTY.all || ED.heroes) { const on = !!h.rigState && h.rigState.hnaLand > .34; if (on !== !!h.HNA_over) { h.HNA_over = on; h.drawBias = on ? 26 : 0; } } }, 'global');
+/** what a roll down the wind becomes: a row of the dodges' own table where the game has one (24b-step-and-blade.js; n: how many numbers its plan is, or another device's is thrown away as it comes); else the roll itself, as it begins */
+if (REG.dodges) def('dodges', 'gale', { rank: 35, n: 3, may: (h, [, x, y]) => Math.hypot(x - h.x, y - h.y) < HNA_R.far + 60 && HNA_floor(x, y), plan: HNA_gale, go: HNA_ride });
 else BUS.on('dodge', ({ h }) => { if (h.net && !h.bot) return; const st = MOV_stick(h), p = HNA_gale(h, h.dodgeDir, Math.hypot(st[0], st[1]) > .1); if (!p) return; if (ED.net === 'client') netDid('HNA_ride', h, p[0], p); netAs(ED.net ? h : null, () => HNA_ride(h, p)); }, 'global');
 
 /* ---------- 4. THE SLUICE ---------- */

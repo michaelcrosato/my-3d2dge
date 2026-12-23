@@ -1,6 +1,6 @@
 // The blade, the light, the tide and the wind in a shared world (src/emberdeep/48a-hands-a.js; 98-net.js), three copies. What a guest does with his hands is done on his own copy at once and by the host's hero of him just after, and all three
 // have the same in the end: a rune circle spent and whoever knelt in it struck, a pylon's charge gone through the floor, a nest burst; a brand in his hand on every screen, thrown and burning on every one, or knocked from it by the host's word; a
-// canal run dry, cell for cell, what lay in it there once, and full again; a gust ridden to one place.
+// canal run dry, cell for cell, what lay in it there once, and full again; a gust ridden to one place, the cape spread on every screen, whoever of them rides it.
 import { pageRound } from '../hub-page.mjs';
 import { FILE, check, note, done } from './lib.mjs';
 
@@ -34,6 +34,14 @@ await go(4);
   const i = H.ED.L.mkaLanes.reduce((b, l, k, a) => (l.len > a[b].len ? k : b), 0), ln = A.ED.L.mkaLanes[i], at = u => [ln.x + ln.dir[0] * u, ln.y + ln.dir[1] * u]; await put(...at(14)); await watch(...at(ln.len * .5)); let rode = false, seen = false, top = 0; const v = A.game.view, way = ln.dir;
   await wait(() => ln.gust > .55 && ln.gust < .8, 6); const [x0, y0] = at(14); for (const X of [H, A]) { const q = his(X); q.x = x0; q.y = y0; } const I = A.game.input, S = v.groundDirToScreen(...way), keys = [S[0] > .3 ? 'KeyD' : S[0] < -.3 ? 'KeyA' : null, S[1] > .3 ? 'KeyS' : S[1] < -.3 ? 'KeyW' : null].filter(Boolean); for (const c of keys) key(true, c); await run(.1); await tap('Space'); await wait(() => { const a = own().act; if (a && a.name === 'HNA_ride') rode = true; if (his(B).rigState && his(B).rigState.hnaRide) seen = true; top = Math.max(top, his(H).z || 0); return rode && !a; }, 3); for (const c of keys) key(false, c); await wait(() => { if (his(B).rigState && his(B).rigState.hnaRide) seen = true; return seen; }, 1.5); await run(1.2);
   check(rode && seen && top > 20, 'a guest rides the gust on his own copy, the host\'s hero of him does, and the third sees it', [rode, seen, top, ln.gust]); check(near(all.map(X => [his(X).x, his(X).y]), 14) && Math.hypot(own().x - x0, own().y - y0) > 60, 'and he comes down in one place', all.map(X => [his(X).x, his(X).y].map(Math.round)));
+}
+// (the one of them with a cape, whoever he is: the host's own rider too is seen by the others with it spread, and with the wind at his feet before)
+{
+  const W = H.ED.heroes.find(h => h.rig && h.rig.o && h.rig.o.cape), C = [HC, AC, BC].find(c => c.copy.ed().HUB.me === W.pid), X0 = C.copy.ed(), it = X => X.ED.heroes.find(h => h.pid === W.pid), i = H.ED.L.mkaLanes.reduce((b, l, k, a) => (l.len > a[b].len ? k : b), 0), ln = X0.ED.L.mkaLanes[i], [x0, y0] = [ln.x + ln.dir[0] * 14, ln.y + ln.dir[1] * 14], mid = [ln.x + ln.dir[0] * ln.len * .5, ln.y + ln.dir[1] * ln.len * .5]; H.ED.foes.length = 0;
+  for (const X of all) for (const Y of [H, X]) { const q = Y.ED.heroes.find(h => h.pid === X.HUB.me); if (q && q.pid !== W.pid) [q.x, q.y] = mid; } const set = () => { for (const X of [H, X0]) { const q = it(X); q.x = x0; q.y = y0; } }; set(); await run(.8); await wait(() => ln.gust < .4, 6); await wait(() => { set(); return ln.gust > .55 && ln.gust < .8; }, 6); set(); await run(.12); const lift = all.map(X => it(X).HNA_lift || 0), was = all.map(X => 0 + it(X).rig.o.cape.width);
+  const press = (down, code) => { C.copy.sync(); C.copy.page.key(down ? 'keydown' : 'keyup', code); }, S = X0.game.view.groundDirToScreen(...ln.dir), keys = [S[0] > .3 ? 'KeyD' : S[0] < -.3 ? 'KeyA' : null, S[1] > .3 ? 'KeyS' : S[1] < -.3 ? 'KeyW' : null].filter(Boolean), wide = [0, 0, 0], rode = [0, 0, 0]; for (const c of keys) press(true, c); await run(.06); press(true, 'Space'); await run(.06); press(false, 'Space');
+  await wait(() => { all.forEach((X, k) => { const h = it(X); if (h.rigState && h.rigState.hnaRide) { rode[k]++; wide[k] = Math.max(wide[k], h.rig.o.cape.width); } }); return false; }, 1.6); for (const c of keys) press(false, c); await run(.8); const back = all.map(X => it(X).rig.o.cape.width);
+  check(rode.every(n => n > 6) && wide.every(w => w > 12) && lift.every(l => l > .1), 'whoever has a cape rides the wind with it spread on all three, and the wind lifts at his feet on all three before', [W.character, X0 === H ? 'the host' : 'a guest', { rode, wide, lift, was }]); check(back.every(w => w < 9), 'and it hangs from his shoulders again after', back);
 }
 // ---------- a pylon ----------
 await go(8);
