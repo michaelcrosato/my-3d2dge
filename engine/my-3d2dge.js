@@ -7706,11 +7706,12 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
  *    What stands still for them: a Mover under sitDown, pray, cower, despair and kneeSlide; grief keeps half its speed; the others it walks on under. What lets them go by
  *    itself: the stick or a jump (sitDown, pray, cower, despair, warm; kneeSlide a jump, and the stick from rise on), a hit, a blow that wants the hand, whatever outranks them.
  *    A weapon is waved by joy, pump, anger, help and kneeSlide, stays in the right hand for aloft, and is at the hip while the others have the hands.
- *    WITH HIS HANDS FULL  an arm that carries a thing goes on carrying it over any of these and of section 29's, and the rest of him does what the table says: he leaps for joy with the torch
- *    up, talks with the other hand, dances with the cup over his head. On a Mover that is what it holds with carry: 'hand', 'high' or 'trophy' (section 19j); else the state's carryHand, carryHigh and
- *    carryTrophy. A Mover with a thing in one hand has the other do what a table has one hand do (aloft, toast, salute, horn), whatever side it is told. What wants a hand that is full (the lute:
- *    both) it refuses, play answers null, and so it does every one of them with a load in both arms or over its head; and taking such a thing in hand ends the one that wants the hand. For a figure
- *    alone, and a body that is no Mover, say the side yourself, { side: -1 } with a torch in the right: a toast by the hand that is full does not show
+ *    WITH HIS HANDS FULL  an arm that carries a thing goes on carrying it over any gesture of the whole body, these and section 29's, and the rest of him does what the table says: he leaps for joy
+ *    with the torch up, talks with the other hand, dances with the cup over his head. (Those of an arm or the upper body, further up, give way to it: wave with the other, { side: -1 }.)
+ *    On a Mover that is what it holds with carry: 'hand', 'high' or 'trophy' (section 19j); else the state's carryHand, carryHigh and carryTrophy. A Mover with a thing in one hand has the other do
+ *    what a table has one hand do (aloft, toast, salute, horn), whatever side it is told. What wants a hand that is full (the lute: both) it refuses, play answers null, and so it does every one of
+ *    them with a load in both arms or over its head; and taking such a thing in hand ends the one that wants the hand. For a figure alone, and a body that is no Mover, say the side yourself,
+ *    { side: -1 } with a torch in the right: a toast by the hand that is full does not show
  *    ONE OF YOUR OWN
  *      E.gesture('shade', { beats: [['up', .2], ['held', .5], ['down', .2]], mask: 'arm', poses: { up: { fromHead: true, hand: [.8, .6, .4] }, held: 'up' } });
  *      E.gesture('stamp', { beats: [['lift', .15], ['down', .08], ['held', .3]], poses: { lift: { footR: [.1, .05, .3], hands: 'hip' }, down: { hips: [0, 0, -.08], hands: 'hip', face: 'angry', ease: 'inQuad' }, held: 'down' } });
@@ -16270,7 +16271,7 @@ Object.assign(Mover.prototype, {
  *    With a light thing, up or down, its free hand works what one hand works (operate: section 24's HANDS FULL) and it sits down
  *    with it (sit: section 19z), the thing in its lap hand; with both hands full it shoulders a door open, and works nothing
  *    else. It leaps for joy, talks, dances and sits on the ground with it, the arm that carries going on with that, and with a
- *    trophy too (section 11f's WITH HIS HANDS FULL: what of those it refuses).
+ *    trophy too (section 11f's WITH HIS HANDS FULL: what of those it refuses); while a thing is on its way up or down, none of it.
  *    Its numbers, as holdZ is the head's: handZ (16.4: how high over its feet the hand holds a thing), highZ (33.8: how high
  *    the foot of one held up, or of a trophy, is over them) and bellyZ (12: how high a heavy thing's foot rides), for a figure
  *    taller or shorter than the body.
