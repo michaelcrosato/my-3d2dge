@@ -1547,7 +1547,7 @@ bramBeat.sup = Object.assign(sitStep(SUP.bram, .12, SUP.secs, {
   tick(n) {
     n.sup = n.sT; for (const t of SUP.bites) if (cue(n, n.sT, t, 'b')) signs(n, 'eat', { keep: '', thing: 'spoon' }); const f = ED.L.npcs.find(q => q.id === 'finch' && q.supper);
     for (const [t, who, what] of SUP.talk) if (cue(n, n.sT, t, 's')) { const m = who === 'bram' ? n : f; if (m && f) { tells(m, what, m === n ? f : n); for (let i = 0; i < 4; i++) game.after(i * .13, () => tsfx(TWN_SFX.blip, m.x, m.y, { vol: .5, pitch: m.S.voice * (.9 + Math.random() * .3) })); } }
-    if (f && cue(n, n.sT, SUP.clink)) { for (const m of [n, f]) signs(m, 'toast', { keep: '', side: m === n ? -1 : 1 }); game.after(.42, () => { tsfx(TWN_SFX.tink, SUP.table[0], SUP.table[1], { vol: 1.6, pitch: 1.3 }); P.glints(SUP.table[0] - 2, SUP.table[1] - 7, 20, 3, '#ffe9a0', 3); }); }
+    if (f && cue(n, n.sT, SUP.clink)) { for (const m of [n, f]) signs(m, 'toast', { keep: '', side: m === n ? -1 : 1 }); game.after(.42, () => { tsfx(TWN_SFX.tink, SUP.table[0], SUP.table[1], { vol: 1.6, pitch: 1.3 }); P.glints(SUP.table[0] - 2, SUP.table[1] - 7, 20 * MOV_tall(game.view), 3, '#ffe9a0', 3); }); }
   } }));
 /** Finch leaves his place and sits with him, his lute stood against the table, till the other gets up */
 function supper(f, bram) {
@@ -1630,7 +1630,7 @@ townNPC('finch', {
   ],
   after(n, r) {
     for (const [it, x, y, H] of n.left || []) stands(r, it, x, y, H);
-    for (const o of n.notes || []) r.queue(o.x, o.y, 0, g => { const [sx, sy] = r.w(o.x, o.y, o.z), u = o.t / o.max; px.blend(g, u < .15 ? u / .15 : 1 - Math.max(0, (u - .6) / .4), 'normal', () => E.font.text(g, '♪', Math.round(sx), Math.round(sy), o.c, { align: 'center', outline: '#2a1a2a', scale: o.big && r.view.scale > 1.6 ? 2 : 1 })); });
+    for (const o of n.notes || []) r.queue(o.x, o.y, 0, g => { const [sx, sy] = r.w(o.x, o.y, o.z * MOV_tall(r.view)), u = o.t / o.max; px.blend(g, u < .15 ? u / .15 : 1 - Math.max(0, (u - .6) / .4), 'normal', () => E.font.text(g, '♪', Math.round(sx), Math.round(sy), o.c, { align: 'center', outline: '#2a1a2a', scale: o.big && r.view.scale > 1.6 ? 2 : 1 })); });
   },
   hi: [TX('town.finch.hi_1'), TX('town.finch.hi_2'), TX('town.finch.hi_3')],
   intro: TX('town.finch.intro'),
