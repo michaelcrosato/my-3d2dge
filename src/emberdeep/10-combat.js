@@ -4,7 +4,9 @@
  * head (height for numbers), mass (knockback resistance, 1 = normal) } and optional react(hit), onDie(hit),
  * onBeforeHit(hit, amount) -> amount (blocks, shields). The hero, monsters, allies and bosses all qualify.
  * A HIT is { src, amount, el, var, crit, critMul, kb, ang, up, stun, status, statusChance, statusPower, tags: [],
- * skill, proc, noNumber }. dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
+ * skill, proc, noNumber, fells (true: it takes a man's weight off its feet, however little it shoves; a number: one
+ * so many times as hard to fell), pins (true: felled so it goes down where it stands: foeFelled, 30-foe-falls.js) }.
+ * dealDamage(target, hit) runs it: crit, resistances, armor, statuses, reaction, events.
  * ============================================================================= */
 /** the units a team fights: the hero side hits monsters, monsters hit the hero and his allies */
 function enemiesOf(team) { return team === 'hero' ? ED.foes : heroSide(); }
@@ -162,12 +164,17 @@ function hitCircle(team, x, y, rad, mk, set) {
   if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } const h = mk(t); if (h) hitThing(t, h); });
   return n;
 }
+/** is u, within reach of (x, y), in a cone's arc: within half of facing, or right at its point */
+const inCone = (u, x, y, facing, half) => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
+/** the cone that is striking now: [x, y, facing, range, half], or null (who stands in the way of one that lies there is asked of the blow itself: foeOverIt, 30-foe-falls.js) */
+let CONE = null;
 /** melee cone: enemies within range of (x, y) and within half of facing */
 function hitCone(team, x, y, facing, range, half, mk, set) {
-  let n = 0;
-  const test = u => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
-  eachEnemy(team, x, y, range, u => { if (set && set.has(u)) return; if (!test(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
-  if (team === 'hero') eachThing(x, y, range, t => { if (set && set.has(t)) return; if (!test(t)) return; if (set) set.add(t); hitThing(t, mk(t)); });
+  let n = 0; const was = CONE, out = u => (set && set.has(u)) || !inCone(u, x, y, facing, half); CONE = [x, y, facing, range, half];
+  try {
+    eachEnemy(team, x, y, range, u => { if (out(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
+    if (team === 'hero') eachThing(x, y, range, t => { if (out(t)) return; if (set) set.add(t); hitThing(t, mk(t)); });
+  } finally { CONE = was; }
   return n;
 }
 
@@ -234,7 +241,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce; });
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t)) return; p.hitSet.add(t); hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; });   // (through: it breaks, and the bolt flies on: the dead that lie in ice)
     if (done) { end(); return false; }
     return true;
   };

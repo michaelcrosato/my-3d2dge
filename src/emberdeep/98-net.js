@@ -419,7 +419,8 @@ function netPose(m) {
 function netFoeBorn(m) {
   const d = { k: m.kind, x: netR1(m.x), y: netR1(m.y), l: m.level, h: m.maxHp, p: m.pal };
   if (m.el !== (m.arch.el || 'phys')) d.e = m.el; if (m.elite) { d.q = m.elite; d.n = m.name; } if (m.affixes.length) d.a = m.affixes; if (m.scale !== 1) d.s = m.scale; if (m.pack) d.g = m.pack; if (m.glow) d.w = m.glow;
-  if (m.spawnT <= 0) d.i = 1; if (m.boss && m.bossDef && REG.bosses[m.bossDef.id] === m.bossDef) { d.b = m.bossDef.id; if (ED.mode === 'proving') d.v = PROVE.wave; }   // (v: a wave's boss is composed, from the wave's number alone: 90-scenes.js proveBoss)
+  if (m.spawnT <= 0) d.i = 1; if (m.act && m.act.name === 'rising') d.c = m.act.n;   // (c: it comes up out of the floor, by its act's own number)
+  if (m.boss && m.bossDef && REG.bosses[m.bossDef.id] === m.bossDef) { d.b = m.bossDef.id; if (ED.mode === 'proving') d.v = PROVE.wave; }   // (v: a wave's boss is composed, from the wave's number alone: 90-scenes.js proveBoss)
   if (m.arch.netBorn) d.o = m.arch.netBorn(m);
   return d;
 }
@@ -429,7 +430,7 @@ function netFoeMake(id, d) {
     const m = d.b && Object.hasOwn(REG.bosses, d.b) ? spawnBoss(d.b, netNum(d.x), netNum(d.y), {}) : spawnMonster(d.k, netNum(d.x), netNum(d.y), { level: d.l, el: d.e, elite: d.q || 0, name: d.n, affixes: Array.isArray(d.a) ? d.a : d.q ? [] : undefined, scale: d.s, pal: d.p && typeof d.p === 'object' ? d.p : undefined, instant: !!d.i });
     if (!m) return null;
     if (m.boss) ED.boss = m; if (d.h > 0) m.hp = m.maxHp = d.h; if (d.g) m.pack = d.g; if (Array.isArray(d.w)) m.glow = d.w; m.NET_id = id; m.cool = 9;
-    if (m.arch.netMade) m.arch.netMade(m, d.o);
+    if (m.arch.netMade) m.arch.netMade(m, d.o); if (netNum(d.c) > 0 && !MOV.off) { netActPut(m, NET_KINDS().indexOf('rising') + 1, 2 * netNum(d.c), 0); if (m.act) FAL_first(m, m.act); }   // (as it is first seen here too: 30-foe-falls.js)
     return m;
   }));
 }

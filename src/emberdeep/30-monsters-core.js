@@ -344,7 +344,7 @@ function updateFoes(dt) {
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
     // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head) and where its act says no hand shoves it
-    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && (h.z || 0) < foeTop(m) - 5) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && (h.z || 0) < foeTop(m) - 5) { const R = ((m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2) * foeRoom(m); const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
   if (held) foesInHands(list, dt0);
@@ -384,10 +384,10 @@ function separate(list) {
   const G = GRID;
   for (const e of list) {
     if (!e.alive || e.air || (e.act && e.act.noPush)) continue;
-    const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0;
+    const cx = (e.x / G.C) | 0, cy = (e.y / G.C) | 0, own = foeRoom(e);
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const a = G.m.get(G.key(cx + ox, cy + oy)); if (!a) continue;
-      for (const b of a) { if (b === e || b.air || (b.act && b.act.noPush)) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = e.r + b.r + 2; if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
+      for (const b of a) { if (b === e || b.air || (b.act && b.act.noPush)) continue; const dx = e.x - b.x, dy = e.y - b.y, mm = (e.r + b.r + 2) * Math.min(own, foeRoom(b)); if (dx >= mm || dx <= -mm || dy >= mm || dy <= -mm) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < mm && d > .01) { const k = (mm - d) / d * .5 * (b.mass || 1) / ((e.mass || 1) + (b.mass || 1)) * 2; e.x += dx * k; e.y += dy * k; } }
     }
   }
 }
@@ -430,12 +430,12 @@ function drawFoe(m, r) {
   if (m.lies && !m.alive && m.rig) { foeLiesDraw(m, r, alpha); return; }
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const [fl, fm, oc] = foeTint(m), outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
-  const sunk = foeSunk(m); if (sunk) foeHole(m, r); else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
+  const sunk = foeSunk(m), lay = m.rig ? foeAslant(m, view, !!m.act && m.act.name === 'floored') : view; if (sunk) { /* (it stands in a hole, not on the floor: FAL_holes, 30-foe-falls.js) */ } else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : 1;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
+  if (m.rig) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.blob) r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, m.z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline });
@@ -481,7 +481,8 @@ function drawFoeBars(r) {
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp)) continue;
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
-      const [x, y] = r.w(m.x, m.y, m.z + (m.head || 28) * (m.scale || 1) + 4), w = m.elite ? 26 : 16;
+      const hi = m.act && m.rig ? Math.max(m.z, m.rig.head()[2]) + 5 : m.z + (m.head || 28) * (m.scale || 1);   // (one in somebody's hands or flung lies: over it as it is, not where it would stand)
+      const [x, y] = r.w(m.x, m.y, hi + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
       if (m.elite === 2) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight)
     }

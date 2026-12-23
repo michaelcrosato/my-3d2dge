@@ -23,8 +23,11 @@
  *                       noTarget  no hero's aim, no autopilot and no power that looks for a foe picks it (aimable)
  *                       noHit     blows pass it by, and what eats at its life waits
  *                       placed    its place is somebody else's to write (its holder's, an E.Action's): nothing of its own step moves it
+ *                       room      (on the act itself, 0 to 1) how much of its own room it takes: a hero and its neighbours are kept off it by that share of the way they are else, so that one that
+ *                                 gets up among them is put aside by and by, never in one step (foeRoom)
  *                       wear      its picture, by the kind of body (2): (m, u, a) => words;  at(m, by, a) => [x, y, z, facing]: where the one who has it has it
- *                       update(dt, m, a), end(why, m, a): of every act of the kind (its own come after)
+ *                       update(dt, m, a, all), end(why, m, a): of every act of the kind (its own come after). dt is less for one that is chilled and 0 for one that stands stunned; all is the step with nothing
+ *                                 taken off. An act goes by these two and never by game.time, which runs on while a panel holds the world still
  *                       land(m, a): each time it comes down on a floor; struck(hit, m, a): each time a blow has hurt it (an act may bring its own in place of the kind's)
  *                       show(dt, m, a): what every copy of a shared world does by itself while it lasts (dust, sparks, a sound): no rule in it
  *    There are: finished (23-executions.js), held, thrown (3), launched (a pad's: 47-mechanics-b.js).
@@ -98,7 +101,7 @@ function foeActStep(m, dt) {
   if (a.noMind && !a.placed && !m.air) { const k = Math.exp(-6 * dt * (m.traction === undefined ? 1 : m.traction)); m.vx *= k; m.vy *= k; }
   a.t += own; if (a.dur) a.u = Math.min(1, a.t / a.dur);
   let on = !a.dur || a.t < a.dur; const says = r => { if (r !== undefined) on = !!r; };
-  if (S.update) says(S.update(own, m, a)); if (on && a.update && m.act === a) says(a.update(own, m));
+  if (S.update) says(S.update(own, m, a, dt)); if (on && a.update && m.act === a) says(a.update(own, m));
   if (!on && m.act === a) endFoeAct(m, 'done'); else if (S.show && m.act === a) S.show(own, m, a);
 }
 BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'level'); }, 'global');
@@ -106,8 +109,10 @@ BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'lev
 const foeTold = (ev, e) => handsEvent(ev, Object.assign({ h: heroOf(e.by), x: e.m.x, y: e.m.y }, e));   // (71-hands.js: held to its table)
 /** may a hero's aim, the autopilot or a power that looks for a foe pick m */
 const aimable = m => m.alive && !m.untargetable && !(m.spawnT > 0) && !(m.act && m.act.noTarget);
-/** how high the top of its head is over the floor (a boss's head is its own size already) */
-const foeTop = m => (m.z || 0) + (m.head || 28) * (m.boss ? 1 : m.scale || 1);
+/** how high the top of its head is over the floor now, as it stands or lies there (foeStands: 30-foe-falls.js. A boss's head is its own size already) */
+const foeTop = m => (m.z || 0) + (m.head || 28) * (m.boss ? 1 : m.scale || 1) * foeStands(m);
+/** how much of its room foe m takes: 1, or what its act says (room) */
+const foeRoom = m => (m.act && m.act.room !== undefined ? m.act.room : 1);
 /** who has what becomes of m now to his name: whoever threw it, else the hero who struck it last, else player 1 */
 const foeCredit = m => m.flungBy || (m.hitBy && m.hitBy.team === 'hero' ? m.hitBy : ED.hero);
 
