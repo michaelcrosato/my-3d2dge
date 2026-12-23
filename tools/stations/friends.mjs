@@ -14,7 +14,7 @@
 //      views the lad is in the picture for the whole of his flight; and nothing is written over the two of them while they are at it
 //   8. out of hearts he is down on his elbows and crawls by the stick, the lad comes running and pulls him up, whole; a jump press gets him up by himself; far from the rocks, at the slimes, the lad comes from out of the picture. He goes down
 //      on his face in one fall, no joint of his leaping; and where something stands between them (a fence, a table) he is not waited for
-//   9. Y, the key that starts a station again, pressed in the middle of each pair: the station is there to be played as before
+//   9. Y, the key that starts a station again, pressed in the middle of each pair: the station is there to be played as before; and left by another address in the middle of the lift, the hurt man comes down to the ground
 //  10. by touch and on a pad each of these stations says as much as at the keys
 // Usage: node tools/build.mjs, then node tools/stations/friends.mjs   (or node tools/stations-test.mjs friends). Pictures: check-output/stations/hurt_road-shoulder.png, leg_up-up.png, throw_on-over.png, fallen-hand.png
 import { station, check, every, note, done } from './lib.mjs';
@@ -120,6 +120,8 @@ const AGAIN = {   // each: [its station, how it is begun, how it is seen to be t
 };
 const Y9 = await Promise.all(Object.entries(AGAIN).map(([name, [id, begin, whole]]) => S[id].visit({ into: .5 }, (F, [name, begin, whole]) => { begin = (0, eval)('(' + begin + ')'); whole = (0, eval)('(' + whole + ')'); const R = { name, bad: [] }; for (const t of [30, 66, 110, 170]) { begin(F); F.tick(t); const mid = F.act + ' ' + F.beat; F.press('pgAgain').tick(20); F.go(); F.tick(20); begin(F); if (whole(F) < 0) R.bad.push([t, mid]); F.press('pgAgain').tick(30); } return R; }, [name, begin, whole])));
 every(Y9, r => r && !r.bad.length, 'pressed at four moments of each of the seven, the station can be played as before');
+const LIFT = await S.hurt_road.visits([52, 60].map(at => [{ into: .5 }, (F, at) => { const t = () => F.PG.ground('company').hurt_road, p = t(); F.put(p.x, p.y + 30, -Math.PI / 2).tick(20); F.hold('interact'); F.tick(at); F.hold('interact', false); const mid = F.act + ' ' + F.beat; F.PG.spot('vault'); F.tick(180); const q = t(); return { mid, st: q.st, over: q.z - F.map.groundAt(q.x, q.y, 3, q.z + 1) }; }, at]));
+every(LIFT, r => r && r.mid === 'pickUp lift' && r.st === 'lies' && Math.abs(r.over) < 1, 'and left by another address in the middle of the lift, the hurt man comes down to the ground');
 
 console.log('10. on every device');
 const SAYS = await S.greet.visit({}, (F, ids) => { const n = dev => { F.I.lastDevice = dev; return ids.map(id => F.PG.howto(id).length); }, k = n('keyboard'), t = n('touch'), p = n('gamepad'); return ids.map((id, i) => ({ id, keys: k[i], touch: t[i], pad: p[i] })); }, [...ID, 'wall_run', 'two_steps', 'rail', 'far_bars', 'high_bars', 'tower_rope', 'runners', 'hook', 'jump_up', 'long_jump', 'back_flip', 'side_flip', 'three_jumps', 'wall_kick', 'pound', 'hoop', 'beams', 'cliff']);
