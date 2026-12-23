@@ -5921,7 +5921,7 @@ class Humanoid {
     // ---- outfit below the belt: tunic / robe / coat ----
     const out = o.outfit, hz = Math.max(J.hipL[2], J.hipR[2]) + .9;
     if (out === 'tunic' || out === 'robe' || out === 'coat') {
-      const off = (this._slL || []).some(a => a.N.legs > 0) || (this._slF || []).some(f => f.arc && !f.keys) ? Math.max(0, Math.min(J.footL[2], J.footR[2])) : 0, hs = off > 0 ? Math.min(hz, o.hipZ + .9) : hz;   // (off the floor in a gesture of the whole body, a leap for joy: the robe's hem goes up with the lower foot, a coat is no longer than on a man who stands: section 11f)
+      const off = (this._slL || []).some(a => a.N.legs > 0) || (this._slF || []).some(f => f.whole && !f.keys) ? Math.max(0, Math.min(J.footL[2], J.footR[2])) : 0, hs = off > 0 ? Math.min(hz, o.hipZ + .9) : hz;   // (off the floor in a gesture of the whole body, a leap for joy: the robe's hem goes up with the lower foot, a coat is no longer than on a man who stands: section 11f)
       const len = out === 'robe' ? hz - off - .6 : out === 'coat' ? hs * .62 : hs * .42, fl = out === 'robe' ? 1.55 : 1.3, dep = o.torsoW * .7;
       const tail = out === 'coat' ? -1.2 - 2.2 * Math.min(1, this._spW) : 0, fwd = this._atkW * .3;
       const lat = [Sp([J.hipC[0], -o.hipHalf * 1.25, hz]), Sp([J.hipC[0], o.hipHalf * 1.25, hz]), Sp([J.hipC[0] + tail * .5 + fwd, o.hipHalf * 1.25 * fl, hz - len]), Sp([J.hipC[0] + tail * .5 + fwd, -o.hipHalf * 1.25 * fl, hz - len])];
@@ -6933,6 +6933,8 @@ E.Action = Action;
 
 // does what a shows lie over b, a gesture of the whole body: an arm that carries something (its entry's over), which b leaves its thing? Not where b has that hand for a thing of its own (a, b: { e, keys, side, thing }: a moment, or what a play would be)
 const liesOver = (a, b) => { if (!a.e.over || !b.e.whole) return false; const th = b.thing || b.e.thing; return !th || !(((Humanoid.things || {})[th] || {}).both || !a.keys || a.keys.includes(b.side < 0 ? 'handL' : 'handR')); };
+// does a moment's arm swing in an arc about its shoulder on its way in and out (section 11f's armLay), and not round the chest: a gesture's of the whole body, one held up over the head, one that lies over such a gesture?
+const byArc = N => !!(N.e.whole || N.e.arc || N.tops);
 // a list of actions that run at once, on a body or a figure: do those that move a joint of M give way to this rank? Let go of them, and of any that
 // one's end plays as it is cut short (the cap: an end that always plays again). The first of three places that is free
 // (rank: the one that wants them. Over one that lies under what has a mask and a lower rank, its under, that one goes: the two do not meet)
@@ -7019,9 +7021,9 @@ Object.assign(Humanoid.prototype, {
       const N = X.find(n => n.key === a.key); if (N && !N.cut && !(typeof N.key === 'string' && !N.sure && !N.e.loop && a.all !== null && Math.abs(N.all - a.all) > .35)) continue;   // (a leap in a moment given by hand: the same one, begun again)
       L.splice(L.indexOf(a), 1); const n = a.N; if (!was) continue;
       for (const f of F.slice()) if (!n.show || (f.keys && f.keys.every(k => n.show.includes(k)))) F.splice(F.indexOf(f), 1);   // (it holds all that was seen of those whose joints it covers)
-      F.push(Object.assign({}, was, { keys: n.show, arc: !!n.e.whole, over: !!n.e.over && X.some(b => liesOver(n, b)), arm: !!n.tops, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));   // (over: an arm let go of what it carried in the middle of a gesture of the whole body, and comes to that from over it; arm: an arm's picture, that goes with its shoulder)
+      F.push(Object.assign({}, was, { keys: n.show, whole: !!n.e.whole, arc: byArc(n), over: !!n.e.over && X.some(b => liesOver(n, b)), arm: !!n.tops, w: 1, out: n.out === undefined ? n.e.out === undefined ? .1 : n.e.out : n.out }));   // (over: an arm let go of what it carried in the middle of a gesture of the whole body, and comes to that from over it; arm: an arm's picture, that goes with its shoulder)
     }
-    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.show)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.show : F.flatMap(f => f.keys).filter(k => !N.show || N.show.includes(k)) }) : null }); if (a.N && a.N.beat !== N.beat) a.left = a.N.beat; a.N = N; a.all = N.all;   // (left: the beat it was in before this one)
+    for (const N of X) { let a = L.find(a => a.key === N.key); if (!a) { L.push(a = { key: N.key, w: 0, from: was && F.some(f => meets(f.keys, N.show)) ? Object.assign({}, was, { keys: F.some(f => !f.keys) ? N.show : F.flatMap(f => f.keys).filter(k => !N.show || N.show.includes(k)), arm: !!N.tops }) : null }); for (const f of F) if (f.over && meets(f.keys, N.show)) f.over = false; } if (a.N && a.N.beat !== N.beat) a.left = a.N.beat; a.N = N; a.all = N.all;   // (left: the beat it was in before this one; f.over: an arm's picture is over what goes on, and under what takes its place)
       if (a.over !== undefined && a.over !== !!N.over && was) { a.w = 0; a.slow = .18; a.from = Object.assign({}, was, { keys: N.show, arm: !!N.tops || a.tops }); }   // (what it lay over came or went, a seat sat on or left: it eases from where it was shown, at a seat's pace)
       a.over = !!N.over; a.tops = !!N.tops; }
     this._slK = 0; if (!L.length && !F.length) { this._slP = null; return null; }
@@ -7030,9 +7032,9 @@ Object.assign(Humanoid.prototype, {
     const lay = (a, base) => {   // (an entry posed and laid: from the body's own joints, or, over a pose that lies under, from the joints as that has left them: base, N.over)
       const N = a.N, w = easeW(a.w), J = this.J, sp = this.spin, tl = this.mocapTilt, d = this.downW, fn = typeof N.e.pose === 'string' ? (Humanoid.poses || {})[N.e.pose] : N.e.pose;
       if (fn) {
-        const shown = N.over || (N.e.over && F.some(f => f.arc)); this.J = copyJ(shown ? base || J : bare); this.spin = shown ? sp : spin;   // (an arm that carries something too, while a gesture of the whole body lets go: from the trunk as that brings it up)
+        const shown = N.over || (N.e.over && F.some(f => f.whole)); this.J = copyJ(shown ? base || J : bare); this.spin = shown ? sp : spin;   // (an arm that carries something too, while a gesture of the whole body lets go: from the trunk as that brings it up)
         this.mocapTilt = null; this.downW = this._slD; fn(this.J, 1, this, { name: N.name, beat: N.beat, u: N.u, all: N.all, side: N.side, lap: N.lap || 0, over: !!N.over, left: a.left, legs: N.legs, s: this._slSt });
-        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.show, arc: !!N.e.whole, d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
+        const P = { J: this.J, spin: this.spin, tilt: this.mocapTilt, down: this.downW, keys: N.show, arc: byArc(N), d: a.d, t: a.t || (a.t = {}) }; this.J = J; this.spin = sp; this.mocapTilt = tl; this.downW = d; this._lay(P, w); a.d = P.d;
       }
       k = Math.max(k, w);
     };
@@ -16387,12 +16389,12 @@ ACTIONS.carryHand = { beats: [['hold', 1]], mask: 'arm', over: true, fade: .12, 
   } };
 // an arm from the waist (k 0), past the front, up straight over the shoulder (1): [its way above level, radians, how far out the hand is, in arm lengths]
 const HIGH = k => [lerp(-1.05, 1.46, k), lerp(.78, .975, Math.min(1, k * 1.6))];
-ACTIONS.carryHigh = { beats: [['hold', 1]], mask: 'arm', over: true, fade: .12, out: .18, stow: 'side', word: (v, s) => s.attack && v > 0 ? null : { side: v, all: Math.min(1, Math.abs(v)) }, instead: ['hold', 'carryHand'],
+ACTIONS.carryHigh = { beats: [['hold', 1]], mask: 'arm', over: true, arc: true, fade: .12, out: .18, stow: 'side', word: (v, s) => s.attack && v > 0 ? null : { side: v, all: Math.min(1, Math.abs(v)) }, instead: ['hold', 'carryHand'],
   pose(J, w, rig, A) {
     const o = rig.o, s = A.side < 0 ? -1 : 1, S = s > 0 ? 'R' : 'L', q = J['sh' + S]; if (!q) return; const k = easeW(A.all), [a, r] = HIGH(k), L = o.armUpper + o.armLower;
     const p = ik3(q, [q[0] + Math.cos(a) * r * L, q[1] + s * lerp(1.1, L * .24, k), q[2] + Math.sin(a) * r * L], o.armUpper, o.armLower, [-.5 + .3 * k, s * lerp(.4, 1, k), -.8 + .5 * k]); J['elbow' + S] = p[0]; J['hand' + S] = p[1];
   } };
-ACTIONS.carryTrophy = { beats: [['hold', 1]], mask: 'arms', over: true, fade: .16, out: .2, stow: true, word: v => Math.min(1, Math.abs(v)), instead: ['carryHand'],   // (hold stays: it is a load over the head too, and the arms come to this out of the lift with no way down)
+ACTIONS.carryTrophy = { beats: [['hold', 1]], mask: 'arms', over: true, arc: true, fade: .16, out: .2, stow: true, word: v => Math.min(1, Math.abs(v)), instead: ['carryHand'],   // (hold stays: it is a load over the head too, and the arms come to this out of the lift with no way down)
   // both arms straight up past the ears, a hand each side of a cup (A.all: how far up, from before the belly)
   pose(J, w, rig, A) {
     const o = rig.o, k = easeW(A.all), [a, r] = HIGH(k), L = o.armUpper + o.armLower; if (!J.shL || !J.shR) return;
