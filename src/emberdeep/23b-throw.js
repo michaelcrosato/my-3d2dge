@@ -11,6 +11,8 @@
  *              down, on the wall, or in the keg it breaks. o: to [x, y] or ang and far (how far); up; pair ('hurl', 'boot': the engine's picture of its flight); from: how far into that picture it is
  *              let go of; hits: rows of numbers over THR_HITS;  spare: true: it does not come to harm by it. For the kick of a finisher too (23a-finishers.js), and a Brute's throw
  *   the sign   where there is something to throw it at, a bar under the key over its head fills and the key jumps: held, it goes up. Words once: a tip, from the third depth on, when he has finished three
+ *   a friend   of this device's, standing beside him and doing nothing, may be had too (THR_friend): the button held down lifts him, let go he flies there and comes down as off a launch pad, on whoever stands there. Any
+ *              press of his own lets him down. Not in versus, nor in a shared world on 52in1 (another device's hero is that device's to move)
  * Not in versus, not with ?moves=off, never the autopilot's but in a show (h.bot.show). Private names start with THR_. Its words are lines (23b-throw.lines.json: hurl.*, tip.hurl.*).
  * ============================================================================= */
 /** mass: the heaviest he lifts, and light: up to which it goes the whole way; up: how fast it leaves his hands upward; near: the shortest throw past his width */
@@ -138,11 +140,12 @@ function THR_meets(h, m, at) {
   const on = (q, r) => EXE_on(h, { x: at[0], y: at[1] }, q, r) || Math.hypot(q.x - at[0], q.y - at[1]) < r + 14, foes = ED.foes.filter(q => q !== m && q.alive && !(q.spawnT > 0) && !q.untargetable && on(q, q.r + m.r + 2)).slice(0, 9);
   return { foes, things: ED.L ? ED.L.things.filter(t => !t.dead && !t.hidden && (t.takes || t.kind === 'MKB_pad' /* not words */ || (t.hittable && EXE_TAKES[t.kind])) && on(t, (t.r || 5) + m.r)).slice(0, 6) : [] };
 }
+const THR_CARRIES = { THR_carry: true, THR_friend: true };
 // the ring on the floor where it will come down, and one under whoever and whatever would answer: for the player who holds it up
 BUS.on('draw', ({ r }) => {
   if (MOV.off || UI_bare()) return;
   for (const h of viewHeroes(r)) {
-    const a = h.act; if (!a || a.name !== 'THR_carry' /* not words */ || a.part === 'hurl' || !a.holds || (h.bot && !h.bot.manual) || h.dead) continue; const m = a.holds, at = a.aims(), p = game.reduceMotion ? 1 : 1 + .12 * Math.sin(game.time * 7), M = THR_meets(h, m, at), wall = at[2] === 'wall', col = '#ffd36a';
+    const a = h.act; if (!a || !THR_CARRIES[a.name] || a.part === 'hurl' || !a.holds || (h.bot && !h.bot.manual) || h.dead) continue; const m = a.holds, at = a.aims(), p = game.reduceMotion ? 1 : 1 + .12 * Math.sin(game.time * 7), M = THR_meets(h, m, at), wall = at[2] === 'wall', col = '#ffd36a';
     r.decal(() => {
       for (const q of M.foes) r.groundRing(q.x, q.y, (q.r + 3) * (2 - p), '#ff8a4a', .8);
       r.groundRing(at[0], at[1], (m.r + 5) * p, col, .85); r.groundRing(at[0], at[1], (m.r + 1.5) * p, col, .5); if (wall) r.groundDisc(at[0], at[1], m.r + 3, '#ff8a4a', .35);
@@ -169,6 +172,49 @@ function THR_show(h, t) {
 def('shows', 'hurl', { step(h, I, B, dt) {
   const a = h.act, on = a && (a.name === 'THR_grab' /* not words */ || a.name === 'THR_carry' /* not words */) && a.holds; if (!on) return false; const at = THR_best(h, a.holds, h.aim, Math.PI, THR_reach(a.holds)); I.aimAt = at || [h.x + Math.cos(h.facing) * 60, h.y + Math.sin(h.facing) * 60]; B.thrT -= dt; I._d.interact = B.thrT > 0; return true;
 } });
+/* ---------- a friend ---------- */
+/** the use each hero of the party is to the others, in every place they come to: last of all that asks for the button, and only of one who stands there */
+function THR_friendUses() {
+  const L0 = ED.L; if (MOV.off || PTY.vs || ED.net || !L0 || ED.heroes.length < 2) return; const has = L0.THR_uses || (L0.THR_uses = new Set());
+  for (const f of ED.heroes) { if (has.has(f)) continue; has.add(f); addUse(L0, { of: f, id: 'lift' /* not words */, rank: -1, fight: true, r: 5, text: () => TX('hurl.friend', { name: seatName(f) }), verb: () => TX('hurl.verb.lift'), can: (h, u) => THR_stands(f) && (!h.act || h.act.atUse === u) && ED.heroes.includes(f), hold: () => ({ secs: .3, sound: null, act: { cancel: true }, done: h => THR_friend(h, f) }) }); }
+}
+/** does hero f stand there, on the floor, his hands empty */
+const THR_stands = f => f.alive && !f.dead && !f.act && !(f.z > .5) && f.dodgeT <= 0 && !(f.potionT > 0) && Math.hypot(f.vx, f.vy) < 8;
+/** any button of his own, but for the stick */
+const THR_presses = f => { const I = heroInput(f); if (f.slotQ || f.dodgeQ > 0) { f.slotQ = null; f.dodgeQ = 0; return true; } return ['dodge' /* not words */, 'interact', 'potion' /* not words */, ...SLOT_ACTS].some(a => I.pressed(a)); };
+function THR_friend(h, f) {
+  if (!THR_stands(f) || PTY.vs || ED.net) return; MOV.applied = true; let A = new E.Action('heave', { body: h, other: f, speed: 1.15 }), go = false, out = false;
+  const borne = startAction(f, { name: 'THR_borne' /* not words */, placed: true, tall: true, cancel: false, interrupt: false, moveK: 0, z: f.z, face: f.facing, rig: { hurt: false }, off: false, update() { h.THR_f = f; if (THR_presses(f)) this.off = true; return !this.off && !!h.act && h.act.holds === f; }, end() { if (out) return; THR_down(h, f); } }), words = s => { const q = EXE_words(s); borne.rig = Object.assign(q, { expr: 'smile' }); borne.z = f.z; borne.face = f.facing; };
+  sfxAt('hnd_heave', h, { vol: .8 });
+  startAction(h, { name: 'THR_friend' /* not words */, holds: f, part: 'heave' /* not words */, slots: true, placed: true, cancel: true, moveK: 0, face: A.facing, z: 0, unsaid: true, to: null, rig: A.rigState(), aims() { return this.to || THR_land(h, f); }, use: () => [TX('hurl.friend.go', { name: seatName(f) }), TX('hurl.verb'), null],
+    update(dt) {
+      if (!out && f.act !== borne) return false; if (!useDown(h) || h.slotQ) { go = true; h.slotQ = null; }
+      if (this.part === 'heave') { A.update(dt); this.rig = A.rigState(); this.face = h.facing; words(A.otherState()); if (A.beat !== 'recover' && !A.done) return true; this.part = 'up'; this.placed = false; this.face = null; this.moveK = TUNE.foeCarry; }
+      if (this.part === 'up') {
+        const q = h.rig instanceof E.Humanoid ? E.aloft(h, f, { facing: h.facing }) : null, p = q ? [q.x, q.y, q.z, q.facing] : foeInHands(f, h, { u: 1 }); [f.x, f.y, f.z] = p; f.facing = p[3]; f.vx = f.vy = 0; words({ borne: 'over', down: 1 }); this.rig = q ? Object.assign({ expr: 'smile' }, q.his) : { hold: [.5, (h.head || 26) + 4, 5, 8] };
+        if (h.potionT > 0) return false; if (!go) return true; this.part = 'hurl'; this.to = THR_land(h, f); this.placed = true; this.moveK = 0; A = new E.Action('hurl', { body: h, other: f, at: { x: this.to[0], y: this.to[1] }, speed: 1.3 }); sfxAt('hnd_heave', h, { pitch: 1.15 });
+      }
+      A.update(dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
+    },
+    end() { if (!out && f.act === borne) endAction(f); } });
+}
+/** he is let down beside whoever held him */
+function THR_down(h, f) { f.z = 0; f.vx = f.vy = f.vz = 0; const a = h.facing || 0, L0 = ED.L; for (const da of [0, .8, -.8, 1.6, -1.6, Math.PI]) { const x = h.x + Math.cos(a + da) * 12, y = h.y + Math.sin(a + da) * 12; if (!L0 || botWalkable(L0, x, y)) { f.x = x; f.y = y; break; } } f.inv = Math.max(f.inv, .3); f.rig.kick(-3); }
+/** where h would throw friend f: as a foe, but always onto open floor */
+function THR_land(h, f) { const t = THR_aim(h, f), d = Math.hypot(t[0] - h.x, t[1] - h.y), c = (t[0] - h.x) / (d || 1), s = (t[1] - h.y) / (d || 1); for (let q = d; q > 14; q -= 4) if (EXE_open(ED.L, h.x + c * q, h.y + s * q, 5)) return [h.x + c * q, h.y + s * q]; return [h.x, h.y]; }
+/** friend f on his way to (to): over in an arc, his blade out, and down with a crash (MKB_padLand: a launch pad's own) */
+function THR_away(h, f, to) {
+  const x0 = f.x, y0 = f.y, z0 = Math.max(f.z, 10), d = Math.hypot(to[0] - x0, to[1] - y0), T = clamp(d / 190, .42, .75), H = 18 + d * .16, ang = Math.atan2(to[1] - y0, to[0] - x0); sfxAt('hnd_whoosh', f, { vol: .9 }); BUS.emit('friendThrown' /* not words */, { h, f });
+  startAction(f, { name: 'THR_flown' /* not words */, placed: true, collide: false, cancel: false, interrupt: false, moveK: 0, face: ang, z: z0, rig: { air: true }, ghost: seatColor(f),
+    update(dt) {
+      this.t += dt; f.inv = Math.max(f.inv, .15); const u = clamp(this.t / T, 0, 1);
+      if (u < 1) { f.x = lerp(x0, to[0], u); f.y = lerp(y0, to[1], u); f.vx = f.vy = 0; this.z = z0 * (1 - u) + H * 4 * u * (1 - u); this.rig = u < .5 ? { air: true, expr: 'shout', attack: E.move('spin', u / .5, 'active') } : { air: u < .9, expr: 'shout', attack: u < .72 ? E.move('plunge', (u - .5) / .22, 'wind') : E.move('plunge', (u - .72) / .28) }; return true; }
+      if (!this.landed) { this.landed = true; this.collide = undefined; this.ghost = null; this.z = f.z = 0; MKB_padLand({ x: to[0], y: to[1], flash: 0, col: seatColor(f) }, f); }
+      this.rig = { pose: 'crouch', expr: 'angry', attack: E.move('plunge', clamp((this.t - T) / .3, 0, 1), 'recover') }; return this.t < T + .3;
+    }, end() { f.z = 0; } });
+}
+BUS.on('step', () => { if (ED.heroes.length > 1) THR_friendUses(); }, 'global');
+
 /* ---------- a shared world ---------- */
 /** foe g[0] of the host's, put where hero h's own copy had it (g[1], g[2]) as he laid hands on it; null: not to be had */
 function THR_told0(h, g) {

@@ -391,14 +391,14 @@ def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human',
 const MON_SLAM = { rel: true, hand: 'both', plane: 'side', a0: 2.05, a1: -1.2, reach: 6.8, blade: 0, lunge: 1.5, lean: .7, crouch: .8, hold: .5, twist: 0, wind: .5, active: .12, recover: .6 };
 def('ai', 'brute', { update(m, dt) {
   const h = AI.target(m), a = m.ai;
-  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; if (!MOV.off) a.heftCd = 2 + Math.random() * 3; }
+  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; a.heftCd = 2 + ((m.ph || 0) * 7) % 3; }   // (its throw by its own phase: no number is drawn for it, so play is the same with the moves off and on until one shows)
   a.slamCd -= dt; a.chargeCd -= dt; a.heftCd -= dt;
   if (m.sp) { if (!m.sp.update(dt * statusSpeed(m))) { m.sp = null; m.rigState = null; m.tok = false; m.canFly = false; } return; }
   if (AI.aware(m) && m.stunT <= 0 && !m.atk && !h.dead) {
     const d = Math.hypot(h.x - m.x, h.y - m.y);
     if (a.chargeCd <= 0 && d > 64 && d < 170 && MON_los(m, h) && AI.takeTurn(m)) { m.sp = MON_charge(m, h); a.chargeCd = 7 + Math.random() * 3; m.tok = true; return; }
     if (a.slamCd <= 0 && d < 54 && AI.takeTurn(m)) { m.sp = MON_slam(m, h); a.slamCd = 6.5 + Math.random() * 2.5; m.tok = true; return; }
-    if (a.heftCd <= 0 && d > 70 && d < 185 && !MOV.off && MON_los(m, h)) { const q = MON_load(m, h); if (!q) a.heftCd = .5; else if (AI.takeTurn(m)) { m.sp = MON_heft(m, h, q); a.heftCd = 8 + Math.random() * 3; m.tok = true; return; } }
+    if (a.heftCd <= 0 && d > 70 && d < 185 && !MOV.off && MON_los(m, h)) { const q = MON_load(m, h); if (!q) a.heftCd = .5; else if (AI.takeTurn(m)) { MOV.applied = true; m.sp = MON_heft(m, h, q); a.heftCd = 8 + Math.random() * 3; m.tok = true; return; } }
   }
   MON_fight(m, dt, { turn: 2.2 });
 } });
