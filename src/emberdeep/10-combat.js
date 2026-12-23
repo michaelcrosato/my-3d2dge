@@ -30,10 +30,13 @@ function eachEnemy(team, x, y, rad, fn) {
   if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable || (u.act && u.act.noHit)) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
   for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
-/** nearest enemy of team to (x, y) within rad, skipping a set, and a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js) */
+/** every enemy of `team` within rad of (x, y) that a blow may be aimed at: those of eachEnemy but a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js: it is in somebody's hands). For
+ *  whatever chooses among them: a leap of lightning, bolts from above, the nearest one; what strikes all it covers asks eachEnemy */
+function eachAimed(team, x, y, rad, fn) { eachEnemy(team, x, y, rad, u => { if (!(u.act && u.act.noTarget)) fn(u); }); }
+/** nearest enemy of team to (x, y) within rad that may be aimed at (eachAimed), skipping a set */
 function nearestEnemy(team, x, y, rad, skip) {
   let best = null, bd = rad * rad;
-  eachEnemy(team, x, y, rad, u => { if ((skip && skip.has(u)) || (u.act && u.act.noTarget)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
+  eachAimed(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
   return best;
 }
 /** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them */

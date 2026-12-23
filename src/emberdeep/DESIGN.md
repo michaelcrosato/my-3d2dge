@@ -390,7 +390,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - To change floor tags at runtime: `changeFloor(L, [{ cx, cy, tag }])` (17-hands.js), which paints again only what looks another way.
 - **Units and hits** (10-combat.js):
   - `dealDamage(unit, hit)` with hit fields `{ src, amount, el, kb, ang, up, stun, status, statusChance, statusPower, tags, knockdown }`.
-  - Enemy queries: `eachEnemy(team, x, y, r, fn)`, `nearestEnemy(team, x, y, r, skipSet)`.
+  - Enemy queries: `eachEnemy(team, x, y, r, fn)` for what strikes all it covers; `eachAimed(...)`, the same, and `nearestEnemy(team, x, y, r, skipSet)` for what chooses among them (a monster in somebody's hands is not chosen: `noTarget`).
   - Monsters stagger on hits with `kb > 20` or a `stun`, at most 3 times a second (2 for elites): poise, so light multi-hits can't pin them. An archetype with `stagger: false` never staggers.
   - Archetype flag `ownEntrance`: a boss body that stages its own waking (the Brood Mother's drop, the Wyrm's eruption) keeps it; the generic boss intro only adds the card and the music.
 - **Time:** never write `game.timeScale` directly.
@@ -846,18 +846,20 @@ One thing at a time has a monster's body, and one place says what it wears. `30-
 
 - **An act** (`m.act`) is for a monster what `startAction` is for a hero: `foeAct(m, { name, dur, update, end(why, m) })`, the kind filed once with `def('foeActs', id, { rank, flags, wear })`.
   It begins by stopping what the monster was about, warnings on the floor included, and lets go through `end(why)` alone: its length, a higher act, a death, a pit, a boss's next phase, the level's end.
-  Never a new field of the monster that `updateFoes` has to look at: an act and its flags (`noMind noPush noFall noFlinch noTarget noHit placed`).
+  Never a new field of the monster that `updateFoes` has to look at: an act and its flags (`noMind noPush noFall noFlinch noTarget noHit placed`). What is off the floor as its mind stops comes down, a slime out of its hop, a bat out of the air, unless `noFall`.
 - **What it wears** is `foeWears(m)`: rows laid one over the other by rank, `def('foeWears', id, { rank, when(m), rig, blob, crawler, worm, eye })`. A status, a stagger, a new picture is a row, never a branch in `animFoe` nor a word put into `m.rigState` from outside its mind.
-  A crowd wears held poses; a word that an entry of `E.ACTIONS` answers costs two to three of them and goes under `near`, for the dozen nearest a hero.
-- **Held**: `holdFoe(m, by, o)`, `holdNot(m, by, o)` (why not), `letGoFoe(m, o)`. By's own action says `holds: m` for as long as he has it; the first step it does not, the foe is let go by itself.
-- **Thrown**: `flingFoe(m, { by, ang, speed, up, hits, end })`, or `to: [x, y]`. What it does where it lands is its thrower's, and so is a fall into the dark (`foeCredit(m)`).
+  A crowd wears held poses; a word that an entry of `E.ACTIONS` answers costs two to three of them and goes under `near`, for the dozen nearest a hero. Frozen solid a body is not posed at all: an act can only tip it over (`down`).
+- **Held**: `holdFoe(m, by, o)`, `holdNot(m, by, o)` (why not), `letGoFoe(m, o)`. By's own action says `holds: m` (or `[m, n]`) for as long as he has it; the first step it does not, the foe is let go by itself.
+  What clings to him by itself has a kind of its own that says so (`keeps(m, by, a)`). An action that ends in a finisher just calls `exeStart`: its own `end()` may let go of the foe as it always does.
+- **Thrown**: `flingFoe(m, { by, ang, speed, up, hits, end })`, or `to: [x, y]`. What it does where it lands is its thrower's, and so is a fall into the dark (`foeCredit(m)`). The level's rock stops it however high it flies; over a low wall or a keg it passes if it is higher,
+  and one it comes down on it breaks on, and hops off its side.
 - **One crash**: whatever flies or slides meets the world in `foeCrash(m, o)`, with its own numbers: a pad's, the ice's, the Spinning Kick's, a throw's. What stands in its way answers with its own `onHit`, the hit's tags with `body` among them;
   a new kind of thing says how high it stands (`top`), so that what flies over it misses.
-- **A new monster** whose mind keeps more of what it is about than `m.atk`, `m.sp`, `m.plan` and `m.tok` (a rite, a swelling, a state) clears that in `stops(m)`, beside its `update`: an act has begun, and its mind starts afresh after. A body of its own asks `foeWears(m)` for its pose and says its `kind`.
+- **A new monster** whose mind keeps more of what it is about than `m.atk`, `m.sp`, `m.plan` and `m.tok` (a rite, a swelling, a state) clears that in `stops(m, act)`, beside its `update`: an act has begun, and its mind starts afresh after. A body of its own asks `foeWears(m)` for its pose, says its `kind`, and beside it what it wears with nothing on it (`bare(m, still)`).
 - **BUS**: `seized`, `freed`, `hurled`, `crashed`.
 - **The print** (`node tools/ed-print-test.mjs`): ten seconds of the autopilot in each planned depth with each hero, the moves off, held to `tools/fixtures/ed-print.json`.
   A change that is not meant to touch play leaves it alone; one that is writes it anew (`--write`) and says in its commit why each run differs: `--against <the page before>` names the first step where they part and what happened there.
-- **Tests:** `node tools/ed-hands-test.mjs acts held thrown crash mends wire` (no browser).
+- **Tests:** `node tools/ed-hands-test.mjs acts held thrown crash powers mends wire` (no browser).
 
 ## Hands: the yard
 

@@ -804,7 +804,7 @@ cxEffect('ground', { word: TX('item.cx.word.ground'), k: .28, dmg: 'item.cx.dama
 cxEffect('strikes', { word: TX('item.cx.word.strikes'), k: 1, dmg: 'item.cx.damage.each', say: (T, c) => TX('item.cx.say.strikes.' + c.el),
   fire(h, S, el, k) {
     const hit = [], seen = new Set(); if (S.tgt && S.tgt.alive) { hit.push(S.tgt); seen.add(S.tgt); }
-    eachEnemy('hero', S.x, S.y, 90, m => { if (hit.length < 3 && !seen.has(m)) { hit.push(m); seen.add(m); } });
+    eachAimed('hero', S.x, S.y, 90, m => { if (hit.length < 3 && !seen.has(m)) { hit.push(m); seen.add(m); } });
     if (!hit.length) hit.push({ x: S.x, y: S.y });
     hit.forEach((m, i) => FX.strike({ team: 'hero', src: h, x: m.x, y: m.y, r: 14, delay: .22 + i * .12, el, tags: ['aoe', 'spell', 'proc'], hit: cxHit(h, k, el, { kb: 60 }) }));
   } });
