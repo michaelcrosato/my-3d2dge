@@ -29,7 +29,7 @@ function PTY_use(f) {
   const down = () => f.dead && (PTY.all || ED.heroes).includes(f);
   return f.PTY_u || (f.PTY_u = HND_use({ of: f, raise: true, many: true, text: () => TX('party.raise', { name: seatName(f) }), verb: () => TX('party.verb.raise'), can: down,
     near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y); return d < PTY_REACH + more ? d : null; },
-    hold: () => ({ secs: TUNE.coopRaise, ring: 0, can: down, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
+    hold: () => ({ secs: TUNE.coopRaise, ring: 0, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
       tick(h, u, k, dt) { if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10); } }) }));
 }
 /** f gets up, by's doing: TUNE.coopRaiseLife of his life, the potions he had, untouchable for two seconds; on open floor

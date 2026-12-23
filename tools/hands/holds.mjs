@@ -1,8 +1,8 @@
 // Holding (src/emberdeep/17-hands.js, 3): a held use goes on while the button is down and is over when it is let go, at a
-// blow, a roll, a strike, a fall, out of reach and as the place is left; it begins on a fresh press alone, and a blow does
-// not take the press; what is kept stays on it or runs back; the prompt stands all the while (a touch button would go from
-// under the finger); one press that is a tap or a hold; both hands on it, the blade is away, and back however it ends;
-// and what any action took is given back when a place is left.
+// blow (a tough one at none but what fells him), a roll, a strike, a fall, out of reach, when it is not his any more and as
+// the place is left; it begins on a fresh press alone, and a blow does not take the press; what is kept stays on it or runs
+// back; the prompt stands all the while (a touch button would go from under the finger); one press that is a tap or a hold;
+// both hands on it, the blade is away, and back however it ends; and what any action took is given back when a place is left.
 import { game, tap, check, near, done } from './lib.mjs';
 
 const G = await game({ depth: 1, heroes: 2 }), { X, ED } = G, [h, q] = G.hs, H = X.hands, says = u => X.party.promptOf(u) || '', I = h.bot.input;
@@ -24,13 +24,15 @@ await back(); await tap(G, h); await G.step(30); check(!h.act && /^Hold \(/.test
 // ---------- what ends it ----------
 const during = async (what, o = {}, w) => { u = wheel(o, w); await back(); down(); await G.step(30); const on = !!(h.act && h.act.atUse === u); await what(); return on; };
 let on = await during(async () => { blow(); }); const broke = !h.act; await G.step(20); check(on && broke && log[0] === 'stop' && h.act && h.act.atUse === u && u.k < .3, 'any blow ends it; the press is still his, so with the key down it starts over', [on, broke, log, u.k]);
-on = await during(async () => { blow(); await G.step(2); }, { tough: true }); check(on && h.act && h.act.atUse === u && !log.length, 'not where it is tough', log); blow({ kb: 260 }); check(h.act && h.act.felled && log[0] === 'stop', 'but what knocks him off his feet does', h.act && h.act.name);
+const hard = async () => { const v = []; for (const share of [0, .2, .4]) { h.hp = h.maxHp; blow({ amount: 1 + h.maxHp * share }); await G.step(2); v.push(!!(h.act && h.act.atUse === u)); } return v; };
+let borne = null; on = await during(async () => { borne = await hard(); }, { tough: true }); check(on && borne.every(Boolean) && !log.length, 'not where it is tough: neither a scratch nor two fifths of his life', [borne, log]); blow({ kb: 260 }); check(h.act && h.act.felled && log[0] === 'stop', 'but what knocks him off his feet does', h.act && h.act.name);
 on = await during(async () => { I._p.dodge = true; I.worldMove = [-1, 0]; await G.step(2); I._p.dodge = false; I.worldMove = [0, 0]; }); check(on && h.dodgeT > 0 && log[0] === 'stop' && !(h.act && h.act.atUse), 'a roll'); await G.step(60);
 on = await during(async () => { I._p.s0 = true; await G.step(2); I._p.s0 = false; }); check(on && h.act && h.act.skill === h.slots[0] && log[0] === 'stop', 'a strike', h.act && h.act.name);
 on = await during(async () => { X.party.kill(0); await G.step(2); }); check(on && h.dead && !h.act && log[0] === 'stop' && u.k === 0, 'a fall');
 on = await during(async () => { h.x += 40; await G.step(2); }); check(on && !h.act && log[0] === 'stop', 'out of its reach');
 on = await during(async () => { u.thing.dead = true; await G.step(2); }); check(on && !h.act && log[0] === 'stop', 'the thing\'s end');
-let ok = true; on = await during(async () => { ok = false; await G.step(2); }, { can: () => ok }); check(on && !h.act && log[0] === 'stop', 'and what it says itself (can)');
+let ok = true; on = await during(async () => { ok = false; await G.step(2); }, { can: () => ok }); check(on && !h.act && log[0] === 'stop', 'what the hold says itself (can)');
+ok = true; on = await during(async () => { ok = false; await G.step(120); }, {}, { can: () => ok }); check(on && !h.act && log.join() === 'stop' && !says(h), 'and the use: one that is not his any more (another way it was opened) is not done by him too', log);
 
 // ---------- kept ----------
 u = wheel({ keep: true, secs: 2 }); await back(); down(); await G.step(60); await let_(); const kept = u.at; G.put(q, x + 28, y); G.put(h, x, y - 60); await G.step(120); const stays = u.at; q.bot.input._d.interact = true; q.bot.input._p.interact = true; await G.step(60); check(near(kept, .25, .02) && stays === kept && near(u.at, .5, .03), 'what is kept stays on it, and another goes on from there', [kept, stays, u.at]); q.bot.input._d.interact = false; await G.step(2); G.put(q, x, y + 100);
@@ -42,6 +44,7 @@ let heard = 0; const A = X.game.audio, sfx0 = A.sfx; A.sfx = function (n, ...a) 
 // ---------- a tap or a hold ----------
 let n = 0; u = wheel({ secs: .5 }, { press() { n++; } }); await back(); await tap(G, h); const first = [h.act && h.act.name, h.rigState && h.rigState.pose]; await G.step(40); const tapped = [n, log.join(), !h.act];
 await back(); down(); await G.step(1); const same = [h.act && h.act.name]; bare = 0; await G.step(90, () => { if (!X.UI.promptVerb && h.act) bare++; }); check(first[0] === same[0] && tapped[0] === 1 && !tapped[1] && tapped[2] && n === 1 && log.join() === 'done' && !bare, 'both begin alike: let go by the end of the beat the tap goes on, still down the hold; the prompt stands through both', [first, same, tapped, n, log, bare]);
+u = wheel({ secs: .5, tough: true }, { press() { n += 10; } }); n = 0; await back(); down(); await G.step(6); const inBeat = !!h.act && !h.act.atUse; h.hp = h.maxHp; blow({ amount: h.maxHp * .4 }); await G.step(90); check(inBeat && n === 0 && log.join() === 'done', 'a tough one\'s beat is as tough', [inBeat, n, log]);
 let left = 0; await back(); X.hands.tapOrHold(h, { tap: () => { left += 1; }, hold: () => { left += 10; }, stop: () => { left += 100; } }); await G.step(5); blow(); await G.step(40); check(left === 100, 'a blow in the beat and neither goes on', left);
 
 // ---------- the blade ----------

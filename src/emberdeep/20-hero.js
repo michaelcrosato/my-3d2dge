@@ -11,11 +11,12 @@
  *   placed: true    his place is the action's own work, the walls as they are (a launch, a drop-in, an execution). Of either (actPlaced) the leash, the
  *                   water and a shared world's correction let him be
  *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
- *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact)
+ *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
+ *                   even that, only one that knocks him off his feet
  *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
- *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1)
+ *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
  * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).

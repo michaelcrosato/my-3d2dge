@@ -1,6 +1,6 @@
 // Where new things may stand (src/emberdeep/17-hands.js, 1): a placer's turn as a depth is built (before the scenes dress
-// it or after, never on the first step), its own numbers (nothing another placed moves, and the page's Math.random goes on
-// as if it had not been), when it is told that the depth begins (again, back through the portal), the Proving Grounds, and
+// it or after, never on the first step), its own numbers (nothing another placed moves, an elite's and an item's rolls among
+// them, and the page's Math.random and the combat's go on as if it had not been), when it is told that the depth begins (again, back through the portal), the Proving Grounds, and
 // where nothing new stands: the moves off, ?place=off, a race's round, a scene that does not ask for it by name.
 import vm from 'node:vm';
 import { game, check, done } from './lib.mjs';
@@ -27,8 +27,11 @@ check(say(things(g, 'tstB')) === say(things(solo, 'tstB')), 'its numbers are its
 const stands = G => say([G.X.hub.fingerprint(false), things(G), G.L.props.map(p => [p.name, p.x, p.y])]);
 check(stands(plain) === stands(solo) && stands(plain) === stands(loud), 'nothing that stood there moves: the foes, the cells, the things and the scenes\' props, of a depth it is placed in after them');
 check(plain.X.hub.fingerprint(false) === g.X.hub.fingerprint(false) && say(things(plain)) === say(things(g)), 'nor the foes, the cells and the things of one it is placed in before them');
-const next = G => { const v = []; for (let i = 0; i < 3; i++) v.push(draw(G)); return say(v); };
-check(next(plain) === next(loud), 'the page\'s Math.random goes on as if it had drawn nothing');
+// (rolls: what the game makes by itself draws on the combat's stream, rnd: an elite's affixes and its name, an item's)
+const rolls = G => { G.X.spawnMonster('knight', G.h.x, G.h.y, { instant: true, elite: 1 }); const m = G.ED.foes.pop(), it = G.X.makeItem({ slot: 'helm', ilvl: 4 }); return [m.name, m.affixes, it.name]; }, next = G => { const v = []; for (let i = 0; i < 3; i++) v.push(draw(G)); return say([v, rolls(G)]); };
+const made = {}, maker = id => ({ dressed: true, place(L, R, G) { (made[id] || (made[id] = [])).push(rolls(G)); } }), lone = await (await page({ mmm: maker('mmm') })).to(2), pair = await (await page({ ggg: maker('ggg'), mmm: maker('mmm') })).to(2);
+check(made.mmm.length === 2 && say(made.mmm[0]) === say(made.mmm[1]) && say(made.ggg[0]) !== say(made.mmm[0]), 'an elite and an item the game makes for it are its own too, whoever made some before it', made);
+check(next(plain) === next(loud) && next(lone) === next(pair), 'the page\'s Math.random and the combat\'s rolls go on as if it had drawn nothing');
 
 // ---------- it begins again through the portal ----------
 let heard = 0; const ear = { place: four('tstP'), start(L, back, G) { G.X.BUS.on('tst', () => { heard++; }, 'level'); } };

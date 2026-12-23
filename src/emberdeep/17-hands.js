@@ -8,8 +8,9 @@
  *   def('placers', id, { place(L0, R), start(L0, back), dressed, proving, vs, anywhere })
  *     place     puts the part's things, uses, guards and floor into a depth, once, as it is built (at 'levelStart', after every mechanic's
  *               things, the tests' mixes and the Wardens): never on the first step, for a shared world numbers its lists as a place is built. R is
- *               its own stream, RNG('emberdeep:<id>:' + the level's seed); Math.random is one of its own too while it runs, so nothing another
- *               part placed moves, and every copy of a shared world has the same. Never draw from the level's own stream
+ *               its own stream, RNG('emberdeep:<id>:' + the level's seed); Math.random and rnd (the game's own rolls: an elite's affix, an item's)
+ *               are its own too while it runs, so nothing another part placed moves, and every copy of a shared world has the same. Never draw
+ *               from the level's own stream
  *     dressed   true: once the scenes (53-scenes.js) have laid out their props, to make one of them real (p.hidden = true, and a thing in its
  *               place: a prop is hidden, never taken out of L.props). Without it before them, for what they should keep clear of or dress (a room cut
  *               into the rock: L.rooms.extra): they are then laid out anew, which the print of the levels shows. Each lot in the parts' order
@@ -23,30 +24,34 @@
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
  *
  * 2. A USE: something the use button works
- *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away. Its fields:
+ *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
+ *   from every copy). Its fields:
  *     thing | of | x, y, size   where it is: a thing's (addThing: its place, its width, its end; thing.use is u), a body's (of: a foe, a slain one while it lies there, a
  *                  hero, an ally; body.use is u; it is gone with him), or a place's. In play add only the first two, as the thing or the body changes, on every
  *                  copy (their records name them); one that is a place alone is added by place()
  *     id           a short word, where one thing or body has more than one use: each but one its own (body.use is the one without; a keg's lift is 'lift')
  *     r (10)       from how near: past his own edge and its own. near(h, more) -> how far off he is, or null out of reach, for what is no point (a rope's
  *                  two ends, a canal's bank). Nothing is offered through a wall (sight: false: it is, the wall is part of it)
- *     can(h, u)    may this hero, now? Asked every step he is near: cheap, and it changes nothing
+ *     can(h, u)    may this hero, now? Asked every step he is near, again as he presses, and while he holds (false: that ends it): cheap, and it changes nothing
  *     text, verb   lines (TX), or functions of (h, u): what the prompt says after the key, and the one word on the touch button (10 letters)
- *     press(h, u)  what a tap does; false: nothing after all
+ *     press(h, u)  what a tap does; false: nothing after all. If it begins an action of its own, that action says atUse: u, and the use is his while it lasts
  *     hold         { ... }: what holding does (holdUse's options), or a function (h, u) -> them that changes nothing (each copy of a shared world asks it).
  *                  With press as well a tap does the one and a hold the other (tapOrHold; beat: its options).
- *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it
+ *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it. With neither press nor hold it only says its line (a barred
+ *                  chest), with no key before it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
  *                  down), wherever he goes, until the part sets it down itself (as the level ends too); many: true: several may hold it at once
  *     tip          [id, line, colour]: said once, player 1's; bot(h, u) -> would a show's autopilot take it now (left out: yes, when nothing is on him)
- *   What u says back: u.k, how far whoever holds it has come (0..1; 0: nobody), the same on every copy: a lid's angle; u.at, the way that is kept on it
- *   (hold.keep): a gate's height; u.who, who holds it. One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is
- *   clearly nearer. The order of all that asks for the button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds
- *   (his action's own use: 20-hero.js; then by: h), an item, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within
- *   90, HND_K.fight) only bodies, kegs, ways out and fight: true are offered, never a lid, an altar or a wheel; and for .4 s (HND_K.slip) after a foe that could be
- *   had has slipped out of reach nothing is, so that a press meant for it does nothing else. The autopilot is offered a fallen friend alone, but in a show
- *   (h.bot.show). A press counts from the first step the prompt shows.
+ *   What u says back: u.k, how far whoever holds it has come (0..1; 0: nobody), the same on every copy: a lid's angle; u.at, the way that is kept on it (hold.keep):
+ *   a gate's height; u.who, whose it is: from his press on for as long as he is at it, so that nobody else is offered it (many). Of two who press at once the first
+ *   has it, in a shared world the host's first.
+ *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
+ *   button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
+ *   item at his feet, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
+ *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel. For .4 s (HND_K.slip) after a foe that could be had has slipped
+ *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
+ *   not wait). The autopilot is offered a fallen friend alone, but in a show (h.bot.show). A press counts from the first step the prompt shows.
  *
  * 3. HOLDING
  *   holdUse(h, u, o): he is at use u for as long as the button is down (what a use with hold: begins). It ends when he lets go, is struck, rolls, strikes, dies, is
@@ -69,13 +74,14 @@
  * 4. THE FLOOR, changed while it is played (or as it is built)
  *   changeFloor(L0, cells, o) -> true, or false with nothing changed. cells: [{ cx, cy, tag, wall, block }], each field where it changes: tag a floor tag or null, wall a
  *     wall type (0 opens it), block whether walkers are stopped (left out: 'pit' and 'deep' stop them). All of them at once, and everybody is told: the paths, the
- *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), foes and kegs that fall, and BUS 'floor'
+ *     themes' pictures of cliffs and edges, the chasm's, the ropes', the minimap, set dressing that stood there (hidden), foes and kegs that fall or are pushed aside, and BUS 'floor'
  *     { L, cells } for any other part whose thing stands there. It refuses (HND.why says 'way', 'hero' or 'room') where the landing would no longer reach the waystone
- *     on foot, a hero would be cut off from it, or with rooms: true a room would be; force: true does it all the same.
+ *     on foot, a hero would be cut off from it, or with rooms: true a room would be; force: true does it all the same. One in the doorway of a gate that would shut, or on
+ *     a floor that would fall, may come out of it on any side: refused till he is where nothing cuts him off, so ask again each step (that costs a tenth of a millisecond).
  *   tryFloor(L0, cells, o) -> that word, or null: they may. Try everything that may ever fall together: two bridges may each go alone and cut the level in two between them.
- *   Cheap: a cell repainted costs a frame some ten milliseconds, so what falls bit by bit is not painted at all: give it the floor tag 'span' as the level is built (floor to a
- *     walker, void to the painter) with a thing that draws its planks, and let a plank go with changeFloor(L0, [{ cx, cy, tag: 'pit' }], { paint: false, force: true }).
- *     A body over it falls, a hero catches the lip.
+ *   Cheap: a cell repainted, or a wall put or opened, costs the next frame ten to twenty milliseconds. So what falls bit by bit is not painted at all: give it the floor tag 'span'
+ *     as the level is built (floor to a walker, void to the painter) with a thing that draws its planks, and let a plank go with changeFloor(L0, [{ cx, cy, tag: 'pit' }],
+ *     { paint: false, force: true }): a frame like any other. A body over it falls, a hero catches the lip.
  *   On another copy of a shared world it does nothing by itself: the floor there changes with the record of the thing that did it (its put calls the same line), so what
  *     goes with it is noted where the answer is true: if (changeFloor(...)) t.down = true.
  *
@@ -97,15 +103,17 @@
  * ============================================================================= */
 REG.placers = {}; REG.shows = {};   // (this part's registries: def('placers', ...), def('shows', ...))
 /** placing: a depth is being built (its placers run); told: the host's word is being written into this copy (98-net.js); why: what the last change
- *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log); shut: 98-net.js has taken up what the parts filed */
-const HND = { placing: 0, told: 0, why: null, keep: false, shut: false };
-/** how near a use is offered from; how much further off he may be while he is at it; how much nearer another must be to take its place; within what a foe that
- *  knows of him makes it a fight; the beat after a foe has slipped away; how long the shortest hold shows; how long the word on holding stays; how
- *  long before the end another device's letting go still counts */
-const HND_K = { r: 10, slack: 6, keep: 6, fight: 90, slip: .4, least: .12, hint: 3, lend: .1 };
+ *  of floor was refused for; keep: a test asks each placer's doing to be noted (L.HND.log); shut: 98-net.js has taken up what the parts filed; his: the
+ *  uses that are somebody's this step (HND_take) */
+const HND = { placing: 0, told: 0, why: null, keep: false, shut: false, his: [] };
+/** how near a use is offered from; how much further off he may be while he is at it, and how much further still a player of another device, whose place here is his
+ *  own but for a few units; how much nearer another must be to take its place; within what a foe that knows of him makes it a fight; the beat after a foe has
+ *  slipped away; how long the shortest hold shows; how long the word on holding stays; how long before the end another device's letting go still counts */
+const HND_K = { r: 10, slack: 6, far: 10, keep: 6, fight: 90, slip: .4, least: .12, hint: 3, lend: .1 };
 const HND_KNEEL = Object.freeze({ pose: 'kneel', expr: null });
-/** a level's own: { uses (addUse), n (the next one's number), placed (who has placed in it), gone (the numbers of those taken away), log } */
-const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], gone: [], log: null });
+/** a level's own: { uses (addUse), n (the next one's number), placed (who has placed in it), ended (a shared world's: the uses that were taken away), gone (a client's: which of
+ *  them are, by the host's word: 98-net.js netUsesPut), log } */
+const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: [], gone: [], log: null });
 
 /* ---------- 1. where new things may stand ---------- */
 function mayPlace(id) {
@@ -120,7 +128,7 @@ function HND_place(L0, dressed) {
   for (const id in REG.placers) {
     const S = REG.placers[id]; if (!!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
-    try { if (S.place) S.place(L0, RNG('emberdeep:' + id + ':' + seed)); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
+    try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));
   }
 }
@@ -156,10 +164,17 @@ function useGap(u, h, more = 0) {
   const [x, y] = useSpot(u), b = u.of || u.thing, d = Math.hypot(x - h.x, y - h.y) - (h.r || 5) - (b ? b.r || 0 : u.size || 0), m = ED.L && ED.L.map; if (!(d <= (u.r === undefined ? HND_K.r : u.r) + more)) return null;
   return u.sight === false || !m || !m.los || m.solidAt(x, y) || m.los(h.x, h.y, x, y) ? Math.max(0, d) : null;
 }
-/** is it gone: taken away, its thing's end, its body in no list of the world's any more */
-function useGone(u) { const b = u.of; return u.dead || !!(u.thing && u.thing.dead) || (!!b && !ED.foes.includes(b) && !ED.corpses.includes(b) && !(PTY.all || ED.heroes).includes(b) && !ED.allies.includes(b)); }
-/** may h use u now, wherever he stands: it is there, nobody else is at it (many), it is not in another's hands, and it says he may */
-function useCan(u, h) { const t = u.thing; return !u.dead && u.of !== h && !(t && (t.dead || (t.heldBy && t.heldBy !== h) || (t.hidden && !u.by))) && (!u.by || u.by === h) && (!u.who || u.who === h || !!u.many) && (!u.can || !!u.can(h, u)); }
+/** is what it belongs to gone: its thing's end, its body in no list of the world's any more; useGone: that, or taken away (u.dead) */
+function HND_lost(u) { const b = u.of; return !!(u.thing && u.thing.dead) || (!!b && !ED.foes.includes(b) && !ED.corpses.includes(b) && !(PTY.all || ED.heroes).includes(b) && !ED.allies.includes(b)); }
+const useGone = u => u.dead || HND_lost(u);
+/** may h use u now, wherever he stands: it is there, it is not in another's hands, and useMine: nobody else is at it (many), and it says he may */
+function useCan(u, h) { const t = u.thing; return !u.dead && u.of !== h && !(t && (t.dead || (t.heldBy && t.heldBy !== h) || (t.hidden && !u.by))) && (!u.by || u.by === h) && useMine(u, h); }
+const useMine = (u, h) => (!u.who || u.who === h || !!u.many) && (!u.can || !!u.can(h, u));
+/** is he still near enough to a use he has pressed for */
+const useHeld = (u, h) => useGap(u, h, HND_K.slack + (h.net && !h.bot ? HND_K.far : 0)) !== null;
+/** the use h is at, or whose press he has just made, before it is a tap or a hold (tapOrHold); HND_take: it is his from now on, and nobody else is offered it, until a step finds him at it no more */
+const useAt = h => (h.act && (h.act.atUse || h.act.toUse)) || null;
+function HND_take(u, h) { if (!u.who) { u.who = h; HND.his.push(u); } }
 /** is h in a fight: a foe that knows of him (a boss awake), or a rival, within HND_K.fight */
 function inFight(h) {
   const R2 = HND_K.fight * HND_K.fight; for (const m of ED.foes) if (m.alive && !m.dormant && !(m.spawnT > 0) && (m.boss || (m.ai && m.ai.aware)) && d2(m.x, m.y, h.x, h.y) < R2) return true;
@@ -177,14 +192,14 @@ function HND_best(h, L0, cur, which) {
   }
   return cd && best !== cur && br === cd[1] && bd > cd[0] - HND_K.keep ? cur : best;
 }
-/** the levels' uses, each step on every copy, before anyone is offered one: those that are gone go, who is at which and how far, what is heard of it, and
- *  what was kept runs back */
+/** the levels' uses, each step on every copy, before anyone is offered one: those that are gone go (one taken away is told: 98-net.js), who is at which and how
+ *  far, what is heard of it, and what was kept runs back */
 function useStep(L0, dt) {
   const own = L0 && L0.HND, U = own ? own.uses : [], H = PTY.all || ED.heroes;
-  for (let i = U.length - 1; i >= 0; i--) { const u = U[i]; if (useGone(u)) { u.dead = true; U.splice(i, 1); if (!u.thing && !u.of) own.gone.push(u.n); } else { u.k = 0; u.who = null; } }
-  for (const h of H) if (h.PTY_u) { h.PTY_u.k = 0; h.PTY_u.who = null; }
+  for (let i = U.length - 1; i >= 0; i--) { const u = U[i]; if (!useGone(u)) continue; if (u.dead && ED.net) own.ended.push(u); u.dead = true; U.splice(i, 1); }
+  for (const u of HND.his) { u.k = 0; u.who = null; } HND.his.length = 0;
   for (const h of H) {
-    const a = h.act, u = a && a.atUse; if (!u || a.over) continue; if (!u.who) u.who = h; u.k = Math.max(u.k, a.k || 0);
+    const a = h.act, u = useAt(h); if (!u || a.over) continue; HND_take(u, h); if (!a.atUse) continue; u.k = Math.max(u.k, a.k || 0);
     const S = a.sound; if (S && dt > 0) { const n = Math.floor((a.heard = (a.heard || 0) + dt) / S[1]); if (n !== a.beatN) { a.beatN = n; sfx(S[0], Object.assign({}, S[2])); } }
   }
   if (ED.net !== 'client') for (const u of U) if (u.back > 0 && u.at > 0 && u.at < 1 && !u.who) u.at = Math.max(0, u.at - u.back * dt);
@@ -207,8 +222,10 @@ function HND_offer(h, u) {
   h.HND_u = u; if (u.tip && HND_hand(h)) MOV_tip(h, ...u.tip);
   if (h.net && !h.bot) { HND_say(h, ...HND_line(h, u), null); return; }   // (a player of another device: his own copy says what he began, 98-net.js NET_DID)
   if (u.hold && !u.press && h.HND_key === u) { HND_begin(h, u); return; }   // (the press he made for it is still down: a blow had broken it off)
-  const [text, verb] = HND_line(h, u); HND_say(h, text, verb, () => HND_begin(h, u));
+  const [text, verb] = HND_line(h, u); HND_say(h, text, verb, useDoes(u) ? () => HND_begin(h, u) : null);
 }
+/** does a press do anything at it (one that has neither press nor hold only says its line) */
+const useDoes = u => !!(u.press || u.hold);
 /** a hand plays him: his player's, or a test's (tools/hands/lib.mjs: an input that names a device); never an autopilot's, nor what drives a clip or the Gallery */
 const HND_hand = h => !h.bot || (!!h.bot.manual && !h.NET_bot && !!h.bot.input.lastDevice);
 /** has a foe he could have had slipped out of his reach a moment ago */
@@ -225,7 +242,7 @@ function HND_pick(h, L0, cur) {
 }
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {
-  const text = typeof u.text === 'function' ? u.text(h, u) : u.text || '', verb = typeof u.verb === 'function' ? u.verb(h, u) : u.verb || null;
+  const text = typeof u.text === 'function' ? u.text(h, u) : u.text || '', verb = typeof u.verb === 'function' ? u.verb(h, u) : u.verb || null; if (!useDoes(u)) return [text, null];
   return [u.hold && !u.press && !u.raise && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : '{key:interact} ' + text, verb];
 }
 /** h's prompt, and fn for a press: his player's (90-scenes.js promptUse), or an autopilot's own button, here */
@@ -233,23 +250,30 @@ function HND_say(h, text, verb, fn) {
   if (HND_hand(h)) heroPrompt(h, text, verb, fn || null);
   if (h.bot && fn) { const I = heroInput(h); if (I.pressed('interact')) { I.consume('interact'); fn(); } }
 }
-/** h begins use u: the press is its own from here until he lets go. False: nothing began (98-net.js has the host hear of it) */
+/** h begins use u: the press is its own from here until he lets go, and the use is his. False: nothing began (98-net.js has the host hear of it). It is asked again, for the prompts
+ *  were given out before any press of this step was taken, and a friend's may have come first; and again as the beat of one that is a tap or a hold is over */
 function HND_begin(h, u) {
-  const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, press = () => asWorld(() => u.press(h, u), u), was = h.act, tell = () => BUS.emit('use', { h, u, what: 'begin' }); h.HND_key = u; if (!u.raise) MOV.applied = true;
+  if (useGone(u) || !useCan(u, h)) return false; const o = typeof u.hold === 'function' ? u.hold(h, u) : u.hold, was = h.act; if (!o && !u.press) return false;
+  const press = () => asWorld(() => u.press(h, u), u), tell = () => BUS.emit('use', { h, u, what: 'begin' }), still = fn => () => { if (!useGone(u) && useCan(u, h) && useHeld(u, h)) fn(); }; h.HND_key = u; if (!u.raise) MOV.applied = true;
   if (!o) { if (press() === false) return false; tell(); }
-  else { tell(); if (u.press) tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), tap: press, hold: () => holdUse(h, u, o) }); else holdUse(h, u, o); }
-  h.HND_did = [u, h.act !== was ? h.act : null]; return true;
+  else {
+    tell(); if (!u.press) holdUse(h, u, o);
+    else tapOrHold(h, { beat: Object.assign({ face: HND_way(h, u) }, u.beat), say: HND_line(h, u), act: Object.assign({ toUse: u }, o.tough ? HND_TOUGH : null), tap: still(press), hold: still(() => holdUse(h, u, o)) });
+  }
+  if (useAt(h) === u) HND_take(u, h); h.HND_did = [u, h.act !== was ? h.act : null]; return true;
 }
+/** an action no blow ends, however hard, but one that knocks him off his feet (20-hero.js heroReact) */
+const HND_TOUGH = Object.freeze({ frail: false, interrupt: false });
 const HND_way = (h, u) => { const [x, y] = useSpot(u); return Math.hypot(x - h.x, y - h.y) > 1 ? Math.atan2(y - h.y, x - h.x) : h.facing; };
 
 /* ---------- 3. holding ---------- */
 function holdUse(h, u, o = {}) {
   const secs = Math.max(.05, o.secs || 1), pose = o.rig || HND_KNEEL, bare = o.bare ? { bare: true } : null, dress = k => { const r = typeof pose === 'function' ? pose(h, u, k) : pose; return bare ? Object.assign({}, r, bare) : r; };
   const call = (fn, ...a) => { if (fn) asWorld(() => fn(h, u, ...a), u); }, tell = what => BUS.emit('use', { h, u, what }); u.back = o.keep ? o.back || 0 : 0; h.HND_key = u;
-  const act = startAction(h, Object.assign({ name: 'HND_hold' /* not words */, atUse: u, k: o.keep ? u.at : 0, keep: !!o.keep, over: false, cancel: 'skill', frail: !o.tough, moveK: 0, face: HND_way(h, u), rig: dress(o.keep ? u.at : 0), sound: o.sound, ring: o.ring,
+  const act = startAction(h, Object.assign({ name: 'HND_hold' /* not words */, atUse: u, k: o.keep ? u.at : 0, keep: !!o.keep, over: false, cancel: 'skill', frail: true, moveK: 0, face: HND_way(h, u), rig: dress(o.keep ? u.at : 0), sound: o.sound, ring: o.ring,
     use: () => HND_line(h, u),
     update(dt) {
-      if (this.over) return false; this.t += dt; const down = useDown(h), near = !useGone(u) && useGap(u, h, HND_K.slack) !== null && !uiBusy(h) && (!o.can || !!o.can(h, u));
+      if (this.over) return false; this.t += dt; const down = useDown(h), near = !useGone(u) && useMine(u, h) && useHeld(u, h) && !uiBusy(h) && (!o.can || !!o.can(h, u));
       if (!near) { h.HND_key = null; return false; }   // (out of reach, gone, not his any more: the press is spent too)
       if (!(down || this.t < HND_K.least || (h.net && !h.bot && this.k > 1 - HND_K.lend / secs))) return false;   // (h.net: let go a frame before the end, by his own copy after it)
       this.k = Math.min(1, this.k + dt / secs); if (this.k > 1 - 1e-9) this.k = 1; if (o.keep) u.at = this.k; this.rig = dress(this.k);
@@ -262,8 +286,8 @@ function holdUse(h, u, o = {}) {
       if (bare) MOV_sheathe(h, this, false);
       if (this.over) return; if (this.t < Math.min(.5, .35 * secs) && !useDown(h)) h.HND_early = game.time;   // (let go at once: the prompt says that it is held)
       this.over = true; if (o.keep) u.NET_own = game.time + .5; tell('stop'); call(o.stop);
-    } }, o.act));
-  if (bare) MOV_sheathe(h, act, true);
+    } }, o.tough ? HND_TOUGH : null, o.act));
+  HND_take(u, h); if (bare) MOV_sheathe(h, act, true);
   tell('hold'); return act;
 }
 /** the prompt that stands over h now, as an action's use says it: [line, word]; null: none */
@@ -281,9 +305,12 @@ function tapOrHold(h, o) {
     },
     end() { if (this.over) return; this.over = true; if (o.stop) o.stop(h); } }, o.act));
 }
-// any blow ends an action that says so (frail): the raise, a held use unless it is tough
+// any blow ends an action that says so (frail): the raise, a held use unless it is tough, the beat of a tap or a hold
 BUS.on('hurt', e => { const a = e.tgt && e.tgt.act; if (a && a.frail) endAction(e.tgt); }, 'global');
-function asWorld(fn, u) { if (!ED.net) return fn(); if (ED.net === 'client' && u && u.thing) u.thing.NET_own = game.time + .8; return netAs(null, fn); }
+function asWorld(fn, u) {
+  if (!ED.net) return fn(); if (ED.net !== 'client' || !u) return netAs(null, fn);
+  if (u.thing) u.thing.NET_own = game.time + .8; const was = u.dead, r = netAs(null, fn); if (u.dead && !was) u.NET_mine = game.time; return r;   // (NET_mine: this copy's own hands have spent it, until the host's word: netUsesPut)
+}
 /** the arc over what is held, as far as it has come (the raise's own is 86-party.js's) */
 BUS.on('draw', ({ r }) => {
   if (UI_bare()) return;
@@ -300,6 +327,13 @@ function HND_flood(open, W, s) {
   while (a < b) { const c = q[a++], x = c % W; for (const j of [x < W - 1 ? c + 1 : -1, x > 0 ? c - 1 : -1, c + W, c - W]) if (j >= 0 && j < n && open[j] && !on[j]) { on[j] = 1; q[b++] = j; } }
   return on;
 }
+/** the cells still open (now) round the piece of floor that goes from under cell i (was): where one who stands on it comes to stand, pushed out by the wall or hauled up at the lip.
+ *  Which of them, nobody can say beforehand: a gate's doorway has an inside and an outside */
+function HND_round(was, now, W, i) {
+  const q = [i], seen = new Set(q), out = [];
+  for (let k = 0; k < q.length; k++) { const c = q[k], x = c % W; for (const j of [x < W - 1 ? c + 1 : -1, x > 0 ? c - 1 : -1, c + W, c - W]) if (j >= 0 && j < now.length && !seen.has(j)) { seen.add(j); if (now[j]) out.push(j); else if (was[j]) q.push(j); } }
+  return out;
+}
 const HND_stops = (tag, block) => (block === undefined ? tag === 'pit' || tag === 'deep' : !!block);
 function tryFloor(L0, cells, o = {}) {
   const m = L0.map, W = m.w, n = W * m.h, was = new Uint8Array(n), now = new Uint8Array(n), at = p => (p ? Math.floor(p.y / T16) * W + Math.floor(p.x / T16) : -1);
@@ -307,7 +341,10 @@ function tryFloor(L0, cells, o = {}) {
   for (const c of cells) { const i = c.cy * W + c.cx; if (c.cx < 0 || c.cy < 0 || c.cx >= W || c.cy >= m.h) continue; const wall = c.wall === undefined ? m.cells[i] : c.wall; now[i] = wall === 0 && !(c.tag === undefined && c.block === undefined ? m.blocked[i] : HND_stops(c.tag === undefined ? m.floorTags && m.floorTags[i] : c.tag, c.block)) ? 1 : 0; }
   const from = at(L0.start), a = HND_flood(was, W, from), b = HND_flood(now, W, from), lost = i => i >= 0 && a[i] && !b[i];
   if (L0.exit && lost(at(L0.exit))) return 'way';
-  for (const h of ED.heroes) { const i = at(h), j = now[i] ? i : at(h.MOV_safe && h.MOV_safeL === L0 ? { x: h.MOV_safe[0], y: h.MOV_safe[1] } : null); if (j >= 0 && now[j] && lost(j)) return 'hero'; }   // (a fallen one too: a friend must reach him. One who stands on what goes falls, or is pushed off it)
+  for (const h of ED.heroes) {   // (a fallen one too: a friend must reach him. One whose own floor goes, wherever that may leave him; one over the dark or in the water, where he last stood)
+    const i = at(h), safe = h.MOV_safe && h.MOV_safeL === L0 ? at({ x: h.MOV_safe[0], y: h.MOV_safe[1] }) : -1;
+    if ((now[i] ? [i] : was[i] ? HND_round(was, now, W, i) : now[safe] ? [safe] : []).some(lost)) return 'hero';
+  }
   if (o.rooms) for (const r0 of L0.rooms.concat(L0.rooms.extra || [])) { let k0 = 0, k1 = 0; for (let y = r0.y; y < r0.y + r0.h; y++) for (let x = r0.x; x < r0.x + r0.w; x++) { const i = y * W + x; if (a[i]) k0++; if (b[i]) k1++; } if (k0 && !k1) return 'room'; }
   return null;
 }

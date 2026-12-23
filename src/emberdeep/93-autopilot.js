@@ -277,13 +277,13 @@ function botHands(h, I, B, dt) {
   if ((B.useT = (B.useT || 0) - dt) > 0) { I._d.interact = true; return !!a; }
   if (a && a.aims && a.use && a.use(h) && ED.net) { const c = MOV_crowd(h) || MOV_crowd(h, 0); if (c) I.aimAt = [c.x, c.y]; if (a.t > .6) I.press('interact'); return true; }   // (what he carries, thrown at the thickest of them)
   if (a || h.dodgeT > 0) return false;
-  if (u && !u.raise && (tried.get(u) || 0) < 2 && (u.bot ? u.bot(h, u) : u.foe || !near)) {
+  if (u && !u.raise && useDoes(u) && (tried.get(u) || 0) < 2 && (u.bot ? u.bot(h, u) : u.foe || !near)) {
     if (u.thing && u.thing.kind === 'keg' && !MOV_crowd(h, 2)) return false;
     tried.set(u, (tried.get(u) || 0) + 1); const held = u.hold && (!u.press || Math.random() < .5); I.press('interact'); I._d.interact = !!held; if (held) B.useT = .4; botDid(u.thing && u.thing.kind === 'keg' ? 'keg' : u.ref ? 'rope' : 'use'); return true;
   }
   if (near || (!L0.HND && !ED.net)) return false;
   if (B.useTo && (B.useTo.dead || tried.has(B.useTo) || (B.useToT -= dt) <= 0)) { tried.set(B.useTo, 2); B.useTo = null; }
-  if (!B.useTo) { let bd = BOT_HANDS; for (const q of (L0.HND ? L0.HND.uses : []).concat(botLoose(h))) { if (q.by || q.foe || tried.has(q) || !useCan(q, h) || (q.bot && !q.bot(h, q))) continue; const [x, y] = useSpot(q), d = Math.hypot(x - h.x, y - h.y); if (d < bd && L0.map.los(h.x, h.y, x, y)) { bd = d; B.useTo = q; B.useToT = 4; } } }
+  if (!B.useTo) { let bd = BOT_HANDS; for (const q of (L0.HND ? L0.HND.uses : []).concat(botLoose(h))) { if (q.by || q.foe || !useDoes(q) || tried.has(q) || !useCan(q, h) || (q.bot && !q.bot(h, q))) continue; const [x, y] = useSpot(q), d = Math.hypot(x - h.x, y - h.y); if (d < bd && L0.map.los(h.x, h.y, x, y)) { bd = d; B.useTo = q; B.useToT = 4; } } }
   if (!B.useTo) return false; const [x, y] = useSpot(B.useTo), key = Math.floor(x / T16) + ',' + Math.floor(y / T16), d = Math.hypot(x - h.x, y - h.y);
   if (!B.useF || B.useF.map !== L0.map) { B.useF = new E.FlowField(L0.map); B.useK = null; } if (B.useK !== key) { B.useK = key; B.useF.update(x, y); }
   const mv = d < 26 ? [(x - h.x) / (d || 1), (y - h.y) / (d || 1)] : B.useF.dir(h.x, h.y, x, y); if (!mv[0] && !mv[1]) { B.useToT = 0; return false; }

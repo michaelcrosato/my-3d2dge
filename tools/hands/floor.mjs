@@ -1,6 +1,7 @@
 // The floor changed in play (src/emberdeep/17-hands.js, 4): several cells at once and everybody told (walkers, paths, the
 // themes' pictures of edges and cliffs, the chasm's leaps, the ropes, the minimap, what was drawn standing there); refused,
-// with a word why and nothing changed, where the way down, a hero or a room would be cut off, all of it tried together; and
+// with a word why and nothing changed, where the way down, a hero or a room would be cut off, all of it tried together, and
+// where a gate would shut on one in its doorway or a bridge fall under him, for he may come out of it on either side; and
 // the cheap way for what falls bit by bit: a floor painted as void from the start (span), whose cells go without a repaint,
 // what stands on them with them.
 import { game, check, note, done } from './lib.mjs';
@@ -31,6 +32,25 @@ const t1 = tags(), way = H.changeFloor(L, pit(moat(L.exit, 3)), {}); check(way =
 const [ox, oy] = G.open(4), alone = G.find((a, b) => X.botWalkable(L, a, b) && (G.put(h, a, b), H.tryFloor(L, pit(moat(h, 1))) === 'hero')); check(!!alone, 'a hero cut off'); G.put(h, L.start.x, L.start.y);
 const room = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (m.cell(x, y) === 0) out.push(y * W + x); return out; }, side = L.rooms.map(room).find(c => H.tryFloor(L, pit(c)) === null); check(!!side && H.tryFloor(L, pit(side), { rooms: true }) === 'room', 'a room gone, where it is asked for (rooms)', !!side);
 check(H.changeFloor(L, as([rims[0]], { wall: 1 }), {}) && !m.walkable(rims[0] % W, (rims[0] / W) | 0) && L.cells[rims[0]] === 1 && H.changeFloor(L, as([rims[0]], { wall: 0 }), {}) && m.walkable(rims[0] % W, (rims[0] / W) | 0), 'a wall goes up by the same call, and opens');
+
+// ---------- a gate that would shut on him, a plank that would fall under him ----------
+{
+  // in the open of depth 1, away from the way down: a place of three cells by three, its only way in a doorway (its middle at gx, gy) to the south
+  const V = await game({ depth: 1 }), L1 = V.L, M = L1.map, w = M.w, u = V.h, hands = V.X.hands, free = (cx, cy) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].every(b => [-4, -3, -2, -1, 0, 1, 2, 3, 4].every(a => M.walkable(cx + a, cy + b) && !M.floorTags[(cy + b) * w + cx + a]));
+  const [vx, vy] = V.find((x, y, cx, cy) => Math.hypot(x - L1.exit.x, y - L1.exit.y) > 90 && Math.hypot(x - L1.start.x, y - L1.start.y) > 60 && free(cx, cy)), cx = Math.floor(vx / T), cy = Math.floor(vy / T), gx = vx, gy = vy + 2 * T, ring = [];
+  for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.max(Math.abs(a), Math.abs(b)) === 2) ring.push([cx + a, cy + b]);
+  const put = (list, o, how = {}) => hands.changeFloor(L1, list.map(([x, y]) => Object.assign({ cx: x, cy: y }, o)), how), door = [[cx, cy + 2]], back = [[cx, cy - 2]], wall = ring.filter(c => c[0] !== cx || c[1] !== cy + 2), gate = [{ cx, cy: cy + 2, wall: 3 }], pitted = [{ cx, cy: cy + 2, tag: 'pit' }];
+  const says = what => [-24, -3, 0, 3, 24].map(dy => { V.put(u, gx, gy + dy); return hands.tryFloor(L1, what); }).join(), away = async () => { V.put(u, L1.start.x, L1.start.y); await V.step(2); };   // (the last firm floor he stood on is there too)
+  /** can he walk to the way down from where he is */
+  const out = () => { const seen = new Uint8Array(w * M.h), q = [Math.floor(u.y / T) * w + Math.floor(u.x / T)]; seen[q[0]] = 1; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - w, q[k] + w]) if (!seen[j] && M.walkable(j % w, (j / w) | 0)) { seen[j] = 1; q.push(j); } return !!seen[Math.floor(L1.exit.y / T) * w + Math.floor(L1.exit.x / T)] && !M.solidAt(u.x, u.y); };
+  await away(); put(wall, { wall: 1 }); const one = says(gate); await away(); put(back, { wall: 0 }); const two = says(gate); await away(); put(back, { wall: 1 });
+  check(one === 'hero,hero,hero,hero,' && two === ',,,,', 'inside, or in either half of the doorway: refused, for the wall may push him to either side; outside, or with another way out: it may shut', [one, two]);
+  const keg = V.thing('keg', gx, gy + 5), down = hands.changeFloor(L1, gate, { force: true }), stood = [keg.x, keg.y]; await V.step(2); check(down && !M.solidAt(...stood) && !keg.dead && Math.hypot(stood[0] - gx, stood[1] - gy) < 16, 'a keg in the doorway is pushed out of the wall', [stood[0] - gx, stood[1] - gy, keg.dead]); keg.dead = true; await V.step(1);
+  const walk = async dy => { put(door, { wall: 0 }); V.put(u, gx, gy - 24 * dy); await V.step(3); V.push(u, 0, dy); const n = await V.until(() => hands.changeFloor(L1, gate, {}), 240), free = [out()]; await V.step(60); V.push(u, 0, 0); free.push(out()); return [n, ...free]; };
+  const leaves = await walk(1); V.put(u, gx, gy - 24); put(door, { wall: 0 }); await V.step(3); const inside = hands.changeFloor(L1, gate, {}); check(leaves[0] > 12 && leaves[1] && leaves[2] && !inside, 'asked each step as he walks out, it shuts behind him, once he is through', [leaves, inside]);
+  put(ring, { wall: 0 }); await away(); put(wall, { tag: 'pit' }); const lone = says(pitted); check(lone === 'hero,hero,hero,hero,', 'nor does the one plank to a place fall while he is on it or beyond it: he may come up at the far end', lone);
+  V.put(u, gx, gy + 24); check(put(door, { tag: 'pit' }) && put(ring, { tag: null }, { force: true }), 'and with him past it, it may');
+}
 
 // ---------- what falls bit by bit ----------
 const row = [-1, 0, 1].map(k => at({ x: ox + k * T, y: oy })), [px, py] = mid(row[1]), paint = tag => [[0, 0], [5, 5]].map(([a, b]) => String(m.floorTex(px + a, py + b, tag, view))).join(), stone = paint(m.floorTags[row[1]]), rock = { name: 'rock', x: px, y: py, o: {} }; L.props.push(rock);

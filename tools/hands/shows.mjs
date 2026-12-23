@@ -41,7 +41,8 @@ const versus = await plays({ search: '?show' }, async G => { G.X.party.versus.st
 const R = await pageRound({ file: F, n: 3, hz: 60, seed: 9, search: '&hubtest=bot,show&hubgoal=99', scenario: 'standard' }); await R.start(); const X3 = R.cells.map(c => c.copy.ed()), net = () => X3.map(got), whole = () => net().every(g => Object.values(g).filter(Boolean).length >= 3); let t = 0;
 for (; t < 45 && !whole(); t += 1) { for (const h of X3[0].ED.heroes) h.hp = h.maxHp; await R.C.advance(1000); }
 const N = net(), errs = R.cells.flatMap(c => R.errors(c)); note(`a shared world: ${N.map(g => Object.values(g).filter(Boolean).length).join(', ')} of 4 on each copy in ${t} s, ${X3.map(X => X.hands.show.did.use || 0).join(', ')} uses`);
-check(N.every(g => JSON.stringify(g) === JSON.stringify(N[0])) && Object.values(N[0]).filter(Boolean).length >= 2 && X3.slice(1).some(X => X.hands.show.did.use > 0), 'in a shared world the players of other devices play it too, and every copy has the same', N); check(!errs.length, 'no copy has an error', errs.slice(0, 3));
+check(N.every(g => JSON.stringify(g) === JSON.stringify(N[0])) && Object.values(N[0]).filter(Boolean).length >= 2 && X3.slice(1).some(X => X.hands.show.did.use > 0), 'in a shared world the players of other devices play it too, and every copy has the same', N);
+const left = () => X3.map(X => X.hands.uses().map(u => u.n).sort((a, b) => a - b).join()), alike = await R.until(() => new Set(left()).size === 1, 3000); check(alike, 'and the same uses left: what one has spent is offered on no other', left()); check(!errs.length, 'no copy has an error', errs.slice(0, 3));
 check(Object.values(seen).every(n => n > 0), 'each kind of use was met', seen);
 const S = await soak(1.5, 2); check(!S.bad.length, 'and the game as it is built, in every planned depth and the Proving Grounds, without an error', S.bad.slice(0, 5)); note(`there: ${S.played} things of hands played`);
 done();

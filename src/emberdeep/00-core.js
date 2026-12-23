@@ -138,6 +138,8 @@ function RNG(seed) {
   const R = () => f();
   /** start the stream again from another seed (a 52in1 round reseeds the combat rolls at each start: 98-hub.js) */
   R.reseed = s => { f = E.rng((typeof s === 'string' ? hashStr(s) : s) >>> 0 || 7); return R; };
+  /** fn() with the stream begun from seed s, and gone on with after it from where it was: what fn draws moves nothing of what comes later, nor the other way about (a placer's turn: 17-hands.js) */
+  R.apart = (s, fn) => { const was = f; R.reseed(s); try { return fn(); } finally { f = was; } };
   R.range = (a, b) => a + f() * (b - a);
   R.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   R.pick = l => l[Math.floor(f() * l.length)];
