@@ -25,7 +25,7 @@
  *      What drifts off them (AIL_PUFF: embers, bubbles, sparks) has dice of its own, and takes the place of the statuses' own puffs.
  *      Less motion (game.reduceMotion): no jerks and no crawling lightning, one still thread of it; the flames and the stars go slowly.
  * 3. WET  whoever comes out of deep water is wet for AIL.wet seconds, out of the shallows for less, until it has shaken itself dry (ailWet(u): seconds left, of a foe or a hero). Lightning that strikes one that is wet always
- *    shocks it, and leaps from it to the next that is wet within AIL.reach, for TUNE.wetLeap of the blow, up to AIL.leaps of them (AIL_leap; in floodwater the water itself carries it: 47-mechanics-b.js). TUNE.wetLeap 0: neither.
+ *    shocks it, and leaps from it to the next that is wet within AIL.reach, for TUNE.wetLeap of the blow, up to AIL.leaps of them (AIL_leap; in floodwater the water itself carries it: 47-mechanics-b.js). TUNE.wetLeap 0: neither; nor in versus.
  * On the wire (98-net.js) a status goes with how much is left of a stun, a freeze and a fear; openK and dazeK with the kinds that have them; the rest every copy sees for itself.
  * Not with the moves off (?moves=off). Private names start with AIL_. No words.
  * ============================================================================= */

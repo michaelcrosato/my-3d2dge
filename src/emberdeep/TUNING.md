@@ -70,6 +70,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Hands: edges and rails | `48b-hands-b.js` |
+| Getting out of the ice, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → Hands: what ails them | `24e-hero-ails.js`, `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -241,6 +242,11 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Hands: edges and rails) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Hands: edges and rails) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Hands: edges and rails) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **Lightning between the wet** (Hands: what ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
+| **Shaking yourself out of the ice** (Hands: what ails them) | Simple | 0.1 s (0 s to 0.6 s) | Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out. |
+| **A boss’s roar** (Hands: what ails them) | Simple | 1.2 s (0 s to 4 s) | How long you hold your ears, and walk slower, after a boss has roared near you. Rolling through the roar spares you, and any blow, skill or roll of yours ends it at once. 0: a roar is only a roar. |
+| **A brazier’s warmth** (Hands: what ails them) | Simple | 25 s (0 s to 120 s) | In the Rime Deep a blue brazier struck with fire burns red: kneel to it, and for so long no chill takes hold of you. 0: the braziers are only light. |
+| **A blade off a shield** (Hands: what ails them) | Advanced | 0.2 s (0 s to 1 s) | How long your blade is thrown back when a Bulwark takes it on its shield. Your next blow waits for that, then goes on with the combo; a heavy one still breaks the guard. 0: it swings through as if nothing had stopped it. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |
