@@ -18596,8 +18596,8 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *    DRAWN AS ONE  E.asOne(a, b): figures, or bodies whose rig is one: a's draw paints b's parts among his own, b's own paints nothing; E.asOne(a, null) ends it. The state's oneWith (a figure) does it for as long as it is
  *      said: E.bear and the actions here say it. Both must be E.Humanoids: with any other figure each draws himself, and nothing is changed. One that is carried is drawn on his joints as they are, whatever he does. b's effects of
  *      its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a snap of either ends it (the word begins it again). A state sent to another screen as text has every word but oneWith: say it there, oneWith: that screen's figure of him.
- *    WHAT SHUTS THEM OUT  the actions are of rank 'hit', as section 26's: whatever cancels one leaves both where they are. The carries lie over a blow, a hit, a landing; under a fall. One who is dead (pose: 'die') is carried by the same
- *    words: say borne, and not the pose. The side views: two E.Platformers can be the two of every pair; their depth is theirs.
+ *    WHAT SHUTS THEM OUT  the actions are of rank 'hit', as section 26's: whatever cancels one leaves both where they are. The carries lie over a blow, a hit, a landing. Who falls himself lets go: a Mover
+ *    does, for any other body say the words no more. One who is dead is carried by the same words: say borne, and not pose: 'die'. The side views: two E.Platformers can be the two of every pair; their depth is theirs.
  *    THE GAME'S  who may be carried, and by whom; damage while he carries; the sounds; the shadow of who is carried (it has none of its own). In a section of its own: a copy whose game has no friends in it can drop it.
  * ============================================================================= */
 if (HOOKS.pairs && HOOKS.rows) {
