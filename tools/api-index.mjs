@@ -32,7 +32,7 @@ const args = process.argv.slice(2), has = k => args.includes('--' + k);
 const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r', View: 'view', Lighting: 'game.lights', Particles: 'game.particles',
   TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
   Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
-  FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
+  FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W', Hold: 'hold', Ride: 'ride' };
 // what a section's code calls `this` that is no field of the body's: a canvas context's in a drawing hook, the rig's
 const NOT_FIELDS = new Set(['constructor', 'fillStyle', 'm', 'o', 't', 'blink', 'shell']);
 // objects inside a class whose own fields are part of the API: game.cam.offset, game.stats.frameMs
