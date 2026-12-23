@@ -19,7 +19,7 @@ const fetch = (F, { size, sprint }) => {
   for (const R of Object.values(P.racks)) for (const t of R.things) for (let from = 0; from < 360; from += 45) {
     const a = from * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); let d = 0; for (let q = 20; q <= 84; q += 4) if (room(t.x + c * q, t.y + s * q, R.z)) d = q; else if (d) break; if (!d) continue;   // (no floor to come from on that side)
     P.ready('sword'); steps(.1); F.put(t.x + c * d, t.y + s * d, a + Math.PI, R.z); steps(.1); F.hold('sprint', sprint);
-    const w = { thing: t.id, from, size, sprint, gap: 0, took: -1 }; w.prompt = steps(3, () => { const x = t.x - h().x, y = t.y - h().y; w.gap = Math.hypot(x, y); F.go(x, y); return P.prompt === t.id || w.gap < 3; }); if (P.prompt !== t.id) w.prompt = -1;
+    const w = { thing: t.id, from, size, sprint, gap: 0, took: -1 }; w.prompt = steps(2, () => { const x = t.x - h().x, y = t.y - h().y; w.gap = Math.hypot(x, y); F.go(x, y); return P.prompt === t.id || w.gap < 3; }); if (P.prompt !== t.id) w.prompt = -1;
     F.go().hold('sprint', false); if (w.prompt >= 0) { F.press('interact'); w.took = steps(2.5, () => P.inYard.ready === t.id); } out.push(w);
   }
   return out;
