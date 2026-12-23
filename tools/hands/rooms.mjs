@@ -5,6 +5,7 @@
 import { game, tap, check, note, done } from './lib.mjs';
 
 const G = await game({ depth: 4 }), { X, ED } = G, h = G.h, W = G.page.window, R = W.__edRooms, T = 16, heard = []; for (const ev of ['broke', 'opened']) X.BUS.on(ev, e => { if (e.what === 'wall') heard.push([ev, e.how || e.of, e.by === ED.hero]); }, 'global');
+X.REG.layouts.galleries = X.REG.layouts.halls;   // (depth 4 as plain halls: its own shape is a wind that takes whoever walks there along)
 X.rows.def('rooms', 'test_room', { rows: [' cu ', '.X..', 'b..k', ' M  '], put: { X: (L, x, y) => { const t = { kind: 'test_x', x, y, r: 5, solid: true, hittable: true, hits: 0, onHit() { this.hits++; }, update() {}, draw() {} }; L.things.push(t); X.hands.addUse(L, { thing: t, r: 14, text: () => 'Take it', press: () => { t.taken = true; return true; } }); return [t]; } } });
 /** every place of the level such a room fits at, on that side */
 const spots = side => { const L = G.L, out = []; for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) if (R.fits(L, 'test_room', { cx, cy, side })) out.push({ cx, cy, side }); return out; };
