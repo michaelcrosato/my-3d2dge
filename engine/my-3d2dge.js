@@ -13435,7 +13435,8 @@ Object.assign(Platformer.prototype, {
  *    HANDS ON THE WORLD
  *      shove: true  (17m) a block says pushable: true, or its share of the speed (.5: a heavy one): a box of update's solids, or a shape placed in the level (level.solid(...).pushable = true). Run head-on at it, on the floor it stands on, and after
  *                   shoveDelay (.25 s) it goes ahead at shoveSpeed (30); with pull held (an action named pull; an intent's pull: true) it takes hold at once, and the stick away drags it along at the length of its arms. { pull: false } leaves that
- *                   out. A wall and another box stop it; what stands on it rides it. Pushed off an edge it falls, and the stick held on, the body stops at the brink. A box that has a vz is the game's to drop, each step, as any crate:
+ *                   out. A wall and another box stop it, and so does a hill, its front at the foot of one and its middle at the crest (one that has come down on a hill can be got off it); what stands on it rides it, another block as well. Pushed off
+ *                   an edge it falls, and the stick held on, the body stops at the brink. A box that has a vz is the game's to drop, each step, as any crate:
  *                   crate.vz -= 900 * dt; level.move(crate, dt); one that has none falls by itself (landed: true on the step it comes down hard). shoving: the box its hands are on (its of: the placed shape), or null; pulling; shoveStep: how far it went
  *                   this step (dust, a scrape)
  *      operate(thing, o), canOperate, reach(at, o), rap(door, o), operating   (24) what level.fixture has placed: doors, switches, drawers, a valve, a plate... In the way itself (y 0) it is worked from its side, on the wall behind (y -8 or so,
@@ -13853,17 +13854,27 @@ Object.assign(Platformer.prototype, {
     if (this.glide && !this.gliding && jump && !more && !this.onGround && !this.exhausted && !(this.stun > 0) && !this.downed && !this.holding && !this._vbHeld() && !this.dashing && this.z - this._m.groundAt(this.x, this.y || 0, this.w * .3, this.z) >= val(this.glideMin, 24)) { this.gliding = true; spend(); if (this._acEnd) this._acEnd(); }
     if (!this.gliding) return false; if (!ground(this, '_tire', 'glide', dt)) { this.gliding = false; return false; } this.vz = approach(this.vz, up > 0 ? up : -val(this.glideSink, 26), 900 * dt); this._cut = true; return true;
   },
-  // the block its hands could have where it stands: [the block, the side it is on (1: its right), the gap], or null. A box of its step's solids or a shape placed in the level, on its own floor, too high to step onto, that says pushable
+  // the block its hands could have where it stands: [the block, the side it is on (1: its right), the gap], or null. A box of its step's solids or a shape placed in the level, on its own floor (or a hill up or down from that: hill), too high to step onto, that says pushable
   _vbBlock(reach) {
-    let best = null; const y = this.y || 0, at = B => { const s = B.of || B, k = Math.sign(B.x - this.x) || 1, gap = Math.abs(B.x - this.x) - (B.w + this.w) / 2; if (!s.pushable || s.heldBy || s.solid === false || gap < -2 || gap > reach || Math.abs(B.z - this.z) > 2.5 || B.h < 6 || (best && best[2] <= gap)) return; best = [B, k, gap]; };
+    let best = null; const y = this.y || 0, hill = Math.abs(_slopeUnder(this._gbLv, this)), at = B => { const s = B.of || B, k = Math.sign(B.x - this.x) || 1, off = Math.abs(B.x - this.x), gap = off - (B.w + this.w) / 2; if (!s.pushable || s.heldBy || s.solid === false || gap < -2 || gap > reach || Math.abs(B.z - this.z) > 2.5 + Math.max(hill, Math.abs(_slopeUnder(this._gbLv, B))) * off || B.h < 6 || (best && best[2] <= gap)) return; best = [B, k, gap]; };
     for (const s of this._gbSo || []) if (s) at(s); for (const s of about(this)) { const B = s.pushable && nearOf(s, this.x, 24) && boxOf(s, y); if (B) at(B); } return best;
   },
   // what else is solid to a block, or (none) to the body: the boxes of its step, and the shapes placed in the level
   _vbRest(B) { const y = this.y || 0, x = this.x, of = B && B.of, L = (this._gbSo || []).filter(s => s && s !== B && s !== this); for (const s of about(this)) { const q = s !== of && nearOf(s, x, 80) && boxOf(s, y); if (q) L.push(q); } return L; },
   // a block put so much further along, and so much higher
   _vbPut(B, dx, dz) { const s = B.of; if (!s) { B.x += dx; B.z += dz; return; } this._gbLv.moveSolid(s, s.px + dx, undefined, s.z + dz); boxOf(s, this.y || 0); },
-  // pushed along by d, as far as a wall or what else stands there lets it: how far it went
-  _vbShift(B, d) { const q = { _vb: true, x: B.x, z: B.z + .05, w: B.w, h: B.h - .1, vx: 0, stepUp: 0 }; this._gbLv._mx(q, d, this._vbRest(B)); const w = d > 0 ? clamp(q.x - B.x, 0, d) : clamp(q.x - B.x, d, 0); if (w) this._vbPut(B, w, 0); return w; },
+  // pushed along by d, as far as a wall, a hill or what else stands there lets it: how far it went. A hill is no footing for a block, as on a tile map: one that rises stops its front, one that falls its middle (but what has come down on a hill can be got off it). A block that
+  // stands on it, and that nobody else drops, goes with it
+  _vbShift(B, d) {
+    const L = this._gbLv, T = L.T, k = Math.sign(d), rest = this._vbRest(B), q = { _vb: true, x: B.x, z: B.z + .05, w: B.w, h: B.h - .1, vx: 0, stepUp: 0 }, hill = (x, z) => L.kind(Math.floor(x / T), Math.floor(z / T)) === 'slope', on = hill(B.x, B.z - 1) || hill(B.x, B.z + 1);
+    const top = this._vbTop(B, rest).filter(R => (R.of || R).pushable && (R.of || R.vz === undefined)), room = (x, z, p) => { const c = Math.floor((x + k * p) / T), to = (k > 0 ? c : c + 1) * T; return !on && c !== Math.floor(x / T) && hill(x + k * p, z) ? Math.max(0, (to - x) * k - .01) : p; };
+    for (let left = Math.abs(d); left > 1e-9;) { const p = Math.min(left, T * .4), g = Math.min(room(q.x + k * B.w / 2, B.z + 1, p), room(q.x, B.z - 1, p)), x = q.x; if (!(g > 0) || L._mx(q, k * g, rest) || g < p) { if ((q.x - x) * k < 0) q.x = x; break; } left -= p; }
+    const w = d > 0 ? clamp(q.x - B.x, 0, d) : clamp(q.x - B.x, d, 0); if (w) { this._vbPut(B, w, 0); for (const R of top) { this._vbShift(R, w); this._vbMine(R); } } return w;
+  },
+  // what stands on a block, of those boxes
+  _vbTop: (B, boxes) => boxes.filter(R => R && R !== B && Math.abs(R.z - B.z - B.h) < .5 && Math.abs(R.x - B.x) * 2 < R.w + B.w - .1),
+  // a block that has been moved, and whose fall is nobody else's to see to, is its own to drop (_vbFalls)
+  _vbMine(B) { const s = B.of || B; if (s._shBy !== this && (B.of || s.vz === undefined)) { s._shBy = this; (this._shL || (this._shL = [])).push(B); } },
   // the blocks it has pushed whose fall is nobody else's to see to: a shape of the level's, and a box that says no speed of its own (vz)
   _vbFalls(dt) {
     this._shL = this._shL.filter(B => (B.of || B)._shBy === this); for (const B of this._shL) {
@@ -13879,10 +13890,11 @@ Object.assign(Platformer.prototype, {
     const arm = 7 * (this._su || 1), F = this._vbBlock(was ? arm + 1 : grip ? 3 : 1.5); if (!F) return end(); const [B, k, gap] = F, s = B.of || B, go = !ix ? 0 : ix * k > 0 ? 1 : -1; if (!grip ? go < 1 : was !== B && go < 1 && this.facing !== k) return end();
     if (was !== B) { if (was) (was.of || was)._shV = 0; this._shT = 0; }
     /** shoving: with shove (section 37), the block its hands are on (a box of its step's solids, or of a shape of the level's: its of), or null; pulling: it is pulling that one; shoveStep: how far the block went this step: dust, a scrape */
-    this.shoving = B; this._shT += dt; this.facing = k; this.pulling = go < 0; const v = val(this.shoveSpeed, 30) * (HOOKS.pushed ? HOOKS.pushed(this, s) : 1) * (typeof s.pushable === 'number' ? s.pushable : 1) * clamp(Math.abs(ix) / .7, 0, 1), x0 = this.x; let d = 0;
+    this.shoving = B; this._shT += dt; this.facing = k; this.pulling = go < 0; const u = _underfoot(this, this._gbLv), cv = u ? u.t.carry || 0 : 0, v = val(this.shoveSpeed, 30) * (HOOKS.pushed ? HOOKS.pushed(this, s) : 1) * (typeof s.pushable === 'number' ? s.pushable : 1) * clamp(Math.abs(ix) / .7, 0, 1), x0 = this.x; let d = 0;
     this.vx = 0; if (go && (grip || this._shT >= val(this.shoveDelay, .25))) { if (go > 0) { d = this._vbShift(B, k * Math.max(0, v * dt - gap)); this.vx = k * Math.min(v, (Math.abs(d) + gap) / dt); } else if (!this._vbGap(-k * (this.w / 2 + 1))) this.vx = -k * v; }
-    if (go && s._shBy !== this && (B.of || s.vz === undefined)) { s._shBy = this; (this._shL || (this._shL = [])).push(B); }
-    this._fall(dt); if (go < 0) { const far = gap + Math.abs(this.x - x0) - arm; if (far > 0 && this.x !== x0) d = this._vbShift(B, -k * Math.min(far, Math.abs(this.x - x0) + 1)); }   // (it leans back to the length of its arms, and then the block comes)
+    if (go) this._vbMine(B); if (cv) this.vx = clamp(this.vx - cv, -this.run, this.run);   // (cv: a belt under it, which it walks against, or with: its hands stay on the block as long as its legs are a match for that)
+    const so = this._gbSo, on = so ? this._vbTop(B, so) : []; if (on.length) this._gbSo = so.filter(s => !on.includes(s)); this._fall(dt); this._gbSo = so;   // (what stands on it comes along in the game's own step, after this one: he does not run into that)
+    if (go < 0) { const far = gap + Math.abs(this.x - x0) - arm; if (far > 0 && this.x !== x0) d = this._vbShift(B, -k * Math.min(far, Math.abs(this.x - x0) + 1)); }   // (it leans back to the length of its arms, and then the block comes)
     this.shoveStep = Math.abs(d); s._shV = d / dt; this._shA = [go, clamp(this.w / 2 + gap, 3 * (this._su || 1), 12 * (this._su || 1)), d !== 0, B.z + B.h - this.z];
     if (!this.onGround) end(); return true;
   },
