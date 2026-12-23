@@ -198,12 +198,13 @@ function DWN_song(L0, fall = false) { if (fall && DWN_on() && DWN_landing(L0).hu
 const DWN_place = D => ({ landAs: D.S.id, dropX: D.x, dropY: D.y, dropA: D.a, dropR: D.run || 0 });
 /** hero h comes down into a depth from `from` units up as its theme lands him, on the spot he stands on. o.as: another theme's landing */
 function DWN_drop(h, from = 150, o = {}) {
-  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut;
+  const L0 = ED.L, S = o.as ? REG.landings[o.as] || REG.landings.crypt : DWN_landing(L0), T = DWN_secs(from), t0 = game.time, D = { h, S, x: h.x, y: h.y, hx: h.x, hy: h.y, a: h.facing, from, T, ut: S.touch === undefined ? .58 : S.touch, t: 0, u: 0, hurry: false, touched: false, L: L0, own: true }, ut = D.ut;
   if (S.way) S.way(D); h.facing = h.aim = D.a; h.inv = 1.4; if (!S.hush) sfxAt('whoosh', h, { vol: .35, pitch: .7 });
   const act = startAction(h, { name: 'dropin', drop: D, cancel: false, interrupt: false, moveK: 0, face: D.a, z: from * DWN_K.high, rig: Object.assign({ fallIn: .001, air: true }, DWN_place(D)), update(dt) {
     this.t += dt; h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .2); if (!D.hurry && DWN_pressed(h, t0)) D.hurry = true;
+    D.x += h.x - D.hx; D.y += h.y - D.hy;   // (whoever moves him meanwhile, a correction of a shared world, a test, moves his place)
     D.t += dt * (D.hurry ? DWN_K.press : 1); const u = D.u = Math.min(1, D.t / T), x = Math.min(1, u / ut), k = clamp((u - ut) / (1 - ut), 0, 1), q = u < 1 && S.at ? S.at(D, u, x, k) : null;
-    h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; this.z = q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x);
+    h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; D.hx = h.x; D.hy = h.y; this.z = q && q.z !== undefined ? q.z : k > 0 ? 0 : D.from * DWN_K.high * (1 - .4 * x - .6 * x * x);
     if (S.step) S.step(D, dt, u, x, k);
     if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); if (L0.DWN_hush) DWN_song(L0); }
     this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, dropK: k, flip: S.rolls(k), crouch: true } : null);   // (dropK: the landing goes on under the roll, for whoever draws it)

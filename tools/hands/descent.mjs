@@ -56,6 +56,9 @@ h = G.h; h.bot.input.clear(); await G.step(120); { const e = ED.L.exit, d = ED.d
 { const [x, y] = G.open(3); G.put(h, x, y); let went = 0; ED.L.leaving = false; D.allIn([h], { x, y, open: true }, () => { went++; }); h.hp = h.maxHp; h.st = {}; const lo = h.hp; let hidden = 0, back = -1; await G.step(500, i => { X.dealDamage(h, { src: null, amount: 40, el: 'phys', kb: 200 }); const W = D.look(h, X.game.view); if (W && W.alpha === 0) hidden++; else if (hidden && !h.act && back < 0) { back = i; return false; } });
   check(went === 1 && h.hp === lo && h.alive, 'he goes in once, and nothing strikes him on the way', [went, h.hp, lo]); check(hidden > 0 && back > 0 && back < 420 && h.z === 0, `with nothing to take him away he is back on his feet out of the light (hidden for ${hidden} steps, back after ${back})`, [hidden, back]); }
 
+// ---- moved while he falls ----
+{ const [x, y] = G.open(3); G.put(h, x, y); X.dropIn(h, 90); await G.step(30); h.x = x + 20; h.y = y - 10; await G.until(() => !h.act, 300); check(near(h.x, x + 20, 1e-6) && near(h.y, y - 10, 1e-6), 'put elsewhere while he falls, he lands there', [h.x - x, h.y - y]); }
+
 // ---- a party ----
 { const P = await game({ depth: 1, heroes: 3 }), X = P.X, ED = P.ED, e = ED.L.exit; P.hs.forEach((q, k) => { P.put(q, e.x + (k - 1) * 7, e.y + (k === 1 ? 6 : -3)); }); const inAt = {}; let n = 0; const d = ED.depth; await P.step(400, i => { n++; P.hs.forEach((q, k) => { if (inAt[k] === undefined && q.rigState && q.rigState.leapIn >= 1) inAt[k] = i; if (!q.act && !ED.L.leaving) { q.vx = q.vy = 0; } }); if (ED.depth !== d) return false; });
   check(inAt[0] < inAt[1] && inAt[1] < inAt[2] && inAt[2] - inAt[0] >= 24, `three go in one after another (${Object.values(inAt).join(', ')})`, inAt); check(n <= 210, `in the time one takes (the next depth at step ${n})`, n);
