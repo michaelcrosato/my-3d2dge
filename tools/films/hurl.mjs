@@ -13,9 +13,9 @@ const lane = (F, far) => {   // (as in execution.mjs)
   throw new Error('no floor so long');
 };
 const PACK = [[70, 0], [80, 8], [80, -9], [92, 1], [74, 16], [74, -17]];
-const one = (name, id = 'husk', o = {}) => ({ name, about: `a ${id} thrown`, at: 'depth-1', size: '230x130', secs: 2, frames: 16,
+const one = (name, id = 'husk', o = {}) => ({ name, about: `a ${id} thrown`, at: 'depth-1', size: '230x190', secs: 2, frames: 16,
   set(F) { lane(F, 110); m = F.foe(id, 24); m.hp = m.maxHp * .1; m.reelT = F.game.time + 60; if (o.keg) F.keg(90); else for (const [a, s] of PACK) F.foe('husk', a, s, { hp: 900 }); if (o.set) o.set(F, m); F.tick(30); m.reelT = F.game.time + 60; },
-  press: [[.1, 'interact', 1]], numbers: F => ({ gap: Math.hypot(m.x - F.h.x, m.y - F.h.y), up: m.z }), look: F => { const [x, y] = F.way(30); return [F.h.x + x, F.h.y + y, 14]; } });
+  press: [[.1, 'interact', 1]], numbers: F => ({ gap: Math.hypot(m.x - F.h.x, m.y - F.h.y), up: m.z }), look: F => { const [x, y] = F.way(24); return [F.h.x + x, F.h.y + y, 14]; } });
 const lies = (F, q) => { const A = window.__edFoe; A.REG.acts.film_lies = { id: 'film_lies', rank: 3, noMind: true, wear: { rig: () => ({ down: 1, lie: 'back' }) } }; q.lies = { lie: 'back' }; A.foeAct(q, { name: 'film_lies' }); };
 const heft = (name, load) => ({ name, about: `a Brute throws a ${load} at him`, at: 'depth-1', size: '250x150', secs: 2.4, frames: 14,
   set(F) { lane(F, 110); b = F.foe('brute', 100, 0, { mind: true }); if (load === 'keg') F.keg(104, 20); else F.foe(load, 104, 20); b.ai.slamCd = b.ai.chargeCd = 99; b.ai.heftCd = 0; F.tick(2); }, look: F => [(F.h.x + b.x) / 2, (F.h.y + b.y) / 2, 14] });

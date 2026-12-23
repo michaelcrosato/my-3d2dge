@@ -207,7 +207,7 @@ function exeStart(h, m, kind, how = null) {
   const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
   on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
   h.slotQ = null; h.dodgeQ = 0; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
-  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
+  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, tall: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
       const going = A.update(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) { x.flung = true; EXE_kicked(x); }   // (off his foot: the ground's own to fly)
@@ -217,7 +217,12 @@ function exeStart(h, m, kind, how = null) {
     end() { EXE_leaves(x); }
   });
   for (const v of x.all) { v.exeBy = h; v.vx = v.vy = 0; v.reelT = 0; v.EXE_F = F; const a = foeAct(v, { name: 'finished', by: v === m ? h : undefined, rig: {} }); if (v === m) x.held = a; else x.heldToo = a; }   // (after his action has begun: the one before it, a carry, ends with that and lets go of what it had. Two at once: he holds the first, and the second is the action's)
-  EXE_told(x); return act;
+  EXE_told(x); if (long && kind !== 'silent') EXE_room(x); return act;
+}
+/** room for one that is played whole: whoever stands on top of the two is shoved off them (never hurt, never a boss or what somebody has hold of) */
+function EXE_room(x) {
+  if (ED.net === 'client') return; const cx = (x.h.x + x.m.x) / 2, cy = (x.h.y + x.m.y) / 2;
+  for (const u of ED.foes) { const d = Math.hypot(u.x - cx, u.y - cy); if (d < 30 && !x.all.includes(u) && u.alive && !u.boss && !u.air && !(u.act && u.act.rank >= 4)) knock(u, Math.atan2(u.y - cy, u.x - cx), 150 * (1 - d / 45), 0); }
 }
 /** his own words now: the pair's, and over them what the finisher has for a body of its own */
 const EXE_his = x => (x.F.his ? Object.assign({}, x.A.rigState(), x.F.his(x, x.A)) : x.A.rigState());
@@ -229,7 +234,7 @@ function EXE_told(x) {
 const EXE_BLADE = [['hnd_blade_in', 1], ['slash2', .5]];
 /** the blow lands: what it does to them, what is seen, heard and felt of it, and what it gives him */
 function EXE_strike(x) {
-  const { h, m, F, long, kind, el } = x, z = (m.z || 0) + (m.head || 28) * (m.scale || 1) * .55; x.struck = true;
+  const { h, m, F, long, kind, el } = x, z = ((m.z || 0) + (m.head || 28) * (m.scale || 1) * .55) * MOV_tall(game.view); x.struck = true;   // (at its chest, as high as it is drawn)
   for (const v of x.all) { v.flash = .05; const B = v.rig || v.blob || v.body; if (B && B.kick) B.kick(v.blob ? 5 : 3); }
   game.freeze(long ? .05 : .025); shake(long ? F.shake || 4 : 2); if (long && kind !== 'silent') slowMo(.4, .22, 'execute');   // (hit stop runs on the slowed clock: keep it short)
   const w = kind === 'silent' || F.clean ? 0 : long ? 5 : 4; if (w) P.impact(m.x, m.y, z, w, '#ffe6a0'); P.sparks(m.x, m.y, z, long ? 12 : 7, x.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(m.x, m.y, z, el, 8);   // (a small star: the blow itself is what is to be seen)
@@ -333,8 +338,8 @@ BUS.on('draw', e => {
   for (const h of ED.heroes) {
     const t = h.exeCur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) continue;   // (no marker under ?noui in a scene)
     const m = t.m, col = t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', top = foeTop(m), I = heroKeys(h), key = MOV.off || !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I);
-    if (!key) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (by touch the Use button has the word; the autopilot needs none)
-    e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, t.kind === 'finish' && h.THR_goal && h.THR_lookM === m ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null); });
+    const hold = I && !MOV.off && t.kind === 'finish' && h.THR_goal && h.THR_lookM === m ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && hold === null) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (by touch the Use button has the word, and the cap is blank; the autopilot needs none)
+    e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, hold); });
   }
 });
 /* for tests and tools */

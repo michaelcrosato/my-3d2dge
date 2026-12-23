@@ -17,6 +17,7 @@
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
  *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
+ *   tall: true      he is on or over another body: in a steep view he is drawn as high off the floor as figures are tall there (MOV_drawZ; foeTall is a monster's)
  *   fresh: true     while it is free a key pressed now starts a skill, one that is only held down does not (a finisher from its blow on: 23-executions.js)
  *   unsaid: true    its prompt is for the touch Use button alone, and no line stands at the foot of the screen (the foe itself, a ring on the floor say it)
  *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
