@@ -114,7 +114,7 @@ function TRS_drawBeast(m, r, alpha) {
 /** the tongue, len out along the way it went, a piece at a time so that whoever stands beside it is before it or behind it */
 function TRS_drawTongue(m, r, len, way) {
   const c = Math.cos(way), s = Math.sin(way), ppu = r.view.scale || 1, n = Math.max(2, Math.ceil(len / 9)), at = k => { const d = 6 + (len - 6) * k, w = Math.sin(k * 7 - game.time * 40) * 1.6 * (1 - k) * k * 3; return [m.x + c * d - s * w, m.y + s * d + c * w, (m.z || 0) + 9.5 - 3.5 * k + Math.sin(k * Math.PI) * 2]; };
-  for (let i = 0; i < n; i++) { const A0 = at(i / n), B0 = at((i + 1) / n), last = i === n - 1, w0 = (2.1 - .8 * i / n) * ppu, w1 = (2.1 - .8 * (i + 1) / n) * ppu; r.queue((A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2, A0[2], g => { const a = r.w(...A0), b = r.w(...B0), T = E.tones('#d8506a'); BST_limb(g, a, b, w0, w1, T, false, BST_OL); if (last) BST_limb(g, b, [b[0] + (b[0] - a[0]) * .1, b[1] + (b[1] - a[1]) * .1], w1 * 1.7, w1 * 1.7, T, false, BST_OL); }); }
+  for (let i = 0; i < n; i++) { const A0 = at(i / n), B0 = at((i + 1) / n), last = i === n - 1, w0 = (2.1 - .8 * i / n) * ppu, w1 = (2.1 - .8 * (i + 1) / n) * ppu; r.queue((A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2, A0[2], g => { const a = TRS_pt(r, A0[0], A0[1], 0, 0, A0[2]), b = TRS_pt(r, B0[0], B0[1], 0, 0, B0[2]), T = E.tones('#d8506a'); BST_limb(g, a, b, w0, w1, T, false, BST_OL); if (last) BST_limb(g, b, [b[0] + (b[0] - a[0]) * .1, b[1] + (b[1] - a[1]) * .1], w1 * 1.7, w1 * 1.7, T, false, BST_OL); }); }
 }
 
 /* ---------- it wakes ---------- */
