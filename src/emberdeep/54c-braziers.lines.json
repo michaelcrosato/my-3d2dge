@@ -4,13 +4,15 @@
     "brazier.prompt.cold": "Set it burning",
     "brazier.verb.warm": "Warm",
     "brazier.verb.light": "Light",
-    "brazier.buff.warmth": "Warmth"
+    "brazier.buff.warmth": "Warmth",
+    "tip.brazier.red": "A red brazier burns whoever you knock through it"
   },
   "notes": {
-    "brazier.prompt.warm": "A prompt, after the key's name ([E] Warm yourself): the hero stands at an iron brazier that burns red in a level of ice. He kneels to it, his hands out, and no cold takes hold of him for a while.",
+    "brazier.prompt.warm": "A prompt, after the key's name ([E] Warm yourself): the hero stands at an iron brazier that burns red in a level of ice, and he is chilled, or foes of frost are about. He kneels to it, his hands out, and no cold takes hold of him for a while.",
     "brazier.prompt.cold": "A prompt, after the key's name ([E] Set it burning), at the same brazier before: its flames are blue and give no warmth. He strikes a spark into it, and it burns red.",
     "brazier.verb.warm": "The one word on the touch screen's Use button at a brazier that burns red (brazier.prompt.warm): an order.",
     "brazier.verb.light": "The one word on the same button at a brazier whose flames are blue (brazier.prompt.cold): an order, to light it.",
-    "brazier.buff.warmth": "The name of what he has after warming himself at a brazier: the icon's tooltip beside his life, with the seconds left. While it lasts he cannot be chilled or frozen."
+    "brazier.buff.warmth": "The name of what he has after warming himself at a brazier: the icon's tooltip beside his life, with the seconds left. While it lasts he cannot be chilled or frozen.",
+    "tip.brazier.red": "A tip, in capitals, the first time an iron brazier in a level of ice has been set burning red: foes that a blow sends sliding through its fire catch fire."
   }
 }
