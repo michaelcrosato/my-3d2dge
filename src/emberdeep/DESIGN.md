@@ -974,7 +974,7 @@ The pictures are the engine's (section 28) and a few poses of the game's own.
 - **Wet** (`ailWet(u)`): out of water a body drips for some seconds, or until it has shaken itself (whoever stands still does), and lightning finds it: it always shocks one that is wet, and leaps from it to the next (`TUNE.wetLeap`; not in versus).
 - **A hero** says all he has through `heroAils`, the last thing told to his body: and never anything that moves the hand a shot leaves from. What he does on purpose, a chest, a rest, goes before what he wears. A new hero shows them by the rows of `def('moves')` (24a-stand-ins.js has most).
   He shakes himself out of the ice (`TUNE.iceShake`); a boss's roar has him hold his ears unless he rolls (`heroRoared(m)`: a new boss's roar calls it); a Bulwark's shield throws his blade back (`heroRecoils(h, m)`).
-- **The Rime Deep's braziers** (`54c-braziers.js`): fire has a blue one burn red, and there he warms himself: no chill for `TUNE.brazierWarm` seconds (`heroWarm(h)`).
+- **The Rime Deep's braziers** (`54c-braziers.js`): fire has a blue one burn red, from afar or by a spark of his hands, and there he warms himself: no chill for `TUNE.brazierWarm` seconds (`heroWarm(h)`).
 - **Words** over a head are said the first time a save meets the thing, no more: `MON_tell(m, id, text, color)`. The body says it after that.
 - **Tests:** `node tools/hands/ails.mjs` and `braziers.mjs`.
 

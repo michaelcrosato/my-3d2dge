@@ -1,11 +1,11 @@
 /* =============================================================================
- * THE RIME DEEP'S BRAZIERS: they burn blue and give no warmth. Struck with fire (a bolt, a burning blade, a blast, whoever is alight that stands against it) one catches, burns red for the rest of the depth and is an island
- * in the cold: he kneels to it with his hands out, and the chill is gone from him and stays off for TUNE.brazierWarm seconds (a buff, warmth: applyStatus asks heroWarm, 05-elements.js). Wherever the theme is frost, planned or
- * composed (def('placers', 'braziers'): 17-hands.js). The brazier itself is the level's own torch as it was, its place and its light (L.torches, 50-levels-core.js); what is added is a thing where it stands that a blow finds,
- * and a use. A shot flies on past it.
+ * THE RIME DEEP'S BRAZIERS: they burn blue and give no warmth. Struck with fire (a bolt, a burning blade, a blast, whoever is alight that stands against it) one catches at once, from however far; and who has no fire strikes a
+ * spark into it with his hands, as into a camp's cold ashes. Then it burns red for the rest of the depth and is an island in the cold: he kneels to it, his hands out, and the chill is gone from him and stays off for
+ * TUNE.brazierWarm seconds (a buff, warmth: applyStatus asks heroWarm, 05-elements.js). Wherever the theme is frost, planned or composed (def('placers', 'braziers'): 17-hands.js). The brazier itself is the level's own torch as it was, its place and its light (L.torches, 50-levels-core.js); what is added is a thing where it stands that a blow finds,
+ * and a use. A shot flies on past it, and once it burns no blow knows of it any more.
  * In a shared world its record is whether it burns red; each copy lights its own. Its words are lines (54c-braziers.lines.json). Private names start with BRZ_. Tests: tools/hands/braziers.mjs.
  * ============================================================================= */
-const BRZ = { red: '#ff9a4a', radius: 132, i: 1.35, down: .2, hold: .6, up: .24 };   // (the light it gives once it burns red; the seconds he kneels: down to it, there, up again)
+const BRZ = { red: '#ff9a4a', radius: 132, i: 1.35, down: .2, spark: .4, hold: .6, up: .24 };   // (the light it gives once it burns red; the seconds he kneels: down to it, a spark struck into a blue one, there, up again)
 /** is hero h warm yet: he has knelt to one a while ago, and no chill takes hold of him */
 const heroWarm = h => !!h.buffs && h.buffs.some(b => b.id === 'warmth');
 /** brazier b (one of L.torches) as a thing a blow finds */
@@ -17,22 +17,24 @@ function BRZ_make(b) {
 }
 /** brazier t catches: red from now on (every copy lights its own, as it hears of it) */
 function BRZ_lights(t) {
-  if (t.lit) return; t.lit = true; t.flare = 1; t.mapColor = BRZ.red; const b = t.b; b.color = BRZ.red; b.radius = BRZ.radius; b.i = BRZ.i; MOV.applied = true; sfxAt('hnd_fire', t);
+  if (t.lit) return; t.lit = true; t.hittable = false; t.flare = 1; t.mapColor = BRZ.red; const b = t.b; b.color = BRZ.red; b.radius = BRZ.radius; b.i = BRZ.i; MOV.applied = true; sfxAt('hnd_fire', t);
   TRS_quiet(() => { P.fire(t.x, t.y, 13, 8, { size: 3.4, speed: 30 }); P.ring(t.x, t.y, 4, 34, '#ffa04a', .45); P.sparks(t.x, t.y, 14, 12, null, { color: '#ffb050', hot: '#fff0c0' }); P.smoke(t.x, t.y, 4, 3, { size: 3, color: '#c8dce8', dark: '#90a8b8', light: '#f0f8ff' }); });
 }
-/** hero h kneels to brazier t, his hands out to it (its use, u): in under a second the cold is out of him, however slow it has made him, and he may go as soon as he likes */
+/** hero h kneels to brazier t (its use, u): a blue one has a spark struck into it first; then his hands are out to it, and in under a second the cold is out of him, however slow it has made him. He may go as soon as he likes */
 function BRZ_warm(h, t, u) {
-  MOV.applied = true; const a = angTo(h, t); let q = 0, done = false; sfxAt('hnd_kneel', h, { vol: .5 }); const all = BRZ.down + BRZ.hold;
+  MOV.applied = true; const a = angTo(h, t), S = BRZ, wait = S.down + (t.lit ? 0 : S.spark), all = wait + S.hold; let q = 0, struck = 0, done = false; sfxAt('hnd_kneel', h, { vol: .5 });
   return startAction(h, { name: 'BRZ_warm' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { fireside: .001 },
     update(dt) {
-      dt /= Math.max(.1, statusSpeed(h)); q += dt; h.vx = h.vy = 0; this.rig = { fireside: q < BRZ.down ? Math.max(.001, q / BRZ.down * .2) : q < all ? .2 + .6 * (q - BRZ.down) / BRZ.hold : Math.min(1, .8 + (q - all) / BRZ.up * .2) }; t.flare = Math.max(t.flare, q < all ? .35 : 0); this.thaws = clamp((q - BRZ.down) / BRZ.hold, 0, 1);
-      if (q > BRZ.down && q < all) TRS_quiet(() => { if (Math.random() < dt * 30) P.add({ kind: 'ember', x: t.x, y: t.y, z: 13, vx: (h.x - t.x) * 1.6 + TRS_r(-6, 6), vy: (h.y - t.y) * 1.6 + TRS_r(-6, 6), vz: TRS_r(0, 20), drag: .4, max: .55, color: Math.random() < .5 ? '#ffb060' : '#ff7a3a' }); });
-      if (!done && q >= all) { done = true; BRZ_warmed(h); handsEvent('rested', { h, what: 'fire', thing: t }); } this.free = q >= all; this.moveCancel = q >= all; return q < all + BRZ.up;
+      dt /= Math.max(.1, statusSpeed(h)); q += dt; h.vx = h.vy = 0; const cold = q > S.down && q < wait, on = q >= wait && q < all;
+      if (cold && struck < 2 && q > S.down + .08 + struck * .14) { struck++; asWorld(() => { TRS_quiet(() => P.sparks(t.x, t.y, 14, 6, null, { color: '#ffd36a' })); sfxAt('hnd_blade_stone', t, { vol: .4, pitch: 1.6 }); }, u); } if (q >= wait && !t.lit) asWorld(() => BRZ_lights(t), u);
+      this.rig = { fireside: q < S.down ? Math.max(.001, q / S.down * .2) : cold ? .2 + .1 * Math.abs(Math.sin(q * 12)) : on ? .2 + .6 * (q - wait) / S.hold : Math.min(1, .8 + (q - all) / S.up * .2) }; if (on) t.flare = Math.max(t.flare, .35); this.thaws = clamp((q - wait) / S.hold, 0, 1);
+      if (on) TRS_quiet(() => { if (Math.random() < dt * 30) P.add({ kind: 'ember', x: t.x, y: t.y, z: 13, vx: (h.x - t.x) * 1.6 + TRS_r(-6, 6), vy: (h.y - t.y) * 1.6 + TRS_r(-6, 6), vz: TRS_r(0, 20), drag: .4, max: .55, color: Math.random() < .5 ? '#ffb060' : '#ff7a3a' }); });
+      if (!done && q >= all) { done = true; BRZ_warmed(h); handsEvent('rested', { h, what: 'fire', thing: t }); } this.free = this.moveCancel = q >= all; return q < all + S.up;
     } });
 }
 /** the cold is out of hero h, and stays out of him for a while */
 function BRZ_warmed(h) { delete h.st.chill; const B = AIL_bag(h); B.wet = 0; LOT_buff(h, 'warmth', TX('brazier.buff.warmth'), BRZ.red, TUNE.brazierWarm, {}); padSfx('heal'); TRS_quiet(() => { P.ring(h.x, h.y, 2, 20, '#ffb060', .4); P.glints(h.x, h.y, 14, 6, '#ffd090', 12); }); }
-const BRZ_use = t => ({ thing: t, r: 11, many: true, can: h => (t.lit ? !heroWarm(h) || !!h.st.chill : TUNE.brazierWarm > 0), text: () => TX(t.lit ? 'brazier.prompt.warm' : 'brazier.prompt.cold'), verb: () => TX('brazier.verb.warm'), get press() { return t.lit ? h => { BRZ_warm(h, t, t.use); return true; } : undefined; } });
+const BRZ_use = t => ({ thing: t, r: 11, many: true, can: h => !t.lit || !heroWarm(h) || !!h.st.chill, text: () => TX(t.lit ? 'brazier.prompt.warm' : 'brazier.prompt.cold'), verb: () => TX(t.lit ? 'brazier.verb.warm' : 'brazier.verb.light'), press: h => { BRZ_warm(h, t, t.use); return true; } });
 def('placers', 'braziers', { place(L0) { if (!L0.theme || L0.theme.id !== 'frost' || !(TUNE.brazierWarm > 0)) return; for (const b of L0.torches) if (b.kind === 'brazier') { const t = addThing(L0, BRZ_make(b)); addUse(L0, BRZ_use(t)); } } });
 netFile({ things: { BRZ_brazier: { read: t => [t.lit ? 1 : 0], put(t, r) { if (r[0]) BRZ_lights(t); } } } });
 window.__edBraziers = { BRZ, lights: BRZ_lights, warm: BRZ_warm, isWarm: heroWarm, all: () => ED.L.things.filter(t => t.kind === 'BRZ_brazier') };
