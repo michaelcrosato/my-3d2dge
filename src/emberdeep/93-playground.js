@@ -3528,11 +3528,21 @@ function birdDraw(r, b, tall) {
     const k = b.st === 'peck' && (b.t * 1000 | 0) % 310 > 150; R(-3, -4, 6, 4, D); R(-2, -4, 4, 3, B); R(-1, -2, 3, 1, W); R(-4, -4, 2, 1, H); if (k) { R(2, -3, 3, 3, D); R(2, -3, 2, 2, H); R(4, -1, 1, 1, '#e0a83c'); } else { R(1, -7, 3, 4, D); R(1, -6, 2, 2, H); R(1, -5, 2, 1, '#ffffff'); R(4, -5, 1, 1, '#e0a83c'); } R(-1, 0, 1, 1, '#c07a3a'); R(1, 0, 1, 1, '#c07a3a');
   }, { bias: .03 });
 }
+const FLOWERS = new Map();
+/** a flower in full bloom, kept as a picture: kind (of BLOOMS), h pixels high, its head lean to one side (-1, 0, 1), its leaves on the side s. The same as bedDraw draws one that is on its way */
+function flowerPic(kind, h, lean, s) {
+  const key = kind + ':' + h + ':' + lean + ':' + s, was = FLOWERS.get(key); if (was) return was; const K = BLOOMS[kind], H = h + 5, C = [], X = 5 + lean, Y = H - 1 - h, m = Math.round(h * .45), G = Array.from({ length: H }, () => Array(11).fill('.')), Q = {};
+  const dot = (x, y, c) => { if (x < 0 || x > 10 || y < 0 || y >= H) return; let i = C.indexOf(c); if (i < 0) { i = C.length; C.push(c); } G[y][x] = 'abcdefghij'[i]; }, box = (x, y, w, hh, c) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, c); };
+  for (let y = 0; y <= h; y++) dot(y > m ? X : 5, H - 1 - y, y > m ? '#3f8f3c' : '#2a6a30'); for (const [i, j] of [[0, 1], [1, 0], [2, 0], [3, -1]]) { dot(5 + s * i, H - 1 - m + j, '#58b04a'); dot(5 - s * i, H - 3 + j, '#4aa042'); }
+  if (K.cup) { box(X - 1, Y - 3, 3, 4, K.p); box(X - 1, Y, 3, 1, K.d); for (const i of [-2, 0, 2]) dot(X + i, Y - 3, K.d); } else { const R = Math.round(K.r); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= R * R + R * .8) dot(X + i, Y + j, K.d); box(X - R + 1, Y - R, 2 * R - 1, 2 * R, K.p); box(X - R, Y - R + 1, 2 * R + 1, Math.max(1, 2 * R - 2), K.p); if (R > 2) box(X - 1, Y - 1, 3, 2, K.m); else dot(X, Y, K.m); }
+  C.forEach((c, i) => { Q['abcdefghij'[i]] = c; }); const pic = E.sprite(G.map(r => r.join('')), Q); FLOWERS.set(key, pic); return pic;
+}
 /** what stands in a bed: three of a kind, which sway, and lean from him as he goes through them */
 function bedDraw(r, b, tall) {
   if (!b.seed || b.fall > 0 || !r.visible(b.x, b.y, 0, 16, 16, 24)) return; const K = BLOOMS[b.seed], g0 = b.grow; if (g0 <= 0) return;
   for (let i = 0; i < 3; i++) {
     const x = b.x + [-4.4, 4.2, .4][i] + 2 * (E.hash2(b.c + i, b.r + b.n) - .5), y = b.y + [-2.6, -1.2, 4][i] + 2 * (E.hash2(b.r, b.c * 3 + i) - .5), h = K.h * (.86 + .28 * E.hash2(b.c * 5 + i, b.r)) * ease(Math.min(1, g0 * 1.3)) * tall, dx = x - PGH.x, dy = y - PGH.y, d = Math.hypot(dx, dy) || 1, low = PGH.z < 8 ? Math.max(0, 1 - d / 11) : 0, sw = .7 * Math.sin(yt * 1.7 + b.c + i * 2) * h / 12, lx = dx / d * low * 6 + sw, ly = dy / d * low * 6, old = b.age > BEDS.stand - 3 ? 1 : 0;
+    if (g0 >= 1 && !low && !old) { const f = r.w(x, y, 0), t = r.w(x, y, h); const pic = flowerPic(b.seed, E.clamp(Math.round(f[1] - t[1]), 4, 30), Math.round(E.clamp(sw * 1.3, -1, 1)), i & 1 ? 1 : -1); r.queue(x, y, 0, g => px.sprite(g, pic, Math.round(f[0]) - 5, Math.round(f[1]) + 1 - pic.h)); continue; }   // (in full bloom, and nobody among them)
     r.queue(x, y, 0, g => {
       const a = r.w(x, y, 0), m = r.w(x + lx * .35, y + ly * .35, h * .55), t = r.w(x + lx, y + ly, h * (1 - .35 * low)), X = Math.round(t[0]), Y = Math.round(t[1]), G = old ? '#9a8a4a' : '#3f8f3c'; px.line(g, a[0], a[1], m[0], m[1], '#2a6a30'); px.line(g, m[0], m[1], t[0], t[1], G);
       if (g0 > .22) { const s = i & 1 ? 1 : -1, l = g0 > .5 ? 3 : 2; px.line(g, m[0], m[1] + 1, m[0] + s * l, m[1] - 1, '#58b04a'); px.line(g, a[0], a[1] - 1, a[0] - s * l, a[1] - 3, '#4aa042'); }
