@@ -28,7 +28,7 @@ const FLS_words = A0 => { const o = Object.assign({}, A0.rigState()); for (const
 /** what is heard of it, by the beat: a person's, the book's, the beast's: [sound, how loud, how high] (nobody's voice: they have none; Dan has his roar, small) */
 const FLS_HEARD = {
   joy: { leap: [null, ['pg_flutter', .9], ['roar', .2, 1.9]], land: [['stomp', .2, 1.3], null, ['stomp', .35]] }, laugh: { ha: [null, ['pg_flutter', .7, .9], ['roar', .1, 2.4]] },
-  applaud: { claps: [['ppl_clap1', .5], ['pg_flutter', .6, 1.3], ['stomp', .3, 1.1]] }, anger: { slam: [['thud', .35, 1.2], ['thud', .4, 1.6], ['roar', .3, 1.4]], down: [['thud', .35, 1.1], ['thud', .3, 1.5], ['stomp', .4]] }
+  applaud: { claps: [['hnd_clap', .6], ['pg_flutter', .6, 1.3], ['stomp', .3, 1.1]] }, anger: { slam: [['thud', .35, 1.2], ['thud', .4, 1.6], ['roar', .3, 1.4]], down: [['thud', .35, 1.1], ['thud', .3, 1.5], ['stomp', .4]] }
 };
 function FLS_hears(h, name) { const R = FLS_HEARD[name], k = h.character === 'codex' ? 1 : h.character === 'dan' ? 2 : 0; return R ? Object.fromEntries(Object.keys(R).map(b => [b, () => { const s = R[b][k]; if (s) sfxAt(s[0], h, { vol: s[1], pitch: s[2] || 1 }); }])) : null; }
 function feel(h, id, o = {}) {
@@ -42,7 +42,6 @@ function feel(h, id, o = {}) {
   if (at) { const make = () => FLS_mark(h, at[0], at[1], heroSeat(h) || (PTY.all || ED.heroes).length > 1 ? seatColor(h) : '#ffe9a0'); if (ED.net === 'host') asWorld(make); else make(); } if (ED.net === 'client' && h === netOwn() && !o.told) netDid('feel', h, h.aim, [name, at ? at[0] : 0, at ? at[1] : 0]);
   BUS.emit('feel', { h, id: name }); return true;
 }
-A.define('ppl_clap1', [{ wave: 'noise', freq: 1500, to: 900, dur: .05, vol: .34, filter: 'bandpass', q: 1.8 }]);
 /** the way he faces as he dances or sits: his own, but never with his back to whoever looks on */
 function FLS_front(a) { const v = game.view, f = Math.atan2(v.fy, v.fx), d = E.angDiff(f, a); return Math.hypot(v.fx, v.fy) < .01 ? a : f + clamp(d, -1.1, 1.1); }
 /** where he points: at what he aims at, no nearer than a few steps and no further than a screen's half */
