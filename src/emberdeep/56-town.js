@@ -1549,14 +1549,14 @@ bramBeat.sup = Object.assign(sitStep(SUP.bram, .12, SUP.secs, {
     for (const [t, who, what] of SUP.talk) if (cue(n, n.sT, t, 's')) { const m = who === 'bram' ? n : f; if (m && f) { tells(m, what, m === n ? f : n); for (let i = 0; i < 4; i++) game.after(i * .13, () => tsfx(TWN_SFX.blip, m.x, m.y, { vol: .5, pitch: m.S.voice * (.9 + Math.random() * .3) })); } }
     if (f && cue(n, n.sT, SUP.clink)) { for (const m of [n, f]) signs(m, 'toast', { keep: '', side: m === n ? -1 : 1 }); game.after(.42, () => { tsfx(TWN_SFX.tink, SUP.table[0], SUP.table[1], { vol: 1.6, pitch: 1.3 }); P.glints(SUP.table[0] - 2, SUP.table[1] - 7, 20, 3, '#ffe9a0', 3); }); }
   } }));
-/** Finch leaves his place and sits with him: his lute across his knees, till the other gets up */
+/** Finch leaves his place and sits with him, his lute stood against the table, till the other gets up */
 function supper(f, bram) {
-  f.supper = true; f.supT = 0; const seat = SUP.finch, by = [175, 168]; let k = 0;
+  f.supper = true; f.supT = 0; const seat = SUP.finch, by = [175, 168], lute = Object.assign({}, f.items[0], { body: [0, 0, 6], neck: [-3.4, -4, 15.4], rel: 'root' }); let k = 0;
   f.busy = (n, dt, rs) => {
     n.supT += dt; const over = !n.supper || n.talking; setIK(n, n.sign ? null : { L: [3.4, -3.6, -7.6, 'sh'], R: [4, 3.2, -8, 'sh'] }, dt);
     if (!over && k <= 0 && !stepTo(n, by[0], by[1], 34, dt)) { setIK(n, luteIK(n, 0), dt); return; }
-    n.vx = n.vy = 0; k = clamp(k + (over ? -dt : dt) / .3, 0, 1); const e = E.ease.inOut(k); n.x = lerp(by[0], seat[0], e); n.y = lerp(by[1], seat[1], e); n.facing = E.approachAng(n.facing, 1.75, dt * 8); n.seat = k > .35 ? seat[2] : 0; rs.expr = 'smile'; if (!n.sign) rs.lookAt = { x: bram.x, y: bram.y, z: 22 };
-    if (over && k <= 0) { n.busy = null; n.supper = false; n.seat = 0; n.k = 0; n.sT = undefined; hush(n, true); if (!n.talking) signs(n, 'courtly'); }
+    n.vx = n.vy = 0; k = clamp(k + (over ? -dt : dt) / .3, 0, 1); const e = E.ease.inOut(k); n.x = lerp(by[0], seat[0], e); n.y = lerp(by[1], seat[1], e); n.facing = E.approachAng(n.facing, 1.75, dt * 8); n.seat = k > .35 ? seat[2] : 0; if (!!n.seat !== !!n.left) { n.items = n.seat ? [] : n.S.items(); n.left = n.seat ? [[lute, SUP.table[0] + 8, SUP.table[1] + 5.5, [0, 0, 0]]] : null; tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .25, pitch: .7 }); } rs.expr = 'smile'; if (!n.sign) rs.lookAt = { x: bram.x, y: bram.y, z: 22 };
+    if (over && k <= 0) { n.busy = null; n.supper = false; n.seat = 0; n.k = 0; n.sT = undefined; if (n.left) { n.left = null; n.items = n.S.items(); } hush(n, true); if (!n.talking) signs(n, 'courtly'); }
   };
 }
 /** his kettle hat (a wide iron brim, a riveted dome with a ridge) and a walrus moustache, painted over the head */
@@ -1629,6 +1629,7 @@ townNPC('finch', {
       tick: (n, u) => { if (cue(n, u, .3) || cue(n, u, .6) || cue(n, u, .85)) tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .4, pitch: .9 + u * .3 }); } }
   ],
   after(n, r) {
+    for (const [it, x, y, H] of n.left || []) stands(r, it, x, y, H);
     for (const o of n.notes || []) r.queue(o.x, o.y, 0, g => { const [sx, sy] = r.w(o.x, o.y, o.z), u = o.t / o.max; px.blend(g, u < .15 ? u / .15 : 1 - Math.max(0, (u - .6) / .4), 'normal', () => E.font.text(g, '♪', Math.round(sx), Math.round(sy), o.c, { align: 'center', outline: '#2a1a2a', scale: o.big && r.view.scale > 1.6 ? 2 : 1 })); });
   },
   hi: [TX('town.finch.hi_1'), TX('town.finch.hi_2'), TX('town.finch.hi_3')],
@@ -2037,7 +2038,7 @@ function planter(x, y, a, bloom) {
   });
 }
 /** on Bram's table: a bowl of the tavern's stew, that steams for as long as he is at it */
-const supperThing = () => { const [x, y] = SUP.table; return { kind: 'supper', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 60, 80, 50)) r.queue(x, y, 0, g => { const b = ED.L.npcs.find(n => n.id === 'bram'), on = b && b.sup !== undefined, bx = x - 4.5, by = y - .5, s = r.view.scale, [cx, cy] = r.w(bx, by, 10.6); px.ell(g, cx, cy + s * .6, 2.6 * s, 1.5 * s, '#5a3a22'); px.ell(g, cx, cy, 2.6 * s, 1.3 * s, '#8a5e38'); px.ell(g, cx, cy, 2 * s, .9 * s, on ? '#b8642a' : '#3a2416'); if (on) for (let i = 0; i < 3; i++) { const u = (game.time * .5 + i / 3) % 1, q = W3(r, [bx + Math.sin(u * 5 + i * 2) * .8, by, 11 + u * 9]); px.blend(g, .45 * Math.sin(u * Math.PI), 'normal', () => px.disc(g, q[0], q[1], Math.max(1, (.5 + u) * s), '#e8e0e8')); } }, { bias: 7 }); } }; };
+const supperThing = () => { const [x, y] = SUP.table; return { kind: 'supper', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 60, 80, 50)) r.queue(x, y, 0, g => { const b = ED.L.npcs.find(n => n.id === 'bram'), on = b && b.sup !== undefined, bx = x - 4.5, by = y - .5, s = r.view.scale, up = MOV_tall(r.view), [cx, cy] = r.w(bx, by, 10.6 * up); px.ell(g, cx, cy + s * .6, 2.6 * s, 1.5 * s, '#5a3a22'); px.ell(g, cx, cy, 2.6 * s, 1.3 * s, '#8a5e38'); px.ell(g, cx, cy, 2 * s, .9 * s, on ? '#b8642a' : '#3a2416'); if (on) for (let i = 0; i < 3; i++) { const u = (game.time * .5 + i / 3) % 1, q = W3(r, [bx + Math.sin(u * 5 + i * 2) * .8, by, (11 + u * 9) * up]); px.blend(g, .45 * Math.sin(u * Math.PI), 'normal', () => px.disc(g, q[0], q[1], Math.max(1, (.5 + u) * s), '#e8e0e8')); } }, { bias: 7 }); } }; };
 /* ---------- set dressing: where every piece stands ---------- */
 function dressTown(Lv) {
   const T = Lv.things, add = t => { T.push(t); t.dead = false; return t; }, prop = (name, x, y, o = {}, z = 0) => Lv.props.push({ name, x, y, z, o });

@@ -88,6 +88,16 @@ await page.evaluate(() => { __ed.DEV.god = false; });
 await wait(900);
 await page.evaluate(() => { const h = __ed.ED.hero; h.act = null; h.vx = h.vy = 0; __ed.gainXp(h, 1e4); });
 check(await plays('levelUp', 3000), 'a level gained while he stands still: a fist');
+// what he does next has him at once: the stick, a blow of his, a blow to him, each begun while the fist is up (stepped by hand, in the page: a busy machine's own time is no measure)
+for (const what of ['nothing', 'the stick', 'a blow of his own', 'a blow to him']) {
+  const [up, t] = await page.evaluate(what => {
+    const X = __ed, h = X.ED.hero, adv = n => { for (let i = 0; i < n; i++) X.game.advance(1 / 60); }, key = (code, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(3).toLowerCase(), bubbles: true }));
+    X.ED.foes.length = 0; adv(120); h.hp = h.maxHp; h.act = null; h.vx = h.vy = 0; X.BUS.emit('heroLevel', { lvl: 2, h }); adv(14); const up = !!h.MAN && h.MAN.id === 'levelUp';
+    if (what === 'the stick') key('KeyD', true); else if (what === 'a blow of his own') key('KeyJ', true); else if (what === 'a blow to him') { h.inv = 0; X.dealDamage(h, { amount: 1, el: 'phys', kb: 0, ang: 0 }); }
+    let n = 0; while (h.MAN && n < 120) { adv(1); n++; } key('KeyD', false); key('KeyJ', false); adv(40); return [up, n / 60];
+  }, what);
+  check(up && (what === 'nothing' ? t > .7 : t < .15), `the fist, and then ${what}: he is ${what === 'nothing' ? 'at it to its end' : 'let go of it at once'} (${t.toFixed(2)} s)`);
+}
 await wait(2500);
 await page.evaluate(() => { const h = __ed.ED.hero; h.act = null; h.vx = h.vy = 0; __ed.BUS.emit('bossDown', { m: { x: h.x + 40, y: h.y, r: 10, el: 'phys', noLoot: true, bosOwnDeath: true } }); });
 check(await plays('victory', 3000), 'a Warden down: a leap');
