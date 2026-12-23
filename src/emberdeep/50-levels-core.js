@@ -254,7 +254,7 @@ def('themes', 'crypt', { name: TX('theme.crypt.name'), nouns: [TX('theme.crypt.n
   ambience(L0, dt) { if (typeof WLD_mood !== 'function') return; WLD_mood(this); WLD_motes(dt, 3, (x, y) => ({ kind: 'dust', x, y, z: 30 + Math.random() * 30, vx: 1.5, vy: 1, vz: -3, max: 5, size: .8, color: '#8a809a' })); }
 });
 /* ---------- standard floor tags: every theme renders them, the core applies their effects ----------
- * pit (nothing: the void shows; blocked for walkers), water (shallow: slows), deep (deep water: blocked; the hero swims it: 24-moves.js), ice (no
+ * pit (nothing: the void shows; blocked for walkers), span (painted as the pit is, walked as floor: a bridge whose planks are a thing's, 17-hands.js), water (shallow: slows), deep (deep water: blocked; the hero swims it: 24-moves.js), ice (no
  * traction), lava (burns), web (slows, fire clears it), blood, snow. A theme's floor() calls standardFloor first:
  *   const s = standardFloor(L, x, y, tag, base); if (s !== undefined) return s;   // base(x, y) = the theme's own floor */
 const STD_TAGS = ['pit', 'water', 'deep', 'ice', 'lava', 'web', 'blood', 'snow'];
@@ -262,7 +262,7 @@ function standardFloor(L0, x, y, tag, base) {
   if (!tag || !STD_TAGS.includes(tag)) return undefined;
   if (tag === 'pit') {   // the edge of a chasm: a lip of darker stone, then nothing
     const cx = Math.floor(x / T16), cy = Math.floor(y / T16), lx = x - cx * T16, ly = y - cy * T16, m = L0.map, tg = (a, b) => m && m.floorTags ? m.floorTags[b * L0.w + a] : null;
-    const lip = (tg(cx, cy - 1) !== 'pit' && ly < 3) || (tg(cx - 1, cy) !== 'pit' && lx < 3);
+    const lip = (!HND_void(tg(cx, cy - 1)) && ly < 3) || (!HND_void(tg(cx - 1, cy)) && lx < 3);
     if (lip && m && m.cell(cx, cy - (ly < 3 ? 1 : 0)) === 0) { const b = base(x, y); return b ? b.map((v, i) => i < 3 ? v * (.45 + (ly < 3 ? ly : lx) * .08) : v) : null; }
     return null;
   }
@@ -478,7 +478,7 @@ function drawTorches(L0, r) {
     L.caster(b.x, b.y, 4.5, 11);
   }
 }
-function drawProps(L0, r) { for (const p of L0.props) if (p.shape) r.shape(p.shape, p.x, p.y, p.z || 0, p.so); else r.prop(p.name, p.x, p.y, p.z || 0, p.o || {}); }   // (p.shape: WLD_shape's)
+function drawProps(L0, r) { for (const p of L0.props) if (p.hidden) continue; else if (p.shape) r.shape(p.shape, p.x, p.y, p.z || 0, p.so); else r.prop(p.name, p.x, p.y, p.z || 0, p.o || {}); }   // (p.shape: WLD_shape's; p.hidden: a thing stands in its place, 17-hands.js)
 /** the exit waystone: a crystal floating over its rune circle, a faint beam of light rising from it so it can be found
  *  across a room. While the level's boss lives it lies dormant, sunk in the floor (dark, small, no glow: the boss
  *  stands over it); when the boss falls it rises out of the floor and wakes */

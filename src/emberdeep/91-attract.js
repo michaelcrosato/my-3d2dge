@@ -171,7 +171,7 @@ function SCN_cap(c) {
 }
 /** a clip's hero stands at his place from its first frame: the base's drop-in (90-scenes.js dropIn, a character's own
  *  arrival) is let go before it has moved him (a fall from 150 lifts the camera over the dark above the depth) */
-function SCN_land(h) { if (h.act && h.act.name === 'dropin') h.act = null; h.z = 0; h.vz = 0; }
+function SCN_land(h) { if (h.act && h.act.arrives) h.act = null; h.z = 0; h.vz = 0; }
 
 /* ---------- the runner ---------- */
 const sceneScene = {

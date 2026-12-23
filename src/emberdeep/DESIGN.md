@@ -30,6 +30,7 @@ The **core** files are:
 05-elements.js      elements (phys fire frost storm void venom), statuses, dot(), applyStatus(), statusSpeed(), statusTint()
 10-combat.js        units, dealDamage(), killUnit(), knock(), GRID, eachEnemy(), hitCircle(), hitCone(), elBurst(), FX verbs
 15-stats.js         STATS, statText(), statSource(), computeStats(), skillRank(), heroHit()
+17-hands.js         what a depth holds for hands: where it may stand, addUse(), holdUse(), tapOrHold(), changeFloor(), netFile() (Hands: what a depth holds)
 18-characters.js    playable characters: def('characters'), the body contract, checkRig(), charRig(), the Wanderer
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
@@ -204,6 +205,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
+| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | |
 | `themes` | 50-levels-core.js | see the PLAN below |
 | `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
@@ -267,13 +269,39 @@ Mechanics, themes, archetypes, affixes, patterns and powers must therefore work 
 - A theme: `nouns` (the place in composed names), `pale: .9` (a pale theme dims when a deep level recolors it), `lightR` / `lightI` (its braziers' light radius and intensity, default 124 and 1.25:
   a pale theme keeps them lower, or fights bleach its floor white).
 
+### Hands: what a depth holds
+
+What a part puts into a depth for hands to find (a chest, a crank, a lantern, a cart, a bridge that falls, somebody lost) goes through `17-hands.js`; its header is the manual, and `tools/hands/sample.js` a whole small part to copy.
+
+- **Placing:** `def('placers', id, { place(L, R), start(L, back), dressed, proving, vs })`.
+  `place` runs once as the depth is built, from a random stream of its own, and only where `mayPlace(id)` lets it: not with the moves off, in a race's round, nor in a clip or a moment whose spec does not ask for it (`hands: ['chests']`).
+  A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
+  Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
+- **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
+  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`.
+  It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
+  So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
+- **Holding:** `holdUse(h, u, o)` goes on while the button is down and is over at a blow, a roll, a strike, a fall, out of reach and as the place is left; what he has done can stay on the thing (`keep`) and run back (`back`).
+  `tapOrHold(h, { beat, tap, hold })` begins both on the press. A hold begins on a fresh press under its own prompt, never on a key that is still down from something else.
+- **Floor that changes in play:** `changeFloor(L, cells, o)` sets several cells at once and tells everybody (paths, the themes' cliffs, the minimap; BUS `floor`).
+  It refuses, with nothing changed, where the way down or a hero would be cut off, and while one stands in the doorway of a gate that would shut (he may come out of it on either side); `tryFloor` asks for all that may ever fall, together.
+  What falls bit by bit is laid as the tag `span` (floor to a walker, void to the painter) with a thing that draws it: nothing is drawn anew for it, where a cell repainted or a wall put or opened costs a frame ten to twenty milliseconds.
+- **For a shared world** a part files its own things, mechanics, makers, bolts' pictures and allies from its own file: `netFile({ things, mechs, makers, draws, allies, alone, did })`.
+  A use needs no more than its thing's record: his own copy begins it at once, the host's hero of him does it (the first of two who press together), and the others see it. One placed as the depth is built and spent (`u.dead`) is told by the level's record; one added in play goes by its thing's.
+- **The show** (`h.bot.show`; `?show`, or `--show` for `tools/hub-sim.mjs` and `tools/ed-party-sim.mjs`) presses every use it is offered and walks to those near it, so the suites play what is new
+  in a party, in versus, in a split and over a poor network; what it cannot do by itself is a `def('shows', id, { step(h, I, B, dt) })`. No other autopilot touches any of it.
+- **An action says by a flag what others need to know of it** (`placed frail slots aims use holds atUse swims arrives felled`: the head of `20-hero.js`), so nobody goes by its name.
+  Its `end()` puts back what it took (a blade, a keg, a rope), however it ends, and is called for every hero as a place is left.
+- **Tests:** `node tools/ed-hands-test.mjs places uses holds floor filed shows levels` (no browser).
+  `tools/hands/levels.txt` is a print of the levels: what a part places shows there as lines of its own, and nothing else may move. `node tools/hands/levels.mjs --write` writes it anew.
+
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
-blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`.
+blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ice` (no traction), `lava` (burns), `web` (slows; fire should clear it), `blood`, `snow`, `span` (a bridge whose planks are a thing's: walked as floor, painted as the void).
 - **Every theme's `floor(L, x, y, tag)` must start with** `const s = standardFloor(L, x, y, tag, (a, b) => <this theme's floor at a, b with no tag>); if (s !== undefined) return s;`.
   The theme may then render its own tags too.
 - Their effects are applied by the core for every unit (`floorEffects`), so mechanics that add ice, water, lava or webs get the behaviour for free. Add only what is special.
-- To add blocked tags at runtime, also set `L.map.blocked[i] = 1`, and reset `L.map.floors = {}` to re-bake the floor.
+- To change tags while a level is played, or as it is built after its mechanics: `changeFloor` (Hands: what a depth holds). A layout, a theme or a mechanic's `place` writes `L.map.floorTags[i]` and `L.map.blocked[i]` itself, then `L.map.floors = {}`.
 
 ### Skill ids (contract, so powers, passives and the skills panel can refer to them)
 `blade`, `ember` (core); melee: `cleave whirlwind lunge leap uppercut kick flurry bladethrow`; spells: `frostnova chainlightning meteor voidrift bladestorm echo warcry blink`.
@@ -289,7 +317,7 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   - `seen` (explored mask);
   - hooks: `drawUnder(r)` and `drawOver(r)`, `sky` (colors behind the map), `ambient`.
   - One tile is 16 world units (`T16`). The floor tag at a world point is `L.map.floorAt(x, y)`.
-  - To change floor tags at runtime, write `L.map.floorTags[i]` and `L.map.blocked[i]`, then set `L.map.floors = {}` so the floor re-bakes.
+  - To change floor tags at runtime: `changeFloor(L, [{ cx, cy, tag }])` (17-hands.js), which paints again only what looks another way.
 - **Units and hits** (10-combat.js):
   - `dealDamage(unit, hit)` with hit fields `{ src, amount, el, kb, ang, up, stun, status, statusChance, statusPower, tags, knockdown }`.
   - Enemy queries: `eachEnemy(team, x, y, r, fn)`, `nearestEnemy(team, x, y, r, skipSet)`.
@@ -318,12 +346,13 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
   - progress: `levelStart {L}`, `levelEnd {L}`, `bossDown {m}`, `heroLevel {lvl, h}`, `spawn {m}`, `thingHit {thing, hit}`;
   - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
   - an event about a hero names him (`h`, the hurt `tgt`, a hit's or a kill's `src`, `heroOf(src)` for an echo's): a listener reads him there, never player 1's hero (Several heroes);
+  - hands: `use {h, u, what: 'begin' | 'hold' | 'done' | 'stop'}` (he is at a use of the depth's), `floor {L, cells}` (floor changed in play);
   - stealth: `execute {h, m, kind: 'finish' | 'silent'}` (an execution or a takedown dropped m), `alarm {m, n}` (a Warden rang: n monsters heard it);
   - hands: a hold, a throw, a lid, a crank, a ride and the rest of what hands do, told by `handsEvent(name, e)` (Hands: sounds and events, below);
   - frame: `step {dt, L}`, `draw {r, L}`, `minimap {g, at(x, y), inside([sx, sy]), big}` (the HUD's minimap as it is drawn: a dot of one's own goes in over the map and under the hero's;
     at(x, y) is a world point's place in it).
 - **The hero's actions** (20-hero.js):
-  - `startAction(h, { name, update(dt) -> keep, rig: {...}, moveK, cancel, face, z, ghost, speed, free, draw(r) })`.
+  - `startAction(h, { name, update(dt) -> keep, rig: {...}, moveK, cancel, face, z, ghost, speed, free, draw(r), end() })`, and the flags that say what others need to know of it (the file's head).
   - `rig` fields go straight into `Humanoid.update`: `attack` (an E.Attack state), `pose`, `air`, `dash`, `run`, `down`, `expr`, `stance`, `point`, `aim`.
 - **Stats**: `statSource((h, add) => add('incFire', 10))` adds a source. Stat keys are listed in STATS (15-stats.js). Temporary buffs go in `h.buffs.push({ id, name, color, t, stats: {...} }); computeStats(h)`.
 - **UI kit**, inside an `r.overlay(g => ...)` or a panel's `draw(g, x, y, w, h)`:
@@ -395,8 +424,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - Your content shows up there automatically, so make it look good there too.
 - `93-autopilot.js`: `botOn(h)` or `__ed.bot(true)` lets an autopilot drive the hero through a virtual input (`h.bot.input`).
   `__ed.botRun({ to: N, speed: 3 })` plays depth after depth and logs time, level, deaths and kills in `__ed.BOT_RUN.log`.
-  The attract mode's clips play it (91-attract.js: `ED.demo`, nothing is saved); a scene's `h.bot.leave` sends it straight to the waystone, `h.bot.manual` leaves its input to the scene, `h.bot.show` (a clip's)
-  casts round all it has.
+  The attract mode's clips play it (91-attract.js: `ED.demo`, nothing is saved); a scene's `h.bot.leave` sends it straight to the waystone, `h.bot.manual` leaves its input to the scene, `h.bot.show` (a clip's,
+  and every autopilot's under `?show`) casts round all it has and plays what hands find in a depth (Hands: what a depth holds).
   - The bot reads `S.kind`, `S.tags` ('aoe') and `S.range` to decide when to use a skill.
   - It spends passive points through `autoAllocatePassives(h)` when that function exists.
 - `91-attract.js`, `91-reel.js`: scenes and the attract mode (the section below), and the moments built on them (Sessions (52in1)).
@@ -812,11 +841,11 @@ the order it always did, so one player alone plays exactly as before (the balanc
 - **A new move of the hero** (24-moves.js) takes its hero. What is his own runs for each hero: a step's part in
   `MOV_heroStep(h)`, a draw's in `MOV_heroDraw(h, r)`, the two functions the file's `'step'` and `'draw'` listeners call for
   every hero; what is the level's (the kegs in the air) stays in the listeners, once a step. His prompt is
-  `heroPrompt(h, text, verb, fn)`, left alone while `promptOf(h)` says another came first; his stick and aim are
+  his action's own `use(h)`, or a use of the depth's (Hands: what a depth holds), never a `heroPrompt` of its own; his stick and aim are
   `heroInput(h)`, a key of his player's `heroKeys(h)` (null for a bot's seat); his state is on him (`h.MOV_...`), or a
   record names him (`MOV.dropped`'s and a flight's `h`); a tip is player 1's (`!heroSeat(h)`). An action that holds a
   thing lets it go in its `end()`: a seat that leaves, or is moved as another joins, has his action ended (19-heroes.js),
-  and the file's `'levelEnd'` listener ends, for each hero, the ones that must not outlast the level (the carry).
+  and every hero's action is ended as a place is left (`MOV_leave`).
 - **A monster's blow lands on every hero in its reach**, its mark or not: it aims at `AI.target(m)`, and where it strikes
   it tests each who stands, `A.hits(standing(), test, fn)` for an `E.Attack`'s swing, `AI.strike(test, fn, done)` for
   any other (a pounce, a bite, a dive, a charge; `done` a Set, so a lane or a sweep strikes each once). A new strike
@@ -838,8 +867,8 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   his to anyone; what a hero lays down, and what no hero's roll made (a cocoon's gold), has no owner. A boss's chest is
   the one's who opened it.
 - **Falls:** a hero who falls while a friend stands lies there (BUS `heroFall`; `heroDie` fires at every fall); a friend
-  within `PTY_REACH` holds interact for `coopRaise` seconds (`PTY_raiseStart`, an action of his: a hit, a roll or a skill ends
-  it) and he is up with `coopRaiseLife` of his life and the potions he had (`PTY_raise`, BUS `heroRaise`). The next depth,
+  within `PTY_REACH` holds interact for `coopRaise` seconds (`PTY_use`, a held use: any blow or a roll ends it, and it begins on
+  a fresh press) and he is up with `coopRaiseLife` of his life and the potions he had (`PTY_raise`, BUS `heroRaise`). The next depth,
   the town and the portal raise everyone. The last one's fall is the wipe: `PTY_lastDown(h)` in a `heroDie` listener
   that is about the party's defeat (the drama, the report, the boss's scars, the notices cleared), `PTY_down()` where
   `h.dead` used to ask for the death panel.
@@ -851,8 +880,8 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
 - **The screen:** `game.cam.frame` holds every standing hero (`PTY.frame`, written over each step by `PTY_look`; `PTY.zoom`
   from .75 to the player's own), a fallen one while he fits, clear of a phone's buttons. Past that the **leash**:
   `PTY_mark()` before the heroes step and `PTY_leash(dt)` after the step's last mover (both in `worldStep`) let a step go as
-  far as the screen holds. An action that carries a hero by itself is left alone (`collide: false`, or its name in
-  `PTY_RIDES`: a launch pad, a drop-in): one it lands off the screen is gathered to player 1 after `PTY_STRAY` seconds.
+  far as the screen holds. An action that carries a hero by itself is left alone (`collide: false`, or `placed: true`:
+  a launch pad, a drop-in): one it lands off the screen is gathered to player 1 after `PTY_STRAY` seconds.
 - **The HUD** is in sections (60-ui-core.js): a hero's own (`HUD_vitals`, `HUD_buffs`, `HUD_prompt`) and the world's
   (`HUD_place`, `HUD_world`, `HUD_card`), sharing `HUD_of(r, h, half)`. `HUD_heroes(r)` says whose are drawn whole: two
   heroes have half the screen each where a half is 240 pixels wide and no touch buttons show; every other has a **plate**
@@ -1150,12 +1179,14 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **Whose an effect is.** A hero's own action is made by every copy for itself: his cast travels (skill, aim, rank, rune, reach) and each copy runs the skill's own code on his body (`netSayCast`, `netCast`);
   so a skill needs nothing for this, as long as what it makes comes of its `ctx`, its hero and the aim.
   Everything else is the host's: an effect a monster, a thing, a mechanic, a power or any BUS listener makes travels as its maker's name and arguments and is made again on each copy, with no hit in it (`netMaker`).
-- **What new content files** (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone):
+- **What new content files**, from its own part, with `netFile` (17-hands.js: `netFile({ things: { TRS_chest: {...} } })` is an entry of `NET_THING`, and so on) (`node tools/hub-sim.mjs --page examples/emberdeep.html --census` fails until it has; none of it matters to a hero alone):
 
   | New | File |
   |---|---|
   | an effect drawn with `FX.visual` or `addFx` for anything but a hero's own action | make it in a function whose arguments are plain values, units or things, and name that in `NET_MAKERS` (or give `NET_ALONE` the reason the others go without). The FX verbs need nothing |
   | a kind of thing in `L.things` | an entry of `NET_THING`: `read(t)` the state a player sees, `put(t, r)`, `step` what it does on a client in place of its `update`; `still` for scenery |
+  | a kind of ally in `ED.allies` | an entry of `NET_ALLY`: `born(a)` and `make(d, h)`; `read` and `put` where it shows more than its place |
+  | something a hero does by the use button | nothing for a use (Hands: what a depth holds); an action begun another way, an entry of `NET_DID`: `go(h, g)` and `missed(h, g)`, said by `netDid(name, h, angle, [values])` |
   | a mechanic | an entry of `NET_MECH`: `{}` where its `update` only moves a hero and draws; `read` and `write` for a state of its own; `sees`, `idle` |
   | a monster whose drawing reads more than its place, life, swing and `rigState` | `net` in its `def()`: the paths (`['ai.charge']`) or `{ read, put }`, and `netStep(m, dt)` for what moves by itself |
   | a rule that stops the world for one player (a pause, slow motion, hit stop, a modal window) | nothing: online none of them does. A panel takes its own hero's keys and no more (`uiBusy(h)`) |
@@ -1197,7 +1228,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **Test flags:** `?hubtest=round,world[,card][,bot]&hubplayers=N[&hubplay=versus]` is the host's world offline (with its card first), its other seats the autopilot's with `bot`.
   `window.__ed.net` holds the world, its state and the tools' handles.
 - **Tests:** `node tools/hub-sim.mjs --page examples/emberdeep.html` (no browser: whole copies in 52in1's own round on a poor network, each client against the host;
-  `--quick`, `--play co-op` or `versus`, `--census`, `--purity`, `--replay`, `--measure`, `--fair N`: what the host's player has over the others), `node tools/ed-net-test.mjs` (Chromium: what a player sees and presses;
+  `--quick`, `--play co-op` or `versus`, `--show`, `--census`, `--purity`, `--replay`, `--measure`, `--fair N`: what the host's player has over the others), `node tools/ed-net-test.mjs` (Chromium: what a player sees and presses;
   its pictures are to be looked at), `node tools/hub-test.mjs` (52in1's harness).
 
 ## Scenes and the attract mode
