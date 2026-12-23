@@ -8,7 +8,7 @@
 //     mover-land, mover-ledge, mover-light, mover-lively, mover-off-hand, mover-operate, mover-pump, mover-rap, mover-reach,
 //     mover-roll, mover-seat, mover-seat-arms, mover-seat-front, mover-setdown, mover-sheathe, mover-sidle,
 //     mover-slide, mover-stairs, mover-startle, mover-stumble, mover-sweep, mover-swim, mover-under, mover-vault,
-//     mover-window,
+//     mover-ways, mover-window,
 //     pole, rail, shove, swing
 //     and its chains of moves, the speed measured at every join (the plan's rule of feel 3; 19o, 19p): chain
 //   both bodies: ailments (what ails them, section 28, and its pictures and skins), breakfall, falls (down by the side he was struck, dying, thrown over, down a wall, and up again: 25), grip, hit-sides, hung (by its hands, the ground told), plunge, stomp, twirl; what a body rides (21g): ride; the Humanoid's head
@@ -16,12 +16,17 @@
 //     two hand in hand, the instruments and what a figure holds (29): dance-music; a thing given and taken (11h): handover;
 //     a thing read, and one held up and turned (19w): read-examine; a bite and a drink (11n): eat-drink
 //   two bodies at once (26): pairs (the takedown, the finishers, the throw, one carried over another's head, which of them fits)
+//     and one that has hold of another, or is ridden against its will (31): holds
+//   what pushes back (34): heavy (a pillar, a table, a chain, a gate, a door held shut, a windlass, a capstan, a cart, a boulder, a tug of war: on any two objects, by words, and a tile map's own worked by a Mover)
+//   animals (33): beasts (how they go, what they do, a foe, a friend, ridden);  the work of both hands (32): tools (a stroke of each, what is pulled up and shaken, an animal stroked, coaxed and carried)
+//   two who help each other (36): friends (carried over a shoulder, on the back, in both arms, taken up and set down; a hand up, the crawl; a five, a hug, a handshake, two mugs; led; up a wall)
 //   what a body is, both of them and the figure (11m): mass (how heavy, how big, what it can do)
 //   the ground they walk (13c, 13e): depth, slopes
 //   the end of a move, both bodies, and the figure's first step out of it (11g, 19r): stride; its feet where they stand (11i): feet; its hands on things (11j): contacts; on a slope, a start and
 //     a stop (11k): walk; under the water, up over a lip, a lip reached for and a duck (11p, 11e, 17b, 17j): over-under
 //   what a figure did in a step, both bodies (11l): events
 //   what its other hand holds, a weapon in both, a board (30): off-hand (the figure), mover-off-hand (the body's rules)
+//   along a wall, round a bar, on a rope, a rail, a board, skates, a sledge, its belly, and a hook (35): ways (the figure, the actions), mover-ways (the body's rules)
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
 //   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)

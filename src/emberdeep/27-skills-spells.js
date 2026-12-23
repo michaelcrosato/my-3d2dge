@@ -337,7 +337,7 @@ function SKS_chain(h, ctx, el, hp, first) {
       for (const s of cur) {
         if (n >= max || !s.to.alive || set.has(s.to)) continue;
         n++; set.add(s.to); strike(s);
-        const nb = []; eachEnemy('hero', s.to.x, s.to.y, 92, u => { if (!set.has(u) && u !== s.to) nb.push(u); });
+        const nb = []; eachAimed('hero', s.to.x, s.to.y, 92, u => { if (!set.has(u) && u !== s.to) nb.push(u); });
         nb.sort((p, q) => dist2(p, s.to) - dist2(q, s.to));
         for (const u of nb.slice(0, fork ? 2 : 1)) wave.push({ from: s.to, to: u, i: s.i + 1 });
       }
@@ -863,7 +863,7 @@ def('skills', 'warcry', {
           eachEnemy('hero', h.x, h.y, R, u => SKS_fear(u, thunder ? 1 : 2.4 + .15 * ctx.rank, h));
           if (thunder) {
             FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 6, r1: R * .85, dur: .3, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 220, extra: { status: 'shock', statusChance: 1 } }) });
-            const near = []; eachEnemy('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
+            const near = []; eachAimed('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
             near.slice(0, 3).forEach((u, i) => FX.strike({ team: 'hero', src: h, x: u.x, y: u.y, r: 14, delay: .12 + i * .08, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 80, extra: { status: 'shock', statusChance: 1 } }) }));
           }
           const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: SKS_CRY.move }, rally ? { atkSpeed: SKS_CRY.atk, lifeRegen: 2 + ctx.rank } : {}) };
