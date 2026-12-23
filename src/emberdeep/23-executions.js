@@ -133,7 +133,7 @@ function EXE_reels() {
 const EXE_arms = h => (!(h.rig instanceof E.Humanoid) ? h.character : h.rig.o.weapon === 'staff' ? 'staff' : !h.rig.o.weapon ? 'bare' : (n => (n <= 9 ? 'short' : n >= 14 ? 'great' : 'long'))(h.rig.o.bladeLen || 11));
 /** fn() with foe m as tall as it stands: the engine measures whoever has no person's figure by his r and his h (section 26). h: the hero who has it up over his head, where his is none either (Codex, Dan): so tall that the
  *  engine's hands over a head are where his own are (EXE_OVER), or what they hold leaps from the one place to the other */
-function EXE_measured(m, fn, h = null) { const T = []; if (!(m.rig instanceof E.Humanoid)) T.push([m, (m.head || 20) * (m.scale || 1)]); if (h && !(h.rig instanceof E.Humanoid)) T.push([h, 32 * (characterOf(h).aloft || (h.head || 26) + 4) / EXE_OVER]); if (!T.length) return fn(); const was = T.map(([u]) => u.h); for (const [u, k] of T) u.h = k; try { return fn(); } finally { T.forEach(([u], i) => { if (was[i] === undefined) delete u.h; else u.h = was[i]; }); } }
+function EXE_measured(m, fn, h = null) { const T = []; if (!(m.rig instanceof E.Humanoid)) T.push([m, (m.head || 20) * (m.boss ? 1 : m.scale || 1)]); if (h && !(h.rig instanceof E.Humanoid)) T.push([h, 32 * (characterOf(h).aloft || (h.head || 26) + 4) / EXE_OVER]); if (!T.length) return fn(); const was = T.map(([u]) => u.h); for (const [u, k] of T) u.h = k; try { return fn(); } finally { T.forEach(([u], i) => { if (was[i] === undefined) delete u.h; else u.h = was[i]; }); } }
 /** how high over the floor the engine's figure of its own size (32) has both hands over its head */
 const EXE_OVER = 29;
 /** no person's body: struck, trodden on and thrown by its r and its h */

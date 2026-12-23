@@ -1,5 +1,6 @@
 // A Brute's arms, and its back (src/emberdeep/34a-holds.js), for tools/move-film.mjs. The hug: its arms open, it lunges, he is squeezed and slammed down; the same torn open by his presses; broken by a friend's
-// blow; rolled out from under. Look at: do its arms go round him and not through him, are his feet off the floor, does each press show, does he land where the slam puts him, on open floor.
+// blow; rolled out from under. Look at: do its arms go round him and not through him, are his feet off the floor, does each press show, does he land where the slam puts him, on open floor. The ride: does it go where he leans, does the arrow
+// point one way alone, is the key over it to be read, is its hand the last there is to see of it in the fire.
 // Usage: node tools/move-film.mjs holds [--only hug] [--hero codex,dan] [--view iso,topdown] [--sides 4]
 let m = null;
 /** him in the middle of open floor, `far` of it free ahead of him. Turned (--sides): that way, wherever there is floor for it; else whichever way there is most */
@@ -40,6 +41,7 @@ export default [
   ride('fists', 'its fists, closely', { press: [[.1, 'interact'], [.6, 'go', 1, 0]], from: 1.65, secs: 1.4, frames: 24, size: '150x130' }),
   ride('brink', 'the end of it, closely', { at: 'depth-3', before: ['pit', 92], pack: [], press: [[.1, 'interact'], [.6, 'go', 1, 0]], from: 1.9, secs: 2, frames: 24, size: '130x130', look: F => [F.h.x, F.h.y, 14] }),
   ride('lava', 'into the fire: he leaps clear, it does not', { at: 'depth-5', tag: ['lava', 5], pack: [], press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.75, 'go', -1, 0], [1.8, 'dodge'], [2.1, 'go']], secs: 3.4 }),
+  ...[['burns', 'into the fire, closely: to its waist, its chest, its chin, and its hand the last of it', 'depth-5', 'lava'], ['drowns', 'the same in deep water', 'depth-14', 'deep']].map(([name, about, at, tag]) => ride(name, about, { at, tag: [tag, 5], pack: [], press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.75, 'go', -1, 0], [1.8, 'dodge'], [2, 'go']], from: 1.72, secs: 1.8, frames: 24, size: '130x120', still: true, look: () => [m.x, m.y, 20] })),
   ride('bridge', 'off the side of a rope bridge: it teeters on the planks, he leaps back along them, it goes', { at: 'depth-3', size: '210x170', secs: 3.6, frames: 24, look: null, still: true, set(F) {
     const D = window.__edEdge, B = D.bridges().filter(b => b.S.len > 60).sort((a, b) => a.side - b.side || b.S.len - a.S.len)[0], S = B.S, p = D.point(S, S.len / 2 - 14, 0), q = D.point(S, S.len / 2 + 8, 0), a = Math.atan2(S.uy, S.ux); F.clear(); F.a = a; F.put(p[0], p[1], a); m = brute(F, 22); m.x = q[0]; m.y = q[1]; m.ai.hugCd = 99; m.facing = a; window.__edHold.dazed(m, 9); F.tick(20); F.zero();
   }, press: [[.1, 'interact'], [.9, 'go', 0, 1], [1.62, 'go', -1, 0], [1.66, 'dodge'], [1.95, 'go']] }),

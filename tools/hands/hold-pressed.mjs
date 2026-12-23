@@ -1,6 +1,6 @@
 // A hold and a ride pressed the way people press (src/emberdeep/34a-holds.js), by the page's own keys, for each of the three heroes: in a Brute's arms with the attack held down from before (one press: he is slammed down), clicked eight
 // times a second and with the way keys from side to side (out in a second), and by touch, whose assists do nothing for him; up on its shoulders with the attack held down (he stabs, and it throws him the sooner), clicked, or with the
-// stick alone, by touch too, whose assists never stab for him. Whatever he presses, both are free after it and he is on his feet.
+// stick alone, by touch too, whose assists never stab for him. Whatever he presses, both are free after it and he is on his feet; and torn free, each of the three is offered the climb for as long as it stands there dazed, from where he has come down.
 import { game, check, note, done } from './lib.mjs';
 
 for (const hero of ['wanderer', 'codex', 'dan']) {
@@ -12,10 +12,10 @@ for (const hero of ['wanderer', 'codex', 'dan']) {
 
   console.log(hero + ': in its arms'); const out = {};
   for (const [what, press] of Object.entries(ways)) {
-    const m = fresh(16), held = what === 'the attack held down'; if (held) { key('KeyJ'); await G.step(30); } h.inv = 0; H.takes(h, m, 'hug'); const p = pair(); if (!p) { check(false, `${what}: he is had`, act(h)); continue; } const a = now(); let end = -1, down = false; await G.until(() => p.shut, 60);
-    await G.step(520, t => { press(t); if (p.out && end < 0) end = now() - a; if (act(h) === 'down') down = true; if (end >= 0) for (const k of KEYS) key(k, false); return h.act || m.act && m.act.name === 'hugs'; }); touch(false); out[what] = [p.out, +end.toFixed(2), down, act(h), h.z];
+    const m = fresh(16), held = what === 'the attack held down'; if (held) { key('KeyJ'); await G.step(30); } h.inv = 0; H.takes(h, m, 'hug'); const p = pair(); if (!p) { check(false, `${what}: he is had`, act(h)); continue; } const a = now(); let end = -1, down = false, open = 0, seen = 0; await G.until(() => p.shut, 60);
+    await G.step(520, t => { if (end < 0) press(t); if (p.out && end < 0) end = now() - a; if (act(h) === 'down') down = true; if (end >= 0) for (const k of KEYS) key(k, false); if (!h.act && act(m) === 'dazed' && ++open > 2 && h.HND_u && h.HND_u.id === 'ride') seen++; return h.act || act(m) === 'hugs' || act(m) === 'dazed'; }); touch(false); out[what] = [p.out, +end.toFixed(2), down, act(h), h.z, open, seen, +Math.hypot(h.x - m.x, h.y - m.y).toFixed(1)];
   }
-  check(out['the attack held down'][0] === 'slam' && out['the attack held down'][2], 'the attack held down is one press: he is slammed down', out['the attack held down']); check(['eight clicks a second', 'the way keys, up and down by turns'].every(k => out[k][0] === 'free' && out[k][1] < 1.5 && !out[k][2]), 'clicked, or from side to side: he is out of it in time, on his feet', out); check(out['by touch, and nothing'][0] === 'slam', 'touch assists tear at nothing for him', out['by touch, and nothing']); check(Object.values(out).every(q => q[4] === 0), 'on the floor after each', out);
+  check(out['the attack held down'][0] === 'slam' && out['the attack held down'][2], 'the attack held down is one press: he is slammed down', out['the attack held down']); check(['eight clicks a second', 'the way keys, up and down by turns'].every(k => out[k][0] === 'free' && out[k][1] < 1.5 && !out[k][2]), 'clicked, or from side to side: he is out of it in time, on his feet', out); check(['eight clicks a second', 'the way keys, up and down by turns'].every(k => out[k][5] > 60 && out[k][6] >= out[k][5] - 3), 'and from where he has come down the climb is his for as long as it is dazed', out); check(out['by touch, and nothing'][0] === 'slam', 'touch assists tear at nothing for him', out['by touch, and nothing']); check(Object.values(out).every(q => q[4] === 0), 'on the floor after each', out);
 
   console.log(hero + ': up on it'); const up = {};
   for (const [what, press] of Object.entries(ways)) {

@@ -518,7 +518,7 @@ function MON_charge(m, h) {
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
         shake(6); game.freeze(.05); sfx('boom', { vol: .6 }); P.dust(fx, fy, 8, 14, { speed: 70 }); P.bits(fx, fy, 10, 10, ['#5a5068', '#3a3448', '#8a7a6a']); P.impact(fx, fy, 16, 11, '#fff2c4');
-        applyStatus(m, 'vuln'); MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); return false; } return true;   // (on its feet, its head going round: he may climb it, 34a-holds.js)
+        applyStatus(m, 'vuln'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); } if (MOV.off || !HLD_open(m)) MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); return MOV.off;   // (on its feet, its head going round: he may climb it, 34a-holds.js, and the key says that: the word rose through it)
       }
       if (dist >= len || !MON_open(fx, fy)) { st = 'stop'; t0 = t; }
       return true;

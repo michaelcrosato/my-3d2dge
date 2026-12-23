@@ -434,7 +434,7 @@ function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.de
 function foeTint(m) {
   const pg = MOV.off ? 0 : EXE_paged(m); if (pg > 0) return ['#f2e2b4', .9 * pg, pg > .3 ? '#181629' : undefined];   // (turned to paper and ink: 23a-finishers.js)
   const t = m.flash > 0 ? [FLASH, m.boss ? .26 : .3] : m.alive ? statusTint(m) : null;
-  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
+  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.HLD_use && HLD_open(m) ? (Math.sin(game.time * 7 + m.ph) > 0 ? HLD_RIDE : '#3f7a34') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
   return [t && t[0], t ? t[1] : 0, oc];
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
@@ -443,7 +443,7 @@ const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.ran
  *  high as figures are drawn there */
 function foeCrown(m, view) {
   const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s; const h = HLD_whom(m);   // (h: who is up on it, or in its arms: over his head, not across his face)
-  return (!m.rig ? foeTop(m) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
+  return (!m.rig ? Math.max(foeTop(m), h ? h.rig.head()[2] + 5 : 0) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
 }
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
  *  where it stands straight before him, as tall as he, and he would be gone (his outline shows him there: HERO_XLINE); nor does one that is seen through meanwhile (EXE_clears: he shows as he is), nor what lies dead at his feet */
@@ -452,7 +452,7 @@ function foeVeils(m) {
   const h = m.EXE_x ? m.EXE_x.h : m.act.by, v = game.view; if (h && !((m.z || 0) > 8) && foeTop(m) > (h.head || 26) - 3) { const q = v.p(m.x - h.x, m.y - h.y, 0), z = v.zoom || 1; if (q[1] > 0 && Math.abs(q[0]) < 5 * z) return undefined; } return -99;
 }
 function drawFoe(m, r) {
-  const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
+  if (m.gone && !MOV.off) return; const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks. gone: slain where no body is left, in the fire or the dark: it stood there whole for a frame more)
 }
 /** foe m's figure, as small as Codex's folio has made it (pg: 23a-finishers.js) */
 function foeFigure(m, g, ox, oy, view, pg) { if (HLD_one(m, g, ox, oy, view)) return; const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
@@ -516,11 +516,11 @@ function drawFoeBars(r) {
   r.overlay(g => {
     const names = [];
     for (const m of ED.foes) {
-      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp)) continue;
+      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || (m.act && m.act.name === 'sinks')) continue;
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
       const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (m.elite === 2 && !(m.act && HLD_whom(m))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not over a hero who is up on it: his hold on it is told there
+      if (m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,
