@@ -23555,6 +23555,7 @@ Object.assign(ACTIONS, {
  *                   if (game.input.down('interact')) hero.operate(hero.operating || use.thing);   // held: he works it; let go, and so does he
  *                   for (const t of things) { if (t.fell) thud(t.x, t.y); if (t.changed) sluice(t.on); for (const foe of foes) if (E.crushes(t, foe)) foe.hurt(3); }
  *      each frame:  for (const t of things) t.draw(r);
+ *      Beside light fixtures, which are worked once, on the press:  const at = hero.operating || use.thing;  if (at instanceof E.Heavy ? game.input.down('interact') : use.pressed) hero.operate(at);
  *      hero.operate(thing) is asked at every step while the button is down: two steps without it, or a jump, and he lets go; asked again before he has, he goes on. hero.canOperate(thing) is for a prompt: he is within 12 of
  *      where he would stand to it. locked: true, nobody moves it. thing.set(at) puts it there at once (0 or 1; a load of a saved game), thing.work({ dir, speed }) does it with nobody at it: a post goes over, a boulder is off.
  *      hero.holdShut(door)   the same for a door: at every step for as long as he is to hold it. He goes to it from 14 off, his hands empty; door.ajar says how it stands. E.ram(door) from the other side
