@@ -4903,7 +4903,7 @@ function lineBehind() {
 }
 /** the sky over the fair, a step: what is up brings it on, and it goes when that is down */
 function skyStep(dt, still) {
-  const Y = fair.sky, here = !still && (inCells(EARSHOT, mover) || inCells(FARM, mover)), was = { ...Y }, to = (k, id, up, down) => { const on = here && isUp(id); Y[k] = E.approach(Y[k], on ? 1 : 0, dt * (on ? up : down)); return on; };
+  const Y = fair.sky, here = !still && (inCells(EARSHOT, mover) || inCells(FARM, mover)), was = { ...Y }, far = !here && !inCells({ c0: FAIR.c0 - NEAR / T, r0: FAIR.r0 - NEAR / T, c1: FAIR.c1 + NEAR / T, r1: FAIR.r1 + NEAR / T }, mover), to = (k, id, up, down) => { const on = here && isUp(id); Y[k] = E.approach(Y[k], on ? 1 : 0, dt * (on ? up : far ? 4 : down)); return on; };   // (far: he has left the fair and the farm behind him, and the day is back at once)
   const dusk = to('dusk', 'lantern', .8, 1), flag = to('wind', 'flag', 1.4, 1), rain = to('rain', 'umbrella', .9, .8); Y.ph += dt * (2.1 + 5 * Y.wind);
   const e = ease(Y.dusk); if (Y.dusk > 0 || was.dusk > 0 || Y.rain > 0 || was.rain > 0) { L.ambient = E.lerp(ED.L.ambient, .27, e) * (1 - .2 * ease(Y.rain)); PGH.lightI = e > 0 ? E.lerp(.85, .24, e) : undefined; }   // (lightI: the light every hero has round him: most of it is the lantern's now)
   if (dusk && !Y.said.dusk) { say(W('say.dusk')); fair.hear = { name: 'ppl_ooh', t: .5, n: 1 }; for (const p of fair.people) if (!p.round) { p.look = { x: p.x - 20, y: p.y - 40, z: 90 }; p.lookT = 1.8; } } Y.said.dusk = dusk;

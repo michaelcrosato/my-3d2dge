@@ -991,6 +991,9 @@ The playground's half of A7 and A8 (`docs/HANDOFF-HANDS.md`), in `93-playground.
 - **Who works there** is `mate(id, look, [x, y, way], job)`: `job(p, dt)` answers where to be and which gesture to make there; `p.work` is an action of the engine's that has him (Wat's at the capstan).
 - **The bench** conjures a pillar, a table, a chain, a gate, a windlass, a capstan, a cart, a boulder and a door for the ten (`ACT_PROP`, its last number how long they are held), a hound to stroke and somebody at the other end of a rope (`ACT_PLACE`).
 - **Dusk** (the fair's lantern) reaches over the farm: each beast goes home and sleeps, the butterflies are fireflies, and the cock crows as it is light.
+- **An egg**: a hen that has eaten well lays one. Left on the grass it hatches, and the chick goes after whoever was by (`b.his`); on his hand it keeps.
+- **Far from him** a figure is moved on less often (`owed(p, dt)`: each second step past 150, each fourth past 270, none past 480), by how far it is and not by what is seen of it, so a session replays the same on any screen.
+- **To ride the horse or to stroke it** is told by where he stands: before its shoulder its neck (`atNeck`), beside its back the saddle. `rig.saddle({ fights: true })` lets go of the reins for an aim or a blow, as any seat that fights does.
 - **The tests**: `tools/stations/beasts.mjs`, `farm-work.mjs` and `works.mjs`.
 
 ## Several heroes
