@@ -44,6 +44,7 @@ check(!X.MOV.applied, 'and none of it counts as a move of the fight (tools/ed-mo
   for (const [t, name, times] of [['cavern', /hnd_(earth|pillar_land)/, 6], ['clockwork', /hnd_body_wall/, 1], ['ruins', /hnd_body_stone/, 2], ['ossuary', /hnd_bones/, 3], ['fungal', /hnd_body_soft/, 3]]) for (const press of [false, true]) {
     G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; D.drop(h, 150, { as: t }); const a = h.act, Q = a.drop, l = ED.L.DWN_left || (ED.L.DWN_left = []); l.length = 0; heard.length = 0; a.arrives = a.placed = true; let k = 0; await G.step(260, i => { if (press && i === 9) G.press(h, 's0'); if (h.act === a && l[0]) slip = Math.max(slip, Math.abs(l[0].t / l[0].land - Q.k)); if (h.act !== a) { h.act = null; h.slotQ = null; k++; } });
     const n = heard.filter(s => name.test(s)).length; if (n !== times || !k) bad.push([t, press ? 'pressed' : 'alone', n, 'of ' + times]); h.act = null; }
+  G.put(h, ox, oy, .7); D.drop(h, 150, { as: 'crypt' }); await G.step(90); h.act = null; await G.step(300); check(!ED.L.DWN_left.length, 'and it is gone again, whatever took him out of it', ED.L.DWN_left.length);
   A.sfx = say; check(!bad.length, 'cut short or not, all of it is heard: each rock of the fall, his step off the gear, the slab as it claps down, the last bones', bad); check(slip < .06, 'and what he stands on goes as fast as he does, pressed or not', slip); }
 
 // ---- from the stone to the next depth, for each hero ----

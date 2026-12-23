@@ -342,7 +342,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
 - **The fall goes on in the next depth**, and its theme lands him: `dropIn(h, from, { way: true })`, and `def('landings', theme, { touch, way, at, step, touches, draw, stays, wanderer, codex, dan, fall })`.
   It is as long as the fall and the crouch it stands for, to the step, whatever the theme; a press shortens it. The name of his action stays `dropin`, `arrives` and `placed`. Its set piece is a picture (`draw(r, q)`): nothing of the level.
   What a landing says of itself travels in his rig's words (`fallIn landIn landAs dropX dropY dropA dropR`), so another player's screen stands the same gear or puffball under him.
-  Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is.
+  Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is; its set piece plays itself out without him.
 - **The camera** goes by `camUp(h)` (`90-scenes.js`) for his height, whichever holds him: one hero's, a party's frame, a split's, a shared world's. Never write `h.z * .7` of your own: in a fall it looks ahead of him, and a press makes
   the camera as much faster as him (`DWN_quick`), or he lands behind the skill bar.
 - **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).

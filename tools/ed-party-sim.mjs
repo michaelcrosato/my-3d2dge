@@ -293,6 +293,7 @@ async function party(n) {
     ok(seen.credited === seen.kills, `depth ${d}: the kills credited to heroes add up to its kills (${seen.credited} of ${seen.kills})`);
     for (const h of H) down.set(h, (down.get(h) || 0) + (ED.heroes.includes(h) ? 1 : 0));
   }
+  for (let k = 0; k < 12 && !H.slice(1).some(h => hurt.has(h)); k++) await P.step(120 * 10);   // (which blow falls on whom is chance, a handful in three depths: they play on, two minutes at the most, till one has fallen on a seat)
   ok(badMark === 0, `every foe's mark a hero of the world, at every step (${badMark} misses)`);
   ok(nan === 0, `no NaN in any hero or foe (${nan})`);
   ok(out === 0, `every standing hero within what one screen holds, at every step (${out} misses)`);

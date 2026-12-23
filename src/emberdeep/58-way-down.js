@@ -19,7 +19,7 @@
  *     way(D)           once, as he begins to fall: the way he comes. D is the drop (below); D.a: the way he faces, D.run: how far from his place he comes down (DWN_clear: what the floor has room for)
  *     at(D, u, x, k)   each step: where he is then, { x, y, z }, any of them (u: 0 to 1 through the whole; x: through the fall; k: through the landing). Left out: he falls straight down on
  *                      his place. At u 1 he is on his place whatever it says. The camera asks it for a moment to come, so it changes nothing; and where it has him on the floor (z 1 or less) he may be left to his player
- *     step(D, dt, u, x, k)   each step, for what flies about (particles, a sound on its way), to the landing's end, though he may have gone on before it (D.on false): say where by D.x, D.y, not by where he is
+ *     step(D, dt, u, x, k)   each step, for what flies about (particles, a sound on its way), to the landing's end, though he may have gone on before it (D.over): say where by D.x, D.y, not by where he is
  *     touches(D)       as his feet are down: its sounds, dust, shake
  *     draw(r, q)       what stands there with him, falls round him and is left of it: one picture for the fall (q.k 0, q.x01: 0 to 1), the landing (q.k: 0 to 1; q.t: the seconds since he
  *                      touched) and after (q.fade: 0 to 1 through stays, 1 second without it), whether he has gone on or not. q: x, y (his place), a, run (D.run), land (the landing's seconds), R(i): numbers of its
@@ -213,7 +213,7 @@ function DWN_drop(h, from = 150, o = {}) {
     const K = DWN_K, went = dt * (D.hurry && (D.u < ut || D.u > ut + seen * (1 - ut)) ? K.press : 1), px0 = h.x, py0 = h.y;   // (a press: faster, but for what of the landing has to be seen)
     D.t += went; const { u, x, k, q, z } = DWN_where(D, D.t); D.u = u; D.eye = DWN_where(D, D.t + K.lead * x * x).z; this.z = z;
     h.x = q && q.x !== undefined ? q.x : D.x; h.y = q && q.y !== undefined ? q.y : D.y; D.hx = h.x; D.hy = h.y; if (k > 0 && went > 0) { D.vx = (h.x - px0) / went; D.vy = (h.y - py0) / went; }
-    if (S.step) S.step(D, dt, u, x, k); D.k = k; D.on = true;
+    if (S.step) S.step(D, dt, u, x, k); D.k = k;
     if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); if (L0.DWN_hush) DWN_song(L0); }
     this.rig = Object.assign(DWN_place(D), k > 0 ? { landIn: Math.max(k, .001) } : { fallIn: Math.max(x, .001), air: true }, S.rolls && k > 0 && S.rolls(k) && !characterOf(h).ownLayers ? { landIn: undefined, dropK: k, flip: S.rolls(k), crouch: true } : null);   // (dropK: the landing goes on under the roll, for whoever draws it)
     if (S.turns) this.face = D.a + S.turns(k);
@@ -221,7 +221,7 @@ function DWN_drop(h, from = 150, o = {}) {
     if (D.home && this.free) { openTownPortal(h); return true; }   // (his portal home, asked for on the way)
     return u < 1;
   }, end() {   // (cut short he goes on from where he is, as fast as he slid; only what throws him off his feet up on a gear or a slab puts him down on his place)
-    const up = this.z > 1; h.z = this.z = 0; D.on = false; if (!D.touched || ED.L !== L0) return; if (D.u < 1 && !up) { h.vx = D.vx; h.vy = D.vy; } else { h.x = D.x; h.y = D.y; }
+    const up = this.z > 1; h.z = this.z = 0; if (!D.touched || ED.L !== L0) return; if (D.u < 1 && !up) { h.vx = D.vx; h.vy = D.vy; } else { h.x = D.x; h.y = D.y; }
   } });
   if (h.rig.snap) h.rig.snap({ x: h.x, y: h.y, z: act.z, facing: D.a, air: true, fallIn: .001, landAs: S.id });   // (as if he had been falling so all along: his cape too)
   return act;
@@ -235,19 +235,21 @@ BUS.on('step', ({ dt }) => {
 }, 'global');
 game.hook('enter', () => { if (DWN_quick > 0) { DWN_quick = 0; game.cam.smooth = TUNE.camSmooth; } });
 const DWN_over = x => { const a = DWN_row(DWN_TURN, x); return a > TAU - .01 ? 0 : a; };
-/** a landing's set piece from his touching down on, until it has faded (S.stays): L.DWN_left, pictures alone. It goes by his clock while he is in it (D.k, D.on: a press makes both faster), and on by itself, its last stones
+/** a landing's set piece from his touching down on, until it has faded (S.stays): L.DWN_left, pictures alone. It goes by his clock while he is in it (D.k: a press makes both faster), and on by itself, its last stones
  *  and its sounds too, where he has gone on before it was over. One picture (S.draw) for the fall, the landing and after; what it is drawn from: */
 const DWN_seed = (x, y) => { const s = (Math.floor(x) * 31 + Math.floor(y) * 17) % 9973; return i => E.hash2(i, s); };
 function DWN_left(D) { const l = D.L.DWN_left || (D.L.DWN_left = []); l.push({ S: D.S, D, x: D.x, y: D.y, a: D.a, run: D.run, land: D.T * (1 - D.ut), t: 0, R: DWN_seed(D.x, D.y) }); if (l.length > 8) l.shift(); }
 /** another player's hero on this screen: his landing's dust, sounds and set piece, from what his body is told (his action there is a name alone: 98-net.js) */
 BUS.on('step', ({ dt, L: L0 }) => { if (L0 && ED.net) for (const h of DWN_all()) {
-  const s = h.rigState, a = h.act; if ((a && a.drop) || !s || !(s.fallIn > 0 || s.landIn > 0 || s.dropK > 0) || s.dropX === undefined) { if (h.DWN_d) h.DWN_d.on = false; h.DWN_d = null; continue; }
+  const s = h.rigState, a = h.act; if ((a && a.drop) || !s || !(s.fallIn > 0 || s.landIn > 0 || s.dropK > 0) || s.dropX === undefined) { h.DWN_d = null; continue; }
   const S = REG.landings[s.landAs] || REG.landings.crypt, T = DWN_secs(90), D = h.DWN_d || (h.DWN_d = { h, S, x: s.dropX, y: s.dropY, a: s.dropA || 0, run: s.dropR || 0, from: 90, T, ut: S.touch === undefined ? .58 : S.touch, touched: false, L: L0, own: false }), k = +s.landIn || +s.dropK || 0, x = k > 0 ? 1 : +s.fallIn || 0;
-  if (S.step) S.step(D, dt, k > 0 ? D.ut + (1 - D.ut) * k : D.ut * x, x, k); D.k = k; D.on = true; if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
+  if (S.step) S.step(D, dt, k > 0 ? D.ut + (1 - D.ut) * k : D.ut * x, x, k); D.k = k; if (k > 0 && !D.touched) { D.touched = true; if (S.touches) S.touches(D); if (S.draw) DWN_left(D); }
 } }, 'global');
 const DWN_shake = (D, n) => { if (D.own) shake(n); };
+/** is its hero in the drop D still (another player's: his body says so) */
+const DWN_in = D => D.own ? !!(D.h.act && D.h.act.drop === D) : D.h.DWN_d === D && DWN_all().includes(D.h);
 BUS.on('step', ({ dt, L: L0 }) => { const l = L0 && L0.DWN_left; if (l) for (let i = l.length - 1; i >= 0; i--) {
-  const e = l[i], D = e.D, was = e.t; if (D.on) e.t = Math.max(was, D.k * e.land); else { e.t += dt; if (was < e.land && e.S.step) { const k = Math.min(1, e.t / e.land); e.S.step(D, dt, D.ut + (1 - D.ut) * k, 1, k); } }
+  const e = l[i], D = e.D, was = e.t; if (DWN_in(D)) e.t = Math.max(was, D.k * e.land); else { D.over = true; e.t += dt; if (was < e.land && e.S.step) { const k = Math.min(1, e.t / e.land); e.S.step(D, dt, D.ut + (1 - D.ut) * k, 1, k); } }
   if (e.t > (e.S.stays || 1)) l.splice(i, 1);
 } }, 'global');
 BUS.on('draw', ({ r, L: L0 }) => { for (const m of (L0 && L0.DWN_left) || []) if (r.visible(m.x, m.y, 0, 110, 110, 110)) m.S.draw(r, { x: m.x, y: m.y, a: m.a, run: m.run, land: m.land, x01: 1, k: clamp(m.t / m.land, .001, 1), t: m.t, fade: clamp(m.t / (m.S.stays || 1), 0, 1), R: m.R, z: 0 }); }, 'global');
@@ -322,7 +324,7 @@ def('landings', 'forge', {   // low, his blade drawn round him through the iron:
 def('landings', 'frost', {   // down at a run on the ice, and into a skid that ends where he stands
   touch: .5, way(D) { DWN_clear(D, 36); D.run = Math.min(34, D.room); }, at(D, u, x, k) { const s = k > 0 ? D.run * (1 - E.ease.outQuad(Math.min(1, k / .86))) : D.run + 26 * (1 - x), [px0, py0] = DWN_off(D, -s); return { x: px0, y: py0 }; },
   touches(D) { const h = D.h; DWN_shake(D, 3); h.rig.kick(-5); sfxAt('hnd_body_stone', h, { vol: .6, pitch: 1.3 }); sfxAt('hnd_slide', h, { pitch: 1.35 }); sfxAt('hnd_ice_break', h, { vol: .45, pitch: 1.3 }); for (let i = 0; i < 12; i++) { const a = D.a + (Math.random() - .5) * 2.6; P.add({ kind: 'bit', x: h.x + Math.cos(a) * 5, y: h.y + Math.sin(a) * 5, z: 1, vx: Math.cos(a) * (40 + Math.random() * 90), vy: Math.sin(a) * (40 + Math.random() * 90), vz: 50 + Math.random() * 90, g: 380, bounce: .3, max: .5 + Math.random() * .2, size: 1 + Math.round(Math.random()), color: Math.random() < .5 ? '#ffffff' : '#a8dcf8' }); } },
-  step(D, dt, u, x, k) { if (k <= 0 || k > .8 || D.on === false) return; const h = D.h, v = 1 - k / .86; for (const side of [-1, 1]) if (Math.random() < dt * 95 * v) { const a = D.a + side * (.5 + Math.random() * .7), s = 60 + Math.random() * 90 * v, puff = Math.random() < .3; P.add({ kind: puff ? 'dust' : 'bit', x: h.x + Math.cos(D.a) * 6 - Math.sin(D.a) * side * 5, y: h.y + Math.sin(D.a) * 6 + Math.cos(D.a) * side * 5, z: 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: puff ? 12 : 30 + Math.random() * 60 * v, g: puff ? 10 : 260, drag: 1.5, max: .36 + Math.random() * .2, size: 1 + (puff ? 0 : Math.round(Math.random())), color: Math.random() < .6 ? '#ffffff' : '#bfe4f8' }); } },   // (a bow wave of it, to either side)
+  step(D, dt, u, x, k) { if (k <= 0 || k > .8 || D.over) return; const h = D.h, v = 1 - k / .86; for (const side of [-1, 1]) if (Math.random() < dt * 95 * v) { const a = D.a + side * (.5 + Math.random() * .7), s = 60 + Math.random() * 90 * v, puff = Math.random() < .3; P.add({ kind: puff ? 'dust' : 'bit', x: h.x + Math.cos(D.a) * 6 - Math.sin(D.a) * side * 5, y: h.y + Math.sin(D.a) * 6 + Math.cos(D.a) * side * 5, z: 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: puff ? 12 : 30 + Math.random() * 60 * v, g: puff ? 10 : 260, drag: 1.5, max: .36 + Math.random() * .2, size: 1 + (puff ? 0 : Math.round(Math.random())), color: Math.random() < .6 ? '#ffffff' : '#bfe4f8' }); } },   // (a bow wave of it, to either side)
   stays: 1.6, draw(r, q) {
     if (!q.k || !q.run) return; const to = q.run * E.ease.outQuad(Math.min(1, q.k / .86)), W = DWN_frame(r, q), al = 1 - clamp((q.fade - .4) / .6, 0, 1);
     r.decal(g => { for (const s of [-2.6, 2.8]) { const n = 14; for (let i = 0; i < n; i++) { const a = -q.run + q.run * i / n, b = -q.run + q.run * (i + 1) / n; if (a > -q.run + to) break; const w = s + Math.sin(a * .35 + s) * .8; px.blend(g, al * .8, 'normal', () => { px.line(g, ...W(a, w), ...W(b, w), '#f4fcff'); px.line(g, ...W(a, w + .9), ...W(b, w + .9), '#5a86b0'); }); } } }, { emissive: .25 * al });
@@ -439,7 +441,7 @@ def('landings', 'sky', {   // feet first out of the bottom of a cloud, his cape 
 });
 def('landings', 'aqueduct', {   // into standing water: a crown of it thrown up round him, and shaken off
   touches(D) { const { h, x, y } = D; DWN_shake(D, 4); h.rig.kick(-7); sfxAt('hnd_body_water', h); sfxAt('hnd_body_water', h, { pitch: .7, vol: .7 }); sfxAt('thud', h, { vol: .4 }); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 80; P.add({ kind: 'bit', x: x + Math.cos(a) * 8, y: y + Math.sin(a) * 8, z: 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 90 + Math.random() * 130, g: 440, max: .6 + Math.random() * .3, size: Math.random() < .4 ? 2 : 1, color: Math.random() < .5 ? '#dff4ff' : '#7fc4ee', hot: '#ffffff' }); } D.shook = 0; },
-  step(D, dt, u, x, k) { if (k > .5 && k < .86 && D.on !== false && Math.random() < dt * 90) { const h = D.h, a = Math.random() * TAU; P.add({ kind: 'bit', x: h.x, y: h.y, z: 14 + Math.random() * 10, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 30 + Math.random() * 40, g: 380, max: .35, size: 1, color: '#cfeeff' }); if (!D.shook) { D.shook = 1; sfxAt('hnd_struggle', h, { vol: .4, pitch: 1.4 }); } } },
+  step(D, dt, u, x, k) { if (k > .5 && k < .86 && !D.over && Math.random() < dt * 90) { const h = D.h, a = Math.random() * TAU; P.add({ kind: 'bit', x: h.x, y: h.y, z: 14 + Math.random() * 10, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 30 + Math.random() * 40, g: 380, max: .35, size: 1, color: '#cfeeff' }); if (!D.shook) { D.shook = 1; sfxAt('hnd_struggle', h, { vol: .4, pitch: 1.4 }); } } },
   stays: 1.8, draw(r, q) {
     const c = WLD_tn(ED.L, '#4a8ac0'), al = 1 - clamp((q.fade - .45) / .55, 0, 1), n = 18, H = q.k ? DWN_bump(.12 + q.t / .4) : 0;
     r.decal(g => { px.blend(g, al * .9, 'normal', () => { px.poly(g, r.groundPts(q.x, q.y, 19, 26), c.deep); px.poly(g, r.groundPts(q.x, q.y, 17.4, 26), c.sh); px.poly(g, r.groundPts(q.x - 1.5, q.y - 1, 12, 22), c.base); }); if (q.k) for (let i = 0; i < 3; i++) { const u = (q.t - i * .16) / .8; if (u > 0 && u < 1) r.groundRing(q.x, q.y, 4 + 15 * u, '#dff4ff', .9 * (1 - u) * al); } else r.groundRing(q.x, q.y, 6 + 10 * ((game.time * .8) % 1), '#a8d8f4', .5); });
