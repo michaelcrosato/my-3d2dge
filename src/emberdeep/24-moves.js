@@ -791,7 +791,8 @@ function MOV_lip(L0, to, x, y) {
  */
 function MOV_hang(h, to) {
   const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
-  const E0 = MOV_lip(L0, to, h.x, h.y), { nx, ny } = E0, v = game.view, r = h.r || 4.5, face = Math.atan2(-ny, -nx), K = MOV_LIP;
+  const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
+     face = Math.atan2(-ny, -nx), K = MOV_LIP;
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
   MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
@@ -846,7 +847,7 @@ const MOV_drawZ = (h, view) => {
   return h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
 };
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
- *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
+ *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, a rope bridge's plank, or the rock hanging under
  *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the
  *  way out over the drop (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own
  *  painting, under the floor, so nothing else would hide him: in any view, however the lip runs */
@@ -862,7 +863,7 @@ function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny) {
   for (let Y = Math.floor(y0); Y <= hi; Y++) {
     let from = null;
     for (let X = -w; X <= w + 1; X++) {
-      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!MOV_pit(L0, gx, gy) || rock(gx, gy));
+      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!HNB_open(L0, gx, gy) || rock(gx, gy));
       if (on && from === null) from = X; else if (!on && from !== null) { g.clearRect(Math.round(ox) + from, Y, X - from, 1); from = null; }
     }
   }

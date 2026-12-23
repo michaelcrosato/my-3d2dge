@@ -324,7 +324,7 @@ function updateFoes(dt) {
     }
     // over a pit with nothing under the feet: it falls (the chasm mechanic stages its own fall when it runs the level)
     if (foeOverPit(m) && m.z <= 0 && !m.air && !(a && a.noFall) && !(ED.L.mechs || []).includes('chasm') && (m.fallT > 0 || !HNB_catches(ED.L, m))) {   // (one with hands may catch the lip: 48b-hands-b.js; HNB_dark: from how far under it one falls who hung there)
-      if (m.act) endFoeAct(m, 'fell');
+      if (m.act) endFoeAct(m, 'fell'); if (!(m.fallT > 0)) HNB_sinks(m);
       m.fallT = (m.fallT || 0) + dt; m.z = (m.HNB_dark || 0) - m.fallT * m.fallT * 260; m.fade = clamp(1 - m.fallT * 2, 0, 1); m.vx *= .9; m.vy *= .9;
       if (m.fallT > .5) { m.noLoot = false; killUnit(m, { src: foeCredit(m), amount: m.hp, el: 'phys', tags: ['fall'] }); m.gone = true; }
       continue;
