@@ -1,5 +1,5 @@
 // The faults of a foe's body that went with one owner of it (src/emberdeep/30-foe-acts.js, 23-executions.js, 30-monsters-core.js,
-// 35-bosses-core.js): an execution's victim is on its mark in every step, whoever stands about, and nothing it was about goes on;
+// 35-bosses-core.js): an execution's victim goes its way in every step, whoever stands about and strikes it, and nothing it was about goes on;
 // a hero over a foe's head does not shove it, one on the floor does; a foe launched over the void falls there, for whoever sent
 // it; a boss that charges into a wall is dazed as long as the Brood Mother after her scuttle.
 import { game, check, near, done } from './lib.mjs';
@@ -7,15 +7,20 @@ import { game, check, near, done } from './lib.mjs';
 const G = await game({ depth: 1 }), { h, X, ED } = G, [x, y] = G.open(5);
 
 /* ---------- the victim ---------- */
-for (const kind of ['finish', 'silent']) {
-  G.clear(); h.act = null; G.put(h, x - (kind === 'silent' ? 16 : 22), y, 0); const id = kind === 'silent' ? 'warden' : 'skeleton', m = G.foe(id, x, y, kind === 'silent' ? { mind: true } : {}); for (let i = 0; i < 4; i++) G.foe('husk', x + Math.cos(i * 1.6) * 7, y + Math.sin(i * 1.6) * 7); m.facing = kind === 'silent' ? 0 : Math.PI; if (kind === 'silent') { m.ai.aware = false; m.alarmed = false; } m.hp = 5;
+// (played twice, alone and in a crowd that shoves and strikes it: its way is the same to a hair. One finisher, told by name: which it is depends on who stands about)
+const exe = G.page.window.__edExe, was = { alone: null };
+for (const kind of ['finish', 'silent']) for (const crowd of [false, true]) {
+  G.clear(); h.act = null; G.put(h, x - (kind === 'silent' ? 16 : 22), y, 0); exe.EXE.force = kind === 'silent' ? 'silent' : 'pierce'; G.L.EXE_seen = new Set(); const id = kind === 'silent' ? 'warden' : 'skeleton', m = G.foe(id, x, y); m.facing = kind === 'silent' ? 0 : Math.PI; if (kind === 'silent') { m.ai.aware = false; m.alarmed = false; } m.hp = 5;
   if (kind === 'finish') { m.reelT = 1e9; m.atk = null; X.FX.telegraph({ shape: 'circle', x, y, r: 20, dur: 5, owner: m }); m.tok = true; }
-  let took = null, off = 0, n = 0, shed = 0; G.hear('execute', e => { if (e.m === m) took = e.kind; }); await G.step(2); X.game.input.press('KeyE');
-  const began = await G.until(() => h.act && h.act.name === 'execute', 60); X.game.input.release('KeyE'); if (!check(began >= 0 && m.exeBy === h, `${kind}: he has it`, [h.act && h.act.name, h.exeCur && h.exeCur.kind])) continue; check(m.act && m.act.name === 'finished', 'its act: finished', m.act && m.act.name);
-  check(!m.tok && !ED.fx.some(f => f.kind === 'tele' && f.owner === m && !f.cancelled), 'its warning is taken back, its turn given back', [m.tok, ED.fx.length]); const at = [m.x, m.y];
-  X.dealDamage(m, { src: h, amount: 1, kb: 300, up: 200, ang: 1 }); await G.step(400, () => { if (!m.alive) return false; n++; off = Math.max(off, Math.hypot(m.x - at[0], m.y - at[1])); if (m.st.stun) shed++; });
-  check(n > 30 && off < .001, 'it is on its mark in every step', [n, off]); check(!shed, 'held by its act, not by a stun', shed); await G.until(() => !h.act, 300); check(took === kind && !m.alive && !m.exeBy, 'and it falls to him', [took, m.alive]);
+  let took = null, shed = 0; const way = []; G.hear('execute', e => { if (e.m === m) took = e.kind; }); await G.step(2); G.put(h, x - (kind === 'silent' ? 16 : 22), y, 0); Object.assign(m, { x, y, vx: 0, vy: 0 }); X.game.input.press('KeyE');
+  const began = await G.until(() => h.act && h.act.name === 'execute', 60); X.game.input.release('KeyE'); if (!check(began >= 0 && m.exeBy === h, `${kind}${crowd ? ', in a crowd' : ''}: he has it`, [h.act && h.act.name, h.exeCur && h.exeCur.kind])) continue; check(m.act && m.act.name === 'finished', 'its act: finished', m.act && m.act.name);
+  check(!m.tok && !ED.fx.some(f => f.kind === 'tele' && f.owner === m && !f.cancelled), 'its warning is taken back, its turn given back', [m.tok, ED.fx.length]);
+  if (crowd) for (let i = 0; i < 4; i++) G.foe('husk', m.x + Math.cos(i * 1.6) * 7, m.y + Math.sin(i * 1.6) * 7);
+  if (crowd) X.dealDamage(m, { src: h, amount: 1, kb: 300, up: 200, ang: 1 }); await G.step(400, () => { if (!m.alive) return false; way.push([m.x, m.y]); if (m.st.stun) shed++; });
+  if (!crowd) was.alone = way; else { const n = Math.min(way.length, was.alone.length), off = Math.max(...way.slice(0, n).map((p, i) => Math.hypot(p[0] - was.alone[i][0], p[1] - was.alone[i][1]))); check(n > 15 && off < .001, 'nobody shoves it off its way', [n, off]); }
+  check(!shed, 'held by its act, not by a stun', shed); await G.until(() => !h.act, 300); check(took === kind && !m.alive && !m.exeBy, 'and it falls to him', [took, m.alive]);
 }
+exe.EXE.force = null;
 
 /* ---------- a hero over its head ---------- */
 for (const [id, top] of [['skeleton', true], ['slime', true], ['husk', false]]) {

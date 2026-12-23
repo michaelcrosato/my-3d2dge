@@ -660,13 +660,17 @@ BUS.on("hit", (e) => {
 		(e.tgt.team !== "foe" && !PTY.vs) // (in versus a rival fills a page as a monster does)
 	)
 		return;
+	cxPage(h);
+});
+/** h's manuscript gains a page (Quillshot's hits, the folio's finisher: 23a-finishers.js) */
+function cxPage(h) {
 	const was = h.manuscript || 0;
 	h.manuscript = Math.min(3, was + 1);
 	if (was < 3 && h.manuscript === 3) {
 		sfx("chime", { pitch: 1.4, vol: 0.35 });
 		P.text(h.x, h.y, 39, CAPS(TX("codex_skills.illuminated")), CX.gold);
 	}
-});
+}
 BUS.on("dodge", ({ h }) => {
 	if (h.character === "codex") {
 		sfx("cx_fold", { vol: 0.7 });

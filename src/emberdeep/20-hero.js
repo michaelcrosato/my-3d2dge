@@ -16,6 +16,9 @@
  *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
+ *   fresh: true     while it is free a key pressed now starts a skill, one that is only held down does not (a finisher from its blow on: 23-executions.js)
+ *   unsaid: true    its prompt is for the touch Use button alone, and no line stands at the foot of the screen (the foe itself, a ring on the floor say it)
  *   atUse, k        the use he is at (17-hands.js), and how far he has come with it (0..1); toUse: the one he has pressed for, before that is a tap or a hold
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
@@ -180,6 +183,7 @@ function heroDie(hit) {
 }
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
+  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0;
   const ev = (this.stats.dodge || 0) / 100;
   if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;

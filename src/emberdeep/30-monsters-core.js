@@ -396,6 +396,7 @@ function updateCorpses(dt) {
     const m = C[i]; m.deadT += dt; m.flash -= dt;
     const life = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT || DEAD_T;
     if (m.deadT > life || m.gone) { C.splice(i, 1); continue; }
+    if (m.EXE_x && EXE_falls(m, dt)) continue;   // (a finisher's, on its way down: 23-executions.js)
     const airborne = m.z > 0;
     if (!airborne) { const k = 480 * dt / (Math.hypot(m.vx, m.vy) || 1); m.vx = approach(m.vx, 0, Math.abs(m.vx) * k); m.vy = approach(m.vy, 0, Math.abs(m.vy) * k); }   // a body skids to a stop along its line
     m.x += m.vx * dt; m.y += m.vy * dt;
@@ -404,8 +405,10 @@ function updateCorpses(dt) {
     // the topple: the rig's own 'die' drops the body flat in a sixth of a second once the knees give (.45 s), a snap on a
     // big body. It falls like a tree instead (slow, then faster), the heavier the slower: 'down' eases in over T seconds
     // (the rig's own die clock, so a death that holds a boss on its knees keeps it there)
-    if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
-    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); }
+    if (m.rig && m.lies && m.lies.paired) m.rig.update(dt, EXE_lying(m));   // (as whoever felled it left it)
+    else if (m.rig && m.lies && m.lies.dieBy) m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', dieBy: m.lies.dieBy, air: airborne });
+    else if (m.rig) { const T = .26 * Math.sqrt(m.rig.o.size || 1), u = ((m.rig.dieT || 0) + dt - .45) / T; m.rig.update(dt, { x: m.x, y: m.y, z: m.z, facing: m.facing, pose: 'die', down: u <= 0 ? 0 : Math.min(1, u * u) }); }
+    else if (m.blob) { m.z = Math.max(0, m.z - 80 * dt); m.blob.update(dt, { squash: -.42, squint: true, flap: 0 }); if (m.lies && m.lies.flat) m.blob.sq = -.45; }   // (flat: trodden on, 23a-finishers.js)
     else if (m.body && m.body.update) m.body.update(dt, m);
   }
 }

@@ -70,6 +70,10 @@ knob('combat', 'Knockback', 2, 'knockUp', 'Launch height', 1, 0, 5, .05, 'x', 'H
 knob('combat', 'Executions', 1, 'exeLife', 'Execution threshold', .25, 0, 1, .01, 'x', 'A humanoid monster staggered (or crit) by you at or under this share of its life reels and can be executed with E (0.25 = 25%; elites at 60% of it). 0 turns executions off.', '23-executions.js');
 knob('combat', 'Executions', 2, 'exeWindow', 'Reeling time', 2, .3, 8, .05, 's', 'How long a staggered monster stays open to an execution.', '23-executions.js');
 knob('combat', 'Executions', 2, 'exeHeal', 'Execution heal', .06, 0, 1, .01, 'x', 'Share of maximum life an execution or a takedown gives back (it also returns a dodge charge).', '23-executions.js');
+knob('combat', 'Executions', 2, 'exeFrozen', 'Shattering threshold', .5, 0, 1, .01, 'x', 'A monster frozen solid at or under this share of its life can be shattered with E (elites at 60% of it). 0: only one that reels.', '23-executions.js');
+knob('combat', 'Throws', 1, 'foeThrow', 'Foe throw range', 120, 40, 260, 5, '', 'How far you can hurl a reeling monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far.', '23b-throw.js (THR_aim, THR_fling)');
+knob('combat', 'Throws', 2, 'foeCarry', 'Speed with a foe held up', .7, .2, 1, .01, 'x', 'How fast you walk with a monster over your head, as a share of your run (a heavy one: 70% of that).', '23b-throw.js (THR_lift)');
+knob('combat', 'Throws', 2, 'foeGrip', 'Grip on a foe', 5, 0, 30, .1, 's', 'How long you can hold a monster over your head before it tears itself free. 0 turns lifting off: holding E finishes it.', '23b-throw.js (THR_lift)');
 
 /* ---------- Monsters ---------- */
 knob('monsters', 'Strength', 1, 'foeHpGrowth', 'Life growth per depth', 1.1, 1, 1.4, .005, 'x', 'Monster life multiplies by this every depth down (1.10 = +10% a depth, compounding). The biggest lever on how fast the deep gets tanky.', '00-core.js (SCALE.foeHp)');
