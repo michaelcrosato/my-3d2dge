@@ -340,6 +340,190 @@ def('moves', 'stamp', { word: 'hnbStamp', state: { hnbStamp: .3 }, secs: .3, rat
   codex: [[0, { z: 20 }], [.32, { z: 31, tilt: [-.4, 0], shut: .95, wide: 0, hands: [3, 6, 36], gripL: 1, gripR: 1, nod: .5, leaves: [-5, 0, 0], quick: 5 }, E.ease.outQuad], [.45, { z: 9, at: [7, 0], tilt: [1.05, 0], shut: 1, wide: 0, hands: [11, 5, 6], gripL: 1, gripR: 1, nod: .4, leaves: [-6, 0, 0], quick: 9 }, E.ease.inQuad], [.7, { z: 9.5, at: [7, 0], tilt: [.95, 0], shut: 1, wide: 0, hands: [10, 6, 7], gripL: 1, gripR: 1, nod: .4, leaves: [3, 6, 2], quick: 6 }], [1, { z: 20 }]],
   dan: [[0, { z: 13 }], [.32, { z: 17, at: [-2, -1], tilt: [-.25, -.1], footR: [8, 4, 15], arms: [-1, 8, 6, 50, 60], nod: .7, jaw: .3, tail: [6, 0, 0] }, E.ease.outQuad], [.45, { z: 9.5, at: [4, 0], tilt: [.85, 0], footR: [11, 3.5, 0], arms: [-3, 8, -2, -20, 70], nod: .8, jaw: .9, tail: [9, 0, 1] }, E.ease.inQuad], [.7, { z: 10, at: [4, 0], tilt: [.8, 0], footR: [11, 3.5, 0], arms: [-2, 7, -4, -30, 60], nod: .8, jaw: .7, tail: [7, 0, .5] }], [1, { z: 13 }]] });
 
+/* ---------- 3. THE ORE CART ---------- */
+/** hop: how long he takes to be in it (s); acc, turn: how fast it gathers way, and how fast it takes a bend at the most (u/s, a second; u/s); drag: how it slows with nobody in it; stop: how far into the last cell it comes; long, wide, low,
+ *  high: half its length and width at the rim, its floor and its rim; seat: how far behind its middle he sits; feet: his soles in it; gap: between two blows from it (s); reach: how far to its side they go; fling: how fast
+ *  who it hits flies off; heavy: from what mass on it only shoves them, and is slowed; thrown, leap: how far he flies off it at the most; run: the shortest ride one is set out for (cells) */
+const HNB_CT = { hop: .3, acc: 260, turn: 135, drag: 26, stop: 6, long: 9, wide: 5.4, low: 3.5, high: 12, seat: 2.6, feet: 5, gap: .3, reach: 30, fling: 190, heavy: 2.6, thrown: 60, leap: 42, run: 5, rest: .6 };
+const HNB_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], HNB_ang = d => d * Math.PI / 2 - (d === 3 ? TAU : 0);
+/** the cell a cart in cell i comes to in direction d (0 +x, 1 +y, 2 -x, 3 -y), or -1: no rail goes on there, or something solid stands on it */
+function HNB_railOn(L0, i, d) {
+  const W = L0.map.w, w = L0._wrd, j = i + HNB_DIR[d][0] + HNB_DIR[d][1] * W, ax = d & 1 ? 2 : 1; if (!w || !(w[i] & ax) || !(w[j] & ax) || L0.map.floorTags[j] !== 'rail' || !L0.map.walkable(j % W, (j / W) | 0)) return -1;
+  const [x, y] = HNB_mid(W, j); return L0.things.some(t => t.solid && !t.dead && !t.rider && t.kind !== 'HNB_cart' && Math.abs(t.x - x) < 8 + (t.r || 5) * .7 && Math.abs(t.y - y) < 8 + (t.r || 5) * .7) || L0.props.some(p => p.r > 2 && !(p.z > 0) && Math.hypot(p.x - x, p.y - y) < p.r + 4) ? -1 : j;
+}
+/** how many cells it goes on for, straight ahead */
+function HNB_railRun(L0, i, d) { let n = 0; for (let j = HNB_railOn(L0, i, d); j >= 0 && n < 99; j = HNB_railOn(L0, j, d)) n++; return n; }
+/** the ways a cart at cell i can start, the one hero h means first: where he pushes, else the longer run */
+function HNB_railWays(L0, i, h) {
+  const s = h ? MOV_stick(h) : [0, 0], l = Math.hypot(s[0], s[1]), D = [0, 1, 2, 3].filter(d => HNB_railOn(L0, i, d) >= 0).map(d => [d, l > .3 ? (s[0] * HNB_DIR[d][0] + s[1] * HNB_DIR[d][1]) / l * 99 : HNB_railRun(L0, i, d)]); return D.sort((a, b) => b[1] - a[1]).map(q => q[0]);
+}
+/** which way it leaves the cell it has just come to: straight on; where two tracks cross, to the side its rider pushes; off the end of one, along the longer way of the other; -1: the end of the line */
+function HNB_railFork(L0, C) {
+  const on = HNB_railOn(L0, C.i, C.d0) >= 0, side = [(C.d0 + 1) & 3, (C.d0 + 3) & 3].filter(d => HNB_railOn(L0, C.i, d) >= 0); if (!side.length) return on ? C.d0 : -1;
+  if (C.rider) { const s = MOV_stick(C.rider), l = Math.hypot(s[0], s[1]); if (l > .3) for (const d of side) if ((s[0] * HNB_DIR[d][0] + s[1] * HNB_DIR[d][1]) / l > .6) return d; }
+  return on ? C.d0 : side.sort((a, b) => HNB_railRun(L0, C.i, b) - HNB_railRun(L0, C.i, a))[0];
+}
+/** cart C is where its way through its cell has it: half a cell straight, a quarter of a circle round a bend. Its way (way), and which side the bend goes (bend: 1 to its right) */
+function HNB_railPut(C, W) {
+  const [x, y] = HNB_mid(W, C.i), [ax, ay] = HNB_DIR[C.d0]; C.bend = C.d1 >= 0 && C.d1 !== C.d0 ? (((C.d1 - C.d0) & 3) === 1 ? 1 : -1) : 0;
+  if (!C.bend) { C.x = x + ax * (C.u - 8); C.y = y + ay * (C.u - 8); C.way = HNB_ang(C.d0); return; }
+  const [bx, by] = HNB_DIR[C.d1], f = C.u / 8, c = Math.cos(f), s = Math.sin(f); C.x = x - ax * 8 + bx * 8 - bx * 8 * c + ax * 8 * s; C.y = y - ay * 8 + by * 8 - by * 8 * c + ay * 8 * s; C.way = HNB_ang(C.d0) + C.bend * f;
+}
+/** a step of it on its rails: on from cell to cell, to the end, where it stops dead (HNB_railEnd) */
+function HNB_railGoes(C, dt, L0) {
+  const K = HNB_CT, W = L0.map.w, top = C.bend ? Math.min(K.turn, TUNE.cartSpeed) : TUNE.cartSpeed; C.v = C.rider ? Math.min(top + 40, C.v + K.acc * dt) : C.v - K.drag * dt; if (C.v > top) C.v = Math.max(top, C.v - 900 * dt); if (C.v < 14 && !C.rider) { C.v = 0; return; }
+  for (let go = C.v * dt, n = 0; go > 0 && n < 9; n++) {
+    const len = C.d1 < 0 ? K.stop : C.d1 === C.d0 ? 16 : 4 * Math.PI, left = len - C.u; if (go < left) { C.u += go; break; } go -= Math.max(0, left);
+    if (C.d1 < 0) { C.u = len; HNB_railPut(C, W); HNB_railEnd(C, L0); return; }
+    C.i += HNB_DIR[C.d1][0] + HNB_DIR[C.d1][1] * W; C.d0 = C.d1; C.u = 0; C.d1 = HNB_railFork(L0, C); if (C.d1 >= 0 && C.d1 !== C.d0) HNB_screech(C);
+  }
+  HNB_railPut(C, W); if (C.v > 45) HNB_runsOver(C, L0);
+}
+/** who and what is on the rails before it: thrown off to the side he stands on, into whoever is there; one too heavy for that is shoved, and costs it its way */
+function HNB_runsOver(C, L0) {
+  const K = HNB_CT, c = Math.cos(C.way), s = Math.sin(C.way), by = C.by && C.by.alive ? C.by : nearestHero(C.x, C.y), k = clamp(C.v / Math.max(60, TUNE.cartSpeed), .2, 1.2); if (!by || ED.net === 'client') return;
+  for (const m of ED.foes.slice()) {
+    if (!m.alive || m.spawnT > 0 || (m.z || 0) > 18 || (m.act && m.act.noHit)) continue; const dx = m.x - C.x, dy = m.y - C.y, a = dx * c + dy * s, b = dy * c - dx * s; if (a < -K.long || a > K.long + 4 + m.r || Math.abs(b) > K.wide + m.r || C.met.get(m) > game.time) continue; C.met.set(m, game.time + .5);
+    const big = m.boss || (m.mass || 1) >= K.heavy, q = Math.abs(b) > 1 ? Math.sign(b) : E.hash2(m.x | 0, m.y | 0) < .5 ? 1 : -1, ang = C.way + q * (.5 + .3 * E.hash2(m.y | 0, m.x | 0));
+    dealDamage(m, heroHit(by, TUNE.cartHit * (.5 + .5 * k), { tags: ['melee', 'body'], kb: big ? 110 : 200, extra: { ang, up: big ? 0 : 100, stun: big ? .5 : .3 } })); if (m.alive && !big) flingFoe(m, { by, ang, speed: K.fling * (.6 + .4 * k), up: 95 });
+    HNB_bump(m.x, m.y, big); C.v *= m.boss ? 0 : big ? .5 : .95; if (m.boss) { C.d1 = -1; C.u = Math.max(C.u, K.stop); HNB_railEnd(C, L0); return; }
+  }
+  for (const q of L0.things) if (q.kind === 'HNB_cart' && q !== C && !q.dead && !q.rider && C.v > q.v + 20) { const dx = q.x - C.x, dy = q.y - C.y, a = dx * c + dy * s; if (a > 0 && a < K.long * 2 && Math.abs(dy * c - dx * s) < K.wide * 2) HNB_shunts(C, q, L0); }
+  eachThing(C.x + c * K.long, C.y + s * K.long, 6, t => { if (t === C || C.met.get(t) > game.time) return; C.met.set(t, game.time + .5); hitThing(t, Object.assign(heroHit(by, TUNE.cartHit, { tags: ['melee', 'body', 'aoe'], kb: 220 }), { ang: C.way })); });
+}
+/** cart q stands before cart C: it takes most of C's way over, and runs on before it; with nowhere to run it is the end of the line for C */
+function HNB_shunts(C, q, L0) {
+  const d = C.d0, W = L0.map.w, same = q.d0 === d; HNB_bump((C.x + q.x) / 2, (C.y + q.y) / 2, true); if (HNB_railOn(L0, q.i, d) < 0) { C.d1 = -1; HNB_railEnd(C, L0); return; }
+  if (!same) { q.u = ((q.d0 - d) & 3) === 2 ? 16 - q.u : 8; q.d0 = d; } q.d1 = d; q.by = C.by; q.met.clear(); q.v = Math.max(q.v, C.v * .96); C.v *= .62; HNB_railPut(q, W);
+}
+/** the end of the line: it stops dead on its nose, what was in it goes on (its ore, and he), and whoever stands before it is hit by that */
+function HNB_railEnd(C, L0) {
+  const K = HNB_CT, hard = clamp(C.v / Math.max(60, TUNE.cartSpeed), .15, 1), h = C.rider, x = C.x + Math.cos(C.way) * K.long, y = C.y + Math.sin(C.way) * K.long, by = C.by; C.v = 0; C.d1 = -1; HNB_banged(C, hard);
+  if (ED.net !== 'client' && by) hitCircle('hero', x + Math.cos(C.way) * 12, y + Math.sin(C.way) * 12, 22, u => (u === C ? null : Object.assign(heroHit(by, TUNE.cartHit * .8 * hard, { tags: ['melee', 'aoe', 'body'], kb: 210 }), { ang: C.way, up: 80, stun: .4 })));
+  if (h) HNB_offCart(h, C, true); C.met.clear(); C.rest = K.rest;
+}
+/** (every copy sees and hears these: C.bang, C.v in its record) */
+function HNB_banged(C, k) {
+  const c = Math.cos(C.way), s = Math.sin(C.way), x = C.x + c * 9, y = C.y + s * 9; C.nose = .001; C.noseK = k; C.bang = ((C.bang || 0) + 1) % 100; C.heap = 0;
+  for (let i = 0; i < 14; i++) { const a = C.way + (E.hash2(i, C.bang) - .5) * 1.3, v = (60 + 130 * E.hash2(C.bang, i)) * (.4 + .6 * k); P.add({ kind: 'bit', x, y, z: 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + 80 * E.hash2(i, 7), g: 420, bounce: .35, max: 1.1, size: i % 3 ? 2 : 1, color: i % 4 ? '#6a625a' : '#6ad8ff' }); }
+  P.dust(x, y, 0, 10, { speed: 60 }); P.sparks(x, y, 4, 10, C.way + Math.PI, { color: '#ffb060', hot: '#fff0c0' }); sfxAt('hnd_gate_land', C, { far: 2 }); sfxAt('hnd_burst_wood', C, { vol: .5, far: 2 }); shake(4 * k); game.freeze(.05);
+}
+function HNB_screech(C) { sfxAt('hnd_chain', C, { pitch: 1.5, vol: .7, far: 1.6 }); const c = Math.cos(C.way), s = Math.sin(C.way), q = (((C.d1 - C.d0) & 3) === 1 ? -1 : 1) * 3.5; P.sparks(C.x - s * q, C.y + c * q, 1, 9, C.way + Math.PI, { color: '#ffb84a', hot: '#fff6d0' }); }
+function HNB_bump(x, y, big) { P.impact(x, y, 8, big ? 7 : 4, '#fff0c0'); P.dust(x, y, 0, big ? 5 : 2, { speed: 50 }); sfxAt('hnd_body_wall', { x, y }, { vol: .8 }); shake(big ? 4 : 2); game.freeze(big ? .06 : .03); }
+/** hero h gets into cart C and rides it (the use "Ride"): a hop in (.3 s), and it gathers way */
+function HNB_ride(h, C) {
+  const L0 = ED.L, K = HNB_CT, W = L0.map.w; if (MOV.off || C.rider || C.rest > 0 || C.v > 20 || !h || !h.alive || h.dead) return false; const d = HNB_railWays(L0, C.i, h)[0]; if (d === undefined) return false;
+  const x0 = h.x, y0 = h.y; let t = 0, in1 = false, gap = 0, atk = null, side = 1, got = null, dust = 0;
+  MOV.applied = true; C.u = d === C.d0 ? C.u : ((d - C.d0) & 3) === 2 ? 16 - C.u : 8; C.d0 = C.d1 = d; C.rider = h; C.heldBy = h; C.by = h; C.solid = false; C.v = 0; C.met.clear(); HNB_railPut(C, W); C.ang = C.way; h.vx = h.vy = 0;
+  startAction(h, { name: 'HNB_ride' /* not words */, cart: C, atUse: C.use, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face: C.way, z: 0, slots: true, rig: { air: true },
+    use: () => (in1 ? [TX('edge.prompt.leap'), TX('edge.verb.leap'), () => HNB_offCart(h, C, false)] : null),
+    update(dt) {
+      this.t += dt; t += dt; const at = () => [C.x - Math.cos(C.ang) * K.seat, C.y - Math.sin(C.ang) * K.seat];
+      if (!in1) {   // into it, and down onto the ore
+        const u = Math.min(1, t / K.hop), [x, y] = at(); h.x = lerp(x0, x, u); h.y = lerp(y0, y, u); this.z = K.feet * u + 60 * u * (1 - u); this.face = C.way; this.rig = u < .82 ? { air: true, vz: 90 * (1 - 2 * u) } : { seat: 6, fights: true };
+        if (u >= 1) { in1 = true; this.atUse = null; C.sit = 1; sfxAt('hnd_kneel', h, { pitch: .9 }); P.dust(C.x, C.y, 8, 5, { speed: 24 }); handsEvent('mounted', { h, on: C }); C.v = 40; } return true;
+      }
+      HNB_railGoes(C, dt, L0); if (h.act !== this) return true; const [x, y] = at(), go = C.v / Math.max(60, TUNE.cartSpeed); h.x = x; h.y = y; this.face = C.ang; this.z = K.feet + HNB_jolt_(C); if (C.v > 90) MOV_hold(h); gap -= dt; dust += dt;
+      if (h.dodgeQ > 0) { h.dodgeQ = 0; HNB_offCart(h, C, false); return true; }
+      if (gap <= 0 && (h.slotQ || SLOT_ACTS.some(a => heroInput(h).down(a)))) {   // a blow to the side somebody is on (held, one after another)
+        h.slotQ = null; let b = null, bd = K.reach + 8; eachEnemy('hero', h.x, h.y, K.reach + 14, m => { const q = Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 5), a = Math.abs(E.angDiff(C.way, Math.atan2(m.y - h.y, m.x - h.x))); if (q < bd && a < 2.6 && !(m.act && m.act.name === 'thrown')) { bd = q; b = m; } });
+        side = b ? ((b.y - h.y) * Math.cos(C.way) - (b.x - h.x) * Math.sin(C.way) > 0 ? 1 : -1) : -side; atk = new E.Attack(side > 0 ? 'slash' : 'backslash', { wind: .07, active: .12, recover: .16 }); atk.start(); got = new Set(); gap = K.gap; sfx('swing', { vol: .7 });
+      }
+      if (atk) {
+        atk.update(dt); if (atk.phase === 'active' || atk.phase === 'recover') { const w = C.way + side * 1.35; hitCone('hero', h.x, h.y, w, K.reach, 1.25, u => (u === C ? null : Object.assign(heroHit(h, 1.05, { tags: ['melee'], kb: 170 }), { ang: C.way + side * .8, up: 40 })), got); }
+        if (!atk.busy) atk = null;
+      }
+      const lean = clamp((C.bend || 0) * .5 + (atk ? side * .12 : 0), -.6, .6), hp = HNB_cartAt(C, 6.5, -K.wide * .85, K.high + .5);
+      this.rig = Object.assign({ seat: 6, fights: true, seatBank: lean, handL: 1, handLX: hp[0], handLY: hp[1], handLZ: hp[2], expr: go > .7 ? 'shout' : null }, atk ? { attack: atk.state, leanOut: side } : null); return true;
+    },
+    end() { if (C.rider === h) { C.rider = null; C.heldBy = null; } h.drawExtra = h.drawExtra === C.front ? null : h.drawExtra; h.z = this.z = 0; }
+  });
+  return true;
+}
+/** how it shakes under him, and tips on a bend */
+const HNB_jolt_ = C => .5 * Math.sin(C.went * .9) * clamp(C.v / 160, 0, 1) + 2.4 * Math.abs(C.bank || 0);
+/** the farthest place, `near` to `far` from (x, y) along ang, that one in the air comes down on: over low walls, not through high ones, on open floor with room about it ([x, y, how far]), or null */
+function HNB_spot(L0, x, y, ang, far, near = 14) {
+  const c = Math.cos(ang), s = Math.sin(ang), m = L0.map; let best = null; for (let d = 4; d <= far; d += 4) { const X = x + c * d, Y = y + s * d, q = m.cell(Math.floor(X / T16), Math.floor(Y / T16)); if (q === 1 || q === 2) break; if (d >= near && [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].every(o => botWalkable(L0, X + o[0], Y + o[1])) && !L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - X, t.y - Y) < (t.r || 5) + 6)) best = [X, Y, d]; } return best;
+}
+/** he is out of cart C: thrown by it as it stops, over its nose, turning over, flat on his back (a press of his roll in the air saves him that); or by his own leap, the way he pushes, else to the side
+ *  with more room, into a roll, and it runs on alone */
+function HNB_offCart(h, C, thrown) {
+  const L0 = ED.L, K = HNB_CT, s = MOV_stick(h), l = Math.hypot(s[0], s[1]), W = C.way, far = thrown ? K.thrown * (.55 + .45 * clamp(C.noseK || 1, 0, 1)) : K.leap; let to = null, dir = W;
+  const ways = thrown ? [0, .4, -.4, .9, -.9, 1.5, -1.5, 2.3, -2.3, Math.PI] : (l > .3 ? [E.angDiff(W, Math.atan2(s[1], s[0]))] : []).concat([1.1, -1.1].sort((a, b) => ((q => (q ? q[2] : 0))(HNB_spot(L0, h.x, h.y, W + b, K.leap)) - (q => (q ? q[2] : 0))(HNB_spot(L0, h.x, h.y, W + a, K.leap)))), [.5, -.5, 1.8, -1.8, 2.6, -2.6]);
+  for (const w of ways) { to = HNB_spot(L0, h.x, h.y, W + w, far); if (to) { dir = W + w; break; } } if (!to) { const q = MOV_ashore(L0, h.x, h.y, h.r); to = [q ? q.x : h.x, q ? q.y : h.y, 8]; }
+  const x0 = h.x, y0 = h.y, z0 = K.feet + 3, T = thrown ? .5 + to[2] / 300 : .26 + to[2] / 260, hi = thrown ? 20 : 11; let up = null, flat = 0, save = false; endAction(h); h.vx = h.vy = 0; h.dodgeQ = 0; h.slotQ = null; handsEvent(thrown ? 'thrownOff' : 'leaptOff', { h, on: C });
+  startAction(h, { name: thrown ? 'HNB_thrown' : 'HNB_leap' /* not words */, cancel: false, interrupt: false, noDown: true, quiet: true, collide: false, moveK: 0, face: dir, z: z0, rig: { air: true }, felled: thrown,
+    update(dt) {
+      this.t += dt; const u = Math.min(1, this.t / T); if (thrown && h.dodgeQ > 0) { h.dodgeQ = 0; save = save || u > .35; } if (u < 1) h.inv = Math.max(h.inv, .1);
+      if (u < 1) { h.x = lerp(x0, to[0], u); h.y = lerp(y0, to[1], u); this.z = z0 * (1 - u) + 4 * hi * u * (1 - u); this.rig = thrown ? { tumble: Math.max(.001, u), down: 1, lie: 'back', hurt: true, air: true, expr: 'shout' } : { air: true, vz: 130 * (1 - 2 * u) }; return true; }
+      h.x = to[0]; h.y = to[1]; this.z = h.z = 0; this.collide = true;
+      if (!thrown || save) { h.dodgeQ = 0; if (MOV_rollOk(L0, h.x, h.y, dir) && MOV_roll(h, dir)) return true; if (h.rig.land) h.rig.land(.6); P.dust(h.x, h.y, 0, 7, { speed: 40 }); sfxBody(h, { hard: .3 }); return false; }
+      if (!flat) { P.dust(h.x, h.y, 0, 12, { speed: 60 }); sfxBody(h, { hard: .7 }); shake(3); } flat += dt; if (flat < .3) { this.rig = { down: 1, lie: 'back' }; return true; }
+      if (!up) up = new E.Action('getUp', { body: h, lie: 'back', speed: 1.9 }); this.cancel = flat > .45; const on = up.update(dt); this.rig = up.rigState(); if (!on) MOV_mercy(h); return on;
+    } });
+  return true;
+}
+/** set out: each of the mine's carts on its own rails where the ride from it is a long one, one of them as near the way as can be; and what stands at the end of a line that ends in the open */
+function HNB_carts(L0, R) {
+  const m = L0.map, W = m.w; if (!L0._wrd) return; const old = L0.things.filter(t => t.kind === 'deco' && t.deco === 'cart' && !t.dead), rails = [], K = HNB_CT; for (const t of old) L0.things.splice(L0.things.indexOf(t), 1);
+  for (let i = 0; i < L0._wrd.length; i++) if (L0._wrd[i]) { const n = Math.max(...[0, 1, 2, 3].map(d => HNB_railRun(L0, i, d))); if (n >= K.run) rails.push([i, n]); } if (!rails.length) return;
+  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = i => { const [x, y] = HNB_mid(W, i); return way.reduce((a, q) => Math.min(a, Math.hypot(q[0] - x, q[1] - y)), 1e9); }, taken = [], n = clamp(old.length, 1, 5);
+  const free = i => { const [x, y] = HNB_mid(W, i); return !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 90) && Math.hypot(x - L0.start.x, y - L0.start.y) > 44 && !L0.things.some(t => !t.dead && t.kind !== 'mapmark' && Math.hypot(t.x - x, t.y - y) < 13 + (t.r || 0)) && HNB_DIR.some(([a, b]) => [1, -1].every(k => m.walkable((i % W) + (b ? k : 0), ((i / W) | 0) + (a ? k : 0)))); };
+  for (let k = 0; k < n; k++) {
+    let best = null, bs = -1e9; for (const [i, run] of rails) { if (!free(i)) continue; const s = Math.min(run, 16) * (k ? 1 : .8) - (k ? 0 : far(i) / 9) + R() * 3; if (s > bs) { bs = s; best = i; } } if (best === null) break; const [x, y] = HNB_mid(W, best); taken.push([x, y]);
+    const d0 = HNB_railWays(L0, best, null)[0], C = addThing(L0, { kind: 'HNB_cart', x, y, r: 7, solid: true, hittable: false, top: 12, i: best, u: 8, d0, d1: d0, v: 0, ang: HNB_ang(d0), way: HNB_ang(d0), bend: 0, bank: 0, nose: 0, went: 0, heap: 1, rest: 0, rider: null, by: null, met: new Map(), mapColor: '#c08a50',
+      wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#4a4a56'), ore: WLD_tn(L0, '#6a625a'), glow: WLD_c(L0, '#6ad8ff'), update(dt, L1) { if (this.v > 0 && !this.rider) HNB_railGoes(this, dt, L1); HNB_cartShow(this, dt); }, draw(r) { HNB_cartDraw(this, r); } });
+    addUse(L0, { thing: C, id: 'ride', r: 12, fight: true, rank: 1, text: TX('edge.prompt.ride'), verb: TX('edge.verb.ride'), can: h => !C.rider && !(C.rest > 0) && C.v < 20 && HNB_railWays(L0, C.i, h).length > 0, press: h => HNB_ride(h, C) });
+  }
+  const ends = new Set(); for (const [x, y] of taken) { const q = [Math.floor(y / T16) * W + Math.floor(x / T16)], seen = new Set(q); for (let k = 0; k < q.length; k++) for (const d of [0, 1, 2, 3]) { const j = HNB_railOn(L0, q[k], d); if (j >= 0) { if (!seen.has(j)) { seen.add(j); q.push(j); } } else if (L0._wrd[q[k]] & (d & 1 ? 2 : 1)) { const e = q[k] + HNB_DIR[d][0] + HNB_DIR[d][1] * W; if (m.walkable(e % W, (e / W) | 0)) ends.add(q[k] * 4 + d); } } }
+  for (const e of ends) { const i = e >> 2, d = e & 3, [x, y] = HNB_mid(W, i); addThing(L0, { kind: 'HNB_buffer', x: x + HNB_DIR[d][0] * 8, y: y + HNB_DIR[d][1] * 8, d, r: 4, solid: false, hittable: false, wood: WLD_tn(L0, '#6a4a2e'), iron: WLD_tn(L0, '#8a8a96'), draw(r) { HNB_bufferDraw(this, r); } }); }
+}
+/** what is seen and heard of it on every copy: it turns after its way and leans out of a bend, its wheels ring over the joints, sparks, dust, and it falls back from its nose */
+function HNB_cartShow(C, dt) {
+  const v = C.v || 0; C.rest = Math.max(0, C.rest - dt); C.solid = !C.rider && v < 20; C.ang += clamp(E.angDiff(C.ang, C.way), -1, 1) * Math.min(1, dt * 15); C.went += v * dt; const lean = C.bend ? -C.bend * .34 * clamp(v / 110, 0, 1) : 0; C.bank += (lean - C.bank) * Math.min(1, dt * 13);
+  if (C.nose > 0) { C.nose += dt; if (C.nose > .5) { C.nose = 0; P.dust(C.x, C.y, 0, 7, { speed: 34 }); sfxAt('hnd_gate_land', C, { vol: .5, pitch: 1.2 }); shake(1.2); } } if (C.heap < 1 && !C.rider && v < 20) C.heap = Math.min(1, C.heap + dt * .25);
+  if (v > 20) { if (sfxRun(C, 'hnd_cart', v * dt, 22, clamp(v / 230, 0, 1), C) && v > 120) { const c = Math.cos(C.way), s = Math.sin(C.way), q = C.went % 44 < 22 ? 3.5 : -3.5; P.sparks(C.x - c * 6 - s * q, C.y - s * 6 + c * q, 1, 2, C.way + Math.PI, { color: '#ffb84a', hot: '#fff6d0' }); P.dust(C.x - c * 9, C.y - s * 9, 0, 1, { speed: 12 }); } }
+  const h = C.rider; if (h && C.v >= 0 && h.rigState && h.rigState.seat) { if (!C.front) C.front = (g, ox, oy, view) => HNB_cartFront(C, h, g, ox, oy, view); h.drawExtra = C.front; } else if (C.front) { for (const q of PTY.all || ED.heroes) if (q.drawExtra === C.front) q.drawExtra = null; if (!h) C.front = null; }
+}
+/** a point of its body (a: ahead of its middle, b: to its right, c: up) in the world: tipped onto the wheels of one side by its bank, onto its front ones by its nose */
+function HNB_cartAt(C, a, b, c) {
+  const k = C.bank || 0, q = k > 0 ? 4 : -4, n = C.nose > 0 ? (C.noseK || 1) * .62 * (C.nose < .1 ? C.nose / .1 : Math.max(0, 1 - Math.pow((C.nose - .1) / .4, 2))) : 0; let B = q + (b - q) * Math.cos(k) + c * Math.sin(k), z = c * Math.cos(k) - (b - q) * Math.sin(k), A = a; if (n) { A = 6 + (a - 6) * Math.cos(n) + z * Math.sin(n); z = z * Math.cos(n) - (a - 6) * Math.sin(n); }
+  const s = Math.sin(C.ang), w = Math.cos(C.ang); return [C.x + w * A - s * B, C.y + s * A + w * B, Math.max(0, z)];
+}
+/** its four sides, nearest the camera last: [the corners at the foot, at the rim, does it show its outside] */
+function HNB_cartSides(C, view) {
+  const K = HNB_CT, L1 = K.long, W1 = K.wide, l = L1 - 2, w = W1 - 1.6, c = Math.cos(C.ang), s = Math.sin(C.ang);
+  return [[[l, -w], [l, w], [L1, -W1], [L1, W1], c, s], [[-l, w], [-l, -w], [-L1, W1], [-L1, -W1], -c, -s], [[l, w], [-l, w], [L1, W1], [-L1, W1], -s, c], [[-l, -w], [l, -w], [-L1, -W1], [L1, -W1], s, -c]].map(q => ({ q, f: q[4] * view.fx + q[5] * view.fy, e: q[4] * view.ax + q[5] * view.ay }));
+}
+function HNB_side(C, g, p, S, out) {
+  const K = HNB_CT, q = S.q, w = C.wood, i = C.iron, A = [HNB_cartAt(C, ...q[0], K.low), HNB_cartAt(C, ...q[1], K.low), HNB_cartAt(C, ...q[3], K.high), HNB_cartAt(C, ...q[2], K.high)].map(p), base = out ? (S.e < 0 ? w.lt : w.base) : w.deep; px.poly(g, A, base);
+  const at = (u, v) => { const a = [lerp(A[0][0], A[1][0], u), lerp(A[0][1], A[1][1], u)], b = [lerp(A[3][0], A[2][0], u), lerp(A[3][1], A[2][1], u)]; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v)]; }, line = (a, b, c) => px.line(g, a[0], a[1], b[0], b[1], c);
+  if (out) { line(at(0, .34), at(1, .34), S.e < 0 ? w.base : w.sh); line(at(0, .67), at(1, .67), S.e < 0 ? w.base : w.sh); line(at(0, .04), at(1, .04), i.deep); for (const u of [.03, .97]) line(at(u, 0), at(u, 1), i.sh); }
+  line(at(0, 1), at(1, 1), out ? i.lt : i.base);
+}
+function HNB_cartDraw(C, r) {
+  if (!r.visible(C.x, C.y, 0, 40, 60, 40)) return; const K = HNB_CT, c = Math.cos(C.ang), s = Math.sin(C.ang), rid = C.front && C.rider && C.rider.drawExtra === C.front, by = rid ? C.rider : C;   // (by: with him in it all of it but its near sides goes under him, wherever he sits)
+  r.decal(g => px.polyDither(g, [[-9, -6], [9, -6], [9, 6], [-9, 6]].map(([a, b]) => r.w(C.x + c * a - s * b, C.y + s * a + c * b, 0)), '#0a0810', .5, r.ix, r.iy));
+  r.queue(by.x, by.y, 0, g => {
+    const p = q => r.w(q[0], q[1], q[2]), z = r.view.zoom || 1, W4 = [[5.6, -4.3], [5.6, 4.3], [-5.6, -4.3], [-5.6, 4.3]].map(([a, b]) => ({ q: HNB_cartAt(C, a, b, 2.4), f: (c * a - s * b) * r.view.fx + (s * a + c * b) * r.view.fy })).sort((a, b) => a.f - b.f), wheel = w => { const o = p(w.q), a = C.went / 2.4; px.disc(g, o[0], o[1], 2.7 * z, '#16141c'); px.disc(g, o[0], o[1], 2 * z, C.iron.base); px.line(g, o[0] - Math.cos(a) * 1.6 * z, o[1] - Math.sin(a) * 1.6 * z, o[0] + Math.cos(a) * 1.6 * z, o[1] + Math.sin(a) * 1.6 * z, C.iron.hi); };
+    wheel(W4[0]); wheel(W4[1]); const S = HNB_cartSides(C, r.view).sort((a, b) => a.f - b.f), fl = [[7, -3.8], [7, 3.8], [-7, 3.8], [-7, -3.8]].map(q => p(HNB_cartAt(C, q[0], q[1], K.low + .5))); px.poly(g, fl, C.wood.deep); for (const q of S) if (q.f <= 0) HNB_side(C, g, p, q, false);
+    HNB_oreDraw(C, g, p, z, rid); for (const w of [W4[2], W4[3]]) wheel(w); if (!rid) for (const q of S) if (q.f > 0) HNB_side(C, g, p, q, true);
+  }, { bias: rid ? -1 : 0 });
+  if (!rid) r.queue(C.x, C.y, 12, g => { const z = r.view.zoom || 1; px.glow(g, 1); for (const [a, b, h] of [[4.5, -1.5, 13], [-1, 1.8, 13.6], [-5, -1, 12.6]]) { const o = r.w(...HNB_cartAt(C, a, b, h - (1 - C.heap) * 5)); px.poly(g, [[o[0] - 1.3 * z, o[1] + 1], [o[0], o[1] - 3.2 * z], [o[0] + 1.3 * z, o[1] + 1]], C.glow); px.dot(g, o[0], o[1] - 2 * z, '#ffffff'); } }, { emissive: true, bias: .01 });
+  if (r.gpu) L.add(C.x, C.y, 13, 46, .35, { color: C.glow });
+}
+/** the ore in it: a heap, or with him on it what is left round his feet */
+function HNB_oreDraw(C, g, p, z, rid) { for (let i = 0; i < 16; i++) { const a = E.hash2(i, 3) * 14 - 7, b = (E.hash2(i, 5) - .5) * 8, hi = (rid ? 6.5 : 10.4 + 2.6 * (1 - (a * a / 60 + b * b / 24))) * (.45 + .55 * C.heap), o = p(HNB_cartAt(C, a, b, Math.max(4.4, hi))), q = 1.5 + E.hash2(i, 9) * .8; px.disc(g, o[0], o[1], q * z + .5, C.ore.deep); px.disc(g, o[0], o[1], q * z, i % 3 ? C.ore.sh : C.ore.base); px.dot(g, o[0] - z * .7, o[1] - z * .7, C.ore.lt); } }
+/** with him in it: the sides nearer the camera go over his legs, as a part of his own picture */
+function HNB_cartFront(C, h, g, ox, oy, view) { if (C.rider !== h) return; const o = view.p(h.x, h.y, MOV_drawZ(h, view)), p = q => { const w = view.p(q[0], q[1], q[2]); return [ox + w[0] - o[0], oy + w[1] - o[1]]; }; for (const q of HNB_cartSides(C, view).sort((a, b) => a.f - b.f)) if (q.f > 0) HNB_side(C, g, p, q, true); }
+/** the stop at the end of a line: two posts and an iron-shod beam across them */
+function HNB_bufferDraw(t, r) {
+  if (!r.visible(t.x, t.y, 0, 30, 30, 30)) return; const [a, b] = HNB_DIR[t.d]; r.shadow(t.x, t.y, 6, .4);
+  r.queue(t.x, t.y, 0, g => { const z = r.view.zoom || 1; for (const k of [-1, 1]) { const p = r.w(t.x - b * 4.5 * k, t.y + a * 4.5 * k, 0), q = r.w(t.x - b * 4.5 * k, t.y + a * 4.5 * k, 9), l = r.w(t.x - b * 4.5 * k + a * 4, t.y + a * 4.5 * k + b * 4, 0); px.line(g, l[0], l[1], q[0], q[1] + 2, t.wood.deep, 2 * z); px.line(g, p[0], p[1], q[0], q[1], t.wood.sh, 2 * z); } r.box(g, t.x - Math.abs(b) * 7 - Math.abs(a) * 1.4, t.y - Math.abs(a) * 7 - Math.abs(b) * 1.4, 6, t.x + Math.abs(b) * 7 + Math.abs(a) * 1.4, t.y + Math.abs(a) * 7 + Math.abs(b) * 1.4, 10, t.wood.lt, t.wood.base); const p = r.w(t.x - b * 6 - a * 1.5, t.y - a * 6 - b * 1.5, 8), q = r.w(t.x + b * 6 - a * 1.5, t.y + a * 6 - b * 1.5, 8); px.line(g, p[0], p[1], q[0], q[1], t.iron.base); });
+}
+def('placers', 'carts', { place: HNB_carts });
+
 /* ---------- filed for a shared world (98-net.js) ---------- */
 netFile({ things: {
   HNB_bridge: { read: t => [t.st, Math.round(t.f[0]), Math.round(t.f[1]), Math.round(t.s0), Math.round(t.strain * 10), ...t.harm],
@@ -348,11 +532,13 @@ netFile({ things: {
       if (r[0] && !was) { t.st = 1; t.s0 = r[3]; t.f = [r[3], r[3]]; HNB_snapped(t, r[3]); } if (!t.st || t.st === 2) return; t.f = [r[1], r[2]]; HNB_drops(t, ED.L); if (r[0] === 2) HNB_over(t);
     },
     step(t, dt) { if (t.st < 2) HNB_onIt(t); HNB_bridgeShow(t, dt); } },
-  HNB_post: { still: true }, HNB_deck: { still: true }, HNB_lurk: { still: true }
+  HNB_post: { still: true }, HNB_deck: { still: true }, HNB_lurk: { still: true }, HNB_buffer: { still: true },
+  HNB_cart: { lerp: true, read: t => [Math.round(t.x * 4) / 4, Math.round(t.y * 4) / 4, Math.round(t.way * 50) / 50, Math.round(t.v), t.bend, t.bang || 0, Math.round((t.noseK || 0) * 10), t.rider ? 1 + t.rider.pid : 0, t.i, t.d0, Math.round(t.u)],
+    put(t, r) { t.way = r[2]; t.v = r[3]; t.bend = r[4]; if (r[5] !== (t.bang || 0)) { HNB_banged(t, r[6] / 10); t.bang = r[5]; } t.rider = r[7] ? netHero(r[7] - 1) : null; t.i = r[8]; t.d0 = r[9]; t.d1 = r[9]; t.u = r[10]; }, step(t, dt) { HNB_cartShow(t, dt); } }
 }, makers: { HNB_slips: [() => HNB_slips, f => { HNB_slips = f; }], HNB_trod: [() => HNB_trod, f => { HNB_trod = f; }] } });
 /** another copy's floor goes as the host's has gone (its record: put) */
 function HNB_drops(B, L0) {
   const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), i = h ? Math.floor(h.y / T16) * W + Math.floor(h.x / T16) : -1, to = h && gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false) ? HNB_ashore(B, h, L0) : null;
   changeFloor(L0, gone.map(j => ({ cx: j % W, cy: (j / W) | 0, tag: 'pit' })), { paint: false, force: true }); if (to && !h.dead) MOV_hang(h, to);
 }
-window.__edEdge = { BR: HNB_BR, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };
+window.__edEdge = { BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };
