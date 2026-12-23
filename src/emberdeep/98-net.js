@@ -454,12 +454,12 @@ function netFoePut(m, r, dt, rate) {
   if (f & 1024) { if (!m.bosRage) m.bosRage = { t: 0, dur: 99, k: 1 }; } else m.bosRage = null;
   if (boss) { if (m.dormant && !(f & 2)) wakeBoss(m); const ph = netNum(r[12]); if (ph > (m.phase || 0)) netPhaseUp(m, ph); }
 }
-/** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number; what this copy's own blow showed as it struck
- *  (netEcho) is not shown again */
+/** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number (none for a while where one number stands for
+ *  many of them: m.NET_sumT, till when); what this copy's own blow showed as it struck (netEcho) is not shown again */
 function netFoeHurt(m, d, crit) {
   if (!(m.NET_echoT > game.time - .4)) { if (m.boss || m.elite) m.rimT = .08; else m.flash = .06; const B = m.rig || m.blob || m.body; if (B && B.kick && !m.boss) B.kick(2); }
   if (crit || d > m.maxHp * .03) m.flash = Math.max(m.flash, .05);
-  damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
+  if (!(m.NET_sumT > game.time)) damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
 }
 /** why a monster is gone, for a client: ['p'] into a pit, ['g'] gone alive, else [its throw: speed, height], and 1 where no body is left */
 function netFoeWhy(m) {
