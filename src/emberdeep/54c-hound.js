@@ -77,7 +77,7 @@ function HOU_draw(d, r) {
 }
 /** what is heard and seen of a hound at (x, y), on every copy of a shared world (one of NET_MAKERS); k: a number of its own */
 const HOU_TELLS = {
-  bark(x, y, k) { sfxAt('fng_bark', { x, y }, { far: k > 1 ? 1.9 : 1.2, vol: k > 1 ? .9 : .75, pitch: k === 3 ? 1.12 : 1 }); }, woof(x, y) { sfxAt('fng_bark', { x, y }, { vol: .5, pitch: .8 }); }, whine(x, y) { sfxAt('fng_whine', { x, y }); }, yelp(x, y) { sfxAt('fng_yelp', { x, y }); P.dust(x, y, 0, 4, { speed: 34 }); }, growl(x, y) { sfxAt('fng_snarl', { x, y }, { vol: .7, pitch: .84 }); },
+  bark(x, y, k) { sfxAt('fng_bark', { x, y }, { far: k > 1 ? 1.9 : 1.2, vol: k > 1 ? .9 : .75, pitch: k === 3 ? 1.12 : 1 }); }, woof(x, y) { sfxAt('fng_bark', { x, y }, { vol: .5, pitch: .8 }); }, whine(x, y) { sfxAt('fng_whine', { x, y }); }, asks(x, y) { sfxAt('fng_whine', { x, y }); P.add({ kind: 'text', x, y, z: 21, vy: -4, vz: 9, g: 0, text: '♥' /* not words */, color: '#f0d8b8', max: 1.5, scale: 1 }); }, yelp(x, y) { sfxAt('fng_yelp', { x, y }); P.dust(x, y, 0, 4, { speed: 34 }); }, growl(x, y) { sfxAt('fng_snarl', { x, y }, { vol: .7, pitch: .84 }); },
   spring(x, y) { P.dust(x, y, 0, 4, { speed: 40 }); }, bite(x, y) { sfxAt('hnd_bite', { x, y }); sfxAt('fng_snarl', { x, y }, { vol: .8 }); P.impact(x, y, 7, 6, '#ffb08a'); }, tug(x, y) { P.dust(x, y, 0, 2, { speed: 26 }); sfxAt('hnd_struggle', { x, y }, { vol: .4, pitch: 1.2 }); }, land(x, y) { P.dust(x, y, 0, 6, { speed: 46 }); sfxAt('hnd_body_soft', { x, y }, { vol: .5, pitch: 1.3 }); }, howl(x, y) { sfxAt('fng_howl', { x, y }, { far: 1.5, pitch: 1.22 }); },
   up(x, y) { P.glints(x, y, 9, 6, '#ffd9a0', 10); sfxAt('fng_bark', { x, y }, { vol: .6, pitch: 1.1 }); }, hearts(x, y, k) { for (let i = 0; i < k; i++) P.add({ kind: 'text', x: x + TRS_r(-6, 6), y: y + TRS_r(-3, 3), z: 15 + i * 3, vy: -5, vz: 16 + i * 5, g: 6, text: '♥' /* not words */, color: i & 1 ? '#ff8aa0' : '#ff5a7a', max: .9 + i * .1, scale: 1 }); }, mine(x, y) { P.ring(x, y, 4, 34, '#ffd9a0', .5); P.glints(x, y, 10, 12, '#ffd9a0', 14); sfxAt('chime', { x, y }, { vol: .8 }); sfxAt('fng_bark', { x, y }, { pitch: 1.12 }); }
 };
@@ -332,7 +332,7 @@ function HOU_strayed(t, dt) {
   // free: it shakes itself, and looks at him. He goes, and it goes after him a little way off; he stands, and it sits down and asks
   const n = t.freeT += dt; if (n < .9) { HOU_stands(t, dt); HOU_mood(t, 'shake', n / .9); return; } if (!h || h.dead) { HOU_stands(t, dt); HOU_mood(t, 'sit'); return; } t.glad = 1; t.fierce = false;
   if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; } if (inFight(h) && far < 120) { HOU_stands(t, dt); HOU_faces(t, h, dt); HOU_mood(t, 'growl', 0, nearestEnemy('hero', t.x, t.y, 160) || h); return; }
-  if (far > (t.sat ? 60 : 42)) { t.sat = false; HOU_go(t, dt, h.x, h.y, far > 90 ? HOU.run : HOU.trot, 40); HOU_mood(t, 'heel', 0, h); return; } t.sat = true; HOU_stands(t, dt); HOU_faces(t, h, dt, 5); const w = n % 5.4; HOU_mood(t, w > 4.2 && w < 5.3 ? 'point' : 'sit', 0, h); if ((t.barkT -= dt) <= 0) { t.barkT = 2.6 + Math.random() * 1.8; HOU_tells(far < 90 ? 'whine' : 'woof', t.x, t.y); }
+  if (far > (t.sat ? 60 : 42)) { t.sat = false; HOU_go(t, dt, h.x, h.y, far > 90 ? HOU.run : HOU.trot, 40); HOU_mood(t, 'heel', 0, h); return; } t.sat = true; HOU_stands(t, dt); HOU_faces(t, h, dt, 5); const w = n % 5.4; HOU_mood(t, w > 4.2 && w < 5.3 ? 'point' : 'sit', 0, h); if ((t.barkT -= dt) <= 0) { t.barkT = 2.6 + Math.random() * 1.8; HOU_tells(far < 90 ? 'asks' : 'woof', t.x, t.y); }
 }
 /** it comes to the hand that is held out to it (t.by's): the last of the way slower and lower, and sniffs */
 function HOU_comes(t, dt) {
@@ -362,7 +362,8 @@ function HOU_coax(h, t, u) {
       A0.update(dt); this.rig = A0.rigState(); return true;
     } });
 }
-const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: 2, can: h => t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
+/** (rank: from so far off, it is offered where nothing at hand wants the button) */
+const HOU_strayUse = t => ({ thing: t, r: HOU.call, rank: -4, can: h => t.st === 1 && t.freeT > .7 && !HOU_of(h) && !(h.act && h.act.arrives), text: () => TX('hound.use.call'), verb: () => TX('hound.verb.call'), press: h => { HOU_coax(h, t, t.use); return true; } });
 /** where the stray is met: open floor a little off the way, seen from it, in the first half of the depth, not under its title. [x, y], or null */
 function HOU_place(L0, R, W) {
   const m = L0.map; let best = null, bs = 0; for (let k = 0; k < 420; k++) {

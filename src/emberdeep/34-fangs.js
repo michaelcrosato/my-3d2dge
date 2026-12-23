@@ -1,6 +1,6 @@
 /* =============================================================================
  * FANGS AND TUSKS: wolves that hunt as a pack, a boar that charges, and the body both have (DESIGN.md, Hands: beasts)
- * Four-legged monsters on the engine's own beasts (E.Beast, section 33). None is in a depth's pool (noPack: no level is dealt anew for them): the placer 'fangs' puts them into some planned depths
+ * Four-legged monsters on the engine's own beasts (E.Beast, section 33). None is in a depth's pool (noPack: no level is dealt anew for them; without it they are in, a pack of their own kind each: herd, 30-monsters-core.js spawnPack): the placer 'fangs' puts them into some planned depths
  * from the fourth on and into the mixes, from a stream of its own, each where it can do what it is for: a pack where there is room to go round him, a boar where it has a run.
  *   THE WOLVES (archetype 'wolf')   lie about in a ring, one of them sitting up; now and then it howls, and he hears them before he sees them. Awake they go round him, and round whoever is alone
  *                  where there are several of him. Then one before him runs in and snaps at the air (the feint: no mark on the floor, and it hurts nobody), and as he looks at it the one furthest behind
@@ -217,7 +217,7 @@ function FNG_swat(m, hit) {
 const FNG_WOLVES = ['grey', 'brown', 'black', 'white'].map(c => { const q = E.BEASTS.wolf.coats[c], o = {}; for (const k of ['coat', 'back', 'under', 'mask', 'ear', 'low', 'paw', 'muzzle', 'tip', 'eye']) o[k] = q[k]; return o; });
 /** which coat a pack has, by where it lives: white in the frost, black in the dark (its eyes burn there), else grey or brown */
 const FNG_coat = theme => (theme === 'frost' ? 3 : ['abyss', 'ossuary', 'crypt'].includes(theme) ? 2 : ['fungal', 'mine', 'cavern', 'forge'].includes(theme) ? 1 : 0);
-def('archetypes', 'wolf', { name: TX('monster.wolf.name'), tags: ['beast', 'melee'], minDepth: 4, weight: 6, noPack: true, fngPack: true, hp: 25, dmg: 11, speed: 62, r: 6, xp: 14, head: 19, mass: .9, get corpseT() { return TUNE.corpseTime; },
+def('archetypes', 'wolf', { name: TX('monster.wolf.name'), tags: ['beast', 'melee'], minDepth: 4, weight: 6, noPack: true, herd: [3, 5], fngPack: true, hp: 25, dmg: 11, speed: 62, r: 6, xp: 14, head: 19, mass: .9, get corpseT() { return TUNE.corpseTime; },
   body: m => FNG_body(m, { kind: 'wolf' }), palettes: FNG_WOLVES, elKeys: ['back', 'tip', 'eye'], ai: 'wolf', net: FNG_NET, draw: FNG_draw,
   onSpawn(m) { m.noGore = true; FNG_does(m, 'rest', 0); m.onBeforeHit = (hit, amt) => (m.leaping && heroOf(hit.src) ? amt * FNG.wolf.swat : amt); }, react: FNG_swat, onDie(m, hit) { FNG_felt(m, hit || {}); FNG_falls(m); }, netDie(m) { FNG_falls(m); } });
 /** the side it lies on, once it is thrown over */
@@ -279,7 +279,7 @@ function FNG_crash(m, a, K, t) {
   if (!m.alive) return; if (m.act || m.air) { m.fngS = FNG_IS.up; return; } applyStatus(m, 'vuln'); if (m.st.vuln) m.st.vuln.t = Math.max(m.st.vuln.t, K.reel); m.kbT = 0; m.fngFrom = 0; m.fngK = 1; FNG_does(m, 'crash', 0); FNG_tells(m, 'crash'); MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a');
 }
 const FNG_BOARS = ['brown', 'black'].map(c => { const q = E.BEASTS.boar.coats[c], o = {}; for (const k of ['coat', 'back', 'under', 'ear', 'low', 'muzzle', 'nose', 'crest', 'tip', 'eye']) o[k] = q[k]; return o; });
-def('archetypes', 'boar', { name: TX('monster.boar.name'), tags: ['beast', 'melee', 'heavy'], minDepth: 6, weight: 4, noPack: true, hp: 84, dmg: 16, speed: 36, r: 8, xp: 30, head: 19, mass: 2.3, armor: 6, get corpseT() { return TUNE.corpseTime; },
+def('archetypes', 'boar', { name: TX('monster.boar.name'), tags: ['beast', 'melee', 'heavy'], minDepth: 6, weight: 4, noPack: true, herd: [1, 2], hp: 84, dmg: 16, speed: 36, r: 8, xp: 30, head: 19, mass: 2.3, armor: 6, get corpseT() { return TUNE.corpseTime; },
   body: m => FNG_body(m, { kind: 'boar', size: 1.12 }), palettes: FNG_BOARS, elKeys: ['back', 'crest', 'eye'], ai: 'boar', net: FNG_NET, draw: FNG_draw,
   onSpawn(m) { m.noGore = true; FNG_does(m, 'root', 0); }, react(m, hit) { FNG_felt(m, hit); if (Math.random() < .3) FNG_tells(m, 'squeal'); }, onDie(m, hit) { FNG_felt(m, hit || {}); FNG_falls(m); }, netDie(m) { FNG_falls(m); } });
 

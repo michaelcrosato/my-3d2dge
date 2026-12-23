@@ -523,8 +523,8 @@ function pickArch(pool, R, depth) { const opts = pool.map(id => REG.archetypes[i
  */
 function spawnPack(x, y, o = {}) {
   const R = o.rng || rnd, depth = ED.depth || 1, pool = o.pool || ['husk', 'skeleton', 'slime', 'wisp'], packId = ++spawnPack.n;
-  const main = o.kind || pickArch(pool, R, depth), second = R.chance(.45) ? pickArch(pool, R, depth) : main;
-  const n = o.n || Math.max(1, Math.round((4 + R.int(0, 4)) * DIFF.density * TUNE.packSize)), out = [], rad = o.radius || 26;
+  const main = o.kind || pickArch(pool, R, depth), other = R.chance(.45) ? pickArch(pool, R, depth) : main, herd = REG.archetypes[main].herd, second = herd || REG.archetypes[other].herd ? main : other;   // (herd: [least, most]: it goes with its own kind alone, so many of them: 34-fangs.js)
+  const n = o.n || (herd ? R.int(herd[0], herd[1]) : Math.max(1, Math.round((4 + R.int(0, 4)) * DIFF.density * TUNE.packSize))), out = [], rad = o.radius || 26;
   const place = () => { for (let k = 0; k < 12; k++) { const a = R() * TAU, d = R() * rad, px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d; if (ED.L && ED.L.map && !ED.L.map.walkable(Math.floor(px0 / 16), Math.floor(py0 / 16))) continue; return [px0, py0]; } return [x, y]; };
   const affixes = o.elite === 1 ? R.shuffle(Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth && (!a.ok || a.ok(REG.archetypes[main])))).slice(0, 1).map(a => a.id) : null;
   const mod = o.mod || {};   // pack variants from deep recipes: { scale, hpMul, dmgMul, speedMul, prefix, affix }
