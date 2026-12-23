@@ -13,7 +13,7 @@ function EXE_way(K, c) { let i = 0; while (i < K.length && c > K[i][0]) i++; if 
 /** an entry of E.ACTIONS for two bodies, of this game's own. way(A): { him, it }, each keys of [ahead, aside, up, turned] in the pair's own frame (ahead: from him to it, or the option dir; its place the
  *  origin; his first key is where he stands: null) or a function of the clock c (the beat's number and how far through it); say(A, c): [his words, its]; lets: from when on the other is let go of, for
  *  the game to fly */
-function EXE_moves(name, beats, way, say, lets) {
+function EXE_moves(name, beats, way, say, lets) {   // (a place is on the floor or it is not: a sine's last trillionth over it had a dead crawler land anew at every step, in a cloud of dust)
   E.ACTIONS[name] = { beats, cancel: ['recover'],
     setup(A) {
       const v = A.o.other, b = A.body, a = A.dirA = Number.isFinite(A.o.dir) ? A.o.dir : Math.hypot(v.x - b.x, v.y - b.y) > .5 ? angTo(b, v) : b.facing, ca = Math.cos(a), sa = Math.sin(a), dx = A.start.x - v.x, dy = A.start.y - v.y;
@@ -21,7 +21,7 @@ function EXE_moves(name, beats, way, say, lets) {
       const q = Array.isArray(W.him) ? W.him[1][1] : W.him(1), k = clamp(.7 + Math.hypot(q[0] - A.from[0], q[1] - A.from[1]) / 50, .7, 1.35); A.beats = A.beats.map((b2, i) => (i ? b2 : [b2[0], b2[1] * k])); A.facing = a;
     },
     at(A, beat, u) {
-      const c = A.beats.findIndex(b => b[0] === beat) + u, a = A.dirA, ca = Math.cos(a), sa = Math.sin(a), at = P0 => [A.at0[0] + ca * P0[0] - sa * P0[1], A.at0[1] + sa * P0[0] + ca * P0[1], A.at0[2] + P0[2]], go = W => (typeof W === 'function' ? W(c) : EXE_way(W, c));
+      const c = A.beats.findIndex(b => b[0] === beat) + u, a = A.dirA, ca = Math.cos(a), sa = Math.sin(a), at = P0 => [A.at0[0] + ca * P0[0] - sa * P0[1], A.at0[1] + sa * P0[0] + ca * P0[1], A.at0[2] + (Math.abs(P0[2]) < 1e-6 ? 0 : P0[2])], go = W => (typeof W === 'function' ? W(c) : EXE_way(W, c));
       const H = go(A.W.him), p = at(H), S = say(A, c), free = lets !== undefined && c >= lets; if (free) { A.left = true; return { x: p[0], y: p[1], z: p[2], state: Object.assign({ facing: a + H[3] }, S[0]), other: { free, state: S[1] } }; }
       const V = go(A.W.it), q = at(V); if (V[4] !== undefined) A.other.hz = V[4]; return { x: p[0], y: p[1], z: p[2], state: Object.assign({ facing: a + H[3] }, S[0]), other: { x: q[0], y: q[1], z: q[2] + A.high * (1 - E.ease.inQuad(Math.min(1, c / .6))), state: Object.assign({ facing: a + V[3] }, S[1]) } };
     } };
