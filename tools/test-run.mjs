@@ -69,6 +69,8 @@ const SUITES = [
     { mins: 23.4, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['29', 1.4], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28 29', 3.5]] }],
   // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part
   ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], { mins: STATIONS * .3, parts: Array.from({ length: STATIONS_IN }, (_, i) => [`--part ${i + 1}/${STATIONS_IN}`]) }],
+  // is all the engine can do to be seen in the playground: each name of its lists has a station, or a reason (no browser)
+  ['yard-names', 'node tools/yard-names-test.mjs', ['engine/my-3d2dge.js', 'src/emberdeep/', 'tools/yard-names-test.mjs', 'tools/hands/lib.mjs', 'tools/page.mjs'], { cores: 1, mins: .2 }],
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'tools/ed-character-test.mjs'], { mins: 1.5 }],
   ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs', 'tools/ed-page.mjs'], { mins: 0.3 }],

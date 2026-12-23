@@ -86,6 +86,8 @@
  *                lip his figure is drawn down (by the figure itself where its hands are told the lip, the engine's section
  *                11j; else MOV_drawZ, PGH.holdZ and holdK), with no shadow under him; what he carries on his scale, what is in
  *                his hand through his figure's view (yardDraw's bodyPt, atShape, heldZ).
+ *   THE GREEN    the yard's last ground, along its south edge: games with a ball, a strong man, work and thought, each with one button and the stick, and a count of the
+ *                day's best; and with it a mark to land on under the cliff, the pond's shore, and a walk of his own for each of the street's people (THE GREEN, below)
  * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, so a
  * move can be checked on a filmstrip. window.__ed.PG is its handle for a test or a console: PG.state(), PG.hero(id),
  * PG.version(v), PG.station, PG.prompt, PG.said, PG.spots and PG.spot(id) (a station's reset point, and him put there: the
@@ -4347,14 +4349,15 @@ station('fair', 'stand', { sign: [1056, 1006, 34, 3 * T], spot: [1090, 1004, 0, 
 /* ---- the green (docs/HANDOFF-HANDS.md, A12): games with a ball, and work and thought ----
  * South of everything else (LAWN: 40 cells by 16), off a lane of its own that the path runs down to. The yard is that much longer for it: lawnRows lays its rows under whatever the grounds north of it have made of the map,
  * and east of it the yard ends where it did. Its gate stands at the east end; from there, going west:
- *   the desk        under a lamp and a tree, by the gate
+ *   the desk        under a lamp and a tree, by the gate; south of it a plate that shakes the ground (QUAKE), and the wall with the wood beyond it (WILD)
  *   the fence       along the lane, to be painted
- *   the alley       nine pins at the end of a board (BOWLING), its ball on a stand at the foot
+ *   the alley       nine pins at the end of a board (BOWLING), its ball on a stand at the foot; south of it Wren, with a ball of her own (LADS)
  *   the sand        south of the goal, a rope laid round it (MAT)
  *   the goal        its back to the lane, open to the south (GOAL)
  *   the mound       with the spyglass on its top (MOUND), and west of that the old wall and what is behind it (WALLED)
  *   the plate       in the west, the pitcher east of it (PITCH): what is struck flies east, over all the rest
  *   the holes       along the south edge, one at either end (LINKS): a flag on a green, the other's tee beside it, sand on the way
+ * Its racks: bowls 0 the pins' ball, links 0 the clubs, bat 0 the bat
  * ---- */
 const LAWN = { c0: 2, r0: 126, c1: 41, r1: 141 }, LAWN_LANE = { r0: 124, r1: 125, c0: 10 }, WALLED = { x0: 16, y0: 2000, x1: 144, y1: 2080, door: 88 }, MOUND = { c0: 11, r0: 126, r1: 127 };
 const BOWLING = { x0: 380, x1: 584, y: 2118, half: 17, foul: 412, deck: 540, gap: 11 }, GOAL = { x: 306, y: 2044, w: 66, deep: 15, h: 30, spot: 2124 }, PITCH = { x: 92, y: 2168, from: 190 }, LINKS = { y: 2236, sand: [[530, 2217, 17, 7], [500, 2252, 19, 7], [140, 2221, 14, 6]], holes: [{ cup: [50, 2229], green: [66, 2235, 44, 23], tee: [96, 2242] }, { cup: [616, 2228], green: [600, 2235, 49, 25], tee: [566, 2243] }] };
@@ -4510,8 +4513,7 @@ function pinDraw(r, p) {
 const BOWLED = ['#160f22', '#33508e', '#5a7cc4', '#dce8ff'];
 /** the way his figure has the ball: at his fist, a little under it */
 const bowlHeld = () => { const H = yrig.hand('R'); return [H[0], H[1], H[2] - PIN.ball * .7]; };
-THINGS.bowl = { rack: 'bowls', peg: 0, heap: true, game: true, grip: 9, side: 1, does: ['bowl'], home: null, gone: () => lawn.pins.ball.st !== 'hand',   // (game: its button is its game's, which may walk him there first)
- 
+THINGS.bowl = { rack: 'bowls', peg: 0, heap: true, grip: 9, side: 1, does: ['bowl'], home: null, gone: () => lawn.pins.ball.st !== 'hand',
   take() { const b = lawn.pins.ball; if (b.st === 'stand') { b.st = 'hand'; b.own = true; } }, quit() { const b = lawn.pins.ball; lawn.pins.want = false; dropsStroke('bowl'); if (b.st === 'hand' || b.st === 'loose' || b.st === 'swung') { b.st = 'stand'; b.own = false; b.heldBy = null; } },
   press(m) {
     const S = lawn.pins, b = S.ball; S.want = false; if (S.again || (b.st !== 'hand' && b.by === m && b.t > 0) || (b.st === 'stand' && taking)) { S.want = true; return; } if (b.st !== 'hand' || !m.onGround || m.action) return;   // (want: pressed too soon, it goes as soon as he is back at the line with it)
@@ -4635,7 +4637,7 @@ function linksIn() {
   const G = lawn.golf, n = G.strokes, k = 'hole' + G.hole, was = TALLY[k], best = !was || n < was; if (best) TALLY[k] = n; TALLY.holed = (TALLY.holed || 0) + 1; G.last = n; linksOff(); sfx('pg_cup'); sfx(n < 3 ? 'pg_nine' : 'powerup', { vol: .8 }); const [x, y] = LINKS_HOLES[G.hole].cup; G.wave = 1;
   say(n === 1 ? W('say.hole_in_one') : W('say.holed', { count: n })); if (n <= 2) { paper(x, y, 10, n === 1 ? 90 : 40); sfx('ppl_cheer', { vol: .7 }); game.shake(n === 1 ? 3 : 1.5); } if (Math.hypot(mover.x - x, mover.y - y) < 700) heFeels(n <= 3 ? 'joy' : 'pump');
 }
-THINGS.clubs = { rack: 'links', peg: 0, game: true, grip: 15, side: 0, does: ['club', 'putter'], hung() {},   // (the bag is there, whoever has them)
+THINGS.clubs = { rack: 'links', peg: 0, grip: 15, side: 0, hung() {},   // (the bag is there, whoever has them)
   state(m) { const G = lawn.golf; return handsOwn() && !(m.action && m.action.name !== G.club) ? { heldR: G.club } : null; },
   free: m => m.onGround && !m.holding && !m.seated && !m.swimming && !m.downed && !(m.stun > 0) && !m.operating && !noHands() && (!m.action || m.action === lawn.golf.A || !!m.action.canCancel),   // (the button stays his while the club is on its way back)
   press(m) { const G = lawn.golf, b = G.ball; if (b.st !== 'lies' || !m.onGround) return; G.held = true; if (G.ph === 'stand') this.back(m); else if (G.ph !== 'go' && G.ph !== 'wind') { linksAims(); G.ph = 'go'; } },
@@ -4662,7 +4664,7 @@ function pennantDraw(r, x, y, h, col, dark, more = 0) {
 station('green', 'hole', { sign: [LINKS_HOLES[0].tee[0] + 6, LINKS_HOLES[0].tee[1] + 20, 24, 4.4 * T], spot: [LINKS_HOLES[0].tee[0] + 40, LINKS_HOLES[0].tee[1] - 4, 0, Math.PI], howto: 4,
   enter() { lawn.golf = { ph: 'off', ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, st: 'lies', r: 2, h: 4, way: 0 }, hole: 1, strokes: 0, last: 0, aim: 0, need: 0, full: 1, far: 0, club: 'club', k: 0, t: 0, A: null, held: false, long: false, lip: 0, on: false, from: [0, 0], wave: 0, turn: 0 }; linksTee(1); useHow.set(lawn.golf.ball, { kind: 'pickup', range: 40, id: 'leave_ball', word: 'leave' }); },
   reset() { linksOff(); linksTee(1); }, turned() { if (lawn.golf) linksOff(); }, sleep() { linksOff(); },
-  held() { const G = lawn.golf; return clubsHis() && (G.ph === 'stand' || G.ph === 'go') ? G.ball : null; }, use(t) { if (t !== lawn.golf.ball) return false; linksOff(); sfx('select'); return true; },
+  held() { const G = lawn.golf; return clubsHis() && G.ph === 'stand' ? G.ball : null; }, use(t) { if (t !== lawn.golf.ball) return false; linksOff(); sfx('select'); return true; },
   how() { return lawn.golf.ph === 'stand' ? 'ride.links' : null; },
   faces() { const G = lawn.golf; if (G.ph !== 'stand' || !clubsHis()) return null; const f = G.aim + Math.PI / 2; LINKS_AT.x = mover.x + Math.cos(f) * 200; LINKS_AT.y = mover.y + Math.sin(f) * 200; feed.last.locked = true; return LINKS_AT; },
   led(dt, I) {
@@ -4759,7 +4761,7 @@ function pitchMet(e, k) {
 }
 /** the end of a run, and what Jory makes of it */
 function pitchOut(how) { const P = lawn.pitch, J = lawn.lads.jory; if (P.run > 2) ladSays(J, 'out_' + (P.n % 2 + 1)); if (P.run > 0 || how === 'miss') say(W('say.' + (how === 'miss' ? P.e > 0 ? 'too_soon' : 'too_late' : how))); if (how !== 'caught') ladDoes(J, P.run > 3 ? 'pump' : 'laugh'); P.run = 0; }
-THINGS.bat = { rack: 'bat', peg: 0, game: true, shape: 'pgBat', grip: 16, side: 0, does: ['bat'], free: m => m.onGround && !m.holding && !m.seated && !m.swimming && !m.downed && !(m.stun > 0) && !m.operating && !noHands() && (!m.action || m.action === lawn.pitch.A),
+THINGS.bat = { rack: 'bat', peg: 0, shape: 'pgBat', grip: 16, side: 0, does: ['bat'], free: m => m.onGround && !m.holding && !m.seated && !m.swimming && !m.downed && !(m.stun > 0) && !m.operating && !noHands() && (!m.action || m.action === lawn.pitch.A),
   state: () => (handsOwn() || (mover.action && mover.action === lawn.pitch.A) ? { heldR: 'bat' } : null),
   press(m) { const P = lawn.pitch, A = P.A; if (A && !A.done) { if (!P.swung && A.beat !== 'step') { P.swung = true; A.finish(); sfx('whoosh', { pitch: .8 }); } return; } if (!m.action && m.play('bat', { map, on: { struck: () => this.struck() } })) sfx('whoosh', { pitch: .8 }); },
   /** the bat is over the plate: is the ball */
@@ -5199,7 +5201,8 @@ station('green', 'old_door', { sign: [OLD.x + 40, OLD.y + 9, 30, 4.4 * T], spot:
   inside: () => mover.x > WALLED.x0 - 4 && mover.x < WALLED.x1 && mover.y > WALLED.y0 - 4 && mover.y < WALLED.y1,
   usable(out, free) { const D = this.door; if (!free) return; if (!D.on && mover.y > OLD.y && canGoDo(oldTo, oldNear)) out.push(D); if (this.cup !== 'gone' && !(this.chest.on && this.cup !== 'in') && (this.chest.within(mover) || canGoDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => this.chest.within(b)))) out.push(this.chest); },
   use(t) {
-    if (t === this.odo.m) { this.gives(); return true; } const D = this.door, C = this.chest; if (t === D) { goDo(oldTo, oldNear, () => { gest = null; blade.cancel(); mover.facing = -Math.PI / 2; const low = !mover.kickIn(D) && mover.play('kickIn', { at: [OLD.x, OLD.y + 1.6, 11 * (mover.size || 1)], gives: this.n >= 2, map, on: { struck: () => this.struck() } }); if (!mover.action && !low) sfx('bump'); else sfx('whoosh', { pitch: .8, vol: .5 }); }); return true; }   // (who is too small for its latch kicks it lower down) if (t !== C) return false;
+    if (t === this.odo.m) { this.gives(); return true; } const D = this.door, C = this.chest; if (t === D) { goDo(oldTo, oldNear, () => { gest = null; blade.cancel(); mover.facing = -Math.PI / 2; const low = !mover.kickIn(D) && mover.play('kickIn', { at: [OLD.x, OLD.y + 1.6, 11 * (mover.size || 1)], gives: this.n >= 2, map, on: { struck: () => this.struck() } }); if (!mover.action && !low) sfx('bump'); else sfx('whoosh', { pitch: .8, vol: .5 }); }); return true; }   // (who is too small for its latch kicks it lower down)
+    if (t !== C) return false;
     if (!C.on) goDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => C.within(b), () => { if (mover.operate(C)) { gest = null; blade.cancel(); sfx('hnd_lid_open'); } else sfx('bump'); });
     else goDo(() => [OLD.chest[0], OLD.chest[1] + 13], b => Math.hypot(b.x - OLD.chest[0], b.y - OLD.chest[1]) < 17 * Math.max(1, b.size || 1), () => { const at = C.inside(); turnTo(...at); if (mover.reach(at, { on: { take: () => { if (this.cup !== 'in') return; const b = this.cupB; Object.assign(b, { x: at[0], y: at[1], z: at[2] || 6, vx: 0, vy: 0, vz: 0, heldBy: null }); if (!mover.take(b, 60)) return; this.cup = 'out'; this.odo.t = 0; TALLY.cups = (TALLY.cups || 0) + 1; sfx('pg_nine'); say(W('say.cup')); glints(mover.x, mover.y, 40, 16, ['#fff3a8', '#ffd24a', '#ffffff']); paper(mover.x, mover.y, 26, 26); } } })) gest = null; else sfx('bump'); });
     return true;
