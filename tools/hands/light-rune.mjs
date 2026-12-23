@@ -36,6 +36,11 @@ const G = await visit(), { X, ED, Q, W } = G, h = G.h, K = Q.DRIVE;
   G.press(h, 'dodge'); G.push(h, 1, 0); await G.step(6); G.push(h, 0, 0); G.hold(h, 'interact', false); check(was === 6 && mid === 5 && !five.some(bound) && !W.spent && foe.hp === foe.maxHp, 'a roll while the blade is still up lets them all go, the circle as it was', [was, mid, five.filter(bound).length, W.spent]); await G.step(60); G.sweep();
 }
 
+{
+  const five = G.ring(5, 18); G.put(h, W.x - 12, W.y); h.hp = h.maxHp; await G.step(4); const I = h.bot.input; I._p.interact = I._d.interact = true; await G.step(1); I._p.interact = false; await G.step(70); h.inv = 0; const up = !!h.act && h.act.name === 'HNA_drive', src = five[0]; X.dealDamage(h, { src, amount: h.maxHp * .5, el: 'phys', ang: 0, kb: 60, tags: [], crit: false }); await G.step(16); check(up && !five.some(bound) && !W.spent && h.alive, 'a heavy blow there does the same', [up, five.filter(bound).length, W.spent, h.act && h.act.name]); h.hp = h.maxHp; G.hold(h, 'interact', false); await G.step(120); G.sweep();
+  G.ring(5, 18); G.put(h, W.x - 12, W.y); await G.step(4); await tap(G, h); await G.step(14); h.inv = 0; X.dealDamage(h, { src: null, amount: h.maxHp * .5, el: 'phys', ang: 0, kb: 60, tags: [], crit: false }); G.press(h, 'dodge'); G.push(h, 1, 0); let z = h.z, drop = 0; await G.step(60, () => { drop = Math.max(drop, z - h.z); z = h.z; }); G.push(h, 0, 0); check(W.spent > 0 && drop < 3.5, 'in the middle of his leap neither a blow nor a roll does: he comes down with the blade, and never out of the air in one step', [W.spent, drop]); h.hp = h.maxHp; await G.step(60); G.sweep();
+}
+
 // ---------- from every side, all three ----------
 {
   const bad = []; let n = 0; for (const who of ['wanderer', 'codex', 'dan']) {

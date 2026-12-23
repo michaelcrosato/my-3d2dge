@@ -39,21 +39,21 @@ const HNA_seen = (h, fn) => (ED.net === 'host' ? asWorld(fn) : ED.net ? netAs(h,
  *  back: how long before he springs off what bursts under him; most: how long he can stand with it raised (s); lift: how high he springs from there; reach: how far before his feet the point goes in */
 const HNA_DRIVE = { gather: .05, leap: .2, down: .07, stay: .2, back: .14, out: .16, free: .1, high: 13, lift: 5, most: 1.2, reach: 9.5 };
 const HNA_ALL = HNA_DRIVE.gather + HNA_DRIVE.leap + HNA_DRIVE.down + HNA_DRIVE.stay + HNA_DRIVE.out;
-/** where hero h stands to have his point at (x, y): behind it on the way he comes from, else the nearest way round to that where there is floor: [x, y, facing] */
-function HNA_stand(h, x, y, reach = HNA_DRIVE.reach) {
+/** where hero h stands to have his point at (x, y): behind it on the way he comes from, else the nearest way round to that where there is floor (on: what he drives it into, which is no obstacle): [x, y, facing] */
+function HNA_stand(h, x, y, reach = HNA_DRIVE.reach, on = null) {
   const d = Math.hypot(x - h.x, y - h.y), a = d > 5 ? Math.atan2(y - h.y, x - h.x) : h.facing;
-  for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const X = x - Math.cos(a + da) * reach, Y = y - Math.sin(a + da) * reach; if (botWalkable(ED.L, X, Y) && !MOV_solidAt(ED.L, X, Y, 3)) return [X, Y, a + da]; }
+  for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const X = x - Math.cos(a + da) * reach, Y = y - Math.sin(a + da) * reach; if (botWalkable(ED.L, X, Y) && !MOV_solidAt(ED.L, X, Y, 3, on)) return [X, Y, a + da]; }
   return [h.x, h.y, a];
 }
 /**
  * He drives his blade in: a spring, both hands on the hilt over his head, and down with all his weight; tapped it is in after .32 s. Kept down he lands with it still raised over the place and stands so while whatever
  * it is gathers (D.wind), till he lets go or it is full. D: { u: the use, x, y: where the point goes in, z: how high he kneels by then, reach, away: how far from there he steps back to, holds: may it be held up,
- * begin(act), wind(act, k, dt), strike(act, k), stop(act): it came to nothing }. A roll or a heavy blow breaks it off while the blade is up; coming down nothing does, and nothing reaches him
+ * begin(act), wind(act, k, dt), strike(act, k), stop(act): it came to nothing }. A roll or a heavy blow breaks it off while he stands with the blade up; in the air nothing does, and coming down nothing reaches him
  */
 function HNA_drive(h, D) {
-  const K = HNA_DRIVE, L0 = ED.L, x0 = h.x, y0 = h.y, z0 = h.z || 0, [X, Y, face] = HNA_stand(h, D.x, D.y, D.reach), top = D.z || 0, off = K.gather + K.leap; let part = 'leap', t = 0, k = 0, struck = false;
+  const K = HNA_DRIVE, L0 = ED.L, x0 = h.x, y0 = h.y, z0 = h.z || 0, [X, Y, face] = HNA_stand(h, D.x, D.y, D.reach, D.u && D.u.thing), top = D.z || 0, off = K.gather + K.leap; let part = 'leap', t = 0, k = 0, struck = false;
   const word = s => ({ hnaDrive: clamp(s / HNA_ALL, .001, .999) }), fall = high => { const u = clamp(t / K.down, 0, 1); act.z = top + (high - top) * (1 - u * u); };
-  const act = startAction(h, { name: 'HNA_drive' /* not words */, atUse: D.u, k: 0, D, cancel: true, placed: true, quiet: true, moveK: 0, face, z: z0, holds: [], rig: word(.001), use: () => (struck || !D.u ? null : HND_line(h, D.u)),   // (the button stays under a finger that keeps it down)
+  const act = startAction(h, { name: 'HNA_drive' /* not words */, atUse: D.u, k: 0, D, cancel: false, interrupt: false, noDown: true, placed: true, quiet: true, moveK: 0, face, z: z0, holds: [], rig: word(.001), use: () => (struck || !D.u ? null : HND_line(h, D.u)),   // (the button stays under a finger that keeps it down)
     update(dt) {
       this.t += dt; t += dt; HNA_still(h); if (ED.L !== L0) return false;
       if (part === 'leap') {   // (up and over to it in one spring)
@@ -62,7 +62,7 @@ function HNA_drive(h, D) {
         t = 0; if (D.holds && HNA_down(h)) { part = 'land'; this.high = this.z; } else { part = 'down'; this.high = this.z; HNA_commit(h, this); }
         return true;
       }
-      if (part === 'land') { fall(this.high); this.rig = { hnaHigh: .001 }; if (D.wind) D.wind(this, 0, dt); if (t >= K.down) { part = 'high'; t = 0; P.dust(h.x, h.y, 0, 5, { speed: 30 }); h.rig.kick(-3); } return true; }
+      if (part === 'land') { fall(this.high); this.rig = { hnaHigh: .001 }; if (D.wind) D.wind(this, 0, dt); if (t >= K.down) { part = 'high'; t = 0; this.cancel = this.interrupt = true; this.noDown = false; P.dust(h.x, h.y, 0, 5, { speed: 30 }); h.rig.kick(-3); } return true; }
       if (part === 'high') {   // (the blade up, and it gathers)
         k = this.k = clamp(t / K.most, 0, 1); this.rig = { hnaHigh: Math.max(.001, k), expr: k > .5 ? 'shout' : 'angry' }; if (D.wind) D.wind(this, k, dt);
         if (k < 1 && HNA_down(h)) return true; part = 'lift'; t = 0; HNA_commit(h, this); return true;
@@ -74,7 +74,7 @@ function HNA_drive(h, D) {
       }
       this.rig = word(off + K.down + t); this.cancel = true; h.inv = Math.max(h.inv, t < K.free ? .05 : 0); const wait = D.away ? K.back : K.stay, u = clamp((t - wait) / K.out, 0, 1); if (t >= (D.away ? wait + K.out : K.free)) { this.free = true; this.atUse = null; }
       if (D.away) { const q = Math.max(0, D.away - (D.reach || K.reach)) * E.ease.outQuad(u); h.x = X - Math.cos(face) * q; h.y = Y - Math.sin(face) * q; } this.z = top * (1 - u * u) + (D.away ? 5 * Math.sin(u * Math.PI) : 0);
-      return t < K.stay + K.out;
+      const st = D.away || t < K.stay ? null : MOV_stick(h); return t < K.stay + K.out && !(st && Math.hypot(st[0], st[1]) > .3);   // (the stick has him up at once)
     },
     end() { this.holds = []; if (!struck && D.stop) D.stop(this); }
   });
@@ -214,7 +214,7 @@ def('placers', 'runes', { place(L0) { for (const w of L0.mkaWards || []) addUse(
 const HNA_gapes = n => n.open > .2 || n.birth > 0 || !!n.NET_o;
 const HNA_nestUse = n => ({ thing: n, fight: true, sight: false, size: n.r + 13, text: TX('light.prompt.drive'), verb: TX('light.verb.drive'), bot: () => HNA_gapes(n), can: () => !n.dead, press: h => HNA_nestDrive(h, n) });
 function HNA_nestDrive(h, n) {
-  return HNA_drive(h, { h, u: n.use, x: n.x, y: n.y, z: n.H * .4, away: n.r + h.r + 1, holds: true,
+  return HNA_drive(h, { h, u: n.use, x: n.x, y: n.y, z: n.H * .4, reach: n.r + h.r + .2, away: n.r + h.r + 3, holds: true,
     begin() { if (ED.net !== 'client') n.cd = Math.min(n.cd, .3); },   // (it smells him over it, and opens: whoever holds the blade up has his moment)
     wind(act, k) { n.sqV += Math.sin(game.time * 38) * (2 + 6 * k); if (k > 0 && HNA_gapes(n)) act.D.open = true; }, strike(act, k) { HNA_nestStrikes(h, n, k); } });
 }
