@@ -116,10 +116,12 @@ body's state and the world in front of it. Both are an option a game takes: ever
   hands free on the first three slots, the first held for the wheel of his things and the third for the wheel of his
   gestures, which has three pages (what he says, what he feels, dances and rest), turned by Tab or a pad's left shoulder
   while it is open. By touch a ninth button, THINGS, opens the wheel of his things beside the buttons, and each tap more
-  the next page of the wheel of his gestures. Emberdeep's own game keeps its d-pad as it is. The sword is put away and drawn by the
-  body's own hand, on the move (`hero.sheathe()`, `hero.unsheathe()`), and the third slot pressed again while it is
-  away moves it between his hip and his back. The attack button's draw is at once: its cut is on the same press, and
-  a game that strikes asks `hero.sheathed` first.
+  the next page of the wheel of his gestures. Emberdeep's own game keeps its d-pad as it is. The sword is put away and
+  drawn by the body's own hand, on the move (`hero.sheathe()`, `hero.unsheathe()`), and the third slot pressed again
+  while it is away moves it between his hip and his back. What he has off a rack is put away as the tap ends, so that
+  he keeps it when he holds that slot for the wheel: he waves with the lantern up, and sits down on the grass with the
+  lute. The attack button's draw is at once: its cut is on the same press, and a game that strikes asks `hero.sheathed`
+  first.
 
 ## The use button, one prompt
 

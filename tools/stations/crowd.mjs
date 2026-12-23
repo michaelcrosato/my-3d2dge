@@ -7,6 +7,8 @@
 //   4. he sits down on the grass and stays until he picks it again, or pushes the stick; some sit down with him, and get up after him
 //   5. one he runs into says so, and stands where it stood a moment later; at half his size and double too
 //   6. as in the game they go about their business, answer nothing, and nothing is offered
+//   7. two minutes of anything at all, in an order that a seed picks (gestures, instruments, dances, the stand's things, off and back again), for the three heroes and three sizes: nobody is ever further in a step than a man
+//      can go, nobody walks a second on the spot, and afterwards all of them are about their own business, the light, the camera and the sounds are as they were
 // Usage: node tools/build.mjs, then node tools/stations/crowd.mjs   (or node tools/stations-test.mjs crowd). Pictures: check-output/stations/crowd-bow.png, crowd-help.png
 import { station, check, every, note, done, HEROES } from './lib.mjs';
 
@@ -52,5 +54,19 @@ every(B, b => b.hit > 0 && b.back < 9, 'whoever he runs into says so, and is bac
 console.log('6. as in the game');
 const O = await S.visit({ version: 'game', into: 2 }, F => { const G = () => F.PG.ground('fair').crowd, was = G().people.map(p => [p.x, p.y]), seen = new Set(); for (let i = 0; i < 40; i++) { F.go(Math.cos(i), Math.sin(i)).tick(9); if (F.prompt) seen.add(F.prompt); } F.go(); return { seen: [...seen], told: G().answered, far: Math.max(...G().people.map((p, i) => Math.hypot(p.x - was[i][0], p.y - was[i][1]))), acts: G().people.map(p => p.act).join() }; });
 check(O && !O.seen.length && !O.told && O.far < 12, 'they stand about, and nothing is offered', O);
+
+console.log('7. two minutes of anything');
+const M = (await S.visits([['wanderer', 1, 11], ['wanderer', .5, 12], ['wanderer', 2, 13], ['codex', 1, 14], ['dan', 1, 15]].map(([hero, size, seed]) => [{ hero, size, into: 2 }, (F, seed) => {
+  let r = seed * 7919 + 13; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, pick = L => L[Math.floor(R() * L.length)], G = () => F.PG.ground('fair'), things = ['lute', 'pipe', 'drum', 'horn', 'lantern', 'flag', 'flag', 'umbrella', 'sword', 'away'], ges = [...F.PG.hands.says, ...F.PG.hands.feels, ...F.PG.hands.eases], A = F.game.audio, sfx = A.sfx, loops = new Set();
+  A.sfx = function (v, o) { const h = sfx.call(this, v, o); if (o && o.loop && h) { const st = h.stop; loops.add(h); h.stop = function (...q) { loops.delete(h); return st.apply(this, q); }; } return h; };
+  const w = { hero: F.PG.state().hero, size: F.h.size, most: 0, at: '', spot: 0 }, still = []; let was = null, held = false, last = '';
+  for (let t = 0; t < 7200; t++) {
+    if (t % 24 === 0) { const q = R(); if (q < .35) { const a = R() * 6.3; F.go(Math.cos(a), Math.sin(a)); } else if (q < .45) F.go(); else if (q < .58) F.press(last = 'interact'); else if (q < .72) F.press(last = 'attack'); else if (q < .78) F.hold('attack', held = !held); else if (q < .85) F.PG.gesture(last = pick(ges)); else if (q < .92) F.PG.ready(last = pick(things)); else if (q < .96) F.press('jump'); else if (q < .97) F.press('dodge'); else { F.spot(last = pick(['stage', 'crowd', 'stand', 'music'])); was = null; } if (F.h.x < 1000 || F.h.x > 1400 || F.h.y < 900) { F.spot('crowd'); was = null; } }
+    F.game.advance(1 / 60); const P = G().crowd.people; P.forEach((p, i) => { const d = was ? Math.hypot(p.x - was[i][0], p.y - was[i][1]) : 1; if (!(d < w.most)) { w.most = d; w.at = `${i} at ${(t / 60).toFixed(0)} s, ${last}`; } still[i] = p.going && d < .06 ? (still[i] || 0) + 1 : 0; w.spot = Math.max(w.spot, still[i]); }); was = P.map(p => [p.x, p.y]);
+  }
+  F.hold('attack', false).go(); F.PG.ready('sword'); F.press('jump'); F.put(1216, 1112, 0); for (let i = 0; i < 1200; i++) F.game.advance(1 / 60); const P = G().crowd.people, S = G().stand.sky;
+  return Object.assign(w, { away: P.filter(p => p.going || p.round || p.parts || p.near).length, light: F.game.lights.ambient - F.ED.L.ambient, sky: S.dusk + S.rain + S.wind, loops: loops.size, cam: F.game.cam.offset, errors: F.game.errors.length });
+}, seed]))).filter(Boolean);
+check(M.length === 5, 'five of them'); every(M, m => m.most < 6 && m.spot < 60, 'nobody is put anywhere, and nobody walks on the spot'); every(M, m => !m.away && Math.abs(m.light) < .001 && !m.sky && !m.loops && m.cam === null && !m.errors, 'and it is an ordinary day at the fair again');
 await S.visit({ into: 2 }, F => { F.tick(60); F.PG.gesture('bow'); F.tick(20).strip('bow', 1.4, { n: 6, w: 200, h: 130 }); F.tick(120); F.PG.gesture('help'); F.strip('help', 2.4, { n: 6, w: 200, h: 130 }); });
 done();

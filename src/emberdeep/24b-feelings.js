@@ -5,6 +5,7 @@
  *   Codex   a book: it claps by its covers and its pages applaud, throws its leaves for joy, laughs with the whole folio flapping, slams itself shut in anger,
  *           sinks and lets its leaves hang in grief, whirls with its pages out
  *   Dan     a beast: it bounds and throws its scythes up, stamps for applause, roars small, bows as a dog does that wants to play, goes round after its own tail
+ * The last row is the dance for two (round): what the rest of them does while a person has them by both hands.
  * FEL_can(id, rig): does a body have anything to show for a gesture? A person has them all. What offers one (a wheel) asks it.
  * A pose's number x is the beats it has gone through (0 to 1 the first, 1 to 2 the second ...), as the engine's table has them, so the two are at the same moment as
  * anybody who makes it beside them, and a dance is on the music's beat. No words, no play, no random number.
@@ -127,3 +128,15 @@ FEL('whirl', 3.6, { like: { pose: 'cheer' }, rate: [12, 8],   // (a step to each
     return { L: [3 + 4 * w, 11 + 4 * k - 5 * w, 20 + 12 * k + 5 * Math.max(0, -step)], R: [3 + 4 * w, 11 + 4 * k - 5 * w, 20 + 12 * k + 5 * Math.max(0, step)], palm: [.2, -.9, .4], quill: [.1, .9, .4], gripL: 0, shut: .5 * w - .36 * k, wide: 1.1 * k, nod: -.35 * k + .2 * w, cock: -.2 * step, leaves: [9 * k - 3 * w, 2 + 9 * k, 4 * k], halo: [4 * k, 1 + 10 * k, 0], add: { at: [0, 3 * step], tilt: [0, .2 * step], turn: -.55 * w, z: 5 * k - 2.5 * w } }; },
   dan(q) { const step = q < 1 ? -Math.cos(Math.PI * q) : q < 2 ? Math.cos(Math.PI * (q - 1)) : 0, w = q >= 2 && q < 3 ? FEL_up(q - 2) : 0, go = q < 3 ? 0 : q < 4 ? q - 3 : 1, k = q >= 3 && q < 4 ? Math.sin(Math.PI * Math.min(1, go * 1.1)) || 0 : 0;
     return { arms: [3 - 2 * k, 6 + 3 * k, -3 + 6 * k + 3 * Math.abs(step), 10 + 14 * k, 60 + 36 * k], look: -1.1 * Math.max(w, k), nod: .2 * k, jaw: .4 + .5 * k, tail: [2, -9 * Math.max(w, k) - 5 * step, 0], add: { z: -2 * w - 1.5 * k, tilt: [.12 * k, -.3 * Math.max(w, k) + .16 * step], at: [0, 2.4 * step], turn: -.6 * w - .5 * k } }; } });
+/* the dance for two (E.together, the engine's section 29), hand in hand with a person: where the hands are is told as points of the world and they go there by themselves (24a-stand-ins.js: left_hand_on, right_hand_on);
+   this is the rest of them, over that: the quill and the blades held up and away from whom they dance with, a hop to each beat, tall and leaning back as the other turns under the arm, and the bow as they part */
+FEL('round', 1.5, { rank: 2.7, like: { pose: 'cheer' }, rate: [9, 9],
+  codex(x) {
+    if (x >= 4) { const u = x - 4, k = u < .36 ? FEL_up(u / .36) : u < .57 ? 1 : FEL_up((1 - u) / .43); return { tilt: [.8 * k, 0], L: [5.5, 1.5, 17.5 - 5 * k], palm: [-.3, .85, .3], gripL: .6, R: [3 - 2 * k, 9 + 5 * k, 17 - 3.5 * k], quill: [-.5, .7, -.25], nod: .5 * k, mask: [2.4 * k, 0, -2.6 * k], shut: .16 * k, leaves: [0, .4, -2.5 * k], add: { z: -2.4 * k } }; }
+    const q = x < 1 ? 0 : x < 2 ? (x - 1) * 6 : 0, h = FEL_beat(q), on = x < 1 ? FEL_up(x) : 1, tw = x >= 3 ? Math.sin(Math.PI * (x - 3)) : 0;
+    return { quill: [-.6, .5, .8], gripR: 1, shut: (.12 - .4 * h) * on, wide: (.3 + .5 * tw) * on, cock: .16 * Math.sin(Math.PI * q) * on, nod: -.12, leaves: [3 * on + 4 * tw, 3 + 6 * on, 2 * h], halo: [1 * on, 1 + 4 * on + 5 * tw, 0], add: { z: (2.2 * h - .6 + 1.6 * tw) * on, tilt: [-.1 * on - .1 * tw, .1 * Math.sin(Math.PI * q) * on] } }; },
+  dan(x, t, s, rig) {
+    if (x >= 4) { const u = x - 4, k = u < .36 ? FEL_up(u / .36) : u < .57 ? 1 : FEL_up((1 - u) / .43); return { armL: [6 + 3 * k, 5 + 2 * k, -3 - 3.5 * k, -30 - 12 * k, 50 - 20 * k], armR: [6 + 3 * k, 5 + 2 * k, -3 - 3.5 * k, -30 - 12 * k, 50 - 20 * k], nod: .1 * k, jaw: .3 * k, tail: [9 * k, 4 * k * Math.sin(u * 40), 0], add: { z: -2 * k, at: [-3.5 * k, 0], tilt: [.72 * k, 0] } }; }
+    const q = x < 1 ? 0 : x < 2 ? (x - 1) * 6 : 0, h = FEL_beat(q), on = x < 1 ? FEL_up(x) : 1, tw = x < 2 ? 0 : x < 3 ? FEL_up(x - 2) : 1 - FEL_up((x - 3 - .7) / .3), foot = Math.floor(q) % 2, out = { jaw: .3 + .25 * h, nod: -.2 - .25 * tw, tail: [4 + 3 * tw, 6 * Math.sin(Math.PI * q), 0], add: { z: (1.6 * h - .8 + 2 * tw) * on, at: [-3 * tw, 0], tilt: [(-.22 - .26 * tw) * on, .1 * Math.sin(Math.PI * q) * on], footL: [0, .5, foot ? 0 : 3 * h * on], footR: [0, .5, foot ? 3 * h * on : 0] } };
+    for (const k of ['L', 'R']) if ((+s['hand' + k] || 0) > .4) { const p = STD_told(s, k, rig.o.size), up = clamp((p[2] - 22) / 8, 0, 1); out[k] = [...p, -44 + 118 * up, 58 - 30 * up]; }   // (the blades hang down and out to its sides from where the hands meet; the one that is lifted stands up over the two of them)
+    return out; } });

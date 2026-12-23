@@ -17,7 +17,7 @@
  *                    it in his hands and will play in a moment (the notes are laid out an instant ahead)
  *   musicReady(id)        one more of its strings (or skins) worked out: once a step while he takes it in hand, so that no first note waits for it; true once all of them are, and where there is no sound
  *   musicSolo(id, beat, k)  with no such song on: the notes that one beat of the fair's has for it, now, played by itself (beat: which one, counted on; k: a beat's seconds). His hands say when
- *   musicCall()           the horn's one call, now, on the note the bar stands on. Its handle: stop(fade) where he breaks it off
+ *   musicCall(k = 1)      the horn's one call, now, on the note the bar stands on, as loud as k of it. Its handle: stop(fade) where he breaks it off
  *   musicFlourish(id, k)  a stroke more of it, now, in tune with the bar the song is in: over the strings and up, three taps and a blow, a run up; k 0 to 1, how bold
  *   musicChord()      the five notes, low to high, that the bar being played stands on, or null: where there is no song, or one that says nothing of it
  * def('songs', 'fair'): the fair's in the playground, 116 beats a minute, which is what the engine's dances are made for: the town's own tune, danced.
@@ -103,7 +103,7 @@ function musicSolo(id, beat, k = .52) {
   if (V.length) A.sfx(V, { vary: 0 });
 }
 function musicChord() { const S = MUS_song(), C = S && S.chords; return C ? MUS_CHORDS[C[Math.floor(A.pos.at / ((S.steps || 4) * 4)) % C.length]] : null; }
-const musicCall = () => { const C = musicChord() || MUS_CHORDS.D; return A.sfx({ wave: 'mus_horn', freq: C[0].replace(/\d/, d => +d + 1), dur: 1.3, vol: .3 }, { pan: 0, vary: 0 }); };
+const musicCall = (k = 1) => { const C = musicChord() || MUS_CHORDS.D; return k > .02 ? A.sfx({ wave: 'mus_horn', freq: C[0].replace(/\d/, d => +d + 1), dur: 1.3, vol: .3 * k }, { pan: 0, vary: 0 }) : null; };
 function musicFlourish(id, k = 1) {
   const C = musicChord() || MUS_CHORDS.D, at = (wave, freq, delay, vol, dur = .3) => ({ wave, freq, delay, vol: vol * (.6 + .4 * k), dur }), up = n => n.replace(/\d/, d => +d + 1);
   const L = { lute: [...C.map((n, i) => at('mus_lute1', n, i * .017, .2)), at('mus_lute1', up(C[2]), .13, .17), at('mus_lute1', up(C[3]), .16, .17)], drum: [at('mus_drum', 'A3', 0, .2), at('mus_drum', 'A3', .065, .17), at('mus_drum', 'A3', .13, .2), at('mus_drum', 'D3', .2, .4)],
