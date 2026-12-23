@@ -1289,10 +1289,10 @@ const dv = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = 
   I.hold('crouch', false); R.up = -1; for (let i = 0; i < 600 && R.up < 0; i++) { g.advance(1 / 120); if (!(M().underwater > 0)) R.up = i; } R.top = { z: M().z, swims: !!M().swimming };
   // a kick: under again, let go, and a press of jump against a tenth of a second of rising by himself
   I.hold('crouch', true); run(150); I.hold('crouch', false); run(2); const z0 = M().z; run(12); R.rise = M().z - z0; I.tap('jump'); const z1 = M().z; run(12); R.kick = M().z - z1; run(300);
-  // along the bed to the east: the first shelf stops him; risen over it and down again, the second
-  I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
+  // along the bed to the east: the first shelf stops him; risen over it and down again, the second (with breath enough for all of it: how long he has, and what comes of it, is tools/stations/shore.mjs)
+  M().breathMax = M().breathLeft = 60; I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
   I.hold('crouch', false); for (let i = 0; i < 400 && M().x < C(10) - 2; i++) g.advance(1 / 120); I.hold('crouch', true); run(600); R.shelf2 = { col: M().x / 16, z: M().z, v: sp() };
-  I.hold('right', false); I.hold('crouch', false); run(300);
+  I.hold('right', false); I.hold('crouch', false); run(300); M().breathMax = PG.ground('shore').breath.most;
   // for the picture: half way down off the west shore, time stopped
   PG.spot('dive'); run(20); I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(4)); i++) g.advance(1 / 120); I.hold('right', false); I.hold('crouch', true); run(70); I.hold('crouch', false); R.shot = M().underwater > 10; g.setView('threequarter'); PG.tool('step');
   return R; });
