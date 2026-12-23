@@ -23491,17 +23491,18 @@ Object.assign(ACTIONS, {
  *      other  the thing: an object of the game's, { x, y, z, facing }, its place on the floor. What the action does to it is written on it (below), and so it is drawn. E.settle is what it does by itself: it rocks back,
  *             runs back, comes down, rolls on. Call it before the bodies, every step, hands on it or not
  *      map    an E.TileMap (a Mover's own, by itself): no wall, no solid, no water and no brink is walked or pushed through. With none, nobody looks
- *      It goes on until act.finish(): he lets go, and steps back into his own stand (off, .2 s; topple ends the heave it is in and haul the pull, so a tap is one of them). Cut short (cancel(), a hit, a knock), or stepped
- *      no more, the thing is let go of all the same. Its first beat, set, brings him to it from up to a step or two off: .08 to .7 s by how far he has to go and to turn. More than 4 short of it at the end (something is
- *      in his way) he gives up. Several at one thing add their strength, each an action of his own: a pillar, a gate, a door, a capstan (each at a bar of his own).
+ *      It goes on until act.finish(): he lets go, and steps back into his own stand (off, .2 s; topple ends the heave it is in and haul the pull, so a tap is one of them). Cut short (cancel(), a hit, a knock; a
+ *      Mover's own dodge, blow or next action at any time but in set and as a post or a table goes over), or stepped no more, the thing is let go of all the same. Its first beat, set, brings him to it from up to a
+ *      step or two off: .08 to .7 s by how far he has to go and to turn. More than 4 short of it at the end (something is in his way) he gives up. Several at one thing add their strength, each an action of his own:
+ *      a pillar, a gate, a door, a capstan (each at a bar of his own).
  *      weight 1      how heavy it is, against a body of size 1: by his mass (section 11m; else his size, squared) he is .4 to 1.8 times as strong for it, and it goes so much faster or slower. NaN and what is no number is left out
  *      A number is said by the action's options, by a field of the thing or by its entry in E.FIXTURES, whichever comes first. Lengths are the world's; what is left out goes by his size.
  *
- *    THE TEN  their beats and seconds; what each needs to know, with what it is if nobody says; what is written on the thing (tilt, a: radians; at, where it is on its way, 0 to 1; on: past the half of it)
- *      topple    rocked, a heave at a time, and over it goes, he stumbling after it. gather .2, heave .26, ease .12, round and round; then goes .34, after .28, off .2. tall 40, half 4 (half its width), heaves 3 (as many
- *                bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds it takes to come down), dir (which way; else away
- *                from him; a map's thing goes square, and one that was given a dir goes over that way alone). Written: dir, tilt (turned by so much about the foot of its far face, half ahead of its middle), at and on, fell for the step it lands. Left alone it rocks back, and
- *                what the heaves have gained is lost, .22 of the way a second
+ *    THE TEN  their beats and seconds; what each needs to know, with what it is if nobody says; what is written on the thing (at: where it is on its way, 0 to 1; on: past the half of it)
+ *      topple    rocked, a heave at a time, and over it goes, he stumbling after it. gather .2, heave .26, ease .12, round and round; then goes .34, after .28, off .2. tall 40, half 4 (half its width), heaves 3 (as
+ *                many bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds it takes to come down), dir (which
+ *                way; else away from him; a map's thing goes square, and one that was given a dir goes over that way alone). Written: dir, tilt (turned by so much about the foot of its far face, half ahead of its
+ *                middle), at and on, fell for the step it lands. Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a second
  *      upend     a table by its edge, thrown over, and he is down behind it: grip .16, heave .2, over .2, duck .16, and it is over. tall 12, deep 14, wide 24 (it goes over by its long side, wherever he comes to that).
  *                Written: dir, tilt (to 1.57, about the foot of its far side), at, on, fell. It ends in pose: 'crouch': to stay down behind it is the game's word, or a Mover's cover (section 19s)
  *      haul      a chain or a rope that hangs, hand over hand, his whole weight on it: pull .42, reach .4, round and round, 14.5 of it a pull. drop 58 (how much there is to draw). Written: out (how much of it is out), at, on.
@@ -23531,7 +23532,7 @@ Object.assign(ACTIONS, {
  *    THE WORDS  each entry's name is one, and strain (0 to 1: he trembles with it, and grits his teeth) and stow: true (his blade at his hip) go beside it. An action says them all; say them yourself for a body and a thing the
  *    game moves its own way: the picture is the same. 0 and false show nothing: begin at .001. In brackets where the thing is to him, at size 1, from the middle of his feet: his hands go there.
  *      topple     0 to 1 through a heave; 1 to 2, it goes and he after it: move him 6 on between 1.24 and 1.74   (its face 8.4 ahead)
- *      upend      0 to 1: .24 it is gripped, .52 heaved, .8 thrown, he goes after it from .3 on; then he is down   (its edge 8.2 ahead, 10.6 up)
+ *      upend      0 to 1: .24 it is gripped, .52 heaved, .8 thrown, and then he is down: move him 6 on between .3 and .52, and 25 in all by .94   (its edge 8.2 ahead, 10.6 up)
  *      haul       the pulls he has made, and how far he is through this one: 2.4; the first half of each draws, the second reaches   (2.8 ahead; his hands are on it from 28 up down to 10)
  *                 haulFrom: 'ahead': a level rope, 14.2 up; dragged: 0 to 1, it is winning: he sits back on his heels
  *      bear       0 to 1: at .12 he has it, at .45 it is at his chest, at 1 over his head   (its bar 5.5 ahead, 3 up; 27.4 up at the end: he steps in under it, move him 4.3 on between .45 and .9)
@@ -23581,7 +23582,7 @@ const shakes = (P, t, k) => { if (!(k > 0)) return; P.h = [P.h[0], P.h[1] + .008
 const lower = (s, rig, [zl, zr]) => { const L = s.handL >= 1 && Number.isFinite(s.handLZ), R = s.handR >= 1 && Number.isFinite(s.handRZ), f = (z, at) => at - (z - (s.z || 0)) / rig.o.size; return L || R ? clamp(((L ? f(s.handLZ, zl) : 0) + (R ? f(s.handRZ, zr) : 0)) / ((L ? 1 : 0) + (R ? 1 : 0)), -5, 8) : 0; };
 const bends = (P, low) => { P.h = [P.h[0] - .012 * Math.max(0, low), P.h[1], P.h[2] - .034 * low]; P.t = [P.t[0] + .055 * low, P.t[1], P.t[2]]; return P; };
 // what has him already: a blow, an aim, a hit, a fall, a hold on a wall, the water, a seat, a trick
-const busy = s => aiming(s) || s.aimBow > 0 || s.aimGun > 0 || !!(s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die' || s.air || s.sit || s.seat !== undefined || s.hang || s.climb || s.pole || s.swim || s.flip || s.crawl || s.wallslide || isSaid(s.swing) || isSaid(s.dive));
+const busy = s => aiming(s) || s.aimBow > 0 || s.aimGun > 0 || !!(s.hurt || s.down > 0 || s.pose === 'down' || s.pose === 'die' || s.air || s.sit || isSaid(s.seat) || s.hang || s.climb || s.pole || s.swim || s.flip || s.crawl || s.wallslide || isSaid(s.swing) || isSaid(s.dive));
 // the older words an action says beside its own, for a figure that has no such pose: passed over by one that has
 const OLDER = ['push', 'pull', 'hold', 'toss', 'crouch', 'pose', 'run', 'stance', 'lean', 'bank'];
 // An entry: W: { beats, keep, once: it goes round no more, word: v => its beat and how far through it, row(v, s, rig, own, M): { P: his row, hands: where they go, walks: his legs are the walk's, face } }
@@ -23760,7 +23761,7 @@ const RESTS = {
   haul(T, n, dt, M, held) { if (held || T.pawl || !(T.out > 0) || (T.at >= 1 && T.latch)) return; byIts(dt, h => { T.v = Math.min(150, (T.v || 0) + 260 * h); T.out = Math.max(0, T.out - T.v * h); if (T.out <= 0 && T.v) { T.v = 0; T.fell = true; } }); setTo(T, T.out / n.drop); },   // (let go of, it runs back)
   bear(T, n, dt) { const H = T._hv; if (H.left < 1) H.left = Math.min(1, H.left + dt / 3); const z0 = T.floor === undefined ? T.z || 0 : T.floor; if (!((T.z || 0) > z0)) return; let z = T.z; byIts(dt, h => { if (z <= z0) return; T.v = (T.v || 0) - 620 * h; z += T.v * h; if (z <= z0) { z = z0; T.v = 0; T.fell = true; } }); placed(T, T.x, T.y, z); setTo(T, (z - z0) / 24); },
   winch(T, n, dt) { if (T.pawl || !(T.turn > 0) || (T.at >= 1 && T.latch)) return; byIts(dt, h => { T.v = Math.max(-2.6, (T.v || 0) - 5 * h); T.turn = Math.max(0, T.turn + T.v * h); if (T.turn <= 0 && T.v) { T.v = 0; T.fell = true; } }); setTo(T, T.turn / n.rounds); },   // (it spins back)
-  capstan(T, n, dt) { if (!T.v) return; byIts(dt, h => { T.v = approach(T.v, 0, 3.5 * h); T.turn = (T.turn || 0) + T.v * h; }); setTo(T, Math.abs(T.turn) / (n.rounds * TAU)); },
+  capstan(T, n, dt) { if (!T.v) return; byIts(dt, h => { T.v = approach(T.v, 0, 3.5 * h); T.turn = (T.turn || 0) + T.v * h; }); setTo(T, Math.abs(T.turn - (T.turn0 || 0)) / (n.rounds * TAU)); },
   cart(T, n, dt, M) { byIts(dt, h => { const g = rise(M, T.x, T.y, T.z || 0, T.facing || 0, n.r), pull = Math.abs(g) > .1 ? -g * 190 * h : 0; T.v = approach((T.v || 0) + pull, 0, (Math.abs(g) > .1 && !T.v ? 0 : 20) * h); if (!T.v) return; const a = T.facing || 0, d = T.v * h, lost = rolled(T, n, M, cos(a) * d, sin(a) * d); T.spun = (T.spun || 0) + d / 5; if (lost > Math.abs(d) * .5) { T.bumped = Math.abs(T.v); T.v = 0; } }); },
   trundle(T, n, dt, M) {
     byIts(dt, h => {
@@ -23774,7 +23775,7 @@ const RESTS = {
 const CUES = ['fell', 'bumped', 'burst'];
 /** a step of a heavy thing (section 34) by itself: E.settle(thing, dt, map). What nobody has hold of rocks back onto its foot, runs back, comes down, rolls on; what somebody works is left to him. thing.fell is true
  *  for the step it lands, thing.bumped how fast it was as it ran into something. Before the actions' steps, at every step; an E.Heavy's own update does it. Returns the thing */
-E.settle = (T, dt, map) => { const H = T && T._hv; if (!H || !H.n || !(dt > 0)) return T; H.idle++; if (H.L.length && H.idle > 3) { H.L = []; T.user = null; } if (H.L.length) return T; for (const c of CUES) if (T[c]) T[c] = false; RESTS[H.way](T, H.n, dt, map === undefined ? T.map : map); return T; };   // (one whose worker is stepped no more, dropped by a level's end, is let go of)
+E.settle = (T, dt, map) => { const H = T && T._hv; if (!H || !H.n || !(dt > 0)) return T; H.idle++; if (H.L.length && H.idle > 3) { H.L = []; T.user = null; } if (H.L.length) return T; for (const c of CUES) if (T[c]) T[c] = false; if (T.stuck) T.stuck = false; RESTS[H.way](T, H.n, dt, map === undefined ? T.map : map); return T; };   // (one whose worker is stepped no more, dropped by a level's end, is let go of)
 /** has a heavy thing struck this one, in this step (section 34): E.crushes(thing, body): true once for each: what a post or a table comes down on, who is under a gate as it falls, what a cart or a ball runs into at 25 a second and
  *  more. body: { x, y, r }. Not whoever has his hands on it */
 E.crushes = (T, b, r) => {
@@ -23800,8 +23801,9 @@ const faces = A => { const T = A.T; T.dir = A.spot[2]; if (T.solid) placed(T, T.
 const DOES = {}, HANDS = [['handL', 0], ['handR', 1]];
 // An entry's part of the body: D: { spot(A): where he stands to it, [x, y, the way he faces]; step(A, beat, u, dt): { v: the word, at, a, hands: [left, right], strain, more: other words }, holds: the beats with his hands on it, least: those a hand that lets go waits out, off(A): what letting go is }
 const heaves = (name, D) => {
-  DOES[name] = D; Object.assign(ACTIONS[name], {
-    cancel: ACTIONS[name].beats.map(q => q[0]).filter(q => q === 'off' || (D.free || []).includes(q)), rise: name === 'upend' ? 'duck' : 'off', contacts: HANDS.map(([limb, i]) => ({ limb, on: D.holds, at: A => (A.hand && A.hand[i]) || null })), on: { end: leaves },
+  DOES[name] = D; const B = ACTIONS[name].beats.map(q => q[0]), k = [].concat(ACTIONS[name].keep || []), from = B.indexOf(k[0]), to = B.indexOf(k[k.length - 1]);   // (cancel: a dodge or a blow takes him off it at any time, but while he comes to it and while he goes over with it)
+  Object.assign(ACTIONS[name], {
+    cancel: B.filter((q, i) => q === 'off' || (from >= 0 && i >= from && i <= to) || (D.free || []).includes(q)), rise: name === 'upend' ? 'duck' : 'off', contacts: HANDS.map(([limb, i]) => ({ limb, on: D.holds, at: A => (A.hand && A.hand[i]) || null })), on: { end: leaves },
     setup(A) {
       const T = A.o.other, b = A.body; if (!T || T.x === undefined) throw new Error('E.Action("' + name + '") needs { other }: the thing, { x, y, z }' + (name === 'tug' ? ', or who pulls against him' : ''));
       // (finish: let go of within .25 s of being asked, a tap: the heave it asked for is made, and he waits its round out for the next)
@@ -23873,7 +23875,7 @@ const D_haul = (A, u) => {
   const x0 = A.here ? A.here : S, far = Math.max(1, Math.hypot(T.x - x0[0], T.y - x0[1])), b = u < .55 ? io(u / .55) : 1 - io(past(u, .55, 1)); return [-1, 1].map(k => { const [x, up] = draws(u, k === d), f = (x - 1.5 * b) * m; return [...at2(x0[0], x0[1], S[2], f, k * (x < 4 ? 1.8 : .5) * m), (A.body.z || 0) + lerp(14.2 * m, A.n.high, clamp(f / far, 0, 1)) + 2.4 * up * m]; });
 };
 
-heaves('bear', { holds: ['grip', 'heave', 'press', 'hold'],
+heaves('bear', { holds: ['grip', 'heave', 'press', 'hold'], free: ['grip', 'heave', 'press'],
   spot(A) { const T = A.T, a = wayOf2(T, said(told(A), toward(A, T))), x = A.start.x - T.x, y = (A.start.y || 0) - T.y, r = clamp(y * cos(a) - x * sin(a), -A.n.wide / 2 + 6 * A.m, A.n.wide / 2 - 6 * A.m); A.side0 = A.n.wide > 12 * A.m ? r : 0; return [...at2(T.x, T.y, a, -5.5 * A.m, A.side0), a]; },
   begins(A) { if (A.T.floor === undefined) A.T.floor = A.T.z || 0; }, reach: A => D_bar(A, 0),
   times(A) { const k = clamp(1 / A.k, .7, 1.9); A.beats[2][1] *= k; A.beats[3][1] *= k; },
@@ -24036,7 +24038,7 @@ handcart: { about: 'a two-wheeled cart to be pushed or pulled by its two shafts,
 boulder: { about: 'a round boulder, 18 across, rolled toward its front by a (degrees)', tags: 'fixture heavy nature cave', mats: { s: 'rock', d: 'granite' }, params: { a: 0 }, foot: [-7, -7, 7, 7],
   make: ({ a }) => [['group',[0,0,9],[-a,0,0],[['rock','s',[0,0,0],9.2,{seed:4,rough:.05}], ...[[3.4,6.6,3.2],[-4.4,-4.8,5.2],[1,-7.4,-3],[-3.6,3.6,-6.4],[5.6,-2,5.4],[-6.2,4.4,2.6],[4.6,1.4,-6.6]].map(q => ['ball','d',q.map(v => v * .86),2.5])]]] },
 cask: { about: 'a barrel on its side, rolled toward its front by a (degrees)', tags: 'fixture heavy container', params: { a: 0 }, foot: [-8, -5, 8, 5],
-  make: ({ a }) => [['group',[0,0,6.5],[-a,0,0],[['group',[-8,0,0],[0,90,0],[['use','barrel',[0,0,0]], ['box','iron',[0,5.4,6.4],[1.6,1.6,3]]]]]]] }
+  make: ({ a }) => [['group',[0,0,6.5],[-a,0,0],[['group',[-8,0,0],[0,90,0],[['use','barrel',[0,0,0]], ['box','iron',[0,6.2,6.2],[2.4,1.6,3.4]]]]]]] }
 });
 const STEPS = { topple: 3, upend: 5, winch: 15, capstan: 6, cart: 15, trundle: 15 };   // (how fine its part's turn is drawn, degrees)
 /**
@@ -24098,12 +24100,14 @@ const fixtureOf = TileMap.prototype.fixture; TileMap.prototype.fixture = functio
 
 /* ---- a Mover's hands on it ---- */
 // asked at every step for as long as he is to go on with it (two steps without, and he lets go): operate for a heavy thing, holdShut for a door
-const opGo = Mover.prototype._opGo, opCan = Mover.prototype._opCan, opRig = Mover.prototype._opRig;
+const { _opGo: opGo, _opCan: opCan, _opRig: opRig, dodge: dodges } = Mover.prototype;
 Object.assign(Mover.prototype, {
   _opCan(th, o) { return th instanceof Heavy ? (this._hvFree() && !(this.moves && HOOKS.has && !(HOOKS.has(this, 'operate') && HOOKS.has(this, th.way))) ? th._plan(this, o) : null) : opCan.call(this, th, o); },
   _opGo(th, o) { return th instanceof Heavy ? this._hvGo(th, th.way, o) : opGo.call(this, th, o); },
   _opRig() { return this._hvA && !this._hvA.done ? {} : opRig.call(this); },
-  _hvFree() { return !this.action && !this.holding && this._opFree(); },
+  _hvFree() { return !this.action && !this.holding && !(this.blow && this.blow.phase) && this._opFree(); },
+  // (a dodge takes its hands off it)
+  dodge(...a) { const A = this._hvA; if (A && !A.done && A.canCancel && this.onGround && !this.inHazard && !(this.stun > 0)) { A.cancel(); if (this.action === A) this.action = null; } return dodges.apply(this, a); },
   _hvGo(th, way, o) {
     const A0 = this._hvA; if (A0 && !A0.done) { if (A0.other !== th || A0.name !== way || A0.passes) return A0.other === th; this._hvN = 2; if (A0.ends) { A0.ends = false; A0.ask = A0.t; } return true; }   // (asked again before he has let go: he goes on)
     if (!th || (way !== 'holdShut' && !this._opCan(th, o)) || !this._hvFree()) return false;
