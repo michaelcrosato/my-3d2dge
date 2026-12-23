@@ -500,6 +500,8 @@ rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/
 ```
 **Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,
 `kick(v)`, `draw(g, ox, oy, r.view)` inside `r.actor`.
+**Beast** (33; animals, friends and foes): `new E.Beast({ kind: 'hound' | 'wolf' | 'cat' | 'boar' | 'horse' | 'sheep' | 'cow' | 'deer' | 'hen', coat, colors, size, young, tack })`, `update(dt, { x, y, z, vx, vy, facing, lookAt, sit, lie, graze, petted, snarl, charge, hurt, hitFrom, down, pose: 'die' })`: it walks, trots and gallops by its speed,
+`draw(g, ox, oy, r.view)` inside `r.actor`; `beast.play('bite' | 'howl' | 'shake')`, `beast.events`, `hero.sit(horse.saddle())`, `new E.Action('pounce', { body: wolf, other: hero, rig })`.
 
 ## Effects and light
 ```

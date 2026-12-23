@@ -30,7 +30,7 @@ const args = process.argv.slice(2), has = k => args.includes('--' + k);
 // the name an instance of each class goes by in games (game.input, r.queue, map.ray, ...)
 // (a class only the game makes, not on E, is listed by its instance's name alone: game.screen, r, game.lights, ...)
 const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r', View: 'view', Lighting: 'game.lights', Particles: 'game.particles',
-  TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
+  TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Beast: 'beast', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
   Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
   FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
 // what a section's code calls `this` that is no field of the body's: a canvas context's in a drawing hook, the rig's

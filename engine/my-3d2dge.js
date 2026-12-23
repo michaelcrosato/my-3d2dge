@@ -9110,6 +9110,791 @@ class Blob {
 E.Blob = Blob;
 
 /* =============================================================================
+ * 33. BEASTS  a figure on four legs, as E.Humanoid is one on two: a hound, a wolf, a cat, a boar (and a pig), a horse, a sheep, a cow, a deer; and a hen on two. A friend in the yard, a foe in the deep.
+ *      const wolf = { x: 100, y: 100, z: 0, vx: 0, vy: 0, facing: 0 }, rig = new E.Beast({ kind: 'wolf' });
+ *      each step:  rig.update(dt, { ...wolf, lookAt: hero, snarl: near });      each frame:  r.shadow(wolf.x, wolf.y, rig.shadow); r.actor(wolf.x, wolf.y, wolf.z, (g, x, y) => rig.draw(g, x, y, r.view));
+ *    It is a figure, not a body: the game (an E.Body, a Mover, plain numbers) has its place, and the figure walks, trots or gallops by how fast that goes. Its feet stand in the world where they came down till they lift;
+ *    standing, a foot that is off its place steps there. By itself it breathes, blinks, flicks an ear, looks about, and pants after a gallop (lively: false: it does not). It is drawn in every view, the ground views' and the side
+ *    view's (facing 0 or Math.PI there), with the house's light, outline and flash (r.actor), at any size.
+ *    THE KINDS  E.BEASTS, and at size 1: how high its back is (a man's hips are at 12, his eyes at 24), and the speeds it goes from a walk to a trot, and on to its run
+ *      hound 12, 29, 65    tan black patched grey            wolf 16, 36, 84    grey black white brown         cat 8, 20, 49    ginger grey black white patched
+ *      boar 16, 25, 59     brown black pig                   horse 24, 36, 84, a canter, 132    bay black grey gold patched      sheep 12, 22, 49    white pale black
+ *      cow 22, 26, 66      patched brown red black           deer 18, 34, 78 (it bounds)    red spotted white                hen 7, 15, 34    red white black cock
+ *    ITS OPTIONS  kind, size (1; a state's size goes over it), coat: one of its kind's by name, colors: { coat, under, back, ear, paw, eye, ... } over it (beast.C has them, to change), young: true (a cub, a foal, a lamb: smaller,
+ *      its head and its feet larger); legs, long, fat, head: how much of each (1; .3 to 3); antlers: true or how large (a deer's), collar: a colour, tack: true or its leather's colour (a saddle and a bridle); eyeGlow: a colour its
+ *      eyes burn in; mass (1): how far a blow throws it; skin (E.SKINS), seed: its own stream of chance (else one draw of Math.random), draw: { under(g, S, beast), over }: the game's own strokes, S(p) a point of its frame on the screen
+ *    ITS STATE  x, y, z, vx, vy, facing; air and vz off the ground (it leaps, and lands); ground: (x, y) => height, or grade and camber as a Mover on a slope says them; lookAt: a thing, a point, a way or { yaw, pitch }; gait: one of
+ *      its own over what its speed says; size, mass; nose: 0..1 with noseX, noseY, noseZ: its mouth goes to that point of the world, as far as its neck and its shoulders let it. And what it does:
+ *    WHAT IT DOES  a word each, true or how much of it (0..1), for as long as it is said. It comes and goes by itself:
+ *        graze (a hen pecks), drink, sniff, dig (a hen scratches), sit, lie, sleep, roll (on its back, for its belly), scratch, groom, rear, alert, held (in the crook of an arm: section 32), petted, prowl, snarl (a cat arches), gather (before
+ *        a spring), paw (the ground), charge (its head down as it runs), skid (it sits back on its heels as it slides; below 0, the other way round), buck, flap (a hen), dizzy, afraid. Where it goes it does none of dig, sit, lie, sleep, roll, scratch, groom, rear, alert, gather and paw
+ *      one that runs through once, true, or how far through it is (0..1: a blow of the game's own timing):
+ *        bow 1.4 s (come and play), shake 1.1, call (it barks, mews, neighs: .3 to 1.4), howl 2.5 (a cock crows), bite .5 (snaps at .15, holds, back), gore .6 (tosses at .17; below 0, to its left), kick .56 (both hind feet: lashes at .17),
+ *        crash 1.1 (into a wall, head first: thrown back, sat down), leap (its flight: 0 as it springs, 1 as it comes down), tumble (thrown, over and over)
+ *      Several at once: a later one of E.BEAST_ACTS' order lies over an earlier (it snarls as it prowls; whatever it did, down has it). beast.play('howl', { side, speed, loop, on: { howls: () => sound() } }) does one with no word of the state,
+ *      and returns { name, beat, u, done, finish(), cancel() }; beast.does('howl'), beast.action. Its beats are among its events: draws snaps holds back, lifts howls lowers, breath calls ends, dips tosses held back, bunches lashes held back, ...
+ *    EVENTS  beast.events, read right after update: { type: 'step', foot: 'HL' 'HR' 'FL' 'FR' (hind left ... fore right), x, y, z, k }, 'jump', 'land', { type: 'beat', name: 'bite', beat: 'snaps', was: 'draws' } (beat: 'end' as it is over)
+ *    A FOE  hurt: true with hitFrom (radians from the way it faces, + from its right) and hitK (.3 a flinch, .6 a stagger, 1 and more thrown aside; a harder one shows over the last): it is thrown away from the blow and its head snaps round.
+ *      down: 1 with lie: 'left' or 'right' (left out: away from the blow), on its side, kicking; up again when it is no longer said. pose: 'die': its legs go, it falls on its side and lies; it needs no more updates once it is still.
+ *      dizzy (a boar in a wall), afraid (it cowers), asleep, crouch (it prowls), shocked, frozen: 0..1 (to the bit; under .3 it trembles, and it shakes itself after), skin and skinK (E.skinned): the words of section 28, so one body's
+ *      rigState may be said to it as to a man. E.ACTIONS.pounce is the leap at a throat:
+ *        act = new E.Action('pounce', { body: wolf, other: hero, rig, map, on: { bite: A => A.hit && hero.knock(wolf) } });   each step: if (act.update(dt)) rig.update(dt, act.rigState());
+ *        gather .3 (its warning), spring .24, bite .1 (its jaws are at his throat: A.hit, he was still there), land .24, past him on o.side of him. reach (70): the farthest it springs; past (16); a wall of the map stops it
+ *    IN ANOTHER'S HANDS  section 26's words are understood: booted, pinned, heaved over a head, hurled (boot, pin, heave, E.aloft, hurl: rig.update(dt, act.otherState())), and borne: 'over', kicking, or 'limp'. It is a lump there, by its r and h.
+ *      Flung by the game: air: true with flail: true, and then down: 1
+ *    TO STROKE IT  hero.pet(animal) and E.ACTIONS.pet do it all (section 32). By hand: petted: 0..1 (it leans into the hand, shuts its eyes, wags), petFrom (where he is, radians from the way it faces), and
+ *      beast.stroke(from, u): where his palm is on its coat, u 0 to 1 along one stroke; beast.petSpot(hero): where to stand for it, { x, y, facing, side, tall }; coat(q, round): any place on its coat, 0 its hips, 1 its shoulders, 2 the back of its head
+ *    TO RIDE IT  hero.sit(horse.saddle()): its back is a seat (section 19z) that goes where its back goes, the reins in his hands. Update it before its rider, and draw him over it:
+ *        if (hero.seated === seat) steer(horse, hero.seatStick, dt);  rig.update(dt, horse); hero.update(dt, map, game.input); heroRig.update(dt, hero.rigState());    r.actor(hero.x, hero.y, hero.z, draw, { bias: hero.seated === seat ? 3 : 0 });
+ *      saddle({ along: .56, legs: 12.5, hands: false, fights: true, ... }): where on its back, how far his feet hang, his hands his own. From a side his far leg is behind it, and not drawn. A cow, a boar, a wolf of size 1.6 carry one too
+ *    POINTS  in the world: beast.head(), mouth(), coat(q, round), worldOffset(beast.J.head) and the rest of J (hip, chest, neck, head, mouth, tail, footHL ...; add x, y, z); tall: how high its back is; shadow: how wide its shadow
+ *    A KIND OF YOUR OWN  E.BEASTS.warg = { ...E.BEASTS.wolf, size: 1.4, fat: 1.15, legs: 1.1, coats: { ash: { ...E.BEASTS.wolf.coats.grey, eye: '#ff5030' } } }; new E.Beast({ kind: 'warg' }). size, legs, long, fat and big (its head) are shares of the one
+ *      it is made from; its lengths, trunk, head, tail and paces are the numbers beside them, in units at size 1 (E.BEASTS.wolf says them all)
+ *    AN ACT OF YOUR OWN  E.BEAST_ACTS.stretch = { beats: [['down', .4], ['holds', .7], ['up', .3]], still: true, fade: .1, out: .2, rows: [[0, {}], [1, { z: [1, .6], ff: [.5, .05, 0], n: [.3, 0], j: .8 }], [2, { z: [1, .6], ff: [.5, .05, 0], n: [.4, 0], j: 1 }], [3, {}]] };
+ *      beast.play('stretch'), or stretch: true. rows: [when, a row]: when is the beat's place in the list and how far through it, the row's numbers as the note above E.BEAST_ACTS has them. It lies over all the engine's own
+ *    WHAT IT COSTS  a hundred walking cost what a hundred Humanoids do: some .4 ms to pose and 2 to 4 ms to draw a frame on a desktop (a wolf's ruff a third more than a man, a horse's mane and size twice).
+ *    It does not swim, climb or wade: where the water is deep is the game's to say. In a section of its own: a copy whose game has no animals can drop it (and section 32's pet, coax and cradle go by it).
+ * ============================================================================= */
+/* ---- 33 begins ---- */
+/** E.BEASTS: what kinds there are, by name: hound, wolf, cat, boar, horse, sheep, cow, deer, hen. Each is numbers: its lengths, its trunk, its head, its tail, its paces and its coats (section 33's
+ *  A KIND OF YOUR OWN). E.BEASTS.fox = { ...E.BEASTS.wolf, legs: .8 } is one more */
+const BEASTS = {
+  hound: {
+    size: .85, leg: 10.8, len: 9.6, hip: [10.8, 1.7], sh: [11, 1.5], hind: [4.6, 4.8, 3.6], fore: [4.8, 5, 2], rh: [2.3, 1.2, .72, .7], rf: [1.7, 1, .74, .7], foot: 'paw', footR: .82, rest: 'paws',
+    body: [[-.12, .5, 1.9, 2], [.12, .6, 2.3, 2.5], [.4, .9, 2.1, 2.2], [.68, .4, 2.5, 2.8], [.96, .1, 2.5, 3.2], [1.16, .7, 2, 2.5]],
+    neck: { at: [1.12, 1.3], len: 5.2, r: [2.3, 1.7], up: .95 },
+    head: { skull: [2.65, 2.35, 2.35], muzzle: [1.4, -.5, 4.5, -1, 1.5, 1.1], jaw: [1.2, -1.4, 3.8, -1.9, .85, .55], nose: [5.1, -.55, .75], eye: [1.8, 1.4, .7], ear: { kind: 'flop', at: [-.5, 1.8, 1.3], to: [.3, 3.1, -2.2], w: 1.5 }, pitch: -.12 },
+    tail: { n: 4, len: 8.4, r: [.9, .7, .45], up: .95, curl: .5 }, pace: [34, 76], wags: true, call: .32,
+    coats: {
+      tan: { coat: '#b8793c', under: '#e8cfa0', ear: '#6b3d22', paw: '#ecd8b0', muzzle: '#e2bf8c', nose: '#2a1a1c', eye: '#1c1014', tip: '#f2e2c0', tongue: '#e0707a', tooth: '#fff8e8' },
+      black: { coat: '#34323c', under: '#b8743c', ear: '#242229', paw: '#b8743c', low: '#b8743c', muzzle: '#b8743c', nose: '#141014', eye: '#f0d8a0', tip: '#34323c', tongue: '#e0707a', tooth: '#fff8e8' },
+      patched: { coat: '#e8dcc6', under: '#d8c8ae', patch: '#8a5430', ear: '#6e4024', head: '#8a5430', blaze: '#f4ecdc', paw: '#f0e6d2', muzzle: '#f0e6d2', nose: '#2a1a1c', eye: '#1c1014', tip: '#f4ecdc', tongue: '#e0707a', tooth: '#fff8e8' },
+      grey: { coat: '#8c8f9c', back: '#6a6c7a', under: '#c8c6c4', ear: '#565866', paw: '#d4d2ce', muzzle: '#c0bebe', nose: '#1c181c', eye: '#1c1418', tip: '#d4d2ce', tongue: '#e0707a', tooth: '#fff8e8' }
+    }
+  },
+  wolf: {
+    leg: 11.6, len: 11, hip: [11.4, 1.8], sh: [11.8, 1.6], hind: [4.9, 5.1, 3.9], fore: [5.2, 5.4, 2.2], rh: [2.5, 1.3, .78, .75], rf: [1.9, 1.15, .8, .75], foot: 'paw', footR: .95, rest: 'paws',
+    body: [[-.12, .5, 2, 2.2], [.1, .7, 2.5, 2.8], [.4, .9, 2.4, 2.6], [.68, .5, 2.9, 3.2], [.96, .3, 3, 3.8], [1.16, .9, 2.6, 3.2]],
+    neck: { at: [1.12, 1.4], len: 5.8, r: [3.3, 2.6], up: .5, ruff: 1.5, crest: .9 },
+    head: { skull: [2.8, 2.75, 2.5], muzzle: [1.6, -.55, 5.5, -1.1, 1.65, 1.05], jaw: [1.4, -1.6, 4.9, -2, .9, .55], nose: [6.05, -.7, .72], eye: [2, 1.5, .75], ear: { kind: 'prick', at: [-.4, 1.55, 1.7], to: [-.9, 2.2, 4.9], w: 1.35 }, pitch: -.16 },
+    tail: { n: 4, len: 10.5, r: [1.1, 1.95, 1.5, .5], up: -.8, curl: .35 }, pace: [36, 84], call: .3,
+    coats: {
+      grey: { coat: '#80828e', back: '#4a4b58', under: '#dcd6c6', mask: '#e2dccc', ear: '#5a5b68', inner: '#c8a8a0', low: '#b9b3a6', paw: '#d8d2c2', muzzle: '#cfc8ba', nose: '#1a161c', eye: '#f2b62c', tip: '#3a3a46', tongue: '#c85a62', tooth: '#fff8e8' },
+      black: { coat: '#3c3a46', back: '#262430', under: '#5a5664', mask: '#5e5a68', ear: '#2c2a36', inner: '#6a5058', low: '#34323e', paw: '#46434f', muzzle: '#4c4956', nose: '#120e14', eye: '#ffd04a', tip: '#1e1c26', tongue: '#c85a62', tooth: '#fff8e8' },
+      white: { coat: '#d6dae2', back: '#aeb6c6', under: '#f0f0ee', mask: '#f4f4f2', ear: '#b0b6c4', inner: '#d8a8a4', low: '#dcdfe4', paw: '#eceef0', muzzle: '#e8eaec', nose: '#22202a', eye: '#6ac0e8', tip: '#a4acbc', tongue: '#d8707a', tooth: '#ffffff' },
+      brown: { coat: '#8a6a4a', back: '#50382a', under: '#dcc8a4', mask: '#e4d2b0', ear: '#6a4a34', inner: '#c89a88', low: '#b89670', paw: '#d8c4a0', muzzle: '#cbb48e', nose: '#1a1214', eye: '#f2b62c', tip: '#3a2820', tongue: '#c85a62', tooth: '#fff8e8' }
+    }
+  },
+  cat: {
+    size: .9, leg: 6.2, len: 6.9, hip: [6.4, 1.1], sh: [6.2, 1], hind: [2.7, 2.9, 2.1], fore: [2.8, 2.9, .95], rh: [1.55, .82, .55, .55], rf: [1.1, .72, .55, .55], foot: 'paw', footR: .64, rest: 'loaf',
+    body: [[-.12, .2, 1.3, 1.45], [.14, .35, 1.55, 1.7], [.45, .4, 1.6, 1.7], [.75, .25, 1.6, 1.8], [1, .2, 1.5, 1.75], [1.17, .4, 1.2, 1.45]],
+    neck: { crest: .8, at: [1.1, .8], len: 2.9, r: [1.55, 1.4], up: .8 },
+    head: { skull: [2.4, 2.6, 2.2], pads: [2.1, .5, -.75, .85], jaw: [1.6, -1.2, 2.4, -1.5, .6, .5], nose: [2.75, -.35, .5], eye: [1.75, 1.15, .4], ear: { kind: 'prick', at: [-.1, 1.5, 1.4], to: [-.3, 2.1, 4.1], w: 1.25 }, pitch: -.04 },
+    tail: { n: 5, len: 9.2, r: [.6, .58, .52], up: 1.15, curl: -.75 }, pace: [22, 54], call: .5, purrs: true,
+    coats: {
+      ginger: { coat: '#dc8f42', under: '#f6e6cc', stripe: '#b4662a', ear: '#dc8f42', inner: '#f0b0a0', paw: '#f8ecd6', muzzle: '#f8ecd6', nose: '#d86a70', eye: '#2c5a24', tip: '#b4662a', tongue: '#e0707a' },
+      grey: { coat: '#8e94a2', under: '#dcdcdc', stripe: '#5c6272', ear: '#8e94a2', inner: '#e0a8a8', paw: '#e8e8e6', muzzle: '#e8e8e6', nose: '#c86a74', eye: '#c8a020', tip: '#5c6272', tongue: '#e0707a' },
+      black: { coat: '#34323e', under: '#46434f', ear: '#34323e', inner: '#8a6068', paw: '#34323e', muzzle: '#46434f', nose: '#1a161c', eye: '#c8e04a', tip: '#34323e', tongue: '#e0707a' },
+      white: { coat: '#e8e4dc', under: '#d6d0c6', ear: '#e8e4dc', inner: '#f0b8b0', paw: '#f0ece4', muzzle: '#f4f0ea', nose: '#e08a8a', eye: '#4a90c8', tip: '#e8e4dc', tongue: '#e0707a' },
+      patched: { coat: '#ece4d8', under: '#dcd2c4', patch: '#c8742e', ear: '#3a3238', head: '#ece4d8', inner: '#f0b0a8', paw: '#f2ece2', muzzle: '#f4eee6', nose: '#d86a70', eye: '#3a7a3a', tip: '#3a3238', tongue: '#e0707a' }
+    }
+  },
+  boar: {
+    size: .95, leg: 8.6, len: 11, hip: [8.8, 2], sh: [9, 2.1], hind: [3.8, 3.7, 2.8], fore: [4.1, 4, 1.5], rh: [2.6, 1.4, .82, .7], rf: [2.1, 1.25, .85, .72], foot: 'hoof', footR: .85, rest: 'paws',
+    body: [[-.14, 1, 2.3, 2.7], [.1, 1.5, 2.9, 3.3], [.4, 2, 3.3, 3.9], [.7, 2.4, 3.6, 4.6], [.98, 2.6, 3.5, 4.9], [1.18, 2.1, 3, 4]],
+    neck: { at: [1.14, 1.2], len: 4.4, r: [3.7, 3], up: -.12, crest: 1.6 },
+    head: { skull: [3.2, 2.4, 2.8], muzzle: [1.8, -.7, 7.1, -1.7, 2.1, 1.3], jaw: [1.6, -2, 5.6, -2.7, 1, .6], nose: [7.5, -1.6, 1.15], disc: true, eye: [2.3, 1.55, .9], ear: { kind: 'prick', at: [-.6, 1.6, 1.8], to: [-1.3, 2.5, 4.2], w: 1.2 }, tusk: [4.7, 1.2, -1.5, 1.4], pitch: -.4 },
+    tail: { n: 3, len: 5, r: [.42, .38, .36], up: -.7, curl: -.5, tuft: .75 }, pace: [26, 62], stride: .8, call: .26,
+    coats: {
+      brown: { coat: '#6e5140', back: '#33251f', under: '#87684f', ear: '#4a352a', inner: '#8a6050', low: '#3e2c24', hoof: '#1e1614', muzzle: '#7d5d4a', nose: '#b07a70', eye: '#140c0c', crest: '#2a1e1a', tooth: '#fff4dc', tip: '#2a1e1a', tongue: '#c85a62' },
+      black: { coat: '#423a40', back: '#201a20', under: '#584e54', ear: '#2c262c', inner: '#6a5054', low: '#2a2428', hoof: '#141014', muzzle: '#50464c', nose: '#8a5e5c', eye: '#ff7a3a', crest: '#161216', tooth: '#fff4dc', tip: '#161216', tongue: '#c85a62' },
+      pig: { coat: '#e2a598', under: '#d4988c', ear: '#d08c82', inner: '#e8b0a8', low: '#d89a8e', hoof: '#6a4a46', muzzle: '#e6aca0', nose: '#d88880', eye: '#2a1618', tip: '#d89a8e', tongue: '#c85a62' }
+    }
+  },
+  horse: {
+    leg: 18, len: 16.4, hip: [18.2, 2.3], sh: [17.6, 2.1], hind: [6.9, 7.3, 6.2], fore: [7, 8.2, 3.7], rh: [3.8, 1.9, 1.05, .95], rf: [2.7, 1.5, 1.05, .95], foot: 'hoof', footR: 1.3, rest: 'hoofs',
+    body: [[-.1, .8, 3.1, 3.5], [.12, 1, 3.9, 4.2], [.4, .4, 3.9, 4], [.68, .3, 4, 4.4], [.95, .6, 3.6, 4.8], [1.12, 1.1, 2.9, 4]],
+    neck: { at: [1.04, 2.2], len: 10.8, r: [3.8, 2.2], up: .98, mane: 2.6 },
+    head: { skull: [2.8, 1.95, 2.7], cheek: [.2, -1.1, 2.1], muzzle: [1.4, -.7, 8.2, -2, 2.05, 1.4], jaw: [2.5, -2.4, 7.2, -3, .8, .7], nose: [8.7, -1.5, .5], nostril: true, eye: [2, 1.6, .8], ear: { kind: 'leaf', at: [-.9, 1, 2.2], to: [-.7, 1.35, 5.2], w: 1 }, pitch: -.72 },
+    tail: { n: 5, len: 13, r: [1, 1.8, 1.9, 1.4, .5], up: -1.05, curl: -.3, hair: true }, pace: [36, 84, 132], call: 1.1, rises: 'fore',
+    coats: {
+      bay: { coat: '#9a5c34', under: '#b4774a', ear: '#8a5030', inner: '#5a3424', low: '#4a2c20', paw: '#efe6d6', hoof: '#2a2226', muzzle: '#6e4230', nose: '#2a1a18', eye: '#160e10', mane: '#2c1c1a', tip: '#2c1c1a', blaze: '#f4ecdc', tongue: '#d8707a' },
+      black: { coat: '#38323c', under: '#4a424e', ear: '#2c2630', inner: '#5a4a50', low: '#2a242e', hoof: '#1c181e', muzzle: '#453c48', nose: '#14101a', eye: '#d8b890', mane: '#1c1820', tip: '#1c1820', tongue: '#d8707a' },
+      grey: { coat: '#b4b6bc', under: '#cacbcd', ear: '#9a9ca4', inner: '#8a7c80', low: '#7c7e88', hoof: '#3a383e', muzzle: '#8c8c94', nose: '#33303a', eye: '#1a161c', mane: '#5c5e6a', tip: '#5c5e6a', tongue: '#d8707a' },
+      gold: { coat: '#d0a050', under: '#e2be7c', ear: '#c08f44', inner: '#8a6030', low: '#c8a060', paw: '#f2ead8', hoof: '#4a3a2e', muzzle: '#c49a5c', nose: '#4a3020', eye: '#20140e', mane: '#f0e6cc', tip: '#f0e6cc', blaze: '#f8f0e0', tongue: '#d8707a' },
+      patched: { coat: '#e4dac8', under: '#d2c6b2', patch: '#7a4a30', ear: '#7a4a30', head: '#7a4a30', inner: '#5a3424', low: '#e4dac8', hoof: '#4a3c36', muzzle: '#c8a48c', nose: '#3a2420', eye: '#160e10', mane: '#4a2e22', tip: '#efe6d6', blaze: '#f4ecdc', tongue: '#d8707a' }
+    }
+  },
+  sheep: {
+    size: .85, leg: 8.8, len: 9.4, hip: [9, 1.8], sh: [9, 1.7], hind: [3.6, 3.8, 3], fore: [3.9, 4.2, 1.6], rh: [1.5, .95, .6, .58], rf: [1.2, .85, .6, .58], foot: 'hoof', footR: .75, rest: 'hoofs',
+    body: [[-.15, 1, 2.7, 2.9], [.1, 1.3, 3.5, 3.7], [.4, 1.4, 3.9, 4.1], [.7, 1.4, 3.9, 4.1], [1, 1.3, 3.5, 3.7], [1.18, 1.3, 2.8, 3.1]], wool: 1.35,
+    neck: { at: [1.14, 1.8], len: 3.8, r: [2.7, 1.9], up: .72 },
+    head: { skull: [2.2, 1.7, 1.9], muzzle: [1.2, -.4, 4, -1.2, 1.35, .95], jaw: [1, -1.2, 3.4, -1.9, .7, .5], nose: [4.6, -.9, .5], eye: [1.6, 1.3, .45], ear: { kind: 'side', at: [-.5, 1.5, .5], to: [-.7, 4, -.7], w: .85 }, pitch: -.38 },
+    tail: { n: 2, len: 2.8, r: [1.2, 1.1, .8], up: -1, curl: 0 }, pace: [26, 58], stride: .88, call: .6,
+    coats: {
+      white: { coat: '#e9dfcc', under: '#d0c2ac', face: '#3a3036', ear: '#3a3036', inner: '#6a5058', low: '#3a3036', upper: '#3a3036', hoof: '#1c1618', muzzle: '#3a3036', nose: '#1c1618', eye: '#f0d890', tip: '#e9dfcc', tongue: '#d8707a' },
+      pale: { coat: '#ece4d4', under: '#d4c8b4', face: '#dccab0', ear: '#d4bea4', inner: '#e0aca0', low: '#cbb79c', upper: '#cbb79c', hoof: '#5a4a40', muzzle: '#e2d2ba', nose: '#8a6058', eye: '#1c1418', tip: '#ece4d4', tongue: '#d8707a' },
+      black: { coat: '#4a424a', under: '#38323a', face: '#2a242a', ear: '#2a242a', inner: '#5a4650', low: '#2a242a', upper: '#2a242a', hoof: '#141014', muzzle: '#302a30', nose: '#141014', eye: '#e8d080', tip: '#4a424a', tongue: '#d8707a' }
+    }
+  },
+  cow: {
+    leg: 14.6, len: 16.4, hip: [15, 2.9], sh: [14.4, 2.7], hind: [6.1, 6.1, 4.9], fore: [6.1, 6.3, 2.8], rh: [3.4, 1.8, 1.1, 1.05], rf: [2.7, 1.6, 1.15, 1.05], foot: 'hoof', footR: 1.4, rest: 'hoofs',
+    body: [[-.12, 1.5, 3.7, 3.9], [.08, 1.6, 4.6, 5], [.38, .7, 5.1, 5.8], [.68, .5, 5, 5.9], [.97, .8, 4.4, 5.6], [1.14, .6, 3.4, 4.7]], udder: [.2, -5, 2.1],
+    neck: { at: [1.08, 2.6], len: 6.8, r: [3.9, 2.7], up: .3 },
+    head: { skull: [3.1, 2.6, 2.6], cheek: [.6, -1, 2], muzzle: [1.8, -.7, 6.7, -1.7, 2.1, 1.75], jaw: [2, -2.2, 5.8, -3, 1, .9], nose: [7.3, -1.2, 1.55], disc: true, eye: [2, 2, .6], ear: { kind: 'side', at: [-.7, 2.2, .9], to: [-1, 5.4, .2], w: 1.15 }, horn: 'cow', pitch: -.5 },
+    tail: { n: 5, len: 13, r: [.55, .5, .45], up: -1.35, curl: .05, tuft: 1.15 }, pace: [26, 66], stride: .88, call: 1.4,
+    coats: {
+      patched: { coat: '#ece2d2', under: '#d6c8b6', patch: '#2e2a30', ear: '#2e2a30', inner: '#d8a0a0', head: '#2e2a30', blaze: '#f2ece0', hoof: '#3a3034', muzzle: '#f0e8da', nose: '#e4a49c', eye: '#1c1416', horn: '#e8d8b0', udder: '#eeb0a8', tip: '#2e2a30', tongue: '#d8707a' },
+      brown: { coat: '#a8683a', under: '#c89464', ear: '#8a5030', inner: '#d8a08c', hoof: '#2e2220', muzzle: '#dcc09a', nose: '#5a3a34', eye: '#1a1010', horn: '#e8d8b0', udder: '#e4a89c', tip: '#5a3420', tongue: '#d8707a' },
+      red: { coat: '#e8dccb', under: '#d2c4b0', patch: '#a04a2c', ear: '#a04a2c', inner: '#d8a0a0', head: '#a04a2c', blaze: '#f2ece0', hoof: '#4a3830', muzzle: '#f0e4d4', nose: '#e4a49c', eye: '#1c1010', horn: '#e8d8b0', udder: '#eeb0a8', tip: '#e8dccb', tongue: '#d8707a' },
+      black: { coat: '#3a343c', under: '#4a434c', ear: '#2c272e', inner: '#8a6066', hoof: '#1a161a', muzzle: '#6a6068', nose: '#2a242a', eye: '#f0c860', horn: '#d8c8a0', tip: '#1e1a20', tongue: '#d8707a' }
+    }
+  },
+  deer: {
+    leg: 14.2, len: 11.2, hip: [14.4, 1.5], sh: [14, 1.35], hind: [5.4, 5.9, 5.2], fore: [5.6, 6.6, 2.9], rh: [2.3, 1.1, .6, .55], rf: [1.6, .92, .62, .55], foot: 'hoof', footR: .72, rest: 'hoofs',
+    body: [[-.12, .7, 2, 2.3], [.12, .7, 2.4, 2.7], [.4, .5, 2.3, 2.6], [.7, .3, 2.5, 2.9], [.97, .3, 2.3, 3.1], [1.14, .9, 1.8, 2.5]],
+    neck: { at: [1.06, 1.5], len: 7.8, r: [2.1, 1.35], up: 1.08 },
+    head: { skull: [2.2, 1.6, 1.8], muzzle: [1.2, -.4, 4.6, -1.1, 1.25, .8], jaw: [1.2, -1.2, 4, -1.7, .7, .45], nose: [5.1, -.7, .6], eye: [1.6, 1.25, .5], ear: { kind: 'leaf', at: [-.7, 1.2, 1.1], to: [-1.2, 4.1, 3.3], w: 1.25 }, pitch: -.3 },
+    tail: { n: 2, len: 2.8, r: [.9, 1, .5], up: -.7, curl: 0, flag: true }, pace: [34, 78], fast: 'bound', call: .3,
+    coats: {
+      red: { coat: '#b0713c', back: '#8a5228', under: '#f0e2c8', ear: '#9a6034', inner: '#e8c8b0', low: '#8a5a34', paw: '#6a4428', hoof: '#241a18', muzzle: '#8a5a38', chin: '#f0e2c8', nose: '#1e1416', eye: '#1a1012', tip: '#f8f0e0', rump: '#f0e2c8', antler: '#d8c098', tongue: '#d8707a' },
+      spotted: { coat: '#bd7a40', back: '#96592c', under: '#f0e2c8', dots: '#f4e8d0', ear: '#a4683a', inner: '#e8c8b0', low: '#9a6840', hoof: '#241a18', muzzle: '#94623c', chin: '#f0e2c8', nose: '#1e1416', eye: '#1a1012', tip: '#f8f0e0', rump: '#f0e2c8', antler: '#d8c098', tongue: '#d8707a' },
+      white: { coat: '#dcdad2', under: '#f0efea', ear: '#c8c4ba', inner: '#e8bcb0', low: '#c4bfb4', hoof: '#5a5450', muzzle: '#ccc8be', chin: '#f4f2ee', nose: '#3a3034', eye: '#3a1a2a', tip: '#ffffff', rump: '#f8f6f2', antler: '#e8dcc0', tongue: '#d8707a' }
+    }
+  },
+  hen: {
+    size: .9, birds: true, root: .4, leg: 4.6, len: 4.4, hip: [4.9, 1.05], sh: [5.3, 1], hind: [1.7, 2.1, 2], fore: [1, 1, 1], rh: [1.25, .6, .36, .34], rf: [1, .6, .4, .4], foot: 'claw', footR: .7, rest: 'bird',
+    body: [[-.62, 1.5, .9, 1], [-.25, .8, 1.9, 2], [.2, .3, 2.45, 2.6], [.65, .3, 2.3, 2.6], [1.05, .9, 1.6, 2]],
+    neck: { at: [1, 1.7], len: 3.5, r: [1.55, .95], up: 1.15 },
+    head: { skull: [1.2, 1.1, 1.15], nose: [2.2, -.35, .3], eye: [.55, .95, .2], comb: .9, pitch: -.05 },
+    tail: { n: 2, len: 4.6, r: [1, .8, .4], up: .85, curl: .3, fan: 5 }, pace: [17, 38], fast: 'run', call: .35,
+    coats: {
+      red: { coat: '#b0542c', under: '#d88a4a', wing: '#8a3c22', low: '#e8b040', tip: '#4a2420', plume: '#5a2a24', comb: '#d8342c', beak: '#f0b83c', eye: '#1a0c0c' },
+      white: { coat: '#ece6da', under: '#d8cebc', wing: '#dcd2c0', low: '#e8b040', tip: '#d8cebc', plume: '#f0ebe0', comb: '#d8342c', beak: '#f0b83c', eye: '#1a0c0c' },
+      black: { coat: '#34303a', under: '#4a4450', wing: '#26222c', low: '#a89060', tip: '#1c3a3a', plume: '#24464a', comb: '#d8342c', beak: '#c8a048', eye: '#f0c050' },
+      cock: { coat: '#c8642c', under: '#3a2c30', wing: '#8a3420', low: '#e8b040', tip: '#1e4a4c', plume: '#1e5a58', hackle: '#f0b048', comb: '#e02c28', beak: '#f0b83c', eye: '#1a0c0c' }
+    }
+  }
+};
+E.BEASTS = BEASTS;
+// How it goes. td: when in a round each foot comes down (hind left, hind right, fore left, fore right: a share of the round); duty: the share of it that foot is down; L: how far a round goes, in legs, at the gait's slowest and its fastest; low: how low it goes; lift: how high the hind
+// and the fore feet are swung, in legs; bob: up and down twice a round, bobAt: when it is lowest; hop: once a round; pitch: how its two ends rock; flex: how its back bends and stretches; nod: its head's
+const BEAST_GAITS = {
+  stand:  { td: [0, .5, .25, .75], duty: .7, L: [1, 1], low: 1, lift: [.14, .16] },
+  walk:   { td: [0, .5, .25, .75], duty: .64, L: [.95, 1.6], low: .985, lift: [.13, .15], bob: .012, bobAt: .1, nod: .05 },
+  trot:   { td: [0, .5, .5, 0], duty: .45, L: [1.8, 2.7], low: .95, lift: [.22, .26], bob: .05, bobAt: .02, nod: .015 },
+  canter: { td: [.3, 0, .6, .3], duty: .33, L: [2.7, 3.5], low: .93, lift: [.26, .3], bob: .02, hop: .07, pitch: .1, flex: .05, nod: .02 },
+  run:    { td: [0, .5, .5, 0], duty: .42, L: [2.4, 3.6], low: .95, lift: [.3, .3], bob: .06, bobAt: .02 },
+  bound:  { td: [0, .05, .47, .52], duty: .2, L: [3.4, 5.2], low: .9, lift: [.28, .4], hop: .2, pitch: .16, flex: .08 },
+  gallop: { td: [0, .09, .57, .47], duty: .25, L: [3.3, 5.2], low: .89, lift: [.3, .32], hop: .09, pitch: .13, flex: .13 }
+};
+const HL = 0, HR = 1, FL = 2, FR = 3, BS_FEET = ['HL', 'HR', 'FL', 'FR'], BS_NONE = Object.freeze({});
+// A row: the numbers of a pose, any of them left out is what it was. z: [its hips', its shoulders' height, shares of what they are at a stand]; on: 'belly', 'side' or 'back', both as low as it lies on that; x, y: both ends ahead, aside, in legs; a: its back arched; b: bent round to its right,
+// radians; r: rolled; l: drawn out; n: its neck's rise and turn, dn: that much more; h: its head's pitch, turn and tilt, dh: more; j: jaws; e: ears back; o: eyes open; k: hackles; g: tongue; t: its tail's rise, turn and curl, dt: more; w: how it wags; nose: where its mouth is, [ahead of its
+// shoulder by its neck's and its head's length, aside, up, both in legs]; hf, ff (or hl, hr, fl, fr): where its feet are from where they stand, [ahead, out, up, 1 where it is no footing]; lh, lf: how the last part of a leg leans
+const BS_SIT = { z: [.35, .96], x: [.13, .13], hf: [.42, .14, 0], lh: 1.1, ff: [.02, -.01, 0], t: [-.5, .5, .5], dn: [.08, 0], a: .02 };
+const BS_LIES = {
+  paws: { on: 'belly', x: [.02, .02], hf: [.38, .32, 0], lh: 1.25, ff: [.4, .04, 0], lf: -1.3, t: [-.3, .7, .2], dn: [.05, 0] },
+  loaf: { on: 'belly', x: [.02, .02], hf: [.36, .16, 0], lh: 1.25, ff: [.16, -.04, 0], lf: -1.2, t: [-.95, 1.5, .8], dn: [-.05, 0] },
+  hoofs: { on: 'belly', hf: [.42, .3, 0], lh: 1.2, ff: [-.04, .03, 0], lf: 1.45, dn: [-.05, 0] },
+  bird: { on: 'belly', hf: [.12, .06, 0], lh: 1.3, dn: [-.1, 0] }
+};
+const BS_SLEEPS = {
+  paws: { ...BS_LIES.paws, nose: [.72, .02, .12], h: [-.1, 0, 0], o: 0, e: .15, t: [-.3, 1.3, .2] },
+  loaf: { on: 'belly', b: 2.2, n: [-.25, .9], h: [-.15, .8, .25], o: 0, e: .1, hl: [.42, -.3, .05, 1], hr: [.4, .42, .05, 1], fl: [-.3, -.3, .05, 1], fr: [-.26, .42, .05, 1], lh: 1.2, lf: .9, t: [-.28, -2.1, .28] },
+  hoofs: { on: 'belly', b: .5, n: [-.1, 1.75], h: [-.6, .8, 0], o: 0, e: .35, hf: [.42, .3, 0], lh: 1.2, ff: [-.04, .03, 0], lf: 1.45 },
+  bird: { on: 'belly', hf: [.12, .06, 0], lh: 1.3, n: [.7, 2.4], h: [-.5, .3, 0], o: 0 }
+};
+// angry: low in front, its tail up; and a cat's way: on its toes, its back an arch, its fur on end
+const BS_ANGRY = { z: [1, .9], n: [.02, 0], h: [-.02, 0, 0], j: .5, e: 1, k: 1, ff: [.06, .05, 0], t: [.3, 0, .05], w: 0 }, BS_ARCHED = { z: [1.12, 1.04], x: [.2, -.1], a: .62, n: [.05, .1], h: [-.12, .25, 0], j: .55, e: 1, k: 1, hf: [.16, -.02, 0], ff: [-.12, -.02, 0], t: [1.35, 0, .2], w: 0 };
+const BS_BELLYUP = { on: 'back', r: 2.95, b: .12, n: [-.1, .25], h: [.2, .3, 2.5], ff: [-.04, .1, .85, 1], lf: 1.3, hf: [.1, .26, .8, 1], lh: 1.1, t: [-.2, 0, .3], w: .7, j: .3, g: 1, e: .2 };
+// on its right side: its legs lie out to its left
+const BS_SIDE = { on: 'side', r: 1.42, b: -.1, n: [-.1, -.15], h: [-.06, -.1, 1.2], hl: [-.1, .62, .3, 1], hr: [.06, -.98, .05, 1], fl: [.1, .62, .28, 1], fr: [-.06, -.95, .05, 1], lh: .4, lf: .35, t: [-.15, -.3, .1], w: 0, e: .5, o: .55 };
+const BS_DEAD = { ...BS_SIDE, n: [-.22, -.25], h: [-.16, -.15, 1.35], hl: [-.24, .52, .22, 1], hr: [-.02, -1, .05, 1], fl: [.22, .5, .2, 1], fr: [.06, -.98, .05, 1], o: 0, j: .3, g: 1, e: .3 };
+const BS_HELDUP = { on: 'back', r: 3.05, a: .1, n: [-.75, 0], h: [-.7, 0, 3], ff: [.06, .06, .95, 1], lf: .7, hf: [-.06, .1, .95, 1], lh: .6, j: .5, e: .8, t: [-.9, 0, -.2], o: 1 };
+/* The acts, in the order they are laid: a later one lies over an earlier. beats, keep and stay as in E.ACTIONS (section 11c); much: true, its number says how much of it there is and it goes by its own clock, else how far through it is; rows: along its beats, [[when, a row, its ease], ...], one list
+   or one for each way of lying (paws, loaf, hoofs); still: only as it stands; two: its two ends go down and come up one after the other; stir: what swings on top of the rows (P: the pose, c: the clock, w: how much of it shows, b: the beast, A: { t, side }) */
+const bsS = (t, f) => Math.sin(t * f * TAU), bsEnv = (c, a, b, d = .15) => clamp(Math.min((c - a) / d, (b - c) / d), 0, 1);
+const BEAST_ACTS = {
+  graze: { beats: [['down', .5], ['tear', .5], ['chew', .6]], keep: ['tear', 'chew'], much: true, fade: .45, out: .4, rows: [[0, { z: [1, .96], nose: [.62, 0, .03], fl: [.1, 0, 0], fr: [-.1, 0, 0] }]],
+    stir(P, c, w, b) { const u = c % 1, i = Math.floor(c); if (b.K.birds) { const q = i ? Math.sin(u * TAU * 1.5 - .6) : -1; P.nose[2] += w * (q > 0 ? 0 : -q * 2.6); return; } if (i === 1) { P.nose[2] += w * .5 * Math.max(0, Math.sin(u * TAU)); P.nose[0] -= w * .9 * Math.max(0, Math.sin(u * TAU)); P.jaw += w * .25 * Math.max(0, Math.sin(u * TAU * 2)); } else if (i === 2) { P.nose[1] += w * .8 * Math.sin(u * TAU); P.jaw += w * .15 * Math.max(0, Math.sin(u * TAU * 3)); } } },
+  drink: { beats: [['down', .4], ['laps', .9]], keep: 'laps', much: true, fade: .35, out: .35, rows: [[0, { z: [1, .95], nose: [.62, 0, .05] }]], stir(P, c, w) { if (c > 1) { const q = Math.sin(c * TAU * 4); P.jaw += w * (.18 + .15 * q); P.tongue = Math.max(P.tongue, w * (q > 0 ? 1 : 0)); P.nose[2] += w * .25 * q; } } },
+  sniff: { beats: [['down', .25], ['sniffs', 1.3]], keep: 'sniffs', much: true, fade: .25, out: .25, rows: [[0, { z: [1, .97], nose: [.72, 0, .1] }]], stir(P, c, w, b) { const q = Math.sin(c * TAU); P.nose[1] += w * b.K.leg * .16 * q; P.nose[2] += w * .35 * Math.sin(c * TAU * 7); P.wag += w * .5; } },
+  dig: { beats: [['left', .16], ['right', .16]], loop: true, much: true, still: true, fade: .25, out: .25, rows: [[0, { z: [1, .7], x: [0, -.06], nose: [.6, 0, .14], hf: [.04, .08, 0], t: [1.1, 0, .4], w: .9, e: .2 }]],
+    stir(P, c, w, b) { const L = b.K.leg; if (b.K.birds) { const i = Math.floor(b.t * .8) & 1, u = bsFrac(b.t * 3.4), F = P.feet[i], up = u < .5 ? Math.sin(u * TAU) : 0; F[0] = lerp(F[0], L * (u < .5 ? lerp(-.5, .4, u * 2) : lerp(.4, -.5, u * 2 - 1)), w); F[2] = lerp(F[2], L * (.03 + .4 * up), w); P.free[i] = Math.max(P.free[i], w); P.nose[2] += w * 1.6; return; } for (const i of [0, 1]) { const u = bsFrac(c / 2 + (i ? .5 : 0)), a = u < .55 ? u / .55 : 1 - (u - .55) / .45, up = u < .55 ? 0 : Math.sin((u - .55) / .45 * Math.PI), F = P.feet[2 + i], k = w; F[0] = lerp(F[0], b.K.len / 2 + L * lerp(.42, -.28, ease.inOut(a)), k); F[1] = lerp(F[1], (i ? 1 : -1) * L * .1, k); F[2] = lerp(F[2], L * (.02 + .24 * up), k); P.free[2 + i] = lerp(P.free[2 + i], 1, k); P.lean[2 + i] = lerp(P.lean[2 + i], .2 + .9 * up, k); P.leanW[2 + i] = Math.max(P.leanW[2 + i], k); } P.z[1] += w * L * .03 * bsS(c, 1); P.head[0] -= w * .05 * bsS(c, 1); } },
+  sit: { beats: [['down', .4], ['sat', 1]], keep: 'sat', much: true, still: true, two: 'hind', fade: .42, out: .34, rows: { paws: [[0, BS_SIT]], loaf: [[0, { ...BS_SIT, z: [.32, 1], ff: [-.04, -.03, 0], t: [-.45, 1.6, .4] }]], hoofs: [[0, BS_LIES.hoofs]], bird: [[0, BS_LIES.bird]] } },
+  lie: { beats: [['down', .6], ['lain', 1]], keep: 'lain', much: true, still: true, two: true, fade: .7, out: .55, rows: { paws: [[0, BS_LIES.paws]], loaf: [[0, BS_LIES.loaf]], hoofs: [[0, BS_LIES.hoofs]], bird: [[0, BS_LIES.bird]] } },
+  sleep: { beats: [['down', .9], ['sleeps', 1]], keep: 'sleeps', much: true, still: true, two: true, fade: 1, out: .5, rest: true, rows: { paws: [[0, BS_SLEEPS.paws]], loaf: [[0, BS_SLEEPS.loaf]], hoofs: [[0, BS_SLEEPS.hoofs]], bird: [[0, BS_SLEEPS.bird]] }, stir(P, c, w, b) { P.breath += w * .035 * Math.sin(b.t * 1.5); } },
+  roll: { beats: [['over', .5], ['wriggles', 1.1]], keep: 'wriggles', much: true, still: true, fade: .5, out: .4, rows: [[0, BS_BELLYUP]], stir(P, c, w, b) { const q = Math.sin(b.t * 7.5); P.bend += w * .28 * q; P.roll += w * .12 * Math.sin(b.t * 7.5 + 1); for (let i = 0; i < 4; i++) { P.feet[i][0] += w * b.K.leg * .08 * Math.sin(b.t * 9 + i * 1.7); P.feet[i][2] += w * b.K.leg * .06 * Math.sin(b.t * 8 + i * 2.3); } } },
+  bow: { beats: [['down', .28], ['bows', .8], ['up', .3]], much: false, still: true, fade: .1, out: .2, rows: [[0, {}], [1, { z: [1.02, .42], x: [-.02, .02], ff: [.36, .07, 0], lf: -1.25, hf: [-.02, .04, 0], dn: [.1, 0], h: [.12, 0, 0], t: [1.35, 0, .4], w: 1.3, j: .35, g: .7, e: .1 }, ease.outBack], [2, { z: [1.02, .42], x: [-.02, .02], ff: [.36, .07, 0], lf: -1.25, hf: [-.02, .04, 0], dn: [.1, 0], h: [.12, 0, 0], t: [1.35, 0, .4], w: 1.3, j: .35, g: .7, e: .1 }], [3, {}]] },
+  scratch: { beats: [['up', .35], ['scratches', .5]], keep: 'scratches', much: true, still: true, fade: .4, out: .3, rows: [[0, { ...BS_SIT, r: .16, b: -.3, hl: [.86, .16, .86, 1], n: [.7, -.35], h: [-.2, -.35, -.55], o: .3, e: .5, t: [-.4, .3, .4] }]], stir(P, c, w, b) { const q = Math.sin(b.t * 46); P.feet[HL][0] += w * b.K.leg * .1 * q; P.feet[HL][2] += w * b.K.leg * .07 * q; P.head[2] += w * .08 * q; } },
+  groom: { beats: [['up', .35], ['licks', .55]], keep: 'licks', much: true, still: true, fade: .4, out: .3, rows: [[0, { ...BS_SIT, z: [.32, .98], fr: [.2, -.16, .82, 1], lf: .9, n: [.5, .2], h: [-.55, .15, .1], o: 0, t: [-.45, 1.4, .4] }]], stir(P, c, w, b) { const q = Math.sin(c * TAU * 2); P.head[0] += w * .22 * q; P.tongue = Math.max(P.tongue, w * (q > 0 ? 1 : 0)); P.jaw += w * .12; P.feet[FR][2] -= w * b.K.leg * .04 * q; } },
+  rear: { beats: [['up', .3], ['paws', .5]], keep: 'paws', much: true, still: true, fade: .3, out: .32, rows: [[0, { z: [.92, 1.8], x: [.12, .06], hf: [.2, .06, 0], lh: .5, ff: [.02, .02, 1.42, 1], lf: 1.1, n: [1.1, 0], h: [-.25, 0, 0], e: .7, j: .35, t: [-.6, 0, .2] }]], stir(P, c, w, b) { for (const i of [0, 1]) { const q = Math.sin(b.t * 13 + i * 2.6); P.feet[2 + i][0] += w * b.K.leg * .16 * q; P.feet[2 + i][2] += w * b.K.leg * .12 * Math.cos(b.t * 13 + i * 2.6); } P.z[1] += w * b.K.leg * .02 * Math.sin(b.t * 9); } },
+  held: { beats: [['held', 1]], loop: true, much: true, fade: .15, out: .15, rows: [[0, { z: [.28, .36], a: .06, b: .5, hf: [.3, -.1, .06, 1], lh: 1, ff: [.1, -.08, .1, 1], lf: 1, dn: [.05, .1], t: [-1.1, 0, .2], o: .55, w: 0 }]], stir(P, c, w, b) { for (let i = 0; i < 4; i++) P.feet[i][0] += w * b.K.leg * .03 * Math.sin(b.t * 2.2 + i); } },
+  alert: { beats: [['up', .2], ['stands', 1]], keep: 'stands', much: true, still: true, fade: .16, out: .25, rows: [[0, { z: [1, 1.03], x: [.03, .04], dn: [.16, 0], h: [.02, 0, 0], e: -.35, fr: [.06, -.02, .4, 1], lf: 1.35, t: [.15, 0, .05], w: 0 }]] },
+  flap: { beats: [['down', .1], ['up', .1]], loop: true, much: true, fade: .08, out: .15, stir(P, c, w, b) { P.wing = Math.max(P.wing, w); P.z[1] += w * b.K.leg * .1; P.neck[0] += w * .15; } },
+  prowl: { beats: [['low', 1]], loop: true, much: true, fade: .25, out: .25, rows: [[0, { z: [.84, .72], n: [-.02, 0], h: [.04, 0, 0], e: .55, t: [-.45, 0, .25], w: 0 }]], stir(P, c, w, b) { P.blades = w; } },
+  gather: { beats: [['coils', .3], ['wiggles', .6]], keep: 'wiggles', much: true, still: true, fade: .16, out: .06, rows: [[0, { z: [.6, .62], x: [-.12, -.2], hf: [.16, .06, 0], lh: .7, ff: [-.02, .03, 0], n: [.02, 0], h: [.05, 0, 0], e: .7, k: .6, t: [-.15, 0, .1], w: 0 }]], stir(P, c, w, b) { if (c > 1) P.y[0] += w * b.K.leg * .05 * Math.sin(b.t * 24); } },
+  petted: { beats: [['leans', 1]], loop: true, much: true, fade: .25, out: .4, stir(P, c, w, b, A) {
+    const sd = A.side, L = b.K.leg, u = clamp(+b._s.petU || 0, 0, 1), soft = w * (b.K.purrs ? 1 : .8), tall = b.K.leg * b._sz > 12.5; P.eye *= 1 - .85 * w; P.ear = lerp(P.ear, tall ? .25 : .55, w); P.roll -= w * .09 * sd; P.y[0] += w * L * .05 * sd; P.y[1] += w * L * .06 * sd;
+    if (b.K.purrs) { P.arch += w * L * .1 * (1 - Math.abs(u - .55) * 1.4); P.z[0] += w * L * .1 * clamp(u * 2 - .8, 0, 1); P.tail[0] = lerp(P.tail[0], 1.35, w); P.tail[2] = lerp(P.tail[2], .25, w); P.head[2] -= w * .3 * sd * (1 - u); P.head[0] += w * .2; P.neck[1] += w * .3 * sd; }
+    else if (tall) { P.neck[0] -= w * .28; P.neck[1] += w * .16 * sd; P.head[0] -= w * .06; P.head[1] += w * .15 * sd; P.head[2] += w * .1 * sd * Math.sin(b.t * 1.7); }
+    else { P.neck[0] += w * .12; P.neck[1] += w * .42 * sd; P.head[0] += w * .3; P.head[1] += w * .3 * sd; P.head[2] -= w * .28 * sd; P.wag = Math.max(P.wag, w * (b.K.wags ? 1.35 : .5)); P.jaw += soft * .22; P.tongue = Math.max(P.tongue, b.K.wags ? w : 0); if (b.K.wags) { P.tail[0] = lerp(P.tail[0], .8, w); P.y[0] += w * L * .035 * Math.sin(b.t * 17); } }
+  } },
+  snarl: { beats: [['bares', 1]], loop: true, much: true, fade: .14, out: .25, rows: { paws: [[0, BS_ANGRY]], loaf: [[0, BS_ARCHED]] }, stir(P, c, w, b) { const q = Math.sin(b.t * 47); if (b.K.rest === 'loaf') P.fluff = Math.max(P.fluff, w); if (b.K.birds) P.wing = Math.max(P.wing, w * .5); P.head[2] += w * .03 * q; P.jaw += w * .07 * Math.sin(b.t * 9); P.roll += w * .008 * q; } },
+  call: { beats: [['breath', .25], ['calls', .5], ['ends', .25]], long: b => b.K.call, fade: .04, out: .1, stir(P, c, w, b) { const k = bsEnv(c, .3, 2.4, .5) * w, slow = b.K.call > .8; P.neck[0] += k * (slow ? .12 : .16); P.head[0] += k * (slow ? .38 : .3); P.jaw = Math.max(P.jaw, k * (slow ? .55 : .85)); P.z[1] += k * b.K.leg * .03; P.x[1] += k * b.K.leg * (slow ? .02 : .05); P.ear = lerp(P.ear, .4, k); if (slow && b.K.head.ear && b.K.head.ear.kind === 'leaf') { P.neck[0] += k * .2; P.head[1] += k * .12 * Math.sin(c * 14); } } },
+  howl: { beats: [['lifts', .45], ['howls', 1.5], ['lowers', .5]], fade: .1, out: .25, rows: [[0, {}], [.9, { n: [1.3, 0], h: [.95, 0, 0], j: .5, e: .8, o: 0, k: .2, w: 0 }], [2, { n: [1.34, 0], h: [1.02, 0, 0], j: .55, e: .8, o: 0, k: .2, w: 0 }], [3, {}]], stir(P, c, w, b) { const k = bsEnv(c, 1, 2, .2) * w; P.neck[0] += k * .04 * Math.sin(b.t * 9); P.jaw += k * .06 * Math.sin(b.t * 13); P.z[1] += k * b.K.leg * .03; } },
+  shake: { beats: [['sets', .16], ['shakes', .66], ['settles', .26]], fade: .04, out: .12, stir(P, c, w, b) { const k = bsEnv(c, .1, 2.6, .5) * w, f = b.t * TAU * 7; P.roll += k * .42 * Math.sin(f - 1.1); P.head[2] += k * .75 * Math.sin(f); P.neck[1] += k * .16 * Math.sin(f); P.head[0] -= k * .2; P.eye *= 1 - k; P.earFlap = k; P.wag += k * .8; P.z[0] -= k * b.K.leg * .05; P.z[1] -= k * b.K.leg * .07; for (let i = 0; i < 4; i++) P.feet[i][1] += k * b.K.leg * .08 * (i & 1 ? 1 : -1); } },
+  paw: { beats: [['lifts', .22], ['rakes', .2], ['back', .16]], loop: true, much: true, still: true, fade: .1, out: .15, rows: [[0, { z: [1.02, .92], n: [-.35, 0], h: [-.75, 0, 0], e: .8, k: 1, t: [.9, 0, .3], w: 0 }]], stir(P, c, w, b, A) { const L = b.K.leg, i = A.side > 0 ? FR : FL, u = c / 3, F = P.feet[i], x = u < .38 ? lerp(-.1, .34, ease.inOut(u / .38)) : u < .72 ? lerp(.34, -.46, (u - .38) / .34) : lerp(-.46, -.1, (u - .72) / .28), z = u < .38 ? .34 * Math.sin(u / .38 * Math.PI * .8) : u < .72 ? .02 : .16 * Math.sin((u - .72) / .28 * Math.PI); F[0] = lerp(F[0], b.K.len / 2 + L * x, w); F[2] = lerp(F[2], L * z, w); P.free[i] = Math.max(P.free[i], w); P.head[1] += w * .12 * Math.sin(b.t * 6); } },
+  charge: { beats: [['runs', 1]], loop: true, much: true, fade: .14, out: .2, rows: [[0, { z: [1, .93], n: [-.45, 0], h: [-.62, 0, 0], e: 1, k: 1, t: [1.05, 0, .3], w: 0 }]] },
+  bite: { beats: [['draws', .15], ['snaps', .07], ['holds', .09], ['back', .2]], fade: .03, out: .1, rows: [[0, {}], [.85, { z: [.86, 1.02], x: [-.14, -.24], n: [.85, 0], h: [.18, 0, 0], j: .9, e: .9, k: .7, w: 0 }], [1, { z: [.86, 1.02], x: [-.14, -.26], n: [.85, 0], h: [.18, 0, 0], j: 1, e: .9, k: .7, w: 0 }], [1.7, { z: [1, .9], x: [.2, .44], n: [.08, 0], h: [-.05, 0, 0], j: 1.1, e: 1, k: .7, w: 0 }, ease.inQuad], [2, { z: [1, .88], x: [.22, .48], n: [.02, 0], h: [-.16, 0, 0], j: 0, e: 1, k: .7, w: 0 }], [3, { z: [.98, .9], x: [.12, .32], n: [.12, 0], h: [-.1, 0, 0], j: 0, e: 1, k: .7, w: 0 }], [4, {}]], stir(P, c, w) { if (c > 2 && c < 3.2) P.head[2] += w * .4 * Math.sin((c - 2) * 11); } },
+  leap: { beats: [['springs', .25], ['flies', .5], ['reaches', .25]], fade: .05, out: .12, air: true, rows: [[0, { z: [.95, 1.14], x: [0, .06], hf: [-.6, 0, .06, 1], lh: -.75, ff: [.3, .02, .8, 1], lf: 1, n: [.55, 0], h: [0, 0, 0], j: .4, e: .8, k: .6 }], [.8, { z: [1, 1.14], l: 1.07, hf: [-1.02, .02, .5, 1], lh: -.6, ff: [.86, .06, 1.1, 1], lf: -.35, n: [.34, 0], h: [0, 0, 0], j: 1, e: .9, k: .7, t: [.1, 0, .1] }],
+    [2, { z: [1.12, 1.02], l: 1.05, hf: [-.95, .02, .82, 1], lh: -.3, ff: [.88, .06, .62, 1], lf: -.5, n: [.16, 0], h: [-.12, 0, 0], j: .9, e: .9, k: .7, t: [.3, 0, .1] }], [3, { z: [1.02, .84], a: .08, hf: [.2, .05, .3, 1], lh: .6, ff: [.44, .06, .03, 1], lf: -.45, n: [.25, 0], h: [-.05, 0, 0], j: .3, e: .7 }]] },
+  gore: { beats: [['dips', .17], ['tosses', .11], ['held', .1], ['back', .22]], fade: .04, out: .1, sided: true, rows: [[0, {}], [.85, { z: [1, .72], x: [-.04, -.08], n: [-.75, -.3], h: [-.85, -.35, -.35], e: 1, k: 1, ff: [.02, .06, 0] }], [1, { z: [1, .7], x: [-.04, -.06], n: [-.78, -.3], h: [-.85, -.35, -.35], e: 1, k: 1, ff: [.02, .06, 0] }], [2, { z: [.92, 1.22], x: [.08, .24], n: [.55, .3], h: [.55, .3, .5], e: 1, k: 1, j: .4, ff: [.1, .06, .22, 1], lf: .8 }, ease.outQuad], [3, { z: [.93, 1.18], x: [.08, .22], n: [.5, .3], h: [.5, .3, .45], e: 1, k: 1, j: .3, ff: [.1, .06, .16, 1], lf: .7 }], [4, {}]] },
+  kick: { beats: [['bunches', .17], ['lashes', .08], ['held', .07], ['back', .24]], fade: .04, out: .12, rows: [[0, {}], [.9, { z: [1.04, .84], x: [.12, .1], a: .1, n: [.4, 0], h: [-.25, 0, 0], e: 1, hf: [.26, 0, .34, 1], lh: .9 }], [1, { z: [1.08, .82], x: [.12, .1], a: .1, n: [.4, 0], h: [-.25, 0, 0], e: 1, hf: [.24, 0, .4, 1], lh: .9 }], [2, { z: [1.24, .84], x: [-.04, .06], a: -.02, n: [.5, 0], h: [-.2, 0, 0], e: 1, hf: [-1.08, .04, 1, 1], lh: -1.1, t: [.6, 0, .3] }, ease.outQuad], [3, { z: [1.24, .84], x: [-.04, .06], a: -.02, n: [.5, 0], h: [-.2, 0, 0], e: 1, hf: [-1.08, .04, .96, 1], lh: -1.1, t: [.6, 0, .3] }], [4, {}]] },
+  buck: { beats: [['rears', .24], ['pitches', .2], ['lashes', .2]], loop: true, much: true, fade: .1, out: .2, rows: [[0, { z: [.92, 1.3], x: [0, 0], a: .16, n: [.5, 0], h: [-.9, 0, 0], e: 1, j: .3, ff: [0, 0, .32, 1], lf: 1.1 }], [1, { z: [.92, 1.36], a: .18, n: [.6, 0], h: [-.9, 0, 0], e: 1, j: .3, ff: [0, 0, .36, 1], lf: 1.1 }], [2, { z: [1.12, .86], a: .2, n: [-.1, 0], h: [-1.2, 0, 0], e: 1, j: .3, hf: [.05, 0, .3, 1], lh: .8 }, ease.inQuad], [2.5, { z: [1.36, .82], a: .1, n: [-.1, 0], h: [-1.1, 0, 0], e: 1, j: .3, hf: [-.62, .04, .85, 1], lh: -1, t: [.9, 0, .4] }, ease.outQuad], [3, { z: [.95, 1.2], a: .14, n: [.4, 0], h: [-.9, 0, 0], e: 1, j: .3 }]], stir(P, c, w, b) { P.bend += w * .3 * Math.sin(b.t * 5.3); P.roll += w * .12 * Math.sin(b.t * 6.1); } },
+  skid: { beats: [['slides', 1]], loop: true, much: true, fade: .06, out: .16, sided: true, rows: [[0, { z: [.66, .9], x: [.08, -.1], a: .04, hf: [.44, .1, 0, 1], lh: .9, ff: [.42, .08, 0, 1], lf: -.55, n: [.85, 0], h: [.05, 0, 0], e: .8, j: .25, t: [.9, 0, .4] }]], stir(P, c, w, b) { const q = Math.sin(b.t * 31); P.z[1] += w * .12 * q; P.head[0] += w * .03 * q; } },
+  crash: { beats: [['strikes', .07], ['thrown', .24], ['sits', .45], ['up', .34]], fade: .02, out: .15, rows: [[0, {}], [1, { z: [1.18, .8], x: [.2, .02], l: .82, a: .12, n: [-.1, 0], h: [-.7, 0, 0], e: 1, o: 0, j: .2, hf: [.1, .05, .2, 1] }, ease.outQuad], [1.55, { z: [.6, 1.12], x: [-.2, -.24], n: [1, 0], h: [.5, 0, .2], e: 1, o: 0, j: .5, ff: [.05, .1, .4, 1], lf: .9, hf: [.3, .16, 0] }], [2, { ...BS_SIT, z: [.35, .9], x: [-.05, -.08], n: [.5, .1], h: [-.35, 0, .3], o: 0, e: .8, ff: [.08, .14, 0] }], [3, { ...BS_SIT, z: [.35, .92], x: [-.05, -.08], n: [.6, -.1], h: [-.2, 0, -.25], o: .2, e: .7, ff: [.08, .14, 0] }], [4, {}]], stir(P, c, w, b) { if (c > 2.2 && c < 3.4) { const k = w * bsEnv(c, 2.2, 3.4, .3); P.head[1] += k * .5 * Math.sin(b.t * 30); P.head[2] += k * .35 * Math.sin(b.t * 30 + 1); P.earFlap = k; } } },
+  dizzy: { beats: [['reels', 1.3]], loop: true, much: true, fade: .15, out: .3, stir(P, c, w, b) { const a = c * TAU, L = b.K.leg; P.y[1] += w * L * .16 * Math.sin(a); P.y[0] += w * L * .1 * Math.sin(a - 1.2); P.roll += w * .16 * Math.sin(a + .4); P.bend += w * .22 * Math.sin(a - .6); P.z[0] -= w * L * .08; P.z[1] -= w * L * (.1 + .04 * Math.sin(a * 2)); P.neck[0] = lerp(P.neck[0], .1 + .22 * Math.cos(a), w); P.neck[1] += w * .4 * Math.sin(a); P.head[2] += w * .5 * Math.sin(a - .9); P.head[0] -= w * .15; P.eye *= 1 - .7 * w; P.ear = lerp(P.ear, .6, w); P.wag *= 1 - w; P.tail[0] -= w * .5; for (let i = 0; i < 4; i++) { P.feet[i][1] += w * L * (.12 * (i & 1 ? 1 : -1) + .14 * Math.sin(a + i)); P.feet[i][0] += w * L * .08 * Math.cos(a + i * 2); } } },
+  afraid: { beats: [['cowers', 1]], loop: true, much: true, fade: .16, out: .3, rows: [[0, { z: [.72, .74], e: 1, dn: [-.35, 0], h: [-.05, 0, 0], t: [-1.35, 0, -.55], w: 0, k: .3 }]], stir(P, c, w, b) { const q = Math.sin(b.t * 40); P.y[0] += w * .12 * q; P.y[1] += w * .1 * q; P.flag = w; } },
+  tumble: { beats: [['turns', .6]], fade: .06, out: .1, air: true, loop: true, rows: [[0, { on: 'side', a: .14, n: [.4, 0], h: [-.3, 0, 0], j: .5, e: .8, o: 0, t: [.2, 0, .5], hf: [0, 0, .5, 1], ff: [0, 0, .5, 1] }], [1, { on: 'side', a: .14, n: [.4, 0], h: [-.3, 0, 0], j: .5, e: .8, o: 0, t: [.2, 0, .5], hf: [0, 0, .5, 1], ff: [0, 0, .5, 1] }]], stir(P, c, w, b, A) {
+    const L = b.K.leg, u = clamp(c, 0, 1); P.over = w * A.side * (TAU + 1.42) * (1 - (1 - u) * (1 - u) * .4 - (1 - u) * .6); P.spin = w * .9 * u * A.side; const k = P.over, cs = Math.cos(k), sn = Math.sin(k), z = P.z[0];   // (once over and onto its side: its legs go round with it)
+    for (let i = 0; i < 4; i++) { const r = (i & 1 ? 1 : -1) * L * .14, d = -L * (.62 + .1 * Math.sin(b.t * 17 + i * 2)), F = P.feet[i]; F[0] = lerp(F[0], (i < 2 ? b._f0 - L * .2 : b._f1 + L * .2) + L * .16 * Math.sin(b.t * 15 + i * 1.9), w); F[1] = lerp(F[1], r * cs + d * -sn, w); F[2] = lerp(F[2], z + d * cs + r * -sn, w); }
+  } },
+  down: { beats: [['falls', .22], ['kicks', .5], ['lies', 1]], keep: 'lies', much: true, side: true, fade: .2, out: .34, rows: [[0, BS_SIDE]], stir(P, c, w, b, A) { const k = w * clamp(2 - c, 0, 1) * clamp(c * 2, 0, 1); for (let i = 0; i < 4; i++) { P.feet[i][0] += k * b.K.leg * .22 * Math.sin(b.t * 16 + i * 2.1); P.feet[i][2] += k * b.K.leg * .1 * Math.max(0, Math.sin(b.t * 16 + i * 2.1 + 1)); } P.breath += w * .03 * Math.sin(b.t * 5); } },
+  die: { beats: [['struck', .14], ['gives', .24], ['falls', .24], ['settles', .5]], stay: true, side: true, fade: .03, out: .3, rest: true, rows: [[0, {}], [.9, { z: [.95, .84], n: [.8, -.2], h: [.3, 0, -.2], j: .7, e: 1, o: .2, w: 0 }, ease.outQuad], [1.9, { z: [.74, .42], x: [.02, .06], r: .25, n: [-.1, -.1], h: [-.55, 0, .2], ff: [-.06, .1, 0], lf: .8, hf: [.08, .1, 0], j: .3, e: .7, o: .1, w: 0 }], [2.85, { ...BS_DEAD, hl: [-.2, .6, .5, 1], fl: [.2, .6, .5, 1], n: [.05, -.1] }, ease.inQuad], [3.25, { ...BS_DEAD, hl: [-.22, .55, .34, 1], fl: [.2, .52, .32, 1], n: [-.1, -.2] }], [4, BS_DEAD]] },
+  borne: { beats: [['up', 1]], loop: true, much: true, fade: .1, out: .1, rows: [[0, BS_HELDUP]], stir(P, c, w, b) { if (b._s.borne === 'limp') { for (let i = 0; i < 4; i++) { P.feet[i][2] = lerp(P.feet[i][2], b.K.leg * .45, w); P.feet[i][1] *= 1 + .9 * w; } P.neck[0] -= w * .4; P.eye = 0; return; } for (let i = 0; i < 4; i++) { P.feet[i][0] += w * b.K.leg * .3 * Math.sin(b.t * 15 + i * 1.9); P.feet[i][2] += w * b.K.leg * .16 * Math.cos(b.t * 13 + i * 2.4); } P.bend += w * .22 * Math.sin(b.t * 8); P.neck[1] += w * .35 * Math.sin(b.t * 7); } }
+};
+/** E.BEAST_ACTS: what a beast can do beside standing and going, by name: { beats, rows, stir, much, keep, stay, still, fade, out } (section 33's ONE OF YOUR OWN). beast.play(name) plays one,
+ *  and a word of the state by its name shows it */
+E.BEAST_ACTS = BEAST_ACTS;
+/* ---- the brushes ---- */
+// the ellipse whose half axes, squared and summed as they fall on the screen, are a (across), b, c (down), its middle at x, y, grown by d pixels: row by row, no corner worked out
+const bsEll = (g, x, y, a, b, c, d) => {
+  const e = (a + c) / 2, q = Math.sqrt((a - c) * (a - c) / 4 + b * b), rm = Math.sqrt(Math.max(.16, e - q)), k = Math.max(.2, 1 + d / rm), H = Math.sqrt(Math.max(.1, c)) * k + .2, n = Math.floor(H + .15), sl = b / Math.max(.1, c), W = Math.sqrt(Math.max(.05, a - b * sl)) * k, own = g._no === 0 && g._plain(), yc = Math.round(y), off = y - yc; let m = 0;
+  for (let i = -n; i <= n; i++) {
+    const dy = i - off, t = 1 - dy * dy / (H * H); if (t <= 0) continue; const w = W * Math.sqrt(t), mid = x + sl * dy, l = Math.round(mid - w), r = Math.max(l, Math.round(mid + w));
+    if (own) { if (m + 3 > _sp.length) m = _spans(g, m); _sp[m] = l; _sp[m + 1] = r; _sp[m + 2] = yc + i; m += 3; } else g.fillRect(l, yc + i, r - l + 1, 1);
+  }
+  if (own && m) _spans(g, m);
+};
+// a rounded bar from A to B, ra and rb its half widths in pixels
+const bsCap = (g, A, B, ra, rb, col, dx = 0, dy = 0) => {
+  const ax = A[0] + dx, ay = A[1] + dy, bx = B[0] + dx, by = B[1] + dy, vx = bx - ax, vy = by - ay, L = Math.sqrt(vx * vx + vy * vy);
+  if (ra < .75 && rb < .75) { px.line(g, ax, ay, bx, by, col, 1); return; }
+  if (L > .01) { const nx = -vy / L, ny = vx / L; _quad(g, ax + nx * ra, ay + ny * ra, bx + nx * rb, by + ny * rb, bx - nx * rb, by - ny * rb, ax - nx * ra, ay - ny * ra, col); }
+  px.disc(g, ax, ay, Math.max(0, ra - .35), col); px.disc(g, bx, by, Math.max(0, rb - .35), col);
+};
+// a limb of the house's shading: its dark side, and its own colour toward the light
+const bsLimb = (g, A, B, ra, rb, t, far) => { bsCap(g, A, B, ra, rb, far ? t.deep : t.sh); bsCap(g, A, B, Math.max(.45, ra - .7), Math.max(.4, rb - .7), far ? t.sh : t.base, -.5, -.5); };
+
+/* ---- small sums ---- */
+const bsLen = (x, y, z) => Math.sqrt(x * x + y * y + z * z), bsFrac = x => x - Math.floor(x), bsWay = (a, b) => bsFrac(b - a + .5) - .5;   // (bsWay: the shorter way round a clock of 1)
+const bsMul = (a, p, b, q) => [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
+// a knee: the joint between a and k, turned toward the way hint; where that is under the floor it goes round the line from a to k until it is not, so its bones keep their lengths. q.b is the knee, q.c its far end
+const bsKnee = (q, a, k, A, B, hint, floor) => {
+  const w = ik3(a, k, A, B, hint), b = q.b = w[0]; q.c = w[1]; if (b[2] >= floor) return; const d = V3.sub(k, a), l = bsLen(d[0], d[1], d[2]); if (l < 1e-4) { b[2] = floor; return; }
+  const n = [d[0] / l, d[1] / l, d[2] / l], v = V3.sub(b, a), t = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], c = [a[0] + n[0] * t, a[1] + n[1] * t, a[2] + n[2] * t], e = V3.sub(b, c), f = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]], m = Math.sqrt(e[2] * e[2] + f[2] * f[2]), o = m > 1e-6 ? (floor - c[2]) / m : 2;
+  if (o >= 1) { const x = m > 1e-6 ? e[2] / m : 1, y = m > 1e-6 ? f[2] / m : 0; b[0] = c[0] + e[0] * x + f[0] * y; b[1] = c[1] + e[1] * x + f[1] * y; b[2] = Math.max(c[2] + e[2] * x + f[2] * y, floor); return; }
+  const at = Math.atan2(f[2], e[2]), g = Math.acos(clamp(o, -1, 1)), h = at > 0 ? at - g : at + g, x = Math.cos(h), y = Math.sin(h); b[0] = c[0] + e[0] * x + f[0] * y; b[1] = c[1] + e[1] * x + f[1] * y; b[2] = c[2] + e[2] * x + f[2] * y;
+};
+// what of a pose a row has, a bit for each: its heights, its shifts, its back (arch, bend, roll, length), its neck and head, its face, its tail, its mouth's place, each foot
+const bsHas = R => { if (R._has === undefined) { let m = 0; const K = [['z', 'on'], ['x'], ['a'], ['b'], ['r'], ['l'], ['n'], ['dn'], ['h'], ['j'], ['e'], ['o'], ['k'], ['g'], ['w'], ['t'], ['nose'], ['hf', 'hl'], ['hf', 'hr'], ['ff', 'fl'], ['ff', 'fr']]; K.forEach((k, i) => { if (k.some(q => R[q] !== undefined)) m |= 1 << i; }); Object.defineProperty(R, '_has', { value: m }); } return R._has; };
+// a row laid on the pose P, by w (wh, wf: its hind end's own, its fore end's) in what the row beside it, of the bits M, has too, and by v (vh, vf) in what that leaves out; sd -1: the other way round
+const bsLay = (P, R, b, sd, w, wh, wf, M = -1, v = w, vh = wh, vf = wf) => {
+  const K = b.K, L = K.leg, H = bsHas(R), at = i => (M & 1 << i ? w : v), to = (A, i, x, k) => { A[i] = lerp(A[i], x, k); };
+  if (H & 1) { const kh = M & 1 ? wh : vh, kf = M & 1 ? wf : vf, o = R.on ? b.rests[R.on] : null; if (o) { to(P.z, 0, o[0], kh); to(P.z, 1, o[1], kf); } if (R.z) { to(P.z, 0, K.hip[0] * R.z[0], kh); to(P.z, 1, K.sh[0] * R.z[1], kf); } }
+  if (H & 2) { to(P.x, 0, L * R.x[0], at(1)); to(P.x, 1, L * R.x[1], at(1)); } if (H & 4) P.arch = lerp(P.arch, L * R.a, at(2)); if (H & 8) P.bend = lerp(P.bend, sd * R.b, at(3)); if (H & 16) P.roll = lerp(P.roll, sd * R.r, at(4)); if (H & 32) P.long = lerp(P.long, R.l, at(5));
+  if (H & 64) { to(P.neck, 0, R.n[0], at(6)); to(P.neck, 1, sd * R.n[1], at(6)); } if (H & 128) { P.neck[0] += at(7) * R.dn[0]; P.neck[1] += at(7) * sd * R.dn[1]; } if (H & 256) { to(P.head, 0, R.h[0], at(8)); to(P.head, 1, sd * R.h[1], at(8)); to(P.head, 2, sd * R.h[2], at(8)); }
+  if (H & 512) P.jaw = lerp(P.jaw, R.j, at(9)); if (H & 1024) P.ear = lerp(P.ear, R.e, at(10)); if (H & 2048) P.eye = lerp(P.eye, R.o, at(11)); if (H & 4096) P.hackles = lerp(P.hackles, R.k, at(12)); if (H & 8192) P.tongue = lerp(P.tongue, R.g, at(13)); if (H & 16384) P.wag = lerp(P.wag, R.w, at(14));
+  if (H & 32768) for (const i of [0, 1, 2]) to(P.tail, i, i === 1 ? sd * R.t[1] : R.t[i], at(15)); if (H & 65536) { const N = P.nose, q = at(16), k = N[3] > 0 ? q : 1; to(N, 0, b._f1 + b._reach * R.nose[0], k); to(N, 1, sd * L * R.nose[1], k); to(N, 2, L * R.nose[2], k); to(N, 3, 1, q); }
+  for (let i = 0; i < 4; i++) {
+    const r = i & 1 ? 1 : -1, j = sd < 0 ? i ^ 1 : i, own = R[j === HL ? 'hl' : j === HR ? 'hr' : j === FL ? 'fl' : 'fr'], q = own || (i < 2 ? R.hf : R.ff), S = P.stand[i], ln = i < 2 ? R.lh : R.lf, both = M & 1 << 17 + j; if (!q) { if (!(M & 1 << 17 + j) || M === -1) P.free[i] *= 1 - (i < 2 ? wh : wf); continue; }
+    const k = both ? i < 2 ? wh : wf : i < 2 ? vh : vf, A = P.feet[i]; to(A, 0, S[0] + L * q[0], k); to(A, 1, own ? S[1] + sd * L * q[1] : S[1] + r * L * q[1], k); to(A, 2, L * q[2], k); P.free[i] = lerp(P.free[i], q[3] ? 1 : 0, k); if (ln !== undefined) { P.lean[i] = lerp(P.leanW[i] > .001 ? P.lean[i] : ln, ln, k); P.leanW[i] = lerp(P.leanW[i], 1, k); }
+  }
+};
+// ... and a list of them, [[when, a row, its ease], ...], at c of its clock: between two of them it is what lies between, by the whole weight w; what only one of the two has goes back to the beast's own on its way to the other
+const bsRows = (P, L, c, w, b, sd, wh, wf) => {
+  let i = 0; while (i < L.length - 2 && c > L[i + 1][0]) i++; const A = L[i], B = L[i + 1]; if (!B || A[1] === B[1]) { bsLay(P, A[1], b, sd, w, wh, wf); return; }
+  const e = clamp((c - A[0]) / (B[0] - A[0] || 1), 0, 1), k = (B[2] || ease.inOut)(e), q = v => v * (1 - k) / Math.max(1 - v * k, 1e-6); if (k < 1) bsLay(P, A[1], b, sd, q(w), q(wh), q(wf), bsHas(B[1]), w * (1 - k), wh * (1 - k), wf * (1 - k)); if (k !== 0) bsLay(P, B[1], b, sd, w * k, wh * k, wf * k, bsHas(A[1]));
+};
+// a kind made to an animal's own measure: legs, long, fat, head: how much of each there is; young: a cub's, a foal's, a lamb's
+const bsMade = o => {
+  const K0 = typeof o.kind === 'object' && o.kind ? o.kind : BEASTS[o.kind] || BEASTS.hound, y = o.young ? 1 : 0, num = (v, d) => (+v > 0 ? clamp(+v, .3, 3) : d), lg = num(o.legs, 1) * num(K0.legs, 1) * (y ? .92 : 1), ln = num(o.long, 1) * num(K0.long, 1) * (y ? .86 : 1), ft = num(o.fat, 1) * num(K0.fat, 1) * (y ? 1.04 : 1), hd = num(o.head, 1) * num(K0.big, 1) * (y ? 1.4 : 1), sn = y ? .78 : 1;
+  if (lg === 1 && ln === 1 && ft === 1 && hd === 1) return Object.assign({ hm: 1, scale: num(K0.size, 1) }, K0);
+  const m = (L, k) => L && L.map(v => v * k), H = K0.head, K = Object.assign({}, K0, { hm: hd, scale: num(K0.size, 1) * (y ? .56 : 1), leg: K0.leg * lg, len: K0.len * ln, hip: [K0.hip[0] * lg, K0.hip[1] * ft], sh: [K0.sh[0] * lg, K0.sh[1] * ft], hind: m(K0.hind, lg), fore: m(K0.fore, lg), rh: m(K0.rh, Math.sqrt(ft) * (y ? 1.12 : 1)), rf: m(K0.rf, Math.sqrt(ft) * (y ? 1.12 : 1)), footR: K0.footR * (y ? 1.15 : 1) });
+  K.body = K0.body.map(([q, u, w, h]) => [q, u, w * ft, h * ft]); K.neck = Object.assign({}, K0.neck, { len: K0.neck.len * (y ? .82 : Math.sqrt(lg)), r: m(K0.neck.r, ft * (y ? 1.1 : 1)) });
+  if (y) { K.head = Object.assign({}, H, { muzzle: H.muzzle && [H.muzzle[0], H.muzzle[1], H.muzzle[0] + (H.muzzle[2] - H.muzzle[0]) * sn, H.muzzle[3], H.muzzle[4], H.muzzle[5]], jaw: H.jaw && [H.jaw[0], H.jaw[1], H.jaw[0] + (H.jaw[2] - H.jaw[0]) * sn, H.jaw[3], H.jaw[4], H.jaw[5]], nose: [H.nose[0] * (1 - (1 - sn) * .72), H.nose[1], H.nose[2]], horn: null, tusk: null }); K.tail = Object.assign({}, K0.tail, { len: K0.tail.len * .72 }); K.udder = null; }
+  return K;
+};
+class Beast {
+  /** new E.Beast({ kind: 'hound', size: 1, coat, colors, young, legs, long, fat, head, antlers, collar, tack, seed, mass, skin, lively: true, draw, charView }): a figure on four legs, posed from numbers every step (section
+   *  33). kind: a name of E.BEASTS, or a kind of the game's own; coat: one of that kind's coats by its name; colors: over the coat's; young: true, a cub, a foal, a lamb; legs, long, fat, head: how much of each it has (1);
+   *  antlers: true, or how large; collar: a colour; tack: true, or its leather's colour: a saddle and a bridle; update(dt, state) each step, draw(g, ox, oy, view) in an r.actor */
+  constructor(o = {}) {
+    if (typeof o.kind === 'string') oneOf('Beast kind', o.kind, Object.keys(BEASTS));
+    /** o: its options, with the defaults filled in */
+    this.o = Object.assign({ kind: 'hound', size: 1, coat: null, young: false, legs: 1, long: 1, fat: 1, head: 1, antlers: false, collar: null, tack: null, lively: true }, o);
+    /** K: the kind it is made of, to its own measure (E.BEASTS' fields) */
+    const K = this.K = bsMade(this.o), all = K.coats || {}; if (typeof o.coat === 'string') oneOf('Beast coat', o.coat, Object.keys(all));
+    /** C: its colours (coat, under, back, ear, paw, muzzle, nose, eye, tail's tip, ...): its coat's with o.colors over them; change one and it shows at the next draw */
+    this.C = Object.assign({}, typeof o.coat === 'object' && o.coat ? o.coat : all[o.coat] || Object.values(all)[0] || {}, o.colors || {});
+    const root = K.root === undefined ? .5 : K.root; this._f0 = -root * K.len; this._f1 = (1 - root) * K.len; this._n = K.birds ? 2 : 4; this._reach = K.neck.len + K.head.nose[0] * K.hm;
+    // how high its two ends are as it lies on its belly, its side and its back
+    const most = (f, a, b) => Math.max(...K.body.filter(q => q[0] >= a && q[0] <= b).map(f)) + .1, ends = f => [most(f, -9, .5), most(f, .5, 9)]; this.rests = { belly: ends(q => q[3] - q[1]), side: ends(q => q[2]), back: ends(q => q[1] + q[3]) };
+    this._rnd = rng(o.seed !== undefined ? o.seed : Math.floor(Math.random() * 2147483647) + 1);   // (its own stream: o.seed, else one draw of Math.random)
+    /** t: seconds of its own clock; x, y, z: where it stands (from the last update); facing: the way it faces, radians; sq: squash and stretch; sqV: how fast that goes; J: its joints this step in its own frame, [ahead, to its right, up]:
+     *  hip, chest, neck, head, mouth, tail, footHL, footHR, footFL, footFR (beast.worldOffset(J.head) gives one in the world) */
+    this.t = this._rnd() * 10; this.x = 0; this.y = 0; this.z = 0; this.facing = 0; this.sq = 0; this.sqV = 0; this.J = {};
+    /** events: what it did in its last step, read right after update: [{ type: 'step' | 'jump' | 'land' | 'beat', x, y, z, k, ... }] */
+    this.events = []; this._side = this._rnd() < .5 ? -1 : 1; this._ph = this._rnd(); this._Pt = null;
+    if (this.C.patch || this.C.dots) { const n = this.C.dots ? 26 : 6, big = K.len * (this.C.dots ? .034 : .23); this._Pt = Array.from({ length: n }, (_, i) => [i / (n - 1) * 1.1 - .03 + (this._rnd() - .5) * .14, (i & 1 ? 1 : -1) * (.1 + this._rnd() * 1.25), big * (.7 + this._rnd() * (this.C.dots ? .4 : .75)), big * (.6 + this._rnd() * (this.C.dots ? .4 : .6))]); }
+    this._rest(); this.update(0, {}); advise('E.Beast', o, this.constructor, { whole: true });
+  }
+  // what its pose starts from: the constructor's, and snap's
+  _rest() {
+    const K = this.K; this._new = true; this._W = {}; this._own = []; this._G = null; this._F = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, on: true, up: false, u: 0, fx: 0, fy: 0, fz: 0, tx: 0, ty: 0, dur: .2 })); this._tl = Array.from({ length: K.tail.n }, () => [0, 0]); this._hx = [0, 0, 0, 0, 0]; this._hv = [0, 0, 0, 0, 0];
+    this._P = { z: [0, 0], x: [0, 0], y: [0, 0], neck: [0, 0], head: [0, 0, 0], tail: [0, 0, 0], nose: [0, 0, 0, 0], feet: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], stand: [[0, 0], [0, 0], [0, 0], [0, 0]], free: [0, 0, 0, 0], lean: [0, 0, 0, 0], leanW: [0, 0, 0, 0] }; this._L = Array.from({ length: 4 }, () => ({ a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] }));
+    this._v = 0; this._turn = 0; this._lk = [0, 0]; this._dip = [0, 0]; this._gd = [0, 0]; this._flop = [0, 0]; this._life = { blink: 1 + this._rnd() * 3, flick: 1 + this._rnd() * 3, side: 1, look: 2 + this._rnd() * 4, yaw: 0, swish: this._rnd() * 3 }; this._hot = 0; this._hk = 0; this._air = false; this._aw = 0; this._fz = false;
+    /** gait: how it goes now: 'stand', 'walk', 'trot', 'canter', 'gallop', 'bound' (a deer) or 'run' (a hen) */
+    this.gait = 'stand';
+    /** action: what it plays by itself (beast.play), the newest of several, or null */
+    this.action = null;
+  }
+  /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
+  kick(v) { this.sqV += v; }
+  /** one of its acts, played by itself over whatever its state says: beast.play('howl'), 'shake', 'bite', a game's own (E.BEAST_ACTS). o: speed (1), side (1 or -1), loop: true (goes on until finish()), on: { beat: () => ..., end } called as its beats begin.
+   *  Returns { name, beat, u, done, finish(), cancel() }, or null for no such act */
+  play(name, o = {}) {
+    const e = BEAST_ACTS[name]; if (!e) { oneOf('Beast act', name, Object.keys(BEAST_ACTS)); return null; } for (const A of this._own.slice()) if (A.name === name) A.cancel();
+    const me = this, A = { name, o, beat: e.beats[0][0], u: 0, done: false, _go: false, finish() { A._go = true; }, cancel() { if (A.done) return; A.done = true; const i = me._own.indexOf(A); if (i >= 0) me._own.splice(i, 1); me.action = me._own[me._own.length - 1] || null; if (o.on && o.on.end) o.on.end(A); } };
+    delete this._W[name]; this._own.push(A); return this.action = A;
+  }
+  /** the act it plays by that name now, or null */
+  does(name) { return this._own.find(A => A.name === name) || null; }
+  /** it exactly in that state now, as if it had been so for long (a cut, a first frame): no act on its way in, no foot on its way */
+  snap(state = {}) { const own = this._own; this._rest(); this._own = own; this.t = Math.round(this.t * 60) / 60; this.update(0, state); this.events = []; return this; }
+  /**
+   * s: { x, y, z, vx, vy, facing } and, each left out when it is not so:
+   *   air: true off the ground (vz: its speed up), ground: (x, y) => the height of the ground there, or grade and camber (its slope ahead and toward its right), size, mass, gait: 'walk' | 'trot' | 'canter' | 'gallop' | 'bound' (left out: by its speed)
+   *   lookAt: what its head turns to (a thing { x, y, z, h }, a point [x, y, z], a direction [dx, dy], { yaw, pitch }); nose: 0..1 with noseX, noseY, noseZ: its mouth is at that point of the world
+   *   a word of E.BEAST_ACTS: sit, lie, sleep, graze, drink, sniff, dig, roll, scratch, groom, rear, alert, held, petted (petFrom, petU), prowl, gather, snarl, afraid, dizzy, charge, paw, skid, buck: true or how much of it, 0..1;
+   *   bow, shake, call, howl, bite, leap, gore, kick, crash, tumble: true (it runs through) or how far through it is, 0..1
+   *   hurt: true, hitFrom (radians from the way it faces, + to its right), hitK (0..1.5); down: 0..1 with lie: 'left' | 'right' (the side it lies on); pose: 'die'; borne: 'over' | 'limp'; frozen: 0..1; skin, skinK (E.SKINS)
+   */
+  update(dt, s = {}) {
+    dt = dt > 0 ? +dt : 0; const o = this.o, K = this.K, num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), sz = this._sz = clamp(s.size > 0 ? +s.size : o.size > 0 ? +o.size : 1, .05, 40) * K.scale, x = num(s.x), y = num(s.y), z = num(s.z), far = bsLen(x - this.x, y - this.y, z - this.z) > (24 + K.len) * sz, fresh = this._new || far || dt > .1; this._s = s; this.events = [];
+    this._sk = s.skin !== undefined ? s.skin : o.skin; this._skK = s.skinK === undefined ? 1 : num(s.skinK);
+    const ice = s.frozen === true ? 1 : num(s.frozen); if (ice > 0 && !this._new) { this._slid(x, y, z, num(s.facing)); this._fz = true; this._shiver = ice < .3 && dt > 0 ? Math.sin((this._ft = (this._ft || 0) + dt) * 70) * .25 : 0; return; }   // (frozen it stands as it was caught; under .3 it trembles)
+    if (this._fz) { this._fz = false; this._shiver = 0; if (!(s.down > 0) && s.pose !== 'die') this.play('shake', { speed: 1.5 }); }
+    const mass = num(s.mass === undefined ? o.mass : s.mass, 1), mk = this._mk = mass > 0 ? Math.sqrt(clamp(mass, .1, 16)) : 1;
+    const vx = num(s.vx), vy = num(s.vy), v = Math.sqrt(vx * vx + vy * vy), f0 = this.facing; this.t += dt; this.x = x; this.y = y; this.z = z; this.facing = num(s.facing);
+    this._turn = fresh || !dt ? (dt ? 0 : this._turn) : lerp(this._turn, clamp(angDiff(f0, this.facing) / dt, -12, 12), Math.min(1, dt * 14)); this._v = fresh ? v : lerp(this._v, v, Math.min(1, dt * 12));
+    this.sqV += (-260 * this.sq - 15 * this.sqV) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.3, .3);
+    // off the ground, and down again
+    const air = !!s.air, vz = num(s.vz); if (!fresh && dt) { if (air && !this._air && vz > 30) this._tell('jump', x, y, z, { k: clamp(vz / 400, .1, 1.5) }); if (!air && this._air) { const k = clamp(-(this._vz || 0) / 400, .2, 1.5); this._tell('land', x, y, z, { k }); this.kick(-1.6 * Math.min(1, k + .2)); this._hv[2] += 30 * k; } } this._air = air; this._vz = air ? vz : 0;
+    const helpless = ['down', 'die', 'borne', 'tumble', 'roll', 'held', 'sleep'].some(n => this._W[n] && this._W[n].w > .3), moves = !air && !helpless && v > 2.5 * sz; this._aloft = !!(this._W.borne || this._W.held); this._pace(dt, s, v / sz, moves, fresh);
+    this._base(dt, s, moves, fresh); this._acting(dt, s, moves, fresh); this._struck(dt, s, fresh); this._alive(dt, s, moves, fresh);
+    this._feet(dt, s, vx, vy, moves, fresh); this._solve(dt, s, fresh); this._new = false; if (this._sad) this._seats();
+  }
+  // frozen and moved or turned (a statue pushed over ice): all of it goes, its feet too
+  _slid(x, y, z, a) { const d = a - this.facing, c = Math.cos(d), n = Math.sin(d), go = (F, i, j) => { const u = F[i] - this.x, w = F[j] - this.y; F[i] = x + u * c - w * n; F[j] = y + u * n + w * c; }; if (d || x !== this.x || y !== this.y || z !== this.z) for (const F of this._F) { go(F, 'x', 'y'); go(F, 'fx', 'fy'); go(F, 'tx', 'ty'); F.z += z - this.z; F.fz += z - this.z; } if (d) { this._an += d; for (const q of this._tl) q[1] += d; } this.x = x; this.y = y; this.z = z; this.facing = a; if (this._sad) this._seats(); }
+  _tell(type, x, y, z, more) { this.events.push(Object.assign({ type, x, y, z, k: 1 }, more)); }
+  // which gait it goes at, by its speed (a little past the mark before it changes), and that gait's numbers, eased from the last one's
+  _pace(dt, s, q, moves, fresh) {
+    const K = this.K, [p1, p2, p3] = K.pace, g = this.gait, fast = K.fast || 'gallop', set = p3 ? [['walk', 0, p1], ['trot', p1, p2], ['canter', p2, p3], [fast, p3, p3 * 1.8]] : [['walk', 0, p1], ['trot', p1, p2], [fast, p2, p2 * 1.9]];
+    let i = 0; while (i < set.length - 1 && q > set[i][2] * (set.findIndex(a => a[0] === g) > i ? .9 : 1.05)) i++; if (BEAST_GAITS[s.gait] && s.gait !== 'stand') { const j = set.findIndex(a => a[0] === s.gait); i = j < 0 ? i : j; }
+    this.gait = moves ? s.gait !== 'stand' && BEAST_GAITS[s.gait] ? s.gait : set[i][0] : 'stand';
+    const T = BEAST_GAITS[this.gait], w = clamp((q - set[i][1]) / (set[i][2] - set[i][1]), 0, 1.3), G = this._G || (this._G = { td: T.td.slice(), go: 0 }), e = fresh ? 1 : 1 - Math.exp(-dt * 9), to = (k, v) => { G[k] = G[k] === undefined ? v : lerp(G[k], v, e); };
+    to('duty', T.duty); to('L', lerp(T.L[0], T.L[1], w) * (K.stride || 1) * (this._W.prowl ? 1 - .25 * this._W.prowl.w : 1)); to('low', T.low); to('l0', T.lift[0]); to('l1', T.lift[1]); for (const k of ['bob', 'bobAt', 'nod', 'hop', 'pitch', 'flex']) to(k, T[k] || 0); to('go', moves ? 1 : 0); to('fast', moves ? clamp((q - p2 * .75) / p2, 0, 1) : 0);
+    const r = fresh ? 1 : 1 - Math.exp(-dt * 7); for (let j = 0; j < 4; j++) G.td[j] = bsFrac(G.td[j] + bsWay(G.td[j], T.td[j]) * r + 1);
+    this._Tc = moves ? Math.max(.1, G.L * K.leg / Math.max(q, 1)) : .5; if (moves && dt) this._ph = bsFrac(this._ph + dt / this._Tc);
+  }
+  // as it stands and goes, before anything it does: every number of the pose
+  _base(dt, s, moves, fresh) {
+    const K = this.K, P = this._P, G = this._G, L = K.leg, ph = this._ph, cos = (n, at) => Math.cos(TAU * n * (ph - at)), go = G.go, br = Math.sin(this.t * (1.9 + 2.6 * this._hot)) * (.012 + .012 * this._hot) * (1 - go * .6);
+    const bob = G.bob * cos(2, G.bobAt), hop = G.hop * cos(1, .88); P.breath = br; P.z[0] = K.hip[0] * G.low + L * (hop - bob + G.pitch * cos(1, .85)); P.z[1] = K.sh[0] * G.low + L * (hop - bob + br * .4 - G.pitch * cos(1, .78)); P.x[0] = P.x[1] = P.y[0] = P.y[1] = 0;
+    const flex = G.flex * cos(1, .92); P.arch = L * flex * .9; P.long = 1 - flex * .75; const lean = this._lean = lerp(this._lean || 0, moves ? clamp(this._turn * this._v / this._sz * .0011, -.32, .32) : 0, fresh ? 1 : Math.min(1, dt * 8)); P.roll = lean; P.over = 0; P.spin = 0; P.bend = clamp(this._turn * .07, -.4, .4);
+    P.neck[0] = K.neck.up - (K.neck.up > .3 ? .42 : .12) * G.fast + G.nod * cos(2, .2); P.neck[1] = clamp(this._turn * .06, -.5, .5); P.head[0] = K.head.pitch + (K.head.pitch < -.5 ? .3 * G.fast : 0) + G.nod * .5; P.head[1] = P.head[2] = 0; P.jaw = 0; P.ear = .75 * G.fast; P.eye = 1; P.hackles = 0; P.tongue = 0; P.earFlap = 0; P.flag = K.tail.flag ? G.fast : 0; P.blades = 0; P.fluff = 0; P.wing = K.birds ? .45 * G.fast : 0;
+    P.tail[0] = K.tail.up + (K.tail.up > 0 ? -.75 : .75) * G.fast; P.tail[1] = 0; P.tail[2] = K.tail.curl * (1 - .6 * G.fast); P.wag = K.wags ? .12 : 0; P.nose[0] = this._f1; P.nose[1] = 0; P.nose[2] = L; P.nose[3] = 0;
+    const near = 1 - .35 * G.fast; for (let i = 0; i < 4; i++) { const hind = i < 2, r = i & 1 ? 1 : -1, S = P.stand[i], F = P.feet[i]; S[0] = K.birds ? 0 : hind ? this._f0 : this._f1; S[1] = (hind ? K.hip[1] : K.sh[1]) * r; F[0] = S[0] + L * (K.birds ? moves ? 0 : [-.04, .06, 0, 0][i] : moves ? -.02 : [-.17, .01, .05, -.12][i]); F[1] = S[1] * near; F[2] = 0; P.free[i] = 0; P.lean[i] = 0; P.leanW[i] = 0; }
+  }
+  // the words a state may say an act by
+  _says(n, s) {
+    const v = s[n]; if (v !== undefined && v !== null && v !== false) return typeof v === 'string' && n !== 'borne' ? undefined : v === true || typeof v === 'string' ? true : Number.isFinite(+v) && +v !== 0 ? +v : undefined;
+    const p = s.paired, u = +s.pairedU || 0, thrown = !!s.air && !!s.flail && !p; switch (n) {
+      case 'sleep': return s.asleep || undefined; case 'prowl': return s.crouch || undefined; case 'gather': return undefined;
+      case 'down': return s.pose === 'down' || (p && ((p === 'boot' && u > .4) || p === 'pin' || (p === 'hurl' && u > .65))) || undefined;
+      case 'die': return s.pose === 'die' || undefined; case 'borne': return (p === 'heave' && u > .28) || (p === 'hurl' && u < .3) || undefined; case 'tumble': return p === 'hurl' && u >= .3 && u < .72 ? clamp((u - .3) / .42, .01, 1) : thrown || undefined;
+      default: return undefined;
+    }
+  }
+  // what it does: every act the state says or it plays itself, and those on their way out, laid one over another
+  _acting(dt, s, moves, fresh) {
+    const W = this._W, P = this._P, air = this._air, kind = this.K.rest || 'paws';
+    this._aw = fresh ? (air ? 1 : 0) : approach(this._aw, air ? 1 : 0, dt * (air ? 12 : 9)); if (this._aw > 0 && !W.leap) { const c = this._vz > 0 ? 1.3 - .9 * clamp(this._vz / 200, 0, 1) : 1.3 + 1.4 * clamp(-this._vz / 220, 0, 1), w = easeW(this._aw), q = [P.jaw, P.hackles, P.ear]; bsRows(P, BEAST_ACTS.leap.rows, c, w, this, 1, w, w); P.jaw = q[0]; P.hackles = q[1]; P.ear = lerp(q[2], .4, w); if (this.K.birds) P.wing = Math.max(P.wing, w); }   // (in the air by itself: a leap, its mouth shut)
+    let rest = 0;
+    for (const n in BEAST_ACTS) {
+      const e = BEAST_ACTS[n], own = this._own.length ? this.does(n) : null, v = own ? own.o.loop && !own._go ? true : true : this._says(n, s); let A = W[n]; if (v === undefined && !A) continue;
+      const first = !A; if (first) { const sum = e.beats.reduce((a, b) => a + b[1], 0), k = e.long ? e.long(this) / sum : 1; A = W[n] = { n, e, t: 0, w: 0, wh: 0, wf: 0, c: 0, i: -1, side: this._side, k, T: sum * k, over: false, v: undefined, shown: '' }; }
+      const on = v !== undefined, way = on && typeof v === 'number' && !e.much, sp = own && own.o.speed > 0 ? +own.o.speed : 1;
+      if (on && !A.v) { A.over = false; A.t = 0; if (!first) A.shown = ''; }   // (said anew)
+      if (first || (on && !A.v)) { const f = +s.hitFrom, pf = +s.petFrom; A.side = own && own.o.side ? Math.sign(own.o.side) : e.sided && typeof v === 'number' ? (v < 0 ? -1 : 1) : e.side || n === 'tumble' ? (s.lie === 'left' ? -1 : s.lie === 'right' ? 1 : Number.isFinite(f) && Math.abs(Math.sin(f)) > .1 ? -Math.sign(Math.sin(f)) : this._side) : n === 'petted' ? (Number.isFinite(pf) && Math.sin(pf) < 0 ? -1 : 1) : this._side; }   // (which side: the state's, away from the blow, or the one it likes)
+      if (n === 'petted' && on && Number.isFinite(+s.petFrom)) A.side = lerp(A.side, Math.sin(+s.petFrom) < 0 ? -1 : 1, fresh ? 1 : Math.min(1, dt * 6));
+      // its clock: c is the beat it is in and how far through it
+      let a0 = 0, from = -1, to = 0; if (e.keep) { const [a, b] = [].concat(e.keep, e.keep); for (const [m, d] of e.beats) { if (m === a) from = a0 * A.k; a0 += d; if (m === (Array.isArray(e.keep) ? e.keep[1] : a)) to = a0 * A.k; } }
+      if (way) A.t = Math.min(1, Math.abs(v)) * A.T; else if (on) { A.t += dt * sp; if (e.loop) A.t %= A.T; else if (from >= 0 && !(own && own._go)) { if (A.t >= to) A.t = from + (A.t - from) % (to - from); if (fresh && first) A.t = Math.max(A.t, from); } else if (A.t >= A.T) { A.t = A.T; if (!e.stay) A.over = true; } } else if (e.loop || from >= 0) A.t += e.loop ? dt : 0;
+      if (own && (own._go && (e.loop || from >= 0) || A.over)) { A.over = true; }
+      let t = A.t, i = 0; const B = e.beats; while (i < B.length - 1 && t > B[i][1] * A.k) { t -= B[i][1] * A.k; i++; } A.c = i + clamp(t / (B[i][1] * A.k || 1), 0, 1); const lap = e.loop && !first && A.i === B.length - 1 && i === 0;
+      const goal = !on || A.over || (e.still && moves) ? 0 : e.much && typeof v === 'number' ? clamp(Math.abs(v), 0, 1) : 1, up = goal > A.w, rate = dt / Math.max(.01, up ? e.fade === undefined ? .12 : e.fade : e.out === undefined ? .18 : e.out), snapTo = fresh && (first || dt === 0 || dt > .1);
+      if (e.two) { const hindDown = kind !== 'hoofs' || e.two === 'hind', hindUp = kind === 'hoofs' && this.K.rises !== 'fore' && e.two !== 'hind', lead = up ? hindDown : hindUp, r = rate / .62, a = lead ? 'wh' : 'wf', b = lead ? 'wf' : 'wh'; if (snapTo) A.wh = A.wf = goal; else { A[a] = approach(A[a], goal, r); if (up ? A[a] > goal * .45 : A[a] < .55) A[b] = approach(A[b], goal, r); } A.w = (A.wh + A.wf) / 2; }   // (its two ends one after the other: a dog sits down into lying, a cow kneels into it; and up again)
+      else { A.w = snapTo ? goal : approach(A.w, goal, rate); A.wh = A.wf = A.w; }
+      if (dt && on && !A.over && (i !== A.i || lap || !A.shown)) { const was = A.shown ? B[A.i][0] : null; if (!(e.loop && B.length === 1 && A.shown)) this._tell('beat', this.x, this.y, this.z, { name: n, beat: B[i][0], was }); if (own) { own.beat = B[i][0]; if (own.o.on && own.o.on[own.beat]) own.o.on[own.beat](own); } A.shown = B[i][0]; }
+      A.i = i; if (own) own.u = A.c - i; A.v = on ? v : undefined;
+      if (own && A.over) own.cancel(); if (A.shown && (!on || A.over)) { if (dt) this._tell('beat', this.x, this.y, this.z, { name: n, beat: 'end', was: A.shown }); A.shown = ''; }
+      if (A.w <= 0 && !on) { delete W[n]; continue; } if (!(A.w > 0)) continue;
+      const w = easeW(A.w), wh = e.two ? easeW(A.wh) : w, wf = e.two ? easeW(A.wf) : w, R = e.rows && (Array.isArray(e.rows) ? e.rows : e.rows[kind] || e.rows.paws); if (R) bsRows(P, R, e.much ? Math.min(A.c, 9) : A.c, w, this, e.sided || e.side || e.rest ? A.side : 1, wh, wf); if (e.stir) e.stir(P, A.c, w, this, A); if (e.rest) rest = Math.max(rest, w);
+    }
+    this._quiet = rest;
+  }
+  // a blow taken: thrown away from where it came, as its weight lets it, and back on a spring
+  _struck(dt, s, fresh) {
+    const P = this._P, x = this._hx, v = this._hv, L = this.K.leg, k = s.hurt ? clamp(s.hitK === undefined ? .5 : Math.abs(+s.hitK) || 0, .05, 1.5) : 0; if (fresh) { x.fill(0); v.fill(0); this._hk = k; }
+    if (k > this._hk + .01 && dt) { const f = Number.isFinite(+s.hitFrom) ? +s.hitFrom : 0, q = k / this._mk; v[0] -= Math.cos(f) * L * 7.5 * q; v[1] -= Math.sin(f) * L * 8 * q; v[2] += L * 3.6 * q; v[3] -= Math.sin(f) * 13 * q; v[4] += Math.cos(f) * 12 * q; this.kick(-1.2 * q); } this._hk = k;
+    const n = dt > 0 ? Math.ceil(dt / .009) : 0, h = dt / (n || 1); for (let j = 0; j < n; j++) for (let i = 0; i < 5; i++) { v[i] += (-330 * x[i] - 15 * v[i]) * h; x[i] += v[i] * h; }
+    const W = this._hw = fresh ? (k > 0 ? 1 : 0) : approach(this._hw || 0, k > 0 ? 1 : 0, dt * (k > 0 ? 22 : 7)); P.x[0] += x[0] * .8; P.x[1] += x[0]; P.y[0] += x[1] * .8; P.y[1] += x[1]; P.z[0] -= Math.max(0, x[2]) * .8; P.z[1] -= Math.max(0, x[2]); P.roll += clamp(x[1] / L * 1.6, -.6, .6); P.neck[1] += clamp(x[3], -.9, .9); P.neck[0] += clamp(x[4], -.5, .7); P.head[0] += clamp(x[4] * .6, -.4, .5);
+    if (s.shocked) { const q = Math.sin(this.t * 90); P.hackles = 1; P.ear = 1; P.jaw = Math.max(P.jaw, .35); P.roll += .05 * q; P.y[0] += .3 * q; P.y[1] -= .3 * q; P.tail[0] = .9; }   // (lightning in it)
+    if (W > 0) { P.ear = Math.max(P.ear, W); P.eye *= 1 - W; P.jaw = Math.max(P.jaw, W * .5); P.tail[0] = lerp(P.tail[0], -.9, W * .5); }
+  }
+  // what it does of itself: it blinks, an ear flicks, it looks about, swishes its tail, pants after a run; and its head goes to what it is told to look at
+  _alive(dt, s, moves, fresh) {
+    const P = this._P, N = this._life, R = this._rnd, K = this.K, still = !moves && !this._air && this._quiet < .5; this._hot = clamp(this._hot + dt * (this.gait === 'gallop' ? .22 : -.1), 0, 1);
+    N.blink -= dt; if (N.blink < -.13) N.blink = 2 + R() * 4; if (N.blink < 0) P.eye = 0; let yaw = 0, pitch = 0, on = false; const T = this._gaze(s.lookAt); if (T) { yaw = T[0]; pitch = T[1]; on = true; }
+    if (this.o.lively !== false) {
+      N.flick -= dt; if (N.flick < -.2) { N.flick = .8 + R() * 5; N.side = R() < .5 ? -1 : 1; } P.flick = N.flick < 0 ? N.side * Math.sin(-N.flick / .2 * Math.PI) : 0;
+      if (still && !on) { N.look -= dt; if (N.look < -1.8) { N.look = 2.5 + R() * 6; } else if (N.look < 0 && N.look + dt >= 0) N.yaw = (R() < .5 ? -1 : 1) * (.45 + R() * .7); if (N.look < 0) { yaw = N.yaw; pitch = .06; } }
+      if (K.tail.tuft || K.tail.hair) { N.swish -= dt; if (N.swish < -1.1) N.swish = 1.5 + R() * 4; if (N.swish < 0) P.wag = Math.max(P.wag, .55 * Math.sin(-N.swish / 1.1 * Math.PI)); }
+      if (K.wags && this._hot > .25 && !(P.jaw > .4)) { const h = clamp((this._hot - .25) * 3, 0, 1) * (1 - this._quiet); P.jaw = Math.max(P.jaw, h * (.3 + .08 * Math.sin(this.t * 24))); P.tongue = Math.max(P.tongue, h); }
+    }
+    const most = K.neck.len > 7 ? 2.3 : 1.75, k = fresh ? 1 : 1 - Math.exp(-dt * (on ? 9 : 5)), l = this._lk; l[0] = lerp(l[0], clamp(yaw, -most, most), k); l[1] = lerp(l[1], clamp(pitch, -.8, .9), k); const w = (1 - this._quiet) * (1 - .8 * this._aw); P.neck[1] += l[0] * .55 * w; P.head[1] += l[0] * .45 * w; P.neck[0] += l[1] * .4 * w; P.head[0] += l[1] * .75 * w;
+  }
+  // where a thing to look at is, as its head would turn: [yaw, pitch]
+  _gaze(L) {
+    if (!L) return null; if (Array.isArray(L)) { if (L.length < 3) return [angDiff(this.facing, Math.atan2(+L[1] || 0, +L[0] || 0)), 0]; L = { x: L[0], y: L[1], z: L[2] }; } else if (L.yaw !== undefined || L.pitch !== undefined) return [+L.yaw || 0, +L.pitch || 0];
+    const H = this.head(), x = +L.x - this.x, y = +(L.y === undefined ? this.y : L.y) - this.y, z = (+L.z || 0) + (+L.h || 0) * .8 - H[2]; if (!Number.isFinite(x + y + z)) return null; const d = Math.sqrt(x * x + y * y); return d < 1 ? null : [angDiff(this.facing, Math.atan2(y, x)), Math.atan2(z, Math.max(4, d))];
+  }
+  // the ground under a point of the world: what the state's ground says (a wall or a drop does not count), else its slope, else level
+  _under(s, x, y) {
+    if (typeof s.ground === 'function') { const h = +s.ground(x, y); return Math.abs(h - this.z) < this.K.leg * this._sz * .55 ? h : this.z; }
+    const g = +s.grade || 0, b = +s.camber || 0; if (!g && !b) return this.z; const c = Math.cos(this.facing), n = Math.sin(this.facing), dx = x - this.x, dy = y - this.y; return this.z + g * (dx * c + dy * n) + b * (dy * c - dx * n);
+  }
+  // where each foot is, in the world. One that is down stays where it came down till it lifts; where it goes to is where its joint will be as it comes down, and half a step ahead. Standing, one that is off its place steps there, never both of a pair
+  _feet(dt, s, vx, vy, moves, fresh) {
+    const K = this.K, P = this._P, sz = this._sz, G = this._G, leg = K.leg * sz, an = this.facing + P.spin, c = Math.cos(an), n = Math.sin(an), v = Math.sqrt(vx * vx + vy * vy), Tc = this._Tc; let ups = 0, worst = -1, most = 0; for (let i = 0; i < this._n; i++) if (!this._F[i].on) ups++;
+    for (let i = 0; i < this._n; i++) {
+      const F = this._F[i], hind = i < 2, q = P.feet[i], rf = q[0] * sz, rr = q[1] * sz, X = this.x + rf * c - rr * n, Y = this.y + rf * n + rr * c;
+      if (P.free[i] > .5 || this._air) { F.x = F.tx = X; F.y = F.ty = Y; F.z = this._under(s, X, Y); F.on = true; F.u = 0; F.up = q[2] > .08 * K.leg || this._air; continue; }   // (no footing: an act has it. Let go of, it comes down there)
+      if (F.up && !fresh) { F.up = false; if (dt && !(this._quiet > .3)) this._tell('step', F.x, F.y, F.z, { foot: BS_FEET[i], what: 'ground', k: .4 }); }
+      const p = bsFrac(this._ph - G.td[i] + 1), late = moves && !F.on && p < G.duty * .6, rem = late ? 0 : moves ? (1 - p) * Tc : Math.max(.02, F.dur * (1 - F.u)), a = clamp(this._turn * Math.min(rem, .25), -.7, .7), ca = Math.cos(a), sa = Math.sin(a), f1 = rf * ca - rr * sa, r1 = rf * sa + rr * ca, lead = late ? (G.duty / 2 - p) * Tc : moves ? rem + G.duty * Tc / 2 : 0, tx = F.tx = this.x + f1 * c - r1 * n + vx * lead, ty = F.ty = this.y + f1 * n + r1 * c + vy * lead;
+      if (F.on) F.z = this._under(s, F.x, F.y);   // (a lift, a ship's deck: it stands on what carries it)
+      if (fresh) { const k = moves ? (.5 - clamp(p / G.duty, 0, 1)) * G.duty * Tc : 0; F.on = true; F.u = 0; F.up = false; F.x = X + vx * k; F.y = Y + vy * k; F.z = this._under(s, F.x, F.y); continue; }
+      if (moves) {
+        const off = bsLen(F.x - X, F.y - Y, 0);
+        if (F.on) { if ((p >= G.duty && p < .97) || off > leg * .85) this._lifts(F); } else { F.u = late ? Math.min(1, F.u + dt / .07) : F.u + (1 - F.u) * Math.min(1, dt / Math.max(rem, 1e-4)); if (F.u > .995) { const o = bsLen(tx - X, ty - Y, 0), k = o > leg * .95 ? leg * .95 / o : 1; this._lands(F, i, s, X + (tx - X) * k, Y + (ty - Y) * k, v / sz); } }   // (late, as its gait changes: it hurries down)
+      } else if (F.on) { let d = bsLen(F.x - tx, F.y - ty, 0); if (d > leg * .9) { const k = leg * .9 / d; F.x = tx + (F.x - tx) * k; F.y = ty + (F.y - ty) * k; F.z = this._under(s, F.x, F.y); d = leg * .9; } if (d > most) { most = d; worst = i; } }   // (dragged off its place, a body pulled or thrown along: that foot goes with it) else { F.u += dt / F.dur; if (F.u >= 1) this._lands(F, i, s, tx, ty, 0); }
+      if (!F.on) { const e = ease.inOut(F.u), up = moves ? (hind ? G.l0 : G.l1) * leg : Math.min(.16 * leg, .4 * sz + .45 * bsLen(tx - F.fx, ty - F.fy, 0)); F.x = lerp(F.fx, tx, e); F.y = lerp(F.fy, ty, e); const o = bsLen(F.x - X, F.y - Y, 0); if (o > leg * .95) { F.x = X + (F.x - X) * leg * .95 / o; F.y = Y + (F.y - Y) * leg * .95 / o; } F.z = lerp(F.fz, this._under(s, F.x, F.y), e) + up * Math.pow(Math.max(0, Math.sin(Math.PI * F.u)), .8); }
+    }
+    if (!moves && !fresh && worst >= 0 && ups < 2 && most > leg * (ups ? .22 : .1)) { const F = this._F[worst], mate = this._F[worst ^ 1]; if (mate.on || ups === 0) { this._lifts(F); F.dur = clamp((.17 + .05 * most / leg) * Math.sqrt(leg / 10) * this._mk - Math.abs(this._turn) * .012, .08, .36); } }
+  }
+  _lifts(F) { F.on = false; F.u = 0; F.fx = F.x; F.fy = F.y; F.fz = F.z; }
+  _lands(F, i, s, x, y, q) { F.on = true; F.u = 0; F.x = x; F.y = y; F.z = this._under(s, x, y); this._tell('step', x, y, F.z, { foot: BS_FEET[i], what: 'ground', k: q > 2 ? clamp(.3 + q / this.K.pace[1] * .4, .3, 1.2) : .2 }); }
+  // the pose made joints: the spine from its two ends, the legs from the trunk to where the feet are, the neck and the head, the tail
+  _solve(dt, s, fresh) {
+    const K = this.K, P = this._P, sz = this._sz, G = this._G, L = K.leg, an = this._an = this.facing + P.spin, c = Math.cos(an), n = Math.sin(an), J = this.J, N = this._n, root = K.root === undefined ? .5 : K.root; P.roll += P.over;
+    // each foot in its own frame, and the ground its two ends ride over
+    const ft = this._ft4 || (this._ft4 = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]), g = [0, 0], gl = [0, 0, 0, 0]; for (let i = 0; i < N; i++) { const F = this._F[i], x = (F.x - this.x) / sz, y = (F.y - this.y) / sz, w = this._air ? 1 : easeW(P.free[i]), q = P.feet[i], f = ft[i], gz = ((F.on ? F.z : this._under(s, F.x, F.y)) - this.z) / sz; f[0] = lerp(x * c + y * n, q[0], w); f[1] = lerp(y * c - x * n, q[1], w); f[2] = lerp((F.z - this.z) / sz, q[2] + (this._air ? 0 : gz), w); gl[i] = gz; if (!this._air && !this._aloft && f[2] < gz) f[2] = gz; g[i < 2 ? 0 : 1] += this._air ? 0 : gz / 2; }
+    const e = fresh ? 1 : 1 - Math.exp(-dt * 16); if (N < 4) g[1] = g[0]; for (const k of [0, 1]) { this._gd[k] = lerp(this._gd[k], g[k], e); P.z[k] += this._gd[k]; }
+    // no higher than its standing feet let it be
+    if (!this._air) for (const k of [0, 1]) { if (N < 4 && k) break; let over = 0; const A = k ? K.fore : K.hind, reach = (A[0] + A[1] + A[2]) * .985, jf = (N < 4 ? 0 : k ? this._f1 : this._f0) + P.x[k], half = k ? K.sh[1] : K.hip[1]; for (const i of [2 * k, 2 * k + 1]) { if (!this._F[i].on || P.free[i] > .3) continue; const f = ft[i], dx = f[0] - jf, dy = f[1] - (i & 1 ? 1 : -1) * half - P.y[k], z = f[2] + Math.sqrt(Math.max(reach * reach * .1, reach * reach - dx * dx - dy * dy)); over = Math.max(over, P.z[k] - z); } this._dip[k] = fresh || over > this._dip[k] ? over : this._dip[k] + (over - this._dip[k]) * (1 - Math.exp(-dt * 12)); P.z[k] -= Math.min(this._dip[k], L * .4); }
+    const len = K.len * P.long, most = len * .94; let dz = P.z[1] - P.z[0]; if (dz > most) P.z[1] = P.z[0] + most; else if (dz < -most) P.z[0] = P.z[1] + most; dz = P.z[1] - P.z[0];
+    const be = P.bend, flat = Math.sqrt(len * len - dz * dz) * (Math.abs(be) > .05 ? Math.sin(be / 2) / (be / 2) : 1), sag = Math.abs(be) > .05 ? len / be * (1 - Math.cos(be / 2)) : len * be / 8;
+    const R = this._R = [-root * flat + P.x[0], P.y[0] + sag * .5, P.z[0]], S = this._S = [(1 - root) * flat + P.x[1], P.y[1] + sag * .5, P.z[1]]; this._M = [(R[0] + S[0]) / 2, (R[1] + S[1]) / 2 - sag * 2, (R[2] + S[2]) / 2 + P.arch * 2];
+    this._spine(0); const T0 = this._way, [R0, U0] = this._round(T0); this._spine(1); const T1 = this._way, [R1, U1] = this._round(T1), y1 = Math.atan2(T1[1], T1[0]), y0 = Math.atan2(T0[1], T0[0]); this._yaw = [y0, y1]; J.hip = R; J.chest = S; const mid = N < 4 ? this._spine(root) : null;
+    // the legs. The last part of each leans by where the foot is under its joint: the hock behind the toes, the wrist ahead of them, and it folds as it swings
+    const own = Math.max(this._air ? this._aw : 0, clamp(Math.abs(P.roll) * 1.3 - .6, 0, 1)), low = Math.min(P.z[0], P.z[1]) < L * .5;
+    for (let i = 0; i < N; i++) {
+      const F = this._F[i], q = this._L[i], hind = i < 2, r = i & 1 ? 1 : -1, E = mid || (hind ? R : S), T = hind ? T0 : T1, RR = hind ? R0 : R1, U = hind ? U0 : U1, half = (hind ? K.hip[1] : K.sh[1]) * r * .94, A = hind ? K.hind : K.fore, f = q.d = ft[i].slice(), a = q.a = [E[0] + RR[0] * half, E[1] + RR[1] * half, E[2] + RR[2] * half + (hind || !P.blades ? 0 : P.blades * L * .05 * (F.on ? 1 : -.4))];
+      const free = P.free[i] > .5, fly = F.on || free ? 0 : Math.sin(Math.PI * Math.min(1, F.u * 1.1)), off = (f[0] - a[0]) / L; let ln = hind ? (K.hock === undefined ? .16 : K.hock) + off * .7 + fly * .6 : -.06 - off * .55 + fly * 1.15 * (1 - F.u * .4); if (P.leanW[i] > 0) ln = lerp(ln, P.lean[i], Math.min(1, P.leanW[i]));
+      let up = [0, 0, 1]; if (own > 0) { const v = V3.norm(V3.sub(a, f)); up = V3.norm(V3.lerp(up, v, own)); } const d = T[0] * up[0] + T[1] * up[1] + T[2] * up[2], ah = V3.norm([T[0] - up[0] * d, T[1] - up[1] * d, T[2] - up[2] * d]), sn = Math.sin(ln) * (hind ? -1 : 1) * A[2], cs = Math.cos(ln) * A[2];
+      let k = [f[0] + ah[0] * sn + up[0] * cs, f[1] + ah[1] * sn + up[1] * cs, f[2] + ah[2] * sn + up[2] * cs]; const floor = this._air || this._aloft ? -1e9 : gl[i] + .45; if (k[2] < floor) k[2] = floor; const m = V3.sub(k, a), l = bsLen(m[0], m[1], m[2]), far = (A[0] + A[1]) * .995, least = Math.abs(A[0] - A[1]) + .35; if (l < least) { const t = l > .01 ? least / l : 0; k = t ? [a[0] + m[0] * t, a[1] + m[1] * t, a[2] + m[2] * t] : [a[0], a[1], a[2] - least]; } if (l > far) { const t = far / l, kk = [a[0] + m[0] * t, a[1] + m[1] * t, a[2] + m[2] * t], D = V3.sub(kk, k); k = kk; if (!F.on || free || this._air) { f[0] += D[0]; f[1] += D[1]; f[2] = Math.max(f[2] + D[2], 0); } }   // (out of reach: a foot in the air is no further than its leg goes)
+      const hx = hind ? 1 : -1, hy = r * .12, hz = hind ? .25 : low ? .25 : -.1; bsKnee(q, a, k, A[0], A[1], [T[0] * hx + RR[0] * hy + U[0] * hz, T[1] * hx + RR[1] * hy + U[1] * hz, T[2] * hx + RR[2] * hy + U[2] * hz], floor);
+    }
+    // the neck, from the trunk to the head, whose mouth goes to its point where it is told one
+    const Q = K.neck, H = K.head, hm = K.hm, mo = [H.nose[0] * hm, H.nose[1] * hm - .3 * hm], tell = s.nose > 0 && Number.isFinite(+s.noseX + +s.noseY), wn = tell ? clamp(+s.nose, 0, 1) : P.nose[3]; let B = this._at(Q.at[0], Q.at[1]), ny = y1 + P.neck[1], np = P.neck[0], hp = P.head[0], hy = ny + P.head[1], hr = P.head[2];
+    const heads = () => { const cp = Math.cos(np); return [B[0] + Math.cos(ny) * cp * Q.len, B[1] + Math.sin(ny) * cp * Q.len, B[2] + Math.sin(np) * Q.len]; }; let C = heads();
+    if (wn > 0) {
+      let T = P.nose; if (tell) { const x = (+s.noseX - this.x) / sz, y = (+s.noseY - this.y) / sz; T = [x * c + y * n, y * c - x * n, ((Number.isFinite(+s.noseZ) ? +s.noseZ : this.z) - this.z) / sz]; } const dx = T[0] - B[0], dy = T[1] - B[1], flat = Math.sqrt(dx * dx + dy * dy), to = Math.atan2(dy, dx), pt = clamp(Math.atan2(T[2] - B[2], Math.max(flat, 1)) * .8 - .12, -1.35, 1);
+      const yw = flat > 2 ? hy + angDiff(hy, to) * .9 : hy, a = lerp(hp, pt, wn), y = hy + angDiff(hy, yw) * wn, ca = Math.cos(a), sa = Math.sin(a), at = [T[0] - (ca * mo[0] - sa * mo[1]) * Math.cos(y), T[1] - (ca * mo[0] - sa * mo[1]) * Math.sin(y), T[2] - (sa * mo[0] + ca * mo[1])]; hp = a; hy = y; hr *= 1 - wn;
+      let v = V3.sub(at, B), l = bsLen(v[0], v[1], v[2]); const top = Q.len * 1.18; if (l > top) { const need = Math.min((l - top) * 1.15, L * .42) * wn, k = Math.max(0, -v[2] / l); S[2] -= need * k; S[0] += need * (1 - k) * .6; this._M[2] -= need * k * .5; B = this._at(Q.at[0], Q.at[1]); v = V3.sub(at, B); l = bsLen(v[0], v[1], v[2]); for (const i of [FL, FR]) if (N > 3) { const q = this._L[i]; q.a[2] -= need * k; q.a[0] += need * (1 - k) * .6; bsKnee(q, q.a, q.c, K.fore[0], K.fore[1], [-1, 0, .1], gl[i] + .45); } if (l > top * 1.06) { const t = top * 1.06 / l; at[0] = B[0] + v[0] * t; at[1] = B[1] + v[1] * t; at[2] = B[2] + v[2] * t; } }   // (out of its reach: its shoulders go down to it)
+      C = V3.lerp(C, at, wn);
+    }
+    if (N < 4 && G.go > 0) { const u = bsFrac(this._ph * 2), h = G.go * Math.min(1.5, .25 * this._v / sz * this._Tc) * (1 - wn); C = [C[0] + h * (u < .7 ? .5 - u / .7 : (u - .7) / .3 - .5), C[1], C[2]]; }   // (a hen's head stays where it is as she walks on under it, and is thrust ahead)
+    if (!this._air && !this._aloft) C[2] = Math.max(C[2], this._gd[1] + 1.6 * hm); this._B = B; J.neck = B; J.head = C; this._np = np;
+    const ca = Math.cos(hp), sa = Math.sin(hp), cy = Math.cos(hy), sy = Math.sin(hy), cr = Math.cos(hr), sr = Math.sin(hr), F = this._hF = [ca * cy, ca * sy, sa], R3 = [-sy, cy, 0], U3 = [-sa * cy, -sa * sy, ca]; if (!this._air && !this._aloft) { const m = C[2] + sa * mo[0] + ca * mo[1] - this._gd[1] - .25 * hm; if (m < 0) C[2] -= m; } this._hR = bsMul(R3, cr, U3, -sr); this._hU = bsMul(U3, cr, R3, sr); J.mouth = [C[0] + F[0] * mo[0] + this._hU[0] * mo[1], C[1] + F[1] * mo[0] + this._hU[1] * mo[1], C[2] + F[2] * mo[0] + this._hU[2] * mo[1]];
+    // its ears swing after its head
+    const hv = dt && !fresh ? clamp((C[2] - (this._hz === undefined ? C[2] : this._hz)) / dt / 60, -1, 1) : 0; this._hz = C[2]; const fl = this._flop; fl[1] += (-190 * fl[0] - 13 * fl[1] - hv * 260) * dt; fl[0] = clamp(fl[0] + fl[1] * dt, -.7, .7); if (P.earFlap) fl[0] = P.earFlap * Math.sin(this.t * TAU * 7 + 1.4) * .9; if (!Number.isFinite(fl[0])) fl[0] = fl[1] = 0;
+    // the tail: each part of it goes after the one before
+    const tl = K.tail, TP = this._T || (this._T = []), wag = P.wag * Math.sin(this.t * (tl.hair || tl.tuft ? 5 : 19)), sg = tl.len / tl.n; let py = y0 + an + Math.PI; TP.length = 0; TP.push(this._at(-.18, K.body[0][1] + K.body[0][3] * .45));
+    for (let i = 0; i < tl.n; i++) { const q = this._tl[i], u = tl.n > 1 ? i / (tl.n - 1) : 0, k = fresh ? 1 : dt ? 1 - Math.exp(-dt * (22 - i * 3)) : 0, pt = P.tail[0] + P.tail[2] * (u - .3); q[0] = lerp(q[0], pt, k); const to = py + P.tail[1] / tl.n + wag * (.5 + i * .5) / tl.n * 2.4; q[1] = fresh ? to : q[1] + angDiff(q[1], to) * k; py = to; const l = q[1] - an, b = TP[i], cq = Math.cos(q[0]), z = b[2] + Math.sin(q[0]) * sg; TP.push([b[0] + Math.cos(l) * cq * sg, b[1] + Math.sin(l) * cq * sg, this._air ? z : Math.max(z, .5)]); }
+    J.tail = TP[tl.n]; for (let i = 0; i < N; i++) J['foot' + BS_FEET[i]] = this._L[i].d;
+  }
+  // a point of the trunk: t along the spine (0 at the hips, 1 at the shoulders), up over it; and the spine's own, with the way it goes there (_way)
+  _at(t, up = 0, aside = 0) { const q = this._spine(t), [R, U] = this._round(this._way); return [q[0] + U[0] * up + R[0] * aside, q[1] + U[1] * up + R[1] * aside, q[2] + U[2] * up + R[2] * aside]; }
+  _spine(t) {
+    const R = this._R, S = this._S, M = this._M, u = 1 - t, a = u * u, b = 2 * u * t, d = t * t, x = 2 * u * (M[0] - R[0]) + 2 * t * (S[0] - M[0]), y = 2 * u * (M[1] - R[1]) + 2 * t * (S[1] - M[1]), z = 2 * u * (M[2] - R[2]) + 2 * t * (S[2] - M[2]), l = bsLen(x, y, z) || 1; this._way = [x / l, y / l, z / l];
+    return [R[0] * a + M[0] * b + S[0] * d, R[1] * a + M[1] * b + S[1] * d, R[2] * a + M[2] * b + S[2] * d];
+  }
+  // the two ways across a part of it that lies along T: to its right, and up, turned by its roll
+  _round(T) { const l = Math.sqrt(T[0] * T[0] + T[1] * T[1]) || 1, rx = -T[1] / l, ry = T[0] / l, ux = -T[2] * T[0] / l, uy = -T[2] * T[1] / l, c = Math.cos(this._P.roll), n = Math.sin(this._P.roll); return [[rx * c - ux * n, ry * c - uy * n, -l * n], [ux * c + rx * n, uy * c + ry * n, l * c]]; }
+  // a place on its coat: q along the spine (0 at the hips, 1 at the shoulders), a round it from the top (+ down its right side), lift: that far off it. Returns [the point, the way out, the way along, the way round]
+  _coat(q, a, lift = 0) {
+    const B = this.K.body; let i = 0; while (i < B.length - 2 && q > B[i + 1][0]) i++; const A = B[i], D = B[i + 1], t = clamp((q - A[0]) / (D[0] - A[0]), 0, 1), up = lerp(A[1], D[1], t), w = lerp(A[2], D[2], t), h = lerp(A[3], D[3], t), p = this._at(q, up), T = this._way, [R, U] = this._round(T), c = Math.cos(a), n = Math.sin(a), o = V3.norm([U[0] * c / h + R[0] * n / w, U[1] * c / h + R[1] * n / w, U[2] * c / h + R[2] * n / w]), k = lift + (this.K.wool || 0) * .7;
+    return [[p[0] + U[0] * h * c + R[0] * w * n + o[0] * k, p[1] + U[1] * h * c + R[1] * w * n + o[1] * k, p[2] + U[2] * h * c + R[2] * w * n + o[2] * k], o, T, V3.norm([R[0] * w * c - U[0] * h * n, R[1] * w * c - U[1] * h * n, R[2] * w * c - U[2] * h * n])];
+  }
+  /** where a point in the beast's own frame ([ahead, to its right, up]; a joint such as beast.J.head) is in the world, from its feet: add beast.x, y, z */
+  worldOffset(p) { const a = this._an === undefined ? this.facing : this._an, c = Math.cos(a), n = Math.sin(a), sz = this._sz, k = (1 - this.sq * .4) * sz; return [(p[0] * c - p[1] * n) * k, (p[0] * n + p[1] * c) * k, p[2] * (1 + this.sq) * sz]; }
+  _world(p) { const w = this.worldOffset(p); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
+  /** world position of its head's middle (a speech bubble, a lookAt) */
+  head() { return this.J.head ? this._world(this.J.head) : [this.x, this.y, this.z]; }
+  /** world position of its mouth: what it bites, carries or drinks from is here */
+  mouth() { return this._world(this.J.mouth); }
+  /** world position of a point on its coat: q along its back, -.1 at the tail to 1.1 at the withers, and on to 2 at the back of its head; round: from the top of the back (0) down its right side, radians (below 0 its left) */
+  coat(q = .5, round = 0) {
+    if (q <= 1.1) return this._world(this._coat(q, round)[0]); const N = this.K.neck, B = this._B, H = this.J.head, t = clamp((q - 1.1) / .9, 0, 1), p = V3.lerp(B, H, t), T = V3.norm(V3.sub(H, B)), [R, U] = this._round(T), r = lerp(N.r[0], N.r[1], t), k = [p, U, R].map(v => v), c = Math.cos(round) * r, n = Math.sin(round) * r * .9; return this._world([p[0] + k[1][0] * c + k[2][0] * n, p[1] + k[1][1] * c + k[2][1] * n, p[2] + k[1][2] * c + k[2][2] * n]);
+  }
+  /** where a stroking hand's palm is on its coat, in the world: from: whose hand it is ({ x, y }, or the way to him, radians in the world); u: 0 to 1 along one stroke. A low one is stroked from the crown of its head down its neck and
+   *  back; one that stands as tall as he (tall: over 15 units at its back, or as you say) down the side of its neck to its shoulder */
+  stroke(from, u = 0, tall = this.tall > 15 * (from && from.size > 0 ? from.size : 1)) {
+    const a = typeof from === 'number' ? from : from ? Math.atan2(from.y - this.y, from.x - this.x) : this.facing + 1.57, sd = Math.sin(angDiff(this.facing, a)) < 0 ? -1 : 1; u = clamp(+u || 0, 0, 1); const lift = Math.pow(Math.abs(u * 2 - 1), 6) * .8, p = tall ? this.coat(lerp(1.72, .98, u), sd * lerp(1.25, 1.05, u)) : this.coat(lerp(1.96, this.K.birds ? .3 : .45, u), sd * (.25 + .35 * Math.sin(u * Math.PI))); p[2] += (.5 + lift) * this._sz; return p;
+  }
+  /** where to stand to stroke it: { x, y, facing, side (1: at its right, -1 its left), tall (stood up to; else he goes down to it) }. who: { x, y, r, size }: the side he is on already */
+  petSpot(who = {}) {
+    const k = who.size > 0 ? +who.size : 1, tall = this.tall > 15 * k, c = Math.cos(this.facing), n = Math.sin(this.facing), side = (+who.y - this.y) * c - (+who.x - this.x) * n < 0 ? -1 : 1, w = Math.max(...this.K.body.map(q => q[2])) * this._sz + (tall ? 5.5 : 6.5) * k, f = (this._f1 + this.K.neck.len * (tall ? .4 : .3)) * this._sz;
+    return { x: this.x + c * f - n * side * w, y: this.y + n * f + c * side * w, z: this.z, facing: this.facing - side * Math.PI / 2, side, tall };
+  }
+  /**
+   * its back as a seat to ride (section 19z): hero.sit(horse.saddle()). The same one each time, and it goes where its back goes at each of its updates: update the beast before its rider. o: along (.56: where on its back, 0 the hips, 1
+   * the shoulders), legs (12.5: how far under it his feet hang), hands (true: on the reins; false: his own), and what else a seat takes (reach, out, keep, fights: true)
+   */
+  saddle(o) { let S = this._sad; if (!S) { S = this._sad = { at: [0, 0, 0], facing: 0, astride: 'beast', legs: 12.5, along: .56, hands: [[0, 0, 0], [0, 0, 0]], rider: null }; if (E.seat) E.seat(S); } if (o) { Object.assign(S, o); if (!Array.isArray(S.hands)) S.hands = S.hands === false ? null : [[0, 0, 0], [0, 0, 0]]; } this._seats(); return S; }
+  _seats() {
+    const S = this._sad, q = this.coat(S.along, 0); S.at[0] = q[0]; S.at[1] = q[1]; S.at[2] = q[2]; S.facing = this._an; if (!S.hands) return;
+    const k = S.rider && S.rider.size > 0 ? +S.rider.size : 1, c = Math.cos(this._an), n = Math.sin(this._an); [-1, 1].forEach((d, i) => { const h = S.hands[i]; if (h) { h[0] = q[0] + (c * 5 - n * d * 1.7) * k; h[1] = q[1] + (n * 5 + c * d * 1.7) * k; h[2] = q[2] + 3.9 * k; } });
+  }
+  /** about how wide its shadow is: r.shadow(b.x, b.y, beast.shadow) */
+  get shadow() { return (this.K.len * .5 + 2) * this._sz; }
+  /** how high its back is over its feet as it stands, world units */
+  get tall() { const B = this.K.body; return (this.K.hip[0] + Math.max(...B.map(q => q[1] + q[3]))) * this._sz; }
+  /** draw into g with (ox, oy) = where its feet stand on the screen, in an r.actor: r.actor(b.x, b.y, b.z, (g, x, y) => beast.draw(g, x, y, r.view)) */
+  draw(g, ox, oy, view) {
+    const eye = view; if (this.o.charView !== false) view = charView(view); const K = this.K, C = this.C, sz = this._sz, k = (1 - this.sq * .4) * sz, kz = (1 + this.sq) * sz, c = Math.cos(this._an), n = Math.sin(this._an), u = view.scale * sz; if (this._shiver) ox += Math.round(this._shiver * 3);
+    const xf = k * (view.ax * c + view.ay * n), xr = k * (view.ay * c - view.ax * n), yf = k * (view.bx * c + view.by * n), yr = k * (view.by * c - view.bx * n), yz = view.bz * kz, df = view.dx * c + view.dy * n, dr = view.dy * c - view.dx * n, dzz = view.dz, gf = view.fx * c + view.fy * n, gr = view.fy * c - view.fx * n;
+    const ops = this._ops || (this._ops = []); ops.length = 0; const P = this._P, turned = Math.abs(P.roll) > .7, low = turned || P.z[1] < K.sh[0] * .5;
+    const w = { g, u, ops, gf, gr, turned, low, S: p => [ox + p[0] * xf + p[1] * xr, oy + p[0] * yf + p[1] * yr + p[2] * yz, p[0] * df + p[1] * dr + p[2] * dzz], V: p => [p[0] * xf + p[1] * xr, p[0] * yf + p[1] * yr + p[2] * yz], eye: p => p[0] * df + p[1] * dr + p[2] * dzz, near: p => p[0] * gf + p[1] * gr };   // (S: a point on the screen, with its depth; V: a way on it; eye: how far a way goes toward the eye; near: the same over the ground)
+    w.tread = view !== eye && view.pitch > .1 && !this._air ? Math.sin(eye.pitch) / Math.sin(view.pitch) - 1 : 0; w.yf = yf; w.yr = yr;   // (in a steep view it is drawn from a lower eye: its feet go where the ground under them is, or they would slide)
+    w.mid = w.eye(this._spine(.5)); this._trunk(w); for (let i = 0; i < this._n; i++) this._leg(w, i); this._tail(w); this._head(w); if (this.o.collar) this._collar(w); if (this.o.tack) this._tack(w); const D = this.o.draw; if (D && D.under) ops.push({ d: -1e9, h: 0, f: () => D.under(g, w.S, this) }); if (D && D.over) ops.push({ d: 1e9, h: 1e9, f: () => D.over(g, w.S, this) });
+    ops.sort(_byD); const sk = this._sk && E.skinned ? this._sk : null, top = K.sh[0] * 1.5 * clamp(this._skK, 0, 1);
+    if (!sk) for (const op of ops) op.f(); else if (this._skK >= 1) E.skinned(sk, 1, () => { for (const op of ops) op.f(); }); else for (const op of ops) if ((op.h || 0) <= top) E.skinned(sk, 1, op.f); else op.f();
+  }
+  // the trunk and the neck: one shape, laid on tone by tone, so nothing shows where its parts meet; its markings; what grows along it
+  _trunk(w) {
+    const { g, u, ops, S, V } = w, K = this.K, C = this.C, E = [], t = tones(C.coat), un = tones(C.under || C.coat), bk = tones(C.back || C.coat), L = K.len / 9.4;
+    const add = (p, T, l, rw, rh) => { const q = S(p), [R, U] = this._round(T); E.push({ x: q[0], y: q[1], a: V(V3.mul(T, l)), b: V(V3.mul(R, rw)), c: V(V3.mul(U, rh)) }); };
+    const ell = (e, up, tall, wide, d, dx, dy) => { const [a1, a2] = e.a, b1 = e.b[0] * wide, b2 = e.b[1] * wide, c1 = e.c[0] * tall, c2 = e.c[1] * tall; bsEll(g, e.x + e.c[0] * up + dx, e.y + e.c[1] * up + dy, a1 * a1 + b1 * b1 + c1 * c1, a1 * a2 + b1 * b2 + c1 * c2, a2 * a2 + b2 * b2 + c2 * c2, d); };
+    const B = K.body, br = 1 + (this._P.breath || 0) * 2, last = B.length - 1; for (let i = 0; i <= last; i++) { const [q, up, rw, rh] = B[i], p = this._at(q, up); add(p, this._way, (i && i < last ? 2.9 : 2.1) * L, rw, rh * (q > .5 ? br : 1)); } const nb = E.length;
+    const N = K.neck, A = this._B, H = this.J.head; this._spine(1); const m0 = this._way, [, U0] = this._round(m0), Ln = bsLen(H[0] - A[0], H[1] - A[1], H[2] - A[2]), mid = [A[0] + (m0[0] * .32 + U0[0] * .18) * Ln, A[1] + (m0[1] * .32 + U0[1] * .18) * Ln, A[2] + (m0[2] * .32 + U0[2] * .18) * Ln], neck = this._nk = [];
+    for (let i = 0; i < 5; i++) { const q = i / 4.6, a = (1 - q) * (1 - q), b = 2 * q * (1 - q), e = q * q, p = [A[0] * a + mid[0] * b + H[0] * e, A[1] * a + mid[1] * b + H[1] * e, A[2] * a + mid[2] * b + H[2] * e], T = V3.norm([2 * (1 - q) * (mid[0] - A[0]) + 2 * q * (H[0] - mid[0]), 2 * (1 - q) * (mid[1] - A[1]) + 2 * q * (H[1] - mid[1]), 2 * (1 - q) * (mid[2] - A[2]) + 2 * q * (H[2] - mid[2])]), r = lerp(N.r[0], N.r[1], q); neck.push([p, T, r]); add(p, T, Ln * .2 + .4, r * .9, r); }
+    const hh = this._P.z[1]; if (K.birds) this._wings(w); if (K.udder && C.udder && !w.turned) { const p = this._at(K.udder[0], K.udder[1]), q = S(p), y = tones(C.udder); ops.push({ d: -.5, h: hh * .6, f: () => { px.disc(g, q[0], q[1], K.udder[2] * u, y.sh); px.disc(g, q[0] - .5, q[1] - .6, K.udder[2] * u - 1, y.base); } }); }
+    if (K.wool) { this._wool(w, E, nb); return; }
+    ops.push({ d: 0, h: hh, f: () => {
+      px.col(g, un.sh); for (const e of E) ell(e, 0, 1, 1, 0, 0, 0);
+      px.col(g, un.base); for (let i = 0; i < nb; i++) ell(E[i], 0, 1, 1, -.8, -.5, -.5);
+      px.col(g, t.sh); for (let i = 0; i < E.length; i++) i < nb ? ell(E[i], .2, .8, 1, 0, 0, 0) : ell(E[i], 0, 1, 1, 0, 0, 0);   // (the coat over it: down to under the middle of the flank)
+      px.col(g, t.base); for (let i = 0; i < E.length; i++) i < nb ? ell(E[i], .25, .75, 1, -.9, -.6, -.6) : ell(E[i], 0, 1, 1, -.9, -.6, -.6);
+      if (C.back) { px.col(g, bk.base); for (let i = 0; i < E.length; i++) ell(E[i], .46, .54, .82, -.7, -.3, -.5); }
+      if (!w.turned) { px.col(g, bk.lt); for (let i = 0; i < nb; i++) ell(E[i], .56, .38, .56, -.6, -.6, -.4); } this._marks(w);
+    } });
+    if (N.mane && C.mane) this._mane(w); if (N.crest && (C.crest || (this._P.hackles > .05 && !K.wool))) this._crest(w, N.crest); if (N.ruff) this._ruff(w, N.ruff);
+  }
+  // what is painted on the coat: patches and dots (each lies on it, seen aslant where the coat turns away), stripes, a pale rump
+  _marks(w) {
+    const { g, u, S, V, eye } = w, C = this.C, Pt = this._Pt, pat = (q, a, l, r, col) => { const [p, o, T, X] = this._coat(q, a, -.35 * r), k = eye(o); if (k < .16) return; const s = S(p), m = V(V3.mul(T, l * Math.min(1, .55 + k))), e = V(V3.mul(X, r * Math.min(1, .35 + k))); px.col(g, col); bsEll(g, s[0], s[1], m[0] * m[0] + e[0] * e[0], m[0] * m[1] + e[0] * e[1], m[1] * m[1] + e[1] * e[1], 0); };
+    if (Pt && C.patch) { const t = tones(C.patch); for (const [q, a, l, r] of Pt) pat(q, a, l, r, t.base); for (const [q, a, l, r] of Pt) if (Math.cos(a) > .3) pat(q, a * .8, l * .6, r * .4, t.lt); }
+    if (Pt && C.dots) for (const [q, a] of Pt) { const [p, o] = this._coat(q, a); if (eye(o) > .2) { const s = S(p); px.dot(g, s[0], s[1], C.dots); } }
+    if (C.stripe) for (let i = 0; i < 4; i++) { const q = .1 + i * .28, P = []; for (let j = -3; j <= 3; j++) { const [p, o] = this._coat(q + (j & 1 ? .03 : 0), j * .42); if (eye(o) > .05) P.push(S(p)); } for (let j = 1; j < P.length; j++) px.line(g, P[j - 1][0], P[j - 1][1], P[j][0], P[j][1], C.stripe, 1); }
+    if (C.rump) { const p = this._at(-.24, 0), o = V3.mul(this._way, -1); if (eye(o) > .1) { const s = S(p), [R, U] = this._round(this._way), k = this.K.body[0][2], a = V(V3.mul(R, k * .95)), b = V(V3.mul(U, k)); px.col(g, tones(C.rump).base); bsEll(g, s[0], s[1], a[0] * a[0] + b[0] * b[0], a[0] * a[1] + b[0] * b[1], a[1] * a[1] + b[1] * b[1], 0); } }
+  }
+  // a fleece: curls all round it, so its outline is a cloud's
+  _wool(w, E, nb) {
+    const { g, u, ops, S, eye } = w, K = this.K, t = tones(this.C.coat), P = [], r = K.wool * 1.25; for (let i = 0; i < 8; i++) for (let j = 0; j < 9; j++) { const [p, o] = this._coat(-.12 + i * .185, (j + (i & 1) * .5) / 9 * TAU, -.7 * K.wool), e = eye(o); if (e > -.35) P.push([S(p), e, i * 9 + j, o[2]]); }
+    const N = this._nk.slice(0, 4).map(([p, T, r]) => [S(p), r]); P.sort((a, b) => a[1] - b[1]);
+    ops.push({ d: 0, h: this._P.z[1], f: () => {
+      for (const [q] of P) px.disc(g, q[0], q[1], r * u, t.sh); for (const [q, l] of N) px.disc(g, q[0], q[1], l * u, t.sh); px.col(g, t.base); for (let i = 0; i < nb; i++) { const e = E[i]; bsEll(g, e.x - .5, e.y - .5, e.a[0] * e.a[0] + e.b[0] * e.b[0] + e.c[0] * e.c[0], e.a[0] * e.a[1] + e.b[0] * e.b[1] + e.c[0] * e.c[1], e.a[1] * e.a[1] + e.b[1] * e.b[1] + e.c[1] * e.c[1], 0); }
+      for (const [q] of P) px.disc(g, q[0] - .6, q[1] - .7, r * u - 1, t.base); for (const [q, l] of N) px.disc(g, q[0] - .6, q[1] - .6, l * u - 1, t.base);
+      for (const [q, e, i, up] of P) if (e > .3) { if (up > .35) px.disc(g, q[0] - .5, q[1] - .9, r * u * .45, t.lt); if (hash2(i, 7) > .45) { const x = q[0] + 1, y = q[1] + 1; px.rect(g, x - 1, y, 2, 1, t.sh); px.dot(g, x + 1, y - 1, t.sh); } }
+    } });
+  }
+  // a horse's mane: it falls to its right side; from the left it is a band along the top of the neck
+  _mane(w) {
+    const { g, u, ops, S, eye } = w, h = this.K.neck.mane, t = tones(this.C.mane), N = this._nk, top = [], low = [], band = [], fast = this._G.fast; let e = 0;
+    const row = [[this._coat(1.02, 0)[0], this._way.slice(), .2], ...N]; row.forEach(([p, T, r], i) => {
+      const [R, U] = this._round(T), wave = Math.sin(this.t * (2.1 + 7 * fast) + i * 1.7) * (.25 + .5 * fast), at = (a, b, back = 0) => [p[0] + R[0] * a + U[0] * b - T[0] * back, p[1] + R[1] * a + U[1] * b - T[1] * back, p[2] + R[2] * a + U[2] * b - T[2] * back], k = i / N.length; if (!i) { top.push(S(p)); low.push(S([p[0], p[1] + .4, p[2] - .6])); band.push(S([p[0], p[1], p[2] - .5])); return; }
+      top.push(S(at(-.2, r + .7 + fast * .6))); low.push(S(at(r * 1.02 + wave * .5, r * .15 - h * (.35 + .5 * Math.sin(k * 2.6)) * (1 - .4 * fast) + wave, fast * 1.4))); band.push(S(at(-r * .5, r * .82))); e += eye(R);
+    });
+    const seen = e > 0, D = seen ? low : band; ops.push({ d: seen ? 4.5 : 4.4, h: this.J.neck[2], f: () => { const Q = top.concat(D.slice().reverse()); px.poly(g, Q, t.sh); px.poly(g, Q.map(q => [q[0] - .5, q[1] - .4]), t.base); if (seen) for (let i = 1; i < top.length; i++) px.line(g, lerp(top[i][0], D[i][0], .15), lerp(top[i][1], D[i][1], .15), lerp(top[i][0], D[i][0], .8), lerp(top[i][1], D[i][1], .8), i & 1 ? t.lt : t.sh); } });
+  }
+  // bristles along the back, up when it is angry
+  _crest(w, h) {
+    const { g, ops, S } = w, C = this.C, t = tones(C.crest || C.back || C.coat), hk = this._P.hackles, up = C.crest ? h * (.55 + .8 * hk) : h * 1.3 * hk, P = [], n = 9; for (let i = 0; i <= n; i++) { const [p, o, T] = this._coat(lerp(C.crest ? .12 : .5, 1.12, i / n), 0, -.3); P.push([p, T, o]); } for (const [p, T, r] of this._nk.slice(1)) { const U = this._round(T)[1]; P.push([V3.add(p, V3.mul(U, r - .2)), T, U]); }
+    ops.push({ d: w.turned ? -.6 : .6, h: this._P.z[1] * 1.2, f: () => { P.forEach(([p, T, o], i) => { const k = Math.sin(clamp(i / (P.length - 1) * 1.15 + .12, 0, 1) * Math.PI), a = S(V3.add(p, V3.mul(T, .8))), b = S(V3.add(p, V3.mul(T, -.8))), c = S([p[0] + o[0] * up * k - T[0] * up * .55, p[1] + o[1] * up * k - T[1] * up * .55, p[2] + o[2] * up * k - T[2] * up * .55]); px.poly(g, [a, b, c], i & 1 ? t.base : t.sh); }); } });
+  }
+  // a wolf's ruff: tufts round the neck behind its cheeks
+  _ruff(w, h) {
+    const { g, ops, S, eye } = w, C = this.C, bk = tones(C.back || C.coat), t = tones(C.coat), m = tones(C.mask || C.under), up = h * (1 + .5 * this._P.hackles);
+    for (const i of [1, 3]) { const [p, T, r] = this._nk[i], [R, U] = this._round(T); for (let j = 0; j < 9; j++) { const a = (j + (i === 1 ? .5 : 0)) / 9 * TAU, c = Math.cos(a), n = Math.sin(a), o = bsMul(U, c, R, n), X = bsMul(R, c, U, -n), e = eye(o), q = V3.add(p, V3.mul(o, r * .86)), A = S(V3.add(q, V3.mul(X, r * .42))), B = S(V3.add(q, V3.mul(X, -r * .42))), k = r * .98 + up * .3, D = S([p[0] + o[0] * k - T[0] * up * 1.35, p[1] + o[1] * k - T[1] * up * 1.35, p[2] + o[2] * k - T[2] * up * 1.35]), tt = c > .5 ? bk : c < -.35 ? m : t; ops.push({ d: e > 0 ? .4 + i * .1 + e * .1 : -.6 + e * .1, h: p[2], f: () => { px.poly(g, [A, D, B], tt.sh); px.poly(g, [[A[0] - .5, A[1] - .5], [D[0] - .4, D[1] - .6], [B[0] - .5, B[1] - .5]], tt.base); } }); } }
+  }
+  _collar(w) { const { g, u, ops, S } = w, [p, T, r] = this._nk[2], [R, U] = this._round(T), n = 10, P = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU, o = bsMul(U, Math.cos(a), R, Math.sin(a)); P.push([S(V3.add(p, V3.mul(o, r * .98))), w.eye(o)]); } const t = tones(this.o.collar); ops.push({ d: .9, h: p[2], f: () => { for (let i = 0; i < n; i++) if (P[i][1] + P[i + 1][1] > -.1) px.line(g, P[i][0][0], P[i][0][1], P[i + 1][0][0], P[i + 1][0][1], P[i][1] > .3 ? t.lt : t.base, Math.max(1, Math.round(u * .75))); } }); }
+  // a saddle on its cloth, a girth, a bridle; its reins go to its rider's hands, or lie on its neck
+  _tack(w) {
+    const { g, u, ops, S, eye, gr } = w, c0 = this.o.tack, t = tones(typeof c0 === 'string' ? c0 : '#7a4426'), cl = tones(this.C.cloth || '#8a3038'), at = (q, a, l) => this._coat(q, a, l), strip = (q0, q1, a, l) => { const P = []; for (let i = -4; i <= 4; i++) P.push(at(q0, a * i / 4, l)); for (let i = 4; i >= -4; i--) P.push(at(q1, a * i / 4, l)); return P.filter(p => eye(p[1]) > -.25).map(p => S(p[0])); };
+    ops.push({ d: .85, h: this._P.z[1], f: () => {
+      const G = []; for (let i = 0; i <= 12; i++) { const p = at(.6, i / 12 * TAU, .1); G.push([S(p[0]), eye(p[1])]); } for (let i = 1; i <= 12; i++) if (G[i][1] > 0 && G[i - 1][1] > 0) px.line(g, G[i - 1][0][0], G[i - 1][0][1], G[i][0][0], G[i][0][1], t.sh, 1);
+      const A = strip(.3, .8, 1.15, .2), B = strip(.38, .72, .72, .7), up = (q, h) => { const [p, o] = at(q, 0, h); return eye(o) > -.5 ? S(p) : null; }; if (A.length > 2) { px.poly(g, A, cl.sh); px.poly(g, A.map(p => [p[0] - .4, p[1] - .6]), cl.base); } if (B.length > 2) { px.poly(g, B, t.sh); px.poly(g, B.map(p => [p[0] - .4, p[1] - .6]), t.base); }
+      for (const [q, h] of [[.4, 1.9], [.72, 2]]) { const a = up(q, .4), b = up(q, h); if (a && b) { bsLimb(g, a, b, 1.1 * u, .7 * u, t); } }
+    } });
+    const H = this.J.head, F = this._hF, R = this._hR, U = this._hU, hm = this.K.hm, M = this.K.head.muzzle, on = (x, y, z) => [H[0] + (F[0] * x + R[0] * y + U[0] * z) * hm, H[1] + (F[1] * x + R[1] * y + U[1] * z) * hm, H[2] + (F[2] * x + R[2] * y + U[2] * z) * hm]; if (!M) return; const x1 = lerp(M[0], M[2], .55), z1 = lerp(M[1], M[3], .55), r1 = lerp(M[4], M[5], .55), held = this._sad && this._sad.rider && this._sad.hands;
+    for (const sd of [-1, 1]) {
+      const near = sd * gr, side = eye(R) * sd > -.15, bit = on(x1, sd * r1, z1 - r1 * .5), back = held && held[sd < 0 ? 0 : 1] ? this._own3(held[sd < 0 ? 0 : 1]) : this._coat(.98, sd * .35, .5)[0], sag = V3.lerp(bit, back, .5); if (!held) sag[2] -= 1.6;
+      if (side) ops.push({ d: 5.2, h: H[2], f: () => { const a = S(on(-.6, sd * 1.7, 1.6)), b = S(bit), c = S(on(x1, 0, z1 + r1)); px.line(g, a[0], a[1], b[0], b[1], t.base, 1); px.line(g, b[0], b[1], c[0], c[1], t.base, 1); px.dot(g, b[0], b[1], '#d8d0b8'); } });
+      if (near > -.2 || held) ops.push({ d: near > .1 ? 5.3 : -2.5, h: H[2], f: () => { const a = S(bit), m = S(sag), b = S(back); px.line(g, a[0], a[1], m[0], m[1], t.sh, 1); px.line(g, m[0], m[1], b[0], b[1], t.sh, 1); } });
+    }
+  }
+  _own3(p) { const x = (p[0] - this.x) / this._sz, y = (p[1] - this.y) / this._sz, c = Math.cos(this._an), n = Math.sin(this._an); return [x * c + y * n, y * c - x * n, (p[2] - this.z) / this._sz]; }   // (a point of the world in its own frame)
+  _leg(w, i) {
+    const { g, u, ops, gf, gr } = w, S0 = w.S, K = this.K, C = this.C, l = this._L[i], hind = i < 2, sd = i & 1 ? 1 : -1, r = hind ? K.rh : K.rf, side = sd * gr, ahead = (hind ? -1 : 1) * gf, far = !w.turned && side < -.2, dim = t => far ? { deep: t.deep, sh: t.deep, base: t.sh, lt: t.base } : t, t = dim(tones(C.upper || C.coat)), lo = dim(tones(C.low || C.coat)), pw = dim(tones(C.paw || C.low || C.coat));
+    const real = w.turned || this._P.free[i] > .5 && w.low ? Math.sign((w.eye(l.b) + w.eye(l.c)) / 2 - w.mid) * 2.5 : 0;
+    ops.push({ d: K.wool ? (real || -1) + side * .1 : real || (side > .3 ? 2 : side < -.3 ? -2 : ahead > 0 ? 1 : -1) + ahead * .3, h: l.b[2] * .7, f: () => {
+      const d = l.d, down = w.tread ? (d[0] * w.yf + d[1] * w.yr) * w.tread * (1 - this._P.free[i]) : 0, A = S0(l.a), B = S0(l.b), D = S0(l.c), S = p => { const q = S0(p); q[1] += down; return q; }, R = K.footR, hoof = K.foot === 'hoof', v = V3.norm(V3.sub(l.c, d)), T = [Math.cos(this._yaw[hind ? 0 : 1]), Math.sin(this._yaw[hind ? 0 : 1]), 0], dt = T[0] * v[0] + T[1] * v[1], ah = V3.norm([T[0] - v[0] * dt, T[1] - v[1] * dt, -v[2] * dt]), q = V3.lerp([0, 0, 1], v, clamp(d[2] / (K.leg * .12), 0, 1)), fl = V3.lerp(T, ah, clamp(d[2] / (K.leg * .12), 0, 1)), at = (x, z) => S([d[0] + fl[0] * x + q[0] * z, d[1] + fl[1] * x + q[1] * z, d[2] + fl[2] * x + q[2] * z]), heel = at(0, hoof ? .95 * R : .55 * R); D[1] += down * .65; B[1] += down * .25;
+      if (K.foot === 'claw') { const e = at(0, .3), c = lo.base; bsLimb(g, D, e, r[2] * u, r[3] * u, lo); for (const y of [-.7, 0, .7]) { const o = [-T[1] * y, T[0] * y], q = S([d[0] + fl[0] * 1.5 + o[0], d[1] + fl[1] * 1.5 + o[1], d[2] + fl[2] * 1.5]); px.line(g, e[0], e[1], q[0], q[1], c); } const q = at(-.9, 0); px.line(g, e[0], e[1], q[0], q[1], lo.sh); bsLimb(g, B, D, r[1] * u, r[2] * u, d[2] > 9 ? t : lo); bsCap(g, A, B, r[0] * u, r[1] * u, t.sh); bsCap(g, A, B, r[0] * u - .6, r[1] * u - .4, t.base, -.4, -.5); return; }
+      bsLimb(g, D, heel, r[2] * u, r[3] * u, hoof && C.paw ? pw : lo); if (hoof && C.paw) bsLimb(g, D, [(D[0] + heel[0]) / 2, (D[1] + heel[1]) / 2, 0], r[2] * u, r[3] * u * .95, lo);
+      if (hoof) { const h = tones(C.hoof || '#2a2226'), a = at(.05, .45 * R), b = at(.6 * R, .32 * R); bsCap(g, a, b, .72 * R * u, .74 * R * u, far ? h.deep : h.sh); bsCap(g, a, b, .72 * R * u - .7, .74 * R * u - .7, far ? h.sh : h.base, -.4, -.5); }
+      else bsLimb(g, heel, at(1.15 * R, .4 * R), R * u, R * .9 * u, pw);
+      bsLimb(g, B, D, r[1] * u, r[2] * u, t);
+      if (K.wool) return; if (far && Math.abs(side) > .3) bsLimb(g, A, B, r[0] * u, r[1] * u, t); else { bsCap(g, A, B, r[0] * u - .2, r[1] * u, t.sh, .6, .4); bsCap(g, A, B, r[0] * u - .5, r[1] * u - .5, t.base, -.4, -.4); }
+    } });
+  }
+  // a hen's wings: folded on her sides, or beating
+  _wings(w) {
+    const { g, u, ops, S, eye, gr } = w, t = tones(this.C.wing || this.C.coat), k = this._P.wing, L = this.K.len; for (const sd of [-1, 1]) {
+      const beat = Math.sin(this.t * 34) * k, [a, o, T] = this._coat(.72, sd * 1.15, .1), [b] = this._coat(-.25, sd * 1.25, .1), [m] = this._coat(.2, sd * 1.75, .25), out = k * L * .95, R = this._round(T)[0], up = [0, 0, 1], at = (p, x, y, z) => [p[0] + T[0] * x + R[0] * sd * y + up[0] * z, p[1] + T[1] * x + R[1] * sd * y, p[2] + T[2] * x + z], P = [a, at(a, .5, out * .5, beat * L * .35), at(a, -.4 - out * .15, out, beat * L * .85), at(m, -.6, out * .8, beat * L * .6), at(b, -.4, out * .25, beat * L * .2), b].map(S), seen = k > .3 || eye(o) > -.1;
+      if (seen) ops.push({ d: k > .3 ? sd * gr > 0 ? 3 : -2.6 : 1.5, h: a[2], f: () => { px.poly(g, k > .15 ? P : [P[0], P[3], P[5]], t.sh); px.poly(g, (k > .15 ? P : [P[0], P[3], P[5]]).map(q => [q[0] - .5, q[1] - .6]), t.base); if (k > .15) for (const i of [1, 2, 3]) px.line(g, P[0][0], P[0][1], P[i][0], P[i][1], i & 1 ? t.lt : t.sh); else { const q = S(this._coat(.25, sd * 1.5, .3)[0]); px.line(g, P[0][0], P[0][1], q[0], q[1], t.lt); px.line(g, q[0], q[1] + 1, P[5][0], P[5][1], t.sh); } } });
+    }
+  }
+  _tail(w) {
+    const { g, u, ops, S, near } = w, C = this.C, tl = this.K.tail, T = this._T, Q = T.map(S), t = tones(tl.hair ? C.mane || C.coat : C.coat), tip = tones(C.tip || C.coat), n = tl.n, r = i => { const x = i / n * (tl.r.length - 1), k = Math.min(tl.r.length - 2, Math.floor(x)); return lerp(tl.r[k], tl.r[k + 1], x - k) * u * (1 + .8 * this._P.fluff * Math.min(1, .4 + i * .4)); };
+    if (tl.fan) {   // (a fan of plumes, stood on edge)
+      const A = T[0], B = T[n], p = tones(C.plume || C.coat), d = V3.sub(B, A), F = []; for (let i = 0; i < tl.fan; i++) { const a = (i / (tl.fan - 1) - .5) * 1.5, c = Math.cos(a), s = Math.sin(a), h = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1, x = h * c - d[2] * s, z = h * s + d[2] * c, l = 1 - .16 * Math.abs(i - (tl.fan - 1) * .6); F.push(S([A[0] + d[0] / h * x * l, A[1] + d[1] / h * x * l, A[2] + z * l])); }
+      const q = S([A[0], A[1], A[2] - .9]); ops.push({ d: near(B) > near(this._R) + .3 ? 3.5 : -3.5, h: A[2], f: () => { px.poly(g, [q, ...F, Q[0]], p.sh); F.forEach((e, i) => bsCap(g, [lerp(q[0], Q[0][0], .6), lerp(q[1], Q[0][1], .6)], e, .8 * u, .62 * u, i & 1 ? p.base : p.lt, -.3, -.3)); } }); return;
+    }
+    ops.push({ d: (w.low ? w.eye(T[n]) > w.mid : near(T[1]) > near(this._R) + .3) ? 4 : -4, h: T[1][2], f: () => {
+      if (tl.flag && C.rump) { bsLimb(g, Q[0], Q[n], r(0), r(n), this._P.flag > .4 ? tip : t); return; }
+      if (n > 2 && (tl.hair || r(1) > r(0) + .5)) { for (let i = 0; i < n; i++) bsCap(g, Q[i], Q[i + 1], r(i), r(i + 1), (i >= n - 1 ? tip : t).sh); for (let i = 0; i < n; i++) bsCap(g, Q[i], Q[i + 1], Math.max(.4, r(i) - .8), Math.max(.4, r(i + 1) - .8), (i >= n - 1 ? tip : t).base, -.5, -.5); if (tl.hair) for (let i = 1; i < n - 1; i++) px.line(g, Q[i][0], Q[i][1], Q[i + 1][0], Q[i + 1][1], i & 1 ? t.lt : t.sh); }
+      else for (let i = 0; i < n; i++) bsLimb(g, Q[i], Q[i + 1], r(i), r(i + 1), i === n - 1 && !tl.tuft ? tip : t);
+      if (tl.tuft) bsLimb(g, Q[n], [Q[n][0] + (Q[n][0] - Q[n - 1][0]) * .5, Q[n][1] + (Q[n][1] - Q[n - 1][1]) * .5 + .5, 0], tl.tuft * u, tl.tuft * .5 * u, tip);
+    } });
+  }
+  // a hen's head: a comb, a beak, a wattle, an eye on each side
+  _beak(w) {
+    const { g, u, ops, near, eye } = w, H = this.K.head, C = this.C, c = this.J.head, k = this.K.hm, F = this._hF, R = this._hR, U = this._hU, at = (x, y, z) => w.S([c[0] + (F[0] * x + R[0] * y + U[0] * z) * k, c[1] + (F[1] * x + R[1] * y + U[1] * z) * k, c[2] + (F[2] * x + R[2] * y + U[2] * z) * k]), t = tones(C.hackle || C.coat), O = at(0, 0, 0), r = H.skull[0] * u * k, front = eye(F) > -.15, P = this._P, cm = tones(C.comb), bk = tones(C.beak), n = H.comb * (this.o.coat === 'cock' ? 1.5 : 1);
+    const comb = () => { for (const [x, z, q] of [[.75, 1.05, .5], [.15, 1.35, .62], [-.5, 1.15, .5]]) { const p = at(x, 0, z + .25 * n); px.disc(g, p[0], p[1], q * n * u * k, cm.base); } const w0 = at(.95, 0, -1.05 - .2 * n); px.disc(g, w0[0], w0[1], .5 * n * u * k, cm.sh); }, beak = () => { const o = P.jaw * .5, a = at(.8, 0, .25), b = at(2.3, 0, -.25 + o * .6), d = at(.8, 0, -.5), e = at(2, 0, -.4 - o); px.poly(g, [a, b, d], bk.base); if (o > .1) px.poly(g, [d, e, at(.7, 0, -.8)], bk.sh); else px.line(g, d[0], d[1], b[0], b[1], bk.sh); };
+    ops.push({ d: (w.low ? eye(c) > w.mid - .5 : near(c) > near(this._S) - .4) ? 5 : -3, h: c[2], f: () => { if (!front) beak(); comb(); px.disc(g, O[0], O[1], r, t.sh); px.disc(g, O[0] - .5, O[1] - .5, r - .7, t.base); if (front) beak(); for (const sd of [-1, 1]) { const e = H.eye; if (eye([F[0] * .4 + R[0] * sd * .9, F[1] * .4 + R[1] * sd * .9, U[2] * .2]) < .1) continue; const q = at(e[0], sd * e[1], e[2]); if (P.eye < .5) px.dot(g, q[0], q[1], t.deep); else px.dot(g, q[0], q[1], C.eye); } } });
+  }
+  _head(w) {
+    if (this.K.birds) { this._beak(w); return; }
+    const { ops, near, eye } = w, g = w.g, K = this.K, H = K.head, u = w.u * K.hm, hm = K.hm, C = this.C, P = this._P, c = this.J.head, F = V3.mul(this._hF, hm), R = V3.mul(this._hR, hm), U = V3.mul(this._hU, hm), at = (x, y, z) => w.S([c[0] + F[0] * x + R[0] * y + U[0] * z, c[1] + F[1] * x + R[1] * y + U[1] * z, c[2] + F[2] * x + R[2] * y + U[2] * z]), O = at(0, 0, 0), f0 = eye(this._hF), r0 = eye(this._hR), u0 = eye(this._hU), way = (x, y, z) => f0 * x + r0 * y + u0 * z;
+    const t = tones(C.head || C.face || C.coat), mz = tones(C.muzzle || C.coat), er = tones(C.ear || C.coat), vx = w.V(F), vy = w.V(R), vz = w.V(U), el = (x, y, z, l, b, h, d, dx = 0, dy = 0) => { const p = at(x, y, z), a = vx[0] * l, a2 = vx[1] * l, e = vy[0] * b, e2 = vy[1] * b, f = vz[0] * h, f2 = vz[1] * h; bsEll(g, p[0] + dx, p[1] + dy, a * a + e * e + f * f, a * a2 + e * e2 + f * f2, a2 * a2 + e2 * e2 + f2 * f2, d); };
+    const sk = H.skull, M = H.muzzle, farS = r0 > 0 ? -1 : 1, front = way(1, 0, -.2) > -.12, line = (a, b, col, n = 1) => px.line(g, a[0], a[1], b[0], b[1], col, n);
+    const ear = sd => {
+      const e = H.ear, back = clamp(P.ear + (P.flick && Math.sign(P.flick) === sd ? Math.abs(P.flick) * .6 : 0), -.4, 1.1), a = e.at, fl = e.kind === 'flop' ? this._flop[0] : this._flop[0] * .35, l = [e.to[0] - a[0], e.to[1] - a[1], e.to[2] - a[2]], up = Math.sqrt(l[0] * l[0] + l[2] * l[2]), an = Math.atan2(l[0], l[2]) - (e.kind === 'flop' ? -back * .9 : back * 1.15), to = [a[0] + Math.sin(an) * up, a[1] + l[1] * (1 - Math.max(0, back) * .3) + Math.abs(fl) * (e.kind === 'flop' ? 1.6 : .6), a[2] + Math.cos(an) * up + fl * (e.kind === 'flop' ? 2.2 : 1)], A = at(a[0], sd * a[1], a[2]), T = at(to[0], sd * to[1], to[2]), W = e.w;
+      if (e.kind === 'flop') { const m = at((a[0] + to[0]) / 2 + .5, sd * (e.to[1] + .35 + Math.abs(fl)), (a[2] + to[2]) / 2 + .7 + fl); bsCap(g, A, m, .8 * u, W * .6 * u, er.sh); bsCap(g, m, T, W * .6 * u, W * .62 * u, er.sh); bsCap(g, A, m, .5 * u, W * .6 * u - .7, er.base, -.4, -.4); bsCap(g, m, T, W * .6 * u - .7, W * .62 * u - .8, er.base, -.4, -.4); return; }
+      const inner = tones(C.inner || C.coat), open = e.kind === 'side' ? way(.6, sd * .1, .5) > .2 : way(1, sd * .5, 0) > .1 && back < .7;
+      if (e.kind === 'prick') { const f = at(a[0] + W * .75, sd * (a[1] - .15), a[2] - .25), b = at(a[0] - W * .75, sd * (a[1] + .25), a[2] - .4), o = at(a[0], sd * (a[1] + W * .8), a[2] - .7), i0 = at(a[0] + .2, sd * (a[1] - W * .7), a[2] + .1); px.poly(g, [i0, o, T], er.sh); px.poly(g, [f, b, T], er.sh); px.poly(g, [[i0[0] - .3, i0[1] - .5], [o[0] - .5, o[1] - .5], [T[0], T[1] + .4]], er.base); if (open) { const m = [(i0[0] + o[0]) / 2, (i0[1] + o[1]) / 2]; px.poly(g, [[lerp(m[0], i0[0], .45), lerp(m[1], i0[1], .45) - .3], [lerp(m[0], o[0], .45), lerp(m[1], o[1], .45) - .3], [lerp(m[0], T[0], .62), lerp(m[1], T[1], .62)]], inner.base); } return; }
+      const side = e.kind === 'side', m1 = side ? at((a[0] + to[0]) / 2 + W, sd * lerp(a[1], to[1], .5), (a[2] + to[2]) / 2) : at(lerp(a[0], to[0], .4) + W * .2, sd * (lerp(a[1], to[1], .4) - W * .75), lerp(a[2], to[2], .45)), m2 = side ? at((a[0] + to[0]) / 2 - W * .6, sd * lerp(a[1], to[1], .55), (a[2] + to[2]) / 2 - W * .75) : at(lerp(a[0], to[0], .4) - W * .3, sd * (lerp(a[1], to[1], .4) + W * .8), lerp(a[2], to[2], .4));
+      px.poly(g, [A, m1, T, m2], er.sh); px.poly(g, [A, m1, T, m2].map(q => [q[0] - .5, q[1] - .5]), er.base); if (open) { const q = [(m1[0] + m2[0]) / 2, (m1[1] + m2[1]) / 2]; line([lerp(A[0], q[0], .5), lerp(A[1], q[1], .5)], [lerp(q[0], T[0], .45), lerp(q[1], T[1], .45)], inner.base, u > 1.3 && W > 1 ? 2 : 1); }
+    };
+    const horn = sd => {
+      if (H.horn === 'cow' && C.horn) { const h = tones(C.horn), a = at(-.7, sd * 2, 1.9), b = at(-.4, sd * 3.7, 2.5), d = at(.2, sd * 4.3, 4.4); bsLimb(g, a, b, .8 * u, .62 * u, h); bsLimb(g, b, d, .6 * u, .3 * u, h); }
+      if (this.o.antlers && C.antler) { const k = this.o.antlers === true ? 1 : +this.o.antlers || 0, h = tones(C.antler), q = (x, y, z) => at(-.4 + x * k, sd * (.7 + y * k), 1.4 + z * k), a = q(0, 0, 0), b = q(-1.6, 2.2, 3), d = q(-1.4, 4.2, 6), e = q(.2, 4.9, 8.6), n = Math.max(1, Math.round(.62 * u)); for (const [p, r, m] of [[a, b, n], [b, d, n], [d, e, 1], [q(-.5, .8, 1.1), q(2.2, 1.6, 3), 1], [b, q(.8, 2.6, 5.8), 1], [d, q(-2.6, 5.4, 8.2), 1]]) { line(p, r, h.sh, m); line([p[0] - .5, p[1] - .4], [r[0] - .5, r[1] - .4], h.lt, 1); } }
+    };
+    const m0 = at(M ? M[0] : 0, 0, M ? M[1] : 0), m1 = at(M ? M[2] : 0, 0, M ? M[3] : 0);
+    const snout = () => {
+      if (H.jaw && P.jaw > .05) {
+        const J = H.jaw, a = P.jaw * .8, l = J[2] - J[0], d = J[3] - J[1], j1 = at(J[0] + l * Math.cos(a) + d * Math.sin(a), 0, J[1] + d * Math.cos(a) - l * Math.sin(a)), j0 = at(J[0], 0, J[1]); bsLimb(g, j0, j1, J[4] * u, J[5] * u, tones(C.chin || C.muzzle || C.coat)); px.poly(g, [m0, m1, [j1[0], j1[1] - J[5] * u * .6], [j0[0], j0[1] - J[4] * u * .5]], '#4a1218'); if (M) bsCap(g, m0, [lerp(m0[0], m1[0], .9), lerp(m0[1], m1[1], .9) + 1], M[4] * u * .5, M[5] * u * .75, '#4a1218', 0, M[5] * u * .5);
+        if (P.tongue > .4 && C.tongue) { const k = at(J[2] * .93, 0, J[1] - (J[2] - J[0]) * Math.sin(a) * .7 - .2), e = at(J[2] + .5, .25, J[3] - (J[2] - J[0]) * Math.sin(a) - 1.3); bsCap(g, k, e, .55 * u, .6 * u, C.tongue); }
+        if (C.tooth && P.jaw > .25) for (const q of [.95, .55]) { const p = M ? at(lerp(M[0], M[2], q), farS * -.6, lerp(M[1], M[3], q) - lerp(M[4], M[5], q) * .85) : at(1.9, 0, -1); px.rect(g, p[0], p[1], 1, q > .9 && u > 1.4 ? 2 : 1, C.tooth); px.dot(g, lerp(j0[0], j1[0], q), lerp(j0[1], j1[1], q) - J[5] * u - .5, C.tooth); }
+      }
+      if (M) { if (C.chin) { const a = at(M[0], 0, M[1] - .6), b = at(M[2] - .3, 0, M[3] - .45); bsCap(g, a, b, M[4] * u * .9, M[5] * u * .9, tones(C.chin).sh); } bsLimb(g, m0, m1, M[4] * u, M[5] * u, mz); }
+      if (H.pads) { const [x, y, z, r] = H.pads; for (const sd of [farS, -farS]) { const p = at(x, sd * y, z); if (p[2] > O[2] - .5) { px.disc(g, p[0], p[1], r * u, mz.sh); px.disc(g, p[0] - .4, p[1] - .5, r * u - .7, mz.base); } } if (P.tongue > .4 && C.tongue && front) { const p = at(2.9, 0, -1.5); px.rect(g, p[0], p[1], 1, 2, C.tongue); } }
+      const q = at(H.nose[0], 0, H.nose[1]); if (f0 > -.5 && C.nose) { if (H.disc) { const n = tones(C.nose), e = (r, col, d) => { px.col(g, col); bsEll(g, q[0] + d, q[1] + d, (vy[0] * r) ** 2 + (vz[0] * r) ** 2, vy[0] * vy[1] * r * r + vz[0] * vz[1] * r * r, (vy[1] * r) ** 2 + (vz[1] * r) ** 2, 0); }; e(H.nose[2], n.sh, 0); e(H.nose[2] * .82, n.base, -.4); if (f0 > .15) for (const sd of [-1, 1]) { const o = at(H.nose[0] + .2, sd * H.nose[2] * .45, H.nose[1]); px.dot(g, o[0], o[1], n.deep); } } else if (H.nostril) { for (const sd of [-1, 1]) if (way(.7, sd * .7, 0) > .1) { const o = at(H.nose[0] - .3, sd * .8, H.nose[1] + .2); px.dot(g, o[0], o[1], C.nose); } } else px.disc(g, q[0], q[1], Math.max(.5, H.nose[2] * u - .35), C.nose); }
+      if (H.tusk && C.tooth) for (const sd of [farS, -farS]) if (sd !== farS || f0 > .2) { const T = H.tusk, a = at(T[0], sd * T[1], T[2]), b = at(T[0] + .7, sd * (T[1] + .8), T[2] + .4), d = at(T[0] + .5, sd * (T[1] + 1), T[2] + T[3] + .3); line(a, b, C.tooth, u > 2.2 ? 2 : 1); line(b, d, C.tooth, 1); }
+    };
+    ops.push({ d: (w.low ? eye(c) > w.mid - .5 : near(c) > near(this._S) - 1.2) ? 5 : -3, h: c[2], f: () => {
+      ear(farS); horn(farS); if (!front) snout();
+      px.col(g, t.sh); el(0, 0, 0, sk[0], sk[1], sk[2], 0); if (H.cheek) el(H.cheek[0], 0, H.cheek[1], H.cheek[2], sk[1] * .95, H.cheek[2], 0);
+      px.col(g, t.base); el(0, 0, 0, sk[0], sk[1], sk[2], -.9, -.6, -.6); if (H.cheek) el(H.cheek[0], 0, H.cheek[1], H.cheek[2], sk[1] * .95, H.cheek[2], -.9, -.5, -.5);
+      if (C.mask) { px.col(g, tones(C.mask).base); for (const sd of [farS, -farS]) if (way(.5, sd, -.2) > .05) el(.9, sd * sk[1] * .42, -.9, sk[0] * .72, sk[1] * .5, sk[2] * .55, 0); }
+      px.col(g, t.lt); el(-.2, 0, sk[2] * .4, sk[0] * .5, sk[1] * .55, sk[2] * .42, -.3, -.5, -.3);
+      if (C.stripe && way(.3, 0, 1) > .1) for (const y of [-.8, 0, .8]) line(at(.9, y, sk[2] * .85), at(-.2, y * 1.1, sk[2] * .98), C.stripe);
+      if (front) snout(); if (C.blaze && way(.5, 0, 1) > 0 && M) line(at(1.4, 0, sk[2] * .72), at(M[2] - .6, 0, M[3] + M[5] * .9), C.blaze, Math.max(1, Math.round(u * .8)));
+      const aside = !!H.cheek || H.ear.kind === 'leaf' || H.ear.kind === 'side', glow = this.o.eyeGlow;
+      for (const sd of [farS, -farS]) { const e = H.eye, q = at(e[0], sd * e[1], e[2]); if (way(aside ? .45 : .8, sd * (aside ? .9 : .6), .25) < .12) continue; const h = u > 1.5 ? 2 : 1; if (P.eye < .5) { px.rect(g, q[0] - .5, q[1], 2, 1, t.deep); continue; } if (glow) { px.glow(g, 1); px.rect(g, q[0] - .5, q[1] - h + 1, u > 1.5 ? 2 : 1, h, glow); px.glow(g, 0); } else if (parseInt(C.eye.slice(1, 3), 16) > 90) { px.rect(g, q[0] - .5, q[1] - h + 1, 2, h, '#140e10'); px.dot(g, q[0], q[1] - h + 1, C.eye); } else px.rect(g, q[0], q[1] - h + 1, u > 2.6 ? 2 : 1, h, C.eye); }
+      if (C.mane) { const a = at(-.8, 0, 3), b = at(2.4, .3, 1.7), d = at(1, -1, 2.2), e = at(.8, 1.1, 2.2); if (way(.7, 0, .7) > -.2) px.poly(g, [a, d, b, e], tones(C.mane).base); }
+      if (K.wool) { const f = tones(C.coat); for (const [x, y, z, r] of [[-1.2, 0, 1.4, 1.5], [-.3, -.9, 1.8, 1.15], [-.3, .9, 1.8, 1.15], [.5, 0, 1.9, 1.1]]) { const q = at(x, y, z); px.disc(g, q[0], q[1], r * u, f.sh); px.disc(g, q[0] - .5, q[1] - .6, r * u - .9, f.base); } }
+      horn(-farS); ear(-farS);
+    } });
+  }
+}
+E.Beast = Beast;
+// a rider on a beast's back (his state's astride: 'beast', from saddle's seat): his leg on its far side is behind it, and he is drawn over it, whole; so where the view sees them from a side that leg is folded away while he is drawn
+{ const { update, draw } = Humanoid.prototype;
+  Humanoid.prototype.update = function (dt, s) { this._onBeast = !!s && s.astride === 'beast' && +s.seat > 0; return update.call(this, dt, s); };
+  Humanoid.prototype.draw = function (g, ox, oy, view) {
+    const J = this.J, l = this._onBeast && J && J.hipC ? Math.sqrt(view.fx * view.fx + view.fy * view.fy) || 1 : 0, k = l ? (Math.cos(this.facing) * view.fy - Math.sin(this.facing) * view.fx) / l : 0; if (!(Math.abs(k) > .3)) return draw.call(this, g, ox, oy, view);
+    const d = k > 0 ? 'L' : 'R'; this.J = Object.assign({}, J, { ['knee' + d]: J.hipC, ['foot' + d]: J.hipC }); try { return draw.call(this, g, ox, oy, view); } finally { this.J = J; }
+  };
+}
+/** a leap at a throat, or at whatever stands there (section 33): new E.Action('pounce', { body: wolf, other: hero, rig: beast }). It gathers, its eyes on him, springs at where he stands as it leaves the ground, its jaws shut where
+ *  his throat was (bite begins then: A.hit says whether he still was there) and it comes down past him. o.rig: the beast (else body.rig), by which its mouth is measured; reach: the farthest it springs (70); past: how far beyond him it
+ *  comes down (16); side: 1 or -1, which side of him it comes down on; map: a wall stops it. The harm, and what he does about it, are the game's */
+ACTIONS.pounce = {
+  beats: [['gather', .3], ['spring', .24], ['bite', .1], ['land', .24]], cancel: ['gather', 'land'],
+  setup(A) { const b = A.o.rig || A.body.rig, z = b && b._sz; A._pc = b instanceof Beast ? [(b._f1 + b._reach * .82) * z, (b.K.sh[0] * 1.14 + b.K.neck.len * .3) * z] : [14, 12]; A.facing = A.body.facing || 0; A.hit = false; },
+  at(A, b, u) {
+    const f = A.start, v = A.other || A.o.to, B = A.body; if (b === 'gather') { if (v) { const a = Math.atan2(v.y - f.y, v.x - f.x), d = angDiff(A.facing, a); A.facing += clamp(d, -.22, .22); } return { x: f.x, y: f.y, z: f.z, state: { facing: A.facing, gather: ease.outQuad(u), snarl: true } }; }
+    if (!A._to) {   // (as it leaves the ground: where to. No further than it can spring, and no way through a wall)
+      const h = (v && v.h) || 26, dx = v ? v.x - f.x : Math.cos(A.facing) * 40, dy = v ? v.y - f.y : Math.sin(A.facing) * 40, D = Math.sqrt(dx * dx + dy * dy), a = D > .5 ? Math.atan2(dy, dx) : A.facing, most = A.o.reach === undefined ? 70 : +A.o.reach || 0, d = clamp(D - A._pc[0], 4, most), c = A._pcA = Math.cos(a), n = A._pcN = Math.sin(a), past = d < D - A._pc[0] - 1 ? 6 : (A.o.past === undefined ? 16 : +A.o.past || 0) + A._pc[0] * .5, map = A.o.map, r = B.r || 5, go = m => { if (!map) return m; let ok = 0; for (let s = 1; s <= m + 1; s += 2) { if (!map.standable(f.x + c * s, f.y + n * s, f.z, r, HEIGHTS.step, 0)) break; ok = Math.min(m, s); } return ok; };
+      A.facing = a; A._pcD = go(d); A._pcE = Math.max(A._pcD, go(d + past)); A._pcZ = clamp((v ? v.z || 0 : f.z) + h * .74 - f.z - A._pc[1], 3, 40); A._pcW = d < D - A._pc[0] - 1 || !v ? 0 : (r + (v.r || 5)) * (A.side < 0 ? -1 : 1); if (map && A._pcW) { const free = w => map.standable(f.x + c * A._pcE - n * w, f.y + n * A._pcE + c * w, f.z, r, HEIGHTS.step, 0); if (!free(A._pcW)) A._pcW = free(-A._pcW) ? -A._pcW : 0; }
+      A._to = map ? map.groundAt(f.x + c * A._pcE - n * A._pcW, f.y + n * A._pcE + c * A._pcW, r, f.z + HEIGHTS.step) : f.z;
+    }
+    const at = (s, z, state, w = 0) => ({ x: f.x + A._pcA * s - A._pcN * w, y: f.y + A._pcN * s + A._pcA * w, z, state: Object.assign({ facing: A.facing }, state) }), W = A._pcW;
+    if (b === 'spring') return at(A._pcD * u, f.z + A._pcZ * Math.sin(u * Math.PI / 2), { leap: Math.max(.01, u * .72), air: true });
+    if (b === 'bite') { if (!A._bit) { A._bit = true; const m = [B.x + A._pcA * A._pc[0], B.y + A._pcN * A._pc[0]]; A.hit = !!v && Math.hypot(v.x - m[0], v.y - m[1]) < (v.r || 5) + 5 && Math.abs((v.z || 0) + ((v.h || 26) * .6) - B.z - A._pc[1]) < (v.h || 26) * .75; } return at(lerp(A._pcD, lerp(A._pcD, A._pcE, .3), u), f.z + A._pcZ * (1 - .12 * u * u), { leap: .74 + .08 * u, air: true }, W * .4 * u); }
+    const k = Math.min(1, u / .55), z0 = f.z + A._pcZ * .88; return at(lerp(lerp(A._pcD, A._pcE, .3), A._pcE, ease.outQuad(u)), lerp(z0, A._to, k * k), k < 1 ? { leap: .82 + .18 * k, air: true } : {}, W * lerp(.4, 1, ease.outQuad(Math.min(1, u * 1.4))));
+  }
+};
+/* ---- 33 ends ---- */
+
+/* =============================================================================
  * 13. TILE MAP  floor texture baked per view, walls as extruded boxes, collision
  *    new E.TileMap({ rows, legend, types, floorTex }): rows are text, a character a cell. legend says what a character is: a
  *    number is a wall type, a string a spawn tag (map.find), { tile, floor, spawn, block } any of them together. Or
@@ -19944,7 +20729,7 @@ Object.assign(Mover.prototype, {
     if (this.seating === 'out') return s;
     if (this.hidden) s.hidden = true;   // (inside it: the game draws it not)
     if (S.lie && this._seLain && this._seDn > 0) return Object.assign(s, { down: this._seDn, facing: this.facing });   // (on a bed: lain along it, on its back, as a body knocked down lies; sat up along it as it lies down or gets up)
-    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = true; if (this._seHold()) s.seatHold = this._seHold();
+    s.seat = Math.max(.5, S.legs === undefined ? 7 : +S.legs); if (S.astride) s.astride = S.astride; if (this._seHold()) s.seatHold = this._seHold();
     if (Math.abs(L[0]) > .004) s.seatLean = L[0]; if (Math.abs(L[1]) > .004) s.seatBank = L[1]; if (Math.abs(L[2]) > .02) s.seatGive = L[2];
     if (!this.seating && S.hands && HOOKS.holds) Object.assign(s, HOOKS.holds(extra, this._sePt(S, S.hands[0]), this._sePt(S, S.hands[1])));
     return s;
