@@ -13424,7 +13424,7 @@ Object.assign(Platformer.prototype, {
  *                     hero.play('goIn', { on: { end: A => { if (!A.finished) return; hero.place(400, 16); hero.play('goIn', { out: true }); rig.snap(hero.rigState()); } } });
  *    OUT OF THE WAY
  *      dodge(dir, dist)   a roll (17b), .6 s and 34 far (times its size), hits missing in its middle; null where it is not on its feet and free. A wall stops it, a slope takes it up or down, a belt along; off an edge it goes out over it and turns over
- *                   once in the air, onto its feet. With riseRunning the stick held runs on out of it. Thrown down, in the air, it is the try at a breakfall (16h); lying (falls) it turns over aside
+ *                   once in the air, onto its feet. With riseRunning the stick held runs on out of it. Thrown down, in the air, it is the try at a breakfall (16h); lying (falls) it rolls from there up onto its feet, and with no way turns over where it is
  *      quickstep(dir, o)  (27) back (26), in, or with no way a sway on the spot; it goes on facing what it faced, or its lock (hero.lock = foe). stepping: 'back', 'in', 'sway'
  *      crouchSlide: true  (19l) down pressed at a run (slideFrom: .8 of its run, or faster) drops it on a hip, feet first: hipSliding, half as tall. slideDrag (90 a second, each second; less on a floor with friction) slows it, as long as down is held, for
  *                   slideMin (.3 s) at the least, until it is slower than slideEnd (half its run). Under what is too low to stand under it slides on; a tap well before a low gap takes it there; down a hill it gathers speed, and off an edge
@@ -13571,7 +13571,7 @@ const outOf = b => {
 };
 const asGround = (b, f) => { if (b._gnd) return f(); into(b); try { return f(); } finally { if (b._gnd) outOf(b); } };
 HOOKS.asItIs = (b, f) => { outOf(b); const s = b.facing; try { f(); } finally { if (b.facing !== s) b._yaw = undefined; into(b); } };   // (and what the listener does to it holds: put it elsewhere, turned it round)
-const ground = (b, k, ...a) => asGround(b, () => Mover.prototype[k].apply(b, a));
+const ground = (b, k, ...a) => { const f = Mover.prototype[k]; return f ? asGround(b, () => f.apply(b, a)) : undefined; };   // (undefined: this copy of the engine has not the section that has it)
 // a way as this body is told one (the stick's x, a side: -1 or 1, an angle, [dx, dy]), as an angle; undefined for none
 const wayOf = d => d === undefined || d === null || typeof d !== 'number' ? d === null ? undefined : d : Math.abs(d) > 1 ? d : d < 0 ? PI : d > 0 ? 0 : undefined;
 /** do an action for a while, as the ground views' body does (section 11c): hero.play('drink'), a gesture, a two-bodied one ({ other }). One that leaves the way it goes to its own step goes on over that (doing); one that moves the body (roll, turnOver, takedown) has it
@@ -13583,9 +13583,12 @@ Platformer.prototype.play = function (name, o = {}) {
 /** what it is doing by that name, or null (section 11c) */
 Platformer.prototype.does = function (name) { return (this._doings || []).find(a => a.name === name && !a.done) || null; };
 /** a dodge roll the way dir says (the stick's x, a side: 1 or -1, an angle; left out, the way it faces), dist far (34 times its size): hits miss in its middle. It stops at a wall, follows a slope, and off an edge it is thrown out over it, still rolling. Returns the
- *  action, or null: it is not on its feet and free. Thrown down it is a try at a breakfall in the air, and lying (falls) it turns over aside */
+ *  action, or null: it is not on its feet and free. Thrown down it is a try at a breakfall in the air; lying (falls) it rolls up onto its feet that way, or with no way turns over where it is */
 Platformer.prototype.dodge = function (dir, dist = 34 * this.size) {
-  const d = wayOf(dir); this._vb = true; if (this.downed) { if (this.breakfall && !this.onGround) { if (this._bfP === undefined) this._bfP = 0; return null; } return this.falls ? ground(this, '_flAside', d === undefined ? PI / 2 : d < 1.6 ? .01 : PI - .01) : null; }
+  const d = wayOf(dir); this._vb = true; if (this.downed) {
+    if (this.breakfall && !this.onGround) { if (this._bfP === undefined) this._bfP = 0; return null; } if (!this.falls || !ground(this, '_flOn', 'scramble')) return null; if (d === undefined) return ground(this, '_flAside', PI / 2);
+    if (!this.onGround || this._flW < 1 || this._knU > .52 || this.action || (this.moves && !this.can('roll'))) return null; this.downed = this.scrambling = this._flOpen = false; this._knU = this.vx = 0; return this.play('roll', { dir: d, dist });   // (from however it lies, up on its feet that far off)
+  }
   if (!this.onGround || this.stun > 0 || this.heldBy || this.holding || this._vbHeld() || (this._alS && !this._alS.jump) || (this.action && !this.action.done)) return null; return this.play('roll', { dir: d === undefined ? faceOf(this) : d, dist });
 };
 /** a quick step (section 27), its face kept where it is or to its lock (hero.lock = foe): back, in, or with no way a sway on the spot. dir: the stick's x, a side, an angle. Returns the action; true: the press is taken, and the step comes as soon as it may; null */
