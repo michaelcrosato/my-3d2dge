@@ -5,7 +5,7 @@
 //   3. the lantern up, the light goes and everybody has a lantern of his own up; down, it is day again, the same day as before
 //   4. the umbrella up, it rains: three are under it with him and dry, the rest stand by and get wet; down, it stops, and they go home and dry
 //   5. the flag up, all of them fall in behind him, one after another, along the way he went, up the ramp and on the stage too; down, they go home
-//   6. off to the farm with it held up, or another hero, or as in the game: it is over at once, and the light is the day's
+//   6. off across the yard with it held up (the fair falls asleep behind him), or as in the game: it is over at once; another hero: soon; and the light is the day's
 // Usage: node tools/build.mjs, then node tools/stations/stand.mjs   (or node tools/stations-test.mjs stand). Pictures: check-output/stations/stand-dusk.png, stand-rain.png, stand-parade.png
 import { station, check, every, done } from './lib.mjs';
 
@@ -35,7 +35,7 @@ const P = await S.visit({ into: 2 }, F => {
 check(P && P.band === 8 && P.far < 10, 'all of them come behind him, along the way he went', P); check(P && P.z > 11 && P.up >= 5, 'up the ramp and on the stage', P); check(P && P.home < 9, 'and go home as he takes it down', P);
 
 console.log('6. away with it');
-const A = (await S.visits(['farm', 'hero', 'game'].map(how => [{ into: 2 }, (F, how) => ['lantern', 'umbrella', 'flag'].map(id => { const go = n => { for (let i = 0; i < n; i++) F.game.advance(1 / 60); }, Q = () => F.PG.ground('fair').stand, day = F.ED.L.ambient; F.PG.version('new'); F.PG.hero('wanderer'); F.spot('crowd'); go(10); F.PG.ready(id); go(30); F.press('attack'); go(150); const on = Q().up.length, sky = Q().sky; if (how === 'farm') { F.put(1000, 1040, Math.PI); go(150); } else if (how === 'hero') { F.PG.hero('codex'); go(200); } else { F.PG.version('game'); go(200); } const S1 = Q().sky; return { how, id, on, sky: Math.max(sky.dusk, sky.rain, sky.wind), after: Math.max(S1.dusk, S1.rain, S1.wind), light: F.game.lights.ambient - F.ED.L.ambient, band: Q().band.length }; }), how]))).flatMap(r => r || []);
+const A = (await S.visits(['far', 'hero', 'game'].map(how => [{ into: 2 }, (F, how) => ['lantern', 'umbrella', 'flag'].map(id => { const go = n => { for (let i = 0; i < n; i++) F.game.advance(1 / 60); }, Q = () => F.PG.ground('fair').stand, day = F.ED.L.ambient; F.PG.version('new'); F.PG.hero('wanderer'); F.spot('crowd'); go(10); F.PG.ready(id); go(30); F.press('attack'); go(150); const on = Q().up.length, sky = Q().sky; if (how === 'far') { F.put(640, 912, Math.PI); go(20); } else if (how === 'hero') { F.PG.hero('codex'); go(200); } else { F.PG.version('game'); go(20); } const S1 = Q().sky; return { how, id, on, sky: Math.max(sky.dusk, sky.rain, sky.wind), after: Math.max(S1.dusk, S1.rain, S1.wind), light: F.game.lights.ambient - F.ED.L.ambient, band: Q().band.length }; }), how]))).flatMap(r => r || []);
 every(A, a => a.on === 1 && a.sky > .9 && !a.after && !a.band && Math.abs(a.light) < 1e-9, 'it is over, and the light is the day\'s');
 await S.visit({ into: 2 }, F => { for (const [id, name] of [['lantern', 'dusk'], ['umbrella', 'rain']]) { F.PG.ready(id); F.put(1216, 1106, Math.PI / 4).tick(30).press('attack').tick(170).shot(name, { w: 400, h: 230 }); F.press('attack').tick(200); } F.PG.ready('flag'); F.put(1270, 1110, Math.PI).tick(30).press('attack'); F.go(-1, .1).tick(90); F.go(-.3, -1).strip('parade', 1.2, { n: 4, w: 300, h: 180 }); F.go(); });
 done();
