@@ -1313,7 +1313,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   the boss alone, awake at GO), `brood-warrens`, `shuddering-descent` (survive 30: standing at the end); and since Part G `keg-toss` (throw 25:
   six foes slain by the blasts of kegs he threw and of those they set off, `tosses:6`; three waves of husks from three sides, at GO, 6 s and 12 s, round the densest cluster of kegs made a compact pile of four,
   him in front of it facing the first wave with every keg of it behind him, three kegs more off the waves' way, the depth cleared within 360 of it: a scene with no clip) and `drowned-aqueduct` (reach 40:
-  the waystone, past two halls the prep floods wall to wall with deep water, `REEL_dig`, the hall between them keeping its foes: the only way is to swim twice) and `spire-lines` (reach 35:
+  the waystone, past three canals whose bridges the prep has let go under, `REEL_dig`, the second lock keeping its foes, the third empty: the only way is to swim) and `spire-lines` (reach 35:
   the waystone, two zip lines away: the prep, `REEL_spires`, lets every bridge to his island and the next one fall, takes the launch pads away and hangs the two lines, `REEL_chain`, the second island keeping its foes;
   a scene with no clip). The hub loads the page afresh for each; the welcome names it, `hubJoined` sets `ED.round` (`hubRoundState`, its `moment`),
   `ED.seedTag = ''` and starts the scene (`sceneStart(id, { moment: true })`, 91-attract.js).

@@ -70,27 +70,27 @@
 6 foes 84 52d5f7f6: bat 9, burrower 6, husk 15, knight 7, skeleton 35, slime 11, warden 1
 6 deco 43 6c740374
 6 rime 6 588d6bd4
-6 props 77 987a9a9e
+6 props 77 bd8e1ae2
 6 + bridges: no thing, 0 uses  5a3bfc85
 6 + fingers: no thing, 0 uses  5a3bfc85
 6 + carts: no thing, 0 uses  5a3bfc85
 6 + chains: no thing, 0 uses  5a3bfc85
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
-6 + breaks: TRS_break 17, 0 uses  07bb542a
-6 + fires: TRS_fire 1, 1 uses, 1 props hidden  19506dba
+6 + breaks: TRS_break 17, 0 uses  10c1d822
+6 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e42bd20
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 7 fungal caves brood - seed 605370412 print 2cd5c0a
 7 foes 88 73e5fd5b: bat 17, bloater 7, burrower 1, crawler 9, eye 6, husk 21, mireslime 6, slime 9, warden 1, wisp 11
 7 deco 30 63605509
 7 nest 8 6c9e03d7
-7 props 85 5c9cf03c
+7 props 85 df024ae9
 7 + bridges: no thing, 0 uses  5a3bfc85
 7 + fingers: no thing, 0 uses  5a3bfc85
 7 + carts: no thing, 0 uses  5a3bfc85
 7 + chains: no thing, 0 uses  5a3bfc85
-7 + chests: TRS_chest 3, 3 uses, 2 props hidden  be8b3edc
-7 + breaks: TRS_break 16, 0 uses  47328b41
-7 + fires: TRS_fire 3, 3 uses, 3 props hidden  880411e5
+7 + chests: TRS_chest 3, 3 uses, 2 props hidden  c3aafb21
+7 + breaks: TRS_break 16, 0 uses  3f7a49a1
+7 + fires: TRS_fire 3, 3 uses, 3 props hidden  ede2399e
 7 + altars: TRS_altar 1, 1 uses  72134e1d
 8 mine line pylons - seed 1998395823 print 869cb990
 8 foes 96 f8503c0b: bat 22, burrower 4, crawler 10, husk 22, imp 4, slime 12, warden 2, webspinner 8, wisp 12
@@ -138,14 +138,14 @@
 11 foes 79 625c7162: bat 10, bloater 1, burrower 4, crawler 5, cultist 3, eye 5, husk 6, imp 4, knight 4, skeleton 10, slime 17, warden 2, webspinner 6, wisp 2
 11 MKB_lantern 30 24aa6833
 11 deco 25 df4a4f4a
-11 props 91 33859d60
+11 props 91 23b6a68e
 11 + bridges: no thing, 0 uses  5a3bfc85
 11 + fingers: no thing, 0 uses  5a3bfc85
 11 + carts: no thing, 0 uses  5a3bfc85
 11 + chains: no thing, 0 uses  5a3bfc85
 11 + chests: TRS_chest 1, 1 uses  e9eeeab1
-11 + breaks: TRS_break 18, 0 uses  5ddf26be
-11 + fires: TRS_fire 5, 5 uses, 5 props hidden  82301071
+11 + breaks: TRS_break 18, 0 uses  f1ace93f
+11 + fires: TRS_fire 5, 5 uses, 5 props hidden  6b10f1d9
 11 + altars: no thing, 0 uses, 8 props hidden  e8e93248
 12 ossuary nave bloodrush - seed 1397332079 print d0e5f2ac
 12 foes 141 636086dc: bat 9, bloater 8, bonethrower 16, brute 7, duelist 5, eye 25, husk 11, imp 9, knight 7, skeleton 24, slime 11, warden 2, wisp 7
@@ -179,13 +179,13 @@
 14 foes 94 1c4abe64: bat 19, bulwark 8, duelist 5, husk 9, knight 18, skeleton 10, slime 13, warden 2, wisp 10
 14 WLD_mill 3 642fbbcd
 14 deco 11 e181fedb
-14 props 102 2dd7e8c4
+14 props 102 8ca0fef8
 14 + bridges: no thing, 0 uses  5a3bfc85
 14 + fingers: no thing, 0 uses  5a3bfc85
 14 + carts: no thing, 0 uses  5a3bfc85
 14 + chains: no thing, 0 uses  5a3bfc85
-14 + chests: TRS_chest 1, 1 uses, 1 props hidden  6db6c779
-14 + breaks: TRS_break 67, 0 uses  9de42f99
+14 + chests: TRS_chest 1, 1 uses, 1 props hidden  793f5218
+14 + breaks: TRS_break 67, 0 uses  1e017b3b
 14 + fires: no thing, 0 uses  5a3bfc85
 14 + altars: TRS_altar 1, 1 uses  1e334fbf
 15 cavern arena quake wyrm seed 975408643 print b79842fa

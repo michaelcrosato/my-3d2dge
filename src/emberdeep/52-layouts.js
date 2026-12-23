@@ -14,7 +14,7 @@
  * rooms (the open spaces: each room rect is walkable ground, so packs, torches and mechanics can use it) and
  * start / exit. rooms[0] never gets monster packs (buildLevel skips it): the start room, or the boss arena.
  * Extra facts for themes ride on the rooms: room.kind ('island' 'chamber' 'arena' 'vault' 'ring', and the shapes' own 'heart' 'gallery' 'cavern' 'dial' 'bay' 'crossing' 'arm' 'chapel' 'choir'), island centers
- * and radii (ix, iy, ir), and rooms.extra (open spaces that are not rooms, like the arena's antechamber, or pockets: kind 'pocket', its middle and radius ix, iy, ir, mouth: the way from its middle to where one comes in, holds: 'camp' or
+ * and radii (ix, iy, ir), and rooms.extra (open spaces that are not rooms, like the arena's antechamber, the locks' 'walk', or pockets: kind 'pocket', its middle and radius ix, iy, ir, mouth: the way from its middle to where one comes in, holds: 'camp' or
  * 'hoard', which the scenes lay there (53-scenes.js SCN_pocket), or 'den', a pack: there is something in every one).
  * WHAT A ROOM SAYS OF ITSELF: thick (how thick its packs lie: 1 as everywhere, 0 none), lit (where its lights stand, [[x, y]] in cells, in place of the theme's spots), whole (no hole is broken into it, and no wind but the shape's own blows there).
  * A PLAN (L.plan, {} where a shape has none) says what a shape knows and its rooms cannot. All its places are in cells. Whoever places something asks it first, and has its own way where it says nothing:
