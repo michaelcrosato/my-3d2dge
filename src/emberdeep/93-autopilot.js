@@ -56,7 +56,7 @@ function botDanger(h) {
   for (const f of ED.fx) {
     if (f.kind === 'tele' && !f.cancelled && f.t > f.dur * .25) {
       if (f.shape === 'circle' && Math.hypot(h.x - f.x, h.y - f.y) < f.r + h.r + 2) return { from: [f.x, f.y], kind: 'tele' };
-      if (f.shape === 'arc' && E.inArc(f, f.ang, h, f.r, f.half)) return { from: [f.x, f.y], kind: 'tele' };
+      if (f.shape === 'arc' && E.inArc(f, f.ang, h, teleReach(f, E.angDiff(f.ang, angTo(f, h))), f.half)) return { from: [f.x, f.y], kind: 'tele' };
       if (f.shape === 'line') { const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = -dx * sa + dy * ca; if (al > 0 && al < f.len && Math.abs(sd) < f.w / 2 + h.r + 2) return { from: [h.x - sa * Math.sign(sd || 1) * 10, h.y + ca * Math.sign(sd || 1) * 10], kind: 'tele' }; }
     } else if (f.kind === 'bolt' && ill(f)) {   // a shot on course: along its path, closing, near its line
       const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = Math.abs(-dx * sa + dy * ca);
