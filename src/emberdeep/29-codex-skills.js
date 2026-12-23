@@ -223,6 +223,68 @@ function cxSkill(id, spec) {
 	});
 }
 
+/** the third quill in a row with the stick held (24b-step-and-blade.js; its pose: 24c-step-bodies.js). Toward the foe ("on")
+ *  three fly abreast, close together, through whatever stands in the line; away from it ("off") the folio claps open in its
+ *  face, a burst of pages, and is blown back out of reach */
+function cxThird(h, ctx, way) {
+	const on = way === "on",
+		[, face, out] = h.STB_how,
+		a = Number.isFinite(face) ? face : ctx.aim,
+		atk = new E.Attack(on ? STB_LANCE : STB_PARTCUT);
+	atk.start();
+	h.facing = a;
+	return {
+		name: "cx_quill",
+		atk,
+		moveK: 0.15,
+		face: a,
+		cancel: true,
+		speed: h.castMul,
+		STB_away: on ? undefined : Number.isFinite(out) ? out : a + Math.PI,
+		rig: { attack: atk.state, [on ? "thirdOn" : "thirdOff"]: 0.001 },
+		update(dt) {
+			const began = atk.update(dt),
+				st = atk.state;
+			this.t += dt;
+			this.rig = { attack: st, [on ? "thirdOn" : "thirdOff"]: on ? STB_u(st, 0.28, 0.58) : STB_u(st, 0.28, 0.6) };
+			STB_hop(h, this, dt, 46);
+			if (began === "active") {
+				const c = Math.cos(a),
+					s = Math.sin(a);
+				if (on) {
+					for (const k of [-3.2, 0, 3.2])
+						cxQuill(h, Object.assign({}, ctx, { tx: h.x + c * 160 - s * k, ty: h.y + s * 160 + c * k, aim: a }), a, 0.62, {
+							x: h.x + c * (k ? 13 : 18) - s * k,
+							y: h.y + s * (k ? 13 : 18) + c * k,
+							ang: a,
+							speed: 430,
+							life: 0.42,
+							pierce: 99,
+						});
+					SKM_streak(h.x, h.y, 14, a, 5, CX.mint);
+					sfx("cx_write", { vol: 0.9, pitch: 0.8 });
+				} else {
+					hitCone("hero", h.x, h.y, a, 42 * ctx.area, 1.2, (u) => {
+						const ang = angTo(h, u);
+						SKM_impact(u, ang, 1.4, ctx.el, null);
+						return ctx.hit(1.6, { kb: 230, extra: { ang, stun: 0.3 } });
+					});
+					cxBurst(h.x + c * 16, h.y + s * 16, 22, CX.mint, 0.4);
+					for (let i = 0; i < 12; i++) {
+						const b = a + (Math.random() - 0.5) * 2.2,
+							v = 90 + Math.random() * 120;
+						P.add({ kind: "bit", x: h.x + c * 8, y: h.y + s * 8, z: 14 + Math.random() * 8, vx: Math.cos(b) * v, vy: Math.sin(b) * v, vz: 20 + Math.random() * 50, g: 120, drag: 3, max: 0.7, size: 1.6, color: i % 3 ? CX.paper : CX.gold });
+					}
+					game.freeze(0.03);
+					shake(2);
+					sfx("cx_fold", { vol: 0.9, pitch: 1.2 });
+				}
+			}
+			this.free = !st || (st.phase === "recover" && st.u > 0.3);
+			return atk.busy;
+		},
+	};
+}
 cxSkill("quill", {
 	name: TX("skill.cx_quill.name"),
 	kind: "basic",
@@ -245,6 +307,8 @@ cxSkill("quill", {
 		},
 	],
 	cast(h, ctx) {
+		const own = STB_basic(h, ctx), way = own ? "" : STB_count(h, "cx_quill"); // (at one who lies open to it, out of a sprint, or the third in a row with the stick held: 24b-step-and-blade.js)
+		if (own || way) return own || cxThird(h, ctx, way);
 		return cxCast(h, ctx, "quill", 0.08, 0.27, () => {
 			const n = 1 + ctx.proj + (ctx.rune === "fork" ? 1 : 0);
 			for (let i = 0; i < n; i++)

@@ -79,9 +79,10 @@ function swingAction(h, atk, o) {
       if (st && st.phase === 'wind' && this.stepSpec !== st.spec) {
         // the step-in, as each swing winds up: a foe just beyond the blade, ahead of him, draws him toward it (the body
         // slides the gap shut: a push v carries v^2 / 2000), so a combo keeps connecting on a staggered, backing foe
+        // (none for a blow thrown on the way out of reach: a spec that says stays)
         this.stepSpec = st.spec;
         const range = typeof o.range === 'function' ? o.range(st.spec) : o.range, fx = Math.cos(h.facing), fy = Math.sin(h.facing), tg = nearestEnemy('hero', h.x + fx * range * .7, h.y + fy * range * .7, range * .7 + 24);
-        if (tg && (tg.team === 'foe' || PTY.vs) && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
+        if (tg && !st.spec.stays && (tg.team === 'foe' || PTY.vs) && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
           const dx = tg.x - h.x, dy = tg.y - h.y, gap = Math.hypot(dx, dy) - tg.r - range * .55;
           if (gap > 0 && (dx * fx + dy * fy) > 0) { swingStep(h, fx, fy, Math.min(220, Math.sqrt(2000 * Math.min(gap, 24)))); }
         }
@@ -139,7 +140,8 @@ function drawSkillIcon(g, id, x, y, s = 1) {
  * it; the spin and the thrust throw it away. (At kb 130 a staggered husk slid ~50 units, out of the blade's reach,
  * and the finisher cut air; the spin at 230 threw the pack ~120 away, too far to flow into the next combo.) */
 const BLADE_HIT = { slash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 }, backslash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 },
-  spin: { range: 34, half: Math.PI, dmg: 1.7, kb: 180, push: 40, big: true }, thrust: { range: 38, half: .45, dmg: 1.6, kb: 220, push: 150, big: true } };
+  spin: { range: 34, half: Math.PI, dmg: 1.7, kb: 180, push: 40, big: true }, thrust: { range: 38, half: .45, dmg: 1.6, kb: 220, push: 150, big: true },
+  STB_lance: { range: 46, half: .36, dmg: 1.7, kb: 200, push: 190, big: true }, STB_partcut: { range: 30, half: 1.4, dmg: 1.7, kb: 200, push: 0, big: true } };   // (the third blow with the stick held, toward the foe and away from him: 24b-step-and-blade.js)
 def('skills', 'blade', {
   name: TX('skill.blade.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#6a5a4a',
   runes: [{ id: 'rend', name: TX('skill.blade.rune.rend.name'), desc: TX('skill.blade.rune.rend.desc') }, { id: 'tempest', name: TX('skill.blade.rune.tempest.name'), desc: TX('skill.blade.rune.tempest.desc') }],
@@ -151,25 +153,27 @@ def('skills', 'blade', {
     const E0 = ctx.el !== 'phys' ? EL(ctx.el) : null;   // an elemental weapon's cuts spark and burst in its colors
     const onHit = (u, act) => { const big = act.atk.state && BLADE_HIT[act.atk.state.spec.name] && BLADE_HIT[act.atk.state.spec.name].big, x = lerp(h.x, u.x, .65), y = lerp(h.y, u.y, .65), a = angTo(h, u); game.freeze(big ? .06 : .04); shake(big ? 3 : 2);
       P.sparks(x, y, 10, 7, a, E0 ? { color: E0.color, hot: E0.light } : undefined); P.impact(x, y, 12, big ? 8 : 6, E0 ? E0.light : undefined); if (E0 && (big || Math.random() < .3)) elBurst(x, y, 11, ctx.el, big ? 4 : 2, a); sfx('hit', { vol: .5 }); };   // (a burst on every cut of a pack was a fireball cloud over it)
+    const own = STB_basic(h, ctx); if (own) return own;   // (at one who lies open to him, or out of a sprint: a blow of its own, 24b)
+    if (h.STB_how[0] === 'step') {   // out of a step back: a thrust that takes the ground again
+      const atk = new E.Attack(STB_LANCE); atk.start(); h.facing = h.aim;
+      const act = swingAction(h, atk, { name: 'thrust', range: BLADE_HIT.STB_lance.range, half: BLADE_HIT.STB_lance.half, push: 240, hit: hitFor, onHit, moveK: .1 }); act.ghost = '#8fe0f2'; return act;
+    }
     if (h.dodgeT > 0) {   // the lunge: keeps the dodge's direction, pierces the line
       h.dodgeT = 0; const atk = new E.Attack('thrust', { reach: 10 }); atk.start();
       const act = swingAction(h, atk, { name: 'thrust', range: BLADE_HIT.thrust.range, half: BLADE_HIT.thrust.half, push: BLADE_HIT.thrust.push, hit: hitFor, onHit, moveK: .1 });
       act.face = h.dodgeDir; act.ghost = '#8fe0f2'; return act;
     }
     h.facing = h.aim;
-    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 })], { window: .3 }), h);
+    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 })], { window: .3 }), h), third = STB_third(h, combo, STB_WAYS);   // (the third blow goes where the stick says)
     combo.press();
-    const act = swingAction(h, combo, { name: 'blade', range: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).range * (spec.name === 'spin' ? ctx.area : 1), half: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).half, push: 70, hit: hitFor, onHit,
+    const act = swingAction(h, combo, { name: 'blade', tick: (a, dt) => STB_hop(h, a, dt), range: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).range * (spec.name === 'spin' ? ctx.area : 1), half: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).half, push: 70, hit: hitFor, onHit,
       onStrike(a) { const n = combo.current.spec.name; a.set.clear(); if (BLADE_HIT[n]) { const p = BLADE_HIT[n].push - 70; h.vx += Math.cos(h.facing) * p; h.vy += Math.sin(h.facing) * p; }
-        if (n === 'spin') { P.ring(h.x, h.y, 6, 30 * ctx.area, '#dff8ff', .3); if (ctx.rune === 'tempest') FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 10, r1: 70 * ctx.area, dur: .4, el: 'phys', color: '#bff6ff', hit: ctx.hit(.6, { kb: 160 }) }); } } });
-    act.combo = combo; act.end = () => comboLeft(self, h);
+        if (n === 'STB_lance') SKM_streak(h.x, h.y, 12, h.facing, 5, '#dff8ff');
+        if (n === 'spin' || STB_WAYS.names.includes(n)) { if (n === 'spin') P.ring(h.x, h.y, 6, 30 * ctx.area, '#dff8ff', .3); if (ctx.rune === 'tempest') FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 10, r1: 70 * ctx.area, dur: .4, el: 'phys', color: '#bff6ff', hit: ctx.hit(.6, { kb: 160 }) }); } } });
+    act.combo = combo; act.end = () => comboLeft(self, h); if (third) STB_faces(h, act);
     return act;
   },
-  again(h, act, ctx) {
-    if (!act.combo) return false;
-    if (act.combo.press()) { act.face = h.aim; h.facing = h.aim; act.gained = 0; return true; }
-    return false;
-  }
+  again: (h, act) => STB_again(h, act, STB_WAYS)
 });
 
 /* ---------- EMBER BOLT (RMB): the free hand hurls fire ---------- */

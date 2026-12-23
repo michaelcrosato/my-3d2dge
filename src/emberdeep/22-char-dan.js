@@ -517,7 +517,10 @@ function DAN_broodDraw(b, r) {
 const DAN_MOVE = (base, over) => Object.assign({ name: base, hitAt: .35, wind: .07, active: .1, recover: .2 }, E.MOVES[base] || E.MOVES.slash, over);
 const DAN_REAP = [DAN_MOVE('slash', { name: 'dan_cut', hand: 'R', wind: .08, recover: .22 }), DAN_MOVE('backslash', { name: 'dan_cut2', hand: 'L', wind: .07, recover: .22 }),
   DAN_MOVE('overhead', { name: 'dan_scissor', hand: 'both', danBoth: true, wind: .13, active: .12, recover: .32 })];
-const DAN_HIT = { dan_cut: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_cut2: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_scissor: { range: 36, half: 1.7, dmg: 1.7, kb: 220, big: true } };
+const DAN_HIT = { dan_cut: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_cut2: { range: 32, half: 1.3, dmg: 1, kb: 80 }, dan_scissor: { range: 36, half: 1.7, dmg: 1.7, kb: 220, big: true },
+  dan_drive: { range: 50, half: .36, dmg: 1.7, kb: 180, big: true, push: 190 }, dan_tail: { range: 34, half: Math.PI, dmg: 1.7, kb: 230, big: true, push: 0 } };
+// the last of the three with the stick held (24b-step-and-blade.js): toward the foe both scythes driven through the line, away from it its tail once round as it springs back; their words are 24c-step-bodies.js'
+const DAN_WAYS = { on: DAN_MOVE('thrust', { name: 'dan_drive', hand: 'both', danBoth: true, wind: .11, active: .11, recover: .3, hitAt: .3 }), off: DAN_MOVE('spin', { name: 'dan_tail', hand: 'both', danBoth: true, wind: .09, active: .24, recover: .28, hitAt: .1, stays: true }) };
 const DAN_WHIRL = { name: 'dan_whirl', hand: 'both', spin: 2, wind: .12, active: .6, recover: .25 };
 /** a cut landing: bone sparks and a violet sting, heavier for the big ones */
 function DAN_cutFx(h, u, big) {
@@ -539,17 +542,18 @@ def('skills', 'dan_reap', {
   icon: (g, x, y, s) => { DAN_ICON.scythe(g, x, y, s, false); DAN_ICON.scythe(g, x - 2 * s, y - s, s, true); },
   combo: null,
   cast(h, ctx) {
-    const self = this; h.facing = h.aim;
-    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h);
+    const self = this, own = STB_basic(h, ctx); if (own) return own; h.facing = h.aim;   // (at one who lies open to it, or out of a sprint: a blow of its own, 24b-step-and-blade.js)
+    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h), third = STB_third(h, combo, DAN_WAYS);
     combo.press();
     const act = swingAction(h, combo, { name: 'dan_reap', range: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).range * (spec.name === 'dan_scissor' ? ctx.area : 1), half: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).half, push: 60,
       hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
-      onHit: u => { const big = combo.current && combo.current.spec.name === 'dan_scissor'; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
-      onStrike(a) { a.set.clear(); if (combo.current.spec.name === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } } });
-    act.combo = combo; act.end = () => comboLeft(self, h);
+      tick(a, dt) { const st = a.rig.attack, n = st && st.spec.name; a.rig.thirdOn = n === 'dan_drive' ? STB_u(st, .28, .58) : undefined; a.rig.thirdOff = n === 'dan_tail' ? STB_u(st, .28, .72) : undefined; STB_hop(h, a, dt); },
+      onHit: u => { const big = combo.current && !!DAN_HIT[combo.current.spec.name].big; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
+      onStrike(a) { const n = combo.current.spec.name, p = DAN_HIT[n].push; a.set.clear(); if (n === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } else if (p !== undefined) { h.vx += Math.cos(h.facing) * (p - 60); h.vy += Math.sin(h.facing) * (p - 60); if (p) SKM_streak(h.x, h.y, 11, h.facing, 5, DAN_COL.glow); else P.ring(h.x, h.y, 5, 32, DAN_COL.bone, .28); } } });
+    act.combo = combo; act.end = () => comboLeft(self, h); if (third) STB_faces(h, act);
     return act;
   },
-  again(h, act) { if (!act.combo) return false; if (act.combo.press()) { act.face = h.aim; h.facing = h.aim; act.gained = 0; return true; } return false; }
+  again: (h, act) => STB_again(h, act, DAN_WAYS)
 });
 
 def('skills', 'dan_pounce', {

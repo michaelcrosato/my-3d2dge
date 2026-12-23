@@ -43,7 +43,7 @@
 //             kept as a picture;  strip(name, secs, o)  frames of the next seconds side by side, o.n of them (8);  shots  what was kept
 // planned(X)     how many depths the plan has (50-levels-core.js's PLAN), read off the page: past them a recipe is composed. In a
 //                browser: page.evaluate(planned)
-// stageNames(X)  the names MOV.stage knows, read off its code
+// stageNames(X)  the names MOV.stage knows
 // noLine()       run before the page's scripts, keeps every line asked for that no lines file has in window.__noLine
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -58,8 +58,9 @@ export function noLine() {
 }
 /** in the page, or on a stand-in page's __ed: the last depth of the plan */
 export function planned(X = window.__ed) { let d = 1; while (d < 400 && !X.recipe(d + 1).combo) d++; return d; }
-/** the same way: what MOV.stage compares its first word with (the page's code is packed, its strings are whole) */
+/** the same way: the names MOV.stage has (its rows say them: MOV.stages; an older page's are read off what it compares its first word with, whose strings are whole) */
 export function stageNames(X = window.__ed) {
+  if (X.MOV.stages) return [...new Set(X.MOV.stages().map(q => q.name))];
   const s = String(X.MOV.stage), p = (/^[^(]*\(\s*([\w$]+)/.exec(s) || [])[1]; if (!p) return []; const own = p.replace(/\$/g, '\\$&');
   return [...new Set([...s.matchAll(new RegExp(`(?<![\\w$.])${own}\\s*===?\\s*["'\`](\\w+)["'\`]|["'\`](\\w+)["'\`]\\s*===?\\s*${own}(?![\\w$])`, 'g'))].map(m => m[1] || m[2]))];
 }

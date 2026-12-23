@@ -341,8 +341,8 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head) and where its act says no hand shoves it
-    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && (h.z || 0) < foeTop(m) - 5) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    // kept out of every hero, but for one well over it (a leap, an arc: his feet near the top of its head), one who goes between them (through: 20-hero.js) and where its act says no hand shoves it
+    if (!(a && a.noPush)) for (const h of ED.heroes) if (h.alive && !(h.act && h.act.through) && (h.z || 0) < foeTop(m) - 5) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const dd = Math.sqrt(dx * dx + dy * dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
   if (held) foesInHands(list, dt0);
