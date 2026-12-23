@@ -5042,7 +5042,7 @@ station('ring', 'shieldman', { sign: [PIT.x + 30, PIT.y - 24, 50, 4 * T], spot: 
   /** his body and his figure, a step on */
   body(dt, ctl) { const F = foe, m = F.m; m.update(dt, map, ctl); const dx = m.x - PIT.x, dy = m.y - PIT.y, d = Math.hypot(dx, dy); if (d > PIT.r - 8) { m.x = PIT.x + dx / d * (PIT.r - 8); m.y = PIT.y + dy / d * (PIT.r - 8); } F.x = m.x; F.y = m.y; F.z = m.z; F.rig.update(dt, m.rigState(Object.assign({ frame: true }, F.att.state ? { attack: F.att.state } : null, F.att.recoiling > 0 ? { recoil: F.att.recoiling } : null, F.on && !foeDown() ? { lookAt: mover } : null))); feel(F.rig, null); },
   step(dt) {
-    const K = SHIELDMAN, F = foe, m = F.m, dx = mover.x - m.x, dy = mover.y - m.y, d = Math.hypot(dx, dy) || 1, sees = ringFight() && !mover.seated; F.sore = !sees ? 0 : d < K.near || mover.guarding || mover.rushing > 0 || blade.busy || ARM.on ? K.sore : Math.max(0, F.sore - dt);
+    kiteStep(dt); const K = SHIELDMAN, F = foe, m = F.m, dx = mover.x - m.x, dy = mover.y - m.y, d = Math.hypot(dx, dy) || 1, sees = ringFight() && !mover.seated; F.sore = !sees ? 0 : d < K.near || mover.guarding || mover.rushing > 0 || blade.busy || ARM.on ? K.sore : Math.max(0, F.sore - dt);
     const on = F.on = sees && !mover.downed && F.sore > 0, down = foeDown(), open = foeOpen(), busy = F.att.busy; F.flash = Math.max(0, F.flash - dt); F.rushT = Math.max(0, F.rushT - dt); F.openT = Math.max(m.ails('thrownOpen') * K.open, m.ails('blinded') * 2);
     { const f = ringFight(); mover.guardMax = f ? (isHis('shield') ? 8 : 4) : undefined; mover.guardMend = f ? .3 : undefined; mover.guardWait = f ? 1.2 : undefined; }   // (here his own guard has an end, and is slow to mend)
     if (mover.guardBroken && mover.blocked === F) { say(W('say.guard_broken')); sfx('hnd_guard_break'); game.shake(2.4); }
@@ -5061,7 +5061,7 @@ station('ring', 'shieldman', { sign: [PIT.x + 30, PIT.y - 24, 50, 4 * T], spot: 
     this.body(dt, { move: go, block: !down && !open && !F.att.busy && sees && !(F.bare > 0) });
   },
   after() {
-    kiteStep(1 / 120); const F = foe, m = F.m, at = far => Math.hypot(m.x - mover.x, m.y - mover.y) < far && Math.abs(mover.z - m.z) < 18, way = () => Math.abs(E.angDiff(mover.facing, Math.atan2(m.y - mover.y, m.x - mover.x)));
+    const F = foe, m = F.m, at = far => Math.hypot(m.x - mover.x, m.y - mover.y) < far && Math.abs(mover.z - m.z) < 18, way = () => Math.abs(E.angDiff(mover.facing, Math.atan2(m.y - mover.y, m.x - mover.x)));
     blade.hits([F], () => !foeDown() && at(blade.step === 3 ? coil.rr : foeOpen() ? 33 : 30) && (blade.step === 3 || way() < 1.3), () => { const spun = blade.step === 3, whole = spun && coil.pw >= .8, open = foeOpen(), wind = F.att.busy && F.att.phase === 'wind', two = isHis('blades') && blade.step === 2; foeStruck(spun ? 2 : 1, whole || two); if (!open && !wind && !whole && !two && !foeOpen()) blade.recoil(); });   // (off his shield the blade is thrown back; the third of two blades comes in round it)
     ARM.hits([F], () => !foeDown() && ARM.at(m, ARM.A.spec.name === 'shieldbash' ? 27 : 32), () => { if (ARM.A.spec.name === 'torchthrust' && !foeOpen()) { F.att.cancel(); m.ail('blinded', { time: 2, from: mover }); F.left = SHIELDMAN.need; F.opened++; F.word = 'say.fire_in_eyes'; sfx('hnd_fire'); game.shake(1.2); game.freeze(.04); game.particles.fire(m.x, m.y, 24 * MOV_tall(game.view), 6, { speed: 30, size: 2.4 }); } else { const a = mover.facing, open = foeOpen(); foeStruck(1, true); if (!open) { const v = 11 * Math.max(0, 28 - Math.hypot(m.x - mover.x, m.y - mover.y)); m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; } } });   // (he reels back a good step and no further: the three cuts are to be had from where one stands)
     if (mover.rushing > .1 && !(F.rushT > 0) && !foeDown() && at(14) && way() < 1.2) { F.rushT = 1; F.att.cancel(); m.ail(null); m.stun = m.mercy = 0; m.knock(mover, { down: true, unblockable: true, lie: 1.1 }); F.floored++; F.word = 'say.bowled'; mover.vx *= .35; mover.vy *= .35; sfx('hnd_body_body', { pitch: .7 }); sfx('stomp'); game.shake(3.2); game.freeze(.07); game.particles.dust(m.x, m.y, 2, 12, { speed: 52 }); }
@@ -5085,7 +5085,7 @@ LEANT.push(() => (foe && !foeDown() ? [foe] : []), () => ring.straw);
 // ---- B1, wrestling: its stations under this line (its words after playground.prompt.club) ----
 
 /* GORGE BLOCK */
-// ---- A9, other ways along than on his feet: the gorge, and what the older yard has of it (its words after playground.say.on_plate) ----
+// ---- A9, other ways along than on his feet: the gorge, and what the older yard has of it (its words after playground.now.climbing_wall) ----
 /* THE WAYS (the engine's section 35, WAYS; docs/HANDOFF-HANDS.md, A9)  Along a wall and up it, on a rail and a board, round a bar, down a rope, flat on his belly, by a hook on a line. Two grounds: GORGE, south of the last lane, and 'ways', whose
  * cells lie over the older yard's own (as the arms' over the range's), for what stands there.
  *   the gorge     a river from the west, its cliffs to the north, a stone jetty across it. It is one way round, and each part of it leads into the next: along the bluff over the pool, off that wall onto the one round the corner and down on the south bank
@@ -5104,10 +5104,11 @@ function waysHere(dt) {
   if (here && m.onGround && m.z < 2 && m.x > 930 && m.x < 1000 && m.vx < -.8 * m.run && Math.abs(m.vy) < 40 && m.y > 1738 && m.y < 1752) m.y = Math.max(1738, m.y - 60 * dt);   // (coming at the pool a step too far out for the wall he is drawn in to it: whoever runs straight along it is meant to have it)
 }
 let LIT = [];   // the strings of lights
-/** a string of lights, made where the yard opens. o: { back: how long after the last one taken they are all there again (4), wide: how near he goes by one to have it (11, by his size), tall: and how far over it or under it (14) } */
+/** a string of lights, made where the yard opens. o: { back: how long after the last one taken they are all there again (4), wide: how near he goes by one to have it (11, by his size), tall: and how far over it or under it (14), when: () => are they there at all (else they are hidden, and nothing has them) } */
 const lights = (id, P, o) => { const S = Object.assign({ id, P: P.map(p => ({ x: p[0], y: p[1], z: p[2], got: false, k: 1 })), n: 0, t: 0, all: 0, back: 4, wide: 11, tall: 14 }, o); LIT = LIT.filter(q => q.id !== id); LIT.push(S); return S; };
 function lightsStep(dt) {
   for (const S of LIT) {
+    if (S.when && !S.when()) { S.n = 0; for (const L of S.P) { L.k = 0; L.got = false; } continue; }
     if (S.n && (S.t += dt) > (S.n === S.P.length ? 2.2 : S.back)) { S.n = 0; for (const L of S.P) L.got = false; }
     const k = mover.size || 1; for (const L of S.P) { L.k = E.approach(L.k, L.got ? 0 : 1, dt * (L.got ? 6 : 2)); if (L.got || L.k < .5 || Math.hypot(mover.x - L.x, mover.y - L.y) > S.wide * k || Math.abs(mover.z - L.z) > S.tall * k) continue;
       L.got = true; S.n++; S.t = 0; const all = S.n === S.P.length, tall = MOV_tall(game.view), g = map.groundAt(L.x, L.y, 0, L.z + 4); sfx('pg_bloom', { pitch: BLOOM_UP[Math.min(S.n, BLOOM_UP.length) - 1] }); game.particles.ring(L.x, L.y, 2, all ? 26 : 12, '#ffe49a', .35, L.z + 15 * tall);
@@ -5119,7 +5120,8 @@ function lightsStep(dt) {
 function lightsDraw(r) {
   const cv = E.charView(r.view), up = cv.p(0, 0, 15), k = r.view.scale / 1.5;
   for (const S of LIT) for (const [i, L] of S.P.entries()) { if (!(L.k > .05) || !r.visible(L.x, L.y, L.z + 15, 14, 14, 20)) continue;
-    r.queue(L.x, L.y, L.z, g => { const o = r.w(L.x, L.y, L.z), x = Math.round(o[0] + up[0]), y = Math.round(o[1] + up[1] + Math.sin(yt * 3 + i) * 1.2), u = Math.sin(yt * 4 + i * 1.7), a = Math.max(1, Math.round((3 + u) * k * L.k)), b = Math.max(1, Math.round((3 - u) * k * L.k)); r.glowDisc(g, x, y, 8 * k * L.k, '#ffd060', .16);
+    r.queue(L.x, L.y, L.z, g => { const o = r.w(L.x, L.y, L.z), x = Math.round(o[0] + up[0]), y = Math.round(o[1] + up[1] + Math.sin(yt * 3 + i) * 1.2), u = Math.sin(yt * 4 + i * 1.7), a = Math.max(1, Math.round((3 + u) * k * L.k)), b = Math.max(1, Math.round((3 - u) * k * L.k)); r.glowDisc(g, x, y, 8 * k * L.k, '#ffd060', .16); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { px.line(g, x - b + i, y + j, x + b + i, y + j, '#b4701e'); px.line(g, x + i, y - a + j, x + i, y + a + j, '#b4701e'); }   // (a rim, or it is lost over ice)
+     
       px.line(g, x - b, y, x + b, y, '#ffd060'); px.line(g, x, y - a, x, y + a, '#ffe9a0'); px.rect(g, x - 1, y - 1, 3, 3, '#fff6d8'); px.dot(g, x, y, '#ffffff'); }, { bias: .01, noInfo: true }); }
 }
 // ---- what he goes round and what he rides: the bars and the long rail (own: this block's to draw)
@@ -5170,7 +5172,7 @@ const runner = (id, peg, o) => { THINGS[id] = Object.assign({ rack: 'runners', p
   },
   quit(m) { if (onSlide(m)) m.underfoot = null; } }, o); };
 runner('board', 0, { howto: 3, shape: 'pgBoardUp', grip: 12, hand(w, k) { plateOnBack(w, k, [[-2.6, -9], [-1.6, -10.4], [1.6, -10.4], [2.6, -9], [2.6, 8.4], [1.6, 9.8], [-1.6, 9.8], [-2.6, 8.4]], '#c8743a', '#5e3420', 2.2, [[-1.4, -8, -1.4, 8, '#e09a58'], [-2, -5, 2, -5, '#5e3c26', 2], [-2, 4.6, 2, 4.6, '#5e3c26', 2]]); },
-  art: E.sprite(['.......oo', '......oOo', '.....oOb.', '....oOo..', '...oOo...', '..bOo....', '.oOo.....', 'oOo......', 'oo.......'], { o: '#8a4a24', O: '#d8844a', b: '#5e3c26' }) });
+  art: E.sprite(['.......11', '......121', '.....123.', '....121..', '...121...', '..321....', '.121.....', '121......', '11.......'], { 1: '#8a4a24', 2: '#d8844a', 3: '#5e3c26' }) });
 runner('sledge', 1, { shape: 'pgSledgeUp', grip: 12, hand(w, k) { plateOnBack(w, k, [[-3.8, -8], [3.8, -8], [3.8, 8.4], [-3.8, 8.4]], '#c49a62', '#5e3a22', 2.4, [[-3.4, -8.6, -3.4, 9.6, '#a8483a', 2], [3.4, -8.6, 3.4, 9.6, '#a8483a', 2], [-3, -3, 3, -3, '#8a6236'], [-3, 2.6, 3, 2.6, '#8a6236']]); },
   art: E.sprite(['.........', '..bbbbbb.', '..wwwwww.', 'r.r....r.', 'r.r....rr', '.rr....r.', '..iiiiiii', '.i.......', '.........'], { b: '#c49a62', w: '#8a6236', r: '#a8483a', i: '#b8c2cc' }) });
 runner('skates', 2, { using: onSlide, shape: 'pgSkates', grip: 16, free: m => m.onGround && onSlide(m) || bladeFree(),
@@ -5245,7 +5247,12 @@ station('ways', 'high_bars', { spot: [336, 56, 52, Math.PI], sign: [300, 58, 92,
 /** how far a bar gives under him, by how fast he goes round it, at its middle */
 const barBend = R => (PS.version === 'new' && mover && mover.onRail === R && mover.barTurn !== null ? -2.2 * Math.max(0, Math.cos(mover.barTurn)) - .6 : 0);
 // the runners' corner
-station('ways', 'runners', { spot: [NOOK[0], NOOK[1] + 26, 0, -Math.PI / 2], sign: [NOOK[0], NOOK[1] + 3, 40, 3.6 * T], howto: 3 });
+station('ways', 'runners', { spot: [NOOK[0], NOOK[1] + 26, 0, -Math.PI / 2], sign: [NOOK[0], NOOK[1] + 3, 40, 3.6 * T], howto: 3,
+  enter() {   // (a way for each of them, there while he has it: from side to side down the hill, down the ice and out over the rink, and round the post on it)
+    const on = ([x, y]) => [x, y, map.heightAt(x, y) + 1], o = id => ({ when: () => isHis(id), back: 5, wide: 15 });
+    lights('board', [[1000, 52], [1020, 64], [1036, 78], [1022, 94], [1000, 108], [980, 124], [992, 146]].map(on), o('board')); lights('sledge', [[1182, 44], [1186, 72], [1190, 100], [1196, 134], [1203, 168], [1211, 206], [1220, 246]].map(on), o('sledge'));
+    lights('skates', Array.from({ length: 10 }, (_, i) => [1240 + 36 * Math.cos(i * Math.PI / 5), 216 + 36 * Math.sin(i * Math.PI / 5)]).map(on), o('skates'));
+  } });
 /* ---- the gorge ---- */
 /** a post of the long rail, so far along it (u: 0 to 1): [x, y, the floor there, how tall] */
 const railFootAt = (u, R = LONGRAIL) => { const x = R.x + (R.x2 - R.x) * u, y = R.y + (R.y2 - R.y) * u, g = map.heightAt(x, y); return [x, y, g, Math.round(R.z + (R.z2 - R.z) * u - g - .6)]; };
@@ -5267,9 +5274,8 @@ gate('gorge', 'gorge', C(66.5), GORGE.r0 * T + 11);
 // along the bluff's face over the pool, off it onto the one round the corner, and down on the south bank
 station('gorge', 'wall_run', { spot: [990, 1740, 0, Math.PI], sign: [950, 1734, 60, 5 * T], howto: 4,
   enter() { lights('wall_run', [[908, 1734, 14], [886, 1734, 19], [864, 1735, 20], [842, 1757, 30], [823, 1786, 26], [822, 1812, 26], [822, 1838, 20]], { wide: 17, tall: 26, back: 5 }); this.n = 0; this.was = 0; },
-  after() { const m = mover, w = m.wallRunning, W = m.wall; if (w && W !== this.W) { this.n = this.W && this.air < 1.2 ? this.n + 1 : 1; this.W = W; if (this.n === 2) { say(W2('say.wall_to_wall')); sfx('powerup', { vol: .5 }); } } this.air = w ? 0 : (this.air || 0) + 1 / 120; if (m.onGround || m.swimming) { this.W = null; this.n = 0; } },
+  after(dt) { const m = mover, on = m.wallRunning; if (on && m.wall !== this.face) { this.n = this.face && this.air < 1.2 ? this.n + 1 : 1; this.face = m.wall; if (this.n === 2) { say(W('say.wall_to_wall')); sfx('powerup', { vol: .5 }); } } this.air = on ? 0 : (this.air || 0) + dt; if (m.onGround || m.swimming) { this.face = null; this.n = 0; } },
   info() { return { n: this.n }; } });
-const W2 = W;   // (the page's words, where a field of a body's is W)
 station('gorge', 'two_steps', { spot: [1038, 1788, 0, -Math.PI / 2], sign: [1038, 1736, 62, 4 * T], howto: 2, enter() { lights('two_steps', [[1038, 1736, 28], [1038, 1734, 50], [1038, 1712, 88]], { wide: 26 }); } });
 station('gorge', 'rail', { spot: [776, 1842, 96, .12], sign: [790, 1834, 132, 4 * T], howto: 3,
   enter() { const R = LONGRAIL, on = (u, up = 0) => [R.x + (R.x2 - R.x) * u, R.y + (R.y2 - R.y) * u, R.z + (R.z2 - R.z) * u + up]; lights('rail', [on(.12), on(.26), on(.4), on(.52, 18), on(.64, 26), on(.76, 22), on(.94), on(1.1, 2)], { wide: 16, back: 5 }); this.n = 0; },
@@ -5423,14 +5429,14 @@ function kiteStep(dt) {
 THINGS.hook = { rack: 'hooks', peg: 0, shape: 'pgHookHung', grip: 16, side: -1, does: ['hook'], aim2: null, tried: 0,
   then: null, take(m) { m.hookLen = HOOKLEN * Math.max(1, m.size || 1); }, quit() { this.aim2 = null; if (this.then) { const q = this.then; this.then = null; q.end(); } },
   /** what a throw would go for now: the nearest of what lies the way he aims */
-  best(m) { const way = game.aimAngle(m, { since: game.input.clock - 2 }), a = way === null ? m.facing : way, k = Math.max(1, m.size || 1); let b = null, bd = 1e9; for (const q of hookMarks()) { const dx = q.x - m.x, dy = q.y - m.y, dz = q.z - m.z - 16, d = Math.hypot(dx, dy), off = Math.abs(E.angDiff(a, Math.atan2(dy, dx))); if (d < 20 * k || off > .75 || Math.hypot(d, dz) > HOOKLEN * k - 3) continue; const c = d * .5 + 70 * off; if (c < bd) { bd = c; b = q; } } return b; },
+  best(m) { const I = this.keys, way = I ? game.aimAngle(m, { since: I.clock - 2, input: I }) : null, a = way === null ? m.facing : way, k = Math.max(1, m.size || 1); let b = null, bd = 1e9; for (const q of hookMarks()) { const dx = q.x - m.x, dy = q.y - m.y, dz = q.z - m.z - 16, d = Math.hypot(dx, dy), off = Math.abs(E.angDiff(a, Math.atan2(dy, dx))); if (d < 20 * k || off > .75 || Math.hypot(d, dz) > HOOKLEN * k - 3) continue; const c = d * .5 + 70 * off; if (c < bd) { bd = c; b = q; } } return b; },
   press(m) {
     const q = this.best(m); this.tried++; blade.cancel(); gest = null; const at = q ? q.other || [q.x, q.y, q.z] : [m.x + Math.cos(m.facing) * 92, m.y + Math.sin(m.facing) * 92, m.z + 15], on = { throw: () => sfx('hnd_whoosh', { pitch: 1.25 }), back: () => { if (q) { sfx('bump'); if (q.away) q.away(false); } } };
     if (q) Object.assign(on, { bite: A => { sfx('hnd_blade_stone', { pitch: 1.5, vol: .6 }); if (q.bite) q.bite(A); }, strike: A => { sfx(q.by === 'reel' ? 'hnd_rope' : 'hnd_heave'); if (q.strike) q.strike(A); }, recover: A => { if (A.by === 'miss' || !q.end) return; if (q.late) this.then = q; else q.end(A); } });
     if (q && q.away) q.away(true);
     const A = m.hook(at, Object.assign({ by: q ? q.by : 'miss', on }, q && q.lump ? { lump: true } : null, q && q.to ? { to: q.to } : null)); if (!A) { sfx('bump'); return; } this.had = q; sfx('hnd_rope', { vol: .5, pitch: 1.3 });
   },
-  step(m) { if (this.then && !hooking()) { const q = this.then; this.then = null; q.end(); }   // (into his hands, once they have let go of the line)
+  keys: null, step(m, dt, I) { this.keys = I; if (this.then && !hooking()) { const q = this.then; this.then = null; q.end(); }   // (into his hands, once they have let go of the line)
     this.aim2 = hooking() || m.action || !m.onGround ? null : this.best(m); },
   hand(w, k) { const J = w.rig.J, g = w.g, V = E.V3, h = J.handL, hip = V.lerp(J.hipL, J.hipC, -.35), P = (p, a, b, c) => w.Sp([p[0] + a, p[1] + b, p[2] + c]); if (w.rig.x !== undefined && hooking()) return;
     const c = P(hip, .6, -1.2, -1.4); w.push(c[2] + .3, () => { for (const [R, col] of [[3.2, '#8a7448'], [2.6, '#e0cc9c']]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283; px.line(g, c[0] + Math.cos(a) * R * .8 * w.u, c[1] + Math.sin(a) * R * w.u, c[0] + Math.cos(b) * R * .8 * w.u, c[1] + Math.sin(b) * R * w.u, col); } });
@@ -5461,11 +5467,11 @@ station('gorge', 'hook', { spot: [1318, 1766, 0, .1], sign: [1346, 1752, 46, 4.5
 // ---- A10, friends: who is there to be helped, greeted, led and stood on (its words with A9's) ----
 /* THE COMPANY (the engine's section 36, FRIENDS; docs/HANDOFF-HANDS.md, A10)  Four people with a body of their own (somebody: an E.Mover and its figure), and the villager at the bench:
  *   THE TRAVELLER  hurt, on the back lane north of the cottage (hurt_road): on his face, a hand up to whoever comes, and he crawls to him. The use button, tapped, gives him a hand up; held, takes him along: from his feet or his head over the shoulder, from his side in both
- *                  arms, and once he is on his feet, on the back. Then home: in at the cottage's doors, which are opened for them, to the bed. Over a shoulder his sword arm is free, and the road has a slime on it that will not let them by; with both his arms full he
- *                  has to hop over it. The traveller sleeps, and while nobody sees is out on the road again
+ *                  arms, and once he is on his feet, on the back. Then home: in at the cottage's back way and through the bedroom's door, which his shoulder opens, to the bed. Over a shoulder his sword arm is free, and the road has a slime on it that will not let them
+ *                  by; with both his arms full he hops over it, or onto it. The traveller sleeps, and while nobody sees is out on the road again
  *   THE CHILD      lost, at the pond's east shore (lost_child). The use button takes her hand; she trots along beside him, he at a walk's ease; a jump or a blow lets go of her. In sight of the villager she lets go by herself, and runs to him
- *   THE LAD        before the two rocks in the gorge (leg_up). A leg up from him, and from the top a hand down to him; there he is thrown on over his friend's head to the other rock (throw_on), where he lets down the bridge. And he comes running to whoever lies
- *                  out of hearts, anywhere in the yard (fallen: THE BRIAR): the hero crawls on his elbows by the stick, a hand up as his friend is near, and is pulled up and whole again. A jump press gets him up sooner, by himself
+ *   THE LAD        before the two rocks in the gorge (leg_up). A leg up from him, and from the top a hand down to him; there he is thrown on over his friend's head to the other rock (throw_on), a man's height higher and too far for any jump, where he winds down the bridge, plank by plank (SPAN), and goes home once the hero has. And he comes running to whoever lies
+ *                  out of hearts, anywhere in the yard (fallen: THE BRIAR): he stops an arm's length and a little off, a hand held out; the hero crawls to it on his elbows, by the stick or by himself, or is come for, and is pulled up and whole again. A jump press gets him up sooner, by himself
  *   THE COOK       at the end of the kitchen's counter, two mugs before her (two_mugs)
  * GREETING  The gestures' wheel has a page for two (GREETS) whenever somebody he can greet is by him (greetable), and it opens there: a high five, a hug, a shake of the hand. greet(id, whom) plays it: both walk to their places, across the view, so that each is seen. The people of the
  *   fair and the street have ways of their own, and are left to them
@@ -5662,7 +5668,7 @@ const wallAt = x => map.ledge({ x, y: ROCKS[0].y1 + 8, z: 0, r: 5, h: 32, step: 
 function ladHome(top) { const P = co.lad; putAt(P, ...(top ? [1112, 1704, 0, ROCKTOP] : LADHOME)); turnsTo(P, top ? 'top' : 'waits'); co.call = null; const B = co.bridge; while (B.sol.length) { const i = map.solids.indexOf(B.sol.pop()); if (i >= 0) map.solids.splice(i, 1); } B.n = 0; B.k = []; B.up = false; co.crank.set(0); map.version++; }
 station('gorge', 'leg_up', { spot: [1166, 1772, 0, Math.PI + .3], sign: [1147, ROCKS[0].y1 + 8, 34, 4 * T], howto: 4,
   enter() { this.edge = { x: LEG, y: ROCKS[0].y1 - 2, z: ROCKTOP, h: 12 }; useHow.set(this.edge, { kind: 'person', range: 34, arc: Math.PI, id: 'haul_up' }); co.crank = map.fixture('windlass', ...CRANKAT, ROCKS[1].z, { latch: true, rounds: 3 }); co.bridge = { n: 0, k: [], sol: [], up: false }; this.ups = 0; this.hauls = 0; this.throws = 0; },
-  reset(id) { if (id === 'leg_up') ladHome(); else if (id === 'throw_on') ladHome(true); }, sleep() { ladHome(); }, busy: () => ['helps', 'comes'].includes(co.lad.st) && !!co.call,
+  reset(id) { if (id === 'leg_up') ladHome(); else if (id === 'throw_on') ladHome(true); }, sleep() { ladHome(); }, busy: () => !!co.call,
   usable(out, free) { const w = free && ladWants(), P = co.lad; if (!w) { if (free && P.st === 'over' && co.bridge.n >= SPAN.n && Math.abs(P.m.z - mover.z) < 6 && !busyWith(P)) out.push(P.m); return; } if (w === 'haul_up') { this.edge.x = E.clamp(P.m.x, ROCKS[0].x0 + 6, ROCKS[0].x1 - 6); out.push(this.edge); } else out.push(P.m); },
   use(t) {
     const P = co.lad, m = P.m, w = ladWants(); if (t !== m && t !== this.edge) return false; const free = () => { if (blade.busy) blade.cancel(); gestQuit(); gest = null; bladeStep(true); };
