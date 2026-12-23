@@ -15322,6 +15322,7 @@ Object.assign(Mover.prototype, {
 /* =============================================================================
  * 38. CATCHING  a ball caught out of the air and thrown back, a keeper's dive, an overarm throw, a bowl; a bat, a golf club and a putter; walks with a mood; the last of his breath, and washed ashore; at work on a wall, at a
  *    desk, a spyglass, a sail; a door kicked in; the last steps to a thing, and the way down. Each is a rule of E.Mover, an entry of E.ACTIONS for any two objects with x, y, z (new E.Action), or a word of the figure's state.
+ *    A body told its figure (hero.rig = rig) has a ball where that figure's hands are, whatever its build
  *      const ball = new E.Body({ x: 60, y: 90, z: 20, r: 3, h: 6, carry: 'hand' }), hero = new E.Mover({ x: 160, y: 90, grab: true });       // (carry: 'hand': once he has it, it is in one hand: section 19j)
  *      if (pressed) hero.holding ? hero.toss({ at: hero.caughtFrom }) : hero.catch(ball);                            // the one button: caught at the right moment, and at the next press thrown back
  *      each step:  hero.update(dt, map, game.input); ball.update(dt, map); if (hero.snatched) cheer(); else if (!ball.heldBy && ball.thrown && ball.thrown !== hero && E.overlap(ball, hero)) hurt();   // too soon or too late, it hits him
@@ -15333,7 +15334,7 @@ Object.assign(Mover.prototype, {
  *      E.comesBy(ball, body, { within, reach, map }) is what they foresee: { t, x, y, z, d, ahead, right, up, side, near }, or null. What flies straight (an arrow, a bone) says gravity: 0, or has no vz: anything else is taken to fall. For a keeper, a friend who throws back:  const q = E.comesBy(ball, pal); if (q && q.t < .25 && q.d < 12) pal.catch(ball);
  *      ANY TWO  const act = new E.Action('catch', { body: foe, other: ball, window, reach, map }); each step act.update(dt), and rig.update(dt, act.rigState()): his legs are his own, act.caught and act.missed say what came of it, on: { caught(A) {}, missed(A) {} }. The ball has heldBy from the catch on: take it off when he lets go
  *
- *    A KEEPER  hero.play('save', { other: ball }): off one leg and flat out to the side it comes by, both arms long to where it will be, low along the floor or up under the bar; down on his side with it, and up over a knee: 1.14 s. Beats: set .12, leap (till the ball is there, .1 to .5 s), land .13, slide .17, rise .42. on: { saved,
+ *    A KEEPER  hero.play('save', { other: ball }): off one leg and flat out to the side it comes by, both arms long to where it will be, low along the floor or up under the bar; down on his side with it, and up over a knee: 1.14 s. Beats: set .12, leap (till the ball is there, .1 to .5 s: told more than .6 s before that, he is down too soon), land .13, slide .17, rise .42. on: { saved,
  *      missed }. One that comes by nearer than he is long (some 20 aside) he drops on, his legs out from under him, his arms round it. He has what comes within reach (7) of his hands, whatever the step. punch: 130, he fists it away so fast. With nothing in his hands he looks after it and pushes himself up off the floor. No ball: side, 1
  *      his right, -1 his left; far 30, high 11. He goes as far as there is floor and nothing solid. With grab he holds it from then on (holding); else it has heldBy, and is the game's to take off him
  *    THROWN  hero.play('overarm', { other: ball, at: foe, speed: 220 }): his knee up and his back half to the mark, a long stride, the arm over: 1.04 s, the ball away at .6, and he steps back to where he stood. at: a body (at its chest) or a point; or dir, up. Beats: wind .34, stride .17, fling .09, follow .2, back .24. on: { thrown }
@@ -15385,6 +15386,8 @@ const keepOn = (rig, name, J, seen) => {
   const M = rig._ctM; if (M && M.name === name && rig.t - M.t < .1) { M.t = rig.t; return M; } const w = clamp(rig._sheW || 0, 0, 1), was = seen && (rig._slP ? rig._slP.J : rig._slJ || (rig._cy && rig._cy.D)); if (ACTIONS[name].stow) rig._gsS = Math.max(rig._gsS || 0, .5 - sin(Math.asin(1 - 2 * w) / 3)); if (seen && rig._ho) for (const h of rig._ho.L.slice(0, 2)) h.w = Math.min(h.w, .4);   // (and what his hands were told to be on, 11j, does not hold them back)
   return rig._ctM = { name, t: rig.t, t0: rig.t, own: rowOf(was && was.shC ? was : J, rig.o) };
 };
+// the way a blade in his hand points as he comes into it: from where it pointed as he began (M: that) to b, in .07 s
+const turnsTo = (rig, M, b) => V3.norm(V3.lerp(M.own.b, V3.norm(b), io(clamp((rig.t - M.t0) / .07, 0, 1))));
 
 // the frames his clothes and his face are drawn by; and a blade at his hip lies along him as he lies (section 36's _frN)
 const tilts = (rig, T) => { rig.mocapTilt = T; if (T) rig._frN = rig.t; };
@@ -15475,16 +15478,17 @@ const saveRow = (own, up, c, near = 0, has = true) => {
   const P = goes(own, [[0, {}], [.9, arms(SETS, near * .7), oq], [1.2, up1, iq], [1.62, F, oq], [1.92, F], [at, down, iq], [3, down], ...(has ? [[3.5, CURLS], [4, CURLS], [4.3, GATHERS], [4.62, KNEELS], [5, HAS]] : [[3.6, PROPS], [3.85, PROPS], [4.3, PUSHES], [4.62, RISEN], [5, {}]])], c); P.o = [c > 1.15 && c < 2.2 ? 0 : 1];
   if (c > 4.62) { const Q = has ? HAS : own, K = has ? KNEELS : RISEN, u = past(c, 4.8, 5); P.r = V3.lerp(K.r, Q.r, io(past(c, 4.62, 4.82))); P.l = V3.add(V3.lerp(K.l, Q.l, io(u)), [0, 0, .07 * sin(PI * u)]); } return P;   // (the foot he knelt on is set down first, and then the other beside it)
 };
-// the joints of it. On his side his elbows are up off the floor, the under one before him, and come down to his ribs as he gets up. With nothing in his hands they are on the floor, the under one beside him and the other before him; that one goes to his knee, and he goes up over the under one
-const savePut = (J, o, P, c, sd, has = true) => {
+// the joints of it. On his side his elbows are up off the floor, the under one before him (round one that came near they are tucked in), and come down to his ribs as he gets up. With nothing in his hands they are on the floor, the under one beside him and the other before him; that one goes to his knee, and he goes up over the under one
+const savePut = (J, o, P, c, sd, near = 0, has = true) => {
   put(J, o, P); if (!(c > 1.3 && c < 5)) return J; const T = trunkOf(J), w = io(past(c, 1.3, 1.8)) * (1 - io(past(c, 4.2, 4.95)));
   for (const i of [0, 1]) {
-    const s = i ? 1 : -1, under = s === sd, own = [0, 1, 2].map(x => T[1][x] * -.35 + T[2][x] * s + T[0][x] * -.75), lies = under ? [1, -.35 * sd, .75] : [.25, .1 * sd, 1], h = J[LIMBS[i][2]], on = under ? [.5, 11.2 * sd, .5] : [6, 7 * sd, .5], q = has ? 0 : io(past(c, 2.95, 3.6)) * (1 - io(under ? past(c, 4.3, 4.62) : past(c, 3.95, 4.3)));
+    const s = i ? 1 : -1, under = s === sd, own = [0, 1, 2].map(x => T[1][x] * -.35 + T[2][x] * s + T[0][x] * -.75), lies = V3.lerp(...(under ? [[1, -.35 * sd, .75], [1, -.2 * sd, -.6]] : [[.25, .1 * sd, 1], [.35, -.9 * sd, -.3]]), near), h = J[LIMBS[i][2]], on = under ? [.5, 11.2 * sd, .5] : [6, 7 * sd, .5], q = has ? 0 : io(past(c, 2.95, 3.6)) * (1 - io(under ? past(c, 4.3, 4.62) : past(c, 3.95, 4.3)));
     limb(J, o, i, V3.lerp([h[0], h[1], Math.max(.5, h[2])], on, q), V3.lerp(V3.lerp(own, lies, w), under ? [.15, sd, .5] : [-.2, -sd, .8], q));
   } return J;
 };
 /** a keeper's dive (section 38): off one leg, flat out to the side with both arms long to where the ball will be, or, where it comes nearer, dropped down on it; on his side with it and up again. new E.Action('save', { body, other: ball, map, reach, punch }), hero.play('save', { other: ball }); or with no ball side: 1 | -1, far, high */
 ACTIONS.save = { on: { end: A => drops(A, A.saved && !A.parry) }, beats: DIVE, rank: 'move', stow: true, until: 'move jump', cues: { saved: [], missed: [] }, fade: .05, out: .16, rise: 'rise', cancel: ['rise'],
+  contacts: [0, 1].map(i => ({ limb: i ? 'handR' : 'handL', on: ['leap', 'land', 'slide', 'rise'], at: A => (A.saved && !A.parry && A.hands && ((i > 0) !== (A.sd > 0) || (A._i > 3 && A._bu > .4)) ? A.hands[i] : null) })),   // (once it is his, the upper one, and the under one too as he gets up: so they are on it in the steep views as well, which draw him from a lower eye than the map)
   setup(A) {
     const B = A.body, k = A.k = sizeOf(B), v = A.other, M = groundOf(A), f = A.f = faceOf(B) || 0, c = cos(f), n = sin(f), F = v ? E.comesBy(v, B, { within: 1.2, map: M }) : null; if (A.start.y === undefined) A.start.y = 0;
     const s = A.sd = A.side = A.o.side ? (A.o.side < 0 ? -1 : 1) : F ? F.side : 1, t = F ? clamp(F.t, .2, .62) : .42, set = Math.min(.12, t * .32), up = A.up = clamp(num(A.o.high, F ? F.up / k : 11), 1.5, 34), w = past(up, 14, 30), as = lerp(1.44, .84, w), trunk = 8 * sin(as), long = trunk + 8.7 * lerp(1, .75, w);
@@ -15504,13 +15508,13 @@ ACTIONS.save = { on: { end: A => drops(A, A.saved && !A.parry) }, beats: DIVE, r
       } else if (i > 1 && (leaves || i > 2 || u > .5 || v.heldBy)) { A.missed = true; A._emit('missed'); }
     }
     let held = null; if (A.saved && !A.parry) {   // (it goes with his hands from there: in to his chest, and up with him)
-      const J = savePut({}, measured(A).o, saveRow({ ...STAND }, A.up, t, A.near), t, 1), h = V3.lerp(J.handL, J.handR, .5), X = W(V3.lerp(own(A.p0), [h[0] + .5, h[1], h[2] + .2], easeW(past(t, A.hit, A.hit + .5)))); held = { x: X[0], y: X[1], z: Math.max(z, X[2] - m) };
+      const J = savePut({}, measured(A).o, saveRow({ ...STAND }, A.up, t, A.near), t, 1, A.near), h = V3.lerp(J.handL, J.handR, .5), X = W(V3.lerp(own(A.p0), [h[0] + .5, h[1], h[2] + .2], easeW(past(t, A.hit, A.hit + .5)))); held = { x: X[0], y: X[1], z: Math.max(z, X[2] - m) }; A.hands = (A.sd < 0 ? [J.handR, J.handL] : [J.handL, J.handR]).map(W);
     }
     const st = { facing: A.f, saveUp: A.up, saveNear: A.near, crouch: false }; if (held) { st.saveHas = 1; if (i > 3) st.sheathe = true; } if (d > 0 && i === 1 && u > .2) st.air = true; return { x, y, z, state: st, other: held };
   },
   pose: struck((J, rig, A, s, o) => {
-    const M = keepOn(rig, 'save', J), c = DIVE.findIndex(q => q[0] === A.beat) + A.u, sd = A.side < 0 ? -1 : 1, has = s.saveHas > 0, P = saveRow(sd < 0 ? mirror(M.own) : M.own, num(s.saveUp, 11), c, clamp(num(s.saveNear, 0), 0, 1), has), Q = sd < 0 ? mirror(P) : P; Q.o = P.o;
-    savePut(J, o, Q, c, sd, has); J.bladeDir = V3.norm([-.3, -.9 * sd, .2]); const lean = Math.abs(P.t[1]); tilts(rig, lean > .5 ? tiltOf(J, Q.y) : frames(Q)); if (has && c > 4.6 && !rig.expr) rig.expr = 'smile'; else if (c > 1 && c < 2.4) rig.expr = rig.expr || 'shout'; rig.downW = 0;
+    const M = keepOn(rig, 'save', J), c = DIVE.findIndex(q => q[0] === A.beat) + A.u, sd = A.side < 0 ? -1 : 1, has = s.saveHas > 0, near = clamp(num(s.saveNear, 0), 0, 1), P = saveRow(sd < 0 ? mirror(M.own) : M.own, num(s.saveUp, 11), c, near, has), Q = sd < 0 ? mirror(P) : P; Q.o = P.o;
+    savePut(J, o, Q, c, sd, near, has); J.bladeDir = V3.norm([-.3, -.9 * sd, .2]); const lean = Math.abs(P.t[1]); tilts(rig, lean > .5 ? tiltOf(J, Q.y) : frames(Q)); if (has && c > 4.6 && !rig.expr) rig.expr = 'smile'; else if (c > 1 && c < 2.4) rig.expr = rig.expr || 'shout'; rig.downW = 0;
   }) };
 
 /* ---- a ball sent on its way: thrown overarm, and bowled along the floor ---- */
@@ -15565,7 +15569,7 @@ ACTIONS.overarm = { on: { end: A => drops(A, !A.gone) }, beats: THROW, rank: 'mo
     return out;
   },
   pose: struck((J, rig, A, s, o) => { const M = keepOn(rig, 'overarm', J, true), c = clockIn(THROW, A), word = isSaid(s.overarm), now = word && rowOf(J, o); let P = throwRow(sided(now || M.own, A.side), o, c, !word, clamp(num(s.thrownGo, 1), 0, 1)); if (M.lead === undefined) M.lead = c > 1 ? clamp(A.all * wayOf(ACTIONS.overarm) - COCK, 0, .02) : 1;   // (the word begun at the throw itself, .41: his arm goes back from where it was last seen, his legs his own all the while)
-    if (word) P = drawsBack(sided({ ...M.own, g: now.g, r: now.r, l: now.l }, A.side), P, (rig.t - M.t0 + M.lead) / DRAWN); const Q = sided(P, A.side); put(J, o, Q); J.bladeDir = V3.norm([-.4, .85, -.3]); tilts(rig, frames(Q)); if (c > 2 && c < 3.4 && !rig.expr) rig.expr = 'angry'; }) };
+    if (word) P = drawsBack(sided({ ...M.own, g: now.g, r: now.r, l: now.l }, A.side), P, (rig.t - M.t0 + M.lead) / DRAWN); const Q = sided(P, A.side); put(J, o, Q); J.bladeDir = turnsTo(rig, M, [-.4, .85, -.3]); tilts(rig, frames(Q)); if (c > 2 && c < 3.4 && !rig.expr) rig.expr = 'angry'; }) };
 
 const BOWL = [['step', .2], ['back', .24], ['swing', .15], ['through', .22], ['up', .26]];
 const OFFERS = { h: [.02, 0, .92], t: [.3, 0, .06], g: [0], n: [.1, 0], R: [.72, -.14, -.3], L: [.72, -.24, -.3], k: [1, .2, .35], y: [0, .1] };
@@ -15586,7 +15590,7 @@ ACTIONS.bowl = { on: { end: A => drops(A, !A.gone) }, beats: BOWL, rank: 'move',
     else if (!A.gone) { A.gone = true; const sp = num(A.o.speed, 150); letGoOf(A, v, cos(a) * sp, sin(a) * sp, 0); }
     return out;
   },
-  pose: struck((J, rig, A, s, o) => { const M = keepOn(rig, 'bowl', J, true), c = clockIn(BOWL, A), Q = sided(bowlRow(sided(M.own, A.side), o, c, num(s.thrownGo, 1)), A.side); put(J, o, Q); J.bladeDir = V3.norm([-.5, .8, -.3]); tilts(rig, frames(Q)); }) };
+  pose: struck((J, rig, A, s, o) => { const M = keepOn(rig, 'bowl', J, true), c = clockIn(BOWL, A), Q = sided(bowlRow(sided(M.own, A.side), o, c, num(s.thrownGo, 1)), A.side); put(J, o, Q); J.bladeDir = turnsTo(rig, M, [-.5, .8, -.3]); tilts(rig, frames(Q)); }) };
 /* ---- a ball struck: a bat's swing, a drive, a putt (strokes as section 32's, the ball on the spot he is told: made there, once E.tool is) ---- */
 HOOKS.strokes = () => {
   const V = (p, ...q) => { for (let i = 0; i < q.length; i += 2) p = V3.add(p, V3.mul(q[i], q[i + 1])); return p; }, ROUND = [0, 0, -1], OVER_R = { at: [.02, .6, .4], way: [-.42, .1, .9], near: .2 }, LEFT = [.2, -.95, .2];
@@ -15701,7 +15705,8 @@ ACTIONS.ashore = { beats: SHORE, rank: 'move', stow: true, cues: { coughed: [] }
   pose: struck((J, rig, A, s, o) => {
     const c = SHORE.findIndex(q => q[0] === A.beat) + A.u, own = rowOf(J, o), br = sin(rig.t * 3), P = goes(own, [[0, BEACHED], [1, BEACHED], [2, FOURS], [3, FOURS], [4, ONKNEE], [4.5, RISES], [5, {}]], c); if (c < 1.2) P.h = [P.h[0], P.h[1], P.h[2] + .012 * br];
     if (c > 1.8 && c < 3.2) { const q = (c - 2) * 2, k = q >= 0 && q < 2 ? Math.pow(bump((q % 1) / .62), 1.5) : 0, back = q >= 0 && q < 2 ? bump(((q % 1) - .55) / .45) : 0; P.t = [P.t[0] + .32 * k - .08 * back, P.t[1], P.t[2]]; P.n = [P.n[0] + .5 * k - .85 * back, P.n[1]]; P.h = [P.h[0] - .05 * k + .03 * back, P.h[1], P.h[2] + .15 * k - .02 * back]; P.q = [P.q[0] + .3 * k - .5 * back, 0]; rig.expr = k > .3 ? 'shout' : 'wince'; }
-    put(J, o, P); const on = io(past(c, 1.6, 1.95)) * (1 - io(past(c, 3, 3.3))); if (on > 0) { const F = put({}, o, { ...own, ...FOURS }); for (const i of [0, 1]) { const e = LIMBS[i][2], p = F[e]; limb(J, o, i, V3.lerp(J[e], [p[0] * .92, p[1] * 1.12, .5], on), [-.4, i ? 1 : -1, .25]); } }   // (his hands stay where they are on the floor: his chest goes down between them, and his head up) J.bladeDir = V3.norm([-.4, .8, -.3]); tilts(rig, frames(P)); rig.downW = 0; if (c < 1.1) rig.blink = -.05;
+    put(J, o, P); const on = io(past(c, 1.6, 1.95)) * (1 - io(past(c, 3, 3.3))); if (on > 0) { const F = put({}, o, { ...own, ...FOURS }); for (const i of [0, 1]) { const e = LIMBS[i][2], p = F[e]; limb(J, o, i, V3.lerp(J[e], [p[0] * .92, p[1] * 1.12, .5], on), [-.4, i ? 1 : -1, .25]); } }   // (his hands stay where they are on the floor: his chest goes down between them, and his head up)
+    J.bladeDir = V3.norm([-.4, .8, -.3]); tilts(rig, frames(P)); rig.downW = 0; if (c < 1.1) rig.blink = -.05;
   }) };
 FEET_OFF.push('ashore');
 
@@ -21071,15 +21076,18 @@ const strokePose = T => {
       at[2] = Math.max(.6, at[2]); const n = V3.norm(V3.sub(at, J[p])), off = v => V3.sub(v, V3.mul(n, V3.dot(v, n))), x = off(V3.norm([f, i ? 1 : -1, -.75])), y = was ? off(was[i]) : null, k = V3.len(x), w = y && V3.len(y) > .1 ? V3.norm(V3.lerp(V3.norm(y), V3.mul(x, 1 / Math.max(k, .05)), (1 - Math.exp(-14 * Math.max(0, rig.t - rig._tool.t))) * Math.min(1, k * 2))) : x;
       el[i] = V3.norm(w); const r = ik3(J[p], at, o.armUpper, o.armLower, w); J[q] = r[0]; J[h] = r[1];
     }
-    /** _tool: where the tool in its hands is, for its drawing and heldAt: n the wood's end, w the way it goes, b the way its edge looks, l how long it is, d how far its end is off the hand nearer its head; e: the ways its elbows stand off */
-    rig._tool = { t: rig.t, e: el, id: T.id, w: W, b: B, n: V3.add(G, V3.mul(W, D)), l: long, d: D }; if (J.bladeDir) J.bladeDir = W;
+    /** _tool: where the tool in its hands is, for its drawing and heldAt: n the wood's end, w the way it goes, b the way its edge looks, l how long it is, d how far its end is off the hand nearer its head; t0 when its strokes began; e: the ways its elbows stand off */
+    rig._tool = { t: rig.t, t0: rig._tool && rig._tool.id === T.id && rig.t - rig._tool.t < .1 ? rig._tool.t0 : rig.t, e: el, id: T.id, w: W, b: B, n: V3.add(G, V3.mul(W, D)), l: long, d: D }; if (J.bladeDir) J.bladeDir = W;
   };
 };
-// where a tool is as it is drawn: a stroke's own place; let go of after one, while it is still seen, the way it pointed last, in that hand and its head off the floor; or, carried in a hand (the state's heldR), over that shoulder
+// where a tool is as it is drawn: a stroke's own place; carried in a hand (the state's heldR), over that shoulder, from where it comes into a stroke (.12 s) and where it goes after one (.2 s); and let go of after one, while it is still seen, the way it pointed last, in that hand. Its head is off the floor on the way
+const edgeOff = (b, W) => { const q = V3.sub(b, V3.mul(W, V3.dot(b, W))); return V3.len(q) > .05 ? V3.norm(q) : edgeOf(W, RIGHT); };   // (an edge, square to the wood)
 const toolAt = (w, T) => {
-  const K = w.rig._tool, L = (w.o.armUpper + w.o.armLower), l = T.long * L / 9.2, x = v => { v.x = crossOf(v.w, v.b); v.butt = V3.sub(v.n, V3.mul(v.w, v.l)); v.bite = T.mid ? V3.add(v.n, V3.mul(V3.norm([v.w[0], v.w[1], .02]), T.mid)) : V3.add(v.n, V3.add(V3.mul(v.w, T.bite[0]), V3.mul(v.b, T.bite[1]))); return v; }; if (K && K.id === T.id && K.t === w.rig.t && w.m) return x(Object.assign({}, K));
-  if (K && K.id === T.id && w.m && w.rig.t - K.t < .3 && (w.rig._slSt || {}).heldR !== T.id) { let W = K.w; for (let i = 0; ; i++) { const v = x({ w: W, b: K.b, n: V3.add(w.hand, V3.mul(W, K.d)), l: K.l }), z = Math.min(v.n[2], v.bite[2]); if (z > .3 || i > 3) return v; W = V3.norm([W[0], W[1], W[2] + (.6 - z) / K.d]); } }
-  const W = V3.norm(w.by(-.62, .06 * w.side, .72)), B = V3.norm(V3.sub(w.by(.72, 0, .62), V3.mul(W, V3.dot(w.by(.72, 0, .62), W)))); return x({ w: W, b: V3.mul(B, -1), n: V3.add(w.hand, V3.mul(W, l * .72)), l });
+  const rig = w.rig, K = rig._tool && rig._tool.id === T.id ? rig._tool : null, L = (w.o.armUpper + w.o.armLower), l = T.long * L / 9.2, x = v => { v.x = crossOf(v.w, v.b); v.butt = V3.sub(v.n, V3.mul(v.w, v.l)); v.bite = T.mid ? V3.add(v.n, V3.mul(V3.norm([v.w[0], v.w[1], .02]), T.mid)) : V3.add(v.n, V3.add(V3.mul(v.w, T.bite[0]), V3.mul(v.b, T.bite[1]))); return v; };
+  const strikes = K && K.t === rig.t && w.m, late = K ? rig.t - K.t : 9, held = (rig._slSt || {}).heldR === T.id, e = strikes ? held ? 1 - ease.inOut(clamp((rig.t - K.t0) / .12, 0, 1)) : 0 : held ? ease.inOut(clamp(late / .2, 0, 1)) : w.m && late < .3 ? 0 : 1; if (strikes && !e) return x(Object.assign({}, K));   // (e: how far it is over his shoulder)
+  const W1 = V3.norm(w.by(-.62, .06 * w.side, .72)), B1 = V3.mul(edgeOff(w.by(.72, 0, .62), W1), -1), d1 = l * .72; if (e >= 1) return x({ w: W1, b: B1, n: V3.add(w.hand, V3.mul(W1, d1)), l });
+  let W = V3.norm(slerpV(K.w, W1, e)); const G = strikes ? V3.lerp(V3.sub(K.n, V3.mul(K.w, K.d)), w.hand, e) : w.hand, d = lerp(K.d, d1, e);
+  for (let i = 0; ; i++) { const v = x({ w: W, b: edgeOff(V3.lerp(K.b, B1, e), W), n: V3.add(G, V3.mul(W, d)), l: K.l }), z = Math.min(v.n[2], v.bite[2]); if (z > .3 || i > 3) return v; W = V3.norm([W[0], W[1], W[2] + (.6 - z) / d]); }
 };
 /**
  * a tool, of the engine's or of a game's own (section 32): E.tool('rake', { long: 22, reach: 16, bite: [0, 2], beats, poses, head(w, K) {} }). It is kept in E.TOOLS, its stroke in E.ACTIONS (hero.play('rake', { at })) and what is in his hands in E.Humanoid.things.
