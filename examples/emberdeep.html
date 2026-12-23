@@ -45917,7 +45917,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48a-hands-a.js, 48b-hands-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 55-town-core.js, 56-town.js, 57-quarter.js, 58-way-down.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48a-hands-a.js, 48b-hands-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 55-town-core.js, 56-town.js, 57-quarter.js, 58-way-down.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -46171,6 +46171,7 @@ knob("world","Hands: edges and rails",1,"cartSpeed","How fast an ore cart runs",
 knob("world","Hands: edges and rails",1,"cartHit","How hard an ore cart hits",2.2,0,10,.1,"x","What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there.","48b-hands-b.js (HNB_runsOver)")
 knob("world","Hands: edges and rails",1,"chainHit","How hard he hits round a chain",1.6,0,8,.1,"x","What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon.","48b-hands-b.js (HNB_boots)")
 knob("world","Hands: edges and rails",1,"cageHit","How hard a cage comes down",4,0,15,.1,"x","What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds.","48b-hands-b.js (HNB_cageDown)")
+knob("world","Shapes",1,"gearSpeed","How fast great gears turn",60,0,240,5,"u/s","In the works (depth 9 and deeper ones shaped like it) the floor is three gears that turn and carry whoever stands on them: this is how fast their rims go, and the nearer the middle the slower (your own run is about 90). 0 stops them.","52a-shapes.js (WLD_carries)")
 knob("world","Light & camera",1,"ambient","Darkness",1,0,6,.05,"x","Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black.","90-scenes.js (enterWorld)")
 knob("world","Light & camera",2,"camSmooth","Camera smoothing",.18,0,1,.01,"s","How long the camera takes to catch up with you. 0 locks it on you.","engine game.cam.smooth")
 knob("world","Light & camera",2,"reveal","Map reveal radius",1,.3,5,.05,"x","How much of the map around you is uncovered as you explore (9 tiles).","60-ui-core.js (reveal)")
@@ -51491,7 +51492,7 @@ MOV_put(h,p[0],p[1],p[2])
 MOV.applied=true
 REG.dodges.wall_flip.go(h,[p[2],p[3].x,p[3].y,p[3].nx,p[3].ny,p[3].top,62])
 return true}}})
-def("moves","slide",{when:s=>s.hipSlide||s.slideOn,state:{slideOn:"hip",hipSlide:true,vx:110},vs:{vx:110},instead:["run","dash"],gives:"arms",rate:[16,9],rank:2,like:{dash:true},codex:(x,t,s,rig)=>({quick:2,z:7.4+.3*STD_sin(rig,23),at:[-2,0],tilt:[-1.02,.16],shut:.1,wide:.15,L:[-9,10.5,9],R:[-7.5,9.5,1.5],quill:[-.95,.25,.05],palm:[-.8,-.4,.3],gripL:.2,nod:.75,mask:[2,0,-1.5],halo:[-.5,2,.6],leaves:[-3,2,4]}),dan:(x,t,s,rig)=>({z:4.4+.2*STD_sin(rig,23),at:[-3,0],tilt:[-.42,-.3],turn:.35,footL:[10,4.4,2.6],footR:[6.5,6.4,.6],heel:8,knees:[.6,.5,1],armR:[-4,5,-6,-26,150],armL:[4,7.5,3,24,66],nod:.35,jaw:.45,tail:[2,0,.5]}),gallery:()=>({slideOn:"hip",hipSlide:true,run:1}),stage:{depth:6,act:"STB_slide",secs:1.4,begin(h,L0){const p=MOV.off?null:STB_seek(h,L0,(x,y)=>{for(const[dx,dy]of STB_FOUR)if(L0.map.floorAt(x,y)==="ice"&&STB_ice({x:x,y:y},Math.atan2(dy,dx))>=96&&STB_long(h,x,y,dx,dy,120))return[x,y,Math.atan2(dy,dx)]
+def("moves","slide",{when:s=>s.hipSlide||s.slideOn,state:{slideOn:"hip",hipSlide:true,vx:110},vs:{vx:110},instead:["run","dash"],gives:"arms",rate:[16,9],rank:2,like:{dash:true},codex:(x,t,s,rig)=>({quick:2,z:7.4+.3*STD_sin(rig,23),at:[-2,0],tilt:[-1.02,.16],shut:.1,wide:.15,L:[-9,10.5,9],R:[-7.5,9.5,1.5],quill:[-.95,.25,.05],palm:[-.8,-.4,.3],gripL:.2,nod:.75,mask:[2,0,-1.5],halo:[-.5,2,.6],leaves:[-3,2,4]}),dan:(x,t,s,rig)=>({z:4.4+.2*STD_sin(rig,23),at:[-3,0],tilt:[-.42,-.3],turn:.35,footL:[10,4.4,2.6],footR:[6.5,6.4,.6],heel:8,knees:[.6,.5,1],armR:[-4,5,-6,-26,150],armL:[4,7.5,3,24,66],nod:.35,jaw:.45,tail:[2,0,.5]}),gallery:()=>({slideOn:"hip",hipSlide:true,run:1}),stage:{depth:6,act:"STB_slide",secs:2,begin(h,L0){const p=MOV.off?null:STB_seek(h,L0,(x,y)=>{for(const[dx,dy]of STB_FOUR)if(L0.map.floorAt(x,y)==="ice"&&STB_ice({x:x,y:y},Math.atan2(dy,dx))>=96&&STB_long(h,x,y,dx,dy,120))return[x,y,Math.atan2(dy,dx)]
 return null})
 if(!p)return false
 MOV_put(h,...p)
@@ -58916,9 +58917,10 @@ px.line(g,c+Math.cos(a0)*rr*s,d+Math.sin(a0)*rr*s,c+Math.cos(a1)*rr*s,d+Math.sin
 px.dot(g,c+2*s,d-2.5*s,"#ff4a4a")},place(L0,R){for(const rm of L0.rooms){const n=Math.max(1,Math.round(rm.w*rm.h/75))+(R.chance(.3)?1:0)
 for(let k=0;k<n;k++){const[x,y]=L0.randomFloor(R,{room:rm,minStart:70}),rad=16+R()*22
 BST_webPatch(x,y,rad,true,L0)
-const eggOk=(ex,ey)=>Math.hypot(ex-L0.start.x,ey-L0.start.y)>40&&(!L0.exit||Math.hypot(ex-L0.exit.x,ey-L0.exit.y)>40)&&L0.map.walkable(Math.floor(ex/16),Math.floor(ey/16))&&!L0.things.some(t=>t.kind==="bst_egg"&&Math.hypot(t.x-ex,t.y-ey)<8)
+const eggOk=(ex,ey)=>Math.hypot(ex-L0.start.x,ey-L0.start.y)>40&&(!L0.exit||Math.hypot(ex-L0.exit.x,ey-L0.exit.y)>40)&&L0.map.walkable(Math.floor(ex/16),Math.floor(ey/16))&&!WLD_bare(L0,ex,ey)&&!L0.things.some(t=>t.kind==="bst_egg"&&Math.hypot(t.x-ex,t.y-ey)<8)
 if(R.chance(.45))for(let e=0,ne=R.int(1,3);e<ne;e++){const ex=x+(R()-.5)*14,ey=y+(R()-.5)*14
-if(eggOk(ex,ey))BST_egg(ex,ey,{L:L0,n:2+R.int(0,1),size:.9+R()*.3})}else if(R.chance(.35))BST_cocoon(L0,x+(R()-.5)*rad,y+(R()-.5)*rad,R)}}},start(L0){if(L0.bstWebC&&L0.bstWebC.length)BST_webFloor(L0)},update(L0,dt){for(const m of ED.foes)if(m.alive&&!m.arch.bstOwn&&m.arch.tags&&m.arch.tags.includes("spider")&&L0.map.floorAt(m.x,m.y)==="web"){m.x+=m.vx*dt*.9
+if(eggOk(ex,ey))BST_egg(ex,ey,{L:L0,n:2+R.int(0,1),size:.9+R()*.3})}else if(R.chance(.35)){const cx=x+(R()-.5)*rad,cy=y+(R()-.5)*rad
+if(!WLD_bare(L0,cx,cy)&&Math.hypot(cx-L0.start.x,cy-L0.start.y)>40&&(!L0.exit||Math.hypot(cx-L0.exit.x,cy-L0.exit.y)>30))BST_cocoon(L0,cx,cy,R)}}}},start(L0){if(L0.bstWebC&&L0.bstWebC.length)BST_webFloor(L0)},update(L0,dt){for(const m of ED.foes)if(m.alive&&!m.arch.bstOwn&&m.arch.tags&&m.arch.tags.includes("spider")&&L0.map.floorAt(m.x,m.y)==="web"){m.x+=m.vx*dt*.9
 m.y+=m.vy*dt*.9}},draw(L0,r){for(const c of L0.bstWebC||[]){if(c.r<14||!r.visible(c.x,c.y,0,40,200,40))continue
 r.queue(c.x,c.y,0,g=>{px.blend(g,.5,"normal",()=>{for(let k=0;k<3;k++){const a=c.a+k*2.1,[x0,y0]=r.w(c.x+Math.cos(a)*c.r*.7,c.y+Math.sin(a)*c.r*.7,0),[x1,y1]=r.w(c.x+Math.cos(a)*c.r*.3,c.y+Math.sin(a)*c.r*.3,160)
 px.line(g,x0,y0,x1,y1,"#d8d4e4")}})},{bias:-.2})}if(Math.random()<.15&&ambientHero()){const h=ambientHero(),x=h.x+(Math.random()-.5)*160,y=h.y+(Math.random()-.5)*120
@@ -63364,7 +63366,7 @@ for(let i=0;i<n;i++){const[cx,cy]=L0.randomFloor(R,{minStart:56,minExit:48,edge:
 const k=R.int(2,5)
 for(let j=0;j<k;j++){const a=R()*TAU,d=j?9+R()*7:0,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d
 if(kegRoom(L0,x,y))addThing(L0,makeKeg(x,y))}}}})
-function kegRoom(L0,x,y){if(!L0.map.walkable(Math.floor(x/16),Math.floor(y/16))||L0.map.floorAt(x,y)==="lava")return false
+function kegRoom(L0,x,y){if(!L0.map.walkable(Math.floor(x/16),Math.floor(y/16))||L0.map.floorAt(x,y)==="lava"||WLD_bare(L0,x,y))return false
 for(const rc of L0.runes||[])if(Math.hypot(rc.x-x,rc.y-y)<rc.r+8)return false
 if(L0.exit&&Math.hypot(L0.exit.x-x,L0.exit.y-y)<36)return false
 for(const t of L0.things)if(!t.dead&&!t.mark&&Math.hypot(t.x-x,t.y-y)<(t.kind==="keg"?9.5:t.MKB_big?t.r*.45:Math.min(t.r||5,30)+9))return false
@@ -63410,7 +63412,7 @@ const MKA_cc=c=>(c+.5)*16
 const MKA_mass=u=>Math.pow(Math.max(1,u.mass||1),.8)
 const MKA_hit=(amount,el,o)=>Object.assign({src:ED.hero,amount:amount,el:el,kb:0,tags:["mechanic"]},o||{})
 function MKA_free(L0,cx,cy,o={}){const tg=MKA_tag(L0,cx,cy)
-if(!MKA_open(L0,cx,cy)||tg&&(!o.tagOk||tg==="rail"||tg==="bridge"||tg==="span"||tg==="lava"))return false
+if(!MKA_open(L0,cx,cy)||tg&&(!o.tagOk||tg==="rail"||tg==="bridge"||tg==="span"||tg==="lava"||tg==="gear"))return false
 const x=MKA_cc(cx),y=MKA_cc(cy),near=(p,d)=>Math.abs(p.x-x)<d&&Math.abs(p.y-y)<d
 if(Math.hypot(x-L0.start.x,y-L0.start.y)<(o.start===undefined?64:o.start))return false
 if(Math.hypot(x-L0.exit.x,y-L0.exit.y)<(o.exit===undefined?48:o.exit))return false
@@ -63814,17 +63816,38 @@ px.blend(g,a*(near?1:.75),"normal",()=>{px.rect(g,X,Y+1,sz,sz,"#10202a")
 px.rect(g,X,Y,sz,sz,near?"#ffffff":"#bff6ff")})}},{emissive:true,bias:.4})}}})
 const MKA_gust=(t,ph)=>{const c=((t/4.6+ph)%1+1)%1
 return c<.68?.28+.72*Math.pow(Math.sin(c/.68*Math.PI),.6):.28}
-const MKA_LEAF=["#c89a4a","#a8743a","#8a9a4a","#d8b060","#9a5a2a"]
+const MKA_LEAF=["#c89a4a","#a8743a","#8a9a4a","#d8b060","#9a5a2a"],MKA_WHIRL=["#f0c050","#e08a3a","#c8d060","#f4dc90","#d0602a","#e8a840"]
 function MKA_wind(L0,x,y){const G=L0.mkaWind
 if(!G)return null
 const cx=Math.floor(x/16),cy=Math.floor(y/16)
 if(!MKA_in(L0,cx,cy))return null
 const i=cy*L0.w+cx,l=G.lane[i]
-if(!l)return null
+if(!l)return L0.mkaEddy?MKA_round(L0.mkaEddy,x,y):null
 const k=L0.mkaLanes[l-1].gust
-return[G.x[i]*k,G.y[i]*k]}function MKA_lane(L0,c,R){const{cx:cx,cy:cy,dx:dx,dy:dy}=c,ox=dy?1:0,oy=dx?1:0,W=L0.w,G=L0.mkaWind,m=L0.map
+return[G.x[i]*k,G.y[i]*k]}function MKA_round(q,x,y){const dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy)
+if(d>q.r1||d<1)return null
+const k=q.gust*.6*Math.min(1,(q.r1-d)/24)*q.turn/d
+return[-dy*k,dx*k]}function MKA_eddy(L0,R){const q=L0.plan.eddy,r0=q.r*T16,e=L0.mkaEddy={x:q.at[0]*T16,y:q.at[1]*T16,r0:r0,r1:r0+58,turn:q.turn,gust:0,leaves:[],arcs:[]}
+for(let i=0;i<54;i++)e.leaves.push({a:R()*TAU,u:R(),k:R.range(.75,1.3),w:R.range(.5,1),ph:R()*9,c:MKA_WHIRL[R.int(0,MKA_WHIRL.length-1)]})
+for(let i=0;i<18;i++)e.arcs.push({a:R()*TAU,u:R(),l:R.range(.7,1.5),k:R.range(.8,1.25)})}function MKA_eddyStep(L0,e,dt){let g=0
+for(const ln of L0.mkaLanes)g=Math.max(g,ln.gust)
+e.gust=approach(e.gust,g,dt*1.6)
+const sp=(1.1+2.5*e.gust)*e.turn
+for(const f of e.leaves){f.a+=sp*f.k*dt
+f.u+=dt*(.1+.24*e.gust)*f.k
+if(f.u>1)f.u-=1}for(const s of e.arcs)s.a+=sp*1.25*s.k*dt}function MKA_eddyDraw(e,r){if(!r.visible(e.x,e.y,0,e.r1+20,110,e.r1))return
+const zm=Math.max(1,Math.round(r.view.zoom||1)),G=e.gust
+for(const s of e.arcs){const z=4+s.u*70,d=MKA_funnel(e,s.u),a=(.16+.6*G)*(1-s.u*.6),n=7,p=[]
+for(let i=0;i<=n;i++){const b=s.a-e.turn*s.l*i/n
+p.push([e.x+Math.cos(b)*d,e.y+Math.sin(b)*d])}r.queue(p[1][0],p[1][1],z,g=>{const q=p.map(([x,y],i)=>r.w(x,y,z-i*1.2))
+px.blend(g,a,"normal",()=>{for(let i=0;i<n;i++)px.line(g,q[i][0],q[i][1],q[i+1][0],q[i+1][1],i<2?"#f0f8ff":"#bcd4e8")})
+px.blend(g,a,"add",()=>px.line(g,q[0][0],q[0][1],q[1][0],q[1][1],"#ffffff",2))},{emissive:true,bias:.2})}for(const f of e.leaves){const d=MKA_funnel(e,f.u)*f.w,x=e.x+Math.cos(f.a)*d,y=e.y+Math.sin(f.a)*d,z=f.u*84+Math.sin(f.ph+f.a*3)*3,a=Math.min(1,f.u*6,(1-f.u)*5)
+r.queue(x,y,z,g=>{const[X,Y]=r.w(x,y,z),fl=Math.sin(f.ph+f.a*5),sw=(1.4+2.2*Math.abs(fl))*zm,sh=(2.6-1.7*Math.abs(fl))*zm,c=E.shade(f.c,fl*.22),tl=Math.cos(f.ph+f.a*3)*1.4*zm
+px.blend(g,a,"normal",()=>{px.poly(g,[[X-sw,Y+tl],[X,Y-sh],[X+sw,Y-tl],[X,Y+sh]],c)
+px.line(g,X-sw,Y+tl,X+sw,Y-tl,E.shade(f.c,-.35))})},{emissive:.3})}}const MKA_funnel=(e,u)=>e.r0*(.62+.75*u*u)+6*Math.sin(u*9)
+function MKA_lane(L0,c,R){const{cx:cx,cy:cy,dx:dx,dy:dy}=c,ox=dy?1:0,oy=dx?1:0,W=L0.w,G=L0.mkaWind,m=L0.map
 const lane2=k=>[[cx+dx*k,cy+dy*k],[cx+ox+dx*k,cy+oy+dy*k]]
-for(const[x,y]of lane2(0))if(!MKA_free(L0,x,y,{tagOk:true,start:70,exit:40,thing:10})||m.cell(x-dx,y-dy)===0)return false
+for(const[x,y]of lane2(0))if(!MKA_free(L0,x,y,{tagOk:true,start:70,exit:40,thing:10})||m.cell(x-dx,y-dy)===0&&!((L0.plan||{}).isles&&HND_void(MKA_tag(L0,x-dx,y-dy))))return false
 let len=0
 while(len<14&&lane2(len).every(([x,y])=>MKA_in(L0,x,y)&&m.cell(x,y)===0))len++
 if(len<5)return false
@@ -63834,12 +63857,38 @@ for(let k=0;k<len;k++){const f=1-.45*k/len
 for(const[x,y]of lane2(k)){const i=y*W+x
 G.lane[i]=id
 G.x[i]=dx*f
-G.y[i]=dy*f}}const midX=MKA_cc(cx)+ox*8,midY=MKA_cc(cy)+oy*8,wx=dx?cx*16+(dx>0?0:16):midX,wy=dy?cy*16+(dy>0?0:16):midY
+G.y[i]=dy*f}}MKA_vent(L0,{cx:cx,cy:cy,dx:dx,dy:dy,len:len},R)
+return true}function MKA_vent(L0,{cx:cx,cy:cy,dx:dx,dy:dy,len:len},R){const ox=dy?1:0,oy=dx?1:0,midX=MKA_cc(cx)+ox*8,midY=MKA_cc(cy)+oy*8,wx=dx?cx*16+(dx>0?0:16):midX,wy=dy?cy*16+(dy>0?0:16):midY
 const ln={dir:[dx,dy],ax:-dy,ay:dx,x:wx+dx*13,y:wy+dy*13,len:len*16-13,gust:0,ph:R(),spin:R()*TAU,howl:false,streaks:[]}
-for(let i=0;i<12;i++)ln.streaks.push({u:R()*ln.len,o:R.range(-1,1),z:R.range(3,24),l:R.range(8,20),k:R.range(.8,1.3),ph:R()*9})
+for(let i=0;i<Math.max(12,len-2);i++)ln.streaks.push({u:R()*ln.len,o:R.range(-1,1),z:R.range(3,24),l:R.range(8,20),k:R.range(.8,1.3),ph:R()*9})
 L0.mkaLanes.push(ln)
-addThing(L0,{kind:"galevent",x:wx+dx*7,y:wy+dy*7,r:6,solid:true,lane:ln,mapColor:"#dff0ff",draw(r){MKA_ventDraw(this,r)}})
+const V=addThing(L0,{kind:"galevent",x:wx+dx*7,y:wy+dy*7,r:6,solid:true,lane:ln,mapColor:"#dff0ff",draw(r){MKA_ventDraw(this,r)}})
 for(let k=2;k<len;k+=2)addThing(L0,{kind:"windmark",mark:true,hidden:true,x:midX+dx*k*16,y:midY+dy*k*16,mapColor:"#3a5a6a"})
+return V}function MKA_ownLanes(L0,R){const L1=(L0.plan||{}).lanes
+if(!L1)return false
+const m=L0.map,W=L0.w,G=L0.mkaWind,ph=1-1.9/4.6
+if(L0.plan.eddy)MKA_eddy(L0,R)
+for(const q of L1){const[dx,dy]=q.dir,two=(x,y)=>[[x,y],[x+(dy?1:0),y+(dx?1:0)]],open=(x,y)=>two(x,y).every(([a,b])=>MKA_in(L0,a,b)&&m.cell(a,b)===0)
+let cx=dx?Math.floor(q.at[0]-(dx<0?1:0)):Math.round(q.at[0])-1,cy=dy?Math.floor(q.at[1]-(dy<0?1:0)):Math.round(q.at[1])-1
+for(let k=0;k<6&&!open(cx,cy);k++){cx+=dx
+cy+=dy}for(let k=0;k<9&&open(cx-dx,cy-dy);k++){cx-=dx
+cy-=dy}if(!open(cx,cy))continue
+let len=0
+while(len<q.len&&open(cx+dx*len,cy+dy*len))len++
+if(len<5)continue
+const id=L0.mkaLanes.length+1
+for(let k=0;k<len;k++){const f=1-.45*k/len
+for(const[x,y]of two(cx+dx*k,cy+dy*k)){const i=y*W+x
+if(G.lane[i])continue
+G.lane[i]=id
+G.x[i]=dx*f
+G.y[i]=dy*f}}for(const[x,y]of two(cx,cy))if(L0._wrd&&m.floorTags[y*W+x]==="rail"){m.floorTags[y*W+x]=null
+L0._wrd[y*W+x]=0}const V=MKA_vent(L0,{cx:cx,cy:cy,dx:dx,dy:dy,len:len},R)
+V.lane.ph=ph-(q.late||0)
+const off=o=>Math.hypot(o.x-V.x,o.y-V.y)>22
+L0.torches=L0.torches.filter(off)
+L0.props=L0.props.filter(off)
+for(const t of L0.things)if(t.kind==="deco"&&t!==V&&!off(t))t.dead=true}L0.things=L0.things.filter(t=>!t.dead)
 return true}def("mechanics","gale",{name:TX("mech.gale.name"),title:TX("mech.gale.title"),adj:TX("mech.gale.adj"),noun:TX("mech.gale.noun"),color:"#cfe8b0",depth:4,weight:10,tip:TX("mech.gale.tip"),brief:TX("mech.gale.brief"),lure:TX("mech.gale.lure"),act:TX("mech.gale.act"),move:TX("mech.gale.move"),icon(g,x,y,s){const R=MKA_ir(g,x,y,s),Ln=(x0,y0,x1,y1,c)=>px.line(g,x+x0*s,y+y0*s,x+x1*s,y+y1*s,c)
 Ln(1,4,10,4,"#e8f4ff")
 Ln(10,4,12,2,"#e8f4ff")
@@ -63853,8 +63902,8 @@ R(6,14,1,1,"#8a5a2a")
 R(9,11,1,1,"#8a9a4a")},place(L0,R){L0.mkaLanes=L0.mkaLanes||[]
 const n=L0.w*L0.h
 L0.mkaWind=L0.mkaWind||{x:new Float32Array(n),y:new Float32Array(n),lane:new Uint8Array(n)}
-const want=L0.mkaLanes.length+Math.max(3,Math.round(L0.rooms.length*.8)),cands=[]
-for(const r0 of L0.rooms)for(let k=0;k<16;k++){const[dx,dy]=R.pick(MKA_D4)
+const own=MKA_ownLanes(L0,R),want=L0.mkaLanes.length+(own?3:Math.max(3,Math.round(L0.rooms.length*.8))),cands=[]
+for(const r0 of own?L0.rooms.filter(q=>!q.whole&&q!==L0.rooms[0]):L0.rooms)for(let k=0;k<16;k++){const[dx,dy]=R.pick(MKA_D4)
 let cx,cy
 if(dx){cx=dx>0?r0.x:r0.x+r0.w-1
 cy=r0.y+R.int(1,Math.max(1,r0.h-3))}else{cy=dy>0?r0.y:r0.y+r0.h-1
@@ -63871,6 +63920,7 @@ u.kbT=Math.max(u.kbT||0,.35)
 P.dust(u.x,u.y,2,4,{speed:16,vx:w[0]*70,vy:w[1]*70,color:"#d8e0e8"})},"level")},update(L0,dt){const lanes=L0.mkaLanes
 if(!lanes||!lanes.length)return
 const t=L0.t||0,S=58
+if(L0.mkaEddy)MKA_eddyStep(L0,L0.mkaEddy,dt)
 for(const ln of lanes){const was=ln.gust
 ln.gust=MKA_gust(t,ln.ph)
 ln.spin+=dt*(3+24*ln.gust)
@@ -63904,6 +63954,7 @@ if(f.z<=0)f.t+=dt*2}f.x+=f.vx*dt
 f.y+=f.vy*dt
 if(f.t>6||L0.map.solidAt(f.x,f.y))LV.splice(i,1)}},draw(L0,r){const lanes=L0.mkaLanes
 if(!lanes)return
+if(L0.mkaEddy)MKA_eddyDraw(L0.mkaEddy,r)
 const t=game.time
 for(const ln of lanes){const ex=ln.x+ln.dir[0]*ln.len,ey=ln.y+ln.dir[1]*ln.len
 if(!r.visible(ln.x,ln.y,0,160,120,160)&&!r.visible(ex,ey,0,160,120,160)&&!r.visible((ln.x+ex)/2,(ln.y+ey)/2,0,160,120,160))continue
@@ -63987,7 +64038,9 @@ R(1,3,1,1,"#ffffff")
 R(14,2,1,1,MKA_ICE.lt)},place(L0,R){const m=L0.map,W=L0.w,seeds=[],n=Math.max(3,Math.round(L0.rooms.length*.9))
 for(let k=0;k<n*4&&seeds.length<n;k++){const[x,y]=L0.randomFloor(R,{minStart:64})
 if(!seeds.some(s=>Math.hypot(s.x-x,s.y-y)<80))seeds.push({x:x,y:y,r:R.range(3.2,5.8)*16,s:R()*99})}let ice=0
-for(const s of seeds){const c0x=Math.floor(s.x/16),c0y=Math.floor(s.y/16),k=Math.ceil(s.r/16)+1
+const lake=(L0.plan||{}).heart
+if(lake)for(let y=1;y<L0.h-1;y++)for(let x=1;x<W-1;x++)if(Math.hypot(x+.5-lake.at[0],y+.5-lake.at[1])<lake.r*1.12&&MKA_open(L0,x,y)&&!MKA_tag(L0,x,y)&&!MKA_D4.some(([dx,dy])=>m.cell(x+dx,y+dy)===1)){m.floorTags[y*W+x]="ice"
+ice++}for(const s of seeds){const c0x=Math.floor(s.x/16),c0y=Math.floor(s.y/16),k=Math.ceil(s.r/16)+1
 for(let y=c0y-k;y<=c0y+k;y++)for(let x=c0x-k;x<=c0x+k;x++){if(!MKA_open(L0,x,y)||MKA_tag(L0,x,y))continue
 const d=Math.hypot(MKA_cc(x)-s.x,MKA_cc(y)-s.y)
 if(d>s.r*(.6+E.noise2(x*.45+s.s,y*.45-s.s)*.7)||Math.hypot(MKA_cc(x)-L0.start.x,MKA_cc(y)-L0.start.y)<40)continue
@@ -64181,7 +64234,11 @@ px.line(g,x+12*s,y+12*s,x+10.5*s,y+8*s,MKA_FLESH.vein)
 R(1,14,3,1,MKA_FLESH.sh)
 R(12,14,3,1,MKA_FLESH.sh)},place(L0,R){const nests=L0.mkaNests||(L0.mkaNests=[]),want=nests.length+Math.max(3,Math.round(L0.rooms.length*.8)),m=L0.map
 const rooms=R.shuffle(L0.rooms.filter(r0=>!(L0.start.x>=r0.x*16&&L0.start.x<(r0.x+r0.w)*16&&L0.start.y>=r0.y*16&&L0.start.y<(r0.y+r0.h)*16)))
-for(const r0 of rooms)for(let j=0;j<(r0.w*r0.h>90?2:1)&&nests.length<want;j++)for(let k=0;k<16;k++){const cx=r0.x+1+R.int(0,Math.max(0,r0.w-3)),cy=r0.y+1+R.int(0,Math.max(0,r0.h-3)),x=MKA_cc(cx),y=MKA_cc(cy)
+const H=(L0.plan||{}).heart,a0=H?R()*TAU:0
+if(H)for(let j=0;j<3;j++)for(const[f,da]of[[.55,0],[.45,.3],[.65,-.3],[.5,.6],[.6,-.6],[.35,0],[.4,.8]]){const cx=Math.floor(H.at[0]+Math.cos(a0+da+j*TAU/3)*H.r*f),cy=Math.floor(H.at[1]+Math.sin(a0+da+j*TAU/3)*H.r*f)
+if(!MKA_room(L0,cx,cy,1)||!MKA_free(L0,cx,cy,{tagOk:true,start:110,exit:70,thing:14}))continue
+nests.push(addThing(L0,MKA_nest(L0,MKA_cc(cx),MKA_cc(cy),R)))
+break}for(const r0 of rooms)for(let j=0;j<(H&&r0.kind==="heart"?0:r0.w*r0.h>90?2:1)&&nests.length<want;j++)for(let k=0;k<16;k++){const cx=r0.x+1+R.int(0,Math.max(0,r0.w-3)),cy=r0.y+1+R.int(0,Math.max(0,r0.h-3)),x=MKA_cc(cx),y=MKA_cc(cy)
 if(!MKA_room(L0,cx,cy,1)||!MKA_free(L0,cx,cy,{tagOk:true,start:110,exit:70,thing:14})||nests.some(n=>Math.hypot(n.x-x,n.y-y)<64))continue
 nests.push(addThing(L0,MKA_nest(L0,x+R.range(-3,3),y+R.range(-3,3),R)))
 break}L0.mkaVeins=[]
@@ -64432,6 +64489,7 @@ function MKB_spot(L0,R,o={}){const ms=o.minStart||56,mx=o.minExit||34,rr=o.r||5,
 let best=null,bd=1e9
 for(let k=0,found=0;k<24&&found<(o.near?6:1);k++){const p=L0.randomFloor(R,{room:o.room,edge:o.edge===undefined?1:o.edge,minStart:ms,minExit:mx})
 if(Math.hypot(p[0]-L0.start.x,p[1]-L0.start.y)<ms||L0.exit&&Math.hypot(p[0]-L0.exit.x,p[1]-L0.exit.y)<mx)continue
+if(WLD_bare(L0,p[0],p[1]))continue
 if(L0.things.some(t=>{if(t.dead||t.mark)return false
 const d=Math.hypot(t.x-p[0],t.y-p[1])
 return t.MKB_big?d<(o.big?t.r:0)+rr+gap:t.kind==="ward"?d<t.r+rr+gap:d<(o.big?(t.r||5)+16:(t.r||5)+rr+gap)}))continue
@@ -64471,10 +64529,12 @@ px.disc(g,cx,cy,5*s,"#15304a")
 for(let i=0;i<12;i++){const a=i/12*TAU
 px.dot(g,cx+Math.cos(a)*4*s,cy+Math.sin(a)*4*s,i%3?"#4a8ab8":"#dff6ff")}px.line(g,cx,cy,cx,cy-3.6*s,"#fff0c0")
 px.line(g,cx,cy,cx+2.6*s,cy+1.2*s,B.hi)
-px.dot(g,cx,cy,"#ffffff")},place(L0,R){const rooms=L0.rooms.length>1?L0.rooms.slice(1):L0.rooms,n=clamp(Math.round(L0.rooms.length*.45),2,6)
+px.dot(g,cx,cy,"#ffffff")},place(L0,R){const well=(x,y,rad)=>addThing(L0,{kind:"MKB_well",MKB_big:true,x:x,y:y,r:rad,rad:rad,ph:R()*TAU,spin:R.chance(.5)?1:-1,mapColor:"#8ad8ff",solid:false,hittable:false})
+if(L0.plan&&L0.plan.wells){for(const q of L0.plan.wells.slice(0,L0.mechs&&L0.mechs.length>1?3:9))well(q.at[0]*T16,q.at[1]*T16,clamp(q.r*T16-6,34,58))
+return}const rooms=L0.rooms.length>1?L0.rooms.slice(1):L0.rooms,n=clamp(Math.round(L0.rooms.length*.45),2,6)
 for(let i=0,k=0;i<n&&k<n*5;k++){const room=R.pick(rooms),rad=clamp(Math.min(room.w,room.h)*T16*.4,34,58)
 const p=MKB_spot(L0,R,{room:room,edge:2,r:rad,gap:6,minStart:44+rad,minExit:16+rad,big:true})
-if(p){addThing(L0,{kind:"MKB_well",MKB_big:true,x:p[0],y:p[1],r:rad,rad:rad,ph:R()*TAU,spin:R.chance(.5)?1:-1,mapColor:"#8ad8ff",solid:false,hittable:false})
+if(p){well(p[0],p[1],rad)
 i++}}},start(L0){MKB_hook()
 L0.MKB_wells=L0.things.filter(t=>t.kind==="MKB_well")},update(L0,dt){const W=L0.MKB_wells
 if(!W||!W.length)return
@@ -64583,7 +64643,13 @@ const e=L0.exit,d=e?Math.hypot(x-e.x,y-e.y):99
 if(d<34){const a=d>.5?Math.atan2(y-e.y,x-e.x):R()*TAU
 x=e.x+Math.cos(a)*36
 y=e.y+Math.sin(a)*36}if(!L0.map.walkable(Math.floor(x/T16),Math.floor(y/T16))||L0.things.some(t=>!t.dead&&!t.mark&&Math.hypot(t.x-x,t.y-y)<Math.min(t.r||5,30)+6))continue
-addThing(L0,MKB_lantern(x,y,R,0))}const n=Math.round(L0.rooms.length*1.1)
+addThing(L0,MKB_lantern(x,y,R,0))}const H=(L0.plan||{}).heart,ring=[],a0=H?R()*TAU:0
+if(H)for(let i=0;i<6;i++)for(const f of[.64,.54,.74]){const x=(H.at[0]+Math.cos(a0+i*TAU/6)*H.r*f)*T16,y=(H.at[1]+Math.sin(a0+i*TAU/6)*H.r*f)*T16
+if(![[0,0],[9,0],[-9,0],[0,9],[0,-9]].every(([a,b])=>L0.map.walkable(Math.floor((x+a)/T16),Math.floor((y+b)/T16)))||L0.things.some(t=>!t.dead&&Math.hypot(t.x-x,t.y-y)<(t.r||5)+12))continue
+const t=addThing(L0,MKB_lantern(x,y,R,0))
+t.ring=ring
+ring.push(t)
+break}const n=Math.max(3,Math.round(L0.rooms.length*1.1)-ring.length)
 for(let i=0;i<n;i++){const p=MKB_spot(L0,R,{edge:1,gap:28})
 if(p)addThing(L0,MKB_lantern(p[0],p[1],R,0))}for(let k=0;k<12;k++){const a=R()*TAU,x=L0.start.x+Math.cos(a)*42,y=L0.start.y+Math.sin(a)*42
 if(L0.map.walkable(Math.floor(x/T16),Math.floor(y/T16))&&L0.map.walkable(Math.floor((x+6)/T16),Math.floor(y/T16))){addThing(L0,MKB_lantern(x,y,R,.85))
@@ -64663,7 +64729,8 @@ this.flare=1
 MKB_ignite(this,cold)}},update(dt){this.swv+=(-38*this.sw-2.4*this.swv)*dt
 this.sw=clamp(this.sw+this.swv*dt,-1.1,1.1)
 this.flare=Math.max(0,this.flare-dt*1.4)
-if(this.fuel>0){this.fuel=Math.max(0,this.fuel-dt/MKB_DK.burn)
+if(this.ring&&this.fuel>.97!==!!this.rang){this.rang=!this.rang
+if(this.rang)MKB_ringed(this)}if(this.fuel>0){this.fuel=Math.max(0,this.fuel-dt/MKB_DK.burn)
 if(this.fuel<.12&&Math.random()<dt*3)P.add({kind:"ember",x:this.x+Math.cos(this.arm)*6,y:this.y+Math.sin(this.arm)*6,z:24,vz:14,max:.7,color:"#ff8a3a"})
 if(!this.fuel){const hx=this.x+Math.cos(this.arm)*6,hy=this.y+Math.sin(this.arm)*6
 P.smoke(hx,hy,24,3,{size:2.5,color:"#4a4448",dark:"#2a2428",light:"#6a6468"})
@@ -64671,7 +64738,10 @@ const nh=nearestHero(this.x,this.y)
 if(nh&&Math.hypot(nh.x-this.x,nh.y-this.y)<220)sfx(MKB_SND.gutter)}}this.mapColor=this.fuel>0?"#ffc060":"#5a4a40"},draw(r){MKB_drawLantern(this,r)}}}function MKB_wake(L0,m){const ar=L0.rooms&&L0.rooms[0]&&L0.rooms[0].kind==="arena"&&L0.rooms[0].ir?L0.rooms[0]:null
 const cx=ar?ar.ix*T16:m.x,cy=ar?ar.iy*T16:m.y,R0=ar?ar.ir*T16+24:200,d=t=>Math.hypot(t.x-m.x,t.y-m.y)
 const ls=(L0.MKB_lanterns||L0.things.filter(t=>t.kind==="MKB_lantern")).filter(t=>!t.dead&&!HNA_bare(t)&&Math.hypot(t.x-cx,t.y-cy)<R0).sort((a,b)=>d(a)-d(b))
-L0.MKB_wakeQ=ls.map((t,i)=>({t:t,at:game.time+.3+i*.16}))}function MKB_flare(t,last){if(t.fuel>=.85||HNA_bare(t))return
+L0.MKB_wakeQ=ls.map((t,i)=>({t:t,at:game.time+.3+i*.16}))}function MKB_ringed(t){const L0=ED.L
+if(!t.ring||!L0||L0.MKB_wakeQ&&L0.MKB_wakeQ.length)return
+const d=q=>Math.hypot(q.x-t.x,q.y-t.y)
+L0.MKB_wakeQ=t.ring.filter(q=>q!==t&&!q.dead&&q.fuel<.85).sort((a,b)=>d(a)-d(b)).map((q,i)=>({t:q,at:game.time+.22+i*.15}))}function MKB_flare(t,last){if(t.fuel>=.85||HNA_bare(t))return
 t.fuel=1
 t.flare=1
 t.swv+=(Math.random()<.5?-1:1)*3
@@ -64729,8 +64799,8 @@ px.poly(g,[[cx,y+1.5*s],[cx+5*s,y+9*s],[cx+4*s,y+12.5*s],[cx,y+14.5*s],[cx-4*s,y
 px.poly(g,[[cx,y+3*s],[cx+4*s,y+9.4*s],[cx+3.2*s,y+12*s],[cx,y+13.4*s],[cx-3.2*s,y+12*s],[cx-4*s,y+9.4*s]],"#d81c2c")
 px.disc(g,cx-1.4*s,y+10*s,1.3*s,"#ff8a8a")
 px.dot(g,cx-1.8*s,y+9.4*s,"#ffffff")
-for(let i=0;i<3;i++)px.line(g,x+(1+i*2)*s,y+(6-i)*s,x+(2.5+i*2)*s,y+(3.5-i)*s,"#ffd36a")},place(L0,R){const n=clamp(Math.round(L0.rooms.length*.35),2,5)
-for(let i=0;i<n;i++){const p=MKB_spot(L0,R,{edge:2,gap:30,r:12,minStart:70})
+for(let i=0;i<3;i++)px.line(g,x+(1+i*2)*s,y+(6-i)*s,x+(2.5+i*2)*s,y+(3.5-i)*s,"#ffd36a")},place(L0,R){const own=((L0.plan||{}).altars||[]).map(q=>[q.at[0]*T16,q.at[1]*T16]),n=own.length+(own.length?1:clamp(Math.round(L0.rooms.length*.35),2,5))
+for(let i=0;i<n;i++){const p=own[i]||MKB_spot(L0,R,{edge:2,gap:30,r:12,minStart:70})
 if(!p)continue
 addThing(L0,MKB_altar(p[0],p[1],R))
 for(const[d,name,o]of[[15,"candle",{size:.8}],[16,"candle",{size:.7}],[19,R.pick(["skull","bones"]),{}]]){const a=R()*TAU,x=p[0]+Math.cos(a)*d,y=p[1]+Math.sin(a)*d
@@ -64898,11 +64968,12 @@ if(rooms.length<2)return[]
 const used=[],pairs=[],ex=L0.exit,inRoom=(r0,p)=>p[0]>=r0.x*T16&&p[0]<(r0.x+r0.w)*T16&&p[1]>=r0.y*T16&&p[1]<(r0.y+r0.h)*T16
 const spot=(r0,near)=>{let best=null,bd=1e9
 for(let k=0;k<(near?14:10);k++){const p=MKB_spot(L0,R,{room:r0,edge:near||k>5?1:2,gap:14,r:9,minStart:near?46:60,minExit:42})
-if(!p||used.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<40))continue
+if(!p||used.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<40)||ends.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<74))continue
 if(!near)return p
 const d=Math.hypot(p[0]-near[0],p[1]-near[1])
 if(d<bd){bd=d
 best=p}}return best}
+const gulf=((L0.plan||{}).causeway||{}).cells,ends=gulf?[gulf[0],gulf[gulf.length-1]].map(([x,y])=>[x*T16,y*T16]):[]
 const add=(ra,rb,na,nb)=>{if(!ra||!rb||ra===rb)return false
 const a=spot(ra,na)
 if(!a)return false
@@ -65050,7 +65121,9 @@ const held=L0.things.filter(t=>!t.dead&&!t.mark&&(t.r||t.solid||t.hittable)).con
 const nearThing=i=>{const x=(i%w+.5)*T16,y=(i/w|0)*T16+8
 return held.some(t=>Math.hypot(t.x-x,t.y-y)<(t.MKB_big?t.r*.6:Math.min(t.r||5,32))+14)}
 let reach=MKB_reach(L0)
-for(const r0 of R.shuffle(L0.rooms.filter(q=>q.w>=8&&q.h>=8)).slice(0,clamp(Math.round(L0.rooms.length*.3),1,3))){const hor=r0.w>=r0.h?R.chance(.7):R.chance(.3),cs=[]
+const basins=(L0.plan||{}).basins
+for(let i=0;i<n;i++)if(tags[i]==="deep"&&cells[i]===0){S.own[i]=2
+S.deep.push(i)}for(const r0 of basins?[]:R.shuffle(L0.rooms.filter(q=>q.w>=8&&q.h>=8)).slice(0,clamp(Math.round(L0.rooms.length*.3),1,3))){const hor=r0.w>=r0.h?R.chance(.7):R.chance(.3),cs=[]
 if(hor){const y0=r0.y+R.int(2,r0.h-4),gap=r0.x+R.int(1,r0.w-3)
 for(let x=r0.x-1;x<=r0.x+r0.w;x++)if(x<gap||x>gap+1)cs.push(y0*w+x,(y0+1)*w+x)}else{const x0=r0.x+R.int(2,r0.w-4),gap=r0.y+R.int(1,r0.h-3)
 for(let y=r0.y-1;y<=r0.y+r0.h;y++)if(y<gap||y>gap+1)cs.push(y*w+x0,y*w+x0+1)}const ok=cs.filter(i=>i>=0&&i<n&&dry(i)&&!nearRune(i)&&!nearThing(i))
@@ -66404,9 +66477,13 @@ if(!m.floorTags||L0.rec.depth<3)return
 const pads=(L0.MKB_pads||[]).flatMap(p=>[p,p.to]),all=HNB_spans(L0).filter(S=>![0,S.len].some(s=>{const[x,y]=HNB_point(S,s,0)
 return pads.some(p=>p&&Math.hypot(p.x-x,p.y-y)<62)}))
 if(!all.length)return
-const way=HNB_way(L0),gone=[],may=c=>!tryFloor(L0,gone.concat(c).map(i=>({cx:i%W,cy:i/W|0,tag:"pit"})),{rooms:true}),want=clamp(Math.round(all.length*.45),1,3)
+const own=L0.plan&&L0.plan.causeway?new Set(L0.plan.causeway.cells.map(([x,y])=>Math.floor(y)*W+Math.floor(x))):null,long=own&&all.find(S=>S.C.some(i=>own.has(i))),way=HNB_way(L0),gone=[],may=c=>!tryFloor(L0,gone.concat(c).map(i=>({cx:i%W,cy:i/W|0,tag:"pit"})),{rooms:true}),want=clamp(Math.round(all.length*.45),1,3)
 let n=0
-R.shuffle(all)
+if(long&&may(long.C)){all.splice(all.indexOf(long),1)
+n++
+gone.push(...long.C)
+HNB_rope(L0,long,long.C,0,R).must=true
+if(!all.length)return}R.shuffle(all)
 for(const S of all)S.rank=(S.C.some(i=>way.has(i))?0:2)+(may(S.C)?0:1)
 all.sort((a,b)=>a.rank-b.rank)
 if(all.length>1&&all[0].rank<2){const rest=all.splice(1)
@@ -66513,17 +66590,27 @@ const near=ED.heroes.some(h=>h.alive&&!h.dead&&d2(h.x,h.y,B.x,B.y)<R2+19600)
 for(const m of ED.foes)if(!m.canFly&&!(m.spawnT>0)&&look(m)&&near&&m.ai&&m.ai.aware)load+=Math.min(3,m.mass||1)
 for(const h of PTY.all||ED.heroes)look(h)
 return load}function HNB_bridgeStep(B,dt,L0){if(B.st<2){const load=HNB_onIt(B),S=B.S
+if(B.must&&!B.st)HNB_behind(B)
 if(!B.st){const holds=TUNE.bridgeHolds*(B.side?.7:1),over=load>=holds&&TUNE.bridgeHolds>0
 B.strain=over?B.strain+dt/HNB_BR.tell*Math.min(1.8,load/holds):Math.max(0,B.strain-dt*.5)
 if(B.strain>=1){const F=B.on.filter(u=>u.team==="foe")
-HNB_snap(B,F.reduce((a,u)=>a+HNB_along(S,u.x,u.y),0)/Math.max(1,F.length),nearestHero(B.x,B.y))}}else HNB_goes(B,dt,L0)}HNB_bridgeShow(B,dt)}function HNB_goes(B,dt,L0){const S=B.S,K=HNB_BR
+HNB_snap(B,F.reduce((a,u)=>a+HNB_along(S,u.x,u.y),0)/Math.max(1,F.length),nearestHero(B.x,B.y))}}else HNB_goes(B,dt,L0)}HNB_bridgeShow(B,dt)}function HNB_behind(B){const S=B.S,C=B.came||(B.came=new Map),H=(PTY.all||ED.heroes).filter(h=>h.alive&&!h.dead),went=(h,e)=>{const s=HNB_along(S,h.x,h.y)
+return e?S.len-s:s}
+for(const h of H){if(!B.on.includes(h)){C.delete(h)
+continue}if(!C.has(h))C.set(h,went(h,0)<S.len/2?0:1)
+const e=C.get(h),far=went(h,e)
+if(far<S.len*.34||far>S.len*.8||(h.vx*S.ux+h.vy*S.uy)*(e?-1:1)<20||H.some(q=>{if(q===h)return false
+const w=went(q,e)
+return w<far&&(B.on.includes(q)||w>-150&&Math.hypot(q.x-S.ox-S.ux*(e?S.len:0),q.y-S.oy-S.uy*(e?S.len:0))<150)}))continue
+HNB_snap(B,e?S.len:0,h)
+return}}function HNB_goes(B,dt,L0){const S=B.S,K=HNB_BR
 if((B.t+=dt)<K.snap)return
 const gone=[]
 for(const k of[0,1]){const w=k?1:-1,end=k?S.len+12:-12
 if((end-B.f[k])*w<=0)continue
 let v=K.run
 for(const h of ED.heroes)if(B.on.includes(h)){const g=(HNB_along(S,h.x,h.y)-B.f[k])*w,pace=(h.vx*S.ux+h.vy*S.uy)*w
-if(g>-2&&g<70)v=Math.min(v,clamp(pace*(g>K.heel?1.3:.97),55,K.run))}B.f[k]+=w*v*dt}const passed=s=>s>B.f[0]&&s<B.f[1],drop=()=>{for(const[i,s]of B.cells)if(passed(s)&&L0.map.floorTags[i]==="span")gone.push(i)}
+if(g>-2&&g<70)v=Math.min(v,B.must&&(end-HNB_along(S,h.x,h.y))*w>46?g>K.heel+6?clamp(pace*1.25,30,K.run):Math.max(0,pace*.9):clamp(pace*(g>K.heel?1.3:.97),55,K.run))}B.f[k]+=w*v*dt}const passed=s=>s>B.f[0]&&s<B.f[1],drop=()=>{for(const[i,s]of B.cells)if(passed(s)&&L0.map.floorTags[i]==="span")gone.push(i)}
 drop()
 if(!gone.length)return HNB_over(B)
 const W=L0.map.w,fall=[]
@@ -66827,7 +66914,7 @@ E.gesture("hnbSkid",{word:v=>Math.min(.9999,+v||0),rank:"move",legs:true,fade:.0
 def("moves","fly",{word:"hnbFly",state:{hnbFly:.4,z:12},vs:{z:12},secs:.2,rate:{codex:[40,9],dan:[20,9]},rank:4,gives:"arms",like:{air:true},codex:[[0,{z:17,tilt:[.3,0],shut:.8,wide:0,hands:[4,8,14],gripL:.8,nod:.3,leaves:[-4,0,0],quick:4}],[.35,{z:21,tilt:[.85,0],shut:-.35,wide:1,L:[12,9,24],R:[-6,12,24],quill:[-.6,.7,.4],palm:[.9,0,.3],gripL:.1,nod:-.5,leaves:[7,3,2],quick:4},E.ease.outQuad],[.7,{z:20,tilt:[.7,0],shut:-.25,wide:.8,L:[12,9,21],R:[-5,13,22],quill:[-.6,.7,.4],palm:[.9,0,.1],gripL:.1,nod:-.4,leaves:[6,3,2],quick:4}],[1,{z:13,tilt:[.5,0],shut:.75,wide:0,L:[10,6,9],R:[6,9,9],quill:[.6,.5,-.2],palm:[.7,0,-.6],gripL:.3,nod:.3,leaves:[-4,0,0],quick:5},E.ease.inQuad]],dan:[[0,{z:10,tilt:[.6,0],arms:[-3,8,-5,10,70],footL:[5,3.5,5],footR:[-2,3.5,2],nod:.2,jaw:.3,tail:[3,0,0]}],[.35,{z:14,tilt:[1.15,0],armL:[9,6,5,20,50],armR:[-7,8,4,60,80],footL:[7,3.5,6],footR:[-10,3.5,6],nod:-.35,jaw:1,tail:[9,0,0]},E.ease.outQuad],[.7,{z:14,tilt:[1.1,0],armL:[9,6,3,10,50],armR:[-7,8,3,60,80],footL:[8,3.5,4],footR:[-9,3.5,6],nod:-.3,jaw:1,tail:[8,0,0]}],[1,{z:9,tilt:[.95,0],arms:[7,6,-7,-30,40],footL:[6,3.5,0],footR:[2,3.5,1],nod:.2,jaw:.4,tail:[5,0,0]},E.ease.inQuad]]})
 def("moves","let_go",{word:"hnbFree",state:{hnbFree:.4,z:12},vs:{z:12},secs:.2,rate:{codex:[30,12],dan:[18,12]},rank:4,gives:"arms",like:{air:true},codex:[[0,{hands:[.4,1.7,34]}],[.22,{L:[-3,15,30],R:[-3,15,30],quill:[-.4,.8,.5],palm:[-.2,-.9,.3],gripL:0,shut:-.3,wide:1,leaves:[8,4,3]},E.ease.outQuad],[.55,{L:[-2,16,24],R:[-2,16,24],quill:[-.4,.8,.4],palm:[-.2,-.9,.2],gripL:0,shut:-.3,wide:.9,leaves:[7,4,2]}],[1,{L:[9,7,11],R:[6,9,11],quill:[.6,.5,0],palm:[.7,0,-.5],gripL:.3,shut:.7,wide:0,leaves:[-3,0,0]}]],dan:[[0,{arms:[1,1.5,12,34,-62]}],[.22,{arms:[-4,10,5,40,85],jaw:1,tail:[8,0,0]},E.ease.outQuad],[.55,{arms:[-3,11,1,30,85],jaw:1,tail:[7,0,0]}],[1,{arms:[7,6,-7,-30,40],jaw:.4,tail:[4,0,0]}]]})
 def("moves","skid_down",{word:"hnbSkid",state:{hnbSkid:.3},secs:.25,rate:[40,9],rank:4,gives:"hands",like:{pose:"crouch"},codex:[[0,{z:9,tilt:[.45,-.25],shut:.6,wide:.2,L:[8,9,2.5],R:[-6,13,17],quill:[-.6,.7,.4],palm:[.6,-.2,-.8],gripL:.2,nod:-.2,leaves:[4,6,1],quick:5}],[.7,{z:9,tilt:[.4,-.25],shut:.3,wide:.4,L:[8,9,2.5],R:[-6,13,16],quill:[-.6,.7,.4],palm:[.6,-.2,-.8],gripL:.2,nod:-.2,leaves:[5,4,1],quick:4}],[1,{z:17}]],dan:[[0,{z:7.5,tilt:[1.1,-.15],armL:[6,6,-9,-40,40],armR:[-6,9,3,60,85],footL:[4,4,0],footR:[-6,6.5,0],nod:-.4,jaw:.8,tail:[7,3,0]}],[.7,{z:7.8,tilt:[1.05,-.15],armL:[6,6,-9,-40,40],armR:[-6,9,2,60,85],footL:[4,4,0],footR:[-6,6.5,0],nod:-.4,jaw:.7,tail:[6,2,0]}],[1,{z:13}]]})
-const HNB_CT={hop:.3,acc:260,turn:135,drag:26,stop:6,long:9,wide:5.4,low:3.5,high:12,seat:2.6,feet:5,gap:.3,reach:30,fling:190,heavy:2.6,thrown:60,leap:62,clear:13,flat:.2,sits:1,run:5,rest:.6}
+const HNB_CT={hop:.3,acc:260,turn:135,drag:26,stop:6,long:9,wide:5.4,low:3.5,high:12,seat:2.6,feet:5,gap:.3,reach:30,fling:190,heavy:2.6,thrown:60,leap:62,clear:13,flat:.2,sits:1,run:5,rest:.6,cool:3,brake:420,away:160,push:2800,spent:120,step:34}
 const HNB_DIR=[[1,0],[0,1],[-1,0],[0,-1]],HNB_ang=d=>d*Math.PI/2-(d===3?TAU:0)
 function HNB_railOn(L0,i,d){const W=L0.map.w,w=L0._wrd,j=i+HNB_DIR[d][0]+HNB_DIR[d][1]*W,ax=d&1?2:1
 if(!w||!(w[i]&ax)||!(w[j]&ax)||L0.map.floorTags[j]!=="rail"||!L0.map.walkable(j%W,j/W|0))return-1
@@ -66846,10 +66933,21 @@ C.way=HNB_ang(C.d0)
 return}const[bx,by]=HNB_DIR[C.d1],f=C.u/8,c=Math.cos(f),s=Math.sin(f)
 C.x=x-ax*8+bx*8-bx*8*c+ax*8*s
 C.y=y-ay*8+by*8-by*8*c+ay*8*s
-C.way=HNB_ang(C.d0)+C.bend*f}function HNB_railGoes(C,dt,L0){const K=HNB_CT,W=L0.map.w,top=C.bend?Math.min(K.turn,TUNE.cartSpeed):TUNE.cartSpeed
-C.v=C.rider?Math.min(top+40,C.v+K.acc*dt):C.v-K.drag*dt
+C.way=HNB_ang(C.d0)+C.bend*f}const HNB_station=L0=>{const s=L0.plan&&L0.plan.station
+return s?Math.floor(s[1])*L0.map.w+Math.floor(s[0]):-1}
+function HNB_toStation(C,L0){const at=HNB_station(L0),W=L0.map.w
+if(at<0||C.far<HNB_CT.away||C.d1<0)return-1
+if(C.i===at)return C.u<=8.5?Math.max(0,8-C.u):-1
+for(let i=C.i,d=C.d1,u=(C.bend?4*Math.PI:16)-C.u,n=0;n<5;n++,u+=16){i=HNB_railOn(L0,i,d)
+if(i<0)return-1
+if(i===at)return u+8}return-1}function HNB_railGoes(C,dt,L0){const K=HNB_CT,W=L0.map.w,top=C.bend?Math.min(K.turn,TUNE.cartSpeed):TUNE.cartSpeed,to=C.rider?HNB_toStation(C,L0):-1,spent=C.far>K.push
+C.brakes=to>=0&&C.v*C.v>2*K.brake*to*.9
+C.v=!C.rider?C.v-K.drag*dt:spent?C.v-K.spent*dt:Math.min(top+40,C.v+K.acc*dt)
 if(C.v>top)C.v=Math.max(top,C.v-900*dt)
 if(C.v<14&&!C.rider){C.v=0
+return}if(to>=0)C.v=Math.min(C.v,Math.sqrt(2*K.brake*to)+5)
+C.far+=C.v*dt
+if(C.rider&&(spent?C.v<26:to>=0&&to<.6)){HNB_arrives(C,L0)
 return}for(let go=C.v*dt,n=0;go>0&&n<9;n++){const len=C.d1<0?K.stop:C.d1===C.d0?16:4*Math.PI,left=len-C.u
 if(go<left){C.u+=go
 break}go-=Math.max(0,left)
@@ -66885,18 +66983,25 @@ C.u=Math.max(C.u,K.stop)
 HNB_railEnd(C,L0)
 return}}eachThing(C.x+c*K.long,C.y+s*K.long,6,t=>{if(t===C||C.met.get(t)>game.time)return
 C.met.set(t,game.time+.5)
-hitThing(t,Object.assign(heroHit(by,TUNE.cartHit,{tags:["melee","body","aoe"],kb:220}),{ang:C.way}))})}function HNB_shunts(C,q,L0){const d=C.d0,W=L0.map.w,same=q.d0===d
+hitThing(t,Object.assign(heroHit(by,TUNE.cartHit,{tags:["melee","body","aoe"],kb:220}),{ang:C.way}))})}function HNB_shunts(C,q,L0){const d=C.d0,W=L0.map.w,same=q.d0===d,out=HNB_railFork(L0,{i:q.i,d0:d,rider:null})
 HNB_seen(()=>HNB_bump((C.x+q.x)/2,(C.y+q.y)/2,true))
-if(HNB_railOn(L0,q.i,d)<0){C.d1=-1
+if(out<0){C.d1=-1
 HNB_railEnd(C,L0)
 return}if(ED.net==="client"){C.v*=.62
 return}if(!same){q.u=(q.d0-d&3)===2?16-q.u:8
-q.d0=d}q.d1=d
+q.d0=d}q.d1=out
 q.by=C.by
 q.met.clear()
 q.v=Math.max(q.v,C.v*.96)
 C.v*=.62
-HNB_railPut(q,W)}function HNB_railEnd(C,L0){const K=HNB_CT,hard=clamp(C.v/Math.max(60,TUNE.cartSpeed),.15,1),h=C.rider,x=C.x+Math.cos(C.way)*K.long,y=C.y+Math.sin(C.way)*K.long,by=C.by
+HNB_railPut(q,W)}function HNB_arrives(C,L0){const h=C.rider,at=C.i===HNB_station(L0)
+C.v=0
+C.brakes=false
+C.met.clear()
+C.hot=at?1:0
+C.rest=at?HNB_CT.cool:HNB_CT.rest
+HNB_railPut(C,L0.map.w)
+if(h)HNB_offCart(h,C,"steps")}function HNB_railEnd(C,L0){const K=HNB_CT,hard=clamp(C.v/Math.max(60,TUNE.cartSpeed),.15,1),h=C.rider,x=C.x+Math.cos(C.way)*K.long,y=C.y+Math.sin(C.way)*K.long,by=C.by
 C.v=0
 C.d1=-1
 HNB_banged(C,hard)
@@ -66934,6 +67039,7 @@ C.heldBy=h
 C.by=h
 C.solid=false
 C.v=0
+C.far=0
 C.met.clear()
 HNB_railPut(C,W)
 C.ang=C.way
@@ -67022,27 +67128,36 @@ h.vy=s*act.v
 if(act.v>40&&sfxRun(act,"step",act.v*dt,7,.3,h))P.dust(h.x+c*5,h.y+s*5,0,1,{speed:12})
 act.rig={hnbSkid:clamp(act.sk/HNB_SKID,.001,1)}
 return act.sk<HNB_SKID}const HNB_SKID=.26
-function HNB_offCart(h,C,thrown){const L0=ED.L,K=HNB_CT,s=MOV_stick(h),l=Math.hypot(s[0],s[1]),W=C.way,run=clamp(thrown?C.noseK||1:C.v/Math.max(60,TUNE.cartSpeed),0,1),ahead=thrown?[]:HNB_railAhead(L0,C).map(i=>HNB_mid(L0.map.w,i))
+function HNB_offCart(h,C,how,to){const thrown=how===true,calm=how==="steps",L0=ED.L,K=HNB_CT,s=MOV_stick(h),l=Math.hypot(s[0],s[1]),W=C.way,run=clamp(thrown?C.noseK||1:C.v/Math.max(60,TUNE.cartSpeed),0,1),ahead=thrown?[]:HNB_railAhead(L0,C).map(i=>HNB_mid(L0.map.w,i))
 const clear=(x,y)=>!ahead.some(([a,b])=>Math.abs(x-a)<K.clear&&Math.abs(y-b)<K.clear),ok=(x,y)=>clear(x,y)&&HNB_seenBy(h,x,y),far=thrown?K.thrown*(.55+.45*run):lerp(34,K.leap,run),room=w=>(HNB_spots(L0,h.x,h.y,W+w,far,14)[0]||[0,0,0])[2]
 const two=a=>room(a)>=room(-a)?[a,-a]:[-a,a],ways=(thrown?[0,.4,-.4,.9,-.9,1.5,-1.5,2.3,-2.3,Math.PI]:[.6,1.1,1.8,2.6].flatMap(two)).map(w=>W+w)
-const own=thrown?ways.find(w=>HNB_spots(L0,h.x,h.y,w,far,14).length):l>.3?Math.atan2(s[1],s[0]):null,at=fit=>HNB_down(L0,h.x,h.y,ways,far,14,own===undefined?null:own,fit),q=(thrown?at():at(ok)||at(clear)||at())||HNB_near(L0,h.x,h.y,h.r,W)
-const x0=h.x,y0=h.y,z0=K.feet+3,T=thrown?.34+q.d/340:.14+q.d/260,hi=thrown?17:12
+const own=thrown?ways.find(w=>HNB_spots(L0,h.x,h.y,w,far,14).length):l>.3?Math.atan2(s[1],s[0]):null,at=fit=>HNB_down(L0,h.x,h.y,ways,far,14,own===undefined?null:own,fit),down=()=>{const side=[1,-1].sort((a,b)=>plat(b)-plat(a))
+for(const w of(l>.3?[Math.atan2(s[1],s[0])-W]:[]).concat(side.flatMap(k=>[1.57,1.2,1.95,.8,2.4].map(v=>v*k)))){const q=HNB_spots(L0,h.x,h.y,W+w,K.step,16)[0]
+if(q)return{x:q[0],y:q[1],d:q[2],dir:W+w}}return null},plat=k=>(L0.map.floorAt(C.x-Math.sin(W)*36*k,C.y+Math.cos(W)*36*k)==="boards"?2:0)+room(k*1.57)/99,told=to&&Math.hypot(to[0]-h.x,to[1]-h.y)<K.leap+120&&botWalkable(L0,to[0],to[1])?{x:to[0],y:to[1],d:Math.hypot(to[0]-h.x,to[1]-h.y),dir:Math.atan2(to[1]-h.y,to[0]-h.x)}:null,q=told||(calm?down():thrown?at():at(ok)||at(clear)||at())||HNB_near(L0,h.x,h.y,h.r,W)
+if(!thrown&&ED.net==="client"&&h===netOwn())netDid("hnb_off",h,q.dir,[netR1(q.x),netR1(q.y),calm?1:0])
+const x0=h.x,y0=h.y,z0=K.feet+3,T=thrown?.34+q.d/340:calm?.18+q.d/260:.14+q.d/260,hi=thrown?17:calm?8:12
 let up=null,flat=0,save=false
 endAction(h)
 h.vx=h.vy=0
 h.dodgeQ=0
 h.slotQ=null
 handsEvent(thrown?"thrownOff":"leaptOff",{h:h,on:C})
-if(!thrown)sfx("whoosh",{vol:.6,pitch:1.1})
-startAction(h,{name:thrown?"HNB_thrown":"HNB_leap",cancel:false,interrupt:false,noDown:true,quiet:true,collide:false,moveK:0,face:q.dir,z:z0,rig:thrown?{air:true}:{hnbFly:.001},felled:thrown,update(dt){this.t+=dt
+if(how===false)sfx("whoosh",{vol:.6,pitch:1.1})
+startAction(h,{name:thrown?"HNB_thrown":calm?"HNB_steps":"HNB_leap",cancel:false,interrupt:false,noDown:true,quiet:true,collide:false,moveK:0,face:q.dir,z:z0,rig:thrown||calm?{air:true}:{hnbFly:.001},felled:thrown,update(dt){this.t+=dt
 const u=Math.min(1,this.t/T)
 if(thrown&&h.dodgeQ>0&&!flat){h.dodgeQ=0
 save=true}h.inv=Math.max(h.inv,u<1||flat?.2:.1)
 if(u<1){h.x=lerp(x0,q.x,u)
 h.y=lerp(y0,q.y,u)
 this.z=z0*(1-u)+4*hi*u*(1-u)
-this.rig=thrown?{tumble:Math.max(.001,u),down:1,lie:"back",hurt:true,air:true,expr:"shout"}:{hnbFly:Math.max(.001,u),vz:130*(1-2*u)}
-return true}if(!thrown||save)return HNB_touches(h,this,q,dt)
+this.rig=thrown?{tumble:Math.max(.001,u),down:1,lie:"back",hurt:true,air:true,expr:"shout"}:calm?{air:true,vz:90*(1-2*u)}:{hnbFly:Math.max(.001,u),vz:130*(1-2*u)}
+return true}if(calm){h.x=q.x
+h.y=q.y
+this.z=h.z=0
+if(h.rig.land)h.rig.land(.45)
+P.dust(h.x,h.y,0,5,{speed:30})
+sfxBody(h,{hard:.2})
+return false}if(!thrown||save)return HNB_touches(h,this,q,dt)
 if(!flat){h.x=q.x
 h.y=q.y
 this.z=h.z=0
@@ -67062,26 +67177,28 @@ function HNB_carts(L0,R){const m=L0.map,W=m.w
 if(!L0._wrd)return
 const old=L0.things.filter(t=>t.kind==="deco"&&t.deco==="cart"&&!t.dead&&!t.hidden),rails=[],K=HNB_CT
 for(const t of old)HNB_away(t)
-for(let i=0;i<L0._wrd.length;i++)if(L0._wrd[i]){const n=Math.max(...[0,1,2,3].map(d=>HNB_railRun(L0,i,d)))
+for(let i=0;i<L0._wrd.length;i++)if(L0._wrd[i]){if(L0._wrr&&L0._wrr[i])continue
+const n=Math.max(...[0,1,2,3].map(d=>HNB_railRun(L0,i,d)))
 if(n>=K.run)rails.push([i,n])}if(!rails.length)return
 const way=[...HNB_way(L0)].map(i=>HNB_mid(W,i)),far=i=>{const[x,y]=HNB_mid(W,i)
 return way.reduce((a,q)=>Math.min(a,Math.hypot(q[0]-x,q[1]-y)),1e9)},taken=[],n=clamp(old.length,1,5)
 const free=i=>{const[x,y]=HNB_mid(W,i)
 return!taken.some(q=>Math.hypot(q[0]-x,q[1]-y)<90)&&Math.hypot(x-L0.start.x,y-L0.start.y)>44&&!L0.things.some(t=>!t.dead&&!t.hidden&&t.kind!=="mapmark"&&Math.hypot(t.x-x,t.y-y)<13+(t.r||0))&&HNB_DIR.some(([a,b])=>[1,-1].every(k=>m.walkable(i%W+(b?k:0),(i/W|0)+(a?k:0))))}
-for(let k=0;k<n;k++){let best=null,bs=-1e9
-for(const[i,run]of rails){if(!free(i))continue
+const at=L0.plan&&L0.plan.station,own=at?Math.floor(at[1])*W+Math.floor(at[0]):-1
+for(let k=0;k<n;k++){let best=!k&&own>=0&&L0._wrd[own]&&free(own)?own:null,bs=-1e9
+if(best===null)for(const[i,run]of rails){if(!free(i))continue
 const s=Math.min(run,16)*(k?1:.8)-(k?0:far(i)/9)+R()*3
 if(s>bs){bs=s
 best=i}}if(best===null)break
 const[x,y]=HNB_mid(W,best)
 taken.push([x,y])
-const d0=HNB_railWays(L0,best,null)[0],C=addThing(L0,{kind:"HNB_cart",x:x,y:y,r:7,solid:true,hittable:false,top:12,i:best,u:8,d0:d0,d1:d0,v:0,ang:HNB_ang(d0),way:HNB_ang(d0),bend:0,bank:0,nose:0,went:0,heap:1,rest:0,rider:null,by:null,met:new Map,mapColor:"#c08a50",wood:WLD_tn(L0,"#6a4a2e"),iron:WLD_tn(L0,"#4a4a56"),ore:WLD_tn(L0,"#6a625a"),glow:WLD_c(L0,"#6ad8ff"),update(dt,L1){if(this.v>0&&!this.rider)HNB_railGoes(this,dt,L1)
+const d0=HNB_railWays(L0,best,null)[0],C=addThing(L0,{kind:"HNB_cart",x:x,y:y,r:7,solid:true,hittable:false,top:12,i:best,u:8,d0:d0,d1:d0,v:0,far:0,hot:0,ang:HNB_ang(d0),way:HNB_ang(d0),bend:0,bank:0,nose:0,went:0,heap:1,rest:0,rider:null,by:null,met:new Map,mapColor:"#c08a50",wood:WLD_tn(L0,"#6a4a2e"),iron:WLD_tn(L0,"#4a4a56"),ore:WLD_tn(L0,"#6a625a"),glow:WLD_c(L0,"#6ad8ff"),update(dt,L1){if(this.v>0&&!this.rider)HNB_railGoes(this,dt,L1)
 HNB_cartShow(this,dt)},draw(r){HNB_cartDraw(this,r)}})
 addUse(L0,{thing:C,id:"ride",r:12,fight:true,rank:1,text:TX("edge.prompt.ride"),verb:TX("edge.verb.ride"),can:()=>!C.rider&&!(C.rest>0)&&C.v<20&&[0,1,2,3].some(d=>HNB_railOn(L0,C.i,d)>=0),press:h=>HNB_ride(h,C),bot:()=>true})}const ends=new Set
 for(const[x,y]of taken){const q=[Math.floor(y/T16)*W+Math.floor(x/T16)],seen=new Set(q)
 for(let k=0;k<q.length;k++)for(const d of[0,1,2,3]){const j=HNB_railOn(L0,q[k],d)
 if(j>=0){if(!seen.has(j)){seen.add(j)
-q.push(j)}}else if(L0._wrd[q[k]]&(d&1?2:1)){const e=q[k]+HNB_DIR[d][0]+HNB_DIR[d][1]*W
+q.push(j)}}else if(L0._wrd[q[k]]&(d&1?2:1)&&!(L0._wrj&&![1,2,4,8].includes(L0._wrj[q[k]]))){const e=q[k]+HNB_DIR[d][0]+HNB_DIR[d][1]*W
 if(m.walkable(e%W,e/W|0))ends.add(q[k]*4+d)}}}for(const e of ends){const i=e>>2,d=e&3,[x,y]=HNB_mid(W,i)
 addThing(L0,{kind:"HNB_buffer",x:x+HNB_DIR[d][0]*8,y:y+HNB_DIR[d][1]*8,d:d,r:4,solid:false,hittable:false,wood:WLD_tn(L0,"#6a4a2e"),iron:WLD_tn(L0,"#8a8a96"),draw(r){HNB_bufferDraw(this,r)}})}}function HNB_parts(t,dt){let none=true
 const L0=ED.L,own=ED.net==="client"?netOwn():null,out=u=>{if(!u.alive||u.dead||u.act&&u.act.name==="caged")return
@@ -67097,8 +67214,19 @@ u.y+=s*110*dt
 return}}
 for(const h of PTY.all||ED.heroes)out(h)
 for(const m of ED.foes)out(m)
-return none}function HNB_cartShow(C,dt){const v=C.v||0
+return none}function HNB_brakes(C,dt){const c=Math.cos(C.way),s=Math.sin(C.way)
+if(C.brakes){if(!C.shriek){C.shriek=true
+sfxAt("hnd_chain",C,{pitch:1.35,vol:.9,far:2})
+sfxAt("hnd_slide",C,{pitch:1.6,vol:.8,far:2})}if(sfxRun(C,"hnd_chain",C.v*dt,26,.35,C))P.sparks(C.x,C.y,1,3,C.way,{color:"#ffb84a",hot:"#fff6d0"})
+for(const k of[3.5,-3.5])if(Math.random()<dt*50)P.sparks(C.x-c*5-s*k,C.y-s*5+c*k,1,2,C.way+Math.PI,{color:"#ffb84a",hot:"#fff6d0"})}else C.shriek=false
+if(!(C.hot>0)){C.hiss=false
+return}if(!C.hiss){C.hiss=true
+sfxAt("hnd_breath_out",C,{pitch:1.6,far:1.6})
+P.smoke(C.x,C.y,2,4,{size:2,color:"#a8acb8",dark:"#747a88",light:"#d8dce8"})}C.hot=Math.max(0,C.hot-dt/HNB_CT.cool)
+if(Math.random()<dt*5*C.hot){const k=Math.random()<.5?4:-4,a=Math.random()<.5?5:-5
+P.smoke(C.x+c*a-s*k,C.y+s*a+c*k,2,1,{size:1.4,color:"#a8acb8",dark:"#747a88",light:"#d8dce8"})}}function HNB_cartShow(C,dt){const v=C.v||0
 C.rest=Math.max(0,C.rest-dt)
+HNB_brakes(C,dt)
 C.solid=!C.rider&&v<20&&(C.solid||HNB_parts(C,dt))
 C.ang+=clamp(E.angDiff(C.ang,C.way),-1,1)*Math.min(1,dt*15)
 C.went+=v*dt
@@ -67131,7 +67259,7 @@ const K=HNB_CT,c=Math.cos(C.ang),s=Math.sin(C.ang),rid=C.front&&C.rider&&C.rider
 r.decal(g=>px.polyDither(g,[[-9,-6],[9,-6],[9,6],[-9,6]].map(([a,b])=>r.w(C.x+c*a-s*b,C.y+s*a+c*b,0)),"#0a0810",.5,r.ix,r.iy))
 r.queue(by.x,by.y,0,g=>{const p=q=>r.w(q[0],q[1],q[2]*up),z=r.view.zoom||1,W4=[[5.6,-4.3],[5.6,4.3],[-5.6,-4.3],[-5.6,4.3]].map(([a,b])=>({q:HNB_cartAt(C,a,b,2.4),f:(c*a-s*b)*r.view.fx+(s*a+c*b)*r.view.fy})).sort((a,b)=>a.f-b.f),wheel=w=>{const o=p(w.q),a=C.went/2.4
 px.disc(g,o[0],o[1],2.7*z,"#16141c")
-px.disc(g,o[0],o[1],2*z,C.iron.base)
+px.disc(g,o[0],o[1],2*z,C.hot>0?E.mix(C.iron.base,"#ff8a3a",C.hot):C.iron.base)
 px.line(g,o[0]-Math.cos(a)*1.6*z,o[1]-Math.sin(a)*1.6*z,o[0]+Math.cos(a)*1.6*z,o[1]+Math.sin(a)*1.6*z,C.iron.hi)}
 wheel(W4[0])
 wheel(W4[1])
@@ -67445,7 +67573,7 @@ t.t=0
 HNB_cageLands(t)}if(r[0]>2)HNB_cageBreaks(t)},step(t,dt){if(t.st===1){t.vz-=HNB_CG.fall*dt
 t.z=Math.max(0,t.z+t.vz*dt)
 t.ran+=dt*5}else t.t+=dt
-HNB_cageShow(t,dt)}},HNB_cart:{lerp:true,read:t=>[Math.round(t.x*4)/4,Math.round(t.y*4)/4,Math.round(t.way*50)/50,Math.round(t.v),t.bend,t.bang||0,Math.round((t.noseK||0)*10),t.rider?1+t.rider.pid:0,t.i,t.d0,Math.round(t.u)],put(t,r){if(t.rider&&t.rider===netOwn())return
+HNB_cageShow(t,dt)}},HNB_cart:{lerp:true,read:t=>[Math.round(t.x*4)/4,Math.round(t.y*4)/4,Math.round(t.way*50)/50,Math.round(t.v),t.bend,t.bang||0,Math.round((t.noseK||0)*10),t.rider?1+t.rider.pid:0,t.i,t.d0,Math.round(t.u),t.hot>0?1:0],put(t,r){if(t.rider&&t.rider===netOwn())return
 t.x=r[0]
 t.y=r[1]
 t.way=r[2]
@@ -67457,9 +67585,13 @@ t.rider=h===netOwn()?null:h
 t.i=r[8]
 t.d0=r[9]
 t.d1=r[9]
-t.u=r[10]},step(t,dt){const h=t.rider
+t.u=r[10]
+if(r[11]&&!(t.hot>0)&&!(t.rest>0)){t.hot=1
+t.rest=HNB_CT.cool}},step(t,dt){const h=t.rider
 if(h&&h!==netOwn()&&h.rigState&&h.rigState.seat){t.x=h.x+Math.cos(t.ang)*HNB_CT.seat
-t.y=h.y+Math.sin(t.ang)*HNB_CT.seat}HNB_cartShow(t,dt)}}},makers:{HNB_slips:[()=>HNB_slips,f=>{HNB_slips=f}],HNB_trod:[()=>HNB_trod,f=>{HNB_trod=f}],HNB_bump:[()=>HNB_bump,f=>{HNB_bump=f}]}})
+t.y=h.y+Math.sin(t.ang)*HNB_CT.seat}HNB_cartShow(t,dt)}}},did:{hnb_off:{go(h,g){const a=h.act
+if(a&&a.name==="HNB_ride"&&a.cart.rider===h)HNB_offCart(h,a.cart,g[2]===1?"steps":false,[netNum(g[0],1e9),netNum(g[1],1e9)])
+return true}}},makers:{HNB_slips:[()=>HNB_slips,f=>{HNB_slips=f}],HNB_trod:[()=>HNB_trod,f=>{HNB_trod=f}],HNB_bump:[()=>HNB_bump,f=>{HNB_bump=f}]}})
 function HNB_drops(B,L0){const W=L0.map.w,gone=[]
 for(const[i,s]of B.cells)if(s>B.f[0]&&s<B.f[1]&&L0.map.floorTags[i]==="span")gone.push(i)
 if(!gone.length)return
@@ -67467,7 +67599,7 @@ const h=netOwn(),i=h?Math.floor(h.y/T16)*W+Math.floor(h.x/T16):-1,to=h&&gone.inc
 changeFloor(L0,gone.map(j=>({cx:j%W,cy:j/W|0,tag:"pit"})),{paint:false,force:true})
 if(to&&!h.dead)MOV_hang(h,to)}window.__edEdge={CH:HNB_CH,CG:HNB_CG,chains:()=>ED.L.things.filter(t=>t.kind==="HNB_chain"),cages:()=>ED.L.things.filter(t=>t.kind==="HNB_cage"),whirl:HNB_whirl,ring:HNB_ringStruck,BR:HNB_BR,CT:HNB_CT,carts:()=>ED.L.things.filter(t=>t.kind==="HNB_cart"),ride:HNB_ride,off:HNB_offCart,railWays:HNB_railWays,railRun:HNB_railRun,FG:HNB_FG,hang:HNB_hang,loose:HNB_loose,catches:HNB_catches,stamp:HNB_stamp,ashore:(x,y,r)=>MOV_ashore(ED.L,x,y,r),spans:HNB_spans,snap:HNB_snap,bridges:()=>ED.L.things.filter(t=>t.kind==="HNB_bridge"),low:HNB_low,along:HNB_along,point:HNB_point}
 const T16=16
-const PLAN=[null,{mech:"powder",theme:"crypt",layout:"halls"},{mech:"wards",theme:"crypt",layout:"halls"},{mech:"chasm",theme:"ruins",layout:"islands"},{mech:"gale",theme:"ruins",layout:"halls"},{mech:"magma",theme:"forge",layout:"arena",boss:"cinderking"},{mech:"ice",theme:"frost",layout:"caves"},{mech:"brood",theme:"fungal",layout:"caves"},{mech:"pylons",theme:"mine",layout:"halls"},{mech:"timewell",theme:"clockwork",layout:"halls"},{mech:"webs",theme:"fungal",layout:"arena",boss:"broodmother"},{mech:"dark",theme:"abyss",layout:"caves"},{mech:"bloodrush",theme:"ossuary",layout:"halls"},{mech:"launch",theme:"sky",layout:"islands"},{mech:"flood",theme:"aqueduct",layout:"halls"},{mech:"quake",theme:"cavern",layout:"arena",boss:"wyrm"}]
+const PLAN=[null,{mech:"powder",theme:"crypt",layout:"halls"},{mech:"wards",theme:"crypt",layout:"halls"},{mech:"chasm",theme:"ruins",layout:"islands"},{mech:"gale",theme:"ruins",layout:"galleries"},{mech:"magma",theme:"forge",layout:"arena",boss:"cinderking"},{mech:"ice",theme:"frost",layout:"caves"},{mech:"brood",theme:"fungal",layout:"caves"},{mech:"pylons",theme:"mine",layout:"line"},{mech:"timewell",theme:"clockwork",layout:"works"},{mech:"webs",theme:"fungal",layout:"arena",boss:"broodmother"},{mech:"dark",theme:"abyss",layout:"caves"},{mech:"bloodrush",theme:"ossuary",layout:"nave"},{mech:"launch",theme:"sky",layout:"islands"},{mech:"flood",theme:"aqueduct",layout:"locks"},{mech:"quake",theme:"cavern",layout:"arena",boss:"wyrm"}]
 const PLANNED=PLAN.length-1
 function recipe(depth,visit=0){const R=RNG("emberdeep:"+ED.seedTag+depth+":"+visit)
 const has=(k,id)=>id&&REG[k][id]
@@ -67578,7 +67710,9 @@ q.push(n)}}let best=rooms[rooms.length-1],bd=-1
 for(const r0 of rooms){const v=d[Math.floor(r0.cy)*w+Math.floor(r0.cx)]
 if(v>bd){bd=v
 best=r0}}return best}const CRYPT={stones:["#4b4559","#554f64","#433e51","#5d566c"],mortar:"#221e2b",hi:"#6f6782",lo:"#322d3e",speck:"#3e384b",moss:["#3f5a44","#4d6b4b"],rune:"#2f7f82",runeHi:"#6fd6cc",cliff:"#3e3850",lip:"#4d6b4b",plank:"#5a4a3a",void:"#07060e"}
-def("themes","crypt",{name:TX("theme.crypt.name"),nouns:[TX("theme.crypt.noun_1"),TX("theme.crypt.noun_2"),TX("theme.crypt.noun_3"),TX("theme.crypt.noun_4")],pal:CRYPT,torch:"brazier",light:"#ff9a4a",ambient:.12,music:"deep",walls:{1:{h:38,cut:true,cutH:6,top:"#57506a",side:"#3d3750",line:"#2a2538",course:8,roof:"rubble"},2:{h:36,top:"#6a6280",side:"#4a4360",line:"#302a40",course:10,roof:"slab"},3:{h:12,top:"#5d566f",side:"#433d55",line:"#2e2940",course:6,roof:"slab"}},floor:(L0,x,y,tag)=>{const c=cryptFloor(L0,x,y,tag,L0.pal)
+def("themes","crypt",{name:TX("theme.crypt.name"),nouns:[TX("theme.crypt.noun_1"),TX("theme.crypt.noun_2"),TX("theme.crypt.noun_3"),TX("theme.crypt.noun_4")],pal:CRYPT,torch:"brazier",light:"#ff9a4a",ambient:.12,music:"deep",walls:{1:{h:38,cut:true,cutH:6,top:"#57506a",side:"#3d3750",line:"#2a2538",course:8,roof:"rubble"},2:{h:36,top:"#6a6280",side:"#4a4360",line:"#302a40",course:10,roof:"slab"},3:{h:12,top:"#5d566f",side:"#433d55",line:"#2e2940",course:6,roof:"slab"}},floor:(L0,x,y,tag)=>{const own=WLD_ownFloor(L0,x,y,tag,(l,a,b)=>cryptFloor(l,a,b,null,l.pal))
+if(own!==undefined)return own
+const c=cryptFloor(L0,x,y,tag,L0.pal)
 return c===null&&tag==="pit"&&typeof WLD_cliff==="function"?WLD_cliff(L0,x,y):c},back:{sky:["#04030a","#0c0a18","#16122a","#221a30"],layers:[{kind:"fog",color:"#2a2440",y:.6,height:.24,parallax:.1,drift:2},{kind:"fog",color:"#2f7f82",y:.95,height:.18,parallax:.22,drift:4}]},decorate(L0,R){if(typeof WLD_dress!=="function"){for(const r0 of L0.rooms){if(R.chance(.5))L0.props.push({name:R.pick(["bones","skull","crate","pot","barrel"]),x:(r0.x+1+R()*(r0.w-2))*T16,y:(r0.y+1+R()*(r0.h-2))*T16})
 if(R.chance(.35))L0.props.push({name:"cobweb",x:(r0.x+.5)*T16,y:(r0.y+.5)*T16,o:{size:1.2}})}return}WLD_setup(L0,this)
 const store=(L1,R1,x,y,nx,ny)=>{const ax=ny?1:0,ay=nx?1:0
@@ -67652,8 +67786,8 @@ return v}const levelPal=(pal,deg,lk=1)=>{const o={}
 for(const k in pal)o[k]=levelHue(pal[k],deg,lk)
 return o}
 function buildLevel(rec){const R=RNG(rec.seed),th=REG.themes[rec.theme]||REG.themes.crypt,lay=REG.layouts[rec.layout]||REG.layouts.halls
-const G0=lay.gen(R,{w:rec.size[0],h:rec.size[1],depth:rec.depth})
-const L0={kind:"level",rec:rec,depth:rec.depth,name:rec.name,theme:th,hue:rec.hue||0,w:G0.w,h:G0.h,cells:G0.cells,tags:G0.tags,rooms:G0.rooms,things:[],props:[],torches:[],runes:[],mechs:rec.mechs.slice(),seen:new Uint8Array(G0.w*G0.h),t:0}
+const G0=lay.gen(R,{w:rec.size[0],h:rec.size[1],depth:rec.depth,mechs:rec.mechs,theme:th.id})
+const L0={kind:"level",rec:rec,depth:rec.depth,name:rec.name,theme:th,hue:rec.hue||0,w:G0.w,h:G0.h,cells:G0.cells,tags:G0.tags,rooms:G0.rooms,plan:G0.plan||{},things:[],props:[],torches:[],runes:[],mechs:rec.mechs.slice(),seen:new Uint8Array(G0.w*G0.h),t:0}
 const lk=L0.hue&&th.pale?th.pale:1
 L0.pal=levelPal(th.pal||CRYPT,L0.hue,lk)
 const types={}
@@ -67677,7 +67811,8 @@ for(let k=1;k<n;k++){if(k===n/2||n>8&&!(k&1))continue
 const a=-Math.PI/2+k/n*TAU
 for(const rr of[1.8,2.4,1.2]){const cx=r0.ix+Math.cos(a)*(r0.ir-rr),cy=r0.iy+Math.sin(a)*(r0.ir-rr)
 if(L0.map.walkable(Math.floor(cx),Math.floor(cy))){torch(cx*T16,cy*T16)
-break}}}continue}const n=Math.max(1,Math.round(r0.w*r0.h/60*(th.lights||1)))
+break}}}continue}if(r0.lit){for(const[x,y]of r0.lit)torch(x*T16,y*T16)
+continue}const n=Math.max(1,Math.round(r0.w*r0.h/60*(th.lights||1)))
 for(let i=0;i<n;i++){const x=(r0.x+1.5+R()*(r0.w-3))*T16,y=(r0.y+1.5+R()*(r0.h-3))*T16
 if(L0.map.walkable(Math.floor(x/T16),Math.floor(y/T16))&&Math.hypot(x-L0.start.x,y-L0.start.y)>40&&Math.hypot(x-L0.exit.x,y-L0.exit.y)>34)torch(x,y)}}if(th.decorate)th.decorate(L0,R)
 for(const id of L0.mechs){const M=REG.mechanics[id]
@@ -67686,11 +67821,15 @@ return L0.map.cell(cx,cy)!==0||t==="deep"||t==="pit"||t==="lava"}
 L0.props=L0.props.filter(p=>(p.z||0)>0||!sunk(p.x,p.y))
 L0.torches=L0.torches.filter(b=>!sunk(b.x,b.y))
 L0.things=L0.things.filter(t=>t.kind!=="deco"||t.overVoid||!sunk(t.x,t.y))
+if(L0._wrj)WLD_clears(L0)
 const depth=rec.depth,rooms=G0.rooms.slice(1)
 L0.packs=[]
-for(const r0 of rooms){const area=r0.w*r0.h,packs=Math.max(1,Math.round(area/55*DIFF.density*TUNE.packsPerRoom*(1+Math.min(depth,60)*.02)))
-for(let k=0;k<packs;k++)L0.packs.push({x:(r0.x+1+R()*(r0.w-2))*T16,y:(r0.y+1+R()*(r0.h-2))*T16,elite:0})}R.shuffle(L0.packs)
+for(const r0 of rooms){if(r0.thick===0)continue
+const area=r0.w*r0.h,packs=Math.max(1,Math.round(area/55*(r0.thick||1)*DIFF.density*TUNE.packsPerRoom*(1+Math.min(depth,60)*.02)))
+for(let k=0;k<packs;k++)L0.packs.push({x:(r0.x+1+R()*(r0.w-2))*T16,y:(r0.y+1+R()*(r0.h-2))*T16,elite:0})}for(const q of L0.plan.packs||[])L0.packs.push({x:q.at[0]*T16,y:q.at[1]*T16,elite:0,few:q.few})
+R.shuffle(L0.packs)
 for(let i=0;i<Math.min(L0.packs.length,Math.max(0,1+Math.floor(depth/4)+TUNE.championPacks));i++)L0.packs[i].elite=1
+if(L0.plan.calm)WLD_calm(L0)
 if(!rec.boss)L0.packs.push({x:L0.exit.x+20,y:L0.exit.y+10,elite:2})
 return L0}function deepCutaway(map,reach=4){map.isFront=function(cx,cy,view){if(!this.cutaway||view.isTop||view.pitchDeg>75)return false
 const t=this.types[this.cell(cx,cy)]
@@ -67712,7 +67851,7 @@ if(aff.length)v.affix=R.pick(aff).id}if(depth>17){const k=R()
 if(k<.14)Object.assign(v,{scale:1.32,hpMul:1.9,dmgMul:1.3,speedMul:.82,prefix:TX("depth.pack.giant")})
 else if(k<.24)Object.assign(v,{scale:.78,hpMul:.45,dmgMul:.7,speedMul:1.25,count:2,prefix:TX("depth.pack.swarming")})}return v}function populate(L0){const R=RNG(L0.rec.seed+99)
 for(const p of L0.packs){const v=packVariant(L0.rec.depth,R)
-spawnPack(p.x,p.y,{pool:L0.rec.pool,elite:p.elite,rng:R,instant:true,n:p.elite===2?3+R.int(0,2):undefined,el:v.el,mod:v})}if(L0.rec.boss)spawnBoss(L0.rec.boss,L0.exit.x,L0.exit.y-10,{hue:L0.hue,dormant:true})}const flicker=t=>.9+Math.sin(t*13)*.05+Math.sin(t*29)*.04+Math.sin(t*7.3)*.04
+spawnPack(p.x,p.y,{pool:L0.rec.pool,elite:p.elite,rng:R,instant:true,n:p.elite===2?3+R.int(0,2):p.few?3:undefined,el:v.el,mod:v})}if(L0.rec.boss)spawnBoss(L0.rec.boss,L0.exit.x,L0.exit.y-10,{hue:L0.hue,dormant:true})}const flicker=t=>.9+Math.sin(t*13)*.05+Math.sin(t*29)*.04+Math.sin(t*7.3)*.04
 function drawBrazierBase(g,r,b){r.box(g,b.x-3,b.y-3,0,b.x+3,b.y+3,8,"#5d566f","#433d55")
 px.poly(g,r.groundPts(b.x,b.y,5.5,14,11),"#2b2430")
 px.poly(g,r.groundPts(b.x,b.y,5.5,14,9),"#3a3036")}function drawBrazierFlame(g,r,b){px.glow(g,.9)
@@ -68056,7 +68195,7 @@ const opts=[[-1,0],[1,0],[0,-1],[0,1]].filter(([dx,dy])=>m.walkable(cx+dx,cy+dy)
 if(!opts.length)continue
 for(const[nx,ny]of R.shuffle(opts).slice(0,R.int(1,2)))fn(L0,R,(cx+.5+nx*.56)*T16,(cy+.5+ny*.56)*T16,nx,ny)}}function WLD_glowPillars(L0,R,p,o={}){WLD_pillars(L0,R,p,(L1,R1,x,y,nx,ny)=>{if(ny>=0)WLD_deco(L1,"glowworms",x,y,Object.assign({nx:-nx,ny:-ny},o))})}function WLD_holes(L0,R,p,rmin=1.4,rmax=2.6){const m=L0.map,w=L0.w
 let n=0
-for(const rm of L0.rooms){if(rm.w<8||rm.h<8||!R.chance(p)||rm===L0.rooms[0])continue
+for(const rm of L0.rooms){if(rm.w<8||rm.h<8||rm.whole||!R.chance(p)||rm===L0.rooms[0])continue
 const cx=rm.x+rm.w/2+R.range(-1,1),cy=rm.y+rm.h/2+R.range(-1,1),rad=Math.min(R.range(rmin,rmax),rm.w/2-2.5,rm.h/2-2.5),edge=WLD_blob(R,rad)
 if(rad<1.1||Math.hypot(cx-L0.start.x/T16,cy-L0.start.y/T16)<5||Math.hypot(cx-L0.exit.x/T16,cy-L0.exit.y/T16)<5)continue
 for(let y=Math.floor(cy-rad-1);y<=cy+rad+1;y++)for(let x=Math.floor(cx-rad-1);x<=cx+rad+1;x++){const dx=x+.5-cx,dy=y+.5-cy,i=y*w+x
@@ -68065,9 +68204,10 @@ m.blocked[i]=1}}rm.hole={x:cx*T16,y:cy*T16,r:rad*T16}
 n++}if(n){m.floors={}
 L0._wtk=(L0._wtk||[]).concat(L0.rooms.filter(r0=>r0.hole).map(r0=>[r0.hole.x,r0.hole.y]))}return n}function WLD_setup(L0,th){const m=L0.map
 WLD_patterns(m)
+if(L0.plan)WLD_furnish(L0)
 const ar=L0.rooms[0]
 if(ar&&ar.kind==="arena"&&!L0._wsig){L0._wsig=true
-L0.runes.push({x:ar.ix*T16,y:ar.iy*T16,r:46})}for(const sp of L0.rooms.extra||[])for(const fx of[.2,.8]){const x=(sp.x+sp.w*fx)*T16,y=(sp.y+1.2)*T16
+L0.runes.push({x:ar.ix*T16,y:ar.iy*T16,r:46})}for(const sp of L0.rooms.extra||[])for(const[lx,ly]of sp.lit||(sp.kind==="pocket"?[.5]:[.2,.8]).map(fx=>[sp.x+sp.w*fx,sp.y+1.2])){const x=lx*T16,y=ly*T16
 if(m.walkable(Math.floor(x/T16),Math.floor(y/T16)))L0.torches.push({x:x,y:y,t:Math.random()*9,kind:th.torch||"brazier",color:th.light||"#ff9a4a",r:4.5,solid:true,radius:th.lightR,i:th.lightI})}if(th.sky)L0.sky=th.sky.map(c=>WLD_c(L0,c))
 if(th.back&&!L0._wback){const b=th.back,spec=Object.assign({},b,{sky:b.sky.map(c=>WLD_c(L0,c)),layers:(b.layers||[]).map(l=>Object.assign({},l,{color:WLD_c(L0,l.color)}))})
 if(b.sun)spec.sun=Object.assign({},b.sun,{color:WLD_c(L0,b.sun.color||"#fff4d0")})
@@ -68405,7 +68545,9 @@ px.poly(g,[[ox,oy-3*s],[ox+1.6*s*sp,oy],[ox,oy+2.4*s],[ox-1.4*s,oy]],ob.base)
 px.poly(g,[[ox,oy-3*s],[ox-1.4*s,oy],[ox,oy+2.4*s]],ob.lt)
 px.dot(g,ox-.3*s,oy-1.4*s,E.tones(gl).lt)},{outline:true,rim:false})}if(r.visible(t.x,t.y,0))L.add(t.x,t.y,zc,70,.7*k,{color:gl})
 if(Math.random()<.05)P.add({kind:"ember",x:t.x+(Math.random()-.5)*10,y:t.y+(Math.random()-.5)*10,z:zc,vz:14,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,max:1.4,color:gl})}}}
-const WLD_floor=fn=>(L0,x,y,tag)=>{if(!tag)return fn(L0,x,y,tag)
+const WLD_floor=fn=>(L0,x,y,tag)=>{const own=WLD_ownFloor(L0,x,y,tag,fn)
+if(own!==undefined)return own
+if(!tag)return fn(L0,x,y,tag)
 const s=standardFloor(L0,x,y,tag,(a,b)=>fn(L0,a,b,null))
 if(s!==undefined)return s===null?WLD_cliff(L0,x,y):s
 return fn(L0,x,y,tag)}
@@ -68635,7 +68777,7 @@ WLD_pillars(L0,R,.5,(L1,R1,x,y)=>WLD_prop(L1,"vines",x,y,{z:38,anchor:"top",colo
 WLD_glowPillars(L0,R,.25)},ambience(L0,dt){WLD_mood(this)
 WLD_motes(dt,10,(x,y)=>({kind:"ember",x:x,y:y,z:Math.random()*40,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,vz:2+Math.random()*4,g:-1,max:3+Math.random()*2,color:Math.random()<.7?"#8affd0":"#d8a8ff"}))}})
 def("themes","mine",{name:TX("theme.mine.name"),nouns:[TX("theme.mine.noun_1"),TX("theme.mine.noun_2"),TX("theme.mine.noun_3"),TX("theme.mine.noun_4")],music:"forge",pal:{dirt:"#5a4838",dirt2:"#645040",stone:"#7a6e62",stone2:"#6e6358",ore:"#6ad8ff",rail:"#8a8a96",sleeper:"#5a3e26",cliff:"#4a3e34",lip:"#5a4838",plank:"#7a5a38",rune:"#3a8ab8",runeHi:"#bff0ff",void:"#060504"},walls:{1:{h:38,cut:true,cutH:6,top:"#3a3028",side:"#5e5244",line:"#2e2620",face:"mine",roof:"rubble",beam:"#6a4a2a",accent:"#6ad8ff"},2:{h:40,top:"#6a4a2a",side:"#7a5a36",line:"#3a2616",face:"plank",roof:"plain",beam:"#5a3a1e"},3:{h:12,top:"#5e564e",side:"#6a4e34",line:"#2e2620",face:"plank",roof:"rubble"}},torch:"torch",light:"#ffc070",ambient:.13,lights:1.1,dark:[16,12,10],back:{sky:["#050404","#0e0a08","#1a1410"],layers:[{kind:"stalactites",color:"#140f0c",y:0,height:.22,parallax:.06},{kind:"fog",color:"#3a4a5a",y:.85,height:.2,parallax:.2,drift:2}]},floor:WLD_floor(WLD_fMine),decorate(L0,R){WLD_setup(L0,this)
-WLD_rails(L0,R)
+if(!L0._wrd)WLD_rails(L0,R)
 WLD_dress(L0,R,[{w:2.5,edge:1,inset:3.5,f:WLD_dd("post",{solid:true})},{w:2,edge:1,f:WLD_ps("crate",R=>({color:"#8a6a3a",size:R.range(1,1.3)}))},{w:2,edge:1,f:WLD_ps("barrel",R=>({color:"#7a5030",size:R.range(1,1.2)}))},{w:2,edge:1,f:WLD_ps("crystal",R=>({color:"#6ad8ff",size:R.range(.7,1.1)}))},{w:2,f:WLD_ps("rock",R=>({color:"#7a6e62",size:R.range(.8,1.4)}))},{w:1,f:WLD_ps("pot",{color:"#8a5a3a"})},{w:.8,edge:1,f:WLD_pp("sign",{color:"#8a6a3a"})}])},ambience(L0,dt){WLD_mood(this)
 WLD_motes(dt,6,(x,y)=>({kind:"dust",x:x,y:y,z:60+Math.random()*30,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,vz:-14-Math.random()*10,max:3.5,size:.8,color:"#9a8a78"}))
 if(Math.random()<dt*.6)WLD_motes(1,1,(x,y)=>({kind:"bit",x:x,y:y,z:80,vz:-30,g:300,bounce:.35,max:2,size:1,color:"#7a6e62"}),200)}})
@@ -68663,7 +68805,7 @@ WLD_rim(L0,R,[1,2],"rubble",{color:"#9a8e84",lip:"#7ab05a"})},ambience(L0,dt){WL
 WLD_motes(dt,12,(x,y)=>({kind:"spark",x:x-120,y:y,z:10+Math.random()*50,vx:150+Math.random()*60,vy:40,vz:0,max:.3+Math.random()*.3,color:"#ffffff",hot:"#ffffff"}))
 WLD_motes(dt,3,(x,y)=>({kind:"bit",x:x,y:y,z:50+Math.random()*30,vx:26+Math.random()*10,vy:10,vz:-6,max:6,size:1,color:Math.random()<.5?"#f8a8c8":"#ffffff"}))}})
 def("themes","aqueduct",{name:TX("theme.aqueduct.name"),nouns:[TX("theme.aqueduct.noun_1"),TX("theme.aqueduct.noun_2"),TX("theme.aqueduct.noun_3"),TX("theme.aqueduct.noun_4")],music:"rime",pal:{sett:"#6a7270",sett2:"#747c78",joint:"#243030",algae:"#3a6a4a",puddle:"#3a5a6a",curb:"#8a908a",cliff:"#4a5250",lip:"#3a6a4a",plank:"#5a4a3a",rune:"#2a9ab0",runeHi:"#c0f4ff",void:"#040a0e"},walls:{1:{h:38,cut:true,cutH:6,top:"#4a5250",side:"#6a7470",line:"#3a4240",face:"mossy",roof:"moss",accent:"#3a6a4a",stain:1},2:{h:42,top:"#8a928e",side:"#7a827e",line:"#4a5250",face:"mossy",roof:"slab",accent:"#3a6a4a",stain:1},3:{h:12,top:"#8a908a",side:"#6a7470",line:"#3a4240",face:"stone",roof:"slab",course:6}},torch:"torch",light:"#ffd090",ambient:.16,lights:1,dark:[6,14,22],back:{sky:["#030608","#081418","#0e2228"],layers:[{kind:"stalactites",color:"#0a1416",y:0,height:.2,parallax:.06},{kind:"fog",color:"#3a6a7a",y:.82,height:.22,parallax:.18,drift:3}]},floor:WLD_floor(WLD_fAqua),decorate(L0,R){WLD_setup(L0,this)
-WLD_channels(L0,R)
+if(!L0.plan.basins)WLD_channels(L0,R)
 WLD_dress(L0,R,[{w:1.6,edge:1,back:1,inset:3,gap:30,startGap:64,f:WLD_dd("waterfall")},{w:2,f:WLD_ps("pot",{color:"#8a6a5a"})},{w:2,gap:8,f:WLD_pp("grass",{color:"#4a8a5a"})},{w:1.5,edge:1,f:WLD_ps("barrel",{color:"#6a5a44"})},{w:1.5,edge:1,f:WLD_pp("pillar",R=>({color:"#8a928e",size:R.range(1,1.3),broken:R.chance(.5)}))},{w:1,f:WLD_ps("rock",{color:"#6a7270"})}])
 WLD_pillars(L0,R,.6,(L1,R1,x,y)=>WLD_prop(L1,"vines",x,y,{z:42,anchor:"top",color:"#3a6a4a",size:R1.range(.9,1.2)}))},ambience(L0,dt){WLD_mood(this)
 WLD_motes(dt,6,(x,y)=>({kind:"dust",x:x,y:y,z:2+Math.random()*12,vx:3,vy:2,vz:1,max:3,size:2,color:"#a8c8d0"}))
@@ -68717,16 +68859,22 @@ return edges}function WLD_farthest(cells,tags,w,h,nodes,ok=()=>true){const d=WLD
 let best=nodes[nodes.length-1],bd=-1
 for(const n of nodes.slice(1)){const v=d[Math.floor(n.cy)*w+Math.floor(n.cx)]
 if(v>bd&&ok(n)){bd=v
-best=n}}return best}def("layouts","islands",{name:"Islands",gen(R,o){const w=56,h=56,M=6,cells=new Array(w*h).fill(0),tags=new Array(w*h).fill("pit"),isl=[]
+best=n}}return best}def("layouts","islands",{name:"Islands",gen(R,o){const w=56,h=56,M=6,cells=new Array(w*h).fill(0),tags=new Array(w*h).fill("pit")
+let isl=[],joins=[],long=null
 const set=(x,y,v)=>{if(x>=1&&y>=1&&x<w-1&&y<h-1)tags[y*w+x]=v}
+for(let go=0;go<40&&!long;go++){isl=[]
 for(let tries=0;tries<900&&isl.length<12;tries++){const r=isl.length===0?R.range(5.4,6.3):R.range(3.7,6.4),x=R.range(M+r,w-M-r),y=R.range(M+r,h-M-r)
 if(isl.some(q=>Math.hypot(q.x-x,q.y-y)<q.r+r+R.range(3.2,5.6)))continue
-isl.push({x:x,y:y,r:r,edge:WLD_blob(R,r)})}for(const q of isl)for(let y=Math.floor(q.y-q.r*1.5);y<=q.y+q.r*1.5;y++)for(let x=Math.floor(q.x-q.r*1.5);x<=q.x+q.r*1.5;x++){const dx=x+.5-q.x,dy=y+.5-q.y
-if(Math.hypot(dx,dy)<=q.edge(Math.atan2(dy,dx)))set(x,y,null)}const bridge=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*4)
+isl.push({x:x,y:y,r:r,edge:WLD_blob(R,r)})}joins=WLD_tree(R,isl,R.int(1,2),7)
+long=WLD_gulf(isl,joins,go<26?17:9)}for(const q of isl)for(let y=Math.floor(q.y-q.r*1.5);y<=q.y+q.r*1.5;y++)for(let x=Math.floor(q.x-q.r*1.5);x<=q.x+q.r*1.5;x++){const dx=x+.5-q.x,dy=y+.5-q.y
+if(Math.hypot(dx,dy)<=q.edge(Math.atan2(dy,dx)))set(x,y,null)}const bridge=(a,b)=>{const out=[]
+const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*4)
 for(let i=0;i<=n;i++){const t=i/n,px0=Math.floor(lerp(a.x,b.x,t)-.5),py0=Math.floor(lerp(a.y,b.y,t)-.5)
 for(const[ox,oy]of[[0,0],[1,0],[0,1],[1,1]]){const x=px0+ox,y=py0+oy
-if(x>0&&y>0&&x<w-1&&y<h-1&&tags[y*w+x]==="pit")tags[y*w+x]="bridge"}}}
-for(const[i,j]of WLD_tree(R,isl,R.int(1,2),7))bridge(isl[i],isl[j])
+if(x>0&&y>0&&x<w-1&&y<h-1&&tags[y*w+x]==="pit"){tags[y*w+x]="bridge"
+out.push([x,y])}}}return out}
+for(const[i,j]of joins)bridge(isl[i],isl[j])
+const gulf=long&&bridge(isl[long.a],isl[long.b])
 for(let k=0,tries=0;k<7&&tries<200;tries++){const r=R.range(.9,1.9),x=R.range(M-2,w-M+2),y=R.range(M-2,h-M+2)
 let clear=true
 for(let yy=Math.floor(y-r-2);yy<=y+r+2&&clear;yy++)for(let xx=Math.floor(x-r-2);xx<=x+r+2;xx++)if(xx<0||yy<0||xx>=w||yy>=h||tags[yy*w+xx]!=="pit"){clear=false
@@ -68746,14 +68894,38 @@ if(tags[i]!==null||nearBridge(x,y,3))continue
 let rim=false
 for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]])if(tags[i+oy*w+ox]==="pit")rim=true
 if(rim&&Math.hypot(x+.5-rm.ix,y+.5-rm.iy)>2.8)cells[i]=3}}})
-const exit=WLD_farthest(cells,tags,w,h,rooms,rm=>rm.ir>=4.3&&rm.w>=4&&rm.h>=4)
-return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,start:[Math.floor(rooms[0].cx),Math.floor(rooms[0].cy)],exit:[Math.floor(exit.cx),Math.floor(exit.cy)],exitRoom:exit}}})
-def("layouts","caves",{name:"Caves",gen(R,o){const w=56,h=56,cells=new Array(w*h).fill(1),tags=new Array(w*h).fill(null),core=new Uint8Array(w*h),ch=[]
+const own=long&&rooms.find(rm=>rm.ix===isl[long.to].x&&rm.iy===isl[long.to].y&&rm.w>=4&&rm.h>=4),exit=own||WLD_farthest(cells,tags,w,h,rooms,rm=>rm.ir>=4.3&&rm.w>=4&&rm.h>=4),plan={isles:true}
+if(gulf)plan.causeway={cells:gulf.map(([x,y])=>[x+.5,y+.5])}
+return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,plan:plan,start:[Math.floor(rooms[0].cx),Math.floor(rooms[0].cy)],exit:[Math.floor(exit.cx),Math.floor(exit.cy)],exitRoom:exit}}})
+function WLD_gulf(isl,joins,more){const n=isl.length,far=(extra,s)=>{const D=isl.map(()=>1e9),open=new Set([s]),E1=extra?joins.concat([extra]):joins
+D[s]=0
+while(open.size){let u=-1
+for(const k of open)if(u<0||D[k]<D[u])u=k
+open.delete(u)
+for(const[i,j]of E1)if(i===u||j===u){const v=i===u?j:i,d=D[u]+Math.hypot(isl[i].x-isl[j].x,isl[i].y-isl[j].y)
+if(d<D[v]){D[v]=d
+open.add(v)}}}return D}
+const cross=(p,q,a,b)=>{const o=(s,t,u)=>Math.sign((t.x-s.x)*(u.y-s.y)-(t.y-s.y)*(u.x-s.x))
+return o(p,q,a)!==o(p,q,b)&&o(a,b,p)!==o(a,b,q)},D0=far(null,0)
+let best=null,bs=0
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const p=isl[i],q=isl[j],l=Math.hypot(p.x-q.x,p.y-q.y),gap=l-p.r-q.r
+if(gap<8||gap>17||joins.some(([a,b])=>a===i&&b===j||a===j&&b===i))continue
+if(isl.some((o,k)=>{if(k===i||k===j)return false
+const t=clamp(((o.x-p.x)*(q.x-p.x)+(o.y-p.y)*(q.y-p.y))/(l*l),0,1)
+return Math.hypot(p.x+(q.x-p.x)*t-o.x,p.y+(q.y-p.y)*t-o.y)<o.r*1.2+2.4})||joins.some(([a,b])=>![a,b].some(k=>k===i||k===j)&&cross(p,q,isl[a],isl[b])))continue
+const D1=far([i,j],0)
+for(let k=1;k<n;k++){if(isl[k].r<4.4||D1[k]<36||D1[k]>66||D0[k]-D1[k]<more)continue
+const s=Math.min(D0[k]-D1[k],30)+gap-Math.abs(D1[k]-52)*.7-(i&&j?0:9)
+if(s>bs){bs=s
+best=D1[i]<D1[j]?{a:i,b:j,to:k}:{a:j,b:i,to:k}}}}return best}def("layouts","caves",{name:"Caves",gen(R,o){const w=56,h=56,cells=new Array(w*h).fill(1),tags=new Array(w*h).fill(null),core=new Uint8Array(w*h),ch=[]
 const carve=(x,y,keep)=>{if(x>=2&&y>=2&&x<w-2&&y<h-2){cells[y*w+x]=0
 if(keep)core[y*w+x]=1}}
-for(let tries=0;tries<700&&ch.length<12;tries++){const r=ch.length===0?R.range(5,5.8):R.range(3.2,6.6),x=R.range(3+r,w-3-r),y=R.range(3+r,h-3-r)
-if(ch.some(q=>Math.hypot(q.x-x,q.y-y)<q.r+r+R.range(2.5,5)))continue
-ch.push({x:x,y:y,r:r,edge:WLD_blob(R,r)})}for(const q of ch)for(let y=Math.floor(q.y-q.r*1.4);y<=q.y+q.r*1.4;y++)for(let x=Math.floor(q.x-q.r*1.4);x<=q.x+q.r*1.4;x++){const dx=x+.5-q.x,dy=y+.5-q.y,d=Math.hypot(dx,dy),e=q.edge(Math.atan2(dy,dx))
+const H={x:R.range(23,33),y:R.range(23,33),r:R.range(7.8,9)}
+H.edge=WLD_blob(R,H.r)
+for(let tries=0;tries<700&&ch.length<11;tries++){const r=ch.length===0?R.range(5,5.8):R.range(3.2,6),x=R.range(3+r,w-3-r),y=R.range(3+r,h-3-r)
+if(Math.hypot(H.x-x,H.y-y)<H.r+r+R.range(2.5,4.5)||ch.some(q=>Math.hypot(q.x-x,q.y-y)<q.r+r+R.range(2.5,5)))continue
+ch.push({x:x,y:y,r:r,edge:WLD_blob(R,r)})
+if(ch.length===1)ch.push(H)}for(const q of ch)for(let y=Math.floor(q.y-q.r*1.4);y<=q.y+q.r*1.4;y++)for(let x=Math.floor(q.x-q.r*1.4);x<=q.x+q.r*1.4;x++){const dx=x+.5-q.x,dy=y+.5-q.y,d=Math.hypot(dx,dy),e=q.edge(Math.atan2(dy,dx))
 if(d<=e)carve(x,y,d<=e*.62)}const tunnels=[]
 const tunnel=(a,b)=>{let x=a.x,y=a.y,wob=R()*TAU
 const ph=R()*TAU,pts=[]
@@ -68765,12 +68937,20 @@ pts.push([x,y])
 const rad=1.02+.55*(.5+.5*Math.sin(s*.11+ph))
 for(let yy=Math.floor(y-rad);yy<=y+rad;yy++)for(let xx=Math.floor(x-rad);xx<=x+rad;xx++)if(Math.hypot(xx+.5-x,yy+.5-y)<=rad)carve(xx,yy,false)
 carve(Math.floor(x),Math.floor(y),true)}tunnels.push(pts)}
-for(const[i,j]of WLD_tree(R,ch,R.int(2,3),9))tunnel(ch[i],ch[j])
-for(let k=0;k<5&&tunnels.length;k++){const t=R.pick(tunnels)
-if(t.length<12)continue
-const[x0,y0]=t[R.int(4,t.length-5)],a=R()*TAU,d=R.range(2.2,3.2),pr=R.range(1.5,2.3),px0=x0+Math.cos(a)*d,py0=y0+Math.sin(a)*d
-for(let yy=Math.floor(py0-pr);yy<=py0+pr;yy++)for(let xx=Math.floor(px0-pr);xx<=px0+pr;xx++)if(Math.hypot(xx+.5-px0,yy+.5-py0)<=pr)carve(xx,yy,false)
-for(let s=0;s<=6;s++)carve(Math.floor(lerp(x0,px0,s/6)),Math.floor(lerp(y0,py0,s/6)),true)}for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x
+const E1=WLD_tree(R,ch,R.int(2,3),9)
+if(!E1.some(e=>e.includes(0)&&e.includes(1)))E1.push([0,1])
+for(const[i,j]of E1)tunnel(ch[i],ch[j])
+const pockets=[],HOLD=R.shuffle(["camp","hoard","hoard","den"]),rock=(x,y,r)=>{for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++)if(xx<2||yy<2||xx>=w-2||yy>=h-2||Math.hypot(xx+.5-x,yy+.5-y)<=r&&!cells[yy*w+xx])return false
+return true}
+for(let k=0;k<160&&pockets.length<HOLD.length;k++){const t=R.chance(.6)&&tunnels.length?R.pick(tunnels):null,q=t?t[R.int(0,t.length-1)]:R.pick(ch.slice(1)),x0=t?q[0]:q.x,y0=t?q[1]:q.y,a=R()*TAU,c=Math.cos(a),n=Math.sin(a),pr=R.range(2.2,2.8)
+let d=0
+while(d<14&&!rock(x0+c*d,y0+n*d,.8))d+=.5
+d+=pr+.8
+const px0=x0+c*d,py0=y0+n*d
+if(!rock(px0,py0,pr+1.4)||pockets.some(p=>Math.hypot(p.x-px0,p.y-py0)<11)||Math.hypot(ch[0].x-px0,ch[0].y-py0)<9)continue
+for(let yy=Math.floor(py0-pr);yy<=py0+pr;yy++)for(let xx=Math.floor(px0-pr);xx<=px0+pr;xx++){const e=Math.hypot(xx+.5-px0,yy+.5-py0)
+if(e<=pr)carve(xx,yy,e<=pr-.5)}for(let e=d;e>d-pr-4;e-=.4)for(const[ox,oy]of[[0,0],[1,0],[0,1],[1,1]])carve(Math.floor(x0+c*e-.5)+ox,Math.floor(y0+n*e-.5)+oy,true)
+pockets.push({x:px0,y:py0,r:pr,holds:HOLD[pockets.length],mouth:[-c,-n]})}for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x
 if(cells[i]===1&&(cells[i-1]===0||cells[i+1]===0||cells[i-w]===0||cells[i+w]===0)&&R.chance(.3))cells[i]=0}for(let pass=0;pass<2;pass++){const nx=cells.slice()
 for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x
 if(core[i]){nx[i]=0
@@ -68782,15 +68962,26 @@ for(let i=0;i<w*h;i++)if(cells[i]===0&&d0[i]<0)cells[i]=1
 const rooms=[]
 ch.forEach((q,i)=>{const rc=WLD_rect(cells,tags,w,h,Math.floor(q.x),Math.floor(q.y),12)
 if(rc&&rc.w>=3&&rc.h>=3&&(i===0||rooms.length))rooms.push(Object.assign(rc,{kind:"chamber",ix:q.x,iy:q.y,ir:q.r}))})
-const exit=WLD_farthest(cells,tags,w,h,rooms,rm=>rm.w>=4&&rm.h>=4)
+const mid=rooms.find(rm=>rm.ir===H.r),from=q=>WLD_bfs(cells,tags,w,h,Math.floor(q.cy)*w+Math.floor(q.cx)),dS=from(rooms[0]),dH=mid?from(mid):dS,cell=rm=>Math.floor(rm.cy)*w+Math.floor(rm.cx),wide=rm=>rm.w>=4&&rm.h>=4&&rm!==mid,past=rm=>wide(rm)&&!!mid&&dS[cell(mid)]+dH[cell(rm)]-dS[cell(rm)]<7
+const exit=WLD_farthest(cells,tags,w,h,rooms,rooms.slice(1).some(past)?past:wide),plan={}
+if(mid){mid.kind="heart"
+plan.heart={at:[H.x,H.y],r:H.r}
+plan.lanes=[{at:[H.x-H.r*1.2,H.y-2],dir:[1,0],len:24,late:0},{at:[H.x+2,H.y+H.r*1.2],dir:[0,-1],len:24,late:.5}]
+const a0=R()*TAU
+mid.lit=[0,1,2,3,4].map(k=>{const a=a0+k*TAU/5,c=Math.cos(a),n=Math.sin(a)
+let d=3
+while(d<H.r*1.35&&cells[Math.floor(H.y+n*(d+1.3))*w+Math.floor(H.x+c*(d+1.3))]===0)d+=.25
+return[H.x+c*d,H.y+n*d]})}rooms.extra=pockets.map(q=>{const rc=WLD_rect(cells,tags,w,h,Math.floor(q.x),Math.floor(q.y),5)
+return rc&&Object.assign(rc,{kind:"pocket",holds:q.holds,ix:q.x,iy:q.y,ir:q.r,mouth:q.mouth})}).filter(Boolean)
+plan.packs=rooms.extra.filter(q=>q.holds==="den").map(q=>({at:[q.cx,q.cy],few:true}))
 const reach=()=>{const d=WLD_bfs(cells,tags,w,h,s0)
 return rooms.every(rm=>d[Math.floor(rm.cy)*w+Math.floor(rm.cx)]>=0)}
 for(const rm of rooms){if(rm.ir<4.6)continue
-for(let k=R.int(1,3);k>0;k--){const a=R()*TAU,d=rm.ir*R.range(.36,.62),x=Math.floor(rm.ix+Math.cos(a)*d),y=Math.floor(rm.iy+Math.sin(a)*d),big=R.chance(.35),put=[[x,y]].concat(big?[[x+1,y],[x,y+1],[x+1,y+1]]:[])
+for(let k=rm===mid?(o.mechs||[]).includes("ice")?0:3:R.int(1,3);k>0;k--){const a=R()*TAU,d=rm.ir*R.range(.36,.62),x=Math.floor(rm.ix+Math.cos(a)*d),y=Math.floor(rm.iy+Math.sin(a)*d),big=R.chance(.35),put=[[x,y]].concat(big?[[x+1,y],[x,y+1],[x+1,y+1]]:[])
 if(put.some(([px0,py0])=>cells[py0*w+px0]!==0||Math.hypot(px0+.5-rooms[0].cx,py0+.5-rooms[0].cy)<3.5||Math.hypot(px0+.5-exit.cx,py0+.5-exit.cy)<3.5))continue
 const v=R.chance(.75)?2:3
 put.forEach(([px0,py0])=>{cells[py0*w+px0]=v})
-if(!reach())put.forEach(([px0,py0])=>{cells[py0*w+px0]=0})}}return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,start:[Math.floor(rooms[0].cx),Math.floor(rooms[0].cy)],exit:[Math.floor(exit.cx),Math.floor(exit.cy)],exitRoom:exit}}})
+if(!reach())put.forEach(([px0,py0])=>{cells[py0*w+px0]=0})}}return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,plan:plan,start:[Math.floor(rooms[0].cx),Math.floor(rooms[0].cy)],exit:[Math.floor(exit.cx),Math.floor(exit.cy)],exitRoom:exit}}})
 def("layouts","arena",{name:"Arena",bossOnly:true,gen(R,o){const w=52,h=50,cells=new Array(w*h).fill(1),tags=new Array(w*h).fill(null)
 const cx=26,cy=20,Ra=R.int(12,14),oct=R.chance(.5)
 const dist=(x,y)=>{const dx=Math.abs(x+.5-cx),dy=Math.abs(y+.5-cy)
@@ -68842,6 +69033,503 @@ if(rc&&rc.w>=3&&rc.h>=3&&!gal.some(q=>rc.x<q.x+q.w&&rc.x+rc.w>q.x&&rc.y<q.y+q.h&
 for(const c of chs)if(c!==first&&c.w>=9&&c.h>=8&&R.chance(.6))for(const[px0,py0]of[[c.x+2,c.y+2],[c.x+c.w-3,c.y+2],[c.x+2,c.y+c.h-3],[c.x+c.w-3,c.y+c.h-3]])cells[py0*w+px0]=2
 const exit=WLD_farthest(cells,tags,w,h,rooms,rm=>rm.kind==="chamber")
 return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,start:[Math.floor(rooms[0].cx),Math.floor(rooms[0].cy)],exit:[Math.floor(exit.cx),Math.floor(exit.cy)],exitRoom:exit}}})
+function WLD_sheet(w,h){const S={w:w,h:h,cells:new Array(w*h).fill(1),tags:new Array(w*h).fill(null),rooms:[],plan:{}},at=(x,y)=>x>=1&&y>=1&&x<w-1&&y<h-1?Math.floor(y)*w+Math.floor(x):-1
+S.put=(x,y,v=0,t=null)=>{const i=at(x,y)
+if(i>=0){S.cells[i]=v
+S.tags[i]=t}}
+S.is=(x,y)=>{const i=at(x,y)
+return i<0?1:S.cells[i]}
+S.box=(x,y,bw,bh,v=0,t=null)=>{for(let j=Math.floor(y);j<y+bh;j++)for(let i=Math.floor(x);i<x+bw;i++)S.put(i,j,v,t)}
+S.round=(cx,cy,r,v=0,t=null)=>{const f=typeof r==="function",m=f?14:r
+for(let j=Math.floor(cy-m);j<=cy+m;j++)for(let i=Math.floor(cx-m);i<=cx+m;i++){const dx=i+.5-cx,dy=j+.5-cy
+if(Math.hypot(dx,dy)<=(f?r(Math.atan2(dy,dx)):r))S.put(i,j,v,t)}}
+S.way=(a,b,wd=3,t=null)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*3)||1
+for(let i=0;i<=n;i++){const x=Math.floor(lerp(a[0],b[0],i/n)-wd/2+.5),y=Math.floor(lerp(a[1],b[1],i/n)-wd/2+.5)
+for(let j=0;j<wd;j++)for(let k=0;k<wd;k++)if(S.is(x+k,y+j)===1)S.put(x+k,y+j,0,t)}}
+S.room=(x,y,bw,bh,o)=>{const r=Object.assign({x:x,y:y,w:bw,h:bh,cx:x+bw/2,cy:y+bh/2},o)
+S.rooms.push(r)
+return r}
+S.fits=(x,y,max=13,o)=>{const r=WLD_rect(S.cells.map((c,i)=>S.tags[i]==="gear"?1:c),S.tags,w,h,Math.floor(x),Math.floor(y),max)
+return r&&r.w>=3&&r.h>=3&&!S.rooms.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y)?S.room(r.x,r.y,r.w,r.h,o):null}
+return S}function WLD_turned(S,k){const flip=!!(k&4),n=k&3,dim=q=>q&1?[S.h,S.w]:[S.w,S.h],[w,h]=dim(n)
+const pt=([x,y])=>{if(flip)x=S.w-x
+for(let i=0;i<n;i++)[x,y]=[dim(i)[1]-y,x]
+return[x,y]},way=([x,y])=>{if(flip)x=-x
+for(let i=0;i<n;i++)[x,y]=[-y,x]
+return[x+0,y+0]}
+const cells=new Array(w*h),tags=new Array(w*h)
+for(let y=0;y<S.h;y++)for(let x=0;x<S.w;x++){const[a,b]=pt([x+.5,y+.5]),i=Math.floor(b)*w+Math.floor(a)
+cells[i]=S.cells[y*S.w+x]
+tags[i]=S.tags[y*S.w+x]}const known={at:pt,from:pt,to:pt,station:pt,dir:way,mouth:way,lit:l=>l.map(pt),cells:l=>l.map(pt),turn:v=>flip?-v:v}
+const all=o=>{if(Array.isArray(o))return o.map(all)
+if(!o||typeof o!=="object")return o
+const q={}
+for(const key in o)q[key]=known[key]&&o[key]?known[key](o[key]):all(o[key])
+return q}
+const room=r=>{const a=pt([r.x,r.y]),b=pt([r.x+r.w,r.y+r.h]),x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),bw=Math.abs(a[0]-b[0]),bh=Math.abs(a[1]-b[1])
+const q=Object.assign(all(r),{x:x,y:y,w:bw,h:bh,cx:x+bw/2,cy:y+bh/2})
+if(r.ir)[q.ix,q.iy]=pt([r.ix,r.iy])
+return q}
+const rooms=S.rooms.map(room),cell=p=>pt(p).map(Math.floor)
+if(S.rooms.extra)rooms.extra=S.rooms.extra.map(room)
+return{w:w,h:h,cells:cells,tags:tags,rooms:rooms,plan:all(S.plan),start:cell(S.start),exit:cell(S.exit),exitRoom:rooms[S.rooms.indexOf(S.exitRoom)]}}def("layouts","galleries",{name:"Galleries",gen(R,o){const C=33,S=WLD_sheet(66,66),hall=R.range(7.2,7.9),well=3.2,last=R.int(1,3),end=[0,1,2,3].map(()=>R.int(27,29)),main=k=>k===0||k===last,mid=[]
+const turned=(k,x,y)=>{for(let i=0;i<k;i++)[x,y]=[-y,x]
+return[x+0,y+0]},pt=(k,u,v)=>{const[x,y]=turned(k,-u,-v)
+return[C+x,C+y]}
+const box=(k,u,v,du,dv,val)=>{const a=pt(k,u,v),b=pt(k,u+du,v+dv)
+S.box(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),val)},room=(k,u,v,du,dv,q)=>{const a=pt(k,u,v),b=pt(k,u+du,v+dv)
+return S.room(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),q)}
+S.round(C,C,hall)
+for(let k=0;k<4;k++){const e=end[k],v0=main(k)?0:1,wide=main(k)?8:6
+box(k,0,v0,e,wide)
+for(const[u,v]of[[R.int(9,11),v0-2],[R.int(17,18),v0+wide],[R.int(22,23),v0-2]])if(R.chance(.8))box(k,u,v,3,2)
+if(main(k)){box(k,e-9,4,9,10)
+for(let u=9;u<e-9;u+=4)for(const v of[2,5])box(k,u,v,1,1,2)}else box(k,e-7,-1,7,11)}S.start=pt(0,end[0]-4.5,10)
+S.exit=pt(last,end[last]-4.5,10)
+room(0,end[0]-9,6,9,8,{kind:"chamber"})
+for(let k=0;k<4;k++){const next=k+1&3,short=k===0&&next===last||k===last&&next===0,u=R.int(4,5),du=R.int(8,9),dv=R.int(8,9),v=R.int(11,12),door=u+R.int(1,du-4),posts=R.chance(.5)
+if(short&&R.chance(.3))continue
+box(k,u,v,du,dv)
+mid.push([k,u,v,du,dv])
+if(!short||k!==0)box(k,door,6,3,6)
+if(!short||k===0)box(k,-1,v+3,u+2,3)
+if(posts)for(const[a,b]of[[2,2],[du-3,dv-3]])box(k,u+a,v+b,1,1,2)}S.round(C,C,well,0,"pit")
+let heart=null
+for(let k=0;k<4;k++)heart=S.fits(C+Math.cos(k*Math.PI/2)*(well+hall)/2,C+Math.sin(k*Math.PI/2)*(well+hall)/2,6,{kind:"ring",lit:[],thick:.6})||heart
+if(heart){heart.hole={x:C*T16,y:C*T16,r:well*T16}
+heart.lit=[0,1,2,3].map(k=>pt(k,hall-1,0))}for(const q of mid)room(...q,{kind:"chamber"})
+for(let k=0;k<4;k++){const e=end[k],m=main(k)
+room(k,8,m?0:1,e-(m?17:15),m?8:6,{kind:"gallery",whole:true,thick:.7,lit:m?[pt(k,11,7.1),pt(k,15,.9)]:[pt(k,12,1.9)]})
+if(!m)room(k,e-7,-1,7,11,{kind:"chamber",whole:true,lit:[pt(k,e-1.2,-.1),pt(k,e-1.2,9)]})}S.exitRoom=room(last,end[last]-9,6,9,8,{kind:"chamber",whole:true})
+S.plan.lanes=[{at:pt(last,-hall,4),dir:turned(last,-1,0),len:40,late:.4},{at:pt(0,end[0],4),dir:turned(0,1,0),len:40,late:0}].concat([1,2,3].filter(k=>k!==last).map((k,i)=>({at:pt(k,end[k],4),dir:turned(k,1,0),len:end[k]-7,late:.62+i*.2})))
+S.plan.eddy={at:[C,C],r:well,turn:-1}
+S.plan.calm=12
+return WLD_turned(S,R.int(0,7))}})
+def("layouts","line",{name:"Line",gen(R,o){const S=WLD_sheet(58,58),x0=R.int(10,11),x1=R.int(46,47),m=R.int(28,29),low=[R.chance(.5),R.chance(.5)],deep=[R.int(16,17),R.int(41,42)],out=[R.int(10,11),R.int(47,48)],c=R.int(28,30),T=S.plan.rails=[]
+const side=[0,1].map(k=>{const a=low[k]?deep[k]:out[k],b=low[k]?out[k]:deep[k],step=m+(low[k]?-1:1)*R.int(4,6)
+return{a:a,b:b,step:step,y:x=>x<step?a:b,in:low[k]?-1:1}})
+const rail=(ax,ay,bx,by,ring=false)=>{S.way([ax+.5,ay+.5],[bx+.5,by+.5],3)
+T.push({from:[ax+.5,ay+.5],to:[bx+.5,by+.5],ring:ring})}
+for(const q of side){rail(x0,q.a,q.step,q.a,true)
+rail(q.step,q.a,q.step,q.b,true)
+rail(q.step,q.b,x1,q.b,true)}rail(x0,side[0].a,x0,side[1].a,true)
+rail(x1,side[0].b,x1,side[1].b,true)
+rail(m,side[0].y(m),m,side[1].y(m))
+S.box(x0-2,c-5,11,10)
+S.start=[x0+6,c]
+S.room(x0+2,c-5,7,10,{kind:"chamber"})
+const st=c+R.pick([-2,2])
+S.plan.station=[x0+.5,st+.5]
+S.box(x0+2,st-2,2,5,0,"boards")
+S.plan.posts=[-2,2].map(d=>({at:[x0+3.6,st+.5+d*1.35]}))
+const cw=R.int(12,13),ch=R.int(10,12),cy=29,e=R.int(27,31)
+S.box(m-(cw>>1),cy-(ch>>1),cw,ch)
+for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){const X=a?m-(cw>>1)+cw-1:m-(cw>>1),Y=b?cy-(ch>>1)+ch-1:cy-(ch>>1)
+S.put(X,Y,1)
+S.put(X+(a?-2:2),Y+(b?-2:2),2)}S.way([x0+8,c],[m-(cw>>1)+1,c],3)
+const put=[],halves=side.flatMap((q,k)=>[[Math.round((x0+Math.min(q.step,m))/2)+R.int(0,1),q.a,k],[Math.round((Math.max(q.step,m)+x1)/2)-R.int(0,1),q.b,k]])
+for(const[x,y,k]of halves){const w=R.int(9,11),h=R.int(8,9),X=x-(w>>1),Y=y-(h>>1)+R.int(0,1)-(k?1:0)
+S.box(X,Y,w,h)
+put.push([X,Y,w,h])
+if(R.chance(.4))for(const s of[2,w-3])S.put(X+s,k?Y+h-2:Y+1,2)}side.forEach((q,k)=>{const x=q.in>0?Math.round((q.step+x1)/2)+R.int(1,3):Math.round((q.step+x0)/2)-R.int(1,3),y=q.in>0?q.b:q.a,far=k?S.h-7:6,w=R.int(7,8),X=x-(w>>1),Y=far-3
+rail(x,y,x,far+(k?-1:1))
+S.box(X,Y,w,7)
+S.room(X,Y,w,7,{kind:"vault"})})
+for(const{from:[ax,ay],to:[bx,by]}of T){const n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))
+for(let k=0;k<=n;k++){const x=lerp(ax,bx,n?k/n:0),y=lerp(ay,by,n?k/n:0)
+if(S.is(x,y)>1)S.put(x,y)}}S.room(m-(cw>>1)+1,cy-(ch>>1)+1,cw-2,ch-2,{kind:"cavern"})
+for(const q of put)S.room(...q,{kind:"chamber"})
+S.box(x1-8,e-5,11,10)
+S.exit=[x1-5,e]
+S.exitRoom=S.room(x1-8,e-5,7,10,{kind:"chamber"})
+S.plan.calm=12
+return WLD_turned(S,R.int(0,7))}})
+def("layouts","works",{name:"Works",gen(R,o){const S=WLD_sheet(64,58),G=S.plan.gears=[],teeth=R.int(30,34),r0=R.range(6.7,7.4),cx=32,cy=29,K=2.2,clear=(x,y,r,but)=>x-r>1.5&&y-r>1.5&&x+r<S.w-1.5&&y+r<S.h-1.5&&!S.put.taken.some(q=>q!==but&&Math.hypot(q[0]-x,q[1]-y)<q[2]+r+1.2)
+S.put.taken=[]
+const gear=(x,y,n,turn)=>{const r=r0*n/teeth,g={at:[x,y],r:r,n:n,turn:turn}
+G.push(g)
+S.put.taken.push([x,y,r+K])
+return g},dial=(x,y,r,o1)=>{S.put.taken.push([x,y,r])
+S.round(x,y,r)
+return[x,y,r,o1]}
+const hub=gear(cx,cy,teeth,1),dials=[]
+let first=null,end=null
+for(const s of[-1,1]){const n=R.int(Math.round(teeth*.72),Math.round(teeth*.82)),r=r0*n/teeth,a=(s<0?Math.PI:0)+R.range(-.42,.42),g=gear(cx+Math.cos(a)*(r0+r),cy+Math.sin(a)*(r0+r),n,-1)
+g.way=a
+if(s<0)first=g
+else end=g}for(const g of G)S.round(g.at[0],g.at[1],g.r+K)
+const beyond=(g,r)=>{for(let k=0;k<40;k++){const a=g.way+(k?R.range(-1.2,1.2):R.range(-.4,.4)),d=g.r+K+r-.4,x=g.at[0]+Math.cos(a)*d,y=g.at[1]+Math.sin(a)*d
+if(clear(x,y,r,S.put.taken[G.indexOf(g)]))return[x,y,r,a,g]}return null}
+const A=beyond(first,4.1)||[first.at[0],first.at[1]-3,3,0,first],Z=beyond(end,4.8)||[end.at[0],end.at[1]+3,3,0,end]
+for(const[x,y,r]of[A,Z]){S.put.taken.push([x,y,r])
+S.round(x,y,r)}S.start=[A[0],A[1]]
+S.exit=[Z[0],Z[1]]
+S.fits(A[0],A[1],9,{kind:"dial"})
+for(const[g,want]of[[hub,2],[first,1],[end,1],[hub,3],[first,2]])for(let k=0,n=dials.filter(q=>q[3]===g).length;k<60&&n<want&&dials.length<5;k++){const r=R.range(3.9,4.7),a=R()*TAU,d=g.r+K+r+R.range(.8,2.4),x=g.at[0]+Math.cos(a)*d,y=g.at[1]+Math.sin(a)*d
+if(!clear(x,y,r,null))continue
+n++
+dials.push([x,y,r,g])
+S.put.taken.push([x,y,r])
+S.round(x,y,r)
+S.way([x,y],[g.at[0]+Math.cos(a)*(g.r+1),g.at[1]+Math.sin(a)*(g.r+1)],3)}for(const g of G)for(let k=0,n=0;k<24&&n<(g===hub?3:2);k++){const a=Math.floor(R()*4)*Math.PI/2+R.range(-.5,.5),x=Math.round(g.at[0]+Math.cos(a)*(g.r+K+1.2))-2,y=Math.round(g.at[1]+Math.sin(a)*(g.r+K+1.2))-2
+let rock=0
+for(let j=0;j<4;j++)for(let i=0;i<4;i++)if(S.is(x+i,y+j)===1)rock++
+if(rock<7||rock>13||x<2||y<2||x>S.w-6||y>S.h-6)continue
+n++
+S.box(x,y,4,4)}for(const g of G)S.round(g.at[0],g.at[1],g.r-.35,0,"gear")
+for(const[x,y]of dials)S.fits(x,y,9,{kind:"dial"})
+for(const g of G)for(const a of[.785,2.356,3.927,5.498])S.fits(g.at[0]+Math.cos(a)*(g.r+1.7),g.at[1]+Math.sin(a)*(g.r+1.7),6,{kind:"ring",thick:0})
+S.exitRoom=S.fits(Z[0],Z[1],10,{kind:"dial"})||S.rooms[S.rooms.length-1]
+S.plan.wells=[{at:hub.at,r:3.6}].concat(dials.map(([x,y,r])=>({at:[x,y],r:r})))
+S.plan.lanes=[{at:[cx-r0-K,cy-3],dir:[1,0],len:30,late:.3},{at:[first.at[0]+2.6,first.at[1]-first.r-K],dir:[0,1],len:20,late:0},{at:[end.at[0]-2.6,end.at[1]+end.r+K],dir:[0,-1],len:20,late:.6}]
+S.plan.packs=[[hub,5],[end,3]].flatMap(([g,n])=>Array.from({length:n},(_,k)=>{const a=g.at[0]+k*TAU/n
+return{at:[g.at[0]+Math.cos(a)*g.r*.6,g.at[1]+Math.sin(a)*g.r*.6]}}))
+S.plan.calm=12
+return WLD_turned(S,R.int(0,7))}})
+def("layouts","nave",{name:"Nave",gen(R,o){const n=R.int(3,4),S=WLD_sheet(n>3?68:62,48),y=24,bay=8,x0=n>3?9:11,xc=x0+n*bay,arm=R.int(8,9),xe=xc+9,L=R.int(7,8),nave=[]
+S.box(x0-7,y-5,7,10)
+S.start=[x0-4,y]
+S.room(x0-7,y-5,7,10,{kind:"chamber"})
+S.box(x0,y-8,n*bay,16)
+for(const s of[-1,1])for(let x=x0+1;x<xc;x+=4)S.box(x,s<0?y-5:y+4,1,1,2)
+for(const v of[-5,4])S.box(x0-1,y+v-(v<0?2:0),1,3)
+S.box(xc,y-8-arm,9,16+2*arm)
+S.box(xe,y-5,L,10)
+S.round(xe+L,y,5)
+for(const s of[-1,1])for(const x of[xc-1,xe])S.box(x,s<0?y-5:y+4,1,1,2)
+for(const s of[-1,1])S.put(xe+3,s<0?y-5:y+4,2)
+S.box(xe+L+4,y-2,1,4,3)
+S.plan.organ={at:[xe+L+4.4,y],dir:[-1,0]}
+S.plan.rose={at:[xc+4.5,y],dir:[1,0]}
+const side=[]
+for(const s of[-1,1])for(let k=0;k<n;k++){if(R.chance(.18))continue
+const w=6,d=R.int(5,6),X=x0+k*bay+1,Y=s<0?y-9-d:y+9
+S.box(X,Y,w,d)
+const g=R.int(1,3),Ys=s<0?y-9:y+8
+for(let i=0;i<w;i++)S.put(X+i,Ys,i>=g&&i<g+2?0:3)
+side.push([X,Y,w,d])}for(let k=0;k<n;k++)nave.push(S.room(x0+k*bay,y-4,bay,8,{kind:"bay",whole:true,thick:k&&.7+k*.45}))
+nave.push(S.room(xc,y-5,9,10,{kind:"crossing",whole:true,thick:1.8}))
+for(const s of[-1,1])S.room(xc,s<0?y-8-arm:y+8,9,arm,{kind:"arm"})
+side.forEach((q,i)=>S.room(...q,{kind:"chapel",thick:i%3===1?0:1}))
+S.exit=[xe+L+2,y]
+S.exitRoom=S.room(xe,y-4,L+2,8,{kind:"choir",whole:true,thick:1.7})
+for(const r of nave.concat(S.exitRoom))r.lit=r===S.exitRoom?[[r.x+1.5,y-3.4],[r.x+1.5,y+3.4],[r.x+L,y-3.8],[r.x+L,y+3.8]]:[[r.x+3.5,y-3.6],[r.x+3.5,y+3.6]]
+S.plan.organ.lit=nave.concat(S.exitRoom).flatMap(r=>r.lit)
+S.plan.calm=12
+for(let x=x0-1;x<xe+L;x++)for(const v of[-1,0])if(S.is(x,y+v)===0)S.put(x,y+v,0,"runner")
+S.plan.altars=[[x0+bay*(n-2)+.5,y],[xc+4.5,y],[xe+2.5,y]].map(at=>({at:at}))
+S.plan.lanes=[{at:[x0,y-6],dir:[1,0],len:44,late:0},{at:[x0,y+7],dir:[1,0],len:44,late:.5}]
+return WLD_turned(S,R.pick([2,3,4,5]))}})
+def("layouts","locks",{name:"Locks",gen(R,o){const S=WLD_sheet(62,48),wide=[9,R.int(9,11),R.int(9,11),10],x=[4],Y=[],B=S.plan.basins=[],first=R.chance(.5)?1:0
+let y=22
+const rooms=[]
+for(let k=0;k<4;k++){const h=k===0?11:R.int(12,14)
+y=clamp(y+(k?R.int(-2,2):0),15+(h>>1)-3,30-(h>>1))
+Y.push([y-(h>>1),h])
+if(k)x.push(x[k-1]+wide[k-1]+3)
+S.box(x[k],Y[k][0],wide[k],h)}for(let k=0;k<3;k++){const X=x[k]+wide[k],a=Math.min(Y[k][0],Y[k+1][0])-2,b=Math.max(Y[k][0]+Y[k][1],Y[k+1][0]+Y[k+1][1])+1,lo=Math.max(Y[k][0],Y[k+1][0]),hi=Math.min(Y[k][0]+Y[k][1],Y[k+1][0]+Y[k+1][1])-1,up=k+first&1,at=up?lo+1:hi-2,cells=[]
+for(let j=a;j<=b;j++)for(let i=0;i<3;i++){const on=k!==first&&j>=at&&j<at+2
+S.put(X+i,j,0,on?"bridge":"deep")
+if(!on)cells.push([X+i+.5,j+.5])}if(k!==first)for(const i of[-1,3])for(const j of[at-1,at+2])if(S.is(X+i,j)===0)S.put(X+i,j,3)
+B.push({cells:cells,from:[X+1.5,a],to:[X+1.5,b+1]})}S.start=[x[0]+4,Y[0][0]+(Y[0][1]>>1)]
+S.room(x[0],Y[0][0],wide[0],Y[0][1],{kind:"chamber"})
+S.exit=[x[3]+5,Y[3][0]+(Y[3][1]>>1)]
+{const lo=Math.max(...Y.map(q=>q[0]))+1,hi=Math.min(...Y.map(q=>q[0]+q[1]))-1,far=q=>Math.min(Math.abs(q-S.start[1]),Math.abs(q-S.exit[1]))
+let at=lo+1
+for(let q=lo+1;q<hi;q++)if(far(q)>far(at))at=q
+S.plan.lanes=[{at:[x[0],at],dir:[1,0],len:60,late:0}]}const pass=40
+for(const[k,up]of[[1,1],[2,R.chance(.5)?1:0],[3,1],[0,1],[2,0]]){const w=R.int(7,8),h=R.int(6,7),X=x[k]+R.int(0,Math.max(0,wide[k]-w)),T0=Y[k][0],Yr=up?T0-h-2:T0+Y[k][1]+2
+if(Yr<2||Yr+h>S.h-2||rooms.some(q=>X<q[0]+q[2]+1&&X+w+1>q[0]&&Yr<q[1]+q[3]+1&&Yr+h+1>q[1])||R.chance(.15))continue
+S.box(X,Yr,w,h)
+S.box(X+2,up?Yr+h:Yr-2,3,2)
+rooms.push([X,Yr,w,h])}const a=x[0]+3,b=x[2]+4,ya=Y[0][0]+Y[0][1],yb=Y[2][0]+Y[2][1],h0=Math.round((a+b)/2)-3
+S.way([a,ya-1],[a,pass],3)
+S.way([a,pass],[b,pass],3)
+S.way([b,pass],[b,yb-1],3)
+for(const[X,w]of[[a-4,6],[h0,8],[b-1,6]])S.box(X,pass-1,w,6)
+for(const k of[2,5])S.put(h0+k,pass+2,2)
+S.plan.packs=[{at:[h0+4,pass+3],few:true}]
+const space=(X,w,q)=>Object.assign({x:X,y:pass-1,w:w,h:6,cx:X+w/2,cy:pass+2,kind:"walk"},q)
+S.rooms.extra=[space(a-4,6,{lit:[[a-.6,ya+3.4],[a-3.5,pass+4.5]]}),space(h0,8,{lit:[[h0+.5,pass+4.5],[h0+7.5,pass+4.5]]}),space(b-1,6,{kind:"pocket",holds:"hoard",ix:b+2.6,iy:pass+2.6,ir:2.6,mouth:[-Math.SQRT1_2,-Math.SQRT1_2]})]
+for(const k of[1,2])S.room(x[k],Y[k][0],wide[k],Y[k][1],{kind:"chamber"})
+for(const q of rooms)S.room(...q,{kind:"vault"})
+S.exitRoom=S.room(x[3],Y[3][0],wide[3],Y[3][1],{kind:"chamber"})
+S.plan.calm=12
+return WLD_turned(S,R.int(0,7))}})
+function WLD_furnish(L0){const P0=L0.plan,keep=L0._wtk||(L0._wtk=[]),at=q=>[q.at[0]*T16,q.at[1]*T16]
+if(P0.laid)return
+P0.laid=true
+if(P0.rails)WLD_track(L0)
+if(P0.gears)for(const q of P0.gears)WLD_wheel(L0,q)
+if(P0.rose)WLD_rose(L0,P0.rose)
+if(P0.organ)WLD_organ(L0,P0.organ)
+for(const q of P0.basins||[])WLD_feeds(L0,q)
+for(const q of P0.posts||[]){const[x,y]=at(q)
+WLD_deco(L0,"post",x,y,{solid:true})
+keep.push([x,y])}for(const q of[].concat(P0.lanes||[],P0.wells||[],P0.altars||[]))keep.push(at(q))
+if(P0.station)keep.push(P0.station.map(v=>v*T16))}function WLD_bare(L0,x,y){const m=L0.map
+if(m.floorAt(x,y)==="gear")return true
+return!!L0._wrj&&[[0,0],[7,0],[-7,0],[0,7],[0,-7]].some(([a,b])=>m.floorAt(x+a,y+b)==="rail")}function WLD_clears(L0){const J=L0._wrj,W=L0.w,m=L0.map,on=(x,y,r)=>{const cx=Math.floor(x/T16),cy=Math.floor(y/T16),d=8.1+r*.7
+for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++)if(J[j*W+i]&&Math.abs((i+.5)*T16-x)<d&&Math.abs((j+.5)*T16-y)<d)return true
+return false}
+for(const t of L0.things){const r=t.r||5
+if(!t.solid||t.dead||t.deco==="cart"||!on(t.x,t.y,r))continue
+let to=null
+for(let d=1;d<=20&&!to;d++)for(let k=0;k<16&&!to;k++){const x=t.x+Math.cos(k*TAU/16)*d,y=t.y+Math.sin(k*TAU/16)*d
+if(on(x,y,r)||![[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>m.walkable(Math.floor((x+a*.7)/T16),Math.floor((y+b*.7)/T16)))||L0.things.some(q=>q!==t&&q.solid&&!q.dead&&Math.hypot(q.x-x,q.y-y)<(q.r||5)+r))continue
+to=[x,y]}if(to)[t.x,t.y]=to
+else t.dead=true}L0.things=L0.things.filter(t=>!t.dead)}function WLD_calm(L0){const m=L0.map,S=L0.start,far=L0.plan.calm*T16,about=[[0,0]].concat([20,36].flatMap(d=>Array.from({length:8},(_,k)=>[Math.cos(k*TAU/8)*d,Math.sin(k*TAU/8)*d]))),open=(x,y)=>m.walkable(Math.floor(x/T16),Math.floor(y/T16))
+const clear=(x,y)=>{const n=Math.ceil(Math.hypot(x-S.x,y-S.y)/7)
+for(let i=1;i<n;i++)if(m.cell(Math.floor(lerp(x,S.x,i/n)/T16),Math.floor(lerp(y,S.y,i/n)/T16))===1)return false
+return true},seen=(x,y)=>about.some(([a,b])=>Math.hypot(x+a-S.x,y+b-S.y)<far&&open(x+a,y+b)&&clear(x+a,y+b))
+const rooms=L0.rooms.slice(1).filter(r=>r.thick!==0),own=q=>rooms.filter(r=>q.x>=r.x*T16&&q.x<(r.x+r.w)*T16&&q.y>=r.y*T16&&q.y<(r.y+r.h)*T16)
+for(const q of L0.packs){if(q.few||!seen(q.x,q.y))continue
+let to=null
+for(const list of[own(q),rooms]){const C=list.flatMap(r=>Array.from({length:Math.max(0,(r.w-2)*(r.h-2))},(_,k)=>{const x=(r.x+1.5+k%(r.w-2))*T16,y=(r.y+1.5+Math.floor(k/(r.w-2)))*T16
+return[x,y,Math.hypot(x-q.x,y-q.y)+L0.packs.reduce((n,p)=>n+(p===q?0:Math.max(0,70-Math.hypot(p.x-x,p.y-y))),0)]})).sort((a,b)=>a[2]-b[2])
+to=C.find(([x,y])=>open(x,y)&&!seen(x,y))
+if(to)break}if(to)[q.x,q.y]=to}}function WLD_feeds(L0,q){const a=q.from,b=q.to,l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=Math.round((a[0]-b[0])/l)+0,ny=Math.round((a[1]-b[1])/l)+0,[e,x,y]=nx+ny<0?[a,nx,ny]:[b,-nx+0,-ny+0]
+WLD_deco(L0,"waterfall",(e[0]-x*.3)*T16,(e[1]-y*.3)*T16,{nx:x,ny:y,w:13,rad:20})
+addThing(L0,{kind:"WLD_mill",x:(e[0]-x*1.75)*T16,y:(e[1]-y*1.75)*T16,r:0,solid:false,hittable:false,overVoid:true,dx:x,dy:y,lv:L0,a:0,v:1,update(dt){const wet=L0.map.floorAt(this.x,this.y)==="deep"
+this.v=approach(this.v,wet?1:0,dt*.8)
+this.a+=this.v*dt*1.15
+if(wet&&WLD_awake(this)&&Math.random()<dt*9)P.add({kind:"dust",x:this.x+(Math.random()-.5)*20,y:this.y+(Math.random()-.5)*20,z:2,vz:12+Math.random()*14,g:5,drag:2,max:.7,size:1.6,color:"#d8eef8"})},draw(r){WLD_millDraw(this,r)}})}function WLD_millDraw(t,r){if(!r.visible(t.x,t.y,16,40,60,30))return
+const R0=21,z0=17,W=t.tn||(t.tn=[WLD_tn(t.lv,"#6e4a2c"),WLD_tn(t.lv,"#4c4a56")]),v=r.view,ax=-t.dy,ay=t.dx,near=ax*v.fx+ay*v.fy>0?1:-1,at=(a,d,o)=>r.w(t.x+t.dx*Math.cos(a)*d+ax*o,t.y+t.dy*Math.cos(a)*d+ay*o,z0+Math.sin(a)*d),n=12,wd=8
+r.queue(t.x,t.y,0,g=>{const s=v.zoom||1,line=(p,q,c,w)=>px.line(g,p[0],p[1],q[0],q[1],c,Math.max(1,Math.round(w*s))),rim=(o,c,hi)=>{for(let i=0;i<24;i++){const a=t.a+i/24*TAU,b=t.a+(i+1)/24*TAU
+line(at(a,R0-3,o),at(b,R0-3,o),c,2.6)
+line(at(a,R0-2,o),at(b,R0-2,o),hi,1)}},spokes=(o,c)=>{for(let i=0;i<6;i++)line(at(t.a+i/6*TAU,2,o),at(t.a+i/6*TAU,R0-3,o),c,2)}
+spokes(-near*wd,W[0].deep)
+rim(-near*wd,W[0].deep,W[0].sh)
+for(let i=0;i<n;i++){const a=t.a+i/n*TAU
+px.poly(g,[at(a,R0-6,-wd),at(a,R0+2,-wd),at(a,R0+2,wd),at(a,R0-6,wd)],Math.sin(a)>0?W[0].base:W[0].sh)
+if(Math.sin(a)>-.2)line(at(a,R0+2,-wd),at(a,R0+2,wd),t.v>.1&&Math.sin(a)>.3?"#cfe8f8":W[0].lt,1)}line(at(0,0,-wd-3),at(0,0,wd+3),W[1].base,4)
+spokes(near*wd,W[0].base)
+rim(near*wd,W[0].base,W[0].hi)
+const h=at(0,0,near*(wd+2))
+px.disc(g,h[0],h[1],3*s,W[1].deep)
+px.disc(g,h[0],h[1],2*s,W[1].lt)},{bias:.012})}function WLD_track(L0){const m=L0.map,w=L0.w,dir=L0._wrd=new Uint8Array(w*L0.h),join=L0._wrj=new Uint8Array(w*L0.h),ring=L0._wrr=new Uint8Array(w*L0.h),carts=[],R=RNG("emberdeep:track:"+(L0.rec&&L0.rec.seed||1))
+for(const q of L0.plan.rails){const[ax,ay]=q.from.map(Math.floor),[bx,by]=q.to.map(Math.floor),dx=Math.sign(bx-ax),dy=Math.sign(by-ay),n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))
+for(let k=0;k<=n;k++){const i=(ay+dy*k)*w+ax+dx*k
+if(m.cells[i])continue
+m.floorTags[i]="rail"
+dir[i]|=dx?1:2
+if(q.ring)ring[i]=1
+if(k<n)join[i]|=dx>0?1:dy>0?2:dx<0?4:8
+if(k)join[i]|=dx>0?4:dy>0?8:dx<0?1:2}if(n>7&&!q.ring){const k=R.int(4,n-3)
+carts.push([ax+dx*k,ay+dy*k,!dx])}}for(const b of L0.torches)if(m.floorTags[WLD_i(L0,b.x,b.y)]==="rail")for(const[x,y]of[[13,0],[-13,0],[0,13],[0,-13]]){const cx=Math.floor((b.x+x)/T16),cy=Math.floor((b.y+y)/T16)
+if(m.walkable(cx,cy)&&!m.floorTags[cy*w+cx]){b.x+=x
+b.y+=y
+break}}const S=L0.plan.station,put=([cx,cy,alongY])=>{const x=(cx+.5)*T16,y=(cy+.5)*T16
+if(Math.hypot(x-L0.exit.x,y-L0.exit.y)<60)return
+WLD_deco(L0,"cart",x,y,{solid:true,alongY:alongY})
+L0._wtk.push([x,y])}
+if(S){const i=Math.floor(S[1])*w+Math.floor(S[0])
+put([S[0]-.5,S[1]-.5,dir[i]===2])}R.shuffle(carts)
+for(const q of carts.slice(0,3))put(q)}function WLD_ownFloor(L0,x,y,tag,fn){const P0=L0.plan
+if(!P0)return undefined
+if(!tag||tag==="pit"){const q=P0.eddy
+if(!q)return undefined
+const dx=x-q.at[0]*T16,dy=y-q.at[1]*T16,d=Math.hypot(dx,dy)
+return d>(q.r+1.5)*T16||tag&&d<(q.r+.1)*T16?undefined:WLD_kerb(L0,q,dx,dy,d)}if(tag==="runner")return WLD_runner(L0,x,y,(a,b)=>fn(L0,a,b,null))
+if(tag==="rail"&&L0._wrj)return WLD_rail(L0,x,y,(a,b)=>fn(L0,a,b,null))
+if(tag==="boards")return WLD_boards(L0,x,y)
+if(tag==="ice"&&P0.heart)return WLD_sunk(L0,x,y,standardFloor(L0,x,y,tag,null))
+return undefined}function WLD_kerb(L0,q,dx,dy,d){const I=q.tn||(q.tn=(t=>({b:E.hex(t.base),l:E.hex(t.lt),s:E.hex(t.sh),d:E.hex(t.deep),h:E.hex(t.hi)}))(E.tones(L0.pal.slab||L0.pal.stone||L0.pal.rock||"#8a8478"))),rim=(q.r+1.5)*T16,far=rim-d,row=far<11?0:1,n=row?26:34,a=((Math.atan2(dy,dx)/TAU+1)*n+row*.5)%n,i=Math.floor(a),f=(a-i)*TAU*d/n,k=E.hash2(i+40*row,7)
+if(far<1.2||far>10.2&&far<11.6||f<1.1)return I.d
+return k>.86?I.s:(row?far<13:far<2.6)?I.l:f<2.2?I.h:k<.3?I.l:I.b}function WLD_sunk(L0,x,y,c){const H=L0.plan.heart,seed=(L0.rec&&L0.rec.seed)>>>0,I=H.worm||(H.worm={x:H.at[0]*T16,y:H.at[1]*T16,R:H.r*T16*.84,a:(seed>>>3)%628/100,s:seed&1?1:-1}),R0=I.R,dx=x-I.x,dy=(y-I.y)*I.s,d=Math.hypot(dx,dy)
+if(d>R0*1.2)return c
+const mix=(q,k)=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k,c[2]+(q[2]-c[2])*k],DARK=[44,78,122],BONE=[206,224,236],T=1.4*TAU,at=Math.atan2(dy,dx)
+const e=I.a+T,r1=R0*.34,hx=Math.cos(e)*r1,hy=Math.sin(e)*r1,h=e+Math.PI/2+.35,p=(dx-hx)*Math.cos(h)+(dy-hy)*Math.sin(h),q=Math.abs(-(dx-hx)*Math.sin(h)+(dy-hy)*Math.cos(h)),wd=p<4?12.5-p*p*.035:12-(p-4)*.34
+if(p>-15&&p<26&&q<wd){if(q>wd-1.6||p<-13.4||p>24.4)return mix(DARK,.75)
+if(Math.hypot(p-1,(q-6.2)*1.2)<3.7)return mix(DARK,.95)
+if(Math.hypot(p-18,(q-2.6)*1.6)<1.7)return mix(DARK,.8)
+if(q<.8&&p<12)return mix(DARK,.3)
+return mix(BONE,p>6&&q>wd-4&&(Math.floor(p)%4+4)%4<1?.15:.72)}let off=1e9,u=0
+const ang=((at-I.a)%TAU+TAU)%TAU
+for(let k=0;k<2;k++){const t=ang+k*TAU
+if(t>T)break
+const v=d-R0*(1-.66*t/T)
+if(Math.abs(v)<Math.abs(off)){off=v
+u=t/T}}const w=R0*(u<.7?.02+.125*Math.sin(u/.7*Math.PI/2):.145-.06*(u-.7)/.3),v=Math.abs(off)
+if(v>w+2)return c
+if(v>w)return mix(DARK,.25)
+const l=R0*T*(u-.33*u*u),m=(z,n)=>(z%n+n)%n
+if(v<2.4)return m(l,5)<3.4?mix(BONE,.78):mix(DARK,.7)
+if(v<w*.88&&u>.12&&m(l+v*.45,8.5)<2)return mix(BONE,.58)
+return mix(DARK,v>w-1.4?.42:.56)}function WLD_rail(L0,x,y,base){const P0=L0.pal,I=L0._wrl||(L0._wrl={rail:E.tones(P0.rail||"#8a8a96"),wood:E.tones(P0.sleeper||E.mix(P0.plank||"#5a3e26","#4a3220",.5))}),T=I.t||(I.t={l:E.hex(I.rail.lt),b:E.hex(I.rail.base),s:E.hex(I.rail.sh),h:E.hex(I.rail.hi),d:E.hex(I.rail.deep),wl:E.hex(I.wood.lt),w:E.hex(I.wood.base),wd:E.hex(I.wood.deep)})
+const i=WLD_i(L0,x,y),q=L0._wrj?L0._wrj[i]:0,lx=(x%16+16)%16-8,ly=(y%16+16)%16-8,ax=q&1||q&4,ay=q&2||q&8,two=(q&1)+(q>>1&1)+(q>>2&1)+(q>>3&1)===2
+if(ax&&ay&&!two){const a=Math.abs(lx),b=Math.abs(ly),d=Math.hypot(a,b),on=Math.abs(a-3.5)<.8||Math.abs(b-3.5)<.8
+if(d>8.4)return on?T.s:WLD_ballast(base,x,y)
+if(d>7.5)return T.wd
+return on?Math.min(a,b)<3?T.l:T.b:d>6.7?T.s:T.d}let al,ac
+if(ax&&ay){const cx=q&1?8:-8,cy=q&2?8:-8,dx=lx-cx,dy=ly-cy
+ac=Math.hypot(dx,dy)-8
+al=Math.atan2(dy,dx)*8+400}else{ac=ax||!ay?ly:lx
+al=(ax||!ay?x:y)+7e3}if(Math.abs(ac+3.5)<.9||Math.abs(ac-3.5)<.9)return(ac%1+1)%1<.45?T.h:T.s
+const la=al%7
+if(la<2.6&&Math.abs(ac)<6.5)return la<.6?T.wl:la>2?T.wd:T.w
+return WLD_ballast(base,x,y)}const WLD_ballast=(base,x,y)=>{const c=base(x,y)||[60,52,48],k=E.hash2(Math.floor(x/2),Math.floor(y/2))<.5?.72:.86
+return[c[0]*k,c[1]*k,c[2]*k]}
+function WLD_runner(L0,x,y,base){const m=L0.map,tg=m.floorTags,w=L0.w,i=WLD_i(L0,x,y),on=j=>tg[j]==="runner",lx=(x%16+16)%16,ly=(y%16+16)%16,I=L0._wrn||(L0._wrn=[E.tones(L0.pal.cloth||E.mix(L0.pal.rune||"#8a2a3a","#2a0a18",.62))].map(t=>({b:E.hex(t.base),l:E.hex(t.lt),h:E.hex(t.hi),s:E.hex(t.sh),d:E.hex(t.deep)}))[0])
+const e=Math.min(on(i-1)?99:lx,on(i+1)?99:16-lx,on(i-w)?99:ly,on(i+w)?99:16-ly),wear=WLD_n(x*.07+3,y*.07)
+if(e<.9||wear>.74&&e<4)return base(x,y)
+if(e<1.9)return I.d
+if(e<3.4)return I.l
+if(e<4.2)return I.d
+if(wear>.7&&WLD_n(x*.5,y*.5)>.5)return base(x,y)
+const along=on(i-1)||on(i+1)?on(i-w)&&on(i+w)?0:x:y,u=(along%48+48)%48-24,far=Math.abs(u)*.8+Math.max(0,14-e)
+if(Math.abs(far-9)<1)return I.h
+if(far<4.4)return I.l
+return(Math.floor(x)+Math.floor(y)&3)===0||wear<.3?I.s:I.b}function WLD_boards(L0,x,y){const m=L0.map,tg=m.floorTags,w=L0.w,i=WLD_i(L0,x,y),on=j=>tg[j]==="boards",I=L0._wbd||(L0._wbd=(t=>({b:E.hex(t.base),l:E.hex(t.lt),h:E.hex(t.hi),s:E.hex(t.sh),d:E.hex(t.deep)}))(E.tones(L0.pal.plank||"#6e4e30"))),lx=(x%16+16)%16,ly=(y%16+16)%16
+const alongX=L0.plan.station&&L0._wrd[Math.floor(L0.plan.station[1])*w+Math.floor(L0.plan.station[0])]===1,fx=on(i+1)?99:16-lx,fy=on(i+w)?99:16-ly
+if(fx<3||fy<3)return(alongX?fx<3?y:x:fy<3?x:y)%5.3<.8?I.d:I.s
+if(!on(i-1)&&lx<1.2||!on(i-w)&&ly<1.2)return I.d
+const a=alongX?x:y,b=alongX?y:x,q=a/5.33,k=Math.floor(q),f=q-k,v=E.hash2(k,31)
+if(f<.16)return I.d
+if(f<.32)return I.h
+const nail=(b%16+16)%16
+if(f>.5&&f<.72&&(Math.abs(nail-3)<.6||Math.abs(nail-13)<.6))return I.d
+if((b*.4+v*9)%3.7<.3)return I.s
+return v<.3?I.s:v>.8?I.l:I.b}function WLD_rose(L0,q){const x=q.at[0]*T16,y=q.at[1]*T16,[dx,dy]=q.dir,P0=L0.pal,C=["#d83a4a","#e8a030","#4a58d8","#e8a030"].map(c=>WLD_c(L0,c)),lies=(a,d)=>{const u=Math.cos(a)*d*1.45,v=Math.sin(a)*d
+return[x+dx*u-dy*v,y+dy*u+dx*v]},out=[]
+const leaf=(n,a0,r0,r1,wide,c)=>{for(let i=0;i<n;i++){const a=a0+i/n*TAU,p=[]
+for(const[f,s]of[[0,0],[.3,.8],[.62,1],[.86,.74],[1,0],[.86,-.74],[.62,-1],[.3,-.8]])p.push(lies(a+s*wide/(r0+(r1-r0)*f),r0+(r1-r0)*f))
+out.push([p,c[i%c.length]])}}
+leaf(12,0,19,47,5.6,C)
+leaf(12,TAU/24,47,56,3.2,[C[2],C[0]])
+leaf(6,0,5,17,4,[C[1],C[0]])
+const heart=[]
+for(let i=0;i<10;i++)heart.push(lies(i/10*TAU,4.4))
+out.push([heart,"#fff0c0"])
+return addThing(L0,{kind:"WLD_rose",x:x,y:y,r:0,solid:false,hittable:false,draw(r){if(!r.visible(x,y,0,100,80,80))return
+const k=.4+.05*Math.sin(game.time*.7)+.03*Math.sin(game.time*1.9+2)
+r.decal(g=>px.blend(g,k,"add",()=>{for(const[p,c]of out)px.poly(g,p.map(([a,b])=>r.w(a,b,0)),c)}),{emissive:.3})}})}const WLD_ORGAN={tall:[40,35,30,26,30,37,47,37,30,26,30,35,40],notes:[0,2,3,5,7,8,10,12,14,15,17,19,24],low:130.8,run:2.5}
+function WLD_organ(L0,q){const[dx,dy]=q.dir,x=q.at[0]*T16,y=q.at[1]*T16
+return addThing(L0,{kind:"WLD_organ",x:x,y:y,r:0,solid:false,hittable:false,dx:dx,dy:dy,lv:L0,lit:new Float32Array(13),lamps:null,spots:(q.lit||[]).map(([a,b])=>[a*T16,b*T16]),from:0,leap:0,n:0,left:0,slain:ED.stats?ED.stats.kills:0,z0:L0.map.height(Math.floor(q.at[0]),Math.floor(q.at[1]))||0,update(dt){WLD_organPlays(this,dt)
+WLD_lamps(this,dt)},draw(r){WLD_organDraw(this,r)
+WLD_lampsDraw(this,r)}})}function WLD_lamps(t,dt){if(!t.lamps){t.lamps=[]
+for(let i=0;i+1<t.spots.length;i+=2)t.lamps.push({k:0,x:(t.spots[i][0]+t.spots[i+1][0])/2,y:(t.spots[i][1]+t.spots[i+1][1])/2,b:[t.spots[i],t.spots[i+1]].map(([x,y])=>t.lv.torches.find(b=>Math.hypot(b.x-x,b.y-y)<20)).filter(Boolean)})}const N=t.lamps.length,h=ED.net&&netOwn()||nearestHero(t.x,t.y)
+if(t.n>(t.had||0)){t.leap=1
+if(!t.had&&h)t.from=t.lamps.reduce((a,q,i)=>Math.hypot(q.x-h.x,q.y-h.y)<Math.hypot(t.lamps[a].x-h.x,t.lamps[a].y-h.y)?i:a,0)}t.had=t.n
+t.leap=Math.max(0,t.leap-dt*2.6)
+t.lamps.forEach((q,i)=>{const on=(i>=t.from?i-t.from:N-1-i)<t.n
+if(!on&&!q.k)return
+q.k=approach(q.k,on?1:0,dt*(on?6:2.8))
+const k=1+q.k*(.2+.25*Math.min(1,t.n/13)+.25*t.leap)
+for(const b of q.b){b.i=(b.i===undefined?1.25:b.i)/(b.run||1)*k
+b.radius=(b.radius||124)/(b.wide||1)*(1+.12*q.k)
+b.run=k
+b.wide=1+.12*q.k
+if(on&&Math.random()<dt*2.5&&WLD_awake(b))P.add({kind:"ember",x:b.x+(Math.random()-.5)*6,y:b.y+(Math.random()-.5)*6,z:26,vz:26+Math.random()*20,drag:.4,max:1,color:"#ffb45a"})}})}const WLD_FLAME={candelabra:17,torch:15,firedrum:16,crystal:12,lamp:32}
+function WLD_lampsDraw(t,r){if(!t.lamps)return
+const hot=clamp((t.n-9)/4,0,1),out=E.mix("#e8482a","#ffa83a",hot),mid=E.mix("#ffa03a","#ffe48a",hot),core=E.mix("#fff0c0","#ffffff",hot),s=r.view.zoom||1
+for(const q of t.lamps)if(q.k>.02)for(const b of q.b){if(!r.visible(b.x,b.y,20,30,70,40))continue
+const up=WLD_FLAME[b.kind]
+r.queue(b.x,b.y,up?0:11,g=>{const[x,y0]=r.w(b.x,b.y,up?0:11),y=y0-(up||0)*s,H=q.k*(15+13*Math.min(1,t.n/13)+9*t.leap)*s,T=b.t*1.15,w=(3.1+1.3*hot)*s*(.5+.5*q.k)
+px.glow(g,1)
+for(const[c,k,u]of[[out,1,1],[mid,.66,.72],[core,.34,.42]])for(let i=-1;i<2;i++){const a=T*(9+i)+i*2.1,h=H*u*(i?.62+.14*Math.sin(a):.92+.1*Math.sin(a*1.3)),sw=(Math.sin(a*.7)*1.6+i*1.5)*s*u
+px.poly(g,[[x+(i*1.7-k*1)*w*.8,y],[x+i*w*.9+sw*.5-k*w*.7,y-h*.42],[x+i*w*.6+sw,y-h],[x+i*w*.9+sw*.5+k*w*.7,y-h*.42],[x+(i*1.7+k*1)*w*.8,y]],c)}r.glowDisc(g,x,y-H*.3,(8+4*t.leap)*s*q.k,out,.16)
+r.glowDisc(g,x,y-H*.15,4*s*q.k,mid,.3)},{emissive:true,bias:.004})}}function WLD_organPlays(t,dt){const S=t.lv.MKB_rush,now=ED.stats?ED.stats.kills:0,fresh=Math.max(0,now-t.slain),was=t.n
+t.slain=now
+t.left=fresh?WLD_ORGAN.run:t.left-dt
+if(S)t.n=S.t>0?S.n:0
+else if(fresh)t.n+=fresh
+else if(t.left<=0)t.n=0
+for(let i=0;i<13;i++){const on=i<t.n
+t.lit[i]=approach(t.lit[i],on?.62:0,dt*(on?.9:.7))}if(t.n<=was)return
+const i=(t.n-1)%13,h=ED.net&&netOwn()||nearestHero(t.x,t.y),k=h?.3+.7*hndNear(h,t,1.6):0,f=WLD_ORGAN.low*Math.pow(2,WLD_ORGAN.notes[i]/12)
+t.lit[i]=1
+if(game.time-(t.rang||0)<.07)return
+t.rang=game.time
+sfx([{wave:"saw",freq:f,dur:.75,vol:.035*k},{wave:"triangle",freq:f*2,dur:.6,vol:.05*k},{wave:"sine",freq:f/2,dur:.9,vol:.1*k}],{vary:0})
+if(t.n%13===0){sfx([{wave:"saw",freq:WLD_ORGAN.low,dur:1.8,vol:.05*k},{wave:"saw",freq:WLD_ORGAN.low*1.5,dur:1.8,vol:.04*k},{wave:"saw",freq:WLD_ORGAN.low*2.378,dur:1.8,vol:.035*k}],{vary:0})
+t.lit.fill(1)}}function WLD_organDraw(t,r){const{x:x,y:y,z0:z0,dx:dx,dy:dy}=t,v=r.view
+if(!r.visible(x,y,z0+30,90,90,90))return
+const all=t.lit.reduce((a,b)=>a+b,0)/13,hot="#ffb45a",near=-dx*v.fx-dy*v.fy>.3,P0=t.lv.pal,M=t.tn||(t.tn=[E.tones(E.mix(P0.bone||P0.stone||P0.slab||"#cfc6a8","#c8a050",.35)),E.tones("#3c2a24")])
+if(all>.02)L.add(x+dx*14,y+dy*14,z0+18,50+80*all,.25+.9*all,{color:"#ffb868"})
+r.queue(x,y,z0,g=>{const s=v.zoom||1,ax=-dy,ay=dx,wide=Math.max(2,2.3*s),up=near?.16:1,foot=[[-34,6],[34,6],[34,0],[-34,0]].map(([a,z])=>r.w(x+ax*a+dx*3,y+ay*a+dy*3,z0+z))
+px.poly(g,foot,M[1].base)
+px.line(g,foot[0][0],foot[0][1],foot[1][0],foot[1][1],M[1].hi)
+for(let i=0;i<13;i++){const o=(i-6)*5,h=WLD_ORGAN.tall[i]*up,k=t.lit[i],b=r.w(x+ax*o,y+ay*o,z0+5),a=r.w(x+ax*o,y+ay*o,z0+5+h),T=M[0],X=Math.round(b[0]),H=b[1]-a[1]
+if(H<2)continue
+px.rect(g,X-wide,a[1],wide*2,H,T.base)
+px.rect(g,X-wide,a[1],Math.max(1,wide*.6),H,T.lt)
+px.rect(g,X+wide-Math.max(1,wide*.7),a[1],Math.max(1,wide*.7),H,T.sh)
+px.ell(g,X,a[1],wide,wide*.55,T.deep)
+px.line(g,X-wide,b[1],X-wide,a[1],T.deep)
+if(near)continue
+const my=b[1]-8*s
+px.rect(g,X-wide+1,my,wide*2-2,Math.max(2,3*s),k>.05?E.mix("#3a1a10",hot,Math.min(1,k*1.3)):"#1a1210")
+px.rect(g,X-wide,my-Math.max(1,s),wide*2,Math.max(1,s),T.hi)
+px.rect(g,X-wide,my+6*s,wide*2,Math.max(1,s),T.sh)
+if(k>.05){px.glow(g,1)
+px.blend(g,.5*k,"add",()=>px.rect(g,X-wide+1,a[1],wide*2-2,H,hot))
+r.glowDisc(g,X,a[1]-1,(3+6*k)*s,"#ffcf8a",.5)
+r.glowDisc(g,X,my+1,4*s,hot,.35)}}},{bias:.01})}const WLD_turning=t=>t.way*TUNE.gearSpeed/t.rad
+function WLD_wheel(L0,q){const all=L0.plan.gears,k=all.indexOf(q),rad=q.r*T16,hub=all[0]
+let ph=0
+if(k){const a=Math.atan2(q.at[1]-hub.at[1],q.at[0]-hub.at[0]),u=(a/TAU*hub.n%1+1)%1
+ph=a+Math.PI-(.5-u)*TAU/q.n}if(k){const c=[Math.floor(q.at[0]),Math.floor(q.at[1])]
+for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(Math.hypot(c[0]+a+.5-q.at[0],c[1]+b+.5-q.at[1])<1.05)L0.map.blocked[(c[1]+b)*L0.w+c[0]+a]=1
+addThing(L0,{kind:"WLD_axle",x:q.at[0]*T16,y:q.at[1]*T16,r:15,solid:true,hittable:false,top:13,mapColor:"#c8963c",lv:L0,g:{way:q.turn,rad:rad,ph:ph},draw(r){WLD_axleDraw(this,r)}})}return addThing(L0,{kind:"WLD_wheel",x:q.at[0]*T16,y:q.at[1]*T16,r:0,rad:rad,n:q.n,ph:ph,way:q.turn,solid:false,hittable:false,lv:L0,overVoid:true,update(dt){WLD_carries(this,dt)},draw(r){WLD_wheelDraw(this,r)}})}function WLD_carries(t,dt){const w=WLD_turning(t),R2=(t.rad-2)**2,on=u=>{const dx=u.x-t.x,dy=u.y-t.y
+return dx*dx+dy*dy<R2},c=Math.cos(w*dt),s=Math.sin(w*dt),turn=(o,a,b)=>{const dx=o[a]-t.x,dy=o[b]-t.y
+o[a]=t.x+dx*c-dy*s
+o[b]=t.y+dx*s+dy*c},carry=u=>{const vx=-(u.y-t.y)*w,vy=(u.x-t.x)*w
+u.drift=u.drift?[u.drift[0]+vx,u.drift[1]+vy]:[vx,vy]}
+for(const h of ED.heroes)if(h.alive&&(h.z||0)<2.2&&!(h.act&&(h.act.placed||h.act.collide===false))&&on(h))carry(h)
+if(ED.net!=="client")for(const m of ED.foes)if(m.alive&&!(m.spawnT>0)&&!m.canFly&&!m.air&&(m.z||0)<2.2&&!(m.act&&m.act.placed)&&on(m)){carry(m)
+if(!(m.ai&&m.ai.aware)){m.facing+=w*dt
+if(m.homeX!==undefined)turn(m,"homeX","homeY")
+if(m.ai&&m.ai.wx!==undefined)turn(m.ai,"wx","wy")}}for(const m of ED.corpses)if(!((m.z||0)>1)&&on(m))turn(m,"x","y")
+for(const d of ED.drops)if(d.rest&&on(d))turn(d,"x","y")}function WLD_wheelDraw(t,r){if(!r.visible(t.x,t.y,0,t.rad*1.6,t.rad*1.3,t.rad*1.3))return
+const lv=t.lv,P0=lv.pal,a0=t.ph+WLD_turning(t)*(lv.t||0),I=t.tn||(t.tn={m:E.tones(E.mix(P0.gear||P0.brass||E.mix(P0.stone||P0.slab||P0.rock||"#6a6472","#9a8a6a",.3),"#241c1a",.42)),p:E.tones(E.mix(P0.iron||P0.stone2||P0.slab2||"#4a4652","#1a1820",.3))}),R0=t.rad,X=t.x,Y=t.y
+const w=(a,d)=>r.w(X+Math.cos(a)*d,Y+Math.sin(a)*d,0)
+r.decal(g=>{const M=I.m,D="#100d14",poly=(pts,c)=>px.poly(g,pts,c),disc=(d,c,n=44)=>{const p=[]
+for(let i=0;i<n;i++)p.push(w(i/n*TAU,d))
+poly(p,c)}
+disc(R0+5,D,56)
+const teeth=(out,c)=>{const p=[]
+for(let i=0;i<t.n;i++){const b=a0+i/t.n*TAU,k=TAU/t.n
+p.push(w(b-k*.31,R0-3.4-out),w(b-k*.17,R0+3-out),w(b+k*.17,R0+3-out),w(b+k*.31,R0-3.4-out))}poly(p,c)}
+teeth(0,M.sh)
+teeth(1,M.base)
+disc(R0*.885,M.lt)
+disc(R0*.885-1,M.base)
+disc(R0*.775,M.deep)
+disc(R0*.775-1,I.p.base)
+for(let i=0;i<6;i++){const b=a0+(i+.5)/6*TAU,p=[]
+for(let j=0;j<=4;j++)p.push(w(b-.33+j/4*.66,R0*.7))
+for(let j=4;j>=0;j--)p.push(w(b-.24+j/4*.48,R0*.33))
+poly(p,"#17141c")
+for(let j=1;j<6;j++){const d=R0*(.33+.37*j/6),A=w(b-.3,d),B=w(b+.3,d)
+px.line(g,A[0],A[1],B[0],B[1],I.p.sh,2)}}for(let i=0;i<12;i++){const b=a0+i/12*TAU,q=w(b,R0*.832)
+px.rect(g,q[0]-1,q[1]-1,2,2,M.hi)
+px.dot(g,q[0],q[1]+1,M.deep)}disc(R0*.25,M.deep,26)
+disc(R0*.25-1,M.base,26)
+disc(R0*.17,I.p.lt,20)
+disc(R0*.15,I.p.base,20)
+for(let i=0;i<6;i++){const q=w(a0+i/6*TAU,R0*.21)
+px.dot(g,q[0],q[1],M.hi)}const q0=w(a0,R0*.15),q1=w(a0+Math.PI,R0*.15)
+px.line(g,q0[0],q0[1],q1[0],q1[1],I.p.deep,2)})}function WLD_axleDraw(t,r){if(!r.visible(t.x,t.y,0,30,40,30))return
+const a0=t.g.ph+WLD_turning(t.g)*(t.lv.t||0),P0=t.lv.pal,M=t.tn||(t.tn=E.tones(P0.gear||P0.brass||E.mix(P0.stone||P0.slab||P0.rock||"#6a6472","#c8963c",.55)))
+const at=(a,d,z)=>r.w(t.x+Math.cos(a)*d,t.y+Math.sin(a)*d,z),disc=(g,d,z,c,n=24)=>{const p=[]
+for(let i=0;i<n;i++)p.push(at(i/n*TAU,d,z))
+px.poly(g,p,c)}
+r.queue(t.x,t.y,0,g=>{disc(g,18,0,"#0f0c14")
+for(let z=0;z<4;z++)disc(g,16.5,z,M.sh)
+disc(g,16.5,4,M.base)
+disc(g,14.5,4,M.deep)
+for(let z=4;z<12;z++)disc(g,13,z,z%4===3?M.deep:M.sh)
+disc(g,13.6,12,M.deep)
+disc(g,13.6,13,M.lt)
+disc(g,12.4,13,M.base)
+disc(g,6.4,13,M.sh)
+disc(g,5.6,13,M.deep)
+for(let i=0;i<8;i++){const q=at(a0+i/8*TAU,9.8,13)
+px.rect(g,q[0]-1,q[1]-1,2,2,M.hi)
+px.dot(g,q[0],q[1]+1,M.deep)}const p=[[-.14,12],[.14,12],[Math.PI-.14,12],[Math.PI+.14,12]].map(([a,d])=>at(a0+a,d,13))
+px.poly(g,p,M.deep)
+px.line(g,p[0][0],p[0][1],p[3][0],p[3][1],M.hi)})}netFile({things:{WLD_wheel:{still:true},WLD_axle:{still:true},WLD_rose:{still:true},WLD_organ:{still:true},WLD_mill:{still:true}}})
 {const SCN_tone=c=>{const[h,s,l]=E.toHsl(c)
 return E.hsl(h,s*.78,s>.3?l*.84:l)}
 const set=(window.ASSETS||{}).emberdeep
@@ -68877,10 +69565,47 @@ if(!(o.prop||E.SHAPES[id])||!SCN_free(L0,x,y,o.r||6)){if(o.opt)continue
 ok=false
 break}put.push([id,x,y,fa+(o.t||0)+R.range(-.1,.1),o])}if(!ok){L0._wtk.pop()
 continue}for(const p of put)SCN_put(L0,...p);(L0.scenery||(L0.scenery=[])).push({x:s[0],y:s[1],n:put.length})
-return true}return false}function SCN_dress(L0,th){const S=SCENES[th.id]
+return true}return false}const SCN_GROUND=new Set(["ice","snow","blood","water","web","boards"])
+const SCN_HOARD=[[D+"trunk-large-c",0,9,{r:7}],[D+"box-small-decorated",15,10],[D+"trunk-small-c",-16,13,{t:.7}],[D+"bottle-c-green",13,21],["candle",-10,24,{prop:1}]]
+function SCN_pocket(L0,R,rm){const{ix:ix=rm.cx,iy:iy=rm.cy,ir:ir=Math.min(rm.w,rm.h)/2,mouth:[fx,fy]=[0,1]}=rm,m=L0.map,W=L0.w,X0=ix*T16,Y0=iy*T16,rad=(ir+.8)*T16,soft=t=>t.kind==="deco"&&!t.hidden
+const cold=(L0.mechs||[]).includes("dark")||L0.theme.id==="frost"||L0.theme.id==="abyss",fire=cold?"ed:ashes":"ed:campfire"
+const lx=(rm.x+rm.w*.5)*T16,ly=(rm.y+1.2)*T16,lamp=L0.torches.concat(L0.things.filter(t=>t.kind==="MKB_lantern")).find(q=>Math.hypot(q.x-lx,q.y-ly)<3)
+const near=q=>Math.hypot(q.x-X0,q.y-Y0)<rad+40,runes=L0.runes.filter(near),held=L0.things.filter(t=>t!==lamp&&!t.dead&&!t.mark&&!soft(t)&&(t.solid||t.kind==="ward")&&near(t)),known=new Map
+const floor=(x,y,r)=>{if(Math.hypot(x-X0,y-Y0)>rad)return false
+for(let cy=Math.floor((y-r)/T16);cy<=Math.floor((y+r)/T16);cy++)for(let cx=Math.floor((x-r)/T16);cx<=Math.floor((x+r)/T16);cx++){const tg=m.floorTags[cy*W+cx]
+if(!m.walkable(cx,cy)||tg&&!SCN_GROUND.has(tg))return false}return true}
+const free=(x,y,r)=>{const k=Math.round(x)*4096+Math.round(y)+r/16
+let v=known.get(k)
+if(v===undefined)known.set(k,v=floor(x,y,r)&&!runes.some(q=>Math.hypot(x-q.x,y-q.y)<q.r+r)&&!held.some(t=>Math.hypot(t.x-x,t.y-y)<r+(t.r||5)+2))
+return v}
+const lay=(parts,must)=>{let best=null,bs=0
+for(let d=ir*T16+6;d>-8&&!(best&&best.length===parts.length);d-=3)for(const side of[0,7,-7,14,-14])for(const turn of[0,.5,-.5]){const a=Math.atan2(fy,fx)+turn,F=[Math.cos(a),Math.sin(a)],x0=X0-fx*d-fy*side,y0=Y0-fy*d+fx*side,put=[]
+let ok=true
+for(const[k,[id,u,v,o={}]]of parts.entries()){const x=x0-u*F[1]+v*F[0],y=y0+u*F[0]+v*F[1]
+if((o.prop||E.SHAPES[id])&&free(x,y,Math.min(o.r||6,7)))put.push([id,x,y,a+(o.t||0),o])
+else if(k<must){ok=false
+break}}const s=put.length*20+d-Math.abs(side)*.3-Math.abs(turn)*3
+if(ok&&put.length&&s>bs){bs=s
+best=put}}return best}
+const camp=SC.camp.parts.map(q=>q[0]==="ed:campfire"?[fire].concat(q.slice(1)):q),bed=camp.findIndex(q=>q[0]===D+"bedroll")
+camp.splice(1,0,camp.splice(bed,1)[0])
+const put=rm.holds==="den"?[]:rm.holds==="camp"&&lay(camp,2)||lay(SCN_HOARD,1)||lay([[D+"trunk-small-c",0,0,{r:4}]],1)||[]
+const on=(q,r)=>put.some(p=>Math.hypot(p[1]-q.x,p[2]-q.y)<r)
+for(const p of L0.props)if(!(p.z>0)&&on(p,13))p.hidden=true
+for(const t of L0.things)if(soft(t)&&!(t.z>0)&&on(t,9+(t.r||4))){t.hidden=true
+t.solid=false}for(const[id,x,y,a,o]of put)SCN_put(L0,id,x,y,a+R.range(-.1,.1),o)
+if(put.length)(L0.scenery||(L0.scenery=[])).push({x:put[0][1],y:put[0][2],n:put.length,pocket:rm})
+if(!lamp)return
+let at=null,bs=-1e9
+for(let j=-rad;j<=rad;j+=4)for(let i=-rad;i<=rad;i+=4){const qx=X0+i,qy=Y0+j
+if(!free(qx,qy,4.5)||on({x:qx,y:qy},17))continue
+const ahead=i*fx+j*fy,off=Math.abs(i*fy-j*fx),wall=[[13,0],[-13,0],[0,13],[0,-13]].some(([p,q])=>m.cell(Math.floor((qx+p)/T16),Math.floor((qy+q)/T16))>0),s=(wall?20:0)+Math.min(off,26)-Math.abs(ahead-6)*.4-(off<13&&ahead>0?30:0)
+if(s>bs){bs=s
+at=[qx,qy]}}if(at)[lamp.x,lamp.y]=at}function SCN_dress(L0,th){const S=SCENES[th.id]
 if(!S||!L0.map||!L0.rooms)return
 const R=RNG(Math.imul(L0.rec&&L0.rec.seed||1,2654435761)^6087909)
-for(const rm of WLD_spaces(L0)){const area=rm.w*rm.h,n=area>=110?2:area>=36?1:R.chance(.4)?1:0
+for(const rm of WLD_spaces(L0)){if(rm.kind==="pocket"){SCN_pocket(L0,R,rm)
+continue}const area=rm.w*rm.h,n=area>=110?2:area>=36?1:R.chance(.4)?1:0
 for(let k=0;k<n;k++)SCN_scene(L0,R,rm,R.weighted(S.scenes,sc=>sc.w))
 for(let k=clamp(Math.round(area/45),1,3);k>0;k--){const[id,o={}]=R.pick(S.scatter),s=WLD_spot(L0,R,rm,{gap:16})
 if(s&&SCN_free(L0,s[0],s[1],o.r||5))SCN_put(L0,id,s[0],s[1],R.range(0,TAU),o)}}}BUS.on("levelStart",({L:L0})=>{if(L0&&L0.kind==="level"&&!L0._scn){L0._scn=true
@@ -69243,8 +69968,8 @@ if(!K.share||depth<(K.from||1))continue
 n+=K.share()
 if(q<n)return had.some(t=>t.what===id)?"plain":id}return"plain"}def("placers","chests",{dressed:true,place(L0,R){if(!L0.exit)return
 const S=TRS_of(L0),depth=L0.depth||1,W=TRS_way(L0),lo=Math.round(Math.min(TUNE.chestLeast,TUNE.chestMost)),n=R.int(lo,Math.round(Math.max(lo,TUNE.chestMost))),put=[],far=(x,y)=>put.every(q=>Math.hypot(q[0]-x,q[1]-y)>90)
-const part=R.shuffle([0,1,2]),third=(x,y)=>Math.min(2,Math.floor(W.along(x,y)*3)),like=(x,y)=>{const off=W.off(x,y)
-return off<0?0:(off<6?.15+off*.03:off<40?1-Math.abs(off-20)/60:.25)*(third(x,y)===part[S.chests.length%3]?1:.12)}
+const part=R.shuffle([0,1,2]),third=(x,y)=>Math.min(2,Math.floor(W.along(x,y)*3)),hid=(x,y)=>(L0.rooms.extra||[]).some(r=>r.holds==="hoard"&&Math.hypot(x/T16-r.ix,y/T16-r.iy)<r.ir+1),like=(x,y)=>{const off=W.off(x,y)
+return off<0?0:hid(x,y)?1:(off<6?.15+off*.03:off<40?1-Math.abs(off-20)/60:.25)*(third(x,y)===part[S.chests.length%3]?1:.12)}
 const add=(x,y,f,size,p)=>{if(p)p.hidden=true
 const t=addThing(L0,TRS_chest(x,y,TRS_deal(R,depth,S.chests),f,size))
 S.chests.push(t)
@@ -69253,7 +69978,7 @@ addUse(L0,TRS_lidUse(t))
 return t}
 if(depth<3)part.sort((a,b)=>a-b)
 if(depth===1){const at=TRS_first(L0,R,W)
-if(at)add(at[0],at[1],at[2],1)}const trunks=L0.props.filter(p=>TRS_TRUNKS.has(p.name)&&!p.hidden&&p.so).map(p=>[W.calm(p.x,p.y)*TRS_shows(L0,p.x,p.y,W.seen)*(p.name.endsWith("large-c")?1.6:1)*R.range(.6,1.2),p])
+if(at)add(at[0],at[1],at[2],1)}const trunks=L0.props.filter(p=>TRS_TRUNKS.has(p.name)&&!p.hidden&&p.so).map(p=>[(hid(p.x,p.y)?3:W.calm(p.x,p.y)*TRS_shows(L0,p.x,p.y,W.seen))*(p.name.endsWith("large-c")?1.6:1)*R.range(.6,1.2),p])
 const shown=(x,y)=>W.seen(x,y)&&!TRS_behind(L0,x,y)&&!TRS_titled(L0,x,y),drawn=must=>trunks.map(([s,p])=>[s*like(p.x,p.y),p]).sort((a,b)=>b[0]-a[0]).some(([s,p])=>{if(s<=.3||p.hidden||!far(p.x,p.y)||must&&!shown(p.x,p.y))return false
 const f=TRS_front(L0,p,true),[x,y]=TRS_clear(L0,p.x,p.y,f)
 return TRS_eye(f)>-.45&&TRS_free(L0,x,y,6,p)&&TRS_solidAt(L0,x,y)&&!!add(x,y,f,1,p)}),ours=must=>{const at=TRS_nook(L0,R,7,(x,y)=>far(x,y)&&!(must&&!shown(x,y))?like(x,y)*W.calm(x,y):0,W.seen,600)
@@ -73643,7 +74368,7 @@ const cell=L0.cells[i],tag=map.floorTags&&map.floorTags[i]
 let col
 if(cell){if(!(floorAt(cx+1,cy)||floorAt(cx-1,cy)||floorAt(cx,cy+1)||floorAt(cx,cy-1)))continue
 col=cell===1?"#9a8ab8":"#7a6a98"}else if(tag==="pit")continue
-else col=tag==="water"||tag==="deep"?"#3a6aa8":tag==="ice"?"#8ab0d0":tag==="lava"?"#b84a1a":"#3e3458"
+else col=tag==="water"||tag==="deep"?"#3a6aa8":tag==="ice"?"#8ab0d0":tag==="lava"?"#b84a1a":tag==="rail"?"#8c8a98":tag==="gear"?"#8a6a38":tag==="runner"?"#6e2c3a":"#3e3458"
 px.poly(cg,[P0(cx*T16,cy*T16),P0(cx*T16+T16,cy*T16),P0(cx*T16+T16,cy*T16+T16),P0(cx*T16,cy*T16+T16)],col)}Object.assign(c,{key:key,v:L0.seenV,t:game.real,ox:bx0-2,oy:by0-2})}const hx=hp0[0]*k-c.ox,hy=hp0[1]*k-c.oy,sx0=Math.max(0,Math.round(hx-W0/2+1)),sy0=Math.max(0,Math.round(hy-H0/2+1))
 const dx0=Math.round(cxm-(hx-sx0)),dy0=Math.round(cym-(hy-sy0)),bw=Math.min(c.cv.width-sx0,x0+W0-1-dx0),bh=Math.min(c.cv.height-sy0,y0+H0-1-dy0)
 if(bw>0&&bh>0)g.drawImage(c.cv,sx0,sy0,bw,bh,dx0,dy0,bw,bh)
@@ -74865,7 +75590,7 @@ HND_many.set(name,[game.real,n])
 const q={vol:(o.vol===undefined?1:o.vol)*k/(1+.4*n),pitch:o.pitch||1,vary:o.vary===undefined?HND_TUNED.has(name)?.005:.07:o.vary}
 if(o.side&&h&&!SPL.on)q.pan=clamp(game.view.p(at.x-h.x,at.y-h.y)[0]/200,-1,1)*.8
 return(at===h&&!heroSeat(h)&&HND_SMALL.has(name)?padSfx:sfx)(name,q)}const HND_PLANKS=new Set(["ruins","forge","frost","fungal","mine","cavern"])
-const HND_FLOORS={water:"water",deep:"water",shallow:"water",snow:"soft",web:"soft",grass:"soft",tall:"soft",mud:"soft",sand:"soft",boards:"wood",rail:"wood",span:"wood"}
+const HND_FLOORS={water:"water",deep:"water",shallow:"water",snow:"soft",web:"soft",grass:"soft",tall:"soft",mud:"soft",sand:"soft",runner:"soft",boards:"wood",rail:"wood",span:"wood"}
 function hndGround(x,y){const L0=ED.L,tag=L0&&L0.map&&L0.map.floorAt?L0.map.floorAt(x,y):null,th=L0&&L0.theme&&L0.theme.id
 return tag==="bridge"?HND_PLANKS.has(th)?"wood":"stone":HND_FLOORS[tag]||(!tag&&th==="fungal"?"soft":"stone")}const HND_INTO={wall:"wall",foe:"body",hero:"body",thing:"wood",water:"water"}
 function sfxBody(u,o={}){const hard=o.hard===undefined?.6:clamp(o.hard,0,1),name="hnd_body_"+(HND_INTO[o.into]||hndGround(u.x,u.y))
@@ -77111,7 +77836,7 @@ I.press("dodge")
 c.hung=c.t
 h.bot.linger=true
 return}}def("scene","sundered-bridges",{at:"level",depth:3,hero:REEL_W(10,5),shot:1.5,stand:L0=>{const P=REEL_rope(L0)
-return P?REEL_band(L0,P.a[0],P.a[1],3,6):L0.exit?REEL_band(L0,L0.exit.x,L0.exit.y,40,50):[]},botStep:REEL_clipBridges,clip:{secs:28,plan:"exit",visit:8},moment:{verb:"reach",secs:30,win:"waystone",hero:REEL_W(7,4),prep:REEL_way,botStep:REEL_run,stand:L0=>REEL_ways(L0,52,64)}})
+return P?REEL_band(L0,P.a[0],P.a[1],3,6):L0.exit?REEL_band(L0,L0.exit.x,L0.exit.y,40,50):[]},botStep:REEL_clipBridges,clip:{secs:28,plan:"exit",visit:3},moment:{verb:"reach",secs:30,win:"waystone",hero:REEL_W(7,4),prep:REEL_way,botStep:REEL_run,stand:L0=>REEL_ways(L0,38,52)}})
 def("scene","molten-throne",{at:"level",depth:5,hero:REEL_W(16,8,[2,3]),shot:14,stand:REEL_boss,clip:{secs:32,plan:"fight",pace:[[4,1],[24,0]]},moment:{verb:"defeat",secs:60,win:"boss",hero:REEL_W(7,4,[1,2]),stand:REEL_boss,prep:REEL_alone,botStep:REEL_hunt}})
 def("scene","proving-grounds",{at:"proving",diff:{loot:4},shot:16,hero:REEL_W(20,10,[2,3],{skills:["blade","meteor","blink","frostnova","voidrift","bladestorm"],rank:5,depth:8}),prep(){PROVE.wave=2
 PROVE.next=0},botStep(){if(!ED.foes.length)PROVE.next=Math.min(PROVE.next,.2)},clip:{secs:30,plan:"fight"}})
@@ -77135,8 +77860,12 @@ for(const t of L0.things)if(t.kind==="rime"&&!t.dead)for(const m of ED.foes)if(m
 if(d<bd){bd=d
 best=t}}return best}def("scene","webbed-lair",{at:"level",depth:10,hero:REEL_W(24,12,[2,3],{skills:["blade","bladethrow","leap","frostnova","warcry","echo"]}),shot:14,stand:REEL_boss,clip:{secs:32,plan:"fight",pace:[[4,1],[24,0]]},moment:{verb:"defeat",secs:60,win:"boss",hero:REEL_W(14,11,[2,2]),stand:REEL_boss,prep:REEL_alone,botStep:REEL_hunt}})
 def("scene","howling-galleries",{at:"level",depth:4,hero:REEL_W(10,5),shot:10,stand:L0=>{const v=REEL_near(L0,"galevent",L0.start.x,L0.start.y)
-return v?REEL_band(L0,v.x,v.y,2,3):[]},prep(L0,h){REEL_aware(L0,h.x,h.y,1)},clip:{secs:26,plan:"fight"},moment:{verb:"reach",secs:30,win:"waystone",hero:REEL_W(8,4),prep:REEL_way,botStep:REEL_run,stand:L0=>REEL_ways(L0,40,50)}})
-def("scene","dan",{at:"level",depth:12,hero:{character:"dan",level:22,ilvl:11,rarity:[1,2]},shot:12,prep(L0,h){REEL_aware(L0,h.x,h.y,2)},clip:{secs:28,plan:"fight"}})
+return v?REEL_band(L0,v.x,v.y,2,3):[]},prep(L0,h){REEL_aware(L0,h.x,h.y,1)},clip:{secs:26,plan:"fight",visit:4},moment:{verb:"reach",secs:30,win:"waystone",hero:REEL_W(8,4),prep:REEL_way,botStep:REEL_run,stand:L0=>REEL_ways(L0,40,50)}})
+const REEL_lamps=L0=>{const o=L0.things.find(t=>t.kind==="WLD_organ"),q=o?o.spots:[],out=[]
+for(let i=0;i+1<q.length;i+=2)out.push([(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2])
+return out.sort((a,b)=>Math.hypot(a[0]-L0.start.x,a[1]-L0.start.y)-Math.hypot(b[0]-L0.start.x,b[1]-L0.start.y))}
+def("scene","dan",{at:"level",depth:12,hero:{character:"dan",level:22,ilvl:11,rarity:[1,2]},shot:12,stand:L0=>{const[q]=REEL_lamps(L0)
+return q?REEL_band(L0,q[0],q[1],0,2):[]},prep(L0,h){REEL_aware(L0,h.x,h.y,2)},clip:{secs:28,plan:"fight",visit:9}})
 def("scene","shuddering-descent",{at:"level",depth:15,hero:REEL_W(30,16,[2,3]),shot:14,stand:REEL_boss,clip:{secs:32,plan:"fight",pace:[[4,1],[24,0]]},moment:{verb:"survive",secs:30,win:"survive",hero:REEL_W(17,9),stand:REEL_boss,prep(){}}})
 const REEL_tossKeg=L0=>REEL_clusters(L0,"keg",40,1)[0]||null
 function REEL_tossSpots(L0,k){const sp=REEL_band(L0,k.x,k.y,5,9,32).filter(p=>{const d=Math.hypot(p.x-k.x,p.y-k.y)
@@ -77198,17 +77927,8 @@ let n=1
 BUS.on("step",()=>{if(ED.staged!==c||!ED.round||ED.round.done)return
 while(n<=due.length&&c.t>=due[n-1]){REEL_tossWave(W[n%W.length],n+1,true)
 n++}},"level")}}})
-function REEL_halls(L0){const M=L0.map,W=M.w,F=new E.FlowField(M),out=[]
-F.update(L0.exit.x,L0.exit.y)
-let j=Math.floor(L0.start.y/T16)*W+Math.floor(L0.start.x/T16)
-for(let n=0;n<W*M.h&&F.d[j]>0&&F.d[j]<1e9;n++){const cx=j%W,cy=j/W|0,r=L0.rooms.find(q=>cx>=q.x&&cx<q.x+q.w&&cy>=q.y&&cy<q.y+q.h)
-if(r&&!out.includes(r))out.push(r)
-let nx=-1
-for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,y=cy+dy,q=y*W+x
-if(x>=0&&x<W&&y>=0&&y<M.h&&F.d[q]<F.d[j]&&(nx<0||F.d[q]<F.d[nx]))nx=q}if(nx<0)break
-j=nx}return out.slice(1,-1)}function REEL_flood(L0){const M=L0.map,W=M.w,cell=o=>Math.floor(o.y/T16)*W+Math.floor(o.x/T16),keep=new Set(L0.torches.concat(L0.things.filter(t=>t.solid&&!t.dead)).map(cell)),out=[]
-REEL_halls(L0).forEach((r,k)=>{if(k%2===0)for(let cy=r.y;cy<r.y+r.h;cy++)for(let cx=r.x;cx<r.x+r.w;cx++){const i=cy*W+cx
-if(M.cells[i]===0&&!keep.has(i))out.push(i)}})
+function REEL_flood(L0){const out=[]
+L0.map.floorTags.forEach((t,i)=>{if(t==="bridge")out.push(i)})
 return out}function REEL_dig(L0,cells){const M=L0.map,W=M.w,S=L0.MKB_fl,set=new Set(cells),on=o=>set.has(Math.floor(o.y/T16)*W+Math.floor(o.x/T16))
 if(S){for(const i of cells){if(S.own[i]!==2)S.deep.push(i)
 S.own[i]=2
@@ -77218,18 +77938,18 @@ S.dirty=true}for(const i of cells)M.setFloor(i%W,i/W|0,"deep",true)
 M.floors={}
 if(L0.props)L0.props=L0.props.filter(p=>!on(p))
 for(const t of L0.things)if(on(t))t.dead=true
-for(let i=ED.foes.length-1;i>=0;i--)if(on(ED.foes[i]))ED.foes.splice(i,1)}const REEL_between=L0=>{const R=REEL_halls(L0).filter((r,k)=>k%2===1)
-return ED.foes.filter(m=>m.alive&&R.some(r=>m.x>=r.x*T16&&m.x<(r.x+r.w)*T16&&m.y>=r.y*T16&&m.y<(r.y+r.h)*T16))}
-function REEL_banks(L0,lo,hi,k=6){const e=L0.exit,M=L0.map,W=M.w
+for(let i=ED.foes.length-1;i>=0;i--)if(on(ED.foes[i]))ED.foes.splice(i,1)}const REEL_lock=(L0,n)=>{const r=L0.rooms.filter(q=>q.kind==="chamber")[n]
+return r?ED.foes.filter(m=>m.alive&&m.x>=r.x*T16&&m.x<(r.x+r.w)*T16&&m.y>=r.y*T16&&m.y<(r.y+r.h)*T16):[]}
+function REEL_banks(L0,room,k=6){const e=L0.exit,M=L0.map,W=M.w
 if(!e)return[]
 const cells=REEL_flood(L0),b=Uint8Array.from(M.blocked),w=Uint8Array.from(MOV_wet(L0).blocked)
 for(const i of cells){b[i]=1
 w[i]=0}const A=new E.FlowField(Object.assign(Object.create(M),{blocked:b})),B=new E.FlowField(Object.assign(Object.create(M),{blocked:w}))
 A.update(e.x,e.y)
 B.update(e.x,e.y)
-const out=[],pick=[],held=REEL_between(L0)
+const out=[],pick=[],held=REEL_lock(L0,1)
 for(let i=0;i<W*M.h;i++){const d=B.d[i],x=(i%W+.5)*T16,y=((i/W|0)+.5)*T16
-if(b[i]||A.d[i]<1e9||d<lo||d>hi||!botWalkable(L0,x,y))continue
+if(b[i]||A.d[i]<1e9||d>=1e9||x<room.x*T16||y<room.y*T16||x>(room.x+room.w)*T16||y>(room.y+room.h)*T16||!botWalkable(L0,x,y))continue
 if(L0.things.some(t=>t.solid&&!t.dead&&Math.hypot(t.x-x,t.y-y)<(t.r||5)+7)||held.some(m=>Math.hypot(m.x-x,m.y-y)<REEL_QUIET))continue
 const f=B.dir(x,y,e.x,e.y)
 out.push({d:d,i:i,x:x,y:y,facing:Math.atan2(f[1],f[0])})}out.sort((p,q)=>p.d-q.d||p.i-q.i)
@@ -77250,7 +77970,9 @@ return d}
 if(c.swum||c.t<11||MOV.off)return
 if(!c.sw){const s=REEL_longSwim(L0)
 if(!s){c.swum=true
-return}const far=Math.hypot(s.b[0]-h.x,s.b[1]-h.y)<Math.hypot(s.a[0]-h.x,s.a[1]-h.y)
+return}const steps=q=>{const F=new E.FlowField(L0.map)
+F.update(q[0],q[1])
+return F.d[Math.floor(h.y/T16)*L0.map.w+Math.floor(h.x/T16)]},far=steps(s.b)<steps(s.a)
 c.sw=far?{way:[s.b,s.q,s.p,s.a],k:0}:{way:[s.a,s.p,s.q,s.b],k:0}}const S=c.sw,[x,y]=S.way[S.k],d=go(x,y)
 c.watch.t=0
 if(c.t>20||S.k===3&&d<5&&!MOV_deep(L0,h.x,h.y)){c.swum=true
@@ -77260,8 +77982,10 @@ return}let mv=d>.1?[(x-h.x)/d,(y-h.y)/d]:[0,0]
 if(S.k===0&&d>22){if(!c.kf||c.kf.map!==L0.map)c.kf=new E.FlowField(L0.map)
 c.kf.update(x,y)
 mv=c.kf.dir(h.x,h.y,x,y)}I.worldMove=mv
-I.aimAt=[h.x+mv[0]*30+.01,h.y+mv[1]*30]}def("scene","drowned-aqueduct",{at:"level",depth:14,visit:11,shot:13,hero:REEL_W(18,9,[1,2],{skills:["blade","chainlightning","cleave","frostnova","uppercut","whirlwind"]}),stand:L0=>{const s=REEL_longSwim(L0)
-return s?REEL_band(L0,s.a[0],s.a[1],1,3):[]},prep(L0,h){REEL_aware(L0,h.x,h.y,2)},botStep:REEL_clipSwim,clip:{secs:25,plan:"fight"},moment:{verb:"reach",secs:40,win:"waystone",hero:REEL_W(18,9),botStep:REEL_swim,stand:L0=>REEL_banks(L0,46,60),prep(L0,h,c){if(!MOV.off)REEL_dig(L0,REEL_flood(L0))
+I.aimAt=[h.x+mv[0]*30+.01,h.y+mv[1]*30]}def("scene","drowned-aqueduct",{at:"level",depth:14,shot:14,hero:REEL_W(18,9,[1,2],{skills:["blade","chainlightning","cleave","frostnova","uppercut","whirlwind"]}),stand:L0=>{const s=REEL_longSwim(L0),foes=p=>ED.foes.filter(m=>m.alive&&Math.hypot(m.x-p[0],m.y-p[1])<220).length,at=s&&(foes(s.b)>foes(s.a)?s.b:s.a)
+return s?REEL_band(L0,at[0],at[1],1,3):[]},prep(L0,h){REEL_aware(L0,h.x,h.y,2)},botStep:REEL_clipSwim,clip:{secs:25,plan:"fight",visit:3},moment:{verb:"reach",secs:40,win:"waystone",hero:REEL_W(18,9),botStep:REEL_swim,stand:L0=>REEL_banks(L0,L0.rooms[0]),prep(L0,h,c){if(!MOV.off)REEL_dig(L0,REEL_flood(L0))
+const out=new Set(REEL_lock(L0,2))
+ED.foes=ED.foes.filter(m=>!out.has(m))
 REEL_way(L0,h,c)}}})
 function REEL_flight(L0){const T=T16,W=L0.map.w,near=(x,y)=>ED.foes.filter(m=>m.alive&&Math.hypot(m.x-x,m.y-y)<130).length
 let best=null,bs=-1e9
@@ -77368,8 +78092,8 @@ const C=Ch.L[k],d=Math.hypot(C.a[0]-h.x,C.a[1]-h.y)
 if(I._p.dodge&&d>40)return
 if(REEL_go(c,h,I,C.a[0]-C.ux*9,C.a[1]-C.uy*9,true)<60&&d<MOV_CABLE.near-1&&heroFree(h))MOV_ride(h,C)}def("scene","leaping-spires",{at:"level",depth:13,shot:1.3,hero:REEL_W(18,9,[1,2]),stand:L0=>{const F=REEL_flight(L0)
 return F?REEL_band(L0,F.p.x,F.p.y,1,3):[]},prep(L0,h){const F=REEL_flight(L0)
-if(F)REEL_aware(L0,F.p.to.x,F.p.to.y,2)},botStep:REEL_clipSpires,clip:{secs:28,plan:"fight"}})
-def("scene","spire-lines",{at:"level",depth:13,visit:19,moment:{verb:"reach",secs:35,win:"waystone",hero:REEL_W(17,9),botStep:REEL_lines,stand:L0=>REEL_isle(L0),prep(L0,h,c){if(!MOV.off)REEL_spires(L0)
+if(F)REEL_aware(L0,F.p.to.x,F.p.to.y,2)},botStep:REEL_clipSpires,clip:{secs:28,plan:"fight",visit:7}})
+def("scene","spire-lines",{at:"level",depth:13,visit:5,moment:{verb:"reach",secs:35,win:"waystone",hero:REEL_W(17,9),botStep:REEL_lines,stand:L0=>REEL_isle(L0),prep(L0,h,c){if(!MOV.off)REEL_spires(L0)
 REEL_way(L0,h,c)}}})
 def("archetypes","dummy",{name:TX("monster.dummy.name"),tags:["object"],minDepth:999,weight:0,noPack:true,hp:1e9,dmg:0,speed:0,r:5,xp:0,head:26,mass:3,stagger:false,ai:m=>{m.vx*=.8
 m.vy*=.8
@@ -77782,7 +78506,23 @@ let best=null,bs=1e9
 for(let i=0;i<16;i++){const a=i/16*TAU
 for(let d=6;d<=54;d+=6)if(botWalkable(L0,h.x+Math.cos(a)*d,h.y+Math.sin(a)*d)){const sc=d-14*Math.cos(E.angDiff(a,goalA))
 if(sc<bs){bs=sc
-best={a:a,d:d}}break}}return best}function botFissure(h,a){const L0=ED.L,c=Math.cos(a),s=Math.sin(a)
+best={a:a,d:d}}break}}return best}function botAshore(h,B,L0){const W=L0.map.w,D=B.flow.d,i0=Math.floor(h.y/T16)*W+Math.floor(h.x/T16),k=i0+":"+B.ft
+let q=B.shore
+if(!q||q.k!==k){q=B.shore={k:k,to:null}
+const from=new Map([[i0,-1]]),Q=[[i0,0]]
+let best=1e9,at=-1
+for(let n=0;n<Q.length&&n<400;n++){const[i,far]=Q[n]
+if(far*2>=best)break
+for(const j of[i+1,i-1,i+W,i-W]){if(from.has(j))continue
+const deep=L0.map.floorTags[j]==="deep"&&L0.map.cells[j]===0
+if(!deep&&!(D[j]<1e9))continue
+from.set(j,i)
+if(deep)Q.push([j,far+1])
+else if(far*2+D[j]<best){best=far*2+D[j]
+at=j}}}while(at>=0&&from.get(at)!==i0&&from.get(at)>=0)at=from.get(at)
+if(at>=0)q.to=[(at%W+.5)*T16,((at/W|0)+.5)*T16]}if(!q.to)return null
+const dx=q.to[0]-h.x,dy=q.to[1]-h.y,l=Math.hypot(dx,dy)||1
+return[dx/l,dy/l]}function botFissure(h,a){const L0=ED.L,c=Math.cos(a),s=Math.sin(a)
 if(L0.map.floorAt(h.x+c*9,h.y+s*9)!=="lava")return false
 for(let d=14;d<=34;d+=4)if(botWalkable(L0,h.x+c*d,h.y+s*d))return true
 return false}function botDanger(h){const ill=f=>f.team==="foe"||!!PTY.vs&&f.team==="hero"&&heroBehind(f)!==h
@@ -77838,7 +78578,7 @@ B.stuckSum=0
 B.slid=0}if(B.think<=0){B.think=.5
 botManage(h)}const B0=ED.boss,bossNear=B0&&B0.alive&&!B0.dormant&&Math.hypot(B0.x-h.x,B0.y-h.y)<160
 if(h.hp<h.maxHp*(bossNear?.5:.38)&&h.potions>0&&h.potionT<=0)I.press("potion")
-if(h.act&&h.act.swims){const g=B.goal,out=botLavaOut(h,g?Math.atan2(g[1]-h.y,g[0]-h.x):h.facing),a=out?out.a:h.facing
+if(h.act&&h.act.swims){const g=B.goal,by=B.flow&&B.flow.map===L0.map?botAshore(h,B,L0):null,out=by?null:botLavaOut(h,g?Math.atan2(g[1]-h.y,g[0]-h.x):h.facing),a=by?Math.atan2(by[1],by[0]):out?out.a:h.facing
 I.worldMove=[Math.cos(a),Math.sin(a)]
 I.aimAt=[h.x+I.worldMove[0]*30,h.y+I.worldMove[1]*30]
 B.stuck=0
@@ -86563,7 +87303,7 @@ return()=>[...bad].filter(([k])=>!put.has(k))}NET_LOCAL.foe.push("kbT","ai.rest"
 NET_LOCAL.hero.push("hurtT","flash")
 NET_LOCAL.thing.push("heat")
 for(const k in HND_FILED.local)NET_LOCAL[k].push(...HND_FILED.local[k])
-NET_LOCAL.foe.push("air")
+NET_LOCAL.foe.push("air","rimT")
 const NET_SEEN={things:new Set,mechs:new Set,allies:new Set}
 function netCensus(on){if(on){NET_X.census=new Map
 BUS.on("step",()=>{if(!ED.L)return
