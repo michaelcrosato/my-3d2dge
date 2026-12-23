@@ -473,8 +473,8 @@ function drawHero(h, r) {
   const lean = h.rigState && (h.rigState.push || h.rigState.pull) && h.rig.J && h.rig.J.hipC ? h.rig.worldOffset([h.rig.J.hipC[0], h.rig.J.hipC[1], 0]) : null, sx = h.x + (lean ? lean[0] : 0), sy = h.y + (lean ? lean[1] : 0);   // (leaning into a block or back from it, his shadow under his hips: the playground's crates)
   if (!h.dead && !flat) r.shadow(sx, sy, 5.5, .55, undefined, gz);
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
-  const tint = heroCharred(h) || statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint; if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1);
-  r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
+  const tint = heroCharred(h) || statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint, lay = foeAslant(h, view, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);
+  r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, lay); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5))); },
     { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);

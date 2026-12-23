@@ -3669,7 +3669,7 @@ station('ring', 'straw_knight', { sign: [KNIGHT.x, KNIGHT.y - 40, 38, 5 * T], sp
     for (const t of [...pots, ...carries, ...southAll('goods')]) if (t.thrown && t.met !== t.thrown && Math.hypot(t.x - S.x, t.y - S.y) < 6 + (t.r || 4) && t.z < 30) { t.met = t.thrown; knightHit(t.x - t.vx, t.y - t.vy, 1, { by: 'blown' }); t.vx *= -.2; t.vy *= -.2; }
   },
   struck(a) { const S = strawK; if (a.met || a.ball === 2 || S.lies || S.up || Math.hypot(a.x - S.x, a.y - S.y) > 6 || a.z < 2 || a.z > 30) return false; knightHit(a.x - a.vx, a.y - a.vy, .7, S.hits >= 1 ? { by: a.ball ? 'blown' : 'knees' } : {}); if (a.ball) { a.ball = 2; a.vx *= -.18; a.vy *= -.18; a.vz = 20; } else a.life = 0; return true; },
-  draw(r) { const S = strawK; if (!r.visible(S.x, S.y, S.z, 40, 40, 60)) return; if (S.lies && S.lies.t > .3) foeLiesShadow(S, r, 1); else r.shadow(S.x, S.y, 5.5, .5); r.actor(S.x, S.y, S.z, (g, ox, oy) => { S.rig.draw(g, ox, oy, r.view); knightStraw(g, ox, oy, r.view, S); }, { flash: S.hurt > .24 ? '#fff4d0' : undefined, flashMix: .4 }); S.rig.drawSmear(r); },
+  draw(r) { const S = strawK; if (!r.visible(S.x, S.y, S.z, 40, 40, 60)) return; const lay = foeAslant(S, r.view, !!S.lies); if (S.lies && S.lies.t > .3) foeLiesShadow(S, r, 1, lay); else r.shadow(S.x, S.y, 5.5, .5); r.actor(S.x, S.y, S.z, (g, ox, oy) => { S.rig.draw(g, ox, oy, lay); knightStraw(g, ox, oy, lay, S); }, { flash: S.hurt > .24 ? '#fff4d0' : undefined, flashMix: .4 }); S.rig.drawSmear(r); },
   info: () => ({ x: strawK.x, y: strawK.y, hits: strawK.hits, fell: strawK.fell, last: strawK.last, landed: strawK.landed, lies: strawK.lies ? strawK.lies.dieBy : null, up: !!strawK.up })
 });
 /** the straw that stands out of him at his neck, his cuffs and his boots */
