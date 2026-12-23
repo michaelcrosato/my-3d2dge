@@ -379,6 +379,7 @@ function updateHero(h, dt, o = {}) {
   MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
+  for (const M of HERO_LEFT) if (M.state) M.state(h, rs);   // (what he carries in his left hand says so of itself: its row, below)
   h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)
   if (sp === 0) { if (!h.st.freeze) h.rig.update(dt, rs); }
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
@@ -417,6 +418,7 @@ function settleCape(rig, dt, w) {
  *   want    (h, s, low) => how much of it, 0 to 1; null: none, and it is gone in .03 s (his hands are needed: a roll, a lip, a keg). s: the state his rig was
  *           told, a ghost's and another player's too, so what it goes by stands there (a key of its own); low: how badly hurt he is
  *   rate    how fast it comes and goes, by the second: [in, out] or one number; ease: the curve of it (E.ease.inOut)
+ *   state   (h, s): what goes with it in the state his rig is told, written into s before he is posed (the thing the engine draws in that hand: s.off = 'lantern'); left out: whoever has it says it
  *   pose    (h, s, J, o, k, low) => [where his hand goes, the way his elbow points], in his own frame (ahead, to his right, up). J: his joints, which it may move
  *           first; o: his rig's options; k: how much of it shows
  * A hand a skill has is let go of (a blow of the left or of both, pose 'cast'): in .03 s, and by the blow's strike to the last bit, so what leaves it leaves from
@@ -452,7 +454,7 @@ def('leftArm', 'flask', { rank: 90, rate: 16, ease: k => k,
 // a wound: below about a third of his life his free hand presses his left side, and his shoulders and head heave with quick, ragged breaths, deeper the closer he is to death. Any
 // action, the roll and the flask take the hand back, and so does whatever is in it
 const HERO_HEAVE = { shL: 1, shR: 1, shC: 1, head: 1.2, elbowR: .8, handR: .6 };
-def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off ? 1 : 0),
+def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act || h.dodgeT > 0 ? null : !(h.potionT > 0) && !h.dead && low > .1 && !h.rig.o.off && !s.off ? 1 : 0),
   pose(h, s, J, o, k, low) {
     const heave = Math.sin(game.time * (5 + 2 * low)) * (.25 + .35 * low) * k;   // ragged breathing: the upper body rises and sinks
     for (const n in HERO_HEAVE) if (J[n]) J[n] = [J[n][0], J[n][1], J[n][2] + heave * HERO_HEAVE[n]];
