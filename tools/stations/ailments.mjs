@@ -66,6 +66,8 @@ await outOf('toadstools', 12, 'pgSpell', mash, ['pgSpell', 'jump', 'attack'], (b
   check(warm && warm.at >= 0 && warm.on >= 0 && warm.off > 0 && warm.up === 'stand' && warm.over >= 0, `the fire: his hands held to it, the cold and the wet are gone in ${secs(warm && warm.off)}, and a press gets him up`, warm);
 }
 
+const WHEEL = await S.gas.visit({}, F => { const out = [], p = F.PG.ground('row').plates[10], W = [p.thing[0] + 12, p.thing[1] - .4]; for (const run of [false, true]) for (let a = 0; a < 360; a += 45) { F.spot('gas').tick(10); const g = () => F.PG.ground('row').gas; F.put(W[0] + 52 * Math.cos(a * Math.PI / 180), W[1] + 52 * Math.sin(a * Math.PI / 180), a * Math.PI / 180 + Math.PI).tick(4).fresh(); F.hold('sprint', run); const t = F.walk(W, () => F.prompt === 'shut_gas', 2); F.hold('sprint', false); if (t < 0) continue; F.press('interact'); F.until(() => F.words.includes('SHUT OFF'), 2.5); out.push({ a, run, got: F.words.includes('SHUT OFF') }); F.tick(60); } return out; });
+every(WHEEL || [], w => w.got, 'the wheel on the gas pipe: whoever is offered it, walking or at a sprint, has it for a press on the prompt\'s first step'); check((WHEEL || []).length > 8, 'and it is offered from most sides', (WHEEL || []).length);
 {
   const spots = [[0, 0], [0, 12], [0, -10], [11, 4], [-11, 4]], CUT = await Promise.all([['scarecrow', 4, 'afraid'], ['web', 5, 'stuck']].flatMap(([id, n, name]) => spots.flatMap(([x, y]) => [0, 180, 90].map(face => S[id].visit({}, (F, [id, n, name, x, y, face]) => { const p = F.PG.ground('row').plates[n], h = F.h; F.put(p.x + x, p.y + y, face * Math.PI / 180); F.until(() => F.PG.ground('row')[id].k > 0, 1); F.tick(5).press('attack'); let had = 0; const off = F.watch(() => { if (h.ails(name) > 0) had++; }); F.tick(70); off(); return { id, x, y, face, had, off: F.off(h, [...p.thing, 0]) }; }, [id, n, name, x, y, face])))));
   every(CUT, c => c && !c.had && c.off > 18 && c.off < 34, 'a cut has the scarecrow, and the web, from anywhere on the plate and with his face or his back to it; and he ends up before it, not past it');
@@ -76,8 +78,8 @@ await outOf('toadstools', 12, 'pgSpell', mash, ['pgSpell', 'jump', 'attack'], (b
     return { view, mud, feet: ['L', 'R'].map(s => { const f = F.foot(s); return at(F.px([f[0], f[1], f[2] - sunk], F.h)); }) };
   }, view)));
   every(MUD, m => m && m.feet.every(f => f.every((v, i) => Math.abs(v - m.mud[i]) < 14)), 'in the mire his feet are not to be seen, in any view');
-  const LINES = await S.magnet.visit({}, F => { const ids = F.PG.stations.map(s => s.id).filter(id => F.PG.howto(id).length), keys = ids.map(id => F.PG.howto(id).length); F.I.lastDevice = 'touch'; return ids.map((id, i) => ({ id, keys: keys[i], touch: F.PG.howto(id).length })); });
-  every(LINES || [], l => l.touch >= l.keys, 'no station says less on a phone than at the keys');
+  const LINES = await S.magnet.visit({}, (F, ids) => { const keys = ids.map(id => F.PG.howto(id).length); F.I.lastDevice = 'touch'; return ids.map((id, i) => ({ id, keys: keys[i], touch: F.PG.howto(id).length })); }, [...Object.keys(S), 'arms', 'shieldman', 'guns', 'staff', 'low_wall', 'post_gun', 'saddle']);
+  every(LINES || [], l => l.keys > 1 && l.touch >= l.keys, 'none of these stations, nor of the arms\', says less on a phone than at the keys');
 }
 
 console.log('5. the stone face, and the perch');
