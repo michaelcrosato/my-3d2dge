@@ -81,13 +81,15 @@ function HLD_binds(p, act, its, step) {
 /** the one way out of a pair, whatever ends it. Each of the two that is still in it has its body back: he comes down from where he was, on open floor, his blade in his hand; it has its mind again */
 function HLD_ends(p, why) {
   if (p.over) return false; p.over = why; HLD.pairs.delete(p); const { h, m, act, its, E0 } = p, z = h.z || 0, his = p.his; p.his = false;
-  if (E0 && !E0.over) { const was = [[h, h.act === act], [m, !!its]].map(([q, on]) => (on ? null : [q, q.x, q.y, q.z])); HLD_sized(p, () => E0.end('let' /* not words */)); for (const w of was) if (w) [, w[0].x, w[0].y, w[0].z] = w; }   // (the engine puts both on open floor: not one whom something else has by now)
+  if (E0 && !E0.over) { const was = [[h, h.act === act && why !== 'sunk'], [m, !!its && why !== 'sunk']].map(([q, on]) => (on ? null : [q, q.x, q.y, q.z])); HLD_sized(p, () => E0.end('let' /* not words */)); for (const w of was) if (w) [, w[0].x, w[0].y, w[0].z] = w; }   // (the engine puts both on open floor: not one whom something else has by now, nor where there is none under them)
   if (its && m.act === its) endFoeAct(m, 'let go' /* not words */); h.z = z; if (his && h.act === act) { endAction(h); if (h.alive && z > 2) HLD_drops(h, z); else h.z = 0; } return true;   // (slain up there, or gone on to something else, he is where he was)
 }
-/** he is let go of in the air, z over the floor: down, and on his feet */
+/** is there nothing under u that would bear it: the dark, deep water, fire */
+const HLD_sunk = u => { const M = ED.L && ED.L.map; return !!M && !!M.floorTags && !!EXE_FALLS[M.floorAt(u.x, u.y)]; };
+/** he is let go of in the air, z over the floor: down, and on his feet (or into what is there now, as anybody) */
 function HLD_drops(h, z) {
   let vz = 0; h.z = z; h.inv = Math.max(h.inv, .4);
-  startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
+  startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; if (HLD_sunk(h)) return false; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
 }
 /** ice, or a blow that stuns, does not have him while somebody has him, or he somebody: his clock would stand still, and the two of them with it. Up there it loosens his hold by a notch */
 function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; delete s.freeze; delete s.stun; if (p.kind === 'ride' && p.E0.phase === 'on') p.E0.grip = Math.max(0, p.E0.grip - p.S.notch); }
@@ -198,7 +200,7 @@ function HLD_springs(h, m) {
 }
 /** the foes there are that can be climbed have a use of it on them (17-hands.js), added as they are first open to it, on every copy */
 BUS.on('step', ({ L: L0 }) => {
-  for (const p of HLD.pairs) if ((p.its && !ED.foes.includes(p.m)) || (p.h.act !== p.act && p.m.act !== p.its)) HLD_ends(p, 'gone' /* not words */);   // (it, or both, put elsewhere with nobody told: a new place, a tool)
+  for (const p of HLD.pairs) { const { h, m, its } = p; if ((its && !ED.foes.includes(m)) || (h.act !== p.act && m.act !== its)) HLD_ends(p, 'gone' /* not words */); else if (its && !m.boss && HLD_sunk(m)) { m.flungBy = h; HLD_ends(p, 'sunk'); } }   // (it, or both, put elsewhere with nobody told: a new place, a tool. Or a bridge has gone from under them)
   if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) { const S = !m.HLD_use && m.alive && HLD_mount(m); if (!S || !S.open(m)) continue; MOV.applied = true; const named = m.elite === 2 || m.boss;
     m.HLD_use = addUse(L0, { of: m, id: 'ride' /* not words */, foe: true, r: 16, can: h => HLD_climbs(h, m), text: () => TX(named ? 'holds.prompt.ride_named' : 'holds.prompt.ride', { monster: m.name }), verb: TX('holds.verb.ride'), press: h => (HLD_ride(h, m) ? undefined : false), bot: () => true, tip: ED.depth > 2 ? ['ride' /* not words */, TX('tip.holds.ride'), HLD_RIDE] : undefined }); }
 }, 'global');
@@ -267,10 +269,12 @@ function HLD_goes(p, dt) {
 }
 /** its feet, and whoever is in their way */
 function HLD_treads(p, dt) { const m = p.m; HLD_bowls(p); if (sfxRun(p, 'hnd_body_stone', p.v * dt, 30, clamp(p.v / 120, 0, 1), m)) { P.dust(m.x - Math.cos(p.way) * 4, m.y - Math.sin(p.way) * 4, 0, 3, { speed: 26 }); shake(.7); } }
+/** are his hands on it still, though he is on his way off it: it stands for that */
+const HLD_clings = p => { const s = p.his && !p.E0.over && p.E0.mountState(); return !!s && !!s.seized; };
 /** what it meets ahead: a wall or a thing it runs into, or the end of the floor, where it teeters for a moment before it goes over. True: it goes no further this step */
 function HLD_meets(p, on, dt) {
   const { h, m, S } = p, c = Math.cos(p.way), s = Math.sin(p.way);
-  if (EXE_FALLS[on]) { p.v = 0; m.vx = m.vy = 0; if (!p.led || p.fist) return true; if (!p.brink) { sfxAt('hnd_growl', m, { pitch: 1.3 }); P.dust(m.x + c * 9, m.y + s * 9, 0, 5, { speed: 24 }); } if ((p.brink += dt) < (p.his ? S.brink : .22)) return true; if (!m.boss) HLD_over(p, on); else { p.brink = 0; p.way += Math.PI; } return true; }   // (a boss shies from it)
+  if (EXE_FALLS[on]) { p.v = 0; m.vx = m.vy = 0; if (!p.led || p.fist) return true; if (!p.brink) { sfxAt('hnd_growl', m, { pitch: 1.3 }); P.dust(m.x + c * 9, m.y + s * 9, 0, 5, { speed: 24 }); } p.brink += dt; if (p.off ? HLD_clings(p) || p.brink < .22 : p.brink < S.brink) return true; if (!m.boss) HLD_over(p, on); else { p.brink = 0; p.way += Math.PI; } return true; }   // (he leaps: it goes as his boots have left it, never with him. A boss shies from it)
   if (on !== 'wall' && on.hittable) { if (!p.hits.has(on)) { p.hits.set(on, p.t); hitThing(on, bodyHit({ src: h, amount: heroHit(h, 1.5).amount, el: 'phys', kb: 200, ang: p.way })); sfxAt('hnd_body_wood', m, {}); } if (on.dead || !on.solid) return false; if (on.kind === 'keg') { p.v = Math.min(p.v, 14); return true; } }   // (a keg: its fuse is lit, and it stands over it)
   if (p.v < S.crash || p.t - (p.crashT || -9) < .5) return false; p.crashT = p.t; const hard = clamp(p.v / 120, .4, 1.2);
   foeCrash(m, { into: 'wall', by: h, shown: h, ang: p.way, speed: p.v * 2, own: { src: h, amount: heroHit(h, TUNE.rideHit * 1.5 * hard).amount + m.maxHp * (m.boss ? .01 : .06), el: 'phys', kb: 0, ang: p.way + Math.PI, tags: ['body', 'ride' /* not words */] } }); p.v = -30; m.x -= c * 2; m.y -= s * 2; if (!m.alive || !p.its) return true;
