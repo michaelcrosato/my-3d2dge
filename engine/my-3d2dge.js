@@ -13723,7 +13723,7 @@ Object.assign(Platformer.prototype, {
     if (this.hotFoot) ground(this, '_htPost', M); if (this.startled > 0 || this.lookingBack) ground(this, '_slEnd', dt); if (this.falls || this.lying) ground(this, '_flEnd', dt); if (this._bpT > 0) ground(this, '_bpEnd', dt); if (this.rails && pm && !this.onRail && (!this.moves || HOOKS.has(this, 'rails'))) this._vbRails(dt, M);
     if (pm && g0 && !this.onGround && !this.jumped && this.vz <= 0 && down && free && Math.abs(this.vx) <= this.run * .6 && this.ledge && this.ledge.lower && !this._vbHeld()) this._vbLower(Math.sign(this.vx), z0);
     // its own depth, and its own side, once nothing has it
-    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = dt > 0 ? clamp((y0 - this.y) / dt, -60, 60) : 0; this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
+    const has = this._vbAt() || this.facingTo || this.stumbling > 0 || this.hidden, y0 = this._y0; if (this.y !== y0 && !has) { this.vy = clamp((y0 - this.y) / dt, -60, 60); this.y += this.vy * dt; if (Math.abs(this.y - y0) < 1e-6) { this.y = y0; this.vy = 0; } } this._yL = this.y; this.sprinting = this.onGround && !this.action && !this.guarding && Math.abs(this.vx) >= this.run * .97;   // (sprinting: at its full run, for a door that asks who bursts it: section 24)
     if (this._yaw !== undefined && !has) { const to = this.facing > 0 ? 0 : PI, a = approachAng(this._yaw, to, 14 * dt); this._yaw = Math.abs(angDiff(a, to)) < 1e-6 ? undefined : a; }
     return this;
   },
@@ -13850,7 +13850,9 @@ Object.assign(Platformer.prototype, {
   },
   // how far it fell, on the step it lands, and how hard that is on its legs (landBySpeed, falls, hurtAt)
   _vbLand(z0, g0) {
-    if (!this.landBySpeed && !this.falls && this.hurtAt === undefined) return; this._land = this.fell = 0; this.hurt = false; if (!this.onGround || g0) { this._peak = this.onGround || this.gliding || this._vbHeld() ? this.z : Math.max(this._peak === undefined ? this.z : this._peak, z0, this.z); return; }
+    if (!this.landBySpeed && !this.falls && this.hurtAt === undefined) return; this._land = this.fell = 0; this.hurt = false; if (!this.onGround || g0) {
+      const v = this.vz, worth = v < 0 && v > 1 - this.maxFall ? this.z + v * v / (2 * this.fallGravity) + 2 : Infinity; this._peak = this.onGround || this.gliding || this._vbHeld() ? this.z : Math.min(worth, Math.max(this._peak === undefined ? this.z : this._peak, z0, this.z)); return;   // (from no higher than it has the speed of: down a wall it slides, out of a second jump)
+    }
     const fall = this._peak - this.z, soft = this.trick || this.holding || this.stun > 0 || this.downed || this.action || this.seated, a = val(this.landFrom, 3), k = clamp((fall - a) / Math.max(1, val(this.landHand, this.jump * this.jump / this.gravity) - a), 0, 1.5), v = Math.abs(this.vx); this._peak = this.z;
     /** fell: how far it fell, on the step it lands; hurt: that was hurtAt or more (section 37: with landBySpeed, falls or hurtAt) */
     this.fell = fall > 1 ? fall : 0; this.hurt = fall >= val(this.hurtAt, Infinity); if (this.landBySpeed) this._lvKT = this._lvHard = 0;
