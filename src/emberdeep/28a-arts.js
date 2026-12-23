@@ -66,7 +66,7 @@ function ART_lies(L0, x, y, id, facing = Math.PI / 2) {
 /** has everybody who is here read tome t (then it lies dark) */
 const ART_spent = t => ED.heroes.length > 0 && ED.heroes.every(h => t.read.includes(TRS_who(h)) || ART_knows(h, t.art));
 function ART_tomeStep(t, dt) {
-  t.t += dt; const dark = ART_spent(t) && !t.whirl, to = dark ? 0 : 1; t.mapColor = dark || t.hidden ? null : ART_LIGHT; t.glow = approach(t.glow, to, dt * 1.6); t.sign = approach(t.sign, dark || t.whirl > 0 ? 0 : 1, dt * 4); t.whirl = Math.max(0, t.whirl - dt * 1.4); if (t.hidden) return;
+  t.t += dt; const dark = ART_spent(t) && !t.whirl, to = dark ? 0 : 1; t.mapColor = dark ? null : ART_LIGHT; t.glow = approach(t.glow, to, dt * 1.6); t.sign = approach(t.sign, dark || t.whirl > 0 ? 0 : 1, dt * 4); t.whirl = Math.max(0, t.whirl - dt * 1.4); if (t.hidden) return;
   TRS_quiet(() => { if (t.glow > .3 && Math.random() < dt * (5 + 60 * t.whirl)) P.add({ kind: 'ember', x: t.x + TRS_r(-5, 5), y: t.y + TRS_r(-3, 3), z: 15, vx: TRS_r(-5, 5), vy: TRS_r(-5, 5), vz: TRS_r(10, 26 + 40 * t.whirl), drag: .8, max: 1.3, color: Math.random() < .5 ? ART_LIGHT : ART_PALE }); });
 }
 /** drawn: the stand and the open book, a shaft of light over it with the art's sign hovering in it, the leaves as they whirl, and over them the key for whoever could read it now */

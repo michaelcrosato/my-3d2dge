@@ -52,7 +52,7 @@ function RMS_fits(L0, id, at) {
 }
 function RMS_cut(L0, id, at) {
   if (!REG.rooms[id] || !RMS_fits(L0, id, at)) return null; const S = REG.rooms[id], C = RMS_cells(id, at), mouth = C.filter(c => c.ch === 'M'), xs = C.map(c => c.cx), ys = C.map(c => c.cy), x = Math.min(...xs), y = Math.min(...ys);
-  const q = { id, side: at.side || 'N', cells: C, mouth, made: [], open: false, wall: null, x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }; q.cx = q.x + q.w / 2; q.cy = q.y + q.h / 2;
+  const q = { id, side: at.side || 'N', cells: C, mouth, made: [], open: false, wall: null, look: 0, eye: 0, x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }; q.cx = q.x + q.w / 2; q.cy = q.y + q.h / 2;
   for (const c of C) { const fn = (S.put && S.put[c.ch]) || RMS_LETTERS[c.ch]; if (fn) q.made.push(...(fn(L0, (c.cx + .5) * T16, (c.cy + .5) * T16, q) || [])); }
   for (const o of q.made) { o.RMS_was = [!!o.solid, !!o.hittable]; o.hidden = true; if (o.kind) o.solid = o.hittable = false; }
   q.wall = addThing(L0, RMS_wall(q)); (L0.RMS || (L0.RMS = [])).push(q); (L0.rooms.extra || (L0.rooms.extra = [])).push(q); return q;
@@ -62,7 +62,7 @@ function RMS_cut(L0, id, at) {
 /** the crack in the wall before room q: a thing of the level, on the floor at its foot */
 function RMS_wall(q) {
   const [ox, oy] = RMS_OUT[q.side], M = q.mouth, mx = M.reduce((s, c) => s + c.cx + .5, 0) / M.length * T16, my = M.reduce((s, c) => s + c.cy + .5, 0) / M.length * T16, fx = mx + ox * 8, fy = my + oy * 8;
-  return { kind: 'RMS_wall' /* not words */, x: fx + ox * 3, y: fy + oy * 3, r: 6 * M.length, top: 34, solid: false, hittable: true, keep: true, takes: 4.5, q, st: 0, hurt: 0, wob: 0, ang: 0, t: 0, due: null, look: 0, eye: 0, face: [fx, fy], out: [ox, oy], half: M.length * 8, mapColor: '#ffd36a', struckT: -9,
+  return { kind: 'RMS_wall' /* not words */, x: fx + ox * 3, y: fy + oy * 3, r: 6 * M.length, top: 34, solid: false, hittable: true, keep: true, takes: 4.5, q, st: 0, hurt: 0, wob: 0, ang: 0, t: 0, due: null, face: [fx, fy], out: [ox, oy], half: M.length * 8, mapColor: '#ffd36a', struckT: -9,
     onHit(hit) { RMS_struck(this, hit); }, update(dt) { RMS_wallStep(this, dt); }, draw(r) { RMS_drawWall(this, r); } };
 }
 /** the kegs that lean on it, and a keg's own burst (45-mechanics-core.js makeKeg) */
@@ -88,7 +88,7 @@ function RMS_chips(t) {
 function RMS_stones(n, l) { const L0 = ED.L, w = L0 && L0.map && L0.map.types[1], c = (w && w.side) || '#4a4360', T = [E.shade(c, -.35), E.shade(c, .12), E.shade((w && w.top) || c, .2)]; return Array.from({ length: n }, (_, i) => ({ l: l * (.7 + (i % 3) * .3), w: l * (.55 + (i % 2) * .25), c: T, dx: 0 })); }
 /** it comes down, by h's doing or nobody's (how: 'blast', 'self', 'split'), on every copy: the floor, the stones, what stood hidden */
 function RMS_fall(t, h, how) {
-  if (t.st) return; t.st = 1; t.t = 0; t.look = RMS_LOOK; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; const q = t.q, L0 = ED.L; q.open = true;
+  if (t.st) return; t.st = 1; t.t = 0; t.hittable = false; t.mapColor = null; t.hurt = 1; t.how = how; const q = t.q, L0 = ED.L; q.open = true; q.look = RMS_LOOK;
   HND.told++; try { changeFloor(L0, q.cells.map(c => ({ cx: c.cx, cy: c.cy, wall: 0 })), { force: true }); } finally { HND.told--; }   // (told: each copy cuts its own: 17-hands.js, 4)
   for (const o of q.made) { o.hidden = false; if (o.kind && o.RMS_was) { o.solid = o.RMS_was[0]; o.hittable = o.RMS_was[1]; } }
   RMS_down(t, how); handsEvent('broke', { what: 'wall', of: 'stone', by: h || null, thing: t }); handsEvent('opened', { what: 'wall', how, by: h || null, thing: t });
@@ -104,15 +104,15 @@ function RMS_down(t, how) {
 }
 /** each step: it falls once the last of the kegs that lent on it has gone; the picture leans to it or back; its tremor dies out, and dust drifts through the light */
 function RMS_wallStep(t, dt) {
-  t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); t.look = !t.st && RMS_led(t) ? RMS_LOOK : Math.max(0, t.look - dt); t.eye = approach(t.eye, t.look > 0 ? 1 : 0, dt * (t.look > 0 ? 5 : 2.2)); if (t.due && !t.st && !RMS_leans(t).length) RMS_fall(t, t.due.by, 'blast' /* not words */); if (t.st) return; const [ox, oy] = t.out;
+  const q = t.q; t.t += dt; t.wob = Math.max(0, t.wob - dt * 3.4); q.look = !t.st && RMS_led(t) ? RMS_LOOK : Math.max(0, q.look - dt); q.eye = approach(q.eye, q.look > 0 ? 1 : 0, dt * (q.look > 0 ? 5 : 2.2)); if (t.due && !t.st && !RMS_leans(t).length) RMS_fall(t, t.due.by, 'blast' /* not words */); if (t.st) return; const [ox, oy] = t.out;
   TRS_quiet(() => { if (Math.random() < dt * (5 + 8 * t.hurt)) { const u = TRS_r(-9, 9), d = TRS_r(4, 26); P.add({ kind: 'ember', x: t.face[0] - oy * u + ox * d, y: t.face[1] + ox * u + oy * d, z: TRS_r(4, 26 - d * .7), vx: ox * 3 + TRS_r(-2, 2), vy: oy * 3 + TRS_r(-2, 2), vz: TRS_r(-3, 2), drag: .2, max: 1.6, color: RMS_HEART }); } });
 }
 /** how long the picture goes on looking after its fall (s) */
 const RMS_LOOK = 1.3;
 /** where the picture of hero h leans to, and how far: [x, y, 0 to 1], a wall near him that is about to fall or has just, a little into the room behind it; null: nowhere */
 function RMS_eye(h) {
-  const Q = ED.L && ED.L.RMS; if (!Q || game.reduceMotion) return null; const q = Q.find(q => q.wall.eye > .01 && Math.hypot(q.wall.x - h.x, q.wall.y - h.y) < 260); if (!q) return null;
-  const w = q.wall, u = E.ease.inOutQuad(w.eye); return [w.face[0] - w.out[0] * 14, w.face[1] - w.out[1] * 14, u * (inFight(h) ? .34 : .52)];
+  const Q = ED.L && ED.L.RMS; if (!Q || game.reduceMotion) return null; const q = Q.find(q => q.eye > .01 && Math.hypot(q.wall.x - h.x, q.wall.y - h.y) < 260); if (!q) return null;
+  const w = q.wall, u = E.ease.inOutQuad(q.eye); return [w.face[0] - w.out[0] * 14, w.face[1] - w.out[1] * 14, u * (inFight(h) ? .34 : .52)];
 }
 /* the crack, on the wall's face: [how far along it from its middle, how high], as it runs; and its branches, each seen from so much of hurt on */
 const RMS_CRACK = [[-2, 0], [1.5, 4], [-2.5, 9], [2, 14], [-1.5, 19], [3, 24], [.5, 29], [2.5, 33]], RMS_BRANCH = [[0, [[-2.5, 9], [-7, 11], [-9.5, 16], [-14, 17]]], [0, [[2, 14], [7.5, 15], [10, 20], [14.5, 21.5]]], [.15, [[1.5, 4], [7, 6.5], [12, 4.5]]], [.3, [[-1.5, 19], [-7, 22.5], [-8, 28]]], [.5, [[3, 24], [9, 27], [12, 31]]], [.6, [[-7, 11], [-11, 7.5], [-14, 8]]]],
