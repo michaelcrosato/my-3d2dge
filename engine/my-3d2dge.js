@@ -18575,7 +18575,8 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      handshake   meet, reach .2, shake .56, recover .24     three shakes, at the waist
  *      clink       meet, raise .28, CLINK .16, drink .8, recover .3    a mug each (thing: another of E.Humanoid.things) touched to the other's, high, and drunk from
  *      at: [x, y], the middle between them (half way). along: which way the line between them runs, an angle or [dx, dy]: across the view both are seen best, and one hides the other where it runs into it: along: [1, 0] in a
- *      straight view, [1, -1] in iso. With a map (o.map, a Mover's own) neither goes through a wall or over an edge: the middle moves or the line turns; where there is no such place at all it returns null and nobody moves.
+ *      straight view, [1, -1] in iso. With a map (o.map, a Mover's own) neither goes through a wall or over an edge: the middle moves or the line turns; where there is no such place at all it returns null and nobody moves. On a hill each has his
+ *      feet on it.
  *      act = E.together(hero, friend, 'highFive', { along: [1, -1], on: { clap: () => game.audio.play('clap', { at: hero }) } });
  *    LED  E.lead(body, other, { by, len, side, dt, map }) each step, once he has moved: where the other goes and what both hold. It walks no sooner than their arms are out, or the rope is.
  *      const L = E.lead(hero, friend, { by: 'hand', dt, map }); Object.assign(friend, { x: L.x, y: L.y, facing: L.facing, vx: L.vx, vy: L.vy }); heroRig.update(dt, { ...heroState, ...L.his }); friendRig.update(dt, { ...friend, ...L.its });
@@ -18600,10 +18601,10 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      hero.play('legUp', { other: friend }), 'haulUp': the ledge ahead on the map it steps on; 'fling' with { other, at }.
  *    DRAWN AS ONE  E.asOne(a, b): figures, or bodies whose rig is one: a's draw paints b's parts among his own, b's own paints nothing; E.asOne(a, null) ends it. The state's oneWith (a figure) does it for as long as it is
  *      said: E.bear and the actions here say it. Both must be E.Humanoids: with any other figure each draws himself, and nothing is changed. One that is carried is drawn on his joints as they are, whatever he does. Any other two are one only
- *      while they are near enough to touch (12.5 apart, by their sizes together), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a 3D engine's card); further off, with one down a wall, or on top of
- *      one with b nearer to the eye, each draws himself and is sorted among the walls and the others by himself. b's effects of its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a snap of either ends it (the word begins it again).
- *      One who leaves the game says the word no more: a is alone again two steps later (one you joined yourself, by E.asOne, is yours to let go: E.asOne(a, null)). A state sent to another screen as text has every word but oneWith: say it there,
- *      oneWith: that screen's figure of him.
+ *      while they are near enough to touch (25 from middle to middle, two of size 1), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a 3D engine's card). Further off, with one down a wall, or on
+ *      top of one with b nearer to the eye, each draws himself and is sorted among the walls and the others by himself. b's effects of its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a
+ *      snap of either ends it (the word begins it again). One who leaves the game says the word no more: a is alone again two steps later (one you joined yourself, by E.asOne, is yours to let go: E.asOne(a, null)). A state sent to another screen
+ *      as text has every word but oneWith: say it there, oneWith: that screen's figure of him.
  *    WHAT SHUTS THEM OUT  the actions are of rank 'hit', as section 26's: whatever cancels one leaves both where they are. The carries lie over a blow, a hit, a landing. Who falls himself lets go: a Mover
  *    does, for any other body say the words no more. One who is dead is carried by the same words: say borne, and not pose: 'die'. The side views: two E.Platformers can be the two of every pair; their depth is theirs.
  *    THE GAME'S  who may be carried, and by whom; damage while he carries; the sounds; the shadow of who is carried (it has none of its own). In a section of its own: a copy whose game has no friends in it can drop it.
