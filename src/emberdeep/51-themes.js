@@ -457,7 +457,7 @@ function WLD_setup(L0, th) {
   // a boss arena gets a great sigil in the middle of the floor
   const ar = L0.rooms[0]; if (ar && ar.kind === 'arena' && !L0._wsig) { L0._wsig = true; L0.runes.push({ x: ar.ix * T16, y: ar.iy * T16, r: 46 }); }
   // open spaces that are not rooms (an arena's antechamber) get their light too: a pair flanking the way on
-  for (const sp of L0.rooms.extra || []) for (const fx of sp.kind === 'pocket' ? [.5] : [.2, .8]) { const x = (sp.x + sp.w * fx) * T16, y = (sp.y + 1.2) * T16; if (m.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.torches.push({ x, y, t: Math.random() * 9, kind: th.torch || 'brazier', color: th.light || '#ff9a4a', r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); }
+  for (const sp of L0.rooms.extra || []) for (const [lx, ly] of sp.lit || (sp.kind === 'pocket' ? [.5] : [.2, .8]).map(fx => [sp.x + sp.w * fx, sp.y + 1.2])) { const x = lx * T16, y = ly * T16; if (m.walkable(Math.floor(x / T16), Math.floor(y / T16))) L0.torches.push({ x, y, t: Math.random() * 9, kind: th.torch || 'brazier', color: th.light || '#ff9a4a', r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); }
   if (th.sky) L0.sky = th.sky.map(c => WLD_c(L0, c));
   // the backdrop shows through the void: drawn before the floor through the core's L.drawBack hook (the abyss under
   // chasms, 46-mechanics-a.js, wraps drawFloor and so still lands between the two), and only while there is a void

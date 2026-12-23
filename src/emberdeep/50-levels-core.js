@@ -400,7 +400,7 @@ function buildLevel(rec) {
   // the void, overVoid, stay)
   const sunk = (x, y) => { const cx = Math.floor(x / T16), cy = Math.floor(y / T16), t = L0.map.floorTags[cy * L0.w + cx]; return L0.map.cell(cx, cy) !== 0 || t === 'deep' || t === 'pit' || t === 'lava'; };
   L0.props = L0.props.filter(p => (p.z || 0) > 0 || !sunk(p.x, p.y)); L0.torches = L0.torches.filter(b => !sunk(b.x, b.y));
-  L0.things = L0.things.filter(t => t.kind !== 'deco' || t.overVoid || !sunk(t.x, t.y));
+  L0.things = L0.things.filter(t => t.kind !== 'deco' || t.overVoid || !sunk(t.x, t.y)); if (L0._wrj) WLD_clears(L0);   // (a shape's track is clear for whoever rides it: 52a-shapes.js)
   // monsters: packs in every room but the first, a rare pack guarding the exit room, champions here and there
   const depth = rec.depth, rooms = G0.rooms.slice(1);
   L0.packs = [];
@@ -411,6 +411,7 @@ function buildLevel(rec) {
   for (const q of L0.plan.packs || []) L0.packs.push({ x: q.at[0] * T16, y: q.at[1] * T16, elite: 0, few: q.few });   // (those a shape sets down itself: on its turning floors, a few in a pocket)
   R.shuffle(L0.packs);
   for (let i = 0; i < Math.min(L0.packs.length, Math.max(0, 1 + Math.floor(depth / 4) + TUNE.championPacks)); i++) L0.packs[i].elite = 1;
+  if (L0.plan.calm) WLD_calm(L0);   // (a shape that lets nobody know of him as he lands: 52a-shapes.js)
   if (!rec.boss) L0.packs.push({ x: L0.exit.x + 20, y: L0.exit.y + 10, elite: 2 });
   return L0;
 }

@@ -3,8 +3,10 @@
  * WLD_furnish(L)              lays down what a level's plan has, before its theme dresses it: the track, the gears, the falls that feed its canals, a station's lamps, a nave's window light and organ; and keeps the places where a mechanic will want room
  * WLD_ownFloor(L, x, y, ...)  paints the floors that belong to a shape in any theme's colours: rails, the cloth, boards, the kerb of a well, what lies under the ice of a lake
  * WLD_bare(L, x, y)           is this a floor nothing may be set down on
+ * WLD_clears(L)               what stands so near a track that no cart gets by steps aside, whoever set it there
+ * WLD_calm(L)                 nobody stands where he would see a hero land (plan.calm)
  * WLD_wheel, WLD_carries      a floor that turns and carries whoever stands on it (TUNE.gearSpeed)
- * WLD_organ                   the pipes that sound and light with every kill of a run
+ * WLD_organ, WLD_lamps        the pipes that sound and light with every kill of a run, and the lamps that flare up before him down the hall
  * Everything here is drawn by the level's clock or the game's, changes no rule but the gears' and is filed as still for a shared world: a level's plan is the same on every device.
  * ============================================================================= */
 /** Laid down as a theme sets a level up (51-themes.js WLD_setup), before its dressing, so nothing is put in the way of it: its track, its turning floors, and the places where a mechanic will want room. It draws nothing from the level's stream. */
@@ -18,6 +20,34 @@ function WLD_furnish(L0) {
 
 /** a floor nothing may be set down on: one that turns, and a shape's own track with a hand's breadth beside it (the few short rails a mine has of its theme are let be) */
 function WLD_bare(L0, x, y) { const m = L0.map; if (m.floorAt(x, y) === 'gear') return true; return !!L0._wrj && [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([a, b]) => m.floorAt(x + a, y + b) === 'rail'); }
+/** whatever solid stands so near a shape's track that no cart gets by it (by the measure a cart goes by: 48b-hands-b.js HNB_railOn) steps aside by the little it lacks, whoever set it down, its theme or a mechanic; where there is no
+ *  room for that it goes. (WLD_bare keeps a thing's middle off the rails; this is about the rest of it: a nest is a cell wide.) As the level is built, once every mechanic has placed its things */
+function WLD_clears(L0) {
+  const J = L0._wrj, W = L0.w, m = L0.map, on = (x, y, r) => { const cx = Math.floor(x / T16), cy = Math.floor(y / T16), d = 8.1 + r * .7; for (let j = cy - 2; j <= cy + 2; j++) for (let i = cx - 2; i <= cx + 2; i++) if (J[j * W + i] && Math.abs((i + .5) * T16 - x) < d && Math.abs((j + .5) * T16 - y) < d) return true; return false; };
+  for (const t of L0.things) {
+    const r = t.r || 5; if (!t.solid || t.dead || t.deco === 'cart' || !on(t.x, t.y, r)) continue; let to = null;
+    for (let d = 1; d <= 20 && !to; d++) for (let k = 0; k < 16 && !to; k++) {
+      const x = t.x + Math.cos(k * TAU / 16) * d, y = t.y + Math.sin(k * TAU / 16) * d; if (on(x, y, r) || ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => m.walkable(Math.floor((x + a * .7) / T16), Math.floor((y + b * .7) / T16))) || L0.things.some(q => q !== t && q.solid && !q.dead && Math.hypot(q.x - x, q.y - y) < (q.r || 5) + r)) continue; to = [x, y];
+    }
+    if (to) [t.x, t.y] = to; else t.dead = true;
+  }
+  L0.things = L0.things.filter(t => !t.dead);
+}
+/** Nobody knows of him as he lands (plan.calm, so many cells): a pack one of whom might see the landing from nearer than that, with a step to the side (over a low wall, past a pillar: rock alone hides anybody), stands somewhere
+ *  else in its own room, where none does, or if its room has no such place in the nearest other that has; off the other packs. By place and not by number: none goes, and none is weaker. It draws nothing from the level's stream */
+function WLD_calm(L0) {
+  const m = L0.map, S = L0.start, far = L0.plan.calm * T16, about = [[0, 0]].concat([20, 36].flatMap(d => Array.from({ length: 8 }, (_, k) => [Math.cos(k * TAU / 8) * d, Math.sin(k * TAU / 8) * d]))), open = (x, y) => m.walkable(Math.floor(x / T16), Math.floor(y / T16));   // (so far about its middle a pack stands, 30-monsters-core.js spawnPack, and wanders)
+  const clear = (x, y) => { const n = Math.ceil(Math.hypot(x - S.x, y - S.y) / 7); for (let i = 1; i < n; i++) if (m.cell(Math.floor(lerp(x, S.x, i / n) / T16), Math.floor(lerp(y, S.y, i / n) / T16)) === 1) return false; return true; }, seen = (x, y) => about.some(([a, b]) => Math.hypot(x + a - S.x, y + b - S.y) < far && open(x + a, y + b) && clear(x + a, y + b));
+  const rooms = L0.rooms.slice(1).filter(r => r.thick !== 0), own = q => rooms.filter(r => q.x >= r.x * T16 && q.x < (r.x + r.w) * T16 && q.y >= r.y * T16 && q.y < (r.y + r.h) * T16);
+  for (const q of L0.packs) {
+    if (q.few || !seen(q.x, q.y)) continue; let to = null;
+    for (const list of [own(q), rooms]) {
+      const C = list.flatMap(r => Array.from({ length: Math.max(0, (r.w - 2) * (r.h - 2)) }, (_, k) => { const x = (r.x + 1.5 + k % (r.w - 2)) * T16, y = (r.y + 1.5 + Math.floor(k / (r.w - 2))) * T16; return [x, y, Math.hypot(x - q.x, y - q.y) + L0.packs.reduce((n, p) => n + (p === q ? 0 : Math.max(0, 70 - Math.hypot(p.x - x, p.y - y))), 0)]; })).sort((a, b) => a[2] - b[2]);
+      to = C.find(([x, y]) => open(x, y) && !seen(x, y)); if (to) break;
+    }
+    if (to) [q.x, q.y] = to;
+  }
+}
 /** what fills a canal: it falls from the wall at the end of it that is seen, as wide as the canal nearly */
 function WLD_feeds(L0, q) {
   const a = q.from, b = q.to, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = Math.round((a[0] - b[0]) / l) + 0, ny = Math.round((a[1] - b[1]) / l) + 0, [e, x, y] = nx + ny < 0 ? [a, nx, ny] : [b, -nx + 0, -ny + 0]; WLD_deco(L0, 'waterfall', (e[0] - x * .3) * T16, (e[1] - y * .3) * T16, { nx: x, ny: y, w: 13, rad: 20 });
@@ -112,13 +142,37 @@ function WLD_rose(L0, q) {
   } });
 }
 
-/* ---------- the organ (plan.organ) ----------
+/* ---------- the organ (plan.organ), and the lamps before it ----------
  * Thirteen pipes against the end wall of a nave. Every kill of a run (the streak, where the depth has one: 47-mechanics-b.js; else kills within 2.5 s of each other) sounds the next pipe, up the scale of C minor, and lights it, and it stays lit for as long as the run lasts: he hears from the far
- * end of the hall how he is doing, and sees it. All thirteen lit, it burns. It has no rule of its own. at: against the wall; dir: the way it looks */
+ * end of the hall how he is doing. What he sees of it is the hall (WLD_lamps): the lamps stand two and two down either side of it, and with each kill the next two flare up, from where he began on toward the altar, then those behind him. The light runs before him the way he is to go; it burns
+ * higher the longer the run is, leaps with every kill, and goes down all at once as it ends. With the thirteenth it is white, and the organ burns. No rule of its own in any of it. at: against the wall; dir: the way it looks; lit: the lamps' places, two and two, from the door on */
 const WLD_ORGAN = { tall: [40, 35, 30, 26, 30, 37, 47, 37, 30, 26, 30, 35, 40], notes: [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19, 24], low: 130.8, run: 2.5 };
 function WLD_organ(L0, q) {
   const [dx, dy] = q.dir, x = q.at[0] * T16, y = q.at[1] * T16;
-  return addThing(L0, { kind: 'WLD_organ' /* not words */, x, y, r: 0, solid: false, hittable: false, dx, dy, lv: L0, lit: new Float32Array(13), n: 0, left: 0, slain: ED.stats ? ED.stats.kills : 0, z0: L0.map.height(Math.floor(q.at[0]), Math.floor(q.at[1])) || 0, update(dt) { WLD_organPlays(this, dt); }, draw(r) { WLD_organDraw(this, r); } });
+  return addThing(L0, { kind: 'WLD_organ' /* not words */, x, y, r: 0, solid: false, hittable: false, dx, dy, lv: L0, lit: new Float32Array(13), lamps: null, spots: (q.lit || []).map(([a, b]) => [a * T16, b * T16]), from: 0, leap: 0, n: 0, left: 0, slain: ED.stats ? ED.stats.kills : 0, z0: L0.map.height(Math.floor(q.at[0]), Math.floor(q.at[1])) || 0, update(dt) { WLD_organPlays(this, dt); WLD_lamps(this, dt); }, draw(r) { WLD_organDraw(this, r); WLD_lampsDraw(this, r); } });
+}
+/** its hall's lamps with the run (t.n: how long it is): each pair's k, 0 to 1, how far it has flared up. A lamp gives by so much more light than it had, whatever else has turned it down or up meanwhile */
+function WLD_lamps(t, dt) {
+  if (!t.lamps) { t.lamps = []; for (let i = 0; i + 1 < t.spots.length; i += 2) t.lamps.push({ k: 0, x: (t.spots[i][0] + t.spots[i + 1][0]) / 2, y: (t.spots[i][1] + t.spots[i + 1][1]) / 2, b: [t.spots[i], t.spots[i + 1]].map(([x, y]) => t.lv.torches.find(b => Math.hypot(b.x - x, b.y - y) < 20)).filter(Boolean) }); }
+  const N = t.lamps.length, h = (ED.net && netOwn()) || nearestHero(t.x, t.y); if (t.n > (t.had || 0)) { t.leap = 1; if (!t.had && h) t.from = t.lamps.reduce((a, q, i) => (Math.hypot(q.x - h.x, q.y - h.y) < Math.hypot(t.lamps[a].x - h.x, t.lamps[a].y - h.y) ? i : a), 0); } t.had = t.n; t.leap = Math.max(0, t.leap - dt * 2.6);
+  t.lamps.forEach((q, i) => {
+    const on = (i >= t.from ? i - t.from : N - 1 - i) < t.n; if (!on && !q.k) return; q.k = approach(q.k, on ? 1 : 0, dt * (on ? 6 : 2.8)); const k = 1 + q.k * (.2 + .25 * Math.min(1, t.n / 13) + .25 * t.leap);
+    for (const b of q.b) { b.i = (b.i === undefined ? 1.25 : b.i) / (b.run || 1) * k; b.radius = (b.radius || 124) / (b.wide || 1) * (1 + .12 * q.k); b.run = k; b.wide = 1 + .12 * q.k; if (on && Math.random() < dt * 2.5 && WLD_awake(b)) P.add({ kind: 'ember', x: b.x + (Math.random() - .5) * 6, y: b.y + (Math.random() - .5) * 6, z: 26, vz: 26 + Math.random() * 20, drag: .4, max: 1, color: '#ffb45a' }); }
+  });
+}
+/** where the flame of a lamp stands over its foot, a prop's in its own picture (units of the picture, upright in every view), a brazier's in the world */
+const WLD_FLAME = { candelabra: 17, torch: 15, firedrum: 16, crystal: 12, lamp: 32 };
+/** a tall flame over each lamp that is up: three tongues that lick round each other, crimson at the edge and gold within, white all through from the thirteenth kill on */
+function WLD_lampsDraw(t, r) {
+  if (!t.lamps) return; const hot = clamp((t.n - 9) / 4, 0, 1), out = E.mix('#e8482a', '#ffa83a', hot), mid = E.mix('#ffa03a', '#ffe48a', hot), core = E.mix('#fff0c0', '#ffffff', hot), s = r.view.zoom || 1;
+  for (const q of t.lamps) if (q.k > .02) for (const b of q.b) {
+    if (!r.visible(b.x, b.y, 20, 30, 70, 40)) continue; const up = WLD_FLAME[b.kind];
+    r.queue(b.x, b.y, up ? 0 : 11, g => {
+      const [x, y0] = r.w(b.x, b.y, up ? 0 : 11), y = y0 - (up || 0) * s, H = q.k * (15 + 13 * Math.min(1, t.n / 13) + 9 * t.leap) * s, T = b.t * 1.15, w = (3.1 + 1.3 * hot) * s * (.5 + .5 * q.k); px.glow(g, 1);
+      for (const [c, k, u] of [[out, 1, 1], [mid, .66, .72], [core, .34, .42]]) for (let i = -1; i < 2; i++) { const a = T * (9 + i) + i * 2.1, h = H * u * (i ? .62 + .14 * Math.sin(a) : .92 + .1 * Math.sin(a * 1.3)), sw = (Math.sin(a * .7) * 1.6 + i * 1.5) * s * u; px.poly(g, [[x + (i * 1.7 - k * 1) * w * .8, y], [x + i * w * .9 + sw * .5 - k * w * .7, y - h * .42], [x + i * w * .6 + sw, y - h], [x + i * w * .9 + sw * .5 + k * w * .7, y - h * .42], [x + (i * 1.7 + k * 1) * w * .8, y]], c); }
+      r.glowDisc(g, x, y - H * .3, (8 + 4 * t.leap) * s * q.k, out, .16); r.glowDisc(g, x, y - H * .15, 4 * s * q.k, mid, .3);
+    }, { emissive: true, bias: .004 });
+  }
 }
 function WLD_organPlays(t, dt) {
   const S = t.lv.MKB_rush, now = ED.stats ? ED.stats.kills : 0, fresh = Math.max(0, now - t.slain), was = t.n; t.slain = now; t.left = fresh ? WLD_ORGAN.run : t.left - dt; if (S) t.n = S.t > 0 ? S.n : 0; else if (fresh) t.n += fresh; else if (t.left <= 0) t.n = 0;

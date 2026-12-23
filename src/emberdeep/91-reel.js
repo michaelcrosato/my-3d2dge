@@ -508,8 +508,8 @@ def('scene', 'keg-toss', { at: 'level', depth: 1,
     } } });
 
 // 14. THE DROWNED AQUEDUCT (depth 14; Part G, 24-moves.js): swimming. Four locks in a line and a canal between each two
-//     (52-layouts.js): the clip fights at a bank and swims the longest way through a canal there is; in the moment the
-//     bridges have gone under, and the way to the waystone is through the water
+//     (52-layouts.js): the clip fights at the bank of the one that has no bridge and swims the length of it; in the moment
+//     the bridges have gone under, and the way to the waystone is through the water
 /** the moment's flood: the cells of every bridge over a canal, deep as the rest of it, so the only way on is to swim. Read
  *  before it is dug (the stands) and by the prep that digs it */
 function REEL_flood(L0) { const out = []; L0.map.floorTags.forEach((t, i) => { if (t === 'bridge') out.push(i); }); return out; }
@@ -579,12 +579,12 @@ function REEL_clipSwim(c, h, I) {
   if (S.k === 0 && d > 22) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); c.kf.update(x, y); mv = c.kf.dir(h.x, h.y, x, y); }
   I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
 }
-def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, shot: 13,
+def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, shot: 14,
   hero: REEL_W(18, 9, [1, 2], { skills: ['blade', 'chainlightning', 'cleave', 'frostnova', 'uppercut', 'whirlwind'] }),
-  stand: L0 => { const s = REEL_longSwim(L0); return s ? REEL_band(L0, s.a[0], s.a[1], 1, 3) : []; },
+  stand: L0 => { const s = REEL_longSwim(L0), foes = p => ED.foes.filter(m => m.alive && Math.hypot(m.x - p[0], m.y - p[1]) < 220).length, at = s && (foes(s.b) > foes(s.a) ? s.b : s.a); return s ? REEL_band(L0, at[0], at[1], 1, 3) : []; },   // (on the bank where the fight is)
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
   botStep: REEL_clipSwim,
-  clip: { secs: 25, plan: 'fight' },
+  clip: { secs: 25, plan: 'fight', visit: 3 },   // (the canal without a bridge lies between the second lock and the third, a pack on either bank of it)
   moment: { verb: 'reach', secs: 40, win: 'waystone', hero: REEL_W(18, 9), botStep: REEL_swim,
     stand: L0 => REEL_banks(L0, L0.rooms[0]),
     prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); const out = new Set(REEL_lock(L0, 2)); ED.foes = ED.foes.filter(m => !out.has(m)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the bridges stand)
