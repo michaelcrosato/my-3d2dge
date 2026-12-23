@@ -1,6 +1,7 @@
 /* =============================================================================
  * LEVELS: recipes (what a depth is made of), layouts, themes, and building a level from a recipe
- * A LAYOUT is def('layouts', id, { name, gen(R, o) -> { w, h, cells, tags, rooms: [{ x, y, w, h, cx, cy }], start: [cx, cy], exit: [cx, cy] } })
+ * A LAYOUT is def('layouts', id, { name, gen(R, o) -> { w, h, cells, tags, rooms: [{ x, y, w, h, cx, cy }], start: [cx, cy], exit: [cx, cy], exitRoom, plan? } })
+ *   (o: { w, h, depth, mechs, theme }; plan, and what a room may say of itself, thick, lit, whole: 52-layouts.js)
  *   cells: 0 floor, 1 outer wall, 2 pillar, 3 low wall, 4+ theme extras. tags: per-cell floor tag or null ('pit', 'water', 'ice'...).
  * A THEME is def('themes', id, { name (a line: the Gallery lists it), nouns: ['Vaults'], pal, floor(L, x, y, tag) -> [r, g, b(, glow)], walls: { 1: {...}, 2, 3 },
  *   torch: 'brazier' | prop name, light: '#ff9a4a', ambient, decorate(L, R), ambience(L, dt), sky: [..] | null, music, pool: [archetype ids] })
