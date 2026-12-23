@@ -18688,7 +18688,7 @@ const joined = (rig, dt, s) => {
 { const ails = HOOKS.ails; if (ails) HOOKS.ails = function (dt, s) { const still = ails.call(this, dt, s); if (still && (s.oneWith || this._one || this._oneOf)) joined(this, dt, s); return still; }; }   // (caught in ice he is carried all the same, and says so: his step ends there)
 HOOKS.bearing = function (dt, s, hung) {
   joined(this, dt, s);
-  if (this._frN === this.t && HOOKS.unbent && (s.pair || s.paired)) HOOKS.unbent(this.J, this);   // (a pair's hands on their points now: nor do these turn an elbow over)
+  if (this._frN === this.t && HOOKS.unbent && (s.pair || s.paired)) HOOKS.unbent(this.J, this, s);   // (a pair's hands on their points now: nor do these turn an elbow over)
   const how = s.carryShoulder ? 'shoulder' : s.carryBack ? 'back' : null; let M = this._br; if (!M) { if (!how) return; M = this._br = { w: 0, b: 0 }; } if (how) { M.how = how; M.side = s.carryShoulder > 0 ? 1 : -1; M.k = sizeIn(s.carryShoulder || s.carryBack); }
   const o = this.o, J = this.J, snaps = !(dt <= .1), to = (a, b, t) => (snaps ? b : approach(a, b, dt / t)); M.w = to(M.w, how ? 1 : 0, .14); if (!(M.w > 0)) { this._br = undefined; return; }
   M.b = to(M.b, aiming(s) || s.pair || this.hurtW > .3 || this._slK > .5 ? 0 : 1, .16);   // (a blow, a move of its own: his back is that one's)
@@ -18774,10 +18774,10 @@ const seenRow = rig => { const P = rig._slP, J = seenJ(rig); return J && rowOf(J
 // which way an elbow or a knee is bent: off the line from its shoulder or its hip to its end. A pair (and the crawl) has those of its rows; none turns about that line faster than BENDS radians a second, from where it was seen on, so none ever flips over (_frK: how they were a step ago). Asked a second time in a step, once
 // the pair's hands are on their points: there too the side is the rows', and it is come to no faster from where the last step was seen to end (from)
 const BENDS = 26, bends = J => LIMBS.map(([p, q, e]) => { const a = V3.sub(J[e], J[p]), l = V3.dot(a, a) || 1, b = V3.sub(J[q], J[p]); return V3.sub(b, V3.mul(a, V3.dot(a, b) / l)); });
-const unbent = (J, rig) => {
-  const L = rig._frK, again = !!(L && L.t === rig.t && L.from), was = again ? L.from : L, dt = was ? rig.t - was.t : 1, on = !!was && dt >= 0 && dt < .1; if (on) { const own = bends(J), most = BENDS * dt; LIMBS.forEach(([p, q, e], i) => {
-    if (V3.len(own[i]) < .3) return; const x = V3.norm(V3.sub(J[e], J[p])), flat = v => V3.sub(v, V3.mul(x, V3.dot(v, x))), a = flat(was.K[i]), b = flat(again ? L.K[i] : own[i]), l = V3.len(a), n = V3.norm(b); if (V3.len(b) < .3 || (l < .3 && !again)) return;
-    const u = l < .3 ? n : V3.mul(a, 1 / l), t = Math.atan2(V3.dot(crossOf(u, n), x), V3.dot(u, n)); if (again || Math.abs(t) > most) { const old = [J[q], J[e]]; limb(J, rig.o, i, J[e], turnBy(u, x, clamp(t, -most, most))); if (J[q][2] < .3 && old[0][2] > J[q][2]) [J[q], J[e]] = old; } }); }   // (nor does it go through the floor for that)
+const unbent = (J, rig, s) => {
+  const L = rig._frK, again = !!(L && L.t === rig.t && L.from), was = again ? L.from : L, dt = was ? rig.t - was.t : 1, on = !!was && dt >= 0 && dt < .1; if (on) { const own = bends(J), most = BENDS * dt, low = .3 - Math.max(0, +s.borneZ || 0) / (rig.o.size || 1); LIMBS.forEach(([p, q, e], i) => {
+    if (V3.len(own[i]) < .3) return; const x = V3.norm(V3.sub(J[e], J[p])), flat = v => V3.sub(v, V3.mul(x, V3.dot(v, x))), a = flat(was.K[i]), b = flat(again ? L.K[i] : own[i]), l = V3.len(a), m = V3.len(b); if (l < .3 && (m < .3 || !again)) return;
+    const n = m < .3 ? V3.mul(a, 1 / l) : V3.norm(b), u = l < .3 ? n : V3.mul(a, 1 / l), high = w => turnBy(u, x, w)[2]; let t = Math.atan2(V3.dot(crossOf(u, n), x), V3.dot(u, n)); if (again || Math.abs(t) > most) { const old = [J[q], J[e]], o = t - Math.sign(t) * TAU; if (Math.abs(t) > most && J[q][2] - own[i][2] + V3.len(own[i]) * high(t / 2) < low && high(o / 2) > high(t / 2)) t = o; limb(J, rig.o, i, J[e], turnBy(u, x, clamp(t, -most, most))); if (J[q][2] < low && old[0][2] > J[q][2]) [J[q], J[e]] = old; } }); }   // (nor does it go through the floor for that: over the top, where the shorter way is under it)
   rig._frK = { t: rig.t, K: bends(J), from: on ? { t: was.t, K: was.K } : null };
 };
 HOOKS.unbent = unbent;
@@ -18786,7 +18786,7 @@ for (const [word, who] of [['pair', 'him'], ['paired', 'it']]) { const own = ACT
   if (!(L && L.who === who && rig.t - L.t < .1) && A.all * wayOf(P) < .3 * P.beats[0][1]) { const r = seenRow(rig); if (r) { rig._prL = { name: '', who, c: 9, t: rig.t, row: r }; rig._frK = { t: rig.t - 1 / 120, K: bends(seenJ(rig)) }; } }
   const y = P.rolls && L && L.from ? angDiff(rig._slF1 || 0, rig._slF0 || 0) : 0; if (Math.abs(y) > .3) { rig._slTn = true; rig._cy = rig._slEl = null; const T = rig._slP && rig._slP.tilt, over = m => [0, 1, 2].map(c => V3.rz([m[c], m[c + 3], m[c + 6]], y)), back = m => { const q = over(m); return [0, 1, 2].flatMap(r => q.map(v => v[r])); }; L.from = rowOf(roundAbout(put({}, rig.o, { ...STAND, ...L.from }), y), rig.o, null); if (rig._frK) rig._frK.K = rig._frK.K.map(v => V3.rz(v, y)); rig._frT = T && T.body && T.head ? { body: back(T.body), head: back(T.head) } : null; }
   own(J, w, rig, A); if (rig._frT) { if (rig._prL.c < P.rolls[1]) rig.mocapTilt = rig._frT; else rig._frT = null; }   // (rolled over where it lay: its clothes and its face go by how it lay till it is half round)
-  if (who === 'it' && A.s.borneZ > 0) trails(J, rig.o, .5 - A.s.borneZ / (rig.o.size || 1)); if (who === 'it' && A.s.stow) hangsBlade(rig, J); unbent(J, rig); rig._frN = rig.t; }; }
+  if (who === 'it' && A.s.borneZ > 0) trails(J, rig.o, .5 - A.s.borneZ / (rig.o.size || 1)); if (who === 'it' && A.s.stow) hangsBlade(rig, J); unbent(J, rig, A.s); rig._frN = rig.t; }; }
 const late = k => u => sm(clamp((u - k) / (1 - k), 0, 1));   // (an ease that waits for that share of its time)
 // How either comes to his place: from p to q of the pair's frame ([ahead, aside, up, turned] each), there at the clock's t1 (k: his size). He looks where he goes, and in the last of it as q says. Straight; but where that would take him through the other (at(c): where that one is meanwhile) round him, as near
 // as two can pass, by the shorter way that has floor for b. The way as section 26 has it, c => [...], and long: how far it is, in his own size
@@ -18802,7 +18802,7 @@ const comes = (A, p, q, t1, k, at, b) => {
     }
   }
   const legs = T.slice(1).map(w => len(off(on(w), on(w - 1 / 16)))), long = Math.max(legs.reduce((a, b) => a + b), 11 * Math.max(...legs)) / k, d = off(q, p), m = Math.atan2(d[1], d[0]), y0 = angDiff(q[3], m), b0 = .5 - .12 * Math.abs(y0);   // (m: the way it goes on the whole, about which every turn is reckoned, so that none is ever taken the other way round half way)
-  const faces = u => { if (long <= 6) return q[3]; const g = clamp(u, .02, .98), d = off(on(g + .02), on(g - .02)); return q[3] + (y0 + (len(d) > .01 ? angDiff(m, Math.atan2(d[1], d[0])) : 0)) * (1 - sm(clamp((u - b0) / (1 - b0), 0, 1))); }, z0 = angDiff(faces(0), p[3]);
+  const faces = u => { if (long <= 6) return q[3]; const g = clamp(u, .06, .94), d = off(on(g + .06), on(g - .06)); return q[3] + (y0 + angDiff(m, Math.atan2(d[1], d[0])) * clamp(len(d) / (.05 * long * k), 0, 1)) * (1 - sm(clamp((u - b0) / (1 - b0), 0, 1))); }, z0 = angDiff(faces(0), p[3]);   // (where he hardly moves it is no way to look)
   return { t1, long, way(c) { const u = clamp(c / t1, 0, 1), P = on(u); return [P[0], P[1], lerp(p[2], q[2], sm(u)), faces(u) + z0 * (1 - sm(Math.min(1, u * 3)))]; } };
 };
 // from farther than a step he leaps to it (section 26), and that is a stride: a knee up before him, the other leg behind, and both under him again before he lands (the state's air is all the figure needs to know: none of them lands before .7)
@@ -18961,7 +18961,7 @@ ACTIONS.fallen = { rank: 'hit', fade: 0, out: .2, stay: true, instead: ['hurt', 
     if (M.in < 1 && M.B) { const e = sm(M.in); put(J, o, mixed(M.B, P, e)); rig.mocapTilt = frames(mixed(M.B, P, e)); } else { put(J, o, P); rig.mocapTilt = frames(P); }
     const e = sm(M.in), x0 = PROPPED.h[0] * o.hipZ + o.torso * Math.sin(PROPPED.t[0]) + arm * .52, planted = (i, q) => { const l = LIMBS[i], y = i ? 1 : -1, to = [x0 + arm * .27 * q[0] * k, y * (o.shoulderHalf + .5), .6 + 1.7 * q[1] * k]; reach(J, o, i, V3.lerp(J[l[2]], to, i ? e * (1 - up) : e), [-.4, y, -.2]); };   // (by where he is, not by his shoulders, which sway: a hand that draws him stays where it is)
     planted(0, L); planted(1, R); if (up > 0) reach(J, o, 1, V3.lerp(J.handR, V3.add(J.shR, [arm * (-.1 + .03 * Math.sin(rig.t * 3.1)), arm * (.28 + .05 * Math.sin(rig.t * 2.3)), arm * .93]), up * e), [-.3, 1, -.6]);   // (straight up and a little out, clear of his own head from every side; it sways, as a call does)
-    unbent(J, rig); if (up > 0) rig._stw = Math.max(rig._stw || 0, up); rig.downW = 0; rig._frN = rig.t; rig._prL = null;   // (the hand he holds up is empty)
+    unbent(J, rig, s); if (up > 0) rig._stw = Math.max(rig._stw || 0, up); rig.downW = 0; rig._frN = rig.t; rig._prL = null;   // (the hand he holds up is empty)
   } };
 
 /* ---- two who meet ---- */
