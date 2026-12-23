@@ -11,6 +11,7 @@
 // and whatever he does, a thing is told that it is his before its first press, and a plate however he goes from it.
 // What is seen, and pressed by each hero in both versions: part 29 of tools/ed-playground-test.mjs. A thing walked up to
 // from every side at three sizes, and how it looks in his hand on the way: tools/stations/racks.mjs and trough.mjs.
+import { readFileSync } from 'node:fs';
 import { game, check, near, done } from './lib.mjs';
 
 const G = await game({ at: 'playground/yard/wanderer/new/farm', keep: true, draw: 0 }), { X, E } = G, P = X.PG, I = X.game.input, T = k => { const w = E.t('playground.' + k); return w === 'playground.' + k ? '' : w; };
@@ -19,6 +20,14 @@ const at = (x, y, way = 0) => Object.assign(M(), { x, y, z: 0, vx: 0, vy: 0, vz:
 const tap = async (a, n = 40) => { I.tap(a); await G.step(n); };
 const look = () => X.game.advance(1 / 120, { draw: true });   // (a step with its frame drawn: the others go undrawn, for speed)
 const list = q => q.length ? q.slice(0, 8).join('; ') + (q.length > 8 ? ` and ${q.length - 8} more` : '') : '';
+
+// ---- a shape's name is its own: all of the page's are in one list, and of two by one name the later is drawn for both (and stands in the way as itself)
+const page = file => readFileSync(new URL('../../src/emberdeep/93-playground.' + file, import.meta.url), 'utf8'), again = l => l.filter((n, i) => l.indexOf(n) !== i);
+const shapes = [...page('js').matchAll(/^E\.SHAPES\.(\w+) = /gm)].map(m => m[1]), twice = again(shapes);
+check(shapes.length > 100 && !twice.length, `each of the page's ${shapes.length} shapes has a name to itself`, twice.join(', '));
+// ---- and so is a station's (its address, its sign, its how-to) and a line's id: of two by one name in the words' file the later is read, and nothing says so. (Two pieces of work that each make a station "rope" merge without a word)
+const made = P.stations.map(q => q.id), words = page('lines.json').split(/^ {2}"(?=\w+": \{$)/m).slice(1).map(q => [q.slice(0, q.indexOf('"')), [...q.matchAll(/^ {4}"([^"]+)":/gm)].map(m => m[1])]), both = [...again(made), ...words.flatMap(([k, l]) => again(l).map(id => k + ' ' + id))];
+check(made.length > 60 && words[0][0] === 'lines' && words[0][1].length > 700 && !both.length, `and so has each of its ${made.length} stations and of its ${words[0][1].length} lines`, both.join(', '));
 
 // ---- the things, by their blocks
 const things = P.things, bad = [], on = {};
@@ -39,9 +48,9 @@ for (const t of racked) {
   await G.until(() => !P.hands.fetching, 120); P.ready('sword'); await G.step(12); before(t); await G.step(8); look();
   if (P.prompt !== t.id) { wrong.push(`the ${t.id} is not offered at its peg (${P.prompt})`); continue; }
   await tap('interact', 64); if (his() !== t.id || Y().ready !== t.id) wrong.push(`the ${t.id} is not his once taken (${his()}, ${Y().ready})`);
-  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
+  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a) || (M().action && !M().action.done && M().action.name === a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
   look(); I.hold('attack', true); await G.step(30); look(); I.hold('attack', false); await G.step(60); look(); if (Y().ready !== t.id) wrong.push(`the ${t.id} is his no more after its use (${Y().ready})`);
-  before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
+  await G.until(() => !M().action || M().action.done, 240); before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
   { await tap('interact', 64); if (his() || Y().ready !== 'away') wrong.push(`the ${t.id} is not back on its peg (${his()}, ${Y().ready})`); }
 }
 check(!wrong.length, `each of the ${racked.length} that lie on a rack is taken there, used and put back`, list(wrong));
