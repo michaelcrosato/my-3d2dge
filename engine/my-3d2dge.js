@@ -23490,12 +23490,14 @@ Object.assign(ACTIONS, {
  *      each step, first of all:  E.settle(post, dt, map);        then  if (act && !act.update(dt)) act = null;  rig.update(dt, act ? act.rigState() : hero.rigState());        to let go:  act.finish();
  *      other  the thing: an object of the game's, { x, y, z, facing }, its place on the floor. What the action does to it is written on it (below), and so it is drawn. E.settle is what it does by itself: it rocks back,
  *             runs back, comes down, rolls on. Call it before the bodies, every step, hands on it or not
- *      drawn  by what is written on it, each frame: r.shape('pillar', post.x, post.y, 0, { facing: post.dir, params: { a: Math.round((post.tilt || 0) * 19.1) * 3 } });   // (degrees, by threes: each is a picture that is kept)
- *      map    an E.TileMap (a Mover's own, by itself): no wall, no solid, no water and no brink is walked or pushed through. With none, nobody looks
+ *      drawn  by what is written on it, each frame: E.drawHeavy(r, 'pillar', post)   // (its shape's id: ON A TILE MAP, below; or a shape of your own)
+ *      map    an E.TileMap (a Mover's own, by itself): no wall, no solid, no water and no brink is walked or pushed through, and nothing falls through one. With none, nobody looks
+ *      rig    his figure, where the body does not carry it as body.rig: he takes hold as high as he is tall
  *      It goes on until act.finish(): he lets go, and steps back into his own stand (off, .2 s; topple ends the heave it is in and haul the pull, so a tap is one of them). Cut short (cancel(), a hit, a knock; a
  *      Mover's own dodge, blow or next action at any time but in set and as a post or a table goes over), or stepped no more, the thing is let go of all the same. Its first beat, set, brings him to it from up to a
- *      step or two off: .08 to .7 s by how far he has to go and to turn. More than 4 short of it at the end (something is in his way) he gives up. Several at one thing add their strength, each an action of his own:
- *      a pillar, a gate, a door, a capstan (each at a bar of his own).
+ *      step or two off: .08 to .7 s by how far he has to go and to turn. More than 4 short of it at the end (something is in his way) he gives up. Several at one thing add their strength, each an action of his own
+ *      and at a place of his own: a pillar (three: the way it goes is the first one's), a door (three), a gate (10 apart along its bar; one that is up already is stepped in under), a capstan (a bar each). Whoever finds no
+ *      place at it, or comes to a pillar from its far side while another has it, does not begin: act.done at once
  *      weight 1      how heavy it is, against a body of size 1: by his mass (section 11m; else his size, squared) he is .4 to 1.8 times as strong for it, and it goes so much faster or slower. NaN and what is no number is left out
  *      A number is said by the action's options, by a field of the thing or by its entry in E.FIXTURES, whichever comes first. Lengths are the world's; what is left out goes by his size.
  *
@@ -23503,54 +23505,65 @@ Object.assign(ACTIONS, {
  *      topple    rocked, a heave at a time, and over it goes, he stumbling after it. gather .2, heave .26, ease .12, round and round; then goes .34, after .28, off .2. tall 40, half 4 (half its width), heaves 3 (as
  *                many bring it over), balance .2 (how far it leans by then), high (where his hands go: 15.6, or .78 of tall), most 1.57 (how far over it lies), falls .62 (seconds it takes to come down), dir (which
  *                way; else away from him; a map's thing goes square, and one that was given a dir goes over that way alone). Written: dir, tilt (turned by so much about the foot of its far face, half ahead of its
- *                middle), at and on, fell for the step it lands. Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a second
+ *                middle), at and on, fell for the step it lands, rest (how far over it comes to lie: most, or less where a wall, a ledge or another solid is in its way: it lies against that; and where that is hardly past
+ *                its balance, he does not begin). Left alone it rocks back, and what the heaves have gained is lost, .22 of the way a second
  *      upend     a table by its edge, thrown over, and he is down behind it: grip .16, heave .2, over .2, duck .16, and it is over. tall 12, deep 14, wide 24 (it goes over by its long side, wherever he comes to that).
- *                Written: dir, tilt (to 1.57, about the foot of its far side), at, on, fell. It ends in pose: 'crouch': to stay down behind it is the game's word, or a Mover's cover (section 19s)
+ *                Written: dir, tilt (to 1.57, about the foot of its far side), at, on, fell. It ends in pose: 'crouch': to stay down behind it is the game's word, or a Mover's cover (section 19s). Where the floor it is
+ *                to come down on is not free, he does not begin
  *      haul      a chain or a rope that hangs, hand over hand, his whole weight on it: pull .42, reach .4, round and round, 14.5 of it a pull. drop 58 (how much there is to draw). Written: out (how much of it is out), at, on.
  *                Let go of it runs back (fell as it is home), unless latch: it catches at its end, and he lets go; pawl: it stays wherever it is
- *                from: 'ahead'   a rope from there, leant back from: high 14.2 (how high it is there), 8.6 a pull. comes: true: what it is tied to comes to him over the floor (x, y), as far as near, 18
+ *                from: 'ahead'   a rope from there, leant back from: high 14.2 (how high it is there), 8.6 a pull. comes: true: what it is tied to comes to him over the floor (x, y), as far as near, 18. He takes it where he
+ *                stands: from how far off is the game's to say; a map's thing is had from as far as it is long, 70, and in sight
  *      bear      a gate, a beam, a slab, up off the floor to his chest and over his head, held there: grip .16, heave .34, press .36, hold; off .3, and he is out from under it backward. bar 3 (how high over its own z it is
- *                taken), wide 32, lasts 8 (seconds: then his knees go and it comes down; as many times that as there are who bear it; 3 s of rest give it all back), through: true: he goes out ahead, under it. Written: z (up to
- *                24 over floor, where it stood), at, on, fell as it is down
+ *                taken), wide 32, lasts 8 (seconds: it sinks on him as his knees give, 5 lower at the last and by jolts, and then it comes down; as many times that as there are who bear it; 3 s of rest give it all back),
+ *                through: true: he goes out ahead, under it. Written: z (up to 24 over floor, where it stood; more for a tall one), at, on, fell as it is down
  *      holdShut  his back to a door, his heels dug in: hold. other is its E.Fixture (section 24: 'door', 'gate'), or the middle of its face with facing, the way out from it. E.ram(door, k) beats on it, k 0 to 1 and more: it is
  *                forced open against him by nine tenths of k and he shoves it to again; press, a field, is a steady push, 0 to 1. More than he can hold, and it is burst: it flies open, and he goes on his face (flung .5; a
- *                Mover is knocked down). Written: ajar (0 to 1 of what he can bear), burst for that step
+ *                Mover is knocked down). Written: ajar (0 to 1 of what he can bear; 0 again after a burst: from there an open door is the game's to draw, but a fixture's), burst for that step
  *      winch     a crank, both hands on its long handle, over away from him and back under: wind .95. high 14 (its axle), arm 4.2, rounds 4 (all there are). by: 'wheel': a great wheel that faces him, by its rim, hand over
- *                hand: high 15, arm 7. A round takes a second, a wheel's 1.3. Written: turn (rounds made), at, on. Let go of it spins back, but for latch and pawl, as of haul
+ *                hand, down on his right with his weight and up on his left from his knees: high 15, arm 7. A round takes a second, a wheel's 1.3. Written: turn (rounds made), at, on. Let go of it spins back, but for latch
+ *                and pawl, as of haul. It goes round one way whoever winds it: who stands behind it (it has a facing, and he looks that way) has it coming over toward him, and a wheel going down on his left
  *      capstan   walked round by a bar, his chest to it: walk. arm 13 (how far out his chest is), high 13.4, bars 4, rounds 1.5, dir 1 or -1 (which way round; else by the side of a bar he comes to). Written: turn (radians,
  *                its first bar at 0: east), at, on: it stays where it is, and at its end he lets go
  *      cart      by its two handles, before him or after him: go. facing: the way its front points. shaft 19 (from its middle back to his hands), high 11.8, grip 3.8 (half the way between them), r 8, pace 46. It goes
  *                where he is told to: STICK, below; pull: true or false holds him to one of the two; else he pulls where that is back toward him (or, nobody saying, where he stands with his back to it), and comes round
  *                between its shafts for it. Written: x, y, z, facing, v (its speed ahead), spun (its wheels, radians, 5 their radius), stuck while something stops it, bumped as it runs into that. Let go of it rolls on a
- *                little; down a hill it goes by itself
+ *                little; down a hill it goes by itself. One that runs, at 1.3 times its pace and more, nobody catches: so a ball
  *      trundle   a boulder, a barrel, a ball of snow, his hands walking over it: roll; let go it gets a last shove (shove .22, off .16) and rolls on by itself. r 9, pace 40, shove 60 (how much faster it leaves him; 0: he just
- *                lets go). It goes by STICK. Written: x, y, z, vx, vy, spun (radians), heading, stuck, bumped, fell after a drop. A steep hill takes it from him, and so does an edge
- *      tug       a rope between him and another (other: a body with a figure): both lean back from it, turn by turn, and the one who loses goes on his face: pull .4, reach .4, round and round; won .6, off .1. lead: who has it, a
- *                number or act => number, -1 to 1 (at 1 he has won, at -1 lost); left out, the heavier one. far 18 (how far it goes either way). act.lead, act.won (1, -1); the other's figure is act.otherState()
+ *                lets go), wide (of a barrel on its side, its length: it is had from its two long sides, rolls over its front or its back and no other way, and swings as he steers). It goes by STICK. Written: x, y, z, vx, vy,
+ *                heading, stuck, bumped, fell after a drop; and facing, if it has one: turned to its heading, or its back to that; spun (radians, over its front: less where it goes over its back). A steep hill takes it from
+ *                him, and so does an edge
+ *      tug       a rope between him and another (other: a body with a figure): both lean back from it, turn by turn, and the one who loses goes on his face, at the brink where there is one between them; the winner goes back
+ *                two steps as the rope comes free and cheers: pull .4, reach .4, round and round; won .85, off .1. lead: who has it, a number or act => number, -1 to 1 (at 1 he has won, at -1 lost); left out, the heavier
+ *                one. far 18 (how far it goes either way). act.lead, act.won (1, -1); the other's figure is act.otherState(), or otherRig to measure him by
  *      Who goes on his face by one of these (burst, lost) is left lying there: down: 1 with lie: 'face' is the game's to say on, till getUp (section 25) has him on his feet again; a Mover gets up by itself
  *      STICK     which way he pushes: a Mover's own; else act.stick = [x, y] each step, or stick: act => [x, y]. [0, 0]: he stands; never told, straight on
- *    WHOM IT STRIKES  E.crushes(thing, body): true once for each body it hits: under a post or a table as it comes down, under a gate as it falls, before a cart or a ball at 25 a second and more. Damage, dust, sound and
- *    the shake are the game's: on fell, bumped and burst, each true (bumped: how fast it was) for one step.
+ *    WHOM IT STRIKES  E.crushes(thing, body): true once for each body it hits: under a post or a table as it comes down (not behind the wall it lies against), under a gate as it falls, before a cart or a ball at 25 a second
+ *    and more. Damage, dust, sound and the shake are the game's: on fell, bumped and burst, each true (bumped: how fast it was) for one step: from the action's or E.settle's to the next call of either, a step of 0 too.
  *
- *    THE WORDS  each entry's name is one, and strain (0 to 1: he trembles with it, and grits his teeth) and stow: true (his blade at his hip) go beside it. An action says them all; say them yourself for a body and a thing the
- *    game moves its own way: the picture is the same. 0 and false show nothing: begin at .001. In brackets where the thing is to him, at size 1, from the middle of his feet: his hands go there.
- *      topple     0 to 1 through a heave; 1 to 2, it goes and he after it: move him 6 on between 1.24 and 1.74   (its face 8.4 ahead)
+ *    THE WORDS  each entry's name is one, and strain (0 to 1: he trembles with it, his knees knock, and he grits his teeth) and stow: true (his blade at his hip) go beside it. An action says them all; say them yourself for a
+ *    body and a thing the game moves its own way: the picture is the same. 0 and false show nothing: begin at .001. In brackets where the thing is to him, at size 1, from the middle of his feet: his hands go there.
+ *      topple     0 to 1 through a heave; 1 to 2, it goes and he after it: move him 6 on between 1.24 and 1.74, or toppleFar, 0 to 6   (its face 8.4 ahead)
  *      upend      0 to 1: .24 it is gripped, .52 heaved, .8 thrown, and then he is down: move him 6 on between .3 and .52, and upendFar, 25, in all by .94   (its edge 8.2 ahead, 10.6 up)
  *      haul       the pulls he has made, and how far he is through this one: 2.4; the first half of each draws, the second reaches   (2.8 ahead; his hands are on it from 28 up down to 10)
- *                 haulFrom: 'ahead': a level rope, 14.2 up; dragged: 0 to 1, it is winning: he sits back on his heels
- *      bear       0 to 1: at .12 he has it, at .45 it is at his chest, at 1 over his head   (its bar 5.5 ahead, 3 up; 27.4 up at the end: he steps in under it, move him 4.3 on between .45 and .9)
+ *                 haulFrom: 'ahead': a level rope, 14.2 up; dragged: 0 to 1, it is winning: he sits back on his heels; haulFree: 0 to 1, over .45 s: it has come free, move him 8 back, quick at first
+ *      bear       0 to 1: at .12 he has it, at .45 it is at his chest, at 1 over his head   (its bar 5.5 ahead, 3 up; 27.4 up at the end: he steps in under it, move him 4.3 on between .45 and .9). By strain it sinks on him:
+ *                 5.4 times its square lower
  *                 1 to 2: he lets go and is out from under it; bearOut: 1, out ahead, ducked: move him 10 back by 1.67, or 17 on by 1.87
  *      holdShut   true, or how far it is forced against him, .001 to 1: his heels stay where they are; rammed: 1 and dying away, a blow on it   (its face 8.2 behind them)
- *      winch      rounds, and how far through this one   (its axle 8.4 ahead, 14 up, his hands 4.2 out: at the top at 0, going away from him); winchBy: 'wheel'   (its hub 7.6 ahead, 15 up, 7 out)
+ *      winch      rounds, and how far through this one   (its axle 8.4 ahead, 14 up, his hands 4.2 out: at the top at 0, going away from him); winchBy: 'wheel'   (its hub 7.6 ahead, 15 up, 7 out: down on his right). Below 0 it
+ *                 goes the other way round: toward him over the top, down on his left
  *      capstan    true   (the bar 7.6 ahead, 13.4 up)        cart  1: pushed   (its handles 7.8 ahead, 11.8 up); -1: pulled   (2.6 behind)
  *      trundle    how far it has rolled, 1.6 radians of it to each 1   (its middle 14 ahead, 9 up); trundleOff: 0 to 1, the shove
- *    capstan, cart and trundle walk on his own legs, by vx and vy; at a stand he digs in. They lie over hold, push, pull, crouch and a pose (those an action says beside them, for a figure that has none of these), under
- *    a blow, an aim, a cast, a hit, a fall, a seat, a hold on a wall and a swim, and come back after it. In every view, and in the side views too (an E.Platformer's x and z; the thing's y is 0). In a robe his feet show as he digs in.
+ *    What is 27 and 28 up is so for the default figure: more for a taller one, by rig.o.hipZ + rig.o.torso - 19.6 (heroic 4.3, skeleton 2.8, bulky 2). capstan, cart and trundle walk on his own legs, by vx and vy, and at a
+ *    stand he digs in; say gait: true beside those three, as the action does: on the plain walk his feet slide under him. The words lie over hold, push, pull, crouch and a pose (those an action says beside them, for a figure
+ *    that has none of these), under a blow, an aim, a cast, a hit, a fall, a seat, a hold on a wall and a swim, and come back after it. In every view, and in the side views too (an E.Platformer's x and z; the thing's y is
+ *    0). In a robe his feet show as he digs in.
  *
  *    ON A TILE MAP  map.fixture(id, x, y, z, o) places one and answers an E.Heavy: a fixture (section 24) that is worked, moved, drawn and stood round by these rules. Its solid goes with it: a fallen pillar and an upended
  *    table are in the way where they lie, a gate that is up is not, a boulder and a cart where they are. A pillar gone over across a pit is a way over it: its top, 8.7 up, is floor to who jumps onto it.
- *      pillar  40 high, 8 by 8     trestle  a table, 24 by 14, from its long sides     portcullis  a grate, 32 wide     chain  58 of it to draw     windlass     greatwheel     capstan  four bars
- *      handcart  its shafts behind it (facing: its front)     boulder  18 across     cask  a barrel on its side, 13 across        (each a shape of E.SHAPES too, its moving part by a parameter, for a game that draws its own)
+ *      pillar  40 high, 8 by 8     trestle  a table, 24 by 14, from its long sides     portcullis  a grate, 32 wide     chain  58 of it to draw     windlass     greatwheel  from its front     capstan  four bars
+ *      handcart  its shafts behind it (facing: its front)     boulder  18 across     cask  a barrel on its side, 13 across and 16 long, from its long sides        (each a shape of E.SHAPES too: E.drawHeavy, for a game's own)
  *      const things = [map.fixture('pillar', 120, 80), map.fixture('windlass', 180, 80, 0, { latch: true }), map.fixture('boulder', 240, 80)], use = new E.Use(game);
  *      each step:   for (const t of things) t.update(dt);        hero.update(dt, map, game.input);        use.update(dt, hero, things.filter(t => t.within(hero)));
  *                   if (game.input.down('interact')) hero.operate(hero.operating || use.thing);   // held: he works it; let go, and so does he
@@ -23558,11 +23571,13 @@ Object.assign(ACTIONS, {
  *      each frame:  for (const t of things) t.draw(r);
  *      Beside light fixtures, which are worked once, on the press:  const at = hero.operating || use.thing;  if (at instanceof E.Heavy ? game.input.down('interact') : use.pressed) hero.operate(at);
  *      hero.operate(thing) is asked at every step while the button is down: two steps without it, or a jump, and he lets go; asked again before he has, he goes on. hero.canOperate(thing) is for a prompt: he is within 12 of
- *      where he would stand to it. locked: true, nobody moves it. thing.set(at) puts it there at once (0 or 1; a load of a saved game), thing.work({ dir, speed }) does it with nobody at it: a post goes over, a boulder is off.
+ *      where he would stand to it, there is a place for him, and it has room to go over. locked: true, nobody moves it. thing.set(at) puts it there at once (0 or 1; a load of a saved game), thing.work({ dir, speed }) does it
+ *      with nobody at it: a post goes over, a boulder is off.
  *      hero.holdShut(door)   the same for a door: at every step for as long as he is to hold it. He goes to it from 14 off, his hands empty; door.ajar says how it stands. E.ram(door) from the other side
  *      A Mover with a list of moves (section 11m) has these by 'operate' and the way's own name: 'topple', 'cart', ...; and 'holdShut'.
- *      A shape of your own: E.FIXTURES.idol = { way: 'topple', tall: 30, half: 6 }, its params { a } the degrees it leans toward its front about the foot of that face (topple, upend), or its part has turned (winch, capstan,
- *      cart, trundle); { u } how far up it is (bear), { o } how far its links are up of where they hang, 0 to 6 (haul).
+ *      A shape of your own: E.FIXTURES.idol = { way: 'topple', tall: 30, half: 6 }, its params { a } the degrees it leans toward its front about the foot of that face (topple, upend), or its part has turned (a winch's handle
+ *      over the top and away from its front, a wheel's rim clockwise as one sees it from there, a capstan from east to south, a cart's wheels and a ball toward the front); { u } how far up it is (bear), { o } how far its links
+ *      are up of where they hang, 0 to 6 (haul). by: 'wheel', wide and front (E.Fixture's: the half angle it is worked from) go in the entry too.
  *    In a section of its own: a copy whose game has none of them can drop it.
  * ============================================================================= */
 {
@@ -23858,8 +23873,8 @@ const heaves = (name, D) => {
       const T = A.o.other, b = A.body; if (!T || T.x === undefined) throw new Error('E.Action("' + name + '") needs { other }: the thing, { x, y, z }' + (name === 'tug' ? ', or who pulls against him' : ''));
       // (finish: let go of within .25 s of being asked, a tap: the heave it asked for is made, and he waits its round out for the next)
       A.T = T; A.way = name; const me = measure(b, A.o.rig); A.m = me.k; A.fig = me.o; A.hand1 = me.o.lefty ? -1 : 1; A.map = A.o.map !== undefined ? A.o.map : b._m || null; A.n = sizeUp(T, name, A.o); for (const q of ['high', 'grip']) if (A.n[q] && !T.solid && T[q] === undefined && A.o[q] === undefined && !FIXTURES[T.shape]) A.n[q] *= A.m; A.k = strong(b, A.m, A.n.weight); A.lt = 0; A.push = 0; A.f0 = faceOf(b) || 0; A.finish = () => { if (A.ends) return; A.ends = true; A.tap = A.t - (A.ask || 0) < .25; A.till = A._laps(A.t) + (D.least && A.beat !== 'set' && !D.least.includes(A.beat) ? 1 : 0); }; if (D.begins) D.begins(A);
-      if (name !== 'tug' && !D.many && mates(A).length) A.no = true; A.spot = D.spot(A); if (A.no) A.cancel(); else if (D.takes && !mates(A).length) D.takes(A); const dx = A.spot[0] - A.start.x, dy = A.spot[1] - (A.start.y || 0), far = Math.hypot(dx, dy); A.via = D.turns && far > 8 ? Math.atan2(dy, dx) : null; const turn = A.via === null ? Math.abs(angDiff(A.f0, A.spot[2])) : Math.abs(angDiff(A.f0, A.via)) + Math.abs(angDiff(A.via, A.spot[2]));
-      A.beats = A.spec.beats.map((q, i) => (i ? q.slice() : [q[0], clamp(Math.max(far / (80 * A.m), turn / 13), .08, .7)])); if (D.times) D.times(A); if (!A.no) joins(A);   // (no: there is no place for him at it: he does not begin)
+      if ((name !== 'tug' && !D.many && mates(A).length) || (D.done && D.done(T, A.n))) A.no = true; A.spot = D.spot(A); if (ROOM[name] && !A.no && !ROOM[name](T, A.n, A.way0 === undefined ? A.spot[2] : A.way0, A.map)) A.no = true; if (A.no) A.cancel(); else if (D.takes && !mates(A).length) D.takes(A); const dx = A.spot[0] - A.start.x, dy = A.spot[1] - (A.start.y || 0), far = Math.hypot(dx, dy); A.via = D.turns && far > 8 ? Math.atan2(dy, dx) : null; const turn = A.via === null ? Math.abs(angDiff(A.f0, A.spot[2])) : Math.abs(angDiff(A.f0, A.via)) + Math.abs(angDiff(A.via, A.spot[2]));
+      A.beats = A.spec.beats.map((q, i) => (i ? q.slice() : [q[0], clamp(Math.max(far / (80 * A.m), turn / 13), .08, .7)])); if (D.times) D.times(A); if (!A.no) joins(A);   // (no: there is no place for him at it, or no room for it to go over, or it is past working: he does not begin)
     },
     at(A, beat, u) {
       const b = A.body, S = A.spot, T = A.T, dt = Math.max(0, A.t - A.lt) * (A.o.speed || 1), H = handsOn(T); A.lt = A.t; if (A.no) return {}; H.idle = 0;
@@ -23869,7 +23884,7 @@ const heaves = (name, D) => {
         const k = io(u), p = dt > 0 ? treads(A, lerp(A.start.x, S[0], k), lerp(A.start.y || 0, S[1], k)) : [b.x, b.y || 0, b.z || 0]; if (D.sets && dt > 0 && leads(A)) D.sets(A, dt); A.hand = D.reach ? D.reach(A) : null;
         const q = io(Math.min(1, u * 1.1)), fa = A.via === null ? A.f0 + angDiff(A.f0, S[2]) * q : q < .45 ? A.f0 + angDiff(A.f0, A.via) * q / .45 : A.via + angDiff(A.via, S[2]) * (q - .45) / .55; return { x: p[0], y: p[1], z: p[2], state: { facing: fa } };
       }
-      if (!A.there && dt > 0) { A.there = true; const p = treads(A, S[0], S[1]); if (Math.hypot(p[0] - S[0], p[1] - S[1]) > 4 * A.m || (ROOM[name] && T.gone === undefined && leads(A) && !ROOM[name](T, A.n, T.dir === undefined ? S[2] : T.dir, A.map))) { A.cancel(); return { x: p[0], y: p[1], z: p[2] }; } }   // (something stood in his way: he did not get to it. Or what stands behind it leaves it no room to go over)
+      if (!A.there && dt > 0) { A.there = true; const p = treads(A, S[0], S[1]); if (Math.hypot(p[0] - S[0], p[1] - S[1]) > 4 * A.m) { A.cancel(); return { x: p[0], y: p[1], z: p[2] }; } }   // (something stood in his way: he did not get to it)
       if (A._loop && !A.passes && (A.ends ? !D.least || (A.tap ? A._laps(A.t) > A.till : !D.least.includes(beat)) : A._i > A._ki[1])) { A.passes = true; if (D.off) D.off(A, beat, u); else onTo(A, 'off'); }   // (let go of, or its rounds are over)
       const R = D.step(A, beat, u, dt), q = R.at ? (A.here = R.at) : A.here || S, p = dt > 0 ? treads(A, q[0], q[1]) : [b.x, b.y || 0, b.z || 0]; if (R.met) R.met(p); A.hand = R.hands || null;
       return { x: p[0], y: p[1], z: R.z === undefined ? p[2] : R.z, state: Object.assign({ facing: R.a === undefined ? A.way1 === undefined ? S[2] : A.way1 : (A.way1 = R.a) }, R.v === undefined ? null : { [name]: R.v, stow: true, strain: R.strain || 0 }, R.v !== undefined && D.walks ? { gait: true } : null, R.more), other: R.other };   // (walks: his feet stay where they push, whatever walk the game's figure has)
@@ -24002,7 +24017,7 @@ heaves('capstan', { many: true, walks: true, holds: ['walk'],
 const barAt = (T, n, i, w, d) => { const a = (T.turn || 0) + i * TAU / Math.round(n.bars), t = a + w * PI / 2, x = T.x + cos(a) * n.arm, y = T.y + sin(a) * n.arm; return [x - cos(t) * d, y - sin(t) * d, t]; };
 const D_capstan = A => { const T = A.T, a = (T.turn || 0) + A.bar * TAU / Math.round(A.n.bars), t = a + A.dir * PI / 2; return [-1, 1].map(k => { const r = A.n.arm + k * -A.dir * 4.2 * A.m; return [T.x + cos(a) * r - cos(t) * .8, T.y + sin(a) * r - sin(t) * .8, (T.z || 0) + A.n.high]; }); };
 
-heaves('cart', { walks: true, holds: ['go'], done: T => Math.abs(T.v || 0) > T._hv.n.pace * 1.3,
+heaves('cart', { walks: true, holds: ['go'], done: (T, n) => Math.abs(T.v || 0) > n.pace * 1.3,
   begins(A) { const T = A.T; if (!T.v) T.v = 0; if (T.facing === undefined) T.facing = toward(A, T); T.spun = T.spun || 0; },
   spot(A) { const T = A.T, n = A.n, f = T.facing, H = at2(T.x, T.y, f, -n.shaft), s = stickOf(A), pull = A.o.pull !== undefined ? !!A.o.pull : s && Math.hypot(s[0], s[1]) > .15 ? s[0] * cos(f) + s[1] * sin(f) < -.35 : cos(angDiff(f, A.f0)) < -.5; A.mode = pull ? -1 : 1; A.off0 = (pull ? 2.6 : 7.8) * A.m; return [...at2(H[0], H[1], f, -A.off0), pull ? f + PI : f]; },
   reach(A) { return D_cart(A); },
@@ -24024,7 +24039,7 @@ heaves('cart', { walks: true, holds: ['go'], done: T => Math.abs(T.v || 0) > T._
   } });
 const D_cart = A => { const T = A.T, f = T.facing, H = at2(T.x, T.y, f, -A.n.shaft), a = A.mode > 0 ? f : f + PI; return [-1, 1].map(k => [...at2(H[0], H[1], a, A.mode > 0 ? .8 : -.4, k * A.n.grip), (T.z || 0) + A.n.high]); };
 
-heaves('trundle', { walks: true, holds: ['roll'], free: ['shove'], done: T => Math.hypot(T.vx || 0, T.vy || 0) > T._hv.n.pace * 1.3 || T.drops !== undefined,   // (one that runs is caught by nobody)
+heaves('trundle', { walks: true, holds: ['roll'], free: ['shove'], done: (T, n) => Math.hypot(T.vx || 0, T.vy || 0) > n.pace * 1.3 || T.drops !== undefined,   // (one that runs is caught by nobody)
   begins(A) { const T = A.T; T.spun = T.spun || 0; T.vx = T.vx || 0; T.vy = T.vy || 0; },
   spot(A) { const T = A.T, w = said(told(A), toward(A, T)), a = A.n.wide > 0 ? wayOf2(T, w) : w, d = A.n.r + 5 * A.m; A.a = a; return [...at2(T.x, T.y, a, -d), a]; },   // (a barrel from one of its long sides)
   takes(A) { A.T.heading = A.a; }, sets(A, dt) { turnsIt(A.T, A.a, dt); }, reach(A) { return D_ball(A); },
@@ -24093,8 +24108,8 @@ capstan: { about: 'a capstan: a drum on the floor with four bars at the height o
   make: ({ a }) => [['cyl','i',[0,0,0],5.6,1.4], ['group',[0,0,0],a,[['lathe','d',[0,0,1.4],[[4.6,0],[3.2,3],[3.2,7],[4.6,10],[0,10]],{seg:10}], ['cyl','w',[0,0,11.4],5,4,{seg:10}], ['cyl','i',[0,0,15.4],3,1], ...AROUND(4, 0, (i, q) => ['group',[0,0,0],q,[['box','w',[12,0,12.6],[16,1.7,1.7]]]])]]] },
 handcart: { about: 'a two-wheeled cart to be pushed or pulled by its two shafts, behind it, its wheels turned by a (degrees)', tags: 'fixture heavy vehicle farm', mats: { w: 'birch', d: 'walnut', i: '#4a3426', l: '#c89a5c' }, params: { a: 0 }, foot: [-9, -9.5, 9, 9.5],
   make: ({ a }) => [['box','w',[0,0,5.6],[12,18,1.4]], ['mirror','x',['box','w',[5.6,0,7],[1,18,5]]], ['mirror','y',['box','w',[0,8.6,7],[12,1,5]]], ['mirror','x',['group',[3.8,-8,8.4],[-17,0,0],[['box','d',[0,-5.4,0],[1.1,12,1.1]]]]], ['mirror','x',['group',[7.6,0,5.4],[-a,0,0],[['cyl','i',[-.8,0,0],5.4,1.4,{rot:[0,90,0],seg:12}], ['cyl','l',[.2,0,0],4.2,.6,{rot:[0,90,0],seg:12}], ['box','i',[.6,0,-4.2],[.9,1,8.4]], ['box','i',[.6,0,-.5],[.9,8.4,1]]]]]] },
-boulder: { about: 'a round boulder, 18 across, rolled toward its front by a (degrees)', tags: 'fixture heavy nature cave', mats: { s: 'rock', d: 'granite' }, params: { a: 0 }, foot: [-7, -7, 7, 7],
-  make: ({ a }) => [['group',[0,0,9],[-a,0,0],[['rock','s',[0,0,0],9.2,{seed:4,rough:.05}], ...[[3.4,6.6,3.2],[-4.4,-4.8,5.2],[1,-7.4,-3],[-3.6,3.6,-6.4],[5.6,-2,5.4],[-6.2,4.4,2.6],[4.6,1.4,-6.6]].map(q => ['ball','d',q.map(v => v * .86),2.5])]]] },
+boulder: { about: 'a round boulder, 18 across, rolled toward its front by a (degrees)', tags: 'fixture heavy nature cave', mats: { s: 'rock', d: 'granite', m: 'moss' }, params: { a: 0 }, foot: [-7, -7, 7, 7],
+  make: ({ a }) => [['group',[0,0,9],[-a,0,0],[['rock','s',[0,0,0],9.1,{seed:4,rough:.08,sz:.97}], ...[[3.4,6.6,3.2],[1,-7.4,-3],[5.6,-2,5.4],[-6.2,4.4,2.6]].map(q => ['ball','d',q.map(v => v * .88),2.5]), ...[[-4.4,-4.8,5.2],[-3.6,3.6,-6.4],[4.6,1.4,-6.6]].map(q => ['ball','m',q.map(v => v * .64),4.5])]]] },   // (moss on it here and there: it is seen to roll)
 cask: { about: 'a barrel on its side, rolled toward its front by a (degrees)', tags: 'fixture heavy container', params: { a: 0 }, foot: [-8, -5, 8, 5],
   make: ({ a }) => [['group',[0,0,6.5],[-a,0,0],[['group',[-8,0,0],[0,90,0],[['use','barrel',[0,0,0]], ['box','iron',[0,6.2,6.2],[2.4,1.6,3.4]]]]]]] }
 });
@@ -24135,7 +24150,7 @@ class Heavy extends Fixture {
   }
   /** where he would stand to it, and which way he would face: [x, y, angle], or null: there is nothing to do with it, or he is not near it (within 12 of that place, less than a step up or down) */
   _spotFor(b, o = {}) {
-    const D = DOES[this.way], H = this._hv; if (this.front < PI && b) { const q = this._from(b); if (Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(PI / 2, Math.atan2(q[1], q[0]))) > this.front) return null; } if (!D || !b || this.locked || (D.done && D.done(this)) || (H.L.length && !D.many && !H.L.some(q => q.body === b))) return null;
+    const D = DOES[this.way], H = this._hv; if (this.front < PI && b) { const q = this._from(b); if (Math.hypot(q[0], q[1]) > .01 && Math.abs(angDiff(PI / 2, Math.atan2(q[1], q[0]))) > this.front) return null; } if (!D || !b || this.locked || (D.done && D.done(this, H.n)) || (H.L.length && !D.many && !H.L.some(q => q.body === b))) return null;
     const A = { T: this, o, body: b, m: b._su || (b.rig && b.rig.o && b.rig.o.size) || 1, map: this.map, n: sizeUp(this, this.way, o), start: { x: b.x, y: b.y, z: b.z || 0 }, f0: b.facing || 0, probe: true }; if (D.begins) D.begins(A); const S = D.spot(A); if (!S || A.no || (this.way === 'capstan' && !A.dir)) return null;
     const dx = S[0] - b.x, dy = S[1] - b.y, d = Math.hypot(dx, dy), v = ((b.vx || 0) * dx + (b.vy || 0) * dy) / (d || 1); if (d > 12 * A.m + .16 * Math.max(0, v) || Math.abs((b.z || 0) - (this.way === 'bear' || this.way === 'haul' ? b.z || 0 : this.z)) > 8) return null; if (ROOM[this.way] && this.gone === undefined && !ROOM[this.way](this, A.n, A.way0 === undefined ? S[2] : A.way0, this.map)) return null;   // (no room for it to go over that way)
     if (A.ahead && (Math.hypot(this.x - b.x, this.y - b.y) > A.n.long || (this.map && this.map.ray && !this.map.ray(b, this, { eye: 14, target: 14 }).clear))) return null;   // (a level rope is taken from where he stands: no farther off than it is long, and not through a wall)
@@ -24148,7 +24163,7 @@ class Heavy extends Fixture {
   update(dt) { const c = this._cue | 0; this._cue = 0; this.worked = !!(c & 1); this.changed = !!(c & 4); this.refused = false; E.settle(this, dt, this.map); this._show(); return this; }
   /** worked with nobody at it: a post and a table go over (o.dir: which way, an angle or [dx, dy]), a cart and a ball are sent off (o.speed), the rest are at their other end at once (o.to: 1 or 0). false: there was nothing to do */
   work(o = {}) {
-    const w = this.way, n = this._hv.n, d = said(o.dir !== undefined ? o.dir : this._only, this.dir === undefined ? this.facing : this.dir); if (this.locked || (DOES[w].done && DOES[w].done(this))) return false; this._cue |= 1;
+    const w = this.way, n = this._hv.n, d = said(o.dir !== undefined ? o.dir : this._only, this.dir === undefined ? this.facing : this.dir); if (this.locked || (DOES[w].done && DOES[w].done(this, n))) return false; this._cue |= 1;
     if (w === 'topple' || w === 'upend') { const a = w === 'topple' ? wayOf4(this, d) : wayOf2(this, d); if (!ROOM[w](this, n, a, this.map)) return false; this.facing = this.dir = a; this._moved(); if (w === 'topple') goesOver(this, n, this.map); else { this.tilt = .75; this.v = 5; } } else if (w === 'trundle') { const v = o.speed === undefined ? 70 : +o.speed || 0, a = n.wide > 0 ? wayOf2(this, d) : d; this.vx = cos(a) * v; this.vy = sin(a) * v; } else if (w === 'cart') this.v = o.speed === undefined ? 50 : +o.speed || 0; else return this.set(o.to === undefined ? (this.at > .5 ? 0 : 1) : o.to), true;
     return true;
   }

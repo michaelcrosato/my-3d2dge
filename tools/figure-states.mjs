@@ -73,6 +73,8 @@ export function STATES(E) {
     ['capstan', () => ({ capstan: true, vx: 24, strain: .5, stow: true }), 'capstan'], ['capstan, stuck', () => ({ capstan: true, strain: 1, gait: true }), 'capstan'], ['cart', () => ({ cart: 1, vx: 46, strain: .3, stow: true, gait: true }), 'cart'], ['cart pulled', () => ({ cart: -1, vx: 46, strain: .3, stow: true }), 'cart'],
     ['cart, stuck', () => ({ cart: 1, strain: 1, gait: true }), 'cart'], ['trundle', i => ({ trundle: .01 + i / 30, vx: 40, stow: true, gait: true }), 'trundle'], ['trundle, sent off', i => ({ trundle: 2, trundleOff: (i % 26 + 1) / 26, vx: 20 }), 'trundle'], ['haul hurt', i => ({ haul: .4 + i / 50, hurt: true, hitFrom: 1, hitK: .6 }), 'haul'],
     ['bear, a slash', () => ({ bear: .8, attack: E.move('slash', .5, 'active') }), 'bear'], ['cart on a hill', () => ({ cart: 1, vx: 30, grade: .4, gait: true }), 'cart'], ['haul with a shield', i => ({ haul: .01 + i / 50, off: 'shield', stow: true, gait: true }), 'haul'],
+    ['topple, against a wall', i => ({ topple: 1 + (i % 55 + 1) / 55, toppleFar: 0, gait: true }), 'topple'], ['haul, the rope free', i => ({ haul: 1, haulFrom: 'ahead', haulFree: (i % 27 + 1) / 27, stow: true }), 'haul'], ['bear, his strength gone', i => ({ bear: 1, strain: .85 + (i % 10) / 70, stow: true }), 'bear'],
+    ['winch from behind', i => ({ winch: -.01 - i / 45, strain: .4, stow: true }), 'winch'], ['winch, wheel from behind', i => ({ winch: -.01 - i / 45, winchBy: 'wheel', gait: true }), 'winch'], ['capstan, round', i => ({ capstan: true, facing: i / 38, vx: 24 * Math.cos(i / 38), vy: 24 * Math.sin(i / 38), gait: true }), 'capstan'],
   ]);
 }
 
