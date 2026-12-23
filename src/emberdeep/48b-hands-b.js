@@ -48,7 +48,7 @@
  *  the first plank's fall (s); run: how fast it goes from there to either side (u/s); heel: how close behind a hero who runs it comes; g, deep: how the planks fall, and how far
  *  they are seen; tell: how long too great a weight is borne (s); one: within what time all that one striker's blow reaches of it is one blow (s); slam: from what shove on what comes
  *  down on it is a slam; near, shot: how far about him, and along his shot, a foe is whom a blow that reaches a post was meant for; foot: how far out on it he is still at its end */
-const HNB_BR = { pitch: 5.2, over: 7, post: 13, snap: .22, run: 150, heel: 9, g: 430, deep: 120, tell: .6, one: .2, slam: 130, near: 40, shot: 150, foot: 18 };
+const HNB_BR = { pitch: 5.2, over: 7, post: 13, snap: .22, run: 150, heel: 9, g: 430, deep: 120, tell: .6, one: .2, slam: 130, near: 40, fight: 130, shot: 150, foot: 18 };
 const HNB_next = (W, i) => [i - 1, i + 1, i - W, i + W], HNB_mid = (W, i) => [(i % W + .5) * T16, (((i / W) | 0) + .5) * T16];
 /** how far along a bridge's line (S) a point is, and how far to its side (+ to the right of who goes from its first end to its second) */
 const HNB_along = (S, x, y) => (x - S.ox) * S.ux + (y - S.oy) * S.uy, HNB_across = (S, x, y) => (y - S.oy) * S.ux - (x - S.ox) * S.uy;
@@ -126,13 +126,13 @@ function HNB_rope(L0, S, go, side, R) {
 }
 /** does u stand on what may fall of it */
 const HNB_stands = (B, u) => { const m = ED.L.map, i = Math.floor(u.y / T16) * m.w + Math.floor(u.x / T16); return B.cells.has(i) && m.floorTags[i] === 'span'; };
-/** what a blow at post or planks t of it is worth (e: which end's post; 2: the planks), of TUNE.bridgeCuts. The planks mind only what comes down on them: a slam, a blast, a body thrown; a blade swung
+/** what a blow at post or planks t of it is worth (e: which end's post; 2: the planks), of TUNE.bridgeCuts. The planks mind only what comes down on them: a slam, a blast, a body that somebody off it sent there; a blade swung
  *  over them never, however hard, nor what eats at whoever stands there. A post takes any blow of whoever stands on the rock, but one that was meant for somebody else (HNB_meant); of one who stands on
  *  its planks none, for nobody cuts it from under his own feet, but for those he aims at the post itself from its first planks, where his swings draw him as a pack comes over it to him (HNB_aimed) */
 function HNB_worth(B, hit, e, t) {
   const tags = hit.tags || [], is = k => tags.includes(k), aoe = is('aoe'), src = hit.src, kb = hit.kb || 0, all = Math.max(1, TUNE.bridgeCuts), swung = is('summon') || (is('attack') && !(aoe && is('movement')));   // (a leap comes down; a sweep of the blade, an echo's too, does not)
   if (is('blast')) return all; if (is('dot') || (aoe && is('melee') && src && Math.hypot(src.x - t.x, src.y - t.y) > 34)) return 0;   // (the rim of a slam that came down elsewhere, a pad's landing among them)
-  if (aoe && !swung && kb >= HNB_BR.slam) return is('mobility') ? 1 : all; if (is('body')) return kb >= 200 ? 2 : 1;   // (mobility: the burst he blinks out of)
+  if (aoe && !swung && kb >= HNB_BR.slam) return is('mobility') ? 1 : all; if (is('body')) return src && src.x !== undefined && HNB_stands(B, src) ? 0 : kb >= 200 ? 2 : 1;   // (mobility: the burst he blinks out of. A body: not one that he sends into it from its own planks)
   if (e > 1) return 0; if (!src || src.x === undefined) return 1; return (HNB_stands(B, src) ? HNB_aimed(B, src, e, t) : !HNB_meant(B, src, is('proj'))) ? 1 : 0;
 }
 /** does h, on the first planks of end e, strike at post t itself: a pack is on it, he faces the post, and nobody about him is nearer to where he faces */
@@ -140,9 +140,11 @@ function HNB_aimed(B, h, e, t) {
   const s = HNB_along(B.S, h.x, h.y); if ((e ? B.S.len - s : s) > HNB_BR.foot || !B.on.some(u => u.team === 'foe')) return false;
   const aim = h.aim === undefined ? h.facing || 0 : h.aim, off = u => Math.abs(E.angDiff(aim, Math.atan2(u.y - h.y, u.x - h.x))), at = off(t); return at < .6 && !ED.foes.some(m => aimable(m) && Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 5) < HNB_BR.near && off(m) <= at);
 }
-/** was a blow of h's that reaches a post meant for somebody: a foe about him, or on the line of his shot; but not one who is on the bridge, for then he cuts it from under him */
+/** was a blow of h's that reaches a post meant for somebody: a foe about him, one that he fights on his own side of the bridge (his last blow may have laid it flat and sent it off: HNB_BR.fight), or one on the line of his
+ *  shot; but not one who is on the bridge, for then he cuts it from under him, nor those who wait beyond it */
 function HNB_meant(B, h, shot) {
-  const aim = h.aim === undefined ? h.facing || 0 : h.aim; return ED.foes.some(m => { if (!aimable(m) || HNB_stands(B, m)) return false; const dx = m.x - h.x, dy = m.y - h.y; return Math.hypot(dx, dy) - (m.r || 5) < (shot ? HNB_BR.shot : HNB_BR.near) && (!shot || Math.abs(E.angDiff(aim, Math.atan2(dy, dx))) < .5); });
+  const aim = h.aim === undefined ? h.facing || 0 : h.aim, first = HNB_along(B.S, h.x, h.y) < B.S.len / 2, here = m => { const s = HNB_along(B.S, m.x, m.y); return first ? s < HNB_BR.foot : s > B.S.len - HNB_BR.foot; };
+  return ED.foes.some(m => { if (!aimable(m) || HNB_stands(B, m)) return false; const dx = m.x - h.x, dy = m.y - h.y; return Math.hypot(dx, dy) - (m.r || 5) < (shot ? HNB_BR.shot : m.ai && m.ai.aware && here(m) ? HNB_BR.fight : HNB_BR.near) && (!shot || Math.abs(E.angDiff(aim, Math.atan2(dy, dx))) < .5); });
 }
 /** a blow on it: so many at one place (TUNE.bridgeCuts) and it goes. One swing is one blow, however much of it it reaches; at the last but one it groans, and hangs lower from then on */
 function HNB_struck(B, hit, e, t) {
