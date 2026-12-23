@@ -80,7 +80,7 @@
 4 + breaks: TRS_break 15, 0 uses  91467475
 4 + fires: TRS_fire 1, 1 uses, 1 props hidden  3ec43ec5
 4 + altars: no thing, 0 uses  5a3bfc85
-4 + rest: TRS_fire 2, 2 uses, 17 moved, 12 props  fc4911db
+4 + rest: TRS_fire 2, 2 uses, 17 moved, 12 props  a0d5d144
 5 forge arena magma cinderking seed 529705956 print 83a23c23
 5 foes 25 dd91b87e: cinderking 1, husk 5, skeleton 2, slime 17
 5 deco 20 fe86b38d
@@ -121,7 +121,7 @@
 6 + breaks: TRS_break 9, 0 uses  d85ecfee
 6 + fires: no thing, 0 uses  5a3bfc85
 6 + altars: TRS_altar 1, 1 uses  0a1c2a59
-6 + rest: TRS_fire 3, 3 uses, 20 moved, 14 props  c82807a6
+6 + rest: TRS_fire 3, 3 uses, 20 moved, 14 props  2f005e43
 7 fungal caves brood - seed 605370412 print 1add2061
 7 foes 62 a096c7a8: bat 11, bloater 5, burrower 1, crawler 5, eye 6, husk 11, mireslime 6, skeleton 1, slime 7, warden 1, wisp 8
 7 deco 17 a3c2db8a
@@ -181,7 +181,7 @@
 9 + breaks: TRS_break 61, 0 uses  72e743d0
 9 + fires: no thing, 0 uses  5a3bfc85
 9 + altars: TRS_altar 1, 1 uses  f9ca2435
-9 + rest: TRS_break 6, TRS_fire 3, deco 2, 3 uses, 31 moved, 22 props  f11650c8
+9 + rest: TRS_break 6, TRS_fire 3, deco 2, 3 uses, 31 moved, 22 props  c7d7b075
 10 fungal arena webs broodmother seed 800956661 print fb52ae24
 10 foes 23 a767f85a: bloater 6, broodmother 1, burrower 3, husk 9, wisp 4
 10 bst_cocoon 1 15ae20a0
@@ -222,7 +222,7 @@
 11 + breaks: TRS_break 8, 0 uses  1e5a0b0b
 11 + fires: TRS_fire 1, 1 uses, 1 props hidden  35abe27c
 11 + altars: no thing, 0 uses, 12 props hidden  e578a4f2
-11 + rest: TRS_break 3, TRS_fire 2, deco 1, 2 uses, 16 moved, 12 props  6c67014f
+11 + rest: TRS_break 3, TRS_fire 2, deco 1, 2 uses, 16 moved, 12 props  86e83cbb
 12 ossuary halls bloodrush - seed 1397332079 print 1e5d4c1d
 12 foes 107 699367fd: bat 10, bloater 8, bonethrower 10, brute 7, duelist 4, eye 13, husk 7, imp 5, knight 4, skeleton 20, slime 11, warden 2, wisp 6
 12 MKB_altar 3 fb37e3e7
@@ -263,7 +263,7 @@
 13 + breaks: TRS_break 6, 0 uses  46ea17c5
 13 + fires: no thing, 0 uses  5a3bfc85
 13 + altars: TRS_altar 1, 1 uses  9231db45
-13 + rest: TRS_fire 1, 1 uses, 13 moved, 11 props  016eea08
+13 + rest: TRS_fire 1, 1 uses, 13 moved, 11 props  5f7ec741
 13 props as played 48 ab863539
 14 aqueduct halls flood - seed 649626174 print acb02b83
 14 foes 103 e0e1159f: bat 10, bloater 18, bulwark 1, duelist 1, husk 16, knight 9, mireslime 16, skeleton 20, slime 8, warden 2, wisp 2
