@@ -82,7 +82,7 @@ function FLS_items(h, page) { return FLS_WHEEL[page].map(id => ({ id, label: CAP
 /** h's own: { wheel, page, armed: this press may open it, by: 'hold' | 'tap' } */
 function FLS_of(h) {
   const K = heroKeys(h); if (h.FLS && h.FLS.input === K && h.FLS.rig === h.rig) return h.FLS;
-  return (h.FLS = { input: K, rig: h.rig, page: 0, armed: false, by: null, dwell: 0, was: 0, way: 0, at: game.time, wheel: new E.Wheel(game, FLS_items(h, 0), { input: K, radius: 34, pick: '#ffd36a', bg: '#1c1830', border: '#8a7aa8', sound: false, title: '' }) });
+  return (h.FLS = { input: K, rig: h.rig, page: 0, armed: false, by: null, dwell: 0, was: 0, way: 0, dir: null, at: game.time, wheel: new E.Wheel(game, FLS_items(h, 0), { input: K, radius: 34, pick: '#ffd36a', bg: '#1c1830', border: '#8a7aa8', sound: false, title: '' }) });
 }
 function FLS_turn(h, F, page) { F.page = page; F.wheel.items = FLS_items(h, page); F.wheel.i = -1; F.dwell = 0; F.turned = true; sfx('select', { vol: .5 }); }
 /** each step before anybody moves (90-scenes.js worldStep), for every hero a player here has in hand: is the use button held for it, and what is picked */
@@ -91,7 +91,7 @@ function FLS_step(dt) {
   for (const h of ED.heroes) {
     const K = heroKeys(h); if (!K || h.net || h.bot) continue; const F = FLS_of(h), W = F.wheel, down = K.down('interact'), touch = K.lastDevice === 'touch', gap = game.time - F.at > .1, m = K.move(), l = Math.hypot(m[0], m[1]); F.at = game.time;
     if (W.open && gap) { W.hide(); F.armed = false; }   // (a panel has been open over it)
-    if (F.way > 0) { if (l < .3) F.way = 0; else { const a = h.act, stays = a && (a.seated || (a.feels && FLS_stays(a.feels.name))); if (!stays) F.way -= dt; h.picks = F.way > 0; } }   // (what he picked by is still pushed: it was for the wheel, not for his legs)
+    if (F.way > 0) { const a = h.act; if (l < .3 || m[0] * F.dir[0] + m[1] * F.dir[1] < .7 * l || h.hurtT > 0 || inFight(h)) F.way = 0; else if (!(a && (a.seated || (a.feels && FLS_stays(a.feels.name))))) F.way -= dt; h.picks = F.way > 0; }   // (what he picked by is still pushed, F.dir: it was for the wheel, not for his legs; pushed another way, or with a foe on him, it is for them)
     const u = useOf(h), low = !!u && u.rank <= FLS_K.low, said = !!promptOf(h) && !low; if (said) F.said = game.time; F.calls = FLS_calls(h, F, said) ? (F.calls || 0) + dt : 0;   // (low: a prompt that stands there whenever none else does)
     if (W.open) {
       if (!FLS_may(h)) { W.hide(); F.armed = false; continue; }
@@ -100,7 +100,7 @@ function FLS_step(dt) {
       const lit = W.i, on = lit >= 0 && W.items[lit].id === 'more', got = W.update(); if (W.i !== F.was) { F.was = W.i; F.dwell = 0; F.turned = false; if (W.i >= 0) sfx('select', { vol: .35 }); }
       if (got) { if (got.id === 'more') { W.show(-1); FLS_turn(h, F, 1 - F.page); } else FLS_picked(h, F, got.id); continue; }
       if (on && !touch) { if (!F.turned && (F.dwell += dt) > .22) FLS_turn(h, F, 1 - F.page); }   // (rested on: the other page)
-      if (F.by === 'hold' && !down) { const it = W.items[W.i]; W.hide(); if (h.picks && l > .3) F.way = FLS_K.way; if (it && !it.disabled && it.id !== 'more') FLS_picked(h, F, it.id); }
+      if (F.by === 'hold' && !down) { const it = W.items[W.i]; W.hide(); if (h.picks && l > .3) { F.way = FLS_K.way; F.dir = [m[0] / l, m[1] / l]; } if (it && !it.disabled && it.id !== 'more') FLS_picked(h, F, it.id); }
       continue;
     }
     if (K.pressed('interact')) { F.armed = FLS_may(h) && !said && !(game.time - F.said < FLS_K.since); F.t = 0; F.over = low ? u : null; } else if (!down && !(touch && F.armed)) F.armed = false;
@@ -131,8 +131,9 @@ function feelNext(h) { const K = heroKeys(h); if (MOV.off || h.net || h.bot || !
 /** has this input a hand that points: a mouse of its own */
 const FLS_points = (h, K) => !heroSeat(h) && !!K.mouse && K.lastDevice !== 'gamepad' && (K.lastDevice === 'mouse' || K.mouse.t > 0);
 function FLS_picked(h, F, id) { F.wheel.hide(); F.armed = false; sfx('confirm', { vol: .4 }); if (!feel(h, id)) sfx('bump', { vol: .3 }); }
+const FLS_none = Object.freeze([]);
 /** who is about for a picture to be seen by: each hero with the words of his body, and in a race the ghosts of the others; none alone */
-function FLS_company() { const H = PTY.all || ED.heroes, L0 = H.map(h => [h, h.rigState]); for (const G of HUB_G.ghosts.values()) if (G.shown && G.rs) L0.push([G, G.rs]); return L0.length > 1 ? L0 : []; }
+function FLS_company() { const H = PTY.all || ED.heroes; if (H.length < 2 && !HUB_G.ghosts.size) return FLS_none; const L0 = H.map(h => [h, h.rigState]); for (const G of HUB_G.ghosts.values()) if (G.shown && G.rs) L0.push([G, G.rs]); return L0.length > 1 ? L0 : FLS_none; }
 /** each step: whoever has begun a gesture of the wheel's (his state says so: shown, act, and actN's number of the play it is) has its picture over him from then. A friend's on another device too */
 BUS.on('step', ({ dt }) => { if (MOV.off) return; for (const [u, s] of FLS_company()) { const g = s && s.shown && Object.hasOwn(FLS_KNOWN, s.act || '') ? s.act : null, n = g ? g + Math.floor((+s.actN || 0) / 1e6) : null, S = u.FLS_says; if (S) S.t += dt; if (n && (!S || S.n !== n)) u.FLS_says = { n, id: FLS_pic(g), t: 0 }; else if (!n && S && S.t > FLS_K.over) u.FLS_says = null; } }, 'global');
 /** that picture: the wheel's own, in a ring of his colour, over his name where he has one there; it springs up, stands and is gone */
