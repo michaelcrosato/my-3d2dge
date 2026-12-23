@@ -389,13 +389,16 @@ def('scene', 'webbed-lair', { at: 'level', depth: 10, hero: REEL_W(24, 12, [2, 3
 def('scene', 'howling-galleries', { at: 'level', depth: 4, hero: REEL_W(10, 5), shot: 10,
   stand: L0 => { const v = REEL_near(L0, 'galevent', L0.start.x, L0.start.y); return v ? REEL_band(L0, v.x, v.y, 2, 3) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 1); },
-  clip: { secs: 26, plan: 'fight' },
+  clip: { secs: 26, plan: 'fight', visit: 4 },   // (a landing in the light, a rune circle by the vent; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(8, 4), prep: REEL_way, botStep: REEL_run,
     stand: L0 => REEL_ways(L0, 40, 50) } });
-// 11. DAN in the Crimson Rush (depth 12): from the depth's start, the nearest packs coming
+// 11. DAN in the Crimson Rush (depth 12): on the nave's cloth, between the pair of lamps nearest its mouth (they flare up as he kills: 52a-shapes.js), the nearest packs coming
+/** the middle between each two lamps of a nave (WLD_organ's spots), the nearest to the depth's start first */
+const REEL_lamps = L0 => { const o = L0.things.find(t => t.kind === 'WLD_organ' /* not words */), q = o ? o.spots : [], out = []; for (let i = 0; i + 1 < q.length; i += 2) out.push([(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2]); return out.sort((a, b) => Math.hypot(a[0] - L0.start.x, a[1] - L0.start.y) - Math.hypot(b[0] - L0.start.x, b[1] - L0.start.y)); };
 def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 22, ilvl: 11, rarity: [1, 2] }, shot: 12,
+  stand: L0 => { const [q] = REEL_lamps(L0); return q ? REEL_band(L0, q[0], q[1], 0, 2) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
-  clip: { secs: 28, plan: 'fight' } });
+  clip: { secs: 28, plan: 'fight', visit: 9 } });   // (a visit whose first packs stand near)
 // 12. THE SHUDDERING DESCENT (depth 15): the Deep Wyrm
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
