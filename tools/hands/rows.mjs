@@ -53,7 +53,8 @@ for (const id of ['codex', 'dan']) {
 for (const id of ['codex', 'dan']) {
   const l = go(body(id), { down: 1, lie: 'left' }, 1), r = go(body(id), { down: 1, lie: 'right' }, 1), v = go(body(id), t => ({ overWall: .5, wallTop: 4, wallIn: 0, wallOut: 6, air: true, z: 16 }), .4), up = q => { const a = V3.sub(q.J.shC, q.J.hipC); return a[1]; };
   check(id === 'dan' ? l.J.shL[2] < l.J.shR[2] - 4 && r.J.shR[2] < r.J.shL[2] - 4 : up(l) < -4 && up(r) > 4, `${id} lies on the side it is told`, id === 'dan' ? [l.J.shL[2], l.J.shR[2], r.J.shL[2], r.J.shR[2]] : [up(l), up(r)]);
-  check(near(v.J.handR[2], 5, 1.2) && len(sub(v.J.shC, v.J.hipC)) > 3 && Math.abs(up(v)) > 2.5, 'over a wall its hand is on the top and its body beside it, leant over', [v.J.handR, up(v)]);
+  if (id === 'dan') check(near(v.J.handR[2], 5, 1.2) && len(sub(v.J.shC, v.J.hipC)) > 3 && Math.abs(up(v)) > 2.5, 'over a wall its hand is on the top and its body beside it, leant over', [v.J.handR, up(v)]);
+  else check(Math.abs(v.over) > 1.8, 'over a wall it goes shut, end over end: half way it is upside down', v.over);
 }
 
 // ---- one more, made here ----

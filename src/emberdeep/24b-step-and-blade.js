@@ -321,7 +321,7 @@ function STB_lunge(h, ctx, m) {
           dealDamage(m, SKM_hit(ctx, m, TUNE.openHit, { kb: 40, ang: k, stun: .7, nojug: true })); STB_breaks(h, m);
         } return true;
       }
-      this.rig = me.rig('hit', Math.min(1, t / .3)); this.free = t > .12; return t < .3;
+      STB_still(h); this.rig = me.rig('hit', Math.min(1, t / .3)); this.free = t > .12; return t < .3;
     } });
   act.end = () => { h.inv = Math.min(h.inv, .25); }; return act;
 }
@@ -488,4 +488,4 @@ function STB_hears(h, w, by) {
 // what his own copy began, by names of their own (98-net.js, NET_DID: the host's hero of him does the same from where he stood), and what the others see of it
 netFile({ makers: { STB_shows: [() => STB_shows, f => { STB_shows = f; }] }, did: { stb_rise: { go: h => STB_rise(h) }, stb_dive: { go: (h, g) => Number.isFinite(g[0]) && Number.isFinite(g[1]) && STB_dive(h, g[0], g[1]) }, stb_cut: { go: h => STB_cuts(h) } } });
 /* for tests and tools: window.__ed.step */
-const STB_tools = { rows: STB_ROWS, opens: STB_opens, lunge: (h, m) => STB_lunge(h, STB_ctx(h), m), dash: h => STB_dash(h, STB_ctx(h)), lies: STB_lies, dives: STB_mayDive, diveAt: STB_diveAt, fast: STB_fast, on: STB_on, says: STB_says, hears: STB_hears };
+const STB_tools = { rows: STB_ROWS, dodge: STB_dodge, opens: STB_opens, lunge: (h, m) => STB_lunge(h, STB_ctx(h), m), dash: h => STB_dash(h, STB_ctx(h)), lies: STB_lies, dives: STB_mayDive, diveAt: STB_diveAt, fast: STB_fast, on: STB_on, says: STB_says, hears: STB_hears };
