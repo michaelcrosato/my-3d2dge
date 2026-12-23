@@ -1,0 +1,161 @@
+// What a visitor waits for before the title, and what he does not: the play file's home goes without the playground, and without what of the engine nobody in it can reach (tools/play.mjs, THE PLAYGROUND APART;
+// tools/shed.mjs), and nothing else of the game is another's for it.
+//   1. the file      the home first: before the word that it is all in, nothing of the playground's (its code, its lines but the two places' names, which the Gallery says) and no class of the engine's that no script there
+//                    makes; the page with the playground next, whole; each as the bootstrap puts it together
+//   2. the words     the home looked through with no browser (tools/page.mjs): the title, a depth, the town, every entry of every reel of the Gallery: each line it asks for is there
+//   3. the names     what only the page with the playground files under a name (a shape, a pose, a sound ...), no other part of the home asks for: a part that leans on something of the playground's works in
+//                    examples/emberdeep.html, which every suite plays, and would be missing in the play file
+//   4. the play      the home beside the print of play (tools/ed-print-test.mjs), a depth a hero: step for step the same
+//   5. the engine    the home's beside the whole one: a figure in every state (tools/figure-states.mjs), every action on two bodies, a map walked: the same numbers, to the bit. Who makes a class it has not is told; and on a
+//                    made-up engine, shed() leaves out what it may and keeps what it must
+//   6. the door      in Chromium, from a disk and from a server that answers as 52in1's games' host does: Gallery > Playground by the keys, what is on its way said meanwhile, the same address asked for again and nothing of
+//                    the file sent twice; he is the hero that was chosen, and walks; the settings and the ?query along; Esc, the Gallery and the title from there with no load; NEW GAME there; the browser's Back (the Gallery, at the
+//                    place he went in from) and Forward
+//   7. the addresses #playground and what may follow it, the list's own (?play=emberdeep#playground/...), the page's name (?play=playground), the retired ?play=moves: each at its place, with no error
+//   8. a session, a round   recorded from the root it has the whole page, goes in and comes out in one session, and replays (tools/replay.mjs); opened by 52in1 for a round the file is its home whatever the address says
+// Usage: node tools/title-test.mjs [--only 1,6]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure. What it writes is in check-output/title-test/
+import { chromium } from './browser.mjs';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
+import { parse } from 'acorn';
+import { open } from './page.mjs';
+import { noLine } from './ed-page.mjs';
+import { shed } from './shed.mjs';
+import { STATES } from './figure-states.mjs';
+
+const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',').map(Number) : null, on = n => !only || only.includes(n);
+const out = resolve('check-output/title-test'), html = readFileSync('index.html', 'utf8'), FILE = pathToFileURL(resolve('index.html')).href; mkdirSync(out, { recursive: true });
+const failures = [], check = (ok, good, bad) => { console.log((ok ? '  ok   ' : '  FAIL ') + (ok ? good : bad || good)); if (!ok) failures.push(bad || good); }, settle = () => new Promise(r => setImmediate(r));
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+/** a fresh page (its own storage), its errors kept */
+async function tab(o = {}) { const ctx = await browser.newContext({ viewport: { width: 1000, height: 600 } }), page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e).split('\n')[0])); if (o.init) await page.addInitScript(o.init); return { page, errors, close: () => ctx.close() }; }
+const at = (page, mode) => page.waitForFunction(m => window.__ed && __ed.ED && __ed.ED.mode === m && __ed.game.time > .2 && !__ed.game._fade, mode, { timeout: 90000 }).then(() => true, () => false);
+const whole = page => page.evaluate(() => typeof __ed.PG.state === 'function'), says = page => page.evaluate(() => ({ at: location.search + location.hash, mode: __ed.ED.mode, reel: __ed.GAL.reels[__ed.GAL.reel], item: __ed.GAL.cur, pg: __ed.PG.state ? __ed.PG.state() : null }));
+
+// the two pages as the bootstrap puts them together
+const T = await tab(); await T.page.goto(FILE + '?list'); const [HOME, WHOLE] = await T.page.evaluate(() => [__play.page('emberdeep'), __play.page('playground')]); await T.close(); writeFileSync(join(out, 'home.html'), HOME); writeFileSync(join(out, 'whole.html'), WHOLE);
+const plain = s => [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), isEngine = s => /^\s*\/\* ---- inlined from engine\/my-3d2dge\.js/.test(s), engineOf = s => plain(s).find(isEngine), theRest = s => plain(s).filter(x => !isEngine(x)), linesOf = s => JSON.parse(/<script type="application\/json" id="game-lines">([\s\S]*?)<\/script>/.exec(s)[1]);
+/** the names a script's code says, and the strings in it */
+const said = list => { const S = new Set(); for (const js of list) parse(js, { ecmaVersion: 'latest', onToken: t => { if (typeof t.value === 'string') S.add(t.value); } }); return S; };
+
+if (on(1)) {
+  console.log('1. the file');
+  const word = id => html.indexOf(`<script>window.__play && __play.come && __play.come("${id}");</script>`), cut = word('emberdeep'), next = word('playground'), first = html.slice(0, cut), src = readFileSync('src/emberdeep/93-playground.js', 'utf8');
+  check(cut > 0 && next > cut && next < html.indexOf('data-page="mocap-lab"'), 'the home comes first, the page with the playground next, the labs and the kits after them', 'where the pages are all in: the home ' + cut + ', the playground ' + next);
+  const things = s => new Set(s.match(/\bpg[A-Z]\w+/g)), its = [...things(src)], F1 = things(first), F2 = things(html.slice(cut, next)), there = its.filter(n => F1.has(n)), left = its.filter(n => !F2.has(n));
+  check(its.length > 100 && !there.length && left.length < 5, `nothing of the playground's code before the home is in: none of ${its.length} names of its things, all of them after it`, 'in the home: ' + there.slice(0, 8) + '; nowhere: ' + left.slice(0, 8));
+  const all = Object.keys(JSON.parse(readFileSync('src/emberdeep/93-playground.lines.json', 'utf8')).lines), H = linesOf(HOME).lines, W = linesOf(WHOLE).lines, kept = all.filter(id => id in H);
+  check(all.every(id => id in W) && kept.length && kept.every(id => id.startsWith('playground.place.')) && Object.keys(W).length - Object.keys(H).length === all.length - kept.length, `its ${all.length} lines are the other page's, but the ${kept.length} the Gallery says (the two places)`, 'the home has ' + kept.filter(id => !id.startsWith('playground.place.')).slice(0, 5) + ' of them');
+  const own = readFileSync('examples/emberdeep.html', 'utf8'), body = s => s.replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+  check(body(HOME) === body(WHOLE) && body(HOME) === body(own), 'both are Emberdeep\'s page: the same head, styles and body as examples/emberdeep.html');
+  const kb = s => Math.round(gzipSync(s, { level: 9 }).length / 1000); console.log(`       before the title ${kb(html.slice(0, cut))} KB as a browser fetches them (gzip), before the playground ${kb(html.slice(0, next))}, the file ${kb(html)}`);   // (said, never held to anything: D252)
+}
+
+if (on(2) || on(3)) {
+  /** a page with no browser, a frame at a time */
+  const up = async (file, hash) => { const p = open(join(out, file), { hash, before: w => vm.runInContext(`(${noLine})(); { let s = 1; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) }), X = p.window.__ed; if (!X) throw new Error(file + ': ' + p.errors[0]); const tick = async n => { for (let i = 0; i < n; i++) { p.tick(); if (i % 10 === 9) await settle(); } await settle(); }; for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; } await tick(3); return { p, X, tick }; };
+  if (on(2)) {
+    console.log('2. the words');
+    const G = await up('home.html', '#gallery'), { X } = G; let n = 0; for (const reel of X.GAL.reels) { X.galOpen(reel); X.galReset(); for (let i = 0, k = X.galItems().length; i < k; i++) { X.GAL.i = i; X.galReset(); await G.tick(1); n++; } }
+    const D = await up('home.html', '#depth-1'); D.X.goTown(); for (let i = 0; i < 90 && D.X.ED.mode !== 'town'; i++) await D.tick(1); await D.tick(3); const P0 = await up('home.html', '');
+    const none = new Set([G, D, P0].flatMap(q => [...q.p.window.__noLine])), errs = [G, D, P0].flatMap(q => [...q.p.errors, ...q.X.game.errors.map(e => e.message)]);
+    check(n > 200 && D.X.ED.mode === 'town' && !none.size && !errs.length, `the home has every line it asks for: the title, a depth, the town, ${n} entries of the Gallery's reels`, 'no such line in the home: ' + [...none].slice(0, 6) + ' ' + errs.slice(0, 3));
+  }
+  if (on(3)) {
+    console.log('3. the names');
+    const filed = ({ p, X }) => { const E = p.window.My3D2dge, A = X.game.audio, R = {}, keys = o => Object.keys(o || {}); for (const [n, o] of [...['SHAPES', 'ACTIONS', 'GESTURES', 'AILMENTS', 'REACTIONS', 'MATERIALS', 'FIXTURES', 'MOVES', 'BLOWS', 'TOOLS', 'SKINS', 'MOODS', 'songs'].map(n => [n, E[n]]), ...['poses', 'weapons', 'things'].map(n => [n, E.Humanoid[n]]), ['sounds', A.presets], ...keys(X.REG).map(n => ['REG.' + n, X.REG[n]])]) R[n] = keys(o); return R; };
+    const H = filed(await up('home.html', '')), W = filed(await up('whole.html', '')), its = Object.entries(W).flatMap(([n, L]) => L.filter(x => !H[n].includes(x)).map(x => [n, x])), more = Object.entries(H).flatMap(([n, L]) => L.filter(x => !W[n].includes(x)));
+    const code = theRest(HOME), S = said(code), text = code.join('\n'), asked = its.filter(([n, x]) => (n === 'poses' ? new RegExp(`\\bpose:\\s*(?:[^,{}]*[?:]\\s*)?["']${x}["']`).test(text) : S.has(x)));   // (a pose's name may be a plain word, 'reach': there it counts where a state says it)
+    check(its.length > 200 && !more.length && !asked.length, `of the ${its.length} things only the playground files (${[...new Set(its.map(q => q[0]))].join(', ')}), no other part of the home asks for one by name`, 'the playground alone files them, and the home asks for: ' + asked.map(q => q.join('.')).slice(0, 8) + (more.length ? '; only in the home: ' + more.slice(0, 5) : ''));
+  }
+}
+
+if (on(4)) {
+  console.log('4. the play');
+  for (const [hero, depth] of [['wanderer', '1,12'], ['codex', '5'], ['dan', '15']]) { const r = spawnSync(process.execPath, ['tools/ed-print-test.mjs', '--file', join(out, 'home.html'), '--hero', hero, '--depth', depth], { encoding: 'utf8' }); check(r.status === 0, `the home, ten seconds of the autopilot (${hero}, depth ${depth.replace(',', ' and ')}): the print's, step for step`, 'the home plays otherwise than the print: ' + (r.stdout + r.stderr).trim().split('\n').slice(-4).join(' | ')); }
+}
+
+if (on(5)) {
+  console.log('5. the engine');
+  const random = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const load = src => { const M = Object.create(null); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = random(5); const ctx = { console: { log() {}, warn() {}, error() {}, info() {} }, Math: M }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.My3D2dge; };
+  const flat = v => JSON.stringify(v, (k, x) => (typeof x === 'function' ? undefined : typeof x === 'number' && !Number.isFinite(x) ? String(x) : k && x && typeof x === 'object' && (x.rig || x.J || x.body || x.K) ? '-' : x));
+  /** what an engine makes of the same things: a line a thing */
+  const print = E => {
+    const L = [], step = 1 / 60, figure = R => { const J = R.J; return Object.keys(J).filter(k => Array.isArray(J[k])).map(k => k + J[k].join()).join(' ') + '|' + ['phase', 'downW', 'hurtW', 'spin', 'facing', 'headYaw', 'headPitch'].map(k => R[k]).join(); };
+    for (const [name, state] of STATES(E)) { const R = new E.Humanoid({ hair: 'short', cape: true }); let line = ''; try { for (let i = 0; i < 24; i++) { R.update(step, Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: .4 }, i < 4 ? null : state(i))); if (i % 5 === 3) line += figure(R); } } catch (e) { line += 'threw ' + e.message; } L.push(['the state ' + name, line]); }
+    for (const name of Object.keys(E.ACTIONS)) { const body = (x, facing) => ({ x, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 26, facing, onGround: true, rig: new E.Humanoid({}) }), a = body(0, 0), b = body(16, Math.PI); let line = ''; try { const A = new E.Action(name, { body: a, other: b, dir: .3, dist: 34, to: { x: 20, y: 4, z: 0 }, at: { x: 12, y: 3, z: 10 } }); for (let i = 0; i < 90; i++) { A.update(step); if (i % 9 === 0) { const s = A.rigState(); a.rig.update(step, s); b.rig.update(step, A.otherState ? A.otherState() : { x: b.x, y: b.y }); line += [A.beat, A.u, a.x, a.y, a.z, b.x, b.y, b.z].join() + flat(s) + figure(a.rig) + figure(b.rig); } } } catch (e) { line += 'threw ' + e.message; } L.push(['the action ' + name, line]); }
+    { const map = new E.TileMap({ rows: ['##########', '#...~....#', '#..##....#', '#........#', '##########'], legend: { '#': 1, '.': 0, '~': 2 }, types: { 1: { h: 20 }, 2: { h: 8 } } }), R = random(9), q = { x: 30, y: 60, r: 5, vx: 0, vy: 0 }; let line = ''; for (let i = 0; i < 400; i++) { q.vx = (R() - .5) * 200; q.vy = (R() - .5) * 200; q.x += q.vx * step; q.y += q.vy * step; map.collide(q); line += q.x + ',' + q.y + ',' + map.heightAt(q.x, q.y) + ';'; } const F = new E.FlowField(map); F.update(120, 60); L.push(['a map', line + flat(Array.from(F.dist || []))]); }
+    return L;
+  };
+  const E = load(engineOf(HOME)), F = load(engineOf(WHOLE)), a = print(E), b = print(F), other = a.filter((q, i) => q[0] !== b[i][0] || q[1] !== b[i][1]), threw = a.filter(q => /threw/.test(q[1]));
+  check(a.length === b.length && a.length > 250 && !other.length, `the home's engine does as the whole one does, to the bit: ${STATES(E).length} states, ${Object.keys(E.ACTIONS).length} actions on two bodies (${threw.length} that ask for more than they were given say so alike), a map`, `the home's engine differs from the whole one in ${other.length}: ` + other.slice(0, 5).map(q => q[0]).join(', '));
+  const made = n => { try { new E[n]({}); return ''; } catch (e) { return e.message; } }, gone = Object.keys(E).filter(n => typeof E[n] === 'function' && /has no E\./.test(made(n)));
+  check(gone.includes('Mover') && gone.includes('Platformer') && !(made('Humanoid')) && Object.keys(E).join() === Object.keys(F).join(), `it goes without ${gone.join(', ')}: whoever makes one is told ("${made('Mover')}")`, 'gone: ' + gone + '; it says ' + made('Mover'));
+  const S = said(theRest(HOME)); check(!gone.some(n => S.has(n)), 'and no script of the home says one of those names', 'the home says ' + gone.filter(n => S.has(n)));
+  // a made-up engine: Walker is lent a method, asked for by name, by code that stays; Made is made by the engine itself; Kept is said by the page
+  const toy = `(function (root) {\nconst E = {};\nclass Body { go() { return 'gone'; } }\nE.Body = Body;\nclass Walker extends Body { step() { return 'step'; } }\nE.Walker = Walker;\nconst W = Walker.prototype, step0 = W.step;\nObject.assign(Walker.prototype, { hop() { return 'HOP' + step0.call(this); }, lent() { return 'lent to ' + this.x + tail(); } });\nconst tail = () => '!';\nW.run = function () { return 'RUN'; };\nWalker.SPEED = 'FAST';\nif (W.hop) { W.skip = function () { return 'SKIP' + this.hop(); }; }\nE.lend = who => Walker.prototype.lent.call(who);\nE.is = x => x instanceof Walker;\nclass Made { ok() { return 'made'; } }\nE.Made = Made;\nE.make = () => new Made().ok();\nclass Kept { ok() { return 'kept'; } }\nE.Kept = Kept;\nroot.E = E;\n})(globalThis);`;
+  const cut = others => { const R = shed(toy, others); let t = '', i = 0; for (const c of R.cuts) { t += toy.slice(i, c.start) + c.put; i = c.end; } const ctx = {}; vm.createContext(ctx); vm.runInContext(t + toy.slice(i), ctx); return { gone: R.gone.join(), t: t + toy.slice(i), E: ctx.E }; }, one = cut(['E.lend({ x: 1 }); new E.Kept(); say("a Walker is meant")']), two = cut(['new E.Walker(); new E.Kept()']);
+  check(one.gone === 'Body,Walker' && !/HOP|RUN|FAST|SKIP/.test(one.t) && one.E.lend({ x: 7 }) === 'lent to 7!' && one.E.is({}) === false && one.E.make() === 'made' && new one.E.Kept().ok() === 'kept' && !two.gone && two.t === toy, 'shed(): a class nobody makes goes with what is laid on it, what is lent of it stays, and what the engine makes or the page says stays whole', 'shed() left out ' + one.gone + ' / ' + two.gone);
+}
+
+// a server that answers as 52in1's games' host does (packed, max-age=0, must-revalidate, an ETag), and may hold a page back after the part of it that is told; also a page that opens it as the hub does, for a round
+const asked = [], zip = gzipSync(html); let hold = null;
+const server = createServer(async (q, r) => {
+  if (q.url === '/hub') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><title>a hub</title><iframe style="width:900px;height:500px" src="/g/game.html?aihub=1#playground/yard"></iframe>'); return; }
+  if (!q.url.startsWith('/g/game.html')) { r.writeHead(404); r.end(); return; }
+  const same = q.headers['if-none-match'] === '"1"', h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', etag: '"1"' }; asked.push([q.url, same]);
+  const H = hold; if (same && !H) { r.writeHead(304, h); r.end(); return; } r.writeHead(200, H ? h : { ...h, 'content-encoding': 'gzip' }); if (!H) { r.end(zip); return; } r.write(html.slice(0, H.at)); await H.go; r.end(html.slice(H.at));
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r)); const SITE = `http://127.0.0.1:${server.address().port}`;
+
+if (on(6)) for (const [where, base] of [['from the file', FILE], ['from a server', SITE + '/g/game.html']]) {
+  console.log('6. the door, ' + where);
+  const { page, errors, close } = await tab(), key = async (k, ms = 150) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
+  await page.goto(base + '?view=threequarter&mark=1'); check(await at(page, 'title') && !(await whole(page)) && !(await page.evaluate(() => [...document.scripts].some(s => /pgBoulder/.test(s.textContent)))), 'the title, on a page without the playground');
+  await page.evaluate(() => { __ed.selectCharacter('codex'); __ed.OPT.numbers = false; My3D2dge.store.set('ed:opt', __ed.OPT); __ed.game.go('gallery', { reel: 'playground', item: 'yard' }); }); await at(page, 'gallery');
+  let let_ = null; asked.length = 0; if (base.startsWith('http')) hold = { at: html.indexOf('<script type="text/plain" data-part='), go: new Promise(r => { let_ = r; }) };   // (the file held back after the root's own part: what stands there meanwhile is what a slow line shows)
+  await page.evaluate(() => { window.__mark = 1; }); await key('Enter');
+  if (hold) { const read = () => page.evaluate(() => ({ old: !!window.__mark, says: (document.querySelector('#e3-boot span') || {}).textContent, seen: !!(document.getElementById('e3-boot') || { getClientRects: () => [] }).getClientRects().length })).catch(() => null), want = 'The playground is on its way'; let door = false, root = false; for (let i = 0; i < 200 && !root; i++) { const s = await read(); if (s && s.says === want && s.seen) { if (s.old) door = true; else root = true; } await page.waitForTimeout(25); } check(root, `while it comes, the screen says so ("${want}"): ${door ? 'the Gallery\'s page, then ' : ''}the file\'s first paint`, 'on a slow line nothing said that the playground is on its way'); let_(); hold = null; }
+  const inside = await at(page, 'playground'), s = await says(page); check(inside && await whole(page) && s.at === '?view=threequarter&mark=1#playground/yard' && s.pg.place === 'yard', 'Gallery > Playground, Enter: the yard, at its own address, the ?query kept (' + s.at + ')', 'the Gallery\'s door opened ' + JSON.stringify(s));
+  if (base.startsWith('http')) check(asked.length === 1 && asked[0][0] === '/g/game.html?view=threequarter&mark=1' && asked[0][1], 'the same address was asked for again, and the browser said it has it (If-None-Match): nothing to send twice', 'asked for: ' + JSON.stringify(asked));
+  check(s.pg.hero === 'codex' && await page.evaluate(() => __ed.CHAR.selected === 'codex' && __ed.OPT.numbers === false && __ed.game.baseView.id === 'threequarter'), 'the hero he chose, his settings and the view came along (Codex, the damage numbers off, ?view=threequarter)', 'in the playground: ' + JSON.stringify(s));
+  const x0 = await page.evaluate(() => { const M = __ed.PG.inYard.mover; return [M.x, M.y]; }); await page.keyboard.down('KeyD'); await page.waitForTimeout(900); await page.keyboard.up('KeyD'); const gone = await page.evaluate(([x, y]) => { const M = __ed.PG.inYard.mover; return Math.hypot(M.x - x, M.y - y); }, x0); check(gone > 12, `and it plays: he walks (${Math.round(gone)} units)`, 'he did not walk: ' + gone);
+  await page.evaluate(() => { window.__mark = 2; }); await key('Escape', 400); await key('ArrowUp'); await key('Enter', 300); const g = await at(page, 'gallery') && await says(page); await key('Escape', 300); const t = await at(page, 'title');
+  check(g && g.reel === 'playground' && g.item === 'yard' && t && await page.evaluate(() => window.__mark === 2), 'its menu\'s last row leads back to the Gallery, and Esc to the title, with no load', 'the way out: ' + JSON.stringify(g) + ', the title ' + t);
+  await page.evaluate(() => __ed.startGame(true)); check(await at(page, 'level') && await page.evaluate(() => __ed.ED.depth === 1 && __ed.ED.hero.character === 'codex' && window.__mark === 2), 'NEW GAME from there: depth 1, on the same page');
+  await page.goBack().catch(() => {}); await page.waitForFunction(() => !window.__mark, null, { timeout: 60000 }).catch(() => {}); const b = await at(page, 'gallery') && await says(page); check(b && !b.pg && b.reel === 'playground' && b.item === 'yard' && b.at === '?view=threequarter&mark=1#gallery/playground/yard', 'the browser\'s Back: the home again, in the Gallery, at the place he went in from', 'Back: ' + JSON.stringify(b));
+  await page.goForward().catch(() => {}); await page.waitForFunction(() => window.__ed && __ed.PG.state, null, { timeout: 60000 }).catch(() => {}); check(await at(page, 'playground'), 'and Forward: the playground');
+  check(!errors.length, 'no page error on the way', errors.slice(0, 3).join(' | ')); await close();
+}
+
+if (on(7)) {
+  console.log('7. the addresses');
+  for (const [address, place, hero, version, url] of [['#playground', 'yard'], ['#playground/side', 'side'], ['#playground/yard/codex/game', 'yard', 'codex', 'game'], ['#playground/yard/wanderer/new/vault', 'yard', 'wanderer', 'new'], ['?play=emberdeep#playground/side/dan', 'side', 'dan'], ['?play=playground', 'yard', null, null, '#playground'],
+    ['?play=playground&lang=en#playground/side', 'side', null, null, '?lang=en#playground/side'], ['?play=moves#yard', 'yard', null, null, '#playground/yard'], ['?play=moves#side', 'side', null, null, '#playground/side']]) {
+    const { page, errors, close } = await tab(); await page.goto(FILE + address); const ok = await at(page, 'playground'), s = ok && await says(page), there = !address.endsWith('/vault') || (ok && await page.evaluate(() => { const M = __ed.PG.inYard.mover, [x, y] = __ed.PG.spots.vault; return Math.hypot(M.x - x, M.y - y) < 12; }));
+    check(ok && s.pg.place === place && (!hero || s.pg.hero === hero) && (!version || s.pg.version === version) && s.at === (url || address) && there && !errors.length, `${address}: ${place === 'yard' ? 'the yard' : 'the side course'}${hero ? ', ' + hero : ''}${version ? ', ' + version : ''}${url ? ' (' + url + ')' : ''}`, `${address}: ` + JSON.stringify(s) + ' ' + errors.slice(0, 2).join(' | ')); await close();
+  }
+  { const { page, close } = await tab(); await page.goto(FILE + '?play=moves'); const s = await at(page, 'gallery') && await says(page); check(s && s.reel === 'playground' && !s.pg && s.at === '#gallery/playground', '?play=moves: the Gallery at the playground, on the home', '?play=moves: ' + JSON.stringify(s)); await close(); }
+  { const { page, close } = await tab(); await page.goto(FILE); await at(page, 'title'); await page.evaluate(() => { location.hash = 'playground/side'; }); check(await at(page, 'playground'), 'the address turned to #playground/side by hand, on the home: it opens there'); await close(); }
+}
+
+if (on(8)) {
+  console.log('8. a session, a round');
+  const { page, errors, close } = await tab(), key = async (k, ms = 250) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
+  await page.goto(FILE + '?record=1#gallery/playground/side'); const up = await at(page, 'gallery') && await whole(page); await page.waitForTimeout(500); await key('Enter', 600); const inside = await at(page, 'playground'); await page.waitForTimeout(700); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({ on: My3D2dge.session.recording, at: location.search + location.hash, json: My3D2dge.session.save() })), file = join(out, 'session.json'), S = JSON.parse(r.json); writeFileSync(file, r.json); await close();
+  check(up && inside && r.on && S.frames.length > 60 && S.href.endsWith('?record=1#gallery/playground/side') && r.at === '?record=1#gallery/playground/side' && !errors.length, `recorded from the play file's root, the page is whole: the Gallery, the side course and a walk there are one session (${S.frames.length} frames)`, 'the session: ' + JSON.stringify({ up, inside, on: r.on, at: r.at, frames: S.frames.length, errors: errors.slice(0, 2) }));
+  const back = spawnSync(process.execPath, ['tools/replay.mjs', file, '--out', join(out, 'replay'), '--log', '__ed.PG.state().place'], { encoding: 'utf8' }); check(back.status === 0 && /all matched/.test(back.stdout) && / = "side"/.test(back.stdout) && back.stdout.includes(FILE + '?record=1#gallery/playground/side'), 'and it replays on the play file, every checksum matched, to the side course', (back.stdout + back.stderr).trim().split('\n').slice(-6).join(' | '));
+  const h = await tab(); await h.page.goto(SITE + '/hub'); const f = h.page.frames().find(q => /aihub=1/.test(q.url())), ok = !!f && await f.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'hub', null, { timeout: 90000 }).then(() => true, () => false), w = ok && await f.evaluate(() => ({ active: AIHub.active, whole: !!__ed.PG.state, failed: __play.failed }));
+  check(ok && w.active && !w.whole && !w.failed && !h.errors.length, 'opened for a round, the file is its home, whatever its address says', 'for a round: ' + JSON.stringify(w) + ' ' + h.errors.slice(0, 2).join(' | ')); await h.close();
+}
+
+await browser.close(); server.close(); server.closeAllConnections();
+console.log(failures.length ? `${failures.length} FAILED:\n  ` + failures.join('\n  ') : 'title-test: all passed');
+process.exit(failures.length ? 1 : 0);
