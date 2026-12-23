@@ -4412,7 +4412,7 @@ function foeStruck(hard, whole, from = mover) {
   }
 }
 const ringFight = () => foe && mover.z < 12 && Math.hypot(mover.x - PIT.x, mover.y - PIT.y) < PIT.r + 6 && mover.x > PIT.x - (foe.on ? 14 : 4) && Math.hypot(mover.x - foe.m.x, mover.y - foe.m.y) < SHIELDMAN.far;
-station('ring', 'shieldman', { sign: [PIT.x + 42, PIT.y - 26, 50, 5 * T], spot: [PIT.x - 2, PIT.y + 2, 0, 0], howto: 4,
+station('ring', 'shieldman', { sign: [PIT.x + 30, PIT.y - 24, 50, 4 * T], spot: [PIT.x - 2, PIT.y + 2, 0, 0], howto: 4,
   enter() {
     const K = SHIELDMAN, m = new E.Mover({ x: K.x, y: K.y, z: 0, r: 5, walk: 40, run: 46, guard: true, guardPose: 'shield', guardMax: K.wear, guardWait: 1.8, guardMend: 1.4, guardOpen: K.open, guardPace: .8, hitSides: true, falls: true, analog: true, grab: false, vault: 0, jumpSpeed: 0 }); m.facing = Math.PI;
     foe = { m, x: K.x, y: K.y, z: 0, r: 5, h: 28, rig: new E.Humanoid(SHIELD_RIG), light: new E.Attack('slash', { wind: .62, active: .1, recover: .42 }), heavy: new E.Attack('overhead', { wind: .95, active: .1, recover: .55 }), att: null, n: 0, cool: 1.4, left: K.need, openT: 0, flash: 0, flashed: false, on: false, sore: 0, rushT: 0, landed: 0, floored: 0, opened: 0, blocked: 0, parried: 0, hits: 0, stopped: 0, word: null }; foe.att = foe.light; foe.rig.update(0, m.rigState());
