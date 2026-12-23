@@ -5857,7 +5857,7 @@ class Humanoid {
       for (const ch of [L, R]) for (let i = 1; i < N; i++) {
         const n = ch[i]; if (n.z < low) n.z = low; if (n.z > shZ + seg * .6) n.z = shZ + seg * .6;   // never whips up over the head
         const u = bk ? clamp((n.z - this.z - bh[2] * sz) / (Math.max(1, J.shC[2] - bh[2]) * sz), 0, 1) : 0, k = bk ? sz * bk[0] * lerp(bh[0], J.shC[0], u) : 0, m = bk ? sz * bk[0] * lerp(bh[1], J.shC[1], u) : 0, X = this.x + fx * k - fy * m, Y = this.y + fy * k + fx * m, rx = n.x - X, ry = n.y - Y, d = Math.sqrt(rx * rx + ry * ry), fwd = rx * fx + ry * fy;
-        if (F && F.w > 0) { if (fwd < F.over) { n.x += fx * (F.over - fwd); n.y += fy * (F.over - fwd); } }
+        if (F && F.w > 0) { const to = Math.max(F.over, Math.min(fwd, F.out + Math.max(0, F.low - n.z))) - fwd; if (to) { n.x += fx * to; n.y += fy * to; } }
         else if (n.z < shZ + 1 && fwd > -near) { n.x -= fx * (fwd + near); n.y -= fy * (fwd + near); }   // cloth stays behind the back plane, never across the chest
         else if (n.z < shZ + 1 && d < bodyR) { const ux = d > .01 ? rx / d : -fx, uy = d > .01 ? ry / d : -fy; n.x = X + ux * bodyR; n.y = Y + uy * bodyR; }
       }
@@ -18735,10 +18735,10 @@ ACTIONS.borne = { ...was, word: (v, s, rig, dt) => (BORNE[v] ? {} : was.word(v, 
 } };
 
 // What hangs of one who is carried, his cape and his long hair (_cape's and _hair's): it falls to the floor of him who has him, not to that of his own feet (z: how much lower it is), and from one whose head hangs down it falls from his shoulders and from his crown, before his chest and so
-// behind the other's back (w: how far over he is; over: how far off his own root, on the side he faces, that back is: it comes there in a seventh of a second as he goes over, so that nothing of it is flung)
+// behind the other's back (w: how far over he is; over: how far off his own root, on the side he faces, that back is: it comes there in a seventh of a second as he goes over, so that nothing of it is flung), and on this side of his own head, which is to be seen: no further out than that (out), but under it (low)
 HOOKS.falls = rig => {
-  const J = rig.J, z = +rig._slSt.borneZ, down = J.hipC[2] - J.shC[2] > 1, k = (rig._oneOf || rig).o.size || 1; let M = rig._frO; if (!M || !(rig.t - M.t < .1) || rig.t < M.t) M = rig._frO = { t: rig.t, w: down ? 1 : 0, z, over: 0 }; if (rig.t > M.t) { M.w = clamp(M.w + (down ? 7 : -7) * (rig.t - M.t), 0, 1); M.t = rig.t; }
-  M.z = z; M.over = k * lerp(-6, 2.6, sm(M.w)); return M;
+  const J = rig.J, z = +rig._slSt.borneZ, down = J.hipC[2] - J.shC[2] > 1, k = (rig._oneOf || rig).o.size || 1; let M = rig._frO; if (!M || !(rig.t - M.t < .1) || rig.t < M.t) M = rig._frO = { t: rig.t, w: down ? 1 : 0, z, over: 0, out: 0, low: 0 }; if (rig.t > M.t) { M.w = clamp(M.w + (down ? 7 : -7) * (rig.t - M.t), 0, 1); M.t = rig.t; }
+  M.z = z; M.over = k * lerp(-6, 2.6, sm(M.w)); M.out = rig.o.size * lerp(24, J.head[0] - 1.5, sm(M.w)); M.low = rig.z + (J.head[2] - rig.o.headR) * rig.o.size; return M;
 };
 
 /* ---- how a pair of this section begins and goes ---- */
