@@ -9,14 +9,15 @@
  *   a rune's TX('skill.<id>.rune.<rune>.name' and '.desc'), and '.desc_short' added after the desc while that rune is
  *   chosen; DESIGN.md, Words. This part's own: 25-skills-core.lines.json, slot.*)
  *   cast(h, ctx) -> an action (see 20-hero.js) or null (nothing happened),
- *   again(h, act, ctx) -> true if a press during its own action continues it (combos),
+ *   again(h, act, ctx) -> true if a press during its own action continues it (combos); 'anew': that action gives way, and it is cast afresh,
  *   character: 'codex' (one hero's own skill: the others never see it), bot: { heal: .65, ready(h) } (how the autopilot uses
  *   it: a heal only below that share of life; ready(h) false holds it back, e.g. until Dan has a brood; without it,
  *   the autopilot reads tags and kind),
  *   third: true (a basic attack whose last blow of three goes where the stick says: 24b-step-and-blade.js, STB_third, STB_count)
  * })
  * ctx: { id, S, slot, h (the caster), rank, rune, aim, tx, ty (the cursor on the ground), hit(scale, o) (a hero hit with this
- *        skill's element and tags), area (radius multiplier), proj (extra projectiles), pierce, chains }
+ *        skill's element and tags), area (radius multiplier), proj (extra projectiles), pierce, chains, held (no press of his own: the
+ *        key is kept down, or the touch assist strikes for him. What carries him off, or goes for somebody else, waits for a press) }
  * ============================================================================= */
 function skillCtx(h, id, slot) {
   const S = REG.skills[id], s = h.stats, k = h.skills[id] || {};
@@ -37,8 +38,8 @@ function useSlot(h, i, held) {
   const id = h.slots[i]; if (!id || h.dead) return false;
   const S = REG.skills[id]; if (!skillAvailable(h, S) || skillRank(h, id) <= 0) return false;
   if (held && (h.act ? !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
-  const ctx = skillCtx(h, id, i);
-  if (h.act && h.act.skill === id && S.again) return S.again(h, h.act, ctx);
+  const ctx = skillCtx(h, id, i); ctx.held = !!held;
+  if (h.act && h.act.skill === id && S.again) { const on = S.again(h, h.act, ctx); if (on !== 'anew' /* not words */) return on; endAction(h); }
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
   if (h.cds[id] > 0) return h.act || held ? false : (h.cdWarn = { slot: i, t: .3 }, true);
   const cost = skillCost(h, S);
@@ -157,7 +158,7 @@ def('skills', 'blade', {
     const own = STB_basic(h, ctx); if (own) return own;   // (at one who lies open to him, or out of a sprint: a blow of its own, 24b)
     if (h.STB_how[0] === 'step') {   // out of a step back: a thrust that takes the ground again
       const atk = new E.Attack(STB_LANCE); atk.start(); h.facing = h.aim;
-      const act = swingAction(h, atk, { name: 'thrust', range: BLADE_HIT.STB_lance.range, half: BLADE_HIT.STB_lance.half, push: 240, hit: hitFor, onHit, moveK: .1 }); act.ghost = '#8fe0f2'; return act;
+      const act = swingAction(h, atk, { name: 'thrust', range: BLADE_HIT.STB_lance.range, half: BLADE_HIT.STB_lance.half, push: 240, hit: hitFor, onHit, moveK: .1, tick: a => STB_skids(h, a) }); act.ghost = '#8fe0f2'; return act;
     }
     if (h.dodgeT > 0) {   // the lunge: keeps the dodge's direction, pierces the line
       h.dodgeT = 0; const atk = new E.Attack('thrust', { reach: 10 }); atk.start();
@@ -167,14 +168,14 @@ def('skills', 'blade', {
     h.facing = h.aim;
     const combo = comboResume(self, ctx.rune || '', () => new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 })], { window: .3 }), h), third = STB_third(h, combo, STB_WAYS);   // (the third blow goes where the stick says)
     combo.press();
-    const act = swingAction(h, combo, { name: 'blade', tick: (a, dt) => STB_hop(h, a, dt), range: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).range * (spec.name === 'spin' ? ctx.area : 1), half: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).half, push: 70, hit: hitFor, onHit,
+    const act = swingAction(h, combo, { name: 'blade', tick(a, dt) { STB_hop(h, a, dt); const st = a.rig.attack; if (st && st.spec.name === 'STB_lance') STB_skids(h, a); }, range: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).range * (spec.name === 'spin' ? ctx.area : 1), half: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).half, push: 70, hit: hitFor, onHit,
       onStrike(a) { const n = combo.current.spec.name; a.set.clear(); if (BLADE_HIT[n]) { const p = BLADE_HIT[n].push - 70; h.vx += Math.cos(h.facing) * p; h.vy += Math.sin(h.facing) * p; }
         if (n === 'STB_lance') SKM_streak(h.x, h.y, 12, h.facing, 5, '#dff8ff');
         if (n === 'spin' || STB_WAYS.names.includes(n)) { if (n === 'spin') P.ring(h.x, h.y, 6, 30 * ctx.area, '#dff8ff', .3); if (ctx.rune === 'tempest') FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 10, r1: 70 * ctx.area, dur: .4, el: 'phys', color: '#bff6ff', hit: ctx.hit(.6, { kb: 160 }) }); } } });
     act.combo = combo; act.end = () => comboLeft(self, h); if (third) STB_faces(h, act);
     return act;
   },
-  again: (h, act) => STB_again(h, act, STB_WAYS)
+  again: (h, act, ctx) => STB_again(h, act, STB_WAYS, ctx.held)
 });
 
 /* ---------- EMBER BOLT (RMB): the free hand hurls fire ---------- */

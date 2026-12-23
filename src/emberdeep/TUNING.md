@@ -101,7 +101,7 @@ How your character moves, survives and recovers: running, the dodge roll, potion
 | **Zip line top speed** (Moves) | Advanced | 150 u/s (60 to 300) | The fastest you slide down a line between the spires (you run at about 84). |
 | **Step back** (Step and blade) | Simple | 36 (10 to 90) | How far the hop back takes you (a dodge with the stick let go, away from what you face). It costs a dodge as a roll does. World units; 16 = one tile. |
 | **Ice slide: blow** (Step and blade) | Advanced | 0.9× (0× to 4×) | What a slide along ice (a dodge on it) does to each monster you go through, as a share of a basic cut. |
-| **Opening after a perfect dodge** (Step and blade) | Simple | 1.4 s (0 s to 5 s) | How long whoever struck lies open after a perfect dodge: your basic attack then is a lunge at it that breaks its stance. Real seconds, through the slow motion too. 0 turns it off. |
+| **Opening after a perfect dodge** (Step and blade) | Simple | 1.4 s (0 s to 5 s) | How long whoever struck lies open after a perfect dodge: your basic attack, pressed then, is a lunge at it that breaks its stance. Real seconds, through the slow motion too. 0 turns it off. |
 | **Riposte: blow** (Step and blade) | Advanced | 2.4× (0× to 8×) | What that lunge does to the one it is meant for, as a share of a basic cut. |
 | **Riposte: elites reel at** (Step and blade) | Advanced | 0.5× (0× to 1×) | A monster with a man’s body reels from a riposte and can be finished, whatever life it has left; an elite only at or under this share of its life. |
 | **Rising sweep: blow** (Step and blade) | Advanced | 1.1× (0× to 5×) | What the sweep does that you get up with (a skill pressed while you lie), to everyone round you, as a share of a basic cut. |

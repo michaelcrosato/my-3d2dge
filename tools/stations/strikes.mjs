@@ -2,7 +2,7 @@
 // What it holds, a line a case, each on a page of its own:
 //   1. their addresses, for the three heroes: the reset point, the sign, the how-to
 //   2. the blade's cuts on the straw man, each by how he stands: at a run, crouched, in the air, in the air with the crouch held, wound up and let go, and the
-//      three of a stand in a row; each says what it is, and the straw man leans from it
+//      three of a stand in a row, pressed one by one or mashed; each says what it is, and the straw man leans from it
 //   3. his fists, the fourth slot: his blade at his hip, four blows to a chain, a boot at a run, a sweep crouched, a kick in the air, a wound-up one; and the
 //      sword is his again by the first slot
 //   4. the quick step before the sparring partner: out of his light blow and his heavy one, which leaves him reeling, and a cut then floors him; without it the heavy one floors the hero
@@ -26,6 +26,7 @@ const C = await CUTS.visits(Object.keys(HOW).map(id => [{}, `F => { F.go(-1, 0);
 every(C, c => c && c.blow === c.want, 'at a run, crouched, in the air, in the air and crouched, wound up: each is its own blow'); every(C, c => c && c.hits > 0 && c.said, 'the straw man takes it, and it says what it is');
 const R = await CUTS.visit({}, F => { F.go(-1, 0).tick(5).go().tick(12); const seen = [], h = F.h, off = F.watch(() => { const b = h.blow; if (b && b.phase === 'active' && seen[seen.length - 1] !== b.spec.name) seen.push(b.spec.name); }); for (let i = 0; i < 3; i++) { F.press('attack').tick(4); F.until(() => !h.blow || h.blow.phase === 'recover', 1); F.tick(3); } F.tick(20); off(); return { seen, hits: Math.max(...F.PG.ground('ring').straw.map(s => s.hits)) }; });
 check(R && R.seen.join() === 'cut,backcut,roundcut' && R.hits >= 3, 'three presses at a stand: a cut, one back, and one all the way round', R);
+for (const every of [6, 9, 14, 20]) { const N = await CUTS.visit({}, (F, every) => { F.go(-1, 0).tick(16).go().tick(6); const seen = [], h = F.h; let was = ''; for (let i = 0; i < 240; i++) { if (i % every === 0) F.press('attack'); F.tick(1); const B = h.blow, y = F.PG.inYard.blade, n = B && B.phase === 'active' ? B.spec.name : y.busy && y.current.phase === 'active' ? 'the yard\'s ' + y.current.spec.name : ''; if (n && n !== was) seen.push(n); was = n; } return seen; }, every); check(N && N.length >= 9 && N.every((n, i) => n === ['cut', 'backcut', 'roundcut'][i % 3]), `mashed, a press every ${every} frames: cut, back and round, over and over, and none of the yard's own`, N); }
 const E = await CUTS.visit({}, F => { F.PG.spot('vault'); F.tick(20).press('attack').tick(3); return { blow: !!F.h.blow }; }); check(E && !E.blow, 'and elsewhere in the yard his cuts are the yard\'s own', E);
 
 console.log('3. his fists');

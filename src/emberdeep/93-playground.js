@@ -3610,7 +3610,7 @@ THINGS.club = { rack: 'arms', peg: 0, shape: 'pgClub', grip: 14, hilt: 2.4, cuts
 // On the ring's ground (SANDS) what he cuts with strikes the engine's blows (its section 27, hero.strike): by how he stands, at a run, crouched, in the air, wound up; elsewhere in the yard it is the
 // yard's own three and its spin. The attack button asks ringCut first. In the ring and on the sparring partner's sand the roll button is the quick step (stepsHere): out of the heavy blow, and the
 // partner has overreached (sparStep reads STEP.t). The fourth slot has his fists, anywhere in the yard
-const ALLEY = { x: C(81), y: C(96), straw: [C(91.5), C(90.5), C(89.5)].flatMap(y => [[C(81) - 12, y], [C(81) + 12, y]]) }, GATE = { x: C(77), y: PLACES.lane.y, wing: 8.6 }, STEP = { t: -9 };
+const ALLEY = { x: C(81), y: C(96), straw: [C(91.5), C(90.5), C(89.5)].flatMap(y => [[C(81) - 12, y], [C(81) + 12, y]]) }, GATE = { x: C(77), y: PLACES.lane.y, wing: 8.6 }, STEP = { t: -9, cut: -9 };
 const BLOWS = { cut: 1, backcut: 1, roundcut: 1.2, cleave: 2, lance: 1.7, launcher: 1.4, skycut: 1.7, skewer: 1.9, lead: .6, straight: .8, swing: 1, wheelkick: 1.5, wallop: 2.1, boot: 1.6, legsweep: .9, skykick: 1.4, risesweep: 1.2 };   // how hard each is on a straw man (strawHit's k)
 const TOLD = ['cleave', 'lance', 'launcher', 'skycut', 'skewer', 'wheelkick', 'wallop', 'boot', 'legsweep', 'skykick', 'risesweep'];   // (the ones that say what they are, as they strike: say.blow.<id>)
 const onSand = () => person(yrig) && mover.x > SANDS.c0 * T && mover.x < (SANDS.c1 + 1) * T && mover.y > SANDS.r0 * T && mover.y < (SANDS.r1 + 1) * T, inAlley = () => Math.abs(mover.x - ALLEY.x) < 9 && mover.y > ALLEY.straw[4][1] - 30 && mover.y < ALLEY.y + 14;
@@ -3618,11 +3618,14 @@ const onSand = () => person(yrig) && mover.x > SANDS.c0 * T && mover.x < (SANDS.
 const stepsHere = () => person(yrig) && mover.onGround && !mover.holding && !mover.downed && (road.spar.on || Math.hypot(mover.x - PIT.x, mover.y - PIT.y) < PIT.r);
 /** nothing has his hands or his feet: what a blow of the engine's needs that is struck crouched and in the air too */
 const strikesFree = () => !(mover.holding || mover.lifting || mover.gliding || mover.hanging || mover.onPole || mover.onRail || mover.onLadder || mover.swinging || mover.swimming || mover.wall || mover.stun > 0 || mover.bonking || mover.inCover || mover.kneeling || mover.working || mover.dragging || mover.seated || mover.operating || find);
-/** the attack button on the ring's ground with a blade or a club in his hand: true where it was a blow of the engine's (or waits for the charge) */
+/** the attack button on the ring's ground with a blade or a club in his hand: true where the press is the ring's: a blow of the engine's (or it waits for the charge). One that comes while the last is still on is
+ *  kept, and goes off as that one lets him (five_cuts' step), so he may press as fast as he likes: none falls through to the yard's own cuts */
 function ringCut() {
-  if (!onSand() || !strikesFree() || blade.busy || coil.on) return false; if (inAlley() && mover.sprinting && mover.dashCut(mover.facing)) { say(W('say.dash_cut')); return true; }
-  const run = mover.sprinting, A = mover.strike({ armed: true }); if (A && !run) coil.armed = true; return !!A;   // (held on at a sprint it is the charge, and no wind-up)
+  if (!onSand() || !strikesFree()) return false; if (inAlley() && mover.sprinting && mover.dashCut(mover.facing)) { say(W('say.dash_cut')); return true; }
+  if (!ringBlow()) STEP.cut = game.time; return true;
 }
+/** the blow itself, by how he stands now: null where he is not done with the last */
+function ringBlow() { if (blade.busy || coil.on) return null; const run = mover.sprinting, A = mover.strike({ armed: true }); if (A) { STEP.cut = -9; if (!run) coil.armed = true; } return A; }   // (held on at a sprint it is the charge, and no wind-up)
 /** each step, after his body's: what his blow, his dash or his shoulder meets, and the word of a blow as it strikes */
 function blowsStep() {
   const B = mover.blow, p = B ? B.phase : null, id = B ? B.spec.name : ''; if (p === 'active' && STEP.was !== p) { sfx('swing', { pitch: BLOWS[id] > 1.6 ? .8 : BLOWS[id] < 1 ? 1.3 : 1 }); if (TOLD.includes(id)) say(W('say.blow.' + id)); } STEP.was = p;
@@ -3633,7 +3636,7 @@ THINGS.fists = { slot: 4, free: strikesFree, wound: 0,
   press(m) { this.wound = 0; m.strike({ armed: false }); }, hold(m, s, dt) { if (!m.blow && m.onGround) this.wound = Math.min(1, this.wound + dt / .6); },   // (held on, the next is wound up: over his shoulder, and all of him behind it)
   let(m) { if (this.wound > .5 && strikesFree() && !m.blow) m.strike({ armed: false, held: true }); this.wound = 0; }, state() { return this.wound > .08 ? { coil: this.wound } : null; },
   art: E.sprite(['.........', '..cccc...', '.cccccc..', '.cdcdcdc.', '.cdcdcdc.', '.ccccccc.', '..cccccc.', '...cccc..', '...oooo..'], { c: '#e8b890', d: '#b07a58', o: '#a8743a' }) };
-station('ring', 'five_cuts', { sign: [STRAW[1][0], STRAW[1][1] - 2, 38, 4 * T], spot: [STRAW[1][0] + 34, STRAW[1][1], 0, Math.PI], howto: 5, step() { mover.bonk = !mover.blow; }, after() { blowsStep(); } });   // (bonk: a lunge that ends at a straw man is no wall met flat out)
+station('ring', 'five_cuts', { sign: [STRAW[1][0], STRAW[1][1] - 2, 38, 4 * T], spot: [STRAW[1][0] + 34, STRAW[1][1], 0, Math.PI], howto: 5, step() { mover.bonk = !mover.blow; if (game.time - STEP.cut < .3 && onSand() && strikesFree()) ringBlow(); }, after() { blowsStep(); } });   // (bonk: a lunge that ends at a straw man is no wall met flat out)
 station('ring', 'fists', { sign: [PLACES.east.x + 14, PLACES.east.y - 2, 38, 4 * T], spot: [PLACES.east.x - 20, PLACES.east.y, 0, 0], howto: 2, enter() { strawMan(PLACES.east.x + 14, PLACES.east.y, Math.PI / 2); } });
 // the sparring partner's heavy blow, stepped out of: its sign at the south edge of his sand (the street's: SPAR, sparStep)
 station('ring', 'quick_step', { sign: [SPAR.x + 44, (SPAR.r1 + 1) * T + 2, 34, 3 * T], spot: [SPAR.x + 44, (SPAR.r1 + 1) * T - 14, 0, Math.PI], howto: 2 });

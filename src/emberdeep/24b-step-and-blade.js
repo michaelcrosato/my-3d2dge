@@ -1,19 +1,24 @@
 /* =============================================================================
  * THE STEP AND THE BLADE (docs/HANDOFF-HANDS.md, A3; the engine's section 27): the buttons he has, with more in them. Nothing here is a button, a skill or a
  * line to read: what he already presses does what the moment asks for.
- *   1 the dodge     answers the room. Rolled at a low wall he goes over it on one hand; into a tall one with a pack at his back it is a foot on the stone and a
- *                   backflip over their heads, down behind them; along ice it is a slide on one hip, his blade out, through the pack like a ball through pins,
- *                   as far as the ice goes, and a wall ends it hard. With the stick let go it is a hop back from what he faces, his face to it. Each is the
- *                   roll it stands for: it costs one, tells 'dodge', shields him, and a blow it carries him through is a perfect dodge. A skill pressed in the
- *                   flight goes off as he lands, and his basic attack is the blow he lands with
+ *   1 the dodge     answers the room. Rolled at a low wall he goes over it on one hand; into a tall one that leaves him no room to roll, with a pack close at his
+ *                   back, it is a foot on the stone and a backflip over their heads, down behind them; along ice it is a slide on one hip, his blade out, through
+ *                   the pack like a ball through pins, as far as the ice goes: the stick pulled back digs a heel in, a short one ends at a wall as a roll does, and
+ *                   a long one ends there hard. With the stick let go it is a hop back from what he faces, his face to it, and no further than there is floor
+ *                   behind him. Each is the roll it stands for: it costs one, tells 'dodge', shields him, and a blow it carries him through is a perfect dodge. A
+ *                   skill pressed in the flight goes off as he is down, and his basic attack is the blow he lands with
  *   2 the third     blow of his chain goes where the stick says: toward the foe it runs the line through; away it is a parting cut and a hop out of reach;
  *                   let go it is the one it always was
- *   3 a riposte     a perfect dodge leaves whoever struck open (a mark over it): the basic attack then is a lunge at it, from wherever he is, through whoever
- *                   stands between, that breaks its stance: one with a man's body reels, and can be finished
+ *   3 a riposte     a perfect dodge leaves whoever struck open (a mark over it): the basic attack pressed then is a lunge at it, from wherever he is, through whoever
+ *                   stands between, that breaks its stance: one with a man's body reels, and can be finished. Pointing at another he strikes at that one, and one
+ *                   who strikes from afar is thrown back out with the blow
  *   4 up swinging   a skill pressed while he lies is a low sweep round him as he rises, that takes the nearest off their feet. It spends nothing
  *   5 a dive        a skill pressed on a launch pad's arc, on a rope or a line: he folds and dives, blade first, where he aims (a ring on the floor says where)
- *   6 a sprint      two seconds of a clear run, with nobody near who knows of him, and he leans into it; the basic attack out of it is the running cut, low
- *                   through whoever stands ahead
+ *   6 a sprint      two seconds of a clear run, with nobody near who knows of him, and he leans into it; the basic attack pressed out of it is the running cut, low
+ *                   through whoever stands ahead, along a slanting wall and up before a square one, and by a great one's side
+ * A PRESS, AND A BUTTON KEPT DOWN  Most who play keep the attack down or press it without end, the stick held all the while. So whatever goes on (his chain and its third
+ *   blow, a slide, a hop, the blow out of a step back) goes on for them as for one who presses once and in time, and whatever carries him off or goes for somebody else (the
+ *   lunge, the running cut, a dive, the sweep) comes of a press made there and then: a skill's ctx.held says there was none (25-skills-core.js), h.act.since when he was flung up
  * WHO HAS IT  Whoever is played by hand, all three heroes; a show's autopilot (never a clip's or a moment's, unless its spec asks: hands: ['step']). Every other
  *   autopilot rolls and strikes as it always did (STB_on), and a sprint is a hand's alone. In versus as anywhere, but that a rival's blow opens nobody (a perfect
  *   dodge is a monster's blow passed) and that nobody sprints where a rival may see him. With ?moves=off nobody has any of it.
@@ -33,9 +38,10 @@
  * icecut, divecut); Codex's and Dan's in 24c-step-bodies.js. MOV.stage('step_back'), 'over_wall', 'wall_flip', 'slide', 'dash_cut', 'third_on', 'third_off', 'rise_sweep', 'riposte', 'dive' and 'plunge' put him where one shows. No words but
  * the knobs' (01-tune.js) and the reel's. Private names start with STB_.
  * ============================================================================= */
-/** how far off a wall answers a dodge (his edge to its face): a low one he runs at, a tall one; how high a low one is at the most; how fast he runs at it and slides; how much ice ahead
- *  makes a slide; how far a dive and a riposte reach; how near a foe that knows of him ends a clear run */
-const STB = { near: 50, tall: 34, low: 16, run: 310, slide: 330, ice: 40, dive: 130, reach: 170, calm: 200 };
+/** how far off a wall answers a dodge (his edge to its face): a low one he runs at, a tall one; how high a low one is at the most; how little of his roll a tall one has to leave him, and how near
+ *  somebody has to be at his back, for him to go up it; how fast he runs at a low one and slides; how much ice ahead makes a slide, and how long a one has to have been for a wall to throw him
+ *  back; how far a dive, a riposte and the running cut go; how near a foe that knows of him ends a clear run */
+const STB = { near: 50, tall: 34, low: 16, room: 16, back: 40, run: 310, slide: 330, ice: 40, crash: 110, dive: 130, reach: 170, cut: 78, calm: 200 };
 const STB_BLUE = '#62d8ff', STB_ICE = ['#ffffff', '#dff8ff', '#9fdfff'];   // (a dodge leaves blue afterimages, whichever it is)
 /** has hero h what is in this part: the header's WHO HAS IT */
 const STB_on = h => {
@@ -43,6 +49,8 @@ const STB_on = h => {
   if (!ED.staged) return true; const w = ED.staged.S && ED.staged.S.hands; return w === true || (Array.isArray(w) && w.includes('step'));
 };
 const STB_r = v => Math.round(v * 100) / 100, STB_man = h => h.rig instanceof E.Humanoid;
+/** does hero h strike from afar (his basic attack flies): what takes him in among them is no end to stand in for him */
+const STB_afar = h => (REG.skills[characterOf(h).skills[0]].tags || []).includes('proj');
 /** his basic attack's hits, whatever he strikes with here: his weapon, its element, his rank in it */
 function STB_ctx(h) { const id = characterOf(h).skills[0], i = h.slots.indexOf(id); return skillCtx(h, id, Math.max(0, i)); }
 /** how far through its whole a blow is (st: an E.Attack's state): its wind-up up to a, its strike up to b, its recovery to 1: what Codex's and Dan's rows go by (24c), .001 at the least */
@@ -56,14 +64,16 @@ function STB_go(h, c, s, d, dt) { STB_still(h); const k = dt > 0 ? d / dt * ((h.
 /** the screen shakes and time stops a moment, as long as ever in slow motion (the stop counts in the world's time): not for what another device's player does */
 function STB_jolt(h, by, stop) { if (h.net && !h.bot) return; if (by) shake(by); if (stop) game.freeze(stop * clamp(game.timeScale, .2, 1)); }
 
-/** what of these is seen and heard beyond his own body, at (x, y), a: the way, k: how hard (0 to 1): 'land' he comes down, 'plant' his foot on the stone, 'grip' his hand on it, 'bonk' flat against it, 'slide' he goes along the
- *  ice (its spray, its sound and its two scratches follow him), 'cut' the falling cut in the floor, 'rise' the sweep's ring, 'dive' where a dive lands. A maker (98-net.js): the host's tells every copy, and his own shows it as he does it */
+/** what of these is seen and heard beyond his own body, at (x, y), a: the way, k: how hard (0 to 1): 'land' he comes down, 'plant' his foot on the stone, 'grip' his hand on it, 'bonk' flat against it, 'sole' his feet to it, 'slide' he goes along the
+ *  ice (its spray, its sound and its two scratches follow him), 'heel' he digs one in, 'cut' the falling cut in the floor, 'rise' the sweep's ring, 'dive' where a dive lands. A maker (98-net.js): the host's tells every copy, and his own shows it as he does it */
 let STB_shows = (h, what, x, y, a = 0, k = 1) => {
   if (!h || (ED.net === 'client' && NET_making && h === netOwn())) return; const c = Math.cos(a), s = Math.sin(a), el = heroElement(h);
   if (what === 'land') { P.dust(x, y, 0, 4 + Math.round(8 * k), { speed: 40 + 40 * k }); sfxBody(h, { hard: .3 * k }); }
   else if (what === 'grip') { sfxAt('hnd_grip', h, { vol: .7 }); P.dust(x, y, 11, 3, { speed: 18 }); }
   else if (what === 'plant') { sfxAt('hnd_body_wall', h, { vol: .55, pitch: 1.3 }); P.bits(x, y, 9, 6, SKM_ROCK); P.dust(x + c * 3, y + s * 3, 8, 4, { speed: 24 }); }
   else if (what === 'bonk') { sfxBody(h, { hard: k, into: 'wall' }); P.impact(x + c * 7, y + s * 7, 9, 9, '#dff8ff'); P.bits(x + c * 7, y + s * 7, 10, 9, STB_ICE); P.dust(x + c * 5, y + s * 5, 4, 6, { speed: 40 }); }
+  else if (what === 'sole') { sfxAt('hnd_body_wall', h, { vol: .4, pitch: 1.5 }); P.bits(x + c * 14, y + s * 14, 4, 6, STB_ICE); P.dust(x + c * 12, y + s * 12, 1, 4, { speed: 30 }); }
+  else if (what === 'heel') { sfxAt('hnd_slip', h, { vol: .45, pitch: 1.4 }); P.bits(x + c * 10, y + s * 10, 2, 8, STB_ICE); P.dust(x + c * 9, y + s * 9, 0, 6, { speed: 46 }); }
   else if (what === 'slide') STB_trail(h);
   else if (what === 'cut') { sfxAt('slash2', h, { vol: .7 }); const u = x + c * 14, v = y + s * 14; SKM_crack(u, v, { ang: a, spread: 1.6, n: 5, r: 20, el }); SKM_dustRing(u, v, 9, 60); }
   else if (what === 'rise') { sfxAt('skmWhirl', h, { vol: .9 }); P.ring(x, y, 5, 30, '#dff8ff', .28); SKM_dustRing(x, y, 14, 80); }
@@ -105,6 +115,13 @@ function STB_lands(h, k, R = 14) {
 }
 /** may a body of his width stand at (x, y): open floor no roll would end over, nothing solid on it */
 const STB_floor = (h, x, y, r = h.r || 4.5) => { const L0 = ED.L, M = L0.map; return M.standable(x, y, 0, r) && botWalkable(L0, x, y) && !MOV_solidAt(L0, x, y, r); };
+/** how far of d units along (c, s) he may go on floor that bears him: to the last spot before a drop, deep water or lava, that he does not see when he goes backwards. All of it where he stands on none himself */
+function STB_free(h, c, s, d) { const L0 = ED.L; if (!botWalkable(L0, h.x, h.y)) return d; let k = 0; while (k < d) { k = Math.min(d, k + 3); if (!botWalkable(L0, h.x + c * (k + 4), h.y + s * (k + 4))) return Math.max(0, k - 3); } return d; }
+/** how far the plain roll would take him along a: a body like his sent that way for as long, stopped by what stops him (a slant only turns it) */
+function STB_rolls(h, a) {
+  const C = characterOf(h), D = C.dodgeSpeed * TUNE.dodgeSpeed * h.speedMul * C.dodgeTime * TUNE.dodgeTime / 1.2, n = Math.ceil(D / 5), p = { x: h.x, y: h.y, z: 2.2, r: h.r || 4.5, team: 'hero' }, map = MOV_wet(ED.L);
+  for (let i = 0; i < n; i++) { p.x += Math.cos(a) * D / n; p.y += Math.sin(a) * D / n; collideUnit(p, map); } return Math.hypot(p.x - h.x, p.y - h.y);
+}
 /** hero h's action over the wall or in the air is cut short: firm floor under him, where he is if that is one, else at (x, y) */
 function STB_firm(h, act, x, y) { if (!STB_floor(h, h.x, h.y)) { h.x = x; h.y = y; } h.z = act.z = 0; }
 /** nothing solid (a keg, a pylon) on his way for d units along a: he would run into it before he came to the wall */
@@ -150,7 +167,7 @@ def('dodges', 'vault', { rank: 30, may: (h, [, x, y, top]) => STB_far(h, x, y, 1
         if (!A) { h.x = x0 + c * d; h.y = y0 + s * d; A = new E.Action('vault', { body: h, to: { x, y, z: 0 }, top, map: ED.L.map, speed: 1.2 }); STB_show(h, 'grip', h.x + c * 8, h.y + s * 8); }
         const on = A.update(dt), air = on && A.beat !== 'land', st = A.rigState({ frame: true }); delete st.frame; this.z = h.z; this.rig = st; STB_falls(h, this, (A.duration - A.t));
         if (this.cut) { this.face = E.approachAng(this.face, h.aim, dt * 14); if (STB_cutStep(h, this, dt, !on)) { if (!on && !done) { done = true; this.z = h.z = 0; STB_lands(h, .4, 0); } if (done) { this.cancel = true; this.free = this.cut.atk.phase === 'recover' && this.cut.atk.u > .35; } return true; } return false; }
-        if (!air) this.cancel = 'skill' /* not words */;
+        if (!air && h.z < 2) this.cancel = 'skill' /* not words */;   // (the engine's last beat is the whole of his fall: what waits goes off as he is down, not out of the air)
         if (on) return true;
         done = true; this.z = 0; STB_lands(h, .35); const m = MOV_stick(h); if (m[0] * c + m[1] * s > .3) { h.vx = c * run; h.vy = s * run; } return false;   // (the stick still held, he is running as he comes down)
       },
@@ -161,13 +178,13 @@ const profileRun = h => characterOf(h).speed * TUNE.heroRun * (h.speedMul || 1);
 /** do walls and ice answer here: in a depth and in the Proving Grounds (Emberhold's low walls are gardens) */
 const STB_plays = () => ED.mode === 'level' || ED.mode === 'proving';
 
-// into a tall wall with somebody at his back: up it by a foot, and over them
+// into a tall wall that leaves him no room to roll, with somebody close at his back: up it by a foot, and over them
 def('dodges', 'wall_flip', { rank: 40, may: (h, [, x, y, , , top, d]) => STB_far(h, x, y, 60) && top >= 20 && d > 0 && d <= 110,
   plan(h, a, push) {
     if (!push || !STB_plays()) return null; const r = h.r || 4.5, c = Math.cos(a), s = Math.sin(a), W = ED.L.map.wall(h, a, { reach: r + STB.tall }); if (!W || W.top < 24 || -(c * W.nx + s * W.ny) < .7) return null;
-    let far = 0; const see = u => {   // (whoever stands on the way back from the wall: how far out the last of them is)
-      const dx = u.x - W.x, dy = u.y - W.y, out = dx * W.nx + dy * W.ny, off = Math.abs(dy * W.nx - dx * W.ny); if (out > 4 && out < 80 && off < 30 + out * .3 && !u.dormant) far = Math.max(far, out + (u.r || 5)); };
-    eachEnemy('hero', h.x, h.y, 90, see); for (const q of rivalsOf(h)) see(q); if (!far) return null;
+    let far = 0, near = 1e9; const see = u => {   // (whoever stands on the way back from the wall: how far out the last of them is, and how near him the first)
+      const dx = u.x - W.x, dy = u.y - W.y, out = dx * W.nx + dy * W.ny, off = Math.abs(dy * W.nx - dx * W.ny); if (out > 4 && out < 80 && off < 30 + out * .3 && !u.dormant) { far = Math.max(far, out + (u.r || 5)); near = Math.min(near, Math.hypot(u.x - h.x, u.y - h.y) - (u.r || 5)); } };
+    eachEnemy('hero', h.x, h.y, 90, see); for (const q of rivalsOf(h)) see(q); if (!far || near > STB.back || STB_rolls(h, a) > STB.room) return null;   // (one who has a way to roll rolls, and is out of it: over them he would be among them again)
     const foot = [W.x + W.nx * (r + .5), W.y + W.ny * (r + .5)], want = clamp(far + r + 8, 56, 100), ok = d => d >= 34 && STB_floor(h, foot[0] + W.nx * d, foot[1] + W.ny * d) && ED.L.map.los(foot[0] + W.nx * 4, foot[1] + W.ny * 4, foot[0] + W.nx * d, foot[1] + W.ny * d);   // (nothing solid under his way: he never goes over a second wall, into another room)
     for (const k of [0, 6, 12, -6, -12, -20, -30, -44]) if (want + k <= 104 && ok(want + k)) return [STB_r(a), STB_r(W.x), STB_r(W.y), W.nx, W.ny, W.top, STB_r(want + k)]; return null;
   },
@@ -191,6 +208,8 @@ def('dodges', 'wall_flip', { rank: 40, may: (h, [, x, y, , , top, d]) => STB_far
 
 /** how much ice lies along a from hero h, unbroken, from no further than a step ahead of him */
 function STB_ice(h, a) { const M = ED.L.map, c = Math.cos(a), s = Math.sin(a), on = d => M.floorAt(h.x + c * d, h.y + s * d) === 'ice'; let d = 0; while (d < 24 && !on(d)) d += 4; const d0 = d; while (d < 200 && on(d)) d += 4; return d - d0; }
+/** how square on he meets wall W (map.wall's) going along (c, s): 1 dead on, 0 along it; and the way along its face, on the side he is going to */
+const STB_into = (W, c, s) => -(c * W.nx + s * W.ny), STB_along = (W, c, s) => { const q = Math.atan2(W.nx, -W.ny); return Math.cos(q) * c + Math.sin(q) * s >= 0 ? q : q + Math.PI; };
 /** what stopped hero h, going along a: { nx, ny, wall: true }, { thing }, or { edge: true } (the brink, a bank) */
 function STB_met(h, a) {
   const r = h.r || 4.5, W = ED.L.map.wall(h, a, { reach: r + 7 }); if (W) return { wall: true, nx: W.nx, ny: W.ny };
@@ -199,23 +218,25 @@ function STB_met(h, a) {
 // along ice: down on one hip, the blade out, through whoever stands there, as far as the ice goes
 def('dodges', 'slide', { rank: 20, plan: (h, a, push) => push && STB_plays() && STB_ice(h, a) >= STB.ice ? [STB_r(a)] : null,
   go(h, [a0]) {
-    let a = a0, c = Math.cos(a), s = Math.sin(a), v = STB.slide, want = 0, x0 = h.x, y0 = h.y, iced = false; const ctx = STB_ctx(h), met = new Set(), turn = na => { a = na; c = Math.cos(a); s = Math.sin(a); }, man = STB_man(h);
+    let a = a0, c = Math.cos(a), s = Math.sin(a), v = STB.slide, want = 0, went = 0, x0 = h.x, y0 = h.y, iced = false, heel = false; const ctx = STB_ctx(h), met = new Set(), turn = na => { a = na; c = Math.cos(a); s = Math.sin(a); }, man = STB_man(h), stops = () => { STB_jolt(h, 1); STB_show(h, 'sole', h.x, h.y, a); STB_still(h); return false; };   // (stops: his feet to the stone ahead, and he is up: no more than a roll that ends there. Only a long slide throws him back)
     STB_act(h, { name: 'STB_slide' /* not words */, placed: false, face: a, rig: { slideOn: 'hip', hipSlide: true },
       update(dt) {
-        this.t += dt; const M = ED.L.map, got = (h.x - x0) * c + (h.y - y0) * s; STB_dodging(h, this, this.t, 9);
+        this.t += dt; const M = ED.L.map, got = (h.x - x0) * c + (h.y - y0) * s; STB_dodging(h, this, this.t, 9); went += Math.max(0, got);
         if (want > .5 && got < want * .4) {   // (he did not get where he was going: a wall, something solid, the brink)
-          const w = STB_met(h, a), into = w.wall ? -(c * w.nx + s * w.ny) : 1; if (w.wall && into > .62) { STB_bonk(h, a, v); return true; }
-          if (w.wall) { const q = Math.atan2(w.nx, -w.ny), t = Math.cos(q) * c + Math.sin(q) * s >= 0 ? q : q + Math.PI; turn(E.angDiff(a, t) + a); v *= .8; sfxAt('hnd_body_wall', h, { vol: .3, pitch: 1.4 }); }   // (a glancing one he goes along)
+          const w = STB_met(h, a), into = w.wall ? STB_into(w, c, s) : 1;
+          if (w.wall && into > .8) { if (went <= STB.crash) return stops(); STB_bonk(h, a, v); return true; }   // (square on)
+          if (w.wall) { turn(STB_along(w, c, s)); v *= .8; sfxAt('hnd_body_wall', h, { vol: .3, pitch: 1.4 }); }   // (a glancing one he goes along)
           else { if (w.thing && !met.has(w.thing) && w.thing.hittable) hitThing(w.thing, ctx.hit(1, { kb: 120, extra: { ang: a } })); STB_jolt(h, 1.5); sfxAt('bump', h, { vol: .5 }); STB_still(h); return false; }
         }
-        const ice = M.floorAt(h.x, h.y) === 'ice'; iced = iced || ice; v -= (ice ? 45 : iced ? 1100 : 160) * dt; if (v < 130 || this.t > 1.1) { h.vx = c * Math.max(60, v * .7); h.vy = s * Math.max(60, v * .7); return false; }   // (off the end of it he digs his heel in, and is up)
-        const m = MOV_stick(h), side = m[1] * c - m[0] * s; if (Math.abs(side) > .3) turn(a + Math.sign(side) * 1.5 * dt); this.face = a;
+        const ice = M.floorAt(h.x, h.y) === 'ice', m = MOV_stick(h), side = m[1] * c - m[0] * s; iced = iced || ice; if (!heel && this.t > .1 && m[0] * c + m[1] * s < -.6) { heel = true; STB_show(h, 'heel', h.x, h.y, a); }
+        v -= (heel ? 1500 : ice ? 45 : iced ? 1100 : 160) * dt; if (v < 130 || this.t > 1.1) { h.vx = c * Math.max(60, v * .7); h.vy = s * Math.max(60, v * .7); return false; }   // (off the end of it, or with the stick pulled back, he digs his heel in, and is up)
+        if (!heel && Math.abs(side) > .3) turn(a + Math.sign(side) * 1.5 * dt); this.face = a; if (went <= STB.crash) { const W = M.wall(h, a, { reach: 17 + v * dt }); if (W && STB_into(W, c, s) > .8) return stops(); }
         x0 = h.x; y0 = h.y; want = v * dt; STB_go(h, c, s, want, dt);
         if (man) this.rig = { slideOn: 'hip', hipSlide: true, attack: this.t < .08 ? SKM_st(STB_ICECUT, 'wind', this.t / .08) : SKM_st(STB_ICECUT, 'active', .5 - .5 * Math.cos((this.t - .08) * 10)) };   // (it mows, there and back)
         hitCircle('hero', h.x + c * 6, h.y + s * 6, 13, u => {   // (each once, and thrown to the side it stands on: he goes between them)
           const sd = Math.sign(c * (u.y - h.y) - s * (u.x - h.x)) || (met.size & 1 ? 1 : -1), ka = a + sd * .95; SKM_impact(u, ka, 1.3, ctx.el, 'skmBowl'); v *= .985; if (u.boss || (u.mass || 1) >= 2.5) turn(a - sd * .7);   // (a great one he glances off)
           return SKM_hit(ctx, u, TUNE.slideHit, { kb: 230, up: 70, ang: ka, stun: .35, nojug: true }); }, met);
-        if (this.t > .2) this.cancel = 'skill' /* not words */; return true;
+        const q = h.slotQ; this.cancel = this.t > .2 && ((q && h.slots[q.i] !== characterOf(h).skills[0]) || h.dodgeQ > 0) ? 'skill' /* not words */ : false; return true;   // (his basic attack is what he does already: kept down or pressed again and again it does not end the slide, it goes off as he is up)
       } });
     STB_show(h, 'slide', h.x, h.y, a);
   } });
@@ -234,16 +255,18 @@ function STB_bonk(h, a, v) {
     update(dt) { this.t += dt; const t = this.t; STB_go(h, -c, -s, t < .16 ? 90 * k * (1 - t / .16) * dt : 0, dt); this.cancel = t > .16; this.free = t > .4; this.rig = t < .3 ? { bonk: 'back', hurt: t < .22, hitK: Math.max(.01, 1 - t / .3), hitFrom: 0, expr: 'wince' } : { bonk: 'shake', expr: 'wince' }; return t < .55; } });
 }
 
-// with the stick let go: a hop back from what he faces, his face to it, that a blow may leave at once (off the floor he rolls, as ever)
-def('dodges', 'step_back', { rank: 10, plan: (h, a, push, was) => push || (was && was.felled) ? null : [STB_r(E.angDiff(0, a + Math.PI))],
-  go(h, [d]) {
-    const c = Math.cos(d), s = Math.sin(d), T = .21, all = .34; let was = 0;
-    STB_act(h, { name: 'STB_step' /* not words */, face: d - Math.PI, rig: { stepBack: .001 },
+// with the stick let go: a hop back from what he faces, his face to it, that a blow may leave at once (off the floor he rolls, as ever). He does not see where he goes: it is no longer than the floor behind
+// him, and with none there (a drop, lava) he leans out of it where he stands
+def('dodges', 'step_back', { rank: 10, may: (h, [, far]) => far >= 0 && far <= 90,
+  plan(h, a, push, was) { if (push || (was && was.felled)) return null; const d = STB_r(E.angDiff(0, a + Math.PI)), far = STB_free(h, Math.cos(d), Math.sin(d), TUNE.stepBack); return [d, far < 8 ? 0 : STB_r(far)]; },
+  go(h, [d, far]) {
+    const c = Math.cos(d), s = Math.sin(d), T = .21, all = .34, lean = !far && STB_man(h); let was = 0;
+    STB_act(h, { name: 'STB_step' /* not words */, face: d - Math.PI, rig: lean ? { sway: .001 } : { stepBack: .001 },
       update(dt) {
-        this.t += dt; const t = this.t, u = Math.min(1, t / T), k = E.ease.outQuad(u); STB_dodging(h, this, t, T); STB_go(h, c, s, (k - was) * TUNE.stepBack, dt); was = k;
-        this.rig = { stepBack: clamp(t / all, .001, 1), air: t > .05 && t < .16, land: t >= .16 && t < .22 ? .35 : 0 };
-        if (t > .16 && !this.down) { this.down = true; this.ghost = null; P.dust(h.x, h.y, 0, 5, { speed: 34 }); sfx('step', { vol: .7 }); }
-        if (t > .15) this.cancel = 'skill' /* not words */; this.free = t > .24; if (t >= T) { this.placed = false; h.STB_stepT = game.time; } return t < all;
+        this.t += dt; const t = this.t, u = Math.min(1, t / T), k = E.ease.outQuad(u); STB_dodging(h, this, t, T); STB_go(h, c, s, (k - was) * far, dt); was = k;
+        this.rig = lean ? { sway: clamp(t / all, .001, 1) } : { stepBack: clamp(t / all, .001, 1), air: t > .05 && t < .16, land: t >= .16 && t < .22 ? .35 : 0 };
+        if (t > .16 && !this.down) { this.down = true; this.ghost = null; if (far) { P.dust(h.x, h.y, 0, 5, { speed: 34 }); sfx('step', { vol: .7 }); } }
+        if (t > .15 || (t > .06 && h.slotQ)) this.cancel = 'skill' /* not words */; this.free = t > .24; if (t >= T) { this.placed = false; h.STB_stepT = game.time; } return t < all;   // (a press goes off out of the hop; a key kept down once he is there)
       } });
   } });
 /** has he just stepped back (the blow out of it is a thrust that takes the ground again) */
@@ -251,45 +274,62 @@ const STB_stepped = h => (!!h.act && h.act.name === 'STB_step' /* not words */) 
 
 /* ---------- 2. the third blow, and what else the basic attack is ---------- */
 /** what hero h's basic attack is made of, as he presses it: [] (the one it always was), or [word, whom]: 'open' (one who struck lies open to him), 'run' (at a sprint), 'step' (out of a step back);
- *  third: his chain is at its last blow (STB_ending). What another copy says wins (h.NET_how: 98-net.js), and h.STB_how is what this one said */
-function STB_picks(h, third = false) {
+ *  third: his chain is at its last blow (STB_ending); held: he presses nothing (a skill's ctx.held). What another copy says wins (h.NET_how: 98-net.js), and h.STB_how is what this one said */
+function STB_picks(h, third, held) {
   const told = h.NET_how !== undefined ? h.NET_how : h.net && !h.bot ? [] : null; if (told) return (h.STB_how = MOV.off ? [] : told);
-  return (h.STB_how = !STB_on(h) ? [] : third ? STB_ending(h) : STB_pick(h));
+  return (h.STB_how = !STB_on(h) ? [] : third ? STB_ending(h) : STB_pick(h, held));
 }
-function STB_pick(h) { const O = h.STB_open; return O && O.m.alive && STB_reaches(h, O.m) ? ['open', O.m] : STB_fast(h) ? ['run'] : STB_stepped(h) ? ['step'] : []; }
+/** what carries him off, the lunge and the running cut, comes of a press alone: whoever keeps the button down, or has the touch assist strike for him, strikes on where he points */
+function STB_pick(h, held) { const O = h.STB_open; return !held && O && O.m.alive && STB_reaches(h, O.m) && STB_means(h, O.m) ? ['open', O.m] : !held && STB_fast(h) && STB_runs(h) ? ['run'] : STB_stepped(h) ? ['step'] : []; }
+/** is m, who lies open to him, the one he means: it stands on the side he points to, or nobody stands where he points (or he does not point at all: with the stick let go his aim is the assist's) */
+function STB_means(h, m) {
+  const I = heroInput(h), s = MOV_stick(h), off = u => Math.abs(E.angDiff(h.aim, angTo(h, u))); if (off(m) < 1.5 || !(I.aimSource === 'mouse' || I.padAim || (I.aimSource === 'bot' && I.aimAt) || Math.hypot(s[0], s[1]) > .1)) return true;
+  let other = false; eachEnemy('hero', h.x, h.y, STB.reach, u => { if (u !== m && aimable(u) && off(u) < .5) other = true; }); return !other;
+}
 /** which way the chain's last blow goes: ['on', the way it strikes], ['off', the way he faces as he leaves, the way he hops], or [] */
 function STB_ending(h) {
   const m = MOV_stick(h); if (Math.hypot(m[0], m[1]) < .35) return [];
   const f = nearestEnemy('hero', h.x + Math.cos(h.facing) * 14, h.y + Math.sin(h.facing) * 14, 50), at = f ? angTo(h, f) : h.facing, go = Math.atan2(m[1], m[0]), q = Math.cos(E.angDiff(at, go));
-  return q > .5 ? ['on', STB_r(f && Math.abs(E.angDiff(at, h.aim)) < 1.05 ? at : h.aim)] : q < -.35 ? ['off', STB_r(at), STB_r(go)] : [];   // (square across it, the one it always was)
+  return q > .5 ? ['on', STB_r(f && Math.abs(E.angDiff(at, h.aim)) < 1.05 ? at : h.aim)] : q < -.35 && f ? ['off', STB_r(at), STB_r(go)] : [];   // (square across it, or away from nobody, the one it always was)
 }
 /** the chain's last blow as it is to be struck now, asked before the press: combo.moves' last one, swapped (E.Combo: a plain list); W: { on, off }: the moves of this hero's own. True where it is one of these */
 function STB_third(h, combo, W) {
   const n = combo.moves.length - 1, was = combo.step === n - 1 ? combo.current : null; if (!combo.STB_last) combo.STB_last = combo.moves[n];
+  if (combo.step === n && combo.moves[n].busy) return false;   // (it is being struck: whoever keeps the button down, or presses on, asks again each step, and it is his until it is over)
   const last = !!was && (was.busy ? was.phase === 'recover' : combo.idle <= combo.window), how = last ? STB_picks(h, true)[0] : null; combo.moves[n] = W[how] ? new E.Attack(W[how]) : combo.STB_last; return !!W[how];
 }
 /** the way it goes, as the stick had it: act faces it, and hops where it is a parting one */
 function STB_faces(h, act) { const [w, f, out] = h.STB_how; if (Number.isFinite(f)) act.face = h.facing = f; act.STB_away = w === 'off' && Number.isFinite(out) ? out : undefined; }
-/** a press during a chain's own action (a basic skill's again): the next blow, the last one by the stick (W: STB_third) */
-function STB_again(h, act, W) {
-  if (!act.combo) { if (!act.chains || !act.free) return false; const i = act.slot; endAction(h); return useSlot(h, i); }   // (out of a lunge, a running cut: the chain begins)
+/** a press during a chain's own action (a basic skill's again): the next blow, the last one by the stick (W: STB_third; held: ctx.held). 'anew': its action gives way (25-skills-core.js) */
+function STB_again(h, act, W, held) {
+  if (!act.combo) return act.chains && act.free ? 'anew' /* not words */ : false;   // (out of a lunge, a running cut: the chain begins)
+  if (act.free && !held && STB_picks(h, false, held)[0] === 'open') return 'anew' /* not words */;   // (somebody lies open to him: the chain gives way to the lunge)
+  if (STB_hopping(act)) return false;   // (a parting blow: he is down from his hop first)
   h.STB_how = []; const third = STB_third(h, act.combo, W); if (!act.combo.press()) return false;
-  act.face = h.aim; h.facing = h.aim; act.gained = 0; act.STB_away = undefined; act.hopT = 0; act.hopped = false; if (third) STB_faces(h, act); return true;
+  act.face = h.aim; h.facing = h.aim; act.gained = 0; act.STB_away = act.hopD = undefined; act.hopT = 0; act.hopped = false; if (third) STB_faces(h, act); return true;
 }
 /** one who has no chain of moves but strikes and strikes (Codex's quills): every third in a row is its last, asked by its cast: 'on', 'off' or '' (STB_ending); id: the skill's */
 function STB_count(h, id) {
   const told = h.NET_how !== undefined || (h.net && !h.bot), C = comboOf({ id }, h), n = (game.time - (C.at === undefined ? -9 : C.at) < .62 ? C.n || 0 : 0) + 1; C.at = game.time; C.n = n >= 3 ? 0 : n;
-  const how = told ? STB_picks(h)[0] : n >= 3 ? STB_picks(h, true)[0] : ''; return how === 'on' || how === 'off' ? how : '';
+  const how = told ? STB_picks(h)[0] : n >= 3 ? STB_picks(h, true)[0] : ''; if (how === 'off' && !told && !nearestEnemy('hero', h.x, h.y, 42)) h.STB_how = []; return h.STB_how[0] === 'on' || h.STB_how[0] === 'off' ? h.STB_how[0] : '';   // (one who backs off and strikes from afar keeps his third: the clap reaches no further than that)
 }
-/** the hop of a parting blow, each step of its swing (swingAction's tick): from its strike on, D units the way he pushes */
+/** the hop of a parting blow, each step of its swing (swingAction's tick): from its strike on, D units the way he pushes, or as far as there is floor for it. It lasts STB_HOPS seconds, and until it is over the stick, held all the
+ *  while, does not end his action, nor does the next press */
+const STB_HOPS = .24, STB_hopping = act => act.STB_away !== undefined && !(act.hopT >= STB_HOPS);
 function STB_hop(h, act, dt, D = 44) {
-  const st = act.rig.attack; if (act.STB_away === undefined || !st || st.phase === 'wind') return; const T = .24, u0 = act.hopT || 0; if (u0 >= T) return; act.hopT = u0 + dt;
-  const k = u => E.ease.outQuad(Math.min(1, u / T)), d = (k(act.hopT) - k(u0)) * D, c = Math.cos(act.STB_away), s = Math.sin(act.STB_away); STB_go(h, c, s, d, dt); if (!act.hopped) { act.hopped = true; P.dust(h.x, h.y, 0, 7, { speed: 46 }); act.ghost = '#bfefff'; } if (act.hopT >= T) { act.ghost = null; P.dust(h.x, h.y, 0, 4, { speed: 30 }); sfx('step', { vol: .6 }); }
+  const st = act.rig.attack; if (act.STB_away === undefined || !st || st.phase === 'wind') return; const T = STB_HOPS, u0 = act.hopT || 0; if (u0 >= T) return; act.hopT = u0 + dt;
+  const k = u => E.ease.outQuad(Math.min(1, u / T)), c = Math.cos(act.STB_away), s = Math.sin(act.STB_away); if (act.hopD === undefined) act.hopD = STB_free(h, c, s, D); const d = (k(act.hopT) - k(u0)) * act.hopD; STB_go(h, c, s, d, dt); if (!act.hopped) { act.hopped = true; P.dust(h.x, h.y, 0, 7, { speed: 46 }); act.ghost = '#bfefff'; } if (act.hopT >= T) { act.ghost = null; P.dust(h.x, h.y, 0, 4, { speed: 30 }); sfx('step', { vol: .6 }); } else act.free = false;
+}
+
+/** a thrust skids: the dust under his front foot from its strike (skill's own swing, each step of it), as long as he goes faster than a sole holds, and a puff as it takes hold */
+function STB_skids(h, act) {
+  const st = act.rig.attack; if (!st || st.phase === 'wind') { act.skid = 0; return; } const v = Math.hypot(h.vx, h.vy), x = h.x + Math.cos(h.facing) * 8, y = h.y + Math.sin(h.facing) * 8; if (act.skid < 0) return;
+  if (!act.skid) { act.skid = game.time; P.dust(x, y, 0, 5, { speed: 40 }); } else if (v < 60) { act.skid = -1; P.dust(x, y, 0, 3, { speed: 22 }); } else if (game.time - act.skid > .035) { act.skid = game.time; P.dust(x, y, 0, 1, { speed: 16 }); }
 }
 
 /* ---------- 3. a riposte ---------- */
 /** foe m, whose blow hero h has just passed, lies open to him for a while (his own clock, in slow motion too) */
-function STB_opens(h, m) { if (MOV.off || !(TUNE.openTime > 0) || !m || !m.alive || m.team !== 'foe') return; h.STB_open = { m, t: TUNE.openTime }; h.STB_opened = [m, game.time]; }
+function STB_opens(h, m) { if (MOV.off || !(TUNE.openTime > 0) || !m || !m.alive || m.team !== 'foe' || !(STB_on(h) || (h.net && !h.bot))) return; h.STB_open = { m, t: TUNE.openTime }; h.STB_opened = [m, game.time]; }
 BUS.on('perfectDodge', e => { if (ED.net !== 'client') STB_opens(e.h, e.hit && e.hit.src); }, 'global');   // (on a client it is the host's word: 98-net.js)
 /** can he get at m from where he is: near enough, nothing but floor and air between, and floor before it to stand on */
 function STB_reaches(h, m) { const D = Math.hypot(m.x - h.x, m.y - h.y), d = STB_short(h, m, D), a = angTo(h, m); return D < STB.reach + (m.r || 5) && ED.L.map.los(h.x, h.y, m.x, m.y) && aimable(m) && (d < 6 || STB_floor(h, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, 3)); }
@@ -302,10 +342,10 @@ function STB_breaks(h, m) {
   if (m.rig instanceof E.Humanoid && TUNE.exeLife > 0 && (!m.elite || m.hp <= m.maxHp * TUNE.openElite)) { m.reelT = game.time + TUNE.exeWindow; P.ring(m.x, m.y, 3, 18, '#ffb04a', .35); }
 }
 def('foeWears', 'flung_wide', { rank: 45, when: m => m.STB_wide > game.time, rig: () => ({ hurt: true, expr: 'shout' }), near: m => ({ thrownOpen: clamp((m.STB_wide - game.time) / .5, .01, 1), hurt: false }), blob: () => ({ squash: -.35, squint: true }) });
-/** the lunge at m: coiled, then flat out to it, through whoever stands between, and the blow (STB_LUNGES: what it looks like, a hero each) */
+/** the lunge at m: coiled, then flat out to it, through whoever stands between, and the blow (STB_LUNGES: what it looks like, a hero each). One who strikes from afar is out again with the blow: it throws him back the way he came */
 function STB_lunge(h, ctx, m) {
-  h.STB_open = null; h.dodgeT = 0; const me = STB_LUNGES[h.character] || STB_LUNGES.wanderer, met = new Set([m]), WIND = .07; let part = 'wind', t = 0, T = .1, x1 = 0, a = angTo(h, m), was = 0; h.facing = a;
-  const act = STB_act(h, { name: 'STB_lunge' /* not words */, face: a, dodges: undefined, chains: true, rig: me.rig('wind', 0),
+  h.STB_open = null; h.dodgeT = 0; const me = STB_LUNGES[h.character] || STB_LUNGES.wanderer, met = new Set([m]), WIND = .07, BACK = .22, afar = STB_afar(h); let part = 'wind', t = 0, T = .1, x1 = 0, a = angTo(h, m), was = 0, out = 0; h.facing = a;
+  const act = STB_act(h, { name: 'STB_lunge' /* not words */, face: a, z: botWalkable(ED.L, h.x, h.y) ? 0 : 2.2, dodges: undefined, chains: true, rig: me.rig('wind', 0),   // (pressed in a roll over a drop he winds up in the air, and flies from there)
     update(dt) {
       this.t += dt; t += dt; const c = Math.cos(a), s = Math.sin(a);
       if (part === 'wind') {
@@ -315,13 +355,14 @@ function STB_lunge(h, ctx, m) {
       if (part === 'go') {
         const u = Math.min(1, t / T); STB_go(h, c, s, (u - was) * x1, dt); was = u; h.inv = Math.max(h.inv, .1); this.rig = me.rig('go', u); SKM_streak(h.x, h.y, 11, a, 2, STB_BLUE);
         hitCircle('hero', h.x + c * 8, h.y + s * 8, 10, q => { const sd = Math.sign(c * (q.y - h.y) - s * (q.x - h.x)) || 1; SKM_impact(q, a, .9, ctx.el, 'hit'); return SKM_hit(ctx, q, .5, { kb: 170, ang: a + sd * 1.2, stun: .25, nojug: true }); }, met);
-        if (u < 1) return true; part = 'hit'; t = 0; this.z = 0; this.ghost = null; this.cancel = true; this.placed = false;
+        if (u < 1) return true; part = 'hit'; t = was = 0; this.z = 0; this.cancel = true; this.placed = false; if (afar) out = STB_free(h, -c, -s, clamp(x1, 26, 46)); else this.ghost = null;
         if (m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 34) {
           const k = angTo(h, m); STB_jolt(h, 5, .085); SKM_impact(m, k, 2.6, ctx.el, 'slash2'); P.ring(m.x, m.y, 4, 30, '#8fe3ff', .3); SKM_flare(m.x, m.y, 12, 70, '#8fe3ff', .22, 1); me.hit(h, m, k);
           dealDamage(m, SKM_hit(ctx, m, TUNE.openHit, { kb: 40, ang: k, stun: .7, nojug: true })); STB_breaks(h, m);
         } return true;
       }
-      STB_still(h); this.rig = me.rig('hit', Math.min(1, t / .3)); this.free = t > .12; return t < .3;
+      this.rig = me.rig('hit', Math.min(1, t / .3)); if (!out) { STB_still(h); this.free = t > .12; return t < .3; }
+      const u = E.ease.outQuad(Math.min(1, t / BACK)); STB_go(h, -c, -s, (u - was) * out, dt); was = u; h.inv = Math.max(h.inv, .1); this.free = t >= BACK; if (this.free && this.ghost) { this.ghost = null; P.dust(h.x, h.y, 0, 4, { speed: 30 }); } return t < .3;
     } });
   act.end = () => { h.inv = Math.min(h.inv, .25); }; return act;
 }
@@ -413,25 +454,37 @@ function STB_run(h, dt, md, mlen) {
 }
 /** is he at a sprint, near enough to its top */
 const STB_fast = h => !!h.STB_go && h.STB_go.k > .6;
-/** the running cut: low, his head at his waist, both arms wide, through whoever stands ahead, each struck once and thrown aside, and up out of it at a skid */
+/** may his attack be the running cut the way he aims: with a wall right before him there is no room for it, and one who strikes from afar (his basic attack flies) runs in at somebody it would reach, never by himself */
+function STB_runs(h) {
+  const a = h.aim, c = Math.cos(a), s = Math.sin(a), W = ED.L.map.wall(h, a, { reach: STB_HEAD + 16 }); if (W && STB_into(W, c, s) > .8) return false; if (!STB_afar(h)) return true;
+  let there = false; eachEnemy('hero', h.x + c * 48, h.y + s * 48, 60, u => { const dx = u.x - h.x, dy = u.y - h.y, d = dx * c + dy * s; if (aimable(u) && d > 0 && d < STB.cut + 15 + (u.r || 5) && Math.abs(dy * c - dx * s) < 14 + (u.r || 5)) there = true; }); return there;
+}
+/** how far ahead of his middle his head is as he goes low: he comes no nearer to a wall than that */
+const STB_HEAD = 18;
+/** the running cut: low, his head at his waist, both arms wide, through whoever stands ahead, each struck once and thrown aside, and up out of it at a skid. He sees a wall come: along a slant he goes on, before one square on he is
+ *  up sooner; a great one he does not run through, he goes by it */
 function STB_dash(h, ctx) {
-  const a = h.aim, c = Math.cos(a), s = Math.sin(a), D = 78, met = new Set(), LOW = .06, GO = .24, SKID = .16, UP = .12, all = LOW + GO + SKID + UP; let was = 0; if (h.STB_go) h.STB_go.k = h.STB_go.t = 0; h.facing = a;
+  const D = STB.cut, met = new Set(), LOW = .06, GO = .24, SKID = .16, UP = .12, all = LOW + GO + SKID + UP, turn = na => { a = na; c = Math.cos(a); s = Math.sin(a); }; let a = h.aim, c = Math.cos(a), s = Math.sin(a), was = 0, x0 = h.x, y0 = h.y, want = 0, stop = false; if (h.STB_go) h.STB_go.k = h.STB_go.t = 0; h.facing = a;
   const at = t => t < LOW ? .06 * t / LOW : t < LOW + GO ? .06 + .8 * (t - LOW) / GO : .86 + .14 * E.ease.outQuad(Math.min(1, (t - LOW - GO) / SKID)), pose = t => { const p = t < LOW ? ['wind', t / LOW] : t < LOW + GO ? ['active', (t - LOW) / GO] : ['recover', (t - LOW - GO) / (SKID + UP)]; return { dashCut: clamp(t / all, .001, 1), attack: SKM_st(STB_DASHCUT, ...p) }; };
   return STB_act(h, { name: 'STB_dash' /* not words */, placed: false, face: a, dodges: undefined, chains: true, rig: pose(0),
     update(dt) {
-      this.t += dt; const t = this.t, k = at(t); STB_go(h, c, s, (k - was) * D, dt); was = k; this.rig = pose(t); if (t < LOW + GO) h.inv = Math.max(h.inv, .08);
+      const flat = this.t < LOW + GO; if (flat && want > .5 && (h.x - x0) * c + (h.y - y0) * s < want * .4) stop = true;   // (something solid was in his way)
+      this.t += dt * (stop && flat ? 3 : 1); const t = this.t, k = at(t); want = (k - was) * D; was = k;   // (with no way left the rest of it goes by at once)
+      const W = want > 0 ? ED.L.map.wall(h, a, { reach: STB_HEAD + want + 1 }) : null; if (W && flat && STB_into(W, c, s) < .8) turn(STB_along(W, c, s)); else if (W) { want = clamp(((h.x - W.x) * W.nx + (h.y - W.y) * W.ny) / Math.max(.3, STB_into(W, c, s)) - STB_HEAD, 0, want); stop = true; }
+      this.face = a; x0 = h.x; y0 = h.y; STB_go(h, c, s, want, dt); this.rig = pose(t); if (t < LOW + GO) h.inv = Math.max(h.inv, .08);
       if (t >= LOW && !this.gone) { this.gone = true; sfx('skmDash'); P.dust(h.x, h.y, 0, 9, { speed: 60 }); }
-      if (t >= LOW && t < LOW + GO + .02) { SKM_streak(h.x, h.y, 8, a, 1, '#e8f4ff'); hitCircle('hero', h.x + c * 5, h.y + s * 5, 15, u => { const sd = Math.sign(c * (u.y - h.y) - s * (u.x - h.x)) || (met.size & 1 ? 1 : -1), ka = a + sd * 1.05; SKM_impact(u, a, 1.5, ctx.el, 'slash2'); return SKM_hit(ctx, u, TUNE.dashHit, { kb: 170, up: 45, ang: ka, stun: .35, nojug: true }); }, met); }
+      if (t >= LOW && t < LOW + GO + .02) { SKM_streak(h.x, h.y, 8, a, 1, '#e8f4ff'); hitCircle('hero', h.x + c * 5, h.y + s * 5, 15, u => { const sd = Math.sign(c * (u.y - h.y) - s * (u.x - h.x)) || (met.size & 1 ? 1 : -1), ka = a + sd * 1.05; SKM_impact(u, a, 1.5, ctx.el, 'slash2'); if (u.boss || (u.mass || 1) >= 2.5) turn(a - sd * .7); return SKM_hit(ctx, u, TUNE.dashHit, { kb: 170, up: 45, ang: ka, stun: .35, nojug: true }); }, met); }
       if (t >= LOW + GO && !this.slid) { this.slid = true; this.ghost = null; this.through = false; this.cancel = true; P.dust(h.x, h.y, 0, 8, { speed: 40 }); }
       this.free = t > LOW + GO + SKID * .7; return t < all;
     } });
 }
 
 /* ---------- the presses, and hero h's own step ---------- */
-/** a skill's press that waits (h.slotQ) and is one of these: the sweep he rises with, the dive, asked in updateHero before the skill itself. True: it is used up */
-function STB_press(h) { if (!STB_on(h)) return false; if (STB_lies(h)) return STB_rise(h); if (STB_mayDive(h)) { const at = STB_diveAt(h); return !!at && STB_dive(h, at[0], at[1]); } return false; }
+/** a skill's press that waits (h.slotQ) and is one of these: the sweep he rises with, the dive, asked in updateHero before the skill itself. One made before he fell, or before the pad threw him, is not: it goes off as he
+ *  lands, as ever. True: it is used up */
+function STB_press(h) { if (!STB_on(h) || (h.act && h.slotQ.at < h.act.since)) return false; if (STB_lies(h)) return STB_rise(h); if (STB_mayDive(h)) { const at = STB_diveAt(h); return !!at && STB_dive(h, at[0], at[1]); } return false; }
 /** his basic attack where it is none of the chain's (each basic skill's cast asks it first): the action, or null. How the third blow goes is STB_third's */
-function STB_basic(h, ctx) { const [how, m] = STB_picks(h); if (how) { STB_did(h, how); MOV.applied = true; } if (how === 'open' && m && m.alive) return STB_lunge(h, ctx, m); return how === 'run' ? STB_dash(h, ctx) : null; }
+function STB_basic(h, ctx) { const [how, m] = STB_picks(h, false, ctx.held); if (how) { STB_did(h, how); MOV.applied = true; } if (how === 'open' && m && m.alive) return STB_lunge(h, ctx, m); return how === 'run' ? STB_dash(h, ctx) : null; }
 /** each step of his (updateHero), by the world's clock: an opening goes by, as long as he sees it in slow motion too */
 function STB_step(h, dt) {
   const O = h.STB_open; if (!O) return; if (!O.m.alive || O.m.exeBy || O.m.reelT > game.time || (O.t -= dt / Math.max(.2, game.timeScale)) <= 0 || !ED.foes.includes(O.m)) { h.STB_open = null; return; }

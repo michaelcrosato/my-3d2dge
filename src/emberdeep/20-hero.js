@@ -21,6 +21,7 @@
  *                   one, over 0 what a roll breaks as it goes through, it breaks. A roll itself is no action: h.dodgeT says the same of it
  *   through: true   he goes between whoever stands in his way: no foe is shoved by him (updateFoes), so none is herded along before him
  *   dives(h)        may a skill's press be a dive out of it now (24b): an arc, a rope, a line
+ * and since: when it began (the world's clock, startAction's): a press that has waited longer was not made in it
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
  * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).
@@ -71,7 +72,7 @@ function dressHero(h) {
 /* ---------- actions ---------- */
 function startAction(h, act) {
   if (h.act && h.act.end) h.act.end(true);
-  act.t = 0; h.act = act; return act;
+  act.t = 0; act.since = game.time; h.act = act; return act;
 }
 function endAction(h) { if (h.act && h.act.end) h.act.end(false); h.act = null; }
 /** is his place the work of his action a (flags collide, placed) */

@@ -1,9 +1,10 @@
 // What the basic attack is made of beside its chain (src/emberdeep/24b-step-and-blade.js), for all three heroes: the third blow with the stick toward the
-// foe runs the line through and away from it is a cut and a hop out of reach, let go the one it always was; a perfect dodge leaves whoever struck open,
-// and the attack then is a lunge at it that breaks its stance (one with a man's body reels, an elite only near half its life, a wall between and it is no
-// lunge); a skill pressed lying is a sweep as he rises, spending nothing; on a rope, a line and a pad's arc it is a dive at where he aims; two seconds of a
-// clear run are a sprint, not with a foe near that knows of him, and the attack out of it a cut through whoever stands ahead. None of it with
-// ?moves=off, and none for the autopilot.
+// foe runs the line through and away from it is a cut and a hop out of reach, let go the one it always was; so it is for whoever keeps the button down or
+// mashes it, as most do; a perfect dodge leaves whoever struck open, and the attack pressed then is a lunge at it that breaks its stance (one with a man's
+// body reels, an elite only near half its life, a wall between and it is no lunge), never by itself, by a button kept down or a touch assist, nor against
+// where he points; a skill pressed lying is a sweep as he rises, spending nothing; on a rope, a line and a pad's arc it is a dive at where he aims, but not
+// one pressed before he was up there; two seconds of a clear run are a sprint, not with a foe near that knows of him, and the attack out of it a cut
+// through whoever stands ahead, that keeps his head out of a wall and goes by a great one. None of it with ?moves=off, and none for the autopilot.
 import { game, check, near, done } from './lib.mjs';
 
 const HEROES = ['wanderer', 'codex', 'dan'], OLD = { wanderer: 'spin', codex: '', dan: 'dan_scissor' }, ON = { wanderer: 'STB_lance', codex: 'STB_lance', dan: 'dan_drive' }, OFF = { wanderer: 'STB_partcut', codex: 'STB_partcut', dan: 'dan_tail' };
@@ -25,13 +26,38 @@ for (const c of HEROES) {
     if (way < 0) check(names.includes(OFF[c]) && back < -28 && faces < .6 && F[0].hp < 1e4, `${c}: away from it a cut and a hop out of reach, its face to the foe`, [names, back, faces]);
   }
 
+  // as it is played: the button kept down, or pressed eight times a second, the stick held toward them, away or let go: every round of the chain ends as it should
+  for (const [way, want] of [[1, ON], [-1, OFF], [0, OLD]]) for (const every of [0, 4, 15]) {
+    await fresh(); G.put(h, x, y, 0); const m = G.foe('husk', x + 26, y); await G.step(2); const names = []; let was = '', at = null, back = 0; if (!every) { G.hold(h, 's0'); h.bot.input._p.s0 = false; } G.push(h, way, 0);
+    await G.step(400, i => {
+      if (every && i % every === 0) G.press(h, 's0'); const a = h.act && h.act.rig && h.act.rig.attack, q = a ? a.spec.name + a.phase : ''; if (a && a.phase === 'active' && q !== was) names.push(a.spec.name); was = q;
+      if (way < 0 && a && a.spec.name === want[c] && a.phase !== 'wind') { if (at === null) at = h.x; back = Math.max(back, at - h.x); } else if (at !== null && !(h.act && h.act.hopT > 0)) at = null; if (at === null) G.put(m, h.x + 26, h.y); aim(h, m); });   // (it keeps up with him, but for his hop)
+    G.hold(h, 's0', false); G.push(h, 0, 0); const how = every ? `pressed every ${every} steps` : 'kept down', n = names.filter(q => q === want[c]).length, chain = names.join(' ');
+    if (c === 'codex') check(way ? n >= 4 && names.length === n : !names.length, `${c}: the attack ${how}, the stick ${way > 0 ? 'toward them' : way ? 'away' : 'let go'}: every third is its own`, names);
+    else check(n >= 3 && !chain.replace(/\b(slash backslash|dan_cut dan_cut2) (\w+)/g, (s, a, b) => (b === want[c] ? '' : s)).trim().split(' ').filter(q => q && !/^(slash|backslash|dan_cut|dan_cut2)$/.test(q)).length && !/(backslash slash|dan_cut2 dan_cut\b)/.test(chain), `${c}: the attack ${how}, the stick ${way > 0 ? 'toward them' : way ? 'away' : 'let go'}: every round ends in ${want[c]}`, names);
+    if (way < 0) check(back > 36, `${c}: the attack ${how}, and his hop out of reach is whole`, back);
+  }
+  if (c === 'codex') { await fresh(); G.put(h, x - 40, y, 0); const m = G.foe('husk', x + 60, y), names = []; await G.step(2); aim(h, m); G.hold(h, 's0'); h.bot.input._p.s0 = false; G.push(h, -1, 0); await G.step(240, () => { G.put(m, h.x + 100, y); aim(h, m); if (spec(h)) names.push(spec(h)); }); G.hold(h, 's0', false); G.push(h, 0, 0); check(!names.length, 'codex: backing off from one a long way off it writes on: no third is a clap at nobody', names.slice(0, 3)); }
+
   /* ---------- a riposte ---------- */
   {
-    await fresh(); G.put(h, x, y, 0); const m = G.foe('husk', x + 60, y), by = G.foe('husk', x + 34, y + 3); aim(h, m); await G.step(2); const base = X.heroHit(h, 1, { skill: basic }).amount; X.step.opens(h, m); let blow = 0, broke = 0; G.hear('hit', e => { if (e.src === h && e.tgt === m) blow = Math.max(blow, e.dmg); }); G.hear('guardBroken', e => { if (e.m === m && e.by === h) broke++; });
-    G.press(h, 's0'); await G.step(3); const act = h.act && h.act.name; await G.until(() => !h.act, 200); const d = Math.hypot(h.x - m.x, h.y - m.y);
-    check(act === 'STB_lunge' && d < 34, `${c}: at one who lies open to him the attack is a lunge, from wherever he is`, [act, d]); check(blow > base * 1.6 && broke === 1 && m.reelT > G.X.game.time, `${c}: a heavy one that breaks its stance: it reels`, [blow, base, broke, m.reelT - X.game.time]); check(by.hp < 1e4 && !(by.reelT > X.game.time), `${c}: through whoever stands between`, 1e4 - by.hp); check(!h.STB_open, `${c}: once`, h.STB_open);
+    await fresh(); G.put(h, x, y, 0); const m = G.foe('husk', x + 60, y), by = G.foe('husk', x + 34, y + 3); aim(h, m); await G.step(2); const base = X.heroHit(h, 1, { skill: basic }).amount; X.step.opens(h, m); let blow = 0, broke = 0, d = 99; G.hear('hit', e => { if (e.src === h && e.tgt === m) blow = Math.max(blow, e.dmg); }); G.hear('guardBroken', e => { if (e.m === m && e.by === h) broke++; });
+    G.press(h, 's0'); await G.step(3); const act = h.act && h.act.name; await G.until(() => { d = Math.min(d, Math.hypot(h.x - m.x, h.y - m.y)); return !h.act; }, 200); const end = Math.hypot(h.x - m.x, h.y - m.y);
+    check(act === 'STB_lunge' && d < 34, `${c}: at one who lies open to him the attack is a lunge, from wherever he is`, [act, d]); check(c === 'codex' ? end > 48 : end < 34, `${c}: ${c === 'codex' ? 'and it is thrown back out of reach with the blow' : 'and he stands before it'}`, end); check(blow > base * 1.6 && broke === 1 && m.reelT > G.X.game.time, `${c}: a heavy one that breaks its stance: it reels`, [blow, base, broke, m.reelT - X.game.time]); check(by.hp < 1e4 && !(by.reelT > X.game.time), `${c}: through whoever stands between`, 1e4 - by.hp); check(!h.STB_open, `${c}: once`, h.STB_open);
     await fresh(); G.put(h, x, y, 0); const e = G.foe('husk', x + 40, y, { elite: 1 }); await G.step(2); X.step.opens(h, e); aim(h, e); G.press(h, 's0'); await G.step(90); const whole = e.reelT > X.game.time; await G.until(() => !h.act, 200); G.put(h, x, y, 0); G.put(e, x + 40, y); e.hp = e.maxHp * .4; h.cds = {}; await G.step(2); X.step.opens(h, e); aim(h, e); G.press(h, 's0'); await G.step(90); check(!whole && e.reelT > X.game.time, `${c}: an elite reels only once half its life is gone`, [whole, e.reelT - X.game.time]);
     await fresh(); G.put(h, x, y, 0); const q = G.foe('husk', x + 30, y); await G.step(2); X.step.opens(h, q); await G.step(Math.round(X.TUNE.openTime * 120) + 12); check(!h.STB_open, `${c}: he lies open for a moment only`, h.STB_open && h.STB_open.t); X.step.opens(h, q); q.x = x + 400; await G.step(2); aim(h, q); G.press(h, 's0'); await G.step(4); check(!(h.act && h.act.name === 'STB_lunge'), `${c}: out of reach the attack is what it always was`, h.act && h.act.name);
+  }
+
+  // it comes of a press, never by itself, and goes where he points: A before him, at whom he points; B behind him, who struck and lies open; four of B's about it
+  {
+    const scene = async (at, how, stick) => {
+      await fresh(); G.put(h, x, y, 0); const A = at ? G.foe('husk', x + at, y) : null, B = G.foe('husk', x - 70, y); await G.step(3); G.put(h, x, y, 0); if (stick === undefined) aim(h, A || { x: x + 60, y }); else { h.bot.input.aimAt = null; h.aim = 0; G.push(h, stick, 0); }
+      const me = h.bot, J = X.game.input, was = J.lastDevice; if (how === 'kept down') { G.hold(h, 's0'); h.bot.input._p.s0 = false; } if (how === 'assist') { h.bot = null; J.lastDevice = 'touch'; } X.step.opens(h, B); if (how === 'pressed') G.press(h, 's0');   // (assist: a thumb's, no button touched: the page's own input)
+      const did = new Set(); await G.step(40, () => { if (h.act) did.add(h.act.name === 'STB_lunge' ? 'lunge' : 'blow'); }); if (how === 'assist') { h.bot = me; J.lastDevice = was; } G.hold(h, 's0', false); G.push(h, 0, 0); return [...did].join();
+    };
+    for (const [what, want, ...o] of [['a button kept down is no lunge', 'blow', 24, 'kept down'], ['nor with nobody where he points', 'blow', 0, 'kept down'], ['nor is what the touch assist strikes for him', 'blow', 20, 'assist'], ['pressed at one before him, the blow is for that one, whoever lies open behind his back', 'blow', 24, 'pressed'],
+      ['with nobody where he points it is for the one who lies open', 'lunge', 0, 'pressed'], ['the stick pushed at one is pointing at him', 'blow', 24, 'pressed', 1], ['let go it points at nobody, whomever the aim\'s assist has picked', 'lunge', 24, 'pressed', 0]]) { const did = await scene(...o); check(did.split(',')[0] === want && (want === 'lunge' || !did.includes('lunge')), `${c}: ${what}`, did); }
+    await fresh(); G.put(h, x, y, 0); const m = G.foe('husk', x + 26, y), q = G.foe('husk', x + 70, y + 20); await G.step(2); aim(h, m); G.press(h, 's0'); await G.step(6); X.step.opens(h, q); aim(h, q); G.press(h, 's0'); let lunge = false; await G.step(60, () => { if (h.act && h.act.name === 'STB_lunge') lunge = true; }); check(lunge, `${c}: pressed in the middle of a chain, the chain gives way to it`);
   }
 
   /* ---------- up swinging ---------- */
@@ -45,12 +71,21 @@ for (const c of HEROES) {
   {
     await fresh(); G.put(h, x - 40, y, 0); const F = [0, 1, 2].map(i => G.foe('husk', x - 6 + i * 16, y + (i % 2 ? 5 : -5))), n = new Map(); G.hear('hit', e => { if (e.src === h) n.set(e.tgt, (n.get(e.tgt) || 0) + 1); }); aim(h, { x: x + 90, y }); await G.step(2); h.STB_go = Object.assign(h.STB_go || {}, { k: 1, t: 9, on: true, look: 9, near: false, seen: 0, a: 0 }); G.push(h, 1, 0); G.press(h, 's0'); await G.step(2); const act = h.act && h.act.name, word = said(h, 'dashCut'); G.push(h, 0, 0); const x0 = h.x; await G.until(() => !h.act, 200);
     check(act === 'STB_dash' && word && h.x - x0 > 60 && F.every(m => n.get(m) === 1), `${c}: out of a sprint the attack goes through whoever stands ahead, each struck once`, [act, word, h.x - x0, F.map(m => n.get(m) || 0)]);
+    const sprints = () => { h.STB_go = Object.assign(h.STB_go || {}, { k: 1, t: 9, on: true, look: 9, near: false, seen: 0, a: 0 }); G.push(h, 1, 0); };
+    await fresh(); G.put(h, x - 40, y, 0); G.foe('husk', x + 10, y); aim(h, { x: x + 90, y }); await G.step(2); sprints(); G.hold(h, 's0'); h.bot.input._p.s0 = false; await G.step(3); const kept = h.act && h.act.name; G.hold(h, 's0', false); check(kept && kept !== 'STB_dash', `${c}: a button kept down is not the cut out of it`, kept);
+    await fresh(); G.put(h, x - 40, y, 0); aim(h, { x: x + 90, y }); await G.step(2); sprints(); G.press(h, 's0'); await G.step(3); const alone = h.act && h.act.name; check(c === 'codex' ? alone !== 'STB_dash' : alone === 'STB_dash', `${c}: with nobody there ${c === 'codex' ? 'one who strikes from afar strikes from afar' : 'he cuts the air'}`, alone);
+    // a wall ahead of it: his head stays out of the stone, on all four sides; and a great one he goes by, never through
+    const M = G.L.map, inside = () => { const J = h.rig.J, f = Math.cos(h.rig.facing), s = Math.sin(h.rig.facing); return ['head', 'snout'].some(k => J[k] && M.solidAt(h.x + J[k][0] * f - J[k][1] * s, h.y + J[k][0] * s + J[k][1] * f)); };
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { await fresh(); const P = G.find((px, py, cx, cy) => [1, 2].includes(M.cell(cx + dx, cy + dy)) && [0, 1, 2, 3, 4].every(k => [-1, 0, 1].every(j => X.botWalkable(G.L, px - dx * 16 * k - dy * 12 * j, py - dy * 16 * k + dx * 12 * j)))); if (!P) continue; G.put(h, P[0] - dx * 34, P[1] - dy * 34, Math.atan2(dy, dx)); aim(h, { x: h.x + dx * 90, y: h.y + dy * 90 }); await G.step(2); X.step.dash(h); let n = 0, went = 0; const x1 = h.x, y1 = h.y; await G.step(80, () => { if (inside()) n++; went = Math.max(went, (h.x - x1) * dx + (h.y - y1) * dy); }); check(!n && went > 12, `${c}: a wall ahead (${dx}, ${dy}) and his head is never in the stone`, [n, went]); }
+    await fresh(); G.put(h, x - 40, y, 0); const B = G.foe('brute', x + 6, y); aim(h, B); await G.step(2); X.step.dash(h); let near = 99; const hp = B.hp; await G.step(80, () => { near = Math.min(near, Math.hypot(h.x - B.x, h.y - B.y)); }); check(B.hp < hp && near > B.r, `${c}: a great one is struck, and he goes by it, not through`, [hp - B.hp, near, B.r]);
   }
 }
 
 /* ---------- a dive ---------- */
 for (const [mech, depth, begin] of [['a pad\'s arc', 13, (G, h) => { const p = G.L.MKB_pads.find(q => q.to); G.put(h, p.x, p.y, 0); }], ['a rope', 3, (G, h) => { const R0 = G.L.MOV.ropes[0]; G.put(h, R0.a[0], R0.a[1], 0); G.press(h, 'interact'); }], ['a line', 13, (G, h) => { const C = G.L.MOV.cables[0]; G.put(h, C.a[0], C.a[1], 0); G.press(h, 'interact'); }]]) {
-  const G = await game({ depth, keep: true }), { X, ED } = G, h = G.h; ED.foes.length = 0; h.maxHp = h.hp = 1e4; await G.step(10); begin(G, h); const up = await G.until(() => X.step.dives(h) && X.step.diveAt(h), 400); if (!check(up >= 0, `${mech}: he may dive off it`, [h.act && h.act.name])) continue;
+  const G = await game({ depth, keep: true }), { X, ED } = G, h = G.h; ED.foes.length = 0; h.maxHp = h.hp = 1e4; await G.step(10);
+  if (mech === 'a pad\'s arc') { h.slotQ = { i: 0, t: .5, at: X.game.time }; await G.step(1); h.slotQ = { i: 0, t: .5, at: X.game.time }; begin(G, h); await G.until(() => h.act && h.act.dives, 200); h.slotQ = { i: 0, t: .5, at: X.game.time - .1 }; let dove = false; await G.until(() => { if (h.act && h.act.name === 'STB_dive') dove = true; return !h.act || !h.act.dives; }, 600); check(!dove, 'a press from before the pad threw him is no dive: he crosses'); h.slotQ = null; await G.until(() => !h.act, 200); await G.step(120); h.act = null; }
+  begin(G, h); const up = await G.until(() => X.step.dives(h) && X.step.diveAt(h), 400); if (!check(up >= 0, `${mech}: he may dive off it`, [h.act && h.act.name])) continue;
   const L = ED.L; let best = null; for (let a = 0; a < 24 && !best; a++) for (let d = 100; d > 30; d -= 10) { h.tx = h.x + Math.cos(a / 24 * 6.283) * d; h.ty = h.y + Math.sin(a / 24 * 6.283) * d; h.bot.input.aimAt = [h.tx, h.ty]; const at = X.step.diveAt(h); if (at && Math.hypot(at[0] - h.tx, at[1] - h.ty) < 6) { best = at; break; } }
   if (!check(!!best, `${mech}: there is floor to dive at`)) continue; const m = G.foe('husk', best[0] + 4, best[1]); await G.step(1); h.bot.input.aimAt = best; h.tx = best[0]; h.ty = best[1]; const at = X.step.diveAt(h), z0 = h.z; G.press(h, 's0'); await G.step(2); const act = h.act && h.act.name; await G.until(() => !h.act, 300);
   check(act === 'STB_dive' && Math.hypot(h.x - at[0], h.y - at[1]) < 9 && !(h.z > 0) && X.botWalkable(L, h.x, h.y) && m.hp < 1e4, `${mech}: pressed there he comes down where he aims, blade first, on whoever stands there`, [act, z0, Math.hypot(h.x - at[0], h.y - at[1]), 1e4 - m.hp]);

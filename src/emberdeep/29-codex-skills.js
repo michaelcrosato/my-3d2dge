@@ -280,7 +280,7 @@ function cxThird(h, ctx, way) {
 					sfx("cx_fold", { vol: 0.9, pitch: 1.2 });
 				}
 			}
-			this.free = !st || (st.phase === "recover" && st.u > 0.3);
+			this.free = !STB_hopping(this) && (!st || (st.phase === "recover" && st.u > 0.3));
 			return atk.busy;
 		},
 	};

@@ -547,13 +547,13 @@ def('skills', 'dan_reap', {
     combo.press();
     const act = swingAction(h, combo, { name: 'dan_reap', range: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).range * (spec.name === 'dan_scissor' ? ctx.area : 1), half: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).half, push: 60,
       hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
-      tick(a, dt) { const st = a.rig.attack, n = st && st.spec.name; a.rig.thirdOn = n === 'dan_drive' ? STB_u(st, .28, .58) : undefined; a.rig.thirdOff = n === 'dan_tail' ? STB_u(st, .28, .72) : undefined; STB_hop(h, a, dt); },
+      tick(a, dt) { const st = a.rig.attack, n = st && st.spec.name; a.rig.thirdOn = n === 'dan_drive' ? STB_u(st, .28, .58) : undefined; a.rig.thirdOff = n === 'dan_tail' ? STB_u(st, .28, .72) : undefined; STB_hop(h, a, dt); if (n === 'dan_drive') STB_skids(h, a); },
       onHit: u => { const big = combo.current && !!DAN_HIT[combo.current.spec.name].big; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
       onStrike(a) { const n = combo.current.spec.name, p = DAN_HIT[n].push; a.set.clear(); if (n === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } else if (p !== undefined) { h.vx += Math.cos(h.facing) * (p - 60); h.vy += Math.sin(h.facing) * (p - 60); if (p) SKM_streak(h.x, h.y, 11, h.facing, 5, DAN_COL.glow); else P.ring(h.x, h.y, 5, 32, DAN_COL.bone, .28); } } });
     act.combo = combo; act.end = () => comboLeft(self, h); if (third) STB_faces(h, act);
     return act;
   },
-  again: (h, act) => STB_again(h, act, DAN_WAYS)
+  again: (h, act, ctx) => STB_again(h, act, DAN_WAYS, ctx.held)
 });
 
 def('skills', 'dan_pounce', {
