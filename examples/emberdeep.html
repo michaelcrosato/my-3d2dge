@@ -47042,11 +47042,13 @@ m.floorTex=(x,y,tag,v)=>tex(x,y,tag==="span"?"pit":tag,v)}function HND_bare(L0,p
 if(!gone.size)return
 for(const p of L0.props)if(!(p.z>0)&&on(p))p.hidden=true
 L0.torches=L0.torches.filter(b=>!on(b))
-for(const t of L0.things)if(t.kind==="deco"&&!t.overVoid&&on(t))t.dead=true}const HND_FILED={things:{},mechs:{},makers:{},draws:{},allies:{},alone:{},did:{}}
+for(const t of L0.things)if(t.kind==="deco"&&!t.overVoid&&on(t))t.dead=true}const HND_FILED={things:{},mechs:{},makers:{},draws:{},allies:{},alone:{},did:{},local:{foe:[],hero:[],thing:[],ally:[]}}
 function netFile(o){if(HND.shut)throw new Error("EMBERDEEP: netFile is called as a part loads (98-net.js has folded in what was filed)")
 for(const k of Object.keys(o)){const F=HND_FILED[k]
 if(!F)throw new Error('EMBERDEEP: netFile knows no "'+k+'" ('+Object.keys(HND_FILED).join(", ")+")")
-for(const id of Object.keys(o[k])){if(Object.hasOwn(F,id))E.warn("ed:file:"+k+id,"EMBERDEEP: "+k+' "'+id+'" is filed twice for a shared world (the last one wins)')
+for(const id of Object.keys(o[k])){if(k==="local"){if(!F[id])throw new Error('EMBERDEEP: netFile knows no local "'+id+'" ('+Object.keys(F).join(", ")+")")
+F[id].push(...o[k][id])
+continue}if(Object.hasOwn(F,id))E.warn("ed:file:"+k+id,"EMBERDEEP: "+k+' "'+id+'" is filed twice for a shared world (the last one wins)')
 F[id]=o[k][id]}}}const HND_tools={HND:HND,K:HND_K,def:def,addUse:addUse,addThing:(L0,t)=>addThing(L0,t),useOf:useOf,first:HND_first,useDown:useDown,useGap:useGap,useCan:useCan,inFight:inFight,begin:HND_begin,holdUse:holdUse,tapOrHold:tapOrHold,mayPlace:mayPlace,changeFloor:changeFloor,tryFloor:tryFloor,filed:HND_FILED,uses:()=>ED.L&&ED.L.HND?ED.L.HND.uses:[],log:()=>ED.L&&ED.L.HND&&ED.L.HND.log||[]}
 const CHARACTERS=REG.characters
 const characterId=id=>Object.hasOwn(CHARACTERS,id)?id:"wanderer"
@@ -67422,7 +67424,7 @@ I.aimAt=[C.ring.x,C.ring.y]
 if(d<22)I.press("s0")
 else I.worldMove=[dx/d,dy/d]
 return true}return false}})
-netFile({things:{HNB_bridge:{read:t=>[t.st,Math.round(t.f[0]),Math.round(t.f[1]),Math.round(t.s0),Math.round(t.strain*10),...t.harm],put(t,r){const S=t.S,was=t.st
+netFile({local:{foe:["HNB_dip","HNB_dipT"],hero:["HNB_dip","HNB_dipT"],thing:["weak","clock","ph"]},things:{HNB_bridge:{read:t=>[t.st,Math.round(t.f[0]),Math.round(t.f[1]),Math.round(t.s0),Math.round(t.strain*10),...t.harm],put(t,r){const S=t.S,was=t.st
 t.strain=r[4]/10
 for(const e of[0,1,2])if(r[5+e]>t.harm[e]){if(!was)HNB_jolt(t,e<2?e?S.len:0:r[3]||S.len/2,e,r[5+e]-t.harm[e])
 t.harm[e]=r[5+e]}if(r[0]&&!was){t.st=1
@@ -69389,7 +69391,7 @@ I.worldMove=bd>t.r+13?[Math.cos(a),Math.sin(a)]:[0,0]
 if(bd<t.r+20)I.press("s0")
 B.stuck=0
 return true}})
-netFile({things:{TRS_chest:{read:t=>[t.st,t.bars,t.by?TRS_who(t.by):-1,Math.round((t.ang||0)*10)/10,t.st===2&&t.blown?1:0],put(t,r){const h=ED.heroes.find(q=>TRS_who(q)===r[2])||(PTY.all||[]).find(q=>TRS_who(q)===r[2])||null
+netFile({local:{thing:["lid","lidV"]},things:{TRS_chest:{read:t=>[t.st,t.bars,t.by?TRS_who(t.by):-1,Math.round((t.ang||0)*10)/10,t.st===2&&t.blown?1:0],put(t,r){const h=ED.heroes.find(q=>TRS_who(q)===r[2])||(PTY.all||[]).find(q=>TRS_who(q)===r[2])||null
 if(r[1]<t.bars&&!t.st&&!r[0]){t.bars=r[1]
 TRS_ironed(t,r[3]||0)}if(r[0]===t.st)return
 if(t.st===1&&r[0]===2)TRS_smash(t,r[3]||0)
@@ -86538,7 +86540,7 @@ for(const[pid,n,f,t]of s[2]){netFrame(f,pid,t,n)
 NET.input(pid).frames.push({n:n,s:Object.assign({},f,{w:f.w+netReplays.from}),t:-Infinity})}for(const[from,d]of s[3])netTake(d,from)
 if(s[4])botOn(netOwn(),true)}}
 function netHash(){const f=v=>Math.round(netNum(v)*1e3),u=o=>[f(o.x),f(o.y),f(o.z),f(o.hp)]
-return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["owed","rest","actN","easeT","hops","skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt","lying","FAL_came"],hero:["deadT","cheerT","hurtT","flash","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha"]}
+return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["owed","rest","actN","easeT","hops","skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt","lying","FAL_came"],hero:["deadT","cheerT","hurtT","flash","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha","thin","hopT"]}
 function netPurity(){const was=new Map,put=new Set,bad=new Map,apply=NET.apply,own=()=>netOwn(),lists=()=>[["foe",ED.foes],["hero",ED.heroes.filter(h=>h!==own())],["thing",netThings().filter(t=>!(netThing(t)||{}).still)],["ally",ED.allies]]
 const read=o=>{const r={}
 for(const k of Object.keys(o))if(typeof o[k]!=="object"&&typeof o[k]!=="function"&&!k.startsWith("NET_"))r[k]=o[k]
@@ -86560,6 +86562,8 @@ snap()}
 return()=>[...bad].filter(([k])=>!put.has(k))}NET_LOCAL.foe.push("kbT","ai.rest","ai.cd","ai.s","ai.state","ai.charge","ai.sumCd","MON_roost","MON_blockT","MON_swell")
 NET_LOCAL.hero.push("hurtT","flash")
 NET_LOCAL.thing.push("heat")
+for(const k in HND_FILED.local)NET_LOCAL[k].push(...HND_FILED.local[k])
+NET_LOCAL.foe.push("air")
 const NET_SEEN={things:new Set,mechs:new Set,allies:new Set}
 function netCensus(on){if(on){NET_X.census=new Map
 BUS.on("step",()=>{if(!ED.L)return
