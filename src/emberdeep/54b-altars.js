@@ -40,7 +40,7 @@ const TRS_BOONS = {
   greed: { color: '#c060ff', sign: 'skull', ok: (L0, later) => TRS_of(L0).chests.length > 1 && TRS_of(L0).chests.some(later), left: L0 => TRS_of(L0).chests.some(t => !t.st), once: true, take(h, b, L0) { TRS_greed(L0); } },
   /* foes see him from half as far, and he sees no further: his own light shrinks to some three cells, the place's and its braziers' burn low (TRS_DUSK). Not where a depth is dark already */
   dusk: { color: '#7a8aff', sign: 'eye', ok: L0 => !(L0.mechs || []).includes('dark'), blurb(h, L0) {
-    const S = TRS_of(L0), D = TRS_DUSK; h.lightR = D.r; h.lightI = D.i; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; const gp = game.gpu; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * D.place); for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
+    const S = TRS_of(L0), D = TRS_DUSK, gp = game.gpu, own = gp && gp.ready && gp.enabled ? D.card : D.own; h.lightR = own[0]; h.lightI = own[1]; h.TRS_dim = true; if (S.gloom) return; S.gloom = true; L.ambient *= D.place; if (gp && gp.ambient) gp.ambient = gp.ambient.map(v => v * D.place); for (const b of L0.torches) if (!b.TRS_low) { b.TRS_low = true; b.i = (b.i === undefined ? 1 : b.i) * D.place; }
   } },
   /* the slain burst; whoever stands too near burns a little with them */
   burst: { color: '#ff5a2a', sign: 'burst',
@@ -69,8 +69,8 @@ const TRS_BOONS = {
     over(h) { for (const a of ED.allies) if (a.kind === 'echo' && a.owner === h && a.TRS) a.life = Math.min(a.life, a.t + .4); } }
 };
 for (const id in TRS_BOONS) TRS_BOONS[id].id = id;
-/** Dusk: how far his own light reaches (92 without it) and how bright it is (.85), and what is left of the place's */
-const TRS_DUSK = { r: 52, i: .8, place: .25 };
+/** Dusk: how far his own light reaches (92 without it) and how bright it is (.85); the same by the graphics card's light, which falls off sooner; and what is left of the place's */
+const TRS_DUSK = { own: [52, .8], card: [70, 1.25], place: .25 };
 /** what is said of boon id: its name, and what the prompt offers. (Asked as they are needed: a line stays a line) */
 const TRS_boonName = id => TX('altar.' + id + '.name'), TRS_boonOffer = id => TX('altar.' + id + '.offer');
 /** what the HUD's tooltip says of buff b beside its name: what he took and what it costs him, where it is an altar's */
@@ -155,7 +155,7 @@ def('moves', 'vow', { entry: 'vow', state: { vow: .5 }, secs: .3, gives: 'none',
 /** hero h kneels at altar t (the use's press); what he takes is his at .5 s, as his head is down */
 const TRS_VOW = { dur: .8, at: .5 };
 function TRS_kneel(h, t, u) {
-  MOV.applied = true; const a = angTo(h, t), word = h.rig instanceof E.Humanoid && h.rig.o.weapon === 'staff' ? 'vowStaff' : 'vow' /* not words */; let done = false; sfxAt('hnd_kneel', h, { vol: .6 });
+  MOV.applied = true; const a = angTo(h, t), word = h.rig instanceof E.Humanoid && h.rig.o.weapon === 'staff' ? 'vowStaff' : 'vow' /* not words */; let done = false; sfxAt('hnd_kneel', h, { vol: .6 }); TRS_cardOff(t.x, t.y);
   return startAction(h, { name: 'TRS_vow' /* not words */, atUse: u, cancel: true, frail: true, moveK: 0, face: a, rig: { [word]: .001 },
     update(dt) {
       this.t += dt; h.vx = h.vy = 0; this.rig = { [word]: Math.min(1, .001 + this.t / TRS_VOW.dur) };

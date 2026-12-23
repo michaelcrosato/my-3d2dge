@@ -121,7 +121,7 @@ function TRS_opened(t, K, how, ang) {
   sfxAt(hand ? 'hnd_lid_open' : 'hnd_burst_wood', t); sfxAt('hnd_coins', t, { vol: .8 }); if (hand) sfxAt('hnd_body_wood', t, { vol: .6 }); sfx('secret', { vol: .28, vary: 0 });
   if (cursed) { sfxAt('hnd_growl', t, { pitch: .55 }); sfxAt('bos_rumble', t, { vol: .5 }); } shake(hand ? 2 : 3); game.freeze(hand ? .025 : .04);
 }
-/** the depth's title goes as soon as it would lie over what leaps out of a chest at (x, y), as it does for a boss that wakes (36-bosses.js) */
+/** the depth's title goes as soon as it would lie over what happens at (x, y): what leaps out of a chest, a find held up, the candles that catch. It does so for a boss that wakes (36-bosses.js) */
 function TRS_cardOff(x, y) {
   const B = UI.card && UI.cardT > .35 ? UI.cardBox : null; if (!B) return; const [a, b] = game.view.p(x, y, 40), px0 = a - game.cam.x; if (SPL.on || (px0 > B.x0 - 24 && px0 < B.x1 + 24 && b - game.cam.y < B.y1)) UI.cardT = .35;
 }
@@ -146,7 +146,7 @@ function TRS_cracks(x, y, dur) {
   FX.visual(dur + .5, (r, u) => {
     if (!r.visible(x, y, 0)) return; const t = u * (dur + .5), g1 = clamp(t / dur, 0, 1), a = t > dur ? 1 - (t - dur) / .5 : 1;
     r.decal(() => { r.groundDisc(x, y, 11 * g1, '#5a1a8a', .35 * a); for (const L1 of arms) for (let k = 1; k < L1.length; k++) { if (g1 * 3 < k - 1) break; const e = clamp(g1 * 3 - (k - 1), 0, 1), p = r.w(...L1[k - 1]), q = r.w(lerp(L1[k - 1][0], L1[k][0], e), lerp(L1[k - 1][1], L1[k][1], e)); px.blend(r.tgt, a, 'normal', () => { px.line(r.tgt, p[0], p[1], q[0], q[1], '#1a0826', 3); px.line(r.tgt, p[0], p[1], q[0], q[1], '#e080ff'); }); } }, { emissive: .9 });
-    L.add(x, y, 4, 34 * g1, .9 * a, { color: '#b050ff' });
+    if (g1 > .02) L.add(x, y, 4, 34 * g1, .9 * a, { color: '#b050ff' });
   }, (f, dt) => TRS_quiet(() => { if (f.t < dur && Math.random() < dt * 26) P.bits(x, y, 1, 1, ['#6a5a7a', '#3a3048', '#b070ff']); }));
 }
 /** and up through it one comes: earth, dust, a breath of violet (one of NET_MAKERS) */
@@ -474,7 +474,7 @@ BUS.on('pickup', ({ item, h }) => {
   if (!item || item.rarity < 3 || !h || h.dead || h.act || !ED.L || ED.mode !== 'level' || !mayPlace('trophy') || !(HND_hand(h) || h.bot.show) || inFight(h)) return; const S = TRS_of(ED.L), who = S.raised || (S.raised = []); if (who.includes(TRS_who(h))) return; who.push(TRS_who(h)); TRS_raise(h, item);
 }, 'global');
 function TRS_raise(h, item) {
-  const F = TRS_FIND, all = F.up + F.held + F.down; MOV.applied = true; if (ED.net !== 'client') TRS_glory(h, { name: item.name, rarity: item.rarity, base: item.base, slot: item.slot, el: item.el, look: item.look, icon: item.icon, uid: item.uid });
+  const F = TRS_FIND, all = F.up + F.held + F.down; MOV.applied = true; TRS_cardOff(h.x, h.y); if (ED.net !== 'client') TRS_glory(h, { name: item.name, rarity: item.rarity, base: item.base, slot: item.slot, el: item.el, look: item.look, icon: item.icon, uid: item.uid });
   return startAction(h, { name: 'TRS_find' /* not words */, cancel: true, free: true, moveCancel: false, moveK: 1, face: null, rig: { carryTrophy: .01, expr: 'happy' },
     update(dt) { this.t += dt; const t = this.t, k = Math.min(1, t / F.up, (all - t) / F.down); this.rig = { carryTrophy: clamp(k, .01, 1), expr: 'happy' }; return t < all; } });
 }

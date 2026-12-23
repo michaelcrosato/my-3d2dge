@@ -8,7 +8,7 @@ const T = G => G.page.window.__edTreasure, G = await game({ depth: 1, keep: true
 const to = async d => { const was = ED.L; X.descend(d); await G.until(() => ED.L !== was, 400); };
 
 // ---------- all that is drawn and looks as if it held something ----------
-let n = 0; const held = {}, solid = []; for (let d = 1; d <= 12; d++) { await to(d); for (const t of T(G).of(G.L).breaks) { n++; held[t.hold] = (held[t.hold] || 0) + 1; if (t.solid || !t.soft) solid.push(t.p.name); } for (const p of G.L.props) if (T(G).BREAKS[p.name] && !p.hidden && !(p.z > 0) && !G.L.things.some(t => t.p === p)) solid.push('not to be struck: ' + p.name); }
+let n = 0; const held = {}, solid = []; for (let d = 1; d <= 12; d++) { await to(d); for (const t of T(G).of(G.L).breaks) { n++; held[t.hold] = (held[t.hold] || 0) + 1; if (t.solid || !t.soft) solid.push(t.p.name); } for (const p of G.L.props) if (T(G).BREAKS[p.name] && !p.hidden && !(p.z > 0) && !G.L.things.some(t => t.p === p)) solid.push('not to be struck: ' + p.name); for (const p of G.L.props) if (!p.hidden && !T(G).BREAKS[p.name] && /barrel|bucket|crate|box|pot$|urn|bottle|wine|keg|trunk-|stool|chair|table/.test(p.name)) solid.push('stands when all round it bursts: ' + p.name); }
 check(n > 100 && !solid.length, `${n} of them in twelve depths, none in anybody's way`, solid.slice(0, 5)); const part = 1 - held.null / n; check(part > .15 && part < .45 && held.coin > held.mote && held.mote > (held.flask || 0), 'about a quarter hold something: a coin, a mote of ember, seldom a flask', held); note(JSON.stringify(held));
 
 // ---------- how they go ----------

@@ -130,7 +130,7 @@ function TRS_drawTongue(m, r, len, way) {
 /* ---------- it wakes ---------- */
 /** chest t, one that bites, is woken by h: 'struck' first, or 'hand': he has reached in. On every copy; the monster itself is the host's */
 function TRS_wake(t, h, how, ang = 0) {
-  if (t.st) return; const S = TRS_of(ED.L); MOV.applied = true; S.open++; t.by = h; t.ang = ang; t.t = 0; t.hittable = false; t.mapColor = null; t.wob = 1; handsEvent('found', { h: h || nearestHero(t.x, t.y), what: 'mimic', thing: t });
+  if (t.st) return; const S = TRS_of(ED.L); MOV.applied = true; TRS_cardOff(t.x, t.y); S.open++; t.by = h; t.ang = ang; t.t = 0; t.hittable = false; t.mapColor = null; t.wob = 1; handsEvent('found', { h: h || nearestHero(t.x, t.y), what: 'mimic', thing: t });
   if (how === 'hand' && h) { t.st = 3; TRS_bitten(h, t); return; }
   t.st = 4; t.solid = false; if (ED.net === 'client') return; const m = TRS_rouse(t, h); if (!m) return; applyStatus(m, 'stun', 0); if (m.st.stun) m.st.stun.t = 2.2; m.z = .5; m.vz = 95; m.air = true; m.vx = Math.cos(ang) * 40; m.vy = Math.sin(ang) * 40; m.flash = .12; m.trsPaid = true;
   TRS_startled(t.x, t.y); TRS_pay(t, TRS_KINDS.bites, h, { wide: 3.4, up: 170 });   // (all it ever ate, there and then)
