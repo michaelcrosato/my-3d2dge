@@ -62,8 +62,9 @@ X.TUNE.lipCatch = 1;
 // ---------- the brink ----------
 {
   const q = lips[2], [x, y, dx, dy] = q, push = () => { ED.foes.length = 0; G.put(h, x - dx * 60, y - dy * 60); const f = still(G.foe('husk', x - dx * 21, y - dy * 21)); f.facing = Math.atan2(-dy, -dx); f.vx = dx * 130; f.vy = dy * 130; f.kbT = .09; f.stunT = .2; return f; };
-  const a = push(), t = await G.until(() => a.act && a.act.name === 'totters', 90); const secs = await G.until(() => !a.act, 200); await G.step(30); check(t > 0 && Math.abs(secs / 120 - FG.totter) < .1 && a.alive && X.botWalkable(L, a.x, a.y), 'shoved to the brink he totters half a second, and let be he stands', [t, secs, a.alive]);
+  const a = push(), t = await G.until(() => a.act && a.act.name === 'totters', 90); const secs = await G.until(() => !a.act, 200); await G.step(30); check(t > 0 && Math.abs(secs / 120 - X.TUNE.brinkTotter) < .1 && a.alive && X.botWalkable(L, a.x, a.y), 'shoved to the brink he totters half a second, and let be he stands', [t, secs, a.alive]);
   X.TUNE.lipCatch = 0; const b = push(); await G.until(() => b.act && b.act.name === 'totters', 90); G.put(h, b.x - dx * 12, b.y - dy * 12); await G.step(200); check(!b.alive, 'a shoulder against him, and he is over', [b.x, b.y]); X.TUNE.lipCatch = 1;
+  X.TUNE.brinkTotter = 0; const c = push(); let tot = false; await G.step(200, () => { if (c.act && c.act.name === 'totters') tot = true; }); X.TUNE.brinkTotter = X.TUNE_KNOBS.find(k => k.id === 'brinkTotter').def; check(!tot && c.alive, 'its knob at 0: he only stands there', [tot, c.alive]);
 }
 
 // ---------- hands come up over a bridge ----------

@@ -19,7 +19,7 @@
  *    A heel on its fingers (use: from the side it hangs on, with floor under him all the way to them, HNB_toFingers) or any blow sends it down before that, and pays: gold, a roll back, an execution's life,
  *    BUS 'execute' { how: 'stamp' }. Only a champion or a rare climbs back.
  *    Another part that wants one to hang there: HNB_hang(L, m, to, 'falls' | 'climbs', { secs, from }), to: open floor by the lip, { x, y }; HNB_loose(m, by) has it let go.
- *    A shove that ends within HNB_FG.brink of the drop leaves him tottering half a second (HNB_brinks): any touch, a blow or a shoulder, sends him over; let be he finds his feet.
+ *    A shove that ends within HNB_FG.brink of the drop leaves him tottering for TUNE.brinkTotter seconds (HNB_brinks): any touch, a blow or a shoulder, sends him over; let be he finds his feet.
  *    Under a bridge on the way some wait (HNB_lurk), bones before anybody, for they are seen against the dark: as he comes to its middle a hand hooks over its edge and then the other, here and there on both sides of
  *    it, and what they belong to pulls itself up after them, but for those he has trodden on.
  *    WHAT HIDES THEM: the rock and a rope bridge's deck lie before whoever hangs or falls behind them (HNB_open says where there is neither, HNB_clip rubs him out behind it); of a rope bridge the lip is its planks'
@@ -306,10 +306,10 @@ const HNB_seen = fn => (ED.net === 'client' ? fn() : asWorld(fn)), HNB_mine = h 
 
 /* ---------- 2. FINGERS ON THE EDGE ---------- */
 /** up: how long he takes to swing in under the lip (s); reach: from how far out he still gets a hand to it; most: so many hang at once in a level; near: from how far a heel gets to
- *  his fingers; pay: gold for one sent down, in piles of a champion's; brink: how near the edge a shove has to leave him for him to totter, and how long he does (s). Of those who come
+ *  his fingers; pay: gold for one sent down, in piles of a champion's; brink: how near the edge a shove has to leave him for him to totter. Of those who come
  *  up and were never on top: deep, from how far down; rise, how long until a hand is on the lip; show, how long his hands are all there is of him; pull, how long he takes to pull himself
  *  up to them (s) */
-const HNB_FG = { up: .17, reach: 26, most: 6, pay: 3, brink: 7, totter: .55, near: 23, deep: 60, rise: .32, show: .36, pull: .26 };
+const HNB_FG = { up: .17, reach: 26, most: 6, pay: 3, brink: 7, near: 23, deep: 60, rise: .32, show: .36, pull: .26 };
 /** has foe m a person's body that can hang by its hands */
 const HNB_hands = m => m.build === 'rig' && !m.boss && !m.canFly && (m.mass || 1) <= 2.6 && m.rig.o && !!m.rig.J;
 /** foe m has just gone over the side (46-mechanics-a.js MKA_fallCheck, 30-monsters-core.js updateFoes): true where he has caught the lip, and does not fall. Whoever sent him there. One a stamp
@@ -384,13 +384,13 @@ function HNB_stamp(h, m) {
 function HNB_trod(x, y, h) { if (HNB_mine(h)) return; P.impact(x, y, 2, 4, '#ffe6a0'); P.dust(x, y, 0, 5, { speed: 40 }); game.freeze(.04); shake(2.5); sfxAt('hnd_kneel', { x, y }, { pitch: 1.3 }); sfxAt('punch', { x, y }, { vol: .6 }); }
 /** a shove that ends at the brink leaves him tottering over it: any touch then, a blow or a shoulder, sends him down; let be, he finds his feet again. Asked of every foe a blow has just moved */
 function HNB_brinks(L0, dt) {
-  if (!L0.mkaPit || ED.net === 'client') return; const K = HNB_FG;
+  if (!L0.mkaPit || ED.net === 'client' || !(TUNE.brinkTotter > 0)) return; const K = HNB_FG;
   for (const m of ED.foes) {
     if (m.act && m.act.name === 'totters') { for (const h of ED.heroes) if (h.alive && !h.dead && (h.z || 0) < 8 && d2(h.x, h.y, m.x, m.y) < (m.r + h.r + 3) ** 2) { HNB_over_(m, h); break; } continue; }
     if (m.act || m.canFly || m.air || m.z > 0 || !m.alive || m.spawnT > 0) { m.HNB_shove = 0; continue; } const v = Math.hypot(m.vx, m.vy);
     if (m.kbT > 0 && v > 45) { m.HNB_shove = game.time; m.HNB_way = Math.atan2(m.vy, m.vx); continue; }
     if (!m.HNB_shove || game.time - m.HNB_shove > .12) continue; m.HNB_shove = 0; if (!HNB_hands(m) || m.st.freeze || !mayPlace('fingers')) continue; const c = Math.cos(m.HNB_way), s = Math.sin(m.HNB_way);
-    if (MOV_pit(L0, m.x + c * (m.r + K.brink), m.y + s * (m.r + K.brink))) { MOV.applied = true; const way = m.HNB_way, off = E.angDiff(m.facing, way); m.vx = m.vy = 0; foeAct(m, { name: 'totters', dur: K.totter, way, rig: { tottering: 1, totterDir: off || .0001 }, update(d) { this.rig = { tottering: Math.max(.01, 1 - this.u), totterDir: off || .0001, expr: 'shout' }; } }); }
+    if (MOV_pit(L0, m.x + c * (m.r + K.brink), m.y + s * (m.r + K.brink))) { MOV.applied = true; const way = m.HNB_way, off = E.angDiff(m.facing, way); m.vx = m.vy = 0; foeAct(m, { name: 'totters', dur: TUNE.brinkTotter, way, rig: { tottering: 1, totterDir: off || .0001 }, update(d) { this.rig = { tottering: Math.max(.01, 1 - this.u), totterDir: off || .0001, expr: 'shout' }; } }); }
   }
 }
 const HNB_over_ = (m, by) => { const a = m.act, w = a.way; if (by) m.flungBy = heroOf(by); endFoeAct(m, 'flung'); m.vx = Math.cos(w) * 130; m.vy = Math.sin(w) * 130; m.kbT = .3; m.stunT = .3; sfxAt('hnd_slip', m); };
@@ -877,7 +877,7 @@ def('shows', 'edges', { step(h, I, B) {
 } });
 
 /* ---------- filed for a shared world (98-net.js) ---------- */
-netFile({ local: { foe: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], hero: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], thing: ['weak', 'clock', 'ph'] }, things: {   // (local: how far a plank sags under whom, how worn and how far on its swing a bridge is drawn, a cage's sway)
+netFile({ local: { foe: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], hero: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */], thing: ['weak', 'clock', 'ph', 'vz', 'ran', 'HNB_cage.z' /* not words */] }, things: {   // (local: how far a plank sags under whom, how worn and how far on its swing a bridge is drawn, a cage's sway, and how it comes down once it is told to)
   HNB_bridge: { read: t => [t.st, Math.round(t.f[0]), Math.round(t.f[1]), Math.round(t.s0), Math.round(t.strain * 10), ...t.harm],
     put(t, r) {
       const S = t.S, was = t.st; t.strain = r[4] / 10; for (const e of [0, 1, 2]) if (r[5 + e] > t.harm[e]) { if (!was) HNB_jolt(t, e < 2 ? (e ? S.len : 0) : r[3] || S.len / 2, e, r[5 + e] - t.harm[e]); t.harm[e] = r[5 + e]; }

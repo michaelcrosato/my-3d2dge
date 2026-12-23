@@ -17,7 +17,7 @@ const ELEMENT_IDS = ['phys', 'fire', 'frost', 'storm', 'void', 'venom'];
  * power is damage per second for damage-over-time statuses (a share of the hit that applied it). */
 def('statuses', 'burn', { name: TX('status.burn.name'), color: '#ff8a3a', dur: 3,
   apply(u, p) { const s = u.st.burn; if (s) { s.t = 3; s.p = Math.max(s.p, p); } else u.st.burn = { t: 3, p }; },
-  tick(u, s, dt) { dot(u, s.p * dt, 'fire', s); if (Math.random() < dt * 9) P.add({ kind: 'fire', x: u.x + (Math.random() - .5) * u.r * 2, y: u.y + (Math.random() - .5) * u.r * 2, z: (u.z || 0) + 4 + Math.random() * (u.head || 20) * .6, vz: 20, g: -10, drag: 3, max: .3, size: 2.2 }); } });
+  tick(u, s, dt) { dot(u, s.p * dt, 'fire', s); if (ailPuffs(u, 'burn', dt)) return; if (Math.random() < dt * 9) P.add({ kind: 'fire', x: u.x + (Math.random() - .5) * u.r * 2, y: u.y + (Math.random() - .5) * u.r * 2, z: (u.z || 0) + 4 + Math.random() * (u.head || 20) * .6, vz: 20, g: -10, drag: 3, max: .3, size: 2.2 }); } });
 def('statuses', 'chill', { name: TX('status.chill.name'), color: '#7fd8ff', dur: 2.5,
   // each application adds a stack (slower); at 5 stacks the unit freezes solid for a moment. A monster takes
   // 1 + power stacks (the hero's frost skills freeze in one blow). The HERO takes one or two per chilling hit and
@@ -28,21 +28,21 @@ def('statuses', 'chill', { name: TX('status.chill.name'), color: '#7fd8ff', dur:
     s.n = Math.min(5, s.n + (hero ? (p >= 2 ? 2 : 1) : p > 0 ? 1 + Math.floor(p) : 1));
     if (s.n >= 5 && !u.st.freeze && !u.boss && !(hero && game.time < (u.thawT || 0))) { delete u.st.chill; u.st.freeze = { t: hero ? .6 : 1.2 }; if (hero) u.thawT = game.time + 2.6; P.glints(u.x, u.y, (u.head || 20) * .5, 6, '#e8fbff'); sfx('freeze'); }
   },
-  tick(u, s) { if (Math.random() < .02) P.glints(u.x, u.y, (u.z || 0) + 6 + Math.random() * 10, 1, '#dff8ff', 6); } });
+  tick(u, s, dt) { if (ailPuffs(u, 'chill', dt)) return; if (Math.random() < .02) P.glints(u.x, u.y, (u.z || 0) + 6 + Math.random() * 10, 1, '#dff8ff', 6); } });
 def('statuses', 'freeze', { name: TX('status.freeze.name'), color: '#bfefff', dur: 1.2, tick() {} });
 def('statuses', 'shock', { name: TX('status.shock.name'), color: '#ffe45a', dur: 3,
   apply(u) { u.st.shock = { t: 3 }; },
-  tick(u) { if (Math.random() < .05) P.sparks(u.x, u.y, (u.z || 0) + (u.head || 20) * .6, 2, null, { color: '#ffe45a', hot: '#ffffff' }); } });
+  tick(u, s, dt) { if (ailPuffs(u, 'shock', dt)) return; if (Math.random() < .05) P.sparks(u.x, u.y, (u.z || 0) + (u.head || 20) * .6, 2, null, { color: '#ffe45a', hot: '#ffffff' }); } });
 def('statuses', 'curse', { name: TX('status.curse.name'), color: '#b070ff', dur: 4,
   apply(u) { u.st.curse = { t: 4 }; },
   tick(u) { if (Math.random() < .05) P.add({ kind: 'ember', x: u.x + (Math.random() - .5) * 8, y: u.y, z: (u.head || 20) + 2, vz: 12, max: .6, color: '#b070ff' }); } });
 def('statuses', 'poison', { name: TX('status.poison.name'), color: '#8ae04a', dur: 4,
   apply(u, p) { const s = u.st.poison || (u.st.poison = { t: 0, p: 0, n: 0 }); s.t = 4; s.n = Math.min(10, s.n + 1); s.p = Math.max(s.p, p); },
-  tick(u, s, dt) { dot(u, s.p * s.n * .5 * dt, 'venom', s); if (Math.random() < dt * 4) P.add({ kind: 'dust', x: u.x, y: u.y, z: (u.head || 20) * .7, vz: 10, g: -6, drag: 3, max: .5, size: 1.4, color: '#8ae04a' }); } });
+  tick(u, s, dt) { dot(u, s.p * s.n * .5 * dt, 'venom', s); if (ailPuffs(u, 'poison', dt)) return; if (Math.random() < dt * 4) P.add({ kind: 'dust', x: u.x, y: u.y, z: (u.head || 20) * .7, vz: 10, g: -6, drag: 3, max: .5, size: 1.4, color: '#8ae04a' }); } });
 def('statuses', 'bleed', { name: TX('status.bleed.name'), color: '#d83a3a', dur: 3,
   apply(u, p) { const s = u.st.bleed; if (s) { s.t = 3; s.p += p * .5; } else u.st.bleed = { t: 3, p }; },
   tick(u, s, dt) { const moving = Math.hypot(u.vx || 0, u.vy || 0) > 10; dot(u, s.p * (moving ? 1.6 : 1) * dt, 'phys', s); if (Math.random() < dt * 5) P.add({ kind: 'bit', x: u.x, y: u.y, z: (u.head || 20) * .5, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 30, g: 300, max: .5, color: '#a82a2a' }); } });
-def('statuses', 'stun', { name: TX('status.stun.name'), color: '#fff2c4', dur: 1, tick(u) { if (Math.random() < .1) P.glints(u.x, u.y, (u.head || 20) + 3, 1, '#fff2c4', 6); } });
+def('statuses', 'stun', { name: TX('status.stun.name'), color: '#fff2c4', dur: 1, tick(u, s, dt) { if (ailPuffs(u, 'stun', dt)) return; if (Math.random() < .1) P.glints(u.x, u.y, (u.head || 20) + 3, 1, '#fff2c4', 6); } });
 def('statuses', 'fear', { name: TX('status.fear.name'), color: '#c8b0ff', dur: 2, tick() {} });
 def('statuses', 'slow', { name: TX('status.slow.name'), color: '#9ab8d8', dur: 2, tick() {} });
 def('statuses', 'haste', { name: TX('status.haste.name'), color: '#8affc8', dur: 5, tick() {} });
@@ -62,7 +62,7 @@ function dot(u, amount, el, s) {
 function applyStatus(u, id, power = 0, src = null) {
   if (!u.alive) return;
   const S = REG.statuses[id]; if (!S) return;
-  if ((id === 'stun' || id === 'fear') && u.boss) return;
+  if ((id === 'stun' || id === 'fear') && u.boss) return; if (id === 'chill' && u.team === 'hero' && heroWarm(u)) return;   // (a brazier's warmth in him: 54c-braziers.js)
   power *= TUNE.statusPower; const t0 = u.st[id] ? u.st[id].t : 0;
   if (S.apply) S.apply(u, power, src); else u.st[id] = { t: S.dur, p: power };
   const s1 = u.st[id]; if (s1 && TUNE.statusTime !== 1 && s1.t !== t0) s1.t = t0 + (s1.t - t0) * TUNE.statusTime;   // (Tuning's Status duration)
@@ -93,5 +93,5 @@ function statusTint(u) {
   if (st.poison) return ['#8ae04a', (.11 + .03 * Math.sin(t * 4 + ph)) * k];
   if (st.curse) return ['#9a60e0', (.12 + .03 * Math.sin(t * 4 + ph)) * k];
   if (st.chill) return ['#9fdfff', (.07 + st.chill.n * .035) * k];
-  return null;
+  const wet = ailDrips(u); return wet > 0 ? ['#1c3c70', .38 * Math.min(1, wet / 2.4)] : null;   // (what comes out of the water is dark with it, and dries before one's eyes: lightning goes by it, 30-foe-ails.js)
 }

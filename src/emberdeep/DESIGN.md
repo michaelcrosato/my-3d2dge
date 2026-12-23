@@ -39,16 +39,18 @@ The **core** files are:
 24b-step-and-blade.js the dodge that answers the room, what the basic attack is made of, up swinging, a dive, a sprint (Hands: the step and the blade)
 24c-step-bodies.js  how Codex and Dan show those, and where each is staged (Hands: the step and the blade)
 24d-hero-falls.js   a hero knocked down, slain and up again, by what struck him and from where, all three; Codex's and Dan's poses for it (Hands: falls)
+24e-hero-ails.js    what ails a hero and what the place does to him, seen on him; out of the ice, deafened, a blade off a shield (Hands: what ails them)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
+30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
-54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure)
+54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -100,7 +102,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -211,7 +213,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act` |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
 | `bosses` | 35-bosses-core.js | `cinderking` (depth 5), `broodmother` (10), `wyrm` (15) |
@@ -1037,6 +1039,27 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 - **A Brute does it too** (31-monsters.js, `MON_heft`): a husk, a bat out of the air or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
 - **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
 - **Tests:** `node tools/ed-hands-test.mjs finish hurl pressed heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
+### Hands: what ails them
+
+A fight is read by the bodies: who is out of it, who is about to be free, who is dangerous. What a status *does* is `05-elements.js`' and is what it was; how it is *seen* is `30-foe-ails.js` for the monsters, `24e-hero-ails.js` for the heroes: their headers are the manuals.
+The pictures are the engine's (section 28) and a few poses of the game's own.
+
+- **Out of it** is a body that does not walk its walk: in the ice (a statue, as it was caught), stunned or long staggered (it reels, its arms hanging, `ailDazed(m)`), its guard thrown open (`foeOpens(m)`), afraid (it runs with its arms up, and cowers where it can run no further).
+  **About to be free** is the last third: the ice cracks and trembles, of the three stars two are out, and it gathers itself.
+  **Ill** is worn over the walk and steps back for a blow: chilled, burning, poisoned, bleeding, cursed, shocked, wet, coughing, blinded. So a wind-up is seen as it always was: whatever is about to strike looks like it.
+- **One row does it**: `def('foeWears', 'ails')`, by the kind of body. What is drawn beside a body, the slab of ice, the flames, the stars, the shade on its neck, is `AIL_seen(m, r)`, once, for a monster or a hero. A new status adds its word in `AIL_rig` and its picture there.
+  A monster with a body of its own asks `foeWears(m)`, draws itself through `ailThrough(m, fn)`, and says where it is in `AIL_lump(m)` (from its foot to its crown, how wide; a boss's `head` and `r` are its own size already): then the ice, the fire and the rest of it are on it, whatever it is and however large.
+  `node tools/move-film.mjs ails --only boss-10` shows a boss with all it can show, `beast-burn` the beasts.
+- **How much is left**: `ailLeft(u, id)`, 1 to 0, on every copy of a shared world. Who puts a daze of its own on a monster says so in one number, `m.dazeK` (1 falling to 0: the Brute's, the charger's).
+- **A crowd** of more than twenty that ail is posed seldomer, of more than forty in plainer poses but for the dozen nearest a hero; a statue is not posed at all, and its picture is kept. `node tools/bench.mjs --only frames --at crowd` is a hundred and fifty of them.
+- **Less motion** (`game.reduceMotion`): lightning is one held pose, and nothing flickers.
+- **Wet** (`ailWet(u)`): out of water a body is dark with it and drips for some seconds, or until it has shaken itself (whoever stands still does), so that he sees who is; and lightning finds it: it always shocks one that is wet, and leaps from it to the next (`TUNE.wetLeap`; not in versus).
+- **A hero** says all he has through `heroAils`, the last thing told to his body: and never anything that moves the hand a shot leaves from. What he does on purpose, a chest, a rest, goes before what he wears. A new hero shows them by the rows of `def('moves')` (24a-stand-ins.js has most).
+  He shakes himself out of the ice (`TUNE.iceShake`); a boss's roar has him hold his ears unless he rolls (`heroRoared(m)`: a new boss's roar calls it); a Bulwark's shield throws his blade back (`heroRecoils(h, m)`): that is the rest of his action, so a press meanwhile waits for it, and what ends the action ends it.
+  A blow no guard holds is `MON_heavy(hit)`: by its shove, or `heavy: true` on it, as the last of a chain has.
+- **The Rime Deep's braziers** (`54c-braziers.js`): fire has a blue one burn red, from afar, or a spark of his hands. Whoever a blow, a throw or the ice sends through it then burns; and where there is cold (`BRZ_cold(h)`: he is chilled, or a foe that chills is in the depth) he may kneel to it: no chill for `TUNE.brazierWarm` seconds (`heroWarm(h)`).
+- **Words** over a head are said the first time a save meets the thing, no more: `MON_tell(m, id, text, color)`. The body says it after that.
+- **Tests:** `node tools/hands/ails.mjs` and `braziers.mjs`.
 
 ## Hands: the yard
 
@@ -1587,6 +1610,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
 | the Humanoid's move poses (section 17g's lively reactions, holding and tossing a thing; section 17i's swim afloat; hanging and swinging; `E.ACTIONS.climbUp` and `roll`), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town, a keg lifted, carried and thrown, a swim, a lip hung from and climbed, a rope swung, a zip line ridden, a landing rolled out of; Codex and Dan in poses of their own; the gallery's POSES |
 | down, and up again (section 25: `lie`, `dieBy`, `tumble`, `splat`, `getUp`, `unearth`, `E.lieBy`) | every blow, death and fall of whatever has a person's body, and the undead out of the floor (30-foe-falls.js); the heroes' own (24d-hero-falls.js) |
+| what ails a body (section 28: `frozen`, `dizzy`, `afraid`, `shocked`, `sick`, `cold`, `wet`, `blinded`, `deafened`, `recoil`, `thrownOpen`; `E.skinned`) | every status on every monster and hero (30-foe-ails.js, 24e-hero-ails.js) |
 | perception: `E.sees`, `E.Suspicion`, `E.hears`, `r.sightCone`, `r.marker` | the Wardens, the noise an execution makes, the alarm |
 | `E.targets` | the execution and takedown target |
 | lighting (canvas and WebGPU: shadows, casters, heat), particles, `r.glowDisc` | every level; heat over braziers and the forge |

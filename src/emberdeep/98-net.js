@@ -326,12 +326,13 @@ function netState(b) { const s = NET.state(b); if (s) { NET_X.sentN = b.n; NET_X
 
 /* ---------- the kinds ---------- */
 const NET_ST = Object.keys(REG.statuses);
-/** a unit's statuses for a record: [index, stacks, ...], 0 for none */
-function netSt(u) { let o = 0; for (const id in u.st) { const i = NET_ST.indexOf(id); if (i >= 0) (o || (o = [])).push(i, u.st[id].n || 0); } return o; }
+/** a unit's statuses for a record: [index, stacks, ...], 0 for none. Of what takes it whole (NET_LEFT) how much is left, in tenths below 0: its body goes by that (30-foe-ails.js) */
+const NET_LEFT = new Set(['stun', 'freeze', 'fear']);
+function netSt(u) { let o = 0; for (const id in u.st) { const i = NET_ST.indexOf(id); if (i >= 0) (o || (o = [])).push(i, u.st[id].n || (NET_LEFT.has(id) ? -Math.max(1, Math.round(10 * ailLeft(u, id))) : 0)); } return o; }
 /** a record's statuses on a unit here: each kept alive while the record has it (their damage is the host's: power 0, so only their
  *  sparks and their slowing run here), the rest gone */
 function netStPut(u, v) {
-  const on = new Set(); if (Array.isArray(v)) for (let k = 0; k + 1 < v.length; k += 2) { const id = NET_ST[v[k]]; if (!id) continue; on.add(id); const s = u.st[id]; if (s) { s.t = Math.max(s.t, .4); s.n = v[k + 1] || s.n; } else u.st[id] = { t: .4, p: 0, n: v[k + 1] || 1 }; }
+  const on = new Set(); if (Array.isArray(v)) for (let k = 0; k + 1 < v.length; k += 2) { const id = NET_ST[v[k]]; if (!id) continue; on.add(id); const n = netNum(v[k + 1]), s = u.st[id] || (u.st[id] = { t: .4, p: 0, n: 1 }); s.t = Math.max(s.t, .4); if (n < 0) s.k = -n / 10; else s.n = n || s.n; }
   for (const id in u.st) if (!on.has(id) && u.st[id].p === 0) delete u.st[id];
 }
 /** a swing for a record: how far it is (its count x 4 + its phase + u: never falling, so a record read between two swings never
@@ -398,7 +399,7 @@ const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v
  *  own each step (embers, an orbit). A new monster with a body or a drawing of its own names them in its def(); these are the ones older than this file
  *  (tools/hub-sim.mjs --purity finds what is missing) */
 const NET_BP = ['bp.crouch', 'bp.rear', 'bp.fang', 'bp.lunge', 'bp.hurt', 'bp.curl', 'bp.dash'], NET_WORM = ['hz', 'bstJaw', 'bstSway', 'bstWrithe', 'bstLift'];
-const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v'], duelist: ['sp.kind'], monk: ['sp.kind'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
+const NET_FOE = { wisp: ['ai.charge'], cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK'], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK'], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift']), burrower: NET_WORM, wyrm: NET_WORM,
   eye: ['ai.beam.t', 'ai.beam.warm', 'ai.beam.reach', 'ai.beam.ang', 'ai.beam.x', 'ai.beam.y', 'bstLook', 'bstCharge'],
   warden: { read: m => { const W = m.ai.wd, q = W && W.mind; return W ? [W.rung ? 1 : 0, netR1(W.ring || 0), q.state, netR1(q.level)] : [null]; }, put(m, v) { if (v[0] === null || v[0] === undefined) return; const W = WDN_state(m); if (v[0] && !W.rung) W.rungAt = game.time; W.rung = !!v[0]; W.ring = netNum(v[1]); W.mind.state = v[2]; W.mind.level = netNum(v[3]); } } };
 const NET_STEP = { wisp: (m, dt) => { m.ai.t = (m.ai.t || 0) + dt; }, cinderking: (m, dt) => BOS_kingEmbers(m, dt) };
@@ -563,8 +564,8 @@ const NET_MECH = { wards: { sees: true }, timewell: { sees: true }, dark: { sees
   bloodrush: { read: L0 => [(L0.MKB_rush || {}).n || 0, Math.round((L0.MKB_rush || {}).xp || 0)],
     write(L0, v) { const S = L0.MKB_rush; if (!S || !Array.isArray(v)) return; if (v[0] > S.n) { S.n = v[0]; S.t = MKB_BR.win; S.shake = 1; S.pop = .09; S.best = Math.max(S.best, S.n); S.mul = Math.min(MKB_BR.cap, 1 + (S.n - 1) * MKB_BR.per); const k = Math.pow(2, Math.min(24, S.n) / 12); sfx(Object.assign({}, MKB_SND.rush, { freq: 330 * k, to: 500 * k })); } else if (!v[0] && S.n) MKB_rushEnd(L0); S.xp = netNum(v[1]); } },
   flood: { read: L0 => L0.MKB_fl ? netR1(L0.MKB_fl.phase - HUB.now) : 0, write(L0, v) { if (L0.MKB_fl && isFinite(HUB.now)) L0.MKB_fl.phase = Math.max(0, HUB.now + netNum(v)); } },
-  quake: { idle: true, read: L0 => (L0.bstQuake ? L0.bstQuake.scars : []).slice(-6).map(s => [netR1(s.x), netR1(s.y), netR2(s.a), Math.round(s.len)]),
-    write(L0, v, dt) { const Q = L0.bstQuake || (L0.bstQuake = { t: 9, scars: [], rumble: 0 }); for (const s of Array.isArray(v) ? v : []) if (!Q.scars.some(q => q.x === s[0] && q.y === s[1])) { Q.scars.push({ x: s[0], y: s[1], a: s[2], len: s[3], t: 0, seed: Math.random() * 9 }); sfx('bst_rumble', { vol: .6 }); } for (let i = Q.scars.length - 1; i >= 0; i--) if ((Q.scars[i].t += dt) > 9.5) Q.scars.splice(i, 1); } } };
+  quake: { idle: true, read: L0 => [L0.bstQuake && L0.bstQuake.t < 1.1 ? netR1(L0.bstQuake.t) : 0, ...(L0.bstQuake ? L0.bstQuake.scars : []).slice(-6).map(s => [netR1(s.x), netR1(s.y), netR2(s.a), Math.round(s.len)])],   // (the first: the second before it shakes, which every body stands braced for)
+    write(L0, v, dt) { const Q = L0.bstQuake || (L0.bstQuake = { t: 9, scars: [], rumble: 0 }), w = Array.isArray(v) ? netNum(v[0]) : 0; Q.t = w > 0 ? w : 9; for (const s of Array.isArray(v) ? v.slice(1) : []) if (!Q.scars.some(q => q.x === s[0] && q.y === s[1])) { Q.scars.push({ x: s[0], y: s[1], a: s[2], len: s[3], t: 0, seed: Math.random() * 9 }); sfx('bst_rumble', { vol: .6 }); } for (let i = Q.scars.length - 1; i >= 0; i--) if ((Q.scars[i].t += dt) > 9.5) Q.scars.splice(i, 1); } } };
 Object.assign(NET_MECH, HND_FILED.mechs);
 /** the uses' (17-hands.js) for the level's record: how far each that keeps its way has come ([its name, 0 to 1, ...]), and which have been taken away (u.dead), by number or, added in play, by name
  *  for as long as what they belonged to is there and has no new one of that name: no thing's own record tells it, and a corpse has none */
@@ -860,7 +861,7 @@ function netWaiting(dt) { if (NET.epoch && !NET_X.told) { NET_X.waitT = 0; retur
  *  comes with it. Always 0: nothing is dealt here. A rival who rolls, drops in or was struck a moment ago (TUNE.hurtInv) is not struck, here as there */
 function netEcho(tgt, hit) {
   const h = netOwn(), foe = !!tgt && tgt.team === 'foe'; if (!tgt || !tgt.alive || tgt.spawnT > 0 || !h || heroOf(hit && hit.src) !== h || NET_hush || (!foe && (!PTY.vs || tgt === h || !isHero(tgt) || tgt.inv > 0 || heroDodges(tgt, 0) || tgt.NET_echoT > game.time - TUNE.hurtInv))) return 0;
-  if (hit.src === h) netGain(h, hit); if (h.bot) h.bot.lastHit = h.bot.t;   // (the autopilot's: its target is worth staying with, as the host's 'hit' says)
+  if (hit.src === h) { netGain(h, hit); if (foe && MON_rebounds(tgt, hit)) heroRecoils(h, tgt); } if (h.bot) h.bot.lastHit = h.bot.t;   // (the autopilot's: its target is worth staying with, as the host's 'hit' says)
   if (tgt.NET_echoT > game.time - .08) return 0;
   tgt.NET_echoT = game.time; NET_X.echoes++; netFlash(tgt, hit.ang); return 0;
 }
@@ -1158,11 +1159,11 @@ function netPurity() {
   const read = o => { const r = {}; for (const k of Object.keys(o)) if (typeof o[k] !== 'object' && typeof o[k] !== 'function' && !k.startsWith('NET_')) r[k] = o[k]; if (o.ai && typeof o.ai === 'object') for (const k of Object.keys(o.ai)) if (typeof o.ai[k] !== 'object' && typeof o.ai[k] !== 'function') r['ai.' + k] = o.ai[k]; return r; };
   const diff = (fn) => { for (const [kind, L0] of lists()) for (const o of L0) { const a = was.get(o); if (!a) continue; const b = read(o); for (const k in b) if (b[k] !== a[k]) fn(kind, kind + (kind === 'thing' ? ' ' + o.kind : kind === 'foe' && k.startsWith('ai.') ? ' ' + o.kind : '') + '.' + k, k); } };
   const snap = () => { was.clear(); for (const [, L0] of lists()) for (const o of L0) was.set(o, read(o)); };
-  let at = ED.L; NET.apply = dt => { if (ED.L !== at) { at = ED.L; snap(); } diff((kind, name, k) => { if (!NET_LOCAL[kind].includes(k)) bad.set(name, (bad.get(name) || 0) + 1); }); snap(); apply.call(NET, dt); diff((kind, name) => { put.add(name); }); snap(); };
+  let at = ED.L; NET.apply = dt => { if (ED.L !== at) { at = ED.L; snap(); } diff((kind, name, k) => { if (!NET_LOCAL[kind].includes(k) && !NET_LOCAL[kind].includes(name.slice(kind.length + 1))) bad.set(name, (bad.get(name) || 0) + 1); }); snap(); apply.call(NET, dt); diff((kind, name) => { put.add(name); }); snap(); };
   return () => [...bad].filter(([k]) => !put.has(k));
 }
 NET_LOCAL.foe.push('kbT', 'ai.rest', 'ai.cd', 'ai.s', 'ai.state', 'ai.charge', 'ai.sumCd', 'MON_roost' /* not words */, 'MON_blockT' /* not words */, 'MON_swell' /* not words */); NET_LOCAL.hero.push('hurtT', 'flash'); NET_LOCAL.thing.push('heat');   // (a body his own hero has kicked or thrown flies here at once; what its mind kept is cleared as he takes hold of it, foeStops, and the mind itself runs on the host alone; how long another hero flinches, once told; a throne whose king is dead goes cold)
-for (const k in HND_FILED.local) NET_LOCAL[k].push(...HND_FILED.local[k]); NET_LOCAL.foe.push('air', 'rimT');   // (what the parts filed themselves: 17-hands.js; one his own hero threw comes down here by this copy's step, before the host has said so; and how long an outline still glows)
+for (const k in HND_FILED.local) NET_LOCAL[k].push(...HND_FILED.local[k]); NET_LOCAL.foe.push('air', 'rimT', '_mkaFrz' /* not words */);   // (what the parts filed themselves: 17-hands.js; one his own hero threw comes down here by this copy's step, before the host has said so; how long an outline still glows, and that the ice has let one slide)
 /** tools/hub-sim.mjs --census: from now on every effect the host's world makes by no maker is noted (netUnfiled); netCensus() gives them with every kind of thing, mechanic and ally met, filed or not */
 const NET_SEEN = { things: new Set(), mechs: new Set(), allies: new Set() };
 function netCensus(on) {

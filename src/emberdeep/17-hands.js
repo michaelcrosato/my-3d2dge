@@ -91,7 +91,7 @@
  *   netFile({ things, mechs, makers, draws, allies, alone, did, local }) from a part's own file, as it loads: the entries of NET_THING, NET_MECH, NET_MAKERS
  *     ({ TRS_burst: [() => TRS_burst, f => { TRS_burst = f; }] }), NET_DRAWS (pictures of a bolt), NET_ALLY, NET_ALONE and NET_DID (what a player's own copy says he
  *     began: { go(h, g) -> could he, missed(h, g) }, said by netDid(name, h, angle, [plain values])). local: { foe, hero, thing, ally: [fields] }, what each copy moves by itself for its
- *     picture alone (how far a plank sags, a lid's swing): node tools/hub-sim.mjs --page examples/emberdeep.html --purity names a field that is neither the host's nor filed so.
+ *     picture alone (how far a plank sags, a lid's swing; 'HNB_cage.z': of that kind of thing alone, where the field is a common one): node tools/hub-sim.mjs --page examples/emberdeep.html --purity names a field that is neither the host's nor filed so.
  *   A use needs nothing more than its thing's or its body's record. His own copy begins it as he presses, says which it was, and the host's hero does the same from where he
  *     stood; refused there, it is let go here. press, tick, done and stop run on both as the world's doing (asWorld): what they change of their thing shows at once on
  *     his copy (the thing's records wait .8 s), and life, loot, monsters, effects and floor do nothing there by themselves: they come with the host's word. The others see

@@ -220,7 +220,7 @@ function foeShatterFx(x, y, cloth, ang = null) {
   for (let i = 0; i < 11; i++) { const a = i * 2.4 + Math.random(), v = 30 + Math.random() * 70; P.add({ kind: 'bit', x: x + Math.cos(a) * 4, y: y + Math.sin(a) * 4, z: 2 + Math.random() * 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 50 + Math.random() * 90, g: 420, max: .7 + Math.random() * .5, size: 1.8 + Math.random() * 1.6, color: ['#dff8ff', '#9fdfff', '#6ab8e8', cloth][i % 4] }); }
   P.bits(x, y, 4, 14, ['#ffffff', '#dff8ff', '#9fdfff', cloth]); P.glints(x, y, 6, 7, '#e8fbff', 14); P.ring(x, y, 3, 26, '#bfefff', .3); P.impact(x, y, 6, 8, '#bfefff'); sfxAt('hnd_ice_break', { x, y }); game.freeze(.03); shake(1.6);
 }
-netFile({ makers: { foeShatterFx: [() => foeShatterFx, f => { foeShatterFx = f; }] } });
+netFile({ makers: { foeShatterFx: [() => foeShatterFx, f => { foeShatterFx = f; }] }, local: { foe: ['gone'] } });   // (gone: one that lay there has crumbled away here)
 /** on a client of a shared world an act of the host's is a stand-in that ends without a word (98-net.js netActPut): what it had of the body goes with it */
 function FAL_mirror() { for (const m of ED.foes) if (!m.act) { if (m.lying) m.lying = null; if (m.FAL_came) { m.FAL_came = false; m.fade = undefined; m.untargetable = false; } } }
 BUS.on('step', e => { FAL.many = FAL.now; FAL.now = 0; if (ED.net === 'client') FAL_mirror(); FAL_holes(e.dt); if (FAL.ice.length) FAL.ice = FAL.ice.filter(t => !t.dead && !t.m.gone && ED.corpses.includes(t.m) && t.m.deadT < corpseLife(t.m) - .5); }, 'global');
