@@ -18600,8 +18600,8 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      hero.play('legUp', { other: friend }), 'haulUp': the ledge ahead on the map it steps on; 'fling' with { other, at }.
  *    DRAWN AS ONE  E.asOne(a, b): figures, or bodies whose rig is one: a's draw paints b's parts among his own, b's own paints nothing; E.asOne(a, null) ends it. The state's oneWith (a figure) does it for as long as it is
  *      said: E.bear and the actions here say it. Both must be E.Humanoids: with any other figure each draws himself, and nothing is changed. One that is carried is drawn on his joints as they are, whatever he does. Any other two are one only
- *      while they are near enough to touch (12.5 apart, by their sizes together), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a 3D engine's card); further off, or with one down a wall, each draws
- *      himself and is sorted among the walls and the others by himself. b's effects of its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a snap of either ends it (the word begins it again).
+ *      while they are near enough to touch (12.5 apart, by their sizes together), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a 3D engine's card); further off, with one down a wall, or on top of
+ *      one with b nearer to the eye, each draws himself and is sorted among the walls and the others by himself. b's effects of its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a snap of either ends it (the word begins it again).
  *      One who leaves the game says the word no more: a is alone again two steps later (one you joined yourself, by E.asOne, is yours to let go: E.asOne(a, null)). A state sent to another screen as text has every word but oneWith: say it there,
  *      oneWith: that screen's figure of him.
  *    WHAT SHUTS THEM OUT  the actions are of rank 'hit', as section 26's: whatever cancels one leaves both where they are. The carries lie over a blow, a hit, a landing. Who falls himself lets go: a Mover
@@ -18624,14 +18624,15 @@ E.asOne = (a, b) => {
 };
 const HIMSELF = new WeakMap(), himself = R => { let h = HIMSELF.get(R); if (!h) HIMSELF.set(R, h = { rig: R, toJSON() {} }); return h; };   // (a figure as a state says it: a state sent as text leaves it out)
 const SAID = new WeakSet();   // (the figures joined to another by the state's own word)
-// where b is from a, who draws both: its root (_oneD), and from that its head, hands and feet (_oneP), east, south and up, told at every step of either (me: whose step it is: a left-handed one's own south is the other way about meanwhile). Both draws of a frame go by it, whatever a renderer does with
+// where b is from a, who draws both: its root (_oneD, and how high a is), and from that its head, hands and feet (_oneP), east, south and up, told at every step of either (me: whose step it is: a left-handed one's own south is the other way about meanwhile). Both draws of a frame go by it, whatever a renderer does with
 // a figure's place between two steps, so that one of them always has b, and never both
-const ENDS = ['hipC', 'head', 'handL', 'handR', 'footL', 'footR'], offBy = (a, b, me) => { const south = r => (r === me && lefty(r.o) ? -1 : 1), k = south(b); a._oneD = [b.x - a.x, k * b.y - south(a) * a.y, b.z - a.z]; a._oneP = ENDS.map(j => { const p = b._w(b.J[j], b.spin, 0); return [p[0], k * p[1], p[2]]; }); };
+const ENDS = ['hipC', 'head', 'handL', 'handR', 'footL', 'footR'], offBy = (a, b, me) => { const south = r => (r === me && lefty(r.o) ? -1 : 1), k = south(b); a._oneD = [b.x - a.x, k * b.y - south(a) * a.y, b.z - a.z, a.z]; a._oneP = ENDS.map(j => { const p = b._w(b.J[j], b.spin, 0); return [p[0], k * p[1], p[2]]; }); };
 // is b in a's picture now? One he has on him, always. Else while they are near enough to touch, on one floor, and there is room for all of b in it: that of a renderer's actor (section 9), or a 3D engine's card (32 units to each side of him, 46 up, 18 down). Where not, each draws himself, sorted among the
-// walls and the others as anybody is
+// walls and the others as anybody is. So too on top of a wall or a roof where b stands nearer to the eye than a: a's picture is painted with the piece of roof he stands on, and the next piece would lie over b's feet
 HOOKS.oneNow = (a, eye) => {
   const b = a._one, D = a._oneD, v = b.o.size, k = Math.max(a.o.size, v); if (seatIn(a, b)) return true; if (Math.hypot(D[0], D[1]) > 12.5 * (a.o.size + v) || D[2] < -2 * k || D[2] > 26 * k) return false;
-  const V = eye.mirror || eye, s = V.scale, up = (a.o.charView === false ? V : charView(V)).bz, card = V.id === 'card', W = card ? 32 * s : AOX, U = card ? 46 * s : AOY, L = card ? 18 * s : AS - AOY, r = 4 * v * s;
+  const V = eye.mirror || eye; if (D[3] > .5 && D[2] < 2 * k && V.fx * D[0] + V.fy * D[1] > 1) return false;
+  const s = V.scale, up = (a.o.charView === false ? V : charView(V)).bz, card = V.id === 'card', W = card ? 32 * s : AOX, U = card ? 46 * s : AOY, L = card ? 18 * s : AS - AOY, r = 4 * v * s;
   return a._oneP.every(p => { const [x, y0] = V.p(D[0] + p[0], D[1] + p[1]), y = y0 + (D[2] + p[2]) * up; return Math.abs(x) + r <= W && y - r >= -U && y + r <= L; });
 };
 HOOKS.oneEye = (rig, eye) => { if (rig._one) rig._oneV = eye; const L = rig._lend; if (L && L.turn !== undefined) rig._cheat = eye.mirror ? -L.turn : L.turn; };
@@ -18784,8 +18785,8 @@ for (const [word, who] of [['pair', 'him'], ['paired', 'it']]) { const own = ACT
   own(J, w, rig, A); if (rig._frT) { if (rig._prL.c < P.rolls[1]) rig.mocapTilt = rig._frT; else rig._frT = null; }   // (rolled over where it lay: its clothes and its face go by how it lay till it is half round)
   if (who === 'it' && A.s.borneZ > 0) trails(J, rig.o, .5 - A.s.borneZ / (rig.o.size || 1)); if (who === 'it' && A.s.stow) hangsBlade(rig, J); unbent(J, rig); rig._frN = rig.t; }; }
 const late = k => u => sm(clamp((u - k) / (1 - k), 0, 1));   // (an ease that waits for that share of its time)
-// How either comes to his place: on his own legs, from p to q of the pair's frame ([ahead, aside, up, turned] each), there at the clock's t1 (k: his size). He looks where he goes, and in the last of it as q says. Straight; but where that would take him through the other (at(c): where that one is meanwhile)
-// round him, as near as two can pass, by the shorter way that has floor for b. The way as section 26 has it, c => [...], and long: how far it is, in his own size
+// How either comes to his place: from p to q of the pair's frame ([ahead, aside, up, turned] each), there at the clock's t1 (k: his size). He looks where he goes, and in the last of it as q says. Straight; but where that would take him through the other (at(c): where that one is meanwhile) round him, as near
+// as two can pass, by the shorter way that has floor for b. The way as section 26 has it, c => [...], and long: how far it is, in his own size
 const comes = (A, p, q, t1, k, at, b) => {
   const ez = w => 1 - Math.pow(1 - w, 1.35), T = Array.from({ length: 17 }, (_, i) => i / 16), mix = (a, b, w) => [lerp(a[0], b[0], w), lerp(a[1], b[1], w)], off = (a, b) => [a[0] - b[0], a[1] - b[1]], len = a => Math.hypot(a[0], a[1]); let on = w => mix(p, q, ez(w));
   if (at) {
@@ -18799,8 +18800,7 @@ const comes = (A, p, q, t1, k, at, b) => {
   }
   const legs = T.slice(1).map(w => len(off(on(w), on(w - 1 / 16)))), long = Math.max(legs.reduce((a, b) => a + b), 11 * Math.max(...legs)) / k, d = off(q, p), m = Math.atan2(d[1], d[0]), y0 = angDiff(q[3], m), b0 = .5 - .12 * Math.abs(y0);   // (m: the way it goes on the whole, about which every turn is reckoned, so that none is ever taken the other way round half way)
   const faces = u => { if (long <= 6) return q[3]; const g = clamp(u, .02, .98), d = off(on(g + .02), on(g - .02)); return q[3] + (y0 + (len(d) > .01 ? angDiff(m, Math.atan2(d[1], d[0])) : 0)) * (1 - sm(clamp((u - b0) / (1 - b0), 0, 1))); }, z0 = angDiff(faces(0), p[3]);
-  const way = c => { const u = clamp(c / t1, 0, 1), P = on(u); return [P[0], P[1], lerp(p[2], q[2], sm(u)), faces(u) + z0 * (1 - sm(Math.min(1, u * 3)))];
-  }; return { way, t1, long };
+  return { t1, long, way(c) { const u = clamp(c / t1, 0, 1), P = on(u); return [P[0], P[1], lerp(p[2], q[2], sm(u)), faces(u) + z0 * (1 - sm(Math.min(1, u * 3)))]; } };
 };
 // from farther than a step he leaps to it (section 26), and that is a stride: a knee up before him, the other leg behind, and both under him again before he lands (the state's air is all the figure needs to know: none of them lands before .7)
 const bounds = (P, c, t, s) => { if (!s.air || c >= .7) return; const w = Math.sin(PI * c / .7); P.r = V3.lerp(P.r, [.56, .12, .42], w); P.l = V3.lerp(P.l, [-.62, .12, .3], w); };
@@ -18813,7 +18813,7 @@ const kinds = (name, all, which) => {
   return ACTIONS[name] = { ...V[''], contacts: ['handR', 'handL'].map(limb => ({ limb, on: [...on], at(A) { const f = A.flip && !A.P.own, h = (A.P.holds || []).find(q => q[0] === (f ? SWAP[limb] : limb) && A.c >= q[1] && A.c <= q[2]); return h ? h[3](A, f ? -1 : 1) : null; } })),
     setup(A) {
       const k = which ? which(A) : ''; A.flip = A.flipIt = false; A.its = null; V[k].setup(A); A.kind = k; const n = A.pair, l = lefty(A.me.o), i = lefty(A.it.o); A.flip = A.P.sided ? A.sd > 0 : l; A.flipIt = A.P.sided ? A.sd > 0 : i; A.names = [n + (A.flip !== l ? '.r' : ''), n + (A.flipIt !== i ? '.r' : '')]; if (typeof Mover === 'function' && A.o.other instanceof Mover) A.o.other._frA = A;   // (a Mover's own step and its words are the pair's while it runs)
-      if (A.beats[0][0] === 'meet') A.leap = 0; else {   // (who meets walks, by a table of his own. Else he comes to it as fast as he runs, round it where he must, and the first beat is as long as that takes, or as the other's way: A.its)
+      if (A.beats[0][0] === 'meet') { A.leap = 0; const M = mapOf(A); if (M && M.groundAt) for (const [w, b] of [['him', A.body], ['it', A.o.other]]) { const K = A.ways[w]; A.ways[w] = c => { const P = trk(K, c), W = placed(A, P); return [P[0], P[1], M.groundAt(W.x, W.y, (b.r || 5) * .8, W.z, HEIGHTS.step) - A.at0[2], P[3]]; }; } } else {   // (two who meet walk, by a table of their own, their feet on the ground up a hill and down. Else he comes to it as fast as he runs, round it where he must, and the first beat is as long as that takes, or as the other's way: A.its)
         const H = A.ways.him, [t1, G] = H[1], go = Math.hypot(G[0] - A.h0[0], G[1] - A.h0[1]) > 3 * A.me.k ? comes(A, A.h0, G, t1, A.me.k, A.P.origin ? null : () => [0, 0], A.body) : null; if (go) A.ways.him = c => (c < t1 ? go.way(c) : trk(H, c));
         const T = Math.max(...[go, A.its].map(g => (g ? g.long / 85 / g.t1 : 0))); A.beats = A.beats.map((b, i) => (i ? b : [b[0], clamp(T, b[1], 1)]));
       }
@@ -18965,9 +18965,11 @@ ACTIONS.fallen = { rank: 'hit', fade: 0, out: .2, stay: true, instead: ['hurt', 
 // both walk to their places on the line between them, as fast as a walk goes (at: its middle; along: the way it runs, an angle or [dx, dy]: say the one across the view), and do it. Where either would stand in a wall or over an edge the middle is moved, or the line turned; HOOKS.meeting says where, null for nowhere
 const wayAlong = (w, to) => { if (w === undefined || w === null) return to; const a = num(Array.isArray(w) ? Math.atan2(w[1], w[0]) : w, to); return Math.cos(a - to) < 0 ? a + PI : a; };
 HOOKS.meeting = (a, b, g, o = {}, M = o.map === undefined ? a._m || b._m : o.map) => {
-  const x = b.x - a.x, y = (b.y || 0) - (a.y || 0), D = Math.hypot(x, y), to = D > .01 ? Math.atan2(y, x) : num(faceOf(a), 0), q = o.at, X0 = q ? num(q.x === undefined ? q[0] : q.x, NaN) : NaN, Y0 = q ? num(q.y === undefined ? q[1] : q.y, NaN) : NaN, p = X0 === X0 && Y0 === Y0 ? [X0, Y0] : null, z = Math.max(a.z || 0, b.z || 0), w0 = wayAlong(o.along, to), ok = (b, X, Y) => !M || !M.standable || M.standable(X, Y, b.z || 0, (b.r || 5) * .8, HEIGHTS.step, 0);
-  const clear = (b, X, Y) => { const d = Math.hypot(X - b.x, Y - (b.y || 0)), n = Math.ceil(d / 6); for (let i = 1; i <= n; i++) if (!ok(b, lerp(b.x, X, i / n), lerp(b.y || 0, Y, i / n))) return false; return true; }, mids = p ? [p] : [.5, .3, .7, 0, 1].map(k => [a.x + x * k, (a.y || 0) + y * k]);
-  if (!M || !M.standable) return { at: mids[0], a: w0, z }; for (const near of [clear, ok]) for (const m of mids) for (const t of [0, .5, -.5, 1, -1, 1.57]) { const w = w0 + t, c = Math.cos(w) * g / 2, n = Math.sin(w) * g / 2; if (near(a, m[0] - c, m[1] - n) && near(b, m[0] + c, m[1] + n)) return { at: m, a: w, z }; } return null;
+  const x = b.x - a.x, y = (b.y || 0) - (a.y || 0), D = Math.hypot(x, y), to = D > .01 ? Math.atan2(y, x) : num(faceOf(a), 0), q = o.at, X0 = q ? num(q.x === undefined ? q[0] : q.x, NaN) : NaN, Y0 = q ? num(q.y === undefined ? q[1] : q.y, NaN) : NaN, p = X0 === X0 && Y0 === Y0 ? [X0, Y0] : null, z = Math.max(a.z || 0, b.z || 0), w0 = wayAlong(o.along, to), step = HEIGHTS.step;
+  const feet = (b, X, Y, all) => {   // (how high the floor is where b ends, up and down hill with its feet on it; null: a wall there or an edge, or, all, anywhere on the way)
+    let z = b.z || 0; const r = (b.r || 5) * .8, n = Math.max(1, Math.ceil(Math.hypot(X - b.x, Y - (b.y || 0)) / 6)); for (let i = 1; i <= n; i++) { const x = lerp(b.x, X, i / n), y = lerp(b.y || 0, Y, i / n), g = M.groundAt ? M.groundAt(x, y, r, z, step) : z, on = M.standable(x, y, z, r, step, 0) && z - g <= step + .5; if (on) z = g; else if (all || i === n) return null; } return z;
+  }, mids = p ? [p] : [.5, .3, .7, 0, 1].map(k => [a.x + x * k, (a.y || 0) + y * k]);
+  if (!M || !M.standable) return { at: mids[0], a: w0, z }; for (const all of [true, false]) for (const m of mids) for (const t of [0, .5, -.5, 1, -1, 1.57]) { const w = w0 + t, c = Math.cos(w) * g / 2, n = Math.sin(w) * g / 2, h = feet(a, m[0] - c, m[1] - n, all), v = h === null ? null : feet(b, m[0] + c, m[1] + n, all); if (v !== null) return { at: m, a: w, z: Math.max(h, v), ends: [h, v] }; } return null;
 };
 // walk: the seconds the longer way takes at 52 a second, .16 at the least; and how fast the other walks it, for its figure's legs (his are told by the action itself)
 const walkTo = (A, him, it) => { const a = [A.h0, ofIt(A, A.o.other)], far = Math.max(Math.hypot(a[0][0] - him[0], a[0][1] - him[1]) / A.me.k, Math.hypot(a[1][0] - it[0], a[1][1] - it[1]) / A.it.k); return clamp(far / 52, .16, 2.2); };
@@ -18978,9 +18980,9 @@ const MEETS = {}, meets = (beats, gap, rows) => ({ seen: true, beats: [['meet', 
   axis(A, to) { const v = A.o.other; A.meets = HOOKS.meeting(A.body, v, gap[0] * (measure(A.body, A.o.rig).k + measure(v, A.o.otherRig, A.o.lump).k), A.o) || { at: [(A.start.x + v.x) / 2, ((A.start.y || 0) + (v.y || 0)) / 2], a: to, z: Math.max(A.start.z, v.z || 0) }; return A.meets.a; }, origin: A => [...A.meets.at, A.meets.z],
   him: [[0, {}], [.15, {}], [.7, {}], [1.02, READY], ...rows.him], it: [[0, {}], [.15, {}], [.7, {}], [1.02, READY], ...(rows.it || rows.him)],
   way(A) {
-    const S = A.me.k + A.it.k, g = gap[0] * S / 2, H = [-g, 0, 0, 0], V = [g, 0, 0, PI], v = ofIt(A, A.o.other), t = A.far = walkTo(A, H, V), T = A.v0[3], half = (p, q) => p.map((x, i) => (x + q[i]) / 2), go = t > .3 ? lin : ease.inOut, last = beats.length + 1;
-    const near = gap[1] ? s => { const N = [s * gap[1] * S / 2, 0, 0, s < 0 ? 0 : PI]; return [[1.15, s < 0 ? H : V], [1.95, N], [last - .9, N], [last - .1, s < 0 ? H : V]]; } : s => [[last, s < 0 ? H : V]];
-    const him = [A.h0[0], A.h0[1], 0], it = [v[0], v[1], 0]; return { him: [[0, [...him, A.h0[3]]], [.5, [...half(him, H.slice(0, 3)), 0], go], [1, H, go], ...near(-1)], it: [[0, [...it, T]], [.5, [...half(it, V.slice(0, 3)), PI], go], [1, V, go], ...near(1)] };
+    const S = A.me.k + A.it.k, g = gap[0] * S / 2, [hz, vz] = (A.meets.ends || [A.meets.z, A.meets.z]).map(z => z - A.meets.z), H = [-g, 0, hz, 0], V = [g, 0, vz, PI], v = ofIt(A, A.o.other), t = A.far = walkTo(A, H, V), T = A.v0[3], half = (p, q) => p.map((x, i) => (x + q[i]) / 2), go = t > .3 ? lin : ease.inOut, last = beats.length + 1;
+    const near = gap[1] ? s => { const N = [s * gap[1] * S / 2, 0, s < 0 ? hz : vz, s < 0 ? 0 : PI]; return [[1.15, s < 0 ? H : V], [1.95, N], [last - .9, N], [last - .1, s < 0 ? H : V]]; } : s => [[last, s < 0 ? H : V]];
+    const him = A.h0.slice(0, 3), it = v; return { him: [[0, [...him, A.h0[3]]], [.5, [...half(him, H.slice(0, 3)), 0], go], [1, H, go], ...near(-1)], it: [[0, [...it, T]], [.5, [...half(it, V.slice(0, 3)), PI], go], [1, V, go], ...near(1)] };
   },
   say(A, c) { const w = rows.with ? rows.with(A, c) : [null, null], on = { expr: c > .9 && c < beats.length + .6 ? 'smile' : null, stow: c > .35 && c < A.P.stows[2] + .2 }; return [{ ...on, ...w[0] }, { ...paceOf(A, c), ...on, ...w[1] }]; } });
 const greets = (name, all, which) => { MEETS[name] = true; kinds(name, all, which); };
