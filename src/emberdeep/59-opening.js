@@ -123,7 +123,7 @@ function OPN_cap(r, h, p, action, z) {
   });
 }
 BUS.on('draw', ({ r, L: L0 }) => {
-  if (!L0 || !L0.rec || !L0.rec.stage || UI_bare() || UI.hideHud || UI.modal) return;
+  if (!L0 || !L0.rec || !L0.rec.stage || UI_bare() || UI.modal) return;
   for (const h of viewHeroes(r)) {
     if (!h || !HND_hand(h)) continue; const w = OPN_wants(h), did = h.OPN_did || {}, a = h.act, u = h.HND_u, wall = w === 'dodge' && h.OPN_w.wall; if (w) OPN_cap(r, h, wall || [h.x, h.y], w, wall ? 20 : (h.z || 0) + (h.head || 26) + 7);
     if (did.keg) continue; if (a && a.keg && a.toss < 0 && a.t >= MOV_KEG.lift) OPN_cap(r, h, MOV_landAt(h, a.throwAt || MOV_aim(h)), 'interact', 6); else if (!w && !h.exeCur && u && u.id === 'lift' && u.thing) OPN_cap(r, h, [u.thing.x, u.thing.y], 'interact', 17);

@@ -17,7 +17,11 @@
     "skill.charge.rune.landslide.desc_short": "The bowled over bowl over others.",
     "skill.charge.rune.cinder.name": "Cinder Charge",
     "skill.charge.rune.cinder.desc": "Fire damage: he leaves a burning trail behind him, and the crash bursts into flame.",
-    "skill.charge.rune.cinder.desc_short": "Fire damage and a burning trail."
+    "skill.charge.rune.cinder.desc_short": "Fire damage and a burning trail.",
+    "gallery.pose.charging.name": "Shoulder charge",
+    "gallery.pose.charging.desc": "Low behind the shoulder, the blade arm thrown back: through the pack, into the wall",
+    "gallery.pose.art_read.name": "Reading a tome",
+    "gallery.pose.art_read.desc": "A hand on the page, and the light goes up the arm"
   },
   "notes": {
     "art.prompt.read": "A prompt over the screen's bottom, after the key or button that does it ([E] Read the tome): beside an old book that lies open on a stand in a light of its own, in a hidden room. Reading it teaches the hero a new skill (an art) at once.",
@@ -37,7 +41,11 @@
     "skill.charge.rune.landslide.desc_short": "The same, short, after the skill's own description.",
     "skill.charge.rune.cinder.name": "The name of a rune (a variant) of Shoulder Charge, with fire.",
     "skill.charge.rune.cinder.desc": "What that rune does.",
-    "skill.charge.rune.cinder.desc_short": "The same, short, after the skill's own description."
+    "skill.charge.rune.cinder.desc_short": "The same, short, after the skill's own description.",
+    "gallery.pose.charging.name": "The name of a pose in the Gallery's POSES reel: the hero runs flat out behind his shoulder.",
+    "gallery.pose.charging.desc": "Under that name: what is seen, and what it is for.",
+    "gallery.pose.art_read.name": "The name of a pose in the Gallery's POSES reel: the hero learns a skill from an old book.",
+    "gallery.pose.art_read.desc": "Under that name: what is seen."
   },
   "max": {
     "art.verb.read": 10

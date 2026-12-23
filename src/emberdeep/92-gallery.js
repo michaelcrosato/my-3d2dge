@@ -208,6 +208,11 @@ function galMark(id) {
   if (S.range) return clamp(S.range * .75, 26, 46);
   return 60;
 }
+/** the cluster before him: dummies, which stand where they are whatever strikes them, or, for a skill that carries bodies off (its `stands`: a monster's id), so many of those, with no mind, new for each take */
+function galStand(id) {
+  const L0 = ED.L, kx = L0.w * 8 + GAL_K, cy = L0.h * 8, S = REG.skills[id] || {}; ED.foes.length = 0;
+  for (const [dx, dy] of GAL_DUMMIES) { const m = spawnMonster(S.stands || 'dummy', kx + dx, cy + dy, { instant: true }); if (!m) continue; m.homeX = m.x; m.homeY = m.y; m.noLoot = true; m.facing = Math.PI; if (S.stands) { m.hp = m.maxHp = 1e5; m.arch = Object.assign(Object.create(m.arch), { ai: q => { q.vx *= .8; q.vy *= .8; } }); } }
+}
 function galReset() {
   GAL_clipHero();
   // bosses leave their marks on the floor (webs, lava, craters) and things: a fresh stage for the next take
@@ -219,8 +224,7 @@ function galReset() {
   GAL.t = 0; GAL.fired = 0; GAL.next = .8; GAL.hold = 0; GAL.mon = null; GAL.rune = null;
   const items = galItems(); GAL.i = (GAL.i + items.length) % Math.max(1, items.length); GAL.cur = items[GAL.i];
   if (GAL.reel === 0) {   // a cluster of dummies to strike
-    const kx = cx + GAL_K; GAL.markX = kx - galMark(GAL.cur); h.x = GAL.markX; h.y = cy;
-    for (const [dx, dy] of GAL_DUMMIES) { const m = spawnMonster('dummy', kx + dx, cy + dy, { instant: true }); if (m) { m.homeX = m.x; m.homeY = m.y; m.noLoot = true; m.facing = Math.PI; } }
+    GAL.markX = cx + GAL_K - galMark(GAL.cur); h.x = GAL.markX; h.y = cy; galStand(GAL.cur);
     const id = GAL.cur; h.skills[id] = Object.assign({}, h.skills[id] || {}, { rank: Math.max(3, (h.skills[id] && h.skills[id].rank) || 0) }); h.slots[5] = id;
   } else if (GAL.reel === 1) {   // one monster walks in from the east
     h.x = cx - 22; h.y = cy;
@@ -260,6 +264,7 @@ function galSkill(h, dt) {
   I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = [kx, cy];
   if (!S) return;
   const dx = GAL.markX - h.x, dy = cy - h.y, d = Math.hypot(dx, dy);
+  if (S.stands && !h.act && !GAL.stood && d < 34 && GAL.fired && GAL.fired < 4) { GAL.stood = true; galStand(id); }   // (those he carried off or bowled over: new ones, behind his back)
   if (!h.act && d > 3 && GAL.t > .3) { I.worldMove = [dx / d, dy / d]; I.aimAt = null; h.speedK = d < 10 ? .5 : 1; return; }   // back to his mark (a walk, not a jump cut)
   h.speedK = 0;
   if (GAL.hold > 0) { GAL.hold -= dt; I._d.s5 = true; }                                              // channels (Whirlwind) are held down
@@ -271,7 +276,7 @@ function galSkill(h, dt) {
     const rn = S.runes && S.runes[[-1, 0, 1, -1][GAL.fired]]; if (h.skills[id]) h.skills[id].rune = rn ? rn.id : null; GAL.rune = rn || null;
     if (useSlot(h, 5)) { GAL.fired++; if (h.act && h.act.hold) GAL.hold = 1.8; }
   }
-  if (h.act) GAL.next = GAL.t + 1.1;   // the next take starts a beat after this one ends
+  if (h.act) { GAL.next = GAL.t + 1.1; GAL.stood = false; }   // the next take starts a beat after this one ends
 }
 /** a reel picked (a click, a tap on its name, or the keys): its first entry. Under a finger its name acts on a tap, as
  *  every target does (the core's UI.tap: its own finger lifts where it pressed), so a flick that begins on the reels'
