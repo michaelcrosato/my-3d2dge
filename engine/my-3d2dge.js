@@ -23490,6 +23490,7 @@ Object.assign(ACTIONS, {
  *      each step, first of all:  E.settle(post, dt, map);        then  if (act && !act.update(dt)) act = null;  rig.update(dt, act ? act.rigState() : hero.rigState());        to let go:  act.finish();
  *      other  the thing: an object of the game's, { x, y, z, facing }, its place on the floor. What the action does to it is written on it (below), and so it is drawn. E.settle is what it does by itself: it rocks back,
  *             runs back, comes down, rolls on. Call it before the bodies, every step, hands on it or not
+ *      drawn  by what is written on it, each frame: r.shape('pillar', post.x, post.y, 0, { facing: post.dir, params: { a: Math.round((post.tilt || 0) * 19.1) * 3 } });   // (degrees, by threes: each is a picture that is kept)
  *      map    an E.TileMap (a Mover's own, by itself): no wall, no solid, no water and no brink is walked or pushed through. With none, nobody looks
  *      It goes on until act.finish(): he lets go, and steps back into his own stand (off, .2 s; topple ends the heave it is in and haul the pull, so a tap is one of them). Cut short (cancel(), a hit, a knock; a
  *      Mover's own dodge, blow or next action at any time but in set and as a post or a table goes over), or stepped no more, the thing is let go of all the same. Its first beat, set, brings him to it from up to a
@@ -23519,7 +23520,7 @@ Object.assign(ACTIONS, {
  *      capstan   walked round by a bar, his chest to it: walk. arm 13 (how far out his chest is), high 13.4, bars 4, rounds 1.5, dir 1 or -1 (which way round; else by the side of a bar he comes to). Written: turn (radians,
  *                its first bar at 0: east), at, on: it stays where it is, and at its end he lets go
  *      cart      by its two handles, before him or after him: go. facing: the way its front points. shaft 19 (from its middle back to his hands), high 11.8, grip 3.8 (half the way between them), r 8, pace 46. It goes where he
- *                is told to: STICK, below; pull: true or false holds him to one of the two; else he pulls where that is back toward him, and comes round between its shafts for it. Written: x, y, z, facing, v (its speed
+ *                is told to: STICK, below; pull: true or false holds him to one of the two; else he pulls where that is back toward him (or, nobody saying, where he stands with his back to it), and comes round between its shafts for it. Written: x, y, z, facing, v (its speed
  *                ahead), spun (its wheels, radians, 5 their radius), stuck while something stops it, bumped as it runs into that. Let go of it rolls on a little; down a hill it goes by itself
  *      trundle   a boulder, a barrel, a ball of snow, his hands walking over it: roll; let go it gets a last shove (shove .22, off .16) and rolls on by itself. r 9, pace 40, shove 60 (how much faster it leaves him; 0: he just
  *                lets go). It goes by STICK. Written: x, y, z, vx, vy, spun (radians), heading, stuck, bumped, fell after a drop. A steep hill takes it from him, and so does an edge
@@ -23957,7 +23958,7 @@ const D_capstan = A => { const T = A.T, a = (T.turn || 0) + A.bar * TAU / Math.r
 
 heaves('cart', { holds: ['go'], done: T => Math.abs(T.v || 0) > T._hv.n.pace * 1.3,
   begins(A) { const T = A.T; if (!T.v) T.v = 0; if (T.facing === undefined) T.facing = toward(A, T); T.spun = T.spun || 0; },
-  spot(A) { const T = A.T, n = A.n, f = T.facing, H = at2(T.x, T.y, f, -n.shaft), s = stickOf(A), pull = A.o.pull !== undefined ? !!A.o.pull : !!s && s[0] * cos(f) + s[1] * sin(f) < -.35; A.mode = pull ? -1 : 1; A.off0 = (pull ? 2.6 : 7.8) * A.m; return [...at2(H[0], H[1], f, -A.off0), pull ? f + PI : f]; },
+  spot(A) { const T = A.T, n = A.n, f = T.facing, H = at2(T.x, T.y, f, -n.shaft), s = stickOf(A), pull = A.o.pull !== undefined ? !!A.o.pull : s && Math.hypot(s[0], s[1]) > .15 ? s[0] * cos(f) + s[1] * sin(f) < -.35 : cos(angDiff(f, A.f0)) < -.5; A.mode = pull ? -1 : 1; A.off0 = (pull ? 2.6 : 7.8) * A.m; return [...at2(H[0], H[1], f, -A.off0), pull ? f + PI : f]; },
   reach(A) { return D_cart(A); },
   step(A, beat, u, dt) {
     const T = A.T, n = A.n, m = A.m, M = A.map, L = leads(A); if (beat === 'off') { if (A.mode < 0 && L) T.v = 0; return {}; } A.push = A.k; const s = stickOf(A), len = s ? Math.min(1, Math.hypot(s[0], s[1])) : 1, want = s ? (len > .15 ? Math.atan2(s[1], s[0]) : null) : A.mode > 0 ? T.facing : T.facing + PI, far = n.pace * Math.min(1.25, force(A)); let top = 0;
