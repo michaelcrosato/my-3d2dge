@@ -206,7 +206,7 @@ function foesInHands(L0, dt) {
   for (const m of L0) {
     const a = m.act; if (!a || !a.placed || !m.alive) continue; const at = a.at || a.spec.at, p = at && a.by ? at(m, a.by, a) : null;
     if (p) { m.x = p[0]; m.y = p[1]; m.z = p[2]; if (p[3] !== undefined) m.facing = p[3]; }
-    m.vx = m.vy = m.vz = 0; m.traction = m.speedK = undefined; m.drift = null; animFoe(m, dt * foeClock(m));   // (a wind, a pull or a shove finds no way of its own to add to)
+    m.vx = m.vy = m.vz = 0; m.traction = m.speedK = undefined; m.drift = null; if (a.posed !== ED.t) animFoe(m, dt * foeClock(m));   // (a wind, a pull or a shove finds no way of its own to add to. posed: whoever rides it has posed it in this step, before himself: 34a-holds.js)
   }
 }
 /** between his hands: at u 0 it stands before him, his hands on it, face to face; at 1 it lies on them, across him, its middle over them. A foe's hands are posed only on the screen: off it they

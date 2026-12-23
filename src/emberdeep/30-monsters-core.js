@@ -455,7 +455,7 @@ function drawFoe(m, r) {
   const k = foeTall(m) ? MOV_tall(r.view) : 1; if (k < 1.01) { drawFoeAt(m, r); return; } const z = m.z; m.z = z * k; try { drawFoeAt(m, r); } finally { m.z = z; }   // (as it is drawn, wherever its body's own draw asks)
 }
 /** foe m's figure, as small as Codex's folio has made it (pg: 23a-finishers.js) */
-function foeFigure(m, g, ox, oy, view, pg) { const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
+function foeFigure(m, g, ox, oy, view, pg) { if (HLD_one(m, g, ox, oy, view)) return; const o = m.rig.o, s = o.size; if (pg > 0) o.size = s * (1 - .84 * pg); try { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); } finally { o.size = s; } }
 function drawFoeAt(m, r) {
   const thin = DWN_thinOf(m), alpha = (thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m)) * EXE_veil(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view, z = m.z < 0 ? m.z * MOV_tall(r.view) : m.z || HNB_low(m);   // (thin: drawn into a line of light as it blinks: 58-way-down.js. z: as it is drawn: under a lip on its body's own scale, 24-moves.js; on planks that give as low as they do, 48b-hands-b.js)
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
@@ -471,7 +471,7 @@ function drawFoeAt(m, r) {
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : 1;
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
+  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }, { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: HLD.pairs.size && HLD_with(m) ? HERO_XLINE : undefined });
   else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }, { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => drawWisp(g, ox, oy, m, r), { rim: false, alpha, emissive: 1, outline });
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });

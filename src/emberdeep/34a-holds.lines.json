@@ -1,0 +1,25 @@
+{
+  "lines": {
+    "holds.prompt.free": "Tear free: any button, or side to side",
+    "holds.verb.free": "Tear free",
+    "holds.prompt.leap": "Leap off",
+    "holds.verb.leap": "Leap",
+    "holds.prompt.ride": "Climb the {monster}",
+    "holds.verb.ride": "Climb",
+    "holds.prompt.ride_named": "Climb {monster}"
+  },
+  "notes": {
+    "holds.prompt.free": "The prompt while a monster has the hero in its arms: he gets out by pressing any of his buttons over and over, or by throwing the stick from side to side. Not drawn on most screens.",
+    "holds.verb.free": "The touch screen's Use button while a monster has the hero in its arms: each tap tears at its grip. A short order, on a small round button.",
+    "holds.prompt.leap": "What the use button does while the hero rides on a monster's shoulders: he leaps off, the way the player pushes. Follows the key: [E] Leap off. Not drawn on most screens.",
+    "holds.verb.leap": "The touch screen's Use button while the hero rides on a monster's shoulders: he leaps off. A short order, on a small round button.",
+    "holds.prompt.ride": "What the use button does beside a giant that stands there dazed: the hero climbs onto its shoulders, to ride it. Follows the key: [E] Climb the Grave Brute. {monster} is the monster's name as its kind. Not drawn on most screens.",
+    "holds.verb.ride": "The touch screen's Use button beside a giant that stands there dazed: the hero climbs onto its shoulders. A short order, on a small round button.",
+    "holds.prompt.ride_named": "The same of a rare monster with a name of its own, which takes no article: [E] Climb Gorm the Vile. {monster} is that name."
+  },
+  "max": {
+    "holds.verb.free": 10,
+    "holds.verb.leap": 10,
+    "holds.verb.ride": 10
+  }
+}

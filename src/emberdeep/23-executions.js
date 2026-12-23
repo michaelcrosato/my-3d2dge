@@ -381,8 +381,8 @@ function EXE_step(h) {
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
   const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
 }
-/** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js); at once where it is not to be lifted */
-function EXE_press(h, t) { if (t.kind === 'silent' || !THR_may(h, t.m)) exeStart(h, t.m, t.kind); else THR_grab(h, t.m); }
+/** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js), or, where it is too big for that and has a back to climb, takes him up on it (34a-holds.js); at once where it is neither */
+function EXE_press(h, t) { if (t.kind === 'silent') exeStart(h, t.m, t.kind); else if (THR_may(h, t.m)) THR_grab(h, t.m); else if (HLD_climbs(h, t.m)) HLD_springs(h, t.m); else exeStart(h, t.m, t.kind); }
 /** the key that does it, as a cap, its middle at (x, y). hold (0 to 1): held down it does more: a bar under it that fills, and at its end the key goes up with an arrow over it */
 function EXE_key(g, x, y, s, col, hold = null) {
   const up = hold !== null && hold > .72, w = Math.max(9, E.font.width(s) + 4), x0 = Math.round(x - w / 2), y0 = Math.round(y - 5) - (hold === null ? 0 : up ? 5 : 3) + (hold !== null && hold > .12 && !up ? 1 : 0);
@@ -393,7 +393,7 @@ BUS.on('draw', e => {
   for (const h of ED.heroes) {
     const t = h.exeCur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) continue;   // (no marker under ?noui in a scene)
     const m = t.m, col = t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', top = m.act ? foeCrown(m, e.r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(e.r.view)), I = heroKeys(h), key = MOV.off || !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I);
-    const hold = I && !MOV.off && t.kind === 'finish' && h.THR_goal && h.THR_lookM === m ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && hold === null) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (by touch the Use button has the word, and the cap is blank; the autopilot needs none)
+    const hold = I && !MOV.off && t.kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || HLD_climbs(h, m)) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null; if (!key && hold === null) { e.r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (by touch the Use button has the word, and the cap is blank; the autopilot needs none)
     e.r.overlay(g => { const [x, y] = e.r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_key(g, x, y - 8 - b, key, col, hold); });
   }
 });

@@ -331,7 +331,7 @@ FX.area = o => {
 };
 
 /* ---- telegraph: a warning shape that fills, then fires then() (enemy attacks, meteors, strikes) ---- */
-// shape: 'circle' { r } | 'arc' { r, ang, half } | 'line' { ang, len, w } | 'ring' { r0, r1 }
+// shape: 'circle' { r } | 'arc' { r, ang, half; arms: true: two arms that close on what is before them (a hold's: 34a-holds.js) } | 'line' { ang, len, w } | 'ring' { r0, r1 }
 FX.telegraph = o => {
   const f = addFx(Object.assign({ kind: 'tele', shape: 'circle', x: 0, y: 0, r: 20, dur: .7, t: 0, color: '#ff4a3a' }, o));
   f.update = dt => {
@@ -341,6 +341,7 @@ FX.telegraph = o => {
     const u = clamp(f.t / f.dur, 0, 1), c = f.color, a = .2 + .5 * u;
     r.decal(() => {
       if (f.shape === 'circle') { r.groundDisc(f.x, f.y, f.r * u, c, a * .8); r.groundRing(f.x, f.y, f.r, c, .5 + .4 * u); }
+      else if (f.shape === 'arc' && f.arms) { const q = f.half * (1 - u), r0 = f.r * .62; r.groundArc(f.x, f.y, f.r - 1, f.r, f.ang - f.half, f.ang + f.half, c, .5); for (const s of [-1, 1]) r.groundArc(f.x, f.y, r0, f.r, s < 0 ? f.ang - f.half : f.ang + q, s < 0 ? f.ang - q : f.ang + f.half, c, a + .15); }
       else if (f.shape === 'arc') r.groundArc(f.x, f.y, 2, 2 + (f.r - 2) * u, f.ang - f.half, f.ang + f.half, c, a);
       else if (f.shape === 'ring') { r.groundRing(f.x, f.y, f.r0, c, .6); r.groundRing(f.x, f.y, f.r1, c, .6); r.groundArc(f.x, f.y, f.r0, lerp(f.r0, f.r1, u), 0, TAU, c, a * .7); }
       else if (f.shape === 'line') {

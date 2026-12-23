@@ -393,12 +393,13 @@ def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human',
 const MON_SLAM = { rel: true, hand: 'both', plane: 'side', a0: 2.05, a1: -1.2, reach: 6.8, blade: 0, lunge: 1.5, lean: .7, crouch: .8, hold: .5, twist: 0, wind: .5, active: .12, recover: .6 };
 def('ai', 'brute', { update(m, dt) {
   const h = AI.target(m), a = m.ai;
-  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; a.heftCd = 2 + ((m.ph || 0) * 7) % 3; }   // (its throw by its own phase: no number is drawn for it, so play is the same with the moves off and on until one shows)
-  a.slamCd -= dt; a.chargeCd -= dt; a.heftCd -= dt;
+  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; a.heftCd = 2 + ((m.ph || 0) * 7) % 3; a.hugCd = 3 + ((m.ph || 0) * 5) % 3; }   // (its throw by its own phase: no number is drawn for it, so play is the same with the moves off and on until one shows)
+  a.slamCd -= dt; a.chargeCd -= dt; a.heftCd -= dt; a.hugCd -= dt;
   if (m.sp) { if (!m.sp.update(dt * statusSpeed(m))) { m.sp = null; m.rigState = null; m.tok = false; m.canFly = false; } return; }
   if (AI.aware(m) && m.stunT <= 0 && !m.atk && !h.dead) {
     const d = Math.hypot(h.x - m.x, h.y - m.y);
     if (a.chargeCd <= 0 && d > 64 && d < 170 && MON_los(m, h) && AI.takeTurn(m)) { m.sp = MON_charge(m, h); a.chargeCd = 7 + Math.random() * 3; m.tok = true; return; }
+    if (a.hugCd <= 0 && d < 46 && HLD_may(m, h) && AI.takeTurn(m)) { MOV.applied = true; m.sp = HLD_reach(m, 'hug'); a.hugCd = 9 + ((m.ph || 0) * 3 + game.time) % 4; m.tok = true; return; }   // (its arms: 34a-holds.js)
     if (a.slamCd <= 0 && d < 54 && AI.takeTurn(m)) { m.sp = MON_slam(m, h); a.slamCd = 6.5 + Math.random() * 2.5; m.tok = true; return; }
     if (a.heftCd <= 0 && d > 70 && d < 185 && !MOV.off && MON_los(m, h)) { const q = MON_load(m, h); if (!q) a.heftCd = .5; else if (AI.takeTurn(m)) { MOV.applied = true; m.sp = MON_heft(m, h, q); a.heftCd = 8 + Math.random() * 3; m.tok = true; return; } }
   }
@@ -517,7 +518,7 @@ function MON_charge(m, h) {
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
         shake(6); game.freeze(.05); sfx('boom', { vol: .6 }); P.dust(fx, fy, 8, 14, { speed: 70 }); P.bits(fx, fy, 10, 10, ['#5a5068', '#3a3448', '#8a7a6a']); P.impact(fx, fy, 16, 11, '#fff2c4');
-        applyStatus(m, 'vuln'); MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); return true;
+        applyStatus(m, 'vuln'); MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); return false; } return true;   // (on its feet, its head going round: he may climb it, 34a-holds.js)
       }
       if (dist >= len || !MON_open(fx, fy)) { st = 'stop'; t0 = t; }
       return true;
@@ -533,26 +534,27 @@ function MON_charge(m, h) {
   } };
 }
 /** the brute's dressing, drawn on its rig: an iron collar with a hanging chain, cuffs with chain on both wrists, tusks,
- *  stitched seams on the arms and over the skull (where it was put back together). Parts on the far side are skipped */
-function MON_bruteExtras(g, m, ox, oy, view) {
+ *  stitched seams on the arms and over the skull (where it was put back together). Parts on the far side are skipped. only: 'arms' or 'head' (and the collar) alone: with somebody in its arms, or
+ *  up on it, each is drawn with that part of it (HLD_one, 34a-holds.js) */
+function MON_bruteExtras(g, m, ox, oy, view, only) {
   const rig = m.rig, J = rig.J; if (!J.handL || (rig.downW || 0) > .92) return;   // (drawn from the joints, so they ride the topple down)
   const Q = p => rigScreen(rig, p, ox, oy, view), mt = E.tones('#6a6a78'), u = view.scale * rig.o.size, sk = E.tones(m.pal.skin || '#8a9a78'), seam = sk.deep, lw = Math.max(1, Math.round(u * .45));
   const mid = z => Q([(J.hipC[0] + J.shC[0]) / 2, 0, z])[2];   // the body's depth at a height: what is behind it is hidden
   // stitched seams down the near upper arms
-  for (const s of ['L', 'R']) {
+  if (only !== 'head') for (const s of ['L', 'R']) {
     const S0 = J['sh' + s], E0 = J['elbow' + s], a = Q(S0), b = Q(E0); if ((a[2] + b[2]) / 2 < mid(S0[2]) - .5) continue;
     const p0 = [lerp(a[0], b[0], .2), lerp(a[1], b[1], .2)], p1 = [lerp(a[0], b[0], .8), lerp(a[1], b[1], .8)]; px.line(g, p0[0] + .5, p0[1], p1[0] + .5, p1[1], seam);
     for (let k = 1; k < 4; k++) { const x = lerp(p0[0], p1[0], k / 4), y = lerp(p0[1], p1[1], k / 4); px.line(g, x - 1, y, x + 1.5, y, seam); }
   }
   // cuffs and chains on both wrists
-  for (const s of ['L', 'R']) {
+  if (only !== 'head') for (const s of ['L', 'R']) {
     const H = J['hand' + s], El = J['elbow' + s], w = [lerp(H[0], El[0], .28), lerp(H[1], El[1], .28), lerp(H[2], El[2], .28)], [x, y, dd] = Q(w);
     if (dd < mid(w[2]) - 1.5) continue;
     px.ell(g, x, y, Math.max(1.5, .9 * u), Math.max(1, .7 * u), mt.deep); px.ell(g, x - .4, y - .4, Math.max(1, .7 * u), Math.max(.6, .45 * u), mt.base); px.dot(g, x - .6 * u, y - .4 * u, mt.hi);
     let cx = x, cy = y + .6 * u;
     for (let k = 1; k <= 3; k++) { const sw = Math.sin(rig.t * 4 + k * .9 + (s === 'L' ? 1 : 0)) * .5 * k; cx += sw * .6; cy += .9 * u; px.rect(g, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2, k % 2 ? mt.sh : mt.base); px.dot(g, cx - 1, cy - 1, mt.lt); }
   }
-  // an iron collar (its near half) with a ring and a short chain on the chest
+  if (only === 'arms') return;   // an iron collar (its near half) with a ring and a short chain on the chest
   const N = J.shC, nz = N[2] + .5, cd = mid(nz), HQ = Q(J.head), hr = rig.o.headR * u * .95; let prev = null;
   const underHead = p => p[2] < HQ[2] && Math.hypot(p[0] - HQ[0], p[1] - HQ[1]) < hr;   // the hunched head hangs in front of the collar
   for (let i = 0; i <= 12; i++) {
@@ -583,7 +585,7 @@ def('archetypes', 'brute', { name: TX('monster.brute.name'), tags: ['undead', 'm
     { name: 'haymaker', move: 'haymaker', dmg: 1.5, kb: 215, knockdown: true, big: true, wind: 2.4, pitch: .6, hitSfx: 'punch' },
     { name: 'sweep', move: 'sweep', over: { crouch: .9, reach: 8 }, dmg: 1.1, kb: 160, half: 1.6, big: true, wind: 2.6, sound: 'whoosh', pitch: .7, hitSfx: 'kick' }],
   plans: [{ seq: ['haymaker'], w: 3 }, { seq: ['sweep'], w: 2 }, { seq: ['sweep', 'haymaker'], w: 2, depth: 8 }],
-  onSpawn(m) { m.drawExtra = (g, ox, oy, view) => MON_bruteExtras(g, m, ox, oy, view); },
+  onSpawn(m) { m.drawExtra = (g, ox, oy, view, only) => MON_bruteExtras(g, m, ox, oy, view, only); },
   react(m) { if (m.sp) m.stunT = 0; },   // no flinch mid-slam or mid-charge: it has to be dodged
   post(m, r) {
     if (!m.alive || !m.sp) return;
