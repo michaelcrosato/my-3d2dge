@@ -16,8 +16,8 @@ const near = (list, by) => Math.max(...list.map(p => Math.hypot(p[0] - list[0][0
 await go(2);
 {
   const k = H.ED.L.mkaWards.findIndex(w => open(H, w, 44)), W = all.map(X => X.ED.L.mkaWards[k]); await put(W[1].x - 13, W[1].y); await watch(W[1].x - 60, W[1].y); const foes = [0, 1, 2, 3].map(i => still(H.spawnMonster('husk', W[0].x + Math.cos(i * 1.6) * 17, W[0].y + Math.sin(i * 1.6) * 17, { instant: true }))); await run(.6); const says = A.UI.prompt;
-  await tap(); await run(.04); const quick = own().act && own().act.name; let pose = false, knelt = false; await wait(() => { if (his(B).rigState && his(B).rigState.hnaDrive) pose = true; const f = foeOn(B, foes[0]); if (f && f.act && f.act.name === 'bound') knelt = true; return W.every(w => w.spent > 0); }, 3); await run(.6);
-  check(/Drive/.test(says || '') && quick === 'HNA_drive' && foes.every(f => f.hp < f.maxHp), 'a guest is offered the circle, leaps on his own copy at once, and the host strikes all who knelt in it', [says, quick, foes.map(f => f.hp / f.maxHp)]); check(pose, 'the third copy sees him do it', [pose, knelt]);
+  await tap(); await run(.04); const quick = own().act && own().act.name; let pose = false, knelt = false; await wait(() => { if (his(B).rigState && his(B).rigState.hnaDrive) pose = true; const f = foeOn(B, foes[0]); if (f && f.act && f.act.name === 'bound') knelt = true; return W.every(w => w.spent > 0) && pose && knelt; }, 3); await run(.6);
+  check(/Drive/.test(says || '') && quick === 'HNA_drive' && foes.every(f => f.hp < f.maxHp), 'a guest is offered the circle, leaps on his own copy at once, and the host strikes all who knelt in it', [says, quick, foes.map(f => f.hp / f.maxHp)]); check(pose && knelt, 'the third copy sees him do it, and them on their knees', [pose, knelt]);
   check(W.every(w => w.spent > 5) && Math.max(...W.map(w => w.spent)) - Math.min(...W.map(w => w.spent)) < 2, 'and the circle is spent on every copy', W.map(w => w.spent)); check(near(all.map(X => [his(X).x, his(X).y]), 8), 'he stands in one place', all.map(X => [his(X).x, his(X).y].map(Math.round))); H.ED.foes.length = 0;
 }
 // ---------- a brand ----------
