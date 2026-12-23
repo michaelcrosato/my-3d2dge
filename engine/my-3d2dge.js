@@ -10292,21 +10292,21 @@ class TileMap {
    *  units) lifts a big thing over every block under its base (a canopy over a tower's top, a cart across two cells). F: what the frame knows: slabs (the solids drawn in slabs, each with them), at (where each
    *  solid and slab off the floor sorts, once it has been asked), low (by map: the solids that mean anything to what is on the floor) */
   _lift(view, x, y, z, k, o, F) {
-    const T = this.T, f = o && o.footprint, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
-    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this.slopes && this.cell(cx, cy) > 0 && !this._rises(cx, cy, this.cell(cx, cy), x, y, z, HEIGHTS.step) ? Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5) : this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k); }   // (on a hill the next cell up it, and the level top at its head, are higher than its foot by no more than the hill is)
-    else if (up) k = this._liftOrder(view, x, y, z, k);
+    const T = this.T, f = o && o.footprint, by = o && o.bias < 0 ? Math.max(-1, o.bias) * 1e-4 : 0, up = z > .5 || (this.slopes && !!this._slope(Math.floor(x / T), Math.floor(y / T)));   // (or at the foot of a slope it stands on: section 13c)
+    if (up && f) { for (let cy = Math.floor(f[1] / T); cy <= Math.floor((f[3] - .01) / T); cy++) for (let cx = Math.floor(f[0] / T); cx <= Math.floor((f[2] - .01) / T); cx++) k = this.slopes && this.cell(cx, cy) > 0 && !this._rises(cx, cy, this.cell(cx, cy), x, y, z, HEIGHTS.step) ? Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5) : this._liftOrder(view, (cx + .5) * T, (cy + .5) * T, z, k, by); }   // (on a hill the next cell up it, and the level top at its head, are higher than its foot by no more than the hill is)
+    else if (up) k = this._liftOrder(view, x, y, z, k, by);
     return this.solids && this.solids.length ? this._liftSolids(view, x, y, z, k, up, o, F) : k;
   }
-  // after the wall block it stands on
-  _liftOrder(view, x, y, z, k) {
+  // after the wall block it stands on (by: a little behind whoever else stands there, what is meant to sort behind them: the afterimages of one who goes over it)
+  _liftOrder(view, x, y, z, k, by = 0) {
     const T = this.T, cx = Math.floor(x / T), cy = Math.floor(y / T), c = this.cell(cx, cy), t = c > 0 ? this.types[c] : null;
     if (!t || z < (t.slope ? this.topAt(cx, cy, x, y) : t.h) - 1) return k;
-    return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5);
+    return Math.max(k, view.order((cx + .5) * T, (cy + .5) * T, 0) + .002 + z * 1e-5 + by);
   }
   // after the solid shape it stands on (map.solid: a jar on a table, a crate on a crate), even on its back half, where its own point sorts before the shape's; and before one it is under (a beam, a bridge), even on
   // its front half. high: it stands on something; o, F: _lift's
   _liftSolids(view, x, y, z, k, high, o, F) {
-    const own = view.order(x, y, z); let all = high ? this.solids : F.low.get(this); if (!all) F.low.set(this, all = this.solids.filter(so => so.z > .5 || F.slabs.has(so)));   // (on the floor it is under a solid, or in a long one: the crates it may stand among ask nothing)
+    const own = view.order(x, y, z) + (o.bias < 0 ? Math.max(-1, o.bias) : 0); let all = high ? this.solids : F.low.get(this); if (!all) F.low.set(this, all = this.solids.filter(so => so.z > .5 || F.slabs.has(so)));   // (on the floor it is under a solid, or in a long one: the crates it may stand among ask nothing)
     for (const so of all) {
       const dx = x - so.x, dy = y - so.y, r = so.hx + so.hy; if (dx > r || dx < -r || dy > r || dy < -r) continue;   // (nowhere near it, the common case)
       const on = high && z >= so.top - 1, under = z < so.z - .5; if ((!on && !under && o.slab) || (under && o.bias >= 1) || so.top >= o.below) continue;   // (a bias of 1 or more is meant: a marker over all there is, under a roof too)

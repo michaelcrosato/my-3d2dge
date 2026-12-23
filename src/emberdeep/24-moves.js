@@ -133,13 +133,13 @@ const MOV = {
    *  of it, or no hero */
   stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
-    const S = MOV_stages().find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
+    const S = MOV_stages(h).find(q => q.name === name); return !!S && !!S.begin(h, L0, way);
   },
-  /** every stage there is (what the character test plays: name, depth, act, secs, steps, holds) */
-  stages: () => MOV_stages()
+  /** every stage there is, with a hero those he has (what the character test plays: name, depth, act, secs, steps, holds) */
+  stages: h => MOV_stages(h)
 };
 /** the stages the rows bring: [{ name, on(s): does state s say the row's word, and the stage's own fields }] */
-const MOV_stages = () => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
+const MOV_stages = h => ROWS.flatMap(M => (M.stage ? [].concat(M.stage) : []).filter(q => !h || !q.has || q.has(h)).map(q => Object.assign({ name: M.id, on: s => !!s && rowIs(M, s) !== null }, q)));
 /** hero h's action ended, his roll over, at (x, y) at rest facing a, the camera there at once: how a stage begins */
 function MOV_put(h, x, y, a) { if (h.act) endAction(h); h.dodgeT = 0; h.x = x; h.y = y; h.vx = h.vy = 0; if (a !== undefined) h.facing = h.aim = a; game.cam.snap = true; }
 /** is the world point (x, y) over a pit (the void, a chasm's rift): pit-tagged floor with no wall (46-mechanics-a.js's
@@ -1030,7 +1030,7 @@ function MOV_swing(h, R0) {
   const back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), A = back ? R0.b : R0.a, B = back ? R0.a : R0.b, sg = back ? -1 : 1, ang = R0.ang + (back ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang);
   const G = MOV_grip(h), L1 = R0.H - 2 - G, top = Math.asin(clamp(R0.D / 2 / L1, 0, .95)), z1 = 2 + L1 * (1 - Math.cos(top)), T = .5 + R0.D / 180, x0 = h.x, y0 = h.y, th0 = R0.th; let part = 'reach', t = 0, half = false;
   MOV.applied = true; R0.busy = true; R0.by = h; R0.w = 0; h.vx = h.vy = 0;
-  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true }, dives: () => part === 'swing',   // (a skill pressed on it lets go in a dive: 24b-step-and-blade.js)
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'reach') {
@@ -1069,7 +1069,7 @@ function MOV_ride(h, C) {
   const K = MOV_CABLE, G = MOV_grip(h), s0 = 7, feet = s => MOV_lineZ(C, s) - K.strap - G, x0 = h.x, y0 = h.y, off = C.off, zo = feet(off), Td = Math.sqrt(2 * Math.max(4, zo) / 520), land = off + K.drop; let part = 'hop', t = 0, s = s0, v = 40, spark = 0, lean = 0;
   MOV.applied = true; C.busy = true; C.by = h; h.vx = h.vy = 0;
   const at = d => { h.x = C.a[0] + C.ux * d; h.y = C.a[1] + C.uy * d; };
-  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true },
+  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true }, dives: () => part === 'slide' && h.z > 12,
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'hop') {

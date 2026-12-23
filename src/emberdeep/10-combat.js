@@ -226,7 +226,7 @@ FX.bolt = o => {
       else { elBurst(p.x, p.y, p.z, p.el, 4); end(); return false; }
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
-    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (h.dodgeT > .1 && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
+    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (heroDodges(h) && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
     // hits: the first target it overlaps (all of them when piercing)
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
@@ -350,7 +350,7 @@ FX.telegraph = o => {
 /** a hostile warning goes off: how far outside its shape the hero stands (a roll just then, even away from it, is a
  *  perfect dodge: heroNearMiss in 20-hero.js). The hero's own warnings (FX.strike / FX.meteor with team 'hero') don't count */
 function teleNearMiss(f) {
-  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => h.dodgeT > .1 && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
+  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => heroDodges(h) && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
   heroNearMiss(f.owner || f.src, (x, y) => {
     const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy);
     if (f.shape === 'circle') return d - f.r;
