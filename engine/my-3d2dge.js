@@ -13467,7 +13467,7 @@ Object.assign(Platformer.prototype, {
  *                   slides down it, backs away on its hands and heels with the stick held (scrambling), and gets up from however it lies
  *      Ailments (28) are both bodies'.
  *    THE LEVEL GAINS  what a tile map has for things placed in it, y their depth: level.solid(id, x, y, z, o), level.moveSolid(sol, x, y, z, o), level.fixture(id, x, y, z, o), level.solids. level.lane is the level as a map of the ground
- *      views, for what asks for one: E.pairFor(hero, foe, { map: level.lane })
+ *      views, for what asks for one: E.pairFor(hero, foe, { map: level.lane }). A game that keeps something of its own by the name solids or lane sets it as ever, and has that
  *    THE BUTTONS  up, down, left, right, jump and dash are E.Input.PLATFORMER's; block, pull and those the game's own calls hang on it adds:
  *      input: { ...E.Input.PLATFORMER, roll: ['KeyR', 'Pad4'], block: ['KeyF', 'Pad6'], pull: ['KeyG', 'Pad7'], interact: ['KeyQ', 'Pad3'], skill: ['KeyE'] }
  *    WHO WINS  one verb has the step at a time: a seat, a rail, an action, the wall, the edge, the block, in that order; then a stumble, a knee, a drag, the slide; what is left is the body's own step, with as much of its run as a guard, a
@@ -13519,12 +13519,16 @@ const Lane = class extends TileMap {
   landing(b, dir, o) { return this._as(b.x, b.y || 0, b.z || 0, 0, () => super.landing(b, dir, o)); }
   drop(b, dir, o) { return this._as(b.x, b.y || 0, b.z || 0, 0, () => super.drop(b, dir, o)); }
 };
+// a level's lane, made when it is first wanted. (The section goes by this and by the lane's own list, never by level.lane or level.solids: a game may keep something of its own by those names, as it could before there was this section, and what it sets there is that)
+const laneBy = L => L._ln || (L._ln = new Lane(L)), mine = name => function (v) { Object.defineProperty(this, name, { configurable: true, enumerable: true, writable: true, value: v }); };
 // that lane as one body has it: from its own height, and with the boxes its step is given (crates, platforms: { x, z, w, h })
 const laneOf = (b, level, boxes) => {
-  const base = level.lane; let M = b._m; if (!M || M.level !== level) M = Object.create(base); M.z = b.z; M.tall = b.h; const w = level.wind; M.wind = w ? [typeof w === 'number' ? w : +w[0] || 0, 0] : null; M.solids = base.solids;
+  const base = laneBy(level); let M = b._m; if (!M || M.level !== level) M = Object.create(base); M.z = b.z; M.tall = b.h; const w = level.wind; M.wind = w ? [typeof w === 'number' ? w : +w[0] || 0, 0] : null; M.solids = base.solids;
   if (boxes) for (const s of boxes) if (s && s !== b && s.solid !== false && !s.heldBy) { if (M.solids === base.solids) M.solids = base.solids.slice(); M.solids.push({ x: s.x, y: 0, z: s.oneway ? s.z + s.h - .5 : s.z, top: s.z + s.h, hx: s.w / 2, hy: DEEP * level.T, c: 1, s: 0, box: s }); }
   return M;
 };
+// what is placed about a body: what its step has picked out (_vbStep: _vbN), else all there is in its level
+const about = b => b._vbN || (b._gbLv && b._gbLv._ln ? b._gbLv._ln.solids : []);
 // is a solid within d of x, whichever way it is turned?
 const nearOf = (s, x, d) => Math.abs(s.x - x) < s.hx + s.hy + d;
 HOOKS.near = (level, b) => level._ln.solids.filter(s => nearOf(s, b.x, 48 + Math.abs(b.vx) * .25));   // (what is placed about a body, for a look ahead a quarter of a second long)
@@ -13538,17 +13542,17 @@ const boxOf = (s, y) => {
   if (!(e - a > .01)) return null; const B = s._bx || (s._bx = { vx: 0, vz: 0, of: s }); B.x = (a + e) / 2; B.w = e - a; B.z = s.z; B.h = s.top - s.z; return B;
 };
 /** solids: the shapes placed in the level (level.solid, level.fixture: section 37), as a tile map's: draw each with r.shape(s.shape, s.px, s.py, s.z, s.o) (a fixture draws itself: s.thing) */
-Object.defineProperty(PlatformMap.prototype, 'solids', { configurable: true, get() { return this._ln ? this._ln.solids : null; } });
+Object.defineProperty(PlatformMap.prototype, 'solids', { configurable: true, get() { return this._ln ? this._ln.solids : null; }, set: mine('solids') });
 /** the wind over the level, the game's to set (a gust at a time), for a body with forces (section 37): a number, over 0 to the right, or [wx, 0]; null: still air */
 Object.defineProperty(PlatformMap.prototype, 'wind', { configurable: true, writable: true, value: null });
 /** the level as a map of the ground views (section 13), for what asks for one: a lane through it, two cells into the picture and two out of it. E.pairFor(hero, foe, { map: level.lane }); an action a body plays has it by itself (section 37) */
-Object.defineProperty(PlatformMap.prototype, 'lane', { configurable: true, get() { return this._ln || (this._ln = new Lane(this)); } });
+Object.defineProperty(PlatformMap.prototype, 'lane', { configurable: true, get() { return laneBy(this); }, set: mine('lane') });
 /** place a shape in the level and make it solid, as map.solid does (section 21g): level.solid('crate', x, y, z, o). y is its depth, 0 the play plane: what stands clear of that is behind who walks there, or before him. -> the solid; draw it with r.shape(s.shape, s.px, s.py, s.z, s.o) */
-PlatformMap.prototype.solid = function (id, x, y, z = 0, o) { return this.lane.solid(id, x, y, z, o); };
+PlatformMap.prototype.solid = function (id, x, y, z = 0, o) { return laneBy(this).solid(id, x, y, z, o); };
 /** move a solid of the level's, as map.moveSolid does; what stands on it goes with it */
-PlatformMap.prototype.moveSolid = function (sol, x, y, z, o) { return this.lane.moveSolid(sol, x, y, z, o); };
+PlatformMap.prototype.moveSolid = function (sol, x, y, z, o) { return laneBy(this).moveSolid(sol, x, y, z, o); };
 /** place a thing worked by hand, as map.fixture does (section 24): level.fixture('switch', x, -6, z, { facing: 0 }), level.fixture('door', x, -8, z, { facing: Math.PI }). -> its E.Fixture: update(dt, [hero]) each step before the bodies, draw(r) each frame, hero.operate(it) */
-PlatformMap.prototype.fixture = function (id, x, y, z = 0, o) { const F = this.lane.fixture(id, x, y, z, o); if (F && F.solid) F.solid.thing = F; return F; };
+PlatformMap.prototype.fixture = function (id, x, y, z = 0, o) { const F = laneBy(this).fixture(id, x, y, z, o); if (F && F.solid) F.solid.thing = F; return F; };
 // the boxes a body's step is given, and what is placed in the level where it stands in the way (move's); one that has been moved under its feet takes it along
 PlatformMap.prototype._boxes = function (b, more, dt) {
   const L = more ? more.slice() : [], y = b.y || 0, d = b.w + 16 + Math.abs(b.vx || 0) * dt, on = b.ground && b.ground.of ? b.ground : null; for (const s of b._vbN || this._ln.solids) { const B = nearOf(s, b.x, d) && boxOf(s, y); if (B) L.push(B); }
@@ -13666,11 +13670,11 @@ Object.assign(Platformer.prototype, {
   // is it in what is placed there, by how much along the way: [the box, how far]; null: it is clear of that. (s: one of the solids about it)
   _vbInOf(s, y = this.y) { const B = nearOf(s, this.x, this.w) ? boxOf(s, y) : null, d = B ? (B.w + this.w) / 2 - Math.abs(B.x - this.x) : 0; return d > .01 && this.z < B.z + B.h - .01 && B.z < this.z + this.h - .01 ? [B, d] : null; },
   // has it come, from the depth y, into what is placed there? (back in its own depth it waits till it is past what it went behind)
-  _vbInto(y) { return (this._vbN || this._gbLv._ln.solids).some(s => this._vbInOf(s) && !this._vbInOf(s, y)); },
+  _vbInto(y) { return about(this).some(s => this._vbInOf(s) && !this._vbInOf(s, y)); },
   // what is placed there and comes at it as it stands, a ball that rolls, a door that shuts, takes it along, as on a tile map; not into a wall (nor what it stands on, or is as good as over)
   _vbShoved() {
     if (this.seated || this.hidden || this.action || this.heldBy || this._vbHeld()) return;
-    for (const s of this._vbN || this._gbLv._ln.solids) { const I = this._vbInOf(s); if (!I || (this.ground && this.ground.of === s) || this.z > I[0].z + I[0].h - 2.5) continue; const B = I[0], x = B.x + (this.x < B.x ? -1 : 1) * ((B.w + this.w) / 2 + .001); if (!_solidIn(this._gbLv, { x, z: this.z + .1, w: this.w - .02, h: this.h - .2 })) this.x = x; }
+    for (const s of about(this)) { const I = this._vbInOf(s); if (!I || (this.ground && this.ground.of === s) || this.z > I[0].z + I[0].h - 2.5) continue; const B = I[0], x = B.x + (this.x < B.x ? -1 : 1) * ((B.w + this.w) / 2 + .001); if (!_solidIn(this._gbLv, { x, z: this.z + .1, w: this.w - .02, h: this.h - .2 })) this.x = x; }
   },
   _rlIn(map, x, y, z) { return this._vbWall(x, z); },   // (along a rail: the ground body's asks with half its width)
   // out of the slide on its hip: up, or ducked where there is no room to stand
@@ -13694,8 +13698,8 @@ Object.assign(Platformer.prototype, {
   // a step with a verb asked for, or at work (update's): what comes before it, whoever has the step, and what comes after
   _vbStep(dt, level, ctl, solids) {
     if (!(dt > 0)) dt = 1e-9; lend(); this._vb = true; if (this.vy === undefined) this.vy = 0; if ((this.moves || this._mvS) && HOOKS.only) HOOKS.only(this, PLAT_MOVES); if (!this._doings) this._doings = [];
-    const pm = !!(level && level.cell && level.types), inp = !!ctl && typeof ctl.move === 'function', g0 = this.onGround, v0 = this.vx, z0 = this.z; this._gbLv = level; this._gbSo = solids; const M = this._m = pm ? laneOf(this, level, solids) : null, all = M && M.solids, much = pm && level.lane.solids.length > 3, far = 96 + Math.abs(v0) * dt * 2;
-    if (much) { this._vbN = level.lane.solids.filter(s => nearOf(s, this.x, far)); M.solids = all.filter(s => s.box || nearOf(s, this.x, far)); }   // (of a room full of things, those within reach of this step are asked about)
+    const pm = !!(level && level.cell && level.types), inp = !!ctl && typeof ctl.move === 'function', g0 = this.onGround, v0 = this.vx, z0 = this.z; this._gbLv = level; if (solids && level && level._ln && solids === level._ln.solids) solids = undefined; this._gbSo = solids; const M = this._m = pm ? laneOf(this, level, solids) : null, all = M && M.solids, much = pm && level._ln.solids.length > 3, far = 96 + Math.abs(v0) * dt * 2;
+    if (much) { this._vbN = level._ln.solids.filter(s => nearOf(s, this.x, far)); M.solids = all.filter(s => s.box || nearOf(s, this.x, far)); }   // (of a room full of things, those within reach of this step are asked about. solids: the level's own placed ones handed in there too are had once)
     if (this.staminaMax && this.stamina === undefined) this.stamina = this.staminaMax; if (this._h0 === undefined) this._h0 = this.h; if ((this.y || 0) !== this._yL) this._y0 = this._yL = this.y = this.y || 0;   // (_y0: its own depth, where the game last put it; _yL: where this section left it)
     let ix = inp ? ctl.move()[0] : (ctl && ctl.x) || 0; if (Math.abs(ix) < .25) ix = 0; const x0 = ix, S = {}, on = a => inp ? !!ctl.map[a] && ctl.down(a) : !!(ctl && ctl[a]);
     let jump = inp ? ctl.buffered('jump', this.buffer) : !!(ctl && ctl.jumpPressed), down = on('down'); const up = on('up'), fresh = down && !this._vbDn, spend = () => { if (inp && jump) ctl.consume('jump'); jump = S.jumped = false; }; this._vbDn = down;   // (spend: the press is used up on this; one press is one thing)
@@ -13835,10 +13839,10 @@ Object.assign(Platformer.prototype, {
   // the block its hands could have where it stands: [the block, the side it is on (1: its right), the gap], or null. A box of its step's solids or a shape placed in the level, on its own floor, too high to step onto, that says pushable
   _vbBlock(reach) {
     let best = null; const y = this.y || 0, at = B => { const s = B.of || B, k = Math.sign(B.x - this.x) || 1, gap = Math.abs(B.x - this.x) - (B.w + this.w) / 2; if (!s.pushable || s.heldBy || s.solid === false || gap < -2 || gap > reach || Math.abs(B.z - this.z) > 2.5 || B.h < 6 || (best && best[2] <= gap)) return; best = [B, k, gap]; };
-    for (const s of this._gbSo || []) if (s) at(s); for (const s of this._vbN || this._gbLv.lane.solids) { const B = s.pushable && nearOf(s, this.x, 24) && boxOf(s, y); if (B) at(B); } return best;
+    for (const s of this._gbSo || []) if (s) at(s); for (const s of about(this)) { const B = s.pushable && nearOf(s, this.x, 24) && boxOf(s, y); if (B) at(B); } return best;
   },
   // what else is solid to a block, or (none) to the body: the boxes of its step, and the shapes placed in the level
-  _vbRest(B) { const y = this.y || 0, x = this.x, of = B && B.of, L = (this._gbSo || []).filter(s => s && s !== B && s !== this); for (const s of this._vbN || this._gbLv.lane.solids) { const q = s !== of && nearOf(s, x, 80) && boxOf(s, y); if (q) L.push(q); } return L; },
+  _vbRest(B) { const y = this.y || 0, x = this.x, of = B && B.of, L = (this._gbSo || []).filter(s => s && s !== B && s !== this); for (const s of about(this)) { const q = s !== of && nearOf(s, x, 80) && boxOf(s, y); if (q) L.push(q); } return L; },
   // a block put so much further along, and so much higher
   _vbPut(B, dx, dz) { const s = B.of; if (!s) { B.x += dx; B.z += dz; return; } this._gbLv.moveSolid(s, s.px + dx, undefined, s.z + dz); boxOf(s, this.y || 0); },
   // pushed along by d, as far as a wall or what else stands there lets it: how far it went
