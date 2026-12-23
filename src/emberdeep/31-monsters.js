@@ -240,9 +240,10 @@ function MON_drawJavelin(g, x, y, p, r) {
   px.disc(g, bx, by, 1.3 * zm, b.lt); px.dot(g, bx + .5, by + .5, b.sh);   // the knuckle end
   px.dot(g, tx, ty, '#ffffff');
 }
-/** a javelin that missed: it sticks in the floor, quivers and sinks away (or shatters on a wall) */
+/** a javelin that missed: it sticks in the floor, quivers and sinks away, or in the wall, for longer, till it works loose and drops */
 function MON_stuck(p) {
-  if (p.z > 1.5) { P.bits(p.x, p.y, p.z, 6, MON_BONE); sfx('crack', { vol: .25, pitch: 1.6 }); return; }
+  if (p.z > 1.5 && MOV.off) { P.bits(p.x, p.y, p.z, 6, MON_BONE); sfx('crack', { vol: .25, pitch: 1.6 }); return; }
+  if (p.z > 1.5) { MON_stuckIn(p); return; }
   const a = Math.atan2(p.vy, p.vx), x = p.x, y = p.y, b = E.tones('#d8cfb4'); P.dust(x, y, 0, 4); P.bits(x, y, 1, 3, ['#4a4050', '#2a2430']); sfx('thud', { vol: .2, pitch: 2.2 });
   FX.visual(1.8, (r, u) => {
     if (!r.visible(x, y, 0)) return;
@@ -250,6 +251,16 @@ function MON_stuck(p) {
       const k = u > .75 ? (1 - u) / .25 : 1, q = u < .15 ? Math.sin(u * 120) * (1 - u / .15) * 1.2 : 0, zm = r.view.zoom || 1;
       const [bx, by] = r.w(x - Math.cos(a) * 6 * k - Math.sin(a) * q, y - Math.sin(a) * 6 * k + Math.cos(a) * q, 5 * k), [tx, ty] = r.w(x, y, 0);
       px.line(g, bx, by + 1, tx, ty + 1, b.deep, Math.max(1, Math.round(zm))); px.line(g, bx, by, tx, ty, b.base, Math.max(1, Math.round(1.4 * zm))); px.disc(g, bx, by, 1.3 * zm, b.lt);
+    });
+  });
+}
+function MON_stuckIn(p) {
+  const l = Math.hypot(p.vx, p.vy, p.vz || 0) || 1, d = [p.vx / l, p.vy / l, clamp((p.vz || 0) / l, -.7, .2)], x = p.x, y = p.y, z = p.z, b = E.tones('#d8cfb4'); P.bits(x, y, z, 4, ['#5a5068', '#3a3448', '#d8cfb4']); P.dust(x, y, z, 2, { speed: 20 }); sfxAt('hnd_blade_stone', p, { vol: .35, pitch: 1.5 });
+  FX.visual(7, (r, u) => {
+    if (!r.visible(x, y, z)) return; const q = u < .05 ? Math.sin(u * 520) * (1 - u / .05) : 0, f = clamp((u - .94) / .06, 0, 1), fall = f * f, zm = r.view.zoom || 1;
+    r.queue(x - d[0] * 2, y - d[1] * 2, z, g => {   // (its point in the stone, and it stands out from it as it came; at the end it tips and is gone behind the skirting)
+      const H = z * (1 - fall), [bx, by] = r.w(x - d[0] * 10 - d[1] * q, y - d[1] * 10 + d[0] * q, Math.max(0, H - d[2] * 10 * (1 - fall) + q * .4)), [tx, ty] = r.w(x + d[0], y + d[1], Math.max(0, H + d[2]));
+      px.line(g, bx, by + 1, tx, ty + 1, b.deep, Math.max(1, Math.round(zm))); px.line(g, bx, by, tx, ty, b.base, Math.max(1, Math.round(1.4 * zm))); px.disc(g, bx, by, 1.3 * zm, b.lt); px.dot(g, bx + .5, by + .5, b.sh);
     });
   });
 }
@@ -373,18 +384,21 @@ def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human',
 /* =============================================================================
  * GRAVE BRUTE: a hulking corpse in shackles (size 1.5, mass 3). Haymaker and sweep up close; a telegraphed ground
  * slam (a crouch, a hop, both fists down, a shockwave); a head-down charge down a red lane that bowls monsters aside,
- * and dazes it if it meets a wall (bait it into one)
+ * and dazes it if it meets a wall (bait it into one). With him out of its reach and something light beside it, a husk or a
+ * powder keg, it takes that up over its head and throws it at him (MON_heft): a circle on the floor says where from the
+ * first moment, and he rolls out of it, or his blade meets the body in the air and sends it back (23b-throw.js)
  * ============================================================================= */
 const MON_SLAM = { rel: true, hand: 'both', plane: 'side', a0: 2.05, a1: -1.2, reach: 6.8, blade: 0, lunge: 1.5, lean: .7, crouch: .8, hold: .5, twist: 0, wind: .5, active: .12, recover: .6 };
 def('ai', 'brute', { update(m, dt) {
   const h = AI.target(m), a = m.ai;
-  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; }
-  a.slamCd -= dt; a.chargeCd -= dt;
+  if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; if (!MOV.off) a.heftCd = 2 + Math.random() * 3; }
+  a.slamCd -= dt; a.chargeCd -= dt; a.heftCd -= dt;
   if (m.sp) { if (!m.sp.update(dt * statusSpeed(m))) { m.sp = null; m.rigState = null; m.tok = false; m.canFly = false; } return; }
   if (AI.aware(m) && m.stunT <= 0 && !m.atk && !h.dead) {
     const d = Math.hypot(h.x - m.x, h.y - m.y);
     if (a.chargeCd <= 0 && d > 64 && d < 170 && MON_los(m, h) && AI.takeTurn(m)) { m.sp = MON_charge(m, h); a.chargeCd = 7 + Math.random() * 3; m.tok = true; return; }
     if (a.slamCd <= 0 && d < 54 && AI.takeTurn(m)) { m.sp = MON_slam(m, h); a.slamCd = 6.5 + Math.random() * 2.5; m.tok = true; return; }
+    if (a.heftCd <= 0 && d > 70 && d < 185 && !MOV.off && MON_los(m, h)) { const q = MON_load(m, h); if (!q) a.heftCd = .5; else if (AI.takeTurn(m)) { m.sp = MON_heft(m, h, q); a.heftCd = 8 + Math.random() * 3; m.tok = true; return; } }
   }
   MON_fight(m, dt, { turn: 2.2 });
 } });
@@ -433,6 +447,47 @@ function MON_cracks(x, y, R, dur = 2.6) {
     const al = u < .6 ? .95 : (1 - u) / .4 * .95;
     r.decal(() => { const g = r.tgt; px.blend(g, al, 'normal', () => { for (const pts of cr) for (let k = 1; k < pts.length; k++) { const A0 = r.w(pts[k - 1][0], pts[k - 1][1], 0), B = r.w(pts[k][0], pts[k][1], 0); px.line(g, A0[0], A0[1] + 1, B[0], B[1] + 1, '#8a8098'); px.line(g, A0[0], A0[1], B[0], B[1], '#0e0a12', k < 2 ? 2 : 1); } }); });
   });
+}
+/** what a Brute may throw at hero h: the nearest husk of a thing (nothing heavier, no elite, nobody at a blow or in another's hands) or powder keg within 40 of it, on his side sooner; null: nothing */
+const MON_HEFT = { mass: 1.2, reach: 40, walk: .8, lift: .72, aim: .5, lock: .26, r: 25, hits: { hero: { hit: 1.3, kb: 230, keep: .3 }, foe: { hit: .5, kb: 150, up: 50, daze: .4, most: 2, keep: .8, heavy: -.2 } } };
+function MON_load(m, h) {
+  let best = null, bd = MON_HEFT.reach; const M = ED.L && ED.L.map, look = (q, more) => { const d = Math.hypot(q.x - m.x, q.y - m.y) + more + (Math.hypot(q.x - h.x, q.y - h.y) < 60 ? 30 : 0); if (d < bd && (!M || M.los(m.x, m.y, q.x, q.y))) { bd = d; best = q; } };
+  for (const q of ED.foes) if (q !== m && !q.elite && !q.atk && !q.sp && !holdNot(q, m, { act: 'aloft' /* not words */, mass: MON_HEFT.mass })) look(q, 0);
+  if (ED.L) for (const k of ED.L.things) if (k.kind === 'keg' && !k.dead && k.fuse < 0 && !k.heldBy && !k.MOV_fly) look(k, -8); return best;
+}
+/** the kegs that Brutes hold: { k, m }. One slain or shaken out of it lets it stand where he is */
+const MON_kegs = [];
+BUS.on('step', () => { for (let i = MON_kegs.length - 1; i >= 0; i--) { const { k, m } = MON_kegs[i]; if (m.alive && m.sp && m.sp.keg === k) continue; MON_kegs.splice(i, 1); if (k.dead || k.heldBy !== m) continue; k.heldBy = null; k.hidden = false; k.solid = k.hittable = true; k.x = m.x; k.y = m.y; } });
+/** the Brute goes to q (a foe or a keg), takes it up over its head and throws it at hero h */
+function MON_heft(m, h, q) {
+  const K = MON_HEFT, keg = q.kind === 'keg', lump = keg ? null : EXE_lump(q), up = (m.head || 42) * m.scale + 3; let st = 'walk' /* not words */, t = 0, A = null, tel = null, to = null, thrown = false;
+  const hands = (ahead, z) => ({ hold: [ahead, z, 6, 9], expr: 'angry' }), over = () => (keg ? hands(1, up) : THR_hands(m, q));
+  const S = { kind: 'heft', v: -1, holds: null, keg: null, update(dt) {
+    t += dt; if (st !== 'throw' && (keg ? q.dead || (st !== 'walk' && q.heldBy !== m) : !q.alive || (st !== 'walk' && (!q.act || q.act.by !== m)))) { if (tel) tel.cancelled = true; return false; }   // (it is gone, or he has had it out of its hands)
+    if (st === 'walk') {
+      const a = angTo(m, q), d = Math.hypot(q.x - m.x, q.y - m.y); m.facing = E.approachAng(m.facing, a, dt * 7); m.rigState = { expr: 'angry' };
+      if (d > m.r + q.r + 5) { if (t > K.walk) return false; AI.move(m, [Math.cos(a), Math.sin(a)], dt, 1.9); return true; }
+      m.vx = m.vy = 0; if (!keg && holdNot(q, m, { act: 'aloft' /* not words */, mass: K.mass })) return false;
+      tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: K.r, dur: K.lift + K.aim + .75, owner: m, follow: h }); sfx('monSnort', { vol: .6 }); sfxAt('hnd_heave', m, { pitch: .6 }); st = 'lift'; t = 0;
+      if (keg) { q.heldBy = m; q.hidden = true; q.solid = q.hittable = false; S.keg = q; S.v = q.v | 0; MON_kegs.push({ k: q, m }); }
+      else { A = EXE_measured(q, () => new E.Action('heave', Object.assign({ body: m, other: q, speed: .76 / K.lift }, lump))); holdFoe(q, m, { act: 'grabbed' /* not words */, rig: {} }); S.holds = q; }
+    }
+    if (st === 'lift') {
+      const u = Math.min(1, t / K.lift); if (keg) { m.vx *= .8; m.vy *= .8; m.rigState = u < .4 ? Object.assign(hands(9, 9 + 14 * u), { crouch: true }) : hands(lerp(9, 1, (u - .4) / .6), lerp(15, up, E.ease.inOut((u - .4) / .6))); } else { A.update(dt); m.rigState = A.rigState(); THR_told(q, A); }
+      if (u < 1) return true; st = 'aim'; t = 0; m.z = 0; if (!keg) foeAct(q, { name: 'aloft' /* not words */, by: m, u: 1 });
+    }
+    if (st === 'aim') {
+      m.vx *= .8; m.vy *= .8; m.facing = E.approachAng(m.facing, Math.atan2(tel.y - m.y, tel.x - m.x), dt * 6); m.rigState = over(); if (t > K.aim - K.lock && tel.follow) tel.follow = null; if (t < K.aim) return true;
+      to = [tel.x, tel.y]; st = 'throw' /* not words */; t = 0; if (!keg) { A = EXE_measured(q, () => new E.Action('hurl', Object.assign({ body: m, other: q, at: { x: to[0], y: to[1] }, speed: 1.3 }, lump))); foeAct(q, { name: 'grabbed' /* not words */, by: m, rig: {} }); } sfxAt('hnd_heave', m, { pitch: .7, vol: .9 });
+    }
+    if (keg) {   // (.2 s back, and away on the keg's own arc: 24-moves.js)
+      const u = clamp(t / .2, 0, 1); m.rigState = u < 1 ? hands(lerp(1, -4, u), up) : { toss: clamp((t - .2) / .3, .3, 1), expr: 'shout' };
+      if (u >= 1 && !thrown) { thrown = true; S.keg = null; S.v = -1; q.heldBy = null; q.MOV_fly = q.MOV_thrown = true; const d = Math.hypot(to[0] - m.x, to[1] - m.y); MOV.flying.push({ k: q, h: m, x0: m.x, y0: m.y, z0: up, x1: to[0], y1: to[1], t: 0, T: clamp(d / 210, .35, .6), x: m.x, y: m.y, z: up, lx: m.x, ly: m.y, spin: m.facing }); sfxAt('hnd_whoosh', m, { pitch: .8 }); }
+      return t < .55;
+    }
+    A.update(dt); m.rigState = A.rigState(); if (!thrown) { THR_told(q, A); if (A.left) { thrown = true; S.holds = null; THR_fling(m, q, { to, from: A.otherState().pairedU, spare: true, hits: K.hits, up: 70 }); } } return !A.done;
+  } };
+  return S;
 }
 function MON_charge(m, h) {
   const ang = angTo(m, h), len = Math.min(210, Math.hypot(h.x - m.x, h.y - m.y) + 50), AIM = .8, SPD = 240 * clamp(m.speed / 24, .9, 1.3);
@@ -531,6 +586,7 @@ def('archetypes', 'brute', { name: TX('monster.brute.name'), tags: ['undead', 'm
   post(m, r) {
     if (!m.alive || !m.sp) return;
     if (m.sp.kind === 'slam') m.rig.drawSmear(r, CLAW_SMEAR);
+    else if (m.sp.kind === 'heft') { if (m.sp.v >= 0) { const L1 = m.rig.hand('L'), R1 = m.rig.hand('R'); MOV_drawKeg(r, (L1[0] + R1[0]) / 2, (L1[1] + R1[1]) / 2, Math.max(0, (L1[2] + R1[2]) / 2 - 5), m.sp.v); } }   // (the keg in its hands)
     else if (m.rigState && m.rigState.dash) MON_ghost(m, r, '#ff6a4a', .05, .3);
   } });
 

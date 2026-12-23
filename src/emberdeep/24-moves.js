@@ -576,7 +576,7 @@ function MOV_flights(dt) {
 function MOV_burst(f, x, y) {
   const k = f.k; k.x = x; k.y = y; k.MOV_fly = false; k.hidden = false; k.solid = false; k.hittable = false;
   if (k.onHit && k.fuse < 0) k.onHit({ src: f.h, amount: 0, tags: ['toss'] });
-  k.fuse = .01; k.src = f.h;
+  k.fuse = .01; k.src = isHero(f.h) ? f.h : foeCredit(f.h);   // (a Brute's throw: 31-monsters.js. What it does to its own is the hero's)
 }
 /** where a held keg sits (its bottom's middle, a world point), for a body posed with state s (hold, toss): between its
  *  hands; while low on its sides (the hands at its middle), over the head on them, in the heave between them */
