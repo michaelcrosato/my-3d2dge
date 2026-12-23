@@ -464,7 +464,8 @@ function drawFoeAt(m, r) {
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const flat = EXE_flatNow(m); if (flat !== null) { EXE_splat(m, r, alpha, flat); return; }
   const pg = MOV.off ? 0 : EXE_paged(m);
-  let [fl, fm, oc] = foeTint(m); if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
+  let [fl, fm, oc] = foeTint(m); if (fl && HLD.pairs.size && HLD_with(m)) fm *= .4;   // (the hero who is drawn with it is not the one who was struck)
+  if (thin > 0) { fl = '#ffffff'; fm = clamp(thin * 1.5 - .1, 0, .95); }
   const outline = OPT.outlines !== false && !(PERF.low && !m.elite && !m.boss);   // the governor drops ordinary outlines when frames run long
   const sunk = foeSunk(m), lay = m.rig ? foeAslant(m, view, !!m.act && m.act.name === 'floored') : view; if (sunk || m.z < 0) { /* (it stands in a hole, not on the floor: FAL_holes, 30-foe-falls.js; or hangs under a lip) */ } else if (m.lying && m.lying !== 'seat' && m.rig) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * s * (m.z > 0 ? Math.max(.4, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });

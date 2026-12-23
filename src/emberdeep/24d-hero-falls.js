@@ -17,9 +17,9 @@
  * world how he died goes with his numbers (netVitPack), so every screen shows the same death.
  * Private names start with HFL_. No words.
  * ============================================================================= */
-/** he is knocked down for t seconds and gets up again (knockDown, 20-hero.js: the moves on). laid: somebody has laid him there already: no hop */
-function heroKnocked(h, t, laid = false) {
-  const from = h.hitA === undefined ? 0 : E.angDiff(h.facing, h.hitA), by = E.lieBy(from); let lie = by, up = null, z = 0, vz = laid ? 0 : MOV_hop(h), wall = -1; MOV.applied = true; HFL_bare(h);
+/** he is knocked down for t seconds and gets up again (knockDown, 20-hero.js: the moves on). laid ('back', 'face', 'left', 'right'): somebody has laid him there already, so: no hop */
+function heroKnocked(h, t, laid = null) {
+  const from = h.hitA === undefined ? 0 : E.angDiff(h.facing, h.hitA), by = laid || E.lieBy(from); let lie = by, up = null, z = 0, vz = laid ? 0 : MOV_hop(h), wall = -1; MOV.applied = true; HFL_bare(h);
   handsEvent('felled', Object.assign({ h }, by === 'back' ? null : { lie: by }));
   startAction(h, { name: 'down', felled: true, cancel: false, moveK: 0, face: h.facing, z: 0, rig: { down: 1, lie, hurt: !laid, hitK: 1, hitFrom: from }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2); if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; }

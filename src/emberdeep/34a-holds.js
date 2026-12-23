@@ -12,6 +12,8 @@ const HLD_K = { near: 90, first: 60 };
 /* ---------- 1. the pair ---------- */
 /** fn with both of p's bodies measured as the engine's figures of two are (EXE_measured): Codex and Dan by how high they stand */
 const HLD_sized = (p, fn) => EXE_measured(p.m, fn, p.h);
+/** the figure the engine is to take a body of its own for: its own where it has shoulders (Dan), else nobody's in particular (Codex: a plain one, as high as he floats) */
+const HLD_PLAIN = Object.freeze({}), HLD_body = u => (u.rig instanceof E.Humanoid || (u.rig && u.rig.J && u.rig.J.shL) ? undefined : HLD_PLAIN);
 /** has nothing else hero h's body: no way of his own, no lip, no rope, nobody's arms */
 const HLD_free = h => h.alive && !h.dead && !actPlaced(h.act) && !(h.act && h.act.noDown);
 /** does something in this level have hold of a hero, or reach for one, now: one at a time does */
@@ -71,7 +73,7 @@ function HLD_takes(h, m, id) {
     use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }],
     update(dt) { const on = HLD_hugs(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; }, end() { if (p.his) HLD_ends(p, 'gone' /* not words */); } });
   p.its = foeAct(m, { name: 'hugs', pair: p, rig: {} });
-  p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map, lump: false, time: Math.max(.1, TUNE.holdTime - on), then: S.then, tug: S.tug, creep: S.creep, open: 0, shove: S.shove })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return null; }
+  p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map, lump: false, heldRig: HLD_body(h), time: Math.max(.1, TUNE.holdTime - on), then: S.then, tug: S.tug, creep: S.creep, open: 0, shove: S.shove })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return null; }
   HLD_sized(p, () => p.E0.update(S.skip)); HLD_told(p); handsEvent('seized', { h, by: m, how: S.kind }); return p;
 }
 /** the words both of them say this step, and where he is */
@@ -105,7 +107,7 @@ function HLD_blow(p) {
   dealDamage(h, { src: m, amount: m.dmg * S.blow * TUNE.holdHit, el: m.el, kb: 0, ang: m.facing });
 }
 /** he lies where the slam has left him, on his back, and gets up again as from any fall (heroKnocked, 24d-hero-falls.js) */
-function HLD_laid(h) { h.hitA = h.facing; heroKnocked(h, .45, true); }
+function HLD_laid(h) { h.hitA = h.facing; heroKnocked(h, .45, 'back'); }
 def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true,
   update(dt, m, a, all) { const p = a.pair; if (!p || p.over) return false; if (!p.his) HLD_hugs(p, all); return m.act !== a || !p.over; },
   struck(hit, m, a) { const p = a.pair, by = hit.src; if (p && p.his && ((by && by !== p.h && by !== m && by.team === 'hero') || hit.stun || (hit.kb || 0) >= 200)) p.friend = true; },
@@ -135,7 +137,7 @@ function HLD_ride(h, m) {
     update(dt) { const on = HLD_ridden(p, dt / (statusSpeed(h) || 1)); return h.act !== this || on; },   // (what goes on from it, a lip caught, is an action of its own)
     end() { if (p.his) HLD_ends(p, 'gone' /* not words */); } });
   p.its = foeAct(m, { name: 'ridden' /* not words */, by: h, pair: p, rig: {} });
-  p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map, onto: S.onto, seat: S.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: S.notch / (.2759 * S.k * TUNE.rideTime) })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return false; }
+  p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map, rig: HLD_body(h), onto: S.onto, seat: S.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: S.notch / (.2759 * S.k * TUNE.rideTime) })); if (!p.its) { HLD_ends(p, 'gone' /* not words */); return false; }
   HLD_told(p); sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.3 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); return p;
 }
 /** the use button on a giant on its knees: he crouches to spring, which both begin with: let go by then it is a tap, and he fells it (23-executions.js); held on, he goes up onto its shoulders for one last ride */
@@ -175,14 +177,14 @@ function HLD_isOff(p) {
 /** he is down again */
 function HLD_down(p) {
   const { h, m, E0: R } = p, s = p.act.rig, lie = s && s.down > 0 ? s.lie || 'back' : null, q = p.lands; p.his = false; h.z = 0; m.HLD_rest = game.time + p.S.rests; if (h.act !== p.act || !h.alive) { HLD_rid(p); return; }
-  if (p.off === 'thrown' /* not words */) { h.hitA = h.facing + (lie === 'face' ? Math.PI : 0); heroKnocked(h, .4, true); sfxBody(h, { hard: .8 }); shake(2); P.dust(h.x, h.y, 0, 9, { speed: 50 }); }
+  if (p.off === 'thrown' /* not words */) { h.hitA = h.facing; heroKnocked(h, .4, lie); sfxBody(h, { hard: .8 }); shake(2); P.dust(h.x, h.y, 0, 9, { speed: 50 }); }
   else { handsEvent('landed', { h, k: .5 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); if (!(q && q.roll && MOV_roll(h, q.dir))) endAction(h); } HLD_rid(p);
 }
 /** the rider is gone: what is left is a mount that goes on by itself for a moment (p.bolt), or nothing */
 function HLD_rid(p) { if (!p.its) HLD_ends(p, p.off || 'gone' /* not words */); }
 /** his blade goes into its neck: it hurts, it is what it lashes out at, and the last one is the end of it */
 function HLD_stabs(p) {
-  const { h, m } = p, el = (h.look && h.look.el) || 'phys', z = (h.z || 0) + 4, last = m.hp <= m.maxHp * TUNE.exeLife * (m.elite ? .6 : 1); p.stabs++; sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .35 }); P.impact(m.x, m.y, z, 5, '#ffe6a0'); P.sparks(m.x, m.y, z, 9, p.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(m.x, m.y, z, el, 7); game.freeze(.035); shake(2);
+  const { h, m } = p, el = (h.look && h.look.el) || 'phys', N = E.backOf(m, 'neck', { seat: p.S.seat }), z = (N.z + 3) * MOV_tall(game.view), last = m.hp <= m.maxHp * TUNE.exeLife * (m.elite ? .6 : 1); p.stabs++; sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .35 }); P.impact(N.x, N.y, z, 5, '#ffe6a0'); P.sparks(N.x, N.y, z, 9, p.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(N.x, N.y, z, el, 7); game.freeze(.035); shake(2);
   if (last) { HLD_slays(p); return; } dealDamage(m, Object.assign(heroHit(h, TUNE.rideStab, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: p.way })); if (m.alive) p.next = Math.min(p.next, .1); if (m.rig) m.rig.kick(3);
 }
 /** the last one: it goes down like a tree, and he rides it to where it falls and is off it */
@@ -275,7 +277,7 @@ BUS.on('draw', e => {
   if (UI_bare()) return; const r = e.r;
   for (const p of HLD.pairs) {
     const { h, m, E0 } = p; if (p.over || !p.his || p.kind !== 'hold' || E0.phase === 'out' || (E0.phase === 'grab' && !p.shut)) continue;
-    const top = Math.max(foeCrown(m, r.view), ((h.z || 0) + (h.head || 26)) * MOV_tall(r.view)) + 6, k = E0.left, u = game.reduceMotion ? 0 : Math.sin(game.time * 16), hot = p.pop > 0;
+    const top = Math.max(foeCrown(m, r.view), (h.rig.head()[2] + 5) * MOV_tall(r.view)) + 6, k = E0.left, u = game.reduceMotion ? 0 : Math.sin(game.time * 16), hot = p.pop > 0;
     r.overlay(g => {
       const [x, y] = r.w((h.x + m.x) / 2, (h.y + m.y) / 2, top), X = Math.round(x), Y = Math.round(y) - 6, w = 7 + Math.round(9 * k);
       for (const s of [-1, 1]) { const q = Math.round(X + s * (w + 2 + (u * s > 0 ? 2 : 0))), c = hot ? '#ffffff' : u * s > 0 ? HLD_COLOR[1] : HLD_COLOR[0]; px.poly(g, [[q + s * 7, Y], [q - s, Y - 6], [q - s, Y + 6]], '#0c0818'); px.poly(g, [[q + s * 5, Y], [q, Y - 4], [q, Y + 4]], c); }
