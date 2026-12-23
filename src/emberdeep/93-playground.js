@@ -6281,6 +6281,8 @@ function arrowLoose(pw, ball) {   // (ball: the range's, thrown from his other h
   sfx('whoosh'); say(ball ? W('say.ball') : pw > .9 ? W('say.full_draw') : W('say.arrow'));
 }
 /** a hit has cost him a heart; out: it was his last, and he is down, and comes round mended */
+/** the blow that takes his last heart: it lays him flat; but a person who has company sinks onto his face from it and crawls, for somebody comes (fallenStep) */
+const lastBlow = () => (person(yrig) && co ? undefined : { down: true, lie: 2.6 });
 function heartLost(out) { beaten = 0; hp.t = .8; sfx('hurt'); if (out) { hp.n = 0; game.shake(3); find = { what: FALLEN, t: 0, ph: 0 }; } else hp.n = Math.max(1, hp.n - 1); }
 /** the villager: his eyes follow the hero, he turns to him and waves as he comes near, and talks when spoken to */
 function villStep(dt) {      const dv = Math.hypot(mover.x - vill.x, mover.y - vill.y), talking = !!find && find.what === vill;
@@ -6795,7 +6797,7 @@ const yard = {
       if (mover.stomp(s)) { s.dead = 2; sfx('stomp'); }
       else if (mover.twirlHit(s)) { const a = Math.atan2(s.y - mover.y, s.x - mover.x); s.vx = Math.cos(a) * 120; s.vy = Math.sin(a) * 120; s.jump(170); s.dizzy = 3; sfx('swing'); }
       else if (s.dizzy <= 0 && !mover.invulnerable && !mover.twirling && Math.hypot(mover.x - s.x, mover.y - s.y) < mover.r + s.r && Math.abs(mover.z - s.z) < 12) {
-        const a = Math.atan2(s.y - mover.y, s.x - mover.x), out = hp.n <= 1, hit = mover.knock(s, out ? { down: true, lie: 2.6 } : Math.abs(E.angDiff(mover.facing, a)) > 2 ? { down: true } : undefined);   // (caught from behind he is thrown onto his face, and gets up)
+        const a = Math.atan2(s.y - mover.y, s.x - mover.x), out = hp.n <= 1, hit = mover.knock(s, out ? lastBlow() : Math.abs(E.angDiff(mover.facing, a)) > 2 ? { down: true } : undefined);   // (caught from behind he is thrown onto his face, and gets up)
         if (!hit && mover.blocked) {                                    // met on his guard from the front: it bounces off and he slides back a little, and off a block raised just in time it is left dizzy
           s.vx = Math.cos(a) * 80; s.vy = Math.sin(a) * 80; s.jump(110);
           if (mover.parried) { s.dizzy = 3; say(W('say.parry')); sfx('hit'); } else { say(W('say.blocked')); sfx('bump'); }
