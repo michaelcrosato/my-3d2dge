@@ -1,7 +1,7 @@
 // What a newcomer sees of the opening (src/emberdeep/59-opening.js), on a desktop and on a phone held upright, by the game's own camera: as he lands in either depth a chest and a fire stand on his picture the way he goes, and
 // no fire on it calls him another way (whoever did not know the way went into a dead end first: a phone's picture was full of it); the kegs' fire runs to the crack, the wall falls as the last of them goes off that lean on it,
 // and its mouth, the tome behind it and he himself are in the picture then, clear of the small map (it fell behind that, before its kegs, and nobody saw it), whether he lit it at the door or from the room before; and what
-// the picture leans to it, it leans back.
+// the picture leans to it, it leans back; with two of them, on one screen and in a split, too.
 import { game, check, done } from './lib.mjs';
 
 const T = 16, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -20,4 +20,10 @@ for (const [what, Q, V] of deskPhone) for (const [from, sx, sy, key] of [['at th
   let last = 0, i = 0, seen = null; const n = await Q.until(() => { i++; if (lean.some(k => !k.dead)) last = i; return w.st; }, 600); check(n > 0 && lean.length === 4 && lean.every(k => k.dead) && n - last < 4, `${what}, ${from}: the chain runs to the crack, and the wall falls as the last keg that leans on it goes off (${(n / 120).toFixed(2)} s)`, [n, lean.length, last]);
   await Q.step(40); const M = Q.X.hub.map(), clear = (x, y, z) => { const [a, b] = V.at(x, y, z); return V.sees(x, y, z) && !(a > M[0] - 4 && b < M[1] + M[3] + 4); }; seen = [clear(w.face[0], w.face[1], 10), clear(tome.x, tome.y, 16), V.sees(q.x, q.y, 12)]; check(seen[0] && seen[2] && (seen[1] || !key), key ? 'its mouth and the tome are in the picture, clear of the small map, and so is he' : 'its mouth is in the picture, and so is he', [V.at(w.face[0], w.face[1], 10), V.at(tome.x, tome.y, 16), V.at(q.x, q.y, 12), M]); await Q.step(300); const c = V.at(q.x, q.y); check(Math.hypot(c[0] - Q.X.game.W / 2, c[1] - Q.X.game.H / 2) < 60, 'after which it is back with him', c);
 }
+// ---------- two of them, on one screen and in a split ----------
+{ const Q = await game({ depth: 1, search: '?opening=on', heroes: 2, keep: true, draw: 4 }), { X, ED } = Q, L0 = ED.L, w = L0.RMS[0].wall, R = []; X.BUS.on('draw', e => { R[e.r.viewport ? e.r.viewport.i : 0] = e.r; }, 'global'); ED.foes.length = 0;
+  for (const split of [false, true]) {
+    X.party.split(split); w.st = 0; w.look = w.eye = 0; ED.heroes.forEach((h, i) => { h.inv = 1e9; Q.put(h, (39.6 + i) * T, (18.8 + i) * T, -Math.PI / 2); }); X.game.cam.snap = true; await Q.step(90); const where = () => ED.heroes.map((h, i) => { const r = R[split ? i : 0], v = r.viewport || { x: 0, w: X.game.W }, at = (x, y) => { const p = r.w(x, y, 10); return [p[0] - v.x, p[1], p[0] - v.x > 6 && p[0] - v.x < v.w - 6 && p[1] > 6 && p[1] < X.game.H - 6]; }; return [at(h.x, h.y), at(w.face[0], w.face[1])]; });
+    const a = where(); w.look = 1; await Q.step(100); const b = where(); await Q.step(300); const c = where(); check(b.every((q, i) => q[0][2] && q[1][2] && q[1][1] > a[i][1][1] + 20), split ? 'in a split each view leans to it by itself' : 'with two on one screen it leans to it as well, and keeps both of them', [a, b]); check(c.every((q, i) => far({ x: q[0][0], y: q[0][1] }, { x: a[i][0][0], y: a[i][0][1] }) < 12), 'and back', [a, c]);
+  } }
 done();
