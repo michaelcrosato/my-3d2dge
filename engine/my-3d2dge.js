@@ -15674,7 +15674,7 @@ Object.assign(Mover.prototype, {
  *                        down anywhere, with no option; a jump or a crouch press gets him up, and does no more
  *      hook(at, o)       A line with a hook, no longer than 110 (hookLen): at: a body, or a point [x, y, z]. The action below, with the masses and the map minded: a wall between stops it, and what it drags stops at a wall or at
  *                        the brink. o: that action's. Null where he can throw none now (in the air: { air: true }). hooked: where the hook is, for E.drawHook, or null
- *    tire.wallRun, tire.ropeDown: the stamina a second of each costs (0).
+ *    tire.wallRun, tire.ropeDown: the stamina a second of each costs (0). A thing in his hands is let go of for a rope and a hook, and keeps him from the rest of these.
  *
  *    THE ACTIONS, for a Mover (hero.play) or any other body. They place him, and look at no wall themselves.
  *      wallRun      { body, to, wall }   from where he stands along the wall and down at to: { x, y, z } or [x, y, z]. wall: map.wall's answer, or any { x, y, nx, ny }: a point of its face, and the way out from it; with none,
