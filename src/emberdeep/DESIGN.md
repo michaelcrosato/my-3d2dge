@@ -374,7 +374,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
   - an event about a hero names him (`h`, the hurt `tgt`, a hit's or a kill's `src`, `heroOf(src)` for an echo's): a listener reads him there, never player 1's hero (Several heroes);
   - hands: `use {h, u, what: 'begin' | 'hold' | 'done' | 'stop'}` (he is at a use of the depth's), `floor {L, cells}` (floor changed in play);
-  - stealth: `execute {h, m, kind: 'finish' | 'silent', how}` (an execution or a takedown dropped m; how: the finisher's id, none with the moves off), `alarm {m, n}` (a Warden rang: n monsters heard it);
+  - stealth: `execute {h, m, kind: 'finish' | 'silent', how}` (an execution or a takedown dropped m; how: the finisher's id, none with the moves off), `friendThrown {h, f}` (hero h has thrown his friend f), `alarm {m, n}` (a Warden rang: n monsters heard it);
   - hands: a hold, a throw, a lid, a crank, a ride and the rest of what hands do, told by `handsEvent(name, e)` (Hands: sounds and events, below);
   - frame: `step {dt, L}`, `draw {r, L}`, `minimap {g, at(x, y), inside([sx, sy]), big}` (the HUD's minimap as it is drawn: a dot of one's own goes in over the map and under the hero's;
     at(x, y) is a world point's place in it).
@@ -830,8 +830,9 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 - **It dies as the blow lands**, and lies as it was left: `m.lies`, `{ paired }` (the pair's last picture), `{ dieBy }` or `{ lie }`. Whoever fells a monster with a picture of its own sets it before the blow; the corpse reads it. In a shared world it dies as it comes to rest.
 - **Up over his head** it stops what is shot at him (`takes(hit, amt)` on the action, asked by `heroBeforeHit`), for `TUNE.foeGrip` seconds; he walks. Let go, or a skill's press, and it flies where he aims (`THR_aim`): the ring on the floor says where, and whoever and whatever would answer has a ring of its own.
   `THR_fling(by, m, o)` is the ground's flight with a finisher's numbers: through its pack like pins, dead where it comes down. A thing a body may be sent at says so itself: `takes: 3` (how gladly), beside the kinds `EXE_TAKES` knows.
+- **A friend** of this device who stands by him, doing nothing, may be lifted and thrown as well (`THR_friend`: a use of each hero for the others, the last of all that asks for the button), and comes down as off a launch pad. Any press of his own lets him down.
 - **A Brute does it too** (31-monsters.js, `MON_heft`): a husk or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
-- **Off** in versus (the throw), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
+- **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
 - **Tests:** `node tools/ed-hands-test.mjs finish hurl heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
 
 ## Hands: the yard
