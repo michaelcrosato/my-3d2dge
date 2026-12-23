@@ -34,6 +34,7 @@ The **core** files are:
 18-characters.js    playable characters: def('characters'), the body contract, checkRig(), charRig(), the Wanderer
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
+24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
@@ -210,6 +211,8 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `layouts` | 50-levels-core.js | `halls` (core), `islands`, `arena`, `caves` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
 | `characters` (playable heroes) | 18-characters.js (recipe: `docs/CHARACTERS.md`) | `wanderer` (core), `codex` (21-codex.js), `dan` (22-char-dan.js) |
+| `moves` (what a body does that is no walk, blow or cast) | 18-characters.js | (Hands: one row a move, below) |
+| `leftArm` (what may want the Wanderer's left arm) | 20-hero.js | `flask`, `wound` |
 | `songs` | 70-audio.js | core: `town deep deep2 title` |
 | `scene` (one word: the plan's call 6) | 91-attract.js runs them, 91-reel.js holds them | a clip's id once published (a filming tool files its takes under it), in the order the loop plays them: Part G appends; a moment's id is its `hub:moment` tag's (the head lists them in this order) |
 
@@ -305,6 +308,27 @@ blocked to every walker, but the hero swims it: 24-moves.js `MOV_wet`, G-3), `ic
 
 ### Skill ids (contract, so powers, passives and the skills panel can refer to them)
 `blade`, `ember` (core); melee: `cleave whirlwind lunge leap uppercut kick flurry bladethrow`; spells: `frostnova chainlightning meteor voidrift bladestorm echo warcry blink`.
+
+### Hands: one row a move
+A move is said once, `def('moves', id, { ... })`, in the file of whoever makes it. The manual, the names a pose is made of and a row to copy are in `18-characters.js` ("one row a move"). In short:
+
+- **The Wanderer** wears the engine's words by himself: the action's `rig` says them (`rig: { stab: .2 }`), and no row is needed for him.
+- **Codex and Dan** show what the row's `codex` and `dan` say: a pose of names and numbers, keys along the word's number, or a function. It is laid over what the body does, never through the springs its hands
+  ride on, so a shot leaves from where it would have. `rate`: how fast it comes and goes; `rank`: which is laid over which; `instead`: words they are not told meanwhile; `not`: where it does not show.
+- **What a blow has of it** is `gives`: the hands and most of the body (left out), the hands alone (`'arms'`: a turn in the air, a slide), the hand that strikes alone (`'hand'`: from a seat the other holds on, a light in it stays up),
+  nothing (`'none'`: hands that hold on). A thing in both hands (`hold`) and the flask have theirs by themselves.
+- **What ails him** is of a kind (`of: 'ailment'`): say all he has, and the highest shows alone, as on the Wanderer (the engine's section 28); under every move he makes, and not on one who lies, hangs, swims or sits.
+- **Look before you draw one**: `24a-stand-ins.js` has a pose for some fifty words the engine has or the hands plan brings, for both, and brings their hands to any point of the world the state tells one to be on
+  (`handL`, `handR`: the engine's contacts). Take the row over, there or into a file of your own, and add what a player meets.
+- **The other screens** (ghosts, a shared world) get every number, `true` and short word of the rig's state by themselves, if its key is letters and digits, three at the least; a list travels where a row names its
+  key (`ghost`). What is in his hands there is the row's `held`: a painter, or `null` for nothing. Without one, `hold` is a powder keg.
+- **`gallery`** is its entry in the POSES reel (two lines in your part's lines file), **`stage`** how `MOV.stage(id)` begins it. The character test plays every stage with every hero.
+- **Checked by itself**: a row is a state of `checkRig` and of the character sheet. A body that stands still in it fails, and so does a name no body reads (as it stands, in `add`, in an idle's row) or a word that
+  reaches no other screen; `tools/hands/rows.mjs` holds all of them, `tools/hands/laid.mjs` what a blow, a load, the flask and one ailment beside another have of them.
+
+**The left arm** of the Wanderer has one owner (`20-hero.js`, "whose his left arm is"). What wants it once the rig has posed him says so with `def('leftArm', id, { rank, want, rate, pose })` and bends nothing itself:
+a wound 10, what he carries 30, a guard 60, the flask 90. The higher is laid over the lower, eased; a hand a skill has is let go of before it strikes. `heroLeftShare(h, id)` says how much of the arm is `id`'s now.
+The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and for the other screens; the checks, the sheet and the gallery pose his own arm by its owner.
 
 ## Core concepts you will use
 
@@ -439,7 +463,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - Deep packs vary (`packVariant`): an element (recolor + status), a shared affix on normal monsters, and Giant and Swarming packs.
 - The hero:
   - the dodge is a forward roll (the rig's `flip` state, the roll Emberdeep's hero had first: it post-rotates the joints and turns the cape and hair with them);
-  - drinking re-solves the left arm with IK;
+  - drinking re-solves the left arm with IK (one of those who may want it: Hands: one row a move);
   - a wounded hero hunches.
 - `24-moves.js`: **the hero's moves** (Part G of `git show c90d6af:docs/HANDOFF-52IN1.md`; D172, D173):
   what the engine's roaming hero (`E.Mover`, engine sections 17e to 17p) learned, brought to Emberdeep's hero as keys of his rig state that every body draws (the Wanderer the Humanoid's own poses,
@@ -520,7 +544,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
     not at all where an action says `collide: false`, and since G-4 not where he catches a lip, `MOV_catch`), lays him in the water where he is slain in it (`MOV_drowned`)
     and keeps his footsteps and his shadow from him where an action says so; `90-scenes.js` aims the level's flow field at `MOV_ground` and never sinks the camera under the floor with him,
     and opens no town portal from a rope, a line or a lip; `47-mechanics-b.js` ends a long launch in `MOV_roll`;
-    `18-characters.js` names the moves' keys and `headYaw` in the BODY CONTRACT, has a row for each in `CHAR_STATES` and holds every body to them in `checkRig`;
+    `18-characters.js` names the moves' keys and `headYaw` in the BODY CONTRACT and holds every body to their rows in `checkRig` (Hands: one row a move);
     `98-hub.js`'s frame carries `g`, a ghost's cape waits as his, a ghost paints the keg it holds and the rope it swings on and has no shadow while it swims or hangs, and a moment may be won by thrown kegs (`tosses:N`);
     `99-start.js` puts `MOV` on `window.__ed`.
     The knobs `knockHop`, `carrySpeed`, `kegThrow`, `swimSpeed`, `ledgeWait`, `fallCost`, `ropeRest` and `zipTop` are `01-tune.js`'s (the prescribed path).

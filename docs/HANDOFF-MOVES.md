@@ -197,9 +197,9 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
 8. **Into Emberdeep's game.** Emberdeep keeps its own controller: no `E.Mover` ever holds its hero, and a move comes
    in as a pose, or as a hero action under the game's own keys (D172; `24-moves.js`). The game has no jump (✕ is the
    dodge) and no pad button free (□ △ ○ L1 R1 R2 the skills, L2 the potion, the d-pad the map, labels, portal and
-   use, the right stick the aim). What a move owes there: its pose in both rigs of their own and its row of
-   `CHAR_STATES`, its ghost code (`MOV_GHOSTED`), a place in `NET_ACTS` if it has a press, the hero taken as `h` (the
-   party's census), the autopilot, the reel's moments and `TUNING.md`'s table of them, and the covers' chosen
+   use, the right stick the aim). What a move owes there: its row, `def('moves', id, { ... })` (`18-characters.js`, "one
+   row a move": its pose for both bodies of their own, the checks, the other screens, the gallery, its stage), a place in
+   `NET_ACTS` if it has a press, the hero taken as `h` (the party's census), the autopilot, the reel's moments and `TUNING.md`'s table of them, and the covers' chosen
    seconds read again (D241). Part G of `git show c90d6af:docs/HANDOFF-52IN1.md` is the record of the first eight.
 9. **Three large pieces of engine work, not one**, each in the tile map: slopes (D1), clearance
    (D6: a body's height by its stance, and a ceiling), and water with depth (E8).
@@ -1661,7 +1661,7 @@ as a file of joint offsets or a short clip, not new code each (Grok, Astra).
   taker's after, and tells the villager's figure `carryHand` while he holds it. `offer` and `accept` are on the
   bench, with every other action.
 - **H3. Eating and drinking** (all four): the hand to the mouth with the elbow out and the head tipped back, so it reads
-  from above (Emberdeep's flask is drunk with IK already, in the game's own code: `heroDrinkPose`, `20-hero.js`).
+  from above (Emberdeep's flask is drunk with IK already, in the game's own code: `def('leftArm', 'flask', ...)`, `20-hero.js`).
   *Built (#457):* two actions of the full engine, in a section of its own (11n), as two more of the gestures'
   tables. `hero.play('drink')` is lift, swig, lower, 1.16 seconds: the head tips back, the hand goes up with the
   mouth, and the elbow is out and over the shoulder; `on.swig` is the moment. `hero.play('eat')` is lift, bite,
