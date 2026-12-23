@@ -373,9 +373,9 @@ const netRigWords = m => { const a = m.act; return !a ? m.rigState : a.noMind ? 
  *  records never sees an act run back: it stays full for half a second after its end. (It slides into the next act's while the kind is the old one's still: the digit tells whose it is) */
 function netActPack(m) {
   const a = m.act; if (!a) return [0, m.actN && m.NET_actT > game.time ? 2 * m.actN + 1 : 0, 0]; m.NET_actT = game.time + .5; const by = a.by;
-  return [10 * (NET_KINDS().indexOf(a.name) + 1) + a.n % 10, netR2(2 * a.n + clamp(a.u || 0, 0, 1)), !by ? 0 : by.team === 'hero' ? -1 - netPid(by) : netNum(NET.idOf(by), -1) + 1];
+  return [netActCode(a.name, a.n), netR2(2 * a.n + clamp(a.u || 0, 0, 1)), !by ? 0 : by.team === 'hero' ? -1 - netPid(by) : netNum(NET.idOf(by), -1) + 1];
 }
-const NET_KINDS = () => NET_X.acts || (NET_X.acts = Object.keys(REG.foeActs));
+const NET_KINDS = () => NET_X.acts || (NET_X.acts = Object.keys(REG.foeActs)), netActCode = (name, n) => 10 * (NET_KINDS().indexOf(name) + 1) + n % 10;
 /** the same on a client: a stand-in for the host's act, with its kind's flags, picture and place, so that whoever asks m.act reads what he would on the host's copy; it runs nothing (net: true). What this
  *  copy's own hero began (no stand-in: he takes hold of it, he throws it) stays as it is here until the host has had the time to begin it too, and is his no more where the host does not say so then,
  *  or says that it is in somebody else's hands ('lost') */
@@ -434,7 +434,7 @@ function netFoeMake(id, d) {
     const m = d.b && Object.hasOwn(REG.bosses, d.b) ? spawnBoss(d.b, netNum(d.x), netNum(d.y), {}) : spawnMonster(d.k, netNum(d.x), netNum(d.y), { level: d.l, el: d.e, elite: d.q || 0, name: d.n, affixes: Array.isArray(d.a) ? d.a : d.q ? [] : undefined, scale: d.s, pal: d.p && typeof d.p === 'object' ? d.p : undefined, instant: !!d.i });
     if (!m) return null;
     if (m.boss) ED.boss = m; if (d.h > 0) m.hp = m.maxHp = d.h; if (d.g) m.pack = d.g; if (Array.isArray(d.w)) m.glow = d.w; m.NET_id = id; m.cool = 9;
-    if (m.arch.netMade) m.arch.netMade(m, d.o); if (netNum(d.c) > 0 && !MOV.off) { netActPut(m, NET_KINDS().indexOf('rising') + 1, 2 * netNum(d.c), 0); if (m.act) FAL_first(m, m.act); }   // (as it is first seen here too: 30-foe-falls.js)
+    if (m.arch.netMade) m.arch.netMade(m, d.o); if (netNum(d.c) > 0 && !MOV.off) { netActPut(m, netActCode('rising', netNum(d.c)), 2 * netNum(d.c), 0); if (m.act) FAL_first(m, m.act); }   // (as it is first seen here too: 30-foe-falls.js)
     return m;
   }));
 }
