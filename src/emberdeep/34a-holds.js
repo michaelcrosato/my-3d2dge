@@ -63,8 +63,8 @@ const HLD_COLOR = ['#ff5ad0', '#ffd0f4'], HLD_RIDE = '#a8f070';
 /** pairs: who is in whose arms, or up on whom, now; had: when somebody in this level was last let go of, or tore himself out (the world's own clock, ED.t), or null */
 const HLD = { pairs: new Set(), had: null };
 /** near: how near and in how clear a line a foe has to be that reaches for him; first: how long the depth a game begins in lets nobody be taken hold of; rest: how long after a hold nobody in the level reaches for anybody; hear: how long past the end
- *  of a hold the host waits for a player of another device to say how it went; again: a press of the use button up there that comes so soon after the last is one of a run that began on the floor; slow: how long after he has begun to spring a key let go of is a tap still */
-const HLD_K = { near: 90, first: 60, rest: 6, hear: .6, again: .45, slow: .1 };
+ *  of a hold the host waits for a player of another device to say how it went; again: a press of the use button up there that comes so soon after the last is one of a run that began on the floor; slow: how long after he has begun to spring a key let go of is a tap still; thrown: how far it throws him */
+const HLD_K = { near: 90, first: 60, rest: 6, hear: .6, again: .45, slow: .1, thrown: 45 };
 
 /* ---------- 1. the pair ---------- */
 /** the row of that id in R (REG.holds, REG.mounts), whole: what it leaves out is the Brute's, whose row is the first (a hold of another kind says for itself what it begins with, where it has him and what it ends in). Undefined: there is none */
@@ -211,7 +211,7 @@ const HLD_open = m => { const S = HLD_mount(m); return !!S && !MOV.off && !PTY.v
 const HLD_climbs = (h, m) => HLD_free(h) && !(h.dodgeT > 0) && HLD_open(m);
 /** hero h leaps up onto foe m's shoulders: his action and its act 'ridden', for as long as he is up. The pair, or false. sprung: so many seconds of his crouch have gone by already */
 function HLD_ride(h, m, sprung = 0) {
-  const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
+  const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, slung: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
   const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
     use: () => (p.off ? null : ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => HLD_used(p)]) }, 'ridden' /* not words */, HLD_ridden);
   p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map: ED.L && ED.L.map, rig: HLD_body(h), onto: S.onto, seat: p.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: p.far ? 0 : S.notch / (.2759 * S.k * TUNE.rideGrip) })); if (!had) { HLD_ends(p, 'gone' /* not words */); return false; }   // (.2759: what the engine's lurch wears at 1, over all of it)
@@ -235,8 +235,10 @@ BUS.on('step', ({ L: L0 }) => {
 }, 'global');
 /** what a blow on one who is up there does (its pack strikes at its knees, and at nothing): only what flies and what bursts reaches him, half of it, and it loosens his hold */
 function HLD_struck(p, hit, amt) {
-  const T = hit.tags || [], R = p.E0; if (!(T.includes('proj') || T.includes('blast')) || R.phase !== 'on') return 0; R.hit(p.h, hit.src || p.h.facing, { weight: .8 }); return amt * .5;
+  const T = hit.tags || [], R = p.E0; if (!(T.includes('proj') || T.includes('blast')) || R.phase !== 'on') return 0; HLD_jolts(p, hit.src || p.h.facing); return amt * .5;
 }
+/** a bolt or a blast meets him up there: from: who, or the way it flies */
+function HLD_jolts(p, from) { const h = p.h; p.slung = E.angDiff(p.way, typeof from === 'number' ? from : from.x === undefined ? h.facing : angTo(from, h)); p.E0.hit(h, from, { weight: .8 }); }
 /** a step of the mount's, with him on it or after him: where it goes, and its figure with it (own: its own clock's step) */
 function HLD_runs(p, dt, own) {
   const { m, S } = p; HLD_goes(p, dt); if (!p.its) return; HLD_told(p); if (p.fist) p.its.rig.attack = p.fist.state; if (p.brink > 0) Object.assign(p.its.rig, { tottering: clamp(1.05 - p.brink / S.brink, .3, 1), totterDir: 0 }); m.vz = 0; animFoe(m, own); p.its.posed = ED.t;
@@ -245,12 +247,20 @@ function HLD_runs(p, dt, own) {
 function HLD_ridden(p, dt) {
   if (p.over) return false; const { h, m, E0: R, far } = p; p.t += dt;
   if (p.its) HLD_runs(p, dt, dt * foeClock(m));
-  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); const q = HLD_asks(p), on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on) }));
+  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p), on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on) }));
   if (R.landed) { sfxAt('hnd_grip', h, { pitch: .8 }); handsEvent('mounted', { h, on: m }); shake(1.5); P.dust(m.x, m.y, 0, 8, { speed: 40 }); }
   if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
-  if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; R.hit(h, h.hitA === undefined ? h.facing : h.hitA + Math.PI, { weight: .8 }); }   // (a bolt has met him: the host has said so)
+  if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)
   if ((q.dodge || q.use) && !far && R.phase === 'on') HLD_leaps(p); if (R.phase === 'out' && !p.off) { p.off = R.why; HLD_isOff(p); }
   HLD_told(p); if (!on) HLD_down(p); return on;
+}
+/** does a throw that way from where u is end on open floor: as far as it throws anybody (HLD_K.thrown, and he slides on), or before the first wall that he would brush */
+const HLD_lands = (u, a) => {
+  const M = ED.L.map, c = Math.cos(a), s = Math.sin(a), free = d => [-5, 5].every(n => !M.solidAt(u.x + c * d - s * n, u.y + s * d + c * n)); let d = 0; while (d < HLD_K.thrown + 8 && free(d + 4)) d += 4; return d > 8 && [d - 8, d].every(k => botWalkable(ED.L, u.x + c * k, u.y + s * k));
+};
+/** his hold on it is gone: it throws him the way it threw him last, or, where that would end in the fire, the way nearest to it that does not (left to itself the engine does it, as the last of his hold goes: it knows the walls, and no fire) */
+function HLD_flings(p) {
+  const a = p.way + p.slung, way = [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI].map(q => a + q).find(q => HLD_lands(p.h, q)); HLD_sized(p, () => p.E0.throws(way === undefined ? a : way, { dist: HLD_K.thrown }));
 }
 /** the way he leaps off it, and how far: where he pushes, else behind it, else wherever there is floor to come down on */
 function HLD_leaps(p) {
@@ -390,8 +400,6 @@ function HLD_bowls(p) {
   const { h, m } = p; if (p.v < 40) return;
   eachEnemy('hero', m.x, m.y, m.r + 6, u => { if (u === m || u.boss || (u.act && u.act.rank >= 5) || p.t - (p.hits.has(u) ? p.hits.get(u) : -9) < 1) return; p.hits.set(u, p.t); const side = E.angDiff(p.way, angTo(m, u)) > 0 ? 1 : -1; dealDamage(u, Object.assign(heroHit(h, TUNE.rideHit * .5, { tags: ['aoe', 'ride' /* not words */] }), { kb: 190, up: 80, ang: p.way + side * .9, stun: .4 })); P.impact(u.x, u.y, 12, 6, '#fff2c4'); sfx('punch', { vol: .4 }); });
 }
-/** is there floor to come down on that way from foe m, as far as it throws anybody */
-const HLD_soft = (m, a) => [20, 34].every(d => botWalkable(ED.L, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d));
 /** its fists: it lashes out for him by itself every so often, at once when he has stabbed it, on the side where there are more of its own; he sees by the dip which way it will throw him. The blow goes through everybody on that side. In a shared world the host says when (m.HLD_n) */
 function HLD_lashes(p, dt) {
   const { h, m, S, E0: R } = p, F = p.fist, up = p.his && R.phase === 'on' /* not words */;
@@ -402,13 +410,13 @@ function HLD_lashes(p, dt) {
     if (u >= 1) { p.fist = null; p.next = S.every; } return;
   }
   if (ED.net === 'client') { if (m.HLD_n && m.HLD_n !== p.heard && HLD_lash(p, Math.sign(m.HLD_n))) p.heard = m.HLD_n; return; }
-  if (p.brink > 0 || (p.next -= dt) > 0) return; let n = 0; eachEnemy('hero', m.x, m.y, S.reach + 6, q => { if (q !== m) n += E.angDiff(p.way, angTo(m, q)) > 0 ? 1 : -1; }); let side = n ? Math.sign(n) : p.swings % 2 ? -1 : 1; if (!HLD_soft(m, p.way - side * Math.PI / 2) && HLD_soft(m, p.way + side * Math.PI / 2)) side = -side;   // (it throws him the other way: never into the fire where it can be helped)
+  if (p.brink > 0 || (p.next -= dt) > 0) return; let n = 0; eachEnemy('hero', m.x, m.y, S.reach + 6, q => { if (q !== m) n += E.angDiff(p.way, angTo(m, q)) > 0 ? 1 : -1; }); let side = n ? Math.sign(n) : p.swings % 2 ? -1 : 1; if (!HLD_lands(m, p.way - side * Math.PI / 2) && HLD_lands(m, p.way + side * Math.PI / 2)) side = -side;   // (it throws him the other way: never into the fire where it can be helped)
   if (HLD_lash(p, side)) m.HLD_n = side * (Math.abs(m.HLD_n || 0) % 9 + 1);
 }
 /** one of them, to that side (1: its right), each harder: it throws him square over its other side, so he leans the way the blow goes, and keeps his seat. False: it is at something */
 function HLD_lash(p, side) {
   const { m, S, E0: R } = p; if (R.phase !== 'on' || !R.buck(S.k * (1 + .12 * p.swings), { dir: p.way - side * Math.PI / 2 })) return false;
-  p.swings++; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m]), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;
+  p.swings++; p.slung = -side * Math.PI / 2; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m]), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;
 }
 /** the way its fist goes through whoever is there: a crescent over the floor, from behind it round to the front, dust off its end (every copy sees it: one of NET_MAKERS; shown: the rider, whose own copy has) */
 function HLD_sweeps(x, y, a, r0, half, side, shown = null) {
@@ -492,7 +500,7 @@ netFile({ makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }], HL
   HLD_stab: { go(h, g) { const p = HLD_of(h, 'ride' /* not words */); if (p && p.its && p.E0.phase === 'on' && NET.get('foe', g[0]) === p.m) { p.E0.stab(); netAs(h, () => HLD_stabs(p)); } return true; } },
   HLD_off: { go(h, g) {
     const p = HLD_there(h, g), R = p && p.E0; if (!p || R.phase === 'out') return true; if (R.phase !== 'on') return false; if (g[0] === 'over') { if (typeof g[5] === 'string' && Object.hasOwn(EXE_FALLS, g[5])) netAs(h, () => HLD_over(p, g[5])); return true; }
-    const dir = netNum(g[5]), d = clamp(netNum(g[6]), 0, 60); if (g[0] === 'off') { p.lands = { dir, d, roll: !!g[7] }; HLD_sized(p, () => R.off(dir, { dist: d || 30 })); } else HLD_sized(p, () => R.throws(dir)); return true;
+    const dir = netNum(g[5]), d = clamp(netNum(g[6]), 0, 60); if (g[0] === 'off') { p.lands = { dir, d, roll: !!g[7] }; HLD_sized(p, () => R.off(dir, { dist: d || 30 })); } else HLD_sized(p, () => R.throws(dir, { dist: HLD_K.thrown })); return true;
   } }
 } });
 /* for tests and tools */
