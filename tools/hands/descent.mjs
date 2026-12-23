@@ -39,6 +39,13 @@ check(!lost.length, `a skill or a roll pressed in the fall goes off ${Math.min(.
 check(!leapt.length, 'whatever cuts a landing short, he goes on from where he is: down off the gear, the slab and the puffball on his own feet, never put on his place', leapt.slice(0, 6)); check(!unseen.length, 'and however he hurries, what he comes down in is seen for a tenth of a second', unseen.slice(0, 6));
 check(!X.MOV.applied, 'and none of it counts as a move of the fight (tools/ed-moves-test.mjs, inert)');
 
+// ---- what he lands in goes by his clock, and on without him ----
+{ h = ED.hero; const A = X.game.audio, say = A.sfx, heard = []; A.sfx = function (name, ...a) { heard.push(name); return say.apply(this, [name, ...a]); }; const bad = []; let slip = 0;
+  for (const [t, name, times] of [['cavern', /hnd_(earth|pillar_land)/, 6], ['clockwork', /hnd_body_wall/, 1], ['ruins', /hnd_body_stone/, 2], ['ossuary', /hnd_bones/, 3], ['fungal', /hnd_body_soft/, 3]]) for (const press of [false, true]) {
+    G.hand(h); G.put(h, ox, oy, .7); h.cds = {}; h.ember = h.maxEmber; D.drop(h, 150, { as: t }); const a = h.act, Q = a.drop, l = ED.L.DWN_left || (ED.L.DWN_left = []); l.length = 0; heard.length = 0; a.arrives = a.placed = true; let k = 0; await G.step(260, i => { if (press && i === 9) G.press(h, 's0'); if (h.act === a && l[0]) slip = Math.max(slip, Math.abs(l[0].t / l[0].land - Q.k)); if (h.act !== a) { h.act = null; h.slotQ = null; k++; } });
+    const n = heard.filter(s => name.test(s)).length; if (n !== times || !k) bad.push([t, press ? 'pressed' : 'alone', n, 'of ' + times]); h.act = null; }
+  A.sfx = say; check(!bad.length, 'cut short or not, all of it is heard: each rock of the fall, his step off the gear, the slab as it claps down, the last bones', bad); check(slip < .06, 'and what he stands on goes as fast as he does, pressed or not', slip); }
+
 // ---- from the stone to the next depth, for each hero ----
 /** steps from the first on the stone to the first he is free in the next depth; act(i): pressed on the way */
 async function way(G, each) { const { ED } = G, h = G.h, e = ED.L.exit, d = ED.depth; G.clear(); G.put(h, e.x, e.y, 0); let n = 0; const seen = new Set(); await G.step(900, i => { n++; if (h.act) seen.add(h.act.name); if (each) each(i, h); if (ED.depth === d + 1 && ED.mode === 'level' && !h.act) return false; }); return { n, seen: [...seen], depth: ED.depth }; }
