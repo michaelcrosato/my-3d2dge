@@ -619,11 +619,12 @@ function HNB_touches(h, act, q, dt) {
 const HNB_SKID = .26;
 /** he is out of cart C: thrown by it as it stops, over its nose, turning over, flat on his back (a press of his roll in the air saves him that, one as he lies there has him up from it; nothing harms him till he
  *  stands); or by his own leap, off the rim and on the way it goes: where he pushes, else to the side with more room, clear of the rails it runs on over alone */
-function HNB_offCart(h, C, thrown) {
+function HNB_offCart(h, C, thrown, to) {
   const L0 = ED.L, K = HNB_CT, s = MOV_stick(h), l = Math.hypot(s[0], s[1]), W = C.way, run = clamp((thrown ? C.noseK || 1 : C.v / Math.max(60, TUNE.cartSpeed)), 0, 1), ahead = thrown ? [] : HNB_railAhead(L0, C).map(i => HNB_mid(L0.map.w, i));
   const clear = (x, y) => !ahead.some(([a, b]) => Math.abs(x - a) < K.clear && Math.abs(y - b) < K.clear), ok = (x, y) => clear(x, y) && HNB_seenBy(h, x, y), far = thrown ? K.thrown * (.55 + .45 * run) : lerp(34, K.leap, run), room = w => (HNB_spots(L0, h.x, h.y, W + w, far, 14)[0] || [0, 0, 0])[2];
   const two = a => (room(a) >= room(-a) ? [a, -a] : [-a, a]), ways = (thrown ? [0, .4, -.4, .9, -.9, 1.5, -1.5, 2.3, -2.3, Math.PI] : [.6, 1.1, 1.8, 2.6].flatMap(two)).map(w => W + w);
-  const own = thrown ? ways.find(w => HNB_spots(L0, h.x, h.y, w, far, 14).length) : l > .3 ? Math.atan2(s[1], s[0]) : null, at = fit => HNB_down(L0, h.x, h.y, ways, far, 14, own === undefined ? null : own, fit), q = (thrown ? at() : at(ok) || at(clear) || at()) || HNB_near(L0, h.x, h.y, h.r, W);
+  const own = thrown ? ways.find(w => HNB_spots(L0, h.x, h.y, w, far, 14).length) : l > .3 ? Math.atan2(s[1], s[0]) : null, at = fit => HNB_down(L0, h.x, h.y, ways, far, 14, own === undefined ? null : own, fit), told = to && Math.hypot(to[0] - h.x, to[1] - h.y) < K.leap + 120 && botWalkable(L0, to[0], to[1]) ? { x: to[0], y: to[1], d: Math.hypot(to[0] - h.x, to[1] - h.y), dir: Math.atan2(to[1] - h.y, to[0] - h.x) } : null, q = told || (thrown ? at() : at(ok) || at(clear) || at()) || HNB_near(L0, h.x, h.y, h.r, W);
+  if (!thrown && ED.net === 'client' && h === netOwn()) netDid('hnb_off', h, q.dir, [netR1(q.x), netR1(q.y)]);   // (his leap is his own copy's word: the host's hero of him comes down where he does)
   const x0 = h.x, y0 = h.y, z0 = K.feet + 3, T = thrown ? .34 + q.d / 340 : .14 + q.d / 260, hi = thrown ? 17 : 12; let up = null, flat = 0, save = false; endAction(h); h.vx = h.vy = 0; h.dodgeQ = 0; h.slotQ = null; handsEvent(thrown ? 'thrownOff' : 'leaptOff', { h, on: C }); if (!thrown) sfx('whoosh', { vol: .6, pitch: 1.1 });
   startAction(h, { name: thrown ? 'HNB_thrown' /* not words */ : 'HNB_leap' /* not words */, cancel: false, interrupt: false, noDown: true, quiet: true, collide: false, moveK: 0, face: q.dir, z: z0, rig: thrown ? { air: true } : { hnbFly: .001 }, felled: thrown,
     update(dt) {
@@ -859,7 +860,8 @@ netFile({ things: {
   HNB_cart: { lerp: true, read: t => [Math.round(t.x * 4) / 4, Math.round(t.y * 4) / 4, Math.round(t.way * 50) / 50, Math.round(t.v), t.bend, t.bang || 0, Math.round((t.noseK || 0) * 10), t.rider ? 1 + t.rider.pid : 0, t.i, t.d0, Math.round(t.u)],
     put(t, r) { if (t.rider && t.rider === netOwn()) return; t.x = r[0]; t.y = r[1]; t.way = r[2]; t.v = r[3]; t.bend = r[4];   // (his own ride is his own copy's, however long it is)
       if (r[5] !== (t.bang || 0)) { if (((r[5] - (t.bang || 0)) + 100) % 100 < 50) HNB_banged(t, r[6] / 10); t.bang = r[5]; } const h = r[7] ? netHero(r[7] - 1) : null; t.rider = h === netOwn() ? null : h; t.i = r[8]; t.d0 = r[9]; t.d1 = r[9]; t.u = r[10]; }, step(t, dt) { const h = t.rider; if (h && h !== netOwn() && h.rigState && h.rigState.seat) { t.x = h.x + Math.cos(t.ang) * HNB_CT.seat; t.y = h.y + Math.sin(t.ang) * HNB_CT.seat; } HNB_cartShow(t, dt); } }
-}, makers: { HNB_slips: [() => HNB_slips, f => { HNB_slips = f; }], HNB_trod: [() => HNB_trod, f => { HNB_trod = f; }], HNB_bump: [() => HNB_bump, f => { HNB_bump = f; }] } });
+}, did: { hnb_off: { go(h, g) { const a = h.act; if (a && a.name === 'HNB_ride' && a.cart.rider === h) HNB_offCart(h, a.cart, false, [netNum(g[0], 1e9), netNum(g[1], 1e9)]); return true; } } },
+makers: { HNB_slips: [() => HNB_slips, f => { HNB_slips = f; }], HNB_trod: [() => HNB_trod, f => { HNB_trod = f; }], HNB_bump: [() => HNB_bump, f => { HNB_bump = f; }] } });
 /** another copy's floor goes as the host's has gone (its record: put) */
 function HNB_drops(B, L0) {
   const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), i = h ? Math.floor(h.y / T16) * W + Math.floor(h.x / T16) : -1, to = h && gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false) ? HNB_ashore(B, h, L0) : null;
