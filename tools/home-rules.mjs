@@ -1,7 +1,7 @@
 // What the play file's home asks of whoever writes a part of Emberdeep. The home, the page a visitor waits for, goes without the playground (tools/play.mjs, THE PLAYGROUND APART); every other copy of the game has it, and
 // the suites play those. So a part that leans on the playground works wherever it is tried and is broken where it is played. It is seen here in the parts as they are written, with no build and no browser: said by part and
 // line with every change (tools/ed-syntax.mjs, a quick check), and once more by tools/title-test.mjs.
-//   1. the playground is one name     93-playground.js holds PG and nothing beside it. The home leaves out what PG holds, so a table, a helper or a listener that stands next to it goes there (the build stops on this one)
+//   1. the playground is one name     93-playground.js holds PG and nothing beside it. The home leaves out what PG holds and no more: a table, a helper or a listener next to it would be in it (the build stops on this one)
 //   2. it is asked in its own mode    another part asks PG for something only where ED.mode is 'playground', and says so right there: an if, a ? :, an && or a ||, an early way out before it. In the home PG is the door
 //                                     (PG_DOOR, 93-door.js), which has the two places to go in by and nothing else, and a guard like 'PG.art && PG.art(id)' only hides that the picture is missing
 //   3. nothing is kept for it alone   what the other parts hold that only the playground names: some helpers (FEW characters), not its tables. They belong inside it, whatever file they are in

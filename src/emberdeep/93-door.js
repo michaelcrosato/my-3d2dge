@@ -7,9 +7,8 @@
  * Full screen ends with a page: who was in it is again from his first touch or key there. In every other copy (examples/emberdeep.html, the play file's
  * page with the playground) nobody asks for it.
  *   ASKED FIRST  the door asks whether the file can be had (its own address, the head of the answer alone; from a disk there is nothing to ask) and only
- *                then lets this page go. So a line that is gone, though the browser says it is there, costs him nothing: he is in the Gallery again and told
- *                so, and the game has run on all the while. The same where no answer comes for WAIT seconds; and where the browser knows that it is offline,
- *                at once
+ *                then lets this page go. So a line that is gone costs him nothing, whatever the browser thinks of it (it may say that it is there): he is in
+ *                the Gallery again and told so, and the game has run on all the while. The same where no answer comes for WAIT seconds
  *   A WAY BACK   while he waits: Esc, ○, or the button on the screen that says what is on its way (__play.way, tools/play.mjs). A browser may hold the
  *                game's steps once a page is on its way to another (WebKit does), so the key and the button are heard as they come and end the load
  *                themselves. The file, arriving, says the same from its first paint, and has its own way back from the moment the home is in
@@ -26,8 +25,7 @@ const PG_DOOR = (() => {
   const to = place => {
     let S = null;   // while he is at it: { o: whom he goes in as, t: how long he waits (s), up: can the file be had (null: no answer yet), gone: this page is let go of, ends: takes the question back, way: and the button }
     /** in the Gallery again, at this place; told: with a word why */
-    const home = told => { if (told) DOOR_away(); game.go('gallery', { reel: 'playground', item: place }, { fade: 0 }); };
-    const back = told => { if (!S) return; if (S.gone) window.stop(); home(told); };
+    const back = told => { if (!S) return; if (S.gone) window.stop(); if (told) DOOR_away(); game.go('gallery', { reel: 'playground', item: place }, { fade: 0 }); };
     /** through it: the address turned to the playground's, which the play file answers by opening what it names */
     const through = () => {
       const { hero, version, station } = S.o, at = ['playground', place, hero || ((version || station) && CHAR.selected), version, station].filter(Boolean).join('/');   // (a version and a station come after a hero there)
@@ -35,7 +33,7 @@ const PG_DOOR = (() => {
     };
     return {
       enter(o) {
-        const web = /^https?:$/.test(location.protocol); ED.mode = 'door' /* not words */; UI.closeAll(); if (web && navigator.onLine === false) { home(true); return; }   // (from a disk, or a phone's own files, there is no line to lose, and nobody to ask)
+        const web = /^https?:$/.test(location.protocol); ED.mode = 'door' /* not words */; UI.closeAll();   // (from a disk, or a phone's own files, there is no line to lose, and nobody to ask)
         const old = document.getElementById('e3-boot'); if (old) old.remove();
         document.body.insertAdjacentHTML('beforeend', E.bootSplash('EMBERDEEP' /* not words: the game's name, shown alone */)); const says = document.querySelector('#e3-boot span'); if (says) says.textContent = TX('door.coming');
         const A = S = { o: o || {}, t: 0, up: !web || null, gone: false, ends: new AbortController(), way: window.__play && window.__play.way ? window.__play.way(TX('door.back'), () => back()) : () => {} };

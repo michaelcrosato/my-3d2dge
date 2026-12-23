@@ -180,7 +180,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   // a session on tape, or being taped (E.session)
   const taped = (() => { try { return !!window.__my3d2dgeReplay || /[?&]record=1\b/.test(location.search) || localStorage.getItem('my3d2dge:record') === '1'; } catch (e) { return false; } })();
   // which of Emberdeep's two pages: ours, it is one of them; there, the address names the playground; splash, the root's own shows while the file is read. (there and id change once at the most: turn)
-  const ours = asked === 'emberdeep'; let there = PLAYGROUND.test(hash()), id = ours && !round && (there || taped) ? 'playground' : asked; const splash = home || id === 'playground';
+  const ours = asked === 'emberdeep'; let there = !round && PLAYGROUND.test(hash()), id = ours && !round && (there || taped) ? 'playground' : asked; const splash = home || id === 'playground';
   /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
   const toList = why => {
     const P = window.__play; if (P.failed) return; P.failed = true;
