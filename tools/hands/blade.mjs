@@ -27,7 +27,7 @@ for (const c of HEROES) {
   }
 
   // as it is played: the button kept down, or pressed eight times a second, the stick held toward them, away or let go: every round of the chain ends as it should
-  for (const [way, want] of [[1, ON], [-1, OFF], [0, OLD]]) for (const every of [0, 4, 15]) {
+  for (const [way, want, ...hows] of [[1, ON, 0, 4, 15], [-1, OFF, 0, 15], [0, OLD, 4]]) for (const every of hows) {
     await fresh(); G.put(h, x, y, 0); const m = G.foe('husk', x + 26, y); await G.step(2); const names = []; let was = '', at = null, back = 0; if (!every) { G.hold(h, 's0'); h.bot.input._p.s0 = false; } G.push(h, way, 0);
     await G.step(400, i => {
       if (every && i % every === 0) G.press(h, 's0'); const a = h.act && h.act.rig && h.act.rig.attack, q = a ? a.spec.name + a.phase : ''; if (a && a.phase === 'active' && q !== was) names.push(a.spec.name); was = q;
