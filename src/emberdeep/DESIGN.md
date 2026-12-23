@@ -283,7 +283,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
-  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`.
+  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings too.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
 - **Holding:** `holdUse(h, u, o)` goes on while the button is down and is over at a blow, a roll, a strike, a fall, out of reach and as the place is left; what he has done can stay on the thing (`keep`) and run back (`back`).

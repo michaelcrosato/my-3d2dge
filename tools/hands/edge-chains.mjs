@@ -21,6 +21,12 @@ const calm = L => { for (const k of ['vents', 'MKB_wells', 'MKB_pads', 'MKB_fly'
   check(bad.filter(b => b[3] !== 'another way').length === 0 && bad.length <= n * .2, 'from every chain and in every direction he comes down on open floor, the way he pushed', [n, bad.slice(0, 5)]); note(`${n} flights, ${bad.length} turned aside by what stands there`);
 }
 
+// ---------- while he keeps striking ----------
+{
+  const L = await visit(1, 1); calm(L); const h = G.h, C = D.chains()[0]; still(G.foe('husk', C.x - 14, C.y)); G.put(h, C.x + 14, C.y); await G.step(20); G.hold(h, 's0'); let seen = 0, blows = 0; const n = 240; X.BUS.on('strike', () => blows++, 'level'); await G.step(n, () => { if (X.hands.useOf(h) === C.use || (X.hands.useOf(h) || {}).thing === C) seen++; }); let got = 0; for (let k = 0; k < 12; k++) { if (h.act) { if (h.act.end) h.act.end(); h.act = null; } C.rest = 0; G.put(h, C.x + 14, C.y); G.hold(h, 's0'); await G.step(30 + k * 5); await tap(G, h); await G.step(2); if (h.act && h.act.name === 'HNB_whirl') got++; await G.step(2); }
+  G.hold(h, 's0', false); check(blows > 2 && seen > n * .95 && got === 12, 'he who keeps striking is offered it too, and a press in the midst of a swing takes it', [blows, seen, got]);
+}
+
 // ---------- a cage ----------
 {
   const L = await visit(12, 1); calm(L); const h = G.h, C = D.cages()[0], r = C.ring; const heard = []; X.BUS.on('crashed', e => { if (e.thing === C) heard.push(e.into); }, 'level'); G.put(h, L.start.x, L.start.y); const inn = [0, 1].map(k => still(G.foe('husk', C.x + (k ? 4 : -4), C.y))), side = still(G.foe('husk', C.x + 20, C.y)), off = still(G.foe('husk', C.x + 60, C.y)), thin = still(G.foe('husk', C.x, C.y + 5, { hp: 2 })); const x0 = side.x; await G.step(10); const hung = C.z > 40 && !C.st;

@@ -49,7 +49,7 @@
  *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
  *   button: a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
  *   item at his feet, a keg, a rope or a line (24-moves.js), then these. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
- *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel. For .4 s (HND_K.slip) after a foe that could be had has slipped
+ *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings too, and a press breaks the swing off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
  *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
  *   not wait). The autopilot is offered a fallen friend alone, but in a show (h.bot.show). A press counts from the first step the prompt shows.
  *
@@ -211,12 +211,12 @@ function useOffer(h) {
   const cur = h.HND_u, L0 = ED.L; h.HND_u = null; if (h.HND_key && !useDown(h)) h.HND_key = null;
   if (h.exeCur) { if (!MOV.off) h.HND_had = game.time; return; }   // (a foe to be had: its prompt, and its press, are 23-executions.js's)
   if (!h.alive || h.dead || uiBusy(h) || !['level', 'proving', 'town'].includes(ED.mode)) return;
-  const a = h.act; if (a && !a.free) {
+  const a = h.act, blow = !!a && !a.free && !!a.atk && a.cancel === true && !a.hold; if (a && !a.free && !blow) {   // (blow: one of his own swings. It gives way to what a fight has for the button, as it does to a roll: he who keeps striking is offered it too)
     const o = a.use && a.use(h), f = o && o[2] && a.cancel === true ? PTY_fallen(h) : null;   // (a friend at his feet comes before what he holds: he sets it down)
     if (o && !promptOf(h)) { if (f) HND_offer(h, PTY_use(f)); else HND_say(h, o[0], o[1], o[2]); } if (h.bot && !h.bot.manual && !MOV.off) botKeg(h); return;
   }
   if (h.dodgeT > 0 || promptOf(h)) return;
-  const u = HND_pick(h, L0, cur); if (u) HND_offer(h, u);
+  const u = HND_pick(h, L0, cur, blow); if (u) HND_offer(h, u);
 }
 /** use u is h's this step: its prompt, and what a press begins */
 function HND_offer(h, u) {
@@ -231,9 +231,10 @@ const useDoes = u => !!(u.press || u.hold);
 const HND_hand = h => !h.bot || (!!h.bot.manual && !h.NET_bot && !!h.bot.input.lastDevice);
 /** has a foe he could have had slipped out of his reach a moment ago */
 const HND_slip = h => !MOV.off && h.HND_had !== undefined && game.time - h.HND_had < HND_K.slip && game.time >= h.HND_had;
-/** the use h is offered (cur: the one he was), or null */
-function HND_pick(h, L0, cur) {
+/** the use h is offered (cur: the one he was; blow: in the midst of a swing, those for a fight alone), or null */
+function HND_pick(h, L0, cur, blow = false) {
   const play = !MOV.off && (HND_hand(h) || !!h.bot.show) && !HND_slip(h); let u = play ? HND_best(h, L0, cur, q => q.foe) : null; if (u) return u;
+  if (blow) return play ? HND_best(h, L0, cur, q => !!q.fight && !q.foe && !q.by) : null;
   if (!h.act) { const f = PTY_fallen(h); if (f) return PTY_use(f); }
   if (!play) return null;
   u = HND_best(h, L0, cur, q => q.by === h); if (u) return u;
