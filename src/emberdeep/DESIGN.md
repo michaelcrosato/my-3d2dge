@@ -1358,6 +1358,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `Mocap` clips | the hero's captured moments (96-hero-clips.js) |
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
 | the Humanoid's move poses (section 17g's lively reactions, holding and tossing a thing; section 17i's swim afloat; hanging and swinging; `E.ACTIONS.climbUp` and `roll`), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town, a keg lifted, carried and thrown, a swim, a lip hung from and climbed, a rope swung, a zip line ridden, a landing rolled out of; Codex and Dan in poses of their own; the gallery's POSES |
+| down, and up again (section 25: `lie`, `dieBy`, `tumble`, `splat`, `getUp`, `unearth`, `E.lieBy`) | every blow, death and fall of whatever has a person's body, and the undead out of the floor (30-foe-falls.js); the heroes' own (24d-hero-falls.js) |
 | perception: `E.sees`, `E.Suspicion`, `E.hears`, `r.sightCone`, `r.marker` | the Wardens, the noise an execution makes, the alarm |
 | `E.targets` | the execution and takedown target |
 | lighting (canvas and WebGPU: shadows, casters, heat), particles, `r.glowDisc` | every level; heat over braziers and the forge |
