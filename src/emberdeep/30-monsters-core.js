@@ -234,6 +234,7 @@ def('ai', 'melee', { update(m, dt) {
       if (A.phase === 'wind') { AI.face(m, toH, dt, 2.5); if (Math.abs(d - stand) > 1) { const s = Math.sign(d - stand); mv = [dx / d * s, dy / d * s]; } }
       if (A.update(dt * statusSpeed(m)) === 'active' && d > stand) { const v = Math.min(70, Math.sqrt(1000 * (d - stand))); m.vx += Math.cos(m.facing) * v; m.vy += Math.sin(m.facing) * v; }
       A.hits(standing(), t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), t => { if (dealDamage(t, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: t === h ? toH : angTo(m, t), knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, t); } });   // (every hero in its arc)
+      if (A.phase === 'active' && ED.allies.length) HOU_swept(t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), m);
       if (at.onActive && A.phase === 'active' && !A._fired) { A._fired = true; at.onActive(m, A); }
       if (!A.busy) { m.atk = null; m.cool = (at.cool || .8) + Math.random(); m.next = (Math.random() * arch.attacks.length) | 0; }
     } else if (!h.dead) {

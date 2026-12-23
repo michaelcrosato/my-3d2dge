@@ -11,7 +11,7 @@
  *                  of a life (leaves), so what falls is always his
  *   Its nose       def('scents', id, { rank, find(L0, d, h) => [{ x, y, key, how: 'point' | 'growl' }] }): what it has the wind of. It runs a little ahead and points, a paw up, at what he has not seen (a chest), looks round at him and
  *                  woofs once; and growls, its hackles up, at what means him harm: a chest that breathes, one that digs under the floor, a pack with a champion that has not seen him yet. A part with something hidden files a row
- *   It is struck   by whatever strikes the place it stands on (three times: HOU.hearts), is thrown and gets up; the third time it lies there and whimpers, until his hand is on it or TUNE.houndDown seconds are over. It cannot
+ *   It is struck   by whatever strikes the place it stands on, is thrown and gets up; the fourth time in a row (HOU.hearts) it lies there and whimpers, until his hand is on it or TUNE.houndDown seconds are over. It cannot
  *                  die, and no slip of his loses it
  *   At rest        it sits when he stands, lies down when he stays, sleeps by a fire he sits at; and it can be stroked wherever nothing is on him
  * WHERE. It leaps into the light after him, falls into the next depth after him, goes through the portal with him and home: there it goes to the fire bowl by the tavern and sleeps, till he leaves. h.hound: { n: its name's number (on its collar), c: its coat's }, in his save.
@@ -28,7 +28,7 @@ const HOU = {
   spring: 34,      // from how far it springs
   jump: 104,       // the widest gap it leaps
   lost: 250,       // left so far behind it comes up again by itself
-  hearts: 3, mend: 7,   // the blows it takes; the seconds in which it gets over one
+  hearts: 4, mend: 5, mercy: 1.6,   // the blows it takes; the seconds in which it gets over one; and for how long after one none has it
   names: 12, coats: ['tan', 'black', 'grey', 'patched'], collar: '#c8323a'
 };
 const HOU_IS = ['heel', 'sit', 'lie', 'sleep', 'scratch', 'shake', 'sniff', 'point', 'growl', 'spring', 'grip', 'flung', 'down', 'bark', 'howl', 'bow', 'come', 'vault', 'cower', 'snap', 'dive', 'out', 'gone'];
@@ -68,10 +68,11 @@ function HOU_pose(d, dt) {
   const s = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz || 0, facing: d.facing }, p = HOU_stroked(d), low = d.mood === 'grip' ? 7 : d.mood === 'point' || d.mood === 'growl' ? 3 : 20; if (d.lx !== undefined && d.lx !== null && d.mood !== 'grip') s.lookAt = { x: d.lx, y: d.ly, z: low };
   if (d.struckT > 0) { s.hurt = true; s.hitK = .8; s.hitFrom = d.from || 0; } Object.assign(s, HOU_SAYS[d.mood] ? HOU_SAYS[d.mood](d, d.u) : null, p); d.rig.update(dt, s);
 }
+const HOU_AT_WAR = new Set(['growl', 'bark', 'spring', 'grip', 'flung', 'down', 'snap']);
 /** a hound as it is drawn: its shadow, itself, sorted as long as it is; col: its collar's, where there are several heroes */
 function HOU_draw(d, r) {
   if (d.mood === 'gone' || !r.visible(d.x, d.y, d.z || 0, 50, 40, 60)) return; const rig = d.rig, ol = OPT.outlines !== false, alpha = d.mood === 'dive' ? clamp((1 - d.u) / .3, 0, 1) : d.mood === 'out' ? clamp(d.u / .3, 0, 1) : 1; rig.x = d.x;   // (dive: into the stone's light, or a portal's; out: out of it)
-  rig.y = d.y; rig.z = d.z || 0;
+  rig.y = d.y; rig.z = d.z || 0; if (HOU_AT_WAR.has(d.mood)) r.decal(() => r.groundRing(d.x, d.y, 8.5, d.rig.o.collar === HOU.collar ? '#ffd9a0' : d.rig.o.collar, .42), { emissive: .4 });   // (a friend, among so many: its owner's colour where there are several)
   r.shadow(d.x, d.y, rig.shadow * (d.z > 0 ? Math.max(.5, 1 - d.z * .012) : 1), .5 * alpha); if (r.gpu) L.caster(d.x, d.y, 4.5, 11); rig.actor(r, { alpha, flash: d.flash > 0 ? FLASH : undefined, flashMix: .3, outline: ol && alpha > .5, rim: ol, top: 5 });   // (top: so low a thing hides nobody: no outline of him shows through it)
 }
 /** what is heard and seen of a hound at (x, y), on every copy of a shared world (one of NET_MAKERS); k: a number of its own */
@@ -172,7 +173,7 @@ function HOU_grips(d, m) {
 /** a step with its teeth in it: where the leg goes it goes, tugging */
 function HOU_hangs(d, dt) {
   const m = d.grip; if (!m || !m.alive || !m.act || m.act.name !== 'dogged' || m.act.by !== d) { HOU_lets(d); return; }
-  const tug = Math.sin(d.t * 13) * 1.6, w = (m.r || 5) + 8.5 + tug, c = Math.cos(d.gripA), s = Math.sin(d.gripA), x = m.x + c * w, y = m.y + s * w; d.vx = (x - d.x) / dt * .2; d.vy = (y - d.y) / dt * .2; d.x = lerp(d.x, x, Math.min(1, dt * 22)); d.y = lerp(d.y, y, Math.min(1, dt * 22)); d.facing = E.approachAng(d.facing, d.gripA + Math.PI, dt * 14); m.vx += c * 46 * dt; m.vy += s * 46 * dt;
+  const tug = Math.sin(d.t * 13) * 1.6, w = (m.r || 5) + 8.5 + tug, c = Math.cos(d.gripA), s = Math.sin(d.gripA), x = m.x + c * w, y = m.y + s * w; d.vx = (x - d.x) / dt * .2; d.vy = (y - d.y) / dt * .2; d.x = lerp(d.x, x, Math.min(1, dt * 22)); d.y = lerp(d.y, y, Math.min(1, dt * 22)); d.facing = E.approachAng(d.facing, d.gripA + Math.PI, dt * 14); collideUnit(d); m.vx += c * 46 * dt; m.vy += s * 46 * dt;
   HOU_mood(d, 'grip', m.act.u, { x: m.x + c * (m.r || 5) * .7, y: m.y + s * (m.r || 5) * .7 }); if ((d.tugT -= dt) <= 0) { d.tugT = .55; HOU_tells('tug', d.x, d.y); if (d.owner && ED.heroes.includes(d.owner)) HOU_bites(d, m, .3); }
 }
 /** it lets go, or is made to: a champion, a knight kick it off; else a hop back */
@@ -184,17 +185,17 @@ function HOU_lets(d) {
 function HOU_flung(d, ang, v = 140) { if (d.grip) { const m = d.grip; d.grip = null; if (m.act && m.act.by === d) endFoeAct(m, 'lost'); } d.prey = null; d.arc = null; d.at = 'flung'; d.vx = Math.cos(ang) * v; d.vy = Math.sin(ang) * v; d.vz = 125; d.z = Math.max(d.z || 0, 1); d.struckT = .12; HOU_tells('yelp', d.x, d.y); }
 /** a blow has met the place it stands on (a foe's: 10-combat.js, AI.strike): hit, or whose it was */
 function HOU_struck(d, hit) {
-  if (ED.net === 'client' || !HOU_hittable(d)) return; const ang = hit && hit.ang !== undefined ? hit.ang : hit && hit.src ? Math.atan2(d.y - hit.src.y, d.x - hit.src.x) : d.facing + Math.PI; d.hp--; d.mercy = 1.1; d.mendT = HOU.mend; d.flash = .08; d.from = E.angDiff(d.facing, ang + Math.PI); HOU_flung(d, ang, clamp((hit && hit.kb || 120) * .8, 90, 190));
+  if (ED.net === 'client' || !HOU_hittable(d)) return; const ang = hit && hit.ang !== undefined ? hit.ang : hit && hit.src ? Math.atan2(d.y - hit.src.y, d.x - hit.src.x) : d.facing + Math.PI; d.hp--; d.mercy = HOU.mercy; d.mendT = HOU.mend; d.flash = .08; d.from = E.angDiff(d.facing, ang + Math.PI); HOU_flung(d, ang, clamp((hit && hit.kb || 120) * .8, 90, 190));
 }
 const HOU_hittable = d => d.alive && !(d.mercy > 0) && d.hp > 0 && !['flung', 'down', 'vault', 'falls', 'spring', 'dives', 'gone'].includes(d.at) && ED.mode !== 'town';
-/** what a foe's own blow does to a hound that stands where it lands (AI.strike, 30-monsters-core.js; test: does it reach that body) */
+/** what a foe's own blow does to a hound that stands where it lands (AI.strike and the two minds that swing a weapon: 30-monsters-core.js, 31-monsters.js; test: does it reach that body) */
 function HOU_swept(test, by) { for (const d of ED.allies) if (d.kind === 'hound' && HOU_hittable(d) && test(d)) HOU_struck(d, { src: by }); }
 
 /* ---------- a friend's: what it does with its days ---------- */
 /** hero h's hound, here, at (o.x, o.y): an ally */
 function HOU_ally(h, o = {}) {
   const K = HOU_of(h); if (!K) return null; const d = Object.assign(HOU_dog(o.x === undefined ? h.x : o.x, o.y === undefined ? h.y : o.y, o.facing || 0, K), { kind: 'hound' /* not words */, team: 'hero', alive: true, owner: h, hp: o.hp || HOU.hearts, st: {}, res: {}, armor: 0, head: 15, mass: .8, inv: 0, rest: 1.5, mercy: .6, prey: null, grip: null,
-    get targetable() { return HOU_hittable(this); }, onBeforeHit(hit) { HOU_struck(this, hit); return 0; }, update(dt) { return HOU_step(this, dt); }, draw(r) { HOU_draw(this, r); } });
+    onBeforeHit(hit) { HOU_struck(this, hit); return 0; }, update(dt) { return HOU_step(this, dt); }, draw(r) { HOU_draw(this, r); } }); Object.defineProperty(d, 'targetable', { get: () => HOU_hittable(d) });
   if (ED.heroes.length > 1 && heroSeat(h) >= 0) d.rig.o.collar = seatColor(h) || HOU.collar; if (o.rig) d.rig = o.rig; addUse(ED.L, HOU_use(d)); ED.allies.push(d); return d;
 }
 /** each step: whoever has a hound and none with him has it come: in after him out of the air, out of the portal, or it is at his side */
@@ -216,7 +217,7 @@ function HOU_step(d, dt) {
 function HOU_lives(d, h, dt) {
   const L0 = ED.L, town = ED.mode === 'town', far = HOU_far(d, h), v = Math.hypot(h.vx, h.vy); d.mercy = (d.mercy || 0) - dt; d.rest -= dt; if (d.hp < HOU.hearts && d.at !== 'down' && (d.mendT = (d.mendT || HOU.mend) - dt) <= 0) { d.hp++; d.mendT = HOU.mend; } if (HOU_leaves(d, h, dt)) return;
   if (d.at === 'falls') { d.z += d.vz * dt; HOU_mood(d, 'vault', .8); if (d.z <= 0) { d.z = 0; d.vz = 0; HOU_tells('land', d.x, d.y); d.at = 'shakes'; d.at2 = 0; } return; }
-  if (d.at === 'flung') { d.vz -= 520 * dt; d.z = Math.max(0, d.z + d.vz * dt); HOU_mood(d, 'flung'); if (d.z <= 0 && d.vz < 0) { d.vz = 0; HOU_tells('land', d.x, d.y); d.at = d.hp > 0 ? 'shakes' : 'down'; d.at2 = 0; d.downT = 0; } return; }
+  if (d.at === 'flung') { d.vz -= 520 * dt; d.z = Math.max(0, d.z + d.vz * dt); HOU_mood(d, 'flung'); if (d.z <= 0 && d.vz < 0) { d.vz = 0; HOU_tells('land', d.x, d.y); d.at = d.hp > 0 ? 'heel' : 'down'; d.rest = Math.max(d.rest, .6); d.downT = 0; } return; }
   if (d.at === 'vault') { if (HOU_arcs(d, dt, d.arc.mood || 'vault')) d.at = 'heel'; return; }
   if (d.at === 'spring') { if (HOU_arcs(d, dt, 'spring')) { const m = d.prey; if (m && m.alive && HOU_far(m, d) < (m.r || 5) + 17 && !(m.act && m.act.rank >= 3)) HOU_grips(d, m); else { d.at = 'heel'; d.prey = null; d.rest = 1.2; HOU_tells('woof', d.x, d.y); } } return; }
   if (d.at === 'grip') { HOU_hangs(d, dt); return; }
@@ -256,7 +257,7 @@ function HOU_slot(d, h, v) {
 /** nothing calls: it goes where he goes, sits when he stands and lies down when he stays */
 function HOU_heels(d, h, dt, far, v) {
   if (v > 20 || far > 46) { d.stillT = 0; const [x, y] = HOU_slot(d, h, v); HOU_go(d, dt, x, y, far > 40 || v > 60 ? HOU.run : HOU.trot, 5); HOU_mood(d, 'heel'); return; }
-  const n = d.stillT = d.stillT + dt, front = Math.abs(E.angDiff(h.aim, Math.atan2(d.y - h.y, d.x - h.x))) < .55 && far < 30; if (far > 32 || far < 10 || (front && n < .8)) { const [x, y] = HOU_slot(d, h, 0); if (!HOU_go(d, dt, x, y, HOU.trot, 5)) { HOU_mood(d, 'heel'); return; } }
+  const n = d.stillT = d.stillT + dt, front = Math.abs(E.angDiff(h.aim, Math.atan2(d.y - h.y, d.x - h.x))) < .55 && far < 30; if (far > 26 || far < 10 || (front && n < .8)) { const [x, y] = HOU_slot(d, h, 0); if (!HOU_go(d, dt, x, y, HOU.trot, 5)) { HOU_mood(d, 'heel'); return; } }
   HOU_stands(d, dt); const fire = (ED.L.TRS ? ED.L.TRS.fires : []).some(f => f.st && HOU_far(f, d) < 46), rests = !!h.act && (h.act.name === 'TRS_rest' || h.act.name === 'sit'), odd = (n + d.ph * 9) % 11;
   if (n < 1) { HOU_mood(d, 'heel', 0, h); HOU_faces(d, h, dt, 4); } else if (n < 6 && !rests) { d.glad = 1; if (odd > 4 && odd < 5.6) HOU_mood(d, 'scratch'); else HOU_mood(d, 'sit', 0, h); } else HOU_mood(d, (fire && n > 5) || n > 26 ? 'sleep' : 'lie', 0, n % 7 < 3 ? h : null);
 }
@@ -270,7 +271,7 @@ function HOU_shows(d, h, dt, far) {
   const q = d.scent, l = Math.hypot(q.x - h.x, q.y - h.y), own = Math.hypot(q.x - d.x, q.y - d.y), growl = q.how === 'growl', T = d.scentT += dt, gone = !HOU_still(d, h, q); if (T <= dt * 1.5) { d.near0 = l; d.woofed = 0; }
   if (gone || T > (growl ? 7 : 9) || l > d.near0 + 60 || (!growl && l < 34)) { HOU_knows(d, q); d.scent = null; if (gone && !growl && T > 1 && far < 60) { d.at = 'plays'; d.at2 = 0; HOU_tells('bark', d.x, d.y, 3); } return; }
   const stop = growl ? (q.far ? 0 : 40) : 30, ahead = growl ? 34 : 62; if (own > stop && far < ahead && T < 3.5 && !d.stood) { const x = d.x, y = d.y; HOU_go(d, dt, q.x, q.y, growl ? HOU.trot : 130, stop); if (Math.hypot(d.vx, d.vy) > 8 || (x === d.x && y === d.y && T < .2)) { HOU_mood(d, growl ? 'growl' : 'heel', 0, q); if (HOU_far(d, h) >= ahead - 4) d.stood = true; return; } }
-  d.stood = true; HOU_stands(d, dt); HOU_faces(d, q, dt, 6); const back = !growl && T % 2.6 > 1.7; HOU_mood(d, growl ? 'growl' : 'point', 0, back ? h : q); if ((d.woofed -= dt) <= 0) { d.woofed = growl ? 1.9 : 2.6; HOU_tells(growl ? 'growl' : 'woof', d.x, d.y); if (T > 9e9) d.stood = false; }
+  d.stood = true; HOU_stands(d, dt); HOU_faces(d, q, dt, 6); const back = !growl && T % 2.6 > 1.7; HOU_mood(d, growl ? 'growl' : 'point', 0, back ? h : q); if ((d.woofed -= dt) <= 0) { d.woofed = growl ? 1.9 : 2.6; HOU_tells(growl ? 'growl' : 'woof', d.x, d.y); }
 }
 /** is what it points at still there to be pointed at */
 function HOU_still(d, h, q) { for (const id in REG.scents) for (const p of REG.scents[id].find(ED.L, d, h)) if (p.key === q.key) { q.x = p.x; q.y = p.y; return true; } return q.key && q.key.st === 0 && Math.hypot(q.x - h.x, q.y - h.y) > 40 && !(q.how === 'growl'); }
@@ -283,7 +284,7 @@ function HOU_home(d, h, dt, far, v) {
 /** its use: his hand on it. Down, it is up; else, while he stands and nothing is on him, a stroke */
 function HOU_use(d) {
   const down = () => d.mood === 'down', free = h => ['sit', 'lie', 'sleep', 'scratch'].includes(d.mood) && Math.hypot(h.vx, h.vy) < 14;   // (once it has sat down by him: no prompt at every stop)
-  return { of: d, r: 13, rank: -5, fight: true, many: true, can: h => (down() ? true : !inFight(h) && !h.act && free(h) && (ED.mode !== 'town' || !townUse(ED.L, h))), text: () => TX(down() ? 'hound.use.up' : 'hound.use.stroke', { name: HOU_name(d.K) }), verb: () => TX(down() ? 'hound.verb.up' : 'hound.verb.stroke'),
+  return { of: d, r: 17, get rank() { return down() ? 6 : -5; }, fight: true, many: true, can: h => (down() ? true : !inFight(h) && !h.act && free(h) && (ED.mode !== 'town' || !townUse(ED.L, h))), text: () => TX(down() ? 'hound.use.up' : 'hound.use.stroke', { name: HOU_name(d.K) }), verb: () => TX(down() ? 'hound.verb.up' : 'hound.verb.stroke'),
     press: h => { if (down()) { HOU_helps(h, d); return true; } return HOU_pets(h, d, 2); }, bot: (h, u) => down() && !inFight(h) };
 }
 /** hero h goes down to it and it is up: a touch, .45 s */

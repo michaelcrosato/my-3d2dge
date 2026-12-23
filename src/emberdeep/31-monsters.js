@@ -116,7 +116,7 @@ function MON_fight(m, dt, o = {}) {
       }
       if (began === 'recover' && at.leap) { m.vx *= .25; m.vy *= .25; }
       const reach = Math.max(at.leap ? m.r + h.r + 9 : 0, stand - h.r + 1 + (at.extraReach || 0));
-      A.hits(standing(), t => E.inArc(m, m.facing, t, reach, at.half || 1.1), t => MON_land(m, t, at, A, t === h ? toH : angTo(m, t)));   // (every hero in its arc)
+      A.hits(standing(), t => E.inArc(m, m.facing, t, reach, at.half || 1.1), t => MON_land(m, t, at, A, t === h ? toH : angTo(m, t))); if (A.phase === 'active' && ED.allies.length) HOU_swept(t => E.inArc(m, m.facing, t, reach, at.half || 1.1), m);   // (every hero in its arc, and a hound: 54c-hound.js)
       if (m.plan && m.plan.length && !h.dead && A.phase === 'recover' && A.u >= (at.flow === undefined ? .3 : at.flow)) MON_startAtk(m, m.plan.shift(), true);
       else if (!A.busy) { m.atk = null; m.plan = null; m.cool = (at.cool || .8) + Math.random(); }
     } else if (!h.dead) {
