@@ -13454,8 +13454,8 @@ Object.assign(Platformer.prototype, {
  *                   to stand, and down to the floor. Only the level's own walls: its end, which stops it, has nothing to hold on to
  *                   A jump with up held is a leap up it (24), any other leaps off, as ever. With staminaMax it tires: tire: { climb: 9 (a second; a quarter of it hanging on), climbJump: 14 }, back at staminaRegen (35 a second) on its feet; at
  *                   nothing left (exhausted) it lets go, and holds on again at a third
- *      ledge: { lower: true }   down pressed at a brink, or held as it creeps off one, turns it about and lets it down to hang from the lip (.43 s): up climbs back, down lets go. Not where the drop is no higher than it is. (ledge: true
- *                   catches a lip and lets it down from none, as it did)
+ *      ledge: { lower: true }   down pressed at a brink turns it about and lets it down to hang from the lip (.43 s), and held as it creeps off one, it swings round on its belly and slides over (.38 s): up climbs back, down lets go. Not where the drop is
+ *                   no higher than it is. (ledge: true catches a lip and lets it down from none, as it did)
  *      glide: true  a jump press in the air that nothing else has a use for (no coyote time, no wall to jump off, no air jump left, glideMin (24) over the ground) opens a sail: gliding, down at glideSink (26), along at glideSpeed (72) by the
  *                   stick; the next press, a floor, a wall, a hold or a dash closes it. lift: a number, or hero => one: up that fast instead (a draught). The sail is the game's to draw
  *      rails: [{ x, z, x2, z2, slide }]   (17p) hand over hand under a rail, or down a line (slide: true, or its top speed): onRail, caught, railSpeed (34), railSlide (150). It hangs with its feet swingZ under it (30.5 times
@@ -13836,15 +13836,15 @@ Object.assign(Platformer.prototype, {
       let cx = Math.floor(this.x / T); if (L.kind(cx, cz) !== 'solid') cx = Math.floor((this.x - d * (hw + 3)) / T); if (L.kind(cx, cz) !== 'solid' || L.kind(cx + d, cz) === 'solid' || L.kind(cx + d, cz) === 'slope') continue;
       const lip = d > 0 ? (cx + 1) * T : cx * T, x = lip + d * (hw + .01), g = L.groundBelow(x, top - 1); if (!way && (lip - this.x) * d > hw + 1) continue;   // (at the very edge: some of it over the drop, or as good as)
       if (this._vbWall(x, top - this.h, this.h + 4) || (g !== null && g > top - this.h - 4)) continue;   // (no room to hang there, or no drop to speak of)
-      if (this.crouching) { this.crouching = false; this.h = this._h0; } this._vbLow(); this.vx = this.vz = 0; this.onGround = false; this.z = top; this._lo = { t: 0, x: this.x, H: { dir: -d, top, cx, x }, C: { t: 0, dur: 1, x0: x, z0: top - this.h, x1: lip - d * (hw + 1), z1: top } }; return true;
+      const low = !!this.crouching; if (low) { this.crouching = false; this.h = this._h0; } this._vbLow(); this.vx = this.vz = 0; this.onGround = false; this.z = top; this._lo = { t: 0, low, x: this.x, H: { dir: -d, top, cx, x }, C: { t: 0, dur: 1, x0: x, z0: top - this.h, x1: lip - d * (hw + 1), z1: top } }; return true;
     }
     return false;
   },
-  // it turns about with its heels at the brink, and then it is the climb up from a hang (section 16c), backward
+  // it turns about with its heels at the brink, and then it is the climb up from a hang (section 16c), backward. Off its belly (low) it swings round where it lies, across the lip, its legs out over the drop, and is over the edge already
   _vbLowers(dt) {
-    const Q = this._lo, H = Q.H, C = Q.C, t = Q.t += dt / (this._mk || 1), a = Math.min(1, t / .13), u = clamp(1 - (t - .13) / .3, 0, 1), k = clamp(u / .6, 0, 1); this.vx = this.vz = 0; if (Q.f === undefined) Q.f = this.facing > 0 ? 0 : PI;
-    if (a < 1) { this.x = lerp(Q.x, C.x1, ease.inOut(a)); this._yaw = lerp(Q.f, H.dir > 0 ? 0 : PI, ease.inOut(a)); return true; }   // (round by the side that shows its face)
-    C.t = u; this._yaw = undefined; this.facing = H.dir; this.z = lerp(C.z0, C.z1, k * k * (3 - 2 * k)); this.x = lerp(C.x0, C.x1, clamp((u - .6) / .4, 0, 1)); if (u > 0) return true;
+    const Q = this._lo, H = Q.H, C = Q.C, T = Q.low ? .16 : .13, t = Q.t += dt / (this._mk || 1), a = Math.min(1, t / T), u = Q.low ? .6 * Math.pow(clamp(1 - (t - T) / .22, 0, 1), 2) : clamp(1 - (t - T) / .3, 0, 1), k = clamp(u / .6, 0, 1); this.vx = this.vz = 0; if (Q.f === undefined) Q.f = this.facing > 0 ? 0 : PI;
+    if (a < 1) { this.x = lerp(Q.x, Q.low ? C.x0 : C.x1, ease.inOut(a)); this._yaw = lerp(Q.f, H.dir > 0 ? 0 : PI, ease.inOut(a)); return true; }   // (round by the side that shows its face)
+    C.t = u; this._yaw = undefined; this.facing = H.dir; this.z = lerp(C.z0, C.z1, Q.low ? k : k * k * (3 - 2 * k)); this.x = lerp(C.x0, C.x1, clamp((u - .6) / .4, 0, 1)); if (u > 0) return true;
     this._lo = null; this.hanging = H; this._loD = true; this.x = H.x; this.z = H.top - this.h; return true;
   },
   // down pressed at a run: on a hip, feet first, half as tall (crouchSlide). true: it took the step; else what the body's own step is to read (or false)
@@ -13945,7 +13945,7 @@ Object.assign(Platformer.prototype, {
     const [go, d, goes, top] = this._shA, k = this.facing, B = this.shoving, z = this._su || 1, hz = this.z + Math.min(top - .8, .58 * this.h * 1.15), hands = HOOKS.holds && HOOKS.holds(extra, ...[-3.2, 3.2].map(q => [B.x - k * B.w / 2, (this.y || 0) + k * q * z, hz])), lean = hands ? Math.max(.5, 9 * z - d) : d;
     return Object.assign(go < 0 ? { pull: hands ? Math.max(3 * z, d - 3.2 * z) : d, gripZ: top } : go > 0 && !goes ? { push: lean, gripZ: top, run: .4 } : { push: lean, gripZ: top }, hands);
   },
-  _vbLowRig(extra) { const Q = this._lo; if (!(Q.C.t > 0)) return { pose: 'crouch', air: false }; this.climbUp = Q.C; const w = this._travRig(extra); this.climbUp = null; return w; }
+  _vbLowRig(extra) { const Q = this._lo; if (!(Q.C.t > 0)) return Q.low ? { crawl: true, pose: undefined, air: false } : { pose: 'crouch', air: false }; this.climbUp = Q.C; const w = this._travRig(extra); this.climbUp = null; if (Q.low) w.overTop = w.lipX = undefined; return w; }   // (off his belly he slides over the lip: he does not come up on his arms on it first)
 });
 }
 /* ---- 37 ends ---- */
