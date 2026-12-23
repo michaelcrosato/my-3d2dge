@@ -2972,10 +2972,10 @@ function ballDraw(g, x, y, k) { x = Math.round(x); y = Math.round(y); E.px.disc(
 
 // ---- A6, arms: the range's (its words after playground.say.ready.club, with the ring's) ----
 /* THE RANGE'S OTHER ARMS (the engine's section 30, THE OTHER HAND; docs/HANDOFF-HANDS.md, A6)  Five stations more, a ground of their own (GROUNDS.arms: its cells lie over the range's), round the bank and the marks:
- *   guns       a rack against the bank's south side: a crossbow, a long gun and a staff (RACKS.guns). The first two are the engine's aim with aim: 'gun', by the same button as the bow: raised on the press, shot as it is let go.
+ *   guns       a rack against the bank's south side: a crossbow and a long gun (RACKS.guns). Both are the engine's aim with aim: 'gun', by the same button as the bow: raised on the press, shot as it is let go.
  *              The crossbow's bolt goes flat and far, one to a string; he spans it again by himself as soon as he stands (the stick breaks that off, and it is to be done over). The long gun has five, strikes on the instant
  *              (rayShot), kicks him back, and is loaded as he walks. loadStep is what loads both, and what a press on an empty one is
- *   staff      a tap casts a spark at the mark, straight and quick. Held, it goes up over him and a light grows at its head, till he lets it go: that one is slow, turns after what it was sent at, and bursts (CAST)
+ *   staff      in a stone of its own (RACKS.stone). A tap casts a spark at the mark, straight and quick. Held, it goes up over him and a light grows at its head, till he lets it go: that one is slow, turns after what it was sent at, and bursts (CAST)
  *   low_wall   a wall as high as his chest (LOW: its lawn), and beyond it five boards that spring up, knaves in red and now and then the miller's daughter (GALLERY). They shoot at who has a quarrel with them (sore), and leave
  *              whoever stands at a sign to read it in peace: a knave's eye glints, and then he shoots, and whoever is behind the wall hears it burst on the stone. The attack button from cover has him up over the top or out past the end with whatever he aims with, and back down (the engine's coverAim)
  *   post_gun   a gun of eight barrels on a post, a saddle behind it (SWIVEL): he sits, it turns with what he aims at, or with the stick (a seat that turns), and it shoots for as long as the attack button is held. It gets hot as it does,
@@ -3782,7 +3782,7 @@ station('row', 'plates', { sign: [C(23.5), 1441, 24, 3 * T], spot: [C(23.5), 140
  *    6 web          held fast by eight threads: one tears at every press, and at every throw of the stick to its other side
  *    7 whirligig    dizzy: the plate goes round under him, faster and faster, and throws him off
  *    8 vent         frozen, on the way he had: the stick from side to side, or any button, cracks it sooner. And cold after
- *    9 mire         sucked in: the stick from side to side rocks him out of it, and every button sinks him deeper (MIRED)
+ *    9 mire         sucked in: the stick from side to side rocks him out of it, and every button sinks him deeper (MIRE)
  *   10 mushroom     sick, till he stands still and it comes up
  *   11 gas          coughing, in the cloud. The wheel on the pipe shuts it (the engine's valve: section 24)
  *   12 toadstools   entranced: he goes round after the light in their ring, and falls asleep in it. Every button is a step nearer to waking
@@ -4259,7 +4259,7 @@ const guardAs = (id, P0, way) => E.Humanoid.pose(id, (J, w, rig) => {
 });
 guardAs('pgCross', (z, sh) => ({ shL: [1.9, -sh, z], shR: [1.9, sh, z], elbowR: [4.7, sh + .5, z - 4.5], handR: [7, sh - 2.1, z - .6], elbowL: [5, -sh - .5, z - 4.4], handL: [7.8, -sh + 2.1, z - 1] }), [.24, -.56, .79]);
 guardAs('pgFireUp', (z, sh) => ({ shL: [2.7, -sh * .9, z], shR: [.7, sh, z], elbowR: [2.2, 5.6, z - 5.1], handR: [6.4, 3.2, z - 4.8], elbowL: [6, -5.4, z - 4], handL: [9.4, -6.8, z - .6] }), [.4, -.8, .42]);
-E.SHAPES.pgRackShield = { mats: { i: 'steel', f: '#a83a30 planks bw=3', g: 'gold' }, parts: [['cyl', 'i', [0, 0, 9.4], 5.6, 1.6, { rot: [-90, 0, 0], seg: 16 }], ['cyl', 'f', [0, .9, 9.4], 4.6, 1.2, { rot: [-90, 0, 0], seg: 16 }], ['ball', 'g', [0, 2.2, 9.4], 1.5, { sz: 1 }], ['ring', 6, 0, ['box', 'i', [0, 0, 0], [.1, .1, .1]]]] };
+E.SHAPES.pgRackShield = { mats: { i: 'steel', f: '#a83a30 planks bw=3', g: 'gold' }, parts: [['cyl', 'i', [0, 0, 9.4], 5.6, 1.6, { rot: [-90, 0, 0], seg: 16 }], ['cyl', 'f', [0, .9, 9.4], 4.6, 1.2, { rot: [-90, 0, 0], seg: 16 }], ['ball', 'g', [0, 2.2, 9.4], 1.5, { sz: 1 }]] };
 E.SHAPES.pgRackBlade = { mats: { s: 'steel', g: 'gold', l: 'leather' }, parts: [['prism', 's', [0, 0, 0], [[0, 0], [1, 2.4], [1, 9.6], [-1, 9.6], [-1, 2.4]], .8, { axis: 'y' }], ['box', 'g', [0, 0, 9.6], [4.6, 1.3, 1.2]], ['cyl', 'l', [0, 0, 10.8], .75, 3], ['ball', 'g', [0, 0, 14.4], 1]] };
 E.SHAPES.pgRackTorch = { mats: { w: '#8a5a32 noise', k: '#3a2a24 noise', r: 'burlap' }, parts: [['cyl', 'w', [0, 0, 0], .95, 11], ['cyl', 'k', [0, 0, 10.6], 1.9, 4.4, { r2: 1.6 }], ['cyl', 'r', [0, 0, 11.6], 2.05, 1]] };
 THINGS.blades = { rack: 'arms', peg: 1, side: -1, shape: 'pgRackBlade', grip: 14, off: 'blade', guard: true, bash: 'scissor', chain: ['slash', 'offslash', 'scissor'], held: 'pgCross', take() { chainOn(this); sfx('hnd_blade_out', { pitch: 1.2 }); }, quit() { chainOff(); }, press() { chainPress(); },
@@ -4311,7 +4311,7 @@ station('ring', 'shieldman', { sign: [PIT.x + 42, PIT.y - 26, 50, 5 * T], spot: 
     const K = SHIELDMAN, m = new E.Mover({ x: K.x, y: K.y, z: 0, r: 5, walk: 40, run: 46, guard: true, guardPose: 'shield', guardMax: K.wear, guardWait: 1.8, guardMend: 1.4, guardOpen: K.open, guardPace: .8, hitSides: true, falls: true, analog: true, grab: false, vault: 0, jumpSpeed: 0 }); m.facing = Math.PI;
     foe = { m, x: K.x, y: K.y, z: 0, r: 5, h: 28, rig: new E.Humanoid(SHIELD_RIG), light: new E.Attack('slash', { wind: .62, active: .1, recover: .42 }), heavy: new E.Attack('overhead', { wind: .95, active: .1, recover: .55 }), att: null, n: 0, cool: 1.4, left: K.need, openT: 0, flash: 0, flashed: false, on: false, rushT: 0, landed: 0, floored: 0, opened: 0, blocked: 0, parried: 0, hits: 0, stopped: 0, word: null }; foe.att = foe.light; foe.rig.update(0, m.rigState());
   },
-  reset(id) { if (id === 'shieldman') { const F = foe; F.m.respawn && F.m.ail(null); Object.assign(F.m, { x: SHIELDMAN.x, y: SHIELDMAN.y, z: 0, vx: 0, vy: 0, vz: 0, stun: 0, mercy: 0, facing: Math.PI }); F.att.cancel(); Object.assign(F, { n: 0, cool: 1.4, left: SHIELDMAN.need }); } },
+  reset(id) { if (id === 'shieldman') { const F = foe, K = SHIELDMAN; F.att.cancel(); F.m.lastSafe = { x: K.x, y: K.y, z: 0 }; Object.assign(F.m.respawn(), { facing: Math.PI, guardLeft: K.wear }); F.rig.snap(F.m.rigState()); Object.assign(F, { n: 0, cool: 1.4, left: K.need, word: null }); } },   // (on his feet at his place, his guard whole, though he lay on the ground)
   sleep() { if (mover) mover.guardMax = mover.guardMend = mover.guardWait = undefined; }, still(dt) { foe.att.cancel(); this.body(dt, { move: [0, 0] }); },
   /** his body and his figure, a step on */
   body(dt, ctl) { const F = foe, m = F.m; m.update(dt, map, ctl); const dx = m.x - PIT.x, dy = m.y - PIT.y, d = Math.hypot(dx, dy); if (d > PIT.r - 8) { m.x = PIT.x + dx / d * (PIT.r - 8); m.y = PIT.y + dy / d * (PIT.r - 8); } F.x = m.x; F.y = m.y; F.z = m.z; F.rig.update(dt, m.rigState(Object.assign({ frame: true }, F.att.state ? { attack: F.att.state } : null, F.att.recoiling > 0 ? { recoil: F.att.recoiling } : null, F.on && !foeDown() ? { lookAt: mover } : null))); feel(F.rig, null); },
@@ -4319,7 +4319,7 @@ station('ring', 'shieldman', { sign: [PIT.x + 42, PIT.y - 26, 50, 5 * T], spot: 
     const K = SHIELDMAN, F = foe, m = F.m, on = F.on = ringFight() && !mover.downed && !mover.seated, dx = mover.x - m.x, dy = mover.y - m.y, d = Math.hypot(dx, dy) || 1, down = foeDown(), open = foeOpen(), busy = F.att.busy; F.flash = Math.max(0, F.flash - dt); F.rushT = Math.max(0, F.rushT - dt); F.openT = Math.max(m.ails('thrownOpen') * K.open, m.ails('blinded') * 2);
     { const f = ringFight(); mover.guardMax = f ? (isHis('shield') ? 8 : 4) : undefined; mover.guardMend = f ? .3 : undefined; mover.guardWait = f ? 1.2 : undefined; }   // (here his own guard has an end, and is slow to mend)
     if (mover.guardBroken && mover.blocked === F) { say(W('say.guard_broken')); sfx('hnd_guard_break'); game.shake(2.4); }
-    if (d < 9 && mover.z < 16 && !down) { const k = (9 - d) / d; mover.x += dx * k; mover.y += dy * k; } 
+    if (d < 9 && mover.z < 16 && !down) { const k = (9 - d) / d; mover.x += dx * k; mover.y += dy * k; }
     m.lock = on && !down ? mover : null; const ready = mover.onGround && !mover.downed && !(mover.stun > 0) && !mover.action;
     let go = [0, 0]; if (!down && !open && !busy) { const q = 3 * Math.sin(yt * 1.1), tx = on ? mover.x - dx / d * K.keep - dy / d * q : K.x, ty = on ? mover.y - dy / d * K.keep + dx / d * q : K.y, gx = tx - m.x, gy = ty - m.y, g = Math.hypot(gx, gy); if (g > 2) go = [gx / g * Math.min(1, g / 14), gy / g * Math.min(1, g / 14)]; }
     if (on && !down && !open && !busy) { F.cool -= dt; if (F.cool <= 0 && d < K.reach - 3 && ready) { F.att = F.n % 3 === 2 ? F.heavy : F.light; F.att.start(); F.cool = K.every; F.flashed = false; sfx('hnd_heave', { vol: .4 }); } } else if (!on) F.cool = Math.max(F.cool, .8); if ((down || open) && busy) F.att.cancel();
