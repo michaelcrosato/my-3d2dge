@@ -240,6 +240,7 @@ FX.bolt = o => {
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
       if (done || p.hitSet.has(u) || (p.z > Math.max(u.act && u.act.spec && u.act.spec.top || 0, (u.z || 0) + (u.head || 20) + 6) && !p.grav)) return;   // (an act's own top: so high a shot meets him even if the rest of him is lower, 30-foe-acts.js)
+      if (p.team === 'foe' && u.act && u.act.meets && u.act.meets(p)) { p.hitSet.add(u); done = true; return; }   // (his guard has it: 28b-guard.js)
       p.hitSet.add(u); const h = mkHit(p, { ang: Math.atan2(p.vy, p.vx), tags: (p.tags || ['proj']) });
       dealDamage(u, h); if (p.onHit) p.onHit(p, u);
       elBurst(p.x, p.y, p.z, p.el, 5, h.ang);
@@ -343,7 +344,7 @@ FX.telegraph = o => {
     f.t += dt * foeClock(f.owner || f.src);   // a monster's warning fills at its own clock (the speed slider, time wells)
     if (f.follow && f.follow.alive) { f.x = f.follow.x; f.y = f.follow.y; if (f.followAng) f.ang = f.follow.facing; } if (f.t >= f.dur) { if (!f.cancelled && (!f.owner || f.owner.alive)) { teleNearMiss(f); if (f.then) f.then(f); } return false; } return !f.cancelled && (!f.owner || f.owner.alive); };
   f.draw = r => {
-    const u = clamp(f.t / f.dur, 0, 1), c = f.color, a = .2 + .5 * u;
+    const u = clamp(f.t / f.dur, 0, 1), c = f.color === '#ff4a3a' && GRD_warns(r, f.owner || f.src, f.shape) ? HLD_COLOR[0] : f.color, a = .2 + .5 * u;   // (what no guard will stop, for whoever has one: 28b-guard.js)
     r.decal(() => {
       if (f.shape === 'circle') { r.groundDisc(f.x, f.y, f.r * u, c, a * .8); r.groundRing(f.x, f.y, f.r, c, .5 + .4 * u); }
       else if (f.shape === 'arc' && f.arms) {
@@ -449,7 +450,7 @@ FX.beam = o => {
       f.nt = f.tick; const ca = Math.cos(f.ang), sa = Math.sin(f.ang);
       const targets = enemiesOf(f.team), test = u => { const dx = u.x - f.x, dy = u.y - f.y, along = dx * ca + dy * sa, side = Math.abs(-dx * sa + dy * ca); return along > 0 && along < Lx && side < f.w / 2 + u.r; };
       if (f.team === 'hero') { const mid = Lx / 2; eachEnemy('hero', f.x + ca * mid, f.y + sa * mid, mid + 10, u => { if (test(u)) dealDamage(u, mkHit(f, { ang: f.ang, kb: 10, tags: ['beam', 'spell'] })); }); }
-      else for (const u of targets) if (test(u)) dealDamage(u, mkHit(f, { ang: f.ang, kb: 30 }));
+      else for (const u of targets) if (test(u)) dealDamage(u, mkHit(f, { ang: f.ang, kb: 30, tags: ['beam', 'spell'] }));
     }
     return f.t < f.dur;
   };
