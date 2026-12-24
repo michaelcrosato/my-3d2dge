@@ -574,6 +574,14 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - `startAction(h, { name, update(dt) -> keep, rig: {...}, moveK, cancel, face, z, ghost, speed, free, draw(r), end() })`, and the flags that say what others need to know of it (the file's head).
   - `rig` fields go straight into `Humanoid.update`: `attack` (an E.Attack state), `pose`, `air`, `dash`, `run`, `down`, `expr`, `stance`, `point`, `aim`.
 - **Stats**: `statSource((h, add) => add('incFire', 10))` adds a source. Stat keys are listed in STATS (15-stats.js). Temporary buffs go in `h.buffs.push({ id, name, color, t, stats: {...} }); computeStats(h)`.
+- **The three views** (`VIEW_IDS`, 60-ui-core.js; V, or Settings, Graphics; the owner's three, 2026-12-23): isometric, top-down and from the side.
+  From the side (the engine's section 13g) the world is cut open at one line, under the hero whose view it is (`sideLine`, 90-scenes.js; of a party on one picture whoever stands nearest the eye; in a talk or a scene
+  where the camera looks), and he walks into the picture and out of it by up and down. What is drawn goes through that by itself, with three things to know:
+  - scenery gives way before the line: the map's walls, `r.shape` and `r.prop` do unasked, a `r.queue` of your own says `gives: true` (a fire on a brazier); a body or an effect stays;
+  - what lies flat is edge on: `r.groundDisc`, `r.groundRing` and `r.groundArc` are drawn as what they cover of the line, a polygon of your own on the floor is not seen;
+  - what hangs over a thing (a bar, a name, a label) asks `r.shows(x, y, z)` first, and `view.toGround` is null: a point of the ground is `game.mouseGround()`'s, on the line.
+  The mouse over a foe means him, wherever he stands into the picture (`sideAim`, 20-hero.js); an arrow in the earth under a foe, an item, a person or a way on says which way it is from the line (`sideMarks`, 90-scenes.js);
+  the minimap is drawn from above, the line across it; the distance takes on `map.air`, a depth's own dark or the dusk over the town.
 - **UI kit**, inside an `r.overlay(g => ...)` or a panel's `draw(g, x, y, w, h)`:
   - widgets: `button(g, x, y, w, h, label, onClick, {focus, disabled, tip, color, active})`, `hot(x, y, w, h, { click, rclick, tip: lines | fn })`;
   - drawing: `tipBox(g, lines, x, y)`, `panelBox(...)`, `E.ui.box`, `E.font.text(g, s, x, y, color, { font: 'tiny', align, outline, shadow })`;
@@ -962,8 +970,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
   Under the layers, three numbers that need no pixels (`bonesStep`): how far his worst limb is from its true length, how far a foot is under the ground he stands on, each the worst of the last second, and how long after a press his weight first shifted.
   The contacts and the locked feet are drawn when the engine publishes them (the plan's B7, B8).
-  And the camera ring (the plan's bigger playground, its second tool; `toolRing`, `ringStep`): O sends the yard's view round its four, isometric, three-quarter, top-down and the brawler's, one every two and a half seconds of the game's time, and turns it an eighth each time round, so eight times round is every view from every side.
-  A line under the place's label says which view it shows and how far it has turned; off, the view and its turn are as they were; it and the four views give way to each other.
+  And the camera ring (the plan's bigger playground, its second tool; `toolRing`, `ringStep`): O sends the yard's view round its three, isometric, top-down and from the side, one every two and a half seconds of the game's time, and turns it an eighth each time round, so eight times round is every view from every side.
+  A line under the place's label says which view it shows and how far it has turned; off, the view and its turn are as they were; it and the sheet of three give way to each other.
   In the south field a figure eight is drawn on the ground (`EIGHT`, `eightAt`; the station `ring`): with the ring on, him on its ground and the stick let go, he runs it by himself (`ringRun`: the yard's body is steered at a point of the eight a little ahead of him), at a run, a sprint with its button held, a walk with the walk key, and the stick takes him back at a touch.
   The slow motion and the step run under it as they do under anything, its time being the game's.
   And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
@@ -1716,6 +1724,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | shapes and the asset store (`r.shape`, `E.addAssets`, `docs/ASSETS.md`) | the themes' barrels, crates, rocks and crystals (51-themes.js); scenes in every room and a scatter of objects, from the page's cut of the store, `src/assets/sets/emberdeep.js` (53-scenes.js); the town's barrels, tables, well, crops, graves and yards (56-town.js) |
 | `FlowField`, `TileMap` floors and tags | every level; the mechanics' floors (ice, water, lava, webs, pits) |
 | `TileMap` cutaway (`map.isFront`), painted wall faces (`decorate`), camera bounds | the Lantern Quarter's rooms (57-quarter.js): the front walls cut down, panelling and windows on the dusk, a small room held in the middle |
+| `TileMap` from the side (13g), `r.depthMark`, `r.shows` | V's third view, everywhere: the town, the depths, the Lantern Quarter's rooms, the yard |
 | songs, `audio.layer` | the town, the deep, the title (70-audio.js); the town's song muffled inside a house (57-quarter.js) |
 | `E.session`, `game.debug`, the boot (`game.start({ boot })`) | Settings → Tools → Record a session; the tools' snapshot; the boot screen |
 | `game.fullscreen`, `game.settings` (rumble), `input.rumble` | Full screen (Settings, the pause menu); the Vibration bar; rumble (97-rumble.js) |

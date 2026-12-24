@@ -10668,6 +10668,7 @@ class TileMap {
   floorBytes() {
     let n = 0; const add = c => { if (c) n += c.width * c.height * 4; };
     for (const k in this.floors) { const f = this.floors[k]; if (f.chunks) for (const ch of f.chunks.values()) { add(ch.cv); add(ch.info); } else { add(f.cv); add(f.info); } }
+    if (this._ec) for (const e of this._ec.values()) add(e.cv);   // (from the side: the earth's pictures, section 13g)
     return n;
   }
   /* the cells whose middles land within the screen widened by pad pixels (down more: walls stand up into it), as

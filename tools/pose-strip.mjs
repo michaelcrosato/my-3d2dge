@@ -321,8 +321,8 @@ async function selftest() {
   try {
     const O = (...a) => options([spec, '--out', join(dir, 'selftest.png'), ...a]), R = await run(browser, O('--view', 'all', '--sides', '2', '--frames', '5')), row = k => R.rows.find(r => r.name === k) || { steps: [], cells: [] };
     ok(!R.errors.length && !R.warnings.length, 'the spec plays with no error: ' + [...R.errors, ...R.warnings].join(' | '));
-    ok(R.pages.length >= 5 && write(O(), R.pages).every(f => existsSync(f)), `a picture for each of five views (${R.pages.length})`);
-    ok(row('stripHurl').cells.length === 10 && row('stripHurl').cells.every(c => c.alive[0] > 2 && c.alive[1] > 2 && c.alive[2] < c.w - 2 && c.alive[3] < c.h - 2), 'nothing that travels touches the edge of its moment');
+    ok(R.pages.length >= 3 && write(O(), R.pages).every(f => existsSync(f)), `a picture for each of three views (${R.pages.length})`);
+    ok(row('stripHurl').cells.length === 6 && row('stripHurl').cells.every(c => c.alive[0] > 2 && c.alive[1] > 2 && c.alive[2] < c.w - 2 && c.alive[3] < c.h - 2), 'nothing that travels touches the edge of its moment');
     const iso = row('stripHurl').cells.find(c => c.view === 'iso'); ok(iso && iso.w > 130 * Math.SQRT1_2 * Math.SQRT2 * 1.25, `a body thrown 130 units is all in the picture (${iso && iso.w} wide)`);
     const on = row('stripTouch').steps.filter(s => s.m.R && s.m.R[1] >= .999); ok(on.length > 40 && on.slice(20).every(s => s.m.R[0] < .4), `a hand on a point in its reach is on it (${on.length ? Math.max(...on.slice(20).map(s => s.m.R[0])).toFixed(2) : 'never'} off)`);
     ok(row('far').steps.every(s => s.m.R && s.m.R[0] > 40), 'and one wanted 60 ahead is said to be far from it');
@@ -339,7 +339,7 @@ async function selftest() {
     writeFileSync(spec, 'LAB = [{ name: "x", run() { throw new Error("its own slip"); } }];'); const T = spawnSync(process.execPath, [fileURLToPath(import.meta.url), spec], { encoding: 'utf8', cwd: root }), U = spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'wave', '--veiw', 'iso'], { encoding: 'utf8', cwd: root });
     ok(T.status === 1 && /its own slip/.test(T.stderr), `a spec that throws ends with code 1 and says why (${T.status})`); ok(U.status === 2 && /no option --veiw/.test(U.stderr), `an option there is not ends with code 2 (${U.status})`);
   } finally { await browser.close(); }
-  console.log(bad.length ? 'pose-strip FAILED:\n  ' + bad.join('\n  ') : `pose-strip ok: ${n} checks in ${((Date.now() - t0) / 1000).toFixed(1)} s: a pair that travels is whole in all five views; hands and feet measured; the engine's own by name; an error is an error`);
+  console.log(bad.length ? 'pose-strip FAILED:\n  ' + bad.join('\n  ') : `pose-strip ok: ${n} checks in ${((Date.now() - t0) / 1000).toFixed(1)} s: a pair that travels is whole in every view; hands and feet measured; the engine's own by name; an error is an error`);
   return bad.length ? 1 : 0;
 }
 

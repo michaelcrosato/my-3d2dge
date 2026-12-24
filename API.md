@@ -194,7 +194,7 @@ game.start({ scene: 'play', scenes: { play } });
 |---|---|---|---|---|
 | `'iso'` | Diablo, Landstalker | x down-right, y down-left, so up is (-x, -y) | `E.TileMap` | `E.Mover`, `E.Body` |
 | `'topdown'` | Zelda LttP, GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'side'` | Mario, Mega Man | x right, z up; y is depth, normally 0 | `E.PlatformMap` | `E.Platformer` |
+| `'side'` | Mario, Mega Man | x right, z up; y is depth, 0 in a level of its own | `E.PlatformMap`; an `E.TileMap` cut open (13g) | `E.Platformer`; `E.Mover` |
 | `'overhead'` | 1942, Pac-Man | world x, y = screen pixels, once you `game.focus(W / 2, H / 2)` | none, or a TileMap | your own x, y |
 
 Your own: `new E.View(id, label, yaw, pitch, scale, zBoost)`, in degrees. In a ground view `game.view.screenDirToGround(mx, my)` turns a push of the stick into a
@@ -321,6 +321,8 @@ floorTex  (x, y, floorTag) => [r, g, b]: E.tex.grass, dirt, water, planks, plain
 read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
 change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
 ```
+- **From the side** (13g): any TileMap in the `side` view is a side-scroller: cut open where the player stands, nothing before him, the earth under him, the distance (`map.air`) behind; up walks into the picture.
+  `r.depthMark(x, y, z)` draws which way somebody stands from his line, `r.shows(x, y, z)` says whether a wall is before a thing, `game.mouseGround()` is on the line.
 - **Heights**, one rule for collision, standing, sight and paths: a cell's top is `map.height(cx, cy)`; a body stands on the highest top within 2 over its feet; eyes are at `z + 30` and see a chest at `z + 22`
   (`E.HEIGHTS`; a body's own `eye`, `chest`). `map.sight(a, b)`, `ray(a, b)`, `standable(x, y, z, r, step, h)` (h: how tall it is, so no solid shape is in its way); ahead of a body `ledge(from, dir)`, `landing(from, dir)`, `drop(from, dir)`, `wall(from, dir)`; `arcClear(a, b, apex)`.
 - **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.

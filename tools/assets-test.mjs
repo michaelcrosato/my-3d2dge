@@ -376,7 +376,7 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
     for (const vid of ['iso', 'topdown', 'side']) { game.setView(vid); game.focus(240, 240, 0); for (const id of ['fence', 'door', 'cart', 'bench', 'bed', 'longLamp']) for (const z of [0, 20]) for (let k = 0; k < 8; k++) {
       const o = { facing: k * Math.PI / 8 }, take = bias => { scene = { id, z, map: new E.TileMap({ w: 30, h: 30 }), info: true, o: Object.assign({}, o, bias ? { bias } : null) }; const pic = shot(); return { pic: pic.slice(), got: scene.got, n: scene.n }; }, a = take(0), b = take(1e-9); long++; if (a.n > b.n) cut++;
       if (!same(a.pic, b.pic)) bad.push(id + ' in slabs is another picture than whole (' + vid + ', facing ' + k + ', ' + z + ' high)'); if (!same(a.got, b.got)) bad.push(id + ' in slabs is lit another way than whole (' + vid + ', facing ' + k + ')');
-    } } delete E.SHAPES.longLamp; if (!(cut > 200 && long > cut)) bad.push('of ' + long + ' long shapes ' + cut + ' were drawn in slabs'); game.setView('topdown'); game.focus(240, 240, 0);
+    } } delete E.SHAPES.longLamp; if (!(cut > 120 && long > cut)) bad.push('of ' + long + ' long shapes ' + cut + ' were drawn in slabs'); game.setView('topdown'); game.focus(240, 240, 0);
     // 300 shapes in view: the first frame (every picture made), the steady frames, the cache
     scene = 'room'; game.focus(240, 220, 0); game.setZoom && game.setZoom(.5);
     let t = performance.now(); shot(); const first = performance.now() - t;

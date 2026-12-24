@@ -37,10 +37,29 @@ for (const v of BIG) {
     for (const v of views) { g.setView(v); for (const [x, y] of [[0, 0], [320, 240], [640, 480], [150, 400], [600, 60]]) { const p = shot(a, x, y), q = shot(b, x, y); let d = 0; for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) d++; out.push(d); } }
     return { diffs: out, chunks: Object.values(a.floors).map(f => f.chunks && f.chunks.size), whole: Object.values(b.floors).map(f => !!f.cv) };
   }, BIG);
-  check('bigmap: a small map drawn chunked and whole, the same pixels from 5 cameras in 3 views', r.diffs.every(d => d === 0) && r.chunks.length === 3 && r.chunks.every(n => n > 1) && r.whole.length === 3 && r.whole.every(Boolean) && !errors.length, `differing values ${r.diffs.join(' ')}; chunks ${r.chunks.join(' ')}${errors.length ? '; ' + errors.join(' | ') : ''}`);
+  check('bigmap: a small map drawn chunked and whole, the same pixels from 5 cameras in 3 views (from the side neither bakes a floor)', r.diffs.length === 15 && r.diffs.every(d => d === 0) && r.chunks.length === 2 && r.chunks.every(n => n > 1) && r.whole.length === 2 && r.whole.every(Boolean) && !errors.length, `differing values ${r.diffs.join(' ')}; chunks ${r.chunks.join(' ')}${errors.length ? '; ' + errors.join(' | ') : ''}`);
   await page.close();
 }
-// 3. a zoom that glides, and pictures made ahead (engine sections 10 and 9): a room of walls, shapes and props. Gliding, few pictures are made, and once it holds still the frame is the one of a game that began at
+// 3. from the side (engine section 13g): what the earth's pictures show, a pixel of each kind, and the frame round them
+{
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(pathToFileURL(BIGPAGE).href); await page.waitForFunction(() => window.__fx);
+  const r = await page.evaluate(() => {
+    const E = My3D2dge, T = 16, rows = ['####################', '#..................#', '#...LL.............#', '#..................#', '#......oo~~....B...#', '#..................#', '####################'], out = {}; window.__fx.game.dispose && window.__fx.game.dispose(); document.body.innerHTML = '';
+    const map = new E.TileMap({ rows, legend: { '#': 1, L: 2, B: 3, '~': { floor: 'water', block: true, depth: 20 }, o: { floor: 'pit', block: true } }, types: { 1: { h: 40, side: '#8a7a6a', top: '#d0c0b0' }, 2: { h: 20, side: '#4060a0', top: '#80a0e0' }, 3: { h: 12, side: '#a04030', top: '#f0a080' } }, floorTex: (x, y, tag) => tag === 'pit' ? null : tag === 'water' ? [40, 80, 200] : [90, 140, 60] }); map.laid = false; map.haze = 0;
+    const c = document.createElement('canvas'); c.style.cssText = 'width:640px;height:360px'; document.body.append(c); const g = new E.Game({ canvas: c, res: [320, 180], view: 'side', bg: '#ff00ff', menu: false, corner: false }); g.lights.enabled = false; let sky = false; g.start({ update() {}, draw(r) { if (sky) r.sky(['#203050']); map.drawFloor(r); map.queueWalls(r); } });
+    const at = (x, z, fy = 4.5 * T) => { g.cam.bounds = (v, tall) => map.bounds(v, tall); g.focus(x, fy, 16); g.cam.snap = true; g.advance(1 / 60, { draw: true }); const [px, py] = g.r.w(x, fy, z), b = g.screen.buf, d = b.getContext('2d').getImageData(Math.round(px), Math.round(py), 1, 1).data; return [d[0], d[1], d[2]]; }, B = '255,0,255';
+    out.grass = at(3 * T, -.4); out.soil = at(3 * T, -24); out.deep = at(3 * T, -40); out.hole = at(8 * T, -4); out.under = at(8 * T, -46) + '' === B; out.water = at(10 * T, -8); out.bed = at(10 * T, -30); out.block = at(15.5 * T, 6); out.lid = at(15.5 * T, 11.6); out.over = at(15.5 * T, 30); out.behind = at(5 * T, 10); out.north = at(5 * T, 30); out.air = at(12 * T, 60) + '' === B; out.outside = at(20 * T + 4, 6);
+    map.haze = 1; sky = true; map.air = '#ff0000'; out.pale = at(5 * T, 10); out.far = at(12 * T, 30); map.air = undefined; out.errors = g.errors.map(e => e.message); return out;
+  });
+  const lum = c => c[0] + c[1] + c[2], j = v => JSON.stringify(v);
+  check('from the side: the floor\'s own colour on the ground, soil under it, darker the deeper', r.grass[1] > 130 && r.grass[1] > r.grass[0] * 1.3 && lum(r.soil) < lum(r.grass) * .7 && lum(r.deep) < lum(r.soil), j([r.grass, r.soil, r.deep]));
+  check('... a hole goes down into the dark and lets go of it; water is blue as deep as it is, its bed under it', lum(r.hole) < 120 && r.under && r.water[2] > r.water[0] * 2 && r.water[2] > 60 && r.bed[2] < r.bed[0] * 1.6, j([r.hole, r.under, r.water, r.bed]));
+  check('... a block on the line is cut through in its own stone, its lid on it, what is behind over that', r.block[0] > r.block[2] * 1.5 && lum(r.lid) > lum(r.block) * 1.6 && r.over[0] !== 255, j([r.block, r.lid, r.over]));
+  check('... behind the line the near wall and over it the far one, then nothing', r.behind[2] > r.behind[0] && r.north[0] > r.north[2] && r.air, j([r.behind, r.north, r.air]));
+  check('... and the air between takes them toward its colour, the farther the more', r.pale[0] > r.behind[0] + 10 && r.far[0] - r.far[2] > r.pale[0] - r.behind[0], j([r.behind, r.pale, r.far])); check('from the side: no errors', !errors.length && !r.errors.length, [...errors, ...r.errors].slice(0, 3).join(' | ')); await page.close();
+}
+// 4. a zoom that glides, and pictures made ahead (engine sections 10 and 9): a room of walls, shapes and props. Gliding, few pictures are made, and once it holds still the frame is the one of a game that began at
 // that zoom, pixel for pixel; a twentieth at once ends the same. r.ahead leaves the frame it runs in as it was, and the place's first frame makes none. The props kept are so many and no more
 {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = [];
@@ -103,10 +122,10 @@ for (const v of BIG) {   // the big map: 240 frames scrolling, the median and th
   const page = await phone.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(pathToFileURL(BIGPAGE).href + '?view=' + v); await page.waitForFunction(() => window.__fx);
-  const r = await page.evaluate(() => new Promise(res => { const fx = window.__fx, g = fx.game, d = []; let n = 0; const tick = () => { d.push(g.stats.renderMs + g.stats.updateMs); if (++n < 240) requestAnimationFrame(tick); else { const s = d.sort((a, b) => a - b), f = Object.values(fx.map.floors)[0]; res({ med: s[120], p95: s[228], mem: fx.map.floorBytes(), whole: f.w * f.h * 8, chunks: f.chunks.size }); } }; requestAnimationFrame(tick); }));
+  const r = await page.evaluate(() => new Promise(res => { const fx = window.__fx, g = fx.game, d = []; let n = 0; const tick = () => { d.push(g.stats.renderMs + g.stats.updateMs); if (++n < 240) requestAnimationFrame(tick); else { const s = d.sort((a, b) => a - b), f = Object.values(fx.map.floors)[0]; res({ med: s[120], p95: s[228], mem: fx.map.floorBytes(), whole: f ? f.w * f.h * 8 : 0, chunks: f ? f.chunks.size : 0 }); } }; requestAnimationFrame(tick); }));
   const MB = n => (n / 1048576).toFixed(1) + ' MB';
   check(`bigmap ${v}: on a phone, scrolling a 256 x 256 map within 30 ms a frame (median and 95th percentile)`, r.med < 30 && r.p95 < 30 && !errors.length, `${r.med.toFixed(1)} ms, ${r.p95.toFixed(1)} ms${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
-  check(`bigmap ${v}: its floor holds under 16 MB (the chunks near the camera)`, r.mem < 16 * 1048576, `${MB(r.mem)} in ${r.chunks} chunks; one bake of the whole floor: ${MB(r.whole)}`);
+  check(`bigmap ${v}: its floor holds under 16 MB (the chunks near the camera; from the side the earth under the line)`, r.mem > 0 && r.mem < 16 * 1048576, r.chunks ? `${MB(r.mem)} in ${r.chunks} chunks; one bake of the whole floor: ${MB(r.whole)}` : MB(r.mem));
   await page.close();
 }
 await browser.close();
