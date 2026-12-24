@@ -1,0 +1,17 @@
+{
+  "lines": {
+    "banner.use.pull": "Pull their banner",
+    "banner.verb.pull": "Pull",
+    "banner.wrath.name": "Banner of Wrath",
+    "banner.haste.name": "Banner of Haste",
+    "banner.ward.name": "Banner of Warding"
+  },
+  "notes": {
+    "banner.use.pull": "What the use key does by a banner that a pack of monsters has planted in its midst: he pulls it out of the ground, and its strength is his for a while. An order to oneself, shown after the key.",
+    "banner.verb.pull": "One short word on the touch button for the same. A verb.",
+    "banner.wrath.name": "The name of a buff: the captured banner that makes him strike harder. All three are captured war banners; the name shows in the tooltip of the icon.",
+    "banner.haste.name": "The same: the banner that makes him quicker.",
+    "banner.ward.name": "The same: the banner that shields him."
+  },
+  "max": { "banner.verb.pull": 10 }
+}
