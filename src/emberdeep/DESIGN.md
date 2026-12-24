@@ -915,7 +915,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A body that is no person's has no slots, and J is its strike.
   Three tools to judge a move by (the plan's B12; `TOOLS`): the comma is slow motion (three tenths of the game's speed, as the Gallery's),
   the full stop stops time and from then on lets one step of the game through a press (1/120 s, whole; held down, twenty a second; the label counts them), and the slash is the sheet:
-  the yard's four views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
+  the yard's three views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
   each view's camera on him in the middle of what the touch buttons leave clear of it (`sheetClear`), the view the moves go by named in gold.
   Each has a button of the touch bar whose word is what its next tap does, a line under the place's label while it is on, and, the two that need no second press, a row of the menu, which is where a pad finds them.
   They go with him from the yard to the side course and over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
@@ -1172,7 +1172,7 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   In the saddle the same button is a cut leant out low on the side of the nearest of `LEANT`. The shieldman (`SHIELDMAN`) in the ring's middle is a body of the engine's (`E.Mover`) with a guard that wears: his rules are `knock`'s.
 - **Whoever stands at a sign to read it is let be.** The shieldman and the range's knaves strike only at who has a quarrel with them (`sore`: who cuts, shoots, guards, takes cover or steps up to one), and the street's lookout spares who is at the gun beside him (`byGun`).
 - **What is shot** meets the grounds' `struck(a)`: an arrow and a bolt in flight (`arrows`), a gun's shot on the instant (`rayShot`: `a.shot`), a staff's light (`orbs`: `a.spell`, 2 for the one that bursts). What he aims at is `mark(way)`'s answer, and has four corners about it.
-  It must be seen in all four views: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
+  It must be seen in every view: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
 - **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow`, `balls`, `guns` and `stone`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
   A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work), and what goes on his left arm does (`offAt`); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
 - **The gestures' wheel** has three pages: `GESTURES` (what he says), `FEELINGS` (what he feels) and `EASES` (dances, a seat on the grass, a knee, hands on hips). A row is `[id, seconds]` for a held pose of the figure's,
