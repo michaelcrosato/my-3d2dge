@@ -285,19 +285,22 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
    *  screen, one a frame, as long as they take (game.booted: up to 30 s of the page's visible time; a step that fails,
    *  game.bootError, at once), then a step of its game within 3 s. Visible time: a tick counts only when the page was
    *  visible at both its ends, never more than 250 ms (a hidden tab steps nothing and its timers slow, so the first tick
-   *  once shown can span minutes; a long step of the boot blocks the ticks, so it counts at most a tick) */
+   *  once shown can span minutes; a long step of the boot blocks the ticks, so it counts at most a tick), and was given
+   *  a frame in it: a window that is covered, or a pane that is put away, may say that it is visible and get none, and
+   *  then no game steps, nor is it broken */
   function watch() {
     const S = window.My3D2dge && window.My3D2dge.session;
     if (S && (S.recording || S.replaying)) return;
     if (!window.__ed || !window.__ed.game) return toList('Emberdeep did not start');
     if (round) return;   // (Emberdeep tells the hub of a boot that fails: 99-start.js)
     const g = window.__ed.game, vis = () => document.visibilityState === 'visible';
-    let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis();
+    let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis(), frames = 0, had = 0, over = false;
+    const look = () => { frames++; if (!over) requestAnimationFrame(look); }, end = () => { over = true; clearInterval(iv); }; requestAnimationFrame(look);
     Promise.resolve(g.booted).then(() => { if (g.bootError) return toList('Emberdeep\'s boot failed: ' + g.bootError); booted = true; t0 = g.time; seen = 0; });
     const iv = setInterval(() => {
-      const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
-      if (window.__play.failed || (booted && g.time > t0)) { clearInterval(iv); return; }
-      if (seen >= (booted ? 3000 : 30000)) { clearInterval(iv); toList(booted ? 'Emberdeep stepped no frame in 3 s' : 'Emberdeep\'s boot did not end in 30 s'); }
+      const now = performance.now(), v = vis(); if (v && was && frames > had) seen += Math.min(now - t, 250); had = frames; was = v; t = now;
+      if (window.__play.failed || (booted && g.time > t0)) { end(); return; }
+      if (seen >= (booted ? 3000 : 30000)) { end(); toList(booted ? 'Emberdeep stepped no frame in 3 s' : 'Emberdeep\'s boot did not end in 30 s'); }
     }, 100);
   }
 }

@@ -606,13 +606,21 @@ for (const address of ['?list', '#list', '#kits']) {
 }
 // a broken boot: back to the list, at the section its address named
 for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/' + keyOf(KITS, KITS.entries[0]), 'kits'],
-  ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
-    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#asset-lab', null]]) {
+  ['Emberdeep never stepping once its boot ends', `(() => { const iv = setInterval(() => { const g = window.__ed && window.__ed.game; if (!g) return; clearInterval(iv);
+    Promise.resolve(g.booted).then(() => { const t = g.time; Object.defineProperty(g, 'time', { configurable: true, get: () => t, set() {} }); }); }, 5); })()`, '#asset-lab', null]]) {
   const { page, ctx } = await rootPage(address, { init });
   await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
   await listUp(page).catch(() => {});
   const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, search: location.search, hash: location.hash }));
   check(L.h1 === 'my-3D2dge' && L.search === '?list' && L.hash === (sec ? '#' + sec : ''), `a broken boot (${what}): back to the list${sec ? ', at #' + sec : ''}`, `a broken boot (${what}): ` + JSON.stringify(L));
+  await ctx.close();
+}
+// a window that says it is visible and is given no frames (covered, or a pane that is put away): the game waits, it isn't broken, and goes on with the frames
+{
+  const { page, ctx } = await rootPage('', { init: `(() => { const raf = window.requestAnimationFrame.bind(window), held = []; let shut = false; window.__pane = v => { shut = v; if (!v) for (const f of held.splice(0)) raf(f); }; window.requestAnimationFrame = f => (shut ? held.push(f) : raf(f));
+    const iv = setInterval(() => { const g = window.__ed && window.__ed.game; if (!g) return; clearInterval(iv); Promise.resolve(g.booted).then(() => window.__pane(true)); }, 5); })()` });
+  await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.booted, null, { timeout: 60000 }); await page.waitForTimeout(6000); const still = await page.evaluate(() => ({ search: location.search, ed: !!window.__ed, t: window.__ed ? __ed.game.time : -1 })); await page.evaluate(() => window.__pane && window.__pane(false)); await page.waitForTimeout(1200);
+  const on = await page.evaluate(() => ({ search: location.search, t: window.__ed ? __ed.game.time : -1 })); check(still.search === '' && still.ed && on.search === '' && on.t > still.t + .3, 'a page that is given no frames for six seconds after its boot stays Emberdeep, and plays on as they come', 'without frames: ' + JSON.stringify([still, on]));
   await ctx.close();
 }
 // the head's lines (every word of the list's prose a labs.* line)

@@ -109,6 +109,8 @@ function TYP_draw(g, x, y, w, c, o = {}) {
 
 /* ---------- the kinds: wide(r, w, R): how much of a row w wide its control takes; draw(...): the control in that much; turn(r, d): left and right; press(r) ---------- */
 const RWS_ctl = w => clamp(Math.round(w * .46), 96, 176);
+/** the same for a row with a long name: the control gives way to it, down to three fifths of its width */
+const RWS_give = (r, w) => { const c = RWS_ctl(w); return Math.max(Math.round(c * .6), Math.min(c, w - E.font.width(r.label) - 15)); };
 /** the choices of a pick laid side by side, each its width, or null where they don't fit beside the name */
 function RWS_seg(r, w) {
   const O = RWS_opts(r); if (O.length > 6 || r.many) return null; const t = RWS_thumb(), W = O.map(o => Math.max(t, E.font.width(o[1]) + 9)), all = W.reduce((a, b) => a + b + 2, -2);
@@ -133,7 +135,7 @@ const RWS_KIND = {
     turn: RWS_turnPick, press(r, R) { if (RWS_opts(r).length > RWS_MANY || r.many) R.openMany(r); else RWS_turnPick(r, 1); }
   },
   slide: {
-    wide: (r, w) => RWS_ctl(w),
+    wide: (r, w) => RWS_give(r, w),
     draw(g, r, x, y, w, h, s) {
       const v = r.at(), vw = r.vw || 40, bw = w - vw - 5, m = y + (h >> 1), u = RWS_u(r, v), kx = x + Math.round(u * (bw - 1)), c = s.off ? '#3a3450' : r.tint ? r.tint(v) : s.changed ? '#5ab4d0' : '#a07ad8';
       px.rect(g, x, m - 2, bw, 5, '#0c0818'); px.rect(g, x + 1, m - 1, bw - 2, 3, '#2a2240');
@@ -150,7 +152,7 @@ const RWS_KIND = {
     press: (r, R) => R.type(r)
   },
   num: {
-    wide: (r, w) => RWS_ctl(w),
+    wide: (r, w) => RWS_give(r, w),
     draw(g, r, x, y, w, h, s) {
       const t = Math.max(14, RWS_thumb()), m = y + (h >> 1), c = s.off ? RWS_C.off : s.me ? GOLD : '#7a6e98'; RWS_arrow(g, x + 5, m, -1, c); RWS_arrow(g, x + w - 6, m, 1, c);
       if (TYP.o && TYP.o.row === r) { px.rect(g, x + 14, y + 1, w - 28, h - 2, '#0c0818'); TYP_draw(g, x + 17, RWS_ty(y, h), w - 33, RWS_C.lit); }
