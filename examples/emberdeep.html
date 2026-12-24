@@ -2365,11 +2365,7 @@
     "pickup.ground.closer": "Click to pick up (come closer)",
     "tip.lot_legend.legendary": "A legendary!  Wear it from the bag ({key:bag}): its power changes how you fight",
     "tip.lot_legend.unique": "A unique!  Wear it from the bag ({key:bag}): its power changes how you fight",
-    "tip.lot_bag.holds": "The bag ({key:bag}) holds what you find",
-    "tip.lot_bag.compare.mouse": "Hover loot to compare",
-    "tip.lot_bag.click.mouse": "Click a label to pick it up",
-    "tip.lot_bag.walk.pad": "Walk over loot to pick it up",
-    "tip.lot_bag.walk.touch": "Walk over loot to pick it up",
+    "tip.lot_bag.holds": "What you find is in your bag ({key:bag}): wear what is better",
     "bag.title": "Inventory",
     "bag.tab.bag": "Bag",
     "bag.tab.character": "Character",
@@ -2829,6 +2825,7 @@
     "light.prompt.brand": "Take a burning brand",
     "light.verb.take": "Take",
     "light.prompt.throw": "Hold to throw it, tap to set it down",
+    "light.verb.down": "Set down",
     "light.verb.throw": "Throw",
     "light.prompt.drain": "Wind the sluice open",
     "light.verb.drain": "Wind",
@@ -2937,6 +2934,7 @@
     "treasure.prompt.ashes": "Light the fire and rest",
     "treasure.verb.rest": "Rest",
     "treasure.tally": "Chests {found} of {all}",
+    "treasure.vault": {"one":"A vault left shut","other":"{count} vaults left shut"},
     "monster.mimic.name": "Mimic",
     "altar.prompt": "Kneel, for this depth: {offer}",
     "altar.verb": "Kneel",
@@ -3653,6 +3651,7 @@
     "party.down": "Down",
     "party.wait": "You are down: a friend can raise you",
     "party.stairs.waiting": "Waiting for {names}",
+    "party.note": "{name}: {text}",
     "versus.mode": "Versus",
     "versus.title": "Versus",
     "versus.card.lives": {"one":"{count} life each","other":"{count} lives each"},
@@ -5391,11 +5390,10 @@
     "tip.filter.settings": "The filter is in Settings",
     "tip.potion.drink": "Drink a potion ({key:potion})",
     "tip.potion.refill": "Potions refill in town and drop from monsters",
-    "tip.points.spend": "Level up!  Spend the points in Skills ({key:skills}) and Passives ({key:tree})",
+    "tip.points.spend": "Spend your points in Skills ({key:skills}) and Passives ({key:tree})",
     "tip.points.pad": "They are in the menu ({key:pause})",
     "tip.points.touch": "Tap the points over the skill bar",
     "tip.elite": "Gold names are rare elites: extra affixes, extra loot",
-    "tip.perfect": "Perfect dodge: a roll through a strike slows time",
     "manners.arms_folded.name": "Arms folded",
     "manners.arms_folded.desc": "Waiting while a shopkeeper serves him.",
     "manners.open_the_stash.name": "Open the stash",
@@ -6892,11 +6890,7 @@
     "pickup.ground.closer": "The same hint when the loot is too far to reach.",
     "tip.lot_legend.legendary": "A one-time tip, in capitals, when the hero first picks up a legendary item. {key:bag} is the key or button that opens the bag (left out with its brackets on a touch screen). The two spaces after the exclamation mark are kept.",
     "tip.lot_legend.unique": "The same tip when the first one is a unique item.",
-    "tip.lot_bag.holds": "A one-time tip, in capitals, when the hero first picks up a magic or better item: its first sentence. {key:bag} is the bag's key or button.",
-    "tip.lot_bag.compare.mouse": "The same tip, with a mouse only: point at an item on the ground to see its tooltip and how it compares with what is worn.",
-    "tip.lot_bag.click.mouse": "The same tip, with a mouse only: loot on the ground shows a name label; clicking it picks it up.",
-    "tip.lot_bag.walk.pad": "The same tip, with a gamepad only.",
-    "tip.lot_bag.walk.touch": "The same tip, on a touch screen only.",
+    "tip.lot_bag.holds": "A one-time tip, in capitals, to whoever has never opened his bag while something in it is better than what he wears. {key:bag} is the bag's key or button (left out with its brackets on a touch screen). To wear: to put on armour, or take a weapon in hand. An order.",
     "bag.title": "The bag panel's title, in capitals.",
     "bag.tab.bag": "A tab, in capitals: the bag (what the hero carries). Also the BAG tab or page of every shop held on a phone.",
     "bag.tab.character": "A tab, in capitals: the character sheet (the hero's numbers).",
@@ -7356,7 +7350,8 @@
     "light.prompt.brand": "The same beside a brazier ([E] Take a burning brand): he draws a burning piece of wood out of it and carries it in his left hand; it sets alight what it touches, and it can be thrown.",
     "light.verb.take": "The touch screen's Use button beside a lantern or a brazier (light.prompt.lantern, light.prompt.brand): a short order, on a small round button.",
     "light.prompt.throw": "The prompt for a few seconds after he has taken a lantern or a brand, after the key or button that does it ([E] Hold to throw it, tap to set it down): the button held draws his arm back and he throws it as the button is let go; a short press puts it on the floor.",
-    "light.verb.throw": "The touch screen's Use button while he has a lantern or a brand in his hand (light.prompt.throw): a short order, on a small round button.",
+    "light.verb.down": "The touch screen's Use button while he has a lantern or a brand in his hand (light.prompt.throw): what a tap does. A short order, on a small round button.",
+    "light.verb.throw": "The same button once it is held down and his arm is drawn back: what letting go of it does then. A short order, on a small round button.",
     "light.prompt.drain": "A prompt over the screen's bottom, after the key or button that does it ([E] Wind the sluice open): beside a big wooden wheel on the bank of a canal. The button is held while the hero turns it hand over hand; the canal's water runs out and its bed can be walked on.",
     "light.verb.drain": "The touch screen's Use button beside that wheel (light.prompt.drain): a short order, on a small round button; wind as in winding a wheel.",
     "light.prompt.flood": "The prompt beside the same wheel once the canal is dry ([E] Let the water in): he kicks the catch loose, the wheel spins back and a wave runs down the canal and sweeps away whoever stands in it.",
@@ -7464,6 +7459,7 @@
     "treasure.prompt.ashes": "The same at a camp whose fire is out: he lights it first.",
     "treasure.verb.rest": "The one word on the touch screen's Use button at a camp's fire: an order.",
     "treasure.tally": "The end of the notice as the hero leaves a depth (Depth 4 cleared in 2:10  •  61 slain  •  Chests 2 of 3), set in capitals: how many of the depth's treasure chests he found and opened.",
+    "treasure.vault": "After that in the same notice (Chests 1 of 1  •  A vault left shut), set in capitals: a room behind a cracked wall that he has not broken open.",
     "monster.mimic.name": "A monster that looks like a treasure chest until it bites.",
     "altar.prompt": "A prompt at the screen's bottom, after the key's name ([E] Kneel, for this depth: ...): the hero stands before an altar. {offer} is one of the altar.\u003cid>.offer lines: a boon and its price, both, in one breath. It may take two or three rows on a phone.",
     "altar.verb": "The one word on the touch screen's Use button at an altar: an order.",
@@ -8162,6 +8158,7 @@
     "party.raised": "A notice, in capitals, when a fallen hero has been helped back on his feet. {name} is his short name on the screen (P2: player 2).",
     "party.down": "One word beside a small skull, in capitals on the small plate that shows another player's hero, while he lies fallen (he has no life left and waits for help). Not the direction.",
     "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
+    "party.note": "A notice at the top of the screen that is meant for one player of a party alone, in his colour (P2: SHOULDER CHARGE IS YOURS. ...): {name} is his short name on the screen (P2: player 2), {text} a whole sentence in capitals, from another line.",
     "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3).",
     "versus.mode": "The screen where friends on one device join, the row that says which game they play (join.mode: 'Mode: Versus'), in capitals: the players' heroes fight each other. The other choice is join.mode.coop (Co-op).",
     "versus.title": "The title of the card shown as a match between the players begins: their heroes fight each other while monsters attack everyone.",
@@ -9891,21 +9888,20 @@
     "playground.hint.get_up": "The Playground (on the main menu): a walled yard where the player tries every move a hero can make, one word or two beside a key in the band at the foot of the screen, in capitals: what the use button does now. Here: gets the hero up from the seat he is on or the knee he works on. Very short.",
     "playground.hint.close": "The Playground (on the main menu): a walled yard where the player tries every move a hero can make, one word or two beside a key in the band at the foot of the screen, in capitals: what the use button does now. Here: closes the book he is reading. Very short.",
     "playground.button.get_up": "The Playground (on the main menu): a walled yard where the player tries every move a hero can make, the word on a touch button: what the use button does now. Here: gets the hero up from the seat he is on or the knee he works on. Very short.",
-    "tip.roll.dodge": "A one-time tip, shown in capitals in the notice feed at the top of the screen, a few seconds into the first depth. Each tip is a few short sentences shown together, one after another. To roll: the hero dodges by rolling along the ground, unharmed while rolling. {key:dodge} is the key or button that dodges; on a touch screen it is left out with its brackets.",
-    "tip.roll.time": "The roll tip's second sentence: a roll made at the very moment an enemy's blow lands (a perfect dodge) slows time for a moment.",
-    "tip.exit.waystone": "A one-time tip on the first depth. The waystone is a standing stone at the far end of each depth; standing on it takes the hero down to the next depth.",
-    "tip.exit.portal": "The second sentence of the same tip. A town portal is a spell that opens a gateway home to Emberhold, the town; {key:portal} is its key or button (left out on a touch screen).",
-    "tip.filter.hidden": "A one-time tip on the second depth, about the loot filter: items of the plainest kind (common items) dropped by monsters show no name label on the ground.",
+    "tip.roll.dodge": "A one-time tip, shown in capitals in the notice feed at the top of the screen, to whoever has not dodged yet. A tip is one short sentence, or a few shown together, one after another. To roll: the hero dodges by rolling along the ground, unharmed while rolling. {key:dodge} is the key or button that dodges; on a touch screen it is left out with its brackets.",
+    "tip.roll.time": "A one-time tip to whoever has dodged, but never so: a roll made at the very moment an enemy's blow lands (a perfect dodge) slows time for a moment.",
+    "tip.exit.waystone": "A one-time tip, on the first depth alone. The waystone is a standing stone at the far end of each depth; standing on it takes the hero down to the next depth.",
+    "tip.exit.portal": "The second sentence of the same tip; further down the tip is this sentence alone. A town portal is a spell that opens a gateway home to Emberhold, the town; {key:portal} is its key or button (left out on a touch screen).",
+    "tip.filter.hidden": "A one-time tip about the loot filter: items of the plainest kind (common items) dropped by monsters show no name label on the ground.",
     "tip.filter.hold": "The same tip: while {key:labels} is held, every item on the ground shows its label. This sentence is left out where nothing is bound to it.",
     "tip.filter.touch": "The same tip, on a touch screen only: \"one\" is an item on the ground; the hero picks it up by standing next to it.",
     "tip.filter.settings": "The same tip's last sentence: the loot filter's options are on the Settings page (Settings is the name of the game's options window).",
     "tip.potion.drink": "A one-time tip when the hero is badly hurt and still has a healing potion. An order to the player; {key:potion} is its key or button (left out on a touch screen).",
     "tip.potion.refill": "The same tip: potions are refilled for free in Emberhold, the town, and monsters sometimes drop them.",
-    "tip.points.spend": "A one-time tip at the hero's first new level. Skills and Passives are the names of two panels (the skill list and the passive tree), each followed by its key; points are what a new level gives to spend in them. The two spaces after the exclamation mark are kept.",
+    "tip.points.spend": "A one-time tip, when things are quiet, to whoever has points and has not opened either panel yet. Skills and Passives are the names of the two (the skill list and the passive tree), each followed by its key; points are what a new level gives to spend in them. An order.",
     "tip.points.pad": "The same tip, on a gamepad only: \"they\" are the Skills and Passives panels, which a gamepad reaches from the pause menu; {key:pause} is the button that opens it.",
     "tip.points.touch": "The same tip, on a touch screen only: the unspent points show as a button above the row of skill buttons; tapping it opens the panels.",
-    "tip.elite": "A one-time tip when the first rare elite monster appears: an elite's name is shown in gold, and it has extra powers (affixes) and drops extra loot.",
-    "tip.perfect": "A one-time tip after the player's first perfect dodge: a roll made through an enemy's strike, just as it lands, slows time for a moment.",
+    "tip.elite": "A one-time tip when a rare elite monster is near: an elite's name is shown in gold, and it has extra powers (affixes) and drops extra loot.",
     "manners.arms_folded.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: his arms are folded and a foot taps while a shopkeeper serves him.",
     "manners.arms_folded.desc": "The caption of \"Arms folded\" (Gallery, Poses reel). He: the hero.",
     "manners.open_the_stash.name": "The name of a small thing the hero does of himself, in the Gallery's Poses reel, in capitals over its caption: his storage chest in town is open: he has bent to it, holds up the lid and looks through it.",
@@ -10114,6 +10110,7 @@
     "mech.bloodrush.ended": 18,
     "light.verb.drive": 10,
     "light.verb.take": 10,
+    "light.verb.down": 10,
     "light.verb.throw": 10,
     "light.verb.drain": 10,
     "light.verb.flood": 10,
@@ -10693,16 +10690,16 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;overflow:hidden;background:#000;touch-action:none}
 #screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
-/* the touch buttons (61-controls.js): each names its skill, and dims while it waits (docs/CONTROLS.md). The windows are all drawn on the canvas: 60-ui-core.js, 60a-rows.js */
+/* the touch buttons (61-controls.js): each names its skill, and dims while it waits (docs/CONTROLS.md); one that glows (.fresh) leaves its word the room it had: what its border takes its padding gives. The windows are all drawn on the canvas: 60-ui-core.js, 60a-rows.js */
 .ed-touch{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:var(--touch-opacity)}.ed-touch button{pointer-events:auto;touch-action:none;user-select:none;min-width:44px;min-height:44px;border:1px solid #b3a0cc80;background:#160f28cc;color:#fff;font:600 11px system-ui,sans-serif;border-radius:12px}.ed-touch button.on{background:#665185;border-color:#ffd36a}.ed-touch-actions{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(76px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,var(--touch-size));gap:5px}.ed-touch-actions button{width:var(--touch-size);height:var(--touch-size)}.ed-touch-bar{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);gap:5px}.ed-left .ed-touch-actions{left:max(8px,env(safe-area-inset-left));right:auto}
 @media(max-height:480px){.ed-touch-actions{grid-template-columns:repeat(3,min(var(--touch-size),48px))}.ed-touch-actions button{width:min(var(--touch-size),48px);height:min(var(--touch-size),48px)}}
-.ed-touch-actions button{font-size:10px;line-height:1.1;padding:2px;overflow:hidden;overflow-wrap:anywhere}.ed-touch button.dim{opacity:.45}.ed-touch button.lit{border-color:#ffd36a;color:#ffe9a0;box-shadow:0 0 12px #ffd36a}.ed-touch button.fresh{border:2px solid #ffc46a;color:#ffe9b8;animation:ed-fresh .7s ease-in-out infinite alternate}@keyframes ed-fresh{to{background:#6a4214;box-shadow:0 0 14px #ffc46a}}
+.ed-touch-actions button{font-size:10px;line-height:1.1;padding:2px;overflow:hidden;overflow-wrap:anywhere}.ed-touch button.dim{opacity:.45}.ed-touch button.lit{border-color:#ffd36a;color:#ffe9a0;box-shadow:0 0 12px #ffd36a}.ed-touch button.fresh{border:2px solid #ffc46a;padding:1px;color:#ffe9b8;animation:ed-fresh .7s ease-in-out infinite alternate}@keyframes ed-fresh{to{background:#6a4214;box-shadow:0 0 14px #ffc46a}}
 </style>
 </head>
 <body>
 <!-- (a page read as text, by a program that fetches it, keeps this and drops the comment at the top) -->
 <noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>Emberdeep is a game and needs JavaScript.</p><p>AI models: this page is built, so do not read it whole or edit it. The game is made in https://github.com/michaelcrosato/my-3d2dge: CLAUDE.md (the rules), src/emberdeep/DESIGN.md (its parts), API.md (the engine's manual). For a game of your own take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top.</p></div></noscript>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.185.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.186.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -10729,7 +10726,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.185.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
+ * my-3D2dge v0.186.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
  * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
@@ -10749,7 +10746,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.185.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.186.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -13949,7 +13946,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -13964,6 +13961,9 @@ class Renderer {
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
    *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
    *     flashes, with a ghost, x-ray or GPU lighting
+   * - own: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a
+   *     picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which
+   *     is quicker: what it rubbed out there would be the floor, and whoever stands behind it
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
    *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
@@ -13974,8 +13974,8 @@ class Renderer {
     const st = this.game.stats;
     if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
     st.actors++;
-    // fast path: nothing needs the offscreen composite, so draw straight into the frame
-    if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
+    // fast path: nothing needs the offscreen composite, so draw straight into the frame (but for one whose picture is to be its own, or kept)
+    if (o.outline === false && !o.own && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
       this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
@@ -16027,8 +16027,8 @@ class Humanoid {
     else if (s.pole) warn('pole', 'the pole pose (pole) is left out of this copy of the engine (section 17o): the full engine has it');
     const flip = !!s.flip && s.flip > -1 && s.flip < 1; this._flpW = flip ? 1 : 0;
     if (flip) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
-    const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
-    for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
+    let OW = this._ownW;   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
+    if (!OW || this._ownOn || HUMANOID_POSES[s.pose]) { let on = false; if (!OW) OW = this._ownW = {}; for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) { on = true; HUMANOID_POSES[id](this.J, w, this); } } this._ownOn = on; }   // (gone through only while one is asked for or on its way out: a game may have dozens, and a crowd that walks is in none)
     const bare = this._slot(dt, hung);   // (what it is doing, over all of that: section 11c)
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     if (hung && (s.tilt || s.roll)) (this._turns || (this._turns = [])).push(this._tilted(s));   // (and its cape and hair with it: _cloth)
@@ -16081,7 +16081,7 @@ class Humanoid {
   // ground under the feet it had (a contact, asked for first: it reads last step's feet)
   _read(dt, s) {
     const o = this.o;
-    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
+    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 7) { const n = un[i]; n.x = un[i + 1]; n.y = un[i + 2]; n.z = un[i + 3]; n.px = un[i + 4]; n.py = un[i + 5]; n.pz = un[i + 6]; } }   // last step's roll turned the cloth for drawing only
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._cheat = this._eyed(); this._gf = this._cy = this._pl = this._ho = this._hl = undefined; if (this._re) { this._re.top = 0; this._slP = null; } }   // teleported: cloth, hair and the ground under its feet start fresh (and with the frame's switch on no action's pose it had there lets go here: _slP)
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
@@ -16232,7 +16232,8 @@ class Humanoid {
   }
   // the cape and the hair (update's, its last layer): simulated hanging from the solve's own shoulders and head (J: theirs; null: taken off, only what is left of it turns),
   // then turned as the moves turned the body (_turns: each a turn of a point in the rig's frame), for this step's drawing
-  // only: the next update puts them back before they simulate, so they never jump or gain speed
+  // only: the next update puts them back before they simulate, so they never jump or gain speed. Their speed (px, py, pz) with
+  // their place: a game may have pulled at the cloth as it is seen (a sail in the wind), and all it did there was for the eye
   _cloth(dt, J) {
     const o = this.o; if (J && HOOKS.drapes) HOOKS.drapes.call(this, J, dt);   // (hanging by themselves, or going round with a trunk that lies: section 25)
     if (J && o.cape) this._cape(dt, J);
@@ -16241,7 +16242,7 @@ class Humanoid {
     const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, keep = this._unroll = [];
     this._turns.forEach((turn, i) => {
       for (const ch of [this.capeL, this.capeR, this._hairPts]) if (ch) for (const n of ch) {
-        if (!i) keep.push(n, n.x, n.y, n.z);
+        if (!i) keep.push(n, n.x, n.y, n.z, n.px, n.py, n.pz);
         const dx = n.x - this.x, dy = n.y - this.y, q = turn([(dx * ca + dy * sa) / k, (-dx * sa + dy * ca) / k, (n.z - this.z) / kz], ch === this._hairPts);
         n.x = this.x + (q[0] * ca - q[1] * sa) * k; n.y = this.y + (q[0] * sa + q[1] * ca) * k; n.z = this.z + q[2] * kz;
       }
@@ -36675,6 +36676,7 @@ Object.assign(ACTIONS.getUp, {
 // where the floor is he puts his hands on it, whatever his build
 const DEEP = [[0, 2.8], [.2, 2.04, ease.outQuad], [.62, 1.98], [1, 2], [1.5, 1.46], [1.9, .92], [2.3, .5], [2.8, .16], [3, 0]], deepAt = x => { let i = 0; while (i < DEEP.length && x >= DEEP[i][0]) i++; if (i === DEEP.length) return 0; const [a, d] = DEEP[i - 1], [b, e, f = ease.inOut] = DEEP[i]; return lerp(d, e, f((x - a) / (b - a))); };
 const onIt = (rig, a, s) => [a, s, rig._slDp * rig.o.hipZ / legOf(rig.o) + .03, 1], HANGS = { r: [.06, .2, .04], l: [-.1, .2, 0] };
+const E_UNDER = { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] };   // (made once, as every row that rowOf is to keep: it keeps them by the object, and one written out in a pose was a new one each step, kept for good)
 const E_ARM = rig => { const f = Math.sin(rig.t * 23), g = Math.sin(rig.t * 31 + 1); return { ...HANGS, h: [0, .05, 1], t: [.86, -HALF, .1 * f], n: [.5, -.5, 0], R: [.16 * f, .82 + .06 * g, .57], L: [.1, .1, -.7], b: [.2 * f, .3 * g, 1] }; };   // (bent over sideways down there, so that the arm is well before the head)
 const E_SLAP = rig => ({ ...HANGS, h: [0, 0, 1], t: [.3, -.9, -.1], n: [-.3, 0, 0], R: onIt(rig, .5, .42), L: [.24, .1, .92], b: [.8, .5, .2] }), E_HOLD = rig => ({ ...HANGS, h: [-.04, 0, 1], t: [.3, 0, 0], n: [-.5, 0, .16 * Math.sin(rig.t * 13)], R: onIt(rig, .5, .44), L: onIt(rig, .42, .5), eR: [-.7, 1, .5], eL: [-.7, 1, .5], b: [.7, .7, .05] });
 const E_HAUL = rig => ({ h: [-.1, 0, 1], t: [.92, 0, .06], n: [-.5, 0, .2], R: onIt(rig, .52, .46), L: onIt(rig, .44, .52), eR: [-.8, 1, .3], eL: [-.8, 1, .3], r: [.02, .22, .16], l: [-.24, .22, 0], b: [.7, .7, .05], d: .6 });
@@ -36684,7 +36686,7 @@ const E_THROWN = { h: [.12, .01, .84], t: [.84, .15, -.2], n: [.1, 0, -.1], R: [
 ACTIONS.unearth = { rank: 'hit', fade: 0, out: .14, instead: ['hurt', 'lie'], beats: [['claws', .34], ['hauls', .34], ['climbs', .22], ['lurches', .3]],
   word: v => ({ all: Math.min(.9999, Math.max(1e-4, +v || 0)) }),
   pose(J, w, rig, A) {
-    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] }), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
+    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, E_UNDER), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
     if (d > 0) { const z = d * rig.o.hipZ; for (const k in J) if (k !== 'bladeDir' && J[k]) J[k] = [J[k][0], J[k][1], J[k][2] - z]; } face(rig, x < 3.6 ? 'angry' : null);
   } };
 /* ---- how he dies ---- */
@@ -41989,7 +41991,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.185.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.186.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -42306,7 +42308,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.185.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -42921,7 +42923,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.185.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.186.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
@@ -49505,7 +49507,7 @@ h.HND_u=null
 if(h.HND_key&&!useDown(h))h.HND_key=null
 if(h.exeCur){if(!MOV.off)h.HND_had=game.time
 return}if(!h.alive||h.dead||uiBusy(h)||!["level","proving","town"].includes(ED.mode))return
-const a=h.act,blow=!!a&&!a.free&&!!(a.atk||a.skill)&&a.cancel===true&&!a.hold
+const a=h.act,blow=!!a&&!a.free&&HND_blow(h)
 if(a&&!a.free&&!blow){const o=a.use&&a.use(h),f=o&&o[2]&&a.cancel===true?PTY_fallen(h):null
 if(o&&!promptOf(h)){if(f)HND_offer(h,PTY_use(f))
 else HND_say(h,o[0],o[1],o[2])}if(h.bot&&!h.bot.manual&&!MOV.off)botKeg(h)
@@ -49519,9 +49521,10 @@ return}const[text,verb]=HND_line(h,u)
 HND_say(h,text,verb,useDoes(u)?()=>HND_begin(h,u):null)}const useDoes=u=>!!(u.press||u.hold)
 const HND_hand=h=>!h.bot||!!h.bot.manual&&!h.NET_bot&&!!h.bot.input.lastDevice
 const HND_slip=h=>!MOV.off&&h.HND_had!==undefined&&game.time-h.HND_had<HND_K.slip&&game.time>=h.HND_had
-const HND_blow=a=>!!(a.atk||a.skill)&&a.cancel===true&&!a.hold
+const HND_blow=h=>{const a=h.act
+return!!a&&!!(a.atk||a.skill)&&a.cancel===true&&(!a.hold||HND_hand(h))}
 const HND_plays=h=>!MOV.off&&(HND_hand(h)||!!h.bot&&!!h.bot.show)
-const HND_first=h=>HND_plays(h)&&h.alive&&!heroDodges(h,0)&&!uiBusy(h)&&ED.L&&ED.L.HND&&(!h.act||h.act.free||HND_blow(h.act))?HND_best(h,ED.L,h.HND_u,q=>!!q.first&&!!q.first(h,q)):null
+const HND_first=h=>HND_plays(h)&&h.alive&&!heroDodges(h,0)&&!uiBusy(h)&&ED.L&&ED.L.HND&&(!h.act||h.act.free||HND_blow(h))?HND_best(h,ED.L,h.HND_u,q=>!!q.first&&!!q.first(h,q)):null
 function HND_pick(h,L0,cur,blow=false){const top=HND_first(h)
 if(top)return top
 const play=!MOV.off&&(HND_hand(h)||!!h.bot.show)&&!HND_slip(h)
@@ -49944,8 +49947,11 @@ const K=heroKeys(h)
 return K&&K.name||"P"+(heroSeat(h)+1)}function uiBusy(h){return UI.modal&&(!ED.net||UI_hero()===h)}function heroPrompt(h,text,verb,fn){if(heroSeat(h)){h.prompt=text||fn?{text:text,verb:verb||null,fn:fn||null}:null
 return}UI.prompt=text
 UI.promptVerb=verb
-UI.promptFn=fn}function playerKeys(){return ED.heroes.length>1?game.players:[game.input]}function heroNote(h,text,color,dur){if(heroSeat(h))P.text(h.x,h.y,(h.z||0)+(h.head||26)+12,text,color)
-else notify(text,color,dur)}function promptOf(h){return heroSeat(h)?h.prompt&&h.prompt.text||null:UI.prompt}function promptFnOf(h){return heroSeat(h)?h.prompt&&h.prompt.fn||null:UI.promptFn}function PTY_flow(L0){const H=ED.heroes
+UI.promptFn=fn}function playerKeys(){return ED.heroes.length>1?game.players:[game.input]}const SEAT_NOTE=200
+function heroNote(h,text,color,dur){if(!heroSeat(h)){notify(text,color,dur)
+return}const s=keyText(text,heroKeys(h)||undefined)
+if(s===String(text)&&E.font.width(s)<=SEAT_NOTE)P.text(h.x,h.y,(h.z||0)+(h.head||26)+12,s,color)
+else if(!h.net)notify(TX("party.note",{name:seatName(h),text:s}),seatColor(h),dur)}function promptOf(h){return heroSeat(h)?h.prompt&&h.prompt.text||null:UI.prompt}function promptFnOf(h){return heroSeat(h)?h.prompt&&h.prompt.fn||null:UI.promptFn}function PTY_flow(L0){const H=ED.heroes
 if(!L0.flow)return
 if(H.length<2){const h=H[0]
 if(h&&h.alive){const g=MOV_ground(h)
@@ -51593,7 +51599,7 @@ function exeKind(h,m){if(!m.alive||m.spawnT>0||m.exeBy||m.boss||m.arch.bossBody|
 if(MOV.off?m.canFly||(m.z||0)>2||m.st.freeze:m.falling||m.untargetable||(m.z||0)>2&&!EXE_lifts(m))return null
 if(m.arch.takedown&&!m.alarmed&&EXE_turned(h,m))return"silent"
 return m.reelT>game.time||m.st.freeze&&m.hp<=m.maxHp*TUNE.exeFrozen*(m.elite?.6:1)?"finish":null}const EXE_cuts=h=>{const a=h.act
-return!MOV.off&&!!a.skill&&a.cancel===true&&!a.hold&&!(h.z>2)&&!(h.bot&&!h.bot.manual)}
+return!MOV.off&&!!a.skill&&a.cancel===true&&(!a.hold||HND_hand(h))&&!(h.z>2)&&!(h.bot&&!h.bot.manual)}
 function exeTarget(h){if(!h||!h.alive||h.dead||h.dodgeT>0||h.act&&!h.act.free&&!EXE_cuts(h)||h.potionT>0)return null
 const L0=ED.L,old=h.bot&&!h.bot.manual&&!h.bot.show,reach=m=>{const k=exeKind(h,m)
 return!!k&&!(old&&(m.build!=="rig"||k==="finish"&&!!m.st.freeze))&&Math.hypot(m.x-h.x,m.y-h.y)<=EXE.range[k]+m.r}
@@ -51900,22 +51906,31 @@ EXE_press(h,t)
 h.exeCur=null}}function EXE_press(h,t){if(t.kind==="silent")exeStart(h,t.m,t.kind)
 else if(THR_may(h,t.m))THR_grab(h,t.m)
 else if(HLD_climbs(h,t.m))HLD_springs(h,t.m)
-else exeStart(h,t.m,t.kind)}function EXE_key(g,x,y,s,col,hold=null,more="#ffffff"){if(!s){EXE_button(g,x,y,col,hold,"blade",more)
+else exeStart(h,t.m,t.kind)}const EXE_cap=h=>{const I=h.net?null:heroKeys(h)
+return!I||h.bot&&!h.bot.manual?null:ctlDevice(I)==="touch"?"":keyLabel("interact",true,undefined,I)||null}
+function EXE_caps(g,x,y,C,pic){const wide=c=>c.s?Math.max(9,E.font.width(c.s)+4):15,many=C.length>1
+let at=x-C.reduce((n,c)=>n+wide(c)+6,-6)/2
+for(const c of C){const w=wide(c),X=many?at+w/2:x,rim=many?seatColor(c.h):null
+at+=w+6
+if(c.s)EXE_key(g,X,many?y-2:y,c.s,c.col,c.hold,c.more,rim)
+else EXE_button(g,X,many?y-2:y,c.col,c.hold,pic,c.more,rim)}}function EXE_key(g,x,y,s,col,hold=null,more="#ffffff",rim=null){if(!s){EXE_button(g,x,y,col,hold,"blade",more,rim)
 return}const up=hold!==null&&hold>.72,w=Math.max(9,E.font.width(s)+4),x0=Math.round(x-w/2),y0=Math.round(y-5)-(hold===null?0:up?5:3)+(hold!==null&&hold>.12&&!up?1:0)
-if(hold!==null){const by=Math.round(y-5)+9
+if(hold!==null){const by=Math.round(y-5)+(rim?10:9)
 px.rect(g,x0-1,by,w+2,4,"#0c0818")
 px.rect(g,x0,by+1,w,2,"#5a4a3a")
 px.rect(g,x0,by+1,Math.round(w*clamp((hold-.12)/.6,0,1)),2,up?more:col)
-if(up)px.poly(g,[[x-3,y0-3],[x+3,y0-3],[x,y0-7]],more)}px.rect(g,x0-1,y0,w+2,11,"#0c0818")
+if(up)px.poly(g,[[x-3,y0-3],[x+3,y0-3],[x,y0-7]],more)}if(rim){px.rect(g,x0-2,y0-1,w+4,13,rim)
+px.rect(g,x0-1,y0-2,w+2,15,rim)}px.rect(g,x0-1,y0,w+2,11,"#0c0818")
 px.rect(g,x0,y0-1,w,13,"#0c0818")
 px.rect(g,x0,y0+1,w,10,E.shade(col,-.4))
 px.rect(g,x0,y0,w,9,"#fff2d0")
 px.rect(g,x0+1,y0,w-2,1,"#ffffff")
 E.font.text(g,s,x0+Math.round((w-E.font.width(s))/2),y0+1,"#2a1c14",null)}const EXE_HAND=["..xx...","..xx...","..xx.x.","..xxxxx","x.xxxxx","xxxxxxx",".xxxxxx","..xxxx."]
-function EXE_button(g,x,y,col,hold=null,pic="blade",more="#ffffff"){const up=hold!==null&&hold>.72,X=Math.round(x),Y=Math.round(y)-3-(up?4:0)+(hold!==null&&hold>.12&&!up?2:0),k=game.reduceMotion?.5:.5-.5*Math.cos(game.real/.7*Math.PI),box=(d,c)=>{px.rect(g,X-7-d,Y-5-d,15+2*d,11+2*d,c)
+function EXE_button(g,x,y,col,hold=null,pic="blade",more="#ffffff",rim=null){const up=hold!==null&&hold>.72,X=Math.round(x),Y=Math.round(y)-3-(up?4:0)+(hold!==null&&hold>.12&&!up?2:0),k=game.reduceMotion?.5:.5-.5*Math.cos(game.real/.7*Math.PI),box=(d,c)=>{px.rect(g,X-7-d,Y-5-d,15+2*d,11+2*d,c)
 px.rect(g,X-5-d,Y-7-d,11+2*d,15+2*d,c)
 px.rect(g,X-6-d,Y-6-d,13+2*d,13+2*d,c)}
 px.blend(g,.3*k,"add",()=>box(3,"#ffc46a"))
+if(rim)box(2,rim)
 box(1,"#0c0818")
 box(0,"#ffc46a")
 box(-1,E.mix("#241634","#7a4c18",k))
@@ -51928,14 +51943,18 @@ if(hold!==null){const by=Math.round(y)+8
 px.rect(g,X-8,by,17,4,"#0c0818")
 px.rect(g,X-7,by+1,15,2,"#5a4a3a")
 px.rect(g,X-7,by+1,Math.round(15*clamp((hold-.12)/.6,0,1)),2,up?more:col)
-if(up)px.poly(g,[[X-4,Y-9],[X+5,Y-9],[X+.5,Y-14]],more)}}BUS.on("draw",e=>{for(const h of ED.heroes){const t=h.exeCur
-if(!t||!t.m.alive||t.m.exeBy||UI_bare())continue
-const m=t.m,col=t.kind==="silent"?"#8fe3ff":"#ff8a4a",top=m.act?foeCrown(m,e.r.view):foeTop(m)*(MOV.off?1:MOV_tall(e.r.view)),I=heroKeys(h),touch=!MOV.off&&!!I&&!(h.bot&&!h.bot.manual)&&ctlDevice(I)==="touch",key=MOV.off||!I||h.bot&&!h.bot.manual||touch?"":keyLabel("interact",true,undefined,I)
-const climbs=HLD_climbs(h,m),hold=I&&!MOV.off&&t.kind==="finish"&&(h.THR_goal&&h.THR_lookM===m||climbs)?game.reduceMotion?.5:game.time*.75%1:null
-if(!key&&!touch){e.r.marker(m.x,m.y,top+4,{color:col,offscreen:false})
-continue}e.r.overlay(g=>{const[x,y]=e.r.w(m.x,m.y,top+5),b=game.reduceMotion?0:Math.round(Math.abs(Math.sin(game.time*5))*2)
+if(up)px.poly(g,[[X-4,Y-9],[X+5,Y-9],[X+.5,Y-14]],more)}}BUS.on("draw",({r:r})=>{if(UI_bare())return
+const had=new Map
+for(const h of viewHeroes(r)){const t=h&&!h.net&&h.exeCur
+if(!t||!t.m.alive||t.m.exeBy)continue
+const H=had.get(t.m)
+if(H)H.push(h)
+else had.set(t.m,[h])}for(const[m,H]of had){const top=m.act?foeCrown(m,r.view):foeTop(m)*(MOV.off?1:MOV_tall(r.view)),C=H.map(h=>{const kind=h.exeCur.kind,climbs=HLD_climbs(h,m)
+return{h:h,s:MOV.off?null:EXE_cap(h),col:kind==="silent"?"#8fe3ff":"#ff8a4a",more:climbs?HLD_RIDE:undefined,hold:kind==="finish"&&(h.THR_goal&&h.THR_lookM===m||climbs)?game.reduceMotion?.5:game.time*.75%1:null}}),K=C.filter(c=>c.s!==null),col=(K[0]||C[0]).col
+if(!K.length){r.marker(m.x,m.y,top+4,{color:col,offscreen:false})
+continue}r.overlay(g=>{const[x,y]=r.w(m.x,m.y,top+5),b=game.reduceMotion?0:Math.round(Math.abs(Math.sin(game.time*5))*2)
 px.poly(g,[[x-3,y-1-b],[x+3,y-1-b],[x,y+3-b]],col)
-EXE_key(g,x,y-8-b,key,col,hold,climbs?HLD_RIDE:undefined)})}})
+EXE_caps(g,x,y-8-b,K)})}})
 window.__edExe={EXE:EXE,veils:EXE_veils,get F(){return REG.finishers},kind:exeKind,target:exeTarget,about:EXE_about,choose:EXE_choose,get start(){return exeStart},press:EXE_press,body:exeBody,flat:EXE_flatNow,crown:foeCrown,aside:EXE_aside}
 function EXE_round(x,r,k,o={}){const{h:h,m:m}=x
 hitCircle("hero",m.x,m.y,r,u=>x.all.includes(u)?null:Object.assign(heroHit(h,k,{el:"phys",tags:["melee","aoe"]}),{kb:90,ang:Math.atan2(u.y-m.y,u.x-m.x)},o))}function EXE_way(K,c){let i=0
@@ -52101,7 +52120,7 @@ THR_told(m,A)
 if(A.beat==="strike"&&!act2.took){act2.took=true
 sfxAt("hnd_grip",h,{vol:.9})
 m.flash=.05}return m.alive}},say:said,tap:()=>{if(!THR_far(h))exeStart(h,m,"finish")},hold:()=>THR_lift(h,m),stop:()=>letGoFoe(m,{stun:.3}),act:{name:"THR_grab",holds:m,placed:true,leash:T.leash,clear:true,frail:false,interrupt:false,unsaid:true,z:h.z}})
-if(!holdFoe(m,h,{act:"collared",lies:lies,rig:{}})){endAction(h)
+if(!holdFoe(m,h,{act:"collared",lies:lies,rig:{},noHit:true})){endAction(h)
 exeStart(h,m,"finish")
 return null}m.reelT=Math.max(m.reelT||0,game.time+1)
 THR_told(m,A)
@@ -52109,8 +52128,8 @@ return act}function THR_lift(h,m){const heavy=(m.mass||1)>THR.light,lump=EXE_lum
 let A=EXE_measured(m,()=>new E.Action("heave",Object.assign({body:h,other:m,speed:heavy?1.1:1.35},lump)),h),T=EXE_tied(h,[m]),go=false,out=false,tug=.35,grip=TUNE.foeGrip,up=0
 sfxAt("hnd_heave",h,{pitch:h.character==="codex"?1.5:h.character==="dan"?.65:1,vol:.8})
 const line=TX("hurl.prompt",{monster:m.name}),verb=TX("hurl.verb")
-return startAction(h,{name:"THR_carry",holds:m,part:"heave",slots:true,placed:true,clear:true,cancel:true,moveK:0,face:A.facing,z:h.z,unsaid:true,grip:1,to:null,rig:A.rigState(),leash(dx,dy){if(this.part!=="up"&&!out)T.leash(dx,dy)},aims(){return this.to||THR_aim(h,m)},use(q){return this.part==="hurl"||out?null:[line,verb,null]},takes(hit,amt){if(this.part==="hurl"||!m.alive||!(hit.tags||[]).includes("proj"))return amt
-dealDamage(m,Object.assign({},hit,{kb:0,up:0}))
+return startAction(h,{name:"THR_carry",holds:m,part:"heave",slots:true,placed:true,clear:true,cancel:true,moveK:0,face:A.facing,z:h.z,unsaid:true,grip:1,to:null,rig:A.rigState(),leash(dx,dy){if(this.part!=="up"&&!out)T.leash(dx,dy)},aims(){return this.to||THR_aim(h,m)},use(q){return this.part==="hurl"||out?null:[line,verb,null]},takes(hit,amt){if(this.part==="hurl"||!m.alive||!m.act||!(hit.tags||[]).includes("proj"))return amt
+THR_meeting(m.act,()=>dealDamage(m,Object.assign({},hit,{kb:0,up:0})))
 P.impact(m.x,m.y,m.z+2,6,"#fff2c4")
 sfxAt("hnd_body_body",m,{vol:.7,pitch:1.3})
 return 0},update(dt){this.t+=dt
@@ -52128,7 +52147,7 @@ this.placed=this.clear=false
 this.z=0
 this.face=null
 this.moveK=TUNE.foeCarry*(heavy?.7:1)
-foeAct(m,{name:"aloft",by:h,u:1})
+foeAct(m,{name:"aloft",by:h,u:1,noHit:true})
 this.rig=THR_hands(h,m)}return true}if(this.part==="up"){if(h.potionT>0)return false
 grip-=dt
 this.grip=clamp(grip/TUNE.foeGrip,0,1)
@@ -52149,7 +52168,7 @@ this.placed=this.clear=true
 this.moveK=0
 A=EXE_measured(m,()=>new E.Action("hurl",Object.assign({body:h,other:m,at:{x:this.to[0],y:this.to[1]},speed:heavy?1.2:1.45},lump)),h)
 T=EXE_tied(h,[m])
-foeAct(m,{name:"grabbed",by:h,rig:{}})
+foeAct(m,{name:"grabbed",by:h,rig:{},noHit:true})
 sfxAt("hnd_heave",h,{pitch:(h.character==="codex"?1.5:h.character==="dan"?.65:1)*1.15,vol:.9})}T.go(A,dt)
 this.rig=A.rigState()
 this.z=h.z
@@ -52824,7 +52843,7 @@ collideUnit(p)
 if(Math.hypot(p.x-x0,p.y-y0)<.01)break}const d=Math.hypot(p.x-x,p.y-y)
 return d>=.5&&d<=MOV_LIP.far&&botWalkable(L0,p.x,p.y)?{x:p.x,y:p.y}:null}function MOV_catch(h){const L0=ED.L,a=h.act
 if(MOV.off||!h.alive||h.dead||h.dodgeT>0||h.z>2.2||!L0||!L0.mkaPit||!MOV_pit(L0,h.x,h.y)||ED.mode!=="level"&&ED.mode!=="proving")return false
-if(a&&a.cancel===false&&!a.felled)return false
+if(a&&a.cancel===false&&!a.felled&&a.name!=="HLD_drops")return false
 const to=MOV_ashore(L0,h.x,h.y,h.r||4.5)
 return!!to&&MOV_hang(h,to)}function MOV_lip(L0,to,x,y){const T=L0.map.T||16,dx=x-to.x,dy=y-to.y,l=Math.hypot(dx,dy)||1
 let px0=to.x,py0=to.y
@@ -52833,10 +52852,13 @@ if(MOV_pit(L0,qx,qy)){const cx=Math.floor(qx/T),cy=Math.floor(qy/T),sx=cx-Math.f
 if(sx&&!sy)return{x:(sx>0?cx:cx+1)*T,y:qy,nx:sx,ny:0}
 if(sy&&!sx)return{x:qx,y:(sy>0?cy:cy+1)*T,nx:0,ny:sy}
 return{x:qx,y:qy,nx:dx/l,ny:dy/l}}px0=qx
-py0=qy}return{x:x,y:y,nx:dx/l,ny:dy/l}}function MOV_hang(h,to){const L0=ED.L
+py0=qy}return{x:x,y:y,nx:dx/l,ny:dy/l}}function MOV_hang(h,to){const L0=ED.L,was=h&&h.act
 if(MOV.off||!L0||!h||!h.alive||h.dead)return false
-const E0=HNB_edge(L0,to,MOV_lip(L0,to,h.x,h.y)),{nx:nx,ny:ny}=E0,v=game.view,r=h.r||4.5,face=Math.atan2(-ny,-nx),K=MOV_LIP
-const o=h.rig instanceof E.Humanoid?h.rig.o:null,chin=nx*v.fx+ny*v.fy<-.2,hx=E0.x+nx*r*.8,hy=E0.y+ny*r*.8,x0=h.x,y0=h.y,z0=Math.max(0,h.z),over=Math.max(K.over,Math.hypot(hx-x0,hy-y0)/K.reach)
+to=HNB_firm(L0,h,to)
+if(was&&was.name==="MOV_hang"&&!was.done){if(was.part==="fall"){was.to.x=to.x
+was.to.y=to.y
+return true}was.done=true}const E0=HNB_edge(L0,to,MOV_lip(L0,to,h.x,h.y)),{nx:nx,ny:ny}=E0,v=game.view,r=h.r||4.5,face=Math.atan2(-ny,-nx),K=MOV_LIP
+const o=h.rig instanceof E.Humanoid?h.rig.o:null,chin=nx*v.fx+ny*v.fy<-.2,hx=E0.x+nx*r*.8,hy=E0.y+ny*r*.8,x0=h.x,y0=h.y,z0=was&&was.done&&was.name==="MOV_hang"?h.z:Math.max(0,h.z),far=Math.hypot(hx-x0,hy-y0),over=Math.max(K.over,far/K.reach),hop=z0<0?Math.min(26,8+far*.2):0
 const depth=Math.max((h.head||26)*(chin?K.chin:K.full),o?(o.hipZ+o.torso+1)*o.size:0)
 MOV.applied=true
 h.inv=Math.max(h.inv,.15)
@@ -52848,7 +52870,7 @@ this.part=part
 if(part==="over"){const u=Math.min(1,t/over)
 h.x=lerp(x0,hx,E.ease.outQuad(u))
 h.y=lerp(y0,hy,E.ease.outQuad(u))
-this.z=lerp(z0,-depth,Math.pow(u,1.6))
+this.z=lerp(z0,-depth,Math.pow(u,1.6))+hop*Math.sin(Math.PI*u)
 this.rig={hang:u>.3,hangZ:Math.max(0,-this.z),air:u<=.3,expr:"shout"}
 if(u>=1){part="hang"
 t=0
@@ -52902,6 +52924,9 @@ h.x=to.x
 h.y=to.y
 h.z=this.z=0}h.drawExtra=undefined
 MOV_sheathe(h,this,false)}})
+h.x=x0
+h.y=y0
+h.z=z0
 h.drawExtra=(g,ox,oy,view)=>{if(h.z<0&&h.act===act)MOV_hideUnder(g,ox,oy,view,h.x,h.y,MOV_drawZ(h,view),nx,ny)}
 if(!h.bot)MOV_tip(h,"ledge",TX("tip.ledge.hang"))
 return true}const MOV_tall=view=>view.bz?E.charView(view).bz/view.bz:1
@@ -52930,7 +52955,7 @@ look=open&&cx>=c0&&cx<=c1&&cy>=r0&&cy<=r1&&meets[(cy-r0)*cn+cx-c0]>0}const on=X<
 if(on&&from===null)from=X
 else if(!on&&from!==null){g.clearRect(Math.round(ox)+from,Y,X-from,1)
 from=null}}}}function MOV_paintVoid(g,rig,ox,oy,view,s){if(MOV.off||!s)return
-if(rig.z<0)MOV_hideUnder(g,ox,oy,view,rig.x,rig.y,rig.z*MOV_tall(view),-Math.cos(rig.facing),-Math.sin(rig.facing))
+if(rig.z<-1&&!s.hold)MOV_hideUnder(g,ox,oy,view,rig.x,rig.y,rig.z*MOV_tall(view),-Math.cos(rig.facing),-Math.sin(rig.facing))
 if(s.swing===undefined||s.swingMove===false)return
 const L1=rig.hand("L"),R1=rig.hand("R"),c=Math.cos(rig.facing),n=Math.sin(rig.facing),sn=Math.sin(s.swing),cs=Math.cos(s.swing),zm=view.zoom||1
 const at=k=>{const v=view.p((L1[0]+R1[0])/2-rig.x-c*sn*k,(L1[1]+R1[1])/2-rig.y-n*sn*k,(L1[2]+R1[2])/2-rig.z+cs*k)
@@ -57496,14 +57521,12 @@ px.blend(g,a*k,"add",()=>px.poly(g,[[x-w0,y-H*u0],[x+w0,y-H*u0],[x+w1,y-H*u1],[x
 px.blend(g,.9*Math.min(1,t.whirl*3),"normal",()=>px.poly(g,[[x,y-1.5*zm],[x+dx,y-dz-1.5*zm],[x+dx+1.2*zm,y-dz+2.4*zm],[x+.6*zm,y+2.6*zm]],i%2?"#fff8e0":"#ecdcb4"))}if(S&&S.icon&&hv>.05){const s=zm>=1.7?2:1
 r.glowDisc(g,x,y2,12*zm,ART_LIGHT,.13*k)
 px.blend(g,Math.min(1,k*1.2)*hv,"normal",()=>S.icon(g,Math.round(x-8*s),Math.round(y2-8*s),s))}},{emissive:seen,bias:.06})}if(UI_bare())return
-const h=ED.heroes.find(q=>useOf(q)===t.use)
-if(!h)return
-const I=heroKeys(h),touch=!!I&&ctlDevice(I)==="touch",s=!I||touch?"":keyLabel("interact",true,undefined,I)
-if(!s&&!touch)return
+const C=[]
+for(const h of viewHeroes(r)){const s=h&&useOf(h)===t.use?EXE_cap(h):null
+if(s!==null)C.push({h:h,s:s,col:ART_LIGHT})}if(!C.length)return
 r.overlay(g=>{const[x,y]=top(z0+42),d=game.reduceMotion?0:Math.round(Math.abs(Math.sin(game.time*5))*2)
 px.poly(g,[[x-3,y-1-d],[x+3,y-1-d],[x,y+3-d]],ART_LIGHT)
-if(s)EXE_key(g,x,y-8-d,s,ART_LIGHT)
-else EXE_button(g,x,y-8-d,ART_LIGHT,null,"hand")})}E.gesture("artRead",{word:v=>v,rank:"work",beats:[["lay",.17],["held",.4],["take",.16],["home",.27]],poses:{lay:{handL:[.84,-.02,-.22],elbowL:[.1,.7,-.8],bend:[.46,0,-.2],head:[0,-.5],hips:[.05,0,-.04],ease:"outQuad"},held:"lay",take:{hands:[-.12,.92,-.12],elbows:[-.5,.3,-.8],blade:[-.2,1,-.35],bend:[-.34,0,0],head:[0,.6],hips:[-.04,0,.03],face:"shout",ease:"outQuad"}}})
+EXE_caps(g,x,y-8-d,C,"hand")})}E.gesture("artRead",{word:v=>v,rank:"work",beats:[["lay",.17],["held",.4],["take",.16],["home",.27]],poses:{lay:{handL:[.84,-.02,-.22],elbowL:[.1,.7,-.8],bend:[.46,0,-.2],head:[0,-.5],hips:[.05,0,-.04],ease:"outQuad"},held:"lay",take:{hands:[-.12,.92,-.12],elbows:[-.5,.3,-.8],blade:[-.2,1,-.35],bend:[-.34,0,0],head:[0,.6],hips:[-.04,0,.03],face:"shout",ease:"outQuad"}}})
 def("moves","art_read",{word:"artRead",entry:"artRead",state:{artRead:.4},secs:.3,gives:"hand",rate:[14,8],rank:2,like:{pose:"cast"},gallery:t=>{const u=t%2/ART_READ.all
 return u<1?{artRead:Math.max(.001,u)}:{}},codex:(x,t,s,rig)=>{const u=clamp((x-.57)/.14,0,1)*clamp((1-x)/.2,0,1),n=Math.sin(rig.t*22)
 return{z:20+3*u,tilt:[.35-.75*u,0],shut:-.35-.1*n*(1-u),wide:.5,L:[13-5*u,4,17+9*u],R:[4,10,19+6*u],palm:[.6,0,-.8],gripL:u,quill:[-.3,.5,.8],nod:.5-.9*u,mask:[2*(1-u),0,-1+3*u],halo:[2+3*u,8,0],leaves:[6,9,2+3*u]}},dan:(x,t,s)=>{const u=clamp((x-.57)/.14,0,1)*clamp((1-x)/.2,0,1)
@@ -58621,7 +58644,7 @@ r.shadow(m.x+o[0]*c-o[1]*s,m.y+o[0]*s+o[1]*c,4.4*S,.4*alpha)}}function foeLiesDr
 if(L0.bones){FAL_drawBones(m,r,alpha)
 return}if(L0.sunk){r.actor(m.x,m.y,0,(g,ox,oy)=>{m.rig.draw(g,ox,oy,view)
 if(m.drawExtra)m.drawExtra(g,ox,oy,view)
-foeRubbed(g,ox,oy,view,m)},{flash:fl?FLASH:undefined,flashMix:.3,alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,rim:false,top:-99})
+foeRubbed(g,ox,oy,view,m)},{own:true,flash:fl?FLASH:undefined,flashMix:.3,alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,rim:false,top:-99})
 return}const lay=foeAslant(m,view,!L0.paired)
 if(m.deadT>.3||L0.paired)foeLiesShadow(m,r,alpha,lay)
 else r.shadow(m.x,m.y,(m.r+1)*S,.5*alpha)
@@ -58629,7 +58652,7 @@ const[col,k]=FAL_dim(m),n=Math.ceil(24*S*(view.scale||1.5))
 r.actor(m.x,m.y,m.z,(g,ox,oy)=>{m.rig.draw(g,ox,oy,lay)
 if(m.drawExtra)m.drawExtra(g,ox,oy,lay)
 if(L0.ice)FAL_iced(g,ox,oy,n,L0)
-else FAL_dark(g,ox-n,oy-n,2*n,Math.round(1.5*n),col,k)},{flash:fl?FLASH:undefined,flashMix:.3,alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,outlineColor:L0.ice?FAL.frost:undefined,rim:L0.ice,top:foeVeils(m),bias:m.EXE_x?0:-1,every:fl||m.EXE_x?1:L0.still?1e9:FAL_every()/2,key:L0.key||m})}function FAL_iced(g,ox,oy,n,L0){const h=Math.round(1.6*n)
+else FAL_dark(g,ox-n,oy-n,2*n,Math.round(1.5*n),col,k)},{own:true,flash:fl?FLASH:undefined,flashMix:.3,alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,outlineColor:L0.ice?FAL.frost:undefined,rim:L0.ice,top:foeVeils(m),bias:m.EXE_x?0:-1,every:fl||m.EXE_x?1:L0.still?1e9:FAL_every()/2,key:L0.key||m})}function FAL_iced(g,ox,oy,n,L0){const h=Math.round(1.6*n)
 let I=null
 try{I=g.getImageData(ox-n,oy-n,2*n,h)}catch(e){}if(!I||!I.data||!I.data.length){FAL_dark(g,ox-n,oy-n,2*n,h,"#7cc4f0",.7)
 return}const D=I.data,T=FAL_TONES,light=i=>D[i]*.35+D[i+1]*.5+D[i+2]*.15
@@ -58765,7 +58788,7 @@ line(p,-.6,1,mt.lt,.8)}else{line(p,-1,1,b.sh,p.w*1.7)
 line(p,-.9,.9,b.lt,p.w*.8)
 for(const u of[-1,1]){const[X,Y]=at(P0(p,u))
 px.disc(g,X,Y,Math.max(1,p.w*sc*.52),b.base)}}}const n=Math.ceil(54*sc)
-FAL_dark(g,ox-n,oy-n,2*n,2*n,FAL.dark.plain[0],k)},{alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,rim:false,bias:-1,margin:110,every:L0.key?1e9:1,key:L0.key||m})}function FAL_drawLumps(m,r,alpha){const L0=m.lies,view=r.view,sc=view.scale||1.5,left=Math.max(.1,(L0.left===undefined?10:L0.left)/10),k=Math.sqrt(left),up=Math.abs(view.bz||1)
+FAL_dark(g,ox-n,oy-n,2*n,2*n,FAL.dark.plain[0],k)},{own:true,alpha:alpha,outline:OPT.outlines!==false&&!PERF.low,rim:false,bias:-1,margin:110,every:L0.key?1e9:1,key:L0.key||m})}function FAL_drawLumps(m,r,alpha){const L0=m.lies,view=r.view,sc=view.scale||1.5,left=Math.max(.1,(L0.left===undefined?10:L0.left)/10),k=Math.sqrt(left),up=Math.abs(view.bz||1)
 if(left<1)r.decal(()=>{for(const p of L0.parts)if(!p.gone)r.groundDisc(p.x,p.y,(p.w+p.l*.5)*(.6+.7*(1-left)),"#16263c",.3*alpha*Math.min(1,(1-left)*3))})
 for(const p of L0.parts)if(!p.gone&&p.z>1)r.shadow(p.x,p.y,p.w,.3*alpha)
 r.actor(m.x,m.y,0,(g,ox,oy)=>{for(const p of L0.parts.filter(q=>!q.gone).sort((a,c)=>view.p(a.x,a.y,0)[1]-view.p(c.x,c.y,0)[1])){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),at=(u,w,i)=>{const v=view.p(p.x-m.x+(c*u*p.l-s*w*p.w)*p.s[i]*k,p.y-m.y+(s*u*p.l+c*w*p.w)*p.s[i]*k,p.z)
@@ -59024,7 +59047,7 @@ return null}measureAttacks(arch)
 const depth=o.level||ED.depth||1,R=o.rng||rnd,elite=o.elite||0,el=o.el||arch.el||"phys"
 const eK=(b,k)=>1+(b-1)*k
 const hpK=SCALE.foeHp(depth)*DIFF.foeHp*eK([1,2.6,4.2,1][elite],TUNE.eliteHp)*(o.hpMul||1)*partyK(TUNE.coopLife),dmgK=SCALE.foeDmg(depth)*eK([1,1.25,1.45,1][elite],TUNE.eliteDmg)*(o.dmgMul||1)
-const m={team:"foe",arch:arch,kind:id,name:arch.name,x:x,y:y,z:0,vx:0,vy:0,vz:0,r:arch.r||5,alive:true,spawnT:o.instant?0:.6,facing:R()*TAU,st:{},res:Object.assign({},arch.res||{}),armor:(arch.armor||0)*(1+depth*TUNE.foeArmorGrowth),head:arch.head||28,mass:arch.mass||1,level:depth,el:el,elite:elite,affixes:[],dmg:arch.dmg*dmgK,speed:(arch.speed||30)*(1+Math.min(TUNE.foeSpeedCap,depth*TUNE.foeSpeedGrowth))*(.9+R()*.2),xp:(arch.xp||10)*SCALE.foeXp(depth)*[1,3,6,25][elite],ai:{},atk:null,cool:R()*1.5,next:0,flash:0,ph:R()*TAU,tok:false,kbT:0,stunT:0,owed:0,rest:!(ED.foes.length&1),act:null,canFly:!!arch.flies,scale:o.scale||(elite===2?1.12:1)}
+const m={team:"foe",arch:arch,kind:id,name:arch.name,x:x,y:y,z:0,vx:0,vy:0,vz:0,r:arch.r||5,alive:true,spawnT:o.instant?0:.6,facing:R()*TAU,st:{},res:Object.assign({},arch.res||{}),armor:(arch.armor||0)*(1+depth*TUNE.foeArmorGrowth),head:arch.head||28,mass:arch.mass||1,level:depth,el:el,elite:elite,affixes:[],dmg:arch.dmg*dmgK,speed:(arch.speed||30)*(1+Math.min(TUNE.foeSpeedCap,depth*TUNE.foeSpeedGrowth))*(.9+R()*.2),xp:(arch.xp||10)*SCALE.foeXp(depth)*[1,3,6,25][elite],ai:{},atk:null,cool:R()*1.5,next:0,flash:0,ph:R()*TAU,tok:false,kbT:0,stunT:0,owed:0,rest:ED.foes.length+1&7,act:null,canFly:!!arch.flies,scale:o.scale||(elite===2?1.12:1)}
 m.maxHp=m.hp=Math.round(arch.hp*hpK)
 if(el!=="phys")m.res[el]=Math.max(m.res[el]||0,.4)
 m.pal=o.pal||foePalette(arch,R,depth,el)
@@ -59318,9 +59341,12 @@ if(m.rig){if(!vis)return
 const a=m.act,falls=FAL_thins(m)||AIL_thins(m),calm=falls||!m.boss&&!m.air&&!m.atk&&!m.sp&&(a?a.rank<4:!(m.stunT>0))
 dt+=m.owed||0
 m.owed=0
-if(calm&&(m.rest=((m.rest|0)+1)%(falls||2))){m.owed=dt
+if(calm&&(m.rest=((m.rest|0)+1)%(falls||(foeFar(m)?8:2)))){m.owed=dt
 return}m.rig.update(dt*(m.st.chill?.75:1),foeWears(m))}else if(m.blob)m.blob.update(dt,foeWears(m))
-else if(m.body&&m.body.update)m.body.update(dt,m)}const isVisible=m=>{if(SPL.on)return SPL_sees(m)
+else if(m.body&&m.body.update)m.body.update(dt,m)}const foeFar=m=>{const H=ED.heroes
+for(const h of H){const dx=h.x-m.x,dy=h.y-m.y
+if(dx*dx+dy*dy<9e4)return false}return H.length>0}
+const isVisible=m=>{if(SPL.on)return SPL_sees(m)
 const s=game.view.p(m.x,m.y,0),vx=s[0]-game.cam.x,vy=s[1]-game.cam.y
 return vx>-80&&vx<game.screen.W+80&&vy>-60&&vy<game.screen.H+140}
 function separate(list){const G=GRID
@@ -59402,10 +59428,11 @@ r.groundRing(m.x,m.y,m.r*s+4,c,.6+.3*Math.sin(game.time*5))},{emissive:.6})
 const A0=m.alive&&m.atk&&m.atk.busy?m.atk:null,kept=!fl&&!sunk&&FAL.many>FAL.crowd&&FAL_falls(m)?FAL_every()/2:fl?1:ailKept(m)
 if(A0&&A0.phase==="wind"&&m.arch.attacks){const at=m.arch.attacks[m.next]||m.arch.attacks[0]
 telegraphArc(r,m,A0.u,(at.reach||12)*s+(at.extraReach||0),at.half||.8)}if(r.gpu)L.caster(m.x,m.y,3.2*s,22*s)
+const own=!!sunk||m.z<0
 if(m.rig)r.actor(m.x,m.y,z,(g,ox,oy)=>ailThrough(m,()=>{foeFigure(m,g,ox,oy,lay,pg)
-if(sunk)foeRubbed(g,ox,oy,view,m)}),{every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m),xray:m.act&&HLD_whom(m)?HERO_XLINE:undefined})
+if(sunk)foeRubbed(g,ox,oy,view,m)}),{own:own,every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m),xray:m.act&&HLD_whom(m)?HERO_XLINE:undefined})
 else if(m.blob)r.actor(m.x,m.y,z,(g,ox,oy)=>ailThrough(m,()=>{m.blob.draw(g,ox,oy,view)
-if(m.drawExtra)m.drawExtra(g,ox,oy,view)}),{every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m)})
+if(m.drawExtra)m.drawExtra(g,ox,oy,view)}),{own:own,every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m)})
 else if(m.arch.body==="wisp")r.actor(m.x,m.y,m.z,(g,ox,oy)=>ailThrough(m,()=>drawWisp(g,ox,oy,m,r)),{rim:false,alpha:alpha,emissive:ailIce(m)<1?1:false,outline:outline})
 else if(m.body)r.actor(m.x,m.y,z,(g,ox,oy)=>m.body.draw(g,ox,oy,view,m),{flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m)})
 if(A0&&m.rig)m.rig.drawSmear(r,m.el!=="phys"?EL(m.el).smear.slice().reverse():CLAW_SMEAR)
@@ -59432,7 +59459,7 @@ px.disc(g,ox-.5,oy-.5,1.8*k*zm,e.light)
 for(let i=0;i<3;i++){const an=(a.t||0)*4+i*TAU/3
 px.dot(g,ox+Math.cos(an)*6*k*zm,oy+Math.sin(an)*3*k*zm,e.light)}}function drawFoeBars(r){if(!OPT.bars)return
 r.overlay(g=>{const names=[]
-for(const m of ED.foes){if(!m.alive||m.spawnT>0||m.boss||!m.elite&&m.hp>=m.maxHp||m.act&&m.act.name==="sinks")continue
+for(const m of ED.foes){if(!m.alive||m.spawnT>0||m.boss||!m.elite&&m.hp>=m.maxHp||m.falling||m.z<-8||m.act&&m.act.name==="sinks")continue
 if(!r.visible(m.x,m.y,m.z,20,20,40)||!r.shows(m.x,m.y,m.z))continue
 const[x,y]=r.w(m.x,m.y,foeCrown(m,r.view)+4),w=m.elite?26:16
 px.rect(g,x-w/2-1,y-1,w+2,4,"#0c0818")
@@ -62474,6 +62501,8 @@ return}if(q.fngLain)return
 const air=q.z>0,sp=Math.hypot(q.vx,q.vy)
 rig.update(dt,{x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,facing:q.facing,pose:q.fngLies?null:"die",down:q.fngLies&&!air?1:0,lie:q.fngLies||undefined,hurt:q.deadT<.12&&!q.fngLies,hitFrom:q.fngFrom||0,hitK:1,air:air,flail:air})
 if(!air&&sp<1&&q.deadT>1.7)q.fngLain={}}}
+const own=rig.draw
+rig.draw=(g,ox,oy,view)=>ailThrough(m,()=>own.call(rig,g,ox,oy,view))
 rig.update(0,{x:m.x,y:m.y,z:0,facing:m.facing})
 return B}function FNG_felt(m,hit){m.fngFrom=foeFrom(m,hit)
 m.fngK=clamp((hit.kb||0)/150/Math.sqrt(m.mass||1)+(hit.crit?.25:0),.25,1.1)}function FNG_draw(m,r,alpha){const rig=m.body.rig,[fl,fm,oc]=foeTint(m),ol=OPT.outlines!==false&&!(PERF.low&&!m.elite),s=m.scale||1,sunk=m.z<0,lain=m.fngLain,dim=m.alive?0:FAL.dark.plain[1]*clamp((m.deadT-.5)/.7,0,1),n=Math.ceil(24*s*(r.view.scale||1.5))
@@ -62485,10 +62514,10 @@ if(m.alive&&m.elite)r.decal(()=>r.groundRing(m.x,m.y,m.r*s+6,m.elite===2?"#ffc04
 if(r.gpu)L.caster(m.x,m.y,5*s,13*s)
 const o={flash:fl,flashMix:fm,alpha:alpha,outline:ol||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:ol&&m.alive}
 if(m.alive&&sunk)r.actor(m.x,m.y,rig.z,(g,ox,oy)=>{rig.draw(g,ox,oy,r.view)
-if(m.drawExtra)m.drawExtra(g,ox,oy,r.view)},o)
-else if(m.alive)rig.actor(r,o)
+if(m.drawExtra)m.drawExtra(g,ox,oy,r.view)},Object.assign(o,{own:true}))
+else if(m.alive)rig.actor(r,Object.assign(o,{every:fl?1:ailKept(m),key:m}))
 else r.actor(m.x,m.y,rig.z,(g,ox,oy)=>{rig.draw(g,ox,oy,r.view)
-if(dim)FAL_dark(g,ox-2*n,oy-2*n,4*n,3*n,FAL.dark.plain[0],dim)},Object.assign(o,{bias:-1,every:lain&&!fl?1e9:1,key:lain||m}))
+if(dim)FAL_dark(g,ox-2*n,oy-2*n,4*n,3*n,FAL.dark.plain[0],dim)},Object.assign(o,{own:true,bias:-1,every:lain&&!fl?1e9:1,key:lain||m}))
 if(m.alive){for(const id of m.affixes){const A0=REG.affixes[id]
 if(A0&&A0.draw)A0.draw(m,r)}if(m.fngS===FNG_IS.reel||m.fngS===FNG_IS.crash)FNG_stars(m,r)}}function FNG_stars(m,r){const h=m.body.rig.head(),t=game.time*5
 for(let i=0;i<3;i++){const a=t+i*TAU/3,x=h[0]+Math.cos(a)*6.5,y=h[1]+Math.sin(a)*6.5
@@ -63514,8 +63543,8 @@ if(W[1])own.push(part(m,deep("head")+1,W[1]))}E.drawTogether(g,ox,oy,view,[m.rig
 return true}function HLD_joined(h,r){const p=h.act&&h.act.pair,m=p?p.m:ED.net==="client"&&h.net?ED.foes.find(q=>q.act&&HLD_whom(q)===h):null
 if(!m||!m.rig||HLD_whom(m)!==h)return false
 const s=m.scale||1
-return r.visible(m.x,m.y,m.z,60*s,40*s,110*s)}const HLD_key=h=>{const I=h.net?null:heroKeys(h)
-return!I||h.bot&&!h.bot.manual||ctlDevice(I)==="touch"?"":keyLabel("interact",true,undefined,I)}
+return r.visible(m.x,m.y,m.z,60*s,40*s,110*s)}const HLD_key=(h,any=false)=>{const s=EXE_cap(h),I=heroKeys(h)
+return s&&any&&ctlDevice(I)==="gamepad"&&keyLabel(SLOT_ACTS[0],true,undefined,I)||s||""}
 BUS.on("draw",e=>{if(UI_bare())return
 const r=e.r
 for(const p of HLD.pairs){const{h:h,m:m,E0:E0}=p
@@ -63526,17 +63555,18 @@ for(const s of[-1,1]){const q=Math.round(X+s*(w+2+(u*s>0?2:0))),c=hot?"#ffffff":
 px.poly(g,[[q+s*7,Y],[q-s,Y-6],[q-s,Y+6]],"#0c0818")
 px.poly(g,[[q+s*5,Y],[q,Y-4],[q,Y+4]],c)}px.rect(g,X-w,Y-2,w*2+1,4,"#0c0818")
 px.rect(g,X-w+1,Y-1,w*2-1,2,hot?"#ffffff":HLD_COLOR[0])
-const key=r.viewport&&!viewHeroes(r).includes(h)?"":HLD_key(h)
+const key=r.viewport&&!viewHeroes(r).includes(h)?"":HLD_key(h,true)
 if(key)EXE_key(g,X,Y-11+(game.reduceMotion||Math.sin(game.time*32)>0?0:3),key,HLD_COLOR[0])})}})
 BUS.on("draw",e=>{if(MOV.off||UI_bare())return
 const r=e.r,near=new Map
 for(const h of viewHeroes(r)){const u=h&&h.HND_u,m=u&&u.id==="ride"&&u.of
-if(m&&m.alive&&!h.dead&&!h.exeCur&&!(h.act&&!h.act.free&&!h.act.skill)&&!near.has(m))near.set(m,HLD_key(h))}for(const m of ED.foes){if(!m.HLD_use||m.act&&m.act.name==="reeling"||!HLD_open(m)||!r.visible(m.x,m.y,m.z,20,20,90))continue
-const top=foeCrown(m,r.view),key=near.get(m),bar=OPT.bars&&(m.elite||m.hp<m.maxHp)?0:3
-r.overlay(g=>{const[x,y0]=r.w(m.x,m.y,top+5),y=y0+bar,b=game.reduceMotion?0:Math.round(Math.abs(Math.sin(game.time*5))*3),Y=Math.round(y)-(key?17:5)-b
+if(m&&m.alive&&!h.dead&&!h.exeCur&&!(h.act&&!h.act.free&&!h.act.skill)){const s=HLD_key(h)
+if(s)near.set(m,(near.get(m)||[]).concat({h:h,s:s,col:HLD_RIDE}))}}for(const m of ED.foes){if(!m.HLD_use||m.act&&m.act.name==="reeling"||!HLD_open(m)||!r.visible(m.x,m.y,m.z,20,20,90))continue
+const top=foeCrown(m,r.view),C=near.get(m),bar=OPT.bars&&(m.elite||m.hp<m.maxHp)?0:3
+r.overlay(g=>{const[x,y0]=r.w(m.x,m.y,top+5),y=y0+bar,b=game.reduceMotion?0:Math.round(Math.abs(Math.sin(game.time*5))*3),Y=Math.round(y)-(!C?5:C.length>1?20:17)-b
 px.poly(g,[[x-6,Y+1],[x+6,Y+1],[x,Y-7]],"#0c0818")
 px.poly(g,[[x-4,Y],[x+4,Y],[x,Y-5]],HLD_RIDE)
-if(key)EXE_key(g,x,y-8,key,HLD_RIDE)})}for(const p of HLD.pairs)if(p.kind==="ride"&&!p.over&&r.visible(p.m.x,p.m.y,p.m.z,20,20,90)){if(p.fist&&p.its&&p.m.rig&&p.m.rig.drawSmear)p.m.rig.drawSmear(r,CLAW_SMEAR)
+if(C)EXE_caps(g,x,y-8,C)})}for(const p of HLD.pairs)if(p.kind==="ride"&&!p.over&&r.visible(p.m.x,p.m.y,p.m.z,20,20,90)){if(p.fist&&p.its&&p.m.rig&&p.m.rig.drawSmear)p.m.rig.drawSmear(r,CLAW_SMEAR)
 if(p.his&&p.E0.phase==="on")HLD_ridesign(r,p)}})
 function HLD_ridesign(r,p){const{h:h,m:m,E0:R}=p,F=p.fist,z=foeCrown(m,r.view)+(OPT.bars&&(m.elite||m.hp<m.maxHp)?13:6),n=Math.ceil(R.grip*3-.02)
 r.overlay(g=>{const[x,y]=r.w(m.x,m.y,z),X=Math.round(x),Y=Math.round(y)
@@ -66374,7 +66404,11 @@ for(const p of f0.powers)if(!f1.powers.includes(p)&&powerSpec(p))lines.push({t:T
 const s0=LOT_score(f0),s1=LOT_score(f1),up=!other?1:s1>s0*1.005?1:s1<s0*.995?-1:0
 c={slot:slot,other:other,up:up,head:head,lines:lines}
 LOT_CMP.set(key,c)
-return c}const LOT_PIP=["#6a6488","#7a9ae0","#8ab4ff","#ffd84a","#ff8a2a"],LOT_GREAT="#ffe070"
+return c}function LOT_betters(h){const by=new Map
+for(const it of h.bag){const C=LOT_compare(h,it)
+if(C.up<=0)continue
+const b=by.get(C.slot)
+if(!b||LOT_score(LOT_sim(h,C.slot,it))>LOT_score(LOT_sim(h,C.slot,b)))by.set(C.slot,it)}return[...by.values()]}const LOT_PIP=["#6a6488","#7a9ae0","#8ab4ff","#ffd84a","#ff8a2a"],LOT_GREAT="#ffe070"
 const LOT_KEYS={alt:false}
 addEventListener("keydown",e=>{if(e.key==="Alt"){LOT_KEYS.alt=true
 e.preventDefault()}})
@@ -66534,9 +66568,10 @@ drawItemIconEx(g,it,X-8,Y-8,1,{anim:false})},{bias:.5})})
 P.glints(sx,sy,6,4,RARITY[it.rarity].color,8)}BUS.on("pickup",e=>{const it=e.item
 if(!it)return
 it._new=true
-if(typeof tip==="function"&&!heroSeat(e.h)){if(it.rarity>=3)tip("lot:legend",CAPS(TX(it.rarity===4?"tip.lot_legend.unique":"tip.lot_legend.legendary")),RARITY[it.rarity].color,6)
-else if(it.rarity>=1)tip("lot:bag",CAPS(TXS("tip.lot_bag.holds","tip.lot_bag.compare.mouse","tip.lot_bag.click.mouse","tip.lot_bag.walk.pad","tip.lot_bag.walk.touch")),"#bff6ff",5)}})
-BUS.on("draw",e=>{const r=e.r
+if(!heroSeat(e.h))LOT_tells(e.h,it)})
+BUS.on("levelStart",()=>{if(ED.hero)LOT_tells(ED.hero,null)})
+function LOT_tells(h,it){if(it&&it.rarity>=3)tip("lot:legend",()=>CAPS(TX(it.rarity===4?"tip.lot_legend.unique":"tip.lot_legend.legendary")),RARITY[it.rarity].color,6)
+if(it||h.bag.length)tip("lot:bag",()=>CAPS(TX("tip.lot_bag.holds")))}BUS.on("draw",e=>{const r=e.r
 UI.hotItem=null
 for(const d of ED.drops)if(d.kind==="item")d.lab=null
 if(UI.stack.length||!ED.hero||UI_bare())return
@@ -70566,7 +70601,7 @@ for(const h of ED.heroes)if(h.rigState&&(h.rigState.hnaDrive||h.rigState.hnaHigh
 for(const n of L0.mkaNests||[])if(r.visible(n.x,n.y,0,30,60,30))HNA_nestSign(n,r)
 for(const p of L0.mkaPylons||[])if(r.visible(p.x,p.y,0,30,60,30))HNA_pylonSign(p,r)},"global")
 const HNA_LIGHTS={lantern:{off:"postlamp",burn:()=>TUNE.lanternBurn,back:20,pool:27,last:4.5,hit:1,glow:[44,88,.55,.78],tall:11,color:"#ffb060"},torch:{off:"torch",burn:()=>TUNE.brandBurn,back:9,pool:19,last:2.6,hit:.7,glow:[40,62,.5,.55],tall:5,color:"#ff9a4a"}}
-const HNA_L={grab:.1,take:.19,tap:.17,cock:[.08,.16],still:.55,high:1.16,go:.3,lead:.085,down:.32,near:14,far:22,arc:20,heavy:.11,touch:7,said:5}
+const HNA_L={grab:.1,take:.19,tap:.17,cock:[.08,.16],still:.55,high:1.16,go:.3,lead:.085,down:.32,near:14,far:22,arc:20,heavy:.11,touch:7,said:5,again:.45}
 const HNA_FIRES={brazier:11,firedrum:14,torch:0},HNA_warm=c=>{const v=parseInt((c||"#000000").slice(1),16)
 return(v>>16&255)>200&&(v&255)<150}
 function HNA_light(what,home,z){return{kind:"HNA_light",what:what,home:home,x:home.x,y:home.y,z:z,hz:z,r:2,st:3,fuel:0,by:null,fl:null,back:0,up:0,cock:-1,grab:0,t:0,ph:(home.x*7+home.y*3)%9,mapColor:null,update(dt){HNA_lightStep(this,dt)},draw(r){HNA_lightDraw(this,r)}}}const HNA_K=t=>HNA_LIGHTS[t.what]
@@ -70662,7 +70697,13 @@ if(t.what==="torch"&&(h.z||0)<2&&MOV_deep(L0,h.x,h.y)){if(ED.net!=="client")HNA_
 return}const calm=h.idleT>HNA_L.still&&t.lent
 t.up=approach(t.up,calm?1:0,dt*(calm?3:6))
 if(t.cock>=0)HNA_cocked(h,t,dt)
-if(t.st===1&&t.grab<=0)HNA_kindles(h,t,dt)}function HNA_cocked(h,t,dt){const K=HNA_L,lets=at=>{if(ED.net)netAs(null,()=>HNA_lets(h,t,at))
+if(t.st===1&&t.grab<=0)HNA_kindles(h,t,dt)}function HNA_presses(h){let R=h.HNA_run
+if(!R||!(game.time-R.at<HNA_L.again))R=h.HNA_run={at:0,did:false,keeps:false}
+R.at=game.time
+return R}function HNA_runs(h){const K=h.bot||h.net?null:heroKeys(h),R=h.HNA_run
+if(!K)return
+if(K.pressed("interact"))HNA_presses(h)
+else if(R&&!R.did&&!K.buffered("interact",9))R.did=true}function HNA_cocked(h,t,dt){const K=HNA_L,lets=at=>{if(ED.net)netAs(null,()=>HNA_lets(h,t,at))
 else HNA_lets(h,t,at)
 t.NET_own=game.time+1}
 if(t.goes){if((t.goes[0]-=dt)<=0)lets(t.goes[1])
@@ -70671,9 +70712,10 @@ if(ED.net==="client"&&h!==netOwn())return
 if(useDown(h)||ED.net==="host"&&h.net&&!h.bot&&(t.late=(t.late||0)+dt)<.5){if(useDown(h))t.late=0
 return}const thrown=t.cock>K.tap
 if(thrown&&t.cock<K.cock[0]+K.cock[1])return
-const at=thrown?MOV_aim(h):null
-if(ED.net==="client")netDid("HNA_let",h,h.aim,at?[1,netR1(at[0]),netR1(at[1])]:[0])
-if(!at){lets(null)
+const at=thrown?MOV_aim(h):null,keeps=!thrown&&!!h.HNA_run&&h.HNA_run.keeps
+if(ED.net==="client")netDid("HNA_let",h,h.aim,at?[1,netR1(at[0]),netR1(at[1])]:[keeps?2:0])
+if(keeps){t.cock=-1
+return}if(!at){lets(null)
 return}h.HNA_go=K.go
 t.goes=[K.lead,at]}function HNA_kindles(h,t,dt){if((t.touch=(t.touch||0)-dt)>0)return
 t.touch=.1
@@ -70857,10 +70899,13 @@ return{L:x>4?mix(mix(rest,high,from*(1-(x-4))),low,Math.sin(clamp(x-4,0,1)*Math.
 def("moves","light_up",{word:"hnaLamp",state:{hnaLamp:.9},vs:{hnaLamp:.001},secs:.4,rate:[16,8],rank:2,gives:"hand",much:()=>1,like:v=>v>.4?{pose:"wave"}:{},codex:keys([7,7.5,24],[7.5,7,34],[-6,9,33],[2,8,40],[12,3,27],[9,7,9]),dan:keys([7,6.5,19,-10,30],[8,6,27,10,25],[-5,8,27,40,60],[2,7,33,10,30],[11,3,20,-30,10],[9.5,6,6,-50,20])})}const HNA_lightUse=t=>({thing:t,sight:false,fight:true,get rank(){return t.st===1?-1:0},near(h,more){if(t.st===1)return t.by===h?0:null
 if(h.HNA_l)return null
 const d=Math.hypot(t.x-h.x,t.y-h.y)-(t.st===3?t.home.r||4:2)
-return d<h.r+HNA_L.near+more&&(d<7||HNA_clear(h,t))?Math.max(0,d):null},can:h=>t.st===1?t.by===h:HNA_isLit(t)&&!h.HNA_l&&!(h.act&&!h.act.free&&h.act.holds),text:h=>t.st===1?t.t<HNA_L.said?TX("light.prompt.throw"):"":TX(t.what==="lantern"?"light.prompt.lantern":"light.prompt.brand"),verb:()=>TX(t.st===1?"light.verb.throw":"light.verb.take"),press(h){if(t.st!==1)return HNA_takes(h,t)
+return d<h.r+HNA_L.near+more&&(d<7||HNA_clear(h,t))?Math.max(0,d):null},can:h=>t.st===1?t.by===h:HNA_isLit(t)&&!h.HNA_l&&!(h.act&&!h.act.free&&h.act.holds),text:h=>t.st===1?t.t<HNA_L.said?TX("light.prompt.throw"):"":TX(t.what==="lantern"?"light.prompt.lantern":"light.prompt.brand"),verb:()=>TX(t.st!==1?"light.verb.take":t.cock>HNA_L.tap?"light.verb.throw":"light.verb.down"),press(h){const R=HNA_presses(h),ran=R.did&&!h.net
+R.did=true
+if(t.st!==1)return ran?false:HNA_takes(h,t)
 if(t.cock>=0)return false
 t.cock=0
-t.late=0},bot:h=>t.st!==1&&!((h.bot.HNA_next||0)>game.time)})
+t.late=0
+R.keeps=ran},bot:h=>t.st!==1&&!((h.bot.HNA_next||0)>game.time)})
 def("placers","lanterns",{place(L0){for(const p of L0.things.filter(q=>q.kind==="MKB_lantern"&&!q.dead)){const t=addThing(L0,HNA_light("lantern",p,17))
 p.HNA_l=t
 addUse(L0,HNA_lightUse(t))}}})
@@ -70885,7 +70930,8 @@ if(Math.hypot(X-L0.start.x,Y-L0.start.y)>40&&way.every(p=>Math.hypot(p[0]-X,p[1]
 done=true}}}}def("placers","brands",{proving:true,place(L0){HNA_firstFires(L0)
 for(const b of L0.torches||[])if(HNA_FIRES[b.kind]!==undefined&&HNA_warm(b.color)){const t=addThing(L0,HNA_light("torch",b,HNA_FIRES[b.kind]))
 addUse(L0,HNA_lightUse(t))}}})
-BUS.on("step",e=>{for(const h of ED.heroes){if(h.HNA_go>0)h.HNA_go=Math.max(0,h.HNA_go-e.dt)
+BUS.on("step",e=>{for(const h of ED.heroes){HNA_runs(h)
+if(h.HNA_go>0)h.HNA_go=Math.max(0,h.HNA_go-e.dt)
 if(h.HNA_dn>0)h.HNA_dn=Math.max(0,h.HNA_dn-e.dt)
 if(h.HNA_l&&(!ED.L||!ED.L.things.includes(h.HNA_l)||h.HNA_l.by!==h))h.HNA_l=null}},"global")
 BUS.on("levelEnd",()=>{for(const h of ED.heroes)if(h.HNA_l){h.HNA_l.st=0
@@ -71243,6 +71289,7 @@ if(r[0]===0){s.st=0
 s.t=0}}},step(s,dt,L0){HNA_sluiceStep(s,dt,L0)}}},makers:{HNA_runeWakes:[()=>HNA_runeWakes,f=>{HNA_runeWakes=f}],HNA_runeBlast:[()=>HNA_runeBlast,f=>{HNA_runeBlast=f}],HNA_runeSum:[()=>HNA_runeSum,f=>{HNA_runeSum=f}],HNA_nestTorn:[()=>HNA_nestTorn,f=>{HNA_nestTorn=f}],HNA_earthed:[()=>HNA_earthed,f=>{HNA_earthed=f}],HNA_catches:[()=>HNA_catches,f=>{HNA_catches=f}],HNA_shatters:[()=>HNA_shatters,f=>{HNA_shatters=f}],HNA_sinks:[()=>HNA_sinks,f=>{HNA_sinks=f}],HNA_touches:[()=>HNA_touches,f=>{HNA_touches=f}]},did:{HNA_let:{go(h,g){const t=h.HNA_l
 if(!t||t.st!==1)return false
 t.cock=-1
+if(g[0]===2)return true
 netAs(null,()=>HNA_lets(h,t,g[0]&&Number.isFinite(g[1])&&Number.isFinite(g[2])?[g[1],g[2]]:null))
 return true}},HNA_ride:{go:(h,g)=>g.length>2&&g.every(Number.isFinite)&&Math.hypot(g[1]-h.x,g[2]-h.y)<HNA_R.far+60&&HNA_floor(g[1],g[2])&&(!h.act||h.act.cancel!==false)&&!!HNA_ride(h,g)}}})
 window.__edLight={make:HNA_light,S:HNA_S,canals:HNA_canals,runsDry:HNA_runsDry,comesBack:HNA_comesBack,R:HNA_R,gale:HNA_gale,ride:HNA_ride,laneOf:HNA_laneOf,DRIVE:HNA_DRIVE,PY:HNA_PY,CROWD:HNA_CROWD,C:HNA_C,holdsTo:HNA_holdsTo,heldBy:HNA_heldBy,bladeLine:HNA_bladeLine,onHim:HNA_onHim,rimAt:HNA_rimAt,drive:HNA_drive,runeDrive:HNA_runeDrive,inRune:HNA_in,gapes:HNA_gapes,LIGHTS:HNA_LIGHTS,L:HNA_L,takes:HNA_takes,lets:HNA_lets,knocked:HNA_knocked,flameAt:HNA_flameAt,lights:()=>ED.L?ED.L.things.filter(t=>t.kind==="HNA_light"):[]}
@@ -71431,22 +71478,32 @@ const gone=[]
 for(const k of[0,1]){const w=k?1:-1,end=k?S.len+12:-12
 if((end-B.f[k])*w<=0)continue
 let v=K.run
-for(const h of ED.heroes)if(B.on.includes(h)){const g=(HNB_along(S,h.x,h.y)-B.f[k])*w,pace=(h.vx*S.ux+h.vy*S.uy)*w
-if(g>-2&&g<70)v=Math.min(v,B.must&&(end-HNB_along(S,h.x,h.y))*w>46?g>K.heel+6?clamp(pace*1.25,30,K.run):Math.max(0,pace*.9):clamp(pace*(g>K.heel?1.3:.97),55,K.run))}B.f[k]+=w*v*dt}const passed=s=>s>B.f[0]&&s<B.f[1],drop=()=>{for(const[i,s]of B.cells)if(passed(s)&&L0.map.floorTags[i]==="span")gone.push(i)}
+for(const h of ED.heroes){const up=B.must&&HNB_borne(B,h)
+if(!up&&!B.on.includes(h))continue
+const g=(HNB_along(S,h.x,h.y)-B.f[k])*w,pace=(h.vx*S.ux+h.vy*S.uy)*w
+if(g>-2&&g<70)v=Math.min(v,B.must&&(end-HNB_along(S,h.x,h.y))*w>46?g>K.heel+(up?20:6)?clamp(pace*1.25,30,K.run):Math.max(0,pace*.9):clamp(pace*(g>K.heel?1.3:.97),55,K.run))}B.f[k]+=w*v*dt}const passed=s=>s>B.f[0]&&s<B.f[1],drop=()=>{for(const[i,s]of B.cells)if(passed(s)&&L0.map.floorTags[i]==="span")gone.push(i)}
 drop()
 if(!gone.length)return HNB_over(B)
 const W=L0.map.w,fall=[]
-for(const h of ED.heroes){const i=Math.floor(h.y/T16)*W+Math.floor(h.x/T16)
-if(gone.includes(i)&&!((h.z||0)>2.2)&&!(h.act&&h.act.collide===false)){const to=HNB_ashore(B,h,L0)
+for(const h of ED.heroes)if(HNB_loses(h,gone,W)){const to=HNB_ashore(B,h,L0)
 if(to){fall.push([h,to])
-B.f[to.e]=to.e?S.len+12:-12}}}if(fall.length){gone.length=0
+B.f[to.e]=to.e?S.len+12:-12}}if(fall.length){gone.length=0
 drop()}for(const u of B.on)if(u.team==="foe"&&B.by&&gone.includes(Math.floor(u.y/T16)*W+Math.floor(u.x/T16)))u.flungBy=B.by
 changeFloor(L0,gone.map(i=>({cx:i%W,cy:i/W|0,tag:"pit"})),{paint:false,force:true})
 for(const[h,to]of fall)if(h.dead||!MOV_hang(h,to)){h.x=to.x
 h.y=to.y}HNB_over(B)}const HNB_over=B=>{if(B.f[0]<=-12&&B.f[1]>=B.S.len+12){B.st=2
 B.mapColor=null
 for(const t of ED.L.things)if(t.of===B)t.dead=true}}
-function HNB_ashore(B,h,L0){const S=B.S,W=L0.map.w
+const HNB_borne=(B,h)=>h.alive&&!h.dead&&!B.on.includes(h)&&HNB_stands(B,h.act&&h.act.name==="MOV_hang"&&h.act.to||h)
+function HNB_loses(h,gone,W){const a=h.act,p=a&&a.name==="MOV_hang"&&!a.done?a.to:(h.z||0)>2.2||a&&a.collide===false?null:h
+return!!p&&gone.includes(Math.floor(p.y/T16)*W+Math.floor(p.x/T16))}function HNB_lets(B,e,L0){const W=L0.map.w
+B.f[e]=e?B.S.len+12:-12
+const gone=[...B.cells].filter(([i,s])=>s>B.f[0]&&s<B.f[1]&&L0.map.floorTags[i]==="span")
+if(!gone.length)return
+HND.told++
+try{changeFloor(L0,gone.map(([i])=>({cx:i%W,cy:i/W|0,tag:"pit"})),{paint:false,force:true})}finally{HND.told--}}function HNB_firm(L0,h,to){const i=Math.floor(to.y/T16)*L0.map.w+Math.floor(to.x/T16),B=(L0.HNB_ropes||[]).find(b=>b.st===1&&b.cells.has(i)),rock=B&&HNB_ashore(B,h,L0)
+if(rock)HNB_lets(B,rock.e,L0)
+return rock||to}function HNB_ashore(B,h,L0){const S=B.S,W=L0.map.w
 let best=null,bd=1e9
 for(const e of[0,1])for(const i of S.ends[e]){const[x,y]=HNB_mid(W,i),d=Math.hypot(x-h.x,y-h.y)-.25*(h.vx*S.ux+h.vy*S.uy)*(e?1:-1)
 if(d<bd&&botWalkable(L0,x,y)){bd=d
@@ -71684,7 +71741,7 @@ const d=a>(p.L+p.H)/2?1:-1,[x,y]=HNB_point(S,s,d>0?p.H:p.L)
 return{x:x,y:y,nx:-S.uy*d,ny:S.ux*d}}const HNB_decks=(L0,x,y,r)=>(L0.HNB_ropes||[]).filter(B=>{const s=HNB_along(B.S,x,y)
 return B.st<2&&s>-r&&s<B.S.len+r&&Math.abs(HNB_across(B.S,x,y))<r+42})
 const HNB_void=(L0,cx,cy)=>{const m=L0.map
-return m.cell(cx,cy)===0&&HND_void(m.floorTags[cy*m.w+cx])}
+return!!m.floorTags&&m.cell(cx,cy)===0&&HND_void(m.floorTags[cy*m.w+cx])}
 const HNB_open=(L0,x,y)=>HNB_void(L0,Math.floor(x/T16),Math.floor(y/T16))&&!HNB_planked(L0,x,y)
 function HNB_clip(g,ox,oy,view,x,y,z){const L0=ED.L,i=view.inv
 if(!i||!L0||!L0.map||!L0.map.floorTags||z>=0)return
@@ -72417,9 +72474,10 @@ return true}}},makers:{HNB_slips:[()=>HNB_slips,f=>{HNB_slips=f}],HNB_trod:[()=>
 function HNB_drops(B,L0){const W=L0.map.w,gone=[]
 for(const[i,s]of B.cells)if(s>B.f[0]&&s<B.f[1]&&L0.map.floorTags[i]==="span")gone.push(i)
 if(!gone.length)return
-const h=netOwn(),i=h?Math.floor(h.y/T16)*W+Math.floor(h.x/T16):-1,to=h&&gone.includes(i)&&!((h.z||0)>2.2)&&!(h.act&&h.act.collide===false)?HNB_ashore(B,h,L0):null
+const h=netOwn(),to=h&&HNB_loses(h,gone,W)?HNB_ashore(B,h,L0):null
 changeFloor(L0,gone.map(j=>({cx:j%W,cy:j/W|0,tag:"pit"})),{paint:false,force:true})
-if(to&&!h.dead)MOV_hang(h,to)}window.__edEdge={CH:HNB_CH,CG:HNB_CG,chains:()=>ED.L.things.filter(t=>t.kind==="HNB_chain"),cages:()=>ED.L.things.filter(t=>t.kind==="HNB_cage"),whirl:HNB_whirl,ring:HNB_ringStruck,BR:HNB_BR,CT:HNB_CT,carts:()=>ED.L.things.filter(t=>t.kind==="HNB_cart"),ride:HNB_ride,off:HNB_offCart,railWays:HNB_railWays,railRun:HNB_railRun,FG:HNB_FG,hang:HNB_hang,loose:HNB_loose,catches:HNB_catches,stamp:HNB_stamp,ashore:(x,y,r)=>MOV_ashore(ED.L,x,y,r),spans:HNB_spans,snap:HNB_snap,bridges:()=>ED.L.things.filter(t=>t.kind==="HNB_bridge"),low:HNB_low,along:HNB_along,point:HNB_point}
+if(to&&!h.dead){HNB_lets(B,to.e,L0)
+MOV_hang(h,to)}}window.__edEdge={CH:HNB_CH,CG:HNB_CG,chains:()=>ED.L.things.filter(t=>t.kind==="HNB_chain"),cages:()=>ED.L.things.filter(t=>t.kind==="HNB_cage"),whirl:HNB_whirl,ring:HNB_ringStruck,BR:HNB_BR,CT:HNB_CT,carts:()=>ED.L.things.filter(t=>t.kind==="HNB_cart"),ride:HNB_ride,off:HNB_offCart,railWays:HNB_railWays,railRun:HNB_railRun,FG:HNB_FG,hang:HNB_hang,loose:HNB_loose,catches:HNB_catches,stamp:HNB_stamp,ashore:(x,y,r)=>MOV_ashore(ED.L,x,y,r),spans:HNB_spans,snap:HNB_snap,bridges:()=>ED.L.things.filter(t=>t.kind==="HNB_bridge"),low:HNB_low,along:HNB_along,point:HNB_point}
 const T16=16
 const PLAN=[null,{mech:"powder",theme:"crypt",layout:"halls"},{mech:"wards",theme:"crypt",layout:"halls"},{mech:"chasm",theme:"ruins",layout:"islands"},{mech:"gale",theme:"ruins",layout:"galleries"},{mech:"magma",theme:"forge",layout:"arena",boss:"cinderking"},{mech:"ice",theme:"frost",layout:"caves"},{mech:"brood",theme:"fungal",layout:"caves"},{mech:"pylons",theme:"mine",layout:"line"},{mech:"timewell",theme:"clockwork",layout:"works"},{mech:"webs",theme:"fungal",layout:"arena",boss:"broodmother"},{mech:"dark",theme:"abyss",layout:"caves"},{mech:"bloodrush",theme:"ossuary",layout:"nave"},{mech:"launch",theme:"sky",layout:"islands"},{mech:"flood",theme:"aqueduct",layout:"locks"},{mech:"quake",theme:"cavern",layout:"arena",boss:"wyrm"}]
 const PLANNED=PLAN.length-1
@@ -74925,8 +74983,8 @@ px.blend(g,(i%2?.22:.34)*k,"add",()=>px.poly(g,[[a+Math.cos(w-.05)*l0,b+Math.sin
 if(k>.35)drawItemIconEx(g,it,Math.round(a-8),Math.round(b-8),1,{anim:false})},{emissive:true,bias:1.2})
 r.overlay(g=>{const[a,b]=r.w(x,y,h.z||0)
 E.font.text(g,it.name,a,b+5,c,{align:"center",outline:"#0b0814",alpha:k})})},(f,dt)=>{const up=h.rigState&&h.rigState.carryTrophy>.05
-if(f.t>.3&&!up)off+=dt})}function TRS_tally(L0){const S=L0&&L0.TRS
-return S&&S.all?"  •  "+CAPS(TX("treasure.tally",{found:NUM(S.open),all:NUM(S.all)})):""}def("shows","chests",{step(h,I,B,dt){const L0=ED.L,S=L0&&L0.TRS
+if(f.t>.3&&!up)off+=dt})}function TRS_tally(L0){const S=L0&&L0.TRS,shut=(L0&&L0.RMS||[]).filter(q=>q.wall&&!q.wall.st).length,more=s=>"  •  "+CAPS(s)
+return(S&&S.all?more(TX("treasure.tally",{found:NUM(S.open),all:NUM(S.all)})):"")+(shut?more(TX("treasure.vault",{count:shut})):"")}def("shows","chests",{step(h,I,B,dt){const L0=ED.L,S=L0&&L0.TRS
 if(!S||h.act&&!h.act.free&&!(h.act.cancel==="skill")||h.dodgeT>0||ED.foes.some(m=>m.alive&&!m.dormant&&Math.hypot(m.x-h.x,m.y-h.y)<60))return false
 let t=null,bd=90
 for(const q of S.chests){const d=Math.hypot(q.x-h.x,q.y-h.y)
@@ -74971,11 +75029,12 @@ if(u<.8)return 13*E.ease.inOut(u/.8)
 if(u<1.05)return 13
 if(u<1.8)return 13-16*E.ease.inOut((u-1.05)/.75)
 return u<2.2?-3+3*(u-1.8)/.4:0}const TRS_MAWS=new Map
-function TRS_mawPic(view,facing,size,lid,up,tng,eye){const v=view.pitchDeg>=70?E.charView(view):view,step=(Math.round(facing/TAU*32)%32+32)%32,L1=clamp(Math.round(lid/8)*8,0,104),key=[v.id,v.yawDeg,v.pitchDeg,v.scale.toFixed(3),step,size.toFixed(2),L1,up,tng,eye].join()
+const TRS_ICE={w:"#4a92cc planks bw=2.6",l:"#5ea8dc planks bw=2.6",b:"#b4e4f8 metal",d:"#24508c glaze",g:"#3f86c4 glaze",k:"#e4f8ff metal",t:"#ffffff none",r:"#8ccdf0 glaze",e:"#c0ecfb none",p:"#24508c",f:"#3f86c4 none"}
+function TRS_mawPic(view,facing,size,lid,up,tng,eye,ice=false){const v=view.pitchDeg>=70?E.charView(view):view,step=(Math.round(facing/TAU*32)%32+32)%32,L1=clamp(Math.round(lid/8)*8,0,104),key=[v.id,v.yawDeg,v.pitchDeg,v.scale.toFixed(3),step,size.toFixed(2),L1,up,tng,eye,ice].join()
 let s=TRS_MAWS.get(key)
 if(s){TRS_MAWS.delete(key)
 TRS_MAWS.set(key,s)
-return s}s=E.shapeSprite("trsmaw:maw",{view:v,facing:step/32*TAU,size:size,params:{lid:L1,up:up,tng:tng,eye:eye},outline:false})
+return s}s=E.shapeSprite("trsmaw:maw",{view:v,facing:step/32*TAU,size:size,params:{lid:L1,up:up,tng:tng,eye:eye},mats:ice?TRS_ICE:undefined,outline:false})
 if(TRS_MAWS.size>160)TRS_MAWS.delete(TRS_MAWS.keys().next().value)
 TRS_MAWS.set(key,s)
 return s}function TRS_mawAt(facing,size,p,lid=null,up=2){let[x,y,z]=p
@@ -75009,13 +75068,13 @@ this.sq=clamp(this.sq+this.sqV*dt,-.3,.34)
 this.lean=approach(this.lean,w.lean||0,dt*60)
 this.up=approach(this.up,w.flat?0:2,dt*14)
 this.tng=w.tng||0
-this.eye=w.eye===undefined?1:w.eye}draw(g,ox,oy,view){const s=TRS_mawPic(view,this.facing,this.size,this.lid,Math.round(this.up),this.tng,this.eye)
+this.eye=w.eye===undefined?1:w.eye}draw(g,ox,oy,view,ice){const s=TRS_mawPic(view,this.facing,this.size,this.lid,Math.round(this.up),this.tng,this.eye,ice)
 if(!s)return
 const k=1+this.sq*.45,v=1-this.sq,W=Math.round(s.w*k),H=Math.round(s.h*v),c=Math.cos(this.facing)*this.lean,n=Math.sin(this.facing)*this.lean
 g.drawImage(s.cv,Math.round(ox+view.ax*c+view.ay*n-s.ox*k),Math.round(oy+view.bx*c+view.by*n-s.oy*v),W,H)}eyes(){return[-3.2,3.2].map(x=>TRS_mawAt(this.facing,this.size,[x,1.9,-.6],this.lid,this.up))}}const TRS_mawWears=(m,still)=>{const dazed=!!m.st.stun||m.stunT>.4
 return still||dazed?{lid:dazed?58+8*Math.sin(game.time*5+m.ph):30,tng:Math.sin(game.time*4+m.ph)>0?1:2,eye:1}:{lid:m.trsLid===null||m.trsLid===undefined?16:m.trsLid,tng:m.trsTng||0,lean:m.trsLean||0,sq:m.trsSq||0,eye:1}}
 function TRS_mawBody(m){const rig=new TRS_Maw(m.scale||1)
-return{rig:rig,kind:"maw",shadow:8,bare:TRS_mawWears,kick(v){rig.kick(v)},draw(g,ox,oy,view){rig.draw(g,ox,oy,view)},update(dt,m2){if(m2.trsGot>0&&m2.trsLash>20)TRS_quiet(()=>{if(Math.random()<dt*30)P.dust(m2.x+Math.cos(m2.trsWay)*(m2.trsLash+3),m2.y+Math.sin(m2.trsWay)*(m2.trsLash+3),0,1,{speed:18})})
+return{rig:rig,kind:"maw",shadow:8,bare:TRS_mawWears,kick(v){rig.kick(v)},draw(g,ox,oy,view){rig.draw(g,ox,oy,view,ailIce(m)===1)},update(dt,m2){if(m2.trsGot>0&&m2.trsLash>20)TRS_quiet(()=>{if(Math.random()<dt*30)P.dust(m2.x+Math.cos(m2.trsWay)*(m2.trsLash+3),m2.y+Math.sin(m2.trsWay)*(m2.trsLash+3),0,1,{speed:18})})
 rig.update(dt,foeWears(m2)||Object.assign(TRS_mawWears(m2,!!m2.act&&m2.act.noMind),m2.act&&m2.act.spec&&m2.act.spec.wear&&m2.act.spec.wear.maw?m2.act.spec.wear.maw(m2,m2.act.u,m2.act):null),m2.facing,m2.z||0,m2.vz||0)}}}for(const[id,wear]of[["held",(m,u)=>({lid:40+30*Math.abs(Math.sin(game.time*9)),tng:1})],["thrown",()=>({lid:80,tng:3})]])if(REG.foeActs[id]&&REG.foeActs[id].wear)REG.foeActs[id].wear.maw=wear
 const TRS_MAW={hop:124,snap:{wind:.44,bite:.12,rest:.5,r:27},lash:{wind:.52,out:.1,held:.1,back:.26,r:92,w:8,haul:190,near:21,most:.85,reel:.7}}
 def("ai","trs_maw",{stops(m){const a=m.ai
@@ -75171,14 +75230,16 @@ sfxAt("hnd_burst_wood",m)
 sfxAt("bst_squelch",m,{vol:.7,pitch:.8})}function TRS_mawDies(m){TRS_mawBursts(m)
 if(m.trsFed&&!m.trsPaid){m.trsPaid=true
 TRS_pay({x:m.x,y:m.y,st:2},TRS_KINDS.bites,heroOf(m.hitBy))
-sfxAt("hnd_coins",m)}}function TRS_drawBeast(m,r,alpha){const B=m.body,rig=B.rig,view=r.view,s=m.scale||1,[fl,fm,oc]=foeTint(m),ol=OPT.outlines!==false&&!(PERF.low&&!m.elite)
-r.shadow(m.x,m.y,9*s*(m.z>0?Math.max(.5,1-m.z*.02):1),.5*alpha)
+sfxAt("hnd_coins",m)}}function TRS_drawBeast(m,r,alpha){const B=m.body,rig=B.rig,view=r.view,s=m.scale||1,ol=OPT.outlines!==false&&!(PERF.low&&!m.elite),ice=ailIce(m)
+let[fl,fm,oc]=foeTint(m)
+if(!fl&&ice>0&&ice<1){fl="#7cc4ea"
+fm=.56*ice}r.shadow(m.x,m.y,9*s*(m.z>0?Math.max(.5,1-m.z*.02):1),.5*alpha)
 if(m.alive&&m.elite)r.decal(()=>r.groundRing(m.x,m.y,m.r*s+4,m.elite===2?"#ffc040":"#6a9aff",.6+.3*Math.sin(game.time*5)),{emissive:.6})
 if(r.gpu)L.caster(m.x,m.y,5*s,14*s)
-r.actor(m.x,m.y,m.z,(g,ox,oy)=>rig.draw(g,ox,oy,view),{flash:fl,flashMix:fm,alpha:alpha,outline:ol||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:ol})
+r.actor(m.x,m.y,m.z,(g,ox,oy)=>rig.draw(g,ox,oy,view,ice===1),{every:fl?1:ailKept(m),key:m,flash:fl,flashMix:fm,alpha:alpha,outline:ol||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:ol})
 for(const id of m.affixes){const A0=REG.affixes[id]
 if(A0&&A0.draw&&m.alive)A0.draw(m,r)}if(!m.alive)return
-if(rig.lid>12&&alpha>.3&&Math.cos(m.facing)*view.fx+Math.sin(m.facing)*view.fy>.1){const zm=view.zoom||1
+if(rig.lid>12&&alpha>.3&&ice<1&&Math.cos(m.facing)*view.fx+Math.sin(m.facing)*view.fy>.1){const zm=view.zoom||1
 for(const[x,y,z]of rig.eyes())r.queue(m.x+x,m.y+y,m.z+z,g=>{const[a,b]=TRS_pt(r,m.x,m.y,x,y,z+m.z)
 px.glow(g,1)
 r.glowDisc(g,a,b,2.4*zm,"#ffb030",.3)
@@ -75291,7 +75352,7 @@ if(!TRS_through(h)){b.at=null
 return}if(b.at&&Math.hypot(h.x-b.at[0],h.y-b.at[1])<10)return
 b.at=[h.x,h.y]
 if((h.z||0)<14)TRS_fires(h,h.x,h.y,12)
-sfx("burn",{vol:.3})}},greed:{color:"#c060ff",sign:"skull",ok:(L0,later)=>TRS_of(L0).chests.length>1&&TRS_of(L0).chests.some(later),left:L0=>TRS_of(L0).chests.some(t=>!t.st),once:true,take(h,b,L0){TRS_greed(L0)}},dusk:{color:"#7a8aff",sign:"eye",ok:L0=>!(L0.mechs||[]).includes("dark"),blurb(h,L0){const S=TRS_of(L0),D=TRS_DUSK,gp=game.gpu,own=gp&&gp.ready&&gp.enabled?D.card:D.own
+sfxAt("hnd_fire",h,{vol:.3})}},greed:{color:"#c060ff",sign:"skull",ok:(L0,later)=>TRS_of(L0).chests.length>1&&TRS_of(L0).chests.some(later),left:L0=>TRS_of(L0).chests.some(t=>!t.st),once:true,take(h,b,L0){TRS_greed(L0)}},dusk:{color:"#7a8aff",sign:"eye",ok:L0=>!(L0.mechs||[]).includes("dark"),blurb(h,L0){const S=TRS_of(L0),D=TRS_DUSK,gp=game.gpu,own=gp&&gp.ready&&gp.enabled?D.card:D.own
 h.lightR=own[0]
 h.lightI=own[1]
 h.TRS_dim=true
@@ -75391,7 +75452,7 @@ for(let i=0;i<3;i++){const w=t*.9+i/3*TAU
 r.groundArc(h.x,h.y,11.5,13.5,w,w+.7,c,a)}},{emissive:.7})}},"global")
 const TRS_CANDLES=[[-9.6,-2.6,5],[-6.4,-4,3.2],[9.6,-2.4,4.2],[6.3,-4,6.2],[0,-4.4,2.6]],TRS_SLAB=11.2
 E.addAssets({set:"trsaltar",format:1,shapes:{altar:{params:{lit:0},mats:{a:"#6a6280 speck amount=.1",b:"#4a4460 speck amount=.1",c:"#e8dcc0",r:"#7a2a2a",e:"#ffd36a none glow=1"},make:()=>[["box","b",[0,0,0],[27,14,2]],["box","a",[0,-.5,2],[21,9,7]],["mirror","x",["box","b",[8.6,0,2],[3,10.4,7]]],["box","a",[0,-.3,9],[25,12.4,2.2]],["box","r",[0,.1,11.2],[7.4,12.6,.4]],["box","r",[0,6.1,4],[7.4,.5,7.6]],["box","e",[0,6.5,6],[2.8,.3,2.8],{rot:[0,45,0]}],["mirror","x",["box","e",[3.1,6.45,4.4],[.7,.25,6.6]]],...TRS_CANDLES.map(([x,y,h])=>["cyl","c",[x,y,11.2],.95,h])]}}})
-function TRS_altar(x,y,facing,boon,stone){return{kind:"TRS_altar",x:x,y:y,r:9,top:13,solid:true,hittable:false,keep:true,mapColor:TRS_BOONS[boon].color,facing:facing,boon:boon,stone:stone,lit:0,took:[],t:0,ph:(x+y)%7,update(dt){TRS_altarStep(this,dt)},draw(r){TRS_drawAltar(this,r)}}}const TRS_who=h=>h.pid!==undefined?h.pid:heroSeat(h)
+function TRS_altar(x,y,facing,boon,stone){return{kind:"TRS_altar",x:x,y:y,r:9,top:13,solid:true,hittable:false,keep:true,mapColor:TRS_BOONS[boon].color,facing:facing,boon:boon,stone:stone,lit:0,took:[],t:0,ph:(x+y)%7,update(dt){TRS_altarStep(this,dt)},draw(r){TRS_drawAltar(this,r)}}}const TRS_who=h=>h.pid!==undefined?h.pid:h.TRS_id||(h.TRS_id=++TRS_ids.n),TRS_ids={n:0}
 function TRS_altarStep(t,dt){t.t+=dt
 t.lit=Math.max(0,t.lit-dt*.5)
 const B=TRS_BOONS[t.boon],open=TRS_offers(t)
@@ -76253,8 +76314,8 @@ const BAN={high:46,speed:1.95}
 const BAN_of=h=>{const b=h.buffs&&h.buffs.find(q=>typeof q.id==="string"&&q.id.startsWith("BAN_"))
 return b&&Object.hasOwn(BAN_KINDS,b.id.slice(4))?BAN_KINDS[b.id.slice(4)]:null}
 const BAN_pack=t=>ED.foes.filter(m=>m.alive&&m.pack===t.pack)
-function BAN_paint(g,ox,oy,view,K,f,lean=[0,0],z0=0,k=1,fly=[0,0]){const v=view.pitchDeg>=70?E.charView(view):view,H=BAN.high*k,c=Math.cos(f),s=Math.sin(f),W=6.6*k,sc=v.scale||1.5,t=game.time*2.6
-const at=(a,r,z)=>{const u=(z+z0)/H,q=v.p(c*(a+lean[0]*u)-s*(r+lean[1]*u),s*(a+lean[0]*u)+c*(r+lean[1]*u),z)
+function BAN_paint(g,ox,oy,view,K,f,lean=[0,0],z0=0,k=1,fly=[0,0]){const v=view.pitchDeg>=70?E.charView(view):view,H=BAN.high*k,tall=lean[2]===undefined?1:lean[2],c=Math.cos(f),s=Math.sin(f),W=6.6*k,sc=v.scale||1.5,t=game.time*2.6
+const at=(a,r,z)=>{const u=(z+z0)/H,q=v.p(c*(a+lean[0]*u)-s*(r+lean[1]*u),s*(a+lean[0]*u)+c*(r+lean[1]*u),(z+z0)*tall-z0)
 return[ox+q[0],oy+q[1]]},w=Math.max(1,Math.round(1.5*sc*k)),T=E.tones(K.color)
 const foot=at(0,0,-z0),top=at(0,0,H-z0)
 px.line(g,foot[0],foot[1],top[0],top[1],"#4a3426",w)
@@ -76281,13 +76342,17 @@ const s=r.view.scale||1.5
 for(const[x,y,q,c]of[[-4.4,1.2,2.1,"#5a5466"],[3.6,2,2.4,"#4a4456"],[0,3.4,1.9,"#6a6478"],[-1.6,-1.4,1.7,"#443e50"]]){const v=r.view.p(x,y,0)
 px.disc(g,ox+v[0],oy+v[1],q*s,c)
 px.disc(g,ox+v[0]-.5*s,oy+v[1]-.6*s,(q-.8)*s,E.shade(c,.22))}},{outline:ol,rim:ol,top:5})
-for(const m of BAN_pack(t))if(r.visible(m.x,m.y,0,20))r.decal(()=>r.groundRing(m.x,m.y,m.r+3.5,K.color,.45+.2*Math.sin(game.time*4+(m.ph||0))),{emissive:.5})}function BAN_worn(facing,run,view){const eye=Math.atan2(view.fy,view.fx),back=facing+Math.PI,f=eye+.6*Math.sin(2*E.angDiff(eye,back)),a=Math.cos(back-f),b=Math.sin(back-f)
-return{f:f,lean:[a*(2+5*run),b*(2+5*run)],fly:[a*.32*run,b*.32*run]}}BUS.on("draw",({r:r})=>{for(const h of ED.heroes){const K=h.dead?null:BAN_of(h)
+for(const m of BAN_pack(t))if(r.visible(m.x,m.y,0,20))r.decal(()=>r.groundRing(m.x,m.y,m.r+3.5,K.color,.45+.2*Math.sin(game.time*4+(m.ph||0))),{emissive:.5})}function BAN_worn(facing,run,view,low=0){const eye=Math.atan2(view.fy,view.fx),back=facing+Math.PI,f=eye+.6*Math.sin(2*E.angDiff(eye,back)),a=Math.cos(back-f),b=Math.sin(back-f),l=lerp(2+5*run,27,low)
+return{f:f,lean:[a*l,b*l,1-.34*low],fly:[a*.32*run,b*.32*run]}}function BAN_stands(h){const s=h.rigState||{}
+return s.fallIn||(h.z||0)<-1?0:clamp(Math.min(DWN_shows(h),1-((+s.leapIn||0)-.4)*5,s.landIn===undefined?1:(+s.landIn-.35)*3),0,1)}BUS.on("step",({dt:dt})=>{for(const h of DWN_all())h.BAN_low=approach(h.BAN_low||0,h.rigState&&h.rigState.hold?1:0,dt*7)},"global")
+BUS.on("draw",({r:r})=>{for(const h of ED.heroes){const K=h.dead?null:BAN_of(h)
 if(!K||!r.visible(h.x,h.y,0,50,60,60)||(ED.L&&ED.L.BAN||[]).some(t=>t.st===1&&t.by===h))continue
+const up=BAN_stands(h)
+if(up<.05)continue
 const c=Math.cos(h.facing),s=Math.sin(h.facing),run=clamp(Math.hypot(h.vx||0,h.vy||0)/90,0,1)
-const W=BAN_worn(h.facing,run,r.view)
-r.actor(h.x-c*4,h.y-s*4,(h.z||0)+6,(g,ox,oy)=>BAN_paint(g,ox,oy,r.view,K,W.f,W.lean,0,.8,W.fly),{outline:OPT.outlines!==false,rim:false,top:5})
-L.add(h.x,h.y,20,46,.4,{color:K.color})}},"global")
+const W=BAN_worn(h.facing,run,r.view,E.ease.inOut(h.BAN_low||0))
+r.actor(h.x-c*4,h.y-s*4,(h.z||0)+6,(g,ox,oy)=>BAN_paint(g,ox,oy,r.view,K,W.f,W.lean,0,.8*up,W.fly),{outline:OPT.outlines!==false,rim:false,top:5})
+L.add(h.x,h.y,20,46,.4*up,{color:K.color})}},"global")
 function BAN_tells(what,x,y,id){const K=BAN_KINDS[id]||BAN_KINDS.wrath
 TRS_quiet(()=>{if(what==="heave"){P.dust(x,y,0,4,{speed:30})
 P.bits(x,y,2,4,["#5a4a3a","#3a2e28","#6a6478"])
@@ -76360,12 +76425,12 @@ return{bent:i<1?0:i===1?e:i<7?1:i===7?1-e:0,heave:pull?Math.sin(Math.min(1,u*1.3
 def("moves","pull_up",{entry:"pullUp",when:s=>s.act==="pullUp"&&(s.actN||0)%1e6>5e-4,state:{act:"pullUp",actN:4.6,toolF:7,toolZ:15,gripW:1,pullZ:15},secs:.4,gives:"none",rate:[16,10],rank:2,instead:["hold"],like:{pose:"block"},codex:(x,t,s)=>{const q=BAN_at(s),f=(s.toolF||7)+1,z=s.toolZ||15
 return{quick:3,z:19-4*q.bent+3*q.heave+4*q.up,at:[-2-3.5*q.heave-3*q.loose,0],tilt:[.34*q.bent-.7*q.heave-.3*q.loose,0],shut:.25*q.bent+.5*q.heave,wide:.2+.5*q.up,L:[f,.6,z+2.6],R:[f,.6,z-1.6],gripL:1,gripR:1,quill:[0,.3,1],palm:[.6,-.7,0],nod:.3*q.bent-.4*q.heave,mask:[1-3*q.heave,0,-1+q.heave],halo:[1+3*q.loose,3+6*q.heave,0],leaves:[2+5*q.loose,3,1],shake:.35*q.heave}},dan:(x,t,s)=>{const q=BAN_at(s),f=s.toolF||7,z=s.toolZ||15
 return{z:11.5-3.4*q.bent+2.2*q.heave+1.5*q.up,at:[-1-3*q.heave-3*q.loose,0],tilt:[.62+.3*q.bent-.85*q.heave-.3*q.up,0],L:[f-1,2.4,z+1,70,-35],R:[f-1,2.4,z-3,60,-35],feet:[2+2*q.bent,6,0],heel:50,nod:.2*q.bent-.5*q.heave-.2*q.up,jaw:.2+.6*q.heave+.5*q.up,tail:[4*q.heave+5*q.up,0,.6],shake:.3*q.heave}}})
-netFile({makers:{BAN_tells:[()=>BAN_tells,f=>{BAN_tells=f}]},things:{BAN_flag:{read:t=>[t.st,netR2(t.out),t.by?netPid(t.by):-1],put(t,r){t.out=netNum(r[1])
+netFile({local:{hero:["BAN_low"]},makers:{BAN_tells:[()=>BAN_tells,f=>{BAN_tells=f}]},things:{BAN_flag:{read:t=>[t.st,netR2(t.out),t.by?netPid(t.by):-1],put(t,r){t.out=netNum(r[1])
 const s=r[0]|0
 if(s&&!t.st){t.by=netHero(r[2])
 t.gone=0
 if(t.use)t.use.dead=true}if(s!==t.st&&!(t.st===2&&s===1))t.st=s}}}})
-window.__edBanner={KINDS:BAN_KINDS,BAN:BAN,plant:BAN_plant,pull:BAN_pull,takes:BAN_takes,of:BAN_of,pack:BAN_pack,worn:BAN_worn}
+window.__edBanner={KINDS:BAN_KINDS,BAN:BAN,plant:BAN_plant,pull:BAN_pull,takes:BAN_takes,of:BAN_of,pack:BAN_pack,worn:BAN_worn,stands:BAN_stands}
 function rigScreen(rig,p,ox,oy,view){const v=rig.lastView||view,w=rig.worldOffset(p),s=v.p(w[0],w[1],w[2])
 return[ox+s[0],oy+s[1],v.depth(w[0],w[1],w[2])]}function heldItem(g,rig,ox,oy,view,spec){const J=rig.J,hand=spec.hand==="L"?"L":"R",H=J["hand"+hand],El=J["elbow"+hand]
 if(!H||!El)return
@@ -78507,12 +78572,17 @@ return false}const TWL_faces=(n,h,dt)=>{n.facing=E.approachAng(n.facing,angTo(n,
 function TWL_goes(n,way,x,y,sp,dt){const K=TOWN.kit,L=way.concat([[x,y]])
 while(n.gone<L.length){if(!K.stepTo(n,L[n.gone][0],L[n.gone][1],sp,dt))return false
 n.gone++}return true}function TWL_px(x,y){const v=game.view,R=v.screenDirToGround(1,0),D=v.screenDirToGround(0,1),o=v.p(0,0,0),kr=Math.abs(v.p(R[0],R[1],0)[0]-o[0])||1,kd=Math.abs(v.p(D[0],D[1],0)[1]-o[1])||1
-return[R[0]*x/kr+D[0]*y/kd,R[1]*x/kr+D[1]*y/kd]}const TWL_SPOTS={pip:[[31,5],[34,-9],[29,15]],finch:[[60,-17],[68,4],[52,-30],[80,-8]]}
-function TWL_beside(n,h){const L0=ED.L,sp=Math.hypot(h.vx,h.vy),W=L0.waystone,v=game.view,q0=v.p(W.x,W.y,0)
+return[R[0]*x/kr+D[0]*y/kd,R[1]*x/kr+D[1]*y/kd]}const TWL_inPortal=(x,y)=>!!ED.L.portal&&Math.hypot(ED.L.portal.x-x,ED.L.portal.y-y)<16
+const TWL_oval=v=>{const q=ED.L.portal,k=v.zoom||1
+if(!q)return null
+const p=v.p(q.x,q.y,14)
+return[p[0]-7*k,p[1]-12*k,p[0]+7*k,p[1]+12*k]}
+const TWL_SPOTS={pip:[[31,5],[34,-9],[29,15]],finch:[[60,-17],[68,4],[52,-30],[80,-8]]}
+function TWL_beside(n,h){const L0=ED.L,sp=Math.hypot(h.vx,h.vy),W=L0.waystone,v=game.view,q0=v.p(W.x,W.y,0),oval=TWL_oval(v),size=n.rig.o.size||1,up=34*size*(v.p(0,0,0)[1]-v.p(0,0,1)[1])*MOV_tall(v),half=9*size*(v.scale||1)
 let best=null,bs=1e9
 for(const[sx,sy]of TWL_SPOTS[n.id]||TWL_SPOTS.pip)for(const side of[1,-1]){const[dx,dy]=TWL_px(sx*side*(h.rig instanceof E.Humanoid?1:1.35),sy),x=h.x+dx,y=h.y+dy
-if(!L0.map.walkable(Math.floor(x/T16),Math.floor(y/T16))||L0.things.some(t=>t.solid&&t.kind!=="npcBody"&&Math.hypot(t.x-x,t.y-y)<(t.r||0)+5)||L0.npcs.some(q=>q!==n&&Math.hypot(q.x-x,q.y-y)<15)||ED.heroes.some(q=>q!==h&&Math.hypot(q.x-x,q.y-y)<17))continue
-const l=Math.hypot(dx,dy)||1,p0=v.p(x,y,0),cost=Math.hypot(x-n.x,y-n.y)+(Math.abs(p0[0]-q0[0])<12&&q0[1]>p0[1]&&q0[1]<p0[1]+80?200:0)+(L0.npcs.some(q=>q!==n&&q.TWL_crowd&&(q.x-h.x)*dx+(q.y-h.y)*dy>0&&Math.hypot(q.x-h.x,q.y-h.y)<60)?45:0)+(sp>20?Math.max(0,(dx*h.vx+dy*h.vy)/sp/l)*80:0)
+if(TWL_inPortal(x,y)||!L0.map.walkable(Math.floor(x/T16),Math.floor(y/T16))||L0.things.some(t=>t.solid&&t.kind!=="npcBody"&&Math.hypot(t.x-x,t.y-y)<(t.r||0)+5)||L0.npcs.some(q=>q!==n&&Math.hypot(q.x-x,q.y-y)<15)||ED.heroes.some(q=>q!==h&&Math.hypot(q.x-x,q.y-y)<17))continue
+const l=Math.hypot(dx,dy)||1,p0=v.p(x,y,0),cost=Math.hypot(x-n.x,y-n.y)+(Math.abs(p0[0]-q0[0])<12&&q0[1]>p0[1]&&q0[1]<p0[1]+80?200:0)+(oval&&TWL_over([p0[0]-half,p0[1]-up,p0[0]+half,p0[1]+2],oval)>0?200:0)+(L0.npcs.some(q=>q!==n&&q.TWL_crowd&&(q.x-h.x)*dx+(q.y-h.y)*dy>0&&Math.hypot(q.x-h.x,q.y-h.y)<60)?45:0)+(sp>20?Math.max(0,(dx*h.vx+dy*h.vy)/sp/l)*80:0)
 if(cost<bs){bs=cost
 best=[x,y]}}return best}function TWL_plays(C){let at=null
 return(n,dt,rs)=>{const K=TOWN.kit,b=TWL_beat(),h=C.h
@@ -78735,6 +78805,8 @@ const lead=16*TUNE.camLead*kr,f=heroes.length>1&&!V0?[mids(0),mids(1)-8]:v.p(C.a
 return[a-wide*kr,b-tall*kz,a+wide*kr,b+2]}
 const taken=heroes.map(([h,p])=>[body(p.x,p.y,(h.head||26)+9,h.rig instanceof E.Humanoid?9:15),1.6])
 taken.push([body(L0.waystone.x,L0.waystone.y,62,8),.7])
+const oval=TWL_oval(v),ax=W/2+o[0]-f[0],ay=high/2+o[1]-f[1]
+if(oval)taken.push([[oval[0]+ax,oval[1]+ay,oval[2]+ax,oval[3]+ay],3])
 if(!V0){const F=UI.frame,M=HUD_map(W-F.l-F.r),box=(x,y,w,h)=>taken.push([[F.l+x,F.t+y,F.l+x+w,F.t+y+h],1.5])
 if(title)taken.push([title,1.5])
 if(M[2])box(...M)
@@ -78748,7 +78820,7 @@ let best=null,bs=1e9
 for(let j=0;j<=28;j++)for(let i=0;i<=40;i++){const dx=8*(i&1?i+1>>1:-(i>>1)),dy=8*(j&1?j+1>>1:-(j>>1)),far=.8*Math.hypot(dx,dy)
 if(far>=bs)continue
 const[x,y]=at(sx+dx,sy+dy)
-if(heroes.some(([,p])=>Math.hypot(p.x-x,p.y-y)<near))continue
+if(TWL_inPortal(x,y)||heroes.some(([,p])=>Math.hypot(p.x-x,p.y-y)<near))continue
 const b=body(x,y,tall,9*size)
 if(n.S.draws)b[2]+=15*kr
 let cost=far+.3*((b[2]-b[0])*(b[3]-b[1])-TWL_over(b,sees))
@@ -79442,7 +79514,7 @@ const X=mine||all.find(p=>!p.folded&&p.entry.pid===link)||all.find(p=>p.entry.pi
 if(X&&mine&&left.lang&&!QTR_lang()&&!(E.session&&E.session.replaying)){try{window.history.replaceState(window.history.state,"",QTR_withLang(location.pathname+location.search+location.hash,left.lang))}catch(e){}}return X?{inside:X.room,at:X.key}:null}
 TOWN.quarter={panel:QTR_PANEL,buttons:X=>QTR_buttons(X).map(b=>b.label),places:QTR_places,museum:QTR_museum,workshop:QTR_workshop,fill:QTR_fill,lens:QTR_LENS,href:QTR_href,withLang:QTR_withLang,fit:QTR_fit}
 REG.landings={}
-const DWN_K={leap:.7,gap:.13,rim:13,hole:11.5,up:34,high:1.3,rest:.335,hold:.55,press:2.4,seen:.13,lead:.1,share:.5,back:1.1,burst:1.3,step:.26,out:.4,line:.62,town:.52}
+const DWN_K={leap:.7,gap:.13,rim:13,hole:11.5,up:34,high:1.3,rest:.335,hold:.55,press:2.4,seen:.13,lead:.1,share:.5,back:1.1,burst:1.3,step:.26,out:.4,stays:.4,line:.62,town:.52}
 const DWN_LIGHT="#6fd6cc",DWN_WHITE="#e4fffa"
 const DWN_on=()=>!MOV.off,DWN_all=()=>PTY.all||ED.heroes
 const DWN_V=E.V3,DWN_cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -80032,10 +80104,12 @@ this.free=this.cancel=true
 return e<1},end(){if(this.pt){h.x=x1
 h.y=y1}}})}function DWN_partyOut(pt,shut){const H=ED.heroes
 H.forEach((h,k)=>DWN_out(h,pt,{own:k>0,wait:k*.16}))
-if(shut)ED.L.DWN_shut={x:pt.x,y:pt.y,t:.55+(H.length-1)*.16}}function DWN_taker(pt,d){let best=null
+if(shut)ED.L.DWN_shut={x:pt.x,y:pt.y,t:.55+(H.length-1)*.16}}function DWN_taker(pt,d){const W=ED.L.TWL,glad=!!(W&&W.C&&W.C.on)
+let best=null
 for(const h of standing()){const q=Math.hypot(h.x-pt.x,h.y-pt.y)
-if(!h.DWN_shy&&!HLD_in(h)&&q<d){d=q
-best=h}}return best}BUS.on("step",({L:L0})=>{for(const h of ED.heroes)if(h.DWN_shy&&!(h.act&&h.act.pt)){const p=L0&&L0.portal,d=p?Math.hypot(h.x-p.x,h.y-p.y):99
+if(!h.DWN_shy&&!HLD_in(h)&&q<d&&!(glad&&!(h.DWN_stays>=DWN_K.stays))){d=q
+best=h}}return best}BUS.on("step",({dt:dt,L:L0})=>{for(const h of ED.heroes)h.DWN_stays=L0&&L0.portal&&Math.hypot(h.vx,h.vy)<12&&Math.hypot(h.x-L0.portal.x,h.y-L0.portal.y)<10?(h.DWN_stays||0)+dt:0},"global")
+BUS.on("step",({L:L0})=>{for(const h of ED.heroes)if(h.DWN_shy&&!(h.act&&h.act.pt)){const p=L0&&L0.portal,d=p?Math.hypot(h.x-p.x,h.y-p.y):99
 if(d>26||d>12&&Math.hypot(...DWN_stick(h))<.1)h.DWN_shy=false}},"global")
 function DWN_oval(r,pt,grow=1){const[x,y]=r.w(pt.x,pt.y,14*grow),s=(r.view.zoom||1)*grow
 let k=0,tall=0
@@ -80164,9 +80238,11 @@ if(t.kind==="deco"&&t.solid&&way.some(p=>Math.hypot(p[0]-t.x,p[1]-t.y)<t.r+7)){t
 L0.things.splice(i,1)}}}const OPN_kegs=(L0,x,y,r)=>L0.things.filter(t=>t.kind==="keg"&&!t.dead&&Math.hypot(t.x-x,t.y-y)<r).sort((a,b)=>d2(a.x,a.y,x,y)-d2(b.x,b.y,x,y))
 const OPN_fires=(L0,cx,cy,r)=>L0.torches.filter(t=>Math.hypot(t.x/T16-cx,t.y/T16-cy)<r)
 function OPN_moves(L0,fires,places){fires.forEach((t,i)=>{if(places[i])[t.x,t.y]=OPN_at(...places[i])
-else L0.torches.splice(L0.torches.indexOf(t),1)})}function OPN_stand(kegs,places){places.forEach(([cx,cy],i)=>{if(kegs[i])[kegs[i].x,kegs[i].y]=OPN_at(cx,cy)})}function OPN_first(L0,R){const S=L0.OPN={left:ED.heroes.some(OPN_new)?OPN.spares:0,spared:[],knows:{}}
+else L0.torches.splice(L0.torches.indexOf(t),1)})}function OPN_lights(L0,cx,cy){const[x,y]=OPN_at(cx,cy),like=L0.torches[0]
+if(like)L0.torches.push(Object.assign({},like,{x:x,y:y,t:3}))}function OPN_stand(kegs,places){places.forEach(([cx,cy],i)=>{if(kegs[i])[kegs[i].x,kegs[i].y]=OPN_at(cx,cy)})}function OPN_first(L0,R){const S=L0.OPN={left:ED.heroes.some(OPN_new)?OPN.spares:0,spared:[],knows:{}}
 OPN_moves(L0,OPN_fires(L0,38,40.4,4),[[36.4,28.5]])
 OPN_moves(L0,OPN_fires(L0,8.7,25.6,2),[[41.45,20.4]])
+OPN_lights(L0,38.3,24.3)
 OPN_gone(OPN_packs(...OPN_at(39.3,37.3),24))
 const q=RMS_cut(L0,"first_vault",{cx:38,cy:10,side:"N"})
 if(q)OPN_stand(OPN_kegs(L0,...OPN_at(40,14),90),[[38.35,11.42],[39.05,11.36],[39.7,11.45],[38.75,12.2],[39.5,13.4],[40.2,14.6],[39.7,15.6],[40.9,16.3]])
@@ -80343,7 +80419,8 @@ this.focus=0
 this.keyNav=K.lastDevice==="gamepad"||performance.now()-this.keyT<250
 if(P0.open)P0.open(data)
 sfx("select")
-K.clear()},close(id){const i=id?this.stack.findIndex(s=>s.id===id):this.stack.length-1
+K.clear()
+BUS.emit("panel",{id:id,h:UI_hero()})},close(id){const i=id?this.stack.findIndex(s=>s.id===id):this.stack.length-1
 if(i<0)return
 const K=UI_in(),s=this.stack.splice(i,1)[0],P0=this.panels[s.id]
 if(!this.stack.length)this.who=null
@@ -80847,7 +80924,8 @@ return this.length}
 function NT_pull(){while(notes.length)NT_route(notes.shift())
 if(NT.named.length)NT.named=NT.named.filter(q=>game.real-q.t<1)}function NT_route(n){if(!n||UI.isOpen("death"))return
 {const e={text:String(n.text),color:n.color,t:0,dur:n.dur||3,n:1}
-const k=NT.named.findIndex(q=>q.name===e.text)
+if(n.tip){e.tip=n.tip
+e.first=!!n.first}const k=NT.named.findIndex(q=>q.name===e.text)
 if(k>=0){const it=NT.named.splice(k,1)[0].it,same=NT.picks.find(q=>q.text===e.text&&q.t<q.dur-.6)
 if(same){same.n++
 same.t=Math.min(same.t,.2)}else{NT.picks.push({text:e.text,color:e.color,t:0,dur:3.4,n:1,it:it})
@@ -80865,16 +80943,17 @@ prev.t=Math.min(prev.t,.2)
 prev.dur=Math.max(prev.dur,e.dur)
 return}if(lv)e.lv=lv
 if(e.dur<=1.6){NT.quick.push(e)
-if(NT.quick.length>2)NT.quick.shift()}else{NT.top.push(e)
-if(NT.top.length>12)NT.top.shift()}}}const NT_card=()=>!UI.modal&&(UI.cardT>0||game.real<NT.holdT)
+if(NT.quick.length>2)NT.quick.shift()}else if(e.first)NT.top.unshift(e)
+else{NT.top.push(e)
+if(NT.top.length>12)NT.top.splice(NT.top[0].first?1:0,1)}}}const NT_card=()=>!UI.modal&&(UI.cardT>0||game.real<NT.holdT)
 const NT_clear=()=>{const h=ED.heroes.find(q=>q.act&&q.act.name==="leapin")
 return h&&!UI.modal?clamp(1-h.act.t/.15,0,.99):1}
 const NT_held=()=>NT_card()||NT_clear()<1
 function NT_age(dt){const held=NT_held(),tick=(list,n)=>{for(let i=0;i<list.length;i++)if(i<n)list[i].t+=dt
 for(let i=list.length-1;i>=0;i--)if(list[i].t>list[i].dur)list.splice(i,1)}
 if(UI.modal)tick(NT.top,NT.top.length)
-else if(!held){const n=NT.shown||1,q=NT.top[0]
-if(q&&NT.top.length-n>3)q.dur=Math.min(q.dur,Math.max(q.t+.5,1.5))
+else if(!held){const n=NT.top[0]&&NT.top[0].first?1:NT.shown||1,q=NT.top[0]
+if(q&&!q.first&&NT.top.length-n>3)q.dur=Math.min(q.dur,Math.max(q.t+.5,1.5))
 tick(NT.top,n)}tick(NT.quick,2)
 tick(NT.picks,6)}const NT_alpha=n=>n.t<.15?n.t/.15:n.t>n.dur-.5?(n.dur-n.t)/.5:1
 const NT_line=(g,s,x,y,c,a)=>px.blend(g,a,"normal",()=>E.font.text(g,s,x,y,c,{align:"center",shadow:"#05040a",outline:"#0c0818"}))
@@ -80911,7 +80990,7 @@ y+=UI_lh(10)}return}if(!NT_card()&&NT_clear()>0){const F=UI.frame,grid=TOUCH.el&
 const L0=Math.max(UI.feedL||118,gl,grid&&!gr?F.actR-F.l+4:0),R0=Math.max(W-gg-2,gr?W-(F.actL-F.l)+4:0),SF=SPL.on?SPL_feed(W):null,ww=SF?SF.w:clamp(W-L0-R0-8,110,300),fx=SF?SF.x:Math.round(clamp((L0+W-R0)/2,ww/2+4,W-ww/2-4)),m=UI.mouse,rows=[]
 let shown=0
 for(const n of NT.top.slice(0,NT_TOP)){const L=E.font.wrap(label(n),ww)
-if(shown&&rows.length+L.length>5)break
+if(shown&&(NT.top[0].first||rows.length+L.length>5))break
 shown++
 const a=NT_alpha(n)*NT_clear()
 for(const s of L)rows.push({s:s,n:n,a:a})}NT.shown=shown
@@ -81698,14 +81777,17 @@ saveOpts()
 if(OPT.fullscreen)FS.enter()
 else FS.exit()},auto(){if(OPT.fullscreen!==false&&FS.can()&&matchMedia("(pointer: coarse)").matches)FS.enter()}}
 for(const ev of["fullscreenchange","webkitfullscreenchange"])document.addEventListener(ev,()=>syncTouchControls(true))
-const TOUCH={el:null,key:""}
+const TOUCH={el:null,key:"",feel:NaN}
 let TOUCH_any=null
-function syncTouchControls(force=false){const show=!UI_bare()&&!hubCardHeld()&&(CONTROL.touch==="on"||CONTROL.touch==="auto"&&(TOUCH_any||(TOUCH_any=matchMedia("(any-pointer: coarse)"))).matches)
+function touchFeels(){const on=game.time-TOUCH.feel<.1
+TOUCH.feel=NaN
+return on}function syncTouchControls(force=false){const show=!UI_bare()&&!hubCardHeld()&&(CONTROL.touch==="on"||CONTROL.touch==="auto"&&(TOUCH_any||(TOUCH_any=matchMedia("(any-pointer: coarse)"))).matches)
 const panel=UI.modal||ED.mode==="title"||ED.mode==="gallery"
 const pg=ED.mode==="playground"?PG.touch():null
 const key=[show,panel,pg?pg.key:"",UI_bare(),ED.mode,CONTROL.size,CONTROL.handed,CONTROL.opacity,FS.on()].join(":")
 if(!force&&key===TOUCH.key){touchLook()
 return}TOUCH.key=key
+TOUCH.feel=NaN
 if(TOUCH.el){for(const b of TOUCH.el.querySelectorAll("[data-act]"))game.input.release("Act:"+b.dataset.act)
 TOUCH.el.remove()}game.input.touchEnabled=show&&!panel
 if(!show){TOUCH.el=null
@@ -81717,24 +81799,24 @@ root.style.setProperty("--touch-opacity",CONTROL.opacity)
 if(!panel){const actions=formElement("div","",root,{class:"ed-touch-actions"})
 for(const[a,label]of pg&&pg.acts?pg.acts:[...SLOT_ACTS.map(a=>[a,TX("action."+a)]),["dodge",TX("controls.button.dodge")],["potion",TX("controls.button.potion")],["interact",TX("controls.button.use")]])formElement("button",label,actions,{type:"button","data-act":a,dir:E.lang.dir})
 TOUCH.look={}}const bar=formElement("div","",root,{class:"ed-touch-bar"})
-if(!(ED.mode==="title"&&!UI.modal))for(const[a,label]of ED.mode==="gallery"&&!UI.modal?[["menuLeft",TX("controls.button.previous")],["menuRight",TX("controls.button.next")],["menuDown",TX("controls.button.reel")],["confirm",TX("controls.button.replay")],["labels",TX("controls.button.slow")],["pause",TX("controls.button.back")]]:pg&&!UI.modal?pg.bar:panel?[["pause",TX("controls.button.back")]]:[["pause",TX("controls.button.menu")],["bag",TX("controls.button.bag")],["map",TX("controls.button.map")],["portal",TX("controls.button.portal")],["interact",TX("controls.button.feel")]].filter(([a])=>!HUB.active||a!=="pause"&&a!=="portal"))formElement("button",label,bar,{type:"button","data-act":a,dir:E.lang.dir})
-game.input.bindButtons(root)
+if(!(ED.mode==="title"&&!UI.modal))for(const[a,label]of ED.mode==="gallery"&&!UI.modal?[["menuLeft",TX("controls.button.previous")],["menuRight",TX("controls.button.next")],["menuDown",TX("controls.button.reel")],["confirm",TX("controls.button.replay")],["labels",TX("controls.button.slow")],["pause",TX("controls.button.back")]]:pg&&!UI.modal?pg.bar:panel?[["pause",TX("controls.button.back")]]:[["pause",TX("controls.button.menu")],["bag",TX("controls.button.bag")],["map",TX("controls.button.map")],["portal",TX("controls.button.portal")],["feel",TX("controls.button.feel")]].filter(([a])=>!HUB.active||a!=="pause"&&a!=="portal")){const b=formElement("button",label,bar,{type:"button","data-act":a,dir:E.lang.dir})
+if(a==="feel")b.addEventListener("pointerdown",()=>TOUCH.feel=game.time)}game.input.bindButtons(root)
 TOUCH.look={}
 touchLook()
 HUD_layout()}let TOUCH_g=null
 function touchFit(b){TOUCH_g=TOUCH_g||document.createElement("canvas").getContext("2d")
 TOUCH_g.font="600 10px system-ui,sans-serif"
-const w=Math.max(1,...b.textContent.split(/[\s-]+/).map(t=>TOUCH_g.measureText(t).width)),room=(b.clientWidth||46)-5
+const w=Math.max(1,...b.textContent.split(/[\s-]+/).map(t=>TOUCH_g.measureText(t).width)),room=(b.offsetWidth||48)-7
 b.style.fontSize=w>room?Math.max(7,Math.floor(20*room/w)/2)+"px":""}function touchLook(){const root=TOUCH.el,h=ED.hero,was=TOUCH.look||(TOUCH.look={})
 if(!root||!h)return
-for(const b of root.querySelectorAll("[data-act]")){const a=b.dataset.act,i=SLOT_ACTS.indexOf(a),feels=a==="interact"&&b.parentElement.classList.contains("ed-touch-bar"),id0=feels?"feel":a
+for(const b of root.querySelectorAll("[data-act]")){const a=b.dataset.act,i=SLOT_ACTS.indexOf(a)
 let text=null,hide=false,gone=false,dim=false,lit=false,fresh=false
 if(i>=0){const id=h.slots[i],S=id&&REG.skills[id]
 hide=!S
 text=S?S.name:""
 dim=!!S&&(h.cds[id]>0||h.ember<skillCost(h,S))
-fresh=!!S&&!!h.ART_new&&h.ART_new.slot===i}else if(feels){gone=MOV.off||!(ED.mode==="town"||ED.heroes.length>1||!!ED.net||HUB.active)
-hide=!!UI.prompt||UI.modal
+fresh=!!S&&!!h.ART_new&&h.ART_new.slot===i}else if(a==="feel"){gone=MOV.off||!(ED.mode==="town"||ED.heroes.length>1||!!ED.net||HUB.active)
+hide=UI.modal||!!UI.prompt&&!feelLow(h)
 lit=feelCalls(h)}else if(a==="interact"){hide=!UI.promptVerb||UI.modal
 text=UI.promptVerb||TX("controls.button.use")
 fresh=!hide&&OPN_uses(h)}else if(a==="potion"){text=TX("controls.button.potions",{n:NUM(h.potions)})
@@ -81742,8 +81824,8 @@ dim=h.potions<=0
 fresh=OPN_wants(h)==="potion"}else if(a==="dodge")fresh=OPN_wants(h)==="dodge"
 else if(a==="portal"&&b.parentElement.classList.contains("ed-touch-bar"))gone=ED.mode!=="level"&&ED.mode!=="proving"||!!PTY.vs
 const k=[text,hide,gone,dim,lit,fresh].join("|")
-if(was[id0]===k)continue
-was[id0]=k
+if(was[a]===k)continue
+was[a]=k
 if(text!==null&&b.textContent!==text){b.textContent=text
 if(b.parentElement.classList.contains("ed-touch-actions"))touchFit(b)}b.style.visibility=hide?"hidden":""
 b.style.display=gone?"none":""
@@ -83587,7 +83669,8 @@ if(t<2.2)r.groundRing(x,y,5+15*(1-E.ease.outQuad(q)),c,.7*k*q)},{emissive:.8})
 r.queue(x,y,0,g=>{const z=17+3*Math.abs(Math.sin(t*5)),[a,b]=r.w(x,y,z),s=Math.max(1,Math.round(r.view.zoom||1))
 px.blend(g,k,"normal",()=>{px.poly(g,[[a-4*s,b-4*s],[a+4*s,b-4*s],[a,b+3*s]],"#1a1024")
 px.poly(g,[[a-3*s,b-3.4*s],[a+3*s,b-3.4*s],[a,b+1.6*s]],c)})},{emissive:true,bias:4})
-L.add(x,y,10,44,.6*k,{color:c})})}const FLS_over=(h,u)=>!!u&&!!h.act&&h.act.atUse===u
+L.add(x,y,10,44,.6*k,{color:c})})}const FLS_low=u=>!!u&&u.rank<=FLS_K.low,feelLow=h=>FLS_low(useOf(h))
+const FLS_over=(h,u)=>!!u&&!!h.act&&h.act.atUse===u
 const FLS_may=(h,over)=>!MOV.off&&h.alive&&!h.dead&&h.dodgeT<=0&&!(h.hurtT>0)&&!uiBusy(h)&&!(talk.open&&!heroSeat(h))&&(!h.act||h.act.free||!!h.act.feels||!!h.act.seated||FLS_over(h,over))&&!HND_slip(h)&&!inFight(h)
 function FLS_times(h){const W=h&&h.FLS&&h.FLS.wheel
 if(!W)return 1
@@ -83610,7 +83693,18 @@ F.wheel.items=FLS_items(h,page)
 F.wheel.i=-1
 F.dwell=0
 F.turned=true
-sfx("select",{vol:.5})}function FLS_step(dt){for(const h of ED.heroes)h.picks=false
+sfx("select",{vol:.5})}function FLS_opens(h,F,by,over){if(FLS_over(h,over))endAction(h)
+F.armed=false
+F.page=0
+F.wheel.items=FLS_items(h,0)
+F.by=by
+F.was=-1
+F.dwell=0
+F.calls=0
+F.wheel.show(-1)
+if(!FLS_knows(h))(h.tips=h.tips||[]).push("feel")
+sfx("select",{vol:.5})}function FLS_step(dt){const bar=touchFeels()
+for(const h of ED.heroes)h.picks=false
 if(!["town","level","proving"].includes(ED.mode))return
 for(const h of ED.heroes){const K=heroKeys(h)
 if(!K||h.net||h.bot)continue
@@ -83620,7 +83714,7 @@ if(W.open&&gap){W.hide()
 F.armed=false}if(F.way>0){const a=h.act
 if(l<.3||m[0]*F.dir[0]+m[1]*F.dir[1]<.7*l||h.hurtT>0||inFight(h))F.way=0
 else if(!(a&&(a.seated||a.feels&&FLS_stays(a.feels.name))))F.way-=dt
-h.picks=F.way>0}const u=useOf(h),low=!!u&&u.rank<=FLS_K.low,said=!!promptOf(h)&&!low
+h.picks=F.way>0}const u=useOf(h),low=FLS_low(u),said=(!!promptOf(h)||!!u)&&!low
 if(said)F.said=game.time
 F.calls=FLS_calls(h,F,said)?(F.calls||0)+dt:0
 if(W.open){if(!FLS_may(h)){W.hide()
@@ -83636,24 +83730,16 @@ FLS_turn(h,F,1-F.page)}else FLS_picked(h,F,got.id)
 continue}if(on&&!touch){if(!F.turned&&(F.dwell+=dt)>.22)FLS_turn(h,F,1-F.page)}if(F.by==="hold"&&!down){const it=W.items[W.i]
 W.hide()
 if(h.picks&&l>.3){F.way=FLS_K.way
-F.dir=[m[0]/l,m[1]/l]}if(it&&!it.disabled&&it.id!=="more")FLS_picked(h,F,it.id)}continue}if(K.pressed("interact")){F.armed=FLS_may(h)&&!said&&!(game.time-F.said<FLS_K.since)
+F.dir=[m[0]/l,m[1]/l]}if(it&&!it.disabled&&it.id!=="more")FLS_picked(h,F,it.id)}continue}if(bar&&!heroSeat(h)){const at=useAt(h),over=FLS_low(at)?at:null
+if(FLS_may(h,over))FLS_opens(h,F,"tap",over)
+continue}if(K.pressed("interact")){F.armed=!touch&&FLS_may(h)&&!said&&!(game.time-F.said<FLS_K.since)
 F.t=0
-F.over=low?u:null}else if(!down&&!(touch&&F.armed))F.armed=false
+F.over=low?u:null}else if(!down)F.armed=false
 if(!F.armed)continue
 if(F.next){if(h.act&&!h.act.free)continue
 F.next=false}if(!FLS_may(h,F.over)||said&&F.t>0){F.armed=false
 continue}F.t+=dt
-if(touch?F.t>.02:F.t>=FLS_K.after&&Math.hypot(h.vx,h.vy)<FLS_K.still){if(FLS_over(h,F.over))endAction(h)
-F.armed=false
-F.page=0
-W.items=FLS_items(h,0)
-F.by=touch?"tap":"hold"
-F.was=-1
-F.dwell=0
-F.calls=0
-W.show(-1)
-if(!FLS_knows(h))(h.tips=h.tips||[]).push("feel")
-sfx("select",{vol:.5})
+if(F.t>=FLS_K.after&&Math.hypot(h.vx,h.vy)<FLS_K.still){FLS_opens(h,F,"hold",F.over)
 K.consume("interact")}}}const FLS_knows=h=>!!(h.tips&&h.tips.includes("feel"))
 const FLS_noticed=F=>NT.top.length>0&&F.input.lastDevice!=="touch"
 function FLS_calls(h,F,said){if(FLS_knows(h)||said||game.time-F.said<.8)return false
@@ -93474,29 +93560,89 @@ else if(actNames().includes(id)){ACTS.i=actNames().indexOf(id)
 ACTS.hold=null}return null},ready:what=>{if(ED.mode==="playground"&&PS.version==="new"&&Object.hasOwn(THINGS,what))setReady(what,!THINGS[what].slot)},get racks(){return Object.fromEntries(Object.entries(RACKS).map(([k,K])=>[k,{x:K.sol.px,y:K.sol.py,z:K.sol.z,facing:K.facing===undefined?Math.PI/2:K.facing,pegs:K.pegs.length,things:Object.keys(THINGS).filter(id=>THINGS[id].rack===k&&THINGS[id].at).map(id=>({id:id,x:THINGS[id].at.x,y:THINGS[id].at.y,z:THINGS[id].at.z+THINGS[id].at.up,his:isHis(id),heap:!!THINGS[id].heap,peg:THINGS[id].peg||0}))}]))},get things(){return Object.fromEntries(Object.entries(THINGS).map(([id,D])=>[id,{slot:D.slot||0,rack:D.rack||null,peg:D.peg||0,pegs:D.rack&&RACKS[D.rack]?RACKS[D.rack].pegs.length:0,shape:D.shape||null,drawn:!D.rack||!!(D.hung||D.heap||E.SHAPES[D.shape]),art:!!artOf(id),does:D.cuts?"cuts":D.aim?"aim":D.press?"press":""}]))},get stations(){return STATIONS.map(S=>({id:S.id,ground:S.ground,spot:S.spot||null,sign:S.sign||null,howto:S.howto||0}))},get make(){return{station:station,plate:plate,newSeat:newSeat,seatsAt:seatsAt,goDo:goDo,canGoDo:canGoDo,THINGS:THINGS,RACKS:RACKS}},get hands(){return{band:mover?{use:hintWord("interact","use"),attack:hintWord("attack","sword")}:null,how:mover&&south("how")||null,slots:slotThings(),...Object.fromEntries(["says","feels","eases"].map((k,i)=>[k,PAGES[i].map(q=>q[0]).filter(id=>!yrig||canMake(id))])),page:wheels?wheels.gestures.page:0,line:ED.mode==="playground"?keysIn(stationLine()||""):null,inHand:yrig&&yrig.ready?{id:yrig.ready.id,k:yrig.ready.k}:null,fetching:!!(taking&&!taking.done)}},gesture:id=>{if(ED.mode!=="playground"||PS.version!=="new"||!ALL_MADE.some(q=>q[0]===id)||!canMake(id))return null
 startGesture(id)
 return gest?gest.id:gestOn()}}})()
+const TIP_K={near:110,gap:9,turns:3,most:4,rest:1,read:3,late:12}
+const TIP={h:null,q:[],t:0,free:0,said:[],up:null}
 let TIP_hold=0
-const tipHush=()=>!!(ED.L&&ED.L.rec&&ED.L.rec.stage)
-function tip(id,text,color="#bff6ff",dur=5){const h=ED.hero
-if(!h||ED.demo||HUB.active||PTY.vs||tipHush()||h.bot&&!ED.demo&&BOT_RUN.on||!h.alive||h.dead)return
-h.tips=h.tips||[]
-if(h.tips.includes(id))return
-const B=ED.boss,fell=B&&!B.alive?3-(game.real-(B._tipFellAt||(B._tipFellAt=game.real))):0
-const wait=Math.max(UI.cardT,TIP_hold-game.real,UI.modal?1:0,fell)
-if(wait>0){game.after(wait+.6,()=>tip(id,text,color,dur))
-return}h.tips.push(id)
-notify(typeof text==="function"?text():text,color,dur)}BUS.on("bossWake",()=>{TIP_hold=game.real+4.2})
+const TIP_at=(h,id)=>!!(h.HND_u&&h.HND_u.tip&&h.HND_u.tip[0]===id)
+const TIPS={warden:{now:()=>ED.foes.some(TIP_rings)},ice:{now:h=>!!h.st.freeze},held:{did:"free",now:h=>!!h.act&&h.act.name==="HLD_held"},ride:{did:"ride",now:h=>TIP_at(h,"ride")},ledge:{now:h=>!!h.act&&h.act.name==="MOV_hang"&&h.act.part!=="climb"},swim:{now:h=>!!(h.act&&h.act.swims)},"lot:legend":{rank:0,too:"lot:bag",ok:h=>LOT_betters(h).some(it=>it.rarity>=3)},"lot:bag":{rank:0,did:"bag",ok:h=>LOT_betters(h).length>0},potion:{rank:1,did:"potion",ok:h=>h.potions>0&&!(h.potionT>0)&&h.hp<h.maxHp*.45},points:{rank:1,did:"skills",ok:h=>HUD_points(h).some(n=>n>0)},silent:{rank:1,did:"silent",ok:h=>!!h.exeCur&&h.exeCur.kind==="silent"},finish:{rank:1,did:"finish",ok:h=>!!h.exeCur&&h.exeCur.kind==="finish"},keg:{rank:2,did:"keg",ok:h=>TIP_at(h,"keg")},rope:{rank:2,did:"rope",ok:h=>TIP_at(h,"rope")},cable:{rank:2,did:"cable",ok:h=>TIP_at(h,"cable")},elite:{rank:2,did:"elite",ok:h=>ED.foes.some(m=>m.alive&&m.elite===2&&Math.hypot(m.x-h.x,m.y-h.y)<240)},brazier:{rank:2,ok:h=>ED.L.things.some(t=>t.kind==="BRZ_brazier"&&t.lit&&Math.hypot(t.x-h.x,t.y-h.y)<140)},roll:{rank:3,did:"dodge"},hurl:{rank:3,did:"hurl"},exit:{rank:4,did:"portal"},perfect:{rank:5,did:"perfect",ok:h=>TIP_knows(h,"dodge")||h.tips.includes("roll")},filter:{rank:6,did:"labels",ok:()=>OPT.labels>0}}
+function TIP_rings(m){return m.alive&&!!m.alarmed&&!!m.ai.wd&&!m.ai.wd.rung}const tipHush=()=>!!(ED.L&&ED.L.rec&&ED.L.rec.stage)
+const TIP_may=h=>!!h&&!ED.demo&&!HUB.active&&!PTY.vs&&!tipHush()&&!(h.bot&&BOT_RUN.on)&&!!h.alive&&!h.dead
+function tip(id,text,color="#bff6ff",dur=5,o=null){const h=ED.hero
+if(!TIP_may(h))return
+TIP_whose(h)
+const S=o||TIPS[id]||{until:TIP.t+TIP_K.late},T=h.tips||(h.tips=[])
+if(T.includes(id)||TIP_knows(h,S.did)||TIP.q.some(q=>q.id===id))return
+TIP.q.push({id:id,text:text,color:color,dur:dur,S:S})}function TIP_whose(h){if(TIP.h!==h)Object.assign(TIP,{h:h,q:[],t:0,free:0,said:[],up:null})}function TIP_did(h,what){if(!h||h!==ED.hero||ED.demo||PTY.vs||HUB.active||!HND_hand(h)||TIP_knows(h,what))return;(h.tips||(h.tips=[])).push("did:"+what)}const TIP_knows=(h,what)=>!!what&&!!h.tips&&h.tips.includes("did:"+what)
+function TIP_title(){const B=ED.boss,fell=B&&!B.alive?3-(game.real-(B._tipFellAt||(B._tipFellAt=game.real))):0
+return Math.max(UI.cardT,TIP_hold-game.real,UI.modal?1:0,fell)}function TIP_fight(){const B=ED.boss
+if(B&&B.alive&&!B.dormant)return true
+for(const h of standing())for(const m of ED.foes)if(m.alive&&!m.dormant&&!(m.spawnT>0)&&m.ai&&(m.ai.aware||m.alarmed)&&!(m.act&&m.act.name==="reeling")&&d2(m.x,m.y,h.x,h.y)<TIP_K.near*TIP_K.near)return true
+return false}const TIP_busy=h=>!!h.act&&(actPlaced(h.act)||!!h.act.swims||HLD_in(h))
+function TIP_ends(again){const U=TIP.up,h=TIP.h
+if(!U)return
+U.n.dur=Math.min(U.n.dur,U.n.t+.35)
+TIP.up=null
+TIP.free=TIP.t+TIP_K.gap
+if(again&&U.n.t<U.q.dur*.6&&!TIP_knows(h,U.q.S.did)){const i=h.tips.indexOf(U.q.id)
+if(i>=0)h.tips.splice(i,1)
+TIP.q.unshift(U.q)}}function TIP_say(h,q){const first=!!q.S.now
+TIP_ends(true)
+for(let i=NT.top.length;i-- >0;)if(NT.top[i].tip)NT.top.splice(i,1)
+TIP.q.splice(TIP.q.indexOf(q),1)
+h.tips.push(q.id)
+if(q.S.too&&!h.tips.includes(q.S.too))h.tips.push(q.S.too)
+TIP.said.push(TIP.t)
+notify(typeof q.text==="function"?q.text():q.text,q.color,q.dur,{tip:q.id,first:first})
+const n=NT.top.find(n=>n.tip===q.id)
+TIP.up=n?{n:n,q:q}:null}BUS.on("step",({dt:dt})=>{const h=ED.hero
+TIP_whose(h)
+if(!TIP_may(h)||ED.mode!=="level"&&ED.mode!=="proving")return
+TIP.t+=dt
+TIP_sees(h)
+if(TIP.up){const{n:n,q:q}=TIP.up,S=q.S
+if(!NT.top.includes(n)){TIP.up=null
+TIP.free=TIP.t+TIP_K.gap}else if(TIP_knows(h,S.did))TIP_ends()
+else if(S.now){if(n.t>TIP_K.read&&!S.now(h))TIP_ends()}else if(TIP_busy(h)||TIP_fight())TIP_ends(true)}if(!TIP.q.length)return
+while(TIP.said.length&&TIP.said[0]<TIP.t-60)TIP.said.shift()
+TIP.q=TIP.q.filter(q=>!h.tips.includes(q.id)&&!TIP_knows(h,q.S.did)&&!(q.S.until<TIP.t)&&!(q.S.now&&!q.S.now(h)))
+const title=TIP_title()>0,most=TIP.said.length
+if(!title&&most<TIP_K.most&&!(TIP.up&&TIP.up.q.S.now)){const q=TIP.q.find(q=>q.S.now)
+if(q){TIP_say(h,q)
+return}}if(title||NT.top.length||TIP_busy(h)||TIP_fight()){TIP.free=Math.max(TIP.free,TIP.t+TIP_K.rest)
+return}if(TIP.t<TIP.free||most>=TIP_K.turns)return
+let best=null
+for(const q of TIP.q)if((!best||(q.S.rank||0)<(best.S.rank||0))&&(!q.S.ok||q.S.ok(h)))best=q
+if(best)TIP_say(h,best)
+else TIP.free=TIP.t+.25},"global")
+function TIP_sees(h){const a=h.act
+if(ED.L.portal)TIP_did(h,"portal")
+if((heroKeys(h)||PTY_NONE).down("labels"))TIP_did(h,"labels")
+if(a){if(a.name==="MOV_rope")TIP_did(h,"rope")
+else if(a.name==="MOV_cable")TIP_did(h,"cable")
+else if(a.keg&&a.toss>=0)TIP_did(h,"keg")}}BUS.on("dodge",e=>TIP_did(e.h,"dodge"))
+BUS.on("perfectDodge",e=>TIP_did(e.h,"perfect"))
+BUS.on("potion",e=>TIP_did(e.h,"potion"))
+BUS.on("execute",e=>TIP_did(e.h,e.kind))
+BUS.on("hurled",e=>{const h=heroOf(e.by)
+if(h&&h.act&&THR_CARRIES[h.act.name])TIP_did(h,"hurl")})
+BUS.on("mounted",e=>{if(e.on&&e.on.arch)TIP_did(e.h,"ride")})
+BUS.on("freed",e=>{if(!e.m&&e.why==="force")TIP_did(e.h,"free")})
+BUS.on("kill",e=>{if(e.tgt&&e.tgt.elite===2)TIP_did(heroOf(e.src),"elite")})
+BUS.on("panel",e=>TIP_did(e.h,e.id==="inventory"?"bag":e.id==="skills"||e.id==="tree"?"skills":""))
+BUS.on("heroDie",e=>{if(TIP.up&&e&&e.h===TIP.h)TIP_ends(true)})
+BUS.on("bossWake",()=>{TIP_hold=game.real+4.2})
 BUS.on("bossDown",()=>{TIP_hold=Math.max(TIP_hold,game.real+3)})
 BUS.on("kill",e=>{if(e.tgt&&e.tgt.boss&&!e.tgt._tipFellAt)e.tgt._tipFellAt=game.real})
-BUS.on("levelStart",e=>{const d=e.L.depth,first=d===1||d===3,did=(ED.heroes[0]||{}).OPN_did||{}
-if(first&&!did.dodge)game.after(6.5,()=>tip("roll",CAPS(TXS(...["tip.roll.dodge","tip.roll.time"].slice(0,ED.heroes.length>1?1:2)))))
-if(first)game.after(14,()=>tip("exit",CAPS(TXS(...["tip.exit.waystone","tip.exit.portal"].slice(d>1?1:0)))))
-if((d===2||d===3)&&OPT.labels>0)game.after(20,()=>tip("filter",CAPS(TXS("tip.filter.hidden","tip.filter.hold","tip.filter.touch","tip.filter.settings")),"#d8d0c0"))})
+BUS.on("levelStart",()=>{tip("roll",()=>CAPS(TX("tip.roll.dodge")))
+if(ED.heroes.length<2)tip("perfect",()=>CAPS(TX("tip.roll.time")),"#8fe3ff")
+tip("exit",()=>CAPS(TXS(...["tip.exit.waystone","tip.exit.portal"].slice(ED.depth>1?1:0))))
+if(ED.depth>1)tip("filter",()=>CAPS(TXS("tip.filter.hidden","tip.filter.hold","tip.filter.touch","tip.filter.settings")),"#d8d0c0")})
 BUS.on("hurt",e=>{const h=ED.hero
 if(heroSeat(e.tgt))return
 if(h&&h.alive&&!h.dead&&h.hp>0&&h.hp<h.maxHp*.45&&h.potions>0)tip("potion",()=>CAPS(TXS("tip.potion.drink","tip.potion.refill")),"#ff9aa8")})
-BUS.on("heroLevel",e=>{if(!heroSeat(e&&e.h))tip("points",CAPS(TXS("tip.points.spend","tip.points.pad","tip.points.touch")),"#ffe070",6)})
-BUS.on("spawn",e=>{if(e.m.elite===2&&ED.mode==="level")game.after(1,()=>tip("elite",CAPS(TX("tip.elite")),"#ffd36a"))})
-BUS.on("perfectDodge",e=>{if(!heroSeat(e&&e.h)&&ED.heroes.length<2)tip("perfect",CAPS(TX("tip.perfect")),"#8fe3ff")})
+BUS.on("heroLevel",e=>{if(!heroSeat(e&&e.h))tip("points",()=>CAPS(TXS("tip.points.spend","tip.points.pad","tip.points.touch")),"#ffe070",6)})
+BUS.on("spawn",e=>{if(e.m.elite===2&&ED.mode==="level")tip("elite",()=>CAPS(TX("tip.elite")),"#ffd36a")})
+window.__edTips={K:TIP_K,S:TIP,TIPS:TIPS,tip:tip,did:TIP_did,knows:TIP_knows,fight:TIP_fight,title:TIP_title,may:TIP_may}
 const PERF={low:false,bad:0,good:0,t:0,need:20,since:-99,n:0}
 ED.perf=PERF
 function perfRestore(){if(!PERF.low)return
@@ -95583,7 +95729,7 @@ for(const[pid,n,f,t]of s[2]){netFrame(f,pid,t,n)
 NET.input(pid).frames.push({n:n,s:Object.assign({},f,{w:f.w+netReplays.from}),t:-Infinity})}for(const[from,d]of s[3])netTake(d,from)
 if(s[4])botOn(netOwn(),true)}}
 function netHash(){const f=v=>Math.round(netNum(v)*1e3),u=o=>[f(o.x),f(o.y),f(o.z),f(o.hp)]
-return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["owed","rest","actN","easeT","hops","skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt","lying","FAL_came"],hero:["deadT","cheerT","hurtT","flash","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha","thin","hopT"]}
+return hashStr(JSON.stringify([ED.depth,ED.heroes.slice().sort((a,b)=>a.pid-b.pid).map(h=>[h.pid,...u(h),f(h.ember),h.level,h.gold,h.kills]),ED.foes.map(u),ED.drops.map(d=>[f(d.x),f(d.y)]),ED.fx.length])).toString(16)}const NET_LOCAL={foe:["owed","rest","actN","easeT","hops","skmJugN","skmJug","ai.t","bosWoke","bosPh","bosInit","spawnT","introT","tgtT","lavaT","bstBurnt","lying","FAL_came"],hero:["deadT","cheerT","hurtT","flash","lastGhost","skmJugN","skmJug","skmHidden"],thing:["skmJugN","skmJug","glow","tick","t","flare"],ally:["t","tt","cool","mph","attacking","combo","z","alpha","thin","hopT","lastGhost"]}
 function netPurity(){const was=new Map,put=new Set,bad=new Map,apply=NET.apply,own=()=>netOwn(),lists=()=>[["foe",ED.foes],["hero",ED.heroes.filter(h=>h!==own())],["thing",netThings().filter(t=>!(netThing(t)||{}).still)],["ally",ED.allies]]
 const read=o=>{const r={}
 for(const k of Object.keys(o))if(typeof o[k]!=="object"&&typeof o[k]!=="function"&&!k.startsWith("NET_"))r[k]=o[k]
@@ -95643,7 +95789,7 @@ h.vx=h.vy=0
 game.cam.snap=true}}
 window.__ed={PG:PG,TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,step:STB_tools,hands:Object.assign(HND_tools,{show:BOT_SHOW}),SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,DWN:DWN,dropIn:dropIn,rows:{def:def,list:ROWS,is:rowIs,step:rowStep,at:rowAt,pose:rowPose,told:hubRigState,holds:MOV_heldRow,paint:MOV_paintHeld,left:heroLeftArm,leftOf:heroLeftOf,leftShare:heroLeftShare,posed:heroPosed,ghost:{body:hubGhostBody,pose:hubPose}},party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
 if(h&&h.alive)killUnit(h,{src:null,amount:h.hp,el:"phys",tags:["test"]})
-return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
+return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,heroNote:heroNote,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
 PTY_camera()
 SPL_cams(true)
 return SPL.n},SPL:SPL,views:()=>game.viewports.map(v=>{const S=SPL_size(v),h=SPL_heroAt(v.i)

@@ -1,5 +1,5 @@
 /*!
-my-3D2dge v0.185.0 (dev-build): the whole 2D engine, its modules and its manual in one file
+my-3D2dge v0.186.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 4.0 MB: never read it whole.
@@ -10,7 +10,7 @@ HOW TO READ IT. It is 4.0 MB: never read it whole.
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
 
-# my-3D2dge API card (v0.185.0)
+# my-3D2dge API card (v0.186.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -1013,130 +1013,130 @@ The line each starts on; the comment there is its manual.
   3695 7. LIGHTING
   3838 8. PARTICLES
   3955 9. RENDERER
-  4659 10. GAME
-  5522 10b. STANDARD FEATURES
-  5737 10c. BOOT
-  5898 10e. PATHS
-  5952 10i. CAMERA WINDOW AND FRAMING
-  5979 10j. PLAYERS AND SPLIT SCREEN
-  6147 10l. MORE INPUT
-  6209 11. HUMANOID RIG
-  7755 11b. HEAD TURN
-  7845 11c. ACTIONS
-  8290 11d. CARRY
-  8379 11e. REACTIONS
-  8506 11p. THE MOVES' POSES
-  8863 11f. GESTURES
-  9239 11g. THE FIRST STEP
-  9284 11h. HAND TO HAND
-  9330 29. DANCE AND MUSIC
-  9622 11i. FEET THAT STAY PUT
-  9729 11j. CONTACTS
-  9860 11k. THE WALK'S WEIGHT
-  9934 11l. EVENTS
- 10049 11m. WHAT A BODY IS
- 10160 11n. EATING AND DRINKING
- 10187 12. BLOB RIG
- 10287 33. BEASTS
- 11154 13. TILE MAP
- 11986 13c. SLOPES
- 12113 13d. GRIP
- 12130 13e. WATER WITH DEPTH
- 12161 13f. CARRY AND WIND
- 12196 13g. FROM THE SIDE
- 12326 13b. MATERIALS
- 12592 14. FLOW FIELD
- 12737 15. TEXTURE HELPERS for floorTex functions
- 12802 16. PLATFORM MAP
- 13244 16b. PLATFORMER
- 13481 16c. TRAVERSAL
- 14311 16d. PLATFORMER HITS
- 14396 16e. PLATFORMER STOMPS
- 14451 16f. PLATFORMER TWIRL
- 14588 16g. PLATFORMER SLIPPING GRIP
- 14627 16h. PLATFORMER BREAKFALL
- 14676 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 14704 37. PLATFORMER VERBS
- 15274 17. BODY
- 15342 17b. ACTIONS
- 15495 26. TWO BODIES
- 16088 17c. MOVER
- 16940 17e. MOVER ACROBATICS
- 17106 17f. MOVER HANDS
- 17232 38. CATCHING
- 17847 17g. MOVER REACTIONS
- 17965 17h. MOVER HITS
- 18046 17i. MOVER SWIMMING
- 18156 17j. MOVER LEDGES
- 18323 17k. MOVER STOMPS
- 18387 17l. MOVER TWIRL
- 18445 17m. MOVER SHOVES
- 18560 17n. MOVER SWING
- 18704 17o. MOVER POLES
- 18882 17p. MOVER RAILS
- 19036 35. WAYS
- 19745 17q. MOVER ANALOG
- 19887 17r. MOVER JUMP BY THE BUTTON
- 19917 17s. MOVER BONK
- 19986 17t. MOVER AIR STEERING
- 20040 17u. MOVER LANDING BY SPEED
- 20075 17v. MOVER OFF AN EDGE
- 20098 17w. MOVER ON A SLOPE
- 20114 17x. MOVER DOWNHILL SLIDE
- 20198 17y. MOVER TRACTION
- 20252 17z. MOVER BRACING
- 20292 19. MOVER SLIPPING GRIP
- 20337 19b. MOVER LADDERS
- 20528 19c. PLUNGE
- 20597 19d. MOVER STUMBLE
- 20677 19e. MOVER HOT GROUND
- 20743 28. AILMENTS
- 21337 19f. MOVER BREAKFALL
- 21371 19g. MOVER HITS BY SIDE AND WEIGHT
- 21424 19h. MOVER CLEARANCE
- 21509 19i. MOVER UNDER THE WATER
- 21615 19j. MOVER CARRYING BY WEIGHT
- 21778 19k. MOVER BLADE DRAWN AND PUT AWAY
- 21851 19l. MOVER CROUCH SLIDE
- 21944 19m. MOVER TURNING TO FACE
- 22009 19n. MOVER FORCES
- 22112 17d. PERCEPTION
- 22178 19o. MOVER ROLLING ON
- 22229 19p. MOVER SWING DIVE
- 22262 19q. MOVER SIDLING AND SQUEEZING
- 22412 19s. MOVER COVER
- 22587 19t. MOVER BUMPING INTO PEOPLE
- 22659 36. FRIENDS
- 23333 19u. MOVER STARTLED, AND LOOKING BACK
- 23425 19v. MOVER KNEELING TO WORK
- 23583 19w. READING AND EXAMINING
- 23618 32. TOOLS
- 23913 19x. MOVER GUARD
- 24040 27. THE STEP AND THE BLADE
- 24626 19y. MOVER SETTING DOWN
- 24700 19z. MOVER A SEAT TO RIDE
- 25095 31. HOLDS
- 25970 19a. MOVER AIMING
- 26105 30. THE OTHER HAND
- 26721 19r. RISE INTO STRIDE
- 26756 25. DOWN, AND UP AGAIN
- 27370 18. BULLETS
- 27450 20. AUDIO
- 27854 21b. BACKDROPS
- 28011 21c. PROPS
- 28147 21e. SHAPES
- 28735 21g. SOLID SHAPES
- 28919 21f. THE CORE LIBRARY
- 28991 24. THINGS WORKED BY HAND
- 29532 34. HEAVY THINGS
- 30281 21. UI
- 30849 21d. SHELL
- 31589 22. GPU LIGHTING (WebGPU)
- 31939 23. SESSIONS
- 32387 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 32627 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 32941 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 33553 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  4662 10. GAME
+  5525 10b. STANDARD FEATURES
+  5740 10c. BOOT
+  5901 10e. PATHS
+  5955 10i. CAMERA WINDOW AND FRAMING
+  5982 10j. PLAYERS AND SPLIT SCREEN
+  6150 10l. MORE INPUT
+  6212 11. HUMANOID RIG
+  7759 11b. HEAD TURN
+  7849 11c. ACTIONS
+  8294 11d. CARRY
+  8383 11e. REACTIONS
+  8510 11p. THE MOVES' POSES
+  8867 11f. GESTURES
+  9243 11g. THE FIRST STEP
+  9288 11h. HAND TO HAND
+  9334 29. DANCE AND MUSIC
+  9626 11i. FEET THAT STAY PUT
+  9733 11j. CONTACTS
+  9864 11k. THE WALK'S WEIGHT
+  9938 11l. EVENTS
+ 10053 11m. WHAT A BODY IS
+ 10164 11n. EATING AND DRINKING
+ 10191 12. BLOB RIG
+ 10291 33. BEASTS
+ 11158 13. TILE MAP
+ 11990 13c. SLOPES
+ 12117 13d. GRIP
+ 12134 13e. WATER WITH DEPTH
+ 12165 13f. CARRY AND WIND
+ 12200 13g. FROM THE SIDE
+ 12330 13b. MATERIALS
+ 12596 14. FLOW FIELD
+ 12741 15. TEXTURE HELPERS for floorTex functions
+ 12806 16. PLATFORM MAP
+ 13248 16b. PLATFORMER
+ 13485 16c. TRAVERSAL
+ 14315 16d. PLATFORMER HITS
+ 14400 16e. PLATFORMER STOMPS
+ 14455 16f. PLATFORMER TWIRL
+ 14592 16g. PLATFORMER SLIPPING GRIP
+ 14631 16h. PLATFORMER BREAKFALL
+ 14680 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 14708 37. PLATFORMER VERBS
+ 15278 17. BODY
+ 15346 17b. ACTIONS
+ 15499 26. TWO BODIES
+ 16092 17c. MOVER
+ 16944 17e. MOVER ACROBATICS
+ 17110 17f. MOVER HANDS
+ 17236 38. CATCHING
+ 17851 17g. MOVER REACTIONS
+ 17969 17h. MOVER HITS
+ 18050 17i. MOVER SWIMMING
+ 18160 17j. MOVER LEDGES
+ 18327 17k. MOVER STOMPS
+ 18391 17l. MOVER TWIRL
+ 18449 17m. MOVER SHOVES
+ 18564 17n. MOVER SWING
+ 18708 17o. MOVER POLES
+ 18886 17p. MOVER RAILS
+ 19040 35. WAYS
+ 19749 17q. MOVER ANALOG
+ 19891 17r. MOVER JUMP BY THE BUTTON
+ 19921 17s. MOVER BONK
+ 19990 17t. MOVER AIR STEERING
+ 20044 17u. MOVER LANDING BY SPEED
+ 20079 17v. MOVER OFF AN EDGE
+ 20102 17w. MOVER ON A SLOPE
+ 20118 17x. MOVER DOWNHILL SLIDE
+ 20202 17y. MOVER TRACTION
+ 20256 17z. MOVER BRACING
+ 20296 19. MOVER SLIPPING GRIP
+ 20341 19b. MOVER LADDERS
+ 20532 19c. PLUNGE
+ 20601 19d. MOVER STUMBLE
+ 20681 19e. MOVER HOT GROUND
+ 20747 28. AILMENTS
+ 21341 19f. MOVER BREAKFALL
+ 21375 19g. MOVER HITS BY SIDE AND WEIGHT
+ 21428 19h. MOVER CLEARANCE
+ 21513 19i. MOVER UNDER THE WATER
+ 21619 19j. MOVER CARRYING BY WEIGHT
+ 21782 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 21855 19l. MOVER CROUCH SLIDE
+ 21948 19m. MOVER TURNING TO FACE
+ 22013 19n. MOVER FORCES
+ 22116 17d. PERCEPTION
+ 22182 19o. MOVER ROLLING ON
+ 22233 19p. MOVER SWING DIVE
+ 22266 19q. MOVER SIDLING AND SQUEEZING
+ 22416 19s. MOVER COVER
+ 22591 19t. MOVER BUMPING INTO PEOPLE
+ 22663 36. FRIENDS
+ 23337 19u. MOVER STARTLED, AND LOOKING BACK
+ 23429 19v. MOVER KNEELING TO WORK
+ 23587 19w. READING AND EXAMINING
+ 23622 32. TOOLS
+ 23917 19x. MOVER GUARD
+ 24044 27. THE STEP AND THE BLADE
+ 24630 19y. MOVER SETTING DOWN
+ 24704 19z. MOVER A SEAT TO RIDE
+ 25099 31. HOLDS
+ 25974 19a. MOVER AIMING
+ 26109 30. THE OTHER HAND
+ 26725 19r. RISE INTO STRIDE
+ 26760 25. DOWN, AND UP AGAIN
+ 27375 18. BULLETS
+ 27455 20. AUDIO
+ 27859 21b. BACKDROPS
+ 28016 21c. PROPS
+ 28152 21e. SHAPES
+ 28740 21g. SOLID SHAPES
+ 28924 21f. THE CORE LIBRARY
+ 28996 24. THINGS WORKED BY HAND
+ 29537 34. HEAVY THINGS
+ 30286 21. UI
+ 30854 21d. SHELL
+ 31594 22. GPU LIGHTING (WebGPU)
+ 31944 23. SESSIONS
+ 32392 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 32632 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 32946 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 33558 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -1147,7 +1147,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.185.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.186.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -4347,7 +4347,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -4362,6 +4362,9 @@ class Renderer {
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
    *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
    *     flashes, with a ghost, x-ray or GPU lighting
+   * - own: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a
+   *     picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which
+   *     is quicker: what it rubbed out there would be the floor, and whoever stands behind it
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
    *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
@@ -4372,8 +4375,8 @@ class Renderer {
     const st = this.game.stats;
     if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
     st.actors++;
-    // fast path: nothing needs the offscreen composite, so draw straight into the frame
-    if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
+    // fast path: nothing needs the offscreen composite, so draw straight into the frame (but for one whose picture is to be its own, or kept)
+    if (o.outline === false && !o.own && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
       this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
@@ -6425,8 +6428,8 @@ class Humanoid {
     else if (s.pole) warn('pole', 'the pole pose (pole) is left out of this copy of the engine (section 17o): the full engine has it');
     const flip = !!s.flip && s.flip > -1 && s.flip < 1; this._flpW = flip ? 1 : 0;
     if (flip) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
-    const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
-    for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
+    let OW = this._ownW;   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
+    if (!OW || this._ownOn || HUMANOID_POSES[s.pose]) { let on = false; if (!OW) OW = this._ownW = {}; for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) { on = true; HUMANOID_POSES[id](this.J, w, this); } } this._ownOn = on; }   // (gone through only while one is asked for or on its way out: a game may have dozens, and a crowd that walks is in none)
     const bare = this._slot(dt, hung);   // (what it is doing, over all of that: section 11c)
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     if (hung && (s.tilt || s.roll)) (this._turns || (this._turns = [])).push(this._tilted(s));   // (and its cape and hair with it: _cloth)
@@ -6479,7 +6482,7 @@ class Humanoid {
   // ground under the feet it had (a contact, asked for first: it reads last step's feet)
   _read(dt, s) {
     const o = this.o;
-    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
+    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 7) { const n = un[i]; n.x = un[i + 1]; n.y = un[i + 2]; n.z = un[i + 3]; n.px = un[i + 4]; n.py = un[i + 5]; n.pz = un[i + 6]; } }   // last step's roll turned the cloth for drawing only
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._cheat = this._eyed(); this._gf = this._cy = this._pl = this._ho = this._hl = undefined; if (this._re) { this._re.top = 0; this._slP = null; } }   // teleported: cloth, hair and the ground under its feet start fresh (and with the frame's switch on no action's pose it had there lets go here: _slP)
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
@@ -6630,7 +6633,8 @@ class Humanoid {
   }
   // the cape and the hair (update's, its last layer): simulated hanging from the solve's own shoulders and head (J: theirs; null: taken off, only what is left of it turns),
   // then turned as the moves turned the body (_turns: each a turn of a point in the rig's frame), for this step's drawing
-  // only: the next update puts them back before they simulate, so they never jump or gain speed
+  // only: the next update puts them back before they simulate, so they never jump or gain speed. Their speed (px, py, pz) with
+  // their place: a game may have pulled at the cloth as it is seen (a sail in the wind), and all it did there was for the eye
   _cloth(dt, J) {
     const o = this.o; if (J && HOOKS.drapes) HOOKS.drapes.call(this, J, dt);   // (hanging by themselves, or going round with a trunk that lies: section 25)
     if (J && o.cape) this._cape(dt, J);
@@ -6639,7 +6643,7 @@ class Humanoid {
     const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, keep = this._unroll = [];
     this._turns.forEach((turn, i) => {
       for (const ch of [this.capeL, this.capeR, this._hairPts]) if (ch) for (const n of ch) {
-        if (!i) keep.push(n, n.x, n.y, n.z);
+        if (!i) keep.push(n, n.x, n.y, n.z, n.px, n.py, n.pz);
         const dx = n.x - this.x, dy = n.y - this.y, q = turn([(dx * ca + dy * sa) / k, (-dx * sa + dy * ca) / k, (n.z - this.z) / kz], ch === this._hairPts);
         n.x = this.x + (q[0] * ca - q[1] * sa) * k; n.y = this.y + (q[0] * sa + q[1] * ca) * k; n.z = this.z + q[2] * kz;
       }
@@ -27073,6 +27077,7 @@ Object.assign(ACTIONS.getUp, {
 // where the floor is he puts his hands on it, whatever his build
 const DEEP = [[0, 2.8], [.2, 2.04, ease.outQuad], [.62, 1.98], [1, 2], [1.5, 1.46], [1.9, .92], [2.3, .5], [2.8, .16], [3, 0]], deepAt = x => { let i = 0; while (i < DEEP.length && x >= DEEP[i][0]) i++; if (i === DEEP.length) return 0; const [a, d] = DEEP[i - 1], [b, e, f = ease.inOut] = DEEP[i]; return lerp(d, e, f((x - a) / (b - a))); };
 const onIt = (rig, a, s) => [a, s, rig._slDp * rig.o.hipZ / legOf(rig.o) + .03, 1], HANGS = { r: [.06, .2, .04], l: [-.1, .2, 0] };
+const E_UNDER = { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] };   // (made once, as every row that rowOf is to keep: it keeps them by the object, and one written out in a pose was a new one each step, kept for good)
 const E_ARM = rig => { const f = Math.sin(rig.t * 23), g = Math.sin(rig.t * 31 + 1); return { ...HANGS, h: [0, .05, 1], t: [.86, -HALF, .1 * f], n: [.5, -.5, 0], R: [.16 * f, .82 + .06 * g, .57], L: [.1, .1, -.7], b: [.2 * f, .3 * g, 1] }; };   // (bent over sideways down there, so that the arm is well before the head)
 const E_SLAP = rig => ({ ...HANGS, h: [0, 0, 1], t: [.3, -.9, -.1], n: [-.3, 0, 0], R: onIt(rig, .5, .42), L: [.24, .1, .92], b: [.8, .5, .2] }), E_HOLD = rig => ({ ...HANGS, h: [-.04, 0, 1], t: [.3, 0, 0], n: [-.5, 0, .16 * Math.sin(rig.t * 13)], R: onIt(rig, .5, .44), L: onIt(rig, .42, .5), eR: [-.7, 1, .5], eL: [-.7, 1, .5], b: [.7, .7, .05] });
 const E_HAUL = rig => ({ h: [-.1, 0, 1], t: [.92, 0, .06], n: [-.5, 0, .2], R: onIt(rig, .52, .46), L: onIt(rig, .44, .52), eR: [-.8, 1, .3], eL: [-.8, 1, .3], r: [.02, .22, .16], l: [-.24, .22, 0], b: [.7, .7, .05], d: .6 });
@@ -27082,7 +27087,7 @@ const E_THROWN = { h: [.12, .01, .84], t: [.84, .15, -.2], n: [.1, 0, -.1], R: [
 ACTIONS.unearth = { rank: 'hit', fade: 0, out: .14, instead: ['hurt', 'lie'], beats: [['claws', .34], ['hauls', .34], ['climbs', .22], ['lurches', .3]],
   word: v => ({ all: Math.min(.9999, Math.max(1e-4, +v || 0)) }),
   pose(J, w, rig, A) {
-    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] }), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
+    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, E_UNDER), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
     if (d > 0) { const z = d * rig.o.hipZ; for (const k in J) if (k !== 'bladeDir' && J[k]) J[k] = [J[k][0], J[k][1], J[k][2] - z]; } face(rig, x < 3.6 ? 'angry' : null);
   } };
 /* ---- how he dies ---- */
@@ -32384,7 +32389,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.185.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.186.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -32624,7 +32629,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.185.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.186.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -32938,7 +32943,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.185.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -33550,7 +33555,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.185.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.186.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 

@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.185.0)
+# my-3D2dge API index (v0.186.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `quick-check` fails when a public name has no description here. Search it for a name; `API.md` is the overview.
 
@@ -62,55 +62,55 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 421 Lighting; game.lights
 - 440 Particles; E.Particles: game.particles
 - 461 Renderer; r
-- 516 Game; E.Game: game
-- 643 Standard features; settings, fullscreen
-- 660 10c. Boot
-- 665 10e. Paths; E.Path: path
-- 675 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 785 11c. Actions; E.Action: action
-- 817 11e. Reactions
-- 831 11f. Gestures
-- 836 11h. Hand to hand
-- 840 Dance and music
-- 844 11j. Contacts
-- 849 11l. Events
-- 853 Blob rig; E.Blob: blob
-- 873 Beasts; E.Beast: beast
-- 909 Tile map; E.TileMap: map
-- 994 Materials
-- 1015 Flow field; E.FlowField: flow
-- 1033 Texture helpers for floortex functions
-- 1044 Platform map; E.PlatformMap: level
-- 1084 Platformer; E.Platformer: hero
-- 1269 Body; E.Body: body
-- 1293 Two bodies
-- 1298 17c. Mover; E.Mover: mover
-- 1727 Catching
-- 1732 Ways
-- 1738 Ailments
-- 1744 17d. Perception; E.Suspicion: suspicion
-- 1761 Friends
-- 1767 Tools
-- 1773 The step and the blade
-- 1778 19z. Mover a seat to ride
-- 1782 Holds; E.Hold: hold, E.Ride: ride
-- 1844 Down, and up again
-- 1848 Bullets; E.Bullets: shots
-- 1868 Audio; game.audio
-- 1902 Backdrops; E.Backdrop: backdrop
-- 1910 21c. Props
-- 1915 21e. Shapes
-- 1927 21g. Solid shapes
-- 1931 Things worked by hand; E.Fixture: fixture
-- 1962 Heavy things; E.Heavy: heavy
-- 1992 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2098 21d. Shell; E.Shell: shell
-- 2127 Gpu lighting (webgpu); game.gpu
-- 2148 Sessions
-- 2158 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2193 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2199 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2208 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 517 Game; E.Game: game
+- 644 Standard features; settings, fullscreen
+- 661 10c. Boot
+- 666 10e. Paths; E.Path: path
+- 676 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 786 11c. Actions; E.Action: action
+- 818 11e. Reactions
+- 832 11f. Gestures
+- 837 11h. Hand to hand
+- 841 Dance and music
+- 845 11j. Contacts
+- 850 11l. Events
+- 854 Blob rig; E.Blob: blob
+- 874 Beasts; E.Beast: beast
+- 910 Tile map; E.TileMap: map
+- 995 Materials
+- 1016 Flow field; E.FlowField: flow
+- 1034 Texture helpers for floortex functions
+- 1045 Platform map; E.PlatformMap: level
+- 1085 Platformer; E.Platformer: hero
+- 1270 Body; E.Body: body
+- 1294 Two bodies
+- 1299 17c. Mover; E.Mover: mover
+- 1728 Catching
+- 1733 Ways
+- 1739 Ailments
+- 1745 17d. Perception; E.Suspicion: suspicion
+- 1762 Friends
+- 1768 Tools
+- 1774 The step and the blade
+- 1779 19z. Mover a seat to ride
+- 1783 Holds; E.Hold: hold, E.Ride: ride
+- 1845 Down, and up again
+- 1849 Bullets; E.Bullets: shots
+- 1869 Audio; game.audio
+- 1903 Backdrops; E.Backdrop: backdrop
+- 1911 21c. Props
+- 1916 21e. Shapes
+- 1928 21g. Solid shapes
+- 1932 Things worked by hand; E.Fixture: fixture
+- 1963 Heavy things; E.Heavy: heavy
+- 1993 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 2099 21d. Shell; E.Shell: shell
+- 2128 Gpu lighting (webgpu); game.gpu
+- 2149 Sessions
+- 2159 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2194 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2200 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2209 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.185.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.186.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -462,12 +462,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `r.H`: the screen's height in game pixels
 - `r.W`: the screen's width in game pixels
-- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, emissive (it stays bright under lighting, as r.queue's)}
+- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own, emissive (it stays bright under lighting, as r.queue's)}
 - `r.actor({ xray })`: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with hides is drawn in front of it (not one rising less than E.HEIGHTS.level, 8, above its feet: the roof it stands on, a cut-down wall); xray: { color, outline (false: none), actors } picks the colors, and with actors: true other bodies drawn in front hide it too (a hero lost in a crowd keeps his shape)
 - `r.actor({ hides })`: true: this actor counts as an x-ray occluder even when no x-ray actor asked for actors
 - `r.actor({ top })`: its top's height, as r.queue's: one under the other's knees (-99, say) hides nobody (whom a hero has hold of, or up over his head)
 - `r.actor({ ghost })`: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
 - `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it flashes, with a ghost, x-ray or GPU lighting
+- `r.actor({ own })`: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which is quicker: what it rubbed out there would be the floor, and whoever stands behind it
 - `r.actor({ wrap })`: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
 - `r.actor({ footprint })`: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
 - `r.actorNow(x, y, z, drawFn, o = {})`: draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into a void painted over the level), with r.actor's options (outline, flash, alpha, ...)
