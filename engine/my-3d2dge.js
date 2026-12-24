@@ -3219,7 +3219,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -3234,6 +3234,9 @@ class Renderer {
    *     before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic
    *     games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it
    *     flashes, with a ghost, x-ray or GPU lighting
+   * - own: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a
+   *     picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which
+   *     is quicker: what it rubbed out there would be the floor, and whoever stands behind it
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
    *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
@@ -3244,8 +3247,8 @@ class Renderer {
     const st = this.game.stats;
     if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
     st.actors++;
-    // fast path: nothing needs the offscreen composite, so draw straight into the frame
-    if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
+    // fast path: nothing needs the offscreen composite, so draw straight into the frame (but for one whose picture is to be its own, or kept)
+    if (o.outline === false && !o.own && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
       this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
@@ -5297,8 +5300,8 @@ class Humanoid {
     else if (s.pole) warn('pole', 'the pole pose (pole) is left out of this copy of the engine (section 17o): the full engine has it');
     const flip = !!s.flip && s.flip > -1 && s.flip < 1; this._flpW = flip ? 1 : 0;
     if (flip) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
-    const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
-    for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
+    let OW = this._ownW;   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
+    if (!OW || this._ownOn || HUMANOID_POSES[s.pose]) { let on = false; if (!OW) OW = this._ownW = {}; for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) { on = true; HUMANOID_POSES[id](this.J, w, this); } } this._ownOn = on; }   // (gone through only while one is asked for or on its way out: a game may have dozens, and a crowd that walks is in none)
     const bare = this._slot(dt, hung);   // (what it is doing, over all of that: section 11c)
     this._ends(s, bare);                 // the contacts' pass over the poses: the arms and legs at their own length, a blade in a hand that is busy, a tilt
     if (hung && (s.tilt || s.roll)) (this._turns || (this._turns = [])).push(this._tilted(s));   // (and its cape and hair with it: _cloth)
@@ -5351,7 +5354,7 @@ class Humanoid {
   // ground under the feet it had (a contact, asked for first: it reads last step's feet)
   _read(dt, s) {
     const o = this.o;
-    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
+    const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 7) { const n = un[i]; n.x = un[i + 1]; n.y = un[i + 2]; n.z = un[i + 3]; n.px = un[i + 4]; n.py = un[i + 5]; n.pz = un[i + 6]; } }   // last step's roll turned the cloth for drawing only
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; this._cheat = this._eyed(); this._gf = this._cy = this._pl = this._ho = this._hl = undefined; if (this._re) { this._re.top = 0; this._slP = null; } }   // teleported: cloth, hair and the ground under its feet start fresh (and with the frame's switch on no action's pose it had there lets go here: _slP)
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
@@ -5502,7 +5505,8 @@ class Humanoid {
   }
   // the cape and the hair (update's, its last layer): simulated hanging from the solve's own shoulders and head (J: theirs; null: taken off, only what is left of it turns),
   // then turned as the moves turned the body (_turns: each a turn of a point in the rig's frame), for this step's drawing
-  // only: the next update puts them back before they simulate, so they never jump or gain speed
+  // only: the next update puts them back before they simulate, so they never jump or gain speed. Their speed (px, py, pz) with
+  // their place: a game may have pulled at the cloth as it is seen (a sail in the wind), and all it did there was for the eye
   _cloth(dt, J) {
     const o = this.o; if (J && HOOKS.drapes) HOOKS.drapes.call(this, J, dt);   // (hanging by themselves, or going round with a trunk that lies: section 25)
     if (J && o.cape) this._cape(dt, J);
@@ -5511,7 +5515,7 @@ class Humanoid {
     const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, keep = this._unroll = [];
     this._turns.forEach((turn, i) => {
       for (const ch of [this.capeL, this.capeR, this._hairPts]) if (ch) for (const n of ch) {
-        if (!i) keep.push(n, n.x, n.y, n.z);
+        if (!i) keep.push(n, n.x, n.y, n.z, n.px, n.py, n.pz);
         const dx = n.x - this.x, dy = n.y - this.y, q = turn([(dx * ca + dy * sa) / k, (-dx * sa + dy * ca) / k, (n.z - this.z) / kz], ch === this._hairPts);
         n.x = this.x + (q[0] * ca - q[1] * sa) * k; n.y = this.y + (q[0] * sa + q[1] * ca) * k; n.z = this.z + q[2] * kz;
       }
@@ -25945,6 +25949,7 @@ Object.assign(ACTIONS.getUp, {
 // where the floor is he puts his hands on it, whatever his build
 const DEEP = [[0, 2.8], [.2, 2.04, ease.outQuad], [.62, 1.98], [1, 2], [1.5, 1.46], [1.9, .92], [2.3, .5], [2.8, .16], [3, 0]], deepAt = x => { let i = 0; while (i < DEEP.length && x >= DEEP[i][0]) i++; if (i === DEEP.length) return 0; const [a, d] = DEEP[i - 1], [b, e, f = ease.inOut] = DEEP[i]; return lerp(d, e, f((x - a) / (b - a))); };
 const onIt = (rig, a, s) => [a, s, rig._slDp * rig.o.hipZ / legOf(rig.o) + .03, 1], HANGS = { r: [.06, .2, .04], l: [-.1, .2, 0] };
+const E_UNDER = { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] };   // (made once, as every row that rowOf is to keep: it keeps them by the object, and one written out in a pose was a new one each step, kept for good)
 const E_ARM = rig => { const f = Math.sin(rig.t * 23), g = Math.sin(rig.t * 31 + 1); return { ...HANGS, h: [0, .05, 1], t: [.86, -HALF, .1 * f], n: [.5, -.5, 0], R: [.16 * f, .82 + .06 * g, .57], L: [.1, .1, -.7], b: [.2 * f, .3 * g, 1] }; };   // (bent over sideways down there, so that the arm is well before the head)
 const E_SLAP = rig => ({ ...HANGS, h: [0, 0, 1], t: [.3, -.9, -.1], n: [-.3, 0, 0], R: onIt(rig, .5, .42), L: [.24, .1, .92], b: [.8, .5, .2] }), E_HOLD = rig => ({ ...HANGS, h: [-.04, 0, 1], t: [.3, 0, 0], n: [-.5, 0, .16 * Math.sin(rig.t * 13)], R: onIt(rig, .5, .44), L: onIt(rig, .42, .5), eR: [-.7, 1, .5], eL: [-.7, 1, .5], b: [.7, .7, .05] });
 const E_HAUL = rig => ({ h: [-.1, 0, 1], t: [.92, 0, .06], n: [-.5, 0, .2], R: onIt(rig, .52, .46), L: onIt(rig, .44, .52), eR: [-.8, 1, .3], eL: [-.8, 1, .3], r: [.02, .22, .16], l: [-.24, .22, 0], b: [.7, .7, .05], d: .6 });
@@ -25954,7 +25959,7 @@ const E_THROWN = { h: [.12, .01, .84], t: [.84, .15, -.2], n: [.1, 0, -.1], R: [
 ACTIONS.unearth = { rank: 'hit', fade: 0, out: .14, instead: ['hurt', 'lie'], beats: [['claws', .34], ['hauls', .34], ['climbs', .22], ['lurches', .3]],
   word: v => ({ all: Math.min(.9999, Math.max(1e-4, +v || 0)) }),
   pose(J, w, rig, A) {
-    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, { ...HANGS, h: [0, 0, 1], t: [0, 0, 0], R: [.1, .1, .97], L: [.1, .1, -.7] }), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
+    const x = ACTIONS.unearth.beats.findIndex(b => b[0] === A.beat) + A.u, own = x > 3 ? seen(J, rig.o) : null, d = rig._slDp = deepAt(x); play(J, rig, [[.3, E_ARM], [.62, E_ARM], [.8, E_SLAP, ease.inQuad], [1, E_SLAP], [1.24, E_HOLD], [1.7, E_HAUL], [2, E_HAUL], [2.7, E_KNEE], [3.24, E_THROWN, ease.outQuad], [3.62, E_CATCH], [4, own || E_CATCH]], rowOf(rig, E_UNDER), x, { n: .03, L: .04 }, x > 1.4 && x < 3.1);
     if (d > 0) { const z = d * rig.o.hipZ; for (const k in J) if (k !== 'bladeDir' && J[k]) J[k] = [J[k][0], J[k][1], J[k][2] - z]; } face(rig, x < 3.6 ? 'angry' : null);
   } };
 /* ---- how he dies ---- */

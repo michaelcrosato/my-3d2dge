@@ -9,7 +9,8 @@
  *                  a roll tears him loose, and the tongue flies back into its own face
  * ITS BODY is the chests' own shape with teeth, a tongue and two eyes in the dark under the lid ('trs:maw'), a picture for every pose (lid in steps of eight degrees, 32 ways to face), made once and
  * kept: TRS_Maw. It squashes and stretches as it is drawn. What it wears (foeWears, 30-foe-acts.js; kind 'maw'): { lid: degrees, tng: its tongue (0 in, 1 hanging, 2 the other side, 3 up as it falls, 4 a
- * stump: the rest of it is out), lean: back (-) or into its bite, eye: 1 }. It may be seized, held and thrown (its rows under held and thrown).
+ * stump: the rest of it is out), lean: back (-) or into its bite, eye: 1 }. It may be seized, held and thrown (its rows under held and thrown). Its pictures are whole ones, which no skin reaches (ailThrough): in the ice it is
+ * the same shape made of ice (TRS_ICE), and on the way there tinted.
  * Words: 54a-mimic.lines.json (monster.mimic.*). Names start with TRS_. tools/hands/mimic.mjs.
  * ============================================================================= */
 {
@@ -31,10 +32,12 @@ function TRS_breath(t) { const u = (game.time + t.ph * 3) % 4.3; if (u < .8) ret
 
 /* ---------- its body ---------- */
 const TRS_MAWS = new Map();   // (its pictures: a pose, a way to face and a view each)
-/** the picture of a maw: lid in degrees, up: how far its feet lift it, from E.shapeSprite (its foot at ox, oy) */
-function TRS_mawPic(view, facing, size, lid, up, tng, eye) {
-  const v = view.pitchDeg >= 70 ? E.charView(view) : view, step = ((Math.round(facing / TAU * 32) % 32) + 32) % 32, L1 = clamp(Math.round(lid / 8) * 8, 0, 104), key = [v.id, v.yawDeg, v.pitchDeg, v.scale.toFixed(3), step, size.toFixed(2), L1, up, tng, eye].join(); let s = TRS_MAWS.get(key); if (s) { TRS_MAWS.delete(key); TRS_MAWS.set(key, s); return s; }
-  s = E.shapeSprite('trsmaw:maw', { view: v, facing: step / 32 * TAU, size, params: { lid: L1, up, tng, eye }, outline: false }); if (TRS_MAWS.size > 160) TRS_MAWS.delete(TRS_MAWS.keys().next().value); TRS_MAWS.set(key, s); return s;
+/** what it is made of in the ice (its shape's materials: the engine's own ice, E.SKINS.ice, as the others are drawn through), its eyes out */
+const TRS_ICE = { w: '#4a92cc planks bw=2.6', l: '#5ea8dc planks bw=2.6', b: '#b4e4f8 metal', d: '#24508c glaze', g: '#3f86c4 glaze', k: '#e4f8ff metal', t: '#ffffff none', r: '#8ccdf0 glaze', e: '#c0ecfb none', p: '#24508c', f: '#3f86c4 none' };
+/** the picture of a maw: lid in degrees, up: how far its feet lift it, from E.shapeSprite (its foot at ox, oy); ice: it is of ice */
+function TRS_mawPic(view, facing, size, lid, up, tng, eye, ice = false) {
+  const v = view.pitchDeg >= 70 ? E.charView(view) : view, step = ((Math.round(facing / TAU * 32) % 32) + 32) % 32, L1 = clamp(Math.round(lid / 8) * 8, 0, 104), key = [v.id, v.yawDeg, v.pitchDeg, v.scale.toFixed(3), step, size.toFixed(2), L1, up, tng, eye, ice].join(); let s = TRS_MAWS.get(key); if (s) { TRS_MAWS.delete(key); TRS_MAWS.set(key, s); return s; }
+  s = E.shapeSprite('trsmaw:maw', { view: v, facing: step / 32 * TAU, size, params: { lid: L1, up, tng, eye }, mats: ice ? TRS_ICE : undefined, outline: false }); if (TRS_MAWS.size > 160) TRS_MAWS.delete(TRS_MAWS.keys().next().value); TRS_MAWS.set(key, s); return s;
 }
 /** where a point of the shape is, from its foot, in the world ([x across, y ahead, z] of its lid where lid is said: then from the lid's own rim) */
 function TRS_mawAt(facing, size, p, lid = null, up = 2) { let [x, y, z] = p; if (lid !== null) { const a = lid * Math.PI / 180, q = 5 + y, c = Math.cos(a), s = Math.sin(a); y = c * q - s * z - 5; z = s * q + c * z + 7.7 + up; } const a = facing - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [(x * c - y * s) * size, (x * s + y * c) * size, z * size]; }
@@ -47,8 +50,8 @@ class TRS_Maw {
     if (this.wasUp && !air) this.sqV += 5.5; this.wasUp = air; const to = air ? clamp(-Math.abs(vz) / 900, -.16, 0) : (w.sq || 0); this.sqV += ((to - this.sq) * 260 - this.sqV * 13) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.3, .34);
     this.lean = approach(this.lean, w.lean || 0, dt * 60); this.up = approach(this.up, w.flat ? 0 : 2, dt * 14); this.tng = w.tng || 0; this.eye = w.eye === undefined ? 1 : w.eye;
   }
-  draw(g, ox, oy, view) {
-    const s = TRS_mawPic(view, this.facing, this.size, this.lid, Math.round(this.up), this.tng, this.eye); if (!s) return; const k = 1 + this.sq * .45, v = 1 - this.sq, W = Math.round(s.w * k), H = Math.round(s.h * v), c = Math.cos(this.facing) * this.lean, n = Math.sin(this.facing) * this.lean;
+  draw(g, ox, oy, view, ice) {
+    const s = TRS_mawPic(view, this.facing, this.size, this.lid, Math.round(this.up), this.tng, this.eye, ice); if (!s) return; const k = 1 + this.sq * .45, v = 1 - this.sq, W = Math.round(s.w * k), H = Math.round(s.h * v), c = Math.cos(this.facing) * this.lean, n = Math.sin(this.facing) * this.lean;
     g.drawImage(s.cv, Math.round(ox + view.ax * c + view.ay * n - s.ox * k), Math.round(oy + view.bx * c + view.by * n - s.oy * v), W, H);
   }
   /** its two eyes, [[x, y, z] from its foot, ...] */
@@ -58,7 +61,7 @@ class TRS_Maw {
 const TRS_mawWears = (m, still) => { const dazed = !!m.st.stun || m.stunT > .4; return still || dazed ? { lid: dazed ? 58 + 8 * Math.sin(game.time * 5 + m.ph) : 30, tng: Math.sin(game.time * 4 + m.ph) > 0 ? 1 : 2, eye: 1 } : { lid: m.trsLid === null || m.trsLid === undefined ? 16 : m.trsLid, tng: m.trsTng || 0, lean: m.trsLean || 0, sq: m.trsSq || 0, eye: 1 }; };
 function TRS_mawBody(m) {
   const rig = new TRS_Maw(m.scale || 1);
-  return { rig, kind: 'maw', shadow: 8, bare: TRS_mawWears, kick(v) { rig.kick(v); }, draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); },
+  return { rig, kind: 'maw', shadow: 8, bare: TRS_mawWears, kick(v) { rig.kick(v); }, draw(g, ox, oy, view) { rig.draw(g, ox, oy, view, ailIce(m) === 1); },
     update(dt, m2) { if (m2.trsGot > 0 && m2.trsLash > 20) TRS_quiet(() => { if (Math.random() < dt * 30) P.dust(m2.x + Math.cos(m2.trsWay) * (m2.trsLash + 3), m2.y + Math.sin(m2.trsWay) * (m2.trsLash + 3), 0, 1, { speed: 18 }); });   // (his heels, on every copy)
       rig.update(dt, foeWears(m2) || Object.assign(TRS_mawWears(m2, !!m2.act && m2.act.noMind), m2.act && m2.act.spec && m2.act.spec.wear && m2.act.spec.wear.maw ? m2.act.spec.wear.maw(m2, m2.act.u, m2.act) : null), m2.facing, m2.z || 0, m2.vz || 0); } };
 }
@@ -118,11 +121,11 @@ function TRS_mawBursts(m) {
 function TRS_mawDies(m) { TRS_mawBursts(m); if (m.trsFed && !m.trsPaid) { m.trsPaid = true; TRS_pay({ x: m.x, y: m.y, st: 2 }, TRS_KINDS.bites, heroOf(m.hitBy)); sfxAt('hnd_coins', m); } }
 /** drawn as the game's own monsters are (drawFoe, 30-monsters-core.js), its eyes once more over the dark, and its tongue as far as it is out */
 function TRS_drawBeast(m, r, alpha) {
-  const B = m.body, rig = B.rig, view = r.view, s = m.scale || 1, [fl, fm, oc] = foeTint(m), ol = OPT.outlines !== false && !(PERF.low && !m.elite);
+  const B = m.body, rig = B.rig, view = r.view, s = m.scale || 1, ol = OPT.outlines !== false && !(PERF.low && !m.elite), ice = ailIce(m); let [fl, fm, oc] = foeTint(m); if (!fl && ice > 0 && ice < 1) { fl = '#7cc4ea'; fm = .56 * ice; }   // (chilled, and as the ice comes over it: as much as the others are drawn through it)
   r.shadow(m.x, m.y, 9 * s * (m.z > 0 ? Math.max(.5, 1 - m.z * .02) : 1), .5 * alpha); if (m.alive && m.elite) r.decal(() => r.groundRing(m.x, m.y, m.r * s + 4, m.elite === 2 ? '#ffc040' : '#6a9aff', .6 + .3 * Math.sin(game.time * 5)), { emissive: .6 }); if (r.gpu) L.caster(m.x, m.y, 5 * s, 14 * s);
-  r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view), { flash: fl, flashMix: fm, alpha, outline: ol || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: ol });
+  r.actor(m.x, m.y, m.z, (g, ox, oy) => rig.draw(g, ox, oy, view, ice === 1), { every: fl ? 1 : ailKept(m), key: m, flash: fl, flashMix: fm, alpha, outline: ol || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: ol });
   for (const id of m.affixes) { const A0 = REG.affixes[id]; if (A0 && A0.draw && m.alive) A0.draw(m, r); } if (!m.alive) return;
-  if (rig.lid > 12 && alpha > .3 && Math.cos(m.facing) * view.fx + Math.sin(m.facing) * view.fy > .1) { const zm = view.zoom || 1; for (const [x, y, z] of rig.eyes()) r.queue(m.x + x, m.y + y, m.z + z, g => { const [a, b] = TRS_pt(r, m.x, m.y, x, y, z + m.z); px.glow(g, 1); r.glowDisc(g, a, b, 2.4 * zm, '#ffb030', .3); px.dot(g, a, b, '#fff0a0'); }, { emissive: foeGlowSeen(m.x + x, m.y + y, m.z + z), bias: .05 }); }
+  if (rig.lid > 12 && alpha > .3 && ice < 1 && Math.cos(m.facing) * view.fx + Math.sin(m.facing) * view.fy > .1) { const zm = view.zoom || 1; for (const [x, y, z] of rig.eyes()) r.queue(m.x + x, m.y + y, m.z + z, g => { const [a, b] = TRS_pt(r, m.x, m.y, x, y, z + m.z); px.glow(g, 1); r.glowDisc(g, a, b, 2.4 * zm, '#ffb030', .3); px.dot(g, a, b, '#fff0a0'); }, { emissive: foeGlowSeen(m.x + x, m.y + y, m.z + z), bias: .05 }); }
   if (m.trsLash > 2) TRS_drawTongue(m, r, m.trsLash, m.trsWay || 0);
 }
 /** the tongue, len out along the way it went, a piece at a time so that whoever stands beside it is before it or behind it; stuck to him (trsGot) it is taut, and at his belt */
