@@ -3933,6 +3933,9 @@
     "gallery.clips.lab.open": "Every captured clip, in the Mocap Lab: {key:confirm} opens it",
     "gallery.clips.lab.where": "Every captured clip is in the Mocap Lab, a page of the play file",
     "dev.gallery.clip": "{set}  •  {about}  •  {code} ({doc})",
+    "door.coming": "The playground is on its way",
+    "door.back": "Back to the Gallery",
+    "door.away": "The playground can't be reached now",
     "playground.title": "Playground",
     "playground.place.yard": "Top-down yard",
     "playground.place.yard.desc": "Run, jump, climb, swim and fight in a walled yard, each hero as the game plays him or with the new moves. {key:confirm} goes in",
@@ -8497,6 +8500,9 @@
     "gallery.clips.lab.open": "The Gallery's Clips reel, under its last entry: the Mocap Lab (a page's name, kept) has every clip; {key:confirm} is the key or button that opens it.",
     "gallery.clips.lab.where": "The Gallery's Clips reel, under its last entry, where this copy of the game cannot open other pages: the Mocap Lab (a page's name, kept) has every clip, and the play file (the my-3D2dge file with every page) has the Mocap Lab.",
     "dev.gallery.clip": "Developer text (not translated): the Gallery's Clips reel, a catalogue of the captured animation clips. {set} is the clip's set as written, {about} its own description in the set (English), {code} how a developer plays it, {doc} the manual's path.",
+    "door.coming": "Alone on a dark screen under the game's name, over a moving bar, while the Playground (the Gallery's yard and side course, where every move can be tried) is being loaded: a moment on most devices, some seconds on a slow connection.",
+    "door.back": "A button on that screen, under the bar: the player thinks better of it. The Gallery is the game's showcase, where the player came from.",
+    "door.away": "A notice over the Gallery for four seconds, in capitals: the player chose the Playground, which has to be loaded first, and there is no internet connection or no answer. Everything else goes on as it was.",
     "playground.title": "The name of the Playground, on its band at the top of the screen and as the place's name in the game: a walled yard and a side-on course where the player tries every move a hero can make, with each of the game's heroes, as the game plays him and with new moves.",
     "playground.place.yard": "The Playground (Gallery > Playground): a walled yard and a side-on course where the player tries every move a hero can make, the name of its first place: a walled yard seen from above, with a pond, steps, poles, a tower and things to use. Shown in capitals on its band and in the Gallery.",
     "playground.place.yard.desc": "The Gallery's Playground reel: what the yard is, under its name. {key:confirm} is the key or button that opens it.",
@@ -45668,7 +45674,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -80613,7 +80619,8 @@ return E.ACTIONS[g]&&FEL_can(g,h.rig)?g:null}const FLS_words=A0=>{const o=Object
 if(A0.shown)o.shown=1
 for(const k of["x","y","z","vx","vy","vz","facing"])delete o[k]
 return o}
-const FLS_HEARD={joy:{leap:[null,["pg_flutter",.9],["roar",.2,1.9]],land:[["stomp",.2,1.3],null,["stomp",.35]]},laugh:{ha:[null,["pg_flutter",.7,.9],["roar",.1,2.4]]},applaud:{claps:[["hnd_clap",.6],["pg_flutter",.6,1.3],["stomp",.3,1.1]]},anger:{slam:[["thud",.35,1.2],["thud",.4,1.6],["roar",.3,1.4]],down:[["thud",.35,1.1],["thud",.3,1.5],["stomp",.4]]}}
+A.define("fls_flutter",[0,.05,.1,.15].map(q=>({wave:"noise",freq:1400,to:700,dur:.045,vol:.1-q*.3,delay:q,q:1})))
+const FLS_HEARD={joy:{leap:[null,["fls_flutter",.9],["roar",.2,1.9]],land:[["stomp",.2,1.3],null,["stomp",.35]]},laugh:{ha:[null,["fls_flutter",.7,.9],["roar",.1,2.4]]},applaud:{claps:[["hnd_clap",.6],["fls_flutter",.6,1.3],["stomp",.3,1.1]]},anger:{slam:[["thud",.35,1.2],["thud",.4,1.6],["roar",.3,1.4]],down:[["thud",.35,1.1],["thud",.3,1.5],["stomp",.4]]}}
 function FLS_hears(h,name){const R=FLS_HEARD[name],k=h.character==="codex"?1:h.character==="dan"?2:0
 return R?Object.fromEntries(Object.keys(R).map(b=>[b,()=>{const s=R[b][k]
 if(s)sfxAt(s[0],h,{vol:s[1],pitch:s[2]||1})}])):null}function feel(h,id,o={}){const a=h.act,seated=a&&a.seated
@@ -80651,7 +80658,8 @@ const FLS_may=(h,over)=>!MOV.off&&h.alive&&!h.dead&&h.dodgeT<=0&&!(h.hurtT>0)&&!
 function FLS_times(h){const W=h&&h.FLS&&h.FLS.wheel
 if(!W)return 1
 const a=W.entryAt(0),b=W.entryAt(4),rd=Math.hypot(a[0]-b[0],a[1]-b[1])/2*Math.sin(Math.PI/8)-2
-return Math.max(1,Math.floor((2*rd-8)/11))}const FLS_art=(id,h)=>{const S=PG.art&&PG.art({dance:"jig",sit:"sitDown"}[id]||id)
+return Math.max(1,Math.floor((2*rd-8)/11))}const FLS_ART=Object.fromEntries(Object.entries({wave:["....o..c.","....o.c..","...ccc...","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],point:["....o....","....o....","...cccccc","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],shrug:["....o....","....o....","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","...c.c...","..cc.cc.."],no:[".c.ooo.c.","c..ooo..c",".c.ooo.c.","....c....","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],nod:["...ooo...","...ooo...","....o....","...ccc...","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],beckon:["....o....","....o....","...ccc...","..c.c.ccc","..c.c...c","....c....","...c.c...","...c.c...","..cc.cc.."],bowing:[".........",".oo......",".oocc....","...ccc...","...c.c...","....c....","...c.c...","...c.c...","..cc.cc.."],joy:["c...o...c",".c..o..c.","..ccccc..","....c....","....c....","..cc.cc..",".........",".........","..sssss.."],laugh:["s...o...s",".s..o..s.","..ccccc..",".c.ccc.c.","..cc.cc..","....c....","...c.c...","...c.c...","..cc.cc.."],applaud:[".s..c..s.","...c.c...","..c.o.c..","..c.o.c..","...ccc...","....c....","...c.c...","...c.c...","..cc.cc.."],anger:["s...o...s",".s..o..s.","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","..c...c..",".cc...cc."],grief:[".........","...oo....","...oocc..","..ccc.b..","..c.c....","....c.b..","...c.c...","...c.c...","..cc.cc.."],sitDown:[".........",".........","....o....","....o....","..ccccc..",".c..c..c.",".c..c..c.","..ccccc..",".ccc.ccc."],jig:["...o...c.","...o..c..",".ccccc...","c..c.....",".c.c.....","...ccc...","..c...c..","..c..c...",".cc......"]}).map(([id,rows])=>[id,E.sprite(rows,{o:"#e8b890",c:"#e8e0f8",s:"#ffd36a",b:"#7ac0f0"})]))
+const FLS_art=(id,h)=>{const S=FLS_ART[{dance:"jig",sit:"sitDown",bow:"bowing"}[id]||id]
 return S?(g,x,y)=>{const k=FLS_times(h)
 if(k<2)return px.sprite(g,S,x-4,y-4)
 g.save()
@@ -82316,7 +82324,7 @@ if(GAL.reel===1)return Object.keys(REG.archetypes).filter(id=>{const A0=REG.arch
 return id!=="dummy"&&!A0.bossBody&&!(A0.tags||[]).includes("boss")})
 if(GAL.reel===2)return galBosses()
 if(GAL.reel===4)return GAL_MOVES.map((p,i)=>i)
-if(GAL.reel===5)return Object.keys(E.SHAPES).filter(id=>!id.includes(":"))
+if(GAL.reel===5)return Object.keys(E.SHAPES).filter(id=>!id.includes(":")&&!id.startsWith("pg"))
 return GAL_POSES.map((p,i)=>i).filter(i=>!(MOV.off&&GAL_POSES[i][4]))}function galOpen(reel,item){const r=GAL.reels.findIndex(n=>n.toLowerCase()===String(reel).toLowerCase())
 if(r<0){console.warn('gallery: no reel "'+reel+'". Reels: '+GAL.reels.join(", ").toLowerCase())
 return}GAL.reel=r
@@ -82974,7 +82982,48 @@ BOT_RUN.deaths=(BOT_RUN.deaths||0)+1
 game.after(2.5,()=>{UI.closeAll()
 reviveHero(ED.hero)
 descend(ED.depth||1)})})
-const PG=(()=>{const T=16
+const DOOR_away=()=>notify(CAPS(TX("door.away")),"#ff9a7a",4)
+const PG_DOOR=(()=>{const WAIT=10
+const write=(hash,state=null)=>{try{window.history.replaceState(state,"",location.pathname+location.search+hash)}catch(e){}}
+const to=place=>{let S=null
+const back=told=>{if(!S)return
+if(S.gone)window.stop()
+if(told)DOOR_away()
+game.go("gallery",{reel:"playground",item:place},{fade:0})}
+const through=()=>{const{hero:hero,version:version,station:station}=S.o,at=["playground",place,hero||(version||station||qs.has("character"))&&CHAR.selected,version,station].filter(Boolean).join("/")
+S.gone=true
+S.t=0
+write("#gallery/playground/"+place,{door:"gallery"})
+location.hash=at
+write("#"+at,{door:"playground",full:FS.on()})}
+return{enter(o){const web=/^https?:$/.test(location.protocol)
+ED.mode="door"
+UI.closeAll()
+const old=document.getElementById("e3-boot")
+if(old)old.remove()
+document.body.insertAdjacentHTML("beforeend",E.bootSplash("EMBERDEEP"))
+const says=document.querySelector("#e3-boot span")
+if(says)says.textContent=TX("door.coming")
+const A=S={o:o||{},t:0,up:!web||null,gone:false,ends:new AbortController,way:window.__play&&window.__play.way?window.__play.way(TX("door.back"),()=>back()):()=>{}}
+if(web)fetch(location.pathname+location.search,{method:"HEAD",mode:"no-cors",cache:"no-store",signal:A.ends.signal}).then(r=>{A.up=r.ok||r.type==="opaque"||r.status===405||r.status===501},()=>{A.up=false})},exit(){if(!S)return
+S.ends.abort()
+S.way()
+S=null
+const el=document.getElementById("e3-boot")
+if(el)el.remove()},update(dt){if(!S)return
+S.t+=dt
+if(game.input.pressed("cancel"))back()
+else if(S.up===false||S.t>WAIT)back(true)
+else if(S.up&&!S.gone)through()},draw(){}}}
+game.hook("enter",name=>{const s=window.history&&window.history.state
+if(s&&s.door&&s.door!==(name==="playside"?"playground":name))write("")})
+return{yard:to("yard"),side:to("side")}})()
+try{const s=window.history.state
+if(s&&(s.full||s.lost))window.history.replaceState({door:s.door},"")
+if(s&&s.full){const on=["pointerup","keydown"],again=e=>{if(e.key==="Escape")return
+for(const ev of on)window.removeEventListener(ev,again,true)
+if(FS.can()&&!FS.on())game.fullscreen.enter(true)}
+for(const ev of on)window.addEventListener(ev,again,true)}if(s&&s.lost)DOOR_away()}catch(e){}const PG=(()=>{const T=16
 const W=(id,v)=>CAPS(TX("playground."+id,v))
 const CLIPS=typeof Mocap!=="undefined"&&window.MOCAP&&window.MOCAP.YARD||null
 let RC=null
@@ -83497,7 +83546,7 @@ const FEELINGS=[["joy",-1],["pump",-1],["laugh",-1],["applaud",-1],["anger",-1],
 const EASES=[["sitDown",-1],["groove",-1],["jig",-1],["whirl",-1],["hopak",-1],["kneeSlide",-1],["kneel",0],["hips",0]],PAGES=[GESTURES,FEELINGS,EASES],ALL_MADE=PAGES.flat()
 const canMake=id=>person(yrig)||id==="kneel"||FEL_can(id,yrig)
 const THING_ART=(()=>{const S=(rows,c)=>E.sprite(rows,c),wood={b:"#a8743a",s:"#efe6c8"},man={o:"#e8b890",c:"#e8e0f8",s:"#ffd36a",b:"#7ac0f0",m:"#b07a40"}
-return{sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..hW.....","..bh.....",".b..h....","b........"],{w:"#f2f6fa",W:"#8a94a4",h:"#c9a66b",b:"#5a3620"}),bow:S(["...bbs...","..b..s...",".b...s...",".b...s...",".b...s...",".b...s...",".b...s...","..b..s...","...bbs..."],wood),away:S(["..o.o.o..","..o.o.o..","o.o.o.o..","o.ooooo.o","o.ooooooo",".ooooooo.",".ooooooo.","..ooooo..","..ooooo.."],man),wave:S(["....o..c.","....o.c..","...ccc...","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),cheer:S([".c..o..c.",".c..o..c.","..ccccc..","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),hips:S(["....o....","....o....","..ccccc..",".c..c..c.","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),kneel:S(["....o....","....o....","...ccc...","..c.c.c..","....c....","....cc...","...c..c..","...c..cc.","..cc....."],man),point:S(["....o....","....o....","...cccccc","..c.c....","..c.c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),shrug:S(["....o....","....o....","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","...c.c...","..cc.cc.."],man),no:S([".c.ooo.c.","c..ooo..c",".c.ooo.c.","....c....","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),nod:S(["...ooo...","...ooo...","....o....","...ccc...","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),beckon:S(["....o....","....o....","...ccc...","..c.c.ccc","..c.c...c","....c....","...c.c...","...c.c...","..cc.cc.."],man),bowing:S([".........",".oo......",".oocc....","...ccc...","...c.c...","....c....","...c.c...","...c.c...","..cc.cc.."],man),handsUp:S(["c...o...c","c...o...c","ccccccccc","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),salute:S(["....ooc..","....o.cc.","..ccccc..",".c..c....",".c..c....",".c..c....","...c.c...","...c.c...","..cc.cc.."],man),help:S(["s.c...c.s","...c.c...","...coc...","..c.o.c..","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),toast:S(["......mms","....o.mm.","....o.c..","..cccc...",".c..c....",".c..c....","...c.c...","...c.c...","..cc.cc.."],man),talk:S([".....sss.","..o.sssss","..o..sss.",".ccccs...","c.c..c...","..c......",".c.c.....",".c.c.....","cc.cc...."],man),joy:S(["c...o...c",".c..o..c.","..ccccc..","....c....","....c....","..cc.cc..",".........",".........","..sssss.."],man),pump:S(["......cc.","....o.cc.","....o.c..","..cccc...",".c..c....",".cc.c....","...c.c...","...c.c...","..cc.cc.."],man),laugh:S(["s...o...s",".s..o..s.","..ccccc..",".c.ccc.c.","..cc.cc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),applaud:S([".s..c..s.","...c.c...","..c.o.c..","..c.o.c..","...ccc...","....c....","...c.c...","...c.c...","..cc.cc.."],man),anger:S(["s...o...s",".s..o..s.","..ccccc..",".c..c..c.","c...c...c","....c....","...c.c...","..c...c..",".cc...cc."],man),grief:S([".........","...oo....","...oocc..","..ccc.b..","..c.c....","....c.b..","...c.c...","...c.c...","..cc.cc.."],man),despair:S([".........","...coc...","..c.o.c..","..c.o.c..","...ccc...","....c....","....c....","...cccc..","..cc..cc."],man),cower:S([".........",".........",".........","...ccc...","..c.o.c..","..coooc..","..ccccc..","..cc.cc..",".ccc.ccc."],man),pray:S([".........","....o....","....oo...","...cccc..","..c.cc...","..ccc....","....c....","...cccc..","..cc..cc."],man),wait:S(["....o....","....o....","..ccccc..",".c.ccc.c.","..ccccc..","....c....","...c.c...","...c..c.s","..cc..ccs"],man),sitDown:S([".........",".........","....o....","....o....","..ccccc..",".c..c..c.",".c..c..c.","..ccccc..",".ccc.ccc."],man),groove:S(["..o....c.","..o...c..","...ccc...","..ccc....",".c..cc...",".c..cc...","...c..c..","...c..c..","..cc..cc."],man),jig:S(["...o...c.","...o..c..",".ccccc...","c..c.....",".c.c.....","...ccc...","..c...c..","..c..c...",".cc......"],man),whirl:S(["...c.c...","...coc...",".s..o..s.","s...c...s","s...c...s",".s..c..s.","..ss.ss..","...c.c...","..cc....."],man),hopak:S([".........","...o.....","...o.....",".ccccc...","..ccc....","...c.....","..cccccc.","..c....cc",".cc......"],man),kneeSlide:S([".........","c...o...c",".c..o..c.","..ccccc..","....c....","....c....","...cc....","s..ccccc.",".ss......"],man)}})()
+return Object.assign({sword:S([".......ww","......wW.",".....wW..","....wW...",".h.wW....","..hW.....","..bh.....",".b..h....","b........"],{w:"#f2f6fa",W:"#8a94a4",h:"#c9a66b",b:"#5a3620"}),bow:S(["...bbs...","..b..s...",".b...s...",".b...s...",".b...s...",".b...s...",".b...s...","..b..s...","...bbs..."],wood),away:S(["..o.o.o..","..o.o.o..","o.o.o.o..","o.ooooo.o","o.ooooooo",".ooooooo.",".ooooooo.","..ooooo..","..ooooo.."],man),cheer:S([".c..o..c.",".c..o..c.","..ccccc..","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),hips:S(["....o....","....o....","..ccccc..",".c..c..c.","..c.c.c..","....c....","...c.c...","...c.c...","..cc.cc.."],man),kneel:S(["....o....","....o....","...ccc...","..c.c.c..","....c....","....cc...","...c..c..","...c..cc.","..cc....."],man),handsUp:S(["c...o...c","c...o...c","ccccccccc","....c....","....c....","....c....","...c.c...","...c.c...","..cc.cc.."],man),salute:S(["....ooc..","....o.cc.","..ccccc..",".c..c....",".c..c....",".c..c....","...c.c...","...c.c...","..cc.cc.."],man),help:S(["s.c...c.s","...c.c...","...coc...","..c.o.c..","..ccccc..","....c....","...c.c...","...c.c...","..cc.cc.."],man),toast:S(["......mms","....o.mm.","....o.c..","..cccc...",".c..c....",".c..c....","...c.c...","...c.c...","..cc.cc.."],man),talk:S([".....sss.","..o.sssss","..o..sss.",".ccccs...","c.c..c...","..c......",".c.c.....",".c.c.....","cc.cc...."],man),pump:S(["......cc.","....o.cc.","....o.c..","..cccc...",".c..c....",".cc.c....","...c.c...","...c.c...","..cc.cc.."],man),despair:S([".........","...coc...","..c.o.c..","..c.o.c..","...ccc...","....c....","....c....","...cccc..","..cc..cc."],man),cower:S([".........",".........",".........","...ccc...","..c.o.c..","..coooc..","..ccccc..","..cc.cc..",".ccc.ccc."],man),pray:S([".........","....o....","....oo...","...cccc..","..c.cc...","..ccc....","....c....","...cccc..","..cc..cc."],man),wait:S(["....o....","....o....","..ccccc..",".c.ccc.c.","..ccccc..","....c....","...c.c...","...c..c.s","..cc..ccs"],man),groove:S(["..o....c.","..o...c..","...ccc...","..ccc....",".c..cc...",".c..cc...","...c..c..","...c..c..","..cc..cc."],man),whirl:S(["...c.c...","...coc...",".s..o..s.","s...c...s","s...c...s",".s..c..s.","..ss.ss..","...c.c...","..cc....."],man),hopak:S([".........","...o.....","...o.....",".ccccc...","..ccc....","...c.....","..cccccc.","..c....cc",".cc......"],man),kneeSlide:S([".........","c...o...c",".c..o..c.","..ccccc..","....c....","....c....","...cc....","s..ccccc.",".ss......"],man)},FLS_ART)})()
 const artOf=id=>THINGS[id].art||THING_ART[id]||null
 const thingName=id=>W("thing."+id)
 const thing=()=>person(yrig)?PS.ready:"sword"
@@ -86106,7 +86155,6 @@ A.define("pg_pop",{wave:"sine",freq:430,to:980,dur:.055,vol:.24})
 A.define("pg_seed",{wave:"noise",freq:5200,dur:.16,vol:.1,q:.8})
 A.define("pg_bloom",[{wave:"mus_lute1",freq:"D5",dur:.5,vol:.3},{wave:"sine",freq:1174.7,dur:.16,vol:.05}])
 A.define("pg_chirp",[{wave:"sine",freq:3900,to:4700,dur:.05,vol:.05},{wave:"sine",freq:4500,to:3500,dur:.06,vol:.05,delay:.08}])
-A.define("pg_flutter",[0,.05,.1,.15].map(q=>({wave:"noise",freq:1400,to:700,dur:.045,vol:.1-q*.3,delay:q,q:1})))
 const BLOOM_UP=[1,9/8,5/4,3/2,5/3,2,9/4,5/2,3]
 THINGS.can={rack:"garden",peg:0,shape:"pgCan",grip:16,side:0,does:["pour"],water:1,show:0,ends:false,under:false,run:null,stream:null,state:()=>handsOwn()?{heldR:"can"}:null,press(m){this.ends=false
 if(!m.does("pour")){m.play("pour",{loop:true})
@@ -86214,7 +86262,7 @@ if((down||b.st==="fly"&&b.next==="peck"&&b.t>.4*b.d)&&d<24+.2*v){flyTo(b,...PERC
 b.wary=2.6+.5*i
 b.food=null
 F.shooed++
-sfx("pg_flutter",{vol:.8,pitch:1+.1*i})
+sfx("fls_flutter",{vol:.8,pitch:1+.1*i})
 if(F.shooed%2)sfx("pg_chirp",{pitch:1.1})
 return}if(b.st==="fly"){const u=Math.min(1,b.t/b.d),e=ease(u)
 b.x=E.lerp(b.from[0],b.to[0],e)
@@ -90598,7 +90646,7 @@ else if(id==="moment")actMoment()
 else if(actNames().includes(id)){ACTS.i=actNames().indexOf(id)
 ACTS.hold=null}return null},ready:what=>{if(ED.mode==="playground"&&PS.place==="yard"&&PS.version==="new"&&Object.hasOwn(THINGS,what))setReady(what,!THINGS[what].slot)},get racks(){return Object.fromEntries(Object.entries(RACKS).map(([k,K])=>[k,{x:K.sol.px,y:K.sol.py,z:K.sol.z,facing:K.facing===undefined?Math.PI/2:K.facing,pegs:K.pegs.length,things:Object.keys(THINGS).filter(id=>THINGS[id].rack===k&&THINGS[id].at).map(id=>({id:id,x:THINGS[id].at.x,y:THINGS[id].at.y,z:THINGS[id].at.z+THINGS[id].at.up,his:isHis(id),heap:!!THINGS[id].heap,peg:THINGS[id].peg||0}))}]))},get things(){return Object.fromEntries(Object.entries(THINGS).map(([id,D])=>[id,{slot:D.slot||0,rack:D.rack||null,peg:D.peg||0,pegs:D.rack&&RACKS[D.rack]?RACKS[D.rack].pegs.length:0,shape:D.shape||null,drawn:!D.rack||!!(D.hung||D.heap||E.SHAPES[D.shape]),art:!!artOf(id),does:D.cuts?"cuts":D.aim?"aim":D.press?"press":""}]))},get stations(){return STATIONS.map(S=>({id:S.id,ground:S.ground,spot:S.spot||null,sign:S.sign||null,howto:S.howto||0}))},get make(){return{station:station,plate:plate,newSeat:newSeat,seatsAt:seatsAt,goDo:goDo,canGoDo:canGoDo,THINGS:THINGS,RACKS:RACKS}},get hands(){return{band:PS.place==="yard"&&mover?{use:hintWord("interact","use"),attack:hintWord("attack","sword")}:null,how:PS.place==="yard"&&mover&&south("how")||null,slots:slotThings(),...Object.fromEntries(["says","feels","eases"].map((k,i)=>[k,PAGES[i].map(q=>q[0]).filter(id=>!yrig||canMake(id))])),page:wheels?wheels.gestures.page:0,line:PS.place?keysIn(stationLine()||""):null,inHand:yrig&&yrig.ready?{id:yrig.ready.id,k:yrig.ready.k}:null,fetching:!!(taking&&!taking.done)}},gesture:id=>{if(ED.mode!=="playground"||PS.place!=="yard"||PS.version!=="new"||!ALL_MADE.some(q=>q[0]===id)||!canMake(id))return null
 startGesture(id)
-return gest?gest.id:gestOn()},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}},art:id=>THING_ART[id==="bow"?"bowing":id]||null}})()
+return gest?gest.id:gestOn()},get onSide(){return{hero:hero,rig:rig,level:level,crates:crates,goons:goons,hook:hook}}}})()
 let TIP_hold=0
 const tipHush=()=>!!(ED.L&&ED.L.rec&&ED.L.rec.stage)
 function tip(id,text,color="#bff6ff",dur=5){const h=ED.hero
