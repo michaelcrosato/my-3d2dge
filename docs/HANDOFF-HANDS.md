@@ -27,8 +27,11 @@ carried, the blade driven into a rune, the sluice, every ailment seen on the bod
 | Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | whole |
 | Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | whole |
 | Packs at rest that a careful player can take (B5b) | `33a-at-rest.js` | whole; its reviewer was stopped half way, and what they had tried is in |
-| Beasts by hand (B9) | `33a-beasts-by-hand.js` | whole for slimes, imp, bat, bloater, wisp, spiders, burrower and eye; what a hundred of them cost a frame was never measured |
+| Beasts by hand (B9) | `33a-beasts-by-hand.js` | whole for slimes, imp, bat, bloater, wisp, spiders, burrower and eye |
 | Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | each whole, with runes; **no depth has the books of the three**, so nobody is told of them (`art.waits`, `28a-arts.js`) |
+
+**What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
+into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
 **What six critics found** in the first wave: all ten that had to be mended before a release are, and 16 more. The sixteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
