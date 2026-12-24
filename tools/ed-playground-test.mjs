@@ -3256,7 +3256,8 @@ const walks = await films(WHO.map(([h, v]) => () => film('playground/yard/' + h 
   // the ring (once the bell by the fourth plate has let go of his ears): a straw man struck sways and is still again; as in the game two of the game's own dummies stand there and take his skill
   const s = G('ring').straw[0], foes = __ed.ED.foes.filter(m => m.alive && Math.hypot(m.x - s.x, m.y - s.y) < 12); for (let i = 0; i < 400 && K.he.ailing; i++) S.tick(1); K.at(s.x + 22, s.y, Math.PI); S.tick(8); R.dummy = foes.length; if (game) K.he.facing = Math.PI;
   let tip = 0, hurt = false; K.key('KeyJ'); K.each(200, () => { tip = Math.max(tip, G('ring').straw[0].tip); hurt = hurt || !!foes[0] && foes[0].flash > 0; }); const q = G('ring').straw[0]; R.straw = { hits: q.hits, tip, end: q.tip, hurt };
-  // the racks
+  // the racks (the farm's beasts away from its shed: whoever takes nothing off a peg strokes the hen beside it with the same button, and goes to her)
+  for (const b of P.make.farm.herd) Object.assign(b, { x: 1010, y: 1236, z: 0, lead: () => ({ to: null, say: {} }) });
   R.racks = Object.keys(P.racks).filter(k => ['arms', 'music', 'tools'].includes(k)).map(k => { const T = P.racks[k], t = T.things[0]; K.at(t.x + 1, t.y + 15, -Math.PI / 2); S.tick(60); K.fresh(); S.tick(2); const there = K.shapes.has({ club: 'pgClub', bell: 'pgHandBell', rake: 'pgRake' }[t.id]), ask = P.prompt; K.key('KeyE'); S.tick(40); K.fresh(); S.tick(2); const n = P.racks[k].things[0]; return { k, id: t.id, there, ask, his: n.his, ready: P.inYard.ready, gone: !K.shapes.has({ club: 'pgClub', bell: 'pgHandBell', rake: 'pgRake' }[t.id]) }; });
   R.errors = __ed.game.errors.length; return R; }, [GATES, say29], '', 90, kit)));
 const who = i => WHO[i][0] + (WHO[i][1] === 'game' ? ' as in the game' : ''), all = f => walks.every((q, i) => q && f(q, i)), told = f => walks.map((q, i) => q && f(q, i)).filter(Boolean).join('; ');

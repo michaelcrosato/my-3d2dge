@@ -13,7 +13,9 @@
 // expression's own name, a function's `arguments`; or it is a global (GLOBALS). Property keys, members and labels are not
 // names; `{ a }` reads a; `typeof x` is a guard, not a read, and what an if asks so (typeof x !== 'undefined', typeof x === 'function', with others
 // by &&) is there in its block: a part may name what another branch brings; a name assigned is reported too.
-// Exit code 1 on a syntax error or an undeclared name (each one's file and line).
+// A function declared twice in one scope is named as well: it parses, and the later one wins without a word (two parts, or two branches joined, that
+// each brought a mateStep).
+// Exit code 1 on a syntax error, an undeclared name or a function declared twice (each one's file and line).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
@@ -67,9 +69,10 @@ const hoist = (n, f, deep = false) => {
   }
 };
 const hoistAll = (stmts, f) => { for (const x of stmts) hoist(x, f); };   // a function's (or a script's, a static block's) own statements
-const lexical = (body, s) => { for (const x of body) {   // let, const, class and function declared directly in a block -> its scope
+const twice = [];   // [name, offset in the joined script]: the later of two functions of one name in one scope
+const lexical = (body, s) => { const own = new Set(); for (const x of body) {   // let, const, class and function declared directly in a block -> its scope
   if (x.type === 'VariableDeclaration' && x.kind !== 'var') for (const d of x.declarations) bound(d.id, s.names);
-  else if ((x.type === 'ClassDeclaration' || x.type === 'FunctionDeclaration') && x.id) s.names.add(x.id.name);
+  else if ((x.type === 'ClassDeclaration' || x.type === 'FunctionDeclaration') && x.id) { if (x.type === 'FunctionDeclaration') { if (own.has(x.id.name)) twice.push([x.id.name, x.start]); own.add(x.id.name); } s.names.add(x.id.name); }
 } };
 const body = (stmts, s) => { lexical(stmts, s); for (const x of stmts) visit(x, s); };
 const found = [];   // [name, offset in the joined script, assigned]
@@ -134,9 +137,11 @@ top.strict = strictIn(ast.body); hoistAll(ast.body, top); body(ast.body, top);
 
 const lean = homeRules(files.map((f, i) => [f, texts[i]]), ast);
 if (lean.length) console.log(`LEANS ON THE PLAYGROUND: ${lean.length} of what the play file's home, which goes without it, cannot have or need not carry (tools/home-rules.mjs):\n  ` + lean.join('\n  '));
-if (!found.length) { console.log('syntax ok:', files.length, 'files; no undeclared names' + (lean.length ? '' : '; nothing leans on the playground, which the play file\'s home goes without')); process.exit(lean.length ? 1 : 0); }
 const nl = [0]; for (let i = 0; (i = src.indexOf('\n', i) + 1) > 0;) nl.push(i);   // each joined line's first offset
 const lineOf = p => { let lo = 0, hi = nl.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (nl[m] <= p) lo = m; else hi = m - 1; } return lo + 1; };
+if (twice.length) console.log(`DECLARED TWICE: ${twice.length} function${twice.length === 1 ? '' : 's'} of a name another has in the same scope (the later one wins, and whoever calls the other gets it):\n  ` + twice.map(([n, at]) => `${where(lineOf(at))}  ${n}`).join('\n  '));
+if (!found.length && twice.length) process.exit(1);
+if (!found.length) { console.log('syntax ok:', files.length, 'files; no undeclared names' + (lean.length ? '' : '; nothing leans on the playground, which the play file\'s home goes without')); process.exit(lean.length ? 1 : 0); }
 const lines = new Map(); for (const [name, at, assigned] of found) { const line = lineOf(at), l = lines.get(line) || new Set(); l.add(name + (assigned ? ' (assigned)' : '')); lines.set(line, l); }
 const all = src.split('\n'), count = new Set(found.map(f => f[0])).size;
 console.log(`syntax ok: ${files.length} files\nUNDECLARED: ${count} name${count === 1 ? '' : 's'} used but declared in no scope around ${count === 1 ? 'it' : 'them'} (a ReferenceError when the line runs; a global the game may read goes in GLOBALS in tools/ed-syntax.mjs):`);
