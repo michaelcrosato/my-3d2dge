@@ -30,3 +30,7 @@
 # the importer's ledgers (every file of a library and what became of it, src/assets/catalogs/*.tsv): tab-separated rows
 # for the tools, not for reading
 /src/assets/catalogs/*.tsv
+
+# the survey behind the plan of docs/HANDOFF-HANDS.md: half a megabyte of reports whose line numbers are of an older commit. To
+# search them, name their folder (rg "the bell" docs/hands/maps/)
+/docs/hands/maps/
