@@ -7116,7 +7116,7 @@ const inReach = () => { const t = useBtn && useBtn.thing; return t && useHow.has
 /** a useHow field of the thing it has, by the thing as it is now (id, word: a string, or a function of the thing), or undefined */
 const howOf = (t, k) => { const v = (useHow.get(t) || LOOSE)[k]; return typeof v === 'function' ? v(t) : v; };
 /** what stands in the prompt of the thing it has, by name ({ name }), or undefined */
-const howVals = () => { const t = PS.place === 'yard' ? held || inReach() : null; return t && useHow.has(t) ? howOf(t, 'vals') : undefined; };
+const howVals = () => { const t = held || inReach(); return t && useHow.has(t) ? howOf(t, 'vals') : undefined; };
 /** the use button's word on the band and by touch where the thing it has says one of its own (word: 'get_up', 'close'), else null */
 const useWord = () => { const t = inReach(); return t ? howOf(t, 'word') || null : null; };
 /** is he beside a crate or a stone block, where the pull button takes hold of it and is no guard? */
