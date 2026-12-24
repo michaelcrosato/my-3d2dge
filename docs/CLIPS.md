@@ -3,8 +3,9 @@
 The engine animates its figures with code: walking, running, jumping, attacking, climbing. A clip is for what code
 animation has no answer to: a dance, a breakdancer's helicopter, somebody acting a bear, a cheer, sitting down. Clips are
 captured or hand-animated movement stored as readable key poses, and they play on any `E.Humanoid`, at its own build, over
-its own animation. The repository has 36, in one set (`src/mocap/sets/yard.js`, `MOCAP.YARD`), listed below: what
-Emberdeep's playground plays and its Gallery shows. A game loads the few it plays. Read this card whole before you play one.
+its own animation. The repository has 36, in one set (`src/mocap/sets/yard.js`, `MOCAP.YARD`), listed below: all
+of them are played in Emberdeep's playground (twenty-one of them as charades, at the fair: `#playground/yard/wanderer/new/charades`)
+and shown in its Gallery. A game loads the few it plays. Read this card whole before you play one.
 
 ## Play one
 

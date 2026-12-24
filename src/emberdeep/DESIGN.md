@@ -919,6 +919,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   *as in the game*, the game's own hero code (updateHero and worldStep, the game's keys, skills, dodge, potion and swimming, training dummies to swing at;
   what the game does not do he does not do there either), and *the new moves*, the same body on E.Mover's analog body with the natural gait:
   every move the engine has and the yard's things, some of them captured (`src/mocap/sets/yard.js`, `MOCAP.YARD`).
+  Every clip of that set has a part there: those that belong to no work are cards in a hat by the fair's stage (`CARDS`: he acts one and the fair guesses), so a clip that joins the set gets a card or a use (`tools/stations/charades.mjs`, 6).
   N (the touch bar's HERO) takes the next hero.
   A body that lacks a move passes over it (the BODY CONTRACT): what the yard asks of a person's hands is the Wanderer's alone.
   Nothing done there is saved: the hero is a copy of his save, `saveGame` does nothing while `ED.mode` is `'playground'`, and the real hero comes back on the way out.

@@ -55,6 +55,10 @@ a side view of the ground world comes; the main menu, Settings and the character
 - Tests that loop over views use `['iso', 'topdown', 'side']` (`GAME_VIEWS` of `tools/ed-page.mjs`, in place of `GROUND_VIEWS`); an engine suite that wants a tilted view takes `ownViews(E)` of `tools/engine-lib.mjs` (`steep`, `low`).
 - What is drawn by `r.queue` as scenery says `{ gives: true }`, so that it does not hide him from the side; `r.shape`, `r.prop` and walls do so by themselves. A name or a bar over a thing asks `r.shows(x, y, z)` first.
 - From the side `view.toGround` is null (`screenDirToGround` works), and a check that wants something lower on the picture does not hold: all stand on one line there.
+- The playground is one yard, so it has no place to ask for: `PG.state()` has no `place`, `PG.onSide` and the scene `playside` are gone, `HOWTO` is one table (`HOWTO[id]`), `station(id)` in `tools/stations/lib.mjs` has no `side`, and the Gallery has no reel for it.
+- Its lines' notes begin "The Playground (on the main menu): a walled yard where ..." now, all 1,400 of them. So before `claude/hands-yard-works` and `claude/hands-green` take main in, let their file say it too, or every line they add beside another is a conflict:
+  `sed -i 's/The Playground (Gallery > Playground): a walled yard and a side-on course where the player/The Playground (on the main menu): a walled yard where the player/' src/emberdeep/93-playground.lines.json`
+- The fair has charades now: a hat by the stage's ramp, and the boards for whoever acts (`CARDS`, `card` in `93-playground.js`; the show knows it as `cards`).
 
 ### Next, in this order
 

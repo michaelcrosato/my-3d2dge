@@ -99,8 +99,8 @@ const PG = (() => {
 const T = 16;
 /** a word of the playground's (93-playground.lines.json: playground.<id>), in the pixel font's capitals */
 const W = (id, v) => CAPS(TX('playground.' + id, v));
-// the captured moves the yard plays (src/mocap/sets/yard.js: twenty clips cut with tools/anim-set.mjs, inlined before
-// Emberdeep's parts). A person's body is driven with them in the new version (RC: its clip player, null for a body
+// the captured moves the yard plays, every clip of the page's set (src/mocap/sets/yard.js, inlined before Emberdeep's
+// parts; docs/CLIPS.md): at his work, or as a card of CHARADES. A person's body is driven with them in the new version (RC: its clip player, null for a body
 // without them); the villager is driven with them always
 const CLIPS = typeof Mocap !== 'undefined' && window.MOCAP && window.MOCAP.YARD || null;
 let RC = null;
@@ -3841,8 +3841,8 @@ function peopleEnter() {
 }
 /** the dance for two while they are at it (E.together's action), or null: no longer once they have let go of each other, as they step back and bow */
 const two = () => { const R = fair && fair.her && fair.her.round; return R && !R.done && !R.parted && R.beat !== 'part' ? R : null; };
-/** what he performs now: an instrument's or a dance's name, 'round' (with her), or null */
-const doing = () => (two() ? 'round' : PLAYED.find(n => mover.does(n)) || DANCES.find(n => mover.does(n)) || null);
+/** what he performs now: an instrument's or a dance's name, 'round' (with her), 'cards' (CHARADES), or null */
+const doing = () => (two() ? 'round' : PLAYED.find(n => mover.does(n)) || DANCES.find(n => mover.does(n)) || (card && !card.going ? 'cards' : null));
 /** the middle of what the beat goes round: his feet, or the ring the two of them dance in */
 const beatMid = () => { const p = two() ? fair.her : mover; return [(mover.x + p.x) / 2, (mover.y + p.y) / 2, p === mover ? 0 : 7 * bigness()]; };   // ([x, y, how much wider the ring is])
 const onStage = b => b.z > STAGE.h - 1.5 && inCells({ c0: STAGE.c0 - 1, r0: STAGE.r0, c1: STAGE.c1, r1: STAGE.r1 }, b);
@@ -3882,7 +3882,7 @@ function guestPlan(p, still) {
   if (S.on > 0 || S.idle < 2.4) {   // (a show is on, or has only just been)
     const up = onStage(mover), k = 26 * bigness(), by = !G.stage || !doing() || !up ? G.home[0] : 1288 - mover.x > k / 2 && (p.x >= mover.x || mover.x < G.home[0] - 14) ? E.clamp(mover.x + k, G.home[0], 1288) : mover.x - k;   // (by: she keeps beside him on the boards, on the side she is on where that has the room)
     const at = G.stage ? [by, G.home[1], up ? Math.PI / 2 : null, 40] : up ? [...G.seat, null, 62] : [...aside(p), null, 44], sat = !up && !G.stage && p.i % 2 === 0 && mover.does('sitDown') && K < .72;   // (sat: he plays on the grass, and some of them sit there and listen till it takes them off their feet)
-    return [at, G.stage || (K > .72 && S.on) ? (p.i % 3 === 2 ? 'jig' : dance) : sat ? 'sitDown' : K > .32 && S.on ? 'clapAlong' : 'swayAlong'];
+    return [at, S.what === 'cards' ? 'attend' : G.stage || (K > .72 && S.on) ? (p.i % 3 === 2 ? 'jig' : dance) : sat ? 'sitDown' : K > .32 && S.on ? 'clapAlong' : 'swayAlong'];
   }
   if (mover.does('sitDown') && !G.stage && p.i % 2 === 0 && Math.hypot(p.x - mover.x, p.y - mover.y) < 90) return [[p.x, p.y, null, 40], 'sitDown'];
   return [home, G.act === 'talk' && p.turn !== G.to % 2 ? 'attend' : G.stage ? (tune().on ? 'swayAlong' : 'wait') : G.act];
@@ -3923,7 +3923,7 @@ function guestStep(p, dt, still) {
 const SEATS = GUESTS.filter(G => !G.stage).map(G => G.seat);
 /** how far that is now, in pixels of the screen: [to the right, up is below 0] */
 function leanTo() {
-  const v = game.view, W = game.screen.W, H = game.screen.H, F = UI.frame, o = v.p(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6), P = SEATS.map(q => v.p(q[0], q[1])), X = P.map(q => q[0] - o[0] + W / 2), foot = Math.max(...P.map(q => q[1])) - o[1] + H / 2 + 3, l = F.l + 12, r = W - F.r - 12, a = Math.min(...X), b = Math.max(...X);
+  const v = game.view, W = game.screen.W, H = game.screen.H, F = UI.frame, o = v.p(mover.x, mover.y, 16 + Math.max(0, mover.z) * eyeUp()), P = SEATS.map(q => v.p(q[0], q[1])), X = P.map(q => q[0] - o[0] + W / 2), foot = Math.max(...P.map(q => q[1])) - o[1] + H / 2 + 3, l = F.l + 12, r = W - F.r - 12, a = Math.min(...X), b = Math.max(...X);
   const head = v.p(mover.x, mover.y, mover.z)[1] - o[1] + H / 2 + E.charView(v).bz * 35 * (mover.size || 1), up = Math.min(0, Math.max(H - F.b - (byTouch() ? 6 : 26) - foot, F.t + 12 - head)), side = a < l && b > r ? (l + r - a - b) / 2 : a < l ? l - a : b > r ? r - b : 0;
   return [E.clamp(side, l + 30 - W / 2, r - 30 - W / 2), up];
 }
@@ -3934,7 +3934,7 @@ function leanStep(dt) {
 function leanOff() { if (fair && fair.leans) { game.cam.offset = null; fair.leans = false; fair.lean = 0; } }
 /** the show, a step: what he does, how they like it, and when it is over */
 function showStep(dt) {
-  const S = fair.show, now = fair.own ? doing() : null; S.here = inCells(EARSHOT, mover); S.flash = Math.max(0, S.flash - dt * 2.4); S.missed = Math.max(0, S.missed - dt); S.since += dt; S.ringK = E.approach(S.ringK, now && tune().on && !(now === 'round' && two().beat === 'meet') ? 1 : 0, dt * 4);
+  const S = fair.show, now = fair.own ? doing() : null; S.here = inCells(EARSHOT, mover); S.flash = Math.max(0, S.flash - dt * 2.4); S.missed = Math.max(0, S.missed - dt); S.since += dt; S.ringK = E.approach(S.ringK, now && tune().on && now !== 'cards' && !(now === 'round' && two().beat === 'meet') ? 1 : 0, dt * 4);
   if (now && S.here) {
     if (now !== S.what && now !== 'horn') { S.what = now; if (!S.kinds.includes(now)) { S.kinds.push(now); if (S.kinds.length > 1) S.k = Math.min(1, S.k + .1); } }
     S.on += dt; S.idle = 0; S.k = Math.min(1, S.k + dt * (onStage(mover) ? .05 : .026) * (S.k < .5 ? 1 : .3)); S.best = Math.max(S.best, S.k);
@@ -4015,6 +4015,55 @@ station('fair', 'crowd', { sign: [1216, 1130, 42, 3 * T], spot: [1216, 1106, 0, 
     for (const p of F.people) if (p.hey > 0 || p.cry > 0) r.textAt(p.x, p.y, p.z + 42 * up * (p.rig.o.size || 1), p.hey > 0 ? W('street.hey_' + (p.says + 1)) : W('fair.cry_' + (1 + (p.i >> 1) % 3)), p.hey > 0 ? '#ffffff' : '#ffe690');
   },
   info: () => ({ people: fair.people.map(p => ({ x: p.x, y: p.y, z: p.z, going: p.going, act: p.act && !p.act.done ? p.act.name : null, near: p.near, lamp: p.lamp || 0, size: p.rig.o.size || 1, bumps: p.bumps, facing: p.facing, round: !!p.round && !!two(), parts: !!p.round && !two(), wet: p.wet || 0 })), her: fair.people.indexOf(fair.her), show: Object.assign({}, fair.show, { kinds: fair.show.kinds.slice() }), doing: doing(), lean: fair.leans ? game.cam.offset.slice() : null, sign: !STATIONS.find(s => s.id === 'crowd').plate[5], flowers: fair.flowers.length, answered: fair.answered || 0, answers: Object.keys(ANSWERS) }) });
+/* CHARADES  a hat full of cards on a stool by the stage's ramp. The use button draws the next one: what it says rises over him, he goes up to the middle of the boards and is that, a bear, a ghost, a wobbly table (CARDS: the captured
+ *   clips that are acting, dancing and drill, docs/CLIPS.md), and the fair comes to the front and guesses. Two guess wrong, then one has it, and they cheer; when he has done he bows, and they clap for it (THE SHOW). On the boards the same
+ *   button draws the next card. The stick, a jump, a blow, whatever else he does, ends it there and then. A body that has not the clips is offered no card */
+const CARDS = [   // [the card (its word: card.<id>), how far he is turned from the front (radians), its clips, one after another: a loop goes on till it is guessed]
+  ['bear', .9, 'Bear'], ['ghost', .3, 'Ghost'], ['chicken', .6, 'Chicken'], ['dead', .7, 'Zombie_Rise', 'Zombie Yell', 'Zombie_Walk_Loop'], ['clockwork', .4, 'Robot'], ['snake', .9, 'Dance Body Roll'],
+  ['monkey', .3, 'Monkey'], ['coals', .4, 'Salsa_Loop'], ['dragon', .6, 'Dragon'], ['jack', 0, 'Jumping_Jacks_Loop'], ['golem', .7, 'Frankenstein_Walk_Loop'], ['table', 0, 'Charleston_Loop'], ['gorilla', .9, 'Gorilla_Walk_Loop'],
+  ['top', 0, 'Breakdance_Helicopter'], ['apples', .3, 'Dance Reach Hip'], ['strongman', 1.2, 'Pushup'], ['swallow', 1.1, 'Flying Forward Super'], ['bowman', 1.1, 'Bow Pull Back', 'Bow Release']];
+const HAT = { x: 1110, y: 984, z: 0, hx: 5, hy: 5 }, BOARDS = [1214, 1008], WRONG = 8;   // (WRONG: so many guesses there are that are none: fair.guess_1 ...)
+E.SHAPES.pgCardHat = { foot: [-6, -6, 6, 6], mats: { w: 'oak', d: 'walnut', h: '#2a2632 cloth', r: '#b83a30', c: '#f4ecd8' }, parts: [['ring', 3, 3.6, ['cyl', 'd', [0, 0, 0], .8, 9]], ['cyl', 'w', [0, 0, 9], 5.4, 1.4], ['cyl', 'h', [0, 0, 10.4], 3.7, 6.2],
+  ['cyl', 'r', [0, 0, 14.4], 3.85, 1.3], ['cyl', 'h', [0, 0, 16.4], 5.7, .7], ['box', 'c', [-1.4, .4, 16.6], [2.7, .4, 4], { rot: [6, 20, -12] }], ['box', 'c', [1.2, -.5, 16.6], [2.7, .4, 4.6], { rot: [-8, -14, 9] }], ['box', 'c', [.3, 1.1, 16.6], [2.6, .4, 3.4], { rot: [12, 4, 24] }]] };   // the hat, its brim up, on a three-legged stool
+let card = null;   // the one he is at: { i, id, clips, t: seconds at it, going: he is on his way to the boards, by: when it is guessed, got: when it was (null: not yet), n: guesses so far, shouts: [{ p: who, w: what, t: how long it is over him yet, ok }] }
+/** it is over: whoever has the button, the stick or his feet has him */
+function cardDrop() { if (!card) return; const on = !card.going; card = null; if (on && RC && RC.playing) RC.stop(.18); }
+/** clip k of a card's, and after a one-shot the next: round again until somebody has guessed it, and then his bow */
+function cardClip(C, k) { RC.play(C.clips[k % C.clips.length], { fade: k ? .16 : .25, out: .35, until: null, then: () => { if (card === C) { if (C.got === null) cardClip(C, k + 1); else cardBow(); } } }); }
+function cardBow() { card = null; fair.hat = 6; if (RC && RC.playing) RC.stop(.35); mover.play('bow'); }
+/** the next card out of the hat, and up with it */
+function cardDraw() {
+  cardDrop(); const i = fair.card = (fair.card + 1) % CARDS.length, [id, aside, ...clips] = CARDS[i], before = clips.slice(0, -1).reduce((q, n) => q + CLIPS.clips[n].dur, 0); playQuit(); gestQuit(); gest = null; if (blade.busy) blade.cancel(); bladeStep(true);
+  card = { i, id, clips, aside, t: 0, going: true, stick: pushed(), by: Math.max(5, before + 1.4), got: null, n: 0, shouts: [] }; sfx('pickup'); say(W('card.' + id));
+}
+/** the way to the boards' middle, a step of it: straight there and up the ramp (goDo's walk goes over no edge). The stick pushed anew has him back */
+function cardGoes(C, dt) {
+  const dx = BOARDS[0] - mover.x, dy = BOARDS[1] - mover.y, d = Math.hypot(dx, dy); if (!pushed()) C.stick = false; if ((pushed() && !C.stick) || C.t > 5 || !mover.onGround || (mover.action && !mover.action.done) || mover.seated) { cardDrop(); return; }
+  if (d < 4) { C.going = false; C.t = 0; C.face = toCamera() + C.aside; mover.vx = mover.vy = 0; cardClip(C, 0); } else { mover.vx = dx / d * STEP_V; mover.vy = dy / d * STEP_V; mover.facing = E.approachAng(mover.facing, Math.atan2(dy, dx), dt * 9); }
+}
+/** one of them calls out what he takes it for; ok: he has it, and all of them are beside themselves */
+function cardGuess(C, ok) {
+  const N = fair.people.filter(p => !p.G.stage && !p.round), p = N[(C.i * 3 + C.n * 2) % N.length], S = fair.show; p.ans = { name: ok ? 'joy' : 'point', t: 0 }; p.lookT = 2; p.look = null;
+  C.shouts.push({ p, ok, t: ok ? 2.6 : 1.7, w: ok ? W('fair.right', { what: W('card.' + C.id) }) : W('fair.guess_' + (1 + (C.i * 2 + C.n) % WRONG)) }); C.n++;
+  if (ok) { C.got = C.t; S.k = Math.min(.98, S.k + .35); S.best = Math.max(S.best, S.k); for (const q of fair.people) if (q !== p && !q.round) { q.ans = { name: ['applaud', 'pump', 'joy'][q.i % 3], t: .12 + .07 * q.i }; q.lookT = 2; } hear('ppl_cheer'); } else { const q = N[(C.i * 3 + C.n * 2 + 1) % N.length]; if (q !== p) q.ans = { name: C.n & 1 ? 'shrug' : 'laugh', t: .5 }; hear('ppl_ooh', .6); }
+}
+station('fair', 'charades', { sign: [HAT.x, HAT.y + 1, 27, 3 * T], spot: [HAT.x - 4, HAT.y + 34, 0, -Math.PI / 2], howto: 2,
+  enter() { card = null; fair.card = -1; fair.hat = 0; map.solid('pgCardHat', HAT.x, HAT.y, 0); useHow.set(HAT, { kind: 'fixture', get range() { return onStage(mover) ? 240 : 17; }, get arc() { return onStage(mover) ? Math.PI : undefined; }, id: () => (onStage(mover) ? 'card_next' : 'card'), word: 'card' }); },   // (on the boards it is his wherever he is there)
+  reset: cardDrop, turned: cardDrop, sleep: cardDrop,
+  step(dt, I) {
+    const C = card; fair.hat = Math.max(0, fair.hat - dt); HAT.z = mover.z; if (!C) return; C.t += dt; for (const q of C.shouts) q.t -= dt; if (C.going) { cardGoes(C, dt); return; }   // (HAT.z: the button minds how high a thing is, and he is on the boards)
+    const m = I.move(); if (Math.hypot(m[0], m[1]) > .5 || !mover.onGround || (mover.action && !mover.action.done) || blade.busy || mover.seated || !onStage(mover) || !RC) { cardDrop(); return; }
+    mover.facing = E.approachAng(mover.facing, C.face, dt * 9); if (C.got === null) { if (C.t > C.by) cardGuess(C, true); else if (C.n < 2 && C.t > 1.5 + 1.7 * C.n && C.by - C.t > .8) cardGuess(C, false); } else if (C.t - C.got > 2.2) cardBow();
+  },
+  busy: () => !!card, state: () => (card && !card.going ? { sheathe: true } : null),
+  usable(out, free) { if (RC && person(yrig) && (free || card) && (onStage(mover) ? card || fair.hat > 0 : Math.hypot(mover.x - HAT.x, mover.y - HAT.y) < 50)) out.push(HAT); },
+  use(t) { if (t !== HAT) return false; cardDraw(); return true; },
+  draw(r) {
+    if (!card) return; const up = MOV_tall(r.view); for (const { p, w, t, ok } of card.shouts) if (t > 0) r.textAt(p.x, p.y, p.z + 44 * up * (p.rig.o.size || 1) + (ok ? 3 * Math.sin(Math.PI * Math.min(1, (2.6 - t) * 4)) : 0), w, ok ? '#ffe690' : '#ffffff');
+    if (card.id === 'swallow' && !card.going) r.queue(mover.x, mover.y, mover.z + 30, g => { const a = onHero(r, V_mid(yrig.J)), b = r.w(mover.x, mover.y, mover.z + 74 * up); px.line(g, a[0], a[1], b[0], b[1], '#c8b088'); }, { bias: .1 });   // (a rope from the rafters holds him up)
+  },
+  info: () => ({ card: card && card.id, going: !!card && card.going, clip: RC && RC.name || null, t: card ? card.t : 0, got: card ? card.got : null, n: card ? card.n : 0, says: card ? card.shouts.filter(q => q.t > 0).map(q => q.w) : [], again: fair.hat, cards: CARDS.map(c => c[0]), clips: CARDS.flatMap(c => c.slice(2)) }) });
+const V_mid = J => E.V3.lerp(J.hipC, J.shC, .6);   // (between his hips and his shoulders)
 /* THE STAND  what is held high: a lantern, a flag and an umbrella in a rack beside the way in (RACKS.stand). In his hand they hang at his side; the attack button holds one up over his head, and takes it down again, at whatever pace he goes.
  *   Up, at the fair, each has what it is for (fair.sky, each 0 to 1, eased; skyStep):
  *     the lantern     dusk: the light goes (the game's own ambient), the footlights, the boards and small lamps among the flags shine, fireflies come out of the green, and everybody lights a lantern of his own
