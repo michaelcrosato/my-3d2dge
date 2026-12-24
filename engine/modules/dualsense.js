@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module DUALSENSE v0.185.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.186.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 

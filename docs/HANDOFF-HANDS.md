@@ -13,7 +13,7 @@ And its end (2026-12-23): "lets start winding what we have going on down now, ma
 
 ## Where it stands
 
-Nothing is running. 52in1 still has v0.185.0.
+Nothing is running. The critics' mends are on main with 0.186.0 (2026-12-23), the release the owner asked to have on 52in1.
 
 **On main** (#526 to #552; each is told in [Progress](#progress)). The engine has every move the survey found missing (sections 25 to 38). The yard has a station for each but those of the farm's work, the works and the green. Emberdeep has
 the whole first wave: foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
@@ -24,11 +24,6 @@ of feelings, a hound that comes along, wolves, a boar, a pack's banner.
 
 | Branch | What it is | How far it is | What is next |
 |---|---|---|---|
-| `claude/wave-places` | critics' finds about places | all eight mended in the code | run its suites to the end (homecoming, banner, altars, edge-bridges, heard; `hub-sim`) |
-| `claude/wave-touch` | critics' finds by touch | five of six. Open: two placers (the hound's, the sluices') make the step into a depth up to 18 ms longer | that one, its suites |
-| `claude/wave-bodies` | critics' finds about bodies | six of eight. Open: depth 3's waystone is held by wisps out over the void; the burnt dead are too light on bright floors | those, a check for the leak it mends, then `ed-print-test` and `hub-sim --purity`: far foes are posed less often now |
-| `claude/wave-hands` | critics' finds about hands | four of eleven (whose key stands over a foe, a burning foe in his hands, Whirlwind and the use key, the pad's sign in a hug) | the other seven |
-| `claude/wave-words` | critics' finds about words | two of nine: tips come one at a time and never over a fight, and that what he finds is for wearing is said first. `ed-party-sim --only census` still wants its rows | the other seven |
 | `claude/hands-yard-works` | Y78: the farm's tools and beasts, the works | built, reviewed, its 17 findings worked through. The beasts' suite had four failures being looked at (the way from the east, the time home takes, a push at the fence, the corner) | each finding checked against the branch, then merge |
 | `claude/hands-green` | A12y: the green's games, and the closing check that every engine name has a station | built, reviewed, its findings worked through but for one: clubs taken at a ball far from the bag | that one, its suites, then merge after Y78 |
 | `claude/hands-rooms` | B3b: rooms and gates made by hand | built (its commits tell it), never reviewed | review, mend, merge |
@@ -39,17 +34,16 @@ of feelings, a hound that comes along, wolves, a boar, a pack's banner.
 
 A11c, the side view's verbs in the yard's side course, was built and never merged: the owner is taking the side course out, and its branch went at the owner's word (2026-12-23).
 
-**Faults on main that six critics found, mended on those branches and nowhere else.** They played the first wave as a newcomer, a veteran, two players, by touch, by eye and from the engine room: five found it better than v0.185.0, the engine room as sound and dearer.
-No release before at least these are in:
+**What six critics found.** They played the first wave as a newcomer, a veteran, two players, by touch, by eye and from the engine room: five found it better than v0.185.0, the engine room as sound and dearer. Of their 42 finds all ten
+that had to be mended before a release are (0.186.0), and 16 more. Open, 16, each told in full with where and how in `reports/weigh.md` (on the machine this was made on, below):
+- *Bodies:* depth 3's waystone is held by wisps that hover out over the void, where a sword hardly reaches them; on bright floors the burnt dead are milk chocolate, not charred.
+- *Hands:* a kneeling foe is a flicker to whoever goes on striking; Codex can hardly reach whoever kneels for him; past the opening a Brute is dead before it takes hold of anybody; over a fallen friend the held button picks up a husk;
+  two tips say USE where a phone has no such button; one press more than it takes throws him off the giant; three knobs' words are not true at their ends.
+- *Words:* a guest's line covers the signs over his head; the depth's card lies on the hero of a phone on its side; there the end of an altar's price is under the Dodge button; a blow aimed at a foe behind the skill bar opens Skills;
+  the death screen names the last scratch; a guest is not told which button his first art is on.
+- *Touch:* two placers (the hound's, the sluices') make the step into a depth up to 18 ms longer.
 
-- Every body that climbs out of the floor leaves about 178 KB behind for good: 4 MB a minute in the Proving Grounds (`wave-bodies`).
-- With outlines off, or whenever the game drops them to keep its pace, foes rub black boxes out of the floor (`wave-bodies`). In a gust the Wanderer's cape shoots across the screen (`wave-bodies`).
-- In versus over 52in1, another's shoulder throw puts the engine's red error box on the other guests' screens (`wave-places`).
-- At the first homecoming Pip stands in the portal, and the way to the merchants leads back through it (`wave-places`).
-- By touch the hound cannot be stroked, and a light carried for five seconds is thrown through the wheel of feelings (`wave-touch`).
-- In depth 3 every tip held back until then comes at once, over the fight (`wave-words`). A second player who reads the first tome sees raw tags (open).
-
-**A frame** costs a tenth to a third more than in v0.185.0, a slowed phone 20 to 40 %; `wave-bodies` wins back a third to three quarters of that by posing foes nobody sees an eighth as often.
+**A frame** costs a twentieth to a quarter more than in v0.185.0 (the middle one: the town 3.4 to 4.0 ms, depth 1 4.2 to 4.4, depth 5 4.0 to 5.1; one run), now that foes nobody sees are posed an eighth as often.
 
 **Decided by the owner since, and on main with #558** (2026-12-23): the playground's side course is gone, and so are the three-quarter and the brawler view everywhere, the Mocap Lab and To check; a side view of the
 ground world is the third beside iso and top-down; the main menu, Settings and the character select are drawn on the canvas, with one kit of rows (`60a-rows.js`). What that asks of the branches above:
@@ -63,14 +57,12 @@ ground world is the third beside iso and top-down; the main menu, Settings and t
 
 ### Next, in this order
 
-1. **The critics' mends**: the five `wave-` branches to the end, together one request or two. They merge cleanly with main as it was at #552.
-2. **A release** with the cleanup session's work (0.186.0; nothing of it is written yet). Say in its notes that a new game no longer opens in the town: it falls straight into depth 1. Then **ask the owner** about 52in1.
-3. **The yard**: Y78, then A12y with its closing check. With them the first half of the goal is done. `E.ACTIONS.goIn` (in at a doorway) has lost its only station with the side course: give it a doorway, or its reason in `tools/yard-names-test.mjs`.
-4. **Rooms, bosses, packs at rest**: each reviewed, mended, merged, in that order.
-5. **Beasts by hand and the arts** to the end, the same way.
-6. **What is not begun**: the hook (A9g), Emberhold inside (B6), what is heavy (B4c), the lost delvers (A10g), builds (B8), the show (B10, last). Their specs are [at the end](#specs-of-what-is-begun-and-of-what-is-not).
+1. **The yard**: Y78, then A12y with its closing check. With them the first half of the goal is done. `E.ACTIONS.goIn` (in at a doorway) has lost its only station with the side course: give it a doorway, or its reason in `tools/yard-names-test.mjs`.
+2. **Rooms, bosses, packs at rest**: each reviewed, mended, merged, in that order.
+3. **Beasts by hand and the arts** to the end, the same way.
+4. **What is not begun**: the hook (A9g), Emberhold inside (B6), what is heavy (B4c), the lost delvers (A10g), builds (B8), the show (B10, last). Their specs are [at the end](#specs-of-what-is-begun-and-of-what-is-not).
 
-**Waits on the owner:** 52in1, once there is a release.
+**What is still open of the critics' finds** (above) goes best with whatever of these touches the same part.
 
 ### How to pick it up
 

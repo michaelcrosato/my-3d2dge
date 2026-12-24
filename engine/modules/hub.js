@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB v0.185.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 

@@ -5,6 +5,59 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.186.0 (2026-12-23)
+
+Emberdeep is played with the hands: a foe on its knees is finished or thrown, chests open, bridges fall, light is carried,
+a dog comes along. Its menus are in its own pixels, and it is seen from three sides, one of them new. 31 merges since the
+build of 0.185.0. **A new game no longer opens in the town: it falls straight into depth 1**, and the town is the hero's first
+homecoming. No old number of the balance was tuned; `?moves=off` plays without the hands (not the game of before: its
+levels are others now).
+
+- **Emberdeep, the first minutes**: the first two depths are laid out by hand, without a word of text (his keys show where he
+  looks, each until he has pressed it once): a lit chest where he lands, foes that kneel instead of dying, a fire that runs
+  from keg to keg to a wall with light behind it, a tome that gives a skill nobody can buy, and at the end a giant who takes
+  hold of him and can be climbed and ridden. The first homecoming is the whole town in a ring round him.
+- **Emberdeep, the fight**: a foe that can be had sinks to its knees with the key over it: a tap finishes it (24 ways, by the
+  place, the foe and the weapon), held it is lifted overhead and thrown into its pack. Every foe falls by what struck it. What
+  ails a body is seen on it: statues in ice, reeling, burning, wet, afraid. The dodge answers the room (over a low wall, a
+  backflip off a tall one, a slide on ice), and the third blow of a chain answers the stick.
+- **Emberdeep, the depths**: chests, barred, cursed, and from depth 3 some that bite; barrels, crates and pots that burst; altars;
+  rope bridges that come down with whoever is on them; an ore cart, chains and cages; the blade driven into a rune; a lantern to
+  carry and throw; a sluice to wind; seven depths with a shape of their own; the way down is a leap into the waystone, and each
+  depth has its own landing. From depth 2 on a stray dog that comes along for good, wolves that hunt as a pack, a boar, a
+  pack's banner to pull out of the ground.
+- **Emberdeep, the town**: its people talk with their hands and have a life of their own; a wheel of feelings (the use button
+  held where there is nothing to use; EMOTE by touch) has him wave, bow, dance or sit, and they answer.
+- **Three views**, everywhere: isometric, top-down and **from the side**, which is new: the world is cut open where the hero
+  stands, so nothing in front hides him, and up and down still walk him through it. The three-quarter and the brawler view are
+  gone from the engine, Emberdeep, the playground and the Asset Lab.
+- **Menus**: Settings (a new layout; a search that knows a player's words: "dog", "fps", "god mode") and the character select are
+  drawn in the game's own pixels, for a mouse, the keys, a pad and a finger. The title: Continue (once there is a game), New
+  Game, which leads to the character select, Proving Grounds, Playground, Multiplayer, Gallery, Settings.
+- **The playground** (on the title now) is one yard, with a farm, a fair, a gorge, a range, a sand ring and a row of fourteen
+  things that ail him; 73 stations; and charades: a hat full of cards, the stage, and a crowd that guesses. Its side course went.
+- **Gone**: the Mocap Lab and every captured clip nothing plays (36 stay: `docs/CLIPS.md`), its importers, the To check cards
+  and the Notice Board.
+- **Engine, the figure and what it does** (off until a game asks; a game that says none of it draws the same figure to the bit):
+  falls and deaths by what struck him, finishers and the throw (25 to 27), eighteen ailments (28), a second hand for a shield, a
+  blade or a torch, gestures with the whole body, holds and mounts (31), animals, tools, heavy things (34), other ways along,
+  friends, every ground verb from the side (37), a ball caught out of the air (38). The names: `API.md`, `API-INDEX.md`.
+- **Engine, the side view of a tile map** (13g): `view: 'side'` on an `E.TileMap`; `r.cut`, `map.cutAt`, `map.air`, `map.haze`,
+  `map.laid`; `{ gives: true }` for scenery that is not to hide him; `r.shows(x, y, z)`. A game that used `threequarter` or
+  `brawler` makes the view itself: `new E.View(id, label, yaw, pitch, scale, zBoost)` (`API.md`, Views). `r.actor`'s `own`:
+  a drawing that rubs out or tints what it finds gets a picture of its own.
+- **Mended before it went out**, of what six critics found in it: a body that climbed out of the floor left 155 KB behind for
+  good; with outlines off foes rubbed holes into the floor; a cape shot across the screen in a gust; another's throw put an error
+  box on the guests' screens in versus; Pip stood in the portal; a finger could not stroke the dog, and a light carried for five
+  seconds was thrown through the wheel; every held-back tip came at once in depth 3; a second player read raw tags off the
+  first tome; in a split both players' keys stood over one foe. And a mouse at rest no longer takes the focus from the keys.
+- **What it costs**: there is more in it. The middle frame's work, against 0.185.0 (`tools/bench.mjs`, one run on a desktop with other
+  work on it): the town 3.4 -> 4.0 ms, depth 1 4.2 -> 4.4, depth 5 4.0 -> 5.1; the title is there a tenth of a second later from a
+  disk and about half a second over a slow line. The play file is 12.6 MB, where it was 11.7.
+- **Tools**: a test file a station (`tools/stations/`), sixty suites for what hands do (`tools/hands/`), any move filmed for the three
+  heroes in the three views (`tools/move-film.mjs`), and a check of what a shared world's copies move for themselves
+  (`hub-sim --purity`).
+
 ## 0.185.0 (2026-12-22)
 
 Emberdeep's frames are three to nearly five times lighter than in 0.184.0, it opens faster, and it no longer fills a
