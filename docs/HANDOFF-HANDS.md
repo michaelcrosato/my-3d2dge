@@ -55,7 +55,7 @@ An open find goes best with whatever of these touches the same part. Two package
   - its checks, till the job `tests` has ended: `gh api "$R/commits/$(git rev-parse HEAD)/check-runs?per_page=50" --jq '.check_runs[] | "\(.status) \(.conclusion) \(.id) \(.name)"'`; what a share says: `gh api $R/actions/jobs/<id>/logs | grep -E "FAIL"`
   - what Codex wrote, some minutes after it was opened: `gh api $R/pulls/<n>/comments --jq '.[] | "\(.path):\(.line) \(.body)"'` (nearly always right: check it, mend it, give it a test)
   - merge: `gh api -X PUT $R/pulls/<n>/merge -f merge_method=squash -f sha=$(git rev-parse HEAD) -f commit_title="... (#<n>)"`
-- **Branches** are `claude/<name>`, cut from today's main, one a package. A pull request that waits while main moves merges main in (`CLAUDE.md`, A conflict with main). A merged branch may not let itself be deleted from there: name it in the last report, for the owner.
+- **Branches** are `claude/<name>`, cut from today's main, one a package. A pull request that waits while main moves merges main in (`CLAUDE.md`, A conflict with main). GitHub deletes a merged one by itself; one that was given up may not let itself be deleted from there: name it in the last report, for the owner.
 - **Push after every step.** A cloud machine that stands idle can be taken away, and what was not pushed with it.
 - **How a package was built, and what paid off every time:** one agent builds, a second that owes it nothing reviews (pictures first), a third mends; whoever runs it looks at the pictures themself, runs the suites that hold it, and opens the request.
 
