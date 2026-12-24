@@ -86,6 +86,8 @@
  *                lip his figure is drawn down (by the figure itself where its hands are told the lip, the engine's section
  *                11j; else MOV_drawZ, PGH.holdZ and holdK), with no shadow under him; what he carries on his scale, what is in
  *                his hand through his figure's view (yardDraw's bodyPt, atShape, heldZ).
+ *   THE GREEN    the yard's last ground, along its south edge: games with a ball, a strong man, work and thought, each with one button and the stick, and a count of the
+ *                day's best; and with it a mark to land on under the cliff, the pond's shore, and a walk of his own for each of the street's people (THE GREEN, below)
  * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, so a
  * move can be checked on a filmstrip. window.__ed.PG is its handle for a test or a console: PG.state(), PG.hero(id),
  * PG.version(v), PG.station, PG.prompt, PG.said, PG.spots and PG.spot(id) (a station's reset point, and him put there),
@@ -478,18 +480,21 @@ const shadeDraw = g => shadeOver(g);
 /* ---- starting again at once (the plan's bigger playground, its third tool): Y puts him back at the reset point of the station he is at, or was
  * last at, as START says he starts there: his breath (full, half, spent), his hearts (3, 2, 1: on the last he limps), his hands (empty, or a pot
  * lifted), and how he arrives (standing, or going the way the station faces at a walk, a run or a sprint until the stick is touched). Each is set
- * from the menu's START AS rows and none is played for. Two more rows there say what his body is, at once and at every start: its weight and its
- * size (bodyAs). START.last: the last station he was at that has a reset point; go: his arrival, while it
+ * from the menu's START AS rows and none is played for. Three more rows there say what his body is, at once and at every start: its weight, its
+ * size, and how he walks (START_MOOD: the engine's E.MOODS, each at a pace of its own, and a staggering one goes where his feet do: moodRun; all three: bodyAs). START.last: the last station he was at that has a reset point; go: his arrival, while it
  * lasts ({ a: the way, t: how long }); pot: the tool's own pot (the yard's three stay at their station) ---- */
-const START = { breath: 0, hearts: 0, hands: 0, pace: 0, weight: 0, size: 0, last: null, go: null, pot: null };
-const START_N = { breath: 3, hearts: 3, hands: 2, pace: 4, weight: 4, size: 4 }, START_BREATH = [1, .5, 0], START_PACE = [0, .45, 1, 1], START_MASS = [1, .5, 2, 4], START_SIZE = [1, .5, 1.5, 2];
+const START = { breath: 0, hearts: 0, hands: 0, pace: 0, weight: 0, size: 0, mood: 0, last: null, go: null, pot: null };
+const START_MOOD = [null, 'march', 'skip', 'stagger', 'tiptoe', 'cane', 'sulk'], MOOD_PACE = { march: .62, skip: .8, stagger: .46, tiptoe: .36, cane: .34, sulk: .42 };   // (MOOD_PACE: his run, as a share of his own)
+const START_N = { breath: 3, hearts: 3, hands: 2, pace: 4, weight: 4, size: 4, mood: START_MOOD.length }, START_BREATH = [1, .5, 0], START_PACE = [0, .45, 1, 1], START_MASS = [1, .5, 2, 4], START_SIZE = [1, .5, 1.5, 2];
 /** what his body is (the plan's B11; the engine's section 11m): the weight and the size chosen, told to the yard's body. One never chosen is never
  *  told, so the body is as it was. k: the one of the two just chosen, which the body he has takes at once */
-function bodyAs(m, k) { if (START.weight || k === 'weight') m.mass = START_MASS[START.weight]; if (START.size || k === 'size') m.size = START_SIZE[START.size]; }
+function bodyAs(m, k) { if (START.weight || k === 'weight') m.mass = START_MASS[START.weight]; if (START.size || k === 'size') m.size = START_SIZE[START.size]; if (START.mood || k === 'mood') { const w = START_MOOD[START.mood], q = w ? MOOD_PACE[w] : 1; if (!m.paces) m.paces = [m.walk, m.run, m.sprintSpeed]; m.mood = w; [m.walk, m.run, m.sprintSpeed] = m.paces.map((v, i) => (i ? v * q : Math.min(v, m.paces[1] * q))); } }
+/** a staggering one's way: the stick's, a little to one side and the other of it, on his own clock (what his body is told in place of the stick; null for any other) */
+function moodRun(I) { if (START_MOOD[START.mood] !== 'stagger' || !mover.onGround) return null; const mv = I.move(), l = Math.min(1, Math.hypot(mv[0], mv[1])); if (l < .1) return null; const g = game.view.screenDirToGround(mv[0], mv[1]), a = Math.atan2(g[1], g[0]) + .62 * Math.sin(yt * 1.9) + .25 * Math.sin(yt * 4.7); return { move: [Math.cos(a) * l, Math.sin(a) * l], sprint: I.down('sprint') ? 1 : 0, jump: I.down('jump'), jumpPressed: I.pressed('jump'), crouch: I.down('crouch') }; }
 /** a START AS row's words: what it sets and to what */
 const startRow = k => W('starts.' + k + '.' + START[k]);
-/** the next choice of one of the six (k: 'breath', 'hearts', 'hands', 'pace', 'weight' or 'size'), or the choice i. The last two are his at once */
-function startAs(k, i) { if (!(k in START_N)) return; START[k] = i === undefined ? (START[k] + 1) % START_N[k] : E.clamp(i | 0, 0, START_N[k] - 1); if (mover && (k === 'weight' || k === 'size')) bodyAs(mover, k); sfx('select'); }
+/** the next choice of one of the seven (k: 'breath', 'hearts', 'hands', 'pace', 'weight', 'size' or 'mood'), or the choice i. The last three are his at once */
+function startAs(k, i) { if (!(k in START_N)) return; START[k] = i === undefined ? (START[k] + 1) % START_N[k] : E.clamp(i | 0, 0, START_N[k] - 1); if (mover && (k === 'weight' || k === 'size' || k === 'mood')) bodyAs(mover, k); sfx('select'); }
 /** under the place's label, what he starts with that is not as a visit begins (the yard's new version) */
 const startLine = () => { if (PS.version !== 'new') return null; const on = Object.keys(START_N).filter(k => START[k] > 0); return on.length ? W('tool.start', { how: on.map(startRow).join(', ') }) : null; };
 /** back to the reset point of the station he is at, or was last at, as START says. -> true when he was put there */
@@ -648,6 +653,7 @@ function actShow(name) {
 function showOff() { const G = ACTS.show; if (!G) return; ACTS.show = null; if (ACT_AIMS[G.name]) { [PS.ready, PS.away] = G.was; if (mover && yrig) bladeStep(true); } }
 /** a step of it, and what his body is told while it is an aim (null otherwise): the button held for a full draw and let go, his feet still. The stick, a button, a hit, a hold: it is over */
 function aimRun(dt, I) {
+  const L = south('led', dt, I) || moodRun(I); if (L) return L;         // (a ground's own word first, while the stick is a game's: THE GREEN'S GAMES; then the way of one who staggers)
   const G = ACTS.show; if (!G) return null; const mv = I.move(), aims = !!ACT_AIMS[G.name]; G.t += dt;
   if (Math.hypot(mv[0], mv[1]) > .3 || PRESSES.yard.some(a => I.pressed(a)) || I.pressed('interact') || mover.stun > 0 || mover.downed || !mover.onGround || mover.action || (aims ? G.t > AIM_SHOW && !mover.aiming : G.t > STEER_SHOW)) { showOff(); return null; }
   return aims ? { move: [0, 0], aim: G.t < AIM_SHOW } : null;
@@ -1260,7 +1266,7 @@ function stationLine() {
 /** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by
  *  touch the verb alone), else how to do the station's move; above the touch buttons by touch. -> its top */
 function pgPrompt(g, W0, H, top) {
-  const id = usePrompt(), ride = id && south('how'), how = id ? null : stationLine(); if (!id && !how) return top;   // (ride: on a thing he drives, how it is driven, over what gets him off it)
+  const id = usePrompt(), ride = id && south('how'), line = id ? null : stationLine(), own = !id && PS.place === 'yard' && south('tells'), how = !own ? line : own === true ? null : TX('playground.' + own); if (!id && !how) return top;   // (ride: on a thing he drives, how it is driven, over what gets him off it)
   const s = id ? promptText(TX('playground.prompt.' + id, howVals())) : keysIn(how), F = UI.frame, lh = UI_lh(10), f = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
   const side = TOUCH.el && F.actL > 0, w0 = side ? F.actL - 4 : W0, rows = t => E.font.width(t) <= w0 - 12 ? [t] : E.font.wrap(t, w0 - 12).slice(0, 2), H0 = ride ? rows(keysIn(TX('playground.' + ride))) : [], R = [...H0, ...rows(s)], y = top - 3 - R.length * lh, cx = Math.round(w0 / 2);   // (by touch: the room left of the touch buttons, at the foot)
   R.forEach((l, i) => UI_say(g, l, cx, y + i * lh, id && i >= H0.length ? '#ffffff' : '#e8e0f8', f));
@@ -1341,6 +1347,7 @@ function wordDraw(g, W0, H, low, off) {
   const at = (cx, y, room) => { const big = !feed.quiet && ww * 2 <= room, w = ww * (big ? 2 : 1) / 2 + 3, h = (big ? 14 : 7) + UI_up(); return { cx, y, big, box: [cx - w, y - 12, cx + w, y + h + 2] }; };   // (box: over all of its rise)
   const P = { top: at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16) }; const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
   if (AIMED && HIM[0] && !TOOLS.sheet) { const [a, b] = [HIM[0], AIMED].sort((p, q) => p[1] - q[1]), y0 = a[3] - F.t, y1 = b[1] - F.t; if (y1 - y0 > 30) P.gap = at(W0 / 2, Math.round((y0 + y1) / 2) - 3, W0 - 16); }   // (from above he and it are at the picture's two ends, and the room is between them)
+  if (TOOLS.sheet && HIM.length > 3) { const y0 = Math.max(HIM[0][3], HIM[1][3]) - F.t, y1 = Math.min(HIM[2][1], HIM[3][1]) - F.t; if (y1 - y0 > 26) { const c = Math.round((y0 + y1) / 2) + 2; if (feed.at !== 'gap' || Math.abs(c - feed.mid) > 7) feed.mid = c; P.gap = at(W0 / 2, feed.mid, W0 - 16); } }   // (and on the sheet the room between him in the upper two views and him in the lower two, wherever that is: under his sail he hangs high)
   if (low && TOOLS.sheet) mid(); if (low && ww <= lw - 12) P.low = at(lw / 2, low - 18 - UI_up(), lw - 12); if (low && !P.mid) mid();
   const n = k => covered(P[k].box, off), best = Object.keys(P).reduce((a, b) => (n(b) < n(a) ? b : a));
   if (!P[feed.at]) feed.at = best; else if (!feed.moved && n(feed.at) > 0 && !n(best)) { feed.at = best; feed.moved = true; }
@@ -1590,6 +1597,7 @@ function yardRows() {
   south('rows', fill);                                                    // and its grounds, each by its own section
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
+  lawnRows(g);                                                          // and south of it all the green, which lays its own rows under these (THE GREEN)
   return g.map(row => row.join(''));
 }
 const C = n => n * T + 8;   // a cell's middle
@@ -1869,6 +1877,11 @@ function wayDraw(r) {
  *                       an earlier's (their order: GROUNDS), so on a seat a station's own hold over the range's { sheathe: true }
  *   how()               while he is busy with a thing the use button ends: the line that says how it is worked (its id), kept over the prompt, or null
  *   bias(r)             how much nearer the camera he is drawn than where he stands (he sits in the middle of what he rides), or 0
+ *   faces()             a point his face is kept to, as with the lock, while the stick takes him aside ({ x, y, z, aim: true }), or null
+ *   led(dt, I)          what his body is told in place of the stick ({ move: [0, 0] } holds him where he is), while the stick is a game's, or null
+ *   looks()             what is to be in the picture beside him, points of the world ([[x, y, how high over the ground], ...]: THE PICTURE LEANS), or null
+ *   eye()               what the picture is of in his place ({ x, y }), or null (these four are the green's, and for whatever is made after it: ASKS)
+ *   tells()             what the line at the screen's foot says in place of a station's how-to while a game goes on: a line's id, or true: none (its picture reaches down there)
  *   words(mover)        the band's words and the risen ones (flag, say)
  *   draw(r)             what the map's solids do not draw
  *   info()              for a test: PG.ground('house')
@@ -1895,24 +1908,30 @@ function wayDraw(r) {
  *   for itself). sleep() is called once as it falls asleep (a sound that goes on, a thing in flight, whoever was left somewhere else)
  * AS IN THE GAME  still(dt) is called in place of step and after: what stands there only stands, but for what a foot on it does (the row's plates). turned(v), awake or not, as the yard opens in a
  *   version and as G turns it to the other ('new', 'game'): what stands there in one of them alone
+ * WHAT STANDS THERE WHILE IT SLEEPS  parks: true, of a ground's own hooks: what its enter has made solid is in the map only while the ground is awake (G.solids; G.out: they are out of it). Every body's every step asks all of a map's solids, so what is far from everybody costs them all.
+ *   It is drawn as ever, wherever it is seen (yardDraw)
  * ---- */
 const NEAR = 13 * T, STATIONS = [], NONE = [], DOES = ['enter', 'reset', 'turned', 'usable', 'words', 'after'], ASKS = ['held', 'use', 'mark', 'struck', 'strikes', 'how', 'bias'], JOINS = ['targets', 'people', 'parked', 'goods', 'notice', 'hooks'];
 /** a ground of stations: K its cells ({ c0, r0, c1, r1 }), own the hooks that are the ground's own (its walls and floors, what stands there for no station). GROUNDS[id] is made of them */
 function newGround(id, K, own) {
   const all = [own], by = {}, of = h => by[h] || (by[h] = all.filter(q => q[h])), run = (h, a) => { for (const q of of(h)) q[h](...a); }, G = GROUNDS[id];
   const near = () => { G.out = of('busy').some(q => q.busy()); return G.out || (mover.x > K.c0 * T - NEAR && mover.x < (K.c1 + 1) * T + NEAR && mover.y > K.r0 * T - NEAR && mover.y < (K.r1 + 1) * T + NEAR); };
-  const wake = () => { const was = G.awake; G.awake = near(); if (was && !G.awake) run('sleep', NONE); return G.awake; };
+  const parks = out => { if (!own.parks || !G.solids || !!G.out === out) return; G.out = out; if (out) { const mine = new Set(G.solids); map.solids = map.solids.filter(s => !mine.has(s)); } else map.solids.push(...G.solids); };
+  const wake = () => { const was = G.awake; G.awake = near(); if (was && !G.awake) run('sleep', NONE); parks(!G.awake); return G.awake; };
   Object.assign(G, { cells: K, awake: false, out: false, add: (name, S) => { all.push(S); S.id = name; for (const h in by) delete by[h]; },
     rows: fill => run('rows', [fill]), step: (dt, I) => { if (wake()) run('step', [dt, I]); }, still: dt => { if (wake()) run('still', [dt]); }, draw: r => { if (G.out || onScreen(r, K)) run('draw', [r]); },
     sleep: () => { if (G.awake) { G.awake = G.out = false; run('sleep', NONE); } },   // (as the yard is left)
     state: () => { let s = null; if (G.awake) for (const q of of('state')) { const v = q.state(); if (v) s = Object.assign(s || {}, v); } return s; },
     info: () => { const o = { awake: G.awake }; for (const q of of('info')) if (q.id) o[q.id] = q.info(); else Object.assign(o, q.info()); return o; } });
   for (const h of DOES) G[h] = (...a) => { if (G.awake || h === 'enter' || h === 'reset' || h === 'turned') run(h, a); };
+  if (own.parks) G.enter = (...a) => { const n = (map.solids || []).length; G.out = false; run('enter', a); G.solids = (map.solids || []).slice(n); if (!near()) parks(true); };
   for (const h of ASKS) G[h] = (...a) => { if (G.awake) for (const q of of(h)) { const v = q[h](...a); if (v) return v; } return undefined; };
   for (const h of JOINS) G[h] = () => (G.awake ? of(h).flatMap(q => q[h]() || NONE) : NONE);
 }
 /** a station of a ground: its block, as above. Its reset point, its plate and its how-to lines are put with the others' (after YARD_SPOTS). -> S */
-function station(ground, id, S) { S.ground = ground; GROUNDS[ground].add(id, S); if (S.howto) HOWTO[id] = S.howto; STATIONS.push(S); return S; }
+function station(ground, id, S) {
+  for (const h of ['use', 'struck']) if (S[h] && !S[h].length) throw new Error(`station ${id}: its ${h}() is a hook of every ground, asked with a thing or an arrow it has to look at. A call of the station's own wants another name`);   // (the old door's boot was called struck once, and every arrow in the air kicked it in)
+  S.ground = ground; GROUNDS[ground].add(id, S); if (S.howto) HOWTO[id] = S.howto; STATIONS.push(S); return S; }
 /** is any of a ground's cells on the screen (or in the viewport being drawn), with what stands on them */
 function onScreen(r, K) {
   const x0 = K.c0 * T, x1 = (K.c1 + 1) * T, y0 = K.r0 * T, y1 = (K.r1 + 1) * T, P = [r.w(x0, y0), r.w(x1, y0), r.w(x1, y1), r.w(x0, y1)], v = r.viewport || { x: 0, y: 0, w: r.bw, h: r.bh }, X = P.map(p => p[0]), Y = P.map(p => p[1]);
@@ -2296,8 +2315,13 @@ Object.assign(GROUNDS.house, {
  * the dog sleeps by its kennel in the south-west corner and runs after who wakes it (HOUND). Each minds its own place, so no two act on him at
  * once but by his own doing: the dog he leads through the crowd. Nothing here costs a heart */
 // the people: eight of them, round and round the street, east along its south side and west along its north (hw: half a straight's length,
-// ry: how far each side is from the middle). Bumped (mover.bump), one stops, says a word and looks after him; where he stands in somebody's way, he is walked round
-const CROWD = { x: 43 * T, y: 44 * T, hw: 150, ry: 18, pace: 27, says: 4 };
+// ry: how far each side is from the middle). Bumped (mover.bump), one stops, says a word and looks after him; where he stands in somebody's way, he is walked round.
+// Each has a walk of his own (WALKS: a mood of the engine's E.MOODS and a pace, who is quicker goes by on the inside) and a few words to it, said to whoever is near, now and then. And what happens to them shows: one who is run into again
+// and again, or hit by what he throws, goes on in a sulk; one he has greeted (a wave, a bow, a salute, a nod: GREETED) skips, for a while
+const CROWD = { x: 43 * T, y: 44 * T, hw: 150, ry: 18, says: 4 };
+const WALKS = [[null, 27], ['march', 33], ['cane', 19], ['skip', 40], ['tiptoe', 23], ['stagger', 21], ['sulk', 20], [null, 29]], GREETED = ['wave', 'bow', 'salute', 'nod', 'applaud'];
+/** how one of them walks now: his own way, or what has come over him (over: [mood, pace, how long yet]) */
+const walkOf = (p, i) => (p.over ? p.over : WALKS[i % WALKS.length]);
 const FOLK = [
   { outfit: 'tunic', hair: 'long', sleeves: 'long', colors: { skin: '#e8b890', hair: '#a8582c', cloth: '#4a7a9a', pants: '#3a3a4e', boot: '#4a3020', belt: '#d0a040' } },
   { outfit: 'shirt', hair: 'short', sleeves: 'short', hat: { style: 'cap', color: '#8a3a34' }, colors: { skin: '#c89068', hair: '#2a2018', cloth: '#d0b478', pants: '#5a4632', boot: '#2e2420', belt: '#3a2a20' } },
@@ -2346,24 +2370,29 @@ let road = null;   // the street's state: folk, spar, gun, ball, dog, look, toms
 /** the people, each step: on round the street, a gap kept to the one ahead; round him where he stands in the way, and round a ride that does; stopped a moment by a bump */
 function folkStep(dt, still) {
   const K = CROWD, n = road.folk.length, slow = Math.hypot(mover.vx, mover.vy) < 22 || mover.downed || mover.stun > 0;
+  const gone = (p, q) => (((q.s - p.s) % crowdLong) + crowdLong) % crowdLong, WK = road.folk.map(walkOf); let busy = road.folk.some(q => q.hey > 0);   // (how far before p another of them is, along the street; somebody has a word already; and how each of them walks)
   const stands = still || mover.seated || !slow || mover.z >= 20 ? [] : [{ x: mover.x, y: mover.y, r: 13 }]; if (!still) for (const R of southAll('parked')) if (Math.abs(R.v) < 22) stands.push(R);   // (what stands in their way: he, at r off it, and the rides, by how long and how wide each is)
   road.folk.forEach((p, i) => {
-    const gap = (((road.folk[(i + 1) % n].s - p.s) % crowdLong) + crowdLong) % crowdLong, h0 = crowdAt(p.s)[2], c = Math.cos(h0), s = Math.sin(h0);
+    const [mood, pace] = WK[i], h0 = crowdAt(p.s)[2], c = Math.cos(h0), s = Math.sin(h0); let gap = 1e9, next = null, by = NONE; for (const q of road.folk) { if (q === p) continue; const g = gone(p, q); if (g < gap && Math.abs(q.off - (p.off || 0)) < 9) { gap = g; next = q; } if (!still && Math.abs(q.x - p.x) < 11.5 && Math.hypot(q.x - p.x, q.y - p.y) < 11.5) by === NONE ? by = [q] : by.push(q); }   // (next: who goes before him in his own line, and how far; by: who is at his elbow)
+    if (p.over && (p.over[2] -= dt) <= 0) p.over = null; if (!still && p.over !== undefined && p.hey <= 0) { const d = Math.hypot(mover.x - p.x, mover.y - p.y); if (d < 70 && GREETED.includes(gestOn() || '') && !(p.glad > 0)) { p.glad = 12; p.over = ['skip', 38, 11]; p.hey = 1.3; p.line = 'street.glad'; sfx('blip', { vol: .4 }); } p.quiet = (p.quiet || 3 + i) - dt; if (mood && d < 46 && p.quiet <= 0 && !busy) { busy = true; p.quiet = 11 + 5 * Math.random(); p.hey = .79; p.line = 'street.' + mood + '_' + (1 + (p.words++ & 1)); p.longer = 1; } } if (p.glad > 0) p.glad -= dt; if (p.over === undefined) p.over = null;
+    const slow1 = next && gap < 34 && WK[road.folk.indexOf(next)][1] < pace - 1 && !(p.hey > .8), beside = p.pass > 0 && road.folk.some(q => { if (q === p || q.off < -5) return false; const g = gone(p, q); return g < 26 || g > crowdLong - 19; }); p.pass = slow1 || beside ? .3 : Math.max(0, (p.pass || 0) - dt);   // (somebody slower before him: he goes by, on the inside, and stays there till he is well past)
     let B = null; for (const q of stands) {                              // (the nearest in his way: len, how far it reaches before and behind, wide: how far off its middle he goes by)
       const dx = q.x - p.x, dy = q.y - p.y, ahead = dx * c + dy * s, side = dy * c - dx * s, a = q.sol ? q.a - h0 : 0, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)), len = q.sol ? q.sol.hy * ca + q.sol.hx * sa : 0, wide = q.r || q.sol.hy * sa + q.sol.hx * ca + 7;
       if (ahead > -9 - len && ahead < 26 + len && Math.abs(side) < wide && (!B || ahead < B.ahead)) B = { ahead, side, len, wide };
     }
     if (!B) p.way = 0; else if (!p.way) p.way = B.side <= 0 ? 1 : -1;     // (round it on the side it is not on)
-    p.off = E.approach(p.off, B ? p.off + B.side + p.way * B.wide : 0, dt * 30); p.hey = Math.max(0, p.hey - dt);
-    p.s += dt * (still || p.hey > .8 || gap < 22 || (B && B.ahead < 14 + B.len && B.ahead > 0 && Math.abs(B.side) < B.wide - 4) ? 0 : K.pace * (gap > crowdLong / n * 1.1 ? 1.2 : 1) * (B ? .7 : 1));
+    const off0 = p.off; p.off = still ? p.off : E.approach(p.off, B ? p.off + B.side + p.way * B.wide : p.pass > 0 ? -11.5 : mood === 'stagger' ? 5 * Math.sin(road.t * 1.3 + i) : 0, dt * 30); if (by.some(q => ((q.y - p.y) * c - (q.x - p.x) * s) * (p.off - off0) > 0 && Math.abs((q.x - p.x) * c + (q.y - p.y) * s) < 10)) p.off = off0;   // (nobody steps into another)
+    p.hey = p.longer > 0 ? (p.longer -= dt, .79) : Math.max(0, p.hey - dt);
+    p.s += dt * (still || p.hey > .8 || gap < 17 || by.some(q => (q.x - p.x) * c + (q.y - p.y) * s > 3.5) || (B && B.ahead < 14 + B.len && B.ahead > 0 && Math.abs(B.side) < B.wide - 4) ? 0 : pace * (B ? .7 : 1));
     const [x, y, h] = crowdAt(p.s), nx = x - Math.sin(h) * p.off, ny = y + Math.cos(h) * p.off; if (dt > 0) { p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; } p.x = nx; p.y = ny;
     p.facing = E.approachAng(p.facing, h, dt * 6); p.due += dt; if (dt > 0 && (i + road.n) % (Math.hypot(p.x - mover.x, p.y - mover.y) < 300 ? 2 : 10)) return;   // (their figures go by twos, every other step: a screen shows no more; far from him every tenth, as the fair's do)
-    p.rig.update(p.due, Object.assign({ x: p.x, y: p.y, z: 0, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }, p.hey > 0 ? { lookAt: mover } : null)); p.due = 0; feel(p.rig, null, .45);
+    if (dt > 0 && !inPicture(p)) { p.due = 0; p.unseen = true; return; }
+    const st = Object.assign({ x: p.x, y: p.y, z: 0, vx: p.vx, vy: p.vy, facing: p.facing, gait: true, frame: true }, mood ? { mood } : null, p.hey > 0 ? { lookAt: mover } : null); if (p.unseen) { p.unseen = false; p.rig.snap(st); } else p.rig.update(p.due, st); p.due = 0; feel(p.rig, null, .45);
   });
   road.n++;
 }
 /** one of the people made to mind him, from a side (world units): stopped a moment, a word, a look after him */
-function hail(p, x, y, k) { p.hey = 1.5; p.says = p.words++ % CROWD.says; p.rig.react('hurt', { from: E.angDiff(p.facing, Math.atan2(y - p.y, x - p.x)), k }); sfx('bump'); }
+function hail(p, x, y, k) { p.hey = 1.5; p.line = null; p.longer = 0; p.hits = (p.hits || 0) + 1; if (p.hits > 2 || k > .47) { p.over = ['sulk', 19, 15]; p.hits = 0; p.glad = 0; } p.says = p.words++ % CROWD.says; p.rig.react('hurt', { from: E.angDiff(p.facing, Math.atan2(y - p.y, x - p.x)), k }); sfx('bump'); }
 /** what he has sent flying (an arrow, a ball, a pot, whatever he threw) meets somebody of the street: who it is, or null. One of the people says a word, the lookout
  *  loses sight of him a moment, the sparring partner turns it aside; and it drops, whatever it was */
 function meets(q) {
@@ -2545,12 +2574,13 @@ Object.assign(GROUNDS.street, {
     for (const q of road.toms) { r.shadow(q.x, q.y, 2, .4); r.queue(q.x, q.y, q.z, g => { const a = r.w(q.x, q.y, q.z), k = r.view.scale; px.disc(g, a[0], a[1], 2.5 * k, '#6a1412'); px.disc(g, a[0], a[1], 1.9 * k, '#d83a2c'); px.dot(g, a[0] - 1, a[1] - 1, '#ffb090'); px.rect(g, a[0] - 1, a[1] - 2.4 * k, 3, 1, '#4a8a3a'); }, { bias: .05 }); }
     if (!live) return;
     if (O.hey > 0) r.textAt(O.x, O.y, 46 * up, W('street.hey_1'), '#ffffff'); else if (O.see > .05) r.textAt(O.x, O.y, 46 * up, O.see >= 1 ? '!' : '?', O.see >= 1 ? '#ff6a4a' : '#ffe080', { scale: 2 });   // (he has seen something; he has seen him)
-    for (const p of road.folk) if (p.hey > 0) r.textAt(p.x, p.y, 42 * up, W('street.hey_' + (p.says + 1)), '#ffffff');
+    for (const p of road.folk) if (p.hey > 0) r.textAt(p.x, p.y, 42 * up, W(p.line || 'street.hey_' + (p.says + 1)), '#ffffff');
     if (road.dog.bark > 0) r.textAt(road.dog.x, road.dog.y, 26 * up, W('street.woof'), '#ffe9a0');
   },
   info() {
     const { folk, spar: S, gun: G, dog: D, look: O } = road;
     return { crowd: Object.assign({}, CROWD), folk: folk.map(p => ({ x: p.x, y: p.y, hey: p.hey, bumps: p.bumps, vx: p.vx, vy: p.vy })), spar: { x: S.x, y: S.y, n: S.n, hits: S.hits, blocked: S.blocked, parried: S.parried, floored: S.floored, dizzy: S.dizzy, lie: S.lie, on: S.on, phase: S.att.phase, heavy: S.att === S.heavy, flashed: !!S.flashed, flash: S.flash },
+      walks: road.folk.map((p, i) => walkOf(p, i)[0]), hail: i => hail(road.folk[i], mover.x, mover.y, .45),   // (how each of them walks now, and one of them run into)
       cannon: { x: CANNON.x, y: CANNON.y, mark: Object.assign({}, CANNON.mark), a: G.a, on: G.on, fuse: G.fuse, shots: G.shots, starts: G.starts, ball: road.ball && [road.ball.x, road.ball.y, road.ball.z] }, dog: { x: D.x, y: D.y, st: D.st, v: D.v, woken: D.woken, caught: D.caught, home: [HOUND.x, HOUND.y], wake: HOUND.wake },
       lookout: { x: O.x, y: O.y, sees: O.sees, see: O.see, thrown: O.thrown, hits: O.hits, range: LOOKOUT.range, air: road.toms.length } };
   }
@@ -2864,6 +2894,7 @@ function shotsDraw(r) {
   for (const s of shots) r.queue(s.b[0], s.b[1], s.b[2], g => { const a = shownAt(r, s.a[0], s.a[1], s.a[2]), b = shownAt(r, s.b[0], s.b[1], s.b[2]), u = s.t / .09, m = [a[0] + (b[0] - a[0]) * u * .8, a[1] + (b[1] - a[1]) * u * .8]; px.glow(g, 1); px.blend(g, 1 - u, 'normal', () => { if (s.k > .5) px.line(g, m[0], m[1], b[0], b[1], '#ffd070', 2); px.line(g, m[0], m[1], b[0], b[1], '#fffbe0'); }); px.glow(g, 0); }, { bias: .4, emissive: true });
   if (CAST.k > .02 && isHis('staff') && yrig.tip) { const p = yrig.tip(); r.queue(mover.x, mover.y, mover.z, g => { const q = onHero(r, [0, 0, 0]), v = (yrig.o.charView !== false ? E.charView(r.view) : r.view).p(p[0] - yrig.x, p[1] - yrig.y, p[2] - yrig.z); orbDraw(g, [q[0] + v[0], q[1] + v[1]], (1 + 4.4 * CAST.k) * r.view.scale / 1.5); }, { bias: .5, emissive: true }); }   // (at the head of his staff, as it grows)
   for (const o of orbs) { r.shadow(o.x, o.y, o.big ? 5 : 3, .3); r.queue(o.x, o.y, o.z, g => orbDraw(g, shownAt(r, o.x, o.y, o.z), (o.big ? 5.2 : 2.6) * r.view.scale / 1.5, o.w, r), { bias: .3, emissive: true }); }
+  { const Q = south('looks'); if (Q) AIMED = Q.reduce((b, p) => grown(b, shownAt(r, ...p)), [Infinity, Infinity, -Infinity, -Infinity]); }   // (and what a ground wants in the picture beside him, a game's other player, is left free by the words as well)
 }
 /** a staff's light: at its head as it grows, and on its way (w: the way it goes, for its tail) */
 function orbDraw(g, p, R, w, r) {
@@ -2936,6 +2967,10 @@ const saddleArmed = () => { const R = onRide(); return !!R && R.id === 'horse' &
  * already it does not move. The words that rise leave it free, as they do him (AIMED). shootsAt: that, as points of the world: [x, y, how high over the floor there, a shape's height; and how high that floor is, where it is not the
  * ground]; and so is whom he hauls up onto the rock and where he throws him on to (ladAt, THE COMPANY) */
 const LEAN = { top: 10, foot: 57, side: 26, x: 0, y: 0 };
+/** how high over the ground the point is that the picture's middle is of: over his hips, and as he stands higher by a good part of that. The one word for it (yard.update's game.focus): whoever asks what is in the middle of the picture asks this */
+const pictureUp = () => 16 + Math.max(0, mover.z) * eyeUp();
+/** can somebody whose feet are at b be in the picture now: near enough to what it is of, some 40 pixels past its edges and his own height below its foot. Whoever cannot is not posed (the street's people, the green's, Old Abel): a figure in a mood costs the step a quarter of a millisecond, seen or not */
+const inPicture = b => { const v = game.view, C = south('eye') || mover, q = v.p(b.x - C.x, b.y - C.y, 0), x = q[0] - LEAN.x, y = q[1] - v.p(0, 0, pictureUp())[1] - LEAN.y; return Math.abs(x) < game.W / 2 + 40 && y > -game.H / 2 - 40 && y < game.H / 2 + 100; };
 const shootsAt = () => {
   if (PS.version !== 'new' || !mover) return null; const W = worksAt(); if (W || mover.downed) return W; const L = ladAt(); if (L) return L; if (inCells(LOW, mover) || manning()) return [-39, 39].flatMap(x => [[GALLERY.x + x, GALLERY.y + 4, 0], [GALLERY.x + x, GALLERY.y, 21]]);
   const H = isHis('hook') ? THINGS.hook.aim2 || (hooking() && THINGS.hook.had) : null; if (H) return [-10, 10].flatMap(x => [[H.x + x, H.y, H.z - 8], [H.x + x, H.y, H.z + 9]]);   // (and what his hook would go for, over a river)
@@ -2945,12 +2980,13 @@ const shootsAt = () => {
 const eyeUp = () => (game.view.isSide ? 1 : .6);
 /** each step: how far it leans now, [x, y] on the ground from him and, from the side, how far up */
 function pictureLean(dt) {
-  const K = LEAN, P = TOOLS.sheet ? null : shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, 16 + Math.max(0, mover.z) * eyeUp()), z = mover.size || 1, half = [game.W / 2, game.H / 2];
+  const K = LEAN, P = TOOLS.sheet ? null : south('looks') || shootsAt(), v = game.view, up = E.charView(v).bz, to = [0, 0], c = v.p(0, 0, pictureUp()), z = mover.size || 1, half = [game.W / 2, game.H / 2];
   if (P) {   // (all of it from the picture's middle)
-    const h = mover.seated ? 0 : v.p(0, 0, Math.max(0, mover.z))[1], Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, p[3] || 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), him = [[-12, 12], [(mover.seated ? 48 : 34) * z * up - c[1] + h, 5 - c[1] + h]], edge = [[K.side, K.side], [Math.max(K.top, TOUCH.el ? UI.frame.barB + 4 : 0), K.foot - (mover.seated ? 0 : 11)]];   // (by touch a row of buttons lies over its top; on a seat there are two lines at its foot)
+    const h = mover.seated ? 0 : v.p(0, 0, Math.max(0, mover.z))[1], Q = P.map(p => { const q = v.p(p[0] - mover.x, p[1] - mover.y, p[3] || 0); return [q[0] - c[0], q[1] - c[1] + p[2] * up]; }), high = mover.seated ? 0 : v.p(0, 0, Math.max(0, mover.z))[1], him = [[-12, 12], [(mover.seated ? 48 : mover.gliding ? 56 : 34) * z * up + high - c[1] + h, 5 + high - c[1] + h]], edge = [[K.side, K.side], [Math.max(K.top, TOUCH.el ? UI.frame.barB + 4 : 0), K.foot - (mover.seated ? 0 : 11)]];   // (by touch a row of buttons lies over its top; on a seat there are two lines at its foot)
     for (const i of [0, 1]) { const a = Math.min(...Q.map(q => q[i])), b = Math.max(...Q.map(q => q[i])), lo = edge[i][0] - half[i], hi = half[i] - edge[i][1], most = him[i][0] - lo, least = him[i][1] - hi; to[i] = E.clamp(a < lo ? a - lo : b > hi ? b - hi : 0, Math.min(least, 0), Math.max(most, 0)); }
   }
   const e = game.cam.snap ? 1 : Math.min(1, dt * 5); K.x += (to[0] - K.x) * e; K.y += (to[1] - K.y) * e; if (!P && Math.abs(K.x) + Math.abs(K.y) < .3) K.x = K.y = 0;
+  { const W = TOOLS.sheet ? null : south('eye'); if (W) { K.x = K.y = 0; return [W.x - mover.x, W.y - mover.y]; } }   // (or it is of something else altogether, for as long as a ground says so)
   const a = v.p(1, 0, 0), b = v.p(0, 1, 0), d = a[0] * b[1] - b[0] * a[1] || 1; return v.isSide ? [K.x / a[0], 0, K.y / v.bz] : [(K.x * b[1] - K.y * b[0]) / d, (K.y * a[0] - K.x * a[1]) / d, 0];
 }
 GROUNDS.arms = {}; const LEANT = [];   // (LEANT: what a rider may lean out to with a blade: () => a list each)
@@ -4849,7 +4885,1124 @@ function duskDraw(r, lines) {
 station('fair', 'stand', { sign: [1056, 1006, 34, 3 * T], spot: [1090, 1004, 0, Math.PI], howto: 2, step(dt) { skyStep(dt, false); }, still(dt) { skyStep(dt, true); }, sleep: skyOff, busy: () => !!fair.sky && (fair.sky.dusk > 0 || fair.sky.rain > 0 || (inCells(FARM, mover) && ['lantern', 'flag', 'umbrella'].some(isUp))), turned: skyOff,
   draw(r) { const y = STAGE.r0 * T - 2, top = [[STAGE.c0 * T - 1, y, 50], [(STAGE.c1 + 1) * T + 1, y, 50]], pole = POLES4.map(([x, y]) => [x, y, 46]); duskDraw(r, [[top[0], pole[0], 20], [top[1], pole[1], 20], [pole[0], pole[1], 16]]); rainDraw(r); },
   info: () => ({ sky: { dusk: fair.sky.dusk, rain: fair.sky.rain, wind: fair.sky.wind }, up: ['lantern', 'flag', 'umbrella'].filter(isUp), band: fair.sky.band.map(p => p.i), under: fair.sky.under.map(p => p.i), ambient: L.ambient }) });
-// ---- A12, the fair's games: its stations under this line (its words after playground.howto.yard.stage.2) ----
+/* ---- the green (docs/HANDOFF-HANDS.md, A12): games with a ball, and work and thought ----
+ * South of everything else (LAWN: 40 cells by 16), off a lane of its own that the path runs down to. The yard is that much longer for it: lawnRows lays its rows under whatever the grounds north of it have made of the map,
+ * and east of it the yard ends where it did. Its gate stands at the east end; from there, going west:
+ *   the desk        under a lamp, by the gate; south of it a plate that shakes the ground (QUAKE), and the wall with the wood beyond it (WILD)
+ *   the fence       along the lane, to be painted
+ *   the alley       nine pins at the end of a board (BOWLING), its ball on a stand at the foot; south of it Wren, with a ball of her own (LADS)
+ *   the sand        south of the goal, a rope laid round it (MAT)
+ *   the goal        its back to the lane, open to the south (GOAL)
+ *   the mound       with the spyglass on its top (MOUND), and west of that the old wall and what is behind it (WALLED)
+ *   the plate       in the west, the pitcher east of it (PITCH): what is struck flies east, over all the rest
+ *   the holes       along the south edge, one at either end (LINKS): a flag on a green, the other's tee beside it, sand on the way
+ * Its racks: bowls 0 the pins' ball, links 0 the clubs, bat 0 the bat
+ * ---- */
+const LAWN = { c0: 2, r0: 126, c1: 41, r1: 141 }, LAWN_LANE = { r0: 124, r1: 125, c0: 10 }, WALLED = { x0: 16, y0: 2000, x1: 144, y1: 2080, door: 88 }, MOUND = { c0: 11, r0: 126, r1: 127 };
+const BOWLING = { x0: 380, x1: 584, y: 2118, half: 17, foul: 412, deck: 540, gap: 11 }, GOAL = { x: 306, y: 2044, w: 66, deep: 15, h: 30, spot: 2114 }, PITCH = { x: 92, y: 2168, from: 190 }, LINKS = { y: 2236, bank: 2244, sand: [[530, 2217, 17, 7], [500, 2252, 19, 7], [140, 2221, 14, 6]], holes: [{ cup: [50, 2229], green: [66, 2235, 44, 23], tee: [96, 2242] }, { cup: [616, 2228], green: [600, 2235, 49, 25], tee: [566, 2243] }] };
+/** the green's rows, and the lane it is on, laid under the yard's: g, its rows so far, the last of them its south wall. That is opened where the lane is, and stays where there is nothing south of it */
+function lawnRows(g) {
+  const was = g.length - 1, L = LAWN_LANE, end = LAWN.c1 + 3, put = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) g[r][c] = ch; }; while (g.length < LAWN.r1 + 2) g.push(Array(YW).fill('.'));
+  if (was < L.r0) put(1, was, YW - 2, L.r0 - 1, '.');                  // (open ground, where nobody has built between)
+  put(0, was, 0, LAWN.r1 + 1, '#'); put(YW - 1, was, YW - 1, L.r0, '#'); put(1, L.r0, YW - 2, L.r0, '#'); put(end, L.r0 + 1, YW - 1, LAWN.r1 + 1, '<'); put(end, L.r0 + 1, end, LAWN.r1 + 1, '#'); put(0, LAWN.r1 + 1, end, LAWN.r1 + 1, '#');   // (its walls: west, south and east; past the east one there is no yard)
+  put(PATH.c0, FAR.r1 + 1, PATH.c1, L.r1, '='); put(L.c0, L.r0, PATH.c1, L.r1, '=');   // the path on to the lane, and the lane
+  put(1, L.r0 + 1, L.c0 - 1, L.r1, 'Z'); put(1, LAWN.r0, end - 1, LAWN.r1, 'Z'); [['e', 0], ['E', 1], ['M', 2], ['D', 3], ['d', 4]].forEach(([ch, i]) => put(MOUND.c0 + i, MOUND.r0, MOUND.c0 + i, MOUND.r1, ch));
+}
+Object.assign(YARD_LEGEND, { Z: { floor: 'lawn' }, '<': { floor: 'beyond', block: true } }); Object.assign(YARD_FLOORS, { lawn: (x, y) => lawnFloor(x, y), beyond: (x, y) => lawnBeyond(x, y) });
+const inEll = (x, y, [cx, cy, a, b], more = 0) => Math.hypot((x - cx) / (a + more), (y - cy) / (b + more)) <= 1, inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x < x1 && y >= y0 && y < y1;
+const CLAY = { base: '#b98a5a', dark: '#a3764a', light: '#cda273' }, SANDY = { base: '#e6d3a0', dark: '#d2bb84', light: '#f2e6c2' }, BEYOND = '#23421f';
+const TURF = { lawn: [['#5bb84c', '#50a844', '#6cc75a'], ['#4fa643', '#46973b', '#5cb44e']], bank: [['#4a9c3f', '#418d37', '#58ab4a'], ['#438f39', '#3b8232', '#4f9f43']], fair: [['#79cf5e', '#6cc253', '#8bdc70'], ['#69bf50', '#5fb247', '#79cc5e']], green: [['#a2e67c', '#98dd73', '#aeee89'], ['#8fd76b', '#86cd62', '#9ce077']] };   // (each mown two ways: [the grass, its shade, its light])
+/** short grass, as it is cut: a colour, and in it a few blades of its shade and of its light */
+const turf = (x, y, [c, d, l]) => { const n = E.noise2(x * .55, y * .24), m = E.noise2(x * .08 + 5, y * .08); return E.hex(n > .76 - .1 * m ? d : n < .2 + .06 * m ? l : c); };
+/** past the green's east wall there is no yard: as past any edge of the map, grass that goes dark (map.outside: the same colour there) */
+function lawnBeyond(x, y) { const k = E.clamp(Math.min(x - (LAWN.c1 + 4) * T, y - (LAWN_LANE.r0 + 1) * T) / 48, 0, 1), o = E.hex(BEYOND); return k >= 1 ? o : E.tex.grass(x, y).map((v, i) => E.lerp(v * .7, o[i], k)); }
+/** the green's floor: mown in broad stripes; what is worn, where people stand; the alley's boards; and the hole's: its tee, the way to its green mown short, sand, and the green, cut in squares */
+function lawnFloor(x, y) {
+  const A = BOWLING, P = PITCH, G = GOAL, K = LINKS, n = E.noise2(x * .16 + 7, y * .16), rag = 3 * (n - .5), h = E.hash2(Math.floor(x / 2), Math.floor(y / 2));
+  if (inBox(x, y, A.x0, A.y - A.half - 4, A.x1, A.y + A.half + 4)) {   // (the boards run along it; a gutter on either side; the foul line, and a dart to aim by; the deck, and a spot for each pin)
+    const v = Math.abs(y - A.y), u = x - A.x0; if (v > A.half + 3 || u < 1 || x > A.x1 - 1) return E.hex('#4a2f1c'); if (v > A.half) return E.hex(v > A.half + 2 ? '#5e3e26' : '#3a2416');
+    if (Math.abs(x - A.foul) < 1) return E.hex('#b8382e'); for (let i = -1; i <= 1; i++) { const dx = x - A.foul - 34 + 5 * Math.abs(i), dy = Math.abs(y - A.y - i * 8); if (dx > -5 && dx < 0 && dy < -dx * .45) return E.hex('#8a4a26'); }
+    if (x > A.deck - 27 && x < A.deck + 27 && PIN9.some(p => Math.hypot(x - A.deck - p[0], y - A.y - p[1]) < 2.6)) return E.hex('#a8743c');
+    const b = Math.floor((y - A.y + 40) / 4.25), g = E.hash2(Math.floor((x + b * 31) / 46), b), l = ((y - A.y + 40) % 4.25); return E.hex(l < .8 ? '#c08c4a' : (x + b * 31) % 46 < 1 ? '#a87438' : E.noise2(x * .06, y * .9 + b) > .7 ? '#d8a660' : g > .6 ? '#eec07c' : g > .3 ? '#e6b46c' : '#dfa95e');
+  }
+  if (K.holes.some(q => inEll(x, y, q.green, rag * .4))) return turf(x, y, TURF.green[(Math.floor((x + y) / 9) + Math.floor((x - y) / 9)) & 1]);
+  if (onMat({ x, y })) { const q = Math.sqrt(((x - MAT.x) / MAT.rx) ** 2 + ((y - MAT.y) / MAT.ry) ** 2); return q > .955 ? E.hex((Math.floor(Math.atan2(y - MAT.y, x - MAT.x) * 14) & 1) ? '#b8382e' : '#f2ead6') : q > .93 ? E.hex('#8a6a3c') : E.tex.dirt(x, y, SANDY); }   // (the strong man's sand, a rope round it)
+  for (const s of K.sand) if (inEll(x, y, s, rag)) return inEll(x, y, s, rag - 2.5) ? E.tex.dirt(x, y, SANDY) : E.hex('#b89a62');
+  if (K.holes.some(q => inBox(x, y, q.tee[0] - 15, q.tee[1] - 9, q.tee[0] + 15, q.tee[1] + 9))) return turf(x, y, TURF.green[Math.floor(x / 6) & 1]);
+  if (inEll(x, y, [P.x, P.y, 27, 24], rag) || inEll(x, y, [P.from, P.y, 15, 11], rag) || (Math.abs(y - P.y) < 5 + rag && x > P.x && x < P.from)) return E.tex.dirt(x, y, CLAY);
+  if (Math.abs(y - G.y) < .9 && Math.abs(x - G.x) < G.w / 2 + 16) return E.hex('#f4f4ea'); if ((Math.abs(Math.abs(x - G.x) - G.w / 2 - 16) < .9 && y > G.y && y < G.y + 40) || (Math.abs(y - G.y - 40) < .9 && Math.abs(x - G.x) < G.w / 2 + 16) || Math.hypot(x - G.x, y - G.spot) < 2.2) return E.hex('#f4f4ea');   // (chalk)
+  if (inEll(x, y, [G.x, G.y + 7, 28, 7], 2 * rag) && h > .16) return E.tex.dirt(x, y, CLAY);
+  if (Math.abs(y - K.y - 5 * Math.sin(x * .012)) < 17 + rag && x > K.holes[0].green[0] && x < K.holes[1].green[0]) return turf(x, y, TURF.fair[Math.floor(x / 26) & 1]);
+  if (h > .9955) return E.hex(E.hash2(Math.floor(x / 2), Math.floor(y / 2) + 3) > .5 ? '#fff6c8' : '#ffffff'); return turf(x, y, TURF[y > K.bank + rag ? 'bank' : 'lawn'][Math.floor((x + y * .5) / 34) & 1]);   // (along the south wall it goes up to the bushes: what rolls there comes down again)
+}
+/** nine pins as they stand, off the deck's middle: a square on its corner */
+const PIN9 = [[-2, 0], [-1, -1], [-1, 1], [0, -2], [0, 0], [0, 2], [1, -1], [1, 1], [2, 0]].map(([i, j]) => [i * BOWLING.gap, j * BOWLING.gap * .62]);
+let lawn = null;   // the green as it stands
+GROUNDS.green = {}; ASKS.push('faces', 'led', 'looks', 'eye', 'tells');
+newGround('green', LAWN, { parks: true,
+  enter() {
+    lawn = { t: 0, wind: [0, 0] }; map.outside = BEYOND;
+    for (const x of [172, 252]) map.solid('lamppost', x, 2008, 0);
+    for (const [x, y, h, s] of [[24, 2258, 46, 5]]) map.solid('tree', x, y, 0, { params: { h, seed: s } });
+    for (let i = 0; i < 15; i++) map.solid('bush', 110 + i * 38 + 7 * (E.hash2(i, 5) - .5), 2267, 0, { params: { r: 4.6 + 1.6 * E.hash2(i, 9) } });
+    { const front = map.isFront.bind(map), c = LAWN.c1 + 3, r = LAWN.r1 + 1; map.isFront = (cx, cy, view) => (cx === c && cy === r && !view.isTop ? true : front(cx, cy, view)); }   // (the wall's corner is low as the walls it joins are)
+  },
+  step(dt) { lawn.t += dt; }, still(dt) { lawn.t += dt; }, sleep() { handsFree(); },
+  info: () => ({ cells: LAWN, alley: BOWLING, goal: GOAL, pitch: PITCH, links: LINKS })
+});
+gate('green', 'green', C(38.5), 2024);
+// ---- what its games share
+/* THE GREEN'S GAMES  Each is played with one button, the attack, and the stick, and counts: a slate beside it says how it goes now and how it has gone at best (TALLY, the day's: kept while the page is open, whoever plays and however often he
+ *   leaves; the desk has all of it). The use button only takes a thing up, or lets a thing be. A game that has him says so by four hooks, which any ground may have (ASKS):
+ *     faces()    a point his face is kept to, as with the lock, while the stick takes him aside: { x, y, z, aim: true }
+ *     led(dt)    what his body is told in place of the stick, which is the game's meanwhile: { move: [0, 0] } holds him where he is. For as long as a ball rolls, and no longer
+ *     looks()    what has to be in the picture beside him, as points of the world (as shootsAt: THE PICTURE LEANS); eye(): { x, y }, what the picture is of in his place */
+const TALLY = {};
+/** a try counted: v is a game's best if it is more than that was. -> is it, and was there one before it */
+const bettered = (id, v) => { const was = TALLY[id] || 0; if (v > was) TALLY[id] = v; return v > was && was > 0; };
+/** a stroke he is at is over with the thing he made it with */
+const dropsStroke = name => { if (mover && mover.action && mover.action.name === name && !mover.action.done) mover.action.cancel(); };
+/** who of them that play is behind it: a slate gives way (to a third of itself) to him and to the green's people, as far as it lies over them. boxes: L.box, theirs, and HIM, his, as they are drawn in this view (ladDraw, yardDraw) */
+function slateGives(r, x, y, box) {
+  let k = 0; const o = r.view.order(x, y, 0), under = (b, X, Y) => { if (!b || r.view.order(X, Y, 0) >= o) return; const q = Math.min(Math.min(b[2], box[2]) - Math.max(b[0], box[0]), Math.min(b[3], box[3]) - Math.max(b[1], box[1])); k = Math.max(k, E.clamp(q / 5, 0, 1)); };
+  if (PS.version === 'new' && HIM.length) under(HIM[HIM.length - 1], mover.x, mover.y); for (const L of Object.values(lawn.lads)) under(L.box, L.m.x, L.m.y); return 1 - .7 * k;
+}
+/** a game's slate: a blackboard on a post, a line of chalk for each of rows ([what, how much]); low: 0 to 1, how much of it is shown at all */
+function slateDraw(r, x, y, rows, low = 1) {
+  if (!r.visible(x, y, 12, 60, 50, 40)) return; const tf = { font: 'tiny', outline: false }, L = rows.map(([w, n]) => [W('slate.' + w), String(n)]), w0 = Math.max(...L.map(q => E.font.width(q[0], tf))), W0 = w0 + Math.max(...L.map(q => E.font.width(q[1], tf))) + 10, H = 8 * L.length + 3;
+  r.queue(x, y, 0, g => { const f = r.w(x, y, 0), t = r.w(x, y, 13 * MOV_tall(r.view)), X = Math.round(t[0] - W0 / 2), Y = Math.round(t[1]) - H, a = low * slateGives(r, x, y, [X - 2, Y - 2, X + W0 + 2, Y + H + 2]); const all = () => {
+    px.rect(g, Math.round(f[0]) - 1, Y + H, 3, Math.max(1, Math.round(f[1]) - Y - H), '#1c130c'); px.rect(g, Math.round(f[0]), Y + H, 1, Math.max(1, Math.round(f[1]) - Y - H - 1), '#8a6038');
+    px.rect(g, X - 2, Y - 2, W0 + 4, H + 4, '#1c130c'); px.rect(g, X - 1, Y - 1, W0 + 2, H + 2, '#a8743e'); px.rect(g, X, Y, W0, H, '#26352f'); L.forEach((q, i) => { E.font.text(g, q[0], X + 4, Y + 3 + 8 * i, i ? '#9fb8a8' : '#f2f2e6', tf); E.font.text(g, q[1], X + W0 - 3, Y + 3 + 8 * i, i ? '#ffd970' : '#ffffff', Object.assign({ align: 'right' }, tf)); }); }; if (a > .99) all(); else px.blend(g, a, 'normal', all); });
+}
+/** a ball: its middle on the screen, how big, its colours ([edge, side, light, shine]), and how it has turned on its way (a: which way it goes there, u: how far, radians): holes, a stripe or nothing to see it by */
+function ballAt(g, x, y, R, C, a = 0, u = 0, mark = '') {
+  x = Math.round(x); y = Math.round(y); px.disc(g, x, y, R + 1, C[0]); px.disc(g, x, y, R, C[1]); px.disc(g, x - R * .22, y - R * .25, R * .7, C[2]);
+  if (mark) for (const k of mark === 'holes' ? [0, .5, .25] : [0, Math.PI]) { const h = Math.cos(u + k), s = Math.sin(u + k) * R * .74, o = mark === 'holes' && k === .25 ? R * .34 : 0; if (h > .1) px.rect(g, Math.round(x + Math.cos(a) * s - Math.sin(a) * o), Math.round(y + Math.sin(a) * s * .8 + Math.cos(a) * o), mark === 'holes' ? 1 : 2, 1, C[0]); }
+  px.dot(g, x - Math.round(R * .45), y - Math.round(R * .5), C[3]);
+}
+/** paper thrown up, for something great */
+const paper = (x, y, z, n = 40) => { const k = MOV_tall(game.view); for (let i = 0; i < n; i++) game.particles.add({ kind: 'bit', x: x + (Math.random() - .5) * 40, y: y + (Math.random() - .5) * 30, z: z + (10 + Math.random() * 14) * k, vx: (Math.random() - .5) * 70, vy: (Math.random() - .5) * 60, vz: (30 + Math.random() * 60) * k, g: 60, drag: 1.8, max: 1.4 + Math.random() * 1.1, size: 1 + (i & 1), color: FLAGS[i % 5] }); };
+/** glints that hang in the air a moment, and go up */
+const glints = (x, y, z, n, cols) => { const k = MOV_tall(game.view); for (let i = 0; i < n; i++) game.particles.add({ kind: 'bit', x: x + (Math.random() - .5) * 22, y: y + (Math.random() - .5) * 14, z: (z + (Math.random() - .5) * 16) * k, vx: 0, vy: 0, vz: (8 + Math.random() * 16) * k, g: 0, max: .5 + Math.random() * .6, size: 1 + (i & 1), color: cols[i % cols.length] }); };
+/** he is glad of it, or the other thing, by himself: a gesture of his own where he stands free (the stick has him out of it as he pushes it) */
+const heFeels = id => { if (!mover || !person(yrig) || mover.action || mover.holding || !handsOwn() || blade.busy || pushed() || Math.hypot(mover.vx, mover.vy) > 20) return; mover.play(id); };
+/* WHOSE HE IS  One game has him at a time, and that is not always the one whose thing he still carries: who strolls over to Wren with the clubs in his hand has come to play with Wren. So of each thing HAS says whether its game has him now (his ball rolls, or he is at it, or has not gone a step since he struck it), and while it has, no
+ *   other begins. As another does begin, the thing goes back to where it lies by itself and says so (handsFree). The clubs are to be had again at the ball as well as at their bag */
+const HAS = {
+  clubs: () => { const G = lawn.golf, b = G.ball; return G.ph !== 'off' || G.roam < .5 || Math.hypot(b.x - mover.x, b.y - mover.y) < 56; },
+  bat: () => lawn.pitch.st !== 'hand' || Math.hypot(mover.x - PITCH.x, mover.y - PITCH.y) < 64,
+  bowl: () => !['hand', 'stand'].includes(lawn.pins.ball.st) || (mover.x > BOWLING.x0 - 30 && mover.x < BOWLING.foul + 34 && Math.abs(mover.y - BOWLING.y) < BOWLING.half + 24)
+};
+/** has he a thing of one of the green's games in his hands; and is he free of them all, whatever he has */
+const gameThing = () => Object.hasOwn(HAS, readied() || '-'), freeOfGames = () => !gameThing() || !HAS[readied()]();
+/** his hands are wanted for something else: what he has of a game goes back to where it lies */
+const handsFree = () => { if (!gameThing() || (taking && !taking.done)) return; const id = readied(); setReady('away', true, 'say.back.' + id); };
+/** can he stand there, on the green's own level: floor, nothing solid as near as he is wide, and nobody (but for those of but) */
+const lawnRoom = (x, y, but = NONE) => map.standable(x, y, 0, mover.r + .6, undefined, 24) && !Object.values(lawn.lads).some(L => Math.hypot(L.m.x - x, L.m.y - y) < L.m.r + 5.4 && !but.includes(L));
+/** who of the green's people stands in his way there: they step aside for him (ladLives: yields) */
+const lawnFolk = (x, y, r = 26) => Object.values(lawn.lads).filter(L => Math.hypot(L.m.x - x, L.m.y - y) < r);
+/* A WAY OVER THE GREEN  wayOver(x, y): the corners of a way for him to a point, round all that stands there: [[x, y], ...], the last of them the point; null where there is none (a ball behind the old wall, its door shut). Straight, where that is free. Else a grid of eight units is gone through, from the point outward, so that a place
+ *   that is shut in is soon known to be; and what comes of it is pulled taut. Asked once, as he sets out */
+const WAYS = { x: 20, y: 1992, q: 8, w: 84, h: 36 };
+function wayOver(x, y, who = mover) {   // (who: whose way it is, where not his)
+  const K = WAYS, N = K.w * K.h, to = [x, y], me = [who.x, who.y], but = lawnFolk(x, y), at = i => [K.x + i % K.w * K.q, K.y + Math.floor(i / K.w) * K.q], ok = new Int8Array(N), free = i => (ok[i] || (ok[i] = lawnRoom(...at(i), but) ? 1 : -1)) > 0, off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const clear = (a, b) => { const n = Math.ceil(off(a, b) / 4); for (let i = 1; i <= n; i++) if (!lawnRoom(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, but)) return false; return true; };
+  if (!lawnRoom(x, y, but)) return null; if (clear(me, to)) return [to];
+  const round = (p, f) => { const cx = Math.round((p[0] - K.x) / K.q), cy = Math.round((p[1] - K.y) / K.q); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (cx + i >= 0 && cy + j >= 0 && cx + i < K.w && cy + j < K.h) f((cy + j) * K.w + cx + i); };
+  const cost = new Float32Array(N).fill(1e9), next = new Int16Array(N).fill(-1), shut = new Uint8Array(N), open = [], mine = new Set(); round(me, i => mine.add(i)); round(to, i => { if (free(i) && clear(at(i), to)) { cost[i] = off(at(i), to); open.push(i); } });
+  while (open.length) {
+    let b = 0, bv = 1e9; for (let k = 0; k < open.length; k++) { const v = cost[open[k]] + off(at(open[k]), me); if (v < bv) { bv = v; b = k; } } const i = open.splice(b, 1)[0]; if (shut[i]) continue; shut[i] = 1;
+    if (mine.has(i) && clear(me, at(i))) { const P = []; for (let q = i; q >= 0; q = next[q]) P.push(at(q)); P.push(to); const out = []; let a = me; for (let k = 0; k < P.length;) { let j = k; while (j + 1 < P.length && clear(a, P[j + 1])) j++; out.push(a = P[j]); k = j + 1; } return out; }
+    const cx = i % K.w, cy = Math.floor(i / K.w); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy, j = Y * K.w + X; if ((!dx && !dy) || X < 0 || Y < 0 || X >= K.w || Y >= K.h || shut[j] || !free(j) || (dx && dy && !(free(cy * K.w + X) && free(Y * K.w + cx)))) continue; const c = cost[i] + K.q * (dx && dy ? 1.414 : 1); if (c < cost[j] - .01) { cost[j] = c; next[j] = i; open.push(j); } }
+  }
+  return null;
+}
+
+// ---- nine pins (its words after playground.howto.yard.stage.2, and so are all the green's)
+/* NINE PINS  BOWLING: a board that runs east, a red line across its foot (foul), and on its deck nine pins in a square on its corner (PIN9), each on a string from the frame over it.
+ *   Its ball lies on the stand beside the foot (THINGS.bowl). With it in his hand on the board's foot he faces the pins, the stick takes him to one side or the other, and the attack button bowls it, straight on from where he stands (E.ACTIONS.bowl);
+ *   and while it rolls the stick bends its way. Elsewhere he bowls it over the grass, the way he faces. What it does with the pins is reckoned, a pin at a time (ninesStep): what is struck goes over the way it was struck, and takes along
+ *   what it falls on. A turn is two balls: after the first the fallen are drawn up out of the way by their strings, after the second, or with all nine down, all of them, and set down again. The ball comes back along a trough by itself, and is in his
+ *   hand again as it does, where he has stayed. For a body that is no person's the ball lies on the board, on the line, and is struck: by the button, with whatever that body strikes with. A ball put by lies on the stand, and one left anywhere goes back there */
+E.SHAPES.pgBowlStand = { foot: [-6.6, -5, 6.6, 5], mats: { w: 'oak', d: 'walnut', i: 'iron' }, parts: [['mirror', 'xy', ['box', 'd', [7, 4.4, 0], [2, 2, 6]]], ['mirror', 'y', ['box', 'w', [0, 4.6, 4.6], [18, 2.2, 2.4]]], ['box', 'w', [8, 0, 4], [2, 9, 3.4]], ['box', 'w', [-8, 0, 4], [2, 9, 2.2]], ['box', 'd', [0, 0, 4], [14, 7, 1]]] };   // a stand with a hollow for the ball
+E.SHAPES.pgBowlTrough = { params: { l: 196 }, foot: [0, 0, 0, 0], mats: { w: 'oak', d: 'walnut' }, make: ({ l }) => [['box', 'd', [0, 0, 0], [l, 7, .8]], ['mirror', 'y', ['box', 'w', [0, 4, 0], [l, 1.6, 2.6]]]] };   // the way back: a bed between two rails
+E.SHAPES.pgPinFrame = { foot: [-32, -25, 32, 25], mats: { w: 'oak', d: 'walnut', r: '#a83a34', g: 'gold' }, parts: [['mirror', 'xy', ['box', 'w', [31, 24, 0], [2.6, 2.6, 44]]], ['mirror', 'y', ['box', 'd', [0, 24, 41], [66, 2.2, 3]]], ['row', 5, [BOWLING.gap, 0, 0], ['box', 'd', [0, 0, 41.4], [1.6, 48, 1.8]]], ['mirror', 'xy', ['ball', 'g', [31, 24, 45.6], 1.8]]] };   // the frame over the deck, a slat over each row of pins
+const PIN = { r: 2.3, h: 13, up: 26, ball: 4, heavy: 4.2, fast: 168 };   // (r, h: a pin; up: how high the fallen hang; ball: its radius, heavy: its weight in pins)
+A.define('pg_pin', [{ wave: 'triangle', freq: 1240, to: 1080, dur: .05, vol: .16 }, { wave: 'triangle', freq: 760, to: 690, dur: .06, vol: .12 }, { wave: 'noise', freq: 2600, to: 1300, dur: .02, vol: .16, q: 1.2 }]);   // wood on wood, hollow
+A.define('pg_nine', [0, .09, .18, .3].map((q, i) => ({ wave: 'square', freq: ['G5', 'C6', 'E6', 'G6'][i], dur: i > 2 ? .42 : .1, vol: .06, delay: q })).concat([{ wave: 'triangle', freq: 'C5', dur: .5, vol: .09, delay: .3 }]));   // all nine
+/** the pins set up, or as the yard opens */
+const pinsNew = () => { const A = BOWLING; return { P: PIN9.map(([x, y], i) => ({ i, hx: A.deck + x, hy: A.y + y, x: A.deck + x, y: A.y + y, z: 0, vx: 0, vy: 0, vz: 0, tip: 0, w: 0, dir: 0, st: 'stand', jar: 0 })), st: 'ready', t: 0, n: 0, down: 0, struck: 0, run: 0, turns: 0, last: 0, on: false, y: 0, again: false, want: false, ball: { st: 'stand', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: PIN.ball, h: 2 * PIN.ball, carry: 'hand', spin: 0, u: 0, t: 0, gut: 0, by: null, own: false } }; };
+/** where the ball lies on its stand; and on the board for a body with no hand for it */
+const ballHome = () => { const K = RACKS.bowls; return [K.at[0], K.at[1], 5.4]; }, ballTee = () => [BOWLING.foul - 5, BOWLING.y, 0], atFoot = b => b.x > BOWLING.x0 - 12 && b.x < BOWLING.foul + 1 && Math.abs(b.y - BOWLING.y) < BOWLING.half + 5 && b.z < 4;
+RACKS.bowls = { at: [BOWLING.x0 + 9, BOWLING.y + BOWLING.half + 10, 0], shape: 'pgBowlStand', pegs: [[0, 0, 5.4]] };
+/** a pin struck along (nx, ny) at speed v: it goes over that way, and off its feet where that was hard */
+function pinStruck(p, nx, ny, v) {
+  const S = lawn.pins; if (p.st === 'stand') { p.st = 'falls'; p.w = 1.6 + v * .055; S.struck++; } p.vx += nx * v; p.vy += ny * v; p.vz = Math.max(p.vz, Math.min(70, v * .42 - 8)); p.dir = Math.atan2(p.vy, p.vx); p.jar = .1;
+  sfx('pg_pin', { vol: E.clamp(.35 + v / 160, .35, 1), pitch: .9 + .035 * p.i, vary: .06 }); if (v > 60) game.particles.bits(p.x, p.y, 8, 2, ['#f4ecd8', '#c23a30']);
+}
+/** the pins, a step: those that go over or slide, and what they fall on; then up and down by their strings */
+function ninesStep(dt) {
+  const S = lawn.pins, A = BOWLING, stand = S.P.filter(p => p.st === 'stand'); let busy = false;
+  for (const p of S.P) {
+    if (p.jar > 0) p.jar -= dt; if (p.st !== 'falls') continue; const sp = Math.hypot(p.vx, p.vy), flat = p.tip >= Math.PI / 2;
+    p.x += p.vx * dt; p.y += p.vy * dt; if (p.z > 0 || p.vz > 0) { p.vz -= 460 * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; p.vz = p.vz < -45 ? -p.vz * .3 : 0; if (p.vz) sfx('pg_pin', { vol: .22, pitch: .75 + .03 * p.i, vary: .08 }); } } else { const k = Math.max(0, 1 - (flat ? 150 : 95) * dt / Math.max(sp, .1)); p.vx *= k; p.vy *= k; }
+    if (!flat) { p.w += 15 * Math.sin(p.tip + .06) * dt * (p.z > 0 ? .4 : 1); p.tip += p.w * dt; if (p.tip >= Math.PI / 2) { p.tip = Math.PI / 2; p.w = 0; if (!(p.z > 1)) sfx('pg_pin', { vol: .3, pitch: .62 + .03 * p.i, vary: .08 }); } }
+    if (p.x > A.x1 - 6) { p.x = A.x1 - 6; p.vx *= -.2; } if (!flat || sp > 8 || p.z > 0) busy = true;
+    const l = PIN.h * Math.sin(p.tip), c = Math.cos(p.dir), n = Math.sin(p.dir), v = sp + p.w * 3.2 * Math.sin(p.tip); if (v < 9) continue;
+    for (const q of stand) { if (q === p || q.st !== 'stand') continue; const dx = q.x - p.x, dy = q.y - p.y, u = E.clamp(dx * c + dy * n, 0, l), ex = dx - c * u, ey = dy - n * u, d = Math.hypot(ex, ey); if (d > 2 * PIN.r - .3 || p.z + Math.cos(p.tip) * u > PIN.h) continue;
+      const w = d || 1, X = ex / w * .55 + (sp > 4 ? p.vx / sp : c) * .7, Y = ey / w * .55 + (sp > 4 ? p.vy / sp : n) * .7, m = Math.hypot(X, Y) || 1; pinStruck(q, X / m, Y / m, Math.max(16, v * .66)); p.vx *= .62; p.vy *= .62; }
+  }
+  return busy;
+}
+/** the ball on the board, a step: what the stick does to it, a gutter, the pins, and the pit at the end. push: the stick, across the board */
+function ballRolls(dt, push) {
+  const S = lawn.pins, A = BOWLING, b = S.ball, was = b.u; b.t += dt; b.spin = E.approach(b.spin, push, dt * 6); if (!b.gut) b.vy = E.clamp(b.vy + b.spin * 86 * dt, -46, 46); b.x += b.vx * dt; b.y += b.vy * dt; b.u += Math.hypot(b.vx, b.vy) * dt / b.r;
+  if (Math.floor(was / 1.6) !== Math.floor(b.u / 1.6)) sfx('hnd_roll', { vol: .34, pitch: b.gut ? .8 : 1.15 }); if (b.z > 0 || b.vz > 0) { b.vz -= 500 * dt; b.z = Math.max(0, b.z + b.vz * dt); if (b.z <= 0) { b.vz = 0; sfx('hnd_plank', { vol: .5, pitch: .8 }); } }
+  if (!b.gut && Math.abs(b.y - A.y) > A.half - .5) { b.gut = Math.sign(b.y - A.y); b.vy = b.spin = 0; b.vx *= .86; sfx('hnd_plank', { pitch: .6 }); if (b.by === mover && !S.struck) { say(W('say.gutter')); sfx('ppl_aww', { vol: .4 }); } } if (b.gut) { b.y = E.approach(b.y, A.y + b.gut * (A.half + 1.6), dt * 30); b.z = E.approach(b.z, -1.8, dt * 24); }
+  else for (const p of S.P) { if (p.st !== 'stand' && p.tip > 1.1) continue; const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || .01; if (d > b.r + PIN.r || p.z > 9 || p.jar > 0) continue;
+    const nx = dx / d, ny = dy / d, vn = (b.vx - p.vx) * nx + (b.vy - p.vy) * ny; if (vn <= 0) continue; const j = 1.55 * vn / (1 + 1 / PIN.heavy); if (!S.struck) { game.shake(1.4); game.freeze(.03); } pinStruck(p, nx, ny, j * .92); b.vx -= nx * j / PIN.heavy; b.vy -= ny * j / PIN.heavy; }
+  if (b.x > A.x1 - 7) { b.st = 'pit'; b.t = 0; b.z = -2; sfx('hnd_body_soft', { vol: .6 }); }
+  else if (Math.hypot(b.vx, b.vy) < 30) b.vx += 40 * dt;               // (it never quite stops before the pit: the deck falls a little that way)
+}
+/** what this ball has done, once all is still */
+function pinsCount() {
+  const S = lawn.pins, n = S.P.filter(p => p.st === 'falls').length, was = S.down, his = S.ball.own; S.down += n; S.last = S.down;
+  if (S.down >= 9) { const nine = S.n === 0; S.run = nine ? S.run + 1 : 0; say(nine ? S.run > 1 ? W('say.nine_run', { count: S.run }) : W('say.nine') : W('say.cleared')); sfx(nine ? 'pg_nine' : 'powerup'); if (nine) { TALLY.nines = (TALLY.nines || 0) + 1; bettered('nineRun', S.run); game.shake(2.5); paper(BOWLING.deck, BOWLING.y, 14, 46); sfx('ppl_cheer', { vol: .5 }); } if (his) heFeels(nine ? 'joy' : 'pump'); }
+  else if (n || S.ball.gut) { say(W('say.pins', { count: n })); if (his && !n) heFeels('shrug'); }
+  if (his) { TALLY.pins = (TALLY.pins || 0) + n; TALLY.balls = (TALLY.balls || 0) + 1; } const over = S.down >= 9 || S.n >= 1; if (over) { if (S.down < 9) S.run = 0; if (his) bettered('turn', S.down); S.turns++; } S.st = over ? 'all' : 'up'; S.t = 0; S.n = over ? 0 : 1; sfx('hnd_windlass_back', { vol: .5, pitch: 1.4 }); return was;
+}
+/** their strings: the fallen up out of the way (up), or all of them up, and down where they stand (all) */
+function pinsHaul(dt) {
+  const S = lawn.pins, all = S.st === 'all', t0 = S.t; S.t += dt; const up = ease(E.clamp(S.t / .75, 0, 1)), down = all ? ease(E.clamp((S.t - .95) / .6, 0, 1)) : 0;
+  for (const p of S.P) { if (p.st === 'stand' && !all) continue; if (t0 === 0) Object.assign(p, { fx: p.x, fy: p.y, fz: p.z, ft: p.tip, vx: 0, vy: 0, vz: 0, w: 0, st: p.st === 'stand' ? 'stand' : p.st === 'hangs' ? 'hangs' : 'up' }); if (p.st === 'stand' && all && S.t < .3) continue;
+    p.x = E.lerp(p.fx, p.hx, up); p.y = E.lerp(p.fy, p.hy, up); p.tip = p.ft * (1 - up); p.z = E.lerp(p.fz, PIN.up, up) * (1 - down); if (up >= 1 && !all) p.st = 'hangs'; }
+  if (all && t0 < 1.55 && S.t >= 1.55) { for (const p of S.P) Object.assign(p, { st: 'stand', x: p.hx + (Math.random() - .5) * .7, y: p.hy + (Math.random() - .5) * .7, z: 0, tip: 0, jar: .12 }); S.down = 0; sfx('pg_pin', { pitch: .8 }); sfx('pg_pin', { pitch: .7, vol: .6 }); }
+  if (S.t > (all ? 1.62 : .8)) { S.st = 'ready'; S.struck = 0; }
+}
+/** a pin: a body on its foot or on its way over, as a shape's points are (S), a head, a red band; k: pixels to a unit */
+function pinDraw(r, p) {
+  const S = shapeAt(r, p.x, p.y, 0), k = r.view.scale, s = Math.sin(p.tip), c = Math.cos(p.tip), sh = p.jar > 0 ? .5 * Math.sin(p.jar * 90) : 0, at = l => S([p.x + Math.cos(p.dir) * s * l + sh, p.y + Math.sin(p.dir) * s * l, p.z + c * l + 2.2 * s]);
+  r.queue(p.x, p.y, p.z, g => { const a = at(1.6), b = at(5.6), d = at(9), h = at(11.2), w = Math.max(2, Math.round(4.6 * k)), n = Math.max(1, Math.round(2 * k)), R = 1.75 * k; for (const [o, C] of [[2, '#2a1c1c'], [0, '#f2ead6']]) { px.line(g, a[0], a[1], b[0], b[1], C, w + o); px.line(g, b[0], b[1], d[0], d[1], C, Math.round(3.2 * k) + o); px.line(g, d[0], d[1], h[0], h[1], C, n + o); px.disc(g, h[0], h[1], R + o / 2, C); }
+    px.line(g, a[0] + w * .28, a[1], b[0] + w * .28, b[1], '#cbbfa6', Math.max(1, Math.round(k))); const e = at(8.4), f = at(9.4); px.line(g, e[0], e[1], f[0], f[1], '#c23a30', Math.round(2.6 * k)); px.dot(g, h[0] - 1, h[1] - 1, '#ffffff'); }, { bias: .01 });
+}
+const BOWLED = ['#160f22', '#33508e', '#5a7cc4', '#dce8ff'];
+/** the way his figure has the ball: at his fist, a little under it */
+const bowlHeld = () => { const H = yrig.hand('R'); return [H[0], H[1], H[2] - PIN.ball * .7]; };
+THINGS.bowl = { rack: 'bowls', peg: 0, heap: true, grip: 9, side: 1, does: ['bowl'], home: null, gone: () => lawn.pins.ball.st !== 'hand',
+  take() { const b = lawn.pins.ball; if (b.st === 'stand') { b.st = 'hand'; b.own = true; } }, quit() { const b = lawn.pins.ball; lawn.pins.want = false; dropsStroke('bowl'); if (b.st === 'hand' || b.st === 'loose' || b.st === 'swung') { b.st = 'stand'; b.own = false; b.heldBy = null; } },
+  press(m) {
+    const S = lawn.pins, b = S.ball; S.want = false; if (S.again || (b.st !== 'hand' && b.by === m && b.t > 0) || (b.st === 'stand' && taking)) { S.want = true; return; } if (b.st !== 'hand' || !m.onGround || m.action) return;   // (want: pressed too soon, it goes as soon as he is back at the line with it)
+    const on = atFoot(m), way = on ? [1, 0] : [Math.cos(m.facing), Math.sin(m.facing)]; if (on && S.st !== 'ready') { S.want = true; return; } const [x, y, z] = bowlHeld(); Object.assign(b, { x, y, z, vx: 0, vy: 0, vz: 0, spin: 0, gut: 0, u: 0, t: 0 });
+    if (!m.play('bowl', { other: b, dir: way, fast: on ? PIN.fast : 130, map, on: { rolled: () => this.goes(on) } })) { sfx('bump'); return; } b.st = 'swung'; gest = null; if (on) { S.struck = 0; }
+  },
+  /** it has left his hand */
+  goes(on) { const S = lawn.pins, b = S.ball; b.heldBy = null; b.st = on ? 'roll' : 'loose'; if (on) { S.on = true; S.t = 0; S.y = mover.y; } b.by = mover; b.t = 0; b.z = Math.max(0, b.z - 1); sfx('hnd_plank', { vol: .7, pitch: .75 }); if (!on) sfx('hnd_roll', { vol: .5 }); },
+  step(m, dt, I) {
+    const S = lawn.pins, b = S.ball; if ((S.want || (b.by === m && I.down('attack') && atFoot(m))) && b.st === 'hand' && !S.again && S.st === 'ready' && !m.does('reach')) this.press(m); if (b.st === 'swung' && !m.does('bowl') && !(m.action && m.action.name === 'bowl')) { b.heldBy = null; b.st = 'loose'; b.t = 0; b.vx = b.vy = 0; b.z = 0; }   // (cut short by a blow: it lies where it fell)
+    const [x, y] = ballHome(), k = Math.max(1, m.size || 1); if (b.st === 'stand' && !(taking && !taking.done) && m.onGround && !m.action && !m.does('reach') && bladeFree() && Math.hypot(x - m.x, y - m.y) < 25 * k && m.reach([x, y, 9], { on: { take: () => { if (b.st === 'stand' && isHis('bowl')) { b.st = 'hand'; b.own = true; lawn.pins.again = lawn.pins.y > 0; sfx('pickup'); } } } })) turnTo(x, y);   // (it has come back, and he is there: he takes it up again)
+  },
+  hand(w, k) { const H = w.rig.J.handR, at = w.Sp([H[0] + .4, H[1], H[2] - 2.6]); w.push(at[2] + .3, () => ballAt(w.g, at[0], at[1], PIN.ball * .92 * w.u * k, BOWLED, 0, .3, 'holes')); },
+  art: E.sprite(['.........', '...bbb...', '..bllbb..', '.blwlbbb.', '.bllbbbb.', '.bbbbkbb.', '..bbkbk..', '...bbb...', '.........'], { b: '#33508e', l: '#5a7cc4', w: '#dce8ff', k: '#160f22' }) };
+const BOWL_AT = { x: BOWLING.deck + 300, y: BOWLING.y, z: 0, aim: true };
+station('green', 'nine_pins', { sign: [BOWLING.x0 + 46, BOWLING.y - BOWLING.half - 6, 27, 6 * T], spot: [BOWLING.x0 - 16, BOWLING.y + 2, 0, 0], howto: 3,
+  enter() { lawn.pins = pinsNew(); const A = BOWLING; map.solid('pgPinFrame', A.deck, A.y, 0); map.solids[map.solids.length - 1].o.bias = 0; THINGS.bowl.home = null; },
+  reset() { const S = lawn.pins; Object.assign(S, pinsNew(), { run: 0 }); if (isHis('bowl')) { S.ball.st = 'hand'; S.ball.own = true; } }, turned() { if (lawn.pins) this.reset(); },
+  sleep() { const b = lawn.pins.ball; if (b.st !== 'hand') { b.st = 'stand'; b.own = false; } },
+  /** has the board him now: he is on its foot with the ball in his hand, or it is on its way */
+  has: () => PS.version === 'new' && isHis('bowl') && atFoot(mover) && (lawn.pins.ball.st === 'hand' || lawn.pins.ball.st === 'swung' || lawn.pins.ball.st === 'roll'),
+  faces() { if (!this.has() || mover.action) return null; BOWL_AT.y = mover.y; feed.last.locked = true; return BOWL_AT; },   // (locked: and no word for it)
+  /** and is he still about it: his ball on its way, or coming back to him, and he on the board */
+  about: () => PS.version === 'new' && lawn.pins.ball.by === mover && mover.x > BOWLING.x0 - 16 && mover.x < BOWLING.foul + 40 && Math.abs(mover.y - BOWLING.y) < BOWLING.half + 16 && !mover.downed,
+  led() {   // (the stick is the ball's while that rolls; then, let go, it lets him go for the ball where that comes back to, and with it to the line he bowled from)
+    const S = lawn.pins, b = S.ball; if (!this.about()) return null; if (b.st === 'roll' && !b.gut && b.t < 1.6) return { move: [0, 0] }; if (pushed()) S.again = false;
+    if (!isHis('bowl') || b.st === 'swung' || b.st === 'roll' || pushed() || mover.action || mover.does('reach') || !mover.onGround || (gestOn() && b.st === 'pit') || (b.st === 'hand' && !S.again)) return null;
+    const x = BOWLING.x0 + 11 - mover.x, y = (b.st === 'hand' ? S.y : BOWLING.y + 12) - mover.y, d = Math.hypot(x, y); if (d < .8) { S.again = false; return b.st === 'hand' ? null : { move: [0, 0] }; } const v = E.clamp(d / 14, .14, .62); return { move: [x / d * v, y / d * v] }; },
+  looks() { return this.has() || (this.about() && isHis('bowl')) ? [[BOWLING.deck - 26, BOWLING.y, 0], [BOWLING.deck + 26, BOWLING.y - 12, 14], [BOWLING.deck + 26, BOWLING.y + 12, 14]] : null; },
+  step(dt, I) {
+    const S = lawn.pins, A = BOWLING, b = S.ball, D = THINGS.bowl, own = person(yrig); if (D.at) D.home = D.at; D.at = (b.st === 'stand' || isHis('bowl')) && own ? D.home : null;
+    if (b.st === 'roll') { const m = I ? I.move() : [0, 0], g = b.by === mover && Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : [0, 0]; ballRolls(dt, E.clamp(g[1] * 1.3, -1, 1)); }
+    else if (b.st === 'pit') { if ((b.t += dt) > .45) { b.st = 'back'; b.x = A.x1 - 10; b.y = RACKS.bowls.at[1]; b.z = 1; } }
+    else if (b.st === 'back') { const [x, , z] = own ? ballHome() : [ballTee()[0], 0, 0], was = b.u; b.x -= 150 * dt; b.u -= 150 * dt / b.r; if (Math.floor(was / 2.4) !== Math.floor(b.u / 2.4)) sfx('hnd_roll', { vol: .16, pitch: 1.3 }); b.z = b.x < x + 14 ? E.lerp(z, 1, E.clamp((b.x - x) / 14, 0, 1)) : 1; if (b.x <= x) { b.st = 'stand'; b.own = false; b.gut = 0; sfx('hnd_plank', { vol: .6 }); } }
+    else if (b.st === 'loose') { b.t += dt; const v = Math.hypot(b.vx, b.vy); if (v > 0) { const X = b.x, Y = b.y; b.x += b.vx * dt; b.y += b.vy * dt; if (map.collide(b)) { b.vx = (b.x - X) / dt * .4; b.vy = (b.y - Y) / dt * .4; sfx('bump'); } const q = Math.max(0, 1 - 46 * dt / v); b.vx *= q; b.vy *= q; b.u += v * dt / b.r; b.z = map.groundAt(b.x, b.y, 2, b.z + 3); } if (b.t > 3.4 && v < 4) { game.particles.dust(b.x, b.y, 1, 4); Object.assign(b, { st: 'back', x: Math.min(A.x1 - 10, RACKS.bowls.at[0] + 60), y: RACKS.bowls.at[1], z: 1 }); } }
+    else if (b.st === 'stand') { const [x, y, z] = own ? ballHome() : ballTee(); Object.assign(b, { x, y, z, gut: 0, spin: 0 }); }
+    const busy = ninesStep(dt); if (S.st !== 'ready') pinsHaul(dt); else if (S.on) { S.t = b.st === 'roll' || busy ? 0 : S.t + dt; if (S.t > .4) { S.on = false; pinsCount(); b.gut = 0; } }
+  },
+  after() {   // (struck where it lies on the board: by a body with no hand for it)
+    const S = lawn.pins, b = S.ball; if (b.st !== 'stand' || person(yrig) || S.st !== 'ready') return; b.px = b.x; b.py = b.y; cutAt(b, 30, () => { const a = E.clamp(E.angDiff(0, Math.atan2(b.y - mover.y, b.x - mover.x)), -.3, .3); Object.assign(b, { st: 'roll', by: mover, own: true, vx: Math.cos(a) * 180, vy: Math.sin(a) * 90, vz: 0, t: 0 }); S.struck = 0; S.on = true; S.t = 0; sfx('hnd_body_wood'); game.shake(1); });
+  },
+  still(dt) { ninesStep(dt); const S = lawn.pins; if (S.st !== 'ready') pinsHaul(dt); },
+  words() { const b = lawn.pins.ball; flag(b.st === 'roll' && b.by === mover, 'bowls', W('now.bowls')); },
+  draw(r) {
+    const A = BOWLING, S = lawn.pins, b = S.ball, tall = MOV_tall(r.view), y1 = RACKS.bowls.at[1]; if (!r.visible((A.x0 + A.x1) / 2, A.y, 0, 230, 120, 90)) return;
+    r.shape('pgBowlTrough', (RACKS.bowls.at[0] + 8 + A.x1 - 2) / 2, y1, 0, { params: { l: A.x1 - RACKS.bowls.at[0] - 10 }, shadow: false });
+    for (const p of S.P) { pinDraw(r, p); const F = shapeAt(r, p.hx, p.hy), Q = shapeAt(r, p.x, p.y, 0), s = Math.sin(p.tip); r.queue(p.x, p.y, Math.max(p.z, 14), g => { const a = F([p.hx, p.hy, 41.4]), h = Q([p.x + Math.cos(p.dir) * s * 12.6, p.y + Math.sin(p.dir) * s * 12.6, p.z + Math.cos(p.tip) * 12.6 + 2 * s]); px.blend(g, .7, 'normal', () => px.line(g, a[0], a[1], h[0], h[1], '#efe6cc')); }, { bias: .02 }); if (p.z < 3) r.shadow(p.x, p.y, 2.6, .35); else r.shadow(p.x, p.y, 2.2, .16); }
+    if (b.st === 'stand' || b.st === 'roll' || b.st === 'back' || b.st === 'loose' || (b.st === 'pit' && b.t < .1)) { const z = b.z + b.r, q = b.st === 'stand' ? shapeAt(r, b.x, b.y)([b.x, b.y, z]) : null; if (b.st !== 'stand' && !b.gut) r.shadow(b.x, b.y, 3.6, .45, undefined, 0); r.queue(b.x, b.y, Math.max(0, b.z), g => { const p = q || shownAt(r, b.x, b.y, z), d = r.view.groundDirToScreen(b.vx || (b.st === 'back' ? -1 : 1), b.vy || 0); ballAt(g, p[0], p[1], b.r * r.view.scale, BOWLED, Math.atan2(d[1], d[0]), b.u, 'holes'); }, { bias: b.st === 'stand' ? .1 : .04 }); }
+    else if (b.st === 'swung' && b.heldBy) r.queue(PGH.x, PGH.y, PGH.z, g => { const p = onHero(r, inFrame([b.x, b.y, b.z + b.r])); ballAt(g, p[0], p[1], b.r * r.view.scale * .95, BOWLED, 0, .3, 'holes'); }, { bias: .06 });
+    if (this.has() && b.st === 'hand' && S.st === 'ready' && !mover.action) r.decal(g => { const y = E.clamp(mover.y + 1.6, A.y - A.half, A.y + A.half); for (let i = 0; i < 9; i++) { const x = A.foul + 6 + i * 13 + (yt * 26) % 13, p = r.w(x, y, 0), k = 1 - i / 10; px.blend(g, .75 * k, 'normal', () => px.rect(g, p[0] - 1, p[1], 3, 1, '#ffffff')); } });   // (the way it will go)
+    slateDraw(r, A.x0 - 4, A.y - A.half - 10, [['pins', S.st === 'ready' && !S.n ? S.last : S.down], ['nines', TALLY.nines || 0]]);
+  },
+  info: () => { const S = lawn.pins; return { st: S.st, n: S.n, down: S.down, run: S.run, stand: S.P.filter(p => p.st === 'stand').length, ball: { st: S.ball.st, x: S.ball.x, y: S.ball.y, z: S.ball.z, gut: S.ball.gut, t: S.ball.t }, foot: [BOWLING.x0 + 8, BOWLING.y], home: ballHome(), tee: ballTee(), tally: Object.assign({}, TALLY), live: S }; } });
+/** a point of the world in his figure's own frame (what onHero is given) */
+const inFrame = p => { const o = yrig.worldOffset([1, 0, 0]), l = Math.hypot(o[0], o[1]) || 1, c = o[0] / l, n = o[1] / l, x = p[0] - yrig.x, y = p[1] - yrig.y; return [(x * c + y * n) / l, (-x * n + y * c) / l, (p[2] - yrig.z) / l]; };
+// ---- a hole at either end
+/* THE LINKS  Two holes, one at either end of the south edge, each on a green cut in squares; the tee of the one is beside the green of the other, so whoever has holed out goes on from there: out, and home, for as long as he likes. The clubs stand in a bag
+ *   at the west tee (THINGS.clubs), and which of them he takes goes by where the ball lies: on a green the putter, anywhere else the club. The ball is one, and lies where it lies.
+ *     the attack button   away from the ball: he runs to it and stands up to it, by himself. At the ball: held, the club goes back and the bar over him fills and empties; let go, he strikes. The little flag on the bar is how much it wants to the hole (LINKS_need:
+ *                         reckoned by the same rules the ball flies by, on a still day). So one button plays all of it, and a long press from anywhere is the run and the stroke
+ *     the stick           at the ball: turns the line, which is drawn from it. While the ball is away the stick is his again, and the picture with it
+ *     the use button      he leaves it
+ *   The pennants at the tees and on the flags say how the wind blows (lawn.wind: across, for the most part; another for each hole): a ball in the air goes with it, and the bar does not know. Long grass, short grass, a green and sand each hold a ball in their own way (LIES).
+ *   A cup takes what comes over it slowly; what is faster rattles round its rim and out. Over the wall it is dropped where it was struck from, a stroke lost. Whoever has no hand for a club has blows, and each is a stroke: the ball goes the way it is hit
+ *   HE GETS TO IT  wherever it lies. He goes round what stands in between (wayOver), and whoever stands where he wants to stand steps aside. Along the south wall the grass goes up to the bushes (LINKS.bank), and a ball that rolls up there comes down again. And where he cannot stand to it all the same (hard by the pins' frame, in
+ *   the old garden) it is given back to him as near as he can: a free drop (linksDrops), which costs no stroke. So the button never has him run on the spot */
+const LINKS_HOLES = LINKS.holes, CLUB = { g: 160, up: 40 * Math.PI / 180, fast: 268, putt: 118, swing: 1.15, r: 1.7, reach: { club: 12.6, putter: 9 } };   // (g: how a ball falls; up: how steeply it goes off; fast: at the full; putt: how far one goes at the full; swing: how long the bar takes to fill)
+const LIES = { green: { drag: 27, up: .3, on: .6 }, tee: { drag: 60, up: .4, on: .7 }, fair: { drag: 62, up: .42, on: .72 }, rough: { drag: 104, up: .34, on: .6 }, sand: { drag: 900, up: 0, on: .12 } };   // (drag: how a rolling ball slows; up, on: what is left of its fall and of its way as it bounces)
+/** what a ball lies on there */
+const lieAt = (x, y) => { if (LINKS_HOLES.some(h => inEll(x, y, h.green))) return 'green'; if (LINKS.sand.some(s => inEll(x, y, s))) return 'sand'; if (LINKS_HOLES.some(h => inBox(x, y, h.tee[0] - 15, h.tee[1] - 9, h.tee[0] + 15, h.tee[1] + 9))) return 'tee'; return Math.abs(y - LINKS.y - 5 * Math.sin(x * .012)) < 17 && x > LINKS_HOLES[0].green[0] && x < LINKS_HOLES[1].green[0] ? 'fair' : 'rough'; };
+/** a ball's step, in the air or rolling; wind: [x, y], what it is blown by up there. Answers what it met: 'bounce', 'still', or '' */
+function linksFly(b, dt, wind) {
+  if (b.st === 'air') {
+    b.vz -= CLUB.g * dt; if (wind) { b.vx += wind[0] * dt; b.vy += wind[1] * dt; } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.z > 0 || b.vz > 0) return '';
+    const L = LIES[lieAt(b.x, b.y)]; b.z = 0; b.vz *= -L.up; b.vx *= L.on; b.vy *= L.on; if (b.vz < 20) { b.vz = 0; b.st = 'roll'; } return 'bounce';
+  }
+  if (b.y > LINKS.bank) { b.vx *= Math.max(0, 1 - 1.6 * dt); b.vy = Math.min(b.vy, 46) - 74 * dt; b.x += b.vx * dt; b.y += b.vy * dt; return ''; }   // (up the bank, and down it again)
+  const v = Math.hypot(b.vx, b.vy), a = LIES[lieAt(b.x, b.y)].drag * dt; if (v <= a + .5) { b.vx = b.vy = 0; b.st = 'lies'; return 'still'; } b.vx -= b.vx / v * a; b.vy -= b.vy / v * a; b.x += b.vx * dt; b.y += b.vy * dt; return '';
+}
+/** a ball struck: k 0 to 1 of the full, along a, with a club. full: how much that is (the putter's: how far one goes; the club's: a share of all it has) */
+const linksSend = (b, club, k, a, full) => { const lie = lieAt(b.x, b.y), v = club === 'putter' ? Math.sqrt(2 * LIES.green.drag * full * k) : CLUB.fast * Math.sqrt(k * full) * (lie === 'sand' ? .62 : lie === 'rough' ? .94 : 1), u = club === 'putter' ? 0 : CLUB.up; b.vx = Math.cos(a) * Math.cos(u) * v; b.vy = Math.sin(a) * Math.cos(u) * v; b.vz = Math.sin(u) * v; b.z = u ? .5 : 0; b.st = u ? 'air' : 'roll'; };
+/** how much of the full it wants from where the ball lies to be as far off as d, on a still day: the ball sent off in thought, some twelve times */
+function LINKS_need(b, club, d, a, full) {
+  let lo = 0, hi = 1; for (let i = 0; i < 12; i++) { const k = (lo + hi) / 2, q = { x: b.x, y: b.y, z: 0 }; linksSend(q, club, k, a, full); for (let n = 0; n < 900 && q.st !== 'lies'; n++) linksFly(q, 1 / 60); if (Math.hypot(q.x - b.x, q.y - b.y) < d) lo = k; else hi = k; } return (lo + hi) / 2;
+}
+const linksWind = () => { const s = Math.random() < .5 ? -1 : 1, a = s * Math.PI / 2 + (Math.random() - .5) * 1.1, v = Math.random() < .2 ? 0 : 6 + 22 * Math.random(); return [Math.cos(a) * v, Math.sin(a) * v]; };
+/** the ball on the tee that leads to hole i */
+const linksTee = i => { const G = lawn.golf, [x, y] = LINKS_HOLES[1 - i].tee; G.hole = i; G.strokes = 0; Object.assign(G.ball, { x, y, z: 1.2, vx: 0, vy: 0, vz: 0, st: 'lies', way: 0 }); G.from = [x, y]; linksAims(); lawn.wind = linksWind(); };
+/** the line from the ball to the flag */
+const linksLine = () => { const G = lawn.golf, b = G.ball, [x, y] = LINKS_HOLES[G.hole].cup; G.aim = Math.atan2(y - b.y, x - b.x); G.far = Math.hypot(x - b.x, y - b.y); G.club = lieAt(b.x, b.y) === 'green' && G.far < CLUB.putt ? 'putter' : 'club'; };
+/** that, and how much it wants: the whole bar is so much that the flag stands some way past its middle, but for the longest */
+function linksAims() { const G = lawn.golf, b = G.ball; linksLine(); if (G.club === 'putter') G.full = E.clamp(G.far * 1.6, 34, CLUB.putt); else { const n = LINKS_need(b, 'club', G.far, G.aim, 1); G.full = E.clamp(n * 1.6, .06, 1); } G.need = E.clamp(LINKS_need(b, G.club, G.far, G.aim, G.full), .02, 1); }
+/** where he stands to the ball to send it along a: the ball before him, its way to his left */
+const linksStance = a => { const G = lawn.golf, k = mover.size || 1, f = a + Math.PI / 2, R = CLUB.reach[G.club] * k; return [G.ball.x - Math.cos(f) * R, G.ball.y - Math.sin(f) * R, f]; };
+const clubsHis = () => isHis('clubs'), linksOff = () => { const G = lawn.golf; if (G.A && !G.A.done) G.A.cancel(); G.A = null; G.ph = 'off'; G.want = false; };
+E.SHAPES.pgGolfBag = { foot: [-4, -3.6, 4, 3.6], mats: { b: '#2f6a8a cloth', l: '#e8d8a8', d: 'walnut', i: 'steel' }, parts: [['cyl', 'b', [0, 0, 0], 3.4, 13, { r2: 3.9 }], ['cyl', 'l', [0, 0, 2.4], 3.7, 1.4], ['cyl', 'l', [0, 0, 11.6], 4.1, 1.6], ['box', 'd', [0, 4.4, 3], [1.2, 1, 9]], ['cyl', 'd', [0, 0, 12.6], 3.4, .7], ...[[-1.6, -1, 20, 14], [1.4, -1.2, 18.6, -12], [.2, 1.2, 17.4, 40]].flatMap(([x, y, h, a]) => [['cyl', 'i', [x, y, 12], .5, h - 12], ['box', 'i', [x + 1, y, h], [3.4, 1.4, 1.6], { rot: a }]])] };   // a bag of clubs, their heads up
+RACKS.links = { at: [LINKS_HOLES[0].tee[0] + 26, LINKS_HOLES[0].tee[1] - 30, 0], shape: 'pgGolfBag', pegs: [[0, 0, 12]] };
+A.define('pg_tee', [{ wave: 'noise', freq: 3600, to: 1500, dur: .03, vol: .26, q: 1.2 }, { wave: 'triangle', freq: 1500, to: 900, dur: .05, vol: .16 }]); A.define('pg_putt', [{ wave: 'triangle', freq: 980, to: 820, dur: .04, vol: .16 }, { wave: 'noise', freq: 2400, dur: .015, vol: .12 }]);
+A.define('pg_cup', [0, .07, .13, .18, .22].map((q, i) => ({ wave: 'triangle', freq: 640 - 40 * i, to: 520 - 40 * i, dur: .05, vol: .2 - .025 * i, delay: q })));   // round the cup, and down
+/** struck: it is on its way. k: how much of the full, a: the way */
+function linksStruck(club, k, a, full) {
+  const G = lawn.golf, b = G.ball; G.from = [b.x, b.y]; G.strokes++; G.t = 0; G.lip = 0; G.sent = G.far; linksSend(b, club, k, a, full); b.z += 1; const off = Math.hypot(b.vx, b.vy);
+  sfx(club === 'putter' ? 'pg_putt' : 'pg_tee', { vol: .5 + .6 * E.clamp(off / 220, 0, 1) }); if (club !== 'putter') { game.particles.bits(b.x, b.y, 1, 3 + Math.round(off / 36), lieAt(b.x, b.y) === 'sand' ? ['#f2e6c2', '#d2bb84'] : ['#6cc75a', '#8a6040']); if (off > 150) { game.shake(1.6); say(W('say.fore')); } } G.long = club !== 'putter' && off > 90;
+}
+/** the ball away, a step: the wind, a wall, the cup; and where it comes to rest */
+function linksBall(dt) {
+  const G = lawn.golf, b = G.ball, H = LINKS_HOLES[G.hole], [cx, cy] = H.cup; if (b.st === 'in') { G.t += dt; if (G.t > 2.4 && (!mover.does('joy') || G.t > 5)) linksTee(1 - G.hole); return; }
+  if (b.st === 'drop') { const D = G.drop, u = Math.min(1, D.t += dt / .42); b.x = E.lerp(D.x, D.to[0], u); b.y = E.lerp(D.y, D.to[1], u); b.z = 52 * u * (1 - u); if (u >= 1) { b.st = 'lies'; b.z = 0; G.t = 0; sfx('pg_putt', { vol: .5, pitch: .6 }); linksAims(); if (D.go && clubsHis()) linksGoes(); } return; }   // (given back)
+  if (b.st === 'lies') return; const was = lieAt(b.x, b.y), up = b.st === 'air', met = linksFly(b, dt, lawn.wind); G.t += dt; b.way += Math.hypot(b.vx, b.vy) * dt;
+  if (met === 'bounce') { const lie = lieAt(b.x, b.y); if (lie === 'sand') { sfx('hnd_body_soft', { vol: .5, pitch: 1.5 }); game.particles.dust(b.x, b.y, 1, 7, { color: '#f2e6c2' }); say(W('say.in_sand')); } else { sfx('pg_putt', { vol: E.clamp(b.vz / 90, .12, .6), pitch: .6 }); if (lie === 'green' && lieAt(...G.from) !== 'green' && !G.on) { G.on = true; say(W('say.on_green')); } } }
+  if (b.x > (LAWN.c1 + 3) * T || b.y > (LAWN.r1 + 1) * T || b.x < T || b.y < LAWN_LANE.r0 * T - 60) { say(W('say.over_wall')); sfx('ppl_aww', { vol: .4 }); G.strokes++; Object.assign(b, { x: G.from[0], y: G.from[1], z: 0, vx: 0, vy: 0, vz: 0, st: 'lies' }); linksRests(); return; }
+  if (b.z < 60) { const q = { x: b.x, y: b.y, z: b.z, r: CLUB.r, h: 3, step: 1 }; if (map.collide(q)) { const nx = q.x - b.x, ny = q.y - b.y, l = Math.hypot(nx, ny); if (l > .001) { const n = [nx / l, ny / l], vn = b.vx * n[0] + b.vy * n[1]; b.x = q.x; b.y = q.y; if (vn < 0) { b.vx -= 1.5 * vn * n[0]; b.vy -= 1.5 * vn * n[1]; if (vn < -14) sfx('hnd_plank', { vol: .5, pitch: 1.4 }); } } } }
+  const d = Math.hypot(b.x - cx, b.y - cy), v = Math.hypot(b.vx, b.vy); if (b.z < 2 && d < 3.6 && b.st !== 'air') {   // (over the cup)
+    if (v < 62 || (d < 1.3 && v < 118)) { Object.assign(b, { st: 'in', x: cx, y: cy, z: -3, vx: 0, vy: 0, vz: 0 }); G.t = 0; linksIn(); return; }
+    if (!(G.lip > 0)) { G.lip = .3; const s = (b.vx * (cy - b.y) - b.vy * (cx - b.x)) > 0 ? 1 : -1, a = s * (.5 + .5 * d / 3.6), c = Math.cos(a), n = Math.sin(a), x = b.vx; b.vx = (x * c - b.vy * n) * .62; b.vy = (x * n + b.vy * c) * .62; sfx('pg_cup', { vol: .5 }); say(W('say.lipped')); }   // (round its rim, and out)
+  } if (G.lip > 0) G.lip -= dt;
+  if (b.st === 'lies') linksRests(up);
+}
+/** can he stand to it where it lies, and get there */
+const linksOpen = () => { const [x, y] = linksStance(lawn.golf.aim); return lawnRoom(x, y, lawnFolk(x, y)) && !!wayOver(x, y); };
+/** it lies: the next stroke's line, and what it wants; or, where he cannot stand to it, a free drop */
+function linksRests() { const G = lawn.golf, b = G.ball; b.z = 0; G.t = 0; G.on = false; linksLine(); if (clubsHis() && mover.z < 3 && !linksOpen()) { linksDrops(linksSpot() || G.from); return; } linksAims(); }
+/** the nearest place to where it lies that he can stand to it, and get to; null: none within some six cells */
+function linksSpot() {
+  const G = lawn.golf, b = G.ball, x0 = b.x, y0 = b.y; let to = null, tries = 0; for (let d = 6; d <= 96 && !to; d += 6) for (let i = 0; i < 12 && !to; i++) { const a = i / 12 * TAU + d, x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d; if (x < 36 || x > (LAWN.c1 + 1) * T || y < 2014 || y > LINKS.bank || !map.standable(x, y, 0, 2.6, undefined, 5)) continue; b.x = x; b.y = y; linksLine(); if (tries < 40 && lawnRoom(...linksStance(G.aim).slice(0, 2), Object.values(lawn.lads)) && ++tries && linksOpen()) to = [x, y]; }
+  b.x = x0; b.y = y0; linksLine(); return to;
+}
+/** where it would have to lie for him to stand to it where he is; null: there is no room for it */
+function linksHere() { const G = lawn.golf, R = CLUB.reach[G.club] * (mover.size || 1), [cx, cy] = LINKS_HOLES[G.hole].cup; let x = mover.x, y = mover.y; for (let i = 0; i < 4; i++) { const f = Math.atan2(cy - y, cx - x) + Math.PI / 2; x = mover.x + Math.cos(f) * R; y = mover.y + Math.sin(f) * R; } return x > 36 && y < LINKS.bank && map.standable(x, y, 0, 2.6, undefined, 5) ? [x, y] : null; }
+/** it is given back to him there, with no stroke lost. go: and he goes to it */
+function linksDrops(to, go = false) { const G = lawn.golf, b = G.ball; G.drop = { x: b.x, y: b.y, to, t: 0, go }; G.given++; Object.assign(b, { st: 'drop', vx: 0, vy: 0, vz: 0 }); say(W('say.free_drop')); sfx('blip', { vol: .5 }); }
+/** he sets out for it: the way there, as the green stands now */
+function linksGoes() { const G = lawn.golf; linksAims(); const S = linksStance(G.aim).slice(0, 2); Object.assign(G, { ph: 'go', way: wayOver(...S) || [S], best: 1e9, slow: 0, tries: 0, turn: 0 }); }
+/** in the cup */
+function linksIn() {
+  const G = lawn.golf, n = G.strokes, k = 'hole' + G.hole, was = TALLY[k], best = !was || n < was; if (best) TALLY[k] = n; TALLY.holed = (TALLY.holed || 0) + 1; G.last = n; linksOff(); sfx('pg_cup'); sfx(n < 3 ? 'pg_nine' : 'powerup', { vol: .8 }); const [x, y] = LINKS_HOLES[G.hole].cup; G.wave = 1;
+  say(n === 1 ? W('say.hole_in_one') : W('say.holed', { count: n })); if (n <= 2) { paper(x, y, 10, n === 1 ? 90 : 40); sfx('ppl_cheer', { vol: .7 }); game.shake(n === 1 ? 3 : 1.5); } if (Math.hypot(mover.x - x, mover.y - y) < 700) heFeels(n <= 3 ? 'joy' : 'pump');
+}
+THINGS.clubs = { rack: 'links', peg: 0, grip: 15, side: 0, hung() {},   // (the bag is there, whoever has them)
+  state(m) { const G = lawn.golf; return handsOwn() && !(m.action && m.action.name !== G.club) ? { heldR: G.club } : null; },
+  free: m => m.onGround && !m.holding && !m.seated && !m.swimming && !m.downed && !(m.stun > 0) && !m.operating && !noHands() && (!m.action || m.action === lawn.golf.A || !!m.action.canCancel),   // (the button stays his while the club is on its way back)
+  press(m) { const G = lawn.golf, b = G.ball; if (b.st !== 'lies' || !m.onGround) return; G.held = true; if (G.ph === 'stand') this.back(m); else if (G.ph !== 'go' && G.ph !== 'wind') linksGoes(); },
+  let() { const G = lawn.golf; G.held = false; if (G.ph === 'wind') this.down(); },
+  /** the club goes back */
+  back(m) {
+    const G = lawn.golf, b = G.ball, a = G.aim; G.k = 0; G.t = 0; const done = { struck: () => { if (G.ph !== 'wind' && G.ph !== 'swing') return; G.ph = 'watch'; linksStruck(G.club, G.k, a, G.full); }, end: () => { if (G.A && (G.ph === 'wind' || G.ph === 'swing')) linksOff(); } };
+    G.A = m.play(G.club, { at: [b.x, b.y, 0], loop: true, map, on: done }); if (!G.A || G.A === true) { G.A = null; sfx('bump'); return; } G.ph = 'wind'; sfx('hnd_grip', { vol: .4 }); },
+  /** and comes down */
+  down() { const G = lawn.golf; if (!G.A) return; G.k = Math.max(.03, G.k); G.ph = 'swing'; G.A.finish(); if (G.club === 'club') sfx('hnd_whoosh', { vol: .3 + .6 * G.k }); },
+  take() { lawn.golf.roam = 0; }, quit() { linksOff(); },
+  art: E.sprite(['......ss.', '.....sss.', '.....b...', '....b....', '...b.....', '..b....w.', '.bb...www', '.k.....w.', 'k........'], { s: '#c8d0dc', b: '#8a929e', k: '#3a2a22', w: '#ffffff' }) };
+/** the way his face is kept as he stands to the ball */
+const LINKS_AT = { x: 0, y: 0, z: 0, aim: true };
+/** a pennant on a pole: at (x, y), h high, the wind in it */
+function pennantDraw(r, x, y, h, col, dark, more = 0) {
+  if (!r.visible(x, y, h / 2, 30, 40, 40)) return; const S = shapeAt(r, x, y), w = lawn.wind, v = Math.hypot(w[0], w[1]) / 28, a = v > .02 ? Math.atan2(w[1], w[0]) : .4, up = Math.min(1, v * 1.25), L = 17;
+  r.queue(x, y, 0, g => {
+    const f = S([x, y, 0]), t = S([x, y, h]), c = Math.cos(a), n = Math.sin(a), N = 7, top = [], low = [], far = .4 + .6 * up; px.line(g, f[0], f[1], t[0], t[1], '#2a2028', 3); px.line(g, f[0], f[1], t[0], t[1], '#f4eee0');
+    for (let i = 0; i <= N; i++) { const u = i / N, q = 2.2 * u * Math.sin(lawn.t * (5 + 9 * v) + more - u * 6) * (.3 + v), X = x + (c * u * far - n * q / L) * L, Y = y + (n * u * far + c * q / L) * L, Z = h - .5 - L * .8 * u * (1 - up) - 4.6 * u + q * .35, k = 9 * (1 - u); top.push(S([X, Y, Z])); low.push(S([X, Y, Z - k])); }
+    px.poly(g, [...top, ...low.slice().reverse()], col); for (const E9 of [top, low]) for (let i = 0; i < N; i++) px.line(g, E9[i][0], E9[i][1], E9[i + 1][0], E9[i + 1][1], dark); px.disc(g, t[0], t[1], 1, '#ffe690');
+  }, { bias: .02 });
+}
+station('green', 'hole', { sign: [LINKS_HOLES[0].tee[0] + 6, LINKS_HOLES[0].tee[1] + 20, 24, 4.4 * T], spot: [LINKS_HOLES[0].tee[0] + 40, LINKS_HOLES[0].tee[1] - 4, 0, Math.PI], howto: 4,
+  enter() { lawn.golf = { ph: 'off', ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, st: 'lies', r: 2, h: 4, way: 0 }, hole: 1, strokes: 0, last: 0, aim: 0, need: 0, full: 1, far: 0, club: 'club', k: 0, t: 0, A: null, held: false, long: false, lip: 0, on: false, from: [0, 0], wave: 0, turn: 0, roam: 0, way: null, drop: null, given: 0 }; linksTee(1); useHow.set(lawn.golf.ball, { kind: 'pickup', range: 15, id: () => (clubsHis() ? 'leave_ball' : 'clubs'), word: () => (clubsHis() ? 'leave' : null) }); },
+  reset() { linksOff(); linksTee(1); }, turned() { if (lawn.golf) linksOff(); }, sleep() { linksOff(); },
+  held() { const G = lawn.golf; return clubsHis() && G.ph === 'stand' ? G.ball : null; }, usable(out, free) { const b = lawn.golf.ball; if (free && !clubsHis() && b.st === 'lies') out.push(b); },   // (the clubs: at the bag, or here)
+  use(t) { if (t !== lawn.golf.ball) return false; if (clubsHis()) { linksOff(); sfx('select'); } else { setReady('clubs', true); tellReady(); sfx('pickup'); } return true; },
+  how() { return lawn.golf.ph === 'stand' ? 'ride.links' : null; },
+  faces() { const G = lawn.golf; if (G.ph !== 'stand' || !clubsHis()) return null; const f = G.aim + Math.PI / 2; LINKS_AT.x = mover.x + Math.cos(f) * 200; LINKS_AT.y = mover.y + Math.sin(f) * 200; feed.last.locked = true; return LINKS_AT; },
+  led(dt, I) {
+    const G = lawn.golf; if (!clubsHis()) return null; const m = I.move(), push = Math.hypot(m[0], m[1]); if (G.ph === 'watch') { if (push > .5 && G.t > .5) G.ph = 'off'; return G.ph === 'watch' ? { move: [0, 0] } : null; } if (G.ph !== 'go' && G.ph !== 'stand') return null;
+    if (G.ph === 'go' && push > .5) { if ((G.turn += dt) > .12) { linksOff(); return null; } } else if (G.ph === 'go') G.turn = 0;
+    const S = linksStance(G.aim), W1 = G.ph === 'go' && G.way ? G.way : NONE; while (W1.length > 1 && Math.hypot(W1[0][0] - mover.x, W1[0][1] - mover.y) < 3.6) W1.shift(); const [x, y] = W1.length > 1 ? W1[0] : S, dx = x - mover.x, dy = y - mover.y, d = Math.hypot(dx, dy); let left = d; for (let i = 1; i < W1.length; i++) left += Math.hypot(W1[i][0] - W1[i - 1][0], W1[i][1] - W1[i - 1][1]);
+    if (G.ph === 'go') { if (left < 1.6) { G.ph = 'stand'; G.turn = 0; } else if (left < G.best - 1.5) { G.best = left; G.slow = 0; } else if ((G.slow += dt) > .5 && mover.onGround && !mover.action) { G.slow = 0; G.best = 1e9; if (++G.tries < 2) G.way = wayOver(S[0], S[1]) || [[S[0], S[1]]]; else { const w = linksHere(); linksOff(); if (w) linksDrops(w, true); else sfx('bump'); return null; } } }   // (no nearer for half a second: he looks again, and then it is given back to him where he is)
+    if (d < .5) return { move: [0, 0] }; const v = G.ph === 'go' ? E.clamp(left / 26, .3, 1) : E.clamp(d / 8, .2, .7); return { move: [dx / d * v, dy / d * v], sprint: left > 46 ? 1 : 0 };
+  },
+  looks() { const G = lawn.golf, b = G.ball, near = G.far < 190; if (PS.version !== 'new' || !clubsHis() || G.ph === 'off' || G.ph === 'go' || b.st === 'in') return null; const [x, y] = LINKS_HOLES[G.hole].cup, a = G.aim, d = Math.min(G.far, 120); return near ? [[x, y, 0], [x, y, 20]] : G.ph === 'watch' ? null : [[b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 0]]; },
+  eye() { const G = lawn.golf, b = G.ball; if (PS.version !== 'new' || !clubsHis() || !G.long || G.ph !== 'watch' || (b.st === 'lies' && G.t > 1) || (b.st === 'in' && G.t > 1.2)) return null; const v = game.view, q = v.toGround && v.inv ? v.toGround(0, v.p(0, 0, Math.max(0, b.z) * MOV_tall(v) * .62)[1]) : [0, 0]; G.seen = G.seen || { x: 0, y: 0 }; G.seen.x = b.x + q[0]; G.seen.y = b.y + q[1]; return G.seen; },
+  state() { const G = lawn.golf, b = G.ball; return clubsHis() && G.ph === 'watch' ? { lookAt: b } : null; },
+  step(dt, I) {
+    const G = lawn.golf, b = G.ball, D = THINGS.clubs; if (G.wave > 0) G.wave -= dt; linksBall(dt); if (!clubsHis()) { if (G.ph !== 'off') linksOff(); return; } if (G.ph !== 'off') G.roam = 0; else if (pushed()) G.roam += dt;
+    if (G.ph === 'go' || G.ph === 'stand' || G.ph === 'wind') { const [x, y] = linksStance(G.aim); if (Math.hypot(x - mover.x, y - mover.y) < 110) for (const L of Object.values(lawn.lads)) if (Math.hypot(L.m.x - x, L.m.y - y) < (L.yields > 0 ? 28 : 18)) { L.yields = .5; L.off = [x, y]; } }   // (who stands where he wants to stand steps aside)
+    if (G.ph === 'watch' && ((b.st === 'lies' && G.t > 1) || b.st === 'in') && !(G.A && !G.A.done)) { G.ph = 'off'; }   // (it lies, and he is his own again)
+    if (G.ph !== 'off' && G.ph !== 'watch' && (!mover.onGround || mover.downed || mover.stun > 0 || b.st !== 'lies' || I.pressed('jump') || I.pressed('dodge'))) linksOff();
+    if (G.ph === 'stand' && Math.hypot(...linksStance(G.aim).slice(0, 2).map((q, i) => q - (i ? mover.y : mover.x))) > 9) linksOff();   // (he has been carried off)
+    if (G.ph === 'stand') { const m = I.move(), l = Math.hypot(m[0], m[1]); if (l > .3) { const g = game.view.screenDirToGround(m[0], m[1]), s = Math.sin(E.angDiff(G.aim, Math.atan2(g[1], g[0]))); G.turn = E.approach(G.turn, s, dt * 4); const a1 = G.aim + G.turn * dt * (G.club === 'putter' ? .75 : .5), [x1, y1] = linksStance(a1); if (lawnRoom(x1, y1, Object.values(lawn.lads))) G.aim = a1; else G.turn = 0; } else G.turn = 0; if (G.held && !I.suppressed && Math.hypot(...linksStance(G.aim).slice(0, 2).map((q, i) => q - (i ? mover.y : mover.x))) < 1.2) D.back(mover); }   // (no further round it than he can stand)
+    if (G.ph === 'wind') { G.t += dt; const u = Math.max(0, G.t - (G.club === 'putter' ? .22 : .16)) / CLUB.swing % 2; G.k = u < 1 ? u : 2 - u; }
+  },
+  after() { const G = lawn.golf, b = G.ball; if (b.st !== 'lies' || clubsHis()) return; b.px = b.x; b.py = b.y; cutAt(b, 27, () => { const g = lieAt(b.x, b.y) === 'green'; linksStruck(g ? 'putter' : 'club', g ? .3 : .22, Math.atan2(b.y - mover.y, b.x - mover.x), g ? CLUB.putt : 1); G.long = false; }); },   // (struck by whatever else he has: not far, and the way it is hit)
+  still(dt) { linksBall(dt); },
+  words() { const G = lawn.golf; flag(G.ph === 'stand' && clubsHis(), 'atball', ''); },
+  draw(r) {
+    const G = lawn.golf, b = G.ball, tall = MOV_tall(r.view), live = PS.version === 'new' && clubsHis();
+    LINKS_HOLES.forEach((H, i) => { const [x, y] = H.cup; if (r.visible(x, y, 10, 60, 40, 40)) { r.decal(g => { const p = r.w(x, y, 0), k = r.view.scale; const q = r.w(x, y + 3.4, 0), h = Math.max(1.5, Math.abs(q[1] - p[1])); px.ell(g, p[0], p[1], 3.6 * k * .9, h + 1, '#eef6e0'); px.ell(g, p[0], p[1], 3.1 * k * .9, h, '#14100c'); }); pennantDraw(r, x + 1.5, y - 2, 34 + (G.wave > 0 && G.hole === i ? 2 * Math.sin(G.wave * 30) : 0), i ? '#e0443a' : '#3f7ad0', i ? '#8a1f24' : '#1f3f86', i * 2); }
+      const [tx, ty] = H.tee; pennantDraw(r, tx + (i ? -6 : 16), ty - 22, 26, '#f0c040', '#9a6a14', 4 + i); slateDraw(r, tx + (i ? 6 : 58), ty + (i ? 24 : -22), [['strokes', G.hole === i ? G.strokes : 0], ['best', TALLY['hole' + i] || '-']]); });
+    if (b.st !== 'in' || G.t < .12) { const h = Math.max(0, b.z), k = r.view.scale; if (b.st === 'drop') r.shadow(b.x, b.y, 2, .5); if (b.st === 'air') { r.shadow(b.x, b.y, 2, .5); const v = Math.hypot(b.vx, b.vy, b.vz) || 1; for (let i = 1; i < 6; i++) { const t = i * .022, q = [b.x - b.vx * t, b.y - b.vy * t, b.z - b.vz * t]; if (q[2] > 0) r.queue(q[0], q[1], q[2], g => { const p = r.w(q[0], q[1], (q[2] + CLUB.r) * tall); px.blend(g, .6 - .1 * i, 'normal', () => px.rect(g, Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2, '#ffffff')); }); } }
+      r.queue(b.x, b.y, h, g => { const p = r.w(b.x, b.y, (h + CLUB.r) * tall); ballAt(g, p[0], p[1], CLUB.r * k * .82, ['#33303a', '#d4d8e4', '#ffffff', '#ffffff']); if (b.st === 'lies' && !live && G.t > 1) px.dot(g, p[0], p[1] - 6 - 1.5 * Math.sin(yt * 5), '#ffffff'); }, { bias: .05 }); }
+    if (!live || (G.ph !== 'stand' && G.ph !== 'wind' && G.ph !== 'swing')) return; const a = G.aim, putt = G.club === 'putter', L = putt ? Math.min(G.far, 90) : 96;
+    r.decal(g => { for (let i = 0; i < 12; i++) { const d = 7 + i * L / 12 + (yt * 18) % (L / 12), p = r.w(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 0), k = 1 - d / (L + 14); px.blend(g, .85 * k, 'normal', () => px.rect(g, Math.round(p[0]) - 1, Math.round(p[1]), 2, 1, '#ffffff')); } });   // (the line)
+    if (UI.hideHud) return; r.overlay(g => { const p = onHim(r, 1), w = 46, x = Math.round(p[0] - w / 2), y = Math.round(p[1]) - 16, f = Math.round(G.k * w), n = Math.round(G.need * w), near = Math.abs(G.k - G.need) < .03; px.rect(g, x - 2, y - 2, w + 4, 8, '#160f1c'); px.rect(g, x - 1, y - 1, w + 2, 6, '#4a4058'); px.rect(g, x, y, w, 4, '#241c30');   // (how much, and how much it wants)
+      if (f > 0) { px.rect(g, x, y, f, 4, G.k > .9 ? '#ff7a4a' : near ? '#fff3a8' : '#7ad870'); px.rect(g, x, y, f, 1, '#ffffff'); } px.rect(g, x + n, y - 5, 1, 9, '#ffffff'); px.poly(g, [[x + n + 1, y - 6], [x + n + 6, y - 4], [x + n + 1, y - 2]], G.hole ? '#e0443a' : '#3f7ad0'); });
+  },
+  info: () => { const G = lawn.golf, b = G.ball; return { ph: G.ph, hole: G.hole, strokes: G.strokes, last: G.last, club: G.club, aim: G.aim, need: G.need, full: G.full, far: G.far, k: G.k, ball: { x: b.x, y: b.y, z: b.z, st: b.st }, wind: lawn.wind, holes: LINKS_HOLES, bag: RACKS.links.at, given: G.given, way: G.way, live: G }; } });
+// ---- its people
+/* THE GREEN'S PEOPLE  Five, each with a body that has hands (E.Mover), a figure and something of theirs to do (LADS): Jory, who pitches; Wren, who throws a ball back for as long as he likes; Toby, who shoots at the goal; Bran, who wrestles, and old Nan, who has him up again. What their game has done to them shows in how they walk
+ *   (the engine's E.MOODS: a goal scored and Toby skips back to his mark, one saved and he trudges) and is said in a few words over their heads (green.<who>.<what>). Between whiles they stand about their own business, their faces to whoever looks at the green (way). A step: ladLives, after the game has said where one
+ *   goes (ladGoes) and what he looks at. As in the game they only stand there */
+const LADS = {
+  jory: { at: [PITCH.from, PITCH.y], way: 1.15, size: 1.04, rig: LOOKS('tunic', 'short', 'short', { skin: '#c88a60', hair: '#2a1c14', cloth: '#e8e0cc', pants: '#3f5a8a', boot: '#3a2a20', belt: '#b8383a' }, { hat: { style: 'cap', color: '#b8383a' } }) },
+  wren: { at: [452, 2190], way: 1.15, size: .92, rig: LOOKS('tunic', 'ponytail', 'short', { skin: '#e8c0a0', hair: '#c85a2c', cloth: '#7a5ab0', pants: '#4a4a62', belt: '#e8c060' }) },
+  toby: { at: [GOAL.x, GOAL.spot + 18], way: -Math.PI / 2, size: .8, rig: LOOKS('shirt', 'spiky', 'short', { skin: '#e8b890', hair: '#e0b040', cloth: '#d8503c', pants: '#3a3a4a', boot: '#2a2420', belt: '#f0e8d0' }) }
+};
+const ladNew = (id, i) => { const D = LADS[id], m = new E.Mover({ x: D.at[0], y: D.at[1], r: D.r || 4.4, h: 32 * D.size, grab: true, analog: true }), rig = new E.Humanoid(Object.assign({ seed: 910 + i, size: D.size }, D.rig)); m.size = D.size; m.rig = rig; m.facing = D.way; return { id, i, m, rig, D, face: D.way, go: null, pace: 60, look: null, mood: null, says: '', saysT: 0, t: 0, due: 0, extra: null, talkT: 0 }; };
+/** one of them says a line of his (green.<who>.<what>), for a while */
+const ladSays = (L, what, t = 1.5) => { L.says = W('green.' + L.id + '.' + what); L.saysT = t; };
+/** he goes to a point, at a pace (units a second) and with a mood; -> is he there */
+const ladGoes = (L, x, y, pace = 60, mood = null) => { L.go = Math.hypot(x - L.m.x, y - L.m.y) > 2 ? [x, y] : null; L.pace = pace; L.mood = mood; return !L.go; };
+/** he goes to a point round what stands in between, through a door that is open (wayOver, looked for anew each second and as the point has moved); straight at it where there is no way. -> is he there */
+function ladWay(L, x, y, pace, mood) {
+  const m = L.m, W1 = L.way; if (!W1 || (L.wayT -= 1 / 60) <= 0 || Math.hypot(W1.to[0] - x, W1.to[1] - y) > 14) { L.way = Object.assign(wayOver(x, y, m) || [[x, y]], { to: [x, y] }); L.wayT = 1; }
+  const W2 = L.way; while (W2.length > 1 && Math.hypot(W2[0][0] - m.x, W2[0][1] - m.y) < 4) W2.shift(); const last = W2.length < 2, there = ladGoes(L, ...(last ? [x, y] : W2[0]), pace, mood); if (there && last) L.way = null; return there && last;
+}
+/** he does one of the engine's actions, by name; what he was at gives way */
+const ladDoes = (L, name, o) => { const m = L.m; if (m.doing && !m.doing.done) m.doing.cancel(); return m.play(name, Object.assign({ map }, o)); };
+/** a step of one: his body, and his figure (every other step but while he is at something) */
+function ladLives(L, dt, still) {
+  const m = L.m, D = L.D; if (L.yields > 0) { L.yields -= dt; const a = Math.atan2(m.y - L.off[1], m.x - L.off[0]); L.go = [L.off[0] + Math.cos(a) * 31, L.off[1] + Math.sin(a) * 31]; L.pace = 54; L.mood = null; L.look = mover; }   // (the golfer wants to stand there: lawnFolk)
+  if (still) { L.go = null; m.x += (D.at[0] - m.x) * Math.min(1, dt * 3); m.y += (D.at[1] - m.y) * Math.min(1, dt * 3); } let mv = [0, 0]; if (L.go) { const dx = L.go[0] - m.x, dy = L.go[1] - m.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, L.pace / m.run, d / 8 + .15); mv = [dx / d * k, dy / d * k]; }
+  const tied = !!(m.seizing || m.ridden || m.seized), rests = !(L.go || L.extra || L.saysT > 0 || tied || m.action || m.doing || m.holding || !m.onGround || Math.hypot(m.vx, m.vy) > 1); if (rests && !still && dt > 0 && !inPicture(m)) { L.due = 0; L.unseen = true; return; }   // (he does nothing, and nobody sees him do it)
+  m.mood = L.mood; { const w = L.look && !L.go && !tied && !still && !L.turns ? L.look : null; if (w !== L.faces) { L.faces = w; m.faceTo(w); } }   // (he turns to whom he looks at: his head, his shoulders, then his feet)
+  m.update(dt, map, { move: mv, sprint: 0 }); if (!L.go && !tied && !L.faces && !m.action && !(m.catching) && Math.hypot(m.vx, m.vy) < 12) m.facing = E.approachAng(m.facing, L.face, dt * 8); if (L.saysT > 0) L.saysT -= dt;
+  const dx = m.x - mover.x, dy = m.y - mover.y, d = Math.hypot(dx, dy); const wide = m.r + 4.6; if (!still && !tied && !mover.seized && !mover.mounted && d < wide && d > .01 && Math.abs(mover.z) < 20 && !m.action) { const k = (wide - d) / d; mover.x -= dx * k * .7; mover.y -= dy * k * .7; }   // (nobody is walked through)
+  L.due += dt; if (!(m.action || m.doing || m.holding || tied || L.extra) && ((lawn ? lawn.n : 0) + lawnN + L.i) & 1) return; const st = m.rigState(Object.assign({ gait: true, frame: true }, L.look ? { lookAt: L.look } : null, L.extra)); if (L.unseen) { L.unseen = false; L.rig.snap(st); } else L.rig.update(L.due, st); L.due = 0; feel(L.rig, null, .5);
+}
+/** a point of the world as it is seen on somebody's figure, whose body is at b: in a steep view figures are drawn from lower down than the world */
+const onLad = (r, b, p) => { const o = r.w(b.x, b.y, b.z || 0), q = E.charView(r.view).p(p[0] - b.x, p[1] - b.y, p[2] - (b.z || 0)); return [o[0] + q[0], o[1] + q[1]]; };
+function ladDraw(r, L) { const m = L.m; L.box = null; if (!r.visible(m.x, m.y, 0, 30, 30, 60)) return; { const a = onLad(r, m, [m.x, m.y, m.z || 0]), b = onLad(r, m, [m.x, m.y, (m.z || 0) + 33 * L.D.size]), w = 7 * L.D.size * r.view.scale; L.box = [a[0] - w, Math.min(a[1], b[1]), a[0] + w, a[1]]; } r.shadow(m.x, m.y, 4.4 * L.D.size, .4); r.actor(m.x, m.y, m.z || 0, (g, ox, oy) => L.rig.draw(g, ox, oy, r.view)); if (L.saysT > 0 && PS.version === 'new' && !UI.hideHud) r.textAt(m.x, m.y, (40 * L.D.size + 6) * MOV_tall(r.view), L.says, '#ffffff'); }
+/** what a long ball is seen by in his place: the ball, and it stands under the picture's middle by how high it is */
+const EYED = { x: 0, y: 0 }, eyeOf = b => { const v = game.view, q = v.toGround && v.inv ? v.toGround(0, v.p(0, 0, Math.max(0, b.z) * MOV_tall(v) * .62)[1]) : [0, 0]; EYED.x = b.x + q[0]; EYED.y = b.y + q[1]; return EYED; };
+/** a white ball in the air or on the grass, with a wake of itself where it goes fast */
+function flyDraw(r, b, R, C, mark) {
+  const k = r.view.scale, tall = MOV_tall(r.view), v = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0), h = Math.max(0, b.z); if (!r.visible(b.x, b.y, h, 30, 30, 30)) return; r.shadow(b.x, b.y, R + .4, .5);
+  if (v > 90) for (let i = 1; i < 6; i++) { const t = i * .02, q = [b.x - b.vx * t, b.y - b.vy * t, b.z - (b.vz || 0) * t]; if (q[2] >= 0) r.queue(q[0], q[1], q[2], g => { const p = r.w(q[0], q[1], (q[2] + R) * tall); px.blend(g, .55 - .1 * i, 'normal', () => px.disc(g, p[0], p[1], R * k * (.8 - .1 * i), C[2])); }); }
+  r.queue(b.x, b.y, h, g => { const p = r.w(b.x, b.y, (h + R) * tall), d = r.view.groundDirToScreen(b.vx || 1, b.vy || 0); ballAt(g, p[0], p[1], R * k * .86, C, Math.atan2(d[1], d[0]), (b.x + b.y) / R, mark); }, { bias: .06 });
+}
+const LEATHER = ['#33262a', '#d8d2c4', '#fbf8ee', '#ffffff'];
+
+// ---- the pitcher
+/* THE PITCHER  PITCH: a plate in the west, and Jory, who throws at it from the mound: over it, chest high, for whoever stands there, a little quicker and with more of a bend the longer his run is (PITCHED). A bat lies by it (THINGS.bat): with that in his hands he stands to the plate by
+ *   himself as he comes there, the bat up, and the attack button swings it (E.ACTIONS.bat: he waits in it till it is told to finish, and .17 s after it strikes). Where the ball goes is when he swung: dead on, straight and over the wall; a little early to the north, a little late to the south
+ *   (pitchMet), and the further off it was the feebler. What he hits flies as the golf ball does, over all the green: it may knock down pins. A run is hits one after another; a miss, or a ball let by, ends it. The stick takes him out of it.
+ *   Whoever has no bat has what he has: a sword has the ball in two halves, any other blow knocks it back, less far */
+const PITCHED = [[.98, 0], [.92, 0], [.86, 0], [.8, 6], [.76, -8], [.7, 6], [.64, 0], [1.3, 0], [.58, 0], [.74, 12], [.66, -10]], MET = .125;   // ([how long it is on its way, how far it bends]; MET: how far off, in seconds, a swing still meets it)
+E.SHAPES.pgBatStump = { foot: [-5, -5, 5, 5], parts: [['cyl', 'bark', [0, 0, 0], 5.4, 6.4, { r2: 4.8 }], ['cyl', 'birch', [0, 0, 6.2], 4.6, .5], ['mirror', 'x', ['cyl', 'bark', [4.6, 1, 0], 1.6, 2]]] }; E.SHAPES.pgBat = { mats: { w: '#c89a5a', d: '#b88a4c', g: '#5a3420' }, parts: [['group', [0, 0, 0], [-16, 6, 0], [['lathe', 'w', [0, 0, 0], [[.9, 0], [2.1, 1.6], [2.1, 7], [1.2, 12], [.9, 15]]], ['cyl', 'g', [0, 0, 14.4], 1.1, 4], ['cyl', 'g', [0, 0, 18.2], 1.5, .8]]]] };
+E.SHAPES.pgBackstop = { foot: [-1.5, -26, 1.5, 26], mats: { w: 'oak', n: 'burlap' }, parts: [['mirror', 'y', ['box', 'w', [0, 25, 0], [2.4, 2.4, 34]]], ['box', 'w', [0, 0, 32], [2, 52, 2]], ['box', 'w', [0, 0, 1], [2, 52, 1.4]], ['row', 9, [0, 5.4, 0], ['box', 'n', [0, 0, 2], [.5, .6, 30]]], ['row', 5, [0, 0, 6], ['box', 'n', [0, 0, 5], [.5, 50, .6]]]] };   // a net between two posts, behind the plate
+E.SHAPES.pgBallBasket = { foot: [-4, -4, 4, 4], parts: [['cyl', 'straw', [0, 0, 0], 3.6, 4.6, { r2: 4.6 }], ...[[-1.8, .6, 4.8], [1.6, 1.2, 4.8], [.2, -1.8, 4.8], [0, .4, 6.4]].map(p => ['ball', '#f4f0e4', p, 1.9])] };
+RACKS.bat = { at: [PITCH.x - 32, PITCH.y - 16, 0], shape: 'pgBatStump', pegs: [[0, 0, 6.6]] };
+A.define('pg_crack', [{ wave: 'noise', freq: 2600, to: 700, dur: .05, vol: .3, q: .8 }, { wave: 'triangle', freq: 880, to: 420, dur: .08, vol: .2 }, { wave: 'triangle', freq: 1760, dur: .16, vol: .05, delay: .02 }]);   // a bat, met full
+const pitchNew = () => ({ st: 'hand', t: 0, u: 0, T: 1, bend: 0, run: 0, n: 0, on: false, onT: 0, A: null, swung: false, out: false, e: 0, far: 0, over: false, half: null, ball: { x: PITCH.from, y: PITCH.y, z: 16, vx: 0, vy: 0, vz: 0, r: 2.4, h: 4.8, st: 'hand', carry: 'hand', gravity: 0 } });
+const plateSpot = () => [PITCH.x, PITCH.y - 14 * (mover.size || 1)], hasBat = () => isHis('bat');
+/** is somebody at the plate, on his feet and there to stay a moment */
+const atPlate = () => PS.version === 'new' && mover.onGround && !mover.downed && Math.abs(mover.x - PITCH.x) < 24 && Math.abs(mover.y - PITCH.y) < 27;
+/** what he does with it meanwhile: he tosses it up and has it again, over his head, once in TOSSES seconds. u: where in that he is (0 to 1): [how high his hand is, and how high over it the ball] */
+const TOSSES = 1.5, toyAt = u => { const f = E.clamp((u - .2) / .6, 0, 1), up = u < .1 ? -2 * ease(u / .1) : u < .2 ? -2 + 6 * ease((u - .1) / .1) : u < .8 ? 4 - 4 * ease(E.clamp((u - .2) / .3, 0, 1)) : -2.4 * Math.sin((u - .8) / .2 * Math.PI); return [up, u < .2 || u > .8 ? 0 : 84 * f * (1 - f)]; };
+/** Jory lets go of it: from his hand to over the plate, T seconds on its way, bent aside by so much */
+function pitchGoes() { const P = lawn.pitch, b = P.ball, K = P.run < 7 ? PITCHED[P.run] : PITCHED[3 + (Math.random() * (PITCHED.length - 3) | 0)]; b.heldBy = null; Object.assign(P, { st: 'flies', u: 0, T: K[0], bend: K[1], from: [b.x, b.y, b.z], swung: false, met: false }); b.st = 'pitch'; sfx('whoosh', { vol: .6, pitch: 1.5 - .5 * K[0] }); }
+/** where a pitched ball is, u of its way there gone (past 1 it goes on, and drops) */
+function pitchAt(P, u) { const [x, y, z] = P.from, w = Math.min(u, 1), over = Math.max(0, u - 1), H = 9 * P.T * P.T; return [E.lerp(x, PITCH.x, u), E.lerp(y, PITCH.y, w) + P.bend * Math.sin(Math.PI * w), Math.max(2.4, E.lerp(z, 13, w) + 4 * H * w * (1 - w) - over * over * 60)]; }
+/** met: e: how long before it was over the plate (less than 0: after); k: how hard this is hit (1 with the bat) */
+function pitchMet(e, k) {
+  const P = lawn.pitch, b = P.ball, q = 1 - Math.abs(e) / MET, dead = Math.abs(e) < .022, a = dead ? (Math.random() - .5) * .1 : -e / MET * .82, up = dead ? .66 : .16 + .5 * q * (.6 + .4 * Math.random()), v = k * (dead ? 352 : 130 + 160 * q); P.met = true; P.st = 'hit'; P.t = 0; P.over = false; P.e = e;
+  Object.assign(b, { st: 'air', vx: Math.cos(a) * Math.cos(up) * v, vy: Math.sin(a) * Math.cos(up) * v, vz: Math.sin(up) * v, z: Math.max(b.z, 8) }); P.run++; P.n++; bettered('hits', P.run); P.far = 0;
+  sfx(k < 1 ? 'hnd_body_wood' : dead ? 'pg_crack' : 'hnd_plank', { vol: .6 + .4 * q }); game.freeze(dead ? .09 : .02 + .03 * q); game.shake(dead ? 3.5 : .8 + 1.6 * q); game.particles.impact(b.x, b.y, seenZ(b.x, b.y, b.z), 4 + Math.round(8 * q), '#fff6d8'); say(W(dead ? 'say.dead_on' : e > .05 ? 'say.hit_early' : e < -.05 ? 'say.hit_late' : 'say.hit_fair'));
+}
+/** the end of a run, and what Jory makes of it */
+function pitchOut(how) { const P = lawn.pitch, J = lawn.lads.jory; if (P.run > 2) ladSays(J, 'out_' + (P.n % 2 + 1)); if (P.run > 0 || how === 'miss') say(W('say.' + (how === 'miss' ? P.e > 0 ? 'too_soon' : 'too_late' : how))); ladDoes(J, P.run > 3 ? 'pump' : 'laugh'); P.run = 0; }
+THINGS.bat = { rack: 'bat', peg: 0, shape: 'pgBat', grip: 16, side: 0, does: ['bat'], free: m => m.onGround && !m.holding && !m.seated && !m.swimming && !m.downed && !(m.stun > 0) && !m.operating && !noHands() && (!m.action || m.action === lawn.pitch.A),
+  state: () => (handsOwn() || (mover.action && mover.action === lawn.pitch.A) ? { heldR: 'bat' } : null),
+  press(m) { const P = lawn.pitch, A = P.A; if (P.st === 'hit' && P.t > .6 && atPlate()) { if (!P.over && !P.told) bettered('longest', Math.round(P.far / 16)); P.told = false; PITCHER.next(); lawn.lads.jory.m.facing = Math.PI; sfx('select'); return; } if (A && !A.done) { if (!P.swung && A.beat !== 'step') { P.swung = true; A.finish(); sfx('whoosh', { pitch: .8 }); } return; } if (!m.action && m.play('bat', { map, on: { struck: () => this.struck() } })) sfx('whoosh', { pitch: .8 }); },
+  /** the bat is over the plate: is the ball */
+  struck() { const P = lawn.pitch, b = P.ball; if (P.st !== 'flies' || P.missed || !atPlate()) return; const e = (1 - P.u) * P.T; P.e = e; if (Math.abs(e) < MET) pitchMet(e, 1); else P.missed = true; },   // (one swing to a ball)
+  /** he stands to the plate */
+  stands(m) { const P = lawn.pitch, A = m.play('bat', { at: [PITCH.x, PITCH.y, 13 * (m.size || 1)], loop: true, map, on: { struck: () => this.struck() } }); P.A = A && A !== true ? A : null; P.swung = false; },
+  step(m, dt, I) {
+    const P = lawn.pitch, mv = I.move(), push = Math.hypot(mv[0], mv[1]) > .5, A = P.A && !P.A.done ? P.A : null; if (!A) P.A = null; if (push) P.away = (P.away || 0) + dt; else P.away = 0;
+    if (A && !P.swung && (P.away > .14 || I.pressed('jump') || I.pressed('dodge') || !atPlate())) { A.cancel(); P.A = null; P.out = true; } if (P.out && ((!push && Math.hypot(m.vx, m.vy) < 8) || !atPlate())) P.out = push && atPlate();
+    if (!A && !m.action && atPlate() && !P.out && !push && bladeFree()) { const [x, y] = plateSpot(); if (Math.hypot(x - m.x, y - m.y) < 2.4) this.stands(m); }
+  },
+  quit() { const P = lawn.pitch; if (P.A && !P.A.done) P.A.cancel(); P.A = null; dropsStroke('bat'); },
+  art: E.sprite(['.......kk', '......kk.', '.....w...', '....ww...', '...www...', '..www....', '.www.....', 'www......', '.w.......'], { k: '#5a3420', w: '#d8a868' }) };
+const PITCHER = station('green', 'pitcher', { sign: [PITCH.x + 58, PITCH.y - 28, 30, 5 * T], spot: [PITCH.x + 50, PITCH.y + 18, 0, Math.PI], howto: 3,
+  enter() { lawn.pitch = pitchNew(); lawn.n = 0; lawn.lads = Object.fromEntries(Object.keys(LADS).map((id, i) => [id, ladNew(id, i)])); map.solid('pgBackstop', PITCH.x - 46, PITCH.y, 0); map.solid('pgBallBasket', PITCH.from + 14, PITCH.y - 9, 0); },
+  reset() { this.over(); lawn.pitch = pitchNew(); const J = lawn.lads.jory; Object.assign(J.m, { x: J.D.at[0], y: J.D.at[1], vx: 0, vy: 0, holding: null }); if (J.m.action) J.m.action.cancel(); J.go = null; }, over() { const P = lawn.pitch; if (P.A && !P.A.done) P.A.cancel(); P.A = null; }, turned() { if (lawn.pitch) this.over(); }, sleep() { this.over(); lawn.pitch.run = 0; },
+  led() { const P = lawn.pitch; if (!hasBat() || !atPlate() || P.out || (P.A && !P.A.done) || mover.action || pushed() || !bladeFree()) return null; const [x, y] = plateSpot(), dx = x - mover.x, dy = y - mover.y, d = Math.hypot(dx, dy), v = E.clamp(d / 14, .2, .6); return d < 1 ? { move: [0, 0] } : { move: [dx / d * v, dy / d * v] }; },
+  looks() { const P = lawn.pitch; return atPlate() && (hasBat() || P.onT > .5) && P.st !== 'hit' ? [[PITCH.from + 6, PITCH.y, 0], [PITCH.from + 6, PITCH.y, 36]] : null; },
+  eye() { const P = lawn.pitch; return PS.version === 'new' && P.st === 'hit' && P.far > 100 && P.t < 5 && !(P.t > .4 && pushed()) ? eyeOf(P.ball) : null; },
+  state() { const P = lawn.pitch; return atPlate() && P.st !== 'hand' ? { lookAt: P.ball } : atPlate() ? { lookAt: lawn.lads.jory.m } : null; },
+  step(dt) {
+    lawn.n++; const P = lawn.pitch, J = lawn.lads.jory, b = P.ball, on = atPlate() && (hasBat() ? !!P.A && !P.A.done && P.A.beat !== 'step' : freeOfGames() && Math.hypot(mover.vx, mover.vy) < 60); P.onT = on ? P.onT + dt : 0; P.t += dt; J.look = on || P.st !== 'hand' ? P.st === 'hit' ? b : mover : null;
+    J.extra = null; if (P.st === 'hand') {   // (he has one: he plays with it till there is somebody to throw it to)
+      const home = ladGoes(J, ...J.D.at, 62, J.mood); if (home) J.mood = null; const H = J.rig.hand('R'), plays = !on && !J.m.action && home, [up, toy] = plays ? toyAt(lawn.t % TOSSES / TOSSES) : [0, 0]; if (!J.m.action) Object.assign(b, { x: H[0], y: H[1], z: H[2] - 1 + toy });
+      if (plays) { const m = J.m, c = Math.cos(m.facing), n = Math.sin(m.facing); J.extra = { lookAt: b, handR: 1, handRX: m.x + 7 * c - 2.4 * n, handRY: m.y + 7 * n + 2.4 * c, handRZ: 18.5 + up }; }
+      if (on && home && P.onT > .45 && P.t > .55 && !J.m.action && Math.abs(E.angDiff(J.m.facing, Math.PI)) < .6) { handsFree(); b.heldBy = J.m; P.st = 'winds'; P.t = 0; const A = J.m.play('overarm', { other: b, at: [PITCH.x, PITCH.y, 13], fast: 100, map, on: { thrown: () => pitchGoes() } }); if (!A) { P.st = 'hand'; P.t = 0; } }
+    } else if (P.st === 'winds') { if (P.t > 1.6) { P.st = 'hand'; P.t = 0; b.heldBy = null; } }
+    else if (P.st === 'flies') {
+      const [x0, y0, z0] = pitchAt(P, P.u); P.u += dt / P.T; const [x, y, z] = pitchAt(P, P.u); Object.assign(b, { x, y, z, vx: (x - x0) / dt, vy: (y - y0) / dt, vz: (z - z0) / dt }); if (P.missed && P.u > 1.05) { P.missed = false; P.st = 'by'; P.t = 0; pitchOut('miss'); }
+      if (b.x < PITCH.x - 42) { if (P.st === 'flies') { P.st = 'by'; P.t = 0; if (atPlate() && P.run) pitchOut('let_by'); } }
+    } else if (P.st === 'by') { if (b.x > PITCH.x - 43) { b.x += b.vx * dt; b.z = Math.max(2, b.z - 30 * dt); if (b.x <= PITCH.x - 43) { b.x = PITCH.x - 43; sfx('hnd_body_soft', { vol: .5, pitch: 1.4 }); } } else b.z = Math.max(0, b.z - 60 * dt); if (P.t > .8) this.next(); }
+    else if (P.st === 'hit') this.away(dt);
+  },
+  /** Jory has another out of his basket */
+  next() { const P = lawn.pitch; P.st = 'hand'; P.t = 0; P.u = 0; P.missed = false; P.ball.st = 'hand'; P.ball.heldBy = null; P.ball.vx = P.ball.vy = P.ball.vz = 0; P.half = null; },
+  /** what he has hit, a step: on its way, or lying where it came down */
+  away(dt) {
+    const P = lawn.pitch, b = P.ball, J = lawn.lads.jory; if (b.st !== 'lies') { linksFly(b, dt, lawn.wind); P.far = Math.hypot(b.x - PITCH.x, b.y - PITCH.y); }
+    if (b.z < 14 && b.st !== 'lies') for (const p of lawn.pins.P) if (p.st === 'stand' && Math.hypot(p.x - b.x, p.y - b.y) < 5) { const v = Math.hypot(b.vx, b.vy) || 1; pinStruck(p, b.vx / v, b.vy / v, Math.min(90, v * .6)); lawn.pins.on = lawn.pins.on || lawn.pins.st === 'ready'; b.vx *= .7; b.vy *= .7; }
+    if (b.z < 60 && !P.over) { const q = { x: b.x, y: b.y, z: b.z, r: 2, h: 4, step: 1 }; if (map.collide(q) && b.st !== 'lies') { const nx = q.x - b.x, ny = q.y - b.y, l = Math.hypot(nx, ny); if (l > .001) { const n = [nx / l, ny / l], vn = b.vx * n[0] + b.vy * n[1]; b.x = q.x; b.y = q.y; if (vn < 0) { b.vx -= 1.4 * vn * n[0]; b.vy -= 1.4 * vn * n[1]; if (vn < -20) sfx('hnd_plank', { vol: .6, pitch: 1.2 }); } } } }
+    if (!P.over && (b.x > (LAWN.c1 + 3.5) * T || b.y < (LAWN_LANE.r0 - 3) * T || b.y > (LAWN.r1 + 1.5) * T)) { P.over = true; P.wall = P.t; const far = Math.round(P.far / 16); bettered('longest', far); TALLY.walls = (TALLY.walls || 0) + 1; say(W('say.home_run')); sfx('pg_nine'); sfx('ppl_cheer', { vol: .6 }); paper(mover.x, mover.y, 20, 40); J.mood = 'sulk'; ladSays(J, 'gone_' + (P.n % 2 + 1), 2.2); heFeels('joy'); }
+    if (P.over) { if (P.t > P.wall + 1.5) { this.next(); J.m.facing = 0; } return; }
+    if (b.st === 'lies' && !P.told) { P.told = true; P.t = 0; const far = Math.round(P.far / 16); bettered('longest', far); if (far > 4) say(W('say.paces', { count: far })); } if (P.told && P.t > .9) { P.told = false; this.next(); }
+  },
+  after() {   // (with anything but the bat: a blow meets it as it comes by)
+    const P = lawn.pitch, b = P.ball; if (P.st !== 'flies' || hasBat() || !atPlate() || b.x > mover.x + 40) return; b.px = b.x; b.py = b.y; const D = THINGS[thing()], cuts = person(yrig) && (thing() === 'sword' || !!D.steel);
+    if (!(blade.active || (mover.blow && mover.strikes))) return; blade.hits([b], () => Math.hypot(b.x - mover.x, b.y - mover.y) < 30, () => { if (cuts) { P.half = { x: b.x, y: b.y, z: b.z, t: 0, a: mover.facing }; P.st = 'by'; P.t = 0; b.x = PITCH.x - 43; b.z = -9; P.run++; bettered('hits', P.run); say(W('say.halves')); sfx('hnd_blade_in'); sfx('clang', { vol: .4 }); game.shake(1.2); game.freeze(.04); } else pitchMet(E.clamp((b.x - mover.x - 12) / 260, -MET * .9, MET * .9), .72); });
+  },
+  still() { const P = lawn.pitch; if (P.st !== 'hand') this.next(); const H = lawn.lads.jory.rig.hand('R'); if (H) Object.assign(P.ball, { x: H[0], y: H[1], z: H[2] - 1 }); },
+  draw(r) {
+    const P = lawn.pitch, b = P.ball, J = lawn.lads.jory; r.decal(g => { if (!r.visible(PITCH.x, PITCH.y, 0, 30, 30, 10)) return; const q = [[-7, -6], [3, -6], [8, 0], [3, 6], [-7, 6]].map(([x, y]) => r.w(PITCH.x + x, PITCH.y + y, 0)); px.poly(g, q, '#f8f6ee'); q.forEach((p, i) => { const s = q[(i + 1) % 5]; px.line(g, p[0], p[1], s[0], s[1], '#b8a888'); }); });   // (the plate)
+    if (P.half) { const H = P.half, t = P.t, c = Math.cos(H.a + Math.PI / 2), n = Math.sin(H.a + Math.PI / 2); for (const s of [-1, 1]) { const z = Math.max(1.2, H.z + 60 * t - 190 * t * t), x = H.x - 60 * Math.min(t, .5) + c * s * 34 * Math.min(t, .55), y = H.y + n * s * 34 * Math.min(t, .55); r.shadow(x, y, 1.6, .4); r.queue(x, y, z, g => { const p = r.w(x, y, z * MOV_tall(r.view)), R = 2.4 * r.view.scale * .86, f = z > 1.3 ? t * 14 * s : s; px.disc(g, p[0], p[1], R + 1, '#33262a'); px.disc(g, p[0], p[1], R, '#fbf8ee'); px.line(g, p[0] - Math.cos(f) * R, p[1] - Math.sin(f) * R, p[0] + Math.cos(f) * R, p[1] + Math.sin(f) * R, '#b06a4a', 2); }); } return this.rest(r); }
+    if (P.st === 'hand' || P.st === 'winds') r.queue(b.x, b.y, b.z, g => { const p = onLad(r, J.m, [b.x, b.y, b.z + (P.st === 'winds' ? b.r : 0)]); ballAt(g, p[0], p[1], b.r * r.view.scale * .86, LEATHER, 0, 0, 'seam'); }, { bias: .02 });   // (where it is, before him or behind him)
+    else if (!(P.st === 'by' && P.t > .5)) flyDraw(r, b, b.r, LEATHER, 'seam'); this.rest(r);
+  },
+  rest(r) { slateDraw(r, PITCH.x - 48, PITCH.y - 46, [['run', lawn.pitch.run], ['best', TALLY.hits || 0], ['paces', TALLY.longest || 0]]); },
+  info: () => { const P = lawn.pitch, b = P.ball; return { st: P.st, run: P.run, u: P.u, T: P.T, e: P.e, far: P.far, over: P.over, stance: !!(P.A && !P.A.done && P.A.beat === 'hold'), ball: { x: b.x, y: b.y, z: b.z, st: b.st }, plate: [PITCH.x, PITCH.y], stump: RACKS.bat.at, live: P }; } });
+// and all of them, a step after their games have said what they do
+station('green', 'people', { step(dt) { for (const id in lawn.lads) if (!lawn.lads[id].m.seizing) ladLives(lawn.lads[id], dt); },   // (who has hold of him goes after him: THE STRONG MAN)
+  still(dt) { for (const id in lawn.lads) ladLives(lawn.lads[id], dt, true); }, draw(r) { for (const id in lawn.lads) ladDraw(r, lawn.lads[id]); }, people: () => Object.values(lawn.lads).map(L => L.m), notice: () => Object.values(lawn.lads).map(L => L.m), info: () => Object.values(lawn.lads).map(L => ({ id: L.id, x: L.m.x, y: L.m.y, facing: L.m.facing, act: L.m.action ? L.m.action.name : L.m.doing ? L.m.doing.name : '', mood: L.m.mood, says: L.saysT > 0 ? L.says : '' })) });
+// ---- a ball kept up
+/* CATCH  Wren has a ball and throws it to whoever stands about before her, empty-handed or not: the attack button catches it (hero.catch: his hands are out for it a third of a second, so a press is right that comes just before it does, and what is a little wide he steps under by
+ *   himself), and pressed again throws it back (hero.toss), at once if he likes. She says the number out loud. The first come to where he is; then higher and lower, then wide of him, so that he must run for them, and quicker (tossHers). One on the grass ends the count, and she goes for it herself, but
+ *   he may have it first: the button takes it up. Who only stands there, reading her sign, is thrown nothing till he has stirred (ready); and when two in a row go by one who has not lifted a hand she waits with it (off) and says so: the same button asks her for the next. For a body that is no person's a blow knocks it back to her, and is counted
+ *   as well, and asks her for one too */
+const TOSS = { g: 260, near: 42, far: 176, north: 2160 };
+const upNew = () => { const [x, y] = LADS.wren.at; return { st: 'hers', t: 0, n: 0, onT: 0, idle: 0, off: false, ready: false, wave: 0, tried: false, ball: new E.Body({ x, y, z: 12, r: 3, h: 6, carry: 'hand', gravity: TOSS.g, bounce: .52, friction: 0, onGround: false }) }; };
+/** a thing thrown by one of them to a point, so long on its way */
+const tossTo = (m, b, p, T) => (b.friction = 0) || m.toss({ at: p, up: (p[2] - 24 * (m.size || 1) + TOSS.g * T * T / 2) / T, speed: 900, arm: true });
+const EYES_ON = { x: 0, y: 0, z: 0, aim: true };
+const atBran = () => !!lawn.bran && lawn.bran.st !== 'idle' && !lawn.bran.offT;
+/** what she throws next: longer on its way at first, then this way and that */
+function tossHers(L) {
+  const U = lawn.up, n = U.n, m = L.m, T = Math.max(.58, 1.06 - .028 * n), dx = mover.x - m.x, dy = mover.y - m.y, d = Math.hypot(dx, dy) || 1, lead = T + .17, high = n < 1 ? 13 : n % 4 === 2 ? 23 : n % 4 === 0 ? 4 : 13; let off = n < 3 ? (n === 2 ? 7 : 0) : 10 + Math.min(30, 2.6 * n) * Math.random(); if (Math.random() < .5) off = -off;
+  let to = null; for (const s of [off, -off, 0]) { const x = mover.x + mover.vx * lead - dy / d * s, y = mover.y + mover.vy * lead + dx / d * s; if (map.standable(x, y, 0, 6) && y > TOSS.north + 9 && x > 398) { to = [x, y, high]; break; } }   // (never where he would be out of her sight)
+  if (tossTo(m, U.ball, to || [mover.x, mover.y, high], T)) { U.st = 'throws'; U.t = 0; U.tried = false; sfx('whoosh', { vol: .3, pitch: 1.3 }); }
+}
+/** one more that was not dropped */
+function tossKept() {
+  const U = lawn.up, L = lawn.lads.wren; U.n++; U.idle = 0; TALLY.caught = Math.max(TALLY.caught || 0, U.n); ladSays(L, 'count', 1.3); L.says = W('green.wren.count', { count: U.n }); sfx('pg_catch_ball', { pitch: 1 + .03 * Math.min(12, U.n) }); if (U.n % 10 === 0) { say(W('say.kept_up', { count: U.n })); paper(L.m.x, L.m.y, 24, 24); sfx('powerup'); }
+}
+A.define('pg_catch_ball', [{ wave: 'noise', freq: 900, to: 340, dur: .05, vol: .3, q: .9 }, { wave: 'triangle', freq: 330, to: 220, dur: .07, vol: .22 }]);
+station('green', 'catch', { sign: [LADS.wren.at[0] + 56, LADS.wren.at[1] + 26, 22, 5 * T], spot: [LADS.wren.at[0] + 92, LADS.wren.at[1] + 2, 0, Math.PI], howto: 3,
+  enter() { lawn.up = upNew(); }, reset() { this.lets(); const W0 = lawn.lads.wren; if (W0.m.holding) W0.m.holding = null; Object.assign(W0.m, { x: W0.D.at[0], y: W0.D.at[1], vx: 0, vy: 0 }); lawn.up = upNew(); },
+  /** what of it is his is put by */
+  lets() { const b = lawn.up.ball; if (mover && mover.holding === b) { mover.holding = null; mover.lifting = false; } if (b.heldBy === mover) b.heldBy = null; }, turned() { if (lawn.up) this.lets(); }, sleep() { this.lets(); const W0 = lawn.lads.wren; if (W0.m.holding) W0.m.holding = null; lawn.up = upNew(); },
+  /** is he about before her */
+  about: () => { const m = lawn.lads.wren.m, d = Math.hypot(mover.x - m.x, mover.y - m.y); return PS.version === 'new' && d > 9 && d < (gameThing() ? 112 : TOSS.far) && mover.y > TOSS.north && mover.x > 384 && !mover.downed && !mover.action && freeOfGames(); },   // (who has a thing of another game's in his hands has to come nearer: he may only be passing)
+  /** does she wait to be asked: he has not stirred since he came, or let two go by */
+  waits: () => { const U = lawn.up; return U.st === 'hers' && (U.off || !U.ready); },
+  strikes() { const U = lawn.up; if (!person(yrig) || !freeOfGames()) return undefined; if (U.st === 'loose' && this.nearIt()) return 'take_ball'; if (!this.about()) return undefined; return this.waits() ? 'here' : U.st === 'throws' || U.st === 'flies' || (U.st === 'hers' && U.onT > .4) ? 'catch' : undefined; },
+  nearIt() { const b = lawn.up.ball; return Math.hypot(b.x - mover.x, b.y - mover.y) < 20 && !mover.holding; },
+  faces() { const U = lawn.up; if ((U.st !== 'flies' && U.st !== 'throws') || !person(yrig) || !this.about() || U.off) return null; feed.last.locked = true; return Object.assign(EYES_ON, { x: lawn.lads.wren.m.x, y: lawn.lads.wren.m.y, z: 0 }); },   // (he runs for it with his eyes on it)
+  looks() { const U = lawn.up, L = lawn.lads.wren; return this.about() && !this.waits() && (U.onT > .3 || U.st !== 'hers') ? [[L.m.x, L.m.y, 0], [L.m.x, L.m.y, 34]] : null; },
+  state() { const U = lawn.up; return this.about() && (U.st === 'flies' || U.st === 'throws') ? { lookAt: U.ball } : null; },
+  step(dt, I) {
+    const U = lawn.up, L = lawn.lads.wren, m = L.m, b = U.ball, on = this.about(), stands = Math.hypot(mover.vx, mover.vy) < 45, hands = person(yrig); U.t += dt; U.onT = on && (stands || U.onT > .7) ? U.onT + dt : 0; if (U.wave > 0) U.wave -= dt; if (!on && Math.hypot(mover.x - m.x, mover.y - m.y) > TOSS.far + 20) { U.off = false; U.idle = 0; } if (on && pushed()) U.ready = true;
+    if (on && this.waits() && I.pressed('attack')) { U.off = false; U.ready = true; U.idle = 0; U.onT = Math.max(U.onT, .72); U.t = Math.max(U.t, .43); U.wave = 11; ladSays(L, 'here', 1.1); if (hands) I.suppress('attack'); }   // (he asks for it)
+    L.look = on || U.st === 'loose' || U.st === 'flies' ? U.st === 'flies' || U.st === 'loose' ? b : mover : null; const [hx, hy] = L.D.at, press = I.pressed('attack') && hands && mover.onGround && !mover.downed;
+    if (mover.holding === b && (U.st === 'loose' || U.st === 'hers')) { U.st = 'his'; U.t = 0; }
+    if (press && this.strikes()) {   // (the one button)
+      if (U.st === 'loose') { if (mover.take(b)) { U.st = 'his'; U.t = 0; sfx('pickup'); } } else if (U.st === 'flies' || U.st === 'throws') { U.tried = true; gest = null; mover.catch(b, { map }); } I.suppress('attack');
+    } else if (press && mover.holding === b) { if (tossTo(mover, b, [m.x, m.y, 13], .84)) { U.st = 'gives'; U.t = 0; } I.suppress('attack'); }
+    if (U.st === 'hers') {
+      if (m.holding !== b) { b.heldBy = null; b.x = m.x; b.y = m.y; m.take(b, 400); } const d = Math.hypot(mover.x - m.x, mover.y - m.y) || 1, plays = on && !this.waits(), wants = plays && U.onT > .3 && (d < TOSS.near + 14 || d > TOSS.far - 36); let to = plays ? [m.x, m.y] : [hx, hy];
+      if (wants) for (const a of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6]) { const w = Math.atan2(m.y - mover.y, m.x - mover.x) + a, x = mover.x + Math.cos(w) * 98, y = mover.y + Math.sin(w) * 98; if (x > 262 && x < 660 && y > TOSS.north + 6 && y < 2214 && map.standable(x, y, 0, 6)) { to = [x, y]; break; } }   // (she keeps her distance)
+      const home = ladGoes(L, ...to, plays ? 84 : 54, null);
+      if (plays && home) { L.face = Math.atan2(mover.y - m.y, mover.x - m.x); if (U.onT > .7 && U.t > .42 && !m.lifting && !m.action && !m.doing) { handsFree(); tossHers(L); } }
+      else { L.face = L.D.way; if (home && U.wave <= 0 && Math.hypot(mover.x - m.x, mover.y - m.y) < 150 && mover.y > TOSS.north - 30 && mover.x > 380 && freeOfGames() && !m.lifting) { const asks = on && this.waits(), first = asks && U.off && !U.sulks; U.sulks = U.off; U.wave = first ? 3 : 9; ladSays(L, asks ? first ? 'sulk' : 'say_when' : 'ask', 2.4); } if (on) L.face = Math.atan2(mover.y - m.y, mover.x - m.x); }
+    } else if (U.st === 'throws') { if (!b.heldBy) { U.st = 'flies'; U.t = 0; } else if (U.t > .8) { U.st = 'hers'; U.t = 0; } }
+    else if (U.st === 'flies') {
+      if (mover.holding === b || (mover.snatched && b.heldBy === mover)) { U.st = 'his'; U.t = 0; tossKept(); game.particles.bits(b.x, b.y, b.z + 3, 3, ['#ffffff', '#ffe690']); }
+      else if (Math.abs(mover.x - b.x) + Math.abs(mover.y - b.y) < 6 && b.z < 28 && b.z > 3 && !(mover.does && mover.does('catch')) && !U.met) { U.met = true; b.vx *= -.25; b.vy *= -.25; sfx('bump'); }   // (it comes against him, and off him)
+      if (!b.heldBy && b.z <= map.groundAt(b.x, b.y, 3, b.z + 2) + .4 && U.t > .15) this.drops(L);
+    } else if (U.st === 'his') { if (mover.holding !== b) { U.st = b.heldBy ? 'his' : 'loose'; if (U.st === 'loose') this.drops(L, true); } }
+    else if (U.st === 'gives') { if (!b.heldBy) { U.st = 'back'; U.t = 0; } else if (mover.holding !== b) U.st = 'loose'; }
+    else if (U.st === 'back') {
+      const q = E.comesBy(b, m, { map, within: 1.4 }); if (q && q.d > 5 && q.t > .1) ladGoes(L, q.x, q.y, 96); else L.go = null; if (q && q.t < .27 && q.d < 15 && !m.catching && !m.holding) m.catch(b, { map, window: .34, reach: 16 });
+      if (m.snatched || m.holding === b) { U.st = 'hers'; U.t = 0; sfx('pg_catch_ball', { vol: .6, pitch: .9 }); } else if (U.t > .3 && !b.heldBy && b.onGround && Math.hypot(b.vx, b.vy) < 70) { U.st = 'loose'; U.t = 0; }
+    } else if (U.st === 'loose') {   // (on the grass: whoever is there first)
+      U.met = false; const d = Math.hypot(b.x - m.x, b.y - m.y), far = Math.hypot(mover.x - b.x, mover.y - b.y); if (U.t > .5 && ladGoes(L, b.x, b.y, 78, U.t > .9 ? 'skip' : null) === false && d < 11 && !(far < 10 && mover.does && mover.does('reach')) && m.take(b, 30)) { U.st = 'hers'; U.t = -.35; L.go = null; }
+    }
+    if (!b.heldBy) b.update(dt, map); if (!(m.holding === b) && b.heldBy === m && !m.catching) b.heldBy = null;
+  },
+  /** it is on the grass */
+  drops(L, put) { const U = lawn.up; U.st = 'loose'; U.ball.friction = 1.6; U.t = 0; sfx('hnd_body_soft', { vol: .4, pitch: 1.6 }); if (put) return; if (!U.tried && ++U.idle >= 2) { U.off = true; } if (U.n > 0) { say(W('say.dropped', { count: U.n })); ladSays(L, U.n > 4 ? 'good' : 'dropped', 1.8); } else ladSays(L, U.tried ? 'dropped' : 'press', 2); if (U.n >= 5 && U.n === TALLY.caught) { sfx('powerup'); ladDoes(L, 'applaud'); } U.n = 0; },
+  after() { const U = lawn.up, b = U.ball, m = lawn.lads.wren.m; if (mover.holding === b) feed.last.carryHand = feed.last.holding = true; if (U.st === 'gives' || U.st === 'back') mover.threw = false; if (person(yrig) || b.heldBy || (U.st !== 'flies' && U.st !== 'loose')) return; b.px = b.x; b.py = b.y; cutAt(b, 30, () => { const T1 = .85, dx = m.x - b.x, dy = m.y - b.y; Object.assign(b, { vx: dx / T1, vy: dy / T1, vz: (13 - b.z + TOSS.g * T1 * T1 / 2) / T1, onGround: false, z: b.z + .5, friction: 0 }); if (U.st === 'flies') tossKept(); U.st = 'back'; U.t = 0; sfx('hnd_body_soft'); game.shake(.8); }); },   // (a body with no hands for it)
+  still(dt) { const U = lawn.up, m = lawn.lads.wren.m; if (U.st !== 'hers' || m.holding !== U.ball) { U.st = 'hers'; U.ball.heldBy = null; U.ball.x = m.x; U.ball.y = m.y; m.take(U.ball, 400); } },
+  draw(r) {
+    const U = lawn.up, b = U.ball, m = lawn.lads.wren.m, col = ['#5a1a2a', '#c8443c', '#f0705a', '#ffd8c8']; slateDraw(r, LADS.wren.at[0] - 26, LADS.wren.at[1] - 27, [['kept', U.n], ['best', TALLY.caught || 0]]);
+    if (b.heldBy === mover) r.queue(PGH.x, PGH.y, PGH.z, g => { const p = onHero(r, inFrame([b.x, b.y, b.z + b.r])); ballAt(g, p[0], p[1], b.r * r.view.scale * .8, col, 0, .4, 'seam'); }, { bias: .07 });
+    else if (b.heldBy === m) r.queue(b.x, b.y, b.z, g => { const p = onLad(r, m, [b.x, b.y, b.z + b.r]); ballAt(g, p[0], p[1], b.r * r.view.scale * .8, col, 0, .4, 'seam'); }, { bias: .02 }); else flyDraw(r, b, b.r, col, 'seam');   // (in her hands: before her or behind her)
+  },
+  info: () => { const U = lawn.up, b = U.ball, m = lawn.lads.wren.m; return { st: U.st, n: U.n, off: U.off, t: U.t, ball: { x: b.x, y: b.y, z: b.z, held: b.heldBy === mover ? 'his' : b.heldBy === m ? 'hers' : '' }, comes: !b.heldBy && U.st === 'flies' ? E.comesBy(b, mover, { map }) : null, wren: [m.x, m.y], stand: [LADS.wren.at[0] + 96, LADS.wren.at[1]], live: U }; } });
+// ---- a goal to keep
+/* THE KEEPER  A goal open to the south (GOAL), and Toby at his mark with a heap of balls. Whoever stands in its mouth keeps it: Toby looks at the corner he means, runs up and shoots (goalShot), a little quicker the longer the keeper's run is. The attack button is the dive (E.ACTIONS.save): low or up under the bar, by itself, and what
+ *   counts is when: too soon (before the last two thirds of the ball's way: SOON) and he is down before it, too late and it is past him. For the first four of a run it goes to the side that comes by. From then on (LIES) Toby has learnt to look at the one corner and shoot at the other now and then, and the button alone believes his eyes: the stick,
+ *   held to a side, is what goes to the other one. What gives him away is his feet: he always steps to the side of the ball that is away from his corner, and runs up along that line. With the stick held it goes that way, whatever comes, and before the shot too: so what is read right is a corner covered. What he has caught he throws back to Toby by
+ *   himself, or at a press, sooner; what is in stays in the net, six balls at the most. Toby has something to do for each goal (on his knees, a cartwheel), and comes back from it skipping, and from one saved with his head down. Codex and Dan go for it as they can, and whoever just stands in its way has stopped it too */
+const GOALIE = { x: 0, y: GOAL.y + 7, half: GOAL.w / 2 }, SHOT = { g: 210 }, SOON = .66, LIES_AT = 4;
+E.SHAPES.pgGoalNet = { foot: [-34, -1, 34, 1], mats: { w: '#f4f2ea', n: '#dfe6ec' }, parts: [['mirror', 'x', ['box', 'w', [33, 14.4, 0], [2.4, 2.4, 31]]], ['box', 'w', [0, 14.4, 30], [68.4, 2.4, 2.4]], ['mirror', 'x', ['box', 'w', [33, 0, 0], [1.4, 1.4, 20]]], ['box', 'w', [0, 0, 19.4], [67, 1, 1]], ['row', 11, [6, 0, 0], ['box', 'n', [0, 0, 0], [.5, .5, 19.6]]], ['row', 4, [0, 0, 4.8], ['box', 'n', [0, 0, 2.4], [66, .5, .5]]], ['row', 11, [6, 0, 0], ['group', [0, 0, 19.6], [-51.6, 0, 0], [['box', 'n', [0, 0, 0], [.5, .5, 18]]]]], ['mirror', 'x', ['group', [33, 0, 19.8], [-51.6, 0, 0], [['box', 'w', [0, 0, 0], [1, 1, 18]]]]]] };
+E.SHAPES.pgGoalSide = { foot: [-1, -7, 1, 7], mats: { n: '#e8ecf0' }, parts: [['row', 3, [0, 4.6, 0], ['box', 'n', [0, 0, 0], [.5, .5, 23]]], ['row', 4, [0, 0, 4.8], ['box', 'n', [0, 0, 2.4], [.5, 14, .5]]]] };
+const goalNew = () => ({ st: 'waits', t: 0, run: 0, n: 0, onT: 0, look: 0, side: 1, kick: 0, dive: null, dived: false, net: [], told: 0, true: 0, ball: new E.Body({ x: GOAL.x, y: GOAL.spot, z: 0, r: 3, h: 6, carry: 'hand', gravity: SHOT.g, onGround: false }) });
+/** does he keep the goal: in its mouth, on his feet or down after a dive */
+const inGoal = () => PS.version === 'new' && Math.abs(mover.x - GOAL.x) < GOAL.w / 2 + 5 && mover.y > GOAL.y - 9 && mover.y < GOAL.y + 24 && mover.z < 12 && freeOfGames();
+/** Toby shoots: at a corner, so long on its way */
+function goalShot() {
+  const P = lawn.goal, b = P.ball, n = P.run, T = Math.max(.5, .98 - .036 * n), x = GOAL.x + P.side * (GOAL.w / 2 - 6 - Math.random() * (n < 2 ? 16 : 8)), z = [3, 12, 3, 20, 8][Math.floor(Math.random() * 5)] * (n < 2 ? .6 : 1); b.heldBy = null; b.thrown = lawn.lads.toby.m; Object.assign(b, { x: GOAL.x, y: GOAL.spot - 3, z: .5, vx: (x - GOAL.x) / T, vy: (GOAL.y - GOAL.spot + 3) / T, vz: (z + SHOT.g * T * T / 2) / T, onGround: false });
+  P.st = 'flies'; P.t = 0; P.T = T; sfx('kick', { vol: .8 }); sfx('whoosh', { vol: .3, pitch: 1.2 }); game.particles.dust(b.x, b.y, 1, 5);
+}
+/** stopped: caught, fisted away, or only stood in the way of */
+function goalSaved(how) {
+  const P = lawn.goal, L = lawn.lads.toby; P.st = 'saved'; P.t = 0; P.run++; P.n++; bettered('saves', P.run); TALLY.saved = (TALLY.saved || 0) + 1; say(P.run > 1 && how !== 'blocked' ? W('say.saves', { count: P.run }) : W('say.shot_' + how)); sfx(how === 'saved' ? 'pg_catch_ball' : 'hnd_body_soft'); if (P.run % 5 === 0) { sfx('pg_nine'); paper(mover.x, mover.y, 20, 30); sfx('ppl_cheer', { vol: .4 }); } game.shake(1.4); game.freeze(.05); L.mood = 'sulk'; ladSays(L, 'saved_' + (P.n % 3 + 1), 1.6); P.sad = 1;
+}
+/** in the net */
+function goalIn() {
+  const P = lawn.goal, b = P.ball, L = lawn.lads.toby; P.st = 'in'; P.t = 0; P.n++; if (P.run > 1) say(W('say.goal_after', { count: P.run })); else say(W('say.goal_in')); P.run = 0; sfx('pg_net_ball'); sfx('ppl_aww', { vol: .35 }); P.bulge = 1; L.mood = 'skip'; ladSays(L, 'goal_' + (P.n % 3 + 1), 1.8); ladDoes(L, ['kneeSlide', 'cartwheel', 'joy', 'whirl'][P.n % 4], P.n % 4 === 1 ? { dir: Math.random() < .5 ? 0 : Math.PI } : {}); P.sad = 0; P.got = { x: b.x, y: b.y, z: b.z, vx: b.vx * .1, vy: b.vy * .3, vz: 0 };
+}
+A.define('pg_net_ball', [{ wave: 'noise', freq: 3000, to: 1500, dur: .2, attack: .03, vol: .13, q: .6 }, { wave: 'noise', freq: 1500, to: 800, dur: .22, attack: .05, vol: .08, delay: .09, q: .8 }, { wave: 'triangle', freq: 150, to: 110, dur: .1, vol: .12 }]);   // (a net takes it: a swish, and the cords after it)
+station('green', 'keeper', { sign: [GOAL.x + 56, GOAL.y + 4, 27, 5 * T], spot: [GOAL.x + 62, GOAL.y + 30, 0, Math.PI], howto: 3,
+  enter() { const { x, y, w, deep } = GOAL; lawn.goal = goalNew(); map.solid('pgGoalNet', x, y - deep, 0); for (const s of [-1, 1]) map.solid('pgGoalSide', x + s * w / 2, y - deep / 2, 0); },
+  lets() { const b = lawn.goal.ball; if (mover && mover.holding === b) { mover.holding = null; mover.lifting = false; } b.heldBy = null; }, reset() { this.lets(); lawn.goal = goalNew(); const L = lawn.lads.toby; Object.assign(L.m, { x: L.D.at[0], y: L.D.at[1], vx: 0, vy: 0 }); if (L.m.doing) L.m.doing.cancel(); L.go = null; L.mood = null; }, turned() { if (lawn.goal) this.lets(); }, sleep() { this.reset(); },
+  strikes() { const P = lawn.goal; return inGoal() && !mover.holding && !mover.downed && (P.onT > .2 || P.st === 'flies') ? 'save' : undefined; },
+  faces() { const P = lawn.goal; if (!inGoal() || mover.action || mover.downed) return null; feed.last.locked = true; return Object.assign(EYES_ON, { x: GOAL.x, y: GOAL.spot + 60, z: 0 }); },
+  /** and between two shots, the stick let go, he is back in the middle by himself */
+  led() { const P = lawn.goal; if (!inGoal() || pushed() || mover.action || mover.downed || !mover.onGround || P.st === 'flies' || !(P.onT > .2)) return null; const dx = GOAL.x - mover.x, dy = GOALIE.y - mover.y, d = Math.hypot(dx, dy); return d < 1.5 ? { move: [0, 0] } : { move: [dx / d * E.clamp(d / 16, .16, .7), dy / d * E.clamp(d / 16, .16, .7)] }; },
+  looks() { return inGoal() && lawn.goal.onT > .1 ? [[GOAL.x, GOAL.spot + 18, 0], [GOAL.x, GOAL.spot + 18, 26], [GOAL.x, GOAL.y - 10, 30]] : null; },
+  state() { const P = lawn.goal; return inGoal() && P.st !== 'waits' ? { lookAt: P.ball } : null; },
+  dives(I) {
+    const P = lawn.goal, b = P.ball, m = I.move(), g = Math.hypot(m[0], m[1]) > .4 ? game.view.screenDirToGround(m[0], m[1]) : null, stick = g && Math.abs(g[0]) > .35 ? -Math.sign(g[0]) : 0, side = stick || (P.st === 'flies' && P.run >= LIES_AT ? -P.look : 0), comes = P.st === 'flies' ? E.comesBy(b, mover, { map, within: 1.2 }) : null; let o = { map, on: { saved: () => goalSaved('saved') } };   // (he looks south: his right hand is the west)
+    const late = comes && comes.t < .15 && Math.abs(comes.right) > 11, soon = comes && comes.t > SOON * P.T; if (comes && (late || soon) && (!side || side === comes.side)) Object.assign(o, { side: comes.side, far: 27, high: E.clamp(comes.up, 5, 22) });   // (too late for the corner, or so early that he is down before it)
+    else if (comes && (!side || side === comes.side)) o.other = b; else if (side) Object.assign(o, { side, far: 27, high: P.st === 'flies' ? E.clamp(b.z + 4, 5, 22) : 11, other: b }); else return false; gest = null; P.dived = true; P.dive = mover.play('save', o); if (P.dive) sfx('whoosh', { pitch: .8 }); return !!P.dive;
+  },
+  step(dt, I) {
+    const P = lawn.goal, L = lawn.lads.toby, m = L.m, b = P.ball, on = inGoal() && !mover.downed, press = on && I.pressed('attack') && this.strikes(); P.t += dt; P.onT = on ? P.onT + dt : 0; if (P.onT > .4) handsFree(); if (P.bulge > 0) P.bulge -= dt * 3; L.face = -Math.PI / 2; L.extra = P.kick > 0 && P.kick < 1 ? { attack: E.move('kick', P.kick) } : null; if (P.kick > 0) P.kick += dt / .42;
+    if (press) { if (!mover.action) this.dives(I); I.suppress('attack'); }
+    if (L.busy && !on && P.st === 'waits') return;   // (he is at the fence: THE WHITEWASH)
+    if (P.st === 'waits') {
+      if (!b.heldBy) Object.assign(b, { x: GOAL.x, y: GOAL.spot, z: 0, vx: 0, vy: 0, vz: 0, thrown: null }); const home = ladGoes(L, GOAL.x, GOAL.spot + 19, L.mood === 'sulk' ? 34 : 62, L.mood); if (home) L.mood = null; L.look = on ? mover : null;
+      if (on && home && P.onT > .5 && P.t > .7 && !m.doing) { P.st = 'aims'; P.t = 0; const off = mover.x - GOAL.x; P.side = Math.abs(off) > 9 ? -Math.sign(off) : Math.random() < .5 ? -1 : 1; P.look = P.run >= LIES_AT && (P.true > 2 || Math.random() < .42) ? -P.side : P.side; P.true = P.run >= LIES_AT && P.look === P.side ? P.true + 1 : 0; if (P.net.length && P.run === 0 && P.n % 5 === 0) P.net.length = 0; }
+      if (!on && home && !L.busy && P.st === 'waits' && !L.go && !m.doing) { const q = (lawn.t + 3) % 14; if (q < 4) { L.extra = Object.assign({ heldR: 'bubbles' }, q > 1 && q < 3 ? { handR: 1, handRX: m.x + Math.cos(m.facing) * 6, handRY: m.y + Math.sin(m.facing) * 6, handRZ: 21 } : null); if (q > 1.2 && q < 3 && Math.random() < dt * 9) { const h = L.rig.hand('R'); game.particles.add({ kind: 'bubble', x: h[0] + Math.cos(m.facing) * 5, y: h[1] + Math.sin(m.facing) * 5, z: h[2] + 1, vx: Math.cos(m.facing) * 14 + (Math.random() - .5) * 8, vy: Math.sin(m.facing) * 14 + (Math.random() - .5) * 8, vz: 6 + Math.random() * 6, g: -4, drag: .8, max: 1.6 + Math.random(), size: 2, color: '#dff4ff' }); } } }   // (nobody to play with: he blows bubbles)
+      if (!on && home && P.told <= 0 && Math.hypot(mover.x - m.x, mover.y - m.y) < 90 && mover.y > GOAL.y - 20 && freeOfGames() && !atBran()) { P.told = 12; ladSays(L, 'ask', 2.2); m.facing = Math.atan2(mover.y - m.y, mover.x - m.x); } if (P.told > 0) P.told -= dt;
+    } else if (P.st === 'aims') {   // (his eyes tell it, for a moment; then he looks at nothing but the ball. And his feet: a step to the side away from his corner, and up along that line)
+      const T0 = Math.max(.36, .62 - .02 * P.run); L.look = null; L.extra = Object.assign(L.extra || {}, { lookAt: P.t < T0 ? { x: GOAL.x + P.look * 40, y: GOAL.y, z: 8, h: 8 } : b }); L.face = Math.atan2(GOAL.y - GOAL.spot, P.side * 27); if (!on) { P.st = 'waits'; P.t = 0; } else if (P.t < T0 + .12) ladGoes(L, GOAL.x - P.side * 10, GOAL.spot + 17, 66); else { ladGoes(L, GOAL.x - P.side * 3.4, GOAL.spot + 6.5, 92); if (!L.go && !P.kick) P.kick = .01; if (P.kick > .36) { P.kick = Math.max(P.kick, .37); goalShot(); } if (P.t > T0 + 1.6) { P.st = 'waits'; P.t = 0; P.kick = 0; } }
+    } else if (P.st === 'flies') {
+      if (P.kick >= 1) P.kick = 0; L.go = null; L.look = b; if (!b.heldBy) { b.vz -= b.gravity * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.z < 0) { b.z = 0; b.vz = b.vz < -30 ? -b.vz * .4 : 0; } }
+      if (b.heldBy === mover || mover.holding === b) { if (P.st === 'flies') goalSaved('saved'); }
+      else if (Math.hypot(mover.x - b.x, mover.y - b.y) < 5 + 2 * (mover.size || 1) && b.z < (mover.does('save') || (mover.action && mover.action.name === 'save' && mover.action.beat !== 'leap') ? 7 : 29) * (mover.size || 1) && on) { b.vx = (b.x - mover.x) * 9; b.vy = 60; b.vz = 40; goalSaved('blocked'); }
+      else if (b.y < GOAL.y - 1) { if (!P.dived && on) P.idle = (P.idle || 0) + 1; goalIn(); } P.dived = P.dived && P.st === 'flies';
+    } else if (P.st === 'saved') {
+      if (P.kick >= 1) P.kick = 0; if (!mover.holding && !b.heldBy) { b.vz -= b.gravity * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.z < 0) { b.z = 0; b.vz = 0; b.vx *= .96; b.vy *= .96; } if (P.t > 1.1) this.next(); }
+      else if (b.heldBy && b.heldBy !== mover) b.heldBy = null; else if (mover.holding === b && !mover.action && (I.pressed('attack') || P.t > 1.25)) { if (I.pressed('attack')) I.suppress('attack'); b.friction = 0; if (mover.toss({ at: [GOAL.x, GOAL.spot, 3], up: 62, speed: 900, arm: true })) { P.st = 'back'; P.t = 0; } }
+      else if (P.t > 4) { this.lets(); this.next(); }
+    } else if (P.st === 'back') { if (!b.heldBy) { b.vz -= b.gravity * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; L.look = b; if (b.y > GOAL.spot - 4 || b.z < 0 || P.t > 1.6) { sfx('hnd_body_soft', { vol: .4 }); this.next(); } } else if (P.t > 1.6) { this.lets(); this.next(); } }
+    else if (P.st === 'in') { const q = P.got; if (q) { q.vz -= 300 * dt; q.x += q.vx * dt; q.y = Math.max(GOAL.y - GOAL.deep + 4, q.y + q.vy * dt); q.z = Math.max(0, q.z + q.vz * dt); if (q.z <= 0) { q.vx *= .9; q.vy = 0; } } if (P.t > 1.3) { if (q) { P.net.push(q); if (P.net.length > 6) P.net.shift(); P.got = null; } if (!m.doing || P.t > 2.6) this.next(); } }
+  },
+  /** another ball at his mark */
+  /** what to do is told till Toby aims, and in the first two shots; after them the line at the foot is out of the way, for from above he stands under it */
+  tells() { const P = lawn.goal; return inGoal() && (P.n > 1 || P.st === 'aims' || P.st === 'flies'); },
+  next() { const P = lawn.goal, b = P.ball; P.st = 'waits'; P.t = 0; P.kick = 0; P.dived = false; b.heldBy = null; b.thrown = null; Object.assign(b, { x: GOAL.x, y: GOAL.spot, z: 0, vx: 0, vy: 0, vz: 0 }); },
+  after() {   // (once he has it, it is in his hands as anything he carries; and a blow meets it too)
+    const P = lawn.goal, b = P.ball; if (mover.holding === b) feed.last.carryHand = feed.last.holding = true; if (P.st === 'back') mover.threw = false; if (P.st !== 'flies' || !inGoal() || b.heldBy) return; b.px = b.x; b.py = b.y; if (!person(yrig)) cutAt(b, 24, () => { b.vx = (b.x - mover.x) * 6; b.vy = 170; b.vz = 50; goalSaved('blocked'); });
+  },
+  still() { const P = lawn.goal; if (P.st !== 'waits') this.next(); },
+  draw(r) {
+    const P = lawn.goal, b = P.ball, C = ['#2a2430', '#dfe3ea', '#ffffff', '#ffffff'], k = r.view.scale, q = P.st === 'in' ? P.got : null; r.decal(g => { if (!r.visible(GOAL.x, GOAL.spot, 0, 20, 20, 10)) return; const p = r.w(GOAL.x, GOAL.spot, 0); px.ell(g, p[0], p[1], 2 * k, 1.2 * k, '#f4f8ee'); });
+    for (const n of [...P.net, ...(q ? [q] : [])]) { r.shadow(n.x, n.y, 3, .35); r.queue(n.x, n.y, n.z, g => { const p = shapeAt(r, n.x, n.y, 0)([n.x, n.y, n.z + 3]); ballAt(g, p[0], p[1], 3 * k * .84, C, 0, n.x / 3, 'holes'); }, { bias: .02 }); }
+    for (const [x, y, z] of [[40, 8, 0], [46.4, 9.4, 0], [42, 13.6, 0], [43, 10.4, 5]]) { const X = GOAL.x - 6 + x, Y = GOAL.spot + y; if (z === 0) r.shadow(X, Y, 3, .35); r.queue(X, Y, z, g => { const p = r.w(X, Y, (z + 3) * MOV_tall(r.view)); ballAt(g, p[0], p[1], 3 * k * .84, C, 0, x, 'holes'); }, { bias: z ? .1 : 0 }); }   // (his heap)
+    if (P.st === 'in') { /* (it is the one in the net) */ } else if (b.heldBy === mover) r.queue(PGH.x, PGH.y, PGH.z, g => { const p = onHero(r, inFrame([b.x, b.y, b.z + b.r])); ballAt(g, p[0], p[1], b.r * k * .84, C, 0, .4, 'holes'); }, { bias: .07 }); else flyDraw(r, b, b.r, C, 'holes');
+    slateDraw(r, GOAL.x - 52, GOAL.y + 8, [['saves', P.run], ['best', TALLY.saves || 0]]);
+  },
+  info: () => { const P = lawn.goal, b = P.ball; return { st: P.st, run: P.run, n: P.n, t: P.t, T: P.T, side: P.side, look: P.look, net: P.net.length, ball: { x: b.x, y: b.y, z: b.z, held: b.heldBy === mover ? 'his' : '' }, comes: P.st === 'flies' ? E.comesBy(b, mover, { map, within: 1.2 }) : null, mouth: [GOAL.x, GOALIE.y], live: P }; } });
+
+// ---- the strong man on his sand
+/* THE STRONG MAN  Bran, on a round of sand (MAT), who takes on whoever steps onto it: every blow there is (BOUTS: the engine's older ones, one or two or three at a time, each drawn back for all to see: guard them, step out of them), and between them his arms go wide, a warning, and he takes hold (HOLDS_OF, in turn: hugged off
+ *   his feet and slammed down, an arm round his throat till he sleeps, leapt at and pinned: the engine's holds, E.Hold). Any button, again and again, or the stick thrown from side to side, tears loose; and then it is Bran who reels, and the use button is a leap up onto his neck (hero.mount, E.Ride): he bucks and slaps at him, the stick
+ *   leans against it, the attack button boxes his ears, a jump leaps off. Six seconds up there and Bran begs for mercy. Every sixth turn he has his sword out, runs a flame up it, comes by low and long, and brings it down so hard that it sticks in the ground; whoever stands to him with steel of his own then has blade on blade.
+ *   Struck three times running he draws himself together and bursts out, and all near him are thrown. Old Nan, his second, has a bucket for him when he is done, or a few drops and a word. Nothing of it costs a heart. Codex and Dan he only strikes at: six blows on him, and he has had enough. The slate: how often he has been beaten, and the longest ride */
+const MAT = { x: 322, y: 2190, rx: 52, ry: 31 }, onMat = (m, k = 1) => ((m.x - MAT.x) / (MAT.rx * k)) ** 2 + ((m.y - MAT.y) / (MAT.ry * k)) ** 2 < 1;
+const BOUTS = [['jab', 'cross', 'hook'], ['uppercut'], ['kick', 'roundhouse'], ['elbow', 'knee'], ['haymaker'], ['axekick'], ['claw', 'bash'], ['sweep'], ['flyingkick'], ['twohand']], HEAVY = new Set(['haymaker', 'uppercut', 'axekick', 'twohand', 'flyingkick']), HOLDS_OF = ['hug', 'pin', 'behind'], RIDE_WINS = 6;
+LADS.bran = { at: [MAT.x, MAT.y - 6], way: 0, size: 1.32, r: 7, rig: LOOKS('tunic', 'bald', 'none', { skin: '#d89a72', hair: '#7a4a2a', cloth: '#8a3f34', pants: '#4a3a34', boot: '#2e2420', belt: '#e0b84a', metal: '#cfd6e2', hilt: '#6a4a2a' }, { build: 'bulky' }) };
+LADS.nan = { at: [MAT.x + 62, MAT.y + 12], way: Math.PI, size: .86, rig: LOOKS('robe', 'long', 'long', { skin: '#e6c2a0', hair: '#eceae4', cloth: '#4f6a86', pants: '#3a3a46', boot: '#3a2c24', belt: '#c8b080' }, { hat: { style: 'band', color: '#a84a58' }, off: 'book' }) };   // (she has her book by her: a few of the words in it wake the dead)
+const branNew = () => ({ st: 'idle', t: 0, turn: 0, bout: 0, i: 0, att: null, met: false, h: null, r: null, hits: 0, hitT: 0, had: 0, tug: false, k: 0, sword: false, flash: 0, beaten: 0, nan: 0, broke: 0, falls: 0, cool: 1.2, dash: null, rideT: 0, grabs: 0, offT: 0 });
+A.define('pg_round', [{ wave: 'triangle', freq: 1320, dur: .7, vol: .13 }, { wave: 'sine', freq: 2640, dur: .4, vol: .05 }, { wave: 'sine', freq: 660, dur: .8, vol: .08 }]);
+/** Bran falls to another thing */
+const branTo = (st, more) => Object.assign(lawn.bran, { st, t: 0, k: 0 }, more);
+/** he has had enough: a point, and his second is on her way */
+function branBeaten() { const B = lawn.bran, L = lawn.lads.bran; TALLY.beaten = (TALLY.beaten || 0) + 1; B.beaten++; branTo('begs', { hits: 0, had: 0 }); if (L.m.ailing) L.m.ail(null); say(W('say.bran_beaten')); sfx('pg_round'); sfx('ppl_cheer', { vol: .6 }); paper(MAT.x, MAT.y, 30, 40); ladSays(L, 'mercy', 2.2); }
+/** a blow of his lands, or is met by a guard, or is stepped out of */
+function branStrikes(name) {
+  const B = lawn.bran, m = lawn.lads.bran.m, d = Math.hypot(mover.x - m.x, mover.y - m.y); if (d > 27 + 5 * (mover.size || 1) || Math.abs(E.angDiff(m.facing, Math.atan2(mover.y - m.y, mover.x - m.x))) > 1.05 || Math.abs(mover.z - m.z) > 22) return; const heavy = HEAVY.has(name), hit = mover.knock(m, { weight: heavy ? 'down' : 'stagger' }); B.met = true;
+  if (!hit && mover.blocked === m) { B.att.cancel(); game.particles.sparks((m.x + mover.x) / 2, (m.y + mover.y) / 2, 18, mover.parried ? 12 : 6, m.facing + Math.PI); sfx('clang'); if (mover.parried) { say(W('say.parry')); game.freeze(.05); branReels(1.9); } else say(W('say.blocked')); } else if (hit) { sfx(heavy ? 'thud' : 'hit'); game.shake(heavy ? 2.6 : 1.2); }
+}
+/** he reels: now is the time to be up on his neck */
+function branReels(secs) { const B = lawn.bran, L = lawn.lads.bran; if (B.att) B.att.cancel(); branSword(false); branTo('reels', { secs, had: 0 }); L.m.ail('dizzy', { time: secs }); }
+function branSword(on) { const B = lawn.bran, o = lawn.lads.bran.rig.o; B.sword = on; o.weapon = on ? 'sword' : null; o.off = on ? 'buckler' : null; }
+station('green', 'strong_man', { sign: [MAT.x - 6, MAT.y + 38, 24, 4.6 * T], spot: [MAT.x - 62, MAT.y + 26, 0, 0], howto: 4,
+  enter() { lawn.bran = branNew(); const m = lawn.lads.bran.m; useHow.set(m, { kind: 'pickup', range: 34, id: 'climb_on' }); useHow.set(MAT, { kind: 'pickup', range: 60, id: () => (mover.mounted ? 'leap_off' : 'tear'), word: () => (mover.mounted ? 'let_go' : 'tear') }); branSword(false); },
+  over(why = 'gone') { const B = lawn.bran, m = lawn.lads.bran.m; if (B.h && !B.h.over) B.h.end(why); if (B.r && !B.r.over) B.r.end(why); B.h = B.r = null; if (B.att) B.att.cancel(); if (m.ailing) m.ail(null); branSword(false); }, reset() { this.over(); const L = lawn.lads; for (const id of ['bran', 'nan']) { Object.assign(L[id].m, { x: L[id].D.at[0], y: L[id].D.at[1], vx: 0, vy: 0 }); L[id].go = L[id].extra = null; if (L[id].m.doing) L[id].m.doing.cancel(); } lawn.bran = branNew(); }, turned() { if (lawn.bran) this.reset(); }, sleep() { this.reset(); },
+  mine: () => null, held() { const B = lawn.bran; return (B.h && mover.seized === B.h && B.h.phase === 'held') || (B.r && mover.mounted === B.r && B.r.phase === 'on') ? MAT : null; }, use(t) { const B = lawn.bran, m = lawn.lads.bran.m; if (t === MAT) return true; if (t !== m) return false;
+    gest = null; blade.cancel(); mover.rig = yrig; if (m.ailing) m.ail(null); const R = mover.mount(m, { onto: 'neck', every: 1.35 }); if (!R) { sfx('bump'); return true; } sfx('jump'); B.r = R; branTo('ridden', { rideT: 0 }); return true; },
+  usable(out, free) { if (free && lawn.bran.st === 'reels' && person(yrig)) out.push(lawn.lads.bran.m); }, busy: () => !!(mover.seized || mover.mounted) && !!(lawn.bran && (lawn.bran.h || lawn.bran.r)),
+  how: () => (lawn.bran.r && mover.mounted === lawn.bran.r ? 'ride.rides' : lawn.bran.h && mover.seized === lawn.bran.h ? 'ride.held' : null), strikes() { const B = lawn.bran; return B.h && mover.seized === B.h ? 'tear' : B.r && mover.mounted === B.r ? 'box' : undefined; },
+  led(dt, I) { const B = lawn.bran; if (!(B.h && mover.seized === B.h) && !(B.r && mover.mounted === B.r)) return null; const v = I.move(), g = Math.hypot(v[0], v[1]) > .2 ? game.view.screenDirToGround(v[0], v[1]) : [0, 0]; return { move: g, struggle: B.tug }; },
+  looks() { const B = lawn.bran, m = lawn.lads.bran.m; return PS.version === 'new' && onMat(mover, 1.5) && B.st !== 'idle' ? [[m.x, m.y, 0], [m.x, m.y, 44]] : null; }, state() { const B = lawn.bran; return onMat(mover, 1.3) && B.st !== 'idle' && !mover.seized && !mover.mounted ? { lookAt: lawn.lads.bran.m } : null; },
+  step(dt, I) {
+    const B = lawn.bran, L = lawn.lads.bran, m = L.m, dx = mover.x - m.x, dy = mover.y - m.y, d = Math.hypot(dx, dy) || 1, to = Math.atan2(dy, dx), on = PS.version === 'new' && onMat(mover, B.st === 'idle' ? 1 : 1.55) && !mover.inHazard && freeOfGames() && mover.z < 40, hands = person(yrig), able = on && !mover.downed && !mover.seized && !mover.mounted && !mover.ailing && !(mover.stun > 0) && mover.onGround; B.t += dt; if (B.flash > 0) B.flash -= dt; if (B.hitT > 0) B.hitT -= dt; else B.hits = 0; this.plate[5] = B.st !== 'idle';   // (his plate hangs before the sand: it is away while there is something to see there)
+    B.tug = false; if ((B.h && mover.seized === B.h) || (B.r && mover.mounted === B.r)) { for (const a of ['attack', 'jump', 'dodge', 'interact', 'pull']) if (I.pressed(a)) { B.tug = true; if (B.r && mover.mounted === B.r) { if (a === 'attack') B.r.stab(); else { const v = I.move(), g = Math.hypot(v[0], v[1]) > .3 ? game.view.screenDirToGround(v[0], v[1]) : null; B.r.off(g ? Math.atan2(g[1], g[0]) : undefined); } } I.suppress(a); } if (mover.rig !== yrig) mover.rig = yrig; }
+    L.extra = null; L.look = on || d < 120 ? mover : null; const near = d < 30 && Math.abs(E.angDiff(m.facing, to)) < 1, home = () => ladGoes(L, ...L.D.at, 46), face = () => { L.face = to; };
+    B.offT = on ? 0 : (B.offT || 0) + dt; if (!on && !B.h && !B.r && !['idle', 'begs', 'lies', 'wakes'].includes(B.st) && (B.offT > 2.4 || d > 130 || PS.version !== 'new')) { this.over(); branTo('idle'); }   // (thrown off the sand he has a moment to come back onto it)
+    if (B.st === 'idle') {   // (nobody on his sand: he waits, and before a bout he asks for luck)
+      const there = home(); B.onT = on && able ? (B.onT || 0) + dt : 0; if (B.onT > .5) {   // (who only goes over it is let go)
+        handsFree(); branTo('squares', { cool: .8 }); sfx('pg_round'); ladSays(L, 'come', 1.6); L.go = null; } else if (there) { if (d < 95 && mover.y > MAT.y - 60 && freeOfGames()) { face(); if (B.t % 9 < 3.4) { L.extra = { taunt: true }; if (B.t % 9 < dt * 2) ladSays(L, 'call', 2.2); } } else { L.face = Math.PI / 2; L.extra = B.t % 16 > 10 ? { praying: true } : null; } }
+    } else if (B.st === 'squares') {
+      face(); const keep = B.sword ? 30 : 25; if (d > keep + 3 && onMat({ x: mover.x - dx / d * keep, y: mover.y - dy / d * keep }, 1.2)) ladGoes(L, mover.x - dx / d * keep, mover.y - dy / d * keep, 56); else if (d < keep - 9) ladGoes(L, m.x - dx / d * 12, m.y - dy / d * 12, 50); else L.go = null; B.cool -= dt; L.extra = { stance: 'ready' };
+      if (B.cool <= 0 && able && onMat(mover, 1.15)) {   // (and nobody is struck who has stepped off it)
+        const n = B.turn; if (n % 6 === 5 && !B.sword) { branSword(true); branTo('kindles'); L.go = null; ladSays(L, 'sword', 1.6); sfx('hnd_blade_out', { vol: .7 }); } else if (hands && n % 2 === 1 && !B.sword) { branTo('reaches'); L.go = null; ladSays(L, 'reach', 1); sfx('blip', { pitch: .7 }); B.flash = .5; } else if (d < 46) { branTo('strikes', { bout: B.bout + 1, i: 0 }); L.go = null; this.blow(BOUTS[(B.bout - 1) % BOUTS.length][0]); } if (B.st !== 'squares') B.turn++;
+      }
+    } else if (B.st === 'strikes') {
+      const S = BOUTS[(B.bout - 1) % BOUTS.length], P = B.att, name = S[B.i]; if (P.phase === 'wind') { face(); L.go = null; if (d > 24) { m.x += dx / d * 40 * dt; m.y += dy / d * 40 * dt; } if (!B.told && P.spec.wind - P.t < .3) { B.told = true; B.flash = .26; sfx('blip'); } }
+      const began = P.update(dt); if (began === 'active') { sfx('swing', { pitch: HEAVY.has(name) ? .75 : 1.05 }); if (name === 'twohand' || name === 'axekick' || name === 'flyingkick') game.shake(1); } if (P.phase === 'active' && !B.met && able) branStrikes(name); L.extra = { attack: P.state }; if (B.st === 'strikes' && !P.busy) { if (++B.i < S.length && able && d < 60) this.blow(S[B.i]); else branTo('squares', { cool: 1 }); }
+    } else if (B.st === 'reaches') {   // (his arms wide: out of his reach by then, or he has him)
+      L.extra = { seizing: 'reach' }; face(); if (d > 26 && B.t < .4) ladGoes(L, mover.x, mover.y, 44); else L.go = null;
+      if (B.t > .62) { const kind = HOLDS_OF[B.grabs++ % HOLDS_OF.length]; mover.rig = yrig; const H = able ? m.seize(mover, kind, kind === 'hug' ? { time: 2.8, then: 'slam', tug: .12, reach: 31 } : kind === 'pin' ? { time: 3, then: 'let', tug: .12, reach: 44 } : { tug: .1, lull: 2.6, reach: 31 }) : null; if (H) { if (kind === 'behind') H.lulling = true; B.h = H; branTo('holds'); L.go = null; blade.cancel(); gest = null; sfx('hnd_grip'); } else branTo('squares', { cool: .9 }); }
+    } else if (B.st === 'holds') { L.go = null; }
+    else if (B.st === 'reels') { L.go = null; if (B.t > B.secs) { branTo('squares', { cool: .7 }); if (m.ailing) m.ail(null); } }
+    else if (B.st === 'ridden') {
+      const R = B.r, w = B.t * .9, x = MAT.x + Math.cos(w) * 26, y = MAT.y + Math.sin(w) * 14; if (!R.over && R.phase !== 'leap') { { const q = R.mountState() || {}, s = q.bucks || q.swats || 0; B.dip = s ? [-Math.sin(m.facing) * -Math.sign(s), Math.cos(m.facing) * -Math.sign(s), Math.abs(s)] : null; } B.rideT = R.time; L.go = [x, y]; L.pace = 52; if (R.stabbed) { sfx('punch'); game.shake(1.2); ladSays(L, 'ears', .9); game.particles.bits(mover.x, mover.y, seenZ(mover.x, mover.y, mover.z + 14), 4, ['#ffffff', '#ffd24a']); } if (R.bucked) { game.shake(1.6); sfx('whoosh', { pitch: .7 }); } if (R.swatted) { sfx('hit'); game.shake(1.4); } if (R.time >= RIDE_WINS && !B.won) { B.won = true; bettered('ride', Math.round(R.time * 10) / 10); say(W('say.rides_him', { count: RIDE_WINS })); } }
+      if (R.over) { const t = Math.round(B.rideT * 10) / 10, best = bettered('ride', t), won = B.won || t >= RIDE_WINS; B.won = false; B.r = null; L.go = null; if (won) branBeaten(); else { branTo('squares', { cool: 1.4 }); say(W(best ? 'say.ride_best' : R.over === 'thrown' ? 'say.thrown_off_after' : 'say.ride', { count: t })); if (R.over === 'thrown') { game.shake(2.4); ladSays(L, 'off', 1.8); ladDoes(L, 'pump'); } } }
+    } else if (B.st === 'gathers') { L.go = null; B.k = Math.min(1, B.t / .72); L.extra = { gather: B.k }; if (Math.random() < .3) game.particles.dust(m.x, m.y, 1, 1); if (B.t > .74) { branTo('bursts'); sfx('hnd_burst_wood', { pitch: .7 }); sfx('explode', { vol: .35 }); game.shake(4); game.particles.ring ? game.particles.ring(m.x, m.y, 20, { color: '#ffe0a0' }) : game.particles.dust(m.x, m.y, 1, 16, { speed: 60 }); if (d < 46 && able) { mover.knock(m, { weight: 'down' }); say(W('say.flung')); } } }
+    else if (B.st === 'bursts') { L.extra = { burst: Math.min(1, B.t / .62) }; if (B.t > .62) branReels(1.7); }
+    else if (B.st === 'kindles') { L.go = null; face(); L.extra = { kindle: Math.min(1, B.t / .96) }; if (B.t > .2) this.fire(L); if (B.t > .98) { branTo('dashes'); B.dash = m.dashCut(to, { dist: d + 26 }); sfx('whoosh'); } }
+    else if (B.st === 'dashes') { this.fire(L); if (B.dash && m.dashHit(mover) && able) { mover.knock(m, { weight: 'stagger' }); sfx('hit'); } if (!B.dash || B.dash.done || B.t > 1) { branTo('rises'); B.att = new E.Attack('rising', { wind: .34, active: .1, recover: .12 }); B.att.start(); B.met = B.told = false; } }
+    else if (B.st === 'rises') { this.fire(L); const P = B.att; if (P.phase === 'wind') { face(); if (d > 25) { m.x += dx / d * 60 * dt; m.y += dy / d * 60 * dt; } } const began = P.update(dt); if (began === 'active') sfx('swing'); if (P.phase === 'active' && !B.met && able) branStrikes('rising'); L.extra = { attack: P.state }; if (B.st === 'rises' && !P.busy) { branTo('raises'); B.swords = (B.swords || 0) + 1; B.att = new E.Attack(B.swords % 2 ? 'twohand' : 'plunge', { wind: .62, active: .1, recover: .06 }); B.att.start(); B.met = B.told = false; } }   // (up from below; and then down, in both hands, or point first)
+    else if (B.st === 'raises') { this.fire(L); const P = B.att; if (P.phase === 'wind') { face(); if (d > 25) { m.x += dx / d * 52 * dt; m.y += dy / d * 52 * dt; } if (P.spec.wind - P.t < .3 && !B.told) { B.told = true; sfx('blip'); B.flash = .26; } } const began = P.update(dt); if (began === 'active') { sfx('swing', { pitch: .7 }); this.steel(able, d); } L.extra = { attack: P.state }; if (B.st === 'raises' && !P.busy) { branTo('stuck'); game.shake(3); sfx('hnd_blade_in'); game.particles.dust(m.x + Math.cos(m.facing) * 24, m.y + Math.sin(m.facing) * 24, 1, 9); ladSays(L, 'stuck', 1.6); } }
+    else if (B.st === 'stuck') { L.go = null; const u = B.t < 1.5 ? .24 + .06 * Math.sin(B.t * 22) : .3 + .7 * Math.min(1, (B.t - 1.5) / .3); L.extra = { pullFree: u }; if (B.t > 1.82) { branSword(false); branTo('squares', { cool: .8 }); } }
+    else if (B.st === 'begs') { L.go = null; face(); L.extra = { begging: true }; if (B.t > 2.6) { branTo('lies'); } }
+    else if (B.st === 'lies') { L.go = null; L.extra = { down: 1 }; this.nurse(dt); } else if (B.st === 'wakes') { L.go = null; if (B.t > 1.2) { branTo('idle'); B.turn = 0; } }
+    if (B.st !== 'lies') { const N = lawn.lads.nan; if (B.st !== 'wakes') { N.look = B.st === 'idle' ? (d < 110 ? mover : null) : m; ladGoes(N, ...N.D.at, 30); N.face = Math.atan2(m.y - N.m.y, m.x - N.m.x); } if (!N.casts) N.extra = null; }
+  },
+  /** one of his blows begins */
+  blow(name) { const B = lawn.bran, heavy = HEAVY.has(name); B.att = new E.Attack(name, { wind: heavy ? .62 : B.i ? .3 : .46, active: .1, recover: heavy ? .42 : .2 }); B.att.start(); B.met = B.told = false; },
+  /** his burning blade comes down: on a guard or a blow of steel it is blade on blade; else on whoever is under it */
+  steel(able, d) { const B = lawn.bran, m = lawn.lads.bran.m, mine = able && d < 34 && person(yrig) && (thing() === 'sword' || !!(THINGS[thing()] && THINGS[thing()].steel)) && (guard || blade.busy); if (mine) { mover.rig = yrig; blade.cancel(); const H = m.seize(mover, 'blades', { heldPress: .17, time: 2.8, force: true }); if (H) { B.h = H; B.att.cancel(); branTo('holds'); say(W('say.blades')); sfx('clang'); return; } } branStrikes('twohand'); },
+  fire(L) { const h = L.rig.hand('R'), q = L.rig.J && L.rig.J.bladeDir, o = q ? L.rig.worldOffset(q) : [0, 0, 1]; if (Math.random() < .6) { const u = 4 + Math.random() * 14; game.particles.add({ kind: 'bit', x: h[0] + o[0] * u, y: h[1] + o[1] * u, z: h[2] + o[2] * u, vx: 0, vy: 0, vz: 22, g: -20, max: .35, size: 2, color: Math.random() < .5 ? '#ffb040' : '#ff6a2a' }); } game.lights.add(h[0], h[1], h[2] + 8, 46, .8, { color: '#ffa050' }); },
+  /** Nan: a bucket over him; or a few drops and a word, and he is up as well */
+  nurse(dt) {
+    const B = lawn.bran, N = lawn.lads.nan, m = lawn.lads.bran.m, n = N.m, x = m.x + 24, y = m.y + 6; N.look = null; if (!N.casts && !n.does('douse')) { if (B.t < .7) { ladSays(N, 'sees', 1.8); return; } if (!ladGoes(N, x, y, 44)) return; N.face = Math.atan2(m.y - n.y, m.x - n.x); if (Math.abs(E.angDiff(n.facing, N.face)) > .3) return; const wakes = () => { splash(m.x, m.y, 4, 12); sfx('pg_washed', { vol: .8 }); branTo('wakes'); lawn.lads.bran.extra = null; ladSays(lawn.lads.bran, 'wakes', 2); m.play('getUp'); if (!m.ailing) m.ail('wet', { time: 3 }); };
+      if (B.beaten % 2) ladDoes(N, 'douse', { on: { flies: wakes } }); else { N.casts = .01; ladSays(N, 'word', 1.8); } }
+    if (N.casts) { N.casts += dt / .8; N.extra = { attack: E.move('cast', Math.min(1, N.casts)) }; if (N.casts > .5 && !N.cast1) { N.cast1 = true; glints(m.x, m.y, 10, 18, ['#bfe2ff', '#ffe690', '#ffffff']); sfx('powerup', { vol: .7 }); } if (N.casts >= 1) { N.casts = 0; N.cast1 = false; branTo('wakes'); ladSays(lawn.lads.bran, 'wakes', 2); m.play('getUp'); } }
+  },
+  after(dt) {
+    const B = lawn.bran, L = lawn.lads.bran, m = L.m; if (B.h) {
+      const H = B.h; if (m.seizing === H) ladLives(L, dt); if (H.struck) { game.shake(H.over === 'slam' || H.phase === 'out' ? 4 : 1.6); sfx(H.kind === 'blades' ? 'clang' : 'thud'); game.particles.dust(mover.x, mover.y, 1, 8); } if (mover.struggled) { sfx('hnd_grip', { vol: .5, pitch: 1.2 }); game.shake(.5); }
+      if (H.over && H.phase === 'over') { const why = H.over; B.h = null; if (why === 'free' || (why === 'lost' && H.kind === 'blades')) { B.broke++; bettered('broke', B.broke); say(W(H.kind === 'blades' ? 'say.blades_won' : 'say.torn_loose')); sfx('powerup', { vol: .6 }); branReels(2.7); } else { B.falls++; B.broke = 0; branTo('squares', { cool: 2.2 }); if (why !== 'gone') { say(W(why === 'slam' ? 'say.slammed' : why === 'asleep' ? 'say.put_to_sleep' : H.kind === 'blades' ? 'say.blades_lost' : 'say.pinned')); ladSays(L, 'won_' + (1 + B.falls % 2), 1.8); ladDoes(L, 'joy'); } } }
+      else if (H.phase === 'out' && H.over === 'free' && !B.said) { B.said = true; } if (!B.h) B.said = false; return;
+    }
+    const hits = () => { if (B.st === 'begs' || B.st === 'lies' || B.st === 'wakes' || B.st === 'idle' || B.st === 'bursts' || m.ridden) return; const from = Math.atan2(mover.y - m.y, mover.x - m.x); L.rig.react('hurt', { from: E.angDiff(m.facing, from), k: .7 }); sfx('hit'); game.shake(1); game.particles.bits((m.x + mover.x) / 2, (m.y + mover.y) / 2, 20, 5, ['#ffffff', '#ffd9a0']); B.hits++; B.hitT = 2.6; B.had++; if (!person(yrig) ? B.had >= 6 : B.st === 'reels' && B.had >= 3) { branBeaten(); return; } if (B.hits >= 3 && B.st !== 'gathers' && B.st !== 'reels' && B.st !== 'stuck') { if (B.att) B.att.cancel(); branSword(false); branTo('gathers', { hits: 0 }); ladSays(L, 'gathers', 1); } };
+    if (!mover.seized && !mover.mounted) { blade.hits([m], () => Math.hypot(m.x - mover.x, m.y - mover.y) < 34 && Math.abs(E.angDiff(mover.facing, Math.atan2(m.y - mover.y, m.x - mover.x))) < 1.4, hits); if (mover.blow && mover.strikes(m)) hits(); }
+  },
+  words() { const B = lawn.bran; if (mover.seized || mover.mounted) { feed.last.holding = feed.last.working = true; } flag(!!(B.h && mover.seized === B.h && B.h.phase === 'held'), 'heldby', B.h ? W('now.held_' + B.h.kind) : ''); flag(!!(B.r && mover.mounted === B.r && B.r.phase === 'on'), 'rides', W('now.rides')); },
+  draw(r) {
+    const B = lawn.bran, m = lawn.lads.bran.m; if (!r.visible(MAT.x, MAT.y, 0, 70, 60, 60)) return; slateDraw(r, MAT.x - 60, MAT.y - 34, [['beaten', TALLY.beaten || 0], ['ride', TALLY.ride || 0]], B.h || B.r ? .4 : 1); if (UI.hideHud) return; const k = r.view.scale;
+    if (B.flash > 0 && B.st !== 'idle') r.overlay(g => { const p = onLad(r, m, [m.x, m.y, m.z + 46]), a = B.flash * 5; for (let i = 0; i < 4; i++) { const w = a + i * TAU / 4, c = B.st === 'reaches' ? '#ff9a4a' : '#ffffff'; px.line(g, p[0], p[1], p[0] + Math.cos(w) * 5 * k, p[1] + Math.sin(w) * 5 * k, c); } px.disc(g, p[0], p[1], 2, '#ffffff'); });   // (now it comes: white a blow, orange his arms)
+    if (B.h && mover.seized === B.h && B.h.phase === 'held') r.overlay(g => { const p = onLad(r, m, [m.x, m.y, m.z + 52]), w = 40, x = Math.round(p[0] - w / 2), y = Math.round(p[1]) - 8, f = Math.round(E.clamp(B.h.left, 0, 1) * w); px.rect(g, x - 2, y - 2, w + 4, 8, '#160f1c'); px.rect(g, x - 1, y - 1, w + 2, 6, '#4a4058'); px.rect(g, x, y, w, 4, '#241c30'); px.rect(g, x, y, f, 4, '#ff9a4a'); px.rect(g, x, y, f, 1, '#ffe0b0'); });   // (what is left of his hold)
+    if (B.r && mover.mounted === B.r && B.r.phase === 'on') r.overlay(g => { const p = onLad(r, m, [m.x, m.y, m.z + 74]), t = B.r.time, w = 44, x = Math.round(p[0] - w / 2), y = Math.round(p[1]) - 6, f = Math.round(Math.min(1, t / RIDE_WINS) * w), q = Math.round(E.clamp(B.r.grip, 0, 1) * w); px.rect(g, x - 2, y - 2, w + 4, 11, '#160f1c'); px.rect(g, x, y, w, 3, '#241c30'); px.rect(g, x, y, f, 3, '#7ad870'); px.rect(g, x, y + 4, w, 3, '#241c30'); px.rect(g, x, y + 4, q, 3, q < 14 ? '#ff6a4a' : '#ffd970'); E.font.text(g, t.toFixed(1), p[0], y - 10, '#ffffff', { font: 'tiny', align: 'center' });
+      if (B.dip && B.dip[2] < .62) { const v = r.view.groundDirToScreen(B.dip[0], B.dip[1]), l = Math.hypot(v[0], v[1]) || 1, a = Math.atan2(v[1] / l, v[0] / l), X = p[0] + Math.cos(a) * 34, Y = p[1] + 22 + Math.sin(a) * 20; for (const [o, c, w0] of [[1, '#160f1c', 3], [0, '#ffffff', 1]]) for (const s of [-1, 1]) px.line(g, X, Y + o, X - Math.cos(a + s * .7) * 9, Y + o - Math.sin(a + s * .7) * 9, c, w0); } });   // (which way to lean; how long, over how much of his grip he has)
+  },
+  info: () => { const B = lawn.bran, m = lawn.lads.bran.m; return { st: B.st, t: B.t, turn: B.turn, name: B.st === 'strikes' ? BOUTS[(B.bout - 1) % BOUTS.length][B.i] : '', hold: B.h ? { kind: B.h.kind, left: B.h.left, phase: B.h.phase, over: B.h.over } : null, ride: B.r ? { t: B.r.time, grip: B.r.grip, phase: B.r.phase, push: B.r.push, over: B.r.over } : null, bran: [m.x, m.y], nan: [lawn.lads.nan.m.x, lawn.lads.nan.m.y], mat: [MAT.x, MAT.y], beaten: B.beaten, falls: B.falls, broke: B.broke, live: B }; } });
+// ---- work, and thought
+/* THE WHITEWASH  a fence of raw boards along the lane (FENCE). The use button takes the brush out of the pot, and he paints where he stands (hero.workAt with face and the brush: up and down, the other hand flat on the boards); a push of the stick takes him along it, and where he stops he paints on, till the button puts the brush by.
+ *   What is painted stays painted, whoever comes back and however often (WASH, kept while the page is open): white the first time over, and then each new coat a colour of its own over the last, so whoever likes paints it in stripes. And as in the book: when a good part of it is done, Toby comes to look, thinks it looks like fun, and if the
+ *   one with the brush leaves it, he does the rest */
+const FENCE = { x: 472, y: 2023, n: 24, gap: 6, h: 25 }, COATS = [['#f6f3e8', '#cfc9b8'], ['#d9574c', '#a53a36'], ['#4a86d4', '#2f5fa4'], ['#f2c648', '#c0922a'], ['#5cae62', '#3c7e46']], WASH = { coat: 0, b: null, done: 0 };
+const boardX = i => FENCE.x + (i - (FENCE.n - 1) / 2) * FENCE.gap, washed = () => WASH.b.reduce((s, b) => s + b.p, 0) / FENCE.n;
+E.SHAPES.pgWashFence = { foot: [-73, -2, 73, 2], mats: { w: 'oak' }, parts: [['box', 'w', [0, -1.6, 7], [146, 1.2, 2.6]], ['box', 'w', [0, -1.6, 17], [146, 1.2, 2.6]], ['row', 5, [35, 0, 0], ['box', 'w', [0, -1.7, 0], [2.6, 2, 23]]]] };
+E.SHAPES.pgPaintPot = { foot: [-3, -3, 3, 3], params: { c: '#f6f3e8' }, make: ({ c }) => [['cyl', 'iron', [0, 0, 0], 3.2, 4.6, { r2: 3.6 }], ['cyl', c, [0, 0, 3.9], 3, .9], ['ring', 9, 3.6, ['box', 'steel', [0, 0, 4.6], [1.6, .5, .5]]]] };
+A.define('pg_brush', [{ wave: 'noise', freq: 2100, to: 1300, dur: .2, attack: .06, vol: .1, q: .6 }]);
+/** a fence painted for dt at x by somebody: whatever of it is under his brush */
+function washAt(x, dt) {
+  let some = false; for (let i = 0; i < FENCE.n; i++) { const b = WASH.b[i], d = Math.abs(boardX(i) - x); if (d > 10.5 || b.p >= 1) continue; const was = b.p; b.p = Math.min(1, b.p + dt / .8 * (1.15 - d / 10.5)); some = true; if (Math.floor(was * 3) !== Math.floor(b.p * 3) && Math.random() < .6) game.particles.bits(boardX(i), FENCE.y + 4, 6 + 14 * Math.random(), 1, [COATS[WASH.coat][0]]); } return some;
+}
+station('green', 'whitewash', { sign: [FENCE.x + 30, FENCE.y + 24, 30, 5 * T], spot: [FENCE.x + 4, FENCE.y + 36, 0, -Math.PI / 2], howto: 3,
+  enter() { if (!WASH.b) WASH.b = Array.from({ length: FENCE.n }, () => ({ p: 0, c: null })); lawn.fence = map.solid('pgWashFence', FENCE.x, FENCE.y, 0); lawn.pot = map.solid('pgPaintPot', FENCE.x - 80, FENCE.y + 9, 0, { params: { c: COATS[WASH.coat][0] } }); useHow.set(lawn.fence, { kind: 'counter', range: 20, id: () => (lawn.paints ? 'brush_by' : 'paint'), word: () => (lawn.paints ? 'put_down' : null) }); lawn.paints = false; lawn.brushT = 0; lawn.helps = null; },
+  lets() { lawn.paints = false; if (mover && mover.working === lawn.fence) mover.working = null; }, turned() { if (lawn.fence) this.lets(); }, sleep() { this.lets(); this.home(); }, reset() { this.lets(); this.home(); },
+  home() { const L = lawn.lads.toby; if (lawn.helps) { lawn.helps = null; L.busy = false; L.go = null; if (L.m.working) L.m.working = null; } },
+  busy: () => lawn.paints && !!mover.working, held: () => (lawn.paints ? lawn.fence : null), usable(out, free) { if (free && WASH.b && mover.y > FENCE.y) out.push(lawn.fence); },
+  use(t) { if (t !== lawn.fence) return false; if (lawn.paints) { this.lets(); sfx('hnd_grip'); return true; } 
+    goDo(b => [E.clamp(b.x, FENCE.x - 66, FENCE.x + 66), FENCE.y + 9], b => b.y < FENCE.y + 15 && Math.abs(b.x - FENCE.x) < 70, () => { gest = null; blade.cancel(); handsFree(); lawn.paints = true; sfx('hnd_grip'); if (washed() >= 1) this.next(); }); return true; },
+  /** another coat, of another colour */
+  next() { WASH.coat = (WASH.coat + 1) % COATS.length; for (const b of WASH.b) { b.c = COATS[(WASH.coat + COATS.length - 1) % COATS.length]; b.p = 0; } lawn.pot.o.params = { c: COATS[WASH.coat][0] }; },
+  how: () => (lawn.paints ? 'ride.paints' : null), state: () => (lawn.paints && !mover.working && handsOwn() ? { heldR: 'brush' } : null),
+  step(dt, I) {
+    const near = Math.abs(mover.y - FENCE.y) < 26 && mover.y > FENCE.y && Math.abs(mover.x - FENCE.x) < FENCE.n * FENCE.gap / 2 + 8, L = lawn.lads.toby, m = L.m;
+    if (lawn.paints) { if (!near || I.pressed('attack') || I.pressed('jump') || I.pressed('dodge') || mover.downed || !person(yrig)) { this.lets(); if (I.pressed('attack')) I.suppress('attack'); } else if (!mover.working && !pushed() && !mover.action && mover.onGround && Math.hypot(mover.vx, mover.vy) < 30) mover.workAt(lawn.fence, { face: true, wide: 11, low: 8, high: 23, by: 'up', thing: 'brush' }); }
+    const his = lawn.paints && mover.working === lawn.fence && mover.worked > .12, hers = lawn.helps === 'paints' && m.working === lawn.fence && m.worked > .12, was = washed(); let some = false; if (his) some = washAt(mover.x, dt); if (hers) some = washAt(m.x, dt * .85) || some;
+    if (some && (lawn.brushT -= dt) <= 0) { lawn.brushT = .42; sfx('pg_brush', { pitch: 1 + .2 * (Math.random() - .5) }); }
+    if (was < 1 && washed() >= 1) { WASH.done++; TALLY.coats = (TALLY.coats || 0) + 1; say(W(WASH.coat ? 'say.coat_done' : 'say.white_done')); sfx('pg_nine', { vol: .8 }); if (lawn.helps === 'paints') { ladSays(L, 'done', 2.4); m.working = null; ladDoes(L, 'pump'); lawn.helps = 'goes'; lawn.helpT = 0; } else { heFeels('pump'); this.home(); } lawn.paints = false; if (mover.working === lawn.fence) mover.working = null; }
+    // Toby, who would like a go
+    lawn.helpT = (lawn.helpT || 0) + dt; const free = lawn.goal.st === 'waits' && !inGoal(), left = () => WASH.b.reduce((a, b, i) => (b.p < 1 && (a < 0 || Math.abs(boardX(i) - m.x) < Math.abs(boardX(a) - m.x)) ? i : a), -1);
+    if (!lawn.helps) { if (his && free && washed() > .28 && washed() < .8) { lawn.helps = 'comes'; lawn.helpT = 0; L.busy = true; } return; }
+    if (inGoal()) { this.home(); return; } L.look = lawn.helps === 'paints' ? null : mover;
+    if (lawn.helps === 'comes') { if (ladGoes(L, E.clamp(mover.x - 30, FENCE.x - 66, FENCE.x + 60), FENCE.y + 30, 62, 'skip')) { L.mood = null; L.face = -Math.PI / 2; lawn.helps = 'looks'; lawn.helpT = 0; ladSays(L, 'fun', 2.6); } }
+    else if (lawn.helps === 'looks') { L.go = null; L.face = Math.atan2(mover.y - m.y, mover.x - m.x); if (!lawn.paints && washed() < 1 && lawn.helpT > 1.4) { lawn.helps = 'paints'; lawn.helpT = 0; ladSays(L, 'mine', 2.2); } else if (lawn.paints && lawn.helpT > 9) { lawn.helpT = 0; ladSays(L, 'please', 2.2); } }
+    else if (lawn.helps === 'paints') { const i = left(); if (i >= 0 && !(m.working === lawn.fence && Math.abs(boardX(i) - m.x) < 9)) { if (ladGoes(L, boardX(i), FENCE.y + 8.6, 50, null)) { L.face = -Math.PI / 2; if (Math.abs(E.angDiff(m.facing, L.face)) < .5 && !m.working) m.workAt(lawn.fence, { face: true, wide: 9, low: 6, high: 18, by: 'up', thing: 'brush' }); } } else L.go = null; }
+    else if (lawn.helps === 'goes' && lawn.helpT > 1.8) this.home();
+  },
+  words() { flag(lawn.paints && !!mover.working, 'paints', W('now.painting')); if (lawn.paints) feed.last.working = true; },
+  draw(r) {
+    const F = FENCE; if (!r.visible(F.x, F.y, 12, 90, 50, 50)) return; const raw = [['#9a7650', '#6e5236'], ['#92704a', '#684c32'], ['#a07c56', '#735639']], [now, shade] = COATS[WASH.coat];
+    for (let i = 0; i < F.n; i++) { const b = WASH.b[i], x = boardX(i), a = E.hash2(i, 7), h = F.h - 1.5 + 2.5 * a, [w, s] = b.c || raw[i % 3], S = shapeAt(r, x, F.y); r.queue(x, F.y, 0, g => {
+      const p = (dx, z) => S([x + dx, F.y + .4, z]), P = [p(-2.6, 0), p(-2.6, h - 2.4), p(0, h), p(2.6, h - 2.4), p(2.6, 0)]; px.poly(g, P, w); const m1 = p(1.5, h - 3), m2 = p(1.5, 0); px.line(g, m1[0], m1[1], m2[0], m2[1], s);
+      if (b.p > 0) { const lo = [-2.6, -1, .8, 2.6].map((dx, k) => p(dx, Math.max(0, (1 - b.p) * h - (b.p < 1 ? 3.4 * E.hash2(i * 5 + k, 3) : 0)))), top = b.p > .02 ? [P[1], P[2], P[3]] : []; px.poly(g, [...top, ...lo.reverse()], now); if (b.p > .3) px.line(g, m1[0], m1[1], lo[1][0], lo[1][1], shade); }
+      for (let k = 0; k < 5; k++) { const c = P[k], d = P[(k + 1) % 5]; px.line(g, c[0], c[1], d[0], d[1], k === 4 ? '#2a1c12' : '#3a281a'); } }, { bias: .004 }); }
+  },
+  info: () => ({ on: lawn.paints, coat: WASH.coat, share: washed(), done: WASH.done, helps: lawn.helps, x: [FENCE.x - 72, FENCE.x + 72], y: FENCE.y, live: WASH }) });
+
+/* THE DESK  a table with a lamp by it, and a chair (DESK): the use button seats him, and he writes down what the day has brought at the green's games (hero.workAt with write, from his seat), a line at a time, on a sheet that is shown large as he writes it. It stays on the table when he gets up, with what he wrote on it, till he writes another. */
+const DESK = { x: 664, y: 2084 }, SHEET = { L: null, u: 0 }, PAGE_ROWS = [['pins', () => TALLY.turn], ['nines', () => TALLY.nines], ['out', () => TALLY.hole1], ['home', () => TALLY.hole0], ['hits', () => TALLY.hits], ['paces', () => TALLY.longest], ['kept', () => TALLY.caught], ['saves', () => TALLY.saves], ['coats', () => TALLY.coats], ['spied', () => TALLY.spied], ['beaten', () => TALLY.beaten], ['warned', () => TALLY.warned], ['mark', () => TALLY.mark]];
+/** what he writes: each game that has been tried, with its best, and a last word on it */
+const pageOf = () => { const R = PAGE_ROWS.map(([id, f]) => [id, f()]).filter(q => q[1] > 0), n = R.length; return [[W('page.head'), ''], ...R.map(([id, v]) => [W('page.' + id), String(v)]), [W('page.end_' + (n === 0 ? 0 : n < 4 ? 1 : n < 8 ? 2 : 3)), '']]; };
+const pageLong = L => L.reduce((s, q) => s + q[0].length + q[1].length + 2, 0);
+A.define('pg_pen', [{ wave: 'noise', freq: 5200, to: 4200, dur: .06, vol: .05, q: 2 }, { wave: 'noise', freq: 4300, to: 5000, dur: .05, vol: .04, delay: .09, q: 2 }]);
+const deskSeats = seatsAt(() => (lawn && lawn.chair ? [lawn.chair] : []));
+station('green', 'desk', Object.assign({}, deskSeats, { sign: [DESK.x + 12, DESK.y + 24, 24, 4.4 * T], spot: [DESK.x - 30, DESK.y + 22, 0, 0], howto: 2,
+  enter() { const S = Math.PI / 2; lawn.desk = map.solid('table', DESK.x, DESK.y, 0, { facing: S }); lawn.chair = newSeat(map.solid('chair', DESK.x, DESK.y - 14.5, 0, { facing: S }), { at: [0, 0, 8.5], legs: 8.5, out: [-13, 0], front: false }, 'write');   // (from its side, which is free for him at any size)
+    map.solid('lamppost', DESK.x + 8, DESK.y - 31, 0); lawn.pens = 0; },
+  reset() { lawn.pens = 0; },
+  /** sat down: he takes the pen */
+  after(dt, I) {
+    deskSeats.after.call(this, dt, I); const on = sitsOn(lawn.chair); if (!on) { if (lawn.pens) { const A1 = mover.does('write'); if (A1 && A1.cancel) A1.cancel(); } lawn.pens = 0; return; } if (lawn.pens === 0 && !mover.seating) { lawn.pens = 1; SHEET.L = pageOf(); SHEET.u = 0; mover.workAt(lawn.desk, { write: true, time: 60 }); }
+    if (lawn.pens === 1) { const was = Math.floor(SHEET.u / 5); SHEET.u += dt * 21; if (Math.floor(SHEET.u / 5) !== was) sfx('pg_pen', { vary: .1 }); if (I.pressed('attack')) { SHEET.u = pageLong(SHEET.L); I.suppress('attack'); } if (SHEET.u >= pageLong(SHEET.L)) { lawn.pens = 2; if (mover.doing) mover.doing.cancel(); say(W('say.written')); sfx('hnd_page'); } }
+  },
+  how: () => (lawn.pens === 1 ? 'ride.writes' : null), looks: () => (sitsOn(lawn.chair) ? [[DESK.x + 40, DESK.y, 0]] : null), words() { deskSeats.words.call(this); flag(lawn.pens === 1, 'writes', W('now.writing')); },
+  draw(r) {
+    if (!r.visible(DESK.x, DESK.y, 12, 30, 30, 30)) return; const z = lawn.desk.top, S = shapeAt(r, DESK.x, DESK.y), n = SHEET.L ? Math.min(SHEET.L.length, 1 + Math.floor(SHEET.u / Math.max(1, pageLong(SHEET.L)) * SHEET.L.length)) : 0;
+    r.queue(DESK.x, DESK.y, z, g => { const c = (x, y) => S([DESK.x + x, DESK.y + y, z + .1]); px.poly(g, [c(-5, -5), c(4, -5), c(4, 4), c(-5, 4)], '#f6efd6'); for (let i = 0; i < Math.min(n, 6); i++) { const a = c(3 - (i ? 0 : 1), -3.8 + 1.3 * i), b = c(-4 + (i % 3), -3.8 + 1.3 * i); px.line(g, a[0], a[1], b[0], b[1], '#5a5068'); } const p = c(8, -2); px.rect(g, p[0] - 1, p[1] - 4, 3, 4, '#2a2438'); px.line(g, p[0] + 1, p[1] - 4, p[0] + 4, p[1] - 9, '#e8e0f0'); }, { bias: .05 });   // (the sheet, the ink and a quill in it)
+    if (!sitsOn(lawn.chair) || !SHEET.L || UI.hideHud || PS.version !== 'new') return;
+    r.overlay(g => {   // (and large)
+      const v = { w: r.bw, h: r.bh }, tf = { font: 'tiny', outline: false }, L = SHEET.L, w = Math.max(96, ...L.map(q => E.font.width(q[0], tf) + E.font.width(q[1], tf) + 22)), h = 9 * L.length + 12, x = Math.round(E.clamp(v.w * .5 + 26, 4, v.w - w - 6)), y = Math.round(Math.max(26, v.h * .5 - h * .72)); let u = SHEET.u;
+      px.rect(g, x + 2, y + 2, w, h, 'rgba(10,8,20,.45)'); px.rect(g, x, y, w, h, '#f6efd6'); px.rect(g, x, y, w, 1, '#fffbe8'); px.rect(g, x, y + h - 1, w, 1, '#cbbf98'); px.rect(g, x + w - 1, y, 1, h, '#cbbf98'); for (let i = 1; i < L.length; i++) px.rect(g, x + 6, y + 6 + 9 * i + 6, w - 12, 1, '#e4dab6');
+      for (let i = 0; i < L.length && u > 0; i++) { const [a, b] = L[i], Y = y + 6 + 9 * i, last = i === L.length - 1, s = a.slice(0, Math.max(0, Math.floor(u))); E.font.text(g, s, x + 7, Y, i && !last ? '#3a3450' : '#8a2f2a', tf); u -= a.length + 1; if (u > 0 && b) E.font.text(g, b.slice(0, Math.floor(u) + 1), x + w - 7, Y, '#2f4f8a', Object.assign({ align: 'right' }, tf)); u -= b.length + 1; }
+    });
+  },
+  info: () => ({ pens: lawn.pens, page: SHEET.L, u: SHEET.u, seat: [DESK.x - 13, DESK.y - 14], desk: [DESK.x, DESK.y], sits: !!(mover && sitsOn(lawn.chair)) }) }));
+
+/* THE GLASS  a spyglass on a post on the mound (GLASS), toward the cliff and all the yard before it. The use button takes it to his eye (E.ACTIONS.spyglass, looped), and what he sees is seen: the picture goes with it (eye), round, and the stick turns it, wherever he likes. And a thing to find: somewhere up there a magpie sits on something high (PERCHES) with a
+ *   thing that glints in its beak, and calls now and then, louder the nearer the glass is to it, with a glint at the rim on that side: held in the middle of the glass for a moment it is found, counted, and off to sit somewhere else. The use button, or a jump, puts the glass back
+ *   As he puts it back, having found the bird, it comes over to him, sits on the post and lets go of what it had in its beak: a gem, that he holds up to look at (E.ACTIONS.aloft), and is away again (lawn.gift: seconds of it)
+ *   (The middle of the glass is the picture's, and that is of a point over the ground: pictureUp. A perch is the top of a wall or of a shape, nothing before it in any view, and those two are drawn on scales of their own from above: perchUp. tools/stations/green_work.mjs has the glass on every one, by where the bird is drawn) */
+const GLASS = { x: 216, y: 2020 }, PERCHES = [[500, 100], [424, 1364], [1010, 44], [312, 60], [783, 1008], [1184, 587], [362, 1319], [934, 1319], [264, 1364], [300, 408], [528, 372], [240, 168]];
+E.SHAPES.pgGlassPost = { foot: [-2, -2, 2, 2], params: { on: 1 }, mats: { w: 'oak', d: 'walnut', b: 'gold' }, make: ({ on }) => [['cyl', 'w', [0, 0, 0], 1.5, 17], ['cyl', 'd', [0, 0, 0], 2.6, 1.6], ['box', 'd', [0, 0, 16.4], [3.4, 5, 1.4]], ...(on ? [['group', [0, 5.4, 18.6], [98, 0, 0], [['cyl', 'b', [0, 0, 0], 1.1, 5], ['cyl', 'd', [0, 0, 4.6], 1.5, 5], ['cyl', 'b', [0, 0, 9.2], 1.9, 1.4]]]] : [])] };
+A.define('pg_magpie', [0, .09, .18, .27].map(q => ({ wave: 'sawtooth', freq: 1300, to: 900, dur: .06, vol: .07, delay: q, q: 1 })));
+const perch = i => { const [x, y] = PERCHES[i], cx = Math.floor(x / T), cy = Math.floor(y / T); return { i, x, y, z: Math.max(0, map.heightAt(x, y)), wall: map.cell(cx, cy) > 0 ? map.height(cx, cy) : 0 }; }, perchUp = (b, v, more = 0) => b.wall + (b.z - b.wall + more) * MOV_tall(v), magpieGoes = () => { const was = lawn.pie ? lawn.pie.i : -1; let i = Math.floor(Math.random() * (PERCHES.length - 1)); if (i >= was && was >= 0) i++; lawn.pie = Object.assign(perch(i), { off: 0, on: 0, call: 1.2 }); };
+const GIFT = [.8, 1.15, 2.9];
+/** the bird, its feet at (X, Y), s pixels to one of its own: wing, how far up its wings are as it flies (0: it sits), has: there is something in its beak that glints */
+function magpieAt(g, X, Y, s, wing, has) {
+  const R = (a, b, w, h, c) => px.rect(g, X + a * s, Y + b * s, w * s, h * s, c); R(-6, -5, 5, 2, '#1c2238'); R(-3, -7, 6, 5, '#15151f'); R(-2, -4, 4, 2, '#f4f4f0'); R(2, -9, 4, 4, '#15151f'); R(6, -8, 2, 1, '#3a3a48'); R(4, -8, 1, 1, '#ffffff'); if (wing) R(-2, -8 - wing / 2, 4, Math.max(1, Math.abs(wing)), '#26304e'); else { R(-1, -2, 1, 2, '#3a3a48'); R(1, -2, 1, 2, '#3a3a48'); }
+  if (has) { if (Math.sin(lawn.t * 7) > .1) { R(8, -9, 1, 3, '#fff6b0'); R(7, -8, 3, 1, '#fff6b0'); } else R(8, -8, 1, 1, '#ffd24a'); }
+}
+const SPYING = station('green', 'spyglass', { sign: [GLASS.x + 26, GLASS.y + 26, 40, 4.4 * T], spot: [GLASS.x - 2, GLASS.y + 25, 32, -Math.PI / 2], howto: 2,
+  enter() { lawn.glass = map.solid('pgGlassPost', GLASS.x, GLASS.y, map.heightAt(GLASS.x, GLASS.y), { params: { on: 1 } }); useHow.set(lawn.glass, { kind: 'counter', range: 17, id: () => (lawn.spies ? 'glass_back' : 'glass'), word: () => (lawn.spies ? 'put_down' : null) }); lawn.spies = null; lawn.view = { x: 540, y: 170 }; lawn.finds = 0; lawn.gift = 0; magpieGoes(); },
+  lets() { const A1 = lawn.spies; if (!A1) return; lawn.spies = null; if (!A1.done) A1.finish(); lawn.glass.o.params = { on: 1 }; if (lawn.finds > 0 && person(yrig)) lawn.gift = .001; lawn.finds = 0; }, turned() { if (lawn.glass) this.lets(); }, sleep() { this.lets(); }, reset() { this.lets(); }, busy: () => !!lawn.spies, held: () => (lawn.spies ? lawn.glass : null), usable(out, free) { if (free && Math.abs(mover.z - map.heightAt(GLASS.x, GLASS.y + 9)) < 14) out.push(lawn.glass); },
+  use(t) {
+    if (t !== lawn.glass) return false; if (lawn.spies) { this.lets(); sfx('hnd_grip'); return true; } const L = lawn.glass;
+    goDo(b => [GLASS.x, GLASS.y + 9 * Math.max(1, b.size || 1)], b => Math.hypot(b.x - GLASS.x, b.y - GLASS.y - 8) < 9 * Math.max(1, b.size || 1), () => { handsFree(); const A1 = mover.play('spyglass', { loop: true, map }); if (!A1 || A1 === true) { sfx('bump'); return; } gest = null; blade.cancel(); mover.facing = -Math.PI / 2; lawn.spies = A1; lawn.spyT = 0; lawn.view = { x: 540, y: 170, vx: 0, vy: 0 }; L.o.params = { on: 0 }; sfx('hnd_grip'); }); return true;
+  },
+  how: () => (lawn.spies ? 'ride.spies' : null), led: () => (lawn.spies ? { move: [0, 0] } : null), state: () => (lawn.spies ? { lookAt: { x: GLASS.x + (lawn.view.x - GLASS.x) * .2, y: GLASS.y - 300, z: 40 } } : null), eye: () => (lawn.spies && lawn.spyT > .42 ? lawn.view : null),
+  step(dt, I) {
+    const V = lawn.view, B = lawn.pie; if (!lawn.spies) { this.gift(dt); return; } lawn.gift = 0; lawn.spyT += dt; if (lawn.spies.done || mover.action || !mover.onGround || mover.downed || I.pressed('jump') || I.pressed('dodge') || I.pressed('attack')) { if (I.pressed('attack')) I.suppress('attack'); if (I.pressed('jump')) I.suppress('jump'); this.lets(); return; }
+    const m = I.move(), l = Math.hypot(m[0], m[1]), g = l > .15 ? game.view.screenDirToGround(m[0], m[1]) : [0, 0], q = 300 * Math.min(1, l); V.vx = E.approach(V.vx, g[0] * q, dt * 900); V.vy = E.approach(V.vy, g[1] * q, dt * 900); V.x = E.clamp(V.x + V.vx * dt, -100, map.w * T - 40); V.y = E.clamp(V.y + V.vy * dt, -170, 1980);   // (past the yard's edge by as much as what is high there stands over it in the picture)
+    if (B.off > 0) { B.off += dt; if (B.off > 1.6) magpieGoes(); return; } const s = game.view.p(B.x - V.x, B.y - V.y, perchUp(B, game.view) - pictureUp()), a = s[0], b = s[1] - 5 * Math.max(1, Math.round(game.view.scale / 1.5)), d = Math.hypot(a, b), far = Math.hypot(B.x - V.x, B.y - V.y); lawn.pieAt = [a, b, d];   // (from the glass's middle to the bird's, in pixels: its feet are where it sits, its middle five over them)
+    B.call -= dt; if (B.call <= 0) { B.call = 1.7; B.said = .5; sfx('pg_magpie', { vol: E.clamp(1.1 - far / 760, .14, 1), pitch: 1 + .08 * (Math.random() - .5) }); } if (B.said > 0) B.said -= dt;
+    B.on = d < 20 ? B.on + dt : Math.max(0, B.on - 2 * dt); if (B.on > .55) { B.off = .01; lawn.finds++; TALLY.spied = (TALLY.spied || 0) + 1; say(W('say.spied', { count: TALLY.spied })); sfx('powerup'); sfx('whoosh', { vol: .5, pitch: 1.6 }); }
+  },
+  /** the bird brings him what it had: on the post in GIFT[0] seconds, it lets go of it at GIFT[1], and is off at GIFT[2] */
+  gift(dt) {
+    if (!(lawn.gift > 0)) return; const t0 = lawn.gift, t = lawn.gift += dt, at = k => t0 < k && t >= k; if (at(.2)) sfx('pg_magpie', { vol: .7 }); if (at(GIFT[1])) { sfx('pickup'); say(W('say.magpie_gift')); if (Math.hypot(mover.x - GLASS.x, mover.y - GLASS.y) < 34 && !mover.action && !pushed() && handsOwn() && !blade.busy && !guard) { gest = null; mover.play('aloft', { thing: 'gem' }); glints(mover.x, mover.y, mover.z + 34, 9, ['#8af0d8', '#c8fff0', '#ffffff']); } } if (at(GIFT[2])) sfx('pg_magpie', { vol: .5, pitch: 1.15 }); if (t > GIFT[2] + 1.1) lawn.gift = 0;
+  },
+  words() { flag(!!lawn.spies, 'spies', W('now.spying')); },
+  /** what is seen through it, wherever that is: not with the ground, which is out of the picture then */
+  seen(r) {
+    if (lawn.gift > 0) { const t = lawn.gift, z0 = lawn.glass.top - 32, g0 = map.heightAt(GLASS.x, GLASS.y + 9), u = t < GIFT[0] ? 1 - t / GIFT[0] : t > GIFT[2] ? Math.min(1, (t - GIFT[2]) / 1.1) : 0, s = t < GIFT[0] ? -1 : 1, e = u * u, x = GLASS.x + s * 150 * e, y = GLASS.y - 40 * e, up = 20 + 70 * e; r.queue(x, y, g0 + up, g => { const p = r.w(x, y, g0 + up * MOV_tall(r.view)), S1 = Math.max(1, Math.round(r.view.scale / 1.5)); magpieAt(g, Math.round(p[0]), Math.round(p[1]), S1, u > 0 ? Math.sin(t * 34) * 6 : 0, t < GIFT[1]); }, { bias: .3 }); }   // (it comes, sits on the post, and goes)
+    const B = lawn.pie, k = r.view.scale / 1.5; if (B && r.visible(B.x, B.y, B.z, 60, 60, 60)) { const o = B.off, z = B.z + (o ? 60 * o : 0), x = B.x + (o ? 120 * o : 0), hop = o ? 0 : Math.max(0, Math.sin(lawn.t * 2.2) - .8) * 6, wing = o ? Math.sin(o * 34) * 6 : 0; r.queue(x, B.y, z + 1, g => { const p = r.w(x, B.y, perchUp(B, r.view, z - B.z + hop)), X = Math.round(p[0]), Y = Math.round(p[1]), s = Math.max(1, Math.round(k)); PS.hud.push([X - 8 * s - UI.frame.l, Y - 12 * s - UI.frame.t, X + 11 * s - UI.frame.l, Y + 2 * s - UI.frame.t]); magpieAt(g, X, Y, s, wing, true); }, { bias: .2 }); }
+    if (!lawn.spies || lawn.spyT < .3 || UI.hideHud) return; const V = { w: r.bw, h: r.bh }, R0 = Math.min(V.w * .46, V.h * .42), R = R0 * ease(E.clamp((lawn.spyT - .3) / .3, 0, 1)), cx = V.w / 2, cy = V.h / 2;
+    r.queue(lawn.view.x, lawn.view.y, 0, g => {   // (round, as through a glass: all else is dark, under the words)
+      g.fillStyle = '#07060c'; g.beginPath(); g.rect(0, 0, V.w, V.h); g.arc(cx, cy, Math.max(1, R), 0, TAU, true); g.fill('evenodd'); g.lineWidth = 4; g.strokeStyle = '#6a5228'; g.beginPath(); g.arc(cx, cy, R + 2, 0, TAU); g.stroke(); g.lineWidth = 1; g.strokeStyle = '#d8b860'; g.beginPath(); g.arc(cx, cy, R + 1, 0, TAU); g.stroke();
+      if (B && !B.off && lawn.pieAt) { const [a, b, d] = lawn.pieAt; if (B.said > 0 && d > R * .8) { const w = Math.atan2(b, a), X = cx + Math.cos(w) * (R - 9), Y = cy + Math.sin(w) * (R - 9); for (let i = -2; i <= 2; i++) { px.dot(g, X + i, Y, '#fff6b0'); px.dot(g, X, Y + i, '#fff6b0'); } } else if (B.on > 0) { const n = Math.round(24 * Math.min(1, B.on / .55)); for (let i = 0; i < n; i++) { const w = i / 24 * TAU - TAU / 4; px.dot(g, cx + a + Math.cos(w) * 15, cy + b + Math.sin(w) * 15, '#fff6b0'); } } }
+      px.rect(g, cx - 1, cy, 3, 1, 'rgba(255,255,255,.55)'); px.rect(g, cx, cy - 1, 1, 3, 'rgba(255,255,255,.55)');
+    }, { bias: 1e6 });
+  },
+  info: () => ({ spies: !!lawn.spies, view: [lawn.view.x, lawn.view.y], pie: lawn.pie && { i: lawn.pie.i, x: lawn.pie.x, y: lawn.pie.y, z: lawn.pie.z, up: perchUp(lawn.pie, game.view), off: lawn.pie.off, on: lawn.pie.on }, at: lawn.pieAt, post: [GLASS.x, GLASS.y], found: TALLY.spied || 0, gift: lawn.gift, perches: PERCHES.length, sits: i => { lawn.pie = Object.assign(perch(i), { off: 0, on: 0, call: 1.2 }); }, live: lawn }) });
+{ const G = GROUNDS.green, { draw } = G; G.draw = r => { draw(r); if (G.awake && lawn && lawn.glass) SPYING.seen(r); }; }
+
+// ---- a door to kick in, and a plate that shakes the ground
+/* THE OLD WALL  In the north-west corner a piece of an old garden lies behind walls that are half down (WALLED), and in the wall a door that is locked, and nobody has the key: the use button before it is his boot (hero.kickIn, kicks 3: it shakes in its frame twice, dust comes down, and the third has it open with a crash).
+ *   Inside a chest stands (a fixture of the engine's: both hands under its lid, hero.operate), and in it is a cup, which he takes and carries up over his head for all to see (carry: 'trophy'). It is not nobody's: the ground opens before a headstone, and Sir Odo climbs out (E.ACTIONS.unearth), bones as he is, and goes after him, and where he has caught up he is on his
+ *   knees and begs for it. Given back (E.handOver with arms: held out, and taken), he has it up over his own head, bows, goes where he came from with it, and is under the ground before it is. Whoever has it in his hands, his figure draws it there (held: the engine's trophy); the page draws it in the chest, on the grass and on its way up. All is as it was once
+ *   whoever did it has been away for a while: the door mended and locked, the cup in its chest. Codex and Dan have the door by blows: what they strike with is their foot */
+const ODO = { at: [104, 2048], way: Math.PI / 2, size: 1, rig: Object.assign(LOOKS('tunic', 'bald', 'none', { cloth: '#5a4a6a', pants: '#4a3f4a', boot: '#3a3040', belt: '#c8a860' }, { hat: { style: 'crown', color: '#c8a860' } }), { build: 'skeleton' }) };
+E.SHAPES.pgHeadstone = { foot: [-6, -2, 6, 2], parts: [['box', 'stone', [0, 0, 0], [11, 3, 11]], ['cyl', 'stone', [0, 1.5, 11], 5.5, 3, { axis: 'y' }], ['box', '#4a4a56', [0, 1.7, 8], [5, .4, 1]], ['box', '#4a4a56', [0, 1.7, 5.4], [3.4, .4, 1]]] };
+E.SHAPES.pgOldWall = { params: { l: 40, h: 26, seed: 1 }, foot: ({ l }) => [-l / 2, -2.6, l / 2, 2.6], make: ({ l, h, seed }) => { const n = Math.max(1, Math.round(l / 8)), w = l / n, P = []; for (let i = 0; i < n; i++) { const a = E.hash2(i, seed), H = Math.max(9, h - 7 * a - (i === 0 || i === n - 1 ? 0 : 3 * E.hash2(i, seed + 9))); P.push(['box', i % 2 ? 'stone' : 'cobble', [-l / 2 + w * (i + .5), 0, 0], [w, 5.2, Math.round(H)]]); if (a > .45) P.push(['box', 'leaves', [-l / 2 + w * (i + .5), 2.9, H - 10 * a], [w * .8, 1, 10 * a]]); if (a < .3) P.push(['rock', 'stone', [-l / 2 + w * (i + .3), 4.6, 0], 1.8 + 2 * a, i]); } return P; } };
+E.SHAPES.pgOldPost = { foot: [-3.4, -3.4, 3.4, 3.4], parts: [['box', 'stone', [0, 0, 0], [6.8, 6.8, 41]], ['box', 'cobble', [0, 0, 41], [8.4, 8.4, 2.4]]] };
+E.SHAPES.pgGardenDoor = { foot: [0, -1, 22.4, 1], parts: [['row', 5, [4.4, 0, 0], ['box', 'walnut', [2.3, 0, 0], [4.2, 1.6, 34]]], ['mirror', 'y', ['row', 2, [0, 0, 21], ['box', 'iron', [11, 1, 5], [21, .7, 2.6]]]], ['mirror', 'y', ['box', 'iron', [19.4, 1.3, 14.4], [2.4, 1.2, 3.4]]], ['mirror', 'y', ['box', '#15121c', [19.4, 1.9, 12], [1, .4, 1.8]]]] };   // the garden's door: five boards on two bands of iron, hinged at its west
+E.FIXTURES.pgGardenDoor = Object.assign({}, E.FIXTURES.door, { hand: [19.4, 0, 16], keyhole: [19.4, 0, 12.6] });
+const OLD = { x: WALLED.door, y: WALLED.y1, wide: 22.4, chest: [64, 2022] };
+const oldTo = b => [OLD.x, OLD.y + 13 * Math.max(1, b.size || 1)], oldNear = b => Math.abs(b.x - OLD.x) < 5 && b.y > OLD.y + 4 && b.y < OLD.y + 19 * Math.max(1, b.size || 1);
+station('green', 'old_door', { sign: [OLD.x + 40, OLD.y + 9, 30, 4.4 * T], spot: [OLD.x + 12, OLD.y + 34, 0, -Math.PI / 2], howto: 2,
+  enter() {
+    const { x0, x1, y0, y1, door } = WALLED, S = Math.PI / 2, w = OLD.wide / 2 + 3; for (const d of [-1, 1]) map.solid('pgOldPost', door + d * w, y1, 0); for (const [a, b, s] of [[x0, door - w - 3, 3], [door + w + 3, x1, 5]]) map.solid('pgOldWall', (a + b) / 2, y1, 0, { params: { l: b - a, h: 27, seed: s } });
+    for (const [a, b, s, h] of [[y0 - 1, y0 + 44, 7, 24], [y0 + 44, y1 - 2, 11, 17]]) map.solid('pgOldWall', x1, (a + b) / 2, 0, { facing: 0, params: { l: b - a, h, seed: s } }); this.door = map.fixture('pgGardenDoor', door - 11.2, y1, 0, { facing: S, locked: true }); this.door.kicks = 3; useHow.set(this.door, { kind: 'fixture', range: 26, id: () => 'kick_in' });
+    this.chest = map.fixture('chest', ...OLD.chest, 0, { facing: S }); useHow.set(this.chest, { kind: 'fixture', range: 24, id: () => (this.chest.on ? 'cup' : 'lid_up') }); Object.assign(this, { n: 0, away: 0, cup: 'in', dust: 0, T: null }); this.cupB = new E.Body({ x: OLD.chest[0], y: OLD.chest[1], z: 6, r: 3, h: 8, carry: 'trophy', held: 'trophy', gravity: 420, bounce: .35, friction: 2, onGround: false });
+    map.solid('pgHeadstone', ODO.at[0], ODO.at[1] - 12, 0, { facing: S }); const m = new E.Mover({ x: ODO.at[0], y: ODO.at[1], r: 4.4, h: 31, analog: true }); this.odo = { id: 'odo', i: 6, D: ODO, m, rig: new E.Humanoid(Object.assign({ seed: 977, size: 1 }, ODO.rig)), face: ODO.way, go: null, pace: 40, look: null, mood: null, says: '', saysT: 0, t: 0, due: 0, extra: null, st: 'under' }; m.rig = this.odo.rig; useHow.set(m, { kind: 'pickup', range: 26, id: 'give_cup', word: 'give' }); for (const [x, y, k] of [[34, 2066, 7], [126, 2022, 8], [32, 2020, 6]]) map.solid('bush', x, y, 0, { params: { r: k } });
+  },
+  /** all of it as it was */
+  mends() { const D = this.door, C = this.chest; this.had = D.on ? 0 : (this.had || 0) + this.n; D.set(0); D.locked = true; D.kicks = 3 + this.had; if (C.on) C.set(0); this.n = 0;   // (had: kicks it has stood and not forgotten)
+    const b = this.cupB, m = this.odo.m; if (mover && mover.holding === b) { mover.holding = null; mover.lifting = false; } b.heldBy = null; this.cup = 'in'; Object.assign(this.odo, { st: 'under', t: 0, extra: null, go: null, look: null }); if (m.action) m.action.cancel(); if (m.doing) m.doing.cancel(); m.place(ODO.at[0], ODO.at[1], 0); m.facing = ODO.way; }, reset() { this.mends(); }, sleep() { this.mends(); }, turned() { if (this.cupB) this.mends(); },
+  inside: () => mover.x > WALLED.x0 - 4 && mover.x < WALLED.x1 && mover.y > WALLED.y0 - 4 && mover.y < WALLED.y1,
+  usable(out, free) { const D = this.door; if (!free) return; if (!D.on && mover.y > OLD.y && canGoDo(oldTo, oldNear)) out.push(D); if (this.cup !== 'gone' && !(this.chest.on && this.cup !== 'in') && (this.chest.within(mover) || canGoDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => this.chest.within(b)))) out.push(this.chest); },
+  use(t) {
+    if (t === this.odo.m) { this.gives(); return true; } const D = this.door, C = this.chest; if (t === D) { goDo(oldTo, oldNear, () => { gest = null; blade.cancel(); mover.facing = -Math.PI / 2; const low = !mover.kickIn(D) && mover.play('kickIn', { at: [OLD.x, OLD.y + 1.6, 11 * (mover.size || 1)], gives: this.n >= 2, map, on: { struck: () => this.booted() } }); if (!mover.action && !low) sfx('bump'); else sfx('whoosh', { pitch: .8, vol: .5 }); }); return true; }   // (who is too small for its latch kicks it lower down)
+    if (t !== C) return false;
+    if (!C.on) goDo(() => [OLD.chest[0], OLD.chest[1] + 12], b => C.within(b), () => { if (mover.operate(C)) { gest = null; blade.cancel(); sfx('hnd_lid_open'); } else sfx('bump'); });
+    else goDo(() => [OLD.chest[0], OLD.chest[1] + 13], b => Math.hypot(b.x - OLD.chest[0], b.y - OLD.chest[1]) < 17 * Math.max(1, b.size || 1), () => { const at = C.inside(); turnTo(...at); if (mover.reach(at, { on: { take: () => { if (this.cup !== 'in') return; const b = this.cupB; Object.assign(b, { x: at[0], y: at[1], z: at[2] || 6, vx: 0, vy: 0, vz: 0, heldBy: null }); if (!mover.take(b, 60)) return; this.cup = 'out'; this.odo.t = 0; TALLY.cups = (TALLY.cups || 0) + 1; sfx('pg_nine'); say(W('say.cup')); glints(mover.x, mover.y, 40, 16, ['#fff3a8', '#ffd24a', '#ffffff']); paper(mover.x, mover.y, 26, 26); } } })) gest = null; else sfx('bump'); });
+    return true;
+  },
+  held() { return this.cup === 'out' && mover.holding === this.cupB && this.odo.st === 'begs' && Math.hypot(this.odo.m.x - mover.x, this.odo.m.y - mover.y) < 30 ? this.odo.m : null; },
+  /** kicked by somebody the engine's own rule has no place for, too small for the latch or with no boot: the frame, and what comes down of it. (No hook: struck is, and is asked of each arrow at each step of its way) */
+  booted() { const D = this.door; this.n++; this.dust = .4; game.shake(2.4); sfx('hnd_body_wood'); game.particles.bits(OLD.x, OLD.y + 3, 16, 8, ['#8a6038', '#5a3c22', '#b08050']); if (this.n >= 3) { D.locked = false; D.swung = -1; D.set(1); sfx('hnd_burst_wood'); say(W('say.kicked_in')); TALLY.doors = (TALLY.doors || 0) + 1; } else say(W('say.door_holds_' + Math.min(2, this.n))); },
+  after(dt) {
+    const D = this.door; for (const F of [D, this.chest]) { if (F.user && F.user !== mover) F.user = null; F.update(dt, [mover]); } if (D.shook || D.barged) { this.n++; this.dust = .5; game.shake(D.barged ? 4 : 2.2); game.freeze(D.barged ? .07 : .04); sfx('hnd_body_wood', { vol: 1, pitch: D.barged ? .8 : 1 }); game.particles.dust(OLD.x, OLD.y + 3, 26, 10); game.particles.bits(OLD.x, OLD.y + 3, 16, D.barged ? 16 : 6, ['#8a6038', '#5a3c22', '#b08050']); if (D.barged) { sfx('door', { pitch: .7 }); sfx('hnd_burst_wood'); say(W('say.kicked_in')); TALLY.doors = (TALLY.doors || 0) + 1; } else say(W('say.door_holds_' + Math.min(2, this.n))); }
+    if (!person(yrig) && !D.on) { this.hitT = Math.max(0, (this.hitT || 0) - dt); const near = Math.abs(mover.x - OLD.x) < 15 && mover.y > OLD.y && mover.y < OLD.y + 34; if (near && blade.active && this.hitT <= 0) blade.hits([D.solid], () => true, () => { this.hitT = .3; this.booted(); }); }
+  },
+  /** (as he holds it out it is in his hands yet) */
+  state() { return this.passing ? { heldR: 'trophy' } : null; },
+  /** the cup back to whose it is, from both his arms into both of his */
+  gives() {
+    const O = this.odo, m = O.m, b = this.cupB; O.extra = null; O.look = null; m.facing = Math.atan2(mover.y - m.y, mover.x - m.x); mover.facing = m.facing + Math.PI; mover.holding = null; mover.lifting = false; b.heldBy = null; this.passing = true;
+    if (!E.handOver(mover, m, { arms: true, pass: () => { this.passing = false; this.cup = 'his'; O.st = 'glad'; O.t = 0; sfx('powerup'); ladSaysTo(O, 'odo_glad', 3); TALLY.given = (TALLY.given || 0) + 1; } })) { this.passing = false; this.cup = 'his'; O.st = 'glad'; O.t = 0; } gest = null;
+  },
+  step(dt) {
+    if (this.dust > 0) { this.dust -= dt; if (Math.random() < .4) game.particles.add({ kind: 'bit', x: OLD.x + (Math.random() - .5) * 26, y: OLD.y + 3, z: 30, vx: 0, vy: 6, vz: 0, g: 160, max: .7, size: 1, color: '#c8bca0' }); } this.away = Math.hypot(mover.x - OLD.x, mover.y - OLD.y) > 260 ? this.away + dt : 0; if (this.away > 6 && (this.door.on || this.n)) this.mends();
+    const O = this.odo, m = O.m, b = this.cupB, d = Math.hypot(mover.x - m.x, mover.y - m.y), his = mover.holding === b; O.t += dt; if (this.cup === 'out' && !b.heldBy) b.update(dt, map); if (O.st === 'under') { if (this.cup === 'out' && O.t > 1.1) { O.st = 'rises'; O.t = 0; O.act = ladDoes(O, 'unearth'); sfx('hnd_stone_grind'); game.shake(1.6); } return; }
+    const up = k => ({ heldR: 'trophy', carryTrophy: E.clamp(k, .01, 1) });   // (the cup in both his hands, and as far up over his head)
+    if (O.st === 'rises') { if (Math.random() < .5 && O.t < 1) game.particles.bits(m.x + (Math.random() - .5) * 12, m.y + (Math.random() - .5) * 8, 1, 2, ['#6a4a30', '#8a6040', '#4a3420']); if (O.t > 1.3) { O.st = 'comes'; O.t = 0; ladSaysTo(O, 'odo_comes', 2.4); } }
+    else if (O.st === 'comes') { O.look = mover; const X = his || b.heldBy ? mover : b, D = Math.hypot(X.x - m.x, X.y - m.y); if (!his && D < 13 && !b.heldBy) { this.cup = 'his'; O.st = 'glad'; O.t = 0; O.go = null; ladSaysTo(O, 'odo_glad', 3); sfx('pickup'); } else if (his && D < 24) { O.go = null; O.st = 'begs'; O.t = 0; ladSaysTo(O, 'odo_begs_' + (1 + (this.asks = (this.asks || 0) + 1) % 2), 3); } else if (m.x > WALLED.x1 + 170 || O.t > 26) { O.st = 'mourns'; O.t = 0; O.go = null; ladDoes(O, 'grief'); } else ladWay(O, X.x, X.y, 44, null); }
+    else if (O.st === 'begs') { O.look = null; O.go = null; O.face = Math.atan2(mover.y - m.y, mover.x - m.x); m.facing = E.approachAng(m.facing, O.face, dt * 8); O.extra = this.passing ? null : { begging: true }; if (!this.passing && (d > 44 || !his)) { O.st = 'comes'; O.t = 0; O.extra = null; } }
+    else if (O.st === 'glad') { O.go = null; O.look = null; O.extra = up((O.t - .6) / .45); if (O.t > 2.7 && !O.bowed) { O.bowed = true; ladDoes(O, 'bow'); } if (O.t > 4.2) { O.bowed = false; O.st = 'goes'; O.t = 0; ladSaysTo(O, 'odo_night', 2.4); } }
+    else if (O.st === 'mourns') { if (O.t > 2.6) { O.st = 'goes'; O.t = 0; } } else if (O.st === 'goes') { O.extra = this.cup === 'his' ? up(1) : null; if (ladWay(O, ...ODO.at, 40, null)) { O.face = ODO.way; if (O.t > .8 && Math.abs(E.angDiff(m.facing, ODO.way)) < .2) { O.st = 'sinks'; O.t = 0; sfx('hnd_stone_grind', { pitch: .8 }); } } else O.t = 0; }
+    else if (O.st === 'sinks') { O.extra = Object.assign({ unearth: E.clamp(.98 - O.t * .62, .02, 1) }, this.cup === 'his' ? up(1) : null);   // (as he climbed out, backwards: the last of him over the grass is the hand that has the cup)
+      if (Math.random() < .5) game.particles.bits(m.x + (Math.random() - .5) * 12, m.y + (Math.random() - .5) * 8, 1, 2, ['#6a4a30', '#8a6040', '#4a3420']); if (O.t > 1.95) { game.particles.bits(m.x, m.y, 2, 16, ['#6a4a30', '#8a6040', '#4a3420']); game.particles.dust(m.x, m.y, 1, 9); if (this.cup === 'his') { this.cup = 'gone'; glints(m.x, m.y, 8, 12, ['#fff3a8', '#ffd24a', '#ffffff']); sfx('pg_cup', { vol: .5 }); } sfx('hnd_body_soft', { vol: .5 }); O.extra = null; O.st = 'under'; O.t = 0; } }
+    ladLives(O, dt);
+  },
+  people() { return this.odo.st === 'under' ? [] : [this.odo.m]; }, notice() { return this.people(); },
+  words() { if (mover.holding === this.cupB) feed.last.holding = feed.last.carryHand = true; },
+  draw(r) {
+    const O = this.odo; if (O.st !== 'under') ladDraw(r, O); { const b = this.cupB, cupAt = (g, p, k = 1) => { const X = Math.round(p[0]), Y = Math.round(p[1]); px.rect(g, X - 4, Y - 8, 9, 6, '#3a2410'); px.rect(g, X - 3, Y - 7, 7, 4, '#ffd24a'); px.rect(g, X - 2, Y - 3, 5, 1, '#e0a832'); px.rect(g, X - 1, Y - 2, 3, 3, '#3a2410'); px.rect(g, X, Y - 2, 1, 2, '#c08820'); px.rect(g, X - 3, Y, 7, 2, '#3a2410'); px.rect(g, X - 2, Y, 5, 1, '#e0a832'); px.rect(g, X - 2, Y - 7, 1, 3, '#fff6c0'); px.dot(g, X - 4, Y - 6, '#e0a832'); px.dot(g, X + 4, Y - 6, '#e0a832'); };
+      if (this.cup === 'out' && mover.holding === b) { if (mover.lifting) r.queue(PGH.x, PGH.y, PGH.z, g => cupAt(g, onHero(r, inFrame([b.x, b.y, b.z + 2]))), { bias: .08 }); } else if (this.cup === 'out' && !this.passing) { r.shadow(b.x, b.y, 3, .4); r.queue(b.x, b.y, b.z, g => cupAt(g, r.w(b.x, b.y, (b.z + 2) * MOV_tall(r.view))), { bias: .04 }); } }
+    if (this.cup !== 'in' || !(this.chest.at > .35) || !r.visible(...OLD.chest, 10, 30, 30, 30)) return; const [x, y] = OLD.chest, S = shapeAt(r, x, y), t = lawn.t; r.queue(x, y, 8, g => { const p = S([x, y, 8 + 1.5 * Math.sin(t * 3)]), X = Math.round(p[0]), Y = Math.round(p[1]); px.rect(g, X - 3, Y - 6, 7, 4, '#ffd24a'); px.rect(g, X - 2, Y - 2, 5, 1, '#e0a832'); px.rect(g, X, Y - 1, 1, 2, '#c08820'); px.rect(g, X - 2, Y + 1, 5, 1, '#e0a832'); px.rect(g, X - 2, Y - 6, 1, 3, '#fff6c0'); px.dot(g, X - 4, Y - 5, '#e0a832'); px.dot(g, X + 4, Y - 5, '#e0a832'); }, { bias: .1 }); game.lights.add(x, y, 14, 34, .7, { color: '#ffe08a' }); },
+  info() { const D = this.door; return { live: this, n: this.n, open: D.on, at: D.at, locked: D.locked, cup: this.cup, odo: { st: this.odo.st, x: this.odo.m.x, y: this.odo.m.y, says: this.odo.saysT > 0 ? this.odo.says : '' }, chest: this.chest.on, door: [OLD.x, OLD.y], box: OLD.chest, inside: mover ? this.inside() : false }; } });
+
+/* THE GROUND SHAKES  a plate in the grass by the east wall (QUAKE): with whoever stands on it the ground begins to shake, more the longer he does and the harder he came down on it (mover.tremor, 0 to 1: a body rides it with its knees, and so does everybody else on the green), and goes still again when he is off. What stands on it may not: the pins go over one by one, and
+ *   whoever thinks that this is a nine is told so */
+const QUAKE = { x: 652, y: 2142 };
+A.define('pg_quake', [{ wave: 'noise', freq: 90, to: 60, dur: .5, attack: .12, vol: .34, q: .7 }, { wave: 'triangle', freq: 46, to: 38, dur: .5, attack: .1, vol: .3 }]);
+station('green', 'quake', { sign: [QUAKE.x + 4, QUAKE.y + 24, 24, 4.4 * T], spot: [QUAKE.x - 30, QUAKE.y + 6, 0, 0], howto: 2,
+  enter() { this.plate = map.fixture('plate', QUAKE.x, QUAKE.y, 0, { facing: Math.PI / 2 }); Object.assign(this, { k: 0, t: 0, next: 0, boom: 0, was: 0 }); }, turned() { if (mover) mover.tremor = 0; if (this.plate) this.k = 0; }, sleep() { this.k = 0; if (mover) mover.tremor = 0; },
+  on: () => PS.version === 'new' && mover.onGround && Math.abs(mover.x - QUAKE.x) < 9 && Math.abs(mover.y - QUAKE.y) < 9,
+  step(dt) {
+    this.plate.update(dt, [mover]); const on = this.on(), was = this.k; if (on && !this.was) { this.k = Math.min(1, Math.max(this.k, .3 + Math.min(.6, Math.max(0, -(this.fell || 0)) / 420))); sfx('hnd_stone_grind', { vol: .7 }); game.shake(2); if (person(yrig)) yrig.react('jolt', { k: 1 }); for (const id in lawn.lads) lawn.lads[id].rig.react('jolt', { k: .8 }); } this.was = on;   // (it goes down under him with a jolt, and all of them feel it)
+    this.fell = mover.onGround ? 0 : Math.min(this.fell || 0, mover.vz); this.k = E.approach(this.k, on ? 1 : 0, dt * (on ? .55 : 1.1));
+    if (!(this.k > 0)) { if (was > 0) { mover.tremor = 0; for (const id in lawn.lads) lawn.lads[id].m.tremor = 0; } return; } mover.tremor = mover.onGround ? this.k : 0; for (const id in lawn.lads) { const L = lawn.lads[id]; L.m.tremor = this.k * .9; if (this.k > .8 && !L.saysT && L.saysT <= 0 && Math.random() < dt * .35) ladSays(L, 'shakes', 1.6); }
+    this.boom -= dt; if (this.boom <= 0) { this.boom = .24; sfx('pg_quake', { vol: .35 + .65 * this.k }); game.shake(1 + 2.6 * this.k); for (let i = 0; i < 3; i++) game.particles.dust(LAWN.c0 * T + Math.random() * 660, 2030 + Math.random() * 230, 1, 3); }
+    this.next -= dt; if (this.k > .62 && this.next <= 0) { this.next = .34; const S = lawn.pins, up = S.P.filter(p => p.st === 'stand'); if (S.st === 'ready' && up.length) { const p = up[Math.floor(Math.random() * up.length)], a = Math.random() * TAU; pinStruck(p, Math.cos(a), Math.sin(a), 14); S.struck--; if (up.length === 1) { this.all = .9; } } }
+    if (this.all > 0 && (this.all -= dt) <= 0) { this.all = 0; say(W('say.no_nine')); const S = lawn.pins; S.st = 'all'; S.t = 0; S.n = 0; }
+  },
+  still() { this.k = 0; }, info() { return { k: this.k, on: this.plate.on, at: [QUAKE.x, QUAKE.y], up: lawn.pins.P.filter(p => p.st === 'stand').length }; } });
+
+// ---- over the wall
+/* OVER THE WALL  East of the green the grass goes on to a wood (WILD), and there a deer stands and grazes, and lifts its head at whatever stirs. And every so often something grey comes out of the trees, low, its eyes on it. Whoever stands at the wall may shout (the attack button there: hero.play('help')): the deer is off in three bounds, and so is the wolf, with its tail
+ *   down; and shouted too soon, before the wolf is well out of the wood, it only waits for longer. Nobody shouts: it springs (E.ACTIONS.pounce, the leap at a throat), and the deer is a hair quicker, this time too. How often it was warned is on the slate. The two are figures of the engine's (E.Beast), on ground nobody else goes on */
+const WILD = { x: 796, y: 2182, wood: [942, 2092], spot: [686, 2202] };
+const wildNew = () => { const deer = { x: WILD.x, y: WILD.y, z: 0, vx: 0, vy: 0, facing: 2.6, r: 6, h: 22 }, wolf = { x: WILD.wood[0], y: WILD.wood[1], z: 0, vx: 0, vy: 0, facing: Math.PI, r: 6, h: 14 }; return { deer, wolf, dr: new E.Beast({ kind: 'deer', antlers: true, coat: 'spotted', seed: 41 }), wr: new E.Beast({ kind: 'wolf', coat: 'grey', eyeGlow: '#ffe070', seed: 43 }), st: 'calm', t: 0, wait: 5, A: null, warned: 0, d: 'graze', dt: 0 }; };
+/** one of the two goes to a point at a pace. -> is it there */
+const wildGoes = (b, x, y, v, dt) => { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy); if (d < 4) { b.vx = b.vy = 0; return true; } const a = Math.atan2(dy, dx); b.facing = E.approachAng(b.facing, a, dt * 5); b.vx = Math.cos(b.facing) * v; b.vy = Math.sin(b.facing) * v; b.x += b.vx * dt; b.y += b.vy * dt; return false; };
+A.define('pg_wolf_growl', [{ wave: 'sawtooth', freq: 92, to: 74, dur: .7, attack: .12, vol: .11, q: 1 }, { wave: 'noise', freq: 320, to: 220, dur: .6, attack: .1, vol: .07, q: .8 }]); A.define('pg_wolf_howl', [{ wave: 'triangle', freq: 330, to: 520, dur: .5, attack: .1, vol: .14 }, { wave: 'triangle', freq: 520, to: 400, dur: 1.1, attack: .05, vol: .14, delay: .5 }]);
+station('green', 'over_wall', { sign: [WILD.spot[0] - 8, WILD.spot[1] + 20, 27, 4.4 * T], spot: [WILD.spot[0] - 14, WILD.spot[1] + 4, 0, 0], howto: 2,
+  enter() { lawn.wild = wildNew(); for (const [x, y, h, s] of [[906, 2042, 50, 3], [962, 2070, 56, 6], [914, 2128, 48, 8], [974, 2142, 54, 11], [928, 2222, 52, 4], [984, 2232, 50, 7], [890, 2262, 46, 13], [856, 2034, 44, 9]]) map.solid('tree', x, y, 0, { params: { h, seed: s } }); for (const [x, y, k] of [[744, 2060, 7], [762, 2252, 8], [838, 2256, 6], [880, 2096, 7], [882, 2190, 6]]) map.solid('bush', x, y, 0, { params: { r: k } }); },   // (the wood)
+  reset() { lawn.wild = Object.assign(wildNew(), { wait: 2.5 }); },
+  at: () => PS.version === 'new' && mover.x > WILD.spot[0] - 34 && Math.abs(mover.y - WILD.spot[1]) < 42 && mover.onGround && !mover.downed && !mover.holding && freeOfGames(), strikes() { return this.at() ? 'shout' : undefined; }, looks() { const W0 = lawn.wild; return this.at() ? [[W0.deer.x, W0.deer.y, 0], [W0.deer.x, W0.deer.y, 26], ...(W0.st === 'stalks' || W0.st === 'springs' ? [[W0.wolf.x, W0.wolf.y, 0]] : [])] : null; }, state() { const W0 = lawn.wild; return this.at() ? { lookAt: W0.st === 'calm' ? W0.deer : W0.wolf } : null; },
+  step(dt, I) {
+    const W0 = lawn.wild, D = W0.deer, O = W0.wolf, d = Math.hypot(O.x - D.x, O.y - D.y), near = Math.hypot(mover.x - D.x, mover.y - D.y) < 240; W0.t += dt; W0.dt -= dt; let ds = {}, ws = {}, shout = false;
+    if (this.at() && I.pressed('attack')) { I.suppress('attack'); if (!mover.does('help') && !mover.action) { gest = null; if (person(yrig)) mover.play('help'); shout = true; ladShouts('hey'); sfx('ppl_hey'); } }
+    if (W0.st === 'calm') {   // (it grazes, a step now and then; and in the wood something waits)
+      if (W0.dt <= 0) { W0.d = W0.d === 'graze' ? 'alert' : Math.random() < .3 ? 'steps' : 'graze'; W0.dt = W0.d === 'alert' ? 1.4 : 3 + Math.random() * 3; W0.to = [WILD.x + (Math.random() - .5) * 60, WILD.y + (Math.random() - .5) * 60]; } if (W0.d === 'steps') { if (wildGoes(D, ...W0.to, 14, dt)) W0.d = 'graze'; } else { D.vx = D.vy = 0; ds[W0.d] = true; } if (shout && W0.t > .5) { W0.d = 'alert'; W0.dt = 1.6; W0.wait = Math.max(W0.wait, 5); }
+      if (near) W0.wait -= dt; if (W0.wait <= 0) { W0.st = 'stalks'; W0.t = 0; Object.assign(O, { x: WILD.wood[0], y: WILD.wood[1] + (Math.random() - .5) * 120, z: 0 }); sfx('pg_wolf_growl', { vol: .5 }); }
+    } else if (W0.st === 'stalks') {
+      ds.graze = d > 100; ds.alert = d <= 100; D.vx = D.vy = 0; wildGoes(O, D.x, D.y, d < 110 ? 15 : 24, dt); ws = { prowl: 1, snarl: d < 90 ? 1 : 0, lookAt: D };
+      if (shout) { if (d < 122) { W0.st = 'off'; W0.t = 0; W0.warned++; bettered('warned', W0.warned); say(W('say.warned', { count: W0.warned })); sfx('powerup', { vol: .6 }); W0.good = true; } else { W0.st = 'slinks'; W0.t = 0; say(W('say.too_soon')); } }
+      else if (d < 62) { W0.st = 'springs'; W0.t = 0; W0.A = new E.Action('pounce', { body: O, other: D, rig: W0.wr, reach: 74 }); sfx('pg_wolf_growl'); }
+    } else if (W0.st === 'springs') {
+      const A1 = W0.A; if (A1.beat !== 'gather') { D.facing = E.approachAng(D.facing, .5, dt * 9); D.vx = Math.cos(D.facing) * 150; D.vy = Math.sin(D.facing) * 150; D.x += D.vx * dt; D.y += D.vy * dt; } else ds.alert = 1; if (A1.update(dt)) { W0.wr.update(dt, A1.rigState()); W0.dr.update(dt, Object.assign({}, D, ds)); return; } W0.A = null; W0.st = 'off'; W0.t = 0; W0.good = false; W0.warned = 0; say(W('say.deer_away')); game.particles.dust(O.x, O.y, 1, 10);
+    } else if (W0.st === 'off') {
+      wildGoes(D, WILD.x + 130, WILD.y + 70, 120, dt); if (W0.good) { wildGoes(O, WILD.wood[0] + 40, WILD.wood[1], 96, dt); ws = { afraid: .5 }; } else { O.vx = O.vy = 0; if (W0.t > .5 && !W0.howls) { W0.howls = true; W0.wr.play('howl'); sfx('pg_wolf_howl', { vol: .7 }); } if (W0.t > 3.2) wildGoes(O, ...WILD.wood, 40, dt); }
+      if (W0.t > (W0.good ? 3.4 : 6.5)) { W0.howls = false; W0.st = 'back'; W0.t = 0; }
+    } else if (W0.st === 'slinks') { wildGoes(O, ...WILD.wood, 30, dt); ds.graze = true; ws = { prowl: 1 }; if (W0.t > 4) { W0.st = 'back'; W0.t = 0; } }
+    else if (W0.st === 'back') { if (wildGoes(D, WILD.x, WILD.y, 32, dt) || W0.t > 9) { W0.st = 'calm'; W0.t = 0; W0.wait = 5 + Math.random() * 5; W0.d = 'graze'; W0.dt = 4; } }
+    W0.dr.update(dt, Object.assign({}, D, ds)); if (W0.st !== 'calm' && W0.st !== 'back') W0.wr.update(dt, Object.assign({}, O, ws));
+  },
+  still(dt) { const W0 = lawn.wild; Object.assign(W0, { st: 'calm', A: null, wait: 5 }); W0.deer.vx = W0.deer.vy = 0; W0.dr.update(dt, Object.assign({}, W0.deer, { graze: true })); },
+  draw(r) { const W0 = lawn.wild; slateDraw(r, WILD.spot[0] - 30, WILD.spot[1] + 40, [['warned', W0.warned], ['best', TALLY.warned || 0]]); if (!r.visible(W0.deer.x, W0.deer.y, 0, 60, 60, 60) && !r.visible(W0.wolf.x, W0.wolf.y, 0, 60, 60, 60)) return; r.shadow(W0.deer.x, W0.deer.y, W0.dr.shadow, .4); W0.dr.actor(r); if (W0.st !== 'calm' && W0.st !== 'back') { r.shadow(W0.wolf.x, W0.wolf.y, W0.wr.shadow, .4); W0.wr.actor(r); } },
+  info: () => { const W0 = lawn.wild; return { st: W0.st, t: W0.t, warned: W0.warned, d: Math.hypot(W0.wolf.x - W0.deer.x, W0.wolf.y - W0.deer.y), deer: [W0.deer.x, W0.deer.y], wolf: [W0.wolf.x, W0.wolf.y], wait: W0.wait, at: WILD.spot, act: W0.A ? 'pounce' : '' }; } });
+/** the hero himself says something, over his head (green.he.<what>) */
+let heSays = null; const ladShouts = what => { heSays = { t: 1.1, line: W('green.he.' + what) }; };
+station('green', 'voice', { step(dt) { if (heSays && (heSays.t -= dt) <= 0) heSays = null; }, draw(r) { if (heSays && !UI.hideHud) r.textAt(mover.x, mover.y, 44 * MOV_tall(r.view) * (mover.size || 1), heSays.line, '#ffffff'); } });
+
+// ---- off the green: the mark under the cliff, and the pond's shore
+/* THE MARK  Three rings on the grass south of the cliff (MARK), for whoever leaps off its top and opens his sail: how near the middle he comes down is told and kept, in paces, and a chalk cross stands where he did. He hangs under it as the engine has him (mover.sail: his legs trailing, swung out in a turn, out ahead of him as the ground comes); the sail itself is the yard's. A
+ *   ground of its own, of the cliff's top and the field before it, for the green is far from there
+ *   HOW HE FINDS IT  From up there the grass below is out of the picture, so what he steers by is as high as he is: a red balloon on a string over the middle (up), seen from the cliff's edge and all the way; and as he comes near, the rings again at his own height, drawn in the air round the string (markRings), one after another lit
+ *   as he is over them. The picture leans toward the ones on the ground as far as holds him and his sail (looks) */
+const MARK = { x: 684, y: 262, r: [31, 19, 8], up: 98 }; let markd = null; GROUNDS.mark = {}; newGround('mark', { c0: 38, r0: 2, c1: 46, r1: 19 }, { enter() { markd = { up: false, last: null, off: 0, n: 0, ring: -1, t: 9, px: 0, py: 0, lit: -1 }; } });
+/** which of the rings a point is over: 2 the middle, -1 none; and is he in the air under his sail, or just out of it */
+const markOver = (x, y) => { const d = Math.hypot(x - MARK.x, y - MARK.y); return d <= MARK.r[2] ? 2 : d <= MARK.r[1] ? 1 : d <= MARK.r[0] ? 0 : -1; }, markFlies = () => PS.version === 'new' && !!markd && (mover.gliding || (markd.up && !mover.onGround));
+/** the balloon now: it sways, and gives way to whoever comes against it */
+const markBall = () => { const t = yt; return [MARK.x + 2.4 * Math.sin(t * .9) + markd.px, MARK.y + 1.8 * Math.sin(t * .67 + 1) + markd.py, MARK.up + 1.6 * Math.sin(t * 1.3)]; };
+station('mark', 'sail', { sign: [MARK.x - 52, 100, 128, 3.4 * T], spot: [MARK.x - 48, 90, 100, Math.PI / 2], howto: 3, reset() { markd.up = false; },
+  looks() {
+    const m = mover, d = Math.hypot(m.x - MARK.x, m.y - MARK.y); if (markFlies() && d < 230) return [[MARK.x - 22, MARK.y + 22, 0], [MARK.x + 22, MARK.y + 22, 0], [MARK.x, MARK.y - 20, 0]];
+    if (PS.version !== 'new' || !m.onGround || m.z < 90 || m.x < CLIFF.x0 || m.y < 74 || m.y > 116) return null; const [x, y, z] = markBall(), k = 1 / MOV_tall(game.view); return [[x, y, (z + 8) * k], [x, y, (z - 16) * k]];   // (at the cliff's edge: the balloon he is to make for)
+  },
+  after(dt) {
+    { const M = markd, [bx, by, bz] = markBall(), dx = bx - mover.x, dy = by - mover.y, d = Math.hypot(dx, dy) || 1, near = Math.abs(mover.z + 24 - bz) < 34 ? Math.max(0, 15 - d) : 0; M.px = E.approach(M.px, near ? M.px + dx / d * near : 0, dt * (near ? 90 : 14)); M.py = E.approach(M.py, near ? M.py + dy / d * near : 0, dt * (near ? 90 : 14));
+      const lit = markFlies() ? markOver(mover.x, mover.y) : -1; if (lit > M.lit && mover.gliding) sfx('blip', { vol: .5, pitch: 1.1 + .25 * lit }); M.lit = lit; }
+    const m = mover, M = markd; M.t += dt; if (m.gliding) M.up = true; else if (M.up && (m.onGround || m.swimming || m.onLadder || m.hanging || m.action)) {
+      M.up = false; const d = Math.hypot(m.x - MARK.x, m.y - MARK.y); if (!m.onGround || m.z > 4 || d > 170) return; const paces = Math.round(d / 8 * 10) / 10, ring = markOver(m.x, m.y), best = TALLY.mark === undefined || paces < TALLY.mark; Object.assign(M, { last: [m.x, m.y], off: paces, ring, t: 0, n: M.n + 1 }); if (best) TALLY.mark = paces;
+      say(W(ring === 2 ? 'say.mark_middle' : ring >= 0 ? 'say.mark_on' : 'say.mark_off', { count: paces })); if (ring === 2) { sfx('pg_nine'); paper(m.x, m.y, 24, 46); sfx('ppl_cheer', { vol: .5 }); heFeels('joy'); } else if (ring >= 0) sfx('powerup', { vol: .7 }); else sfx('bump');
+    }
+  },
+  draw(r) {
+    this.edge(r); const { x, y, r: R } = MARK, M = markd; if (r.visible(x, y, 0, 40, 40, 10)) r.decal(g => { const ring = (q, c, f) => { const P = Array.from({ length: 28 }, (_, i) => r.w(x + Math.cos(i / 28 * TAU) * q, y + Math.sin(i / 28 * TAU) * q, 0)); if (f) px.poly(g, P, c); else P.forEach((p, i) => { const s = P[(i + 1) % 28]; px.line(g, p[0], p[1], s[0], s[1], c, 2); }); };
+      px.blend(g, .55, 'normal', () => ring(R[0], '#f4efe0', true)); ring(R[0], '#c8443c'); px.blend(g, .7, 'normal', () => ring(R[1], '#c8443c', true)); ring(R[1], '#f8f4e8'); ring(R[2], '#f8f4e8', true); ring(R[2], '#c8443c'); const c = r.w(x, y, 0); px.rect(g, c[0] - 1, c[1], 3, 1, '#c8443c'); if (M.last) { const p = r.w(M.last[0], M.last[1], 0); for (const s of [-1, 1]) { px.line(g, p[0] - 4, p[1] - 3 * s, p[0] + 4, p[1] + 3 * s, '#20182a', 3); px.line(g, p[0] - 4, p[1] - 3 * s, p[0] + 4, p[1] + 3 * s, '#ffffff'); } } });
+    slateDraw(r, x + 40, y - 34, [['off', M.last ? M.off : '-'], ['best', TALLY.mark === undefined ? '-' : TALLY.mark]]);
+    if (!r.visible(x, y, MARK.up / 2, 60, 60, MARK.up)) return; const B = markBall(), at = u => [x + (B[0] - x) * u * u, y + (B[1] - y) * u * u, (B[2] - 7) * u]; if (PS.version === 'new') for (let i = 0; i < 10; i++) { const a = at(i / 10), b = at((i + 1) / 10); r.queue(a[0], a[1], a[2], g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#f4efe0'); }, { bias: .01 }); }   // (its string, and it: on the world's own scale from above, as he flies)
+    if (PS.version === 'new') r.queue(B[0], B[1], B[2], g => { const p = r.w(...B), k = r.view.scale / 1.5, X = Math.round(p[0]), Y = Math.round(p[1]); px.ell(g, X, Y, 8 * k + 1, 9.4 * k + 1, '#4a1418'); px.poly(g, [[X - 2, Y + 9 * k], [X + 2, Y + 9 * k], [X + 3, Y + 12 * k], [X - 3, Y + 12 * k]], '#4a1418'); px.ell(g, X, Y, 8 * k, 9.4 * k, '#d23a34'); px.ell(g, X - 1.6 * k, Y - 1.8 * k, 5.6 * k, 6.6 * k, '#ee5a4c'); px.ell(g, X - 3 * k, Y - 4 * k, 1.8 * k, 2.6 * k, '#ffd2c8'); });
+    this.rings(r);
+  },
+  tells: () => (markFlies() ? 'howto.yard.sail.3' : undefined),
+  /** the way to the balloon, at the picture's edge, while it is out of the picture (from above he sees no hundred units ahead) */
+  edge(r) {
+    if (UI.hideHud || !(markFlies() || (this.looks() && mover.onGround)) || Math.hypot(mover.x - MARK.x, mover.y - MARK.y) < MARK.r[0] + 14) return; const B = markBall(), V = r.viewport || { x: 0, y: 0, w: r.bw, h: r.bh }, p = r.w(...B), h = r.w(mover.x, mover.y, mover.z + 14), x0 = V.x + 16, x1 = V.x + V.w - 16, y0 = V.y + 34, y1 = V.y + V.h - 66; if (p[0] > V.x - 5 && p[0] < V.x + V.w + 5 && p[1] > V.y - 6 && p[1] < V.y + V.h - 28) return;
+    const dx = p[0] - h[0], dy = p[1] - h[1], k = Math.min(dx > 0 ? (x1 - h[0]) / dx : dx < 0 ? (x0 - h[0]) / dx : 9, dy > 0 ? (y1 - h[1]) / dy : dy < 0 ? (y0 - h[1]) / dy : 9), X = Math.round(h[0] + dx * k), Y = Math.round(h[1] + dy * k), a = Math.atan2(dy, dx), n = 1.5 * Math.sin(yt * 6), q = (d, s) => [X + Math.cos(a + s) * d, Y + Math.sin(a + s) * d];
+    r.overlay(g => { px.poly(g, [q(17 + n, 0), q(9 + n, .55), q(9 + n, -.55)], '#2a1014'); px.poly(g, [q(15 + n, 0), q(10 + n, .42), q(10 + n, -.42)], '#ffe07a'); px.ell(g, X, Y, 5, 6, '#4a1418'); px.ell(g, X, Y, 4, 5, '#d23a34'); px.ell(g, X - 1, Y - 2, 2, 2, '#ffb0a4'); E.font.text(g, String(Math.round(Math.hypot(mover.x - MARK.x, mover.y - MARK.y) / 8)), X, Y + 8, '#ffffff', { font: 'tiny', align: 'center', outline: '#0c0818' }); });
+  },
+  /** the rings at his own height, as he comes near under his sail */
+  rings(r) {
+    if (!markFlies() || mover.z < 7) return; const { x, y, r: R } = MARK, d = Math.hypot(mover.x - x, mover.y - y), a = E.clamp((150 - d) / 45, 0, 1) * E.clamp((mover.z - 7) / 14, 0, 1), z = mover.z; if (!(a > 0)) return;
+    r.queue(x, y, z, g => px.blend(g, a, 'normal', () => R.forEach((q, i) => { const n = 12 + 6 * (2 - i), on = markd.lit >= i, P = Array.from({ length: 2 * n }, (_, k) => r.w(x + Math.cos((k + yt * 2) / n * Math.PI) * q, y + Math.sin((k + yt * 2) / n * Math.PI) * q, z)); for (let k = 0; k < 2 * n; k += 2) { const p = P[k], s = P[k + 1]; px.line(g, p[0], p[1] + 1, s[0], s[1] + 1, '#5a1a20', on ? 2 : 1); px.line(g, p[0], p[1], s[0], s[1], on ? '#ffe07a' : '#ffffff', on ? 2 : 1); } })), { bias: -.2 });
+  },
+  info: () => ({ at: [MARK.x, MARK.y], rings: MARK.r, up: markd.up, last: markd.last, off: markd.off, n: markd.n, ring: markd.ring, lit: markd.lit, balloon: markBall(), best: TALLY.mark }) });
+
+/* THE SHORE  Under water he has so long to live (breathMax), and in the last quarter of it he shows it: the bubbles over him run out, his stroke goes to pieces. Out of breath he hangs limp and comes up, and the water has him ashore, at the nearest bank that is dry (bankBy): on his face, he coughs the water out on his hands and knees, gets up and looks about him
+ *   (hero.washUp). Somebody saw it: old Abel, who is on the pond's east bank with his stick every day, calls out as he goes under for good, hobbles round to where he lies as far as there is a way (E.MOODS.cane), and has something to say to it, each time something else; and to one who comes up with a gasp, in time, that too */
+const ABEL = { at: [240, 134], way: Math.PI, size: .98, rig: LOOKS('robe', 'bald', 'long', { skin: '#dcae88', hair: '#e8e4da', cloth: '#5d6b58', pants: '#4a4036', boot: '#3a2a20', belt: '#a88a58' }, { hat: { style: 'band', color: '#8a7a5a' }, off: 'lantern' }) }, BREATH = 11, WET = /deep|shallow|water/; let bank = null;   /* (WET: not words, the floors' names) */
+A.define('pg_washed', [{ wave: 'noise', freq: 1400, to: 300, dur: .5, attack: .03, vol: .19, q: .6 }, { wave: 'noise', freq: 700, to: 1600, dur: .4, vol: .1, delay: .3, q: .7 }]);
+/** the nearest dry spot to a point in the water, with room to lie on the way inland: [x, y, the way inland], or null */
+function bankBy(x, y) {
+  const dry = (X, Y) => map.heightAt(X, Y) < 3 && map.standable(X, Y, 0, 6) && !WET.test(map.floorAt(X, Y) || ''); let best = null, far = 1e9;
+  for (let d = 6; d < 190 && d < far + 12; d += 6) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (!dry(X, Y) || !dry(X + Math.cos(a) * 11, Y + Math.sin(a) * 11) || !dry(X + Math.cos(a) * 20, Y + Math.sin(a) * 20)) continue; const w = d - (Math.cos(a) + Math.sin(a) > 0 ? 9 : 0) + (Math.hypot(X - RAILS[0].x, Y - RAILS[0].y) < 27 ? 40 : 0); if (w < far) { far = w; best = [X, Y, a]; } } return best;   // (on the side toward the cameras where the two are as near, and not behind the bars' post)
+}
+GROUNDS.shore = {}; newGround('shore', { c0: 0, r0: 0, c1: 18, r1: 20 }, { enter() { const L = { id: 'abel', i: 3, D: ABEL, face: ABEL.way, go: null, pace: 24, look: null, mood: 'cane', says: '', saysT: 0, t: 0, due: 0, extra: null }; L.m = new E.Mover({ x: ABEL.at[0], y: ABEL.at[1], r: 4.4, h: 31, analog: true }); L.rig = new E.Humanoid(Object.assign({ seed: 921, size: ABEL.size }, ABEL.rig)); L.m.rig = L.rig; L.m.facing = ABEL.way; bank = { L, st: 'idle', t: 0, n: 0, at: null, near: false, saw: false, wet: 0, gasp: 0 }; } });
+/** out of the water, and not by himself: the yard's step asks this of one whom the water has had. -> was it that */
+function ashoreNow() {
+  const B = bank; if (!B || !(B.lost > 0)) return false; const p = bankBy(mover.x, mover.y); B.lost = 0; if (!p) return false; mover.facing = p[2]; const A1 = mover.washUp([p[0], p[1], 0], { on: { coughed: () => { sfx('pg_cough', { pitch: 1 }); splash(mover.x + Math.cos(mover.facing) * 9, mover.y + Math.sin(mover.facing) * 9, 2, 3); } } }); if (!A1) return false;
+  mover.facing = p[2]; B.st = 'comes'; B.t = 0; B.n++; B.at = p; B.wet = 6; TALLY.ashore = (TALLY.ashore || 0) + 1; say(W('say.ashore')); splash(p[0] - Math.cos(p[2]) * 10, p[1] - Math.sin(p[2]) * 10, 0, 14); sfx('pg_washed'); return true;
+}
+station('shore', 'breath', { sign: [C(14.6), C(4), 30, 4.4 * T], spot: [C(13.4), C(4.2), 0, Math.PI], howto: 3,
+  reset() { const L = bank.L; Object.assign(bank, { st: 'idle', t: 0, wet: 0, lost: 0 }); L.go = null; Object.assign(L.m, { x: ABEL.at[0], y: ABEL.at[1], vx: 0, vy: 0 }); },
+  step(dt) {
+    const B = bank, L = B.L, m = L.m, near = Math.hypot(mover.x - m.x, mover.y - m.y); B.t += dt; if (B.wet > 0) { B.wet -= dt; if (B.st !== 'idle' && mover.onGround && Math.random() < dt * 7) game.particles.add({ kind: 'bit', x: mover.x + (Math.random() - .5) * 8, y: mover.y + (Math.random() - .5) * 8, z: mover.z + 10 + Math.random() * 14, vx: 0, vy: 0, vz: -10, g: 200, max: .6, size: 1, color: '#9ad8ff' }); }
+    if (mover.drowned) { if (!(B.lost > 0)) { say(W('say.breath_gone')); ladSaysTo(L, 'help', 2.4); sfx('hnd_breath_out', { vol: .6 }); } B.lost = 1; } else if (!mover.inHazard && !(mover.underwater > 0)) B.lost = 0;
+    if (mover.gasped && !(B.lost > 0) && B.st === 'idle') { B.gasp++; mover.ail('coughing', { time: 1.6 }); sfx('hnd_breath_in'); if (near < 170) ladSaysTo(L, 'gasp', 2.4); } L.look = near < 150 ? mover : null;
+    if (B.st === 'comes') { const [x, y, a] = B.at, to = Math.abs(x - 24) < 40 ? null : Math.cos(a) > .6 ? [x + 9, y + 21] : [x + Math.cos(a) * 16 + 9, y + Math.sin(a) * 16];   // (on the east bank beside him: inland of it the ledge stands before whoever is there)
+      B.go = to && B.go !== false && wayFree(m, to) ? to : (B.go = false); if (!B.go || ladGoes(L, to[0], to[1], 33, 'cane') || Math.hypot(m.x - mover.x, m.y - mover.y) < 24) { L.go = null; if (B.t > 1.7) { B.st = 'says'; B.t = 0; ladSaysTo(L, 'saw_' + (1 + (B.n - 1) % 4), 3.4); L.face = Math.atan2(mover.y - m.y, mover.x - m.x); } } if (B.t > 12) B.st = 'says'; }
+    else if (B.st === 'says') { L.face = Math.atan2(mover.y - m.y, mover.x - m.x); if (B.t > 4.2) { B.st = 'home'; B.t = 0; } } else if (B.st === 'home') { if (ladGoes(L, ...ABEL.at, 22, 'cane')) { B.st = 'idle'; B.go = undefined; L.face = ABEL.way; } } else { L.go = null; L.face = near < 60 ? Math.atan2(mover.y - m.y, mover.x - m.x) : ABEL.way; if (near < 46 && B.t > 9) { B.t = 0; ladSaysTo(L, 'idle_' + (1 + B.n % 2), 2.6); } }
+    lawnN++; ladLives(L, dt);
+  },
+  still(dt) { ladLives(bank.L, dt, true); }, people: () => [bank.L.m], notice: () => [bank.L.m],
+  draw(r) {   // (what air he has left: a row of bubbles over the water)
+    ladDraw(r, bank.L); if (PS.version !== 'new' || UI.hideHud || !(mover.underwater > 0) || !(mover.breathLeft < BREATH)) return; r.overlay(g => { const p = r.w(mover.x, mover.y, 0), n = Math.ceil(mover.breathLeft / BREATH * 6 - .01), low = n < 2; for (let i = 0; i < 6; i++) { const x = Math.round(p[0] - 20 + i * 8), y = Math.round(p[1] - 26 + Math.sin(yt * 3 + i) - (low ? Math.abs(Math.sin(yt * 9)) * 2 : 0)); px.disc(g, x, y, 3, i < n ? (low ? '#ff8a70' : '#dff6ff') : 'rgba(20,40,80,.45)'); if (i < n) px.dot(g, x - 1, y - 1, '#ffffff'); } });
+  },
+  info: () => ({ st: bank.st, n: bank.n, gasp: bank.gasp, abel: [bank.L.m.x, bank.L.m.y], at: bank.at, breath: mover ? mover.breathLeft : null, most: BREATH, says: bank.L.saysT > 0 ? bank.L.says : '', act: mover && mover.action ? mover.action.name : '' }) });
+let lawnN = 0;
+/** a line of somebody's who is not of the green (shore.<what>) */
+const ladSaysTo = (L, what, t) => { L.says = W('shore.' + what); L.saysT = t; };
+/** can he walk there straight: floor all the way, and dry */
+const wayFree = (m, to) => { const dx = to[0] - m.x, dy = to[1] - m.y, d = Math.hypot(dx, dy); for (let q = 4; q < d; q += 5) { const x = m.x + dx / d * q, y = m.y + dy / d * q; if (!map.standable(x, y, 0, 4.4) || WET.test(map.floorAt(x, y) || '') || map.heightAt(x, y) > 3) return false; } return true; };
 
 /* ---- the row (docs/HANDOFF-HANDS.md, G2): what ails him ----
  * Off the far lane, south of the cottage (ROW: 40 cells by 20). A paved strip, three cells wide, that goes east, round and back: in it fourteen numbered plates, seven along each way, five
@@ -7247,6 +8400,7 @@ function makeMover(x, y, f, z = 0) {
   const m = new E.Mover({ x, y, z, vault: 16, acrobatics: true, grab: true, lively: true, hitSides: true, falls: { crumple: false }, clearance: true, crouchSlide: true, forces: true, rollOn: true, swingDive: true, sidle: true, swim: ['deep'], swimUnder: true, ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, breakfall: true, guard: true, guardButton: 'pull', cover: true, aim: true, setDown: { things: () => [...loose(), ...southAll('goods')] }, riseRunning: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4; hillSlide: on ground too steep to stand on he sits down and slides: D3; traction: he minds the grip of the ground under him, the map's table GRIP and the icy slope's types: D4; brace: it says how hard the floor it rides pushes it, the lift and the raft: D5; clearance: he minds what is over his head, and ducks, crawls or is stopped by it: D6; crouchSlide: crouch pressed at a sprint drops him onto a hip, feet first, and he comes up running: H6; forces: the map's wind, its belt and its current move him, and he braces against them: G4; rollOn: the roll he lands a long drop in keeps the speed he came down with, and he is running as it ends: C9; swingDive: flung off the rope he flies as a dive, his chest to where his flight goes: A3; sidle: on a shelf too narrow to walk he turns his back to the wall and shuffles along it, and into a gap too narrow for his shoulders he turns sideways and goes through: H7; guard: a blow met on his guard from in front is stopped, and one met as it goes up is parried, by the pull button where there is nothing to pull: G6; cover: in the street the stick held into a wall puts his back to it, and past its end or over its top he peeks: H8; aim: the bow drawn on the move, by the attack button while it is what he has ready: F13; setDown: what he carries goes down on a table or a shelf before him, at its height: F9; riseRunning: with the stick held, the end of a vault, a climb up, a roll, a slide or a get-up is already the run: C1. guard and aim the yard switches each step, as his hands have it, and cover by where he is)
   bodyAs(m); m.facing = f || 0; m.ladders = LADDERS; WIRE.px = null;   // (ladders: the plan's E4, the engine's section 19b)
   m.stairs = true;   // (a house's stairs, the engine's switch: he walks up one of the stone steps and the cottage's flight, and down one without falling, step and stepDown 3; the engine's own step is 2)
+  m.breathMax = BREATH; m.drowns = true; m.sail = true;   // (his breath under water, and what comes of it at its end: THE SHORE; and he hangs under his sail as the engine has him: THE MARK)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
   // were built for. Nothing else in the yard has a top between 14 and 16, so nothing else changes)
   m.tire.climb = 36; m.tire.climbJump = 30;   // (the cliff's own cost, where the engine's is 9 a second and 14 a leap: he climbs nowhere else, and at the engine's the yard's breath of 100 would last four cliffs. At these one climb of it takes most of his breath: a long way round or a wait on the wall, and it runs out and he lets go. On the ground it is back in three seconds)
@@ -7300,7 +8454,7 @@ function yardStage(at) {
 /** the yard's camera bounds: the map's (the engine leaves room for what stands 48 high), with more room above while the
  *  new version's body stands higher than that. The tower's roof, the cliff and the slide's top are 96 and 100 high
  *  against the north wall: in the views that look from the south he was over the top of the screen there */
-const yardBounds = (v, tall) => { const b = map.bounds(v, tall), z = PS.version === 'new' && mover ? mover.z + 44 : 0; if (z > 48) b.y0 += v.p(0, 0, z)[1] - v.p(0, 0, 48)[1]; return b; };
+const yardBounds = (v, tall) => { const b = map.bounds(v, tall), z = PS.version === 'new' && mover ? mover.z + 44 : 0; if (z > 48) b.y0 += v.p(0, 0, z)[1] - v.p(0, 0, 48)[1]; if (lawn && lawn.spies) { b.y0 -= 300; b.x0 -= 200; b.x1 += 200; } return b; };   // (through the spyglass he looks past its edges too: THE GLASS)
 /** the game version's step: the game's own hero code moves him on the yard (worldStep: his keys, his skills, the dodge,
  *  the potion, swimming); the villager greets him as he does the other, and the new version takes up where he stands */
 function gameStep(dt) {
@@ -7601,6 +8755,7 @@ const yard = {
       mover.lock = lockOn && !mover.holding ? (ok(mover.lock) ? mover.lock : T ? T.target : null) : null;
       if (byTouch() && !mover.lock) lockOn = false;                     // (nothing near to face: the tap lets go by itself)
       if (!mover.lock && mover.does('handsUp')) mover.lock = { x: mover.x + Math.cos(upF) * 200, y: mover.y + Math.sin(upF) * 200, z: mover.z, aim: true };   // (his hands up: his face kept the way it was, so the stick pulled back backs him off)
+      if (!mover.lock) { const F = south('faces'); if (F) mover.lock = F; }   // (at a game he keeps his face to what he plays at: THE GREEN'S GAMES)
     }
     // the bow, while it is what his hands have ready, is the engine's aim (the plan's F13, the engine's section 19a): the attack button nocks an
     // arrow on the press and draws for as long as it is held, in game time, his steps slowed as the string goes back; let go, the arrow flies (arrowLoose),
@@ -7662,7 +8817,7 @@ const yard = {
       else cheerP = 1.1;
     }
     cheerP = Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || blade.busy || find ? 0 : Math.max(0, cheerP - dt);
-    if (mover.inHazard) mover.respawn();
+    if (mover.inHazard && !ashoreNow()) mover.respawn();                 // (out of breath under water: the pond has him ashore, THE SHORE)
     if (blade.busy && !bladeFree()) blade.cancel();
     if (mover.guarding && !guard) leavePeg();                            // (a guard that goes up while his hand is at a peg has the hand)
     guard = mover.guarding;                                              // the sword held up across him; put away, it stays there, and his bare fists are up
@@ -7741,7 +8896,7 @@ const yard = {
       if (mover.wall && !mover.wall.way && mover.wall.top - mover.z <= WALL_REACH) PS.lip = mover.wall.top;   // (and on a wall he climbs, once his hands are at its top, that is the lip he pulls up from)
       const hz = PS.lip !== null ? yrig.contacts && yrig.contacts.length ? null : PS.lip : mover.wall && !mover.wall.way ? mover.z + WALL_REACH : mover.onRail && mover.onRail.slide ? railFoot(mover.onRail, railT(mover.onRail)) : B.z !== null ? B.z : PS.flown ? map.groundAt(mover.x, mover.y, mover.r, mover.z) : mover.seated ? 0 : null;   // (a figure whose hands are told the lip is drawn on it by itself: the engine's section 11j; h.lipZ: that lip, for his shadow. lower on a wall his hands are the hold, a reach over his feet: his figure is drawn down from them, so they stay on the rock)
       if (hz !== null) h.holdZ = hz; h.holdK = E.approach(h.holdK || 0, hz !== null ? 1 : 0, dt / (hz !== null ? .12 : .2)); if (!(h.holdK > 0)) h.holdZ = undefined; h.lipZ = hz !== null ? undefined : PS.lip !== null ? PS.lip : st.air && st.shimmy !== undefined ? mover.z + st.hangZ : undefined; }   // (and from the jump that will catch one, as his figure is lowered)
-    { const [x, y, z] = pictureLean(dt); game.focus(mover.x + x, mover.y + y, 16 + Math.max(0, mover.z) * eyeUp() + z); } if (TOOLS.sheet) sheetCams();   // (over him, and where he shoots from a place of his, a way toward that: THE PICTURE LEANS)
+    { const [x, y, z] = pictureLean(dt); game.focus(mover.x + x, mover.y + y, pictureUp() + z); } if (TOOLS.sheet) sheetCams();   // (over him, and where he shoots from a place of his, a way toward that: THE PICTURE LEANS)
     const wet = feed.last.swimming, held = feed.last.wall;              // (afloat until this step: a climb that begins now is the climb out onto a bank; on the cliff until this step: let go with no breath left, he lost his grip)
     watchCommon(mover, mover.downed || (mover.stun > 0 && !whole()));   // (what ails him whole holds him by a stun of its own, and is no knock)
     const m = mover, act = m.action ? m.action.name : null;
@@ -7793,6 +8948,7 @@ function yardDraw(r) {
     const atShape = (bx, by, bz = 0) => { const o = r.w(bx, by, bz); return p => { const q = sv.p(p[0] - bx, p[1] - by, p[2] - bz); return [o[0] + q[0], o[1] + q[1]]; }; };
     const heldZ = b => { if (!b.heldBy && !b.thrown) return b.z; const g = b.heldBy ? b.heldBy.z : map.groundAt(b.x, b.y, 0, b.z); return g + (b.z - g) * tall; };
     for (const s of map.solids) if (!s.unseen && (s !== tree || !tree.up)) r.shape(s.shape, s.px, s.py, s.z, s.o);
+    for (const id in GROUNDS) if (GROUNDS[id].out && onScreen(r, GROUNDS[id].cells)) for (const s of GROUNDS[id].solids) r.shape(s.shape, s.px, s.py, s.z, s.o);   // (and what is out of the map while its ground sleeps: GROUNDS OF STATIONS, parks)
     {                                                                   // the tree: standing (it shudders at a blow, and shows the cut), growing back, or on its way over; and its axe, stuck in it
       const sk = tree.shake > 0 ? Math.sin(tree.shake * 52) * 1.3 * tree.shake / .26 : 0, ux = Math.cos(CHOP.side), uy = Math.sin(CHOP.side);
       if (tree.up) r.shape('pgTree', TREE.x - ux * sk, TREE.y - uy * sk, 0, tree.grow < 1 ? { scale: Math.round(tree.grow * 16) / 16 } : undefined);
@@ -7963,7 +9119,7 @@ return {
   /** the word that rose last and is still up, as the screen shows it ('': none): what he just did, for a test */
   get said() { return feed.t > 0 ? feed.word : ''; },
   /** the stations that have an address, each its reset point [x, y, z, the way he faces], and his body put at one, at rest (true when it was): for a test or a console */
-  get spots() { return YARD_SPOTS; }, spot: toSpot,
+  get spots() { return YARD_SPOTS; }, spot: toSpot, get wheel() { return PAGES.map(p => p.map(q => q[0])); },   // (wheel: what is on each page of the gestures' wheel, by id)
   /** the stations whose sign was left out of the last frame for being over him (a plate is never drawn across his figure) */
   get platesOverHim() { return (PS.over || []).slice(); },
   /** what the last frame had on the screen: him in each view (his sail with him), the move's word over all of its rise and the place's name, each [x0, y0, x1, y1], or null */
@@ -7985,7 +9141,7 @@ return {
    *  last stumble (by: 'curb', 'landing' or 'trip', as the body said it): for a test */
   /** starting again at once: what he starts a station with (breath, hearts, hands, pace, weight, size: each the number of its choice), the station Y goes back to (last), whether his arrival still runs him
    *  (going), and its line under the label: for a test. again() is Y; startAs(k, i) sets one of the six (its next choice with no i) */
-  get start() { return { breath: START.breath, hearts: START.hearts, hands: START.hands, pace: START.pace, weight: START.weight, size: START.size, last: START.last, going: !!START.go, line: startLine(), sub: PS.sub || null }; }, again: startAgain, startAs,
+  get start() { return { breath: START.breath, hearts: START.hearts, hands: START.hands, pace: START.pace, weight: START.weight, size: START.size, mood: START.mood, last: START.last, going: !!START.go, line: startLine(), sub: PS.sub || null }; }, again: startAgain, startAs,
   /** the coals' station (the plan's G5): the bed's ground and the pool's ({ x0, x1, y0, y1 } each), the brazier ({ x, y, r, secs }), how many hops the coals have cost him this visit (stings), the
    *  foot he has snatched up (hotFoot: -1, 1 or 0) and whether he burns: for a test */
   /** the swinging log (the plan's G7): its swing ({ x, y, z, reach, period, half: half its length }), where it is now and which way it goes ({ t, x, z, way, on }, the yard's own: a test sets t),

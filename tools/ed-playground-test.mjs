@@ -998,7 +998,7 @@ const wall = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M 
   for (let c = 0; c < map.w; c += 2) { const x = (c + 1) * 16, h = map.heightAt(x, face - 8); if (h > 0 && h < 100 && map.heightAt(x, face + 8) === 0 && map.heightAt(x, face - 24) === 0) R.parts.push({ h, walk: go(x, face + 30, false, 240).up, jump: go(x, face + 59, true, 420) }); }
   PG.spot('measure'); for (let i = 0; i < 12; i++) g.advance(1 / 120); g.setView('topdown'); return R; });
 const WP = Object.fromEntries(wall.parts.map(p => [p.h, p]));
-check(wall.rows === 125 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
+check(wall.rows >= 125 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
 check(WP[3] && WP[3].walk >= 0 && WP[16].walk < 0, `he walks up the 3 (${WP[3] && WP[3].walk} steps), and not up the 16`);
 check(WP[16] && WP[16].jump.up >= 0 && !WP[16].jump.seen.length, `a jump at a run lands on the 16, with no hold of it (${WP[16] && WP[16].jump.up} steps)`);
 check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !WP[40].jump.seen.includes('hang'), `at the 40 the jump catches its top and he pulls up, with no hang (${WP[40] && WP[40].jump.seen.join(', ')})`);
@@ -1238,10 +1238,10 @@ const dv = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = 
   I.hold('crouch', false); R.up = -1; for (let i = 0; i < 600 && R.up < 0; i++) { g.advance(1 / 120); if (!(M().underwater > 0)) R.up = i; } R.top = { z: M().z, swims: !!M().swimming };
   // a kick: under again, let go, and a press of jump against a tenth of a second of rising by himself
   I.hold('crouch', true); run(150); I.hold('crouch', false); run(2); const z0 = M().z; run(12); R.rise = M().z - z0; I.tap('jump'); const z1 = M().z; run(12); R.kick = M().z - z1; run(300);
-  // along the bed to the east: the first shelf stops him; risen over it and down again, the second
-  I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
+  // along the bed to the east: the first shelf stops him; risen over it and down again, the second (with breath enough for all of it: how long he has, and what comes of it, is tools/stations/shore.mjs)
+  M().breathMax = M().breathLeft = 60; I.hold('crouch', true); run(200); I.hold('right', true); run(1300); R.shelf1 = { col: M().x / 16, z: M().z, v: sp() };
   I.hold('crouch', false); for (let i = 0; i < 400 && M().x < C(10) - 2; i++) g.advance(1 / 120); I.hold('crouch', true); run(600); R.shelf2 = { col: M().x / 16, z: M().z, v: sp() };
-  I.hold('right', false); I.hold('crouch', false); run(300);
+  I.hold('right', false); I.hold('crouch', false); run(300); M().breathMax = PG.ground('shore').breath.most;
   // for the picture: half way down off the west shore, time stopped
   PG.spot('dive'); run(20); I.hold('right', true); for (let i = 0; i < 600 && !(M().swimming && M().x > C(4)); i++) g.advance(1 / 120); I.hold('right', false); I.hold('crouch', true); run(70); I.hold('crouch', false); R.shot = M().underwater > 10; g.setView('topdown'); PG.tool('step');
   return R; });
@@ -2072,7 +2072,7 @@ check(st.far.station === null && st.far.last === 'kerb' && st.far.ok && st.far.d
 // the menu: START AS, its rows each their next choice at a press, and the start itself
 await page.keyboard.press('Escape'); await until(() => __ed.UI.isOpen('pause'), null, 'the menu, for START AS');
 let rows = await ev(() => { const R = __ed.PG.pauseRows(); R.find(r => /^START AS/.test(r[0]))[1](); return __ed.PG.pauseRows().map(r => r[0]); });
-check(await ev(() => __ed.PG.start.sub === 'start') && rows.join(' | ') === 'BACK | BREATH: FULL | HEARTS: 3 | HANDS: EMPTY | ARRIVES: STANDING | WEIGHT: AS HE IS | SIZE: AS HE IS | START AGAIN HERE', `the menu's START AS row opens its own eight (${rows.join(' | ')})`);
+check(await ev(() => __ed.PG.start.sub === 'start') && rows.join(' | ') === 'BACK | BREATH: FULL | HEARTS: 3 | HANDS: EMPTY | ARRIVES: STANDING | WEIGHT: AS HE IS | SIZE: AS HE IS | WALK: AS HE IS | START AGAIN HERE', `the menu's START AS row opens its own nine (${rows.join(' | ')})`);
 await ev(() => { const R = __ed.PG.pauseRows(); R[4][1](); __ed.PG.pauseRows()[4][1](); }); rows = await ev(() => __ed.PG.pauseRows().map(r => r[0])); await page.waitForTimeout(300); await shot('20-start-as');
 check(rows[4] === 'ARRIVES: AT A RUN' && await ev(() => __ed.UI.isOpen('pause')), 'a press of a row is its next choice, the menu still open (pressed twice: ARRIVES: AT A RUN)');
 await ev(() => { __ed.PG.pauseRows()[0][1](); }); rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
@@ -2287,7 +2287,8 @@ console.log('\n24. the street');
 // the people (mover.bump), the cannon and the dog (startle, lookBack), the sparring partner (the engine's guard), the two walls and the lookout (cover).
 for (const id of ['bump', 'startle', 'lookback', 'guard', 'cover']) await station(id);
 // helpers of these checks, kept in the page: the street as it says itself, a step at a time, the words that rose
-await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG; window.ST = { said: [], M: () => PG.inYard.mover, G: () => PG.ground('street'), run(n, each) { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !this.said.includes(PG.said)) this.said.push(PG.said); if (each) each(i); } },
+await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG; window.ST = { said: [], M: () => PG.inYard.mover, G: () => PG.ground('street'), meets() { return this.until(() => this.G().folk.some(p => p.x > this.M().x + 20 && p.x < this.M().x + 130 && Math.abs(p.y - this.M().y) < 11), 3000); },   // (they go each at a pace of his own: until somebody is on his way to him)
+  run(n, each) { for (let i = 0; i < n; i++) { g.advance(1 / 120); if (PG.said && !this.said.includes(PG.said)) this.said.push(PG.said); if (each) each(i); } },
   until(fn, n = 1200) { for (let i = 0; i < n; i++) { if (fn()) return i; this.run(1); } return -1; }, at(id) { for (const k of ['up', 'down', 'left', 'right', 'sprint', 'pull', 'attack', 'jump']) I.hold(k, false); PG.spot(id); this.said = []; this.run(2); }, hold: (k, on) => I.hold(k, on), sp() { const m = this.M(); return Math.hypot(m.vx, m.vy); } }; g.setView('topdown'); });
 // G3: through the people
 const bp = await ev(() => { const S = ST, R = {}; S.at('bump'); S.hold('right', true);
@@ -2376,18 +2377,18 @@ for (const [id, view, go] of [['bump', 'iso', () => { ST.hold('right', true); ST
   await ev(([id, view, go]) => { __ed.game.setView('topdown'); ST.at(id); (0, eval)('(' + go + ')')(); __ed.game.setView(view); __ed.PG.tool('step'); }, [id, view, go.toString()]); await page.waitForTimeout(300); await shot('24-' + id); await page.keyboard.press('Comma'); await until(() => !__ed.PG.tools.held, null, 'time running again, after a picture of the street');
 }
 // a body that is no person's passes over it; as in the game the street only stands; and far from it nothing of it moves
-const ot = await ev(() => { const S = ST, R = {}, PG = __ed.PG, g = __ed.game; g.setView('topdown'); PG.hero('codex'); S.run(5); S.at('startle'); const n = S.G().cannon.shots; S.run(600); R.gun = S.G().cannon.shots - n; R.cov = S.M().coverAfter; S.at('bump'); S.hold('right', true); R.bump = S.until(() => !!S.M().bumping, 900); S.run(40); R.on = S.sp(); S.hold('right', false); PG.hero('wanderer'); S.run(5);
+const ot = await ev(() => { const S = ST, R = {}, PG = __ed.PG, g = __ed.game; g.setView('topdown'); PG.hero('codex'); S.run(5); S.at('startle'); const n = S.G().cannon.shots; S.run(600); R.gun = S.G().cannon.shots - n; R.cov = S.M().coverAfter; S.at('bump'); S.meets(); S.hold('right', true); R.bump = S.until(() => !!S.M().bumping, 900); S.run(40); R.on = S.sp(); S.hold('right', false); PG.hero('wanderer'); S.run(5);
   PG.version('game'); S.run(10); const a = JSON.stringify(S.G().folk.map(p => [p.x, p.y])); S.run(400); R.still = JSON.stringify(S.G().folk.map(p => [p.x, p.y])) === a && S.G().dog.st === 'sleep' && S.G().spar.phase === null && S.G().lookout.thrown >= 0; PG.version('new'); S.run(10);
   S.at('vault'); const b = JSON.stringify(S.G().folk.map(p => [p.x, p.y])); S.run(200); R.far = JSON.stringify(S.G().folk.map(p => [p.x, p.y])) === b; return R; });
 check(ot.gun === 0 && ot.cov === Infinity && ot.bump >= 0 && ot.on > 40, 'Codex, no person\'s body, passes over the street: the cannon holds its fire, a wall is a wall; people he goes round as anybody does');
 check(ot.still && ot.far, 'as in the game the street only stands; and while he is far from it nothing in it moves');
 // what comes into the street from the other grounds: the cart left standing in it is walked round; the horse stops for the sparring partner; an arrow is minded by whom it meets; and the cannon's ball is heard three times and lies
 const tg = await ev(() => { const S = ST, R = {}, PG = __ed.PG, g = __ed.game, RG = () => PG.ground('range'), folk = () => S.G().folk, inside = (q, p) => { const c = Math.cos(q.a - Math.PI / 2), s = Math.sin(q.a - Math.PI / 2), dx = p.x - q.x, dy = p.y - q.y; return Math.abs(dx * c + dy * s) < q.sol.hx && Math.abs(-dx * s + dy * c) < q.sol.hy; };
-  S.at('cover'); S.until(() => folk().every(p => Math.hypot(p.x - 700, p.y - 722) > 45), 2000); RG().put('cart', 700, 722, 0); R.in = 0; const by = new Set(), was = folk().map(p => p.x); S.run(3000, () => { const q = RG().rides.cart; folk().forEach((p, i) => { if (inside(q, p)) R.in++; if (p.y > 704 && was[i] <= 700 && p.x > 700) by.add(i); was[i] = p.x; }); }); R.by = by.size; PG.spot('cart');
+  S.at('cover'); S.until(() => folk().every(p => Math.hypot(p.x - 700, p.y - 722) > 45), 2000); RG().put('cart', 700, 722, 0); R.in = 0; const by = new Set(), was = folk().map(p => p.x); S.run(6000, () => { const q = RG().rides.cart; folk().forEach((p, i) => { if (inside(q, p)) R.in++; if (p.y > 704 && was[i] <= 700 && p.x > 700) by.add(i); was[i] = p.x; }); }); R.by = by.size; PG.spot('cart');
   S.at('guard'); RG().put('horse', 606, 784, Math.PI); Object.assign(S.M(), { x: 606, y: 804, facing: -Math.PI / 2 }); S.run(6); R.prompt = PG.prompt; g.input.tap('interact'); S.run(60); R.on = !!S.M().seated; S.hold('left', true); R.thru = 0; R.near = 1e9; S.run(150, () => { const q = RG().rides.horse, p = S.G().spar; if (inside(q, p)) R.thru++; R.near = Math.min(R.near, Math.hypot(q.x - p.x, q.y - p.y)); }); S.hold('left', false); PG.spot('horse');
   S.at('bump'); PG.ready('bow'); S.run(60); const n0 = folk().reduce((n, p) => n + p.bumps, 0); for (let k = 0; k < 8 && !R.hey; k++) { const M = S.M(), p = folk().slice().sort((a, b) => Math.hypot(a.x - M.x, a.y - M.y) - Math.hypot(b.x - M.x, b.y - M.y))[0]; M.facing = Math.atan2(p.y - M.y, p.x - M.x); S.hold('attack', true); S.run(30); S.hold('attack', false); S.run(50); if (folk().reduce((n, p) => n + p.bumps, 0) === n0 && folk().some(p => p.hey > 0)) R.hey = k + 1; } PG.ready('sword');
   S.at('startle'); const A = g.audio, f = A.sfx; R.thuds = 0; A.sfx = function (n) { if (n === 'bump') R.thuds++; return f.apply(this, arguments); }; S.until(() => S.G().cannon.shots > 0 && S.G().cannon.ball, 900); R.thuds = 0; S.until(() => !S.G().cannon.ball, 400); A.sfx = f; return R; });
-check(tg.in === 0 && tg.by >= 3, `the cart left in the street is walked round: ${tg.by} people by it in twenty-five seconds, none through it`);
+check(tg.in === 0 && tg.by >= 3, `the cart left in the street is walked round: ${tg.by} people by it in fifty seconds, none through it`);
 check(tg.prompt === 'horse' && tg.on && tg.thru === 0 && tg.near < 40, `ridden at the sparring partner the horse stops for him (${n1(tg.near)} off, never through him)`);
 check(tg.hey > 0 && tg.thuds === 3, `an arrow is minded by whom it meets, who says a word; and the cannon's ball bounces three times and lies (${tg.thuds} thuds)`);
 // by touch: BLOCK held stops a blow, and the how-to names the button
@@ -2794,9 +2795,9 @@ check(Lt.prompt === 'light_fire' && Lt.lit && Lt.next === 'out_fire' && Lt.out &
 await station('counter');
 const ctr = await ev(() => new Promise(done => { const g = __ed.game, m = __ed.PG.inYard.mover, I = g.input, R = { work: 0, crouch: 0, hand: [] }; g.setView('topdown'); const t0 = g.time; let step = 0;
   (function look() { const t = g.time - t0; if (step === 0) { I.hold('down', true); if (__ed.PG.prompt === 'work.knead') { I.hold('down', false); I.tap('interact'); step = 1; } }
-    else { if (m.working) { R.work++; if (m.crouch) R.crouch++; const Y = __ed.PG.inYard.rig; R.hand.push(Math.max(Y.hand('L')[2], Y.hand('R')[2]) - m.z); R.facing = m.facing; } if (t > .6 && !m.working && __ed.PG.ground('cottage').dough === 1) { R.done = true; return done(R); } }
+    else { if (m.working) { R.work++; R.from ??= t; R.secs = t - R.from; if (m.crouch) R.crouch++; const Y = __ed.PG.inYard.rig; R.hand.push(Math.max(Y.hand('L')[2], Y.hand('R')[2]) - m.z); R.facing = m.facing; } if (t > .6 && !m.working && __ed.PG.ground('cottage').dough === 1) { R.done = true; return done(R); } }
     if (t > 6) return done(R); requestAnimationFrame(look); })(); }));
-check(ctr.done && ctr.work > 100 && ctr.crouch === 0 && Math.abs(Math.sin(ctr.facing) - 1) < .02 && Math.abs(ctr.hand[ctr.hand.length >> 1] - 14) < 3, `at the counter the use key: he stands square to it (${(ctr.facing || 0).toFixed(2)}), his hands on its top (${(ctr.hand[ctr.hand.length >> 1] || 0).toFixed(1)} up), and kneads the dough`);
+check(ctr.done && ctr.work > 10 && ctr.secs > 1.7 && ctr.crouch === 0 && Math.abs(Math.sin(ctr.facing) - 1) < .02 && Math.abs(ctr.hand[ctr.hand.length >> 1] - 14) < 3, `at the counter the use key: he stands square to it (${(ctr.facing || 0).toFixed(2)}), his hands on its top (${(ctr.hand[ctr.hand.length >> 1] || 0).toFixed(1)} up), and kneads the dough`);
 // C2: leaning, on the sideboard's top by his forearms and against the post by a shoulder, until he moves
 await station('lean'); await put(await ev(() => __ed.PG.ground('cottage').sideboard.x), await ev(() => __ed.PG.ground('cottage').sideboard.y - 16), 0, Math.PI / 2); await until(() => __ed.PG.prompt === 'lean_top', null, 'the sideboard\'s prompt'); await tap('interact');
 check(await until(() => { const m = __ed.PG.inYard.mover; return m.leaning === __ed.PG.ground('cottage').sideboard && m.rigState({ frame: true }).leanTop > 0; }, null, 'leaning on the sideboard') && await ev(() => { const Y = __ed.PG.inYard, s = Y.mover.rigState({ frame: true }); return Math.abs(Y.rig.J.elbowL[2] * (Y.rig.o.size || 1) - s.leanTop) < 3; }), 'at the sideboard the use key: his forearms on its top, the elbows at its height');

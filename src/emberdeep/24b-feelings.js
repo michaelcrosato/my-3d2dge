@@ -148,3 +148,13 @@ FEL('round', 1.5, { rank: 2.7, like: { pose: 'cheer' }, rate: [9, 9],
     const q = x < 1 ? 0 : x < 2 ? (x - 1) * 6 : 0, h = FEL_beat(q), on = x < 1 ? FEL_up(x) : 1, tw = x < 2 ? 0 : x < 3 ? FEL_up(x - 2) : 1 - FEL_up((x - 3 - .7) / .3), foot = Math.floor(q) % 2, out = { jaw: .3 + .25 * h, nod: -.2 - .25 * tw, tail: [4 + 3 * tw, 6 * Math.sin(Math.PI * q), 0], add: { z: (1.6 * h - .8 + 2 * tw) * on, at: [-3 * tw, 0], tilt: [(-.22 - .26 * tw) * on, .1 * Math.sin(Math.PI * q) * on], footL: [0, .5, foot ? 0 : 3 * h * on], footR: [0, .5, foot ? 3 * h * on : 0] } };
     for (const k of ['L', 'R']) if ((+s['hand' + k] || 0) > .4) { const p = STD_told(s, k, rig.o.size), up = clamp((p[2] - 22) / 8, 0, 1); out[k] = [...p, -44 + 118 * up, 58 - 30 * up]; }   // (the blades hang down and out to its sides from where the hands meet; the one that is lifted stands up over the two of them)
     return out; } });
+
+/* ---------- washed ashore ----------
+   out of the pond with no breath left (E.ACTIONS.ashore: lies, props, coughs, knee, up). The book lies on its face, slammed shut, and coughs the water out of its leaves; the beast lies along the bank and heaves, its jaw wide, and shakes itself as it gets up */
+FEL('ashore', 2.4, { rank: 2.7, gives: 'all', rate: [9, 9], like: x => (x < 2 ? { down: 1 } : x < 4 ? { pose: 'crouch' } : {}),
+  codex(x) {
+    const lie = x < 1 ? 1 : x < 2 ? 1 - .3 * FEL_up(x - 1) : x < 3 ? .7 : x < 4 ? .7 - .4 * FEL_up(x - 3) : .3 * (1 - FEL_up(x - 4)), c = x > 2 && x < 3 ? Math.max(0, Math.sin((x - 2) * Math.PI * 4)) ** 2 : 0, wet = clamp(5 - x, 0, 1);
+    return { tilt: [1.5 * lie - .22 * c, 0], L: [8 * lie + 3, 7, 17 - 11 * lie], palm: [.2, .1, -1], gripL: 0, R: [8 * lie + 3, 9, 17 - 11 * lie], quill: [.9, .4, -.1], nod: .5 * lie + .5 * c, mask: [1.5 * lie + 1.8 * c, 0, -1.4 * lie], shut: .5 * lie - .75 * c, leaves: [2.5 * c, .3, -3 * wet], halo: [-1.5 * lie, 0, -1.5 * lie], add: { z: -7.5 * lie + 1.6 * c } }; },
+  dan(x) {
+    const lie = x < 1 ? 1 : x < 2 ? 1 - .35 * FEL_up(x - 1) : x < 3 ? .65 : x < 4 ? .65 - .4 * FEL_up(x - 3) : .25 * (1 - FEL_up(x - 4)), c = x > 2 && x < 3 ? Math.max(0, Math.sin((x - 2) * Math.PI * 4)) ** 2 : 0, sh = x > 4 ? Math.sin((x - 4) * 34) * (5 - x) : 0;
+    return { armL: [6 + 3 * lie, 6 + 3 * lie, -3 - 4.5 * lie, -30 - 20 * lie, 50 - 26 * lie], armR: [6 + 3 * lie, 6 + 3 * lie, -3 - 4.5 * lie, -30 - 20 * lie, 50 - 26 * lie], nod: .45 * lie - .3 * c, jaw: .12 + .8 * c, look: .4 * sh, tail: [-3 * lie + 5 * c, 7 * sh, -2 * lie], add: { z: -4.6 * lie + .8 * c, at: [2 * lie, 0], tilt: [.62 * lie - .16 * c, .34 * sh] } }; } });
