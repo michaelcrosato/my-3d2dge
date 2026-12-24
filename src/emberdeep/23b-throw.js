@@ -4,7 +4,8 @@
  *              with; the action THR_grab): the button let go of by its end, he finishes it; still down, he lifts it (tapOrHold, 17-hands.js), so neither waits for the other.
  *              Let go of in the first beat of the lift, with its collar in his hand still, it was a slow tap, and he finishes it
  *   the lift   the engine's 'heave', and then he walks with it (the action THR_carry): at TUNE.foeCarry of his run, for TUNE.foeGrip seconds at the most, then it tears itself free. What is shot at him
- *              meanwhile strikes the one he holds up (takes: 20-hero.js). A roll, a flask or a heavy blow has him drop it. THR_may says which may be had: not over THR.mass, no boss, nothing under the floor
+ *              meanwhile strikes the one he holds up (takes: 20-hero.js), and nothing else does: from the press on it is his (noHit), and no fire of its own, no bolt still on its way and no friend's blow has it die in his hands.
+ *              A roll, a flask or a heavy blow has him drop it. THR_may says which may be had: not over THR.mass, no boss, nothing under the floor
  *   the throw  the button let go of, or a skill's press: 'hurl', to where he aims (THR_aim): the cursor; on a pad or the keys alone the best there is where he points (its pack, a keg, an edge), and
  *              with the stick let go the thickest of its pack. TUNE.foeThrow far, half of that for a heavy one. While he holds it up a ring on the floor shows where it comes down, and whoever and
  *              whatever would answer has a ring of its own (THR_meets)
@@ -48,7 +49,7 @@ function THR_grab(h, m, dir = EXE_aside(h, m)) {
   if (A.rigState().air) { sfxAt('hnd_whoosh', h, { vol: .4, pitch: 1.6 }); P.dust(h.x, h.y, 0, 5, { speed: 40 }); }
   const act = tapOrHold(h, { beat: { secs: A.beats[0][1] / 1.1 + (only ? 0 : .05), face: A.facing, rig: A.rigState(), update(dt, k, act2) { if (!only || A.beat === only) T.go(A, dt); act2.rig = A.rigState(); act2.z = h.z; act2.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A); if (A.beat === 'strike' && !act2.took) { act2.took = true; sfxAt('hnd_grip', h, { vol: .9 }); m.flash = .05; } return m.alive; } },
     say: said, tap: () => { if (!THR_far(h)) exeStart(h, m, 'finish'); }, hold: () => THR_lift(h, m), stop: () => letGoFoe(m, { stun: .3 }), act: { name: 'THR_grab' /* not words */, holds: m, placed: true, leash: T.leash, clear: true, frail: false, interrupt: false, unsaid: true, z: h.z } });
-  if (!holdFoe(m, h, { act: 'collared', lies, rig: {} })) { endAction(h); exeStart(h, m, 'finish'); return null; }
+  if (!holdFoe(m, h, { act: 'collared', lies, rig: {}, noHit: true })) { endAction(h); exeStart(h, m, 'finish'); return null; }
   m.reelT = Math.max(m.reelT || 0, game.time + 1); THR_told(m, A); return act;   // (it reels on for as long as he has it)
 }
 /** foe m, whom he has by the collar, goes up over his head; he walks with it, and lets fly */
@@ -58,14 +59,14 @@ function THR_lift(h, m) {
   const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
   return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: 'heave' /* not words */, slots: true, placed: true, clear: true, cancel: true, moveK: 0, face: A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
     aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out ? null : [line, verb, null]; },
-    takes(hit, amt) { if (this.part === 'hurl' || !m.alive || !(hit.tags || []).includes('proj')) return amt; dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 })); P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0; },   // (the one he holds up has it in his stead)
+    takes(hit, amt) { if (this.part === 'hurl' || !m.alive || !m.act || !(hit.tags || []).includes('proj')) return amt; THR_meeting(m.act, () => dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 }))); P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0; },   // (the one he holds up has it in his stead)
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
       if (this.part === 'heave' && A.beat === 'seize' && !useDown(h) && !THR_far(h)) { exeStart(h, m, 'finish'); return h.act !== this; }   // (let go of as late as this, with its collar in his hand still, it was a tap: some people press so long)
       if (THR_far(h) ? this.told || (up = useDown(h) ? 0 : up + dt) > .5 : !useDown(h) || h.slotQ) { go = true; h.slotQ = null; }   // (a hero from another copy: that copy says when and where, THR_hurl below; the key alone where its word is lost)
       if (this.part === 'heave') {
         T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A);
-        if (A.beat === 'recover' || A.done) { this.part = 'up'; this.placed = this.clear = false; this.z = 0; this.face = null; this.moveK = TUNE.foeCarry * (heavy ? .7 : 1); foeAct(m, { name: 'aloft', by: h, u: 1 }); this.rig = THR_hands(h, m); }
+        if (A.beat === 'recover' || A.done) { this.part = 'up'; this.placed = this.clear = false; this.z = 0; this.face = null; this.moveK = TUNE.foeCarry * (heavy ? .7 : 1); foeAct(m, { name: 'aloft', by: h, u: 1, noHit: true }); this.rig = THR_hands(h, m); }
         return true;
       }
       if (this.part === 'up') {
@@ -73,7 +74,7 @@ function THR_lift(h, m) {
         grip -= dt; this.grip = clamp(grip / TUNE.foeGrip, 0, 1); rumbleGrip(h, this.grip); this.rig = THR_hands(h, m); if ((tug -= dt) <= 0) { tug = .35 + .5 * this.grip; sfxAt('hnd_struggle', m, { vol: .55 }); if (m.rig) m.rig.kick(2.5); else if (m.blob) m.blob.kick(4); }
         if (grip <= 0) { const a = h.facing + Math.PI; sfxAt('hnd_slip', m); letGoFoe(m, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 90, stun: .25, why: 'force' /* not words */ }); m.reelT = 0; return false; }   // (it has torn itself free)
         if (!go) return true;
-        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = this.clear = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump)), h); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {} });
+        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = this.clear = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump)), h); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {}, noHit: true });
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
       T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
@@ -93,7 +94,7 @@ function THR_fling(by, m, o) {
 /** the ground's own flight, which this one is but for its picture: what it meets, what stops it, how it comes down (30-foe-acts.js) */
 const THR_flies = () => REG.foeActs.thrown;
 /** fn(), a step of that flight: what it meets there hurts it, and nothing else does while a hero's throw is in the air (noHit). He goes on fighting as he lets go, and his next swing, made as it leaves his hands, was the end of it
- *  before it came anywhere; a foe's throw his blade may meet (struck, below) */
+ *  before it came anywhere; a foe's throw his blade may meet (struck, below). (And while he holds it up, what is shot at him) */
 function THR_meeting(a, fn) { const was = a.noHit; a.noHit = false; try { return fn(); } finally { a.noHit = was; } }
 def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
   end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit) m.untargetable = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
