@@ -141,7 +141,8 @@ E.gesture('rstArm', { word: v => v, rank: 'move', fade: .03, out: .14, beats: [[
 E.gesture('rstSat', { word: v => v, rank: 'move', fade: .03, out: .14, beats: [['jolt', .1], ['shove', .22], ['set', .22]], poses: {
   jolt: { hips: [-.2, 0, -.72], bend: [-.35, .1, .15], footL: [.62, .12, .04], footR: [.5, .2, .1], knees: [.6, .3, 1], handL: [.4, .7, .7], handR: [.1, 1, .5], head: [0, .3], face: 'shout', ease: 'outQuad' },
   shove: { hips: [-.12, .1, -.46], bend: [.5, .22, -.25], footL: [.34, .2, 0], footR: [-.3, .14, 0], knees: [1, .4, .3], handL: [.85, .3, .1], handR: ['floor', .1, .3, 0], head: [0, .16], face: 'shout', ease: 'outQuad' }, set: RST_SET } });
-E.gesture('rstRise', { rank: 'move', word: v => v, fade: .03, out: .14, beats: [['wakes', .14], ['jerks', .16], ['lurches', .18], ['set', .18]], poses: {
+E.gesture('rstRise', { rank: 'move', word: v => v, fade: .001, out: .14, beats: [['lies', .002], ['wakes', .14], ['jerks', .16], ['lurches', .18], ['set', .18]], poses: {
+  lies: { hips: [-.1, 0, -.86], bend: [.16, .1, .05], footL: [.95, .14, .02], footR: [.7, .3, .02], kneeL: [.1, .2, 1], kneeR: [.1, 1, .5], handL: ['floor', .1, .55, .02], handR: ['floor', .1, .4, .02], head: [.2, -.5] },
   wakes: { hips: [-.1, 0, -.84], bend: [-.1, 0, 0], footL: [.9, .22, .02], footR: [.7, .3, .02], knees: [.4, .4, 1], handL: ['floor', .1, .55, .02], handR: ['floor', .3, .5, .02], head: [0, .25], ease: 'outQuad' },
   jerks: { hips: [.1, 0, -.42], bend: [-.42, -.1, .12], footL: [.42, .16, 0], footR: [-.1, .16, 0], knees: [1, .3, .3], handL: [-.3, .7, .1], handR: [-.2, .6, -.6], head: [0, .35], face: 'shout', ease: 'outQuad' },
   lurches: { hips: [.3, .05, -.18], bend: [.45, .1, .2], footL: [.5, .14, 0], footR: [-.2, .14, 0], handL: [.75, .45, .1], handR: [.2, .85, .35], blade: [-.2, .4, .9], head: [0, .1], face: 'shout', ease: 'outQuad' },
@@ -363,7 +364,7 @@ BUS.on('draw', ({ r, L: L0 }) => {
   const S = L0 && L0.RST; if (!S || !L0.map) return; const t = game.time;
   if (S.rings.length) r.decal(() => { for (const q of S.rings) if (r.visible(q.x, q.y, 0, 130, 130, 130)) { const R0 = 5 + (q.r - 5) * E.ease.outQuad(q.t), k = 1 - q.t; r.groundRing(q.x, q.y, R0, '#f0eaff', .62 * k); r.groundArc(q.x, q.y, Math.max(1, R0 - 5), R0, 0, TAU, '#d8d0ff', .2 * k); } }, { emissive: .35 });
   for (const P of S.packs) {
-    if (!r.visible(P.x, P.y, 0, 240, 200, 200)) continue; const f = P.fire, T = P.table; if (f && f.st === 1) L.add(P.x, P.y, 13, 118, (.62 + .05 * Math.sin(t * 9 + P.x) + .04 * Math.sin(t * 23)) * (1 + .5 * f.flare), { color: '#ff9440' });
+    if (!r.visible(P.x, P.y, 0, 240, 200, 200)) continue; if (P.st < 2 && r.visible(P.x, P.y, 0, 8, 8, 8)) TRS_cardOff(P.x, P.y); const f = P.fire, T = P.table; if (f && f.st === 1) L.add(P.x, P.y, 13, 118, (.62 + .05 * Math.sin(t * 9 + P.x) + .04 * Math.sin(t * 23)) * (1 + .5 * f.flare), { color: '#ff9440' });
     if (T && !T.gone) { const u = T.t === undefined ? 0 : clamp(T.t / .3, 0, 1); r.shape('rst:table', T.x + Math.cos(T.f + Math.PI / 2) * 6 * u, T.y + Math.sin(T.f + Math.PI / 2) * 6 * u, 12 * Math.sin(Math.PI * u) * .5, { facing: T.f + Math.PI / 2, params: { a: Math.round(105 * u * u / 15) * 15, bare: T.t === undefined ? 0 : 1 } }); }
     if (T && T.t === undefined) RST_candle(r, P, T);
     for (const [x, y] of P.candles || []) RST_flame(r, x, y, 3.6 * MOV_tall(r.view), t + x);
@@ -541,8 +542,8 @@ def('placers', 'rest', { dressed: true, last: true, place(L0, R) {
  * One that was silenced before it rang lies there with its bell. A tap of the use button rings that by hand, once: whoever hears it comes to the bell, at a walk, knowing of nobody, looks about, and finds him, or a
  * keg; a hold takes the body by the heels and drags it off. For another Warden's light on one of its own (and the watch's of a pack at rest) sends it there, and beside the body it knows enough: it rings.
  * u.at of its use says whether the bell is spent, so every copy of a shared world knows; where the body lies each works out from who has it by the heels */
-const RST_BELL = { strokes: [.2, .42, .64], secs: .86, slow: .56, gap: 13, stay: 3.2, see: 112, wide: 2.5, beside: 22, near: 30 };
-E.gesture('rstHauled', { rank: 'hit', word: true, fade: .12, out: .1, loop: true, keep: ['one', 'two'], beats: [['falls', .02], ['one', .34], ['two', .34]], poses: {
+const RST_BELL = { strokes: [.2, .42, .64], secs: .86, slow: .56, gap: 19.5, stay: 3.2, see: 112, wide: 2.5, beside: 22, near: 30 };
+E.gesture('rstHauled', { rank: 'hit', word: true, fade: .001, out: .1, loop: true, keep: ['one', 'two'], beats: [['falls', .02], ['one', .34], ['two', .34]], poses: {
   falls: { hips: [0, 0, -.88], bend: [-1.58, 0, 0], footL: [.8, .1, .62], footR: [.8, .1, .62], handL: [-1, .3, -.1], handR: [-1, .36, -.1], head: [.2, -.5], ease: 'inOut' },
   one: { hips: [0, .03, -.86], bend: [-1.56, .08, .06], footL: [.8, .1, .66], footR: [.8, .1, .58], handL: [-.95, .25, -.06], handR: [-.98, .42, -.12], head: [.35, -.5], ease: 'inOut' },
   two: { hips: [0, -.03, -.88], bend: [-1.58, -.08, -.06], footL: [.8, .1, .58], footR: [.8, .1, .66], handL: [-.98, .42, -.12], handR: [-.95, .25, -.06], head: [-.25, -.5], ease: 'inOut' } } });
@@ -580,12 +581,12 @@ def('foeActs', 'called', { rank: 1, noMind: true,
   }, struck(hit, m) { m.ai.aware = true; endFoeAct(m); }, wear: { rig: (m, u) => (u > 0 ? { act: 'wait' } : {}), blob: m => ({ walk: true, squash: .08 * Math.sin(RST_t(m) * 9), flap: m.arch.flies ? 1 : 0, look: [Math.cos(m.facing) * 30, Math.sin(m.facing) * 30] }), crawler: () => ({}) } });
 /** he has it by the heels: he goes backward, slowly, and it comes after him */
 const RST_hauls = B => ({ secs: Infinity, ring: 0, bare: true, act: { moveK: RST_BELL.slow, haul: B }, tick(h) { if (h.act && h.act.haul) h.act.face = angTo(h, B.m); },
-  rig(h) { const m = B.m, a = angTo(h, m), c = Math.cos(a), s = Math.sin(a), d = clamp(Math.hypot(m.x - h.x, m.y - h.y) - 6, 5, 10), z = (h.z || 0) + 7, at = q => [h.x + c * d - s * q, h.y + s * d + c * q, z]; return Object.assign({ pull: d, gripZ: z, expr: 'grit' /* not words */ }, E.contact('handL', at(-2.2)), E.contact('handR', at(2.2))); } });
+  rig(h) { const m = B.m, a = angTo(h, m), c = Math.cos(a), s = Math.sin(a), d = clamp(Math.hypot(m.x - h.x, m.y - h.y) - 6, 5, 10), z = (h.z || 0) + 7, at = q => [h.x + c * d - s * q, h.y + s * d + c * q, z]; return Object.assign(Math.hypot(h.vx, h.vy) > 6 && characterOf(h).id === 'dan' ? { pose: 'crouch', expr: 'grit' } : { pull: d, gripZ: z, expr: 'grit' /* not words */ }, E.contact('handL', at(-2.2)), E.contact('handR', at(2.2))); } });
 const RST_HAULED = () => ({ rstHauled: true });
 /** the body after the heels, on every copy: along the floor behind whoever has it, its feet to him; let go it lies as it was dragged */
 function RST_follows(B, dt) {
   const m = B.m, h = B.u.who, on = !!h && !!h.act && h.act.atUse === B.u && h.act.name === 'HND_hold' /* not words */ && !h.dead; if (!on) { if (B.on) { B.on = false; m.lies.says = null; m.lies.still = false; sfxAt('hnd_body_stone', m, { vol: .4 }); } return; }
-  if (!B.on) { B.on = true; m.lies = { lie: 'back', says: RST_HAULED, t: 9 }; } m.lies.still = false; m.deadT = Math.min(m.deadT, 2); const dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1; m.facing = E.approachAng(m.facing, Math.atan2(dy, dx), dt * 10); if (d <= RST_BELL.gap) return;
+  if (!B.on) { B.on = true; const q = n => m.rig.worldOffset(m.rig.J[n]), H = q('head'), F1 = q('footL'), F2 = q('footR'); m.facing = Math.atan2((F1[1] + F2[1]) / 2 - H[1], (F1[0] + F2[0]) / 2 - H[0]); m.lies = { lie: 'back', says: RST_HAULED, t: 9 }; } m.lies.still = false; m.deadT = Math.min(m.deadT, 2); const dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1; m.facing = E.approachAng(m.facing, Math.atan2(dy, dx), dt * 10); if (d <= RST_BELL.gap) return;
   const k = (d - RST_BELL.gap) / d, x = m.x + dx * k, y = m.y + dy * k; if (!botWalkable(ED.L, x, y)) return; const went = Math.hypot(x - m.x, y - m.y); m.x = x; m.y = y; if (sfxRun(B, 'hnd_slide', went, 15, .25, m)) TRS_quiet(() => P.dust(m.x, m.y, 0, 2, { speed: 12, size: 1 }));
 }
 /** a light on it: another Warden's, not yet sure of anybody, that has none beside it */
