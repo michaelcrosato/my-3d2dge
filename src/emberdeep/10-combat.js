@@ -222,7 +222,7 @@ FX.bolt = o => {
   p.speed *= TUNE.projSpeed; p.vx = Math.cos(p.ang) * p.speed; p.vy = Math.sin(p.ang) * p.speed;
   const lk = p.look, e = EL(p.el || 'phys'); lk.color = lk.color || e.color; lk.core = lk.core || e.light; lk.size = lk.size || 2;
   p.update = dt => {
-    if (p.team === 'foe') dt *= DIFF.foeSpeed;   // (monster shots follow the Monster speed slider)
+    if (p.team === 'foe') dt *= DIFF.foeSpeed * BTR_drag(p);   // (monster shots follow the Monster speed slider, and go slower by one who is about to strike them back: 28d-batter.js)
     p.t += dt; if (p.t >= p.life) { end(); return false; }
     if (p.home && p.t > .08) {   // homing: the target is looked up ten times a second (a 110 search is ~200 grid cells), not every step
       if (!p.tg || !p.tg.alive || p.hitSet.has(p.tg) || (p.rt = (p.rt || 0) - dt) <= 0) { p.rt = .1; p.tg = nearestEnemy(p.team, p.x, p.y, 110, p.hitSet); }
