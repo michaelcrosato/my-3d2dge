@@ -209,10 +209,11 @@ The boss at the end of every fifth depth: life, damage and how fast its attack p
 | **Boss damage** (Strength) | Simple | 1× (0.05× to 20×) | Multiplies every boss’s damage. |
 | **Time on its knee** (Brought down) | Simple | 3.4 s (0 s to 12 s) | How long a boss kneels, spent, before it gets up again: it can be struck, and climbed (the use button). It is spent as each of its phases ends, when it has run into a wall, and when heavy blows, blasts, vents and bodies thrown at it have worn its balance down (the thin bar under its life). 0: bosses are never spent, and nobody gets up on one. |
 | **How easily it loses its balance** (Brought down) | Simple | 1× (0× to 10×) | How fast blows wear a boss’s balance down. 0: only the end of a phase and a wall bring it to its knee. |
-| **A stab from its back** (Brought down) | Simple | 3× (0× to 40×) | How hard you stab a boss you are riding, in blows of yours. |
+| **A stab from its back** (Brought down) | Simple | 4× (0× to 40×) | How hard you stab a boss you are riding, in blows of yours. |
 | **Stabs that bring it down** (Brought down) | Advanced | 3 (1 to 9) | How many stabs from its back bring a boss down, all its length. A wall you ride it into and a vent you ride it over count as one. |
+| **What the fall costs it** (Brought down) | Simple | 0.1× (0× to 0.5×) | The share of its whole life a boss loses as it comes down with all of its weight. 0: nothing. |
 | **How long it lies** (Brought down) | Simple | 3.6 s (0.2 s to 15 s) | How long a boss that has been brought down lies there with you on top of it, before it gets up and shakes you off. |
-| **A blow while it lies** (Brought down) | Advanced | 1.5× (0× to 40×) | How hard you strike down into a boss that lies under you, in blows of yours (it is Exposed as well meanwhile: a quarter more). |
+| **A blow while it lies** (Brought down) | Advanced | 2× (0× to 40×) | How hard you strike down into a boss that lies under you, in blows of yours (it is Exposed as well meanwhile: a quarter more). |
 | **Whoever it falls on** (Brought down) | Advanced | 6× (0× to 40×) | What a falling boss does to whoever of its own lies under the length of it, in blows of yours. |
 | **Time at its last** (Brought down) | Simple | 4 s (0 s to 12 s) | A boss whose life is gone goes down on its knees and waits this long for the last blow, which is yours to give (the use button). For the first second and a bit nothing else reaches it; after that any blow kills it, and at the end it dies by itself. 0: bosses just die. |
 | **What comes off a boss** (Brought down) | Advanced | 1× (0× to 20×) | How much gold is in what comes off a boss as it is brought down for the first time (a king’s crown, an egg sac, a shield). |

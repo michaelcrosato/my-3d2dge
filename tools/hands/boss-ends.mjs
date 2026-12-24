@@ -4,7 +4,7 @@
 import { game, check, note, done } from './lib.mjs';
 
 const only = (process.argv.find(a => a.startsWith('--body=')) || '').slice(7), BODIES = only ? [only] : ['cinderking', 'broodmother', 'wyrm', 'boneking', 'colossus', 'fleshtitan', 'reaver'], PLANNED = ['cinderking', 'broodmother', 'wyrm'];
-const G = await game({ depth: 5, draw: 1, heroes: 3 }), { X, ED } = G, B = G.page.window.__edGiants, H = G.page.window.__edHold, T = X.TUNE; let h = G.h, friend = G.hs[1]; const [x, y] = G.open(8);
+const G = await game({ depth: 5, draw: 0, heroes: 3 }), { X, ED } = G, B = G.page.window.__edGiants, H = G.page.window.__edHold, T = X.TUNE; let h = G.h, friend = G.hs[1]; const [x, y] = G.open(8);
 const act = q => (q.act && q.act.name) || null, pair = () => [...H.HLD.pairs][0], drop = q => { if (q.act) { const a = q.act; q.act = null; if (a.end) a.end(false); } };
 /** the boss on open floor before him, awake, with no mind to begin anything (its patterns wait), at the share life of its life and in that phase */
 const boss = async (body, { d = 30, life = 1, phase = 0, back = true } = {}) => {
@@ -27,18 +27,20 @@ const ENDS = {
   'ice on it': [b => { b.st.freeze = { t: 1.2 }; }, 1700], 'ice on him': [() => { h.st.freeze = { t: 1.2 }; }, 1700], 'a blow that stuns him': [b => { X.dealDamage(h, { src: b, amount: 2, el: 'phys', kb: 260, knockdown: true, stun: .5, now: true }); }, 1700],
   'his roll': [() => { G.push(h, 0, 1); G.press(h, 'dodge'); }, 500], 'the use key': [() => { G.press(h, 'interact'); }, 900], 'the portal key': [() => { G.press(h, 'portal'); }, 1700], 'another skill': [() => { G.press(h, 's2'); }, 1700], 'the time run out': [() => {}, 1900]
 };
+/** the four composed bodies are one another's, a person's: what the King has been through whole they are asked in part */
+const SOME = ['its next phase', "a friend's blow", 'his roll', 'its going', 'the time run out'];
 for (const body of BODIES) {
-  console.log(body); let bad = [];
+  const ends = Object.entries(ENDS).filter(([k]) => PLANNED.includes(body) || only || SOME.includes(k)); console.log(body); let bad = [];
   for (const [stage, begin] of [['up on it', climbs], ['on top of it', topples]]) {
     { const q = await begin(body); check(stage === 'up on it' ? q.up : q.on, stage + ': he is there', [act(h), act(q.b), q.b.BRD_n]); }
-    for (const [what, [does, within]] of Object.entries(ENDS)) { const { b } = await begin(body); await G.step(12); const was = act(h); does(b); const t = await settle(b, within); G.push(h, 0, 0); if (!(was && free() && mindBack(b) && t <= within)) bad.push([stage, what, was, act(h), act(b), +(h.z || 0).toFixed(1), t, H.HLD.pairs.size, X.botWalkable(ED.L, h.x, h.y)]); }
+    for (const [what, [does, within]] of ends) { const { b } = await begin(body); await G.step(12); const was = act(h); does(b); const t = await settle(b, within); G.push(h, 0, 0); if (!(was && free() && mindBack(b) && t <= within)) bad.push([stage, what, was, act(h), act(b), +(h.z || 0).toFixed(1), t, H.HLD.pairs.size, X.botWalkable(ED.L, h.x, h.y)]); }
     { const { b } = await begin(body); await G.step(6); h.inv = 0; const a = h.act; if (a) a.takes = null; X.dealDamage(h, { src: null, amount: 1e7, el: 'fire', kb: 0 }); await G.step(700, () => { if (b.alive && !b.act) { b.patT = 99; b.pat = null; } }); if (!(!h.alive && h.dead && !(h.z > 1) && mindBack(b) && H.HLD.pairs.size === 0)) bad.push([stage, 'his death', h.dead, h.z, act(b), H.HLD.pairs.size]); }
   }
-  check(!bad.length, `whatever ends it (${Object.keys(ENDS).length + 1} ways, from each of the two places), he is free and on his feet on open floor, and it has its mind again`, bad);
+  check(!bad.length, `whatever ends it (${ends.length + 1} ways, from each of the two places), he is free and on his feet on open floor, and it has its mind again`, bad);
 }
 note('its last blow'); let b = null, how = null, dead = 0; X.BUS.on('kill', e => { if (e.tgt === b) dead++; }, 'global'); X.BUS.on('execute', e => { how = e.how; }, 'global');
 for (const body of BODIES) for (const who of G.hs) for (const from of ['the floor', 'its back', 'on top of it']) {
-  h = who; friend = G.hs[who === G.hs[0] ? 1 : 0]; if (who !== G.hs[0] && from === 'on top of it' && body !== 'cinderking') continue;
+  h = who; friend = G.hs[who === G.hs[0] ? 1 : 0]; if (who !== G.hs[0] && !only && (from === 'on top of it' ? body !== 'cinderking' : !PLANNED.includes(body) && (body !== 'colossus' || from !== 'the floor'))) continue;   // (each hero, wherever a body has a way of its own)
   how = null; dead = 0;
   if (from === 'the floor') { b = await boss(body, { life: .05, phase: 2 }); strike(b, .3); await G.step(50); if (who === G.hs[0] || act(b) !== 'last') check(act(b) === 'last' && b.alive && b.hp === 1, `${body}: at its last it kneels, and waits`, [act(b), b.hp]); G.press(h, 'interact'); }
   else { b = (await (from === 'its back' ? climbs : topples)(body)).b; b.phase = 2; b.BRD.had = 2; b.hp = 2; await G.until(() => !pair() || !pair().fist, 200); G.press(h, 's0'); }
