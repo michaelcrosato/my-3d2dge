@@ -146,6 +146,7 @@ const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'd
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],
+  '48c-room-book.js': [['opened', "t.kind === 'GAT_seal'", 'a door that has given and a lid thrown open are the level\'s, whoever did it: the chest counts, the sleepers wake']],
   '90-scenes.js': [['heroDie', "BUS.on('heroDie', () => {})", 'an empty listener']]
 };
 /** each BUS.on(<a hero event>, ...) call's text in s, from its name to its closing bracket (strings and comments skipped) */

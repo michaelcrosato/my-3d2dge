@@ -8,8 +8,8 @@
  *    letters  . floor   c a candle   u an urn (it breaks)   b bones   k a skull   and what the ground itself is (RMS_GROUND): o a pillar   = a low wall   ~ a pit   , shallow water   # a bridge over a pit
  *             and the room's own, in put: a maker, given the spot and q (the room as it stands), that answers with the things and the
  *             props it made. Whatever stands in it is hidden, and nothing strikes it, until the room is open; it is made with the level, though, so that every copy of a shared world numbers it alike
- *    RMS_cut(L0, id, { cx, cy, side: 'N' | 'W', flip }, shut) -> q, or null where there is no rock for it: as the depth is built (from a placer's place). cx, cy: the cell of the wall its first M is; flip: the room
- *             mirrored. q: { id, cells, mouth, made, wall (the thing below), open }; it is in L0.rooms.extra from then on. shut: q => the thing that shuts it, in place of the cracked wall: a door that waits for a
+ *    RMS_cut(L0, id, { cx, cy, side: 'N' | 'W', flip, tag }, shut) -> q, or null where there is no rock for it: as the depth is built (from a placer's place). cx, cy: the cell of the wall its first M is; flip: the room
+ *             mirrored; tag: the word of its floor (left out: the hall's own). q: { id, cells, mouth, made, wall (the thing below), open }; it is in L0.rooms.extra from then on. shut: q => the thing that shuts it, in place of the cracked wall: a door that waits for a
  *             deed (48d-gates.js GAT_seal), which calls RMS_opens(q) as it gives, and RMS_looks(q, dt) each step. shut null: nothing does; it is dug as the depth is built, and stands open (48c-room-book.js)
  *    RMS_fits(L0, id, at) -> may it stand there: rock under all of it and a cell round it, and open floor before its mouth
  *
@@ -47,15 +47,18 @@ function RMS_cells(id, { cx, cy, side = 'N', flip = false }) {
 }
 /** the way from the mouth out onto the floor before it */
 const RMS_OUT = { N: [0, 1], W: [1, 0] };
+/** what a room asks of the map with its mouth at (0, 0), worked out once for each way it is turned: rock, every cell that has to be rock (its own, and one more round its floor), the furthest first; mouth: the cells of that */
+function RMS_asks(id, side, flip) {
+  const S = REG.rooms[id], K = side + (flip ? 1 : 0), A = S.asks || (S.asks = {}); if (A[K]) return A[K]; const C = RMS_cells(id, { cx: 0, cy: 0, side, flip }), rock = new Map(), put = (x, y) => rock.set(x + ',' + y, [x, y]);
+  for (const c of C) if (c.ch === 'M') put(c.cx, c.cy); else for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) put(c.cx + i, c.cy + j);
+  return A[K] = { rock: [...rock.values()].sort((a, b) => Math.abs(b[0]) + Math.abs(b[1]) - Math.abs(a[0]) - Math.abs(a[1])), mouth: C.filter(c => c.ch === 'M') };
+}
 function RMS_fits(L0, id, at) {
-  const m = L0.map, C = RMS_cells(id, at), [ox, oy] = RMS_OUT[at.side || 'N'], own = new Set(C.map(c => c.cx + ',' + c.cy)), rock = (x, y) => m.cell(x, y) === 1 && x > 0 && y > 0 && x < L0.w - 1 && y < L0.h - 1;
-  return C.every(c => {
-    if (!rock(c.cx, c.cy)) return false; if (c.ch === 'M') return m.walkable(c.cx + ox, c.cy + oy) && m.walkable(c.cx + 2 * ox, c.cy + 2 * oy);
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!own.has((c.cx + i) + ',' + (c.cy + j)) && !rock(c.cx + i, c.cy + j)) return false; return true;
-  });
+  const m = L0.map, w = L0.w, h = L0.h, side = at.side || 'N', { rock, mouth } = RMS_asks(id, side, !!at.flip), [ox, oy] = RMS_OUT[side]; for (const [i, j] of rock) { const x = at.cx + i, y = at.cy + j; if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1) || m.cells[y * w + x] !== 1) return false; }
+  return mouth.every(c => m.walkable(at.cx + c.cx + ox, at.cy + c.cy + oy) && m.walkable(at.cx + c.cx + 2 * ox, at.cy + c.cy + 2 * oy));
 }
 function RMS_cut(L0, id, at, shut = RMS_wall) {
-  if (!REG.rooms[id] || !RMS_fits(L0, id, at)) return null; const S = REG.rooms[id], C = RMS_cells(id, at), mouth = C.filter(c => c.ch === 'M'), xs = C.map(c => c.cx), ys = C.map(c => c.cy), x = Math.min(...xs), y = Math.min(...ys);
+  if (!REG.rooms[id] || !RMS_fits(L0, id, at)) return null; const S = REG.rooms[id], C = RMS_cells(id, at), mouth = C.filter(c => c.ch === 'M'); if (at.tag) for (const c of C) if (c.ch !== 'M') c.tag = at.tag; const xs = C.map(c => c.cx), ys = C.map(c => c.cy), x = Math.min(...xs), y = Math.min(...ys);
   const q = { id, side: at.side || 'N', flip: !!at.flip, cells: C, mouth, made: [], open: false, wall: null, look: 0, eye: 0, x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }; q.cx = q.x + q.w / 2; q.cy = q.y + q.h / 2;
   for (const c of C) { const fn = (S.put && S.put[c.ch]) || RMS_LETTERS[c.ch]; if (fn) q.made.push(...(fn(L0, (c.cx + .5) * T16, (c.cy + .5) * T16, q) || [])); }
   if (!shut) { q.open = true; changeFloor(L0, C.map(RMS_ground), { force: true }); return q; }   // (dug: whoever asked for it has the rest)

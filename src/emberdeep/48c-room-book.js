@@ -34,7 +34,7 @@
  *    WHO LIVES THERE is about something of its own by an act of RMB_HOME (abed, throned, bends, smiths, guards): RMB_foe puts one there; all of the pack are up as one is struck or a hero in sight comes near (RMB_rouse), and at home again when he comes back from town (RMB_again)
  * 3. NOT ROOMS   a plinth he climbs, to plunge from (the placer 'perches'), and broken low walls before those who shoot (the placer 'cover')
  *
- * On the wire each of its things is a few numbers (the end of this file); foes, loot and floor are the host's, the rest each copy shows by itself. window.__edBook is the tests' handle. Private names start with RMB_. Its words are lines (48c-room-book.lines.json: room.*).
+ * On the wire each of its things is a few numbers (the end of this file); foes, loot and floor are the host's, the rest each copy shows by itself. window.__edBook is the tests' handle. Private names start with RMB_. Its words are lines (48c-room-book.lines.json: chamber.*).
  * ============================================================================= */
 /** what the first visit of each planned depth has, in the order they are tried until there are as many as are wanted: the first is what the depth is to be remembered for, and no story is told twice in two depths that follow each other */
 const RMB_PLAN = { 3: ['gibbet'], 4: ['ring', 'vault', 'gap'], 5: ['ring_vault', 'smithy', 'library'], 6: ['vault', 'cellar', 'idol', 'cell'], 7: ['cell', 'vault'], 8: ['idol', 'barracks', 'vault'], 9: ['smithy', 'library'], 10: ['ring_vault', 'vault'], 11: ['barracks', 'vault'], 12: ['throne', 'gap', 'vault'], 13: ['gibbet'], 14: ['cellar', 'cell'], 15: ['ring_vault', 'idol', 'barracks', 'cell'] };
@@ -83,9 +83,9 @@ function RMB_at(q, u, v) { const M = q.mouth, mx = M.reduce((s, c) => s + c.cx +
 const RMB_before = (q, x, y) => { const [mx, my] = RMB_at(q, 0, 0); return q.side === 'W' ? [x, my] : [mx, y]; };
 /** a page of the book cut into the rock at `at`, or (seal) waiting behind a door; its floor paved, its gate hung, and the floor before it kept clear of what others set down after */
 function RMB_digs(L0, id, at, B, mech = null) {
-  const S = B.seal && mech, q = RMS_cut(L0, id, at, S ? p => GAT_seal(p, mech) : null); if (!q) return null; q.kind = 'made' /* not words */; q.page = B.id; const m = L0.map, W = L0.w;
-  if (S) { for (const c of q.cells) if (c.ch !== 'M') c.tag = 'slabs' /* not words */; addUse(L0, GAT_sealUse(q.wall)); RMB_counts(L0, q, false); } else {
-    (L0.rooms.extra || (L0.rooms.extra = [])).push(q); RMB_pave(L0, q.cells); if (B.gate) q.gate = GAT_gate(L0, q.mouth.map(c => [c.cx, c.cy]), q.side, { up: B.gate === 'up', fast: !!B.fast });
+  const S = B.seal && mech, q = RMS_cut(L0, id, Object.assign({ tag: 'slabs' /* not words */ }, at), S ? p => GAT_seal(p, mech) : null); if (!q) return null; q.kind = 'made' /* not words */; q.page = B.id;
+  if (S) { addUse(L0, GAT_sealUse(q.wall)); RMB_counts(L0, q, false); } else {
+    (L0.rooms.extra || (L0.rooms.extra = [])).push(q); if (B.gate) q.gate = GAT_gate(L0, q.mouth.map(c => [c.cx, c.cy]), q.side, { up: B.gate === 'up', fast: !!B.fast });
   }
   RMB_clears(L0, q); const [x, y] = RMB_at(q, 0, -20); q.door = [x, y]; addThing(L0, { kind: 'RMB_keep' /* not words */, x, y, r: RMB_K.keep, mark: false, hidden: true, solid: false, hittable: false, keep: true }); RMB_of(L0).rooms.push(q); if (q.gate && B.works) RMB_works(L0, q, B.works); if (S && REG.deeds[mech].brings) REG.deeds[mech].brings(L0, q.wall); if (B.after) B.after(L0, q); return q;
 }
@@ -110,21 +110,21 @@ function RMB_pave(L0, cells) { const m = L0.map, W = L0.w; changeFloor(L0, cells
 const RMB_mechs = L0 => (L0.mechs || []).filter(id => REG.deeds[id]);
 
 /* ---------- where they stand ---------- */
-/** the places room id has in L0, the best first: beside a hall, seen from the straight way if it can be, a few steps off it: [{ cx, cy, side, flip, s }]. W: TRS_way's answer. Every cell of a wall that has open floor before it is tried */
-function RMB_places(L0, id, W, far = []) {
-  const m = L0.map, out = [], w = L0.w, K = RMB_K;
+/** the places a room may have in L0, the best first: beside a hall, seen from the straight way if it can be, a few steps off it, and none of `far` near: [{ cx, cy, side, x, y, s }]. W: TRS_way's answer (it keeps them). Every cell of a wall that has open floor before it is looked at */
+function RMB_places(L0, W, far = []) {
+  if (W.RMB_at) return W.RMB_at.filter(a => far.every(q => Math.hypot(q[0] - a.x, q[1] - a.y) >= RMB_K.apart)); const m = L0.map, out = W.RMB_at = [], w = L0.w, K = RMB_K;
   for (const side of ['N', 'W']) { const [ox, oy] = RMS_OUT[side]; for (let cy = 2; cy < L0.h - 2; cy++) for (let cx = 2; cx < w - 2; cx++) {
     if (m.cells[cy * w + cx] !== 1 || !m.walkable(cx + ox, cy + oy) || !m.walkable(cx + 2 * ox, cy + 2 * oy)) continue; const x = (cx + .5 + 1.5 * ox) * T16, y = (cy + .5 + 1.5 * oy) * T16, off = W.off(x, y);
-    if (off < 0 || off > K.off[0] || Math.hypot(x - L0.start.x, y - L0.start.y) < K.far || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 60) || far.some(q => Math.hypot(q[0] - x, q[1] - y) < K.apart)) continue;
-    const s = (W.seen(x, y) ? 2 : .7) - Math.abs(off - K.off[1]) / 30 - (W.lane(x, y) ? .1 : 0) + (E.hash2(cx * 3 + (side === 'W' ? 1 : 0), cy + (L0.rec.seed % 997)) - .5) * .8 - (TRS_titled(L0, x, y) ? 1 : 0); out.push({ cx, cy, side, s });
+    if (off < 0 || off > K.off[0] || Math.hypot(x - L0.start.x, y - L0.start.y) < K.far || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 60)) continue;
+    const s = (W.seen(x, y) ? 2 : .7) - Math.abs(off - K.off[1]) / 30 - (W.lane(x, y) ? .1 : 0) + (E.hash2(cx * 3 + (side === 'W' ? 1 : 0), cy + (L0.rec.seed % 997)) - .5) * .8 - (TRS_titled(L0, x, y) ? 1 : 0); out.push({ cx, cy, side, x, y, s });
   } }
-  return out.sort((a, b) => b.s - a.s);
+  out.sort((a, b) => b.s - a.s); return RMB_places(L0, W, far);
 }
 /** room id set down in L0 at the best place it has there: q, or null */
 function RMB_place(L0, id, W, R, far) {
   const S = REG.rooms[id], B = Object.assign({ id }, S.book); if (!RMB_may(L0, id)) return null; if (B.lay) { const q = B.lay(L0, R, W, far); if (q) { q.page = id; RMB_of(L0).rooms.push(q); } return q; }
   // (first where nothing tall stands between its mouth and whoever looks, and no light of the place's before it, then wherever there is room)
-  const all = RMB_places(L0, id, W, far), seen = new Map(), open = at => { const k = at.cx + ',' + at.cy + at.side; if (!seen.has(k)) { const [ox, oy] = RMS_OUT[at.side], x = (at.cx + .5 + 1.3 * ox) * T16, y = (at.cy + .5 + 1.3 * oy) * T16; seen.set(k, !TRS_behind(L0, x + 8 * oy, y) && !L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 34)); } return seen.get(k); };
+  const all = RMB_places(L0, W, far), seen = new Map(), open = at => { const k = at.cx + ',' + at.cy + at.side; if (!seen.has(k)) { const [ox, oy] = RMS_OUT[at.side], x = (at.cx + .5 + 1.3 * ox) * T16, y = (at.cy + .5 + 1.3 * oy) * T16; seen.set(k, !TRS_behind(L0, x + 8 * oy, y) && !L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 34)); } return seen.get(k); };
   for (const size of B.sizes || [id]) for (const mech of B.seal ? RMB_mechs(L0) : [null]) for (const clear of [true, false]) { const D = mech && REG.deeds[mech], flip = R.chance(.5); for (const at of all) for (const f of [flip, !flip]) { const a = Object.assign({}, at, { flip: f }); if (!RMS_fits(L0, size, a) || open(at) !== clear || (L0.runes || []).some(q => { const [x, y] = [(a.cx + .5) * T16, (a.cy + .5) * T16]; return Math.hypot(q.x - x, q.y - y) < 30; }) || (D && D.may && !D.may(L0, (a.cx + .5 + RMS_OUT[a.side][0]) * T16, (a.cy + .5 + RMS_OUT[a.side][1]) * T16))) continue; const q = RMB_digs(L0, size, a, B, mech); if (q) return q; } }
   return null;
 }
@@ -154,7 +154,7 @@ function RMB_ring(L0, x, y, q, turn = Math.PI / 2) {
   const t = addThing(L0, { kind: 'RMB_ring' /* not words */, x, y, r: 9, top: 13, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', q, facing: turn, st: 0, n: 0, gone: 0, posts, foes: [], wait: 0, t: 0, lid: 0, lidV: 0, wob: 0, by: null, snap: posts.map(() => 9), lamp: posts.map(() => 0),
     onHit(hit) { const h = heroOf(hit && hit.src); if (this.st || !h) return; if (RMB_all(this.q)) RMB_ringBegins(this, h); else RMB_ringRattles(this); }, update(dt, L1) { RMB_ringStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawRing(this, r); } });
   for (const [a, b] of posts) addThing(L0, { kind: 'RMB_post' /* not words */, x: a, y: b, r: 4, top: 18, solid: true, hittable: false, keep: true, mats: GAT_stone(.04), draw(r) { r.shape('rmb:post', this.x, this.y, 0, { facing: Math.PI / 2, mats: this.mats }); } });
-  addUse(L0, { thing: t, r: 12, text: () => TX(RMB_all(q) ? 'room.prompt.ring' : 'room.prompt.ring.all'), verb: () => TX('room.verb.ring'), can: () => !t.st, get press() { return RMB_all(q) ? h => { RMB_strikesOff(h, t); return true; } : undefined; } }); q.ring = t; return t;
+  addUse(L0, { thing: t, r: 12, text: () => TX(RMB_all(q) ? 'chamber.prompt.ring' : 'chamber.prompt.ring.all'), verb: () => TX('chamber.verb.ring'), can: () => !t.st, get press() { return RMB_all(q) ? h => { RMB_strikesOff(h, t); return true; } : undefined; } }); q.ring = t; return t;
 }
 /** does every standing hero stand in room q: nobody is shut out of it, and nobody in it alone while a friend looks on */
 const RMB_all = q => standing().length > 0 && standing().every(h => RMB_in(q, h));
@@ -239,7 +239,7 @@ function RMB_captiveStep(t, dt, L0) {
   t.t += dt; if (t.bubble && (t.bubble.t -= dt) <= 0) t.bubble = null; if (t.st === 4) return; const h = nearestHero(t.x, t.y), d = h ? Math.hypot(h.x - t.x, h.y - t.y) : 1e9; if (d > 420 && !t.st) return; const rs = { x: t.x, y: t.y, z: t.z, vx: 0, vy: 0, facing: t.facing }, go = t.st;
   if (t.st === 0) {   // (he sits at the back; as he sees somebody he is at the bars, where he is seen between them from every side one looks from)
     const sees = d < RMB_CAP.call && (t.held || L0.map.los(...(t.bars || t.home), h.x, h.y)); if (sees && !t.seen) { t.seen = true; t.call = 0; } if (sees) t.facing = E.approachAng(t.facing, angTo(t, h), dt * 7);
-    if (sees && (t.call -= dt) <= 0) { t.call = 5.5; RMB_say(t, 'room.captive.call_' + (1 + (t.who + t.said++) % 3)); sfxAt('hnd_blade_shield', t, { vol: .35, pitch: 1.5, far: 2 }); }
+    if (sees && (t.call -= dt) <= 0) { t.call = 5.5; RMB_say(t, 'chamber.captive.call_' + (1 + (t.who + t.said++) % 3)); sfxAt('hnd_blade_shield', t, { vol: .35, pitch: 1.5, far: 2 }); }
     const e = t.bars && sees ? t.bars : t.home, l = Math.hypot(e[0] - t.x, e[1] - t.y), v = l > 1 ? Math.min(70, l / Math.max(dt, 1e-4)) : 0, a = Math.atan2(e[1] - t.y, e[0] - t.x); if (v) { t.x += Math.cos(a) * v * dt; t.y += Math.sin(a) * v * dt; rs.vx = Math.cos(a) * v; rs.vy = Math.sin(a) * v; if (!sees) t.facing = E.approachAng(t.facing, a, dt * 9); }
     if (!v || l < 6) Object.assign(rs, !sees ? { sit: true } : (t.t * .9) % 3 < 2.2 ? { act: 'wave', expr: 'shout' } : { act: 'beckon', expr: 'shout' });
   } else if (t.st === 1) {   // (out, bent under the gate, to a step before whoever let him out)
@@ -249,7 +249,7 @@ function RMB_captiveStep(t, dt, L0) {
   rs.x = t.x; rs.y = t.y; rs.facing = t.facing; if (go) rs.z = t.z = Math.max(0, t.z - dt * 60); t.rig.update(dt, rs);
 }
 /** he bows, throws his arms up, and what he has is his who let him out (each hero of a party has some) */
-function RMB_thanks(t) { if (t.st >= 2) return; t.st = 2; t.t = 0; RMB_say(t, 'room.captive.thanks_' + (1 + t.who % 4), 2.6); sfxAt('hnd_coins', t); TRS_quiet(() => P.glints(t.x, t.y, 14, 8, '#ffe9a0', 14)); handsEvent('freed', { thing: t, by: t.by || nearestHero(t.x, t.y), why: 'friend' }); RMB_pays(t.x, t.y, t.by, { items: 1, first: 1, boost: .3, heap: .6, piles: 4, flask: .8, wide: 2.2, up: 110 }); }
+function RMB_thanks(t) { if (t.st >= 2) return; t.st = 2; t.t = 0; RMB_say(t, 'chamber.captive.thanks_' + (1 + t.who % 4), 2.6); sfxAt('hnd_coins', t); TRS_quiet(() => P.glints(t.x, t.y, 14, 8, '#ffe9a0', 14)); handsEvent('freed', { thing: t, by: t.by || nearestHero(t.x, t.y), why: 'friend' }); RMB_pays(t.x, t.y, t.by, { items: 1, first: 1, boost: .3, heap: .6, piles: 4, flask: .8, wide: 2.2, up: 110 }); }
 /** a page out of his boot, and he is drawn into a line of light */
 function RMB_goesHome(t) { if (t.st >= 3) return; t.st = 3; t.t = 0; sfxAt('hnd_page', t); sfxAt('warp', t, { vol: .5, pitch: 1.1 }); TRS_quiet(() => { P.ring(t.x, t.y, 3, 26, '#8fe3ff', .4); P.glints(t.x, t.y, 14, 12, '#dff8ff', 22); }); }
 function RMB_drawCaptive(t, r) {
@@ -261,7 +261,7 @@ def('rooms', 'cell', { rows: ['b...j', '..P..', '.....', ' MM  '],   // (not wor
   put: {
   P: (L0, x, y, q) => { RMB_shape(L0, 'emberdeep:bedroll' /* not words */, x + (q.side === 'W' ? 0 : -18), y + (q.side === 'W' ? -18 : -8), .2, .62); q.who = RMB_captive(L0, x, y, q.side === 'W' ? 0 : Math.PI / 2); return [q.who]; },
   j: (L0, x, y) => { const p = RMB_prop(L0, 'candle' /* not words */, x, y, { size: 1.5 }); addThing(L0, { kind: 'RMB_glow' /* not words */, x, y, r: 3, solid: false, hittable: false, keep: true, draw(r) { if (r.visible(this.x, this.y, 0, 60, 60, 60)) L.add(this.x, this.y, 10, 62 + 3 * Math.sin(game.time * 7 + this.x), .8, { color: '#ffc070' }); } }); return [p]; }   // (a jailer's candle, and light enough to see who sits there)
-}, book: { share: 3, gate: 'shut', like: 'gibbet', after(L0, q) { const t = q.who, g = q.gate; t.bars = [g.x - 11 * g.out[0] - 7 * g.out[1], g.y - 11 * g.out[1] - 7 * g.out[0]]; g.stays = true; g.waits = () => !t.st || t.st > 1; g.borne = h => { const [x, y] = RMB_at(q, 0, -34); t.duck = true; RMB_frees(t, h, [x + (h.x > x ? -9 : 9) * (q.side === 'N' ? 1 : 0), y + (h.y > y ? -9 : 9) * (q.side === 'W' ? 1 : 0)]); }; g.dim = () => t.st < 2 && t.seen; g.line = 'room.prompt.cell'; g.verb = 'room.verb.cell'; } } });
+}, book: { share: 3, gate: 'shut', like: 'gibbet', after(L0, q) { const t = q.who, g = q.gate; t.bars = [g.x - 11 * g.out[0] - 7 * g.out[1], g.y - 11 * g.out[1] - 7 * g.out[0]]; g.stays = true; g.waits = () => !t.st || t.st > 1; g.borne = h => { const [x, y] = RMB_at(q, 0, -34); t.duck = true; RMB_frees(t, h, [x + (h.x > x ? -9 : 9) * (q.side === 'N' ? 1 : 0), y + (h.y > y ? -9 : 9) * (q.side === 'W' ? 1 : 0)]); }; g.dim = () => t.st < 2 && t.seen; g.line = 'chamber.prompt.cell'; g.verb = 'chamber.verb.cell'; } } });
 
 /* ---------- 4. THE VAULT ----------
  * Rock till its door has had what it asks for (48d-gates.js: def('deeds')); then a small chamber, and in it what was worth it */
@@ -376,7 +376,7 @@ const RMB_ROCK = { r: 19, scale: 2.1, wait: .95, acc: 190, top: 168, from: 40 };
 function RMB_idol(L0, x, y, q) {
   const [ox, oy] = RMS_OUT[q.side], t = addThing(L0, { kind: 'RMB_idol' /* not words */, x, y, r: 6, top: 22, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', q, st: 0, t: 0, by: null, a: q.side === 'W' ? 0 : Math.PI / 2, mats: GAT_stone(.08), rock: { x: x - ox * RMB_ROCK.from, y: y - oy * RMB_ROCK.from, v: 0, went: 0, on: 0, hit: new Set() }, out: [ox, oy],
     onHit(hit) { const h = heroOf(hit && hit.src); if (!this.st && h) RMB_taken(this, h); }, update(dt, L1) { RMB_idolStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawIdol(this, r); } });
-  addUse(L0, { thing: t, r: 12, text: () => TX('room.prompt.idol'), verb: () => TX('room.verb.idol'), can: () => !t.st, bot: () => false, press: h => { RMB_grabs(h, t); return true; } }); return t;
+  addUse(L0, { thing: t, r: 12, text: () => TX('chamber.prompt.idol'), verb: () => TX('chamber.verb.idol'), can: () => !t.st, bot: () => false, press: h => { RMB_grabs(h, t); return true; } }); return t;
 }
 /** both hands on it, and it is his: a quarter of a second */
 function RMB_grabs(h, t) {
@@ -447,7 +447,7 @@ def('ai', 'RMB_bolts', { stops() {}, update(m, dt) {
   if (a.left <= 0 || (end && a.left < RMB_CASK.secs - 3)) { RMB_caskGone(m.x, m.y); m.gone = true; m.alive = false; const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1); }
 } });
 /** away down a hole, and a laugh out of it (one of NET_MAKERS) */
-function RMB_caskGone(x, y) { TRS_quiet(() => { P.smoke(x, y, 6, 7, { size: 4, color: '#6a5a50', dark: '#2a2220', light: '#a89a8a' }); P.dust(x, y, 0, 10, { speed: 50 }); P.text(x, y, 26, TX('room.cask.gone'), '#ffd36a', {}); }); sfxAt('hnd_earth', { x, y }); sfxAt('hnd_slip', { x, y }, { pitch: 1.6 }); }
+function RMB_caskGone(x, y) { TRS_quiet(() => { P.smoke(x, y, 6, 7, { size: 4, color: '#6a5a50', dark: '#2a2220', light: '#a89a8a' }); P.dust(x, y, 0, 10, { speed: 50 }); P.text(x, y, 26, TX('chamber.cask.gone'), '#ffd36a', {}); }); sfxAt('hnd_earth', { x, y }); sfxAt('hnd_slip', { x, y }, { pitch: 1.6 }); }
 def('archetypes', 'cask', { name: TX('monster.cask.name'), tags: ['human', 'agile'], minDepth: 3, weight: 1, noPack: true, hp: 74, dmg: 1, speed: 86, r: 6, xp: 30, head: 24, mass: 1.4, ai: 'RMB_bolts' /* not words */, noLoot: true,
   rig: { size: .82, weapon: null, colors: { skin: '#c89a78', hair: '#3a2a1e', cloth: '#4a3a2e', pants: '#6a5a3e', boot: '#3a2a1e' } }, attacks: [{ move: 'jab', dmg: 1 }],
   onSpawn(m) { m.noLoot = true; const draw = m.drawExtra; m.drawExtra = (g, ox, oy, view) => { if (draw) draw(g, ox, oy, view); const v = Math.hypot(m.vx, m.vy), run = m.alive ? clamp(v / 40, 0, 1) : 0, down = m.alive ? 0 : clamp(m.deadT * 5, 0, 1); if (down < 1) RMB_paintCask(g, ox, oy, view, 5.5 * run + 1.2 * Math.abs(Math.sin((m.rig.phase || 0))) * run + (m.z > 1 ? 4 : 0), 1, Math.sin(m.rig.phase || 0) * .5 * run); }; MON_guard(m, RMB_caskHit); } });
@@ -466,13 +466,13 @@ def('rooms', 'library', { rows: ['SSS.SSSS', 'c......c', '........', '...L....',
 function RMB_tomeMap(L0, x, y, q) {
   const t = addThing(L0, { kind: 'RMB_atlas' /* not words */, x, y, r: 5, top: 14, solid: true, hittable: false, keep: true, mapColor: '#8fe3ff', q, st: 0, t: 0, a: q.side === 'W' ? 0 : Math.PI / 2, update(dt) { this.t += dt; const h = nearestHero(this.x, this.y); if (h && Math.hypot(h.x - this.x, h.y - this.y) < 120) TRS_quiet(() => { if (Math.random() < dt * (this.st ? 1.2 : 5)) P.add({ kind: 'ember', x: this.x + TRS_r(-6, 6), y: this.y + TRS_r(-4, 4), z: 16, vz: TRS_r(8, 18), drag: .5, max: 1.4, color: Math.random() < .5 ? '#fff2c4' : '#8fe3ff' }); }); },
     draw(r) { if (!r.visible(this.x, this.y, 0, 50, 60, 50)) return; r.shape('rmb:lectern', this.x, this.y, 0, { facing: this.a }); const p = Math.sin(game.time * 2), k = this.st ? .35 : 1; L.add(this.x, this.y + 3, 20, 64 + 3 * p, .8 * k, { color: '#bfe8ff' }); r.decal(() => r.groundDisc(this.x, this.y, 16 + p, '#8fe3ff', .13 * k), { emissive: .5 }); } });
-  addUse(L0, { thing: t, r: 12, text: () => TX('room.prompt.map'), verb: () => TX('room.verb.map'), can: () => !t.st, press: h => { RMB_reads(h, t); return true; } }); return t;
+  addUse(L0, { thing: t, r: 12, text: () => TX('chamber.prompt.map'), verb: () => TX('chamber.verb.map'), can: () => !t.st, press: h => { RMB_reads(h, t); return true; } }); return t;
 }
 /** he reads it as he reads a tome (28a-arts.js: the word artRead), and the pages are all about him */
 function RMB_reads(h, t) { const T = .7; let done = false; sfxAt('hnd_page', h); startAction(h, { name: 'RMB_read' /* not words */, atUse: t.use, cancel: true, moveK: 0, face: angTo(h, t), rig: { artRead: .001 }, update(dt) { this.t += dt; h.vx = h.vy = 0; this.rig = { artRead: clamp(.001 + this.t / T, .001, .999) }; if (!done && this.t > T * .55) { done = true; asWorld(() => RMB_known(t, h), t.use); } if (this.t > T * .75) this.free = true; return this.t < T; } }); }
 /** the whole depth is known, to everybody (a depth has one map), on every copy */
 function RMB_known(t, h) {
-  if (t.st) return; t.st = 1; const L0 = ED.L; MOV.applied = true; L0.seen.fill(1); L0.seenV = (L0.seenV || 0) + 1; sfx('hnd_secret', { vol: 1 }); sfxAt('hnd_page', t, { pitch: .8 }); if (h) handsEvent('read', { h, what: 'map' /* not words */, thing: t }); notify(CAPS(TX('room.map.known')), '#8fe3ff', 3);
+  if (t.st) return; t.st = 1; const L0 = ED.L; MOV.applied = true; L0.seen.fill(1); L0.seenV = (L0.seenV || 0) + 1; sfx('hnd_secret', { vol: 1 }); sfxAt('hnd_page', t, { pitch: .8 }); if (h) handsEvent('read', { h, what: 'map' /* not words */, thing: t }); notify(CAPS(TX('chamber.map.known')), '#8fe3ff', 3);
   TRS_quiet(() => { P.ring(t.x, t.y, 4, 120, '#8fe3ff', .8); P.glints(t.x, t.y, 18, 16, '#dff8ff', 24); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = TRS_r(30, 110); P.add({ kind: 'bit', x: t.x, y: t.y, z: 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: TRS_r(60, 190), g: 130, drag: 1.5, max: TRS_r(1.4, 2.6), size: 2, color: i % 3 ? '#f4ead0' : '#cfe8ff' }); } });
 }
 
@@ -498,16 +498,18 @@ function RMB_smithing(m, a, dt) {
 function RMB_forge(L0, x, y, q) {
   const f = q.side === 'W' ? 0 : Math.PI / 2, t = addThing(L0, { kind: 'RMB_forge' /* not words */, x, y, r: 10, top: 30, solid: true, hittable: false, keep: true, mapColor: '#ff9a4a', f, had: [], t: 0, flare: 0, update(dt) { this.t += dt; this.flare = Math.max(0, this.flare - dt); TRS_quiet(() => { if (Math.random() < dt * (7 + 60 * this.flare)) P.add({ kind: 'ember', x: this.x + TRS_r(-9, 9), y: this.y + TRS_r(-2, 6), z: 12, vz: TRS_r(16, 46), vx: TRS_r(-6, 6), drag: .5, max: 1.2, color: '#ffa04a' }); }); },
     draw(r) { if (!r.visible(this.x, this.y, 0, 60, 80, 60)) return; const w = Math.sin(game.time * 6 + this.x); r.shape('rmb:forge', this.x, this.y, 0, { facing: this.f, params: { l: w > 0 ? 1 : 0 } }); L.add(this.x + Math.cos(this.f) * 12, this.y + Math.sin(this.f) * 12, 16, 112 + 4 * w + 40 * this.flare, 1.1 + this.flare, { color: '#ff8a3a' }); L.heat(this.x, this.y, 22, 10, 1); r.decal(() => r.groundDisc(this.x + Math.cos(this.f) * 14, this.y + Math.sin(this.f) * 14, 16 + w, '#ff7a2a', .16), { emissive: .6 }); } });
-  addUse(L0, { thing: t, r: 14, text: () => TX('room.prompt.forge'), verb: () => TX('room.verb.forge'), can: h => !t.had.includes(TRS_who(h)), press: h => { RMB_quenches(h, t); return true; } }); return t;
+  addUse(L0, { thing: t, r: 14, text: () => TX('chamber.prompt.forge'), verb: () => TX('chamber.verb.forge'), can: h => !t.had.includes(TRS_who(h)), press: h => { RMB_quenches(h, t); return true; } }); return t;
 }
 /** his blade in the coals, and out again, white: from then on what it strikes burns, till the depth ends */
 function RMB_quenches(h, t) { const T = .62; let done = false; sfxAt('hnd_fire', t); startAction(h, { name: 'RMB_quench' /* not words */, atUse: t.use, cancel: true, moveK: 0, face: angTo(h, t), rig: {}, update(dt) { this.t += dt; h.vx = h.vy = 0; const u = this.t / T, p = [t.x, t.y, 11 * MOV_tall(game.view)]; this.rig = u < .6 ? Object.assign({ lean: .3, crouch: .3, expr: 'angry' }, E.contact('handR', p, Math.min(1, u * 5))) : { pose: 'cheer', expr: 'shout' }; if (!done && u > .55) { done = true; asWorld(() => RMB_tempered(h, t), t.use); } if (u > .75) this.free = true; return this.t < T; } }); }
 function RMB_tempered(h, t) {
   const w = TRS_who(h); if (t.had.includes(w)) return; t.had.push(w); t.flare = 1; MOV.applied = true; sfxAt('hnd_fire', h, { pitch: 1.3 }); sfxAt('hnd_blade_out', h, { pitch: .8 }); TRS_quiet(() => { P.fire(h.x, h.y, 14, 9, { size: 3, speed: 40 }); P.ring(h.x, h.y, 4, 40, '#ffb050', .4); P.sparks(h.x, h.y, 16, 16); }); shake(2); if (ED.net === 'client') return;
-  h.buffs = h.buffs.filter(b => b.id !== 'RMB_hot'); h.buffs.push({ id: 'RMB_hot' /* not words */, name: TX('room.forge.buff'), color: '#ff8a3a', t: 1e6, glyph: 'flame' /* not words */, stats: { incDmg: 15, incFire: 25 } }); computeStats(h);
+  h.buffs = h.buffs.filter(b => b.id !== 'RMB_hot'); h.buffs.push({ id: 'RMB_hot' /* not words */, name: TX('chamber.forge.buff'), color: '#ff8a3a', t: 1e6, glyph: 'flame' /* not words */, stats: { incDmg: 15, incFire: 25 } }); computeStats(h);
 }
 const RMB_hot = h => !!h && !!h.buffs && h.buffs.some(b => b.id === 'RMB_hot');
-BUS.on('hit', e => { const h = heroOf(e.src), m = e.tgt; if (!h || !m || m.team !== 'foe' || !m.alive || !e.hit || ED.net === 'client' || !(e.hit.tags || []).includes('melee') || !RMB_hot(h)) return; applyStatus(m, 'burn', (e.hit.statusPower || e.dmg * .3) * .8, h); TRS_quiet(() => P.add({ kind: 'ember', x: m.x, y: m.y, z: 14, vz: 40, max: .6, color: '#ffa04a' })); }, 'global');
+/** what his own weapon's blows are called among a blow's tags: what his first skill is, a blade's or a quill's */
+const RMB_strikes = h => { const S = REG.skills[characterOf(h).skills[0]]; return S && !S.tags.includes('melee') && S.tags.includes('proj') ? 'proj' : 'melee'; };
+BUS.on('hit', e => { const h = heroOf(e.src), m = e.tgt; if (!h || !m || m.team !== 'foe' || !m.alive || !e.hit || ED.net === 'client' || !RMB_hot(h) || !(e.hit.tags || []).includes(RMB_strikes(h))) return; applyStatus(m, 'burn', (e.hit.statusPower || e.dmg * .3) * .8, h); TRS_quiet(() => P.add({ kind: 'ember', x: m.x, y: m.y, z: 14, vz: 40, max: .6, color: '#ffa04a' })); }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (RMB_hot(h)) { h.buffs = h.buffs.filter(b => b.id !== 'RMB_hot'); computeStats(h); } }, 'global');
 BUS.on('step', e => { if (!e.L || ED.mode !== 'level') return; for (const h of PTY.all || ED.heroes) if (RMB_hot(h) && !h.dead && h.rig && h.rig.tip) { const p = h.rig.tip(); if (p) TRS_quiet(() => { if (Math.random() < e.dt * 16) P.add({ kind: 'ember', x: p[0], y: p[1], z: p[2], vz: 12, drag: 1.4, max: .5, color: Math.random() < .4 ? '#ffe08a' : '#ff8a3a' }); }); } }, 'global');
 
@@ -530,7 +532,11 @@ function RMB_gibbet(L0, R, W, far) {
   for (const p of L0.props) if (!(p.z > 0) && Math.hypot(p.x - x + c * 14, p.y - y + s * 14) < 34) p.hidden = true; for (const t of L0.things) if (t.kind === 'deco' && !t.overVoid && Math.hypot(t.x - x + c * 14, t.y - y + s * 14) < 30) { t.hidden = true; t.solid = false; }
   const t = q.cage = addThing(L0, { kind: 'RMB_cage' /* not words */, x: x + c * 4, y: y + s * 4, r: 5, top: 40, solid: true, hittable: false, keep: true, a, at: 0, sway: 0, open: 0, t: 0, mapColor: '#8fe3ff', q, update(dt) { RMB_cageStep(this, dt); }, draw(r) { RMB_drawCage(this, r); } });
   q.who = RMB_captive(L0, x + c * RMB_GIB.out, y + s * RMB_GIB.out, a + Math.PI, { held: true, z: RMB_GIB.up }); q.who.cage = t; t.who = q.who;
-  t.wind = GAT_windlass(L0, x - c * 9 - s * 17, y - s * 9 + c * 17, a + Math.PI, { text: 'room.prompt.gibbet', verb: 'room.verb.gibbet', what: 'cell', done: h => RMB_frees(q.who, h, [x - c * 24 + s * 19, y - s * 24 - c * 19]) }); return q;
+  t.wind = GAT_windlass(L0, x - c * 9 - s * 17, y - s * 9 + c * 17, a + Math.PI, { text: 'chamber.prompt.gibbet', verb: 'chamber.verb.gibbet', what: 'cell', done: h => RMB_frees(q.who, h, RMB_ashore(ED.L, x, y, a, h)) }); return q;
+}
+/** where whoever comes out of it runs to: open floor clear of the cage, the crane and h, and of those the nearest to whoever looks, so that nothing stands before him as he thanks him */
+function RMB_ashore(L0, x, y, a, h) {
+  const c = Math.cos(a), s = Math.sin(a); let best = [x - c * 24 + s * 19, y - s * 24 - c * 19], bs = -1e9; for (const [u, v] of [[-26, 42], [-26, -42], [-46, 30], [-46, -30], [-52, 0], [-34, 34], [-34, -34], [-24, -19]]) { const X = x + c * u - s * v, Y = y + s * u + c * v, d = h ? Math.hypot(X - h.x, Y - h.y) : 30; if (!botWalkable(L0, X, Y) || !L0.map.los(x - c * 20, y - s * 20, X, Y) || d < 15 || d > 60) continue; const n = X + Y; if (n > bs) { bs = n; best = [X, Y]; } } return best;
 }
 /** where the cage hangs now, by how far it is wound in: out over the dark, up a little, in over the rim, and down */
 function RMB_cageAt(t) { const k = t.at, c = Math.cos(t.a), s = Math.sin(t.a), d = lerp(RMB_GIB.out, -RMB_GIB.lands, E.ease.inOut(clamp((k - .15) / .65, 0, 1))), z = RMB_GIB.up * (k < .2 ? 1 + .5 * k / .2 : k < .8 ? 1.5 : 1.5 * (1 - E.ease.inQuad((k - .8) / .2))), w = Math.sin(t.t * 1.3) * (1.6 + 3 * t.sway) * (1 - k); return [t.x + c * (d - 4) - s * w, t.y + s * (d - 4) + c * w, z]; }
@@ -556,12 +562,12 @@ def('rooms', 'gibbet', { rows: [' '],   // (not words: its plan, a letter a cell
 const RMB_UP = { top: 13, hop: .24, off: .22, many: 2, near: [34, 110] };
 function RMB_plinth(L0, x, y, face = Math.PI / 2) {
   const t = addThing(L0, { kind: 'RMB_plinth' /* not words */, x, y, r: 8.5, top: RMB_UP.top, solid: true, hittable: false, keep: true, face, mats: GAT_stone(.1), draw(r) { if (!r.visible(this.x, this.y, 0, 30, 50, 30)) return; r.shape('rmb:plinth', this.x, this.y, 0, { facing: this.face, mats: this.mats, bias: this.use && this.use.who ? -7 : 0 }); if (!(this.use && this.use.who)) HNA_spark(r, this.x + 4, this.y + 4, (RMB_UP.top + 2) * MOV_tall(r.view), game.time + this.x, 1.5); } });
-  addUse(L0, { thing: t, r: 9, rank: -1, fight: true, text: () => TX('room.prompt.climb'), verb: () => TX('room.verb.climb'), bot: () => false, press: h => RMB_climbs(h, t) }); return t;
+  addUse(L0, { thing: t, r: 9, rank: -1, fight: true, text: () => TX('chamber.prompt.climb'), verb: () => TX('chamber.verb.climb'), bot: () => false, press: h => RMB_climbs(h, t) }); return t;
 }
 function RMB_climbs(h, t) {
   const L0 = ED.L, x0 = h.x, y0 = h.y, K = RMB_UP; let part = 'up' /* not words */, u = 0, held = 0, way = Math.atan2(y0 - t.y, x0 - t.x), from = null, still = true; MOV.applied = true; sfxAt('hnd_grip', h, { vol: .5 }); sfxAt('hnd_whoosh', h, { vol: .4, pitch: 1.3 });
   const foot = a => { const d = t.r + (h.r || 5) + 2.5; return [t.x + Math.cos(a) * d, t.y + Math.sin(a) * d]; }, open = a => botWalkable(L0, ...foot(a)), down = a => { let b = a; for (let k = 0; k < 9 && !open(b); k++) b = a + (k & 1 ? 1 : -1) * Math.ceil((k + 1) / 2) * .7; part = 'off' /* not words */; u = 0; from = [h.x, h.y, foot(b)]; way = b; };
-  return !!startAction(h, { name: 'RMB_perch' /* not words */, atUse: t.use, up: t, k: .0005, ring: 0, cancel: false, collide: false, placed: true, quiet: true, moveK: 0, face: h.facing, z: 0, rig: { air: true }, dives: () => part === 'stand', use: () => (part === 'stand' && u > .12 ? [TX('room.prompt.down'), TX('room.verb.down'), () => { if (part === 'stand') down(way); }] : null),
+  return !!startAction(h, { name: 'RMB_perch' /* not words */, atUse: t.use, up: t, k: .0005, ring: 0, cancel: false, collide: false, placed: true, quiet: true, moveK: 0, face: h.facing, z: 0, rig: { air: true }, dives: () => part === 'stand', use: () => (part === 'stand' && u > .12 ? [TX('chamber.prompt.down'), TX('chamber.verb.down'), () => { if (part === 'stand') down(way); }] : null),
     update(dt) {
       this.t += dt; h.vx = h.vy = 0; if (ED.L !== L0) return false; const s = MOV_stick(h), on = Math.hypot(s[0], s[1]) > .4;
       if (part === 'up') { u = Math.min(1, u + dt / K.hop); const e = E.ease.outQuad(u); h.x = lerp(x0, t.x, e); h.y = lerp(y0, t.y, e); this.z = h.z = lerp(0, K.top, e) + 9 * Math.sin(Math.PI * u); this.rig = { air: true }; still = on; if (u >= 1) { part = 'stand'; u = 0; h.rig.kick(3); sfxAt('hnd_body_soft', t, { vol: .5 }); TRS_quiet(() => P.dust(t.x, t.y, K.top, 4, { speed: 20 })); } return true; }

@@ -1,30 +1,32 @@
 /* =============================================================================
- * GATES, AND HOW THEY OPEN (docs/HANDOFF-HANDS.md, B3; DESIGN.md, Hands: gates)
+ * GATES, AND HOW THEY OPEN (docs/HANDOFF-HANDS.md, B3; DESIGN.md, Hands: rooms and gates)
  * What stands between a hall and a room made by hand (48c-room-book.js), and what hands, weights and the depth's own element do to it. Any part may use all of it.
  *
  * 1. A GRATE (the thing GAT_gate) in a doorway one to three cells wide, two jambs and a beam over it, where it goes up. Shut, nobody walks through and everybody sees, shoots and is heard through: its cells are floor that is
  *    blocked. It has a weight: let go it falls, and who is under it as it lands is crushed (TUNE.gateHit), to the name of whose doing it is (t.by).
- *      GAT_gate(L0, cells, side, o) -> t      cells: [[cx, cy], ...], side: 'N' or 'W', the side of a hall its room lies to. o: up (it stands open), fast (nobody heaves it: something else has it), keep
+ *      GAT_gate(L0, cells, side, o) -> t      cells: [[cx, cy], ...], side: 'N', 'W', 'S' or 'E', the side of it its room lies on. o: up (it stands open), fast (nobody heaves it: something else has it)
  *      GAT_opens(t, by)  GAT_drops(t, by)     it goes up and stays; it comes down. Asked for as often as one likes
  *      GAT_shut(t)                            does it bar the way now
- *    HEAVED (the use 'heave', offered in a fight too: it is a way out). A tap: both hands under its lowest bar, up over his head, and he is through under it as it comes down again behind him: .9 s, and whoever is at
+ *    HEAVED (its use, offered in a fight too: it is a way out). A tap: both hands under its lowest bar, up over his head, and he is through under it as it comes down again behind him: .9 s, and whoever is at
  *    his heels is under it. Held, he stands and bears it for whoever comes with him, till his knees give (GAT.hold), and goes last. A roll or a blow that shoves him lets it fall. From either side. No monster can.
  *    One that keeps somebody in (t.stays) he bears till they are out under it (t.borne(h) as he has it up, t.waits(): are they still on their way), and steps back from it; t.line, t.verb: its own words.
  *
  * 2. WHAT WORKS ONE FROM ELSEWHERE. Each says where: a groove in the floor runs from it to its gate, and light runs along that as it works (GAT_groove).
- *      GAT_lever(L0, x, y, a, { does(h, on, t), back })     thrown by a tap, or by any blow, bolt or body that reaches it. back: it can be thrown back
+ *      GAT_lever(L0, x, y, a, { does(h, on, t), back, may(h, t), to, text })     thrown by a tap, or by any blow, bolt or body that reaches it. back: it can be thrown back; to: [x, y], where its groove runs; shines: a spark on its knob while it waits
  *      GAT_plate(L0, x, y, gate)     a slab that sinks under a weight: a hero, a foe, somebody slain, a keg. As long as one lies on it its gate is up, and what is laid there stays there
- *      GAT_windlass(L0, x, y, a, { secs, winds(h, k, dt, t), done(h, t), text, verb })     held, hand over hand; let go it runs back
+ *      GAT_windlass(L0, x, y, a, { text, verb, secs, step(dt, k, t), done(h, t), what })     held, hand over hand; let go it runs back. k: how far it is wound; step: each step, on every copy; what: the word BUS 'opened' has for what it opens
  *
  * 3. A SEALED DOOR (GAT_seal(q, mech), what shuts a room of 48-rooms.js in place of the cracked wall). A slab in the wall, the sign of the depth's element cut into it and three stones over that. It gives to nothing but
  *    what the element is about, done near it: each deed sends a spark to the door, and a stone of it burns; with the last the slab goes down into the floor. So the treasure teaches the trick.
- *      def('deeds', mech, { need (3), line, start(L0, t), step(t, dt, L0), near (260) })     start puts its listeners on (told again when he comes back through the portal), step looks each step;
- *        GAT_feeds(t, from, n = 1): a deed, done at `from`; GAT_shows(t, n): so many of its stones burn now, by how things stand (a streak, a charge), and go out again; line: what it says to who stands at it
+ *      def('deeds', mech, { need (3), line, near (260), may, brings, start, step, hit })
+ *        need: how many;  line: what it says to who stands at it;  near: how far off a deed still counts;  may(L0, x, y): could it be done at all from a door there (it stands nowhere else);  brings(L0, t): what is set down beside it (a crystal by one that is frozen shut)
+ *        start(L0, t): its listeners (told again when he comes back through the portal);  step(t, dt, L0): looks each step;  hit(t, hit): a blow on the door itself, true where it was one it wants
+ *        GAT_feeds(t, from, n = 1, h): a deed, done at `from`; GAT_shows(t, n): so many of its stones burn now, by how things stand (a streak, a charge), and go out again. A new element wants a row
  *
  * On the wire a gate is whether it is to be up and whether it bars, a lever which way it lies, a plate whether it is down, a door how many stones burn: each copy moves the iron by itself. The bots neither need nor touch any of it, but in a show. Nothing on the
  * way to the waystone ever stands behind one. window.__edGates is the tests' handle. Private names start with GAT_. Its words are lines (48d-gates.lines.json: gate.*).
  * ============================================================================= */
-REG.deeds = {};   // def('deeds', an element, { need: how many, line, near: how far off it still counts, may(L0, x, y): could it be done near a door there, brings(L0, t): what the door has set down beside it, start(L0, t): its listeners, step(t, dt, L0), hit(t, hit) })
+REG.deeds = {};   // (this part's registry: def('deeds', ...))
 /** top: how far up it goes; rise, fall: how fast (u/s, u/s2); man: from how far up on who goes under it is through; lift: how long it takes him to have it over his head, through: to be out on the other side (s); hold: how long he bears it; stand, under, out:
  *  how far before its line he takes hold, stands under it, and comes out behind it; deep: how far back from the hall's side of its cells it hangs; quick: how much faster it goes up by itself than by its weight's worth */
 const GAT = { top: 25, rise: 44, fall: 620, man: 14, lift: .58, through: .3, hold: 7, stand: 5.5, under: 1.2, out: 16.5, deep: 4.5 };
