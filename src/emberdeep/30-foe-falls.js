@@ -60,7 +60,7 @@ const FAL = {
 };
 const FAL_man = m => m.build === 'rig' && !MOV.off;
 /** is foe m on its way down, up or over: in a pose of this part's. FAL_thins: then of how many steps its body is posed at one (0: it is not) */
-const FAL_falls = m => (m.act ? m.act.name === 'floored' || m.act.name === 'rising' : !!m.flew && m.air);
+const FAL_falls = m => (m.act ? m.act.name === 'floored' || m.act.name === 'flipped' || m.act.name === 'rising' : !!m.flew && m.air);
 const FAL_every = () => (FAL.many > 2 * FAL.crowd ? 6 : FAL.many > FAL.crowd ? 4 : 2);
 function FAL_thins(m) { if (!FAL_falls(m)) return 0; FAL.now++; return FAL_every(); }
 /** where hit came from, by the way unit m faces: 0 from in front, + from its right, pi from behind (the engine's hitFrom) */
@@ -81,7 +81,7 @@ function FAL_word(hit, st, from, mass) {
 }
 /** how foe m dies of hit, st: what ailed it as it did (killUnit): m.lies, where nobody has said so; null for a body that has a death of its own */
 function foeDiesBy(m, hit = {}, st = {}) {
-  if (!FAL_man(m) || m.bosOwnDeath) return null;
+  if (!FAL_man(m) || m.bosOwnDeath) return beastDiesBy(m, hit, st);   // (one of the beasts: 33a-beasts-by-hand.js; null for whoever ends some other way)
   const pair = m.act && m.act.rig && m.act.rig.paired, L0 = m.lies || (pair ? { paired: pair } : {}), el = hit.el || 'phys', mass = m.mass || 1, big = FAL_throws(hit) || (hit.dmg || 0) > m.maxHp * .45, deep = foeSunk(m) && m.act.u < FAL.out ? m.act.u : 0;
   L0.from = foeFrom(m, hit); if (L0.paired || L0.dieBy || L0.lie) return L0; MOV.applied = true;
   const by = FAL_word(hit, st, L0.from, mass), struck = by === E.lieBy(L0.from);
@@ -94,6 +94,7 @@ function foeDiesBy(m, hit = {}, st = {}) {
 /** the way its body goes as it dies, once foeDie has thrown it: a blast and a great blow send it through the air (long enough to turn over), as far as one they leave alive goes (tools/hands/falls.mjs holds every
  *  skill to it) but not off the screen: foeDie's 150 holds; what kills it where it stands leaves it there, and so does the earth one that is half out of it */
 function foeSent(m, hit) {
+  if (beastFalls(m, hit)) return;
   const L0 = m.lies, w = Math.sqrt(Math.max(1, m.mass || 1)); if (!L0 || !L0.dieBy || m.canFly) return; if (L0.sunk) { m.vx = m.vy = m.vz = m.z = 0; return; } const up = v => { if (!m.boss) { m.vz = Math.max(m.vz || 0, v / w); m.z = Math.max(m.z, .5); } };
   const speed = v => { const a = hit.ang !== undefined ? hit.ang : m.facing + L0.from + Math.PI; m.vx = Math.cos(a) * v / w; m.vy = Math.sin(a) * v / w; }, some = (a, b) => a + Math.random() * (b - a);
   if (L0.dieBy === 'blown') { speed(Math.max(112, (hit.kb || 0) * 1.05) * some(.9, 1.08)); up(clamp((hit.up || 0) * 1.2, 112, 150) + some(0, 30)); } else if (L0.thrown && !L0.bones) { speed(Math.max(104, Math.hypot(m.vx, m.vy) * w)); up(132 + some(0, 18)); }
@@ -102,7 +103,7 @@ function foeSent(m, hit) {
   else { m.vx *= .3; m.vy *= .3; if (m.z < 2) { m.z = 0; m.vz = 0; } }   // (burnt, worn away, its strings cut, frozen where it stands)
 }
 /** how long it lies there (seconds): a person's body for TUNE.corpseTime, the lumps of one that lay in ice till they have melted, any other as its kind says */
-function corpseLife(m) { if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
+function corpseLife(m) { if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; if (m.lies && m.lies.way) return TUNE.corpseTime; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
 /** what a slain body is told of its death L0 (m.lies, a hero's h.lies); air: it is in it */
 function FAL_words(L0, air) {
   if (L0.own) return { [L0.own]: L0.ownU || 9 }; if (L0.paired) return { paired: L0.paired, pairedU: 1 }; if (!L0.dieBy) return { down: 1, lie: L0.lie || 'back' };
@@ -151,12 +152,12 @@ function FAL_wall(m, ux, uy) {
   return { ang, x: m.x + Math.cos(ang) * (best - 5 * S), y: m.y + Math.sin(ang) * (best - 5 * S) };
 }
 /** the words there are for it (the engine's section 25), and a pair's by the act it is of. A word off another player's copy that no body knows is not listened to */
-const FAL_by = new Set(['back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown']), FAL_sides = new Set(['back', 'face', 'left', 'right', 'seat']), FAL_known = w => (w.startsWith('o:') ? w.startsWith('o:BRD_') && Object.hasOwn(E.ACTIONS, w.slice(2)) : w.startsWith('p:') ? Object.hasOwn(E.ACTIONS, w.slice(2).split('.')[0]) : w.startsWith('l:') ? FAL_sides.has(w.slice(2)) : FAL_by.has(w));
+const FAL_by = new Set(['back', 'face', 'left', 'right', 'knees', 'stiff', 'burnt', 'wall', 'heap', 'blown', 'flat']), FAL_sides = new Set(['back', 'face', 'left', 'right', 'seat']), FAL_known = w => (w.startsWith('o:') ? w.startsWith('o:BRD_') && Object.hasOwn(E.ACTIONS, w.slice(2)) : w.startsWith('p:') ? Object.hasOwn(E.ACTIONS, w.slice(2).split('.')[0]) : w.startsWith('l:') ? FAL_sides.has(w.slice(2)) : FAL_by.has(w));
 /** the dead for a shared world, with their going (netFoeWhy): the word, where it came from, what else is to be seen of it; and on the other copy */
-const foeLiesSay = m => { const q = m.lies; return q ? [q.own ? 'o:' + q.own : q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0) | (q.sunk ? 16 : 0), ELEMENT_IDS.indexOf(q.el || 'phys')] : []; };
+const foeLiesSay = m => { const q = m.lies; return q ? [q.own ? 'o:' + q.own : q.paired ? 'p:' + q.paired : q.dieBy || (q.lie ? 'l:' + q.lie : ''), Math.round((q.from || 0) * 100) / 100, (q.ice ? 1 : 0) | (q.bones ? 2 : 0) | (q.thrown ? 4 : 0) | (q.char ? 8 : 0) | (q.sunk ? 16 : 0), ELEMENT_IDS.indexOf(q.el || 'phys'), ...(q.way ? [BHD_IDS.indexOf(q.way)] : [])] : []; };   // (a beast's fifth: its own way of going, 33a-beasts-by-hand.js)
 function foeLiesPut(m, v, hero) {
-  if (!(hero || FAL_man(m)) || typeof v[0] !== 'string' || !FAL_known(v[0])) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
-  m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8), sunk: f & 16 ? clamp(m.FAL_came || .5, .1, 1) : 0 }, w.startsWith('o:') ? { own: w.slice(2) } : w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w });
+  const beast = !hero && BHD_is(m); if (!(hero || beast || FAL_man(m)) || typeof v[0] !== 'string' || !FAL_known(v[0])) return; const w = v[0], f = v[2] | 0; MOV.applied = true;
+  m.lies = Object.assign({ from: +v[1] || 0, el: ELEMENT_IDS[v[3]] || 'phys', ice: !!(f & 1), bones: !!(f & 2), thrown: !!(f & 4), char: !!(f & 8), sunk: f & 16 ? clamp(m.FAL_came || .5, .1, 1) : 0 }, w.startsWith('o:') ? { own: w.slice(2) } : w.startsWith('p:') ? { paired: w.slice(2) } : w.startsWith('l:') ? { lie: w.slice(2) } : { dieBy: w }, beast ? { as: BHD_IDS[v[4]] } : null); if (beast) beastFalls(m, null);
 }
 
 /* ---- as they are drawn ---- */
@@ -242,6 +243,7 @@ function FAL_break(m) {
  *  and they skid as ice does, lie, and melt. They are bones by another name: what a step and a picture of those does, it does with these */
 const FAL_LUMPS = [['shC', 'shL', 2.7, .5], ['shC', 'shR', 2.7, .5], ['hipL', 'hipR', 2.4, .3], ['hipL', 'kneeL', 1.7, 0], ['kneeL', 'footL', 1.4, 0], ['hipR', 'kneeR', 1.7, 0], ['kneeR', 'footR', 1.4, 0], ['elbowL', 'handL', 1.3, 0], ['elbowR', 'handR', 1.3, 0]];   // (between which two joints, how thick, and how far toward the hips the first end is drawn)
 function FAL_lumps(m, ang) {
+  if (!m.rig) { BHD_lumps(m, ang); return; }
   const J = m.rig.J, S = m.rig.o.size || 1, out = [], q = (a, b) => a + Math.random() * (b - a), few = FAL.now > FAL.crowd, at = p => { const o = m.rig.worldOffset(p); return [m.x + o[0], m.y + o[1], Math.max(0, o[2]) + (m.z || 0)]; };
   const add = (a, b, w) => {
     const A = at(a), B = at(b), c = [0, 1, 2].map(i => (A[i] + B[i]) / 2), d = [0, 1, 2].map(i => (B[i] - A[i]) / 2), t = Math.atan2(c[1] - m.y, c[0] - m.x) + q(-.7, .7), v = q(22, 74), on = ang === null ? 0 : q(8, 52);
@@ -314,14 +316,14 @@ function FAL_wear(m, u, a) {
   const lie = FAL_lie(m, a); if (u >= .5) return { getUp: clamp((u - .5) * 2, .001, 1), hurt: false, expr: 'wince' };
   if (lie === 'seat') return { splat: clamp(u * 2 * FAL_len(lie) / FAL.slide, .001, 1), hurt: false }; return { down: 1, expr: 'wince' };
 }
-def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
+def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear, ...Object.fromEntries(['blob', 'crawler', 'worm', 'eye', 'wisp'].map(K => [K, (m, u, a) => BHD_floorWear(m, u, a)])) },
   update(own, m, a, all) {   // (by the step with nothing taken off: one that lies there dazed gets up in its time all the same)
     const dt = m.st.freeze ? 0 : all, tr = m.traction === undefined ? 1 : m.traction; a.c += m.air && a.c > .34 ? 0 : dt;
     if (!m.air) {   // it slides as one that staggers does, not as one held still (foeActStep has slowed it so)
       const k = Math.exp(6 * dt * tr), sp = Math.hypot(m.vx, m.vy) * k, v = Math.max(0, sp - (a.c < .3 ? 120 : 700) * tr * dt); if (sp > .01) { m.vx *= k * v / sp; m.vy *= k * v / sp; } if (v > 60 && Math.random() < dt * 16) P.dust(m.x, m.y, 0, 1, { speed: 18, size: 1 });
     }
-    if (a.c < .34 && a.rig.lie !== 'seat' && (m.vx || m.vy)) { const v = Math.hypot(m.vx, m.vy), at = v > 90 && FAL_wall(m, m.vx / v, m.vy / v); if (at) { FAL_sit(m, a, at, v); return true; } }   // (still going over: flat against it. Down already, it only slides up to it)
-    a.u = a.c < a.len ? .5 * a.c / a.len : .5 + .5 * (a.c - a.len) / (1.02 / FAL.up); a.noPush = a.c > .3 && a.u < .5; a.room = a.u < .5 ? undefined : clamp((a.u - .5) * 2.3, 0, 1); m.lying = a.u < .5 ? a.rig.lie : null; return a.u < 1;   // (room: whoever stands on it is put aside by it as it gets up, and it by him, by and by)
+    if (a.c < .34 && m.rig && a.rig.lie !== 'seat' && (m.vx || m.vy)) { const v = Math.hypot(m.vx, m.vy), at = v > 90 && FAL_wall(m, m.vx / v, m.vy / v); if (at) { FAL_sit(m, a, at, v); return true; } }   // (still going over: flat against it. Down already, it only slides up to it)
+    a.u = a.c < a.len ? .5 * a.c / a.len : .5 + .5 * (a.c - a.len) / (1.02 / FAL.up); a.noPush = a.c > .3 && a.u < .5; a.room = a.u < .5 ? undefined : clamp((a.u - .5) * 2.3, 0, 1); m.lying = a.u < .5 && m.rig ? a.rig.lie : null; return a.u < 1;   // (room: whoever stands on it is put aside by it as it gets up, and it by him, by and by)
   },
   struck(hit, m, a) {   // struck where it lies: jolted (its stagger says so), shoved a little, or sent up into the air
     if (a.u >= .5 || !hit) return; const ang = hit.ang !== undefined ? hit.ang : angTo(hit.src || m, m), w = m.mass || 1;
@@ -329,34 +331,34 @@ def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear },
     if (a.noPush) { const k = Math.min(110, (hit.kb || 0) * .45) * TUNE.knockback / w; m.vx += Math.cos(ang) * k; m.vy += Math.sin(ang) * k; }
   },
   end(why, m) { m.lying = null; if (why !== 'done') return; m.lies = undefined; m.floorT = game.time + TUNE.floorRest; m.cool = Math.max(m.cool || 0, .25); foeTold('risen', { m, how: 'hand' }); },
-  show(dt, m, a) { if (a.net) m.lying = a.u < .5 ? FAL_lie(m, a) : null; const v = m.rig && m.rig.events; if (!v || v === a.heard) return; a.heard = v; for (const e of v) if (e.type === 'beat' && e.beat === 'lands') { sfxBody(m, { hard: .5 }); P.dust(m.x, m.y, 0, 3, { speed: 36, size: 1.1 }); } } });
+  show(dt, m, a) { if (a.net && m.rig) m.lying = a.u < .5 ? FAL_lie(m, a) : null; const v = m.rig && m.rig.events; if (!v || v === a.heard) return; a.heard = v; for (const e of v) if (e.type === 'beat' && e.beat === 'lands') { sfxBody(m, { hard: .5 }); P.dust(m.x, m.y, 0, 3, { speed: 36, size: 1.1 }); } } });
 /** down the wall it has met (at: FAL_wall's), at speed v: the act that has it goes on from there */
 function FAL_sit(m, a, at, v) {
   m.facing = at.ang + Math.PI; m.x = at.x; m.y = at.y; m.vx = m.vy = m.vz = 0; m.air = m.z > .5; a.rig = { lie: 'seat' /* not words */ }; a.c = 0; a.u = 0; a.len = FAL_len('seat'); a.noPush = true; m.lying = 'seat';
   foeCrash(m, { into: 'wall', by: foeCredit(m), ang: at.ang, speed: v, look(x, y, z) { sfxBody(m, { into: 'wall', hard: .7 }); P.dust(x, y, z, 7, { speed: 36 }); P.bits(x, y, z, 4, SKM_ROCK); shake(1.4); } });
 }
 /** may foe m be laid flat now (not one the earth has hold of still) */
-const foeMay = m => FAL_man(m) && m.alive && m.hp > 0 && !m.boss && !m.arch.bossBody && m.arch.stagger !== false && !m.st.freeze && !m.canFly && !(m.act && m.act.rank >= 3) && !(m.spawnT > 0) && !m.falling && !(foeSunk(m) && m.act.u < FAL.out);
+const foeMay = m => (FAL_man(m) ? !m.canFly : BHD_is(m)) && m.alive && m.hp > 0 && !m.boss && !m.arch.bossBody && m.arch.stagger !== false && !m.st.freeze && !(m.act && m.act.rank >= 3) && !(m.spawnT > 0) && !m.falling && !(foeSunk(m) && m.act.u < FAL.out);
 /** how much of its height foe m has now, 1 as it stands, a third as it lies, or what its act says (its row's stands(m, a)): whatever hangs over its head and whoever steps over it goes by that (foeTop, 30-foe-acts.js). By its act alone, so that every copy says the
  *  same, whoever is looking */
 function foeStands(m) {
-  const a = m.act, n = a && a.name; if (a && a.spec && a.spec.stands) return a.spec.stands(m, a); if (n !== 'floored' && n !== 'rising') return 1; if (n === 'rising') return foeSunk(m) ? lerp(.15, 1, clamp((a.u - .3) / .6, 0, 1)) : 1;
+  const a = m.act, n = a && a.name; if (a && a.spec && a.spec.stands) return a.spec.stands(m, a); if (n !== 'floored' && n !== 'rising' && n !== 'flipped') return 1; if (n === 'rising') return foeSunk(m) ? lerp(.15, 1, clamp((a.u - .3) / .6, 0, 1)) : 1;
   const low = FAL_lie(m, a) === 'seat' ? .65 : .32; return a.u < .5 ? lerp(1, low, clamp(a.u * 2 * FAL_len('back') / .4, 0, 1)) : lerp(low, 1, E.ease.inOut(clamp(a.u * 2 - 1, 0, 1)));
 }
 /** foe m is laid flat, by the side it was struck on (from) or so (lie); landed: it has come down so out of the air. Its act, or null */
 function foeFloor(m, o = {}) {
   if (!foeMay(m)) return null; const lie = o.lie || E.lieBy(o.from), a = foeAct(m, { name: 'floored', rig: { lie }, c: o.landed ? .2 : 0, len: FAL_len(lie, o.landed) }); if (!a) return null;
-  if (o.landed) a.len += .2; a.len += TUNE.floorTime * (Math.random() - .5) * .6; m.lying = lie;   // (each a little longer or shorter: a crowd does not get up as one)
+  if (o.landed) a.len += .2; a.len += TUNE.floorTime * (Math.random() - .5) * .6; m.lying = m.rig ? lie : null;   // (each a little longer or shorter: a crowd does not get up as one)
   MOV.applied = true; foeTold('felled', Object.assign({ m, by: o.by || m.hitBy || foeCredit(m) }, lie === 'back' || lie === 'seat' ? null : { lie })); return a;
 }
 /** foe m, on its way that way (ang), meets a wall: flat on it, down it, sat at its foot */
 function foeWalled(m, ang) {
-  if (m.act && m.act.name === 'floored') endFoeAct(m, 'act'); if (!foeMay(m)) return null; const at = FAL_wall(m, Math.cos(ang), Math.sin(ang)); if (!at) return foeFloor(m, { from: E.angDiff(m.facing, ang + Math.PI), landed: true });
+  if (m.act && m.act.name === 'floored') endFoeAct(m, 'act'); if (!foeMay(m)) return null; const at = m.rig && FAL_wall(m, Math.cos(ang), Math.sin(ang)); if (!at) return foeFloor(m, { from: E.angDiff(m.facing, ang + Math.PI), landed: true });
   const a = foeAct(m, { name: 'floored', rig: { lie: 'seat' }, c: 0, len: FAL_len('seat') }); if (!a) return null; m.facing = at.ang + Math.PI; m.x = at.x; m.y = at.y; m.vx = m.vy = m.vz = 0; m.air = m.z > .5; m.lying = 'seat' /* not words */; MOV.applied = true; foeTold('felled', { m, by: foeCredit(m) }); return a;
 }
 /** a blow has struck foe m (foeReact): heavy for its weight it lays it flat. (One that launches it does that by itself: foeCameDown) */
 function foeFelled(m, hit) {
-  if (!foeMay(m) || m.air || m.z > 2 || m.sp || game.time < (m.floorT || 0) || m.MON_blockedAt === game.time) return;
+  if (beastAnswers(m, hit)) return; if (!foeMay(m) || m.air || (m.z > 2 && m.rig) || m.sp || game.time < (m.floorT || 0) || m.MON_blockedAt === game.time) return;
   if (!FAL_fells(hit, m.mass, [1, 1.3, 1.6, 9][m.elite || 0])) return;
   if (!foeFloor(m, { from: foeFrom(m, hit), by: hit.src }) || FAL_on(m.x, m.y) === 'ice') return;   // (on ice its feet go from under it, and it slides on, into whoever stands there)
   if (hit.pins) { m.vx = m.vy = 0; return; }   // (it goes down where it stands: whoever felled it is on it)

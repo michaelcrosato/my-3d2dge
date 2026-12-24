@@ -72,7 +72,7 @@ function THR_lift(h, m) {
       if (this.part === 'up') {
         if (h.potionT > 0) return false;   // (the flask needs a hand)
         grip -= dt; this.grip = clamp(grip / TUNE.foeGrip, 0, 1); rumbleGrip(h, this.grip); this.rig = THR_hands(h, m); if ((tug -= dt) <= 0) { tug = .35 + .5 * this.grip; sfxAt('hnd_struggle', m, { vol: .55 }); if (m.rig) m.rig.kick(2.5); else if (m.blob) m.blob.kick(4); }
-        if (grip <= 0) { const a = h.facing + Math.PI; sfxAt('hnd_slip', m); letGoFoe(m, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 90, stun: .25, why: 'force' /* not words */ }); m.reelT = 0; return false; }   // (it has torn itself free)
+        if (beastSwells(m, h, this.grip)) return false; if (grip <= 0) { const a = h.facing + Math.PI; sfxAt('hnd_slip', m); letGoFoe(m, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 90, stun: .25, why: 'force' /* not words */ }); m.reelT = 0; return false; }   // (it has torn itself free)
         if (!go) return true;
         this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = this.clear = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump)), h); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {}, noHit: true });
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
@@ -105,7 +105,7 @@ def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
   land(m, a) {
     if (!a.down) {
       const L0 = ED.L, pad = ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
-      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
+      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } if (beastRolls(m, a)) return; a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
     THR_meeting(a, () => THR_flies().land(m, a));
   },
   struck(hit, m, a) {   // (thrown at him by a foe, his blade meets it: back it goes, and it is his throw now)

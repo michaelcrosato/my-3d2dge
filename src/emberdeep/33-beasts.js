@@ -75,14 +75,16 @@ A.define('bst_roar', [{ wave: 'saw', freq: 90, to: 55, dur: 1.3, vol: .26, vib: 
  * CRAWLER RIG
  *   new BST_Crawler({ size, H (ride height), ceph, abd, egg (egg-sac abdomen 0..1), long (leg length), pattern:
  *     'chevron' | 'hourglass' | 'spots' | 'bands', flip (dies on its back), colors: { base, leg, belly, mark, eye, fang, joint, sac, vein } })
- *   rig.update(dt, { x, y, z, lift, vx, vy, facing, dead (seconds since death), pose: { crouch, rear, fang, lunge, hurt, curl, dash, splay (its legs have given out: flat on its belly), kick (on its back, legs in the air) } })
+ *   rig.update(dt, { x, y, z, lift, vx, vy, facing, dead (seconds since death), dull (no light in its eyes), pose: { crouch, rear, fang, lunge, hurt, curl, dash, over (on its back), flip (the same as far as it is told), kick (its
+ *     legs run in the air), splay (flat on the floor, its legs out: a giant's have given out under it, its feet where they stand), stiff (each straight out), grip: [[x, y, z], [x, y, z]] (a hand has a leg of either side: so far off its middle) } })
+ *   rig.jolt(ang, v)  its body is knocked that way over its feet, which stay where they stand, and comes back
  *   rig.draw(g, ox, oy, view)  (an actor)  or  rig.draw(null, 0, 0, view, { r, x, y, z, alpha })  (every part queued on its own)
  * Local frame: f forward, r right, z up, centred on the body. Planted feet live in world space.
  * ============================================================================= */
 const BST_LEG = [   // hip angle (from forward) on the cephalothorax, rest-spot angle and distance, femur and tibia length
   { ha: .5, ra: .62, D: 13.6, L1: 7.6, L2: 9.2 }, { ha: 1.15, ra: 1.3, D: 12.4, L1: 6.8, L2: 8 },
   { ha: 1.9, ra: 2.0, D: 12.2, L1: 6.8, L2: 7.8 }, { ha: 2.55, ra: 2.6, D: 13.4, L1: 7.6, L2: 9 }];
-const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5, splay: 9, kick: 7 };
+const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5, kick: 9, splay: 16, stiff: 26, held: 14 }, BST_SLOW = { curl: 3, kick: 1.3, splay: 1.8 };   // (BST_SLOW: a giant takes so many times as long over it)
 class BST_Crawler {
   constructor(o = {}) {
     this.o = Object.assign({ size: 1, H: 3.8, ceph: 1.1, abd: 1.15, egg: 0, long: 1, thick: 1, pattern: 'chevron', flip: true, palps: true }, o);
@@ -90,39 +92,44 @@ class BST_Crawler {
     this.T = {}; for (const k of ['base', 'leg', 'belly', 'mark', 'fang', 'sac', 'joint']) this.T[k] = E.tones(C[k]);
     this.legs = []; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; this.legs.push({ s, k, grp: (k + (s > 0 ? 1 : 0)) % 2, d: BST_LEG[k], foot: [0, 0, 0], from: [0, 0, 0], u: -1, dur: .12, seed: Math.random() }); }
     this.x = 0; this.y = 0; this.rootZ = 0; this.facing = 0; this.t = Math.random() * 9; this.init = false; this.wasAir = false;
-    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0, splay: 0, kick: 0 };
+    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0, kick: 0, splay: 0, stiff: 0, held: 0 }; this.J = { x: 0, y: 0, vx: 0, vy: 0 }; this.grip = null; this.giant = this.o.size > 1.6;   // (giant: the Brood Mother)
     this.pitch = 0; this.roll = 0; this.sq = 0; this.sqV = 0; this.abdY = 0; this.abdV = 0; this.turn = 0; this.spd = 0; this.bz = 0; this.hop = 0; this.glow = [];
     this.cfv = [1, 0, 0]; this.crv = [0, 1, 0]; this.czv = [0, 0, 1];
   }
   kick(v) { this.sqV += v * .6; }
+  jolt(ang, v) { this.J.vx += Math.cos(ang) * v; this.J.vy += Math.sin(ang) * v; }
   /** local (f, r, z) -> world offset from the body centre (rotated, scaled, squashed) */
   L(f, r, z) { const S = this.o.size, a = (1 - this.sq * .4) * S, c = (1 + this.sq) * S, F = this.cfv, R = this.crv, Z = this.czv; f *= a; r *= a; z *= c; return [F[0] * f + R[0] * r + Z[0] * z, F[1] * f + R[1] * r + Z[1] * z, F[2] * f + R[2] * r + Z[2] * z]; }
   update(dt, s) {
     const o = this.o, S = o.size, W = this.W, P = s.pose || {}, dead = s.dead !== undefined && s.dead >= 0;
-    const f0 = this.facing; this.x = s.x; this.y = s.y; this.rootZ = s.z || 0; this.facing = s.facing; this.t += dt; this.dead = dead;
+    const f0 = this.facing; this.x = s.x; this.y = s.y; this.rootZ = s.z || 0; this.facing = s.facing; this.t += dt; this.dead = dead || !!s.dull; if (P.grip) this.grip = P.grip;
     this.turn = lerp(this.turn, dt > 0 ? clamp(E.angDiff(f0, s.facing) / dt, -14, 14) : 0, Math.min(1, dt * 10));
     const vx = s.vx || 0, vy = s.vy || 0, sp = Math.hypot(vx, vy); this.spd = lerp(this.spd, sp, Math.min(1, dt * 8));
     const lift = (s.lift || 0) + this.rootZ, air = lift > 1.5 && !dead;
-    for (const k in W) { const tg = k === 'air' ? (air ? 1 : 0) : k === 'curl' ? (dead ? 1 : P.curl || 0) : P[k] || 0; W[k] = approach(W[k], tg, dt * (BST_RATE[k] || 8) / (k === 'curl' && S > 1.6 ? 3 : 1)); }   // a giant dies slowly
+    for (const k in W) { const tg = k === 'air' ? (air && !P.grip ? 1 : 0) : k === 'curl' ? (dead ? 1 : P.curl || 0) : k === 'held' ? (P.grip ? 1 : 0) : P[k] || 0; W[k] = approach(W[k], tg, dt * (BST_RATE[k] || 8) / (this.giant && BST_SLOW[k] || 1)); }   // a giant dies slowly
     this.sqV += (-240 * this.sq - 14 * this.sqV) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.35, .35);
     // the abdomen lags behind turns and bounces with the steps (a damped spring)
     this.abdV += (-this.turn * .05 - this.abdY * 70 - this.abdV * 9) * dt; this.abdY = clamp(this.abdY + this.abdV * dt, -.5, .5);
     // attitude: the nose dips at speed and into a bite, rears for threats, rolls into turns; small ones die on their backs
     const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : Math.max(clamp(P.flip || 0, 0, 1), dead ? 0 : E.ease.inOut(W.over));   // (P.flip: turned over alive, 0 to 1, as a finisher has it; over: on its back, and back up, at its own pace: 30-foe-ails.js)
-    const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt - .3 * W.splay;
+    const gave = this.giant ? W.splay : 0, pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt - .3 * gave;
     this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = flipU > 0 ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
+    const J = this.J, pitch0 = this.pitch, roll0 = this.roll; if (J.vx || J.vy || J.x || J.y) {   // (knocked aside: over its feet it goes, and tips that way)
+      for (let t = Math.min(dt, .1); t > 1e-6; t -= .012) { const q = Math.min(t, .012); J.vx += (-J.x * 240 - J.vx * 13) * q; J.vy += (-J.y * 240 - J.vy * 13) * q; J.x += J.vx * q; J.y += J.vy * q; } if (Math.abs(J.x) + Math.abs(J.y) + Math.abs(J.vx) + Math.abs(J.vy) < .02) J.x = J.y = J.vx = J.vy = 0;
+      const c = Math.cos(s.facing), n = Math.sin(s.facing), k = .16 / S; this.pitch -= clamp((J.x * c + J.y * n) * k, -.7, .7); if (!(flipU > 0)) this.roll -= clamp((J.y * c - J.x * n) * k, -.7, .7);
+    }
     this.hop = Math.sin(flipU * Math.PI) * 4 * S;
     const cp = Math.cos(this.pitch), spn = Math.sin(this.pitch), cr = Math.cos(this.roll), sr = Math.sin(this.roll), ct = Math.cos(this.facing), st = Math.sin(this.facing);
-    this.cfv = [cp * ct, cp * st, spn]; this.crv = [-sr * spn * ct - cr * st, -sr * spn * st + cr * ct, sr * cp]; this.czv = [-cr * spn * ct + sr * st, -cr * spn * st - sr * ct, cr * cp];
+    this.cfv = [cp * ct, cp * st, spn]; this.crv = [-sr * spn * ct - cr * st, -sr * spn * st + cr * ct, sr * cp]; this.czv = [-cr * spn * ct + sr * st, -cr * spn * st - sr * ct, cr * cp]; this.pitch = pitch0; this.roll = roll0;
     // ride height: breathing when still, a dip while legs are in the air, low in a crouch, flat when it dies
     let lifting = 0; for (const Lg of this.legs) if (Lg.u >= 0) lifting += Math.sin(Lg.u * Math.PI);
     const H = o.H * S, idle = 1 - clamp(sp / 30, 0, 1);
-    this.bz = lift + lerp(H * (1 - .45 * W.crouch - .18 * W.hurt + .3 * W.rear - .34 * W.splay) - lifting * .05 * H + Math.sin(this.t * 2.4) * .06 * H * idle, H * .55, W.curl) + this.hop;
+    this.bz = lift + lerp(H * (1 - .45 * W.crouch - .18 * W.hurt + .3 * W.rear - .34 * gave) - lifting * .05 * H + Math.sin(this.t * 2.4) * .06 * H * idle, H * .55, this.giant ? W.curl : Math.max(W.curl, W.kick, W.splay * .9)) + this.hop;
     // the gait: each foot stays planted until it strays from its rest spot, then steps in its group (alternating tetrapods)
-    const cf = Math.cos(this.facing), sf = Math.sin(this.facing), D = o.long * S, spread = 1 + .2 * W.crouch + .52 * W.splay, lead = .09;
+    const cf = Math.cos(this.facing), sf = Math.sin(this.facing), D = o.long * S, spread = 1 + .2 * W.crouch + .52 * gave, lead = .09;
     const thr = (2.4 + Math.min(sp, 130) * .026) * S * o.long;
     const busy = [0, 0]; for (const Lg of this.legs) if (Lg.u >= 0) busy[Lg.grp]++;
-    const loose = W.air > .02 || W.curl > .02 || W.kick > .02;
+    const loose = W.air > .02 || W.curl > .02 || W.kick > .02 || (W.splay > .02 && !this.giant) || W.stiff > .02 || W.held > .02;
     if (this.wasAir && !air) { for (const Lg of this.legs) { Lg.foot = this._drawnFoot(Lg); Lg.foot[2] = 0; Lg.u = -1; } if (S > 1.5) { BST_dust(this.x, this.y, 10 * S); } }   // landed: the tucked feet plant where they touch down, then step out
     this.wasAir = air;
     for (const Lg of this.legs) {
@@ -149,8 +156,12 @@ class BST_Crawler {
     if (W.rear > 0 && k < 2) { const a = d.ra * (k ? .8 : .95) + .15, q = rel(2.2 + Math.cos(a) * d.D * .92, s * Math.sin(a) * d.D * 1.02, k ? -1 + Math.sin(this.t * 7 + s) * .6 : 1.6 + Math.sin(this.t * 9 + s * 2) * 1.2); f = BST_lerp3(f, q, W.rear * (k ? .55 : 1)); }
     if (W.crouch > 0 && k === 0) { const q = rel(2.2 + Math.cos(d.ra) * d.D * .8, s * Math.sin(d.ra) * d.D * .8, -this.o.H * .2); f = BST_lerp3(f, q, W.crouch * .45); }
     if (W.air > 0) { const q = rel(2.2 + Math.cos(d.ra) * d.D * .6 + (k === 0 ? 3 : k === 3 ? -1.5 : 0), s * Math.sin(d.ra) * d.D * .62, k === 0 ? .5 : -this.o.H * .6 - Math.sin(this.t * 20 + k) * .6); f = BST_lerp3(f, q, W.air); }
-    if (W.kick > 0) { const w = this.t * (9 + k) + k * 2.1 + s, q = rel(2.2 + Math.cos(d.ra) * d.D * (.62 + .22 * Math.sin(w)), s * Math.sin(d.ra) * d.D * (.66 + .2 * Math.cos(w * .8)), -this.o.H * (2.1 + .7 * Math.sin(w * 1.1))); f = BST_lerp3(f, q, W.kick); }   // (on its back: up is down)
+    if (W.kick > 0 && this.giant) { const w = this.t * (9 + k) + k * 2.1 + s, q = rel(2.2 + Math.cos(d.ra) * d.D * (.62 + .22 * Math.sin(w)), s * Math.sin(d.ra) * d.D * (.66 + .2 * Math.cos(w * .8)), -this.o.H * (2.1 + .7 * Math.sin(w * 1.1))); f = BST_lerp3(f, q, W.kick); }   // (on its back: up is down)
     if (W.curl > 0) { const tw = Math.sin(this.t * 26 + k * 2 + s) * Math.max(0, 1 - W.curl * .8) * 1.2; const q = rel(2.2 * .4 + Math.cos(d.ra) * 2.4, s * (2.4 + Math.sin(d.ra) * 1.4), -(this.o.H * .75) + tw); f = BST_lerp3(f, q, W.curl); }
+    if (W.splay > 0 && !this.giant) { const cf = Math.cos(this.facing), sf = Math.sin(this.facing), D = this.o.long * this.o.size * d.D * 1.12, lf = Math.cos(d.ra) * D, lr = s * Math.sin(d.ra) * D * 1.1; f = BST_lerp3(f, [bx + lf * cf - lr * sf, by + lf * sf + lr * cf, .3], W.splay); }   // (crushed: each leg flat along the floor)
+    if (W.kick > 0 && !this.giant) { const a = this.t * 14 + k * 2.1 + (s > 0 ? 1.4 : 0), up = this.over > .5 ? -1 : 1, q = rel(1.2 + Math.cos(d.ra) * d.D * .5 + Math.cos(a) * 2.2, s * (2 + Math.sin(d.ra) * d.D * .5), up * (this.o.H * .8 + 4.4 + 2.6 * Math.sin(a))); f = BST_lerp3(f, q, W.kick * (1 - W.curl)); }   // (on its back they run, each at its own beat)
+    if (W.stiff > 0) { const up = this.over > .5, w = up ? .52 : 1.14, q = rel(1.5 + Math.cos(d.ra) * d.D * w, s * Math.sin(d.ra) * d.D * w, up ? -this.o.H * .8 - 8.4 + (k % 3) : 1.4 + (k % 3) * .8 + Math.sin(this.t * 70 + k * 3 + s) * .35); f = BST_lerp3(f, q, W.stiff); }
+    if (W.held > 0 && k === 1 && this.grip) { const G = this.grip[s < 0 ? 0 : 1]; f = BST_lerp3(f, [bx + G[0], by + G[1], this.rootZ + G[2]], W.held); }
     return f;
   }
   /** Q: { r, x, y, z, alpha, ol } queues each part on its own (bosses); otherwise draws into g around (ox, oy) */
@@ -158,7 +169,7 @@ class BST_Crawler {
     const o = this.o, C = this.C, W = this.W, S = o.size, sc = view.scale * S, ops = [], ol = Q ? BST_OL : null, T = Q && Q.flash ? this._flashT(Q.flash, Q.mix) : this.T;
     const rx = this.x, ry = this.y, rz = this.rootZ, bx = 0, by = 0, bzr = this.bz - rz;   // everything relative to the root
     if (Q) { const w0 = Q.r.w(rx, ry, rz); ox = Math.round(w0[0]); oy = Math.round(w0[1]); }
-    const lung = (W.lunge * 2.6 - W.hurt * 1.4) * S, lx = Math.cos(this.facing) * lung, ly = Math.sin(this.facing) * lung;
+    const lung = (W.lunge * 2.6 - W.hurt * 1.4) * S, lx = Math.cos(this.facing) * lung + this.J.x, ly = Math.sin(this.facing) * lung + this.J.y;
     const Bp = (lf, lr, lz) => { const w = this.L(lf, lr, lz); return [bx + lx + w[0], by + ly + w[1], bzr + w[2]]; };   // body-local -> root-relative world
     const P = p => BST_p(view, ox, oy, p[0], p[1], p[2]);
     const bodyD = view.dx * lx + view.dy * ly + view.dz * bzr;
@@ -169,7 +180,7 @@ class BST_Crawler {
       const d = Lg.d, hipL = [2.2 + Math.cos(d.ha) * 2.1 * o.ceph, Lg.s * Math.sin(d.ha) * 2 * o.ceph, -.3];
       const hip = Bp(...hipL), fw = this._drawnFoot(Lg), foot = [fw[0] - rx, fw[1] - ry, fw[2] - rz];
       const ox0 = foot[0] - hip[0], oy0 = foot[1] - hip[1], ol0 = Math.hypot(ox0, oy0) || 1;
-      const [knee, ft] = E.ik3(hip, foot, d.L1 * S * o.long, d.L2 * S * o.long, [ox0 / ol0, oy0 / ol0, .95]);
+      const [knee, ft] = E.ik3(hip, foot, d.L1 * S * o.long, d.L2 * S * o.long, [ox0 / ol0, oy0 / ol0, this.giant ? .95 : W.kick + W.held > .3 ? .1 : W.splay > .3 ? .25 : .95]);
       const H2 = P(hip), K = P(knee), F = P(ft), far = (H2[2] + K[2]) / 2 < bodyD - 1 * S, far2 = (K[2] + F[2]) / 2 < bodyD - 1 * S;
       const mid = [(hip[0] + knee[0]) / 2, (hip[1] + knee[1]) / 2, (hip[2] + knee[2]) / 2], mid2 = [(knee[0] + ft[0]) / 2, (knee[1] + ft[1]) / 2, (knee[2] + ft[2]) / 2];
       const r1 = Math.max(.7, (1 - sil) * .72 * sc * o.thick), r2 = Math.max(.6, .6 * sc * o.thick), r3 = Math.max(.5, .3 * sc * o.thick);
@@ -287,9 +298,9 @@ function BST_crawlerBody(opts) {
     m.bp = m.bp || {};
     const st = { x: m.x, y: m.y, facing: m.facing, pose: m.bp };
     rig.update(0, st);
-    return { rig, kind: 'crawler', bare: BST_bare.crawler, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); },
+    return { rig, kind: 'crawler', bare: BST_bare.crawler, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); }, jolt(a, v) { rig.jolt(a, v); },
       update(dt, m2) {
-        st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive ? undefined : m2.deadT; st.pose = foeWears(m2);
+        st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive || m2.lies ? undefined : m2.deadT; st.dull = !m2.alive; st.pose = m2.alive || !m2.lies ? foeWears(m2) : BHD_lieWords(m2);
         rig.update(dt, st);
       },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
@@ -307,7 +318,7 @@ function BST_skitterIdle(m, dt, k = .5) {
 /** ichor: what a beast leaves when it dies (bits, a splat on the floor, a squelch) */
 function BST_ichor(m, col = '#9ad84a', n = 10) {
   P.bits(m.x, m.y, (m.z || 0) + 5, n, [col, E.shade(col, -.35), E.shade(col, .3)]);
-  FX.scorch(m.x, m.y, (m.r + 2) * (m.scale || 1), E.shade(col, -.55), 5); sfx('bst_squelch', { vol: .5, pitch: 1.4 / Math.sqrt(m.scale || 1) });
+  if (!(m.lies && m.lies.way)) FX.scorch(m.x, m.y, (m.r + 2) * (m.scale || 1), E.shade(col, -.55), 5); sfx('bst_squelch', { vol: .5, pitch: 1.4 / Math.sqrt(m.scale || 1) });
 }
 /* the pounce: a crawler in the air bites what it lands on (checked every step; the core flies the jump) */
 BUS.on('step', () => {
@@ -609,6 +620,9 @@ def('archetypes', 'broodling', { name: TX('monster.broodling.name'), tags: ['bea
  *   rig.reset(x, y, z, heading, 'column' | 'line')     the body hangs straight down a hole, or lies behind the head
  *   rig.update(dt, { x, y, z (head height, below 0 = underground), jaw 0..1, sway: [dx, dy, dz], writhe 0..1, dead })
  *   rig.draw(r, m, alpha, tint)                        each segment is its own depth-sorted item
+ *   rig.whole(g, r)                                    all of it in one picture, as one that lies there dead is drawn (r.w: where a point of the world is in it);  rig.holesDraw(r, alpha) its holes
+ *   lay (in what update is told): (seg, gap) => [[x, y, z] or null, ...]: each segment, the head first, lies there and not where the path has it (seg; null: it stays): limp over the rim of its hole, whole along the floor, across two
+ *     hands (33a-beasts-by-hand.js). It goes there in an eighth of a second and comes back in a fifth
  *   rig.rotatePath(cx, cy, angle)                       swing the whole body around a pivot (a tail sweep)
  * The body is a chain of segments laid along the head's recorded path, so it rises out of the ground and dives back
  * exactly where the head went. Segments below ground are hidden; where the body crosses the ground a churned-earth
@@ -620,11 +634,12 @@ class BST_Serpent {
     const C = this.C = Object.assign({ base: '#8a6a4a', belly: '#d8c090', spine: '#4a3222', fin: '#b04a3a', eye: '#ffd040', mouth: '#4a1418', tooth: '#f4ecd8', glow: '#ff8a2a', dirt: '#5a4a3a' }, o.colors || {});
     this.T = {}; for (const k of ['base', 'belly', 'spine', 'fin', 'dirt']) this.T[k] = E.tones(C[k]);
     this.path = []; this.seg = []; this.holes = []; this.jaw = 0; this.t = Math.random() * 9; this.x = 0; this.y = 0; this.z = 0; this.speed = 0; this.mound = 0; this.heading = 0;
-    this.sway = null; this.writhe = 0; this.crumble = 0; this.flinch = 0; this.flV = 0; this.glow = [];
+    this.sway = null; this.writhe = 0; this.crumble = 0; this.flinch = 0; this.flV = 0; this.glow = []; this.lay = null; this.layK = 0;
     for (let i = 0; i < this.o.n; i++) this.seg.push({ x: 0, y: 0, z: 0, r: 1, tx: 1, ty: 0, tz: 0, gone: false });
   }
   get len() { return (this.o.n - 1) * this.o.gap * this.o.size; }
   kick(v) { this.flV += v; }
+  jolt(ang, v) { this.whip = [Math.cos(ang) * v, Math.sin(ang) * v, 0]; }
   reset(x, y, z, heading = 0, mode = 'column') {
     const step = this.o.gap * this.o.size * .5, n = Math.ceil(this.len / step) + 6; this.path.length = 0;
     for (let i = n; i >= 1; i--) this.path.push(mode === 'column' ? { x, y, z: z - i * step } : { x: x - Math.cos(heading) * i * step, y: y - Math.sin(heading) * i * step, z });
@@ -636,19 +651,24 @@ class BST_Serpent {
     if (!this.path.length) this.reset(s.x, s.y, s.z, 0);
     const mv = Math.hypot(s.x - this.x, s.y - this.y, s.z - this.z); this.speed = lerp(this.speed, dt > 0 ? mv / dt : 0, Math.min(1, dt * 8));
     if (Math.hypot(s.x - this.x, s.y - this.y) > .05) this.heading = Math.atan2(s.y - this.y, s.x - this.x);
-    this.x = s.x; this.y = s.y; this.z = s.z; this.t += dt; this.facing = s.facing; this.jaw = approach(this.jaw, s.jaw || 0, dt * 9); this.sway = s.sway || null; this.writhe = s.writhe || 0; this.dead = !!s.dead; this.crumble = s.crumble || 0;
-    this.flV += (-this.flinch * 160 - this.flV * 12) * dt; this.flinch += this.flV * dt;
+    this.x = s.x; this.y = s.y; this.z = s.z; this.t += dt; this.facing = s.facing; this.jaw = approach(this.jaw, s.jaw || 0, dt * 9); this.sway = s.sway || null; this.writhe = s.writhe || 0; this.dead = !!s.dead; this.crumble = s.crumble || 0; if (s.lay) this.lay = s.lay; this.layK = approach(this.layK, s.lay ? 1 : 0, dt * (s.lay ? 8 : 5));
+    this.flV += (-this.flinch * 160 - this.flV * 12) * dt; this.flinch += this.flV * dt; if (this.whip && (this.whip[2] += dt) > .7) this.whip = null;
     // record the head's path in even steps (the body is laid along it)
     const P0 = this.path; let last = P0[P0.length - 1], dd = Math.hypot(s.x - last.x, s.y - last.y, s.z - last.z);
     while (dd >= step) { const u = step / dd; last = { x: lerp(last.x, s.x, u), y: lerp(last.y, s.y, u), z: lerp(last.z, s.z, u) }; P0.push(last); dd -= step; }
     const keep = Math.ceil(this.len / step) + 8; if (P0.length > keep) P0.splice(0, P0.length - keep);
-    this._sample();
+    if (s.droop) this._droop(dt); this._sample();
     // holes where the body crosses the ground; a mound over a head that moves underground
     const sg = this.seg;
     for (let k = 0; k < o.n - 1; k++) { const a = sg[k], b = sg[k + 1]; if (a.gone || b.gone) continue; if ((a.z >= 0) !== (b.z >= 0)) { const u = a.z / (a.z - b.z); this._hole(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.r, b.r, u), dt); } }
     for (let i = this.holes.length - 1; i >= 0; i--) if ((this.holes[i].age += dt) > 3.6) this.holes.splice(i, 1);
     const under = this.z < -sg[0].r * .35 && !this.dead; this.mound = approach(this.mound, under ? clamp(1.4 + this.z / (sg[0].r * 3), .35, 1) : 0, dt * 5);
     if (under && this.speed > 8 && Math.random() < dt * (6 + this.speed * .15)) { P.dust(this.x, this.y, 1, 1, { speed: 25, color: '#8a7a64', size: 1.4 * S }); if (Math.random() < .4) P.add({ kind: 'bit', x: this.x, y: this.y, z: 2, vx: (Math.random() - .5) * 50, vy: (Math.random() - .5) * 50, vz: 40 + Math.random() * 50, g: 380, bounce: .3, max: .6, size: Math.random() < .3 ? 2 : 1, color: this.C.dirt }); }
+  }
+  /** (droop, in what update is told) dragged out of its hole, it lies on the floor from its neck back, and does not hang in the air where its head went by */
+  _droop(dt) {
+    const W = Math.max(this.o.headR * this.o.size * 2.4, this.z * .8), low = this.o.bodyR * this.o.size * .78;
+    for (const p of this.path) if (p.z > low) { const h = Math.hypot(p.x - this.x, p.y - this.y), top = h < W ? this.z * Math.sqrt(1 - (h / W) ** 2) : low; if (p.z > top) p.z = Math.max(low, top, p.z - 130 * dt); }
   }
   _hole(x, y, r, dt) {
     for (const h of this.holes) if (Math.hypot(h.x - x, h.y - y) < h.r * 1.3 + 2) { h.age = 0; h.x = lerp(h.x, x, .1); h.y = lerp(h.y, y, .1); h.r = Math.max(h.r, r);
@@ -673,8 +693,9 @@ class BST_Serpent {
       q.gone = this.crumble > 0 && k / n > 1 - this.crumble;
     }
     // secondary motion: a writhe runs down the body, a sway (or a cobra curl) moves the neck, a flinch jolts the head
-    const wr = this.writhe, sw = this.sway, fl = this.flinch, tan = () => { for (let k = 0; k < n; k++) { const q = sg[k], a = sg[Math.max(0, k - 1)], b = sg[Math.min(n - 1, k + 1)]; const tx = a.x - b.x, ty = a.y - b.y, tz = a.z - b.z, tl = Math.hypot(tx, ty, tz) || 1; q.tx = tx / tl; q.ty = ty / tl; q.tz = tz / tl; } };
-    tan();
+    const wh = this.whip, wr = this.writhe, sw = wh ? (this.sway || [0, 0, 0]).map((v, i) => v + (i < 2 ? wh[i] * E.ease.outQuad(Math.min(1, wh[2] * 9)) * Math.exp(-5.5 * wh[2]) * Math.cos(wh[2] * 13) : -.25 * Math.hypot(wh[0], wh[1]) * Math.exp(-7 * wh[2]))) : this.sway, fl = this.flinch, tan = () => { for (let k = 0; k < n; k++) { const q = sg[k], a = sg[Math.max(0, k - 1)], b = sg[Math.min(n - 1, k + 1)]; const tx = a.x - b.x, ty = a.y - b.y, tz = a.z - b.z, tl = Math.hypot(tx, ty, tz) || 1; q.tx = tx / tl; q.ty = ty / tl; q.tz = tz / tl; } };
+    tan(); const lay = this.layK > 0 && this.lay, lk = E.ease.inOut(this.layK);
+    if (lay) { const at = lay(sg, gap); for (let k = 0; k < n; k++) { const q = sg[k], p = at[k]; if (p) { q.x = lerp(q.x, p[0], lk); q.y = lerp(q.y, p[1], lk); q.z = lerp(q.z, p[2], lk); } } tan(); }
     if (wr || sw || fl) {
       for (let k = 0; k < n; k++) {
         const q = sg[k], hl = Math.hypot(q.tx, q.ty) || 1, nx = -q.ty / hl, ny = q.tx / hl;
@@ -685,9 +706,10 @@ class BST_Serpent {
     }
   }
   _tint(c, k) { const key = c + k, F = this._ft || (this._ft = {}); if (!F[key]) { F[key] = {}; for (const n in this.T) F[key][n] = n === 'dirt' ? this.T.dirt : E.tones(E.mix(this.C[n], c, Math.min(.55, k * 1.5))); } return F[key]; }   // the earth around it never flashes
-  draw(r, m, alpha = 1, tint = null) {
-    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); }, iced = f => (m.st ? ailThrough(m, f) : f());
-    // holes: a dark pit in churned earth, ringed with clods (the near clods cover the body where it enters the ground)
+  whole(g, r) { for (let k = this.o.n - 1; k >= 0; k--) { const q = this.seg[k]; if (q.gone || q.z < -q.r * .62) continue; if (k) this._seg(g, r, k, this.T); else this._head(g, r, this.T); } }
+  /** its holes: a dark pit in churned earth, ringed with clods (the near clods cover the body where it enters the ground) */
+  holesDraw(r, alpha, T = this.T) {
+    const sc = r.view.scale;
     for (const h of this.holes) {
       const a = clamp(1 - (h.age - 2) / 1.6, 0, 1); if (a <= 0 || !r.visible(h.x, h.y, 0, 60, 40, 60)) continue;
       r.decal(() => { r.groundDisc(h.x, h.y, h.r * 1.75, T.dirt.sh, .7 * a); r.groundDisc(h.x, h.y, h.r * 1.15, '#0e0a0a', .9 * a); r.groundRing(h.x, h.y, h.r * 1.75, T.dirt.deep, .5 * a); });
@@ -696,6 +718,10 @@ class BST_Serpent {
         r.queue(cx, cy, 0, g => { const [x, y] = r.w(cx, cy, cs * .45), R = Math.max(1, cs * sc); px.disc(g, x, y, R + 1, BST_OL); px.disc(g, x, y, R, T.dirt.sh); px.disc(g, x - .5, y - .6, Math.max(.5, R - .9), T.dirt.base); if (R > 1.6) px.dot(g, x - R * .4, y - R * .5, T.dirt.lt); });
       }
     }
+  }
+  draw(r, m, alpha = 1, tint = null) {
+    const view = r.view, o = this.o, S = o.size, sc = view.scale, T = tint ? this._tint(tint[0], tint[1]) : this.T, n = o.n, run = (G, f) => { if (alpha < 1) px.blend(G, alpha, 'normal', f); else f(); }, iced = f => (m.st ? ailThrough(m, f) : f());
+    this.holesDraw(r, alpha, T);
     // the mound over a head moving underground: heaving earth and loose rocks
     if (this.mound > .02) {
       const mx = this.x, my = this.y, R = o.headR * S * 1.45 * this.mound, bob = Math.sin(this.t * 17) * .6 * this.mound, sd = this.t * 3;
@@ -715,7 +741,7 @@ class BST_Serpent {
       if (o.magma && k && k % 2 === 0 && q.z > -q.r * .2) glow.push(k);
     }
     // glowing eyes and magma seams burn through the darkness
-    if ((!this.dead || this.crumble < .5) && !(m.st && ailIce(m) === 1)) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
+    if ((!this.dead || (this.crumble < .5 && !m.lies)) && !(m.st && ailIce(m) === 1)) r.queue(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z), g => {
       if (this.eyes) for (const e of this.eyes) { px.glow(g, 1); if (e[2] > 1.4) r.glowDisc(g, e[0], e[1], e[2] * 2.2, this.C.eye, .25); px.disc(g, e[0], e[1], e[2], this.dead ? '#6a5a4a' : this.C.eye); if (e[2] > 1) px.dot(g, e[0] - .5, e[1] - .6, '#ffffff'); }
     }, { emissive: foeGlowSeen(this.seg[0].x, this.seg[0].y, Math.max(0, this.seg[0].z)), bias: .02 });
     if (o.magma) for (const k of glow) { const q = this.seg[k]; if (k % 4 === 0) L.add(q.x, q.y, q.z + q.r, q.r * 4, .35, { color: this.C.glow }); }
@@ -781,7 +807,7 @@ class BST_Serpent {
     const eyes = this.eyes = [];
     for (const sd of [-1, 1]) {
       const ep = W(.62, sd * .52, .38), side = v.dx * Rt[0] * sd + v.dy * Rt[1] * sd; if (side < -.3 && v.pitchDeg < 70) continue;
-      const er = Math.max(.6, R0 * sc * .1); px.disc(g, ep[0], ep[1], er + 1, '#140a0a'); px.disc(g, ep[0], ep[1], er, C.eye); eyes.push([ep[0], ep[1], er]);
+      const er = Math.max(.6, R0 * sc * .1); px.disc(g, ep[0], ep[1], er + 1, '#140a0a'); px.disc(g, ep[0], ep[1], er, this.dead ? '#6a5a4a' : C.eye); eyes.push([ep[0], ep[1], er]);
       const b0 = W(.95, sd * .32, .6), b1 = W(.35, sd * .64, .62); px.line(g, b0[0], b0[1] - 1, b1[0], b1[1] - 1, T.base.deep, Math.max(1, Math.round(R0 * sc * .12)));
     }
     horn(near);
@@ -797,10 +823,10 @@ function BST_serpentBody(opts) {
     if (m.hz === undefined) m.hz = -rig.o.headR * rig.o.size * 2;
     rig.reset(m.x, m.y, m.hz, m.facing, 'column');
     const st = { x: m.x, y: m.y, z: m.hz, jaw: 0 };
-    return { rig, kind: 'worm', bare: BST_bare.worm, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); },
+    return { rig, kind: 'worm', bare: BST_bare.worm, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); }, jolt(a, v) { rig.jolt(a, v); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.facing = m2.facing;
-        if (m2.alive) { const w = foeWears(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.dead = false; st.crumble = 0; }
+        if (m2.alive || m2.lies) { const w = m2.alive ? foeWears(m2) : BHD_lieWords(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.lay = w.lay; st.droop = m2.alive && m2.hz > 0 && m2.ai.state !== 'dive' && !(m2.z > 1) && BHD_is(m2); st.dead = !m2.alive; st.crumble = w.crumble || 0; if (w.facing !== undefined) st.facing = w.facing; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
           if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.EXE_down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
@@ -870,6 +896,8 @@ def('archetypes', 'burrower', { name: TX('monster.burrower.name'), tags: ['beast
  * WATCHER: a floating eye. A fleshy orb; an eye opening that turns to the hero (sclera, a ringed iris, a slit pupil
  * that narrows when it charges), lids that blink, veins, and tendrils (verlet strands) trailing from the back.
  *   rig.update(dt, { x, y, z, look: [x, y, z], charge 0..1, dead, vx, vy })   rig.draw(g, ox, oy, view)   rig.drawGlow(g, r)
+ *   and, each 0 to 1 unless it says else: rolls: [way, speed] a ball that rolls that way over the ground, so fast (its iris goes round with it, over the top and under); limp (its tendrils hang), wide (a pinprick of a pupil), dull (dead, and
+ *   still: its lid half to), lift (it sits in two hands: drawn so far, in units, over its spot), dizzy (the pupil goes round), shut (its lid screwed down), popped (what is left of it: a skin on the floor), shakes; rig.jolt(ang, v): it is knocked, and looks where it was knocked for a moment
  * ============================================================================= */
 class BST_Eye {
   constructor(o = {}) {
@@ -877,49 +905,54 @@ class BST_Eye {
     const C = this.C = Object.assign({ flesh: '#8a4a6a', iris: '#ffb03a', sclera: '#f0e2d4', vein: '#c84a5a', pupil: '#1a0a10', tendril: '#6a3a5a' }, o.colors || {});
     this.T = {}; for (const k of ['flesh', 'iris', 'sclera', 'tendril']) this.T[k] = E.tones(C[k]);
     this.look = [1, 0, -.2]; this.open = 1; this.blink = 2 + Math.random() * 3; this.charge = 0; this.t = Math.random() * 9; this.x = 0; this.y = 0; this.z = 0; this.tend = null; this.sq = 0; this.sqV = 0;
+    this.free = 0; this.w = { limp: 0, wide: 0, dizzy: 0, shut: 0, popped: 0, shakes: 0 }; this.dull = false;
   }
   kick(v) { this.sqV += v * .5; }
+  jolt(ang, v) { this.look = BST_norm([this.look[0] + Math.cos(ang) * v, this.look[1] + Math.sin(ang) * v, this.look[2] + .3 * v]); }
   update(dt, s) {
-    const o = this.o, S = o.size, R = o.R * S; this.t += dt; this.dead = !!s.dead; this.charge = approach(this.charge, s.charge || 0, dt * 4);
+    const o = this.o, S = o.size, R = o.R * S; this.t += dt; this.dead = !!s.dead; this.small = s.small || 0; this.lift = approach(this.lift || 0, s.lift || 0, dt * 60); this.charge = approach(this.charge, s.charge || 0, dt * 4);
     this.x = s.x; this.y = s.y; this.z = s.z;
     this.sqV += (-200 * this.sq - 10 * this.sqV) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.3, .3);
     // the look turns smoothly toward its target; it blinks now and then (never while charging)
-    if (s.look && !this.dead) { const dx = s.look[0] - s.x, dy = s.look[1] - s.y, dz = s.look[2] - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, dt * 7); this.look = BST_norm([lerp(this.look[0], dx / l, k), lerp(this.look[1], dy / l, k), lerp(this.look[2], dz / l, k)]); }
+    const w = this.w; for (const k in w) { const to = s[k] || 0; if (w[k] !== to) w[k] = approach(w[k], to, dt * (k === 'popped' ? 9 : 7)); } this.dull = !!s.dull; const R9 = s.rolls && s.rolls[1] > 1; this.free = approach(this.free, R9 || s.dull ? 1 : 0, dt * (R9 ? 20 : 3));
+    if (R9) {   // round the axis that lies across its way, by as much as it goes
+      const a = -s.rolls[1] * dt / R, ux = Math.sin(s.rolls[0]), uy = -Math.cos(s.rolls[0]), [x, y, z] = this.look, c = Math.cos(a), n = Math.sin(a), q = (ux * x + uy * y) * (1 - c); this.look = BST_norm([x * c + uy * z * n + ux * q, y * c - ux * z * n + uy * q, z * c + (ux * y - uy * x) * n]);
+    } else if (s.look && !this.dead && !s.dull) { const dx = s.look[0] - s.x, dy = s.look[1] - s.y, dz = s.look[2] - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, dt * 7); this.look = BST_norm([lerp(this.look[0], dx / l, k), lerp(this.look[1], dy / l, k), lerp(this.look[2], dz / l, k)]); }
     if (this.dead) this.look = BST_norm([this.look[0], this.look[1], approach(this.look[2], -.8, dt * 2)]);
     this.blink -= dt; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 3.5;
     const bl = this.blink < 0 && this.charge < .2 ? Math.sin(-this.blink / .16 * Math.PI) : 0;
-    this.open = this.dead ? approach(this.open, .12, dt * 2) : clamp(1 - bl - this.charge * .38, .02, 1);
+    this.open = this.dead ? approach(this.open, .12, dt * 2) : s.dull ? approach(this.open, .62, dt * 1.4) : clamp((1 - bl - this.charge * .38) * (1 - w.shut * .97) + w.wide * .12, .02, 1.12);
     // tendrils: strands anchored round the back of the orb, trailing, floating, slowly waving
     const L0 = BST_norm([-this.look[0], -this.look[1], 0]), sd = [-L0[1], L0[0], 0];
     const anchor = i => { const a = (i / (o.n - 1) - .5) * 2.4; return [s.x + (L0[0] * .7 + sd[0] * Math.sin(a) * .55) * R, s.y + (L0[1] * .7 + sd[1] * Math.sin(a) * .55) * R, s.z - R * .25 + Math.cos(a * 1.3) * R * .3 - R * .15]; };
     if (!this.tend) { this.tend = []; for (let i = 0; i < o.n; i++) { const a = anchor(i), ch = []; for (let j = 0; j < 6; j++) ch.push({ x: a[0] + L0[0] * j * o.seg * S, y: a[1] + L0[1] * j * o.seg * S, z: a[2] - j * S, px: a[0] + L0[0] * j * o.seg * S, py: a[1] + L0[1] * j * o.seg * S, pz: a[2] - j * S }); this.tend.push(ch); } }
-    const grav = this.dead ? 260 : 10, damp = Math.pow(.93, dt * 60), dt2 = dt * dt, sg = o.seg * S;
+    const grav = this.dead ? 260 : 10 + 250 * w.limp, damp = Math.pow(.93, dt * 60), dt2 = dt * dt, sg = o.seg * S;
     this.tend.forEach((ch, i) => {
       const a = anchor(i); Object.assign(ch[0], { x: a[0], y: a[1], z: a[2], px: a[0], py: a[1], pz: a[2] });
-      for (let j = 1; j < ch.length; j++) { const n = ch[j], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp, w = Math.sin(this.t * 3.2 + i * 1.7 + j * .9) * 90 * (this.dead ? 0 : 1); n.px = n.x; n.py = n.y; n.pz = n.z; n.x += vx + (L0[0] * 75 + sd[0] * w) * dt2; n.y += vy + (L0[1] * 75 + sd[1] * w) * dt2; n.z += vz - grav * dt2; if (n.z < 0) n.z = 0; }
+      for (let j = 1; j < ch.length; j++) { const n = ch[j], vx = (n.x - n.px) * damp, vy = (n.y - n.py) * damp, vz = (n.z - n.pz) * damp, w = Math.sin(this.t * 3.2 + i * 1.7 + j * .9) * 90 * (this.dead ? 0 : 1 - this.w.limp); n.px = n.x; n.py = n.y; n.pz = n.z; n.x += vx + (L0[0] * 75 + sd[0] * w) * dt2; n.y += vy + (L0[1] * 75 + sd[1] * w) * dt2; n.z += vz - grav * dt2; if (n.z < 0) n.z = 0; }
       for (let it = 0; it < 3; it++) for (let j = 1; j < ch.length; j++) { const A0 = ch[j - 1], B = ch[j], dx = B.x - A0.x, dy = B.y - A0.y, dz = B.z - A0.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, k = (d - sg * (1 - j * .06)) / d; if (j === 1) { B.x -= dx * k; B.y -= dy * k; B.z -= dz * k; } else { A0.x += dx * k * .5; A0.y += dy * k * .5; A0.z += dz * k * .5; B.x -= dx * k * .5; B.y -= dy * k * .5; B.z -= dz * k * .5; } }
     });
   }
   /** the eye opening's frame on the orb: centre (relative), its two axes and whether it faces the camera */
   _eye(view) {   // the opening turns partly toward the camera (a sprite cheat, so it reads in every view); the iris slides toward the real target
-    const R = this.o.R * this.o.size * (1 + this.sq * .3), lt = this.look, cm = BST_norm([view.dx, view.dy, view.dz]), lk = BST_norm([lt[0] + cm[0] * 1.15, lt[1] + cm[1] * 1.15, lt[2] + cm[2] * 1.15]);
+    const R = this.o.R * this.o.size * (1 + this.sq * .3) * (1 - (this.small || 0)), lt = this.look, cm = BST_norm([view.dx, view.dy, view.dz]), cheat = 1.15 * (1 - this.free), lk = BST_norm([lt[0] + cm[0] * cheat, lt[1] + cm[1] * cheat, lt[2] + cm[2] * cheat]);   // (a ball that rolls hides nothing: its iris goes round behind it)
     let e1 = [lk[1], -lk[0], 0]; const l1 = Math.hypot(e1[0], e1[1]); e1 = l1 > .05 ? [e1[0] / l1, e1[1] / l1, 0] : [1, 0, 0];
     const e2 = [e1[1] * lk[2] - e1[2] * lk[1], e1[2] * lk[0] - e1[0] * lk[2], e1[0] * lk[1] - e1[1] * lk[0]];
     const rho = R * .74, c = lk.map(v => v * R * .62), gx = lt[0] * e1[0] + lt[1] * e1[1] + lt[2] * e1[2], gy = lt[0] * e2[0] + lt[1] * e2[1] + lt[2] * e2[2];
-    const ic = c.map((v, i) => v + (e1[i] * gx + e2[i] * gy) * rho * .4);
+    const dz = this.w.dizzy, da = this.t * 6.5, ic = c.map((v, i) => v + (e1[i] * (gx * (1 - dz) + dz * .8 * Math.cos(da)) + e2[i] * (gy * (1 - dz) + dz * .8 * Math.sin(da))) * rho * .4);
     return { R, rho, c, e1, e2, lk, ic, face: lk[0] * view.dx + lk[1] * view.dy + lk[2] * view.dz };
   }
   draw(g, ox, oy, view) {
-    const T = this.T, C = this.C, S = this.o.size, sc = view.scale, ops = [], rx = this.x, ry = this.y, rz = this.z, ev = this._eye(view), R = ev.R;
+    const T = this.T, C = this.C, S = this.o.size, sc = view.scale, ops = [], rx = this.x, ry = this.y, rz = this.z, ev = this._eye(view), R = ev.R; if (this.lift) oy += view.p(0, 0, this.lift)[1];
     // tendrils: tapered strands, the far ones darker
-    const cD = 0;
+    const cD = 0, w = this.w, sk = w.shakes ? Math.sin(this.t * 61) * .7 * w.shakes : 0; if (w.popped > .5) { this._skin(g, ox, oy, view, R); return; } ox += Math.round(sk * sc);
     for (const ch of this.tend || []) for (let j = 0; j < ch.length - 1; j++) {
       const A0 = ch[j], B = ch[j + 1], a = BST_p(view, ox, oy, A0.x - rx, A0.y - ry, A0.z - rz), b = BST_p(view, ox, oy, B.x - rx, B.y - ry, B.z - rz), d = (a[2] + b[2]) / 2, far = d < cD;
       const ra = Math.max(.5, (1.05 - j * .15) * S * sc * .75), rb = Math.max(.45, (1.05 - (j + 1) * .15) * S * sc * .75);
       ops.push({ d, f: () => BST_limb(g, a, b, ra, rb, T.tendril, far, null) });
     }
     ops.push({ d: 0, f: () => {
-      const e = BST_ell(view, ox, oy, [0, 0, 0], [R * (1 - this.sq * .2), 0, 0], [0, R * (1 - this.sq * .2), 0], [0, 0, R * (1 + this.sq * .3)]);
+      const e = BST_ell(view, ox, oy, [0, 0, 0], [R * (1 - this.sq * .2), 0, 0], [0, R * (1 - this.sq * .2), 0], [0, 0, R * (1 + this.sq * .3) * (1 - w.popped)]);
       BST_ball(g, e, T.flesh, null, false);
       // veins crawling toward the eye (they pulse red while it charges)
       const vc = this.charge > .3 && Math.sin(this.t * 30) > 0 ? '#ff5a4a' : C.vein;
@@ -938,17 +971,24 @@ class BST_Eye {
       const sc0 = sub(1); px.poly(g, BST_ellPts(sc0, 1), T.sclera.sh); px.poly(g, BST_ellPts(sc0, .82, -.4, -.5), T.sclera.base);
     } else if (op < .12) return;
     const ir = BST_ell(view, ox, oy, ev.ic.map((v, i) => v + ev.lk[i] * .3), ev.e1.map(v => v * ev.rho * .56), ev.e2.map(v => v * ev.rho * .56 * Math.min(1, op * 1.25)), ev.lk.map(v => v * .01));
-    const it = this.dead ? E.tones('#6a6060') : ch > .2 ? E.tones(E.mix(C.iris, '#ffffff', ch * .22)) : T.iris;
+    const it = this.dead || this.dull ? E.tones('#7a7070') : ch > .2 ? E.tones(E.mix(C.iris, '#ffffff', ch * .22)) : T.iris;
     if (glowOnly) px.glow(g, 1);
     px.poly(g, BST_ellPts(ir, 1), it.deep); px.poly(g, BST_ellPts(ir, .78), it.base); px.poly(g, BST_ellPts(ir, .42, -ir.rmax * .15, -ir.rmin * .2), it.lt);
-    const pw = Math.max(.35, (1 - ch * .75) * .26), pu = BST_ell(view, ox, oy, ev.ic.map((v, i) => v + ev.lk[i] * .4), ev.e1.map(v => v * ev.rho * .56 * pw), ev.e2.map(v => v * ev.rho * .5 * Math.min(1, op * 1.25)), ev.lk.map(v => v * .01));
+    const W = this.w, pw = this.dull ? .74 : Math.max(.35, (1 - ch * .75) * .26) * (1 - .45 * W.wide), pu = BST_ell(view, ox, oy, ev.ic.map((v, i) => v + ev.lk[i] * .4), ev.e1.map(v => v * ev.rho * .56 * pw), ev.e2.map(v => v * ev.rho * (this.dull ? .42 : .5 * (1 - .68 * W.wide)) * Math.min(1, op * 1.25)), ev.lk.map(v => v * .01));
     px.poly(g, BST_ellPts(pu, 1), C.pupil);
     if (ir.rmin > 1.4) px.dot(g, ir.x - ir.rmax * .4, ir.y - ir.rmin * .45, '#ffffff');
   }
+  /** what is left of one that has burst: its skin in folds on the floor, the iris lying in it, in what ran out of it */
+  _skin(g, ox, oy, view, R) {
+    const T = this.T, C = this.C, sc = view.scale, n = 18, sp = Math.max(.35, Math.sin(view.pitch)), s0 = this.o.R * 7 % 6, ring = (k, h) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, q = R * k * (1 + .2 * Math.sin(a * 5 + s0) + .12 * Math.sin(a * 2 + s0)); return [ox + Math.cos(a) * q * sc, oy + Math.sin(a) * q * sc * sp - h * sc]; });
+    px.poly(g, ring(1.5, 0), E.shade(C.vein, -.45)); px.poly(g, ring(1.36, .2), C.vein); px.poly(g, ring(1.02, .8), T.flesh.deep); px.poly(g, ring(.9, 1.4), T.flesh.sh); px.poly(g, ring(.62, 1.9), T.flesh.base);
+    for (let i = 0; i < 4; i++) { const a = i * 1.5 + s0, x = Math.cos(a) * R, y = Math.sin(a) * R * sp; px.line(g, ox + x * .25 * sc, oy + (y * .25 - 1.8) * sc, ox + x * .85 * sc, oy + (y * .85 - .9) * sc, T.flesh.lt); px.line(g, ox + x * .8 * sc, oy + (y * .8 - .8) * sc, ox + x * 2.1 * sc, oy + (y * 1.9 + .4) * sc, T.tendril.sh, Math.max(1, Math.round(sc * .8))); }
+    const X = ox + R * .5 * sc, Y = oy - .9 * sc + R * .22 * sp * sc; px.ell(g, X, Y, R * .52 * sc, R * .3 * sc, T.sclera.sh); px.ell(g, X, Y - 1, R * .46 * sc, R * .25 * sc, T.sclera.base); px.ell(g, X, Y - 1, R * .27 * sc, R * .17 * sc, E.tones('#7a7070').base); px.ell(g, X, Y - 1, R * .14 * sc, Math.max(.6, R * .09 * sc), C.pupil);
+  }
   /** after the lighting pass: the iris burns in the dark (and blazes while charging) */
   drawGlow(g, r) {
-    const ev = this._eye(r.view); if (ev.face <= -.2 || this.dead) return;
-    const [ox, oy] = r.w(this.x, this.y, this.z), cx = BST_p(r.view, ox, oy, ...ev.ic);
+    const ev = this._eye(r.view); if (ev.face <= -.2 || this.dead || this.dull || this.w.popped > .3) return;
+    const [ox0, oy] = r.w(this.x, this.y, this.z + (this.lift || 0)), ox = ox0 + (this.w.shakes ? Math.round(Math.sin(this.t * 61) * .7 * this.w.shakes * r.view.scale) : 0), cx = BST_p(r.view, ox, oy, ...ev.ic);
     if (this.charge > .1) r.glowDisc(g, cx[0], cx[1], ev.rho * r.view.scale * (.7 + this.charge * .8), this.C.iris, .12 + this.charge * .2);
     this._drawEye(g, Math.round(ox), Math.round(oy), r.view, ev, true);
   }
@@ -958,9 +998,9 @@ function BST_eyeBody(opts) {
   return m => {
     const pal = m.pal || {}, rig = new BST_Eye(Object.assign({}, opts, { size: (opts.size || 1) * (m.scale || 1), colors: Object.assign({}, pal, pal.eyeGlow ? { iris: pal.eyeGlow } : {}) }));
     const st = { x: m.x, y: m.y, z: m.z };
-    return { rig, kind: 'eye', bare: BST_bare.eye, kick(v) { rig.kick(v); }, shadow: 5.5,
-      update(dt, m2) { const w = foeWears(m2); st.x = m2.x; st.y = m2.y; st.z = m2.z; st.look = w.look; st.charge = w.charge; st.dead = !m2.alive; rig.update(dt, st);
-        if (!m2.alive && m2.z <= .5 && !m2.bstSplat) { m2.bstSplat = true; BST_ichor(m2, '#c84a6a', 12); P.ring(m2.x, m2.y, 2, 16, '#c84a6a', .3); } },
+    return { rig, kind: 'eye', bare: BST_bare.eye, kick(v) { rig.kick(v); }, jolt(a, v) { rig.jolt(a, v); }, shadow: 5.5,
+      update(dt, m2) { const w = m2.alive || !m2.lies ? foeWears(m2) : BHD_lieWords(m2); if (st.more) for (const k in st.more) st[k] = undefined; st.more = null; if (!MOV.off) Object.assign(st, st.more = w); st.x = m2.x; st.y = m2.y; st.z = m2.z; st.look = w.look; st.charge = w.charge; st.dead = !m2.alive && !m2.lies; if (st.more && BHD_is(m2)) st.lift = Math.max(st.lift || 0, rig.o.R * rig.o.size * .92 - m2.z); rig.update(dt, st);
+        if (!m2.alive && !m2.lies && m2.z <= .5 && !m2.bstSplat) { m2.bstSplat = true; BST_ichor(m2, '#c84a6a', 12); P.ring(m2.x, m2.y, 2, 16, '#c84a6a', .3); } },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
   };
 }

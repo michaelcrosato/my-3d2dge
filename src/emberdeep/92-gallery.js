@@ -81,7 +81,7 @@ const GAL_MOVES = [
   GAL_move('climb_down', 'climbDown', 'reverse: true' /* not words: an option */), GAL_move('hop_down', 'hopDown', GAL_act('hopDown')), GAL_move('vault', 'vault', GAL_act('vault')), GAL_move('roll', 'roll', GAL_act('roll'))
 ];
 /** the finishers the first of them plays one after another (23a-finishers.js): this hero's, but for those that need a wall, an edge, a thing or a body on the floor; each on whom it is made for */
-const GAL_FOE = { fell: 'brute', tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower' }, GAL_PLACED = ['wall', 'edge', 'works', 'pin', 'silent'];
+const GAL_FOE = { fell: 'brute', tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', snuff: 'wisp' }, GAL_PLACED = ['wall', 'edge', 'works', 'pin', 'silent'];
 const galFinishers = h => Object.values(REG.finishers).filter(F => !GAL_PLACED.includes(F.id) && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.id !== 'leap' || !EXE_OWN[EXE_arms(h)])).map(F => F.id);
 /** the set, built for the view so it faces the camera: d is the ground axis toward the camera (he climbs away from it,
  *  up the face it sees), sr the screen's right on the ground. The block (a half width of 13, top 24) and the low wall

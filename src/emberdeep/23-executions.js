@@ -51,7 +51,7 @@ REG.finishers = {};   // (this part's registry: def('finishers', ...))
 /** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s) */
 const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3 };
 /** the bodies that are no person's and can reel (their words: 30-foe-acts.js, 2) */
-const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true }, EXE_RIG = ['rig'];
+const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true, wisp: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
 const exeBody = m => m.rig instanceof E.Humanoid ? 'rig' : !MOV.off && EXE_BEASTS[m.build] && (m.mass || 1) >= .5 ? m.build : null;
 /** how foe m lies on the floor ('back', 'face', 'left', 'right'), where something has laid it there and it has not got up yet; else null. m.lying says it where the act that has it does (null as it gets up, 'seat' against a wall) */
@@ -108,7 +108,7 @@ E.Humanoid.pose('exeReel' /* not words */, (J, w, rig) => {
   if (J.bladeDir) J.bladeDir = E.V3.norm(E.V3.lerp(J.bladeDir, [.86, .42, -.16], w));
 });
 /** what its own mind held up comes down out of the air as that stops: so fast a second, to so high over the floor */
-const EXE_DROP = 70, EXE_LOW = { eye: 5 };
+const EXE_DROP = 70, EXE_LOW = { eye: 5, wisp: 5 };
 /** a beast's words as it reels (fn, by its own clock); over its last tenth none, and it gathers itself */
 const EXE_woozy = (m, u, fn) => (u < .9 ? fn(game.time + m.ph) : { hurt: 1 });
 def('foeActs', 'reeling', { rank: 3, noMind: true,
@@ -220,7 +220,7 @@ function EXE_merit(m) {
 
 /* ---------- the action: both bodies, one E.Action ---------- */
 def('foeActs', 'finished', { rank: 7, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true,
-  wear: { blob: (m, u) => EXE_worn(m, 'blob', u), crawler: (m, u) => EXE_worn(m, 'crawler', u), worm: (m, u) => EXE_worn(m, 'worm', u), eye: (m, u) => EXE_worn(m, 'eye', u) } });
+  wear: { blob: (m, u) => EXE_worn(m, 'blob', u), crawler: (m, u) => EXE_worn(m, 'crawler', u), worm: (m, u) => EXE_worn(m, 'worm', u), eye: (m, u) => EXE_worn(m, 'eye', u), wisp: (m, u) => EXE_worn(m, 'wisp', u) } });
 /** how a beast looks as it is finished: by the finisher that has it (EXE_F), or, on another copy of a shared world, which knows no more than its kind, by the one its kind is made for */
 function EXE_worn(m, body, u) { const F = EXE_wears(m, body); return F && F.wear && F.wear[body] ? F.wear[body](m, u) : { hurt: 1, squint: true }; }
 /** by which finisher beast m is being finished: its own copy's (EXE_F), or, on another, the one his body says (a kick), or the one its kind is made for */
@@ -229,7 +229,7 @@ function EXE_wears(m, body) {
   return (s && s.pair && all.find(q => q.pair === s.pair && (!q.kinds || own(q)))) || all.find(own) || all.find(q => !q.kinds && !q.place) || null;
 }
 /** foe m is gone, on another copy of a shared world, in the act it was in as it died: a beast lies as that leaves it (a slime trodden on or flung down is a splat, a burrower lies along the floor). Its own copy says so by itself */
-function EXE_leftSo(m) { const a = m.act; if (!a) return; if (a.name === 'hurled') EXE_bursts(m); else if (a.name === 'finished' && m.blob && EXE_wears(m, 'blob') === REG.finishers.tread) m.EXE_flat = angTo(a.by && a.by.x !== undefined ? a.by : m, m); else if (a.name === 'finished' && m.build === 'worm') m.EXE_down = true; }
+function EXE_leftSo(m) { const a = m.act; if (!a) return; if (a.name === 'finished') { const F = EXE_wears(m, m.build); m.BHD_left = F && F.leaves && F.leaves[m.build]; } if (a.name === 'hurled') EXE_bursts(m); else if (a.name === 'finished' && m.blob && EXE_wears(m, 'blob') === REG.finishers.tread) m.EXE_flat = angTo(a.by && a.by.x !== undefined ? a.by : m, m); else if (a.name === 'finished' && m.build === 'worm') m.EXE_down = true; }
 /** the steps of an action of two bodies whose hero the party's leash may hold back (86-party.js): go(A, dt) moves it on, leash(dx, dy) goes into his own action (20-hero.js). By as much as he was
  *  put back so are they, now and for the rest of it: what the action works out goes on as if nobody had held him */
 function EXE_tied(h, all) {
@@ -296,7 +296,7 @@ function EXE_gives(x) {
 }
 /** foe v dies of it, its body the action's to lay down */
 function EXE_slay(x, v = x.m) {
-  if (!v.alive) return; const { h, F, el } = x, paired = v.build === 'rig' ? (v === x.m ? x.A.otherState() : x.A.andState()).paired : null; if (F.lies || paired) v.lies = Object.assign({}, v.lies, F.lies || { paired }); if (F.slays) F.slays(x, v);
+  if (!v.alive) return; const { h, F, el } = x, paired = v.build === 'rig' ? (v === x.m ? x.A.otherState() : x.A.andState()).paired : null; if (F.lies || paired) v.lies = Object.assign({}, v.lies, F.lies || { paired }); if (F.leaves) v.BHD_left = F.leaves[v.build]; if (F.slays) F.slays(x, v);
   killUnit(v, { src: h, amount: v.hp, el, tags: ['execute', 'melee'], noGore: F.clean }); if (v.alive) return;   // (a shared world's client: the host's to say)
   v.exeBy = null; v.vx = v.vy = v.vz = 0; if (paired && !F.lies) { v.EXE_x = x; v.rig.dieT = 1; } if (F.slain) F.slain(x, v);
 }

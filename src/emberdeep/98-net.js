@@ -467,7 +467,7 @@ function netFoePut(m, r, dt, rate) {
 /** a monster struck, as foeReact shows it: the flash (or its outline), a flinch and the number (none for a while where one number stands for
  *  many of them: m.NET_sumT, till when); what this copy's own blow showed as it struck (netEcho) is not shown again */
 function netFoeHurt(m, d, crit) {
-  if (!(m.NET_echoT > game.time - .4)) { if (m.boss || m.elite) m.rimT = .08; else m.flash = .06; const B = m.rig || m.blob || m.body; if (B && B.kick && !m.boss) B.kick(2); }
+  if (!(m.NET_echoT > game.time - .4)) { if (m.boss || m.elite) m.rimT = .08; else m.flash = .06; const B = m.rig || m.blob || m.body, q = nearestHero(m.x, m.y); if (B && B.kick && !m.boss) B.kick(2); if (q) beastFlinch(m, angTo(q, m), 60); }
   if (crit || d > m.maxHp * .03) m.flash = Math.max(m.flash, .05);
   if (!(m.NET_sumT > game.time)) damageNumber(m, d, crit, 'phys'); if (crit) P.impact(m.x, m.y, (m.z || 0) + (m.head || 20) * .55, 9, '#ffd23a');
 }
@@ -869,7 +869,7 @@ function netEcho(tgt, hit) {
 }
 /** unit u struck, as it shows at once: its flash or outline, a flinch, a spark (ang: the blow's way) */
 function netFlash(u, ang) {
-  if (u.boss || u.elite) u.rimT = .08; else u.flash = .06; const B = u.rig || u.blob || u.body; if (B && B.kick && !u.boss) B.kick(2);
+  if (u.boss || u.elite) u.rimT = .08; else u.flash = .06; const B = u.rig || u.blob || u.body; if (B && B.kick && !u.boss) B.kick(2); if (ang !== undefined && u.team === 'foe') beastFlinch(u, ang, 70);
   P.sparks(u.x, u.y, (u.z || 0) + (u.head || 20) * .5, 3, ang === undefined ? null : ang);
 }
 /** the ember his own blow feeds him (25-skills-core.js's 'hit': a generator's, and what his gear gives a hit), his at once: the next skill he holds a key for goes off here when it does on the
