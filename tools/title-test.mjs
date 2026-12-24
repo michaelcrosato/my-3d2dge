@@ -161,6 +161,11 @@ if (on(6)) for (const [where, base] of [['from the file', FILE], ['from a server
   check(!errors.length, 'no page error on the way', errors.slice(0, 3).join(' | ')); await close();
 }
 
+if (on(6)) {   // (an address that names a hero names the first one alone: whom he chooses after that is whom he plays)
+  const { page, errors, close } = await tab(); await page.goto(FILE + '?character=codex'); await at(page, 'title'); await page.evaluate(() => { __ed.selectCharacter('dan'); __ed.game.go('gallery', { reel: 'playground', item: 'yard' }); }); await at(page, 'gallery'); await page.waitForTimeout(200);
+  await page.keyboard.press('Enter'); const s = await at(page, 'playground') && await says(page); check(s && s.pg.hero === 'dan' && !errors.length, '6. the door, from ?character=codex: Dan, whom he has chosen since, comes along', 'from ?character=codex, Dan chosen: ' + JSON.stringify(s) + errors.slice(0, 2).join(' | ')); await close();
+}
+
 if (on(6)) {
   console.log('6. the door, when the file does not come');
   const { page, errors, close } = await tab(), key = async (k, ms = 150) => { await page.keyboard.press(k); await page.waitForTimeout(ms); }, told = 'THE PLAYGROUND CAN\'T BE REACHED NOW';
