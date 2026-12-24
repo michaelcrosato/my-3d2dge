@@ -83,7 +83,7 @@ check(EG && EG.laid > 2 && EG.has >= 0 && EG.keeps, 'a hen that has eaten well l
 
 console.log('6. two minutes of their own');
 const L = await S.visit({}, F => {
-  const fm = F.PG.make.farm, seen = {}, out = [], map = F.PG.inYard.map; F.put(700, 1100, 0).tick(5); for (const b of fm.herd) seen[b.id] = new Set(); const rng = { farm: [715, 1000, 1045, 1275], yard: [730, 1005, 900, 1095], paddock: [896, 1088, 1040, 1248], sty: [732, 1200, 806, 1266], wall: [985, 945, 1040, 975] };
+  const fm = F.PG.make.farm, seen = {}, out = [], map = F.PG.inYard.map; F.put(700, 1100, 0).tick(5); for (const b of fm.herd) seen[b.id] = new Set(); const rng = { farm: [715, 1000, 1045, 1275], yard: [730, 994, 900, 1095] /* (round the back of the kennel too) */, paddock: [896, 1088, 1040, 1248], sty: [732, 1200, 806, 1266], wall: [985, 945, 1040, 975] };
   for (let i = 0; i < 1200; i++) { F.tick(6); F.h.x = 700; F.h.y = 1100; for (const b of fm.herd) { if (b.does) seen[b.id].add(b.does); const q = rng[b.range]; if (q && (b.x < q[0] || b.x > q[2] || b.y < q[1] || b.y > q[3])) out.push(b.id + ' ' + Math.round(b.x) + ',' + Math.round(b.y)); if (b.range !== 'wall' && b.onGround && map.collide({ x: b.x, y: b.y, z: b.z, r: b.r * .5, h: b.h, step: 3 })) out.push(b.id + ' in something'); } }
   const D = fm.of.dot, far = ['chick1', 'chick2', 'chick3', 'chick4'].map(id => Math.hypot(fm.of[id].x - D.x, fm.of[id].y - D.y)); return { few: Object.entries(seen).filter(([id, s]) => s.size < 3).map(([id, s]) => id + ': ' + [...s].join()), out: [...new Set(out)].slice(0, 6), n: out.length, far };
 });
