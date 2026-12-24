@@ -951,6 +951,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   the full stop stops time and from then on lets one step of the game through a press (1/120 s, whole; held down, twenty a second; the label counts them), and the slash is the sheet:
   the yard's three views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
   each view's camera on him in the middle of what the touch buttons leave clear of it (`sheetClear`), the view the moves go by named in gold.
+  The corner three views leave is dark, and a move's word stands in it (`sheetSpare`): over no picture.
   Each has a button of the touch bar whose word is what its next tap does, a line under the place's label while it is on, and, the two that need no second press, a row of the menu, which is where a pad finds them.
   They go with him over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
   And a bench for the engine's actions (the plan's B2; `ACTS`), in the yard's new version: the semicolon chooses one of `E.ACTIONS` by the engine's own name, the apostrophe plays it on him (`mover.play`),

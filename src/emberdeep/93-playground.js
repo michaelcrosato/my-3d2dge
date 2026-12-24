@@ -542,15 +542,19 @@ function sheetClear(v) {
   }
   return [x0, y0, x1, y1];
 }
+/** what of the corner that three views leave in a grid is clear, as sheetClear has it (a move's word is at home there: wordDraw); null with no corner */
+const sheetSpare = () => { const [a, b, c, d] = game.viewports; return c && !d && b.y === a.y && c.y > b.y ? sheetClear({ x: b.x, y: c.y, w: b.w, h: c.h }) : null; };
+let sheetLow = 0;   // (how many pixels lower he stands in the views while he hangs under his sail, which would be cut off at their top)
 /** each view of the sheet looks at him, and he stands in the middle of what is clear of it. Where the yard's one camera
  *  follows six tenths of his height, a view of the sheet follows all of it: a quarter of the screen is too low to
  *  keep a jump off a hill's top in the picture otherwise, and a move judged is a move seen whole. And where the yard's
  *  camera eases after him, a view of the sheet holds him still and lets the yard go by: easing, they trailed a
  *  slide down the hill by a third of their height, and time stopped on it showed three of them his head alone */
-function sheetCams(snap) {
+function sheetCams(snap, dt = 0) {
+  const low = mover.gliding && mover.sail ? 12 * (mover.size || 1) : 0; sheetLow = snap ? low : E.approach(sheetLow, low, dt * 40);
   for (const v of game.viewports) {
     const c = sheetClear(v); v.focus(mover.x, mover.y, 16 + Math.max(0, mover.z));
-    v.cam.offset = [Math.round((c[0] + c[2]) / 2 - v.x - v.w / 2), Math.round((c[1] + c[3]) / 2 - v.y - v.h / 2)]; v.cam.smooth = 0; if (snap) v.cam.snap = true;
+    v.cam.offset = [Math.round((c[0] + c[2]) / 2 - v.x - v.w / 2), Math.round((c[1] + c[3]) / 2 - v.y - v.h / 2 + sheetLow)]; v.cam.smooth = 0; if (snap) v.cam.snap = true;
   }
 }
 /** the line under the place's label while a tool is on: time stopped and the steps gone through since (and how long
@@ -1341,15 +1345,16 @@ function himBox(b, rig, at, o, k) {
 }
 /** how much of a box the others cover, in pixels */
 const covered = (b, list) => list.reduce((n, q) => n + Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])), 0);
-/** the move's word: a second and a bit, rising. In its band at the top, else over the prompt (low, its top), else in the middle (first there on the sheet, between the rows of its views): the first
+/** the move's word: a second and a bit, rising. On the sheet in the corner its views leave; else in its band at the top, else over the prompt (low, its top), else in the middle: the first
  *  of them where nothing is under it (off: him, the place's name), or the one with least. There it stays, but for the once he comes into it and there is a better */
 function wordDraw(g, W0, H, low, off) {
   if (!(feed.t > 0)) { feed.box = null; return; }
   const F = UI.frame, side = TOUCH.el && F.actL > 0, lw = side ? F.actL - 4 : W0, ww = E.font.width(feed.word), up = Math.round((1.3 - feed.t) * 8);   // (lw: by touch, the room left of the buttons at the foot)
   const at = (cx, y, room) => { const big = !feed.quiet && ww * 2 <= room, w = ww * (big ? 2 : 1) / 2 + 3, h = (big ? 14 : 7) + UI_up(); return { cx, y, big, box: [cx - w, y - 12, cx + w, y + h + 2] }; };   // (box: over all of its rise)
-  const P = { top: at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16) }; const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
+  const P = {}, S = TOOLS.sheet ? sheetSpare() : null, foot = S ? Math.min(S[3] - F.t, low || H) : 0;   // (on the sheet the corner its three views leave, if there is room in it: the word is over no picture there)
+  if (S && ww + 8 <= S[2] - S[0] && foot - (S[1] - F.t) > 34) P.corner = at((S[0] + S[2]) / 2 - F.l, Math.round((S[1] - F.t + foot) / 2) - 2, S[2] - S[0] - 8);
+  P.top = at(W0 / 2, 30 + UI_up() + (TOUCH.el ? HUD_under() : 0), W0 - 16); const mid = () => { P.mid = at(W0 / 2, Math.round(H / 2) - 8, W0 - 16); };
   if (AIMED && HIM[0] && !TOOLS.sheet) { const [a, b] = [HIM[0], AIMED].sort((p, q) => p[1] - q[1]), y0 = a[3] - F.t, y1 = b[1] - F.t; if (y1 - y0 > 30) P.gap = at(W0 / 2, Math.round((y0 + y1) / 2) - 3, W0 - 16); }   // (from above he and it are at the picture's two ends, and the room is between them)
-  if (TOOLS.sheet && HIM.length > 3) { const y0 = Math.max(HIM[0][3], HIM[1][3]) - F.t, y1 = Math.min(HIM[2][1], HIM[3][1]) - F.t; if (y1 - y0 > 26) { const c = Math.round((y0 + y1) / 2) + 2; if (feed.at !== 'gap' || Math.abs(c - feed.mid) > 7) feed.mid = c; P.gap = at(W0 / 2, feed.mid, W0 - 16); } }   // (and on the sheet the room between him in the upper two views and him in the lower two, wherever that is: under his sail he hangs high)
   if (low && TOOLS.sheet) mid(); if (low && ww <= lw - 12) P.low = at(lw / 2, low - 18 - UI_up(), lw - 12); if (low && !P.mid) mid();
   const n = k => covered(P[k].box, off), best = Object.keys(P).reduce((a, b) => (n(b) < n(a) ? b : a));
   if (!P[feed.at]) feed.at = best; else if (!feed.moved && n(feed.at) > 0 && !n(best)) { feed.at = best; feed.moved = true; }
@@ -8899,7 +8904,7 @@ const yard = {
       if (mover.wall && !mover.wall.way && mover.wall.top - mover.z <= WALL_REACH) PS.lip = mover.wall.top;   // (and on a wall he climbs, once his hands are at its top, that is the lip he pulls up from)
       const hz = PS.lip !== null ? yrig.contacts && yrig.contacts.length ? null : PS.lip : mover.wall && !mover.wall.way ? mover.z + WALL_REACH : mover.onRail && mover.onRail.slide ? railFoot(mover.onRail, railT(mover.onRail)) : B.z !== null ? B.z : PS.flown ? map.groundAt(mover.x, mover.y, mover.r, mover.z) : mover.seated ? 0 : null;   // (a figure whose hands are told the lip is drawn on it by itself: the engine's section 11j; h.lipZ: that lip, for his shadow. lower on a wall his hands are the hold, a reach over his feet: his figure is drawn down from them, so they stay on the rock)
       if (hz !== null) h.holdZ = hz; h.holdK = E.approach(h.holdK || 0, hz !== null ? 1 : 0, dt / (hz !== null ? .12 : .2)); if (!(h.holdK > 0)) h.holdZ = undefined; h.lipZ = hz !== null ? undefined : PS.lip !== null ? PS.lip : st.air && st.shimmy !== undefined ? mover.z + st.hangZ : undefined; }   // (and from the jump that will catch one, as his figure is lowered)
-    { const [x, y, z] = pictureLean(dt); game.focus(mover.x + x, mover.y + y, pictureUp() + z); } if (TOOLS.sheet) sheetCams();   // (over him, and where he shoots from a place of his, a way toward that: THE PICTURE LEANS)
+    { const [x, y, z] = pictureLean(dt); game.focus(mover.x + x, mover.y + y, pictureUp() + z); } if (TOOLS.sheet) sheetCams(false, dt);   // (over him, and where he shoots from a place of his, a way toward that: THE PICTURE LEANS)
     const wet = feed.last.swimming, held = feed.last.wall;              // (afloat until this step: a climb that begins now is the climb out onto a bank; on the cliff until this step: let go with no breath left, he lost his grip)
     watchCommon(mover, mover.downed || (mover.stun > 0 && !whole()));   // (what ails him whole holds him by a stun of its own, and is no knock)
     const m = mover, act = m.action ? m.action.name : null;

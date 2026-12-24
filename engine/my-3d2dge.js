@@ -4859,7 +4859,8 @@ Game.prototype._camAim = function (tx, ty) {
  *    number), name ('P2') and color. A pause says who paused, a lost controller names its player, the Controls screen
  *    has a page each. game.splitScreen(n, { layout, follow }): two to four viewports, each its own camera (viewport.follow,
  *    viewport.focus), the scene drawn once in each (r.viewport says which: { i, x, y, w, h }) and scene.hud(r) once over
- *    the whole screen; GPU lighting off while split. A scene's start ends a split. With views: ['iso', 'topdown', ...]
+ *    the whole screen (three in a grid leave a corner, dark: hud(r) may draw there); GPU lighting off while split. A
+ *    scene's start ends a split. With views: ['iso', 'topdown', ...]
  *    each viewport has a view of its own too: one scene in two to four views at once, to judge a move by (the
  *    playground's sheet), or a map beside the play.
  * ============================================================================= */
@@ -5014,7 +5015,10 @@ HOOKS.frame = (game, shx, shy) => {
     });
   } finally { r.viewport = null; }   // (also where a draw threw: the next frame, split or not, begins in no viewport)
   r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
-  r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
+  r.overlay(g => {
+    const [a, b, c, d] = S.vps; if (c && !d && b.y === a.y && c.y > b.y) px.rect(g, b.x - S.gap, c.y - S.gap, b.w + S.gap, c.h + S.gap, '#05040a');   // (the corner three in a grid leave: no view draws there, so what an earlier frame left would stay)
+    for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); }
+  });
   if (sc && sc.hud) sc.hud(r);
 };
 
