@@ -67,8 +67,8 @@ An open find goes best with whatever of these touches the same part. Two package
 Nine readers went over the engine, the playground and Emberdeep on 2026-12-22, each on a part of its own: four looked for what the hero cannot do (one name by name against
 the engine, one by 110 action games, one by 19 everyday ones, one by what is done to a body), five for how Emberdeep is made and tested and where a move would matter in play. They
 drew some 200 trial pictures and tried what they proposed on a running page. Then three critics read the plan: a player, an engineer, and one who looked for what was missing. All
-twelve reports (550 KB, with line numbers) are on the machine that made them, in `check-output/hands-2026-12-22/maps/` (never committed); what a builder needs of them is said here
-and in each package's pull request.
+twelve reports are in [`docs/hands/maps/`](hands/maps/) (550 KB, their line numbers those of 2026-12-22): search them for what a package touches, never read them whole. What a builder needs
+of them is said here and in each package's pull request.
 
 - **Alone he can do nearly everything. With another body, almost nothing.** Of the engine's 82 actions one moves two bodies: the takedown.
 - **What is done to him hardly shows.** He falls one way (on his back, whatever struck him), dies one way, gets up like a plank; one status has a body (burning). In Emberdeep a stunned foe
@@ -222,7 +222,7 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   door that loads the file again. 1,581 KB before the title against 1,799 (and 1,257 in v0.185.0).
   Decided: half a second behind v0.185.0 on a slow phone is accepted; the game asks its own address whether the file is there before it lets the page go.
 - **What was half-built, the yard** (#560). Y78, the farm's seventeen beasts and nine tools and the works; A12y, the green and the closing check (`tools/yard-names-test.mjs`: every name of the engine's lists has a place).
-  Decided: one button for a beast and the same again for more; nobody is hurt; each game on the green is one button and the stick, the day's bests are not saved; a stroke has one pose for Codex and Dan, the hound's. Left out: tools for Codex and Dan.
+  Decided: one button for a beast and the same again for more; nobody is hurt; each game on the green is one button and the stick, the day's bests are not saved; a stroke has one pose for Codex and Dan, the hound's; the corner that three views leave on the playground's sheet is dark, and the word of a move stands in it (three viewports in a grid: section 10j). Left out: tools for Codex and Dan.
 - **What was half-built, the game** (#561). B1b, B3b, B5b, B9 and what there was of A6g, joined, so that each is tested beside the others; what came out as they met is told in the pull request.
   Decided: a boss at a wall or at a phase's end is spent before anything else comes of it; a pack that has planted its banner is not laid to rest; a giant's body and a small spider's have one set of words; three arts without a book are told of to nobody; a knob named twice stops the page.
 
@@ -242,12 +242,12 @@ Read first: `28a-arts.js` whole (what an art is, the tome, `ART_learn`, the sign
 
 ### A9g. The hook, a wall to run along, bars over the void
 
-Branch `claude/hands-hook`, once the arts' books lie (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each; `tools/stations/hook.mjs`, `wall_run`, bars: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
+Branch `claude/hands-hook`, once the arts' books lie (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each, `wall_run`, `rail`, `far_bars`, `high_bars`; `tools/stations/hook.mjs` and `ways.mjs`: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
 Read first: 28a-arts.js and the arts beside it (ART_LIES has a place for this one: 10), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: docs/hands/maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
 
 1. **The hook** (an art; what the Brood Mother hung by: it lies in the light where she first fell, and the panel says so). One press throws it where he looks, and what it bites answers by its weight:
    - *the light come to him*: off their feet, through the air, down at his boots on their knees or their backs, his to finish or to lift; one that hangs back (an archer, a caster) is what it is for;
-   - *a shield comes off its arm* and lies there (28b's shield: anybody may snatch it up);
+   - *a shield comes off its arm* and lies there (31a's shield: anybody may snatch it up);
    - *a keg, a crystal, a skull, a pot* comes into his hands, lit or not;
    - *what will not come he goes to*: a Brute, a boss, an elite: over the heads of what stands between, both boots first; into a spent giant's back and he is up on it;
    - *a ring*, over any gap, and a lip (his own fingers on it, and up);
@@ -279,7 +279,7 @@ Two players at once, a shared world (the square is shared: what of this is seen 
 
 ### B4c. What is heavy, in the depths
 
-Branch `claude/hands-weights`, part `48e-heavy.js` (prefix HVY_). It stands on the bosses (B1b) and the rooms (B3b): read 35a-boss-rides.js, 35b-giants.js, 48c-room-book.js, 48d-gates.js (their headers) first, and the engine's section 34 ("Heavy things": topple, haul, bear, hold shut, walk round, roll) and what the yard's works makes of it (93-playground.js). Old spec: B4-depths.md, "B4c". Reports: docs/hands/maps/ed-levels.md (12), gaps-action.md (gap 21, 16, 17), ed-foes.md (openings 3, 9).
+Branch `claude/hands-weights`, part `48e-heavy.js` (prefix HVY_). It stands on the bosses (B1b) and the rooms (B3b): read 35a-boss-rides.js, 35b-giants.js, 48c-room-book.js, 48d-gates.js (their headers) first, and the engine's section 34 ("Heavy things": topple, haul, bear, hold shut, walk round, roll) and what the yard's works makes of it (93-playground.js). Reports: docs/hands/maps/ed-levels.md (12), gaps-action.md (gap 21, 16, 17), ed-foes.md (openings 3, 9).
 1. **A pillar is bait** (3, 10, any depth with a Brute or a boss that charges): a cracked one stands where big things run. What runs into it brings it down along its own way: on itself, on its pack, or across a gap, where it lies as a bridge. By hand: he sets his shoulder to it and rocks it past its balance (held; whoever is near comes for him meanwhile), down it goes the way he pushed.
 2. **The Brood Mother's thread** (10): she waits high in the dark until she is woken. Before that, use held at the thread's end: hand over hand he hauls her down, and she lands on her back at his feet before she is ready (spent, as B1b has it: the first ride is his). Let go too soon and she is up again and awake.
 3. **The gears** (9, whose floor is three great gears since #546): a bar in the hub, he leans on it and walks: the gear turns with everybody on it, faster or back the way it came; run at the end it flings them. The middle gear had no axle for a bar: give it one where nothing stands on it.
