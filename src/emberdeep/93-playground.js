@@ -97,6 +97,10 @@
  * PG.version(v), PG.station, PG.prompt, PG.said, PG.spots and PG.spot(id) (a station's reset point, and him put there: the
  * stations of the place he is in), PG.circuit (its arrows), PG.ready(what), and in the yard PG.inYard.mover, PG.inYard.rig, PG.inYard.ready, on
  * the side course PG.onSide.hero.
+ * The play file's home goes without this part, so that nobody waits for it before the title (tools/play.mjs, THE PLAYGROUND APART; there PG is
+ * 93-door.js's, and going in opens the page that has it). So all of it stands inside PG, nothing beside it (the build stops there); the other parts
+ * ask PG for something only while ED.mode is 'playground' (tools/home-rules.mjs: node tools/ed-syntax.mjs names what does not), and lean on nothing
+ * this one files, a shape, a pose, a sound (tools/title-test.mjs does).
  * ============================================================================= */
 const PG = (() => {
 const T = 16;
@@ -840,42 +844,28 @@ const FEELINGS = [['joy', -1], ['pump', -1], ['laugh', -1], ['applaud', -1], ['a
 const EASES = [['sitDown', -1], ['groove', -1], ['jig', -1], ['whirl', -1], ['hopak', -1], ['kneeSlide', -1], ['kneel', 0], ['hips', 0]], PAGES = [GESTURES, FEELINGS, EASES], ALL_MADE = PAGES.flat();
 /** can this body make it: a person all of them; any other what it has a pose or a row for */
 const canMake = id => person(yrig) || id === 'kneel' || FEL_can(id, yrig);
-// their pictures, nine pixels square: on the slots at the top of the screen and on the wheels
+// their pictures, nine pixels square: on the slots at the top of the screen and on the wheels; those the game's own wheel has are its (89-feelings.js FLS_ART)
 const THING_ART = (() => { const S = (rows, c) => E.sprite(rows, c), wood = { b: '#a8743a', s: '#efe6c8' }, man = { o: '#e8b890', c: '#e8e0f8', s: '#ffd36a', b: '#7ac0f0', m: '#b07a40' };   // (s: a spark, a sound; b: a tear; m: a mug)
-  return { sword: S(['.......ww', '......wW.', '.....wW..', '....wW...', '.h.wW....', '..hW.....', '..bh.....', '.b..h....', 'b........'], { w: '#f2f6fa', W: '#8a94a4', h: '#c9a66b', b: '#5a3620' }),
+  return Object.assign({ sword: S(['.......ww', '......wW.', '.....wW..', '....wW...', '.h.wW....', '..hW.....', '..bh.....', '.b..h....', 'b........'], { w: '#f2f6fa', W: '#8a94a4', h: '#c9a66b', b: '#5a3620' }),
     bow: S(['...bbs...', '..b..s...', '.b...s...', '.b...s...', '.b...s...', '.b...s...', '.b...s...', '..b..s...', '...bbs...'], wood),
     away: S(['..o.o.o..', '..o.o.o..', 'o.o.o.o..', 'o.ooooo.o', 'o.ooooooo', '.ooooooo.', '.ooooooo.', '..ooooo..', '..ooooo..'], man),
-    wave: S(['....o..c.', '....o.c..', '...ccc...', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     cheer: S(['.c..o..c.', '.c..o..c.', '..ccccc..', '....c....', '....c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     hips: S(['....o....', '....o....', '..ccccc..', '.c..c..c.', '..c.c.c..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     kneel: S(['....o....', '....o....', '...ccc...', '..c.c.c..', '....c....', '....cc...', '...c..c..', '...c..cc.', '..cc.....'], man),
-    point: S(['....o....', '....o....', '...cccccc', '..c.c....', '..c.c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    shrug: S(['....o....', '....o....', '..ccccc..', '.c..c..c.', 'c...c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    no: S(['.c.ooo.c.', 'c..ooo..c', '.c.ooo.c.', '....c....', '..ccccc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    nod: S(['...ooo...', '...ooo...', '....o....', '...ccc...', '..c.c.c..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    beckon: S(['....o....', '....o....', '...ccc...', '..c.c.ccc', '..c.c...c', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    bowing: S(['.........', '.oo......', '.oocc....', '...ccc...', '...c.c...', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),   // (the bow, the greeting: the weapon's picture is bow)
     handsUp: S(['c...o...c', 'c...o...c', 'ccccccccc', '....c....', '....c....', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     salute: S(['....ooc..', '....o.cc.', '..ccccc..', '.c..c....', '.c..c....', '.c..c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     help: S(['s.c...c.s', '...c.c...', '...coc...', '..c.o.c..', '..ccccc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     toast: S(['......mms', '....o.mm.', '....o.c..', '..cccc...', '.c..c....', '.c..c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
     talk: S(['.....sss.', '..o.sssss', '..o..sss.', '.ccccs...', 'c.c..c...', '..c......', '.c.c.....', '.c.c.....', 'cc.cc....'], man),
-    joy: S(['c...o...c', '.c..o..c.', '..ccccc..', '....c....', '....c....', '..cc.cc..', '.........', '.........', '..sssss..'], man),
     pump: S(['......cc.', '....o.cc.', '....o.c..', '..cccc...', '.c..c....', '.cc.c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    laugh: S(['s...o...s', '.s..o..s.', '..ccccc..', '.c.ccc.c.', '..cc.cc..', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    applaud: S(['.s..c..s.', '...c.c...', '..c.o.c..', '..c.o.c..', '...ccc...', '....c....', '...c.c...', '...c.c...', '..cc.cc..'], man),
-    anger: S(['s...o...s', '.s..o..s.', '..ccccc..', '.c..c..c.', 'c...c...c', '....c....', '...c.c...', '..c...c..', '.cc...cc.'], man),
-    grief: S(['.........', '...oo....', '...oocc..', '..ccc.b..', '..c.c....', '....c.b..', '...c.c...', '...c.c...', '..cc.cc..'], man),
     despair: S(['.........', '...coc...', '..c.o.c..', '..c.o.c..', '...ccc...', '....c....', '....c....', '...cccc..', '..cc..cc.'], man),
     cower: S(['.........', '.........', '.........', '...ccc...', '..c.o.c..', '..coooc..', '..ccccc..', '..cc.cc..', '.ccc.ccc.'], man),
     pray: S(['.........', '....o....', '....oo...', '...cccc..', '..c.cc...', '..ccc....', '....c....', '...cccc..', '..cc..cc.'], man),
     wait: S(['....o....', '....o....', '..ccccc..', '.c.ccc.c.', '..ccccc..', '....c....', '...c.c...', '...c..c.s', '..cc..ccs'], man),
-    sitDown: S(['.........', '.........', '....o....', '....o....', '..ccccc..', '.c..c..c.', '.c..c..c.', '..ccccc..', '.ccc.ccc.'], man),
     groove: S(['..o....c.', '..o...c..', '...ccc...', '..ccc....', '.c..cc...', '.c..cc...', '...c..c..', '...c..c..', '..cc..cc.'], man),
-    jig: S(['...o...c.', '...o..c..', '.ccccc...', 'c..c.....', '.c.c.....', '...ccc...', '..c...c..', '..c..c...', '.cc......'], man),
     whirl: S(['...c.c...', '...coc...', '.s..o..s.', 's...c...s', 's...c...s', '.s..c..s.', '..ss.ss..', '...c.c...', '..cc.....'], man),
     hopak: S(['.........', '...o.....', '...o.....', '.ccccc...', '..ccc....', '...c.....', '..cccccc.', '..c....cc', '.cc......'], man),
-    kneeSlide: S(['.........', 'c...o...c', '.c..o..c.', '..ccccc..', '....c....', '....c....', '...cc....', 's..ccccc.', '.ss......'], man) }; })();
+    kneeSlide: S(['.........', 'c...o...c', '.c..o..c.', '..ccccc..', '....c....', '....c....', '...cc....', 's..ccccc.', '.ss......'], man) }, FLS_ART); })();
 /** a thing's picture */
 const artOf = id => THINGS[id].art || THING_ART[id] || null;
 /** a thing's name, as the attack button and the band show it */
@@ -3772,7 +3762,7 @@ E.SHAPES.pgSeedBag = { mats: { b: '#c8a873 cloth', l: '#e9d28c', t: '#7a5630' },
 E.ACTIONS.pgFill = { beats: [['in', .3], ['under', .85], ['out', .25]], mask: 'arm', walk: 0, rank: 'work', until: 'move jump crouch', contacts: [{ limb: 'hand', on: ['under'], at: A => { const b = A.body; return A.o.at || [b.x + Math.cos(b.facing) * 10, b.y + Math.sin(b.facing) * 10, (b.z || 0) + 6]; } }] };   // his hand with the can in it goes down to the water and is held there (on the bench, told no water: before him)
 A.define('pg_glug', [{ wave: 'sine', freq: 330, to: 720, dur: .09, vol: .24 }, { wave: 'sine', freq: 420, to: 860, dur: .08, vol: .18, delay: .11 }]); A.define('pg_hollow', [{ wave: 'triangle', freq: 330, dur: .12, vol: .14 }, { wave: 'sine', freq: 660, dur: .06, vol: .06 }]);
 A.define('pg_pop', { wave: 'sine', freq: 430, to: 980, dur: .055, vol: .24 }); A.define('pg_seed', { wave: 'noise', freq: 5200, dur: .16, vol: .1, q: .8 }); A.define('pg_bloom', [{ wave: 'mus_lute1', freq: 'D5', dur: .5, vol: .3 }, { wave: 'sine', freq: 1174.7, dur: .16, vol: .05 }]);
-A.define('pg_chirp', [{ wave: 'sine', freq: 3900, to: 4700, dur: .05, vol: .05 }, { wave: 'sine', freq: 4500, to: 3500, dur: .06, vol: .05, delay: .08 }]); A.define('pg_flutter', [0, .05, .1, .15].map(q => ({ wave: 'noise', freq: 1400, to: 700, dur: .045, vol: .1 - q * .3, delay: q, q: 1 })));
+A.define('pg_chirp', [{ wave: 'sine', freq: 3900, to: 4700, dur: .05, vol: .05 }, { wave: 'sine', freq: 4500, to: 3500, dur: .06, vol: .05, delay: .08 }]);
 const BLOOM_UP = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3];   // (one note after another, a scale of five up)
 THINGS.can = { rack: 'garden', peg: 0, shape: 'pgCan', grip: 16, side: 0, does: ['pour'], water: 1, show: 0, ends: false, under: false, run: null, stream: null,
   state: () => (handsOwn() ? { heldR: 'can' } : null),
@@ -3838,7 +3828,7 @@ function birdsStep(dt) {
   const F = farm, v = Math.hypot(PGH.vx || 0, PGH.vy || 0), food = [...F.beds.filter(b => b.seed && b.grow <= 0 && b.dry > BEDS.dry), ...F.crumbs.filter(c => (c.t += dt) > 1.6)];
   F.birds.forEach((b, i) => {
     b.t += dt; const down = b.st === 'peck' || b.st === 'hop', d = Math.hypot(PGH.x - b.x, PGH.y - b.y);
-    if (b.wary > 0) b.wary -= dt; if ((down || (b.st === 'fly' && b.next === 'peck' && b.t > .4 * b.d)) && d < 24 + .2 * v) { flyTo(b, ...PERCH[i], 'sit'); b.wary = 2.6 + .5 * i; b.food = null; F.shooed++; sfx('pg_flutter', { vol: .8, pitch: 1 + .1 * i }); if (F.shooed % 2) sfx('pg_chirp', { pitch: 1.1 }); return; }
+    if (b.wary > 0) b.wary -= dt; if ((down || (b.st === 'fly' && b.next === 'peck' && b.t > .4 * b.d)) && d < 24 + .2 * v) { flyTo(b, ...PERCH[i], 'sit'); b.wary = 2.6 + .5 * i; b.food = null; F.shooed++; sfx('fls_flutter', { vol: .8, pitch: 1 + .1 * i }); if (F.shooed % 2) sfx('pg_chirp', { pitch: 1.1 }); return; }
     if (b.st === 'fly') { const u = Math.min(1, b.t / b.d), e = ease(u); b.x = E.lerp(b.from[0], b.to[0], e); b.y = E.lerp(b.from[1], b.to[1], e); b.z = E.lerp(b.from[2], b.to[2], e) + 20 * Math.sin(u * Math.PI); if (u >= 1) { b.st = b.next; b.t = 0; b.z = b.to[2]; } return; }
     const free = food.filter(f => !F.birds.some(o => o !== b && o.food === f && f.seed !== undefined)), gone = !b.food || !food.includes(b.food);
     if (b.st === 'sit') { if (food.length && b.wary <= 0 && b.t > .3 + .35 * i) { const f = free[i % Math.max(1, free.length)] || food[i % food.length], a = i * 2.3; b.food = f; flyTo(b, f.x + Math.cos(a) * 4, f.y + Math.sin(a) * 4, 0, 'peck'); if (!i) sfx('pg_chirp'); } else if (b.t > 3 + 2.2 * i) { b.t = 0; b.way += Math.PI; if (Math.random() < .5) sfx('pg_chirp', { vol: .5, pitch: .9 + .2 * Math.random() }); } return; }
@@ -7131,8 +7121,6 @@ return {
   get hands() { return { band: PS.place === 'yard' && mover ? { use: hintWord('interact', 'use'), attack: hintWord('attack', 'sword') } : null, how: PS.place === 'yard' && mover && south('how') || null, slots: slotThings(), ...Object.fromEntries(['says', 'feels', 'eases'].map((k, i) => [k, PAGES[i].map(q => q[0]).filter(id => !yrig || canMake(id))])), page: wheels ? wheels.gestures.page : 0, line: PS.place ? keysIn(stationLine() || '') : null, inHand: yrig && yrig.ready ? { id: yrig.ready.id, k: yrig.ready.k } : null, fetching: !!(taking && !taking.done) }; },
   /** make a gesture of the wheel's, as a pick on it does (a test's and a tool's): 'wave', 'cheer', 'hips', 'kneel', 'point', 'shrug', 'no', 'handsUp'. Hands up picked again lets go. Returns what he is then making, or null */
   gesture: id => { if (ED.mode !== 'playground' || PS.place !== 'yard' || PS.version !== 'new' || !ALL_MADE.some(q => q[0] === id) || !canMake(id)) return null; startGesture(id); return gest ? gest.id : gestOn(); },
-  get onSide() { return { hero, rig, level, crates, goons, hook }; },
-  /** a gesture's picture, nine pixels square (the game's own wheel has the same: 89-feelings.js), or null */
-  art: id => THING_ART[id === 'bow' ? 'bowing' : id] || null
+  get onSide() { return { hero, rig, level, crates, goons, hook }; }
 };
 })();

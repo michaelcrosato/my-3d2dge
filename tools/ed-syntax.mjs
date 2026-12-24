@@ -4,6 +4,8 @@
 // (42-inventory.js in v0.108.0: `cols * CS` and `x + pad` threw every frame in the bag once the hero wore a legendary
 // power, and in Harrow's forge on a TV).
 //   node tools/ed-syntax.mjs [--dir <path>: another copy of src/emberdeep, an old commit's]
+// The parts are held here, too, to what the play file's home asks of them, which goes without the playground: what leans on it
+// is named by its file and line, and fails (tools/home-rules.mjs).
 // The files are one classic script (tools/build.mjs joins them), so every file's top-level declarations are seen by
 // every file. Past those a name is declared by a scope around it: var and function hoisted to their function (a function
 // in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict'; to both in sloppy code), let,
@@ -24,6 +26,7 @@ const where = n => { let i = starts.length - 1; while (i > 0 && starts[i] > n) i
 try { new Script(src, { filename: 'joined.js' }); }
 catch (e) { const msg = String(e.stack || e.message); const m = /joined\.js:(\d+)/.exec(msg); console.log('SYNTAX ERROR at ' + (m ? where(+m[1]) : '') + '\n' + msg.split('\n').slice(0, 6).join('\n')); process.exit(1); }
 let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-syntax: acorn is not installed: run npm ci'); process.exit(2); }
+const { homeRules } = await import('./home-rules.mjs');   // (it needs acorn too)
 
 // The globals the game may read without declaring them: everything on Node's globalThis (the language's own and the web
 // platform's Node shares: Math, JSON, Map, console, setTimeout, URL, fetch, performance, navigator...) but Node's own
@@ -129,7 +132,9 @@ const visit = (n, s) => {
 const top = scope(null), ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script' });   // the script's scope: every file's top level
 top.strict = strictIn(ast.body); hoistAll(ast.body, top); body(ast.body, top);
 
-if (!found.length) { console.log('syntax ok:', files.length, 'files; no undeclared names'); process.exit(0); }
+const lean = homeRules(files.map((f, i) => [f, texts[i]]), ast);
+if (lean.length) console.log(`LEANS ON THE PLAYGROUND: ${lean.length} of what the play file's home, which goes without it, cannot have or need not carry (tools/home-rules.mjs):\n  ` + lean.join('\n  '));
+if (!found.length) { console.log('syntax ok:', files.length, 'files; no undeclared names' + (lean.length ? '' : '; nothing leans on the playground, which the play file\'s home goes without')); process.exit(lean.length ? 1 : 0); }
 const nl = [0]; for (let i = 0; (i = src.indexOf('\n', i) + 1) > 0;) nl.push(i);   // each joined line's first offset
 const lineOf = p => { let lo = 0, hi = nl.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (nl[m] <= p) lo = m; else hi = m - 1; } return lo + 1; };
 const lines = new Map(); for (const [name, at, assigned] of found) { const line = lineOf(at), l = lines.get(line) || new Set(); l.add(name + (assigned ? ' (assigned)' : '')); lines.set(line, l); }
