@@ -110,7 +110,7 @@ if (isMainThread) {
 
   if (part === 'rows') for (const [fn, o] of figs) for (const facing of [0, 2.2]) for (let q = 0; q < SN.length; q++) {
     const P = pair(o, 3 + q), w = `${fn}, ${SN[q][0]}`; gone = false;
-    for (let i = 0; i < 70 && !gone; i++) { const on = i >= 4 && i < 50; step(P, i % 3 ? 1 / 120 : 1 / 60, i, on ? SN[q][1] : SN[0][1], on ? SO[q][1] : SO[0][1], { facing, ...(on && SN[q][1](i).facing !== undefined ? { facing: SN[q][1](i).facing } : {}) }, `${w}, step ${i}`); if (i === 30 && facing) draw(P, VIEWS[q % 5], w); if (i === 40 && facing) portrait(P, w); }
+    for (let i = 0; i < 70 && !gone; i++) { const on = i >= 4 && i < 50; step(P, i % 3 ? 1 / 120 : 1 / 60, i, on ? SN[q][1] : SN[0][1], on ? SO[q][1] : SO[0][1], { facing, ...(on && SN[q][1](i).facing !== undefined ? { facing: SN[q][1](i).facing } : {}) }, `${w}, step ${i}`); if (i === 30 && facing) draw(P, VIEWS[q % VIEWS.length], w); if (i === 40 && facing) portrait(P, w); }
   }
   if (part === 'pairs') {   // (each state laid over each other while the first still eases, on one figure after another)
     let k = 0; for (let a = 0; a < SN.length; a++) { if (a % of !== share) continue; const [fn, o] = figs[(a + share) % figs.length], P = pair(o, a + 1); gone = false;
@@ -128,7 +128,7 @@ if (isMainThread) {
       if (r() < .01) { const v = r() * 3 - 1.5; P.forEach(q => q.kick(v)); } if (r() < .01) { const v = r() * 1.6; P.forEach(q => q.land(v)); }
       const mix = L => j => onLevel(Object.assign({}, ...on.map(q => L[q][1](j)))), where = `${fn}, run ${run}, step ${i} (${on.map(q => SN[q][0]).join(' + ')})`;
       step(P, dt, i, mix(SN), mix(SO), { x, y, z, facing: fa }, where);
-      if (!gone && r() < .03) draw(P, VIEWS[r() * 5 | 0], where); if (!gone && r() < .01) portrait(P, where);
+      if (!gone && r() < .03) draw(P, VIEWS[r() * VIEWS.length | 0], where); if (!gone && r() < .01) portrait(P, where);
       if (!gone && r() < .01) { P.forEach(q => q.solvePose()); same(P, where + ', solved again', true); }
     }
     if (style) N.E.style.gait = O.E.style.gait = false;
@@ -163,7 +163,7 @@ if (isMainThread) {
       const r = random(seed * 77), m = new N.E.Mover({ x: 40, y: 56, analog: seed % 2 === 0, lively: true, acrobatics: true, ledge: true, grab: true, swim: true, crawl: seed > 2, glide: seed === 3, climbAny: seed === 4, staminaMax: 60, wade: true, fidgetWait: .3 }), [fn, o] = figs[seed], P = pair(o, 40 + seed); gone = false; let c = { move: [0, 0] };
       const box = { x: 60, y: 60, z: 0, r: 5, h: 10 };
       for (let i = 0; i < 3600 && !gone; i++) { if (i % 24 === 0) { const a = r() * TAU, k = r(); c = { move: k < .3 ? [0, 0] : [Math.cos(a) * k, Math.sin(a) * k], sprint: r() < .3, crouch: r() < .12 }; } c.jumpPressed = r() < .02; c.divePressed = r() < .006; c.twirlPressed = r() < .004;
-        if (r() < .004) m.knock(r() * TAU, { down: r() < .4 && !OTHER.length }); if (r() < .004) m.dodge(r() * TAU); if (r() < .01) m.holding ? m.toss() : m.take(box, 60); if (m.inHazard) m.respawn(); m.update(1 / 120, map, c); const st = m.rigState(); step(P, 1 / 120, i, () => st, () => st, {}, `${fn}, a Mover at play (${seed}), step ${i} (${m.action ? m.action.name : m.trick || m.fidget || 'free'})`); if (i % 400 === 399 && !gone) draw(P, VIEWS[i % 5], `a Mover at play (${seed})`); }
+        if (r() < .004) m.knock(r() * TAU, { down: r() < .4 && !OTHER.length }); if (r() < .004) m.dodge(r() * TAU); if (r() < .01) m.holding ? m.toss() : m.take(box, 60); if (m.inHazard) m.respawn(); m.update(1 / 120, map, c); const st = m.rigState(); step(P, 1 / 120, i, () => st, () => st, {}, `${fn}, a Mover at play (${seed}), step ${i} (${m.action ? m.action.name : m.trick || m.fidget || 'free'})`); if (i % 400 === 399 && !gone) draw(P, VIEWS[i % VIEWS.length], `a Mover at play (${seed})`); }
     }
   }
   if (part === 'bodies') {
