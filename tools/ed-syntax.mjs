@@ -11,7 +11,8 @@
 // in a block to its block alone in strict code, as the game is: 00-core.js's 'use strict'; to both in sloppy code), let,
 // const and class to their block, parameters (defaults, destructuring, rest), a catch's, a named function or class
 // expression's own name, a function's `arguments`; or it is a global (GLOBALS). Property keys, members and labels are not
-// names; `{ a }` reads a; `typeof x` is a guard, not a read; a name assigned is reported too.
+// names; `{ a }` reads a; `typeof x` is a guard, not a read, and what an if asks so (typeof x !== 'undefined', typeof x === 'function', with others
+// by &&) is there in its block: a part may name what another branch brings; a name assigned is reported too.
 // Exit code 1 on a syntax error or an undeclared name (each one's file and line).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -94,9 +95,16 @@ const fn = (n, s) => {
   for (const p of n.params) binding(p, f);
   if (n.body.type === 'BlockStatement') { if (strictIn(n.body.body)) f.strict = true; hoistAll(n.body.body, f); body(n.body.body, f); } else visit(n.body, f);
 };
+/** the names a test vouches for: typeof x !== 'undefined', typeof x === 'function', alone or among others joined by && */
+const vouched = (t, out = []) => {
+  if (t.type === 'LogicalExpression' && t.operator === '&&') { vouched(t.left, out); vouched(t.right, out); }
+  else if (t.type === 'BinaryExpression' && t.left.type === 'UnaryExpression' && t.left.operator === 'typeof' && t.left.argument.type === 'Identifier' && t.right.type === 'Literal' && t.operator.startsWith('!') === (t.right.value === 'undefined')) out.push(t.left.argument.name);
+  return out;
+};
 const visit = (n, s) => {
   switch (n.type) {
     case 'Identifier': ref(n, s); return;
+    case 'IfStatement': { const g = vouched(n.test), c = g.length ? scope(s) : s; for (const x of g) c.names.add(x); visit(n.test, c); visit(n.consequent, c); if (n.alternate) visit(n.alternate, s); return; }
     case 'BlockStatement': body(n.body, scope(s)); return;
     case 'StaticBlock': { const f = scope(s); hoistAll(n.body, f); body(n.body, f); return; }
     case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': fn(n, s); return;

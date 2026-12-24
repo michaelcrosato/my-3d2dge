@@ -256,7 +256,7 @@ def('powers', 'resonant', { name: TX('item.power.resonant.name'), slots: ['helm'
   install() {
     LOT_tick('resonant', (h, dt) => {
       for (const a of ED.allies) {
-        if (a.owner !== h) continue;   // (his own summons: another hero's are stretched and burn by his own power, or not at all)
+        if (a.owner !== h || a.kind === 'hound') continue;   // (his own summons, and no hound: another hero's are stretched and burn by his own power, or not at all)
         if (!a._lotRes) { a._lotRes = true; for (const k of ['life', 'dur', 'ttl', 'lifetime', 'max']) if (typeof a[k] === 'number' && a[k] > 0 && a[k] < 120) a[k] *= 1.6; }
         if (!a.alive && a.alive !== undefined) continue;
         a._lotBurn = (a._lotBurn || 0) - dt;
@@ -264,7 +264,7 @@ def('powers', 'resonant', { name: TX('item.power.resonant.name'), slots: ['helm'
         if (Math.random() < dt * 22 && a.x !== undefined) P.add({ kind: Math.random() < .3 ? 'fire' : 'ember', x: a.x + (Math.random() - .5) * 12, y: a.y + (Math.random() - .5) * 12, z: 2 + Math.random() * 14, vz: 22, g: -6, drag: 2, max: .6, size: 1.6, color: '#ff9a4a' });
       }
     });
-    LOT_drawFx('resonant', (h, r) => { for (const a of ED.allies) if (a.owner === h && a.x !== undefined && a.alive !== false) { const p = .5 + .5 * Math.sin(game.time * 6 + a.x); r.decal(() => { r.groundDisc(a.x, a.y, 15, '#ff5a1a', .22); r.groundRing(a.x, a.y, 15, '#ffb050', .75 + .2 * p); r.groundRing(a.x, a.y, 11 + p * 2, '#ffe070', .5); }, { emissive: .8 }); L.add(a.x, a.y, 10, 44, .6, { color: '#ff9a4a' }); } });
+    LOT_drawFx('resonant', (h, r) => { for (const a of ED.allies) if (a.owner === h && a.kind !== 'hound' && a.x !== undefined && a.alive !== false) { const p = .5 + .5 * Math.sin(game.time * 6 + a.x); r.decal(() => { r.groundDisc(a.x, a.y, 15, '#ff5a1a', .22); r.groundRing(a.x, a.y, 15, '#ffb050', .75 + .2 * p); r.groundRing(a.x, a.y, 11 + p * 2, '#ffe070', .5); }, { emissive: .8 }); L.add(a.x, a.y, 10, 44, .6, { color: '#ff9a4a' }); } });
   } });
 def('powers', 'flicker', { name: TX('item.power.flicker.name'), slots: ['boots', 'cloak'], desc: TX('item.power.flicker.desc'),
   install() { LOT_on('flicker', 'kill', (e, h) => {

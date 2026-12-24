@@ -182,7 +182,7 @@ function MKA_fallCheck(L0) {
 function MKA_fall(L0, m) {
   if (m.act) endFoeAct(m, 'fell'); const i = ED.foes.indexOf(m); if (i >= 0) ED.foes.splice(i, 1);
   m.falling = { t: 0, dur: 1, vx: m.vx * .7, vy: m.vy * .7, hh: (m.head || 24) * (m.scale || 1), spin: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), ex: m._mkaSx === undefined ? m.x : m._mkaSx, ey: m._mkaSy === undefined ? m.y : m._mkaSy, z0: Math.min(0, m.HNB_dark || 0), size: m.rig ? m.rig.o.size : 1, bs: m.blob ? m.blob.scale : 1, x0: m.x, y0: m.y };
-  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9; if (m.arch.draw && m.rig) HNB_sinks(m);   // (one who paints himself falls in the normal pass, below: gone behind what lies before him too, 48b-hands-b.js)
+  m.atk = null; m.tok = false; m.untargetable = true; m._mkaFrz = -9; if (m.arch.draw && (m.rig || (m.body && m.body.rig))) HNB_sinks(m);   // (one who paints himself falls in the normal pass, below: gone behind what lies before him too, 48b-hands-b.js)
   MKA.falls.push(m);
   const rock = E.tones((L0.map.types[1] && L0.map.types[1].side) || '#3d3750'), f = m.falling;
   P.dust(f.ex, f.ey, 0, 4, { speed: 26, size: .9 });
@@ -236,7 +236,7 @@ BUS.on('draw', e => {
   for (const h of viewHeroes(r)) { let n = 0;   // embers far below: a faint warm glow in the widest dark (round each hero the view shows)
   if (h && L0.mkaGlows && MKA_under(L0)) for (const q of L0.mkaGlows) { if (n > 4 || Math.abs(q.x - h.x) > 220 || Math.abs(q.y - h.y) > 180) continue; n++; L.add(q.x, q.y, 0, 44, .22 + .08 * Math.sin(game.time * 1.7 + q.ph), { color: '#ff6a2a' }); } }
   for (const m of MKA.falls) {   // custom-drawn bodies, and every faller over a painted void, fall in the normal pass
-    if (m.arch.draw && m.falling) { const f = m.falling, z = m.z; if (m.rig) m.z = f.z0 - f.t * f.t * 240 - f.t * 10; m.arch.draw(m, r, clamp((1 - f.t / f.dur) * 3, 0, 1)); m.z = z; }   // (a person who paints himself falls as fast as the others: MKA_drawFall)
+    if (m.arch.draw && m.falling) { const f = m.falling, z = m.z; if (m.rig || (m.body && m.body.rig)) m.z = f.z0 - f.t * f.t * 240 - f.t * 10; m.arch.draw(m, r, clamp((1 - f.t / f.dur) * 3, 0, 1)); m.z = z; }   // (a person who paints himself falls as fast as the others: MKA_drawFall)
     else if (!MKA_under(L0)) MKA_drawFall(r, m, true);
   }
 }, 'global');

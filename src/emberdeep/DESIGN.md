@@ -46,6 +46,7 @@ The **core** files are:
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
+34-fangs.js         wolves that hunt as a pack, a boar that charges, and a four-legged body for any monster (Hands: beasts)
 34a-holds.js        a foe that takes hold of him, and the back of a foe he climbs: the Brute's arms and shoulders, a row for whatever is next (Hands: holds and rides)
 34b-hold-bodies.js  Codex and Dan in those arms and up there
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
@@ -55,6 +56,7 @@ The **core** files are:
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
+54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
@@ -110,7 +112,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -221,7 +223,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`; `brute` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
@@ -230,6 +232,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
+| `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
 | `layouts` | 50-levels-core.js, 52-layouts.js (Shapes) | `halls` (core), `islands`, `caves`, `arena`, `ring`, `galleries line works nave locks` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
@@ -466,6 +469,32 @@ A play on 52in1 lasts four minutes and forty-eight seconds, so the first two dep
   By touch the button glows instead, the Use button first, for each kind of thing it does till he has done it (`OPN_uses`), and what it is for wears it in small (`EXE_button`, in every depth: a cap needs a key). What he has not found out by depth 3 is said there.
 - **To change a beat:** `rec.only` (`OPN.only`) names all that is placed in these two: what a new part places stays out of them until it is named there. `node tools/ed-hands-test.mjs opening opening-seen opening-beats` hold the seeds and that each beat has its place, and names the one that is gone; what he sees of it by the game's own camera; and the beats, played.
   Measure it with somebody who does not know the way: whoever is told where the stone is walks past every fault of this kind.
+
+### Hands: beasts
+
+On four legs, all of them the engine's beasts (section 33): a friend, two foes, two animals of the town; and a pack's banner. Each part's header is its manual. None of it with the moves off, in a race's round or in versus.
+
+- **The hound** (`54c-hound.js`). In depth 2, and in 3 if he has passed it by, a stray stands over its master's grave, at bay before some of the dead: a pack of the depth's own where one lies in a fit place, else three who come with it.
+  The place is chosen so that it is seen (`HOU_place`): past the depth's title, by the way, no ward's light before it, hardly anybody else about. He comes, they turn on him, and it has one of them by the leg.
+  Free, it sits, looks at him and whines; the use key from 58 off holds out his hand (whatever else is in his reach, as long as he looks its way), and in some two seconds it is his: `h.hound` `{ n: its name's number, c: its coat's }`, in his save, for good. Later a depth in two has one (`houndOdds`), until somebody of the party has it.
+  - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
+  - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
+    A foe's blow of your own reaches it by `AI.strike` or `eachEnemy`; a swing that asks `standing()` by itself says `HOU_swept(test, m)` too.
+  - *Its nose* is a registry: `def('scents', id, { rank, reach, find: (L, d, h) => [{ x, y, r, key, how: 'point' | 'growl' }] })`.
+    It leads him to a chest he has never had on his picture (`how: 'point'`: it runs ahead, points, waits for him, runs on), up to 28 cells off, and to a cracked wall (`L0.RMS`), and growls at one that bites or is cursed, at what digs, at a pack asleep. A part that hides something files a row.
+  - *Everywhere with him*: into the stone's light after him, down after him, through a portal; at home it sleeps by the fire bowl till he goes to leave. BUS `hound` `{ h, d }`: somebody has won one.
+- **Wolves** (`34-fangs.js`, archetype `wolf`): one mind for the pack (`FNG_pack`). They ring him, or whoever of a party is alone; one snaps before him, which hurts nobody, and the one furthest behind him leaps at where he will be in .3 s, a line on the floor for half a second.
+  A blow that meets one in the air is worth half as much again and throws it down. **A boar** rakes the floor for .8 s and runs its lane through him and its own side; it can not stop on ice, goes over a lip, and a wall dazes it for 2.4 s, soft.
+  Both are seen at rest before they are up: their heads turn to him, and he has a second near them, on his picture, or till he is right by them (`FNG_roused`). Their coats go by the theme (`FNG_coat`, `FNG_hides`): each is seen on its floor.
+  They are in no depth's pool (`noPack`): the placer `fangs` puts dens into depths 4, 6 to 8 and 11 to 14 (`FNG_DENS`) and into the mixes, so no level was dealt anew for them.
+  - *A body on four legs* for a monster of your own: `body: m => FNG_body(m, { kind: 'wolf' })`, `draw: FNG_draw`, `net: FNG_NET`. Its kind of body is `beast`: a row of `foeWears` and an act's `wear` speak E.Beast's words to it (`beast: (m, u) => ({ dizzy: true })`).
+  - *Had by him*: a wolf by the scruff, swung round and sent into its pack, or cut as it leaps over him; a boar by the tusks, over onto its side; both lifted and hurled. Rows of the finishers' own registry, where 23-executions.js has one.
+- **A pack's banner** (`54d-banner.js`, `BAN_KINDS`: wrath, haste, ward). From depth 3 on some packs have raised one in their midst (`bannerOdds`), a ring of its colour at the feet of each. It is offered in a fight: two heaves, .7 s, through light blows; a roll or a fall breaks it off, and what is out stays out.
+  Then its strength is his for ten seconds (`bannerTime`; a buff `BAN_<kind>`), it flies at his back, and theirs shrink from him. Left standing over a slain pack it can be taken along to the next.
+- **The town's animals** (`56a-animals.js`). Who comes at a walk may pick Duchess up, carry her about and put her into Pip's arms, who pays once a visit; who runs, or rolls with her, has feathers. The cat is stroked, and for a while a little more is found (`catLuck`).
+  The use key is a townsperson's first, then the animal's (`!townUse`, 90-scenes.js); the cat, who lies beside the bard, has it from whoever is nearer to her.
+- **Codex and Dan** do all of it their own way: the rows `coax`, `pet`, `pull_up`, `carry_cradle` of `def('moves', ...)`.
+- **Tests:** `node tools/ed-hands-test.mjs fangs hound hound-fight hound-ways hound-net banner animals`; films: `node tools/move-film.mjs hound`, `fangs`, `banner`, `animals`. The numbers are knobs (Settings, Tuning, Physics & world, Hands: beasts).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
