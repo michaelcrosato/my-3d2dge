@@ -215,12 +215,12 @@ class BST_Crawler {
         if (!this.shut) glow.push([q[3][0], q[3][1], q[3][2], rr]);
       }
     });
-    const fo = W.fang;
+    const fo = W.fang, Fp = (lf, lr, lz) => { const q = Bp(lf, lr, lz); if (q[2] < .3) q[2] = .3; return q; };   // (what hangs under its head: as it lies flat it comes to the floor, and no lower)
     for (const s of [-1, 1]) {
-      const c0 = Bp(2.2 * cS + 2.5 * cS, s * .8 * cS, -.7 * cS), c1 = Bp(2.2 * cS + 3.4 * cS + fo * .5, s * (.7 + fo * .5) * cS, -2 * cS + fo * .6);
-      const tip = Bp(2.2 * cS + 3.6 * cS + fo * 1.6, s * (.15 + fo * 1.7) * cS, -2.7 * cS + fo * 1.2), mid = [(c0[0] + tip[0]) / 2, (c0[1] + tip[1]) / 2, (c0[2] + tip[2]) / 2];
+      const c0 = Fp(2.2 * cS + 2.5 * cS, s * .8 * cS, -.7 * cS), c1 = Fp(2.2 * cS + 3.4 * cS + fo * .5, s * (.7 + fo * .5) * cS, -2 * cS + fo * .6);
+      const tip = Fp(2.2 * cS + 3.6 * cS + fo * 1.6, s * (.15 + fo * 1.7) * cS, -2.7 * cS + fo * 1.2), mid = [(c0[0] + tip[0]) / 2, (c0[1] + tip[1]) / 2, (c0[2] + tip[2]) / 2];
       push(mid, () => { const G = g0(), A0 = P(c0), B0 = P(c1), Tp = P(tip); BST_limb(G, A0, B0, Math.max(.6, .72 * sc), Math.max(.55, .6 * sc), T.base, false, ol); px.line(G, B0[0], B0[1], Tp[0], Tp[1], T.fang.base, Math.max(1, Math.round(sc * .4))); px.dot(G, Tp[0], Tp[1], T.fang.deep); });
-      if (o.palps) { const p0 = Bp(2.2 * cS + 2.2 * cS, s * 1.5 * cS, -.4 * cS), tw = Math.sin(this.t * 6 + s * 1.7) * .8 + W.rear * 2, p1 = Bp(2.2 * cS + 4 * cS, s * 2.3 * cS, .6 + tw), p2 = Bp(2.2 * cS + 5.6 * cS, s * 2.1 * cS, -1.6 * cS + tw * .6 + W.rear * 2 - (1 - W.rear) * 1.2);
+      if (o.palps) { const p0 = Fp(2.2 * cS + 2.2 * cS, s * 1.5 * cS, -.4 * cS), tw = Math.sin(this.t * 6 + s * 1.7) * .8 + W.rear * 2, p1 = Fp(2.2 * cS + 4 * cS, s * 2.3 * cS, .6 + tw), p2 = Fp(2.2 * cS + 5.6 * cS, s * 2.1 * cS, -1.6 * cS + tw * .6 + W.rear * 2 - (1 - W.rear) * 1.2);
         push(p1, () => { const G = g0(), A0 = P(p0), B0 = P(p1), C0 = P(p2); BST_limb(G, A0, B0, Math.max(.5, .45 * sc), Math.max(.5, .4 * sc), T.leg, false, ol); BST_limb(G, B0, C0, Math.max(.5, .4 * sc), Math.max(.5, .45 * sc), T.leg, false, ol); }); }
     }
     // draw: into one image (a small crawler through r.actor) or part by part (bosses)

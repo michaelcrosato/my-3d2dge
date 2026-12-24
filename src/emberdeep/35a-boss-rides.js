@@ -263,7 +263,7 @@ BUS.on('draw', ({ r }) => {
   if (MOV.off || UI_bare()) return;
   for (const h of viewHeroes(r)) {
     const a = h && h.act, p = a && a.pair, m = p && p.m; if (!m || !m.alive || !m.BRD || h.net || (h.bot && !h.bot.manual) || !(p.kind === 'ride' /* not words */ ? !p.over && p.E0.phase === 'on' && !p.fist && !(p.brink > 0) && !p.wounds : p.kind === 'atop' /* not words */ && a.landed && !p.struck) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue;
-    const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), z = p.kind === 'ride' /* not words */ ? foeCrown(m, r.view) + 6 : (h.z || 0) * (m.rig ? MOV_tall(r.view) : 1) + (h.head || 26) + 4;
+    const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), z = p.kind === 'ride' /* not words */ ? foeCrown(m, r.view) + 6 : (h.z || 0) * (m.rig ? MOV_tall(r.view) : 1) + ((h.head || 26) + 4) * MOV_tall(r.view);
     r.overlay(g => { const [x, y] = r.w(p.kind === 'ride' /* not words */ ? m.x : h.x, p.kind === 'ride' /* not words */ ? m.y : h.y, z), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, x, y - 13 - b, key, '#ff8a4a'); });
   }
 });
