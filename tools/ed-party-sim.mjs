@@ -701,7 +701,7 @@ async function versus() {
       };
       let [foe, s1] = await run('foe', true), [rival, s2] = await run('rival', true); for (let k = 0; k < 3 && foe !== rival; k++) { if (!foe) [foe] = await run('foe', true); else [rival] = await run('rival', true); }   // (a shower falls where chance has it: who was missed stands there again)
       cast++; if (foe) struck++;
-      const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival) bad.push(`${name} (monster ${foe}, rival ${rival})`); if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
+      const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival && !q.art) bad.push(`${name} (monster ${foe}, rival ${rival})`);   /* (an art lies in a depth, and nobody has one in versus: 28a-arts.js) */ if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
     }
   }
   ok(!bad.length && struck > cast / 2, `${cast} skills and runes, ${struck} of which hurt a monster there: each hurts a rival where it does${bad.length ? ': ' + bad.join(', ') : ''}`); ok(!own2.length, 'none hurts the hero who cast it' + (own2.length ? ': ' + own2.join(', ') : '')); ok(!friend.length, 'and in co-op none hurts a friend' + (friend.length ? ': ' + friend.join(', ') : ''));
@@ -712,7 +712,7 @@ async function versus() {
   // hazards: each hero once, its lighter's knock-out
   calm(); face(20); const keg = V.makeKeg(c.x, c.y + 12); ED.L.things.push(keg); keg.onHit({ src: A, amount: 1 }); const k1 = await hurts(60); ok(keg.dead && k1.get(A) === 1 && k1.get(B) === 1 && B.vs.by && B.vs.by.h === A && !A.vs.by, 'a keg A lit hurts each hero in reach once, and the next fall of B is A\'s doing');
   calm(); face(80); X.MOV.lift(A, (() => { const k = V.makeKeg(A.x + A.r + 8, A.y); ED.L.things.push(k); return k; })()); await P.step(60); const hk = A.act && A.act.keg; if (A.act) A.act.throwAt = [B.x + 30, B.y]; const k2 = await hurts(120); ok(hk && hk.dead && k2.get(B) === 1 && B.vs.by && B.vs.by.h === A, 'a keg A throws bursts on the rival it meets');
-  calm(); face(20); stand(C, c.x, c.y + 150); const bl = X.spawnMonster('bloater', c.x, c.y + 8, { instant: true }); bl.spawnT = 0; const k3 = await hurts(140, () => V.as(A, () => X.dealDamage(bl, { src: A, amount: 1e6, el: 'phys' }))); ok(k3.get(A) >= 1 && k3.get(B) >= 1 && k3.get(A) <= 2 && B.vs.by && B.vs.by.h === A, `a bloater A burst hurts both, by its own blow (${k3.get(A)} and ${k3.get(B)}, its pool after it)`);
+  calm(); face(20); stand(C, c.x, c.y + 150); const bl = X.spawnMonster('bloater', c.x, c.y + 8, { instant: true }); bl.spawnT = 0; const k3 = await hurts(140, () => V.as(A, () => X.dealDamage(bl, { src: A, amount: 1e6, el: 'fire' }))); ok(k3.get(A) >= 1 && k3.get(B) >= 1 && k3.get(A) <= 2 && B.vs.by && B.vs.by.h === A, `a bloater A burst hurts both, by its own blow (${k3.get(A)} and ${k3.get(B)}, its pool after it)`);
   // thorns, a heal for a blow, an echo and a brood
   calm(); face(); B.stats.thorns = 50; A.stats.leech = 10; A.hp = 100; strike(B, { src: A, amount: 200 }); ok(Math.abs(A.hp - 100 - (B.maxHp - B.hp) * .1) < .5, 'no thorns between rivals, and a leech drinks only what the blow took'); X.computeStats(A); X.computeStats(B);
   // powers that strike by themselves, and one that answers a blow: rivals, never their wearer (trial gear has none; a rule all the same)

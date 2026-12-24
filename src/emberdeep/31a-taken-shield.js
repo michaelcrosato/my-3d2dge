@@ -40,7 +40,7 @@ E.Humanoid.off('SHD_kite' /* not words */, Object.assign({}, E.Humanoid.offs.kit
 def('leftArm', 'taken', { rank: 40, rate: [16, 9], state(h, s) { const t = h.SHD_on; if (t) { s.shieldOn = t.n; s.shieldHue = t.hue; if (h.SHD_upT > 0 && !h.act && h.rig instanceof E.Humanoid) { s.pose = 'shield'; s.guardN = h.SHD_blows; s.guardHit = h.SHD_hard; } } if (s.shieldOn > 0 && !s.off) s.off = 'SHD_kite' /* not words */; },
   want(h, s) { const R = h.rig; if (!(s.shieldOn > 0)) return 0; R.SHD_n = s.shieldOn; if (typeof s.shieldHue === 'string' && /^#[0-9a-f]{6}$/i.test(s.shieldHue)) R.SHD_hue = s.shieldHue; if (s.guardN !== R.SHD_g) { R.SHD_g = s.guardN; R.SHD_hit = .06; } R.SHD_hit = Math.max(0, (R.SHD_hit || 0) - 1 / 60); return s.swim || s.hang || s.hold || s.swing || h.dodgeT > 0 || s.pose === 'shield' ? null : 1; },
   pose: (h, s, J, o) => { const k = o.size || 1; return [[J.shL[0] + 5.6 * k, J.shL[1] + 1.2 * k, J.shL[2] - 3.4 * k], [-.2, -1, -.5]]; } });   // (before his chest, a little to his left, wherever he runs)
-def('moves', 'shield_on', { word: 'shieldOn', state: { shieldOn: 3, shieldHue: SHD_HUE }, secs: .3, much: () => 1, rate: [14, 9], rank: 1.5, gives: 'hand', like: {},
+def('moves', 'shield_on', { word: 'shieldOn', state: { shieldOn: 3, shieldHue: SHD_HUE }, secs: .3, much: () => 1, rate: [14, 9], rank: 1.5, gives: 'hand', like: { pose: 'block' },
   codex: (x, t, s, rig) => ({ L: [9, 3.5, 20 + .3 * Math.sin(rig.t * 3)], gripL: 1, palm: [.7, .5, .4] }), dan: () => ({ armL: [6.5, 1.5, -.5, 34, -30] }) });
 
 /* ---------- the thing ---------- */
