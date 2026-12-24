@@ -24,9 +24,9 @@
 1 + breaks: TRS_break 48, 0 uses  27966d61
 1 + fires: no thing, 0 uses  5a3bfc85
 1 + altars: no thing, 0 uses, 6 props hidden  61103954
-1 + rest: TRS_fire 2, 2 uses, 19 moved, 11 props  e0b745ff
 1 + hound: no thing, 0 uses  5a3bfc85
 1 + banner: no thing, 0 uses  5a3bfc85
+1 + rest: TRS_fire 2, 2 uses, 19 moved, 11 props  e0b745ff
 1 props as played 118 f7d150f1
 2 crypt halls wards - seed 1362833130 print f632108a
 2 foes 78 94cf3e52: bat 11, bonethrower 11, cultist 11, husk 10, knight 15, skeleton 10, slime 6, wisp 4
@@ -53,9 +53,9 @@
 2 + breaks: TRS_break 46, 0 uses  268b75ed
 2 + fires: no thing, 0 uses  5a3bfc85
 2 + altars: TRS_altar 1, 1 uses, 6 props hidden  4dc4a662
-2 + rest: TRS_break 3, TRS_fire 1, deco 1, 1 uses, 16 moved, 9 props  be0b7ff4
 2 + hound: HOU_grave 1, HOU_stray 1, 1 uses  0c994190
 2 + banner: no thing, 0 uses  5a3bfc85
+2 + rest: TRS_break 3, TRS_fire 1, deco 1, 1 uses, 16 moved, 9 props  be0b7ff4
 2 props as played 96 2533d1a9
 3 ruins islands chasm - seed 1460901334 print 723d9501
 3 foes 26 f31bff0d: bat 8, bulwark 1, husk 3, skeleton 4, warden 1, wisp 9
@@ -83,7 +83,7 @@
 3 + altars: TRS_altar 1, 1 uses  7dd0c705
 3 + hound: HOU_grave 1, HOU_stray 1, 1 uses  b96e7bb0
 3 + banner: BAN_flag 1, 1 uses  f67fba95
-3 + rest: no thing, 0 uses, 7 moved  ebd6c5e3
+3 + rest: no thing, 0 uses  5a3bfc85
 4 ruins galleries gale - seed 1375102828 print 8f7883d0
 4 foes 103 d747e421: bat 18, bonethrower 4, bulwark 6, crawler 17, husk 22, knight 8, monk 2, skeleton 19, warden 1, wisp 6
 4 deco 19 af211663
@@ -110,9 +110,9 @@
 4 + breaks: TRS_break 22, 0 uses  fe68ee3f
 4 + fires: no thing, 0 uses  5a3bfc85
 4 + altars: no thing, 0 uses  5a3bfc85
-4 + rest: TRS_fire 2, 2 uses, 17 moved, 12 props  a0d5d144
 4 + hound: no thing, 0 uses  5a3bfc85
 4 + banner: no thing, 0 uses  5a3bfc85
+4 + rest: TRS_fire 5, 5 uses, 26 moved, 15 props  4db7adb0
 4 props as played 166 762a3fc3
 5 forge arena magma cinderking seed 529705956 print 83a23c23
 5 foes 25 dd91b87e: cinderking 1, husk 5, skeleton 2, slime 17
@@ -140,9 +140,9 @@
 5 + breaks: TRS_break 28, 0 uses  4f4bc226
 5 + fires: no thing, 0 uses  5a3bfc85
 5 + altars: no thing, 0 uses  5a3bfc85
-5 + rest: TRS_fire 1, 1 uses, 5 moved, 4 props  7b91bc90
 5 + hound: no thing, 0 uses  5a3bfc85
 5 + banner: no thing, 0 uses  5a3bfc85
+5 + rest: TRS_fire 1, 1 uses, 5 moved, 4 props  7b91bc90
 5 props as played 27 d8b9e1e0
 6 frost caves ice - seed 1866813400 print 865b1847
 6 foes 84 52d5f7f6: bat 9, burrower 6, husk 15, knight 7, skeleton 35, slime 11, warden 1
@@ -171,8 +171,8 @@
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 6 + hound: no thing, 0 uses  5a3bfc85
 6 + banner: no thing, 0 uses  5a3bfc85
+6 + rest: TRS_fire 2, 2 uses, 20 moved, 12 props  e93fe0cb
 6 props as played 80 0083e20d
-6 + rest: TRS_fire 3, 3 uses, 20 moved, 14 props  2f005e43
 7 fungal caves brood - seed 605370412 print 2cd5c0a
 7 foes 88 73e5fd5b: bat 17, bloater 7, burrower 1, crawler 9, eye 6, husk 21, mireslime 6, slime 9, warden 1, wisp 11
 7 deco 30 63605509
@@ -200,7 +200,7 @@
 7 + altars: TRS_altar 1, 1 uses  72134e1d
 7 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  e3cef84b
 7 + banner: BAN_flag 1, 1 uses  16a9a555
-7 + rest: TRS_fire 2, 2 uses, 17 moved, 9 props  7bceddc8
+7 + rest: TRS_fire 1, 1 uses, 25 moved, 4 props  23632d4e
 8 mine line pylons - seed 1998395823 print 869cb990
 8 foes 96 f8503c0b: bat 22, burrower 4, crawler 10, husk 22, imp 4, slime 12, warden 2, webspinner 8, wisp 12
 8 deco 18 2684fc0a
@@ -228,8 +228,8 @@
 8 + altars: TRS_altar 1, 1 uses  069f9215
 8 + hound: no thing, 0 uses  5a3bfc85
 8 + banner: no thing, 0 uses  5a3bfc85
+8 + rest: TRS_fire 1, 1 uses, 23 moved, 4 props  cf664325
 8 props as played 80 e35a1856
-8 + rest: TRS_fire 4, 4 uses, 24 moved, 12 props  4e6bd3d0
 9 clockwork works timewell - seed 45932529 print 18fbfdb7
 9 foes 96 589ea9f5: bat 7, duelist 8, husk 8, knight 14, monk 2, skeleton 15, slime 22, warden 2, wisp 18
 9 MKB_well 6 0f754798
@@ -259,7 +259,7 @@
 9 + altars: TRS_altar 1, 1 uses  521bed11
 9 + hound: no thing, 0 uses  5a3bfc85
 9 + banner: BAN_flag 1, 1 uses  c15a6975
-9 + rest: TRS_break 6, TRS_fire 3, deco 2, 3 uses, 31 moved, 22 props  c7d7b075
+9 + rest: TRS_fire 3, 3 uses, 20 moved, 11 props  660be0d2
 10 fungal arena webs broodmother seed 800956661 print fb52ae24
 10 foes 23 a767f85a: bloater 6, broodmother 1, burrower 3, husk 9, wisp 4
 10 bst_cocoon 1 15ae20a0
@@ -286,9 +286,9 @@
 10 + breaks: TRS_break 7, 0 uses  79f28ba6
 10 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e3db84b
 10 + altars: no thing, 0 uses  5a3bfc85
-10 + rest: no thing, 0 uses  5a3bfc85
 10 + hound: no thing, 0 uses  5a3bfc85
 10 + banner: no thing, 0 uses  5a3bfc85
+10 + rest: no thing, 0 uses  5a3bfc85
 10 props as played 52 bf53443d
 11 abyss caves dark - seed 1181903775 print 4c92b421
 11 foes 79 625c7162: bat 10, bloater 1, burrower 4, crawler 5, cultist 3, eye 5, husk 6, imp 4, knight 4, skeleton 10, slime 17, warden 2, webspinner 6, wisp 2
@@ -317,7 +317,7 @@
 11 + altars: no thing, 0 uses, 8 props hidden  e8e93248
 11 + hound: no thing, 0 uses  5a3bfc85
 11 + banner: no thing, 0 uses  5a3bfc85
-11 + rest: TRS_break 3, TRS_fire 2, deco 1, 2 uses, 16 moved, 12 props  86e83cbb
+11 + rest: TRS_fire 2, 2 uses, 21 moved, 6 props  c338f525
 12 ossuary nave bloodrush - seed 1397332079 print d0e5f2ac
 12 foes 141 636086dc: bat 9, bloater 8, bonethrower 16, brute 7, duelist 5, eye 25, husk 11, imp 9, knight 7, skeleton 24, slime 11, warden 2, wisp 7
 12 MKB_altar 4 61db2b50
@@ -345,9 +345,9 @@
 12 + breaks: TRS_break 19, 0 uses  3894abc5
 12 + fires: no thing, 0 uses  5a3bfc85
 12 + altars: no thing, 0 uses  5a3bfc85
-12 + rest: TRS_fire 1, 1 uses, 17 moved, 3 props  44fa5b79
 12 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  a5bc77a7
 12 + banner: BAN_flag 1, 1 uses  81ea1a4f
+12 + rest: TRS_fire 3, 3 uses, 30 moved, 15 props  16a40f3d
 13 sky islands launch - seed 419670526 print 1d0eccfc
 13 foes 43 3a2cb70c: bat 8, duelist 13, knight 6, skeleton 6, slime 8, warden 2
 13 MKB_pad 4 6362c1b6
@@ -375,7 +375,7 @@
 13 + altars: TRS_altar 1, 1 uses  30e16c85
 13 + hound: no thing, 0 uses  5a3bfc85
 13 + banner: BAN_flag 1, 1 uses  698bb475
-13 + rest: TRS_fire 1, 1 uses, 13 moved, 11 props  5f7ec741
+13 + rest: TRS_fire 1, 1 uses, 6 moved, 4 props  61793ec9
 14 aqueduct locks flood - seed 649626174 print eba80a2b
 14 foes 94 1c4abe64: bat 19, bulwark 8, duelist 5, husk 9, knight 18, skeleton 10, slime 13, warden 2, wisp 10
 14 WLD_mill 3 642fbbcd
@@ -403,8 +403,8 @@
 14 + altars: TRS_altar 1, 1 uses  2475f5fb
 14 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  60552845
 14 + banner: BAN_flag 1, 1 uses  26ad2f8b
+14 + rest: TRS_break 3, TRS_fire 1, deco 1, 1 uses, 22 moved, 9 props  e3d50f1a
 14 props as played 99 6f056103
-14 + rest: TRS_fire 3, 3 uses, 18 moved, 10 props  a9cd9426
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475
@@ -431,8 +431,8 @@
 15 + altars: TRS_altar 1, 1 uses  181b7545
 15 + hound: no thing, 0 uses  5a3bfc85
 15 + banner: no thing, 0 uses  5a3bfc85
+15 + rest: TRS_fire 1, 1 uses, 8 moved, 4 props  35bbf3bd
 15 props as played 41 1c7b5603
-15 + rest: TRS_fire 1, 1 uses, 8 moved, 4 props  0a68ed4d
 16 cavern ring quake+webs - seed 268029550 print e1c014db
 17 ruins locks flood+gale - seed 1862270431 print 93957132
 18 abyss nave brood+powder - seed 594932313 print e69fca42
