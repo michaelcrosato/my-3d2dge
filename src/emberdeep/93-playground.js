@@ -5602,11 +5602,13 @@ function dummies() {
 }
 /** the yard as Emberdeep's world (enterWorld): the game's hero code and the new version's E.Mover stand on one map, the
  *  yard's things drawn over it (yardDraw), in daylight */
+/** the day over the yard, seen from the side alone (the other views look down on it), and what it does to what is far off */
+const YARD_SKY = ['#4f8fc8', '#8cc0e0', '#dcecd8'], YARD_AIR = '#9cc0d8';
 function yardStage(at) {
-  const w = map.w, h = map.h;
+  const w = map.w, h = map.h; map.air = YARD_AIR;
   const L0 = { kind: 'playground', rec: { depth: 1, seed: 1, pool: [] }, depth: 1, name: TX('playground.title'), theme: null, hue: 0, w, h, cells: Array.from(map.cells), tags: Array.from(map.floorTags),
     rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], things: [], props: [], torches: [], runes: [], mechs: [], seen: new Uint8Array(w * h).fill(1), t: 0, ambient: .92,
-    start: { x: at.x, y: at.y }, pal: CRYPT, map, drawOver: r => yardDraw(r), noHud: false };
+    start: { x: at.x, y: at.y }, pal: CRYPT, map, drawOver: r => yardDraw(r), noHud: false, get sky() { return game.view.isSide ? YARD_SKY : null; } };
   L0.flow = new E.FlowField(map); L0.randomFloor = (R, o) => randomFloor(L0, R, o);
   return L0;
 }

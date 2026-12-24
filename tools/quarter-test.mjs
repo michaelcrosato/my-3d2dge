@@ -772,7 +772,7 @@ console.log('7. the words');
   const code = readFileSync('src/emberdeep/57-quarter.js', 'utf8') + readFileSync('src/emberdeep/56-town.js', 'utf8');
   const ids = new Set([...code.matchAll(/QW\('([a-z0-9_.]+)'/g)].map(m => 'quarter.' + m[1]).concat([...code.matchAll(/E\.t\('(quarter\.[a-z0-9_.]+)'/g)].map(m => m[1])).filter(id => !/[._]$/.test(id)));   // (a prefix the code finishes, 'hall.' + f: its ids are added below)
   for (const h of ['museum', 'workshop']) for (const k of ['sign.', 'use.enter_', 'use.leave_']) ids.add('quarter.' + k + h);
-  ids.add('quarter.use.leave_annex'); for (const v of ['iso', 'three_quarter', 'top_down']) ids.add('quarter.lens.' + v);
+  ids.add('quarter.use.leave_annex'); for (const v of ['iso', 'top_down', 'side']) ids.add('quarter.lens.' + v);
   for (const f of ['title', 'made', 'what']) ids.add('quarter.hall.' + f); for (let n = 1; n <= 5; n++) ids.add('quarter.wren.nth_' + n);
   const missing = [...ids].filter(id => !(id in QL)), unused = Object.keys(QL).filter(id => !ids.has(id));
   check(!inHead.length && !missing.length && !unused.length, `the quarter's ${Object.keys(QL).length} lines all in the head's block, every one the code reads (and none it doesn't)`, 'the lines: not in the head ' + JSON.stringify(inHead.slice(0, 4)) + ', missing ' + JSON.stringify(missing.slice(0, 4)) + ', unused ' + JSON.stringify(unused.slice(0, 4)));

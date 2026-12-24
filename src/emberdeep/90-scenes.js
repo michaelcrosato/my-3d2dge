@@ -148,7 +148,7 @@ function sideMarks(r) {
 }
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
-  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark)
+  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
   setupGPU(L0.map);
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);

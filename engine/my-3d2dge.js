@@ -11116,10 +11116,11 @@ TileMap.prototype._earthOf = function (v, q, i, row, y, r) {
     if (id > 0) { const t = this.types[id], side = hex(t.side || '#6a6070'), lid = hex(t.top || t.side || '#8a8090'); top[j] = t.slope ? this.topAt(cx, row, wx, ys) : t.h; kind[j] = 2; skin[j] = lid; soil[j] = side.map(c => c * .5); continue; }
     if (id < 0) { const o = this.outside === false ? null : this._outsideCol(v); kind[j] = o ? 1 : 0; skin[j] = o; soil[j] = o && o.map(c => c * .6); continue; }
     const tag = this.floorTags ? this.floorTags[row * this.w + cx] : null, fmat = this.floorMat || this.floorMats ? (this.floorMats && this.floorMats[tag]) || this.floorMat : null, c = fmat ? this._floorColor(fmat, wx, ys, tag, v) : this.floorTex(wx, ys, tag, v);
-    if (!c) { kind[j] = 4; continue; } const e = this._sideWet(cx, row), A = this._soilOf(tag, v); kind[j] = e > 0 ? 3 : 1; top[j] = 0; skin[j] = e > 0 ? [A[0], A[1], A[2], e] : c; soil[j] = A;
+    if (!c) { kind[j] = 4; continue; } const e = this._sideWet(cx, row), A = this._soilOf(tag, v); kind[j] = e > 0 ? 3 : 1; top[j] = 0; skin[j] = e > 0 ? [A[0], A[1], A[2], e] : c; soil[j] = e > 0 ? [A[0] * .15 + 34, A[1] * .15 + 24, A[2] * .1 + 20, 0] : A;   // (under water: its bed)
   }
+  const side = i => kind[i] === 2 || kind[i] === 1 ? top[i] : kind[i] === 3 ? -skin[i][3] : kind[i] === 0 ? 1e9 : -1e9;   // (how high the ground is beside a column: a pool's bed, no end to a hole)
   for (let u = 0; u < W; u++) {
-    const j = u + 1, k = kind[j]; if (k === 0) continue; const h = top[j], L = kind[u] === 2 || kind[u] === 1 ? top[u] : kind[u] === 0 ? 1e9 : -1e9, R = kind[j + 1] === 2 || kind[j + 1] === 1 ? top[j + 1] : kind[j + 1] === 0 ? 1e9 : -1e9, wx = (X0 + u + .5) / ax, S = skin[j], O = soil[j];
+    const j = u + 1, k = kind[j]; if (k === 0) continue; const h = top[j], L = side(u), R = side(j + 1), wx = (X0 + u + .5) / ax, S = skin[j], O = soil[j];
     for (let p = Math.max(0, up - Math.round(h * bz)), first = p; p < H; p++) {
       const z = (up - p - .5) / bz, o = (p * W + u) * 4, in_ = p - first; let a, b, c, f = 255;
       if (k === 4) { const q = clamp(-z / 44, 0, 1); if (q >= 1) break; a = 26; b = 18; c = 24; f = 255 * (1 - q); }   // (its far side, going down into the dark)
