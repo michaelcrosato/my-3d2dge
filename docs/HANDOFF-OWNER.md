@@ -25,6 +25,8 @@
   whatever comes after it is the file read a second time; were it a word from the game, the file could go on arriving behind a running
   title, and more of the game could come after. What is left here is about 140 KB, each with its price: function names cut short (an
   error no longer says where), a round's own parts in a page of their own, the engine's names nobody says.
+- **The hands plan** (`docs/HANDOFF-HANDS.md`, Where it stands; paused by you on 2026-12-23): may the branch `claude/hands-side-course` be deleted, now that
+  the side course goes? It stays until you say so.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.
 
