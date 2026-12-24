@@ -21137,7 +21137,8 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *      a Mover with grab carries it from there on (section 17f). at: a spot, where the game moves the thing. wide: 1, half as wide as his hands are apart
  *    SHAKEN  hero.play('shakeIt', { at: [x, y, z], wide: 3, on: { shook: () => drop() } }): the trunk's middle and half its width; three jerks of .26. act.sway, -1 to 1, is how far it leans from him, for its crown. high: 15, where he takes hold; loop
  *    STROKED  const act = hero.pet(hound);  and each step what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });  and each frame rig.actor(r), and the hero as ever: he is before it or behind it by the side he stands on
- *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither.
+ *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither, or
+ *      a fence between them: hero.canPet(hound) says so beforehand, for a prompt.
  *      Down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
  *      it (petted, petFrom, petU). time: 2.4, or loop: true till act.finish(): the stick is the game's to end it by. Its cue: stroked. With a lantern in one hand he strokes with the other. new E.Action('pet', { body, other, rig }) for any two
  *    COAXED  hero.play('coax'): down on his heels, still, a flat hand held out low, till it comes; the stick or a jump lets go. Whether it comes is the animal's (section 33: sniff, alert, prowl)
@@ -21329,7 +21330,7 @@ const TALL_T = { beats: PETS, keep: 'stroke', poses: { down: { hips: [.02, 0, -.
 // either, or it is further than he goes for it (60, and what the way round adds)
 const petPlace = A => {
   const v = A.other, b = A.body, k = b.size > 0 ? +b.size : 1, r = b.r || 5, B = A._bst, M = A.o.map === undefined ? b._m && b._m._dry || b._m : A.o.map, f = Number.isFinite(+v.facing) ? +v.facing : 0, c = Math.cos(f), n = Math.sin(f), s = A.start, o = A.o.from, V = o && typeof o === 'object' && Number.isFinite(o.fx) ? (c * o.fy - n * o.fx) : 0;
-  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .3 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
+  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .1 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
   // the animal's own frame: how far ahead of its middle, how far to its right; how long and how wide it is, with his own half of the room between
   const own = (x, y) => [(x - v.x) * c + (y - v.y) * n, (y - v.y) * c - (x - v.x) * n], out = (a, w) => [v.x + a * c - w * n, v.y + a * n + w * c], z = B ? B._sz : 1, nose = B ? Math.max(B._own3(B.mouth())[0] * z, (B._f1 + 2) * z) : v.r || 5, tail = B ? (B._f0 - 3) * z : -(v.r || 5), wide = B ? Math.max(...B.K.body.map(q => q[2])) * z + 2.5 * k : (v.r || 5) + 2.5 * k;
   const free = P => { if (!M || !M.standable) return true; let h = s.z; for (let i = 1; i < P.length; i++) { const [p, q] = [P[i - 1], P[i]], m = Math.max(1, Math.ceil(flatOf(q[0] - p[0], q[1] - p[1]) / 2)); for (let j = i > 1 ? 0 : 1; j <= m; j++) { const x = lerp(p[0], q[0], j / m), y = lerp(p[1], q[1], j / m); if (!M.standable(x, y, h, r, HEIGHTS.step, b.h || 0)) return false; if (M.groundAt) h = M.groundAt(x, y, r, h + HEIGHTS.step); } } return true; };
@@ -21394,9 +21395,12 @@ if (Mover.prototype._cwKind) {   // (carry: 'cradle', one more way to carry besi
 }
 /** strokes an animal (section 32's pet): hero.pet(hound). It goes to its side, down to one that is low, and strokes it for o.time seconds (2.4), or with loop: true till the action's finish(). animal: a body whose rig is an E.Beast (or o.rig), or the beast itself. from: which side of it: 1 its right, -1 its left, or game.view: the
  *  one on which it is not hidden behind him (left out: the one he is on; the other where there is no room there). Its figure is told act.otherState(). Returns the action, or null where it is not free to, there is no room on either side, or the animal is over 60 units off. A light thing in one hand stays there: the other strokes */
-Mover.prototype.pet = function (animal, o = {}) {
-  if (!animal || this._busy() || !this.onGround || this.seated || this.lifting || !(Math.hypot(animal.x - this.x, animal.y - this.y) < 60 * this.size) || Math.abs((animal.z || 0) - this.z) > HEIGHTS.step + 4) return null; const H = this.holding; if (H && !(this._cwKind && this._cwKind(H) === 'hand')) return null;
-  return this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o));
+Mover.prototype.pet = function (animal, o = {}) { const H = this.holding; return petFree(this, animal) ? this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o)) : null; };
+const petFree = (b, v) => { const H = b.holding; return !(!v || b._busy() || !b.onGround || b.seated || b.lifting || !(Math.hypot(v.x - b.x, v.y - b.y) < 60 * b.size) || Math.abs((v.z || 0) - b.z) > HEIGHTS.step + 4 || (H && !(b._cwKind && b._cwKind(H) === 'hand'))); };
+/** would hero.pet(animal, o) begin from where he stands (section 32)? For a game that offers it by a prompt: false with a fence between them, with no room for him on either side of it, too far off, or as he is busy. Nothing is begun and nobody moved. It goes over the ground of his way there, so ask it of what is in his reach, a few times a second */
+Mover.prototype.canPet = function (animal, o = {}) {
+  if (!petFree(this, animal)) return false; const v = animal, B = [o.rig, v.rig, v].find(q => E.Beast && q instanceof E.Beast) || null, at = { x: { value: +v.x }, y: { value: +v.y }, z: { value: +v.z || 0 }, facing: { value: +v.facing || 0 } };
+  return petPlace({ body: this, other: v, o, start: { x: this.x, y: this.y, z: this.z }, _bst: B && B !== v ? Object.create(B, at) : B });   // (its figure as it will be there: where its body is now)
 };
 }
 /* ---- 32 ends ---- */

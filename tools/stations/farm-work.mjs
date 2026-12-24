@@ -4,8 +4,9 @@
 //   2. the hoe opens a bed, and what is sown there grows twice the size; the pick splits the rock in five; the axe parts a log a stroke, and the pile grows; the hammer has the fence up; the scythe lays the grass; none of them does it to anything else
 //   3. the net takes a butterfly, and five are round his head; it takes a hen, and the cock is cross
 //   4. with the spade in his hand the hound leads him to what is buried, and three spadefuls have it out: the bone is the hound's
-//   5. a turnip comes by as many pulls as it is big; the great one not for him alone; with three friends it does, and they stand in line for it
-//   6. the sword in the stone at the third pull, and then it cuts; back in its stone by the same button
+//      the fence he has hammered up is a fence: he and the pig are stopped by it, and it is gone with its rails
+//   5. a turnip comes by as many pulls as it is big; the great one not for him alone, and it says what it wants; with three friends it does, and they stand in line for it. In the isometric view, too, he is seen before it as he pulls, and it never sinks behind its own mound
+//   6. the sword in the stone at the third pull, and then it cuts; back in its stone by the same button. There is one of it at a time: none at his hip while it goes up before his face, and none missing after
 //   7. the tree shaken: apples fall; one of them is given to the pig off his palm; the fourth time somebody else falls out of it
 // Usage: node tools/build.mjs, then node tools/stations/farm-work.mjs   (or node tools/stations-test.mjs farm-work)
 import { station, check, done } from './lib.mjs';
@@ -29,6 +30,12 @@ check(T && T.hoe[0] >= 0 && T.sown && T.big && T.grown >= 1, 'the hoe opens a be
 check(T && T.axe[1] === 3 && T.pile >= 6 && T.log > 0, 'the axe parts a log a stroke, the halves go to the pile, and there is another on the block', T && [T.axe, T.pile, T.log]); check(T && T.hammer.every(h => h[1] === 2) && T.rail === 1, 'the hammer drives each stake in two, and the rails are up', T && [T.hammer, T.rail]);
 check(T && T.laid > 10 && T.scythe[1] <= 3, 'the scythe lays a swath a stroke', T && [T.scythe, T.laid]); check(T && T.else[0] === T.else[1], 'on the bare yard none of them does any of that', T && T.else);
 
+const RL = await station('stakes').visit({}, with_(F => {
+  const away = AWAY, fm = F.PG.make.farm, o = {}; away(); F.PG.ready('away'); const walk = y => { F.put(758, y, y < 1211 ? 1.57 : -1.57).go(0, y < 1211 ? 1 : -1).tick(60).go(); return F.h.y; }, up = () => { for (const s of fm.stakes) s.n = 2; fm.railed = .01; F.tick(30); };
+  o.none = walk(1190); up(); o.him = [walk(1190), walk(1236)]; const b = fm.of.truffle; F.put(700, 1150, 0); Object.assign(b, { x: 760, y: 1230, trust: 0, lead: () => ({ to: [760, 1180], v: 26, near: 2, say: {} }) }); let through = false, was = b.y; F.until(() => { if (was > 1213 && b.y <= 1213 && Math.abs(b.x - 769) < 21) through = true; was = b.y; return b.y < 1184; }, 12); o.pig = [through, b.x, b.y]; F.spot('stakes').tick(20); o.gone = walk(1190); return o;
+}));
+check(RL && RL.none > 1225 && RL.him[0] < 1211 && RL.him[1] > 1214 && RL.gone > 1225, 'its rails stop him from either side, for as long as they are up', RL); check(RL && !RL.pig[0] && RL.pig[2] < 1190, 'and the pig goes round them', RL && RL.pig);
+
 console.log('3. the net');
 const N = await S.visit({}, with_(F => {
   const away = AWAY, fm = F.PG.make.farm, o = {}; away(); F.PG.ready('net'); F.put(840, 1212, 1.4).tick(20); let i = 0; for (; i < 60 && fm.caught < 5; i++) { const L = fm.flit.filter(f => f.st === 'fly').sort((a, b) => Math.hypot(a.x - F.h.x, a.y - F.h.y) - Math.hypot(b.x - F.h.x, b.y - F.h.y)), f = L[0]; if (Math.hypot(f.x - F.h.x, f.y - F.h.y) > 34) { F.put(f.x - 18, f.y - 6, .3).tick(6); } F.h.facing = Math.atan2(f.y - F.h.y, f.x - F.h.x); F.press('attack'); F.until(() => F.act, 1); F.until(() => !F.act, 3); }
@@ -47,14 +54,22 @@ console.log('5. turnips');
 const U = await S.visit({}, with_(F => {
   const away = AWAY, fm = F.PG.make.farm, o = {}; away(); F.PG.ready('away'); o.pulls = [0, 1, 2].map(i => { const t = fm.roots[i]; F.put(t.x0, t.y0 - 26, 1.57).tick(20); F.walk(() => [t.x0, t.y0], () => F.prompt === 'pull_up', 3); let n = 0, was = ''; F.press('interact'); const s = F.until(() => { const b = F.beat; if (b !== was && /^pull/.test(b)) n++; was = b; return t.st === 'gone' || t.out >= 1; }, 6); F.until(() => !F.act, 4); return [t.pulls, n, s > 0]; }); o.n = fm.pulled;
   const G = fm.great, pull = () => { F.put(962, 1264, 0).tick(30); F.walk(() => [1004, 1264], () => F.prompt === 'pull_great', 3); F.press('interact'); }; pull(); F.until(() => G.st === 'hand', 3); F.until(() => G.st !== 'hand', 9); o.alone = [G.st, G.ups, F.words.slice(-2)]; F.tick(200);
-  for (const id of ['buttercup', 'truffle', 'daisy']) Object.assign(fm.of[id], { trust: 1, lead: null }); pull(); F.until(() => G.st === 'hand', 13); o.line = G.line.map(b => b.id + (b.set ? '' : '?')); const at = G.line.map(b => Math.hypot(b.x - F.h.x, b.y - F.h.y)); o.order = at.every((d, i) => !i || d > at[i - 1]); o.at = at; F.until(() => G.st === 'air', 9); o.out = G.ups; F.tick(120); o.lies = fm.lain.some(q => q.big === 3); o.eaten = F.until(() => fm.lain.some(q => q.big === 3 && q.feed && q.feed.left < 28), 20); return o;
+  for (const id of ['buttercup', 'truffle', 'daisy']) Object.assign(fm.of[id], { trust: 1, lead: null }); pull(); F.until(() => G.st === 'hand', 13); o.line = G.line.map(b => b.id + (b.set ? '' : '?')); const at = G.line.map(b => Math.hypot(b.x - F.h.x, b.y - F.h.y)); o.order = at.every((d, i) => !i || d > at[i - 1]); o.at = at; F.until(() => G.st === 'air', 9); o.out = G.ups; F.tick(3); o.said = F.said; F.tick(120); o.lies = fm.lain.some(q => q.big === 3); o.eaten = F.until(() => fm.lain.some(q => q.big === 3 && q.feed && q.feed.left < 28), 20); return o;
 }));
 check(U && U.pulls.every(p => p[0] === p[1] && p[2]) && U.n === 3, 'a turnip comes by its own number of pulls', U); check(U && U.alone[0] === 'in' && U.alone[1] === 0 && U.alone[2].some(w => /WANTS|KNOCKED/.test(w)), 'the great one does not come for him alone', U && U.alone);
+check(U && U.alone[2].some(w => /WANTS 3/.test(w)), 'and says how many friends it wants, over the word every fall has', U && U.alone[2]);
 check(U && U.line.length === 3 && U.line.every(s => !/\?/.test(s)) && U.order && U.out === 1 && U.lies && U.eaten >= 0, 'with three friends in line behind him it does, and they have it', U && [U.line, U.order, U.at, U.out, U.lies, U.eaten]);
 
+check(U && /OUT IT COMES/.test(U.said), 'and that is what is said of it, though it throws him down', U && U.said);
+const GR = await station('great').visit({ view: 'iso' }, with_(F => {   // (how much of the turnip's pink is seen, frame by frame, as it shakes; and is he drawn over it)
+  const fm = F.PG.make.farm, o = { pink: [], over: [] }, G = fm.great; F.quiet(); F.PG.ready('away'); for (const q of fm.herd) Object.assign(q, { x: 930, y: 1120, trust: 0, lead: () => ({ to: null, say: {} }) }); F.go(1, 0); F.until(() => F.prompt === 'pull_great', 3); F.tick(6).go().press('interact'); F.until(() => G.st === 'hand' && G.n > 0, 9);
+  for (let i = 0; i < 20; i++) { F.tick(1); const c = F.grab({ at: [1004, 1264, 6], w: 60, h: 40 }), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 150 && d[k] - d[k + 1] > 60 && d[k + 2] - d[k + 1] > 20) n++; o.pink.push(n); o.over.push(F.ED.hero.drawBias > 0); } return o;
+}));
+check(GR && Math.min(...GR.pink) > 40 && Math.min(...GR.pink) > .75 * Math.max(...GR.pink), 'as it shakes it never sinks behind its own mound', GR && GR.pink); check(GR && GR.over.every(Boolean), 'and he is drawn before it, his hands on its leaves', GR && GR.over);
+
 console.log('6. the sword in the stone');
-const K = await station('king').visit({}, F => { const o = {}; F.PG.ready('away'); F.put(866, 984, -.4).tick(20); F.walk(() => [893, 975], () => F.prompt === 'king', 3); let n = 0, was = ''; F.press('interact'); o.t = F.until(() => { const b = F.beat; if (b !== was && /^pull/.test(b)) n++; was = b; return F.PG.inYard.ready === 'king'; }, 6); o.pulls = n; F.until(() => !F.act, 3); F.tick(20).press('attack').tick(12); o.cuts = !!F.PG.inYard.blade.busy; F.tick(60); F.walk(() => [893, 975], () => F.prompt === 'hang_back', 3); F.press('interact').tick(70); o.back = F.PG.inYard.ready; return o; });
-check(K && K.pulls === 3 && K.t > 1 && K.cuts && K.back === 'away', 'at the third pull it is his, it cuts, and goes back', K);
+const K = await station('king').visit({}, F => { const o = {}; F.PG.ready('away'); F.put(866, 984, -.4).tick(20); F.walk(() => [893, 975], () => F.prompt === 'king', 3); let n = 0, was = ''; F.press('interact'); o.t = F.until(() => { const b = F.beat; if (b !== was && /^pull/.test(b)) n++; was = b; return F.PG.inYard.ready === 'king'; }, 6); o.pulls = n; const has = () => F.rig.o.weapon === 'yard:pgKing'; o.early = 0; o.empty = 0; F.until(() => { if (F.act && F.beat !== 'down' && has()) o.early++; return !F.act; }, 3); for (let i = 0; i < 20; i++) { F.tick(1); if (!has() || !F.h || F.h.sheathed) o.empty++; } F.tick(20).press('attack').tick(12); o.cuts = !!F.PG.inYard.blade.busy; F.tick(60); F.walk(() => [893, 975], () => F.prompt === 'hang_back', 3); F.press('interact').tick(70); o.back = F.PG.inYard.ready; return o; });
+check(K && K.pulls === 3 && K.t > 1 && K.cuts && K.back === 'away', 'at the third pull it is his, it cuts, and goes back', K); check(K && K.early === 0 && K.empty === 0, 'there is one of it at a time: his figure has it as his arms come down, and not before', K && [K.early, K.empty]);
 
 console.log('7. the apple tree');
 const P = await station('apples').visit({}, with_(F => {
