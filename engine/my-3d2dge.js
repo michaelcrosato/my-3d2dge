@@ -10191,6 +10191,11 @@ class TileMap {
     /** wind: [wx, wy], the air's own speed over the whole map, world units a second, the game's to set a gust at a
      *  time (null: still air), for the bodies that mind it (section 13f) */
     this.wind = o.wind || null;
+    /** cutAt: where a side view cuts the map open, a y or (renderer) => y (undefined: where the camera looks); air: the
+     *  color the distance takes there ('#hex'; undefined: the dark's, or a dusk blue); haze: how much of it (1; 0: none);
+     *  laid: were a floor tag's stones laid by hand, so that flags show on the cut: true, false or (tag) => either
+     *  (undefined: by the tag's name). All four are the game's to set (section 13g) */
+    this.cutAt = o.cutAt; this.air = o.air; this.haze = o.haze; this.laid = o.laid;
     /** contact shadow width (world units) along the foot of walls; 0 turns it off */
     this.ao = o.ao === undefined ? 5 : o.ao;
     /** animated sparkle on floor cells tagged 'water' or 'lava' */
@@ -11062,7 +11067,7 @@ TileMap.prototype._cvLegend = function (rows, legend) {
 /* =============================================================================
  * 13g. FROM THE SIDE  a tile map in a side view: the world cut open where the player stands, as a side-scroller shows it.
  *      game.setView('side')      // or a scene's view: 'side'; the map drawn as in any view: map.drawFloor(r); map.queueWalls(r)
- *    THE CUT       One line goes across the world from left to right, at the y the camera looks at (map.cutAt: a y of the game's own, or a function (r) => y; r.cut is the frame's). What stands nearer the eye than that is out of the
+ *    THE CUT       One line goes across the world from left to right, at the y the camera looks at (map.cutAt: a y of the game's own, or a function (r) => y; r.cut is the frame's; it and the three below are options of new E.TileMap too). What stands nearer the eye than that is out of the
  *                  way: its walls, and all that has a wall between it and the line; and scenery (r.shape, r.prop, what r.queue is told gives), seen through where it is within CUT_NEAR (24), farther out not drawn. Bodies and a game's own
  *                  effects stay. So nothing hides who is looked at. Up walks into the picture and down out of it, a slice of the world at a time
  *    THE EARTH     What the line goes through is seen cut: the floor's own color on the ground and soil under it, blocks and walls in their own stone, a slope's rise, water to its depth (who swims is seen through it), a hole where
