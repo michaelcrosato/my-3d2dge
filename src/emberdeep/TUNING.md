@@ -35,7 +35,7 @@ Open **Settings** from the title or the pause menu (Esc). It is one window for e
   - a skill's cooldown, ember cost or damage
 
   Each field is explained, and Delete (□ on a controller) puts it back.
-- **Copy tuning / Paste tuning** (at the end of every tab) move every change you made as a block of JSON. Paste it back later, share it, or give it to Claude and ask to "make these the new defaults".
+- **Copy** and **Paste** (under All of the tuning, at the end of every tab) move every change you made as a block of JSON. Paste it back later, share it, or give it to Claude and ask to "make these the new defaults".
 
 Changes take effect at once and are saved in this browser (`ed:tune` for the settings, `ed:tune:ovr` for inspector edits) until you reset them.
 While anything differs from the shipped game, a small **TUNED** marker shows at the top of the screen.

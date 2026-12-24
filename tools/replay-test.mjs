@@ -23,7 +23,7 @@
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
 //      file; a clone's index.html from disk on the play file, even under a folder named game; the play file's retired 2D
 //      edition (?play=2d#shooter/horizontal, D274) on the shooter's kit
-//  11. Emberdeep's Copy tuning (Settings, Tuning, Combat) from the town at the play file's root, recorded where the clipboard
+//  11. Emberdeep's tuning copied (Settings, Tuning, Combat: Copy) from the town at the play file's root, recorded where the clipboard
 //      refuses (its sheet, put away by its Done; then Settings by Escape), replays where it would take the text: in a session
 //      the sheet shows either way, so the replay closes the same things
 //  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#emberdeep), Emberdeep's panel opened
@@ -240,9 +240,9 @@ console.log('10. the play file\'s home, Emberdeep: its title, NEW GAME, the fall
   }
 }
 
-console.log('11. Emberdeep\'s Copy tuning at the play file\'s root, recorded where the clipboard refuses, replayed where it would take the text');
+console.log('11. Emberdeep\'s tuning copied at the play file\'s root, recorded where the clipboard refuses, replayed where it would take the text');
 {
-  // the pause menu's Settings, its Tuning page and Combat's tab, the wheel down to Copy tuning (the clipboard refusing, as in
+  // the pause menu's Settings, its Tuning page and Combat's tab, the wheel down to Copy (the clipboard refusing, as in
   // a frame without clipboard-write), the sheet's Done, Escape (Settings) and Escape again (the pause menu): the replay's
   // browser would take the text, but in a session the sheet shows either way (64-menu.js menuCopy), so the same presses close
   // the same things, and the walk after them is a walk. (All by the page's own mouse and keys: what a test sets by hand is in no recording)
@@ -256,8 +256,8 @@ console.log('11. Emberdeep\'s Copy tuning at the play file\'s root, recorded whe
     await p.keyboard.press('Escape'); await on(() => __ed.UI.top() && __ed.UI.top().id === 'pause' && __ed.UI.hot.some(r => r.label === 'SETTINGS')); await p.waitForTimeout(200);
     const n = await p.evaluate(() => __ed.UI.hot.map(r => r.label).filter((l, i, a) => l && a.indexOf(l) === i).indexOf('SETTINGS') - __ed.UI.hot.map(r => r.label).filter((l, i, a) => l && a.indexOf(l) === i).indexOf('RESUME'));
     for (let i = 0; i < n; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(120); }
-    const W = windows(p), shown = () => p.evaluate(() => __ed.UI.hot.some(h => h.label === 'Copy tuning')); await p.keyboard.press('Enter'); await W.press('Tuning'); await W.press('Combat'); await p.mouse.move(640, 260);
-    for (let i = 0; i < 40 && !(await shown()); i++) { await p.mouse.wheel(0, 400); await settled(p, 60); } await W.press('Copy tuning');
+    const W = windows(p), shown = () => p.evaluate(() => __ed.UI.hot.some(h => h.label === 'Copy')); await p.keyboard.press('Enter'); await W.press('Tuning'); await W.press('Combat'); await p.mouse.move(640, 260);
+    for (let i = 0; i < 40 && !(await shown()); i++) { await p.mouse.wheel(0, 400); await settled(p, 60); } await W.press('Copy');
     const box = await on(() => { const t = document.getElementById('ed-sheet'); return !!t && /emberdeepTuning/.test(t.value) && t.selectionStart === 0 && t.selectionEnd === t.value.length; }); await p.waitForTimeout(300);
     await W.press('DONE'); const gone = await on(() => !document.getElementById('ed-sheet')); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300); const under = await top();

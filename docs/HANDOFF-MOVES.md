@@ -15,7 +15,7 @@
 > movement so fluid that moving is fun for its own sake, as the first courtyard of Super Mario 64 is. General movement
 > and answers to the world come first; a few attacks are enough. It is the engine's standard figure (`E.Humanoid`) that
 > learns them, so every game made with it has them; Emberdeep's other heroes, bodies of their own, take what fits them.
-> Each move is tried in the playground (Emberdeep's Gallery, PLAYGROUND: `examples/emberdeep.html#playground`, D259),
+> Each move is tried in the playground (Emberdeep's title, PLAYGROUND: `examples/emberdeep.html#playground`, D259),
 > where a builder is sent to see what a body can do, and the owner judges it there, on 52in1, once its build is handed
 > in (by hand, a part at a time: [How a move lands](#how-a-move-lands), 5).
 

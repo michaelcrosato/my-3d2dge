@@ -5,7 +5,7 @@ Open **NEW GAME** on the title, choose **Codex**, then **BEGIN** (**CONTINUE** o
 Its card there goes through its moves, and **GALLERY** looks it over.
 Keyboard, mouse, controller and touch all use the existing customizable controls.
 
-To see the rig move, open the playground's yard with Codex (`examples/emberdeep.html#playground/yard/codex`, under Emberdeep's Gallery):
+To see the rig move, open the playground's yard with Codex (`examples/emberdeep.html#playground/yard/codex`; PLAYGROUND on Emberdeep's title):
 every move of his, live, in every view, as the game plays him or with the new moves.
 (The pictures this page once showed were drawn before the body and its motion were reworked, D142, and went with D274.)
 

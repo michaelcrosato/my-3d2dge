@@ -1792,7 +1792,7 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
 - **Title** (the owner's order, 2026-12-23): Continue (where the hero has a save), New game (the character select, `63-character-menu.js`: a card a hero, each with a save of his own; begin, continue, start over by a second press,
   or look him over in the gallery), Proving Grounds, Playground, Multiplayer (the lobby: two to four players on this device), Gallery, Settings.
   In the play file, whose home it is (D139), the list of every page is not on the title but in Settings (Help, About) and in town (D259).
-  The Gallery's last two reels open the playground and every captured clip (Core features, above).
+  The Gallery's last reel plays every captured clip (Core features, above); the playground is the title's own item.
   Left alone for 10 s it plays the attract mode's clips in order; any input comes back (Scenes and the attract mode, above).
 - **In play** (the controls standard, `docs/CONTROLS.md`; the map in `00-core.js` INPUT): WASD or the arrows move, the mouse aims; LMB, RMB and 1-4 the six skill slots;
   Space or Shift dodge, Q potion, E use (talk, pick up, execute, take down), T town portal; I (B, C) bag, K skills, P passives, hold Tab the map, hold Z or Alt every loot label;

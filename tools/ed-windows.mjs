@@ -41,7 +41,10 @@ export function windows(page, { touch = false } = {}) {
     value: async name => (await W.read(name)).value, off: async name => (await W.read(name)).off,
     rows: () => api('A => A.rows()'), page: () => api("A => A.page + (A.tab ? '/' + A.tab : '')"), say: () => api("A => A.say || ''"), focus: () => api('A => A.focus'),
     async begin(hero, { over = false } = {}) {
-      await W.press('NEW GAME'); await page.waitForFunction(() => window.__ed.UI.isOpen('characters')); await W.press(hero); const acts = await page.evaluate(() => window.__ed.UI.panels.characters.api.acts());
+      const drawn = l => page.waitForFunction(q => window.__ed.UI.hot.some(h => q.includes(h.label)), l, { timeout: 8000 }), here = () => page.evaluate(l => window.__ed.UI.hot.some(h => h.label === l), hero);
+      await W.press('NEW GAME'); await page.waitForFunction(() => window.__ed.UI.isOpen('characters')); await drawn([hero, 'hero after']);
+      for (let i = 0; i < 12 && !(await here()); i++) await W.press('hero after');   // (more heroes than the strip has room for: it is turned till his card is there)
+      await W.press(hero); const acts = await page.evaluate(() => window.__ed.UI.panels.characters.api.acts());
       if (over && acts.includes('START OVER')) { await W.press('START OVER'); await W.press(await page.evaluate(() => window.__ed.UI.panels.characters.api.acts()[1])); } else await W.press(acts[0]); return acts[0];
     }
   };

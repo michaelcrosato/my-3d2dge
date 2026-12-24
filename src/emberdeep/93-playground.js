@@ -4022,7 +4022,7 @@ const CARDS = [   // [the card (its word: card.<id>), how far he is turned from 
   ['bear', .9, 'Bear'], ['ghost', .3, 'Ghost'], ['chicken', .6, 'Chicken'], ['dead', .7, 'Zombie_Rise', 'Zombie Yell', 'Zombie_Walk_Loop'], ['clockwork', .4, 'Robot'], ['snake', .9, 'Dance Body Roll'],   // (not words: captured clips' names)
   ['monkey', .3, 'Monkey'], ['coals', .4, 'Salsa_Loop'], ['dragon', .6, 'Dragon'], ['jack', 0, 'Jumping_Jacks_Loop'], ['golem', .7, 'Frankenstein_Walk_Loop'], ['table', 0, 'Charleston_Loop'], ['gorilla', .9, 'Gorilla_Walk_Loop'],   // (not words: captured clips' names)
   ['top', 0, 'Breakdance_Helicopter'], ['apples', .3, 'Dance Reach Hip'], ['strongman', 1.2, 'Pushup'], ['swallow', 1.1, 'Flying Forward Super'], ['bowman', 1.1, 'Bow Pull Back', 'Bow Release']];   // (not words: captured clips' names)
-const HAT = { x: 1110, y: 984, z: 0, hx: 5, hy: 5 }, BOARDS = [1214, 1008], WRONG = 8;   // (WRONG: so many guesses there are that are none: fair.guess_1 ...)
+const HAT = { x: 1118, y: 984, z: 0, hx: 5, hy: 5 }, BOARDS = [1214, 1008], WRONG = 8;   // (WRONG: so many guesses there are that are none: fair.guess_1 ...)
 E.SHAPES.pgCardHat = { foot: [-6, -6, 6, 6], mats: { w: 'oak', d: 'walnut', h: '#2a2632 cloth', r: '#b83a30', c: '#f4ecd8' }, parts: [['ring', 3, 3.6, ['cyl', 'd', [0, 0, 0], .8, 9]], ['cyl', 'w', [0, 0, 9], 5.4, 1.4], ['cyl', 'h', [0, 0, 10.4], 3.7, 6.2],
   ['cyl', 'r', [0, 0, 14.4], 3.85, 1.3], ['cyl', 'h', [0, 0, 16.4], 5.7, .7], ['box', 'c', [-1.4, .4, 16.6], [2.7, .4, 4], { rot: [6, 20, -12] }], ['box', 'c', [1.2, -.5, 16.6], [2.7, .4, 4.6], { rot: [-8, -14, 9] }], ['box', 'c', [.3, 1.1, 16.6], [2.6, .4, 3.4], { rot: [12, 4, 24] }]] };   // the hat, its brim up, on a three-legged stool
 let card = null;   // the one he is at: { i, id, clips, t: seconds at it, going: he is on his way to the boards, by: when it is guessed, got: when it was (null: not yet), n: guesses so far, shouts: [{ p: who, w: what, t: how long it is over him yet, ok }] }
@@ -4047,7 +4047,8 @@ function cardGuess(C, ok) {
   C.shouts.push({ p, ok, t: ok ? 2.6 : 1.7, w: ok ? W('fair.right', { what: W('card.' + C.id) }) : W('fair.guess_' + (1 + (C.i * 2 + C.n) % WRONG)) }); C.n++;
   if (ok) { C.got = C.t; S.k = Math.min(.98, S.k + .35); S.best = Math.max(S.best, S.k); for (const q of fair.people) if (q !== p && !q.round) { q.ans = { name: ['applaud', 'pump', 'joy'][q.i % 3], t: .12 + .07 * q.i }; q.lookT = 2; } hear('ppl_cheer'); } else { const q = N[(C.i * 3 + C.n * 2 + 1) % N.length]; if (q !== p) q.ans = { name: C.n & 1 ? 'shrug' : 'laugh', t: .5 }; hear('ppl_ooh', .6); }
 }
-station('fair', 'charades', { sign: [HAT.x, HAT.y + 1, 27, 3 * T], spot: [HAT.x - 4, HAT.y + 34, 0, -Math.PI / 2], howto: 2,
+station('fair', 'charades', { sign: [HAT.x, HAT.y + 1, 27, 2.2 * T], spot: [HAT.x - 4, HAT.y + 34, 0, -Math.PI / 2], howto: 2,
+  // (its sign reaches no further, or it would be read in the place of THE STAND's, a few steps on)
   enter() { card = null; fair.card = -1; fair.hat = 0; map.solid('pgCardHat', HAT.x, HAT.y, 0); useHow.set(HAT, { kind: 'fixture', get range() { return onStage(mover) ? 240 : 17; }, get arc() { return onStage(mover) ? Math.PI : undefined; }, id: () => (onStage(mover) ? 'card_next' : 'card'), word: 'card' }); },   // (on the boards it is his wherever he is there)
   reset: cardDrop, turned: cardDrop, sleep: cardDrop,
   step(dt, I) {
