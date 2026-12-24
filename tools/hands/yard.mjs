@@ -1,6 +1,6 @@
-// The playground's four grounds for the moves of hands (src/emberdeep/93-playground.js: the farm, the fair, the row, the
-// ring; the manual is there, GROUNDS OF STATIONS, THINGS and RACKS), with no browser. Two halves.
-// What whoever builds there has to give: every thing he can have ready and every station of the four grounds is gone
+// The playground's grounds for the moves of hands (src/emberdeep/93-playground.js: the farm, the fair, the row, the
+// ring, the works; the manual is there, GROUNDS OF STATIONS, THINGS and RACKS), with no browser. Two halves.
+// What whoever builds there has to give: every thing he can have ready and every station of these grounds is gone
 // through by its block, so a new one is held to this with nothing added here, and named when it lacks something: its
 // words, its picture, a peg to itself; free ground to stand on, a sign near enough for its lines and clear of the others.
 // Each thing is taken off its rack, used (a tap of the button and a hold of it) and put back; at each station what it offers is used; and the game's own hero is
@@ -47,10 +47,10 @@ const before = t => { const [x, y, w] = [t.way, t.way + Math.PI].map(w => [t.x +
 for (const t of racked) {
   await G.until(() => !P.hands.fetching, 120); P.ready('sword'); await G.step(12); before(t); await G.step(8); look();
   if (P.prompt !== t.id) { wrong.push(`the ${t.id} is not offered at its peg (${P.prompt})`); continue; }
-  await tap('interact', 64); if (his() !== t.id || Y().ready !== t.id) wrong.push(`the ${t.id} is not his once taken (${his()}, ${Y().ready})`);
-  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { if (D.does.some(a => M().does(a) || (M().action && !M().action.done && M().action.name === a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
-  look(); I.hold('attack', true); await G.step(30); look(); I.hold('attack', false); await G.step(60); look(); if (Y().ready !== t.id) wrong.push(`the ${t.id} is his no more after its use (${Y().ready})`);
-  await G.until(() => !M().action || M().action.done, 240); before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
+  await tap('interact', 64); await G.until(() => his() === t.id, 480); if (his() !== t.id || Y().ready !== t.id) wrong.push(`the ${t.id} is not his once taken (${his()}, ${Y().ready})`);
+  const D = P.make.THINGS[t.id]; if (D.does) { let n = 0; I.tap('attack'); await G.step(150, () => { const A = M().action; if (D.does.some(a => M().does(a) || (A && !A.done && A.name === a))) n++; }); if (n < 40) wrong.push(`a tap of the button does nothing one could see with the ${t.id} (${(n / 120).toFixed(2)} s of its work)`); }
+  look(); I.hold('attack', true); await G.step(30); look(); I.hold('attack', false); await G.step(60); await G.until(() => !M().action || M().action.done, 240); look(); if (Y().ready !== t.id) wrong.push(`the ${t.id} is his no more after its use (${Y().ready})`);
+  before(t); await G.step(8); if (t.heap) continue; if (P.prompt !== 'hang_back') wrong.push(`the ${t.id} is not taken back at its peg (${P.prompt})`);
   { await tap('interact', 64); if (his() || Y().ready !== 'away') wrong.push(`the ${t.id} is not back on its peg (${his()}, ${Y().ready})`); }
 }
 check(!wrong.length, `each of the ${racked.length} that lie on a rack is taken there, used and put back`, list(wrong));
@@ -70,7 +70,7 @@ for (const Q of ST) {
   I.hold('move', X.game.view.groundDirToScreen(Math.cos(Q.spot[3]), Math.sin(Q.spot[3]))); await G.step(80, () => !P.prompt); I.hold('move', false); const ask = P.prompt; if (ask) { await tap('interact', 30); look(); await G.step(90); look(); } if (errs() > n) say(`meets an error there${ask ? ', or as what it offers is used (' + ask + ')' : ''}: ${G.errs().slice(-1)[0]}`);
 }
 ST.forEach((q, i) => ST.slice(i + 1).forEach(o => { if (q.sign && o.sign && near(q.sign[0], o.sign[0], 60) && near(q.sign[1], o.sign[1], 24) && near(q.sign[2], o.sign[2], 12)) no.push(`the signs of ${q.id} and ${o.id} are in each other's way`); }));
-check(!no.length, `each of the ${ST.length} stations of the four grounds has its sign, its lines, and free ground to stand him on, and what it offers can be used`, list(no));
+check(!no.length, `each of the ${ST.length} stations of these grounds has its sign, its lines, and free ground to stand him on, and what it offers can be used`, list(no));
 
 // ---- and as in the game
 P.version('game'); await G.step(30); const h = G.ED.hero, n0 = errs(); for (const Q of ST.filter(q => q.spot)) { Object.assign(h, { x: Q.spot[0], y: Q.spot[1], vx: 0, vy: 0 }); await G.step(12); look(); }
@@ -78,8 +78,8 @@ check(errs() === n0 && P.prompt === null, 'as in the game nothing of it is offer
 P.version('new'); await G.step(30);
 
 // ---- a ground sleeps while he is far
-const IDS = ['farm', 'fair', 'row', 'ring'], awake = () => IDS.filter(k => P.ground(k).awake).join();
-P.spot('gestures'); await G.step(5); const far = awake(); const seen = []; for (const [k, id] of [['farm', 'trough'], ['fair', 'stage'], ['row', 'plates'], ['ring', 'straw']]) { P.spot(id); await G.step(5); seen.push(P.ground(k).awake); }
+const IDS = ['farm', 'fair', 'row', 'ring', 'works'], awake = () => IDS.filter(k => P.ground(k).awake).join();
+P.spot('gestures'); await G.step(5); const far = awake(); const seen = []; for (const [k, id] of [['farm', 'trough'], ['fair', 'stage'], ['row', 'plates'], ['ring', 'straw'], ['works', 'mill']]) { P.spot(id); await G.step(5); seen.push(P.ground(k).awake); }
 check(far === '' && seen.every(Boolean), 'a ground sleeps while he is far from it and is awake as he stands in it', far + ' / ' + seen);
 P.spot('trough'); await G.step(5); P.spot('gestures'); await G.step(5); const r0 = P.ground('farm').rings; await G.step(240); check(P.ground('farm').rings === r0, 'asleep, nothing in it goes on (the trough\'s rings stand)', [r0, P.ground('farm').rings]);
 

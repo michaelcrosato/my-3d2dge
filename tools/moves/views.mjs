@@ -7,8 +7,9 @@
 //      and between the steps; nothing that listens for a chosen view (game.onView) hears of it
 //   3. the camera's zoom and turn are on every viewport's view, as on the game's
 //   4. a hole in the list, or a list that is short, leaves that viewport the game's view
-//   5. the pointer's ground (game.mouseGround) goes through the viewport it is over: its camera and its view
-//   6. a draw that throws in a viewport leaves the game its own view; the split ended, one screen is as before
+//   5. three in a grid leave a corner: it is painted dark, with nothing of an earlier frame in it, and no viewport is painted over
+//   6. the pointer's ground (game.mouseGround) goes through the viewport it is over: its camera and its view
+//   7. a draw that throws in a viewport leaves the game its own view; the split ended, one screen is as before
 // Usage: node tools/moves/views.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load, ownViews } from '../engine-lib.mjs';
 
@@ -58,7 +59,14 @@ check('a view of the game\'s own making is taken as an id is', f.length === 2 &&
 game.splitScreen(2); f = frame();
 check('asked again with no list, the split has the game\'s view in each', f.every(q => q[1] === 'iso') && game.viewports.every(v => v.view === null));
 
-console.log('\n5. the pointer\'s ground');
+console.log('\n5. the corner three leave');
+const drawn = (n, layout) => { game.splitScreen(n, { layout }); const R = [], rect = E.px.rect; E.px.rect = function (g, x, y, w, h) { R.push([x, y, x + w, y + h]); return rect.apply(this, arguments); }; try { game.advance(DT * 2); } finally { E.px.rect = rect; } return R; };
+const spare = q => { const [, b, c] = game.viewports; return q[0] <= b.x && q[1] <= c.y && q[2] >= b.x + b.w && q[3] >= c.y + c.h; };
+check('three in a grid: their last corner is painted, to the screen\'s edges, so nothing of an earlier frame stays there', drawn(3, 'grid').some(spare) && game.viewports[2].x === 0 && game.viewports[2].y > 0, game.viewports.map(v => [v.x, v.y, v.w, v.h].join(',')).join(' | '));
+const over3 = (n, layout) => { const R = drawn(n, layout); return R.filter(q => game.viewports.some(v => q[0] < v.x + v.w && q[2] > v.x && q[1] < v.y + v.h && q[3] > v.y)).length; };
+check('and nothing is painted over a viewport: three in a grid, in columns, in rows, two, four', [[3, 'grid'], [3, 'columns'], [3, 'rows'], [2, 'auto'], [4, 'grid']].every(q => over3(...q) === 0));
+
+console.log('\n6. the pointer\'s ground');
 game.splitScreen(4, { views: IDS }); for (const v of game.viewports) v.focus(...P); frame();
 const S = game.screen, over = (v, dx = 0, dy = 0) => { game.input.mouseScreen = () => [v.x + v.w / 2 + dx + S.ix, v.y + v.h / 2 + dy + S.iy]; return game.mouseGround(); };
 const mids = game.viewports.map(v => over(v));
@@ -70,7 +78,7 @@ check('over no viewport there is none', game.mouseGround() === null);
 check('asking leaves the game its own view', game.view.id === 'iso' && game.baseView.id === 'iso');
 game.input.mouseScreen = () => null; check('no pointer, no ground', game.mouseGround() === null);
 
-console.log('\n6. a draw that fails, and the split ended');
+console.log('\n7. a draw that fails, and the split ended');
 boom = 2; const e0 = game.errors.length; f = frame(); boom = -1;
 check('a draw that throws in a viewport leaves the game its own view, and the renderer in no viewport', game.view.id === 'iso' && game.baseView.id === 'iso' && game.errors.length > e0 && game.r.viewport === null, `${game.view.id}, ${game.errors.length - e0} error`);
 check('the engine said so, once', warns.length === 1 && /a draw that fails/.test(warns[0])); warns.length = 0;

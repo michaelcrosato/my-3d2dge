@@ -4859,7 +4859,8 @@ Game.prototype._camAim = function (tx, ty) {
  *    number), name ('P2') and color. A pause says who paused, a lost controller names its player, the Controls screen
  *    has a page each. game.splitScreen(n, { layout, follow }): two to four viewports, each its own camera (viewport.follow,
  *    viewport.focus), the scene drawn once in each (r.viewport says which: { i, x, y, w, h }) and scene.hud(r) once over
- *    the whole screen; GPU lighting off while split. A scene's start ends a split. With views: ['iso', 'topdown', ...]
+ *    the whole screen (three in a grid leave a corner, dark: hud(r) may draw there); GPU lighting off while split. A
+ *    scene's start ends a split. With views: ['iso', 'topdown', ...]
  *    each viewport has a view of its own too: one scene in two to four views at once, to judge a move by (the
  *    playground's sheet), or a map beside the play.
  * ============================================================================= */
@@ -5014,7 +5015,10 @@ HOOKS.frame = (game, shx, shy) => {
     });
   } finally { r.viewport = null; }   // (also where a draw threw: the next frame, split or not, begins in no viewport)
   r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
-  r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
+  r.overlay(g => {
+    const [a, b, c, d] = S.vps; if (c && !d && b.y === a.y && c.y > b.y) px.rect(g, b.x - S.gap, c.y - S.gap, b.w + S.gap, c.h + S.gap, '#05040a');   // (the corner three in a grid leave: no view draws there, so what an earlier frame left would stay)
+    for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); }
+  });
   if (sc && sc.hud) sc.hud(r);
 };
 
@@ -9770,10 +9774,11 @@ class Beast {
   }
   // where the two hands of a rider of size k hold on, sat at q: [left, right]
   _grip(q, k) { const c = Math.cos(this._an), n = Math.sin(this._an); return [-1, 1].map(d => [q[0] + (c * 5 - n * d * 1.7) * k, q[1] + (n * 5 + c * d * 1.7) * k, q[2] + 3.9 * k]); }
-  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30)
+  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30).
+  // seatHold says which of them the seat has (1 the left, 2 the right); a Mover on a seat that fights has let go of the others, and says none where both are at something else
   _reins(s, k, over) {
-    const S = this._sad; if ((S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
-    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, E.contact('handL', over ? r : l), E.contact('handR', over ? l : r));
+    const S = this._sad, on = s.seatHold === undefined ? (s.fights ? 0 : 3) : s.seatHold | 0; if (!on || (S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
+    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, on & 1 ? E.contact('handL', over ? r : l) : null, on & 2 ? E.contact('handR', over ? l : r) : null);
   }
   /** about how wide its shadow is: r.shadow(b.x, b.y, beast.shadow) */
   get shadow() { return (this.K.len * .5 + 2) * this._sz; }
@@ -22516,7 +22521,8 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *      a Mover with grab carries it from there on (section 17f). at: a spot, where the game moves the thing. wide: 1, half as wide as his hands are apart
  *    SHAKEN  hero.play('shakeIt', { at: [x, y, z], wide: 3, on: { shook: () => drop() } }): the trunk's middle and half its width; three jerks of .26. act.sway, -1 to 1, is how far it leans from him, for its crown. high: 15, where he takes hold; loop
  *    STROKED  const act = hero.pet(hound);  and each step what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });  and each frame rig.actor(r), and the hero as ever: he is before it or behind it by the side he stands on
- *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither.
+ *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither, or
+ *      a fence between them: hero.canPet(hound) says so beforehand, for a prompt.
  *      Down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
  *      it (petted, petFrom, petU). time: 2.4, or loop: true till act.finish(): the stick is the game's to end it by. Its cue: stroked. With a lantern in one hand he strokes with the other. new E.Action('pet', { body, other, rig }) for any two
  *    COAXED  hero.play('coax'): down on his heels, still, a flat hand held out low, till it comes; the stick or a jump lets go. Whether it comes is the animal's (section 33: sniff, alert, prowl)
@@ -22713,7 +22719,7 @@ const TALL_T = { beats: PETS, keep: 'stroke', poses: { down: { hips: [.02, 0, -.
 // either, or it is further than he goes for it (60, and what the way round adds)
 const petPlace = A => {
   const v = A.other, b = A.body, k = b.size > 0 ? +b.size : 1, r = b.r || 5, B = A._bst, M = A.o.map === undefined ? b._m && b._m._dry || b._m : A.o.map, f = Number.isFinite(+v.facing) ? +v.facing : 0, c = Math.cos(f), n = Math.sin(f), s = A.start, o = A.o.from, V = o && typeof o === 'object' && Number.isFinite(o.fx) ? (c * o.fy - n * o.fx) : 0;
-  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .3 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
+  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .1 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
   // the animal's own frame: how far ahead of its middle, how far to its right; how long and how wide it is, with his own half of the room between
   const own = (x, y) => [(x - v.x) * c + (y - v.y) * n, (y - v.y) * c - (x - v.x) * n], out = (a, w) => [v.x + a * c - w * n, v.y + a * n + w * c], z = B ? B._sz : 1, nose = B ? Math.max(B._own3(B.mouth())[0] * z, (B._f1 + 2) * z) : v.r || 5, tail = B ? (B._f0 - 3) * z : -(v.r || 5), wide = B ? Math.max(...B.K.body.map(q => q[2])) * z + 2.5 * k : (v.r || 5) + 2.5 * k;
   const free = P => { if (!M || !M.standable) return true; let h = s.z; for (let i = 1; i < P.length; i++) { const [p, q] = [P[i - 1], P[i]], m = Math.max(1, Math.ceil(flatOf(q[0] - p[0], q[1] - p[1]) / 2)); for (let j = i > 1 ? 0 : 1; j <= m; j++) { const x = lerp(p[0], q[0], j / m), y = lerp(p[1], q[1], j / m); if (!M.standable(x, y, h, r, HEIGHTS.step, b.h || 0)) return false; if (M.groundAt) h = M.groundAt(x, y, r, h + HEIGHTS.step); } } return true; };
@@ -22778,9 +22784,12 @@ if (Mover.prototype._cwKind) {   // (carry: 'cradle', one more way to carry besi
 }
 /** strokes an animal (section 32's pet): hero.pet(hound). It goes to its side, down to one that is low, and strokes it for o.time seconds (2.4), or with loop: true till the action's finish(). animal: a body whose rig is an E.Beast (or o.rig), or the beast itself. from: which side of it: 1 its right, -1 its left, or game.view: the
  *  one on which it is not hidden behind him (left out: the one he is on; the other where there is no room there). Its figure is told act.otherState(). Returns the action, or null where it is not free to, there is no room on either side, or the animal is over 60 units off. A light thing in one hand stays there: the other strokes */
-Mover.prototype.pet = function (animal, o = {}) {
-  if (!animal || this._busy() || !this.onGround || this.seated || this.lifting || !(Math.hypot(animal.x - this.x, animal.y - this.y) < 60 * this.size) || Math.abs((animal.z || 0) - this.z) > HEIGHTS.step + 4) return null; const H = this.holding; if (H && !(this._cwKind && this._cwKind(H) === 'hand')) return null;
-  return this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o));
+Mover.prototype.pet = function (animal, o = {}) { const H = this.holding; return petFree(this, animal) ? this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o)) : null; };
+const petFree = (b, v) => { const H = b.holding; return !(!v || b._busy() || !b.onGround || b.seated || b.lifting || !(Math.hypot(v.x - b.x, v.y - b.y) < 60 * b.size) || Math.abs((v.z || 0) - b.z) > HEIGHTS.step + 4 || (H && !(b._cwKind && b._cwKind(H) === 'hand'))); };
+/** would hero.pet(animal, o) begin from where he stands (section 32)? For a game that offers it by a prompt: false with a fence between them, with no room for him on either side of it, too far off, or as he is busy. Nothing is begun and nobody moved. It goes over the ground of his way there, so ask it of what is in his reach, a few times a second */
+Mover.prototype.canPet = function (animal, o = {}) {
+  if (!petFree(this, animal)) return false; const v = animal, B = [o.rig, v.rig, v].find(q => E.Beast && q instanceof E.Beast) || null, at = { x: { value: +v.x }, y: { value: +v.y }, z: { value: +v.z || 0 }, facing: { value: +v.facing || 0 } };
+  return petPlace({ body: this, other: v, o, start: { x: this.x, y: this.y, z: this.z }, _bst: B && B !== v ? Object.create(B, at) : B });   // (its figure as it will be there: where its body is now)
 };
 }
 /* ---- 32 ends ---- */
@@ -24001,7 +24010,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      figures, where not their rig), lump (section 26), reach (seize: how far off it takes: hug 18, pin 36, blades 28, behind 22 and how thick they are), force: true (seize: a roll does not save him), bonds, at, foot: -1 (his left), floor (no map: how high).
  *      read: kind, by, held, left, wrench, time, faint, phase ('grab', 'held', 'out', 'over'), over, action (the E.Action that plays, or null); for one step: struck (the grab closes; the slam lands), struggled, brokeFree, covered. Of a Mover: seized (the
  *      hold that has it), seizing (the one it has), brokeFree, struggled; heldBy while it has no step of its own, so nothing else picks it up. One who is no Mover, held by one that is, says what he asks for by h.ctl, each step (a rider by r.ctl)
- *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
+ *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him, as near as the two bodies let it by their sizes (2.5 units between two of a size, 5 before one of 1.32): its head under his chin or beside his head, its face free over his arm. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
  *      goes 0 to 1, its arms fall, its tugs with them; then it is let down without a sound and sleeps (over: 'asleep'; a Mover by section 28's, sleep: seconds). Let go of before, it comes to. h.end('cutDown'), h.end('takedown') from there
  *    BLADE ON BLADE  hero.seize(foe, 'blades', { press: 0, heldPress: .15 }): left is by's share of it, .5 even. A press of either takes tug, the stick held against the other .22 a second, press and heldPress what one with nobody at his buttons leans on it
  *      by itself. The two go to and fro over ground (16); whoever has it all, or the more after time (2.4), throws the other open (overpower: over 'won' for by, 'lost'). Two Movers: each by its own update's buttons; else update(dt, ctl, byCtl)
@@ -24114,9 +24123,9 @@ const CLAWS = { ...STAND, h: [-.08, 0, .84], t: [.52, 0, 0], n: [.5, 0], y: [0, 
 const GROPES = arms([-.02, .3, .93], { ...STAND, h: [-.04, 0, .84], t: [.3, 0, 0], n: [.6, 0], y: [0, .1], r: [.2, .34, 0], l: [-.24, .34, 0], b: [-.2, .4, .9] });
 const ATBOOT = [.5, .06, .3], OVERUP = [-.08, .16, .97];   // (a hand at his boot on its chest, a hand up behind its head for him)
 /* ---- by the neck, from behind ---- */
-const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.62, .1], y: [0, .6], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
+const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.5, -.2], y: [0, .5], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
 const PRIESOFF = arms([.62, -.08, .2], { ...CHOKED, h: [.18, 0, .9], t: [.16, .1, 0], n: [.32, -.12], y: [0, .1], r: [.42, .24, 0], l: [-.06, .26, .02], b: [.3, .7, -.6] }), GIVESWAY = { h: [-.22, .05, .76], t: [-.36, .14, -.35], n: [.3, .35], R: [.5, .5, -.3], r: [-.52, .28, 0], l: [.24, .28, 0] };   // (the arm prised off his throat; and who has him, his weight thrown back on it)
-const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .1, -.2], n: [.05, .3], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
+const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .16, -.2], n: [.05, .52], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
 /* ---- in jaws ---- */
 const BITTEN = { ...STAND, h: [0, 0, 0], t: [-1.95, 0, 0], g: [0], n: [-2.3, 0], y: [0, .2], q: [-1.7, 0], f: [-1.6], R: [.1, .8, .5], L: [.1, .8, .5], r: [.62, .16, -.42], l: [.56, .2, -.5], b: [-.3, .5, -.8], k: [.4, .2, 1], o: [0] };
 const PRIES = arms([.3, .3, .92], { t: [-.62, 0, 0], n: [-.05, 0], q: [-.2, 0], f: [-.8], r: [.55, .3, -.3], l: [.4, .34, -.62], h: [0, 0, .06] });   // (sat up in them, both hands under the upper one)
@@ -24295,8 +24304,8 @@ const HOW = {
     return [H, { seized: 'pin', down: 1, lie: 'back', ...HURTS }, by && { x: H.x + Math.cos(H.facing) * h, y: H.y + Math.sin(H.facing) * h, z: H.z, facing: H.facing + PI }, by && { seizing: 'pin', crouch: true, ...E.contact('handR', p(-1)), ...E.contact('handL', p(1)) }];
   },
   behind({ by, me, it, f, c, n, v, o, rh, put: P }) {
-    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0));   // (off: how far that arm is prised from his throat)
-    return [at, { seized: 'behind', ...HURTS, ...w }, P(by), { seizing: 'behind', ...w, ...E.contact(me.o.lefty ? 'handR' : 'handL', ribs(at, it, 1.06, .55 + .75 * off, me.o.lefty ? -1.2 : 1.2, rh)) }];
+    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0)), s = me.o.lefty ? -1 : 1, up = throatOf(me, it), lock = sm(share(o.faint, 0) * 3), near = s > 0 ? 'handL' : 'handR', far = s > 0 ? 'handR' : 'handL';   // (off: how far that arm is prised from his throat; lock: his other hand on that wrist, as he puts him to sleep)
+    return [at, { seized: 'behind', ...HURTS, ...w, ...(share(o.faint, 0) > .6 ? { expr: 'calm' } : null) }, P(by), { seizing: 'behind', ...w, ...E.contact(near, ribs(at, it, up, .55 + .75 * off, 1.2 * s, rh)), ...E.contact(far, ribs(at, it, up - .16, 1.1, -.5 * s, rh), lock) }];
   },
   // by the foot: in a trap (o.at: where), or in the hand of one who lies before him; foot: -1 his left
   foot({ by, held, me, it, o, put: P }) {
@@ -24308,7 +24317,13 @@ const HOW = {
   bound({ by, held, o, put: P }) { return [P(held), { seized: 'bound', ...(o.bonds ? { bonds: String(o.bonds) } : null), ...HURTS }, by && P(by), by && {}]; },
   jaws({ by, held, o, put: P }) { const S = toldAt(o.at, held) || { ...P(held), pitch: 0, bank: 0 }, A = S.facing + PI / 2; return [{ x: S.x, y: S.y, z: S.z, facing: A }, { seized: 'jaws', air: true, flail: 1, ...HURTS, ...(S.pitch || S.bank ? { backPitch: -S.bank, backBank: S.pitch } : null) }, by && P(by), by && {}]; }
 };
-const nearBehind = (me, it) => { const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED); return (V3.lerp(J.hipC, J.shC, .5)[0] + me.o.torsoW * .5) * me.k - (V3.lerp(K.hipC, K.shC, .4)[0] - it.o.torsoW * .5) * it.k; };
+// how far before one who has him by the neck he stands: as near as his back and his head are before its chest, under its chin or beside its head, and not in them (as they are drawn: trunks as thick lines, heads as balls), whatever the sizes and builds of the two
+const nearBehind = (me, it) => {
+  const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED), side = (q, p) => [p[0] * q.k, p[1] * (q.o.lefty ? -q.k : q.k), p[2] * q.k], M = p => side(me, p), I = p => side(it, p), a = M(J.hipC), b = M(J.shC), c = M(J.head), ab = V3.sub(b, a), l = V3.dot(ab, ab), half = me.o.torsoW * .5 * me.k, back = it.o.torsoW * .5 * it.k, S = [[I(V3.lerp(K.hipC, K.shC, .4)), back], [I(K.shC), back], [I(K.head), it.o.headR * .8 * it.k]];
+  const room = d => Math.min(...S.map(([p, r]) => { const q = [p[0] + d, p[1], p[2]], u = clamp(V3.dot(V3.sub(q, a), ab) / l, 0, 1); return Math.min(V3.len(V3.sub(q, V3.lerp(a, b, u))) - half, V3.len(V3.sub(q, c)) - me.o.headR * .8 * me.k) - r; })), most = 12 * Math.max(me.k, it.k); let d = 0; while (d < most && room(d) < 0) d += .25; return d;
+};
+// how far up his spine the arm lies that has him by the neck: over his collar, and one as thick as a big one's lower, so that it is under his chin and not across his face
+const throatOf = (me, it) => 1.06 - .7 * Math.max(0, me.o.limbW * me.k - it.o.limbW * it.k) / (it.o.torso * it.k);
 // on a back: his seat, or his hands, where that is; his left hand on its crown (a neck), in what grows there before him (a back); and his right one too when he needs both
 const rides = (kind, by, held, me, S, o, P) => {
   const m = me.k, cling = kind === 'back', legs = UPTO[kind] * me.o.hipZ * m, f1 = S.facing, cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), cb = Math.cos(S.bank), sb = Math.sin(S.bank), pt = (x, y, z) => { const X = x * cp - z * sp, Z = x * sp + z * cp, Y = y * cb + Z * sb, U = Z * cb - y * sb; return [S.x + X * Math.cos(f1) - Y * Math.sin(f1), S.y + X * Math.sin(f1) + Y * Math.cos(f1), S.z + U]; };
@@ -24396,7 +24411,8 @@ pair('tackle', { stays: true, beats: [['coil', .16], ['leap', .2], ['strike', .2
 });
 
 /* ---- by the neck, from behind ---- */
-const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : spot(A, 'throat', 1))], ['handR', a, b, A => (A.me.o.lefty ? spot(A, 'throat', -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
+const atThroat = (A, s) => (A.c < 1.4 ? spot(A, 'throat', s) : ribs(A.other, A.it, throatOf(A.me, A.it), .55, 1.2 * s, A.o.otherRig));   // (as it comes there; and once it has it, where the hold goes on from: as low on it as that arm is thick)
+const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : atThroat(A, 1))], ['handR', a, b, A => (A.me.o.lefty ? atThroat(A, -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
 const CREEPS = { h: [-.02, .08, .78], t: [.28, .16, .25], g: [.15], n: [.3, .15], y: [0, 0], R: [.1, .6, -.35], L: [.62, .3, .2], r: [-.36, .18, 0], l: [.38, .18, 0], b: [.8, .45, .2] };
 const GRIPPED = { ...CHOKED, h: [.2, 0, 1.04], t: [-.5, .1, 0], n: [-.85, -.1], R: [.2, .6, .45], L: [.35, .3, .5], r: [.3, .2, .16], l: [.02, .2, .02], o: [0] };
 /** his arm round its neck from behind: seizing: 'behind' and seized: 'behind' go on from it (section 31). other */
@@ -29079,9 +29095,9 @@ class Heavy extends Fixture {
   constructor(sol, o = {}) {
     super(sol, o); for (const k of ['x', 'y', 'z']) Object.defineProperty(this, k, { value: 0, writable: true, enumerable: true, configurable: true });   // (its own: a fixture's are worked out from its solid)
     /** x, y, z: where it is now, its place on the floor (z: of a gate, how high it is up); floor: of a gate, the height it stood at; facing: the way it faces, and a post or a table goes over; dir: which way that is, once
-     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; gone: seconds since a post went past it; rest: how far over it comes to lie then, radians; out: how much of a chain is drawn out; turn: rounds made of a
+     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; share: what the heaves have gained of that; gone: seconds since a post went past it; rest: how far over it comes to lie then, radians; out: how much of a chain is drawn out; turn: rounds made of a
      *  winch, radians of a capstan; turn0: where a capstan's turn began; spun: how far a cart's wheels or a ball have rolled, radians (a ball's over its front); heading: the way a ball goes; v: the speed of what goes by itself, a cart's ahead, a capstan's turn, a gate's fall; vx, vy: a ball's */
-    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = this.rest = this.heading = undefined; this.tilt = this.lean = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
+    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = this.rest = this.heading = undefined; this.tilt = this.lean = this.share = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
     /** fell: true for the step it lands; bumped: how fast it was, for the step it runs into something, else false; stuck: something stops who works it */
     const F = FIXTURES[sol.shape] || {}; this.fell = this.bumped = this.stuck = false; this._only = o.dir !== undefined ? o.dir : F.dir; this._by = o.by !== undefined ? o.by : F.by;   // (_only: the one way it goes over, or round; _by: 'wheel', what the entry or the placement says of it: by, of a fixture, is who worked it last)
     this._here = true; this._hv = { L: [], n: sizeUp(this, this.way), way: this.way, idle: 0 }; if (this.way === 'haul' && this.map && this.map.solids) { const i = this.map.solids.indexOf(sol); if (i >= 0) this.map.solids.splice(i, 1); }   // (a chain that hangs there stops nobody)
@@ -29116,7 +29132,7 @@ class Heavy extends Fixture {
   }
   /** there at once, at its end (1) or as it was (0), with nothing told of it: a room come back to, a saved game. A chain and a winch by any share of their way */
   set(at) {
-    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if ((w === 'topple' || w === 'upend') && this.dir === undefined) { this.facing = this.dir = (w === 'topple' ? wayOf4 : wayOf2)(this, said(this._only, this.facing)); } if (w === 'topple') { this.gone = this.rest = undefined; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
+    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if ((w === 'topple' || w === 'upend') && this.dir === undefined) { this.facing = this.dir = (w === 'topple' ? wayOf4 : wayOf2)(this, said(this._only, this.facing)); } if (w === 'topple') { this.gone = this.rest = undefined; this.share = 0; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
     this.at = this.to = q; this.on = q > .5; this._moved(); return this;
   }
   /** draw it as it is now: its shape, by its solid's place and its own parameter (o goes over its solid's options: { alpha, bias, light, ... }) */
