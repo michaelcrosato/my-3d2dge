@@ -65,7 +65,7 @@ const LEVEL = { rows: [
 let world, hero, slimes, gems, hp, done;
 const move = [0, 0];
 const play = {
-  view: 'iso', views: ['iso', 'threequarter', 'topdown'], pausable: true, touch: ['jump'], camera: { zoom: [.6, 2] },
+  view: 'iso', views: ['iso', 'topdown'], pausable: true, touch: ['jump'], camera: { zoom: [.6, 2] },
   enter() {
     world.reset(); const rnd = E.rng(1), s = world.marks.start[0];
     hero = world.hero({ x: s.x, y: s.y, rig: new E.Humanoid({ colors: { cloth: '#2f8f86' } }) });
