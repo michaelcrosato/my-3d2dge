@@ -671,7 +671,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
 
 - **The sounds**, each `hnd_` and its name:
   - a body: `body_stone body_wood body_soft body_water body_wall body_body bones slide earth kneel`; hands: `grip slip struggle clap`;
-  - blades: `blade_in blade_out blades blade_shield blade_stone parry guard_break`; what bursts: `burst_wood burst_clay burst_glass coins`;
+  - blades: `blade_in blade_out blades blade_shield blade_stone bat parry guard_break`; what bursts: `burst_wood burst_clay burst_glass coins`;
   - lids and locks: `lid_lift lid_open lock lever chain`; what turns, grinds and falls: `crank windlass_back gate_land stone_grind pillar_go pillar_land rope rope_snap plank cart roll`;
   - breath and small things: `breath_in breath_out heave growl whoosh bite fire ice_take ice_break page secret`.
 - **They are as loud as they should be with no `vol` at all:** the great ones just under an explosion, bodies and blades with the game's blows, the smallest still heard over a depth's music. A `vol` is for less.
