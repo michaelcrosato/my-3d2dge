@@ -110,7 +110,7 @@ change at a release (`CLAUDE.md`).
    a shared move's timing.
 3. **Checked**: the pull request's `tests` job, which for any change to the engine is every suite (the table in
    `tools/test-run.mjs`; 11 to 14 minutes on 2026-12-18), because far more than `ed-playground` holds these sections:
-   the bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips`, `mocap` and `contract`),
+   the bodies' moves (`moves`: every file of `tools/moves/`), `traversal`, the rig's (`clips` and `contract`),
    Emberdeep's (`ed-moves`, `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`) and
    every kit's. Beside them the move's own test (a file of `tools/moves/`, where the bodies' move suites are: `moves`
    runs them all), with the case each of those suites has (off by default: its rig state has no new key, and nothing
@@ -862,7 +862,7 @@ game shoots from left where the solve has them ([What every part stands on](#wha
   goes round the chest, the elbow turns about the arm, each limb keeps its length, and a turn once chosen is kept to. A foot goes
   straight: under the hips there is nothing to go round; so does a hand where the body itself turns over (two trunks 60 degrees
   apart and more) and where both hands hold one thing. **Left over:** a hand that passes close by its own shoulder, or a foot by its
-  hip, can still turn the elbow or the knee over in a step (the hero set's Victory, let go of near its end: 10 units). No switch: no game shows such a fade yet, and the figure is main's to the
+  hip, can still turn the elbow or the knee over in a step (the clip Victory, let go of near its end: 10 units). No switch: no game shows such a fade yet, and the figure is main's to the
   bit. A change of move that leaps is B5's, which carries the limbs the same way. `tools/moves/act-figure.mjs`.
 - **B10. One bus of events** (all four): footsteps, a contact made and lost, a window opened and closed (a parry's, a
   hit's), a release, from the step clock, for procedural moves and clips alike, each fired once. A session records
@@ -1763,8 +1763,8 @@ needs routes made for it); lying in a bed and getting up (Grok, Muse, Carbon; As
 Astra, Carbon); tools for a farm (dig, hoe, pour: the axe's rhythm of wind-up, strike, follow-through and recovery, as
 Stardew Valley's; Grok, Astra, Carbon); weather (shivering, wiping the brow, shaking off water: all four); a drowning
 gasp (Grok, Carbon), a shock (Grok, Carbon) and other elements (Astra: a game's own); pushing a cart, rowing, poling a
-boat (Muse, Carbon); dances (the libraries have them, in the Mocap Lab; the Gallery's CLIPS reel plays the two sets
-Emberdeep's page carries, which hold none); a four-legged run for the beast (Carbon).
+boat (Muse, Carbon); dances (captured ones, `docs/CLIPS.md`: the Gallery's CLIPS reel plays them); a four-legged run for
+the beast (Carbon).
 
 **Left out of the core**: an air dash (Muse and Astra later, Carbon never: a thirty-pixel body has many shapes in the air
 already); a charged jump squat (C5 instead); face, finger and wrist acting (invisible from above); more weapon combos,

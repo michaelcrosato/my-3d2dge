@@ -106,7 +106,7 @@ const SUITES = [
   // a frame drawn in memory (engine section 4b) against the browser's own canvas: random calls, whole frames, the ways out, and the built Emberdeep both ways
   ['memory', 'node tools/memory-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/memory-test.mjs'], { mins: 0.6 }],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
-  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'tools/clips-test.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
+  ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'docs/CLIPS.md', 'tools/clips-test.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
   ['ed-manners', 'node tools/ed-manners-test.mjs', ['src/emberdeep/', 'tools/ed-manners-test.mjs'], { mins: 0.8 }],
   ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 2.4 }],
   ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/fixtures/players.html', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs', 'engine/modules/dualsense.js'], { mins: 2.4 }],

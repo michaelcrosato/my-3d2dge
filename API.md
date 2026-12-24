@@ -587,8 +587,8 @@ console.log(game.debug.snapshot(), game.errors);             // game.debug = { s
 
 ## More: animation and examples outside this card
 In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`); its files are large, so search them and take what the game needs.
-- **Motion clips**: 329 clips of captured movement (a cheer, sitting down, a dance) that play on any Humanoid: `Mocap.drive(rig, MOCAP.MINE)`, then `rig.clips.play('Sitting_Enter', { hold: true })`. `node tools/anim-find.mjs "sit down"` finds
-  one, `tools/anim-set.mjs` cuts a small set (`docs/CLIPS.md`).
+- **Motion clips**: 36 clips of captured movement (a cheer, sitting down, a dance, somebody acting a bear) that play on any Humanoid: `Mocap.drive(rig, MOCAP.MINE)`, then `rig.clips.play('Sitting_Enter', { hold: true })`.
+  `docs/CLIPS.md` lists them; `tools/anim-set.mjs` cuts a small set.
 - **Objects and materials**: `r.shape('barrel', x, y, 0, { facing })` draws a still object from any side; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and tiles (`mat`). `docs/ASSETS.md` is the card.
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
   Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).

@@ -37,10 +37,11 @@ As of v0.183.0 (2026-12-20):
   the body's `step` and `stepDown` to its riser and gives the figure its `ground`: the playground sets both to 3 for
   its stone steps.
 - **Furniture** in the core library, as pictures and solids: `chair`, `table`, `bed`, `shelf`, `well`.
-- **Clips** (`src/mocap/sets/`, played by name): sitting down, sitting, sitting and talking, getting up, sleeping, lying
-  down and up, sweeping, washing a window, digging, raking, chopping, planting, watering, harvesting, fishing, picking
-  up from a table, picking up and carrying a box, pushing, shaking hands, waving, greeting, a salute, a nod, talking, on
-  the phone, waiting, looking around, searching the ground, stretching and yawning, shivering, cheering, dancing.
+- **Clips** (`docs/CLIPS.md`, played by name): sitting down, sitting, getting up, talking, listening, waiting, waving, a
+  nod, reaching, chopping, fishing, cheering, dancing. In git with their libraries (Underneath, there): sitting and
+  talking, sleeping, lying down and up, sweeping, washing a window, digging, raking, planting, watering, harvesting,
+  picking up from a table, picking up and carrying a box, pushing, shaking hands, greeting, a salute, on the phone, looking
+  around, searching the ground, stretching and yawning, shivering.
 
 ## What is missing or wrong
 
@@ -131,8 +132,8 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   light is the game's. *Reads:* by the light changing; the move itself is small.
 - **B7. A bed** (Muse; left for later in the moves plan, built in this one: [decided](#decided), 1). A seat to lie on:
   walked up to, sat on its side, then lain down along its top and still, as a body knocked down lies (`downed`), and
-  up again as the get-up gets him up (`getUp`); the captured `Sleeping` and `LayToIdle` show the way. The blanket is
-  the game's. *Reads:* well. *Station:* the house's bed.
+  up again as the get-up gets him up (`getUp`); the captured `Sleeping` and `LayToIdle` (in git with their libraries)
+  show the way. The blanket is the game's. *Reads:* well. *Station:* the house's bed.
 - **B8. Down into a cellar and up out of it** (Carbon). Through an open hatch: feet first onto the ladder or the stairs
   under it, head first up out of it.
 
@@ -146,7 +147,7 @@ Fixes and missing pieces under the rest: without them a house's moves cannot be 
   Held to the counter by contacts, so the arms meet it. *Reads:* in the three-quarter and side views; from straight
   above he only gets shorter.
 - **C3. Sweeping on the move** (Grok). The upper body's sweep while he walks slowly; the broom is the game's to draw.
-  The clip sweeps on one spot.
+  The captured clip (in git with its library) sweeps on one spot.
 - **C4. Water** (Carbon, Muse). A hand pump worked up and down (a fixture); a bucket drawn up at a well is the crank's.
 
 ### Part D. People
@@ -182,7 +183,8 @@ side-view game needs it. Part A first: the chair, the drawer and the meal at the
   tilted, a hand on a stair rail, brushing teeth, a mirror, counting coins, peeping at a keyhole (a pose and nothing
   else).
 - **A placement, not a move**: two leaves that open as one (two doors placed side by side).
-- **Clips already**: dancing, push-ups, meditating, sweeping and washing a window on one spot.
+- **Clips already**: dancing and push-ups (`docs/CLIPS.md`); meditating, sweeping and washing a window on one spot, in git
+  with their libraries.
 - **One game's**: a coat put on (only where the outfit changes), a bell rope, a washing line, a bucket that spills, a
   load on one shoulder (Grok: a fourth carry, if a game asks).
 - **Later**, as the moves plan has them: petting an animal, the weather (shivering, wiping the brow, shaking off water),
