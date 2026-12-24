@@ -677,7 +677,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - SKILLS plays every `REG.skills` entry on straw training dummies (the `dummy` archetype).
   - BESTIARY plays every archetype except bossBody ones: it walks in, attacks the hero and dies.
   - POSES is the hero's pose vocabulary.
-  - PLAYGROUND opens the playground's two places (below, `93-playground.js`); CLIPS plays every captured clip the page carries, by name.
+  - CLIPS plays every captured clip the page carries, by name.
   - Your content shows up there automatically, so make it look good there too.
 - `93-autopilot.js`: `botOn(h)` or `__ed.bot(true)` lets an autopilot drive the hero through a virtual input (`h.bot.input`).
   `__ed.botRun({ to: N, speed: 3 })` plays depth after depth and logs time, level, deaths and kills in `__ed.BOT_RUN.log`.
@@ -875,11 +875,11 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251);
   the engine, its first part, has run by then (`__play.first`), and the game's script has been read (`__play.read`).
 - **What the home goes without** (`tools/play.mjs`, THE PLAYGROUND APART; `tools/shed.mjs`; `node tools/title-test.mjs`): a visitor waits for every byte of it before the title, so what it never needs comes after it in the file.
-  That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`, `E.Platformer`), with what hangs on it.
+  That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`), with what hangs on it.
   There `PG` is the door (`PG_DOOR`, 93-door.js): going in writes the playground's address, and the play file, which opens what its address names, is read again as Emberdeep's whole page.
   The door asks first whether the file can be had, and there is a way back for as long as he waits (Esc, ○, a button, by himself after ten seconds), so a line that is lost costs him nothing;
   and what it wrote in the address is taken out as he goes on from there, so a page loaded again opens the game.
-  Every way out leads where he came in from, the title or the Gallery (`DOOR_from`; the last row of the playground's menu too); from an address of his own it is the title.
+  Every way out leads to the title, the last row of the playground's menu too.
   A recorded or replayed session has the whole page from its start. `examples/emberdeep.html`, which most suites play, is always whole. So, for whoever writes a part:
   - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`, saying so right there (`if (ED.mode === 'playground') ...`).
     `node tools/ed-syntax.mjs` names the part and the line that do not (`tools/home-rules.mjs`), with every change;
@@ -912,26 +912,22 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Since Part C it plays the hub's online rounds: Sessions (52in1), below.
 - **The gallery's MOVES reel** (92-gallery.js): the engine's actions on the hero on a little set (a stone block and a low wall drawn with `r.box`, built to face the camera in any view):
   the execution and the takedown on real monsters, getting up, climbing up and down, hopping down, vaulting, a roll.
-- **The playground** (93-playground.js, its header the manual; the title's PLAYGROUND, the Gallery's reel of that name, `#playground`; D259): every move a hero can make, to try in the hands, with Emberdeep's own heroes.
+- **The playground** (93-playground.js, its header the manual; the title's PLAYGROUND, `#playground`; D259): every move a hero can make, to try in the hands, with Emberdeep's own heroes.
   It answers two questions. For Emberdeep: does a new animation beat the one the game plays now (the new run kept, the new swing not)?
   For a builder of another game: what can a body do, and what captured movement is there to play?
-  Two places, the top-down yard (an Emberdeep world) and the side course (`#playground/side`, E.Platformer), and in the yard two versions of the same hero, switched with G (the touch bar's GAME / NEW) where he stands:
+  One walled yard, an Emberdeep world seen as the game's own places are (V: isometric, top-down, from the side), and in it two versions of the same hero, switched with G (the touch bar's GAME / NEW) where he stands:
   *as in the game*, the game's own hero code (updateHero and worldStep, the game's keys, skills, dodge, potion and swimming, training dummies to swing at;
   what the game does not do he does not do there either), and *the new moves*, the same body on E.Mover's analog body with the natural gait:
   every move the engine has and the yard's things, some of them captured (`src/mocap/sets/yard.js`, `MOCAP.YARD`).
   N (the touch bar's HERO) takes the next hero.
-  The side course is the new moves only: Emberdeep is not played from the side.
-  Its east end (past the wall jump's shaft) shows what else E.Platformer has, each at a station with an address:
-  a ladder and one-way planks, a hill with momentum (the run downhill, the roll, the charge), ice and a belt (a tile's `friction` and `carry`), an air jump, a dash and the wall cling;
-  the four that are a switch on the whole body the page turns on by place, as it does the yard's (`sideSwitches`), so the older stations keep their moves.
   A body that lacks a move passes over it (the BODY CONTRACT): what the yard asks of a person's hands is the Wanderer's alone.
   Nothing done there is saved: the hero is a copy of his save, `saveGame` does nothing while `ED.mode` is `'playground'`, and the real hero comes back on the way out.
   A move tried first goes into the new version; once the game takes it, it goes into the game's own parts (20-hero.js, 24-moves.js, 89-feelings.js), and so into *as in the game* too.
-  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the side course, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
+  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
   Its keys in the new version are the engine's third-person ones with the quick slots (`E.Input.slots`; `docs/CONTROLS.md`, Quick slots and the wheel): E (a pad's △) is use:
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
   `usable()` lists the yard's things, `useHow` says how each is used), its words the prompt over the foot.
-  A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body and the side course's).
+  A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body).
   The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim, or that of the gun he sits at (`game.aimAngle`: he turns to it and the arrow flies there;
   the mouse aims it too once it moves or draws by its button, and one left lying aims nothing), else the view's turn, a step at once and on while held.
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
@@ -955,7 +951,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   the yard's three views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
   each view's camera on him in the middle of what the touch buttons leave clear of it (`sheetClear`), the view the moves go by named in gold.
   Each has a button of the touch bar whose word is what its next tap does, a line under the place's label while it is on, and, the two that need no second press, a row of the menu, which is where a pad finds them.
-  They go with him from the yard to the side course and over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
+  They go with him over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
   And a bench for the engine's actions (the plan's B2; `ACTS`), in the yard's new version: the semicolon chooses one of `E.ACTIONS` by the engine's own name, the apostrophe plays it on him (`mover.play`),
   the backslash holds a moment of it on his figure (the state's `act`, `actBeat`, `actU`: each beat's start, middle and end in turn, then none) while he walks and the view turns.
   One that leaves the way to the body's own step plays wherever he stands free; a move of the body plays where the place gives it what it needs (`ACT_PLACE`: a ledge before him, an edge, a low wall, the cliff under his hands, the sentry's back) and a notice says what it needs where it does not.
@@ -1013,13 +1009,13 @@ A part plays and tells these, and makes none of its own while one here says it. 
   The slow motion and the step run under it as they do under anything, its time being the game's.
   And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
   Each has a row of the menu, which is where a pad and a phone find them; the body is at the game's own scale in every view, the ring changing nothing of the zoom.
-  And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`), on the side course too.
+  And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`).
   In the yard's new version he starts there as `START` says, set from the menu's START AS rows (the pause panel's own list, swapped for eight rows while `PS.sub` says so: each row its next choice at a press, BACK, and the start itself):
   his breath full, half or spent; three hearts, two or one, limping on the last; his hands empty or a pot lifted (the tool's own, `START.pot`, a fourth beside the yard's three); and standing, or at a walk, a run or a sprint from the first step, the way the station faces (`startRun`), until the stick is touched, he is stopped, or four seconds are up.
   Two rows more say what his body is (the engine's `mass` and `size`, the plan's B11; `bodyAs`): its weight (his own, half, double, four times) and its size (his own, half, one and a half, double), his at once and at every start; never chosen, the body is never told them.
   None of it is played for; the label's line says what is not as a visit begins.
   A pot thrown breaks where it lands, the tool's for good and the yard's for two seconds (`crashed`: the engine takes `thrown` off a body on the step its flight ends, so the yard reads both).
-  A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure and the side course's say `frame: true` in their state, the game version does not, so G shows the two.
+  A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure says `frame: true` in its state, the game version's does not, so G shows the two.
   With it a captured move of the whole body lets go of a body that moves, so the three the yard starts while he is still slowing (the hard landing, the reach at the lever, the listening) say `until: null` and are ended by the page as before.
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,
   at the foot the title legend's band (the body's actions and the playground's keys, from the live bindings of the device in use, in slots that keep their places, a word changing only while a state lasts:
@@ -1878,7 +1874,7 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
 - **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#at/<key>` (an exhibit, a station
   or a folded kit, its panel open: `#at/line/emberwell`), `#<page id>` (a page's way home:
   before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#wing/road` the museum,
-  the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
+  the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/yard/<hero>/<game or new>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).
 
@@ -1914,8 +1910,7 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
      `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`, `beams`, `dive`, `carry`, `circuit` and more; `YARD_SPOTS` has them all;
-     put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
-     `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
+     put back at one, his figure is snapped to a stand there, `rig.snap`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.
    - Steps separated by ` | ` may contain spaces.
 3. Look at your screenshots (Read the PNGs) and judge them against the quality bar. Check several views (`eval:__ed.game.setView('side')`).

@@ -65,8 +65,8 @@ const SUITES = [
   // ten seconds of the autopilot in each planned depth with each hero, the moves off, held to tools/fixtures/ed-print.json: what is
   // not meant to change play changes nothing of it; what is writes it anew (its header)
   ['ed-print', 'node tools/ed-print-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-print-test.mjs', 'tools/fixtures/ed-print.json', 'tools/page.mjs'], { cores: 1, mins: 1.5, parts: HEROES.map(h => ['--hero ' + h]) }],
-  // the playground (src/emberdeep/93-playground.js, under the Gallery): every hero in both versions, the side course, the
-  // Clips reel and its addresses, on a phone too, in Chromium (about a minute)
+  // the playground (src/emberdeep/93-playground.js): every hero in both versions, the Gallery's Clips reel and
+  // the addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
     { mins: 23.4, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['29', 1.4], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28 29', 3.5]] }],
   // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part

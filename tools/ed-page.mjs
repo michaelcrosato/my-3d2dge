@@ -7,7 +7,7 @@
 //   console.log(t, V.problems()); await V.close(); await browser.close();
 // visit(browser, o)   the page opened, the hero there and on his feet. o: at (what follows the #: 'depth-3', 'town',
 //                     'playground/yard/wanderer/new/vault', 'playground/side/dan'), hero ('wanderer', 'codex', 'dan' or a new one's id),
-//                     view ('iso', 'topdown', 'side'; the side course has its own), query ('mechs=launch&moves=off'),
+//                     view ('iso', 'topdown', 'side'), query ('mechs=launch&moves=off'),
 //                     seed (1), page (examples/emberdeep.html), into (seconds of the way in; without it until he has landed in a depth or in
 //                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's)
 //   -> run(fn, arg)     fn(F, arg) in the page, sent as its text: it knows F, arg and the page, nothing of the file it is written in

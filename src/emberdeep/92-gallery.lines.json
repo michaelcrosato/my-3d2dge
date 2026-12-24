@@ -147,9 +147,7 @@
     "gallery.keys.on": "(on)",
     "gallery.keys.swipe": "Swipe to pick",
     "gallery.keys.slow_button": "Slow",
-    "gallery.reel.playground": "Playground",
     "gallery.reel.clips": "Clips",
-    "gallery.keys.play": "{key:confirm} play",
     "gallery.clips.stand_in": "shown on the {hero}: a clip plays on a person's body",
     "dev.gallery.clip": "{set}  •  {about}  •  {code} ({doc})"
   },
@@ -301,9 +299,7 @@
     "gallery.keys.on": "In capitals in the Gallery's legend of the controls, right after \"slow\" while slow motion is on.",
     "gallery.keys.swipe": "The Gallery's legend of the controls on a touch screen, in capitals: a flick of the finger sideways picks the previous or the next entry of the reel.",
     "gallery.keys.slow_button": "The Gallery's legend of the controls on a touch screen, in capitals: the touch button that turns slow motion on and off.",
-    "gallery.reel.playground": "One of the reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the Playground, where the player goes in to try every move with each hero.",
     "gallery.reel.clips": "One of the reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: captured animation clips (motion capture), played on the hero.",
-    "gallery.keys.play": "The Gallery's legend of the controls, at the foot of its screen, lower case, a key or button then what it does: the key or button that goes into the place shown, to play there. Keep the {key:...} tag as it is.",
     "gallery.clips.stand_in": "The Gallery's Clips reel, after a clip's description: the hero chosen has no human body (a book, a creature), so {hero} (the name of the game's first hero) stands in for him.",
     "dev.gallery.clip": "Developer text (not translated): the Gallery's Clips reel, a catalogue of the captured animation clips. {set} is the clip's set as written, {about} its own description in the set (English), {code} how a developer plays it, {doc} the manual's path."
   },
@@ -315,7 +311,6 @@
     "gallery.reel.poses": 10,
     "gallery.reel.moves": 10,
     "gallery.reel.objects": 10,
-    "gallery.reel.playground": 10,
     "gallery.reel.clips": 10
   }
 }

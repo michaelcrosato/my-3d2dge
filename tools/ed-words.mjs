@@ -308,7 +308,6 @@ async function lookThrough() {
   await visit('#depth-1', async (X, tick, look) => { for (let d = 2, last = planned(X); d <= last; d++) { X.game.go('level', { depth: d }, { fade: 0 }); await tick(4); look('depth ' + d); } X.goTown(); for (let i = 0; i < 90 && X.ED.mode !== 'town'; i++) await tick(1); await tick(3); look('town'); });
   await visit('#playground/yard/wanderer/new', async (X, tick, look, t) => {
     for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); await tick(1); look('the yard, at ' + id); } X.PG.pauseRows(); X.PG.helpGroups(); look('the playground\'s menu and help');
-    X.game.go('playside', { place: 'side', hero: 'wanderer' }, { fade: 0 }); await tick(2); for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); look('the side course, at ' + id); }
   });
   await visit('#gallery', async (X, tick, look) => { for (const reel of X.GAL.reels) { X.galOpen(reel); X.galReset(); const n = X.galItems().length; for (let i = 0; i < n; i++) { X.GAL.i = i; X.galReset(); await tick(1); look(`the Gallery, ${reel}, entry ${i + 1}`); } } });
   console.log(`ed-words --shown: the page looked at in ${places} places${found.size ? '' : ', every line it asks for is one'}`); if (found.size) console.log([...found].map(([id, at]) => `  ${id}  ${at}: no such line, a player reads its id (the part's .lines.json)`).join('\n')); if (errors.length) console.log('  the walk met an error:\n    ' + [...new Set(errors)].slice(0, 5).join('\n    '));

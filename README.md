@@ -31,7 +31,7 @@ Give it one of these. Each opens with its own manual, then says which line each 
 
 [`examples/emberdeep.html`](examples/emberdeep.html) (the play file opens on it) is a fast hack-and-slash that goes down forever, in the spirit of Diablo and Path of Exile, and the showcase for all of the above: 30 skills with ranks and runes, a constellation of passive stars, loot that changes how the hero looks, one new element at every depth, bosses, a town, and co-op and versus (two on one machine, up to four on 52in1). Three heroes: the Wanderer, [Codex](docs/CODEX.md), a living book, and [Dan](docs/DAN.md), a scythed beast.
 
-- **The playground**, every move a hero can make, in your hands: `examples/emberdeep.html#playground`, and `#playground/side`.
+- **The playground**, every move a hero can make, in your hands: `examples/emberdeep.html#playground`.
 - **Straight to a place**: `#town`, `#depth-7`, `#proving` (a training ground), `#gallery` (every skill, monster and pose), `?character=codex`.
 - **Settings** finds any option by name, and has the playtest tools: difficulty, tuning, travel, invulnerability, recording a session.
 

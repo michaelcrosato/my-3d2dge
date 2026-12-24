@@ -417,7 +417,6 @@ function syncTouchControls(force = false) {
 		show,
 		panel,
 		pg ? pg.key : "",
-		ED.mode === "gallery" && GAL.reels[GAL.reel] === "playground",   // (the Gallery's PLAYGROUND reel: PLAY in place of REPLAY)
 		UI_bare(),   // (bareness comes and goes with the scenes during the page's life)
 		ED.mode,
 		CONTROL.size,
@@ -465,7 +464,7 @@ function syncTouchControls(force = false) {
 				["menuLeft", TX("controls.button.previous")],
 				["menuRight", TX("controls.button.next")],
 				["menuDown", TX("controls.button.reel")],
-				["confirm", TX(GAL.reels[GAL.reel] === "playground" ? "controls.button.play" : "controls.button.replay")],
+				["confirm", TX("controls.button.replay")],
 				["labels", TX("controls.button.slow")],
 				["pause", TX("controls.button.back")],
 			]

@@ -16,7 +16,7 @@
 //   name, a part of one, a blow that lands: hit, a foe that dies: kill). A row's heading says how long what he did took.
 // WHAT IS FILMED
 //   --hero wanderer,codex   whose, all three without it; a new hero by his id
-//   --view iso,topdown      which views; all three without it (the side course has one, its own)
+//   --view iso,topdown      which views; all three without it
 //   --sides 4               the same with him facing each of so many ways, east first, a row each. A spec's scene turns with him; ledge
 //                           and letgo take the lip on that side
 //   --secs 1.2              from the moment's first frame; without it till what he does is over and --hold (.2) more, 2.6 at most

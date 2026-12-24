@@ -139,7 +139,7 @@ let twice = null; function told(html) {
   const game = all.find(b => from(b) === 'src/emberdeep'), engine = all.find(b => from(b) === 'engine/my-3d2dge.js'); got.set(game, apart(game.trim(), playgroundIn(game.trim())));
   for (const b of all) if (b !== game && b !== engine) got.set(b, { home: '\n' + slim(b.trim(), 3, true).replaceAll('</script', '<\\/script') + '\n' });
   got.set(engine, apart(engine.trim(), shed(engine.trim(), [...got.values()].map(g => g.home)).cuts));
-  // (the playground's lines are its own but for those another part asks for, by the id or by how it begins: the Gallery's 'playground.place.' + the place)
+  // (the playground's lines are its own but for those another part asks for, by the id or by how it begins)
   const said = [...new Set(got.get(game).home.match(/(?<=["'`])playground\.[\w.]*/g))], mine = id => id.startsWith('playground.') && !said.some(s => id.startsWith(s));
   return (twice = { html, got, mine });
 }
@@ -169,8 +169,8 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
   const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
   // a page that became a place of Emberdeep's (D259): its old address opens Emberdeep there, the rest of its query kept
-  // (the Moves playground's ?play=moves, #yard and #side: the playground, under the Gallery; and the name of the page that has it now)
-  const PLAYGROUND = /^playground(\/|$)/, MOVED = new Map([['moves', h => /^yard/.test(h) ? 'playground/yard' : /^side/.test(h) ? 'playground/side' : 'gallery/playground'], ['playground', h => PLAYGROUND.test(h) ? h : 'playground' + (h && '/' + h)]]), was = q.get('play');
+  // (the Moves playground's ?play=moves, and the name of the page that has the playground now; its side course and the Gallery's reel for it went, and their addresses open the yard)
+  const PLAYGROUND = /^(gallery\/)?playground(\/|$)/, MOVED = new Map([['moves', () => 'playground'], ['playground', h => PLAYGROUND.test(h) ? h : 'playground' + (h && '/' + h)]]), was = q.get('play');
   if (!round && MOVED.has(was)) { if (HOME === 'emberdeep') q.delete('play'); else q.set('play', 'emberdeep'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + '#' + MOVED.get(was)(hash())); return; }
   // an edition's old address (D274: ?play=2d, ?play=3d, the pages of every slice): the kit its #<slice> names (the
   // edition's first without one), the rest of the address kept: ?play=2d#shooter/horizontal is ?play=shooter#shooter/horizontal
@@ -269,11 +269,11 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     }
     if (home) watch();
   };
-  /** from the way to the playground back to where he came from, the title or the Gallery at the place he was going to: the home came in before it, so it opens with no more asked for. He thinks better of it, or the file ends before the playground is in (lost: the line
+  /** from the way to the playground back to the title: the home came in before it, so it opens with no more asked for. He thinks better of it, or the file ends before the playground is in (lost: the line
    *  is gone, and he is told so) */
   const turn = lost => {
-    if (opened) return; const side = /^playground\/side/.test(hash()), kept = history.state || {}, shown = kept.from === 'gallery'; there = false; id = 'emberdeep'; ran = read = window.__play.game = null;   // (what has run or been read of the other page is not this one's)
-    try { history.replaceState(Object.assign({}, kept, { door: shown ? 'gallery' : 'title', lost }), '', location.pathname + location.search + (shown ? '#gallery/playground/' + (side ? 'side' : 'yard') : '')); } catch (e) { /* no history */ }   // (as the door writes it, which reads it there: 93-door.js)
+    if (opened) return; there = false; id = 'emberdeep'; ran = read = window.__play.game = null;   // (what has run or been read of the other page is not this one's)
+    try { history.replaceState(Object.assign({}, history.state, { door: 'title', lost }), '', location.pathname + location.search); } catch (e) { /* no history */ }   // (as the door writes it, which reads it there: 93-door.js)
     open();
   };
   window.__play.come = which => {

@@ -7,8 +7,6 @@
  *   MOVES    the engine's actions (E.ACTIONS) on the hero: every finisher that asks for no place in turn, a throw and a takedown on real monsters, getting up,
  *            climbing up and down a stone block, hopping down, vaulting a low wall, a roll
  *   OBJECTS  the engine's core shapes (docs/ASSETS.md), turning beside the hero; the Asset Lab (/asset-lab) has the store
- *   PLAYGROUND  the playground's two places (93-playground.js): Enter goes in to play, with every hero, as the game plays
- *            him and with the new moves
  *   CLIPS    every captured clip the page carries (src/mocap/sets/yard.js; docs/CLIPS.md), played on the hero's body, a hero
  *            without a person's body having the Wanderer stand in
  * Left / Right pick, Up / Down change the reel, Enter replays, Z (□ on a controller) toggles slow motion, V view, [ ] turn,
@@ -16,7 +14,7 @@
  * bottom names the keys of the device in use (input.label).
  * The gallery plays with a COPY of the saved hero (skills are ranked up for the show), so nothing here reaches the save.
  * A deep link opens one entry, so a tool can film it: #gallery/bestiary/husk, #gallery/skills/<skill id>,
- * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up, #gallery/playground/side, #gallery/clips/yard:victory
+ * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up, #gallery/clips/yard:victory
  * (a clip by its set and name, spaces as dashes; add ?view=topdown, ?character=codex for Codex's skills).
  * In code: game.go('gallery', { reel: 'bestiary', item: 'husk' }). A wrong name warns with the list of right ones.
  * Its words are lines (92-gallery.lines.json: gallery.*, and the dummy's monster.dummy.name; DESIGN.md, Words): a pose's
@@ -51,7 +49,7 @@ def('archetypes', 'dummy', { name: TX('monster.dummy.name'), tags: ['object'], m
   react(m, hit) { if (m.body) m.body.hit(hit.ang || 0, 3 + (hit.kb || 0) * .02); m.hp = m.maxHp; P.add({ kind: 'bit', x: m.x, y: m.y, z: 16, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, vz: 60, g: 300, max: .8, color: '#d8b25a' }); }
 });
 
-const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['skills', 'bestiary', 'bosses', 'poses', 'moves', 'objects', 'playground', 'clips'], cam: null };   // (each reel's id: its address and its line, gallery.reel.<id>)
+const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['skills', 'bestiary', 'bosses', 'poses', 'moves', 'objects', 'clips'], cam: null };   // (each reel's id: its address and its line, gallery.reel.<id>)
 
 /** a pose of the POSES reel: [its name, the rig's state (or t => the state at the reel's time t: a pose that moves), its
  *  caption, its address (the id with dashes: #gallery/poses/hands-on-hips), and true for a move's (a row of def('moves'):
@@ -141,7 +139,6 @@ function galSetDraw(r) {
 }
 function galItems() {
   const rl = GAL.reels[GAL.reel];
-  if (rl === 'playground') return ['yard', 'side'];
   if (rl === 'clips') return GAL_clipKeys();
   if (GAL.reel === 0) return Object.keys(REG.skills).filter(id => skillAvailable(ED.hero, REG.skills[id])).sort((a, b) => Number(!!REG.skills[b].character) - Number(!!REG.skills[a].character));
   if (GAL.reel === 1) return Object.keys(REG.archetypes).filter(id => { const A0 = REG.archetypes[id]; return id !== 'dummy' && !A0.bossBody && !(A0.tags || []).includes('boss'); });   // bosses have their own reel
@@ -250,7 +247,7 @@ function galReset() {
       galMove(h);
     }
   } else if (GAL.reel === 5) { h.x = cx - 26; h.y = cy; h.facing = h.aim = 0; }   // objects: the hero beside it, for its size
-  else { h.x = cx; h.y = cy; }   // poses, the playground's places and the clips: centre stage
+  else { h.x = cx; h.y = cy; }   // poses and the clips: centre stage
   if (GAL.reels[GAL.reel] === 'clips') {   // the clip on his body, from its start
     const [set, name] = GAL_clipOf(GAL.cur), lib = GAL_lib(set); h.facing = h.aim = Math.PI / 2;
     if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.clips.play(name, { fade: .1 }); }
@@ -304,7 +301,7 @@ const galleryScene = {
     if (galKey) { const k = galKey;
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
-      else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur, from: 'gallery' }); return; } galReset(); } }   // (the playground's place: in to play)
+      else if (k === 'Enter') galReset(); }
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
@@ -334,9 +331,9 @@ const galleryScene = {
       MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); heroPosed(h.rig, dt, st, characterOf(h).ownLayers); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       { const M = MOV_heldRow(st); if (M && M.held && M.held !== MOV_paintKeg && !h.drawExtra) h.drawExtra = GAL_held; }   // (what a move's row has in his hands; the keg stands in the world: 24-moves.js MOV_heroDraw)
       for (const b of ED.L.torches) b.t += dt;
-    } else if (GAL.reel >= 6) {   // the playground's places and the clips: the hero alone, turning a little, a clip played again as it ends
-      const st = { x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * (GAL.reel === 7 ? .35 : .8) }, K = h.rig.clips;
-      if (GAL.reel === 7 && K) { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
+    } else if (GAL.reel === 6) {   // the clips: the hero alone, turning a little, a clip played again as it ends
+      const st = { x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .35 }, K = h.rig.clips;
+      if (K) { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
       h.rig.update(dt, st); h.rigState = st; h.z = 0; h.facing = st.facing; for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -381,15 +378,14 @@ const galleryScene = {
       else if (GAL.reel === 2) { const B = REG.bosses[GAL.boss]; if (B) { const A0 = REG.archetypes[B.arch]; title = B.composed && B.title ? TX('gallery.boss.titled', { name: B.name, title: B.title }) : B.name; sub = [B.composed ? TX('gallery.boss.composed_' + EL(B.el).id, { body: A0 ? A0.name : TX('gallery.boss.a_body') }) : B.title || '', B.depth ? TX('gallery.boss.depth', { depth: NUM(B.depth) }) : '', TX('gallery.boss.patterns', { patterns: GAL_list(((GAL.mon && GAL.mon.patterns) || (B.phases || []).flatMap(p => p.patterns || []).filter((v, i, a) => a.indexOf(v) === i)).map(id => REG.patterns[id] ? REG.patterns[id].name : id)) })].filter(Boolean).join('  •  '); } }   // (its attacks, by their names)
       else if (GAL.reel === 4) { const p = GAL_MOVES[GAL.cur] || GAL_MOVES[0]; title = p[0]; sub = KF(p[1]); }
       else if (GAL.reel === 5) { const S = E.SHAPES[GAL.cur]; title = String(GAL.cur); sub = TX('dev.gallery.object', { about: S && S.about || '', code: "r.shape('" + GAL.cur + "', x, y, z)", doc: 'docs/ASSETS.md', lab: '/asset-lab' }); }   // (a catalogue of the engine's asset store, for builders: its id, its own description and the code are developer text, dev.*)
-      else if (GAL.reel === 6) { title = TX('playground.place.' + GAL.cur); sub = KF(TX('playground.place.' + GAL.cur + '.desc')); }   // (a place of the playground, and how to go in)
-      else if (GAL.reel === 7) { const [set, name] = GAL_clipOf(GAL.cur), S = window.MOCAP && window.MOCAP[set], c = S && S.clips && S.clips[name]; title = name; sub = TX('dev.gallery.clip', { set: S && S.title || set, about: c && c.desc || '', code: "rig.clips.play('" + name + "')", doc: 'docs/CLIPS.md' }) + (GAL.own ? '  •  ' + TX('gallery.clips.stand_in', { hero: CHARACTERS.wanderer.name }) : ''); }   // (developer text, as the Objects reel's: the clip's own name and description, its set, the code)
+      else if (GAL.reel === 6) { const [set, name] = GAL_clipOf(GAL.cur), S = window.MOCAP && window.MOCAP[set], c = S && S.clips && S.clips[name]; title = name; sub = TX('dev.gallery.clip', { set: S && S.title || set, about: c && c.desc || '', code: "rig.clips.play('" + name + "')", doc: 'docs/CLIPS.md' }) + (GAL.own ? '  •  ' + TX('gallery.clips.stand_in', { hero: CHARACTERS.wanderer.name }) : ''); }   // (developer text, as the Objects reel's: the clip's own name and description, its set, the code)
       else { const p = GAL_POSES[GAL.cur] || GAL_POSES[0]; title = p[0]; sub = p[2]; }
       // the foot, laid up from the bottom: the keys line (tiny; on a TV the normal font, on two lines where one won't hold
       // it, the description then keeping one in English), the description, the entry's title. Rows beyond those, a longer
       // language's (each line whole: the keys break between their groups), and rows grown where the letters are taller
       // (UI_lh) lift what is over them, and the band with them
       const on = GAL.slow ? ' ' + CAPS(TX('gallery.keys.on')) : '', keys = dev === 'touch' ? [CAPS(TX('gallery.keys.swipe')), CAPS(TX('gallery.keys.slow_button')) + on]
-        : ['gallery.keys.pick', 'gallery.keys.reel', GAL.reel === 6 ? 'gallery.keys.play' : 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
+        : ['gallery.keys.pick', 'gallery.keys.reel', 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
       const parts = [ISO(NUM(GAL.i + 1) + ' / ' + NUM(items.length))].concat(keys), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? UI_hintRows(parts, W - 12, ff, '   ') : E.font.wrap(parts.join('   '), W - 12);
       const kl = UI_lh(9, ff), ky = H - (ff.font ? 6 : 10) - UI_up(ff), kTop = ky - (fl.length - 1) * kl, kEn = H - (ff.font ? 6 : 10) - (Math.min(fl.length, ff.font ? 1 : 2) - 1) * 9;   // (kEn: where English has the first keys row)
       const dl = E.font.wrap(sub, W - 60), dmax = fl.length > 1 ? 1 : 2, dh = UI_lh(9), lift = (kEn - kTop) + Math.max(0, dl.length - dmax) * dh + Math.min(dl.length, dmax) * (dh - 9);
