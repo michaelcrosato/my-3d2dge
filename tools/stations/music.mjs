@@ -10,7 +10,7 @@
 //   7. begun where no tune is and carried in at the gate, or the other way: let go of, he is done within a bar and a half, a tap of it by itself
 //   8. on a bench and on the grass the button plays, and he stays sat
 //   9. the lute is one thing all the way: seen in every frame from his back to his hands and home again, once, and with no leap
-//  10. played on the green, nobody stands between him and the eye, in the four views; and by the wheel's key held he keeps what he has, tapped he puts it away
+//  10. played on the green, nobody stands between him and the eye, in every view; and by the wheel's key held he keeps what he has, tapped he puts it away
 // Usage: node tools/build.mjs, then node tools/stations/music.mjs   (or node tools/stations-test.mjs music). Pictures: check-output/stations/music-lute.png, music-drum.png
 import { station, check, every, done } from './lib.mjs';
 

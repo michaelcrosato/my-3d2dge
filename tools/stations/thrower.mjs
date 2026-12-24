@@ -4,7 +4,7 @@
 //   2. he stands on the plate: thrown in turn from ahead, behind, a side, up, and at the wall. Which side he comes down on, how far he turned over, that he sits at the wall's foot, and that he is up again
 //      within three seconds; nobody has his figure through the floor
 //   3. lying there: the stick takes him back on hands and heels, the roll over aside, a jump has him up sooner
-//   4. the frame never stands between him and whoever looks on, in the four views; stood by the plate and not on it, nothing happens
+//   4. the frame never stands between him and whoever looks on, in every view; stood by the plate and not on it, nothing happens
 //   5. no captured clip lies over his fall (mocapW), and thrown down from behind he is on his face: the drill's second line
 // Usage: node tools/build.mjs, then node tools/stations/thrower.mjs   (or node tools/stations-test.mjs thrower)
 import { station, check, every, done } from './lib.mjs';
@@ -39,7 +39,7 @@ check(stick && stick.scr > 10 && stick.far > 8, 'the stick held, he scrambles ba
 
 console.log('4. who looks on');
 const seen = await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, F => { const T = () => F.PG.ground('ring').thrower, V = F.game.view, out = []; F.spot('thrower').tick(4); for (let i = 0; i < 4; i++) { F.put(T().x, T().y, .3 + i); const n = T().n; F.until(() => T().n > n, 5); out.push(Math.cos(T().q) * V.fx + Math.sin(T().q) * V.fy); F.until(() => !F.h.downed && T().ph === 'drawn', 8); } return Math.max(...out); }]));
-check(seen.every(v => v !== null && v < .1), 'the frame is never on the side of him that is toward the camera, in the four views', seen);
+check(seen.every(v => v !== null && v < .1), 'the frame is never on the side of him that is toward the camera, in every view', seen);
 const by0 = await S.visit({}, F => { const T = F.PG.ground('ring').thrower; F.spot('thrower'); F.put(T.x + 14, T.y + 14, 0); F.tick(200); return { n: F.PG.ground('ring').thrower.n, down: F.h.downed }; }); check(by0 && by0.n === 0 && !by0.down, 'beside the plate nothing happens', by0);
 
 console.log('5. the drill: hit from behind he goes forward');

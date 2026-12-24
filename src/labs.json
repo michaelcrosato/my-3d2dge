@@ -1,45 +1,6 @@
 {
-  "$about": "The Labs page (examples/labs.html) and the play file's home (index.html, the repository's root: every page it opens inside it, tools/play.mjs) are built from this list by tools/build.mjs, in the list's order. check (To check) holds what only the owner can judge (feel, sound, a real phone): each entry says what to do (what) and what to look for (look), its title opening the place (at: what to add to the address); it goes once checked. Each section has a title (short: a shorter name for the bar at the top, if it needs one), a line saying what it holds (about) and its entries; line: true numbers them, one line in the order it was made, each with made (when it was made). Each entry is one page: page is an examples/ page name (examples/<page>.html, served at /<page>) or a dist/ path; its title opens the page, and links are other places to start, [label, what to add to the address] (or another dist/ path). An entry of a line whose page has retired is history: true, with no page and no links (git keeps them): the Labs page shows its card with no link, and Emberdeep's Hall of the Road its plaque with no PLAY, as it keeps the Waystone Hall's. key (optional): the station's slug, kept through a retitle (the hall's key and its labs.* line ids, src/emberdeep/DESIGN.md). line, kits and keep (Tools) are kept. temporary holds the prototypes in the order they were made, one-off comparisons and experiments, each with the date it was added and the question it answers; next: the page it led to, and deviates: one line for each way it departs from the doctrine, if any. When the question is settled, delete the page and its entry, or graduate it to another section (it is then held to the engine tier). A change to a prototype alone needs no version bump. tools/labs-test.mjs opens every link.",
+  "$about": "The Labs page (examples/labs.html) and the play file's home (index.html, the repository's root: every page it opens inside it, tools/play.mjs) are built from this list by tools/build.mjs, in the list's order. Each section has a title (short: a shorter name for the bar at the top, if it needs one), a line saying what it holds (about) and its entries; line: true numbers them, one line in the order it was made, each with made (when it was made). Each entry is one page: page is an examples/ page name (examples/<page>.html, served at /<page>) or a dist/ path; its title opens the page (at a place of it, where the entry has at: what to add to the address), and links are other places to start, [label, what to add to the address]. An entry of a line whose page has retired is history: true, with no page and no links (git keeps them): the Labs page shows its card with no link, and Emberdeep's Hall of the Road its plaque with no PLAY, as it keeps the Waystone Hall's. key (optional): the station's slug, kept through a retitle (the hall's key and its labs.* line ids, src/emberdeep/DESIGN.md). line, kits and keep (Tools) are kept. temporary holds the prototypes in the order they were made, one-off comparisons and experiments, each with the date it was added and the question it answers; next: the page it led to, and deviates: one line for each way it departs from the doctrine, if any. When the question is settled, delete the page and its entry, or graduate it to another section (it is then held to the engine tier). A change to a prototype alone needs no version bump. tools/labs-test.mjs opens every link.",
   "sections": [
-    {
-      "id": "check",
-      "title": "To check",
-      "short": "Check",
-      "about": "What only a person can judge: how it feels in the hands, how it sounds, how it plays on a real phone. Each card says what to do and what to look for, and its button opens the place. Tell Claude what you find (a line is enough); a card goes once it is checked.",
-      "empty": "Nothing waits for you.",
-      "entries": [
-        {
-          "page": "emberdeep",
-          "title": "The controls standard on a TV",
-          "what": "Sit at the sofa with a DualSense (or any controller) and play Emberdeep, then the three kits from the home page (the shooter, 3D action, 3D shooter). Then the same with a keyboard and mouse. Open Settings and Controls in each. Added with v0.107.0 (docs/CONTROLS.md).",
-          "look": "Do the prompts show ✕ ○ □ △ on the pad and your keys and mouse buttons on the keyboard, switching as you switch? Does Settings, Controls, Controller, Button symbols switch them to A B X Y? Can you read every menu from the sofa, and turn its tabs with L1 and R1? Do the keys feel like the genre on a PC, and does the mouse aim, click and move the focus where it should? With a DualSense allowed in 52in1, do the light bar and the triggers mean something?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-shooter.html",
-          "title": "The controls standard on a phone",
-          "what": "Open the home page on your phone and play Emberdeep and the kits upright, then on their side: Emberdeep, the shooter, 3D action, 3D shooter. Added with v0.107.0 (docs/CONTROLS.md).",
-          "look": "Does a swipe put away a dialogue, a notice and a menu? Do the buttons sit under your thumb (a pad-like diamond where there are four), appear only when they have something to do, and take several fingers at once? Do the assists help without playing for you: the basic attack in Emberdeep, the shooter firing, the 3D shooter sprinting at the stick's rim? Does Settings, Controls, Touch, Touch assists turn them off?",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-shooter.html",
-          "at": "#shooter/horizontal",
-          "title": "Shooter: the horizontal stage",
-          "what": "Play stage 2 to its end: pick up the red capsules and press X (or POWER on a phone) to take the lit power on the bar at the bottom; get a couple of OPTIONs and watch them trail you; beat the cruiser and the core behind its walls. Then play the vertical stage from the start to see it lead into stage 2. Added with v0.64.0 (Milestone 3).",
-          "look": "Does it feel like Gradius: the power bar's choices, the options following your path, the rock you must not touch? Is it too hard or too easy (the core, the cavern's guns)? Is the cavern readable on your phone, with the bar above the touch area?",
-          "links": [["From the start", "#shooter"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-action.html",
-          "at": "#action",
-          "title": "3D ACTION: does the lock-on feel like Zelda's?",
-          "what": "Press Q (or Tab, or a pad's left bumper; LOCK on a phone) in the hall: it locks on the nearest monster in sight, a mark over it; Q again picks the next, and when no other is in sight it lets go. Swing at it and dash round it. Press C for the chase camera: it swings behind you to keep you both in view, and A and D circle round the target. Added with v0.79.0 (Milestone 13).",
-          "look": "Does the lock pick the one you meant? Is circling round a target in the chase camera smooth, and does the camera keep both in view? Is the mark easy to see? Does the knight feel better to fight locked on?",
-          "links": []
-        }
-      ]
-    },
     {
       "id": "line",
       "title": "The road to Emberdeep",
@@ -109,7 +70,7 @@
     {
       "id": "keep",
       "title": "Tools",
-      "about": "For looking closely: every move a hero can make (the Playground), every imported animation clip (the Mocap Lab) and every object (the Asset Lab).",
+      "about": "For looking closely: every move a hero can make (the Playground) and every object (the Asset Lab).",
       "entries": [
         {
           "page": "emberdeep",
@@ -117,12 +78,6 @@
           "title": "Playground",
           "what": "Every move a hero can make, to try in the hands, with each of Emberdeep's heroes: as the game plays him, and with the new moves (his speed by the stick, with weight; jumps and their tricks, ledges, poles, ropes, swimming, wading, crawling, crates, a lock, a bow, and things to use). One tap changes the hero, another the version. A top-down yard and a side-on course; in Emberdeep it is the Gallery's Playground, and the Gallery's Clips reel plays the captured clips on the hero.",
           "links": [["As in the game", "#playground/yard/wanderer/game"], ["Codex", "#playground/yard/codex"], ["Side course", "#playground/side"], ["Clips", "#gallery/clips"]]
-        },
-        {
-          "page": "mocap-lab",
-          "title": "Mocap Lab",
-          "what": "Every imported animation clip, on a mannequin and on the hero, in every view, slow or frame by frame. Sets: Quaternius, Mesh2Motion, CMU motion capture, and the clips the hero uses; the CMU library holds every one of its 2,548 takes.",
-          "links": [["CMU clips", "?set=cmu"], ["Every CMU take", "?set=library"], ["Mesh2Motion", "?set=mesh2motion"], ["Hero's clips", "?set=hero"], ["Side view", "?view=side"], ["Hero only, slow", "?cast=hero&speed=.25"]]
         },
         {
           "page": "asset-lab",

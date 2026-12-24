@@ -188,7 +188,7 @@ const AI = {
   /** a monster's own blow lands on every standing hero it reaches, its mark or not: fn(h) for each one test(h) takes;
    *  returns how many. done: a Set of the heroes this blow has struck, each once (a charge, a dive). With one hero, him
    *  while he stands, as every blow tested its mark */
-  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } return n; },
+  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } if (ED.allies.length) HOU_swept(test, SPL.at); return n; },   // (and a hound that stands there: 54c-hound.js)
   /** attack turns: a few monsters attack at once, each new wind-up a moment after the last, so every hit has a readable author */
   takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.heroes.some(h => h.alive)) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
   /** walk direction toward a point around walls (the level's flow field toward the hero; straight when close and in the
@@ -234,6 +234,7 @@ def('ai', 'melee', { update(m, dt) {
       if (A.phase === 'wind') { AI.face(m, toH, dt, 2.5); if (Math.abs(d - stand) > 1) { const s = Math.sign(d - stand); mv = [dx / d * s, dy / d * s]; } }
       if (A.update(dt * statusSpeed(m)) === 'active' && d > stand) { const v = Math.min(70, Math.sqrt(1000 * (d - stand))); m.vx += Math.cos(m.facing) * v; m.vy += Math.sin(m.facing) * v; }
       A.hits(standing(), t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), t => { if (dealDamage(t, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: t === h ? toH : angTo(m, t), knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, t); } });   // (every hero in its arc)
+      if (A.phase === 'active' && ED.allies.length) HOU_swept(t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), m);
       if (at.onActive && A.phase === 'active' && !A._fired) { A._fired = true; at.onActive(m, A); }
       if (!A.busy) { m.atk = null; m.cool = (at.cool || .8) + Math.random(); m.next = (Math.random() * arch.attacks.length) | 0; }
     } else if (!h.dead) {
@@ -547,8 +548,8 @@ function pickArch(pool, R, depth) { const opts = pool.map(id => REG.archetypes[i
  */
 function spawnPack(x, y, o = {}) {
   const R = o.rng || rnd, depth = ED.depth || 1, pool = o.pool || ['husk', 'skeleton', 'slime', 'wisp'], packId = ++spawnPack.n;
-  const main = o.kind || pickArch(pool, R, depth), second = R.chance(.45) ? pickArch(pool, R, depth) : main;
-  const n = o.n || Math.max(1, Math.round((4 + R.int(0, 4)) * DIFF.density * TUNE.packSize)), out = [], rad = o.radius || 26;
+  const main = o.kind || pickArch(pool, R, depth), other = R.chance(.45) ? pickArch(pool, R, depth) : main, herd = REG.archetypes[main].herd, second = herd || REG.archetypes[other].herd ? main : other;   // (herd: [least, most]: it goes with its own kind alone, so many of them: 34-fangs.js)
+  const n = o.n || (herd ? R.int(herd[0], herd[1]) : Math.max(1, Math.round((4 + R.int(0, 4)) * DIFF.density * TUNE.packSize))), out = [], rad = o.radius || 26;
   const place = () => { for (let k = 0; k < 12; k++) { const a = R() * TAU, d = R() * rad, px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d; if (ED.L && ED.L.map && !ED.L.map.walkable(Math.floor(px0 / 16), Math.floor(py0 / 16))) continue; return [px0, py0]; } return [x, y]; };
   const affixes = o.elite === 1 ? R.shuffle(Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth && (!a.ok || a.ok(REG.archetypes[main])))).slice(0, 1).map(a => a.id) : null;
   const mod = o.mod || {};   // pack variants from deep recipes: { scale, hpMul, dmgMul, speedMul, prefix, affix }

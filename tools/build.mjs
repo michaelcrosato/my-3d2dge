@@ -84,8 +84,6 @@ const PLAY_HUB = {
 // (compact: the engine and its modules minified, as the kits carry them, so the play file holds one minified copy for the
 // labs and the kits; Emberdeep's page keeps the readable engine, D227)
 const builds = [
-  // imported animation clips (tools/anim-import.mjs) on a look-alike mannequin and on the hero
-  { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {}, compact: true },
   // every entry of the asset store (src/assets/sets/, inlined) and the core library, to browse, search and copy
   { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {}, compact: true },
   // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
@@ -109,7 +107,7 @@ const builds = [
   // the play file, index.html at the repository's root: its home the one @play-boot names (Emberdeep, D139; or the Labs
   // list), with the list at #list and ?list, and every page it opens inside it, so the one file plays
   // everything, offline (tools/play.mjs, D87). Last: it carries the pages built above
-  { template: 'src/labs.template.html', out: 'index.html', play: true, hub: PLAY_HUB, vars: { HOME: 'play', TITLE: 'my-3D2dge — The whole engine in one file', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host. (The Mocap Lab\'s CMU library, 68 MB, isn\'t in it.)' } }
+  { template: 'src/labs.template.html', out: 'index.html', play: true, hub: PLAY_HUB, vars: { HOME: 'play', TITLE: 'my-3D2dge — The whole engine in one file', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host.' } }
 ];
 
 let minified = null, minified3d = null;
@@ -156,22 +154,22 @@ const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash
 // exhibits, the Workshop's stations), a JSON block (id labs-data): every section (id, title, short, about, empty, line)
 // and entry: key (its place's and the labs.* lines': <section>/<slug>, as the hall's stations were keyed), slug, pid (the play file's page id its
 // address opens: a lab's own, a kit's its name, shooter or 3d-action), route (that address as the play file's route,
-// ?play=shooter#shooter/horizontal, the same in every copy: what the Workshop chooses its stations by and a note's tried
-// mark hashes, as the hall did), its words, href (its address from examples/, as the Labs page writes it there: the
-// page's file, a kit's under ../dist/kits/) and links [[label, href, slug]]. An entry of history (history: true, a page
-// retired) has none of pid, route and href, and no links: the hall keeps its plaque, with no PLAY. In the play file,
-// whose pages' links become its routes (tools/play.mjs prepare), each href is the list's own anchor there
+// ?play=emberdeep#playground, the same in every copy: what the Workshop chooses its stations by), its words, href (its
+// address from examples/, as the Labs page writes it there: the page's file, a kit's under ../dist/kits/) and links
+// [[label, href, slug]]. An entry of history (history: true, a page retired) has none of pid, route and href, and no
+// links: the hall keeps its plaque, with no PLAY. In the play file, whose pages' links become its routes (tools/play.mjs
+// prepare), each href is the list's own anchor there
 const KIT_PAGE = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/, playTail = t => t.startsWith('?') ? '&' + t.slice(1) : t;
 const LABS_PID = page => { const k = KIT_PAGE.exec(page); return k ? k[1] : page; };
-const labsHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
+const labsHref = (page, add = '') => (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
 /** an address as the play file's route: the Labs page's own rule in the play file (src/labs.template.html play) */
-const labsRoute = (page, add = '') => { const k = KIT_PAGE.exec(add.startsWith('dist/') ? add : page + add); return k ? '?play=' + k[1] + playTail(k[2]) : '?play=' + page + playTail(add); };
+const labsRoute = (page, add = '') => { const k = KIT_PAGE.exec(page + add); return k ? '?play=' + k[1] + playTail(k[2]) : '?play=' + page + playTail(add); };
 function labsData() {
   const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), keep = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const data = { sections: LABS.sections.map(S => keep({ id: S.id, title: S.title, short: S.short, about: S.about, empty: S.empty, line: S.line ? true : undefined,
     entries: S.entries.map(L => { const sl = slug(L.key || L.title), page = L.history ? null : L.page;
       if (!L.history && !page) throw new Error('src/labs.json: ' + S.id + '/' + sl + ' names no page (a page retired is history: true)');
-      return keep({ key: S.id + '/' + sl, slug: sl, pid: page ? LABS_PID(page) : null, route: page ? labsRoute(page, L.at || '') : undefined, title: L.title, made: L.made, what: L.what, question: L.question, look: L.look, deviates: L.deviates,
+      return keep({ key: S.id + '/' + sl, slug: sl, pid: page ? LABS_PID(page) : null, route: page ? labsRoute(page, L.at || '') : undefined, title: L.title, made: L.made, what: L.what, question: L.question, deviates: L.deviates,
         added: L.added, next: L.next, history: L.history ? true : undefined, href: page ? labsHref(page, L.at || '') : undefined, links: page ? (L.links || []).map(([label, add]) => [label, labsHref(page, add), slug(label)]) : [] }); }) })) };
   const j = v => JSON.stringify(v).replace(/</g, '\\u003c'), rows = data.sections.map(({ entries, ...S }) => j(S).slice(0, -1) + ',"entries":[' + entries.map(e => '\n' + j(e)).join(',') + ']}');   // (an entry a line)
   return `<script type="application/json" id="labs-data">\n{"sections":[\n${rows.join(',\n')}\n]}\n</script>`;

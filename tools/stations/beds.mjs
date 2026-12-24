@@ -6,8 +6,8 @@
 //   4. seed that lies dry brings the birds in a few seconds, and is gone when they have been at it; watered, or with him among them, they leave it be
 //   5. what is planted beside the beds swells with its water, and seed thrown where no bed is lies there for the birds
 //   6. all thirty-six at once: it is said, and there are butterflies; and at the reset point the plot is bare again
-//   7. to be seen: the water begins at the spout as it is drawn, in the four views and whichever way he faces, wherever in the yard he tips the can, and how much is left shows over him; the birds sit on the shed's ridge in the
-//      four views, seen from the south
+//   7. to be seen: the water begins at the spout as it is drawn, in every view and whichever way he faces, wherever in the yard he tips the can, and how much is left shows over him; the birds sit on the shed's ridge in the
+//      three views, seen from the south
 // Usage: node tools/build.mjs, then node tools/stations/beds.mjs   (or node tools/stations-test.mjs beds). Pictures: check-output/stations/beds-sow.png, beds-pour.png, beds-flower.png
 import { station, check, every, done } from './lib.mjs';
 

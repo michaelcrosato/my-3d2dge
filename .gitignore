@@ -9,9 +9,6 @@ examples/PACKAGE/
 .cache/
 # builders' feedback as it arrives (the owner's drop folder): read it, act on what holds up, say what you did in the pull request
 temp-feedback/
-# the Mocap Lab's CMU library (68 MB): every take of the CMU database, made with node tools/cmu.mjs all, then
-# node tools/cmu.mjs library; out of git since D268
-examples/cmu-lib/
 # what Claude Code and Codex keep for one machine or one person, never shared: worktrees, local settings, personal notes
 .claude/worktrees/
 .claude/settings.local.json

@@ -150,11 +150,7 @@
     "gallery.reel.playground": "Playground",
     "gallery.reel.clips": "Clips",
     "gallery.keys.play": "{key:confirm} play",
-    "gallery.keys.open": "{key:confirm} open",
     "gallery.clips.stand_in": "shown on the {hero}: a clip plays on a person's body",
-    "gallery.clips.lab": "The whole library",
-    "gallery.clips.lab.open": "Every captured clip, in the Mocap Lab: {key:confirm} opens it",
-    "gallery.clips.lab.where": "Every captured clip is in the Mocap Lab, a page of the play file",
     "dev.gallery.clip": "{set}  •  {about}  •  {code} ({doc})"
   },
   "notes": {
@@ -308,11 +304,7 @@
     "gallery.reel.playground": "One of the reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the Playground, where the player goes in to try every move with each hero.",
     "gallery.reel.clips": "One of the reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: captured animation clips (motion capture), played on the hero.",
     "gallery.keys.play": "The Gallery's legend of the controls, at the foot of its screen, lower case, a key or button then what it does: the key or button that goes into the place shown, to play there. Keep the {key:...} tag as it is.",
-    "gallery.keys.open": "The Gallery's legend of the controls, at the foot of its screen, lower case, a key or button then what it does: the key or button that opens the page shown (the Mocap Lab). Keep the {key:...} tag as it is.",
     "gallery.clips.stand_in": "The Gallery's Clips reel, after a clip's description: the hero chosen has no human body (a book, a creature), so {hero} (the name of the game's first hero) stands in for him.",
-    "gallery.clips.lab": "The Gallery's Clips reel, its last entry's title, in capitals: every captured animation clip there is, which a page of its own (the Mocap Lab) shows.",
-    "gallery.clips.lab.open": "The Gallery's Clips reel, under its last entry: the Mocap Lab (a page's name, kept) has every clip; {key:confirm} is the key or button that opens it.",
-    "gallery.clips.lab.where": "The Gallery's Clips reel, under its last entry, where this copy of the game cannot open other pages: the Mocap Lab (a page's name, kept) has every clip, and the play file (the my-3D2dge file with every page) has the Mocap Lab.",
     "dev.gallery.clip": "Developer text (not translated): the Gallery's Clips reel, a catalogue of the captured animation clips. {set} is the clip's set as written, {about} its own description in the set (English), {code} how a developer plays it, {doc} the manual's path."
   },
   "max": {

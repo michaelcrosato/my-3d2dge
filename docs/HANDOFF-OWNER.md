@@ -9,15 +9,12 @@
 - **The controls standard on the real devices** (a TV and a DualSense, a phone held both ways, a touch laptop): Emberdeep
   and the kept kits (the 2D shooter, 3D action and the 3D shooter: D274; `git show c90d6af:docs/HANDOFF-CONTROLS.md`, 1;
   `git show c90d6af:docs/HANDOFF-FINISH.md`, B1).
-- **The kept kits' To check cards** (`src/labs.json`, section `check`; the Labs page's To check): the shooter's
-  horizontal stage and 3D action's lock-on, beside the two on the controls standard; each asks what to look for
-  (`git show c90d6af:docs/HANDOFF-REVIEW.md`, 1). The others went with their kits (D274).
 
 ## Questions whose defaults stand until you answer
 
 - **The Lantern Quarter:** its names, a curator in the museum, Emberdeep's title first on the home, a song for the houses
   (`git show c90d6af:docs/HANDOFF-MUSEUM.md`, 8); 52in1's hold, storage in 52in1's frame, the way home from the starters,
-  tried marks, the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5, 6 and 10).
+  the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5 and 10).
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.

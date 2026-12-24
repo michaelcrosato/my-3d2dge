@@ -46,6 +46,7 @@ The **core** files are:
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
+34-fangs.js         wolves that hunt as a pack, a boar that charges, and a four-legged body for any monster (Hands: beasts)
 34a-holds.js        a foe that takes hold of him, and the back of a foe he climbs: the Brute's arms and shoulders, a row for whatever is next (Hands: holds and rides)
 34b-hold-bodies.js  Codex and Dan in those arms and up there
 35-bosses-core.js   bosses: spawnBoss(), the 'boss' AI, patterns slam/charge/nova/summon/cleave, composeBoss()
@@ -55,6 +56,7 @@ The **core** files are:
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
+54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
@@ -115,7 +117,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -226,7 +228,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`; `brute` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
@@ -235,6 +237,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
+| `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
 | `layouts` | 50-levels-core.js, 52-layouts.js (Shapes) | `halls` (core), `islands`, `caves`, `arena`, `ring`, `galleries line works nave locks` |
 | `npcs` | 55-town-core.js | `waykeeper` (core) |
@@ -471,6 +474,32 @@ A play on 52in1 lasts four minutes and forty-eight seconds, so the first two dep
   By touch the button glows instead, the Use button first, for each kind of thing it does till he has done it (`OPN_uses`), and what it is for wears it in small (`EXE_button`, in every depth: a cap needs a key). What he has not found out by depth 3 is said there.
 - **To change a beat:** `rec.only` (`OPN.only`) names all that is placed in these two: what a new part places stays out of them until it is named there. `node tools/ed-hands-test.mjs opening opening-seen opening-beats` hold the seeds and that each beat has its place, and names the one that is gone; what he sees of it by the game's own camera; and the beats, played.
   Measure it with somebody who does not know the way: whoever is told where the stone is walks past every fault of this kind.
+
+### Hands: beasts
+
+On four legs, all of them the engine's beasts (section 33): a friend, two foes, two animals of the town; and a pack's banner. Each part's header is its manual. None of it with the moves off, in a race's round or in versus.
+
+- **The hound** (`54c-hound.js`). In depth 2, and in 3 if he has passed it by, a stray stands over its master's grave, at bay before some of the dead: a pack of the depth's own where one lies in a fit place, else three who come with it.
+  The place is chosen so that it is seen (`HOU_place`): past the depth's title, by the way, no ward's light before it, hardly anybody else about. He comes, they turn on him, and it has one of them by the leg.
+  Free, it sits, looks at him and whines; the use key from 58 off holds out his hand (whatever else is in his reach, as long as he looks its way), and in some two seconds it is his: `h.hound` `{ n: its name's number, c: its coat's }`, in his save, for good. Later a depth in two has one (`houndOdds`), until somebody of the party has it.
+  - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
+  - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
+    A foe's blow of your own reaches it by `AI.strike` or `eachEnemy`; a swing that asks `standing()` by itself says `HOU_swept(test, m)` too.
+  - *Its nose* is a registry: `def('scents', id, { rank, reach, find: (L, d, h) => [{ x, y, r, key, how: 'point' | 'growl' }] })`.
+    It leads him to a chest he has never had on his picture (`how: 'point'`: it runs ahead, points, waits for him, runs on), up to 28 cells off, and to a cracked wall (`L0.RMS`), and growls at one that bites or is cursed, at what digs, at a pack asleep. A part that hides something files a row.
+  - *Everywhere with him*: into the stone's light after him, down after him, through a portal; at home it sleeps by the fire bowl till he goes to leave. BUS `hound` `{ h, d }`: somebody has won one.
+- **Wolves** (`34-fangs.js`, archetype `wolf`): one mind for the pack (`FNG_pack`). They ring him, or whoever of a party is alone; one snaps before him, which hurts nobody, and the one furthest behind him leaps at where he will be in .3 s, a line on the floor for half a second.
+  A blow that meets one in the air is worth half as much again and throws it down. **A boar** rakes the floor for .8 s and runs its lane through him and its own side; it can not stop on ice, goes over a lip, and a wall dazes it for 2.4 s, soft.
+  Both are seen at rest before they are up: their heads turn to him, and he has a second near them, on his picture, or till he is right by them (`FNG_roused`). Their coats go by the theme (`FNG_coat`, `FNG_hides`): each is seen on its floor.
+  They are in no depth's pool (`noPack`): the placer `fangs` puts dens into depths 4, 6 to 8 and 11 to 14 (`FNG_DENS`) and into the mixes, so no level was dealt anew for them.
+  - *A body on four legs* for a monster of your own: `body: m => FNG_body(m, { kind: 'wolf' })`, `draw: FNG_draw`, `net: FNG_NET`. Its kind of body is `beast`: a row of `foeWears` and an act's `wear` speak E.Beast's words to it (`beast: (m, u) => ({ dizzy: true })`).
+  - *Had by him*: a wolf by the scruff, swung round and sent into its pack, or cut as it leaps over him; a boar by the tusks, over onto its side; both lifted and hurled. Rows of the finishers' own registry, where 23-executions.js has one.
+- **A pack's banner** (`54d-banner.js`, `BAN_KINDS`: wrath, haste, ward). From depth 3 on some packs have raised one in their midst (`bannerOdds`), a ring of its colour at the feet of each. It is offered in a fight: two heaves, .7 s, through light blows; a roll or a fall breaks it off, and what is out stays out.
+  Then its strength is his for ten seconds (`bannerTime`; a buff `BAN_<kind>`), it flies at his back, and theirs shrink from him. Left standing over a slain pack it can be taken along to the next.
+- **The town's animals** (`56a-animals.js`). Who comes at a walk may pick Duchess up, carry her about and put her into Pip's arms, who pays once a visit; who runs, or rolls with her, has feathers. The cat is stroked, and for a while a little more is found (`catLuck`).
+  The use key is a townsperson's first, then the animal's (`!townUse`, 90-scenes.js); the cat, who lies beside the bard, has it from whoever is nearer to her.
+- **Codex and Dan** do all of it their own way: the rows `coax`, `pet`, `pull_up`, `carry_cradle` of `def('moves', ...)`.
+- **Tests:** `node tools/ed-hands-test.mjs fangs hound hound-fight hound-ways hound-net banner animals`; films: `node tools/move-film.mjs hound`, `fangs`, `banner`, `animals`. The numbers are knobs (Settings, Tuning, Physics & world, Hands: beasts).
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
@@ -806,7 +835,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A theme gets them from its `SCENES` entry there (`scenes`: each `{ w, edge, parts: [[id, u, v, o]] }`; `scatter`).
 - **The Lantern Quarter** (56-town.js; D136, `git show c90d6af:docs/HANDOFF-MUSEUM.md`): Emberhold is 64 x 40 cells.
   Past the old town's 48, where its east wall stood, the archway's two gate pillars span a lane of setts that climbs, lamp after lamp, from the well's path to a square on the north edge:
-  the Hall of the Road and the Workshop, the Notice Board between their doors.
+  the Hall of the Road and the Workshop.
   The town's people keep their rounds in the old 48 x 40.
   The town's `L.quarter` says where each piece lies; `TOWN.kit` lends the town's painters, shapes, lights and sounds to the rooms.
 - **The houses you walk into** (57-quarter.js; D135): a house is the town scene with another map.
@@ -834,26 +863,21 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Past the hall's five slots the rest stand in the annex (`INSIDE.annex`, through an arch in the north wall: the Annex rule, D123).
 - **The Workshop's stations** (57-quarter.js; `git show c90d6af:docs/HANDOFF-MUSEUM.md` 3.5): the labs, chosen by the page each entry's play-file route opens (its `pid`; `QTR_workshop`):
   the 2D kit (the shooter's page, `?play=shooter`) the great anvil and its hearth (the hero's swing near it strikes sparks:
-  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Asset Lab's shelf of samples (a crystal turning) and the Mocap Lab's stage of walking markers,
+  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Playground's mannequin and the Asset Lab's shelf of samples (a crystal turning),
   a Temporary prototype a scaffold with its question (`QTR_WS.spare`).
   Stations are pieces on the floor (`plinth: false`), drawn at the thing's level.
   Every other kit is folded into its kind's station (D133; the 3D shooter at the door): its panel opens at its host's by `#at/<key>` only.
-  The Notice Board stands before the door: USE (Read) opens the `inbox` panel, the notes to check in pages, each opening its note's panel:
-  PLAY (it marks the note tried), its links, Mark tried or untried, Copy a note (the note's title, the build, its route;
-  where the clipboard refuses, and in a recorded session, the `copybox` window with the text selected), All notes.
-  The tried marks are the hall's (D129: `front:tried`, an FNV-1a hash of the note's words and route with the version it was tried on), so marks set in the hall show here.
-  The Board, outside too, glows amber while a note is left to try (`TOWN.notesLeft`).
 - **The play file's home** (D139; `tools/play.mjs`): at the play file's root Emberdeep's page is written over the root as a pick is, its title the first paint, the address's hash kept (every route above works there;
-  at the root `#check` and `#list` are the list's own, so the inbox's address there is `#board`).
+  at the root `#list` and a section's id, such as `#kits`, are the list's own).
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);
-  there the title adds Every page and To check, and Settings' Every page opens `?list`.
+  there Settings' Every page opens `?list`.
   A boot that fails (no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the page's visible time, or no step of the game in 3 s after it) falls back to the list.
   Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251); the engine, its first part, has run by then (`__play.first`).
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows.
-  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words,
-  the panel's and the inbox's words and buttons, Copy a note's box, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
-  the entries themselves stay English, since a note's tried mark hashes its words).
+  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors, the plates, the uses' prompts and touch words,
+  the panel's words and buttons, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
+  the entries themselves stay English).
   A new word in the quarter is a new line in that file (quarter-test's group 7 fails on one the code reads that the file lacks, or one drawn in English under `?lang=en-XA`).
   The play file's head carries the block and the boot puts it, with any translations beside it (a `game-translations` block, made by hand: 52in1 translates nothing, D253), into Emberdeep's page:
   a translation of any of Emberdeep's lines shows there, listed in the head or not.
@@ -997,7 +1021,6 @@ A part plays and tells these, and makes none of its own while one here says it. 
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
-  Its last entry opens the Mocap Lab, which carries every library: about 2 MB that Emberdeep's page leaves out, so its title comes up as soon as it did (D251, D259).
 
 ### Hands: a foe's body
 
@@ -1197,6 +1220,22 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play;
   `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
+- **The gorge and the court of bells** (THE WAYS, THE COURT, THE HOOK; rows 104 to 123, columns 44 to 84) are for the ways along that the engine's section 35 has beside his feet: along a wall and up it, round bars, down a rail standing, a hook on a line; and nine bells, each hung where one jump of his has it and no other does.
+  A rule of that section is a body's, and he has one body for the whole yard: `waysHere` switches each on where its stations stand and off again, so an older station's jump at a wall is what it was. A string of small lights shows the way of a move (`lights(id, points)`): each is picked up as he goes through it, and all of them are a word.
+  A bar, a rail, a wall and a low roof are narrow and a hand is not exact (a pair of keys runs eighteen degrees off the yard's lines in the turned view): on the run up to one the stick means its way (`leads(from, to, o)`, `ledBy`; HE IS LED).
+  Whoever adds such a station gives it a line, and tries it by `F.keys` in the isometric view: a test that pushes the exact way sees nothing of it. Codex and Dan go round a bar by the pose they have for a rope (`barRoot`).
+  What hangs by its height hangs by his (`hung`, `courtFits`): at double his size a plain jump must not have what the long one is for. A far rock is further than any jump **and** any edge he could catch at the end of one: a sprint and a jump reach some 95 and his hands 36 up.
+- **The hook** bites what `hookMarks` lists: the grounds' own (their hook `hooks()`), the pots, the slimes, the straw men, the shieldman's shield (`shieldTorn`). A mark says what comes of it (`by`: `yank`, it comes; `reel`, he goes), and its `end` is what the ground makes of that. A solid is off the map for the throw (`away`), or the line stops at it.
+- **What is worn** (`worn: true` on a thing: a board, a sledge, skates) is on his back and not in his hands, which stay his own; `gone(m)` is while it is under his feet. `howto` and `using(m)` have the foot of the screen say how it is worked, in place of the station's lines.
+- **The company** (THE COMPANY) are bodies of the engine's (`E.Mover`) with figures, made by `somebody(id, x, y, facing)`, whose looks are `WHO`; `walksTo(P, x, y)` is a stick for one of them, round what is in the way, and `told(P, line)` a line over him (`playground.folk.<id>`). They play the engine's pairs (section 36) with the hero or he with them.
+  Whoever is the other of a pair is busy till it is over (`withHim`, `busyWith`); while that is the hero, his hands are not his (`pairHas`, in `noHands`). `greetable()` is whom he can greet from where he stands: the wheel of gestures then opens at its page for two (`GREETS`, `greet(id)`).
+  His body is told his figure (`mover.rig`): by it the engine draws the two of a pair as one, or whoever he carries hangs at his shins as seen from above.
+  A new body of his (a reset point, Y) and a new figure (N, G) end what the one before was at (`companyCuts`): a pair of which one body is dropped is never over, and the other would wait for its end for ever.
+  Whoever has to be back at his place for the next time is put there while neither place is in the picture (`unseen`, `forgotten`), or goes there. Until then he is where he was let go of: his ground stays awake for it (`busy`),
+  and he is drawn by `friendsDraw` and not by his ground, whose cells may be off the screen.
+- **Out of hearts** a person goes down on his elbows and crawls by the stick; the lad of the gorge comes running, from out of the picture where no nearer way leads to him (`helpComes`, `wayFrom`), and pulls him up; a jump press gets him up by himself. `heartLost(out)` is every hit that costs a heart.
+- **The bench** conjures what a move needs: a fixture for the work of his hands (`ACT_PROP`), and somebody, a wall, two bars or a crate for what wants another or a thing to go along by (`ACT_PALS`, `palPlay`).
+  `tools/stations/ways.mjs`, `rope.mjs`, `runners.mjs`, `court.mjs`, `hook.mjs` and `friends.mjs` hold all of this to what it does.
 
 ## Hands: Emberhold, and what a hero says with his
 
@@ -1822,10 +1861,10 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
     (the list: `?list` in the play file, the Labs page beside the game's own file).
 - **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door;
   inside, Leave, or walk out). In the Hall of the Road each exhibit's panel (View: PLAY, its links) and Wren (Talk: the road's story); past five on the road, the annex (Enter at its arch).
-  In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
-- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
-  a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
-  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
+  In the Workshop each station's panel (View).
+- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#at/<key>` (an exhibit, a station
+  or a folded kit, its panel open: `#at/line/emberwell`), `#<page id>` (a page's way home:
+  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#wing/road` the museum,
   the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).

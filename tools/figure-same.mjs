@@ -6,7 +6,7 @@
 //   2. pairs   every state cut into every other part way through its ease: the order the weights are laid on
 //   3. mixed   random mixes of states, odd steps (0, 1/480 ... 1 s), teleports, kicks, landings, drawings, portraits
 //   4. whole   attacks from wind-up to recovery and into the next, a brake to a stand, uneven ground, every E.ACTIONS,
-//              a Mover at random play, every clip of the hero's set over the figure (Mocap.drive), masked and faded
+//              a Mover at random play, every clip of the yard's set over the figure (Mocap.drive), masked and faded
 //   5. bodies  an E.Mover of each engine, with any of the switches both have, at the same random play over the same ground: every public field, and
 //              every word its rigState says. (A rule of its own that is new must be off till it is asked for; a branch that changes one on purpose reads here what)
 // A difference names the figure, the state, the step and the first number that is not the same. What it cannot see: what
@@ -28,14 +28,14 @@ const PARTS = ['rows', 'pairs', 'mixed', 'whole', 'bodies'], TAU = Math.PI * 2, 
 const random = seed => () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
-/** an engine from its source, with the clip code and the hero's clips, as a page's scripts would load them. Its
+/** an engine from its source, with the clip code and the yard's clips, as a page's scripts would load them. Its
  *  Math.random is seeded and counted: a draw more or less shifts every later one of a game */
 function engine(src, name, mocap) {
   const M = Object.create(null); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k];
   const r = random(5); let draws = 0; M.random = () => { draws++; return r(); };
   const ctx = { console: quiet, Math: M }; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: name });
-  for (const f of ['src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(mocap && f.endsWith('/mocap.js') ? mocap : readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/yard.js']) vm.runInContext(mocap && f.endsWith('/mocap.js') ? mocap : readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
   const E = ctx.My3D2dge;
   // a game's own weapon and poses: one that moves joints in place, one that reads the figure
   if (E.Humanoid.weapon) E.Humanoid.weapon('same_pole', { length: rig => 14 + rig.o.size, rest: [.3, .5, .8] });
@@ -145,7 +145,7 @@ if (isMainThread) {
       P = pair(o, 23); gone = false; let x = 0; const g = (a, b) => 3 * Math.floor(a / 14) % 12 + (b > 6 ? 40 : 0);
       for (let i = 0; i < 500 && !gone; i++) { const v = i % 160 < 110 ? 50 : 0; x += v / 60; const air = i % 90 > 80, low = i % 125 > 100, s = () => ({ vx: v, air, vz: 20, ground: g, gait: i > 250, crawl: low ? 'knees' : undefined }); step(P, i % 11 ? 1 / 60 : 0, i, s, s, { x, y: i % 70 / 10, z: g(x, 0) + (air ? 4 : 0) }, `${fn}, uneven ground, step ${i}`); }
       if (N.Mocap && N.MOCAP) {   // every clip over the figure, whole and masked, part faded, over a walk, a hit and a fall
-        const set = N.MOCAP.HERO || Object.values(N.MOCAP)[0], setO = O.MOCAP.HERO || Object.values(O.MOCAP)[0]; P = pair(o, 24); gone = false; N.Mocap.drive(P[0], set); O.Mocap.drive(P[1], setO);
+        const set = N.MOCAP.YARD, setO = O.MOCAP.YARD; P = pair(o, 24); gone = false; N.Mocap.drive(P[0], set); O.Mocap.drive(P[1], setO);
         let c = 0; for (const name of Object.keys(set.clips || {})) { if (gone) break; c++; const op = () => Object.assign({ fade: .1, out: .15 }, c % 3 ? {} : { mask: 'upper' }); P.forEach(q => q.clips.play(name, op()));
           for (let i = 0; i < 36 && !gone; i++) { const s = () => i < 12 ? { vx: 50, lookAt: [20, 9, 30] } : i < 20 ? { hurt: true } : i < 26 ? { down: 1 } : c % 2 ? { pose: 'kneel' } : {}; if (i === 30) P.forEach(q => q.clips.stop(.1)); step(P, 1 / 60, i, s, s, { facing: .7 }, `${fn}, clip ${name}, step ${i}`); if (i === 15 && !gone && !(c % 5)) portrait(P, `${fn}, clip ${name}`); } }
         if (!c && !bad.length) say(fn, 'no clips to play: the set has changed its shape');

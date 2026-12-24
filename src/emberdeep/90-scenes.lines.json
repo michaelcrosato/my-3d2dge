@@ -2,10 +2,6 @@
   "lines": {
     "title.menu.continue": "Continue",
     "title.menu.new_game": "New game",
-    "title.menu.to_check": {
-      "one": "To check · {count} left",
-      "other": "To check · {count} left"
-    },
     "title.menu.proving": "Proving Grounds",
     "title.menu.playground": "Playground",
     "title.menu.gallery": "Gallery",
@@ -91,7 +87,6 @@
   "notes": {
     "title.menu.continue": "A button of the title screen's menu, shown in capitals: carry on with the saved hero.",
     "title.menu.new_game": "A button of the title screen's menu, shown in capitals: start the chosen character over from the beginning (its save is replaced).",
-    "title.menu.to_check": "A button of the title screen's menu, shown in capitals, in the my-3D2dge play file only: goes to the Notice Board, where notes wait for the owner to try; {count} is how many are still untried. The dot is a separator, kept.",
     "title.menu.proving": "A button of the title screen's menu, shown in capitals: the Proving Grounds, an arena of endless waves of monsters (the same place as scene.proving.name, here without \"The\").",
     "title.menu.playground": "The title menu, in capitals: a yard where every move a hero can make can be tried.",
     "title.menu.gallery": "A button of the title screen's menu, shown in capitals: opens the Gallery, a showcase of every animation (skills, monsters, bosses, poses, moves, objects).",
@@ -168,7 +163,6 @@
   "max": {
     "title.menu.continue": 20,
     "title.menu.new_game": 20,
-    "title.menu.to_check": 20,
     "title.menu.proving": 20,
     "title.menu.gallery": 20,
     "title.menu.settings": 20,

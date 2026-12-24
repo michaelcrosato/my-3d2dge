@@ -23,6 +23,8 @@
 //   hands     go(dx, dy) the stick held that way over the ground, whatever the view (on the course: east and up); go() let go;
 //             way(ahead, right = 0)  a direction told from the way the moment faces: go(...way(1));  walk(to, f, secs = 4)  he walks at a point or a
 //             thing until f() is true, and the stick is let go: the seconds it took, or -1
+//             key(code, on = true)  a key of the keyboard itself down or up ('ShiftLeft', 'Space');  keys(dx, dy)  the one or two of W, A, S and D whose way is nearest to that
+//             over the ground in this view, held as people hold them (in the isometric view a pair is eighteen degrees off the map's own lines); keys() let go of all
 //             press(action)  a tap;  hold(action, on = true)  held;  at(secs, fn)  at that second;  when(f, fn)  on the step f(h) is first
 //             true: when(h => h.y < 304, () => F.press('jump'))
 //   the scene a (0: the way the moment faces, radians, 0 east, a quarter turn south; the film's --sides turns it), clear() no foe, no
@@ -68,7 +70,7 @@ export function stageNames(X = window.__ed) {
 /** in the page, once it is up: window.__F, the hand (the header has its calls) */
 function hand() {
   const X = window.__ed, E = window.My3D2dge, ED = X.ED, PG = X.PG, g = X.game, I = g.input, T = 16, yard = () => ED.mode === 'playground', side = () => yard() && PG.state().place === 'side', own = () => yard() && (side() || PG.state().version === 'new');
-  let k = 0, k0 = 0, was = ''; const due = [], eyes = new Set(), pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
+  let k = 0, k0 = 0, was = ''; const down = new Set(), WAYS = ['KeyD', 'KeyD KeyS', 'KeyS', 'KeyS KeyA', 'KeyA', 'KeyA KeyW', 'KeyW', 'KeyW KeyD'], due = [], eyes = new Set(), pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
   const F = window.__F = {
     X, E, ED, PG, MOV: X.MOV, game: g, I, a: 0, turned: false, spec: null, words: [], shots: {},
     get h() { return !own() ? ED.hero : side() ? PG.onSide.hero : PG.inYard.mover; }, get rig() { return !own() ? ED.hero && ED.hero.rig : side() ? PG.onSide.rig : PG.inYard.rig; },
@@ -83,6 +85,11 @@ function hand() {
     way(ahead = 1, right = 0) { const c = Math.cos(F.a), s = Math.sin(F.a); return [c * ahead - s * right, s * ahead + c * right]; },
     go(dx = 0, dy = 0) { if (side()) { for (const [a, on] of [['right', dx > 0], ['left', dx < 0], ['up', dy > 0], ['down', dy < 0]]) I.hold(a, on); } else I.hold('move', dx || dy ? g.view.groundDirToScreen(dx, dy) : false); return F; },
     walk(to, f, secs = 4, on = false) { const t = F.until(() => { if (f(F)) return true; const p = pt(typeof to === 'function' ? to(F) : to); F.go(p[0] - F.h.x, p[1] - F.h.y); return false; }, secs); if (!on) F.go(); return t; },
+    key(code, on = true) { if (on !== down.has(code)) { if (on) down.add(code); else down.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: { Space: ' ', ShiftLeft: 'Shift' }[code] || code.replace(/^(Key|Digit)/, '').toLowerCase(), bubbles: true, cancelable: true })); } return F; },
+    keys(dx = 0, dy = 0) {
+      if (!dx && !dy) { for (const c of [...down]) F.key(c, false); return F; } let best = '', near = 9;
+      WAYS.forEach((w, i) => { const a = i * Math.PI / 4, q = g.view.screenDirToGround(Math.cos(a), Math.sin(a)), d = Math.abs(E.angDiff(Math.atan2(dy, dx), Math.atan2(q[1], q[0]))); if (d < near - 1e-6) { near = d; best = w; } }); for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) F.key(c, best.includes(c)); return F;
+    },
     press(a) { I.tap(a); return F; }, hold(a, on = true) { I.hold(a, on); return F; }, at(t, fn) { due.push({ t, fn }); return F; },
     when(f, fn) { const off = g.hook('step', () => { if (f(F.h)) { off(); fn(F); } }); return F; },
     // ---- the scene

@@ -26,24 +26,21 @@
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open; history has none), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
 //   5. the Workshop (M3): its stations by the page each opens (the great anvil the 2D kit's, the door the first 3D kit's; the Tools:
-//      the Playground's mannequin, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
-//      every other kit folded, its panel at its host's by #at/<key>; the inbox (#check, and Read at the Board): its pages,
-//      a note's panel, its PLAY marking it tried (the hall's key and hash), the mark kept across a reload and taken back
-//      by Mark untried, marks the hall set shown tried; Copy a note's box where the clipboard refuses, where there is
-//      none, and in a recorded session, its text the note's title, the build and its route, closed by Escape; the
-//      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
+//      the Playground's mannequin and the Asset Lab's shelf), each's View reached; every other kit
+//      folded, its panel at its host's by #at/<key>; at a phone's size (touch), a laptop's and a TV's every panel of them
+//      fits the screen; the anvil's sparks at a swing; each station's page's way home; every view
 //   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
-//      its TO CHECK (below the GALLERY) the Notice Board's inbox, no EVERY PAGE (the list is Settings' and the town's:
-//      D259), neither in Emberdeep's own page; the list at ?list (where the game's Every page goes),
+//      with no EVERY PAGE (the list is Settings': D259), as Emberdeep's own page; the list at ?list (where the game's Every page goes),
 //      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping once its boot ends:
 //      the boot's own steps take as long as they take) back to the list, at the section its address named; the home
 //      opened before the rest of the file has come (D251); the head's lines (every word of the list's prose a labs.*
 //      line); every carried page's way home ?#<id> at its place, nothing open; PLAY's #at/<key> (the browser's Back to
 //      the panel) and its ?lang= there and back, and EVERY PAGE's and the list's links' ?lang=; the hall's old addresses
-//      (#hall, #gate, #board, #board/<slug>, #wing/road, #wing/forge)
+//      (#hall, #gate, #wing/road, #wing/forge), and the ones that went with the notes to check (#check, #at/check/<slug>,
+//      #board, #board/<slug>), which open the title
 //   7. the words (M5, D140): the quarter's lines file in the head's block, every id the code reads in it; under
-//      ?lang=en-XA (every line bracketed and accented) every word of the panels (an exhibit's, a note's, a folded kit's,
-//      the inbox, Copy a note's box), the signs and plates, the uses' prompts and Wren's is a line
+//      ?lang=en-XA (every line bracketed and accented) every word of the panels (an exhibit's, a folded kit's), the signs
+//      and plates, the uses' prompts and Wren's is a line
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from './browser.mjs';
@@ -250,7 +247,7 @@ const LABS = JSON.parse(readFileSync(new URL('../src/labs.json', import.meta.url
 const { slug } = await import('./lines.mjs');
 const roadKeys = ROAD.entries.map(L => 'line/' + slug(L.key || L.title));
 /** the list's own address for an entry from a file beside it (the Labs page's, examples/), as the build writes it */
-const fileHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
+const fileHref = (page, add = '') => (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
 /** the museum's places as the room stands them: key, look, number, plinth, the room */
 const places = page => page.evaluate(() => (__ed.ED.L.places || []).map(X => ({ key: X.key, look: X.look, n: X.n, x: X.x, y: X.y, vx: X.vx, vy: X.vy, ux: X.ux, uy: X.uy, room: X.room, history: X.history, title: X.entry.title, made: X.entry.made })));
 /** open an exhibit's panel through its USE, the hero before it; what the panel drew, and its buttons */
@@ -465,97 +462,35 @@ for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall'])
 
 /* ---------- 5. the Workshop (M3) ---------- */
 console.log('5. the Workshop');
-const KITS = LABS.sections.find(S => S.id === 'kits'), CHECK = LABS.sections.find(S => S.id === 'check'), KEEP = LABS.sections.find(S => S.id === 'keep');
+const KITS = LABS.sections.find(S => S.id === 'kits'), KEEP = LABS.sections.find(S => S.id === 'keep');
 const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
 /** the list's own play-file route for an entry (the Labs page's rule: a kit's page by its name) */
-const routeOf = (page, add = '') => { const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t; return k ? '?play=' + k[1] + tail(k[2]) : '?play=' + page + tail(add); };
+const routeOf = (page, add = '') => { const k = /^dist\/kits\/my-3d2dge-([\w-]+)\.html(.*)$/.exec(page + add), tail = t => t.startsWith('?') ? '&' + t.slice(1) : t; return k ? '?play=' + k[1] + tail(k[2]) : '?play=' + page + tail(add); };
 /** the kits' stations: the great anvil the first 2D kit's (the shooter's), the door ajar the first 3D kit's; every other kit
  *  folded into its kind's */
 const KIT_ROUTES = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]), is3dRoute = r => /^\?play=3d-/.test(r);
 const HOSTS = { anvil: (KIT_ROUTES.find(([, r]) => !is3dRoute(r)) || [])[1], door3d: (KIT_ROUTES.find(([, r]) => is3dRoute(r)) || [])[1] };
-const fnv = s0 => { let h = 2166136261; for (let i = 0; i < s0.length; i++) h = Math.imul(h ^ s0.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 {
   const { page, close } = await open('workshop');
-  const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), notes: L.places.filter(X => X.note).length, folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
+  const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
   check(Object.entries(HOSTS).every(([look, r]) => r && W.places.some(X => X.look === look && X.route === r)), `its stations by the page each opens: the great anvil ${HOSTS.anvil} (the 2D kit), the door ajar ${HOSTS.door3d} (the first 3D kit)`, 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
-  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))) && W.places.some(X => X.look === 'board'), 'the Tools: the Playground\'s mannequin, the Asset Lab\'s shelf and the Mocap Lab\'s stage; the Notice Board before the door', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
+  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))), 'the Tools: the Playground\'s mannequin and the Asset Lab\'s shelf', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
   const kitKeys = KIT_ROUTES.filter(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d);
   const anvil = W.places.find(X => X.look === 'anvil'), door = W.places.find(X => X.look === 'door3d');
-  check(W.notes === CHECK.entries.length && kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (is3dRoute(kitKeys.find(q => q[0] === k)[1]) ? door.key : anvil.key)), `every other kit folded into its kind's station (${W.folded.length}: a 2D one at the great anvil, a 3D one at the door), the ${W.notes} notes at the Board`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)) + ', notes ' + W.notes);
-  // each station's View (the Board's Read) at its place
+  check(kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (is3dRoute(kitKeys.find(q => q[0] === k)[1]) ? door.key : anvil.key)), `every other kit folded into its kind's station (${W.folded.length}: a 2D one at the great anvil, a 3D one at the door)`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)));
+  // each station's View at its place
   for (const X of W.places) {
     const p = await page.evaluate(X => { const h = __ed.ED.hero; __ed.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; __ed.game.advance(2 / 60); return { prompt: __ed.UI.prompt, verb: __ed.UI.promptVerb }; }, X);
-    check(p.verb === (X.look === 'board' ? 'Read' : 'View'), `${X.key}: before it USE says "${(p.prompt || '').replace('{key:interact} ', '')}"`, `${X.key}: the prompt ${JSON.stringify(p)}`);
+    check(p.verb === 'View', `${X.key}: before it USE says "${(p.prompt || '').replace('{key:interact} ', '')}"`, `${X.key}: the prompt ${JSON.stringify(p)}`);
   }
   // the anvil's sparks at a swing near it
   const sparks = await page.evaluate(A => { const e = __ed, h = e.ED.hero, P = e.game.particles; h.x = A.vx; h.y = A.vy; h.facing = -Math.PI / 2; const n0 = P.list.filter(p => p.kind === 'spark').length; e.BUS.emit('strike', { h, act: {}, spec: {} }); const n1 = P.list.filter(p => p.kind === 'spark').length; h.x = A.vx + 60; e.BUS.emit('strike', { h, act: {}, spec: {} }); return [n0, n1, P.list.filter(p => p.kind === 'spark').length]; }, anvil);
   check(sparks[1] - sparks[0] >= 8 && sparks[2] === sparks[1], `the hero's swing by the great anvil strikes sparks off it (${sparks[1] - sparks[0]}), none from across the room`, 'the anvil\'s sparks: ' + JSON.stringify(sparks));
-  // the Board glows while a note waits: then every note marked, none left
-  const glow = await page.evaluate(() => { const T = __ed.TOWN, Q = T.quarter, N = T.list.sections.find(S => S.id === 'check').entries, a = T.notesLeft(); for (const e of N) Q.mark(e, true); const b = T.notesLeft(); for (const e of N) Q.mark(e, false); return [a, b, T.notesLeft()]; });
-  check(glow[0] === CHECK.entries.length && glow[1] === 0 && glow[2] === CHECK.entries.length, `the Notice Board's count: ${glow[0]} left, none when every note is tried (its amber goes), all again when untried`, 'the notes left: ' + JSON.stringify(glow));
   const views = await page.evaluate(V => { const e = __ed, out = []; for (const v of V) { e.game.setView(v); e.game.cam.snap = true; e.game.advance(1 / 60, { draw: true }); e.game.advance(1 / 60, { draw: true }); out.push(v + ' ' + e.game.stats.items); } e.game.setView('iso'); return { out, errors: e.game.errors.length }; }, VIEWS);
   check(!views.errors, `the Workshop drawn in every view (${views.out.join(', ')} items)`, `drawing the Workshop: ${views.errors} errors`);
   await close('the Workshop');
 }
-// the inbox: #check, its pages, a note's panel, PLAY marking it tried (TOWN.open stubbed), kept across a reload, Mark untried
-{
-  const { page, close } = await open('check');
-  const ib = await page.evaluate(() => ({ top: __ed.UI.top() && __ed.UI.top().id, inside: __ed.ED.L.inside }));
-  check(ib.top === 'inbox' && ib.inside === 'workshop', '#check: the Workshop, the inbox open before the Board', '#check: ' + JSON.stringify(ib));
-  const words = (await drawn(page)).join('\n'), first = CHECK.entries[0];
-  check(words.includes(CHECK.entries.length + ' LEFT TO TRY') && words.includes(first.title.slice(0, 20)), `the inbox: ${CHECK.entries.length} left to try, the first note on its first page`, 'the inbox drew ' + JSON.stringify(words.slice(0, 200)));
-  // its pages, turned by the arrow keys: the list's notes stretched for it (24 more, as the museum's road above: its own
-  // few fill a page), then as they were
-  const pages = await page.evaluate(() => { const e = __ed, out = [], N = e.TOWN.list.sections.find(s => s.id === 'check').entries, n0 = N.length;
-    for (let i = 0; i < 24; i++) N.push({ key: 'check/extra_' + i, slug: 'extra_' + i, pid: 'extra-' + i, route: '?play=extra-' + i, title: 'Extra ' + i, what: 'A stretched list\'s note.', href: 'extra-' + i + '.html', links: [] });
-    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); }; for (let i = 0; i < 12; i++) { out.push(e.TOWN.quarter.inbox.page); key('ArrowRight'); }
-    N.length = n0; e.TOWN.quarter.inbox.page = 0; e.game.advance(1 / 60); return out; });
-  check(new Set(pages).size > 1 && pages[0] === 0, `its pages turned by the arrow keys (${[...new Set(pages)].length} of them, with ${CHECK.entries.length} notes and 24 more)`, 'its pages: ' + JSON.stringify(pages));
-  // a note's panel from its row, its PLAY: the note's own address, and marked tried
-  const n0 = await page.evaluate(() => {
-    const e = __ed, Q = e.TOWN.quarter, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h); Q.inbox.page = 0;
-    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); };
-    key('ArrowDown'); key('ArrowUp'); key('Enter');   // (the first row: its note's panel)
-    const X = Q.panel.X, b = X && Q.buttons(X); key('Enter');   // PLAY
-    e.TOWN.open = was; return { key: X && X.key, buttons: b, opened: out, tried: X && Q.tried(X.entry), store: My3D2dge.store.get('front:tried') };
-  });
-  const fk = keyOf(CHECK, first), fr = routeOf(first.page, first.at || ''), fh = fnv([first.title, first.what, first.look || '', fr].join('\n'));
-  check(n0.key === fk && n0.buttons && n0.buttons.includes('COPY A NOTE') && n0.buttons.includes('MARK TRIED') && n0.buttons.includes('ALL NOTES'), `a row opens its note's panel: ${n0.buttons && n0.buttons.join(', ')}`, 'the note\'s panel: ' + JSON.stringify(n0));
-  check(n0.opened.length === 1 && n0.tried && n0.store && typeof n0.store[fh] === 'string', `its PLAY opens the note's page (${n0.opened[0]}) and marks it tried, under the hall's key and hash (front:tried ${fh})`, 'PLAY: ' + JSON.stringify(n0));
-  await page.reload(); await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero, null, { timeout: 60000 });
-  const kept = await page.evaluate(k => { const Q = __ed.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); return { tried: Q.tried(X.entry), left: __ed.TOWN.notesLeft() }; }, fk);
-  check(kept.tried && kept.left === CHECK.entries.length - 1, `the mark kept across a reload (${kept.left} left)`, 'after a reload: ' + JSON.stringify(kept));
-  const back = await page.evaluate(k => { const e = __ed, Q = e.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); e.UI.closeAll(); e.UI.open('exhibit', { X }); const B = Q.buttons(X), i = B.indexOf('MARK UNTRIED'); e.UI.focus = i; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); return { i, tried: Q.tried(X.entry) }; }, fk);
-  check(back.i >= 0 && !back.tried, 'Mark untried takes the mark back', 'Mark untried: ' + JSON.stringify(back));
-  await close('the inbox');
-}
-// marks the hall set: shown tried here (the same key, the same hash of the note's words and route)
-{
-  const N = CHECK.entries[2], h = fnv([N.title, N.what, N.look || '', routeOf(N.page, N.at || '')].join('\n'));
-  const { page, close } = await open('check', undefined, { init: `localStorage.setItem('my3d2dge:front:tried', JSON.stringify({ '${h}': '0.117.0' }))` });
-  const t = await page.evaluate(k => { const Q = __ed.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); return { tried: Q.tried(X.entry), left: __ed.TOWN.notesLeft() }; }, keyOf(CHECK, N));
-  check(t.tried && t.left === CHECK.entries.length - 1, `a mark set in the hall (v0.117.0) shows tried here: ${N.title}`, 'the hall\'s mark: ' + JSON.stringify(t));
-  await close('the hall\'s marks');
-}
-// Copy a note: where the clipboard refuses, where there is none, and in a recorded session: the box, its text selected
-for (const [what, init, rec] of [['the clipboard refusing', `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))`, false], ['no navigator.clipboard', `Object.defineProperty(navigator, 'clipboard', { value: undefined })`, false], ['a recorded session (the clipboard willing)', `navigator.clipboard.writeText = () => Promise.resolve()`, true]]) {
-  const N = CHECK.entries[0], k = keyOf(CHECK, N);
-  const { page, close } = await open('at/' + k, undefined, { init, query: rec ? '?record=1' : '' });
-  const r = await page.evaluate(async () => {
-    const e = __ed, Q = e.TOWN.quarter, B = Q.buttons(Q.panel.X), i = B.indexOf('COPY A NOTE'); e.UI.focus = i; e.UI.keyNav = true;
-    dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60);
-    await new Promise(r0 => setTimeout(r0, 150)); e.game.advance(1 / 60);
-    const d = document.getElementById('ed-copy'), ta = d && d.querySelector('textarea');
-    return { top: e.UI.top() && e.UI.top().id, open: !!(d && d.open), text: ta && ta.value, sel: ta ? [ta.selectionStart, ta.selectionEnd] : null };
-  });
-  const want = [N.title, null, routeOf(N.page, N.at || '')];
-  check(r.top === 'copybox' && r.open && r.text && r.text.startsWith(N.title + ' · ') && r.text.endsWith(' · ' + want[2]) && r.sel && r.sel[0] === 0 && r.sel[1] === r.text.length, `Copy a note with ${what}: the box, its text the note's title, the build and its route, selected`, `Copy a note with ${what}: ` + JSON.stringify(r));
-  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  const after = await page.evaluate(() => ({ top: __ed.UI.top() && __ed.UI.top().id, open: !!(document.getElementById('ed-copy') || {}).open }));
-  check(after.top === 'exhibit' && !after.open, `Copy a note with ${what}: Escape closes the box, the note's panel under it`, `after Escape: ` + JSON.stringify(after));
-  await close('Copy a note with ' + what);
-}
-// the routes: #at/<key> for a folded kit (its host, its own panel), each station's page's way home, a note's #at/
+// the routes: #at/<key> for a folded kit (its host, its own panel), each station's page's way home
 {
   const [fk, fr] = KIT_ROUTES.find(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d), host = is3dRoute(fr) ? 'door3d' : 'anvil';
   const { page, close } = await open('at/' + fk);
@@ -564,7 +499,7 @@ for (const [what, init, rec] of [['the clipboard refusing', `navigator.clipboard
   await close('#at/' + fk);
 }
 // (each kit's page by its name: the 2D kit's way home is the great anvil, a 3D kit's the door, the one folded into it too)
-const STATION = Object.assign({ 'asset-lab': 'shelf', 'mocap-lab': 'stage' }, ...KIT_ROUTES.map(([, r]) => ({ [r.slice(6).split('#')[0]]: is3dRoute(r) ? 'door3d' : 'anvil' })));
+const STATION = Object.assign({ 'asset-lab': 'shelf' }, ...KIT_ROUTES.map(([, r]) => ({ [r.slice(6).split('#')[0]]: is3dRoute(r) ? 'door3d' : 'anvil' })));
 for (const pid of Object.keys(STATION)) {
   const { page, close } = await open(pid);
   const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, X = e.ED.L.places.find(p => Math.hypot(h.x - p.vx, h.y - p.vy) < 1 && p.station); return { inside: e.ED.L.inside, look: X && X.look, top: e.UI.top() && e.UI.top().id }; });
@@ -573,25 +508,21 @@ for (const pid of Object.keys(STATION)) {
   await close('#' + pid);
 }
 
-// the devices: the inbox and every note's panel fit the screen, every button drawn; on touch a finger tall
+// the devices: every station's panel and every folded kit's fits the screen, every button drawn; on touch a finger tall
 for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['844x390 with touch', { width: 844, height: 390 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['1280x800', { width: 1280, height: 800 }], ['1920x1080', { width: 1920, height: 1080 }]]) {
-  const { page, close } = await open('check', vp, { ctx });
+  const { page, close } = await open('workshop', vp, { ctx });
   const fit = await page.evaluate(() => {
-    const e = __ed, sc = e.game.screen, W = e.game.W, H = e.game.H, css = r => r.h * (sc.S || 1) / (sc.dpr || 1), btns = () => e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80);
-    e.game.advance(1 / 60, { draw: true });
-    const P0 = e.UI.panels.inbox, ib = { fits: P0.w(W, H) <= W && P0.h(W, H) <= H - 8, rows: btns().length, css: Math.min(...btns().map(css)) };
-    const notes = [];
-    for (const X of e.TOWN.quarter.workshop().notes) {
+    const e = __ed, sc = e.game.screen, W = e.game.W, H = e.game.H, css = r => r.h * (sc.S || 1) / (sc.dpr || 1), btns = () => e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80), out = [];
+    for (const X of e.ED.L.places) {
       e.UI.closeAll(); e.UI.open('exhibit', { X }); e.game.advance(1 / 60, { draw: true });
       const Q = e.UI.panels.exhibit, n = e.TOWN.quarter.buttons(X).length, b = btns();
-      notes.push({ key: X.key, fits: Q.w(W, H) <= W && Q.h(W, H) <= H - 8 && b.length === n, n, drawn: b.length, css: Math.min(...b.map(css)) });
+      out.push({ key: X.key, fits: Q.w(W, H) <= W && Q.h(W, H) <= H - 8 && b.length === n, n, drawn: b.length, css: Math.min(...b.map(css)) });
     }
-    e.UI.closeAll(); return { ib, notes };
+    e.UI.closeAll(); return out;
   });
-  check(fit.ib.fits && fit.ib.rows >= 4, `${name}: the inbox fits, ${fit.ib.rows} buttons on its page`, `${name}: the inbox ` + JSON.stringify(fit.ib));
-  check(fit.notes.every(f => f.fits), `${name}: every note's panel fits, all its buttons drawn (up to ${Math.max(...fit.notes.map(f => f.n))})`, `${name}: ` + JSON.stringify(fit.notes.filter(f => !f.fits).slice(0, 4)));
-  if (ctx) check(fit.ib.css >= 44 && fit.notes.every(f => f.css >= 44), `${name}: the inbox's rows and the notes' buttons a finger tall`, `${name}: CSS px ` + JSON.stringify([fit.ib.css, fit.notes.map(f => f.css)]));
-  await close('the inbox, ' + name);
+  check(fit.length > 4 && fit.every(f => f.fits), `${name}: every panel of the Workshop fits (${fit.length}), all its buttons drawn (up to ${Math.max(...fit.map(f => f.n))})`, `${name}: ` + JSON.stringify(fit.filter(f => !f.fits).slice(0, 4)));
+  if (ctx) check(fit.every(f => f.css >= 44), `${name}: its buttons a finger tall`, `${name}: CSS px ` + JSON.stringify(fit.map(f => f.css)));
+  await close('the Workshop\'s panels, ' + name);
 }
 
 /* ---------- 6. the play file's home (M4) ---------- */
@@ -608,17 +539,15 @@ async function rootPage(address, o = {}) {
 const emberdeepUp = page => page.waitForFunction(() => window.__ed && __ed.ED && __ed.game && __ed.game.time > 0 && (__ed.ED.L || __ed.game.sceneName === 'title'), null, { timeout: 60000 });
 const listUp = page => page.waitForFunction(() => document.querySelector('h1') && document.querySelector('h1').textContent === 'my-3D2dge' && document.querySelector('#line article'), null, { timeout: 30000 });
 {
-  // the root: Emberdeep's title, the address kept; its two items in the play file only
+  // the root: Emberdeep's title, the address kept
   const { page, ctx, errors } = await rootPage('');
   await emberdeepUp(page); await page.waitForTimeout(400);
   const at = await page.evaluate(() => ({ title: document.title, scene: __ed.game.sceneName, url: location.search + location.hash, play: __play && __play.home, failed: __play && __play.failed }));
   const words = await drawn(page);
   check(at.scene === 'title' && at.title === (readFileSync('examples/emberdeep.html', 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
-  const left = CHECK.entries.length;
-  const tc = words.indexOf('TO CHECK · ' + left + ' LEFT'), gi = words.indexOf('GALLERY');
-  check(!words.includes('EVERY PAGE') && tc > 0 && tc === gi + 1, `its title offers TO CHECK · ${left} LEFT, below the GALLERY, and no EVERY PAGE (D259)`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w) && w !== 'EMBERDEEP').slice(0, 12)));
+  check(words.includes('GALLERY') && !words.some(w => /^(EVERY PAGE|TO CHECK)/.test(w)), 'its title has no EVERY PAGE (D259) and nothing to check', 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w) && w !== 'EMBERDEEP').slice(0, 12)));
   check(!errors.length, 'the root: no page error', 'the root: ' + errors.slice(0, 3).join(' | '));
-  // the list, where the game's Every page goes (Settings, Keys & help: TOWN.everyPage)
+  // the list, where the game's Every page goes (Settings, Help, About: TOWN.everyPage)
   await Promise.all([page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 15000 }).catch(() => {}), page.evaluate(() => location.assign(__ed.TOWN.everyPage()))]);
   await listUp(page).catch(() => {});
   const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, engine: !!window.My3D2dge, url: location.search }));
@@ -626,19 +555,10 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   await ctx.close();
 }
 {
-  // TO CHECK: the Notice Board's inbox, a quiet hero
-  const { page, ctx } = await rootPage('');
-  await emberdeepUp(page); await page.waitForTimeout(400);
-  const tw = await drawn(page), down = tw.findIndex(w => /^TO CHECK/.test(w)) - tw.indexOf('NEW GAME');   // (the menu from its first item, NEW GAME with no save, down to TO CHECK)
-  for (const k of [...Array(Math.max(0, down)).fill('ArrowDown'), 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(120); }
-  await page.waitForFunction(() => __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.UI.top(), null, { timeout: 10000 }).catch(() => {});
-  const r = await page.evaluate(() => ({ inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
-  check(r.inside === 'workshop' && r.top === 'inbox', 'TO CHECK: the Workshop, the Notice Board\'s inbox open', 'TO CHECK: ' + JSON.stringify(r));
-  await ctx.close();
-  // Emberdeep's own page has neither
+  // Emberdeep's own page has the same title
   const own = await open('');
   const w2 = await drawn(own.page);
-  check(!w2.includes('EVERY PAGE') && !w2.some(w => /^TO CHECK/.test(w)), 'Emberdeep\'s own page: neither item on its title', 'Emberdeep\'s own title drew ' + JSON.stringify(w2.filter(w => /PAGE|CHECK/.test(w))));
+  check(w2.includes('GALLERY') && !w2.some(w => /^(EVERY PAGE|TO CHECK)/.test(w)), 'Emberdeep\'s own page: neither on its title', 'Emberdeep\'s own title drew ' + JSON.stringify(w2.filter(w => /PAGE|CHECK/.test(w))));
   await own.close('Emberdeep\'s own title');
 }
 {
@@ -677,7 +597,7 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   await ctx.close(); server.close(); server.closeAllConnections();
 }
 // the list forms: ?list, #list, a section's #id
-for (const address of ['?list', '#list', '#kits', '#check']) {
+for (const address of ['?list', '#list', '#kits']) {
   const { page, ctx } = await rootPage(address);
   await listUp(page).catch(() => {}); await page.waitForTimeout(300);
   const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, ed: !!window.__ed, engine: !!window.My3D2dge }));
@@ -685,9 +605,9 @@ for (const address of ['?list', '#list', '#kits', '#check']) {
   await ctx.close();
 }
 // a broken boot: back to the list, at the section its address named
-for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/check/' + keyOf(CHECK, CHECK.entries[0]).split('/')[1], 'check'],
+for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/' + keyOf(KITS, KITS.entries[0]), 'kits'],
   ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
-    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#mocap-lab', null]]) {
+    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#asset-lab', null]]) {
   const { page, ctx } = await rootPage(address, { init });
   await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
   await listUp(page).catch(() => {});
@@ -699,45 +619,45 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
 {
   const html = readFileSync('index.html', 'utf8');
   const m = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = m && JSON.parse(m[1]);
-  const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.look, L.made].filter(Boolean))));
+  const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.made].filter(Boolean))));
   const vals = new Set(block ? Object.values(block.lines) : []), missing = prose.filter(t => !vals.has(t));
   check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
 }
 // every carried page's way home (?#<its id>): at its place in the quarter, nothing open (a folded kit's, its host's)
-const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab' };
 const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
   const { page, ctx, errors } = await rootPage('?#' + id);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
-  const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.note && !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });
+  const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });
   const want = PLACE[id] || (TEMPORARY.has(id) ? 'its scaffold' : '?'), at = PLACE[id] ? r.key === PLACE[id] : TEMPORARY.has(id) && /^temporary\//.test(r.key || '');
   check(at && !r.top && !errors.length, `?#${id} (its way home): before ${want}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 // leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
 // (D127); the address's language (?lang=, as 52in1 passes it) goes into the page, and the page's way home, which drops
-// it, gets it back (the Mocap Lab's station: a page with an All labs link, the road's early demos retired)
+// it, gets it back (the Asset Lab's station: a page with an All labs link, the road's early demos retired)
 {
-  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/keep/mocap_lab');
+  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/keep/asset_lab');
   const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
-  await emberdeepUp(page).catch(() => {}); await panelOn('keep/mocap_lab'); await page.waitForTimeout(300);
+  await emberdeepUp(page).catch(() => {}); await panelOn('keep/asset_lab'); await page.waitForTimeout(300);
   await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#workshop'));   // (as if he had walked there from the door)
   for (const k of ['ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(100); }   // (the arrows take the focus: PLAY)
-  await Promise.all([page.waitForURL(u => /[?&]play=mocap-lab\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  await Promise.all([page.waitForURL(u => /[?&]play=asset-lab\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
   const out = await page.evaluate(() => location.search);
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await page.goBack().catch(() => {});
   await emberdeepUp(page).catch(() => {});
-  const backOpen = await panelOn('keep/mocap_lab'), backAt = await page.evaluate(() => location.search + location.hash);
+  const backOpen = await panelOn('keep/asset_lab'), backAt = await page.evaluate(() => location.search + location.hash);
   await page.goForward().catch(() => {});
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await Promise.all([page.waitForURL(u => !/[?&]play=/.test(u), { timeout: 15000 }).catch(() => {}), page.locator('a.to-labs').click().catch(() => {})]);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ search: location.search, hash: location.hash, inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
-  check(out === '?play=mocap-lab&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=mocap-lab&lang=en-XA)', 'PLAY went to ' + out);
-  check(backOpen && backAt === '?lang=en-XA#at/keep/mocap_lab', 'the browser\'s Back: the Mocap Lab\'s station, its panel open (the address PLAY wrote: ?lang=en-XA#at/keep/mocap_lab)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
-  check(home.search === '?lang=en-XA' && home.hash === '#mocap-lab' && home.inside === 'workshop' && !home.top && !errors.length,
-    'the page\'s way home (All labs: ?#mocap-lab) gets the language back (?lang=en-XA#mocap-lab), in the Workshop, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  check(out === '?play=asset-lab&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=asset-lab&lang=en-XA)', 'PLAY went to ' + out);
+  check(backOpen && backAt === '?lang=en-XA#at/keep/asset_lab', 'the browser\'s Back: the Asset Lab\'s station, its panel open (the address PLAY wrote: ?lang=en-XA#at/keep/asset_lab)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
+  check(home.search === '?lang=en-XA' && home.hash === '#asset-lab' && home.inside === 'workshop' && !home.top && !errors.length,
+    'the page\'s way home (All labs: ?#asset-lab) gets the language back (?lang=en-XA#asset-lab), in the Workshop, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 // EVERY PAGE (and Settings' "Every page ↗") keeps the address's ?lang= as PLAY does, and so does every link of the list
@@ -752,12 +672,20 @@ for (const [id] of playPages('.')) {
   await ctx.close();
 }
 // the hall's old addresses
-for (const [address, want] of [['#hall', s0 => s0.emberhold && !s0.inside], ['#gate', s0 => s0.inside === 'museum' && s0.open === 'line/emberdeep'], ['#board', s0 => s0.inside === 'workshop' && s0.top === 'inbox'],
-  ['#board/' + keyOf(CHECK, CHECK.entries[1]).split('/')[1], s0 => s0.inside === 'workshop' && s0.open === keyOf(CHECK, CHECK.entries[1])], ['#wing/road', s0 => s0.inside === 'museum'], ['#wing/forge', s0 => s0.inside === 'workshop']]) {
+for (const [address, want] of [['#hall', s0 => s0.emberhold && !s0.inside], ['#gate', s0 => s0.inside === 'museum' && s0.open === 'line/emberdeep'], ['#wing/road', s0 => s0.inside === 'museum'], ['#wing/forge', s0 => s0.inside === 'workshop']]) {
   const { page, ctx } = await rootPage(address);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
   const s0 = await page.evaluate(() => ({ emberhold: !!(__ed.ED.L && __ed.ED.L.emberhold), inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id, open: __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key }));
   check(want(s0), `the hall's ${address}: ${s0.emberhold ? 'Emberhold' : s0.inside}${s0.top ? ', its ' + (s0.open || s0.top) + ' open' : ''}`, `the hall's ${address}: ` + JSON.stringify(s0));
+  await ctx.close();
+}
+
+// the addresses that went with the notes to check, in a bookmark: the title, with no error and no word of a wrong address
+for (const address of ['#check', '#at/check/the_controls_standard_on_a_tv', '#board', '#board/the_controls_standard_on_a_phone']) {
+  const { page, ctx, errors } = await rootPage(address, { init: `window.__warned = []; { const w = console.warn; console.warn = (...a) => { __warned.push(a.join(' ')); w(...a); }; }` });
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
+  const s0 = await page.evaluate(() => ({ scene: __ed.game.sceneName, top: __ed.UI.top() && __ed.UI.top().id, warned: __warned, failed: __play.failed, errors: __ed.game.errors.length }));
+  check(s0.scene === 'title' && !s0.top && !s0.failed && !s0.errors && !s0.warned.length && !errors.length, `${address}, of the notes there were: the title, no error, no warning`, `${address}: ` + JSON.stringify(s0) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 
@@ -789,30 +717,19 @@ const panelWords = (page, id) => page.evaluate(id => {
   return seen;
 }, id);
 {
-  const note = keyOf(CHECK, CHECK.entries[0]), kit = (KIT_ROUTES.find(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d) || [])[0];
-  for (const [what, address] of [['Emberwell\'s panel (history)', '#at/line/emberwell'], ['a note\'s panel', '#at/' + note], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
+  const kit = (KIT_ROUTES.find(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d) || [])[0];
+  for (const [what, address] of [['Emberwell\'s panel (history)', '#at/line/emberwell'], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
     const { page, ctx, errors } = await rootPage('?lang=en-XA' + address);
     await emberdeepUp(page).catch(() => {});
     await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'exhibit', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
     const T = await panelWords(page, 'exhibit'), own = ownWords(T), B = await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X));
     check(T.length > 4 && !own.length && !ownWords(B).length && !errors.length, `under ?lang=en-XA, ${what}: every word a line (${T.length} texts, its buttons ${B.join(' ')})`, `${what} under en-XA: not lines ${JSON.stringify(own.concat(ownWords(B)).slice(0, 6))} of ${T.length}` + (errors.length ? ' ' + errors[0] : ''));
-    if (what === 'a note\'s panel') {   // Copy a note's box, where the clipboard refuses: its words
-      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')); });
-      const i = await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).length - 3);   // (Copy a note: before All notes and Back)
-      await page.evaluate(i => { const e = __ed; e.UI.focus = i; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); }, i);
-      await page.waitForFunction(() => (document.getElementById('ed-copy') || {}).open, null, { timeout: 10000 }).catch(() => {});
-      const box = await page.evaluate(() => { const d = document.getElementById('ed-copy'); return d ? [d.querySelector('h2').textContent, d.querySelector('header + p').textContent, d.querySelector('button').textContent] : []; });
-      check(box.length === 3 && !ownWords(box).length, 'under ?lang=en-XA, Copy a note\'s box: its title, its words and its button lines', 'Copy a note\'s box: ' + JSON.stringify(box));
-    }
     await ctx.close();
   }
-  // the inbox; the uses' prompts; the signs over the doors, the Board's, the plates and an exhibit's tag; Wren's words
+  // the uses' prompts; the signs over the doors, the plates and an exhibit's tag; Wren's words
   {
-    const { page, ctx } = await rootPage('?lang=en-XA#board');
-    await emberdeepUp(page).catch(() => {});
-    await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'inbox', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
-    const T = await panelWords(page, 'inbox'), own = ownWords(T);
-    check(T.length > 4 && !own.length, `under ?lang=en-XA, the inbox: every word a line (${T.length} texts)`, 'the inbox under en-XA: not lines ' + JSON.stringify(own.slice(0, 6)));
+    const { page, ctx } = await rootPage('?lang=en-XA#workshop');
+    await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(300);
     // every use's prompt and its touch word (the door's from just inside it: on its step he would walk out)
     const P = await page.evaluate(() => {
       const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; e.UI.closeAll();
@@ -824,17 +741,17 @@ const panelWords = (page, id) => page.evaluate(id => {
     await ctx.close();
   }
   {
-    // the square: the signs over the doors and the Board's, as their lines say (wrapped as the signs wrap them), never
-    // their English; the doors' prompts
+    // the square: the signs over the doors, as their lines say (wrapped as the signs wrap them), never their English; the
+    // doors' prompts
     const { page, ctx } = await rootPage('?lang=en-XA#quarter');
     await emberdeepUp(page).catch(() => {});
     await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2); });   // (before the two doors, a few paces south; two seconds for the camera, which eases after him, to come up the lane)
     const want = await page.evaluate(() => { const t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), wrap = s => My3D2dge.font.wrap(s, 36, { align: 'center', font: 'tiny', outline: false });
-      return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop')), t('quarter.sign.notices', 'Notices')]; });
-    const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP', 'NOTICES'].filter(w => T.includes(w));
+      return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop'))]; });
+    const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP'].filter(w => T.includes(w));
     const P = await page.evaluate(() => { const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; for (const u of L.uses.filter(u => u.house)) { h.x = u.x; h.y = u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push(e.UI.prompt, e.UI.promptVerb); } return out; });
     const ownP = ownWords(P.map(t => String(t || '').replace(/\{key:\w+\}/g, '')));
-    check(!absent.length && !english.length && !ownWords(want).length && P.length === 4 && !ownP.length, `under ?lang=en-XA, the square: the signs over the doors and the Board's lines (${want.join(' ')}), and the doors' prompts`, 'the square under en-XA: ' + JSON.stringify({ absent, english, prompts: P }));
+    check(!absent.length && !english.length && !ownWords(want).length && P.length === 4 && !ownP.length, `under ?lang=en-XA, the square: the signs over the doors lines (${want.join(' ')}), and the doors' prompts`, 'the square under en-XA: ' + JSON.stringify({ absent, english, prompts: P }));
     await ctx.close();
   }
   {

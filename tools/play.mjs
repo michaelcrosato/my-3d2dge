@@ -6,8 +6,7 @@
 // that page over the root: the same page the repository's own file is, as files load it, but read from this one.
 //   the pages: each lab the list names (examples/<id>.html), and each kit's page (dist/kits/my-3d2dge-<id>.html), by its
 //     name: shooter, 3d-action, 3d-shooter. The editions every slice was in (2d and 3d) retired with the kits D274 took:
-//     their addresses open the kit their #<slice> names (EDITIONS). The Mocap Lab's CMU library (examples/cmu-lib, 68 MB)
-//     stays out.
+//     their addresses open the kit their #<slice> names (EDITIONS)
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap runs them, in their order, once the page
@@ -122,11 +121,11 @@ function boot(ESC, MARK, LINES, LISTS, HOME, EDITIONS) {
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null, ed = !round && own(EDITIONS, was);
   if (ed) { q.set('play', own(ed, hash().split('/')[0]) || ed['']); location.replace(location.pathname + '?' + q.toString() + location.hash); return; }
   const listView = !round && (q.has('list') || LISTS.includes(hash())), home = round || (!q.get('play') && HOME === 'emberdeep' && !listView), id = home ? 'emberdeep' : q.get('play');
-  /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
+  /** the list, for good: at the section the address names (a road's, a kit's, a lab's), the home's game gone */
   const toList = why => {
     const P = window.__play; if (P.failed) return; P.failed = true;
     if (round) { console.warn('my-3D2dge: the play file could not play the round: ' + why); window.AIHub.fail('my-3D2dge: ' + why); return; }
-    const h = hash(), m = /^(?:at\/)?([\w-]+)(?:\/|$)/.exec(h), sec = /^board(\/|$)/.test(h) ? 'check' : h === 'gate' ? 'line' : m && LISTS.includes(m[1]) ? m[1] : null;
+    const h = hash(), m = /^(?:at\/)?([\w-]+)(?:\/|$)/.exec(h), sec = h === 'gate' ? 'line' : m && LISTS.includes(m[1]) ? m[1] : null;
     console.warn('my-3D2dge: the play file\'s home fell back to the list: ' + why);
     location.replace('?list' + (sec ? '#' + sec : ''));
   };

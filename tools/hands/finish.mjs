@@ -8,7 +8,7 @@
 import { game, tap, check, near, done } from './lib.mjs';
 
 const G = await game({ depth: 1 }), { X, ED } = G, W = G.page.window, exe = W.__edExe, foeOf = W.__edFoe, h = G.h, [x, y] = G.open(5), now = () => X.game.time;
-const KIND = { tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', fell: 'brute', silent: 'warden' }, WALLS = [-1, 0, 1].map(k => [Math.floor((x - 44) / 16), Math.floor(y / 16) + k]);
+const KIND = { tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', fell: 'brute', silent: 'warden', scruff: 'wolf', under: 'wolf', tusks: 'boar' }, WALLS = [-1, 0, 1].map(k => [Math.floor((x - 44) / 16), Math.floor(y / 16) + k]);
 const lies = m => { foeOf.REG.acts.t_lies = { id: 't_lies', rank: 3, noMind: true, wear: { rig: () => ({ down: 1, lie: 'back' }) } }; m.lies = { lie: 'back' }; foeOf.foeAct(m, { name: 't_lies' }); };
 const reels = (id, dx, dy, o) => { const m = G.foe(id, x + dx, y + dy, o); m.hp = m.maxHp * .1; m.reelT = now() + 9; m.facing = dx < 0 ? 0 : Math.PI; return m; }, fresh = () => { G.clear(); G.put(h, x, y, 0); h.EXE_last = []; h.hp = h.maxHp * .5; h.dodges = 0; exe.EXE.force = null; X.game.timeScale = 1; };
 /** one finisher in its place, tapped. plain: the first of its kind is behind him, and its pack goes on */

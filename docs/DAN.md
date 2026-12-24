@@ -10,7 +10,7 @@ one file, `src/emberdeep/22-char-dan.js`, that registers with `def('characters',
 
 ## From the concept art to the game
 
-The concept is a painted creature about a thousand pixels tall; in the game a hero is about 45 pixels tall and seen from above at an angle. Everything kept had to read at that size in all four views.
+The concept is a painted creature about a thousand pixels tall; in the game a hero is about 45 pixels tall and seen from above at an angle. Everything kept had to read at that size in every view.
 
 | In the concept | In the game | Why |
 |---|---|---|

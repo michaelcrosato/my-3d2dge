@@ -18,7 +18,7 @@ const JOINTS = ['hipC', 'shC', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL'
 const far = (a, b, keys = JOINTS) => Math.max(...keys.map(k => Math.hypot(...a.J[k].map((v, i) => v - b.J[k][i]))));
 {
   const ctx = { console: { log() {}, warn() {}, error() {} } }; ctx.window = ctx; vm.createContext(ctx);
-  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
+  for (const f of [CORE, 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/yard.js']) vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f });
   const E = ctx.My3D2dge, { Mocap, MOCAP } = ctx, base = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: .4 }, S = STATES(E).filter(([n]) => !/NaN/.test(n));
   const FIG = [{ build: 'heroic', cape: true, hair: 'long', gait: true }, { build: 'chibi', weapon: null, size: 1.3 }], life = (rig, seed) => { let r = seed * 2654435761 >>> 0; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648; for (let i = 0; i < 160; i++) { const s = S[rnd() * S.length | 0][1]; for (let k = 0; k < 2; k++) rig.update(1 / 60, Object.assign({}, base, s(i))); if (i % 37 === 5) rig.kick(2); if (i % 41 === 7 && rig.land) rig.land(1.2); } return rig; };
   const same = (a, b, path = '') => { if (Object.is(a, b) || (a == null && b == null) || typeof a === 'function') return null; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return path || 'itself'; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { if (['o', 'C', '_rnd', 'clips', 'lastView'].includes(k) && !path) continue; const d = same(a[k], b[k], path ? path + '.' + k : k); if (d) return d; } return null; };
@@ -49,8 +49,8 @@ const far = (a, b, keys = JOINTS) => Math.max(...keys.map(k => Math.hypot(...a.J
   }
   check('a cast straight out of a calm pose leaves the hand where it does from none, at a stand, a walk and a run', Math.max(...got) < 1e-9 && Math.max(...was) > 2, `${Math.max(...got).toFixed(4)} off; with no snap up to ${Math.max(...was).toFixed(1)}`);
   // the clip player
-  const r = new E.Humanoid({ seed: 5 }); Mocap.drive(r, MOCAP.HERO); const loop = Object.keys(MOCAP.HERO.clips).find(k => /Loop/.test(k)), shot = Object.keys(MOCAP.HERO.clips).find(k => !/Loop/.test(k));
-  r.clips.play(shot, { hold: true }); for (let i = 0; i < 40; i++) r.update(1 / 60, base); r.snap(base); const gone = !r.clips.playing && !r.mocap && far(r, (q => (Mocap.drive(q, MOCAP.HERO), q.t = r.t, q.snap(base)))(new E.Humanoid({ seed: 5 }))) < 1e-9;
+  const r = new E.Humanoid({ seed: 5 }); const names = Mocap.drive(r, MOCAP.YARD).clips.lib.names, loop = names.find(k => /Loop/.test(k)), shot = names.find(k => !/Loop/.test(k));
+  r.clips.play(shot, { hold: true }); for (let i = 0; i < 40; i++) r.update(1 / 60, base); r.snap(base); const gone = !r.clips.playing && !r.mocap && far(r, (q => (Mocap.drive(q, MOCAP.YARD), q.t = r.t, q.snap(base)))(new E.Humanoid({ seed: 5 }))) < 1e-9;
   r.snap({ ...base, clip: loop }); const on = r.clips.is(loop) && r.clips.w === 1 && r.mocapW === 1 && r.clips.time === 0; for (let i = 0; i < 30; i++) r.update(1 / 60, { ...base, clip: loop }); const on2 = r.clips.is(loop) && Math.abs(r.clips.time - .5 % r.clips.dur) < 1e-6; for (let i = 0; i < 40; i++) r.update(1 / 60, { ...base, clip: null });
   check('a clip that played is gone; one the state names is on at once, runs on from its start, and lets go when the state says so', gone && on && on2 && !r.clips.playing, [gone, on, on2, !r.clips.playing].join());
 }

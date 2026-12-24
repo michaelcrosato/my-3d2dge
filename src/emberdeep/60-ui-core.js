@@ -99,11 +99,11 @@ function UI_panelAt(P0, W, H) {
   let y = P0.y !== undefined ? P0.y : Math.round((H - h) / 2); if (P0.y === undefined && y < bb && bb + h <= H) y = bb;
   return [x, y, w, h];
 }
-/** the open panels' rectangles (the modal ones drawn on the canvas), worked out once a step: what drawPanels draws over the HUD */
+/** the open panels' rectangles (the modal ones), worked out once a step: what drawPanels draws over the HUD */
 const UI_OVER = { at: -1, n: 0, W: 0, H: 0, list: [] };
 function UI_over() {
   const O = UI_OVER, W = game.W, H = game.H, n = UI.stack.length; if (O.at === game.real && O.n === n && O.W === W && O.H === H) return O.list;
-  Object.assign(O, { at: game.real, n, W, H }); return O.list = UI.stack.map(q => UI.panels[q.id]).filter(P0 => P0 && !P0.dom && P0.modal !== false).map(P0 => UI_panelAt(P0, W, H));
+  Object.assign(O, { at: game.real, n, W, H }); return O.list = UI.stack.map(q => UI.panels[q.id]).filter(P0 => P0 && P0.modal !== false).map(P0 => UI_panelAt(P0, W, H));
 }
 /** would an open panel cover part of the rectangle x, y (w x h, in the HUD's frame) and not all of it */
 function UI_cut(x, y, w, h) {
@@ -985,7 +985,7 @@ function drawPanels(r) {
   r.overlay(g => {
     let rect = null;   // the top modal panel's rectangle: the notices keep off it
     for (const s of UI.stack) {
-      const P0 = UI.panels[s.id]; if (!P0 || P0.dom) continue;
+      const P0 = UI.panels[s.id]; if (!P0) continue;
       const top = s === UI.stack[UI.stack.length - 1];
       if (P0.modal !== false && top && P0.dim !== false) px.blend(g, .45, 'normal', () => px.rect(g, 0, 0, r.W, r.H, '#05030c'));
       const [x, y, w, h] = UI_panelAt(P0, r.W, r.H);

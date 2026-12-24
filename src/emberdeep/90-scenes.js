@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js)
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds', 'hound'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js; hound: the dog that comes with him, 54c-hound.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -169,12 +169,10 @@ function dropIn0(h, from) {
 const TITLE = { menu: 0, t: 0 };
 function titleItems() {
   const save = characterSave();
-  const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: the notes waiting, a tap from the first paint; the list of every page is Settings' Keys & help's, and the town's, not the title's: D259)
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
   const go = fn => () => { if (!ED.hero) ED.hero = loadHeroOrNew(); fn(); };
   return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => UI.open('characters')],   // (who plays is chosen as a game is begun: 63-character-menu.js)
     [M('title.menu.proving'), go(() => game.go('proving'))], [M('title.menu.playground'), go(() => game.go('playground', { place: 'yard', hero: ED.hero.character }))], JOIN_titleItem(), [M('title.menu.gallery'), go(() => game.go('gallery'))],
-    left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,   // (what waits for the owner to try, below the Gallery: the owner's word, 2026-12-17)
     [M('title.menu.settings'), () => UI.open('settings')]].filter(Boolean);   // (its languages and full screen are Settings' rows)
 }
 /** another language (Settings, Interface; AI Hub Languages, Choosing the language), while the page has two or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
