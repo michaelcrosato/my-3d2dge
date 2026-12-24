@@ -198,8 +198,8 @@ class Rows {
   first() { const r = this.list.find(RWS_TAKES); this.at = r ? { id: r.id, i: 0 } : null; this.y = 0; this.seen = true; this.rest(); }
   /** that row in focus and in view */
   go(id, i = 0) { if (!this.list.some(r => r.id === id && RWS_TAKES(r))) return false; this.at = { id, i }; this.seen = true; this.rest(); return true; }
-  /** the focus has been put somewhere: a mouse that rests over another row leaves it there until it moves */
-  rest() { this.still = [UI.mouse.x, UI.mouse.y]; }
+  /** the focus has been put somewhere: a mouse that rests over another row leaves it there until it moves (in the page's pixels: in the picture's a mouse at rest wanders by thirds of one as the camera moves) */
+  rest() { this.still = [UI.mouse.cx, UI.mouse.cy]; }
 
   /* ---------- where everything stands ---------- */
   lay(w) {
@@ -239,7 +239,7 @@ class Rows {
   hot(x, y, w, h, r, o) {
     const [X, Y, W, H] = this.box, x0 = Math.max(x, X), y0 = Math.max(y, Y), x1 = Math.min(x + w, X + W), y1 = Math.min(y + h, Y + H); if (x1 <= x0 || y1 <= y0 || this.many) return false;
     const over = hot(x0, y0, x1 - x0, y1 - y0, { label: o.label, click: o.click && (() => { this.take(r, o.i); o.click(); }), drag: o.drag || ((mx, my) => this.pull(my)) });
-    if (over && UI.mouse.active && !UI.keyNav && !UI.mouse.finger) { if (!this.still || this.still[0] !== UI.mouse.x || this.still[1] !== UI.mouse.y) { this.still = null; this.take(r, o.i); } if (o.over) o.over(); } return over;
+    if (over && UI.mouse.active && !UI.keyNav && !UI.mouse.finger) { if (!this.still || this.still[0] !== UI.mouse.cx || this.still[1] !== UI.mouse.cy) { this.still = null; this.take(r, o.i); } if (o.over) o.over(); } return over;
   }
   take(r, i = 0) { if (!RWS_TAKES(r)) return; this.at = { id: r.id, i }; if (this.onTake) this.onTake(r); }
   line(g, L, x, y, w, lit) {
