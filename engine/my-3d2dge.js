@@ -11182,9 +11182,9 @@ Renderer.prototype._edgeOn = function (g, x, y, rad, color, alpha, z, ring, arc)
   else bar(x - half, x + half, gy - 1, 3, alpha * 1.5);
 };
 /** is what stands at (x, y, z) in the picture as far as walls go? In a side view of a tile map (section 13g) not where one stands between it and the line, whichever way: a name, a bar or a sign over it would hang on a wall. In every
- *  other view yes. h: how tall it is (16) */
-Renderer.prototype.shows = function (x, y, z = 0, h = 16) {
-  const m = this._map; if (this.cut === null || !m) return true; const T = m.T, cx = Math.floor(x / T), a = Math.floor(this.cut / T), b = Math.floor(y / T);
+ *  other view yes. h: how tall it is (16); at: the line it is asked for (the one being drawn; between two frames of a split screen, a viewport's own: viewport.cut) */
+Renderer.prototype.shows = function (x, y, z = 0, h = 16, at = this.cut) {
+  const m = this._map; if (at === null || !m) return true; const T = m.T, cx = Math.floor(x / T), a = Math.floor(at / T), b = Math.floor(y / T);
   if (a !== b) for (let cy = Math.min(a, b), to = Math.max(a, b); cy <= to; cy++) { if (cy === b && b < a) continue; const id = m.cell(cx, cy); if (id > 0 && m.types[id].h > z + h * .7) return false; } return true;
 };
 /** in a side view of a tile map (section 13g): an arrow in the earth under a body at (x, y, z) that says which way it stands from the line everybody seems to stand on: up, farther into the picture (push up to reach it), down, nearer.

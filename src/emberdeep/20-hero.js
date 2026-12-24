@@ -242,7 +242,7 @@ function heroNearSwings(h) {
 /** from the side the mouse has no depth: over a foe (or a rival) it means him, wherever he stands into the picture or out of it, the one nearest his line first; over nobody the point of the line under it, m */
 function sideAim(h, m) {
   const v = game.view, I = heroKeys(h); if (!v.isSide || !m || !I) return m; const V0 = SPL.on ? game.viewports[SPL_viewOf(h)] : null, o = V0 ? SPL_offset(V0) : [game.screen.ix, game.screen.iy], p = UI_hud(I.mouse.cx, I.mouse.cy); let best = null, bd = 1e9;
-  for (const f of ED.foes.filter(aimable).concat(rivalsOf(h))) { const q = v.p(f.x, f.y, f.z || 0), s = v.scale, dx = Math.abs(q[0] - p[0] - o[0]), up = q[1] - p[1] - o[1], d = Math.abs(f.y - h.y) + dx; if (dx < (f.r || 6) * s + 9 && up > -6 && up < 34 * s && d < bd && game.r.shows(f.x, f.y, f.z || 0)) { bd = d; best = f; } }
+  for (const f of ED.foes.filter(aimable).concat(rivalsOf(h))) { const q = v.p(f.x, f.y, f.z || 0), s = v.scale, dx = Math.abs(q[0] - p[0] - o[0]), up = q[1] - p[1] - o[1], d = Math.abs(f.y - h.y) + dx; if (dx < (f.r || 6) * s + 9 && up > -6 && up < 34 * s && d < bd && game.r.shows(f.x, f.y, f.z || 0, 16, V0 ? V0.cut : undefined)) { bd = d; best = f; } }   // (V0.cut: his own half's line on a split screen; the renderer's is the last one drawn)
   return best ? [best.x, best.y] : m;
 }
 function heroAim(h, dt = 1 / 60) {
