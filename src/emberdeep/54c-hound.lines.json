@@ -1,0 +1,37 @@
+{
+  "lines": {
+    "hound.use.call": "Hold out your hand",
+    "hound.verb.call": "Call",
+    "hound.use.stroke": "Stroke {name}",
+    "hound.verb.stroke": "Stroke",
+    "hound.use.up": "Help {name} up",
+    "hound.verb.up": "Help",
+    "hound.collar": "Its collar says {name}",
+    "hound.yours": "{name} comes with you now",
+    "hound.name_1": "Ash",
+    "hound.name_2": "Bramble",
+    "hound.name_3": "Rook",
+    "hound.name_4": "Fen",
+    "hound.name_5": "Soot",
+    "hound.name_6": "Tansy",
+    "hound.name_7": "Burr",
+    "hound.name_8": "Wick",
+    "hound.name_9": "Thistle",
+    "hound.name_10": "Moss",
+    "hound.name_11": "Flint",
+    "hound.name_12": "Juniper"
+  },
+  "notes": {
+    "hound.use.call": "What the use key does by a stray hound that has lost its master: he kneels and holds out his hand, and it comes to him. An order to oneself, shown after the key.",
+    "hound.verb.call": "One short word on the touch button for the same: he calls the dog. A verb.",
+    "hound.use.stroke": "What the use key does by his own hound, when nothing is happening: he strokes it. {name}: the dog's name, off its collar.",
+    "hound.verb.stroke": "One short word on the touch button for the same. A verb: to pet an animal.",
+    "hound.use.up": "What the use key does by his hound that has been struck down and lies there: he helps it to its feet. {name}: the dog's name.",
+    "hound.verb.up": "One short word on the touch button for the same. A verb.",
+    "hound.collar": "A notice as the stray becomes his: what is written on its collar. {name}: the dog's name.",
+    "hound.yours": "The same notice goes on: from now on the dog is with him. {name}: the dog's name.",
+    "hound.name_1": "A dog's name, as all of hound.name_1 to hound.name_12. Any of them may be a short name that suits a dog in your language."
+  },
+  "names": ["Ash", "Bramble", "Rook", "Fen", "Soot", "Tansy", "Burr", "Wick", "Thistle", "Moss", "Flint", "Juniper"],
+  "max": { "hound.verb.call": 10, "hound.verb.stroke": 10, "hound.verb.up": 10 }
+}

@@ -306,7 +306,7 @@ Loops and walls run round need a ground of any angle the Platformer doesn't have
 **Cinematic platformer (Prince of Persia, Flashback, Another World).**
 A Platformer with ledges and a crouch, `new E.Platformer({ ledge: true, crouch: true })`: a step is a fixed distance, a jump a fixed arc (no control in the air), a ledge grabbed and climbed in steps,
 a run that needs room to stop. Screens one at a time (`game.cam.room`).
-Animation is the point: the Humanoid's moves at their full key poses, or a mocap clip (`docs/MOCAP.md`) for the climb and the fall; a sword fight is two Humanoids with `E.Attack`s and a guard, in the side view.
+Animation is the point: the Humanoid's moves at their full key poses, or a captured clip (`docs/CLIPS.md`) for what code can't do; a sword fight is two Humanoids with `E.Attack`s and a guard, in the side view.
 
 **Light guns (Time Crisis, The House of the Dead, Virtua Cop).**
 On rails (or a 2D screen of `overhead` sprites): the camera rides an `E.Path` (`world.camera` following the rail's point), foes pop out from behind cover on a script by distance, and the player aims with the pointer:

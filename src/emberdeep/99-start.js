@@ -1,5 +1,5 @@
-/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
- * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #at/<key>, a page's way
+ * home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 // the head's theme-color is the catalogue's (Emberdeep's ember orange, the glow of its cabinet on 52in1, which reads it from
 // the file: D150); outside 52in1 the page's own bar stays the game's black, as before (a phone's browser, its home-screen app)
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
@@ -10,8 +10,8 @@ const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScen
 for (const s of [scenes.town, scenes.level, scenes.proving]) s.hud = SPL_hud;   // (a split screen's: once over every view, 88-split.js; on the scenes as they are played, whatever wraps one)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
-// town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
-const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
+// town, its Gate Emberdeep's exhibit, its wings the house
+const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
 const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
 // #playground[/yard|/side][/<hero>][/game|/new][/<station>]: the Gallery's playground, a place, a hero, a version and a
 // station of the place to stand at (93-playground.js: YARD_SPOTS, SIDE_SPOTS; the side course has one version, so its

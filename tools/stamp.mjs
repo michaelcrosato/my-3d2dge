@@ -1,7 +1,7 @@
 // The build stamp, for a copy of the built pages made to share or host: every built page and engine file says
-// 'dev-build' where the build goes (My3D2dge.build, the Emberdeep title, its Settings, the Labs page and the home page,
-// the Mocap Lab), and this replaces it with '<commit> <date>', so the copy shows exactly which commit it runs. Run it on
-// the copy, not on the repository: the repo's own files keep the placeholder, so a rebuild still matches them byte for byte.
+// 'dev-build' where the build goes (My3D2dge.build, the Emberdeep title, its Settings, the Labs page and the home page),
+// and this replaces it with '<commit> <date>', so the copy shows exactly which commit it runs. Run it on the copy, not on
+// the repository: the repo's own files keep the placeholder, so a rebuild still matches them byte for byte.
 // Usage: node tools/stamp.mjs [--commit a1b2c3d] [--date 2026-10-07] [--dry]
 //   the commit comes from --commit, else git; the date is today (UTC)
 // As a module (tools/package.mjs): stampOf({ commit, date, dirty }) is the stamp, stampText(text, stamp) a text
@@ -30,7 +30,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const opt = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
   const stamp = stampOf({ commit: opt('commit') || '', date: opt('date') || '' });
   const dry = process.argv.includes('--dry');
-  // the built files: the home page, the built pages and the engine files (not the sources, not the CMU library's data)
+  // the built files: the home page, the built pages and the engine files (not the sources)
   const files = existsSync(join(root, 'index.html')) ? ['index.html'] : [];
   for (const dir of ['examples', 'dist', 'dist/kits']) {
     if (!existsSync(join(root, dir))) continue;

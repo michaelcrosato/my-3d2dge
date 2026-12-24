@@ -7,16 +7,16 @@
  * tower, the tavern terrace; a low wall, lamps, a well, trees, gardens and a chicken coop along the front.
  * The Lantern Quarter (D136): where the old east wall stood, an archway of two gate pillars over a cobbled lane that
  * climbs, lamp after lamp, to a square on the north edge and the two houses you walk into, the Hall of the Road and the
- * Workshop, the Notice Board between their doors (inside them: 57-quarter.js).
+ * Workshop (inside them: 57-quarter.js).
  * Its people are def('npcs', ...) with update(n, dt, rs) built on a small STEP MACHINE (walk somewhere, face
  * something, rig fields, hand targets solved with IK, held items painted from the real joints, sounds and
  * particles on cue), a GREETING layer (turn, wave, smile, a bubble, then back to work) and a TALK layer (gestures
- * while the dialog runs); their rounds stay in the old town. Animals (Duchess the chicken, the cat) are things with
- * Blob rigs. Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
+ * while the dialog runs); their rounds stay in the old town. Animals (Duchess the hen, the cat) are things with a
+ * body of E.Beast's (what hands do with them: 56a-animals.js). Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
  * furnished with: 57-quarter.js) and def('npcs', ...) are the only ways out.
  * Its words are lines (56-town.lines.json; DESIGN.md, Words): a townsperson's town.<id>.<field> (name, title, intro,
  * line_n its talk, hi_n and bye_n its bubbles, and a line its extra says with the hero's numbers), the town's own
- * town.*; the signs over the quarter's doors and the Board's, and ENTER at them, are the quarter's (quarter.*, read with
+ * town.*; the signs over the quarter's doors, and ENTER at them, are the quarter's (quarter.*, read with
  * E.t('quarter.<id>'), as the quarter's words test finds them in this file). The names painted on the art (EMBERHOLD by
  * the road, COBB on his signpost) stay as written.
  * ============================================================================= */
@@ -1430,44 +1430,31 @@ townNPC('ilsa', {
  * PIP and DUCHESS: a boy chasing a chicken round the plaza. He runs her down, lunges, misses (she bursts away in a flurry
  * of feathers), catches his breath hands on knees, laughs and bounces, and goes again
  * ============================================================================= */
-const CHICK = { dk: '#b8a890', base: '#f4efe4', lt: '#ffffff', spec: '#ffffff', eye: '#1a1010', pupil: '#1a1010', ext: '#e8a030' };
 /* she has wings: his elbows going, on his toes */
 E.gesture('flaps', { beats: [['up', .1], ['down', .1]], loop: 5, fade: .1, out: .15, poses: { up: { hips: [.05, 0, -.05], bend: [.3, 0, 0], hands: [.12, .5, .05], elbows: [-.2, 1, .9], head: [0, .25], face: 'shout' }, down: { hips: [.05, 0, -.1], bend: [.3, 0, 0], hands: [.12, .3, -.3], elbows: [-.2, 1, -.6], head: [0, .2], face: 'shout' } } });
 function chickenThing() {
-  const b = new E.Blob({ R: 3.2, colors: CHICK, feet: true });
-  const c = { kind: 'chicken', x: 356, y: 380, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, st: 'peck', t: 1, vx: 0, vy: 0, face: 0, flap: 0, feathers: [],
+  const b = new E.Beast({ kind: 'hen', coat: 'white', size: 1.15, seed: 5, colors: { coat: '#cdc3b2', under: '#a89c88', wing: '#b8ac99', tip: '#a89c88', head: '#f2ece0' } });   // (white in the town's light, and yet with a wing and a head to be seen on her)
+  const c = { kind: 'chicken', x: 356, y: 380, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, st: 'peck', t: 1, vx: 0, vy: 0, face: 0, flap: 0, by: null,   // (by: in whose arms she is: 56a-animals.js)
     onHit(hit) { this.flee(hit.src || ED.hero, 1.4); this.vz = 70; P.bits(this.x, this.y, 6, 5, ['#ffffff', '#f4efe4', '#e8e0d0']); tsfx(TWN_SFX.squawk, this.x, this.y, { pitch: 1.2 }); },
     flee(from, k = 1) { const a = Math.atan2(this.y - from.y, this.x - from.x) + (Math.random() - .5) * 1.2; this.st = 'flee'; this.t = .9 + Math.random() * .5; this.vx = Math.cos(a) * 64 * k; this.vy = Math.sin(a) * 64 * k; this.flap = 1; if (this.z <= 0) this.vz = 30 + Math.random() * 20; },
     update(dt) {
-      this.t -= dt; this.flap = Math.max(0, this.flap - dt * 1.4);
-      const h = nearestHero(this.x, this.y); if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
+      if (this.by) { ANI_held(this, dt); return; } this.t -= dt; this.flap = Math.max(0, this.flap - dt * 1.4);
+      const h = nearestHero(this.x, this.y); if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30 && !(h.act && h.act.quiet)) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
       const pal = ED.L.pipSits; if (pal && this.st === 'walk' && this.t > .1) { const px0 = pal[0] - this.x, py0 = pal[1] - this.y, pd = Math.hypot(px0, py0); if (pd < 5) { this.st = 'peck'; this.t = .8 + Math.random(); } else { this.vx = px0 / pd * 20; this.vy = py0 / pd * 20; this.t = Math.max(this.t, .3); } }   // (nobody runs after her: she comes to see why)
       if (this.st === 'flee') { if (Math.random() < dt * 3) P.add({ kind: 'bit', x: this.x, y: this.y, z: this.z + 5, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, vz: 20, g: 30, drag: 3, max: 1.2, size: 1, color: '#ffffff' }); if (this.t <= 0) { this.st = 'peck'; this.t = 1 + Math.random() * 2; } }
       else if (this.t <= 0) { if (this.st === 'peck') { this.st = 'walk'; this.t = 1 + Math.random() * 1.5; const a = Math.random() * TAU; this.vx = Math.cos(a) * 14; this.vy = Math.sin(a) * 14; } else { this.st = 'peck'; this.t = 1.2 + Math.random() * 2; this.vx = this.vy = 0; if (Math.random() < .5) tsfx(TWN_SFX.cluck, this.x, this.y, { vol: .6, pitch: .9 + Math.random() * .3 }); } }
-      if (this.st === 'peck') { this.vx *= .8; this.vy *= .8; if (Math.random() < dt * 3) { b.kick(-3); this.peck = .18; } }
-      this.peck = Math.max(0, (this.peck || 0) - dt);
+      if (this.st === 'peck') { this.vx *= .8; this.vy *= .8; }
       // stay on the plaza, off the waystone, out of benches and lamps
       const dx = this.x - PC.x, dy = this.y - PC.y, d = Math.hypot(dx, dy); if (d > PC.r - 18) { this.vx -= dx / d * 200 * dt; this.vy -= dy / d * 200 * dt; }
       const ws = Math.hypot(this.x - WS.x, this.y - WS.y); if (ws < 26) { this.vx += (this.x - WS.x) / ws * 240 * dt; this.vy += (this.y - WS.y) / ws * 240 * dt; }
       this.x += this.vx * dt; this.y += this.vy * dt; collideUnit(this);
       this.vz -= 300 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0) this.vz = 0;
       const sp = Math.hypot(this.vx, this.vy); if (sp > 3) this.face = Math.atan2(this.vy, this.vx);
-      b.update(dt, { look: [Math.cos(this.face), Math.sin(this.face)], walk: Math.min(1, sp / 20), squash: this.peck > 0 ? .25 : sp > 40 ? -.1 : 0 });
+      b.update(dt, { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.face, graze: this.st === 'peck' ? 1 : 0, flap: this.flap > 0 ? 1 : 0, air: this.z > .5 });
     },
     draw(r) {
-      if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return;
-      r.shadow(this.x, this.y, 3.4, .45);
-      r.actor(this.x, this.y, this.z, (g, ox, oy) => {
-        const v = E.charView(r.view), s = v.scale, R = 3.2, f = this.face, [cx, cy] = v.p(0, 0, R), bx = ox + cx, by = oy + cy, fwd = v.p(Math.cos(f), Math.sin(f), 0), side = fwd[0] >= 0 ? 1 : -1;
-        const tail = [bx - fwd[0] * R * 1.1, by - fwd[1] * R * 1.1 - 1.5 * s];
-        px.poly(g, [[tail[0], tail[1] + 2 * s], [tail[0] - side * 2 * s, tail[1] - 3 * s], [tail[0] + side * 1 * s, tail[1] - 1 * s]], '#e8e0d0');   // tail tuft
-        b.draw(g, ox, oy, r.view);
-        const fl = this.flap > 0 ? Math.sin(game.time * 40) * 2 * s * this.flap : 0;   // wings: flap when she bolts
-        for (const sd of [-1, 1]) px.ell(g, bx + sd * R * .9 * s, by + .5 * s - Math.abs(fl) * (this.flap > 0 ? 1 : 0), 1.4 * s + Math.abs(fl) * .4, 1 * s, '#e0d8c8');
-        const hx = bx + fwd[0] * R * .85 * s / Math.max(.3, Math.hypot(fwd[0], fwd[1])) * .7, hy = by - R * .5 * s - (this.peck > 0 ? -2 * s : 0);
-        px.disc(g, bx + side * .6 * s, by - R * s * .95, Math.max(1, .9 * s), '#d82a2a'); px.disc(g, bx + side * 1.5 * s, by - R * s * .8, Math.max(1, .7 * s), '#e83a3a');   // comb
-        px.poly(g, [[hx, hy], [hx + side * 2.4 * s, hy + .6 * s], [hx, hy + 1.2 * s]], '#f0a020'); px.dot(g, hx + side * .6 * s, hy + 1.6 * s, '#d82a2a');   // beak, wattle
-      }, { outline: true });
+      if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return; if (!this.by) r.shadow(this.x, this.y, b.shadow, .45);
+      b.z = this.by ? this.z * MOV_tall(r.view) : this.z; b.actor(r, { outline: true });   // (in somebody's arm: as high as his figure has that, in the view from above too)
     } };
   return c;
 }
@@ -1478,6 +1465,7 @@ townNPC('pip', {
   hands: { intro: 'me hen bigger', 0: 'insist flaps', 1: 'pump no no', 2: 'you big bigger', 3: 'insist shrug', 4: 'hop hen shrug', 5: 'tell shrug nod', extra: 'bigger hop' },   // (not words: his hands' own, TELLS)
   work(n, dt, rs) {
     const c = ED.L.duchess; if (!c) return;
+    if (ANI_pip(n, dt, rs, c)) { pushOut(n); ED.L.pipSits = null; n.seat = 0; return; }   // (somebody has caught her: 56a-animals.js)
     n.pip = n.pip || { st: 'chase', t: 3 }; const q = n.pip; q.t -= dt; if (q.st !== 'rest') { pushOut(n); ED.L.pipSits = null; n.seat = 0; }
     const d = Math.hypot(c.x - n.x, c.y - n.y), toC = Math.atan2(c.y - n.y, c.x - n.x);
     setIK(n, null, dt); n.z = Math.max(0, n.z + (n.vz = (n.vz || 0) - 320 * dt) * dt); if (n.z <= 0) n.vz = 0;
@@ -1657,29 +1645,11 @@ townNPC('finch', {
   lines: [TX('town.finch.line_1'), TX('town.finch.line_2'), TX('town.finch.line_3'), TX('town.finch.line_4'), TX('town.finch.line_5'), TX('town.finch.line_6')]
 });
 
-/** the cat asleep: a curled loaf with tabby stripes, the tail wrapped round the front, head tucked; awake, the head lifts
- *  and the eyes follow you (painted in the character view, so it reads in every camera) */
-function curledCat(g, ox, oy, view, face, awake, look) {
-  const v = E.charView(view), s = v.scale, t = game.time, br = Math.sin(t * 1.4) * .25, T0 = E.tones(CAT.base);
-  const fwd = v.p(Math.cos(face), Math.sin(face), 0), side = fwd[0] >= 0 ? 1 : -1, [cx, cy] = v.p(0, 0, 2.6), bx = ox + cx, by = oy + cy;
-  const rx = 5.4 * s, ry = (2.6 + br * .3) * s;
-  px.ell(g, bx, by, rx, ry + .6 * s, T0.sh); px.ell(g, bx - .5, by - .6, rx - 1, ry - .4, T0.base); px.ell(g, bx - s, by - ry * .5, rx * .55, ry * .35, T0.lt);   // the loaf
-  for (let k = -1; k <= 1; k++) { const sx = bx + k * 1.8 * s; px.line(g, sx - .6 * s, by - ry + .5, sx + .6 * s, by - .6 * s, T0.deep); }                                // tabby stripes
-  const tail = []; for (let i = 0; i <= 8; i++) { const u = i / 8, a = Math.PI * (.1 + u * .85); tail.push([bx - side * Math.cos(a) * rx * 1.02, by + Math.sin(a) * ry * .9 + s]); }   // the tail round the front
-  for (let i = 0; i < 8; i++) px.line(g, tail[i][0], tail[i][1], tail[i + 1][0], tail[i + 1][1], i > 5 ? T0.deep : T0.sh, Math.max(1, Math.round(1.6 * s)));
-  const lift = awake * 3 * s, hx = bx + side * rx * .72, hy = by - ry * .3 - lift, hr = 2.2 * s;
-  px.disc(g, hx, hy, hr + .5, T0.sh); px.disc(g, hx - .4, hy - .4, hr, T0.base);
-  for (const e of [-1, 1]) px.poly(g, [[hx + e * hr * .9 - .5 * s, hy - hr * .5], [hx + e * hr * .95, hy - hr * 1.7], [hx + e * hr * .2, hy - hr * .8]], T0.sh);            // ears
-  const lx = clamp(v.p(Math.cos(look), Math.sin(look), 0)[0], -1, 1) * .8 * s;
-  for (const e of [-1, 1]) { const ex = hx + e * .9 * s + lx, ey = hy; if (awake > .5) { px.rect(g, ex, ey - s * .6, Math.max(1, s * .8), Math.max(1, s * 1.2), '#3a6a2a'); } else px.rect(g, ex - s * .4, ey, Math.max(1, s * 1.1), 1, T0.deep); }
-  px.dot(g, hx + lx * .5, hy + s * .9, '#e87a8a');
-}
 /* ---------- the tavern cat: curled up asleep by the open door; opens one eye if you come close, bolts if you swing at her ---------- */
-const CAT = { dk: '#8a5028', base: '#e8a050', lt: '#ffd8a0', spec: '#fff0e0', pupil: '#2a4a1a', inner: '#f8b0b0', ext: '#fff0e0' };
 function catThing(x, y) {
-  const b = new E.Blob({ R: 4, colors: CAT, ears: 'cat', tail: true, mouth: true });
-  return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .75,
-    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; b.kick(-6); tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
+  const b = new E.Beast({ kind: 'cat', coat: 'ginger', size: 1.05, seed: 9 });
+  return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .3,
+    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
     update(dt) {
       const h = nearestHero(this.x, this.y), d = h ? Math.hypot(h.x - this.x, h.y - this.y) : 999;
       if (this.bub && (this.bub.t -= dt) <= 0) this.bub = null;
@@ -1688,14 +1658,12 @@ function catThing(x, y) {
       this.vz -= 400 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0) this.vz = 0;
       this.zzz -= dt; if (this.awake < .2 && this.run <= 0 && this.zzz <= 0) { this.zzz = 1.6; (this.zs = this.zs || []).push({ t: 0 }); }
       if (this.zs) for (let i = this.zs.length - 1; i >= 0; i--) if ((this.zs[i].t += dt) > 2) this.zs.splice(i, 1);
-      const breathe = Math.sin(game.time * 1.4) * .05, look = this.awake > .5 && h ? [h.x - this.x, h.y - this.y] : [Math.cos(this.face), Math.sin(this.face)];
-      b.update(dt, { squash: this.run > 0 ? -.15 : .22 - this.awake * .15 + breathe, squint: this.awake < .5 && this.run <= 0, look, walk: this.run > 0 ? 1 : 0 });
+      const odd = ANI_dogs(this), pet = ANI_stroked(this);   // (a hound comes too near; a hand on her: 56a-animals.js)
+      b.update(dt, Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.run > 0 ? this.vx : 0, vy: this.run > 0 ? this.vy : 0, vz: this.vz, facing: this.face, air: this.z > .5 }, pet || (odd ? { snarl: 1, lookAt: { x: odd.x, y: odd.y, z: 12 } } : this.run > 0 ? null : this.awake > .5 && h ? { lie: true, lookAt: { x: h.x, y: h.y, z: 22 } } : { sleep: true })));
     },
     draw(r) {
       if (!r.visible(this.x, this.y, 0, 30, 40, 30)) return;
-      r.shadow(this.x, this.y, 4.5, .45);
-      const curled = this.run <= 0 && this.z <= 0, aw = this.awake, h = nearestHero(this.x, this.y), f = this.face;
-      r.actor(this.x, this.y, this.z, (g, ox, oy) => { if (curled) curledCat(g, ox, oy, r.view, f, aw, h ? Math.atan2(h.y - this.y, h.x - this.x) : f); else b.draw(g, ox, oy, r.view); }, { outline: true });
+      r.shadow(this.x, this.y, b.shadow, .45); b.actor(r, { outline: true });
       const x = this.x, y = this.y;
       if (this.zs) for (const zz of this.zs) r.queue(x, y, 0, g => { const u = zz.t / 2, [sx, sy] = r.w(x + 3 + u * 7, y - u * 3, 13 + u * 14); px.blend(g, u < .15 ? u / .15 : 1 - u, 'normal', () => E.font.text(g, u > .5 ? 'Z' : 'z', Math.round(sx + Math.sin(u * 6) * 2), Math.round(sy), '#c8d0ff', { outline: '#1a1428' })); }, { bias: .05 });
       if (this.bub && !UI_bare()) { const s = this.bub.s; r.overlay(g => { const [sx, sy] = r.w(x, y, 16), f = UI_tf({ align: 'center', outline: false }), bh = UI_bh(f.font ? 9 : 11, f), w = E.font.width(s, f) + 6; E.ui.box(g, sx - w / 2, sy - 2 - bh, w, bh, { bg: '#f0e8d8', border: '#3a2a3a', shadow: false, gradient: false }); E.font.text(g, s, sx, E.lang.big ? sy - bh - 1 : sy - bh, '#2a1a2a', f); }); }   // (the normal font on a TV; the box as tall as its row where the letters are taller, UI_bh)
@@ -1967,7 +1935,7 @@ function dressOutskirts(Lv) {
   for (let i = 0; i < 11; i++) pineAt(Lv, OMW + 96 + hs(i, 24) * 70, 30 + i * 56 + hs(i, 25) * 26, 1.4 + hs(i, 26) * .7, i % 3 ? '#1e3c34' : '#24463a');
   for (const [x, y] of [[180, 668], [470, 676], [690, 700], [OMW + 44, 520], [OMW + 68, 300], [OMW + 32, 160]]) add(bushThing(x, y, 1, '#2e5236', null));
 }
-/* ---------- the Lantern Quarter's pieces: the archway's span, the Notice Board, a sign over each door, flower boxes ---------- */
+/* ---------- the Lantern Quarter's pieces: the archway's span, a sign over each door, flower boxes ---------- */
 /** the archway's span: a segmental arch of dressed voussoirs from pillar to pillar (springing a little under their tops),
  *  the keystone proud and pale. Each voussoir is queued where it stands, so whoever walks under it is drawn in its
  *  place, and drawn as a solid (its faces toward the camera, each shaded by its normal), so it reads in every view */
@@ -1991,45 +1959,6 @@ function archThing() {
           else if (n[2] > 0) line3(r, g, q[0], q[1], c.deep);                                // (on its back, the joint)
         }
       }, { bias: .004 });
-    } };
-}
-/** the Notice Board in the square: a board on two posts under a little shingled roof, papers pinned to it and NOTICES on
- *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
- *  notes: M3) */
-const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
-/** the Notice Board: posts, a cork board of pinned papers under a little roof, NOTICES under its eaves; while a note of the
- *  list is left to try (TOWN.notesLeft: 57-quarter.js) its papers glow amber, breathing, and light the ground before it */
-function boardThing(x, y) {
-  return { kind: 'board', x, y, r: 0, keep: true,
-    draw(r) {
-      if (!r.visible(x, y, 0, 60, 80, 50)) return;
-      const left = TOWN.notesLeft ? TOWN.notesLeft() : 0, k = left ? .6 + .4 * Math.sin(game.time * 2.4) : 0;
-      if (left) glowAt(r, x, y + 1, 14, 26, .7 + .4 * k, '#ffa830');
-      r.queue(x, y, 0, g => {
-        const W = 11, z0 = 4, z1 = 21, wood = E.tones('#6a4428'), cork = E.tones('#8a6440'), P = (u, z, out = 0) => [x + u, y + .6 + out, z], front = faces(r, 0, 1);
-        for (const k of [-W - 1.2, W + 1.2]) obox(r, g, x + k, y, 0, 29, 1.2, 1.2, 0, wood.lt, wood.base, { grain: 3 });   // the posts
-        quad(r, g, [P(-W - .4, z0 - 1), P(W + .4, z0 - 1), P(W + .4, z1 + 4.6), P(-W - .4, z1 + 4.6)], wood.deep);         // the frame
-        quad(r, g, [P(-W, z0), P(W, z0), P(W, z1), P(-W, z1)], front ? cork.base : wood.sh);                                 // the board
-        if (front) {
-          for (let k = 1; k < 4; k++) line3(r, g, P(-W, z0 + k * 4.2, .05), P(W, z0 + k * 4.2, .05), cork.sh);   // its boards' seams
-          quad(r, g, [P(-W, z1 + .8), P(W, z1 + .8), P(W, z1 + 4), P(-W, z1 + 4)], wood.base); line3(r, g, P(-W, z1 + 4, .05), P(W, z1 + 4, .05), wood.lt);   // the header rail
-          for (const [u, z, hw, hh, c, tl] of BOARD_PAPERS) {   // each paper a little askew, a red pin at its top, its lines of writing
-            const a = [u - hw + tl * hh, z - hh], b = [u + hw + tl * hh, z - hh], cc = [u + hw - tl * hh, z + hh], d = [u - hw - tl * hh, z + hh];
-            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], left ? E.mix(c, '#ffaa38', .45 + .3 * k) : c);   // (amber while a note waits)
-            for (let l = 1; l < hh * 1.3; l++) line3(r, g, P(u - hw * .7, z + hh - l * 1.5, .25), P(u + hw * (.2 + hs(u * 9, l) * .5), z + hh - l * 1.5, .25), '#8a7a68');
-            const pq = W3(r, P(u - tl * hh, z + hh - .6, .4)); px.dot(g, pq[0], pq[1], '#d83a3a');
-          }
-        }
-        const rt = E.tones('#5a3426'), roof = (s) => [P(-W - 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 11, 0), P(-W - 3, z1 + 11, 0)];   // the little roof: two pitches of shingles, clear of the header
-        quad(r, g, roof(-1), rt.sh); quad(r, g, roof(1), rt.base);
-        for (let k = 1; k < 3; k++) line3(r, g, P(-W - 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), P(W + 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), rt.deep);
-        line3(r, g, P(-W - 3, z1 + 11.1, 0), P(W + 3, z1 + 11.1, 0), rt.lt, zw(r));
-        if (front) {   // NOTICES on a little board nailed under the eaves (the town's sign style: square to the screen, the lettering the tiny font)
-          const tf = { align: 'center', font: 'tiny', outline: false }, NT = CAPS(E.t('quarter.sign.notices')), tw = E.font.width(NT, tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
-          px.rect(g, hq[0] - hw - 1, top - 1, hw * 2 + 2, 9, '#2a1a10'); px.rect(g, hq[0] - hw, top, hw * 2, 7, '#6a4428'); px.rect(g, hq[0] - hw, top, hw * 2, 1, '#8a5e38');
-          E.font.text(g, NT, Math.round(hq[0]), top + 1, '#f0d890', tf);
-        }
-      });
     } };
 }
 /** a board hung over a door on an iron bracket out of the wall, swinging a little: the house's name lettered on it in
@@ -2139,14 +2068,13 @@ function dressDetails(Lv, add) {
   for (const [x, y] of [[534, 700], [548, 709], [561, 699], [544, 692]]) put(D + 'crop-pumpkin', x, y, .5);
   put('cart', 458, 702, 1, 10, { facing: 1.2 });
 }
-/** the Lantern Quarter: the archway and a lamp either side, lamps up the lane, the square (the Notice Board between the
- *  doors, its lamps, a bench, flower boxes, a lantern and a named board over each door), the doors themselves (a town's
- *  uses: ENTER), and the quarter's green. Every piece clear of the lane, the doors' steps and the old town's rounds */
+/** the Lantern Quarter: the archway and a lamp either side, lamps up the lane, the square (its lamps, a bench, flower
+ *  boxes, a lantern and a named board over each door), the doors themselves (a town's uses: ENTER), and the quarter's
+ *  green. Every piece clear of the lane, the doors' steps and the old town's rounds */
 function dressQuarter(Lv, add, prop) {
   add(archThing());
-  for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and by the Board (clear of the camera's line to it)
-  add(boardThing(870, 146)); for (const k of [-12.2, 12.2]) add({ kind: 'boardPost', x: 870 + k, y: 146, r: 1.6, solid: true, keep: true });   // (its posts: what a body bumps)
-  add(bench(754, 172, 0));
+  for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and between the two doors
+  add(bench(872, 142, 0));   // between those two lamps, its back to the gap between the houses (its two seats: 56b-town-life.js)
   for (const Hs of HOUSES) if (Hs.room) {
     const D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 6), museum = Hs.id === 'museum';   // (its use: at the step, within a pace)
     add(piece('sign', D.at, Hs.Y1 + 1.5, 0, (r, g) => nameSign(r, g, Hs, museum ? '#2c3e62' : '#6a3a22')));
@@ -2178,9 +2106,9 @@ function signBoard(r, g, x, y, z, f, icon) {
 }
 TOWN.build = buildTown;
 /* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
- * houses by id (a room's door and size follow its house's), its people's step machine (npc: a townsperson's def;
- * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
+ * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
-  npc: townNPC, person: townsfolk, cue, board: boardThing, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
+  npc: townNPC, person: townsfolk, cue, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
 }

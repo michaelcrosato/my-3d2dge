@@ -9,9 +9,8 @@
  *   OBJECTS  the engine's core shapes (docs/ASSETS.md), turning beside the hero; the Asset Lab (/asset-lab) has the store
  *   PLAYGROUND  the playground's two places (93-playground.js): Enter goes in to play, with every hero, as the game plays
  *            him and with the new moves
- *   CLIPS    every captured clip the page carries (src/mocap/sets: the hero's and the yard's), played on the hero's body,
- *            a hero without a person's body having the Wanderer stand in; and last the Mocap Lab, opened, which has the
- *            whole library: carried here, the libraries would hold up the play file's first paint by 2 MB (D251; docs/CLIPS.md)
+ *   CLIPS    every captured clip the page carries (src/mocap/sets/yard.js; docs/CLIPS.md), played on the hero's body, a hero
+ *            without a person's body having the Wanderer stand in
  * Left / Right pick, Up / Down change the reel, Enter replays, Z (□ on a controller) toggles slow motion, V view, [ ] turn,
  * Esc (○) leaves; on a touch screen the bar's buttons, a flick sideways picks, a flick down leaves. The line at the
  * bottom names the keys of the device in use (input.label).
@@ -162,10 +161,9 @@ function galOpen(reel, item) {
   else console.warn('gallery: no ' + GAL.reels[r].toLowerCase() + ' entry "' + item + '"' + (r === 0 ? ' for this character' : '') + '. Entries: ' + items.map(name).join(', '));
 }
 /* ---- CLIPS: every captured clip the page carries, by set (window.MOCAP) ---- */
-const GAL_CLIP_SETS = ['HERO', 'YARD', 'QUATERNIUS', 'MESH2MOTION', 'CMU'], GAL_LIBS = {};
-/** the reel's entries: 'SET:clip name', every clip of every set the page has (the yard's: the libraries
- *  would hold up the play file's first paint by 2 MB, D251), and last the Mocap Lab, which has them all (LAB:) */
-function GAL_clipKeys() { const out = []; for (const id of GAL_CLIP_SETS) { const S = window.MOCAP && window.MOCAP[id]; if (S && S.clips) for (const n of Object.keys(S.clips)) out.push(id + ':' + n); } out.push('LAB:mocap-lab'); return out; }
+const GAL_LIBS = {};
+/** the reel's entries: 'SET:clip name', every clip of every set the page has (the yard's) */
+const GAL_clipKeys = () => Object.entries(window.MOCAP || {}).flatMap(([id, S]) => Object.keys(S.clips).map(n => id + ':' + n));
 /** a set, loaded for the player once (Mocap.load) */
 const GAL_lib = id => GAL_LIBS[id] || (GAL_LIBS[id] = typeof Mocap !== 'undefined' && window.MOCAP && window.MOCAP[id] ? Mocap.load(window.MOCAP[id]) : null);
 /** an entry's set and clip name */
@@ -253,10 +251,10 @@ function galReset() {
     }
   } else if (GAL.reel === 5) { h.x = cx - 26; h.y = cy; h.facing = h.aim = 0; }   // objects: the hero beside it, for its size
   else { h.x = cx; h.y = cy; }   // poses, the playground's places and the clips: centre stage
-  if (GAL.reels[GAL.reel] === 'clips' && GAL_clipOf(GAL.cur)[0] !== 'LAB') {   // the clip on his body, from its start
+  if (GAL.reels[GAL.reel] === 'clips') {   // the clip on his body, from its start
     const [set, name] = GAL_clipOf(GAL.cur), lib = GAL_lib(set); h.facing = h.aim = Math.PI / 2;
     if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.clips.play(name, { fade: .1 }); }
-  } else if (h.rig.clips) h.rig.clips.stop(0);   // any other entry (another reel's, or the Mocap Lab's): the reel's clip lets go of his body at once, so a loop does not play on over the pose shown next
+  } else if (h.rig.clips) h.rig.clips.stop(0);   // another reel's entry: the clip lets go of his body at once, so a loop does not play on over the pose shown next
   if (GAL.reel !== 2) playSong('title');
   game.setZoom(GAL.reel === 3 || GAL.reel >= 6 ? 2.5 : GAL.reel === 2 ? 1.25 : GAL.reel === 4 || GAL.reel === 5 ? 2 : 1.75);
   GAL.cam = null;
@@ -306,7 +304,7 @@ const galleryScene = {
     if (galKey) { const k = galKey;
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
-      else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur }); return; } if (GAL.cur === 'LAB:mocap-lab') { const at = TOWN.pageHref('mocap-lab'); if (at) { TOWN.open(at); return; } } galReset(); } }   // (the playground's place: in to play; the Mocap Lab: opened)
+      else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur }); return; } galReset(); } }   // (the playground's place: in to play)
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
@@ -338,7 +336,7 @@ const galleryScene = {
       for (const b of ED.L.torches) b.t += dt;
     } else if (GAL.reel >= 6) {   // the playground's places and the clips: the hero alone, turning a little, a clip played again as it ends
       const st = { x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * (GAL.reel === 7 ? .35 : .8) }, K = h.rig.clips;
-      if (GAL.reel === 7 && K && GAL_clipOf(GAL.cur)[0] !== 'LAB') { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
+      if (GAL.reel === 7 && K) { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
       h.rig.update(dt, st); h.rigState = st; h.z = 0; h.facing = st.facing; for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -384,7 +382,6 @@ const galleryScene = {
       else if (GAL.reel === 4) { const p = GAL_MOVES[GAL.cur] || GAL_MOVES[0]; title = p[0]; sub = KF(p[1]); }
       else if (GAL.reel === 5) { const S = E.SHAPES[GAL.cur]; title = String(GAL.cur); sub = TX('dev.gallery.object', { about: S && S.about || '', code: "r.shape('" + GAL.cur + "', x, y, z)", doc: 'docs/ASSETS.md', lab: '/asset-lab' }); }   // (a catalogue of the engine's asset store, for builders: its id, its own description and the code are developer text, dev.*)
       else if (GAL.reel === 6) { title = TX('playground.place.' + GAL.cur); sub = KF(TX('playground.place.' + GAL.cur + '.desc')); }   // (a place of the playground, and how to go in)
-      else if (GAL.reel === 7 && GAL.cur === 'LAB:mocap-lab') { title = TX('gallery.clips.lab'); sub = KF(TX(TOWN.pageHref('mocap-lab') ? 'gallery.clips.lab.open' : 'gallery.clips.lab.where')); }   // (the whole library: the Mocap Lab, a page of the list)
       else if (GAL.reel === 7) { const [set, name] = GAL_clipOf(GAL.cur), S = window.MOCAP && window.MOCAP[set], c = S && S.clips && S.clips[name]; title = name; sub = TX('dev.gallery.clip', { set: S && S.title || set, about: c && c.desc || '', code: "rig.clips.play('" + name + "')", doc: 'docs/CLIPS.md' }) + (GAL.own ? '  •  ' + TX('gallery.clips.stand_in', { hero: CHARACTERS.wanderer.name }) : ''); }   // (developer text, as the Objects reel's: the clip's own name and description, its set, the code)
       else { const p = GAL_POSES[GAL.cur] || GAL_POSES[0]; title = p[0]; sub = p[2]; }
       // the foot, laid up from the bottom: the keys line (tiny; on a TV the normal font, on two lines where one won't hold
@@ -392,7 +389,7 @@ const galleryScene = {
       // language's (each line whole: the keys break between their groups), and rows grown where the letters are taller
       // (UI_lh) lift what is over them, and the band with them
       const on = GAL.slow ? ' ' + CAPS(TX('gallery.keys.on')) : '', keys = dev === 'touch' ? [CAPS(TX('gallery.keys.swipe')), CAPS(TX('gallery.keys.slow_button')) + on]
-        : ['gallery.keys.pick', 'gallery.keys.reel', GAL.reel === 6 ? 'gallery.keys.play' : GAL.cur === 'LAB:mocap-lab' ? 'gallery.keys.open' : 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
+        : ['gallery.keys.pick', 'gallery.keys.reel', GAL.reel === 6 ? 'gallery.keys.play' : 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
       const parts = [ISO(NUM(GAL.i + 1) + ' / ' + NUM(items.length))].concat(keys), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? UI_hintRows(parts, W - 12, ff, '   ') : E.font.wrap(parts.join('   '), W - 12);
       const kl = UI_lh(9, ff), ky = H - (ff.font ? 6 : 10) - UI_up(ff), kTop = ky - (fl.length - 1) * kl, kEn = H - (ff.font ? 6 : 10) - (Math.min(fl.length, ff.font ? 1 : 2) - 1) * 9;   // (kEn: where English has the first keys row)
       const dl = E.font.wrap(sub, W - 60), dmax = fl.length > 1 ? 1 : 2, dh = UI_lh(9), lift = (kEn - kTop) + Math.max(0, dl.length - dmax) * dh + Math.min(dl.length, dmax) * (dh - 9);

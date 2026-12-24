@@ -1,0 +1,10 @@
+{
+  "lines": {
+    "monster.wolf.name": "Wolf",
+    "monster.boar.name": "Wild Boar"
+  },
+  "notes": {
+    "monster.wolf.name": "A kind of monster: a wolf that hunts in a pack. Each kind's name shows over an elite of that kind, on the death screen and in the gallery, and is joined with other words in monsters.champion.name.",
+    "monster.boar.name": "A kind of monster: a great tusked boar that charges."
+  }
+}

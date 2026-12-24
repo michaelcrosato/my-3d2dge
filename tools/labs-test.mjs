@@ -3,8 +3,8 @@
 // must load (status 200) without a page error. As files on disk, every link must point at a file that exists. The list
 // holds together: each next names a page on it, each page of a line says when it was made, and an entry of history (a
 // page retired: its card alone) has no page and no link. Each lab's
-// "All labs" link and the game's Settings button (Keys & help) must reach the Labs page, and held upright on a phone every lab's
-// picture must fill the screen with none of its buttons running off the edge (the Asset Lab, a page: nothing off its side).
+// "All labs" link and the game's Settings button (Help, About) must reach the Labs page, and held upright on a phone nothing of
+// the Asset Lab runs off its side.
 // An entry's own link, its heading, opens what the entry names: the Playground's opens the playground in Emberdeep, not the
 // game's title (its at: src/labs.json), from the Labs page and from the play file's list.
 // The play file (index.html, tools/play.mjs) is the same list with every page inside it, its home at its root Emberdeep
@@ -102,10 +102,9 @@ for (const href of fileLinks) {
 
 /* the play file (index.html, the repository's root): every page inside it (tools/play.mjs), its home Emberdeep (D139),
    the list at ?list and #list. Served at / and as a file, the root boots Emberdeep and loads nothing from outside the
-   file; its list's links are its own routes (?play=<id>): the Labs page's, less the CMU library's (not carried) */
+   file; its list's links are its own routes (?play=<id>): the Labs page's, every one */
 const { pages: playPages, prepare } = await import('./play.mjs');
 const carried = playPages(root), ids = carried.map(p => p[0]);
-const notCarried = siteLinks.filter(h => /[?&]set=library\b/.test(h)).length;
 const ED_TITLE = (readFileSync(join(root, 'examples/emberdeep.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1];   // (Emberdeep's own: the play file's home shows it)
 let routes = [], outside = [];
 strays(page, u => outside.push(u));
@@ -121,13 +120,13 @@ for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
   await page.waitForTimeout(400);
   for (const u of outside) fail(`the play file (${where}) loaded ${u}, outside the file`);
   const home = await links();
-  if (home.length !== siteLinks.length - notCarried) fail(`the play file (${where}) has ${home.length} links, the Labs page ${siteLinks.length} (${notCarried} not carried)`);
+  if (home.length !== siteLinks.length) fail(`the play file (${where}) has ${home.length} links, the Labs page ${siteLinks.length}`);
   for (const h of home) { const u = new URL(h); if (!u.searchParams.get('play') || u.pathname !== new URL(href).pathname) fail(`the play file (${where}) links to ${h}, not a route of its own`); }
   if (where === 'file') routes = [...new Set(home)];
 }
 // ?list: the list, with no engine at all
 await page.goto(PLAY + '?list');
-if (await page.textContent('h1') !== 'my-3D2dge' || (await links()).length !== siteLinks.length - notCarried || await page.evaluate(() => !!window.My3D2dge)) fail('the play file\'s ?list is not the list alone (no engine)');
+if (await page.textContent('h1') !== 'my-3D2dge' || (await links()).length !== siteLinks.length || await page.evaluate(() => !!window.My3D2dge)) fail('the play file\'s ?list is not the list alone (no engine)');
 await page.goto(PLAY + '?list');
 // each page it carries, letter for letter: the page's own file as prepare() makes it (its links routes, its modules inert)
 const got = await page.evaluate(() => Object.fromEntries(__play.ids().map(id => [id, __play.page(id)])));
@@ -176,11 +175,11 @@ for (const r of ['/?play=emberdeep', '/?play=3d-action#action']) {
   for (const e of errors) fail(`${r} (served): page error: ${e}`);
 }
 // the way back: a page's All labs link comes back to the play file's home, Emberdeep, at the page's place (?#<page id>:
-// the Mocap Lab's stage in the Workshop); the game's Every page button (Settings, Help, About) to the list
-await page.goto(PLAY + '?play=mocap-lab');
+// the Asset Lab's shelf in the Workshop); the game's Every page button (Settings, Help, About) to the list
+await page.goto(PLAY + '?play=asset-lab');
 await Promise.all([page.waitForURL(u => !new URL(u).searchParams.get('play')), page.locator('a.to-labs').click()]);
-const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'keep/mocap_lab' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
-if (!back) fail('?play=mocap-lab: its way back didn\'t reach the Mocap Lab\'s stage in Emberdeep\'s Workshop, the play file\'s home');
+const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'keep/asset_lab' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
+if (!back) fail('?play=asset-lab: its way back didn\'t reach the Asset Lab\'s shelf in Emberdeep\'s Workshop, the play file\'s home');
 await page.goto(PLAY + '?play=emberdeep');
 await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.sceneName === 'title'); await windows(page).open('help/about');
 await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), windows(page).row('Every page').catch(() => {})]);   // (the page is gone as it is pressed)
@@ -198,7 +197,7 @@ for (const [where, list] of [['the Labs page', SITE + '/labs'], ['the play file\
 }
 
 /* the way back: each lab's "All labs" link, and the game's Settings (Help, About) */
-const LABS_BACK = ['mocap-lab', 'asset-lab'], LABS_UP = ['mocap-lab'];
+const LABS_BACK = ['asset-lab'];
 for (const lab of LABS_BACK) {
   await page.goto(SITE + '/' + lab);
   const a = page.locator('a.to-labs');
@@ -211,17 +210,8 @@ await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.sceneName
 await Promise.all([page.waitForURL(/\/labs\.html$/), windows(page).row('Every page').catch(() => {})]);
 if (await page.textContent('h1') !== 'Labs') fail('the Settings button (Every page) did not open the Labs page');
 
-/* held upright on a phone, every lab's picture fills the screen (the engine's portrait sizing) */
+/* the Asset Lab held upright on a phone: nothing runs off its side, and picking an entry draws it */
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-for (const lab of LABS_UP) {
-  await phone.goto(SITE + '/' + lab);
-  await phone.waitForTimeout(500);
-  const fills = await phone.evaluate(() => { const sc = (window.__mocap || window.__game).game.screen; return sc.W * sc.S >= sc.canvas.width - sc.S && sc.H * sc.S >= sc.canvas.height - sc.S; });
-  if (!fills) fail(lab + ': the picture does not fill an upright phone');
-  const cut = await phone.evaluate(() => [...document.querySelectorAll('.controls button, .top button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.textContent.trim()));
-  if (cut.length) fail(lab + ': buttons run off an upright phone: ' + cut.join(', '));
-}
-// the Asset Lab is a page, not a picture: upright on a phone, nothing runs off its side, and picking an entry draws it
 await phone.goto(SITE + '/asset-lab#barrel');
 await phone.waitForTimeout(500); await phone.evaluate(() => document.getElementById('grid').scrollIntoView()); await phone.waitForTimeout(500);   // (a tile draws as it comes into view)
 const wide = await phone.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, shown: !document.getElementById('pick').hidden && __assets.S.sel.id === 'barrel' && document.getElementById('pickName').textContent.includes('barrel'), tiles: document.querySelectorAll('#grid .tile canvas').length }));   // (the link's own entry: the stage always shows one)
@@ -231,4 +221,4 @@ if (!wide.shown || !wide.tiles) fail('asset-lab: #barrel did not show the barrel
 await browser.close();
 server.close();
 if (problems.length) { console.error('labs check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file (${threeD.size} pages in 3D), each page's own settings, ${moved} of the editions' old addresses at their kits, the way back from 2; the way back from ${LABS_BACK.length} labs and the game, ${LABS_UP.length} lab${LABS_UP.length === 1 ? '' : 's'} ${LABS_UP.length === 1 ? 'fills' : 'fill'} an upright phone, ${LABS_UP.length === 1 ? 'its' : 'their'} buttons on screen, the Asset Lab fits one`);
+console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file (${threeD.size} pages in 3D), each page's own settings, ${moved} of the editions' old addresses at their kits, the way back from 2; the way back from the Asset Lab and the game; the Asset Lab fits an upright phone`);
