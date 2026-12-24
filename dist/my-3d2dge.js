@@ -2,7 +2,7 @@
 my-3D2dge v0.186.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
-HOW TO READ IT. It is 4.0 MB: never read it whole.
+HOW TO READ IT. It is 4.1 MB: never read it whole.
 1. Read the manual, the API card, whole: lines 13 to 614. It is enough to build a game from.
 2. To build a genre, or make a game look good, search the guide: lines 616 to 998 (its headings start with ##, its recipes with **).
 3. For more on one thing, go to its section: the list of them, each with its line, starts at line 1000.
@@ -524,7 +524,7 @@ dance and music (29): 'groove' | 'jig' | 'whirl' | 'hopak' on game.audio's beat;
 hand to hand (11h): E.handOver(giver, taker, { pass() {} }) plays 'give' on one and 'receive' on the other (bodies or figures, face to face an arm and a half apart) and calls pass as the hands meet; arms: true for 'offer' and 'accept' (both arms); side, takerSide: 1 | -1. Whose the thing is, is the game's
 eating and drinking (11n): hero.play('drink', { on: { swig() {} } }) the hand to the mouth, the elbow out, the head tipped back (1.16 s; swig is the moment); hero.play('eat', { on: { bite() {} } }) the head down to the hand, then a chew (1.4 s). The left hand unless side: 1; it walks on, a crouch ends it. { thing: 'mug' } draws a mug in that hand; any other flask is the game's to draw
 reading, examining and sweeping (19w): hero.play or rig.play 'read' (a book or a map held wide before the chest, the head down to it: it stays until let go, the body walking on at half its speed) | 'examine' (the side's hand up before the chin, turned one way and the other: 1.95 s; { side: -1 } the left) | 'sweep' (both hands on one steep broom handle, the left at the chest, side to side, looped until let go, the body walking slowly under it). Three more tables of E.GESTURES, of the rank work; what is held is the game's to draw: rig.hand(side)
-tools (32): hero.play('hoe' | 'pick' | 'spade' | 'axe' | 'hammer' | 'scythe' | 'net', { at: [x, y, z], loop: true, on: { struck() {} } }), act.finish() as the button is let go: the head comes down on that spot (null: it is out of his reach); 'pullUp' { other: turnip, take: true, on: { give() {} } }: strained out of the ground; 'shakeIt' { at, on: { shook() {} } };  animals: hero.pet(hound) (its figure is told act.otherState()), hero.play('coax'), hen.carry = 'cradle' and E.cradled(hero, hen);  your own: E.tool('rake', { ...E.TOOLS.hoe, head(w, K) {} })
+tools (32): hero.play('hoe' | 'pick' | 'spade' | 'axe' | 'hammer' | 'scythe' | 'net', { at: [x, y, z], loop: true, on: { struck() {} } }), act.finish() as the button is let go: the head comes down on that spot (null: it is out of his reach); 'pullUp' { other: turnip, take: true, on: { give() {} } }: strained out of the ground; 'shakeIt' { at, on: { shook() {} } };  animals: hero.pet(hound) (its figure is told act.otherState(); hero.canPet(hound): would it begin, for a prompt), hero.play('coax'), hen.carry = 'cradle' and E.cradled(hero, hen);  your own: E.tool('rake', { ...E.TOOLS.hoe, head(w, K) {} })
 rig.J (joints), rig.worldOffset(p), rig.clips.play(name) (captured motion: docs/CLIPS.md);  your own: E.Humanoid.pose(id, (J, w) => {}), .weapon(id, { length, draw(w) }), .off(id, { kind, rest, draw(w) }), .hat(id, draw)
 ```
 **Blob** (12; slimes, bats, imps): `new E.Blob({ R: 6, colors: { dk, base, lt }, ears: 'rabbit' | 'cat', horns, wings, feet, tail, mouth: true | 'fangs' })`, `update(dt, { look: [dx, dy], squash: -.4..0.4, walk: 0..1, flap: 0..1, hang })`,
@@ -1019,124 +1019,124 @@ The line each starts on; the comment there is its manual.
   5901 10e. PATHS
   5955 10i. CAMERA WINDOW AND FRAMING
   5982 10j. PLAYERS AND SPLIT SCREEN
-  6150 10l. MORE INPUT
-  6212 11. HUMANOID RIG
-  7759 11b. HEAD TURN
-  7849 11c. ACTIONS
-  8294 11d. CARRY
-  8383 11e. REACTIONS
-  8510 11p. THE MOVES' POSES
-  8867 11f. GESTURES
-  9243 11g. THE FIRST STEP
-  9288 11h. HAND TO HAND
-  9334 29. DANCE AND MUSIC
-  9626 11i. FEET THAT STAY PUT
-  9733 11j. CONTACTS
-  9864 11k. THE WALK'S WEIGHT
-  9938 11l. EVENTS
- 10053 11m. WHAT A BODY IS
- 10164 11n. EATING AND DRINKING
- 10191 12. BLOB RIG
- 10291 33. BEASTS
- 11158 13. TILE MAP
- 11990 13c. SLOPES
- 12117 13d. GRIP
- 12134 13e. WATER WITH DEPTH
- 12165 13f. CARRY AND WIND
- 12200 13g. FROM THE SIDE
- 12330 13b. MATERIALS
- 12596 14. FLOW FIELD
- 12741 15. TEXTURE HELPERS for floorTex functions
- 12806 16. PLATFORM MAP
- 13248 16b. PLATFORMER
- 13485 16c. TRAVERSAL
- 14315 16d. PLATFORMER HITS
- 14400 16e. PLATFORMER STOMPS
- 14455 16f. PLATFORMER TWIRL
- 14592 16g. PLATFORMER SLIPPING GRIP
- 14631 16h. PLATFORMER BREAKFALL
- 14680 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 14708 37. PLATFORMER VERBS
- 15278 17. BODY
- 15346 17b. ACTIONS
- 15499 26. TWO BODIES
- 16092 17c. MOVER
- 16944 17e. MOVER ACROBATICS
- 17110 17f. MOVER HANDS
- 17236 38. CATCHING
- 17851 17g. MOVER REACTIONS
- 17969 17h. MOVER HITS
- 18050 17i. MOVER SWIMMING
- 18160 17j. MOVER LEDGES
- 18327 17k. MOVER STOMPS
- 18391 17l. MOVER TWIRL
- 18449 17m. MOVER SHOVES
- 18564 17n. MOVER SWING
- 18708 17o. MOVER POLES
- 18886 17p. MOVER RAILS
- 19040 35. WAYS
- 19749 17q. MOVER ANALOG
- 19891 17r. MOVER JUMP BY THE BUTTON
- 19921 17s. MOVER BONK
- 19990 17t. MOVER AIR STEERING
- 20044 17u. MOVER LANDING BY SPEED
- 20079 17v. MOVER OFF AN EDGE
- 20102 17w. MOVER ON A SLOPE
- 20118 17x. MOVER DOWNHILL SLIDE
- 20202 17y. MOVER TRACTION
- 20256 17z. MOVER BRACING
- 20296 19. MOVER SLIPPING GRIP
- 20341 19b. MOVER LADDERS
- 20532 19c. PLUNGE
- 20601 19d. MOVER STUMBLE
- 20681 19e. MOVER HOT GROUND
- 20747 28. AILMENTS
- 21341 19f. MOVER BREAKFALL
- 21375 19g. MOVER HITS BY SIDE AND WEIGHT
- 21428 19h. MOVER CLEARANCE
- 21513 19i. MOVER UNDER THE WATER
- 21619 19j. MOVER CARRYING BY WEIGHT
- 21782 19k. MOVER BLADE DRAWN AND PUT AWAY
- 21855 19l. MOVER CROUCH SLIDE
- 21948 19m. MOVER TURNING TO FACE
- 22013 19n. MOVER FORCES
- 22116 17d. PERCEPTION
- 22182 19o. MOVER ROLLING ON
- 22233 19p. MOVER SWING DIVE
- 22266 19q. MOVER SIDLING AND SQUEEZING
- 22416 19s. MOVER COVER
- 22591 19t. MOVER BUMPING INTO PEOPLE
- 22663 36. FRIENDS
- 23337 19u. MOVER STARTLED, AND LOOKING BACK
- 23429 19v. MOVER KNEELING TO WORK
- 23587 19w. READING AND EXAMINING
- 23622 32. TOOLS
- 23917 19x. MOVER GUARD
- 24044 27. THE STEP AND THE BLADE
- 24630 19y. MOVER SETTING DOWN
- 24704 19z. MOVER A SEAT TO RIDE
- 25099 31. HOLDS
- 25974 19a. MOVER AIMING
- 26109 30. THE OTHER HAND
- 26725 19r. RISE INTO STRIDE
- 26760 25. DOWN, AND UP AGAIN
- 27375 18. BULLETS
- 27455 20. AUDIO
- 27859 21b. BACKDROPS
- 28016 21c. PROPS
- 28152 21e. SHAPES
- 28740 21g. SOLID SHAPES
- 28924 21f. THE CORE LIBRARY
- 28996 24. THINGS WORKED BY HAND
- 29537 34. HEAVY THINGS
- 30286 21. UI
- 30854 21d. SHELL
- 31594 22. GPU LIGHTING (WebGPU)
- 31944 23. SESSIONS
- 32392 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 32632 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 32946 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 33558 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  6154 10l. MORE INPUT
+  6216 11. HUMANOID RIG
+  7763 11b. HEAD TURN
+  7853 11c. ACTIONS
+  8298 11d. CARRY
+  8387 11e. REACTIONS
+  8514 11p. THE MOVES' POSES
+  8871 11f. GESTURES
+  9247 11g. THE FIRST STEP
+  9292 11h. HAND TO HAND
+  9338 29. DANCE AND MUSIC
+  9630 11i. FEET THAT STAY PUT
+  9737 11j. CONTACTS
+  9868 11k. THE WALK'S WEIGHT
+  9942 11l. EVENTS
+ 10057 11m. WHAT A BODY IS
+ 10168 11n. EATING AND DRINKING
+ 10195 12. BLOB RIG
+ 10295 33. BEASTS
+ 11163 13. TILE MAP
+ 11995 13c. SLOPES
+ 12122 13d. GRIP
+ 12139 13e. WATER WITH DEPTH
+ 12170 13f. CARRY AND WIND
+ 12205 13g. FROM THE SIDE
+ 12335 13b. MATERIALS
+ 12601 14. FLOW FIELD
+ 12746 15. TEXTURE HELPERS for floorTex functions
+ 12811 16. PLATFORM MAP
+ 13253 16b. PLATFORMER
+ 13490 16c. TRAVERSAL
+ 14320 16d. PLATFORMER HITS
+ 14405 16e. PLATFORMER STOMPS
+ 14460 16f. PLATFORMER TWIRL
+ 14597 16g. PLATFORMER SLIPPING GRIP
+ 14636 16h. PLATFORMER BREAKFALL
+ 14685 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 14713 37. PLATFORMER VERBS
+ 15283 17. BODY
+ 15351 17b. ACTIONS
+ 15504 26. TWO BODIES
+ 16097 17c. MOVER
+ 16949 17e. MOVER ACROBATICS
+ 17115 17f. MOVER HANDS
+ 17241 38. CATCHING
+ 17856 17g. MOVER REACTIONS
+ 17974 17h. MOVER HITS
+ 18055 17i. MOVER SWIMMING
+ 18165 17j. MOVER LEDGES
+ 18332 17k. MOVER STOMPS
+ 18396 17l. MOVER TWIRL
+ 18454 17m. MOVER SHOVES
+ 18569 17n. MOVER SWING
+ 18713 17o. MOVER POLES
+ 18891 17p. MOVER RAILS
+ 19045 35. WAYS
+ 19754 17q. MOVER ANALOG
+ 19896 17r. MOVER JUMP BY THE BUTTON
+ 19926 17s. MOVER BONK
+ 19995 17t. MOVER AIR STEERING
+ 20049 17u. MOVER LANDING BY SPEED
+ 20084 17v. MOVER OFF AN EDGE
+ 20107 17w. MOVER ON A SLOPE
+ 20123 17x. MOVER DOWNHILL SLIDE
+ 20207 17y. MOVER TRACTION
+ 20261 17z. MOVER BRACING
+ 20301 19. MOVER SLIPPING GRIP
+ 20346 19b. MOVER LADDERS
+ 20537 19c. PLUNGE
+ 20606 19d. MOVER STUMBLE
+ 20686 19e. MOVER HOT GROUND
+ 20752 28. AILMENTS
+ 21346 19f. MOVER BREAKFALL
+ 21380 19g. MOVER HITS BY SIDE AND WEIGHT
+ 21433 19h. MOVER CLEARANCE
+ 21518 19i. MOVER UNDER THE WATER
+ 21624 19j. MOVER CARRYING BY WEIGHT
+ 21787 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 21860 19l. MOVER CROUCH SLIDE
+ 21953 19m. MOVER TURNING TO FACE
+ 22018 19n. MOVER FORCES
+ 22121 17d. PERCEPTION
+ 22187 19o. MOVER ROLLING ON
+ 22238 19p. MOVER SWING DIVE
+ 22271 19q. MOVER SIDLING AND SQUEEZING
+ 22421 19s. MOVER COVER
+ 22596 19t. MOVER BUMPING INTO PEOPLE
+ 22668 36. FRIENDS
+ 23342 19u. MOVER STARTLED, AND LOOKING BACK
+ 23434 19v. MOVER KNEELING TO WORK
+ 23592 19w. READING AND EXAMINING
+ 23627 32. TOOLS
+ 23926 19x. MOVER GUARD
+ 24053 27. THE STEP AND THE BLADE
+ 24639 19y. MOVER SETTING DOWN
+ 24713 19z. MOVER A SEAT TO RIDE
+ 25108 31. HOLDS
+ 25990 19a. MOVER AIMING
+ 26125 30. THE OTHER HAND
+ 26741 19r. RISE INTO STRIDE
+ 26776 25. DOWN, AND UP AGAIN
+ 27391 18. BULLETS
+ 27471 20. AUDIO
+ 27875 21b. BACKDROPS
+ 28032 21c. PROPS
+ 28168 21e. SHAPES
+ 28756 21g. SOLID SHAPES
+ 28940 21f. THE CORE LIBRARY
+ 29012 24. THINGS WORKED BY HAND
+ 29553 34. HEAVY THINGS
+ 30302 21. UI
+ 30870 21d. SHELL
+ 31610 22. GPU LIGHTING (WebGPU)
+ 31960 23. SESSIONS
+ 32408 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 32648 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 32962 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 33574 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -5987,7 +5987,8 @@ Game.prototype._camAim = function (tx, ty) {
  *    number), name ('P2') and color. A pause says who paused, a lost controller names its player, the Controls screen
  *    has a page each. game.splitScreen(n, { layout, follow }): two to four viewports, each its own camera (viewport.follow,
  *    viewport.focus), the scene drawn once in each (r.viewport says which: { i, x, y, w, h }) and scene.hud(r) once over
- *    the whole screen; GPU lighting off while split. A scene's start ends a split. With views: ['iso', 'topdown', ...]
+ *    the whole screen (three in a grid leave a corner, dark: hud(r) may draw there); GPU lighting off while split. A
+ *    scene's start ends a split. With views: ['iso', 'topdown', ...]
  *    each viewport has a view of its own too: one scene in two to four views at once, to judge a move by (the
  *    playground's sheet), or a map beside the play.
  * ============================================================================= */
@@ -6142,7 +6143,10 @@ HOOKS.frame = (game, shx, shy) => {
     });
   } finally { r.viewport = null; }   // (also where a draw threw: the next frame, split or not, begins in no viewport)
   r._items.length = 0; r._decals.length = 0; r._overlays.length = 0; r._only = true;
-  r.overlay(g => { for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); } });
+  r.overlay(g => {
+    const [a, b, c, d] = S.vps; if (c && !d && b.y === a.y && c.y > b.y) px.rect(g, b.x - S.gap, c.y - S.gap, b.w + S.gap, c.h + S.gap, '#05040a');   // (the corner three in a grid leave: no view draws there, so what an earlier frame left would stay)
+    for (const v of S.vps) { if (v.x > 0) px.rect(g, v.x - S.gap, v.y, S.gap, v.h, '#05040a'); if (v.y > 0) px.rect(g, v.x, v.y - S.gap, v.w, S.gap, '#05040a'); }
+  });
   if (sc && sc.hud) sc.hud(r);
 };
 
@@ -10898,10 +10902,11 @@ class Beast {
   }
   // where the two hands of a rider of size k hold on, sat at q: [left, right]
   _grip(q, k) { const c = Math.cos(this._an), n = Math.sin(this._an); return [-1, 1].map(d => [q[0] + (c * 5 - n * d * 1.7) * k, q[1] + (n * 5 + c * d * 1.7) * k, q[2] + 3.9 * k]); }
-  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30)
+  // ... for a figure whose state says no hands of its own (a Mover's says them with the frame's switch on alone): the words of a hand on a point (section 11j), once he is over its back. over: he is a left-handed one, told in his mirror (section 30).
+  // seatHold says which of them the seat has (1 the left, 2 the right); a Mover on a seat that fights has let go of the others, and says none where both are at something else
   _reins(s, k, over) {
-    const S = this._sad; if ((S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
-    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, E.contact('handL', over ? r : l), E.contact('handR', over ? l : r));
+    const S = this._sad, on = s.seatHold === undefined ? (s.fights ? 0 : 3) : s.seatHold | 0; if (!on || (S && !S.hands) || !E.contact || s.handL !== undefined || s.handR !== undefined || Math.abs(this._own3([+s.x || 0, over ? -(+s.y || 0) : +s.y || 0, 0])[1]) > 2.5) return s;
+    const H = S ? S.hands : this._grip(this.coat(.56, 0), k), [l, r] = H.map(p => p && (over ? [p[0], -p[1], p[2]] : p)); return Object.assign({}, s, on & 1 ? E.contact('handL', over ? r : l) : null, on & 2 ? E.contact('handR', over ? l : r) : null);
   }
   /** about how wide its shadow is: r.shadow(b.x, b.y, beast.shadow) */
   get shadow() { return (this.K.len * .5 + 2) * this._sz; }
@@ -23644,7 +23649,8 @@ E.gesture('sweep', { beats: [['to', .45], ['fro', .45]], mask: 'upper', rank: 'w
  *      a Mover with grab carries it from there on (section 17f). at: a spot, where the game moves the thing. wide: 1, half as wide as his hands are apart
  *    SHAKEN  hero.play('shakeIt', { at: [x, y, z], wide: 3, on: { shook: () => drop() } }): the trunk's middle and half its width; three jerks of .26. act.sway, -1 to 1, is how far it leans from him, for its crown. high: 15, where he takes hold; loop
  *    STROKED  const act = hero.pet(hound);  and each step what is told of the hound: rig.update(dt, act && !act.done ? act.otherState() : { ...hound, sit: true });  and each frame rig.actor(r), and the hero as ever: he is before it or behind it by the side he stands on
- *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither.
+ *      He walks round it to its side (up to 60 off), to the one he is on, or the other where a wall leaves him no room; from: 1, its right, -1, its left, or game.view: the side where he does not stand before what he strokes. null where there is room on neither, or
+ *      a fence between them: hero.canPet(hound) says so beforehand, for a prompt.
  *      Down on his heels to one whose neck is low (a cat, a hound, a sheep, a boar), and his palm goes over its coat from the crown of its head to its back, 1.15 a stroke; a wolf, a deer, a cow, a horse he strokes standing, down the neck. It leans into
  *      it (petted, petFrom, petU). time: 2.4, or loop: true till act.finish(): the stick is the game's to end it by. Its cue: stroked. With a lantern in one hand he strokes with the other. new E.Action('pet', { body, other, rig }) for any two
  *    COAXED  hero.play('coax'): down on his heels, still, a flat hand held out low, till it comes; the stick or a jump lets go. Whether it comes is the animal's (section 33: sniff, alert, prowl)
@@ -23841,7 +23847,7 @@ const TALL_T = { beats: PETS, keep: 'stroke', poses: { down: { hips: [.02, 0, -.
 // either, or it is further than he goes for it (60, and what the way round adds)
 const petPlace = A => {
   const v = A.other, b = A.body, k = b.size > 0 ? +b.size : 1, r = b.r || 5, B = A._bst, M = A.o.map === undefined ? b._m && b._m._dry || b._m : A.o.map, f = Number.isFinite(+v.facing) ? +v.facing : 0, c = Math.cos(f), n = Math.sin(f), s = A.start, o = A.o.from, V = o && typeof o === 'object' && Number.isFinite(o.fx) ? (c * o.fy - n * o.fx) : 0;
-  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .3 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
+  const mine = B ? B.petSpot(b).side : (s.y - v.y) * c - (s.x - v.x) * n < 0 ? -1 : 1, first = V ? (Math.abs(V) < .1 ? mine : V > 0 ? -1 : 1) : +o ? Math.sign(+o) : mine; A._f0 = faceOf(b) || 0;
   // the animal's own frame: how far ahead of its middle, how far to its right; how long and how wide it is, with his own half of the room between
   const own = (x, y) => [(x - v.x) * c + (y - v.y) * n, (y - v.y) * c - (x - v.x) * n], out = (a, w) => [v.x + a * c - w * n, v.y + a * n + w * c], z = B ? B._sz : 1, nose = B ? Math.max(B._own3(B.mouth())[0] * z, (B._f1 + 2) * z) : v.r || 5, tail = B ? (B._f0 - 3) * z : -(v.r || 5), wide = B ? Math.max(...B.K.body.map(q => q[2])) * z + 2.5 * k : (v.r || 5) + 2.5 * k;
   const free = P => { if (!M || !M.standable) return true; let h = s.z; for (let i = 1; i < P.length; i++) { const [p, q] = [P[i - 1], P[i]], m = Math.max(1, Math.ceil(flatOf(q[0] - p[0], q[1] - p[1]) / 2)); for (let j = i > 1 ? 0 : 1; j <= m; j++) { const x = lerp(p[0], q[0], j / m), y = lerp(p[1], q[1], j / m); if (!M.standable(x, y, h, r, HEIGHTS.step, b.h || 0)) return false; if (M.groundAt) h = M.groundAt(x, y, r, h + HEIGHTS.step); } } return true; };
@@ -23906,9 +23912,12 @@ if (Mover.prototype._cwKind) {   // (carry: 'cradle', one more way to carry besi
 }
 /** strokes an animal (section 32's pet): hero.pet(hound). It goes to its side, down to one that is low, and strokes it for o.time seconds (2.4), or with loop: true till the action's finish(). animal: a body whose rig is an E.Beast (or o.rig), or the beast itself. from: which side of it: 1 its right, -1 its left, or game.view: the
  *  one on which it is not hidden behind him (left out: the one he is on; the other where there is no room there). Its figure is told act.otherState(). Returns the action, or null where it is not free to, there is no room on either side, or the animal is over 60 units off. A light thing in one hand stays there: the other strokes */
-Mover.prototype.pet = function (animal, o = {}) {
-  if (!animal || this._busy() || !this.onGround || this.seated || this.lifting || !(Math.hypot(animal.x - this.x, animal.y - this.y) < 60 * this.size) || Math.abs((animal.z || 0) - this.z) > HEIGHTS.step + 4) return null; const H = this.holding; if (H && !(this._cwKind && this._cwKind(H) === 'hand')) return null;
-  return this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o));
+Mover.prototype.pet = function (animal, o = {}) { const H = this.holding; return petFree(this, animal) ? this.play('pet', Object.assign({ other: animal }, H ? { side: this.carrySide < 0 ? 1 : -1 } : null, o)) : null; };
+const petFree = (b, v) => { const H = b.holding; return !(!v || b._busy() || !b.onGround || b.seated || b.lifting || !(Math.hypot(v.x - b.x, v.y - b.y) < 60 * b.size) || Math.abs((v.z || 0) - b.z) > HEIGHTS.step + 4 || (H && !(b._cwKind && b._cwKind(H) === 'hand'))); };
+/** would hero.pet(animal, o) begin from where he stands (section 32)? For a game that offers it by a prompt: false with a fence between them, with no room for him on either side of it, too far off, or as he is busy. Nothing is begun and nobody moved. It goes over the ground of his way there, so ask it of what is in his reach, a few times a second */
+Mover.prototype.canPet = function (animal, o = {}) {
+  if (!petFree(this, animal)) return false; const v = animal, B = [o.rig, v.rig, v].find(q => E.Beast && q instanceof E.Beast) || null, at = { x: { value: +v.x }, y: { value: +v.y }, z: { value: +v.z || 0 }, facing: { value: +v.facing || 0 } };
+  return petPlace({ body: this, other: v, o, start: { x: this.x, y: this.y, z: this.z }, _bst: B && B !== v ? Object.create(B, at) : B });   // (its figure as it will be there: where its body is now)
 };
 }
 /* ---- 32 ends ---- */
@@ -25129,7 +25138,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      figures, where not their rig), lump (section 26), reach (seize: how far off it takes: hug 18, pin 36, blades 28, behind 22 and how thick they are), force: true (seize: a roll does not save him), bonds, at, foot: -1 (his left), floor (no map: how high).
  *      read: kind, by, held, left, wrench, time, faint, phase ('grab', 'held', 'out', 'over'), over, action (the E.Action that plays, or null); for one step: struck (the grab closes; the slam lands), struggled, brokeFree, covered. Of a Mover: seized (the
  *      hold that has it), seizing (the one it has), brokeFree, struggled; heldBy while it has no step of its own, so nothing else picks it up. One who is no Mover, held by one that is, says what he asks for by h.ctl, each step (a rider by r.ctl)
- *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
+ *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him, as near as the two bodies let it by their sizes (2.5 units between two of a size, 5 before one of 1.32): its head under his chin or beside his head, its face free over his arm. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
  *      goes 0 to 1, its arms fall, its tugs with them; then it is let down without a sound and sleeps (over: 'asleep'; a Mover by section 28's, sleep: seconds). Let go of before, it comes to. h.end('cutDown'), h.end('takedown') from there
  *    BLADE ON BLADE  hero.seize(foe, 'blades', { press: 0, heldPress: .15 }): left is by's share of it, .5 even. A press of either takes tug, the stick held against the other .22 a second, press and heldPress what one with nobody at his buttons leans on it
  *      by itself. The two go to and fro over ground (16); whoever has it all, or the more after time (2.4), throws the other open (overpower: over 'won' for by, 'lost'). Two Movers: each by its own update's buttons; else update(dt, ctl, byCtl)
@@ -25242,9 +25251,9 @@ const CLAWS = { ...STAND, h: [-.08, 0, .84], t: [.52, 0, 0], n: [.5, 0], y: [0, 
 const GROPES = arms([-.02, .3, .93], { ...STAND, h: [-.04, 0, .84], t: [.3, 0, 0], n: [.6, 0], y: [0, .1], r: [.2, .34, 0], l: [-.24, .34, 0], b: [-.2, .4, .9] });
 const ATBOOT = [.5, .06, .3], OVERUP = [-.08, .16, .97];   // (a hand at his boot on its chest, a hand up behind its head for him)
 /* ---- by the neck, from behind ---- */
-const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.62, .1], y: [0, .6], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
+const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.5, -.2], y: [0, .5], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
 const PRIESOFF = arms([.62, -.08, .2], { ...CHOKED, h: [.18, 0, .9], t: [.16, .1, 0], n: [.32, -.12], y: [0, .1], r: [.42, .24, 0], l: [-.06, .26, .02], b: [.3, .7, -.6] }), GIVESWAY = { h: [-.22, .05, .76], t: [-.36, .14, -.35], n: [.3, .35], R: [.5, .5, -.3], r: [-.52, .28, 0], l: [.24, .28, 0] };   // (the arm prised off his throat; and who has him, his weight thrown back on it)
-const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .1, -.2], n: [.05, .3], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
+const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .16, -.2], n: [.05, .52], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
 /* ---- in jaws ---- */
 const BITTEN = { ...STAND, h: [0, 0, 0], t: [-1.95, 0, 0], g: [0], n: [-2.3, 0], y: [0, .2], q: [-1.7, 0], f: [-1.6], R: [.1, .8, .5], L: [.1, .8, .5], r: [.62, .16, -.42], l: [.56, .2, -.5], b: [-.3, .5, -.8], k: [.4, .2, 1], o: [0] };
 const PRIES = arms([.3, .3, .92], { t: [-.62, 0, 0], n: [-.05, 0], q: [-.2, 0], f: [-.8], r: [.55, .3, -.3], l: [.4, .34, -.62], h: [0, 0, .06] });   // (sat up in them, both hands under the upper one)
@@ -25423,8 +25432,8 @@ const HOW = {
     return [H, { seized: 'pin', down: 1, lie: 'back', ...HURTS }, by && { x: H.x + Math.cos(H.facing) * h, y: H.y + Math.sin(H.facing) * h, z: H.z, facing: H.facing + PI }, by && { seizing: 'pin', crouch: true, ...E.contact('handR', p(-1)), ...E.contact('handL', p(1)) }];
   },
   behind({ by, me, it, f, c, n, v, o, rh, put: P }) {
-    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0));   // (off: how far that arm is prised from his throat)
-    return [at, { seized: 'behind', ...HURTS, ...w }, P(by), { seizing: 'behind', ...w, ...E.contact(me.o.lefty ? 'handR' : 'handL', ribs(at, it, 1.06, .55 + .75 * off, me.o.lefty ? -1.2 : 1.2, rh)) }];
+    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0)), s = me.o.lefty ? -1 : 1, up = throatOf(me, it), lock = sm(share(o.faint, 0) * 3), near = s > 0 ? 'handL' : 'handR', far = s > 0 ? 'handR' : 'handL';   // (off: how far that arm is prised from his throat; lock: his other hand on that wrist, as he puts him to sleep)
+    return [at, { seized: 'behind', ...HURTS, ...w, ...(share(o.faint, 0) > .6 ? { expr: 'calm' } : null) }, P(by), { seizing: 'behind', ...w, ...E.contact(near, ribs(at, it, up, .55 + .75 * off, 1.2 * s, rh)), ...E.contact(far, ribs(at, it, up - .16, 1.1, -.5 * s, rh), lock) }];
   },
   // by the foot: in a trap (o.at: where), or in the hand of one who lies before him; foot: -1 his left
   foot({ by, held, me, it, o, put: P }) {
@@ -25436,7 +25445,13 @@ const HOW = {
   bound({ by, held, o, put: P }) { return [P(held), { seized: 'bound', ...(o.bonds ? { bonds: String(o.bonds) } : null), ...HURTS }, by && P(by), by && {}]; },
   jaws({ by, held, o, put: P }) { const S = toldAt(o.at, held) || { ...P(held), pitch: 0, bank: 0 }, A = S.facing + PI / 2; return [{ x: S.x, y: S.y, z: S.z, facing: A }, { seized: 'jaws', air: true, flail: 1, ...HURTS, ...(S.pitch || S.bank ? { backPitch: -S.bank, backBank: S.pitch } : null) }, by && P(by), by && {}]; }
 };
-const nearBehind = (me, it) => { const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED); return (V3.lerp(J.hipC, J.shC, .5)[0] + me.o.torsoW * .5) * me.k - (V3.lerp(K.hipC, K.shC, .4)[0] - it.o.torsoW * .5) * it.k; };
+// how far before one who has him by the neck he stands: as near as his back and his head are before its chest, under its chin or beside its head, and not in them (as they are drawn: trunks as thick lines, heads as balls), whatever the sizes and builds of the two
+const nearBehind = (me, it) => {
+  const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED), side = (q, p) => [p[0] * q.k, p[1] * (q.o.lefty ? -q.k : q.k), p[2] * q.k], M = p => side(me, p), I = p => side(it, p), a = M(J.hipC), b = M(J.shC), c = M(J.head), ab = V3.sub(b, a), l = V3.dot(ab, ab), half = me.o.torsoW * .5 * me.k, back = it.o.torsoW * .5 * it.k, S = [[I(V3.lerp(K.hipC, K.shC, .4)), back], [I(K.shC), back], [I(K.head), it.o.headR * .8 * it.k]];
+  const room = d => Math.min(...S.map(([p, r]) => { const q = [p[0] + d, p[1], p[2]], u = clamp(V3.dot(V3.sub(q, a), ab) / l, 0, 1); return Math.min(V3.len(V3.sub(q, V3.lerp(a, b, u))) - half, V3.len(V3.sub(q, c)) - me.o.headR * .8 * me.k) - r; })), most = 12 * Math.max(me.k, it.k); let d = 0; while (d < most && room(d) < 0) d += .25; return d;
+};
+// how far up his spine the arm lies that has him by the neck: over his collar, and one as thick as a big one's lower, so that it is under his chin and not across his face
+const throatOf = (me, it) => 1.06 - .7 * Math.max(0, me.o.limbW * me.k - it.o.limbW * it.k) / (it.o.torso * it.k);
 // on a back: his seat, or his hands, where that is; his left hand on its crown (a neck), in what grows there before him (a back); and his right one too when he needs both
 const rides = (kind, by, held, me, S, o, P) => {
   const m = me.k, cling = kind === 'back', legs = UPTO[kind] * me.o.hipZ * m, f1 = S.facing, cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), cb = Math.cos(S.bank), sb = Math.sin(S.bank), pt = (x, y, z) => { const X = x * cp - z * sp, Z = x * sp + z * cp, Y = y * cb + Z * sb, U = Z * cb - y * sb; return [S.x + X * Math.cos(f1) - Y * Math.sin(f1), S.y + X * Math.sin(f1) + Y * Math.cos(f1), S.z + U]; };
@@ -25524,7 +25539,8 @@ pair('tackle', { stays: true, beats: [['coil', .16], ['leap', .2], ['strike', .2
 });
 
 /* ---- by the neck, from behind ---- */
-const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : spot(A, 'throat', 1))], ['handR', a, b, A => (A.me.o.lefty ? spot(A, 'throat', -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
+const atThroat = (A, s) => (A.c < 1.4 ? spot(A, 'throat', s) : ribs(A.other, A.it, throatOf(A.me, A.it), .55, 1.2 * s, A.o.otherRig));   // (as it comes there; and once it has it, where the hold goes on from: as low on it as that arm is thick)
+const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : atThroat(A, 1))], ['handR', a, b, A => (A.me.o.lefty ? atThroat(A, -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
 const CREEPS = { h: [-.02, .08, .78], t: [.28, .16, .25], g: [.15], n: [.3, .15], y: [0, 0], R: [.1, .6, -.35], L: [.62, .3, .2], r: [-.36, .18, 0], l: [.38, .18, 0], b: [.8, .45, .2] };
 const GRIPPED = { ...CHOKED, h: [.2, 0, 1.04], t: [-.5, .1, 0], n: [-.85, -.1], R: [.2, .6, .45], L: [.35, .3, .5], r: [.3, .2, .16], l: [.02, .2, .02], o: [0] };
 /** his arm round its neck from behind: seizing: 'behind' and seized: 'behind' go on from it (section 31). other */
@@ -30207,9 +30223,9 @@ class Heavy extends Fixture {
   constructor(sol, o = {}) {
     super(sol, o); for (const k of ['x', 'y', 'z']) Object.defineProperty(this, k, { value: 0, writable: true, enumerable: true, configurable: true });   // (its own: a fixture's are worked out from its solid)
     /** x, y, z: where it is now, its place on the floor (z: of a gate, how high it is up); floor: of a gate, the height it stood at; facing: the way it faces, and a post or a table goes over; dir: which way that is, once
-     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; gone: seconds since a post went past it; rest: how far over it comes to lie then, radians; out: how much of a chain is drawn out; turn: rounds made of a
+     *  somebody is at it; tilt: how far a post or a table leans, radians; lean: of the way to its balance, 0 to 1; share: what the heaves have gained of that; gone: seconds since a post went past it; rest: how far over it comes to lie then, radians; out: how much of a chain is drawn out; turn: rounds made of a
      *  winch, radians of a capstan; turn0: where a capstan's turn began; spun: how far a cart's wheels or a ball have rolled, radians (a ball's over its front); heading: the way a ball goes; v: the speed of what goes by itself, a cart's ahead, a capstan's turn, a gate's fall; vx, vy: a ball's */
-    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = this.rest = this.heading = undefined; this.tilt = this.lean = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
+    this.x = sol.px; this.y = sol.py; this.z = this.floor = sol.z; this.facing = this._p0[2]; this.dir = this.gone = this.rest = this.heading = undefined; this.tilt = this.lean = this.share = this.out = this.turn = this.turn0 = this.spun = this.v = this.vx = this.vy = 0;
     /** fell: true for the step it lands; bumped: how fast it was, for the step it runs into something, else false; stuck: something stops who works it */
     const F = FIXTURES[sol.shape] || {}; this.fell = this.bumped = this.stuck = false; this._only = o.dir !== undefined ? o.dir : F.dir; this._by = o.by !== undefined ? o.by : F.by;   // (_only: the one way it goes over, or round; _by: 'wheel', what the entry or the placement says of it: by, of a fixture, is who worked it last)
     this._here = true; this._hv = { L: [], n: sizeUp(this, this.way), way: this.way, idle: 0 }; if (this.way === 'haul' && this.map && this.map.solids) { const i = this.map.solids.indexOf(sol); if (i >= 0) this.map.solids.splice(i, 1); }   // (a chain that hangs there stops nobody)
@@ -30244,7 +30260,7 @@ class Heavy extends Fixture {
   }
   /** there at once, at its end (1) or as it was (0), with nothing told of it: a room come back to, a saved game. A chain and a winch by any share of their way */
   set(at) {
-    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if ((w === 'topple' || w === 'upend') && this.dir === undefined) { this.facing = this.dir = (w === 'topple' ? wayOf4 : wayOf2)(this, said(this._only, this.facing)); } if (w === 'topple') { this.gone = this.rest = undefined; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
+    const w = this.way, n = this._hv.n, q = clamp(+at || 0, 0, 1); if ((w === 'topple' || w === 'upend') && this.dir === undefined) { this.facing = this.dir = (w === 'topple' ? wayOf4 : wayOf2)(this, said(this._only, this.facing)); } if (w === 'topple') { this.gone = this.rest = undefined; this.share = 0; if (q >= 1) { goesOver(this, n, this.map); this.gone = n.falls + 9; } this.lean = q >= 1 ? 1 : 0; this.tilt = q >= 1 ? restOf(this, n) : 0; } else if (w === 'upend') { this.tilt = q >= 1 ? PI / 2 : 0; this.v = 0; } else if (w === 'haul') { this.out = q * n.drop; this.v = 0; } else if (w === 'winch') { this.turn = q * n.rounds; this.v = 0; } else if (w === 'capstan') { this.turn0 = this.turn0 || 0; this.turn = this.turn0 + q * n.rounds * TAU; this.v = 0; } else if (w === 'bear') { if (this.floor === undefined) this.floor = this.z; this.z = this.floor + q * 24; this.v = 0; }
     this.at = this.to = q; this.on = q > .5; this._moved(); return this;
   }
   /** draw it as it is now: its shape, by its solid's place and its own parameter (o goes over its solid's options: { alpha, bias, light, ... }) */

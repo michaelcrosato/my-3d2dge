@@ -85,32 +85,32 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 1270 Body; E.Body: body
 - 1294 Two bodies
 - 1299 17c. Mover; E.Mover: mover
-- 1728 Catching
-- 1733 Ways
-- 1739 Ailments
-- 1745 17d. Perception; E.Suspicion: suspicion
-- 1762 Friends
-- 1768 Tools
-- 1774 The step and the blade
-- 1779 19z. Mover a seat to ride
-- 1783 Holds; E.Hold: hold, E.Ride: ride
-- 1845 Down, and up again
-- 1849 Bullets; E.Bullets: shots
-- 1869 Audio; game.audio
-- 1903 Backdrops; E.Backdrop: backdrop
-- 1911 21c. Props
-- 1916 21e. Shapes
-- 1928 21g. Solid shapes
-- 1932 Things worked by hand; E.Fixture: fixture
-- 1963 Heavy things; E.Heavy: heavy
-- 1993 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2099 21d. Shell; E.Shell: shell
-- 2128 Gpu lighting (webgpu); game.gpu
-- 2149 Sessions
-- 2159 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2194 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2200 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2209 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1729 Catching
+- 1734 Ways
+- 1740 Ailments
+- 1746 17d. Perception; E.Suspicion: suspicion
+- 1763 Friends
+- 1769 Tools
+- 1775 The step and the blade
+- 1780 19z. Mover a seat to ride
+- 1784 Holds; E.Hold: hold, E.Ride: ride
+- 1846 Down, and up again
+- 1850 Bullets; E.Bullets: shots
+- 1870 Audio; game.audio
+- 1904 Backdrops; E.Backdrop: backdrop
+- 1912 21c. Props
+- 1917 21e. Shapes
+- 1929 21g. Solid shapes
+- 1933 Things worked by hand; E.Fixture: fixture
+- 1964 Heavy things; E.Heavy: heavy
+- 1995 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 2101 21d. Shell; E.Shell: shell
+- 2130 Gpu lighting (webgpu); game.gpu
+- 2151 Sessions
+- 2161 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2196 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2202 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2211 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -1308,6 +1308,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.can(name)`: would it do that move, where the world lets it? hero.can('poles'), hero.can('roll'), hero.can('backflip'): false for one its moves leave out, and for one whose switch is off (section 11m). Ask it for a sign, a prompt or an AI; where a ladder is, is the map's to say
 - `mover.canClimbDown(dir)`: is there an edge he could climb down from (climbDown): { x, y, z: the edge, to, from: what E.ACTIONS.climbUp is told }, or null
 - `mover.canOperate(thing, o)`: would operate(thing, o) take it now, its hands as they are (section 24)? It does nothing: for a prompt, or E.Use's list
+- `mover.canPet(animal, o = {})`: would hero.pet(animal, o) begin from where he stands (section 32)? For a game that offers it by a prompt: false with a fence between them, with no room for him on either side of it, too far off, or as he is busy. Nothing is begun and nobody moved. It goes over the ground of his way there, so ask it of what is in his reach, a few times a second
 - `mover.catch(ball, o = {})`: catch a thing out of the air (grab: true; section 38): hero.catch(ball, { window: .3, reach }) is the press. His hands go out to where it comes by, and wait for it so long; it is in them if it comes within reach of the line of his body meanwhile (10.4 and its radius). Then holding is the ball, as if he had taken it, snatched is true for that step and caughtFrom is who threw it; toss({ at: hero.caughtFrom }) sends it back, out of the very catch if it is asked for so soon. Closed on nothing, fumbled is true for a step, and for .3 s they catch nothing. Returns the action, or null: he is busy, or his hands are, or it is not coming, or from behind him
 - `mover.charged(thing, reach = 4 * (this._su || 1))`: true once a charge (charge: true, section 27) for each thing its shoulder meets: if (hero.charged(foe)) foe.knock(hero, { down: true }). thing: { x, y, r, h, mass }; one twice as heavy as it is (chargeStop) stops it, with a jolt; reach: past its own edge (4 times its size). A game asks it each step, after update
 - `mover.climbDown(dir)`: down off the edge he stands at, by a button (section 38): he turns his back to it, lowers himself till he hangs, and lets go: for a drop too deep to hop, 28 to 82 (climbMax). dir: which way the edge is; else the way he faces, and either side of that. canClimbDown(dir) says whether there is one: { x, y, z, to, from }, or null. Returns the action, or null
@@ -1977,6 +1978,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `heavy.lean`: of the way to its balance, 0 to 1
 - `heavy.out`: how much of a chain is drawn out
 - `heavy.rest`: how far over it comes to lie then, radians
+- `heavy.share`: what the heaves have gained of that
 - `heavy.spun`: how far a cart's wheels or a ball have rolled, radians (a ball's over its front)
 - `heavy.stuck = false`: something stops who works it
 - `heavy.tilt`: how far a post or a table leans, radians
