@@ -1,0 +1,34 @@
+{
+  "lines": {
+    "art.lies.guard": "They say it lies on a rock in the Hollow Caverns, the third depth, where a bone thrower keeps watch over the chasm.",
+    "guard.parry": "Parry",
+    "skill.guard.name": "Ember Guard",
+    "skill.guard.desc": "Hold it up and walk behind it. Blows and shots from ahead stop on it, for ember. Raised just as one lands it parries: the striker is thrown open, a shot goes back for {back} weapon damage. Attack to bash: {dmg} weapon damage, and it is off its feet. What glows pink goes through.",
+    "skill.guard.rune.reckoning.name": "Reckoning",
+    "skill.guard.rune.reckoning.desc": "What the guard has stopped stays in it, and bursts out ahead of you in fire when you let it go.",
+    "skill.guard.rune.reckoning.desc_short": "Let go, and what it stopped bursts out ahead.",
+    "skill.guard.rune.stand_fast.name": "Stand Fast",
+    "skill.guard.rune.stand_fast.desc": "You go down on one knee behind it and cannot walk, but it covers you on every side.",
+    "skill.guard.rune.stand_fast.desc_short": "No walking, but it covers every side.",
+    "gallery.pose.guarding.name": "Ember guard",
+    "gallery.pose.guarding.desc": "Behind a shield of its own ember, and into the knees as a blow lands",
+    "gallery.pose.guard_bash.name": "Shield bash",
+    "gallery.pose.guard_bash.desc": "Out of the guard, from the shoulder: somebody is off their feet"
+  },
+  "notes": {
+    "art.lies.guard": "In the Skills panel, under a skill that is not known yet (Ember Guard): where its book is said to be found, as a rumour. The Hollow Caverns are the third level of the dungeon, islands of rock over a chasm; a bone thrower is a skeleton that throws bones from afar.",
+    "guard.parry": "Shown in capitals over the hero for a second when he raised his shield at the very moment a blow landed.",
+    "skill.guard.name": "The name of a skill: a shield made of the hero's own ember (his fire, the resource his skills spend), held up as long as the key is down.",
+    "skill.guard.desc": "The skill's description in the Skills panel and its tooltip. {back} and {dmg} are percentages (220%). \"What glows pink\": warnings on the floor of attacks that no shield can stop are drawn in pink.",
+    "skill.guard.rune.reckoning.name": "The name of a rune (a variant) of Ember Guard: the day of reckoning, when what was done to him is paid back.",
+    "skill.guard.rune.reckoning.desc": "What that rune does.",
+    "skill.guard.rune.reckoning.desc_short": "The same, short, after the skill's own description.",
+    "skill.guard.rune.stand_fast.name": "The name of a rune (a variant) of Ember Guard: to stand fast is not to give way.",
+    "skill.guard.rune.stand_fast.desc": "What that rune does.",
+    "skill.guard.rune.stand_fast.desc_short": "The same, short, after the skill's own description.",
+    "gallery.pose.guarding.name": "The name of a pose in the Gallery's POSES reel: the hero behind his shield of ember.",
+    "gallery.pose.guarding.desc": "Under that name: what is seen.",
+    "gallery.pose.guard_bash.name": "The name of a pose in the Gallery's POSES reel: the hero drives his shield into somebody.",
+    "gallery.pose.guard_bash.desc": "Under that name: what is seen, and what it does."
+  }
+}

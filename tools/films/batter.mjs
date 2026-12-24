@@ -1,0 +1,24 @@
+// Batter (src/emberdeep/28d-batter.js) for tools/move-film.mjs: at a slime with a pack beyond it; a keg; a bone on its way; a skull out of a heap; a rime crystal; a person, who is turned round; and the two runes. Look at: is the
+// blade over his shoulder in both hands and does it go level through where the thing is, does the thing leave from where it was struck, does it get there, does whoever is only turned round stand with its back to him.
+// Usage: node tools/move-film.mjs batter [--only batter-keg] [--hero codex,dan] [--view iso,topdown] [--sides 4]
+const has = (F, rune) => { const h = F.h; window.__edArts.learn(h, 'batter'); h.ART_new = null; h.slots[2] = 'batter'; if (rune) h.skills.batter.rune = rune; h.ember = 100; h.cds = {}; h.hp = h.maxHp; F.quiet(); };
+const aim = (F, ahead, right = 0) => { const [dx, dy] = F.way(ahead, right), x = F.h.x + dx, y = F.h.y + dy; F.watch(() => { const h = F.h; h.tx = x; h.ty = y; h.aim = Math.atan2(y - h.y, x - h.x); if (h.act && h.act.mark) h.act.mark = [x, y, h.aim]; }); window.__edBatter.BTR.film = [x, y]; };
+const pack = (F, d, o = {}) => { for (const [a, r] of [[d, 0], [d + 8, 10], [d + 9, -10], [d + 20, 2]]) F.foe('husk', a, r, Object.assign({ hp: 900 }, o)); };
+/** him where the floor is open for `far` ahead of him, 16 to either side */
+const room = (F, far) => {
+  const L = F.ED.L, M = L.map; F.clear(); let best = null; const ok = (x, y) => F.X.botWalkable(L, x, y) && !M.solidAt(x, y) && !(L.things || []).some(t => !t.dead && (t.solid || t.kind === 'keg') && Math.hypot(t.x - x, t.y - y) < 14);
+  for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) for (let k = 0; k < 4; k++) { const a = F.turned ? F.a : Math.PI / 2 * k, c = Math.cos(a), s = Math.sin(a), x = (cx + .5) * 16, y = (cy + .5) * 16; let good = true; for (let d = -16; d <= far && good; d += 8) for (const q of [-16, 0, 16]) if (!ok(x + c * d - s * q, y + s * d + c * q)) { good = false; break; } if (good) { const d = Math.hypot(x - F.h.x, y - F.h.y) + k * 900; if (!best || d < best.d) best = { x, y, a, d }; } }
+  if (!best) throw new Error('no floor so long'); F.a = best.a; F.put(best.x, best.y, best.a);
+};
+const base = { at: 'depth-1', size: '230x140', view: ['iso', 'topdown'], frames: 12, press: [[.08, 's2', .34]], secs: 1.35, look: F => [F.h.x + Math.cos(F.a) * 45, F.h.y + Math.sin(F.a) * 45, 12] };
+const row = (name, about, o) => Object.assign({ name, about }, base, o);
+export default [
+  row('slime', 'a slime, into its pack', { set(F) { room(F, 118); has(F); F.foe('slime', 22, 0, { hp: 400 }); pack(F, 86); aim(F, 92); F.tick(10); } }),
+  row('keg', 'a keg, into a pack', { set(F) { room(F, 118); has(F); F.keg(20, 0); pack(F, 92); aim(F, 96); F.tick(10); } }),
+  row('bone', 'a bone on its way', { press: [], set(F) { room(F, 118); has(F); const m = F.foe('bonethrower', 92, 0, { mind: true, hp: 24 }); m.hp = m.maxHp = 24; m.cool = 0; aim(F, 92); let on = 0; F.watch(() => { const p = F.ED.fx.find(q => q.kind === 'bolt' && q.team === 'foe'), d = p ? Math.hypot(p.x - F.h.x, p.y - F.h.y) : 999; if (!on && d < 90) { on = 1; F.hold('s2'); } if (on === 1 && d < 32) { on = 2; F.hold('s2', false); } }); F.until(() => F.ED.fx.some(q => q.kind === 'bolt'), 5); }, secs: 1.6 }),
+  row('skull', 'a skull out of a heap of bones', { set(F) { room(F, 118); has(F); const m = F.foe('skeleton', 20, 2, { hp: 5 }); m.hp = 1; F.X.dealDamage(m, { src: F.h, amount: 50, el: 'phys', kb: 0, var: 0 }); F.tick(110); pack(F, 78); aim(F, 84); F.tick(4); } }),
+  row('rime', 'the head of a crystal', { at: 'depth-6', set(F) { F.clear(); const c = F.ED.L.things.filter(t => t.kind === 'rime').sort((a, b) => a.x - b.x); let ok = false; for (const t of c) for (let k = 0; k < 8 && !ok; k++) { const a = k * Math.PI / 4, x = t.x - Math.cos(a) * 17, y = t.y - Math.sin(a) * 17, at = d => [x + Math.cos(a) * d, y + Math.sin(a) * d]; if ([0, 40, 60, 80, 95, 110].every(d => F.X.botWalkable(F.ED.L, ...at(d))) && !F.ED.L.things.some(q => q !== t && q.solid && Math.hypot(q.x - at(60)[0], q.y - at(60)[1]) < 34)) { F.a = a; F.put(x, y, a); ok = true; } } if (!ok) throw new Error('no crystal with room behind it'); has(F); pack(F, 88); aim(F, 94); F.tick(10); } }),
+  row('men', 'people: turned round', { size: '150x120', look: undefined, set(F) { F.clear(); F.open(5); has(F); F.foe('husk', 22, 0, { hp: 400 }); F.foe('bulwark', 24, 14, { hp: 900 }); F.foe('knight', 23, -14, { hp: 900 }); F.tick(10); } }),
+  row('full', 'the rune Full Swing: a person too', { press: [[.05, 's2', .7]], secs: 1.8, set(F) { room(F, 118); has(F, 'full_swing'); F.foe('husk', 22, 0, { hp: 400 }); pack(F, 86); aim(F, 92); F.tick(10); } }),
+  row('fungo', 'the rune Fungo: an ember', { set(F) { room(F, 118); has(F, 'fungo'); pack(F, 92); aim(F, 96); F.tick(10); } })
+];

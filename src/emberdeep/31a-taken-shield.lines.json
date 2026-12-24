@@ -1,0 +1,18 @@
+{
+  "lines": {
+    "shield.prompt.take": "Take its shield",
+    "shield.verb.take": "Take",
+    "shield.prompt.throw": "Throw it",
+    "shield.verb.throw": "Throw"
+  },
+  "notes": {
+    "shield.prompt.take": "A prompt over the screen's bottom, after the key or button that does it ([E] Take its shield): beside the shield that a Bulwark (a skeleton knight with a tall shield) has lost.",
+    "shield.verb.take": "The touch screen's Use button beside that shield: a short order, on a small round button.",
+    "shield.prompt.throw": "The same prompt while the hero has that shield on his arm: he flings it, spinning, through everybody in a line.",
+    "shield.verb.throw": "The touch screen's Use button while he has that shield on his arm: a short order, on a small round button."
+  },
+  "max": {
+    "shield.verb.take": 10,
+    "shield.verb.throw": 10
+  }
+}

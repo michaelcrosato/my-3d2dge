@@ -510,7 +510,7 @@ function foeGlowSeen(x, y, z) {
 }
 /** the red wind-up arc on the floor that grows toward the target */
 function telegraphArc(r, m, u, reach, half = .8) {
-  r.decal(() => r.groundArc(m.x, m.y, m.r * .6, m.r * .6 + (reach - m.r * .6) * u, m.facing - half, m.facing + half, '#ff4a3a', .25 + .45 * u), { emissive: .2 + .35 * u });
+  r.decal(() => r.groundArc(m.x, m.y, m.r * .6, m.r * .6 + (reach - m.r * .6) * u, m.facing - half, m.facing + half, GRD_warns(r, m, 'arc') ? HLD_COLOR[0] : '#ff4a3a', .25 + .45 * u), { emissive: .2 + .35 * u });   // (in pink where it is a blow that no guard stops, for whoever has one: 28b-guard.js)
 }
 function drawWisp(g, ox, oy, m, r) {
   const a = m.ai, e = EL(m.el === 'phys' ? 'void' : m.el), k = !m.alive ? 1 + m.deadT / POP_T * 1.8 : a.charge > 0 ? 1 + (1 - a.charge / .6) * .8 : 1, zm = r.view.zoom || 1;
