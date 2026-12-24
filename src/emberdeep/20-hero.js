@@ -513,6 +513,7 @@ function drawHero(h, r) {
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
+  if (view.isSide && L.ambient > .8) return;   // (by day, from the side, it would be a disc on the sky behind him; only his light comes after this)
   if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat && !(W && W.bare)) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
   // high up (a leap, a flip, an arc) his pixels lie over floor or a wall's top that his light at his feet does not reach (lights are measured on the ground under each pixel): a small one goes with him (on the way down that has one of its own: DWN_lit)
   if (h.z > 12 && seen && !r.gpu && !W) { const p = view.p(h.x, h.y, h.z + 13), q = view.inv ? view.toGround(p[0], p[1]) : [h.x, h.y]; L.add(q[0], q[1], 0, 58, .55 * clamp((h.z - 12) / 14, 0, 1) * (h.lightI === undefined ? 1 : Math.min(1, h.lightI)), { color: '#fff0d8' }); }

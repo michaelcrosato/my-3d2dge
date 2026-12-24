@@ -6133,7 +6133,7 @@ function yardDraw(r) {
       for (const k of rod.rings) r.queue(k.x, k.y, 0, g => { const R = 1.5 + 10 * k.t, col = k.t < .3 ? '#ffffff' : k.t < .6 ? '#d8f6ff' : '#8ec8f0'; let a = W([k.x + R, k.y, .1]);
         for (let i = 1; i <= 10; i++) { const t = i / 10 * Math.PI * 2, b = W([k.x + Math.cos(t) * R, k.y + Math.sin(t) * R, .1]); if (i % 2 || k.t < .45) E.px.line(g, a[0], a[1], b[0], b[1], col); a = b; } }, { bias: .01 });
     }
-    for (const p of POLES) r.queue(p.x, p.y, p.z, g => r.box(g, p.x - 2, p.y - 2, p.z, p.x + 2, p.y + 2, p.z + p.h, '#e0bc78', '#8a6a3a'));
+    for (const p of POLES) r.queue(p.x, p.y, p.z, g => r.box(g, p.x - 2, p.y - 2, p.z, p.x + 2, p.y + 2, p.z + p.h, '#e0bc78', '#8a6a3a'), { gives: true });
     {                                                                   // the fan: a grate in the ground with its blades turning, and streaks of air rising over it for as high as it lifts
       const F = FAN, Wd = (x, y, z) => r.w(x, y, z);
       r.queue(F.x, F.y, 0, g => {
@@ -6235,7 +6235,7 @@ function yardDraw(r) {
 const railT = R => { const dx = R.x2 - R.x, dy = R.y2 - R.y; return E.clamp(((mover.x - R.x) * dx + (mover.y - R.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); };
 const railFoot = (R, t) => { const g = map.heightAt(R.x, R.y); return g + (map.heightAt(R.x2, R.y2) - g) * t; };
 const railPt = (R, up, t) => { const g = railFoot(R, t); return [R.x + (R.x2 - R.x) * t, R.y + (R.y2 - R.y) * t, g + (R.z + (R.z2 - R.z) * t - g) * up]; };
-const post = (r, x, y, z0, z1) => r.queue(x, y, z0, g => r.box(g, x - 2, y - 2, z0, x + 2, y + 2, z1, '#8a7a68', '#5a4a3a'));
+const post = (r, x, y, z0, z1) => r.queue(x, y, z0, g => r.box(g, x - 2, y - 2, z0, x + 2, y + 2, z1, '#8a7a68', '#5a4a3a'), { gives: true });
 // a rail or a line: in short pieces, each sorted where it is; bars are two rails and their rungs, a zip line one cable
 function drawRail(r, R) {
   const up = MOV_tall(r.view), g0 = map.heightAt(R.x, R.y), g1 = map.heightAt(R.x2, R.y2);   // (in a steep view they stand on their posts as tall as the figures: their heights over the ground times up. The zip line's ground goes from the roof its one post stands on down to the grass at its other: railFoot, which has its rider on the same scale)

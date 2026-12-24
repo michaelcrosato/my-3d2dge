@@ -11132,7 +11132,7 @@ TileMap.prototype._earthOf = function (v, q, i, row, y, r) {
         else { const n = hash2(Math.floor(wx * .55) + 7, Math.floor(z * .55) + 911), m = n < .1 ? .74 : n > .94 ? 1.42 : n > .86 ? 1.14 : 1, band = Math.floor((z + 2.5 * Math.sin(wx * .045)) / (k === 2 ? 8 : 13)), l = dark * m * (((band % 2) + 2) % 2 ? 1 : .88); a = O[0] * l; b = O[1] * l; c = O[2] * l; }
         if (z > L || z > R) { a = a * .5 + S[0] * .32; b = b * .5 + S[1] * .32; c = c * .5 + S[2] * .32; }   // (its bare side, beside a lower one: a lit edge)
       }
-      d[o] = at(a); d[o + 1] = at(b); d[o + 2] = at(c); d[o + 3] = f;
+      const m = M ? f / 255 : 1; d[o] = at(a) * m; d[o + 1] = at(b) * m; d[o + 2] = at(c) * m; d[o + 3] = f;   // (in memory a pixel's colour is kept with its alpha in it)
     }
   }
   if (M) M._v++; else cg.putImageData(img, 0, 0); const e = { cv, x: X0, y: -up }; K.set(key, e); if (K.size > CUT_KEPT) K.delete(K.keys().next().value); return e;
