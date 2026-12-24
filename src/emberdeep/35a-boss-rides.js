@@ -207,7 +207,8 @@ function BRD_hops(Q, push, quick = false) {
  *  give it, and once only: after that any blow kills it, and if nobody strikes it, it dies as it kneels */
 function BRD_stays(m, hit) {
   const G = BRD_row(m), B = m.BRD, own = !!hit && (hit.tags || []).includes('execute'); if (B && B.due && !own) { m.hp = 1; return true; } if (!G || !G.end || !B || B.last || !(TUNE.bossLast > 0) || m.dormant || !BRD_on() || own) return false;   // (due: he who is up on it is about to give it: no other blow takes that from him)
-  const h = heroOf(hit && hit.src) || nearestHero(m.x, m.y); if (!h || !h.alive || h.dead || !h.hp || Math.hypot(h.x - m.x, h.y - m.y) > BRD_K.near) return false; B.last = true; m.hp = 1; MOV.applied = true;
+  const by = q => !!q && q.alive && !q.dead && q.hp > 0 && Math.hypot(q.x - m.x, q.y - m.y) <= BRD_K.near; if (!by(heroOf(hit && hit.src)) && !by(nearestHero(m.x, m.y))) return false; B.last = true;   // (whoever struck it, or a friend of his who stands by it)
+  m.hp = 1; MOV.applied = true;
   const Q = m.act && m.act.pair; if (Q && Q.his && !Q.over && Q.kind !== 'hold') { B.due = Q; B.wait = .9; return true; }   // (he is up on it, or stands on it: the last is his to give from there, at once)
   BRD_atLast(m); return true;
 }

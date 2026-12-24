@@ -37,6 +37,7 @@ console.log('2. the bloater let go of');
   const a = await run(), b = await run(); check(a.gone && a.s > .9 && a.s < 1.4 && a.len > 110 && a.up > 8 && !a.P.bad, 'cut, it goes round the room, over the floor and nowhere else, and bursts at the end of it', [a.s, a.len, a.up]); check(JSON.stringify(a.P) === JSON.stringify(b.P), 'the same way each time, so that every copy has it take the same', [a.P.length, b.P.length]);
 }
 { fresh(); const m = beast('bloater', 30, 0, { hp: 100 }), q = G.foe('husk', x + 74, y + 2); m.hp = 1; strike(m, HITS.great, 5); let when = -1; await G.step(160, i => { if (m.gone && when < 0) when = i; }); check(when > 5 && when < 100 && q.hp < q.maxHp, 'by a great blow it is a ball, and bursts on whom it meets', [when, q.maxHp - q.hp]); }
+{ fresh(); const m = beast('bloater', 30, 0, { hp: 100 }); m.hp = 1; m.z = 0; strike(m, HITS.frost, 5); let when = -1; await G.step(300, i => { if (m.gone && when < 0) when = i; }); check(when > 40 && when < 110, 'frozen, and at rest in its ice, it bursts all the same', when); }
 
 console.log('3. struck');
 { const lean = []; for (const kind of ['slime', 'bloater', 'bat']) { fresh(); const m = beast(kind); await G.step(6); strike(m, { kb: 70 }); let far = 0; await G.step(24, () => { far = Math.max(far, m.blob.J.x); }); await G.step(120); lean.push([kind, +far.toFixed(2), Math.abs(m.blob.J.x) < .08]); } check(lean.every(l => l[1] > .2 && l[2]), 'jelly leans the way it was struck, and stands up again', lean); }

@@ -35,4 +35,7 @@ for (const [d, mech] of [[4], [5], [6], [7], [8], [9], [10], [11], [12], [14], [
   G.put(h, ...(G.find((x, y) => X.botWalkable(L, x, y) && Math.hypot(x - t.x, y - t.y) > 70 && Math.hypot(x - t.x, y - t.y) < 120) || [L.start.x, L.start.y]), 0); const said = await does[t.mech](S); await G.step(200);
   check(t.st === 2 && q.open && q.cells.every(c => X.botWalkable(L, (c.cx + .5) * T, (c.cy + .5) * T)), `its deed done, it is down and the room is there${said ? ' (' + said + ')' : ''}`, [t.st, t.n + ' of ' + t.need, said]); check(q.made.every(o => !o.hidden) && L.things.some(k => k.kind === 'TRS_chest' && q.made.includes(k)), 'with its chest', q.made.length); check(S.heard.length === 1 && S.heard[0][0] === 'deed' && S.heard[0][1], 'told once', S.heard); const errs = G.errs(); check(!errs.length, 'no error', errs.slice(0, 2));
 }
+// a foe struck too far off for the door to take it is as good as any other once it is brought near
+if (!only || only.includes(15)) { const S = await sealed(15), { t, G, X, h } = S, m = G.foe('husk', t.x + t.out[0] * 60, t.y + t.out[1] * 60, { hp: 9e4 }), near = [m.x, m.y], shakes = () => X.dealDamage(m, { src: null, amount: 2, el: 'phys', kb: 0, ang: 0, tags: ['quake'] }); void h;
+  m.x = t.x + 900; shakes(); const far = t.got || 0; [m.x, m.y] = near; shakes(); const once = t.got; shakes(); check(far === 0 && once === 1 && t.got === 1, 'a blow the door is too far off for is not that foe\'s only one; one it took is', [far, once, t.got]); }
 done();

@@ -344,7 +344,7 @@ function RMB_beds(L0, q) {
 }
 /** a chest of 54-treasure.js' in a room of this book */
 function RMB_chest(L0, x, y, what, q, size = 1) { const S = TRS_of(L0), t = addThing(L0, TRS_chest(x, y, what, q.side === 'W' ? 0 : Math.PI / 2, size)); S.chests.push(t); S.all++; addUse(L0, TRS_lidUse(t)); return t; }
-BUS.on('opened', e => { const t = e.thing, L0 = ED.L; if (t && t.kind === 'GAT_seal' && L0 && L0.RMB && L0.RMB.rooms.includes(t.q)) RMB_counts(L0, t.q, true); if (!t || t.kind !== 'TRS_chest' || !L0 || !L0.RMB || ED.net === 'client') return; for (const q of L0.RMB.rooms) if (q.page === 'barracks' && RMB_in(q, t)) { const m = (q.foes || []).find(k => k.alive && RMB_home(k)); if (m) RMB_rouse(m); } }, 'global');   // (a lid flung open)
+BUS.on('opened', e => { const t = e.thing, L0 = ED.L; if (t && t.kind === 'GAT_seal' && L0 && L0.RMB && L0.RMB.rooms.includes(t.q)) RMB_counts(L0, t.q, true); if (!t || t.kind !== 'TRS_chest' || t.lifted || !L0 || !L0.RMB || ED.net === 'client') return; for (const q of L0.RMB.rooms) if (q.page === 'barracks' && RMB_in(q, t)) { const m = (q.foes || []).find(k => k.alive && RMB_home(k)); if (m) RMB_rouse(m); } }, 'global');   // (a lid flung open; one that both hands have lifted nobody hears)
 
 /* ---------- 6. THE THRONE ----------
  * A cloth down the middle, his own on their knees to both sides of it, and at its end somebody with a crown on, who has seen him come. He gets up when he likes */

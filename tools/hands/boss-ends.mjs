@@ -47,4 +47,6 @@ for (const body of BODIES) for (const who of G.hs) for (const from of ['the floo
   const t = await G.until(() => dead > 0, 900), began = act(h), own = await G.until(() => free(), 900); await G.step(120);
   check(t >= 0 && dead === 1 && !b.alive && own >= 0 && !(h.z > .01) && h.exeCur === null && B.ends.includes(how), `${body}, ${who.character}, from ${from}: ${how}, and he is down on open floor`, [t, dead, b.alive, how, began, act(h), h.z, act(b)]);
 }
+if (!only || only.includes('cinderking')) {   // (a friend's bolt from across the hall: the last blow is offered to whoever stands by it)
+  h = G.hs[0]; friend = G.hs[1]; b = await boss('cinderking', { life: .05, phase: 2 }); const was = [friend.x, friend.y]; friend.x = b.x + 900; X.dealDamage(b, { src: friend, amount: b.maxHp, el: 'fire', kb: 0, crit: false, var: 0 }); check(act(b) === 'last' && b.alive && b.hp === 1, 'slain by one who is far off, it waits for the one who is near', [act(b), b.alive, b.hp]); [friend.x, friend.y] = was; }
 void T; done();

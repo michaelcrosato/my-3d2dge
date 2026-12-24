@@ -188,12 +188,14 @@ function GAT_plate(L0, x, y, gate) {
   return addThing(L0, { kind: 'GAT_plate' /* not words */, x, y, r: 9, solid: false, hittable: false, keep: true, gate, st: 0, run: 0, off: 0, mapColor: '#c8c0d8', update(dt) { GAT_plateStep(this, dt); }, draw(r) { GAT_drawPlate(this, r); } });
 }
 /** what lies or stands on it: a hero, a foe on its feet or slain, a keg nobody carries; or null */
+const GAT_lies = (t, m) => !m.gone && m.build === 'rig' && Math.abs(m.x - t.x) < 11 && Math.abs(m.y - t.y) < 11 && (m.z || 0) < 4;   // (a body on plate t)
 function GAT_weighs(t) {
   const on = (q, m = 8.5) => Math.abs(q.x - t.x) < m && Math.abs(q.y - t.y) < m && (q.z || 0) < 4; for (const h of ED.heroes) if (!h.dead && !(h.act && h.act.collide === false) && on(h, 9.5)) return h; for (const m of ED.foes) if (m.alive && !m.canFly && !(m.spawnT > 0) && on(m)) return m;
-  for (const m of ED.corpses) if (!m.gone && m.build === 'rig' && on(m, 11)) return m; for (const k of ED.L.things) if (k.kind === 'keg' && !k.dead && !k.heldBy && on(k, 10)) return k; return null;
+  for (const m of ED.corpses) if (GAT_lies(t, m)) return m; for (const k of ED.L.things) if (k.kind === 'keg' && !k.dead && !k.heldBy && on(k, 10)) return k; return null;
 }
 function GAT_plateStep(t, dt) {
   if (ED.net !== 'client') { const w = GAT_weighs(t); if (w) { t.off = .22; if (!t.st) GAT_sinks(t, heroOf(w) || heroOf(w.flungBy) || null); } else if (t.st && (t.off -= dt) <= 0) GAT_rises(t); }
+  if (t.st) for (const m of ED.corpses) if (GAT_lies(t, m)) m.deadT = Math.min(m.deadT, Math.max(0, corpseLife(m) - 1.5));   // (whoever lies on it lies there for good: on every copy)
   t.run = clamp(t.run + (t.st ? dt / .28 : -dt / .5), 0, 1);
 }
 function GAT_sinks(t, h) { t.st = 1; TRS_quiet(() => P.dust(t.x, t.y, 0, 5, { speed: 26 })); sfxAt('hnd_lever', t, { pitch: .7, far: 1.5 }); if (ED.net === 'client') return; if (h) MOV.applied = true; GAT_opens(t.gate, h); handsEvent('opened', { what: 'gate', how: 'plate', by: h, thing: t.gate }); }
@@ -225,10 +227,11 @@ function GAT_seal(q, mech) {
 }
 /** its element's rule begins (a placer's start: when the depth begins, and when he comes back to it) */
 function GAT_listens(L0, t) { const D = REG.deeds[t.mech]; if (D && D.start) D.start(L0, t); }
-/** a deed done at `from` for door t, by hero h: a spark goes from there to the next of its stones, and it burns as that arrives */
+/** a deed done at `from` for door t, by hero h: a spark goes from there to the next of its stones, and it burns as that arrives. True: the door took it (one done too far off is none) */
 function GAT_feeds(t, from, n = 1, h = null) {
-  if (t.st || t.got >= t.need || ED.net === 'client' || Math.hypot(from.x - t.x, from.y - t.y) > ((REG.deeds[t.mech] || {}).near || GAT_SEAL.near)) return; if (h) { t.by = h; MOV.applied = true; }
+  if (t.st || t.got >= t.need || ED.net === 'client' || Math.hypot(from.x - t.x, from.y - t.y) > ((REG.deeds[t.mech] || {}).near || GAT_SEAL.near)) return false; if (h) { t.by = h; MOV.applied = true; }
   for (let i = 0; i < n && t.got < t.need; i++) { t.got++; const L0 = ED.L; GAT_spark(from.x, from.y, (from.z || 0) + 12, t, i * .12); game.after(GAT_SEAL.fly + i * .12, () => { if (ED.L === L0 && !t.st) GAT_burns(t, t.n + 1); }); }
+  return true;
 }
 /** as things stand so many of its stones burn: what is measured and not done (a streak, a charge, the tide) */
 function GAT_shows(t, n, h = null) { if (t.st || ED.net === 'client') return; n = clamp(Math.floor(n + 1e-6), 0, t.need); if (h && n) t.by = h; t.got = n; if (n !== t.n) GAT_burns(t, n); }
@@ -274,7 +277,7 @@ const GAT_round = (d, fn) => (L0, x, y) => { for (let r = 40; r <= d; r += 24) f
 /** how long a streak has to be for the blood rush's door */
 const GAT_STREAK = 10;
 const GAT_kills = (test, line, need = 3, may) => ({ need, line, may, start(L0, t) { BUS.on('kill', e => { const m = e.tgt; if (!t.st && m && m.team === 'foe' && test(e, L0, m)) GAT_feeds(t, m, 1, heroOf(e.src) || nearestHero(m.x, m.y)); }, 'level'); } });
-const GAT_hits = (tag, line, need = 3, may) => ({ need, line, may, start(L0, t) { const had = new Set(); BUS.on('hit', e => { const m = e.tgt; if (!t.st && m && m.team === 'foe' && !had.has(m) && ((e.hit && e.hit.tags) || []).includes(tag)) { had.add(m); GAT_feeds(t, m, 1, heroOf(e.src) || nearestHero(m.x, m.y)); } }, 'level'); } });
+const GAT_hits = (tag, line, need = 3, may) => ({ need, line, may, start(L0, t) { const had = new Set(); BUS.on('hit', e => { const m = e.tgt; if (!t.st && m && m.team === 'foe' && !had.has(m) && ((e.hit && e.hit.tags) || []).includes(tag) && GAT_feeds(t, m, 1, heroOf(e.src) || nearestHero(m.x, m.y))) had.add(m); }, 'level'); } });   // (each foe once, and only where the door took it)
 def('deeds', 'wards', GAT_kills((e, L0, m) => (L0.mkaWards || []).some(w => (w.on > .5 || ((e.hit && e.hit.tags) || []).includes('rune')) && Math.hypot(w.x - m.x, w.y - m.y) < w.r + 6), 'gate.deed.wards', 3, (L0, x, y) => (L0.mkaWards || []).some(w => Math.hypot(w.x - x, w.y - y) < 220)));
 def('deeds', 'chasm', GAT_kills((e, L0, m) => ((e.hit && e.hit.tags) || []).includes('fall'), 'gate.deed.chasm', 2, GAT_round(180, (L0, x, y) => L0.map.floorAt(x, y) === 'pit' /* not words */)));
 def('deeds', 'gale', GAT_kills((e, L0, m) => { const w = REG.mechanics.gale.wind(L0, m.x, m.y); return !!w && Math.hypot(w[0], w[1]) > .3; }, 'gate.deed.gale', 3, GAT_round(200, (L0, x, y) => { const w = botWalkable(L0, x, y) && REG.mechanics.gale.wind(L0, x, y); return !!w && Math.hypot(w[0], w[1]) > .3; })));

@@ -239,14 +239,14 @@ function BHD_balloon(m, L0, dt, t) {
 function beastFalls(m, hit) { const L0 = m.lies; if (!L0 || !BHD_is(m)) return false; BHD_sent(m, hit); const W = BHD_WAYS[L0.way]; if (W.start) W.start(m, L0); return true; }
 /** what a slain beast's body is told (foeWears' words for its kind, 30-foe-acts.js) */
 function BHD_lieWords(m) { const L0 = m.lies, W = BHD_WAYS[L0.way]; return W && W.say ? W.say(m, L0, L0.t || 0) : m.build === 'worm' ? { hz: m.hz, jaw: .4 } : {}; }
-/** one step of a slain beast (30-monsters-core.js updateCorpses). Once it is still nothing of it is worked out again */
+/** one step of a slain beast (30-monsters-core.js updateCorpses). Once it is still nothing of it is worked out again; one that is to burst yet (boom) is not still */
 function beastLies(m, dt) {
   const L0 = m.lies; if (!L0.way) { if (!beastFalls(m, null)) return; } const W = BHD_WAYS[L0.way]; if (m.EXE_flat !== undefined && L0.way !== 'splat' && L0.way !== 'ice') { L0.way = 'splat'; L0.t = 0; L0.boots = m.EXE_flat; } if (L0.still || m.gone) return;
   if (L0.dark !== undefined) { L0.dark += dt; m.z = -L0.dark * L0.dark * 260; m.fade = clamp(1 - L0.dark * 2.2, 0, 1); if (L0.dark > .46) m.gone = true; return; }
   const t = L0.t = (L0.t || 0) + dt, low = typeof W.low === 'function' ? W.low(m) : 0; if (W.go) W.go(m, L0, dt, t); if (m.gone) return; if (m.z <= low + .05 && m.build !== 'wisp' && foeOverVoid(m)) { L0.dark = 0; return; }
   const boom = L0.boom === undefined ? W.boom : L0.boom; if (boom !== undefined && t >= boom) { if (L0.ring) L0.ring.cancelled = true; if (ED.net !== 'client') MON_burst(m, L0.src || null); else m.gone = true; return; }
   if (!(W.body !== undefined && t > W.body) && (!OPT.lod || isVisible(m))) { const w = BHD_lieWords(m); if (L0.ice) { /* (as it was caught) */ } else if (m.blob) m.blob.update(dt, w); else if (m.body && m.body.update) { if (L0.way === 'crushed') { const R = m.body.rig; R.sq = -.35; R.sqV = 0; } m.body.update(dt, m); } }
-  if (m.build !== 'wisp' && !L0.ice) BHD_fumes(m, L0, dt, t); if (W.lies !== undefined && t > W.lies + (L0.down || 0) * .5 && BHD_rests(m, low) && !(L0.parts && L0.parts.some(p => !p.lies))) { L0.still = true; L0.key = {}; }
+  if (m.build !== 'wisp' && !L0.ice) BHD_fumes(m, L0, dt, t); if (W.lies !== undefined && boom === undefined && t > W.lies + (L0.down || 0) * .5 && BHD_rests(m, low) && !(L0.parts && L0.parts.some(p => !p.lies))) { L0.still = true; L0.key = {}; }
 }
 /** what is seen on it as it dies and a while after, by what killed it: as on a person's body (FAL_dies, 30-foe-falls.js), and no larger than it is */
 function BHD_fumes(m, L0, dt, t) {
