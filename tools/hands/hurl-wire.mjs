@@ -23,7 +23,7 @@ for (const id of ['skeleton', 'slime']) {
   A.after = () => { if (h2.act && h2.act.name === 'execute' && !did.host) did.host = h2.act.how.slice(); }; each = () => { if (own.act && own.act.name === 'execute' && !did.own) did.own = own.act.how.slice(); if (own.act && own.act.name === 'THR_carry') did.lifted = true; }; const off = H.BUS.on('execute', e => { if (e.m === m) did.told++; }, 'global');
   check(!!own.exeCur && own.exeCur.m === q, `${id}: his copy offers it`, [!!q, own.exeCur && own.exeCur.kind, q && q.act && q.act.name]); key(true); await go(60); key(false); await go(2600); A.after = null; each = null;
   check(did.own && did.host && did.own[0] === did.host[0] && near(did.own[1], did.host[1], .02) && !did.lifted, 'tapped, both copies play the same finisher the same way', did); check(did.told === 1 && !m.alive && !C.ED.foes.includes(q), 'and it falls on both, once', [did.told, m.alive, C.ED.foes.includes(q)]); check(h2.hp > hp0, 'he has his life for it', [hp0, h2.hp]);
-  if (id === 'skeleton') { lies = q.lies; check(lies && (lies.paired || lies.dieBy), 'it lies there as it was left', lies); } else check(exe[0].flat(m) > 0 && exe[1].flat(q) > 0, 'a splat on both', [m.EXE_flat, q.EXE_flat]); check(!own.act && !h2.act, 'both are through with it', [own.act && own.act.name, h2.act && h2.act.name]); await clear();
+  if (id === 'skeleton') { lies = q.lies; check(lies && (lies.paired || lies.dieBy), 'it lies there as it was left', lies); } else check(m.lies.way === 'splat' && q.lies.way === 'splat', 'a splat on both', [m.lies, q.lies]); check(!own.act && !h2.act, 'both are through with it', [own.act && own.act.name, h2.act && h2.act.name]); await clear();
 }
 
 /* ---------- a slow tap; the way it goes; a kick cut short ---------- */

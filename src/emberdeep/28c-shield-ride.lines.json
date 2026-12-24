@@ -1,0 +1,28 @@
+{
+  "lines": {
+    "art.lies.shieldride": "They say it lies in the Rime Deep, the sixth depth, at the end of a long run of ice.",
+    "skill.shieldride.name": "Shield Ride",
+    "skill.shieldride.desc": "Leap onto your shield and ride it: push to lean into a turn. What is small is bowled over for {dmg} weapon damage, whoever stands beside your way is cut for {cut}. Twice as far on ice and water, and it flies a gap seven tiles wide. Attack to leap off into a plunge.",
+    "skill.shieldride.rune.runaway.name": "Runaway",
+    "skill.shieldride.rune.runaway.desc": "Leave it and the shield runs on alone, through whoever is there, and comes back to your hand.",
+    "skill.shieldride.rune.runaway.desc_short": "Left, it runs on alone and comes back.",
+    "skill.shieldride.rune.ricochet.name": "Ricochet",
+    "skill.shieldride.rune.ricochet.desc": "A wall no longer throws you off: you come off it as a ball does, and no slower.",
+    "skill.shieldride.rune.ricochet.desc_short": "You bounce off walls.",
+    "gallery.pose.board.name": "Riding the shield",
+    "gallery.pose.board.desc": "Side on, knees deep, leaning into the turn"
+  },
+  "notes": {
+    "art.lies.shieldride": "In the Skills panel, under a skill that is not known yet (Shield Ride): where its book is said to be found, as a rumour. The Rime Deep is the sixth level of the dungeon, caves of ice.",
+    "skill.shieldride.name": "The name of a skill: the hero stands on his shield and slides on it as on a snowboard.",
+    "skill.shieldride.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {cut} are percentages (110%). \"Push\" is the stick or the movement keys; \"attack\" is his basic attack's key.",
+    "skill.shieldride.rune.runaway.name": "The name of a rune (a variant) of Shield Ride: a thing that has run away from its rider.",
+    "skill.shieldride.rune.runaway.desc": "What that rune does.",
+    "skill.shieldride.rune.runaway.desc_short": "The same, short, after the skill's own description.",
+    "skill.shieldride.rune.ricochet.name": "The name of a rune (a variant) of Shield Ride: the word for a shot that glances off a wall.",
+    "skill.shieldride.rune.ricochet.desc": "What that rune does.",
+    "skill.shieldride.rune.ricochet.desc_short": "The same, short, after the skill's own description.",
+    "gallery.pose.board.name": "The name of a pose in the Gallery's POSES reel: the hero stands on his shield and slides.",
+    "gallery.pose.board.desc": "Under that name: what is seen."
+  }
+}

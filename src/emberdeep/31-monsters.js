@@ -66,13 +66,8 @@ function MON_ghost(m, r, color, every = .045, life = .26) {
 }
 /** dotted circle in screen pixels (bubbles, rings) */
 function MON_circle(g, cx, cy, rx, ry, c, n = 24, a0 = 0, span = TAU) { for (let i = 0; i <= n; i++) { const a = a0 + span * i / n; px.dot(g, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, c); } }
-/** the projected centre and radii of a Blob, as Blob draws itself (for things drawn on or in its body) */
-function MON_blobFrame(b, ox, oy, view) {
-  if (b.o.charView !== false) view = E.charView(view);
-  const R = b.o.R * b.scale, a = 1 - b.sq * .55, bb = 1 + b.sq, sc = view.scale, sp = Math.sin(view.pitch), cp = Math.cos(view.pitch) * view.zBoost;
-  const c = view.p(0, 0, R * bb);
-  return { cx: ox + c[0], cy: oy + c[1], rx: R * a * sc, ry: R * sc * Math.sqrt((a * sp) ** 2 + (bb * cp) ** 2) };
-}
+/** where a Blob is on the screen, as it draws itself (for things drawn on or in its body): its middle cx, cy, its half width and height rx, ry; at(u, v), on(u, v): points of it (BHD_frame, 33a-beasts-by-hand.js) */
+function MON_blobFrame(b, ox, oy, view) { return BHD_frame(b, ox, oy, view); }
 /**
  * Draw one of this bestiary's monsters: arch.pre (floor runes, warnings), the core body (drawFoe, with the arch's own
  * draw hidden for the call), then arch.post (a special's smear, a charging staff, afterimages). Used as arch.draw.
@@ -94,7 +89,7 @@ function MON_draw(m, r) {
 function MON_plan(m) {
   const P0 = m.arch.plans;
   if (!P0) { const at = m.arch.attacks.filter(a => !a.leap); return [rnd.pick(at).name]; }
-  const ok = P0.filter(p => (p.depth || 0) <= (m.level || 1));
+  const ok = P0.filter(p => (p.depth || 0) <= (m.level || 1) && !(m.SHD_off && p.seq.includes('bash')));
   return wpick(ok.length ? ok : P0, p => p.w || 1).seq.slice();
 }
 function MON_startAtk(m, name, chained) {
@@ -715,9 +710,9 @@ def('archetypes', 'monk', { name: TX('monster.monk.name'), tags: ['human', 'mele
  * ============================================================================= */
 def('ai', 'bulwark', { update(m, dt) {
   m.MON_shFlash = (m.MON_shFlash || 0) - dt; m.MON_brokeT = (m.MON_brokeT || 0) - dt;
-  const guarding = !m.atk && m.stunT <= 0 && m.MON_brokeT <= 0;
+  const guarding = !m.SHD_off && !m.atk && m.stunT <= 0 && m.MON_brokeT <= 0;   // (SHD_off: its shield is off its arm, 31a-taken-shield.js)
   m.rigState = guarding ? { pose: 'block' } : null;
-  MON_fight(m, dt, { turn: 1.6, moveK: guarding ? .85 : 1 });
+  MON_fight(m, dt, { turn: m.SHD_off ? 3 : 1.6, moveK: guarding ? .85 : m.SHD_off ? 1.35 : 1 });
 } });
 /** monster m's guard is broken by hit: its arms fly wide and it stands open for as long as it staggers (foeOpens, 30-foe-ails.js), heard and told */
 function MON_opens(m, hit) { if (MOV.off) return; foeOpens(m); sfxAt('hnd_guard_break', m, { vol: .8 }); const h = heroOf(hit && hit.src); handsEvent('guardBroken', h ? { m, by: h } : { m }); }
@@ -726,7 +721,7 @@ function MON_shieldPt(m) { const [x, y, z] = m.rig.hand('L'); return [x + Math.c
 /** is this a heavy blow, that no guard holds: by its shove, or by its own word (heavy: the last of a chain, that shoves its foes less than that so that they stay within his reach, 25-skills-core.js) */
 const MON_heavy = hit => (hit.kb || 0) >= 200 || (!!hit.heavy && !MOV.off);
 /** can monster m's shield take anything now: not while it is stunned, in the ice, its guard flung open, or in the middle of a blow of its own. The host asks it before a blow is stopped, and every copy before it throws a blade back */
-const MON_shielded = m => !(m.stunT > 0 || m.MON_brokeT > 0 || m.openK > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active'));
+const MON_shielded = m => !(m.SHD_off || m.stunT > 0 || m.MON_brokeT > 0 || m.openK > 0 || m.st.freeze || m.st.stun || (m.act && m.act.noMind) || (m.atk && m.atk.phase === 'active'));
 /** is this a blade that monster m's raised shield throws back: from in front, and too light to break the guard? By what every copy of a shared world knows of it (netEcho, 98-net.js) */
 const MON_rebounds = (m, hit) => (m.arch.tags || []).includes('shield') && !!m.rigState && m.rigState.pose === 'block' && MON_shielded(m) && MON_tag(hit, 'melee') && !MON_heavy(hit) && !MON_tag(hit, 'blast', 'dot', 'floor', 'area') && MON_front(m, hit, 1.25);
 function MON_shieldBlock(hit, amt) {
@@ -735,7 +730,8 @@ function MON_shieldBlock(hit, amt) {
   if (MON_tag(hit, 'dot', 'floor', 'area') || !MON_front(m, hit, 1.25)) return amt;
   const [sx, sy, sz] = MON_shieldPt(m), back = m.facing;
   if (MON_heavy(hit) || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
-    m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null; MON_opens(m, hit);
+    m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null; MON_opens(m, hit); if ((m.SHD_broke = (m.SHD_broke || 0) + 1) > 1) SHD_offArm(m, heroOf(hit.src), hit.ang);   // (the second time it is off its arm)
+   
     sfx('clang', { pitch: .6 }); sfx('crack', { vol: .4 }); P.sparks(sx, sy, sz, 14, back); P.impact(sx, sy, sz, 10, '#fff2c4'); shake(3); game.freeze(.05);
     MON_tell(m, 'guard_broken', CAPS(TX('bestiary.guard_broken')), '#ffd36a');
     return amt * .7;
@@ -751,7 +747,7 @@ function MON_shieldBlock(hit, amt) {
 function MON_blocked(m) { if (m.MON_blockedAt === game.time) { m.stunT = 0; m.flash = .03; } }
 /** the kite shield on the left arm: face (heraldic field, band, boss, rim) or back (planks, straps), shaded */
 function MON_drawShield(g, m, ox, oy, view) {
-  const rig = m.rig, J = rig.J; if (!J.handL || (rig.downW || 0) > .45) return;
+  const rig = m.rig, J = rig.J; if (!J.handL || m.SHD_off || (rig.downW || 0) > .45) return;
   const H = J.handL, broke = clamp((m.MON_brokeT || 0) / .9, 0, 1), yaw = -.3 - broke * 1.2, cy = Math.cos(yaw), sy = Math.sin(yaw), tilt = broke * .5;
   const f0 = H[0] + 1.4, r0 = H[1] * (.5 + .5 * broke);   // held out in front, drawn in toward the midline
   const S = (u, v, n = 0) => rigScreen(rig, [f0 - sy * u + cy * n, r0 + cy * u + sy * n, H[2] + v + tilt * u], ox, oy, view);
@@ -799,7 +795,8 @@ function MON_roost(m) {
   }
   if (!best) return;
   const d = best.s - 6, x = m.x + Math.cos(best.a) * d, y = m.y + Math.sin(best.a) * d; if (!MON_open(x, y)) return;
-  m.x = m.homeX = x; m.y = m.homeY = y; m.z = Math.min(best.hh - 7, 32); m.MON_roost = true; m.MON_roostCell = best.c; m.facing = best.a + Math.PI;
+  m.MON_from = [m.x, m.y]; m.x = m.homeX = x; m.y = m.homeY = y; m.z = Math.min(best.hh - 7, 32); m.MON_roost = true;   // (MON_from: where the depth put it. Its wall is one that this player's view shows, so who asks where a pack stands, for every copy of a shared world, asks for that)
+  m.MON_roostCell = best.c; m.facing = best.a + Math.PI;
 }
 /** is a wall cell drawn cut down to a stub in this view (a wall in front of the floor)? A bat can't hang from one */
 const MON_cutWall = (map, c) => !!(map.cutaway && map.isFront && map.isFront(c[0], c[1], game.view));
@@ -857,7 +854,7 @@ def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying
     { dk: '#4a3a4a', base: '#a898a8', lt: '#ece0ec', wing: '#7a6480', eye: '#ff4040', pupil: '#3a0000', inner: '#f0a0b0' }], elKeys: ['base', 'wing'],
   ai: 'bat', draw: MON_draw,
   post(m, r) {   // eyes that shine in the dark (drawn again after lighting), where the blob puts them, hanging or not
-    if (!m.alive || !m.blob || foeAlpha(m) < .5) return;
+    if (!m.alive || !m.blob || foeAlpha(m) < .5 || RST_sleeps(m)) return;   // (asleep, 33a-at-rest.js: out)
     const b = m.blob, zz = m.z;
     r.queue(m.x, m.y, zz, g => {
       const [ox, oy] = r.w(m.x, m.y, zz), f = MON_blobFrame(b, Math.round(ox), Math.round(oy), r.view), pv = Math.round(oy - b.o.R * b.scale * r.view.scale), lx = clamp(r.view.p(b.look[0], b.look[1], 0)[0], -1, 1);
@@ -951,7 +948,7 @@ function MON_burst(m, src) {
   if (m.MON_popped) return; m.MON_popped = true; m.gone = true;
   const x = m.x, y = m.y, el = m.MON_bel || 'venom', R = MON_BURST_R * (m.scale || 1), e = EL(el), c = m.blob ? m.blob.C : { base: e.color, lt: e.light, dk: e.dark };
   hitCircle('hero', x, y, R, u => u === m ? null : ({ src, amount: m.dmg * 3, el, kb: 200, up: 90, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'blast'] }));
-  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, by: src, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7 });
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, by: src, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7, tags: ['blast'] });
   elBurst(x, y, 8, el, 24); P.bits(x, y, 6, 22, [c.base, c.lt, c.dk]); P.ring(x, y, 4, R + 6, e.light, .4);
   P.smoke(x, y, 4, 8, el === 'venom' ? { size: 6, color: '#6a8a3a', dark: '#2a3a1a', light: '#a8c878' } : { size: 6 });
   if (el === 'fire') P.explosion(x, y, 6, 1.3, { flash: false, sound: false });
@@ -973,12 +970,12 @@ function MON_bloatBody(m) {
     draw0.call(this, g, ox, oy, view);
     const f = MON_blobFrame(this, ox, oy, view), t = this.t, ct = E.tones(C0.lt), kk = 1 + sw * .5;
     for (let i = 0; i < MON_PUS.length; i++) {
-      const [u, v, s] = MON_PUS[i], x = f.cx + (u + Math.sin(t * 3 + i * 1.7) * .03) * f.rx, y = f.cy + v * f.ry, r0 = Math.max(1, s * f.rx * kk * (1 + .15 * Math.sin(t * 5 + i)));
+      const [u, v, s] = MON_PUS[i], [x, y] = f.on(u + Math.sin(t * 3 + i * 1.7) * .03, v), r0 = Math.max(1, s * f.rx * kk * (1 + .15 * Math.sin(t * 5 + i)));
       px.disc(g, x, y + .5, r0, ct.sh); px.disc(g, x - .3, y - .3, Math.max(.5, r0 - .7), sw > .3 && (i + Math.floor(t * 12)) % 2 ? '#fff0c0' : ct.base); px.dot(g, x - r0 * .4, y - r0 * .4, ct.hi);
     }
-    const sy = f.cy + f.ry * .56, st = E.tones(C0.dk);   // a stitched seam across the belly
-    px.line(g, f.cx - f.rx * .42, sy, f.cx + f.rx * .34, sy - f.ry * .08, st.deep);
-    for (let i = 0; i < 4; i++) { const x = f.cx - f.rx * .34 + i * f.rx * .22, y = sy - i * f.ry * .02; px.line(g, x, y - 1.5, x + 1, y + 1.5, st.deep); }
+    const st = E.tones(C0.dk), s0 = f.on(-.42, .56), s1 = f.on(.34, .48);   // a stitched seam across the belly
+    px.line(g, s0[0], s0[1], s1[0], s1[1], st.deep);
+    for (let i = 0; i < 4; i++) { const [x, y] = f.on(-.34 + i * .22, .56 - i * .02); px.line(g, x, y - 1.5, x + 1, y + 1.5, st.deep); }
   };
 }
 def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead', 'volatile'], themes: ['fungal', 'aqueduct', 'crypt', 'abyss', 'ossuary'], minDepth: 3, weight: 5,
@@ -993,6 +990,7 @@ def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead'
   onDie(m, hit) {
     const src = hit && hit.src && hit.src.team === 'hero' ? hit.src : null;
     if (m.MON_selfBurst || m.MON_decoy) { MON_burst(m, src); return; }
+    if (m.lies && m.lies.way) { BHD_bloats(m, src); return; }   // (round the room, or off his boot, or where it stands, and then it goes: 33a-beasts-by-hand.js)
     // popped by him: the corpse keeps swelling a moment, then goes (pull it into a pack first)
     m.vx = m.vy = m.vz = 0; m.z = 0; m.MON_dying = true; m.MON_swell = Math.max(.3, m.MON_swell || 0);
     FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: .6 }); sfx('monSwell', { vol: .4, pitch: 1.6 });
@@ -1011,12 +1009,12 @@ function MON_mireBody(m) {
     const f = MON_blobFrame(this, ox, oy, view), t = this.t, dk = E.tones(this.C.dk);
     px.blend(g, .5, 'normal', () => {
       if (!m.MON_tier && f.rx > 6) {   // a skull adrift in the ooze
-        const sx = f.cx - f.rx * .28 + Math.sin(t * .7) * f.rx * .06, sy = f.cy + f.ry * .3 + Math.sin(t * 1.1), sr = Math.max(1.5, f.rx * .2);
+        const q = f.on(-.28 + Math.sin(t * .7) * .06, .3), sx = q[0], sy = q[1] + Math.sin(t * 1.1), sr = Math.max(1.5, f.rx * .2);
         px.disc(g, sx, sy, sr, '#d8cfb4'); px.rect(g, sx - sr * .5, sy + sr * .55, sr, Math.max(1, sr * .5), '#c8bfa4'); px.dot(g, sx - sr * .4, sy, '#2a2018'); px.dot(g, sx + sr * .3, sy, '#2a2018');
       }
-      for (let i = 0; i < 4; i++) { const ph = (t * .35 + i * .27) % 1, bx = f.cx + Math.sin(i * 2.3 + t * .5) * f.rx * .45, by = f.cy + f.ry * (.6 - ph * 1.1), br = Math.max(.7, f.rx * (.06 + .03 * (i % 2))); px.disc(g, bx, by, br, dk.deep); px.dot(g, bx - br * .4, by - br * .4, this.C.lt); }
+      for (let i = 0; i < 4; i++) { const ph = (t * .35 + i * .27) % 1, [bx, by] = f.at(Math.sin(i * 2.3 + t * .5) * .45, .6 - ph * 1.1), br = Math.max(.7, f.rx * (.06 + .03 * (i % 2))); px.disc(g, bx, by, br, dk.deep); px.dot(g, bx - br * .4, by - br * .4, this.C.lt); }
     });
-    for (const s of [-1, 1]) { const k = (t * .8 + (s > 0 ? .5 : 0)) % 1, x = f.cx + s * f.rx * .45, y = f.cy + f.ry * .86 + k * 2.5; px.ell(g, x, y, Math.max(.8, f.rx * .08), Math.max(1, f.ry * .07 + k * 1.5), this.C.dk); }   // drips
+    for (const s of [-1, 1]) { const k = (t * .8 + (s > 0 ? .5 : 0)) % 1, p = f.at(s * .45, .86), x = p[0], y = p[1] + k * 2.5; px.ell(g, x, y, Math.max(.8, f.rx * .08), Math.max(1, f.ry * .07 + k * 1.5), this.C.dk); }   // drips
   };
 }
 function MON_split(m, hit) {

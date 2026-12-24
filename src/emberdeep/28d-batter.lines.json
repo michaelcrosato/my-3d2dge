@@ -1,0 +1,28 @@
+{
+  "lines": {
+    "art.lies.batter": "They say the light of it burns where the Cinder King falls, in the fifth depth.",
+    "skill.batter.name": "Batter",
+    "skill.batter.desc": "The flat of your blade: a keg, a crystal, a skull, a slime or a shot goes across the room to where you aim, for {dmg} weapon damage. Hold to draw back, and shots near you slow down. A person is only turned round.",
+    "skill.batter.rune.full_swing.name": "Full Swing",
+    "skill.batter.rune.full_swing.desc": "Drawn back until the blade glints, it sends a person flying too, up to a knight in armor.",
+    "skill.batter.rune.full_swing.desc_short": "Drawn all the way back, it sends people flying too.",
+    "skill.batter.rune.fungo.name": "Fungo",
+    "skill.batter.rune.fungo.desc": "With nothing before you to strike, you toss up an ember and strike that: it bursts where it lands.",
+    "skill.batter.rune.fungo.desc_short": "With nothing to strike, you strike an ember.",
+    "gallery.pose.batting.name": "Batter",
+    "gallery.pose.batting.desc": "The flat of the blade over the shoulder, and level through"
+  },
+  "notes": {
+    "art.lies.batter": "In the Skills panel, under a skill that is not known yet (Batter): where its book is said to be found, as a rumour. The Cinder King is the first great boss, on the fifth level of the dungeon.",
+    "skill.batter.name": "The name of a skill: to batter, and the one at bat; he strikes things away with the flat of his blade as with a baseball bat.",
+    "skill.batter.desc": "The skill's description in the Skills panel and its tooltip. {dmg} is a percentage (200%). \"Draw back\": the blade over the shoulder before the swing.",
+    "skill.batter.rune.full_swing.name": "The name of a rune (a variant) of Batter: a swing with all one's strength.",
+    "skill.batter.rune.full_swing.desc": "What that rune does.",
+    "skill.batter.rune.full_swing.desc_short": "The same, short, after the skill's own description.",
+    "skill.batter.rune.fungo.name": "The name of a rune (a variant) of Batter. A fungo is a ball the batter tosses up himself and strikes as it comes down; any word for that, or for a ball tossed up, will do.",
+    "skill.batter.rune.fungo.desc": "What that rune does. An ember is a glowing coal, the game's own fire.",
+    "skill.batter.rune.fungo.desc_short": "The same, short, after the skill's own description.",
+    "gallery.pose.batting.name": "The name of a pose in the Gallery's POSES reel: the hero swings the flat of his blade as a bat.",
+    "gallery.pose.batting.desc": "Under that name: what is seen."
+  }
+}

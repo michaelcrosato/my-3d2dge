@@ -297,6 +297,7 @@ function JOIN_keep(q, b) { q.bindings = b; E.store.set(JOIN_store(q), b); if (PT
 function JOIN_kept(q) {
   const was = E.store.get(JOIN_store(q), null), out = {}; if (!was || typeof was !== 'object') return out;
   for (const [a] of CONTROL_ACTIONS) for (const k of ['keys', 'pad']) { const l = was[a] && was[a][k]; if (Array.isArray(l) && l.length <= 4 && l.every(c => typeof c === 'string' && JOIN_can[k](c))) (out[a] = out[a] || {})[k] = l; }
+  if (!out.walk && Object.values(out).some(b => b.keys && b.keys.some(c => PTY_RIGHT.walk.includes(c)))) out.walk = { keys: [] };   // (an action younger than his choice: the key stays what he chose it for)
   return out;
 }
 const JOIN_rebind = (q, a, codes) => JOIN_keep(q, Object.assign({}, q.bindings, { [a]: Object.assign({}, q.bindings[a], { [q.device === 'gamepad' ? 'pad' : 'keys']: codes }) }));

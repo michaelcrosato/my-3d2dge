@@ -85,7 +85,8 @@ const carry = (h, m, F0) => (h.act = { name: 't_carry', t: 0, holds: m, on: true
 /* ---------- a boss's phase ---------- */
 {
   const id = Object.keys(H.REG.bosses).find(k => (H.REG.bosses[k].phases || []).length > 2 && !H.REG.archetypes[H.REG.bosses[k].arch || 'knight'].bossBody), b = H.spawnBoss(id, x + 60, y, { noScars: true }); await go(3500); const q = there(b); check(q && q.boss && (q.phase || 0) === 0, 'a boss of the host\'s is there', q && q.phase);
-  for (const want of [1, 2]) { still(); b.hp = b.maxHp * (b.bossDef.phases[want].at - .01); await go(1800); check(b.phase === want && q.phase === want, `its phase ${want} on both`, [b.phase, q.phase]); } check(!!q.bosRage === !!b.bosRage && q.reelT <= C.game.time, 'and no other word of it is said by that', [q.bosRage, q.reelT]);
+  for (const want of [1, 2]) { still(); b.hp = b.maxHp * (b.bossDef.phases[want].at - .01); await go(1800 + H.TUNE.bossSpent * 1000);   // (at the end of each it is spent first, and nobody climbs it: 35a-boss-rides.js)
+    check(b.phase === want && q.phase === want, `its phase ${want} on both`, [b.phase, q.phase]); } check(!!q.bosRage === !!b.bosRage && q.reelT <= C.game.time, 'and no other word of it is said by that', [q.bosRage, q.reelT]);
 }
 const errs = R.cells.flatMap(c => R.errors(c)), S = C.net.stats; check(!errs.length && !S.faults && !S.bad && !C.HUB.stats.refused, 'no error, no fault, nothing refused', [errs.slice(0, 2), S.faults, S.bad]);
 done();

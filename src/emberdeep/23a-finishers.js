@@ -33,7 +33,7 @@ def('finishers', 'wall', { pair: 'ram', place: true, quick: 1.15, shake: 5, soun
   fits(h, m, at) { const p = at.frozen || at.lies ? null : at.pair('ram'); return p && p.o.wall <= m.r + 24 ? { k: 10, o: p.o } : null; },
   strike(x) { const { h, m, way } = x; foeCrash(m, { into: 'wall', by: h, shown: h, ang: way, speed: 220, keep: 0, round: [34, u => (x.all.includes(u) ? null : Object.assign(heroHit(h, .5, { el: 'phys', tags: ['aoe'] }), { kb: 80, stun: .5, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'body'] }))] }); } });
 /** the bodies that are no person's, as a boot has them: like balls */
-const EXE_BALL = { blob: (m, u) => ({ squash: u < .3 ? -.1 : .2, squint: true, look: [0, 0], flap: 0 }), crawler: () => ({ curl: 1, hurt: 1 }), eye: () => ({ charge: 0, look: null }) };
+const EXE_BALL = { blob: (m, u) => ({ squash: u < .3 ? -.1 : .2, eyes: 'wide', mouth: 'o', look: [0, 0], flap: 0 }), crawler: () => ({ curl: 1, hurt: 1 }), eye: () => ({ charge: 0, look: null, limp: 1, wide: 1 }) };
 /** the boot, over an edge, into deep water or lava */
 def('finishers', 'edge', { pair: 'boot', kicks: true, place: true, bodies: ['rig', 'blob', 'crawler', 'eye'], wear: EXE_BALL, quick: 1.15, sounds: [['kick', .9], ['hnd_whoosh', .5]],
   fits(h, m, at) { const q = at.frozen || at.lies || at.big ? null : at.edge; return q && { k: 11, o: { dir: q.a }, to: [m.x + Math.cos(q.a) * (q.d + 17), m.y + Math.sin(q.a) * (q.d + 17)] }; } });
@@ -151,20 +151,20 @@ function EXE_flatNow(m) {
   const a = m.act; return a && a.name === 'finished' && a.u > .5 && EXE_wears(m, 'blob').id === 'tread' ? (a.u - .5) / .15 : null;
 }
 /** a slime, and what else is all belly: trodden flat, both feet */
-def('finishers', 'tread', { pair: 'exeStamp', bodies: ['blob', 'crawler', 'eye'], speed: 1.15, quick: 1.5, sounds: [['monSplat', .9], ['hnd_body_soft', .8, .8]],
+def('finishers', 'tread', { pair: 'exeStamp', bodies: ['blob', 'crawler', 'eye'], leaves: { crawler: 'crushed', eye: 'pops' }, speed: 1.15, quick: 1.5, sounds: [['monSplat', .9], ['hnd_body_soft', .8, .8]],
   fits: (h, m, at) => (at.frozen ? null : { k: at.body === 'blob' ? 5 : .5 }), strike(x) { EXE_goo(x.m); }, slain(x, v) { if (v.blob) { v.EXE_flat = x.way; v.flatT = .01; } },
-  wear: { blob: (m, u) => ({ squash: u < .45 ? -.2 - .3 * u : -.8, squint: true, look: [0, 0], flap: 0, walk: 0 }), crawler: (m, u) => ({ crouch: 1, curl: u < .45 ? .4 : 1, hurt: 1 }) } });
+  wear: { blob: (m, u) => ({ squash: u < .45 ? -.2 - .3 * u : -.8, eyes: u < .45 ? 'wide' : 'x', mouth: 'o', flat: u < .45 ? 0 : 1, look: [0, 0], flap: 0, walk: 0 }), crawler: (m, u) => ({ crouch: 1, splay: u < .45 ? .5 : 1, fang: 1, hurt: 1 }), eye: (m, u) => ({ wide: 1, limp: 1, popped: u > .5 ? 1 : 0, charge: 0, look: null }) } });
 EXE_moves('exeFlip', [['turn', .24], ['strike', .1], ['recover', .2]], A => ({ him: [[0, null], [.42, [-A.big - 4, 0, 0, 0], E.ease.outQuad], [1, [-A.big * .3 - 3, 0, 2.5, 0]], [1.4, [-A.big * .3 - 2.4, 0, 0, 0], E.ease.inQuad], [3, [-A.big - 3, 0, 0, 0]]], it: c => { const u = clamp((c - .3) / .6, 0, 1); return [3 * u, 0, Math.sin(u * Math.PI) * 8, A.f1]; } }),
   (A, c) => [{ attack: c < .42 ? E.move('rising', c / .42, 'wind') : c < .62 ? E.move('rising', (c - .42) / .2) : c < 1 ? E.move('plunge', (c - .62) / .38, 'wind') : c < 2 ? E.move('plunge', clamp((c - 1) * 1.6, 0, 1)) : E.move('plunge', c - 2, 'recover'), air: c > .6 && c < 1.2, expr: c < 1 ? 'angry' : 'shout' }, {}]);
 /** a crawler: over onto its back with one cut, and the blade down through its belly */
-def('finishers', 'flip', { pair: 'exeFlip', bodies: ['crawler'], quick: 1.3, sounds: [['hnd_blade_in', 1], ['bst_squelch', .8]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }),
-  wear: { crawler: (m, u) => ({ flip: clamp((u - .13) / .24, 0, 1), curl: u > .46 ? 1 : .1, hurt: 1, fang: 1 }) } });
+def('finishers', 'flip', { pair: 'exeFlip', bodies: ['crawler'], leaves: { crawler: 'pinned' }, quick: 1.3, sounds: [['hnd_blade_in', 1], ['bst_squelch', .8]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }),
+  wear: { crawler: (m, u) => ({ flip: clamp((u - .13) / .24, 0, 1), kick: u > .16 && u < .46 ? 1 : 0, curl: u > .46 ? 1 : 0, hurt: 1, fang: 1 }) } });
 EXE_moves('exeSwat', [['wind', .17], ['strike', .1], ['recover', .18]], A => ({ him: [[0, null], [.85, [-A.big - 9, 0, 0, 0], E.ease.outQuad], [3, [-A.big - 8, 0, 0, 0]]], it: () => [0, 0, 0, A.f1] }),
   (A, c) => [{ attack: c < 1 ? E.move('rising', c, 'wind') : c < 2 ? E.move('rising', c - 1) : E.move('rising', c - 2, 'recover'), expr: 'shout' }, {}], 1.3);
 /** what has come down out of the air: struck up off the floor like a ball, into whoever is there */
 def('finishers', 'swat', { pair: 'exeSwat', kicks: true, bodies: ['blob'], kinds: ['bat', 'imp'], quick: 1.3, sounds: [['hnd_whoosh', .7, 1.4], ['punch', .8]],
   fits(h, m, at) { const q = at.frozen ? null : EXE_sends(h, m, at); return at.frozen ? null : { k: 7, o: { dir: q ? q.a : at.ang }, far: 84 }; },
-  wear: { blob: () => ({ squash: -.3, squint: true, look: [0, 0], flap: .2 }) } });
+  wear: { blob: (m, u) => ({ squash: -.3, eyes: u < .4 ? 'wide' : 'wince', mouth: 'o', look: [0, 0], flap: .2, out: .4 }) } });
 /** a bloater, swelling or not: kicked like a ball, and it bursts on what it meets */
 def('finishers', 'punt', { pair: 'boot', kicks: true, bodies: ['blob'], kinds: ['bloater'], quick: 1.1, sounds: [['kick', 1], ['monSwell', .5, 1.5]],
   fits(h, m, at) { const q = at.frozen ? null : EXE_sends(h, m, at); return q && { k: 8, o: { dir: q.a }, far: 88 }; }, strike(x) { x.m.MON_swell = Math.max(.8, x.m.MON_swell || 0); x.m.MON_selfBurst = true; },
@@ -172,10 +172,10 @@ def('finishers', 'punt', { pair: 'boot', kicks: true, bodies: ['blob'], kinds: [
 EXE_moves('exeStab', [['step', .15], ['strike', .1], ['recover', .18]], A => ({ him: [[0, null], [.8, [-A.big - 10, 0, 0, 0], E.ease.outQuad], [1.05, [-A.big - 7, 0, 0, 0]], [3, [-A.big - 9, 0, 0, 0]]], it: () => [0, 0, 0, A.f1] }),
   (A, c) => [{ attack: c < .9 ? E.move('thrust', c / .9, 'wind') : c < 2 ? E.move('thrust', clamp((c - .9) / .8, 0, 1)) : E.move('thrust', c - 2, 'recover'), crouch: c > .5 && c < 2.3, expr: c < 1 ? 'angry' : 'shout' }, {}]);
 /** an eye: put out */
-def('finishers', 'blind', { pair: 'exeStab', bodies: ['eye'], quick: 1.3, sounds: [['hnd_blade_in', 1], ['bst_squelch', 1, 1.3]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), wear: { eye: () => ({ charge: 0, look: null }) } });
+def('finishers', 'blind', { pair: 'exeStab', bodies: ['eye'], leaves: { eye: 'pops' }, quick: 1.3, sounds: [['hnd_blade_in', 1], ['bst_squelch', 1, 1.3]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), wear: { eye: () => ({ charge: 0, look: null, limp: 1, wide: 1 }) } });
 EXE_moves('exeHaul', [['grab', .16], ['heave', .24], ['over', .13], ['strike', .1], ['recover', .16]], A => { const R0 = 3.1, up = 40, h0 = A.other.hz || 14, at = -A.big - 6; return { him: [[0, null], [.8, [at, 0, 0, 0], E.ease.outQuad], [2, [at, 0, 0, 0]], [2.9, [at, 0, 0, Math.PI], E.ease.outQuad], [5, [at, 0, 0, Math.PI]]],
   it: c => { const u = clamp((c - .7) / 1.3, 0, 1), v = clamp(c - 2, 0, 1); return [v > 0 ? at - Math.sin(v * Math.PI / 2) * 24 : lerp(0, at, u), 0, 0, A.f1, v > 0 ? lerp(up, R0, v * v) : lerp(h0, up, u * u * (3 - 2 * u))]; } }; },
   (A, c) => [{ hold: c > .4 && c < 3.4 ? [c < 2 ? lerp(9, 1, clamp(c - .8, 0, 1)) : lerp(1, 9, clamp(c - 2, 0, 1)), c < 2 ? lerp(13, 31, clamp(c - .8, 0, 1)) : lerp(31, 7, clamp(c - 2, 0, 1)), 2.5, 6] : null, crouch: (c > .3 && c < 1.1) || (c > 2.7 && c < 4), expr: c > .9 ? 'shout' : 'angry' }, {}]);
 /** a burrower: by the neck, the whole length of it out of its hole, over his head and down on the floor */
-def('finishers', 'haul', { pair: 'exeHaul', bodies: ['worm'], quick: 1.3, until: 'recover', shake: 4, sounds: [['hnd_earth', 1], ['hnd_body_stone', 1]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), strike(x) { EXE_round(x, 24, .5, { kb: 110 }); P.dust(x.m.x, x.m.y, 0, 12, { speed: 70 }); }, slain(x, v) { v.EXE_down = true; },
+def('finishers', 'haul', { pair: 'exeHaul', bodies: ['worm'], leaves: { worm: 'slammed' }, quick: 1.3, until: 'recover', shake: 4, sounds: [['hnd_earth', 1], ['hnd_body_stone', 1]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), strike(x) { EXE_round(x, 24, .5, { kb: 110 }); P.dust(x.m.x, x.m.y, 0, 12, { speed: 70 }); }, slain(x, v) { v.EXE_down = true; },
   wear: { worm: (m, u) => ({ jaw: 1, sway: null, writhe: u < .75 ? .8 : 0 }) } });

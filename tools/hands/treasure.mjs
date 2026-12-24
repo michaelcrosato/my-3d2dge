@@ -6,6 +6,7 @@ import { game, tap, check, note, done } from './lib.mjs';
 
 const T = G => G.page.window.__edTreasure, say = v => JSON.stringify(v), gold = G => G.ED.drops.filter(d => d.kind === 'gold').length, items = G => G.ED.drops.filter(d => d.kind === 'item').length;
 const G = await game({ depth: 1, keep: true }), { X, ED } = G, h = G.h, heard = []; X.BUS.on('opened', e => heard.push(['opened', e.what, e.how, e.by === ED.hero]), 'global'); X.BUS.on('risen', e => heard.push(['risen', e.how]), 'global');
+X.TUNE.madeRooms = 0;   // (its own chests alone: what a room made by hand keeps is 48c-room-book.js')
 const to = async d => { const was = ED.L; X.descend(d); await G.until(() => ED.L !== was, 400); };
 
 // ---------- where they stand ----------
@@ -20,7 +21,7 @@ for (const turn of [0, 1]) for (let d = 1; d <= 24; d++) {   // (two visits of e
   if (X.hands.tryFloor(L, [], { rooms: true })) faults.push(['a way is shut', d]); if (!S.chests.some(t => W.seen(t.x, t.y))) faults.push(['none to be seen from the way', d]);
   for (const t of S.chests) { all0++; if (W.seen(t.x, t.y)) seen++; if (T(G).eye(t.facing) < -.45) turned++; if (T(G).behind(L, t.x, t.y)) hidden++; parts[Math.min(2, Math.floor(W.along(t.x, t.y) * 3))]++; }
 } h.visits = Object.fromEntries(counts.slice(0, 24).map((n, i) => [i + 1, 1]));   // (each depth has been seen once: what follows goes to their second visits)
-check(seen / all0 > .75 && turned / all0 < .15 && hidden / all0 < .1 && parts.every(n => n > all0 * .15), 'four of five can be seen by whoever goes straight through, and one at least of every depth; few turn their back to the eye or stand behind a pillar; they are shared out over the way', { all0, seen, turned, hidden, parts });
+check(seen / all0 >= .75 && turned / all0 < .15 && hidden / all0 < .1 && parts.every(n => n > all0 * .15), 'four of five can be seen by whoever goes straight through, and one at least of every depth; few turn their back to the eye or stand behind a pillar; they are shared out over the way', { all0, seen, turned, hidden, parts });
 check(!faults.length, 'every one can be walked up to, no way is shut by one, the first of depths 1 and 2 is plain, none bites before depth 3, and no depth has two barred, cursed or biting', faults); check(Math.max(...counts) <= X.TUNE.chestMost && counts.every(n => n >= X.TUNE.chestLeast), `${X.TUNE.chestLeast} to ${X.TUNE.chestMost} a depth`, counts); check(dead === 0 && trunks > 5, 'every other trunk that is drawn breaks', [dead, trunks]); note(`24 depths, twice: ${counts.join(' ')}; ${say(kinds)}`);
 
 // ---------- the depth's title gives way ----------

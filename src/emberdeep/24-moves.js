@@ -854,7 +854,7 @@ function MOV_hang(h, to) {
 const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
 const MOV_drawZ = (h, view) => {
   if (h.holdZ !== undefined && h.holdK > 0) { const k = h.holdK * h.holdK * (3 - 2 * h.holdK); return h.z + k * (h.holdZ - h.z) * (1 - MOV_tall(view)); }   // (his feet as far under the hold as his figure draws them)
-  return h.z < 0 || (h.act && (h.act.collide === false || h.act.tall)) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (HNB_low: planks that give under him, 48b-hands-b.js)
+  const a = h.act; return h.z < 0 || (a && (a.tall === undefined ? a.collide === false : a.tall)) ? h.z * MOV_tall(view) : h.z || HNB_low(h);   // (tall: false, on a beast that paints itself as low as the ground has it: 34a-holds.js. HNB_low: planks that give under him, 48b-hands-b.js)
 };
 /** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
  *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, a rope bridge's plank, or the
