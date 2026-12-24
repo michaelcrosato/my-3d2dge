@@ -78,7 +78,7 @@ const HLD_PLAIN = Object.freeze({}), HLD_body = u => (u.rig instanceof E.Humanoi
 /** has nothing else hero h's body: no way of his own, no lip, no rope, nobody's arms */
 const HLD_free = h => h.alive && !h.dead && !actPlaced(h.act) && !(h.act && h.act.noDown);
 /** does something in this level have hold of a hero, or reach for one, now: one at a time does (a mimic's tongue: 54a-mimic.js) */
-const HLD_busy = () => HLD.pairs.size > 0 || ED.foes.some(m => m.alive && ((m.sp && REG.holds[m.sp.hold]) || (m.pat && REG.holds[m.pat.hold]) || (m.ai && m.ai.got) || m.trsLash > 0));
+const HLD_busy = () => HLD.pairs.size > 0 || ED.foes.some(m => m.alive && ((m.sp && REG.holds[m.sp.hold]) || (m.pat && REG.holds[m.pat.hold]) || (m.ai && (m.ai.got || m.ai.cling)) || m.trsLash > 0 || (m.act && m.act.name === 'clings')));
 /** was somebody had here but a moment ago: nobody reaches for anybody then, or of five Brutes the next one's arms are open as he tears himself out of the last one's */
 const HLD_rests = () => HLD.had !== null && ED.t >= HLD.had && ED.t - HLD.had < HLD_K.rest;
 BUS.on('levelEnd', () => { HLD.had = null; }, 'global');
@@ -91,7 +91,7 @@ function HLD_may(m, h) {
 }
 /** what the two of them have in common: whose arms, whose back (S: the row), and which of them still is in it (his, its) */
 function HLD_pair(kind, S, h, m) { const p = { kind, S, h, m, E0: null, act: null, its: null, his: true, t: 0, over: null }; HLD.pairs.add(p); return p; }
-/** what an action of a pair is to everybody else (its flags: 20-hero.js) */
+/** what an action of a pair is to everybody else (its flags: 20-hero.js). tall: he is as high over the floor in a steep view as a person's body is drawn there; a beast that paints itself is drawn as it is, and so is he on it */
 const HLD_ACT = { collide: false, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, slots: true, tall: true, clear: true, unsaid: true, moveK: 0 };
 /** his action in it, p.act, and its act, p.its: each lets go of the pair as it ends, however it does. False: one of them is not to be had */
 function HLD_binds(p, act, its, step) {
@@ -154,15 +154,17 @@ function HLD_reach(m, id) {
 }
 /** hero h has been met by a blow of foe m's that is the hold of that id (hit.hold: heroReact, 20-hero.js): from here on he is in its arms. The pair, or null: he is not to be had */
 function HLD_takes(h, m, id) {
-  const S = HLD_row(REG.holds, id); if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
+  const S = HLD_row(REG.holds, id), up = HLD_of(h, 'ride' /* not words */); if (up && up.m === m) { HLD_ends(up, 'taken' /* not words */); endAction(h); }   // (off its neck, into its jaws)
+  if (MOV.off || !S || !m || !m.alive || !HLD_free(h) || (m.act && m.act.rank >= 5) || [...HLD.pairs].some(p => p.h === h || p.m === m)) return null;
   MOV.applied = true; const p = HLD_pair('hold' /* not words */, S, h, m), G = S.grab ? E.ACTIONS[S.grab].beats : [], shuts = G.slice(G.findIndex(b => b[0] === 'strike')).reduce((n, b) => n + b[1], 0); p.far = THR_far(h);
-  const had = HLD_binds(p, { name: 'HLD_held' /* not words */, rig: { hurt: true }, use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }] }, 'hugs', HLD_hugs);
+  const had = HLD_binds(p, { name: 'HLD_held' /* not words */, tall: !!m.rig, rig: { hurt: true }, use: () => [TX('holds.prompt.free'), TX('holds.verb.free'), () => { p.used = true; }] }, 'hugs', HLD_hugs);
   p.E0 = HLD_sized(p, () => new E.Hold(S.kind, { by: m, held: h, map: ED.L && ED.L.map, at: S.at && (() => S.at(m)), lump: false, heldRig: HLD_body(h), time: Math.max(.1, TUNE.holdTime - shuts) + (p.far ? HLD_K.hear : 0), then: S.then, tug: S.tug[0], creep: S.creep, open: 0, shove: S.shove })); if (!had) { HLD_ends(p, 'gone' /* not words */); return null; }
   HLD_throws(p, MOV_stick(h)); HLD_sized(p, () => p.E0.update(S.skip || 0)); HLD_told(p); handsEvent('seized', { h, by: m, how: S.kind }); if (ED.depth > 2 && HND_hand(h)) MOV_tip(h, 'held' /* not words */, TX('tip.holds.free'), HLD_COLOR[0]); return p;
 }
 /** a step of a hold, from the grab to the end of it, by whichever of the two is still in it */
 function HLD_hugs(p, dt) {
-  if (p.over) return false; const { h, m, S, E0: H, far } = p, q = p.his ? HLD_asks(p) : null, was = H.phase, end = w => HLD_sized(p, () => H.end(w)); p.t += dt; if (p.his) h.inv = Math.max(h.inv, .12);   // (he is the hold's: his pack strikes at the two of them, and nobody is hurt)
+  if (p.over) return false; const { h, m, S, E0: H, far } = p, q = p.his ? HLD_asks(p) : null, was = H.phase, end = w => HLD_sized(p, () => H.end(w)); p.t += dt; if (S.moves && p.its) S.moves(m, p, dt);   // (moves: a body its hold has to move, the Wyrm's neck)
+  if (p.his) h.inv = Math.max(h.inv, .12);   // (he is the hold's: his pack strikes at the two of them, and nobody is hurt)
   if (q && was !== 'out' && (p.friend || m.st.freeze || m.st.stun)) { if (was === 'grab' && !p.shut) { HLD_ends(p, 'friend' /* not words */); return false; } p.friend = true; end('free' /* not words */); } else if (far && p.word && was === 'held') end(p.word);
   if (q && was === 'held' && p.its) { if (!p.sway) p.way = m.facing; p.sway = (p.sway || 0) + dt; m.facing = p.way + .28 * Math.min(1, p.sway * 4) * Math.sin(p.sway * 10); }   // (it swings him from side to side; what the hold says of where he is goes by that)
   const thrown = !!q && HLD_throws(p, q.move), l = q ? Math.hypot(q.move[0], q.move[1]) : 0, soft = l > .4 ? .4 / l : 1; H.o.tug = S.tug[thrown ? 1 : 0];   // (soft: which way he throws himself, and no more: that he does is counted here, the engine's own count leaves the first throw out)
@@ -173,7 +175,7 @@ function HLD_hugs(p, dt) {
   if (H.phase === 'out' && !p.out) { p.out = H.why; if (ED.net === 'client' && p.its) netDid('HLD_out' /* not words */, h, h.aim, [p.out]); if (p.out === 'free') HLD_tears(p); else sfxAt('hnd_heave', m, { pitch: .6 }); }
   if (H.struck && p.out && p.out !== 'free') HLD_blow(p); if (p.over) return false; HLD_told(p);
   if (p.his && !H.heldState()) { p.his = false; if (h.alive && h.act === p.act) { h.z = 0; if (p.out !== 'free') HLD_laid(h); else endAction(h); } }   // (the end of it has let him go)
-  if (p.its && !H.byState()) { p.its = null; if (p.out === 'free' && m.alive) HLD_dazed(m, S.after); else if (m.act && m.act.pair === p) endFoeAct(m); }
+  if (p.its && !H.byState()) { p.its = null; if (p.out === 'free' && m.alive) { if (!S.freed || !S.freed(m, p)) HLD_dazed(m, S.after); } else if (m.act && m.act.pair === p) endFoeAct(m); }
   if (!on) HLD_ends(p, H.over); return p.his;
 }
 /** he tears himself out of it, or a friend's blow has broken it */
@@ -190,7 +192,8 @@ function HLD_blow(p) {
 function HLD_laid(h) { h.hitA = h.facing; heroKnocked(h, .45, 'back'); }
 /** has a pair's foe its place in it still (asked in place of what his action says: foeKept, 30-foe-acts.js) */
 const HLD_keeps = (m, by, a) => a.net || (!!a.pair && a.pair.its === a);
-def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, keeps: HLD_keeps,
+def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, both: true, keeps: HLD_keeps,   // (both: whoever its by is, is drawn with it: HLD_whom)
+  wear: { worm: (m, u, a) => BRD_wormSays(m, 'hugs' /* not words */, u, a) },
   update(dt, m, a, all) { const p = a.pair; if (!p || p.over) return false; if (!p.his) HLD_hugs(p, all); return m.act !== a || !p.over; },
   struck(hit, m, a) { const p = a.pair, by = hit.src; if (p && p.his && ((by && by !== p.h && by !== m && by.team === 'hero') || hit.stun || (hit.kb || 0) >= 200)) p.friend = true; },
   end(why, m, a) { const p = a.pair; if (!p || p.its !== a) return; p.its = null; if (ED.net === 'client' && why === 'lost' && p.his && p.E0.phase !== 'out') p.friend = true; else HLD_ends(p, why); } });   // (another copy's word that it has him no more, before he knew: a friend's doing. He bursts out here too)
@@ -212,7 +215,7 @@ const HLD_climbs = (h, m) => HLD_free(h) && !(h.dodgeT > 0) && HLD_open(m);
 /** hero h leaps up onto foe m's shoulders: his action and its act 'ridden', for as long as he is up. The pair, or false. sprung: so many seconds of his crouch have gone by already */
 function HLD_ride(h, m, sprung = 0) {
   const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, slung: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
-  const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
+  const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, tall: !!m.rig, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
     use: () => (p.off ? null : ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => HLD_used(p)]) }, 'ridden' /* not words */, HLD_ridden);
   p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map: ED.L && ED.L.map, rig: HLD_body(h), onto: S.onto, seat: p.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: p.far ? 0 : S.notch / (.2759 * S.k * TUNE.rideGrip) })); if (!had) { HLD_ends(p, 'gone' /* not words */); return false; }   // (.2759: what the engine's lurch wears at 1, over all of it)
   if (sprung > 0) HLD_sized(p, () => p.E0.update(sprung)); HLD_told(p); sfxAt('hnd_whoosh', h, { vol: .6, pitch: 1.3 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); return p;
@@ -245,11 +248,11 @@ function HLD_runs(p, dt, own) {
 }
 /** a step of the ride: first the mount goes where he leans, its figure with it, then he (the engine's section 31, THE ORDER); by whichever of the two is still in it */
 function HLD_ridden(p, dt) {
-  if (p.over) return false; const { h, m, E0: R, far } = p; p.t += dt;
+  if (p.over) return false; const { h, m, S, E0: R, far } = p; p.t += dt;
   if (p.its) HLD_runs(p, dt, dt * foeClock(m));
-  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p), on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on) }));
+  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p); if (S.stabbed) p.wants = q.slot ? 1.4 : (p.wants || 0) - dt; const on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on || p.wants > 0) }));   // (wants: on a boss, where the stabs are what he is up there for, one pressed in the middle of a lurch waits for its end)
   if (R.landed) { sfxAt('hnd_grip', h, { pitch: .8 }); handsEvent('mounted', { h, on: m }); shake(1.5); P.dust(m.x, m.y, 0, 8, { speed: 40 }); }
-  if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
+  if (R.stabbed) p.wants = 0; if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
   if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)
   if ((q.dodge || q.use) && !far && R.phase === 'on') HLD_leaps(p); if (R.phase === 'out' && !p.off) { p.off = R.why; HLD_isOff(p); }
   HLD_told(p); if (!on) HLD_down(p); return on;
@@ -286,7 +289,7 @@ function HLD_through(p) { if (!p.his && !p.its) HLD_ends(p, p.off || 'gone' /* n
 function HLD_stabs(p) {
   const { h, m } = p, el = (h.look && h.look.el) || 'phys', N = E.backOf(m, 'neck' /* not words */, { seat: p.seat }), z = (N.z + 3) * MOV_tall(game.view), last = m.hp <= m.maxHp * TUNE.exeLife * (m.elite ? .6 : 1) && !m.boss; if (ED.net === 'client') netDid('HLD_stab' /* not words */, h, h.aim, [NET.idOf(m)]);
   sfxAt('hnd_blade_in', m, {}); sfx('slash2', { vol: .35 }); P.impact(N.x, N.y, z, 5, '#ffe6a0'); P.sparks(N.x, N.y, z, 9, p.way, { color: '#ffd36a' }); if (el !== 'phys') elBurst(N.x, N.y, z, el, 7); game.freeze(.035); shake(2);
-  if (last) { HLD_slays(p); return; } dealDamage(m, Object.assign(heroHit(h, TUNE.rideStab, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: p.way })); if (m.alive) p.next = Math.min(p.next, .1); if (m.rig) m.rig.kick(3);
+  if (last) { HLD_slays(p); return; } dealDamage(m, Object.assign(heroHit(h, p.S.stab ? p.S.stab(p) : TUNE.rideStab, { tags: ['melee', 'ride' /* not words */] }), { kb: 0, ang: p.way })); if (m.alive) p.next = Math.min(p.next, .1); if (m.rig) m.rig.kick(3); if (p.S.stabbed) p.S.stabbed(p);   // (stab, stabbed: a boss's own row: 35a-boss-rides.js)
 }
 /** the last one: it goes down like a tree, and he is off it as it falls */
 function HLD_slays(p) {
@@ -307,7 +310,7 @@ function HLD_goes(p, dt) {
   if (up && p.far) { HLD_follows(p, dt); return; }
   const [sx, sy] = up ? R.steer : [0, 0], led = Math.hypot(sx, sy) > .3; let want = led ? Math.atan2(sy, sx) : p.way + (bolts ? 0 : Math.sin(p.gait * 2.7 + (m.ph || 0)) * .9);
   if (!led && !bolts) for (const d of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) if (!HLD_ahead(m, want + d, 14)) { want += d; break; }
-  if (!heave) p.way = E.approachAng(p.way, want, dt * S.turn * (led ? 1 : .6)); else p.way += p.fist.side * S.swerve * dt * clamp(R.lean * p.fist.side, 0, 1); p.led = led || bolts; const pace = TUNE.ridePace * (bolts ? (p.off === 'off' ? 1.25 : 0) : heave ? (HLD_ahead(m, p.way, 12) ? .25 : S.heave * clamp(p.fist.from / TUNE.ridePace, 0, 1)) : led ? 1 : .45); p.v = approach(p.v, pace, dt * (heave ? 420 : 260));
+  if (!heave) p.way = E.approachAng(p.way, want, dt * S.turn * (led ? 1 : .6)); else p.way += p.fist.side * S.swerve * dt * clamp(R.lean * p.fist.side, 0, 1); p.led = led || bolts; const pace = TUNE.ridePace * (S.pace || 1) * (bolts ? (p.off === 'off' ? 1.25 : 0) : heave ? (HLD_ahead(m, p.way, 12) ? .25 : S.heave * clamp(p.fist.from / TUNE.ridePace, 0, 1)) : led ? 1 : .45); p.v = approach(p.v, pace, dt * (heave ? 420 : 260));
   const c = Math.cos(p.way), s = Math.sin(p.way), on = (m.facing = p.way, p.v > 20 || p.brink > 0) ? HLD_ahead(m, p.way) : null; m.vx = c * p.v; m.vy = s * p.v; if (on && HLD_meets(p, on, dt)) return;
   p.brink = Math.max(0, p.brink - dt); m.x += m.vx * dt; m.y += m.vy * dt; collideUnit(m); m.z = 0; HLD_treads(p, dt);
 }
@@ -423,7 +426,8 @@ function HLD_sweeps(x, y, a, r0, half, side, shown = null) {
   if (shown && ED.net === 'client' && NET_making && shown === netOwn()) return; P.ring(x, y, 8, r0 + 4, '#fff2c4', .22); for (let i = 0; i < 9; i++) { const q = a + (Math.random() * 2 - 1) * half; P.dust(x + Math.cos(q) * r0 * .8, y + Math.sin(q) * r0 * .8, 2, 1, { speed: 40 }); }
   FX.visual(.24, (r, u) => { if (!r.visible(x, y, 0, 60, 60, 20)) return; const k = clamp(u / .55, 0, 1), from = a - side * half, to = from + side * 2 * half * k, back = from + side * 2 * half * clamp((u - .3) / .7, 0, 1), lo = Math.min(back, to), hi = Math.max(back, to), al = (1 - u) * .85; r.decal(() => { r.groundArc(x, y, r0 * .45, r0, lo, hi, '#ffe9b8', al * .55); r.groundArc(x, y, r0 * .78, r0, lo, hi, '#ffffff', al); }, { emissive: .5 }); });
 }
-def('foeActs', 'ridden', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, keeps: HLD_keeps,
+def('foeActs', 'ridden', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, placed: true, both: true, keeps: HLD_keeps,
+  wear: { crawler: (m, u, a) => BRD_bucks(m, a), worm: (m, u, a) => BRD_wormSays(m, 'ridden' /* not words */, u, a) },   // (the two of the bosses whose bodies are no person's: 35b-giants.js)
   update(dt, m, a, all) { const p = a.pair; if (!p || p.over) return false; if (!p.his) { p.t += all; HLD_runs(p, all, all); } return m.act !== a || !p.over; },
   end(why, m, a) { const p = a.pair; if (!p || p.its !== a) return; p.its = null; if ((!m.alive || why === 'dead') && p.his && p.E0.phase === 'on') HLD_leaps(p); else if (p.his && p.E0.phase === 'out') { /* (he is off it already, in the air) */ } else HLD_ends(p, why); } });   // (slain under him he leaps clear of it)
 /** what an autopilot does up there, in a show: at its pack, else round about; against each lurch; a stab between two; off it before it has him off, or at the brink */
@@ -435,7 +439,7 @@ function HLD_botRides(p, dt) {
 /* ---------- 5. how they are seen ---------- */
 /** the hero who is drawn with foe m: in its arms, or up on it; undefined: nobody. By their pair, or on another copy of a shared world by its act */
 function HLD_whom(m) {
-  const a = m.act; if (!a || !m.alive || (a.name !== 'hugs' && a.name !== 'ridden')) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
+  const a = m.act; if (!a || !m.alive || !a.spec.both) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
 }
 /** foe m and that hero as one picture: each limb of either before or behind the other's by where it is, a dark line between them. False: there is nobody, or it has no person's body (m.rig), and it is drawn alone: a beast of many parts paints them each at its own place among whoever
  *  stands about, and so does it with him: he is drawn by himself, in his place on its back or in its mouth.
@@ -513,8 +517,10 @@ window.__edHold = { paint: HLD_paint, open: HLD_open, pic: HLD_one, joined: HLD_
 // kind, grab, then, creep, shove: the engine's (E.Hold, section 31); at: where it has him (a function of the foe), if not where its hands are. wind, lock: how long its arms stand open, and for how long before the end it no longer turns; reach, half, turn: how far, how wide, how fast it turns
 // meanwhile; lunge: [speed, seconds], what it comes on by at the end of that (it is painted that much longer); miss: how long its arms are shut on nothing; bite, blow: what the grab and the slam cost him, of its own blow; tug: how much of the hold [a press, a throw of the stick to a side]
 // tears off; skip: so much of the grab has gone by as it has him; after: how long it reels when he has torn himself out
+// moves(m, p, dt): a body the hold has to move itself; freed(m, p): what becomes of it as he has torn himself out of it (true: that is all; left out: it is dazed, for after)
 /** a haymaker of its left arm */
 const HLD_LEFT = Object.assign({}, E.MOVES.haymaker, { hand: 'L', a0: -2.1, a1: .5, twist: -1.6 });
+// pace (1): times TUNE.ridePace; stab(p), stabbed(p): what a stab is worth, in his blows, and what else comes of one (the bosses', 35a-boss-rides.js)
 // open: may he climb it now; onto, seat: the engine's (section 31); turn: how fast it turns, radians a second; first, every: seconds to its first lurch, and between two; k: how hard they are (each harder), notch: what one costs him of his grip who does nothing, and tire: each of them, lean as he may; heave: how much of its pace it keeps in one, swerve: how fast it comes round meanwhile the way he leans with it, radians a second; swing: its blow to the left, and to the right, reach, half: how far and wide;
 // crash: from how fast on a wall hurts it; brink: how long it teeters; bolt: how long it runs on when he has leapt; daze: and stands dazed, where a wall has stopped it; rest: how long it stands having thrown him; rests: how long before anybody gets up on it again; stabTime: how long a stab takes
 def('mounts', 'brute', { open: m => !!m.act && (m.act.name === 'dazed' || m.act.name === 'reeling'), onto: 'neck', turn: 4.2, first: .7, every: .55, k: .75, notch: .26, tire: .17, heave: .65, swerve: .7, swing: [HLD_LEFT, E.MOVES.haymaker], reach: 34, half: 1.5, crash: 55, brink: .5, bolt: .8, daze: 1.4, rest: .5, rests: 5, stabTime: .5 });

@@ -193,7 +193,7 @@ function SCN_dress(L0, th) {
   const S = SCENES[th.id]; if (!S || !L0.map || !L0.rooms) return;
   const R = RNG(Math.imul((L0.rec && L0.rec.seed) || 1, 2654435761) ^ 0x5ce4e5);
   for (const rm of WLD_spaces(L0)) {
-    if (rm.kind === 'pocket') { SCN_pocket(L0, R, rm); continue; }
+    if (rm.kind === 'made') continue; if (rm.kind === 'pocket') { SCN_pocket(L0, R, rm); continue; }   // (made: a room laid out by hand has all it wants: 48c-room-book.js)
     const area = rm.w * rm.h, n = area >= 110 ? 2 : area >= 36 ? 1 : R.chance(.4) ? 1 : 0;
     for (let k = 0; k < n; k++) SCN_scene(L0, R, rm, R.weighted(S.scenes, sc => sc.w));
     for (let k = clamp(Math.round(area / 45), 1, 3); k > 0; k--) {

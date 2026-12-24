@@ -748,6 +748,7 @@ function MKA_ventDraw(v, r) {
  * ============================================================================= */
 const MKA_ICE = { deep: '#2f6ab0', sh: '#5aa8d8', base: '#9fdfff', lt: '#dff8ff', hi: '#ffffff' };
 def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title'), adj: TX('mech.ice.adj'), noun: TX('mech.ice.noun'), color: '#8fd8ff', depth: 6, weight: 10,
+  rime: MKA_rime,   // (rime(x, y, R): a crystal of it, for whoever else sets one down: beside a door that is frozen shut, 48d-gates.js)
   tip: TX('mech.ice.tip'),
   brief: TX('mech.ice.brief'), lure: TX('mech.ice.lure'), act: TX('mech.ice.act'), move: TX('mech.ice.move'),
   icon(g, x, y, s) {

@@ -11,11 +11,11 @@
  *                             freezes it; the curse sits on its neck and bows it; lightning throws it into an X as it strikes, jerks it once in every half second and crawls over it.
  *      what the place does    wet, it holds its arms off and shakes itself dry; in silk it wades and pulls; in steam it coughs (the dead grope); in a lantern's light, in the dark, it holds an arm before its eyes; and in the
  *                             second before the ground shakes every one of them stands braced (AIL.quake).
- *    A beast shows the same as far as it is cheap: a slime lies flat, a spider on its back with its legs going, whatever flies comes down (ailFalls); burning it has a crown of fire and its face clear. A boss is never out of it: it shows
+ *    A beast shows the same in its own way: a slime runs flat, stands in spikes under lightning, boils where it burns; a spider is on its back with its legs going, a bat with its wings spread; a worm hangs over the rim of its hole, or ducks into it from what it fears; an eye rolls round in its ball, a wisp burns low; whatever flies comes down (ailFalls). Burning, each has a crown of fire and its face clear. A boss is never out of it: it shows
  *    what burns, bleeds and crawls on it and its stars, and keeps its own body. Where on a body all that is, is AIL_frame's to say: by the joints of a person's, by what a beast's is drawn from (AIL_lump: a new kind of body has its line there).
  * 2. HOW IT IS MADE
- *      the row 'ails' of foeWears (rank 50, 30-foe-acts.js) says the words, by the kind of body: AIL_rig, AIL_blob, AIL_crawler, AIL_eye. The engine's own (its section 28) for most; two poses of ours for bleeding and the
- *      curse, two for the quake and the silk (E.Humanoid.pose: a sixth of the price). A new picture for a beast is its line there, or a row over this one.
+ *      the row 'ails' of foeWears (rank 50, 30-foe-acts.js) says the words, by the kind of body: AIL_rig, and AIL_blob, AIL_crawler, AIL_eye, AIL_worm, AIL_wisp for the beasts, each in its own body's words. The engine's own (its section 28) for most; two poses of ours for bleeding and the
+ *      curse, two for the quake and the silk (E.Humanoid.pose: a sixth of the price).
  *      It says nothing while an act has the body (down, held, thrown, finished: AIL_may), and what a foe's mind says of it is not heard while it is stunned or frozen (ailsOut).
  *      In the ice (animFoe) a body costs next to nothing and is drawn from one kept picture (ailKept) until it trembles; ailThrough(m, fn) draws anything of it through the ice.
  *      A crowd: AIL_thins has them posed every second step, over twenty at once every fourth, over forty every sixth, over eighty every tenth, but for the dozen nearest a hero; and what is painted beside them is a few
@@ -66,7 +66,7 @@ function AIL_struck(m) {
   const t = ED.t - B.z, q = (m.ph || 0) * 1.7 % 1, on = t - AIL.jerk - .2 - .1 * q; return t < AIL.jerk || (!game.reduceMotion && on > 0 && on % (AIL.twitch - .06 * q) < .09);
 }
 /** the ice on foe m: 1 all of it (it comes up it in a sixth of a second), less as far as a chill's stacks have it up its legs */
-function ailIce(m) { if (MOV.off || !m.alive || m.boss) return 0; const f = m.st.freeze; if (f) { ailLeft(m, 'freeze'); return f.k !== undefined ? 1 : clamp(.2 + (f.T - f.t) / .16, 0, 1); } return m.st.chill ? clamp(.08 + .17 * (m.st.chill.n || 1), 0, .94) * (1 - (m.act && m.act.thaws || 0)) : 0; }   // (thaws, 0 to 1: how far a fire has had it off him: 54c-braziers.js)
+function ailIce(m) { if (MOV.off || m.boss) return 0; if (!m.alive) return m.lies && m.lies.ice && !m.rig ? 1 : 0; const f = m.st.freeze; if (f) { ailLeft(m, 'freeze'); return f.k !== undefined ? 1 : clamp(.2 + (f.T - f.t) / .16, 0, 1); } return m.st.chill ? clamp(.08 + .17 * (m.st.chill.n || 1), 0, .94) * (1 - (m.act && m.act.thaws || 0)) : 0; }   // (thaws, 0 to 1: how far a fire has had it off him: 54c-braziers.js)
 /** fn(), drawn through the ice foe m is in (a person's body in ice to the knee draws itself so: the rig's skin) */
 const ailThrough = (m, fn) => { const k = ailIce(m); return k > 0 && (k === 1 || !(m.rig instanceof E.Humanoid)) ? E.skinned('ice', k === 1 ? 1 : k * .7, fn) : fn(); };
 /** of how many frames foe m's picture is drawn anew in one: a statue's not until it trembles or is struck */
@@ -89,21 +89,46 @@ function AIL_rig(m, s) {
   if (ailDrips(m) > 0) w.wet = B.wet / AIL.wet; if (st.burn && !out) w.burning = true;
   return w;
 }
-/* ---------- the others ---------- */
+/* ---------- the others: each in its own way (the words are its body's own: 33a-beasts-by-hand.js, 33-beasts.js) ---------- */
+/** round and round, k wide, v how fast; and is it at that moment of a shake that dries it (a third of each second and a half, each at a time of its own) */
+const AIL_loll = (m, k, v = 2.6) => [Math.cos(ED.t * v + (m.ph || 0)) * k, Math.sin(ED.t * v + (m.ph || 0)) * k], AIL_shakes = m => ailDrips(m) > 0 && !game.reduceMotion && (ED.t + (m.ph || 0)) % 1.5 < .5, AIL_away = (m, k) => [Math.cos(m.facing) * k, Math.sin(m.facing) * k];
+/** jelly runs flat where a person would reel, stands up in spikes as lightning has it, boils where it burns, sags with the venom; what has wings lies on its back, what has feet rolls its head and runs from what it fears */
 function AIL_blob(m, s) {
-  const st = m.st, d = ailDazed(m), t = ED.t, p = m.ph || 0, w = {}; let q = s.squash || 0;
-  if (d > 0) return { squash: m.z > 1 ? .1 : -.36 + .05 * Math.sin(t * 5 + p), squint: true, flap: m.z > 1 ? .6 : 0, hang: false, walk: 0 };   // (flat; and one with wings flutters as it comes down)
-  if (st.fear) { q += .16 + (game.reduceMotion ? 0 : .05 * Math.sin(t * 44)); w.squint = false; w.look = [Math.cos(m.facing), Math.sin(m.facing)]; }
-  if (AIL_struck(m)) q += game.reduceMotion ? .2 : .3 * Math.sin(t * 60);
-  if (st.burn) q += .1 * Math.sin(t * 17 + p); if (st.poison) { q -= .12 + .08 * Math.sin(t * 3 + p); w.squint = true; } if (st.curse) { q -= .16; w.squint = true; } if (st.chill) q += .03 * Math.sin(t * 40); if (AIL.quake > 0) q -= .2;
+  const st = m.st, d = ailDazed(m), t = ED.t, p = m.ph || 0, w = {}, calm = game.reduceMotion, k = m.kind; let q = s.squash || 0;
+  if (d > 0) {
+    const e = clamp(d * 6, 0, 1), v = { eyes: 'dizzy', squint: false, flap: 0, hang: false, walk: 0, squash: -.1 + .05 * Math.sin(t * 5 + p) }; if (m.z > 1) return Object.assign(v, { squash: .1, flap: .6, limp: .5 });   // (one with wings flutters as it comes down)
+    if (k === 'bat') return Object.assign(v, { roll: Math.PI * e, out: .75 * e, run: .25 }); return Object.assign(v, k === 'imp' || k === 'bloater' ? { lean: AIL_loll(m, .44 * e), mouth: 'o' } : { flat: d > .2 ? .5 : 0, sag: .5 * e, lean: AIL_loll(m, .3 * e) });
+  }
+  if (st.fear) { q += .12 + (calm ? 0 : .05 * Math.sin(t * 44)); w.squint = false; w.look = [Math.cos(m.facing), Math.sin(m.facing)]; w.eyes = 'wide'; w.mouth = 'o'; w.run = 1; w.lean = AIL_away(m, .45); }
+  if (st.burn) { q += .1 * Math.sin(t * 17 + p); w.boil = calm ? .3 : .75; w.eyes = 'wince'; } if (st.poison) { q -= .06 + .05 * Math.sin(t * 3 + p); w.sag = clamp(.3 + .12 * (st.poison.n || 1), 0, .8); w.eyes = 'sunk'; } if (st.curse) { q -= .12; w.sag = Math.max(w.sag || 0, .35); w.squint = !w.eyes; }
+  if (st.bleed && !w.lean) { w.lean = [.3 * Math.sin(m.facing), -.3 * Math.cos(m.facing)]; w.eyes = w.eyes || 'wince'; } if (st.chill && !calm) { q += .03 * Math.sin(t * 40); if (!w.lean) w.lean = [.1 * Math.sin(t * 46), 0]; } if (AIL.quake > 0) { q -= .2; w.eyes = 'wide'; }
+  if (AIL_shakes(m)) { q += .2 * Math.sin(t * 55); w.lean = [.35 * Math.sin(t * 41), .2 * Math.cos(t * 37)]; w.eyes = 'shut'; } if (AIL_struck(m)) { q += calm ? .1 : .25 * Math.sin(t * 60); w.spiky = 1; w.eyes = 'wide'; w.mouth = 'o'; }
   w.squash = clamp(q, -.42, .4); return w;
 }
+/** a spider goes over, its legs going; stands stiff on all eight as it is struck; dances where it burns */
 function AIL_crawler(m) {
-  const st = m.st, d = ailDazed(m), t = ED.t; if (d > 0) return { over: d > .22 ? 1 : 0, curl: .5, crouch: 0, rear: 0, fang: .4, lunge: 0, hurt: 0, dash: 0 };   // (over it goes, and back as it comes to)
-  const w = {}; if (st.fear) { w.crouch = .8; w.rear = w.fang = 0; } if (AIL_struck(m)) w.rear = w.hurt = 1; if (st.poison) w.crouch = .5 + .2 * Math.sin(t * 3 + m.ph); if (st.chill) w.crouch = .12 * (st.chill.n || 1); if (st.curse || AIL.quake > 0) w.crouch = .8; return w;
+  const st = m.st, d = ailDazed(m), t = ED.t, p = m.ph || 0; if (d > 0) return { over: d > .22 ? 1 : 0, kick: .75, curl: 0, crouch: 0, rear: 0, fang: .4, lunge: 0, hurt: 0, dash: 0 };   // (and back as it comes to)
+  const w = {}; if (st.fear) { w.crouch = .9; w.rear = w.fang = 0; w.hurt = 1; } if (st.poison) { w.crouch = .5 + .2 * Math.sin(t * 3 + p); w.splay = .3 + .12 * Math.sin(t * 2 + p); } if (st.chill) w.crouch = .12 * (st.chill.n || 1); if (st.curse || AIL.quake > 0) w.crouch = .8; if (st.burn && !game.reduceMotion) { w.crouch = .35 + .35 * Math.sin(t * 21 + p); w.fang = 1; }
+  if (st.bleed) w.hurt = 1; if (AIL_shakes(m)) w.crouch = .4 + .4 * Math.sin(t * 34); if (AIL_struck(m)) { w.stiff = w.fang = 1; w.crouch = 0; } return w;
 }
-function AIL_eye(m) { const d = ailDazed(m), a = ED.t * 5; return d > 0 ? { look: [m.x + Math.cos(a) * 20, m.y + Math.sin(a) * 20, (m.z || 0) + 8 * Math.sin(a * .7)], charge: 0 } : null; }
-def('foeWears', 'ails', { rank: 50, when: m => AIL_may(m) && AIL_any(m), rig: AIL_rig, blob: AIL_blob, crawler: AIL_crawler, eye: AIL_eye });
+/** an eye rolls round in its ball, screws its lid down, is all white with fear; while it gathers its light it keeps that open */
+function AIL_eye(m, s) {
+  const st = m.st, d = ailDazed(m), t = ED.t, a = t * 2.4 + (m.ph || 0); if (d > 0) return { limp: 1, dizzy: 1, shut: .25 * clamp(d * 5, 0, 1), charge: 0, look: [m.x + Math.cos(a) * 22, m.y + Math.sin(a) * 22, (m.z || 0) + 14] };
+  const w = {}, open = !(s.charge > .1); if (st.fear) { w.wide = 1; w.shakes = .7; w.look = [m.x + Math.cos(m.facing) * 40, m.y + Math.sin(m.facing) * 40, m.z]; } if (st.poison) { w.limp = .8; w.shut = .38; } if (st.curse) w.shut = .45; if (st.chill) { w.shut = .3; w.shakes = .4; } if (st.burn) { w.shut = .45 + .2 * Math.sin(t * 9); w.shakes = .5; }
+  if (AIL_shakes(m)) w.shut = .5 + .5 * Math.sin(t * 24); if (AIL_struck(m)) { w.shakes = w.wide = 1; w.shut = 0; } if (!open) w.shut = 0; if (game.reduceMotion) w.shakes = 0; return w;
+}
+/** a worm hangs over the rim of its hole; ducks into it, its eyes over the edge, from what it fears; writhes where it burns; stands up like a pole as it is struck */
+function AIL_worm(m, s) {
+  const st = m.st, d = ailDazed(m), t = ED.t, R = m.body.rig.o.headR * m.body.rig.o.size, p = m.ph || 0; if (!(m.hz > 0)) return null; if (d > 0) return { lay: BHD_topple(m.facing, 1.15 * clamp(d * 5, 0, 1), false), jaw: .6, sway: null, writhe: 0 };
+  if (AIL_struck(m)) return { writhe: game.reduceMotion ? 0 : .9, jaw: 1, sway: null, lay: BHD_column(m, m.hz) }; const w = {}; if (st.fear) { w.hz = Math.min(m.hz, R * .8); w.jaw = 0; w.sway = game.reduceMotion ? null : [.5 * Math.sin(t * 40), .5 * Math.cos(t * 37), 0]; return w; }
+  if (st.burn && !game.reduceMotion) { w.writhe = .8; w.jaw = .8; } if (st.poison || st.curse) w.sway = [Math.cos(m.facing) * R * 2.4 + Math.cos(t * 1.8 + p) * R * .6, Math.sin(m.facing) * R * 2.4 + Math.sin(t * 1.8 + p) * R * .6, -R * 1.9]; if ((st.chill || AIL_shakes(m)) && !w.sway && !game.reduceMotion) { const q = s.sway || [0, 0, 0]; w.sway = [q[0] + .7 * Math.sin(t * 45), q[1] + .7 * Math.cos(t * 41), q[2]]; } return w;
+}
+/** a wisp burns low, or small and pale, or like a star */
+function AIL_wisp(m) {
+  const st = m.st, d = ailDazed(m); if (d > 0) return { dim: .5 * clamp(d * 4, 0, 1), gut: clamp(d * 4, 0, 1) }; const w = {}; if (st.fear) { w.wane = .45; w.pale = .6; w.gut = .3; w.tear = AIL_away(m, -5); } if (st.poison || st.curse) { w.dim = .35; w.gut = .6; } if (st.chill) w.wane = Math.max(w.wane || 0, .06 * (st.chill.n || 1));
+  if (st.burn && m.el !== 'fire') { w.pale = .4; w.gut = .5; } if (ailDrips(m) > 0) { w.dim = .4; w.gut = 1; } if (AIL_struck(m)) w.star = 1; return w;
+}
+def('foeWears', 'ails', { rank: 50, when: m => AIL_may(m) && AIL_any(m), rig: AIL_rig, blob: AIL_blob, crawler: AIL_crawler, eye: AIL_eye, worm: AIL_worm, wisp: AIL_wisp });
 
 /* ---------- four poses of our own, laid over the walk ---------- */
 /** the trunk of J bent ahead by a and to its right by s (radians and a slope), the head moved by d besides, the hips let down by dn; the legs reach their feet again */

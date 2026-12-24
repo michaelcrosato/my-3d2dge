@@ -37,7 +37,7 @@
  *
  * 4. CHAINS AND CAGES (placer 'chains'; HNB_chain, HNB_cage, HNB_ring; the use 'whirl'; the foe act 'caged'). Where a theme hangs chains about (crypt, forge, clockworks, ossuary; a hoist's in the mine) some come
  *    down to his hands: he goes round one, boots out, through everyone (TUNE.chainHit), lets go the way he pushes, flies on boots first and rolls out of it. A cage hangs from a chain that runs down to a ring on a stone:
- *    a blow at the ring brings it down on whoever is under it (TUNE.cageHit), and shuts in for three seconds whoever lives.
+ *    a blow at the ring brings it down on whoever is under it (TUNE.cageHit), and shuts in for three seconds whoever lives. A pack at rest that one hangs over has its fire there (33a-at-rest.js).
  *
  * FOR A PART OF YOUR OWN that has somebody leap off a thing: HNB_down(L, x, y, ways, far, near) says where he comes down, where he can roll on if anywhere; HNB_touches(h, act, q, dt) has him down there, into the roll or
  *    a low skid; the words hnbFly and hnbSkid (0 to 1) are how it looks, on all three heroes.
@@ -801,7 +801,8 @@ function HNB_cageStep(C, dt, L0) {
   const K = HNB_CG; if (C.st === 1) { C.vz -= K.fall * dt; C.z = Math.max(0, C.z + C.vz * dt); C.ran += dt * 5; if (!C.z) HNB_cageDown(C, L0); } else if (C.st === 2 && (C.t += dt) > (C.full ? K.hold : .5)) HNB_cageBreaks(C);
 }
 function HNB_cageDown(C, L0) {
-  const K = HNB_CG, by = C.by; C.st = 2; C.t = 0; C.full = 0; HNB_cageLands(C); if (ED.net === 'client' || !by) return; const inn = [];
+  const K = HNB_CG, by = C.by; C.st = 2; C.t = 0; C.full = 0; HNB_cageLands(C); if (ED.net === 'client' || !by) return; RST_noise(C.x, C.y, 160, 210); const inn = [];   // (it wakes who rests within that: 33a-at-rest.js)
+ 
   hitCircle('hero', C.x, C.y, K.blast, u => { if (u === C || u === C.ring) return null; const d = Math.hypot(u.x - C.x, u.y - C.y), a = d > 1 ? Math.atan2(u.y - C.y, u.x - C.x) : 0, under = d < K.rad - 1; if (under && u.team === 'foe') inn.push(u); return Object.assign(heroHit(by, TUNE.cageHit * (under ? 1 : .6), { tags: ['aoe', 'body'], kb: under ? 0 : 210 }), { ang: a, up: under ? 0 : 70, stun: .8 }); });
   for (const m of inn) if (m.alive && !m.boss && (m.mass || 1) < 8 && foeAct(m, { name: 'caged', cage: C, dur: K.hold + .1 })) { C.full++; const d = Math.hypot(m.x - C.x, m.y - C.y), k = Math.min(1, Math.max(0, K.rad - 1 - m.r) / (d || 1)); m.x = C.x + (m.x - C.x) * k; m.y = C.y + (m.y - C.y) * k; m.vx = m.vy = 0; } handsEvent('crashed', { thing: C, into: inn.length ? 'foe' : 'floor', by, k: 1 });
 }

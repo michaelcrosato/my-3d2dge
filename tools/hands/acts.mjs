@@ -59,7 +59,7 @@ q = G.foe('husk', x + 60, y); a = F.foeAct(q, { name: 't_lie', dur: 10 }); q.st.
 
 // the other ends
 told = []; q = G.foe('husk', x + 60, y); F.foeAct(q, { name: 't_lie', end: w => told.push(w) }); X.dealDamage(q, { src: h, amount: 1e9 }); check(told.join() === 'dead' && !q.act, 'slain: dead', told);
-told = []; const B = X.spawnBoss(Object.keys(X.REG.bosses)[0], x + 90, y, { noScars: true }); await G.step(400); F.foeAct(B, { name: 't_lie', end: w => told.push(w) }); await G.step(20); check(!told.length, 'a boss in an act', told); const at0 = ((B.bossDef.phases || [])[1] || {}).at || .5; B.hp = B.maxHp * (at0 - .01); await G.until(() => told.length, 30); check(told.join() === 'phase' && !B.act && B.phase === 1, 'its next phase ends it', [told, B.phase]);
+told = []; const B = X.spawnBoss(Object.keys(X.REG.bosses)[0], x + 90, y, { noScars: true }); await G.step(400); F.foeAct(B, { name: 't_lie', end: w => told.push(w) }); await G.step(20); check(!told.length, 'a boss in an act', told); const at0 = ((B.bossDef.phases || [])[1] || {}).at || .5; X.TUNE.bossSpent = 0; B.hp = B.maxHp * (at0 - .01); await G.until(() => told.length, 30); check(told.join() === 'phase' && !B.act && B.phase === 1, 'its next phase ends it', [told, B.phase]);   // (bossSpent at 0: else it is spent first, and that ends it: boss-ride.mjs)
 told = []; F.foeAct(B, { name: 't_lie', end: w => told.push(w) }); X.BUS.emit('levelEnd', { L: G.L }); check(told.join() === 'level' && !B.act, 'the level\'s end ends it', told);
 
 // what it wears

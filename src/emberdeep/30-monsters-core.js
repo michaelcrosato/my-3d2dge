@@ -111,7 +111,8 @@ function makeBody(m, o) {
     if (arch.cape === true) ro.cape = { len: 5, width: 4, seg: 2.3 };
     m.rig = new E.Humanoid(ro); m.rig.update(0, { x: m.x, y: m.y, facing: m.facing }); return;
   }
-  if (b === 'blob') { m.blob = new E.Blob(Object.assign({ R: 6.2, face: 'front' }, arch.blob || {}, o.blob || {}, { colors: Object.assign({}, (arch.blob && arch.blob.colors) || {}, m.pal) })); m.blob.scale = m.scale; return; }
+  if (b === 'blob') { m.blob = new E.Blob(Object.assign({ R: 6.2, face: 'front' }, arch.blob || {}, o.blob || {}, { colors: Object.assign({}, (arch.blob && arch.blob.colors) || {}, m.pal) })); m.blob.scale = m.scale; BHD_jelly(m); return; }
+  if (b === 'wisp') BHD_wispBody(m);
 }
 
 /* ---------- reactions and death ---------- */
@@ -123,7 +124,7 @@ function foeReact(hit) {
   if (m.boss || m.elite) { m.rimT = .08; if ((hit.crit || (hit.dmg || 0) > m.maxHp * .03) && game.time - (m.flashAt || -9) > .22) { m.flashAt = game.time; m.flash = hit.crit ? .07 : .05; } }
   else m.flash = hit.crit ? .09 : .06;
   const a = m.act, stag = m.boss || m.arch.stagger === false || (a && a.noFlinch) ? 0 : 1;   // (what has hold of it may keep it from flinching: 30-foe-acts.js)
-  if (stag && (hit.kb || 0) > 20) { knock(m, hit.ang !== undefined ? hit.ang : angTo(hit.src || m, m), hit.kb, hit.up || 0); m.kbT = .25; }
+  if (!MOV.off) beastBraced(m); if (stag && (hit.kb || 0) > 20) { knock(m, hit.ang !== undefined ? hit.ang : angTo(hit.src || m, m), hit.kb, hit.up || 0); m.kbT = .25; }
   if (stag && !m.st.freeze) {
     // poise: a hit with weight (or a stun) staggers, but at most 3 times a second (2 for an elite), so a flurry of
     // light hits can't pin a monster forever; every hit still makes it flinch
@@ -153,7 +154,7 @@ function foeDie(hit, st) {
     m.vz = Math.max(m.vz || 0, 55 + Math.random() * 35); m.z = Math.max(m.z, .5);
   }
   foeSent(m, hit || {}); if (m.lies && m.lies.ice) FAL_freeze(m);
-  if (!m.boss) { const v = Math.hypot(m.vx, m.vy), cap = (m.canFly ? 80 : 150) / Math.sqrt(Math.max(1, m.mass || 1)); if (v > cap) { m.vx *= cap / v; m.vy *= cap / v; } }   // a flyer drops out of the air (it is not thrown)
+  if (!m.boss && !(m.lies && m.lies.way)) { const v = Math.hypot(m.vx, m.vy), cap = (m.canFly ? 80 : 150) / Math.sqrt(Math.max(1, m.mass || 1)); if (v > cap) { m.vx *= cap / v; m.vy *= cap / v; } }   // a flyer drops out of the air (it is not thrown)
   if (hit && hit.noGore || m.noGore) {}
   else if (m.rig) P.bits(m.x, m.y, 8, 6, [m.rig.C.skin, m.rig.C.cloth, m.rig.C.boot]);
   else if (m.blob) { const c = m.blob.C; P.bits(m.x, m.y, m.z + 6, 12, [c.base, c.lt, c.dk]); P.ring(m.x, m.y, 3, 22, c.lt, .3); }
@@ -315,6 +316,7 @@ function updateFoes(dt) {
     // the monster's clock (foeClock): a mechanic may slow it (time wells), the Monster speed slider runs every monster
     // faster or slower: its walk, wind-ups, swings, cooldowns and boss patterns. Its statuses and flashes keep world time
     const tk = m.timeK === undefined ? 1 : m.timeK; dt = dt0 * foeClock(m); SPL.at = m;
+    if (m.act && RST_away(m)) continue;   // (it is at rest, further off than any picture shows: it has no step at all, 33a-at-rest.js)
     m.flash -= dt0; m.rimT = (m.rimT || 0) - dt0; m.stunT -= dt; m.kbT -= dt;
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt0 * tk); if (!m.alive) continue;
@@ -387,8 +389,8 @@ function animFoe(m, dt) {
   if (m.AIL && m.AIL.i) AIL_thaws(m, vis);   // (out of the ice again: 30-foe-ails.js)
   if (m.rig) {
     if (!vis) return;
-    const a = m.act, falls = FAL_thins(m) || AIL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once, or ail, fewer: 30-foe-falls.js, 30-foe-ails.js)
-    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || (foeFar(m) ? 8 : 2)))) { m.owed = dt; return; }
+    const a = m.act, falls = FAL_thins(m) || AIL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once, or ail, fewer: 30-foe-falls.js, 30-foe-ails.js. Who rests, or is far off, a good deal fewer: 33a-at-rest.js)
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || Math.max(RST_thins(m) || 0, foeFar(m) ? 8 : 2)))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
   else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)
@@ -415,6 +417,7 @@ function updateCorpses(dt) {
     const m = C[i]; m.deadT += dt; m.flash -= dt;
     if (m.deadT > corpseLife(m) || m.gone) { C.splice(i, 1); continue; }
     if (m.EXE_x && EXE_falls(m, dt)) continue;   // (a finisher's, on its way down: 23-executions.js)
+    if (m.lies && m.lies.way && !m.lies.bones) { beastLies(m, dt); continue; }   // (a beast, by its own way: 33a-beasts-by-hand.js)
     if (m.lies && m.lies.bones) { FAL_bonesStep(m, dt); continue; } if (m.lies && m.lies.still && !(m.vx || m.vy || m.z)) continue;   // (it lies there, and costs nothing: 30-foe-falls.js)
     const airborne = m.z > 0;
     if (!airborne) { const k = 480 * dt / (Math.hypot(m.vx, m.vy) || 1); m.vx = approach(m.vx, 0, Math.abs(m.vx) * k); m.vy = approach(m.vy, 0, Math.abs(m.vy) * k); }   // a body skids to a stop along its line
@@ -433,14 +436,14 @@ function updateCorpses(dt) {
 
 /* ---------- drawing ---------- */
 const FLASH = '#ffe6d8', FLASH_LINE = '#fff4e6', CLAW_SMEAR = ['#ffffff', '#ffd6c8', '#ff7a5a', '#b8302a'];
-function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' ? 1 - m.deadT / POP_T : (corpseLife(m) - m.deadT) * 2, 0, 1) : m.spawnT > 0 ? clamp(1 - m.spawnT / .6, .05, 1) : m.fade !== undefined ? m.fade : 1; }
+function foeAlpha(m) { return !m.alive ? clamp(m.arch.body === 'wisp' && !m.lies ? 1 - m.deadT / POP_T : (corpseLife(m) - m.deadT) * 2, 0, 1) : m.spawnT > 0 ? clamp(1 - m.spawnT / .6, .05, 1) : m.fade !== undefined ? m.fade : 1; }
 /** what a monster's body shows this frame: [flash color, mix, outline color]. The hit flash (brief, and throttled on bosses
  *  and elites: see foeReact), else its strongest status as a gentle tint (statusTint); a boss or an elite struck by a light
  *  blow flares only its outline, so its own colors always show. Custom bodies (33-beasts) draw with it too */
 function foeTint(m) {
   const pg = MOV.off ? 0 : EXE_paged(m); if (pg > 0) return ['#f2e2b4', .9 * pg, pg > .3 ? '#181629' : undefined];   // (turned to paper and ink: 23a-finishers.js)
   const t = m.flash > 0 ? [FLASH, m.boss ? .26 : .3] : m.alive && !(ailIce(m) > 0) ? statusTint(m) : null;   // (what is in the ice is drawn through it: 30-foe-ails.js)
-  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.HLD_use && HLD_open(m) ? (Math.sin(game.time * 7 + m.ph) > 0 ? HLD_RIDE : '#3f7a34') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
+  const oc = m.flash > 0 || (m.alive && m.rimT > 0) ? FLASH_LINE : m.act && m.act.name === 'reeling' ? (Math.sin(game.time * 7 + m.ph) > 0 ? '#ffb04a' : '#9a4a1e') : m.act && m.act.name === 'flipped' && m.act.u < .55 ? (Math.sin(game.time * 9 + m.ph) > 0 ? '#ffe27a' : '#8a6a2a') : m.HLD_use && HLD_open(m) ? (Math.sin(game.time * 7 + m.ph) > 0 ? HLD_RIDE : '#3f7a34') : m.elite && m.alive ? (m.elite === 2 ? '#5a3a10' : '#18204a') : undefined;
   return [t && t[0], t ? t[1] : 0, oc];
 }
 /** is foe m up on somebody's hands, or thrown from them, or on the way down from a finisher: in a steep view, where figures are drawn taller than the world, it is as high over the floor as they are tall */
@@ -449,6 +452,7 @@ const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.ran
  *  high as figures are drawn there */
 function foeCrown(m, view) {
   const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s; const h = HLD_whom(m);   // (h: who is up on it, or in its arms: over his head, not across his face)
+  if (m.BRD && !m.rig) return Math.max(foeTop(m), BRD_peak(m), h ? h.rig.head()[2] + 5 : 0);   // (a boss that is a beast is drawn as high as it is, in every view)
   return (!m.rig ? Math.max(foeTop(m), h ? h.rig.head()[2] + 5 : 0) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
 }
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but
@@ -466,7 +470,7 @@ function foeFigure(m, g, ox, oy, view, pg) { if (HLD_one(m, g, ox, oy, view)) re
 function drawFoeAt(m, r) {
   const thin = DWN_thinOf(m), alpha = (thin > 0 && !m.arch.draw && m.arch.body !== 'wisp' ? (thin > .93 ? 0 : 1) : foeAlpha(m)) * EXE_veil(m), s = m.scale || 1, view = thin > 0 ? DWN_thin(r.view, thin) : r.view, z = m.z < 0 ? m.z * MOV_tall(r.view) : m.z || HNB_low(m);   // (thin: drawn into a line of light as it blinks: 58-way-down.js. z: as it is drawn: under a lip on its body's own scale, 24-moves.js; on planks that give as low as they do, 48b-hands-b.js)
   if (!r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s)) { r.game.stats.culled++; return; }
-  if (m.lies && !m.alive && m.rig) { foeLiesDraw(m, r, alpha); return; }
+  if (m.lies && !m.alive && m.rig) { foeLiesDraw(m, r, alpha); return; } if (m.lies && !m.alive && m.lies.way) { if (m.lies.bones) FAL_drawBones(m, r, alpha); else beastLiesDraw(m, r, alpha); return; }
   if (thin > 0) DWN_line(r, m.x, m.y, m.z, thin, m.MON_bl ? m.MON_bl.color : EL(m.el).color, (m.head || 24) * s);
   if (m.arch.draw) { m.arch.draw(m, r, alpha); return; }
   const flat = EXE_flatNow(m); if (flat !== null) { EXE_splat(m, r, alpha, flat); return; }
@@ -481,7 +485,7 @@ function drawFoeAt(m, r) {
   if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s); const own = !!sunk || m.z < 0;   // (what of it is under the floor, in the earth, in the water or under a lip, is rubbed out of its picture: so that has to be its own, and never the frame: r.actor's)
   if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }), { own, every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: m.act && HLD_whom(m) ? HERO_XLINE : undefined });
   else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { own, every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
-  else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => drawWisp(g, ox, oy, m, r)), { rim: false, alpha, emissive: ailIce(m) < 1 ? 1 : false, outline });   // (its light is out while it is in the ice)
+  else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => drawWisp(g, ox, oy, m, r)), { rim: false, alpha, emissive: ailIce(m) < 1 ? 1 : false, outline, outlineColor: m.wisp && m.act ? oc : undefined });   // (its light is out while it is in the ice)
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.draw && m.alive) a.draw(m, r); }
@@ -509,10 +513,10 @@ function foeGlowSeen(x, y, z) {
 }
 /** the red wind-up arc on the floor that grows toward the target */
 function telegraphArc(r, m, u, reach, half = .8) {
-  r.decal(() => r.groundArc(m.x, m.y, m.r * .6, m.r * .6 + (reach - m.r * .6) * u, m.facing - half, m.facing + half, '#ff4a3a', .25 + .45 * u), { emissive: .2 + .35 * u });
+  r.decal(() => r.groundArc(m.x, m.y, m.r * .6, m.r * .6 + (reach - m.r * .6) * u, m.facing - half, m.facing + half, GRD_warns(r, m, 'arc') ? HLD_COLOR[0] : '#ff4a3a', .25 + .45 * u), { emissive: .2 + .35 * u });   // (in pink where it is a blow that no guard stops, for whoever has one: 28b-guard.js)
 }
 function drawWisp(g, ox, oy, m, r) {
-  const a = m.ai, e = EL(m.el === 'phys' ? 'void' : m.el), k = !m.alive ? 1 + m.deadT / POP_T * 1.8 : a.charge > 0 ? 1 + (1 - a.charge / .6) * .8 : 1, zm = r.view.zoom || 1;
+  const a = m.ai, e = EL(m.el === 'phys' ? 'void' : m.el), k = !m.alive ? 1 + m.deadT / POP_T * 1.8 : a.charge > 0 ? 1 + (1 - a.charge / .6) * .8 : 1, zm = r.view.zoom || 1; if (m.wisp && m.wisp.on) { BHD_flame(g, ox, oy, m, r, k); return; }   // (something ails it: 33a-beasts-by-hand.js)
   if (ailIce(m) < 1) r.glowDisc(g, ox, oy, 7 * k * zm, e.dark, .55);
   px.disc(g, ox, oy, 3.2 * k * zm, m.flash > 0 ? '#ffffff' : e.color); px.disc(g, ox - .5, oy - .5, 1.8 * k * zm, e.light);
   for (let i = 0; i < 3; i++) { const an = (a.t || 0) * 4 + i * TAU / 3; px.dot(g, ox + Math.cos(an) * 6 * k * zm, oy + Math.sin(an) * 3 * k * zm, e.light); }

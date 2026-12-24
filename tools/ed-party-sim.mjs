@@ -85,7 +85,7 @@ const CENSUS = {
   '19-heroes.js': { why: 'the helpers: seat 0 is player 1\'s (heroKeys, playerKeys alone; h.net, a player of another device, plays by what it sends), a bot\'s seat is raised to his level (PTY_botSeat) and one sits beside the first who stands, else him (PTY_seat)', hero: ['const lead = ED.hero; if (!lead ||', 'if (!ED.hero || !h ||', 'at = standing()[0] || ED.hero;'], input: ['h.input || null : game.input); }', '> 1 ? game.players : [game.input]; }'] },
   '24-moves.js': { why: 'R: MOV.stage and the edge it finds stand player 1\'s hero (filmstrips, clips). What a hero does here takes him as h: MOV_heroStep and MOV_heroDraw, called for each hero, his prompt heroPrompt(h, ...), his input heroInput(h) or heroKeys(h)', hero: ['const h = ED.hero, L0 = ED.L; if (!h ||', 'T = m.T || 16, h = ED.hero, r = (h && h.r) || 4.5;'] },
   '24e-hero-ails.js': { why: 'R: how loud the world is while a roar has him deaf: player 1\'s speakers go by his own hero (HAI_ears)', hero: ['const h = ED.hero, B = h && h.AIL, to ='] },
-  '25-skills-core.js': { why: 'R: the developer\'s free skills and no cooldowns are player 1\'s (skillCost, skillCd)', hero: ['DEV.resources && h === ED.hero ? 0 :', 'DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1'] },
+  '25-skills-core.js': { why: 'R: the developer\'s free skills and no cooldowns are player 1\'s (emberFree, skillCd)', hero: ['DEV.resources && h === ED.hero;', 'DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1'] },
   '28-progression.js': { why: 'R: a respec naming no hero is player 1\'s (PRG_respec); a pinch on the tree is his touch screen\'s', hero: ['h = h || ED.hero; if (!h) return null;'], input: ['if (game.input.pinching ||'] },
   '30-foe-acts.js': { why: 'R: what becomes of a foe no hero threw or struck counts as player 1\'s (foeCredit: a fall into a pit, a pad\'s crash, a slide)', hero: ['m.hitBy.team === \'hero\' ? m.hitBy : ED.hero);'] },
   '30-monsters-core.js': { why: 'R: a kill no hero made counts as player 1\'s (foeDie\'s kills)', hero: ['&& hit.src) || ED.hero; if (kh) kh.kills ='] },
@@ -147,6 +147,7 @@ const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'd
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],
+  '48c-room-book.js': [['opened', "t.kind === 'GAT_seal'", 'a door that has given and a lid thrown open are the level\'s, whoever did it: the chest counts, the sleepers wake']],
   '90-scenes.js': [['heroDie', "BUS.on('heroDie', () => {})", 'an empty listener']]
 };
 /** each BUS.on(<a hero event>, ...) call's text in s, from its name to its closing bracket (strings and comments skipped) */
@@ -631,12 +632,12 @@ async function halves() {
     for (const [side, M] of [['left', L], ['right', R]]) { for (const a of must) if (!keys(M[a]).length) bad.push(side + ': no key for ' + a); const on = {}; for (const a of play) for (const c of keys(M[a])) { if (on[c]) bad.push(side + ': ' + c + ' does ' + on[c] + ' and ' + a); on[c] = a; } for (const a of ['confirm', 'cancel', 'pause', 'start', 'alt', 'totals', 'menuUp', 'menuDown', 'menuLeft', 'menuRight']) if (!keys(M[a]).length) bad.push(side + ': no key for ' + a); }
     ok(!bad.length, name + ': no key in both halves, none twice in play, every action named and keyed' + (bad.length ? ': ' + bad.slice(0, 5).join('; ') : '')); return [L, R];
   };
-  ok(acts.length === 46, `INPUT has ${acts.length} actions (the halves name each: a new one gets its key in PTY_RIGHT, 19-heroes.js)`);
+  ok(acts.length === 47, `INPUT has ${acts.length} actions (the halves name each: a new one gets its key in PTY_RIGHT, 19-heroes.js)`);
   const base = I.preset, [L, R] = look(base, 'player 1\'s own map');
   ok(R.interact[0] === 'Enter' && R.s0[0] === 'Period' && keys(L.skills).join() === 'KeyX' && keys(L.tree).join() === 'KeyY' && keys(L.s3).join() === 'Digit2', `P2's use is Enter, his first skill the period; player 1 keeps 2, his skills X, his passives Y`);
   ok(['Pad2', 'Pad0'].every((c, i) => L[['s0', 'dodge'][i]].includes(c) && R[['s0', 'dodge'][i]].includes(c)), 'both keep the pad buttons');
-  const moved = look(Object.assign({}, base, { s2: ['KeyK', 'Pad1'], potion: ['KeyF', 'Pad6'], skills: ['KeyN'], dodge: ['ShiftRight', 'Pad0'] }), 'a map he changed (s2 on K, the potion on F, skills on N, the dodge on the right Shift alone)');
-  ok(!keys(moved[0].s2).includes('KeyK') && keys(moved[0].s2).length === 1 && keys(moved[0].potion).join() === 'KeyF' && !keys(moved[0].s0).includes('KeyF') && keys(moved[0].skills).join() === 'KeyN' && keys(moved[0].dodge).join() === 'Space', `a key of the other half goes and another takes its place, the rest are his own (s2 ${keys(moved[0].s2)}, the dodge ${keys(moved[0].dodge)})`);
+  const moved = look(Object.assign({}, base, { s2: ['KeyK', 'Pad1'], potion: ['KeyF', 'Pad6'], skills: ['Digit5'], dodge: ['ShiftRight', 'Pad0'] }), 'a map he changed (s2 on K, the potion on F, skills on 5, the dodge on the right Shift alone)');
+  ok(!keys(moved[0].s2).includes('KeyK') && keys(moved[0].s2).length === 1 && keys(moved[0].potion).join() === 'KeyF' && !keys(moved[0].s0).includes('KeyF') && keys(moved[0].skills).join() === 'Digit5' && keys(moved[0].dodge).join() === 'Space', `a key of the other half goes and another takes its place, the rest are his own (s2 ${keys(moved[0].s2)}, the dodge ${keys(moved[0].dodge)})`);
   Y.PTY.half = { map: Object.assign(H(Object.assign({}, base, { halves: Y.halves(base) }), 'right'), { potion: ['KeyX'], bag: ['KeyQ'] }) };   // (kept from another day, chosen while those keys were nobody's)
   const taken = look(base, 'a friend who chose X and Q'); Y.PTY.half = null; ok(keys(taken[0].skills).length === 1 && keys(taken[0].potion).length === 1, `player 1's skills and potion move over (${keys(taken[0].skills)}, ${keys(taken[0].potion)})`);
   // a friend's hero: caught up, the same twice; not touched where he is near; his save his own
@@ -700,7 +701,7 @@ async function versus() {
       };
       let [foe, s1] = await run('foe', true), [rival, s2] = await run('rival', true); for (let k = 0; k < 3 && foe !== rival; k++) { if (!foe) [foe] = await run('foe', true); else [rival] = await run('rival', true); }   // (a shower falls where chance has it: who was missed stands there again)
       cast++; if (foe) struck++;
-      const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival) bad.push(`${name} (monster ${foe}, rival ${rival})`); if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
+      const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival && !q.art) bad.push(`${name} (monster ${foe}, rival ${rival})`);   /* (an art lies in a depth, and nobody has one in versus: 28a-arts.js) */ if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
     }
   }
   ok(!bad.length && struck > cast / 2, `${cast} skills and runes, ${struck} of which hurt a monster there: each hurts a rival where it does${bad.length ? ': ' + bad.join(', ') : ''}`); ok(!own2.length, 'none hurts the hero who cast it' + (own2.length ? ': ' + own2.join(', ') : '')); ok(!friend.length, 'and in co-op none hurts a friend' + (friend.length ? ': ' + friend.join(', ') : ''));
@@ -711,7 +712,7 @@ async function versus() {
   // hazards: each hero once, its lighter's knock-out
   calm(); face(20); const keg = V.makeKeg(c.x, c.y + 12); ED.L.things.push(keg); keg.onHit({ src: A, amount: 1 }); const k1 = await hurts(60); ok(keg.dead && k1.get(A) === 1 && k1.get(B) === 1 && B.vs.by && B.vs.by.h === A && !A.vs.by, 'a keg A lit hurts each hero in reach once, and the next fall of B is A\'s doing');
   calm(); face(80); X.MOV.lift(A, (() => { const k = V.makeKeg(A.x + A.r + 8, A.y); ED.L.things.push(k); return k; })()); await P.step(60); const hk = A.act && A.act.keg; if (A.act) A.act.throwAt = [B.x + 30, B.y]; const k2 = await hurts(120); ok(hk && hk.dead && k2.get(B) === 1 && B.vs.by && B.vs.by.h === A, 'a keg A throws bursts on the rival it meets');
-  calm(); face(20); stand(C, c.x, c.y + 150); const bl = X.spawnMonster('bloater', c.x, c.y + 8, { instant: true }); bl.spawnT = 0; const k3 = await hurts(140, () => V.as(A, () => X.dealDamage(bl, { src: A, amount: 1e6, el: 'phys' }))); ok(k3.get(A) >= 1 && k3.get(B) >= 1 && k3.get(A) <= 2 && B.vs.by && B.vs.by.h === A, `a bloater A burst hurts both, by its own blow (${k3.get(A)} and ${k3.get(B)}, its pool after it)`);
+  calm(); face(20); stand(C, c.x, c.y + 150); const bl = X.spawnMonster('bloater', c.x, c.y + 8, { instant: true }); bl.spawnT = 0; const k3 = await hurts(140, () => V.as(A, () => X.dealDamage(bl, { src: A, amount: 1e6, el: 'fire' }))); ok(k3.get(A) >= 1 && k3.get(B) >= 1 && k3.get(A) <= 2 && B.vs.by && B.vs.by.h === A, `a bloater A burst hurts both, by its own blow (${k3.get(A)} and ${k3.get(B)}, its pool after it)`);
   // thorns, a heal for a blow, an echo and a brood
   calm(); face(); B.stats.thorns = 50; A.stats.leech = 10; A.hp = 100; strike(B, { src: A, amount: 200 }); ok(Math.abs(A.hp - 100 - (B.maxHp - B.hp) * .1) < .5, 'no thorns between rivals, and a leech drinks only what the blow took'); X.computeStats(A); X.computeStats(B);
   // powers that strike by themselves, and one that answers a blow: rivals, never their wearer (trial gear has none; a rule all the same)
