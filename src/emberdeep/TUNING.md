@@ -189,7 +189,7 @@ Use the inspector at the bottom to change one monster type.
 | **Sight range** (Aggression) | Simple | 1× (0.2× to 4×) | How far away a monster notices you (150 units, about 9 tiles, for most; it also needs a clear line unless you are very close). When one sees you, its whole pack wakes. |
 | **Gap between attacks** (Aggression) | Advanced | 1× (0× to 5×) | Minimum pause between one monster starting an attack and the next one starting (0.22 s, a little random). Lower is relentless. |
 | **Attack wind-up** (Aggression) | Advanced | 1× (0.2× to 4×) | How long monsters telegraph a melee swing before it lands (never under 0.36 s by default). Longer is easier to read and dodge. |
-| **Pounces that cling** (Crawlers) | Simple | 0.3× (0× to 1×) | How many of a crawler’s pounces end on your back instead of a bite (its lane on the floor is pink then): it clings there and bites until you roll on it, shake it off by throwing the stick from side to side, or a friend strikes it. One at a time. 0: none. |
+| **Pounces that cling** (Crawlers) | Simple | 0.4× (0× to 1×) | How many of a crawler’s pounces end on your back instead of a bite (its lane on the floor is pink then): it clings there and bites until you roll on it, shake it off by throwing the stick from side to side, or a friend strikes it. One at a time. 0: none. |
 | **How long it clings** (Crawlers) | Advanced | 3.2 s (0.3 s to 20 s) | How long a crawler stays on your back if you let it. It bites twice a second, for a fifth of its own blow. |
 | **Pack size** (Packs) | Simple | 1× (0.2× to 5×) | Monsters per pack (4 to 8 before Difficulty’s "Monster density"). |
 | **Packs per room** (Packs) | Advanced | 1× (0.1× to 5×) | How many packs each room of a level holds. Takes hold from the next level. |

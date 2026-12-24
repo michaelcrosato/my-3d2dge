@@ -1177,7 +1177,7 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **What asks what a boss is doing**: `BRD_busy(m)` (spent, ridden, down, at its last). A mind that has a body of its own to move (the Wyrm's `m.hz`) moves it by its row's `moves` in those acts.
 - **The autopilot's** plain fights have none of it; a show's rides. A clip or a moment that wants it says `hands: ['giants']`.
 - **The Wyrm's jaws** are a hold like the Brute's arms (`def('holds', 'jaws')`, a pattern with `may(b)`, asked before it is picked): warned of in pink, out of by force, and then it is spent. **A crawler on his back** (the act `clings`) leaves him his legs and his blade, and dies as he rolls.
-- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire`; pictures: `node tools/move-film.mjs bosses`.
+- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire cling`; pictures: `node tools/move-film.mjs bosses`.
 
 ## Hands: the yard
 

@@ -35,7 +35,7 @@
  * 8. A CRAWLER ON HIS BACK (BRD_clings, the act 'clings'). A pounce in so many (TUNE.clingOdds) is for his back: its lane is pink, a hold's colour, and he may be held by HLD_may alone. It bites twice a second, and he has his legs and his blade; a roll crushes it, and gives him that dodge back; the
  *    stick thrown from side to side has it off, so does a friend's blow, and after TUNE.clingTime it lets go. A sign over him says the roll's key. The autopilot rolls.
  *
- * Off with ?moves=off, with TUNE.bossSpent at 0 (the last alone: TUNE.bossLast; the crawler: TUNE.clingOdds). Tests: tools/hands/boss-ride.mjs, boss-ends.mjs, boss-wire.mjs; pictures: node tools/move-film.mjs bosses; window.__edGiants. Private names start with BRD_.
+ * Off with ?moves=off, with TUNE.bossSpent at 0 (the last alone: TUNE.bossLast; the crawler: TUNE.clingOdds). Tests: tools/hands/boss-ride.mjs, boss-ends.mjs, boss-wire.mjs, cling.mjs; pictures: node tools/move-film.mjs bosses; window.__edGiants. Private names start with BRD_.
  * ============================================================================= */
 REG.giants = {};   // (this part's registry: def('giants', ...))
 /** what of a boss's balance a blow costs it: life: for all of its life in plain blows; heavy: one of a weight that would floor a man; blast, body (somebody thrown at it), magma (a vent under it), by what the hit says of itself; back, rest: how much of it comes back a second, once nobody has struck it for so long; steady: how long after somebody has been up on it nothing brings it to its knee again (passed: where nobody was); near: how near a hero must be
